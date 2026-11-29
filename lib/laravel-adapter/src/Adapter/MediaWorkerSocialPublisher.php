@@ -29,7 +29,7 @@ use Nvoos\Core\Domain\Contract\SocialPublisherInterface;
  *
  * @package Nvoos\Laravel
  * @since   1.2.0
- * @license MIT
+ * @license Proprietary
  */
 final class MediaWorkerSocialPublisher implements SocialPublisherInterface
 {

@@ -52,9 +52,9 @@ use Nvoos\Core\Domain\Error\NotFoundException;
  *
  * @package Nvoos\Laravel
  * @since   2.5.0
- * @license MIT
+ * @license Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 final class FilesystemDocsCorpus implements DocsCorpusInterface
 {

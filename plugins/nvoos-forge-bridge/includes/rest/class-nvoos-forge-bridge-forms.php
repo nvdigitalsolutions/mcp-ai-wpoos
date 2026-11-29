@@ -51,9 +51,36 @@ class Forms extends \WP_REST_Controller {
 	private const MAX_FIELD_LENGTH = 10000;
 
 	/**
+	 * Raw request-body cap. Checked against the declared Content-Length before
+	 * anything is read, then again on the bytes actually read — a client can
+	 * lie about the length, so the pre-check is an optimisation, not the gate.
+	 */
+	private const MAX_BODY_BYTES = 262144; // 256 KB.
+
+	/**
+	 * How long a completed idempotency key keeps replaying its first outcome.
+	 * Matches the rate window; documented in readme.txt.
+	 */
+	private const IDEMPOTENCY_TTL = 600;
+
+	/**
+	 * How long an in-flight key blocks a concurrent retry (the draft's 409).
+	 */
+	private const IDEMPOTENCY_PENDING_TTL = 60;
+
+	/**
+	 * Accepted idempotency-key syntax: 1–128 chars, leading alphanumeric.
+	 *
+	 * Deliberately strict. The IETF draft's security section warns that an
+	 * unvalidated key used directly in a cache lookup enables injection, and
+	 * that low-entropy keys let a caller fetch another client's cached result.
+	 */
+	private const IDEMPOTENCY_KEY_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/';
+
+	/**
 	 * Reserved payload keys — routing + anti-spam, never form fields.
 	 */
-	private const RESERVED_KEYS = array( 'form', 'post_id', 'fields', 'honeypot', 'timestamp', 'page', 'token', '_redirect' );
+	private const RESERVED_KEYS = array( 'form', 'post_id', 'fields', 'honeypot', 'timestamp', 'page', 'token', '_redirect', 'idempotency_key' );
 
 	/**
 	 * Cloudflare Turnstile siteverify endpoint (filterable — the provider's
@@ -106,15 +133,27 @@ class Forms extends \WP_REST_Controller {
 
 		// 1. Origin gate (fail closed — browsers send Origin on every
 		// cross-origin POST; anything else falls back to the Referer's origin).
-		$origin = $this->request_origin( $request );
-		if ( '' === $origin || ! Settings::forms_origin_allowed( $origin ) ) {
+		// Fetch Metadata is checked first: `Sec-Fetch-Site` is browser-set and
+		// page script cannot forge it, so `cross-site` is decisive. A missing
+		// value is not a pass — the allowlist below still runs.
+		if ( $this->cross_site_initiator( $request ) ) {
 			return $this->error_response( 'nvoos_forge_bad_origin', __( 'The request origin is not allowed.', 'nvoos-forge-bridge' ), 403 );
 		}
 
+		// The allowlist decision belongs to the shared core. It re-checks Fetch
+		// Metadata too, so a cross-site request cannot reach this branch.
+		if ( \Nvoos\FormsCore\Http\Verdict::ALLOW !== ( new \Nvoos\FormsCore\Gate\OriginGate() )->evaluate( $this->ingress_snapshot( $request ), $this->ingress_config() )->kind() ) {
+			return $this->error_response( 'nvoos_forge_bad_origin', __( 'The request origin is not allowed.', 'nvoos-forge-bridge' ), 403 );
+		}
+
+		$origin = $this->request_origin( $request );
+
 		// 2. Rate gate — per-IP (the endpoint has a single route, so this
-		// covers the per-endpoint cap as well).
-		if ( $this->rate_exceeded( $request ) ) {
-			return $this->error_response( 'nvoos_forge_forms_rate_limited', __( 'Too many submissions — try again later.', 'nvoos-forge-bridge' ), 429 );
+		// covers the per-endpoint cap as well). A rejection reports the retry
+		// delay so a client can pace itself instead of guessing.
+		$retry_after = $this->rate_limit_retry_after( $request );
+		if ( $retry_after > 0 ) {
+			return $this->rate_limited_response( $retry_after );
 		}
 
 		// 3. Parse the body (JSON for the enhanced path, form-encoded for no-JS).
@@ -154,39 +193,35 @@ class Forms extends \WP_REST_Controller {
 			return $this->error_from_wp_error( $fields );
 		}
 
+		// 6b. Idempotency — a retried request must not dispatch twice. The
+		// claim is taken before dispatch so a concurrent retry sees 409 rather
+		// than racing into a second native submission.
+		$claim = $this->begin_idempotency( $request, $payload, $fields );
+		if ( is_wp_error( $claim ) ) {
+			return $this->error_from_wp_error( $claim );
+		}
+		if ( isset( $claim['replay'] ) ) {
+			$this->fire_audit( 'accepted', $payload, $origin, $request, array( 'idempotent_replay' => true ) );
+			return $this->success_response( $payload, $is_json, $origin, (array) $claim['replay'] );
+		}
+
 		// 7. Native dispatch — JetFormBuilder first when the identifier
 		// resolves to a JFB form, then Elementor Pro, then typed errors.
 		$result = $this->dispatch( (string) $payload['form'], (int) $payload['post_id'], $fields, (string) $payload['page'], $origin );
 		if ( is_wp_error( $result ) ) {
+			// Nothing was created, so release the key and let the client retry.
+			$this->release_idempotency( $claim );
 			return $this->error_from_wp_error( $result );
 		}
 
-		/**
-		 * Audit seam — fires once per processed submission (silent discards
-		 * are excluded by design). Wire a logger here if you keep one.
-		 *
-		 * @param string $outcome 'accepted' | 'rejected'.
-		 * @param string $form    The submitted form identifier.
-		 * @param string $origin  The allowlisted origin that submitted.
-		 * @param string $ip      The client IP.
-		 */
-		do_action( 'nvoos_forge_bridge_form_submission', $result['ok'] ? 'accepted' : 'rejected', (string) $payload['form'], $origin, $this->client_ip( $request ) );
+		$this->complete_idempotency( $claim, $result );
 
-		// 8. The no-JS floor: form-encoded submissions redirect back to the
-		// static page (validated against the allowlist) with ?form=ok|error.
-		if ( ! $is_json && '' !== (string) $payload['_redirect'] ) {
-			$target = $this->redirect_target( (string) $payload['_redirect'], $origin );
-			$target = add_query_arg( 'form', $result['ok'] ? 'ok' : 'error', $target );
-			return new \WP_REST_Response( null, 302, array( 'Location' => $target ) );
-		}
+		// 8. Audit seam — fires once per processed submission (silent discards
+		// are excluded by design). Wire a logger here if you keep one.
+		$this->fire_audit( $result['ok'] ? 'accepted' : 'rejected', $payload, $origin, $request );
 
-		return new \WP_REST_Response(
-			array(
-				'ok'      => (bool) $result['ok'],
-				'message' => (string) $result['message'],
-				'errors'  => $result['errors'],
-			)
-		);
+		// 9. Success (JSON) or the no-JS redirect with ?form=ok|error.
+		return $this->success_response( $payload, $is_json, $origin, $result );
 	}
 
 	/**
@@ -240,6 +275,283 @@ class Forms extends \WP_REST_Controller {
 	}
 
 	/**
+	 * Whether Fetch Metadata says the request came from another site.
+	 *
+	 * `Sec-Fetch-Site` is a forbidden request header — page script cannot set
+	 * it — and browsers only send it to potentially-trustworthy URLs. A
+	 * missing value is therefore not a pass: the Origin/Referer allowlist
+	 * still runs. `same-origin`, `same-site` and `none` all fall through.
+	 *
+	 * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return bool
+	 */
+	private function cross_site_initiator( \WP_REST_Request $request ): bool {
+		$site = strtolower( trim( (string) $request->get_header( 'sec-fetch-site' ) ) );
+		return 'cross-site' === $site;
+	}
+
+	/**
+	 * The success response — JSON for the enhanced path, a 302 for the no-JS
+	 * floor. Shared with the idempotent replay so both render identically.
+	 *
+	 * @param array  $payload Parsed payload.
+	 * @param bool   $is_json JSON body.
+	 * @param string $origin  Allowlisted origin.
+	 * @param array  $result  Dispatch result (`ok`, `message`, `errors`).
+	 * @return \WP_REST_Response
+	 */
+	private function success_response( array $payload, bool $is_json, string $origin, array $result ): \WP_REST_Response {
+		if ( ! $is_json && '' !== (string) $payload['_redirect'] ) {
+			$target = $this->redirect_target( (string) $payload['_redirect'], $origin );
+			$target = add_query_arg( 'form', ! empty( $result['ok'] ) ? 'ok' : 'error', $target );
+			return new \WP_REST_Response( null, 302, array( 'Location' => $target ) );
+		}
+
+		return new \WP_REST_Response(
+			array(
+				'ok'      => (bool) $result['ok'],
+				'message' => (string) $result['message'],
+				'errors'  => isset( $result['errors'] ) ? $result['errors'] : array(),
+			)
+		);
+	}
+
+	/**
+	 * Fire the unified audit hook and the product-specific legacy alias.
+	 *
+	 * The legacy action keeps its original signature so existing integrations
+	 * keep working; the unified one adds the request context (Proposal 171
+	 * D-11). A captcha *failure* never reaches this seam — it returns before
+	 * dispatch — so `captcha` is `pass` or `disabled`.
+	 *
+	 * @param string           $status  'accepted' | 'rejected'.
+	 * @param array            $payload Parsed payload.
+	 * @param string           $origin  Allowlisted origin.
+	 * @param \WP_REST_Request $request Request.
+	 * @param array            $extra   Context overrides.
+	 * @return void
+	 */
+	private function fire_audit( string $status, array $payload, string $origin, \WP_REST_Request $request, array $extra = array() ): void {
+		$ip = $this->client_ip( $request );
+
+		$context = array_merge(
+			array(
+				'product'           => 'forge',
+				'form'              => (string) $payload['form'],
+				'post_id'           => (int) $payload['post_id'],
+				'submission_id'     => 0,
+				'captcha'           => Settings::forms_captcha_enabled() ? 'pass' : 'disabled',
+				'idempotent_replay' => false,
+			),
+			$extra
+		);
+
+		/**
+		 * Unified audit seam across both bridges (Proposal 171 D-11).
+		 *
+		 * @param string $status  'accepted' | 'rejected'.
+		 * @param string $form    The form identifier.
+		 * @param string $origin  The allowlisted origin.
+		 * @param string $ip      The client IP.
+		 * @param array  $context Product, ids, captcha state, replay flag.
+		 */
+		do_action( 'nvoos_bridge_form_submission', $status, (string) $payload['form'], $origin, $ip, $context );
+
+		/**
+		 * Legacy audit seam — original signature, kept for existing integrations.
+		 *
+		 * @deprecated Use `nvoos_bridge_form_submission` instead.
+		 *
+		 * @param string $status 'accepted' | 'rejected'.
+		 * @param string $form   The form identifier.
+		 * @param string $origin The allowlisted origin.
+		 * @param string $ip     The client IP.
+		 */
+		do_action( 'nvoos_forge_bridge_form_submission', $status, (string) $payload['form'], $origin, $ip );
+	}
+
+	/**
+	 * The idempotency key from the `Idempotency-Key` header or the body field.
+	 *
+	 * The header wins; when both are present and disagree the request is
+	 * rejected rather than guessing. The draft defines the header as a
+	 * structured-field String, so surrounding quotes are stripped — clients in
+	 * the wild (Stripe, Adyen) also send it unquoted.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @param array            $payload Parsed payload.
+	 * @return string|\WP_Error '' when absent.
+	 */
+	private function idempotency_key( \WP_REST_Request $request, array $payload ) {
+		$header = trim( (string) $request->get_header( 'idempotency-key' ) );
+		$header = trim( $header, "\"' \t" );
+		$field  = isset( $payload['idempotency_key'] ) ? trim( (string) $payload['idempotency_key'] ) : '';
+
+		if ( '' !== $header && '' !== $field && $header !== $field ) {
+			return new \WP_Error(
+				'nvoos_forge_forms_idempotency_conflict',
+				__( 'The Idempotency-Key header and the idempotency_key field disagree.', 'nvoos-forge-bridge' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		$key = '' !== $header ? $header : $field;
+		if ( '' === $key ) {
+			return '';
+		}
+
+		if ( ! preg_match( self::IDEMPOTENCY_KEY_PATTERN, $key ) ) {
+			return new \WP_Error(
+				'nvoos_forge_forms_idempotency_invalid',
+				__( 'The idempotency key must be 1–128 characters: letters, digits, dot, underscore, colon or hyphen.', 'nvoos-forge-bridge' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		return $key;
+	}
+
+	/**
+	 * A stable fingerprint of the operation the key is protecting.
+	 *
+	 * Computed over the *sanitized* fields so two payloads that normalise to
+	 * the same submission are treated as the same request.
+	 *
+	 * @param string $form    Form identifier.
+	 * @param int    $post_id Source post id.
+	 * @param array  $fields  Sanitized fields.
+	 * @return string
+	 */
+	private function payload_fingerprint( string $form, int $post_id, array $fields ): string {
+		$pairs = array();
+		foreach ( $fields as $name => $value ) {
+			$pairs[] = (string) $name . '=' . ( is_scalar( $value ) ? (string) $value : (string) wp_json_encode( $value ) );
+		}
+		sort( $pairs, SORT_STRING );
+
+		return hash( 'sha256', $form . '|' . $post_id . '|' . implode( "\n", $pairs ) );
+	}
+
+	/**
+	 * The transient name for one key on one form.
+	 *
+	 * Composite, per the draft's security guidance: a key reused on a different
+	 * form is a different operation, so one form cannot replay another's
+	 * outcome.
+	 *
+	 * @param string $form Form identifier.
+	 * @param string $key  Idempotency key.
+	 * @return string
+	 */
+	private function idempotency_bucket( string $form, string $key ): string {
+		return 'nvoos_forge_bridge_idem_' . md5( $form . '|' . $key );
+	}
+
+	/**
+	 * Claim (or resolve) the idempotency key for this request.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @param array            $payload Parsed payload.
+	 * @param array            $fields  Sanitized fields.
+	 * @return array|\WP_Error Empty when no key; `['replay' => result]` for a
+	 *                         completed duplicate; `['bucket','fingerprint']`
+	 *                         when this request owns the key. A WP_Error is a
+	 *                         malformed key (400), a reused key with a
+	 *                         different payload (422) or a concurrent request
+	 *                         still in flight (409).
+	 */
+	private function begin_idempotency( \WP_REST_Request $request, array $payload, array $fields ) {
+		$key = $this->idempotency_key( $request, $payload );
+		if ( is_wp_error( $key ) ) {
+			return $key;
+		}
+		if ( '' === $key ) {
+			return array();
+		}
+
+		$fingerprint = $this->payload_fingerprint( (string) $payload['form'], (int) $payload['post_id'], $fields );
+		$bucket      = $this->idempotency_bucket( (string) $payload['form'], (string) $key );
+		$stored      = get_transient( $bucket );
+
+		if ( is_array( $stored ) && isset( $stored['fingerprint'], $stored['state'] ) ) {
+			if ( ! hash_equals( (string) $stored['fingerprint'], $fingerprint ) ) {
+				return new \WP_Error(
+					'nvoos_forge_forms_idempotency_mismatch',
+					__( 'This idempotency key was already used with a different payload.', 'nvoos-forge-bridge' ),
+					array( 'status' => 422 )
+				);
+			}
+
+			if ( 'pending' === $stored['state'] ) {
+				return new \WP_Error(
+					'nvoos_forge_forms_idempotency_in_flight',
+					__( 'A request with this idempotency key is still being processed.', 'nvoos-forge-bridge' ),
+					array( 'status' => 409 )
+				);
+			}
+
+			return array(
+				'replay' => isset( $stored['result'] ) && is_array( $stored['result'] ) ? $stored['result'] : array(),
+			);
+		}
+
+		set_transient(
+			$bucket,
+			array(
+				'fingerprint' => $fingerprint,
+				'state'       => 'pending',
+			),
+			self::IDEMPOTENCY_PENDING_TTL
+		);
+
+		return array(
+			'bucket'      => $bucket,
+			'fingerprint' => $fingerprint,
+		);
+	}
+
+	/**
+	 * Drop the claim after a failed dispatch, so the client may retry.
+	 *
+	 * @param array $claim Claim array.
+	 * @return void
+	 */
+	private function release_idempotency( array $claim ): void {
+		if ( isset( $claim['bucket'] ) ) {
+			delete_transient( (string) $claim['bucket'] );
+		}
+	}
+
+	/**
+	 * Store the outcome so a retry within the window replays it.
+	 *
+	 * @param array $claim  Claim array.
+	 * @param array $result Dispatch result.
+	 * @return void
+	 */
+	private function complete_idempotency( array $claim, array $result ): void {
+		if ( ! isset( $claim['bucket'] ) ) {
+			return;
+		}
+
+		set_transient(
+			(string) $claim['bucket'],
+			array(
+				'fingerprint' => (string) $claim['fingerprint'],
+				'state'       => 'done',
+				'result'      => array(
+					'ok'      => (bool) $result['ok'],
+					'message' => (string) $result['message'],
+					'errors'  => isset( $result['errors'] ) ? $result['errors'] : array(),
+				),
+			),
+			self::IDEMPOTENCY_TTL
+		);
+	}
+
+	/**
 	 * Whether the request body is JSON.
 	 *
 	 * @param \WP_REST_Request $request Request.
@@ -257,20 +569,10 @@ class Forms extends \WP_REST_Controller {
 	 * @return string
 	 */
 	private function request_origin( \WP_REST_Request $request ): string {
-		$origin = trim( (string) $request->get_header( 'origin' ) );
-		if ( '' === $origin ) {
-			$referer = trim( (string) $request->get_header( 'referer' ) );
-			if ( '' !== $referer ) {
-				$parts = wp_parse_url( $referer );
-				if ( ! empty( $parts['scheme'] ) && ! empty( $parts['host'] ) ) {
-					$origin = $parts['scheme'] . '://' . $parts['host'];
-					if ( ! empty( $parts['port'] ) ) {
-						$origin .= ':' . $parts['port'];
-					}
-				}
-			}
-		}
-		return Settings::normalize_origin( $origin );
+		return \Nvoos\FormsCore\Gate\OriginGate::requestOrigin(
+			$this->ingress_snapshot( $request ),
+			$this->ingress_config()
+		);
 	}
 
 	/**
@@ -400,19 +702,64 @@ class Forms extends \WP_REST_Controller {
 	}
 
 	/**
-	 * Whether this IP exceeded the submission cap (and count the attempt).
+	 * Count this attempt and report the retry delay when the cap is exceeded.
+	 *
+	 * The stored state is `['count' => int, 'reset' => unix]`; a bare integer
+	 * from an earlier version is still understood, so an upgrade mid-window
+	 * does not silently disable the control.
 	 *
 	 * @param \WP_REST_Request $request Request.
-	 * @return bool
+	 * @return int Seconds to wait, or 0 when the request may proceed.
 	 */
-	private function rate_exceeded( \WP_REST_Request $request ): bool {
+	private function rate_limit_retry_after( \WP_REST_Request $request ): int {
 		$key   = 'nvoos_forge_bridge_forms_rate_' . md5( $this->client_ip( $request ) );
-		$count = (int) get_transient( $key );
+		$state = get_transient( $key );
+		$count = is_array( $state ) ? (int) ( isset( $state['count'] ) ? $state['count'] : 0 ) : (int) $state;
+		$reset = is_array( $state ) && isset( $state['reset'] ) ? (int) $state['reset'] : 0;
+
 		if ( $count >= self::RATE_MAX_PER_IP ) {
-			return true;
+			$remaining = $reset > 0 ? $reset - time() : self::RATE_WINDOW_SECONDS;
+			return max( 1, $remaining );
 		}
-		set_transient( $key, $count + 1, self::RATE_WINDOW_SECONDS );
-		return false;
+
+		// Sliding window: the TTL and the stored reset move together, so the
+		// advertised Retry-After always matches when the bucket actually clears.
+		set_transient(
+			$key,
+			array(
+				'count' => $count + 1,
+				'reset' => time() + self::RATE_WINDOW_SECONDS,
+			),
+			self::RATE_WINDOW_SECONDS
+		);
+
+		return 0;
+	}
+
+	/**
+	 * The 429 response, with the retry delay and the IETF RateLimit fields.
+	 *
+	 * `Retry-After` (delay-seconds) is the interoperable minimum; the
+	 * `RateLimit` / `RateLimit-Policy` pair (draft-12) lets a client pace
+	 * itself. Retry-After takes precedence for simple clients, per the draft.
+	 *
+	 * @param int $retry_after Seconds until the window clears.
+	 * @return \WP_REST_Response
+	 */
+	private function rate_limited_response( int $retry_after ): \WP_REST_Response {
+		$remaining = max( 1, min( $retry_after, self::RATE_WINDOW_SECONDS ) );
+
+		$response = $this->error_response(
+			'nvoos_forge_forms_rate_limited',
+			__( 'Too many submissions — try again later.', 'nvoos-forge-bridge' ),
+			429
+		);
+
+		$response->header( 'Retry-After', (string) $remaining );
+		$response->header( 'RateLimit', '"forms";a=0;w=' . $remaining );
+		$response->header( 'RateLimit-Policy', '"forms";q=' . self::RATE_MAX_PER_IP . ';w=' . self::RATE_WINDOW_SECONDS );
+
+		return $response;
 	}
 
 	/**
@@ -433,8 +780,22 @@ class Forms extends \WP_REST_Controller {
 	 * @return array|\WP_Error
 	 */
 	private function parse_payload( \WP_REST_Request $request, bool $is_json ) {
+		// Reject on the declared length before reading anything — a 50 MB body
+		// would otherwise be parsed before any cap applied.
+		$declared = (int) $request->get_header( 'content-length' );
+		if ( $declared > self::MAX_BODY_BYTES ) {
+			return new \WP_Error( 'nvoos_forge_forms_too_large', __( 'The submission is too large.', 'nvoos-forge-bridge' ), array( 'status' => 413 ) );
+		}
+
+		$raw = (string) $request->get_body();
+		if ( strlen( $raw ) > self::MAX_BODY_BYTES ) {
+			// Content-Length can lie (or be absent on a chunked request), so the
+			// bytes actually read are checked too.
+			return new \WP_Error( 'nvoos_forge_forms_too_large', __( 'The submission is too large.', 'nvoos-forge-bridge' ), array( 'status' => 413 ) );
+		}
+
 		if ( $is_json ) {
-			$body = json_decode( (string) $request->get_body(), true );
+			$body = json_decode( $raw, true );
 			if ( ! is_array( $body ) ) {
 				return new \WP_Error( 'nvoos_forge_forms_bad_request', __( 'Invalid JSON body.', 'nvoos-forge-bridge' ), array( 'status' => 400 ) );
 			}
@@ -463,17 +824,60 @@ class Forms extends \WP_REST_Controller {
 		}
 
 		return array(
-			'form'      => $form,
-			'post_id'   => isset( $body['post_id'] ) && is_scalar( $body['post_id'] ) ? absint( $body['post_id'] ) : 0,
-			'fields'    => $fields,
-			'honeypot'  => isset( $body['honeypot'] ) && is_scalar( $body['honeypot'] ) ? wp_unslash( (string) $body['honeypot'] ) : 'bot',
-			'timestamp' => isset( $body['timestamp'] ) && is_scalar( $body['timestamp'] ) ? $body['timestamp'] : null,
-			'page'      => isset( $body['page'] ) && is_scalar( $body['page'] ) ? esc_url_raw( wp_unslash( (string) $body['page'] ) ) : '',
-			'token'     => isset( $body['token'] ) && is_scalar( $body['token'] ) ? sanitize_text_field( wp_unslash( (string) $body['token'] ) ) : '',
-			'_redirect' => isset( $body['_redirect'] ) && is_scalar( $body['_redirect'] ) ? sanitize_text_field( wp_unslash( (string) $body['_redirect'] ) ) : '',
+			'form'            => $form,
+			'post_id'         => isset( $body['post_id'] ) && is_scalar( $body['post_id'] ) ? absint( $body['post_id'] ) : 0,
+			'fields'          => $fields,
+			'honeypot'        => isset( $body['honeypot'] ) && is_scalar( $body['honeypot'] ) ? wp_unslash( (string) $body['honeypot'] ) : 'bot',
+			'timestamp'       => isset( $body['timestamp'] ) && is_scalar( $body['timestamp'] ) ? $body['timestamp'] : null,
+			'page'            => isset( $body['page'] ) && is_scalar( $body['page'] ) ? esc_url_raw( wp_unslash( (string) $body['page'] ) ) : '',
+			'token'           => isset( $body['token'] ) && is_scalar( $body['token'] ) ? sanitize_text_field( wp_unslash( (string) $body['token'] ) ) : '',
+			'_redirect'       => isset( $body['_redirect'] ) && is_scalar( $body['_redirect'] ) ? sanitize_text_field( wp_unslash( (string) $body['_redirect'] ) ) : '',
+			'idempotency_key' => isset( $body['idempotency_key'] ) && is_scalar( $body['idempotency_key'] ) ? trim( (string) wp_unslash( $body['idempotency_key'] ) ) : '',
 		);
 	}
 
+	/**
+	 * The shared core's configuration for this installation.
+	 *
+	 * @return \Nvoos\FormsCore\Config\IngressConfig
+	 */
+	private function ingress_config() {
+		return \Nvoos\FormsCore\Config\IngressConfig::fromArray(
+			array(
+				'origins'          => Settings::forms_origins(),
+				'origin_headers'   => array( 'origin' ),
+				'referer_headers'  => array( 'referer' ),
+				'max_fields'       => self::MAX_FIELDS,
+				'max_field_length' => self::MAX_FIELD_LENGTH,
+				'max_body_bytes'   => self::MAX_BODY_BYTES,
+			)
+		);
+	}
+
+	/**
+	 * The request as the shared ladder sees it.
+	 *
+	 * WordPress reports headers as name => list; the core wants one value per
+	 * name, which is what every server does for a repeated field.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \Nvoos\FormsCore\Http\RequestSnapshot
+	 */
+	private function ingress_snapshot( \WP_REST_Request $request ) {
+		$headers = array();
+		foreach ( $request->get_headers() as $name => $values ) {
+			$headers[ strtolower( (string) $name ) ] = is_array( $values ) ? (string) reset( $values ) : (string) $values;
+		}
+
+		return \Nvoos\FormsCore\Http\RequestSnapshot::fromArray(
+			array(
+				'method'  => (string) $request->get_method(),
+				'headers' => $headers,
+				'body'    => (string) $request->get_body(),
+				'peer'    => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
+			)
+		);
+	}
 	/**
 	 * Server-side sanitization of every submitted field.
 	 *
@@ -484,15 +888,19 @@ class Forms extends \WP_REST_Controller {
 		if ( ! is_array( $fields ) || count( $fields ) > self::MAX_FIELDS ) {
 			return new \WP_Error( 'nvoos_forge_forms_too_many_fields', __( 'Too many form fields.', 'nvoos-forge-bridge' ), array( 'status' => 400 ) );
 		}
-		$out = array();
-		foreach ( $fields as $name => $value ) {
-			$name = sanitize_text_field( wp_unslash( (string) $name ) );
-			if ( '' === $name ) {
-				continue;
+		// Structure (reserved carriers, empty names, truncation, non-scalar
+		// leaves) is the shared core's job. WordPress sanitisation is injected
+		// as a closure so the core stays host-free.
+		$normalizer = new \Nvoos\FormsCore\Payload\FieldNormalizer(
+			function ( $value ) {
+				return $this->sanitize_value( $value );
+			},
+			static function ( $name ) {
+				return sanitize_text_field( wp_unslash( $name ) );
 			}
-			$out[ $name ] = $this->sanitize_value( $value );
-		}
-		return $out;
+		);
+
+		return $normalizer->normalize( $fields, $this->ingress_config() );
 	}
 
 	/**

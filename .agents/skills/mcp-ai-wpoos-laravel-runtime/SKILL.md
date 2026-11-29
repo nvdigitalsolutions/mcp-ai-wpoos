@@ -579,7 +579,7 @@ Everything below landed **after** the v1.2.20 section, so treat §8 as the stora
 - **Assistant + console extras** — `POST` assistant test endpoint, blueprint catalogue + install-as-assistant, advanced assistant-editor fields, dashboards route, chat-client route.
 - **Admin panels (Proposal 149)** — `/ops` (operator) and `/admin` (tenant-scoped) are Filament 5.11 panels; resources live under `app/Filament/{Operator,Admin}/` so the two panels cannot share one. Access is `AdminAccessPolicy`: `/ops` = member of a `tenants.is_operator` estate **plus** `manage_options` (never `users.role` — a customer's estate administrator is an administrator), `/admin` = non-viewer membership. `AuditAdminRequests` writes one row per mutating panel request to `nvoos_admin_audit` (failures included; credentials redacted at any depth), and the `RecordsAdminChanges` observer trait adds a **record row** (`resource`/`record_id`/`action`/`before`/`after`) for every administrable model — `resource IS NULL` is what tells a request row from a record row, and a resource write produces one of each. Resources: `/ops/estates` (`EstateResource` over `Tenant`; `TenantPolicy` denies create/delete, `is_operator` and `slug` are not editable, the licence key is write-only — blanked with `afterStateHydrated()` because a password input still ships the value) and `/admin/{estate}/teams` (`TeamResource`; `TeamPolicy` composes estate membership → **record ownership** → team role, and writes go through `TeamServiceInterface` so tenant, slug and creator-as-owner stay in one place). `/ops/queue` is a page rather than a resource (`QueueMonitor`: retry pushes the original payload back through `FailedJobProviderInterface` and forgets the row, forget/flush never requeue, and every action writes its own audit row because Livewire traffic is excluded from the request-level audit). `/ops/credentials` rotates assistant tokens (`Credentials`: **issue first, revoke second** via the captured ids, so a failed issuance leaves the old credential working; the new plaintext lives in a page property — never a form field, the audit row, or a notification, which is cache-backed — and only `oos-assistant-{id}` names are counted). The palette is `AdminTheme::FILAMENT_COLORS`, generated from the storefront DTCG tokens by `php artisan admin:theme` and drift-gated by `AdminThemeDriftTest`.
 
-- **Admin panels, Wave 2 close-out** — two more resources, and the seams they introduced. `/admin/{estate}/assistants` (`AssistantResource`) puts every assistant write through **`AssistantWriter`** (`app/Services/`): the extraction of the five invariants `AssistantController` used to own inline — estate assignment from `TenantContext` (`tenant_id` is not fillable), per-estate slug uniqueness (`-2`, `-3`… mirroring the `(tenant_id, slug)` index; a blank slug derives from the title), `primary_role_slugs` → `meta`, the 14-key `advanced` whitelist (absent keys untouched, present-but-empty removed), and `is_default` exclusivity scoped to the estate. The controller and the resource both delegate, so the REST suite and the panel cannot disagree. `/ops/scheduler` is a **diagnosis, not a Schedule Manager** (`Schedule` model over `nvoos_schedules`, read-only; health states `paused`/`untimed`/`overdue`/`scheduled`; only `bootstrap()` and `due()+run()` are offered — creating and editing stay in the console's `SchedulesController`, which would otherwise be one page twice). It exists because `nvoos_schedules` is advanced only by `nvoos:run-schedules`, which only fires where the `scheduler` role runs `schedule:work` — a dead tick leaves every console page looking healthy. Estate ownership is **`EstateScope`** (`currentId()`/`owns()`), shared by `TeamPolicy` and `AssistantPolicy`; it fails closed on an unresolved estate rather than falling back to the `TenantContext` default.
+- **Admin panels, Wave 2 close-out** — two more resources, and the seams they introduced. `/admin/{estate}/assistants` (`AssistantResource`) puts every assistant write through **`AssistantWriter`** (`app/Services/`): the extraction of the five invariants `AssistantController` used to own inline — estate assignment from `TenantContext` (`tenant_id` is not fillable), per-estate slug uniqueness (`-2`, `-3`… mirroring the `(tenant_id, slug)` index; a blank slug derives from the title), `primary_role_slugs` → `meta`, the 15-key `advanced` whitelist (absent keys untouched, present-but-empty removed), and `is_default` exclusivity scoped to the estate. The controller and the resource both delegate, so the REST suite and the panel cannot disagree. `/ops/scheduler` is a **diagnosis, not a Schedule Manager** (`Schedule` model over `nvoos_schedules`, read-only; health states `paused`/`untimed`/`overdue`/`scheduled`; only `bootstrap()` and `due()+run()` are offered — creating and editing stay in the console's `SchedulesController`, which would otherwise be one page twice). It exists because `nvoos_schedules` is advanced only by `nvoos:run-schedules`, which only fires where the `scheduler` role runs `schedule:work` — a dead tick leaves every console page looking healthy. Estate ownership is **`EstateScope`** (`currentId()`/`owns()`), shared by `TeamPolicy` and `AssistantPolicy`; it fails closed on an unresolved estate rather than falling back to the `TenantContext` default.
 
 ### Gotchas that cost cycles in this window
 
@@ -1243,3 +1243,30 @@ session model, and the toolkit-parity register that separates a **declined** slu
 (not ported, not intended) from a **deferred** one (blocked on a named
 prerequisite). Read it before adding a tool to `lib/core` or claiming a toolkit is
 "ported"; the register — not the tracker prose — is the authority.
+
+## 22. The 1.2.25 parity wave: ten families, and a kernel that is not `lib/core`
+
+Proposal 164 landed **317** tool classes in the 1.2.25 window — Cloudways
+**60/60**, regulatory **50**, chat channels **59**, orchestration **39**,
+calendar/booking **37**, ecommerce **28**, GTmetrix **27**, math **9** (family
+closed), database **13** — plus `OrderStore` (+ `NvoosOrder`/`NvoosOrderLine`),
+`ProductCatalog` (+ `NvoosProduct`/`NvoosProductVariant`) behind a new commerce
+contract, `CustomerDirectory` and a QuickBooks report reader. Two placement
+rules matter more than the count:
+
+- **Proposal 167's database kernel is deliberately not `lib/core`.** The shared
+  gate and adapters live in `includes/database/`, the Pro kernel in
+  `addons/pro/lib/database`, and `WP_MCP_AI_Db_Runtime` (PHP **8.2**) is the
+  single availability gate. A base+pro install ships **no `lib/` directory**, so
+  a `lib/core`-hosted kernel would simply never load.
+- **The plugin registry still has zero diff.** The **+14** count delta is the Pro
+  registration block (11 read `db_*`, 2 write-gated, `list_mailjet_connections`);
+  every `lib/core` class is dual-layer and described, not counted.
+
+Measure before porting, and record the outcome in
+`lib/core/resources/toolkit-parity-decisions.json` (**declined** = subtracted
+from remaining, **deferred** = blocked on a named prerequisite). The media
+worker grew a math group in the same window and moved **3.7.0**; keep
+`package.json`, `WORKER_VERSION` and **both** `src/index.js` health payloads in
+sync. Detail: `reference/laravel-toolkit-parity-164.md`.
+

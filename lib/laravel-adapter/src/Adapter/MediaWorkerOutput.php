@@ -22,7 +22,7 @@ namespace Nvoos\Laravel\Adapter;
  *
  * @package Nvoos\Laravel
  * @since   1.1.0
- * @license MIT
+ * @license Proprietary
  */
 final class MediaWorkerOutput
 {

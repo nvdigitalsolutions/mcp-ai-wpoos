@@ -3,6 +3,7 @@ name: Licence Boundary
 # The repo holds three differently-licensed products in one tree:
 #   includes/              GPL-3.0-or-later  (base plugin, ships to WordPress.org)
 #   lib/core/src/          MIT               (nvoos/core Composer package)
+#   lib/laravel-adapter/   Proprietary       (commercial Laravel runtime)
 #   addons/pro/includes/   Proprietary       (commercial addon)
 #   addons/canvas/         Proprietary       (commercial addon)
 #

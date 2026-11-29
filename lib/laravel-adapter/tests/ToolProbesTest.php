@@ -12,9 +12,9 @@
  *
  * @package Nvoos\Laravel\Tests
  * @since   1.0.0
- * @license MIT
+ * @license Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 declare(strict_types=1);
@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace Nvoos\Laravel\Tests;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Nvoos\Core\Application\Tool\ToolReadiness;
 use Nvoos\Core\Application\Tool\ToolRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -29,6 +30,19 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class ToolProbesTest extends TestCase {
 
 	use RefreshDatabase;
+
+	/**
+	 * The probe host allows content reads and writes. These cases prove each
+	 * tool does its own work; per-user content policy is exercised in its own
+	 * suite (ContentStoreTaxonomyTest, ProjectManagementUpdateTest).
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+
+		foreach ( array( 'read_content', 'edit_content', 'delete_content' ) as $ability ) {
+			Gate::define( $ability, static fn ( $user = null ): bool => true );
+		}
+	}
 
 	/**
 	 * 090-M Phase 2, batch 2 — read-only tools promoted with a probe each.
@@ -244,6 +258,267 @@ Probe Club,club
 			// SystemLogInterface, so the honest "no queryable log" answer is the
 			// probe; the entry filter and act-tier flag are pinned in lib/core.
 			array( 'fnb_audit_log', array(), 'success', array( 'entries', 'count', 'sources' ), array( 'user_id' => 1 ) ),
+
+			// §164.77 — the orchestration utilities. All four are local and pure,
+			// so each probe exercises the real work rather than a degraded path.
+			array( 'analyze_data_patterns', array( 'dataset' => array( 1, 2, 3, 4 ), 'analysis_type' => 'trend' ), 'success', array( 'analysis', 'insights' ), array( 'user_id' => 1 ) ),
+			array( 'convert_html_to_markdown', array( 'html' => '<h1>Hi</h1><p>There</p>' ), 'success', array( 'markdown', 'original_length', 'markdown_length' ), array( 'user_id' => 1 ) ),
+			array( 'extract_structured_data', array( 'content' => '<h1>Title</h1>', 'selectors' => array( 'title' => 'h1' ) ), 'success', array( 'extracted_data', 'fields_extracted' ), array( 'user_id' => 1 ) ),
+			array( 'generate_password', array( 'length' => 12 ), 'success', array( 'password', 'strength', 'length' ), array( 'user_id' => 1 ) ),
+
+			// §164.78 — the autonomous loop. `start` writes a session through the
+			// bound store; the three reads with an impossible id prove the refusal
+			// path. `get_loop_metrics` answers a zeroed payload for that id, because
+			// a missing history is not an error. The breaker configuration is read
+			// by the same probe user the manage_options gate accepts in the host.
+			array( 'manage_autonomous_session', array( 'action' => 'start', 'plan_id' => 1 ), 'success', array( 'session_id', 'status' ), array( 'user_id' => 1 ) ),
+			array( 'get_session_status', array( 'session_id' => 'probe-no-such-session' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'check_exit_conditions', array( 'session_id' => 'probe-no-such-session' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'analyze_loop_health', array( 'session_id' => 'probe-no-such-session' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_loop_metrics', array( 'session_id' => 'probe-no-such-session' ), 'success', array( 'metrics' ), array( 'user_id' => 1 ) ),
+			array( 'detect_completion_indicators', array( 'text' => 'All requirements met. Objective achieved.' ), 'success', array( 'indicator_count', 'completion_met' ), array( 'user_id' => 1 ) ),
+			array( 'configure_circuit_breaker', array( 'action' => 'view' ), 'success', array( 'settings', 'defaults' ), array( 'user_id' => 1 ) ),
+			array( 'calculate_orchestration_capacity', array( 'mode' => 'calculate_capacity', 'arrival_rate' => 2, 'service_time' => 1 ), 'success', array( 'littles_law', 'capacity', 'recommendations' ), array( 'user_id' => 1 ) ),
+
+			// §164.79 — the plan and template family. Creates exercise the real
+			// content store; reads and updates with impossible ids prove the
+			// refusal path. The seeder writes the whole fourteen-template library
+			// into its own refreshed database.
+			array( 'create_task_plan', array( 'plan_name' => 'Probe plan', 'goal' => 'Probe goal.', 'tasks' => array( array( 'text' => 'First', 'priority' => 'high' ), array( 'text' => 'Second' ) ) ), 'success', array( 'plan_id', 'task_count', 'markdown' ), array( 'user_id' => 1 ) ),
+			array( 'get_task_plan', array( 'plan_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'update_task_plan', array( 'plan_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'create_template', array( 'template_name' => 'Probe template', 'description' => 'A template.', 'category' => 'research', 'markdown_template' => "# {{goal}}\n- [ ] Do it\n" ), 'success', array( 'template_id', 'placeholders', 'storage_type' ), array( 'user_id' => 1 ) ),
+			array( 'list_templates', array(), 'success', array( 'templates', 'total_count', 'filters' ), array( 'user_id' => 1 ) ),
+			array( 'instantiate_template', array( 'template_id' => 999999, 'variables' => array() ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'seed_template_library', array(), 'success', array( 'templates_created', 'created', 'errors' ), array( 'user_id' => 1 ) ),
+			array( 'create_execution_prompt', array( 'plan_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.80 — the schedule family. The create writes into the bound
+			// ScheduleStoreInterface, the listing reads it back, and the eight
+			// id-taking tools are probed with an impossible id to prove the refusal
+			// path. The planner runs with dry_run so the suite leaves one schedule
+			// behind, not one per item.
+			array( 'create_pro_schedule', array( 'hook' => 'probe_schedule_hook', 'name' => 'Probe schedule', 'schedule' => 'daily' ), 'success', array( 'schedule_id', 'schedule', 'next_run' ), array( 'user_id' => 1 ) ),
+			array( 'list_pro_schedules', array(), 'success', array( 'schedules', 'total' ), array( 'user_id' => 1 ) ),
+			array( 'update_pro_schedule', array( 'schedule_id' => 'probe-no-such-schedule', 'name' => 'x' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'delete_pro_schedule', array( 'schedule_id' => 'probe-no-such-schedule' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'dry_run_pro_schedule', array( 'schedule_id' => 'probe-no-such-schedule' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_schedule_run_history', array( 'schedule_id' => 'probe-no-such-schedule' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_schedule_latest_result', array( 'schedule_id' => 'probe-no-such-schedule' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'render_schedule_result', array( 'schedule_id' => 'probe-no-such-schedule' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'configure_schedule_widget_defaults', array( 'schedule_id' => 'probe-no-such-schedule', 'result_capture' => 'full' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'plan_schedules_from_workflow', array( 'workflow_text' => "## Ops\n- Probe the planner\n", 'dry_run' => true ), 'success', array( 'plan', 'summary' ), array( 'user_id' => 1 ) ),
+
+			// §164.81 — the research and content family, which closes the declared
+			// orchestration toolkit at 36/36. The aggregator is pure; the post
+			// bridge writes through the bound content store; the broadcast wrapper
+			// writes a schedule; the report generator is probed in formatting mode
+			// so no search or model is needed. The blueprint exporter is probed as
+			// a refusal: this host registers only the package provider, and the
+			// assistant export engine is bound by the app skeleton.
+			array( 'aggregate_research_data', array( 'topic' => 'Probe topic', 'sources' => array( array( 'url' => 'https://probe.example/a', 'title' => 'A', 'content' => 'Probe content A.' ), array( 'url' => 'https://probe.example/a', 'title' => 'A again', 'content' => 'Duplicate URL.' ) ) ), 'success', array( 'unique_sources', 'duplicates_found', 'formatted_output' ), array( 'user_id' => 1 ) ),
+			array( 'create_post_from_research', array( 'data' => array( 'title' => 'Probe research post', 'report' => '# Probe findings', 'description' => 'Probe summary' ) ), 'success', array( 'post_id', 'post_type', 'source' ), array( 'user_id' => 1 ) ),
+			array( 'schedule_channel_broadcast', array( 'message' => 'Probe broadcast.', 'channels' => array( 'slack' ), 'credentials' => array( 'slack' => array( 'webhook' => 'https://probe.example/hook' ) ), 'name' => 'Probe broadcast' ), 'success', array( 'schedule_id', 'channels', 'schedule' ), array( 'user_id' => 1 ) ),
+			array( 'export_assistant_blueprint', array( 'assistant_id' => 1 ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'generate_research_report', array( 'title' => 'Probe report', 'sections' => array( array( 'heading' => 'Findings', 'content' => 'Probe finding.' ), array( 'heading' => 'Next steps', 'content' => 'Probe step.' ) ), 'citations' => array( 'Probe source' ) ), 'success', array( 'report', 'word_count', 'section_count' ), array( 'user_id' => 1 ) ),
+
+			// §164.82 — the appointment core. The create writes through the bound
+			// content store and, because the conflict check defaults on, it also
+			// proves the three-clause overlap meta query is accepted by the real
+			// adapter. The notification is off so the probe does not depend on the
+			// mail transport. The four id-taking tools are probed with an impossible
+			// id to prove the refusal path.
+			array( 'create_appointment', array( 'client_name' => 'Probe client', 'client_email' => 'probe@example.com', 'start_time' => '2099-01-01 09:00:00', 'duration_minutes' => 30, 'send_notification' => false ), 'success', array( 'appointment_id', 'start_time', 'end_time', 'status' ), array( 'user_id' => 1 ) ),
+			array( 'get_appointment_details', array( 'appointment_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'update_appointment', array( 'appointment_id' => 999999, 'location' => 'Nowhere' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'cancel_appointment', array( 'appointment_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'reschedule_appointment', array( 'appointment_id' => 999999, 'new_start_time' => '2099-01-02 09:00:00' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.83 — the availability rules. The rule writer proves the settings
+			// store upsert; the block writer proves a second content type reaches the
+			// same store. Both readers are probed without stored rules, so an empty
+			// grid is a success envelope and the schema keys are still pinned.
+			array( 'set_availability_rules', array( 'day_of_week' => 'monday', 'start_time' => '09:00', 'end_time' => '17:00' ), 'success', array( 'day_of_week', 'rules' ), array( 'user_id' => 1 ) ),
+			array( 'block_time_slot', array( 'start_time' => '2099-01-01 12:00:00', 'end_time' => '2099-01-01 13:00:00', 'reason' => 'probe' ), 'success', array( 'blocked_id', 'start_time' ), array( 'user_id' => 1 ) ),
+			array( 'check_availability', array( 'start_time' => '2099-01-03 10:00:00', 'end_time' => '2099-01-03 11:00:00' ), 'success', array( 'available', 'reasons' ), array( 'user_id' => 1 ) ),
+			array( 'get_available_slots', array( 'date' => '2099-01-05', 'duration_minutes' => 60 ), 'success', array( 'available_slots', 'total_slots' ), array( 'user_id' => 1 ) ),
+
+			// §164.84 — the event family. The create writes through the bound
+			// content store, the two readers answer an empty store, and the two
+			// id-taking writers are probed with an impossible id to prove the
+			// refusal path. The ICS export is probed as a refusal because a fresh
+			// database has no project to export.
+			array( 'create_event', array( 'title' => 'Probe event', 'start_date' => '2099-01-01' ), 'success', array( 'event_id', 'event' ), array( 'user_id' => 1 ) ),
+			array( 'update_event', array( 'event_id' => 999999, 'title' => 'Probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'delete_event', array( 'event_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'list_events', array(), 'success', array( 'count', 'total', 'events' ), array( 'user_id' => 1 ) ),
+			array( 'get_calendar_view', array( 'start_date' => '2099-01-01', 'end_date' => '2099-01-31' ), 'success', array( 'count', 'calendar' ), array( 'user_id' => 1 ) ),
+			array( 'export_calendar_ics', array( 'project_id' => 999999, 'download_file' => false ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.85 — the triage readers. Both answer an empty store, which
+			// proves the repaired meta keys are accepted by the real adapter
+			// instead of failing the query.
+			array( 'get_no_show_appointments', array(), 'success', array( 'count', 'total', 'appointments' ), array( 'user_id' => 1 ) ),
+			array( 'get_unconfirmed_bookings', array(), 'success', array( 'count', 'total', 'bookings' ), array( 'user_id' => 1 ) ),
+
+			// §164.86 — the service family. The create writes a record; the import
+			// runs its dry-run path so it proves parsing and per-row validation
+			// against the real store without adding rows the other probes see.
+			array( 'create_service', array( 'name' => 'Probe service', 'duration_minutes' => 60, 'price' => 10 ), 'success', array( 'service_id', 'service' ), array( 'user_id' => 1 ) ),
+			array( 'import_services', array( 'source' => 'json_array', 'dry_run' => true, 'data' => array( array( 'name' => 'Probe import A' ), array( 'name' => 'Probe import B' ) ) ), 'success', array( 'created', 'total', 'complete' ), array( 'user_id' => 1 ) ),
+
+			// §164.87 — booking links and optimisation. The link probe writes a
+			// record and returns the token once; the analysis probe answers an
+			// empty far-future range, so it proves the BETWEEN query and the
+			// unconfigured-capacity path against the real store without adding
+			// appointments the other probes would see.
+			array( 'generate_booking_link', array( 'appointment_type' => 'Probe consultation' ), 'success', array( 'link_id', 'link', 'booking_path', 'token' ), array( 'user_id' => 1 ) ),
+			array( 'optimize_schedule', array( 'date_range_start' => '2099-01-01', 'date_range_end' => '2099-01-31' ), 'success', array( 'analysis', 'recommendations', 'optimization_goal' ), array( 'user_id' => 1 ) ),
+
+			// §164.88 — notifications. The two singletons answer the refusal path
+			// for an impossible appointment; the two batches run their dry-run
+			// default, which proves enumeration and the skip path without sending.
+			array( 'send_booking_confirmation', array( 'appointment_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_appointment_reminder', array( 'appointment_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_booking_confirmations', array( 'booking_ids' => array( 999999 ) ), 'success', array( 'total', 'skipped', 'recipients' ), array( 'user_id' => 1 ) ),
+			array( 'send_reschedule_invitation', array( 'appointment_ids' => array( 999999 ) ), 'success', array( 'total', 'skipped', 'recipients' ), array( 'user_id' => 1 ) ),
+
+			// §164.91 — the five credit-free GTmetrix reads. The probe host binds
+			// no API key, so each answers the not-configured refusal; the payload
+			// shapes are pinned in lib/core against fixture-shaped responses.
+			array( 'gtmetrix_account_status', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_list_locations', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_list_browsers', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_list_simulated_devices', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_list_tests', array(), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.92 — the test lifecycle. The guard runs before any credit work,
+			// so both answer not-configured on this keyless probe host; the status
+			// probe still passes a valid id so the refusal is the guard and not
+			// the id validator.
+			array( 'gtmetrix_start_test', array( 'url' => 'https://example.test/' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_get_test_status', array( 'test_id' => 'probe-test' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.93 — the four report readers. Same keyless probe host, so each
+			// answers the guard; the report id is valid so the refusal is the
+			// guard and not validation.
+			array( 'gtmetrix_get_report', array( 'report_id' => 'probe-report' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_get_lighthouse_audits', array( 'report_id' => 'probe-report' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_get_resource_summary', array( 'report_id' => 'probe-report' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_list_report_resources', array( 'report_id' => 'probe-report' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.94 — the score engine. Both read live reports and answer the
+			// guard on this keyless host; the ids are valid so the refusal is the
+			// guard, not validation.
+			array( 'gtmetrix_analyze_report', array( 'report_id' => 'probe-report' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_compare_reports', array( 'report_id_a' => 'probe-a', 'report_id_b' => 'probe-b' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.95 — the snippet emitter. It fetches the report before it can
+			// generate anything, so it answers the guard on this keyless host.
+			array( 'gtmetrix_generate_wpcode_snippet', array( 'report_id' => 'probe-report' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.96 — the pages. All three answer the guard on this keyless
+			// host; retest needs the id because the budget check follows validation.
+			array( 'gtmetrix_get_page', array( 'page_id' => 'probe-page' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_list_pages', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_retest_page', array( 'page_id' => 'probe-page' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.97 — monitoring and alerts. All four answer the guard on this
+			// keyless host; the write probes pass valid arguments so the refusal is
+			// the guard rather than validation.
+			array( 'gtmetrix_set_monitoring', array( 'page_id' => 'probe-page', 'frequency' => 'daily' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_get_alert_conditions', array( 'page_id' => 'probe-page' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_set_alert_conditions', array( 'page_id' => 'probe-page', 'conditions' => array() ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'gtmetrix_get_alert_events', array( 'page_id' => 'probe-page' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.98 — tags. The action is valid so the refusal is the guard.
+			array( 'gtmetrix_manage_page_tags', array( 'action' => 'list' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.100 — the Slack four. No token is passed, so each answers the
+			// credential refusal by name without a network call.
+			array( 'get_slack_channels', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_slack_messages', array( 'channel' => 'C1' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_slack_message', array( 'channel' => 'C1', 'text' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'create_slack_channel', array( 'name' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.101 — the five portable Discord tools. No token is passed, so
+			// each answers the credential refusal by name without a network call.
+			array( 'send_discord_message', array( 'channel_id' => '1', 'content' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_discord_channels', array( 'guild_id' => '1' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_discord_messages', array( 'channel_id' => '1' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'create_discord_channel', array( 'guild_id' => '1', 'name' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'add_discord_message_reaction', array( 'channel_id' => '1', 'message_id' => '2', 'emoji' => '👍' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.102 — the Telegram five. No token is passed, so each answers
+			// the credential refusal by name without a network call.
+			array( 'send_telegram_message', array( 'chat_id' => '1', 'text' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_telegram_updates', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'add_telegram_message_reaction', array( 'chat_id' => '1', 'message_id' => 2, 'emoji' => '👍' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'manage_telegram_commands', array( 'action' => 'get' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'manage_telegram_webhook', array( 'action' => 'delete' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.103 — the four portable WhatsApp tools. No access token is
+			// passed, so each answers the credential refusal by name.
+			array( 'send_whatsapp_message', array( 'phone_number_id' => '1', 'to' => '+1', 'text' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_whatsapp_template', array( 'phone_number_id' => '1', 'to' => '+1', 'template_name' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_whatsapp_interactive', array( 'phone_number_id' => '1', 'to' => '+1', 'type' => 'button', 'body' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_whatsapp_media', array( 'phone_number_id' => '1', 'to' => '+1', 'type' => 'image', 'media_id' => '1' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.104 — the Microsoft Graph eight. No access token is passed,
+			// so each answers the credential refusal by name.
+			array( 'get_teams_channels', array( 'team_id' => '11111111-2222-3333-4444-555555555555' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_teams_messages', array( 'team_id' => '11111111-2222-3333-4444-555555555555', 'channel_id' => '19:abc@thread.tacv2' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_teams_message', array( 'team_id' => '11111111-2222-3333-4444-555555555555', 'channel_id' => '19:abc@thread.tacv2', 'content' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_outlook_messages', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_outlook_mail', array( 'to_email' => 'probe@example.com', 'subject' => 'probe', 'body' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_onedrive_file', array( 'item_id' => '01PROBE' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'list_onedrive_files', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'upload_onedrive_file', array( 'file_path' => 'probe.txt', 'content' => 'cHJvYmU=' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.105 — Messenger and Google Chat. No credential is passed, so
+			// each answers the credential refusal by name. The webhook sender has
+			// no credential of its own, so the probe uses a URL the guard refuses:
+			// no network call either way.
+			array( 'send_messenger_message', array( 'recipient_id' => '1', 'message' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_messenger_conversations', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_google_chat_message', array( 'webhook_url' => 'https://localhost/hook', 'text' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_google_chat_spaces', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'create_google_chat_space', array( 'display_name' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_google_chat_messages', array( 'space' => 'spaces/AAAA' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'list_google_chat_space_members', array( 'space' => 'spaces/AAAA' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'add_google_chat_space_member', array( 'space' => 'spaces/AAAA', 'member_name' => 'users/1' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'remove_google_chat_space_member', array( 'membership' => 'spaces/AAAA/members/MMMM' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.107 — the three Twitter/X tools. No credential is passed, so
+			// each answers the credential refusal by name. The webhook URL is a
+			// loopback host, which the guard refuses before any credential check.
+			array( 'send_twitter_dm', array( 'recipient_id' => '2244994945', 'text' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_twitter_dms', array(), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'manage_twitter_webhook', array( 'action' => 'register', 'env_name' => 'production', 'url' => 'https://127.0.0.1/probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.108 — the seven gateway tools. No credential is passed, so each
+			// answers the credential refusal by name with no network call. The
+			// endpoints are public https so the URL guard passes and the refusal
+			// under test is the credential one.
+			array( 'send_apple_message', array( 'msp_api_url' => 'https://msp.example.com/v1/apple', 'business_id' => 'probe', 'conversation_id' => 'conv', 'message' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_apple_message_group', array( 'msp_api_url' => 'https://msp.example.com/v1/apple', 'business_id' => 'probe', 'participants' => array( 'p-1' ), 'message' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'send_apple_message_interactive', array( 'msp_api_url' => 'https://msp.example.com/v1/apple', 'business_id' => 'probe', 'conversation_id' => 'conv', 'interactive_type' => 'authenticate', 'body_text' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_apple_messages', array( 'msp_api_url' => 'https://msp.example.com/v1/apple', 'business_id' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'list_icloud_drive_files', array( 'gateway_url' => 'https://icloud.example.com/v1/drive' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'get_icloud_drive_file', array( 'gateway_url' => 'https://icloud.example.com/v1/drive', 'file_id' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'upload_icloud_drive_file', array( 'gateway_url' => 'https://icloud.example.com/v1/drive', 'file_name' => 'probe.txt', 'content' => 'cHJvYmU=' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.109 — the fan-out. An empty credential map is refused before
+			// anything is resolved or sent, so the probe makes no network call.
+			array( 'unified_channel_broadcast', array( 'message' => 'probe', 'channels' => array( 'telegram' ), 'credentials' => array() ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.113 — the four Shopify Admin tools. A public store URL is passed
+			// and no access token, so each answers the credential refusal by name
+			// with no network call.
+			array( 'shopify_products', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'list' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'shopify_orders', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'list' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'shopify_customers', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'list' ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'shopify_inventory', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'get_shop_info' ), 'error', array(), array( 'user_id' => 1 ) ),
 		);
 	}
 

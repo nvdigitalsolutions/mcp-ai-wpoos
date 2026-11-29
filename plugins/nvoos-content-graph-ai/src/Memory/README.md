@@ -9,7 +9,7 @@ Agent-memory layer for the AI addon: the graph-backed memory engine (`AgentMemor
 | | |
 |---|---|
 | **Distribution** | Addon plugin (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | `NvoosContentGraphAi\Plugin::register()` — D7 bootstraps standalone-only |
 | **Optional dependencies** | JetEngine (CCT provisioning + item handler) |

@@ -5,7 +5,7 @@
  * Description:  AI chat assistant addon for NV oOS Content Graph. Adds chat, 13 AI providers, AI tools, embeddings, and agent memory to your knowledge graph. One install, one API key.
  * Version:      1.0.4
  * Requires at least: 6.5
- * Requires PHP: 8.1
+ * Requires PHP: 8.2
  * Requires Plugins: nvoos-content-graph
  * Author:       NV Digital Solutions
  * Author URI:   https://nvdigitalsolutions.com
@@ -21,6 +21,22 @@ declare(strict_types=1);
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+// The addon boots the shared nvoos/core engine, whose domain DTOs are
+// `final readonly class` (PHP 8.2). Bail before registering any autoloader
+// or hook on older runtimes instead of letting the first core class parse-fail.
+if ( PHP_VERSION_ID < 80200 ) {
+	add_action(
+		'admin_notices',
+		static function (): void {
+			printf(
+				'<div class="notice notice-error"><p>%s</p></div>',
+				esc_html__( 'NV oOS Content Graph — AI requires PHP 8.2 or newer. The AI features are disabled on this server.', 'nvoos-content-graph-ai' )
+			);
+		}
+	);
+	return;
 }
 
 define( 'NVOOS_CONTENT_GRAPH_AI_VERSION', '1.0.4' );

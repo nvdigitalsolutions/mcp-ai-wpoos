@@ -670,6 +670,15 @@ const wrapStyle = ( theme: SectionTheme | undefined, hasContent = true, bodyFall
 	if ( theme.centered === true && ! theme.fullViewport ) {
 		parts.push( 'justify-content:flex-start' );
 	}
+	// The band's BLOCK-axis alignment PIN (`section.valign`). Emitted AFTER the
+	// `centered` opt-out above so it wins, and `safe` so a band whose content has
+	// since outgrown its measured floor stays start-aligned rather than overflowing
+	// both ends. This is what reclaims the dead space a `min-height` floor leaves
+	// under top-aligned copy (virtuallysrilanka: 170-230px on three bands).
+	if ( theme.valign === 'center' ) {
+		parts.push( 'justify-content:center' );
+		parts.push( 'justify-content:safe center' );
+	}
 	if ( theme.theme === 'hero' ) {
 		if ( theme.bgImage && theme.bgLayerOpacity === undefined ) {
 			parts.push( `background-image:url('${ theme.bgImage }')` );
@@ -1841,7 +1850,14 @@ const bandRowCss = sections
 			if ( ! tracks ) {
 				return;
 			}
-			desktop.push( `${ selector }{display:grid;grid-template-columns:${ tracks };align-items:start${ gapOf( layout ) }}` );
+			// Cross-axis alignment. Only `stretch` is honoured — a builder's measured
+			// `flex-start` is what `start` already renders, and switching every band
+			// from the hard-coded `start` to whatever the source computed would move
+			// layouts that are currently faithful. `stretch` is the one value that
+			// changes the RESULT: the lanes of a panel row share the tallest height
+			// instead of each stopping at its own measured floor.
+			const align = layout?.align === 'stretch' ? 'stretch' : 'start';
+			desktop.push( `${ selector }{display:grid;grid-template-columns:${ tracks };align-items:${ align }${ gapOf( layout ) }}` );
 			mobile.push( `${ selector }{grid-template-columns:minmax(0,1fr)}` );
 		};
 		// The band's OWN row — the first `.e-con-inner` under the band element.
@@ -1850,6 +1866,41 @@ const bandRowCss = sections
 			( theme?.columns ?? [] ).map( ( column ) => column.width ?? 0 ),
 			theme?.rowLayout
 		);
+		// LEGACY Elementor section/column markup: `<section class="elementor-section">
+		// > .elementor-container > .elementor-column`. The rule above only matches
+		// the newer CONTAINER structure (`.e-con-inner`), so a source built on
+		// sections/columns never received its lane grid and every column stacked
+		// full-width (virtuallysrilanka's services band: three 536px columns
+		// stacked into 1654px against a measured 536px band, white copy landing on
+		// the page surface). Same widths, same row layout, same stacking breakpoint.
+		push(
+			`${ scoped } > .post-body > .elementor-section > .elementor-container`,
+			( theme?.columns ?? [] ).map( ( column ) => column.width ?? 0 ),
+			theme?.rowLayout
+		);
+		// The AUTHORED ink of a painted LANE. `columns[].ink` is the colour the
+		// lane's own slab needs to stay readable (`inkForSurface`), and it is
+		// measured for every filled column — but a text/raw band never applied it,
+		// so virtuallysrilanka's black services panel kept the band's muted grey
+		// body copy (rgb(122,122,122) on #000, 4.9:1 at best and visibly washed
+		// out) while its red neighbour rendered white. The declaration is
+		// lane-scoped and outranks the measured per-element colour rules on
+		// specificity alone — no `!important`.
+		const laneContainers = [
+			`${ scoped } > .post-body > .elementor-element > .e-con-inner`,
+			`${ scoped } > .post-body > .elementor-section > .elementor-container`,
+		];
+		( theme?.columns ?? [] ).forEach( ( column, index ) => {
+			if ( ! column.ink ) {
+				return;
+			}
+			const lane = `> .elementor-column:nth-child(${ index + 1 })`;
+			for ( const container of laneContainers ) {
+				desktop.push(
+					`${ container }${ lane } :is(h1,h2,h3,h4,h5,h6,p,li,span,a){color:${ column.ink }}`
+				);
+			}
+		} );
 		// A device on which the SOURCE changes direction keeps its own rule.
 		for ( const [ device, media ] of [
 			[ 'tablet', '(max-width: 1024px)' ],

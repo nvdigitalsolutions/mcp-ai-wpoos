@@ -48,12 +48,19 @@ static origin(s) that host the forged frontend (one full origin per line).
 Optionally add Cloudflare Turnstile (site key + secret) — every submission
 must then carry a fresh token whose `action` (`nvoos_forge_form`) and
 `hostname` are pinned to your allowlisted origin. The forged site posts JSON
-`{ form, post_id?, fields, honeypot, timestamp, page?, token? }` to
-`/wp-json/nvoos-forge/v1/forms/submit`; the handler plugins (JetFormBuilder
-or Elementor Pro) own validation, storage, mail, and post-submit actions —
-the bridge only dispatches to them, never reimplements them. Submission
-outcomes surface through the `nvoos_forge_bridge_form_submission` action
-(`accepted` | `rejected`) — an audit seam you can wire to any logger.
+`{ form, post_id?, fields, honeypot, timestamp, page?, token?,
+idempotency_key? }` to `/wp-json/nvoos-forge/v1/forms/submit`; the handler
+plugins (JetFormBuilder or Elementor Pro) own validation, storage, mail, and
+post-submit actions — the bridge only dispatches to them, never reimplements
+them. A retry may send the same `idempotency_key` (or an `Idempotency-Key`
+header) to replay the first outcome instead of dispatching twice; reusing a key
+with a different payload answers `422`. Bodies over 256 KB are `413`, a `429`
+carries `Retry-After` plus the IETF `RateLimit` fields, and a
+`Sec-Fetch-Site: cross-site` request is rejected at the origin gate.
+Submission outcomes surface through `nvoos_bridge_form_submission`
+(`status, form, origin, ip, context`); the legacy
+`nvoos_forge_bridge_form_submission` action keeps its original signature and
+still fires — an audit seam you can wire to any logger.
 
 **Redirects** (the same settings page): enable the export to publish
 `GET /wp-json/nvoos-forge/v1/redirects`. The section reports which provider

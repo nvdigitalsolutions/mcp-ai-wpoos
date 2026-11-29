@@ -4,7 +4,7 @@ Tags: headless, rebuild, webhook, forms, redirects
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.4
+Stable tag: 0.4.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -19,7 +19,7 @@ NV oOS Forge Bridge is the WordPress half of a CMS-to-CI rebuild loop, and it wo
 * **Preview tokens** — `POST /wp-json/nvoos-forge/v1/preview-tokens` (editors and above) mints a single-use, 15-minute bearer token; `POST …/preview-tokens/verify` with the token consumes it. Tokens are stored hashed, never in plaintext.
 * **Health** — `GET /wp-json/nvoos-forge/v1/health` returns a redacted status (versions, booleans, the webhook host) — never tokens, secrets, or full URLs.
 * **Gate state** — `GET /wp-json/nvoos-forge/v1/gate` reports whether the FRONT END is gated (maintenance / coming soon) and by what: WordPress core's `.maintenance`, Elementor's Maintenance Mode, or WP Maintenance Mode. Read-only and public (the same disclosure class as `/health`), booleans + a mode keyword + a plugin slug only. Any other gate plugin declares itself through the `nvoos_forge_bridge_gate_state` filter. The Astro Forge uses it to tell "the site is gated" from "the gate answered a cached anonymous page".
-* **Form submissions from a generated static site** — `POST /wp-json/nvoos-forge/v1/forms/submit` accepts the forged site's rebuilt forms and dispatches them to the NATIVE handler (JetFormBuilder's form processor or Elementor Pro's form ajax handler), so validation, storage, mail, and post-submit actions run exactly as on WordPress — the plugin never reimplements form handling. Submissions are gated by a CORS origin allowlist (your static origin, one per line), per-IP rate limits, a mandatory honeypot + timestamp spam floor (optional Cloudflare Turnstile with the `action` and `hostname` pinned to your allowlisted origin), and server-side sanitization of every field. Unknown form → 404; no form handler → 501; caught bots get a silent success. The no-JavaScript fallback is an ordinary form POST that redirects back to the static page with `?form=ok|error`.
+* **Form submissions from a generated static site** — `POST /wp-json/nvoos-forge/v1/forms/submit` accepts the forged site's rebuilt forms and dispatches them to the NATIVE handler (JetFormBuilder's form processor or Elementor Pro's form ajax handler), so validation, storage, mail, and post-submit actions run exactly as on WordPress — the plugin never reimplements form handling. Submissions are gated by a CORS origin allowlist (your static origin, one per line), per-IP rate limits, a mandatory honeypot + timestamp spam floor (optional Cloudflare Turnstile with the `action` and `hostname` pinned to your allowlisted origin), and server-side sanitization of every field. Unknown form → 404; no form handler → 501; caught bots get a silent success. The no-JavaScript fallback is an ordinary form POST that redirects back to the static page with `?form=ok|error`. A retried submission may carry an `Idempotency-Key` header (or `idempotency_key` field) so a double-click or a proxy retry cannot reach the handler twice; bodies are capped at 256 KB, and a `429` reports `Retry-After` with the IETF `RateLimit` fields.
 * **Direct revalidation for managed frontends (optional)** — when you supply a revalidate endpoint (the forged site's `POST /api/revalidate` URL) and the shared `NVOOS_REVALIDATE_TOKEN`, a content change also sends the affected cache tags straight to that endpoint over a server-to-server POST, so the managed frontend purges in seconds instead of waiting for a rebuild. Independent of the GitHub dispatch and off until both fields are saved.
 * **Stored redirects for a generated static site** — `GET /wp-json/nvoos-forge/v1/redirects` normalizes the redirect rules already stored by **Redirection** (`redirection_items`) and **Rank Math** (`rank_math_redirections`) into `{ source, target, type }`, so a forged static site keeps legacy URLs alive on cutover day. Read-only and opt-in. Only enabled, exact URL matches are exported (max 500, `truncated` reported); regex, query-scoped, and non-URL match types cannot be expressed portably in a static `_redirects` file and are returned as skipped counts instead of being silently widened. An optional shared token gates the endpoint when you do not want your URL structure publicly readable.
 
@@ -88,6 +88,13 @@ The uncompiled source of this plugin lives in the public repository at https://g
 4. Optional revalidation for managed frontends — a revalidate endpoint and its write-only bearer token; the hop is disabled until both are saved.
 
 == Changelog ==
+
+= 0.4.0 =
+* New: idempotent retries. A submission may carry an `Idempotency-Key` header (quoted or bare) or an `idempotency_key` field; a retry within ten minutes replays the first outcome instead of dispatching to the native handler a second time. A key reused with a different payload is a `422`, a concurrent retry while the first is still in flight is a `409`, and a malformed key or a header/field disagreement is a `400`.
+* New: a 256 KB request-body cap, checked against `Content-Length` before the body is read and again on the bytes actually read (`413 nvoos_forge_forms_too_large`).
+* New: `Retry-After` plus the IETF `RateLimit` / `RateLimit-Policy` fields on a `429`, so a client can pace itself instead of guessing.
+* Security: a `Sec-Fetch-Site: cross-site` request is rejected at the origin gate. Fetch Metadata is browser-set and page script cannot forge it.
+* New: `nvoos_bridge_form_submission` — one audit hook shared with the Astro Bridge, carrying `( status, form, origin, ip, context )` where `context` names the product, the ids, the captcha state and whether the call is an idempotent replay. The existing `nvoos_forge_bridge_form_submission` keeps its original signature and still fires.
 
 = 0.3.4 =
 * New: an Elementor submission without the page's `post_id` is answered with a typed `400 nvoos_forge_form_post_id_required` instead of forwarding the handler's generic "the form is invalid". Elementor resolves the widget *inside* the carrier document, so the submission could never succeed — and because the existence check deliberately searches every post, the render was still found, which made the cause invisible.

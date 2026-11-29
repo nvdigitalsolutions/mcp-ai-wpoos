@@ -9,7 +9,7 @@ AI provider clients for the content-graph AI addon. Each client implements the n
 | | |
 |---|---|
 | **Distribution** | Addon plugin (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | `NvoosContentGraphAi\CoreBridge::registerBuiltinProviders()` |
 | **Optional dependencies** | `nvoos/core` (lib/core — contracts + OpenAI-compatible base) |

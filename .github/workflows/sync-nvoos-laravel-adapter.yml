@@ -1,10 +1,29 @@
 name: Sync nvoos-laravel-adapter
 
+# One-way mirror of lib/laravel-adapter to
+# nvdigitalsolutions/nvoos-laravel-adapter.
+#
+# The adapter is PROPRIETARY (LicenseRef-Proprietary): the mirror is
+# source-visible commercial code, not open source, and it is not published on
+# Packagist. See lib/laravel-adapter/LICENSE.txt.
+#
+# Each sync snapshots HEAD's subtree as ONE root commit and force-pushes it:
+# the mirror history is intentionally flat (one commit per sync). Depth 1 is
+# enough; the monorepo pack is tens of GiB, so fetch-depth: 0 makes Checkout
+# stall.
+
 on:
+  workflow_dispatch:
   push:
     branches: [main, alpha-working]
     paths:
       - 'lib/laravel-adapter/**'
+
+# Newest run wins: a sync snapshots the full subtree at HEAD, so an older
+# in-flight sync can never contain anything the newer one lacks.
+concurrency:
+  group: sync-nvoos-laravel-adapter
+  cancel-in-progress: true
 
 jobs:
   sync:
@@ -13,13 +32,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
-      - name: Split subtree
+      - name: Mirror the subtree with a flat snapshot commit
+        env:
+          TOKEN: ${{ secrets.NVOOS_LARAVEL_ADAPTER_REPO_TOKEN }}
         run: |
-          git subtree split --prefix=lib/laravel-adapter --branch=nvoos-laravel-adapter-split
+          set -euo pipefail
 
-      - name: Push to nvoos-laravel-adapter
-        run: |
-          git config --local --unset-all http.https://github.com/.extraheader
-          git push https://x-access-token:${{ secrets.NVOOS_LARAVEL_ADAPTER_REPO_TOKEN }}@github.com/nvdigitalsolutions/nvoos-laravel-adapter.git nvoos-laravel-adapter-split:main --force
+          # The ambient GITHUB_TOKEN extraheader would override the token URL
+          # auth below — drop it for the rest of the job.
+          git config --local --unset-all http.https://github.com/.extraheader || true
+
+          # commit-tree needs an author/committer; actions/checkout does not
+          # configure one on the runner ("empty ident name" failure).
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          MIRROR_URL="https://x-access-token:${TOKEN}@github.com/nvdigitalsolutions/nvoos-laravel-adapter.git"
+          MSG="$(git log -1 --format='%s%n%n%b' -- lib/laravel-adapter)"
+          MSG="${MSG:-Sync nvoos-laravel-adapter from mcp-ai-wpoos@${GITHUB_SHA}}"
+          TREE="$(git rev-parse HEAD:lib/laravel-adapter)"
+
+          # Root commit (no parent): the mirror stays flat, one commit per
+          # sync, force-pushed. The fully-qualified dst also creates the branch
+          # on the first backfill into an empty mirror.
+          SYNC_COMMIT="$(printf '%s\n' "$MSG" | git commit-tree "$TREE")"
+          git push --quiet --force "$MIRROR_URL" "$SYNC_COMMIT:refs/heads/main"
+          echo "Pushed ${SYNC_COMMIT} to nvoos-laravel-adapter:main"

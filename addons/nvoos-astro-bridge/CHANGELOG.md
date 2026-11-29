@@ -1,5 +1,36 @@
 # Changelog — NV oOS Astro Bridge (nvoos-astro-bridge)
 
+## 1.3.0 — 2026-11-29
+
+### Security
+
+- **Forwarding headers are no longer trusted blindly** (Proposal 171, finding F-1). The per-IP rate limit could be defeated by rotating `X-Nvoos-Client-IP` or `X-Forwarded-For` on every request, and the same headers could pin the limit onto a third party's address — so the limiter was advisory whenever Cloudflare Turnstile was disabled. Forwarding headers are now honoured **only** when the direct peer (`REMOTE_ADDR`) is a configured trusted proxy.
+- The trusted list is the new **Trusted proxies** setting (one IP or CIDR range per line) plus the additive `nvoos_astro_bridge_trusted_proxies` filter. Invalid entries are reported and rejected, never stored or matched.
+- Multiple `X-Forwarded-For` headers are read as one ordered list (per the header's parsing rules), the chain is walked right-to-left skipping trusted proxies, and a malformed hop falls back to the peer rather than trusting an earlier value.
+- **Cross-site initiators are rejected** (finding F-6): a `Sec-Fetch-Site: cross-site` request fails the origin gate. Fetch Metadata is browser-set and page script cannot forge it; a missing value is not a pass, because the Origin/Referer allowlist still runs.
+
+### Added
+
+- **Retry signalling** (finding F-5): a `429` now carries `Retry-After` (delay-seconds) plus the IETF `RateLimit` / `RateLimit-Policy` fields, so a client can pace itself instead of guessing. The stored rate state gains a reset timestamp; a bare integer written by 1.2.x is still understood, so an upgrade mid-window does not disable the control.
+- **Unified audit hook** (finding F-4): `nvoos_bridge_form_submission` fires with `( status, form, origin, ip, context )`, where `context` names the product, the submission id, the captcha state and whether the call is an idempotent replay. The existing `nvoos_astro_bridge_form_submission` keeps its original signature (its fourth argument is still the submission id) and still fires.
+
+### Upgrade note
+
+Sites behind a reverse proxy (including the managed storefront) **must** list the proxy address or range under **Astro Bridge → Settings → Trusted proxies**. With an empty list every request keys on the proxy's own address, so all visitors share one bucket (5 submissions per 10 minutes) — the safe failure mode, but not the intended one for a proxied site. Unproxied sites need no change.
+
+## 1.2.0 — 2026-11-29
+
+### Added
+
+- **Form submissions in the WordPress CMS** (Proposal 138 bridge mode): the storefront can hand public form delivery to the bridge instead of the provider API. One public route — `POST /nvoos-commerce/v1/forms/submit` (plus the `funiq/v1` alias) — runs the origin allowlist, per-IP rate limit, honeypot + timestamp ladder, optional Cloudflare Turnstile (action `nvoos_astro_form` + hostname pinned to the submitting origin), and server-side sanitization, then stores one private `nvoos_submission` entry. The entry is readable under **Astro CMS → Form Submissions** with list columns (form, email, source page) and a read-only details meta box; it is never exposed through wp/v2. The optional notification email uses `wp_mail` with a visitor `Reply-To`, and `nvoos_astro_bridge_form_submission` is the audit seam.
+- **Idempotent retries**: a provided `idempotency_key` resolves to the existing submission, so a double-click or a retried proxy request cannot duplicate the record.
+- **Settings** (Astro Bridge → Settings): enable/disable submissions, origin allowlist (empty falls back to the public site origin), notification email, and the optional Turnstile provider/site key/secret.
+- **No-JS floor**: a form-encoded POST redirects (302) back to the allowlisted `_redirect` with `?sent=1` / `?error=1`; an open-redirect guard rejects off-allowlist targets.
+
+### Security
+
+- The endpoint is public by design (anonymous visitors submit forms); the origin allowlist is a CSRF gate, never authorization. Stored submissions are private, and the client IP is stored only as a salted hash. A submitted field can never re-target storage: reserved routing/spam keys are stripped from the fields.
+
 ## 1.1.3 — 2026-11-04
 
 ### Added

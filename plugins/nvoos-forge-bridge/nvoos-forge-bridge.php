@@ -3,7 +3,7 @@
  * Plugin Name: NV oOS Forge Bridge
  * Plugin URI:  https://nvdigitalsolutions.com/wpoos
  * Description: Rebuild webhook + preview tokens for sites generated with the NV oOS Astro Forge, plus a form submission bridge for forged JetFormBuilder / Elementor Pro forms and a read-only export of the redirect rules stored by Redirection / Rank Math. Fires a signed GitHub repository_dispatch when content changes (debounced), verifies inbound rebuild triggers with HMAC, mints single-use preview tokens, dispatches static-site form submissions to the native form handlers (origin allowlist, rate limit, honeypot/timestamp, optional Turnstile), and normalizes stored redirects for the static build.
- * Version:     0.3.4
+ * Version:     0.4.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: NV Digital Solutions
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** Plugin version. */
-define( 'NVOOS_FORGE_BRIDGE_VERSION', '0.3.4' );
+define( 'NVOOS_FORGE_BRIDGE_VERSION', '0.4.0' );
 
 /** Absolute path to this plugin file. */
 define( 'NVOOS_FORGE_BRIDGE_FILE', __FILE__ );
@@ -65,6 +65,54 @@ spl_autoload_register(
 		$path .= $file;
 		if ( is_readable( $path ) ) {
 			require_once $path;
+		}
+	}
+);
+
+/**
+ * Directories the shared nvoos/forms-core package may live in.
+ *
+ * The built artefact ships the package under vendor/ (a wp.org install cannot
+ * run Composer). A source checkout keeps it at lib/forms-core beside plugins/,
+ * and that fallback is registered only when composer.json is present — which a
+ * source checkout has and a built artefact does not.
+ *
+ * @return string[]
+ */
+function nvoos_forge_bridge_forms_core_roots() {
+	$roots = array( NVOOS_FORGE_BRIDGE_PATH . 'vendor/nvoos/forms-core/src/' );
+
+	if ( is_readable( NVOOS_FORGE_BRIDGE_PATH . 'composer.json' ) ) {
+		$roots[] = dirname( NVOOS_FORGE_BRIDGE_PATH, 2 ) . '/lib/forms-core/src/';
+	}
+
+	return $roots;
+}
+
+/**
+ * Autoload Nvoos\FormsCore\* from the bundled package.
+ *
+ * Registered separately from the plugin autoloader because the package is a
+ * different vendor namespace with a different layout. Nothing resolves if the
+ * package is absent, so an install that predates it keeps working.
+ *
+ * @param string $fqcn Fully-qualified class name.
+ * @return void
+ */
+spl_autoload_register(
+	function ( $fqcn ) {
+		$prefix = 'Nvoos\\FormsCore\\';
+		if ( 0 !== strpos( $fqcn, $prefix ) ) {
+			return;
+		}
+
+		$relative = str_replace( '\\', '/', substr( $fqcn, strlen( $prefix ) ) ) . '.php';
+
+		foreach ( nvoos_forge_bridge_forms_core_roots() as $root ) {
+			if ( is_readable( $root . $relative ) ) {
+				require_once $root . $relative;
+				return;
+			}
 		}
 	}
 );

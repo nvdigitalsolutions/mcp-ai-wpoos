@@ -24,7 +24,7 @@ use Nvoos\Core\Domain\Contract\VideoCompositionInterface;
  *
  * @package Nvoos\Laravel
  * @since   1.2.0
- * @license MIT
+ * @license Proprietary
  */
 final class MediaWorkerVideoComposition implements VideoCompositionInterface
 {

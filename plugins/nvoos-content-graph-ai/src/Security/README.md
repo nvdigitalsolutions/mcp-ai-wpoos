@@ -14,7 +14,7 @@ destructive operations gate, CSP headers, and the REST load guard.
 | | |
 |---|---|
 | **Distribution** | Addon plugin (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | `Plugin::register()` (standalone-only hook registration for the runtime guards); static utilities are called by consumers directly |
 | **Optional dependencies** | base plugin classes via documented seams (monolith installs only): `WP_MCP_AI_Encryption`, `WP_MCP_AI_Settings_Registry`, `WP_MCP_AI_Resource_Manager`, `WP_MCP_AI_SSE_Rate_Limiter`, `WP_MCP_AI_HTTP_Helper`, `WP_MCP_AI_Job_Queue_Manager`, `WP_MCP_AI_Async_Job_Queue`, `WP_MCP_AI_Restriction_Registry` |

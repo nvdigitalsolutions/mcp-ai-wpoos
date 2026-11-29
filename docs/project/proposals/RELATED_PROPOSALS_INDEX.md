@@ -19,6 +19,7 @@ Documents that define the Hexagonal Architecture extraction (`lib/core/` + platf
 | [`UNIX_THEORY_COMPLIANCE_ENHANCEMENT_PROPOSAL.md`](./UNIX_THEORY_COMPLIANCE_ENHANCEMENT_PROPOSAL.md) | ✅ Implemented (P0-P7) | Tool authoring rules — canonical envelope, two-gate sanitise, data contracts, deprecated aliases |
 | [`phase-2-bulk-tool-audit.md`](./phase-2-bulk-tool-audit.md) | ✅ Complete | Identifies 85 unbounded query sites across 57 files — used for tool migration planning |
 | [`nvoos-base-restructuring-roadmap.md`](./nvoos-base-restructuring-roadmap.md) | ✅ Phase 0 complete, Phases 1-5 pending | Restructures the monolith into Graphify-centric core + addons |
+| [`171-bridge-product-architecture-proposal.md`](./171-bridge-product-architecture-proposal.md) | ✅ Accepted 2026-11-29 — Phase 0 not started | **Second MIT core extraction** — `lib/forms-core/` (the form ingress ladder) consumed by the GPL Forge Bridge *and* the proprietary Astro Bridge, with verdict-equality as the CI oracle; also settles the two products' licensing and packaging boundary |
 
 ---
 
