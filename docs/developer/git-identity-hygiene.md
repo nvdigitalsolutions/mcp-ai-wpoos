@@ -68,6 +68,12 @@ domains (`noreply@anthropic.com`, `cursoragent@cursor.com`).
 
 All four call the same script, so the rules cannot drift.
 
+The CI job does not walk a commit range. This repository's pack is ~40 GiB, so
+`actions/checkout` with `fetch-depth: 0` stalls and the run has to be cancelled.
+The workflow reads the pull request's commit SHAs from the REST API and validates
+exactly those with `--shas`, which needs no ancestry and cannot accidentally
+include already-merged history.
+
 ### Enabling the local hook
 
 Git only reads hooks from `.git/hooks`, which is not versioned. Point it at the
@@ -180,6 +186,10 @@ composer run quality:commit-identity
 
 # A pull-request range.
 bash bin/check-commit-identity.sh --range origin/alpha-working..HEAD
+
+# Exactly the revisions listed in a file, one per line (what CI runs).
+git rev-list origin/alpha-working..HEAD > /tmp/shas.txt
+bash bin/check-commit-identity.sh --shas /tmp/shas.txt
 
 # The whole history (audit; slower, one pass over every commit).
 bash bin/check-commit-identity.sh --all

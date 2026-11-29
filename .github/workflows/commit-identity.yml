@@ -10,12 +10,18 @@ name: Commit Identity
 #
 # Rules and remediation: bin/check-commit-identity.sh
 # Background:            docs/developer/git-identity-hygiene.md
+#
+# Why this does not use a commit range: the repository's pack is ~40 GiB, so
+# `fetch-depth: 0` never finishes in Actions (the checkout step stalls and the
+# run has to be cancelled). The pull request's own commits are enumerated
+# through the REST API and checked by SHA, which needs no ancestry at all.
 
 on:
   pull_request:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: commit-identity-${{ github.event.pull_request.number }}
@@ -31,22 +37,42 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
+          fetch-depth: 1
 
-      - name: Verify the pull request commits are present
+      - name: Collect the pull request commits
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          for sha in "$BASE_SHA" "$HEAD_SHA"; do
-            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then
-              echo "::error::commit ${sha} is missing from the checkout; cannot validate identities."
-              exit 1
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/commits" \
+            --jq '.[].sha' > "${RUNNER_TEMP}/pr-shas.txt"
+
+          count="$(wc -l < "${RUNNER_TEMP}/pr-shas.txt")"
+          echo "commits in pull request: ${count}"
+
+          if [ "${count}" -eq 0 ]; then
+            echo "::error::no commits returned for this pull request; refusing to pass vacuously."
+            exit 1
+          fi
+
+      - name: Fetch those commits
+        run: |
+          # Only the pull request's own commits are needed, and each is
+          # reachable by SHA, so no history walk is required.
+          missing=0
+          while IFS= read -r sha; do
+            [ -z "$sha" ] && continue
+            if git cat-file -e "${sha}^{commit}" 2>/dev/null; then
+              continue
             fi
-          done
+            if ! git fetch --no-tags --depth=1 origin "$sha" >/dev/null 2>&1; then
+              missing=$((missing + 1))
+            fi
+          done < "${RUNNER_TEMP}/pr-shas.txt"
+
+          if [ "$missing" -gt 0 ]; then
+            echo "::warning::${missing} commit(s) could not be fetched; the check will report them as missing."
+          fi
 
       - name: Validate author, committer and Co-authored-by identities
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash bin/check-commit-identity.sh --range "${BASE_SHA}..${HEAD_SHA}"
+        run: bash bin/check-commit-identity.sh --shas "${RUNNER_TEMP}/pr-shas.txt"

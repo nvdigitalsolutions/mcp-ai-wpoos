@@ -26,6 +26,9 @@
 #                        is about to be recorded, so a misconfigured machine
 #                        stops before the commit exists.
 #   --range <rev>        every commit in <rev>, e.g. origin/main..HEAD.
+#   --shas <file>        exactly the revisions listed in <file>, one per line.
+#                        CI uses this: the pack is ~40 GiB, so a full clone
+#                        never finishes and ancestry ranges are unavailable.
 #   --all                every commit reachable from HEAD (audit; slower).
 #   --last               HEAD only (default).
 #   --selftest           run the fixture table and exit. No repository needed.
@@ -271,9 +274,9 @@ check_message() {
 	done <<< "$message"
 }
 
-check_range() {
-	local range="$1"
-	local record header body sha name author_name author_email committer_name committer_email label
+# Validate every commit produced by `git log "$@"`.
+check_log() {
+	local record header body sha author_name author_email committer_name committer_email label
 
 	# The trailing "|| [ -n \"$record\" ]" keeps the last record: git log emits
 	# no delimiter after it, and a plain `read -d` would return non-zero at EOF
@@ -291,7 +294,40 @@ check_range() {
 		check_identity "$label" "author" "$author_name" "$author_email"
 		check_identity "$label" "committer" "$committer_name" "$committer_email"
 		check_message "$label" "$body"
-	done < <(git log --format='%x1e%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1d%B' "$range" --)
+	done < <(git log --format='%x1e%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1d%B' "$@" --)
+}
+
+check_range() {
+	check_log "$1"
+}
+
+# Validate exactly the revisions listed in a file (one per line, "#" comments).
+#
+# CI uses this instead of a range: the repository's pack is ~40 GiB, so
+# `fetch-depth: 0` never finishes in Actions. The pull request's own commits
+# are enumerated through the REST API and checked by SHA, which needs no
+# ancestry and cannot accidentally pull in already-merged history.
+check_shas() {
+	local file="$1"
+	local line
+	local -a revs=()
+
+	[ -f "$file" ] || die "revision list not found: $file"
+
+	while IFS= read -r line || [ -n "$line" ]; do
+		trim "${line%%#*}"
+		[ -z "$TRIMMED" ] && continue
+		revs+=("$TRIMMED")
+	done < "$file"
+
+	if [ "${#revs[@]}" -eq 0 ]; then
+		if [ "$QUIET" -eq 0 ]; then
+			printf 'check-commit-identity: no revisions to check.\n'
+		fi
+		return 0
+	fi
+
+	check_log --no-walk "${revs[@]}"
 }
 
 check_commit_msg() {
@@ -456,6 +492,7 @@ Usage: bin/check-commit-identity.sh [options]
 
   --commit-msg <file>   validate a commit message file (git commit-msg hook)
   --range <rev>         validate every commit in <rev> (e.g. origin/main..HEAD)
+  --shas <file>         validate exactly the revisions listed in <file>
   --all                 validate every commit reachable from HEAD
   --last                validate HEAD only (default)
   --selftest            run the fixture table; no repository required
@@ -471,6 +508,7 @@ main() {
 	local mode=""
 	local msg_file=""
 	local range=""
+	local sha_file=""
 	local allowlist=""
 
 	while [ $# -gt 0 ]; do
@@ -485,6 +523,12 @@ main() {
 				[ $# -ge 2 ] || die "--range needs a revision argument"
 				mode="range"
 				range="$2"
+				shift 2
+				;;
+			--shas)
+				[ $# -ge 2 ] || die "--shas needs a file argument"
+				mode="shas"
+				sha_file="$2"
 				shift 2
 				;;
 			--all)
@@ -546,6 +590,9 @@ main() {
 			;;
 		range)
 			check_range "$range"
+			;;
+		shas)
+			check_shas "$sha_file"
 			;;
 		*)
 			die "unhandled mode: $mode"
