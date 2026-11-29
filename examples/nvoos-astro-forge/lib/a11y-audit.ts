@@ -42,7 +42,7 @@ export interface A11yPageFacts {
 	imagesMissingAltSample: string[];
 }
 
-/** The fleet-wide verdict. */
+	/** The fleet-wide verdict. */
 export interface A11yAuditReport {
 	pages: A11yPageFacts[];
 	/** Conditions that break the document for assistive tech. */
@@ -54,6 +54,15 @@ export interface A11yAuditReport {
 		errors: number;
 		warnings: number;
 		pass: boolean;
+		/**
+		 * The build is `output: 'server'`, so only PRERENDERED documents were
+		 * auditable — the on-demand routes (most of an ECA-shaped site) were
+		 * never rendered and therefore never checked. Carried in the report so a
+		 * green line can never read as "every page is accessible": Astro 7 stops
+		 * prerendering `getStaticPaths` pages in server mode, so a managed site's
+		 * HTML on disk is a handful of shells.
+		 */
+		serverRendered: boolean;
 	};
 }
 
@@ -158,7 +167,10 @@ export function auditPageHtml( relPath: string, html: string ): A11yPageFacts {
  * assistive technology. Everything else is a warning, so a fleet site that
  * predates the contract does not start failing another site's deploy.
  */
-export function auditA11yPages( pages: Array<{ path: string; html: string }> ): A11yAuditReport {
+export function auditA11yPages(
+	pages: Array<{ path: string; html: string }>,
+	options: { serverRendered?: boolean } = {}
+): A11yAuditReport {
 	const facts = pages.map( ( entry ) => auditPageHtml( entry.path, entry.html ) );
 	const errors: string[] = [];
 	const warnings: string[] = [];
@@ -210,6 +222,7 @@ export function auditA11yPages( pages: Array<{ path: string; html: string }> ): 
 			errors: errors.length,
 			warnings: warnings.length,
 			pass: errors.length === 0,
+			serverRendered: options.serverRendered === true,
 		},
 	};
 }

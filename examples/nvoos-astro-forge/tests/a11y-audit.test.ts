@@ -180,4 +180,13 @@ describe( 'auditA11yPages — verdict', () => {
 		expect( report.errors ).toHaveLength( 1 );
 		expect( report.errors[ 0 ] ).toMatch( /^\/contact\/:/ );
 	} );
+
+	// A managed site is `output: 'server'`, so the HTML on disk is a shell set.
+	// The report must carry that, or a green line reads as "every page is
+	// accessible" when most of the site was never rendered.
+	it( 'marks a server-rendered build so partial coverage cannot read as full', () => {
+		const pages = [ { path: '/index.html', html: page( '<h1>A</h1>' ) } ];
+		expect( auditA11yPages( pages ).summary.serverRendered ).toBe( false );
+		expect( auditA11yPages( pages, { serverRendered: true } ).summary.serverRendered ).toBe( true );
+	} );
 } );

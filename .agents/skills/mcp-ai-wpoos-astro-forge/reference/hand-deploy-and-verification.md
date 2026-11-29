@@ -146,7 +146,7 @@ gets stalled by a missing Chromium build.
 
 | Command | Needs | Runs |
 |---|---|---|
-| `forge verify --minimal` | nothing | **CI, blocking** (already). Since 2026-11-30 it includes `page structure` (§10), which is advisory unless `--strict-a11y`. |
+| `forge verify --minimal` | nothing | **CI, blocking** (already). Since 2026-11-30 it includes `page structure` (§10) — advisory by default, blocking per site via `verify.gates` or `--strict-a11y`. |
 | `forge compose` | nothing | **CI, non-blocking** (`forge-sites.yml`, warns + summary; promote by dropping the `\|\| echo` once every profile reports 0 errors) |
 | `forge compose --rendered` | Playwright + a built tree | **pre-push**, and again **post-deploy with `--url`** |
 | `forge content-review` | Playwright (extraction) | **pre-push**, manually; `--llm` where a local model is running |
@@ -266,8 +266,73 @@ decorative image the forge emits. That false positive was found and removed on
 would fail another site's deploy the first time it ran, which is how a
 legitimate release gets stalled. One green cycle per site, then `--strict-a11y`.
 
-**What it found on day one.** Run over eca.directory's 139-page build it
+**Promoting per site.** `page structure` is the one deterministic name in
+`FORGE_ADDRESSABLE_GATES`, and its floor is `advisory` — a profile can only ever
+strengthen it, never hide it:
+
+```jsonc
+// sites/<name>.json
+"verify": { "gates": { "page structure": "gate" } }
+```
+
+Precedence is flag → profile → advisory, so `--strict-a11y` still overrides for a
+one-off run. eca.directory opted in on 2026-11-30; verified by injecting a
+heading skip and an undescribed image into a copy of its build — `verify` exited
+1 with no CLI flag, driven only by the profile.
+
+**Coverage is not the same as count.** `output: 'server'` builds emit
+`dist/server` and prerender only the routes the scaffold opted in
+(`scaffold.ts` §ssr — Astro 7 stopped prerendering `getStaticPaths` pages in
+server mode). On a managed site the auditable HTML is therefore a **shell set**:
+eca.directory's managed build has 5 prerendered documents, while its on-demand
+routes — every activity, day, stage and designed page — are never on disk. The
+gate prints:
+
+```
+⚠ Server-rendered build: only PRERENDERED documents were audited. …
+✓ page structure — 5 page(s) (prerendered only)
+```
+
+So a green line on a managed site proves the shells, not the site. Full coverage
+comes from auditing a **static** build of the same profile (139 pages on ECA) or
+from prerendering the designed routes; do not read `(prerendered only)` as
+"every page is accessible".
+
+**What it found on day one.** Run over eca.directory's 139-page *static* build it
 reported 0 errors and 2 warnings — and the warnings are the two deliberately
 minimal holding pages (`/coming-soon/`, `/maintenance/`), which carry no skip
 link because they are one band and no nav. That is an accurate description of
 those documents, not a defect.
+
+## 11. Scoping dead CMS routes out of a forged site
+
+A school's CMS carries pages that are not its content: Elementor demo pages,
+plugin promo screens, WooCommerce defaults. Left in, they ship as lorem ipsum or
+as an **empty shell** (title and chrome, no body) — a 200 that says nothing,
+which is worse for a reader and for search than a 301.
+
+They are excluded in **two** places, plus a redirect. Both lists are needed:
+
+| Where | What it does |
+|---|---|
+| `collections[pages].exclude: ["slug"]` | the loader never fetches the CMS page |
+| `inventory.excluded: ["/slug/"]` | the ECA preset never claims a designed route for it |
+| `redirects: [{ from: "/slug/", to: "/target/" }]` | the old URL still lands somewhere real (301) |
+
+Dropping only the first leaves the preset free to invent a designed page at the
+same path; dropping only the second leaves the CMS page rendering. eca.directory
+scoped `select-list` (Elementor demo: lorem ipsum, placeholder image, a dead `#`
+link) → `/activities/`, and `wpwbot-mobile-app` (empty shell) → `/` on
+2026-11-30. Neither had an inbound link, so nothing 404s.
+
+Before excluding, grep the built HTML for inbound links:
+
+```bash
+cd dist && grep -rl "select-list" --include=*.html .
+```
+
+A hit on a page other than the target itself means you need to fix the link (or
+the redirect target) first. And leave anything ambiguous alone: the commerce
+routes (`/shop/`, `/cart/`, `/checkout/`, `/my-account/`) and the legacy day
+pages are a **product** decision, not a cleanup — excluding them changes the
+URL inventory and the site's SEO surface.

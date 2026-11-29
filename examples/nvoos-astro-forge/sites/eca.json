@@ -22,6 +22,21 @@
 			"cookieName": "nvoos_forge_session"
 		}
 	},
+	"verify": {
+		"gates": {
+			"page structure": "gate"
+		}
+	},
+	"redirects": [
+		{
+			"from": "/select-list/",
+			"to": "/activities/"
+		},
+		{
+			"from": "/wpwbot-mobile-app/",
+			"to": "/"
+		}
+	],
 	"eca": {
 		"basePath": "/activities",
 		"schoolName": "The British School in Colombo",
@@ -767,7 +782,9 @@
 			"/checkout/",
 			"/login-customizer/",
 			"/login/",
-			"/my-account/"
+			"/my-account/",
+			"/select-list/",
+			"/wpwbot-mobile-app/"
 		],
 		"missing": [
 			"/category/uncategorized/",
@@ -5188,7 +5205,9 @@
 				"shop",
 				"eca-template",
 				"about-us",
-				"contact-us"
+				"contact-us",
+				"select-list",
+				"wpwbot-mobile-app"
 			]
 		},
 		{

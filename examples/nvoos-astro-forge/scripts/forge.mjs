@@ -3096,10 +3096,14 @@ async function runVerify( profileRef, options ) {
 		// a page nobody has had a chance to fix yet. `--strict-a11y` promotes it.
 	if ( options.a11y !== false ) {
 		const pages = await collectDistPages( options.target );
+		// `output: 'server'` emits dist/server and prerenders only the handful of
+		// routes the scaffold opted in (scaffold.ts §ssr). The pages below are
+		// therefore a SHELL SET on a managed site, and a green line must say so.
+		const serverRendered = existsSync( join( options.target, 'dist', 'server' ) );
 		if ( pages.length === 0 ) {
 			record( 'page structure', 'skip', 'no built HTML found' );
 		} else {
-			const audit = auditA11yPages( pages );
+			const audit = auditA11yPages( pages, { serverRendered } );
 			const reportPath = options.a11yJson ?? join( options.target, 'verify-artifacts', 'a11y-pages.json' );
 			try {
 				await mkdir( join( options.target, 'verify-artifacts' ), { recursive: true } );
@@ -3108,7 +3112,18 @@ async function runVerify( profileRef, options ) {
 				console.warn( `\u26a0 Page structure: could not write ${ reportPath } (${ error?.message ?? error }).` );
 			}
 			const limit = Number( options.a11yLimit ?? 12 );
-			const blocking = options.strictA11y === true;
+			// Precedence: `--strict-a11y` (the flag CI can see) → the site's own
+			// `verify.gates["page structure"]` → advisory. A profile opts IN; the
+			// flag can do either, which is the escape hatch a reviewer reads in the
+			// pipeline file rather than in a data file.
+			const resolution = resolveGateMode(
+				'page structure',
+				profile.verify,
+				{},
+				options.strictA11y === true ? 'gate' : undefined
+			);
+			const blocking = resolution.mode === 'gate';
+			const provenance = gateNote( resolution );
 			for ( const line of audit.errors.slice( 0, limit ) ) {
 				console.warn( `${ blocking ? '\u2717' : '\u26a0' } ${ line }` );
 			}
@@ -3119,10 +3134,19 @@ async function runVerify( profileRef, options ) {
 				console.log(
 					`\u2713 Page structure: ${ audit.summary.pages } page(s) \u2014 one main landmark, no heading gaps, every image described.`
 				);
+				if ( serverRendered ) {
+					console.log(
+						'  \u26a0 Server-rendered build: only PRERENDERED documents were audited. Astro 7 stops prerendering getStaticPaths pages in server mode, so the on-demand routes — most of a managed site — are NOT covered by this gate.'
+					);
+				}
 				if ( audit.warnings.length > 0 ) {
 					console.log( `  \u26a0 ${ audit.warnings.length } advisory note(s); see ${ reportPath }` );
 				}
-				record( 'page structure', 'pass', `${ audit.summary.pages } page(s)` );
+				record(
+					'page structure',
+					'pass',
+					`${ audit.summary.pages } page(s)${ serverRendered ? ' (prerendered only)' : '' }`
+				);
 			} else {
 				if ( blocking ) {
 					process.exitCode = 1;
@@ -3130,7 +3154,7 @@ async function runVerify( profileRef, options ) {
 				record(
 					'page structure',
 					blocking ? 'fail' : 'warn',
-					`${ audit.summary.errors } defect(s) across ${ audit.summary.pages } page(s)${ blocking ? '' : ' \u00b7 advisory (pass --strict-a11y to block)' }`
+					`${ audit.summary.errors } defect(s) across ${ audit.summary.pages } page(s)${ blocking ? provenance : ` \u00b7 advisory (pass --strict-a11y to block)${ provenance ? ` \u00b7 ${ provenance }` : '' }` }`
 				);
 			}
 		}

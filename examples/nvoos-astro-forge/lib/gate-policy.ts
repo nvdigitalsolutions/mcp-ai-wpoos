@@ -50,6 +50,14 @@
  * it went undetected for exactly that reason — the homepage gate was the only
  * one blocking, so nineteen sub-page bands could drift while eight gates
  * reported green.
+ *
+ * `page structure` is the one DETERMINISTIC entry, and it is here for the
+ * opposite reason to every other name: its default is `advisory`, so a profile
+ * can only ever STRENGTHEN it to `gate`. The floor is what matters — no site can
+ * quietly downgrade landmarks, heading order or image alt to nothing, which is
+ * the abuse the paragraph above guards against. It starts advisory because the
+ * fleet predates the contract; eca.directory is the first site to opt in
+ * (`verify.gates["page structure"] = "gate"`, 2026-11-30).
  */
 export const FORGE_ADDRESSABLE_GATES = [
 	'pixel parity',
@@ -58,6 +66,7 @@ export const FORGE_ADDRESSABLE_GATES = [
 	'page bands',
 	'interaction states',
 	'animated effects',
+	'page structure',
 ] as const;
 
 /** One addressable gate name. */
@@ -136,6 +145,8 @@ export interface GateResolution {
  * is ADVISORY because a JS-driven source animation (GSAP/Lottie/Rive) cannot
  * be reproduced by a no-JS template; the inventory still reports every fact,
  * and a site that wants the strict gate opts in via `verify.gates`.
+ * `page structure` is ADVISORY for a social reason rather than a technical
+ * one — see its own note below.
  */
 const AUTO_DEFAULTS: Partial< Record< ForgeGateName, ForgeGatePolicy > > = {
 	'pixel parity': 'auto',
@@ -144,6 +155,11 @@ const AUTO_DEFAULTS: Partial< Record< ForgeGateName, ForgeGatePolicy > > = {
 	// A site that wants the strict gate sets `verify.gates["animated effects"]`
 	// to `gate`.
 	'animated effects': 'advisory',
+	// Page structure is fully deterministic, so blocking on it is safe — but the
+	// fleet already ships pages that predate the contract, and a gate that turns
+	// another site's deploy red on the day it lands teaches people to bypass it.
+	// Advisory is the floor; a site opts in once it is clean.
+	'page structure': 'advisory',
 };
 
 /** Resolve `auto` from the site's own evidence. */
