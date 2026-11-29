@@ -64,15 +64,15 @@ if ( ! is_dir( $artifact ) ) {
  * @var array<string,string> pattern => human label.
  */
 $rule_class_a = array(
-	'/(?<![a-z0-9])is_licensed\s*\(/i'                        => 'runtime licence check (is_licensed)',
-	'/(?<![a-z0-9])licen[cs]e_key(?![a-z0-9])/i'                => 'licence key handling',
-	'/(?<![a-z0-9])licen[cs]e_status(?![a-z0-9])/i'             => 'licence status handling',
-	'/(?<![a-z0-9])update_check(?![a-z0-9])/i'                  => 'custom update check (bypasses wp.org updates)',
+	'/(?<![a-z0-9])is_licensed\s*\(/i'              => 'runtime licence check (is_licensed)',
+	'/(?<![a-z0-9])licen[cs]e_key(?![a-z0-9])/i'    => 'licence key handling',
+	'/(?<![a-z0-9])licen[cs]e_status(?![a-z0-9])/i' => 'licence status handling',
+	'/(?<![a-z0-9])update_check(?![a-z0-9])/i'      => 'custom update check (bypasses wp.org updates)',
 	'/(?<![a-z0-9])premium_(?:feature|features|tool|tools|gate|gated|only)s?(?![a-z0-9])/i' => 'premium feature gate',
 	'/(?<![a-z0-9])(?:requires_pro|pro_only|pro_features?)(?![a-z0-9])/i' => 'pro-only gate',
-	'/nvoos[-_]forge[-_]pro/i'                               => 'reference to the paid sibling in the free artifact',
-	'/freemius/i'                                            => 'Freemius SDK (licensing SDK, not permitted in a wp.org artifact)',
-	'/edd_sl_/i'                                             => 'EDD Software Licensing SDK',
+	'/nvoos[-_]forge[-_]pro/i'                      => 'reference to the paid sibling in the free artifact',
+	'/freemius/i'                                   => 'Freemius SDK (licensing SDK, not permitted in a wp.org artifact)',
+	'/edd_sl_/i'                                    => 'EDD Software Licensing SDK',
 );
 
 /**
@@ -84,12 +84,12 @@ $rule_class_a = array(
  * @var array<string,string> pattern => human label.
  */
 $rule_class_b = array(
-	'/\bupgrade\s+to\s+(?:pro|premium)\b/i' => 'upgrade-to-paid CTA',
-	'/\bgo\s+pro\b/i'                       => 'go-pro CTA',
+	'/\bupgrade\s+to\s+(?:pro|premium)\b/i'        => 'upgrade-to-paid CTA',
+	'/\bgo\s+pro\b/i'                              => 'go-pro CTA',
 	'/\bstart\s+(?:your\s+)?(?:free\s+)?trial\b/i' => 'trial CTA',
-	'/\bbuy\s+now\b/i'                      => 'buy-now CTA',
-	'/\bunlock\b/i'                         => 'unlock CTA',
-	'/\bpro\s+version\b/i'                  => 'pro-version CTA',
+	'/\bbuy\s+now\b/i'                             => 'buy-now CTA',
+	'/\bunlock\b/i'                                => 'unlock CTA',
+	'/\bpro\s+version\b/i'                         => 'pro-version CTA',
 );
 
 /**
@@ -162,8 +162,8 @@ foreach ( $iterator as $file ) {
 	}
 	++$scanned;
 
-	$lines    = preg_split( '/\R/', $src );
-	$renders  = wporg_renders_admin_ui( $src );
+	$lines   = preg_split( '/\R/', $src );
+	$renders = wporg_renders_admin_ui( $src );
 
 	// --- Class A: whole-file scan, line by line so the marker works. --------
 	foreach ( $lines as $index => $line ) {

@@ -304,5 +304,27 @@
 	<severity>5</severity>
 </rule>
 
+<!--
+	Standalone plugins under plugins/ carry their own phpcs.xml.dist, and every
+	one of them excludes its own tests/ tree — correctly: those fixtures exist to
+	fabricate requests and stub hook callbacks, so plugin-authoring rules cannot
+	apply to them. Re-linting those tests from the root ruleset produced 46
+	warnings that could never be fixed without deleting the fixtures, so the
+	tree-wide gate could only grow. Mirror the product ruleset's own decision.
+-->
+<exclude-pattern>*/plugins/*/tests/*</exclude-pattern>
+
+<!--
+	.github/scripts/ holds standalone CI tools executed as
+	`php .github/scripts/<name>.php` with no WordPress loaded. WP_Filesystem is
+	not available there, so "use WP_Filesystem instead of direct PHP filesystem
+	calls" is not a fixable finding — bin/ is already excluded from this ruleset
+	for the same reason. Scoped to that one directory so plugin code keeps the
+	full alternative-functions pressure.
+-->
+<rule ref="WordPress.WP.AlternativeFunctions">
+	<exclude-pattern>*/.github/scripts/*</exclude-pattern>
+</rule>
+
 <file>.</file>
 </ruleset>
