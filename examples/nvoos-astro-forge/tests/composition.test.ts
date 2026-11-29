@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Pins the Proposal 172 composition and brand gates in both directions.
+ *
+ * Every check is asserted for the defect it exists for AND for the correctly
+ * authored profile that must not be flagged: a gate that fires on a clean site
+ * is worse than no gate at all.
+ */
 // ---------------------------------------------------------------------------
 // composition.test.ts — the Proposal 172 composition + brand contract gates.
 //

@@ -1,4 +1,12 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Pins the browser-backed classification decisions (Proposal 172 Phase 3b).
+ *
+ * The browser orchestration itself is exercised by running the CLI against a
+ * real build; these tests pin the DECISIONS, which is where a gate goes wrong:
+ * the WCAG size threshold, the dead-space rule, and refusing to judge geometry
+ * when the stylesheet never applied.
+ */
 // ---------------------------------------------------------------------------
 // rendered-audit.test.ts — the browser-backed classification (Proposal 172 Phase 3b).
 //

@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Pins the measure -> fix decisions of the element-surface ink loop.
+ *
+ * Which role a failing element belongs to, which compliant ink is chosen (brand
+ * ink before black/white), and that the profile is cloned rather than mutated.
+ */
 // ---------------------------------------------------------------------------
 // ink-fix.test.ts — the measure→fix loop for element-surface contrast
 // (Proposal 172 §4).

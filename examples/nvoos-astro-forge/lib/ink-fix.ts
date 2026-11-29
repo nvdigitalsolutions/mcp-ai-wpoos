@@ -1,4 +1,12 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Turns rendered contrast findings into profile pins (Proposal 172 §4).
+ *
+ * The measure -> propose -> pin loop: the rendered audit sees the surface each
+ * element actually paints on, this module picks a compliant ink (brand ink
+ * first, then black/white) and writes it back as a `sections[].type.*.color`
+ * pin with the measurement recorded. Pure: the CLI owns all I/O.
+ */
 // ---------------------------------------------------------------------------
 // ink-fix.ts — turn rendered contrast findings into PROFILE PINS (Proposal 172 §4).
 //

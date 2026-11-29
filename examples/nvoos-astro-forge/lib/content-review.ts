@@ -1,4 +1,12 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview A NON-BLOCKING content pass over a forged site (Proposal 172 §5).
+ *
+ * Two layers with different trustworthiness: reproducible deterministic metrics
+ * (title/meta length, heading outline, sentence length, Flesch, CTA presence),
+ * which a strict run may fail on, and an advisory local-model review that never
+ * changes the exit code unless asked and skips when no runtime answers.
+ */
 // ---------------------------------------------------------------------------
 // content-review.ts — a NON-BLOCKING content pass (Proposal 172 §5, Phase 4).
 //

@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Pins the deterministic content metrics and the defensive JSON parser.
+ *
+ * The deterministic metrics are the part a --strict run may fail on; the parser
+ * keeps a chatty local model from crashing the run. The network path is
+ * exercised live rather than mocked here.
+ */
 // ---------------------------------------------------------------------------
 // content-review.test.ts — the non-blocking content pass (Proposal 172 Phase 4).
 //
