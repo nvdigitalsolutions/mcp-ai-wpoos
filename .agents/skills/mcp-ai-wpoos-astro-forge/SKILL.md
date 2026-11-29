@@ -154,6 +154,24 @@ CSS-only PR and forced a second PR to repair it: a merged PR cannot be
 reopened, so re-base the fix onto `alpha-working` instead of pushing to the
 old branch.
 
+## Hand-deploy + verification (read before measuring a live site)
+
+The operator loop (fresh target → build with a new `FORGE_BUILD_ID` →
+`sync-deploy-tree` → `verify-deploy-tree` → mirror-push), the **measure-only-
+when-settled** rule, the cascade-elimination order and the shell/PR traps live in
+[`reference/hand-deploy-and-verification.md`](reference/hand-deploy-and-verification.md).
+
+The two that cost the most time:
+
+- **A fresh deploy lies for ~2 seconds.** The per-band CSS is INLINE (lands with
+  the HTML) while global rules sit in the external bundle. Measure before it
+  applies and `justify-content` reads `flow-start`, custom props read empty and
+  `background-size` reads `auto` — all false. Poll the build id, wait ~1 s, then
+  measure. Grep the minified bundle with quotes OFF (`[style*=…]`).
+- **Never drop a measured colour to "fix" contrast without the element's own
+  surface.** Inheriting the band ink turned 4.10:1 into 1.75:1 on a card band;
+  a panel's declared ink is the one safe fallback.
+
 ## Gotchas (each cost a fix — do not re-hit)
 
 The **full list** lives in [`reference/gotchas.md`](reference/gotchas.md) (split

@@ -1,0 +1,153 @@
+# Hand-deploy loop + verification discipline (2026-11-29)
+
+Extracted from the Virtually Sri Lanka repair session. Read this before touching a
+live forged site. Complements [`shared-mirror-deploy.md`](shared-mirror-deploy.md)
+(the mirror/branch contract) — this file is the *operator loop* and the ways a
+verification pass lies to you.
+
+## 1. The loop (works; reuse verbatim)
+
+```bash
+cd examples/nvoos-astro-forge
+
+# 1. Scaffold into a FRESH target — never rebuild in an existing tree.
+node scripts/forge.mjs sites/<name>.json --target ../../tmp/<fresh> \
+  --content sites/<name>.content
+
+# 2. Emit the deploy pipeline + mirror scripts.
+node scripts/forge.mjs deploy-config sites/<name>.json --target ../../tmp/<fresh> \
+  --to velocity --mirror-repo nvdigitalsolutions/nvoos-forge-sites \
+  --site-branch site/<name> --runtime managed --site-url https://<domain>
+
+# 3. Deps. `npm install` is ~30-40s; copying node_modules from the previous
+#    target is faster and safe when package-lock is unchanged.
+cp -r ../../tmp/<previous>/node_modules ../../tmp/<fresh>/node_modules
+
+# 4. Build with a NEW build id — this is the only way to prove what is live.
+cd ../../tmp/<fresh>
+ASTRO_SITE=https://<domain> FORGE_BUILD_ID=handdeploy-<UTCstamp> npm run build
+node scripts/sync-deploy-tree.mjs      # assembles .deploy/
+node scripts/verify-deploy-tree.mjs    # MUST print "booted (HTTP 200)"
+
+# 5. Mirror-push with a token that never appears in argv.
+node ../../tmp/<name>-push.mjs .       # wrapper: execFileSync('gh',['auth','token'])
+```
+
+**Rules**
+
+- **Fresh target every build.** `npm run build` in an existing tree ships stale
+  generated content (`src/lib/*.generated.ts` is written by `forge.mjs`, not by
+  astro).
+- `sync-deploy-tree` / `verify-deploy-tree` live in the *generated* project, not
+  the forge package.
+- The push wrapper reads `gh auth token` via `execFileSync` and passes it in
+  `env`, never argv. Recreate it if `tmp/` is cleaned.
+- Velocity's webhook lag is **45–90 s**. Do not conclude a deploy failed before
+  polling for the new build id (§2).
+
+## 2. Verification discipline — measure only what has settled
+
+The single most expensive mistake of the session: measuring a freshly deployed
+page before the **external stylesheet** had applied, concluding
+`justify-content` was broken, and starting a fix for a non-bug.
+
+Two independent loads must finish before any measurement means anything:
+
+1. the **HTML** carries the build id (proves the deploy landed);
+2. the **external CSS bundle** has applied (it carries the global rules; the
+   per-band `<style>` block is inline and lands with the HTML, so half the page
+   looks correct while the rest is default-styled).
+
+```js
+// Poll for the build id, then let the stylesheet settle.
+for (let i = 0; i < 30; i++) {
+  if ((document.documentElement.innerHTML.match(/handdeploy-[\wZ:.-]+/) || [])[0] === EXPECTED) break;
+  await new Promise((r) => setTimeout(r, 1000));
+}
+await new Promise((r) => setTimeout(r, 1000));
+```
+
+Symptom of measuring too early: `justify-content` reads `flow-start`, custom
+props read empty, and `background-size` reads `auto` **while the inline band CSS
+is clearly present**. If a global-CSS property looks unset but the inline one is
+set, suspect load order before suspecting a bug.
+
+Cache-bust the URL (`?v=<buildid>`) on every navigation.
+
+## 3. Diagnosing a rule that "should" apply
+
+Order of elimination — this sequence found the real causes twice:
+
+1. **Is the declaration in the built CSS?** Grep `dist/client/_astro/*.css`
+   *and* the inline `<style>` in `dist/client/index.html` — band rules are
+   inline, not in the bundle.
+2. **Grep with quotes off.** The minifier emits `[style*=background-image]`,
+   not `[style*="background-image"]` — a quoted grep returns 0 and looks like a
+   missing rule.
+3. **Walk the cascade.** `el.matches(selector)` confirms the selector; a
+   competing declaration is usually an **inline** style from the renderer
+   (`wrapStyle`) or a higher-specificity per-element rule.
+4. **Only then** change code. Twice the "bug" was (a) minifier quoting, (b) CSS
+   not yet loaded.
+
+Known specificity facts:
+
+- Per-element measured rules are `[data-section-id="x"] .post-body .elementor-element-<id>`
+  → **(0,3,0)**. A lane rule needs `> .elementor-column:nth-child(n) :is(p,…)`
+  → (0,6,1) to win **without `!important`**.
+- The renderer's inline `justify-content:flex-start` (the `centered` opt-out)
+  beats any stylesheet rule — a vertical-centring change must be inline or come
+  after it.
+
+## 4. Contrast: never drop a colour without the element's own surface
+
+Tempting fix: "measured `#7a7a7a` is 4.10:1, so drop it and inherit the ink".
+**This regressed 4.10:1 → 1.75:1** on a feature-card band, because the inherited
+ink was chosen for the *band* surface while the element renders on a darker card.
+
+- `bandSurface()` is not the surface an arbitrary `p` renders on.
+- A safe substitute needs the element's measured background — i.e. a
+  measure-then-fix pass (Proposal 172 §4), not a scaffold-time guess.
+- The eyebrow is the exception: when it sits on a **panel**, the panel declares
+  the ink its fill needs, so `panel.ink` is a correct fallback (1.07:1 → 21:1).
+
+## 5. Shell and PR gotchas (each cost a retry)
+
+- **`$` in `node -e`**: `"$value"` becomes an empty string. Read the JSON in a
+  small `.mjs` file, or build the key as `String.fromCharCode(36) + 'value'`.
+  Never interpolate a dollar amount or a token id in a double-quoted shell arg.
+- **Backticks in `gh pr create --body "…"`**: the shell runs them as command
+  substitution and prints `accent: command not found`; the PR still opens with a
+  mangled body. **Always** `--body-file tmp/pr-body.md`, then
+  `gh pr edit <n> --body-file …` if it went wrong.
+- **`$?` after a pipe** reports the last stage (`tail`), not the command.
+  Redirect to a file or echo immediately.
+- **`/tmp` is `F:\tmp`** for Node on this box — use repo-relative `tmp/`.
+- **Shared worktree is dirty.** Never `git add -A`; stage explicit paths.
+
+## 6. PR flow when the repo merges fast
+
+This repo's PRs are sometimes merged within minutes, so a follow-up commit pushed
+to an already-merged branch lands on a re-created branch with no PR.
+
+1. `git fetch origin alpha-working`
+2. If the previous PR is `MERGED`, branch fresh and cherry-pick only the new
+   commit: `git switch -c fix/<next> origin/alpha-working` → `git cherry-pick <sha>`.
+3. Open the new PR against `alpha-working`.
+
+Check `gh pr view <n> --json state` before assuming a branch is still the PR's
+head.
+
+## 7. What still needs doing (not yet automated)
+
+A `forge verify <dir>` stage would fold steps 1–3 into one command:
+
+- build id present and unique;
+- `tokens.dtcg.json` contains every audited semantic role;
+- zero absolute URLs to the source host;
+- band heights within ±2 px of the profile facts;
+- every band with a `min-height` declares a balance (`valign`);
+- no element reports `justify-content: normal` on a band that should be centred
+  (i.e. the "CSS had not loaded" check, made deterministic).
+
+Tracked as Proposal 172 Phase 3.
