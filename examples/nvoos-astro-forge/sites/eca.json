@@ -521,24 +521,9 @@
 			"headerBg": "#f7f7f7",
 			"headerActions": [
 				{
-					"label": "Try Demo",
-					"text": "Try Demo",
-					"href": "#",
-					"fill": "#8764a0",
-					"ink": "#ffffff",
-					"style": {
-						"padding": "12px 24px",
-						"radius": "100px",
-						"size": "16px",
-						"weight": "500",
-						"transform": "capitalize"
-					},
-					"hideMobile": true
-				},
-				{
 					"label": "Sign In",
 					"text": "Sign In",
-					"href": "/login",
+					"href": "https://www.socscms.com/login/29451/parent",
 					"fill": "#27104a",
 					"ink": "#ffffff",
 					"style": {
@@ -559,32 +544,42 @@
 			"copyright": "©2026 ECA Directory by Krish Samtani",
 			"footerBlocks": [
 				{
-					"title": "About us",
+					"title": "Activities",
 					"items": [
-						"Who we are",
-						"Our mission",
-						"Team",
+						"All activities",
+						"Junior School",
+						"Senior School",
+						"Shortlist"
+					]
+				},
+				{
+					"title": "Programme",
+					"items": [
+						"About us",
+						"How booking works",
 						"Contact us"
 					]
 				},
 				{
-					"title": "Navigation",
+					"title": "Dates and help",
 					"items": [
-						"Courses",
-						"Categories",
-						"Blog"
-					]
-				},
-				{
-					"title": "Resources",
-					"items": [
-						"FAQ",
-						"Help",
-						"Terms of Use",
-						"Testimonials",
-						"Privacy Policy"
+						"Term dates",
+						"Calendar",
+						"Help"
 					]
 				}
+			],
+			"footerLinks": [
+				{ "text": "All activities", "href": "/activities/" },
+				{ "text": "Junior School", "href": "/stage/junior-school/" },
+				{ "text": "Senior School", "href": "/stage/senior-school/" },
+				{ "text": "Shortlist", "href": "/shortlist/" },
+				{ "text": "About us", "href": "/about-us/" },
+				{ "text": "How booking works", "href": "/help/" },
+				{ "text": "Contact us", "href": "/contact-us/" },
+				{ "text": "Term dates", "href": "/terms/" },
+				{ "text": "Calendar", "href": "/calendar/" },
+				{ "text": "Help", "href": "/help/" }
 			],
 			"social": [
 				{
