@@ -138,16 +138,40 @@ to an already-merged branch lands on a re-created branch with no PR.
 Check `gh pr view <n> --json state` before assuming a branch is still the PR's
 head.
 
-## 7. What still needs doing (not yet automated)
+## 7. The gates, and where each runs (Proposal 172)
 
-A `forge verify <dir>` stage would fold steps 1–3 into one command:
+The three gates answer different questions and belong in different places —
+putting a browser gate in the blocking deploy path is how a legitimate release
+gets stalled by a missing Chromium build.
 
-- build id present and unique;
-- `tokens.dtcg.json` contains every audited semantic role;
-- zero absolute URLs to the source host;
-- band heights within ±2 px of the profile facts;
-- every band with a `min-height` declares a balance (`valign`);
-- no element reports `justify-content: normal` on a band that should be centred
-  (i.e. the "CSS had not loaded" check, made deterministic).
+| Command | Needs | Runs |
+|---|---|---|
+| `forge verify --minimal` | nothing | **CI, blocking** (already) |
+| `forge compose` | nothing | **CI, non-blocking** (`forge-sites.yml`, warns + summary; promote by dropping the `\|\| echo` once every profile reports 0 errors) |
+| `forge compose --rendered` | Playwright + a built tree | **pre-push**, and again **post-deploy with `--url`** |
+| `forge content-review` | Playwright (extraction) | **pre-push**, manually; `--llm` where a local model is running |
 
-Tracked as Proposal 172 Phase 3.
+Why `compose` starts non-blocking: a profile that predates the contract (a dead
+`wp-content` asset, a token document with no `accent` role) would otherwise fail
+**another** site's deploy the first time the step ran. One green cycle, then
+promote it.
+
+Why `--rendered` is not in CI: it needs a browser and a settled stylesheet. Its
+highest-value use is the **post-deploy** pass against the real URL, which is the
+only way to catch the failure it was built for — a stylesheet that never applied:
+
+```bash
+node scripts/forge.mjs compose sites/<name>.json --target ../../tmp/<fresh> \
+  --rendered --url https://<domain>
+```
+
+## 8. Deliberately not automated
+
+- **`designAudit: strict` as the default.** The token audit checks TOKEN pairs, not
+the measured colours a band renders. On virtuallysrilanka it passed while 18
+rendered elements failed AA — a "strict" default would advertise a guarantee the
+gate cannot keep. Revisit only when the build can measure per-element surfaces
+(browser at build time), or when `--rendered` is the gate that owns AA.
+- **Off-grid measured spacing.** `a5d0ddc`'s 150px margins stay; 150 is what the
+source measured and two pixels of grid purity is not worth deviating from parity.
+The rhythm check is advisory precisely so this stays a judgement call.

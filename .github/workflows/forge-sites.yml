@@ -218,6 +218,24 @@ jobs:
               } >> "$GITHUB_STEP_SUMMARY"
             fi
 
+            # Composition + brand contract (Proposal 172). Deterministic and
+            # browser-free, so it belongs beside `verify --minimal` — but it is
+            # NON-BLOCKING on purpose: a profile that predates the contract (a
+            # dead wp-content asset, a token document with no accent role) would
+            # otherwise fail another site's deploy the first time this runs.
+            # Drop the `|| echo` once every profile reports 0 errors.
+            node scripts/forge.mjs compose "sites/$name.json" --target "$target" \
+              2>&1 | tee "$FORGE_WORK/$name.composition.txt" \
+              || echo "::warning title=Forge composition::$name reported errors (see the report above)"
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              {
+                echo "### Composition — $name"
+                echo '```'
+                cat "$FORGE_WORK/$name.composition.txt" 2>/dev/null || true
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+
             # Demo content must never reach a client site: the hybrid loader
             # merges local MDX under the WP entries, so a placeholder in
             # src/content would publish. The scaffold drops it by default;
