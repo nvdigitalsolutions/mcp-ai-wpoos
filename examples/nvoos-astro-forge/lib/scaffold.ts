@@ -543,7 +543,7 @@ function tsTypeFact( fact: BandTypeFact ): string {
  * emits `[data-section-id] h3 { … }` from these — the raw-HTML path otherwise
  * renders at the browser's default 1.17em-of-body heading scale.
  */
-function tsBandType( type: { headings?: Record< string, BandTypeFact >; body?: BandTypeFact } ): string | undefined {
+function tsBandType( type: { headings?: Record< string, BandTypeFact >; body?: BandTypeFact; allowH1?: boolean } ): string | undefined {
 	const headings = Object.entries( type.headings ?? {} ).filter( ( [ , fact ] ) => Boolean( fact.size ) );
 	const parts: string[] = [];
 	if ( headings.length > 0 ) {
@@ -562,6 +562,13 @@ function tsBandType( type: { headings?: Record< string, BandTypeFact >; body?: B
 		// and the level is measurable. The renderer maps an `h1` down to `h2`
 		// (the page article owns the single h1).
 		parts.push( `titleLevel: ${ tsString( largest[ 0 ] ) }` );
+		// Opt-in only: a front page whose body IS the document outline (no
+		// article above the bands) may let its hero own the single <h1>.
+		// title-tag.ts promotes h1 only when this is set, so the default
+		// (h2) still protects pages whose content already carries an h1.
+		if ( type.allowH1 ) {
+			parts.push( 'allowH1: true' );
+		}
 	}
 	if ( type.body?.size ) {
 		parts.push( `body: ${ tsTypeFact( type.body ) }` );
@@ -2194,7 +2201,10 @@ function renderSectionThemeEntry( section: ForgeSection, profile: SiteProfile ):
 	// `mergeBandType`) — an explicit ink choice is never silently dropped.
 	const measuredType = readableBandType( bandFacts ?? {}, section, profile );
 	const bandType = mergeBandType( measuredType, section.type );
-	const typeLiteral = tsBandType( bandType );
+	const typeLiteral = tsBandType( {
+		...bandType,
+		allowH1: ( section.type as { allowH1?: boolean } | undefined )?.allowH1 === true,
+	} );
 	if ( typeLiteral ) {
 		entry.push( `type: ${ typeLiteral }` );
 	}
