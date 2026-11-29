@@ -227,6 +227,13 @@
 				"anchor": "wifi",
 				"valign": "center",
 				"bgImage": "/media/e8e8b7426ee1-social-login.webp",
+				"box": {
+					"ds-section": {
+						"base": "padding:50px 50px 50px 50px",
+						"tablet": "padding:40px 40px 40px 40px",
+						"mobile": "padding:30px 20px 30px 20px"
+					}
+				},
 				"columns": [
 					{
 						"width": 50
