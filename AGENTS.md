@@ -116,12 +116,12 @@ Every agent session loads these two files:
 
 ### Folder context (loaded per folder being edited)
 
-Every PHP-bearing subdirectory under `includes/` (Base) and `addons/pro/includes/` (Pro) ships a `README.md` that follows the [folder README convention](docs/developer/folder-readme-convention.md). When an agent edits a file inside `includes/<folder>/`, it should first read `includes/<folder>/README.md` for the folder's purpose, public surface, neighbors, and which `.context/*.md` files to also load.
+Every PHP-bearing subdirectory under `includes/` (Base), `addons/pro/includes/` (Pro), and each package `src/` under `lib/` ships a `README.md` that follows the [folder README convention](docs/developer/folder-readme-convention.md). When an agent edits a file inside one of those folders, it should first read that folder's `README.md` for the folder's purpose, public surface, neighbors, and which `.context/*.md` files to also load.
 
 Folder READMEs are the **persistent, code-co-located, structural** layer of context. They:
 
 - Restate **nothing** from the cross-cutting canonical sources (naming, security, PHP-compat). They link instead — same layering rule as `.github/agents/*.agent.md`.
-- Are enforced by `composer run docs:check-folder-readmes` (part of `composer run ci:all`).
+- Are enforced by `composer run docs:check-folder-readmes` (plugin tree) and `composer run docs:check-folder-readmes:lib` (packages) — both part of `composer run ci:all`.
 - Use the canonical template at [`.context/templates/folder-readme-template.md`](.context/templates/folder-readme-template.md).
 
 Full convention: [`docs/developer/folder-readme-convention.md`](docs/developer/folder-readme-convention.md).
@@ -287,7 +287,7 @@ If an AI agent produces code with a security vulnerability, report it through th
 | New BMAD agent or workflow change | `.bmad/agents/*.yaml`, `AGENTS.md`, `.bmad/teams/feature-development.yaml` |
 | New subsystem context | `.context/`, `AGENTS.md` (context-loading table) |
 | New external AI agent | `AGENTS.md` (agent inventory), `MAINTAINER_MAP.md` (AI coordination section) |
-| New `includes/` or `addons/pro/includes/` subdirectory | Add `README.md` per [folder README convention](docs/developer/folder-readme-convention.md); run `composer run docs:check-folder-readmes` |
+| New `includes/`, `addons/pro/includes/`, or `lib/<package>/src/` subdirectory | Add `README.md` per [folder README convention](docs/developer/folder-readme-convention.md); run the matching `docs:check-folder-readmes` script |
 | New or changed GitHub Custom Agent | `.github/agents/*.agent.md` (per layering rule in §2), `AGENTS.md` (agent inventory in §1) — must be in the same PR. If a matching agent also exists in [`examples/agents/`](examples/agents/), update `.zed/settings.json` so the Zed profile's tool block stays in sync. |
 | New bundled skill or skill pack | Add `SKILL.md` under `includes/bundled-skills/` (base) or `addons/pro/includes/bundled-skills/` (Pro); update the corresponding `THIRD_PARTY_NOTICES.md` if curated from an upstream catalogue; document in `docs/features/agent-skills.md` |
 | New coding-time agent skill | Add `SKILL.md` under `.agents/skills/{slug}/`; update `AGENTS.md` (agent inventory in §1); verify the skill is auto-discovered by the Zed agent panel |

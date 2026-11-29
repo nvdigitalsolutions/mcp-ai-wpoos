@@ -806,7 +806,7 @@ Pro status REST endpoint fatal error resolved (missing methods in `class-wp-mcp-
 Framework-agnostic AI orchestration engine extracted as `nvoos/core` (PHP 8.1+, MIT license, separate `composer.json`):
 - **Hexagonal Architecture** — Ports & Adapters pattern with 32 domain contracts (interfaces) in `lib/core/src/Domain/Contract/`, 21 WordPress adapters in bridge layer, plus Laravel and Craft CMS adapters.
 - **ChatOrchestrator** — framework-agnostic agentic loop with integrated RateLimiter and SemanticCompressor.
-- **ProviderRouter** — 12-provider routing with automatic fallback.
+- **ProviderRouter** — provider routing with automatic fallback across 16 clients.
 - **ToolRegistry + SkillRegistry** — tool/skill registration decoupled from WordPress.
 - **109 tools migrated** to framework-agnostic format in `lib/core/src/Tool/`.
 - **5 chat parity gaps closed** — finish_reason handling, prompt caching, input sanitization, vision image processing, transcript store contracts.
@@ -1035,7 +1035,7 @@ This repository is developed by multiple AI coding agents. You (Claude Code) are
 **Key points for Claude Code sessions:**
 - Load `.context/conventions.md` + `.context/security-checklist.md` at minimum for every session.
 - Load subsystem-specific context files (listed in "Context Engineering Files" above) only when working on that subsystem.
-- **When editing files inside `includes/<folder>/`, also read `includes/<folder>/README.md` first.** Folder READMEs declare each folder's purpose, public surface, and neighbors, and tell you which `.context/*.md` files to also load. See [`docs/developer/folder-readme-convention.md`](docs/developer/folder-readme-convention.md). The same applies to `addons/pro/includes/<folder>/README.md`.
+- **When editing files inside `includes/<folder>/`, also read `includes/<folder>/README.md` first.** Folder READMEs declare each folder's purpose, public surface, and neighbors, and tell you which `.context/*.md` files to also load. See [`docs/developer/folder-readme-convention.md`](docs/developer/folder-readme-convention.md). The same applies to `addons/pro/includes/<folder>/README.md` and `lib/<package>/src/<folder>/README.md`.
 - If a BMAD workflow is active, the orchestrator agent coordinates — follow the phase gates documented in `CONTRIBUTING.md`.
 - Do **not** duplicate work that another agent has already completed. Check `git log` for recent commits by other agents.
 

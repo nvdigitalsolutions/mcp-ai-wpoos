@@ -1,6 +1,6 @@
 {
     "name": "nvoos/core",
-    "description": "Framework-agnostic AI orchestration engine â€” agentic loop, tool registry, provider routing, SSE streaming.",
+    "description": "Framework-agnostic AI orchestration engine - agentic loop, tool registry, provider routing, SSE streaming.",
     "type": "library",
     "license": "MIT",
     "authors": [

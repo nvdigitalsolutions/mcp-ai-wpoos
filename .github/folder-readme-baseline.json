@@ -1,0 +1,4 @@
+{
+  "$comment": "Known folder-README debt. An entry suppresses a missing-README error until the folder gets one; remove the entry when it does (a stale entry is a warning under --strict). Keys are scope names accepted by bin/check-folder-readmes.php. Package roots (lib/core, lib/*-adapter) are intentionally out of scope: they are Packagist-facing READMEs, not folder context. This array is currently empty.",
+  "lib": []
+}

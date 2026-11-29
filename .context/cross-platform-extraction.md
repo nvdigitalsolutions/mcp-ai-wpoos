@@ -4,14 +4,20 @@
 
 Context file for AI agents working on or near the framework-agnostic extraction of the oOS AI orchestration engine. The extraction uses **Hexagonal Architecture (Ports & Adapters)** with a Strangler Fig migration pattern — the new engine coexists with the legacy path behind a feature flag.
 
+> **Snapshot notice (2026-11-30):** the measured counts in the *Architecture* and
+> *Current State* sections date from 2026-07-13 and have drifted. For current
+> layer and tool counts use [`lib/core/README.md`](../lib/core/README.md) and the
+> per-layer READMEs under `lib/core/src/`. This file remains the canonical source
+> for the architecture shape, feature flag, and agent rules.
+
 ## Key Files
 
 | File | Purpose |
 |---|---|
 | `lib/core/` | `nvoos/core` Composer package — framework-agnostic domain, application, infrastructure, and tool layers (PHP 8.2+, MIT) |
-| `lib/wordpress-adapter/` | `nvoos/wordpress-adapter` — WordPress implementations of all 8 domain contracts (PHP 8.2+, GPL-3.0) |
-| `lib/laravel-adapter/` | `nvoos/laravel-adapter` — Laravel implementations of all 8 domain contracts (PHP 8.2+, Proprietary) |
-| `lib/craft-adapter/` | `nvoos/craft-adapter` — Craft CMS implementations of all 8 domain contracts (PHP 8.2+, MIT) |
+| `lib/wordpress-adapter/` | `nvoos/wordpress-adapter` — WordPress implementations of the domain contracts (PHP 8.2+, GPL-3.0) |
+| `lib/laravel-adapter/` | `nvoos/laravel-adapter` — Laravel implementations of the domain contracts (PHP 8.2+, Proprietary) |
+| `lib/craft-adapter/` | `nvoos/craft-adapter` — Craft CMS implementations of the domain contracts (PHP 8.2+, MIT) |
 | `includes/bootstrap/oos-bridge.php` | WordPress DI wiring — factory function `wp_mcp_ai_oos_orchestrator()`, PSR-4 autoloader, feature flag detection |
 | `includes/class-wp-mcp-ai-rest.php` | Chat REST controller — checks `wp_mcp_ai_oos_engine_enabled()` and delegates to `handle_chat_request_oos()` |
 | `.github/workflows/sync-nvoos-*.yml` | Monorepo sync workflows — `git subtree split` each `lib/*` package to its standalone GitHub repo on push |
@@ -23,7 +29,7 @@ Context file for AI agents working on or near the framework-agnostic extraction 
 ```
 lib/core/src/
 ├── Domain/
-│   ├── Contract/          # 9 ports (interfaces) — the "what"
+│   ├── Contract/          # 123 ports (interfaces) — the "what"; examples below
 │   │   ├── ContentStoreInterface.php
 │   │   ├── AuthProviderInterface.php
 │   │   ├── SettingsStoreInterface.php
@@ -33,20 +39,20 @@ lib/core/src/
 │   │   ├── EventDispatcherInterface.php
 │   │   ├── ErrorFactoryInterface.php
 │   │   └── ToolInterface.php (+ sub-interfaces)
-│   ├── Entity/            # 10 immutable value objects
-│   ├── Error/             # 5 typed exceptions
-│   └── Event/             # 8 PSR-14 domain events
-├── Application/
+│   ├── Entity/            # 28 immutable value objects
+│   ├── Error/             # 11 typed exceptions
+│   └── Event/             # 17 PSR-14 domain events
+├── Application/           # 13 subfolders; the four load-bearing ones shown
 │   ├── Chat/ChatOrchestrator.php    # Agentic loop
-│   ├── Provider/ProviderRouter.php  # 15-provider routing
+│   ├── Provider/ProviderRouter.php  # 16-provider routing
 │   ├── Tool/ToolRegistry.php        # Tool lifecycle
 │   └── Skill/SkillRegistry.php      # SKILL.md discovery
 ├── Infrastructure/
-│   ├── Provider/          # 15 AI provider clients
+│   ├── Provider/          # 16 AI provider clients
 │   ├── Streaming/SseHandler.php     # RFC 6202 SSE
 │   ├── Cost/CostCalculator.php      # Per-model pricing
 │   └── Token/TokenBudgetManager.php # Context-window validation
-└── Tool/                  # 82 framework-agnostic tools (42% of base)
+└── Tool/                  # 677 framework-agnostic tools
 
 lib/wordpress-adapter/src/Adapter/   # 8 WordPress adapters
 ├── ContentStore.php       # Wraps get_post / WP_Query / wp_insert_post
@@ -92,11 +98,11 @@ When the flag is off, the legacy `handle_chat_request()` path is completely unch
 
 ## PHP Version Split
 
-- **`lib/core/`** requires **PHP 8.1+** (uses `readonly` classes, enums, fibers, named arguments)
+- **`lib/core/`** requires **8.2+** (uses `readonly` classes, enums, fibers, named arguments)
 - **`lib/wordpress-adapter/`** targets **PHP 8.1+** (matches the plugin floor; `readonly` and other 8.1 syntax are permitted)
 - **`includes/bootstrap/oos-bridge.php`** returns early on PHP < 8.1
 
-## Current State (2026-07-13)
+## Current State (snapshot 2026-07-13 — see the notice above)
 
 - **9/9 contracts** — complete (fully domain-owned, zero PSR/Symfony inheritance)
 - **10/10 entities** — complete

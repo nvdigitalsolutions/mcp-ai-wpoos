@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by WordPress APIs. Each adapter wraps one WordPress subsystem behind a framework-agnostic contract — same pattern as `nvoos/laravel-adapter` and `nvoos/craft-adapter`, using WordPress's procedural API layer.
+Concrete implementations of the domain interfaces from `nvoos/core`, backed by WordPress APIs. Each adapter wraps one WordPress subsystem behind a framework-agnostic contract — same pattern as `nvoos/laravel-adapter` and `nvoos/craft-adapter`, using WordPress's procedural API layer.
 
 All domain contracts are fully domain-owned — none extend PSR or Symfony interfaces.
 
@@ -11,7 +11,7 @@ All domain contracts are fully domain-owned — none extend PSR or Symfony inter
 | | |
 |---|---|
 | **Distribution** | `nvoos/wordpress-adapter` Composer package (`type: wordpress-plugin`) |
-| **PHP target** | 7.4+ |
+| **PHP target** | 8.2+ |
 | **License** | GPL-3.0-or-later |
 | **Dependencies** | `nvoos/core ^1.0`, WordPress core |
 
@@ -45,7 +45,7 @@ All domain contracts are fully domain-owned — none extend PSR or Symfony inter
 - Adapter methods are thin wrappers — one WP function call per method.
 - All WordPress function calls are prefixed with `\` (global namespace).
 - Adapters do not contain business logic — they translate between domain types and WordPress types.
-- PHP 7.4 compatible — no typed properties, no named arguments, no enums.
+- PHP 8.2+ features are permitted; `declare(strict_types=1)` in every file.
 
 ## Installation
 
@@ -61,13 +61,15 @@ Adapters are instantiated directly by the consuming plugin's bootstrap file. See
 
 ## Testing
 
+The package has no local suite; the adapter contract tests live in the plugin
+suite and run from the repository root:
+
 ```bash
 vendor/bin/phpunit tests/test-wp-options-store.php
 vendor/bin/phpunit tests/test-wp-http-client.php
-vendor/bin/phpunit tests/test-wp-content-store.php
 ```
 
-Tests require a WordPress test environment (WP-Core test suite + PHPUnit Polyfills).
+They require a WordPress test environment (WP-Core test suite + PHPUnit Polyfills).
 
 ## Also Load
 

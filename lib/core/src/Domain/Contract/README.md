@@ -9,7 +9,7 @@ Holds every interface the oOS core engine exports — pure contracts with zero i
 | | |
 |---|---|
 | **Distribution** | `nvoos/core` Composer package |
-| **PHP target** | 8.1+ (readonly classes, enums, fibers, named arguments) |
+| **PHP target** | 8.2+ (readonly classes, enums, fibers, named arguments) |
 | **Dependencies** | none (zero external contract dependencies) |
 | **Optional dependencies** | none |
 

@@ -84,3 +84,6 @@ jobs:
 
       - name: Folder READMEs (PHP)
         run: php bin/check-folder-readmes.php --scope=all --strict
+
+      - name: Folder READMEs (lib packages)
+        run: php bin/check-folder-readmes.php --scope=lib --strict
