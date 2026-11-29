@@ -1249,6 +1249,53 @@ describe( 'scaffold — site assets', () => {
 		const copied = await readFile( path.join( target, 'public', 'media', 'test', 'footer-line.ts' ), 'utf8' );
 		expect( copied ).toContain( '@fileoverview' );
 	} );
+
+	// A bare `cp` reported a missing asset as an ENOENT naming a temp path, so the
+	// operator could not tell which profile entry was wrong. The contract is that
+	// every rejection names the index and the path.
+	it( 'names the entry when the committed file is missing', async () => {
+		const root = await tempDir();
+		await expect(
+			scaffold( {
+				profile: {
+					...PROFILE,
+					assets: [ { from: 'sites/does-not-exist.assets/hero.webp', to: 'media/hero.webp' } ],
+				},
+				targetDir: path.join( root, 'missing-asset' ),
+				template: 'blog',
+			} )
+		).rejects.toThrow( /profile\.assets\[0\]: "sites\/does-not-exist\.assets\/hero\.webp" does not exist/ );
+	} );
+
+	// The policy the whole asset field exists for: the file is committed, never
+	// fetched from the source site's host at build time.
+	it( 'refuses a remote URL as the source of a site asset', async () => {
+		const root = await tempDir();
+		await expect(
+			scaffold( {
+				profile: {
+					...PROFILE,
+					assets: [ { from: 'https://www.example.com/wp-content/hero.jpg', to: 'media/hero.jpg' } ],
+				},
+				targetDir: path.join( root, 'remote-asset' ),
+				template: 'blog',
+			} )
+		).rejects.toThrow( /is a URL.*never hotlinks/s );
+	} );
+
+	it( 'refuses a destination that escapes public/', async () => {
+		const root = await tempDir();
+		await expect(
+			scaffold( {
+				profile: {
+					...PROFILE,
+					assets: [ { from: 'lib/footer-line.ts', to: '../../escaped.txt' } ],
+				},
+				targetDir: path.join( root, 'escape-asset' ),
+				template: 'blog',
+			} )
+		).rejects.toThrow( /must stay inside public\// );
+	} );
 } );
 
 describe( 'scaffold — theme policy (Proposal 105 §4)', () => {

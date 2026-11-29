@@ -146,7 +146,7 @@ gets stalled by a missing Chromium build.
 
 | Command | Needs | Runs |
 |---|---|---|
-| `forge verify --minimal` | nothing | **CI, blocking** (already) |
+| `forge verify --minimal` | nothing | **CI, blocking** (already). Since 2026-11-30 it includes `page structure` (§10), which is advisory unless `--strict-a11y`. |
 | `forge compose` | nothing | **CI, non-blocking** (`forge-sites.yml`, warns + summary; promote by dropping the `\|\| echo` once every profile reports 0 errors) |
 | `forge compose --rendered` | Playwright + a built tree | **pre-push**, and again **post-deploy with `--url`** |
 | `forge content-review` | Playwright (extraction) | **pre-push**, manually; `--llm` where a local model is running |
@@ -175,3 +175,89 @@ gate cannot keep. Revisit only when the build can measure per-element surfaces
 - **Off-grid measured spacing.** `a5d0ddc`'s 150px margins stay; 150 is what the
 source measured and two pixels of grid purity is not worth deviating from parity.
 The rhythm check is advisory precisely so this stays a judgement call.
+
+## 9. Site assets — the source's own photography is local, never hotlinked
+
+CMS media and *source-site* photography are two different problems with two
+different answers. [`media-localization.md`](media-localization.md) covers the
+CMS. This is the other one: the school's own photos, a logo, a PDF — files that
+live on `www.school.example/…`, not in the CMS.
+
+**They are downloaded once, committed, and copied by the scaffold.**
+
+```jsonc
+// sites/<name>.json
+"assets": [ { "from": "sites/<name>.assets/hero.webp", "to": "media/<name>/hero.webp" } ]
+```
+
+```
+from  — repo-relative, resolved against the forge package root. MUST exist.
+to    — relative path inside public/. Copied verbatim; Astro serves it as-is.
+```
+
+Why committed rather than fetched at build time:
+
+- **The deploy stops depending on a third party.** A school redesigns its site and
+  the forge build keeps working; a build-time fetch is a silent breakage
+  scheduled by someone else.
+- **The gate can be honest.** `verify` compares the *build*; a remote fetch makes
+  what was measured depend on the network.
+- **Licensing is explicit.** The photo the operator chose is the photo that
+  ships; nothing new is pulled in by a rebuild.
+
+The scaffold **fails loudly** on all three mistakes (each used to surface as a
+raw `ENOENT` naming a temp path):
+
+| Mistake | Message |
+|---|---|
+| missing file | `profile.assets[0]: "sites/x.assets/hero.webp" does not exist (resolved to …)` |
+| URL in `from` | `… is a URL. Download the file, commit it … a forged site never hotlinks its source's host.` |
+| `to` escapes | `… must stay inside public/ (relative, no ..).` |
+
+Practical notes:
+
+- `*.webp` is excluded by some machines' `.git/info/exclude` (not the repo), so
+  `git add -f` the asset or the build will "mysteriously" lose its photos.
+- **A static copy of a profile goes stale.** A hand-maintained
+  `tmp/<name>-static.json` that predates the `assets`/`photos` fields produces a
+  build with *no images and no error* — the scaffold loop simply has nothing to
+  iterate. Regenerate the copy from `sites/<name>.json`; do not edit it.
+- Alt text is authored with the asset, not per page: a photo used twice gets the
+  same description twice. Write it for the *subject*, not for the layout slot.
+
+## 10. The page-structure gate (landmarks, heading order, image alt)
+
+`forge verify` runs a structural pass over **every** HTML file the build emitted
+— not the front page, not a hand-written list of seven.
+
+Advisory by default (`⚠`), blocking under `--strict-a11y`. Report at
+`<target>/verify-artifacts/a11y-pages.json`. It is browser-free, so it also runs
+in `--minimal` (the blocking CI step).
+
+Errors (a real break for assistive tech):
+
+- not exactly one `<main>` landmark;
+- a heading order that skips a level (`h2 → h4`);
+- an `<img>` with **no `alt` attribute at all**;
+- `<html>` with no `lang`;
+- more than one `<nav>` without an accessible name.
+
+Warnings: no working skip link (a `#main` link whose target id does not exist
+does not count), zero or multiple `<h1>`, a single unnamed `<nav>`.
+
+**A bare `alt` is NOT a missing alt.** `<img alt>` and `<img alt="">` are the
+same thing in HTML5 — the empty string, the correct marking for a decorative
+image. Astro's `<Image>` serialises `alt: ''` as a bare attribute (it spreads
+`alt` through `<img {...attributes}>`), so a rule that demands `alt=` flags every
+decorative image the forge emits. That false positive was found and removed on
+2026-11-30; do not reintroduce it.
+
+**Why advisory first.** The fleet predates the contract. A new blocking gate
+would fail another site's deploy the first time it ran, which is how a
+legitimate release gets stalled. One green cycle per site, then `--strict-a11y`.
+
+**What it found on day one.** Run over eca.directory's 139-page build it
+reported 0 errors and 2 warnings — and the warnings are the two deliberately
+minimal holding pages (`/coming-soon/`, `/maintenance/`), which carry no skip
+link because they are one band and no nav. That is an accurate description of
+those documents, not a defect.

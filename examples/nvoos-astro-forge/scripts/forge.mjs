@@ -44,6 +44,7 @@ import { auditBands, formatBandReport } from '../lib/band-audit.ts';
 import { compareBuildIdentity, parseBuildMarker } from '../lib/build-identity.ts';
 import { countAnimations, diffAnimations, measureAnimations, planAnimationRebuild } from '../lib/animations.ts';
 import { auditClassCoverage } from '../lib/class-audit.ts';
+import { auditA11yPages } from '../lib/a11y-audit.ts';
 import { composeReport } from '../lib/composition.ts';
 import { auditRendered } from '../lib/rendered-audit.ts';
 import { applyInkRepairs, planInkRepairs } from '../lib/ink-fix.ts';
@@ -2277,6 +2278,47 @@ async function collectDistCss( target ) {
 }
 
 /**
+ * Every built HTML page, dist-relative. Static output lives under `dist/`,
+ * server output under `dist/client/`; the deeper root wins so a server build is
+ * never scanned twice. The a11y gate is the only consumer that needs the whole
+ * set — the band gates deliberately read the front page alone.
+ */
+async function collectDistPages( target ) {
+	const clientRoot = join( target, 'dist', 'client' );
+	const root = existsSync( clientRoot ) ? clientRoot : join( target, 'dist' );
+	const pages = [];
+	async function walk( dir ) {
+		let entries;
+		try {
+			entries = await readdir( dir, { withFileTypes: true } );
+		} catch {
+			return;
+		}
+		for ( const entry of entries ) {
+			if ( entry.isDirectory() ) {
+				// Pagefind writes its index as HTML-ish fragments under `pagefind/`;
+				// those are not pages and would fail every landmark rule.
+				if ( entry.name === 'node_modules' || entry.name === 'pagefind' || entry.name === '_astro' ) {
+					continue;
+				}
+				await walk( join( dir, entry.name ) );
+				continue;
+			}
+			if ( ! /\.html?$/i.test( entry.name ) ) {
+				continue;
+			}
+			const absolute = join( dir, entry.name );
+			pages.push( {
+				path: absolute.slice( root.length ).replace( /\\/g, '/' ),
+				html: await readFile( absolute, 'utf8' ),
+			} );
+		}
+	}
+	await walk( root );
+	return pages.sort( ( a, b ) => a.path.localeCompare( b.path ) );
+}
+
+/**
  * Proposal 139 — the localizer's URL -> local-path map, when the build left
  * one. Absent (mirror/proxy mode, or localization disabled) means band flow
  * compares the raw URLs exactly as before.
@@ -3043,6 +3085,54 @@ async function runVerify( profileRef, options ) {
 				broken.length > 0 ? 'fail' : 'warn',
 				`${ duplicates.length } duplicate id(s), ${ broken.length } targeted`
 			);
+		}
+	}
+	// Page structure (a11y, 2026-11-30): the landmark, heading-order and
+	// image-alt pass, over EVERY built page. It was a throwaway script in `tmp/`
+	// for the eca.directory round, which meant the lesson never left that site and
+	// any page not on the hand-written list was never checked. Browser-free, so it
+	// belongs in `--minimal` — but ADVISORY by default: the fleet predates the
+	// contract, and a warning that a reader can act on beats a release blocked by
+		// a page nobody has had a chance to fix yet. `--strict-a11y` promotes it.
+	if ( options.a11y !== false ) {
+		const pages = await collectDistPages( options.target );
+		if ( pages.length === 0 ) {
+			record( 'page structure', 'skip', 'no built HTML found' );
+		} else {
+			const audit = auditA11yPages( pages );
+			const reportPath = options.a11yJson ?? join( options.target, 'verify-artifacts', 'a11y-pages.json' );
+			try {
+				await mkdir( join( options.target, 'verify-artifacts' ), { recursive: true } );
+				await writeFile( reportPath, `${ JSON.stringify( audit, null, 2 ) }\n`, 'utf8' );
+			} catch ( error ) {
+				console.warn( `\u26a0 Page structure: could not write ${ reportPath } (${ error?.message ?? error }).` );
+			}
+			const limit = Number( options.a11yLimit ?? 12 );
+			const blocking = options.strictA11y === true;
+			for ( const line of audit.errors.slice( 0, limit ) ) {
+				console.warn( `${ blocking ? '\u2717' : '\u26a0' } ${ line }` );
+			}
+			if ( audit.errors.length > limit ) {
+				console.log( `  \u2026 ${ audit.errors.length - limit } more error(s); see ${ reportPath }` );
+			}
+			if ( audit.summary.pass ) {
+				console.log(
+					`\u2713 Page structure: ${ audit.summary.pages } page(s) \u2014 one main landmark, no heading gaps, every image described.`
+				);
+				if ( audit.warnings.length > 0 ) {
+					console.log( `  \u26a0 ${ audit.warnings.length } advisory note(s); see ${ reportPath }` );
+				}
+				record( 'page structure', 'pass', `${ audit.summary.pages } page(s)` );
+			} else {
+				if ( blocking ) {
+					process.exitCode = 1;
+				}
+				record(
+					'page structure',
+					blocking ? 'fail' : 'warn',
+					`${ audit.summary.errors } defect(s) across ${ audit.summary.pages } page(s)${ blocking ? '' : ' \u00b7 advisory (pass --strict-a11y to block)' }`
+				);
+			}
 		}
 	}
 	// Route keys (2026-11-22): a duplicate URL is INVISIBLE after a build — the
@@ -5547,7 +5637,7 @@ program
 	.argument( '<profileRef>', 'site.json path or registered site name (must carry a design block)' )
 	.requiredOption( '--target <dir>', 'the built forge project directory (dist/ must exist)' )
 	.option( '--all', 'enable every gate (default \u2014 kept as an explicit alias)' )
-	.option( '--minimal', 'run only the deterministic, browser-free gates (language, tokens, band flow, nav anchors, facts, route keys, forms, font coverage, text, SEO, tracking)' )
+	.option( '--minimal', 'run only the deterministic, browser-free gates (language, tokens, band flow, nav anchors, facts, page structure, route keys, forms, font coverage, text, SEO, tracking)' )
 	.option( '--no-bands', 'skip the per-band audit (presence · surface · content · facts · text · geometry per band)' )
 	.option( '--bands-warn', 'report per-band failures as warnings instead of failing the run' )
 	.option( '--bands-json <path>', 'where to write the per-band report (default <target>/verify-artifacts/bands.json)' )
@@ -5555,6 +5645,10 @@ program
 	.option( '--class-limit <n>', 'how many inert class names to print (default 15)', '15' )
 	.option( '--classes-json <path>', 'where to write the class-coverage report (default <target>/verify-artifacts/class-coverage.json)' )
 	.option( '--strict-classes', 'fail when any class name in the rebuilt bands matches no stylesheet rule (default: report-only)' )
+	.option( '--no-a11y', 'skip the page-structure audit (landmarks, heading order, image alt, nav names, document lang) across every built page' )
+	.option( '--strict-a11y', 'fail when the page-structure audit finds a defect (default: advisory \u2014 the fleet is being brought up to the contract one site at a time)' )
+	.option( '--a11y-limit <n>', 'how many page-structure defects to print (default 12)', '12' )
+	.option( '--a11y-json <path>', 'where to write the page-structure report (default <target>/verify-artifacts/a11y-pages.json)' )
 	.option( '--threshold <n>', 'parity pass threshold 0-1 (default 0.6)', '0.6' )
 	.option( '--geometry', 'diff the built bands\u0027 boxes against the recorded source geometry (needs `analyze --geometry`; requires Playwright)' )
 	.option( '--pages', 'diff every page measured by `analyze --pages` (the default whenever the profile carries pageBands; kept as an explicit alias)' )

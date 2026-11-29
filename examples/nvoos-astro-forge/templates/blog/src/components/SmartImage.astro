@@ -24,6 +24,14 @@ interface Props {
 
 const { src, alt = '', class: className, sizes, eager = false, style } = Astro.props;
 
+// `alt` is typed as a string, but the value arrives from parsed builder markup,
+// where a valueless `alt` attribute can survive as a non-string. `?? ''` does
+// not catch that: Astro renders a boolean prop as a BARE attribute (`alt`), and
+// a screen reader then announces the file name. The page-structure gate found
+// two on eca.directory's /select-list/ (2026-11-30). Coerce at this boundary so
+// no caller can ship it.
+const altText = typeof alt === 'string' ? alt : '';
+
 // Repair before the gate: a `/wp-content/…` URL on a stale host is still the
 // CMS's media, and pointing it at the live origin lets Astro download it.
 const resolvedSrc = repairMediaUrl(src);
@@ -34,7 +42,7 @@ const optimizedSrc = isAuthorizedImageUrl(resolvedSrc) ? resolvedSrc : undefined
 {optimizedSrc ? (
 	<Image
 		src={optimizedSrc}
-		alt={alt}
+		alt={altText}
 		class={className}
 		widths={[480, 768, 1200]}
 		sizes={sizes ?? '100vw'}
@@ -45,5 +53,5 @@ const optimizedSrc = isAuthorizedImageUrl(resolvedSrc) ? resolvedSrc : undefined
 		style={style}
 	/>
 ) : (
-	<img src={resolvedSrc} alt={alt} class={className} loading={eager ? 'eager' : 'lazy'} decoding="async" style={style} />
+	<img src={resolvedSrc} alt={altText} class={className} loading={eager ? 'eager' : 'lazy'} decoding="async" style={style} />
 )}
