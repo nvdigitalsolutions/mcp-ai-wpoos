@@ -36,7 +36,7 @@ import { ecaDataPages, ecaRouteFiles } from './eca-ui.ts';
 import { renderApiProxyTs, renderFormsProxyTs, renderHealthTs, renderManagedGenerated, renderMediaProxyTs, renderPreviewApiTs, renderPreviewPageTs, renderProxyHelperTs, renderRevalidateTs, renderServerShim, renderSyncDeployTree, renderVerifyDeployTree } from './managed-runtime.ts';
 import { MANAGE_BOOT_FILE, renderManageCredentialTs, renderManageGeneratedTs, renderManageLoginTs, renderManageLogoutTs, renderManageMeTs, renderManagePageTs, renderManageSessionTs, renderManageBootJs } from './manage-runtime.ts';
 import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
-import { renderFrontController, renderGateRuntime, renderGateStatic } from './gate-runtime.ts';
+import { renderFrontController, renderGateRedirects, renderGateRuntime, renderGateStatic } from './gate-runtime.ts';
 import { offPublication, resolveGateConfig, writeGateManifest } from './gate-publish.ts';
 import { TURNSTILE_DIRECTIVES, TURNSTILE_ORIGIN, consentCategoryFor, cspDirectivesFor, isCookielessVendor } from './tracking.ts';
 import type { BandBoxFacts, BandGeometry, BandTypeFact, ForgeBandFacts, ForgeColorModes, ForgeContact, ForgeDesign, ForgeGeometry, ForgeRedirect, ForgeSection, ForgeSectionColumn, GatePublication, ResponsiveLength, SiteProfile, WpCollection } from './types.ts';
@@ -5543,6 +5543,10 @@ async function scaffoldProject(
 			await mkdir(path.join(targetDir, 'forge-gate'), { recursive: true });
 			await writeFile(path.join(targetDir, 'forge-gate', 'runtime.mjs'), renderGateRuntime(), 'utf8');
 			await writeFile(path.join(targetDir, 'forge-gate', 'static.mjs'), renderGateStatic(), 'utf8');
+			// The redirect stage: /redirects.json existed but nothing served it on the
+			// managed tier, so every URL the map promised to preserve answered 404
+			// (eca.directory's 105 legacy /eca/<slug>/ routes, 2026-11-30).
+			await writeFile(path.join(targetDir, 'forge-gate', 'redirects.mjs'), renderGateRedirects(), 'utf8');
 		}
 		await writeFile(path.join(targetDir, 'scripts', 'sync-deploy-tree.mjs'), renderSyncDeployTree(), 'utf8');
 		await writeFile(path.join(targetDir, 'scripts', 'verify-deploy-tree.mjs'), renderVerifyDeployTree(), 'utf8');

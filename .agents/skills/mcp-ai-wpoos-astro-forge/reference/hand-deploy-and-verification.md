@@ -336,3 +336,24 @@ the redirect target) first. And leave anything ambiguous alone: the commerce
 routes (`/shop/`, `/cart/`, `/checkout/`, `/my-account/`) and the legacy day
 pages are a **product** decision, not a cleanup — excluding them changes the
 URL inventory and the site's SEO surface.
+
+### The map has to be SERVED, not just written
+
+A redirect written into `redirects.json` is a promise the URL still lands
+somewhere real. On a **static** host, `postbuild.mjs` projects the map onto
+`dist/_redirects` and the host honours it. On the **managed** tier it was
+written and never read: Velocity runs Node, not a static host, so the map was
+decorative and eca.directory's 105 legacy `/eca/<slug>/` URLs all answered 404
+(2026-11-30).
+
+The front controller now has a redirect stage (`forge-gate/redirects.mjs`), and
+the order inside `server.js` is **gate → redirects → statics → Astro**:
+
+- the gate stays FIRST, so a gated site cannot leak where its pages moved;
+- the map is consulted BEFORE statics, so a retired URL never hits a 404 path;
+- **a live file wins** — a mis-authored row can never shadow a real page;
+- both `/x/` and `/x` match (one WordPress URL, two inbound spellings);
+- `410` carries no `Location`; anything else without a target is skipped;
+- a missing or malformed map is a console warning, never a boot failure.
+
+So if you scope a route out, give it a row, and it will 301 on both tiers.

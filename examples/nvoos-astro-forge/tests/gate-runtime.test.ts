@@ -27,7 +27,7 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { renderFrontController, renderGateRuntime, renderGateStatic } from '../lib/gate-runtime.ts';
+import { renderFrontController, renderGateRedirects, renderGateRuntime, renderGateStatic } from '../lib/gate-runtime.ts';
 
 const GATE_SECRET = 'gate-secret';
 const PUSH_TOKEN = 'push-token';
@@ -116,6 +116,7 @@ beforeAll( async () => {
 
 	await writeFile( path.join( dir, 'forge-gate', 'runtime.mjs' ), renderGateRuntime(), 'utf8' );
 	await writeFile( path.join( dir, 'forge-gate', 'static.mjs' ), renderGateStatic(), 'utf8' );
+	await writeFile( path.join( dir, 'forge-gate', 'redirects.mjs' ), renderGateRedirects(), 'utf8' );
 	await writeFile( path.join( dir, 'server.js' ), renderFrontController(), 'utf8' );
 
 	await writeFile( path.join( dir, 'dist', 'client', 'index.html' ), '<html>REAL SITE</html>', 'utf8' );
