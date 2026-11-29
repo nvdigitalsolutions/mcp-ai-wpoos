@@ -90,6 +90,27 @@ export function ecaScaffoldWarnings( profile: SiteProfile ): string[] {
 		);
 	}
 
+	// The catalogue is the site's primary surface. A measured nav that omits it
+	// strands every activity behind the home page's cards and the footer links.
+	// Only checked when the profile HAS a measured nav — an unmeasured profile
+	// has nothing to warn about.
+	const nav = profile.design?.chrome?.nav ?? [];
+	if ( nav.length > 0 ) {
+		const linksCatalogue = nav.some( ( entry ) => {
+			try {
+				const path = new URL( String( entry.href ?? '' ), 'https://nav.invalid' ).pathname.replace( /\/+$/, '' );
+				return path === ecaBase;
+			} catch {
+				return false;
+			}
+		} );
+		if ( ! linksCatalogue ) {
+			warnings.push(
+				`ECA: the header nav has no link to ${ ecaBase }/ — activity pages are only reachable from the home page. Add an Activities entry to design.chrome.nav.`,
+			);
+		}
+	}
+
 	if ( ! eca.terms || eca.terms.length === 0 ) {
 		warnings.push(
 			'ECA: no `eca.terms` — every .ics feed is withheld (a recurring event needs a term end). Add terms to light them up.',

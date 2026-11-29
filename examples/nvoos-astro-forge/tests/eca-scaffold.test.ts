@@ -498,3 +498,27 @@ describe( 'the canonical activity URL', () => {
 		}
 	} );
 } );
+
+describe( 'the catalogue surface stylesheet', () => {
+	it( 'every page that uses eca- classes loads eca.css (directly or through Catalogue)', () => {
+		// The detail page shipped without the stylesheet: breadcrumbs rendered as
+		// a numbered list, the facts column lost its grid and the CTA lost its
+		// pill. A page-level CSS import is the page's own responsibility; only
+		// the Catalogue component carries it transitively.
+		const generated = ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} );
+		const missing = generated
+			.filter( ( file ) => file.path.startsWith( 'src/pages/' ) )
+			.filter( ( file ) => /class(:list)?=/.test( file.content ) && file.content.includes( 'eca-' ) )
+			.filter(
+				( file ) =>
+					! file.content.includes( 'styles/eca.css' ) &&
+					! file.content.includes( 'components/eca/Catalogue.astro' ),
+			)
+			.map( ( file ) => file.path );
+		expect( missing ).toEqual( [] );
+	} );
+} );

@@ -289,7 +289,9 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 
 .eca-shell h1 { font-family: var(--forge-font-display); font-size: var(--forge-scale-h1); line-height: 1.1; }
 .eca-shell h2 { font-family: var(--forge-font-display); font-size: var(--forge-scale-h3); }
-.eca-lede { color: var(--forge-muted); font-size: var(--forge-scale-body); max-width: 60ch; }
+/* Matches .eca-hero__lede so a page header reads the same on the catalogue and
+ * the detail pages as it does on the designed pages. */
+.eca-lede { color: var(--forge-muted); font-size: 1.05rem; line-height: 1.6; max-width: 60ch; }
 .eca-count { color: var(--forge-muted); font-size: var(--forge-scale-small); }
 
 /* --- booking banner --- */
@@ -539,6 +541,9 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 /* --- designed pages: hero, stats, chips, sections --- */
 .eca-hero { padding-block: clamp(2rem, 6vw, 4.5rem) var(--forge-space-lg); }
 .eca-hero h1 { font-family: var(--forge-font-display); font-size: clamp(2rem, 1.2rem + 3vw, var(--forge-scale-h1)); line-height: 1.05; margin: 0 0 0.75rem; max-width: 20ch; text-wrap: balance; }
+/* 20ch is a display-headline measure. A catalogue or activity title is a real
+ * page title (often 40+ characters), so give it a wider box. */
+.eca-hero--page h1 { max-width: 32ch; }
 .eca-hero__lede { color: var(--forge-muted); font-size: 1.05rem; line-height: 1.6; max-width: 60ch; margin: 0; }
 .eca-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: var(--forge-space); }
 .eca-cta--ghost { background: transparent; color: var(--forge-ink); border: 1px solid var(--forge-line-strong); }
@@ -855,7 +860,7 @@ const crumbs = trail ?? [
 const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 ---
 
-<section class="eca-shell" data-pagefind-body>
+<section class="eca-shell eca-hero eca-hero--page" data-pagefind-body>
 	<Breadcrumbs trail={ crumbs } />
 	<nav class="eca-subnav" aria-label="ECA sections">
 		<a href={ ecaBasePath + '/' }>All activities</a>
@@ -1354,6 +1359,7 @@ function activityDetail( basePath: string, schoolName: string ): string {
 	return `---
 // The activity page — facts, the booking hand-off, and a calendar feed.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 import BookingBanner from '../../components/eca/BookingBanner.astro';
 import ShortlistButton from '../../components/eca/ShortlistButton.astro';
 import Breadcrumbs from '../../components/eca/Breadcrumbs.astro';
@@ -1445,7 +1451,7 @@ const jsonLd = {
 ---
 
 <Base title={ record.title + ' | ${ schoolName }' } description={ record.summary } canonical={ canonical }>
-	<div class="eca-shell">
+	<div class="eca-shell eca-hero eca-hero--page">
 		<Breadcrumbs trail={ trail } />
 		{ record.type && <p class="eca-eyebrow">{ record.type.replace( /[-_]+/g, ' ' ) }</p> }
 		<h1>{ record.title }</h1>
@@ -1785,6 +1791,7 @@ function calendarPage(): string {
 // real <table> with a <caption> is navigable by a screen reader in a way a
 // div grid of dates never is.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 import { termCalendar } from '../../lib/eca-site.ts';
 import { formatClock, formatDate } from '../../forge/eca.ts';
 
@@ -1864,6 +1871,7 @@ function timetablePage(): string {
 // A real table: <th scope="col"> for days, <th scope="row"> for time bands.
 // A div grid would look the same and be unnavigable, and it would not print.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 import { catalogue, stageLabel, timetableFor } from '../../lib/eca-site.ts';
 import { formatClock } from '../../forge/eca.ts';
 
@@ -1942,6 +1950,7 @@ function termsPage(): string {
 // /terms/ — term dates, closures and the booking window in one place, so the
 // dates a family needs are not buried in a PDF.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 import BookingBanner from '../../components/eca/BookingBanner.astro';
 import { ecaConfig } from '../../lib/eca.generated.ts';
 import { formatDate, formatStamp } from '../../forge/eca.ts';
@@ -2139,6 +2148,7 @@ function shortlistPage(): string {
 // /shortlist/ — noindex: a per-visitor page has no business in an index, and
 // it is empty for everyone but its owner anyway.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 ---
 
 <Base title="Your shortlist" description="Activities you have saved in this browser." seo={ { robots: 'noindex, follow' } }>
@@ -2240,6 +2250,7 @@ function helpPage(): string {
 // /help/ — how booking works, who to ask, and the questions the school actually
 // gets asked. The answers come from the site config, not from this template.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 import BookingBanner from '../../components/eca/BookingBanner.astro';
 import { ecaConfig } from '../../lib/eca.generated.ts';
 

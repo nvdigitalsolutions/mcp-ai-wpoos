@@ -491,6 +491,10 @@
 					"href": "https://eca.directory/"
 				},
 				{
+					"label": "Activities",
+					"href": "https://eca.directory/activities/"
+				},
+				{
 					"label": "About Us",
 					"href": "https://eca.directory/about-us/"
 				},
