@@ -196,7 +196,9 @@
 
 ### Newly Proposed (November 2026)
 
-None — Proposal 169 moved to Completed on 2026-11-28.
+| Proposal | Status | Notes |
+|----------|--------|-------|
+| Bridge Product Architecture — Forge Bridge × Astro Bridge (171) | ✅ Accepted (design) | Architecture approved (separate products) and all ten owner decisions ratified 2026-11-29: free GPL Forge on wp.org, proprietary Astro storefront runtime off-site, capacity tiers ($99/$249/$599), no free tier, docs-only support for free Forge users, DCO, monorepo `lib/forms-core/`, no `nvoos-forge-pro` in scope. Implementation not started. Phases 1–2 of the implementation plan fix six gate-ladder divergences, two material. See [`171-bridge-product-architecture-proposal.md`](./171-bridge-product-architecture-proposal.md) |
 
 ### Stale / Deferred
 
