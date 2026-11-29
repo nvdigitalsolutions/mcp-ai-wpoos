@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// auth.test.ts — the fail-closed write-tool gate over a real socket: no
-// token = 401 -32001 on write tools, read tools pass unauthenticated, and a
-// configured bearer token admits writes.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The fail-closed write-tool gate over a real socket: no token = 401 -32001 on write tools, read tools pass unauthenticated, and a configured bearer token admits writes.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';

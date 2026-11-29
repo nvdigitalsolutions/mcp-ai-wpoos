@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-type-devices.test.ts — per-device typography facts.
-//
-// A source scales its type per device: virtuallyjamaica's hero is 55px on
-// desktop and 22px on a phone, its section titles 40 → 26, contact 35 → 24.
-// Emitting the desktop size at every width made each rebuilt band taller than
-// its source at 390px (features 1808 vs 1525, services 1633 vs 1281), which is
-// what `verify --geometry` reported. These tests pin the merge and the emitted
-// shape.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Per-device typography facts.
+ *
+ * A source scales its type per device: virtuallyjamaica's hero is 55px on
+ * desktop and 22px on a phone, its section titles 40 → 26, contact 35 → 24.
+ * Emitting the desktop size at every width made each rebuilt band taller than
+ * its source at 390px (features 1808 vs 1525, services 1633 vs 1281), which is
+ * what `verify --geometry` reported. These tests pin the merge and the emitted
+ * shape.
+ */
 
 import { describe, expect, it } from 'vitest';
 

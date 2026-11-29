@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// discovery.ts — site_analyze: one command turns a WordPress URL into a
-// draft site profile (Proposal 096 §1, tools/discover).
-//
-// The forge CLI is operator-run, so this module does what an operator would
-// do by hand — politely: root doc, post types, one count request per
-// candidate collection, the front-page slug, and a wc/v3 auth probe. It
-// never writes anything; the draft profile lands on stdout or a file.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Site_analyze: one command turns a WordPress URL into a draft site profile (Proposal 096 §1, tools/discover).
+ *
+ * The forge CLI is operator-run, so this module does what an operator would
+ * do by hand — politely: root doc, post types, one count request per
+ * candidate collection, the front-page slug, and a wc/v3 auth probe. It
+ * never writes anything; the draft profile lands on stdout or a file.
+ */
 
 import { WpClient } from './wp-client.ts';
 import { applyDesignPins } from './pins.ts';

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-copy.test.ts — the band's paragraphs, minus the text its heading prints.
-//
-// The reported drift: virtuallysrilanka's hardware band rendered "SUPPORTED
-// HARDWARE" TWICE — once as the measured `<h2>`, once as body copy. The
-// classifier names a band's title by picking its largest heading, and the
-// measurement can disagree (a long all-caps kicker out-masses the real title),
-// so the promoted text stayed behind in `slots.body`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The band's paragraphs, minus the text its heading prints.
+ *
+ * The reported drift: virtuallysrilanka's hardware band rendered "SUPPORTED
+ * HARDWARE" TWICE — once as the measured `<h2>`, once as body copy. The
+ * classifier names a band's title by picking its largest heading, and the
+ * measurement can disagree (a long all-caps kicker out-masses the real title),
+ * so the promoted text stayed behind in `slots.body`.
+ */
 
 import { describe, expect, it } from 'vitest';
 

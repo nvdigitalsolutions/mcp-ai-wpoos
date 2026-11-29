@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * Bundle the three bin entries into dist/ for the npm artifact.
+ * @fileoverview Bundle the three bin entries into dist/ for the npm artifact.
  *
  * The in-repo entry points (scripts/forge.mjs, scripts/forge-mcp.mjs,
  * mcp/stdio.ts) import .ts sources directly and rely on Node's native type

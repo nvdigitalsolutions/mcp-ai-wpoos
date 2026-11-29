@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// ratelimit.ts — dependency-free in-memory rate limiter for the /mcp mount
-// (Proposal 096 Phase 4; the 095 hardening pattern — closes the unbounded-
-// request gap). Per-key fixed-window counting with an injectable `now` clock
-// for deterministic tests, and lazy pruning of expired entries.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Dependency-free in-memory rate limiter for the /mcp mount (Proposal 096 Phase 4; the 095 hardening pattern — closes the unbounded- request gap). Per-key fixed-window counting with an injectable `now` clock for deterministic tests, and lazy pruning of expired entries.
+ *
+ *
+ * Exports `RateLimiterOptions`, `RateLimiter`, `createRateLimiter`.
+ */
 
 export interface RateLimiterOptions {
 	max: number;

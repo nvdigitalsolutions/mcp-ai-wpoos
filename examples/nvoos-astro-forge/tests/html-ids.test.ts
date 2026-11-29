@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// html-ids.test.ts — id uniqueness in the BUILT page.
-//
-// The band wrapper emitted an anchor id the band's own markup already owned, so
-// `#wifi` resolved to the wrapper instead of the red panel: in-page links landed
-// on the wrong element and the colour gate compared two different boxes
-// (virtuallyjamaica, 2026-11-12). The wrapper no longer duplicates an id; this is
-// the gate that proves it on the output.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Id uniqueness in the BUILT page.
+ *
+ * The band wrapper emitted an anchor id the band's own markup already owned, so
+ * `#wifi` resolved to the wrapper instead of the red panel: in-page links landed
+ * on the wrong element and the colour gate compared two different boxes
+ * (virtuallyjamaica, 2026-11-12). The wrapper no longer duplicates an id; this is
+ * the gate that proves it on the output.
+ */
 
 import { describe, expect, it } from 'vitest';
 

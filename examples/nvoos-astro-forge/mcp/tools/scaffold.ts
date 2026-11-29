@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// scaffold.ts — scaffold/status/tokens/package tool slice (096 §3.3).
-// MCP-mode targets are confined to the configured work directory
-// (NVOOS_FORGE_WORKDIR, default <forge-home>/projects) so a networked
-// assistant can never write outside the operator's workspace.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Scaffold/status/tokens/package tool slice (096 §3.3).
+ *
+ * MCP-mode targets are confined to the configured work directory
+ * (NVOOS_FORGE_WORKDIR, default <forge-home>/projects) so a networked
+ * assistant can never write outside the operator's workspace.
+ */
 
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { basename, join, relative, resolve } from 'node:path';

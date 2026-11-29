@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// motion.test.ts — the piece-level parallax CSS generator (Proposal 121 +
-// the element pass). The source facts are Phlox's AvertaParallaxBox depth/
-// origin/off and Elementor's motion_fx direction/speed/range/devices; these
-// tests pin the mapping from facts to a scoped rule.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The piece-level parallax CSS generator (Proposal 121 + the element pass). The source facts are Phlox's AvertaParallaxBox depth/ origin/off and Elementor's motion_fx direction/speed/range/devices; these tests pin the mapping from facts to a scoped rule.
+ */
 
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';

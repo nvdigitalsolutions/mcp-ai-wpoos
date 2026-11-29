@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// github.ts — the GitHub deploy tools (Proposal 096 Phase 3.2).
-//
-// Per-invocation auth, never persisted: the CLI resolves the token from the
-// `GITHUB_TOKEN` env var or the vault entry `github` for the lifetime of one
-// command and drops it after. This module never writes tokens to disk, never
-// logs them, and sanitizes every error it surfaces (octokit errors can embed
-// request headers — only status + response-body message leave the module).
-//
-// Repos default to PRIVATE. A customer frontend is never published publicly
-// without an explicit flag.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The GitHub deploy tools (Proposal 096 Phase 3.2).
+ *
+ * Per-invocation auth, never persisted: the CLI resolves the token from the
+ * `GITHUB_TOKEN` env var or the vault entry `github` for the lifetime of one
+ * command and drops it after. This module never writes tokens to disk, never
+ * logs them, and sanitizes every error it surfaces (octokit errors can embed
+ * request headers — only status + response-body message leave the module).
+ *
+ * Repos default to PRIVATE. A customer frontend is never published publicly
+ * without an explicit flag.
+ */
 
 import type { Octokit } from 'octokit';
 

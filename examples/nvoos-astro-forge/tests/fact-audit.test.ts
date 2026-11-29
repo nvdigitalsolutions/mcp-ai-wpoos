@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// fact-audit.test.ts — facts baked into the profile must reach the build.
-//
-// jayainc's feature grid carried titleStyle/titleDivider/titleAlign and still
-// rendered a plain heading: the component was never given the section theme.
-// Every existing gate passed, because nothing compared facts to output.
-//
-// Proposal 136 §4.2 adds the band's KIND to the audited facts: every built band
-// must carry a `data-section` value from the closed vocabulary, and a band that
-// DECLARES a kind must render that exact kind.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Facts baked into the profile must reach the build.
+ *
+ * jayainc's feature grid carried titleStyle/titleDivider/titleAlign and still
+ * rendered a plain heading: the component was never given the section theme.
+ * Every existing gate passed, because nothing compared facts to output.
+ *
+ * Proposal 136 §4.2 adds the band's KIND to the audited facts: every built band
+ * must carry a `data-section` value from the closed vocabulary, and a band that
+ * DECLARES a kind must render that exact kind.
+ */
 
 import { describe, expect, it } from 'vitest';
 

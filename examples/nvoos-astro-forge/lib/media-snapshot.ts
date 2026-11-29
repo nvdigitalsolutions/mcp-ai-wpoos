@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// media-snapshot.ts — freeze a localized build's media beside the profile.
-//
-// The CMS-less counterpart to `forge materialize` (content): once the origin is
-// gone, a cache-less rebuild loses a different set of CDN derivatives every
-// time (virtuallyjamaica, 2026-11-15: the et-line font and several hero images
-// 404'd while the site stayed green). `forge media-snapshot` reads the
-// localizer's own report and copies every mirrored file into
-// `sites/<name>.media/` with a URL-keyed manifest. The scaffold copies that
-// directory into the project, and `media.snapshot: true` makes the localizer
-// read it before the network.
-//
-// Deterministic: the report is the only input and file names are the
-// localizer's deterministic `<hash>-<slug>.<ext>`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Freeze a localized build's media beside the profile.
+ *
+ * The CMS-less counterpart to `forge materialize` (content): once the origin is
+ * gone, a cache-less rebuild loses a different set of CDN derivatives every
+ * time (virtuallyjamaica, 2026-11-15: the et-line font and several hero images
+ * 404'd while the site stayed green). `forge media-snapshot` reads the
+ * localizer's own report and copies every mirrored file into
+ * `sites/<name>.media/` with a URL-keyed manifest. The scaffold copies that
+ * directory into the project, and `media.snapshot: true` makes the localizer
+ * read it before the network.
+ *
+ * Deterministic: the report is the only input and file names are the
+ * localizer's deterministic `<hash>-<slug>.<ext>`.
+ */
 
 import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';

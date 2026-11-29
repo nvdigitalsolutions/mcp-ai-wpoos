@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// hover-component-vars.test.ts — the measured hover repaint reaches the REBUILT
-// component.
-//
-// `bandFacts[*].interactions` records what a source control did on hover, keyed
-// to the SOURCE's classes. A design-rebuilt band does not carry those classes,
-// so the scoped interaction rules matched nothing: virtuallysrilanka reported 16
-// of 28 expected states missing — its buttons never turned black and its four
-// wifi tiles never took their dark slab.
-//
-// The values are real measurements; these pin the mapping onto the components.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The measured hover repaint reaches the REBUILT component.
+ *
+ * `bandFacts[*].interactions` records what a source control did on hover, keyed
+ * to the SOURCE's classes. A design-rebuilt band does not carry those classes,
+ * so the scoped interaction rules matched nothing: virtuallysrilanka reported 16
+ * of 28 expected states missing — its buttons never turned black and its four
+ * wifi tiles never took their dark slab.
+ *
+ * The values are real measurements; these pin the mapping onto the components.
+ */
 
 import { describe, expect, it } from 'vitest';
 

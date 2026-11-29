@@ -1,50 +1,50 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// localize-media.mjs — mirror remote media into the built site (Proposal 139).
-//
-// Runs AFTER `astro build`, BEFORE pagefind. Astro's <Image> already pulls
-// authorized remote images into dist/_astro/, but body-content images, site
-// chrome, collage photos and any non-allowlisted host stay hotlinked to the
-// CMS. This pass downloads every remaining remote asset the built HTML/CSS
-// references, writes it under `<out>/media/` with a deterministic name, and
-// rewrites the references — so the deployed artifact keeps working when the
-// WordPress host changes, moves, or goes away.
-//
-// Contract:
-//   * static tier (`runtime: static`) → MIRROR: every remote image the build
-//     references is downloaded into dist/media, so the artifact has no
-//     runtime dependency on the CMS,
-//   * managed tier (`runtime: managed`, the bridge/BFF is present) → PROXY:
-//     uploads are rewritten to the same-origin `/media/*` proxy the runtime
-//     ships, instead of duplicating the media library into every deploy,
-//     (override with NVOOS_FORGE_MEDIA_MODE)
-//   * never fails the build — a failed download keeps the original URL and is
-//     reported (never silent), EXCEPT a webfont: a half-mirrored font sheet
-//     ships a third-party chain that a network blip decides, so the face is
-//     dropped (the family falls back to its CSS stack) and reported,
-//   * idempotent — after a pass every reference is relative, so a second run
-//     finds nothing to do,
-//   * respects WP_FETCH_PROXY, exactly like the content layer (bot-protected
-//     sources block datacenter egress),
-//   * only http(s) references in image/CSS/document contexts; og:image and
-//     JSON-LD stay absolute, and a link is mirrored only when its extension
-//     is on the document allowlist (never an executable or unknown archive).
-//
-// Env:
-//   NVOOS_FORGE_MEDIA_MODE           local | proxy | off — default: `proxy`
-//                                    when nvoos.json runtime=managed (the
-//                                    /media/* same-origin proxy exists),
-//                                    otherwise `local` (mirror into dist/media)
-//   NVOOS_FORGE_LOCALIZE_MEDIA       0/off to disable (default: on)
-//   NVOOS_FORGE_MEDIA_HOSTS          extra allowlisted media hosts (csv)
-//   NVOOS_FORGE_LOCALIZE_ALL         1 = mirror every http(s) asset host
-//   NVOOS_FORGE_MEDIA_MAX_MB         per-file cap (default 25)
-//   NVOOS_FORGE_MEDIA_MAX_DOC_MB     per-document cap (default 50)
-//   NVOOS_FORGE_MEDIA_MAX_TOTAL_MB   build-wide cap (default 500)
-//   NVOOS_FORGE_MEDIA_TIMEOUT_MS     per-request timeout (default 20000)
-//   WP_SITE_URL / nvoos.json url     the CMS origin (host repair + allowlist)
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Mirror remote media into the built site (Proposal 139).
+ *
+ * Runs AFTER `astro build`, BEFORE pagefind. Astro's <Image> already pulls
+ * authorized remote images into dist/_astro/, but body-content images, site
+ * chrome, collage photos and any non-allowlisted host stay hotlinked to the
+ * CMS. This pass downloads every remaining remote asset the built HTML/CSS
+ * references, writes it under `<out>/media/` with a deterministic name, and
+ * rewrites the references — so the deployed artifact keeps working when the
+ * WordPress host changes, moves, or goes away.
+ *
+ * Contract:
+ *   * static tier (`runtime: static`) → MIRROR: every remote image the build
+ *     references is downloaded into dist/media, so the artifact has no
+ *     runtime dependency on the CMS,
+ *   * managed tier (`runtime: managed`, the bridge/BFF is present) → PROXY:
+ *     uploads are rewritten to the same-origin `/media/*` proxy the runtime
+ *     ships, instead of duplicating the media library into every deploy,
+ *     (override with NVOOS_FORGE_MEDIA_MODE)
+ *   * never fails the build — a failed download keeps the original URL and is
+ *     reported (never silent), EXCEPT a webfont: a half-mirrored font sheet
+ *     ships a third-party chain that a network blip decides, so the face is
+ *     dropped (the family falls back to its CSS stack) and reported,
+ *   * idempotent — after a pass every reference is relative, so a second run
+ *     finds nothing to do,
+ *   * respects WP_FETCH_PROXY, exactly like the content layer (bot-protected
+ *     sources block datacenter egress),
+ *   * only http(s) references in image/CSS/document contexts; og:image and
+ *     JSON-LD stay absolute, and a link is mirrored only when its extension
+ *     is on the document allowlist (never an executable or unknown archive).
+ *
+ * Env:
+ *   NVOOS_FORGE_MEDIA_MODE           local | proxy | off — default: `proxy`
+ *                                    when nvoos.json runtime=managed (the
+ *                                    /media/* same-origin proxy exists),
+ *                                    otherwise `local` (mirror into dist/media)
+ *   NVOOS_FORGE_LOCALIZE_MEDIA       0/off to disable (default: on)
+ *   NVOOS_FORGE_MEDIA_HOSTS          extra allowlisted media hosts (csv)
+ *   NVOOS_FORGE_LOCALIZE_ALL         1 = mirror every http(s) asset host
+ *   NVOOS_FORGE_MEDIA_MAX_MB         per-file cap (default 25)
+ *   NVOOS_FORGE_MEDIA_MAX_DOC_MB     per-document cap (default 50)
+ *   NVOOS_FORGE_MEDIA_MAX_TOTAL_MB   build-wide cap (default 500)
+ *   NVOOS_FORGE_MEDIA_TIMEOUT_MS     per-request timeout (default 20000)
+ *   WP_SITE_URL / nvoos.json url     the CMS origin (host repair + allowlist)
+ */
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';

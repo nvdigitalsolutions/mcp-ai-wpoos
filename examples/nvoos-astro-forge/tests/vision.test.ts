@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// vision.test.ts — the optional vision layer (Proposal 118): env resolution,
-// data-URL shaping, request building, verdict parsing, fail-soft contract.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The optional vision layer (Proposal 118): env resolution, data-URL shaping, request building, verdict parsing, fail-soft contract.
+ */
 
 import { describe, expect, it } from 'vitest';
 

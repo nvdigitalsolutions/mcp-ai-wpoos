@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// title-tag.test.ts — the heading level a band title renders at.
-//
-// The level comes from the measured band facts (`SectionTheme.type.titleLevel`,
-// emitted by the scaffold from `bandFacts[id].headings`). Components render
-// `<h2>` only as the fallback: virtuallyjamaica's contact band carries a single
-// `<h3>` in the source and was promoted to `<h2>` by every title component.
-// An `h1` maps DOWN to `h2` — the page article owns the single h1.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The heading level a band title renders at.
+ *
+ * The level comes from the measured band facts (`SectionTheme.type.titleLevel`,
+ * emitted by the scaffold from `bandFacts[id].headings`). Components render
+ * `<h2>` only as the fallback: virtuallyjamaica's contact band carries a single
+ * `<h3>` in the source and was promoted to `<h2>` by every title component.
+ * An `h1` maps DOWN to `h2` — the page article owns the single h1.
+ */
 
 import { describe, expect, it } from 'vitest';
 

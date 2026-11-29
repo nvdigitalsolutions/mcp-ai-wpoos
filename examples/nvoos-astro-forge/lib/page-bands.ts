@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// page-bands.ts — per-PAGE band facts (the multi-page half of `--geometry`).
-//
-// A positional band list is per-PAGE data. `analyze --geometry` measured the
-// homepage only, so `sections.generated.ts` (positional for every builder whose
-// bands carry no Elementor id) painted the front page's `minHeight`, padding and
-// typography onto every sub-page: a doomsday article rendered as a 7,497px band
-// (monicarajiv.com, 2026-11-11).
-//
-// This module measures each page the way the homepage is measured — bands from
-// the rendered HTML, boxes at three viewports, presentation facts, and the
-// band's own rendered surface — and the scaffold bakes the result into
-// `src/lib/pages.generated.ts`. The renderer picks the page's own list
-// positionally, which is exactly how the homepage list is applied.
-//
-// Fail-soft per page: one unreachable sub-page never blocks the baseline.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Per-PAGE band facts (the multi-page half of `--geometry`).
+ *
+ * A positional band list is per-PAGE data. `analyze --geometry` measured the
+ * homepage only, so `sections.generated.ts` (positional for every builder whose
+ * bands carry no Elementor id) painted the front page's `minHeight`, padding and
+ * typography onto every sub-page: a doomsday article rendered as a 7,497px band
+ * (monicarajiv.com, 2026-11-11).
+ *
+ * This module measures each page the way the homepage is measured — bands from
+ * the rendered HTML, boxes at three viewports, presentation facts, and the
+ * band's own rendered surface — and the scaffold bakes the result into
+ * `src/lib/pages.generated.ts`. The renderer picks the page's own list
+ * positionally, which is exactly how the homepage list is applied.
+ *
+ * Fail-soft per page: one unreachable sub-page never blocks the baseline.
+ */
 
 import { extractBandsFromHtml } from './bands.ts';
 import { extractElementCss } from './element-css.ts';

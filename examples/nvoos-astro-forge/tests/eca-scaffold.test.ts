@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// eca-scaffold.test.ts — the `eca` preset and its generated artifacts
-// (Proposal 163 §P1).
-//
-// The preset is the gate: a profile without `eca` must produce byte-identical
-// output to today's blog rebuild, so every assertion here is about the ECA
-// branch specifically — what it adds, and what it refuses to duplicate.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The `eca` preset and its generated artifacts (Proposal 163 §P1).
+ *
+ * The preset is the gate: a profile without `eca` must produce byte-identical
+ * output to today's blog rebuild, so every assertion here is about the ECA
+ * branch specifically — what it adds, and what it refuses to duplicate.
+ */
 
 import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';

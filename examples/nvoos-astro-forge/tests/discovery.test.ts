@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// discovery.test.ts — site_analyze over a canned WordPress backend.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Site_analyze over a canned WordPress backend.
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// route-keys.test.ts — the duplicate-URL gate behind `verify`.
-//
-// Astro's default conflict behaviour is `warn` + first-path-wins, so the only
-// place a duplicate is still visible after a build is the content store.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The duplicate-URL gate behind `verify`.
+ *
+ * Astro's default conflict behaviour is `warn` + first-path-wins, so the only
+ * place a duplicate is still visible after a build is the content store.
+ */
 
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

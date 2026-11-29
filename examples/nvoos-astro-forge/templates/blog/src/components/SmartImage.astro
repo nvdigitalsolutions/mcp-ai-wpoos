@@ -1,11 +1,11 @@
 ---
 // SPDX-License-Identifier: MIT
-// SmartImage — optimize WordPress media with Astro Image (responsive
-// WebP/AVIF, lazy), and pass through anything else (CDN hosts, external
-// domains) as a plain <img>. The authorization gate mirrors `image.domains`
-// in astro.config.mjs (see src/lib/media.ts) and repairs a stale absolute
-// media URL to the configured CMS origin first — a site that moved domains
-// keeps its optimized images instead of falling back to a dead hotlink.
+/**
+ * @fileoverview Optimize WordPress media with Astro Image (responsive WebP/AVIF, lazy), and pass through anything else (CDN hosts, external domains) as a plain <img>. The authorization gate mirrors `image.domains` in astro.config.mjs (see src/lib/media.ts) and repairs a stale absolute
+ *
+ * media URL to the configured CMS origin first — a site that moved domains
+ * keeps its optimized images instead of falling back to a dead hotlink.
+ */
 import { Image } from 'astro:assets';
 import { isAuthorizedImageUrl, repairMediaUrl } from '../lib/media.ts';
 

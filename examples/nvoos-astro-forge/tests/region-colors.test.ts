@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// region-colors.test.ts — parsing, CIEDE2000, and the region verdicts.
-//
-// The perceptual formula is pinned to Sharma/Wu/Dalal's published CIEDE2000
-// test data: a regression in the maths is otherwise invisible (ΔE values still
-// "look plausible").
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Parsing, CIEDE2000, and the region verdicts.
+ *
+ * The perceptual formula is pinned to Sharma/Wu/Dalal's published CIEDE2000
+ * test data: a regression in the maths is otherwise invisible (ΔE values still
+ * "look plausible").
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// png.ts — a minimal, dependency-free PNG codec.
-//
-// The forge compares screenshots (Proposal 118 territory), and its only image
-// source is Playwright/endpoint PNGs. Rather than pull pngjs + pixelmatch into
-// a package that is deliberately lean (and vendored into generated projects),
-// this decodes exactly the PNG flavour browsers emit — 8-bit, non-interlaced,
-// colour types 0/2/4/6 — and encodes RGBA for the diff artifact. node:zlib
-// does the compression, so the whole thing is ~150 lines.
-//
-// Scope is enforced, not best-effort: an unsupported PNG (16-bit, palette,
-// interlaced) throws a typed error the caller reports, because silently
-// comparing garbage would be worse than skipping the gate.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A minimal, dependency-free PNG codec.
+ *
+ * The forge compares screenshots (Proposal 118 territory), and its only image
+ * source is Playwright/endpoint PNGs. Rather than pull pngjs + pixelmatch into
+ * a package that is deliberately lean (and vendored into generated projects),
+ * this decodes exactly the PNG flavour browsers emit — 8-bit, non-interlaced,
+ * colour types 0/2/4/6 — and encodes RGBA for the diff artifact. node:zlib
+ * does the compression, so the whole thing is ~150 lines.
+ *
+ * Scope is enforced, not best-effort: an unsupported PNG (16-bit, palette,
+ * interlaced) throws a typed error the caller reports, because silently
+ * comparing garbage would be worse than skipping the gate.
+ */
 
 import { deflateSync, inflateSync } from 'node:zlib';
 

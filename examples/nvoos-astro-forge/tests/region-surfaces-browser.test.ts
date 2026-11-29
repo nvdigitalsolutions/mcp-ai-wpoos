@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// region-surfaces-browser.test.ts — P5 (pseudo surfaces) and P6 (ancestor
-// gradients) against a hermetic fixture page.
-//
-// Both rules exist because the colour gate measured the WRONG layer:
-//
-//   • P5: a builder paints a band's surface on `::before`/`::after` (a hero's
-//     overlay, a tinted `::after`). Computed styles do not chain through
-//     pseudos, so the band read as transparent and the gate fell through to
-//     the page canvas.
-//   • P6: an inner-section anchor (`#products` is an Elementor
-//     `inner-section`) has no surface of its own; its parent band does, and
-//     that surface is a GRADIENT as often as a colour. The ancestor walk used
-//     to accept only `background-color` and stepped past the gradient band.
-//
-// Chromium is a devDependency; when the binary is missing the suite SKIPS.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview P5 (pseudo surfaces) and P6 (ancestor gradients) against a hermetic fixture page.
+ *
+ * Both rules exist because the colour gate measured the WRONG layer:
+ *
+ *   • P5: a builder paints a band's surface on `::before`/`::after` (a hero's
+ *     overlay, a tinted `::after`). Computed styles do not chain through
+ *     pseudos, so the band read as transparent and the gate fell through to
+ *     the page canvas.
+ *   • P6: an inner-section anchor (`#products` is an Elementor
+ *     `inner-section`) has no surface of its own; its parent band does, and
+ *     that surface is a GRADIENT as often as a colour. The ancestor walk used
+ *     to accept only `background-color` and stepped past the gradient band.
+ *
+ * Chromium is a devDependency; when the binary is missing the suite SKIPS.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

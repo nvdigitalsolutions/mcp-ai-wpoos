@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// product-3d-variant.test.ts — the additive `product-3d` template variant.
-//
-// Two contracts, one per half of the variant:
-//   1. the SHIPPED resolver (templates/variants/product-3d/src/lib/
-//      product-model.ts) is poster-first: no usable poster → no model, so a
-//      page never renders an empty 3D box;
-//   2. applyTemplateVariant OVERLAYS files onto a scaffolded tree without
-//      deleting anything the base template owns.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The additive `product-3d` template variant.
+ *
+ * Two contracts, one per half of the variant:
+ *   1. the SHIPPED resolver (templates/variants/product-3d/src/lib/
+ *      product-model.ts) is poster-first: no usable poster → no model, so a
+ *      page never renders an empty 3D box;
+ *   2. applyTemplateVariant OVERLAYS files onto a scaffolded tree without
+ *      deleting anything the base template owns.
+ */
 
 import { describe, expect, it } from 'vitest';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';

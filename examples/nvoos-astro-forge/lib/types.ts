@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// types.ts — the forge site profile + collection contracts (Proposal 096).
-//
-// A site profile is operator-configured data (allowlisted URLs only — the
-// forge never accepts arbitrary fetch targets; Proposal 096 §2.4). A
-// collection maps one WordPress REST base onto one Astro content collection.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The forge site profile + collection contracts (Proposal 096).
+ *
+ * A site profile is operator-configured data (allowlisted URLs only — the
+ * forge never accepts arbitrary fetch targets; Proposal 096 §2.4). A
+ * collection maps one WordPress REST base onto one Astro content collection.
+ */
 
 import type {
 	SemanticSection,

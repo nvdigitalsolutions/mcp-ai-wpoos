@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// bands.test.ts — the vendor-agnostic sectioner.
-//
-// Each fixture is the REAL front-end markup shape the builder emits (taken
-// from the builders' documented output), so a regression here means the
-// extractor stopped recognising that tech — the failure that made
-// virtuallyjamaica.com (WPBakery + Brando) produce zero design bands.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The vendor-agnostic sectioner.
+ *
+ * Each fixture is the REAL front-end markup shape the builder emits (taken
+ * from the builders' documented output), so a regression here means the
+ * extractor stopped recognising that tech — the failure that made
+ * virtuallyjamaica.com (WPBakery + Brando) produce zero design bands.
+ */
 
 import { describe, expect, it } from 'vitest';
 import {

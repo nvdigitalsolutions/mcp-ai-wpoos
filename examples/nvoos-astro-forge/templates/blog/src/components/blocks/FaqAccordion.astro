@@ -1,11 +1,11 @@
 ---
 // SPDX-License-Identifier: MIT
-// FaqAccordion — the FAQ content block (Proposal 126 §blocks). A native
-// `<details name>` exclusive accordion: the browser owns the semantics
-// (disclosure, keyboard, focus) — the industry-standard zero-JS answer for
-// static sites. The shared name scopes exclusivity to this list, so opening
-// one answer closes the others while other accordions on the page stay
-// independent.
+/**
+ * @fileoverview The FAQ content block (Proposal 126 §blocks). A native `<details name>` exclusive accordion: the browser owns the semantics (disclosure, keyboard, focus) — the industry-standard zero-JS answer for static sites. The shared name scopes exclusivity to this list, so opening
+ *
+ * one answer closes the others while other accordions on the page stay
+ * independent.
+ */
 interface Props {
 	items: Array<{ question: string; answer: string }>;
 	heading?: string;

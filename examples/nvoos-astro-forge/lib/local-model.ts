@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// local-model.ts — the optional LOCAL model layer (Ollama).
-//
-// The forge should not need a paid key for its model-assisted steps. When an
-// Ollama daemon is reachable (NVOOS_FORGE_OLLAMA_URL, OLLAMA_HOST, or the
-// default 127.0.0.1:11434) the vision comparison runs against it through
-// Ollama's OpenAI-compatible /v1 endpoint. Detection is best-effort and cached
-// per process: absence is not an error, it just leaves the step skipped.
-//
-// Node type-stripping safe: types only, no enums/namespaces.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The optional LOCAL model layer (Ollama).
+ *
+ * The forge should not need a paid key for its model-assisted steps. When an
+ * Ollama daemon is reachable (NVOOS_FORGE_OLLAMA_URL, OLLAMA_HOST, or the
+ * default 127.0.0.1:11434) the vision comparison runs against it through
+ * Ollama's OpenAI-compatible /v1 endpoint. Detection is best-effort and cached
+ * per process: absence is not an error, it just leaves the step skipped.
+ *
+ * Node type-stripping safe: types only, no enums/namespaces.
+ */
 
 export interface LocalModel {
 	/** The daemon root, without a trailing slash. */

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// registry.ts — SINGLE SOURCE OF TRUTH (096 §3.3 / 095 registry pattern):
-// every tool name → Zod schema + annotations + write flag + handler. The
-// coverage test fails CI when a tool lacks any of these. buildServer()
-// assembles the McpServer per connection; NVOOS_FORGE_MODE=router serves
-// only the three meta-tools, full serves everything (default).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview SINGLE SOURCE OF TRUTH (096 §3.3 / 095 registry pattern):
+ *
+ * every tool name → Zod schema + annotations + write flag + handler. The
+ * coverage test fails CI when a tool lacks any of these. buildServer()
+ * assembles the McpServer per connection; NVOOS_FORGE_MODE=router serves
+ * only the three meta-tools, full serves everything (default).
+ */
 
 import { McpServer } from '@modelcontextprotocol/server';
 import type { StandardSchemaWithJSON, ToolAnnotations } from '@modelcontextprotocol/server';

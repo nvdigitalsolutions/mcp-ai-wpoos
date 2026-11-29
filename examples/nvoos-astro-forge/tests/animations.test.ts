@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// animations.test.ts — the animated-effect inventory (2026-11-12).
-//
-// The pure half: CSS keyframe extraction, library signatures, the rebuild
-// planner (finite/safe → CSS; infinite/JS → deferred), the CSS emitter and the
-// source↔build diff. The browser probe itself is exercised by the live
-// `analyze --animations` run, not this suite (no browser in unit tests).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The animated-effect inventory (2026-11-12).
+ *
+ * The pure half: CSS keyframe extraction, library signatures, the rebuild
+ * planner (finite/safe → CSS; infinite/JS → deferred), the CSS emitter and the
+ * source↔build diff. The browser probe itself is exercised by the live
+ * `analyze --animations` run, not this suite (no browser in unit tests).
+ */
 
 import { describe, expect, it } from 'vitest';
 

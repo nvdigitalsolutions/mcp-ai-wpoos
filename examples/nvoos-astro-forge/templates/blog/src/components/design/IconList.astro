@@ -1,15 +1,18 @@
 ---
 // SPDX-License-Identifier: MIT
-// IconList — icon-list sections rebuilt as a card list.
-// `columns` (Proposal 115 §4) drives the grid via per-breakpoint CSS custom
-// properties — the wireframe's captured/inferred collapse behavior.
-//
-// Source-shaped rows: when every item's source layout fact is an icon-LEFT
-// row (aux-ico-pos-left), the list rebuilds as stacked icon rows — the
-// source's rhythm — instead of the icon-above card grid (the default for
-// unclassified/stack-layout lists). Icon markers carry the source glyph
-// classes (auxicon-*, fa fa-*, …); with the source's own icon stylesheet
-// (chrome.iconCss) linked in the layout they draw the real glyphs.
+/**
+ * @fileoverview Icon-list sections rebuilt as a card list.
+ *
+ * `columns` (Proposal 115 §4) drives the grid via per-breakpoint CSS custom
+ * properties — the wireframe's captured/inferred collapse behavior.
+ *
+ * Source-shaped rows: when every item's source layout fact is an icon-LEFT
+ * row (aux-ico-pos-left), the list rebuilds as stacked icon rows — the
+ * source's rhythm — instead of the icon-above card grid (the default for
+ * unclassified/stack-layout lists). Icon markers carry the source glyph
+ * classes (auxicon-*, fa fa-*, …); with the source's own icon stylesheet
+ * (chrome.iconCss) linked in the layout they draw the real glyphs.
+ */
 import type { SemanticSection } from '../../forge/semantic.ts';
 import SectionLinks from './SectionLinks.astro';
 import type { SectionTheme } from '../../lib/sections.generated.ts';

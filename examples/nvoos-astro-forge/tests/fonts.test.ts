@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// fonts.test.ts — canonical Google Fonts family names.
-//
-// The analyzer harvests families lower-case; Google's CSS API is case
-// sensitive, so the verbatim name produced a 400 and every forged site fell
-// back to the system stack.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Canonical Google Fonts family names.
+ *
+ * The analyzer harvests families lower-case; Google's CSS API is case
+ * sensitive, so the verbatim name produced a 400 and every forged site fell
+ * back to the system stack.
+ */
 
 import { describe, expect, it } from 'vitest';
 

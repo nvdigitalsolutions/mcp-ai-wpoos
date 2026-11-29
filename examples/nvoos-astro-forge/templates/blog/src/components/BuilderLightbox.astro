@@ -1,22 +1,22 @@
 ---
 // SPDX-License-Identifier: MIT
-// BuilderLightbox — the source's gallery opened a vendor lightbox on click;
-// a forged site ships neither that script nor its stylesheet, so the rebuilt
-// slides rendered as dead links (virtuallyjamaica's hardware carousel: a
-// `.lightboxgalleryitem` anchor per logo, pointing at the CMS that no longer
-// exists).
-//
-// The markup already carries everything the interaction needs:
-//   - the trigger is a real link (`a.lightboxgalleryitem` / `a[data-lightbox]`),
-//     so it is focusable and keyboard-operable without extra markup;
-//   - the rendered `<img>` is the LOCALIZED copy — the same mirrored asset the
-//     source's original URL resolved to (the media snapshot keys both to one
-//     file), so the viewer never reaches for the dead CMS.
-//
-// A native `<dialog>` supplies the modal semantics: focus trap, Escape, inert
-// background, `::backdrop`. No dependency, and no new markup is required.
-//
-// No JS: the link still navigates (the source's lightbox was JS-only too).
+/**
+ * @fileoverview The source's gallery opened a vendor lightbox on click; a forged site ships neither that script nor its stylesheet, so the rebuilt slides rendered as dead links (virtuallyjamaica's hardware carousel: a `.lightboxgalleryitem` anchor per logo, pointing at the CMS that no longer
+ *
+ * exists).
+ *
+ * The markup already carries everything the interaction needs:
+ *   - the trigger is a real link (`a.lightboxgalleryitem` / `a[data-lightbox]`),
+ *     so it is focusable and keyboard-operable without extra markup;
+ *   - the rendered `<img>` is the LOCALIZED copy — the same mirrored asset the
+ *     source's original URL resolved to (the media snapshot keys both to one
+ *     file), so the viewer never reaches for the dead CMS.
+ *
+ * A native `<dialog>` supplies the modal semantics: focus trap, Escape, inert
+ * background, `::backdrop`. No dependency, and no new markup is required.
+ *
+ * No JS: the link still navigates (the source's lightbox was JS-only too).
+ */
 ---
 <script>
 	const TRIGGER = 'a.lightboxgalleryitem, a[data-lightbox]';

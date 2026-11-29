@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// footer-brand-browser.test.ts — `measureFooterBrand` against a hermetic
-// fixture.
-//
-// The reported drift: virtuallyjamaica's footer is an 8/4 row — social icons in
-// a `text-left` column, the logo in a `text-right` column, both centred at
-// mobile — and the rebuild stacked the logo under the icons on the left. The
-// measurement has to be VISUAL (the union of the icon boxes, not the full-width
-// wrapper) and per viewport, because the source re-centres at mobile.
-//
-// Chromium is a devDependency; when the binary is missing the suite SKIPS.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview `measureFooterBrand` against a hermetic fixture.
+ *
+ * The reported drift: virtuallyjamaica's footer is an 8/4 row — social icons in
+ * a `text-left` column, the logo in a `text-right` column, both centred at
+ * mobile — and the rebuild stacked the logo under the icons on the left. The
+ * measurement has to be VISUAL (the union of the icon boxes, not the full-width
+ * wrapper) and per viewport, because the source re-centres at mobile.
+ *
+ * Chromium is a devDependency; when the binary is missing the suite SKIPS.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

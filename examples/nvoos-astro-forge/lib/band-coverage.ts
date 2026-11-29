@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-coverage.ts — did a measurement pass actually MATCH anything?
-//
-// The forge is fail-soft by design: one unreachable page must not block a
-// baseline. That is right for errors, but it turned a whole class of staleness
-// into silence. monicarajiv's sub-pages carried `interactions: []` for every
-// band because Flatsome re-issues each `<section id>` on every render and the
-// stored anchors had gone stale — every pass returned `{}` and the pipeline
-// proceeded as if the site simply had no controls (2026-11-20).
-//
-// A pass that is asked for N band roots and matches 0 is not "a site with no
-// facts"; it is an unmeasured page. These helpers make the caller say so.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Did a measurement pass actually MATCH anything?
+ *
+ * The forge is fail-soft by design: one unreachable page must not block a
+ * baseline. That is right for errors, but it turned a whole class of staleness
+ * into silence. monicarajiv's sub-pages carried `interactions: []` for every
+ * band because Flatsome re-issues each `<section id>` on every render and the
+ * stored anchors had gone stale — every pass returned `{}` and the pipeline
+ * proceeded as if the site simply had no controls (2026-11-20).
+ *
+ * A pass that is asked for N band roots and matches 0 is not "a site with no
+ * facts"; it is an unmeasured page. These helpers make the caller say so.
+ */
 
 /** What a pass was asked for, and what it actually resolved. */
 export interface BandCoverage {

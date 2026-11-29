@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: MIT
-// color.ts — the shared color-conversion core (Proposal 126 D2).
-// Byte-synced copies live in the forge analyzer and the storefront
-// design-import module — edit THIS file first, then copy (the drift gates
-// in each consumer pin the identity). Deliberate divergences stay per-app:
-// `lightnessOf` is WCAG luminance in forge and HSL lightness in the
-// storefront, and their hue/saturation helpers follow different formulas —
-// see the README's unification notes.
+/**
+ * @fileoverview The shared color-conversion core (Proposal 126 D2).
+ *
+ * Byte-synced copies live in the forge analyzer and the storefront
+ * design-import module — edit THIS file first, then copy (the drift gates
+ * in each consumer pin the identity). Deliberate divergences stay per-app:
+ * `lightnessOf` is WCAG luminance in forge and HSL lightness in the
+ * storefront, and their hue/saturation helpers follow different formulas —
+ * see the README's unification notes.
+ */
 
 /** Expand a short hex to 6 digits (#abc → #aabbcc); alpha is dropped. */
 export function expandHex(hex: string): string {

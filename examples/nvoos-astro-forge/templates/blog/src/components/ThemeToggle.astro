@@ -1,16 +1,16 @@
 ---
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// ThemeToggle — forge theme switcher (Proposal 104 §4.2 wired by 105 §4).
-//
-// State source is localStorage (via the theme module), NEVER the DOM
-// attribute — the attribute is re-applied by the layout boot on every
-// navigation. The site-level policy doc (the inline `[data-theme-policy]`
-// JSON in the layout head) forces the theme when set to light/dark or a
-// registered brand: the control disables, shows the forced name, and the
-// delegated click handler refuses to cycle (no new bindings — the 104
-// Defect A lesson).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Forge theme switcher (Proposal 104 §4.2 wired by 105 §4).
+ *
+ * State source is localStorage (via the theme module), NEVER the DOM
+ * attribute — the attribute is re-applied by the layout boot on every
+ * navigation. The site-level policy doc (the inline `[data-theme-policy]`
+ * JSON in the layout head) forces the theme when set to light/dark or a
+ * registered brand: the control disables, shows the forced name, and the
+ * delegated click handler refuses to cycle (no new bindings — the 104
+ * Defect A lesson).
+ */
 
 import { ALL_THEMES } from '../lib/theme/registry';
 import { useCopy } from '../copy/index.ts';

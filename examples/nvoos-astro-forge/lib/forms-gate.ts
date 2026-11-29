@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms-gate.ts — the enquiry contract in the BUILT page (`verify --forms`).
-//
-// The design gates score a page that can look perfect while its enquiry path is
-// dead. Three shapes have shipped at least once:
-//
-//   1. a `form` band that renders a heading and NO form at all (the pre-bridge
-//      ECA site: both enquiry bands degraded to contact cards);
-//   2. a form whose fields were dropped in classification, so it renders a
-//      submit button and nothing to fill in (Elementor renders inputs
-//      client-side — the extractor saw a container, not its fields);
-//   3. a form posting to the wrong place: a `#` action, the CMS host, or a
-//      stale origin after cutover.
-//
-// None of those is visible to the band, fact or text gates, and `13/14 gates
-// passed` while the ECA front end had no enquiry form anywhere. This gate reads
-// the OUTPUT and judges the contract a browser (or a no-JS visitor) would use.
-//
-// Deliberately narrowed to what is decidable from the built HTML: a live
-// dispatch probe is `forge forms check --send`, a different question (does the
-// bridge's handler accept it) and a different failure surface.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The enquiry contract in the BUILT page (`verify --forms`).
+ *
+ * The design gates score a page that can look perfect while its enquiry path is
+ * dead. Three shapes have shipped at least once:
+ *
+ *   1. a `form` band that renders a heading and NO form at all (the pre-bridge
+ *      ECA site: both enquiry bands degraded to contact cards);
+ *   2. a form whose fields were dropped in classification, so it renders a
+ *      submit button and nothing to fill in (Elementor renders inputs
+ *      client-side — the extractor saw a container, not its fields);
+ *   3. a form posting to the wrong place: a `#` action, the CMS host, or a
+ *      stale origin after cutover.
+ *
+ * None of those is visible to the band, fact or text gates, and `13/14 gates
+ * passed` while the ECA front end had no enquiry form anywhere. This gate reads
+ * the OUTPUT and judges the contract a browser (or a no-JS visitor) would use.
+ *
+ * Deliberately narrowed to what is decidable from the built HTML: a live
+ * dispatch probe is `forge forms check --send`, a different question (does the
+ * bridge's handler accept it) and a different failure surface.
+ */
 
 import { DomHandler, Parser } from 'htmlparser2';
 

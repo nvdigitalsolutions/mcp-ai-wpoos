@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// seo-audit.test.ts — the `verify --seo` gate (Proposal 131 §2.6).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The `verify --seo` gate (Proposal 131 §2.6).
+ */
 
 import { describe, expect, it } from 'vitest';
 

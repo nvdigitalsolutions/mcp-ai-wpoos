@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// gate-policy.test.ts — the per-site gate blocking policy.
-//
-// The forge serves many sites, so a gate's BLOCKING-ness is per site while its
-// MEASUREMENT is not. These tests pin the three properties that keep that
-// honest: a downgrade is never anonymous, a profile can never invent or hide a
-// gate, and a build-vs-build comparison is never reported as parity.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The per-site gate blocking policy.
+ *
+ * The forge serves many sites, so a gate's BLOCKING-ness is per site while its
+ * MEASUREMENT is not. These tests pin the three properties that keep that
+ * honest: a downgrade is never anonymous, a profile can never invent or hide a
+ * gate, and a build-vs-build comparison is never reported as parity.
+ */
 
 import { describe, expect, it } from 'vitest';
 

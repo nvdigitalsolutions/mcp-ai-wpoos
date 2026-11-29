@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// materialize-from-wp.test.ts — freeze a LIVE CMS into the snapshot shape.
-//
-// `materialize --from <build>` needs `dist/server`, which a `static` runtime
-// never produces, so a site cutting over while its CMS is still up had no way
-// to snapshot anything. `materializeFromWordPress` drives the PRODUCTION loader
-// against a capture-only context, so this test asserts the snapshot it writes is
-// the one a build would have baked — including the sanitizer and the exclusion
-// list — without touching the network.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Freeze a LIVE CMS into the snapshot shape.
+ *
+ * `materialize --from <build>` needs `dist/server`, which a `static` runtime
+ * never produces, so a site cutting over while its CMS is still up had no way
+ * to snapshot anything. `materializeFromWordPress` drives the PRODUCTION loader
+ * against a capture-only context, so this test asserts the snapshot it writes is
+ * the one a build would have baked — including the sanitizer and the exclusion
+ * list — without touching the network.
+ */
 
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';

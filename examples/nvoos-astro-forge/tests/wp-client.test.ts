@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// wp-client.test.ts — hermetic tests for the WordPress REST client.
-//
-// No network: a canned fetchImpl serves the wp/v2 wire shapes (JSON bodies +
-// X-WP-TotalPages headers) and records every request so the anti-N+1
-// discipline (`_fields` pruning + `_embed`) is asserted, not assumed.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Hermetic tests for the WordPress REST client.
+ *
+ * No network: a canned fetchImpl serves the wp/v2 wire shapes (JSON bodies +
+ * X-WP-TotalPages headers) and records every request so the anti-N+1
+ * discipline (`_fields` pruning + `_embed`) is asserted, not assumed.
+ */
 
 import { describe, expect, it } from 'vitest';
 

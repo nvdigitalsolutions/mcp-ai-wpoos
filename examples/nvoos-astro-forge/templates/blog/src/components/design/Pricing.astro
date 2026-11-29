@@ -1,15 +1,17 @@
 ---
 // SPDX-License-Identifier: MIT
-// Pricing — a priced plan set (Proposal 136 §4.1).
-//
-// The classifier only emits `pricing` when it found two or more PRICED plans,
-// so this component never invents a price. The price string is the source's
-// verbatim copy (`$98/mo`) — the structured-data gate string-matches it
-// against the visible text, so it must never be reformatted here.
-//
-// A feature MATRIX (the same feature set across plans) is the `comparison`
-// kind's job: cards here, a real <table> there. That keeps one accessible
-// table implementation instead of two.
+/**
+ * @fileoverview A priced plan set (Proposal 136 §4.1).
+ *
+ * The classifier only emits `pricing` when it found two or more PRICED plans,
+ * so this component never invents a price. The price string is the source's
+ * verbatim copy (`$98/mo`) — the structured-data gate string-matches it
+ * against the visible text, so it must never be reformatted here.
+ *
+ * A feature MATRIX (the same feature set across plans) is the `comparison`
+ * kind's job: cards here, a real <table> there. That keeps one accessible
+ * table implementation instead of two.
+ */
 import type { SemanticSection } from '../../forge/semantic.ts';
 import SectionLinks from './SectionLinks.astro';
 import type { SectionTheme } from '../../lib/sections.generated.ts';

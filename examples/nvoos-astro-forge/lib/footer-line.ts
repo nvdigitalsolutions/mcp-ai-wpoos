@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// footer-line.ts — a footer LINE split into its text and its anchors.
-//
-// A builder publishes the © statement as ONE paragraph with only the credit
-// anchored:
-//
-//   © 2026 VIRTUALLY SRI LANKA IS POWERED BY
-//   <a class="gray-text" href="http://www.nvdigitalsolutions.com/">NV DIGITAL
-//   SOLUTIONS.</a>
-//
-// `chrome.footerBlocks` keeps that line as one string (a footer line is a
-// string, not a fragment tree), and `chrome.footerLinks` records the anchors it
-// carries by their TEXT. This module is the join: it splits a line at every
-// recorded anchor so the layout can rebuild the `<a>` in place instead of
-// printing the credit as dead copy.
-//
-// Vendored into every generated project (`FORGE_LIB_FILES`) and free of any
-// DOM/Playwright dependency — the renderer imports it directly.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A footer LINE split into its text and its anchors.
+ *
+ * A builder publishes the © statement as ONE paragraph with only the credit
+ * anchored:
+ *
+ *   © 2026 VIRTUALLY SRI LANKA IS POWERED BY
+ *   <a class="gray-text" href="http://www.nvdigitalsolutions.com/">NV DIGITAL
+ *   SOLUTIONS.</a>
+ *
+ * `chrome.footerBlocks` keeps that line as one string (a footer line is a
+ * string, not a fragment tree), and `chrome.footerLinks` records the anchors it
+ * carries by their TEXT. This module is the join: it splits a line at every
+ * recorded anchor so the layout can rebuild the `<a>` in place instead of
+ * printing the credit as dead copy.
+ *
+ * Vendored into every generated project (`FORGE_LIB_FILES`) and free of any
+ * DOM/Playwright dependency — the renderer imports it directly.
+ */
 
 /** An anchor a footer line carries (the `chrome.footerLinks` entry). */
 export interface FooterLineLink {

@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// media.ts — the runtime media-origin rules (Proposal 139).
-//
-// Astro only downloads + optimizes images from hosts it has been told are
-// authorized (`image.domains` in astro.config.mjs). This module is the
-// runtime mirror of that rule: SmartImage uses it to decide whether an image
-// is safe to hand to <Image>, and to repair stale absolute media URLs.
-//
-// The repair is the important half: WordPress stores absolute media URLs in
-// the database, so moving the CMS to a new domain (or putting it on a
-// subdomain) leaves `…/wp-content/uploads/x.jpg` pointing at the OLD host.
-// When the host is neither the CMS nor an explicitly allowlisted media host,
-// a WordPress asset path is re-pointed at the CMS origin — the same
-// normalization a `wp search-replace` performs, applied at build time.
-//
-// Keep the env contract in sync with astro.config.mjs and
-// scripts/media-localize-lib.mjs.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The runtime media-origin rules (Proposal 139).
+ *
+ * Astro only downloads + optimizes images from hosts it has been told are
+ * authorized (`image.domains` in astro.config.mjs). This module is the
+ * runtime mirror of that rule: SmartImage uses it to decide whether an image
+ * is safe to hand to <Image>, and to repair stale absolute media URLs.
+ *
+ * The repair is the important half: WordPress stores absolute media URLs in
+ * the database, so moving the CMS to a new domain (or putting it on a
+ * subdomain) leaves `…/wp-content/uploads/x.jpg` pointing at the OLD host.
+ * When the host is neither the CMS nor an explicitly allowlisted media host,
+ * a WordPress asset path is re-pointed at the CMS origin — the same
+ * normalization a `wp search-replace` performs, applied at build time.
+ *
+ * Keep the env contract in sync with astro.config.mjs and
+ * scripts/media-localize-lib.mjs.
+ */
 
 import manifest from '../../nvoos.json';
 

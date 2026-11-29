@@ -33,10 +33,10 @@
             "missing_overview": 1
         },
         "ts:examples": {
-            "files": 760,
+            "files": 784,
             "missing_spdx": 0,
             "wrong_spdx": 0,
-            "missing_overview": 753
+            "missing_overview": 393
         },
         "ts:extensions": {
             "files": 3,
@@ -54,7 +54,7 @@
             "files": 71,
             "missing_spdx": 0,
             "wrong_spdx": 0,
-            "missing_overview": 71
+            "missing_overview": 69
         },
         "ts:plugins": {
             "files": 51,

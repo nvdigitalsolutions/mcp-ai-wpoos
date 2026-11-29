@@ -1,40 +1,40 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// gate-policy.ts — per-site gate blocking policy (Proposal 114 §3.6 addendum).
-//
-// The scorecard has two jobs and conflating them is what made the forge
-// single-site: MEASURING a gate (identical on every site — that is what makes
-// it a gate) and BLOCKING on it (not identical at all). This module owns the
-// second job only. It is pure — no I/O, no clock, no environment — so the
-// policy a CI run actually applied is reproducible in a unit test.
-//
-// Which gates are addressable is a deliberate, small list. Only the gates whose
-// verdict is RENDER- or THRESHOLD-sensitive are here: a pixel diff rides on the
-// source's font rasterisation, image renditions and third-party widgets, none of
-// which a rebuild can reproduce byte-for-byte, and a box delta can absorb
-// sub-pixel font-metric drift on a band of long prose. Content gates are NOT
-// addressable — `band flow`, `token block`, `text parity` and `design language`
-// prove the rebuild is complete and carries the source's words and colours.
-// Downgrading those is not a policy decision, it is a broken site.
-//
-// `interaction states` qualifies for the same reason as the pixel gate: whether
-// a rebuilt `:hover` or `:focus-visible` still takes effect depends on the
-// CASCADE, and the source's own stylesheet is linked into the build — a vendor
-// selector can legitimately out-specify an emitted state, and a source with
-// aggressive focus overrides may need the baseline strengthened rather than a
-// gate turned red. It is measured, reported, and downgradable per site.
-//
-// Industry anchors (2026 visual-regression practice):
-//   - Playwright runs CI with `updateSnapshots: 'none'` so a MISSING baseline
-//     fails loudly instead of writing itself — the gate must never be
-//     satisfiable by the build comparing to itself.
-//   - Committing a new baseline is self-approval, so a build-to-build diff is a
-//     REGRESSION signal and must never be reported as parity. Hence the two
-//     separate gate names below.
-//   - Advisory visual findings are reported distinctly from blocking ones and
-//     never silently dropped; `maxDiffPixelRatio: 0.01` is the conventional
-//     starting tolerance and `threshold: 0.2` the per-pixel colour sensitivity.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Per-site gate blocking policy (Proposal 114 §3.6 addendum).
+ *
+ * The scorecard has two jobs and conflating them is what made the forge
+ * single-site: MEASURING a gate (identical on every site — that is what makes
+ * it a gate) and BLOCKING on it (not identical at all). This module owns the
+ * second job only. It is pure — no I/O, no clock, no environment — so the
+ * policy a CI run actually applied is reproducible in a unit test.
+ *
+ * Which gates are addressable is a deliberate, small list. Only the gates whose
+ * verdict is RENDER- or THRESHOLD-sensitive are here: a pixel diff rides on the
+ * source's font rasterisation, image renditions and third-party widgets, none of
+ * which a rebuild can reproduce byte-for-byte, and a box delta can absorb
+ * sub-pixel font-metric drift on a band of long prose. Content gates are NOT
+ * addressable — `band flow`, `token block`, `text parity` and `design language`
+ * prove the rebuild is complete and carries the source's words and colours.
+ * Downgrading those is not a policy decision, it is a broken site.
+ *
+ * `interaction states` qualifies for the same reason as the pixel gate: whether
+ * a rebuilt `:hover` or `:focus-visible` still takes effect depends on the
+ * CASCADE, and the source's own stylesheet is linked into the build — a vendor
+ * selector can legitimately out-specify an emitted state, and a source with
+ * aggressive focus overrides may need the baseline strengthened rather than a
+ * gate turned red. It is measured, reported, and downgradable per site.
+ *
+ * Industry anchors (2026 visual-regression practice):
+ *   - Playwright runs CI with `updateSnapshots: 'none'` so a MISSING baseline
+ *     fails loudly instead of writing itself — the gate must never be
+ *     satisfiable by the build comparing to itself.
+ *   - Committing a new baseline is self-approval, so a build-to-build diff is a
+ *     REGRESSION signal and must never be reported as parity. Hence the two
+ *     separate gate names below.
+ *   - Advisory visual findings are reported distinctly from blocking ones and
+ *     never silently dropped; `maxDiffPixelRatio: 0.01` is the conventional
+ *     starting tolerance and `threshold: 0.2` the per-pixel colour sensitivity.
+ */
 
 /**
  * The gates a site profile may address — the whole addressable vocabulary.

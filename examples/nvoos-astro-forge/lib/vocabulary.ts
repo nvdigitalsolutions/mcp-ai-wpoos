@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// vocabulary.ts — the LEARNED widget/block vocabulary (Proposal 116).
-//
-// The classifier's seeded dictionaries go stale as Elementor/Gutenberg
-// evolve (and vendor widget families like Auxin keep appearing). This module
-// learns per-site instead of enumerating:
-//
-//   - Gutenberg: GET /wp-json/wp/v2/block-types — every block type
-//     registered on the server with name/title/keywords/category (WP 5.5+).
-//     Deterministic keyword rules map the metadata to classifier roles.
-//   - Elementor + third-party widgets: every `elementor-widget-*` name
-//     found on the site's rendered pages forms the site's widget vocabulary;
-//     unknown names are REPORTED for the operator to pin as profile
-//     overrides — and regardless of mapping they classify as `content` in
-//     the classifier, so content is never dropped.
-//
-// Atomic editor output (Elementor 4.0) renders real semantic HTML (forms are
-// real forms, grids are real grids) — the structure-first classifier handles
-// it without name matching at all (116 §4).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The LEARNED widget/block vocabulary (Proposal 116).
+ *
+ * The classifier's seeded dictionaries go stale as Elementor/Gutenberg
+ * evolve (and vendor widget families like Auxin keep appearing). This module
+ * learns per-site instead of enumerating:
+ *
+ *   - Gutenberg: GET /wp-json/wp/v2/block-types — every block type
+ *     registered on the server with name/title/keywords/category (WP 5.5+).
+ *     Deterministic keyword rules map the metadata to classifier roles.
+ *   - Elementor + third-party widgets: every `elementor-widget-*` name
+ *     found on the site's rendered pages forms the site's widget vocabulary;
+ *     unknown names are REPORTED for the operator to pin as profile
+ *     overrides — and regardless of mapping they classify as `content` in
+ *     the classifier, so content is never dropped.
+ *
+ * Atomic editor output (Elementor 4.0) renders real semantic HTML (forms are
+ * real forms, grids are real grids) — the structure-first classifier handles
+ * it without name matching at all (116 §4).
+ */
 
 import { fetchText } from './inventory.ts';
 import { SEEDED_BLOCK_ROLES, SEEDED_WIDGET_ROLES, type BlockRole } from './semantic.ts';

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// tokens-ink.test.ts — rendered body ink beats the declared role.
-//
-// The design extraction reads CSS declarations; the browser reads what paints.
-// virtuallyjamaica: declared `text` #2a2a2a, rendered body #626262 (ΔE00 18.79).
-// `ink` is body copy, so the measurement wins — but an explicit operator pin
-// always wins, and `accent-ink` is never touched (it is contrast-derived).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Rendered body ink beats the declared role.
+ *
+ * The design extraction reads CSS declarations; the browser reads what paints.
+ * virtuallyjamaica: declared `text` #2a2a2a, rendered body #626262 (ΔE00 18.79).
+ * `ink` is body copy, so the measurement wins — but an explicit operator pin
+ * always wins, and `accent-ink` is never touched (it is contrast-derived).
+ */
 
 import { describe, expect, it } from 'vitest';
 

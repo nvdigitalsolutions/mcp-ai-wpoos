@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// box-parity.test.ts — the per-band BOX gate's comparison rules.
-//
-// The gate exists because a band can match every colour and every word and still
-// be visibly wrong: the copy 60px high, the row 100px wide, the picture 124px
-// too tall. Pinned here:
-//
-//  * a deviation is reported PER EDGE, so "the right inset shrank" is not mixed
-//    up with "the row got wider";
-//  * the tolerance is inclusive (subpixel layout is not a fact);
-//  * a textless band is reported, never scored as 0 — that would fake a
-//    deviation on every edge;
-//  * a band the build does not render is `missing`, not silently skipped.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The per-band BOX gate's comparison rules.
+ *
+ * The gate exists because a band can match every colour and every word and still
+ * be visibly wrong: the copy 60px high, the row 100px wide, the picture 124px
+ * too tall. Pinned here:
+ *
+ *  * a deviation is reported PER EDGE, so "the right inset shrank" is not mixed
+ *    up with "the row got wider";
+ *  * the tolerance is inclusive (subpixel layout is not a fact);
+ *  * a textless band is reported, never scored as 0 — that would fake a
+ *    deviation on every edge;
+ *  * a band the build does not render is `missing`, not silently skipped.
+ */
 
 import { describe, expect, it } from 'vitest';
 

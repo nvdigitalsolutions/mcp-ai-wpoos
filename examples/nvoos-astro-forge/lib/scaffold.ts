@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// scaffold.ts — materializes the Astro project from a site profile.
-//
-// What it does (096 §3):
-//   1. copy a template (built-in `blog` or an explicit path) into the target
-//   2. vendor the forge libs into `src/forge/` (self-contained customer repo)
-//   3. rewrite `content.config.ts` between the FORGE markers (site + collections)
-//   4. write `nvoos.json` manifest + `.env.example`, enforce `.gitignore`
-//
-// What it never does: write secrets into the project (auth comes from env),
-// fetch arbitrary URLs (the profile is operator-configured), or push built
-// assets (the .gitignore gate covers dist/ and .astro/).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Materializes the Astro project from a site profile.
+ *
+ * What it does (096 §3):
+ *   1. copy a template (built-in `blog` or an explicit path) into the target
+ *   2. vendor the forge libs into `src/forge/` (self-contained customer repo)
+ *   3. rewrite `content.config.ts` between the FORGE markers (site + collections)
+ *   4. write `nvoos.json` manifest + `.env.example`, enforce `.gitignore`
+ *
+ * What it never does: write secrets into the project (auth comes from env),
+ * fetch arbitrary URLs (the profile is operator-configured), or push built
+ * assets (the .gitignore gate covers dist/ and .astro/).
+ */
 
 import { cp, copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';

@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// postbuild-structured-data.test.ts — a retired CMS must not survive in JSON-LD.
-//
-// The localizer rewrites ASSET attributes and deliberately leaves every other
-// absolute URL alone: `og:image` has to stay absolute after a domain move. JSON-LD
-// is the exception — a `logo`/`image` URL still naming a RETIRED CMS is a dead
-// link a search engine indexes, and the built page carried it BESIDE the local
-// copy the localizer had just written (virtuallyjamaica: three documents, one
-// logo, both URLs present).
-//
-// The rewrite reads the localizer's own report, so the mapping cannot drift from
-// the file it actually wrote, and it is confined to
-// `<script type="application/ld+json">` bodies.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A retired CMS must not survive in JSON-LD.
+ *
+ * The localizer rewrites ASSET attributes and deliberately leaves every other
+ * absolute URL alone: `og:image` has to stay absolute after a domain move. JSON-LD
+ * is the exception — a `logo`/`image` URL still naming a RETIRED CMS is a dead
+ * link a search engine indexes, and the built page carried it BESIDE the local
+ * copy the localizer had just written (virtuallyjamaica: three documents, one
+ * logo, both URLs present).
+ *
+ * The rewrite reads the localizer's own report, so the mapping cannot drift from
+ * the file it actually wrote, and it is confined to
+ * `<script type="application/ld+json">` bodies.
+ */
 
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';

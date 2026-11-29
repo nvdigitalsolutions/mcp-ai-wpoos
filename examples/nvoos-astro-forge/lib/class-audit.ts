@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// class-audit.ts — which class names in the rebuilt bands match NO rule?
-//
-// The sanitizer keeps the source's class names, and the builder's own stylesheet
-// never ships. Most of those classes are inert, and an inert class looks exactly
-// like a styled one in a screenshot until you notice the symptom: virtuallyjamaica
-// rebuilt `text-center` and `text-uppercase` steps left-aligned in lower case, a
-// `padding-four-all` panel with its copy flush against the edge, and an accordion
-// that rendered every panel open — four hand fixes, one root cause.
-//
-// This audit answers the question once, in one list, so the fixes can be chosen
-// from data instead of from screenshots. It is REPORT-ONLY by default
-// (`--strict-classes` turns it into a gate): a class is not required to be
-// styled, and a rebuild with fifty inert classes can still be faithful.
-//
-// Deliberately static — no browser, no CSS engine. It compares the class
-// attributes the page emits against the class selectors the stylesheets define,
-// including the attribute-selector forms (`[class*="brando_image_"]`) that a
-// naive `.name` scan would report as missing when they are in fact covered.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Which class names in the rebuilt bands match NO rule?
+ *
+ * The sanitizer keeps the source's class names, and the builder's own stylesheet
+ * never ships. Most of those classes are inert, and an inert class looks exactly
+ * like a styled one in a screenshot until you notice the symptom: virtuallyjamaica
+ * rebuilt `text-center` and `text-uppercase` steps left-aligned in lower case, a
+ * `padding-four-all` panel with its copy flush against the edge, and an accordion
+ * that rendered every panel open — four hand fixes, one root cause.
+ *
+ * This audit answers the question once, in one list, so the fixes can be chosen
+ * from data instead of from screenshots. It is REPORT-ONLY by default
+ * (`--strict-classes` turns it into a gate): a class is not required to be
+ * styled, and a rebuild with fifty inert classes can still be faithful.
+ *
+ * Deliberately static — no browser, no CSS engine. It compares the class
+ * attributes the page emits against the class selectors the stylesheets define,
+ * including the attribute-selector forms (`[class*="brando_image_"]`) that a
+ * naive `.name` scan would report as missing when they are in fact covered.
+ */
 
 import { builtBandBlocks } from './band-audit.ts';
 

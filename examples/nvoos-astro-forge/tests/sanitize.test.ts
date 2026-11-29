@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// sanitize.test.ts — the XSS gate: allowlist works, vectors die.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The XSS gate: allowlist works, vectors die.
+ */
 
 import { describe, expect, it } from 'vitest';
 

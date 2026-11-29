@@ -1,5 +1,11 @@
 ---
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The document shell every forged page renders through.
+ *
+ * Owns head metadata, the global stylesheet order (recovered element rules load
+ * after the base sheet so they out-rank it), and the page slot.
+ */
 import '../styles/global.css';
 /* The source builder's recovered per-element rules (element-css.ts). Loaded
  * AFTER global.css so a measured element box out-ranks the class-convention

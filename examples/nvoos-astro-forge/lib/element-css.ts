@@ -1,34 +1,34 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// element-css.ts — carry a builder's PER-ELEMENT declarations into the rebuild.
-//
-// Flatsome's UX Builder (and WPBakery, and Divi's shortcode blocks) write the
-// layout of individual elements as `<style>` blocks that target the element by
-// ID:
-//
-//   #gap-1131238735 { padding-top: 30px }
-//   #col-1041533482 > .col-inner { margin: 180px 0 0 }
-//   #text-box-1856221106 { width: 20% }
-//   @media (min-width:550px) { #section_126321452 { padding-top: 100px } }
-//
-// The sanitizer drops `<style>` (it is raw CSS and cannot be trusted), so a
-// rebuild loses every one of those facts and the template re-derives the layout
-// from class conventions instead. That is why gaps collapsed, column padding
-// vanished, a chevron rendered 1×1 (its wrapper's `width` lived in one of these
-// rules) and text boxes came out narrower than the source.
-//
-// This module recovers them behind a strict gate:
-//   • only `#id` selectors, and only ids from a builder's own element families
-//     (chrome ids like `#logo`, `#main`, `#wrapper` are excluded — the rebuild
-//     owns its chrome and must not have the source's header CSS applied to it);
-//   • only an allowlist of layout/typography properties;
-//   • no `url()`, `expression()`, `javascript:`, `@import`, `behavior`;
-//   • `!important` stripped;
-//   • every emitted rule is scoped under `.ds-section-wrap` so it can never
-//     reach the header, footer, nav or any other band.
-//
-// Deterministic and pure — no network, no DOM.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Carry a builder's PER-ELEMENT declarations into the rebuild.
+ *
+ * Flatsome's UX Builder (and WPBakery, and Divi's shortcode blocks) write the
+ * layout of individual elements as `<style>` blocks that target the element by
+ * ID:
+ *
+ *   #gap-1131238735 { padding-top: 30px }
+ *   #col-1041533482 > .col-inner { margin: 180px 0 0 }
+ *   #text-box-1856221106 { width: 20% }
+ *   @media (min-width:550px) { #section_126321452 { padding-top: 100px } }
+ *
+ * The sanitizer drops `<style>` (it is raw CSS and cannot be trusted), so a
+ * rebuild loses every one of those facts and the template re-derives the layout
+ * from class conventions instead. That is why gaps collapsed, column padding
+ * vanished, a chevron rendered 1×1 (its wrapper's `width` lived in one of these
+ * rules) and text boxes came out narrower than the source.
+ *
+ * This module recovers them behind a strict gate:
+ *   • only `#id` selectors, and only ids from a builder's own element families
+ *     (chrome ids like `#logo`, `#main`, `#wrapper` are excluded — the rebuild
+ *     owns its chrome and must not have the source's header CSS applied to it);
+ *   • only an allowlist of layout/typography properties;
+ *   • no `url()`, `expression()`, `javascript:`, `@import`, `behavior`;
+ *   • `!important` stripped;
+ *   • every emitted rule is scoped under `.ds-section-wrap` so it can never
+ *     reach the header, footer, nav or any other band.
+ *
+ * Deterministic and pure — no network, no DOM.
+ */
 
 import { DomHandler, Parser } from 'htmlparser2';
 

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// wp-client.ts — the WordPress REST client (Proposal 096 Phase 0).
-//
-// Industry-standard WP REST discipline (096 research §0/§2): pagination via
-// X-WP-TotalPages, `_fields` pruning + `_embed` for related resources,
-// typed auth failures, and an explicit truncation flag — a build that stops
-// early must say so, never silently ship a partial catalog.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The WordPress REST client (Proposal 096 Phase 0).
+ *
+ * Industry-standard WP REST discipline (096 research §0/§2): pagination via
+ * X-WP-TotalPages, `_fields` pruning + `_embed` for related resources,
+ * typed auth failures, and an explicit truncation flag — a build that stops
+ * early must say so, never silently ship a partial catalog.
+ */
 
 import type { FetchAllResult, SiteProfile, WpAuth, WpEntry, WpRoot } from './types.ts';
 

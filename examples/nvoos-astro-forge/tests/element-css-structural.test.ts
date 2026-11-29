@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// element-css-structural.test.ts — the CLASS-anchored fallback for a builder
-// that re-mints element ids per render.
-//
-// Flatsome's UX Builder writes per-element rules as `#text-box-<random>`, and
-// the id it writes in the page it RENDERS is not the id the REST content
-// carries (three different id sets in one session on
-// krishandramikasavethe.world, 2026-11-19). The class list is stable, so a
-// WIDTH rule is re-anchored to it; anything else is left id-keyed on purpose.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The CLASS-anchored fallback for a builder that re-mints element ids per render.
+ *
+ * Flatsome's UX Builder writes per-element rules as `#text-box-<random>`, and
+ * the id it writes in the page it RENDERS is not the id the REST content
+ * carries (three different id sets in one session on
+ * krishandramikasavethe.world, 2026-11-19). The class list is stable, so a
+ * WIDTH rule is re-anchored to it; anything else is left id-keyed on purpose.
+ */
 
 import { describe, expect, it } from 'vitest';
 

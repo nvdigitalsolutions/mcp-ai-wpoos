@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
-// /<slug>/index.md — the markdown variant of a page (Proposal 136 §4.4).
-//
-// The llms.txt v2 proposal asks for a clean markdown version at the same URL
-// with `.md` appended; for a directory-style URL that is `index.md`. The HTML
-// stays canonical — `rel=canonical` still points at it, and Base.astro emits
-// `rel="alternate" type="text/markdown"` to this route.
-//
-// No frontmatter fence: a `.ts` endpoint with a leading `---` is a syntax error.
+/**
+ * @fileoverview The markdown variant of a page (Proposal 136 §4.4).
+ *
+ * The llms.txt v2 proposal asks for a clean markdown version at the same URL
+ * with `.md` appended; for a directory-style URL that is `index.md`. The HTML
+ * stays canonical — `rel=canonical` still points at it, and Base.astro emits
+ * `rel="alternate" type="text/markdown"` to this route.
+ *
+ * No frontmatter fence: a `.ts` endpoint with a leading `---` is a syntax error.
+ */
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 import manifest from '../../../nvoos.json';

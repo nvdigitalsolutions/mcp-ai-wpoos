@@ -1,22 +1,21 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// system-export.ts — package a forged site as a reusable design system
-// (Proposal 136 §4.3).
-//
-// The deliverable shape is the one every design-system doc tool ships
-// (Storybook / Zeroheight / Backlight / Supernova — the DTCG spec's own §3.5
-// category): tokens, ONE scoped component stylesheet, a specimen page, and a
-// conventions README.
-//
-// The hard part is `scopeCss`: Astro's component scoping is attribute-based
-// (`[data-astro-cid-abc123]`), so a standalone stylesheet has to strip those
-// attributes and prefix every selector with one root class. Only depth-0 commas
-// split a selector list — `:is(a, b)` must stay intact — and at-rule bodies are
-// handled per at-rule: container queries recurse, keyframes/font-face do not.
-//
-// Everything here is pure text transformation: no browser, no build, no
-// network. Deterministic, so two exports of the same build are byte-identical.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Package a forged site as a reusable design system (Proposal 136 §4.3).
+ *
+ * The deliverable shape is the one every design-system doc tool ships
+ * (Storybook / Zeroheight / Backlight / Supernova — the DTCG spec's own §3.5
+ * category): tokens, ONE scoped component stylesheet, a specimen page, and a
+ * conventions README.
+ *
+ * The hard part is `scopeCss`: Astro's component scoping is attribute-based
+ * (`[data-astro-cid-abc123]`), so a standalone stylesheet has to strip those
+ * attributes and prefix every selector with one root class. Only depth-0 commas
+ * split a selector list — `:is(a, b)` must stay intact — and at-rule bodies are
+ * handled per at-rule: container queries recurse, keyframes/font-face do not.
+ *
+ * Everything here is pure text transformation: no browser, no build, no
+ * network. Deterministic, so two exports of the same build are byte-identical.
+ */
 
 /** At-rules whose bodies contain ordinary rules and must be recursed into. */
 const RECURSIVE_AT = new Set( [ 'media', 'supports', 'container', 'layer', 'scope', 'starting-style' ] );

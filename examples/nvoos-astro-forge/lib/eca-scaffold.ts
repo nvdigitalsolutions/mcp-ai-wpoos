@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// eca-scaffold.ts — the ECA preset's generated artifacts (Proposal 163 §P1).
-//
-// Kept out of `scaffold.ts` on purpose: the scaffold is the composition root and
-// is already large, while everything here is a pure function of the profile.
-//
-// Two artifacts:
-//
-//   src/forge/eca.ts            the `nvoos-eca/v1` normaliser, vendored so the
-//                               customer repo builds standalone (it is copied
-//                               ONLY when the profile declares `eca`, unlike the
-//                               always-vendored libs in FORGE_LIB_FILES)
-//   src/lib/eca.generated.ts    this site's config: stages, terms, currency,
-//                               time bands, the catalogue path and the
-//                               registration hand-off
-//
-// The generated module also carries the taxonomy reader. Categories are the one
-// ECA fact that does not travel on the record — `mcp_ai_eca_category` is a list
-// of ids, and a card that renders "36" instead of "Arts & Music" is a bug, so
-// the names are fetched once per build and cached in module scope.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The ECA preset's generated artifacts (Proposal 163 §P1).
+ *
+ * Kept out of `scaffold.ts` on purpose: the scaffold is the composition root and
+ * is already large, while everything here is a pure function of the profile.
+ *
+ * Two artifacts:
+ *
+ *   src/forge/eca.ts            the `nvoos-eca/v1` normaliser, vendored so the
+ *                               customer repo builds standalone (it is copied
+ *                               ONLY when the profile declares `eca`, unlike the
+ *                               always-vendored libs in FORGE_LIB_FILES)
+ *   src/lib/eca.generated.ts    this site's config: stages, terms, currency,
+ *                               time bands, the catalogue path and the
+ *                               registration hand-off
+ *
+ * The generated module also carries the taxonomy reader. Categories are the one
+ * ECA fact that does not travel on the record — `mcp_ai_eca_category` is a list
+ * of ids, and a card that renders "36" instead of "Arts & Music" is a bug, so
+ * the names are fetched once per build and cached in module scope.
+ */
 
 import type { SiteProfile } from './types.ts';
 import { ECA_COLLECTION, ECA_PROFILE_DEFAULTS } from './presets.ts';

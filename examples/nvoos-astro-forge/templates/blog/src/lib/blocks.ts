@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
-// blocks.ts — pure helpers for the content blocks (Proposal 126 §blocks).
-// Tabs need deterministic ids for the radio-input technique; the djb2 hash
-// keeps the id stable across rebuilds (the velocity content-blocks
-// convention — same hash, adapted to the static no-JS tab technique).
+/**
+ * @fileoverview Pure helpers for the content blocks (Proposal 126 §blocks).
+ *
+ * Tabs need deterministic ids for the radio-input technique; the djb2 hash
+ * keeps the id stable across rebuilds (the velocity content-blocks
+ * convention — same hash, adapted to the static no-JS tab technique).
+ */
 
 /** Deterministic id for a tab panel (djb2 over the source key). */
 export function tabId(key: string): string {

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// chrome-audit.test.ts — the opened mobile menu, source vs build.
-//
-// The case that matters is the one no other gate catches: a build whose panel
-// has NO surface. virtuallyjamaica's rebuilt menu painted white links straight
-// onto the photo hero, and every gate passed because nothing measured an opened
-// disclosure (2026-11-12).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The opened mobile menu, source vs build.
+ *
+ * The case that matters is the one no other gate catches: a build whose panel
+ * has NO surface. virtuallyjamaica's rebuilt menu painted white links straight
+ * onto the photo hero, and every gate passed because nothing measured an opened
+ * disclosure (2026-11-12).
+ */
 
 import { describe, expect, it } from 'vitest';
 

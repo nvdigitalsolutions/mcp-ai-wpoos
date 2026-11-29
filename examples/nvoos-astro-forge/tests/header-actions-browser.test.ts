@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// header-actions-browser.test.ts — the header CTA pills as the BROWSER paints
-// them (`measureHeaderActions`).
-//
-// The stylesheet harvest reads declarations: it resolves a builder var against
-// the first declaration it finds and can see a rule for a DIFFERENT element.
-// eca.directory's accent “Try Demo” came back `#d9534f` (a foreign Bootstrap
-// red) beside a correctly-resolved dark “Sign In”, so the pill paint is now a
-// measured fact like the nav's type and the footer's size.
-//
-// Chromium is a devDependency; when the binary is missing the suite SKIPS.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The header CTA pills as the BROWSER paints them (`measureHeaderActions`).
+ *
+ * The stylesheet harvest reads declarations: it resolves a builder var against
+ * the first declaration it finds and can see a rule for a DIFFERENT element.
+ * eca.directory's accent “Try Demo” came back `#d9534f` (a foreign Bootstrap
+ * red) beside a correctly-resolved dark “Sign In”, so the pill paint is now a
+ * measured fact like the nav's type and the footer's size.
+ *
+ * Chromium is a devDependency; when the binary is missing the suite SKIPS.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

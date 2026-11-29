@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// png.test.ts — the dependency-free codec.
-//
-// The pixel gate trusts this decoder, so the contract is narrow and enforced:
-// 8-bit, non-interlaced, colour types 0/2/4/6 — anything else throws instead of
-// silently comparing garbage.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The dependency-free codec.
+ *
+ * The pixel gate trusts this decoder, so the contract is narrow and enforced:
+ * 8-bit, non-interlaced, colour types 0/2/4/6 — anything else throws instead of
+ * silently comparing garbage.
+ */
 
 import { describe, expect, it } from 'vitest';
 

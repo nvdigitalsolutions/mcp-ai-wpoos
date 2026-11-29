@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-coverage.test.ts — a pass that resolves nothing must say so.
-//
-// monicarajiv's sub-pages carried `interactions: []` for every band, because
-// Flatsome re-issues each `<section id>` per render and the stored anchors had
-// gone stale: every pass returned `{}` and the pipeline read that as "a site
-// with no controls" instead of "an unmeasured page" (2026-11-20).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A pass that resolves nothing must say so.
+ *
+ * monicarajiv's sub-pages carried `interactions: []` for every band, because
+ * Flatsome re-issues each `<section id>` per render and the stored anchors had
+ * gone stale: every pass returned `{}` and the pipeline read that as "a site
+ * with no controls" instead of "an unmeasured page" (2026-11-20).
+ */
 
 import { describe, expect, it } from 'vitest';
 

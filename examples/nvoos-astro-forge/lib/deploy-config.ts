@@ -1,32 +1,32 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// deploy-config.ts — the generated deploy pipeline (Proposal 096 Phase 3.3).
-//
-// Emits into a forged project:
-//
-//   .github/workflows/deploy.yml   build (+ dispatch verification) + deploy,
-//                                  one job; triggered by push, manual runs,
-//                                  workflow_call, and the rebuild wrapper
-//   .github/workflows/rebuild.yml  the bridge-plugin trigger surface —
-//                                  repository_dispatch only, delegates to
-//                                  deploy.yml
-//   scripts/verify-dispatch.mjs    fail-closed signature verification: the
-//                                  bridge plugin signs `client_payload` with
-//                                  HMAC-SHA256 over "<time>.<nonce>" (the
-//                                  X-Forge-Signature header cannot survive
-//                                  GitHub's dispatch delivery, so the payload
-//                                  carries its own proof). Stale (> 10 min)
-//                                  or mismatched dispatches never build.
-//
-// Deploy modes are adapter-generic: the same file set with different deploy
-// steps — GitHub Pages, Cloudflare Pages, or a Velocity connected-repo
-// mirror (the 092 sync pattern, parameterized per site).
-//
-// The generator only ever sees configuration values — no secrets — so the
-// emitted files cannot leak credentials by construction. Secrets referenced
-// (FORGE_WEBHOOK_SECRET, CLOUDFLARE_*, VELOCITY_*) are operator-set in the
-// target repo.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The generated deploy pipeline (Proposal 096 Phase 3.3).
+ *
+ * Emits into a forged project:
+ *
+ *   .github/workflows/deploy.yml   build (+ dispatch verification) + deploy,
+ *                                  one job; triggered by push, manual runs,
+ *                                  workflow_call, and the rebuild wrapper
+ *   .github/workflows/rebuild.yml  the bridge-plugin trigger surface —
+ *                                  repository_dispatch only, delegates to
+ *                                  deploy.yml
+ *   scripts/verify-dispatch.mjs    fail-closed signature verification: the
+ *                                  bridge plugin signs `client_payload` with
+ *                                  HMAC-SHA256 over "<time>.<nonce>" (the
+ *                                  X-Forge-Signature header cannot survive
+ *                                  GitHub's dispatch delivery, so the payload
+ *                                  carries its own proof). Stale (> 10 min)
+ *                                  or mismatched dispatches never build.
+ *
+ * Deploy modes are adapter-generic: the same file set with different deploy
+ * steps — GitHub Pages, Cloudflare Pages, or a Velocity connected-repo
+ * mirror (the 092 sync pattern, parameterized per site).
+ *
+ * The generator only ever sees configuration values — no secrets — so the
+ * emitted files cannot leak credentials by construction. Secrets referenced
+ * (FORGE_WEBHOOK_SECRET, CLOUDFLARE_*, VELOCITY_*) are operator-set in the
+ * target repo.
+ */
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';

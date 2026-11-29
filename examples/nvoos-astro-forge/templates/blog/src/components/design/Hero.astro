@@ -1,15 +1,15 @@
 ---
 // SPDX-License-Identifier: MIT
-// Hero — the hero section component (Proposal 114 P4). Token-driven only;
-// no brand values. The page article already owns the h1, so the hero leads
-// with an h2.
-//
-// Split layout (125 §1): when the section's theme carries `layout: 'split'`
-// (the source's two-column hero band), the hero renders a copy column —
-// heading, underline divider, body paragraphs (in the source's sub-column
-// count), links — beside a media collage column: the source's backdrop
-// shape with the photos absolutely offset over it (jayainc's about band).
-// All values come from the section facts; nothing here hardcodes a brand.
+/**
+ * @fileoverview The hero section component (Proposal 114 P4). Token-driven only; no brand values. The page article already owns the h1, so the hero leads with an h2.
+ *
+ * Split layout (125 §1): when the section's theme carries `layout: 'split'`
+ * (the source's two-column hero band), the hero renders a copy column —
+ * heading, underline divider, body paragraphs (in the source's sub-column
+ * count), links — beside a media collage column: the source's backdrop
+ * shape with the photos absolutely offset over it (jayainc's about band).
+ * All values come from the section facts; nothing here hardcodes a brand.
+ */
 import type { SemanticSection } from '../../forge/semantic.ts';
 import type { SectionTheme } from '../../lib/sections.generated.ts';
 import SmartImage from '../SmartImage.astro';

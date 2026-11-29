@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// ssrf.ts — the forge URL guard (Proposal 096 §2.4 / Phase 4 MCP surface).
-//
-// Every fetch-capable surface (site_analyze, site_add, rebuild_trigger)
-// passes its URL through here FIRST. The guard rejects anything that is not
-// a plain http(s) hostname URL, blocks IP-literal hosts outright (private,
-// reserved, loopback, link-local, metadata ranges — DNS-rebinding-safe by
-// refusing literal targets), and strips userinfo smuggling. Policy on top:
-// a URL is fetchable when its host matches a registered site (the
-// operator allowlist) OR the NVOOS_FORGE_OPEN_ANALYZE=1 opt-in is set —
-// both only after the literal-range rejection above.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The forge URL guard (Proposal 096 §2.4 / Phase 4 MCP surface).
+ *
+ * Every fetch-capable surface (site_analyze, site_add, rebuild_trigger)
+ * passes its URL through here FIRST. The guard rejects anything that is not
+ * a plain http(s) hostname URL, blocks IP-literal hosts outright (private,
+ * reserved, loopback, link-local, metadata ranges — DNS-rebinding-safe by
+ * refusing literal targets), and strips userinfo smuggling. Policy on top:
+ * a URL is fetchable when its host matches a registered site (the
+ * operator allowlist) OR the NVOOS_FORGE_OPEN_ANALYZE=1 opt-in is set —
+ * both only after the literal-range rejection above.
+ */
 
 export class SsrfError extends Error {
 	constructor( message: string ) {

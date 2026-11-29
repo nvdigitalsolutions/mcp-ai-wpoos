@@ -1,35 +1,34 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forge.mjs — the Forge CLI (Proposal 096; commander + @clack/prompts since
-// Proposal 104 §4.3).
-//
-//   node scripts/forge.mjs analyze <url> [--write <site.json>]
-//   node scripts/forge.mjs [forge] <site.json|name> --target <dir> [--check]
-//   node scripts/forge.mjs site add|remove|list|use …
-//   node scripts/forge.mjs vault set|delete|list …
-//   node scripts/forge.mjs deploy <site.json|name> --target <dir> --to <mode>
-//     [--mirror-repo owner/repo --site-branch site/<name>]  (velocity shared mirror — branch per site)
-//   node scripts/forge.mjs wizard <url> --target <dir> [--preset …] [--build]
-//
-// `analyze` performs the polite discovery pass (site_analyze). The scaffold
-// command (bare or the explicit `forge` word) materializes the Astro project
-// from an operator-written SiteProfile (by file path, or by name when
-// registered via `site add`). `deploy` scaffolds if needed, emits the deploy
-// pipeline (Phase 3.3), creates a PRIVATE repo by default, and pushes the
-// source with per-invocation auth (GITHUB_TOKEN env or the vault entry
-// `github` — never persisted, always masked in output).
-//
-// `wizard` gains `--preset blog|storefront|minimal` (104 §4.3); without it
-// the preset is suggested from the site_analyze report — interactively via
-// @clack/prompts on a TTY, deterministically (suggestPreset) otherwise, so
-// CI/e2e runs stay non-interactive.
-//
-// This file is PLAIN JavaScript — `.mjs` gets NO type stripping: `import
-// type` and inline `type` specifiers are syntax errors here.
-//
-// Requires Node >= 22.6 (native TypeScript type stripping).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The Forge CLI (Proposal 096; commander + @clack/prompts since Proposal 104 §4.3).
+ *
+ *   node scripts/forge.mjs analyze <url> [--write <site.json>]
+ *   node scripts/forge.mjs [forge] <site.json|name> --target <dir> [--check]
+ *   node scripts/forge.mjs site add|remove|list|use …
+ *   node scripts/forge.mjs vault set|delete|list …
+ *   node scripts/forge.mjs deploy <site.json|name> --target <dir> --to <mode>
+ *     [--mirror-repo owner/repo --site-branch site/<name>]  (velocity shared mirror — branch per site)
+ *   node scripts/forge.mjs wizard <url> --target <dir> [--preset …] [--build]
+ *
+ * `analyze` performs the polite discovery pass (site_analyze). The scaffold
+ * command (bare or the explicit `forge` word) materializes the Astro project
+ * from an operator-written SiteProfile (by file path, or by name when
+ * registered via `site add`). `deploy` scaffolds if needed, emits the deploy
+ * pipeline (Phase 3.3), creates a PRIVATE repo by default, and pushes the
+ * source with per-invocation auth (GITHUB_TOKEN env or the vault entry
+ * `github` — never persisted, always masked in output).
+ *
+ * `wizard` gains `--preset blog|storefront|minimal` (104 §4.3); without it
+ * the preset is suggested from the site_analyze report — interactively via
+ * @clack/prompts on a TTY, deterministically (suggestPreset) otherwise, so
+ * CI/e2e runs stay non-interactive.
+ *
+ * This file is PLAIN JavaScript — `.mjs` gets NO type stripping: `import
+ * type` and inline `type` specifiers are syntax errors here.
+ *
+ * Requires Node >= 22.6 (native TypeScript type stripping).
+ */
 
 import { readFile, readdir, mkdir, stat, writeFile } from 'node:fs/promises';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

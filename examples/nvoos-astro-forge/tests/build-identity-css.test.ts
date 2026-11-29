@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// build-identity-css.test.ts — the stylesheet half of deploy identity.
-//
-// `forge-build` proves WHICH build is live. It could not prove the STYLESHEET
-// came with it: a hand-composed `global.css` shipped without the committed
-// `.banner-layer[class~='x50']` block and every gate still passed (2026-11-20).
-// `postbuild` now stamps `forge-css`; these pin the comparison.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The stylesheet half of deploy identity.
+ *
+ * `forge-build` proves WHICH build is live. It could not prove the STYLESHEET
+ * came with it: a hand-composed `global.css` shipped without the committed
+ * `.banner-layer[class~='x50']` block and every gate still passed (2026-11-20).
+ * `postbuild` now stamps `forge-css`; these pin the comparison.
+ */
 
 import { describe, expect, it } from 'vitest';
 

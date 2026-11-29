@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// carousel-facts-browser.test.ts — `collectBandCarouselFacts` against a
-// hermetic fixture.
-//
-// The reported drift: virtuallyjamaica's hardware gallery is a FIVE-up paged
-// slider at 1440 and ONE-up at 390, and the rebuild rendered all seven slides as
-// an equal split of the track (129px each at 1440, the whole row 132px tall
-// against the source's 218px). The count lives in the vendor's JS options
-// (`items: 5`, `responsive: { 834: { items: 2 } }`), so the only faithful source
-// is the rendered geometry.
-//
-// This pins the measurement half: slides-per-view from the track/slide ratio,
-// the gutter from the slides themselves, the dot count from the source's own
-// pagination, and the unique-class selector the renderer scopes rules to.
-//
-// Chromium is a devDependency; when the binary is missing the suite SKIPS.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview `collectBandCarouselFacts` against a hermetic fixture.
+ *
+ * The reported drift: virtuallyjamaica's hardware gallery is a FIVE-up paged
+ * slider at 1440 and ONE-up at 390, and the rebuild rendered all seven slides as
+ * an equal split of the track (129px each at 1440, the whole row 132px tall
+ * against the source's 218px). The count lives in the vendor's JS options
+ * (`items: 5`, `responsive: { 834: { items: 2 } }`), so the only faithful source
+ * is the rendered geometry.
+ *
+ * This pins the measurement half: slides-per-view from the track/slide ratio,
+ * the gutter from the slides themselves, the dot count from the source's own
+ * pagination, and the unique-class selector the renderer scopes rules to.
+ *
+ * Chromium is a devDependency; when the binary is missing the suite SKIPS.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// pins.ts — operator-owned facts inside the ANALYZED `design` block.
-//
-// `analyze --write` refreshes `design` wholesale (Proposal 118 §3 keeps the
-// operator's collections/tokens/frontPage/forms and lets the analyzed blocks
-// refresh). Anything hand-tuned INSIDE `design` therefore disappears on the
-// next regenerate — jayainc lost its `5e78df1` marginTop and the catalog's
-// bottom padding exactly this way.
-//
-// A pin declares one fact operator-owned. Pins live at the profile's TOP
-// level (`profile.pins`), never inside `design`, because `design` is the block
-// being replaced. `mergeProfileDraft` re-applies them over the fresh design.
-//
-// Path grammar — dot paths into the design block, with one shorthand:
-//
-//   sections.<sectionId>.<dot.path>  -> design.sections[id=<sectionId>].<dot.path>
-//   <dot.path>                       -> design.<dot.path>   (e.g. chrome.footerInk)
-//
-// A pin whose section is absent from the fresh design is REPORTED, never
-// invented: re-creating a whole section from a single fact would fabricate
-// source content.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Operator-owned facts inside the ANALYZED `design` block.
+ *
+ * `analyze --write` refreshes `design` wholesale (Proposal 118 §3 keeps the
+ * operator's collections/tokens/frontPage/forms and lets the analyzed blocks
+ * refresh). Anything hand-tuned INSIDE `design` therefore disappears on the
+ * next regenerate — jayainc lost its `5e78df1` marginTop and the catalog's
+ * bottom padding exactly this way.
+ *
+ * A pin declares one fact operator-owned. Pins live at the profile's TOP
+ * level (`profile.pins`), never inside `design`, because `design` is the block
+ * being replaced. `mergeProfileDraft` re-applies them over the fresh design.
+ *
+ * Path grammar — dot paths into the design block, with one shorthand:
+ *
+ *   sections.<sectionId>.<dot.path>  -> design.sections[id=<sectionId>].<dot.path>
+ *   <dot.path>                       -> design.<dot.path>   (e.g. chrome.footerInk)
+ *
+ * A pin whose section is absent from the fresh design is REPORTED, never
+ * invented: re-creating a whole section from a single fact would fabricate
+ * source content.
+ */
 
 import type { DesignPin, ForgeDesign } from './types.ts';
 

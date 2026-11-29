@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// vault.ts — the forge credential store (Proposal 096 Phase 3.1).
-//
-// Secrets the deploy tools need (GitHub tokens, app passwords) never live in
-// site profiles, the generated repo, or the CLI output. They live in an
-// encrypted vault file under the forge home directory:
-//
-//   NVOOS_FORGE_HOME        override for the home dir (default ~/.nvoos-forge)
-//   NVOOS_FORGE_VAULT_KEY   encryption passphrase (any length; hashed to the
-//                           AES-256 key). Without it the vault refuses to
-//                           open — there is no silent plaintext.
-//   NVOOS_FORGE_VAULT_PLAINTEXT=1
-//                           documented fallback: entries are stored in the
-//                           clear (0600 file, gitignored home dir) — for
-//                           fixtures and local convenience only.
-//
-// Every entry is encrypted independently (AES-256-GCM, random 96-bit IV,
-// entry name as AAD). A wrong key or any tampering fails the GCM auth tag,
-// so the store fails closed. The only value that ever leaves this module is
-// the decrypted secret handed to the exact caller that requested it — the
-// CLI prints masks, never secrets.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The forge credential store (Proposal 096 Phase 3.1).
+ *
+ * Secrets the deploy tools need (GitHub tokens, app passwords) never live in
+ * site profiles, the generated repo, or the CLI output. They live in an
+ * encrypted vault file under the forge home directory:
+ *
+ *   NVOOS_FORGE_HOME        override for the home dir (default ~/.nvoos-forge)
+ *   NVOOS_FORGE_VAULT_KEY   encryption passphrase (any length; hashed to the
+ *                           AES-256 key). Without it the vault refuses to
+ *                           open — there is no silent plaintext.
+ *   NVOOS_FORGE_VAULT_PLAINTEXT=1
+ *                           documented fallback: entries are stored in the
+ *                           clear (0600 file, gitignored home dir) — for
+ *                           fixtures and local convenience only.
+ *
+ * Every entry is encrypted independently (AES-256-GCM, random 96-bit IV,
+ * entry name as AAD). A wrong key or any tampering fails the GCM auth tag,
+ * so the store fails closed. The only value that ever leaves this module is
+ * the decrypted secret handed to the exact caller that requested it — the
+ * CLI prints masks, never secrets.
+ */
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';

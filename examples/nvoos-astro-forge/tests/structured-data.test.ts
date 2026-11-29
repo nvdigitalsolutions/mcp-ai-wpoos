@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// structured-data.test.ts — Proposal 136 §4.5.
-//
-// Two halves:
-//   1. the band node builders (OfferCatalog / Person) in the template's seo.ts
-//   2. the `verify --seo --structured` gate in lib/seo-audit.ts
-//
-// The gate exists because Google's own guidance requires structured data to
-// match the visible text: a price in the graph that nobody can see is a
-// mismatch, and a price only in the graph is an offer nobody can buy.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Proposal 136 §4.5.
+ *
+ * Two halves:
+ *   1. the band node builders (OfferCatalog / Person) in the template's seo.ts
+ *   2. the `verify --seo --structured` gate in lib/seo-audit.ts
+ *
+ * The gate exists because Google's own guidance requires structured data to
+ * match the visible text: a price in the graph that nobody can see is a
+ * mismatch, and a price only in the graph is an offer nobody can buy.
+ */
 
 import { describe, expect, it } from 'vitest';
 

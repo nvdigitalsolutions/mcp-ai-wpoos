@@ -1,14 +1,16 @@
 ---
 // SPDX-License-Identifier: MIT
-// Comparison — a row/column fact table (Proposal 136 §4.1).
-//
-// A real <table> with scoped headers, because that IS the information. The
-// responsive treatment is an overflow container — semantics never change at a
-// breakpoint (a div grid would lose the row/column relationships entirely).
-//
-// The scroll container is focusable (tabindex="0") with an accessible name so
-// keyboard users can pan it without a pointer; that is the standard pattern
-// for a horizontally scrolling region.
+/**
+ * @fileoverview A row/column fact table (Proposal 136 §4.1).
+ *
+ * A real <table> with scoped headers, because that IS the information. The
+ * responsive treatment is an overflow container — semantics never change at a
+ * breakpoint (a div grid would lose the row/column relationships entirely).
+ *
+ * The scroll container is focusable (tabindex="0") with an accessible name so
+ * keyboard users can pan it without a pointer; that is the standard pattern
+ * for a horizontally scrolling region.
+ */
 import type { SemanticSection } from '../../forge/semantic.ts';
 import SectionLinks from './SectionLinks.astro';
 import type { SectionTheme } from '../../lib/sections.generated.ts';

@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// handshake.test.ts — MCP Streamable HTTP conformance over a real node:http
-// socket (096 Phase 4 exit criteria; the 095 pattern), covering BOTH wire
-// eras the endpoint serves: modern (2026-07-28 — server/discover, the
-// params._meta envelope, SEP-2243 headers, resultType stamp) and legacy
-// (2025-era claim-less initialize over SSE), plus ladder rejections.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview MCP Streamable HTTP conformance over a real node:http socket (096 Phase 4 exit criteria; the 095 pattern), covering BOTH wire eras the endpoint serves: modern (2026-07-28 — server/discover, the params._meta envelope, SEP-2243 headers, resultType stamp) and legacy
+ *
+ * (2025-era claim-less initialize over SSE), plus ladder rejections.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

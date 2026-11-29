@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// mail.test.ts — direct-delivery provider layer.
-//
-// Deliverability is a DOMAIN concern (SPF/DKIM/DMARC), so the code's job is
-// narrow and must be exact: the right endpoint, the right auth header, the
-// right body, no header injection, and a clean failure contract.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Direct-delivery provider layer.
+ *
+ * Deliverability is a DOMAIN concern (SPF/DKIM/DMARC), so the code's job is
+ * narrow and must be exact: the right endpoint, the right auth header, the
+ * right body, no header injection, and a clean failure contract.
+ */
 
 import { describe, expect, it } from 'vitest';
 

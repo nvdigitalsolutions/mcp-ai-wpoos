@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// fact-audit.ts — did the build actually render the facts it was given?
-//
-// The 125 section facts live in the profile and reach the build through
-// `sections.generated.ts`. A component can simply not read them: jayainc's
-// feature grid had titleStyle/titleDivider/titleAlign baked into the profile
-// and still rendered a plain left-aligned heading, because FeatureGrid was
-// never passed the section theme. No existing gate noticed — the band was
-// present, the CSS language scored fine, nothing compared facts to output.
-//
-// This is a static check: for each fact a band declares, the band's slice of
-// the built HTML must carry the marker that fact produces. A fact that can
-// render OUTSIDE that slice (a device-scoped padding emits a `<style>` rule
-// ahead of the band) supplies its own `present` search instead.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Did the build actually render the facts it was given?
+ *
+ * The 125 section facts live in the profile and reach the build through
+ * `sections.generated.ts`. A component can simply not read them: jayainc's
+ * feature grid had titleStyle/titleDivider/titleAlign baked into the profile
+ * and still rendered a plain left-aligned heading, because FeatureGrid was
+ * never passed the section theme. No existing gate noticed — the band was
+ * present, the CSS language scored fine, nothing compared facts to output.
+ *
+ * This is a static check: for each fact a band declares, the band's slice of
+ * the built HTML must carry the marker that fact produces. A fact that can
+ * render OUTSIDE that slice (a device-scoped padding emits a `<style>` rule
+ * ahead of the band) supplies its own `present` search instead.
+ */
 
 import type { ForgeSection } from './types.ts';
 import { isSectionKind } from './types.ts';

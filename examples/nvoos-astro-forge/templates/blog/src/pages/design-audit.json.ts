@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
-// /design-audit.json.ts — the build-time WCAG contrast audit (Proposal 114 §3.5).
-//
-// Prerendered in both render modes: every rendered token pair (light, dark,
-// high-contrast) is checked against WCAG 2.2 (SC 1.4.3 4.5:1 text,
-// SC 1.4.11 3:1 non-text) from the resolved design module, and the result
-// ships as dist/design-audit.json. With the manifest flag
-// `"designAudit": "strict"` (the scaffold's --strict-contrast), a failing
-// pair THROWS here and fails the build — contrast then cannot creep back.
+/**
+ * @fileoverview The build-time WCAG contrast audit (Proposal 114 §3.5).
+ *
+ * Prerendered in both render modes: every rendered token pair (light, dark,
+ * high-contrast) is checked against WCAG 2.2 (SC 1.4.3 4.5:1 text,
+ * SC 1.4.11 3:1 non-text) from the resolved design module, and the result
+ * ships as dist/design-audit.json. With the manifest flag
+ * `"designAudit": "strict"` (the scaffold's --strict-contrast), a failing
+ * pair THROWS here and fails the build — contrast then cannot creep back.
+ */
 import type { APIRoute } from 'astro';
 import manifest from '../../nvoos.json';
 import { auditWarnings, contrastAudit } from '../forge/contrast.ts';

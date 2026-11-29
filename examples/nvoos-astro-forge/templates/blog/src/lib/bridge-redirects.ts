@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// bridge-redirects.ts — read the source site's stored redirects, safely.
-//
-// The Forge Bridge (Proposal 132) exposes the redirect plugin's rules at
-// `/wp-json/nvoos-forge/v1/redirects`. Reaching it during a BUILD means the
-// build can fail on someone else's HTTP, so this module owns the whole
-// contract: it never throws, and it never parses a body it has not proven.
-//
-// Two failure modes are load-bearing:
-//
-//   1. A cut-over site answers an unknown path with its OWN `index.html` at
-//      status 200 (`content-type: text/html`). `response.ok` is true, so
-//      `response.json()` threw `Unexpected token '<'` and killed the build —
-//      while the caller's contract says a missing bridge is a warning, never a
-//      build failure (krishandramika, 2026-11-20).
-//
-//   2. `content.source: 'materialized'` is a PROMISE that the CMS is gone, and
-//      the manifest URL is then the REBUILT site: the request is a
-//      self-request that can only ever return the fallback page above. Such a
-//      build must not go near the network at all.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Read the source site's stored redirects, safely.
+ *
+ * The Forge Bridge (Proposal 132) exposes the redirect plugin's rules at
+ * `/wp-json/nvoos-forge/v1/redirects`. Reaching it during a BUILD means the
+ * build can fail on someone else's HTTP, so this module owns the whole
+ * contract: it never throws, and it never parses a body it has not proven.
+ *
+ * Two failure modes are load-bearing:
+ *
+ *   1. A cut-over site answers an unknown path with its OWN `index.html` at
+ *      status 200 (`content-type: text/html`). `response.ok` is true, so
+ *      `response.json()` threw `Unexpected token '<'` and killed the build —
+ *      while the caller's contract says a missing bridge is a warning, never a
+ *      build failure (krishandramika, 2026-11-20).
+ *
+ *   2. `content.source: 'materialized'` is a PROMISE that the CMS is gone, and
+ *      the manifest URL is then the REBUILT site: the request is a
+ *      self-request that can only ever return the fallback page above. Such a
+ *      build must not go near the network at all.
+ */
 
 export type RedirectStatus = 301 | 302 | 303 | 307 | 308 | 404 | 410;
 

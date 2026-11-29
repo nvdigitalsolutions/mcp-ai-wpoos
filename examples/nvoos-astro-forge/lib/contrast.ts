@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// contrast.ts — WCAG 2.2 contrast math for the token gate (Proposal 096 §2.4).
-//
-// The scaffold warns (never blocks) when a profile's design tokens fail
-// SC 1.4.3 (4.5:1 for body text) on the pairs the template actually renders:
-// ink/surface (body text) and accent-ink/accent (buttons, accents).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview WCAG 2.2 contrast math for the token gate (Proposal 096 §2.4).
+ *
+ * The scaffold warns (never blocks) when a profile's design tokens fail
+ * SC 1.4.3 (4.5:1 for body text) on the pairs the template actually renders:
+ * ink/surface (body text) and accent-ink/accent (buttons, accents).
+ */
 
 /**
  * Parse #rgb / #rrggbb / #rrggbbaa (alpha ignored) or rgb()/rgba() into

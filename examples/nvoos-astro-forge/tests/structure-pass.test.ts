@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// structure-pass.test.ts — the vision structure pass, without a browser.
-//
-// The pass exists to label the bands a deterministic detector cannot measure.
-// Its whole value is its restraint, so every restraint is pinned here:
-//
-//  * no vision endpoint  → skipped, never an error;
-//  * a measured structure → never overridden, and never even asked about;
-//  * an unknown/low-confidence answer → nothing stored;
-//  * the caller's profile → never mutated (only `--write` persists);
-//  * an identical screenshot → served from the content-addressed cache.
-//
-// Capture is injected, so this suite neither needs Playwright nor touches the
-// filesystem.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The vision structure pass, without a browser.
+ *
+ * The pass exists to label the bands a deterministic detector cannot measure.
+ * Its whole value is its restraint, so every restraint is pinned here:
+ *
+ *  * no vision endpoint  → skipped, never an error;
+ *  * a measured structure → never overridden, and never even asked about;
+ *  * an unknown/low-confidence answer → nothing stored;
+ *  * the caller's profile → never mutated (only `--write` persists);
+ *  * an identical screenshot → served from the content-addressed cache.
+ *
+ * Capture is injected, so this suite neither needs Playwright nor touches the
+ * filesystem.
+ */
 
 import { describe, expect, it, vi } from 'vitest';
 

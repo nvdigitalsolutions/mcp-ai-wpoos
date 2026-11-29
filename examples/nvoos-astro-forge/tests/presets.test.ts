@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// presets.test.ts — the 104 §4.3 preset registry: descriptors, suggestion
-// from a discovery report, and the collection-profile application.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The 104 §4.3 preset registry: descriptors, suggestion from a discovery report, and the collection-profile application.
+ */
 
 import { describe, expect, it } from 'vitest';
 

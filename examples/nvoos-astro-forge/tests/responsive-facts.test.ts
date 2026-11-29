@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// responsive-facts.test.ts — device-scoped facts must not flatten.
-//
-// The flat extractor reads top-level rules only, so a band declared flush on
-// desktop and pulled on tablet/mobile came back as "no pull" (or as whichever
-// single value an operator then pinned by hand — jayainc's products band).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Device-scoped facts must not flatten.
+ *
+ * The flat extractor reads top-level rules only, so a band declared flush on
+ * desktop and pulled on tablet/mobile came back as "no pull" (or as whichever
+ * single value an operator then pinned by hand — jayainc's products band).
+ */
 
 import { describe, expect, it } from 'vitest';
 

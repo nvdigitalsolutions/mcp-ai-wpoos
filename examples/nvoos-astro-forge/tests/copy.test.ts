@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// copy.test.ts — the template's typed copy tables (Proposal 104 §4.5):
-// the reference table, the Copy derivation, and the useCopy() lookup. The
-// completeness gate (a second locale must satisfy `Copy`) is the type
-// itself — `astro check` on the generated project enforces it; the runtime
-// surface is pinned here.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The template's typed copy tables (Proposal 104 §4.5):
+ *
+ * the reference table, the Copy derivation, and the useCopy() lookup. The
+ * completeness gate (a second locale must satisfy `Copy`) is the type
+ * itself — `astro check` on the generated project enforces it; the runtime
+ * surface is pinned here.
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-geometry.test.ts — the measured source box drives the rebuilt band.
-//
-// Band height and vertical rhythm are the two facts a builder source cannot
-// express in the markup the rebuild receives: Brando declares them through
-// classes (`full-screen`, `padding-four-all`, `no-padding-tb`) whose stylesheet
-// never ships, and through an inline `min-height` the sanitizer drops. The
-// browser measurement is the only faithful source, so these tests pin how it
-// becomes CSS — and that an absent measurement stays absent.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The measured source box drives the rebuilt band.
+ *
+ * Band height and vertical rhythm are the two facts a builder source cannot
+ * express in the markup the rebuild receives: Brando declares them through
+ * classes (`full-screen`, `padding-four-all`, `no-padding-tb`) whose stylesheet
+ * never ships, and through an inline `min-height` the sanitizer drops. The
+ * browser measurement is the only faithful source, so these tests pin how it
+ * becomes CSS — and that an absent measurement stays absent.
+ */
 
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
