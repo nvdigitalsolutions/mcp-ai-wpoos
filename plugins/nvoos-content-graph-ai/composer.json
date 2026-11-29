@@ -13,7 +13,7 @@
     ],
     "homepage": "https://github.com/nvdigitalsolutions/nvoos-content-graph-ai",
     "require": {
-        "php": "^8.1",
+        "php": "^8.2",
         "nvoos/core": "dev-main",
         "nvoos/wordpress-adapter": "@dev",
         "nyholm/psr7": "^1.8",
@@ -57,7 +57,7 @@
             "dealerdirect/phpcodesniffer-composer-installer": true
         },
         "platform": {
-            "php": "8.1.0"
+            "php": "8.2.0"
         }
     },
     "autoload": {

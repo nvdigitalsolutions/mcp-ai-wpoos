@@ -1,7 +1,7 @@
 # NV oOS Documentation Index
 
-**Last Updated:** November 26, 2026
-**Plugin Version:** 1.2.24
+**Last Updated:** November 29, 2026
+**Plugin Version:** 1.2.25
 **MCP Version:** 2026-07-28
 
 This document provides a comprehensive index of all documentation available for the Open Operator System (NV oOS) plugin.

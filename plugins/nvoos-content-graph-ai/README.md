@@ -9,7 +9,7 @@ AI chat assistant addon for NV oOS Content Graph — adds conversational AI with
 | | |
 |---|---|
 | **Distribution** | Addon plugin — requires `nvoos-content-graph` |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | `nvoos-content-graph-ai.php` → `plugins_loaded` priority 5 (before core's priority 10, to register settings early) |
 | **Requires Plugins** | `nvoos-content-graph` (WP 6.5+ header) |

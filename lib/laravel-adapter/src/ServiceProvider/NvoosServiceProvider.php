@@ -8,7 +8,7 @@
  *
  * @package Nvoos\Laravel
  * @since   1.0.0
- * @license MIT
+ * @license Proprietary
  */
 
 declare(strict_types=1);
@@ -27,14 +27,20 @@ use Nvoos\Core\Application\Tool\ReadOnlyToolGuard;
 use Nvoos\Core\Application\Tool\ToolReadiness;
 use Nvoos\Core\Application\Tool\ToolRegistry;
 use Nvoos\Core\Infrastructure\Cloudways\CloudwaysClient;
+use Nvoos\Core\Infrastructure\Gtmetrix\GtmetrixClient;
+use Nvoos\Core\Infrastructure\Google\GoogleCalendarClient;
 use Nvoos\Core\Infrastructure\Okf\FilesystemBundleLocator;
 use Nvoos\Core\Infrastructure\PaperStore\JsonPaperStore;
+use Nvoos\Core\Infrastructure\Schedule\JsonScheduleStore;
+use Nvoos\Core\Infrastructure\Session\JsonAutonomousSessionStore;
+use Nvoos\Core\Infrastructure\Session\JsonExecutionHistoryStore;
 use Nvoos\Core\Infrastructure\Token\TokenBudgetManager;
 use Nvoos\Core\Domain\Contract\AgentOrchestrationInterface;
 use Nvoos\Core\Domain\Contract\AgentRunnerInterface;
 use Nvoos\Core\Domain\Contract\AssistantServiceInterface;
 use Nvoos\Core\Domain\Contract\AuthProviderInterface;
 use Nvoos\Core\Domain\Contract\AudioTranscriptionInterface;
+use Nvoos\Core\Domain\Contract\AutonomousSessionStoreInterface;
 use Nvoos\Core\Domain\Contract\CacheStoreInterface;
 use Nvoos\Core\Domain\Contract\CapabilityFlagOverridesInterface;
 use Nvoos\Core\Domain\Contract\ChatProfileResolverInterface;
@@ -43,12 +49,16 @@ use Nvoos\Core\Domain\Contract\ContentStoreInterface;
 use Nvoos\Core\Domain\Contract\ErrorFactoryInterface;
 use Nvoos\Core\Domain\Contract\EmailServiceInterface;
 use Nvoos\Core\Domain\Contract\ErlangCInterface;
+use Nvoos\Core\Domain\Contract\ExecutionHistoryStoreInterface;
 use Nvoos\Core\Domain\Contract\EventDispatcherInterface;
 use Nvoos\Core\Domain\ValueObject\TurnBudget;
 use Nvoos\Core\Domain\Contract\ApprovalTicketInterface;
 use Nvoos\Core\Domain\Contract\FileDerivativeStoreInterface;
 use Nvoos\Core\Domain\Contract\FileStoreInterface;
 use Nvoos\Core\Domain\Contract\FileUploadServiceInterface;
+use Nvoos\Core\Domain\Contract\GraphRendererInterface;
+use Nvoos\Core\Domain\Contract\MathEngineInterface;
+use Nvoos\Core\Domain\Contract\MathRendererInterface;
 use Nvoos\Core\Domain\Contract\ControlledDocumentInterface;
 use Nvoos\Core\Domain\Contract\DocsCorpusInterface;
 use Nvoos\Core\Domain\Contract\FileVisibilityStoreInterface;
@@ -56,11 +66,14 @@ use Nvoos\Core\Domain\Contract\HarnessProfileProviderInterface;
 use Nvoos\Core\Domain\Contract\HealthReportInterface;
 use Nvoos\Laravel\Health\PackageHealthReport;
 use Nvoos\Core\Domain\Contract\CloudwaysClientInterface;
+use Nvoos\Core\Domain\Contract\GtmetrixClientInterface;
+use Nvoos\Core\Domain\Contract\GoogleCalendarClientInterface;
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\HtmlToPdfInterface;
 use Nvoos\Core\Domain\Contract\BrowserCaptureInterface;
 use Nvoos\Core\Domain\Contract\ImageProcessingInterface;
 use Nvoos\Core\Domain\Contract\ImageProductionInterface;
+use Nvoos\Core\Domain\Contract\VideoGenerationInterface;
 use Nvoos\Core\Domain\Contract\MediaWorkerClientInterface;
 use Nvoos\Core\Domain\Contract\MemoryStoreInterface;
 use Nvoos\Core\Domain\Contract\OfficeWriterInterface;
@@ -71,13 +84,17 @@ use Nvoos\Core\Domain\Contract\PdfTextExtractorInterface;
 use Nvoos\Core\Domain\Contract\ModelLimitCatalogueInterface;
 use Nvoos\Core\Domain\Contract\TiktokenServiceInterface;
 use Nvoos\Core\Domain\Contract\OkfBundleLocatorInterface;
+use Nvoos\Core\Domain\Contract\CustomerDirectoryInterface;
+use Nvoos\Core\Domain\Contract\OrderStoreInterface;
 use Nvoos\Core\Domain\Contract\PaperStoreInterface;
+use Nvoos\Core\Domain\Contract\ProductCatalogInterface;
 use Nvoos\Core\Domain\Contract\ProEntitlementInterface;
 use Nvoos\Core\Domain\Contract\ProfessionOverlayInterface;
 use Nvoos\Core\Domain\Contract\ProfessionRepositoryInterface;
 use Nvoos\Core\Domain\Contract\ProfessionWriteInterface;
 use Nvoos\Core\Domain\Contract\QueueClientInterface;
 use Nvoos\Core\Domain\Contract\RateLimiterInterface;
+use Nvoos\Core\Domain\Contract\ScheduleStoreInterface;
 use Nvoos\Core\Domain\Contract\SchemaStoreInterface;
 use Nvoos\Core\Domain\Service\Harness\OutputGuardrail;
 use Nvoos\Core\Domain\Service\Harness\RetrievalHarness;
@@ -89,9 +106,11 @@ use Nvoos\Core\Domain\Contract\TabularReaderInterface;
 use Nvoos\Core\Domain\Contract\TenantResolverInterface;
 use Nvoos\Core\Domain\Contract\TokenUsageInterface;
 use Nvoos\Core\Domain\Contract\ToolInvokerInterface;
+use Nvoos\Core\Domain\Contract\ToolResolverInterface;
 use Nvoos\Core\Domain\Contract\VideoCompositionInterface;
 use Nvoos\Core\Domain\Contract\VideoFrameExtractionInterface;
 use Nvoos\Core\Domain\Contract\VideoProcessingInterface;
+use Nvoos\Core\Domain\Contract\VisionInferenceInterface;
 use Nvoos\Core\Domain\Contract\TraceStoreInterface;
 use Nvoos\Core\Domain\Contract\TranscriptStoreInterface;
 use Nvoos\Core\Infrastructure\Cost\CostCalculator;
@@ -139,15 +158,20 @@ use Nvoos\Laravel\Adapter\FileStore;
 use Nvoos\Laravel\Adapter\FilesystemControlledDocuments;
 use Nvoos\Laravel\Adapter\FilesystemDocsCorpus;
 use Nvoos\Laravel\Adapter\FileUploadService;
+use Nvoos\Laravel\Adapter\CustomerDirectory;
 use Nvoos\Laravel\Adapter\DatabaseTraceStore;
 use Nvoos\Laravel\Adapter\HarnessProfileProvider;
 use Nvoos\Laravel\Adapter\HttpClient;
 use Nvoos\Laravel\Adapter\JobStatusStore;
 use Nvoos\Laravel\Adapter\MediaWorkerCapabilityProbe;
 use Nvoos\Laravel\Adapter\MediaWorkerClient;
+use Nvoos\Laravel\Adapter\MediaWorkerGraphRenderer;
 use Nvoos\Laravel\Adapter\MediaWorkerHtmlToPdf;
 use Nvoos\Laravel\Adapter\MediaWorkerImageProcessing;
 use Nvoos\Laravel\Adapter\MediaWorkerImageProduction;
+use Nvoos\Laravel\Adapter\MediaWorkerMathEngine;
+use Nvoos\Laravel\Adapter\MediaWorkerMathRenderer;
+use Nvoos\Laravel\Adapter\MediaWorkerVideoGeneration;
 use Nvoos\Laravel\Adapter\MediaWorkerOfficeWriter;
 use Nvoos\Laravel\Adapter\MediaWorkerBrowserCapture;
 use Nvoos\Laravel\Adapter\MediaWorkerPdfMutator;
@@ -162,7 +186,10 @@ use Nvoos\Laravel\Adapter\MediaWorkerVideoComposition;
 use Nvoos\Laravel\Adapter\MediaWorkerVideoFrames;
 use Nvoos\Laravel\Adapter\MemoryStore;
 use Nvoos\Laravel\Adapter\OpenAiTranscription;
+use Nvoos\Laravel\Adapter\OpenAiVision;
 use Nvoos\Laravel\Adapter\PlatformFlush;
+use Nvoos\Laravel\Adapter\ProductCatalog;
+use Nvoos\Laravel\Adapter\OrderStore;
 use Nvoos\Laravel\Adapter\ProEntitlementFactory;
 use Nvoos\Laravel\Adapter\ProfessionRepository;
 use Nvoos\Laravel\Profession\JsonProfessionOverlay;
@@ -175,6 +202,15 @@ use Nvoos\Laravel\Adapter\SessionLogStore;
 use Nvoos\Laravel\Adapter\SettingsStore;
 use Nvoos\Laravel\Adapter\TokenUsage;
 use Nvoos\Laravel\Adapter\TranscriptStore;
+use Nvoos\Database\Domain\Contract\Database\AuditReaderInterface;
+use Nvoos\Database\Domain\Contract\Database\ConnectionProbeInterface;
+use Nvoos\Database\Domain\Contract\DatabaseQueryInterface;
+use Nvoos\Database\Domain\Service\Database\PdoProbe;
+use Nvoos\Database\Domain\ValueObject\Database\PrincipalRef;
+use Nvoos\Laravel\Database\PdoConnectionFactory;
+use Nvoos\Laravel\Database\PdoDatabaseConnection;
+use Nvoos\Laravel\Database\ScopeRedactor;
+use Nvoos\Laravel\Database\TableAuditLog;
 use Nvoos\Laravel\Provider\ProviderRegistrar;
 
 class NvoosServiceProvider extends ServiceProvider {
@@ -233,6 +269,13 @@ class NvoosServiceProvider extends ServiceProvider {
 		// refusal instead of a 404 mid-run.
 		$this->app->bind( ImageProductionInterface::class, MediaWorkerImageProduction::class );
 
+		// Video generation is two operations (Proposal 164 section 164.131):
+		// `submit()` returns a prediction id and `status()` answers where it is.
+		// The worker's route blocks for up to ten minutes by default; the adapter
+		// sends `wait: false`, so a queued job owns the waiting instead of one
+		// request holding a connection for the duration of the render.
+		$this->app->bind( VideoGenerationInterface::class, MediaWorkerVideoGeneration::class );
+
 		// Social read-only capability (Proposal 164 section 164.4.6). The worker
 		// lists channels and composes copy; publishing stays out of this contract
 		// because it is an irreversible send that belongs behind the necessity
@@ -258,6 +301,23 @@ class NvoosServiceProvider extends ServiceProvider {
 		// depends on. `merge` will join it rather than widen this one.
 		$this->app->bind( VideoCompositionInterface::class, MediaWorkerVideoComposition::class );
 
+		// LaTeX rendering is one route, `/api/data/render-math`, over KaTeX. The
+		// contract is deliberately narrower than the route's options: the route
+		// reads `displayMode` and `output` only, so a macro map would be a
+		// promise the engine cannot keep (§164.167).
+		$this->app->bind( MathRendererInterface::class, MediaWorkerMathRenderer::class );
+
+		// The compute half of the family, over `/api/math/{derivative,simplify,matrix}`.
+		// mathjs covers all three; `rank` is the one operation it has no function
+		// for, and the route computes it by elimination (§164.168).
+		$this->app->bind( MathEngineInterface::class, MediaWorkerMathEngine::class );
+
+		// The plotting half: `/api/math/graph` samples with mathjs and renders with
+		// chartjs-node-canvas in one call. It is a separate binding from the engine
+		// above because a deployment can have the evaluator without the native
+		// canvas binding, and `isAvailable()` has to answer for each honestly (§164.169).
+		$this->app->bind( GraphRendererInterface::class, MediaWorkerGraphRenderer::class );
+
 		// Frames are many files out of one video, which is a return shape
 		// `process()` deliberately does not have. Its own contract keeps that
 		// meaning intact for the four tools that read it (§164.25).
@@ -271,6 +331,19 @@ class NvoosServiceProvider extends ServiceProvider {
 		// has no ffmpeg.
 		$this->app->bind( AudioTranscriptionInterface::class, function ( $app ) {
 			return new OpenAiTranscription( $app->make( SettingsStoreInterface::class ) );
+		} );
+
+		// Image understanding (Proposal 164 §164.122). `VisionInferenceInterface`
+		// was declared in core with no binding on this side and no consumer, which
+		// is why §164.120 deferred the image validators rather than porting them
+		// onto a seam that could only refuse. The adapter reads the provider,
+		// model, key and base URL from settings, so it serves OpenAI and any
+		// OpenAI-compatible endpoint the host has configured, and invents no model.
+		$this->app->bind( VisionInferenceInterface::class, function ( $app ) {
+			return new OpenAiVision(
+				$app->make( SettingsStoreInterface::class ),
+				$app->make( HttpClientInterface::class ),
+			);
 		} );
 
 		// Documents follow the same ladder (Proposal 164 §164.4.2): the worker
@@ -405,7 +478,106 @@ class NvoosServiceProvider extends ServiceProvider {
 		$this->app->bind( QueueClientInterface::class, QueueClient::class );
 		$this->app->bind( AuthProviderInterface::class, AuthProvider::class );
 		$this->app->bind( ContentStoreInterface::class, ContentStore::class );
+
+		// The catalog is the destination of record for a WooCommerce → Laravel
+		// migration (Proposal 164 section 164.114). Bound unconditionally because
+		// the product tools declare the capability rather than probing for it: a
+		// missing binding must fail at construction, not midway through a run.
+		$this->app->bind( ProductCatalogInterface::class, ProductCatalog::class );
+
+		// Orders are the second bound commerce contract (Proposal 164 section
+		// 164.174). Bound alongside the catalogue for the same reason: the order
+		// tools declare the capability rather than probing for it, so a missing
+		// binding must fail at construction rather than midway through a run.
+		$this->app->bind( OrderStoreInterface::class, OrderStore::class );
+		$this->app->bind( CustomerDirectoryInterface::class, CustomerDirectory::class );
+
 		$this->app->bind( SchemaStoreInterface::class, SchemaStore::class );
+
+		// Scoped database access (Proposal 167).
+		//
+		// Bound whenever the kernel is installed — `nvoos/database-kernel` is a path
+		// dependency of this package, but a host may swap it out. The guard probes
+		// the kernel first: `class_exists()` on the port itself would fatal while
+		// loading a class whose parent is missing, which is a crash rather than a
+		// skip.
+		//
+		// **Construction is not gated on `oos.database.enabled`.** The readiness
+		// manifest is shared across hosts and its eleven `db_*` rows say `ready`,
+		// which means every host reading it must be able to build the tools. A
+		// toggle read at container-binding time cannot deliver that, for two
+		// reasons: a provider's `register()` runs before a Laravel app's runtime
+		// settings are known (and before Testbench's `defineEnvironment()`), and a
+		// host that flips the toggle at runtime would silently disagree with the
+		// manifest. So the toggle gates *what the port can see*, not whether the
+		// port exists: disabled means an empty connection set, and every call
+		// refuses with `db_not_configured`. That is fail-closed, honest, and
+		// observable — instead of a `ready` row that the container cannot build.
+		//
+		// `scoped()` because the port must be bound to a principal before it will
+		// read, and the principal is per request. `for_principal()` clones, so the
+		// shared instance is never mutated. A request with no authenticated user
+		// resolves to an unbound port, which refuses every read with
+		// `db_scope_not_allowed` — the fail-closed behaviour we want, rather than
+		// an exception at boot.
+		if ( class_exists( \Nvoos\Database\Domain\Service\Database\PdoExecutor::class ) ) {
+			// The audit trail is the append-only ledger, always. It used to be a
+			// choice between this and a PSR-3 line, but a write-only sink made
+			// `db_audit_tail` conditionally buildable — and a readiness row is
+			// either true in the default container or it is not. The migration
+			// (`2026_01_01_000011_…`) ships with the package, so enabling the
+			// toolkit means running `artisan migrate`, which is the normal step.
+			$app       = $this->app;
+			$auditSink = new TableAuditLog(
+				static fn (): \PDO => $app['db']->connection()->getPdo(),
+				(string) $this->app['config']->get( 'oos.database.audit.table', TableAuditLog::TABLE ),
+				static function ( \Throwable $error ) use ( $app ): void {
+					// Scrubbed before it reaches the log: a driver message can quote
+					// the statement, and the statement is an audit artefact.
+					$app['log']->warning(
+						'oos.database.audit_write_failed',
+						array( 'detail' => ( new ScopeRedactor() )->scrub_detail( $error->getMessage() ) ),
+					);
+				},
+			);
+
+			$this->app->instance( AuditReaderInterface::class, $auditSink );
+
+			$this->app->scoped( DatabaseQueryInterface::class, function ( $app ) use ( $auditSink ) {
+				// Read at resolution time, not at binding time: config files are
+				// loaded before providers register, but a host's runtime settings
+				// and a test harness's environment are not. Disabled means no
+				// connections, which the port refuses with `db_not_configured`.
+				$config = (bool) $app['config']->get( 'oos.database.enabled', false )
+					? (array) $app['config']->get( 'oos.database', array() )
+					: array();
+
+				$port = PdoDatabaseConnection::build(
+					$config,
+					null,
+					static function ( array $record ) use ( $app ): void {
+						$app['log']->info( 'nvoos.database', $record );
+					},
+					null,
+					$auditSink,
+				);
+
+				if ( ! $app['auth']->check() ) {
+					return $port;
+				}
+
+				return $port->for_principal(
+					new PrincipalRef( PrincipalRef::USER, (string) $app['auth']->id() ),
+				);
+			} );
+
+			// The privilege probe, for `db_test_connection`. Same kernel-probing
+			// guard as the port: binding it when `nvoos/database-kernel` is absent
+			// would make the class unresolvable and take the boot with it.
+			$this->app->bind( ConnectionProbeInterface::class, static function () {
+				return new PdoProbe( new PdoConnectionFactory() );
+			} );
+		}
 		// The profession catalogue's tenant tier (Proposal 149 §170). The base is
 		// code-owned reference data; this is the half `save_profession` writes.
 		//
@@ -454,6 +626,34 @@ class NvoosServiceProvider extends ServiceProvider {
 				);
 			}
 		);
+		// GTmetrix needs no token exchange: the API key is the credential, read
+		// from the settings store on every call, so the singleton exists only to
+		// keep the base URL override in one place. The key uses the same provider
+		// slug as the WordPress toolkit (`gtmetrix`), so a migrated install keeps
+		// its key.
+		$this->app->singleton(
+			GtmetrixClientInterface::class,
+			static function ( $app ) {
+				return new GtmetrixClient(
+					$app->make( SettingsStoreInterface::class ),
+					$app->make( HttpClientInterface::class ),
+				);
+			}
+		);
+		// Google Calendar resolves its own credentials from the `google_calendar`
+		// settings block, so the client holds no OAuth state of its own: the
+		// access token is refreshed once per instance and never persisted. One
+		// settings connection per site, as in WordPress's documented `settings`
+		// path; a named Remote Sites connection is refused by the tool.
+		$this->app->singleton(
+			GoogleCalendarClientInterface::class,
+			static function ( $app ) {
+				return new GoogleCalendarClient(
+					$app->make( SettingsStoreInterface::class ),
+					$app->make( HttpClientInterface::class ),
+				);
+			}
+		);
 		$this->app->bind( TranscriptStoreInterface::class, TranscriptStore::class );
 		$this->app->bind( MemoryStoreInterface::class, MemoryStore::class );
 		$this->app->bind( SessionLogStoreInterface::class, SessionLogStore::class );
@@ -492,6 +692,45 @@ class NvoosServiceProvider extends ServiceProvider {
 			return new JsonPaperStore( $root );
 		} );
 
+		// Autonomous orchestration state (Proposal 164 section 164.78). Sessions are
+		// one JSON file per id; the call log is one append-only JSON-lines file per
+		// id. Both are framework-agnostic stores, so these bindings only decide
+		// where the roots live — the loop tools never see a storage path.
+		$this->app->singleton( AutonomousSessionStoreInterface::class, function ( $app ) {
+			$root = (string) ( $app['config']->get( 'oos.autonomous_sessions_root' ) ?? '' );
+
+			if ( '' === trim( $root ) ) {
+				$root = $app->storagePath( 'autonomous-sessions' );
+			}
+
+			return new JsonAutonomousSessionStore( $root );
+		} );
+
+		$this->app->singleton( ExecutionHistoryStoreInterface::class, function ( $app ) {
+			$root = (string) ( $app['config']->get( 'oos.execution_history_root' ) ?? '' );
+
+			if ( '' === trim( $root ) ) {
+				$root = $app->storagePath( 'execution-history' );
+			}
+
+			return new JsonExecutionHistoryStore( $root );
+		} );
+
+		// Pro Schedule definitions, run history and result envelopes (Proposal 164
+		// section 164.80). One JSON file per schedule id holds all three arrays; the
+		// binding therefore only decides where the root lives. A host runner that
+		// records runs can implement ScheduleStoreInterface instead and keep this
+		// off the filesystem without touching a tool.
+		$this->app->singleton( ScheduleStoreInterface::class, function ( $app ) {
+			$root = (string) ( $app['config']->get( 'oos.schedules_root' ) ?? '' );
+
+			if ( '' === trim( $root ) ) {
+				$root = $app->storagePath( 'schedules' );
+			}
+
+			return new JsonScheduleStore( $root );
+		} );
+
 		// OKF bundles — one directory per bundle under a configured base (Proposal 164
 		// section 164.50). The locator maps a bundle name to a root; the engine's
 		// reader and writer take it from there, so this binding is only about where
@@ -514,6 +753,16 @@ class NvoosServiceProvider extends ServiceProvider {
 			$app->make( EventDispatcherInterface::class ),
 			$app->make( ErrorFactoryInterface::class ),
 		) );
+
+		// The resolver is the registry: one singleton, so a tool that delegates at
+		// execute time sees every tool the boot-time registrar added after it was
+		// constructed. `unified_channel_broadcast` is the tool that needs this.
+		// `bindIf`, not `bind`: a host that narrows the fan-out by binding
+		// ToolScope keeps its choice instead of being overwritten at boot.
+		$this->app->bindIf(
+			ToolResolverInterface::class,
+			static fn ( $app ) => $app->make( ToolRegistry::class ),
+		);
 
 		// Readiness decisions — the manifest is the registration policy.
 		$this->app->singleton( ToolReadiness::class, static fn (): ToolReadiness => new ToolReadiness() );

@@ -77,6 +77,34 @@ retire). Full context: `docs/project/proposals/092-astro-storefront-layer-propos
 - Tests: `tests/phpunit/REST/TestWooProductSource.php` (10 tests — skipped
   when Woo is absent, e.g. the WP 7.1 matrix env).
 
+## Form submissions (Proposal 138 bridge mode, 2026-11-29)
+
+- **Bridge route:** `POST /nvoos-commerce/v1/forms/submit` (plus the
+  `funiq/v1` alias) — public by design, gated by the origin allowlist, a
+  per-IP rate limit (5/10 min), honeypot + timestamp, optional Turnstile
+  (action `nvoos_astro_form`, hostname pinned), and server-side
+  sanitization. It stores a **private `nvoos_submission`** entry and
+  optionally emails the site; it does NOT dispatch to JFB/Elementor (the
+  Forge Bridge owns that path for forge-generated forms).
+- **Storage surface:** the CPT is `show_ui` under the **Astro CMS** menu
+  (list columns + read-only details meta box), `show_in_rest => false`,
+  `create_posts => do_not_allow`; `uninstall.php` removes entries + options.
+- **Settings:** `Astro Bridge → Settings → Form submissions`
+  (`nvoos_bridge_forms_enabled|origins|notify_email|captcha_*`). Empty
+  origins fall back to the public site origin + WP origin; an empty saved
+  notification address disables email (a missing option falls back to
+  `admin_email`).
+- **Storefront switch:** `NVOOS_FORMS_BRIDGE_URL` (REST base) turns on
+  bridge mode in `src/pages/forms/submit.ts`; `NVOOS_FORMS_BRIDGE_ORIGIN`
+  supplies the provenance header. A successful bridge delivery skips
+  direct mail; a failure falls back to the provider API only when
+  `MAIL_*` + the provider secret are configured. The client is
+  `src/lib/forms-bridge.ts` (not vendored — storefront-specific).
+- **Tests:** `addons/nvoos-astro-bridge/tests/phpunit/REST/TestFormsController.php`
+  (gates, storage, idempotency window, no-JS redirect/guard, captcha,
+  notification) + `examples/nvoos-astro-velocity/tests/unit/forms-bridge.test.ts`
+  (endpoint normalization, envelope mapping, headers).
+
 ## Dev loop (hermetic — no live site needed)
 
 ```bash

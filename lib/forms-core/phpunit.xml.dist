@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Package-level test config for nvoos/forms-core.
+
+  Deliberately independent of the monorepo's WordPress suite: this package is
+  framework-agnostic, and the whole point of the extraction (Proposal 171) is
+  that the ladder can be decided without a WordPress host. If a test in here
+  ever needs ABSPATH, the domain-purity gate is telling the truth and the code
+  under test belongs in an adapter, not in this package.
+
+  Run:  vendor/bin/phpunit -c lib/forms-core/phpunit.xml.dist
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../../vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+         cacheDirectory=".phpunit.cache"
+         failOnWarning="true"
+         failOnRisky="true">
+
+    <testsuites>
+        <testsuite name="forms-core">
+            <directory suffix="Test.php">tests</directory>
+        </testsuite>
+    </testsuites>
+
+    <source>
+        <include>
+            <directory suffix=".php">src</directory>
+        </include>
+    </source>
+
+    <php>
+        <ini name="error_reporting" value="-1"/>
+        <ini name="display_errors" value="1"/>
+    </php>
+</phpunit>

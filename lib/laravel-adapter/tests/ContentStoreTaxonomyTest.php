@@ -9,7 +9,7 @@
  *
  * @package Nvoos\Laravel\Tests
  * @since   1.4.0
- * @license MIT
+ * @license Proprietary
  */
 
 declare(strict_types=1);

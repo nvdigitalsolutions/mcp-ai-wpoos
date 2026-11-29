@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Pro plugin constants.
 if ( ! defined( 'WP_MCP_AI_PRO_VERSION' ) ) {
-	define( 'WP_MCP_AI_PRO_VERSION', '1.2.24' );
+	define( 'WP_MCP_AI_PRO_VERSION', '1.2.25' );
 }
 if ( ! defined( 'WP_MCP_AI_PRO_FILE' ) ) {
 	define( 'WP_MCP_AI_PRO_FILE', __FILE__ );
@@ -911,6 +911,7 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 			'WP_MCP_AI_Pro_Tool_Get_Drive_File'            => WP_MCP_AI_PRO_PATH . 'includes/tools/google-workspace/class-wp-mcp-ai-pro-tool-get-drive-file.php',
 			'WP_MCP_AI_Pro_Tool_List_Drive_Connections'    => WP_MCP_AI_PRO_PATH . 'includes/tools/google-workspace/class-wp-mcp-ai-pro-tool-list-drive-connections.php',
 			'WP_MCP_AI_Pro_Tool_Send_Mailjet_Email'        => WP_MCP_AI_PRO_PATH . 'includes/tools/email-marketing/class-wp-mcp-ai-pro-tool-send-mailjet-email.php',
+			'WP_MCP_AI_Pro_Tool_List_Mailjet_Connections'  => WP_MCP_AI_PRO_PATH . 'includes/tools/email-marketing/class-wp-mcp-ai-pro-tool-list-mailjet-connections.php',
 			'WP_MCP_AI_Pro_Tool_Send_Brevo_Email'          => WP_MCP_AI_PRO_PATH . 'includes/tools/email-marketing/class-wp-mcp-ai-pro-tool-send-brevo-email.php',
 			'WP_MCP_AI_Pro_Tool_Manage_Brevo_Contacts'     => WP_MCP_AI_PRO_PATH . 'includes/tools/email-marketing/class-wp-mcp-ai-pro-tool-manage-brevo-contacts.php',
 			'WP_MCP_AI_Pro_Tool_Get_Brevo_Statistics'      => WP_MCP_AI_PRO_PATH . 'includes/tools/email-marketing/class-wp-mcp-ai-pro-tool-get-brevo-statistics.php',
@@ -1769,6 +1770,38 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				'WP_MCP_AI_Tool_Create_Custom_Report'     => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-create-custom-report.php',
 			);
 			$pro_tools               = array_merge( $pro_tools, $analytics_toolkit_tools );
+		}
+
+		// Add Database Toolkit tools if enabled (Proposal 167). Read tools are
+		// default-on with the toolkit; the two write tools require their own
+		// setting, so a site that never opted in has no write tool at all.
+		if (
+			! empty( $settings['enable_database_toolkit'] )
+			&& class_exists( 'WP_MCP_AI_Db_Runtime' )
+			&& WP_MCP_AI_Db_Runtime::load()
+		) {
+			require_once WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-database-tool-base.php';
+
+			$database_toolkit_tools = array(
+				'WP_MCP_AI_Tool_Db_List_Connections' => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-list-connections.php',
+				'WP_MCP_AI_Tool_Db_Describe'         => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-describe.php',
+				'WP_MCP_AI_Tool_Db_Profile_Table'    => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-profile-table.php',
+				'WP_MCP_AI_Tool_Db_Explain'          => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-explain.php',
+				'WP_MCP_AI_Tool_Db_Select'           => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-select.php',
+				'WP_MCP_AI_Tool_Db_Aggregate'        => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-aggregate.php',
+				'WP_MCP_AI_Tool_Db_Search'           => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-search.php',
+				'WP_MCP_AI_Tool_Db_Query'            => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-query.php',
+				'WP_MCP_AI_Tool_Db_Export'           => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-export.php',
+				'WP_MCP_AI_Tool_Db_Test_Connection'  => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-test-connection.php',
+				'WP_MCP_AI_Tool_Db_Audit_Tail'       => WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-audit-tail.php',
+			);
+
+			if ( ! empty( $settings['enable_database_writes'] ) ) {
+				$database_toolkit_tools['WP_MCP_AI_Tool_Db_Propose_Write'] = WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-propose-write.php';
+				$database_toolkit_tools['WP_MCP_AI_Tool_Db_Apply_Write']   = WP_MCP_AI_PRO_PATH . 'includes/tools/database/class-wp-mcp-ai-tool-db-apply-write.php';
+			}
+
+			$pro_tools = array_merge( $pro_tools, $database_toolkit_tools );
 		}
 
 		// Add Multi-language Content Toolkit tools if enabled (Phase 5 - New Pro Toolkits).

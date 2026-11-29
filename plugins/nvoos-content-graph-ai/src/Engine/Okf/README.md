@@ -17,7 +17,7 @@ fold into `nvoos-content-graph-ai` under the `Engine\` namespace).
 | | |
 |---|---|
 | **Distribution** | AI addon (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Loaded by** | `NvoosContentGraphAi\Plugin::registerEngine()` → `OkfBootstrap::register()` — standalone-only (`! defined('WP_MCP_AI_PATH')`); the base loader (`includes/bootstrap/loader.php` → `okf-init.php`) owns the same tool registration + generator hooks monolith |
 | **Optional dependencies** | None (pure-PHP YAML parser for OKF's minimal frontmatter subset); the base `WP_MCP_AI\Filesystem\WP_MCP_AI_Filesystem_Service` for atomic I/O when available (monolith-only) |
 

@@ -1969,13 +1969,19 @@ body:has(.motion-toggle input:checked) .design-sections [data-section-id] * {
  * virtuallyjamaica's contact band is top-aligned under its own 130px padding,
  * and centring it moved the copy 151px below the source. */
 .ds-section-wrap--centered {
+	/* `safe` falls back to `start` when the band's content is TALLER than its
+	 * measured floor, so a band that outgrows its height never clips its own
+	 * top edge (the pre-`safe` rule centred the overflow and cut the first
+	 * line in half). Browsers without `safe` keep the plain `center` above. */
 	justify-content: center;
+	justify-content: safe center;
 }
 
 .ds-section-wrap--centered > .post-body.ds-section {
 	/* The raw builder path: `.post-body` fills the wrap (flex: 1), so the band
 	 * must be centred inside IT. */
 	justify-content: center;
+	justify-content: safe center;
 }
 
 /* The centring CHAIN. Both properties here INHERIT-or-descend, so the height

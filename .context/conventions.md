@@ -1,26 +1,29 @@
 # NV oOS Coding Conventions
 
 > **GSD Context File** — Load this at the start of every AI development session.
-> Keep this file under 500 lines. Last reviewed: November 2026 (v1.2.24).
+> Keep this file under 500 lines. Last reviewed: November 2026 (v1.2.25).
 
 ---
 
 ## PHP Compatibility Requirements
 
-NV oOS has **one PHP floor: 8.1**. The base plugin, the Pro addon, and every
-`lib/*` package share the same minimum version.
+NV oOS has **two PHP floors**: the WordPress plugin (base + Pro) runs on
+**PHP 8.1**, while the framework-agnostic engine packages in `lib/*` require
+**PHP 8.2** (they use `readonly` classes). On an 8.1 host the plugin loads and
+the OOS engine is skipped by the bridge guard (`PHP_VERSION_ID < 80200`).
 
 | Distribution | Minimum PHP | Notes |
 |-------------|-------------|-----|
-| **Base plugin** (`includes/`, `mcp-ai-wpoos.php`) | **PHP 8.1+** | WordPress.org compatible; matches the Pro and `lib/*` floors |
+| **Base plugin** (`includes/`, `mcp-ai-wpoos.php`) | **PHP 8.1+** | WordPress.org compatible; the OOS engine is opt-in and gated at 8.2 |
 | **Pro addon** (`addons/pro/`) | **PHP 8.1+** | Uses enums, fibers, `readonly` properties, named args, intersection types |
-| **`lib/*` packages** | **PHP 8.1+** | `nvoos/core`, `nvoos/wordpress-adapter`, and the Laravel/Craft adapters |
+| **`lib/*` packages** | **PHP 8.2+** | `nvoos/core`, `nvoos/wordpress-adapter`, and the Laravel/Craft adapters |
 
 ### Practical Rules
 
 - **All plugin code** may use PHP 8.1+ features: enums, `readonly` properties, union types `int|string`, named arguments, `never`, first-class callable syntax, intersection types.
+- **`lib/*` code** may use PHP 8.2+ features (`readonly` classes, DNF types); it is never loaded on 8.1.
 - The `composer run lint:compat` check covers **PHP 8.1–8.4** and is the gate that stops regressions to 7.4-era syntax.
-- **Next floor:** 8.1's own security support ended 2025-12-31. Treat **8.2** as the recommended runtime and the next floor candidate; CI already runs 8.2 and the compat gate accepts up to 8.4.
+- **Next floor:** 8.1's own security support ended 2025-12-31. Treat **8.2** as the recommended runtime and the plugin's next floor candidate; `lib/*` already requires it. CI runs 8.2 and the compat gate accepts up to 8.4.
 - `CONTRIBUTING.md` asks contributors to have **PHP 8.1+** locally; CI runs PHP 8.2.
 - When writing a PRD/Architecture Spec, the "Compatibility" field reads **PHP 8.1+**.
 

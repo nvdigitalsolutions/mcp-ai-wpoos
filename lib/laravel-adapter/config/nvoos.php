@@ -84,6 +84,16 @@ return array(
 		'timeout' => (int) env( 'NVOOS_MEDIA_WORKER_TIMEOUT', 3 ),
 		// Per-image optimisation is a real Sharp pipeline, not a probe.
 		'optimize_timeout' => (int) env( 'NVOOS_MEDIA_WORKER_OPTIMIZE_TIMEOUT', 60 ),
+		// Composition sends two images to a model provider, which is slower than
+		// any Sharp pipeline; it is allowed longer than the edit default.
+		'compose_timeout' => (int) env( 'NVOOS_MEDIA_WORKER_COMPOSE_TIMEOUT', 180 ),
+		// A generation may download a provider-hosted image after the model
+		// answers (OpenAI returns a URL), so the budget covers both hops.
+		'generate_timeout' => (int) env( 'NVOOS_MEDIA_WORKER_GENERATE_TIMEOUT', 180 ),
+		// Video is two operations: submission is one quick HTTP call because the
+		// adapter sends wait false, and each poll is another.
+		'video_submit_timeout' => (int) env( 'NVOOS_MEDIA_WORKER_VIDEO_SUBMIT_TIMEOUT', 120 ),
+		'video_status_timeout' => (int) env( 'NVOOS_MEDIA_WORKER_VIDEO_STATUS_TIMEOUT', 30 ),
 		// Cron expression for the nightly sweep; empty disables it. The
 		// schedule is registered in `bootstrap/app.php` only when this is a
 		// valid expression, so an empty value schedules nothing.
@@ -1005,6 +1015,32 @@ return array(
 
 	/*
 	|--------------------------------------------------------------------------
+	| Autonomous orchestration state
+	|--------------------------------------------------------------------------
+	|
+	| The loop tools share a session record and an append-only call log
+	| (Proposal 164 section 164.78): one JSON file per session id, and one
+	| JSON-lines file per session id for the calls. Null means
+	| `storage_path('autonomous-sessions')` and `storage_path('execution-history')`.
+	|
+	*/
+	'autonomous_sessions_root' => env( 'NVOOS_AUTONOMOUS_SESSIONS_ROOT' ),
+	'execution_history_root'   => env( 'NVOOS_EXECUTION_HISTORY_ROOT' ),
+
+	/*
+	|--------------------------------------------------------------------------
+	| Pro Schedules Root
+	|--------------------------------------------------------------------------
+	|
+	| The scheduler tools keep definitions, run history and result envelopes
+	| in one JSON file per schedule id (Proposal 164 section 164.80). Null
+	| means `storage_path('schedules')`.
+	|
+	*/
+	'schedules_root' => env( 'NVOOS_SCHEDULES_ROOT' ),
+
+	/*
+	|--------------------------------------------------------------------------
 	| Console Feature Map
 	|--------------------------------------------------------------------------
 	|
@@ -1154,5 +1190,90 @@ return array(
 	|
 	*/
 	'mesh_api_key' => env( 'NVOOS_MESH_API_KEY', '' ),
+
+	/*
+	|--------------------------------------------------------------------------
+	| Scoped database access (Proposal 167)
+	|--------------------------------------------------------------------------
+	|
+	| Off by default. A scope is a grant: which connection, which relations,
+	| which columns, which tiers, and which principals. An assistant never
+	| chooses any of that — at most it names a scope id, and the executor
+	| refuses when the calling principal does not hold it.
+	|
+	| The read guarantee does not depend on this file: a read runs inside
+	| BEGIN READ ONLY, on prepared statements, against the role named in
+	| `username`. Point that at a SELECT-only role; a read scope is refused
+	| on a connection whose probe says the role can write.
+	|
+	| The write path and raw SQL are separate grants (`propose_write`,
+	| `apply_write`, `raw_sql`) and stay off unless a scope names the tier.
+	| The Laravel runtime has no approval surface, so the two-phase write
+	| path remains WordPress-only.
+	|
+	*/
+	'database' => array(
+		'enabled'       => (bool) env( 'NVOOS_DATABASE_ENABLED', false ),
+
+		// HMAC key for keyset cursors. Rotating it invalidates outstanding cursors.
+		'cursor_secret' => env( 'NVOOS_DATABASE_CURSOR_SECRET', env( 'APP_KEY', 'nvoos-database-cursor' ) ),
+
+		'connections'   => array(
+			// 'reporting' => array(
+			// 'label'    => 'Reporting',
+			// 'engine'   => 'pgsql',
+			// 'host'     => env( 'NVOOS_DB_REPORTING_HOST', '127.0.0.1' ),
+			// 'port'     => 5432,
+			// 'database' => 'reporting',
+			// 'username' => env( 'NVOOS_DB_REPORTING_USER' ),
+			// 'password' => env( 'NVOOS_DB_REPORTING_PASSWORD' ),
+			// 'sslmode'  => 'require',
+			// 'role'     => 'nvoos_reader',
+			// ),
+		),
+
+		'scopes'        => array(
+			// 'analyst' => array(
+			// 'label'      => 'Analyst',
+			// 'connection' => 'reporting',
+			// 'schemas'    => array( 'reporting' ),
+			// 'tables'     => array( 'reporting.orders', 'reporting.customers' ),
+			// 'columns'    => array(
+			// 'reporting.customers' => array(
+			// 'sensitive'  => array( 'email' ),
+			// 'searchable' => array( 'name' ),
+			// ),
+			// ),
+			// 'row_filter' => array(
+			// array(
+			// 'relation'   => 'reporting.orders',
+			// 'column'     => 'tenant_id',
+			// 'op'         => 'eq',
+			// 'value_from' => 'scope_tenant',
+			// ),
+			// ),
+			// 'tiers'      => array( 'metadata', 'read' ),
+			// 'limits'     => array( 'max_rows' => 500, 'timeout_ms' => 5000 ),
+			// 'principals' => array( 'assistant:12', 'user:*' ),
+			// ),
+		),
+
+		'write_path'    => false,
+		'raw_sql'       => false,
+
+		/*
+		 * Where the audit trail lives.
+		 *
+		 * The append-only `oos_database_audit` ledger (package migration
+		 * 2026_01_01_000011). Always bound: a readiness row is either true in
+		 * the default container or it is not, so `db_audit_tail` must be
+		 * constructible whether or not the toolkit has a connection. Nothing is
+		 * pruned by the library: bounding the table by `ts` is the operator's
+		 * decision, which is what an audit trail requires.
+		 */
+		'audit'         => array(
+			'table' => env( 'NVOOS_DATABASE_AUDIT_TABLE', 'oos_database_audit' ),
+		),
+	),
 
 );

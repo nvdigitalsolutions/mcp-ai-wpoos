@@ -59,6 +59,21 @@ foreach ( $promocode_ids as $promocode_id ) {
 }
 
 // ---------------------------------------------------------------------------
+// Remove all nvoos_submission posts (Proposal 138 bridge mode).
+// ---------------------------------------------------------------------------
+$submission_ids = get_posts(
+	array(
+		'post_type'      => 'nvoos_submission',
+		'post_status'    => 'any',
+		'posts_per_page' => -1,
+		'fields'         => 'ids',
+	)
+);
+foreach ( $submission_ids as $submission_id ) {
+	wp_delete_post( $submission_id, true );
+}
+
+// ---------------------------------------------------------------------------
 // Remove taxonomy terms.
 // ---------------------------------------------------------------------------
 $taxonomies = array(
@@ -88,6 +103,13 @@ foreach ( $taxonomies as $taxonomy_slug ) {
 // ---------------------------------------------------------------------------
 delete_option( 'funiq_banner' );
 delete_option( 'funiq_carousel' );
+delete_option( 'nvoos_bridge_forms_enabled' );
+delete_option( 'nvoos_bridge_forms_origins' );
+delete_option( 'nvoos_bridge_forms_notify_email' );
+delete_option( 'nvoos_bridge_forms_captcha_provider' );
+delete_option( 'nvoos_bridge_forms_captcha_site_key' );
+delete_option( 'nvoos_bridge_forms_captcha_secret' );
+delete_option( 'nvoos_bridge_forms_trusted_proxies' );
 
 // ---------------------------------------------------------------------------
 // Remove capabilities from roles (both the current and legacy-brand slugs).

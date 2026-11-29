@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-test-suite
-description: "Repair and triage guide for the NV oOS PHPUnit suite: Docker test environment (incl. cross-worktree one-off runners), CI log triage, and 89 recurring root-cause patterns (hook resets, singleton interference, WP_Error envelope drift, coverage-manifest drift, static-registry leaks, fallback-autoloader masking, queue-worker failure contracts). Covers the cluster-by-cluster PR workflow and validation gates. Use when fixing failing PHPUnit tests, triaging CI logs, repairing test drift, deciding between a production fix and a test fix, or starting a new fix cluster."
+description: "Repair and triage guide for the NV oOS PHPUnit suite: Docker test environment (incl. cross-worktree one-off runners), CI log triage, and 89 recurring root-cause patterns (hook resets, singleton interference, WP_Error envelope drift, coverage-manifest drift, static-registry leaks, fallback-autoloader masking, queue-worker failure contracts). Use when fixing failing PHPUnit tests, triaging CI logs, repairing test drift, deciding between a production fix and a test fix, or starting a new fix cluster."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
@@ -135,6 +135,10 @@ Rules:
   PHPUnit's default suffix, not the suite's configured suffix, and prints
   `No tests executed!`. Pass the shell-expanded files
   (`tests/<area>/test-*.php`) or add `--test-suffix .php`.
+- **Vendor may be production-only.** `Class "PHPUnit\TextUI\Application" not
+  found` from `vendor/bin/phpunit` means the tree was installed with
+  `--no-dev`. Run `composer install --dev` before debugging discovery; the
+  binary can exist while the autoloader does not list PHPUnit.
 - **Fresh `oos-wp` with an empty core volume.** If the container is healthy but
   `/var/www/html/wp-load.php` is missing (the bind-mounted plugin creates
   `wp-content/` before core is copied), seed the shared volume:
@@ -1469,6 +1473,16 @@ Moved to `reference/shell-harness-pitfalls.md` (PTY output interleaving,
 unstaged-`.gitattributes` trap - the false failures from the 2026-11-08
 packaging session).
 
+## Database test design (index assertions, race harnesses)
+
+Moved to `reference/database-test-design.md`. The traps that make a database
+test pass while proving nothing: `EXPLAIN` on a near-empty table reports
+`key=NULL` (seed 2,000 rows + `ANALYZE TABLE`; assert `key` **and**
+`possible_keys`, never `type` — MariaDB appends `|filter`), the harness
+rewriting `CREATE TABLE` to a per-connection `TEMPORARY` table (kills
+two-connection race tests: `suspend_temporary_table_rewrite()`), and
+`rows_affected` returning 0 on an identical-value `UPDATE`.
+
 ## Enumerating the suite
 
 Canonical scan dirs: `tests`, `addons/pro/tests`,
@@ -1483,6 +1497,17 @@ and `addons/pro/tests/class-wp-mcp-ai-media-toolkit-stub.php`.
 Batched runs sort the remaining files alphabetically and resume from a
 suffix index (chunk manifests list files, they are not inputs).
 
+**On Docker Desktop the enumeration itself is unreliable.** A Windows host
+bind mount makes `RecursiveDirectoryIterator` — which PHPUnit uses to walk
+`<directory>` — return a partial listing of large directories: measured 653 of
+1,252 entries for `tests/`, so ~1,200 files were skipped while PHPUnit exited
+0. `scandir`/`glob`/`readdir` are unaffected, and `tests/bootstrap.php` now
+compares the two counts and warns (fatal under
+`WP_MCP_AI_TESTS_STRICT_DISCOVERY=1`, which CI sets). Measurements,
+workarounds, and the two other scripts that inherit it:
+`reference/test-environments.md` → "Discovery is silently truncated on a
+Docker Desktop bind mount".
+
 ## Cluster state board
 
 Moved to `reference/cluster-state-board.md` (the merged-cluster PR ledger).
@@ -1495,6 +1520,9 @@ Moved to `reference/cluster-state-board.md` (the merged-cluster PR ledger).
 - Per-toolkit hardening audit loop: `.agents/skills/mcp-ai-wpoos-toolkit-audit/SKILL.md`
 - **WPCS/phpcs sweep playbook** (budget arithmetic, the `phpcbf` trap,
   structural edit recipes, Windows/MSYS notes): `reference/wpcs-sweep.md`
+- **Database test design** (EXPLAIN seeding rules, TEMPORARY-table rewrite,
+  affected-rows verdicts, the `bin/check-db-charset.php` gate):
+  `reference/database-test-design.md`
 - **ID-handoff contract suites (permanent CI infrastructure):**
   `tests/test-tool-id-handoff-contract.php` (L1 honesty — checks
   `tests/fixtures/tool-contract-manifest.php` against the live registry in

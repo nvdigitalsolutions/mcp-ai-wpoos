@@ -2118,6 +2118,17 @@ export interface ForgeMark {
 	 * measured, so the template default applies. */
 	centered?: boolean;
 	/**
+	 * The band's BLOCK-axis alignment inside its measured height.
+	 *
+	 * Separate from `centered`, which is the ACROSS axis and pins the block axis
+	 * to `flex-start` for a non-full-height band. A band captured with a
+	 * `min-height` floor but top-aligned content renders all the leftover height
+	 * as dead space under the copy; `center` distributes it evenly. Emitted as
+	 * `justify-content: safe center`, so a band whose content OUTGROWS the floor
+	 * stays start-aligned instead of clipping its own first line.
+	 */
+	valign?: 'start' | 'center';
+	/**
 	 * The band's typography facts — a per-heading-level map plus the body
 	 * paragraph, measured by `analyze --geometry` (`SiteProfile.bandFacts`).
 	 * A pin here wins over the measurement, which is how an operator corrects a
@@ -2143,6 +2154,24 @@ export interface ForgeMark {
 	 * the generated section theme.
 	 */
 	elements?: ForgeBandElement[];
+	/**
+	 * Operator PIN over the measured box facts, keyed by class name.
+	 *
+	 * `bandFacts.box` re-states the source's computed padding/margin verbatim.
+	 * This map merges OVER it, so a band whose measured box is technically
+	 * faithful but visually wrong (a full-bleed panel whose copy sits flush
+	 * against the lane edge, an inline `background-size` a media query must
+	 * this band may be corrected without touching the measurement.
+	 */
+	box?: BandBoxFacts;
+	/**
+	 * Operator PIN over the measured ROW layout (`bandFacts.rowLayout`).
+	 *
+	 * Replaces the measurement wholesale, so a pin must state `direction`. The
+	 * case it exists for is `align`: a panel row whose lanes must share one
+	 * height states `stretch` where the source computed `start`.
+	 */
+	rowLayout?: BandRowLayoutFacts;
 	/**
 	 * The band's measured interaction states (hover / focus / focus-visible /
 	 * active), per control signature — measured by `analyze --geometry`
@@ -2326,6 +2355,16 @@ export interface ForgeSectionColumn {
 	bgColor?: string;
 	/** The column's own background PHOTO (the panel-like column with no copy). */
 	bgImage?: string;
+	/**
+	 * How a declared lane PHOTO fits its panel.
+	 *
+	 * A lane photo is an authored asset for a panel, so `cover` is the default:
+	 * the geometry measured the SOURCE's computed `background-size`, which for a
+	 * builder that never set one is `auto` — and `auto` tiles a 1080px photo
+	 * inside a 429px lane (virtuallysrilanka's services band showed one corner
+	 * of the illustration). `auto` stays available for a genuine tiled texture.
+	 */
+	bgFit?: 'cover' | 'contain' | 'auto';
 	/** The ink this lane's `bgColor` needs to stay readable (`inkForSurface`). */
 	ink?: string;
 }

@@ -164,3 +164,44 @@ Each slice appends an addendum to proposal 164 with: what shipped, the
 WordPress and why, and what is still open **with the reason**. A count without
 a measurement is a claim; the proposal's measurement blocks are what later
 passes verify instead of trusting the tracker prose.
+
+## The 1.2.25 wave (measured)
+
+| Family | New `lib/core` tool classes | State after the wave |
+|---|---:|---|
+| Cloudways | 55 in-window | **60/60 — family closes** |
+| Regulatory | 50 | product master, registration lifecycle, documents, validation, INCI/HS, compliance, expiry, forecast, reports, submission pack, workflow rules, notifications, requirements, timeline |
+| Chat channels | 59 | Discord, Slack, Telegram, WhatsApp, Messenger, Google Chat, Microsoft Graph, Twitter/X, Apple/iCloud, unified broadcaster |
+| Orchestration | 39 | schedules, templates/plans, loops, research, utilities |
+| Calendar / booking | 37 | appointments, availability, events, notifications, booking links, schedule analysis, triage, service catalogue |
+| Ecommerce | 28 | WooCommerce orders/products/price/stock/bulk/analytics, sales dashboard, segments, LTV, customer directory, subject-access export; Shopify Admin + catalog, Printful, shipping, validators, product actualization |
+| GTmetrix | 27 | transport, reads, test lifecycle, score engine, WPCode emitter, pages, monitoring/alerts, page-tag manager |
+| Math | 9 | **family closes** (integrals, derivatives, simplify, matrices, truth table, logic gate, graph, solve, LaTeX render) |
+| Database | 13 | see the kernel note below |
+| F&B | 2 | audit log lands; **import deferred** with evidence |
+
+**Adapters added:** `OrderStore` (+ `NvoosOrder`/`NvoosOrderLine`),
+`ProductCatalog` (+ `NvoosProduct`/`NvoosProductVariant`) behind a new commerce
+contract, `CustomerDirectory` (spans customers, segments, LTV and the
+top-products line aggregate), a QuickBooks report reader and a scoped
+paper-store export.
+
+**Kernel placement (Proposal 167).** The database toolkit is the exception that
+proves the placement rule: its shared gate and adapters are `includes/database/`,
+its Pro kernel is `addons/pro/lib/database`, and `WP_MCP_AI_Db_Runtime` (PHP
+8.2) is the only availability gate. It is **not** `lib/core`, because a base+pro
+install ships no `lib/` directory. The `lib/core` `Tool/Database/*` classes are
+the framework-neutral wrappers; the Pro registration block is what counts toward
+the Pro total.
+
+**Media worker.** The math family runs in the sidecar (`src/routes/math.js` over
+`polynomial.js`, `integrate.js`, `graph-sample.js`, `chart-render.js`), which is
+why the worker moved **3.4.0 → 3.7.0** across #8444/#8447/#8449. Version strings
+live in four places (`package.json`, `WORKER_VERSION`, and **both**
+`src/index.js` health payloads) — #8447/#8449 missed the last two and the
+catch-up repaired them.
+
+**Counts after the wave:** plugin registry **zero diff**; Pro **+14**
+(~1,388 → ~1,402); total **~1,762**; the 317 classes above are dual-layer and
+described, not counted.
+

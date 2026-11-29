@@ -10,7 +10,7 @@
 
 namespace NvoosAstroBridge;
 
-use NvoosAstroBridge\PostTypes\{ForgeLocal, Product, Promotion, Promocode};
+use NvoosAstroBridge\PostTypes\{ForgeLocal, FormSubmission, Product, Promotion, Promocode};
 use NvoosAstroBridge\Taxonomies\{Brand, Category, Color, Status};
 use NvoosAstroBridge\REST\{
 	AuthController,
@@ -22,6 +22,7 @@ use NvoosAstroBridge\REST\{
 	CategoriesController,
 	CheckoutController,
 	ColorsController,
+	FormsController,
 	LocalController,
 	ManagersController,
 	MediaController,
@@ -36,6 +37,7 @@ use NvoosAstroBridge\REST\{
 	WooLoginController,
 };
 use NvoosAstroBridge\Admin\AdminPage;
+use NvoosAstroBridge\Admin\FormSubmissionsAdmin;
 use NvoosAstroBridge\Admin\SettingsPage;
 use NvoosAstroBridge\CLI\MigrationCommand;
 use NvoosAstroBridge\Woo\NativeCatalogMigrator;
@@ -123,6 +125,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			AdminPage::init();
 			SettingsPage::init();
+			FormSubmissionsAdmin::init();
 		}
 
 		// 5. Storefront rebuild webhook (Proposal 092 Phase 2.3 — no-ops
@@ -164,6 +167,8 @@ final class Plugin {
 		( new Promocode() )->register();
 		// Proposal 135 §D4 — CMS-authored content for managed forged sites.
 		( new ForgeLocal() )->register();
+		// Proposal 138 — the storefront's form submissions (private, admin-read).
+		( new FormSubmission() )->register();
 	}
 
 	/**
@@ -207,6 +212,7 @@ final class Plugin {
 			new PromocodesController(),
 			new BannerController(),
 			new CarouselController(),
+			new FormsController(),
 			new AuthController(),
 			new MediaController(),
 			new ManagersController(),
@@ -312,6 +318,10 @@ final class Plugin {
 		if ( false === get_option( Schema::OPTION_SHOP ) ) {
 			add_option( Schema::OPTION_SHOP, Schema::shop_defaults() );
 		}
+		if ( false === get_option( Schema::OPTION_FORMS_NOTIFY_EMAIL ) ) {
+			$admin_email = get_option( 'admin_email', '' );
+			add_option( Schema::OPTION_FORMS_NOTIFY_EMAIL, is_string( $admin_email ) && is_email( $admin_email ) ? $admin_email : '' );
+		}
 	}
 
 	// -----------------------------------------------------------------------
@@ -357,6 +367,7 @@ final class Plugin {
 		( new Promotion() )->register();
 		( new Promocode() )->register();
 		( new ForgeLocal() )->register();
+		( new FormSubmission() )->register();
 		( new Category() )->register();
 		( new Brand() )->register();
 		( new Color() )->register();
@@ -374,6 +385,10 @@ final class Plugin {
 		}
 		if ( false === get_option( Schema::OPTION_SHOP ) ) {
 			add_option( Schema::OPTION_SHOP, Schema::shop_defaults() );
+		}
+		if ( false === get_option( Schema::OPTION_FORMS_NOTIFY_EMAIL ) ) {
+			$admin_email = get_option( 'admin_email', '' );
+			add_option( Schema::OPTION_FORMS_NOTIFY_EMAIL, is_string( $admin_email ) && is_email( $admin_email ) ? $admin_email : '' );
 		}
 
 		// Add capabilities.

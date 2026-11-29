@@ -1,9 +1,17 @@
 {
     "$comment": "Declared-and-not-ported decisions for the Pro toolkits (Proposal 164 section 164.6). Read by bin/toolkit-parity.php. declined = not ported and not intended, subtracted from remaining. deferred = not ported, blocked on a named prerequisite, stays in remaining. The rationale, and the boundary against the readiness manifest's parity:declined, live in Nvoos\\Core\\Application\\Tool\\ToolkitParityDecisions.",
     "decisions": {
+        "abandoned_cart_recovery": {
+            "decision": "deferred",
+            "reason": "Finds abandoned carts and sends a recovery message. Prerequisite: a cart/session store plus the mail seam. Neither exists, and Proposal 148 defers cart to its own phase because it is a payments-adjacent surface."
+        },
         "apply_watermark_batch": {
             "decision": "declined",
             "reason": "A watermark is a per-image `edit` operation, and a batch over it is a loop a caller writes in one line; offering it as a primitive would add a slug without adding a capability. The video counterpart, apply_watermark_to_video, is already served, so nothing in the portfolio changes shape. Declined rather than deferred because no prerequisite would make it more than a loop."
+        },
+        "bank_account_sync": {
+            "decision": "deferred",
+            "reason": "Wraps Plaid: connect an account, sync transactions, list accounts, read transactions. The WordPress tool is a mock - it stores the Plaid access token in user meta, generates the account id with uniqid, and sync_transactions returns synced_count 0 with the sentence 'in production this would fetch real transactions'. Prerequisite: a Plaid client and a credential store. Porting the placeholder would persist a bank access token in a record nothing audits."
         },
         "batch_process_images": {
             "decision": "declined",
@@ -25,21 +33,69 @@
             "decision": "deferred",
             "reason": "It creates coursework on a Classroom course, which requires both the client and the course id the keystone link would store. Prerequisite: a Google Classroom client (OAuth plus the Classroom API) and the course-to-ECA link store that link_classroom_course_to_eca would introduce."
         },
+        "create_discount_campaign": {
+            "decision": "deferred",
+            "reason": "Creates coupons and promotions from a campaign brief, with WooCommerce coupon meta attached. Prerequisite: a promotion and coupon store. No such contract exists; the storefront's promotions collection (Proposal 148) is the closest model to align with."
+        },
         "create_eca_workflow_rule": {
             "decision": "deferred",
             "reason": "It is the same substrate as configure_eca_notifications: a rule with a trigger and an action, evaluated on ECA events that nothing currently emits. Prerequisite: an event-to-action rule store plus emitters for ECA enrollment and attendance changes."
+        },
+        "create_messenger_broadcast": {
+            "decision": "deferred",
+            "reason": "It posts {message:{text}} to /me/broadcast_messages, and Meta does not accept that body: a broadcast takes a message_creative_id created first by POST /me/message_creatives, and the broadcast is then delivered by POST /me/broadcast_messages/{id}/send. The WordPress tool therefore never created a broadcast. Making it work needs the creative step and the send step, and the send step delivers to the entire labelled audience — an outward, approval-gated operation that no tool in this family has a confirmation gate for. Prerequisite: a two-step client plus a confirmation gate (or an explicit dry_run that stops after the creative), and a decision about the messaging_type and tag policy the page must comply with."
+        },
+        "create_product_advanced": {
+            "decision": "deferred",
+            "reason": "Creates a variable product with its options, variants, categories and images in one call. Prerequisite: a ProductCatalogInterface adapter that can write options and variants together. The contract exists (Proposal 164 section 164.111) and no adapter ships yet, so the tool would write to nothing."
         },
         "create_remotion_video": {
             "decision": "deferred",
             "reason": "Renders React/Remotion compositions by running node against a pre-built addons/pro/bin/remotion-render.bundle.js shipped with the Pro plugin. Neither that bundle nor a Node subprocess path exists on this runtime; the media worker is Node but exposes no Remotion endpoint. Standing one up is a service and a product decision, not a tool to port. Prerequisite: a Remotion render route on the media worker."
         },
+        "crypto_market_data": {
+            "decision": "deferred",
+            "reason": "Fetches crypto boards, quotes and OHLC history from keyless public endpoints through WP_MCP_AI_Market_Data_Providers (CoinGecko with a Binance fallback), cached in transients. Prerequisite: a market-data client over HttpClientInterface with a cache and a written provider decision, since the terms, rate limits and field shapes belong to whoever supplies the data. Serving it without one ships a wrapper whose only behaviour is an error."
+        },
+        "earnings_calendar_fetcher": {
+            "decision": "deferred",
+            "reason": "Reads an earnings calendar through WP_MCP_AI_Market_Data_Providers. Prerequisite: the same market-data client as crypto_market_data, because the calendar is a provider response and the tool does no arithmetic of its own."
+        },
+        "economic_calendar_fetcher": {
+            "decision": "deferred",
+            "reason": "Reads an economic calendar through WP_MCP_AI_Market_Data_Providers. Prerequisite: the market-data client. Unlike the forecast and sentiment analyzers, which compute over a series the caller supplies, this tool has nothing to compute until a provider answers."
+        },
+        "export_products_report": {
+            "decision": "deferred",
+            "reason": "Builds a product report with selectable columns and totals. Prerequisite: a catalog adapter; the report shape is core work, but there are no rows to shape without one."
+        },
+        "export_products_to_excel": {
+            "decision": "deferred",
+            "reason": "Writes a product export file. The WordPress handler writes comma-joined fields with no quoting and names the result .xlsx, so a brand containing a comma shifts every column after it and no spreadsheet library ever sees the bytes; it also writes straight into uploads, outside any file-registry contract. Prerequisite: a spreadsheet writer. Deferred rather than declined because the export is worth having once a writer exists, and porting the current writer would ship a file that claims to be a format it is not."
+        },
+        "export_registrations_to_excel": {
+            "decision": "deferred",
+            "reason": "Writes a registration export file, by the same unchecked comma join as export_products_to_excel under an .xlsx name. Prerequisite: a spreadsheet writer. The two exports are one decision, so they land together or not at all."
+        },
         "extract_video_metadata": {
             "decision": "declined",
             "reason": "Superseded by get_video_metadata, which is served: it returns the container, duration and bitrate plus the video and audio streams (codec, dimensions, frame rate, channels), and accepts file_id or a URL where this tool accepts only video_id. Its analyze_audio flag asks for the audio-stream detail the served tool already returns, so a port would be a second slug for one answer. Declined rather than deferred because there is nothing left to build."
         },
+        "financial_news_aggregator": {
+            "decision": "deferred",
+            "reason": "Fetches and normalises finance headlines over wp_remote_get. Prerequisite: an HTTP client plus a source and terms decision; the WordPress tool hard-codes its feed list, so a port would freeze someone's feeds inside the runtime and still need a client to fetch them."
+        },
+        "financial_search": {
+            "decision": "deferred",
+            "reason": "Scrapes HTML from five sites: SEC EDGAR full-text search, Yahoo lookup, Google Finance, Investopedia and Finviz. Prerequisite: a provider decision and a terms review. HTML scraping breaks without notice and rate-limits by IP, so a port would carry an unowned dependency into a commercial admin - and the SEC endpoint it uses is the one that would be worth doing properly, as a documented JSON client."
+        },
         "fnb_import_table": {
             "decision": "deferred",
             "reason": "It imports transactional rows from the Drive/CSV source into five WordPress native-storage CPTs, and this runtime has one table backend by decision (Proposal 164 section 164.71 deliberately dropped the native-storage hint and the CPT-backed tables). A port today would write rows that nothing reads: fnb_read_table and all twenty-one metric tools read FnbTableSource, so the import would be a write with no reader and the probe gate would be right to refuse it. The import itself is sound once something reads the store, which is why this is deferred rather than declined. Prerequisite: a native-table store plus a read fallback in FnbTableSource, which changes the storage contract for the whole toolkit and belongs in its own proposal."
+        },
+        "generate_compliance_certificate": {
+            "decision": "deferred",
+            "reason": "Issues a numbered compliance certificate and stores it on the registration. The WordPress writer concatenates plain-text lines and saves them under a .pdf filename with no PDF library in the call: the file opens as text, which is the same lie the Excel exporters tell. It also writes straight into uploads, outside any file-registry contract, and records _certificate_number and _certificate_issued_date as side effects. Prerequisite: a PDF writer contract, so the binary path stays a declared gap rather than a document that claims to be a format it is not. Deferred rather than declined because the certificate number and metadata half is straightforward once a writer exists."
         },
         "generate_architectural_drawing": {
             "decision": "deferred",
@@ -49,25 +105,81 @@
             "decision": "declined",
             "reason": "Its handler dispatches to no provider of its own: it is a generic front door whose work is already served by generate_openai_image, generate_gemini_image and generate_cloudflareai_image, each of which names the provider it will bill. Porting it would be a fourth slug for the same three calls with a provider the caller cannot see in advance."
         },
+        "generate_cover_letter": {
+            "decision": "deferred",
+            "reason": "Builds a cover letter and writes it to a .pdf filename as plain text, with no PDF library involved and no quoting of the interpolated product name. The string itself is already served: generate_submission_pack returns the same letter as cover_letter text, so a caller that needs the wording has it today. Prerequisite: a PDF writer, shared with generate_compliance_certificate and generate_pdf_dossier. Deferred rather than declined because a real PDF letter is worth having once that writer exists, and porting the current writer would ship a text file named .pdf."
+        },
+        "generate_pdf_dossier": {
+            "decision": "deferred",
+            "reason": "The WordPress implementation says so itself in a comment: the dossier is a placeholder that writes about six lines of plain text under an .xlsx-style .pdf name, listing the registration and a document count. There is no real dossier to port, and the manifest it would need is what generate_submission_pack already produces. Prerequisite: a PDF writer plus a document-binary contract that can assemble attached documents, which this runtime deliberately does not have (section 164.148 refuses file_data for the same reason). Deferred rather than declined because assembling the pack into one file is the point of the tool."
+        },
         "generate_image_variations": {
             "decision": "declined",
             "reason": "Superseded by create_image_variation, which is served. The two are separate WordPress slugs for one capability, so a port would give an agent two names for one call and no way to choose between them."
+        },
+        "get_abandoned_carts": {
+            "decision": "deferred",
+            "reason": "Lists abandoned carts with value and age. Prerequisite: a cart/session store; WooCommerce reads these from its sessions table, which the runtime has no counterpart for."
+        },
+        "get_discord_voice_channel_members": {
+            "decision": "deferred",
+            "reason": "It reads voice_states from GET /channels/{id}, and Discord's REST channel object does not carry that field: voice states are gateway events (VOICE_STATE_UPDATE), and Discord has no REST endpoint that lists the members of a voice channel. The WordPress tool therefore passes its channel-type check and then always returns member_count 0, so porting it would ship a tool whose contract is a lie. Prerequisite: a gateway connection, or a host-maintained voice-state cache fed by VOICE_STATE_UPDATE, exposed through a port the tool can read."
+        },
+        "get_import_duty": {
+            "decision": "deferred",
+            "reason": "Estimates import duty for goods entering the United States, Jamaica or Sri Lanka from https://api.trade.gov/v1/tariff_rates/search. Prerequisite: (a) a live call against that endpoint showing its real parameters and response, because it refused rather than answered when measured, so every field the normaliser reads on a best-effort basis (duty_rate, tariff_rate, applied_rate, simple_average, tariff_link) is unconfirmed; and (b) a direction decision, because the tool sends `reporter` as the import destination while the FTA Tariff Rates API publishes the reporter's export rates and takes `sources` for the counterparty, which the WordPress tool never sends. Porting the shape as written would answer the opposite question with a plausible number."
+        },
+        "get_jetappointment_providers": {
+            "decision": "deferred",
+            "reason": "It reads provider rows out of JetAppointment's own tables, which exist only when JetEngine and JetAppointment are installed on a WordPress site. This runtime stores appointments in the content store and has no JetEngine booking data layer, so the tool would either return an empty list or fabricate one. Prerequisite: a JetAppointment client (table or REST access with credentials) and the provider-to-local-record mapping."
+        },
+        "get_jetappointment_services": {
+            "decision": "deferred",
+            "reason": "Services are JetAppointment rows, not the local mcp_service records that create_service and import_services manage, so porting the reader without the client would answer a question about data this runtime cannot see. Prerequisite: the JetAppointment client, plus a mapping from Jet service ids to _service_external_id so an import stays idempotent."
+        },
+        "get_jetbooking_instances": {
+            "decision": "deferred",
+            "reason": "JetBooking instances are booking configurations held in JetEngine tables, and the local service catalogue models none of their fields. Prerequisite: a JetBooking client, plus a decision on whether an instance maps to a service, a location or both; the answer shapes the service record, so it has to precede the port."
+        },
+        "get_jetbooking_units": {
+            "decision": "deferred",
+            "reason": "Units are the rentable inventory rows in JetBooking's tables and have no local representation. Inventing a content type for them before the JetBooking client exists would be a schema guess. Prerequisite: the JetBooking client, and a unit model that check_availability and get_available_slots can read, so a unit is actually bookable rather than merely stored."
         },
         "get_queued_videos": {
             "decision": "deferred",
             "reason": "Lists media-library attachments filtered by _mcp_video_status and _mcp_video_target_platform. Nothing on this runtime writes either: the only writer in WordPress is upload_video_batch, which is itself unported. A port today could only answer with an empty list, and an empty list reads as a finding rather than as a missing model. Prerequisite: a video processing and upload job model. Deferred, not declined, because the query is sound once something writes the status."
         },
-        "get_uninvoiced_orders": {
-            "decision": "deferred",
-            "reason": "It lists WooCommerce orders that lack the `_invoiced` meta flag. This runtime has no order or invoice model at all — the app skeleton registers no Order or Invoice entity — so there is nothing to query and no flag to look for. Prerequisite: an order model carrying an invoiced marker, which arrives with the ecommerce toolkit rather than ahead of it."
-        },
         "get_unwatermarked_images": {
             "decision": "deferred",
             "reason": "It lists images that have no watermark, which needs a recorded relationship between a source and its watermarked rendition. FileDerivativeStoreInterface::ROLES currently offers only poster, caption and frame, so there is no watermark role to query and a port today could only answer with an empty list, which reads as a finding rather than as a missing model. Prerequisite: a watermark role on the derivative store, the same way the video inventories waited for their roles."
         },
+        "get_whatsapp_messages": {
+            "decision": "deferred",
+            "reason": "It calls GET on the phone number messages route, and Meta documents exactly one method there: POST, for sending. A GET answers 100 Unsupported get request, so the WordPress tool never returned a message. WhatsApp does not expose conversation history over the Graph API at all: inbound messages arrive only as webhooks, and the message log belongs to the WhatsApp Business app, not to the API. Porting it would ship a tool that always fails. Prerequisite: an inbound-message receiver (webhook endpoint plus a message store the tool can read), which is a host concern the core has no contract for today."
+        },
+        "gtmetrix_install_wpcode_fix": {
+            "decision": "deferred",
+            "reason": "It installs the generated snippet into WPCode and activates it, then reports the snippet id. The generation half ships as gtmetrix_generate_wpcode_snippet; only the install is blocked. Nothing in this runtime stores code snippets: there is no snippet record contract, no activation seam and no store to read back from, and writing one would put a WPCode-shaped table in the core. Prerequisite: a code-snippet store contract (create, activate, read back) that both WPCode and any other snippet host could implement as an adapter."
+        },
         "image_inpainting": {
             "decision": "deferred",
             "reason": "Inpainting needs a mask-capable engine. The media worker's `/edit` route takes an `operation` and a `prompt` and no mask channel, and neither bound provider offers one, so there is nothing to send the masked region to. Prerequisite: a mask argument on the worker edit route plus a provider that accepts it."
+        },
+        "import_products_csv": {
+            "decision": "deferred",
+            "reason": "Reads a CSV and creates or updates products. Prerequisite: a catalog adapter with variant write. The CSV parsing half is already served separately, so what is missing is the writer."
+        },
+        "import_products_from_excel": {
+            "decision": "deferred",
+            "reason": "The one real spreadsheet implementation in this toolkit: it loads the workbook through PhpOffice PhpSpreadsheet and creates products from the rows. Prerequisite: a spreadsheet reader contract. PhpSpreadsheet is not bundled in this runtime and the read is not separable from it, so the tool is blocked rather than declined; the product create path it would call is already ported."
+        },
+        "import_registrations_from_excel": {
+            "decision": "deferred",
+            "reason": "Never reads the file: it validates three hardcoded sample rows and returns a count of them, so there is no behaviour to port. Prerequisite: a spreadsheet reader, which is also what its sibling import_products_from_excel needs. Deferred with that sibling rather than declined, because a working import is the intent."
+        },
+        "inventory_forecast": {
+            "decision": "deferred",
+            "reason": "Projects days of stock cover from sales history. Prerequisite: a movement or order ledger — the same prerequisite as track_inventory_movement — because the projection needs history that no current contract holds."
         },
         "isams_query": {
             "decision": "deferred",
@@ -89,13 +201,41 @@
             "decision": "deferred",
             "reason": "Submission state only exists for a coursework item created through Classroom, and neither the item nor the course exists here. Prerequisite: a Google Classroom client (OAuth plus the Classroom API) and the course-to-ECA link store that link_classroom_course_to_eca would introduce."
         },
+        "lookup_product_price": {
+            "decision": "declined",
+            "reason": "Its mechanism is scraping retailer search result pages (amazon.com/s, ebay.com/sch, target.com/s) through run_crawl4ai_job and then guessing which result is the product. Retailer search HTML is neither stable nor a licensed interface, so a tool that ships this breaks quietly and repeatedly. Declined rather than deferred because no prerequisite would make the mechanism sound; the crawl and vision primitives stay available to a caller that wants to compose its own lookup."
+        },
+        "low_stock_alert_automation": {
+            "decision": "deferred",
+            "reason": "Scans for products under a threshold and notifies. Prerequisite: a catalog adapter to read stock plus the notification seam. The threshold rule is core work; what is missing is the reader."
+        },
+        "macro_data_fetcher": {
+            "decision": "deferred",
+            "reason": "Reads macro series through WP_MCP_AI_Market_Data_Providers. Prerequisite: the market-data client. The tool is a thin projection of the provider response, so there is nothing to port ahead of the provider."
+        },
         "manage_classroom_push_watch": {
             "decision": "deferred",
             "reason": "It registers, renews and removes Classroom push-notification watches, which needs the client *and* a publicly reachable callback URL that this deployment model does not provide. Prerequisite: a Google Classroom client plus a public webhook endpoint the worker or app can serve."
         },
+        "market_overview_widget": {
+            "decision": "deferred",
+            "reason": "Builds a market board from quotes fetched through WP_MCP_AI_YFinance_Service, a microservice reached at yfinance_service_url (default http://localhost:5000/) and gated by enable_yfinance_service. Prerequisite: that service, or a replacement client. The Laravel runtime has no sidecar, so the tool would answer with a connection error and call it a board."
+        },
+        "market_screener": {
+            "decision": "deferred",
+            "reason": "Screens a symbol universe through WP_MCP_AI_Market_Data_Providers. Prerequisite: the market-data client. The WordPress implementation returns placeholder rows from a locally filtered list rather than a live screen, so porting it as-is would present a fixed list as a scan."
+        },
         "optimize_image_sharp": {
             "decision": "deferred",
             "reason": "It duplicates optimise_images_batch (which already batches convert and compress) plus the resize that batch_process_images would have added, so it is the same capability under a third name and lands with the multi-operation transform rather than beside it. Prerequisite: a multi-operation `/transform` call on the media worker."
+        },
+        "options_chain_fetcher": {
+            "decision": "deferred",
+            "reason": "Reads an options chain through WP_MCP_AI_Market_Data_Providers. Prerequisite: the market-data client, plus a decision on delayed-versus-live data, because an options chain quoted as current when it is delayed is the kind of wrong that costs money."
+        },
+        "portfolio_visualizer": {
+            "decision": "deferred",
+            "reason": "Renders portfolio series from prices fetched through WP_MCP_AI_YFinance_Service. Prerequisite: the yfinance sidecar or a replacement client. The stored portfolio itself lives in portfolio_transaction_log, which is ported without live pricing, so the local half of this tool is already reachable."
         },
         "post_classroom_announcement": {
             "decision": "deferred",
@@ -104,6 +244,22 @@
         "prepare_file_for_vector_store": {
             "decision": "deferred",
             "reason": "It converts CSV, XLSX and PPTX into PDF or structured text, OCRs scanned PDFs and repairs encoding before ingest. The runtime has the OCR half (OcrServiceInterface, PdfOcrInterface, PdfTextExtractorInterface) and PDF mutation, but nothing reads a spreadsheet or a slide deck: the media worker generates office documents, it does not parse them. Prerequisite: an office-document reader that exposes rows and sheets as text."
+        },
+        "price_alerts": {
+            "decision": "deferred",
+            "reason": "Stores alerts in its own $wpdb table and checks them against prices from WP_MCP_AI_YFinance_Service and WP_MCP_AI_Finnhub_Provider. Prerequisite: a market-data client plus an alerts store. The WordPress table sits outside every store interface this runtime uses, so a port needs both halves and the second one is the smaller problem."
+        },
+        "process_order_workflow": {
+            "decision": "deferred",
+            "reason": "Runs a multi-step order workflow: status, note, customer email and stock movement. Prerequisite: OrderStoreInterface, which does not exist yet — section 164.111 covers the catalog only — plus the store's mail and stock seams."
+        },
+        "quickbooks_desktop_sync": {
+            "decision": "deferred",
+            "reason": "Relays QODBC queries and record writes to a PHP endpoint on the Windows machine that runs QuickBooks Desktop and the QODBC driver. Prerequisite: that host, which is a desktop application plus a database driver on someone's PC rather than a service this runtime can stand up, and a relay client to reach it. One further caution for whoever ports it: the arguments include a free-form `where` clause and a `record_data` object passed to QODBC, so it is a SQL surface in tool clothing and the clause needs constraining rather than passing through."
+        },
+        "refund_order_advanced": {
+            "decision": "deferred",
+            "reason": "Issues a full or partial refund with line-level quantities. Prerequisite: OrderStoreInterface with refund support. It is also a payments concern rather than CRUD: the original calls the gateway, and a contract for that is a separate decision."
         },
         "remote_shopify_connection": {
             "decision": "deferred",
@@ -124,6 +280,22 @@
         "research_eca": {
             "decision": "declined",
             "reason": "It is a provider prompt preset: it composes a research prompt and calls the model client, and returns the text. deep_research and web_search already serve that capability, and the WordPress tool's own usage guidance points at both of them. A third name for \"research this topic\" would add a slug without adding a capability, so it is declined rather than deferred: no prerequisite would make the duplicate worth a slot."
+        },
+        "rfdetr_catalog_search": {
+            "decision": "deferred",
+            "reason": "Detects catalog-specific objects, such as brand packaging or SKU-specific products, with a fine-tuned RF-DETR checkpoint served through Roboflow's inference API. Prerequisite: a Roboflow key and a chosen checkpoint (a workspace/project/version or an alias), because a fine-tuned detector is account-specific and is not interchangeable with the chat model that the completion path and VisionInferenceInterface select. The transport is not the blocker, the model is: the detection itself would ride a vision seam."
+        },
+        "schedule_notify_sms": {
+            "decision": "deferred",
+            "reason": "It schedules a Notify.lk SMS through two WordPress-only mechanisms at once: the `notifylk/notify-php` package (its own `is_available()` says the tool is disabled without it) and a WP-cron single event whose callback performs the send. The core has a schedule store but it stores a hook name and args and leaves dispatch to the host, so a port that only scheduled the hook would report success while nothing sent the message; porting the send inline would put the provider API key at rest in a schedule row. Prerequisite: an SMS provider client (or the package) plus an app-level scheduled-send listener, or a secret-reference field on the schedule payload so a credential is never stored with the message."
+        },
+        "send_cart_recovery_email": {
+            "decision": "deferred",
+            "reason": "Sends a recovery message for one cart. Prerequisite: a cart/session store plus the mail seam. The mail half is already served; the cart half is not."
+        },
+        "stock_data_fetcher": {
+            "decision": "deferred",
+            "reason": "Search, quote, history, batch quotes and indicators over WP_MCP_AI_YFinance_Service, the microservice at yfinance_service_url (default http://localhost:5000/) gated by enable_yfinance_service. Prerequisite: that service or a replacement client. The tool itself is a request mapper with no arithmetic, which is why there is nothing worth porting before the data exists."
         },
         "sync_classroom_courses_to_ecas": {
             "decision": "deferred",
@@ -149,13 +321,45 @@
             "decision": "deferred",
             "reason": "It is the outbound half: it creates or updates activities in iSAMS, which is a write to a system of record that cannot be stood up or tested here. Prerequisite: an iSAMS client with per-institution credentials."
         },
+        "sync_from_jetappointment": {
+            "decision": "deferred",
+            "reason": "An inbound sync needs somewhere to put the rows and a way to recognise them on the next run. Prerequisite: the JetAppointment client, a sync-state store holding the last cursor per provider, and an id map from Jet ids to local ids so a second run updates instead of duplicating."
+        },
+        "sync_from_jetbooking": {
+            "decision": "deferred",
+            "reason": "The same shape as the JetAppointment inbound sync, against JetBooking. Prerequisite: the JetBooking client, the sync-state store, and the unit and instance mapping that the two JetBooking readers also need; building the sync first would freeze a mapping nobody has agreed."
+        },
+        "sync_outlook_calendar": {
+            "decision": "deferred",
+            "reason": "The WordPress tool performs no sync. It fires wp_mcp_ai_outlook_calendar_sync, marks the appointment _outlook_calendar_synced=pending when nothing handles it, and returns success with a fabricated event id built from the clock (pending-<timestamp>); no Graph call exists in the plugin. Porting that faithfully would port a fabricated success, and porting it truthfully would be a tool that always refuses, so nothing is ported until there is a Microsoft Graph client with a refresh-token store and an outbound event writer to bind. The Google Calendar push (sync_google_calendar) needed no per-calendar sync cursor and no deletion tombstones, because it is an outbound write keyed on the local event id; an Outlook push has the same shape and the same, smaller, prerequisite."
+        },
+        "sync_product_inventory": {
+            "decision": "deferred",
+            "reason": "Reconciles stock between the store and an external system. Prerequisite: a catalog adapter plus that system's own client; without both ends it would reconcile nothing."
+        },
         "sync_students_from_isams": {
             "decision": "deferred",
             "reason": "It imports student records from iSAMS, so it needs the iSAMS client and a stable match key before it can create or update anyone. Prerequisite: an iSAMS client with per-institution credentials."
         },
+        "sync_to_jetappointment": {
+            "decision": "deferred",
+            "reason": "This is the one Jet tool that writes into the WordPress side, so it needs credentials with write scope and a conflict rule before it can be safe. Prerequisite: the JetAppointment client with write access, an outbound id map, and a conflict policy that says which side wins when both changed since the last cursor."
+        },
+        "sync_with_mohap": {
+            "decision": "deferred",
+            "reason": "Synchronises a UAE registration with the MOHAP portal. Prerequisite: a MOHAP client. The WordPress tool has none: `$portal_url` is assigned and never used, and the response it returns — status Submitted, a MOHAP-{id}-{time} tracking id, stage Document Review, timeline 30-45 days — is a hard-coded literal that it then writes into the registration as `_mohap_status` and `_mohap_tracking_id`. check_authority_status already reads those keys in the ported runtime, so serving it would persist invented authority state and then report it back as data. Blocked until an integration exists to port."
+        },
+        "sync_with_nmra": {
+            "decision": "deferred",
+            "reason": "Synchronises a Sri Lanka registration with the NMRA API. Prerequisite: an NMRA client. The WordPress tool has none: `$api_endpoint` is assigned and never used, and the response — status Under Review, an NMRA-{id}-{time} reference, stage Technical Assessment, 45 estimated days — is a hard-coded literal written into `_nmra_status` and `_nmra_reference`, which check_authority_status then reports as authority data. Serving the placeholder would make the fabrication look like a sync. Blocked until an integration exists to port."
+        },
         "text_to_image_prompt_optimizer": {
             "decision": "declined",
             "reason": "Every image generation tool here already hands free-text to a model that interprets it, so a separate optimiser is a second paid call that rewrites the caller's words without showing what changed. It also has no consumer in the tool portfolio: nothing calls it. Declined rather than deferred because there is no prerequisite that would make a hidden rewrite worth a slot."
+        },
+        "track_inventory_movement": {
+            "decision": "deferred",
+            "reason": "Records an inventory movement with its reason in a ledger. Prerequisite: a catalog adapter plus a movement ledger. ProductVariant holds one current quantity and no history, so there is nowhere to record a movement yet."
         },
         "update_classroom_course": {
             "decision": "deferred",
@@ -165,6 +369,14 @@
             "decision": "deferred",
             "reason": "Uploads a batch to YouTube or Vimeo, and platform must be one of those two. No video-platform uploader is bound here: the media worker composes and publishes to the social channels, not to video platforms. Its dry_run mode only previews the queue that get_queued_videos reads, so the pair lands together or not at all. Prerequisite: a YouTube/Vimeo uploader plus the job model above."
         },
+        "upsell_recommendations": {
+            "decision": "deferred",
+            "reason": "Suggests add-ons from basket contents and category co-occurrence. Prerequisite: order history behind a contract, then a recommendation rule. Without order data the pairing would be invented."
+        },
+        "validate_excel_import": {
+            "decision": "deferred",
+            "reason": "The tool checks that the path exists and is inside uploads, then never opens it: the rows it validates are a three-row constant (Product A, Brand X, and a deliberate duplicate), so every workbook returns the same two findings. A port would have to either reproduce a fiction or write a spreadsheet reader the runtime does not bundle. Prerequisite: a spreadsheet reader contract, shared with the import tools."
+        },
         "vault_access": {
             "decision": "deferred",
             "reason": "Reads items from an encrypted vault: passwords, secure notes, cards and identities, organised in folders. Core has no vault contract and the app skeleton has no vault model or table, so there is neither an encrypted store nor a key-management story to read from. A port built on plain options would be the opposite of the tool's purpose. Prerequisite: a vault contract with an encrypted backing store and a key source."
@@ -173,9 +385,17 @@
             "decision": "deferred",
             "reason": "The write half of the same vault: folder and item creation, updates, moves and deletion. It shares the prerequisite of `vault_access` — there is no encrypted store — and splitting the pair would leave management without anything to manage. Prerequisite: a vault contract with an encrypted backing store and a key source."
         },
+        "watchlist_sync": {
+            "decision": "deferred",
+            "reason": "Maintains a per-user watchlist and prices it through WP_MCP_AI_YFinance_Service. Prerequisite: the yfinance sidecar or a replacement client. The list half is a user-meta record that could be ported alone, but a watchlist whose only output is a price it cannot fetch is a list, not a watchlist, so the whole slug waits for the client."
+        },
         "web_browser": {
             "decision": "deferred",
             "reason": "Six of its seven actions are a stateful sequence: `click`, `type` and `submit` act on one page after a `navigate`, and `extract` reads the result of that sequence. The worker's browser route is a one-shot render (URL or HTML in, one file out) with no session and no step list, so there is nothing to hold the page between calls. Prerequisite: a session-capable browser route, or a scripted step list the worker executes inside one request. The same delivery gap as `capture_webpage_screenshot` applies to its screenshot and PDF actions."
+        },
+        "woo_coupons": {
+            "decision": "deferred",
+            "reason": "Generic coupon CRUD over WooCommerce. Prerequisite: a promotion and coupon store; the same missing model as create_discount_campaign."
         }
     }
 }

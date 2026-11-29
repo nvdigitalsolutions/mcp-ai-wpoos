@@ -2637,7 +2637,14 @@ export function mergeBoxFacts(
  * with the clamp as its FALLBACK instead, so a measured height wins on value
  * rather than on selector weight — no `!important`, no order dependency.
  */
-export function columnDeclarations( fact: ForgeBandColumnFact | undefined, unequal: boolean ): string {
+export function columnDeclarations(
+	fact: ForgeBandColumnFact | undefined,
+	unequal: boolean,
+	/** An AUTHORED fit for a declared lane photo. Outranks the measured value,
+	 * because the measurement records what the source's builder COMPUTED — and a
+	 * builder that never set a size computes `auto`, which tiles the panel. */
+	fit?: string
+): string {
 	if ( ! fact ) {
 		return '';
 	}
@@ -2661,7 +2668,14 @@ export function columnDeclarations( fact: ForgeBandColumnFact | undefined, unequ
 		if ( fact.attachment ) {
 			parts.push( `background-attachment:${ fact.attachment }` );
 		}
-		parts.push( `background-size:${ fact.size ?? 'auto' }` );
+		parts.push( `background-size:${ fit ?? fact.size ?? 'auto' }` );
+		if ( fit ) {
+			// An authored FIT means "fill this panel", so the crop anchors centre and
+			// never tiles. Left at their initial values a `cover` photo crops from
+			// the TOP-LEFT corner (virtuallysrilanka's illustration lost its subject).
+			parts.push( 'background-position:center center' );
+			parts.push( 'background-repeat:no-repeat' );
+		}
 	}
 	return parts.join( ';' );
 }
@@ -2715,7 +2729,7 @@ export function columnInnerFacts( columns: BandColumnFacts ): BandBoxFacts {
 	return out;
 }
 
-export function columnBoxFacts( columns: BandColumnFacts ): BandBoxFacts {
+export function columnBoxFacts( columns: BandColumnFacts, fitBySelector?: Record< string, string > ): BandBoxFacts {
 	const bySelector = new Map<
 		string,
 		{ desktop?: ForgeBandColumnFact; tablet?: ForgeBandColumnFact; mobile?: ForgeBandColumnFact }
@@ -2735,14 +2749,15 @@ export function columnBoxFacts( columns: BandColumnFacts ): BandBoxFacts {
 				.filter( ( height ): height is number => typeof height === 'number' && height > 0 );
 			return heights.length >= 2 && Math.max( ...heights ) - Math.min( ...heights ) > 8;
 		};
-		const base = columnDeclarations( entry.desktop, unequalAt( 'desktop' ) );
+		const fit = fitBySelector?.[ selector ];
+		const base = columnDeclarations( entry.desktop, unequalAt( 'desktop' ), fit );
 		const baseHasHeight = /min-height:/.test( base );
 		const declaration: BandBoxDeclaration = {};
 		if ( base ) {
 			declaration.base = base;
 		}
 		for ( const device of [ 'tablet', 'mobile' ] as const ) {
-			const value = columnDeclarations( entry[ device ], unequalAt( device ) );
+			const value = columnDeclarations( entry[ device ], unequalAt( device ), fit );
 			if ( value && value !== base ) {
 				declaration[ device ] = value;
 			} else if ( baseHasHeight && ! value ) {

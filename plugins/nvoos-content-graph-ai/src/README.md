@@ -9,7 +9,7 @@ Contains the entire PSR-4 source tree for the NV oOS Content Graph — AI addon 
 | | |
 |---|---|
 | **Distribution** | Addon plugin — requires `nvoos-content-graph` core |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | `nvoos-content-graph-ai.php` via `spl_autoload_register` (PSR-4 fallback) + Composer autoload |
 | **Optional dependencies** | `nvoos-content-graph` (required), `nvoos/core` + `nvoos/wordpress-adapter` (bundled via Composer) |

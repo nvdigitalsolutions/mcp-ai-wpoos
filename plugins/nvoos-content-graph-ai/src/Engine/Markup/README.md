@@ -17,7 +17,7 @@ under the `Engine\` namespace).
 | | |
 |---|---|
 | **Distribution** | AI addon (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Loaded by** | `NvoosContentGraphAi\Plugin::registerEngine()` → `MarkupBootstrap::register()` — standalone-only (`! defined('WP_MCP_AI_PATH')`); the base `markup-init.php` owns the same hooks monolith |
 | **Optional dependencies** | GD (mask rasterization; degrades to structured shapes without it); the base plugin's tool registry / logger (monolith-only) |
 

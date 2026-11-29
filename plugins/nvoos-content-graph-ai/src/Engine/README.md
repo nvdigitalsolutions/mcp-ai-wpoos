@@ -33,7 +33,7 @@ under the `Engine\` namespace).
 | | |
 |---|---|
 | **Distribution** | AI addon (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Loaded by** | `NvoosContentGraphAi\Plugin::registerEngine()` — standalone-only (`! defined('WP_MCP_AI_PATH')`); the base bridge (`oos-bridge.php`) owns the same subscriber + waterfall monolith |
 | **Optional dependencies** | `nvoos/core` + `nvoos/wordpress-adapter` (bundled via Composer); the base plugin's `wp_mcp_ai_oos_orchestrator()` factory + `WP_MCP_AI_Logger` (monolith-only) |
 

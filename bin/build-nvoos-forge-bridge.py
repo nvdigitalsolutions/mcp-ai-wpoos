@@ -12,6 +12,11 @@ Shape: top-level folder nvoos-forge-bridge/ (readme.txt at the folder root),
 forward-slash entry separators (the backend upgrader rejects backslash
 entries), exclusions synced with plugins/nvoos-forge-bridge/.distignore and
 the `plugin-check` staging list in .github/workflows/phpunit-forge-bridge.yml.
+
+The shared MIT package `nvoos/forms-core` is bundled at
+vendor/nvoos/forms-core/. A wp.org install cannot run Composer, so the package
+has to be present in the ZIP; building it in from lib/forms-core/ is what makes
+the plugin's forms-core autoloader resolve on a real site.
 """
 
 import argparse
@@ -23,6 +28,16 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "plugins" / "nvoos-forge-bridge"
 BUILD = ROOT / "build"
+
+SLUG = "nvoos-forge-bridge"
+
+# Source package and the path it is written to inside the plugin folder.
+PACKAGE_SRC = ROOT / "lib" / "forms-core"
+PACKAGE_TARGET = "vendor/nvoos/forms-core"
+
+# What ships from the package: source, licence, readme, and the composer
+# metadata that declares the MIT licence and version.
+PACKAGE_INCLUDE = ("src", "LICENSE", "README.md", "composer.json")
 
 # Must stay in sync with .distignore and the CI staging list.
 EXCLUDES = {
@@ -76,6 +91,24 @@ def plugin_version() -> str:
     return match.group(1) if match else ""
 
 
+def package_files() -> list[tuple[pathlib.PurePosixPath, pathlib.Path]]:
+    """Files to bundle from the shared package, relative to its root."""
+    if not PACKAGE_SRC.is_dir():
+        print(f"forms-core package missing from {PACKAGE_SRC}", file=sys.stderr)
+        return []
+
+    files = []
+    for entry in PACKAGE_INCLUDE:
+        path = PACKAGE_SRC / entry
+        if path.is_file():
+            files.append((pathlib.PurePosixPath(entry), path))
+        elif path.is_dir():
+            for p in sorted(path.rglob("*")):
+                if p.is_file() and "__pycache__" not in p.parts:
+                    files.append((pathlib.PurePosixPath(p.relative_to(PACKAGE_SRC).as_posix()), p))
+    return files
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -93,8 +126,12 @@ def main() -> int:
         print(f"readme.txt missing from {SRC}", file=sys.stderr)
         return 1
 
+    package = package_files()
+    if not package:
+        return 1
+
     BUILD.mkdir(exist_ok=True)
-    out = BUILD / f"nvoos-forge-bridge-v{version}.zip"
+    out = BUILD / f"{SLUG}-v{version}.zip"
 
     files = []
     for p in sorted(SRC.rglob("*")):
@@ -107,19 +144,25 @@ def main() -> int:
 
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
         for rel, p in files:
-            zf.write(p, f"nvoos-forge-bridge/{rel}")
+            zf.write(p, f"{SLUG}/{rel}")
+        for rel, p in package:
+            zf.write(p, f"{SLUG}/{PACKAGE_TARGET}/{rel}")
 
     # Verify the shape.
     with zipfile.ZipFile(out) as zf:
         names = zf.namelist()
-        assert f"nvoos-forge-bridge/readme.txt" in names, "readme.txt not at folder root"
-        assert all(n.startswith("nvoos-forge-bridge/") for n in names), "entry outside top-level folder"
-        assert all("/" in n or n.endswith("/") for n in names if "\\" in n) is False or all(
-            "\\" not in n for n in names
-        ), "backslash separators in zip"
-        assert not any("vendor/" in n or "tests/" in n or ".wordpress-org" in n for n in names), "dev files leaked"
+        bundled = f"{SLUG}/{PACKAGE_TARGET}/"
+        assert f"{SLUG}/readme.txt" in names, "readme.txt not at folder root"
+        assert all(n.startswith(f"{SLUG}/") for n in names), "entry outside top-level folder"
+        assert all("\\" not in n for n in names), "backslash separators in zip"
+        assert f"{bundled}src/Http/Verdict.php" in names, "forms-core not bundled"
+        assert f"{bundled}LICENSE" in names, "forms-core LICENSE not bundled"
+        assert not any(
+            ("vendor/" in n and not n.startswith(bundled)) or "tests/" in n or ".wordpress-org" in n
+            for n in names
+        ), "dev files leaked"
 
-    print(f"Wrote {out} ({len(files)} files)")
+    print(f"Wrote {out} ({len(files)} plugin files + {len(package)} package files)")
     return 0
 
 

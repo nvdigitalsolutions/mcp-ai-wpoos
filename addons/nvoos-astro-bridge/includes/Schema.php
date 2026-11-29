@@ -47,6 +47,15 @@ final class Schema {
 	public const CPT_FORGE_LOCAL = 'nvoos_forge_local';
 
 	/**
+	 * Form submission store (Proposal 138 bridge mode).
+	 *
+	 * Private and admin-only: public submissions are written by the
+	 * `/forms/submit` route, and the Astro CMS admin lists them as the system
+	 * of record. Never exposed through wp/v2.
+	 */
+	public const CPT_FORM_SUBMISSION = 'nvoos_submission';
+
+	/**
 	 * Preview token lifetime in seconds (Proposal 135 Phase 5).
 	 *
 	 * A preview link is a short-lived convenience for an editor, not a session:
@@ -100,6 +109,18 @@ final class Schema {
 	public const META_CONTENT_BLOCKS = '_funiq_content_blocks';
 	public const META_SUBMITTED_BY   = '_funiq_submitted_by';
 	public const META_APPROVED_BY    = '_funiq_approved_by';
+
+	// -----------------------------------------------------------------------
+	// Post meta keys (form submissions — Proposal 138 bridge mode).
+	// -----------------------------------------------------------------------
+	public const META_FORM_NAME        = '_nvoos_form_name';
+	public const META_FORM_FIELDS      = '_nvoos_form_fields';
+	public const META_FORM_EMAIL       = '_nvoos_form_email';
+	public const META_FORM_PAGE        = '_nvoos_form_page';
+	public const META_FORM_ORIGIN      = '_nvoos_form_origin';
+	public const META_FORM_IP_HASH     = '_nvoos_form_ip_hash';
+	public const META_FORM_USER_AGENT  = '_nvoos_form_user_agent';
+	public const META_FORM_IDEMPOTENCY = '_nvoos_form_idempotency';
 
 	// -----------------------------------------------------------------------
 	// Proposal 112 — Woo-owned catalog migration (nvoos_bridge_ prefix per
@@ -197,6 +218,30 @@ final class Schema {
 	 * serves `/media/*` (the managed proxy) — a static site needs `cms`.
 	 */
 	public const OPTION_MEDIA_ORIGIN = 'funiq_bridge_media_origin';
+
+	// -----------------------------------------------------------------------
+	// Form submissions (Proposal 138 bridge mode).
+	//
+	// The storefront's public contact form can hand delivery to WordPress
+	// instead of the provider API: the bridge runs the abuse gates, stores the
+	// submission as a private CPT entry and optionally emails the site. The
+	// endpoint is public by design, so the origin allowlist is a CSRF gate —
+	// never an authorization claim.
+	// -----------------------------------------------------------------------
+	public const OPTION_FORMS_ENABLED          = 'nvoos_bridge_forms_enabled';
+	public const OPTION_FORMS_ORIGINS          = 'nvoos_bridge_forms_origins';
+	public const OPTION_FORMS_NOTIFY_EMAIL     = 'nvoos_bridge_forms_notify_email';
+	public const OPTION_FORMS_CAPTCHA_PROVIDER = 'nvoos_bridge_forms_captcha_provider';
+	public const OPTION_FORMS_CAPTCHA_SITE_KEY = 'nvoos_bridge_forms_captcha_site_key';
+	public const OPTION_FORMS_CAPTCHA_SECRET   = 'nvoos_bridge_forms_captcha_secret';
+
+	/**
+	 * Reverse proxies whose forwarding headers are trusted, one IP or CIDR per
+	 * line. Empty by default: a forwarding header is ignored unless the direct
+	 * peer (`REMOTE_ADDR`) is listed here, because a client can set it to
+	 * anything.
+	 */
+	public const OPTION_FORMS_TRUSTED_PROXIES = 'nvoos_bridge_forms_trusted_proxies';
 
 	/**
 	 * Media origin: absolute URLs on the WordPress host (default).
@@ -364,6 +409,204 @@ final class Schema {
 		$origin = apply_filters( 'funiq_bridge_public_origin', $origin );
 
 		return is_string( $origin ) && '' !== $origin ? $origin : untrailingslashit( (string) home_url() );
+	}
+
+	/**
+	 * Whether the public form endpoint is enabled.
+	 *
+	 * Off by default: a public write surface is opt-in, the same fail-closed
+	 * posture the Forge Bridge takes.
+	 *
+	 * @return bool
+	 */
+	public static function forms_enabled(): bool {
+		return 'yes' === get_option( self::OPTION_FORMS_ENABLED, 'no' );
+	}
+
+	/**
+	 * Normalized origins allowed to submit forms.
+	 *
+	 * An empty setting falls back to the public site origin and the WordPress
+	 * origin, so enabling the feature is one click on a single-origin install.
+	 * Additional frontend origins (staging, alternate domains) are listed one
+	 * per line in the setting.
+	 *
+	 * @return string[]
+	 */
+	public static function forms_origins(): array {
+		$stored  = get_option( self::OPTION_FORMS_ORIGINS, '' );
+		$lines   = is_string( $stored ) ? preg_split( '/\r\n|\r|\n/', $stored ) : array();
+		$origins = array();
+
+		foreach ( is_array( $lines ) ? $lines : array() as $line ) {
+			$normalized = self::normalize_origin( trim( (string) $line ) );
+			if ( '' !== $normalized ) {
+				$origins[] = $normalized;
+			}
+		}
+
+		if ( array() === $origins ) {
+			$fallbacks = array(
+				self::public_origin(),
+				self::normalize_origin( home_url() ),
+			);
+			$origins   = array_values( array_filter( $fallbacks ) );
+		}
+
+		return array_values( array_unique( $origins ) );
+	}
+
+	/**
+	 * Whether an origin may submit to the public form endpoint.
+	 *
+	 * @param string $origin Candidate origin.
+	 * @return bool
+	 */
+	public static function forms_origin_allowed( string $origin ): bool {
+		$normalized = self::normalize_origin( $origin );
+		return '' !== $normalized && in_array( $normalized, self::forms_origins(), true );
+	}
+
+	/**
+	 * Normalized reverse proxies whose forwarding headers may be trusted.
+	 *
+	 * Empty means "trust no forwarding header": `REMOTE_ADDR` is the only value
+	 * a client cannot forge, so the per-IP rate limit keys on it unless the
+	 * direct peer is configured here. A site behind a proxy that does not set
+	 * this will bucket every visitor under the proxy address — that is the safe
+	 * failure mode, and the settings screen says so.
+	 *
+	 * Entries are exact IPv4/IPv6 addresses or CIDR ranges. Invalid entries are
+	 * dropped rather than matched, so a typo cannot accidentally trust the
+	 * world. The filter is additive and exists for managed provisioning and
+	 * tests; it cannot narrow the stored option.
+	 *
+	 * @return string[]
+	 */
+	public static function forms_trusted_proxies(): array {
+		$stored = get_option( self::OPTION_FORMS_TRUSTED_PROXIES, '' );
+		$lines  = is_string( $stored ) ? preg_split( '/\r\n|\r|\n/', $stored ) : array();
+		$list   = array();
+
+		foreach ( is_array( $lines ) ? $lines : array() as $line ) {
+			$entry = self::normalize_proxy_entry( $line );
+			if ( '' !== $entry ) {
+				$list[] = $entry;
+			}
+		}
+
+		/**
+		 * Filters additional trusted reverse proxies (exact IPs or CIDR ranges).
+		 *
+		 * Additive: entries returned here are merged with the stored setting.
+		 * Use it to seed the managed runtime's proxy range without writing an
+		 * option, or in tests.
+		 *
+		 * @param string[] $proxies Trusted proxy IPs / CIDRs.
+		 */
+		$filtered = apply_filters( 'nvoos_astro_bridge_trusted_proxies', array() );
+
+		foreach ( is_array( $filtered ) ? $filtered : array() as $entry ) {
+			$entry = self::normalize_proxy_entry( $entry );
+			if ( '' !== $entry ) {
+				$list[] = $entry;
+			}
+		}
+
+		return array_values( array_unique( $list ) );
+	}
+
+	/**
+	 * Normalize one trusted-proxy entry to an IP or `IP/bits`, or ''.
+	 *
+	 * @param mixed $entry Raw entry.
+	 * @return string Normalized entry, or '' when it is not a valid address or
+	 *                CIDR range.
+	 */
+	public static function normalize_proxy_entry( $entry ): string {
+		if ( ! is_string( $entry ) ) {
+			return '';
+		}
+
+		$entry = trim( $entry );
+		if ( '' === $entry ) {
+			return '';
+		}
+
+		if ( false === strpos( $entry, '/' ) ) {
+			$ip = rest_is_ip_address( $entry );
+			return false !== $ip ? $ip : '';
+		}
+
+		$parts  = explode( '/', $entry, 2 );
+		$subnet = rest_is_ip_address( trim( $parts[0] ) );
+		$bits   = trim( $parts[1] );
+
+		if ( false === $subnet || '' === $bits || ! ctype_digit( $bits ) ) {
+			return '';
+		}
+
+		$width = false !== strpos( $subnet, ':' ) ? 128 : 32;
+		if ( (int) $bits > $width ) {
+			return '';
+		}
+
+		return $subnet . '/' . (int) $bits;
+	}
+
+	/**
+	 * Where a new submission is emailed, or '' to store without notifying.
+	 *
+	 * @return string
+	 */
+	public static function forms_notify_email(): string {
+		$stored = get_option( self::OPTION_FORMS_NOTIFY_EMAIL, null );
+
+		if ( null === $stored ) {
+			$admin = get_option( 'admin_email', '' );
+			return is_string( $admin ) && is_email( $admin ) ? $admin : '';
+		}
+
+		return is_string( $stored ) && is_email( $stored ) ? $stored : '';
+	}
+
+	/**
+	 * The configured captcha provider (`turnstile` or '' for none).
+	 *
+	 * @return string
+	 */
+	public static function forms_captcha_provider(): string {
+		$provider = get_option( self::OPTION_FORMS_CAPTCHA_PROVIDER, '' );
+		return 'turnstile' === $provider ? 'turnstile' : '';
+	}
+
+	/**
+	 * The public Turnstile site key (safe to render in a page).
+	 *
+	 * @return string
+	 */
+	public static function forms_captcha_site_key(): string {
+		$key = get_option( self::OPTION_FORMS_CAPTCHA_SITE_KEY, '' );
+		return is_string( $key ) ? $key : '';
+	}
+
+	/**
+	 * The Turnstile secret (server-side only, never rendered).
+	 *
+	 * @return string
+	 */
+	public static function forms_captcha_secret(): string {
+		$secret = get_option( self::OPTION_FORMS_CAPTCHA_SECRET, '' );
+		return is_string( $secret ) ? $secret : '';
+	}
+
+	/**
+	 * Whether captcha verification is active (a provider AND a secret).
+	 *
+	 * @return bool
+	 */
+	public static function forms_captcha_enabled(): bool {
+		return 'turnstile' === self::forms_captcha_provider() && '' !== self::forms_captcha_secret();
 	}
 
 	/**

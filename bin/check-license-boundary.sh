@@ -7,6 +7,7 @@
 #
 #   includes/              GPL-3.0-or-later   (base plugin, ships to WP.org)
 #   lib/core/src/          MIT                (nvoos/core Composer package)
+#   lib/laravel-adapter/   Proprietary        (commercial Laravel runtime)
 #   addons/pro/includes/   Proprietary        (commercial addon)
 #   addons/canvas/         Proprietary        (commercial addon)
 #   docker/laravel/        Commercial         (the Laravel admin, Proposal 149)
@@ -60,7 +61,7 @@ else
 	fail ".distignore no longer excludes addons/ — base ZIP may ship proprietary code"
 fi
 
-for tree in "addons/pro/" "addons/canvas/"; do
+for tree in "addons/pro/" "addons/canvas/" "lib/laravel-adapter/"; do
 	if grep -qE "^${tree//\//\\/}[[:space:]]+export-ignore" .gitattributes 2>/dev/null; then
 		pass ".gitattributes export-ignores ${tree} (git archive / GitHub source ZIP)"
 	else
@@ -74,18 +75,57 @@ done
 echo
 echo "File header declarations"
 
+# Third-party trees vendored into a package carry their OWN licences (MIT, Apache,
+# BSD…). They are gitignored, so CI never sees them, but a developer with a
+# composer install would otherwise get a red gate for a dependency's MIT header.
+# A gate that fires on a dependency is a gate people learn to ignore, which costs
+# more than the check is worth — prune these directories from every header scan.
+PRUNE_DIRS=( --exclude-dir=vendor --exclude-dir=node_modules )
+
 check_tree() {
 	local tree="$1" bad_pattern="$2" label="$3"
 	[ -d "$tree" ] || { pass "$tree absent, skipped"; return; }
 
 	local offenders
-	offenders=$(grep -rlE "@license.*${bad_pattern}" --include="*.php" "$tree" 2>/dev/null || true)
+	offenders=$(grep -rlE "${PRUNE_DIRS[@]}" "@license.*${bad_pattern}" --include="*.php" "$tree" 2>/dev/null || true)
 
 	if [ -z "$offenders" ]; then
 		pass "$tree — no files declare ${label}"
 	else
 		fail "$tree contains files declaring ${label}"
 		show_offenders "$offenders"
+	fi
+}
+
+# require_dir — the tree must EXIST. Unlike check_tree/require_tree, absence is
+# a failure, not a skip.
+#
+# A gate that reports "absent, skipped" cannot tell "not created yet" from
+# "deleted by a bad merge", and both read as a green tick. Roots declared with
+# this helper are part of the repository contract, so their disappearance is a
+# boundary breach (Proposal 171 D2: opt-in per root, not a repo-wide change).
+require_dir() {
+	local tree="$1" label="$2"
+	if [ -d "$tree" ]; then
+		pass "$tree — present (${label})"
+	else
+		fail "$tree — required tree is missing (${label})"
+	fi
+}
+
+# require_nonempty — a present but EMPTY tree proves nothing: every header rule
+# below passes vacuously when there are no files to inspect.
+require_nonempty() {
+	local tree="$1"
+	[ -d "$tree" ] || return
+
+	local count
+	count=$(find "$tree" -name "*.php" -type f | wc -l | tr -d ' ')
+
+	if [ "$count" -gt 0 ]; then
+		pass "$tree — ${count} PHP file(s)"
+	else
+		fail "$tree — contains no PHP files (an empty tree proves nothing)"
 	fi
 }
 
@@ -98,6 +138,12 @@ check_tree "includes" "Proprietary" "Proprietary (package is GPL)"
 # The commercial addons are proprietary.
 check_tree "addons/pro/includes" "GPL" "GPL (package is Proprietary)"
 check_tree "addons/canvas" "GPL" "GPL (package is Proprietary)"
+
+# The Laravel adapter is commercial (Proposal 149 D-1). It consumes the MIT
+# engine and the proprietary database kernel, but its own files must not
+# declare MIT or GPL.
+check_tree "lib/laravel-adapter" "GPL" "GPL (package is Proprietary)"
+check_tree "lib/laravel-adapter" "MIT" "MIT (package is Proprietary)"
 
 # Direction matters as much as crossing. A permissive header inside a
 # proprietary tree is how a relicensing mistake ships quietly: MIT code may be
@@ -113,7 +159,7 @@ require_tree() {
 	[ -d "$tree" ] || { pass "$tree absent, skipped"; return; }
 
 	local offenders
-	offenders=$(grep -rLE "@license.*${want_pattern}" --include="*.php" "$tree" 2>/dev/null || true)
+	offenders=$(grep -rLE "${PRUNE_DIRS[@]}" "@license.*${want_pattern}" --include="*.php" "$tree" 2>/dev/null || true)
 
 	if [ -z "$offenders" ]; then
 		pass "$tree — every file declares ${label}"
@@ -126,10 +172,33 @@ require_tree() {
 require_tree "lib/core/src" "MIT" "MIT (package is MIT)"
 
 # ---------------------------------------------------------------------------
+# 2c. The shared form-ingress core (Proposal 171) is MIT — and REQUIRED.
+#
+# It is consumed by BOTH a GPL artefact (plugins/nvoos-forge-bridge) and a
+# proprietary one (addons/nvoos-astro-bridge), which is only lawful because MIT
+# flows one way. Neither consumer may contribute code back into this tree.
+# ---------------------------------------------------------------------------
+require_dir "lib/forms-core/src" "MIT (package is MIT)"
+require_nonempty "lib/forms-core/src"
+
+check_tree "lib/forms-core/src" "GPL" "GPL (package is MIT)"
+check_tree "lib/forms-core/src" "Proprietary" "Proprietary (package is MIT)"
+require_tree "lib/forms-core/src" "MIT" "MIT (package is MIT)"
+
+# Reverse assertion (Proposal 171 Phase 0.2). MIT flows INTO a GPL artefact and
+# into a proprietary one; it must never flow back out. If a copy of a
+# forms-core class acquires an MIT header inside either consumer, the shared
+# core has silently forked and the two copies may diverge without the oracle
+# noticing. Neither consumer may declare MIT for first-party code.
+check_tree "plugins/nvoos-forge-bridge" "MIT" "MIT (package is GPL)"
+check_tree "addons/nvoos-astro-bridge/includes" "MIT" "MIT (package is Proprietary)"
+
+# ---------------------------------------------------------------------------
 # 2b. The Laravel admin application is COMMERCIAL (Proposal 149 D-1).
 #
-# It may consume the MIT engine (lib/core, lib/laravel-adapter) and nothing
-# else. MIT flows into a commercial product freely; GPL does not. A single
+# It may consume the MIT engine (lib/core), the proprietary Laravel adapter
+# (lib/laravel-adapter) and the proprietary database kernel, and nothing GPL.
+# MIT flows into a commercial product freely; GPL does not. A single
 # import from includes/ would relicense the whole admin, so the boundary is
 # asserted before the first admin page is written.
 # ---------------------------------------------------------------------------
@@ -195,6 +264,7 @@ missing_tree() {
 }
 
 missing_tree "lib/core/src" "run bin/add-spdx-headers.php --apply"
+missing_tree "lib/forms-core/src" "run bin/add-spdx-headers.php --apply"
 missing_tree "includes" "run bin/add-spdx-headers.php --apply"
 missing_tree "addons/pro/includes" "run bin/add-spdx-headers.php --apply"
 missing_tree "addons/canvas" "run bin/add-spdx-headers.php --apply"

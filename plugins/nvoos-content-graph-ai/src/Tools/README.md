@@ -9,7 +9,7 @@ Houses every AI-powered tool implementation for the Content Graph AI addon — 1
 | | |
 |---|---|
 | **Distribution** | Addon plugin (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | `NvoosContentGraphAi\Plugin::registerAiTools()` via `nvoos_content_graph/register_tools` action |
 | **Optional dependencies** | `nvoos-content-graph` (required — tools registered with core `ToolRegistry`) |
