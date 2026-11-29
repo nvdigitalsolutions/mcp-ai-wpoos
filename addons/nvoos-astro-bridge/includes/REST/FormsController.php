@@ -126,7 +126,17 @@ class FormsController extends BaseController {
 
 		// 1. Origin gate (fail closed — browsers send Origin on every
 		// cross-origin POST; the managed storefront's server-side proxy sends
-		// its public origin explicitly).
+		// its public origin explicitly). Fetch Metadata is checked first:
+		// `Sec-Fetch-Site` is browser-set and page script cannot forge it, so
+		// `cross-site` is decisive; a missing value is not a pass.
+		if ( $this->cross_site_initiator( $request ) ) {
+			return new WP_Error(
+				'nvoos_bridge_forms_bad_origin',
+				__( 'The request origin is not allowed.', 'nvoos-astro-bridge' ),
+				array( 'status' => 403 )
+			);
+		}
+
 		$origin = $this->request_origin( $request );
 		if ( '' === $origin || ! Schema::forms_origin_allowed( $origin ) ) {
 			return new WP_Error(
@@ -136,14 +146,12 @@ class FormsController extends BaseController {
 			);
 		}
 
-		// 2. Rate gate — per client IP.
-		$ip = $this->client_ip( $request );
-		if ( $this->rate_exceeded( $ip ) ) {
-			return new WP_Error(
-				'nvoos_bridge_forms_rate_limited',
-				__( 'Too many submissions — try again later.', 'nvoos-astro-bridge' ),
-				array( 'status' => 429 )
-			);
+		// 2. Rate gate — per client IP. A rejection reports the retry delay so
+		// a client can pace itself instead of guessing.
+		$ip          = $this->client_ip( $request );
+		$retry_after = $this->rate_limit_retry_after( $ip );
+		if ( $retry_after > 0 ) {
+			return $this->rate_limited_response( $retry_after );
 		}
 
 		// 3. Parse the body (JSON for the enhanced path, form-encoded for no-JS).
@@ -201,15 +209,8 @@ class FormsController extends BaseController {
 			return $this->respond_error( $post_id, $payload, $is_json, $origin );
 		}
 
-		/**
-		 * Audit seam — fires once per accepted submission.
-		 *
-		 * @param string $outcome 'accepted' (rejections never reach this hook).
-		 * @param string $form    The form identifier.
-		 * @param string $origin  The allowlisted origin that submitted.
-		 * @param int    $post_id The stored submission ID.
-		 */
-		do_action( 'nvoos_astro_bridge_form_submission', 'accepted', (string) $payload['form'], $origin, $post_id );
+		// 9. Audit seam — the unified hook plus the legacy alias.
+		$this->fire_audit( 'accepted', $payload, $origin, $ip, $post_id );
 
 		return $this->success_response( $payload, $is_json, $origin, $post_id );
 	}
@@ -421,19 +422,133 @@ class FormsController extends BaseController {
 	}
 
 	/**
-	 * Whether this IP exceeded the submission cap (and count the attempt).
+	 * Whether Fetch Metadata says the request came from another site.
 	 *
-	 * @param string $ip Client IP.
+	 * `Sec-Fetch-Site` is a forbidden request header — page script cannot set
+	 * it — and browsers only send it to potentially-trustworthy URLs. A
+	 * missing value is therefore not a pass: the Origin/Referer allowlist
+	 * still runs. `same-origin`, `same-site` and `none` all fall through.
+	 *
+	 * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site
+	 *
+	 * @param WP_REST_Request $request Request.
 	 * @return bool
 	 */
-	private function rate_exceeded( string $ip ): bool {
+	private function cross_site_initiator( WP_REST_Request $request ): bool {
+		$site = strtolower( trim( (string) $request->get_header( 'sec-fetch-site' ) ) );
+		return 'cross-site' === $site;
+	}
+
+	/**
+	 * Fire the unified audit hook and the product-specific legacy alias.
+	 *
+	 * The legacy action keeps its original signature (its fourth argument is
+	 * the submission id, not the IP) so existing integrations keep working;
+	 * the unified one adds the IP and the request context (Proposal 171 D-11).
+	 *
+	 * @param string $status  'accepted'.
+	 * @param array  $payload Parsed payload.
+	 * @param string $origin  Allowlisted origin.
+	 * @param string $ip      Client IP.
+	 * @param int    $post_id Stored submission ID.
+	 * @return void
+	 */
+	private function fire_audit( string $status, array $payload, string $origin, string $ip, int $post_id ): void {
+		$context = array(
+			'product'           => 'astro',
+			'form'              => (string) $payload['form'],
+			'post_id'           => 0,
+			'submission_id'     => $post_id,
+			'captcha'           => Schema::forms_captcha_enabled() ? 'pass' : 'disabled',
+			'idempotent_replay' => false,
+		);
+
+		/**
+		 * Unified audit seam across both bridges (Proposal 171 D-11).
+		 *
+		 * @param string $status  'accepted'.
+		 * @param string $form    The form identifier.
+		 * @param string $origin  The allowlisted origin.
+		 * @param string $ip      The client IP.
+		 * @param array  $context Product, ids, captcha state, replay flag.
+		 */
+		do_action( 'nvoos_bridge_form_submission', $status, (string) $payload['form'], $origin, $ip, $context );
+
+		/**
+		 * Legacy audit seam — original signature, kept for existing integrations.
+		 *
+		 * @deprecated Use `nvoos_bridge_form_submission` instead.
+		 *
+		 * @param string $status  'accepted'.
+		 * @param string $form    The form identifier.
+		 * @param string $origin  The allowlisted origin.
+		 * @param int    $post_id The stored submission ID.
+		 */
+		do_action( 'nvoos_astro_bridge_form_submission', $status, (string) $payload['form'], $origin, $post_id );
+	}
+
+	/**
+	 * Count this attempt and report the retry delay when the cap is exceeded.
+	 *
+	 * The stored state is `['count' => int, 'reset' => unix]`; a bare integer
+	 * from an earlier version is still understood, so an upgrade mid-window
+	 * does not silently disable the control.
+	 *
+	 * @param string $ip Client IP.
+	 * @return int Seconds to wait, or 0 when the request may proceed.
+	 */
+	private function rate_limit_retry_after( string $ip ): int {
 		$key   = 'nvoos_bridge_forms_rate_' . md5( $ip );
-		$count = (int) get_transient( $key );
+		$state = get_transient( $key );
+		$count = is_array( $state ) ? (int) ( isset( $state['count'] ) ? $state['count'] : 0 ) : (int) $state;
+		$reset = is_array( $state ) && isset( $state['reset'] ) ? (int) $state['reset'] : 0;
+
 		if ( $count >= self::RATE_MAX_PER_IP ) {
-			return true;
+			$remaining = $reset > 0 ? $reset - time() : self::RATE_WINDOW_SECONDS;
+			return max( 1, $remaining );
 		}
-		set_transient( $key, $count + 1, self::RATE_WINDOW_SECONDS );
-		return false;
+
+		// Sliding window: the TTL and the stored reset move together, so the
+		// advertised Retry-After always matches when the bucket actually clears.
+		set_transient(
+			$key,
+			array(
+				'count' => $count + 1,
+				'reset' => time() + self::RATE_WINDOW_SECONDS,
+			),
+			self::RATE_WINDOW_SECONDS
+		);
+
+		return 0;
+	}
+
+	/**
+	 * The 429 response, with the retry delay and the IETF RateLimit fields.
+	 *
+	 * `Retry-After` (delay-seconds) is the interoperable minimum; the
+	 * `RateLimit` / `RateLimit-Policy` pair (draft-12) lets a client pace
+	 * itself. Retry-After takes precedence for simple clients, per the draft.
+	 *
+	 * @param int $retry_after Seconds until the window clears.
+	 * @return WP_REST_Response
+	 */
+	private function rate_limited_response( int $retry_after ): WP_REST_Response {
+		$remaining = max( 1, min( $retry_after, self::RATE_WINDOW_SECONDS ) );
+
+		$response = new WP_REST_Response(
+			array(
+				'code'    => 'nvoos_bridge_forms_rate_limited',
+				'message' => __( 'Too many submissions — try again later.', 'nvoos-astro-bridge' ),
+				'data'    => array( 'status' => 429 ),
+			),
+			429
+		);
+
+		$response->header( 'Retry-After', (string) $remaining );
+		$response->header( 'RateLimit', '"forms";a=0;w=' . $remaining );
+		$response->header( 'RateLimit-Policy', '"forms";q=' . self::RATE_MAX_PER_IP . ';w=' . self::RATE_WINDOW_SECONDS );
+
+		return $response;
 	}
 
 	/**

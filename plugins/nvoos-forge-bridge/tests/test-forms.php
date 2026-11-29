@@ -46,6 +46,7 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 		remove_all_filters( 'nvoos_forge_bridge_forms_jfb_dispatch' );
 		remove_all_filters( 'nvoos_forge_bridge_forms_elementor_dispatch' );
 		remove_all_actions( 'nvoos_forge_bridge_form_submission' );
+		remove_all_actions( 'nvoos_bridge_form_submission' );
 		unset( $_SERVER['REMOTE_ADDR'] );
 
 		global $wp_rest_server;
@@ -354,6 +355,197 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 		// Fields arrive server-side sanitized (script stripped).
 		$this->assertSame( 'jane@example.com', $seen['fields']['email'] );
 		$this->assertSame( 'accepted', $audited );
+	}
+
+	/**
+	 * Seed a published JetFormBuilder form and count dispatches.
+	 *
+	 * @param int $calls Dispatch counter (by reference).
+	 * @return int Form id.
+	 */
+	private function seed_jfb_form( &$calls ): int {
+		$form_id = wp_insert_post(
+			array(
+				'post_type'   => 'jet-form-builder',
+				'post_title'  => 'Contact',
+				'post_status' => 'publish',
+			)
+		);
+		add_filter( 'nvoos_forge_bridge_forms_jfb_available', '__return_true' );
+		add_filter(
+			'nvoos_forge_bridge_forms_jfb_dispatch',
+			function () use ( &$calls ) {
+				$calls++;
+				return array( 'ok' => true, 'message' => 'Thanks' );
+			}
+		);
+
+		return (int) $form_id;
+	}
+
+	/**
+	 * A saturated window reports when to retry (Retry-After + the IETF
+	 * RateLimit fields).
+	 */
+	public function test_rate_limit_reports_retry_after(): void {
+		$this->enable_forms();
+		$_SERVER['REMOTE_ADDR'] = '10.0.0.9';
+		set_transient( 'nvoos_forge_bridge_forms_rate_' . md5( '10.0.0.9' ), 5, 600 );
+
+		$response = $this->server->dispatch( $this->json_request( $this->valid_payload() ) );
+
+		$this->assertSame( 429, $response->get_status() );
+
+		$headers = $response->get_headers();
+		$this->assertArrayHasKey( 'Retry-After', $headers );
+		$this->assertGreaterThan( 0, (int) $headers['Retry-After'] );
+		$this->assertStringContainsString( 'a=0', (string) $headers['RateLimit'] );
+		$this->assertStringContainsString( 'q=5', (string) $headers['RateLimit-Policy'] );
+	}
+
+	/**
+	 * A body over the 256 KB cap is a 413 — checked on the declared length
+	 * before anything is read, and again on the bytes actually read.
+	 */
+	public function test_oversized_body_is_413(): void {
+		$this->enable_forms();
+
+		$big = $this->json_request(
+			$this->valid_payload( array( 'fields' => array( 'message' => str_repeat( 'a', 300000 ) ) ) )
+		);
+
+		$response = $this->server->dispatch( $big );
+		$this->assertSame( 413, $response->get_status() );
+		$this->assertSame( 'nvoos_forge_forms_too_large', $response->get_data()['code'] );
+
+		// A lying (or merely optimistic) Content-Length is rejected up front,
+		// before the body is read at all.
+		$declared = $this->json_request( $this->valid_payload() );
+		$declared->set_header( 'Content-Length', '999999' );
+		$response = $this->server->dispatch( $declared );
+		$this->assertSame( 413, $response->get_status() );
+	}
+
+	/**
+	 * A cross-site initiator is rejected even when the Origin header is the
+	 * allowlisted one — page script cannot forge Sec-Fetch-Site.
+	 */
+	public function test_cross_site_initiator_is_rejected(): void {
+		$this->enable_forms();
+
+		$request = $this->json_request( $this->valid_payload() );
+		$request->set_header( 'Sec-Fetch-Site', 'cross-site' );
+
+		$response = $this->server->dispatch( $request );
+
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( 'nvoos_forge_bad_origin', $response->get_data()['code'] );
+	}
+
+	/**
+	 * A retried request with the same key dispatches once and replays the
+	 * first outcome. The header is a structured-field String, so the quoted
+	 * form is accepted too.
+	 */
+	public function test_idempotency_replays_without_a_second_dispatch(): void {
+		$this->enable_forms();
+		$calls   = 0;
+		$form_id = $this->seed_jfb_form( $calls );
+
+		$body = $this->valid_payload( array( 'form' => (string) $form_id ) );
+
+		$first = $this->json_request( $body );
+		$first->set_header( 'Idempotency-Key', '"8e03978e-40d5-43e8-bc93-6894a57f9324"' );
+		$second = $this->json_request( $body );
+		$second->set_header( 'Idempotency-Key', '"8e03978e-40d5-43e8-bc93-6894a57f9324"' );
+
+		$response_first  = $this->server->dispatch( $first );
+		$response_second = $this->server->dispatch( $second );
+
+		$this->assertSame( 200, $response_first->get_status() );
+		$this->assertSame( 200, $response_second->get_status() );
+		$this->assertSame( 'Thanks', $response_second->get_data()['message'] );
+		$this->assertSame( 1, $calls, 'The native handler must be called exactly once.' );
+	}
+
+	/**
+	 * Reusing a key with a different payload is a 422 and never returns the
+	 * original result (IETF draft §2.7).
+	 */
+	public function test_idempotency_mismatch_is_422(): void {
+		$this->enable_forms();
+		$calls   = 0;
+		$form_id = $this->seed_jfb_form( $calls );
+
+		$base = array(
+			'form'            => (string) $form_id,
+			'idempotency_key' => 'retry-mismatch-1',
+		);
+
+		$this->server->dispatch( $this->json_request( $this->valid_payload( $base ) ) );
+
+		$response = $this->server->dispatch(
+			$this->json_request(
+				$this->valid_payload(
+					array_merge( $base, array( 'fields' => array( 'email' => 'other@example.com' ) ) )
+				)
+			)
+		);
+
+		$this->assertSame( 422, $response->get_status() );
+		$this->assertSame( 'nvoos_forge_forms_idempotency_mismatch', $response->get_data()['code'] );
+		$this->assertSame( 1, $calls );
+	}
+
+	/**
+	 * A header and a body field that disagree are rejected rather than guessed.
+	 */
+	public function test_idempotency_header_and_field_must_agree(): void {
+		$this->enable_forms();
+		$calls   = 0;
+		$form_id = $this->seed_jfb_form( $calls );
+
+		$request = $this->json_request(
+			$this->valid_payload(
+				array(
+					'form'            => (string) $form_id,
+					'idempotency_key' => 'field-key-1',
+				)
+			)
+		);
+		$request->set_header( 'Idempotency-Key', 'header-key-1' );
+
+		$response = $this->server->dispatch( $request );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'nvoos_forge_forms_idempotency_conflict', $response->get_data()['code'] );
+		$this->assertSame( 0, $calls );
+	}
+
+	/**
+	 * The unified audit hook carries the product context (Proposal 171 D-11).
+	 */
+	public function test_unified_audit_hook_carries_context(): void {
+		$this->enable_forms();
+		$calls   = 0;
+		$form_id = $this->seed_jfb_form( $calls );
+
+		$seen    = array();
+		$capture = function ( $status, $form, $origin, $ip, $context ) use ( &$seen ) {
+			$seen = compact( 'status', 'form', 'origin', 'ip', 'context' );
+		};
+		add_action( 'nvoos_bridge_form_submission', $capture, 10, 5 );
+
+		$this->server->dispatch(
+			$this->json_request( $this->valid_payload( array( 'form' => (string) $form_id ) ) )
+		);
+
+		remove_action( 'nvoos_bridge_form_submission', $capture, 10 );
+
+		$this->assertSame( 'accepted', $seen['status'] );
+		$this->assertSame( 'forge', $seen['context']['product'] );
+		$this->assertSame( 'disabled', $seen['context']['captcha'] );
+		$this->assertFalse( $seen['context']['idempotent_replay'] );
 	}
 
 	/**

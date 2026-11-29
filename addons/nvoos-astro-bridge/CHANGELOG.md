@@ -7,6 +7,12 @@
 - **Forwarding headers are no longer trusted blindly** (Proposal 171, finding F-1). The per-IP rate limit could be defeated by rotating `X-Nvoos-Client-IP` or `X-Forwarded-For` on every request, and the same headers could pin the limit onto a third party's address — so the limiter was advisory whenever Cloudflare Turnstile was disabled. Forwarding headers are now honoured **only** when the direct peer (`REMOTE_ADDR`) is a configured trusted proxy.
 - The trusted list is the new **Trusted proxies** setting (one IP or CIDR range per line) plus the additive `nvoos_astro_bridge_trusted_proxies` filter. Invalid entries are reported and rejected, never stored or matched.
 - Multiple `X-Forwarded-For` headers are read as one ordered list (per the header's parsing rules), the chain is walked right-to-left skipping trusted proxies, and a malformed hop falls back to the peer rather than trusting an earlier value.
+- **Cross-site initiators are rejected** (finding F-6): a `Sec-Fetch-Site: cross-site` request fails the origin gate. Fetch Metadata is browser-set and page script cannot forge it; a missing value is not a pass, because the Origin/Referer allowlist still runs.
+
+### Added
+
+- **Retry signalling** (finding F-5): a `429` now carries `Retry-After` (delay-seconds) plus the IETF `RateLimit` / `RateLimit-Policy` fields, so a client can pace itself instead of guessing. The stored rate state gains a reset timestamp; a bare integer written by 1.2.x is still understood, so an upgrade mid-window does not disable the control.
+- **Unified audit hook** (finding F-4): `nvoos_bridge_form_submission` fires with `( status, form, origin, ip, context )`, where `context` names the product, the submission id, the captcha state and whether the call is an idempotent replay. The existing `nvoos_astro_bridge_form_submission` keeps its original signature (its fourth argument is still the submission id) and still fires.
 
 ### Upgrade note
 

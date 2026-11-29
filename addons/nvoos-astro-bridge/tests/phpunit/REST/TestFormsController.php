@@ -368,15 +368,22 @@ class TestFormsController extends WP_Test_REST_TestCase {
 	}
 
 	/**
-	 * The per-IP cap rejects the next submission with 429.
+	 * The per-IP cap rejects the next submission with 429 and reports when to
+	 * retry (Retry-After + the IETF RateLimit fields).
 	 */
-	public function test_rate_limit_returns_429(): void {
+	public function test_rate_limit_returns_429_with_retry_hints(): void {
 		set_transient( 'nvoos_bridge_forms_rate_' . md5( self::TEST_IP ), 5, 600 );
 
 		$response = $this->submit( $this->valid_body() );
 
 		$this->assertSame( 429, $response->get_status() );
-		$this->assertSame( 'nvoos_bridge_forms_rate_limited', $response->as_error()->get_error_code() );
+		$this->assertSame( 'nvoos_bridge_forms_rate_limited', $response->get_data()['code'] );
+
+		$headers = $response->get_headers();
+		$this->assertArrayHasKey( 'Retry-After', $headers );
+		$this->assertGreaterThan( 0, (int) $headers['Retry-After'] );
+		$this->assertStringContainsString( 'a=0', (string) $headers['RateLimit'] );
+		$this->assertStringContainsString( 'q=5', (string) $headers['RateLimit-Policy'] );
 	}
 
 	/**
@@ -398,7 +405,65 @@ class TestFormsController extends WP_Test_REST_TestCase {
 		$response = $this->submit( $body, array( 'x-nvoos-client-ip' => '198.51.100.99' ) );
 
 		$this->assertSame( 429, $response->get_status() );
-		$this->assertSame( 'nvoos_bridge_forms_rate_limited', $response->as_error()->get_error_code() );
+		$this->assertSame( 'nvoos_bridge_forms_rate_limited', $response->get_data()['code'] );
+	}
+
+	/**
+	 * A cross-site initiator is rejected before the allowlist is consulted,
+	 * even when the Origin header was forged to an allowed value.
+	 */
+	public function test_cross_site_initiator_is_rejected(): void {
+		$response = $this->submit( $this->valid_body(), array( 'sec-fetch-site' => 'cross-site' ) );
+
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( 0, count( $this->submission_ids() ) );
+	}
+
+	/**
+	 * `same-origin` is not rejected by Fetch Metadata; the allowlist still runs.
+	 */
+	public function test_same_origin_initiator_passes(): void {
+		$response = $this->submit( $this->valid_body(), array( 'sec-fetch-site' => 'same-origin' ) );
+
+		$this->assertSame( 200, $response->get_status() );
+	}
+
+	/**
+	 * The unified audit hook carries the product context; the legacy hook keeps
+	 * its original fourth argument (the submission id, not the IP).
+	 */
+	public function test_audit_hooks_fire_with_context(): void {
+		$unified = array();
+		$legacy  = array();
+
+		$capture_unified = static function ( ...$args ) use ( &$unified ) {
+			list( $status, $form, $origin, $ip, $context ) = $args;
+			$unified                                       = compact( 'status', 'form', 'origin', 'ip', 'context' );
+		};
+		$capture_legacy  = static function ( ...$args ) use ( &$legacy ) {
+			list( $status, $form, $origin, $post_id ) = $args;
+			$legacy                                   = compact( 'status', 'form', 'origin', 'post_id' );
+		};
+
+		add_action( 'nvoos_bridge_form_submission', $capture_unified, 10, 5 );
+		add_action( 'nvoos_astro_bridge_form_submission', $capture_legacy, 10, 4 );
+
+		$response = $this->submit( $this->valid_body() );
+
+		remove_action( 'nvoos_bridge_form_submission', $capture_unified, 10 );
+		remove_action( 'nvoos_astro_bridge_form_submission', $capture_legacy, 10 );
+
+		$this->assertSame( 200, $response->get_status() );
+
+		$this->assertSame( 'accepted', $unified['status'] );
+		$this->assertSame( 'contact', $unified['form'] );
+		$this->assertSame( 'astro', $unified['context']['product'] );
+		$this->assertSame( self::TEST_IP, $unified['ip'] );
+		$this->assertGreaterThan( 0, $unified['context']['submission_id'] );
+		$this->assertSame( 'disabled', $unified['context']['captcha'] );
+		$this->assertFalse( $unified['context']['idempotent_replay'] );
+
+		$this->assertSame( $unified['context']['submission_id'], $legacy['post_id'] );
 	}
 
 	/**
