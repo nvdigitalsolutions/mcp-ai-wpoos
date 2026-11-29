@@ -133,6 +133,23 @@ final class IngressConfig
     private $timestampWindowMs;
 
     /**
+     * Captcha mode: `disabled`, or the provider id the adapter should use.
+     *
+     * The ladder only distinguishes on/off; naming the provider here lets the
+     * adapter choose a verifier without the core knowing which vendors exist.
+     *
+     * @var string
+     */
+    private $captcha;
+
+    /**
+     * How long an idempotency claim lives, in seconds.
+     *
+     * @var int
+     */
+    private $idempotencyTtl;
+
+    /**
      * Private constructor — use {@see self::fromArray()}.
      *
      * @param string[] $originHeaders  Headers that carry an origin.
@@ -146,6 +163,8 @@ final class IngressConfig
      * @param int      $rateMax        Requests per window.
      * @param int      $rateWindow     Window in seconds.
      * @param int      $timestampWindowMs Timestamp tolerance in ms.
+     * @param string   $captcha        Captcha mode (`disabled` or a provider id).
+     * @param int      $idempotencyTtl  Claim lifetime in seconds.
      */
     private function __construct(
         array $originHeaders,
@@ -158,7 +177,9 @@ final class IngressConfig
         array $trustedProxies,
         int $rateMax,
         int $rateWindow,
-        int $timestampWindowMs
+        int $timestampWindowMs,
+        string $captcha,
+        int $idempotencyTtl
     ) {
         $this->originHeaders = $originHeaders;
         $this->refererHeaders = $refererHeaders;
@@ -171,6 +192,8 @@ final class IngressConfig
         $this->rateMax = $rateMax;
         $this->rateWindow = $rateWindow;
         $this->timestampWindowMs = $timestampWindowMs;
+        $this->captcha = $captcha;
+        $this->idempotencyTtl = $idempotencyTtl;
     }
 
     /**
@@ -186,6 +209,13 @@ final class IngressConfig
      */
     public static function fromArray(array $raw): self
     {
+        $captcha = strtolower(trim((string) ($raw['captcha'] ?? 'disabled')));
+        if (1 !== preg_match('/^[a-z][a-z0-9_]*$/', $captcha)) {
+            // A free-form value is rejected so a typo cannot silently leave the
+            // gate enabled but pointed at a provider nothing implements.
+            throw new InvalidArgumentException('captcha must be a provider id such as "turnstile", or "disabled".');
+        }
+
         $origins = [];
         foreach ((array) ($raw['origins'] ?? []) as $origin) {
             $normalised = OriginGate::normalizeOrigin((string) $origin);
@@ -205,7 +235,9 @@ final class IngressConfig
             self::stringList($raw['trusted_proxies'] ?? []),
             self::positiveInt($raw['rate_max'] ?? 5, 'rate_max'),
             self::positiveInt($raw['rate_window'] ?? 600, 'rate_window'),
-            self::positiveInt($raw['timestamp_window_ms'] ?? 7200000, 'timestamp_window_ms')
+            self::positiveInt($raw['timestamp_window_ms'] ?? 7200000, 'timestamp_window_ms'),
+            $captcha,
+            self::positiveInt($raw['idempotency_ttl'] ?? 600, 'idempotency_ttl')
         );
     }
 
@@ -359,5 +391,25 @@ final class IngressConfig
     public function timestampWindowMs(): int
     {
         return $this->timestampWindowMs;
+    }
+
+    /**
+     * Captcha mode.
+     *
+     * @return string `disabled` or a provider id.
+     */
+    public function captcha(): string
+    {
+        return $this->captcha;
+    }
+
+    /**
+     * Idempotency claim lifetime.
+     *
+     * @return int
+     */
+    public function idempotencyTtl(): int
+    {
+        return $this->idempotencyTtl;
     }
 }
