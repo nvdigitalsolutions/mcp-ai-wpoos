@@ -26,6 +26,7 @@ on:
     paths:
       - 'lib/core/**'
       - 'lib/laravel-adapter/**'
+      - 'lib/forms-core/**'
       - 'tests/fixtures/**'
       - 'docker/laravel/app-skeleton/resources/settings/catalogue.json'
       - '.github/workflows/lib-suites.yml'
@@ -33,6 +34,7 @@ on:
     paths:
       - 'lib/core/**'
       - 'lib/laravel-adapter/**'
+      - 'lib/forms-core/**'
       - 'tests/fixtures/**'
       - 'docker/laravel/app-skeleton/resources/settings/catalogue.json'
       - '.github/workflows/lib-suites.yml'
@@ -48,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [lib/core, lib/laravel-adapter]
+        package: [lib/core, lib/laravel-adapter, lib/forms-core]
     # Bounds a hung run: the slowest package takes about five minutes.
     timeout-minutes: 20
 
