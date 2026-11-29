@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// managed-proxy-behaviour.test.ts — the emitted proxy helper, EXECUTED.
-//
-// managed-runtime.test.ts pins the emitted text; this runs it against a real
-// dead or silent upstream, because the failure mode that matters is runtime:
-// a hung CMS used to hold the worker for as long as the platform allowed, and
-// a refused connection used to surface as an unhandled 500 (no try/catch).
-//
-// The child process is the point, not a convenience: `TARGET` is read from
-// process.env at module load, and a generated project runs this file the same
-// way (Node strips the types; there are no Astro imports in the helper).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The emitted proxy helper, EXECUTED.
+ *
+ * managed-runtime.test.ts pins the emitted text; this runs it against a real
+ * dead or silent upstream, because the failure mode that matters is runtime:
+ * a hung CMS used to hold the worker for as long as the platform allowed, and
+ * a refused connection used to surface as an unhandled 500 (no try/catch).
+ *
+ * The child process is the point, not a convenience: `TARGET` is read from
+ * process.env at module load, and a generated project runs this file the same
+ * way (Node strips the types; there are no Astro imports in the helper).
+ */
 
 import { spawn } from 'node:child_process';
 import { mkdtemp, writeFile } from 'node:fs/promises';

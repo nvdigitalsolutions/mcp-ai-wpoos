@@ -1,35 +1,35 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-audit.ts — per-band verification when forging a site.
-//
-// WHY: the page-level gates answer "did the design language survive?" — a band
-// can pass every one of them and still ship empty, mis-painted or with its
-// declared facts unrendered (a dropped band is invisible to a 92 % text score).
-// The industry guidance for visual and structural regressions is the same
-// (Percy/BrowserStack, Playwright, Chromatic): capture and judge a SECTION at a
-// time — component-scoped failures are smaller, faster and far more actionable
-// than one full-page diff, and a per-section baseline is what makes "the words
-// went missing" visible at all.
-//
-// WHAT: for every band the profile declares (Elementor sections, or the
-// promoted vendor-agnostic outline) this audits, independently:
-//
-//   presence  the band rendered at all (by id, or positionally for outlines)
-//   surface   it carries the baked background / photo / padding facts
-//   content   it is not empty (visible text, media, controls)
-//   facts     every declared band fact leaves its marker in the band's HTML
-//   text      the band's source text survives (when `analyze --text` ran)
-//   geometry  the band's box is within tolerance (when `analyze --geometry` ran)
-//
-// Each check is `pass | warn | fail | skip`. A check that cannot be evaluated
-// is SKIPPED, never passed — silently widening a threshold to force green is
-// the failure mode every visual-regression guide warns about. Band facts are
-// the single source of truth (the design-token drift pattern: the committed
-// profile is the baseline, the build is the candidate).
-//
-// Deterministic and browser-free: geometry/text read baselines already recorded
-// by `analyze`; nothing here starts a browser.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Per-band verification when forging a site.
+ *
+ * WHY: the page-level gates answer "did the design language survive?" — a band
+ * can pass every one of them and still ship empty, mis-painted or with its
+ * declared facts unrendered (a dropped band is invisible to a 92 % text score).
+ * The industry guidance for visual and structural regressions is the same
+ * (Percy/BrowserStack, Playwright, Chromatic): capture and judge a SECTION at a
+ * time — component-scoped failures are smaller, faster and far more actionable
+ * than one full-page diff, and a per-section baseline is what makes "the words
+ * went missing" visible at all.
+ *
+ * WHAT: for every band the profile declares (Elementor sections, or the
+ * promoted vendor-agnostic outline) this audits, independently:
+ *
+ *   presence  the band rendered at all (by id, or positionally for outlines)
+ *   surface   it carries the baked background / photo / padding facts
+ *   content   it is not empty (visible text, media, controls)
+ *   facts     every declared band fact leaves its marker in the band's HTML
+ *   text      the band's source text survives (when `analyze --text` ran)
+ *   geometry  the band's box is within tolerance (when `analyze --geometry` ran)
+ *
+ * Each check is `pass | warn | fail | skip`. A check that cannot be evaluated
+ * is SKIPPED, never passed — silently widening a threshold to force green is
+ * the failure mode every visual-regression guide warns about. Band facts are
+ * the single source of truth (the design-token drift pattern: the committed
+ * profile is the baseline, the build is the candidate).
+ *
+ * Deterministic and browser-free: geometry/text read baselines already recorded
+ * by `analyze`; nothing here starts a browser.
+ */
 
 import { auditFacts } from './fact-audit.ts';
 import { DEFAULT_GEOMETRY_TOLERANCE, type GeometryTolerance } from './geometry.ts';

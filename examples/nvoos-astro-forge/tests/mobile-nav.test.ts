@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// mobile-nav.test.ts — the rebuilt mobile navigation disclosure.
-//
-// The source hides its nav behind a hamburger at narrow widths. A rebuild
-// without one wrapped six links over three rows at 390px — neither the source's
-// layout nor a menu. The facts decide WHERE it collapses (Brando at 991px,
-// Bootstrap's default at 768px), and the template implements the WAI-ARIA APG
-// disclosure pattern: a real button with `aria-expanded` + `aria-controls`,
-// Escape closing it and returning focus, and focus leaving the region closing
-// it (WCAG 1.4.13).
-//
-// The stylesheet must also stay progressive: with JS off nothing may hide the
-// nav, so every hide rule is gated on `data-collapsed`, which only JS sets.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The rebuilt mobile navigation disclosure.
+ *
+ * The source hides its nav behind a hamburger at narrow widths. A rebuild
+ * without one wrapped six links over three rows at 390px — neither the source's
+ * layout nor a menu. The facts decide WHERE it collapses (Brando at 991px,
+ * Bootstrap's default at 768px), and the template implements the WAI-ARIA APG
+ * disclosure pattern: a real button with `aria-expanded` + `aria-controls`,
+ * Escape closing it and returning focus, and focus leaving the region closing
+ * it (WCAG 1.4.13).
+ *
+ * The stylesheet must also stay progressive: with JS off nothing may hide the
+ * nav, so every hide rule is gated on `data-collapsed`, which only JS sets.
+ */
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';

@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// animations-browser.test.ts — the `document.getAnimations()` probe (2026-11-12).
-//
-// The pure inventory half is pinned in `animations.test.ts`; this suite proves
-// the BROWSER half against a hermetic fixture page:
-//
-//   • one CSS `@keyframes` on a band media target (the rebuildable case),
-//   • one `element.animate()` WAAPI animation (the deferral case),
-//   • one IntersectionObserver-toggled reveal that is BELOW the fold at rest,
-//     so it only appears in the mid-scroll collection pass,
-//   • one scroll-driven animation (`animation-timeline: scroll(root)` with a
-//     named `animation-range`), then the EMITTED rebuild CSS is served back and
-//     re-measured — the round-trip that proves Chrome binds the longhand
-//     timeline + range the emitter writes.
-//
-// Chromium is a devDependency (the axe e2e gate installs it in CI). When the
-// browser binary is missing the suite SKIPS — it never silently passes as if it
-// had run: the skip is reported by vitest.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The `document.getAnimations()` probe (2026-11-12).
+ *
+ * The pure inventory half is pinned in `animations.test.ts`; this suite proves
+ * the BROWSER half against a hermetic fixture page:
+ *
+ *   • one CSS `@keyframes` on a band media target (the rebuildable case),
+ *   • one `element.animate()` WAAPI animation (the deferral case),
+ *   • one IntersectionObserver-toggled reveal that is BELOW the fold at rest,
+ *     so it only appears in the mid-scroll collection pass,
+ *   • one scroll-driven animation (`animation-timeline: scroll(root)` with a
+ *     named `animation-range`), then the EMITTED rebuild CSS is served back and
+ *     re-measured — the round-trip that proves Chrome binds the longhand
+ *     timeline + range the emitter writes.
+ *
+ * Chromium is a devDependency (the axe e2e gate installs it in CI). When the
+ * browser binary is missing the suite SKIPS — it never silently passes as if it
+ * had run: the skip is reported by vitest.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// product-model.ts — resolve a product document's 3D model (product-3d variant).
-//
-// POSTER-FIRST BY CONSTRUCTION: a product with no valid poster is treated as
-// having no model at all. The poster is the no-JS, reduced-data and crawler
-// experience, so returning null (and falling back to the normal product image)
-// is always better than rendering an empty 3D box.
-//
-// Pure: no filesystem, no network, no Astro — so it is unit-tested directly.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Resolve a product document's 3D model (product-3d variant).
+ *
+ * POSTER-FIRST BY CONSTRUCTION: a product with no valid poster is treated as
+ * having no model at all. The poster is the no-JS, reduced-data and crawler
+ * experience, so returning null (and falling back to the normal product image)
+ * is always better than rendering an empty 3D box.
+ *
+ * Pure: no filesystem, no network, no Astro — so it is unit-tested directly.
+ */
 
 /** A model/poster URL must be root-relative or https — never `//`, never another scheme. */
 const SITE_ASSET = /^(?:\/(?!\/)|https:\/\/)/;

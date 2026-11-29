@@ -1,18 +1,20 @@
 ---
 // SPDX-License-Identifier: MIT
-// SectionTitle — a band title rendered at the SOURCE's heading level.
-//
-// The level rides the measured band facts (`theme.type.titleLevel`); the
-// template's historical `<h2>` is only the fallback. See lib/title-tag.ts for
-// why an `h1` maps down to `h2` (the page article owns the single h1).
-//
-// The EYEBROW is the small label the source stacks ABOVE that title. A builder
-// publishes it as a real heading — often the SAME tag at a fraction of the size
-// (virtuallysrilanka's about band pairs a 14px `h2` with a 30px `h2`) — so tag
-// level cannot separate them and only the browser measurement can. When that
-// measurement found a pair, it also recorded which heading is the TITLE, and
-// that text wins: the classifier's tag-level pick is exactly what mislabels a
-// long all-caps kicker as the title.
+/**
+ * @fileoverview A band title rendered at the SOURCE's heading level.
+ *
+ * The level rides the measured band facts (`theme.type.titleLevel`); the
+ * template's historical `<h2>` is only the fallback. See lib/title-tag.ts for
+ * why an `h1` maps down to `h2` (the page article owns the single h1).
+ *
+ * The EYEBROW is the small label the source stacks ABOVE that title. A builder
+ * publishes it as a real heading — often the SAME tag at a fraction of the size
+ * (virtuallysrilanka's about band pairs a 14px `h2` with a 30px `h2`) — so tag
+ * level cannot separate them and only the browser measurement can. When that
+ * measurement found a pair, it also recorded which heading is the TITLE, and
+ * that text wins: the classifier's tag-level pick is exactly what mislabels a
+ * long all-caps kicker as the title.
+ */
 import { titleTag } from '../../lib/title-tag.ts';
 import type { SectionTheme } from '../../lib/sections.generated.ts';
 

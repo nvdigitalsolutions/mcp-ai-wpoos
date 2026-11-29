@@ -1,31 +1,31 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// text-parity.ts — content parity, measured instead of assumed.
-//
-// `scoreParity` scores the design LANGUAGE and the fact gate proves declared
-// band facts render; neither answers "did the rebuild keep the words?". This
-// module extracts the visible text from the source and built HTML, normalises
-// it, and compares w-shingles (Broder 1997; Manning/Schütze, Introduction to
-// Information Retrieval §19.6 — the standard near-duplicate measure, also what
-// duplicate-content QA tools use).
-//
-// Deliberate scope:
-//  * Direction matters. `coverage` (how much of the SOURCE survives) is the
-//    gate; `precision` and `jaccard` are reported for context. A rebuild that
-//    keeps 99% of the source but adds copy is NOT a content regression, so
-//    union-based Jaccard alone would mis-fire.
-//  * Comparison is normalised and case-insensitive: builders apply
-//    `text-transform` in CSS, so rendered casing differs while the DOM text
-//    does not. NFKC + punctuation folding + whitespace collapse absorb the
-//    rest (smart quotes, NBSP, zero-width joiners).
-//  * Extraction skips script/style/noscript/template/svg/iframe/head and
-//    `hidden`/`aria-hidden="true"` subtrees — the same surfaces a browser
-//    never shows. `<img alt>` is opt-in because rebuilds often regenerate it.
-//
-// Pure and deterministic; htmlparser2 is already a forge dependency. The
-// baseline shape lives in types.ts (`ForgeTextBaseline`) so `analyze --text`
-// and `verify --text` share one contract, mirroring `geometry`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Content parity, measured instead of assumed.
+ *
+ * `scoreParity` scores the design LANGUAGE and the fact gate proves declared
+ * band facts render; neither answers "did the rebuild keep the words?". This
+ * module extracts the visible text from the source and built HTML, normalises
+ * it, and compares w-shingles (Broder 1997; Manning/Schütze, Introduction to
+ * Information Retrieval §19.6 — the standard near-duplicate measure, also what
+ * duplicate-content QA tools use).
+ *
+ * Deliberate scope:
+ *  * Direction matters. `coverage` (how much of the SOURCE survives) is the
+ *    gate; `precision` and `jaccard` are reported for context. A rebuild that
+ *    keeps 99% of the source but adds copy is NOT a content regression, so
+ *    union-based Jaccard alone would mis-fire.
+ *  * Comparison is normalised and case-insensitive: builders apply
+ *    `text-transform` in CSS, so rendered casing differs while the DOM text
+ *    does not. NFKC + punctuation folding + whitespace collapse absorb the
+ *    rest (smart quotes, NBSP, zero-width joiners).
+ *  * Extraction skips script/style/noscript/template/svg/iframe/head and
+ *    `hidden`/`aria-hidden="true"` subtrees — the same surfaces a browser
+ *    never shows. `<img alt>` is opt-in because rebuilds often regenerate it.
+ *
+ * Pure and deterministic; htmlparser2 is already a forge dependency. The
+ * baseline shape lives in types.ts (`ForgeTextBaseline`) so `analyze --text`
+ * and `verify --text` share one contract, mirroring `geometry`.
+ */
 
 import { DomHandler, Parser } from 'htmlparser2';
 

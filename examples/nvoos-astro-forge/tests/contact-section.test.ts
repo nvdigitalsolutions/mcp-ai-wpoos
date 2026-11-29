@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// contact-section.test.ts — the rebuilt contact band (issue #7549) + footer ink.
-//
-// The source's contact band is theme-injected (absent from post_content), so a
-// one-pager lost both the band and its `#contact` anchor. The profile now
-// declares the copy; the form posts through Proposal 138's transport.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The rebuilt contact band (issue #7549) + footer ink.
+ *
+ * The source's contact band is theme-injected (absent from post_content), so a
+ * one-pager lost both the band and its `#contact` anchor. The profile now
+ * declares the copy; the form posts through Proposal 138's transport.
+ */
 
 import { mkdtemp, readFile } from 'node:fs/promises';
 import os from 'node:os';

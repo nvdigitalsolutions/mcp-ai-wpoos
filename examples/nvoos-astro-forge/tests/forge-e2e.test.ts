@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forge-e2e.test.ts — the exit gate (096 §4): fixture WP → scaffold → build.
-//
-// Boots the hermetic WP fixture server, scaffolds the production blog
-// template from a site profile, installs the generated project, runs
-// `astro check` + `astro build`, and asserts the emitted HTML on disk:
-// content present, XSS vectors dead, SEO surfaces wired.
-//
-// Slow by design (npm install + astro build) — excluded from `npm test`,
-// run via `npm run test:e2e`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The exit gate (096 §4): fixture WP → scaffold → build.
+ *
+ * Boots the hermetic WP fixture server, scaffolds the production blog
+ * template from a site profile, installs the generated project, runs
+ * `astro check` + `astro build`, and asserts the emitted HTML on disk:
+ * content present, XSS vectors dead, SEO surfaces wired.
+ *
+ * Slow by design (npm install + astro build) — excluded from `npm test`,
+ * run via `npm run test:e2e`.
+ */
 
 import { spawn, spawnSync } from 'node:child_process';
 import net from 'node:net';

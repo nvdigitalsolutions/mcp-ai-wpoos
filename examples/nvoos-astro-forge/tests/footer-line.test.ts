@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// footer-line.test.ts — a footer LINE split at the anchors it carries.
-//
-// A builder publishes the © statement as ONE paragraph with only the credit
-// anchored, so `chrome.footerBlocks` holds one string while `chrome.footerLinks`
-// records the anchor by its text. Printing the line verbatim shipped the credit
-// as dead copy (virtuallysrilanka, 2026-11-20).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A footer LINE split at the anchors it carries.
+ *
+ * A builder publishes the © statement as ONE paragraph with only the credit
+ * anchored, so `chrome.footerBlocks` holds one string while `chrome.footerLinks`
+ * records the anchor by its text. Printing the line verbatim shipped the credit
+ * as dead copy (virtuallysrilanka, 2026-11-20).
+ */
 
 import { describe, expect, it } from 'vitest';
 

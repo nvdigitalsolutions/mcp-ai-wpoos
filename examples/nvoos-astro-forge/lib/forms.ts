@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms.ts — the form payload contract shared by BOTH delivery modes.
-//
-// A forged site turns a submission into an email two ways:
-//
-//   bridge → POST to WordPress (`/wp-json/nvoos-forge/v1/forms/submit`),
-//            which owns the handler, its side effects and its mailer;
-//   direct → send from the managed runtime through the provider's HTTP API.
-//
-// Both read the SAME client envelope and must produce the SAME email from it,
-// so the parsing and the message live here rather than in either endpoint.
-// `forms.fallback: "direct"` is the case that needs both at once, and a second
-// copy of this logic would drift the moment one side changed.
-//
-// Vendored verbatim into every generated project (`FORGE_LIB_FILES`).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The form payload contract shared by BOTH delivery modes.
+ *
+ * A forged site turns a submission into an email two ways:
+ *
+ *   bridge → POST to WordPress (`/wp-json/nvoos-forge/v1/forms/submit`),
+ *            which owns the handler, its side effects and its mailer;
+ *   direct → send from the managed runtime through the provider's HTTP API.
+ *
+ * Both read the SAME client envelope and must produce the SAME email from it,
+ * so the parsing and the message live here rather than in either endpoint.
+ * `forms.fallback: "direct"` is the case that needs both at once, and a second
+ * copy of this logic would drift the moment one side changed.
+ *
+ * Vendored verbatim into every generated project (`FORGE_LIB_FILES`).
+ */
 
 import { createHash } from 'node:crypto';
 

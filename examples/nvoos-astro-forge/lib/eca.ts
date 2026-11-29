@@ -1,35 +1,35 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// eca.ts — the ECA front-end format `nvoos-eca/v1` (Proposal 163, Phase 0).
-//
-// The ECA toolkit stores an activity across three planes that disagree:
-//
-//   meta    `_eca_*` — authoritative, but only when `_fields` asks for `meta`
-//           AND the site registers the keys with `show_in_rest`. On
-//           eca.directory (105 records, 2026-11-24) they ARE exposed.
-//   prose   the `content.rendered` block — the fallback plane. Imported
-//           booklets put a labelled key/value stack in one <p>
-//           (`ECA Day & Time: … Year Groups: … Venue: … Capacity: …`), and
-//           titles carry shorthand (`Sailing (Y4-6 Sunday)`).
-//   taxonomy `mcp_ai_eca_category` — sparse. 44 of 105 records are
-//           uncategorised, so it can never be the primary browse facet.
-//
-// This module normalises all three into one record and records EVERY
-// derivation in `inferred[]`, so a site owner can see what the forge asserted
-// on its behalf. Nothing here invents a fact silently: an unknown stays
-// `null` and the UI renders an explicit unknown state.
-//
-// Measured live distribution the defaults are tuned against:
-//   _eca_type        club 42 · activity 21 · sport_academy 15 · society 14 · sport_squad 13
-//   _eca_booking_type preference_based 48 · first_come_first_served 46 · preselected 6 · signup 5
-//   _eca_cost_period  "" · term · year · month        (NOT per_term/per_year)
-//   _eca_year_groups  empty for 105/105               (prose/title only)
-//   _eca_is_paid      null for 105/105                (`_eca_cost > 0` is the signal)
-//   stage             83/105 derivable; 22 unknown     (must stay browseable)
-//
-// Erasable-only TS (no enums/namespaces): forge.mjs imports this file under
-// Node native type stripping.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The ECA front-end format `nvoos-eca/v1` (Proposal 163, Phase 0).
+ *
+ * The ECA toolkit stores an activity across three planes that disagree:
+ *
+ *   meta    `_eca_*` — authoritative, but only when `_fields` asks for `meta`
+ *           AND the site registers the keys with `show_in_rest`. On
+ *           eca.directory (105 records, 2026-11-24) they ARE exposed.
+ *   prose   the `content.rendered` block — the fallback plane. Imported
+ *           booklets put a labelled key/value stack in one <p>
+ *           (`ECA Day & Time: … Year Groups: … Venue: … Capacity: …`), and
+ *           titles carry shorthand (`Sailing (Y4-6 Sunday)`).
+ *   taxonomy `mcp_ai_eca_category` — sparse. 44 of 105 records are
+ *           uncategorised, so it can never be the primary browse facet.
+ *
+ * This module normalises all three into one record and records EVERY
+ * derivation in `inferred[]`, so a site owner can see what the forge asserted
+ * on its behalf. Nothing here invents a fact silently: an unknown stays
+ * `null` and the UI renders an explicit unknown state.
+ *
+ * Measured live distribution the defaults are tuned against:
+ *   _eca_type        club 42 · activity 21 · sport_academy 15 · society 14 · sport_squad 13
+ *   _eca_booking_type preference_based 48 · first_come_first_served 46 · preselected 6 · signup 5
+ *   _eca_cost_period  "" · term · year · month        (NOT per_term/per_year)
+ *   _eca_year_groups  empty for 105/105               (prose/title only)
+ *   _eca_is_paid      null for 105/105                (`_eca_cost > 0` is the signal)
+ *   stage             83/105 derivable; 22 unknown     (must stay browseable)
+ *
+ * Erasable-only TS (no enums/namespaces): forge.mjs imports this file under
+ * Node native type stripping.
+ */
 
 /** One derivation the forge made, so the UI can badge it and the owner audit it. */
 export interface EcaInference {

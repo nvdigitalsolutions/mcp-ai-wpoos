@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// wireframes.test.ts — Proposal 115 §3/§4: captured wireframes from rendered
-// source HTML (sanitize → classify → responsive enrichment) vs. content-first
-// placeholders for dead URLs, bounded and polite.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Proposal 115 §3/§4: captured wireframes from rendered source HTML (sanitize → classify → responsive enrichment) vs. content-first placeholders for dead URLs, bounded and polite.
+ */
 
 import { describe, expect, it } from 'vitest';
 

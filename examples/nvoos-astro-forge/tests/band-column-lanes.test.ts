@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-column-lanes.test.ts — a multi-column band keeps its LANES.
-//
-// `columnItems` skips a column with no copy and no media (a photo published as
-// a CSS `background-image`), and the grid then clamped its track count to the
-// item count — so virtuallysrilanka's services band (red / photo / black)
-// rebuilt as two plain cards with none of its surfaces, and its `h2` column
-// headings rendered at a level no measured type rule matches.
-//
-// The profile's `design.sections[].columns` states the builder's INTENT
-// (`col-33` on all three); the geometry pass holds what the browser RENDERS
-// (432 / 432 / 571, a photo lane, and a black slab scoped to a nested wrapper
-// that no static parse can attribute). Both are pinned here.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A multi-column band keeps its LANES.
+ *
+ * `columnItems` skips a column with no copy and no media (a photo published as
+ * a CSS `background-image`), and the grid then clamped its track count to the
+ * item count — so virtuallysrilanka's services band (red / photo / black)
+ * rebuilt as two plain cards with none of its surfaces, and its `h2` column
+ * headings rendered at a level no measured type rule matches.
+ *
+ * The profile's `design.sections[].columns` states the builder's INTENT
+ * (`col-33` on all three); the geometry pass holds what the browser RENDERS
+ * (432 / 432 / 571, a photo lane, and a black slab scoped to a nested wrapper
+ * that no static parse can attribute). Both are pinned here.
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// vocabulary.test.ts — Proposal 116 §3: the learned widget/block vocabulary
-// (block-types registry keyword rules, widget-name collection, the
-// learnVocabulary report).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Proposal 116 §3: the learned widget/block vocabulary (block-types registry keyword rules, widget-name collection, the learnVocabulary report).
+ */
 
 import { describe, expect, it } from 'vitest';
 

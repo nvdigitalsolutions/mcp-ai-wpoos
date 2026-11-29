@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// project-files.ts — collect a forged project's source files for pushing
-// (Phase 3.2/4). Shared by the CLI `deploy` command and the MCP
-// `github_commit` tool. Build/runtime artifacts and binary assets are
-// excluded; guards match lib/github.ts (MAX_FILES / MAX_TOTAL_BYTES).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Collect a forged project's source files for pushing (Phase 3.2/4). Shared by the CLI `deploy` command and the MCP `github_commit` tool. Build/runtime artifacts and binary assets are excluded; guards match lib/github.ts (MAX_FILES / MAX_TOTAL_BYTES).
+ *
+ *
+ * Exports `SKIP_DIRS`, `AGENT_STUB_FILES`, `BINARY_EXTENSIONS`, `slugify`.
+ */
 
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';

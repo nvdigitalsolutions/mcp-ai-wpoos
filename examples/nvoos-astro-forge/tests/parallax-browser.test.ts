@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// parallax-browser.test.ts — the axis contract in a REAL browser (2026-11-17).
-//
-// The pure suites pin the facts and the emitted CSS text. This one proves the
-// last link: that Chrome actually BINDS the emitted rule and moves the element
-// on the axis we claim. Nothing here re-implements the renderer — the fixture
-// is served with the template's own global.css plus the exact `parallaxBandCss()`
-// output, so a regression in either artifact fails here.
-//
-// The fixture is hermetic (an ephemeral 127.0.0.1 server, inline SVG data URIs,
-// no third-party request). Chromium is the devDependency the other browser
-// suites already use; when the binary is missing the suite SKIPS rather than
-// passing silently.
-//
-// Why the range maths matter: the band's rule is `animation-range: cover 0%
-// cover 100%`, so progress is 0 when the carrier's top edge meets the viewport
-// bottom and 1 when its bottom edge meets the viewport top. The fixture scrolls
-// to just inside each end and reads the COMPUTED translate.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The axis contract in a REAL browser (2026-11-17).
+ *
+ * The pure suites pin the facts and the emitted CSS text. This one proves the
+ * last link: that Chrome actually BINDS the emitted rule and moves the element
+ * on the axis we claim. Nothing here re-implements the renderer — the fixture
+ * is served with the template's own global.css plus the exact `parallaxBandCss()`
+ * output, so a regression in either artifact fails here.
+ *
+ * The fixture is hermetic (an ephemeral 127.0.0.1 server, inline SVG data URIs,
+ * no third-party request). Chromium is the devDependency the other browser
+ * suites already use; when the binary is missing the suite SKIPS rather than
+ * passing silently.
+ *
+ * Why the range maths matter: the band's rule is `animation-range: cover 0%
+ * cover 100%`, so progress is 0 when the carrier's top edge meets the viewport
+ * bottom and 1 when its bottom edge meets the viewport top. The fixture scrolls
+ * to just inside each end and reads the COMPUTED translate.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { readFileSync } from 'node:fs';

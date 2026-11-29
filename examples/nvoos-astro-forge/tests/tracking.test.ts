@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// tracking.test.ts — the tracker detector (Proposal 130).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The tracker detector (Proposal 130).
+ */
 
 import { describe, expect, it } from 'vitest';
 

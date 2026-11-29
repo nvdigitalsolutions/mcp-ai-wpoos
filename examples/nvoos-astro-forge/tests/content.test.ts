@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// content.test.ts — the Proposal 106 P2 hybrid-local content layer: the
-// glob+WP merge (WP wins on collision, drafts never ship, local fills the
-// gaps), the offline tolerance, the SEO-meta extraction (Rank Math + Yoast,
-// absent plugins never crash), and the shared content schema normalization.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The Proposal 106 P2 hybrid-local content layer: the glob+WP merge (WP wins on collision, drafts never ship, local fills the gaps), the offline tolerance, the SEO-meta extraction (Rank Math + Yoast, absent plugins never crash), and the shared content schema normalization.
+ */
 
 import { describe, expect, it } from 'vitest';
 

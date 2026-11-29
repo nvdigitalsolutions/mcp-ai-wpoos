@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// eca-ui.ts — the ECA catalogue's generated front-end (Proposal 163 §P2).
-//
-// Everything here is a pure function of the site profile: a list of
-// `{ path, content }` pairs the scaffold writes and then forgets. The generated
-// code is plain Astro + one small vanilla island — no framework, no runtime
-// dependency, and it reads the site's own `--forge-*` design tokens so a
-// catalogue looks like the site it belongs to.
-//
-// Architectural decisions worth keeping:
-//
-//   PROGRESSIVE ENHANCEMENT   Every activity renders server-side. The island
-//                             only HIDES cards, so a no-JS visitor still gets
-//                             the full catalogue and the landings.
-//   LANDINGS OVER QUERY URLS  /day/tuesday/ and /stage/junior-school/ are real
-//                             pages with real counts — crawlable and cacheable.
-//                             The island is for combinations the build cannot
-//                             enumerate.
-//   ONE CARD, MANY PAGES      Card, Catalogue and Banner are shared by the index
-//                             and all four landing families.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The ECA catalogue's generated front-end (Proposal 163 §P2).
+ *
+ * Everything here is a pure function of the site profile: a list of
+ * `{ path, content }` pairs the scaffold writes and then forgets. The generated
+ * code is plain Astro + one small vanilla island — no framework, no runtime
+ * dependency, and it reads the site's own `--forge-*` design tokens so a
+ * catalogue looks like the site it belongs to.
+ *
+ * Architectural decisions worth keeping:
+ *
+ *   PROGRESSIVE ENHANCEMENT   Every activity renders server-side. The island
+ *                             only HIDES cards, so a no-JS visitor still gets
+ *                             the full catalogue and the landings.
+ *   LANDINGS OVER QUERY URLS  /day/tuesday/ and /stage/junior-school/ are real
+ *                             pages with real counts — crawlable and cacheable.
+ *                             The island is for combinations the build cannot
+ *                             enumerate.
+ *   ONE CARD, MANY PAGES      Card, Catalogue and Banner are shared by the index
+ *                             and all four landing families.
+ */
 
 import type { SiteProfile } from './types.ts';
 import { ECA_COLLECTION } from './presets.ts';

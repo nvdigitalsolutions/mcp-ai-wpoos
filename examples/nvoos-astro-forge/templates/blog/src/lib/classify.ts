@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// classify.ts — the one classifier entry point for a page body.
-//
-// DesignRenderer and the page's JSON-LD graph both need the same sections from
-// the same body with the same learned vocabulary. Classifying twice with two
-// different option sets would let the rendered bands and the structured data
-// describe different pages, so both call this.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The one classifier entry point for a page body.
+ *
+ * DesignRenderer and the page's JSON-LD graph both need the same sections from
+ * the same body with the same learned vocabulary. Classifying twice with two
+ * different option sets would let the rendered bands and the structured data
+ * describe different pages, so both call this.
+ */
 import manifestJson from '../../nvoos.json';
 import { classifyHtml, type SemanticSection } from '../forge/semantic.ts';
 import { vocabulary } from './vocabulary.generated.ts';

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// capture.test.ts — the screenshot contract (Proposal 118 §2): endpoint
-// resolution, payload normalization, dropped-artifact reads.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The screenshot contract (Proposal 118 §2): endpoint resolution, payload normalization, dropped-artifact reads.
+ */
 
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

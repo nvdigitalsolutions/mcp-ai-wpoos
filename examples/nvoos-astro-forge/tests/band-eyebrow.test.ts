@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-eyebrow.test.ts — the measured eyebrow/title pair, and the single
-// `panel:` emission.
-//
-// A builder publishes a band's kicker as a real HEADING, often the same tag as
-// the title at a fraction of the size (virtuallysrilanka's about band is a 14px
-// `h2` above a 30px `h2`). No tag-level heuristic can separate them, so the
-// classifier demotes the label into body copy and the rebuild printed it UNDER
-// the title at body size — every band read wrong. The browser measurement
-// records the pair (`ForgeBandFacts.eyebrow` / `.titleText`); these pin that the
-// scaffold carries it to the template.
-//
-// The panel case is a merge artifact: the same `panel:` key was pushed three
-// times, so a band carrying the slab on both the SECTION and its band facts
-// emitted it twice into one object literal.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The measured eyebrow/title pair, and the single `panel:` emission.
+ *
+ * A builder publishes a band's kicker as a real HEADING, often the same tag as
+ * the title at a fraction of the size (virtuallysrilanka's about band is a 14px
+ * `h2` above a 30px `h2`). No tag-level heuristic can separate them, so the
+ * classifier demotes the label into body copy and the rebuild printed it UNDER
+ * the title at body size — every band read wrong. The browser measurement
+ * records the pair (`ForgeBandFacts.eyebrow` / `.titleText`); these pin that the
+ * scaffold carries it to the template.
+ *
+ * The panel case is a merge artifact: the same `panel:` key was pushed three
+ * times, so a band carrying the slab on both the SECTION and its band facts
+ * emitted it twice into one object literal.
+ */
 
 import { describe, expect, it } from 'vitest';
 

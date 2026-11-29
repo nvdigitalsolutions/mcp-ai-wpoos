@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import manifest from '../../nvoos.json';
 
-/** /sitemap.xml — every generated URL, self-referential (never the WP origin).
+/** @fileoverview /sitemap.xml — every generated URL, self-referential (never the WP origin).
  * Prerendered in both render modes.
  *
  * Proposal 131 §2.4: entries the source marks `noindex` are excluded (a

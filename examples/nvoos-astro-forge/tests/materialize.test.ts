@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// materialize.test.ts — recover a built artifact's baked content (2026-11-15).
-//
-// The store is Astro's flat serialization: primitives inline, tagged arrays
-// (`['Map', …]`) and plain objects whose properties are INDEXES back into the
-// array, with -1 for "absent". It must be revived, never JSON.parsed (the
-// literal is JS, so it can carry escapes JSON rejects).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Recover a built artifact's baked content (2026-11-15).
+ *
+ * The store is Astro's flat serialization: primitives inline, tagged arrays
+ * (`['Map', …]`) and plain objects whose properties are INDEXES back into the
+ * array, with -1 for "absent". It must be revived, never JSON.parsed (the
+ * literal is JS, so it can carry escapes JSON rejects).
+ */
 
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

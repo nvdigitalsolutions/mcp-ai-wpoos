@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// wp-fixture-server.mjs — the hermetic WordPress REST fixture (096 exit gate).
-//
-// Serves the real wp/v2 wire shapes (JSON bodies + X-WP-Total headers,
-// `_fields`/`_embed` query params) so the Forge e2e loop — scaffold → build →
-// assert — never depends on a live WordPress. Stands in for the WordPress
-// Playground fixture in CI.
-//
-//   node scripts/wp-fixture-server.mjs [--port 8473] [--quiet]
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The hermetic WordPress REST fixture (096 exit gate).
+ *
+ * Serves the real wp/v2 wire shapes (JSON bodies + X-WP-Total headers,
+ * `_fields`/`_embed` query params) so the Forge e2e loop — scaffold → build →
+ * assert — never depends on a live WordPress. Stands in for the WordPress
+ * Playground fixture in CI.
+ *
+ *   node scripts/wp-fixture-server.mjs [--port 8473] [--quiet]
+ */
 
 import http from 'node:http';
 import path from 'node:path';

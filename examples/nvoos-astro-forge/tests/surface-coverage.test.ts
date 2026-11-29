@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// surface-coverage.test.ts — the gate that asks "did the page PAINT it?".
-//
-// Every gate before this one checked that a fact was PRESENT. eca.directory's
-// about-us and contact-us lost every band image and the scorecard stayed green:
-// the fact was emitted, the CSS was invalid, the browser discarded it.
-//
-// A band image and a panel are never a page default, so they are the two
-// signals this gate fails on. A band COLOUR is deliberately not checked — a
-// band may legitimately share the page background and paint nothing.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The gate that asks "did the page PAINT it?".
+ *
+ * Every gate before this one checked that a fact was PRESENT. eca.directory's
+ * about-us and contact-us lost every band image and the scorecard stayed green:
+ * the fact was emitted, the CSS was invalid, the browser discarded it.
+ *
+ * A band image and a panel are never a page default, so they are the two
+ * signals this gate fails on. A band COLOUR is deliberately not checked — a
+ * band may legitimately share the page background and paint nothing.
+ */
 
 import { describe, expect, it } from 'vitest';
 

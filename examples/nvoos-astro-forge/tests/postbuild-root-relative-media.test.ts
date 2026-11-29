@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// postbuild-root-relative-media.test.ts — a root-relative CMS path is rescued.
-//
-// The localizer resolves ABSOLUTE urls only, so `/wp-content/uploads/x.png`
-// survives every pass. It is invisible to the retired-cms gate as well, which
-// matches `//host/wp-content/` — so nothing catches it, yet it 404s the moment
-// the forge origin serves the document (virtuallyjamaica ships seven lightbox
-// hrefs of exactly this shape while the destination file is already mirrored
-// beside them, 2026-11-26).
-//
-// Only paths the localizer actually mirrored are rewritten: an unmapped path
-// stays put, so a snapshot hole remains visible instead of being swallowed, and
-// another host's `/wp-content/` is never touched.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A root-relative CMS path is rescued.
+ *
+ * The localizer resolves ABSOLUTE urls only, so `/wp-content/uploads/x.png`
+ * survives every pass. It is invisible to the retired-cms gate as well, which
+ * matches `//host/wp-content/` — so nothing catches it, yet it 404s the moment
+ * the forge origin serves the document (virtuallyjamaica ships seven lightbox
+ * hrefs of exactly this shape while the destination file is already mirrored
+ * beside them, 2026-11-26).
+ *
+ * Only paths the localizer actually mirrored are rewritten: an unmapped path
+ * stays put, so a snapshot hole remains visible instead of being swallowed, and
+ * another host's `/wp-content/` is never touched.
+ */
 
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';

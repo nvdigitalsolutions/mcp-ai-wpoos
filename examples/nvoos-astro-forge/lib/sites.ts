@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// sites.ts — the multi-site profile registry (Proposal 096 Phase 3.4).
-//
-// `forge.mjs` works on one operator-written profile file; the registry turns
-// that into a multi-site agency loop. `sites.json` in the forge home stores
-// named references (URL + profile path + default flag) — NO credentials.
-// Secrets stay in the vault; profile files stay operator-owned paths.
-//
-//   forge.mjs site add <name> <profile.json> [--default]
-//   forge.mjs site remove <name>
-//   forge.mjs site list
-//   forge.mjs site use <name>
-//   forge.mjs forge <name> --target <dir>   (resolve by name)
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The multi-site profile registry (Proposal 096 Phase 3.4).
+ *
+ * `forge.mjs` works on one operator-written profile file; the registry turns
+ * that into a multi-site agency loop. `sites.json` in the forge home stores
+ * named references (URL + profile path + default flag) — NO credentials.
+ * Secrets stay in the vault; profile files stay operator-owned paths.
+ *
+ *   forge.mjs site add <name> <profile.json> [--default]
+ *   forge.mjs site remove <name>
+ *   forge.mjs site list
+ *   forge.mjs site use <name>
+ *   forge.mjs forge <name> --target <dir>   (resolve by name)
+ */
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';

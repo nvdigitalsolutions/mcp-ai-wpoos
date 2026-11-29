@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// tracking.ts — the tracker & measurement capture pass (Proposal 130).
-//
-// Trackers never reach wp/v2: they are injected by the theme, by wp_head, or
-// by WordPress plugins into the rendered document. This module reads that
-// document (plus, optionally, a real browser's network log) and reports the
-// measurement surface as FACTS — vendor, public id, category, confidence —
-// so the scaffold can rebuild it with first-party, consent-gated delivery.
-//
-// It never executes vendor code, never clones a snippet, and never reads a
-// cookie VALUE (probe mode records names only).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The tracker & measurement capture pass (Proposal 130).
+ *
+ * Trackers never reach wp/v2: they are injected by the theme, by wp_head, or
+ * by WordPress plugins into the rendered document. This module reads that
+ * document (plus, optionally, a real browser's network log) and reports the
+ * measurement surface as FACTS — vendor, public id, category, confidence —
+ * so the scaffold can rebuild it with first-party, consent-gated delivery.
+ *
+ * It never executes vendor code, never clones a snippet, and never reads a
+ * cookie VALUE (probe mode records names only).
+ */
 
 import { Parser } from 'htmlparser2';
 

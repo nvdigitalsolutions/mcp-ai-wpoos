@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// tracking.ts — the tracker & measurement tool slice (Proposal 130).
-//
-// The forge never pastes vendor snippets: these tools DETECT the source's
-// measurement surface (analytics, ad pixels, CMP, verification tokens) as
-// facts and write the tracking block with every tracker DISABLED. Enabling a
-// tracker is an explicit operator act in the profile.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The tracker & measurement tool slice (Proposal 130).
+ *
+ * The forge never pastes vendor snippets: these tools DETECT the source's
+ * measurement surface (analytics, ad pixels, CMP, verification tokens) as
+ * facts and write the tracking block with every tracker DISABLED. Enabling a
+ * tracker is an explicit operator act in the profile.
+ */
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';

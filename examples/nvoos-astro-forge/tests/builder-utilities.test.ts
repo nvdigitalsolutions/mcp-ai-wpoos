@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// builder-utilities.test.ts — the vendor utility pack (Proposal 137 follow-up).
-//
-// The sanitizer keeps the source's class names and the builder's sheet never
-// ships, so `text-center`, `text-uppercase` and `padding-four-all` were inert and
-// had to be hand-written into global.css. They now live as DATA on the builder
-// adapter and are emitted only for the classes a measured page carries — vendor
-// conventions without a vendor branch in the template.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The vendor utility pack (Proposal 137 follow-up).
+ *
+ * The sanitizer keeps the source's class names and the builder's sheet never
+ * ships, so `text-center`, `text-uppercase` and `padding-four-all` were inert and
+ * had to be hand-written into global.css. They now live as DATA on the builder
+ * adapter and are emitted only for the classes a measured page carries — vendor
+ * conventions without a vendor branch in the template.
+ */
 
 import { describe, expect, it } from 'vitest';
 

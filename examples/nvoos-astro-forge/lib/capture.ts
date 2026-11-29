@@ -1,27 +1,27 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// capture.ts — the screenshot contract (Proposal 118 §2).
-//
-// The forge package stays browser-free (no Playwright — hundreds of MB for
-// one optional feature). Screenshots arrive through two seams instead:
-//
-//  1. A capture endpoint — NVOOS_FORGE_CAPTURE_URL. The operator's
-//     browserless/media-worker (or any service) accepts
-//     `POST { url, width, label }` and returns `{ image }` where image is
-//     either a data URL (`data:image/png;base64,…`) or
-//     `{ base64, mime }`. This covers REMOTE sources (the built site on
-//     localhost is not reachable from a remote endpoint — use seam 2).
-//  2. Dropped artifacts — PNG/JPG/WebP files placed in
-//     `<target>/verify-artifacts/<label>.{png,jpg,jpeg,webp}` by the
-//     operator, an agent with browser tooling, or a CI step. Deterministic,
-//     zero network, works for localhost builds.
-//
-// Both seams normalize into the VisionImage shape the vision module wants.
-// Fail-soft: a missing artifact/endpoint yields undefined — callers warn
-// and continue (the visual layer is advisory unless gated).
-//
-// Zero dependencies, Node type-stripping safe.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The screenshot contract (Proposal 118 §2).
+ *
+ * The forge package stays browser-free (no Playwright — hundreds of MB for
+ * one optional feature). Screenshots arrive through two seams instead:
+ *
+ *  1. A capture endpoint — NVOOS_FORGE_CAPTURE_URL. The operator's
+ *     browserless/media-worker (or any service) accepts
+ *     `POST { url, width, label }` and returns `{ image }` where image is
+ *     either a data URL (`data:image/png;base64,…`) or
+ *     `{ base64, mime }`. This covers REMOTE sources (the built site on
+ *     localhost is not reachable from a remote endpoint — use seam 2).
+ *  2. Dropped artifacts — PNG/JPG/WebP files placed in
+ *     `<target>/verify-artifacts/<label>.{png,jpg,jpeg,webp}` by the
+ *     operator, an agent with browser tooling, or a CI step. Deterministic,
+ *     zero network, works for localhost builds.
+ *
+ * Both seams normalize into the VisionImage shape the vision module wants.
+ * Fail-soft: a missing artifact/endpoint yields undefined — callers warn
+ * and continue (the visual layer is advisory unless gated).
+ *
+ * Zero dependencies, Node type-stripping safe.
+ */
 
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';

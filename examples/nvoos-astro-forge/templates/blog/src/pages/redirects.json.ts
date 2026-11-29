@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The redirect map the deployed site serves at /redirects.json.
+ *
+ * Merges the portable source redirects with the bridge's own rows; only the
+ * statuses a static host can honour are kept.
+ */
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import manifest from '../../nvoos.json';

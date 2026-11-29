@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// admin-chrome.ts — remove the CMS's ADMIN chrome from a rendered page.
-//
-// A gated source is analysed with a logged-in session (Proposal 152), and a
-// logged-in WordPress response is not the page a visitor gets: it prepends the
-// admin toolbar (`#wpadminbar`) and the plugin strings attached to it. Those
-// are admin-only UI, and every consumer that reads the page as DESIGN or
-// CONTENT must not see them:
-//
-//   - the gate probe matched WooCommerce's `…badge-store-coming-soon` and
-//     Elementor's `wp-admin-bar-elementor-maintenance-on`, so a site that had
-//     just been unlocked read as gated (eca.directory, 2026-11-23);
-//   - the chrome pass read the WPCode "Header (0)" admin link as the site's
-//     navigation and its green as the header ink;
-//   - the text baseline counted "Howdy, …" as page copy.
-//
-// Balanced by `<div>` nesting rather than a non-greedy regex: the toolbar
-// contains nested divs, and cutting at the first `</div>` leaves half of it.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Remove the CMS's ADMIN chrome from a rendered page.
+ *
+ * A gated source is analysed with a logged-in session (Proposal 152), and a
+ * logged-in WordPress response is not the page a visitor gets: it prepends the
+ * admin toolbar (`#wpadminbar`) and the plugin strings attached to it. Those
+ * are admin-only UI, and every consumer that reads the page as DESIGN or
+ * CONTENT must not see them:
+ *
+ *   - the gate probe matched WooCommerce's `…badge-store-coming-soon` and
+ *     Elementor's `wp-admin-bar-elementor-maintenance-on`, so a site that had
+ *     just been unlocked read as gated (eca.directory, 2026-11-23);
+ *   - the chrome pass read the WPCode "Header (0)" admin link as the site's
+ *     navigation and its green as the header ink;
+ *   - the text baseline counted "Howdy, …" as page copy.
+ *
+ * Balanced by `<div>` nesting rather than a non-greedy regex: the toolbar
+ * contains nested divs, and cutting at the first `</div>` leaves half of it.
+ */
 
 const ADMIN_BAR_OPEN = /<div\b[^>]*\bid\s*=\s*["']wpadminbar["'][^>]*>/i;
 

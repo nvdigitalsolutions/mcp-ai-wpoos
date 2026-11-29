@@ -1,44 +1,44 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// region-colors.ts — the colour-system gate: chrome and page surfaces.
-//
-// Covered elsewhere today: the token block (are the profile's tokens in
-// global.css?), band flow (does each band paint its baked background?), the
-// contrast audit (do the token pairs pass WCAG?). None of them answer "does the
-// BUILT header/footer/body actually render the source's colours?" — which is
-// exactly where chrome regressions hide (a themed header that ships with the
-// template default is invisible to every existing gate).
-//
-// Method: read the COMPUTED `background-color` and `color` of each region in a
-// real browser, normalise to hex, and compare with CIEDE2000 (Sharma, Wu &
-// Dalal 2005 — the perceptual standard; ΔE00 ≈ 1 is a just-noticeable
-// difference, 3–6 is clearly visible). Computed styles are machine-stable
-// where pixels are not, so the baseline is plain data in the profile, the same
-// discipline `geometry` uses.
-//
-// Deliberate limits:
-//  * Region detection is a selector LADDER (header/footer markup differs per
-//    builder). A region the build drops is reported; `--strict-colors` makes
-//    it a failure. Absence is never silently a pass.
-//  * Transparent surfaces are SKIPPED, not compared. `transparent` over a white
-//    body is visually white, but the gate cannot see the backdrop — guessing
-//    would manufacture both false passes and false failures.
-//  * Background colour + text colour per region, plus the painted background
-//    IMAGE of a BAND (a gradient, or a photo URL) — a builder paints both on a
-//    child layer and the sanitizer drops the `<style>` that declared them, so
-//    the browser is the only source. Borders stay with pixel parity.
-//  * INK is a PALETTE, not one colour (2026-11-12). Each text-bearing element
-//    contributes `chars x font-size^2` of rendered glyph area to its colour, and
-//    every colour carrying GATED_INK_SHARE of that mass is compared. Counting
-//    ELEMENTS instead let a lone caption outvote a paragraph, and recording
-//    only the winner hid a band's minority ink turning the wrong colour on the
-//    rebuild (virtuallyjamaica's grey service bullets went white). Text the
-//    region does not CONTAIN (a legacy descendant rendered under the next band)
-//    is not its ink.
-//  * A band's photo `url()` is CAPTURED but not yet WIRED (`ForgeSection.bgImage`
-//    makes the band resolve as `hero`, which is wrong for a content band).
-//    Gradients are wired; the URL is kept for the future photo-surface pass.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The colour-system gate: chrome and page surfaces.
+ *
+ * Covered elsewhere today: the token block (are the profile's tokens in
+ * global.css?), band flow (does each band paint its baked background?), the
+ * contrast audit (do the token pairs pass WCAG?). None of them answer "does the
+ * BUILT header/footer/body actually render the source's colours?" — which is
+ * exactly where chrome regressions hide (a themed header that ships with the
+ * template default is invisible to every existing gate).
+ *
+ * Method: read the COMPUTED `background-color` and `color` of each region in a
+ * real browser, normalise to hex, and compare with CIEDE2000 (Sharma, Wu &
+ * Dalal 2005 — the perceptual standard; ΔE00 ≈ 1 is a just-noticeable
+ * difference, 3–6 is clearly visible). Computed styles are machine-stable
+ * where pixels are not, so the baseline is plain data in the profile, the same
+ * discipline `geometry` uses.
+ *
+ * Deliberate limits:
+ *  * Region detection is a selector LADDER (header/footer markup differs per
+ *    builder). A region the build drops is reported; `--strict-colors` makes
+ *    it a failure. Absence is never silently a pass.
+ *  * Transparent surfaces are SKIPPED, not compared. `transparent` over a white
+ *    body is visually white, but the gate cannot see the backdrop — guessing
+ *    would manufacture both false passes and false failures.
+ *  * Background colour + text colour per region, plus the painted background
+ *    IMAGE of a BAND (a gradient, or a photo URL) — a builder paints both on a
+ *    child layer and the sanitizer drops the `<style>` that declared them, so
+ *    the browser is the only source. Borders stay with pixel parity.
+ *  * INK is a PALETTE, not one colour (2026-11-12). Each text-bearing element
+ *    contributes `chars x font-size^2` of rendered glyph area to its colour, and
+ *    every colour carrying GATED_INK_SHARE of that mass is compared. Counting
+ *    ELEMENTS instead let a lone caption outvote a paragraph, and recording
+ *    only the winner hid a band's minority ink turning the wrong colour on the
+ *    rebuild (virtuallyjamaica's grey service bullets went white). Text the
+ *    region does not CONTAIN (a legacy descendant rendered under the next band)
+ *    is not its ink.
+ *  * A band's photo `url()` is CAPTURED but not yet WIRED (`ForgeSection.bgImage`
+ *    makes the band resolve as `hero`, which is wrong for a content band).
+ *    Gradients are wired; the URL is kept for the future photo-surface pass.
+ */
 
 import { hexToRgb, rgbToHex } from './color.ts';
 import { gateContextOptions } from './gate.ts';

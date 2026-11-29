@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// sites.ts — site-management tool slice (096 §3.3): the operator allowlist
-// that every fetch-capable tool consults. Credentials never appear here —
-// secrets live in the vault, profiles carry none by design.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Site-management tool slice (096 §3.3): the operator allowlist that every fetch-capable tool consults. Credentials never appear here — secrets live in the vault, profiles carry none by design.
+ *
+ *
+ * Exports `SITE_TOOLS`.
+ */
 
 import { unlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';

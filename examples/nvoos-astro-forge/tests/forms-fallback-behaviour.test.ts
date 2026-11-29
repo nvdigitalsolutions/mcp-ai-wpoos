@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms-fallback-behaviour.test.ts — the emitted fallback route, EXECUTED.
-//
-// The string assertions in managed-runtime.test.ts pin the shape; this drives
-// the real route against a dead / failing / answering bridge with a stubbed
-// provider, because the contract that matters is behavioural:
-//
-//   bridge 5xx / refused  → the enquiry is delivered through the provider
-//   bridge 4xx            → the bridge answer reaches the visitor untouched
-//
-// The emitted files are laid out exactly as a generated project has them, and
-// the provider is stubbed by intercepting `fetch` before the route loads.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The emitted fallback route, EXECUTED.
+ *
+ * The string assertions in managed-runtime.test.ts pin the shape; this drives
+ * the real route against a dead / failing / answering bridge with a stubbed
+ * provider, because the contract that matters is behavioural:
+ *
+ *   bridge 5xx / refused  → the enquiry is delivered through the provider
+ *   bridge 4xx            → the bridge answer reaches the visitor untouched
+ *
+ * The emitted files are laid out exactly as a generated project has them, and
+ * the provider is stubbed by intercepting `fetch` before the route loads.
+ */
 
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';

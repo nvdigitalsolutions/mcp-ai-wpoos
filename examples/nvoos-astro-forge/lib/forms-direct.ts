@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms-direct.ts — the DIRECT delivery endpoint emitter.
-//
-// `forms.delivery: 'direct'` replaces the WordPress bridge proxy with a route
-// that sends the submission itself through the provider API (lib/mail.ts).
-// Bridge mode stays the default: WordPress already owns the form handler, and
-// its SMTP setting keeps every credential off the site.
-//
-// The endpoint is defensive by construction (2026 form-abuse guidance):
-//   body-size cap → parse → honeypot → time trap → Turnstile verify →
-//   per-IP throttle → send.
-// A bot that trips the honeypot or the time trap gets `{ ok: true }` — never a
-// rejection it can learn from.
-//
-// Turnstile (2026-11-15): the widget is chrome, `siteverify` is the boundary.
-// Verification runs BEFORE the throttle on purpose — a token is free to mint,
-// so letting a rejected one consume a real address's slots would let one bot
-// lock the form for every visitor behind the same NAT. A MISSING token is
-// rejected too: the widget renders for every real visitor, so a tokenless POST
-// is a script posting the route directly (2026-11-16).
-//
-// The payload + message contract lives in lib/forms.ts, because the bridge's
-// `forms.fallback` path needs the same two functions.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The DIRECT delivery endpoint emitter.
+ *
+ * `forms.delivery: 'direct'` replaces the WordPress bridge proxy with a route
+ * that sends the submission itself through the provider API (lib/mail.ts).
+ * Bridge mode stays the default: WordPress already owns the form handler, and
+ * its SMTP setting keeps every credential off the site.
+ *
+ * The endpoint is defensive by construction (2026 form-abuse guidance):
+ *   body-size cap → parse → honeypot → time trap → Turnstile verify →
+ *   per-IP throttle → send.
+ * A bot that trips the honeypot or the time trap gets `{ ok: true }` — never a
+ * rejection it can learn from.
+ *
+ * Turnstile (2026-11-15): the widget is chrome, `siteverify` is the boundary.
+ * Verification runs BEFORE the throttle on purpose — a token is free to mint,
+ * so letting a rejected one consume a real address's slots would let one bot
+ * lock the form for every visitor behind the same NAT. A MISSING token is
+ * rejected too: the widget renders for every real visitor, so a tokenless POST
+ * is a script posting the route directly (2026-11-16).
+ *
+ * The payload + message contract lives in lib/forms.ts, because the bridge's
+ * `forms.fallback` path needs the same two functions.
+ */
 
 /**
  * Cloudflare Turnstile settings, from `profile.forms.turnstile`.

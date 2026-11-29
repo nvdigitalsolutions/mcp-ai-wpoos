@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// surface-coverage.ts — the gate that asks "did the page PAINT it?".
-//
-// Every gate we had checked that a fact was PRESENT: `fact consumption` counted
-// an emitted theme as rendered even when the CSS was invalid, and the colour
-// gate reported a band that paints nothing as "not comparable (transparent)".
-// So eca.directory's about-us and contact-us rebuilt with no band images at all
-// and every gate stayed green (2026-11-25).
-//
-// This pass compares the DECLARED surface facts against the BUILT markup:
-// a band that declares a background image or a panel must carry one in the page.
-// Deterministic, browser-free, and deliberately narrow — it checks the two
-// signals that are never a page default (an image and a panel), not colours,
-// which a band may legitimately share with the page.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The gate that asks "did the page PAINT it?".
+ *
+ * Every gate we had checked that a fact was PRESENT: `fact consumption` counted
+ * an emitted theme as rendered even when the CSS was invalid, and the colour
+ * gate reported a band that paints nothing as "not comparable (transparent)".
+ * So eca.directory's about-us and contact-us rebuilt with no band images at all
+ * and every gate stayed green (2026-11-25).
+ *
+ * This pass compares the DECLARED surface facts against the BUILT markup:
+ * a band that declares a background image or a panel must carry one in the page.
+ * Deterministic, browser-free, and deliberately narrow — it checks the two
+ * signals that are never a page default (an image and a panel), not colours,
+ * which a band may legitimately share with the page.
+ */
 
 import type { SiteProfile } from './types.ts';
 

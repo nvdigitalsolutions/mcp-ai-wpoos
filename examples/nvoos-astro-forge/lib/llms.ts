@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// llms.ts — the deterministic agent surfaces (Proposal 136 §4.4).
-//
-// `llms.txt` v2 (llmstxt.org, modified 2026-08-10) is a small markdown file at
-// a path that describes the pages under it: an H1, a blockquote summary, then
-// sections of links to LLM-friendly content, with an optional `## Optional`
-// tail. It is deliberately NOT an SEO feature — Google's changelog (2026-06-15)
-// states it has no ranking effect — its consumers are agents, and Chrome's
-// Lighthouse audits for it under its agentic-browsing checks.
-//
-// Everything here is derived from facts already in the build (titles, paths,
-// descriptions). No model writes any of it, and nothing carries a timestamp:
-// two builds of the same content must produce byte-identical output.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The deterministic agent surfaces (Proposal 136 §4.4).
+ *
+ * `llms.txt` v2 (llmstxt.org, modified 2026-08-10) is a small markdown file at
+ * a path that describes the pages under it: an H1, a blockquote summary, then
+ * sections of links to LLM-friendly content, with an optional `## Optional`
+ * tail. It is deliberately NOT an SEO feature — Google's changelog (2026-06-15)
+ * states it has no ranking effect — its consumers are agents, and Chrome's
+ * Lighthouse audits for it under its agentic-browsing checks.
+ *
+ * Everything here is derived from facts already in the build (titles, paths,
+ * descriptions). No model writes any of it, and nothing carries a timestamp:
+ * two builds of the same content must produce byte-identical output.
+ */
 
 import { DomHandler, Parser } from 'htmlparser2';
 

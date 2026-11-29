@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// gate.ts — the page-gate tool slice (Proposal 152).
-//
-// One read-only tool: report whether a source's RENDERED HTML is open, in
-// maintenance / coming-soon mode, behind an edge gate, or throttled — plus the
-// ordered remediation ladder. Credentials come from the server's environment
-// (WP_GATE_*, CF_ACCESS_CLIENT_*, WP_GATE_HTTP_AUTH); the payload never
-// carries a secret, only mechanism names.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The page-gate tool slice (Proposal 152).
+ *
+ * One read-only tool: report whether a source's RENDERED HTML is open, in
+ * maintenance / coming-soon mode, behind an edge gate, or throttled — plus the
+ * ordered remediation ladder. Credentials come from the server's environment
+ * (WP_GATE_*, CF_ACCESS_CLIENT_*, WP_GATE_HTTP_AUTH); the payload never
+ * carries a secret, only mechanism names.
+ */
 
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod/v4';

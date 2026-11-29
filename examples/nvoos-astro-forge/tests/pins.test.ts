@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// pins.test.ts — the operator-pin guard.
-//
-// `analyze --write` refreshes the analyzed `design` block wholesale, which is
-// how jayainc lost its `5e78df1` marginTop and the catalogue band's bottom
-// padding across regenerates. `profile.pins` declares those facts operator-
-// owned and `mergeProfileDraft` re-applies them.
-//
-// These tests hold both halves of that promise: the merge really does re-apply
-// pins, and the committed jayainc profile really does satisfy every pin it
-// declares.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The operator-pin guard.
+ *
+ * `analyze --write` refreshes the analyzed `design` block wholesale, which is
+ * how jayainc lost its `5e78df1` marginTop and the catalogue band's bottom
+ * padding across regenerates. `profile.pins` declares those facts operator-
+ * owned and `mergeProfileDraft` re-applies them.
+ *
+ * These tests hold both halves of that promise: the merge really does re-apply
+ * pins, and the committed jayainc profile really does satisfy every pin it
+ * declares.
+ */
 
 import { readFile } from 'node:fs/promises';
 

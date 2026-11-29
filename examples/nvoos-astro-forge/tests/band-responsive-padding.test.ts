@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-responsive-padding.test.ts — an explicit padding fact must not flatten
-// the source's per-viewport rhythm.
-//
-// `section.padding` is a single DESKTOP shorthand and it wins by policy. A
-// string is emitted inline by `wrapStyle`, and an inline `padding` outranks the
-// media queries that would narrow it — so a source that tightens on a phone
-// kept its desktop padding all the way down.
-//
-// virtuallysrilanka's hardware band is the case that exposed it: `100px 0 0 0`
-// at desktop, flush at tablet and mobile, pinned as the desktop shorthand in the
-// profile. The rebuild carried the 100px to both narrow viewports and ran 161px
-// / 233px taller than its source, which the box-geometry gate reported as four
-// failures.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview An explicit padding fact must not flatten the source's per-viewport rhythm.
+ *
+ * `section.padding` is a single DESKTOP shorthand and it wins by policy. A
+ * string is emitted inline by `wrapStyle`, and an inline `padding` outranks the
+ * media queries that would narrow it — so a source that tightens on a phone
+ * kept its desktop padding all the way down.
+ *
+ * virtuallysrilanka's hardware band is the case that exposed it: `100px 0 0 0`
+ * at desktop, flush at tablet and mobile, pinned as the desktop shorthand in the
+ * profile. The rebuild carried the 100px to both narrow viewports and ran 161px
+ * / 233px taller than its source, which the box-geometry gate reported as four
+ * failures.
+ */
 
 import { describe, expect, it } from 'vitest';
 

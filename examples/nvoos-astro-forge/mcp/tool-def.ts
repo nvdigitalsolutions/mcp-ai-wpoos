@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// tool-def.ts — the single-source tool contract (Proposal 096 Phase 4, the
-// 095 registry pattern). Every tool: name, title, description, a Zod input
-// schema, explicit annotations, a write flag (auth-gated), and a handler
-// that receives parsed args + the resolved serving env. The registry
-// coverage test fails CI when any of these is missing.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The single-source tool contract (Proposal 096 Phase 4, the 095 registry pattern). Every tool: name, title, description, a Zod input schema, explicit annotations, a write flag (auth-gated), and a handler that receives parsed args + the resolved serving env. The registry
+ *
+ * coverage test fails CI when any of these is missing.
+ */
 
 import type { StandardSchemaWithJSON, ToolAnnotations } from '@modelcontextprotocol/server';
 

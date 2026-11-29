@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// scaffold.test.ts — template copy, FORGE-marker rewrite, vendoring, gates.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Template copy, FORGE-marker rewrite, vendoring, gates.
+ */
 
 import { mkdir, mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';

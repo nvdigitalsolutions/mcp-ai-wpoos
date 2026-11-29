@@ -1,31 +1,30 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// managed-runtime.ts — the managed deploy tier's emitted runtime files
-// (Proposal 135 Phase 2).
-//
-// A `managed` forged site ships a Node entry beside the built `dist/`:
-//
-//   src/lib/managed-proxy.ts        the shared server-to-server proxy helper
-//   src/pages/api/[...path].ts      /api/*  → the commerce contract
-//   src/pages/api/forms/submit.ts   → the forge-bridge forms route
-//   src/pages/api/revalidate.ts     token-gated, tag-based cache invalidation
-//   src/pages/media/[...path].ts    /media/* → the WordPress uploads dir
-//   server.js                       the Velocity entry (PM2 needs the root
-//                                   entry); boots the Astro node adapter
-//   scripts/sync-deploy-tree.mjs    assembles .deploy/ = dist/ + server.js +
-//                                   runtime package.json for the mirror push
-//
-// WHY ROUTES, NOT `src/fetch.ts` (learned 2026-11-09): a custom fetch handler
-// replaces Astro's request pipeline, and Astro then warns that the project's
-// sessions, actions, middleware and cache handlers are NOT wired — a managed
-// site would silently lose customer sessions and route caching. Endpoint
-// routes run inside the normal pipeline, so everything keeps working; the
-// only thing they add is the server-to-server hop.
-//
-// Everything here is emitted as TEXT — no WordPress credentials, no tokens.
-// The operator supplies NVOOS_TARGET_SITE / NVOOS_REVALIDATE_TOKEN as
-// environment variables in the Velocity app.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The managed deploy tier's emitted runtime files (Proposal 135 Phase 2).
+ *
+ * A `managed` forged site ships a Node entry beside the built `dist/`:
+ *
+ *   src/lib/managed-proxy.ts        the shared server-to-server proxy helper
+ *   src/pages/api/[...path].ts      /api/*  → the commerce contract
+ *   src/pages/api/forms/submit.ts   → the forge-bridge forms route
+ *   src/pages/api/revalidate.ts     token-gated, tag-based cache invalidation
+ *   src/pages/media/[...path].ts    /media/* → the WordPress uploads dir
+ *   server.js                       the Velocity entry (PM2 needs the root
+ *                                   entry); boots the Astro node adapter
+ *   scripts/sync-deploy-tree.mjs    assembles .deploy/ = dist/ + server.js +
+ *                                   runtime package.json for the mirror push
+ *
+ * WHY ROUTES, NOT `src/fetch.ts` (learned 2026-11-09): a custom fetch handler
+ * replaces Astro's request pipeline, and Astro then warns that the project's
+ * sessions, actions, middleware and cache handlers are NOT wired — a managed
+ * site would silently lose customer sessions and route caching. Endpoint
+ * routes run inside the normal pipeline, so everything keeps working; the
+ * only thing they add is the server-to-server hop.
+ *
+ * Everything here is emitted as TEXT — no WordPress credentials, no tokens.
+ * The operator supplies NVOOS_TARGET_SITE / NVOOS_REVALIDATE_TOKEN as
+ * environment variables in the Velocity app.
+ */
 
 /** The shared proxy helper (server-to-server; cookies re-scoped host-only). */
 export function renderProxyHelperTs(): string {

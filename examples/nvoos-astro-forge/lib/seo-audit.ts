@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// seo-audit.ts — the `forge verify --seo` gate (Proposal 131 §2.6).
-//
-// Pure over one built HTML document, so it unit-tests without a build. It
-// covers the failure classes a rebuild actually introduces: a double-branded
-// <title>, a dropped robots directive, missing Open Graph/Twitter tags, a
-// canonical that points somewhere unexpected, and JSON-LD that does not
-// parse or is not wired into the site graph.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The `forge verify --seo` gate (Proposal 131 §2.6).
+ *
+ * Pure over one built HTML document, so it unit-tests without a build. It
+ * covers the failure classes a rebuild actually introduces: a double-branded
+ * <title>, a dropped robots directive, missing Open Graph/Twitter tags, a
+ * canonical that points somewhere unexpected, and JSON-LD that does not
+ * parse or is not wired into the site graph.
+ */
 
 import { Parser } from 'htmlparser2';
 

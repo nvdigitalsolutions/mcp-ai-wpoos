@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// postbuild.mjs — materialize the host-agnostic redirect map (Proposal 096 §0).
-//
-// Astro ignores underscore-prefixed files in src/pages/ (the partial
-// convention), so the redirect document is emitted as /redirects.json and
-// this script converts it into `dist/_redirects` — the publish-root format
-// understood by Netlify, Cloudflare Pages, and self-hosted static servers.
-// Runs after `astro build` (wired into the template's build script).
-//
-// `redirects.json` keeps the FAITHFUL status from the source site (Proposal
-// 132). `_redirects` is a projection onto the codes the big two hosts both
-// honour:
-//   * Netlify documents 301/302/404/200 and states 307 is unsupported.
-//   * Cloudflare Pages documents 301/302/303/307/308 (+200) and no 404/410.
-// 301/302 are the safe intersection; method-preserving permanent codes map
-// onto 301, temporary ones onto 302, and 410 onto 404. Nothing is guessed:
-// an unknown status is omitted, and every projection is reported.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Materialize the host-agnostic redirect map (Proposal 096 §0).
+ *
+ * Astro ignores underscore-prefixed files in src/pages/ (the partial
+ * convention), so the redirect document is emitted as /redirects.json and
+ * this script converts it into `dist/_redirects` — the publish-root format
+ * understood by Netlify, Cloudflare Pages, and self-hosted static servers.
+ * Runs after `astro build` (wired into the template's build script).
+ *
+ * `redirects.json` keeps the FAITHFUL status from the source site (Proposal
+ * 132). `_redirects` is a projection onto the codes the big two hosts both
+ * honour:
+ *   * Netlify documents 301/302/404/200 and states 307 is unsupported.
+ *   * Cloudflare Pages documents 301/302/303/307/308 (+200) and no 404/410.
+ * 301/302 are the safe intersection; method-preserving permanent codes map
+ * onto 301, temporary ones onto 302, and 410 onto 404. Nothing is guessed:
+ * an unknown status is omitted, and every projection is reported.
+ */
 
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';

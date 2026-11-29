@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// redirects.ts — the redirect-map generator (096 §3.3; Proposal 132).
-//
-// Two sources, one deterministic map:
-//   1. The redirect plugins' stored rules (Redirection / Rank Math), read
-//      through the Forge Bridge's read-only export. These are the legacy URLs
-//      the WordPress site keeps alive today — losing them on cutover breaks
-//      inbound links and search equity.
-//   2. The rebuild's own URL structure (posts/pages/products), which is the
-//      authority for where a URL lives NOW and wins on conflict.
-//
-// Fail-soft by design: a missing bridge, a disabled export, or a timeout is a
-// warning on the report — never a failed build.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The redirect-map generator (096 §3.3; Proposal 132).
+ *
+ * Two sources, one deterministic map:
+ *   1. The redirect plugins' stored rules (Redirection / Rank Math), read
+ *      through the Forge Bridge's read-only export. These are the legacy URLs
+ *      the WordPress site keeps alive today — losing them on cutover breaks
+ *      inbound links and search equity.
+ *   2. The rebuild's own URL structure (posts/pages/products), which is the
+ *      authority for where a URL lives NOW and wins on conflict.
+ *
+ * Fail-soft by design: a missing bridge, a disabled export, or a timeout is a
+ * warning on the report — never a failed build.
+ */
 
 import type { SiteProfile } from './types.ts';
 import { isMaterializedContent } from './content-source.ts';

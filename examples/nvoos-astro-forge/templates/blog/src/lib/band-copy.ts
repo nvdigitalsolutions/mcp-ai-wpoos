@@ -1,25 +1,24 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-copy.ts — the band's body paragraphs, without the text the measured
-// heading already prints.
-//
-// The classifier names a band's title by picking its LARGEST heading, and the
-// measurement can disagree: a long all-caps kicker out-masses the real title, so
-// the promoted text stays behind in `slots.body` while `SectionTitle` prints the
-// measured title above it. virtuallysrilanka's hardware band rendered
-// "SUPPORTED HARDWARE" twice — once as the `<h2>`, once as body copy.
-//
-// It also owns the TITLE ECHO rule: a card whose heading is the band's own
-// title is the band's sub-heading, not a card. Two files need that answer —
-// `FeatureGrid` renders the cards and `DesignRenderer` decides whether the
-// band's measured `min-height` still applies once they fold away — so it lives
-// here rather than being re-derived at each call site.
-//
-// This module is DELIBERATELY dependency-free: it is copied into every
-// generated project, where `src/forge/*` exists, but it is also type-checked in
-// the forge repo, where it does not. The item shape below is therefore
-// structural, never an import of `SectionItem`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The band's body paragraphs, without the text the measured heading already prints.
+ *
+ * The classifier names a band's title by picking its LARGEST heading, and the
+ * measurement can disagree: a long all-caps kicker out-masses the real title, so
+ * the promoted text stays behind in `slots.body` while `SectionTitle` prints the
+ * measured title above it. virtuallysrilanka's hardware band rendered
+ * "SUPPORTED HARDWARE" twice — once as the `<h2>`, once as body copy.
+ *
+ * It also owns the TITLE ECHO rule: a card whose heading is the band's own
+ * title is the band's sub-heading, not a card. Two files need that answer —
+ * `FeatureGrid` renders the cards and `DesignRenderer` decides whether the
+ * band's measured `min-height` still applies once they fold away — so it lives
+ * here rather than being re-derived at each call site.
+ *
+ * This module is DELIBERATELY dependency-free: it is copied into every
+ * generated project, where `src/forge/*` exists, but it is also type-checked in
+ * the forge repo, where it does not. The item shape below is therefore
+ * structural, never an import of `SectionItem`.
+ */
 
 /** The item fields the fold rule reads (structurally compatible with `SectionItem`). */
 export interface BandCardItem {

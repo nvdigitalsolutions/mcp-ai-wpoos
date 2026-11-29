@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// lane-tracks.test.ts — the source's per-device ROW, as a grid track count.
-//
-// Elementor's responsive container width is a flex basis: lanes wrap when the
-// running total passes 100%. The rebuild is a grid, so the faithful fact is the
-// first row's track count. Two rules keep it from becoming a guess:
-//
-//  * a device's count is computed only when a lane STATES a width for it —
-//    the implicit basis is the desktop split and must not be applied at 390px;
-//  * a lane hidden on the device takes no slot (it renders `display:none`).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The source's per-device ROW, as a grid track count.
+ *
+ * Elementor's responsive container width is a flex basis: lanes wrap when the
+ * running total passes 100%. The rebuild is a grid, so the faithful fact is the
+ * first row's track count. Two rules keep it from becoming a guess:
+ *
+ *  * a device's count is computed only when a lane STATES a width for it —
+ *    the implicit basis is the desktop split and must not be applied at 390px;
+ *  * a lane hidden on the device takes no slot (it renders `display:none`).
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms-gate.test.ts — the enquiry contract in the BUILT page.
-//
-// Every case here is a shape that shipped or nearly shipped: a form band that
-// renders no form (pre-bridge ECA), a form with no fillable field (Elementor
-// inputs are client-rendered), a `#` action, a stale endpoint, and an Elementor
-// carrier post of 0 (which can never dispatch).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The enquiry contract in the BUILT page.
+ *
+ * Every case here is a shape that shipped or nearly shipped: a form band that
+ * renders no form (pre-bridge ECA), a form with no fillable field (Elementor
+ * inputs are client-rendered), a `#` action, a stale endpoint, and an Elementor
+ * carrier post of 0 (which can never dispatch).
+ */
 
 import { describe, expect, it } from 'vitest';
 

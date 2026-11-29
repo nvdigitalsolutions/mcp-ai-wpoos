@@ -1,22 +1,21 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// compare.ts — measure the same element on the source and on the rebuild, and
-// report the difference.
-//
-// Every defect found on 2026-11-19/20 was found the same way: by hand, with a
-// throwaway Playwright script that printed a table. That work is the same every
-// time, and it is the ONLY check that sees what the other gates cannot:
-//
-//   - a rule that is DECLARED but OUTRANKED (the banner photo froze at 900px of
-//     a 1200px layer because a measured `img.bg{height}` tied the shim on
-//     specificity and won on order);
-//   - a value that is DROPPED as ambiguous and silently becomes 0
-//     (`.col-inner` padding: 50/180/60/108 → 0);
-//   - a layout slot that never engages (`grid-column` on a `display:contents`
-//     wrapper, so the disclosure sat at x=524 instead of x=195).
-//
-// Fact audits read the profile; this reads the rendered box. Both are needed.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Measure the same element on the source and on the rebuild, and report the difference.
+ *
+ * Every defect found on 2026-11-19/20 was found the same way: by hand, with a
+ * throwaway Playwright script that printed a table. That work is the same every
+ * time, and it is the ONLY check that sees what the other gates cannot:
+ *
+ *   - a rule that is DECLARED but OUTRANKED (the banner photo froze at 900px of
+ *     a 1200px layer because a measured `img.bg{height}` tied the shim on
+ *     specificity and won on order);
+ *   - a value that is DROPPED as ambiguous and silently becomes 0
+ *     (`.col-inner` padding: 50/180/60/108 → 0);
+ *   - a layout slot that never engages (`grid-column` on a `display:contents`
+ *     wrapper, so the disclosure sat at x=524 instead of x=195).
+ *
+ * Fact audits read the profile; this reads the rendered box. Both are needed.
+ */
 
 /** One element to compare, and the properties worth comparing on it. */
 export interface CompareSpec {

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// design.test.ts — the forge design-import module (Proposal 114 P1/P5):
-// deterministic extraction, token mapping, contrast-fix suggestions, and the
-// language-parity score the verify surface runs on.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The forge design-import module (Proposal 114 P1/P5):
+ *
+ * deterministic extraction, token mapping, contrast-fix suggestions, and the
+ * language-parity score the verify surface runs on.
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,12 +1,14 @@
 ---
 // SPDX-License-Identifier: MIT
-// One entry of a NON-CORE collection (a WordPress CPT such as `portfolio`).
-//
-// The core routes (posts, pages, products) own their own pages because each
-// carries its own schema and layout. A profile may declare any number of extra
-// collections; the scaffold generates a thin route per collection that gathers
-// the paths and hands the entry here. Additive by design: nothing here runs
-// unless a profile declares an extra collection.
+/**
+ * @fileoverview One entry of a NON-CORE collection (a WordPress CPT such as `portfolio`).
+ *
+ * The core routes (posts, pages, products) own their own pages because each
+ * carries its own schema and layout. A profile may declare any number of extra
+ * collections; the scaffold generates a thin route per collection that gathers
+ * the paths and hands the entry here. Additive by design: nothing here runs
+ * unless a profile declares an extra collection.
+ */
 import Base from '../layouts/Base.astro';
 import manifest from '../../nvoos.json';
 import { render } from 'astro:content';

@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// wp-loader.ts — the Astro content-layer loader for WordPress (Proposal 096).
-//
-// Content-layer loaders, not materialized files: WordPress stays the CMS,
-// Astro pulls on every build (and on every dev reload). A webhook-triggered
-// rebuild keeps freshness (096 §2.3). The loader:
-//   - fetches via WpClient (pagination, `_fields` pruning, typed errors)
-//   - sanitizes rendered HTML through the versioned allowlist before it
-//     ever reaches `set:html` (the XSS gate is mandatory — 096 §2.4)
-//   - keys entries by the WP post ID (stable across slug edits)
-//   - digests the `modified_gmt` so unchanged entries skip re-render work
-//   - clears the store up front so deleted posts disappear from the build
-//   - supports WooCommerce sources: wc/v3 flat documents (price/stock/sku/
-//     images/categories) via `kind: 'product'`, or wp/v2 CPTs (no commerce
-//     fields, featured media resolved by ID when `_embed` has none)
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The Astro content-layer loader for WordPress (Proposal 096).
+ *
+ * Content-layer loaders, not materialized files: WordPress stays the CMS,
+ * Astro pulls on every build (and on every dev reload). A webhook-triggered
+ * rebuild keeps freshness (096 §2.3). The loader:
+ *   - fetches via WpClient (pagination, `_fields` pruning, typed errors)
+ *   - sanitizes rendered HTML through the versioned allowlist before it
+ *     ever reaches `set:html` (the XSS gate is mandatory — 096 §2.4)
+ *   - keys entries by the WP post ID (stable across slug edits)
+ *   - digests the `modified_gmt` so unchanged entries skip re-render work
+ *   - clears the store up front so deleted posts disappear from the build
+ *   - supports WooCommerce sources: wc/v3 flat documents (price/stock/sku/
+ *     images/categories) via `kind: 'product'`, or wp/v2 CPTs (no commerce
+ *     fields, featured media resolved by ID when `_embed` has none)
+ */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';

@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// presets.ts — forge presets (Proposal 104 §4.3, D8): one command-line
-// choice maps onto a template + a default collection profile + surface
-// toggles, mirroring the Accessible Starter CLI pattern.
-//
-//   - `blog`       — today's default: posts, pages, search, feeds.
-//   - `storefront` — blog + the products catalog + the static front page.
-//   - `minimal`    — posts/pages only (the home and page routes consume the
-//                    pages collection), no search surface.
-//
-// `suggestPreset()` derives the default from a site_analyze report (Woo or
-// product content detected → 'storefront', otherwise 'blog'). The wizard
-// auto-suggests from it; `applyPresetToProfile()` applies the collection
-// profile. Erasable-only TS (no enums/namespaces) — forge.mjs imports this
-// file under Node native type stripping.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Forge presets (Proposal 104 §4.3, D8): one command-line choice maps onto a template + a default collection profile + surface toggles, mirroring the Accessible Starter CLI pattern.
+ *
+ *   - `blog`       — today's default: posts, pages, search, feeds.
+ *   - `storefront` — blog + the products catalog + the static front page.
+ *   - `minimal`    — posts/pages only (the home and page routes consume the
+ *                    pages collection), no search surface.
+ *
+ * `suggestPreset()` derives the default from a site_analyze report (Woo or
+ * product content detected → 'storefront', otherwise 'blog'). The wizard
+ * auto-suggests from it; `applyPresetToProfile()` applies the collection
+ * profile. Erasable-only TS (no enums/namespaces) — forge.mjs imports this
+ * file under Node native type stripping.
+ */
 
 import type { DiscoveryReport } from './discovery.ts';
 import type { SiteProfile, WpCollection } from './types.ts';

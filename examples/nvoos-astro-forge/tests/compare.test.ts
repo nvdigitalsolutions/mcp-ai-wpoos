@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// compare.test.ts — the source-vs-rebuild box comparison.
-//
-// Every defect of 2026-11-19/20 was found by hand with this probe: the banner
-// photo at 900px of a 1200px layer, `.col-inner` padding at 0 instead of
-// 50/180/60/108, the disclosure at x=524 instead of x=195. Pin the maths so the
-// command reports the same way every time.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The source-vs-rebuild box comparison.
+ *
+ * Every defect of 2026-11-19/20 was found by hand with this probe: the banner
+ * photo at 900px of a 1200px layer, `.col-inner` padding at 0 instead of
+ * 50/180/60/108, the disclosure at x=524 instead of x=195. Pin the maths so the
+ * command reports the same way every time.
+ */
 
 import { describe, expect, it } from 'vitest';
 

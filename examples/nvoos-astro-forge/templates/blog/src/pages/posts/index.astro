@@ -1,5 +1,11 @@
 ---
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The posts index: every post, newest first.
+ *
+ * Carries the export's truncated flag so a capped mirror is visible rather than
+ * silently shorter.
+ */
 import Base from '../../layouts/Base.astro';
 import { getCollection } from 'astro:content';
 

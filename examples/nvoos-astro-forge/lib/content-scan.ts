@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// content-scan.ts — the content audit scanner (096 §3.3 long-tail).
-//
-// Parses rendered WordPress HTML with htmlparser2 (a REAL parser — no regex
-// HTML scanning) and reports the audit facts the content tools surface:
-// headings, links, images (hosts, alt text), embeds, tables, and — via text
-// nodes — any UNPROCESSED shortcode brackets that survived into the rendered
-// output (a real shortcode leak signal; processed shortcodes leave only
-// their rendered artifacts, which are reported too).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The content audit scanner (096 §3.3 long-tail).
+ *
+ * Parses rendered WordPress HTML with htmlparser2 (a REAL parser — no regex
+ * HTML scanning) and reports the audit facts the content tools surface:
+ * headings, links, images (hosts, alt text), embeds, tables, and — via text
+ * nodes — any UNPROCESSED shortcode brackets that survived into the rendered
+ * output (a real shortcode leak signal; processed shortcodes leave only
+ * their rendered artifacts, which are reported too).
+ */
 
 import { Parser } from 'htmlparser2';
 

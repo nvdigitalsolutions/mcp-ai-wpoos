@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// tracking-audit.ts — the `forge verify --tracking` gate (Proposal 130 §3.3).
-//
-// Pure over the built HTML + the profile block, so it unit-tests without a
-// build. The contract it enforces is the one that actually breaks in the
-// wild: consent defaults must precede every tag, a deferred site must not
-// carry a vendor <script src> in its static HTML, purchase events have
-// exactly one owner, and the CSP allowlist tracks the enabled vendors.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The `forge verify --tracking` gate (Proposal 130 §3.3).
+ *
+ * Pure over the built HTML + the profile block, so it unit-tests without a
+ * build. The contract it enforces is the one that actually breaks in the
+ * wild: consent defaults must precede every tag, a deferred site must not
+ * carry a vendor <script src> in its static HTML, purchase events have
+ * exactly one owner, and the CSP allowlist tracks the enabled vendors.
+ */
 
 import { TRACKING_VENDORS, cspHostsFor } from './tracking.ts';
 import type { ForgeTracking } from './types.ts';

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: MIT
-// Section-by-section reconciliation: source band facts vs the built band.
-// Read-only. Prints one row per band per page so the gaps are a work list.
-//
-//   node scripts/reconcile-bands.mjs sites/eca.json ./eca-catalogue-frontend
-//
-// The page list is the profile's own `pageBands` (the pages `analyze --pages`
-// measured) plus the front page; a page the profile never measured is reported
-// as such rather than scored against the homepage's facts.
+/**
+ * @fileoverview Section-by-section reconciliation: source band facts vs the built band.
+ *
+ * Read-only. Prints one row per band per page so the gaps are a work list.
+ *
+ *   node scripts/reconcile-bands.mjs sites/eca.json ./eca-catalogue-frontend
+ *
+ * The page list is the profile's own `pageBands` (the pages `analyze --pages`
+ * measured) plus the front page; a page the profile never measured is reported
+ * as such rather than scored against the homepage's facts.
+ */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 

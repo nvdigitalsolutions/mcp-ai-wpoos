@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// hero-video.ts — resolve a hero video and decide whether it may autoplay
-// (video-hero variant).
-//
-// The hero has ONE job: paint fast. So the still is the whole contract and the
-// video is an enhancement:
-//   - no valid poster  → no hero at all (the caller keeps its normal hero band);
-//   - reduced motion   → poster only;
-//   - Save-Data / 2G  → poster only.
-//
-// Pure: no DOM, no network, no Astro — the browser signals are passed IN, so
-// every branch is unit-tested rather than hoped for.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Resolve a hero video and decide whether it may autoplay (video-hero variant).
+ *
+ * The hero has ONE job: paint fast. So the still is the whole contract and the
+ * video is an enhancement:
+ *   - no valid poster  → no hero at all (the caller keeps its normal hero band);
+ *   - reduced motion   → poster only;
+ *   - Save-Data / 2G  → poster only.
+ *
+ * Pure: no DOM, no network, no Astro — the browser signals are passed IN, so
+ * every branch is unit-tested rather than hoped for.
+ */
 
 /** A media URL must be root-relative or https — never `//`, never another scheme. */
 const SITE_ASSET = /^(?:\/(?!\/)|https:\/\/)/;

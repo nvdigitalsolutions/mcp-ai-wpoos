@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// seo.test.ts — the template's kind-typed JSON-LD builder (Proposal 104
-// §4.6): shapes per kind, offer wiring, breadcrumbs, and the `<` escape.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The template's kind-typed JSON-LD builder (Proposal 104 §4.6): shapes per kind, offer wiring, breadcrumbs, and the `<` escape.
+ */
 
 import { describe, expect, it } from 'vitest';
 

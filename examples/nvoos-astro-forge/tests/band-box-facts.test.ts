@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-box-facts.test.ts — the measured box of a builder's classes.
-//
-// A builder's spacing scale cannot be transcribed from class names: Brando's
-// `margin-four-bottom` is 7.8px on an icon and 21.6px on a paragraph, and
-// `padding-four-all` is 3.4rem on desktop but `40px 15.5938px` at 390px (both
-// measured on virtuallyjamaica, 2026-11-11). The computed box is the only
-// faithful source, so `analyze --geometry` records it per class and per device
-// and the rebuild re-states it. These tests pin the declaration rendering and
-// the device merge.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The measured box of a builder's classes.
+ *
+ * A builder's spacing scale cannot be transcribed from class names: Brando's
+ * `margin-four-bottom` is 7.8px on an icon and 21.6px on a paragraph, and
+ * `padding-four-all` is 3.4rem on desktop but `40px 15.5938px` at 390px (both
+ * measured on virtuallyjamaica, 2026-11-11). The computed box is the only
+ * faithful source, so `analyze --geometry` records it per class and per device
+ * and the rebuild re-states it. These tests pin the declaration rendering and
+ * the device merge.
+ */
 
 import { describe, expect, it } from 'vitest';
 

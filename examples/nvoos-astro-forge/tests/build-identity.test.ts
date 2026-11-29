@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// build-identity.test.ts — the stale-deploy detector.
-//
-// virtuallyjamaica (2026-11-15) served an older release while the local build
-// was correct; no gate could see it because every gate ran against the build.
-// The marker comparison is the browser-free answer.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The stale-deploy detector.
+ *
+ * virtuallyjamaica (2026-11-15) served an older release while the local build
+ * was correct; no gate could see it because every gate ran against the build.
+ * The marker comparison is the browser-free answer.
+ */
 
 import { describe, expect, it } from 'vitest';
 

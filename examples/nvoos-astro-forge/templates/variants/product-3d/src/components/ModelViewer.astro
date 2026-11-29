@@ -1,21 +1,21 @@
 ---
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// ModelViewer — poster-first 3D product viewer (product-3d template variant).
-//
-// A generated forge project is STATIC and ships zero framework runtime, so the
-// viewer must be a CUSTOM ELEMENT (<model-viewer>), never an island. The poster
-// <img> is the whole contract for a no-JS / reduced-data visitor and for the
-// first paint; the element only takes over once it is `:defined`.
-//
-// The runtime is SELF-HOSTED (public/vendor/model-viewer.min.js — see
-// public/vendor/README.md). A CDN origin would widen the CSP and hand a
-// third-party the ability to break the page.
-//
-// Pass the output of `resolveProductModel()` from src/lib/product-model.ts:
-// it returns null when a product has no usable poster, so this component is
-// only ever rendered for a product that can actually show a model.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Poster-first 3D product viewer (product-3d template variant).
+ *
+ * A generated forge project is STATIC and ships zero framework runtime, so the
+ * viewer must be a CUSTOM ELEMENT (<model-viewer>), never an island. The poster
+ * <img> is the whole contract for a no-JS / reduced-data visitor and for the
+ * first paint; the element only takes over once it is `:defined`.
+ *
+ * The runtime is SELF-HOSTED (public/vendor/model-viewer.min.js — see
+ * public/vendor/README.md). A CDN origin would widen the CSP and hand a
+ * third-party the ability to break the page.
+ *
+ * Pass the output of `resolveProductModel()` from src/lib/product-model.ts:
+ * it returns null when a product has no usable poster, so this component is
+ * only ever rendered for a product that can actually show a model.
+ */
 interface Props {
 	src: string;
 	poster: string;

@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// managed-runtime.test.ts — Proposal 135 Phase 2: the emitted managed surface.
-//
-// These are contract assertions on generated TEXT (the files ship into a
-// customer repo and are never regenerated at runtime), so they pin the
-// security-relevant shape: target namespaces, the rest-param guard, the
-// fail-closed revalidate token, and the Cookie Domain strip.
-//
-// Route-based proxy (not src/fetch.ts) is deliberate: a custom fetch handler
-// makes Astro skip its sessions/actions/middleware/cache handlers.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Proposal 135 Phase 2: the emitted managed surface.
+ *
+ * These are contract assertions on generated TEXT (the files ship into a
+ * customer repo and are never regenerated at runtime), so they pin the
+ * security-relevant shape: target namespaces, the rest-param guard, the
+ * fail-closed revalidate token, and the Cookie Domain strip.
+ *
+ * Route-based proxy (not src/fetch.ts) is deliberate: a custom fetch handler
+ * makes Astro skip its sessions/actions/middleware/cache handlers.
+ */
 
 import { describe, expect, it } from 'vitest';
 import {

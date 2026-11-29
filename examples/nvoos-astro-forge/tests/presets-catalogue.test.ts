@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// presets-catalogue.test.ts — `presets.json` must match lib/presets.ts.
-//
-// The catalogue exists so an agent outside MCP can choose a preset without
-// reading code (Proposal 136 §4.4). A checked-in file that drifts from the
-// source silently misleads every agent that reads it, so the test pins them
-// together: change a preset, regenerate, or this fails.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview `presets.json` must match lib/presets.ts.
+ *
+ * The catalogue exists so an agent outside MCP can choose a preset without
+ * reading code (Proposal 136 §4.4). A checked-in file that drifts from the
+ * source silently misleads every agent that reads it, so the test pins them
+ * together: change a preset, regenerate, or this fails.
+ */
 
 import { describe, expect, it } from 'vitest';
 

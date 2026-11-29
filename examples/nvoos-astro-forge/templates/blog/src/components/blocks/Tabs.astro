@@ -1,9 +1,12 @@
 ---
 // SPDX-License-Identifier: MIT
-// Tabs — the tabs content block (Proposal 126 §blocks). The no-JS radio
-// technique: hidden radio inputs + labelled tablist + panels. Semantics
-// ride native label/input association (keyboard, focus, selection); the
-// styling owns the visual switching. Deterministic ids via lib/blocks.ts.
+/**
+ * @fileoverview The tabs content block (Proposal 126 §blocks).
+ *
+ * The no-JS radio technique: hidden inputs with a labelled tablist and panels,
+ * so keyboard, focus and selection ride native semantics while the styling owns
+ * only the visual switching. Ids come from lib/blocks.ts.
+ */
 import { tabId } from '../../lib/blocks.ts';
 
 interface Props {

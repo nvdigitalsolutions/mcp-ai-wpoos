@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Local model detection (Ollama / LM Studio) and its cache reset.
+ */
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { detectLocalModel, resetLocalModelCache } from '../lib/local-model.ts';

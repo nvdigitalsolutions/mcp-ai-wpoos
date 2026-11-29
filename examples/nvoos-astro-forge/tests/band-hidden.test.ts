@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-hidden.test.ts — the source's resting visibility, as emitted CSS.
-//
-// A builder hides its accordion panels with a class the sanitizer keeps and the
-// rebuilt sheet never reaches, so every panel renders open (virtuallyjamaica's
-// features band: 2352 characters against the source's 486). The analyzer records
-// what the SOURCE hides and turns it into selectors; the renderer emits them as
-// scoped `display:none` rules. These tests pin the derivation, especially the
-// `:not(.in)` that keeps the OPEN panel visible.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The source's resting visibility, as emitted CSS.
+ *
+ * A builder hides its accordion panels with a class the sanitizer keeps and the
+ * rebuilt sheet never reaches, so every panel renders open (virtuallyjamaica's
+ * features band: 2352 characters against the source's 486). The analyzer records
+ * what the SOURCE hides and turns it into selectors; the renderer emits them as
+ * scoped `display:none` rules. These tests pin the derivation, especially the
+ * `:not(.in)` that keeps the OPEN panel visible.
+ */
 
 import { describe, expect, it } from 'vitest';
 

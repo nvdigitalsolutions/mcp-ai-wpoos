@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// readme.ts — the deploy-branch build report.
-//
-// Every site is force-pushed to its own branch of the shared mirror repo, so
-// anything hand-written on that branch is destroyed by the next build. The
-// report therefore has to be an ARTIFACT of the build — beside
-// design-audit.json and tokens.dtcg.json — not a hand-maintained file.
-//
-// The shape follows provenance-report practice (SLSA build provenance, Google
-// Cloud Build provenance, Cornell's README-for-artifacts guidance): say what
-// the artifact is, what produced it, from which source, when, under which
-// gates, how to rebuild it, and what the licensing/attribution position is.
-// Every value comes from the build inputs; the composer adds nothing and reads
-// no clock, so the same inputs produce byte-identical output.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The deploy-branch build report.
+ *
+ * Every site is force-pushed to its own branch of the shared mirror repo, so
+ * anything hand-written on that branch is destroyed by the next build. The
+ * report therefore has to be an ARTIFACT of the build — beside
+ * design-audit.json and tokens.dtcg.json — not a hand-maintained file.
+ *
+ * The shape follows provenance-report practice (SLSA build provenance, Google
+ * Cloud Build provenance, Cornell's README-for-artifacts guidance): say what
+ * the artifact is, what produced it, from which source, when, under which
+ * gates, how to rebuild it, and what the licensing/attribution position is.
+ * Every value comes from the build inputs; the composer adds nothing and reads
+ * no clock, so the same inputs produce byte-identical output.
+ */
 
 import type { ContrastAudit } from './contrast.ts';
 

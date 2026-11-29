@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// content.ts — the content tool slice (096 §3.3 long-tail): audit, preview
-// (through the versioned sanitizer), the live redirect map, media audit, and
-// the typed loader-config generator. All fetches are registry-gated (site
-// names only — no arbitrary URLs) and bounded.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The content tool slice (096 §3.3 long-tail): audit, preview (through the versioned sanitizer), the live redirect map, media audit, and the typed loader-config generator. All fetches are registry-gated (site names only — no arbitrary URLs) and bounded.
+ *
+ *
+ * Exports `CONTENT_TOOLS`.
+ */
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
