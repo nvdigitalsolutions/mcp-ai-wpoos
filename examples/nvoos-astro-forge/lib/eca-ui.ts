@@ -31,6 +31,22 @@ export interface ForgeFile {
 }
 
 /** Everything the ECA front-end needs, ready to write. */
+/**
+ * The number of year groups the programme spans (Years 1-6 + 7-13 => 13).
+ * Derived from the profile's declared stages, so it is available on a build
+ * without the protected meta the yearGroup facet needs.
+ */
+function yearGroupSpan( profile: SiteProfile ): number {
+	const ranges: Array< { from: number; to: number } > = [];
+	for ( const stage of profile.eca?.stages ?? [] ) {
+		if ( stage.yearGroups ) ranges.push( stage.yearGroups );
+	}
+	if ( ranges.length === 0 ) return 0;
+	const from = Math.min( ...ranges.map( ( range ) => range.from ) );
+	const to = Math.max( ...ranges.map( ( range ) => range.to ) );
+	return to >= from ? to - from + 1 : 0;
+}
+
 export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 	const collection = ecaCollection( profile );
 	const slug = collection.slug;
@@ -60,7 +76,7 @@ export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		{ path: 'src/components/eca/BookingBanner.astro', content: bookingBanner() },
 		{ path: 'src/components/eca/Catalogue.astro', content: catalogue() },
 		{ path: 'src/pages/activities/index.astro', content: catalogueIndex( basePath, schoolName ) },
-		{ path: 'src/pages/index.astro', content: homePage( basePath, schoolName, handPages ) },
+		{ path: 'src/pages/index.astro', content: homePage( basePath, schoolName, handPages, yearGroupSpan( profile ) ) },
 		...( handPages
 			? [
 					{ path: 'src/pages/about-us.astro', content: aboutPage( profile, basePath ) },
@@ -1040,7 +1056,7 @@ const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 // Pages
 // ---------------------------------------------------------------------------
 
-function homePage( basePath: string, schoolName: string, handPages: boolean ): string {
+function homePage( basePath: string, schoolName: string, handPages: boolean, yearGroups: number ): string {
 	const aboutHref = handPages ? '/about-us/' : '/help/';
 	const contactHref = handPages ? '/contact-us/' : '/help/';
 	return `---
@@ -1054,6 +1070,10 @@ const { records, facets } = await catalogue();
 const featured = records.slice( 0, 6 );
 // A multi-day facet ("Monday Tuesday …") has no single-day route.
 const days = facets.day.filter( ( entry ) => ! /\\s/.test( entry.value ) );
+// Stage facets come from the profile's stage list, so they exist even on a
+// build without the protected meta the type and category facets need.
+const stages = facets.stage;
+const totalYearGroups = ${ yearGroups };
 const description = 'Every extra-curricular activity at ${ schoolName } — browse by day, school, year group and type, then book in a couple of clicks.';
 const canonical = new URL( '/', Astro.site ?? Astro.url ).toString();
 ---
@@ -1072,7 +1092,7 @@ const canonical = new URL( '/', Astro.site ?? Astro.url ).toString();
 				<div><dt>Activities</dt><dd>{ records.length }</dd></div>
 				<div><dt>Days</dt><dd>{ days.length }</dd></div>
 				{ facets.type.length > 0 && <div><dt>Types</dt><dd>{ facets.type.length }</dd></div> }
-				{ facets.yearGroup.length > 0 && <div><dt>Year groups</dt><dd>{ facets.yearGroup.length }</dd></div> }
+				{ totalYearGroups > 0 && <div><dt>Year groups</dt><dd>{ totalYearGroups }</dd></div> }
 			</dl>
 		</section>
 
@@ -1088,6 +1108,21 @@ const canonical = new URL( '/', Astro.site ?? Astro.url ).toString();
 						</li>
 					) ) }
 					<li><a class="eca-chip" href={ ecaBasePath + '/' }>All activities</a></li>
+				</ul>
+			</section>
+		) }
+
+		{ stages.length > 0 && (
+			<section class="eca-section eca-shell" aria-labelledby="eca-by-stage">
+				<h2 id="eca-by-stage">Browse by school</h2>
+				<ul class="eca-chips">
+					{ stages.map( ( stage ) => (
+						<li>
+							<a class="eca-chip" href={ '/stage/' + stage.value + '/' }>
+								{ stage.label } <span class="eca-chip__count">{ stage.count }</span>
+							</a>
+						</li>
+					) ) }
 				</ul>
 			</section>
 		) }
@@ -1161,7 +1196,13 @@ function aboutPage( profile: SiteProfile, basePath: string ): string {
 // The designed About page — replaces the CMS page of the same slug.
 import Base from '../layouts/Base.astro';
 import '../styles/eca.css';
+import { catalogue } from '../lib/eca-site.ts';
 const stages = ${ JSON.stringify( stages ) };
+// Counts are read at build time, so the copy states the catalogue's real size
+// instead of a number that drifts the moment a club is added.
+const { records, facets } = await catalogue();
+const activityCount = records.length;
+const dayCount = facets.day.length;
 const description = 'How the extra-curricular programme at ${ schoolName } is run: what is on offer, how the school day fits around it, and how pupils join.';
 const canonical = new URL( '/about-us/', Astro.site ?? Astro.url ).toString();
 ---
@@ -1176,13 +1217,14 @@ const canonical = new URL( '/about-us/', Astro.site ?? Astro.url ).toString();
 
 		<section class="eca-section eca-shell eca-prose" aria-labelledby="eca-what">
 			<h2 id="eca-what">What is on offer</h2>
-			<p>Activities fall into a handful of families — clubs and societies that meet weekly, sports squads and academies that train and compete, and one-off or seasonal programmes. Each activity page states who runs it, where it meets, which year groups can join, and how places are allocated.</p>
+			<p>Clubs and societies meet weekly, sports squads and academies train and compete, and a few programmes run once a term. The catalogue currently lists { activityCount } activities across { dayCount } days of the school week. Each activity page states who runs it, where it meets, which year groups can join, and how places are allocated.</p>
 			<p>Some activities are free and some are paid; some require an audition or trial. Those facts are shown on the card and the detail page rather than buried in a form.</p>
 		</section>
 
 		{ stages.length > 0 && (
 			<section class="eca-section eca-shell" aria-labelledby="eca-stages">
 				<h2 id="eca-stages">Junior and Senior</h2>
+				<p class="eca-lede">Activities are timetabled by stage: { stages.map( ( stage ) => stage.label + ( stage.years ? ' (' + stage.years + ')' : '' ) ).join( '; ' ) }. A pupil joins the stage that matches their year group.</p>
 				<ul class="eca-stages">
 					{ stages.map( ( stage ) => (
 						<li class="eca-panel">
@@ -1455,7 +1497,7 @@ const jsonLd = {
 		<Breadcrumbs trail={ trail } />
 		{ record.type && <p class="eca-eyebrow">{ record.type.replace( /[-_]+/g, ' ' ) }</p> }
 		<h1>{ record.title }</h1>
-		<p class="eca-lede">{ record.summary }</p>
+		{ record.summary && <p class="eca-lede">{ record.summary }</p> }
 
 		<div class="eca-detail">
 			<div>
