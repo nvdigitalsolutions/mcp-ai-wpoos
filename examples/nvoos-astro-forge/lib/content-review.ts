@@ -69,6 +69,75 @@ const sentencesOf = ( text: string ): string[] =>
 		.map( ( sentence ) => sentence.trim() )
 		.filter( ( sentence ) => sentence.length > 0 );
 
+/** Decode the handful of entities a marketing page actually uses. */
+const decodeEntities = ( text: string ): string =>
+	text
+		.replace( /&nbsp;/gi, ' ' )
+		.replace( /&amp;/gi, '&' )
+		.replace( /&lt;/gi, '<' )
+		.replace( /&gt;/gi, '>' )
+		.replace( /&quot;/gi, '"' )
+		.replace( /&#0*39;|&#x0*27;/gi, "'" )
+		.replace( /&#8217;|&rsquo;/gi, '\u2019' )
+		.replace( /&#8212;|&mdash;/gi, '\u2014' );
+
+const stripTags = ( html: string ): string =>
+	decodeEntities( html.replace( /<[^>]*>/g, ' ' ) )
+		.replace( /\s+/g, ' ' )
+		.trim();
+
+const CTA_PATTERN = /contact|enquir|get started|learn more|book|request|quote|send|subscribe|buy|shop|call/i;
+
+/** Read `<meta name="<name>" content="…">` regardless of attribute order. */
+const metaContent = ( html: string, name: string ): string => {
+	for ( const match of html.matchAll( /<meta\b[^>]*>/gi ) ) {
+		const tag = match[ 0 ];
+		const lower = tag.toLowerCase();
+		if ( ! lower.includes( `name="${ name }"` ) && ! lower.includes( `name='${ name }'` ) && ! lower.includes( `name=${ name }` ) ) {
+			continue;
+		}
+		const content = /content\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec( tag );
+		if ( content ) {
+			return decodeEntities( content[ 1 ] ?? content[ 2 ] ?? '' );
+		}
+	}
+	return '';
+};
+
+/**
+ * Extract the reviewable content from a built HTML document, WITHOUT a browser.
+ *
+ * This is what lets the weekly pass run anywhere — a self-hosted runner, a cron
+ * container, a laptop with no Chromium. A forged site is statically built, so
+ * the served HTML IS the page; the metrics are exact rather than approximate.
+ */
+export function extractFromHtml( html: string ): ContentDocument {
+	const title = stripTags( /<title[^>]*>([\s\S]*?)<\/title>/i.exec( html )?.[ 1 ] ?? '' );
+	const h1 = [ ...html.matchAll( /<h1\b[^>]*>([\s\S]*?)<\/h1>/gi ) ]
+		.map( ( match ) => stripTags( match[ 1 ] ) )
+		.filter( Boolean );
+	const headings = [ ...html.matchAll( /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi ) ]
+		.map( ( match ) => ( { level: Number( match[ 1 ] ), text: stripTags( match[ 2 ] ) } ) )
+		.filter( ( heading ) => heading.text );
+
+	// Visible copy: drop non-content elements, then prefer <main> when the
+	// template uses one — the header and footer are chrome, not the argument.
+	const withoutNoise = html
+		.replace( /<(script|style|noscript|template|svg)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ' )
+		.replace( /<!--[\s\S]*?-->/g, ' ' );
+	const scope =
+		/<main\b[^>]*>([\s\S]*?)<\/main>/i.exec( withoutNoise )?.[ 1 ] ??
+		/<body\b[^>]*>([\s\S]*?)<\/body>/i.exec( withoutNoise )?.[ 1 ] ??
+		withoutNoise;
+	const text = stripTags( scope );
+
+	const ctaCount = [ ...scope.matchAll( /<(a|button)\b[^>]*>([\s\S]*?)<\/\1>/gi ) ].filter( ( match ) =>
+		CTA_PATTERN.test( stripTags( match[ 2 ] ) )
+	).length;
+
+	return { title, metaDescription: metaContent( html, 'description' ), h1, headings, text, ctaCount };
+}
+
 /**
  * Flesch Reading Ease (0-100, higher is easier). The classic formula:
  * 206.835 − 1.015 × (words/sentences) − 84.6 × (syllables/words).

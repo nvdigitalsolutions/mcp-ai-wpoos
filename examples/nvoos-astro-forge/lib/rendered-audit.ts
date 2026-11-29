@@ -50,6 +50,8 @@ export interface ContrastSample {
 	background: string;
 	sizePx: number;
 	weight: number;
+	/** The element's class list — how a repair knows a kicker from body copy. */
+	className?: string;
 	/**
 	 * The surface behind the text is a PHOTO (a `background-image`), so no
 	 * contrast verdict is possible from computed styles alone. Skipped rather than
