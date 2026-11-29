@@ -211,6 +211,26 @@ zero; `assets/js/**` is deliberately excluded until it gets its own decision.
 
 ---
 
+## Gotchas that cost real time
+
+- **The tag is necessary but not sufficient.** `missing_overview` is
+  `has_overview() && purpose_bar()`: a literal `@fileoverview` / `@file` **and**
+  at least two substantive lines (20+ characters, not starting with `@`) for a
+  module/component/entrypoint, or one for a test/config. The tag line itself
+  counts toward that minimum; later lines starting with `@` are skipped.
+- **A `// ---- name.ts — purpose` banner satisfies neither condition.** The check
+  wants the tag. Promote the existing banner into the block instead of adding a
+  second header above it.
+- **Dirty files are excluded from the inventory.** `list_files()` is `git
+  ls-files`, and working-tree changes are dropped unless `--allow-dirty` is
+  passed. A local run on uncommitted files can be green while CI is red — commit
+  first, or run with `--allow-dirty`.
+- **Landing far under budget fails too.** The budget carries a tolerance (25): a
+  scope more than 25 below its recorded count reports “record the improvement
+  with `--update`”, so an improvement must be ratcheted rather than banked.
+- **`.astro` headers belong inside the frontmatter fence.** A block comment
+  before the opening `---` is rendered as page text.
+
 ## See also
 
 - [Proposal 166](../project/proposals/166-cross-language-documentation-contract-proposal.md)

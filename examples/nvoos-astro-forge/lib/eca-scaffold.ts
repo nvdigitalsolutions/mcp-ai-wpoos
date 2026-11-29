@@ -65,6 +65,19 @@ export function ecaScaffoldWarnings( profile: SiteProfile ): string[] {
 	if ( ! eca ) return [];
 	const warnings: string[] = [];
 
+	// The routes and the redirect map must agree on where an activity lives.
+	// The collection's `basePath` drives the redirect target; `eca.basePath`
+	// drives the routes. When they disagree every legacy URL 301s to a shape the
+	// build never emits (eca.directory shipped that way until 2026-11-29).
+	const collection = ecaCollection( profile );
+	const ecaBase = ( eca.basePath ?? '/activities' ).replace( /\/+$/, '' );
+	const collectionBase = ( collection.basePath ?? `/${ collection.slug }` ).replace( /\/+$/, '' );
+	if ( collectionBase !== ecaBase ) {
+		warnings.push(
+			`ECA: the collection basePath (${ collectionBase }) disagrees with eca.basePath (${ ecaBase }) — routes and the redirect map would target different URLs.`,
+		);
+	}
+
 	if ( ! eca.terms || eca.terms.length === 0 ) {
 		warnings.push(
 			'ECA: no `eca.terms` — every .ics feed is withheld (a recurring event needs a term end). Add terms to light them up.',

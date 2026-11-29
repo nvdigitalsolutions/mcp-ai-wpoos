@@ -47,6 +47,7 @@ export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		{ path: 'src/lib/eca-site.ts', content: siteLib( slug ) },
 		{ path: 'src/styles/eca.css', content: ECA_CSS },
 		{ path: 'src/components/eca/ActivityCard.astro', content: activityCard() },
+		{ path: 'src/components/eca/Breadcrumbs.astro', content: breadcrumbs() },
 		{ path: 'src/components/eca/BookingBanner.astro', content: bookingBanner() },
 		{ path: 'src/components/eca/Catalogue.astro', content: catalogue() },
 		{ path: 'src/pages/activities/index.astro', content: catalogueIndex( basePath, schoolName ) },
@@ -141,6 +142,17 @@ export function loadActivities(): Promise< EcaRecord[] > {
 					} );
 				} )
 				.filter( ( record ) => record.status === 'active' );
+
+			// A build without an Application Password gets the public REST payload,
+			// where the ECA facts live in protected meta: type, day, capacity and
+			// price all come back empty. Say so once rather than shipping a
+			// catalogue that silently lost its facets.
+			const withoutMeta = records.filter( ( record ) => ! record.type && record.schedule.days.length === 0 ).length;
+			if ( withoutMeta > 0 ) {
+				console.warn(
+					'[eca] ' + withoutMeta + ' activity(ies) loaded without protected meta (type/day) — set WP_APPLICATION_USER and WP_APPLICATION_PASSWORD for the full facts.',
+				);
+			}
 
 			return records.sort( ( a, b ) => {
 				const dayA = a.schedule.day ? DAY_ORDER.indexOf( a.schedule.day ) : 99;
@@ -479,6 +491,28 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 .eca-contacts strong { font-weight: 700; }
 .eca-contacts span, .eca-contacts a { color: var(--forge-muted); font-size: var(--forge-scale-small); }
 
+/* --- breadcrumbs (one trail drives the visible list and the JSON-LD) --- */
+.eca-crumbs { margin-bottom: var(--forge-space-sm); font-size: var(--forge-scale-small); }
+.eca-crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; }
+.eca-crumbs li { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--forge-muted); }
+.eca-crumbs li + li::before { content: '/'; color: var(--forge-line-strong); }
+.eca-crumbs a { color: var(--forge-accent); text-decoration: none; }
+.eca-crumbs a:hover { text-decoration: underline; }
+.eca-crumbs [aria-current="page"] { color: var(--forge-ink); font-weight: 600; }
+
+/* --- detail hero + related --- */
+.eca-eyebrow {
+	margin: 0 0 0.35rem; font-size: 0.72rem; text-transform: uppercase;
+	letter-spacing: 0.08em; font-weight: 700; color: var(--forge-accent);
+}
+.eca-related { margin-top: var(--forge-space-lg); }
+.eca-related h2 { font-family: var(--forge-font-display); font-size: var(--forge-scale-h3); }
+.eca-related ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.eca-related li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; padding-bottom: 0.5rem; border-bottom: 1px solid var(--forge-line); }
+.eca-related a { color: var(--forge-ink); font-weight: 600; text-decoration: none; }
+.eca-related a:hover { color: var(--forge-accent); text-decoration: underline; }
+.eca-related span { color: var(--forge-muted); font-size: var(--forge-scale-small); }
+
 /* --- print: schools print the timetable --- */
 @media print {
 	.eca-rail, .eca-subnav, .eca-banner, .eca-cta { display: none !important; }
@@ -646,11 +680,60 @@ const built = window ? bookingState( zonedStamp( new Date(), timezone ), window,
 `;
 }
 
+function breadcrumbs(): string {
+	return `---
+// Breadcrumbs — the visible trail and its BreadcrumbList JSON-LD from ONE array.
+//
+// Google requires the structured data to match a trail the visitor can see, so
+// deriving both from the same list is the only way they cannot drift. The last
+// crumb is plain text with aria-current, per the W3C breadcrumb pattern.
+interface Crumb {
+	label: string;
+	href?: string;
+}
+
+interface Props {
+	trail: Crumb[];
+}
+
+const { trail } = Astro.props;
+const origin = Astro.site ?? Astro.url;
+const absolute = ( href?: string ) => ( href ? new URL( href, origin ).toString() : undefined );
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: trail.map( ( crumb, index ) => ( {
+		'@type': 'ListItem',
+		position: index + 1,
+		name: crumb.label,
+		...( absolute( crumb.href ) ? { item: absolute( crumb.href ) } : {} ),
+	} ) ),
+};
+---
+
+<nav class="eca-crumbs" aria-label="Breadcrumb">
+	<ol>
+		{ trail.map( ( crumb, index ) => (
+			<li>
+				{ index < trail.length - 1 && crumb.href ? (
+					<a href={ crumb.href }>{ crumb.label }</a>
+				) : (
+					<span aria-current="page">{ crumb.label }</span>
+				) }
+			</li>
+		) ) }
+	</ol>
+</nav>
+<script type="application/ld+json" set:html={ JSON.stringify( jsonLd ) } />
+`;
+}
+
 function catalogue(): string {
 	return `---
 // Catalogue — the facet rail + the card grid + the island.
 import '../../styles/eca.css';
 import ActivityCard from './ActivityCard.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
 import type { EcaFacets, EcaRecord } from '../../forge/eca.ts';
 import { ecaBasePath } from '../../lib/eca.generated.ts';
 
@@ -672,13 +755,21 @@ interface Props {
 	/** Rows per line. A day page is a timetable (1); a full list page packs 3
 	 * across, as the source does (105 activities in 6435px). */
 	rowColumns?: number;
+	/** The breadcrumb trail; defaults to Home > Activities (> this page). */
+	trail?: Array<{ label: string; href?: string }>;
 }
 
-const { title, intro, records, facets, active, showFacets = true, total, layout = 'cards', showDay = false, rowColumns = 1 } = Astro.props;
+const { title, intro, records, facets, active, showFacets = true, total, layout = 'cards', showDay = false, rowColumns = 1, trail } = Astro.props;
+const crumbs = trail ?? [
+	{ label: 'Home', href: '/' },
+	{ label: 'Activities', href: ecaBasePath + '/' },
+	...( title === 'Activities' ? [] : [ { label: title } ] ),
+];
 const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 ---
 
 <section class="eca-shell" data-pagefind-body>
+	<Breadcrumbs trail={ crumbs } />
 	<nav class="eca-subnav" aria-label="ECA sections">
 		<a href={ ecaBasePath + '/' }>All activities</a>
 		<a href="/calendar/">Calendar</a>
@@ -916,24 +1007,40 @@ function activityDetail( basePath: string, schoolName: string ): string {
 import Base from '../../layouts/Base.astro';
 import BookingBanner from '../../components/eca/BookingBanner.astro';
 import ShortlistButton from '../../components/eca/ShortlistButton.astro';
+import Breadcrumbs from '../../components/eca/Breadcrumbs.astro';
 import { loadActivities } from '../../lib/eca-site.ts';
 import { ecaConfig } from '../../lib/eca.generated.ts';
 import { bookingCtaLabel, bookingUrl, formatClock } from '../../forge/eca.ts';
 
 export async function getStaticPaths() {
 	const records = await loadActivities();
-	return records.flatMap( ( record ) => [
-		{ params: { slug: record.slug }, props: { record } },
-		// Alias: the source's /eca/<slug>/ 301s still target the generic
-		// /<base>/<id>/<slug>/ shape, which must resolve rather than 404. Both
-		// forms canonicalise to /<base>/<slug>/ below.
-		{ params: { slug: record.id + '/' + record.slug }, props: { record } },
-	] );
+	// ONE URL per activity: <base>/<slug>/. The legacy /eca/<slug>/ URLs are 301s
+	// generated from the profile's collection (canonicalPath: 'slug'); an
+	// <id>/<slug> alias would only publish a second indexable copy.
+	return records.map( ( record ) => ( { params: { slug: record.slug }, props: { record } } ) );
 }
 
 const { record } = Astro.props;
 const origin = Astro.site ?? Astro.url;
 const canonical = new URL( record.url, origin ).toString();
+const all = await loadActivities();
+const category = record.categories[ 0 ];
+const trail = [
+	{ label: 'Home', href: '/' },
+	{ label: 'Activities', href: '${ basePath }/' },
+	...( category ? [ { label: category.name, href: '/category/' + category.slug + '/' } ] : [] ),
+	{ label: record.title },
+];
+// Same day, then same type, then same category; a dead-end page is a bounce.
+// When a build has none of those facts (an unauthenticated meta payload), fall
+// back to the timetable neighbours rather than hiding the section entirely.
+const candidates = all.filter( ( other ) => other.slug !== record.slug );
+const affinity = candidates.filter( ( other ) =>
+	( record.schedule.day && other.schedule.day === record.schedule.day ) ||
+	( record.type && other.type === record.type ) ||
+	( record.categories?.[ 0 ] && other.categories?.some( ( c ) => c.slug === record.categories[ 0 ].slug ) ),
+);
+const related = ( affinity.length > 0 ? affinity : candidates ).slice( 0, 3 );
 const url = bookingUrl( record, ecaConfig );
 const cta = bookingCtaLabel( record.booking.type, record.booking.requiresAudition, ecaConfig.booking?.label );
 const days = record.schedule.days.length > 0 ? record.schedule.days.join( ' & ' ) : null;
@@ -990,7 +1097,8 @@ const jsonLd = {
 
 <Base title={ record.title + ' | ${ schoolName }' } description={ record.summary } canonical={ canonical }>
 	<main class="eca-shell">
-		<p class="eca-count"><a href="${ basePath }/">All activities</a></p>
+		<Breadcrumbs trail={ trail } />
+		{ record.type && <p class="eca-eyebrow">{ record.type.replace( /[-_]+/g, ' ' ) }</p> }
 		<h1>{ record.title }</h1>
 		<p class="eca-lede">{ record.summary }</p>
 
@@ -1020,6 +1128,20 @@ const jsonLd = {
 				</dl>
 			</aside>
 		</div>
+
+		{ related.length > 0 && (
+			<section class="eca-related" aria-labelledby="eca-related-title">
+				<h2 id="eca-related-title">More like this</h2>
+				<ul>
+					{ related.map( ( other ) => (
+						<li>
+							<a href={ other.url }>{ other.title }</a>
+							<span>{ other.schedule.day ?? other.type ?? '' }</span>
+						</li>
+					) ) }
+				</ul>
+			</section>
+		) }
 
 		<BookingBanner />
 	</main>

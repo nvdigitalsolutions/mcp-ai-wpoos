@@ -5116,6 +5116,19 @@ async function scaffoldProject(
 	// ECA scaffold advisories (Proposal 163 §P1) — a missing term list withholds
 	// every .ics feed and a missing hand-off renders the register CTA as copy.
 	// Both behaviours are correct but surprising, so the operator is told now.
+	// Proposal 135: `url` is the CMS host; the public origin is ASTRO_SITE. A
+	// profile that points both at the same host makes the content loader read the
+	// SERVED site (and, when the site is gated, the holding page).
+	const profilePublicOrigin = ( profile as { deploy?: { publicOrigin?: string } } ).deploy?.publicOrigin;
+	if ( profilePublicOrigin && profile.url ) {
+		const trim = ( value: string ) => value.replace( /\/+$/, '' ).toLowerCase();
+		if ( trim( profilePublicOrigin ) === trim( profile.url ) ) {
+			warnings.push(
+				'url equals deploy.publicOrigin — the content loader would read the served site, not the CMS. Point `url` at the CMS host (Proposal 135).',
+			);
+		}
+	}
+
 	if (profile.eca) {
 		warnings.push(...ecaScaffoldWarnings(profile));
 	}
@@ -5598,6 +5611,7 @@ async function scaffoldProject(
 			authMode: c.authMode ?? 'application-password',
 			seoFrom: c.seoFrom ?? (c.kind === 'product' && c.restBase.startsWith('wc/') ? 'wp/v2/product' : ''),
 			...( c.basePath ? { basePath: c.basePath } : {} ),
+			...( c.canonicalPath ? { canonicalPath: c.canonicalPath } : {} ),
 			exclude: c.exclude,
 		})),
 	};

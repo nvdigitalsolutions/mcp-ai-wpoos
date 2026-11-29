@@ -362,6 +362,15 @@ export function mergeProfileDraft( existing: SiteProfile, fresh: SiteProfile ): 
 			} );
 		}
 		merged.design = design;
+		// A pass that finds NO bands must not erase bands the last good pass
+		// measured. A gated source (Elementor coming-soon) yields a block that
+		// still carries `mode` but zero sections, so `isAnalyzedDesign` alone
+		// would let it through and silently drop every measured band. Keep the
+		// sections; the operator can force a clean draft with `--fresh`.
+		const priorSections = existing.design?.sections ?? [];
+		if ( ( merged.design.sections?.length ?? 0 ) === 0 && priorSections.length > 0 ) {
+			merged.design = { ...merged.design, sections: priorSections };
+		}
 	} else if ( fresh.design?.chrome && existing.design?.chrome ) {
 		// A `--geometry` run measures CHROME facts (the top strip, the mobile menu,
 		// the nav disclosure) but carries no design block, so the merge kept the
