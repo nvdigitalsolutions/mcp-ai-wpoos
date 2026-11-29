@@ -1,0 +1,276 @@
+<?php
+
+/**
+ * Immutable configuration for one run of the ingress ladder.
+ *
+ * Configuration arrives as plain arrays and is validated here, once, so every
+ * gate can assume its inputs are sane. Nothing in this class reads a setting,
+ * an option, a filter or an environment variable: the adapter decides where the
+ * values come from, and the core never learns which host it is running on.
+ *
+ * Defaults are the shared contract. A product that wants a different value
+ * states it at construction; a product that wants a different *behaviour* is
+ * asking for a core change, not a config change.
+ *
+ * @package Nvoos\FormsCore
+ * @since   0.1.0
+ * @license MIT
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+declare(strict_types=1);
+
+namespace Nvoos\FormsCore\Config;
+
+use InvalidArgumentException;
+use Nvoos\FormsCore\Gate\OriginGate;
+
+/**
+ * The ladder's configuration.
+ */
+final class IngressConfig
+{
+    /**
+     * Request-body keys that are protocol carriers, never form fields.
+     *
+     * Both bridges used this exact list before the extraction. A field named
+     * `token` is the captcha token; it must not be stored as a submitted value
+     * or it could be mistaken for user input downstream.
+     *
+     * @var string[]
+     */
+    private const DEFAULT_RESERVED = [
+        'form',
+        'post_id',
+        'fields',
+        'honeypot',
+        'timestamp',
+        'page',
+        'token',
+        '_redirect',
+        'idempotency_key',
+    ];
+
+    /**
+     * Headers whose value IS an origin, in precedence order.
+     *
+     * @var string[]
+     */
+    private $originHeaders;
+
+    /**
+     * Headers whose value is a URL to reduce to its origin, in precedence order.
+     *
+     * @var string[]
+     */
+    private $refererHeaders;
+
+    /**
+     * Allowlisted origins, already normalised.
+     *
+     * @var string[]
+     */
+    private $origins;
+
+    /**
+     * Protocol carrier keys.
+     *
+     * @var string[]
+     */
+    private $reserved;
+
+    /**
+     * Maximum number of submitted fields.
+     *
+     * @var int
+     */
+    private $maxFields;
+
+    /**
+     * Maximum characters per field value; longer values are truncated.
+     *
+     * @var int
+     */
+    private $maxFieldLength;
+
+    /**
+     * Maximum request-body bytes.
+     *
+     * @var int
+     */
+    private $maxBodyBytes;
+
+    /**
+     * Private constructor — use {@see self::fromArray()}.
+     *
+     * @param string[] $originHeaders  Headers that carry an origin.
+     * @param string[] $refererHeaders Headers that carry a URL.
+     * @param string[] $origins        Normalised allowlist.
+     * @param string[] $reserved       Protocol carriers.
+     * @param int      $maxFields      Field-count cap.
+     * @param int      $maxFieldLength Per-value character cap.
+     * @param int      $maxBodyBytes   Body-byte cap.
+     */
+    private function __construct(
+        array $originHeaders,
+        array $refererHeaders,
+        array $origins,
+        array $reserved,
+        int $maxFields,
+        int $maxFieldLength,
+        int $maxBodyBytes
+    ) {
+        $this->originHeaders = $originHeaders;
+        $this->refererHeaders = $refererHeaders;
+        $this->origins = $origins;
+        $this->reserved = $reserved;
+        $this->maxFields = $maxFields;
+        $this->maxFieldLength = $maxFieldLength;
+        $this->maxBodyBytes = $maxBodyBytes;
+    }
+
+    /**
+     * Build a config from a plain array.
+     *
+     * Recognised keys: `origins`, `origin_headers`, `referer_headers`,
+     * `reserved`, `max_fields`, `max_field_length`, `max_body_bytes`.
+     *
+     * @param array<string,mixed> $raw Raw configuration.
+     * @return self
+     *
+     * @throws InvalidArgumentException When a cap is not a positive integer.
+     */
+    public static function fromArray(array $raw): self
+    {
+        $origins = [];
+        foreach ((array) ($raw['origins'] ?? []) as $origin) {
+            $normalised = OriginGate::normalizeOrigin((string) $origin);
+            if ('' !== $normalised) {
+                $origins[] = $normalised;
+            }
+        }
+
+        return new self(
+            self::stringList($raw['origin_headers'] ?? ['origin']),
+            self::stringList($raw['referer_headers'] ?? ['referer']),
+            array_values(array_unique($origins)),
+            self::stringList($raw['reserved'] ?? self::DEFAULT_RESERVED),
+            self::positiveInt($raw['max_fields'] ?? 100, 'max_fields'),
+            self::positiveInt($raw['max_field_length'] ?? 10000, 'max_field_length'),
+            self::positiveInt($raw['max_body_bytes'] ?? 262144, 'max_body_bytes')
+        );
+    }
+
+    /**
+     * Normalise a header-name or key list.
+     *
+     * @param mixed $value Raw list.
+     * @return string[] Lowercased, non-empty, de-duplicated.
+     */
+    private static function stringList($value): array
+    {
+        $out = [];
+        foreach ((array) $value as $item) {
+            $item = strtolower(trim((string) $item));
+            if ('' !== $item) {
+                $out[] = $item;
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * Validate a cap.
+     *
+     * A zero or negative cap would make every request fail (or, worse, make the
+     * cap vacuous); it is a configuration error, not a request error, so it is
+     * rejected loudly at construction rather than at 3am under load.
+     *
+     * @param mixed  $value Raw value.
+     * @param string $name  Key name, for the message.
+     * @return int
+     *
+     * @throws InvalidArgumentException When the value is not positive.
+     */
+    private static function positiveInt($value, string $name): int
+    {
+        $int = (int) $value;
+        if ($int < 1) {
+            throw new InvalidArgumentException(sprintf('%s must be a positive integer.', $name));
+        }
+
+        return $int;
+    }
+
+    /**
+     * Headers whose value is an origin, in precedence order.
+     *
+     * @return string[]
+     */
+    public function originHeaders(): array
+    {
+        return $this->originHeaders;
+    }
+
+    /**
+     * Headers whose value is a URL to reduce to an origin, in precedence order.
+     *
+     * @return string[]
+     */
+    public function refererHeaders(): array
+    {
+        return $this->refererHeaders;
+    }
+
+    /**
+     * Normalised allowlist.
+     *
+     * @return string[]
+     */
+    public function origins(): array
+    {
+        return $this->origins;
+    }
+
+    /**
+     * Protocol carriers.
+     *
+     * @return string[]
+     */
+    public function reserved(): array
+    {
+        return $this->reserved;
+    }
+
+    /**
+     * Field-count cap.
+     *
+     * @return int
+     */
+    public function maxFields(): int
+    {
+        return $this->maxFields;
+    }
+
+    /**
+     * Per-value character cap.
+     *
+     * @return int
+     */
+    public function maxFieldLength(): int
+    {
+        return $this->maxFieldLength;
+    }
+
+    /**
+     * Body-byte cap.
+     *
+     * @return int
+     */
+    public function maxBodyBytes(): int
+    {
+        return $this->maxBodyBytes;
+    }
+}

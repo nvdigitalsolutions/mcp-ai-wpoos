@@ -20,7 +20,7 @@
 
     <testsuites>
         <testsuite name="forms-core">
-            <directory>tests/Http</directory>
+            <directory suffix="Test.php">tests</directory>
         </testsuite>
     </testsuites>
 
