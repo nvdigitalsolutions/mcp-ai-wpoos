@@ -9,7 +9,7 @@ Analytics and usage analysis for the content-graph AI addon (Wave D3): linear-re
 | | |
 |---|---|
 | **Distribution** | Addon plugin (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | Static utilities + standalone-only hook registration in `Plugin::register()` |
 | **Optional dependencies** | base plugin `WP_MCP_AI_Tool_Token_Limits` (monolith), `ToolTokenLimits` port (standalone, D3f) |

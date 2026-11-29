@@ -15,7 +15,7 @@ into the AI addon per decision D4 (engine pieces fold into
 | | |
 |---|---|
 | **Distribution** | AI addon (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Loaded by** | `NvoosContentGraphAi\Plugin::registerEngine()` → `PaperStoreBootstrap::register()` — standalone-only (`! defined('WP_MCP_AI_PATH')`); the base loader (`includes/bootstrap/loader.php` → `paper-store-init.php`) owns the same tool registration monolith |
 | **Optional dependencies** | None (native PHP; the base `WP_MCP_AI\Filesystem\WP_MCP_AI_Filesystem_Service` for atomic writes when available — monolith-only) |
 

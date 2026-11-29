@@ -65,7 +65,7 @@ includes/
 ├── okf/                                ← OKF engine (parser, reader, writer)
 ├── harness/                            ← LLM Harnessing subsystem (Layers A–H)
 └── interfaces/                         ← PHP interfaces
-lib/core/                               ← Framework-agnostic AI engine (nvoos/core, PHP 8.1+)
+lib/core/                               ← Framework-agnostic AI engine (nvoos/core, PHP 8.2+)
 ├── src/Domain/Contract/                ← 32 domain interfaces (ports)
 ├── src/Application/                    ← ChatOrchestrator, ProviderRouter, ToolRegistry, SkillRegistry
 ├── src/Infrastructure/                 ← 12 AI provider clients, SSE handler, cost calculator

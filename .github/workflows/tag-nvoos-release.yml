@@ -1,0 +1,146 @@
+name: Tag nvoos package release
+
+# Creates a semver tag on the standalone mirror repos so Packagist can expose a
+# stable version. Run from the branch that was last synced (alpha-working or
+# main); each mirror's main tree must match that branch's lib/ directory.
+#
+# One-time, outside this workflow:
+#   - register nvoos/craft-adapter at https://packagist.org/packages/submit
+#     (nvoos/core and nvoos/wordpress-adapter are already registered)
+#   - keep the Packagist GitHub webhook active so new tags are picked up
+#
+# laravel-adapter is intentionally excluded from the default set: it requires
+# the proprietary nvoos/database-kernel, which cannot be published publicly.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Semver tag to create on each mirror (e.g. v1.0.0)'
+        required: true
+        type: string
+      packages:
+        description: 'Comma-separated packages: core, wordpress-adapter, laravel-adapter, craft-adapter'
+        required: true
+        default: 'core,wordpress-adapter,craft-adapter'
+        type: string
+  # Dispatch-only workflows are not registered on a non-default ref unless a
+  # push event has run them. This self-referential trigger registers the file;
+  # the job itself is guarded to workflow_dispatch only.
+  push:
+    branches: [main, alpha-working]
+    paths:
+      - '.github/workflows/tag-nvoos-release.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag-nvoos-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      TOKEN_CORE: ${{ secrets.NVOOS_CORE_REPO_TOKEN }}
+      TOKEN_WORDPRESS_ADAPTER: ${{ secrets.NVOOS_WORDPRESS_ADAPTER_REPO_TOKEN }}
+      TOKEN_LARAVEL_ADAPTER: ${{ secrets.NVOOS_LARAVEL_ADAPTER_REPO_TOKEN }}
+      TOKEN_CRAFT_ADAPTER: ${{ secrets.NVOOS_CRAFT_ADAPTER_REPO_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Validate inputs
+        env:
+          VERSION: ${{ inputs.version }}
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          set -euo pipefail
+
+          if ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid version '$VERSION'. Expected vMAJOR.MINOR.PATCH (e.g. v1.0.0)."
+            exit 1
+          fi
+
+          for raw in ${PACKAGES//,/ }; do
+            pkg="$(echo "$raw" | xargs)"
+            [ -z "$pkg" ] && continue
+            case "$pkg" in
+              core|wordpress-adapter|laravel-adapter|craft-adapter) ;;
+              *) echo "::error::Unknown package '$pkg'."; exit 1 ;;
+            esac
+          done
+
+      - name: Tag mirrors
+        env:
+          VERSION: ${{ inputs.version }}
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          set -euo pipefail
+
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          summary=""
+
+          for raw in ${PACKAGES//,/ }; do
+            pkg="$(echo "$raw" | xargs)"
+            [ -z "$pkg" ] && continue
+
+            case "$pkg" in
+              core)
+                dir="lib/core"; repo="nvdigitalsolutions/nvoos-core"; token="$TOKEN_CORE"; label="nvoos/core" ;;
+              wordpress-adapter)
+                dir="lib/wordpress-adapter"; repo="nvdigitalsolutions/nvoos-wordpress-adapter"; token="$TOKEN_WORDPRESS_ADAPTER"; label="nvoos/wordpress-adapter" ;;
+              laravel-adapter)
+                dir="lib/laravel-adapter"; repo="nvdigitalsolutions/nvoos-laravel-adapter"; token="$TOKEN_LARAVEL_ADAPTER"; label="nvoos/laravel-adapter (private — proprietary database-kernel)" ;;
+              craft-adapter)
+                dir="lib/craft-adapter"; repo="nvdigitalsolutions/nvoos-craft-adapter"; token="$TOKEN_CRAFT_ADAPTER"; label="nvoos/craft-adapter" ;;
+            esac
+
+            if [ -z "${token:-}" ]; then
+              echo "::error::Missing repo token for $pkg."
+              exit 1
+            fi
+
+            url="https://x-access-token:${token}@github.com/${repo}.git"
+
+            existing_tag=$(git ls-remote --tags "$url" "refs/tags/$VERSION")
+            if [ -n "$existing_tag" ]; then
+              echo "::error::$repo already has tag $VERSION; refusing to move it."
+              exit 1
+            fi
+
+            remote_sha=$(git ls-remote "$url" refs/heads/main | cut -f1)
+            if [ -z "$remote_sha" ]; then
+              echo "::error::Cannot resolve $repo main."
+              exit 1
+            fi
+
+            git fetch --no-tags --depth=1 "$url" main >/dev/null
+            remote_tree=$(git rev-parse "FETCH_HEAD^{tree}")
+            local_tree=$(git rev-parse "HEAD:${dir}")
+            if [ "$remote_tree" != "$local_tree" ]; then
+              echo "::error::$repo main does not match ${dir} at this commit. Wait for the sync workflow to finish."
+              exit 1
+            fi
+
+            git tag -a "release-${pkg}-${VERSION}" "$remote_sha" -m "${label} ${VERSION}"
+            git push "$url" "refs/tags/release-${pkg}-${VERSION}:refs/tags/${VERSION}"
+            git tag -d "release-${pkg}-${VERSION}" >/dev/null
+
+            summary="${summary}- \`${label}\` → \`${repo}\` @ \`${VERSION}\` (\`${remote_sha:0:12}\`)"$'\n'
+            echo "Tagged ${repo} ${VERSION} at ${remote_sha}."
+          done
+
+          {
+            echo "## Tagged releases"
+            echo "$summary"
+            echo
+            echo "Packagist picks tags up through the GitHub webhook. Packages not yet registered must be submitted once at https://packagist.org/packages/submit."
+          } >> "$GITHUB_STEP_SUMMARY"

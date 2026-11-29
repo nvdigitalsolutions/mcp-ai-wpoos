@@ -8,10 +8,10 @@ Context file for AI agents working on or near the framework-agnostic extraction 
 
 | File | Purpose |
 |---|---|
-| `lib/core/` | `nvoos/core` Composer package — framework-agnostic domain, application, infrastructure, and tool layers (PHP 8.1+, MIT) |
-| `lib/wordpress-adapter/` | `nvoos/wordpress-adapter` — WordPress implementations of all 8 domain contracts (PHP 8.1+, GPL-3.0) |
-| `lib/laravel-adapter/` | `nvoos/laravel-adapter` — Laravel implementations of all 8 domain contracts (PHP 8.1+, MIT) |
-| `lib/craft-adapter/` | `nvoos/craft-adapter` — Craft CMS implementations of all 8 domain contracts (PHP 8.1+, MIT) |
+| `lib/core/` | `nvoos/core` Composer package — framework-agnostic domain, application, infrastructure, and tool layers (PHP 8.2+, MIT) |
+| `lib/wordpress-adapter/` | `nvoos/wordpress-adapter` — WordPress implementations of all 8 domain contracts (PHP 8.2+, GPL-3.0) |
+| `lib/laravel-adapter/` | `nvoos/laravel-adapter` — Laravel implementations of all 8 domain contracts (PHP 8.2+, MIT) |
+| `lib/craft-adapter/` | `nvoos/craft-adapter` — Craft CMS implementations of all 8 domain contracts (PHP 8.2+, MIT) |
 | `includes/bootstrap/oos-bridge.php` | WordPress DI wiring — factory function `wp_mcp_ai_oos_orchestrator()`, PSR-4 autoloader, feature flag detection |
 | `includes/class-wp-mcp-ai-rest.php` | Chat REST controller — checks `wp_mcp_ai_oos_engine_enabled()` and delegates to `handle_chat_request_oos()` |
 | `.github/workflows/sync-nvoos-*.yml` | Monorepo sync workflows — `git subtree split` each `lib/*` package to its standalone GitHub repo on push |

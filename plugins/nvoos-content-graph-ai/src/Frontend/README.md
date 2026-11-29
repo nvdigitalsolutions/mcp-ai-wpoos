@@ -9,7 +9,7 @@ Public-facing frontend surface of the AI addon: the `[nvoos_content_graph_chat]`
 | | |
 |---|---|
 | **Distribution** | Addon plugin (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | `NvoosContentGraphAi\Plugin::register()` (both install modes) |
 | **Optional dependencies** | None (JetEngine assistant posts optional for guest-token scope) |

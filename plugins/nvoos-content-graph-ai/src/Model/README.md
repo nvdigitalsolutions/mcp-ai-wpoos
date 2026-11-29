@@ -9,7 +9,7 @@ Model management for the content-graph AI addon (Wave D3): the one-time catalog 
 | | |
 |---|---|
 | **Distribution** | Addon plugin (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | `ModelCatalogMigration::run_from_catalog()` via `Plugin::register()` (standalone-only `init` hook) |
 | **Optional dependencies** | `nvoos-content-graph` (required — shares settings store) |

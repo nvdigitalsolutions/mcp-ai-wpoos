@@ -1,11 +1,31 @@
 name: Sync nvoos-content-graph-ai
 
+# One-way mirror of plugins/nvoos-content-graph-ai to
+# nvdigitalsolutions/nvoos-content-graph-ai.
+#
+# Each sync snapshots HEAD's subtree as ONE root commit and force-pushes it:
+# the mirror history is intentionally flat (one commit per sync). The source
+# tree keeps its dev composer.json/lock (path repositories point at lib/core
+# and lib/wordpress-adapter); the mirror gets a production pair — the path
+# repositories stripped and composer.lock re-sourced from Packagist — so a
+# standalone clone can `composer install`. Composer 2.9 errors on a missing
+# path repository, so the rewrite is required, not cosmetic.
+#
+# Depth 1 is enough: the snapshot reads only HEAD's tree and commit message.
+# The monorepo pack is tens of GiB, so fetch-depth: 0 makes Checkout stall.
+
 on:
   workflow_dispatch:
   push:
     branches: [main, alpha-working]
     paths:
       - 'plugins/nvoos-content-graph-ai/**'
+
+# Newest run wins: a sync snapshots the full subtree at HEAD, so an older
+# in-flight sync can never contain anything the newer one lacks.
+concurrency:
+  group: sync-nvoos-content-graph-ai
+  cancel-in-progress: true
 
 jobs:
   sync:
@@ -14,13 +34,70 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
-      - name: Split subtree
-        run: |
-          git subtree split --prefix=plugins/nvoos-content-graph-ai --branch=nvoos-content-graph-ai-split
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+          coverage: none
 
-      - name: Push to nvoos-content-graph-ai
+      - name: Mirror the subtree with a production composer pair
+        env:
+          TOKEN: ${{ secrets.NVOOS_CONTENT_GRAPH_AI_REPO_TOKEN }}
         run: |
-          git config --local --unset-all http.https://github.com/.extraheader
-          git push https://x-access-token:${{ secrets.NVOOS_CONTENT_GRAPH_AI_REPO_TOKEN }}@github.com/nvdigitalsolutions/nvoos-content-graph-ai.git nvoos-content-graph-ai-split:main --force
+          set -euo pipefail
+
+          # The ambient GITHUB_TOKEN extraheader would override the token URL
+          # auth below — drop it for the rest of the job.
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          MIRROR_URL="https://x-access-token:${TOKEN}@github.com/nvdigitalsolutions/nvoos-content-graph-ai.git"
+          MSG="$(git log -1 --format='%s%n%n%b' -- plugins/nvoos-content-graph-ai)"
+          MSG="${MSG:-Sync nvoos-content-graph-ai from mcp-ai-wpoos@${GITHUB_SHA}}"
+          TREE="$(git rev-parse HEAD:plugins/nvoos-content-graph-ai)"
+          SYNC_COMMIT="$(printf '%s\n' "$MSG" | git commit-tree "$TREE")"
+
+          git worktree add ../mirror --detach "$SYNC_COMMIT"
+          cd ../mirror
+
+          # The mirror must not resolve the monorepo path repositories. If it
+          # can, the rewrite below would silently keep a path install.
+          if [ -d ../../lib/core ] || [ -d ../../lib/wordpress-adapter ]; then
+            echo "::error::Path repositories are unexpectedly resolvable in the mirror worktree."
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import json
+
+          with open("composer.json", encoding="utf-8") as fh:
+              data = json.load(fh)
+
+          data["repositories"] = [
+              repo
+              for repo in data.get("repositories", [])
+              if repo.get("type") != "path"
+          ]
+
+          with open("composer.json", "w", encoding="utf-8", newline="\n") as fh:
+              json.dump(data, fh, indent=4, ensure_ascii=False)
+              fh.write("\n")
+          PY
+
+          # Re-source only the two nvoos packages from Packagist; keep every
+          # other locked version untouched.
+          composer update nvoos/core nvoos/wordpress-adapter \
+            --with-dependencies --no-install --no-interaction --no-scripts
+
+          git add composer.json composer.lock
+          git commit --amend --no-edit
+
+          git push --quiet --force "$MIRROR_URL" HEAD:refs/heads/main
+          echo "Pushed $(git rev-parse HEAD) to nvoos-content-graph-ai:main"
+
+          cd "$GITHUB_WORKSPACE"
+          git worktree remove --force ../mirror
