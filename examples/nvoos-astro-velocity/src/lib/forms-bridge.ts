@@ -1,18 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms-bridge.ts — the WordPress-owned delivery path (Proposal 138 bridge mode).
-//
-// The Forge's default: the source WordPress site owns the form record. The
-// storefront's equivalent is the NV oOS Astro Bridge — POST the submission to
-// its public /forms/submit route, where the bridge runs the origin/rate/spam
-// gates, stores one private `nvoos_submission` entry (visible in
-// Astro CMS → Form Submissions) and optionally emails the site.
-//
-// Nothing secret lives here: the bridge authenticates the ORIGIN, not the
-// visitor, and the site's SMTP/provider credentials stay in WordPress. The
-// module is pure (request builder + response mapping) so the route and the
-// unit tests share one contract.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Builds and sends a storefront form submission to the NV oOS
+ * Astro Bridge, which owns the record.
+ *
+ * Invariant: a bridge rejection stays distinguishable from a transport
+ * failure, so the route falls back to direct mail only when that fallback is
+ * fully configured. Nothing secret lives here — the bridge authenticates the
+ * ORIGIN, not the visitor, and mail credentials stay in WordPress. This module
+ * never sends email itself.
+ */
 
 export interface FormsBridgeConfig {
 	/** Absolute bridge form endpoint. */

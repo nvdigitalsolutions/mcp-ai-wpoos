@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms-bridge.test.ts — the WordPress-owned delivery contract.
-//
-// The route's fallback logic depends on these mappings, so each one is pinned:
-// a response the bridge considers a success must not be read as a failure (and
-// vice versa), or an enquiry is either lost or duplicated.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Pins the forms-bridge request and response mappings the
+ * storefront's delivery fallback depends on.
+ *
+ * Invariant: a bridge success must never read as a failure (an enquiry is then
+ * sent twice) and a failure must never read as a success (the enquiry is lost),
+ * which is why each mapping is asserted individually. Never exercises the
+ * network — the fetch seam is injected.
+ */
 
 import { describe, expect, it } from 'vitest';
 import {
