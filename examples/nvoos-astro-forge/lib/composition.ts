@@ -1,4 +1,12 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The composition and brand contract of a forged site (Proposal 172).
+ *
+ * Answers "is the rebuild well-composed, and does it carry a complete brand?",
+ * which `verify` (source parity) cannot: a pixel-faithful site can still stack
+ * panels, flush copy to an edge, or ship a token document with no accent role.
+ * Deterministic and browser-free: it judges the PROFILE, not the rendered page.
+ */
 // ---------------------------------------------------------------------------
 // composition.ts — the composition and brand contract of a forged site
 // (Proposal 172).

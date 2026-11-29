@@ -1,4 +1,12 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Classifies what a RENDERED forged page actually does (Proposal 172).
+ *
+ * The browser-backed half of the compose gate: it catches a stylesheet that
+ * never applied, live dead space under a min-height floor, and element-surface
+ * contrast. It refuses to judge geometry when the cascade has not taken effect,
+ * because a default-styled page otherwise reads as a correctly declared one.
+ */
 // ---------------------------------------------------------------------------
 // rendered-audit.ts — the browser-backed half of Proposal 172's compose gate.
 //
