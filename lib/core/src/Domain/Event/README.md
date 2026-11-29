@@ -9,7 +9,7 @@ Typed PSR-14 domain events that replace WordPress action hooks (`do_action` / `a
 | | |
 |---|---|
 | **Distribution** | `nvoos/core` Composer package |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Dependencies** | PSR-14 (EventDispatcherInterface) |
 
 ## Public Surface

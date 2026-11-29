@@ -2,7 +2,7 @@
 
 **The framework-agnostic extraction of the AI orchestration engine (`nvoos/core`) is operational behind a feature flag.** This guide explains how to enable it, what changes, and how to migrate from the legacy engine.
 
-> **Current status (2026-07-13):** 82 of ~195 base tools (42%) run through the OOS engine. The full Hexagonal Architecture is complete — 9 domain contracts, 10 entities, 5 error classes, 8 domain events, 4 application services, 15 provider clients, SSE streaming, cost calculation, and token-budget management. See the [gap analysis](../project/proposals/cross-platform-extraction-gap-analysis.md) for the latest tool inventory.
+> **Status (structural counts refreshed 2026-11-30; migration coverage last measured 2026-07-13):** `nvoos/core` ships 123 domain contracts, 28 entities, 11 typed errors, 17 domain events, 13 application subfolders, 16 provider clients, SSE streaming, cost calculation, token-budget management, and 677 framework-agnostic tools. Base-plugin migration coverage is tracked in the [gap analysis](../project/proposals/cross-platform-extraction-gap-analysis.md); the last recorded figure was 82 of ~195 base tools running through the OOS engine.
 
 ## Quick Start
 

@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Immutable value objects and command DTOs that carry data across the oOS core engine. All classes are `final readonly` (PHP 8.1+) — no setters, no mutation. Used by every contract, tool, and service.
+Immutable value objects and command DTOs that carry data across the oOS core engine. All classes are `final readonly` (PHP 8.2+) — no setters, no mutation. Used by every contract, tool, and service.
 
 ## Tier
 
 | | |
 |---|---|
 | **Distribution** | `nvoos/core` Composer package |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Dependencies** | none (pure PHP, no framework imports) |
 
 ## Public Surface

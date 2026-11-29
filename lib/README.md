@@ -8,45 +8,41 @@ Framework-agnostic AI orchestration engine extracted from the NV oOS WordPress p
 
 ```
 lib/
-├── core/                          # nvoos/core — Composer package (PHP 8.1+)
+├── core/                          # nvoos/core (PHP 8.2+, MIT)
 │   └── src/
-│       ├── Domain/
-│       │   ├── Contract/          # 9 ports (interfaces)
-│       │   ├── Entity/            # 10 immutable value objects
-│       │   ├── Error/             # 5 typed domain exceptions
-│       │   └── Event/             # 8 PSR-14 domain events
-│       ├── Application/
-│       │   ├── Chat/              # ChatOrchestrator (agentic loop)
-│       │   ├── Provider/          # ProviderRouter (12-provider routing)
-│       │   ├── Tool/              # ToolRegistry (tool lifecycle)
-│       │   └── Skill/             # SkillRegistry (SKILL.md discovery)
-│       ├── Infrastructure/
-│       │   ├── Provider/          # 14 provider client files (12 concrete)
-│       │   ├── Streaming/         # SseHandler (RFC 6202)
-│       │   └── Cost/              # CostCalculator (all providers)
-│       └── Tool/                  # 43 framework-agnostic tool classes
+│       ├── Domain/                # 123 ports + entities, events, typed errors
+│       ├── Application/           # agentic loop, routing, tool lifecycle, guards
+│       ├── Infrastructure/        # 16 provider clients, SSE, cost, JSON stores
+│       ├── Tool/                  # 677 framework-agnostic tools
+│       └── Support/               # date, JSON, text primitives
 │
-├── wordpress-adapter/             # nvoos/wordpress-adapter (PHP 7.4+, GPL-3.0)
-│   └── src/Adapter/               # 8 WordPress adapter implementations
+├── forms-core/                    # nvoos/forms-core (form ingress ladder)
+│   └── src/                       # Captcha, Config, Gate, Http, Idempotency, Payload, Port
 │
-├── laravel-adapter/               # nvoos/laravel-adapter (PHP 8.1+, MIT)
-│   └── src/Adapter/               # 8 Laravel adapter implementations
+├── wordpress-adapter/             # nvoos/wordpress-adapter (PHP 8.2+, GPL-3.0)
+│   └── src/Adapter/               # WordPress adapter implementations
 │
-└── craft-adapter/                 # nvoos/craft-adapter (PHP 8.1+, MIT)
-    └── src/Adapter/               # 8 Craft CMS adapter implementations
+├── laravel-adapter/               # nvoos/laravel-adapter (PHP 8.2+, MIT)
+│   └── src/Adapter/               # Laravel adapter implementations
+│
+└── craft-adapter/                 # nvoos/craft-adapter (PHP 8.2+, MIT)
+    └── src/Adapter/               # Craft CMS adapter implementations
 ```
+
+Each package's root README is the entry point; `lib/core/README.md` carries the
+layer map for Domain, Application, Infrastructure, Tool, and Support.
 
 ## Status
 
-- **Domain contracts:** 9 interfaces, 10 entities, 5 exceptions, 8 events ✅
-- **Application services:** ChatOrchestrator, ProviderRouter, ToolRegistry, SkillRegistry ✅
-- **Infrastructure:** 12 provider clients, SSE handler, cost calculator ✅
-- **Tools:** 43 migrated (Tier 1 + select Tier 2) ✅
-- **WordPress adapters:** All 8 implemented ✅
-- **Laravel adapters:** All 8 implemented ✅ — awaiting Octane/Horizon/Reverb deployment wiring (see [`docs/project/proposals/laravel-scale-deployment-architecture.md`](../docs/project/proposals/laravel-scale-deployment-architecture.md))
-- **Craft adapters:** All 8 implemented ✅
+- **Domain:** 123 contracts, 28 entities, 21 value objects, 17 events, 11 typed errors ✅
+- **Application:** `ChatOrchestrator`, `ProviderRouter`, `ToolRegistry`, `SkillRegistry`, `WorkflowExecutor`, and the guard set ✅
+- **Infrastructure:** 16 provider clients plus `AbstractProviderClient`, SSE handler, cost calculator, JSON-backed stores ✅
+- **Tools:** 677 framework-agnostic tools and 9 abstract bases ✅
+- **WordPress adapters:** implemented ✅
+- **Laravel adapters:** implemented ✅ — Octane/Horizon/Reverb deployment wiring is still proposal-only (see [`docs/project/proposals/laravel-scale-deployment-architecture.md`](../docs/project/proposals/laravel-scale-deployment-architecture.md))
+- **Craft adapters:** implemented ✅
 - **Feature flag:** `?engine=oos` activates the extracted engine ✅
-- **Remaining:** ~152 base tools, ~810+ Pro tools, 4 new domain contracts for Laravel orchestrator integration
+- **Remaining work:** tracked in [`docs/project/proposals/cross-platform-extraction-gap-analysis.md`](../docs/project/proposals/cross-platform-extraction-gap-analysis.md)
 
 ### New: Laravel-Scale Deployment (2026-07-01)
 
@@ -85,6 +81,6 @@ Each workflow requires a corresponding repo secret (`NVOOS_CORE_REPO_TOKEN`, `NV
 
 ## Also Load
 
-- [`docs/proposals/cross-platform-extraction-architecture.md`](../docs/proposals/cross-platform-extraction-architecture.md) — full proposal
+- [`docs/project/proposals/cross-platform-extraction-architecture.md`](../docs/project/proposals/cross-platform-extraction-architecture.md) — full proposal
 - [`.context/conventions.md`](../.context/conventions.md) — naming, style
 - [`includes/bootstrap/oos-bridge.php`](../includes/bootstrap/oos-bridge.php) — WordPress DI wiring

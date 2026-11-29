@@ -87,6 +87,7 @@
         "test:gaps:check": "bash bin/find-untested-classes.sh --check",
         "docs:check-folder-readmes": "php bin/check-folder-readmes.php --scope=base",
         "docs:check-folder-readmes:all": "php bin/check-folder-readmes.php --scope=all",
+        "docs:check-folder-readmes:lib": "php bin/check-folder-readmes.php --scope=lib",
         "docs:check-folder-readmes:strict": "php bin/check-folder-readmes.php --scope=base --strict",
         "docs:check-file": "php bin/check-file-docs.php",
         "docs:check-file:strict": "php bin/check-file-docs.php --strict",
@@ -104,6 +105,7 @@
         "ci:all": [
             "@lint:errors-only",
             "@docs:check-folder-readmes",
+            "@docs:check-folder-readmes:lib",
             "@docs:check-file",
             "@quality:domain-purity",
             "@quality:forms-core-matrix",
