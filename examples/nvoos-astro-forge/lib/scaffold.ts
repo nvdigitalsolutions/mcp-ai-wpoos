@@ -4982,6 +4982,16 @@ async function scaffoldProject(
 		await applyTemplateVariant(targetDir, options.variant);
 	}
 
+	// 1c. Site assets — the school's own photography, a logo, a PDF. The file is
+	//     COMMITTED in the repository and copied into `public/`, so the build
+	//     never fetches it and the deploy never hotlinks a third-party host.
+	for (const asset of profile.assets ?? []) {
+		const from = path.isAbsolute(asset.from) ? asset.from : path.join(FORGE_ROOT, asset.from);
+		const to = path.join(targetDir, 'public', asset.to);
+		await mkdir(path.dirname(to), { recursive: true });
+		await cp(from, to);
+	}
+
 	// 2. Vendor the forge libs so the customer repo builds standalone.
 	const forgeDir = path.join(targetDir, 'src', 'forge');
 	await mkdir(forgeDir, { recursive: true });

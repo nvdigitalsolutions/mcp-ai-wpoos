@@ -25,6 +25,10 @@
 	"eca": {
 		"basePath": "/activities",
 		"schoolName": "The British School in Colombo",
+		"photos": {
+			"hero": "/media/eca/hero.webp",
+			"about": "/media/eca/about.webp"
+		},
 		"timezone": "Asia/Colombo",
 		"currency": "LKR",
 		"currencySymbol": "Rs.",
@@ -4640,8 +4644,18 @@
 		}
 	},
 	"pageBackground": "rgb(247, 250, 252)",
+	"assets": [
+		{
+			"from": "examples/nvoos-astro-forge/sites/eca.assets/hero.webp",
+			"to": "media/eca/hero.webp"
+		},
+		{
+			"from": "examples/nvoos-astro-forge/sites/eca.assets/about.webp",
+			"to": "media/eca/about.webp"
+		}
+	],
 	"stickyHeader": {
-		"sticky": false
+		"sticky": true
 	},
 	"text": {
 		"capturedAt": "2026-11-24T21:16:15.678Z",

@@ -377,6 +377,23 @@ describe( 'the committed ECA profile', () => {
 		const profile = await load();
 		expect( profile.design?.bandParity ).toBe( false );
 	} );
+
+	it( 'ships the school photography as local assets, not hotlinks', async () => {
+		// The CMS library is theme stock; the programme photos come from the
+		// school's own site and are committed, so the build never fetches them.
+		const profile = await load();
+		expect( profile.eca?.photos?.hero ).toBe( '/media/eca/hero.webp' );
+		expect( profile.eca?.photos?.about ).toBe( '/media/eca/about.webp' );
+		expect( ( profile.assets ?? [] ).map( ( asset ) => asset.to ) ).toEqual( [
+			'media/eca/hero.webp',
+			'media/eca/about.webp',
+		] );
+	} );
+
+	it( 'pins the header', async () => {
+		const profile = await load();
+		expect( profile.stickyHeader?.sticky ).toBe( true );
+	} );
 } );
 
 // ---------------------------------------------------------------------------

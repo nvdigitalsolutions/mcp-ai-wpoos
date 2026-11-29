@@ -660,6 +660,14 @@ export interface SiteProfile {
 	 */
 	media?: ForgeMedia;
 	/**
+	 * Files shipped WITH the site — the school's own photography, a logo, a PDF.
+	 * `from` is repository-relative (resolved against the forge root); `to` is a
+	 * path under the generated project's `public/`. Committing the file keeps the
+	 * build offline and the deploy hotlink-free; prefer it over allowlisting a
+	 * third-party host in `media.hosts`.
+	 */
+	assets?: Array<{ from: string; to: string }>;
+	/**
 	 * The deploy block (Proposal 135) — the runtime tier and the public-vs-CMS
 	 * origin split. Absent = the static tier (backwards compatible).
 	 */

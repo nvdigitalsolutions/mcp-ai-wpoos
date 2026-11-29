@@ -213,6 +213,17 @@ export interface ForgeEca {
 	/** Catalogue URL prefix. Default `/activities`. */
 	basePath?: string;
 	schoolName?: string;
+	/**
+	 * Programme photography from the SCHOOL's own site. Only rendered when
+	 * present; `media.hosts` in the profile must allowlist that host so the
+	 * build mirrors the files instead of hotlinking them.
+	 */
+	photos?: {
+		/** Home hero — the LCP image (eager, high priority). */
+		hero?: string;
+		/** About page band (lazy). */
+		about?: string;
+	};
 	/** IANA zone for ICS + display. Default `UTC`. */
 	timezone?: string;
 	/** ISO 4217. Default `LKR`. */
