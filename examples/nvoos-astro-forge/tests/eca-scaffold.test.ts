@@ -466,3 +466,12 @@ describe( 'ECA structured data', () => {
 		expect( detail?.content ).toContain( "priceCurrency: record.pricing.currency ?? 'LKR', url: canonical" );
 	} );
 } );
+
+describe( 'the canonical activity URL', () => {
+	it( 'sends legacy CPT URLs to the slug route when the collection says so', async () => {
+		const source = await readFile( new URL( '../templates/blog/src/pages/redirects.json.ts', import.meta.url ), 'utf8' );
+		// A 301 to a route shape the build does not emit is a 301 to a 404.
+		expect( source ).toContain( "canonicalPath === 'slug'" );
+		expect( source ).toContain( 'slugOnly ?' );
+	} );
+} );

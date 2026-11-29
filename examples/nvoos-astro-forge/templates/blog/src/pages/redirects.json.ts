@@ -98,20 +98,22 @@ export const GET: APIRoute = async () => {
 		}
 	}
 
-	// 2b. Extra (CPT) collections move as well: the scaffold builds them under
-	//     `basePath` (default `/<slug>`) as `/<base>/<id>/<slug>/`, so
-	//     `/eca/art-and-craft/` must 301 to `/eca/10784/art-and-craft/` — not
-	//     to `/posts/…`, which is what a posts-only map produced.
+	// 2b. Extra (CPT) collections move as well. The route shape follows the
+	//     collection: `canonicalPath: 'slug'` builds `/<base>/<slug>/` (the ECA
+	//     catalogue), otherwise the generic `/<base>/<id>/<slug>/` pair. Sending
+	//     a legacy URL to a shape the build does not emit is a 301 to a 404.
 	const CORE = new Set(['posts', 'pages', 'products']);
 	const loadCollection = getCollection as unknown as (name: string) => Promise<Array<any>>;
 	for (const declared of manifest.collections) {
 		if (CORE.has(declared.slug)) continue;
 		const base = ((declared as { basePath?: string }).basePath ?? `/${declared.slug}`).replace(/\/+$/, '');
+		const slugOnly = (declared as { canonicalPath?: string }).canonicalPath === 'slug';
 		const entries = await loadCollection(declared.slug);
 		for (const entry of entries) {
 			const source = pathnameOf(entry.data.link);
 			if (!source) continue;
-			push(source, `${base}/${entry.id}/${entry.data.slug ?? entry.id}/`);
+			const slug = entry.data.slug ?? entry.id;
+			push(source, slugOnly ? `${base}/${slug}/` : `${base}/${entry.id}/${slug}/`);
 		}
 	}
 

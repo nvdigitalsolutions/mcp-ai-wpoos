@@ -5598,6 +5598,7 @@ async function scaffoldProject(
 			authMode: c.authMode ?? 'application-password',
 			seoFrom: c.seoFrom ?? (c.kind === 'product' && c.restBase.startsWith('wc/') ? 'wp/v2/product' : ''),
 			...( c.basePath ? { basePath: c.basePath } : {} ),
+			...( c.canonicalPath ? { canonicalPath: c.canonicalPath } : {} ),
 			exclude: c.exclude,
 		})),
 	};
