@@ -14,11 +14,14 @@ proprietary product, and neither direction flows back in. See
 
 > **Status — Phase 2 in progress.** Implemented and tested:
 > `Http\Verdict`, `Http\RequestSnapshot`, `Config\IngressConfig`,
-> `Gate\OriginGate`, `Gate\GateLadder`, `Payload\FieldNormalizer`, plus the
-> conformance table. The remaining gates (`ProxyTrust`, `RateLimit`,
-> `Honeypot`, `Timestamp`, `Captcha`, `Cap`), the ports and `Idempotency` are
-> Phase 2 follow-ups, and the adapters are wired once the built ZIP can ship
-> `vendor/nvoos/forms-core/` (Phase 3).
+> `Gate\{Origin,ProxyTrust,RateLimit,Honeypot,Timestamp,Cap}Gate`,
+> `Gate\GateLadder`, `Payload\FieldNormalizer`, `Port\{RateLimitStore,Clock}`,
+> plus the conformance table.
+>
+> Remaining for Phase 2: `Captcha\TurnstileVerifier` with its transport port,
+> `Idempotency\Fingerprint` with its store port, and the adapter wiring. The
+> adapters are wired once the built ZIP can ship `vendor/nvoos/forms-core/`
+> (Phase 3).
 >
 > The package exists now so the licence and purity gates have a real tree to
 > check instead of skipping a missing one.
@@ -53,16 +56,23 @@ captcha HTTP call is the one side effect the ladder needs, so it sits behind
 ## Planned layout
 
 ```
-src/
-├── Config/IngressConfig.php        # immutable: origins, caps, windows, captcha mode
-├── Http/RequestSnapshot.php        # method, headers, body bytes, peer address
-├── Http/Verdict.php                # ← exists
-├── Gate/GateLadder.php             # ordered evaluation, first failure wins
-├── Gate/{Origin,ProxyTrust,RateLimit,Honeypot,Timestamp,Captcha,Cap}Gate.php
-├── Payload/FieldNormalizer.php     # reserved carriers, bracket expansion, caps
-├── Captcha/TurnstileVerifier.php   # action + hostname pinning, fail closed
-├── Idempotency/Fingerprint.php     # canonical hash of form + fields
-└── Port/{RateLimitStore,IdempotencyStore,CaptchaTransport,Clock}.php
+src/                                # ✓ = implemented
+├── Config/IngressConfig.php        # ✓ immutable: origins, caps, windows, proxies
+├── Http/RequestSnapshot.php        # ✓ method, headers, body, peer, parsed carriers
+├── Http/Verdict.php                # ✓ allow | discard | reject + reason/status | redirect
+├── Gate/GateLadder.php             # ✓ ordered evaluation, first failure wins
+├── Gate/OriginGate.php             # ✓ Origin/Referer + Fetch Metadata
+├── Gate/ProxyTrustGate.php         # ✓ resolves the client address (derivation)
+├── Gate/RateLimitGate.php          # ✓ per resolved address, Retry-After
+├── Gate/HoneypotGate.php           # ✓
+├── Gate/TimestampGate.php          # ✓ symmetric freshness window
+├── Gate/CapGate.php                # ✓ body size + field count
+├── Gate/CaptchaGate.php            # — Phase 2 next
+├── Payload/FieldNormalizer.php     # ✓ reserved carriers, bracket expansion, truncation
+├── Captcha/TurnstileVerifier.php   # — Phase 2 next
+├── Idempotency/Fingerprint.php     # — Phase 2 next
+└── Port/                           # ✓ RateLimitStore, Clock
+                                    # — IdempotencyStore, CaptchaTransport
 ```
 
 ## The conformance table

@@ -102,6 +102,37 @@ final class IngressConfig
     private $maxBodyBytes;
 
     /**
+     * Peer addresses (or CIDR blocks) whose forwarding headers are believed.
+     *
+     * Empty by default: an empty list means every forwarded header is ignored, which is the safe default for an install that has not
+     * configured a proxy.
+     *
+     * @var string[]
+     */
+    private $trustedProxies;
+
+    /**
+     * Rate-limit allowance per window.
+     *
+     * @var int
+     */
+    private $rateMax;
+
+    /**
+     * Rate-limit window, in seconds.
+     *
+     * @var int
+     */
+    private $rateWindow;
+
+    /**
+     * Accepted timestamp age, in milliseconds, in either direction.
+     *
+     * @var int
+     */
+    private $timestampWindowMs;
+
+    /**
      * Private constructor — use {@see self::fromArray()}.
      *
      * @param string[] $originHeaders  Headers that carry an origin.
@@ -111,6 +142,10 @@ final class IngressConfig
      * @param int      $maxFields      Field-count cap.
      * @param int      $maxFieldLength Per-value character cap.
      * @param int      $maxBodyBytes   Body-byte cap.
+     * @param string[] $trustedProxies Trusted peer list.
+     * @param int      $rateMax        Requests per window.
+     * @param int      $rateWindow     Window in seconds.
+     * @param int      $timestampWindowMs Timestamp tolerance in ms.
      */
     private function __construct(
         array $originHeaders,
@@ -119,7 +154,11 @@ final class IngressConfig
         array $reserved,
         int $maxFields,
         int $maxFieldLength,
-        int $maxBodyBytes
+        int $maxBodyBytes,
+        array $trustedProxies,
+        int $rateMax,
+        int $rateWindow,
+        int $timestampWindowMs
     ) {
         $this->originHeaders = $originHeaders;
         $this->refererHeaders = $refererHeaders;
@@ -128,6 +167,10 @@ final class IngressConfig
         $this->maxFields = $maxFields;
         $this->maxFieldLength = $maxFieldLength;
         $this->maxBodyBytes = $maxBodyBytes;
+        $this->trustedProxies = $trustedProxies;
+        $this->rateMax = $rateMax;
+        $this->rateWindow = $rateWindow;
+        $this->timestampWindowMs = $timestampWindowMs;
     }
 
     /**
@@ -158,7 +201,11 @@ final class IngressConfig
             self::stringList($raw['reserved'] ?? self::DEFAULT_RESERVED),
             self::positiveInt($raw['max_fields'] ?? 100, 'max_fields'),
             self::positiveInt($raw['max_field_length'] ?? 10000, 'max_field_length'),
-            self::positiveInt($raw['max_body_bytes'] ?? 262144, 'max_body_bytes')
+            self::positiveInt($raw['max_body_bytes'] ?? 262144, 'max_body_bytes'),
+            self::stringList($raw['trusted_proxies'] ?? []),
+            self::positiveInt($raw['rate_max'] ?? 5, 'rate_max'),
+            self::positiveInt($raw['rate_window'] ?? 600, 'rate_window'),
+            self::positiveInt($raw['timestamp_window_ms'] ?? 7200000, 'timestamp_window_ms')
         );
     }
 
@@ -272,5 +319,45 @@ final class IngressConfig
     public function maxBodyBytes(): int
     {
         return $this->maxBodyBytes;
+    }
+
+    /**
+     * Peer addresses (or CIDR blocks) whose forwarding headers are believed.
+     *
+     * @return string[]
+     */
+    public function trustedProxies(): array
+    {
+        return $this->trustedProxies;
+    }
+
+    /**
+     * Rate-limit allowance per window.
+     *
+     * @return int
+     */
+    public function rateMax(): int
+    {
+        return $this->rateMax;
+    }
+
+    /**
+     * Rate-limit window, in seconds.
+     *
+     * @return int
+     */
+    public function rateWindow(): int
+    {
+        return $this->rateWindow;
+    }
+
+    /**
+     * Accepted timestamp age, in milliseconds.
+     *
+     * @return int
+     */
+    public function timestampWindowMs(): int
+    {
+        return $this->timestampWindowMs;
     }
 }

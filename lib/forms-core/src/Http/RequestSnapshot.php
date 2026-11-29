@@ -55,19 +55,34 @@ final class RequestSnapshot
     private $peer;
 
     /**
+     * Parsed carrier values (honeypot, timestamp, resolved_ip, …).
+     *
+     * The ladder needs the *semantic* request — which timestamp the body
+     * carried, what the honeypot held, which address the proxy gate resolved —
+     * but parsing is the adapter's job (it needs `json_decode`, `wp_unslash`
+     * and a body reader). Attaching the parsed result here keeps the gates on
+     * plain values instead of teaching the core how each host parses a body.
+     *
+     * @var array<string,mixed>
+     */
+    private $payload;
+
+    /**
      * Private constructor — use {@see self::fromArray()}.
      *
      * @param string                $method  HTTP method.
      * @param array<string,string>  $headers Lowercase name to value.
      * @param string                $body    Raw body.
      * @param string                $peer    Direct peer address.
+     * @param array<string,mixed>   $payload Parsed carrier values.
      */
-    private function __construct(string $method, array $headers, string $body, string $peer)
+    private function __construct(string $method, array $headers, string $body, string $peer, array $payload)
     {
         $this->method = $method;
         $this->headers = $headers;
         $this->body = $body;
         $this->peer = $peer;
+        $this->payload = $payload;
     }
 
     /**
@@ -100,8 +115,61 @@ final class RequestSnapshot
             strtoupper(trim((string) ($raw['method'] ?? 'POST'))),
             $headers,
             (string) ($raw['body'] ?? ''),
-            (string) ($raw['peer'] ?? '')
+            (string) ($raw['peer'] ?? ''),
+            (array) ($raw['payload'] ?? [])
         );
+    }
+
+    /**
+     * A copy carrying parsed carrier values.
+     *
+     * Immutable: the adapter parses once and hands the gates a new snapshot,
+     * so no gate can mutate the request another gate already evaluated.
+     *
+     * @param array<string,mixed> $payload Parsed carrier values.
+     * @return self
+     */
+    public function withPayload(array $payload): self
+    {
+        return new self($this->method, $this->headers, $this->body, $this->peer, $payload);
+    }
+
+    /**
+     * One parsed carrier value.
+     *
+     * @param string $key     Carrier name.
+     * @param mixed  $default Value when absent.
+     * @return mixed
+     */
+    public function payload(string $key, $default = null)
+    {
+        return array_key_exists($key, $this->payload) ? $this->payload[$key] : $default;
+    }
+
+    /**
+     * Whether a parsed carrier is present.
+     *
+     * `payload()` cannot distinguish "absent" from "present but null", and the
+     * timestamp gate needs that distinction: a JSON submission with no
+     * timestamp is a bot signal, while a form-encoded one legitimately omits
+     * it.
+     *
+     * @param string $key Carrier name.
+     * @return bool
+     */
+    public function hasPayload(string $key): bool
+    {
+        return array_key_exists($key, $this->payload);
+    }
+
+    /**
+     * Every parsed carrier value.
+     *
+     * @return array<string,mixed>
+     */
+    public function payloads(): array
+    {
+        return $this->payload;
     }
 
     /**
