@@ -30,7 +30,7 @@ use Nvoos\Core\Domain\Contract\VideoProcessingInterface;
  *
  * @package Nvoos\Laravel
  * @since   1.2.0
- * @license MIT
+ * @license Proprietary
  */
 final class MediaWorkerVideo implements VideoProcessingInterface
 {

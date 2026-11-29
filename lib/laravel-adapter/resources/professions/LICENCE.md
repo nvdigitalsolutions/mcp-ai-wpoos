@@ -1,10 +1,11 @@
 # Starter catalogue licence
 
-SPDX-License-Identifier: MIT
+SPDX-License-Identifier: LicenseRef-Proprietary
 
 The professions in this directory are a reduced sample shipped with the
-`nvoos/laravel` Composer package under the package's MIT licence. They exist so
-the package is usable — and testable — without a catalogue.
+`nvoos/laravel-adapter` Composer package under the package's proprietary
+licence. They exist so the package is usable — and testable — without a
+catalogue.
 
 They are **not** the full catalogue. The complete NV oOS profession catalogue
 (260 base professions) is proprietary and ships with the NV oOS Laravel

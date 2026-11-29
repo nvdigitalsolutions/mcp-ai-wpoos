@@ -23,7 +23,7 @@ namespace Nvoos\Laravel\Adapter;
  *
  * @package Nvoos\Laravel
  * @since   1.2.0
- * @license MIT
+ * @license Proprietary
  */
 final class MediaWorkerRemoteName
 {

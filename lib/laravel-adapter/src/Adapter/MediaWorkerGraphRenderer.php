@@ -33,9 +33,9 @@ use Nvoos\Core\Domain\ValueObject\GraphRequest;
  *
  * @package Nvoos\Laravel
  * @since   1.3.0
- * @license MIT
+ * @license Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 final class MediaWorkerGraphRenderer implements GraphRendererInterface

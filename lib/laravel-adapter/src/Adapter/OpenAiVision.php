@@ -52,9 +52,9 @@
  *
  * @package Nvoos\Laravel
  * @since   3.0.0
- * @license MIT
+ * @license Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 declare(strict_types=1);

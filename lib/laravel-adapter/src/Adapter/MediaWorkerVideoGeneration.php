@@ -28,9 +28,9 @@ use Nvoos\Core\Domain\Contract\VideoGenerationInterface;
  *
  * @package Nvoos\Laravel
  * @since   1.3.0
- * @license MIT
+ * @license Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 final class MediaWorkerVideoGeneration implements VideoGenerationInterface
 {

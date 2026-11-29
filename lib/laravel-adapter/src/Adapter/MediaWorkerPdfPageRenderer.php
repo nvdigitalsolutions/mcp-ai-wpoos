@@ -31,9 +31,9 @@ use Nvoos\Core\Domain\Contract\PdfPageRendererInterface;
  *
  * @package Nvoos\Laravel
  * @since   1.3.0
- * @license MIT
+ * @license Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 final class MediaWorkerPdfPageRenderer implements PdfPageRendererInterface

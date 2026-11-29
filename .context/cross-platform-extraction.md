@@ -10,7 +10,7 @@ Context file for AI agents working on or near the framework-agnostic extraction 
 |---|---|
 | `lib/core/` | `nvoos/core` Composer package — framework-agnostic domain, application, infrastructure, and tool layers (PHP 8.2+, MIT) |
 | `lib/wordpress-adapter/` | `nvoos/wordpress-adapter` — WordPress implementations of all 8 domain contracts (PHP 8.2+, GPL-3.0) |
-| `lib/laravel-adapter/` | `nvoos/laravel-adapter` — Laravel implementations of all 8 domain contracts (PHP 8.2+, MIT) |
+| `lib/laravel-adapter/` | `nvoos/laravel-adapter` — Laravel implementations of all 8 domain contracts (PHP 8.2+, Proprietary) |
 | `lib/craft-adapter/` | `nvoos/craft-adapter` — Craft CMS implementations of all 8 domain contracts (PHP 8.2+, MIT) |
 | `includes/bootstrap/oos-bridge.php` | WordPress DI wiring — factory function `wp_mcp_ai_oos_orchestrator()`, PSR-4 autoloader, feature flag detection |
 | `includes/class-wp-mcp-ai-rest.php` | Chat REST controller — checks `wp_mcp_ai_oos_engine_enabled()` and delegates to `handle_chat_request_oos()` |
@@ -139,7 +139,7 @@ Each `lib/` package is synced to its own standalone GitHub repo via `git subtree
 
 6. **Testing:** When adding to `lib/core`, prefer unit tests with mocked adapters over WordPress integration tests. The core package must be testable without WordPress bootstrapping.
 
-7. **Monorepo sync:** When adding files to any `lib/` package, be aware that the corresponding `sync-nvoos-*.yml` workflow will push the entire subtree to a standalone repo. Do not add monorepo-only dependencies (e.g., `repositories` path entries pointing to sibling packages) that would break in the standalone context. The `lib/laravel-adapter/composer.json` `repositories.path` entry pointing to `../core` is a known exception — harmless because Composer falls back to Packagist.
+7. **Monorepo sync:** When adding files to any `lib/` package, be aware that the corresponding `sync-nvoos-*.yml` workflow will push the entire subtree to a standalone repo. Do not add monorepo-only dependencies (e.g., `repositories` path entries pointing to sibling packages) that would break in the standalone context. The `lib/laravel-adapter/composer.json` `repositories.path` entries are monorepo-dev-only: Composer 2.9 errors on a missing path repository, so a standalone distribution must strip them.
 
 ## Also Load
 

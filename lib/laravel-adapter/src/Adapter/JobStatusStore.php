@@ -8,7 +8,7 @@
  *
  * @package Nvoos\Laravel
  * @since   1.1.0
- * @license MIT
+ * @license Proprietary
  */
 
 declare(strict_types=1);
