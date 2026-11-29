@@ -72,7 +72,8 @@
 		}
 	],
 	"seo": {
-		"description": "Social WiFi marketing for Sri Lanka: turn visitor hotspots into landing pages, pop-up ads, email capture and customer insight."
+		"description": "Social WiFi marketing for Sri Lanka: turn visitor hotspots into landing pages, pop-up ads, email capture and customer insight.",
+		"ogImage": "https://virtuallysrilanka.com/media/20fda4f046ce-wifi-marketing-solutions.png"
 	},
 	"design": {
 		"mode": "rebuild",
@@ -193,7 +194,10 @@
 				],
 				"measure": "1140px",
 				"paddingX": "10px",
-				"layout": "split"
+				"layout": "split",
+				"type": {
+					"allowH1": true
+				}
 			},
 			{
 				"id": "9c37fd4",
@@ -1343,7 +1347,7 @@
 		"dbd1518": {
 			"containerWidth": 1280,
 			"headings": {
-				"h2": {
+				"h1": {
 					"size": "55px",
 					"weight": "700",
 					"lineHeight": "70px",
