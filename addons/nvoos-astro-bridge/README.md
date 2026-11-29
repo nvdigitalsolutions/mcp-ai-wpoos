@@ -137,6 +137,7 @@ with it.
 | `GET` | `/content/pages/{id}/revisions` and `/content/posts/{id}/revisions` | `manage_astro` |
 | `POST` | `/content/pages/{id}/restore` and `/content/posts/{id}/restore` (`{"revision": id}`) | `manage_astro` |
 | `POST` | `/media` (multipart `file`, optional form field `alt`) | `manage_astro` |
+| `POST` | `/forms/submit` (JSON or form-encoded) | Public — origin allowlist + rate limit + honeypot/timestamp + optional captcha |
 | `GET`/`PUT` | `/globals/banner` | Read public / Write cap |
 | `GET`/`PUT` | `/globals/carousel` | Read public / Write cap |
 | `GET` | `/auth/nonce` | Public (CSRF nonce) |
@@ -178,6 +179,47 @@ collections ride an approval state machine on top of the standard CRUD:
   on preview reads).
 - `POST /media` accepts an optional `alt` form field that lands in the
   canonical `_wp_attachment_image_alt` meta.
+
+**Form submissions (Proposal 138 bridge mode):** the storefront's public form
+can post to `POST /forms/submit` instead of calling a mail provider. The route
+is public by design; the controls are the origin allowlist, a per-IP rate
+limit, a mandatory honeypot + timestamp ladder, and optional Cloudflare
+Turnstile (action `nvoos_astro_form`, hostname pinned to the submitting
+origin). Accepted submissions become **private** `nvoos_submission`
+entries under **Astro CMS → Form Submissions** (list columns + a read-only
+details meta box); they are never exposed through wp/v2. The optional
+notification email goes through `wp_mail` with a visitor `Reply-To`, and the
+`nvoos_astro_bridge_form_submission` action is the audit seam. A submitted
+`idempotency_key` makes retries resolve to the existing record. The no-JS
+floor is a form-encoded POST that redirects back to the allowlisted
+`_redirect` with `?sent=1` / `?error=1`. Configure it in **Astro Bridge →
+Settings → Form submissions** (enable, origins, trusted proxies, notification
+email, Turnstile).
+
+**Behind a reverse proxy (including the managed storefront runtime):** add the
+proxy's address or range under **Settings → Form submissions → Trusted proxies**
+(one IP or CIDR per line, e.g. `10.0.0.0/8`), or seed it with the additive
+`nvoos_astro_bridge_trusted_proxies` filter. Forwarding headers
+(`X-Nvoos-Client-IP`, `X-Forwarded-For`) are honoured **only** when the direct
+peer is listed there — otherwise the client wrote them itself, so rotating one
+per request would defeat the per-IP rate limit. With an empty list a proxied
+site keys every request on the proxy's own address: all visitors then share one
+bucket (5 submissions per 10 minutes). That is the safe failure mode, not the
+intended one for a proxied site. Unproxied sites need no change.
+
+The JSON payload the storefront sends (the form-encoded floor posts the same
+keys as body fields):
+
+```json
+{
+  "form": "contact",
+  "fields": { "name": "Ada", "email": "ada@example.com", "message": "Hello" },
+  "honeypot": "",
+  "timestamp": 1700000000000,
+  "page": "https://store.example.com/contact/",
+  "idempotency_key": "<32-char hash>"
+}
+```
 
 **Managers:** `GET /managers` lists every user holding the `manage_astro`
 capability (role- or user-granted). `?search=` returns up to 20 matching

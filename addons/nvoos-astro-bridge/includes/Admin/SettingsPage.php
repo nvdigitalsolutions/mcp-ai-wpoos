@@ -124,6 +124,76 @@ class SettingsPage {
 			)
 		);
 
+		register_setting(
+			self::OPTION_GROUP,
+			Schema::OPTION_FORMS_ENABLED,
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => array( $this, 'sanitize_switch' ),
+				'default'           => 'no',
+			)
+		);
+
+		register_setting(
+			self::OPTION_GROUP,
+			Schema::OPTION_FORMS_ORIGINS,
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => array( $this, 'sanitize_forms_origins' ),
+				'default'           => '',
+			)
+		);
+
+		register_setting(
+			self::OPTION_GROUP,
+			Schema::OPTION_FORMS_TRUSTED_PROXIES,
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => array( $this, 'sanitize_forms_trusted_proxies' ),
+				'default'           => '',
+			)
+		);
+
+		register_setting(
+			self::OPTION_GROUP,
+			Schema::OPTION_FORMS_NOTIFY_EMAIL,
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => array( $this, 'sanitize_notify_email' ),
+				'default'           => '',
+			)
+		);
+
+		register_setting(
+			self::OPTION_GROUP,
+			Schema::OPTION_FORMS_CAPTCHA_PROVIDER,
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => array( $this, 'sanitize_captcha_provider' ),
+				'default'           => '',
+			)
+		);
+
+		register_setting(
+			self::OPTION_GROUP,
+			Schema::OPTION_FORMS_CAPTCHA_SITE_KEY,
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => 'sanitize_text_field',
+				'default'           => '',
+			)
+		);
+
+		register_setting(
+			self::OPTION_GROUP,
+			Schema::OPTION_FORMS_CAPTCHA_SECRET,
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => array( $this, 'sanitize_captcha_secret' ),
+				'default'           => '',
+			)
+		);
+
 		add_filter(
 			'option_page_capability_' . self::OPTION_GROUP,
 			static function (): string {
@@ -175,6 +245,69 @@ class SettingsPage {
 			array( $this, 'render_media_origin_field' ),
 			self::PAGE_SLUG,
 			'nvoos_astro_bridge_domains'
+		);
+
+		add_settings_section(
+			'nvoos_astro_bridge_forms',
+			'Form submissions',
+			array( $this, 'render_forms_section' ),
+			self::PAGE_SLUG
+		);
+
+		add_settings_field(
+			'forms_enabled',
+			'Enable submissions',
+			array( $this, 'render_forms_enabled_field' ),
+			self::PAGE_SLUG,
+			'nvoos_astro_bridge_forms'
+		);
+
+		add_settings_field(
+			'forms_origins',
+			'Allowed origins',
+			array( $this, 'render_forms_origins_field' ),
+			self::PAGE_SLUG,
+			'nvoos_astro_bridge_forms'
+		);
+
+		add_settings_field(
+			'forms_trusted_proxies',
+			'Trusted proxies',
+			array( $this, 'render_forms_trusted_proxies_field' ),
+			self::PAGE_SLUG,
+			'nvoos_astro_bridge_forms'
+		);
+
+		add_settings_field(
+			'forms_notify_email',
+			'Notification email',
+			array( $this, 'render_forms_notify_email_field' ),
+			self::PAGE_SLUG,
+			'nvoos_astro_bridge_forms'
+		);
+
+		add_settings_field(
+			'forms_captcha_provider',
+			'Captcha (optional)',
+			array( $this, 'render_forms_captcha_provider_field' ),
+			self::PAGE_SLUG,
+			'nvoos_astro_bridge_forms'
+		);
+
+		add_settings_field(
+			'forms_captcha_site_key',
+			'Turnstile site key',
+			array( $this, 'render_forms_captcha_site_key_field' ),
+			self::PAGE_SLUG,
+			'nvoos_astro_bridge_forms'
+		);
+
+		add_settings_field(
+			'forms_captcha_secret',
+			'Turnstile secret',
+			array( $this, 'render_forms_captcha_secret_field' ),
+			self::PAGE_SLUG,
+			'nvoos_astro_bridge_forms'
 		);
 	}
 
@@ -266,6 +399,282 @@ class SettingsPage {
 	 */
 	public function sanitize_media_origin( $value ): string {
 		return Schema::MEDIA_ORIGIN_FRONTEND === $value ? Schema::MEDIA_ORIGIN_FRONTEND : Schema::MEDIA_ORIGIN_CMS;
+	}
+
+	/**
+	 * Sanitize the form origin allowlist — one normalized origin per line.
+	 *
+	 * Invalid lines never persist: the valid lines are kept, and a settings
+	 * error names the rejected value.
+	 *
+	 * @param mixed $value Submitted value.
+	 * @return string Newline-separated normalized origins.
+	 */
+	public function sanitize_forms_origins( $value ): string {
+		$lines   = is_string( $value ) ? preg_split( '/\r\n|\r|\n/', $value ) : array();
+		$origins = array();
+
+		foreach ( is_array( $lines ) ? $lines : array() as $line ) {
+			$line = trim( (string) $line );
+			if ( '' === $line ) {
+				continue;
+			}
+
+			$normalized = Schema::normalize_origin( $line );
+			if ( '' === $normalized ) {
+				add_settings_error(
+					self::OPTION_GROUP,
+					'invalid_forms_origin',
+					sprintf( 'Ignored invalid form origin: %s', $line )
+				);
+				continue;
+			}
+
+			$origins[] = $normalized;
+		}
+
+		return implode( "\n", array_values( array_unique( $origins ) ) );
+	}
+
+	/**
+	 * Sanitize the trusted-proxy list — invalid entries are reported and
+	 * dropped, never silently stored.
+	 *
+	 * @param mixed $value Submitted value.
+	 * @return string Newline-separated normalized entries.
+	 */
+	public function sanitize_forms_trusted_proxies( $value ): string {
+		$lines   = is_string( $value ) ? preg_split( '/\r\n|\r|\n/', $value ) : array();
+		$entries = array();
+
+		foreach ( is_array( $lines ) ? $lines : array() as $line ) {
+			$line = trim( (string) $line );
+			if ( '' === $line ) {
+				continue;
+			}
+
+			$normalized = Schema::normalize_proxy_entry( $line );
+			if ( '' === $normalized ) {
+				add_settings_error(
+					self::OPTION_GROUP,
+					'invalid_trusted_proxy',
+					sprintf( 'Ignored invalid trusted proxy: %s', $line )
+				);
+				continue;
+			}
+
+			$entries[] = $normalized;
+		}
+
+		return implode( "\n", array_values( array_unique( $entries ) ) );
+	}
+
+	/**
+	 * Sanitize the notification email — empty disables email, garbage never
+	 * replaces a valid stored address.
+	 *
+	 * @param mixed $value Submitted value.
+	 * @return string
+	 */
+	public function sanitize_notify_email( $value ): string {
+		$value = is_string( $value ) ? trim( $value ) : '';
+		if ( '' === $value ) {
+			return '';
+		}
+
+		$email = sanitize_email( $value );
+		if ( '' !== $email && is_email( $email ) ) {
+			return $email;
+		}
+
+		add_settings_error(
+			self::OPTION_GROUP,
+			'invalid_forms_notify_email',
+			'The notification email is not a valid address.'
+		);
+
+		$stored = get_option( Schema::OPTION_FORMS_NOTIFY_EMAIL, '' );
+		return is_string( $stored ) ? $stored : '';
+	}
+
+	/**
+	 * Sanitize the captcha provider — only Turnstile is supported.
+	 *
+	 * @param mixed $value Submitted value.
+	 * @return string
+	 */
+	public function sanitize_captcha_provider( $value ): string {
+		return 'turnstile' === $value ? 'turnstile' : '';
+	}
+
+	/**
+	 * Sanitize the Turnstile secret — a blank field keeps the stored secret
+	 * (the password input never re-renders it).
+	 *
+	 * @param mixed $value Submitted value.
+	 * @return string
+	 */
+	public function sanitize_captcha_secret( $value ): string {
+		$value = is_string( $value ) ? trim( $value ) : '';
+
+		if ( '' === $value ) {
+			$stored = get_option( Schema::OPTION_FORMS_CAPTCHA_SECRET, '' );
+			return is_string( $stored ) ? $stored : '';
+		}
+
+		return sanitize_text_field( $value );
+	}
+
+	/**
+	 * Forms section copy.
+	 *
+	 * @return void
+	 */
+	public function render_forms_section(): void {
+		echo '<p>';
+		esc_html_e( 'The storefront can hand public form submissions to WordPress instead of a provider API. Accepted submissions are stored as private entries under Astro CMS → Form Submissions and, when a notification address is set, emailed to the site. The endpoint is public by design; the origin allowlist and the spam gates below are the controls.', 'nvoos-astro-bridge' );
+		echo '</p>';
+	}
+
+	/**
+	 * The enable-submissions checkbox.
+	 *
+	 * @return void
+	 */
+	public function render_forms_enabled_field(): void {
+		$current = get_option( Schema::OPTION_FORMS_ENABLED, 'no' );
+		printf(
+			'<label><input type="checkbox" name="%1$s" value="yes"%2$s> %3$s</label>',
+			esc_attr( Schema::OPTION_FORMS_ENABLED ),
+			checked( 'yes' === $current, true, false ),
+			esc_html__( 'Accept form submissions at /forms/submit and store them in WordPress.', 'nvoos-astro-bridge' )
+		);
+		echo '<p class="description">';
+		esc_html_e( 'Off by default. The endpoint answers 404 while disabled.', 'nvoos-astro-bridge' );
+		echo '</p>';
+	}
+
+	/**
+	 * The origin allowlist textarea.
+	 *
+	 * @return void
+	 */
+	public function render_forms_origins_field(): void {
+		$current = get_option( Schema::OPTION_FORMS_ORIGINS, '' );
+		$current = is_string( $current ) ? $current : '';
+
+		printf(
+			'<textarea class="large-text code" name="%1$s" id="%1$s" rows="3" placeholder="%2$s">%3$s</textarea>',
+			esc_attr( Schema::OPTION_FORMS_ORIGINS ),
+			esc_attr( Schema::public_origin() ),
+			esc_textarea( $current )
+		);
+
+		echo '<p class="description">';
+		esc_html_e( 'One origin per line, e.g. https://www.example.com. Leave empty to allow the public site origin (and the WordPress origin). Only these origins may submit; other origins receive 403.', 'nvoos-astro-bridge' );
+		echo '</p>';
+	}
+
+	/**
+	 * The trusted-proxy textarea.
+	 *
+	 * @return void
+	 */
+	public function render_forms_trusted_proxies_field(): void {
+		$current = get_option( Schema::OPTION_FORMS_TRUSTED_PROXIES, '' );
+		$current = is_string( $current ) ? $current : '';
+
+		printf(
+			'<textarea class="large-text code" name="%1$s" id="%1$s" rows="3" placeholder="%2$s">%3$s</textarea>',
+			esc_attr( Schema::OPTION_FORMS_TRUSTED_PROXIES ),
+			esc_attr( '203.0.113.10' . "\n" . '10.0.0.0/8' ),
+			esc_textarea( $current )
+		);
+
+		echo '<p class="description">';
+		esc_html_e( 'One IP or CIDR range per line, e.g. 203.0.113.10 or 10.0.0.0/8. Leave empty unless the request arrives through a reverse proxy you control — otherwise the per-IP rate limit keys on the proxy address and every visitor shares one limit. Forwarding headers are ignored from peers not listed here.', 'nvoos-astro-bridge' );
+		echo '</p>';
+	}
+
+	/**
+	 * The notification email input.
+	 *
+	 * @return void
+	 */
+	public function render_forms_notify_email_field(): void {
+		$current = get_option( Schema::OPTION_FORMS_NOTIFY_EMAIL, null );
+		$current = is_string( $current ) ? $current : '';
+
+		printf(
+			'<input type="email" class="regular-text" name="%1$s" id="%1$s" value="%2$s" placeholder="%3$s" />',
+			esc_attr( Schema::OPTION_FORMS_NOTIFY_EMAIL ),
+			esc_attr( $current ),
+			esc_attr( (string) get_option( 'admin_email', '' ) )
+		);
+
+		echo '<p class="description">';
+		esc_html_e( 'Where accepted submissions are emailed. Leave empty to store them without sending email. Defaults to the site admin address when unset.', 'nvoos-astro-bridge' );
+		echo '</p>';
+	}
+
+	/**
+	 * The captcha provider select.
+	 *
+	 * @return void
+	 */
+	public function render_forms_captcha_provider_field(): void {
+		$current = Schema::forms_captcha_provider();
+		$options = array(
+			''          => 'None',
+			'turnstile' => 'Cloudflare Turnstile',
+		);
+
+		echo '<select name="' . esc_attr( Schema::OPTION_FORMS_CAPTCHA_PROVIDER ) . '" id="' . esc_attr( Schema::OPTION_FORMS_CAPTCHA_PROVIDER ) . '">';
+		foreach ( $options as $value => $label ) {
+			printf(
+				'<option value="%s"%s>%s</option>',
+				esc_attr( $value ),
+				selected( $current, $value, false ),
+				esc_html( $label )
+			);
+		}
+		echo '</select>';
+
+		echo '<p class="description">';
+		esc_html_e( 'Optional. When Turnstile is selected and a secret is set, every submission must carry a fresh token whose action is nvoos_astro_form and whose hostname matches the submitting origin. Only enable this after the storefront form renders the widget and forwards the token — otherwise every submission is rejected.', 'nvoos-astro-bridge' );
+		echo '</p>';
+	}
+
+	/**
+	 * The Turnstile site key input.
+	 *
+	 * @return void
+	 */
+	public function render_forms_captcha_site_key_field(): void {
+		printf(
+			'<input type="text" class="regular-text" name="%1$s" id="%1$s" value="%2$s" autocomplete="off" />',
+			esc_attr( Schema::OPTION_FORMS_CAPTCHA_SITE_KEY ),
+			esc_attr( Schema::forms_captcha_site_key() )
+		);
+		echo '<p class="description">';
+		esc_html_e( 'The public Turnstile site key. Safe to render in the storefront form.', 'nvoos-astro-bridge' );
+		echo '</p>';
+	}
+
+	/**
+	 * The Turnstile secret input.
+	 *
+	 * @return void
+	 */
+	public function render_forms_captcha_secret_field(): void {
+		printf(
+			'<input type="password" class="regular-text" name="%1$s" id="%1$s" value="" autocomplete="new-password" placeholder="%2$s" />',
+			esc_attr( Schema::OPTION_FORMS_CAPTCHA_SECRET ),
+			esc_attr( '' !== Schema::forms_captcha_secret() ? '••••••••' : '' )
+		);
+		echo '<p class="description">';
+		esc_html_e( 'Server-side only — never rendered for visitors. Leave blank to keep the stored secret.', 'nvoos-astro-bridge' );
+		echo '</p>';
 	}
 
 	/**
@@ -453,6 +862,10 @@ class SettingsPage {
 			'Public site origin'      => Schema::public_origin(),
 			'WordPress origin'        => untrailingslashit( home_url() ),
 			'Media URLs'              => Schema::MEDIA_ORIGIN_FRONTEND === get_option( Schema::OPTION_MEDIA_ORIGIN, Schema::MEDIA_ORIGIN_CMS ) ? 'same-origin /media/' : 'absolute (CMS host)',
+			'Form submissions'        => Schema::forms_enabled() ? 'Enabled' : 'Disabled',
+			'Form origins'            => implode( ', ', Schema::forms_origins() ),
+			'Form trusted proxies'    => array() !== Schema::forms_trusted_proxies() ? implode( ', ', Schema::forms_trusted_proxies() ) : 'None (forwarding headers ignored)',
+			'Form notification'       => '' !== Schema::forms_notify_email() ? Schema::forms_notify_email() : 'None',
 			'Store API base'          => home_url( '/wp-json/wc/store/v1/' ),
 		);
 
