@@ -189,7 +189,10 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 			'nvoos_forge_bridge_forms_jfb_dispatch',
 			function () use ( &$dispatched ) {
 				$dispatched++;
-				return array( 'ok' => true, 'message' => 'Thanks' );
+				return array(
+					'ok' => true,
+					'message' => 'Thanks',
+				);
 			}
 		);
 		add_action(
@@ -225,7 +228,10 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 			'nvoos_forge_bridge_forms_jfb_dispatch',
 			function () use ( &$dispatched ) {
 				$dispatched++;
-				return array( 'ok' => true, 'message' => 'Thanks' );
+				return array(
+					'ok' => true,
+					'message' => 'Thanks',
+				);
 			}
 		);
 
@@ -318,15 +324,27 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 	 */
 	public function test_jfb_dispatch_success_and_sanitization(): void {
 		$this->enable_forms();
-		$form_id = wp_insert_post( array( 'post_type' => 'jet-form-builder', 'post_title' => 'Contact', 'post_status' => 'publish' ) );
+		$form_id = wp_insert_post(
+			array(
+				'post_type' => 'jet-form-builder',
+				'post_title' => 'Contact',
+				'post_status' => 'publish',
+			)
+		);
 		$seen    = null;
 		$audited = 0;
 		add_filter( 'nvoos_forge_bridge_forms_jfb_available', '__return_true' );
 		add_filter(
 			'nvoos_forge_bridge_forms_jfb_dispatch',
 			function ( $override, $form_id_seen, $fields ) use ( &$seen ) {
-				$seen = array( 'form_id' => $form_id_seen, 'fields' => $fields );
-				return array( 'ok' => true, 'message' => 'Thanks' );
+				$seen = array(
+					'form_id' => $form_id_seen,
+					'fields' => $fields,
+				);
+				return array(
+					'ok' => true,
+					'message' => 'Thanks',
+				);
 			},
 			10,
 			3
@@ -376,7 +394,10 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 			'nvoos_forge_bridge_forms_jfb_dispatch',
 			function () use ( &$calls ) {
 				$calls++;
-				return array( 'ok' => true, 'message' => 'Thanks' );
+				return array(
+					'ok' => true,
+					'message' => 'Thanks',
+				);
 			}
 		);
 
@@ -553,12 +574,22 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 	 */
 	public function test_jfb_dispatch_failure(): void {
 		$this->enable_forms();
-		$form_id = wp_insert_post( array( 'post_type' => 'jet-form-builder', 'post_title' => 'Contact', 'post_status' => 'publish' ) );
+		$form_id = wp_insert_post(
+			array(
+				'post_type' => 'jet-form-builder',
+				'post_title' => 'Contact',
+				'post_status' => 'publish',
+			)
+		);
 		add_filter( 'nvoos_forge_bridge_forms_jfb_available', '__return_true' );
 		add_filter(
 			'nvoos_forge_bridge_forms_jfb_dispatch',
 			function () {
-				return array( 'ok' => false, 'message' => 'Invalid email.', 'errors' => array( 'email' => 'Invalid email.' ) );
+				return array(
+					'ok' => false,
+					'message' => 'Invalid email.',
+					'errors' => array( 'email' => 'Invalid email.' ),
+				);
 			}
 		);
 
@@ -620,7 +651,13 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertSame( array( 'name' => 'Jane', 'message' => 'Hello' ), $mapped );
+		$this->assertSame(
+			array(
+				'name' => 'Jane',
+				'message' => 'Hello',
+			),
+			$mapped
+		);
 		$this->assertSame( array(), $method->invoke( null, array( 'plain' => 'x' ) ) );
 	}
 
@@ -630,7 +667,13 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 	 */
 	public function test_elementor_dispatch(): void {
 		$this->enable_forms();
-		$post_id = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Contact', 'post_status' => 'publish' ) );
+		$post_id = wp_insert_post(
+			array(
+				'post_type' => 'page',
+				'post_title' => 'Contact',
+				'post_status' => 'publish',
+			)
+		);
 		update_post_meta(
 			$post_id,
 			'_elementor_data',
@@ -648,8 +691,15 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 		add_filter(
 			'nvoos_forge_bridge_forms_elementor_dispatch',
 			function ( $override, $form_id_seen, $post_id_seen, $fields ) use ( &$seen ) {
-				$seen = array( 'form_id' => $form_id_seen, 'post_id' => $post_id_seen, 'fields' => $fields );
-				return array( 'ok' => true, 'message' => 'Sent.' );
+				$seen = array(
+					'form_id' => $form_id_seen,
+					'post_id' => $post_id_seen,
+					'fields' => $fields,
+				);
+				return array(
+					'ok' => true,
+					'message' => 'Sent.',
+				);
 			},
 			10,
 			4
@@ -691,8 +741,25 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 	 */
 	public function test_elementor_without_the_carrier_post_is_a_typed_400(): void {
 		$this->enable_forms();
-		$post_id = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Contact', 'post_status' => 'publish' ) );
-		update_post_meta( $post_id, '_elementor_data', wp_json_encode( array( array( 'widgetType' => 'form', 'settings' => array( 'form_id' => 'widget-9' ) ) ) ) );
+		$post_id = wp_insert_post(
+			array(
+				'post_type' => 'page',
+				'post_title' => 'Contact',
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta(
+			$post_id,
+			'_elementor_data',
+			wp_json_encode(
+				array(
+					array(
+						'widgetType' => 'form',
+						'settings' => array( 'form_id' => 'widget-9' ),
+					),
+				)
+			)
+		);
 		add_filter( 'nvoos_forge_bridge_forms_elementor_available', '__return_true' );
 
 		$response = $this->server->dispatch(
@@ -789,12 +856,21 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 	 */
 	public function test_nojs_redirect(): void {
 		$this->enable_forms();
-		$form_id = wp_insert_post( array( 'post_type' => 'jet-form-builder', 'post_title' => 'Contact', 'post_status' => 'publish' ) );
+		$form_id = wp_insert_post(
+			array(
+				'post_type' => 'jet-form-builder',
+				'post_title' => 'Contact',
+				'post_status' => 'publish',
+			)
+		);
 		add_filter( 'nvoos_forge_bridge_forms_jfb_available', '__return_true' );
 		add_filter(
 			'nvoos_forge_bridge_forms_jfb_dispatch',
 			function () {
-				return array( 'ok' => true, 'message' => 'Thanks' );
+				return array(
+					'ok' => true,
+					'message' => 'Thanks',
+				);
 			}
 		);
 
@@ -899,7 +975,14 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 		);
 
 		$response = $this->server->dispatch(
-			$this->json_request( $this->valid_payload( array( 'form' => 'draft-widget', 'post_id' => $draft ) ) )
+			$this->json_request(
+				$this->valid_payload(
+					array(
+						'form' => 'draft-widget',
+						'post_id' => $draft,
+					)
+				)
+			)
 		);
 		$this->assertSame( 404, $response->get_status() );
 		$this->assertSame( 'nvoos_forge_form_not_found', $response->get_data()['code'] );
@@ -943,7 +1026,10 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 		add_filter(
 			'nvoos_forge_bridge_forms_jfb_dispatch',
 			static function () {
-				return array( 'ok' => true, 'message' => 'Thanks' );
+				return array(
+					'ok' => true,
+					'message' => 'Thanks',
+				);
 			}
 		);
 		add_filter(
@@ -1000,12 +1086,23 @@ class Test_Forge_Bridge_Forms extends WP_UnitTestCase {
 		$result  = $capture->capture(
 			static function () use ( &$seen ) {
 				$seen = wp_doing_ajax();
-				echo wp_json_encode( array( 'success' => true, 'data' => array( 'message' => 'ok' ) ) );
+				echo wp_json_encode(
+					array(
+						'success' => true,
+						'data' => array( 'message' => 'ok' ),
+					)
+				);
 			}
 		);
 
 		$this->assertTrue( $seen );
-		$this->assertSame( array( 'success' => true, 'data' => array( 'message' => 'ok' ) ), $result );
+		$this->assertSame(
+			array(
+				'success' => true,
+				'data' => array( 'message' => 'ok' ),
+			),
+			$result
+		);
 		// The emulation must not leak past the dispatch.
 		$this->assertFalse( wp_doing_ajax() );
 	}
