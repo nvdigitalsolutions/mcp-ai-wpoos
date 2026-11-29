@@ -82,7 +82,7 @@ app.get( '/api/health', (_req, res) => {
 	res.json( {
 		status: 'ok',
 		service: 'design-media-worker',
-		version: '3.5.0',
+		version: '3.7.0',
 		uptime: process.uptime(),
 		memory: {
 			rss: mem.rss,
@@ -185,7 +185,7 @@ app.get( '/api/health/full', async (_req, res) => {
 		res.json( {
 			status: 'ok',
 			service: 'design-media-worker',
-			version: '3.5.0',
+			version: '3.7.0',
 			uptime: process.uptime(),
 			environment: process.env.NODE_ENV || 'development',
 			tenants,

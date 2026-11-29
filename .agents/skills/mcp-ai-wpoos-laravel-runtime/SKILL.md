@@ -1243,3 +1243,30 @@ session model, and the toolkit-parity register that separates a **declined** slu
 (not ported, not intended) from a **deferred** one (blocked on a named
 prerequisite). Read it before adding a tool to `lib/core` or claiming a toolkit is
 "ported"; the register — not the tracker prose — is the authority.
+
+## 22. The 1.2.25 parity wave: ten families, and a kernel that is not `lib/core`
+
+Proposal 164 landed **317** tool classes in the 1.2.25 window — Cloudways
+**60/60**, regulatory **50**, chat channels **59**, orchestration **39**,
+calendar/booking **37**, ecommerce **28**, GTmetrix **27**, math **9** (family
+closed), database **13** — plus `OrderStore` (+ `NvoosOrder`/`NvoosOrderLine`),
+`ProductCatalog` (+ `NvoosProduct`/`NvoosProductVariant`) behind a new commerce
+contract, `CustomerDirectory` and a QuickBooks report reader. Two placement
+rules matter more than the count:
+
+- **Proposal 167's database kernel is deliberately not `lib/core`.** The shared
+  gate and adapters live in `includes/database/`, the Pro kernel in
+  `addons/pro/lib/database`, and `WP_MCP_AI_Db_Runtime` (PHP **8.2**) is the
+  single availability gate. A base+pro install ships **no `lib/` directory**, so
+  a `lib/core`-hosted kernel would simply never load.
+- **The plugin registry still has zero diff.** The **+14** count delta is the Pro
+  registration block (11 read `db_*`, 2 write-gated, `list_mailjet_connections`);
+  every `lib/core` class is dual-layer and described, not counted.
+
+Measure before porting, and record the outcome in
+`lib/core/resources/toolkit-parity-decisions.json` (**declined** = subtracted
+from remaining, **deferred** = blocked on a named prerequisite). The media
+worker grew a math group in the same window and moved **3.7.0**; keep
+`package.json`, `WORKER_VERSION` and **both** `src/index.js` health payloads in
+sync. Detail: `reference/laravel-toolkit-parity-164.md`.
+
