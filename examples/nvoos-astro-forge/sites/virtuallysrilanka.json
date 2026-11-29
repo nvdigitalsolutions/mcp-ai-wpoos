@@ -696,15 +696,15 @@
 		"delivery": "direct",
 		"mail": {
 			"provider": "brevo",
-			"from": "forms@virtuallysrilanka.com",
+			"from": "info@virtuallysrilanka.com",
 			"fromName": "Virtually Sri Lanka",
-			"to": "info@virtuallysrilanka.com",
-			"subject": "Virtually Sri Lanka website enquiry"
+			"to": "vijay@virtuallysrilanka.com",
+			"subject": "New website enquiry"
 		},
 		"turnstile": {
 			"siteKey": "0x4AAAAAAGCKYhseWgY5Z15-",
 			"action": "contact",
-			"onProviderError": "allow"
+			"onProviderError": "block"
 		}
 	},
 	"colors": {
