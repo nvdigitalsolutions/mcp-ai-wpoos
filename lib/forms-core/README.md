@@ -14,14 +14,15 @@ proprietary product, and neither direction flows back in. See
 
 > **Status — Phase 2 in progress.** Implemented and tested:
 > `Http\Verdict`, `Http\RequestSnapshot`, `Config\IngressConfig`,
-> `Gate\{Origin,ProxyTrust,RateLimit,Honeypot,Timestamp,Cap}Gate`,
-> `Gate\GateLadder`, `Payload\FieldNormalizer`, `Port\{RateLimitStore,Clock}`,
+> `Gate\{Origin,ProxyTrust,RateLimit,Honeypot,Timestamp,Cap,Captcha,Idempotency,Redirect}Gate`,
+> `Gate\GateLadder`, `Payload\FieldNormalizer`,
+> `Captcha\{CaptchaVerifier,TurnstileVerifier}`,
+> `Idempotency\Fingerprint`,
+> `Port\{RateLimitStore,Clock,CaptchaTransport,IdempotencyStore}`,
 > plus the conformance table.
 >
-> Remaining for Phase 2: `Captcha\TurnstileVerifier` with its transport port,
-> `Idempotency\Fingerprint` with its store port, and the adapter wiring. The
-> adapters are wired once the built ZIP can ship `vendor/nvoos/forms-core/`
-> (Phase 3).
+> Remaining: the adapter wiring, which needs the built ZIP to ship
+> `vendor/nvoos/forms-core/` (Phase 3).
 >
 > The package exists now so the licence and purity gates have a real tree to
 > check instead of skipping a missing one.
@@ -102,6 +103,25 @@ array(
 Reasons are **product-neutral** (`bad_origin`, `rate_limited`, `captcha_failed`,
 `too_large`, `idempotency_mismatch`, …). Each adapter maps them to its own error
 code, so neither product's naming leaks into the contract.
+
+## Adding a captcha provider
+
+The gate depends on `Captcha\CaptchaVerifier`, never on a vendor. Adding
+reCAPTCHA, hCaptcha, Friendly Captcha or anything else is three steps, none of
+which touch the ladder or `IngressConfig`:
+
+1. Implement `CaptchaVerifier` — `verify()`, `accepts()`, `isRetryable()`.
+   A vendor's `action`, score threshold, sitekey handshake or error vocabulary
+   belongs inside that class.
+2. Let the adapter choose the implementation from the `captcha` config value
+   (`disabled`, `turnstile`, `recaptcha`, …). The core never learns the list.
+3. Add fixture rows. The conformance table is the contract, so a provider
+   without rows is a provider whose behaviour is not covered.
+
+`TurnstileVerifier` is the reference implementation and documents the three
+things every provider must handle: a token length bound **before** the network
+call, a retry key so an `internal-error` retry is not mistaken for a replay, and
+strict `action`/`hostname` pinning (an omitted field is a failure, not a pass).
 
 ## Licence boundary
 
