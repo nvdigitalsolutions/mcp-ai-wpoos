@@ -626,6 +626,13 @@ export function readableBandType< T extends { headings?: Record< string, BandTyp
 	profile: SiteProfile
 ): T {
 	const surface = bandSurface( section, profile );
+	// NOTE: this guard intentionally uses the INVISIBLE floor, not the WCAG 4.5
+	// threshold. Dropping a colour only hands the text to the band's inherited
+	// ink, and that ink is wrong wherever the element renders on a DIFFERENT
+	// surface than `bandSurface()` returns (virtuallysrilanka's feature cards:
+	// the measured #7a7a7a was 4.10:1, but the inherited #2d3748 fell to 1.75:1).
+	// A WCAG-correct replacement needs the element's OWN surface, which is not
+	// available at scaffold time — see Proposal 172 §4 (measure-then-fix).
 	const readable = ( fact: BandTypeFact | undefined ): BandTypeFact | undefined => {
 		if ( ! fact?.color ) {
 			return fact;
@@ -2100,6 +2107,57 @@ function renderSectionThemeEntry( section: ForgeSection, profile: SiteProfile ):
 			if ( ratio !== undefined && ratio < INVISIBLE_INK_RATIO ) {
 				delete eyebrow.color;
 			}
+		}
+		// An eyebrow that sits on a PANEL is audited against the PANEL, not the
+		// band. The guard above resolves against the band's own surface, which for
+		// virtuallysrilanka's wifi band is the transparent page \u2014 so the measured
+		// grey #69727d passed against white and then rendered on the red slab at
+		// 1.3:1 (the kicker read as a smudge above "How it Works"). The panel
+		// declares the ink its fill needs; an eyebrow that cannot prove 4.5:1 on
+		// that fill wears it.
+		const panelBg = section.panel?.bg;
+		const panelInk = section.panel?.ink;
+		// `icon-list` / `feature-grid` paint each CARD with the panel surface, so
+		// their eyebrow still sits on the BAND \u2014 only the copy-slab kinds put the
+		// panel behind the kicker (mirrors the `ds-section-wrap--panel` condition).
+		const panelHoldsCopy = section.kind !== 'icon-list' && section.kind !== 'feature-grid';
+		if ( panelBg && panelInk && panelHoldsCopy ) {
+			const onPanel = eyebrow.color ? contrast( eyebrow.color, panelBg ) : undefined;
+			if ( onPanel === undefined || onPanel < 4.5 ) {
+				eyebrow.color = panelInk;
+			}
+		}
+		// KICKER HYGIENE. A builder publishes its kicker as a HEADING with
+		// `line-height: 1`, and a 1:1 leading is a defect at label size whatever the
+		// source computed: the ascenders touch, a wrapped kicker collides with
+		// itself, and the label welds visually onto the title beneath it. Every
+		// eyebrow on virtuallysrilanka measured 14/14, 16/16 and 20/20 — read as one
+		// cramped block above a 30-55px title.
+		//
+		// Three rules, applied to the EYEBROW only (a title or a lede may legitimately
+		// run tight):
+		//   1. leading floors at 1.4× the size;
+		//   2. an all-caps kicker gets the tracking caps need to breathe, unless the
+		//      source states its own;
+		//   3. the gap to the title floors at 10px so the two do not merge.
+		const px = ( value: string | undefined ): number | undefined => {
+			const match = /^(-?\d+(?:\.\d+)?)px$/.exec( ( value ?? '' ).trim() );
+			return match ? Number.parseFloat( match[ 1 ] ) : undefined;
+		};
+		const sizePx = px( eyebrow.size );
+		const leadingPx = px( eyebrow.lineHeight );
+		if ( sizePx && ( leadingPx === undefined || leadingPx < sizePx * 1.35 ) ) {
+			eyebrow.lineHeight = `${ Math.round( sizePx * 1.4 ) }px`;
+		}
+		const kicker = eyebrow.text ?? '';
+		const isUpper = /[A-Z]/.test( kicker ) && kicker === kicker.toUpperCase();
+		const tracking = eyebrow.letterSpacing;
+		if ( ( tracking === undefined || tracking === 'normal' ) && isUpper && sizePx !== undefined && sizePx <= 20 ) {
+			eyebrow.letterSpacing = '0.06em';
+		}
+		const gapPx = px( eyebrow.marginBottom );
+		if ( gapPx !== undefined && gapPx < 10 ) {
+			eyebrow.marginBottom = '10px';
 		}
 		entry.push( `eyebrow: ${ JSON.stringify( eyebrow ) }` );
 	}
