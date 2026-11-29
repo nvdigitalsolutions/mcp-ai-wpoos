@@ -1438,7 +1438,7 @@ export function renderTokensDtcg( profile: SiteProfile, tokens: Record<string, s
 	const dtcg = {
 		$schema: 'https://www.designtokens.org/schemas/2025.10/format.json',
 		core: {
-			color: { $type: 'color', ...colorGroup( [ 'accent', 'accent-ink', 'ink', 'muted', 'surface', 'surface-alt', 'line', 'line-strong' ] ) },
+			color: { $type: 'color', ...colorGroup( [ 'accent', 'accent-ink', 'accent-hover', 'cta', 'cta-ink', 'ink', 'muted', 'surface', 'surface-alt', 'line', 'line-strong', 'focus-ring' ] ) },
 			font: {
 				$type: 'fontFamily',
 				display: { $value: design?.typography.display ?? tokens[ 'font-display' ] },
@@ -1448,7 +1448,31 @@ export function renderTokensDtcg( profile: SiteProfile, tokens: Record<string, s
 			radius: { $type: 'dimension', ...radius },
 		},
 		semantic: {
-			color: { $type: 'color', ...colorGroup( [ 'ink', 'muted', 'accent-ink', 'line', 'line-strong' ] ) },
+			color: {
+				$type: 'color',
+				// The SEMANTIC roles a consumer binds to — the NDS role set
+				// (`color_surface`, `color_text_primary`, `color_accent`,
+				// `color_accent_hover`, `color_border`, `color_focus_ring`) under the
+				// forge's kebab names. This layer used to omit `accent`, `surface`
+				// and `focus-ring`, so an importer saw no accent role at all and the
+				// first component to need one fell back to the TEMPLATE default
+				// (green `#0f6b4f`) on a red-brand site. A semantic layer with holes
+				// is worse than no semantic layer: it looks complete and is not.
+				...colorGroup( [
+					'surface',
+					'surface-alt',
+					'ink',
+					'muted',
+					'accent',
+					'accent-ink',
+					'accent-hover',
+					'cta',
+					'cta-ink',
+					'line',
+					'line-strong',
+					'focus-ring',
+				] ),
+			},
 			typography: {
 				body: {
 					$type: 'typography',
@@ -2243,6 +2267,16 @@ function renderSectionThemeEntry( section: ForgeSection, profile: SiteProfile ):
 	} else if ( centered === false ) {
 		entry.push( 'centered: false' );
 	}
+	// The band's BLOCK-axis alignment inside its measured height. Distinct from
+	// `centered` above, which is the ACROSS axis (and deliberately pins the block
+	// axis to `flex-start` for a non-full-height band). A band captured with a
+	// `min-height` floor but top-aligned content leaves all the leftover height as
+	// dead space under the copy — virtuallysrilanka's about, hardware and contact
+	// bands each carried 170-230px of it, and its contact heading was flush enough
+	// to have its ascenders clipped.
+	if ( section.valign ) {
+		entry.push( `valign: ${ tsString( section.valign ) }` );
+	}
 	// The builder's presentation utilities this band actually uses. The
 	// sanitizer keeps the class and the vendor sheet never ships, so an
 	// unstated utility is inert (a `text-center` step rendered left-aligned).
@@ -2262,8 +2296,14 @@ function renderSectionThemeEntry( section: ForgeSection, profile: SiteProfile ):
 	// desktop and `40px 15.5938px` at 390px — so the computed box is re-stated
 	// verbatim. This is what keeps a raw-HTML band's column padding and its
 	// cropped media box faithful at every device.
-	const boxFacts = bandFacts?.box;
-	const boxEntries = Object.entries( boxFacts ?? {} );
+	//
+	// `section.box` is the operator PIN and merges OVER the measurement, exactly
+	// as `section.elements` does. A measured box can be faithful and still wrong
+	// on screen: virtuallysrilanka's full-bleed services panels measure 0 padding
+	// on `.elementor-widget-wrap` (the source really does render flush), which
+	// leaves the copy touching the lane edge with no gutter at all.
+	const boxFacts = { ...( bandFacts?.box ?? {} ), ...( section.box ?? {} ) };
+	const boxEntries = Object.entries( boxFacts );
 	if ( boxEntries.length > 0 ) {
 		entry.push(
 			`box: { ${ boxEntries
@@ -2356,7 +2396,20 @@ function renderSectionThemeEntry( section: ForgeSection, profile: SiteProfile ):
 				.join( ', ' ) } }`
 		);
 	}
-	const columnEntries = Object.entries( columnBoxFacts( bandFacts?.columns ?? {} ) );
+	// An AUTHORED fit for a declared lane PHOTO, keyed by the measured lane's own
+	// class. `bgImage` on a declared column is an asset for a PANEL, so `cover` is
+	// the default; the measurement records `auto` whenever the source's builder
+	// never set a size, which tiles the photo inside the lane instead of filling
+	// it. Positional, matching `measuredLaneColumns`.
+	const fitBySelector: Record< string, string > = {};
+	( bandFacts?.columns?.desktop ?? [] ).forEach( ( lane, index ) => {
+		const declared = section.columns?.[ index ];
+		if ( ! declared?.bgImage ) {
+			return;
+		}
+		fitBySelector[ lane.selector ] = declared.bgFit ?? 'cover';
+	} );
+	const columnEntries = Object.entries( columnBoxFacts( bandFacts?.columns ?? {}, fitBySelector ) );
 	if ( columnEntries.length > 0 ) {
 		entry.push(
 			`columnBox: { ${ columnEntries
@@ -2515,7 +2568,13 @@ function renderSectionThemeEntry( section: ForgeSection, profile: SiteProfile ):
 	// lanes (`ForgeBandRowLayout`). The lane widths alone cannot say: two
 	// full-width lanes are a column, and normalising them into a two-track grid
 	// laid eca.directory's about-us CTA beside itself (2026-11-25).
-	const measuredRowLayout = bandFacts?.rowLayout;
+	//
+	// `section.rowLayout` is the operator PIN and REPLACES the measurement, the
+	// same override rule `section.box` and `section.elements` follow. It exists
+	// for the band whose lanes must share one height: virtuallysrilanka's three
+	// services panels measured a `start` row, so the red copy panel stopped at its
+	// own 536px floor while its photo and black neighbours ran to 685.
+	const measuredRowLayout = section.rowLayout ?? bandFacts?.rowLayout;
 	if ( measuredRowLayout?.desktop ) {
 		const base = measuredRowLayout.desktop;
 		const parts = [ `direction: ${ tsString( base.direction ) }` ];
@@ -2946,6 +3005,8 @@ export function renderSectionsGenerated( profile: SiteProfile ): string {
 		'\t/** The band measured the source\u2019s own vertical-centring device;',
 		' * the wrap takes `ds-section-wrap--centered`. */',
 		'\tcentered?: boolean;',
+		'\t/** The band\u2019s BLOCK-axis alignment inside its measured height. */',
+		"\tvalign?: 'start' | 'center';",
 		'\t/** The band\u2019s measured TYPOGRAPHY (`analyze --geometry`) \u2014 the source\u2019s',
 		'\t * computed heading sizes per level plus the body paragraph. A raw-HTML band',
 		'\t * otherwise renders at the browser default heading scale (a 40px source',
@@ -4327,7 +4388,7 @@ export function tokenWarnings(
 				label: pair.label,
 				ratio: pair.ratio ?? 0,
 				background:
-					pair.mode === 'dark' ? DARK_TOKENS[ pair.background ] ?? merged[ pair.background ] : merged[ pair.background ],
+					( pair.mode === 'dark' ? DARK_TOKENS[ pair.background ] ?? merged[ pair.background ] : merged[ pair.background ] ) ?? '',
 				required: pair.required,
 			} ) )
 		);

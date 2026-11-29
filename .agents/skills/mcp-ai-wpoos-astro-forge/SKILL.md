@@ -1058,6 +1058,39 @@ builder themes declare rhythm in classes the sanitizer strips, so
 - **A decoration-only band escapes the 120px strip threshold**: with no heading,
   body, media or control it is a spacer (`contentlessBand()` mirrors it at any
   size — jayainc's `dff3f1a`); a control-only band is NOT decoration.
+
+### Composition pins — what the SOURCE measured vs what the band should DO (172)
+
+Parity facts say what the source rendered; composition facts say what the band
+should do. They are different slots on purpose. All four are operator pins that
+win over `bandFacts`, so an unbalanced (but faithfully reproduced) source is
+corrected in the profile, never in generated output:
+
+| Pin | Effect | Fixes |
+|---|---|---|
+| `sections[].valign: 'center'` | `justify-content: safe center` on the wrap | a `min-height` floor with top-aligned content leaving 170-330px of dead space (VSL: hero/about/wifi/hardware/contact) |
+| `sections[].box['<class>']` | merges OVER `bandFacts.box` | copy flush to a full-bleed panel edge (VSL `.elementor-widget-wrap`: 0 → 40/32/20px) |
+| `sections[].rowLayout` | replaces `bandFacts.rowLayout`; grid honours `align: stretch` only | unequal panel heights (VSL: 536 / 685 / 685) |
+| `columns[].bgFit` | `cover` is the DEFAULT for a declared lane photo | measured `background-size:auto` tiling a 1080px photo in a 429px lane |
+
+Rules that came out of it:
+
+- `centered: true` is the ACROSS axis and deliberately pins the block axis to
+  `flex-start`; it is **not** a vertical-centring switch. Use `valign`.
+- `safe center` (not `center`) — a band whose content outgrows its floor must
+  stay start-aligned rather than clip its first line.
+- A declared lane photo implies a PANEL: `cover` + centre + no-repeat. `auto`
+  stays available for a genuine tiled texture.
+- `columns[].ink` is measured for every painted lane but a text/raw band used to
+  ignore it — the black panel kept the band's muted grey body copy. The lane rule
+  is emitted at `… > .elementor-column:nth-child(n) :is(h1…h6,p,li,span,a)`.
+- The legacy `.elementor-section > .elementor-container` structure needs its own
+  grid rule; only `.e-con-inner` was targeted, so legacy lanes stacked full-width.
+- **Brand contract:** `tokens.dtcg.json`'s SEMANTIC layer must carry every role
+  the template renders (`surface`, `ink`, `muted`, `accent`, `accent-ink`, `cta`,
+  `cta-ink`, `line`, `line-strong`, `focus-ring`). A missing role is now a contrast
+  FAILURE, not a warning — an absent `accent` silently rendered the template's
+  green `#0f6b4f` on a red-brand site. See Proposal 172.
 - **A profile `padding`/`minHeight` pin outranks the measurement** — the point
   of a pin, and how a stale one hides. jayainc pinned
   `sections.fd63522.padding: '0px 0px 100px 0px'` against a source box measured

@@ -140,6 +140,14 @@ export interface ContrastAudit {
 	failures: ContrastAuditPair[];
 	/** Values that failed to parse — the pair was not auditable. */
 	unparsed: ContrastAuditPair[];
+	/**
+	 * Pairs whose token is not DEFINED at all. Kept separate from `unparsed` so
+	 * the message can say which role has no value, and counted as FAILURES: a
+	 * missing role is not "not checked", it is a brand gap that silently renders
+	 * the template default (the accent role fell through to the template's green
+	 * `#0f6b4f` because the DTCG semantic layer omitted `accent`).
+	 */
+	missing: ContrastAuditPair[];
 }
 
 /**
@@ -179,7 +187,7 @@ export function contrastAudit(
 	darkTokens: Record<string, string> = {},
 	highTokens: Record<string, string> = {}
 ): ContrastAudit {
-	const audit: ContrastAudit = { pairs: [], failures: [], unparsed: [] };
+	const audit: ContrastAudit = { pairs: [], failures: [], unparsed: [], missing: [] };
 	for ( const pair of AUDIT_PAIRS ) {
 		// The high-contrast axis audits over the LIGHT theme (the dark theme's
 		// pairs are audited separately) — high contrast is its own axis, not
@@ -197,7 +205,14 @@ export function contrastAudit(
 			pass: false,
 		};
 		const ratio = contrastRatio( fg ?? '', bg ?? '' );
-		if ( ratio === undefined ) {
+		if ( fg === undefined || bg === undefined ) {
+			// A role with NO value. Not auditable, and not acceptable: the token
+			// contract is what every consumer reads, so an absent role means the
+			// component falls back to whatever the template chose.
+			entry.pass = false;
+			audit.missing.push( entry );
+			audit.failures.push( entry );
+		} else if ( ratio === undefined ) {
 			entry.pass = false;
 			audit.unparsed.push( entry );
 		} else {
@@ -215,6 +230,11 @@ export function contrastAudit(
 /** Human-readable scaffold warnings for an audit (one line per problem). */
 export function auditWarnings( audit: ContrastAudit ): string[] {
 	const warnings: string[] = [];
+	for ( const pair of audit.missing ) {
+		warnings.push(
+			`Token \`${ pair.token }\` or \`${ pair.background }\` is not DEFINED (${ pair.mode } mode) — ${ pair.label } cannot be audited, and a component that reads the token contract renders the template default instead of the brand colour.`
+		);
+	}
 	for ( const pair of audit.unparsed ) {
 		warnings.push( `Token pair ${ pair.token }/${ pair.background } (${ pair.mode }) failed to parse — contrast not checked.` );
 	}

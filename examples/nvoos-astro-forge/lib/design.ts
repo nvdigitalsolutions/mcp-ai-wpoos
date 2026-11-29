@@ -4803,6 +4803,15 @@ export function designToTokens( design: ForgeDesign ): Record<string, string> {
 		const whiteRatio = contrast( '#ffffff', roles.accent ) ?? 0;
 		const blackRatio = contrast( '#111111', roles.accent ) ?? 0;
 		tokens[ 'accent-ink' ] = whiteRatio >= blackRatio ? '#ffffff' : '#111111';
+		// The keyboard FOCUS indicator is the accent unless the source states its
+		// own. Leaving it unset hands focus styling to the UA default, which on a
+		// dark brand surface can be invisible (WCAG 2.4.11 / 1.4.11).
+		tokens[ 'focus-ring' ] = roles[ 'focus-ring' ] ?? roles.accent;
+	}
+	if ( roles[ 'accent-hover' ] ) {
+		// A source that states a hover tint keeps it; otherwise the template's
+		// `filter: brightness()` treatment stands.
+		tokens[ 'accent-hover' ] = roles[ 'accent-hover' ];
 	}
 	if ( roles.text ) {
 		tokens.ink = roles.text;
