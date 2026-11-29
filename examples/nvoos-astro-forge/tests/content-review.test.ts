@@ -11,12 +11,71 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+	extractFromHtml,
 	fleschReadingEase,
 	llmFindings,
 	parseModelJson,
 	reviewContent,
 	syllables,
 } from '../lib/content-review.ts';
+
+describe( 'content review — static extraction (no browser)', () => {
+	const HTML = `<!doctype html><html><head>
+		<title>Social WiFi for Sri Lanka hotels</title>
+		<meta content="Turn guest wifi into a marketing channel your hotel owns." name="description">
+		<style>.x{color:red}</style>
+	</head><body>
+		<header><nav><a href="/">Home</a></nav></header>
+		<main>
+			<h1>Social WiFi marketing</h1>
+			<h3>Skipped a level</h3>
+			<p>We make wifi easy &amp; guests happy.</p>
+			<a href="/contact">Contact us</a>
+			<button>Send enquiry</button>
+		</main>
+		<script>var tracked = 'Contact us';</script>
+		<footer><a href="/privacy">Privacy</a></footer>
+	</body></html>`;
+
+	it( 'reads the head regardless of attribute order', () => {
+		const doc = extractFromHtml( HTML );
+		expect( doc.title ).toBe( 'Social WiFi for Sri Lanka hotels' );
+		expect( doc.metaDescription ).toContain( 'marketing channel' );
+	} );
+
+	it( 'collects headings in document order', () => {
+		const doc = extractFromHtml( HTML );
+		expect( doc.h1 ).toEqual( [ 'Social WiFi marketing' ] );
+		expect( doc.headings.map( ( heading ) => heading.level ) ).toEqual( [ 1, 3 ] );
+	} );
+
+	it( 'scopes the copy to <main> and drops scripts', () => {
+		const doc = extractFromHtml( HTML );
+		expect( doc.text ).toContain( 'guests happy' );
+		expect( doc.text ).not.toContain( 'Privacy' );
+		expect( doc.text ).not.toContain( 'tracked' );
+	} );
+
+	it( 'decodes entities', () => {
+		expect( extractFromHtml( HTML ).text ).toContain( 'wifi easy & guests happy' );
+	} );
+
+	it( 'counts CTAs from controls, not from prose', () => {
+		expect( extractFromHtml( HTML ).ctaCount ).toBe( 2 );
+	} );
+
+	it( 'agrees with the deterministic gate', () => {
+		const findings = reviewContent( extractFromHtml( HTML ) );
+		expect( findings.some( ( finding ) => finding.code === 'content.heading-order' ) ).toBe( true );
+	} );
+
+	it( 'returns an empty document rather than throwing', () => {
+		const doc = extractFromHtml( '' );
+		expect( doc.title ).toBe( '' );
+		expect( doc.h1 ).toEqual( [] );
+		expect( doc.text ).toBe( '' );
+	} );
+} );
 
 describe( 'content review — syllables', () => {
 	it( 'counts vowel groups', () => {

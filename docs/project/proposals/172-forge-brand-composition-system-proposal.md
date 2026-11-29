@@ -177,6 +177,23 @@ are marked `photo` and skipped.
 
 Still to add: promoting `designAudit: strict` to the default for new sites.
 
+### Phase 3c — measure→fix *(shipped)*
+
+`compose --rendered --fix` closes the loop the audit opens (`lib/ink-fix.ts`):
+the browser can see the surface each element actually paints on, so the tool can
+propose — and write — the compliant ink the scaffold could never derive.
+
+- `--fix-dry-run` prints the plan; `--fix` writes `sections[].type.body.color` /
+  `type.eyebrow.color` and records the measurement in `pins[]`.
+- The role comes from the element's class (`ds-eyebrow` vs body).
+- The replacement prefers the site's own text role when it passes (brand first),
+  then falls back to whichever of `#111111`/`#ffffff` measures higher, and says
+  nothing when the surface cannot support the threshold at all.
+- One repair per (band, role), taken from the WORST failing sample.
+
+This is the loop that was done by hand for virtuallysrilanka (`#7a7a7a` →
+`#2d3748`, 4.10:1 → 11.44:1).
+
 ### Phase 4 — Brand handoff
 - `forge brand export` emits an NDS-importable bundle (tokens + brand kit stub +
   contrast report), so the same tokens drive web, block editor, email and ADS.
@@ -190,6 +207,14 @@ Still to add: promoting `designAudit: strict` to the default for new sites.
 - **Advisory** (Ollama :11434 / LM Studio :1234 over the OpenAI-compatible route,
   `temperature: 0`): tone, clarity, SEO and CTA notes, flattened to `warn` and
   never failing a run unless `--strict-llm`.
+
+`--from-html <file>` extracts from a SAVED document without a browser
+(`extractFromHtml`), which is what makes the weekly pass portable: a forged site
+is statically built, so the served HTML *is* the page. `.github/workflows/forge-content-review.yml`
+uses it on a Monday cron, fetches each profile's live origin with `curl`, and
+publishes a report per site as an artifact plus the run summary. Advisory by
+design — copy quality is editorial and must never block a deploy, which is also
+why the LLM half stays opt-in (a hosted runner has no local runtime).
 
 Model selection skips embeddings, speech and OCR models and prefers a text model
 over a vision-first build; the timeout is 120 s because a cold model load takes
@@ -215,6 +240,8 @@ over a vision-first build; the timeout is 120 s because a cold model load takes
 | `forge compose` composition/brand gate + report | `lib/composition.ts`, `scripts/forge.mjs`, `tests/composition.test.ts` |
 | `compose --rendered`: CSS-applied, live dead space, element-surface contrast | `lib/rendered-audit.ts`, `tests/rendered-audit.test.ts` |
 | `forge content-review`: deterministic metrics + local-model review | `lib/content-review.ts`, `tests/content-review.test.ts` |
+| `content-review --from-html`: browser-free extraction + the weekly workflow | `lib/content-review.ts`, `.github/workflows/forge-content-review.yml` |
+| `compose --rendered --fix`: rendered findings → profile ink pins | `lib/ink-fix.ts`, `tests/ink-fix.test.ts` |
 | `type.eyebrow` pin | `lib/types.ts`, `lib/scaffold.ts` |
 
 ## 7. Acceptance

@@ -1132,6 +1132,14 @@ Rules that came out of it:
   Model notes never fail a run unless `--strict-llm`. Selection skips
   embed/speech/OCR models and prefers text over vision-first; the timeout is
   120s because a cold load takes 30-90s.
+- **`content-review --from-html <file>`** needs NO browser (`extractFromHtml`), so
+  the weekly `forge-content-review.yml` cron can fetch each live origin with curl
+  and report per site. Advisory by design — never blocks a deploy.
+- **`compose --rendered --fix`** turns rendered contrast findings into profile
+  pins (`lib/ink-fix.ts`): it prefers the site's own text role when it passes,
+  then black/white, and says nothing when the surface cannot support the
+  threshold. `--fix-dry-run` prints the plan. This is the hand edit that fixed
+  virtuallysrilanka's 4.10:1, automated.
 - **A profile `padding`/`minHeight` pin outranks the measurement** — the point
   of a pin, and how a stale one hides. jayainc pinned
   `sections.fd63522.padding: '0px 0px 100px 0px'` against a source box measured

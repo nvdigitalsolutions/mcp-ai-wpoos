@@ -236,6 +236,27 @@ jobs:
               } >> "$GITHUB_STEP_SUMMARY"
             fi
 
+            # Rendered AA gate (Proposal 172 §4). This is the only check that can
+            # see element-surface contrast, which is where a 4.10:1 body ink hid
+            # from the token audit. The self-hosted runner does not provably carry
+            # Chromium, so PROBE first and warn rather than stall a legitimate
+            # deploy — a browser gate may never be the reason a release fails.
+            if node -e "require('playwright').chromium.launch().then((b)=>b.close()).then(()=>process.exit(0)).catch(()=>process.exit(1))" 2>/dev/null; then
+              node scripts/forge.mjs compose "sites/$name.json" --target "$target" --rendered \
+                2>&1 | tee "$FORGE_WORK/$name.rendered.txt" \
+                || echo "::warning title=Forge rendered::$name found element-surface contrast failures (see above)"
+              if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -f "$FORGE_WORK/$name.rendered.txt" ]; then
+                {
+                  echo "### Rendered — $name"
+                  echo '```'
+                  grep -E 'render\.|composition:' "$FORGE_WORK/$name.rendered.txt" || true
+                  echo '```'
+                } >> "$GITHUB_STEP_SUMMARY"
+              fi
+            else
+              echo "::warning title=Forge rendered::$name skipped — Chromium is not available in this job"
+            fi
+
             # Demo content must never reach a client site: the hybrid loader
             # merges local MDX under the WP entries, so a placeholder in
             # src/content would publish. The scaffold drops it by default;

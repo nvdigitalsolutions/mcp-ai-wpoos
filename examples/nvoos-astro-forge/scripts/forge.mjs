@@ -47,7 +47,8 @@ import { countAnimations, diffAnimations, measureAnimations, planAnimationRebuil
 import { auditClassCoverage } from '../lib/class-audit.ts';
 import { composeReport } from '../lib/composition.ts';
 import { auditRendered } from '../lib/rendered-audit.ts';
-import { detectLocalModel, llmFindings, reviewContent, reviewWithLocalModel } from '../lib/content-review.ts';
+import { applyInkRepairs, planInkRepairs } from '../lib/ink-fix.ts';
+import { detectLocalModel, extractFromHtml, llmFindings, reviewContent, reviewWithLocalModel } from '../lib/content-review.ts';
 import { isMaterializedContent, resolveContentDir, resolveMediaDir } from '../lib/content-source.ts';
 import { computeLock, describeLock, isLocked, lockDrift, readLock, removeLock, writeLock } from '../lib/lock.ts';
 import { DEPLOY_RUNTIMES, emitDeployConfig, resolveRuntime, resolveSiteUrl } from '../lib/deploy-config.ts';
@@ -4763,14 +4764,44 @@ async function runCompose( profileRef, options ) {
 		measured = await withRenderedPage( options, client, measureRendered );
 		findings = findings.concat( auditRendered( measured ) );
 	}
+
+	// `--fix` closes the loop the rendered audit opened: it can see the surface an
+	// element actually paints on, so it can propose the ink the scaffold was never
+	// able to derive. Written as a PROFILE PIN, never into generated output.
+	let repairs = [];
+	if ( options.fix || options.fixDryRun ) {
+		if ( ! measured ) {
+			console.error( '--fix needs --rendered (the surfaces are a browser measurement).' );
+			process.exit( 1 );
+		}
+		const designTokens = /** @type {{ ink?: string } | undefined} */ ( profile.design?.tokens );
+		repairs = planInkRepairs( measured.contrast, typeof designTokens?.ink === 'string' ? designTokens.ink : undefined );
+		for ( const repair of repairs ) {
+			console.log(
+				`  fix  ${ repair.band }/${ repair.role }: ${ repair.from } -> ${ repair.to } (${ repair.ratio.toFixed( 2 ) }:1 on ${ repair.background })`
+			);
+		}
+		if ( repairs.length > 0 && ! options.fixDryRun ) {
+			const profilePath = resolve( profileRef );
+			if ( ! existsSync( profilePath ) ) {
+				console.error( '--fix needs the profile PATH (not a registered site name) so it can write.' );
+				process.exit( 1 );
+			}
+			const { profile: patched, pins } = applyInkRepairs( profile, repairs );
+			await writeFile( profilePath, JSON.stringify( patched, null, '\t' ) + '\n' );
+			console.log( `  wrote ${ pins.length } ink pin(s) to ${ profilePath } — rebuild and re-run to confirm.` );
+		}
+	}
 	const errors = findings.filter( ( finding ) => finding.severity === 'error' );
 	const report = {
 		ok: errors.length === 0,
 		findings,
+		repairs,
 		stats: {
 			...base.stats,
 			errors: errors.length,
 			warnings: findings.length - errors.length,
+			repairs: repairs.length,
 			...( measured
 				? { rendered: { bands: measured.bands.length, contrastSamples: measured.contrast.length, stylesheets: measured.stylesheets.sheets } }
 				: {} ),
@@ -4921,6 +4952,7 @@ async function measureRendered( page ) {
 				background: toHex( surface.channels ),
 				sizePx: parseFloat( style.fontSize ) || 16,
 				weight: parseInt( style.fontWeight, 10 ) || 400,
+				className: typeof element.className === 'string' ? element.className : '',
 				...( surface.photo ? { photo: true } : {} ),
 			} );
 			if ( out.length >= 400 ) {
@@ -4943,19 +4975,30 @@ async function measureRendered( page ) {
  */
 async function runContentReview( profileRef, options ) {
 	await loadProfile( profileRef );
-	if ( ! options.url && ! options.target ) {
-		console.error( 'Pass --target <dir> (a built project) or --url <url> (a live site).' );
+	if ( ! options.url && ! options.target && ! options.fromHtml ) {
+		console.error( 'Pass --target <dir> (a built project), --url <url> (a live site) or --from-html <file>.' );
 		process.exit( 1 );
 	}
 	const root = resolve( options.target ?? process.cwd() );
 	const client = join( root, 'dist', 'client' );
-	if ( ! options.url && ! existsSync( client ) ) {
+	if ( ! options.url && ! options.fromHtml && ! existsSync( client ) ) {
 		console.error( `No built site at ${ client } — run the build first, or pass --url.` );
 		process.exit( 1 );
 	}
 
-	const doc = await withRenderedPage( options, client, async ( page, url ) => {
-		const extracted = await page.evaluate( () => {
+	const doc = options.fromHtml
+		? await ( async () => {
+				const file = resolve( options.fromHtml );
+				if ( ! existsSync( file ) ) {
+					console.error( `Cannot read ${ file }.` );
+					process.exit( 1 );
+				}
+				// Static path: no browser, so the weekly pass runs anywhere. A forged
+				// site is statically built, so the served HTML IS the page.
+				return { ...extractFromHtml( await readFile( file, 'utf8' ) ), url: options.url ?? file };
+		  } )()
+		: await withRenderedPage( options, client, async ( page, url ) => {
+				const extracted = await page.evaluate( () => {
 			const text = ( element ) => ( element && element.textContent ? element.textContent.trim() : '' );
 			const main = document.querySelector( 'main' ) || document.body;
 			const ctaPattern = /contact|enquir|get started|learn more|book|request|quote|send|subscribe|buy|shop|call/i;
@@ -5454,6 +5497,8 @@ program
 	.option( '--strict', 'fail on warnings too (default: warnings report only)' )
 	.option( '--rendered', 'also audit the RENDERED page (needs Playwright): CSS applied, live dead space, element-surface contrast' )
 	.option( '--url <url>', 'with --rendered: audit this URL instead of serving the local build' )
+	.option( '--fix-dry-run', 'with --rendered: print the ink pins a fix would write, without writing them' )
+	.option( '--fix', 'with --rendered: write the compliant ink as sections[].type.*.color pins in the profile' )
 	.option( '--report <path>', 'where to write the report (default <target>/verify-artifacts/composition.json)' )
 	.action( async ( profileRef, options ) => {
 		await runCompose( profileRef, options );
@@ -5467,6 +5512,7 @@ program
 	.argument( '<profileRef>', 'site.json path or registered site name' )
 	.option( '--target <dir>', 'the built forge project directory (dist/ must exist unless --url)' )
 	.option( '--url <url>', 'review this URL instead of serving the local build' )
+	.option( '--from-html <file>', 'review a saved HTML document — NO browser needed, so this runs in CI and cron' )
 	.option( '--llm', 'also ask a local model to review the copy (Ollama :11434, LM Studio :1234); skipped silently when neither answers' )
 	.option( '--model <id>', 'with --llm: force this model id' )
 	.option( '--endpoint <url>', 'with --llm: force this OpenAI-compatible base URL (requires --model)' )
