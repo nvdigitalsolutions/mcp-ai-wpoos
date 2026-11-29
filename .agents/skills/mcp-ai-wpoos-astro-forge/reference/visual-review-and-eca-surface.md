@@ -67,3 +67,31 @@ pass is how a "fix" lands on a bug that does not exist.
 - **Copy that states a count reads it at build time** (`await catalogue()` in the
   page's frontmatter), never at scaffold time — a hardcoded 105 is wrong the
   next time a club is added.
+- **A designed front page opts out of band parity.** Replacing the measured bands
+  with the forge's own composition makes `band flow`, `bands`, `text parity`,
+  `box geometry` and `page bands` compare against a page that no longer exists,
+  and `verify --minimal` blocks the deploy. Set `design.bandParity: false`; the
+  gates then record **skip** ("hand-designed front page") instead of passing
+  vacuously.
+- **Photos the school owns are COMMITTED, not hotlinked.** `profile.assets`
+  (`{ from, to }`, `from` repo-relative) is copied into the built project's
+  `public/` at scaffold time; `eca.photos` then points at `/media/<site>/…`.
+  Prefer this over `media.hosts`: a committed file keeps the build offline and
+  the deploy independent of the school's CMS/CDN. Optimise first (a 1600px WebP
+  at q82 is ~70-90 KB).
+- **Images: dimensions and priority are the contract.** Every `<img>` carries
+  `width`/`height` (the generator knows the real pixel size) so the box is
+  reserved; the hero is the LCP element, so it is eager with
+  `fetchpriority="high"` and an `aspect-ratio` cap, while below-the-fold photos
+  are `loading="lazy" decoding="async"`. A `public/` file has no srcset, so keep
+  the delivered width sane rather than shipping a 1920px original.
+- **The publication gate masks every URL, and it is not a 404.** While the CMS
+  reports `coming_soon`, every path answers **200** with `<title>Coming soon</title>`
+  and `x-nvoos-gate: coming-soon` — including real routes. Review the built site
+  through `/manage` (the profile's `gatePublish.session.bypass` sets the
+  `nvoos_forge_session` cookie); the gate only disappears on the next BUILD
+  after the CMS flips, because it is baked, not live.
+- **A sticky header is data, not CSS work.** `profile.stickyHeader.sticky: true`
+  bakes `behaviors.headerSticky`, which adds `.site-header--sticky`
+  (`position: sticky; top: 0; z-index: 20`). Check the z-index ladder before
+  raising it: the mobile menu paints at 60 and the overlays at 200.

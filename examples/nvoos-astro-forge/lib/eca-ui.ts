@@ -76,7 +76,7 @@ export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		{ path: 'src/components/eca/BookingBanner.astro', content: bookingBanner() },
 		{ path: 'src/components/eca/Catalogue.astro', content: catalogue() },
 		{ path: 'src/pages/activities/index.astro', content: catalogueIndex( basePath, schoolName ) },
-		{ path: 'src/pages/index.astro', content: homePage( basePath, schoolName, handPages, yearGroupSpan( profile ) ) },
+		{ path: 'src/pages/index.astro', content: homePage( basePath, schoolName, handPages, yearGroupSpan( profile ), profile.eca?.photos ?? {} ) },
 		...( handPages
 			? [
 					{ path: 'src/pages/about-us.astro', content: aboutPage( profile, basePath ) },
@@ -561,6 +561,14 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
  * page title (often 40+ characters), so give it a wider box. */
 .eca-hero--page h1 { max-width: 32ch; }
 .eca-hero__lede { color: var(--forge-muted); font-size: 1.05rem; line-height: 1.6; max-width: 60ch; margin: 0; }
+/* A hero that pairs copy with the school's own photography. The image is the
+ * LCP element, so it is eager and high priority; width/height plus
+ * aspect-ratio reserve its box, so the title cannot shift when it lands. */
+.eca-hero__grid { display: grid; gap: var(--forge-space-lg); align-items: center; }
+@media (min-width: 60rem) { .eca-hero__grid--split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); } }
+.eca-photo { display: block; width: 100%; height: auto; border-radius: var(--forge-radius-lg, var(--forge-radius)); }
+.eca-photo--hero { aspect-ratio: 3 / 2; object-fit: cover; }
+.eca-figure { margin: 0 auto; padding-block: 0 var(--forge-space-lg); max-width: 48rem; }
 .eca-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: var(--forge-space); }
 .eca-cta--ghost { background: transparent; color: var(--forge-ink); border: 1px solid var(--forge-line-strong); }
 .eca-cta--ghost:hover { border-color: var(--forge-accent); color: var(--forge-accent); filter: none; }
@@ -1056,7 +1064,7 @@ const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 // Pages
 // ---------------------------------------------------------------------------
 
-function homePage( basePath: string, schoolName: string, handPages: boolean, yearGroups: number ): string {
+function homePage( basePath: string, schoolName: string, handPages: boolean, yearGroups: number, photos: { hero?: string; about?: string } ): string {
 	const aboutHref = handPages ? '/about-us/' : '/help/';
 	const contactHref = handPages ? '/contact-us/' : '/help/';
 	return `---
@@ -1072,6 +1080,7 @@ const featured = records.slice( 0, 6 );
 const days = facets.day.filter( ( entry ) => ! /\\s/.test( entry.value ) );
 // Stage facets come from the profile's stage list, so they exist even on a
 // build without the protected meta the type and category facets need.
+const heroPhoto = ${ JSON.stringify( photos.hero ?? '' ) };
 const stages = facets.stage;
 const totalYearGroups = ${ yearGroups };
 const description = 'Every extra-curricular activity at ${ schoolName } — browse by day, school, year group and type, then book in a couple of clicks.';
@@ -1081,13 +1090,20 @@ const canonical = new URL( '/', Astro.site ?? Astro.url ).toString();
 <Base title={ 'Activities and clubs | ${ schoolName }' } description={ description } canonical={ canonical }>
 	<div>
 		<section class="eca-hero eca-shell">
-			<p class="eca-eyebrow">Extra-curricular programme</p>
-			<h1>Find your thing at ${ schoolName }</h1>
-			<p class="eca-hero__lede">Every club, society, squad and academy in one place — searchable by day, school and year group, with booking in a couple of clicks.</p>
-			<p class="eca-actions">
-				<a class="eca-cta" href={ ecaBasePath + '/' }>Browse all { records.length } activities</a>
-				<a class="eca-cta eca-cta--ghost" href="/calendar/">See the term calendar</a>
-			</p>
+			<div class:list={ [ 'eca-hero__grid', heroPhoto && 'eca-hero__grid--split' ] }>
+				<div class="eca-hero__copy">
+					<p class="eca-eyebrow">Extra-curricular programme</p>
+					<h1>Find your thing at ${ schoolName }</h1>
+					<p class="eca-hero__lede">Every club, society, squad and academy in one place — searchable by day, school and year group, with booking in a couple of clicks.</p>
+					<p class="eca-actions">
+						<a class="eca-cta" href={ ecaBasePath + '/' }>Browse all { records.length } activities</a>
+						<a class="eca-cta eca-cta--ghost" href="/calendar/">See the term calendar</a>
+					</p>
+				</div>
+				{ heroPhoto && (
+					<img class="eca-photo eca-photo--hero" src={ heroPhoto } alt="A pupil in school uniform pointing at an illustrated rocket trajectory and an Olympic Games scoreboard" width="1600" height="1068" fetchpriority="high" decoding="async" />
+				) }
+			</div>
 			<dl class="eca-stats">
 				<div><dt>Activities</dt><dd>{ records.length }</dd></div>
 				<div><dt>Days</dt><dd>{ days.length }</dd></div>
@@ -1197,7 +1213,8 @@ function aboutPage( profile: SiteProfile, basePath: string ): string {
 import Base from '../layouts/Base.astro';
 import '../styles/eca.css';
 import { catalogue } from '../lib/eca-site.ts';
-const stages = ${ JSON.stringify( stages ) };
+	const stages = ${ JSON.stringify( stages ) };
+	const aboutPhoto = ${ JSON.stringify( profile.eca?.photos?.about ?? '' ) };
 // Counts are read at build time, so the copy states the catalogue's real size
 // instead of a number that drifts the moment a club is added.
 const { records, facets } = await catalogue();
@@ -1215,10 +1232,27 @@ const canonical = new URL( '/about-us/', Astro.site ?? Astro.url ).toString();
 			<p class="eca-hero__lede">${ schoolName } runs clubs, societies, squads and academies across the school week. The catalogue is the front door: everything in one place, with the day, venue and year groups stated up front.</p>
 		</section>
 
+		{ aboutPhoto && (
+			<figure class="eca-shell eca-figure">
+				<img class="eca-photo" src={ aboutPhoto } alt="A pupil in school uniform pointing at an illustrated diagram of brain scans and DNA" width="1600" height="900" loading="lazy" decoding="async" />
+			</figure>
+		) }
+
 		<section class="eca-section eca-shell eca-prose" aria-labelledby="eca-what">
 			<h2 id="eca-what">What is on offer</h2>
 			<p>Clubs and societies meet weekly, sports squads and academies train and compete, and a few programmes run once a term. The catalogue currently lists { activityCount } activities across { dayCount } days of the school week. Each activity page states who runs it, where it meets, which year groups can join, and how places are allocated.</p>
 			<p>Some activities are free and some are paid; some require an audition or trial. Those facts are shown on the card and the detail page rather than buried in a form.</p>
+		</section>
+
+		<section class="eca-section eca-shell eca-prose" aria-labelledby="eca-system">
+			<h2 id="eca-system">About this catalogue</h2>
+			<p>This is the programme's public catalogue, not a booking system. It reads the school's activity records — day, venue, year groups, cost and how places are allocated — and presents them in one searchable place.</p>
+			<ul class="eca-link-list">
+				<li><strong>Find</strong> — filter by day, school, year group, type, time and cost.</li>
+				<li><strong>Shortlist</strong> — save activities in this browser; nothing is sent to the school.</li>
+				<li><strong>Plan</strong> — the term calendar, term dates and a weekly .ics reminder for each activity.</li>
+				<li><strong>Book</strong> — the booking button hands off to the school's booking system, where places are allocated.</li>
+			</ul>
 		</section>
 
 		{ stages.length > 0 && (
@@ -1328,6 +1362,7 @@ const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 			<div class="eca-panel">
 				<h2 id="eca-help">Before you write</h2>
 				<p>Most questions are answered by the booking steps, the term dates or the calendar.</p>
+				<p>The catalogue does not take bookings: the booking button on each activity opens the school's booking system, where places are allocated.</p>
 				<ul class="eca-link-list">
 					<li><a href="/help/">Booking steps and answers</a></li>
 					<li><a href="/terms/">Term dates</a></li>

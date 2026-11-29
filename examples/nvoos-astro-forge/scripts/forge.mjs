@@ -3403,7 +3403,10 @@ function readBuiltStyles( target ) {
 		console.warn( '\u26a0 Text parity: no baseline on the profile — run `analyze <url> --design --text --write <profile>`.' );
 		record( 'text parity', 'skip', 'no baseline (analyze --text)' );
 	}
-	if ( options.text && indexHtml && profile.text ) {
+	if ( options.text && indexHtml && profile.text && ! bandParity ) {
+		console.log( '  text parity: skipped \u2014 design.bandParity is false (hand-designed front page).' );
+		record( 'text parity', 'skip', 'hand-designed front page' );
+	} else if ( options.text && indexHtml && profile.text ) {
 		const textOptions = {
 			shingleSize: Number( options.textShingle ?? 3 ),
 			passAt: Number( options.textPass ?? 0.9 ),
@@ -3497,7 +3500,10 @@ function readBuiltStyles( target ) {
 			record( 'box geometry', 'na', 'no addressable band ids (outline-only site)' );
 		}
 	}
-	if ( geometryRequested && profile.geometry && ! ( await browserAvailable() ) ) {
+	if ( geometryRequested && profile.geometry && ! bandParity ) {
+		console.log( '  box geometry: skipped \u2014 design.bandParity is false (hand-designed front page).' );
+		record( 'box geometry', 'skip', 'hand-designed front page' );
+	} else if ( geometryRequested && profile.geometry && ! ( await browserAvailable() ) ) {
 		console.warn( '\u26a0 Box geometry: skipped \u2014 Playwright/Chromium is not available in this environment.' );
 		record( 'box geometry', 'skip', 'browser unavailable' );
 	} else if ( geometryRequested && profile.geometry ) {
@@ -3572,7 +3578,10 @@ function readBuiltStyles( target ) {
 			// a pixel-perfect build and buried the real signal.
 			const runsPageBands =
 				profile.pageBands && options.pages !== false && options.bands !== false;
-			if ( runsPageBands ) {
+			if ( profile.pageBands && ! bandParity ) {
+				console.log( '  page bands: skipped \u2014 design.bandParity is false (hand-designed front page).' );
+				record( 'page bands', 'skip', 'hand-designed front page' );
+			} else if ( runsPageBands ) {
 				const pageBandsPolicy = resolveGateMode( 'page bands', profile.verify );
 				// Pages the ECA preset REBUILDS as data views (a day timetable, a stage
 				// list). The source's band ids do not exist in the build because the

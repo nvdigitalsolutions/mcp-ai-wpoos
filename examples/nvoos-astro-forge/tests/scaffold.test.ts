@@ -1234,6 +1234,23 @@ describe( 'scaffold — feed/sitemap surface pruning (104 follow-up)', () => {
 	} );
 } );
 
+describe( 'scaffold — site assets', () => {
+	it( 'copies a committed asset into public/ so the build never fetches it', async () => {
+		const root = await tempDir();
+		const target = path.join( root, 'site-assets' );
+		await scaffold( {
+			profile: {
+				...PROFILE,
+				assets: [ { from: 'lib/footer-line.ts', to: 'media/test/footer-line.ts' } ],
+			},
+			targetDir: target,
+			template: 'blog',
+		} );
+		const copied = await readFile( path.join( target, 'public', 'media', 'test', 'footer-line.ts' ), 'utf8' );
+		expect( copied ).toContain( '@fileoverview' );
+	} );
+} );
+
 describe( 'scaffold — theme policy (Proposal 105 §4)', () => {
 	it( 'bakes a forced light policy when the source had no theme toggle, and ships the policy module verbatim', async () => {
 		const root = await tempDir();
