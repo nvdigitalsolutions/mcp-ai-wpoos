@@ -184,6 +184,7 @@
 			{
 				"id": "dbd1518",
 				"bgColor": "#dd3333",
+				"valign": "center",
 				"columns": [
 					{
 						"width": 50
@@ -202,6 +203,7 @@
 			{
 				"id": "9c37fd4",
 				"anchor": "about",
+				"valign": "center",
 				"marginTop": {
 					"tablet": "100px"
 				},
@@ -223,7 +225,8 @@
 			{
 				"id": "8d6ec26",
 				"anchor": "wifi",
-				"bgImage": "https://virtuallysrilanka.com/wp-content/uploads/2018/11/social-login.jpg",
+				"valign": "center",
+				"bgImage": "/media/e8e8b7426ee1-social-login.webp",
 				"columns": [
 					{
 						"width": 50
@@ -250,23 +253,37 @@
 				"id": "116ce85",
 				"anchor": "services",
 				"marginTop": "100px",
+				"rowLayout": {
+					"desktop": {
+						"direction": "row",
+						"align": "stretch"
+					}
+				},
+				"box": {
+					"elementor-widget-wrap": {
+						"base": "padding:40px 40px 40px 40px",
+						"tablet": "padding:32px 32px 32px 32px",
+						"mobile": "padding:28px 20px 28px 20px"
+					}
+				},
 				"columns": [
 					{
-						"width": 33,
+						"width": 30,
 						"bgColor": "#DD3333"
 					},
 					{
-						"width": 33,
-						"bgImage": "https://virtuallysrilanka.com/wp-content/uploads/2018/11/phone-2.jpg"
+						"width": 30,
+						"bgImage": "/media/20fda4f046ce-wifi-marketing-solutions.png"
 					},
 					{
-						"width": 33
+						"width": 40
 					}
 				]
 			},
 			{
 				"id": "a5d0ddc",
 				"anchor": "hardware",
+				"valign": "center",
 				"padding": "100px 0px 0px 0px",
 				"marginTop": "150px",
 				"marginBottom": "150px",
@@ -274,32 +291,33 @@
 				"paddingX": "10px",
 				"logos": [
 					{
-						"src": "https://virtuallysrilanka.com/wp-content/uploads/2017/09/6.png"
+						"src": "/media/46bb007a0b34-6.webp"
 					},
 					{
-						"src": "https://virtuallysrilanka.com/wp-content/uploads/2017/09/11.png"
+						"src": "/media/53487a74e7a5-11.webp"
 					},
 					{
-						"src": "https://virtuallysrilanka.com/wp-content/uploads/2017/09/1.png"
+						"src": "/media/51677681848a-1.webp"
 					},
 					{
-						"src": "https://virtuallysrilanka.com/wp-content/uploads/2017/09/10.png"
+						"src": "/media/fda0dab2e2e8-10.webp"
 					},
 					{
-						"src": "https://virtuallysrilanka.com/wp-content/uploads/2017/09/9.png"
+						"src": "/media/f3c29fe12280-9.webp"
 					},
 					{
-						"src": "https://virtuallysrilanka.com/wp-content/uploads/2017/09/2.png"
+						"src": "/media/595e3b1839e8-2.webp"
 					},
 					{
-						"src": "https://virtuallysrilanka.com/wp-content/uploads/2017/09/4.png"
+						"src": "/media/f1ff2bfc647b-4.webp"
 					}
 				]
 			},
 			{
 				"id": "ccdbf50",
 				"anchor": "contact",
-				"bgImage": "https://virtuallysrilanka.com/wp-content/uploads/2018/11/contact-us.jpg",
+				"valign": "center",
+				"bgImage": "/media/3e09357eb34e-contact-us.webp",
 				"measure": "1140px",
 				"paddingX": "10px"
 			}
@@ -379,7 +397,7 @@
 		"builder": "elementor",
 		"chrome": {
 			"logo": {
-				"src": "https://virtuallysrilanka.com/wp-content/uploads/2019/01/VJ-Sri-Lanka-Logo-V5-wht-gry-new.svg",
+				"src": "/media/dd063ef4c4aa-vj-sri-lanka-logo-v5-wht-gry-new.svg",
 				"alt": "Virtually Sri Lanka"
 			},
 			"nav": [
@@ -430,12 +448,12 @@
 				}
 			],
 			"footerLogo": {
-				"src": "https://virtuallysrilanka.com/wp-content/uploads/2019/01/VJ-Sri-Lanka-Logo-V5-outline.svg",
+				"src": "/media/a9c5e1d30463-vj-sri-lanka-logo-v5-outline.svg",
 				"alt": ""
 			},
-			"favicon": "https://virtuallysrilanka.com/wp-content/uploads/2019/01/cropped-fav-icon-vj-sri-linka-3-32x32.png",
-			"iconCss": "https://virtuallysrilanka.com/wp-content/plugins/elementor/assets/lib/eicons/css/elementor-icons.min.css?ver=5.54.0",
-			"socialIconCss": "https://virtuallysrilanka.com/wp-content/plugins/elementor/assets/lib/font-awesome/css/fontawesome.min.css?ver=5.15.3",
+			"favicon": "/media/4da00e8e0f60-cropped-fav-icon-vj-sri-linka-3-32x32.png",
+			"iconCss": "/media/a80cbbe52033-elementor-icons-min.css",
+			"socialIconCss": "/media/2cce1cb226ae-fontawesome-min.css",
 			"chromeSize": "14px",
 			"geometry": {
 				"wide": {
@@ -778,7 +796,7 @@
 						"share": 0.98
 					}
 				],
-				"image": "url(\"https://virtuallysrilanka.com/wp-content/uploads/2018/11/social-login.jpg\")"
+				"image": "url(\"/media/e8e8b7426ee1-social-login.webp\")"
 			},
 			"band:features": {
 				"background": "transparent",
@@ -827,7 +845,7 @@
 						"share": 1
 					}
 				],
-				"image": "url(\"https://virtuallysrilanka.com/wp-content/uploads/2018/11/contact-us.jpg\")"
+				"image": "url(\"/media/3e09357eb34e-contact-us.webp\")"
 			}
 		},
 		"dark": {
@@ -896,7 +914,7 @@
 						"share": 0.98
 					}
 				],
-				"image": "url(\"https://virtuallysrilanka.com/wp-content/uploads/2018/11/social-login.jpg\")"
+				"image": "url(\"/media/e8e8b7426ee1-social-login.webp\")"
 			},
 			"band:features": {
 				"background": "transparent",
@@ -945,7 +963,7 @@
 						"share": 1
 					}
 				],
-				"image": "url(\"https://virtuallysrilanka.com/wp-content/uploads/2018/11/contact-us.jpg\")"
+				"image": "url(\"/media/3e09357eb34e-contact-us.webp\")"
 			}
 		}
 	},

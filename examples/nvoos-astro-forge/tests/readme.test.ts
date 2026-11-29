@@ -40,7 +40,7 @@ const base = ( overrides: Partial< ReadmeInput > = {} ): ReadmeInput => ( {
 	tokens: { ink: '#111111', surface: '#ffffff' },
 	concept: 'Sharp, high-contrast trade brand.',
 	analysedAt: '2026-11-08T12:20:00.000Z',
-	audit: { pairs: [ pair(), pair( { token: 'muted' } ) ], failures: [], unparsed: [] },
+	audit: { pairs: [ pair(), pair( { token: 'muted' } ) ], failures: [], unparsed: [], missing: [] },
 	...overrides,
 } );
 
@@ -110,7 +110,7 @@ describe( 'composeSiteReadme — facts and design', () => {
 
 	it( 'lists failing pairs in a table when the audit has failures', () => {
 		const failing = pair( { label: 'muted on surface', pass: false, ratio: 3.3 } );
-		const audit = { pairs: [ pair(), failing ], failures: [ failing ], unparsed: [] };
+		const audit = { pairs: [ pair(), failing ], failures: [ failing ], unparsed: [], missing: [] };
 		const readme = composeSiteReadme( base( { audit } ) );
 		expect( readme ).toContain( '**1/2** token pairs meet WCAG 2.2' );
 		expect( readme ).toContain( '| muted on surface | light | 3.30 | 4.5:1 |' );
