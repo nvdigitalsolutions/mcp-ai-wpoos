@@ -118,9 +118,9 @@ function pwrg_split_args( array $tokens ): array {
 	foreach ( $tokens as $t ) {
 		if ( ! is_array( $t ) ) {
 			if ( '(' === $t || '[' === $t || '{' === $t ) {
-				$depth++;
+				++$depth;
 			} elseif ( ')' === $t || ']' === $t || '}' === $t ) {
-				$depth--;
+				--$depth;
 			} elseif ( ',' === $t && 0 === $depth ) {
 				$args[] = $cur;
 				$cur    = array();
@@ -192,7 +192,7 @@ foreach ( $scan_roots as $scan_root ) {
 
 			$j = $i + 1;
 			while ( $j < $count && is_array( $tokens[ $j ] ) && T_WHITESPACE === $tokens[ $j ][0] ) {
-				$j++;
+				++$j;
 			}
 			if ( $j >= $count || '(' !== $tokens[ $j ] ) {
 				continue;
@@ -209,7 +209,7 @@ foreach ( $scan_roots as $scan_root ) {
 					continue;
 				}
 				if ( '(' === $t ) {
-					$depth++;
+					++$depth;
 					if ( 1 === $depth ) {
 						continue;
 					}
@@ -217,7 +217,7 @@ foreach ( $scan_roots as $scan_root ) {
 					continue;
 				}
 				if ( ')' === $t ) {
-					$depth--;
+					--$depth;
 					if ( 0 === $depth ) {
 						break;
 					}
@@ -231,7 +231,7 @@ foreach ( $scan_roots as $scan_root ) {
 			if ( count( $args ) < 3 ) {
 				continue;
 			}
-			$arg2 = $args[2];
+			$arg2      = $args[2];
 			$is_public = false;
 			$verbs     = array();
 			foreach ( $arg2 as $t ) {
@@ -246,9 +246,9 @@ foreach ( $scan_roots as $scan_root ) {
 				continue; // Read-only public route, or a permission-checked write route.
 			}
 
-			$ns   = pwrg_render( $args[0], $consts );
+			$ns         = pwrg_render( $args[0], $consts );
 			$route_path = pwrg_render( $args[1], $consts );
-			$full = '/' . trim( preg_replace( '#/+#', '/', '/' . trim( $ns, '/' ) . '/' . trim( $route_path, '/' ) ), '/' );
+			$full       = '/' . trim( preg_replace( '#/+#', '/', '/' . trim( $ns, '/' ) . '/' . trim( $route_path, '/' ) ), '/' );
 
 			$relative = ltrim( str_replace( $root, '', $file_path ), '/\\' );
 			foreach ( array_unique( $verbs ) as $verb ) {
