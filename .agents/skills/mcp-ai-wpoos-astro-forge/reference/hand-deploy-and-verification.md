@@ -74,6 +74,25 @@ set, suspect load order before suspecting a bug.
 
 Cache-bust the URL (`?v=<buildid>`) on every navigation.
 
+**`document.scrollWidth` is not a scroll test.** A wide element inside an
+`overflow-x: auto` region still reports a page `scrollWidth` bigger than the
+viewport, so the number looks like a layout bug when there is none. Ask the
+question the user asks:
+
+```js
+window.scrollTo( 500, 0 );
+const pageMoves = window.scrollX > 0;    // must be FALSE
+box.scrollLeft = 200;
+const regionMoves = box.scrollLeft > 0;  // must be TRUE
+```
+
+On eca.directory's calendar a `<section>` with `overflow-x: auto` did **not**
+contain its table, so the document reported 681px on a 390px viewport. The fix
+was an explicit wrapper (`role="region" tabindex="0"`, which also makes it
+keyboard-scrollable per WCAG 2.1.1). But run the scroll test FIRST: the first
+probe said "overflowing" while the page could not actually be scrolled, and the
+`scrollWidth` figure was the only thing wrong.
+
 ## 3. Diagnosing a rule that "should" apply
 
 Order of elimination — this sequence found the real causes twice:
@@ -124,6 +143,26 @@ ink was chosen for the *band* surface while the element renders on a darker card
   Redirect to a file or echo immediately.
 - **`/tmp` is `F:\tmp`** for Node on this box — use repo-relative `tmp/`.
 - **Shared worktree is dirty.** Never `git add -A`; stage explicit paths.
+- **A backtick inside a comment inside a generator's template literal closes it.**
+  `lib/eca-ui.ts` emits whole `.astro` files from a template literal, so a comment
+  containing a backtick (for example `` ?view=week `` between backticks) ends the
+  literal mid-sentence and the compiler reports "Unexpected token" tens of lines
+  later. The same applies to an interpolation opener. Keep generated-source
+  comments free of backticks, or escape them.
+- **`NVOOS_TARGET_SITE=''` breaks the media proxy.** Emptying it to stop the
+  publication gate from polling also stops `/media/…` resolving, so the header
+  logo renders as a broken image and looks like a real regression. Keep the CMS
+  origin set and force the gate off in `gate.generated.json` instead
+  (`mode: "off"`, `managed.enabled: false`) when reproducing locally.
+- **Splicing a big generated block:** `edit_file` on a 100-line template literal
+  is fragile — one unmatched indentation and the batch aborts. Splice by marker
+  in a tiny script instead:
+
+  ```js
+  const a = src.indexOf('function calendarPage(): string {');
+  const b = src.indexOf('function timetablePage(): string {');
+  src = src.slice(0, a) + fn + src.slice(b);
+  ```
 
 ## 6. PR flow when the repo merges fast
 
@@ -316,6 +355,25 @@ minimal holding pages (`/coming-soon/`, `/maintenance/`), which carry no skip
 link because they are one band and no nav. That is an accurate description of
 those documents, not a defect.
 
+**Auditing an SSR build.** The gate only sees what is on disk, and a managed
+build keeps almost nothing there. For an on-demand site run the same audit
+against the RENDERED pages — browser-free, because `auditPageHtml` is pure:
+
+```js
+import { auditA11yPages } from './lib/a11y-audit.ts';
+const pages = [];
+for ( const url of [ '/', '/about-us/', '/contact-us/', '/calendar/' ] ) {
+	const response = await fetch( base + url );
+	pages.push( { path: new URL( url, base ).pathname, html: await response.text() } );
+}
+const report = auditA11yPages( pages );
+```
+
+That is how ECA's calendar was checked: five URL variants (two with invalid
+filters, to prove the fallback) returned 0 errors and 0 warnings. A `--a11y-url`
+flag on `verify` would fold this into CI; it is not wired yet, so an SSR site's
+real pages are audited by hand until then.
+
 ## 11. Scoping dead CMS routes out of a forged site
 
 A school's CMS carries pages that are not its content: Elementor demo pages,
@@ -369,3 +427,45 @@ the order inside `server.js` is **gate → redirects → statics → Astro**:
 - a missing or malformed map is a console warning, never a boot failure.
 
 So if you scope a route out, give it a row, and it will 301 on both tiers.
+
+## 12. Density is a measurable defect, not a taste
+
+The ECA term calendar listed every activity in every cell of a month grid:
+**645 links across 147 cells**, 13 in the busiest, **8,975 px** on a desktop and
+**17,611 px** on a phone. Nothing was *wrong* — and no gate could see it, because
+every gate asks "is this fact present?", never "how much is a reader expected to
+get through?".
+
+Measure it before redesigning, and again after:
+
+```js
+{
+  links: document.querySelectorAll('a').length,
+  tableLinks: document.querySelectorAll('table a').length,
+  maxPerCell: Math.max(...[...document.querySelectorAll('td')].map(td => td.querySelectorAll('a').length)),
+  height: document.documentElement.scrollHeight,
+}
+```
+
+Before → after: 8,975 → **2,436 px** desktop, 17,611 → **2,872 px** mobile,
+645 → **0** links in the grid.
+
+**The pattern that generalises**
+
+- **A recurring schedule is not an events calendar.** Listing every occurrence
+  repeats the same 105 titles in every week of the term. Aggregate on the
+  dimension that is stable (weekday × time band) and put a *count* on the dates.
+- **Split overview from reading.** One view answers "how busy is this day, and
+  where do the closures fall"; another answers "what is on". A single grid asked
+  to do both is what produced the wall.
+- **Put view and filter state in the URL** (`?view=week&stage=…&type=…`). It is
+  shareable, back-button-correct, needs no JavaScript, and behaves identically on
+  a static build and an SSR one. Fall back on an unknown value rather than
+  rendering an empty page.
+- **Collapse the long tail.** ECA's 57 day-less activities were a second wall
+  under the first; `<details>` keeps them one click away instead of 57 rows down.
+- **Never drop a record because a fact is missing.** Requiring a band id rendered
+  the week table **empty** while the lede claimed 105 activities. Give the unknown
+  a row ("Time not published") and a collapsible list ("Day not published"). An
+  honest gap beats a silent one — and `105 activities` next to an empty table is
+  exactly the kind of contradiction a reader reports as "the site is broken".
