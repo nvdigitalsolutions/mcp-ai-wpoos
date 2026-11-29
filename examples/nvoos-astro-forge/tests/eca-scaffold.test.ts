@@ -421,6 +421,44 @@ describe( 'the committed ECA profile', () => {
 		expect( withoutPhoto?.content ).toContain( 'const contactPhoto = "";' );
 	} );
 
+	it( 'renders the calendar as counts, not a wall of links', async () => {
+		// The month grid used to list every activity in every cell: 645 links across
+		// 147 cells, 13 in the busiest, 17,611px tall on a phone. A cell now carries
+		// a COUNT, and the week table is where the activities are read.
+		const calendar = ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' );
+		const content = calendar?.content ?? '';
+		expect( content ).toContain( 'eca-cal--compact' );
+		expect( content ).toContain( 'eca-cal__count' );
+		// The old per-occurrence loop is what produced the density.
+		expect( content ).not.toContain( 'cell.entry.items.map' );
+	} );
+
+	it( 'keeps the calendar view and filters in the URL, so no JS is needed', async () => {
+		const content =
+			ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' )?.content ?? '';
+		// Sharing `?view=week&stage=junior-school` must reproduce the view.
+		expect( content ).toContain( "params.get( 'view' )" );
+		expect( content ).toContain( 'method="get"' );
+		expect( content ).toContain( 'aria-current' );
+		// An unknown value falls back rather than emptying the page.
+		expect( content ).toContain( 'STAGES.some' );
+		expect( content ).toContain( 'TYPES.includes' );
+	} );
+
+	it( 'shows activities the source never placed on a day or a band', async () => {
+		// Requiring a band id silently dropped every activity whose start time the
+		// CMS had not published, which on eca.directory is most of them — the table
+		// rendered empty while claiming 105 activities loaded.
+		const content =
+			ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' )?.content ?? '';
+		expect( content ).toContain( 'Time not published' );
+		expect( content ).toContain( "row.id === '__unknown'" );
+		expect( content ).toContain( 'Day not published' );
+		// The wide table is a keyboard-scrollable region, not a bare overflow box.
+		expect( content ).toContain( 'role="region"' );
+		expect( content ).toContain( 'tabindex="0"' );
+	} );
+
 	it( 'pins the header', async () => {
 		const profile = await load();
 		expect( profile.stickyHeader?.sticky ).toBe( true );

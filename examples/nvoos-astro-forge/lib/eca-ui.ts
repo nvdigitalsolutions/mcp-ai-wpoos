@@ -495,6 +495,57 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 .eca-cal td a:hover { color: var(--forge-accent); text-decoration: underline; }
 .eca-cal .eca-closed { background: var(--forge-surface-alt); color: var(--forge-muted); font-style: italic; }
 .eca-cal .eca-outside { border-bottom-color: transparent; }
+
+/* --- calendar views -------------------------------------------------------
+   The month grid states the SHAPE of the term (how busy a day is, where the
+   closures fall); the week table is the reading view. Splitting the two is what
+   removed 645 links from a single page. */
+.eca-viewtabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: var(--forge-space-sm) 0 0; }
+.eca-viewtabs a {
+	padding: 0.4rem 1rem; border: 1px solid var(--forge-line); border-radius: 999px;
+	color: var(--forge-ink); text-decoration: none; font-size: 0.9rem; font-weight: 600;
+}
+.eca-viewtabs a:hover { border-color: var(--forge-ink); }
+.eca-viewtabs a[aria-current='page'] { background: var(--forge-ink); border-color: var(--forge-ink); color: var(--forge-surface); }
+
+.eca-filters { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: var(--forge-space) 0 var(--forge-space-sm); }
+.eca-filters label { display: grid; gap: 0.2rem; font-size: 0.8rem; color: var(--forge-ink); }
+.eca-filters label > span { font-weight: 600; }
+.eca-filters select {
+	font: inherit; padding: 0.35rem 0.5rem; min-width: 11rem;
+	border: 1px solid var(--forge-line); border-radius: var(--forge-radius-sm);
+	background: var(--forge-surface); color: var(--forge-ink);
+}
+.eca-filters .eca-cta { padding: 0.5rem 1.1rem; }
+
+/* A month cell carries a COUNT, never a list of links. */
+.eca-cal--compact td { height: auto; min-height: 3rem; }
+.eca-cal__count { display: block; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--forge-ink); }
+.eca-cal__none { display: block; color: var(--forge-line); }
+
+/* The week is the reading view, so its cells may breathe. */
+.eca-week { margin-top: var(--forge-space); }
+.eca-week td { height: auto; }
+.eca-week li { margin-bottom: 0.25rem; }
+.eca-week__time { color: var(--forge-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Eight columns cannot fit a phone. Scroll the table rather than reflow it: the
+   table semantics are what makes it navigable, and a scroll REGION is honest —
+   and keyboard-scrollable, which a bare overflow box is not (WCAG 2.1.1). */
+.eca-week__scroll { overflow-x: auto; }
+.eca-week__scroll:focus-visible { outline: 2px solid var(--forge-accent); outline-offset: 2px; }
+
+@media (max-width: 48rem) {
+	.eca-week__scroll .eca-cal { min-width: 44rem; }
+	/* The selects carried an 11rem floor, which pushed the whole DOCUMENT wider
+	   than a phone (681px on a 390px viewport) instead of just the table. */
+	.eca-filters { flex-direction: column; align-items: stretch; }
+	.eca-filters select { min-width: 0; width: 100%; }
+	.eca-filters .eca-cta { text-align: center; }
+}
+
+.eca-week__undated { margin-top: var(--forge-space); }
+.eca-week__undated summary { cursor: pointer; font-weight: 600; }
 .eca-term th { width: 12rem; text-align: left; border-bottom: 1px solid var(--forge-line); padding: 0.4rem 0; }
 .eca-term td { height: auto; }
 
@@ -1886,18 +1937,110 @@ export const GET: APIRoute = ( { props, url, site } ) => {
 
 function calendarPage(): string {
 	return `---
-// /calendar/ — the term as month grids.
+// /calendar/ — the shape of the term, and the week it repeats.
 //
-// Server-rendered tables, no island: the dates are fixed at build time, and a
-// real <table> with a <caption> is navigable by a screen reader in a way a
-// div grid of dates never is.
+// A month grid that lists EVERY activity in EVERY cell is not an overview. On
+// eca.directory it rendered 645 links across 147 cells — 13 in the busiest —
+// 8,975px tall on a desktop and 17,611px on a phone, because the programme
+// recurs weekly and the same 105 titles repeated in every week. The grid now
+// answers "how busy is this day, and where are the closures"; the week table is
+// where you actually read what is on.
+//
+// View and filters are URL state (?view=week&stage=…&type=…). That is shareable,
+// survives the back button, needs no JavaScript, and behaves identically on a
+// static build and an SSR one. Real <table>s with <caption> and scoped headers:
+// a div grid of dates cannot be navigated by a screen reader, and cannot print.
 import Base from '../../layouts/Base.astro';
 import '../../styles/eca.css';
-import { termCalendar } from '../../lib/eca-site.ts';
+import { loadActivities, stageLabel, termCalendar } from '../../lib/eca-site.ts';
+import { ecaConfig } from '../../lib/eca.generated.ts';
 import { formatClock, formatDate } from '../../forge/eca.ts';
+import type { EcaRecord } from '../../forge/eca.ts';
 
 const data = await termCalendar();
-const HEAD = [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ];
+const records = await loadActivities();
+
+const DAYS = ecaConfig.days ?? [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ];
+const BANDS = ecaConfig.timeBands ?? [];
+const STAGES = ecaConfig.stages ?? [];
+
+// URL state. An unknown or stale value falls back to the unfiltered view rather
+// than an empty page — a hand-edited link should still show a calendar.
+const params = Astro.url.searchParams;
+const view = params.get( 'view' ) === 'week' ? 'week' : 'month';
+const requestedStage = params.get( 'stage' ) ?? 'all';
+const stage = STAGES.some( ( entry ) => entry.id === requestedStage ) ? requestedStage : 'all';
+const TYPES = [ ...new Set( records.map( ( record ) => record.type ).filter( ( type ): type is string => Boolean( type ) ) ) ].sort();
+const requestedType = params.get( 'type' ) ?? 'all';
+const type = TYPES.includes( requestedType ) ? requestedType : 'all';
+
+const matches = ( record: EcaRecord ): boolean =>
+	( stage === 'all' || record.stages.includes( stage ) ) && ( type === 'all' || record.type === type );
+
+const byId = new Map( records.map( ( record ) => [ record.id, record ] ) );
+const shown = records.filter( matches );
+
+// Rows are the configured time bands PLUS a home for records whose start time the
+// source never published. Requiring a band id dropped every such activity on the
+// floor — and while the CMS meta is incomplete that is most of them, so the table
+// rendered empty (2026-11-30).
+const BAND_ROWS = [
+	...BANDS.map( ( band ) => ( { id: band.id, label: band.label } ) ),
+	{ id: '__unknown', label: 'Time not published' },
+];
+
+// One row per time band, one column per day. A recurring programme means this is
+// one row per ACTIVITY, not one per occurrence — the reason it stays readable.
+const weekColumns = DAYS.map( ( day ) => ( {
+	day,
+	cells: BAND_ROWS.map( ( row ) => ( {
+		band: row.id,
+		items: shown
+			.filter(
+				( record ) =>
+					record.schedule.days.includes( day ) &&
+					( row.id === '__unknown' ? ! record.schedule.timeOfDay : record.schedule.timeOfDay === row.id )
+			)
+			.sort( ( a, b ) => ( a.schedule.startMinutes ?? 0 ) - ( b.schedule.startMinutes ?? 0 ) ),
+	} ) ),
+} ) );
+
+// Keep the timetable shape but never print a row that says nothing. When NOTHING
+// is placed, fall back to the full grid so the header still explains the shape.
+const weekRows = ( () => {
+	const withItems = BAND_ROWS.map( ( row, index ) => ( { ...row, index } ) ).filter( ( row ) =>
+		weekColumns.some( ( column ) => column.cells[ row.index ].items.length > 0 )
+	);
+	return withItems.length > 0 ? withItems : BAND_ROWS.map( ( row, index ) => ( { ...row, index } ) );
+} )();
+
+// A record with no day cannot be placed on a grid. Show it rather than drop it.
+const undated = shown.filter( ( record ) => record.schedule.days.length === 0 );
+
+// The count per day, joined back to the record so the filters apply to it too.
+// Closures survive: a closed day is the reason a date looks empty.
+const months = ( data?.months ?? [] ).map( ( month ) => ( {
+	label: month.label,
+	weeks: month.weeks.map( ( week ) =>
+		week.map( ( cell ) => {
+			const kept = ( cell.entry?.items ?? [] ).filter( ( item ) => {
+				const record = byId.get( item.id );
+				return record ? matches( record ) : false;
+			} );
+			return { date: cell.date, closure: cell.entry?.closure ?? null, count: kept.length };
+		} )
+	),
+} ) );
+
+const CALENDAR_PATH = '/calendar/';
+const viewHref = ( next: string, keepFilters = true ): string => {
+	const query = new URLSearchParams();
+	query.set( 'view', next );
+	if ( keepFilters && stage !== 'all' ) query.set( 'stage', stage );
+	if ( keepFilters && type !== 'all' ) query.set( 'type', type );
+	return CALENDAR_PATH + '?' + query.toString();
+};
+
 const description = data ? 'Every ' + data.term.label + ' activity date, week by week.' : 'Term calendar';
 ---
 
@@ -1914,48 +2057,138 @@ const description = data ? 'Every ' + data.term.label + ' activity date, week by
 				<p class="eca-lede">
 					{ data.term.label } · activities begin <time datetime={ data.term.start }>{ formatDate( data.term.start ) }</time>
 					{ data.term.end && <> · last day <time datetime={ data.term.end }>{ formatDate( data.term.end ) }</time></> }
+					{ ' · ' }{ shown.length } of { records.length } activities
 				</p>
 
-				{ data.months.map( ( month ) => (
-					<section class="eca-month">
-						<table class="eca-cal">
-							<caption>{ month.label }</caption>
-							<thead>
-								<tr>
-									{ HEAD.map( ( day ) => (
-										<th scope="col" abbr={ day }>{ day.slice( 0, 3 ) }<span class="eca-sr"> { day }</span></th>
-									) ) }
-								</tr>
-							</thead>
-							<tbody>
-								{ month.weeks.map( ( week ) => (
+				<nav class="eca-viewtabs" aria-label="Calendar view">
+					<a href={ viewHref( 'month' ) } aria-current={ view === 'month' ? 'page' : undefined }>Month</a>
+					<a href={ viewHref( 'week' ) } aria-current={ view === 'week' ? 'page' : undefined }>Week</a>
+				</nav>
+
+				<form class="eca-filters" method="get" action={ CALENDAR_PATH } aria-label="Filter the calendar">
+					<input type="hidden" name="view" value={ view } />
+					<label>
+						<span>School</span>
+						<select name="stage">
+							<option value="all" selected={ stage === 'all' }>All stages</option>
+							{ STAGES.map( ( entry ) => (
+								<option value={ entry.id } selected={ stage === entry.id }>{ entry.label }</option>
+							) ) }
+						</select>
+					</label>
+					<label>
+						<span>Type</span>
+						<select name="type">
+							<option value="all" selected={ type === 'all' }>All types</option>
+							{ TYPES.map( ( entry ) => (
+								<option value={ entry } selected={ type === entry }>{ entry }</option>
+							) ) }
+						</select>
+					</label>
+					<button class="eca-cta" type="submit">Apply filters</button>
+					{ ( stage !== 'all' || type !== 'all' ) && (
+						<a class="eca-cta eca-cta--ghost" href={ viewHref( view, false ) }>Clear</a>
+					) }
+				</form>
+
+				{ view === 'month' ? (
+					months.map( ( month ) => (
+						<section class="eca-month">
+							<table class="eca-cal eca-cal--compact">
+								<caption>{ month.label }</caption>
+								<thead>
 									<tr>
-										{ week.map( ( cell ) => (
-											<td class={ cell.date === null ? 'eca-outside' : cell.entry?.closure ? 'eca-closed' : undefined }>
-												{ cell.date && (
-													<>
-														<time datetime={ cell.date }>{ Number( cell.date.slice( 8 ) ) }</time>
-														{ cell.entry?.closure && <em>{ cell.entry.closure }</em> }
-														{ cell.entry && cell.entry.items.length > 0 && (
-															<ul>
-																{ cell.entry.items.map( ( item ) => (
-																	<li>
-																		<a href={ item.url }>{ item.title }</a>
-																		{ item.start && <span> { formatClock( item.start ) }</span> }
-																	</li>
-																) ) }
-															</ul>
-														) }
-													</>
-												) }
-											</td>
+										{ DAYS.map( ( day ) => (
+											<th scope="col" abbr={ day }>{ day.slice( 0, 3 ) }<span class="eca-sr"> { day }</span></th>
 										) ) }
 									</tr>
-								) ) }
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{ month.weeks.map( ( week ) => (
+										<tr>
+											{ week.map( ( cell ) => (
+												<td class={ cell.date === null ? 'eca-outside' : cell.closure ? 'eca-closed' : undefined }>
+													{ cell.date && (
+														<>
+															<time datetime={ cell.date }>{ Number( cell.date.slice( 8 ) ) }</time>
+															{ cell.closure ? (
+																<em>{ cell.closure }</em>
+															) : cell.count > 0 ? (
+																<span class="eca-cal__count">
+																	{ cell.count }<span class="eca-sr"> activities</span>
+																</span>
+															) : (
+																<span class="eca-cal__none" aria-hidden="true">—</span>
+															) }
+														</>
+													) }
+												</td>
+											) ) }
+										</tr>
+									) ) }
+								</tbody>
+							</table>
+						</section>
+					) )
+				) : (
+					<section class="eca-week">
+						<div class="eca-week__scroll" role="region" aria-label="Weekly timetable" tabindex="0">
+							<table class="eca-cal">
+								<caption>
+									{ data.term.label }, a typical week
+									{ stage !== 'all' ? ' · ' + stageLabel( stage ) : '' }
+									{ type !== 'all' ? ' · ' + type : '' }
+								</caption>
+								<thead>
+									<tr>
+										<th scope="col">Time</th>
+										{ DAYS.map( ( day ) => (
+											<th scope="col" abbr={ day }>{ day.slice( 0, 3 ) }<span class="eca-sr"> { day }</span></th>
+										) ) }
+									</tr>
+								</thead>
+								<tbody>
+									{ weekRows.map( ( row ) => (
+										<tr>
+											<th scope="row">{ row.label }</th>
+											{ weekColumns.map( ( column ) => (
+												<td>
+													{ column.cells[ row.index ].items.length > 0 && (
+														<ul>
+															{ column.cells[ row.index ].items.map( ( record ) => (
+																<li>
+																	<a href={ record.url }>{ record.title }</a>
+																	{ record.schedule.start && <span class="eca-week__time"> { formatClock( record.schedule.start ) }</span> }
+																</li>
+															) ) }
+														</ul>
+													) }
+												</td>
+											) ) }
+										</tr>
+									) ) }
+								</tbody>
+							</table>
+						</div>
+						{ undated.length > 0 && (
+							<details class="eca-week__undated">
+								<summary>Day not published ({ undated.length })</summary>
+								<p class="eca-count">
+									The source has no day for these activities, so they cannot sit on the grid. They are
+									listed here rather than left out.
+								</p>
+								<ul class="eca-link-list">
+									{ undated.map( ( record ) => (
+										<li><a href={ record.url }>{ record.title }</a></li>
+									) ) }
+								</ul>
+							</details>
+						) }
+						<p class="eca-count">
+							{ shown.length } activities run weekly in this term. A date-by-date view is in Month.
+						</p>
 					</section>
-				) ) }
+				) }
 			</>
 		) : (
 			<p class="eca-empty">No term is configured yet, so there is no calendar to show.</p>
