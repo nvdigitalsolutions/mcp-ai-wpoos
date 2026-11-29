@@ -143,6 +143,17 @@ export function loadActivities(): Promise< EcaRecord[] > {
 				} )
 				.filter( ( record ) => record.status === 'active' );
 
+			// A build without an Application Password gets the public REST payload,
+			// where the ECA facts live in protected meta: type, day, capacity and
+			// price all come back empty. Say so once rather than shipping a
+			// catalogue that silently lost its facets.
+			const withoutMeta = records.filter( ( record ) => ! record.type && record.schedule.days.length === 0 ).length;
+			if ( withoutMeta > 0 ) {
+				console.warn(
+					'[eca] ' + withoutMeta + ' activity(ies) loaded without protected meta (type/day) — set WP_APPLICATION_USER and WP_APPLICATION_PASSWORD for the full facts.',
+				);
+			}
+
 			return records.sort( ( a, b ) => {
 				const dayA = a.schedule.day ? DAY_ORDER.indexOf( a.schedule.day ) : 99;
 				const dayB = b.schedule.day ? DAY_ORDER.indexOf( b.schedule.day ) : 99;

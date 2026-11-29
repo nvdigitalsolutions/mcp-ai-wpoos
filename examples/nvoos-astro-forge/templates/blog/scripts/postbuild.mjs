@@ -414,6 +414,39 @@ try {
 	writeFileSync(targetPath, `${notes.join('\n')}\n\n${lines.join('\n')}\n`, 'utf8');
 	const projectedNote = projected > 0 ? ` (${projected} projected)` : '';
 	console.log(`[forge-postbuild] wrote ${lines.length} redirect(s) to ${targetPath}${projectedNote}.`);
+
+	// Every internal redirect must land on a document the build actually
+	// emits. A 301 to a route shape nobody built is a 301 to a 404 — exactly
+	// what a duplicated CPT alias produced before the canonical route was
+	// fixed. Patterns (`*`, `:param`) and external targets are the host's
+	// business and are skipped.
+	const builtDoc = (target) => {
+		if (!target.startsWith('/') || target.includes('*') || target.includes(':')) return true;
+		const clean = target.split(/[?#]/)[0].replace(/\/+$/, '');
+		const roots = [distDir, resolve(distDir, 'client')];
+		if (clean === '') return roots.some((root) => existsSync(resolve(root, 'index.html')));
+		const rel = clean.replace(/^\//, '');
+		return roots.some((root) => existsSync(resolve(root, rel, 'index.html')) || existsSync(resolve(root, rel)));
+	};
+
+	const broken = [];
+	for (const line of lines) {
+		const [from, to, code] = line.split('\t');
+		if (Number(code) >= 400 || !to) continue;
+		if (from === to) continue; // identity rules are a no-op, not a broken target
+		if (!builtDoc(to)) broken.push(`${from} -> ${to}`);
+	}
+
+	if (broken.length > 0) {
+		const sample = broken.slice(0, 5).join('\n  ');
+		if (process.env.NVOOS_FORGE_ALLOW_BROKEN_REDIRECTS === '1') {
+			console.warn(`[forge-postbuild] ${broken.length} redirect target(s) missing from the build (allowed by NVOOS_FORGE_ALLOW_BROKEN_REDIRECTS):\n  ${sample}`);
+		} else {
+			throw new Error(
+				`${broken.length} redirect target(s) are not in the build (a 301 to a 404):\n  ${sample}\nSet NVOOS_FORGE_ALLOW_BROKEN_REDIRECTS=1 only if the host resolves them another way.`
+			);
+		}
+	}
 } catch (error) {
 	console.error(`[forge-postbuild] failed: ${error instanceof Error ? error.message : error}`);
 	process.exit(1);
