@@ -69,6 +69,54 @@ spl_autoload_register(
 	}
 );
 
+/**
+ * Directories the shared nvoos/forms-core package may live in.
+ *
+ * The built artefact ships the package under vendor/ (a wp.org install cannot
+ * run Composer). A source checkout keeps it at lib/forms-core beside plugins/,
+ * and that fallback is registered only when composer.json is present — which a
+ * source checkout has and a built artefact does not.
+ *
+ * @return string[]
+ */
+function nvoos_forge_bridge_forms_core_roots() {
+	$roots = array( NVOOS_FORGE_BRIDGE_PATH . 'vendor/nvoos/forms-core/src/' );
+
+	if ( is_readable( NVOOS_FORGE_BRIDGE_PATH . 'composer.json' ) ) {
+		$roots[] = dirname( NVOOS_FORGE_BRIDGE_PATH, 2 ) . '/lib/forms-core/src/';
+	}
+
+	return $roots;
+}
+
+/**
+ * Autoload Nvoos\FormsCore\* from the bundled package.
+ *
+ * Registered separately from the plugin autoloader because the package is a
+ * different vendor namespace with a different layout. Nothing resolves if the
+ * package is absent, so an install that predates it keeps working.
+ *
+ * @param string $fqcn Fully-qualified class name.
+ * @return void
+ */
+spl_autoload_register(
+	function ( $fqcn ) {
+		$prefix = 'Nvoos\\FormsCore\\';
+		if ( 0 !== strpos( $fqcn, $prefix ) ) {
+			return;
+		}
+
+		$relative = str_replace( '\\', '/', substr( $fqcn, strlen( $prefix ) ) ) . '.php';
+
+		foreach ( nvoos_forge_bridge_forms_core_roots() as $root ) {
+			if ( is_readable( $root . $relative ) ) {
+				require_once $root . $relative;
+				return;
+			}
+		}
+	}
+);
+
 // Boot on plugins_loaded — idempotent and safe when the file is loaded late
 // (the bundle/fleet loaders can include plugins after init already fired).
 add_action( 'plugins_loaded', array( 'NvoosForgeBridge\\Plugin', 'init' ) );
