@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+#
+# git commit-msg hook -- rejects placeholder git identities.
+#
+# Installed by `bash bin/install-git-hooks.sh`, which points
+# core.hooksPath at this directory. The check itself lives in
+# bin/check-commit-identity.sh so the same rules run here, in CI, and from
+# `composer run quality:commit-identity`.
+#
+# Deliberate trade-off: an identity problem blocks the commit (that is the
+# point), but a failure of the checker *itself* only warns. A broken hook
+# must never stop the team from committing; the CI gate in
+# .github/workflows/commit-identity.yml is the authoritative check.
+
+set -u
+
+ROOT_DIR="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+	echo "commit-msg: not inside a git work tree; skipping identity check." >&2
+	exit 0
+}
+
+CHECKER="$ROOT_DIR/bin/check-commit-identity.sh"
+if [ ! -f "$CHECKER" ]; then
+	echo "commit-msg: $CHECKER not found; skipping identity check." >&2
+	exit 0
+fi
+
+MSG_FILE="${1:-}"
+if [ -z "$MSG_FILE" ]; then
+	echo "commit-msg: no message file passed; skipping identity check." >&2
+	exit 0
+fi
+
+# git passes the path relative to the repository root in most invocations,
+# but not all. Resolve it against the root when it is not reachable as given.
+if [ ! -f "$MSG_FILE" ] && [ -f "$ROOT_DIR/$MSG_FILE" ]; then
+	MSG_FILE="$ROOT_DIR/$MSG_FILE"
+fi
+
+bash "$CHECKER" --commit-msg "$MSG_FILE"
+status=$?
+
+if [ "$status" -eq 1 ]; then
+	exit 1
+fi
+
+if [ "$status" -ne 0 ]; then
+	echo "commit-msg: identity check could not run (exit $status); allowing the commit." >&2
+	echo "commit-msg: CI still rejects a placeholder identity, so check the PR." >&2
+fi
+
+exit 0
