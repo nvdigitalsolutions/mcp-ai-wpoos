@@ -2877,7 +2877,12 @@ async function runVerify( profileRef, options ) {
 	const bands = renderableBands( profile.design );
 	const positional =
 		profile.design?.bandSource === 'outline' || ( profile.design?.sections?.length ?? 0 ) === 0;
-	if ( indexHtml ) {
+	// A hand-designed front page has no measured outline to match: the forge
+	// replaces the very bands the gate would compare against, so every band past
+	// the hero reads as dropped and a correct build fails (eca.directory,
+	// 2026-11-29). The profile opts out explicitly rather than faking an outline.
+	const bandParity = profile.design?.bandParity !== false;
+	if ( indexHtml && bandParity ) {
 		const localizedMedia = await readLocalizedMedia( options.target );
 		const flow = verifyBandFlow( bands, indexHtml, localizedMedia );
 		if ( flow.dropped.length === 0 && flow.mismatched.length === 0 ) {
@@ -2938,6 +2943,10 @@ async function runVerify( profileRef, options ) {
 				record( 'bands', options.bandsWarn === true ? 'warn' : 'fail', `${ audit.summary.fail } of ${ audit.bands.length } band(s) failed` );
 			}
 		}
+	} else if ( indexHtml ) {
+		console.log( '\u2026 Band parity: skipped (design.bandParity is false — the front page is hand-designed).' );
+		record( 'band flow', 'skip', 'hand-designed front page' );
+		record( 'bands', 'skip', 'hand-designed front page' );
 	}
 	// Class coverage (report-only): every class name the rebuilt bands carry that
 	// no stylesheet rule reaches — the inert-class inventory. The sanitizer keeps
