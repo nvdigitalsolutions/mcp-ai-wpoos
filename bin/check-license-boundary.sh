@@ -7,6 +7,7 @@
 #
 #   includes/              GPL-3.0-or-later   (base plugin, ships to WP.org)
 #   lib/core/src/          MIT                (nvoos/core Composer package)
+#   lib/laravel-adapter/   Proprietary        (commercial Laravel runtime)
 #   addons/pro/includes/   Proprietary        (commercial addon)
 #   addons/canvas/         Proprietary        (commercial addon)
 #   docker/laravel/        Commercial         (the Laravel admin, Proposal 149)
@@ -60,7 +61,7 @@ else
 	fail ".distignore no longer excludes addons/ — base ZIP may ship proprietary code"
 fi
 
-for tree in "addons/pro/" "addons/canvas/"; do
+for tree in "addons/pro/" "addons/canvas/" "lib/laravel-adapter/"; do
 	if grep -qE "^${tree//\//\\/}[[:space:]]+export-ignore" .gitattributes 2>/dev/null; then
 		pass ".gitattributes export-ignores ${tree} (git archive / GitHub source ZIP)"
 	else
@@ -99,6 +100,12 @@ check_tree "includes" "Proprietary" "Proprietary (package is GPL)"
 check_tree "addons/pro/includes" "GPL" "GPL (package is Proprietary)"
 check_tree "addons/canvas" "GPL" "GPL (package is Proprietary)"
 
+# The Laravel adapter is commercial (Proposal 149 D-1). It consumes the MIT
+# engine and the proprietary database kernel, but its own files must not
+# declare MIT or GPL.
+check_tree "lib/laravel-adapter" "GPL" "GPL (package is Proprietary)"
+check_tree "lib/laravel-adapter" "MIT" "MIT (package is Proprietary)"
+
 # Direction matters as much as crossing. A permissive header inside a
 # proprietary tree is how a relicensing mistake ships quietly: MIT code may be
 # consumed by GPL and by proprietary code, but a proprietary file must not
@@ -128,8 +135,9 @@ require_tree "lib/core/src" "MIT" "MIT (package is MIT)"
 # ---------------------------------------------------------------------------
 # 2b. The Laravel admin application is COMMERCIAL (Proposal 149 D-1).
 #
-# It may consume the MIT engine (lib/core, lib/laravel-adapter) and nothing
-# else. MIT flows into a commercial product freely; GPL does not. A single
+# It may consume the MIT engine (lib/core), the proprietary Laravel adapter
+# (lib/laravel-adapter) and the proprietary database kernel, and nothing GPL.
+# MIT flows into a commercial product freely; GPL does not. A single
 # import from includes/ would relicense the whole admin, so the boundary is
 # asserted before the first admin page is written.
 # ---------------------------------------------------------------------------

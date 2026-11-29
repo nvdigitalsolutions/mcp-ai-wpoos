@@ -2,7 +2,7 @@
     "name": "nvoos/laravel-adapter",
     "description": "Laravel adapter implementations for the oOS Core AI orchestration engine.",
     "type": "library",
-    "license": "MIT",
+    "license": "proprietary",
     "minimum-stability": "dev",
     "prefer-stable": true,
     "require": {

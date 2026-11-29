@@ -38,7 +38,7 @@ use Nvoos\Core\Domain\Contract\ImageProductionInterface;
  *
  * @package Nvoos\Laravel
  * @since   1.2.0
- * @license MIT
+ * @license Proprietary
  */
 final class MediaWorkerImageProduction implements ImageProductionInterface
 {

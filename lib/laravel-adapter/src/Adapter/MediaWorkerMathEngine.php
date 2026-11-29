@@ -32,9 +32,9 @@ use Nvoos\Core\Domain\Contract\MathEngineInterface;
  *
  * @package Nvoos\Laravel
  * @since   1.2.0
- * @license MIT
+ * @license Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 final class MediaWorkerMathEngine implements MathEngineInterface
