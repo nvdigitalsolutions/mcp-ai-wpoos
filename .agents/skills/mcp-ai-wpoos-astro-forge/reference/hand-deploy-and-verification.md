@@ -191,9 +191,19 @@ live on `www.school.example/…`, not in the CMS.
 ```
 
 ```
-from  — repo-relative, resolved against the forge package root. MUST exist.
+from  — a repo-relative path (what you see in the editor), or a path relative
+        to the forge package. Both are tried, package first. MUST exist.
 to    — relative path inside public/. Copied verbatim; Astro serves it as-is.
 ```
+
+Why both: `sites/<name>.json` is REPOSITORY data, so the natural thing to write
+is `examples/nvoos-astro-forge/sites/<name>.assets/hero.webp`. The older
+convention (`sites/<name>.assets/hero.webp`, relative to the package) still
+works. #8513 shipped the repo-relative form against a package-relative resolver,
+producing a doubled path
+(`…/examples/nvoos-astro-forge/examples/nvoos-astro-forge/sites/…`) that passed
+locally and failed only in CI — the reason the missing-file error now prints
+every path it looked for.
 
 Why committed rather than fetched at build time:
 

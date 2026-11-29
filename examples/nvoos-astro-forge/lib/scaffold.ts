@@ -5004,13 +5004,30 @@ async function scaffoldProject(
 		if ( path.isAbsolute( asset.to ) || asset.to.split( /[\\/]/ ).includes( '..' ) ) {
 			throw new Error( `${ where }: to "${ asset.to }" must stay inside public/ (relative, no ..).` );
 		}
-		const from = path.isAbsolute( asset.from ) ? asset.from : path.join( FORGE_ROOT, asset.from );
-		const to = path.join( targetDir, 'public', asset.to );
-		if ( ! existsSync( from ) ) {
+		const from = path.isAbsolute( asset.from )
+			? asset.from
+			: // `sites/<name>.json` is REPOSITORY data, so an operator naturally
+			  // writes the path they see in their editor
+			  // (`examples/nvoos-astro-forge/sites/<name>.assets/hero.webp`). The
+			  // package also accepts the shorter form relative to the forge itself
+			  // (`sites/<name>.assets/hero.webp`). Both are tried, package first, so
+			  // the established convention keeps working. #8513 shipped a
+			  // repo-relative path against a package-relative resolver and the
+			  // doubled path failed only in CI
+			  // (mcp-ai-wpoos/examples/nvoos-astro-forge/examples/nvoos-astro-forge/…).
+			  [ path.join( FORGE_ROOT, asset.from ), path.resolve( FORGE_ROOT, '..', '..', asset.from ) ].find(
+					( candidate ) => existsSync( candidate )
+			  );
+		if ( ! from ) {
+			const looked = ( path.isAbsolute( asset.from )
+				? [ asset.from ]
+				: [ path.join( FORGE_ROOT, asset.from ), path.resolve( FORGE_ROOT, '..', '..', asset.from ) ]
+			).map( ( candidate ) => `  - ${ candidate }` ).join( '\n' );
 			throw new Error(
-				`${ where }: "${ asset.from }" does not exist (resolved to ${ from }). Commit the file — a build-time download would make the deploy depend on someone else's server.`
+				`${ where }: "${ asset.from }" does not exist. Looked for:\n${ looked }\nCommit the file — a build-time download would make the deploy depend on someone else's server.`
 			);
 		}
+		const to = path.join( targetDir, 'public', asset.to );
 		await mkdir( path.dirname( to ), { recursive: true } );
 		await cp( from, to );
 	}
