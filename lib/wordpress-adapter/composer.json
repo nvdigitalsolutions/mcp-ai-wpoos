@@ -4,7 +4,7 @@
     "type": "wordpress-plugin",
     "license": "GPL-3.0-or-later",
     "require": {
-        "php": "^8.1",
+        "php": "^8.2",
         "nvoos/core": "dev-main"
     },
     "repositories": [

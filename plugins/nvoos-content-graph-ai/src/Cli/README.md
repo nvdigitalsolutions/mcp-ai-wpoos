@@ -9,7 +9,7 @@ WP-CLI surface for the AI addon — `wp nvoos-cg-ai …`. Command classes hold t
 | | |
 |---|---|
 | **Distribution** | Addon plugin (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | `NvoosContentGraphAi\Cli::registerCommands()` on `cli_init` |
 

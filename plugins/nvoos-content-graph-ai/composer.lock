@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d834c2708db979edc4873ba38ea78b19",
+    "content-hash": "ae26c201a2687cce533893ca6a8747b2",
     "packages": [
         {
             "name": "nvoos/core",
@@ -12,10 +12,10 @@
             "dist": {
                 "type": "path",
                 "url": "../../lib/core",
-                "reference": "5c12cba55c8e02f67be0fa647c219042043cf452"
+                "reference": "cc1c9d55158f5779dc9c17324cb93a31559039a7"
             },
             "require": {
-                "php": "^8.1"
+                "php": "^8.2"
             },
             "require-dev": {
                 "mockery/mockery": "^1.6",
@@ -41,10 +41,10 @@
             },
             "scripts": {
                 "lint": [
-                    "phpstan analyse --no-progress"
+                    "phpstan analyse --no-progress --memory-limit=1G"
                 ],
                 "lint:level8": [
-                    "phpstan analyse --level 8 --no-progress"
+                    "phpstan analyse --level 8 --no-progress --memory-limit=1G"
                 ],
                 "test": [
                     "phpunit --no-configuration --bootstrap tests/bootstrap.php tests/Unit/"
@@ -81,15 +81,15 @@
         },
         {
             "name": "nvoos/wordpress-adapter",
-            "version": "dev-chore/version-bump-1.1.47-docs-update",
+            "version": "dev-fix/pro-toolkit-ci-gates",
             "dist": {
                 "type": "path",
                 "url": "../../lib/wordpress-adapter",
-                "reference": "e6682704faa248f6a4e86ec3674c7bd29241d876"
+                "reference": "1210d3c667c6c0dd94fd9207d8ab15fbfc09608d"
             },
             "require": {
                 "nvoos/core": "dev-main",
-                "php": "^8.1"
+                "php": "^8.2"
             },
             "type": "wordpress-plugin",
             "autoload": {
@@ -2826,11 +2826,11 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.1"
+        "php": "^8.2"
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.1.0"
+        "php": "8.2.0"
     },
     "plugin-api-version": "2.9.0"
 }

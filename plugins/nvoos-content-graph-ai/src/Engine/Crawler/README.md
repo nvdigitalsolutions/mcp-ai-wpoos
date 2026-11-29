@@ -15,7 +15,7 @@ inline-async-tick trait.
 | | |
 |---|---|
 | **Distribution** | AI addon (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Loaded by** | `NvoosContentGraphAi\Plugin::registerEngine()` → `Crawler::init()` — standalone-only (`! defined('WP_MCP_AI_PATH')`); the base plugin bootstrap (`WP_MCP_AI_Plugin::bootstrap()` → `WP_MCP_AI_Crawler::init()`) owns the same cron-hook registration monolith |
 | **Optional dependencies** | A reachable Crawl4AI service URL + working WP-Cron (runtime, not load-time). The HTTP check itself goes through the base `WP_MCP_AI_Tool_Run_Crawl4AI_Job` (monolith-only) |
 

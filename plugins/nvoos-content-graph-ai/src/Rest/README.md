@@ -11,7 +11,7 @@ Exposes AI capabilities via the WordPress REST API across two surfaces:
 | | |
 |---|---|
 | **Distribution** | Addon plugin (`nvoos-content-graph-ai`) — proprietary |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **License** | Proprietary (commercial license required) |
 | **Loaded by** | `NvoosContentGraphAi\Plugin::register()` on `rest_api_init` |
 | **Optional dependencies** | `nvoos-content-graph` (required — shares REST namespace) |
