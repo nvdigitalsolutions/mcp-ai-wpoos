@@ -68,6 +68,49 @@ spl_autoload_register(
 	}
 );
 
+/**
+ * Directories the shared nvoos/forms-core package may live in.
+ *
+ * Same contract as the Forge Bridge: the built artefact ships the package under
+ * vendor/, a source checkout finds it beside addons/, and the fallback is only
+ * registered when composer.json is present (which a built artefact lacks).
+ *
+ * @return string[]
+ */
+function nvoos_astro_bridge_forms_core_roots() {
+	$roots = array( NVOOS_ASTRO_BRIDGE_PATH . 'vendor/nvoos/forms-core/src/' );
+
+	if ( is_readable( NVOOS_ASTRO_BRIDGE_PATH . 'composer.json' ) ) {
+		$roots[] = dirname( NVOOS_ASTRO_BRIDGE_PATH, 2 ) . '/lib/forms-core/src/';
+	}
+
+	return $roots;
+}
+
+/**
+ * Autoload Nvoos\\FormsCore\\* from the bundled package.
+ *
+ * @param string $class_name Fully-qualified class name.
+ * @return void
+ */
+spl_autoload_register(
+	static function ( $class_name ) {
+		$prefix = 'Nvoos\\FormsCore\\';
+		if ( 0 !== strpos( $class_name, $prefix ) ) {
+			return;
+		}
+
+		$relative = str_replace( '\\', '/', substr( $class_name, strlen( $prefix ) ) ) . '.php';
+
+		foreach ( nvoos_astro_bridge_forms_core_roots() as $root ) {
+			if ( is_readable( $root . $relative ) ) {
+				require $root . $relative;
+				return;
+			}
+		}
+	}
+);
+
 // ---------------------------------------------------------------------------
 // Schema — central constants shared across the entire addon.
 // ---------------------------------------------------------------------------
