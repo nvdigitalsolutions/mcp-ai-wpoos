@@ -72,7 +72,7 @@
 		}
 	],
 	"seo": {
-		"description": "Through social WiFi adversising, you can target the right audience, at the right time and at the same time leverage your hotspot to promote your business!"
+		"description": "Social WiFi marketing for Sri Lanka: turn visitor hotspots into landing pages, pop-up ads, email capture and customer insight."
 	},
 	"design": {
 		"mode": "rebuild",
@@ -700,6 +700,11 @@
 			"fromName": "Virtually Sri Lanka",
 			"to": "info@virtuallysrilanka.com",
 			"subject": "Virtually Sri Lanka website enquiry"
+		},
+		"turnstile": {
+			"siteKey": "0x4AAAAAAGCKYhseWgY5Z15-",
+			"action": "contact",
+			"onProviderError": "allow"
 		}
 	},
 	"colors": {
