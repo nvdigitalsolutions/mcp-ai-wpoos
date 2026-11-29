@@ -46,6 +46,8 @@ import { compareBuildIdentity, parseBuildMarker } from '../lib/build-identity.ts
 import { countAnimations, diffAnimations, measureAnimations, planAnimationRebuild } from '../lib/animations.ts';
 import { auditClassCoverage } from '../lib/class-audit.ts';
 import { composeReport } from '../lib/composition.ts';
+import { auditRendered } from '../lib/rendered-audit.ts';
+import { detectLocalModel, llmFindings, reviewContent, reviewWithLocalModel } from '../lib/content-review.ts';
 import { isMaterializedContent, resolveContentDir, resolveMediaDir } from '../lib/content-source.ts';
 import { computeLock, describeLock, isLocked, lockDrift, readLock, removeLock, writeLock } from '../lib/lock.ts';
 import { DEPLOY_RUNTIMES, emitDeployConfig, resolveRuntime, resolveSiteUrl } from '../lib/deploy-config.ts';
@@ -4754,7 +4756,26 @@ async function runCompose( profileRef, options ) {
 	};
 	walk( client );
 
-	const report = composeReport( { profile, dtcg, documents } );
+	const base = composeReport( { profile, dtcg, documents } );
+	let findings = base.findings;
+	let measured;
+	if ( options.rendered ) {
+		measured = await withRenderedPage( options, client, measureRendered );
+		findings = findings.concat( auditRendered( measured ) );
+	}
+	const errors = findings.filter( ( finding ) => finding.severity === 'error' );
+	const report = {
+		ok: errors.length === 0,
+		findings,
+		stats: {
+			...base.stats,
+			errors: errors.length,
+			warnings: findings.length - errors.length,
+			...( measured
+				? { rendered: { bands: measured.bands.length, contrastSamples: measured.contrast.length, stylesheets: measured.stylesheets.sheets } }
+				: {} ),
+		},
+	};
 	const reportPath = options.report ?? join( root, 'verify-artifacts', 'composition.json' );
 	await mkdir( dirname( reportPath ), { recursive: true } );
 	await writeFile( reportPath, JSON.stringify( report, null, 2 ) + '\n' );
@@ -4774,6 +4795,258 @@ async function runCompose( profileRef, options ) {
 	}
 
 	if ( report.stats.errors > 0 || ( options.strict && report.stats.warnings > 0 ) ) {
+		process.exitCode = 1;
+	}
+}
+
+/**
+ * Boot a built target (or use an explicit URL) and hand a page to `fn`.
+ *
+ * The wait is deliberate: `--forge-ink` is defined by the token block at the top
+ * of the template stylesheet, so polling for it is the cheapest proof that the
+ * EXTERNAL bundle applied. Measuring before that is how a correct rule reads as
+ * `flow-start` (the 2026-11-29 false alarm).
+ */
+async function withRenderedPage( options, client, fn ) {
+	const chromium = await loadChromium();
+	let server;
+	let url = options.url;
+	if ( ! url ) {
+		const served = await serveDir( client );
+		server = served.server;
+		url = served.url;
+	}
+	const browser = await chromium.launch();
+	try {
+		const page = await browser.newPage( { viewport: { width: 1440, height: 900 } } );
+		// `networkidle` is the wrong wait: a third-party widget (Turnstile, an
+		// analytics beacon) holds a connection open and the navigation never settles.
+		// Wait for `load`, then for the token block — which is the actual condition
+		// the audit depends on. A slow beacon must not fail the run.
+		await page.goto( url, { waitUntil: 'load', timeout: 45000 } ).catch( () => {} );
+		await page
+			.waitForFunction( () => getComputedStyle( document.documentElement ).getPropertyValue( '--forge-ink' ).trim() !== '', null, {
+				timeout: 15000,
+			} )
+			.catch( () => {} );
+		return await fn( page, url );
+	} finally {
+		await browser.close();
+		if ( server ) {
+			server.close();
+		}
+	}
+}
+
+/** The three in-page readings the rendered audit needs. */
+async function measureRendered( page ) {
+	const stylesheets = await page.evaluate( () => ( {
+		sheets: document.styleSheets.length,
+		forgeInk: getComputedStyle( document.documentElement ).getPropertyValue( '--forge-ink' ).trim(),
+		links: document.querySelectorAll( 'link[rel="stylesheet"]' ).length,
+	} ) );
+
+	const bands = await page.evaluate( () =>
+		Array.from( document.querySelectorAll( '[data-section-id]' ) ).map( ( element ) => {
+			const box = element.getBoundingClientRect();
+			const child = element.firstElementChild ? element.firstElementChild.getBoundingClientRect() : box;
+			return {
+				id: element.getAttribute( 'data-section-id' ),
+				height: box.height,
+				topGap: child.top - box.top,
+				bottomGap: box.bottom - child.bottom,
+			};
+		} )
+	);
+
+	// Each text element judged against the background it ACTUALLY paints over.
+	// `bandSurface()` cannot answer this: the same grey is 4.10:1 on white and
+	// 1.75:1 on a dark card, which is why the band-type guard had to stay
+	// conservative.
+	const contrast = await page.evaluate( () => {
+		const parse = ( value ) => {
+			const match = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec( value || '' );
+			return match ? [ +match[ 1 ], +match[ 2 ], +match[ 3 ], match[ 4 ] === undefined ? 1 : +match[ 4 ] ] : null;
+		};
+		const toHex = ( channels ) =>
+			'#' +
+			channels
+				.slice( 0, 3 )
+				.map( ( channel ) => Math.round( channel ).toString( 16 ).padStart( 2, '0' ) )
+				.join( '' );
+		const effectiveBackground = ( element ) => {
+			let node = element;
+			while ( node ) {
+				const style = getComputedStyle( node );
+				const painted = parse( style.backgroundColor );
+				if ( painted && painted[ 3 ] >= 0.95 ) {
+					return { channels: painted, photo: false };
+				}
+				// An image BEFORE a solid means the text sits on a photo: the ratio is
+				// unknowable from computed styles, so the sample is marked and skipped.
+				if ( style.backgroundImage && style.backgroundImage !== 'none' ) {
+					return { channels: [ 255, 255, 255, 1 ], photo: true };
+				}
+				node = node.parentElement;
+			}
+			return { channels: [ 255, 255, 255, 1 ], photo: false };
+		};
+		const out = [];
+		const selector =
+			'[data-section-id] p, [data-section-id] li, [data-section-id] h1, [data-section-id] h2, [data-section-id] h3, [data-section-id] h4, [data-section-id] a, [data-section-id] span';
+		for ( const element of document.querySelectorAll( selector ) ) {
+			const text = ( element.textContent || '' ).trim();
+			if ( ! text || element.children.length > 1 ) {
+				continue;
+			}
+			const style = getComputedStyle( element );
+			if ( style.visibility === 'hidden' || style.display === 'none' || parseFloat( style.opacity ) === 0 ) {
+				continue;
+			}
+			const rect = element.getBoundingClientRect();
+			if ( rect.width < 2 || rect.height < 2 ) {
+				continue;
+			}
+			const foreground = parse( style.color );
+			if ( ! foreground ) {
+				continue;
+			}
+			const band = element.closest( '[data-section-id]' );
+			const surface = effectiveBackground( element );
+			out.push( {
+				band: band ? band.getAttribute( 'data-section-id' ) : '?',
+				tag: element.tagName.toLowerCase(),
+				text: text.slice( 0, 40 ),
+				color: toHex( foreground ),
+				background: toHex( surface.channels ),
+				sizePx: parseFloat( style.fontSize ) || 16,
+				weight: parseInt( style.fontWeight, 10 ) || 400,
+				...( surface.photo ? { photo: true } : {} ),
+			} );
+			if ( out.length >= 400 ) {
+				break;
+			}
+		}
+		return out;
+	} );
+
+	return { stylesheets, bands, contrast };
+}
+
+/**
+ * `forge content-review` (Proposal 172 §5, Phase 4) — a NON-BLOCKING content pass.
+ *
+ * Deterministic metrics (title/meta length, heading outline, sentence length,
+ * Flesch Reading Ease, word count, CTA presence) are the part a `--strict` run
+ * may fail on. A local model (Ollama / LM Studio) adds editorial notes that are
+ * advisory even under `--strict` unless `--strict-llm` is passed.
+ */
+async function runContentReview( profileRef, options ) {
+	await loadProfile( profileRef );
+	if ( ! options.url && ! options.target ) {
+		console.error( 'Pass --target <dir> (a built project) or --url <url> (a live site).' );
+		process.exit( 1 );
+	}
+	const root = resolve( options.target ?? process.cwd() );
+	const client = join( root, 'dist', 'client' );
+	if ( ! options.url && ! existsSync( client ) ) {
+		console.error( `No built site at ${ client } — run the build first, or pass --url.` );
+		process.exit( 1 );
+	}
+
+	const doc = await withRenderedPage( options, client, async ( page, url ) => {
+		const extracted = await page.evaluate( () => {
+			const text = ( element ) => ( element && element.textContent ? element.textContent.trim() : '' );
+			const main = document.querySelector( 'main' ) || document.body;
+			const ctaPattern = /contact|enquir|get started|learn more|book|request|quote|send|subscribe|buy|shop|call/i;
+			const controls = Array.from( document.querySelectorAll( 'a, button' ) ).filter( ( element ) =>
+				ctaPattern.test( text( element ) )
+			);
+			return {
+				title: document.title || '',
+				metaDescription: ( document.querySelector( 'meta[name=description]' ) || {} ).content || '',
+				h1: Array.from( document.querySelectorAll( 'h1' ) ).map( text ).filter( Boolean ),
+				headings: Array.from( document.querySelectorAll( 'h1, h2, h3, h4, h5, h6' ) )
+					.map( ( element ) => ( { level: Number( element.tagName.charAt( 1 ) ), text: text( element ) } ) )
+					.filter( ( heading ) => heading.text ),
+				text: ( main.innerText || '' ).replace( /\s+/g, ' ' ).trim(),
+				ctaCount: controls.length,
+			};
+		} );
+		return { ...extracted, url };
+	} );
+
+	const findings = reviewContent( doc );
+	const llmAdditions = [];
+	let llm = null;
+	let llmNote = null;
+	if ( options.llm ) {
+		const model =
+			options.model && options.endpoint
+				? { base: options.endpoint.replace( /\/+$/, '' ), model: options.model, runtime: 'custom' }
+				: await detectLocalModel();
+		if ( ! model ) {
+			llmNote = 'no local model answered on :11434 (Ollama) or :1234 (LM Studio) — LLM review skipped.';
+		} else {
+			const result = await reviewWithLocalModel( doc, model );
+			if ( result.review ) {
+				llm = { model: `${ model.runtime }:${ model.model }`, ...result.review };
+				llmAdditions.push( ...llmFindings( result.review ) );
+			} else {
+				llmNote = `LLM review failed — ${ result.error }`;
+			}
+		}
+	}
+
+	// Deterministic findings are the GATE; model findings are editorial. Keeping
+	// them apart is what lets --strict fail on a measurable defect while a model's
+	// opinion stays advisory unless --strict-llm is explicit.
+	const allFindings = findings.concat( llmAdditions );
+	const errors = findings.filter( ( finding ) => finding.severity === 'error' );
+	const deterministicWarnings = findings.filter( ( finding ) => finding.severity === 'warn' );
+	const words = doc.text.split( ' ' ).filter( Boolean ).length;
+	const report = {
+		ok: errors.length === 0,
+		url: doc.url,
+		document: {
+			title: doc.title,
+			metaDescription: doc.metaDescription,
+			h1: doc.h1,
+			headings: doc.headings,
+			words,
+			ctaCount: doc.ctaCount,
+		},
+		findings: allFindings,
+		llm,
+		llmNote,
+		stats: { errors: errors.length, warnings: deterministicWarnings.length, llmIssues: llmAdditions.length },
+	};
+
+	const reportPath = options.report ?? join( root, 'verify-artifacts', 'content-review.json' );
+	await mkdir( dirname( reportPath ), { recursive: true } );
+	await writeFile( reportPath, JSON.stringify( report, null, 2 ) + '\n' );
+
+	if ( options.json ) {
+		console.log( JSON.stringify( report, null, 2 ) );
+	} else {
+		const mark = report.ok ? '\u2713' : '\u2717';
+		console.log(
+			`${ mark } content: ${ words } words, ${ doc.h1.length } h1, ${ doc.ctaCount } CTA — ${ errors.length } error(s), ${ deterministicWarnings.length } warning(s), ${ llmAdditions.length } model note(s)`
+		);
+		for ( const finding of allFindings ) {
+			console.log( `  ${ finding.severity === 'error' ? 'error' : 'warn ' } ${ finding.code } [${ finding.subject }] ${ finding.message }` );
+		}
+		if ( llm ) {
+			console.log( `  review by ${ llm.model } — tone: ${ llm.tone || 'n/a' }; clarity: ${ llm.clarity || 'n/a' }; cta: ${ llm.cta || 'n/a' }` );
+		}
+		if ( llmNote ) {
+			console.log( `  ! ${ llmNote }` );
+		}
+		console.log( `  report: ${ reportPath }` );
+	}
+
+	const strictLlmFailed = Boolean( options.strictLlm ) && llmAdditions.length > 0;
+	if ( errors.length > 0 || ( options.strict && deterministicWarnings.length > 0 ) || strictLlmFailed ) {
 		process.exitCode = 1;
 	}
 }
@@ -5179,9 +5452,30 @@ program
 	.requiredOption( '--target <dir>', 'the built forge project directory (dist/ must exist)' )
 	.option( '--json', 'print the machine-readable report' )
 	.option( '--strict', 'fail on warnings too (default: warnings report only)' )
+	.option( '--rendered', 'also audit the RENDERED page (needs Playwright): CSS applied, live dead space, element-surface contrast' )
+	.option( '--url <url>', 'with --rendered: audit this URL instead of serving the local build' )
 	.option( '--report <path>', 'where to write the report (default <target>/verify-artifacts/composition.json)' )
 	.action( async ( profileRef, options ) => {
 		await runCompose( profileRef, options );
+	} );
+
+program
+	.command( 'content-review' )
+	.description(
+		'a NON-BLOCKING content pass (Proposal 172 §5) — deterministic readability/SEO metrics plus an advisory review from a local model (Ollama / LM Studio). Needs Playwright.'
+	)
+	.argument( '<profileRef>', 'site.json path or registered site name' )
+	.option( '--target <dir>', 'the built forge project directory (dist/ must exist unless --url)' )
+	.option( '--url <url>', 'review this URL instead of serving the local build' )
+	.option( '--llm', 'also ask a local model to review the copy (Ollama :11434, LM Studio :1234); skipped silently when neither answers' )
+	.option( '--model <id>', 'with --llm: force this model id' )
+	.option( '--endpoint <url>', 'with --llm: force this OpenAI-compatible base URL (requires --model)' )
+	.option( '--strict', 'fail on deterministic warnings (model notes stay advisory)' )
+	.option( '--strict-llm', 'also fail when the local model raises anything' )
+	.option( '--json', 'print the machine-readable report' )
+	.option( '--report <path>', 'where to write the report (default <target>/verify-artifacts/content-review.json)' )
+	.action( async ( profileRef, options ) => {
+		await runContentReview( profileRef, options );
 	} );
 
 program

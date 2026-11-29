@@ -1118,6 +1118,20 @@ Rules that came out of it:
   (`band.flush-lane`, warn). Writes `verify-artifacts/composition.json`;
   `--strict` makes warnings fail. A 100%-parity site can still fail it — that is
   the point.
+- **`compose --rendered`** adds the browser checks (Playwright): the stylesheet
+  actually applied (`render.css-not-applied`, error — and it SHORT-CIRCUITS the
+  other checks, because a default-styled page fails everything and buries the
+  cause), live dead space (`render.unbalanced-band`, warn) and element-surface
+  contrast (`render.contrast`, error). A sample over a `background-image` is
+  INDETERMINATE and skipped — treating the contact band's photo as near-white
+  produced two false 1.05:1 failures on legible white copy.
+- **`forge content-review <profile> --target <dir> [--llm]`** is the non-blocking
+  content pass. Deterministic metrics (title/meta length, h1 count, heading
+  order, sentence length, Flesch, word count, CTA) are the gate; Ollama (:11434)
+  or LM Studio (:1234) add advisory tone/clarity/SEO notes at temperature 0.
+  Model notes never fail a run unless `--strict-llm`. Selection skips
+  embed/speech/OCR models and prefers text over vision-first; the timeout is
+  120s because a cold load takes 30-90s.
 - **A profile `padding`/`minHeight` pin outranks the measurement** — the point
   of a pin, and how a stale one hides. jayainc pinned
   `sections.fd63522.padding: '0px 0px 100px 0px'` against a source box measured
