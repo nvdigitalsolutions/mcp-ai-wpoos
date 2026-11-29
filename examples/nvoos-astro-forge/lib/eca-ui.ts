@@ -1262,6 +1262,9 @@ function contactPage( profile: SiteProfile, basePath: string ): string {
 	// instead of repeating an identical card title.
 	const groups: Array< { label: string; entries: Array< { role?: string; email: string } > } > = [];
 	for ( const person of contact.people ?? [] ) {
+		// A contact card needs both a name and an address; the profile's fields are
+		// optional, and a card with neither is not a contact.
+		if ( ! person.label || ! person.email ) continue;
 		const entry = { role: person.role, email: person.email };
 		const existing = groups.find( ( group ) => group.label === person.label );
 		if ( existing ) {
