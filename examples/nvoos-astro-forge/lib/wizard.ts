@@ -177,7 +177,8 @@ export async function setupWizard( options: WizardOptions ): Promise<WizardResul
 	}
 
 	// 1d. Theme policy (105 §4): explicit flag wins; the interactive choice
-	//     defaults to 'auto'; every non-TTY path stays 'auto'.
+	//     defaults to 'light' (a forged site keeps its source's single look);
+	//     every non-TTY path stays 'light'.
 	let themePolicy: string = options.themePolicy ?? DEFAULT_THEME_POLICY;
 	if ( ! options.themePolicy && options.ui?.selectThemePolicy ) {
 		const chosen = await options.ui.selectThemePolicy( themePolicy );
