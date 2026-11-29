@@ -2101,6 +2101,38 @@ function renderSectionThemeEntry( section: ForgeSection, profile: SiteProfile ):
 				delete eyebrow.color;
 			}
 		}
+		// KICKER HYGIENE. A builder publishes its kicker as a HEADING with
+		// `line-height: 1`, and a 1:1 leading is a defect at label size whatever the
+		// source computed: the ascenders touch, a wrapped kicker collides with
+		// itself, and the label welds visually onto the title beneath it. Every
+		// eyebrow on virtuallysrilanka measured 14/14, 16/16 and 20/20 — read as one
+		// cramped block above a 30-55px title.
+		//
+		// Three rules, applied to the EYEBROW only (a title or a lede may legitimately
+		// run tight):
+		//   1. leading floors at 1.4× the size;
+		//   2. an all-caps kicker gets the tracking caps need to breathe, unless the
+		//      source states its own;
+		//   3. the gap to the title floors at 10px so the two do not merge.
+		const px = ( value: string | undefined ): number | undefined => {
+			const match = /^(-?\d+(?:\.\d+)?)px$/.exec( ( value ?? '' ).trim() );
+			return match ? Number.parseFloat( match[ 1 ] ) : undefined;
+		};
+		const sizePx = px( eyebrow.size );
+		const leadingPx = px( eyebrow.lineHeight );
+		if ( sizePx && ( leadingPx === undefined || leadingPx < sizePx * 1.35 ) ) {
+			eyebrow.lineHeight = `${ Math.round( sizePx * 1.4 ) }px`;
+		}
+		const kicker = eyebrow.text ?? '';
+		const isUpper = /[A-Z]/.test( kicker ) && kicker === kicker.toUpperCase();
+		const tracking = eyebrow.letterSpacing;
+		if ( ( tracking === undefined || tracking === 'normal' ) && isUpper && sizePx !== undefined && sizePx <= 20 ) {
+			eyebrow.letterSpacing = '0.06em';
+		}
+		const gapPx = px( eyebrow.marginBottom );
+		if ( gapPx !== undefined && gapPx < 10 ) {
+			eyebrow.marginBottom = '10px';
+		}
 		entry.push( `eyebrow: ${ JSON.stringify( eyebrow ) }` );
 	}
 	if ( bandFacts?.titleText ) {
