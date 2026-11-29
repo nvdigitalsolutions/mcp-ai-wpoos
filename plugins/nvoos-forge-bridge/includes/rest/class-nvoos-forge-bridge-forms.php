@@ -140,10 +140,13 @@ class Forms extends \WP_REST_Controller {
 			return $this->error_response( 'nvoos_forge_bad_origin', __( 'The request origin is not allowed.', 'nvoos-forge-bridge' ), 403 );
 		}
 
-		$origin = $this->request_origin( $request );
-		if ( '' === $origin || ! Settings::forms_origin_allowed( $origin ) ) {
+		// The allowlist decision belongs to the shared core. It re-checks Fetch
+		// Metadata too, so a cross-site request cannot reach this branch.
+		if ( \Nvoos\FormsCore\Http\Verdict::ALLOW !== ( new \Nvoos\FormsCore\Gate\OriginGate() )->evaluate( $this->ingress_snapshot( $request ), $this->ingress_config() )->kind() ) {
 			return $this->error_response( 'nvoos_forge_bad_origin', __( 'The request origin is not allowed.', 'nvoos-forge-bridge' ), 403 );
 		}
+
+		$origin = $this->request_origin( $request );
 
 		// 2. Rate gate — per-IP (the endpoint has a single route, so this
 		// covers the per-endpoint cap as well). A rejection reports the retry
@@ -566,20 +569,10 @@ class Forms extends \WP_REST_Controller {
 	 * @return string
 	 */
 	private function request_origin( \WP_REST_Request $request ): string {
-		$origin = trim( (string) $request->get_header( 'origin' ) );
-		if ( '' === $origin ) {
-			$referer = trim( (string) $request->get_header( 'referer' ) );
-			if ( '' !== $referer ) {
-				$parts = wp_parse_url( $referer );
-				if ( ! empty( $parts['scheme'] ) && ! empty( $parts['host'] ) ) {
-					$origin = $parts['scheme'] . '://' . $parts['host'];
-					if ( ! empty( $parts['port'] ) ) {
-						$origin .= ':' . $parts['port'];
-					}
-				}
-			}
-		}
-		return Settings::normalize_origin( $origin );
+		return \Nvoos\FormsCore\Gate\OriginGate::requestOrigin(
+			$this->ingress_snapshot( $request ),
+			$this->ingress_config()
+		);
 	}
 
 	/**
@@ -844,6 +837,48 @@ class Forms extends \WP_REST_Controller {
 	}
 
 	/**
+	 * The shared core's configuration for this installation.
+	 *
+	 * @return \Nvoos\FormsCore\Config\IngressConfig
+	 */
+	private function ingress_config() {
+		return \Nvoos\FormsCore\Config\IngressConfig::fromArray(
+			array(
+				'origins'          => Settings::forms_origins(),
+				'origin_headers'   => array( 'origin' ),
+				'referer_headers'  => array( 'referer' ),
+				'max_fields'       => self::MAX_FIELDS,
+				'max_field_length' => self::MAX_FIELD_LENGTH,
+				'max_body_bytes'   => self::MAX_BODY_BYTES,
+			)
+		);
+	}
+
+	/**
+	 * The request as the shared ladder sees it.
+	 *
+	 * WordPress reports headers as name => list; the core wants one value per
+	 * name, which is what every server does for a repeated field.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \Nvoos\FormsCore\Http\RequestSnapshot
+	 */
+	private function ingress_snapshot( \WP_REST_Request $request ) {
+		$headers = array();
+		foreach ( $request->get_headers() as $name => $values ) {
+			$headers[ strtolower( (string) $name ) ] = is_array( $values ) ? (string) reset( $values ) : (string) $values;
+		}
+
+		return \Nvoos\FormsCore\Http\RequestSnapshot::fromArray(
+			array(
+				'method'  => (string) $request->get_method(),
+				'headers' => $headers,
+				'body'    => (string) $request->get_body(),
+				'peer'    => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
+			)
+		);
+	}
+	/**
 	 * Server-side sanitization of every submitted field.
 	 *
 	 * @param mixed $fields Fields.
@@ -853,15 +888,19 @@ class Forms extends \WP_REST_Controller {
 		if ( ! is_array( $fields ) || count( $fields ) > self::MAX_FIELDS ) {
 			return new \WP_Error( 'nvoos_forge_forms_too_many_fields', __( 'Too many form fields.', 'nvoos-forge-bridge' ), array( 'status' => 400 ) );
 		}
-		$out = array();
-		foreach ( $fields as $name => $value ) {
-			$name = sanitize_text_field( wp_unslash( (string) $name ) );
-			if ( '' === $name ) {
-				continue;
+		// Structure (reserved carriers, empty names, truncation, non-scalar
+		// leaves) is the shared core's job. WordPress sanitisation is injected
+		// as a closure so the core stays host-free.
+		$normalizer = new \Nvoos\FormsCore\Payload\FieldNormalizer(
+			function ( $value ) {
+				return $this->sanitize_value( $value );
+			},
+			static function ( $name ) {
+				return sanitize_text_field( wp_unslash( $name ) );
 			}
-			$out[ $name ] = $this->sanitize_value( $value );
-		}
-		return $out;
+		);
+
+		return $normalizer->normalize( $fields, $this->ingress_config() );
 	}
 
 	/**
