@@ -44,6 +44,11 @@ jobs:
           # auth below — drop it for the rest of the job.
           git config --local --unset-all http.https://github.com/.extraheader || true
 
+          # commit-tree needs an author/committer; actions/checkout does not
+          # configure one on the runner ("empty ident name" failure).
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
           MIRROR_URL="https://x-access-token:${TOKEN}@github.com/nvdigitalsolutions/nvoos-laravel-adapter.git"
           MSG="$(git log -1 --format='%s%n%n%b' -- lib/laravel-adapter)"
           MSG="${MSG:-Sync nvoos-laravel-adapter from mcp-ai-wpoos@${GITHUB_SHA}}"
