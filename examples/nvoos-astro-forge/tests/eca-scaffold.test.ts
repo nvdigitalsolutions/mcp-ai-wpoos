@@ -369,6 +369,14 @@ describe( 'the committed ECA profile', () => {
 			cookieName: 'nvoos_forge_session',
 		} );
 	} );
+
+	it( 'opts out of band parity because the front page is hand-designed', async () => {
+		// The designed home replaces the measured bands, so the band-flow and
+		// per-band gates would report every band past the hero as dropped and fail
+		// the blocking verify step (2026-11-29).
+		const profile = await load();
+		expect( profile.design?.bandParity ).toBe( false );
+	} );
 } );
 
 // ---------------------------------------------------------------------------

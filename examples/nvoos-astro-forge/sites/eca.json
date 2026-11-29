@@ -391,6 +391,7 @@
 			}
 		],
 		"bandSource": "outline",
+		"bandParity": false,
 		"outline": [
 			{
 				"id": "3d51b69",

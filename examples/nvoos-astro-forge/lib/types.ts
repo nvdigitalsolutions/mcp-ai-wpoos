@@ -3045,6 +3045,16 @@ export interface ForgeDesign {
 	 */
 	bandSource?: 'sections' | 'outline';
 	/**
+	 * Band parity (Proposal 114 gates). Default true.
+	 *
+	 * Set `false` when the forge renders the FRONT PAGE from its own designed
+	 * template: the measured outline describes the page that was replaced, so
+	 * every band past the hero reads as dropped and a correct build fails the
+	 * blocking `bands` gate. The flag records the band-flow + per-band gates as
+	 * skipped instead of pretending the old outline still applies.
+	 */
+	bandParity?: boolean;
+	/**
 	 * The vendor-agnostic band OUTLINE (Proposal 137) — the source's structural
 	 * bands for builders the rich extractor does not model (WPBakery, Divi,
 	 * Bricks, Gutenberg, Flatsome, plain HTML, a slider hero…). NON-RENDERING:
