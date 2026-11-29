@@ -1109,6 +1109,15 @@ Rules that came out of it:
   `cta-ink`, `line`, `line-strong`, `focus-ring`). A missing role is now a contrast
   FAILURE, not a warning — an absent `accent` silently rendered the template's
   green `#0f6b4f` on a red-brand site. See Proposal 172.
+- **`forge compose <profile> --target <dir>` (Proposal 172)** gates the composition
+  and brand contract — deliberately separate from `verify`, which scores parity.
+  Checks: required semantic roles (`tokens.missing-role`, error), dead CMS paths
+  (`assets.dead-cms-path`, error), a height floor with no vertical intent
+  (`band.unbalanced-height`, warn), padding/margin off the 4px half-step
+  (`rhythm.off-scale`, warn), a painted lane with no `box` gutter
+  (`band.flush-lane`, warn). Writes `verify-artifacts/composition.json`;
+  `--strict` makes warnings fail. A 100%-parity site can still fail it — that is
+  the point.
 - **A profile `padding`/`minHeight` pin outranks the measurement** — the point
   of a pin, and how a stale one hides. jayainc pinned
   `sections.fd63522.padding: '0px 0px 100px 0px'` against a source box measured

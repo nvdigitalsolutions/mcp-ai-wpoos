@@ -45,6 +45,7 @@ import { auditBands, formatBandReport } from '../lib/band-audit.ts';
 import { compareBuildIdentity, parseBuildMarker } from '../lib/build-identity.ts';
 import { countAnimations, diffAnimations, measureAnimations, planAnimationRebuild } from '../lib/animations.ts';
 import { auditClassCoverage } from '../lib/class-audit.ts';
+import { composeReport } from '../lib/composition.ts';
 import { isMaterializedContent, resolveContentDir, resolveMediaDir } from '../lib/content-source.ts';
 import { computeLock, describeLock, isLocked, lockDrift, readLock, removeLock, writeLock } from '../lib/lock.ts';
 import { DEPLOY_RUNTIMES, emitDeployConfig, resolveRuntime, resolveSiteUrl } from '../lib/deploy-config.ts';
@@ -4702,6 +4703,81 @@ async function runCompare( profileRef, options ) {
 // -- program -----------------------------------------------------------------
 
 const pkg = JSON.parse( await readFile( new URL( '../package.json', import.meta.url ), 'utf8' ) );
+/**
+ * `forge compose` (Proposal 172) \u2014 the composition + brand contract gate.
+ *
+ * Deliberately separate from `verify`: `verify` scores PARITY against the source,
+ * while this scores whether the rebuild is well-composed and brand-complete. A
+ * site can score 100% parity and still ship stacked panels, flush copy, 300px of
+ * dead space and a token document with no accent role.
+ */
+async function runCompose( profileRef, options ) {
+	const profile = await loadProfile( profileRef );
+	const root = resolve( options.target );
+	const client = join( root, 'dist', 'client' );
+	if ( ! existsSync( client ) ) {
+		console.error( `No built site at ${ client } \u2014 run the build first.` );
+		process.exit( 1 );
+	}
+
+	const dtcgPath = [ join( root, 'public', 'tokens.dtcg.json' ), join( client, 'tokens.dtcg.json' ) ].find( ( candidate ) =>
+		existsSync( candidate )
+	);
+	let dtcg;
+	if ( dtcgPath ) {
+		try {
+			dtcg = JSON.parse( readFileSync( dtcgPath, 'utf8' ) );
+		} catch ( error ) {
+			console.error( `Cannot parse ${ dtcgPath }: ${ error.message }` );
+			process.exit( 1 );
+		}
+	} else {
+		console.warn( '! no tokens.dtcg.json \u2014 skipping the token-contract check (the brand layer is missing entirely).' );
+	}
+
+	const documents = [];
+	const walk = ( current ) => {
+		let entries = [];
+		try {
+			entries = readdirSync( current, { withFileTypes: true } );
+		} catch {
+			return;
+		}
+		for ( const entry of entries ) {
+			const full = join( current, entry.name );
+			if ( entry.isDirectory() ) {
+				walk( full );
+			} else if ( entry.isFile() && entry.name.endsWith( '.html' ) ) {
+				documents.push( { file: full.split( /[\\/]/ ).slice( -2 ).join( '/' ), html: readFileSync( full, 'utf8' ) } );
+			}
+		}
+	};
+	walk( client );
+
+	const report = composeReport( { profile, dtcg, documents } );
+	const reportPath = options.report ?? join( root, 'verify-artifacts', 'composition.json' );
+	await mkdir( dirname( reportPath ), { recursive: true } );
+	await writeFile( reportPath, JSON.stringify( report, null, 2 ) + '\n' );
+
+	if ( options.json ) {
+		console.log( JSON.stringify( report, null, 2 ) );
+	} else {
+		const mark = report.ok ? '\u2713' : '\u2717';
+		console.log(
+			`${ mark } composition: ${ report.stats.bands } bands, ${ report.stats.documents } documents \u2014 ${ report.stats.errors } error(s), ${ report.stats.warnings } warning(s)`
+		);
+		for ( const finding of report.findings ) {
+			const label = finding.severity === 'error' ? 'error' : 'warn ';
+			console.log( `  ${ label } ${ finding.code } [${ finding.subject }] ${ finding.message }` );
+		}
+		console.log( `  report: ${ reportPath }` );
+	}
+
+	if ( report.stats.errors > 0 || ( options.strict && report.stats.warnings > 0 ) ) {
+		process.exitCode = 1;
+	}
+}
+
 const program = new Command();
 
 program
@@ -5092,6 +5168,20 @@ formsCommand
 	.option( '--json', 'print the machine-readable report' )
 	.action( async ( profileRef, options ) => {
 		await runFormsCheck( profileRef, options );
+	} );
+
+program
+	.command( 'compose' )
+	.description(
+		'gate the composition and brand contract of a built forge project (Proposal 172) \u2014 token roles, dead CMS assets, band balance, spacing rhythm, lane gutters'
+	)
+	.argument( '<profileRef>', 'site.json path or registered site name' )
+	.requiredOption( '--target <dir>', 'the built forge project directory (dist/ must exist)' )
+	.option( '--json', 'print the machine-readable report' )
+	.option( '--strict', 'fail on warnings too (default: warnings report only)' )
+	.option( '--report <path>', 'where to write the report (default <target>/verify-artifacts/composition.json)' )
+	.action( async ( profileRef, options ) => {
+		await runCompose( profileRef, options );
 	} );
 
 program

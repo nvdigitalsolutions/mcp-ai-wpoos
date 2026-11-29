@@ -140,9 +140,32 @@ identically.
   the cost/risk of each alternative; surface it in the forge README and the
   manifest. No silent defaults.
 
-### Phase 3 — `compose` stage + gates
-- `forge compose <profile>` runs the §4 gates and writes `composition-report.json`.
-- `designAudit: strict` promoted to the default for new sites.
+### Phase 3 — `compose` stage + gates *(static half shipped)*
+
+`forge compose <profile> --target <dir>` runs the deterministic, browser-free gates
+and writes `verify-artifacts/composition.json`:
+
+| Check | Code | Severity |
+|---|---|---|
+| Token contract: required semantic roles present and hex | `tokens.missing-role`, `tokens.missing-semantic-layer` | error |
+| Token contract: optional roles absent (one line, not one per role) | `tokens.missing-optional-roles` | warn |
+| Dead CMS paths (`wp-content` / `wp-includes`, absolute or root-relative) | `assets.dead-cms-path` | error |
+| Height floor with no vertical intent | `band.unbalanced-height` | warn |
+| Band padding/margin off the 4 px half-step (±1 px) | `rhythm.off-scale` | warn |
+| Painted lane with no `box` gutter | `band.flush-lane` | warn |
+
+`--strict` promotes warnings to failures. Still to add (Phase 3b, needs Playwright):
+
+- **CSS-applied** — the load-order guard. Assert that a global rule (e.g.
+  `.ds-section-wrap` display) actually resolved on a rendered page, which is the
+  deterministic form of the false alarm that cost the most time in the VSL
+  session (research §4).
+- **Live balance** — measured dead space per band, rather than the static
+  "declared an intent" proxy.
+- **Element-surface contrast** — the measure-then-fix pass (§4), which is what
+  would let the band-type guard use the true 4.5:1 threshold safely.
+
+Also still open: promoting `designAudit: strict` to the default for new sites.
 
 ### Phase 4 — Brand handoff
 - `forge brand export` emits an NDS-importable bundle (tokens + brand kit stub +
@@ -164,6 +187,7 @@ identically.
 | `safe center` for `.ds-section-wrap--centered` | `templates/blog/src/styles/global.css` |
 | Complete DTCG semantic layer + `focus-ring` | `lib/scaffold.ts`, `lib/design.ts` |
 | Missing token = contrast **failure** | `lib/contrast.ts` (+ `packages/nvoos-design-import/src/contrast.ts`) |
+| `forge compose` composition/brand gate + report | `lib/composition.ts`, `scripts/forge.mjs`, `tests/composition.test.ts` |
 
 ## 7. Acceptance
 
