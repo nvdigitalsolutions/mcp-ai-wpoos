@@ -370,9 +370,41 @@ const report = auditA11yPages( pages );
 ```
 
 That is how ECA's calendar was checked: five URL variants (two with invalid
-filters, to prove the fallback) returned 0 errors and 0 warnings. A `--a11y-url`
-flag on `verify` would fold this into CI; it is not wired yet, so an SSR site's
-real pages are audited by hand until then.
+filters, to prove the fallback) returned 0 errors and 0 warnings. The recipe is
+now a flag, so the gate covers a managed build:
+
+```bash
+# Explicit routes
+node scripts/forge.mjs verify sites/eca.json --target ../../tmp/eca-shot --minimal \
+  --a11y-url https://eca.directory/about-us/ https://eca.directory/contact-us/
+
+# Or crawl the sitemap, capped
+node scripts/forge.mjs verify sites/eca.json --target ../../tmp/eca-shot --minimal \
+  --a11y-sitemap https://eca.directory/sitemap.xml --a11y-url-limit 50
+```
+
+Rules it follows — the pa11y-ci / WCAG-EM sampling convention:
+
+- **A cap.** `--a11y-url-limit` (default 50). A sweep must not hammer a live site.
+- **Skip unsafe paths.** A crawled sitemap refuses query-string URLs (`?page=2`,
+  any facet — an unbounded surface) and authenticated or destructive paths
+  (`/logout`, `/wp-admin`, `/checkout`, `/cart`, `/my-account`, `/preview`,
+  `/search`). An explicit `--a11y-url` bypasses that list: operator intent wins.
+- **A sitemap INDEX is not recursed.** Its `<loc>` entries end in `.xml` and are
+  skipped — pass each child sitemap. That keeps the run bounded and the URL list
+  reproducible.
+- **Rendered wins on a path collision**, because it is what a visitor receives.
+- **SSRF-guarded.** Loopback and private hosts are refused unless
+  `--a11y-allow-private` (a local reproduction). `--a11y-timeout` and
+  `--a11y-concurrency` (default 4) bound each request and the parallelism.
+- **A fetch failure is a warning, never a defect.** A 502 is an operational
+  problem; treating it as a broken page is how people learn to switch a gate off.
+  Only `text/html` responses are audited.
+
+Proven end to end: a served page with an injected heading skip and an undescribed
+image → `verify` exited **1** with `2 defect(s)`, and the only a11y flag was
+`--a11y-url`. The blocking came from the profile's
+`verify.gates["page structure"] = "gate"`.
 
 ## 11. Scoping dead CMS routes out of a forged site
 
