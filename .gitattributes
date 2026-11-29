@@ -96,6 +96,7 @@ addons/pro/assets/vendor/** -text
 .gitignore                  export-ignore
 .git-branch-info            export-ignore
 .github/                    export-ignore
+.githooks/                  export-ignore
 
 # AI agent and editor configuration (dev-only)
 .agents/                    export-ignore

@@ -1,0 +1,52 @@
+name: Commit Identity
+
+# Rejects placeholder git identities in pull request commits.
+#
+# GitHub matches a commit's author email to a GitHub account, so a placeholder
+# such as "x <x@x>" credits an unrelated account as a contributor. A squash
+# merge copies Co-authored-by trailers out of the branch commits into the
+# commit it writes on the default branch, where the credit can only be undone
+# by rewriting history. The branch is the only cheap place to catch it.
+#
+# Rules and remediation: bin/check-commit-identity.sh
+# Background:            docs/developer/git-identity-hygiene.md
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commit-identity-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  commit-identity:
+    name: Commit identity
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout pull request head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Verify the pull request commits are present
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for sha in "$BASE_SHA" "$HEAD_SHA"; do
+            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then
+              echo "::error::commit ${sha} is missing from the checkout; cannot validate identities."
+              exit 1
+            fi
+          done
+
+      - name: Validate author, committer and Co-authored-by identities
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash bin/check-commit-identity.sh --range "${BASE_SHA}..${HEAD_SHA}"

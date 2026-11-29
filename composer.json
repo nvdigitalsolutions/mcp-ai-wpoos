@@ -100,6 +100,9 @@
         "quality:wifi-host": "@php bin/check-wifi-host-adapters.php",
         "quality:endpoint-wiring": "@php bin/check-endpoint-wiring.php",
         "quality:db-charset": "@php bin/check-db-charset.php --scope=all --selftest",
+        "quality:commit-identity": "bash bin/check-commit-identity.sh --last",
+        "quality:commit-identity:selftest": "bash bin/check-commit-identity.sh --selftest",
+        "hooks:install": "bash bin/install-git-hooks.sh",
         "build:autoload": "composer install --no-dev --classmap-authoritative --no-interaction",
         "skills:sync": "@php bin/sync-agent-skills.php",
         "ci:all": [

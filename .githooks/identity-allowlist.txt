@@ -1,0 +1,21 @@
+# Accepted commit identities that the structural rules in
+# bin/check-commit-identity.sh would otherwise reject.
+#
+# One email address per line, case-insensitive. Blank lines and everything
+# after "#" are ignored. Read by the commit-msg hook, by CI, and by
+# `composer run quality:commit-identity`.
+#
+# Add an entry only when the address is genuinely correct but the rules cannot
+# express why -- for example a corporate domain that a stricter future rule
+# misreads. The normal fixes are:
+#
+#   * set a real identity        git config user.name  "Your Name"
+#                                git config user.email "you@your-domain.com"
+#   * use a GitHub noreply email 123456+user@users.noreply.github.com
+#
+# Do NOT add placeholder addresses here. x@x, a@b.c, user@example.com and the
+# like are rejected deliberately: GitHub credits an unrelated account for them
+# and a squash merge copies that credit onto the default branch.
+#
+# Example:
+#   build-bot@ci.internal

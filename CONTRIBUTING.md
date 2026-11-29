@@ -21,8 +21,14 @@ Thanks for taking the time to contribute! This guide summarises the steps you ne
    
    **Note:** The repository itself is kept in a production-ready state with only production dependencies committed (using `composer install --no-dev`). This ensures the plugin can be cloned and used directly in production. When developing, you'll need to run `composer install` (without `--no-dev`) to get the dev dependencies for testing and linting.
    
-3. Start your local WordPress environment and install/activate the plugin.
-4. Copy the sample assistant export if you would like quick seed data:
+3. Opt into the repository's shared git hooks. They reject placeholder commit
+   identities such as `x <x@x>` before they can reach a branch:
+   ```bash
+   bash bin/install-git-hooks.sh
+   ```
+   See [Commit identity hygiene](docs/developer/git-identity-hygiene.md).
+4. Start your local WordPress environment and install/activate the plugin.
+5. Copy the sample assistant export if you would like quick seed data:
    ```bash
    wp post create assets/examples/assistant-sample.json --post_type=mcp_ai_assistant
    ```
@@ -101,6 +107,25 @@ Each tool must implement `WP_MCP_AI_Tool_Interface` (`includes/tools/class-wp-mc
 3. Run the Composer quality checks listed above.
 4. Submit a pull request that explains the motivation for the change and any testing details.
 5. Respond to review feedback – we appreciate collaborative iteration!
+
+## Commit identities
+
+Every commit must carry a real author identity. If `user.name` / `user.email`
+were never set — common on fresh machines, containers and agent sessions —
+commits are authored as a placeholder such as `x <x@x>`. GitHub links that
+address to an unrelated account and credits it as a contributor, and a squash
+merge copies any `Co-authored-by` trailer onto the default branch where it can
+only be undone by rewriting history.
+
+Check before pushing:
+
+```bash
+composer run quality:commit-identity
+```
+
+CI rejects placeholder identities across the whole pull request range. See
+[Commit identity hygiene](docs/developer/git-identity-hygiene.md) for the rules,
+the allowlist, and how to correct commits that already carry a placeholder.
 
 ## Adding or Updating a Dependency
 
