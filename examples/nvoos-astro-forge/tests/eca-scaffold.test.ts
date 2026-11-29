@@ -255,6 +255,16 @@ describe( 'ecaScaffoldWarnings', () => {
 		expect( warnings ).toEqual( [] );
 	} );
 
+	it( 'warns when the hand-designed pages are not excluded from the pages collection', () => {
+		const warnings = ecaScaffoldWarnings(
+			profile( {
+				collections: [ { slug: 'pages', restBase: 'wp/v2/pages', fields: [ 'id' ] } ],
+				eca: { ...ECA_PROFILE_DEFAULTS },
+			} ),
+		);
+		expect( warnings.some( ( line ) => line.includes( 'about-us' ) ) ).toBe( true );
+	} );
+
 	it( 'warns when the stage list is emptied on purpose', () => {
 		const warnings = ecaScaffoldWarnings( profile( { eca: { stages: [] } } ) );
 		expect( warnings.some( ( line ) => line.includes( 'eca.stages' ) ) ).toBe( true );
@@ -473,5 +483,18 @@ describe( 'the canonical activity URL', () => {
 		// A 301 to a route shape the build does not emit is a 301 to a 404.
 		expect( source ).toContain( "canonicalPath === 'slug'" );
 		expect( source ).toContain( 'slugOnly ?' );
+	} );
+
+	it( 'renders no second main landmark (the layout owns it)', () => {
+		// Base.astro renders <main class="site-main">; a page that adds its own
+		// produces two landmarks, which axe flags as a duplicate.
+		const generated = ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} );
+		for ( const file of generated ) {
+			expect( file.content, file.path ).not.toContain( '<main' );
+		}
 	} );
 } );

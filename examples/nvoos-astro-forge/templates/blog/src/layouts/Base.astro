@@ -762,7 +762,7 @@ const headerActions = (chrome?.headerActions ?? [])
 											<img src={chrome.footerLogo.src} alt={chrome.footerLogo.alt ?? siteTitle} />
 										</div>
 									)}
-									{block.title && <h3>{block.title}</h3>}
+									{block.title && <h2>{block.title}</h2>}
 									{block.items.map((item) => (
 										<p>
 											{footerLineSegments(item, chrome?.footerLinks).map((segment) =>

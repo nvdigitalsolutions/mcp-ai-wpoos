@@ -242,6 +242,56 @@ before touching the CLI, the scaffold or the sanitizer. The highest-traffic ones
   scaffolded as a site and fails `assertProfile`. `forge compare` specs live in
   `compare/<site>.json`.
 
+## Visual review — read the pixels first, then the model
+
+Finding rendering defects is a two-pass job, in this order. Skipping the first
+pass is how a "fix" lands on a bug that does not exist.
+
+1. **Read the screenshot yourself, at full resolution.** Take an element-scoped
+   shot at `deviceScaleFactor: 1` and inspect it directly. A downscaled
+   full-page image (0.55×, for a model) loses faint `--forge-line` card borders,
+   clipped glyphs and 1px offsets — the ECA mobile shot made correctly-styled
+   cards look unstyled. Re-shoot the band at 1:1 before changing CSS.
+2. **Then ask the local model, advisory only.** `qwen2.5vl:7b` via Ollama's
+   native `POST /api/chat` with `images: [base64]` (not the OpenAI `/v1`
+   shape), a JPEG shot at `deviceScaleFactor: 0.6`, `num_predict: 420` — about
+   45 s on the laptop once the GPU is free (a game will make it look "hung").
+   It is useful for triage and useless as a verdict: on the ECA home fold it
+   reported misaligned buttons that were aligned and never mentioned the
+   clipped addresses in the next band. Never gate on it.
+3. **Measure, don't eyeball.** Pull computed boxes and rendered line length with
+   `page.evaluate()` (canvas `measureText` for characters per line); do not infer
+   spacing or measure from a screenshot.
+
+### The five defects this caught on eca.directory
+
+- **A long unbreakable token clips at the card edge.** `celeste.ranasinghe@…lk`
+  was cut in half by the panel border. Fix: `min-width: 0` on the grid item
+  (grid items refuse to shrink below min-content by default) plus
+  `overflow-wrap: anywhere` on the token.
+- **`auto-fill` keeps empty tracks when the item count shrinks.** Merging two
+  "Sport enquiries" people left 3 cards in a 4-track grid: they stayed ~260px,
+  and every address then broke mid-word. Use `auto-fit` whenever the number of
+  items can change; `auto-fill` only when a stable column count is the design.
+- **`display: grid` on a card redistributes free space BETWEEN its auto rows.**
+  A stretched card pushed the title, role and address apart. Fix:
+  `align-content: start`.
+- **An `auto-fit` minimum must budget the scrollbar.** At a 390px viewport the
+  client is 375px, leaving 343px inside the shell: `minmax(6.5rem, 1fr)` needs
+  3 × 104 + 2 × 16 = 344px and missed three-up by one pixel. 6rem (320px) fits.
+- **Body copy at `--forge-measure` ran ~110 characters per line.** Add a prose
+  wrapper with `max-width: 68ch`; the target band is 45–75ch.
+
+### Pre-ship checklist for a designed band
+
+- line length 45–75ch (measure it)
+- every card grid has a long-token path (email, URL, handle)
+- grids whose item count can change use `auto-fit`, not `auto-fill`
+- card internals are `align-content: start`
+- `auto-fit` minimums verified at a 375px client (not 390)
+- mobile figure rows stay one row (or wrap deliberately)
+- any 1px border that "disappeared" is re-checked at `deviceScaleFactor: 1`
+
 ## Template contract (FORGE markers)
 
 `templates/blog/src/content.config.ts` carries line-anchored markers:

@@ -78,6 +78,18 @@ export function ecaScaffoldWarnings( profile: SiteProfile ): string[] {
 		);
 	}
 
+	// `about-us` and `contact-us` are hand-designed when the pages collection
+	// excludes them; otherwise `[slug].astro` renders the CMS page and the
+	// designed route is skipped (emitting both would be a duplicate route).
+	const pageCollection = profile.collections.find( ( entry ) => entry.slug === 'pages' );
+	const excludedPages = new Set( pageCollection?.exclude ?? [] );
+	const missingHandPages = [ 'about-us', 'contact-us' ].filter( ( needed ) => ! excludedPages.has( needed ) );
+	if ( pageCollection && missingHandPages.length > 0 ) {
+		warnings.push(
+			`ECA: ${ missingHandPages.join( ', ' ) } are not excluded from the pages collection — the designed route is skipped and the CMS page renders instead. Add them to pages.exclude to use the designed pages.`,
+		);
+	}
+
 	if ( ! eca.terms || eca.terms.length === 0 ) {
 		warnings.push(
 			'ECA: no `eca.terms` — every .ics feed is withheld (a recurring event needs a term end). Add terms to light them up.',
