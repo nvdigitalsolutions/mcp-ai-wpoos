@@ -16,12 +16,16 @@ on:
       - '.github/workflows/phpunit-forge-bridge.yml'
       - '.github/scripts/check-public-write-routes.php'
       - '.github/scripts/public-write-routes.txt'
+      - '.github/scripts/check-wporg-compliance.php'
+      - 'lib/forms-core/**'
   pull_request:
     paths:
       - 'plugins/nvoos-forge-bridge/**'
       - '.github/workflows/phpunit-forge-bridge.yml'
       - '.github/scripts/check-public-write-routes.php'
       - '.github/scripts/public-write-routes.txt'
+      - '.github/scripts/check-wporg-compliance.php'
+      - 'lib/forms-core/**'
   workflow_dispatch:
 
 jobs:
@@ -81,6 +85,14 @@ jobs:
         # an allowlisted route is no longer a public write route. PHPCS and
         # Plugin Check do not flag this pattern; the wp.org AI reviewer does.
         run: php .github/scripts/check-public-write-routes.php
+
+      - name: wp.org compliance gate (Guideline 5 / 11)
+        # The wp.org artifact is GPLv3 in full and must never acquire runtime
+        # licence machinery or a rendered "upgrade to unlock" control path —
+        # that is what makes a plugin trialware (Guideline 5). Upsell copy in
+        # admin UI is judged under Guideline 11. Plugin Check does not detect
+        # either class, so it gets its own gate.
+        run: php .github/scripts/check-wporg-compliance.php
 
       - name: PHP CodeSniffer (own standard)
         working-directory: plugins/nvoos-forge-bridge

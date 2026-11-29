@@ -16,6 +16,16 @@
 	<file>docker/laravel/app-skeleton/routes</file>
 	<file>docker/laravel/app-skeleton/tests</file>
 
+	<!--
+		Proposal 171 — the shared form-ingress core. Its sibling `lib/core` is
+		already in this ruleset; the package is consumed by two WordPress plugins
+		but carries no WordPress symbol, so PSR-12 is the right standard for it
+		(and phpcs.xml.dist excludes lib/ wholesale, so without these entries the
+		package would have no style gate at all).
+	-->
+	<file>lib/forms-core/src</file>
+	<file>lib/forms-core/tests</file>
+
 	<exclude-pattern>*/vendor/*</exclude-pattern>
 	<exclude-pattern>*/bootstrap/cache/*</exclude-pattern>
 
@@ -80,6 +90,16 @@
 		<exclude-pattern>*/lib/core/tests/Unit/Infrastructure/Profession/CachedProfessionRepositoryTest.php</exclude-pattern>
 		<exclude-pattern>*/lib/core/tests/Unit/Tool/LegacyToolAdapterTest.php</exclude-pattern>
 		<exclude-pattern>*/lib/core/tests/Unit/Tool/PortedClusterOneToolsTest.php</exclude-pattern>
+	</rule>
+
+	<!--
+		The conformance table is a data matrix: one array row per case, read
+		vertically by reviewers. Wrapping rows to 120 characters would destroy
+		that scanability, and the file is never shipped. The WPCS ruleset already
+		takes the same view of tests/fixtures.
+	-->
+	<rule ref="Generic.Files.LineLength">
+		<exclude-pattern>*/tests/fixtures/*</exclude-pattern>
 	</rule>
 
 	<!-- The stand-in class has to carry WordPress's name. -->

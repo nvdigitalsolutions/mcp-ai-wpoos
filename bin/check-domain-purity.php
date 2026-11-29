@@ -290,6 +290,11 @@ $layers = array(
 		// directory at all — can run it. The layer stays strict: the kernel is the
 		// one place a scope decision is made, so it must not acquire a host.
 		'addons/pro/lib/database/src'           => 'strict',
+		// Proposal 171 — shared form-ingress core. Strict from the first commit:
+		// the whole point of extracting it out of the two bridges is that it has
+		// no WordPress host and can be unit-tested without one. If this layer
+		// turns advisory, that claim becomes unenforced and in practice false.
+		'lib/forms-core/src'                    => 'strict',
 	);
 
 // Restrict to a subset of layers when asked (CI runs a focused addon job so a
