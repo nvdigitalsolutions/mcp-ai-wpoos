@@ -1843,7 +1843,7 @@ const description = data ? 'Every ' + data.term.label + ' activity date, week by
 ---
 
 <Base title="Term calendar" description={ description }>
-	<div class="eca-shell">
+	<div class="eca-shell eca-hero eca-hero--page">
 		<nav class="eca-subnav" aria-label="ECA sections">
 			<a href="/activities/">All activities</a>
 			<a href="/terms/">Term dates</a>
@@ -1933,7 +1933,7 @@ const description = 'Weekly timetable of ' + label + ' activities.';
 ---
 
 <Base title={ label + ' timetable' } description={ description }>
-	<div class="eca-shell">
+	<div class="eca-shell eca-hero eca-hero--page">
 		<nav class="eca-subnav" aria-label="ECA sections">
 			<a href="/activities/">All activities</a>
 			<a href="/calendar/">Calendar</a>
@@ -1941,7 +1941,9 @@ const description = 'Weekly timetable of ' + label + ' activities.';
 		</nav>
 		<h1>{ label } timetable</h1>
 		<p class="eca-lede">
-			{ term ? term.label + ' · ' : '' }{ total } activities with a published day and time. Columns are weekdays, rows are time of day.
+			{ term ? term.label + ' · ' : '' }{ total > 0
+				? total + ' activities with a published day and time. Columns are weekdays, rows are time of day.'
+				: 'Day and time are published on each activity page.' }
 		</p>
 
 		{ days.length > 0 && bands.length > 0 ? (
@@ -1978,7 +1980,13 @@ const description = 'Weekly timetable of ' + label + ' activities.';
 				</tbody>
 			</table>
 		) : (
-			<p class="eca-empty">No { label } activity has a published day and time yet.</p>
+			<div class="eca-empty">
+				<p>No { label } activity has published a day and time yet.</p>
+				<p class="eca-actions">
+					<a class="eca-cta" href={ '/stage/' + stage + '/' }>Browse { label } activities</a>
+					<a class="eca-cta eca-cta--ghost" href="/activities/">All activities</a>
+				</p>
+			</div>
 		) }
 
 		<p class="eca-note">Each activity page offers a weekly .ics reminder for your own calendar.</p>
@@ -2003,7 +2011,7 @@ const closures = term?.closures ?? [];
 ---
 
 <Base title="Term dates" description="Term dates, closures and the ECA booking window.">
-	<div class="eca-shell">
+	<div class="eca-shell eca-hero eca-hero--page">
 		<nav class="eca-subnav" aria-label="ECA sections">
 			<a href="/activities/">All activities</a>
 			<a href="/calendar/">Calendar</a>
@@ -2194,7 +2202,7 @@ import '../../styles/eca.css';
 ---
 
 <Base title="Your shortlist" description="Activities you have saved in this browser." seo={ { robots: 'noindex, follow' } }>
-	<div class="eca-shell">
+	<div class="eca-shell eca-hero eca-hero--page">
 		<nav class="eca-subnav" aria-label="ECA sections">
 			<a href="/activities/">All activities</a>
 			<a href="/calendar/">Calendar</a>
@@ -2303,7 +2311,7 @@ const label = ecaConfig.booking?.label ?? 'Book';
 ---
 
 <Base title="How booking works" description="How to book an activity, who to contact, and what happens after the booking window.">
-	<div class="eca-shell eca-help" data-pagefind-body>
+	<div class="eca-shell eca-hero eca-hero--page eca-help" data-pagefind-body>
 		<nav class="eca-subnav" aria-label="ECA sections">
 			<a href="/activities/">All activities</a>
 			<a href="/calendar/">Calendar</a>
