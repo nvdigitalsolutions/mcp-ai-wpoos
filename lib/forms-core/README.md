@@ -12,10 +12,14 @@ MIT is the only licence both can consume: it flows into GPL **and** into a
 proprietary product, and neither direction flows back in. See
 `bin/check-license-boundary.sh`, which enforces both directions.
 
-> **Status — Phase 0 (scaffold).** Only `Http\Verdict` exists, plus the
-> conformance table. The ladder itself (`Gate\*`, `Payload\*`, `Captcha\*`,
-> `Idempotency\*`, `Port\*`) is Phase 2 of
-> `docs/project/proposals/171-bridge-product-architecture-implementation-plan.md`.
+> **Status — Phase 2 in progress.** Implemented and tested:
+> `Http\Verdict`, `Http\RequestSnapshot`, `Config\IngressConfig`,
+> `Gate\OriginGate`, `Gate\GateLadder`, `Payload\FieldNormalizer`, plus the
+> conformance table. The remaining gates (`ProxyTrust`, `RateLimit`,
+> `Honeypot`, `Timestamp`, `Captcha`, `Cap`), the ports and `Idempotency` are
+> Phase 2 follow-ups, and the adapters are wired once the built ZIP can ship
+> `vendor/nvoos/forms-core/` (Phase 3).
+>
 > The package exists now so the licence and purity gates have a real tree to
 > check instead of skipping a missing one.
 
@@ -52,7 +56,7 @@ captcha HTTP call is the one side effect the ladder needs, so it sits behind
 src/
 ├── Config/IngressConfig.php        # immutable: origins, caps, windows, captcha mode
 ├── Http/RequestSnapshot.php        # method, headers, body bytes, peer address
-├── Http/Verdict.php                # ← exists today
+├── Http/Verdict.php                # ← exists
 ├── Gate/GateLadder.php             # ordered evaluation, first failure wins
 ├── Gate/{Origin,ProxyTrust,RateLimit,Honeypot,Timestamp,Captcha,Cap}Gate.php
 ├── Payload/FieldNormalizer.php     # reserved carriers, bracket expansion, caps
