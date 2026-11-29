@@ -1,0 +1,41 @@
+{
+    "name": "nvoos/forms-core",
+    "description": "The framework-agnostic form-ingress contract shared by the NV oOS Forge Bridge and the NV oOS Astro Bridge.",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "NV Digital Solutions",
+            "email": "developer@nvdigitalsolutions.com",
+            "homepage": "https://nvdigitalsolutions.com",
+            "role": "Developer"
+        }
+    ],
+    "homepage": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos",
+    "support": {
+        "issues": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos/issues",
+        "source": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/alpha-working/lib/forms-core"
+    },
+    "require": {
+        "php": ">=7.4"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6 || ^10.0 || ^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nvoos\\FormsCore\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Nvoos\\FormsCore\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit --no-configuration --bootstrap tests/bootstrap.php tests/"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

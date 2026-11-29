@@ -283,6 +283,7 @@ docker/craft/app/*
 !docker/craft/app/.gitkeep
 lib/core/.phpstan-cache/
 lib/core/.phpunit.cache/
+lib/forms-core/.phpunit.cache/
 addons/nvoos-wifi/.phpunit.cache/
 tests/.phpunit.cache/
 

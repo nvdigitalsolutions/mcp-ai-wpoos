@@ -6,6 +6,7 @@ on:
     branches: [main, alpha-working]
     paths:
       - 'plugins/nvoos-forge-bridge/**'
+      - '.github/scripts/check-wporg-compliance.php'
 
 jobs:
   sync:
@@ -15,6 +16,19 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: wp.org compliance gate (Guideline 5 / 11)
+        # Gate what actually ships. A runtime licence check, or a rendered
+        # "upgrade to unlock" control path, makes the plugin trialware under
+        # Guideline 5 and puts the wp.org listing at risk. This runs before the
+        # subtree split, so a non-compliant tree can never reach the public
+        # mirror (and therefore never reach the SVN release step).
+        run: |
+          if ! command -v php >/dev/null 2>&1; then
+            echo "::error title=PHP CLI missing::The wp.org compliance gate needs a PHP CLI on the runner. ubuntu-latest ships one; if that ever changes, add shivammathur/setup-php rather than dropping the gate."
+            exit 1
+          fi
+          php .github/scripts/check-wporg-compliance.php
 
       - name: Split subtree
         run: |
