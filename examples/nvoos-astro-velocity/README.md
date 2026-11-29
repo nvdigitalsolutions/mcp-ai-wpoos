@@ -83,6 +83,8 @@ every other surface; manager sign-in is the contract's own REST auth flow.
 | `PORT` | `serve.mjs` | Listen port (Velocity injects it) |
 | `NVOOS_REVALIDATE_TOKEN` | `serve.mjs` (runtime) | Shared secret for `POST /internal/revalidate/` (tag-based cache purge, Proposal 104 Q3) — unset disables the route (503) |
 | `MAIL_PROVIDER` | `/forms/submit` (runtime) | `brevo` (default) or `mailjet` — Proposal 138 |
+| `NVOOS_FORMS_BRIDGE_URL` | `/forms/submit` (runtime) | Set to the Astro Bridge REST base (e.g. `https://cms.example.com/wp-json/nvoos-commerce/v1`) to store submissions in WordPress instead of sending directly |
+| `NVOOS_FORMS_BRIDGE_ORIGIN` | `/forms/submit` (runtime) | Public site origin forwarded as form provenance (defaults to the request origin) |
 | `MAIL_FROM` / `MAIL_FROM_NAME` | `/forms/submit` (runtime) | Sender; must be on the provider-authenticated domain |
 | `MAIL_TO` / `MAIL_SUBJECT` | `/forms/submit` (runtime) | Destination; subject defaults to "New website enquiry" |
 | `BREVO_API_KEY` | `/forms/submit` (runtime) | Brevo credential (never commit) |
@@ -102,21 +104,36 @@ an OG card never breaks the page.
 
 ## Public contact form (Proposal 138)
 
-`/contact/` posts to `/forms/submit`, which sends through a provider HTTP API
-(Brevo or Mailjet) — never raw SMTP, and never through `/api/*` (that prefix is
-the commerce proxy, so an Astro route there is unreachable).
+`/contact/` posts to `/forms/submit`. Delivery has two modes:
+
+- **Bridge mode** (`NVOOS_FORMS_BRIDGE_URL` set): the route posts JSON to the
+  NV oOS Astro Bridge's public `POST /forms/submit`. WordPress runs the
+  origin/rate/spam gates, stores a private **Form Submissions** entry under
+  **Astro CMS** and (optionally) emails the site. This is the CMS-owned path —
+  the enquiry survives a mail outage because the record is already stored.
+- **Direct mode** (unset): the route sends through a provider HTTP API (Brevo
+  or Mailjet) — never raw SMTP, and never through `/api/*` (that prefix is the
+  commerce proxy, so an Astro route there is unreachable).
+
+When bridge mode is on and the bridge rejects or is unreachable, the route
+falls back to direct mail **only when the provider is fully configured**;
+otherwise it returns the error instead of silently losing the enquiry. A
+successful bridge delivery does not also send direct mail — two records for
+one enquiry are worse than one.
 
 - **Native first**: a real `<form method="post">`, so it works without
   JavaScript. The no-JS path returns `303 → /contact/?sent=1`; a `fetch` caller
   gets `{ ok: true }`. The bundled `<script>` only upgrades it.
 - **Abuse layers, in order**: 64 KB body cap → honeypot (silent accept) → 2 s
-  time trap → 5 requests / 10 min per IP → provider send. A filled honeypot is
-  accepted, never rejected: a rejection teaches the bot what to change.
+  time trap → 5 requests / 10 min per IP → bridge or provider send. A filled
+  honeypot is accepted, never rejected: a rejection teaches the bot what to
+  change. The bridge repeats every gate server-side.
 - **The page is `no-store`** — it embeds a render timestamp for the time trap,
   and a cached copy would look "too fast to be human".
 - **The transport is shared with the forge**: `src/lib/mail.ts` is byte-identical
   to `examples/nvoos-astro-forge/lib/mail.ts`, enforced by
-  `bin/check-astro-app-parity.mjs`. Edit one, copy it to the other.
+  `bin/check-astro-app-parity.mjs`. Edit one, copy it to the other. The bridge
+  client lives in `src/lib/forms-bridge.ts` and is storefront-specific.
 - **Secrets are read at request time** via `runtimeEnv()`; `import.meta.env` is a
   build-time snapshot and cannot see a key injected after the build.
 

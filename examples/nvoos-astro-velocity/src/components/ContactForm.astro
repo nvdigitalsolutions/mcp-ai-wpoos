@@ -45,6 +45,7 @@ const stamp = Date.now();
 	}
 
 	<form method="post" action={action} data-contact-form>
+		<input type="hidden" name="form" value="contact" />
 		<input type="hidden" name="timestamp" value={stamp} />
 
 		{/* Honeypot: invisible to people, filled by naive bots. The endpoint

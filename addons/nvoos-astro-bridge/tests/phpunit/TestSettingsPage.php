@@ -77,6 +77,12 @@ class TestSettingsPage extends WP_UnitTestCase {
 		delete_option( Schema::OPTION_PRODUCT_SOURCE );
 		delete_option( Schema::OPTION_WOO_SSO_ENABLED );
 		delete_option( Schema::OPTION_PUBLIC_ORIGIN );
+		delete_option( Schema::OPTION_FORMS_ENABLED );
+		delete_option( Schema::OPTION_FORMS_ORIGINS );
+		delete_option( Schema::OPTION_FORMS_NOTIFY_EMAIL );
+		delete_option( Schema::OPTION_FORMS_CAPTCHA_PROVIDER );
+		delete_option( Schema::OPTION_FORMS_CAPTCHA_SITE_KEY );
+		delete_option( Schema::OPTION_FORMS_CAPTCHA_SECRET );
 		parent::tearDown();
 	}
 
@@ -182,6 +188,62 @@ class TestSettingsPage extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'funiq_bridge_products_source', $html );
 		$this->assertStringContainsString( 'funiq_bridge_public_origin', $html );
 		$this->assertStringContainsString( 'Public site origin', $html );
+		$this->assertStringContainsString( 'nvoos_bridge_forms_enabled', $html );
+		$this->assertStringContainsString( 'Form submissions', $html );
+	}
+
+	/**
+	 * Proposal 138 — the form origin allowlist normalizes, dedupes and drops
+	 * invalid lines (queuing a settings error for each rejected line).
+	 */
+	public function test_sanitize_forms_origins(): void {
+		$value = "https://client.example.com/\nHTTPS://Client.Example.com\n\nnot-a-url\nhttp://localhost:8080/";
+
+		$this->assertSame(
+			"https://client.example.com\nhttp://localhost:8080",
+			$this->page->sanitize_forms_origins( $value )
+		);
+		$this->assertSame( '', $this->page->sanitize_forms_origins( '' ) );
+		$this->assertSame( '', $this->page->sanitize_forms_origins( null ) );
+
+		global $wp_settings_errors;
+		$this->assertNotEmpty( $wp_settings_errors );
+	}
+
+	/**
+	 * Proposal 138 — empty disables notification; an invalid address keeps the
+	 * stored value and queues a settings error.
+	 */
+	public function test_sanitize_notify_email(): void {
+		$this->assertSame( '', $this->page->sanitize_notify_email( '' ) );
+		$this->assertSame( 'owner@example.com', $this->page->sanitize_notify_email( 'owner@example.com' ) );
+
+		update_option( Schema::OPTION_FORMS_NOTIFY_EMAIL, 'keep@example.com' );
+		$this->assertSame( 'keep@example.com', $this->page->sanitize_notify_email( 'not-an-email' ) );
+
+		global $wp_settings_errors;
+		$this->assertNotEmpty( $wp_settings_errors );
+	}
+
+	/**
+	 * Proposal 138 — only Turnstile is a supported captcha provider.
+	 */
+	public function test_sanitize_captcha_provider(): void {
+		$this->assertSame( 'turnstile', $this->page->sanitize_captcha_provider( 'turnstile' ) );
+		$this->assertSame( '', $this->page->sanitize_captcha_provider( 'recaptcha' ) );
+		$this->assertSame( '', $this->page->sanitize_captcha_provider( null ) );
+	}
+
+	/**
+	 * Proposal 138 — a blank Turnstile secret keeps the stored value (the
+	 * password input never re-renders it).
+	 */
+	public function test_sanitize_captcha_secret_keeps_stored_on_blank(): void {
+		update_option( Schema::OPTION_FORMS_CAPTCHA_SECRET, 'stored-secret' );
+
+		$this->assertSame( 'stored-secret', $this->page->sanitize_captcha_secret( '' ) );
+		$this->assertSame( 'stored-secret', $this->page->sanitize_captcha_secret( null ) );
+		$this->assertSame( 'new-secret', $this->page->sanitize_captcha_secret( ' new-secret ' ) );
 	}
 
 	/**
@@ -192,6 +254,9 @@ class TestSettingsPage extends WP_UnitTestCase {
 		$this->assertArrayHasKey( Schema::OPTION_PRODUCT_SOURCE, $wp_registered_settings );
 		$this->assertArrayHasKey( Schema::OPTION_WOO_SSO_ENABLED, $wp_registered_settings );
 		$this->assertArrayHasKey( Schema::OPTION_PUBLIC_ORIGIN, $wp_registered_settings );
+		$this->assertArrayHasKey( Schema::OPTION_FORMS_ENABLED, $wp_registered_settings );
+		$this->assertArrayHasKey( Schema::OPTION_FORMS_ORIGINS, $wp_registered_settings );
+		$this->assertArrayHasKey( Schema::OPTION_FORMS_NOTIFY_EMAIL, $wp_registered_settings );
 	}
 
 	/**
