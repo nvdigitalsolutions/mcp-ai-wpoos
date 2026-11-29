@@ -204,6 +204,14 @@
 				"id": "9c37fd4",
 				"anchor": "about",
 				"valign": "center",
+				"type": {
+					"body": {
+						"color": "#2d3748"
+					},
+					"eyebrow": {
+						"color": "#2d3748"
+					}
+				},
 				"marginTop": {
 					"tablet": "100px"
 				},
@@ -252,6 +260,14 @@
 				"id": "bfaba9f",
 				"anchor": "features",
 				"padding": "100px 0px 100px 0px",
+				"type": {
+					"body": {
+						"color": "#2d3748"
+					},
+					"eyebrow": {
+						"color": "#2d3748"
+					}
+				},
 				"marginTop": "200px",
 				"measure": "1140px",
 				"paddingX": "10px"

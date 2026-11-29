@@ -154,22 +154,47 @@ and writes `verify-artifacts/composition.json`:
 | Band padding/margin off the 4 px half-step (±1 px) | `rhythm.off-scale` | warn |
 | Painted lane with no `box` gutter | `band.flush-lane` | warn |
 
-`--strict` promotes warnings to failures. Still to add (Phase 3b, needs Playwright):
+`--strict` promotes warnings to failures. **Phase 3b shipped** as `--rendered`
+(needs Playwright): it serves the build (or takes `--url`) and adds three browser
+checks — `lib/rendered-audit.ts`:
 
-- **CSS-applied** — the load-order guard. Assert that a global rule (e.g.
-  `.ds-section-wrap` display) actually resolved on a rendered page, which is the
-  deterministic form of the false alarm that cost the most time in the VSL
-  session (research §4).
-- **Live balance** — measured dead space per band, rather than the static
-  "declared an intent" proxy.
-- **Element-surface contrast** — the measure-then-fix pass (§4), which is what
-  would let the band-type guard use the true 4.5:1 threshold safely.
+| Check | Code | Severity |
+|---|---|---|
+| External CSS applied (`--forge-ink` resolves on `:root`) | `render.css-not-applied` | error |
+| Stylesheet links exist but no rules are readable | `render.stylesheet-blocked` | error |
+| Live dead space (`min(top,bottom)` ≤ 16px and the other > 48px) | `render.unbalanced-band` | warn |
+| Element-surface contrast (each text node vs the surface it paints on, size-aware) | `render.contrast` | error |
 
-Also still open: promoting `designAudit: strict` to the default for new sites.
+Two behaviours matter more than the checks themselves:
+
+- **The CSS-applied guard short-circuits the rest.** A default-styled page fails
+every measurement, and reporting those failures buries the real cause. This is
+the deterministic form of the 2026-11-29 false alarm.
+- **A photo surface is INDETERMINATE, not white.** The contact band paints a
+full-bleed photo; treating it as the page's near-white background produced two
+false 1.05:1 "failures" on legible white copy. Samples over a `background-image`
+are marked `photo` and skipped.
+
+Still to add: promoting `designAudit: strict` to the default for new sites.
 
 ### Phase 4 — Brand handoff
 - `forge brand export` emits an NDS-importable bundle (tokens + brand kit stub +
   contrast report), so the same tokens drive web, block editor, email and ADS.
+
+### Phase 4b — Non-blocking content pass *(shipped)*
+
+`forge content-review <profile> --target <dir> [--llm]` (`lib/content-review.ts`):
+
+- **Deterministic** (the gate): title/meta length, h1 count, heading order,
+  sentence length, Flesch Reading Ease, word count, CTA presence.
+- **Advisory** (Ollama :11434 / LM Studio :1234 over the OpenAI-compatible route,
+  `temperature: 0`): tone, clarity, SEO and CTA notes, flattened to `warn` and
+  never failing a run unless `--strict-llm`.
+
+Model selection skips embeddings, speech and OCR models and prefers a text model
+over a vision-first build; the timeout is 120 s because a cold model load takes
+30-90 s. A non-JSON reply gets one repair attempt before the pass reports
+"skipped".
 
 ### Phase 5 — Methodology in the skills
 - Add the §2 vocabulary to `mcp-ai-wpoos-astro-forge` and the `design-*` skills, so
@@ -188,6 +213,9 @@ Also still open: promoting `designAudit: strict` to the default for new sites.
 | Complete DTCG semantic layer + `focus-ring` | `lib/scaffold.ts`, `lib/design.ts` |
 | Missing token = contrast **failure** | `lib/contrast.ts` (+ `packages/nvoos-design-import/src/contrast.ts`) |
 | `forge compose` composition/brand gate + report | `lib/composition.ts`, `scripts/forge.mjs`, `tests/composition.test.ts` |
+| `compose --rendered`: CSS-applied, live dead space, element-surface contrast | `lib/rendered-audit.ts`, `tests/rendered-audit.test.ts` |
+| `forge content-review`: deterministic metrics + local-model review | `lib/content-review.ts`, `tests/content-review.test.ts` |
+| `type.eyebrow` pin | `lib/types.ts`, `lib/scaffold.ts` |
 
 ## 7. Acceptance
 

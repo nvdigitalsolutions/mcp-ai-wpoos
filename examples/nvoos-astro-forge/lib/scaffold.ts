@@ -2101,7 +2101,7 @@ function renderSectionThemeEntry( section: ForgeSection, profile: SiteProfile ):
 		// rebuild has no pill — the vendor rule that filled it never ships — so
 		// the measured white landed on a light band and the eyebrow vanished
 		// (eca.directory's /about-us/: "Our Benefits" was invisible, 2026-11-24).
-		const eyebrow = { ...bandFacts.eyebrow };
+		const eyebrow = { ...bandFacts.eyebrow, ...( section.type?.eyebrow ?? {} ) };
 		if ( eyebrow.color ) {
 			const ratio = contrast( eyebrow.color, bandSurface( section, profile ) );
 			if ( ratio !== undefined && ratio < INVISIBLE_INK_RATIO ) {

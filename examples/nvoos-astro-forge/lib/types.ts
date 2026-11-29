@@ -2134,7 +2134,17 @@ export interface ForgeMark {
 	 * A pin here wins over the measurement, which is how an operator corrects a
 	 * band whose largest heading is not the visual title.
 	 */
-	type?: { headings?: Record< string, BandTypeFact >; body?: BandTypeFact };
+	type?: {
+		headings?: Record< string, BandTypeFact >;
+		body?: BandTypeFact;
+		/**
+		 * The measured KICKER (the small label above the title). A pin lets an
+		 * operator correct its ink without editing `bandFacts`, which is measurement
+		 * provenance: virtuallysrilanka's kickers measured `#7a7a7a`, 4.10:1 on the
+		 * page surface and below the 4.5:1 AA minimum.
+		 */
+		eyebrow?: BandTypeFact;
+	};
 	/**
 	 * Selectors for subtrees the SOURCE renders hidden at rest — measured by
 	 * `analyze --geometry` (`SiteProfile.bandFacts`) and emitted as scoped
