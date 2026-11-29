@@ -42,7 +42,8 @@
 		"schoolName": "The British School in Colombo",
 		"photos": {
 			"hero": "/media/eca/hero.webp",
-			"about": "/media/eca/about.webp"
+			"about": "/media/eca/about.webp",
+			"contact": "/media/eca/contact.webp"
 		},
 		"timezone": "Asia/Colombo",
 		"currency": "LKR",
@@ -4669,6 +4670,10 @@
 		{
 			"from": "examples/nvoos-astro-forge/sites/eca.assets/about.webp",
 			"to": "media/eca/about.webp"
+		},
+		{
+			"from": "examples/nvoos-astro-forge/sites/eca.assets/contact.webp",
+			"to": "media/eca/contact.webp"
 		}
 	],
 	"stickyHeader": {

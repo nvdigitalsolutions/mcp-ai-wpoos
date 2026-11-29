@@ -215,14 +215,18 @@ export interface ForgeEca {
 	schoolName?: string;
 	/**
 	 * Programme photography from the SCHOOL's own site. Only rendered when
-	 * present; `media.hosts` in the profile must allowlist that host so the
-	 * build mirrors the files instead of hotlinking them.
+	 * present. The files are COMMITTED beside the profile (`sites/<name>.assets/`)
+	 * and copied into `public/` by `profile.assets`, so the build never fetches
+	 * them and the deploy never hotlinks the school's host — a build-time fetch
+	 * would make the live site depend on someone else's server.
 	 */
 	photos?: {
 		/** Home hero — the LCP image (eager, high priority). */
 		hero?: string;
 		/** About page band (lazy). */
 		about?: string;
+		/** Contact page band (lazy). */
+		contact?: string;
 	};
 	/** IANA zone for ICS + display. Default `UTC`. */
 	timezone?: string;

@@ -234,6 +234,18 @@ Practical notes:
   iterate. Regenerate the copy from `sites/<name>.json`; do not edit it.
 - Alt text is authored with the asset, not per page: a photo used twice gets the
   same description twice. Write it for the *subject*, not for the layout slot.
+- **Pick one creative family and keep the figures the same shape.** ECA's three
+  photos (home hero, About, Contact) are one set: purple ground, the school's
+  own uniform, the same art direction. The About and Contact page figures are
+  both 1600×900; a 3:2 image dropped beside a 16:9 one reads as two different
+  sites even when the palette matches. Crop at conversion time
+  (`sharp(...).resize({ width: 1600, height: 900, fit: 'cover' })`), and keep the
+  `<img width height>` attributes in step with the file or the band reserves the
+  wrong box before the image decodes.
+- **Contact had no photography at all** while About did, which was the tell that
+  the photo slots were per-page rather than a page-set. `eca.photos` now carries
+  `hero` / `about` / `contact`; each slot is optional, so a school with no
+  contact image still scaffolds.
 
 ## 10. The page-structure gate (landmarks, heading order, image alt)
 

@@ -1307,6 +1307,28 @@ function contactPage( profile: SiteProfile, basePath: string ): string {
 			groups.push( { label: person.label, entries: [ entry ] } );
 		}
 	}
+	// One list, not two. The page used to render four hardcoded destinations and
+	// then a SECOND list from `contact.links`, so a profile that named the same
+	// destination showed it twice — "Booking steps and answers" appeared at the
+	// top and the bottom of the same box (2026-11-30). Merge by href: the
+	// defaults keep their order, and a profile row only adds a new destination.
+	const helpLinks: Array< { label: string; href: string } > = [
+		{ label: 'Booking steps and answers', href: '/help/' },
+		{ label: 'Term dates', href: '/terms/' },
+		{ label: 'The term calendar', href: '/calendar/' },
+		{ label: 'The activity catalogue', href: `${ basePath }/` },
+	];
+	const seenHrefs = new Set( helpLinks.map( ( link ) => link.href ) );
+	for ( const link of contact.links ?? [] ) {
+		if ( ! link || typeof link.href !== 'string' || typeof link.label !== 'string' ) {
+			continue;
+		}
+		if ( seenHrefs.has( link.href ) ) {
+			continue;
+		}
+		seenHrefs.add( link.href );
+		helpLinks.push( { label: link.label, href: link.href } );
+	}
 	return `---
 // The designed Contact page — replaces the CMS page of the same slug.
 import Base from '../layouts/Base.astro';
@@ -1323,7 +1345,8 @@ interface ContactBlock {
 }
 const contact = ${ JSON.stringify( contact ) } as ContactBlock;
 const groups = ${ JSON.stringify( groups ) } as ContactGroup[];
-const links = contact.links ?? [];
+const helpLinks = ${ JSON.stringify( helpLinks ) } as Array<{ label: string; href: string }>;
+const contactPhoto = ${ JSON.stringify( profile.eca?.photos?.contact ?? '' ) };
 const description = 'Contact the ECA team at ${ schoolName } — who to ask about the programme, bookings, sport and technical problems.';
 const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 ---
@@ -1338,6 +1361,12 @@ const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 				<p class="eca-actions"><a class="eca-cta" href={ 'mailto:' + contact.email }>Email the ECA team</a></p>
 			) }
 		</section>
+
+		{ contactPhoto && (
+			<figure class="eca-shell eca-figure">
+				<img class="eca-photo" src={ contactPhoto } alt="A pupil in school uniform pointing at an illustrated globe and compass" width="1600" height="900" loading="lazy" decoding="async" />
+			</figure>
+		) }
 
 		{ groups.length > 0 && (
 			<section class="eca-section eca-shell" aria-labelledby="eca-people">
@@ -1364,16 +1393,8 @@ const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 				<p>Most questions are answered by the booking steps, the term dates or the calendar.</p>
 				<p>The catalogue does not take bookings: the booking button on each activity opens the school's booking system, where places are allocated.</p>
 				<ul class="eca-link-list">
-					<li><a href="/help/">Booking steps and answers</a></li>
-					<li><a href="/terms/">Term dates</a></li>
-					<li><a href="/calendar/">The term calendar</a></li>
-					<li><a href="${ basePath }/">The activity catalogue</a></li>
+					{ helpLinks.map( ( link ) => <li><a href={ link.href }>{ link.label }</a></li> ) }
 				</ul>
-				{ links.length > 0 && (
-					<ul class="eca-link-list">
-						{ links.map( ( link ) => <li><a href={ link.href }>{ link.label }</a></li> ) }
-					</ul>
-				) }
 			</div>
 		</section>
 	</div>

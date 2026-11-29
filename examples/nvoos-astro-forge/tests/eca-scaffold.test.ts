@@ -381,13 +381,44 @@ describe( 'the committed ECA profile', () => {
 	it( 'ships the school photography as local assets, not hotlinks', async () => {
 		// The CMS library is theme stock; the programme photos come from the
 		// school's own site and are committed, so the build never fetches them.
+		// All three are the same creative set (purple ground, BSC uniform), so the
+		// home, About and Contact pages read as one programme.
 		const profile = await load();
 		expect( profile.eca?.photos?.hero ).toBe( '/media/eca/hero.webp' );
 		expect( profile.eca?.photos?.about ).toBe( '/media/eca/about.webp' );
+		expect( profile.eca?.photos?.contact ).toBe( '/media/eca/contact.webp' );
 		expect( ( profile.assets ?? [] ).map( ( asset ) => asset.to ) ).toEqual( [
 			'media/eca/hero.webp',
 			'media/eca/about.webp',
+			'media/eca/contact.webp',
 		] );
+	} );
+
+	it( 'renders the contact photo, and omits it when the profile has none', async () => {
+		// Contact had no photography at all while About did, which made the two
+		// pages read as different sites. The slot is optional so a school without
+		// a contact image still scaffolds.
+		const withPhoto = ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/contact-us.astro' );
+		expect( withPhoto?.content ).toContain( 'const contactPhoto = "/media/eca/contact.webp";' );
+
+		const withoutPhoto = ecaRouteFiles(
+			profile( {
+				eca: { schoolName: 'Example School', photos: {} },
+				// The designed pages are emitted only when the preset OWNS those slugs,
+				// so the negative case has to declare the takeover as well.
+				collections: [
+					{ slug: 'posts', restBase: 'wp/v2/posts', fields: [ 'id' ] },
+					{
+						slug: 'pages',
+						restBase: 'wp/v2/pages',
+						fields: [ 'id' ],
+						kind: 'page',
+						exclude: [ 'about-us', 'contact-us' ],
+					},
+				],
+			} )
+		).find( ( file ) => file.path === 'src/pages/contact-us.astro' );
+		expect( withoutPhoto?.content ).toContain( 'const contactPhoto = "";' );
 	} );
 
 	it( 'pins the header', async () => {
