@@ -207,3 +207,11 @@ It is intentionally left in place. Rewriting `main` to remove a trailer would
 invalidate every clone and open pull request for a cosmetic gain, and the
 commit content itself is a reviewed feature change authored and committed by
 `NV Digital Solutions`. The gate exists to stop the next one.
+
+The same commit is mirrored into `nvoos-core` as `3865f9f028`, because
+`sync-nvoos-core.yml` force-pushes a `git subtree split` of `lib/core` and the
+split carries commit messages verbatim. The placeholder therefore appears as a
+co-author on that mirror too. Fixing `nvoos-core` on its own achieves nothing:
+the next `lib/core/**` push re-splits the monorepo history and restores the same
+commit, so `main` is the only place it could be removed — and that is the
+rewrite this document declines to make.
