@@ -34,6 +34,13 @@ const { section, theme } = Astro.props;
 const { body, items, links } = section.slots;
 const title = section.slots.title ?? theme?.titleText;
 const media = Astro.props.media ?? section.slots.media;
+/**
+ * `alt` is declared as a string, but slot data comes from parsed builder markup
+ * where a valueless `alt` can survive as a non-string — and `?? ''` does not
+ * catch that, so Astro renders a BARE `alt` attribute that a screen reader reads
+ * as the file name. Normalise once, here, rather than at each `<img>`.
+ */
+const altOf = ( value: unknown ): string => ( typeof value === 'string' ? value : '' );
 // A leading hero usually opens with the source's BREADCRUMB (`Home | About us`).
 // It arrives either as the band's only link or as an icon-list item titled
 // "Home" with no body and no number — a stat always carries a value, so that
@@ -192,7 +199,7 @@ const offsetVars = ( index: number ): string | undefined => {
 					<img
 						class="ds-collage-layer"
 						src={layer.src}
-						alt={index === layers.length - 1 ? title ?? '' : ''}
+						alt={index === layers.length - 1 ? altOf( title ) : ''}
 						aria-hidden={index === layers.length - 1 ? undefined : 'true'}
 						loading={index === layers.length - 1 ? 'eager' : 'lazy'}
 						style={layer.height ? `--ds-layer-h:${ layer.height }px;z-index:${ index + 1 }` : `z-index:${ index + 1 }`}
@@ -216,7 +223,7 @@ const offsetVars = ( index: number ): string | undefined => {
 									<img
 										class="ds-media ds-collage-media"
 										src={image.src}
-										alt={image.alt ?? ''}
+										alt={altOf( image.alt )}
 										width="600"
 										height="600"
 										loading="lazy"
@@ -235,7 +242,7 @@ const offsetVars = ( index: number ): string | undefined => {
 									<SmartImage
 										class="ds-media"
 										src={image.src}
-										alt={image.alt ?? ''}
+										alt={altOf( image.alt )}
 										sizes="(min-width: 768px) 50vw, 100vw"
 										eager={index === 0}
 										/* The measured media LANE height: the source crops the picture to
@@ -257,7 +264,7 @@ const offsetVars = ( index: number ): string | undefined => {
 		))}
 		{media && media.length > 0 && (
 			<div class="ds-media-grid">
-				{media.map((image, index) => (image.src ? <SmartImage class="ds-media" src={image.src} alt={image.alt ?? ''} sizes="(min-width: 768px) 50vw, 100vw" eager={index === 0} /> : null))}
+				{media.map((image, index) => (image.src ? <SmartImage class="ds-media" src={image.src} alt={altOf( image.alt )} sizes="(min-width: 768px) 50vw, 100vw" eager={index === 0} /> : null))}
 			</div>
 		)}
 		{links && links.length > 0 && (

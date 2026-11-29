@@ -4985,11 +4985,51 @@ async function scaffoldProject(
 	// 1c. Site assets — the school's own photography, a logo, a PDF. The file is
 	//     COMMITTED in the repository and copied into `public/`, so the build
 	//     never fetches it and the deploy never hotlinks a third-party host.
-	for (const asset of profile.assets ?? []) {
-		const from = path.isAbsolute(asset.from) ? asset.from : path.join(FORGE_ROOT, asset.from);
-		const to = path.join(targetDir, 'public', asset.to);
-		await mkdir(path.dirname(to), { recursive: true });
-		await cp(from, to);
+	//
+	//     Validated loudly, entry by entry (2026-11-30). The bare `cp` used to be
+	//     the whole implementation: a missing file surfaced as a raw ENOENT that
+	//     named a temp path, a URL in `from` produced a nonsense local path, and a
+	//     `to` of `../../x` wrote outside the project. Each of those now names the
+	//     profile entry that is wrong.
+	for (const [ index, asset ] of ( profile.assets ?? [] ).entries()) {
+		const where = `profile.assets[${ index }]`;
+		if ( ! asset || typeof asset.from !== 'string' || typeof asset.to !== 'string' || ! asset.from || ! asset.to ) {
+			throw new Error( `${ where }: expected { from, to } with both fields set.` );
+		}
+		if ( /^[a-z][a-z0-9+.-]*:\/\//i.test( asset.from ) ) {
+			throw new Error(
+				`${ where }: from "${ asset.from }" is a URL. Download the file, commit it beside the profile (e.g. sites/<name>.assets/), and point \`from\` at that path — a forged site never hotlinks its source's host.`
+			);
+		}
+		if ( path.isAbsolute( asset.to ) || asset.to.split( /[\\/]/ ).includes( '..' ) ) {
+			throw new Error( `${ where }: to "${ asset.to }" must stay inside public/ (relative, no ..).` );
+		}
+		const from = path.isAbsolute( asset.from )
+			? asset.from
+			: // `sites/<name>.json` is REPOSITORY data, so an operator naturally
+			  // writes the path they see in their editor
+			  // (`examples/nvoos-astro-forge/sites/<name>.assets/hero.webp`). The
+			  // package also accepts the shorter form relative to the forge itself
+			  // (`sites/<name>.assets/hero.webp`). Both are tried, package first, so
+			  // the established convention keeps working. #8513 shipped a
+			  // repo-relative path against a package-relative resolver and the
+			  // doubled path failed only in CI
+			  // (mcp-ai-wpoos/examples/nvoos-astro-forge/examples/nvoos-astro-forge/…).
+			  [ path.join( FORGE_ROOT, asset.from ), path.resolve( FORGE_ROOT, '..', '..', asset.from ) ].find(
+					( candidate ) => existsSync( candidate )
+			  );
+		if ( ! from ) {
+			const looked = ( path.isAbsolute( asset.from )
+				? [ asset.from ]
+				: [ path.join( FORGE_ROOT, asset.from ), path.resolve( FORGE_ROOT, '..', '..', asset.from ) ]
+			).map( ( candidate ) => `  - ${ candidate }` ).join( '\n' );
+			throw new Error(
+				`${ where }: "${ asset.from }" does not exist. Looked for:\n${ looked }\nCommit the file — a build-time download would make the deploy depend on someone else's server.`
+			);
+		}
+		const to = path.join( targetDir, 'public', asset.to );
+		await mkdir( path.dirname( to ), { recursive: true } );
+		await cp( from, to );
 	}
 
 	// 2. Vendor the forge libs so the customer repo builds standalone.
