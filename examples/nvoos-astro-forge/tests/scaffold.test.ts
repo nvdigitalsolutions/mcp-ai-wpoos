@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { AGENT_STUB_FILES, collectProjectFiles } from '../lib/project-files.ts';
 import { rmTemp } from './helpers/tmp.ts';
-import { auditTokenBlock, cardInkFor, readableBandType, mergeBandType, FORGE_LIB_FILES, FORGE_ROOT, mergeTokens, renderAstroConfig, renderChromeGenerated, renderDesignGenerated, renderPagesGenerated, renderSectionsGenerated, renderTokensDtcg, collectionTitle, rewriteOgTokens, scaffold, renderContentConfig, renderPolicyGenerated, renderTokenBlock, resolveTemplateDir, rewriteContentConfig, rewriteGlobalCss, tokenWarnings } from '../lib/scaffold.ts';
+import { auditTokenBlock, cardInkFor, readableBandType, mergeBandType, FORGE_LIB_FILES, FORGE_ROOT, mergeTokens, renderAstroConfig, renderChromeGenerated, renderDesignGenerated, renderPagesGenerated, renderSectionsGenerated, renderTokensDtcg, collectionTitle, rewriteOgTokens, scaffold, renderContentConfig, renderPolicyGenerated, resolveThemePolicy, renderTokenBlock, resolveTemplateDir, rewriteContentConfig, rewriteGlobalCss, tokenWarnings } from '../lib/scaffold.ts';
 import type { ForgeDesign, SiteProfile } from '../lib/types.ts';
 import { createBuiltinTemplateFixture } from '../scripts/builtin-template.mjs';
 import { createWpLoader } from '../lib/wp-loader.ts';
@@ -1235,15 +1235,16 @@ describe( 'scaffold — feed/sitemap surface pruning (104 follow-up)', () => {
 } );
 
 describe( 'scaffold — theme policy (Proposal 105 §4)', () => {
-	it( 'bakes the default auto policy and ships the policy module verbatim', async () => {
+	it( 'bakes a forced light policy when the source had no theme toggle, and ships the policy module verbatim', async () => {
 		const root = await tempDir();
 		const target = path.join(root, 'policy-auto');
 		await scaffold({ profile: PROFILE, targetDir: target, template: 'blog' });
 
 		const generated = await readFile(path.join(target, 'src', 'lib', 'theme', 'policy.generated.ts'), 'utf8');
-		expect(generated).toContain("policy: 'auto',");
+		// A forged site keeps its source's one look: no auto ladder, no dark fallback.
+		expect(generated).toContain("policy: 'light',");
 		expect(generated).toContain("contrast: 'auto',");
-		expect(generated).toContain("defaultTheme: 'dark',");
+		expect(generated).toContain("defaultTheme: 'light',");
 		// The policy module is the canonical copy — byte-identical to the template.
 		const templatePolicy = await readFile(
 			path.join(FORGE_ROOT, 'templates', 'blog', 'src', 'lib', 'theme', 'policy.ts'),
@@ -1251,6 +1252,19 @@ describe( 'scaffold — theme policy (Proposal 105 §4)', () => {
 		);
 		const scaffolded = await readFile(path.join(target, 'src', 'lib', 'theme', 'policy.ts'), 'utf8');
 		expect(scaffolded).toBe(templatePolicy);
+	} );
+
+	it( 'bakes auto only when the source shipped a theme toggle', () => {
+		// A forged site keeps its source's one look: no auto ladder, no dark
+		// fallback, unless the source actually shipped a theme toggle.
+		expect( resolveThemePolicy( PROFILE ).policy ).toBe( 'light' );
+		const withToggle = {
+			...PROFILE,
+			design: { chrome: { themeToggle: { label: 'Theme' } } },
+		} as unknown as SiteProfile;
+		expect( resolveThemePolicy( withToggle ).policy ).toBe( 'auto' );
+		// An explicit request still wins over the source-derived default.
+		expect( resolveThemePolicy( PROFILE, 'dark' ).policy ).toBe( 'dark' );
 	} );
 
 	it( 'bakes the chosen policy (--theme-policy dark) with a scaffold timestamp', async () => {
@@ -1268,13 +1282,14 @@ describe( 'scaffold — theme policy (Proposal 105 §4)', () => {
 		await expect(stat(path.join(target, 'src', 'components', 'ThemeToggle.astro'))).resolves.toBeTruthy();
 	} );
 
-	it( 'falls back to auto with a warning for an invalid policy', async () => {
+	it( 'falls back to light with a warning for an invalid policy', async () => {
 		const root = await tempDir();
-		const target = path.join(root, 'policy-bad');
+		const target = path.join(root, 'policy-invalid');
 		const result = await scaffold({ profile: PROFILE, targetDir: target, template: 'blog', themePolicy: 'brand:Bad_Slug!' });
+
 		expect(result.warnings.join('\n')).toContain('Unknown theme policy');
 		const generated = await readFile(path.join(target, 'src', 'lib', 'theme', 'policy.generated.ts'), 'utf8');
-		expect(generated).toContain("policy: 'auto',");
+		expect(generated).toContain("policy: 'light',");
 	} );
 
 	it( 'renders the generated stub in repo style (tabs + single quotes)', () => {

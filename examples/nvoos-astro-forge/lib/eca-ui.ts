@@ -31,6 +31,22 @@ export interface ForgeFile {
 }
 
 /** Everything the ECA front-end needs, ready to write. */
+/**
+ * The number of year groups the programme spans (Years 1-6 + 7-13 => 13).
+ * Derived from the profile's declared stages, so it is available on a build
+ * without the protected meta the yearGroup facet needs.
+ */
+function yearGroupSpan( profile: SiteProfile ): number {
+	const ranges: Array< { from: number; to: number } > = [];
+	for ( const stage of profile.eca?.stages ?? [] ) {
+		if ( stage.yearGroups ) ranges.push( stage.yearGroups );
+	}
+	if ( ranges.length === 0 ) return 0;
+	const from = Math.min( ...ranges.map( ( range ) => range.from ) );
+	const to = Math.max( ...ranges.map( ( range ) => range.to ) );
+	return to >= from ? to - from + 1 : 0;
+}
+
 export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 	const collection = ecaCollection( profile );
 	const slug = collection.slug;
@@ -43,6 +59,15 @@ export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		content: dataPage( page, basePath ),
 	} ) );
 
+	// The hand-designed routes replace the CMS pages of the same slug, so they
+	// are emitted only when the profile excludes those pages from the collection.
+	// Otherwise `[slug].astro` publishes a second document at the same path and
+	// Astro rejects the duplicate route.
+	const handSlugs = [ 'about-us', 'contact-us' ];
+	const pageCollection = profile.collections.find( ( collection ) => collection.slug === 'pages' );
+	const excludedPages = new Set( pageCollection?.exclude ?? [] );
+	const handPages = handSlugs.every( ( needed ) => excludedPages.has( needed ) );
+
 	return [
 		{ path: 'src/lib/eca-site.ts', content: siteLib( slug ) },
 		{ path: 'src/styles/eca.css', content: ECA_CSS },
@@ -51,6 +76,13 @@ export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		{ path: 'src/components/eca/BookingBanner.astro', content: bookingBanner() },
 		{ path: 'src/components/eca/Catalogue.astro', content: catalogue() },
 		{ path: 'src/pages/activities/index.astro', content: catalogueIndex( basePath, schoolName ) },
+		{ path: 'src/pages/index.astro', content: homePage( basePath, schoolName, handPages, yearGroupSpan( profile ) ) },
+		...( handPages
+			? [
+					{ path: 'src/pages/about-us.astro', content: aboutPage( profile, basePath ) },
+					{ path: 'src/pages/contact-us.astro', content: contactPage( profile, basePath ) },
+			  ]
+			: [] ),
 		{ path: 'src/pages/activities/[...slug].astro', content: activityDetail( basePath, schoolName ) },
 		{ path: 'src/pages/day/[day].astro', content: dayLanding( basePath ) },
 		{ path: 'src/pages/stage/[stage].astro', content: stageLanding( basePath ) },
@@ -273,7 +305,9 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 
 .eca-shell h1 { font-family: var(--forge-font-display); font-size: var(--forge-scale-h1); line-height: 1.1; }
 .eca-shell h2 { font-family: var(--forge-font-display); font-size: var(--forge-scale-h3); }
-.eca-lede { color: var(--forge-muted); font-size: var(--forge-scale-body); max-width: 60ch; }
+/* Matches .eca-hero__lede so a page header reads the same on the catalogue and
+ * the detail pages as it does on the designed pages. */
+.eca-lede { color: var(--forge-muted); font-size: 1.05rem; line-height: 1.6; max-width: 60ch; }
 .eca-count { color: var(--forge-muted); font-size: var(--forge-scale-small); }
 
 /* --- booking banner --- */
@@ -287,7 +321,11 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 }
 .eca-banner strong { font-family: var(--forge-font-display); }
 .eca-banner span { color: var(--forge-muted); font-size: var(--forge-scale-small); }
-.eca-banner a { color: var(--forge-accent); font-weight: 600; }
+/* The band's own surface is --forge-surface-alt, where the accent measures
+   4.41:1 — under AA for body text. Ink plus an underline clears 1.4.3 while the
+   accent stays on the border as the brand cue. */
+.eca-banner a { color: var(--forge-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.eca-banner a:hover { text-decoration-thickness: 2px; }
 .eca-banner[data-phase="open"] { border-left-color: var(--forge-cta); }
 .eca-banner[data-phase="before"] { border-left-color: var(--forge-line); }
 
@@ -305,7 +343,7 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 	font-family: var(--forge-font-display); font-weight: 600; font-size: var(--forge-scale-small);
 	text-transform: uppercase; letter-spacing: 0.06em; color: var(--forge-muted); margin-bottom: 0.4rem;
 }
-.eca-rail label { display: flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0; font-size: var(--forge-scale-small); cursor: pointer; }
+.eca-rail label { display: flex; align-items: center; gap: 0.45rem; min-height: 1.5rem; padding: 0.15rem 0; font-size: var(--forge-scale-small); cursor: pointer; }
 .eca-rail label:hover { color: var(--forge-accent); }
 .eca-rail .eca-n {
 	margin-left: auto; color: var(--forge-muted); font-variant-numeric: tabular-nums;
@@ -438,8 +476,11 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 .eca-prose :is(p, ul, ol) { max-width: 65ch; }
 
 /* --- section nav --- */
-.eca-subnav { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: var(--forge-space-sm); font-size: var(--forge-scale-small); }
-.eca-subnav a { color: var(--forge-accent); font-weight: 600; text-decoration: none; }
+/* The utility nav sits directly under the breadcrumbs and the H1 follows it.
+ * The rule separates it from the page title; without it the two link rows and
+ * the heading read as one crowded cluster (measured on /activities/). */
+.eca-subnav { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 var(--forge-space); padding-bottom: 0.6rem; border-bottom: 1px solid var(--forge-line); font-size: var(--forge-scale-small); }
+.eca-subnav a { color: var(--forge-accent); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 0.25rem; }
 .eca-subnav a:hover { text-decoration: underline; }
 
 /* --- calendar --- */
@@ -473,7 +514,7 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 .eca-card__actions { padding: 0 var(--forge-space-sm) var(--forge-space-sm); }
 .eca-save {
 	font: inherit; font-size: var(--forge-scale-small); cursor: pointer;
-	padding: 0.2rem 0.6rem; border-radius: 999px;
+	min-height: 1.5rem; padding: 0.2rem 0.6rem; border-radius: 999px;
 	border: 1px solid var(--forge-line); background: var(--forge-surface); color: var(--forge-muted);
 }
 .eca-save[aria-pressed="true"] { border-color: var(--forge-accent); color: var(--forge-accent); font-weight: 600; }
@@ -509,9 +550,76 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 .eca-related h2 { font-family: var(--forge-font-display); font-size: var(--forge-scale-h3); }
 .eca-related ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .eca-related li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; padding-bottom: 0.5rem; border-bottom: 1px solid var(--forge-line); }
-.eca-related a { color: var(--forge-ink); font-weight: 600; text-decoration: none; }
+.eca-related a { color: var(--forge-ink); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; min-height: 1.5rem; }
 .eca-related a:hover { color: var(--forge-accent); text-decoration: underline; }
 .eca-related span { color: var(--forge-muted); font-size: var(--forge-scale-small); }
+
+/* --- designed pages: hero, stats, chips, sections --- */
+.eca-hero { padding-block: clamp(2rem, 6vw, 4.5rem) var(--forge-space-lg); }
+.eca-hero h1 { font-family: var(--forge-font-display); font-size: clamp(2rem, 1.2rem + 3vw, var(--forge-scale-h1)); line-height: 1.05; margin: 0 0 0.75rem; max-width: 20ch; text-wrap: balance; }
+/* 20ch is a display-headline measure. A catalogue or activity title is a real
+ * page title (often 40+ characters), so give it a wider box. */
+.eca-hero--page h1 { max-width: 32ch; }
+.eca-hero__lede { color: var(--forge-muted); font-size: 1.05rem; line-height: 1.6; max-width: 60ch; margin: 0; }
+.eca-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: var(--forge-space); }
+.eca-cta--ghost { background: transparent; color: var(--forge-ink); border: 1px solid var(--forge-line-strong); }
+.eca-cta--ghost:hover { border-color: var(--forge-accent); color: var(--forge-accent); filter: none; }
+/* 6rem keeps three figures on one row at a 390px viewport (a 375px client
+ * leaves 343px inside the shell; 3 x 6rem + 2 x 1rem = 320px). 8rem wrapped
+ * the third figure onto its own row; 6.5rem missed by a single pixel. */
+.eca-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--forge-space); margin: var(--forge-space-lg) 0 0; padding-top: var(--forge-space); border-top: 1px solid var(--forge-line); }
+.eca-stats div { display: grid; gap: 0.15rem; }
+.eca-stats dt { order: 2; color: var(--forge-muted); font-size: var(--forge-scale-small); text-transform: uppercase; letter-spacing: 0.06em; }
+.eca-stats dd { order: 1; margin: 0; font-family: var(--forge-font-display); font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.4rem); font-weight: 700; line-height: 1; color: var(--forge-ink); }
+.eca-section { padding-block: var(--forge-space-lg); }
+.eca-section h2 { font-family: var(--forge-font-display); font-size: var(--forge-scale-h3); margin: 0 0 0.5rem; }
+/* Body copy at the full --forge-measure ran ~110 characters per line; 68ch is
+ * inside the 45-75ch range where the eye can find the next line. */
+.eca-prose p { max-width: 68ch; }
+.eca-section__head { max-width: 62ch; margin-bottom: var(--forge-space); }
+.eca-section__head p { color: var(--forge-muted); margin: 0; }
+.eca-panel { border: 1px solid var(--forge-line); border-radius: var(--forge-radius); background: var(--forge-surface); box-shadow: var(--forge-shadow-card); padding: var(--forge-space); }
+.eca-panel h2 { margin-top: 0; }
+.eca-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
+.eca-chip { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0.35rem 0.9rem; border: 1px solid var(--forge-line); border-radius: 999px; color: var(--forge-ink); text-decoration: none; background: var(--forge-surface); }
+.eca-chip:hover { border-color: var(--forge-accent); color: var(--forge-accent); }
+.eca-chip__count { color: var(--forge-muted); font-size: var(--forge-scale-small); font-variant-numeric: tabular-nums; }
+.eca-featured { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--forge-space-sm); grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.eca-feature { display: grid; gap: 0.3rem; height: 100%; padding: var(--forge-space-sm); border: 1px solid var(--forge-line); border-radius: var(--forge-radius); background: var(--forge-surface); color: inherit; text-decoration: none; transition: border-color 120ms ease, translate 120ms ease; }
+.eca-feature:hover { border-color: var(--forge-accent); translate: 0 -2px; }
+.eca-feature__meta { color: var(--forge-muted); font-size: var(--forge-scale-small); }
+.eca-steps-list { counter-reset: eca-step; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--forge-space-sm); max-width: 68ch; }
+.eca-steps-list li { display: grid; grid-template-columns: 2rem 1fr; gap: 0.75rem; align-items: start; }
+.eca-steps-list li::before { counter-increment: eca-step; content: counter(eca-step); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; background: var(--forge-accent); color: var(--forge-accent-ink); font-weight: 700; }
+.eca-steps-list strong { display: block; }
+.eca-steps-list p { margin: 0.15rem 0 0; color: var(--forge-muted); }
+.eca-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--forge-space-sm); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.eca-stages h3 { margin: 0 0 0.25rem; font-family: var(--forge-font-display); }
+/* auto-fit, not auto-fill: three groups after the heading merge must fill the
+ * row. auto-fill kept a fourth empty track, pinning the cards at ~260px and
+ * forcing every address to break mid-word. */
+.eca-contact-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--forge-space-sm); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+/* A grid item will not shrink below its longest unbreakable token by default.
+ * Without min-width: 0 a long school address forced the card wider than its
+ * track and the mailto was clipped at the panel edge (measured at 1440). */
+.eca-contact-grid li { display: grid; gap: 0.25rem; min-width: 0; align-content: start; }
+.eca-contact-grid span { color: var(--forge-muted); font-size: var(--forge-scale-small); }
+/* A mailto has no break opportunity, so give it one rather than let it clip.
+ * 0.95rem fits a 35-character school address inside a three-up card at 1440;
+ * at the inherited body size every address broke mid-word. */
+.eca-contact-grid a { color: var(--forge-accent); font-size: 0.95rem; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+/* People who share a heading (two "Sport enquiries" teams) collapse into one
+ * card; each row keeps its own role line and address. */
+.eca-contact-entry { display: grid; gap: 0.15rem; }
+.eca-contact-entry + .eca-contact-entry { margin-top: 0.4rem; }
+.eca-link-list { margin: 0.5rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; }
+.eca-link-list a { color: var(--forge-ink); text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; min-height: 1.5rem; }
+.eca-link-list a:hover { color: var(--forge-accent); }
+@media (prefers-reduced-motion: reduce) {
+	.eca-feature, .eca-card { transition: none; }
+	.eca-feature:hover { translate: none; }
+	.eca-card:hover { transform: none; }
+}
 
 /* --- print: schools print the timetable --- */
 @media print {
@@ -768,7 +876,7 @@ const crumbs = trail ?? [
 const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 ---
 
-<section class="eca-shell" data-pagefind-body>
+<section class="eca-shell eca-hero eca-hero--page" data-pagefind-body>
 	<Breadcrumbs trail={ crumbs } />
 	<nav class="eca-subnav" aria-label="ECA sections">
 		<a href={ ecaBasePath + '/' }>All activities</a>
@@ -785,6 +893,7 @@ const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 		</p>
 	) }
 
+	<h2 class="eca-sr" id="eca-results-heading">Results</h2>
 	<div class:list={ [ 'eca-layout', showFacets ? '' : 'eca-layout--full' ] }>
 		{ showFacets && (
 			<form class="eca-rail" data-eca-facets aria-label="Filter activities">
@@ -947,6 +1056,296 @@ const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 // Pages
 // ---------------------------------------------------------------------------
 
+function homePage( basePath: string, schoolName: string, handPages: boolean, yearGroups: number ): string {
+	const aboutHref = handPages ? '/about-us/' : '/help/';
+	const contactHref = handPages ? '/contact-us/' : '/help/';
+	return `---
+// The designed home page — the catalogue's front door, not a CMS page body.
+import Base from '../layouts/Base.astro';
+import '../styles/eca.css';
+import { catalogue } from '../lib/eca-site.ts';
+import { ecaBasePath } from '../lib/eca.generated.ts';
+
+const { records, facets } = await catalogue();
+const featured = records.slice( 0, 6 );
+// A multi-day facet ("Monday Tuesday …") has no single-day route.
+const days = facets.day.filter( ( entry ) => ! /\\s/.test( entry.value ) );
+// Stage facets come from the profile's stage list, so they exist even on a
+// build without the protected meta the type and category facets need.
+const stages = facets.stage;
+const totalYearGroups = ${ yearGroups };
+const description = 'Every extra-curricular activity at ${ schoolName } — browse by day, school, year group and type, then book in a couple of clicks.';
+const canonical = new URL( '/', Astro.site ?? Astro.url ).toString();
+---
+
+<Base title={ 'Activities and clubs | ${ schoolName }' } description={ description } canonical={ canonical }>
+	<div>
+		<section class="eca-hero eca-shell">
+			<p class="eca-eyebrow">Extra-curricular programme</p>
+			<h1>Find your thing at ${ schoolName }</h1>
+			<p class="eca-hero__lede">Every club, society, squad and academy in one place — searchable by day, school and year group, with booking in a couple of clicks.</p>
+			<p class="eca-actions">
+				<a class="eca-cta" href={ ecaBasePath + '/' }>Browse all { records.length } activities</a>
+				<a class="eca-cta eca-cta--ghost" href="/calendar/">See the term calendar</a>
+			</p>
+			<dl class="eca-stats">
+				<div><dt>Activities</dt><dd>{ records.length }</dd></div>
+				<div><dt>Days</dt><dd>{ days.length }</dd></div>
+				{ facets.type.length > 0 && <div><dt>Types</dt><dd>{ facets.type.length }</dd></div> }
+				{ totalYearGroups > 0 && <div><dt>Year groups</dt><dd>{ totalYearGroups }</dd></div> }
+			</dl>
+		</section>
+
+		{ days.length > 0 && (
+			<section class="eca-section eca-shell" aria-labelledby="eca-by-day">
+				<h2 id="eca-by-day">Browse by day</h2>
+				<ul class="eca-chips">
+					{ days.map( ( day ) => (
+						<li>
+							<a class="eca-chip" href={ '/day/' + day.value.toLowerCase() + '/' }>
+								{ day.label } <span class="eca-chip__count">{ day.count }</span>
+							</a>
+						</li>
+					) ) }
+					<li><a class="eca-chip" href={ ecaBasePath + '/' }>All activities</a></li>
+				</ul>
+			</section>
+		) }
+
+		{ stages.length > 0 && (
+			<section class="eca-section eca-shell" aria-labelledby="eca-by-stage">
+				<h2 id="eca-by-stage">Browse by school</h2>
+				<ul class="eca-chips">
+					{ stages.map( ( stage ) => (
+						<li>
+							<a class="eca-chip" href={ '/stage/' + stage.value + '/' }>
+								{ stage.label } <span class="eca-chip__count">{ stage.count }</span>
+							</a>
+						</li>
+					) ) }
+				</ul>
+			</section>
+		) }
+
+		{ featured.length > 0 && (
+			<section class="eca-section eca-shell" aria-labelledby="eca-featured">
+				<div class="eca-section__head">
+					<h2 id="eca-featured">A few to start with</h2>
+					<p>Pulled from across the week — the full list is filterable by day, type and year group.</p>
+				</div>
+				<ul class="eca-featured">
+					{ featured.map( ( record ) => (
+						<li>
+							<a class="eca-feature" href={ record.url }>
+								<span class="eca-card__type">{ record.type ?? 'Activity' }</span>
+								<strong>{ record.title }</strong>
+								<span class="eca-feature__meta">{ [ record.schedule.day, record.schedule.start ].filter( Boolean ).join( ' · ' ) || 'See timetable' }</span>
+								{ record.venue && <span class="eca-feature__meta">{ record.venue }</span> }
+							</a>
+						</li>
+					) ) }
+				</ul>
+				<p class="eca-actions">
+					<a class="eca-cta eca-cta--ghost" href={ ecaBasePath + '/' }>See all { records.length } activities</a>
+				</p>
+			</section>
+		) }
+
+		<section class="eca-section eca-shell" aria-labelledby="eca-how">
+			<div class="eca-panel">
+				<h2 id="eca-how">How booking works</h2>
+				<ol class="eca-steps-list">
+					<li><div><strong>Browse</strong><p>Filter by day, school, year group or type until you find the right fit.</p></div></li>
+					<li><div><strong>Book</strong><p>Open the activity and follow the booking hand-off. Auditions and paid clubs are marked on the page.</p></div></li>
+					<li><div><strong>Attend</strong><p>Turn up at the listed venue — add the weekly .ics to your own calendar from the activity page.</p></div></li>
+				</ol>
+				<p class="eca-actions">
+					<a class="eca-cta" href="/help/">Booking steps and answers</a>
+					<a class="eca-cta eca-cta--ghost" href="${ aboutHref }">About the programme</a>
+				</p>
+			</div>
+		</section>
+
+		<section class="eca-section eca-shell">
+			<div class="eca-panel">
+				<h2>Questions?</h2>
+				<p>Ask the ECA team, or read how the programme is run.</p>
+				<p class="eca-actions">
+					<a class="eca-cta" href="${ contactHref }">Contact the ECA team</a>
+					<a class="eca-cta eca-cta--ghost" href="/terms/">Term dates</a>
+				</p>
+			</div>
+		</section>
+	</div>
+</Base>
+`;
+}
+
+function aboutPage( profile: SiteProfile, basePath: string ): string {
+	const schoolName = profile.eca?.schoolName ?? profile.name ?? 'the school';
+	const stages = ( profile.eca?.stages ?? [] ).map( ( stage ) => ( {
+		label: stage.label,
+		blurb: stage.blurb ?? '',
+		years: stage.yearGroups
+			? stage.yearGroups.from === stage.yearGroups.to
+				? 'Year ' + stage.yearGroups.from
+				: 'Years ' + stage.yearGroups.from + '–' + stage.yearGroups.to
+			: '',
+	} ) );
+	return `---
+// The designed About page — replaces the CMS page of the same slug.
+import Base from '../layouts/Base.astro';
+import '../styles/eca.css';
+import { catalogue } from '../lib/eca-site.ts';
+const stages = ${ JSON.stringify( stages ) };
+// Counts are read at build time, so the copy states the catalogue's real size
+// instead of a number that drifts the moment a club is added.
+const { records, facets } = await catalogue();
+const activityCount = records.length;
+const dayCount = facets.day.length;
+const description = 'How the extra-curricular programme at ${ schoolName } is run: what is on offer, how the school day fits around it, and how pupils join.';
+const canonical = new URL( '/about-us/', Astro.site ?? Astro.url ).toString();
+---
+
+<Base title={ 'About the programme | ${ schoolName }' } description={ description } canonical={ canonical }>
+	<div>
+		<section class="eca-hero eca-shell">
+			<p class="eca-eyebrow">About</p>
+			<h1>A programme, not a timetable</h1>
+			<p class="eca-hero__lede">${ schoolName } runs clubs, societies, squads and academies across the school week. The catalogue is the front door: everything in one place, with the day, venue and year groups stated up front.</p>
+		</section>
+
+		<section class="eca-section eca-shell eca-prose" aria-labelledby="eca-what">
+			<h2 id="eca-what">What is on offer</h2>
+			<p>Clubs and societies meet weekly, sports squads and academies train and compete, and a few programmes run once a term. The catalogue currently lists { activityCount } activities across { dayCount } days of the school week. Each activity page states who runs it, where it meets, which year groups can join, and how places are allocated.</p>
+			<p>Some activities are free and some are paid; some require an audition or trial. Those facts are shown on the card and the detail page rather than buried in a form.</p>
+		</section>
+
+		{ stages.length > 0 && (
+			<section class="eca-section eca-shell" aria-labelledby="eca-stages">
+				<h2 id="eca-stages">Junior and Senior</h2>
+				<p class="eca-lede">Activities are timetabled by stage: { stages.map( ( stage ) => stage.label + ( stage.years ? ' (' + stage.years + ')' : '' ) ).join( '; ' ) }. A pupil joins the stage that matches their year group.</p>
+				<ul class="eca-stages">
+					{ stages.map( ( stage ) => (
+						<li class="eca-panel">
+							<h3>{ stage.label }</h3>
+							{ stage.years && <p class="eca-count">{ stage.years }</p> }
+							{ stage.blurb && <p>{ stage.blurb }</p> }
+						</li>
+					) ) }
+				</ul>
+			</section>
+		) }
+
+		<section class="eca-section eca-shell" aria-labelledby="eca-how">
+			<h2 id="eca-how">How pupils join</h2>
+			<ol class="eca-steps-list">
+				<li><div><strong>Find the right fit</strong><p>Browse by day, school, year group or type. Every listing states the commitment up front.</p></div></li>
+				<li><div><strong>Book or apply</strong><p>Follow the button on the activity page. Auditions and paid clubs are marked before you commit.</p></div></li>
+				<li><div><strong>Turn up</strong><p>The venue and time are on the page; the weekly .ics adds the slot to a calendar.</p></div></li>
+			</ol>
+			<p class="eca-actions">
+				<a class="eca-cta" href="${ basePath }/">Browse the catalogue</a>
+				<a class="eca-cta eca-cta--ghost" href="/contact-us/">Contact the ECA team</a>
+			</p>
+		</section>
+	</div>
+</Base>
+`;
+}
+
+function contactPage( profile: SiteProfile, basePath: string ): string {
+	const schoolName = profile.eca?.schoolName ?? profile.name ?? 'the school';
+	const contact = profile.contact ?? {};
+	// Two teams can share a heading ("Sport enquiries" appears twice at BSC).
+	// Render the heading once and list each team's role and address beneath it
+	// instead of repeating an identical card title.
+	const groups: Array< { label: string; entries: Array< { role?: string; email: string } > } > = [];
+	for ( const person of contact.people ?? [] ) {
+		// A contact card needs both a name and an address; the profile's fields are
+		// optional, and a card with neither is not a contact.
+		if ( ! person.label || ! person.email ) continue;
+		const entry = { role: person.role, email: person.email };
+		const existing = groups.find( ( group ) => group.label === person.label );
+		if ( existing ) {
+			existing.entries.push( entry );
+		} else {
+			groups.push( { label: person.label, entries: [ entry ] } );
+		}
+	}
+	return `---
+// The designed Contact page — replaces the CMS page of the same slug.
+import Base from '../layouts/Base.astro';
+import '../styles/eca.css';
+
+interface ContactEntry { role?: string; email: string }
+interface ContactGroup { label: string; entries: ContactEntry[] }
+interface ContactBlock {
+	heading?: string;
+	blurb?: string;
+	email?: string;
+	people?: Array<{ label: string; role?: string; email: string }>;
+	links?: Array<{ label: string; href: string }>;
+}
+const contact = ${ JSON.stringify( contact ) } as ContactBlock;
+const groups = ${ JSON.stringify( groups ) } as ContactGroup[];
+const links = contact.links ?? [];
+const description = 'Contact the ECA team at ${ schoolName } — who to ask about the programme, bookings, sport and technical problems.';
+const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
+---
+
+<Base title={ 'Contact the ECA team | ${ schoolName }' } description={ description } canonical={ canonical }>
+	<div>
+		<section class="eca-hero eca-shell">
+			<p class="eca-eyebrow">Contact</p>
+			<h1>{ contact.heading ?? 'Questions?' }</h1>
+			<p class="eca-hero__lede">{ contact.blurb ?? 'Send the ECA team an email and we will get back to you.' }</p>
+			{ contact.email && (
+				<p class="eca-actions"><a class="eca-cta" href={ 'mailto:' + contact.email }>Email the ECA team</a></p>
+			) }
+		</section>
+
+		{ groups.length > 0 && (
+			<section class="eca-section eca-shell" aria-labelledby="eca-people">
+				<h2 id="eca-people">Who to ask</h2>
+				<ul class="eca-contact-grid">
+					{ groups.map( ( group ) => (
+						<li class="eca-panel">
+							<strong>{ group.label }</strong>
+							{ group.entries.map( ( entry ) => (
+								<div class="eca-contact-entry">
+									{ entry.role && <span>{ entry.role }</span> }
+									<a href={ 'mailto:' + entry.email }>{ entry.email }</a>
+								</div>
+							) ) }
+						</li>
+					) ) }
+				</ul>
+			</section>
+		) }
+
+		<section class="eca-section eca-shell" aria-labelledby="eca-help">
+			<div class="eca-panel">
+				<h2 id="eca-help">Before you write</h2>
+				<p>Most questions are answered by the booking steps, the term dates or the calendar.</p>
+				<ul class="eca-link-list">
+					<li><a href="/help/">Booking steps and answers</a></li>
+					<li><a href="/terms/">Term dates</a></li>
+					<li><a href="/calendar/">The term calendar</a></li>
+					<li><a href="${ basePath }/">The activity catalogue</a></li>
+				</ul>
+				{ links.length > 0 && (
+					<ul class="eca-link-list">
+						{ links.map( ( link ) => <li><a href={ link.href }>{ link.label }</a></li> ) }
+					</ul>
+				) }
+			</div>
+		</section>
+	</div>
+</Base>
+`;
+}
+
 function catalogueIndex( basePath: string, schoolName: string ): string {
 	return `---
 import Base from '../../layouts/Base.astro';
@@ -992,10 +1391,10 @@ const canonical = new URL( ${ JSON.stringify( basePath + '/' ) }, Astro.site ?? 
 ---
 
 <Base title={ 'Activities | ${ schoolName }' } description={ description } canonical={ canonical }>
-	<main>
+	<div>
 		<Catalogue title="Activities" intro={ description } records={ records } facets={ facets } total={ records.length } />
 		<BookingBanner />
-	</main>
+	</div>
 	<script type="application/ld+json" set:html={ JSON.stringify( itemList ) } />
 </Base>
 `;
@@ -1005,6 +1404,7 @@ function activityDetail( basePath: string, schoolName: string ): string {
 	return `---
 // The activity page — facts, the booking hand-off, and a calendar feed.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 import BookingBanner from '../../components/eca/BookingBanner.astro';
 import ShortlistButton from '../../components/eca/ShortlistButton.astro';
 import Breadcrumbs from '../../components/eca/Breadcrumbs.astro';
@@ -1096,11 +1496,11 @@ const jsonLd = {
 ---
 
 <Base title={ record.title + ' | ${ schoolName }' } description={ record.summary } canonical={ canonical }>
-	<main class="eca-shell">
+	<div class="eca-shell eca-hero eca-hero--page">
 		<Breadcrumbs trail={ trail } />
 		{ record.type && <p class="eca-eyebrow">{ record.type.replace( /[-_]+/g, ' ' ) }</p> }
 		<h1>{ record.title }</h1>
-		<p class="eca-lede">{ record.summary }</p>
+		{ record.summary && <p class="eca-lede">{ record.summary }</p> }
 
 		<div class="eca-detail">
 			<div>
@@ -1144,7 +1544,7 @@ const jsonLd = {
 		) }
 
 		<BookingBanner />
-	</main>
+	</div>
 	<script type="application/ld+json" set:html={ JSON.stringify( jsonLd ) } />
 	<script>
 		import { initShortlistButtons } from '../../lib/eca-shortlist.ts';
@@ -1171,9 +1571,9 @@ const title = day + ' activities';
 ---
 
 <Base title={ title } description={ 'Activities that run on ' + day + '.' }>
-	<main>
+	<div>
 		<Catalogue title={ title } records={ records } facets={ facets } active={ { key: 'day', value: day, label: day } } total={ all.length } showFacets={ false } />
-	</main>
+	</div>
 </Base>
 `;
 }
@@ -1309,7 +1709,7 @@ const title = ${ JSON.stringify( page.title ) };
 ---
 
 <Base title={ title } description={ ${ JSON.stringify( `${ page.title } — the full list, with times, venues and year groups.` ) } }>
-	<main>
+	<div>
 		<Catalogue
 			title={ title }
 			records={ records }
@@ -1321,7 +1721,7 @@ const title = ${ JSON.stringify( page.title ) };
 			showDay={ ${ page.showDay ? 'true' : 'false' } }
 			rowColumns={ ${ page.showDay ? '3' : '1' } }
 		/>
-	</main>
+	</div>
 </Base>
 `;
 }
@@ -1345,9 +1745,9 @@ const { records, facets, all } = await catalogueFor( { stage: [ stage ] } );
 ---
 
 <Base title={ label + ' activities' } description={ blurb ?? 'Activities for ' + label + '.' }>
-	<main>
+	<div>
 		<Catalogue title={ label + ' activities' } intro={ blurb } records={ records } facets={ facets } active={ { key: 'stage', value: stage, label } } total={ all.length } showFacets={ false } />
-	</main>
+	</div>
 </Base>
 `;
 }
@@ -1368,9 +1768,9 @@ const { records, facets, all } = await catalogueFor( { category: [ slug ] } );
 ---
 
 <Base title={ label + ' activities' } description={ 'Activities in ' + label + '.' }>
-	<main>
+	<div>
 		<Catalogue title={ label } records={ records } facets={ facets } active={ { key: 'category', value: slug, label } } total={ all.length } showFacets={ false } />
-	</main>
+	</div>
 </Base>
 `;
 }
@@ -1391,9 +1791,9 @@ const { records, facets, all } = await catalogueFor( { type: [ slug ] } );
 ---
 
 <Base title={ label + 's' } description={ 'Every ' + label.toLowerCase() + ' on offer.' }>
-	<main>
+	<div>
 		<Catalogue title={ label + 's' } records={ records } facets={ facets } active={ { key: 'type', value: slug, label } } total={ all.length } showFacets={ false } />
-	</main>
+	</div>
 </Base>
 `;
 }
@@ -1436,6 +1836,7 @@ function calendarPage(): string {
 // real <table> with a <caption> is navigable by a screen reader in a way a
 // div grid of dates never is.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 import { termCalendar } from '../../lib/eca-site.ts';
 import { formatClock, formatDate } from '../../forge/eca.ts';
 
@@ -1445,7 +1846,7 @@ const description = data ? 'Every ' + data.term.label + ' activity date, week by
 ---
 
 <Base title="Term calendar" description={ description }>
-	<main class="eca-shell">
+	<div class="eca-shell eca-hero eca-hero--page">
 		<nav class="eca-subnav" aria-label="ECA sections">
 			<a href="/activities/">All activities</a>
 			<a href="/terms/">Term dates</a>
@@ -1503,7 +1904,7 @@ const description = data ? 'Every ' + data.term.label + ' activity date, week by
 		) : (
 			<p class="eca-empty">No term is configured yet, so there is no calendar to show.</p>
 		) }
-	</main>
+	</div>
 </Base>
 `;
 }
@@ -1515,6 +1916,7 @@ function timetablePage(): string {
 // A real table: <th scope="col"> for days, <th scope="row"> for time bands.
 // A div grid would look the same and be unnavigable, and it would not print.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 import { catalogue, stageLabel, timetableFor } from '../../lib/eca-site.ts';
 import { formatClock } from '../../forge/eca.ts';
 
@@ -1534,7 +1936,7 @@ const description = 'Weekly timetable of ' + label + ' activities.';
 ---
 
 <Base title={ label + ' timetable' } description={ description }>
-	<main class="eca-shell">
+	<div class="eca-shell eca-hero eca-hero--page">
 		<nav class="eca-subnav" aria-label="ECA sections">
 			<a href="/activities/">All activities</a>
 			<a href="/calendar/">Calendar</a>
@@ -1542,7 +1944,9 @@ const description = 'Weekly timetable of ' + label + ' activities.';
 		</nav>
 		<h1>{ label } timetable</h1>
 		<p class="eca-lede">
-			{ term ? term.label + ' · ' : '' }{ total } activities with a published day and time. Columns are weekdays, rows are time of day.
+			{ term ? term.label + ' · ' : '' }{ total > 0
+				? total + ' activities with a published day and time. Columns are weekdays, rows are time of day.'
+				: 'Day and time are published on each activity page.' }
 		</p>
 
 		{ days.length > 0 && bands.length > 0 ? (
@@ -1579,11 +1983,17 @@ const description = 'Weekly timetable of ' + label + ' activities.';
 				</tbody>
 			</table>
 		) : (
-			<p class="eca-empty">No { label } activity has a published day and time yet.</p>
+			<div class="eca-empty">
+				<p>No { label } activity has published a day and time yet.</p>
+				<p class="eca-actions">
+					<a class="eca-cta" href={ '/stage/' + stage + '/' }>Browse { label } activities</a>
+					<a class="eca-cta eca-cta--ghost" href="/activities/">All activities</a>
+				</p>
+			</div>
 		) }
 
 		<p class="eca-note">Each activity page offers a weekly .ics reminder for your own calendar.</p>
-	</main>
+	</div>
 </Base>
 `;
 }
@@ -1593,6 +2003,7 @@ function termsPage(): string {
 // /terms/ — term dates, closures and the booking window in one place, so the
 // dates a family needs are not buried in a PDF.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 import BookingBanner from '../../components/eca/BookingBanner.astro';
 import { ecaConfig } from '../../lib/eca.generated.ts';
 import { formatDate, formatStamp } from '../../forge/eca.ts';
@@ -1603,7 +2014,7 @@ const closures = term?.closures ?? [];
 ---
 
 <Base title="Term dates" description="Term dates, closures and the ECA booking window.">
-	<main class="eca-shell">
+	<div class="eca-shell eca-hero eca-hero--page">
 		<nav class="eca-subnav" aria-label="ECA sections">
 			<a href="/activities/">All activities</a>
 			<a href="/calendar/">Calendar</a>
@@ -1660,7 +2071,7 @@ const closures = term?.closures ?? [];
 		) }
 
 		{ ecaConfig.booking?.note && <p class="eca-note">{ ecaConfig.booking.note }</p> }
-	</main>
+	</div>
 </Base>
 `;
 }
@@ -1790,10 +2201,11 @@ function shortlistPage(): string {
 // /shortlist/ — noindex: a per-visitor page has no business in an index, and
 // it is empty for everyone but its owner anyway.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 ---
 
 <Base title="Your shortlist" description="Activities you have saved in this browser." seo={ { robots: 'noindex, follow' } }>
-	<main class="eca-shell">
+	<div class="eca-shell eca-hero eca-hero--page">
 		<nav class="eca-subnav" aria-label="ECA sections">
 			<a href="/activities/">All activities</a>
 			<a href="/calendar/">Calendar</a>
@@ -1809,7 +2221,7 @@ import Base from '../../layouts/Base.astro';
 		<p class="eca-empty" data-eca-shortlist-empty hidden>
 			Nothing saved yet. Use “Save” on any activity to build a shortlist.
 		</p>
-	</main>
+	</div>
 
 	<script>
 		import { SHORTLIST_EVENT, readShortlist, writeShortlist } from '../../lib/eca-shortlist.ts';
@@ -1891,6 +2303,7 @@ function helpPage(): string {
 // /help/ — how booking works, who to ask, and the questions the school actually
 // gets asked. The answers come from the site config, not from this template.
 import Base from '../../layouts/Base.astro';
+import '../../styles/eca.css';
 import BookingBanner from '../../components/eca/BookingBanner.astro';
 import { ecaConfig } from '../../lib/eca.generated.ts';
 
@@ -1901,7 +2314,7 @@ const label = ecaConfig.booking?.label ?? 'Book';
 ---
 
 <Base title="How booking works" description="How to book an activity, who to contact, and what happens after the booking window.">
-	<main class="eca-shell eca-help" data-pagefind-body>
+	<div class="eca-shell eca-hero eca-hero--page eca-help" data-pagefind-body>
 		<nav class="eca-subnav" aria-label="ECA sections">
 			<a href="/activities/">All activities</a>
 			<a href="/calendar/">Calendar</a>
@@ -1958,7 +2371,7 @@ const label = ecaConfig.booking?.label ?? 'Book';
 				<!--/email_off-->
 			</section>
 		) }
-	</main>
+	</div>
 </Base>
 `;
 }

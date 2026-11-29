@@ -785,7 +785,7 @@ body:has(.motion-toggle input:checked) .design-sections [data-section-id] * {
 	margin-bottom: var(--forge-space);
 }
 
-.site-footer-block h3 {
+.site-footer-block :is(h2, h3) {
 	font-family: var(--forge-font-display);
 	/* The source column-heading typography (jayainc: 500/29px/capitalize). */
 	font-size: var(--forge-footer-heading-size, var(--forge-scale-h4, 1.125rem));

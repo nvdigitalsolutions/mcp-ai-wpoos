@@ -242,6 +242,13 @@ before touching the CLI, the scaffold or the sanitizer. The highest-traffic ones
   scaffolded as a site and fails `assertProfile`. `forge compare` specs live in
   `compare/<site>.json`.
 
+## Visual review + the ECA surface
+
+The two-pass screenshot protocol and the ECA page invariants moved to
+[`reference/visual-review-and-eca-surface.md`](reference/visual-review-and-eca-surface.md)
+to stay under the skill load limit. Read it before reviewing a forged page
+or adding an ECA route.
+
 ## Template contract (FORGE markers)
 
 `templates/blog/src/content.config.ts` carries line-anchored markers:

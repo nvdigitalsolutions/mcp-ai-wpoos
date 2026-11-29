@@ -78,6 +78,39 @@ export function ecaScaffoldWarnings( profile: SiteProfile ): string[] {
 		);
 	}
 
+	// `about-us` and `contact-us` are hand-designed when the pages collection
+	// excludes them; otherwise `[slug].astro` renders the CMS page and the
+	// designed route is skipped (emitting both would be a duplicate route).
+	const pageCollection = profile.collections.find( ( entry ) => entry.slug === 'pages' );
+	const excludedPages = new Set( pageCollection?.exclude ?? [] );
+	const missingHandPages = [ 'about-us', 'contact-us' ].filter( ( needed ) => ! excludedPages.has( needed ) );
+	if ( pageCollection && missingHandPages.length > 0 ) {
+		warnings.push(
+			`ECA: ${ missingHandPages.join( ', ' ) } are not excluded from the pages collection — the designed route is skipped and the CMS page renders instead. Add them to pages.exclude to use the designed pages.`,
+		);
+	}
+
+	// The catalogue is the site's primary surface. A measured nav that omits it
+	// strands every activity behind the home page's cards and the footer links.
+	// Only checked when the profile HAS a measured nav — an unmeasured profile
+	// has nothing to warn about.
+	const nav = profile.design?.chrome?.nav ?? [];
+	if ( nav.length > 0 ) {
+		const linksCatalogue = nav.some( ( entry ) => {
+			try {
+				const path = new URL( String( entry.href ?? '' ), 'https://nav.invalid' ).pathname.replace( /\/+$/, '' );
+				return path === ecaBase;
+			} catch {
+				return false;
+			}
+		} );
+		if ( ! linksCatalogue ) {
+			warnings.push(
+				`ECA: the header nav has no link to ${ ecaBase }/ — activity pages are only reachable from the home page. Add an Activities entry to design.chrome.nav.`,
+			);
+		}
+	}
+
 	if ( ! eca.terms || eca.terms.length === 0 ) {
 		warnings.push(
 			'ECA: no `eca.terms` — every .ics feed is withheld (a recurring event needs a term end). Add terms to light them up.',

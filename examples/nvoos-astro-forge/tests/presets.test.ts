@@ -250,8 +250,8 @@ describe( 'applyPresetToProfile', () => {
 } );
 
 describe( 'theme policy (Proposal 105 §4)', () => {
-	it( 'defaults to auto', () => {
-		expect( DEFAULT_THEME_POLICY ).toBe( 'auto' );
+	it( 'defaults to light, so a forged site keeps its source look', () => {
+		expect( DEFAULT_THEME_POLICY ).toBe( 'light' );
 	} );
 
 	it( 'accepts the enum values', () => {

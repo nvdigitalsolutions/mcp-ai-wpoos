@@ -29,11 +29,16 @@ export type RenderMode = (typeof RENDER_MODES)[number];
  * Theme policy (Proposal 105 §4) — the site-level theme decision baked into
  * the generated project at scaffold time (`--theme-policy`). 'brand:<slug>'
  * forces a brand theme (slug `^[a-z0-9-]+$`); the forge registry is static
- * light/dark today, so brand slugs fail open to 'auto' at runtime until
- * brand themes land (the template's policy module owns that ladder).
+ * light/dark today, so brand slugs fail open at runtime until brand themes
+ * land (the template's policy module owns that ladder).
+ *
+ * The default is LIGHT, not auto: a forged site keeps its source's single look
+ * unless the operator asks otherwise. `scaffoldProject` still chooses `auto`
+ * for a source that shipped a theme toggle; the wizard's non-interactive path
+ * stays light.
  */
 export const THEME_POLICY_MODES = ['auto', 'light', 'dark'] as const;
-export const DEFAULT_THEME_POLICY = 'auto';
+export const DEFAULT_THEME_POLICY = 'light';
 export const THEME_POLICY_SLUG_REGEX = /^[a-z0-9-]+$/;
 export type ThemePolicyValue = (typeof THEME_POLICY_MODES)[number] | `brand:${string}`;
 
