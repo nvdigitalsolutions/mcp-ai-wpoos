@@ -4943,7 +4943,11 @@ async function measureRendered( page ) {
  */
 async function runContentReview( profileRef, options ) {
 	await loadProfile( profileRef );
-	const root = resolve( options.target );
+	if ( ! options.url && ! options.target ) {
+		console.error( 'Pass --target <dir> (a built project) or --url <url> (a live site).' );
+		process.exit( 1 );
+	}
+	const root = resolve( options.target ?? process.cwd() );
 	const client = join( root, 'dist', 'client' );
 	if ( ! options.url && ! existsSync( client ) ) {
 		console.error( `No built site at ${ client } — run the build first, or pass --url.` );
@@ -5461,7 +5465,7 @@ program
 		'a NON-BLOCKING content pass (Proposal 172 §5) — deterministic readability/SEO metrics plus an advisory review from a local model (Ollama / LM Studio). Needs Playwright.'
 	)
 	.argument( '<profileRef>', 'site.json path or registered site name' )
-	.requiredOption( '--target <dir>', 'the built forge project directory (dist/ must exist unless --url)' )
+	.option( '--target <dir>', 'the built forge project directory (dist/ must exist unless --url)' )
 	.option( '--url <url>', 'review this URL instead of serving the local build' )
 	.option( '--llm', 'also ask a local model to review the copy (Ollama :11434, LM Studio :1234); skipped silently when neither answers' )
 	.option( '--model <id>', 'with --llm: force this model id' )
