@@ -673,6 +673,24 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
  * Without min-width: 0 a long school address forced the card wider than its
  * track and the mailto was clipped at the panel edge (measured at 1440). */
 .eca-contact-grid li { display: grid; gap: 0.25rem; min-width: 0; align-content: start; }
+
+/* The contact body on a desktop. Three full-width sections left two thirds of
+ * a 1440px canvas empty and gave the page four different content widths; the
+ * form is now the primary column and the people/help rail fills beside it.
+ * Stacked below 60rem, which is what a phone already wants. */
+.eca-contact-layout { display: grid; gap: var(--forge-space-lg); align-items: start; }
+@media (min-width: 60rem) {
+	.eca-contact-layout { grid-template-columns: minmax(0, 46rem) minmax(0, 1fr); }
+	/* Without a form the rail IS the page: no empty primary column. */
+	.eca-contact-layout--single { grid-template-columns: minmax(0, 1fr); }
+}
+.eca-contact-layout__side {
+	display: grid; gap: var(--forge-space-lg); align-content: start; min-width: 0;
+}
+.eca-contact-layout__side h2 { font-family: var(--forge-font-display); font-size: var(--forge-scale-h3); margin: 0 0 0.5rem; }
+/* The rail is ~27rem wide: three tiles across it produced 90px cards, so its
+ * cards stack and read as a list of people. */
+.eca-contact-grid--stack { grid-template-columns: minmax(0, 1fr); }
 .eca-contact-grid span { color: var(--forge-muted); font-size: var(--forge-scale-small); }
 /* A mailto has no break opportunity, so give it one rather than let it clip.
  * 0.95rem fits a 35-character school address inside a three-up card at 1440;
@@ -692,7 +710,9 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
  *     (WCAG 1.4.11);
  *   - 1rem minimum type size, so focusing a field on iOS does not zoom the page;
  *   - 44px minimum hit area on every control (WCAG 2.5.8 / mobile guidance). */
-.eca-form { display: grid; gap: var(--forge-space); max-width: 40rem; margin-top: var(--forge-space); }
+.eca-form { display: grid; gap: var(--forge-space); margin-top: var(--forge-space); }
+/* The PANEL is the measure now (46rem). A nested 40rem cap left a 64px gutter
+ * on one side only, which reads as a broken alignment rather than a measure. */
 /* A form panel spans the reading measure, not the site measure: a 40rem form
  * inside a 75rem panel leaves half the card empty and reads as a layout bug. */
 .eca-panel--form { max-width: 46rem; }
@@ -1473,114 +1493,125 @@ const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 <Base title={ 'Contact the ECA team | ${ schoolName }' } description={ description } canonical={ canonical }>
 	<div>
 		<section class="eca-hero eca-shell">
-			<p class="eca-eyebrow">Contact</p>
-			<h1>{ contact.heading ?? 'Questions?' }</h1>
-			<p class="eca-hero__lede">{ contact.blurb ?? 'Send the ECA team an email and we will get back to you.' }</p>
-			{ hasForm ? (
-			<p class="eca-actions"><a class="eca-cta" href="#enquiry">Write to us</a></p>
-			) : (
-				contact.email && (
-					<p class="eca-actions"><a class="eca-cta" href={ 'mailto:' + contact.email }>Email the ECA team</a></p>
-				)
-			) }
-		</section>
-
-		{ hasForm && (
-			<section class="eca-section eca-shell" id="enquiry" aria-labelledby="eca-enquiry">
-				<div class="eca-panel eca-panel--form">
-					<h2 id="eca-enquiry">Send us a message</h2>
-					<p class="eca-form__intro">Tell us what you need and we will route it to the right teacher. We reply on school days.</p>
-					<form
-						class="eca-form"
-						method="post"
-						action={ endpoint }
-						data-eca-form
-						data-eca-fallback-email={ fallbackEmail }
-					>
-						<input type="hidden" name="form" value={ formId } />
-						<input type="hidden" name="page" value={ canonical } />
-						<input type="hidden" name="timestamp" value="" />
-						{/* A bot field: off-canvas, out of the tab order and out of the
-						    accessibility tree, so only a script fills it in. */}
-						<div class="eca-form__hp" aria-hidden="true">
-							<label for="eca-hp">Leave this field empty</label>
-							<input id="eca-hp" type="text" name="honeypot" tabindex="-1" autocomplete="off" />
-						</div>
-
-						<div class="eca-field">
-							<label class="eca-field__label" for="eca-name">Your name</label>
-							<input class="eca-field__input" id="eca-name" name="name" type="text" autocomplete="name" required aria-describedby="eca-name-error" />
-							<p class="eca-field__error" id="eca-name-error" role="alert" hidden>Enter your name so we know who to reply to.</p>
-						</div>
-
-						<div class="eca-field">
-							<label class="eca-field__label" for="eca-email">Email address</label>
-							<input class="eca-field__input" id="eca-email" name="email" type="email" inputmode="email" autocomplete="email" required aria-describedby="eca-email-help eca-email-error" />
-							<p class="eca-field__help" id="eca-email-help">We reply to this address.</p>
-							<p class="eca-field__error" id="eca-email-error" role="alert" hidden>Enter a valid email address, like name@example.com.</p>
-						</div>
-
-						<div class="eca-field">
-							<label class="eca-field__label" for="eca-topic">What is this about?</label>
-							<select class="eca-field__input" id="eca-topic" name="topic" required aria-describedby="eca-topic-error">
-								<option value="">Choose a topic</option>
-								<option value="activity">An activity</option>
-								<option value="booking">Booking or places</option>
-								<option value="technical">Technical problem</option>
-								<option value="other">Something else</option>
-							</select>
-							<p class="eca-field__error" id="eca-topic-error" role="alert" hidden>Choose a topic so your message reaches the right person.</p>
-						</div>
-
-						<div class="eca-field">
-							<label class="eca-field__label" for="eca-message">Your message</label>
-							<textarea class="eca-field__input eca-field__input--area" id="eca-message" name="message" rows="6" required aria-describedby="eca-message-help eca-message-error"></textarea>
-							<p class="eca-field__help" id="eca-message-help">Include the activity name and your child's year group if you can.</p>
-							<p class="eca-field__error" id="eca-message-error" role="alert" hidden>Add a message so we can help.</p>
-						</div>
-
-						<p class="eca-form__actions"><button class="eca-cta" type="submit">Send message</button></p>
-						<p class="eca-form__status" role="status" aria-live="polite" data-eca-status></p>
-					</form>
+			<div class:list={ [ 'eca-hero__grid', contactPhoto && 'eca-hero__grid--split' ] }>
+				<div class="eca-hero__copy">
+					<p class="eca-eyebrow">Contact</p>
+					<h1>{ contact.heading ?? 'Questions?' }</h1>
+					<p class="eca-hero__lede">{ contact.blurb ?? 'Send the ECA team a message and we will get back to you.' }</p>
+					{ hasForm ? (
+						<p class="eca-actions"><a class="eca-cta" href="#enquiry">Write to us</a></p>
+					) : (
+						contact.email && (
+							<p class="eca-actions"><a class="eca-cta" href={ 'mailto:' + contact.email }>Email the ECA team</a></p>
+						)
+					) }
 				</div>
-			</section>
-		) }
-
-		{ contactPhoto && (
-			<figure class="eca-shell eca-figure">
-				<img class="eca-photo" src={ contactPhoto } alt="A pupil in school uniform pointing at an illustrated globe and compass" width="1600" height="900" loading="lazy" decoding="async" />
-			</figure>
-		) }
-
-		{ groups.length > 0 && (
-			<section class="eca-section eca-shell" aria-labelledby="eca-people">
-				<h2 id="eca-people">Who to ask</h2>
-				<ul class="eca-contact-grid">
-					{ groups.map( ( group ) => (
-						<li class="eca-panel">
-							<strong>{ group.label }</strong>
-							{ group.entries.map( ( entry ) => (
-								<div class="eca-contact-entry">
-									{ entry.role && <span>{ entry.role }</span> }
-									<a href={ 'mailto:' + entry.email }>{ entry.email }</a>
-								</div>
-							) ) }
-						</li>
-					) ) }
-				</ul>
-			</section>
-		) }
-
-		<section class="eca-section eca-shell" aria-labelledby="eca-help">
-			<div class="eca-panel">
-				<h2 id="eca-help">Before you write</h2>
-				<p>Most questions are answered by the booking steps, the term dates or the calendar.</p>
-				<p>The catalogue does not take bookings: the booking button on each activity opens the school's booking system, where places are allocated.</p>
-				<ul class="eca-link-list">
-					{ helpLinks.map( ( link ) => <li><a href={ link.href }>{ link.label }</a></li> ) }
-				</ul>
+				{ contactPhoto && (
+					<img class="eca-photo eca-photo--hero" src={ contactPhoto } alt="A pupil in school uniform pointing at an illustrated globe and compass" width="1600" height="900" fetchpriority="high" decoding="async" />
+				) }
 			</div>
 		</section>
+
+		{/* The body is one composition on a desktop: the form is the primary
+		    action and the people/help rail fills the column beside it. Three
+		    stacked full-width sections left two thirds of a 1440px canvas empty
+		    and gave the page four different content widths (2026-11-30). */}
+		<div class:list={ [ 'eca-shell', 'eca-contact-layout', ! hasForm && 'eca-contact-layout--single' ] }>
+			<div class="eca-contact-layout__main">
+				{ hasForm && (
+					<section id="enquiry" aria-labelledby="eca-enquiry">
+						<div class="eca-panel eca-panel--form">
+							<h2 id="eca-enquiry">Send us a message</h2>
+							<p class="eca-form__intro">Tell us what you need and we will route it to the right teacher. We reply on school days.</p>
+							<form
+								class="eca-form"
+								method="post"
+								action={ endpoint }
+								data-eca-form
+								data-eca-fallback-email={ fallbackEmail }
+							>
+								<input type="hidden" name="form" value={ formId } />
+								<input type="hidden" name="page" value={ canonical } />
+								<input type="hidden" name="timestamp" value="" />
+								{/* A bot field: off-canvas, out of the tab order and out of the
+								    accessibility tree, so only a script fills it in. */}
+								<div class="eca-form__hp" aria-hidden="true">
+									<label for="eca-hp">Leave this field empty</label>
+									<input id="eca-hp" type="text" name="honeypot" tabindex="-1" autocomplete="off" />
+								</div>
+
+								<div class="eca-field">
+									<label class="eca-field__label" for="eca-name">Your name</label>
+									<input class="eca-field__input" id="eca-name" name="name" type="text" autocomplete="name" required aria-describedby="eca-name-error" />
+									<p class="eca-field__error" id="eca-name-error" role="alert" hidden>Enter your name so we know who to reply to.</p>
+								</div>
+
+								<div class="eca-field">
+									<label class="eca-field__label" for="eca-email">Email address</label>
+									<input class="eca-field__input" id="eca-email" name="email" type="email" inputmode="email" autocomplete="email" required aria-describedby="eca-email-help eca-email-error" />
+									<p class="eca-field__help" id="eca-email-help">We reply to this address.</p>
+									<p class="eca-field__error" id="eca-email-error" role="alert" hidden>Enter a valid email address, like name@example.com.</p>
+								</div>
+
+								<div class="eca-field">
+									<label class="eca-field__label" for="eca-topic">What is this about?</label>
+									<select class="eca-field__input" id="eca-topic" name="topic" required aria-describedby="eca-topic-error">
+										<option value="">Choose a topic</option>
+										<option value="activity">An activity</option>
+										<option value="booking">Booking or places</option>
+										<option value="technical">Technical problem</option>
+										<option value="other">Something else</option>
+									</select>
+									<p class="eca-field__error" id="eca-topic-error" role="alert" hidden>Choose a topic so your message reaches the right person.</p>
+								</div>
+
+								<div class="eca-field">
+									<label class="eca-field__label" for="eca-message">Your message</label>
+									<textarea class="eca-field__input eca-field__input--area" id="eca-message" name="message" rows="6" required aria-describedby="eca-message-help eca-message-error"></textarea>
+									<p class="eca-field__help" id="eca-message-help">Include the activity name and your child's year group if you can.</p>
+									<p class="eca-field__error" id="eca-message-error" role="alert" hidden>Add a message so we can help.</p>
+								</div>
+
+								<p class="eca-form__actions"><button class="eca-cta" type="submit">Send message</button></p>
+								<p class="eca-form__status" role="status" aria-live="polite" data-eca-status></p>
+							</form>
+						</div>
+					</section>
+				) }
+			</div>
+
+			<aside class="eca-contact-layout__side">
+				{ groups.length > 0 && (
+					<section aria-labelledby="eca-people">
+						<h2 id="eca-people">Who to ask</h2>
+						<ul class="eca-contact-grid eca-contact-grid--stack">
+							{ groups.map( ( group ) => (
+								<li class="eca-panel">
+									<strong>{ group.label }</strong>
+									{ group.entries.map( ( entry ) => (
+										<div class="eca-contact-entry">
+											{ entry.role && <span>{ entry.role }</span> }
+											<a href={ 'mailto:' + entry.email }>{ entry.email }</a>
+										</div>
+									) ) }
+								</li>
+							) ) }
+						</ul>
+					</section>
+				) }
+
+				<section aria-labelledby="eca-help">
+					<div class="eca-panel">
+						<h2 id="eca-help">Before you write</h2>
+						<p>Most questions are answered by the booking steps, the term dates or the calendar.</p>
+						<p>The catalogue does not take bookings: the booking button on each activity opens the school's booking system, where places are allocated.</p>
+						<ul class="eca-link-list">
+							{ helpLinks.map( ( link ) => <li><a href={ link.href }>{ link.label }</a></li> ) }
+						</ul>
+					</div>
+				</section>
+			</aside>
+		</div>
 	</div>
 
 	{ hasForm && (
