@@ -27,9 +27,10 @@ namespace Nvoos\Core\Tests\Unit\Tool;
 use Nvoos\Core\Domain\Contract\ErrorFactoryInterface;
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\SettingsStoreInterface;
-use Nvoos\Core\Domain\Entity\HttpResponse;
 use Nvoos\Core\Tool\SearchGmailTool;
 use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/SearchGmailRecordingHttpClient.php';
 
 final class SearchGmailToolTest extends TestCase
 {
@@ -207,26 +208,6 @@ final class SearchGmailToolTest extends TestCase
             static fn (string $key, mixed $default = null): mixed => 'gmail_token' === $key ? 'test-token' : $default
         );
 
-        return new SearchGmailTool($errors, $settings, $http);
-    }
-}
-
-/**
- * Records every outbound request so the test can assert on the built URL.
- */
-final class SearchGmailRecordingHttpClient implements HttpClientInterface
-{
-    /** @var list<array{0: string, 1: string}> */
-    public array $calls = array();
-
-    public function __construct(private readonly string $body)
-    {
-    }
-
-    public function send(string $method, string $url, array $headers = array(), ?string $body = null): HttpResponse
-    {
-        $this->calls[] = array($method, $url);
-
-        return new HttpResponse(200, $this->body);
-    }
-}
+	        return new SearchGmailTool($errors, $settings, $http);
+	    }
+	}
