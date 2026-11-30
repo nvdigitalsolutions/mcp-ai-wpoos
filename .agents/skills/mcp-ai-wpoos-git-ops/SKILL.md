@@ -649,6 +649,12 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   with "parent directory doesn't exist" — keep scratch in `/tmp`.
 - **`/tmp` is MSYS-only.** Windows Python cannot read `/tmp/mine.txt`
   (`FileNotFoundError`); pipe the list on stdin, or read it from the sh side.
+  **The write direction is worse because it succeeds silently**: Python's
+  `open('/tmp/x', 'w')` resolves `/tmp` against the *current drive*, so the file
+  lands in `F:\tmp\x` and the later sh `read < /tmp/x` fails with "No such file
+  or directory" — the write never raised. When a script writes a path and a
+  shell step consumes it, pass an explicit drive-qualified path
+  (`F:/tmp/x`) to both.
 - **Reap only what is provably disposable.** Before
   `git worktree remove <path>`, require *both*
   `git -C <path> status --porcelain` empty **and**
@@ -1051,6 +1057,27 @@ no real account.
   dead end), so use `--explain=<file>`. `Documentation contract` and
   `Licence boundary intact` can go red from one root cause, because the licence
   workflow re-runs the same contract — read both logs before fixing twice.
+- **The docs contract lies in BOTH directions** (2026-12-01, Proposal 174
+  Phases 3 and 5). It enumerates from the git index but reads file content from
+  the worktree, so any index/worktree disagreement produces a wrong answer:
+  - **False green.** Files whose working copy differs from the index are
+    skipped, so a brand-new untracked folder reports `New files: 0, violations:
+    0`. `--new-files-only` is worse — it computes `git diff`, so untracked files
+    are invisible to it. Stage the folder into a scratch index
+    (`GIT_INDEX_FILE=<gitdir>/tmp-idx git read-tree origin/alpha-working`, then
+    `git add -- <paths>`) and run `--strict --allow-dirty`; that is the run that
+    actually checks them (it moved `ts:addons` 887 → 901).
+  - **False red.** The inverse: enumerate from an index built on
+    `origin/alpha-working` while the worktree sits on an older commit, and the
+    gate counts a file it sees in the index but cannot read on disk —
+    `ts:packages spdx_missing=1` for a file whose blob has both headers.
+  - **The tells.** `--explain=<new file>` answering `Not in scope` means the
+    file is **untracked**, not exempt. And a red result is only trustworthy when
+    `git rev-list --left-right --count origin/<base>...HEAD` is `0 0` — check
+    that before "fixing" a file that is already correct.
+  - **Read the scope table, not the exit code.** `files=` moving is the signal
+    that new files entered scope; `spdx_missing` / `overview_missing` moving
+    says how many are wrong.
 
 ### Format-check drift - verify the toolchain and the commit (2026-11-04)
 

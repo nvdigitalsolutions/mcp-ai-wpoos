@@ -124,6 +124,29 @@ mirror public is a distribution error, not a paperwork one.
   tooling is an application concern.
 - **`dist/` is committed where consumers install it**, and CI asserts it matches a fresh build.
 
+### Python and uv (learned building the Phase 4 client)
+
+- **`uv run --no-lock` does not exist** (uv 0.12.3 rejects it). To keep `.venv` out of the tree,
+  point the environment elsewhere instead:
+  `UV_PROJECT_ENVIRONMENT=C:/Users/<you>/AppData/Local/Temp/<name> uv run pytest`.
+- **`uv run` builds the project before it runs anything**, so `pyproject.toml` must be honest. A
+  `readme = "README.md"` with no README fails with
+  `OSError: Readme file does not exist: README.md` — before a single test runs. Write the README
+  first, or you will debug a build backend for a missing file.
+- **PEP 735 `[dependency-groups]`** is what uv installs by default, and an older uv cannot read it:
+  pin `astral-sh/setup-uv@v5` with `version: '0.12.3'` in CI.
+- **PEP 639 needs the classifier gone.** `license = "MIT"` plus `license-files = ["LICENSE"]` and
+  **no** `License ::` classifier — build backends reject the pair. Prove it with
+  `uv build --out-dir <temp>`, which also keeps a stray `dist/` out of the tree.
+- **Nothing in this repo ignored Python** until Phase 4: `__pycache__/`, `.pytest_cache/` and
+  `.venv/` are untracked noise after one run. `.gitignore` now covers them.
+- **Indentation is not optional.** The repo's JS habit is tabs; Python raises
+  `TabError: inconsistent use of tabs and spaces` (or a silent `IndentationError` after a fuzzy
+  edit). Write 4-space blocks, and if a file is already mixed, expand leading runs to 4-column
+  stops rather than hand-fixing.
+- **Test the module compiles before running it**: `python -c "import ast;ast.parse(open(p).read())"`
+  turns a 200-line traceback into one line.
+
 ## 7. Known findings (do not re-litigate, do act on them)
 
 | ID | Finding | Status |
@@ -143,6 +166,10 @@ mirror public is a distribution error, not a paperwork one.
   `generateId` (TS) / `generate_id` (Python) instead.
 - **`npx --yes --package typescript@5.9.3 tsc`** is deliberate: the committed `dist/` was generated
   by that compiler, and CI asserts a rebuild is byte-identical.
+- **Read the rendered artefact, not the patch.** A markdown table edit that looked plausible in the
+  diff rendered as `| Zero  MIT |` because one string operation ate the pipe closing the previous
+  cell. Rendering the table (or `git show <tree>:<path>` + `sed`) caught it; the diff did not. Any
+  generated table or HTML should be verified as output, not as a change.
 - **Adding a skill: keep the description byte-cheap.** The catalogue's summed `description:`
   frontmatter has a hard 46 KB budget enforced by `npm run validate:skills` in
   `examples/nvoos-service-exchange`; an unquoted `: ` in a description is invalid YAML and silently
