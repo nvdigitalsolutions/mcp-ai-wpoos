@@ -72,7 +72,7 @@ class WP_MCP_AI_Pro_Tool_Search_Gmail implements WP_MCP_AI_Tool_Interface, WP_MC
 				),
 				'query'           => array(
 					'type'        => 'string',
-					'description' => __( 'Gmail search query string. Supports the same syntax as the Gmail web interface.', 'mcp-ai-wpoos-pro' ),
+					'description' => __( 'Gmail search query string. Supports the same syntax as the Gmail web interface. May be empty when scope, date_from/date_to or the domain filters already describe the search — an empty query with the default scope returns recent inbox mail.', 'mcp-ai-wpoos-pro' ),
 				),
 				'noise_filter'    => array(
 					'type'        => 'string',
@@ -82,8 +82,8 @@ class WP_MCP_AI_Pro_Tool_Search_Gmail implements WP_MCP_AI_Tool_Interface, WP_MC
 				),
 				'scope'           => array(
 					'type'        => 'string',
-					'enum'        => array( 'inbox', 'unread', 'important', 'sent', 'all' ),
-					'description' => __( 'Mailbox scope. "inbox" (default) restricts to in:inbox so archived mail and settled threads do not pad the result page; "unread" adds is:unread; "important" adds is:important; "sent" searches in:sent; "all" searches the whole mailbox (Gmail default). An explicit in: operator in query is never overridden.', 'mcp-ai-wpoos-pro' ),
+					'enum'        => array( 'inbox', 'unread', 'important', 'sent', 'inbox_and_sent', 'all' ),
+					'description' => __( 'Mailbox scope. "inbox" (default) restricts to in:inbox so archived mail and settled threads do not pad the result page; "unread" adds is:unread; "important" adds is:important; "sent" searches in:sent; "inbox_and_sent" searches (in:inbox OR in:sent) for reply/chase-up questions; "all" searches the whole mailbox (Gmail default). An explicit in: operator in query is never overridden.', 'mcp-ai-wpoos-pro' ),
 					'default'     => 'inbox',
 				),
 				'date_from'       => array(
@@ -149,7 +149,7 @@ class WP_MCP_AI_Pro_Tool_Search_Gmail implements WP_MCP_AI_Tool_Interface, WP_MC
 					'default'     => false,
 				),
 			),
-			'required'             => array( 'query' ),
+			'required'             => array(),
 			'additionalProperties' => false,
 		);
 	}
@@ -207,9 +207,9 @@ class WP_MCP_AI_Pro_Tool_Search_Gmail implements WP_MCP_AI_Tool_Interface, WP_MC
 
 		$query = isset( $arguments['query'] ) ? trim( (string) $arguments['query'] ) : '';
 
-		if ( '' === $query ) {
-			return new WP_Error( 'wp_mcp_ai_gmail_missing_query', __( 'A Gmail search query is required.', 'mcp-ai-wpoos-pro' ) );
-		}
+		// An empty query is valid: scope (default inbox), the date bounds and
+		// the noise filter are enough to define a search. Requiring free text
+		// here made "review emails for the past 7 days" fail at the tool call.
 
 		// Load timeout from settings.
 		$settings = WP_MCP_AI_Admin_Settings::get_settings();

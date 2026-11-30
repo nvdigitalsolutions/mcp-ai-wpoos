@@ -297,4 +297,34 @@ class WP_MCP_AI_Gmail_Search_Query_Test extends WP_UnitTestCase {
 
 		$this->assertSame( 'from:jps.example', $query );
 	}
+
+	/**
+	 * An empty query is a valid search: scope alone still restricts it.
+	 */
+	public function test_scope_applies_to_an_empty_query() {
+		$result = WP_MCP_AI_Gmail_Search_Query::apply_scope( '' );
+
+		$this->assertTrue( $result['applied'] );
+		$this->assertSame( 'in:inbox', $result['query'] );
+	}
+
+	/**
+	 * Noise suppression must not depend on the caller supplying free text.
+	 */
+	public function test_noise_filter_applies_to_an_empty_query() {
+		$result = WP_MCP_AI_Gmail_Search_Query::apply( '', 'standard' );
+
+		$this->assertTrue( $result['applied'] );
+		$this->assertSame( '-category:promotions -category:social -category:forums', $result['query'] );
+	}
+
+	/**
+	 * The reply/chase-up scope ORs the inbox with sent mail.
+	 */
+	public function test_inbox_and_sent_scope_uses_an_or_group() {
+		$result = WP_MCP_AI_Gmail_Search_Query::apply_scope( 'subject:invoice', 'inbox_and_sent' );
+
+		$this->assertSame( 'inbox_and_sent', $result['scope'] );
+		$this->assertSame( 'subject:invoice (in:inbox OR in:sent)', $result['query'] );
+	}
 }

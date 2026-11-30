@@ -119,6 +119,13 @@ class WP_MCP_AI_Gmail_Search_Query {
 	const SCOPE_SENT = 'sent';
 
 	/**
+	 * Search the Inbox and Sent mail together.
+	 *
+	 * @var string
+	 */
+	const SCOPE_INBOX_AND_SENT = 'inbox_and_sent';
+
+	/**
 	 * Filterable site default applied when a caller omits `scope`.
 	 *
 	 * @var string
@@ -140,7 +147,7 @@ class WP_MCP_AI_Gmail_Search_Query {
 	 * @return string[]
 	 */
 	public static function get_scopes() {
-		return array( self::SCOPE_ALL, self::SCOPE_INBOX, self::SCOPE_UNREAD, self::SCOPE_IMPORTANT, self::SCOPE_SENT );
+		return array( self::SCOPE_ALL, self::SCOPE_INBOX, self::SCOPE_UNREAD, self::SCOPE_IMPORTANT, self::SCOPE_SENT, self::SCOPE_INBOX_AND_SENT );
 	}
 
 	/**
@@ -207,7 +214,7 @@ class WP_MCP_AI_Gmail_Search_Query {
 			'clause'  => '',
 		);
 
-		if ( self::SCOPE_ALL === $scope || '' === $query || preg_match( '/(^|\s)in:\S+/i', $query ) ) {
+		if ( self::SCOPE_ALL === $scope || preg_match( '/(^|\s)in:\S+/i', $query ) ) {
 			return $result;
 		}
 
@@ -221,6 +228,11 @@ class WP_MCP_AI_Gmail_Search_Query {
 			$clauses = array( 'in:inbox', 'is:important' );
 		} elseif ( self::SCOPE_SENT === $scope ) {
 			$clauses[] = 'in:sent';
+		} elseif ( self::SCOPE_INBOX_AND_SENT === $scope ) {
+			// Replying does not archive a thread, so inbox alone already carries
+			// both sides of most conversations. This scope exists for the
+			// "who still owes me a reply" question, where sent mail is the point.
+			$clauses[] = '(in:inbox OR in:sent)';
 		}
 
 		if ( empty( $clauses ) ) {
@@ -294,7 +306,7 @@ class WP_MCP_AI_Gmail_Search_Query {
 			'suppressed' => array(),
 		);
 
-		if ( self::MODE_OFF === $mode || '' === $query ) {
+		if ( self::MODE_OFF === $mode ) {
 			return $result;
 		}
 
@@ -313,7 +325,7 @@ class WP_MCP_AI_Gmail_Search_Query {
 			return $result;
 		}
 
-		$result['query']      = $query . ' ' . implode( ' ', $clauses );
+		$result['query']      = trim( $query . ' ' . implode( ' ', $clauses ) );
 		$result['applied']    = true;
 		$result['suppressed'] = $clauses;
 

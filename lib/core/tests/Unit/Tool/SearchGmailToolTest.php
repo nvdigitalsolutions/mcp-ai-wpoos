@@ -264,6 +264,19 @@ final class SearchGmailToolTest extends TestCase
         $this->assertStringContainsString('from%3A%28jps.example+OR+billing.bank.example%29', $http->calls[0][1]);
     }
 
+    public function test_an_empty_query_is_accepted_and_scoped(): void
+    {
+        $http = new SearchGmailRecordingHttpClient('{"messages":[]}');
+
+        $result = $this->tool($http)->execute(array('query' => ''));
+
+        $this->assertIsArray($result);
+        $this->assertTrue($result['success']);
+        $this->assertSame('in:inbox', $result['data']['scope_clause']);
+        $this->assertStringContainsString('in%3Ainbox', $http->calls[0][1]);
+        $this->assertStringContainsString('-category%3Apromotions', $http->calls[0][1]);
+    }
+
     private function tool(HttpClientInterface $http): SearchGmailTool
     {
         $errors = $this->createMock(ErrorFactoryInterface::class);

@@ -406,6 +406,43 @@ class WP_MCP_AI_Search_Gmail_Tool_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An empty query plus date bounds is a complete search, not an error: the
+	 * "review emails for the past 7 days" prompt sends no free text.
+	 */
+	public function test_empty_query_with_date_bounds_is_accepted() {
+		$admin_id = $this->configure_credentials();
+
+		$outcome = $this->run_id_only_search(
+			array(
+				'query'     => '',
+				'date_from' => '2026-11-23',
+				'date_to'   => '2026-11-29',
+				'ids_only'  => true,
+			),
+			$admin_id
+		);
+
+		$this->assertNotWPError( $outcome['result'] );
+		$this->assertSame( 'inbox', $outcome['result']['scope'] );
+		$this->assertStringContainsString( rawurlencode( 'after:2026/11/23' ), $outcome['list_url'] );
+		$this->assertStringContainsString( rawurlencode( 'before:2026/11/30' ), $outcome['list_url'] );
+		$this->assertStringContainsString( rawurlencode( 'in:inbox' ), $outcome['list_url'] );
+		$this->assertStringContainsString( rawurlencode( '-category:promotions' ), $outcome['list_url'] );
+	}
+
+	/**
+	 * A completely bare call is still a valid recent-inbox search.
+	 */
+	public function test_fully_empty_arguments_produce_a_scoped_search() {
+		$admin_id = $this->configure_credentials();
+
+		$outcome = $this->run_id_only_search( array( 'ids_only' => true ), $admin_id );
+
+		$this->assertNotWPError( $outcome['result'] );
+		$this->assertStringContainsString( rawurlencode( 'in:inbox' ), $outcome['list_url'] );
+	}
+
+	/**
 	 * Configure settings-based Gmail credentials and return an admin user.
 	 *
 	 * @return int
