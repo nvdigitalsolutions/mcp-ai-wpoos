@@ -3,14 +3,14 @@
 **Companion to:** [`174-polyglot-boundary-and-cross-language-sdk-proposal.md`](./174-polyglot-boundary-and-cross-language-sdk-proposal.md)
 **Date:** 2026-11-30
 **Research basis:** proposal §3 (standards review is inline there — no separate research file)
-**Status:** 🔮 PENDING — Phase 0 and Phase 1 executed 2026-11-30; Phases 2–5 not started.
+**Status:** 🔮 PENDING — Phase 0 and Phase 1 merged 2026-11-30 (`#8539`); Phase 2 in review (`#8542`); Phase 3 in review (`#8543`); Phases 4–5 not started.
 
 | Phase | State | Evidence |
 |---|---|---|
 | 0 — Truth and gates | ✅ **complete** (8 items, 0.5 substituted) | commit `8d7ccb4207`; `check-npm-parity.php` green over 26 packages; `packages/` inside the licence gate and negative-tested |
 | 1 — Client package | ✅ **package landed**, adoption deferred | commit `a52dc2ed07`; `packages/nvoos-mcp-client` builds, 22 tests pass, oracle assertion-diff empty |
-| 2 — Generated types | ⛔ not started | — |
-| 3 — Tool pack | ⛔ not started | — |
+| 2 — Generated types | 🚧 **in review** — PR [#8542](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8542) | `packages/nvoos-tool-types`: TS and Zod emitters driven by a `tools/list` fixture, `--check` drift gate, 18 tests; emitted types clean under `tsc --strict` |
+| 3 — Tool pack | 🚧 **in review** — PR [#8543](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8543) | `addons/nvoos-mcp-tool-pack`: `2026-07-28` server, 3 read-only tools, 114 tests, zero runtime deps; `ts:addons` 887 → 901 files with 0 violations |
 | 4 — Python client | ⛔ not started | — |
 | 5 — Consolidation | ⛔ not started | — |
 
@@ -461,6 +461,71 @@ Four decisions taken while executing, recorded here because the plan above assum
 
 **New finding F-3.** `npm-publish.yml` and `npm-publish-alpha.yml` both trigger on `v*.*.*-alpha.*`, so one tag dispatches both publishers. The second publish of the same version must fail at npm. Not fixed here — choosing the canonical workflow is an owner decision, and deleting the wrong one breaks releases.
 
+### Execution notes (2026-12-01) — Phases 2 and 3
+
+**Phase 2 (`packages/nvoos-tool-types`, PR #8542).**
+
+1. **The emitter writes source text, not runtime schemas.** `z.fromJSONSchema()` is
+   experimental in Zod, and importing `z` would couple every consumer to a Zod major.
+   The generator emits either TS type declarations or Zod schema *source* from the
+   same fixture, so `--check` is a plain text diff and the output type-checks under
+   `tsc --strict` with no runtime dependency.
+2. **The fixture is synthetic, and says so.** `tests/fixtures/mcp/tools-example.json`
+   carries a `_comment` stating it was authored for the generator, because there is
+   no live site in this repository to capture from. The generator is fixture-driven,
+   so replacing it with a real capture needs no code change — but nothing here should
+   be described as reflecting a real site.
+3. **`DesignView.tsx` adoption stays deferred.** It needs the dependency install, and
+   wiring synthetic types into the SPA would be fake precision.
+
+**Phase 3 (`addons/nvoos-mcp-tool-pack`, PR #8543).** Naming, then four substantive
+corrections, all from re-reading the published specification rather than the sketch.
+
+1. **Location: `addons/nvoos-mcp-tool-pack/`, not `packages/`.** It is a productised
+   first-party addon, so it takes the `nvoos-` prefix used by `nvoos-astro-bridge`,
+   `nvoos-design-system` and `nvoos-wifi`. That also separates it from `mcp-gateway`
+   and `mcp-wordpress-gateway`, which are role-named **proxies**; this pack authors
+   its own catalogue. npm name `@nvdigitalsolutions/nvoos-mcp-tool-pack`,
+   `private: true` until published.
+2. **`resultType` is mandatory, and server identity moved into `_meta`.** Every result
+   carries `resultType: "complete"`; `server/discover` has no top-level
+   `protocolVersion` or `serverInfo`, and reports identity at
+   `_meta["io.modelcontextprotocol/serverInfo"]`. `server/discover` and `tools/list`
+   carry **both** `ttlMs` and `cacheScope`.
+3. **Header validation is a MUST, and its failure code is not `-32602`.**
+   `MCP-Protocol-Version` and `Mcp-Method` on every request, `Mcp-Name` on
+   `tools/call`; missing or disagreeing is `-32020` at HTTP 400. `Mcp-Name` may
+   arrive in the `=?base64?…?=` sentinel form and must be decoded before comparison.
+   A missing `_meta` field stays `-32602`; an unsupported version is `-32022` at
+   HTTP **400** (the sketch had 200); an unknown **method** is `-32601` at HTTP
+   **404**, while an unknown **tool** stays `-32602` at HTTP 200. The two are not
+   the same failure and must not share a status.
+4. **`Origin` validation is a MUST with HTTP 403**, not optional hardening, and it
+   runs before authentication so an unauthenticated caller cannot reach the body
+   reader. The bind defaults to `127.0.0.1` (the spec's SHOULD).
+5. **The token is required in every environment.** The plan implied a
+   production-only gate; that variant is one forgotten environment variable away
+   from an open tool surface, so the server refuses to start instead.
+6. **The legacy lane is deliberate and narrow.** Answering `initialize` while
+   rejecting every subsequent header-less request would be half-support — worse than
+   none. A request with neither the header nor `_meta` is served in the `2025-11-25`
+   body shape, POST-only and session-less; `MCP_TOOLPACK_ALLOW_LEGACY=0` turns it off.
+
+**Validation caveat worth recording.** `check-file-docs.php` skips files that are
+dirty relative to the index, so running it against a brand-new untracked folder is a
+**false green** — it reports `New files: 0, violations: 0`. The number that actually
+validates Phase 3 is `ts:addons` going from **887 to 901** files with
+`overview_missing` unchanged, produced by staging the folder into a scratch index and
+running `--strict --allow-dirty`.
+
+**New finding F-4.** No CI job runs a test suite for `addons/**` or `packages/**`:
+`javascript-tests.yml` executes the root `npm test` (Jest), and `lint:js` covers only
+`assets/js` and `src`. The 114 Phase 3 tests and the 18 Phase 2 tests therefore run
+locally and never in CI — the conformance claim is real but unenforced on merge.
+Adding a per-package `node --test` / `vitest` matrix job is follow-up work, not part
+of these PRs.
+
+
 ---
 
 Proposal §10 metrics, restated as executable checks:
@@ -471,6 +536,6 @@ Proposal §10 metrics, restated as executable checks:
 - [ ] Zero hand-written wire types outside generated output
 - [ ] Same vector JSON passes in TS and Python
 - [ ] `composer show --direct` in `lib/core` still lists only `php`
-- [ ] A new TS tool lands with a diff touching no PHP file
+- [x] A new TS tool lands with a diff touching no PHP file — Phase 3: 18 added files, 0 PHP
 - [ ] `packages/README.md` states 1 GPL exception and why
 - [ ] No `.changeset` file pending on merge to `alpha-working`
