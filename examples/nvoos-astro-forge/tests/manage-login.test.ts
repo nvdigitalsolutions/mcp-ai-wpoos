@@ -100,16 +100,20 @@ async function post(
 	body: string,
 	origin?: string,
 	/** The host the request ARRIVES on — a proxy that rewrites Host changes it. */
-	host = 'eca.directory'
+	host = 'eca.directory',
+	/** Extra request headers (the opaque-origin cases need Sec-Fetch-Site). */
+	extra: Record< string, string > = {}
 ) {
 	const form = new URLSearchParams( body );
 	const cookies: Array< { name: string; value: string } > = [];
 	const response = await login.POST( {
 		request: new Request( 'https://' + host + '/api/manage/login', {
 			method: 'POST',
-			headers: origin
-				? { 'content-type': 'application/x-www-form-urlencoded', origin }
-				: { 'content-type': 'application/x-www-form-urlencoded' },
+			headers: {
+				'content-type': 'application/x-www-form-urlencoded',
+				...( origin ? { origin } : {} ),
+				...extra,
+			},
 			body: form.toString(),
 		} ),
 		cookies: {
@@ -177,6 +181,31 @@ describe( 'manage sign-in — the WordPress password path', () => {
 			'nodejs-1659781-6801643.cloudwaysnodeapps.com'
 		);
 		expect( foreign.response.headers.get( 'location' ) ?? '' ).toContain( 'error=origin' );
+	} );
+
+	it( 'accepts an opaque Origin when the browser says the post is same-origin', async () => {
+		// Referrer-Policy: no-referrer on /manage/ makes Chromium send the literal
+		// "null" as Origin on the sign-in form post. new URL('null') threw, so the
+		// manager's own sign-in was refused as cross-origin (2026-11-30).
+		// Sec-Fetch-Site is browser-set and page script cannot forge it, so it is
+		// the authority when the origin is opaque.
+		stubWp( { password: false, mayEdit: true } );
+		const { login } = await loadLogin();
+
+		const opaque = await post( login, 'username=editor&password=wrong', 'null', 'eca.directory', {
+			'sec-fetch-site': 'same-origin',
+		} );
+		expect( opaque.response.headers.get( 'location' ) ?? '' ).toContain( 'error=credentials' );
+
+		// A cross-site post says so, and is still refused.
+		const crossSite = await post( login, 'username=editor&password=wrong', 'null', 'eca.directory', {
+			'sec-fetch-site': 'cross-site',
+		} );
+		expect( crossSite.response.headers.get( 'location' ) ?? '' ).toContain( 'error=origin' );
+
+		// No fetch metadata means no pass: an opaque origin alone proves nothing.
+		const bare = await post( login, 'username=editor&password=wrong', 'null' );
+		expect( bare.response.headers.get( 'location' ) ?? '' ).toContain( 'error=origin' );
 	} );
 
 	it( 'refuses a wrong password with error=credentials', async () => {

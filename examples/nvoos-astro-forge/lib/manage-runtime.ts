@@ -413,6 +413,18 @@ function sameOrigin(request: Request): boolean {
 		const site = request.headers.get('sec-fetch-site');
 		return !site || site === 'same-origin' || site === 'none';
 	}
+	// An OPAQUE origin. Chromium sends this literal on a form POST from a
+	// document served with Referrer-Policy: no-referrer — which is how this
+	// site's own /manage/ page is served, so the manager's sign-in was refused
+	// as cross-origin and the only door into a gated site was shut (2026-11-30).
+	//
+	// Sec-Fetch-Site is browser-set and page script cannot forge it, so it is
+	// the authority here: a cross-site post says cross-site and is still
+	// refused, and a client that sends no fetch metadata gets no pass.
+	if (origin.trim().toLowerCase() === 'null') {
+		const site = (request.headers.get('sec-fetch-site') ?? '').trim().toLowerCase();
+		return site === 'same-origin' || site === 'none';
+	}
 	let host = '';
 	try {
 		host = new URL(origin).host;
