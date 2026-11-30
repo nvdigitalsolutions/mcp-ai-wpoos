@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+#
+# PEP 621 metadata with PEP 639 licence expression: `license = "MIT"` is the
+# SPDX string form, and `license-files` replaces the old glob and the
+# `License ::` classifier (PEP 639 deprecates the classifier, and build backends
+# now reject it alongside a licence expression). This is licensing decision L-5
+# made concrete.
+
+[build-system]
+requires = [ "hatchling>=1.27" ]
+build-backend = "hatchling.build"
+
+[project]
+name = "nvoos-mcp-client"
+version = "0.1.0a1"
+description = "MCP Streamable HTTP client for the 2026-07-28 dialect — SEP-2243 headers, the params._meta envelope, structuredContent-first results and a typed error taxonomy. Zero runtime dependencies."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = [ "LICENSE" ]
+authors = [ { name = "NV Digital Solutions", email = "dev@nvdigitalsolutions.com" } ]
+keywords = [ "mcp", "model-context-protocol", "client", "streamable-http", "nvoos" ]
+classifiers = [
+	"Development Status :: 3 - Alpha",
+	"Intended Audience :: Developers",
+	"Operating System :: OS Independent",
+	"Programming Language :: Python :: 3",
+	"Programming Language :: Python :: 3 :: Only",
+	"Programming Language :: Python :: 3.10",
+	"Programming Language :: Python :: 3.11",
+	"Programming Language :: Python :: 3.12",
+	"Programming Language :: Python :: 3.13",
+	"Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://nvdigitalsolutions.com/wpoos"
+Repository = "https://github.com/nvdigitalsolutions/mcp-ai-wpoos"
+"Source" = "https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/alpha-working/packages/nvoos-mcp-client-py"
+
+[dependency-groups]
+dev = [ "pytest>=8" ]
+
+[tool.hatch.build.targets.wheel]
+packages = [ "src/nvoos_mcp_client" ]
+
+[tool.pytest.ini_options]
+testpaths = [ "tests" ]
+addopts = "-q"

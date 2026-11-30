@@ -325,3 +325,13 @@ build/phpcs.json
 
 # Local release artifacts (plugin ZIPs for manual wp.org uploads).
 /dist/
+
+# Python (Proposal 174 Phase 4 — packages/nvoos-mcp-client-py). Without these a
+# local `uv run pytest` leaves untracked caches in the tree. `uv.lock` is
+# ignored deliberately: that package is a library with zero runtime
+# dependencies, and libraries should not pin their dev tooling for consumers.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+packages/nvoos-mcp-client-py/uv.lock

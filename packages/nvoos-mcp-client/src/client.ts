@@ -131,6 +131,8 @@ export interface McpClientOptions {
 	protocolVersion?: string;
 	/** Set only when a caller needs cross-origin cookies. Default: unset. */
 	credentials?: RequestCredentials;
+	/** JSON-RPC id generator. Default `crypto.randomUUID`. */
+	generateId?: () => string;
 	/** Extra headers (auth). Protocol headers always win. */
 	headers?: Record< string, string >;
 	/** Message carried by `McpAuthError`. */
@@ -164,6 +166,9 @@ export function createMcpClient( options: McpClientOptions = {} ): McpClient {
 	const extraHeaders = options.headers ?? {};
 	const unauthorizedMessage =
 		options.unauthorizedMessage ?? DEFAULT_UNAUTHORIZED_MESSAGE;
+	// Injectable so conformance vectors can pin the id and compare a literal
+	// body. In production the default is what ships.
+	const generateId = options.generateId ?? ( () => crypto.randomUUID() );
 
 	/**
 	 * Perform one JSON-RPC request and apply status/error handling.
@@ -191,7 +196,7 @@ export function createMcpClient( options: McpClientOptions = {} ): McpClient {
 			},
 			body: JSON.stringify( {
 				jsonrpc: '2.0',
-				id: crypto.randomUUID(),
+				id: generateId(),
 				method,
 				params,
 			} ),
