@@ -23,7 +23,7 @@ class SearchGmailTool extends AbstractTool
 
     private const MAX_INCLUDED_DOMAINS = 10;
 
-    private const SCOPES = array('all', 'inbox', 'unread', 'important', 'sent');
+    private const SCOPES = array('all', 'inbox', 'unread', 'important', 'sent', 'inbox_and_sent');
 
     private const DEFAULT_SCOPE = 'inbox';
 
@@ -48,7 +48,7 @@ class SearchGmailTool extends AbstractTool
         return array(
             'type' => 'object',
             'properties' => array(
-                'query' => array('type' => 'string','description' => 'Gmail search query.'),
+                'query' => array('type' => 'string','description' => 'Gmail search query. May be empty when scope, date bounds or the domain filters already describe the search.'),
                 'limit' => array('type' => 'integer','description' => 'Max results.','minimum' => 1,'maximum' => 50,'default' => 10),
                 'noise_filter' => array(
                     'type' => 'string',
@@ -59,7 +59,7 @@ class SearchGmailTool extends AbstractTool
                 'scope' => array(
                     'type' => 'string',
                     'enum' => self::SCOPES,
-                    'description' => 'Mailbox scope. "inbox" (default) restricts to in:inbox so archived mail and settled threads do not pad the result page; "unread" adds is:unread; "important" adds is:important; "sent" searches in:sent; "all" searches the whole mailbox (Gmail default). An explicit in: operator in query is never overridden.',
+                    'description' => 'Mailbox scope. "inbox" (default) restricts to in:inbox so archived mail and settled threads do not pad the result page; "unread" adds is:unread; "important" adds is:important; "sent" searches in:sent; "inbox_and_sent" searches (in:inbox OR in:sent) for reply/chase-up questions; "all" searches the whole mailbox (Gmail default). An explicit in: operator in query is never overridden.',
                     'default' => self::DEFAULT_SCOPE,
                 ),
                 'date_from' => array(
@@ -86,7 +86,7 @@ class SearchGmailTool extends AbstractTool
                     'default' => false,
                 ),
             ),
-            'required' => array('query'),
+            'required' => array(),
             'additionalProperties' => false,
         );
     }
@@ -97,9 +97,9 @@ class SearchGmailTool extends AbstractTool
     public function execute(array $arguments = array(), array $context = array()): mixed
     {
         $q = $this->stringParam($arguments, 'query');
-        if ('' === $q) {
-            return $this->errors->validationFailed('Query required.', array('query' => array('Required.')));
-        }
+
+        // An empty query is valid: scope (default inbox), the date bounds and
+        // the noise filter are enough to define a search.
         $token = $this->s->get('gmail_token', '');
         if ('' === (string)$token) {
             return $this->errors->create('missing_token', 'Gmail token not configured.');
@@ -198,7 +198,7 @@ class SearchGmailTool extends AbstractTool
         }
 
         if (array() !== $applied) {
-            $result['query']      = $query . ' ' . \implode(' ', $applied);
+            $result['query']      = \trim($query . ' ' . \implode(' ', $applied));
             $result['suppressed'] = $applied;
         }
 
@@ -360,7 +360,7 @@ class SearchGmailTool extends AbstractTool
         $scope  = $this->normalizeScope($scope);
         $result = array('query' => $query, 'scope' => $scope, 'applied' => false, 'clause' => '');
 
-        if ('all' === $scope || '' === $query || \preg_match('/(^|\s)in:\S+/i', $query)) {
+        if ('all' === $scope || \preg_match('/(^|\s)in:\S+/i', $query)) {
             return $result;
         }
 
@@ -369,6 +369,7 @@ class SearchGmailTool extends AbstractTool
             'unread' => array('in:inbox', 'is:unread'),
             'important' => array('in:inbox', 'is:important'),
             'sent' => array('in:sent'),
+            'inbox_and_sent' => array('(in:inbox OR in:sent)'),
             default => array(),
         };
 
