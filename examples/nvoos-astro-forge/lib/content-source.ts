@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// content-source.ts — where a scaffold's local content comes from.
-//
-// Two profile states ship a materialized snapshot beside the profile
-// (`sites/<name>.content/`, written by `forge materialize`):
-//
-//   content.source: 'materialized'  the CMS is GONE — the snapshot IS the source
-//   content.snapshot: true          the CMS stays authoritative — the snapshot
-//                                   is the build-time fallback it degrades to
-//
-// Both resolve to the same directory, so the scaffold copies one thing either
-// way; only the intent differs. The loader already implements that intent
-// (hybrid local, 106 P2): WordPress wins on collision, local fills the gaps,
-// and local takes over entirely when the origin is unreachable.
-//
-// Forge-internal — the CLI calls it — and deliberately NOT in
-// FORGE_LIB_FILES, so it never lands in a customer project.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Where a scaffold's local content comes from.
+ *
+ * Two profile states ship a materialized snapshot beside the profile
+ * (`sites/<name>.content/`, written by `forge materialize`):
+ *
+ *   content.source: 'materialized'  the CMS is GONE — the snapshot IS the source
+ *   content.snapshot: true          the CMS stays authoritative — the snapshot
+ *                                   is the build-time fallback it degrades to
+ *
+ * Both resolve to the same directory, so the scaffold copies one thing either
+ * way; only the intent differs. The loader already implements that intent
+ * (hybrid local, 106 P2): WordPress wins on collision, local fills the gaps,
+ * and local takes over entirely when the origin is unreachable.
+ *
+ * Forge-internal — the CLI calls it — and deliberately NOT in
+ * FORGE_LIB_FILES, so it never lands in a customer project.
+ */
 
 import type { SiteProfile } from './types.ts';
 

@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// design.ts — the forge design-import module (Proposal 114 P1/P5).
-//
-// The extraction half of the rebuild pipeline: a deterministic, static,
-// WordPress-mode analyzer that turns a source site's HTML + same-origin CSS
-// into a `ForgeDesign` — palette roles with confidence + an unassigned pool
-// (098's fail-loud discipline), typography, spacing/radii/shadow rhythm,
-// component vocabulary, a concept summary, and the mandatory adaptation
-// brief. Never a clone: no source CSS, markup, copy, or assets are emitted —
-// token data + prose only (098 §3.2 contract).
-//
-// The same heuristics also analyze a BUILT site's CSS bundle, which is what
-// `forge verify` diffs against the stored source design for the
-// language-parity score (114 §3.6). Pure where possible; the fetch step is
-// bounded (homepage + ≤6 same-origin stylesheets) and SSRF-guarded by the
-// caller (assertSafeHttpUrl / isFetchAllowed before this module is reached).
-//
-// Node type-stripping safe: no enums, no namespaces, no parameter properties.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The forge design-import module (Proposal 114 P1/P5).
+ *
+ * The extraction half of the rebuild pipeline: a deterministic, static,
+ * WordPress-mode analyzer that turns a source site's HTML + same-origin CSS
+ * into a `ForgeDesign` — palette roles with confidence + an unassigned pool
+ * (098's fail-loud discipline), typography, spacing/radii/shadow rhythm,
+ * component vocabulary, a concept summary, and the mandatory adaptation
+ * brief. Never a clone: no source CSS, markup, copy, or assets are emitted —
+ * token data + prose only (098 §3.2 contract).
+ *
+ * The same heuristics also analyze a BUILT site's CSS bundle, which is what
+ * `forge verify` diffs against the stored source design for the
+ * language-parity score (114 §3.6). Pure where possible; the fetch step is
+ * bounded (homepage + ≤6 same-origin stylesheets) and SSRF-guarded by the
+ * caller (assertSafeHttpUrl / isFetchAllowed before this module is reached).
+ *
+ * Node type-stripping safe: no enums, no namespaces, no parameter properties.
+ */
 
 import { Parser, DomHandler } from 'htmlparser2';
 import { createRequire } from 'node:module';

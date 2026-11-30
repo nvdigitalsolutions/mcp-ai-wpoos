@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// header-overlay-browser.test.ts — `measureStickyHeader` against a hermetic
-// fixture.
-//
-// The reported drift: virtuallysrilanka's source header is `position: absolute`
-// over a red hero — it floats over the first band and never pins. The
-// measurement treated OUT OF FLOW as PINNED, so an absolute header fell into the
-// `{ sticky: false }` early return and lost every resting fact: no `position`,
-// no `restInk`, no `restHeight`. The rebuild therefore kept the header in the
-// flow (band pushed down a header-height) and the white half of a white+grey SVG
-// wordmark rendered on the near-white page background — "SRILANKA" vanished.
-//
-// The control below is the half of the contract that must NOT widen: a STATIC
-// header stays `{ sticky: false }` whatever colour it measures.
-//
-// Chromium is a devDependency; when the binary is missing the suite SKIPS.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview `measureStickyHeader` against a hermetic fixture.
+ *
+ * The reported drift: virtuallysrilanka's source header is `position: absolute`
+ * over a red hero — it floats over the first band and never pins. The
+ * measurement treated OUT OF FLOW as PINNED, so an absolute header fell into the
+ * `{ sticky: false }` early return and lost every resting fact: no `position`,
+ * no `restInk`, no `restHeight`. The rebuild therefore kept the header in the
+ * flow (band pushed down a header-height) and the white half of a white+grey SVG
+ * wordmark rendered on the near-white page background — "SRILANKA" vanished.
+ *
+ * The control below is the half of the contract that must NOT widen: a STATIC
+ * header stays `{ sticky: false }` whatever colour it measures.
+ *
+ * Chromium is a devDependency; when the binary is missing the suite SKIPS.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

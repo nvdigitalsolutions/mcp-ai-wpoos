@@ -9,7 +9,7 @@ Typed exception classes for the oOS core engine. Each carries structured context
 | | |
 |---|---|
 | **Distribution** | `nvoos/core` Composer package |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 
 ## Public Surface
 

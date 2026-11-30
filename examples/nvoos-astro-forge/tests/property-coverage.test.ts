@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// property-coverage.test.ts — a measured property that never reaches the CSS.
-//
-// The band audit checks that declared facts render; it cannot see a property the
-// emitter dropped. `line-height` was read at rest and absent from the paint
-// allowlist, so an outline button shipped 41px where the source is 43px.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A measured property that never reaches the CSS.
+ *
+ * The band audit checks that declared facts render; it cannot see a property the
+ * emitter dropped. `line-height` was read at rest and absent from the paint
+ * allowlist, so an outline button shipped 41px where the source is 43px.
+ */
 
 import { describe, expect, it } from 'vitest';
 

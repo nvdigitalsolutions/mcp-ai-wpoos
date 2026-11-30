@@ -154,6 +154,28 @@ CSS-only PR and forced a second PR to repair it: a merged PR cannot be
 reopened, so re-base the fix onto `alpha-working` instead of pushing to the
 old branch.
 
+## Hand-deploy + verification (read before measuring a live site)
+
+The operator loop (fresh target → build with a new `FORGE_BUILD_ID` →
+`sync-deploy-tree` → `verify-deploy-tree` → mirror-push), the **measure-only-
+when-settled** rule, the cascade-elimination order and the shell/PR traps live in
+[`reference/hand-deploy-and-verification.md`](reference/hand-deploy-and-verification.md).
+
+The two that cost the most time:
+
+- **A fresh deploy lies for ~2 seconds.** The per-band CSS is INLINE (lands with
+  the HTML) while global rules sit in the external bundle. Measure before it
+  applies and `justify-content` reads `flow-start`, custom props read empty and
+  `background-size` reads `auto` — all false. Poll the build id, wait ~1 s, then
+  measure. Grep the minified bundle with quotes OFF (`[style*=…]`).
+- **Never drop a measured colour to "fix" contrast without the element's own
+  surface.** Inheriting the band ink turned 4.10:1 into 1.75:1 on a card band;
+  a panel's declared ink is the one safe fallback.
+- **A gate hides a 500 as a 200.** Anonymous URLs on a `coming_soon` site all
+  answer 200 + `noindex`; test the broken route signed-in or with the gate
+  `mode` set to `off`
+  ([`reference/server-build-rendering.md`](reference/server-build-rendering.md)).
+
 ## Gotchas (each cost a fix — do not re-hit)
 
 The **full list** lives in [`reference/gotchas.md`](reference/gotchas.md) (split
@@ -166,6 +188,13 @@ before touching the CLI, the scaffold or the sanitizer. The highest-traffic ones
   `alpha-working` goes red on an otherwise-clean merge.
 - **Astro 7 spread params are flat slash-joined strings, NOT arrays** —
   `params: { parts: '1/slug' }`, never `['1','slug']`.
+- **In `output: 'server'`, `getStaticPaths` never runs for an on-demand route**
+  — the page renders with `Astro.props` empty and 500s while `astro check`
+  stays green (every ECA activity URL, 2026-11-30). Use `prerender = true` or
+  `Astro.params` ([`reference/server-build-rendering.md`](reference/server-build-rendering.md)).
+- **A sitemap must match the route shape** — `canonicalPath: 'slug'`
+  collections serve `/<base>/<slug>/`; an id-shaped sitemap entry is a 404 for
+  crawlers.
 - **`forge.mjs` is plain JS** — `.mjs` gets no type stripping; `import type` and
   inline `type` specifiers are syntax errors there.
 - **`scaffold()` stages beside the target and renames in** — the Windows
@@ -223,6 +252,13 @@ before touching the CLI, the scaffold or the sanitizer. The highest-traffic ones
 - **`sites/` is enumerated as site profiles**, so an artefact parked there is
   scaffolded as a site and fails `assertProfile`. `forge compare` specs live in
   `compare/<site>.json`.
+
+## Visual review + the ECA surface
+
+The two-pass screenshot protocol and the ECA page invariants moved to
+[`reference/visual-review-and-eca-surface.md`](reference/visual-review-and-eca-surface.md)
+to stay under the skill load limit. Read it before reviewing a forged page
+or adding an ECA route.
 
 ## Template contract (FORGE markers)
 
@@ -346,6 +382,11 @@ gates, visual-regression practice).
 
 Moved to [`reference/form-bridge.md`](reference/form-bridge.md) — content unchanged
 (split out 2026-11-17 to keep this file under Zed's load limit).
+
+**Since 1.2.26 the ladder is shared code** — `lib/forms-core` (MIT); see
+[`reference/form-bridge.md`](reference/form-bridge.md) (Proposal 171 + verdict
+parity).
+
 ## Proposal 165 — the publication gate (managed tier)
 
 A forged managed site can mimic Elementor: the public sees a holding page, a
@@ -384,6 +425,11 @@ Read `?error=` before touching the credential.
 Doors, the key-provisioning rule, the `allowedDomains` + `x-forwarded-host` fix
 and why the bridge needs no new endpoint:
 [`reference/manage-sign-in.md`](reference/manage-sign-in.md).
+
+Account-password sign-in needs the `wordpress_test_cookie` handshake, BOTH
+auth cookies and a 3xx (never a cookie) to count as success; and a merge is not
+a deploy — `push` builds previews only
+([`reference/manage-sign-in.md`](reference/manage-sign-in.md)).
 
 ## Shared-mirror deploy (branch per site, 2026-11-06)
 
@@ -1091,6 +1137,37 @@ Rules that came out of it:
   `cta-ink`, `line`, `line-strong`, `focus-ring`). A missing role is now a contrast
   FAILURE, not a warning — an absent `accent` silently rendered the template's
   green `#0f6b4f` on a red-brand site. See Proposal 172.
+- **`forge compose <profile> --target <dir>` (Proposal 172)** gates the composition
+  and brand contract — deliberately separate from `verify`, which scores parity.
+  Checks: required semantic roles (`tokens.missing-role`, error), dead CMS paths
+  (`assets.dead-cms-path`, error), a height floor with no vertical intent
+  (`band.unbalanced-height`, warn), padding/margin off the 4px half-step
+  (`rhythm.off-scale`, warn), a painted lane with no `box` gutter
+  (`band.flush-lane`, warn). Writes `verify-artifacts/composition.json`;
+  `--strict` makes warnings fail. A 100%-parity site can still fail it — that is
+  the point.
+- **`compose --rendered`** adds the browser checks (Playwright): the stylesheet
+  actually applied (`render.css-not-applied`, error — and it SHORT-CIRCUITS the
+  other checks, because a default-styled page fails everything and buries the
+  cause), live dead space (`render.unbalanced-band`, warn) and element-surface
+  contrast (`render.contrast`, error). A sample over a `background-image` is
+  INDETERMINATE and skipped — treating the contact band's photo as near-white
+  produced two false 1.05:1 failures on legible white copy.
+- **`forge content-review <profile> --target <dir> [--llm]`** is the non-blocking
+  content pass. Deterministic metrics (title/meta length, h1 count, heading
+  order, sentence length, Flesch, word count, CTA) are the gate; Ollama (:11434)
+  or LM Studio (:1234) add advisory tone/clarity/SEO notes at temperature 0.
+  Model notes never fail a run unless `--strict-llm`. Selection skips
+  embed/speech/OCR models and prefers text over vision-first; the timeout is
+  120s because a cold load takes 30-90s.
+- **`content-review --from-html <file>`** needs NO browser (`extractFromHtml`), so
+  the weekly `forge-content-review.yml` cron can fetch each live origin with curl
+  and report per site. Advisory by design — never blocks a deploy.
+- **`compose --rendered --fix`** turns rendered contrast findings into profile
+  pins (`lib/ink-fix.ts`): it prefers the site's own text role when it passes,
+  then black/white, and says nothing when the surface cannot support the
+  threshold. `--fix-dry-run` prints the plan. This is the hand edit that fixed
+  virtuallysrilanka's 4.10:1, automated.
 - **A profile `padding`/`minHeight` pin outranks the measurement** — the point
   of a pin, and how a stale one hides. jayainc pinned
   `sections.fd63522.padding: '0px 0px 100px 0px'` against a source box measured
@@ -1403,6 +1480,22 @@ Brevo/Mailjet API). SPF/DKIM/DMARC decide inbox placement. Notes:
 hygiene, and why the throttle is proxy-wide). CMS removed, cutover, or
 rebuilding with no WordPress: `reference/cms-removal-materialized-content.md`
 (route parity for posts, the no-CMS image-host rule, snapshot freeze order).
+
+**Emitter, form and elevation traps:** `reference/emitter-and-form-gotchas.md`
+(2026-11-30). The four that bit hardest: a backtick / `\/` / lost `/*` inside a
+template-literal emitter corrupts the generated file silently; native
+constraint validation suppresses the `submit` event so inline errors need an
+`invalid` listener; elevation is a derived token (`--forge-card`) because a
+card painted with the page token is invisible — and raising it lowers muted
+contrast, so re-measure; the bridge's `forms_origins` can still hold the
+staging host after cutover, which no build gate sees, and `200 {"ok":true}`
+means the handler *said* success, not that anything was stored.
+
+`forms.form` names the WordPress form a hand-designed enquiry band posts to (a
+JetFormBuilder id or its exact title); `forms.postId` is required for the
+Elementor route. A profile with `delivery: bridge` and **no** `form` renders the
+mailto fallback instead, because a form that cannot dispatch is a decorative
+control.
 
 ## Proposal 130 — consent-exempt cookieless beacon (2026-11-19)
 

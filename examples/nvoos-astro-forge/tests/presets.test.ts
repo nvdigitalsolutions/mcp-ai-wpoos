@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// presets.test.ts — the 104 §4.3 preset registry: descriptors, suggestion
-// from a discovery report, and the collection-profile application.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The 104 §4.3 preset registry: descriptors, suggestion from a discovery report, and the collection-profile application.
+ */
 
 import { describe, expect, it } from 'vitest';
 
@@ -251,8 +250,8 @@ describe( 'applyPresetToProfile', () => {
 } );
 
 describe( 'theme policy (Proposal 105 §4)', () => {
-	it( 'defaults to auto', () => {
-		expect( DEFAULT_THEME_POLICY ).toBe( 'auto' );
+	it( 'defaults to light, so a forged site keeps its source look', () => {
+		expect( DEFAULT_THEME_POLICY ).toBe( 'light' );
 	} );
 
 	it( 'accepts the enum values', () => {

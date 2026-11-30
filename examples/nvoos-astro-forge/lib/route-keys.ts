@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// route-keys.ts — duplicate-URL detection from the content store.
-//
-// Every route consumer derives its pathname from two fields: `/[slug]/` for a
-// page and `/<base>/<id>/<slug>/` for everything else (posts, products, and the
-// generated CPT pair). Astro's default `prerenderConflictBehavior` is `warn`
-// and keeps the FIRST path generated, so a collision publishes one document
-// and drops the other with only a log line (virtuallysrilanka, 2026-11-22).
-//
-// A POST-BUILD scan of `dist/` cannot see a collision — the loser was
-// overwritten. Two layers see it instead:
-//
-//  - the GLOB loader keys a local entry by its frontmatter `slug` (falling
-//    back to the filename), so an EXACT duplicate slug in one collection is
-//    warned about and dropped — or fails the build under
-//    `build.strictRoutes` (which writes `prerenderConflictBehavior: "error"`);
-//  - this gate reads the post-sync store, which still holds everything the
-//    glob check does not compare: case/normalization variants (`About` vs
-//    `about`), duplicate slugs across two SOURCES (numeric-id WordPress
-//    entries bypass the glob check), and two collections mapping one path.
-//
-// `verify` therefore fails on what would otherwise publish two URLs for one
-// document, and skips (never passes) when the store is absent.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Duplicate-URL detection from the content store.
+ *
+ * Every route consumer derives its pathname from two fields: `/[slug]/` for a
+ * page and `/<base>/<id>/<slug>/` for everything else (posts, products, and the
+ * generated CPT pair). Astro's default `prerenderConflictBehavior` is `warn`
+ * and keeps the FIRST path generated, so a collision publishes one document
+ * and drops the other with only a log line (virtuallysrilanka, 2026-11-22).
+ *
+ * A POST-BUILD scan of `dist/` cannot see a collision — the loser was
+ * overwritten. Two layers see it instead:
+ *
+ *  - the GLOB loader keys a local entry by its frontmatter `slug` (falling
+ *    back to the filename), so an EXACT duplicate slug in one collection is
+ *    warned about and dropped — or fails the build under
+ *    `build.strictRoutes` (which writes `prerenderConflictBehavior: "error"`);
+ *  - this gate reads the post-sync store, which still holds everything the
+ *    glob check does not compare: case/normalization variants (`About` vs
+ *    `about`), duplicate slugs across two SOURCES (numeric-id WordPress
+ *    entries bypass the glob check), and two collections mapping one path.
+ *
+ * `verify` therefore fails on what would otherwise publish two URLs for one
+ * document, and skips (never passes) when the store is absent.
+ */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

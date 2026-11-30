@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// vision-structure.test.ts — the STRUCTURE verdict contract.
-//
-// The model call itself needs credentials, so these cover the two halves that
-// must be deterministic: parsing a verdict out of whatever the model says, and
-// the rule that a DETERMINISTIC detector always outranks vision.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The STRUCTURE verdict contract.
+ *
+ * The model call itself needs credentials, so these cover the two halves that
+ * must be deterministic: parsing a verdict out of whatever the model says, and
+ * the rule that a DETERMINISTIC detector always outranks vision.
+ */
 
 import { describe, expect, it } from 'vitest';
 

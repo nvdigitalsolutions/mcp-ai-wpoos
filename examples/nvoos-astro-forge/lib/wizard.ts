@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// wizard.ts — setup_wizard: one command from URL to deployed (096 §6.1).
-//
-//   analyze → preset (suggested/confirmed, 104 §4.3) → register site →
-//   scaffold → build (optional) → git init → emit deploy pipeline.
-//
-// The MCP `setup_wizard` tool and the CLI `forge wizard` command share this
-// function. Every step is individually tolerant: an unreachable source
-// fails the wizard (a profile without content is worse than no profile), a
-// failed build returns `built: false` with warnings (never throws), and the
-// deploy config emission is the same adapter-generic Phase 3.3 pipeline.
-// Interactive prompts (clack) arrive through the optional `ui` hooks, so
-// the shared path stays non-interactive for the MCP surface.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Setup_wizard: one command from URL to deployed (096 §6.1).
+ *
+ *   analyze → preset (suggested/confirmed, 104 §4.3) → register site →
+ *   scaffold → build (optional) → git init → emit deploy pipeline.
+ *
+ * The MCP `setup_wizard` tool and the CLI `forge wizard` command share this
+ * function. Every step is individually tolerant: an unreachable source
+ * fails the wizard (a profile without content is worse than no profile), a
+ * failed build returns `built: false` with warnings (never throws), and the
+ * deploy config emission is the same adapter-generic Phase 3.3 pipeline.
+ * Interactive prompts (clack) arrive through the optional `ui` hooks, so
+ * the shared path stays non-interactive for the MCP surface.
+ */
 
 import { spawnSync } from 'node:child_process';
 import { stat } from 'node:fs/promises';
@@ -177,7 +177,8 @@ export async function setupWizard( options: WizardOptions ): Promise<WizardResul
 	}
 
 	// 1d. Theme policy (105 §4): explicit flag wins; the interactive choice
-	//     defaults to 'auto'; every non-TTY path stays 'auto'.
+	//     defaults to 'light' (a forged site keeps its source's single look);
+	//     every non-TTY path stays 'light'.
 	let themePolicy: string = options.themePolicy ?? DEFAULT_THEME_POLICY;
 	if ( ! options.themePolicy && options.ui?.selectThemePolicy ) {
 		const chosen = await options.ui.selectThemePolicy( themePolicy );

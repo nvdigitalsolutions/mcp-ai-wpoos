@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// content-source.test.ts — which snapshot a scaffold is asked to copy.
-//
-// The rule is small but load-bearing: `materialized` (CMS gone) and
-// `snapshot` (CMS stays, snapshot is the net) resolve to the SAME directory,
-// which is why a bridged site can opt into the fallback without moving files.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Which snapshot a scaffold is asked to copy.
+ *
+ * The rule is small but load-bearing: `materialized` (CMS gone) and
+ * `snapshot` (CMS stays, snapshot is the net) resolve to the SAME directory,
+ * which is why a bridged site can opt into the fallback without moving files.
+ */
 
 import { describe, expect, it } from 'vitest';
 

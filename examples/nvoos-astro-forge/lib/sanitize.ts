@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// sanitize.ts — the XSS gate between WordPress HTML and Astro `set:html`.
-//
-// Versioned, allowlisted, never a passthrough (Proposal 096 §2.4): WordPress
-// authors can inject arbitrary markup, and the content layer hands rendered
-// HTML straight to `set:html`. Bumping SANITIZE_VERSION when the allowlist
-// changes lets generated projects detect a stale vendored copy.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The XSS gate between WordPress HTML and Astro `set:html`.
+ *
+ * Versioned, allowlisted, never a passthrough (Proposal 096 §2.4): WordPress
+ * authors can inject arbitrary markup, and the content layer hands rendered
+ * HTML straight to `set:html`. Bumping SANITIZE_VERSION when the allowlist
+ * changes lets generated projects detect a stale vendored copy.
+ */
 
 import sanitizeHtmlLib from 'sanitize-html';
 

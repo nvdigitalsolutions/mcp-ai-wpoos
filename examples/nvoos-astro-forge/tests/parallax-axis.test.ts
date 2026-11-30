@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// parallax-axis.test.ts — the axis contract, END TO END.
-//
-// The unit tests cover detection (design.test.ts) and rendering (motion.test.ts)
-// separately. This file exists because the original defect lived BETWEEN the
-// links: the analyzer read `motion_fx_translateX_*`, the renderer only ever
-// wrote a Y channel, and nothing asserted that the axis survived the generated
-// facts. A per-link test cannot catch that — only the chain can.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The axis contract, END TO END.
+ *
+ * The unit tests cover detection (design.test.ts) and rendering (motion.test.ts)
+ * separately. This file exists because the original defect lived BETWEEN the
+ * links: the analyzer read `motion_fx_translateX_*`, the renderer only ever
+ * wrote a Y channel, and nothing asserted that the axis survived the generated
+ * facts. A per-link test cannot catch that — only the chain can.
+ */
 
 import { describe, expect, it } from 'vitest';
 

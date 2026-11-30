@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Outline bands are renderable (Proposal 137 promotion).
+ */
 import { describe, expect, it } from 'vitest';
 
 import { promoteOutlineBands, renderableBands } from '../lib/design.ts';

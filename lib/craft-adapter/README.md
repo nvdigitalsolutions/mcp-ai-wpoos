@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by Craft CMS services. Each adapter wraps one Craft subsystem behind the framework-agnostic contract — same pattern as `nvoos/wordpress-adapter` and `nvoos/laravel-adapter`, using Craft's Yii-based service layer.
+Concrete implementations of the domain interfaces from `nvoos/core`, backed by Craft CMS services. Each adapter wraps one Craft subsystem behind the framework-agnostic contract — same pattern as `nvoos/wordpress-adapter` and `nvoos/laravel-adapter`, using Craft's Yii-based service layer.
 
 ## Tier
 
 | | |
 |---|---|
 | **Distribution** | `nvoos/craft-adapter` Composer package |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Dependencies** | `nvoos/core`, `craftcms/cms ^4.0 || ^5.0` |
 
 ## Public Surface
@@ -31,7 +31,7 @@ Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by
 - Adapter methods are thin wrappers — one Craft service call per method.
 - All adapters use constructor injection where possible; `Craft::$app` accessed via the service locator.
 - Adapters do not contain business logic — they translate between domain types and Craft types.
-- `declare(strict_types=1)` in every file; PHP 8.1+ features used throughout.
+- `declare(strict_types=1)` in every file; PHP 8.2+ features used throughout.
 
 ## Installation
 
@@ -72,13 +72,18 @@ return [
 
 ## Testing
 
+The bootstrap reuses `lib/core`'s autoloader, so no Craft install is needed:
+
 ```bash
-vendor/bin/phpunit tests/
+php ../core/vendor/bin/phpunit -c phpunit.xml --no-coverage
 ```
+
+Run from `lib/craft-adapter/`. Expect two skips when `yii\web\HttpException` is
+not loaded — they cover the Yii-specific branches and skip by design.
 
 ## Also Load
 
-- [`lib/core/src/Domain/Contract/`](../../core/src/Domain/Contract/) — the interfaces these implement
-- [`lib/core/src/Domain/Entity/`](../../core/src/Domain/Entity/) — value objects returned by these adapters
-- [`lib/wordpress-adapter/src/Adapter/`](../../wordpress-adapter/src/Adapter/) — sibling WordPress implementations
-- [`lib/laravel-adapter/src/Adapter/`](../../laravel-adapter/src/Adapter/) — sibling Laravel implementations
+- [`lib/core/src/Domain/Contract/`](../core/src/Domain/Contract/) — the interfaces these implement
+- [`lib/core/src/Domain/Entity/`](../core/src/Domain/Entity/) — value objects returned by these adapters
+- [`lib/wordpress-adapter/src/Adapter/`](../wordpress-adapter/src/Adapter/) — sibling WordPress implementations
+- [`lib/laravel-adapter/src/Adapter/`](../laravel-adapter/src/Adapter/) — sibling Laravel implementations

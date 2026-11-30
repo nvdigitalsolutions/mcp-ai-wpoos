@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-diff.test.ts — the "where does the height delta come from" report.
-//
-// The model is the Layout Instability API's attribution: per-node
-// source/built rects, the largest sources capped and ranked (web.dev "Debug
-// layout shifts"), plus the causal hints that article gives (an inserted
-// subtree shows as a large downward delta; 1–2px is rounding or a font swap).
-// These tests pin the matching, the ranking and the hints without a browser.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The "where does the height delta come from" report.
+ *
+ * The model is the Layout Instability API's attribution: per-node
+ * source/built rects, the largest sources capped and ranked (web.dev "Debug
+ * layout shifts"), plus the causal hints that article gives (an inserted
+ * subtree shows as a large downward delta; 1–2px is rounding or a font swap).
+ * These tests pin the matching, the ranking and the hints without a browser.
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,34 +1,34 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// gate.ts — the page-gate session (Proposal 152).
-//
-// The forge fetches WordPress over two planes:
-//
-//   REST   /wp-json/…        authenticated with an Application Password
-//   HTML   /, /about/, …     authenticated with NOTHING — until this module
-//
-// A pre-launch site gates the HTML plane only: builders and coming-soon
-// plugins answer `503 + Retry-After`, or a `200` holding page, while
-// `/wp-json/` stays open. Content then forges, design does not, and the build
-// silently degrades to "the coming-soon page with the client's posts
-// underneath". This module opens ONE page session per process and hands it to
-// every rendered-HTML surface:
-//
-//   const gate = await openGate( profile );
-//   if ( gate.blocked ) { /* stop, or --allow-blocked */ }
-//   // global fetch now carries the session for the CMS host only, and every
-//   // Playwright newContext() call picks the cookies up via gateContextOptions
-//
-// Two credential planes, deliberately separate (verified 2026-11-20):
-// Application Passwords "cannot be used to log into wp-admin via wp-login.php"
-// — a plugin gate that checks `is_user_logged_in()` needs the SESSION cookie,
-// not the REST credential. Both live in env/vault; neither ever reaches the
-// profile, the generated repo, an artifact, or a log line.
-//
-// SECRETS: values are read from the environment (or the AES-GCM vault) and are
-// never printed. `describe()` is the only shape that leaves the module for
-// logs/MCP payloads, and it carries mechanism names — never a value.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The page-gate session (Proposal 152).
+ *
+ * The forge fetches WordPress over two planes:
+ *
+ *   REST   /wp-json/…        authenticated with an Application Password
+ *   HTML   /, /about/, …     authenticated with NOTHING — until this module
+ *
+ * A pre-launch site gates the HTML plane only: builders and coming-soon
+ * plugins answer `503 + Retry-After`, or a `200` holding page, while
+ * `/wp-json/` stays open. Content then forges, design does not, and the build
+ * silently degrades to "the coming-soon page with the client's posts
+ * underneath". This module opens ONE page session per process and hands it to
+ * every rendered-HTML surface:
+ *
+ *   const gate = await openGate( profile );
+ *   if ( gate.blocked ) { /* stop, or --allow-blocked *\/ }
+ *   // global fetch now carries the session for the CMS host only, and every
+ *   // Playwright newContext() call picks the cookies up via gateContextOptions
+ *
+ * Two credential planes, deliberately separate (verified 2026-11-20):
+ * Application Passwords "cannot be used to log into wp-admin via wp-login.php"
+ * — a plugin gate that checks `is_user_logged_in()` needs the SESSION cookie,
+ * not the REST credential. Both live in env/vault; neither ever reaches the
+ * profile, the generated repo, an artifact, or a log line.
+ *
+ * SECRETS: values are read from the environment (or the AES-GCM vault) and are
+ * never printed. `describe()` is the only shape that leaves the module for
+ * logs/MCP payloads, and it carries mechanism names — never a value.
+ */
 
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

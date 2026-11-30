@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// text-parity.test.ts — normalisation, shingling, coverage direction, extraction.
-//
-// Content parity is a ONE-DIRECTIONAL gate: coverage of the source decides.
-// Added copy must never fail a rebuild (precision is reported, not gated).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Normalisation, shingling, coverage direction, extraction.
+ *
+ * Content parity is a ONE-DIRECTIONAL gate: coverage of the source decides.
+ * Added copy must never fail a rebuild (precision is reported, not gated).
+ */
 
 import { describe, expect, it } from 'vitest';
 

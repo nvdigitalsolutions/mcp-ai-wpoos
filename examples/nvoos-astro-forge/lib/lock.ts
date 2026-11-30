@@ -1,27 +1,27 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// lock.ts — the forge→human handoff lock.
-//
-// WHY: a forged project is FORGE-OWNED. `scaffold --overwrite` regenerates it
-// wholesale, and `npm run check` fails on any drift — correct while the forge is
-// the author, wrong the moment a developer takes the site over. The codegen
-// convention across the ecosystem (Go's ``// Code generated … DO NOT EDIT``,
-// scaffolders that declare ownership and refuse to overwrite user-owned files,
-// lockfiles that only the owning tool updates) is the same: OWNERSHIP IS
-// DECLARED, and regeneration must never silently destroy hand-written work.
-//
-// WHAT: after a sync completes, `forge lock` writes `forge.lock.json` at the
-// project root. It records WHO took the site over, WHEN, WHY, and a sha256
-// fingerprint of every file the forge generated at that moment. After that:
-//
-//   · `scaffold --overwrite` refuses to run (fail-closed) without `--unlock`
-//   · `npm run check` reports hand-edits as expected drift, not failures
-//   · `forge status` answers "who owns this tree, and what changed since?"
-//
-// The fingerprint is provenance, not permission: it lets an operator diff what
-// the developer changed, and it proves the tree was a real forge output when
-// the handoff happened.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The forge→human handoff lock.
+ *
+ * WHY: a forged project is FORGE-OWNED. `scaffold --overwrite` regenerates it
+ * wholesale, and `npm run check` fails on any drift — correct while the forge is
+ * the author, wrong the moment a developer takes the site over. The codegen
+ * convention across the ecosystem (Go's ``// Code generated … DO NOT EDIT``,
+ * scaffolders that declare ownership and refuse to overwrite user-owned files,
+ * lockfiles that only the owning tool updates) is the same: OWNERSHIP IS
+ * DECLARED, and regeneration must never silently destroy hand-written work.
+ *
+ * WHAT: after a sync completes, `forge lock` writes `forge.lock.json` at the
+ * project root. It records WHO took the site over, WHEN, WHY, and a sha256
+ * fingerprint of every file the forge generated at that moment. After that:
+ *
+ *   · `scaffold --overwrite` refuses to run (fail-closed) without `--unlock`
+ *   · `npm run check` reports hand-edits as expected drift, not failures
+ *   · `forge status` answers "who owns this tree, and what changed since?"
+ *
+ * The fingerprint is provenance, not permission: it lets an operator diff what
+ * the developer changed, and it proves the tree was a real forge output when
+ * the handoff happened.
+ */
 
 import { createHash } from 'node:crypto';
 import { readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';

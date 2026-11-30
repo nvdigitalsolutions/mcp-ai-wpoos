@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by Craft CMS services. Each adapter wraps one Craft subsystem behind a framework-agnostic contract.
+Concrete implementations of the domain interfaces from `nvoos/core`, backed by Craft CMS services. Each adapter wraps one Craft subsystem behind a framework-agnostic contract.
 
 ## Tier
 
 | | |
 |---|---|
 | **Distribution** | `nvoos/craft-adapter` Composer package |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Dependencies** | `nvoos/core`, `craftcms/cms ^4.0 \|\| ^5.0` |
 
 ## Public Surface
@@ -25,6 +25,13 @@ Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by
 | `AuthProvider` | `AuthProviderInterface` | `Craft::$app->users` + `getUser()` |
 | `ContentStore` | `ContentStoreInterface` | `Craft::$app->elements` (Entries) |
 
+## Inputs / Outputs / Neighbors
+
+- **Reads from:** Craft config, Yii cache, volumes and assets, queues, and the users/elements services.
+- **Writes to:** those same subsystems — the adapter is the only layer that reaches them.
+- **Upstream callers:** the Craft plugin bootstrap that wires the core engine.
+- **Downstream collaborators:** `nvoos/core` domain contracts only.
+
 ## Conventions
 
 - One adapter per file, one Craft subsystem per adapter.
@@ -36,13 +43,16 @@ Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by
 ## Tests
 
 ```bash
-vendor/bin/phpunit tests/
+php ../core/vendor/bin/phpunit -c phpunit.xml --no-coverage
 ```
+
+Run from `lib/craft-adapter/`. Two Yii-dependent tests skip when the framework
+is not loaded.
 
 ## Also Load
 
-- [`lib/core/src/Domain/Contract/`](../../core/src/Domain/Contract/) — the interfaces these implement
-- [`lib/core/src/Domain/Entity/`](../../core/src/Domain/Entity/) — value objects returned by these adapters
+- [`lib/core/src/Domain/Contract/`](../../../core/src/Domain/Contract/) — the interfaces these implement
+- [`lib/core/src/Domain/Entity/`](../../../core/src/Domain/Entity/) — value objects returned by these adapters
 - [`lib/wordpress-adapter/src/Adapter/`](../../../wordpress-adapter/src/Adapter/) — sibling WordPress implementations
 - [`lib/laravel-adapter/src/Adapter/`](../../../laravel-adapter/src/Adapter/) — sibling Laravel implementations
 

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// css-lint.test.ts — rules that are declared and do nothing.
-//
-// `.site-header--brand-center .site-nav-shell { grid-column: 1 }` was written to
-// put the disclosure on the left and did nothing: the shell is
-// `display: contents`, so it has no box to place. The rule looked correct and
-// nothing failed (monicarajiv, 2026-11-20).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Rules that are declared and do nothing.
+ *
+ * `.site-header--brand-center .site-nav-shell { grid-column: 1 }` was written to
+ * put the disclosure on the left and did nothing: the shell is
+ * `display: contents`, so it has no box to place. The rule looked correct and
+ * nothing failed (monicarajiv, 2026-11-20).
+ */
 
 import { describe, expect, it } from 'vitest';
 

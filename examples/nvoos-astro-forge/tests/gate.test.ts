@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// gate.test.ts — the page gate (Proposal 152): probe classification, the
-// wp-login session, host scoping, redirect safety and no-store.
-//
-// The fixture server grows `WP_FIXTURE_GATE` modes (503 / holding / edge), so
-// every port of the ladder is exercised with no live site.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The page gate (Proposal 152): probe classification, the wp-login session, host scoping, redirect safety and no-store.
+ *
+ * The fixture server grows `WP_FIXTURE_GATE` modes (503 / holding / edge), so
+ * every port of the ladder is exercised with no live site.
+ */
 
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';

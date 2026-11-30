@@ -1,23 +1,23 @@
 ---
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// ConsentBanner.astro — the first-party consent UI (Proposal 130 §2.5).
-//
-// Rendered only when consent.mode === 'forge'. Accessibility contract
-// (WCAG 2.2 AA — the European Accessibility Act has applied since
-// 2025-06-28):
-//   • the BAR is a non-modal region (`role="region"`) — the page stays
-//     reachable, so no `aria-modal` lie and no focus trap;
-//   • the PREFERENCES panel is a native <dialog> (browser-managed focus trap
-//     and Escape handling — closing without saving changes nothing);
-//   • reject and accept share one button style (equal prominence, reject
-//     first in DOM order);
-//   • `html[data-consent-open]` reserves body space so the fixed bar cannot
-//     obscure the focused element (SC 2.4.11 Focus Not Obscured).
-//
-// The inline script mirrors src/lib/consent.ts; CONSENT_KEY / CONSENT_VERSION
-// are pinned by a unit test (keep the two in sync).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The first-party consent UI (Proposal 130 §2.5).
+ *
+ * Rendered only when consent.mode === 'forge'. Accessibility contract
+ * (WCAG 2.2 AA — the European Accessibility Act has applied since
+ * 2025-06-28):
+ *   • the BAR is a non-modal region (`role="region"`) — the page stays
+ *     reachable, so no `aria-modal` lie and no focus trap;
+ *   • the PREFERENCES panel is a native <dialog> (browser-managed focus trap
+ *     and Escape handling — closing without saving changes nothing);
+ *   • reject and accept share one button style (equal prominence, reject
+ *     first in DOM order);
+ *   • `html[data-consent-open]` reserves body space so the fixed bar cannot
+ *     obscure the focused element (SC 2.4.11 Focus Not Obscured).
+ *
+ * The inline script mirrors src/lib/consent.ts; CONSENT_KEY / CONSENT_VERSION
+ * are pinned by a unit test (keep the two in sync).
+ */
 import { tracking } from '../lib/tracking.generated.ts';
 import { useCopy } from '../copy/index.ts';
 

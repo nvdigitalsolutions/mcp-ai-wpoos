@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// sticky-header.test.ts — the measured sticky header (analyze --geometry).
-//
-// A source header that pins on scroll and CHANGES appearance — transparent over
-// the hero, solid (and often shorter) once the page moves — is the one chrome
-// fact the markup cannot tell you: the theme adds the class from JavaScript and
-// the resting rule is transparent. `measureStickyHeader` records the browser's
-// computed styles; these tests pin how those facts reach the build.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The measured sticky header (analyze --geometry).
+ *
+ * A source header that pins on scroll and CHANGES appearance — transparent over
+ * the hero, solid (and often shorter) once the page moves — is the one chrome
+ * fact the markup cannot tell you: the theme adds the class from JavaScript and
+ * the resting rule is transparent. `measureStickyHeader` records the browser's
+ * computed styles; these tests pin how those facts reach the build.
+ */
 
 import { describe, expect, it } from 'vitest';
 

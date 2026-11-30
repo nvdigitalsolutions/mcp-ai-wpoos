@@ -1,27 +1,27 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// box-parity.ts — the per-band BOX gate.
-//
-// A rebuilt band can match every colour and every word and still feel wrong: the
-// copy starts 60px high, the row runs 100px wide, the picture is 124px too tall.
-// None of that is visible to a colour or text diff — they are BOX facts, and the
-// only honest source is the browser on both sides.
-//
-// The probe measures each band's INK BOX (the union of its VISIBLE text rects)
-// plus the band's height. Text is the right proxy for "padding": a builder puts
-// the inset on an inner container (`e-con-inner { padding: 60px 0 80px }`) and
-// not on the band, so the band's own computed padding is the wrong number, while
-// where the words actually start is exactly what a reader perceives.
-//
-// Two measurement rules, both from the layout-regression practice:
-//   - `getBoundingClientRect` is FRACTIONAL and excludes margin, so edges are
-//     compared as measured and only rounded for display;
-//   - a 2px tolerance is the default: subpixel layout makes an exact 0 noise,
-//     while a real drift (a missing 60px inset) is an order of magnitude larger.
-//
-// Matching is by BAND id: the source's `.elementor-element-<id>` against the
-// build's `[data-section-id="<id>"]`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The per-band BOX gate.
+ *
+ * A rebuilt band can match every colour and every word and still feel wrong: the
+ * copy starts 60px high, the row runs 100px wide, the picture is 124px too tall.
+ * None of that is visible to a colour or text diff — they are BOX facts, and the
+ * only honest source is the browser on both sides.
+ *
+ * The probe measures each band's INK BOX (the union of its VISIBLE text rects)
+ * plus the band's height. Text is the right proxy for "padding": a builder puts
+ * the inset on an inner container (`e-con-inner { padding: 60px 0 80px }`) and
+ * not on the band, so the band's own computed padding is the wrong number, while
+ * where the words actually start is exactly what a reader perceives.
+ *
+ * Two measurement rules, both from the layout-regression practice:
+ *   - `getBoundingClientRect` is FRACTIONAL and excludes margin, so edges are
+ *     compared as measured and only rounded for display;
+ *   - a 2px tolerance is the default: subpixel layout makes an exact 0 noise,
+ *     while a real drift (a missing 60px inset) is an order of magnitude larger.
+ *
+ * Matching is by BAND id: the source's `.elementor-element-<id>` against the
+ * build's `[data-section-id="<id>"]`.
+ */
 
 import { builtStaticRoot, loadChromium, serveDir } from './geometry.ts';
 import { gateContextOptions, openGate } from './gate.ts';

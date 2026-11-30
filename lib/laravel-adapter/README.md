@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by Laravel framework services. Each adapter wraps one Laravel subsystem behind the framework-agnostic contract — same pattern as `nvoos/wordpress-adapter`, different backing APIs.
+Concrete implementations of the domain interfaces from `nvoos/core`, backed by Laravel framework services. Each adapter wraps one Laravel subsystem behind the framework-agnostic contract — same pattern as `nvoos/wordpress-adapter`, different backing APIs.
 
 ## Tier
 
 | | |
 |---|---|
 | **Distribution** | `nvoos/laravel-adapter` Composer package |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Dependencies** | `nvoos/core`, `illuminate/*` |
 
 ## Public Surface
@@ -77,9 +77,9 @@ Tests use Orchestra Testbench to boot a minimal Laravel application with the ada
 
 ## Also Load
 
-- [`lib/core/src/Domain/Contract/`](../../core/src/Domain/Contract/) — the interfaces these implement
-- [`lib/core/src/Domain/Entity/`](../../core/src/Domain/Entity/) — value objects returned by these adapters
-- [`lib/wordpress-adapter/src/Adapter/`](../../wordpress-adapter/src/Adapter/) — sibling WordPress implementations for reference
+- [`lib/core/src/Domain/Contract/`](../core/src/Domain/Contract/) — the interfaces these implement
+- [`lib/core/src/Domain/Entity/`](../core/src/Domain/Entity/) — value objects returned by these adapters
+- [`lib/wordpress-adapter/src/Adapter/`](../wordpress-adapter/src/Adapter/) — sibling WordPress implementations for reference
 
 ## License
 

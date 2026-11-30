@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// measured-header-reconcile.test.ts — the measured sticky header outranks the
-// stylesheet harvest.
-//
-// virtuallyjamaica's Brando header declares a red `#dd3333` `.navbar` background
-// that a more specific transparent variation overrides, so `analyzeChrome`'s
-// stylesheet read picked a strip the source never paints — the built header
-// rendered bright red over the hero while the live one is transparent. The
-// browser measurement is the tie-breaker, and the container ink is separate from
-// the nav links' colour (container #626262, links #ffffff).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The measured sticky header outranks the stylesheet harvest.
+ *
+ * virtuallyjamaica's Brando header declares a red `#dd3333` `.navbar` background
+ * that a more specific transparent variation overrides, so `analyzeChrome`'s
+ * stylesheet read picked a strip the source never paints — the built header
+ * rendered bright red over the hero while the live one is transparent. The
+ * browser measurement is the tie-breaker, and the container ink is separate from
+ * the nav links' colour (container #626262, links #ffffff).
+ */
 
 import { describe, expect, it } from 'vitest';
 

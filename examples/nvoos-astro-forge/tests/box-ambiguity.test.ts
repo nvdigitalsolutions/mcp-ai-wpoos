@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// box-ambiguity.test.ts — surfacing the classes whose measured box was dropped.
-//
-// `collectBandBoxFacts` refuses to record a class that measures differently on
-// two instances of a band: one rule cannot express both. The refusal is right,
-// but it used to leave only a console line, so the value was simply absent and a
-// rebuild rendered the template default (monicarajiv's `.col-inner`, 2026-11-20).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Surfacing the classes whose measured box was dropped.
+ *
+ * `collectBandBoxFacts` refuses to record a class that measures differently on
+ * two instances of a band: one rule cannot express both. The refusal is right,
+ * but it used to leave only a console line, so the value was simply absent and a
+ * rebuild rendered the template default (monicarajiv's `.col-inner`, 2026-11-20).
+ */
 
 import { describe, expect, it } from 'vitest';
 

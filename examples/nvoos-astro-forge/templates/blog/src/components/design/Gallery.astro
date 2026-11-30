@@ -1,6 +1,11 @@
 ---
 // SPDX-License-Identifier: MIT
-// Gallery — image galleries rebuilt as a responsive grid.
+/**
+ * @fileoverview Image galleries rebuilt as a responsive grid.
+ *
+ * SmartImage owns sizing and lazy loading; the column count comes from the
+ * section facts rather than a hardcoded breakpoint.
+ */
 import type { SemanticSection } from '../../forge/semantic.ts';
 import type { SectionTheme } from '../../lib/sections.generated.ts';
 import SectionLinks from './SectionLinks.astro';

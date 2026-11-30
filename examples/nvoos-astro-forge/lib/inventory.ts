@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// inventory.ts — page-inventory discovery (Proposal 115 §1/§2).
-//
-// Multi-source URL inventory (the industry rule: generate the inventory from
-// an actual crawl, not the sitemap alone — wp-sitemap.xml is an INDEX of
-// sub-sitemaps and can be disabled entirely):
-//   1. wp-sitemap.xml + sitemap.xml, index-resolved via the `sitemap` package
-//   2. same-origin links on the rendered homepage
-//   3. optional Wayback CDX (deleted pages the live site no longer serves)
-// The result is diffed against the REST collections (pages) + profile
-// exclusions → the missing-page set the wireframe pass rebuilds. The
-// homepage navigation is classified into anchors vs. page paths → the
-// site-shape verdict (one-pager | multi-page | hybrid), with each nav
-// anchor reconciled against the homepage's element ids.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Page-inventory discovery (Proposal 115 §1/§2).
+ *
+ * Multi-source URL inventory (the industry rule: generate the inventory from
+ * an actual crawl, not the sitemap alone — wp-sitemap.xml is an INDEX of
+ * sub-sitemaps and can be disabled entirely):
+ *   1. wp-sitemap.xml + sitemap.xml, index-resolved via the `sitemap` package
+ *   2. same-origin links on the rendered homepage
+ *   3. optional Wayback CDX (deleted pages the live site no longer serves)
+ * The result is diffed against the REST collections (pages) + profile
+ * exclusions → the missing-page set the wireframe pass rebuilds. The
+ * homepage navigation is classified into anchors vs. page paths → the
+ * site-shape verdict (one-pager | multi-page | hybrid), with each nav
+ * anchor reconciled against the homepage's element ids.
+ */
 
 import { parseSitemap, parseSitemapIndex } from 'sitemap';
 import { Readable } from 'node:stream';

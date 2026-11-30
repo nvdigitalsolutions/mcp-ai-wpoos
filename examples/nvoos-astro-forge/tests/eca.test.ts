@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// eca.test.ts — the `nvoos-eca/v1` normaliser (Proposal 163, Phase 0).
-//
-// Fixtures are the LIVE records captured from `wp/v2/mcp_ai_eca` on
-// eca.directory (2026-11-24), trimmed only where noted. They are the cases
-// that broke the assumptions in the proposal's research pass:
-//
-//   11183  full meta + a labelled prose stack (`Year Groups: Year 10 to Year 13`)
-//   11155  thin meta (no day/time/venue) + imported `[Note: …]` commentary
-//   10850  paid, prose-only price, external provider, no venue
-//   10801  free, no year signal anywhere → stage must stay EMPTY, not guessed
-//
-// A green run here means the format survives real data, not a happy path.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The `nvoos-eca/v1` normaliser (Proposal 163, Phase 0).
+ *
+ * Fixtures are the LIVE records captured from `wp/v2/mcp_ai_eca` on
+ * eca.directory (2026-11-24), trimmed only where noted. They are the cases
+ * that broke the assumptions in the proposal's research pass:
+ *
+ *   11183  full meta + a labelled prose stack (`Year Groups: Year 10 to Year 13`)
+ *   11155  thin meta (no day/time/venue) + imported `[Note: …]` commentary
+ *   10850  paid, prose-only price, external provider, no venue
+ *   10801  free, no year signal anywhere → stage must stay EMPTY, not guessed
+ *
+ * A green run here means the format survives real data, not a happy path.
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// hover-vars.ts — the band's measured HOVER deltas as CSS variables.
-//
-// `ForgeInteractionFact` records what a SOURCE control did on hover, keyed to the
-// source's own classes. A design-rebuilt band does not carry those classes, so
-// the scoped interaction rules emitted from the facts match nothing and the state
-// is lost: virtuallysrilanka reported 16 of 28 expected states missing — its
-// buttons never turned black and its four wifi tiles never took their dark slab.
-//
-// The VALUES are real measurements, so they ride variables the stylesheet applies
-// to the components the classifier rebuilt:
-//
-//   `--ds-btn-*`  a control that repaints its own background (a button/link);
-//   `--ds-card-*` a CHILD that repaints its background while the parent is in the
-//                 state (a builder's icon-box wrapper IS the tile).
-//
-// Vendored into every generated project (`FORGE_LIB_FILES`) and deliberately
-// free of Playwright: the measuring half lives in `interactions.ts`, which only
-// the CLI runs.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The band's measured HOVER deltas as CSS variables.
+ *
+ * `ForgeInteractionFact` records what a SOURCE control did on hover, keyed to the
+ * source's own classes. A design-rebuilt band does not carry those classes, so
+ * the scoped interaction rules emitted from the facts match nothing and the state
+ * is lost: virtuallysrilanka reported 16 of 28 expected states missing — its
+ * buttons never turned black and its four wifi tiles never took their dark slab.
+ *
+ * The VALUES are real measurements, so they ride variables the stylesheet applies
+ * to the components the classifier rebuilt:
+ *
+ *   `--ds-btn-*`  a control that repaints its own background (a button/link);
+ *   `--ds-card-*` a CHILD that repaints its background while the parent is in the
+ *                 state (a builder's icon-box wrapper IS the tile).
+ *
+ * Vendored into every generated project (`FORGE_LIB_FILES`) and deliberately
+ * free of Playwright: the measuring half lives in `interactions.ts`, which only
+ * the CLI runs.
+ */
 
 /**
  * The state strings this module reads — a structural subset of

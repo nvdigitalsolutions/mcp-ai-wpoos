@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// vault.test.ts — Phase 3.1: encrypted credential store, masking, fail-closed
-// behavior. All fixtures live in a temp dir; nothing touches the user home.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Phase 3.1: encrypted credential store, masking, fail-closed behavior. All fixtures live in a temp dir; nothing touches the user home.
+ */
 
 import { mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// github.test.ts — Phase 3.2: repo create (private by default), git-data
-// commit/push, redacted outputs, sanitized errors. Zero network: the octokit
-// surface is faked.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Phase 3.2: repo create (private by default), git-data commit/push, redacted outputs, sanitized errors. Zero network: the octokit surface is faked.
+ */
 
 import { describe, expect, it } from 'vitest';
 

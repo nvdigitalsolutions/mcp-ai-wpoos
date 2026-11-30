@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// registry.test.ts — the single-source coverage gate (096 §7): every tool
-// must carry a Zod schema, explicit annotations, a write flag, and a
-// description. Router mode exposes exactly the three meta-tools; full mode
-// exposes the whole catalog; write-tool names match the write flags.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The single-source coverage gate (096 §7): every tool must carry a Zod schema, explicit annotations, a write flag, and a description. Router mode exposes exactly the three meta-tools; full mode exposes the whole catalog; write-tool names match the write flags.
+ */
 
 import { describe, expect, it } from 'vitest';
 

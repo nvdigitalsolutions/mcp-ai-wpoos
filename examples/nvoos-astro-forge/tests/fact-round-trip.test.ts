@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// fact-round-trip.test.ts — a measured fact must reach the generated module.
-//
-// The band audit checks that DECLARED facts render, which cannot see a fact the
-// scaffold dropped before it was ever declared. In one feature that class of gap
-// hit four times:
-//
-//   veil       dropped by the element serializer AND by the emitted type
-//   logoAlign  dropped by the chrome serializer AND by the emitted type
-//   lineHeight read at rest, absent from the paint allowlist
-//
-// A hero rendered unshaded and an outline button lost its border, and both
-// builds were green. These tests walk EVERY optional field of the fact types, so
-// adding a field without wiring it through is a compile error in this file —
-// `satisfies Required<…>` is the gate, not a comment asking politely.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A measured fact must reach the generated module.
+ *
+ * The band audit checks that DECLARED facts render, which cannot see a fact the
+ * scaffold dropped before it was ever declared. In one feature that class of gap
+ * hit four times:
+ *
+ *   veil       dropped by the element serializer AND by the emitted type
+ *   logoAlign  dropped by the chrome serializer AND by the emitted type
+ *   lineHeight read at rest, absent from the paint allowlist
+ *
+ * A hero rendered unshaded and an outline button lost its border, and both
+ * builds were green. These tests walk EVERY optional field of the fact types, so
+ * adding a field without wiring it through is a compile error in this file —
+ * `satisfies Required<…>` is the gate, not a comment asking politely.
+ */
 
 import { describe, expect, it } from 'vitest';
 

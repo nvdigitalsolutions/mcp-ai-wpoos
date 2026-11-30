@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// semantic.test.ts — the builder-structure classifier (Proposal 114 P2):
-// Elementor widget sections, wp-block fallbacks, slot extraction, and the
-// fallback ladder (component → text → drop).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The builder-structure classifier (Proposal 114 P2):
+ *
+ * Elementor widget sections, wp-block fallbacks, slot extraction, and the
+ * fallback ladder (component → text → drop).
+ */
 
 import { describe, expect, it } from 'vitest';
 

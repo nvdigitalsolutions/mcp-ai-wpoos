@@ -1,5 +1,11 @@
 ---
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The homepage: the source's front page when it has one, the blog index otherwise.
+ *
+ * Resolves the front page from the content collections, renders the declared
+ * design bands, and emits the page's JSON-LD graph.
+ */
 import Base from '../layouts/Base.astro';
 import manifest from '../../nvoos.json';
 import { getCollection, render } from 'astro:content';

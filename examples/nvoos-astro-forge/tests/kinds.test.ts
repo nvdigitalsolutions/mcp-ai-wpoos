@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// kinds.test.ts — the six structural section kinds (Proposal 136 §4.1).
-//
-// Each kind is decided by EVIDENCE, never by a class token alone. The negative
-// cases below are the point: a band that merely mentions a price must stay a
-// feature grid, and a two-column table is not a comparison band.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The six structural section kinds (Proposal 136 §4.1).
+ *
+ * Each kind is decided by EVIDENCE, never by a class token alone. The negative
+ * cases below are the point: a band that merely mentions a price must stay a
+ * feature grid, and a two-column table is not a comparison band.
+ */
 
 import { describe, expect, it } from 'vitest';
 

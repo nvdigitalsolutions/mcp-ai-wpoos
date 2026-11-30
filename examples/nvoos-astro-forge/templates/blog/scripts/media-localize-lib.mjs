@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// media-localize-lib.mjs — pure helpers for the post-build asset localizer.
-//
-// Proposal 139 — "always available locally". Astro's <Image> already
-// downloads and optimizes authorized remote media into dist/_astro/, but
-// three classes of asset never pass through it:
-//   * body-content <img> tags (rendered by set:html from sanitized HTML),
-//   * site chrome (logo / favicon / footer logo) and collage photos,
-//   * anything whose host is not on the image allowlist.
-// This module decides which URLs to mirror, names the files
-// deterministically, and rewrites the built HTML/CSS so the deployed
-// artifact no longer hotlinks the CMS.
-//
-// Design rules (industry practice for CMS -> static pipelines — Gatsby's
-// createRemoteFileNode, WP2Static's URL rewrite, localize-html):
-//   * only http(s) URLs, only known hosts or WordPress asset paths,
-//   * never rewrite <a href>, <meta> (og:image must stay absolute) or
-//     JSON-LD payloads,
-//   * deterministic, content-addressed filenames (idempotent builds),
-//   * a failed download keeps the original URL — never a build failure.
-//
-// Pure and dependency-free so the forge test suite can exercise it under
-// both vitest and `tsc --noEmit`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Pure helpers for the post-build asset localizer.
+ *
+ * Proposal 139 — "always available locally". Astro's <Image> already
+ * downloads and optimizes authorized remote media into dist/_astro/, but
+ * three classes of asset never pass through it:
+ *   * body-content <img> tags (rendered by set:html from sanitized HTML),
+ *   * site chrome (logo / favicon / footer logo) and collage photos,
+ *   * anything whose host is not on the image allowlist.
+ * This module decides which URLs to mirror, names the files
+ * deterministically, and rewrites the built HTML/CSS so the deployed
+ * artifact no longer hotlinks the CMS.
+ *
+ * Design rules (industry practice for CMS -> static pipelines — Gatsby's
+ * createRemoteFileNode, WP2Static's URL rewrite, localize-html):
+ *   * only http(s) URLs, only known hosts or WordPress asset paths,
+ *   * never rewrite <a href>, <meta> (og:image must stay absolute) or
+ *     JSON-LD payloads,
+ *   * deterministic, content-addressed filenames (idempotent builds),
+ *   * a failed download keeps the original URL — never a build failure.
+ *
+ * Pure and dependency-free so the forge test suite can exercise it under
+ * both vitest and `tsc --noEmit`.
+ */
 
 import { createHash } from 'node:crypto';
 

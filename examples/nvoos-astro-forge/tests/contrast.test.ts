@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// contrast.test.ts — the WCAG gate math (known pairs, SC 1.4.3).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The WCAG gate math (known pairs, SC 1.4.3).
+ */
 
 import { describe, expect, it } from 'vitest';
 

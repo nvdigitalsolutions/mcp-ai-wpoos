@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Interaction-state measurement — hover, focus, focus-visible and active.
+ * @fileoverview Interaction-state measurement: hover, focus, focus-visible and active.
  *
  * Why this exists: a rebuilt band is the source's own sanitized markup, but the
  * vendor stylesheet never ships, so every STATE the builder expressed in CSS is

@@ -1,26 +1,27 @@
 ---
 // SPDX-License-Identifier: MIT
-// BuilderCarousel — a MEASURED builder carousel gets the behaviour its source
-// had: a paged track with pagination dots.
-//
-// The analyzer records slides-per-view, gutter and the source's own dot count
-// (`bandFacts[].carousel`) and the renderer restates them as
-// `--ds-carousel-per` / `--ds-carousel-gap` on the track. That is enough for the
-// LAYOUT: the track scrolls horizontally with scroll-snap, so touch devices can
-// swipe it with no JS at all. What CSS cannot do is the source's DOT CONTROL —
-// Owl rendered it from its own options, and a forged site does not ship Owl.
-//
-// This builds it from the markup's own terms, like `BuilderAccordion`:
-//   - only a MEASURED track (`--ds-carousel-per` present) that actually
-//     overflows gets dots — an unmeasured logo strip keeps its static row;
-//   - the page count is derived from the rendered track (`scrollWidth /
-//     clientWidth`), so it stays right across breakpoints and after a resize;
-//   - a dot scrolls the track by exactly one page, and the active dot follows
-//     the track's own scroll position (so a touch swipe updates it too);
-//   - `aria-current` marks the active dot; each dot is a real `<button>` with a
-//     label, so it is reachable and operable from the keyboard.
-//
-// No JS: the track still scrolls and snaps; only the dots are missing.
+/**
+ * @fileoverview A MEASURED builder carousel gets the behaviour its source had: a paged track with pagination dots.
+ *
+ * The analyzer records slides-per-view, gutter and the source's own dot count
+ * (`bandFacts[].carousel`) and the renderer restates them as
+ * `--ds-carousel-per` / `--ds-carousel-gap` on the track. That is enough for the
+ * LAYOUT: the track scrolls horizontally with scroll-snap, so touch devices can
+ * swipe it with no JS at all. What CSS cannot do is the source's DOT CONTROL —
+ * Owl rendered it from its own options, and a forged site does not ship Owl.
+ *
+ * This builds it from the markup's own terms, like `BuilderAccordion`:
+ *   - only a MEASURED track (`--ds-carousel-per` present) that actually
+ *     overflows gets dots — an unmeasured logo strip keeps its static row;
+ *   - the page count is derived from the rendered track (`scrollWidth /
+ *     clientWidth`), so it stays right across breakpoints and after a resize;
+ *   - a dot scrolls the track by exactly one page, and the active dot follows
+ *     the track's own scroll position (so a touch swipe updates it too);
+ *   - `aria-current` marks the active dot; each dot is a real `<button>` with a
+ *     label, so it is reachable and operable from the keyboard.
+ *
+ * No JS: the track still scrolls and snaps; only the dots are missing.
+ */
 ---
 <script>
 	// Chrome/Safari ignore `scrollbar-width`, which global.css sets for the

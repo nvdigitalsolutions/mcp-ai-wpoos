@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// wp-loader.test.ts — the Astro content-layer loader against a fake LoaderContext.
-//
-// Asserts the loader contract: name + schema exposed, store cleared up front,
-// digest from modified_gmt, sanitized rendered HTML, featured image wiring,
-// and the truncation flag propagation (096: never silent truncation).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The Astro content-layer loader against a fake LoaderContext.
+ *
+ * Asserts the loader contract: name + schema exposed, store cleared up front,
+ * digest from modified_gmt, sanitized rendered HTML, featured image wiring,
+ * and the truncation flag propagation (096: never silent truncation).
+ */
 
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

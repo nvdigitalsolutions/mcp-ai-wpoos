@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// /og/{slug}.png — build-time social cards for posts (Proposal 104 §4.8 /
-// Q5, the Cactus pattern). Scaffolded only when the ogImages surface is on
-// (this `_og` directory is inert otherwise — Astro skips underscore-prefixed
-// dirs under src/pages/, and the scaffold prunes it in static mode).
-//
-// Cards are branded from the --forge-* tokens baked into the marker span
-// below at scaffold time. A render failure warns and falls back to a plain
-// card — an OG card must never fail the build. Fonts resolve through
-// createRequire against @fontsource/inter (the velocity route pattern).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Build-time social cards for posts (Proposal 104 §4.8 / Q5, the Cactus pattern). Scaffolded only when the ogImages surface is on (this `_og` directory is inert otherwise — Astro skips underscore-prefixed dirs under src/pages/, and the scaffold prunes it in static mode).
+ *
+ * Cards are branded from the --forge-* tokens baked into the marker span
+ * below at scaffold time. A render failure warns and falls back to a plain
+ * card — an OG card must never fail the build. Fonts resolve through
+ * createRequire against @fontsource/inter (the velocity route pattern).
+ */
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// theme.test.ts — the template's runtime theme module (Proposal 104 §4.2):
-// the forge port of the velocity theme contract, unit-covered here by
-// importing the pure template module directly.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The template's runtime theme module (Proposal 104 §4.2):
+ *
+ * the forge port of the velocity theme contract, unit-covered here by
+ * importing the pure template module directly.
+ */
 
 import { describe, expect, it } from 'vitest';
 

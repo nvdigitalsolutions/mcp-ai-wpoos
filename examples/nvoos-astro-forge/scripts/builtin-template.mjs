@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// builtin-template.mjs — test fixture: a nested built-in template tree.
-//
-// Emits `<root>/main/templates/blog/` with a REAL content.config.ts (imports
-// the real vendored loader) and a `.gitignore`, so scaffold tests can assert
-// the template-copy path, the FORGE-marker rewrite, and the "never push
-// built assets" gate without coupling to the production templates/blog.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Test fixture: a nested built-in template tree.
+ *
+ * Emits `<root>/main/templates/blog/` with a REAL content.config.ts (imports
+ * the real vendored loader) and a `.gitignore`, so scaffold tests can assert
+ * the template-copy path, the FORGE-marker rewrite, and the "never push
+ * built assets" gate without coupling to the production templates/blog.
+ */
 
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';

@@ -1,29 +1,29 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// pixel.ts — the pixel gate, with the anti-flake machinery the industry uses.
-//
-// `geometry.ts` compares boxes (stable, font-independent) and `vision.ts` asks
-// a model whether two screenshots look alike (semantic, non-deterministic).
-// Neither answers "are these two renders the same pixels?". This is that gate.
-//
-// Two engines, because they fail differently (Mironsoft, Wopee, pixelmatch):
-//
-//  1. Per-pixel delta — pixelmatch's YIQ colour metric with the anti-aliasing
-//     filter (Mapbox, ISC). Sensitive; prone to noise without the AA filter,
-//     which is why `includeAA` defaults to FALSE.
-//  2. SSIM — structural similarity over luminance windows (Wang et al. 2004,
-//     IEEE TIP). Noise-resistant: catches "same structure, shifted", which a
-//     per-pixel ratio over-reports and a per-pixel threshold under-reports.
-//
-// Verdicts are two-sided on purpose: a pixel gate fails on `diffRatio` above
-// `maxDiffRatio` OR `ssim` below `minSsim`, and warns at the tighter pair.
-// Defaults follow practice: 0.1% differing pixels (pixelmatch's 0.1 threshold
-// with AA filtering), SSIM 0.98 to fail / 0.99 to warn.
-//
-// Masks (rectangles) absorb genuinely dynamic regions — carousels, clocks,
-// third-party widgets. Do not "fix" noise by loosening the global threshold;
-// mask the region (Percy/Chromatic guidance, Visual Sentinel 2026).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The pixel gate, with the anti-flake machinery the industry uses.
+ *
+ * `geometry.ts` compares boxes (stable, font-independent) and `vision.ts` asks
+ * a model whether two screenshots look alike (semantic, non-deterministic).
+ * Neither answers "are these two renders the same pixels?". This is that gate.
+ *
+ * Two engines, because they fail differently (Mironsoft, Wopee, pixelmatch):
+ *
+ *  1. Per-pixel delta — pixelmatch's YIQ colour metric with the anti-aliasing
+ *     filter (Mapbox, ISC). Sensitive; prone to noise without the AA filter,
+ *     which is why `includeAA` defaults to FALSE.
+ *  2. SSIM — structural similarity over luminance windows (Wang et al. 2004,
+ *     IEEE TIP). Noise-resistant: catches "same structure, shifted", which a
+ *     per-pixel ratio over-reports and a per-pixel threshold under-reports.
+ *
+ * Verdicts are two-sided on purpose: a pixel gate fails on `diffRatio` above
+ * `maxDiffRatio` OR `ssim` below `minSsim`, and warns at the tighter pair.
+ * Defaults follow practice: 0.1% differing pixels (pixelmatch's 0.1 threshold
+ * with AA filtering), SSIM 0.98 to fail / 0.99 to warn.
+ *
+ * Masks (rectangles) absorb genuinely dynamic regions — carousels, clocks,
+ * third-party widgets. Do not "fix" noise by loosening the global threshold;
+ * mask the region (Percy/Chromatic guidance, Visual Sentinel 2026).
+ */
 
 import { decodePng, encodePng, type Raster } from './png.ts';
 

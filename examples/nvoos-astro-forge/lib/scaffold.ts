@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// scaffold.ts — materializes the Astro project from a site profile.
-//
-// What it does (096 §3):
-//   1. copy a template (built-in `blog` or an explicit path) into the target
-//   2. vendor the forge libs into `src/forge/` (self-contained customer repo)
-//   3. rewrite `content.config.ts` between the FORGE markers (site + collections)
-//   4. write `nvoos.json` manifest + `.env.example`, enforce `.gitignore`
-//
-// What it never does: write secrets into the project (auth comes from env),
-// fetch arbitrary URLs (the profile is operator-configured), or push built
-// assets (the .gitignore gate covers dist/ and .astro/).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Materializes the Astro project from a site profile.
+ *
+ * What it does (096 §3):
+ *   1. copy a template (built-in `blog` or an explicit path) into the target
+ *   2. vendor the forge libs into `src/forge/` (self-contained customer repo)
+ *   3. rewrite `content.config.ts` between the FORGE markers (site + collections)
+ *   4. write `nvoos.json` manifest + `.env.example`, enforce `.gitignore`
+ *
+ * What it never does: write secrets into the project (auth comes from env),
+ * fetch arbitrary URLs (the profile is operator-configured), or push built
+ * assets (the .gitignore gate covers dist/ and .astro/).
+ */
 
 import { cp, copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -36,7 +36,7 @@ import { ecaDataPages, ecaRouteFiles } from './eca-ui.ts';
 import { renderApiProxyTs, renderFormsProxyTs, renderHealthTs, renderManagedGenerated, renderMediaProxyTs, renderPreviewApiTs, renderPreviewPageTs, renderProxyHelperTs, renderRevalidateTs, renderServerShim, renderSyncDeployTree, renderVerifyDeployTree } from './managed-runtime.ts';
 import { MANAGE_BOOT_FILE, renderManageCredentialTs, renderManageGeneratedTs, renderManageLoginTs, renderManageLogoutTs, renderManageMeTs, renderManagePageTs, renderManageSessionTs, renderManageBootJs } from './manage-runtime.ts';
 import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
-import { renderFrontController, renderGateRuntime, renderGateStatic } from './gate-runtime.ts';
+import { renderFrontController, renderGateRedirects, renderGateRuntime, renderGateStatic } from './gate-runtime.ts';
 import { offPublication, resolveGateConfig, writeGateManifest } from './gate-publish.ts';
 import { TURNSTILE_DIRECTIVES, TURNSTILE_ORIGIN, consentCategoryFor, cspDirectivesFor, isCookielessVendor } from './tracking.ts';
 import type { BandBoxFacts, BandGeometry, BandTypeFact, ForgeBandFacts, ForgeColorModes, ForgeContact, ForgeDesign, ForgeGeometry, ForgeRedirect, ForgeSection, ForgeSectionColumn, GatePublication, ResponsiveLength, SiteProfile, WpCollection } from './types.ts';
@@ -320,7 +320,23 @@ export interface ForgeManifest {
 	build?: { strictRoutes?: boolean };
 	/** The form bridge block (114 §3.9) — endpoint/searchForms consumed by
 	 * the Form design component (env vars override at deploy time). */
-	forms?: { endpoint?: string; origin?: string; searchForms?: string[] };
+	forms?: {
+		endpoint?: string;
+		origin?: string;
+		searchForms?: string[];
+		/** 'bridge' (WordPress owns the handler) or 'direct' (the runtime sends). */
+		delivery?: 'bridge' | 'direct';
+		/**
+		 * The WordPress form the bridge dispatches to — a JetFormBuilder form id
+		 * or title. Hand-designed pages (ECA's contact band) post here too, so a
+		 * generated enquiry surface is never a dead mailto.
+		 */
+		form?: string;
+		/** The WP post carrying an Elementor Pro form widget (Elementor route). */
+		postId?: number;
+		mail?: { provider?: string; from?: string; fromName?: string; to?: string; subject?: string };
+		turnstile?: { siteKey?: string; action?: string; onProviderError?: string; requireToken?: boolean };
+	};
 	/**
 	 * Media provenance (139) — extra authorized image hosts and whether the
 	 * post-build localizer runs. Read by astro.config.mjs, src/lib/media.ts
@@ -626,6 +642,13 @@ export function readableBandType< T extends { headings?: Record< string, BandTyp
 	profile: SiteProfile
 ): T {
 	const surface = bandSurface( section, profile );
+	// NOTE: this guard intentionally uses the INVISIBLE floor, not the WCAG 4.5
+	// threshold. Dropping a colour only hands the text to the band's inherited
+	// ink, and that ink is wrong wherever the element renders on a DIFFERENT
+	// surface than `bandSurface()` returns (virtuallysrilanka's feature cards:
+	// the measured #7a7a7a was 4.10:1, but the inherited #2d3748 fell to 1.75:1).
+	// A WCAG-correct replacement needs the element's OWN surface, which is not
+	// available at scaffold time — see Proposal 172 §4 (measure-then-fix).
 	const readable = ( fact: BandTypeFact | undefined ): BandTypeFact | undefined => {
 		if ( ! fact?.color ) {
 			return fact;
@@ -919,10 +942,20 @@ export function renderContentConfig(profile: SiteProfile): string {
 	block.push(`const site: SiteProfile = { url: siteUrl, name: siteName, collections: [] };`);
 	block.push('');
 	for (const collection of profile.collections) {
-		const effective =
-			collection.slug === 'pages' && ecaDataSlugs.length > 0
-				? { ...collection, exclude: [ ...( collection.exclude ?? [] ), ...ecaDataSlugs ] }
+		// The ECA collection is emitted from the preset's resolved form, never the
+		// raw profile row: the preset merges in the fields and the `passthrough`
+		// keys the loader needs (the body, the protected meta, the taxonomy), and
+		// a profile that omits them would otherwise ship an empty catalogue.
+		const resolved =
+			profile.eca &&
+			( collection.slug === ecaCollection( profile ).slug ||
+				/^wp\/v2\/mcp_ai_eca$/.test( collection.restBase ) )
+				? ecaCollection( profile )
 				: collection;
+		const effective =
+			resolved.slug === 'pages' && ecaDataSlugs.length > 0
+				? { ...resolved, exclude: [ ...( resolved.exclude ?? [] ), ...ecaDataSlugs ] }
+				: resolved;
 		block.push(`const ${collection.slug}Collection: WpCollection = ${collectionLiteral(effective)};`);
 	}
 	block.push('');
@@ -979,10 +1012,31 @@ export function renderContentConfig(profile: SiteProfile): string {
 export const THEME_POLICY_GENERATED_PATH = 'src/lib/theme/policy.generated.ts';
 
 /**
+ * The theme policy to bake. An explicit valid request always wins. Otherwise a
+ * source that shipped a theme toggle keeps the auto ladder; every other site is
+ * forced light, because its source had one look and a visitor's OS preference
+ * must not repaint it (eca.directory shipped auto + defaultTheme dark).
+ */
+export function resolveThemePolicy(
+	profile: SiteProfile,
+	requested?: string
+): { policy: string; fallback: string } {
+	const fallback = profile.design?.chrome?.themeToggle ? 'auto' : 'light';
+	const policy = requested && isValidThemePolicy( requested ) ? requested : fallback;
+	return { policy, fallback };
+}
+
+/**
  * Render the generated policy stub (repo style: tabs + single quotes). The
  * policy module itself (policy.ts) ships verbatim with the template copy.
+ *
+ * The media-less fallback is LIGHT unless the policy is a forced dark: a forged
+ * site reproduces a source that had one look, so an auto policy must never
+ * repaint it dark when the visitor's OS prefers dark (eca.directory had no
+ * dark mode, yet shipped `auto` + `defaultTheme: 'dark'`).
  */
 export function renderPolicyGenerated(policy: string, updatedAt: string = new Date().toISOString()): string {
+	const defaultTheme = policy === 'dark' ? 'dark' : 'light';
 	return [
 		'// ---------------------------------------------------------------------------',
 		'// policy.generated.ts — generated by nvoos-astro-forge (Proposal 105 §4);',
@@ -995,7 +1049,7 @@ export function renderPolicyGenerated(policy: string, updatedAt: string = new Da
 		'export const generatedPolicy: PolicyDoc = {',
 		`\tpolicy: '${policy}',`,
 		`\tcontrast: 'auto',`,
-		`\tdefaultTheme: 'dark',`,
+		`\tdefaultTheme: '${defaultTheme}',`,
 		`\tupdatedAt: '${updatedAt}',`,
 		'\t$extensions: {},',
 		'};',
@@ -1034,6 +1088,13 @@ const DEFAULT_TOKENS: Record<string, string> = {
 	muted: '#6b6b6b',
 	surface: '#ffffff',
 	'surface-alt': '#f5f5f4',
+	// The RAISED surface — cards, panels and form controls. Painted with the
+	// page token a card is invisible on a page that IS that token (ECA:
+	// surface #f7fafc, panel #f7fafc — 1.00:1 figure/ground, 2026-11-30).
+	// Derived, not fixed, so the step is always AWAY from the canvas and keeps
+	// the profile's own hue: deeper on a light page, lighter on a dark one,
+	// with no dark-mode media query to forget.
+	card: 'color-mix(in srgb, var(--forge-surface), var(--forge-ink) 5%)',
 	line: '#e4e4e2',
 	// The 3:1-audited functional border (the ADS line-strong additive —
 	// decorative hairlines keep `line`; inputs use this).
@@ -2094,12 +2155,63 @@ function renderSectionThemeEntry( section: ForgeSection, profile: SiteProfile ):
 		// rebuild has no pill — the vendor rule that filled it never ships — so
 		// the measured white landed on a light band and the eyebrow vanished
 		// (eca.directory's /about-us/: "Our Benefits" was invisible, 2026-11-24).
-		const eyebrow = { ...bandFacts.eyebrow };
+		const eyebrow = { ...bandFacts.eyebrow, ...( section.type?.eyebrow ?? {} ) };
 		if ( eyebrow.color ) {
 			const ratio = contrast( eyebrow.color, bandSurface( section, profile ) );
 			if ( ratio !== undefined && ratio < INVISIBLE_INK_RATIO ) {
 				delete eyebrow.color;
 			}
+		}
+		// An eyebrow that sits on a PANEL is audited against the PANEL, not the
+		// band. The guard above resolves against the band's own surface, which for
+		// virtuallysrilanka's wifi band is the transparent page \u2014 so the measured
+		// grey #69727d passed against white and then rendered on the red slab at
+		// 1.3:1 (the kicker read as a smudge above "How it Works"). The panel
+		// declares the ink its fill needs; an eyebrow that cannot prove 4.5:1 on
+		// that fill wears it.
+		const panelBg = section.panel?.bg;
+		const panelInk = section.panel?.ink;
+		// `icon-list` / `feature-grid` paint each CARD with the panel surface, so
+		// their eyebrow still sits on the BAND \u2014 only the copy-slab kinds put the
+		// panel behind the kicker (mirrors the `ds-section-wrap--panel` condition).
+		const panelHoldsCopy = section.kind !== 'icon-list' && section.kind !== 'feature-grid';
+		if ( panelBg && panelInk && panelHoldsCopy ) {
+			const onPanel = eyebrow.color ? contrast( eyebrow.color, panelBg ) : undefined;
+			if ( onPanel === undefined || onPanel < 4.5 ) {
+				eyebrow.color = panelInk;
+			}
+		}
+		// KICKER HYGIENE. A builder publishes its kicker as a HEADING with
+		// `line-height: 1`, and a 1:1 leading is a defect at label size whatever the
+		// source computed: the ascenders touch, a wrapped kicker collides with
+		// itself, and the label welds visually onto the title beneath it. Every
+		// eyebrow on virtuallysrilanka measured 14/14, 16/16 and 20/20 — read as one
+		// cramped block above a 30-55px title.
+		//
+		// Three rules, applied to the EYEBROW only (a title or a lede may legitimately
+		// run tight):
+		//   1. leading floors at 1.4× the size;
+		//   2. an all-caps kicker gets the tracking caps need to breathe, unless the
+		//      source states its own;
+		//   3. the gap to the title floors at 10px so the two do not merge.
+		const px = ( value: string | undefined ): number | undefined => {
+			const match = /^(-?\d+(?:\.\d+)?)px$/.exec( ( value ?? '' ).trim() );
+			return match ? Number.parseFloat( match[ 1 ] ) : undefined;
+		};
+		const sizePx = px( eyebrow.size );
+		const leadingPx = px( eyebrow.lineHeight );
+		if ( sizePx && ( leadingPx === undefined || leadingPx < sizePx * 1.35 ) ) {
+			eyebrow.lineHeight = `${ Math.round( sizePx * 1.4 ) }px`;
+		}
+		const kicker = eyebrow.text ?? '';
+		const isUpper = /[A-Z]/.test( kicker ) && kicker === kicker.toUpperCase();
+		const tracking = eyebrow.letterSpacing;
+		if ( ( tracking === undefined || tracking === 'normal' ) && isUpper && sizePx !== undefined && sizePx <= 20 ) {
+			eyebrow.letterSpacing = '0.06em';
+		}
+		const gapPx = px( eyebrow.marginBottom );
+		if ( gapPx !== undefined && gapPx < 10 ) {
+			eyebrow.marginBottom = '10px';
 		}
 		entry.push( `eyebrow: ${ JSON.stringify( eyebrow ) }` );
 	}
@@ -4903,6 +5015,56 @@ async function scaffoldProject(
 		await applyTemplateVariant(targetDir, options.variant);
 	}
 
+	// 1c. Site assets — the school's own photography, a logo, a PDF. The file is
+	//     COMMITTED in the repository and copied into `public/`, so the build
+	//     never fetches it and the deploy never hotlinks a third-party host.
+	//
+	//     Validated loudly, entry by entry (2026-11-30). The bare `cp` used to be
+	//     the whole implementation: a missing file surfaced as a raw ENOENT that
+	//     named a temp path, a URL in `from` produced a nonsense local path, and a
+	//     `to` of `../../x` wrote outside the project. Each of those now names the
+	//     profile entry that is wrong.
+	for (const [ index, asset ] of ( profile.assets ?? [] ).entries()) {
+		const where = `profile.assets[${ index }]`;
+		if ( ! asset || typeof asset.from !== 'string' || typeof asset.to !== 'string' || ! asset.from || ! asset.to ) {
+			throw new Error( `${ where }: expected { from, to } with both fields set.` );
+		}
+		if ( /^[a-z][a-z0-9+.-]*:\/\//i.test( asset.from ) ) {
+			throw new Error(
+				`${ where }: from "${ asset.from }" is a URL. Download the file, commit it beside the profile (e.g. sites/<name>.assets/), and point \`from\` at that path — a forged site never hotlinks its source's host.`
+			);
+		}
+		if ( path.isAbsolute( asset.to ) || asset.to.split( /[\\/]/ ).includes( '..' ) ) {
+			throw new Error( `${ where }: to "${ asset.to }" must stay inside public/ (relative, no ..).` );
+		}
+		const from = path.isAbsolute( asset.from )
+			? asset.from
+			: // `sites/<name>.json` is REPOSITORY data, so an operator naturally
+			  // writes the path they see in their editor
+			  // (`examples/nvoos-astro-forge/sites/<name>.assets/hero.webp`). The
+			  // package also accepts the shorter form relative to the forge itself
+			  // (`sites/<name>.assets/hero.webp`). Both are tried, package first, so
+			  // the established convention keeps working. #8513 shipped a
+			  // repo-relative path against a package-relative resolver and the
+			  // doubled path failed only in CI
+			  // (mcp-ai-wpoos/examples/nvoos-astro-forge/examples/nvoos-astro-forge/…).
+			  [ path.join( FORGE_ROOT, asset.from ), path.resolve( FORGE_ROOT, '..', '..', asset.from ) ].find(
+					( candidate ) => existsSync( candidate )
+			  );
+		if ( ! from ) {
+			const looked = ( path.isAbsolute( asset.from )
+				? [ asset.from ]
+				: [ path.join( FORGE_ROOT, asset.from ), path.resolve( FORGE_ROOT, '..', '..', asset.from ) ]
+			).map( ( candidate ) => `  - ${ candidate }` ).join( '\n' );
+			throw new Error(
+				`${ where }: "${ asset.from }" does not exist. Looked for:\n${ looked }\nCommit the file — a build-time download would make the deploy depend on someone else's server.`
+			);
+		}
+		const to = path.join( targetDir, 'public', asset.to );
+		await mkdir( path.dirname( to ), { recursive: true } );
+		await cp( from, to );
+	}
+
 	// 2. Vendor the forge libs so the customer repo builds standalone.
 	const forgeDir = path.join(targetDir, 'src', 'forge');
 	await mkdir(forgeDir, { recursive: true });
@@ -5058,6 +5220,19 @@ async function scaffoldProject(
 	// ECA scaffold advisories (Proposal 163 §P1) — a missing term list withholds
 	// every .ics feed and a missing hand-off renders the register CTA as copy.
 	// Both behaviours are correct but surprising, so the operator is told now.
+	// Proposal 135: `url` is the CMS host; the public origin is ASTRO_SITE. A
+	// profile that points both at the same host makes the content loader read the
+	// SERVED site (and, when the site is gated, the holding page).
+	const profilePublicOrigin = ( profile as { deploy?: { publicOrigin?: string } } ).deploy?.publicOrigin;
+	if ( profilePublicOrigin && profile.url ) {
+		const trim = ( value: string ) => value.replace( /\/+$/, '' ).toLowerCase();
+		if ( trim( profilePublicOrigin ) === trim( profile.url ) ) {
+			warnings.push(
+				'url equals deploy.publicOrigin — the content loader would read the served site, not the CMS. Point `url` at the CMS host (Proposal 135).',
+			);
+		}
+	}
+
 	if (profile.eca) {
 		warnings.push(...ecaScaffoldWarnings(profile));
 	}
@@ -5089,10 +5264,15 @@ async function scaffoldProject(
 	// 3b. Bake the theme policy (105 §4) — the policy module ships verbatim
 	//     with the template copy; only the generated stub is rewritten. Custom
 	//     templates without the policy module skip the stub.
-	const themePolicy = options.themePolicy && isValidThemePolicy(options.themePolicy) ? options.themePolicy : 'auto';
+	//
+	//     A forged site reproduces its SOURCE. Only a site that shipped a theme
+	//     toggle gets the auto ladder (stored → OS preference → fallback); every
+	//     other site is forced light, so a visitor on a dark OS cannot repaint a
+	//     site that never had a dark mode.
+	const { policy: themePolicy, fallback: fallbackPolicy } = resolveThemePolicy( profile, options.themePolicy );
 	if (options.themePolicy !== undefined && themePolicy !== options.themePolicy) {
 		warnings.push(
-			`Unknown theme policy "${options.themePolicy}" — fell back to "auto" (use auto, light, dark or brand:<slug>).`
+			`Unknown theme policy "${options.themePolicy}" — fell back to "${fallbackPolicy}" (use auto, light, dark or brand:<slug>).`
 		);
 	}
 	let policyModuleExists = false;
@@ -5356,7 +5536,12 @@ async function scaffoldProject(
 			await mkdir(path.join(targetDir, 'src', 'pages', 'api', 'manage'), { recursive: true });
 			await writeFile(path.join(targetDir, 'src', 'lib', 'manage-session.ts'), renderManageSessionTs( manage ), 'utf8');
 			await writeFile(path.join(targetDir, 'src', 'pages', 'manage', 'index.astro'), renderManagePageTs( manage ), 'utf8');
-			await writeFile(path.join(targetDir, 'src', 'pages', 'api', 'manage', 'login.ts'), renderManageLoginTs({ bundle: withBundle }), 'utf8');
+			// The public origin the sign-in page is SERVED from. Baked into the route
+			// so the origin gate does not depend on the proxy preserving Host or on
+			// ASTRO_SITE being set at deploy time (the "Cross-origin sign-in is
+			// refused" failure mode, 2026-11-30).
+			const publicOrigin = ( profile.deploy?.publicOrigin ?? profile.url ?? '' ).replace( /\/+$/, '' );
+			await writeFile(path.join(targetDir, 'src', 'pages', 'api', 'manage', 'login.ts'), renderManageLoginTs({ bundle: withBundle, publicOrigin }), 'utf8');
 			await writeFile(path.join(targetDir, 'src', 'pages', 'api', 'manage', 'logout.ts'), renderManageLogoutTs({ bundle: withBundle }), 'utf8');
 			await writeFile(path.join(targetDir, 'src', 'pages', 'api', 'manage', 'me.ts'), renderManageMeTs(), 'utf8');
 
@@ -5396,6 +5581,10 @@ async function scaffoldProject(
 			await mkdir(path.join(targetDir, 'forge-gate'), { recursive: true });
 			await writeFile(path.join(targetDir, 'forge-gate', 'runtime.mjs'), renderGateRuntime(), 'utf8');
 			await writeFile(path.join(targetDir, 'forge-gate', 'static.mjs'), renderGateStatic(), 'utf8');
+			// The redirect stage: /redirects.json existed but nothing served it on the
+			// managed tier, so every URL the map promised to preserve answered 404
+			// (eca.directory's 105 legacy /eca/<slug>/ routes, 2026-11-30).
+			await writeFile(path.join(targetDir, 'forge-gate', 'redirects.mjs'), renderGateRedirects(), 'utf8');
 		}
 		await writeFile(path.join(targetDir, 'scripts', 'sync-deploy-tree.mjs'), renderSyncDeployTree(), 'utf8');
 		await writeFile(path.join(targetDir, 'scripts', 'verify-deploy-tree.mjs'), renderVerifyDeployTree(), 'utf8');
@@ -5433,6 +5622,12 @@ async function scaffoldProject(
 				origin: profile.forms.origin,
 				searchForms: profile.forms.searchForms,
 				delivery: profile.forms.delivery ?? 'bridge',
+				// The WordPress form a hand-designed enquiry band posts to. Without
+				// it the bridge answers `nvoos_forge_form_not_found`, so a profile
+				// that names a form is the difference between an enquiry path and a
+				// decorative one.
+				form: profile.forms.form,
+				postId: profile.forms.postId,
 				mail: profile.forms.mail,
 				turnstile: profile.forms.turnstile,
 		  }
@@ -5540,6 +5735,7 @@ async function scaffoldProject(
 			authMode: c.authMode ?? 'application-password',
 			seoFrom: c.seoFrom ?? (c.kind === 'product' && c.restBase.startsWith('wc/') ? 'wp/v2/product' : ''),
 			...( c.basePath ? { basePath: c.basePath } : {} ),
+			...( c.canonicalPath ? { canonicalPath: c.canonicalPath } : {} ),
 			exclude: c.exclude,
 		})),
 	};

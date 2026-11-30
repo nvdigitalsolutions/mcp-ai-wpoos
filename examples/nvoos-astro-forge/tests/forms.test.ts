@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms.test.ts — the payload contract BOTH delivery modes share.
-//
-// The direct endpoint and the bridge's `forms.fallback` path call these two
-// functions, so a drift here would mean two different emails for the same
-// submission. The rules pinned: the nested client envelope is flattened, the
-// reserved fields never reach the body, and the idempotency key is a pure
-// function of the payload (same payload → same key → one email).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The payload contract BOTH delivery modes share.
+ *
+ * The direct endpoint and the bridge's `forms.fallback` path call these two
+ * functions, so a drift here would mean two different emails for the same
+ * submission. The rules pinned: the nested client envelope is flattened, the
+ * reserved fields never reach the body, and the idempotency key is a pure
+ * function of the payload (same payload → same key → one email).
+ */
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';

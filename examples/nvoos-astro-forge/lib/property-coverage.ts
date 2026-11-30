@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// property-coverage.ts — a measured fact that never reaches the stylesheet.
-//
-// The band audit checks that DECLARED facts render, which cannot see a fact the
-// scaffold dropped before it was ever declared. In one feature that class of gap
-// produced four separate regressions:
-//
-//   veil        dropped by the element serializer AND by the emitted type
-//   logoAlign   dropped by the chrome serializer
-//   lineHeight  read at rest, absent from the paint allowlist
-//
-// A hero rendered unshaded and an outline button lost its border, and both
-// builds were green. This walks the facts the PROFILE carries and asks the built
-// stylesheet whether it ever declares them.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A measured fact that never reaches the stylesheet.
+ *
+ * The band audit checks that DECLARED facts render, which cannot see a fact the
+ * scaffold dropped before it was ever declared. In one feature that class of gap
+ * produced four separate regressions:
+ *
+ *   veil        dropped by the element serializer AND by the emitted type
+ *   logoAlign   dropped by the chrome serializer
+ *   lineHeight  read at rest, absent from the paint allowlist
+ *
+ * A hero rendered unshaded and an outline button lost its border, and both
+ * builds were green. This walks the facts the PROFILE carries and asks the built
+ * stylesheet whether it ever declares them.
+ */
 
 /** Which measured properties the built stylesheet actually declares. */
 export interface PropertyCoverage {

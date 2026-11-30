@@ -329,6 +329,23 @@ export interface ManageLoginOptions {
 	 * byte-identical to the standalone path.
 	 */
 	bundle?: boolean;
+	/**
+	 * The public origin this site is SERVED from (profile deploy.publicOrigin),
+	 * baked into the route.
+	 *
+	 * The origin gate compares the browser's Origin against the host the request
+	 * arrived on. A proxy that rewrites Host, or a redeploy that drops
+	 * ASTRO_SITE, makes that comparison fail closed on the only sign-in surface —
+	 * "Cross-origin sign-in is refused" with nothing else wrong (2026-11-30).
+	 * The build knows the answer, so it ships with the code instead of depending
+	 * on the environment of the moment.
+	 */
+	publicOrigin?: string;
+}
+
+/** A single-quoted JS literal — profile values are data, never code. */
+function jsLiteral( value: string ): string {
+	return "'" + String( value ).replace( /\\/g, '\\\\' ).replace( /'/g, "\\'" ) + "'";
 }
 
 export function renderManageLoginTs( options: ManageLoginOptions = {} ): string {
@@ -357,6 +374,10 @@ import {
 } from '../../../lib/manage-session';__CRED_IMPORT__
 
 const TARGET = (process.env.NVOOS_TARGET_SITE ?? '').replace(/\/+$/, '');
+// The origin this site is served from, baked at scaffold time. Trusted
+// alongside the request headers so a proxy that rewrites Host (or a redeploy
+// that drops ASTRO_SITE) cannot lock the manager out of their own site.
+const BAKED_ORIGIN = __PUBLIC_ORIGIN__;
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_FAILURES = 5;
 const failures = new Map< string, number[] >();
@@ -392,6 +413,18 @@ function sameOrigin(request: Request): boolean {
 		const site = request.headers.get('sec-fetch-site');
 		return !site || site === 'same-origin' || site === 'none';
 	}
+	// An OPAQUE origin. Chromium sends this literal on a form POST from a
+	// document served with Referrer-Policy: no-referrer — which is how this
+	// site's own /manage/ page is served, so the manager's sign-in was refused
+	// as cross-origin and the only door into a gated site was shut (2026-11-30).
+	//
+	// Sec-Fetch-Site is browser-set and page script cannot forge it, so it is
+	// the authority here: a cross-site post says cross-site and is still
+	// refused, and a client that sends no fetch metadata gets no pass.
+	if (origin.trim().toLowerCase() === 'null') {
+		const site = (request.headers.get('sec-fetch-site') ?? '').trim().toLowerCase();
+		return site === 'same-origin' || site === 'none';
+	}
 	let host = '';
 	try {
 		host = new URL(origin).host;
@@ -406,6 +439,9 @@ function sameOrigin(request: Request): boolean {
 	const sources = [
 		request.headers.get('host') ?? '',
 		request.headers.get('x-forwarded-host') ?? '',
+		// The build-time public origin. Empty on an old scaffold, which simply
+		// leaves the previous behaviour.
+		BAKED_ORIGIN,
 	];
 	const configured = process.env.ASTRO_SITE ?? '';
 	if (configured) {
@@ -420,8 +456,19 @@ function sameOrigin(request: Request): boolean {
 		if (!value) {
 			continue;
 		}
-		allowed.add(bare(value));
-		allowed.add('www.' + bare(value));
+		// A source may be a bare Host header OR a full origin (the baked public
+		// origin ships as a URL). Compare HOSTS either way, or a URL-shaped source
+		// can never match the browser's Origin host.
+		let hostValue = value;
+		if (value.includes('://')) {
+			try {
+				hostValue = new URL(value).host;
+			} catch {
+				continue;
+			}
+		}
+		allowed.add(bare(hostValue));
+		allowed.add('www.' + bare(hostValue));
 	}
 	return allowed.has( host.toLowerCase() );
 }
@@ -458,19 +505,64 @@ function errorRedirect(code: string): Response {
 	return response;
 }
 
-/** The wordpress_logged_in_* cookie a successful wp-login.php sets. */
-function loggedInCookie(response: Response): string {
+/**
+ * The auth cookies a successful wp-login.php sets.
+ *
+ * BOTH are required: /wp-admin/ validates the secure-scheme cookie, so a
+ * request carrying only wordpress_logged_in_* is bounced to the login form
+ * (measured against cms.eca.directory: logged_in alone -> 302, logged_in + sec
+ * -> 200). Forwarding only the first is what produced the "permission" refusal
+ * (2026-11-30).
+ */
+function authCookies(response: Response): string {
 	const all = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : [];
+	const wanted: string[] = [];
 	for (const line of all) {
-		if (line.toLowerCase().startsWith('wordpress_logged_in_')) {
-			return line.split(';')[0];
+		const pair = line.split(';')[0] ?? '';
+		const name = pair.slice(0, Math.max(pair.indexOf('='), 0)).toLowerCase();
+		const value = pair.slice(pair.indexOf('=') + 1);
+		// A failed attempt still sets them — as CLEARING cookies (empty value,
+		// expiry in the past). Treating that as a session is what turned a wrong
+		// password into "permission".
+		if (value.length === 0) {
+			continue;
+		}
+		if (name.startsWith('wordpress_logged_in_') || name.startsWith('wordpress_sec_')) {
+			wanted.push(pair);
 		}
 	}
-	return '';
+	return wanted.join('; ');
+}
+
+/**
+ * The cookies wp-login.php hands out BEFORE the POST.
+ *
+ * WordPress refuses a login that arrives without the wordpress_test_cookie
+ * ("Cookies are blocked or not supported") and answers 200 with the form. A
+ * browser always has that cookie; a server-to-server login has to ask for it
+ * first, or every account-password sign-in fails.
+ */
+async function loginTestCookie(): Promise< string > {
+	try {
+		const response = await fetch(TARGET + '/wp-login.php', {
+			redirect: 'manual',
+			headers: { 'user-agent': 'nvoos-forge-manage' },
+			signal: AbortSignal.timeout(8000),
+		});
+		const all = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : [];
+		await response.body?.cancel();
+		return all
+			.map((line) => line.split(';')[0] ?? '')
+			.filter((pair) => pair.indexOf('=') > 0 && pair.slice(pair.indexOf('=') + 1).length > 0)
+			.join('; ');
+	} catch {
+		return '';
+	}
 }
 
 /** POST the ACCOUNT password to wp-login.php — the door Basic auth cannot open. */
 async function passwordLogin(username: string, password: string): Promise< string > {
+	const testCookie = await loginTestCookie();
 	const body = new URLSearchParams({
 		log: username,
 		pwd: password,
@@ -484,12 +576,17 @@ async function passwordLogin(username: string, password: string): Promise< strin
 		headers: {
 			'content-type': 'application/x-www-form-urlencoded',
 			'user-agent': 'nvoos-forge-manage',
+			...(testCookie ? { cookie: testCookie } : {}),
 		},
 		body: body.toString(),
 		signal: AbortSignal.timeout(8000),
 	});
+	const cookie = authCookies(response);
+	const redirected = response.status >= 300 && response.status < 400;
 	await response.body?.cancel();
-	return loggedInCookie(response);
+	// Success is a REDIRECT to wp-admin plus a live cookie. A 200 means the form
+	// came back: the credentials (or the test cookie) were refused.
+	return redirected ? cookie : '';
 }
 
 /** The login name WordPress encodes in that cookie (user|exp|token|hmac). */
@@ -743,7 +840,8 @@ export const POST: APIRoute = async ({ request, cookies, url, clientAddress }) =
 
 	return source
 		.replaceAll( '__CRED_IMPORT__', credentialImport )
-		.replaceAll( '__CRED_COOKIE__', credentialCookie );
+		.replaceAll( '__CRED_COOKIE__', credentialCookie )
+		.replaceAll( '__PUBLIC_ORIGIN__', jsLiteral( options.publicOrigin ?? '' ) );
 }
 
 /**

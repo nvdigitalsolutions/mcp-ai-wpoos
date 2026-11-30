@@ -140,13 +140,86 @@ identically.
   the cost/risk of each alternative; surface it in the forge README and the
   manifest. No silent defaults.
 
-### Phase 3 — `compose` stage + gates
-- `forge compose <profile>` runs the §4 gates and writes `composition-report.json`.
-- `designAudit: strict` promoted to the default for new sites.
+### Phase 3 — `compose` stage + gates *(static half shipped)*
+
+`forge compose <profile> --target <dir>` runs the deterministic, browser-free gates
+and writes `verify-artifacts/composition.json`:
+
+| Check | Code | Severity |
+|---|---|---|
+| Token contract: required semantic roles present and hex | `tokens.missing-role`, `tokens.missing-semantic-layer` | error |
+| Token contract: optional roles absent (one line, not one per role) | `tokens.missing-optional-roles` | warn |
+| Dead CMS paths (`wp-content` / `wp-includes`, absolute or root-relative) | `assets.dead-cms-path` | error |
+| Height floor with no vertical intent | `band.unbalanced-height` | warn |
+| Band padding/margin off the 4 px half-step (±1 px) | `rhythm.off-scale` | warn |
+| Painted lane with no `box` gutter | `band.flush-lane` | warn |
+
+`--strict` promotes warnings to failures. **Phase 3b shipped** as `--rendered`
+(needs Playwright): it serves the build (or takes `--url`) and adds three browser
+checks — `lib/rendered-audit.ts`:
+
+| Check | Code | Severity |
+|---|---|---|
+| External CSS applied (`--forge-ink` resolves on `:root`) | `render.css-not-applied` | error |
+| Stylesheet links exist but no rules are readable | `render.stylesheet-blocked` | error |
+| Live dead space (`min(top,bottom)` ≤ 16px and the other > 48px) | `render.unbalanced-band` | warn |
+| Element-surface contrast (each text node vs the surface it paints on, size-aware) | `render.contrast` | error |
+
+Two behaviours matter more than the checks themselves:
+
+- **The CSS-applied guard short-circuits the rest.** A default-styled page fails
+every measurement, and reporting those failures buries the real cause. This is
+the deterministic form of the 2026-11-29 false alarm.
+- **A photo surface is INDETERMINATE, not white.** The contact band paints a
+full-bleed photo; treating it as the page's near-white background produced two
+false 1.05:1 "failures" on legible white copy. Samples over a `background-image`
+are marked `photo` and skipped.
+
+Still to add: promoting `designAudit: strict` to the default for new sites.
+
+### Phase 3c — measure→fix *(shipped)*
+
+`compose --rendered --fix` closes the loop the audit opens (`lib/ink-fix.ts`):
+the browser can see the surface each element actually paints on, so the tool can
+propose — and write — the compliant ink the scaffold could never derive.
+
+- `--fix-dry-run` prints the plan; `--fix` writes `sections[].type.body.color` /
+  `type.eyebrow.color` and records the measurement in `pins[]`.
+- The role comes from the element's class (`ds-eyebrow` vs body).
+- The replacement prefers the site's own text role when it passes (brand first),
+  then falls back to whichever of `#111111`/`#ffffff` measures higher, and says
+  nothing when the surface cannot support the threshold at all.
+- One repair per (band, role), taken from the WORST failing sample.
+
+This is the loop that was done by hand for virtuallysrilanka (`#7a7a7a` →
+`#2d3748`, 4.10:1 → 11.44:1).
 
 ### Phase 4 — Brand handoff
 - `forge brand export` emits an NDS-importable bundle (tokens + brand kit stub +
   contrast report), so the same tokens drive web, block editor, email and ADS.
+
+### Phase 4b — Non-blocking content pass *(shipped)*
+
+`forge content-review <profile> --target <dir> [--llm]` (`lib/content-review.ts`):
+
+- **Deterministic** (the gate): title/meta length, h1 count, heading order,
+  sentence length, Flesch Reading Ease, word count, CTA presence.
+- **Advisory** (Ollama :11434 / LM Studio :1234 over the OpenAI-compatible route,
+  `temperature: 0`): tone, clarity, SEO and CTA notes, flattened to `warn` and
+  never failing a run unless `--strict-llm`.
+
+`--from-html <file>` extracts from a SAVED document without a browser
+(`extractFromHtml`), which is what makes the weekly pass portable: a forged site
+is statically built, so the served HTML *is* the page. `.github/workflows/forge-content-review.yml`
+uses it on a Monday cron, fetches each profile's live origin with `curl`, and
+publishes a report per site as an artifact plus the run summary. Advisory by
+design — copy quality is editorial and must never block a deploy, which is also
+why the LLM half stays opt-in (a hosted runner has no local runtime).
+
+Model selection skips embeddings, speech and OCR models and prefers a text model
+over a vision-first build; the timeout is 120 s because a cold model load takes
+30-90 s. A non-JSON reply gets one repair attempt before the pass reports
+"skipped".
 
 ### Phase 5 — Methodology in the skills
 - Add the §2 vocabulary to `mcp-ai-wpoos-astro-forge` and the `design-*` skills, so
@@ -164,6 +237,12 @@ identically.
 | `safe center` for `.ds-section-wrap--centered` | `templates/blog/src/styles/global.css` |
 | Complete DTCG semantic layer + `focus-ring` | `lib/scaffold.ts`, `lib/design.ts` |
 | Missing token = contrast **failure** | `lib/contrast.ts` (+ `packages/nvoos-design-import/src/contrast.ts`) |
+| `forge compose` composition/brand gate + report | `lib/composition.ts`, `scripts/forge.mjs`, `tests/composition.test.ts` |
+| `compose --rendered`: CSS-applied, live dead space, element-surface contrast | `lib/rendered-audit.ts`, `tests/rendered-audit.test.ts` |
+| `forge content-review`: deterministic metrics + local-model review | `lib/content-review.ts`, `tests/content-review.test.ts` |
+| `content-review --from-html`: browser-free extraction + the weekly workflow | `lib/content-review.ts`, `.github/workflows/forge-content-review.yml` |
+| `compose --rendered --fix`: rendered findings → profile ink pins | `lib/ink-fix.ts`, `tests/ink-fix.test.ts` |
+| `type.eyebrow` pin | `lib/types.ts`, `lib/scaffold.ts` |
 
 ## 7. Acceptance
 

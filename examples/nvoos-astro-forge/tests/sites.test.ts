@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// sites.test.ts — Phase 3.4: the multi-site registry (add/list/use/remove,
-// default handling, profile resolution). The two-site round-trip is the
-// agency-demo shape the phase exit calls for, run hermetically in a temp dir.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Phase 3.4: the multi-site registry (add/list/use/remove, default handling, profile resolution). The two-site round-trip is the agency-demo shape the phase exit calls for, run hermetically in a temp dir.
+ */
 
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

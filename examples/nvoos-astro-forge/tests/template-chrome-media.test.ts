@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// template-chrome-media.test.ts — the chrome serves same-origin media.
-//
-// A managed build serves `/media/<uploads path>` from the CMS server-to-server,
-// and the post-build localizer rewrites that into the PRERENDERED html on disk.
-// A page rendered per request never passes through the localizer, so the
-// template itself has to ask for the proxied path (2026-11-26: eca.directory's
-// 404 page hotlinked the CMS logo and its icon sheet while every prerendered
-// page was correct).
-//
-// The template cannot be imported here — `src/lib/media.ts` reads the generated
-// `nvoos.json` — so this asserts the source contract instead.
-//
-// A MATERIALIZED build is the mirror-image case (virtuallyjamaica, 2026-11-26):
-// there is no CMS to proxy to, the uploaded files are mirrored under hashed
-// names by the localizer, and the proxied `/media/<uploads path>` would 503. The
-// template therefore hands the localizer the CMS URL untouched.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The chrome serves same-origin media.
+ *
+ * A managed build serves `/media/<uploads path>` from the CMS server-to-server,
+ * and the post-build localizer rewrites that into the PRERENDERED html on disk.
+ * A page rendered per request never passes through the localizer, so the
+ * template itself has to ask for the proxied path (2026-11-26: eca.directory's
+ * 404 page hotlinked the CMS logo and its icon sheet while every prerendered
+ * page was correct).
+ *
+ * The template cannot be imported here — `src/lib/media.ts` reads the generated
+ * `nvoos.json` — so this asserts the source contract instead.
+ *
+ * A MATERIALIZED build is the mirror-image case (virtuallyjamaica, 2026-11-26):
+ * there is no CMS to proxy to, the uploaded files are mirrored under hashed
+ * names by the localizer, and the proxied `/media/<uploads path>` would 503. The
+ * template therefore hands the localizer the CMS URL untouched.
+ */
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';

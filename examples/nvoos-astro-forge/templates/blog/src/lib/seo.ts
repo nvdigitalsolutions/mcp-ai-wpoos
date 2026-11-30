@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// seo.ts — kind-typed JSON-LD builder (Proposal 104 §4.6 / D5), vendored
-// into the template like sanitize.ts. One `jsonLdFor(kind, input)` covers
-// WebPage, BlogPosting and Product; `breadcrumbList()` covers breadcrumbs.
-// Typed with schema-dts, so a malformed document fails `astro check` in the
-// generated project instead of silently shipping. The `<` → \u003c escape
-// (renderJsonLd) keeps the payload inert inside <script> tags — the same
-// rule the template pages applied by hand before this module existed.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Kind-typed JSON-LD builder (Proposal 104 §4.6 / D5), vendored into the template like sanitize.ts. One `jsonLdFor(kind, input)` covers WebPage, BlogPosting and Product; `breadcrumbList()` covers breadcrumbs.
+ *
+ * Typed with schema-dts, so a malformed document fails `astro check` in the
+ * generated project instead of silently shipping. The `<` → \u003c escape
+ * (renderJsonLd) keeps the payload inert inside <script> tags — the same
+ * rule the template pages applied by hand before this module existed.
+ */
 
 import type {
 	Article,

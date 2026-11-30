@@ -1,27 +1,26 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// Theme policy — Proposal 105 §3 (forge canonical module). The velocity
-// storefront mirrors this file's ladder — keep the two copies textually
-// identical in logic when either side changes (velocity copy:
-// examples/nvoos-astro-velocity/src/lib/theme/policy.ts). Known deliberate
-// divergences: velocity adds contrastForced + a storedContrast param and
-// consumes the live globals/theme doc; this copy bakes the policy at
-// scaffold time via --theme-policy.
-//
-// The policy doc is the SITE-level theme decision (baked into
-// policy.generated.ts at scaffold time by `--theme-policy`); the visitor's
-// stored preference is per-browser state. The resolution ladder:
-//
-//   1. `brand:<slug>` with the slug in the registry → forced brand theme;
-//      an UNKNOWN slug fails open to the `auto` ladder (never brick a page).
-//   2. `light` / `dark` → forced, the stored preference is ignored.
-//   3. `auto` → stored (when valid for the registry) → media query
-//      (light/dark) → `defaultTheme` (the media-less fallback).
-//   4. contrast: `standard` / `high` forced; `auto` → stored contrast
-//      (high when saved) → `standard`.
-//
-// No Astro imports — forge-portable, pure for unit coverage.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Proposal 105 §3 (forge canonical module). The velocity storefront mirrors this file's ladder — keep the two copies textually identical in logic when either side changes (velocity copy:
+ *
+ * examples/nvoos-astro-velocity/src/lib/theme/policy.ts). Known deliberate
+ * divergences: velocity adds contrastForced + a storedContrast param and
+ * consumes the live globals/theme doc; this copy bakes the policy at
+ * scaffold time via --theme-policy.
+ *
+ * The policy doc is the SITE-level theme decision (baked into
+ * policy.generated.ts at scaffold time by `--theme-policy`); the visitor's
+ * stored preference is per-browser state. The resolution ladder:
+ *
+ *   1. `brand:<slug>` with the slug in the registry → forced brand theme;
+ *      an UNKNOWN slug fails open to the `auto` ladder (never brick a page).
+ *   2. `light` / `dark` → forced, the stored preference is ignored.
+ *   3. `auto` → stored (when valid for the registry) → media query
+ *      (light/dark) → `defaultTheme` (the media-less fallback).
+ *   4. contrast: `standard` / `high` forced; `auto` → stored contrast
+ *      (high when saved) → `standard`.
+ *
+ * No Astro imports — forge-portable, pure for unit coverage.
+ */
 
 export const POLICY_BRAND_PREFIX = 'brand:';
 export const POLICY_SLUG_REGEX = /^[a-z0-9-]+$/;

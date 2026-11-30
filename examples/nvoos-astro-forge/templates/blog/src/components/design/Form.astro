@@ -1,16 +1,17 @@
 ---
 // SPDX-License-Identifier: MIT
-// Form — the rebuilt form component (Proposal 114 §3.9). Renders the
-// classified FormInfo as an ADS form on the token layer, never the source
-// markup:
-//   - 'search' → the site's own /search/ surface (GET, input name q);
-//   - 'submit' → a POST to the configured bridge endpoint with the
-//     honeypot + timestamp spam floor and a progressive-enhancement fetch;
-//     without JS the ordinary form POST still lands (the no-JS floor);
-//   - 'cta' (no resolvable WP form ID) → a plain title/links band —
-//     never a dead endpoint.
-// The bridge URL is resolved env-first (NVOOS_FORGE_FORMS_ENDPOINT), then
-// from the scaffolded manifest default — never hardcoded.
+/**
+ * @fileoverview The rebuilt form component (Proposal 114 §3.9). Renders the classified FormInfo as an ADS form on the token layer, never the source markup:
+ *
+ *   - 'search' → the site's own /search/ surface (GET, input name q);
+ *   - 'submit' → a POST to the configured bridge endpoint with the
+ *     honeypot + timestamp spam floor and a progressive-enhancement fetch;
+ *     without JS the ordinary form POST still lands (the no-JS floor);
+ *   - 'cta' (no resolvable WP form ID) → a plain title/links band —
+ *     never a dead endpoint.
+ * The bridge URL is resolved env-first (NVOOS_FORGE_FORMS_ENDPOINT), then
+ * from the scaffolded manifest default — never hardcoded.
+ */
 import type { SemanticSection } from '../../forge/semantic.ts';
 import type { SectionTheme } from '../../lib/sections.generated.ts';
 import manifestJson from '../../../nvoos.json';

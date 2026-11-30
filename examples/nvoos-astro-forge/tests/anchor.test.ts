@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// anchor.test.ts — where a band's in-page anchor id lives.
-//
-// A builder sometimes puts the anchor INSIDE the band (Brando: `id="wifi"` on a
-// half-column), and the harvested markup keeps it. Emitting the same id on the
-// wrapper duplicates it, so `#wifi` resolves to the band instead of the panel —
-// which is what made the colour gate compare a band's `#ededed` against the
-// source's red `#dd3333` panel (virtuallyjamaica, 2026-11-12).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Where a band's in-page anchor id lives.
+ *
+ * A builder sometimes puts the anchor INSIDE the band (Brando: `id="wifi"` on a
+ * half-column), and the harvested markup keeps it. Emitting the same id on the
+ * wrapper duplicates it, so `#wifi` resolves to the band instead of the panel —
+ * which is what made the colour gate compare a band's `#ededed` against the
+ * source's red `#dd3333` panel (virtuallyjamaica, 2026-11-12).
+ */
 
 import { describe, expect, it } from 'vitest';
 

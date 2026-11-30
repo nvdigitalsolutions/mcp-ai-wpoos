@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// tools.test.ts — MCP tool handler units (hermetic temp forge home, zero
-// network): site registry round-trips, SSRF-gated analyze, target
-// confinement, rebuild/github fail-closed paths, and the deploy config.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview MCP tool handler units (hermetic temp forge home, zero network): site registry round-trips, SSRF-gated analyze, target confinement, rebuild/github fail-closed paths, and the deploy config.
+ */
 
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

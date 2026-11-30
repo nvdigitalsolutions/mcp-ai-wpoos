@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-box-facts-browser.test.ts — `collectBandBoxFacts` against a hermetic
-// fixture.
-//
-// The reported drift: monicarajiv's accommodations page pairs a
-// `show-for-small` row with a `hide-for-small` one, and the banner inside also
-// carries `hide-for-small`. The collector skipped scaffolding rows BEFORE
-// recording their box, so the class only ever looked consistent at the
-// banner's 420px pad and emitted `padding-top:420px` onto all six elements
-// carrying it — the 770px band rendered 1540px.
-//
-// These tests pin the two halves of the rule: every node counts for
-// CONSISTENCY (scaffolding included), and a class that appears ONLY on
-// scaffolding still yields no fact at all.
-//
-// Chromium is a devDependency; when the binary is missing the suite SKIPS.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview `collectBandBoxFacts` against a hermetic fixture.
+ *
+ * The reported drift: monicarajiv's accommodations page pairs a
+ * `show-for-small` row with a `hide-for-small` one, and the banner inside also
+ * carries `hide-for-small`. The collector skipped scaffolding rows BEFORE
+ * recording their box, so the class only ever looked consistent at the
+ * banner's 420px pad and emitted `padding-top:420px` onto all six elements
+ * carrying it — the 770px band rendered 1540px.
+ *
+ * These tests pin the two halves of the rule: every node counts for
+ * CONSISTENCY (scaffolding included), and a class that appears ONLY on
+ * scaffolding still yields no fact at all.
+ *
+ * Chromium is a devDependency; when the binary is missing the suite SKIPS.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

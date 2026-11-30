@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// comparison-fact.test.ts — the analyzer-measured COMPARISON MATRIX.
-//
-// A builder publishes a role/feature matrix as a grid of containers whose value
-// cells hold an ICON and no text. The build-time classifier can never see it:
-// `sanitizeHtml` strips every `<svg>`, so the check marks are gone before
-// classification runs (eca.directory's "Compare User Roles": 52 SVGs raw, 0
-// sanitised, classified as a 3-card feature grid).
-//
-// The fact is therefore recorded at ANALYZE time, against the raw HTML, and as
-// TEXT (✓ / ✗) so nothing downstream depends on an icon font.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The analyzer-measured COMPARISON MATRIX.
+ *
+ * A builder publishes a role/feature matrix as a grid of containers whose value
+ * cells hold an ICON and no text. The build-time classifier can never see it:
+ * `sanitizeHtml` strips every `<svg>`, so the check marks are gone before
+ * classification runs (eca.directory's "Compare User Roles": 52 SVGs raw, 0
+ * sanitised, classified as a 3-card feature grid).
+ *
+ * The fact is therefore recorded at ANALYZE time, against the raw HTML, and as
+ * TEXT (✓ / ✗) so nothing downstream depends on an icon font.
+ */
 
 import { describe, expect, it } from 'vitest';
 

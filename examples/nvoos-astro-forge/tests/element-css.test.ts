@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// element-css.test.ts — recovering a builder's PER-ELEMENT <style> rules.
-//
-// Flatsome/UX Builder writes each element's own layout in a `<style>` block
-// (`#gap-x{padding-top:30px}`, `#text-box-x{width:20%}`). The sanitizer drops
-// `<style>`, so without this pass the rebuild re-derives the box from class
-// conventions and loses it — gaps collapsed, a chevron rendered 1×1, a button
-// row jammed to the left edge. These tests pin both halves: what is recovered,
-// and what the safety gate refuses.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Recovering a builder's PER-ELEMENT <style> rules.
+ *
+ * Flatsome/UX Builder writes each element's own layout in a `<style>` block
+ * (`#gap-x{padding-top:30px}`, `#text-box-x{width:20%}`). The sanitizer drops
+ * `<style>`, so without this pass the rebuild re-derives the box from class
+ * conventions and loses it — gaps collapsed, a chevron rendered 1×1, a button
+ * row jammed to the left edge. These tests pin both halves: what is recovered,
+ * and what the safety gate refuses.
+ */
 
 import { describe, expect, it } from 'vitest';
 

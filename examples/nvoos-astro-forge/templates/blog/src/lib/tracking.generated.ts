@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// tracking.generated.ts — placeholder shipped by the template. The scaffold
-// overwrites this file when the site profile carries a `tracking` block
-// (Proposal 130). With no block, `enabled: false` and Tracking.astro renders
-// no tracking markup at all — the built HTML is identical to a forge without
-// this feature.
-//
-// KEEP THIS IN SYNC with renderTrackingGenerated() in lib/scaffold.ts: a
-// profile without a tracking block keeps this stub, so any field the template
-// reads must be declared here or `astro check` fails on every untracked site.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Placeholder shipped by the template. The scaffold overwrites this file when the site profile carries a `tracking` block (Proposal 130). With no block, `enabled: false` and Tracking.astro renders no tracking markup at all — the built HTML is identical to a forge without
+ *
+ * this feature.
+ *
+ * KEEP THIS IN SYNC with renderTrackingGenerated() in lib/scaffold.ts: a
+ * profile without a tracking block keeps this stub, so any field the template
+ * reads must be declared here or `astro check` fails on every untracked site.
+ */
 
 export type TrackingConsentCategory = 'analytics' | 'advertising' | 'functional' | 'personalization';
 

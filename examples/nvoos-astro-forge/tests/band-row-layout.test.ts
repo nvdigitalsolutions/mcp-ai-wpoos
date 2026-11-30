@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-row-layout.test.ts — the band's ROW as a measured fact.
-//
-// The column facts state each lane's WIDTH, but width alone cannot say whether
-// the lanes sit side by side or stacked. eca.directory's about-us CTA measures
-// two 1280px lanes inside a 1280px content column — a COLUMN with a 40px gap —
-// and normalising those into a two-track grid laid the copy beside itself and
-// moved it 319px left (2026-11-25). The same pass now records:
-//
-//   • `rowLayout`  — direction, gap, and a spaced row's justify;
-//   • `copyWidth`  — a split's copy lane pinned narrower than the lane;
-//   • `statsWidths` — the per-item widths a `space-between` row distributes.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The band's ROW as a measured fact.
+ *
+ * The column facts state each lane's WIDTH, but width alone cannot say whether
+ * the lanes sit side by side or stacked. eca.directory's about-us CTA measures
+ * two 1280px lanes inside a 1280px content column — a COLUMN with a 40px gap —
+ * and normalising those into a two-track grid laid the copy beside itself and
+ * moved it 319px left (2026-11-25). The same pass now records:
+ *
+ *   • `rowLayout`  — direction, gap, and a spaced row's justify;
+ *   • `copyWidth`  — a split's copy lane pinned narrower than the lane;
+ *   • `statsWidths` — the per-item widths a `space-between` row distributes.
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// lane-tracks.ts — how many columns the SOURCE puts on one device row.
-//
-// Elementor states a container's responsive width as a flex BASIS: lanes wrap
-// when the running total passes 100%. The rebuild is a CSS grid, so the
-// faithful translation of that fact is the first row's TRACK COUNT — not a
-// per-lane width, which would fight the grid and re-open the lane drift the
-// measured split already settled (286/954 -> 273/907).
-//
-// Two rules keep this honest:
-//
-//  1. EXPLICIT ONLY. A device's count is computed only when at least one lane
-//     states a width for that device. Otherwise the template's own collapse
-//     (and the band's measured `stackAt`) decide — Elementor's implicit basis
-//     is the DESKTOP split, and applying it at 390px squeezes the grid.
-//  2. INHERITANCE, as CSS does. A lane with no width for the device inherits its
-//     desktop width, which is Elementor's own cascade.
-//
-// A lane the source HIDES on the device takes no slot: the renderer hides it
-// with `display:none`, so counting it would leave an empty track.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview How many columns the SOURCE puts on one device row.
+ *
+ * Elementor states a container's responsive width as a flex BASIS: lanes wrap
+ * when the running total passes 100%. The rebuild is a CSS grid, so the
+ * faithful translation of that fact is the first row's TRACK COUNT — not a
+ * per-lane width, which would fight the grid and re-open the lane drift the
+ * measured split already settled (286/954 -> 273/907).
+ *
+ * Two rules keep this honest:
+ *
+ *  1. EXPLICIT ONLY. A device's count is computed only when at least one lane
+ *     states a width for that device. Otherwise the template's own collapse
+ *     (and the band's measured `stackAt`) decide — Elementor's implicit basis
+ *     is the DESKTOP split, and applying it at 390px squeezes the grid.
+ *  2. INHERITANCE, as CSS does. A lane with no width for the device inherits its
+ *     desktop width, which is Elementor's own cascade.
+ *
+ * A lane the source HIDES on the device takes no slot: the renderer hides it
+ * with `display:none`, so counting it would leave an empty track.
+ */
 
 export type LaneDevice = 'desktop' | 'tablet' | 'mobile';
 

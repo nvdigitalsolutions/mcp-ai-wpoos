@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// fonts.ts — canonical Google Fonts family names.
-//
-// The analyzer records the source's families lower-case ("roboto", "dm sans"),
-// because CSS font-family matching is case-insensitive. Google's CSS API is
-// not: `family=roboto` answers 400 "Missing font family" while `family=Roboto`
-// returns the sheet — on both /css and /css2.
-//
-// Emitting the harvested name verbatim therefore produced a render-blocking
-// request that always failed, and every forged site silently fell back to the
-// system stack (visible in GTmetrix as `css2?family=rubik:… (failed) 0 B`).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Canonical Google Fonts family names.
+ *
+ * The analyzer records the source's families lower-case ("roboto", "dm sans"),
+ * because CSS font-family matching is case-insensitive. Google's CSS API is
+ * not: `family=roboto` answers 400 "Missing font family" while `family=Roboto`
+ * returns the sheet — on both /css and /css2.
+ *
+ * Emitting the harvested name verbatim therefore produced a render-blocking
+ * request that always failed, and every forged site silently fell back to the
+ * system stack (visible in GTmetrix as `css2?family=rubik:… (failed) 0 B`).
+ */
 
 /**
  * Families whose canonical Google name is not plain title case.

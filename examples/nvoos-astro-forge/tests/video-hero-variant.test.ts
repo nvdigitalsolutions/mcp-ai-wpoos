@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// video-hero-variant.test.ts — the additive `video-hero` template variant.
-//
-// The hero's whole job is a fast first paint, so the contract under test is
-// mostly about what the variant REFUSES to do: play for a reduced-motion or
-// metered visitor, or render at all without a poster and an MP4.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The additive `video-hero` template variant.
+ *
+ * The hero's whole job is a fast first paint, so the contract under test is
+ * mostly about what the variant REFUSES to do: play for a reduced-motion or
+ * metered visitor, or render at all without a poster and an MP4.
+ */
 
 import { describe, expect, it } from 'vitest';
 import { mkdtemp, readFile } from 'node:fs/promises';

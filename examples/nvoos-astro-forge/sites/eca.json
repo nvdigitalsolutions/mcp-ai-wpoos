@@ -5,7 +5,8 @@
 		"timeoutMs": 60000
 	},
 	"forms": {
-		"delivery": "bridge"
+		"delivery": "bridge",
+		"form": "11199"
 	},
 	"deploy": {
 		"runtime": "managed",
@@ -22,9 +23,32 @@
 			"cookieName": "nvoos_forge_session"
 		}
 	},
+	"verify": {
+		"gates": {
+			"page structure": "gate"
+		}
+	},
+	"redirects": [
+		{
+			"from": "/select-list/",
+			"to": "/activities/"
+		},
+		{
+			"from": "/wpwbot-mobile-app/",
+			"to": "/"
+		}
+	],
 	"eca": {
 		"basePath": "/activities",
 		"schoolName": "The British School in Colombo",
+		"photos": {
+			"hero": "/media/eca/hero.webp",
+			"about": "/media/eca/about.webp",
+			"contact": "/media/eca/contact.webp",
+			"heroAlt": "A pupil in school uniform pointing at a purple wall of illustrations showing rockets, a scoreboard and a launch tower",
+			"aboutAlt": "Cubs from The British School in Colombo playing tug-of-war in the school grounds",
+			"contactAlt": "The school's basketball squad posing together in the sports hall"
+		},
 		"timezone": "Asia/Colombo",
 		"currency": "LKR",
 		"currencySymbol": "Rs.",
@@ -391,6 +415,7 @@
 			}
 		],
 		"bandSource": "outline",
+		"bandParity": false,
 		"outline": [
 			{
 				"id": "3d51b69",
@@ -491,6 +516,10 @@
 					"href": "https://eca.directory/"
 				},
 				{
+					"label": "Activities",
+					"href": "https://eca.directory/activities/"
+				},
+				{
 					"label": "About Us",
 					"href": "https://eca.directory/about-us/"
 				},
@@ -517,24 +546,9 @@
 			"headerBg": "#f7f7f7",
 			"headerActions": [
 				{
-					"label": "Try Demo",
-					"text": "Try Demo",
-					"href": "#",
-					"fill": "#8764a0",
-					"ink": "#ffffff",
-					"style": {
-						"padding": "12px 24px",
-						"radius": "100px",
-						"size": "16px",
-						"weight": "500",
-						"transform": "capitalize"
-					},
-					"hideMobile": true
-				},
-				{
 					"label": "Sign In",
 					"text": "Sign In",
-					"href": "/login",
+					"href": "https://www.socscms.com/login/29451/parent",
 					"fill": "#27104a",
 					"ink": "#ffffff",
 					"style": {
@@ -555,32 +569,42 @@
 			"copyright": "©2026 ECA Directory by Krish Samtani",
 			"footerBlocks": [
 				{
-					"title": "About us",
+					"title": "Activities",
 					"items": [
-						"Who we are",
-						"Our mission",
-						"Team",
+						"All activities",
+						"Junior School",
+						"Senior School",
+						"Shortlist"
+					]
+				},
+				{
+					"title": "Programme",
+					"items": [
+						"About us",
+						"How booking works",
 						"Contact us"
 					]
 				},
 				{
-					"title": "Navigation",
+					"title": "Dates and help",
 					"items": [
-						"Courses",
-						"Categories",
-						"Blog"
-					]
-				},
-				{
-					"title": "Resources",
-					"items": [
-						"FAQ",
-						"Help",
-						"Terms of Use",
-						"Testimonials",
-						"Privacy Policy"
+						"Term dates",
+						"Calendar",
+						"Help"
 					]
 				}
+			],
+			"footerLinks": [
+				{ "text": "All activities", "href": "/activities/" },
+				{ "text": "Junior School", "href": "/stage/junior-school/" },
+				{ "text": "Senior School", "href": "/stage/senior-school/" },
+				{ "text": "Shortlist", "href": "/shortlist/" },
+				{ "text": "About us", "href": "/about-us/" },
+				{ "text": "How booking works", "href": "/help/" },
+				{ "text": "Contact us", "href": "/contact-us/" },
+				{ "text": "Term dates", "href": "/terms/" },
+				{ "text": "Calendar", "href": "/calendar/" },
+				{ "text": "Help", "href": "/help/" }
 			],
 			"social": [
 				{
@@ -763,7 +787,9 @@
 			"/checkout/",
 			"/login-customizer/",
 			"/login/",
-			"/my-account/"
+			"/my-account/",
+			"/select-list/",
+			"/wpwbot-mobile-app/"
 		],
 		"missing": [
 			"/category/uncategorized/",
@@ -4640,8 +4666,22 @@
 		}
 	},
 	"pageBackground": "rgb(247, 250, 252)",
+	"assets": [
+		{
+			"from": "examples/nvoos-astro-forge/sites/eca.assets/hero.webp",
+			"to": "media/eca/hero.webp"
+		},
+		{
+			"from": "examples/nvoos-astro-forge/sites/eca.assets/about.webp",
+			"to": "media/eca/about.webp"
+		},
+		{
+			"from": "examples/nvoos-astro-forge/sites/eca.assets/contact.webp",
+			"to": "media/eca/contact.webp"
+		}
+	],
 	"stickyHeader": {
-		"sticky": false
+		"sticky": true
 	},
 	"text": {
 		"capturedAt": "2026-11-24T21:16:15.678Z",
@@ -5172,13 +5212,18 @@
 				"cart",
 				"checkout",
 				"shop",
-				"eca-template"
+				"eca-template",
+				"about-us",
+				"contact-us",
+				"select-list",
+				"wpwbot-mobile-app"
 			]
 		},
 		{
 			"slug": "eca",
 			"restBase": "wp/v2/mcp_ai_eca",
-			"basePath": "/eca",
+			"basePath": "/activities",
+			"canonicalPath": "slug",
 			"fields": [
 				"id",
 				"date_gmt",
@@ -5231,8 +5276,9 @@
 	"shape": "multi-page",
 	"tokens": {
 		"surface": "#f7fafc",
+		"surface-alt": "#eef1f4",
 		"ink": "#1a1e1d",
-		"muted": "#69727d",
+		"muted": "#616a75",
 		"line-strong": "#747474",
 		"accent": "#8764a0",
 		"accent-ink": "#ffffff",
@@ -16398,5 +16444,38 @@
 				}
 			}
 		}
+	},
+	"contact": {
+		"heading": "Questions?",
+		"blurb": "Send the ECA team a message and we will get back to you.",
+		"email": "celeste.ranasinghe@britishschool.lk",
+		"people": [
+			{
+				"label": "ECA Coordinator",
+				"role": "Senior School ECA programme",
+				"email": "celeste.ranasinghe@britishschool.lk"
+			},
+			{
+				"label": "IT Support",
+				"role": "SOCS logins and technical problems",
+				"email": "itsupport@britishschool.lk"
+			},
+			{
+				"label": "Sport enquiries",
+				"role": "Netball, girls basketball and girls football",
+				"email": "jermin.fernando@britishschool.lk"
+			},
+			{
+				"label": "Sport enquiries",
+				"role": "Karate, tennis, table tennis and badminton",
+				"email": "dineshi.ananda@britishschool.lk"
+			}
+		],
+		"links": [
+			{
+				"label": "Booking steps and answers",
+				"href": "/help/"
+			}
+		]
 	}
 }

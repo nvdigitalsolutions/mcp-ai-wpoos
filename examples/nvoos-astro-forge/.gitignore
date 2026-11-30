@@ -13,3 +13,6 @@ test-results/
 # and 41 had no file in git, so the build hotlinked a retired CMS. A rule here
 # outranks `.git/info/exclude`, so the files always stage.
 !sites/*.media/media/**
+
+# Gate output (forge compose / content-review reports) — regenerated per run.
+verify-artifacts/

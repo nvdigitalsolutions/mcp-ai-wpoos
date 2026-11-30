@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// llms.test.ts — the deterministic agent surfaces (Proposal 136 §4.4).
-//
-// The two rules worth pinning: the file's SHAPE is fixed by the llms.txt v2
-// proposal (H1, blockquote, sections, Optional last), and every entry points at
-// a markdown variant (`…/index.md`). No timestamps — two builds of the same
-// content must be byte-identical.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The deterministic agent surfaces (Proposal 136 §4.4).
+ *
+ * The two rules worth pinning: the file's SHAPE is fixed by the llms.txt v2
+ * proposal (H1, blockquote, sections, Optional last), and every entry points at
+ * a markdown variant (`…/index.md`). No timestamps — two builds of the same
+ * content must be byte-identical.
+ */
 
 import { describe, expect, it } from 'vitest';
 

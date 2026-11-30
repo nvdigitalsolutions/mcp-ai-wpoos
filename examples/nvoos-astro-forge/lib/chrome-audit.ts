@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// chrome-audit.ts — the chrome STATES the colour gate cannot see.
-//
-// The colour gate measures regions at rest, at 1440px. That is blind to the one
-// piece of chrome a reader meets on a phone: the OPENED menu. virtuallyjamaica's
-// rebuilt panel had no surface at all, so its white links painted onto the photo
-// hero and were unreadable — and every gate passed, because nothing measured an
-// opened disclosure (2026-11-12).
-//
-// `measureMobileNav` reads both sides (it takes a URL), so the gate is a pure
-// diff of the two measured facts: did the build paint a panel, is it the right
-// colour, and does its ink match. Contrast alone is NOT enough — white on
-// virtuallyjamaica's red hero is 4.57:1, so a WCAG-only check would have passed
-// the broken menu.
-//
-// The same shape covers the header BOX (P4): a source that constrains its
-// brand/nav row to a centred container is rebuilt as a full-width flex row, so
-// the logo pins to the viewport edge and the bar stretches on a wide monitor.
-// `compareChromeGeometry` diffs the measured caps and gutters per viewport.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The chrome STATES the colour gate cannot see.
+ *
+ * The colour gate measures regions at rest, at 1440px. That is blind to the one
+ * piece of chrome a reader meets on a phone: the OPENED menu. virtuallyjamaica's
+ * rebuilt panel had no surface at all, so its white links painted onto the photo
+ * hero and were unreadable — and every gate passed, because nothing measured an
+ * opened disclosure (2026-11-12).
+ *
+ * `measureMobileNav` reads both sides (it takes a URL), so the gate is a pure
+ * diff of the two measured facts: did the build paint a panel, is it the right
+ * colour, and does its ink match. Contrast alone is NOT enough — white on
+ * virtuallyjamaica's red hero is 4.57:1, so a WCAG-only check would have passed
+ * the broken menu.
+ *
+ * The same shape covers the header BOX (P4): a source that constrains its
+ * brand/nav row to a centred container is rebuilt as a full-width flex row, so
+ * the logo pins to the viewport edge and the bar stretches on a wide monitor.
+ * `compareChromeGeometry` diffs the measured caps and gutters per viewport.
+ */
 
 import { colorDeltaE, GRADIENT_SURFACE_RE, normalizeCssColor, normalizeCssValue } from './region-colors.ts';
 import type { ForgeChromeGeometry, ForgeFooterBrand, ForgeMobileNav } from './types.ts';

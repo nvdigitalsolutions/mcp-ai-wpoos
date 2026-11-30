@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// html-ids.ts — id uniqueness in the BUILT page.
-//
-// The band wrapper emitted an anchor id the band's own markup already owned, so
-// the page carried `id="wifi"` twice. `querySelector('#wifi')` then resolved to
-// the wrapper — in-page links landed on the band instead of the red panel, and
-// `verify --colors` compared the band's `#ededed` against the source's `#dd3333`
-// panel, reporting a colour drift that did not exist (virtuallyjamaica,
-// 2026-11-12). The wrapper no longer duplicates an id (`lib/anchor.ts`); this is
-// the gate that proves it on the output, for every site.
-//
-// Deliberately NOT a full HTML validator: it reads start tags, ignores comments,
-// and reports only what a browser would resolve ambiguously.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Id uniqueness in the BUILT page.
+ *
+ * The band wrapper emitted an anchor id the band's own markup already owned, so
+ * the page carried `id="wifi"` twice. `querySelector('#wifi')` then resolved to
+ * the wrapper — in-page links landed on the band instead of the red panel, and
+ * `verify --colors` compared the band's `#ededed` against the source's `#dd3333`
+ * panel, reporting a colour drift that did not exist (virtuallyjamaica,
+ * 2026-11-12). The wrapper no longer duplicates an id (`lib/anchor.ts`); this is
+ * the gate that proves it on the output, for every site.
+ *
+ * Deliberately NOT a full HTML validator: it reads start tags, ignores comments,
+ * and reports only what a browser would resolve ambiguously.
+ */
 
 export interface DuplicateId {
 	id: string;

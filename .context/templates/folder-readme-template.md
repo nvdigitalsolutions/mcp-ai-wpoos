@@ -4,7 +4,8 @@
   NV oOS Folder README Template — v1.0 (June 2026)
 
   This template is the canonical shape for every `README.md` that lives in an
-  `includes/**` subdirectory (Base) or `addons/pro/includes/**` subdirectory (Pro).
+  `includes/**` subdirectory (Base), an `addons/pro/includes/**` subdirectory
+  (Pro), or an immediate subdirectory of a package `src/` tree under `lib/`.
 
   Rationale: This file applies Unix theory's "rule of transparency" + "rule of
   representation" at the directory level. Each folder must be able to introduce
@@ -123,5 +124,6 @@ the following canonical context files for the GSD 30% budget:
       neighbors change. Drift between code and this file is a code-review smell.
     - The `bin/check-folder-readmes.php` script will flag missing READMEs and
       missing required sections. Run `composer run docs:check-folder-readmes`
-      before opening a PR if you've added or removed files in `includes/`.
+      (plugin tree) or `composer run docs:check-folder-readmes:lib` (packages)
+      before opening a PR if you've added or removed files in scope.
 -->

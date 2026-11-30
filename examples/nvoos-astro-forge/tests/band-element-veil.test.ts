@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-element-veil.test.ts — a band photo's translucent SCRIM.
-//
-// Flatsome paints a band's photo shade on `.overlay`. Its alpha sits below the
-// solid-fill gate on purpose (that gate keeps a photo scrim from becoming the
-// band's surface), but dropping the layer entirely left every hero unshaded:
-// monicarajiv's source hero computes `rgba(0, 0, 0, 0.5)` and the rebuild
-// computed `rgba(0, 0, 0, 0)` (2026-11-19).
-//
-// The fact is separate from `bg` because the two stack: `bg` is the surface the
-// element paints INSTEAD of its parent's, `veil` a layer OVER that surface.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A band photo's translucent SCRIM.
+ *
+ * Flatsome paints a band's photo shade on `.overlay`. Its alpha sits below the
+ * solid-fill gate on purpose (that gate keeps a photo scrim from becoming the
+ * band's surface), but dropping the layer entirely left every hero unshaded:
+ * monicarajiv's source hero computes `rgba(0, 0, 0, 0.5)` and the rebuild
+ * computed `rgba(0, 0, 0, 0)` (2026-11-19).
+ *
+ * The fact is separate from `bg` because the two stack: `bg` is the surface the
+ * element paints INSTEAD of its parent's, `veil` a layer OVER that surface.
+ */
 
 import { describe, expect, it } from 'vitest';
 

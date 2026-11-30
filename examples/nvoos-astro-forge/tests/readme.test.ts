@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// readme.test.ts — the deploy-branch build report.
-//
-// The README ships on a branch that is force-pushed on every build, so a
-// regression here is a silently-wrong provenance document on a client site.
-// These tests pin the contract: provenance, facts, the do-not-edit warning,
-// the band section (absent when unanalysed), and byte-determinism.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The deploy-branch build report.
+ *
+ * The README ships on a branch that is force-pushed on every build, so a
+ * regression here is a silently-wrong provenance document on a client site.
+ * These tests pin the contract: provenance, facts, the do-not-edit warning,
+ * the band section (absent when unanalysed), and byte-determinism.
+ */
 
 import { describe, expect, it } from 'vitest';
 import { composeSiteReadme } from '../lib/readme.ts';

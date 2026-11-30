@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// design-refresh-diff.test.ts — what a `--design` refresh silently drops.
-//
-// `analyze --design` replaces `profile.design` wholesale, so a fact the run
-// failed to extract is gone with no trace. virtuallyjamaica lost #wifi's anchor
-// and its entire chrome block that way (2026-11-11) and found out from a parity
-// failure later. The report is deliberately a WARNING, not a merge: the same run
-// showed the site's copyright line had genuinely been removed, so re-instating a
-// dropped fact silently would be wrong in the other direction.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview What a `--design` refresh silently drops.
+ *
+ * `analyze --design` replaces `profile.design` wholesale, so a fact the run
+ * failed to extract is gone with no trace. virtuallyjamaica lost #wifi's anchor
+ * and its entire chrome block that way (2026-11-11) and found out from a parity
+ * failure later. The report is deliberately a WARNING, not a merge: the same run
+ * showed the site's copyright line had genuinely been removed, so re-instating a
+ * dropped fact silently would be wrong in the other direction.
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// pixel.test.ts — the pixel gate's verdicts.
-//
-// Two engines, two failure modes: the per-pixel ratio catches localised change,
-// SSIM catches structural change. Thresholds are two-sided (fail and warn), and
-// masks must remove a genuinely dynamic region from BOTH counts.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The pixel gate's verdicts.
+ *
+ * Two engines, two failure modes: the per-pixel ratio catches localised change,
+ * SSIM catches structural change. Thresholds are two-sided (fail and warn), and
+ * masks must remove a genuinely dynamic region from BOTH counts.
+ */
 
 import { describe, expect, it } from 'vitest';
 

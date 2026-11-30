@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// font-audit.test.ts — the browser-free half of the font-survival gate.
-//
-// The live incident (virtuallyjamaica, 2026-11-15): the localizer dropped the
-// et-line @font-face when one encoding 404'd, every icon rendered blank, and
-// no gate noticed because the markup, classes and CSS selectors were intact.
-// The report now names the family; this pins which entries become findings.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The browser-free half of the font-survival gate.
+ *
+ * The live incident (virtuallyjamaica, 2026-11-15): the localizer dropped the
+ * et-line @font-face when one encoding 404'd, every icon rendered blank, and
+ * no gate noticed because the markup, classes and CSS selectors were intact.
+ * The report now names the family; this pins which entries become findings.
+ */
 
 import { describe, expect, it } from 'vitest';
 

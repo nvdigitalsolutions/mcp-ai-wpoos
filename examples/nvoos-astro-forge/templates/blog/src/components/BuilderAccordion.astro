@@ -1,28 +1,29 @@
 ---
 // SPDX-License-Identifier: MIT
-// BuilderAccordion — progressive enhancement for accordion markup that arrives
-// inside a RAW band (`.post-body`).
-//
-// The analyzer reproduces the source's RESTING state by emitting `display:none`
-// for subtrees the source hid (`bandFacts[].hidden`) — a closed accordion panel
-// is one of them. But a closed panel has no CSS-only way back open: the source
-// toggled it with the builder's JS, which a rebuild never ships. The page
-// therefore rendered the widget as a dead list of headings (virtuallyjamaica's
-// features band, 8 panels, one stuck open).
-//
-// This restores the interaction on the markup's own terms — no vendor script,
-// no icon font, no content invented:
-//   - a heading toggles its panel's `.in` class (the class the measured
-//     `:not([class~="in"])` selector tests),
-//   - opening a panel closes its siblings in the same group (the source's
-//     `data-parent` contract),
-//   - `aria-expanded` / `aria-controls` / `role=button` are applied, and Space
-//     toggles like Enter,
-//   - `active-accordion` follows the open state so the CSS `+`/`−` marker
-//     swaps (global.css draws it: the source's `fa-plus` needs Font Awesome,
-//     which a forged site does not ship).
-//
-// No JS: the page keeps the source's resting state (its first panel open).
+/**
+ * @fileoverview Progressive enhancement for accordion markup that arrives inside a RAW band (`.post-body`).
+ *
+ * The analyzer reproduces the source's RESTING state by emitting `display:none`
+ * for subtrees the source hid (`bandFacts[].hidden`) — a closed accordion panel
+ * is one of them. But a closed panel has no CSS-only way back open: the source
+ * toggled it with the builder's JS, which a rebuild never ships. The page
+ * therefore rendered the widget as a dead list of headings (virtuallyjamaica's
+ * features band, 8 panels, one stuck open).
+ *
+ * This restores the interaction on the markup's own terms — no vendor script,
+ * no icon font, no content invented:
+ *   - a heading toggles its panel's `.in` class (the class the measured
+ *     `:not([class~="in"])` selector tests),
+ *   - opening a panel closes its siblings in the same group (the source's
+ *     `data-parent` contract),
+ *   - `aria-expanded` / `aria-controls` / `role=button` are applied, and Space
+ *     toggles like Enter,
+ *   - `active-accordion` follows the open state so the CSS `+`/`−` marker
+ *     swaps (global.css draws it: the source's `fa-plus` needs Font Awesome,
+ *     which a forged site does not ship).
+ *
+ * No JS: the page keeps the source's resting state (its first panel open).
+ */
 ---
 <script>
 	const GROUP = '.post-body .panel-group';

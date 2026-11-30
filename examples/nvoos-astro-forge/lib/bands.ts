@@ -1,35 +1,35 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// bands.ts — vendor-agnostic band (section) detection.
-//
-// WHY: `analyzeSections` in design.ts understands exactly ONE builder —
-// Elementor (`elementor-top-section` / `elementor-column` / `elementor-widget-*`).
-// A site on WPBakery, Divi, Bricks, Gutenberg or plain HTML yields ZERO bands,
-// so the profile loses its design structure: no `design.sections`, nothing for
-// `--geometry` to measure, and the build silently degrades to content-driven.
-// (virtuallyjamaica.com, 2026-11-09: WPBakery + Brando → 0 bands.)
-//
-// HOW: the industry pattern for "support any tech" is a DECLARATIVE fingerprint
-// registry rather than a chain of ifs — the Wappalyzer model (regex patterns
-// kept as data) applied to DOM structure instead of tech detection. Three
-// layers, tried in order, each a pure function of the DOM:
-//
-//   1. ADAPTERS  — a data table: one entry per builder, declaring its band /
-//                  column class patterns and how to read a column width.
-//                  Adding a builder is a row in BUILDER_ADAPTERS (or a
-//                  profile-level override), never a code change.
-//   2. SEMANTIC  — <main>'s element children, then top-level <section> nodes.
-//   3. VISUAL    — VIPS-lite (Cai et al., MSR-TR-2003-79): a child becomes a
-//                  band boundary when it differs from its parent in background
-//                  (colour / image / gradient) or is separated by an <hr>,
-//                  filtered by content density so a wrapper is not mistaken
-//                  for a band.
-//
-// This module is intentionally dependency-light: htmlparser2 only (already a
-// forge dependency), no CSS engine, no Playwright. Stylesheet-derived facts
-// stay in design.ts — here we read inline styles, which is what non-Elementor
-// builders actually emit for band backgrounds.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Vendor-agnostic band (section) detection.
+ *
+ * WHY: `analyzeSections` in design.ts understands exactly ONE builder —
+ * Elementor (`elementor-top-section` / `elementor-column` / `elementor-widget-*`).
+ * A site on WPBakery, Divi, Bricks, Gutenberg or plain HTML yields ZERO bands,
+ * so the profile loses its design structure: no `design.sections`, nothing for
+ * `--geometry` to measure, and the build silently degrades to content-driven.
+ * (virtuallyjamaica.com, 2026-11-09: WPBakery + Brando → 0 bands.)
+ *
+ * HOW: the industry pattern for "support any tech" is a DECLARATIVE fingerprint
+ * registry rather than a chain of ifs — the Wappalyzer model (regex patterns
+ * kept as data) applied to DOM structure instead of tech detection. Three
+ * layers, tried in order, each a pure function of the DOM:
+ *
+ *   1. ADAPTERS  — a data table: one entry per builder, declaring its band /
+ *                  column class patterns and how to read a column width.
+ *                  Adding a builder is a row in BUILDER_ADAPTERS (or a
+ *                  profile-level override), never a code change.
+ *   2. SEMANTIC  — <main>'s element children, then top-level <section> nodes.
+ *   3. VISUAL    — VIPS-lite (Cai et al., MSR-TR-2003-79): a child becomes a
+ *                  band boundary when it differs from its parent in background
+ *                  (colour / image / gradient) or is separated by an <hr>,
+ *                  filtered by content density so a wrapper is not mistaken
+ *                  for a band.
+ *
+ * This module is intentionally dependency-light: htmlparser2 only (already a
+ * forge dependency), no CSS engine, no Playwright. Stylesheet-derived facts
+ * stay in design.ts — here we read inline styles, which is what non-Elementor
+ * builders actually emit for band backgrounds.
+ */
 
 import { DomHandler, Parser } from 'htmlparser2';
 

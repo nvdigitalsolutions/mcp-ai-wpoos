@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by WordPress APIs. Each adapter wraps one WordPress subsystem behind a framework-agnostic contract.
+Concrete implementations of the domain interfaces from `nvoos/core`, backed by WordPress APIs. Each adapter wraps one WordPress subsystem behind a framework-agnostic contract.
 
 ## Tier
 
 | | |
 |---|---|
 | **Distribution** | `nvoos/wordpress-adapter` Composer package |
-| **PHP target** | 7.4+ |
+| **PHP target** | 8.2+ |
 | **Dependencies** | `nvoos/core`, WordPress core |
 
 ## Public Surface
@@ -25,6 +25,13 @@ Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by
 | `QueueClient` | `QueueClientInterface` | Action Scheduler (primary), WP-Cron (fallback) |
 | `EventDispatcher` | `EventDispatcherInterface` | `do_action`/`apply_filters` with PSR-14 bridge |
 
+## Inputs / Outputs / Neighbors
+
+- **Reads from:** WordPress options, transients, posts, metadata, terms, users, and Action Scheduler state.
+- **Writes to:** posts, options, transients, attachments, mail, and queued actions — the adapter is the only layer allowed to touch these.
+- **Upstream callers:** `includes/bootstrap/oos-bridge.php` wires these into the core engine.
+- **Downstream collaborators:** `nvoos/core` domain contracts only; no adapter calls another adapter.
+
 ## Conventions
 
 - One adapter per file, one WordPress subsystem per adapter.
@@ -34,17 +41,19 @@ Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by
 
 ## Tests
 
+The package has no local suite; the adapter contract tests live in the plugin
+suite and run from the repository root:
+
 ```bash
 vendor/bin/phpunit tests/test-wp-options-store.php
 vendor/bin/phpunit tests/test-wp-http-client.php
-vendor/bin/phpunit tests/test-wp-content-store.php
 ```
 
 ## Also Load
 
-- [`lib/core/src/Domain/Contract/`](../../core/src/Domain/Contract/) — the interfaces these implement
-- [`lib/core/src/Domain/Entity/`](../../core/src/Domain/Entity/) — value objects returned by these adapters
-- [`includes/bootstrap/oos-bridge.php`](../../../includes/bootstrap/oos-bridge.php) — DI wiring that instantiates these adapters
+- [`lib/core/src/Domain/Contract/`](../../../core/src/Domain/Contract/) — the interfaces these implement
+- [`lib/core/src/Domain/Entity/`](../../../core/src/Domain/Entity/) — value objects returned by these adapters
+- [`includes/bootstrap/oos-bridge.php`](../../../../includes/bootstrap/oos-bridge.php) — DI wiring that instantiates these adapters
 
 > **Monorepo sync:** This directory is synced to `nvdigitalsolutions/nvoos-wordpress-adapter` via `.github/workflows/sync-nvoos-wordpress-adapter.yml` on push to `main` or `alpha-working`.
 

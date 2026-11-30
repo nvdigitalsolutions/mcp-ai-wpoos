@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// wireframes.ts — per-page wireframe extraction (Proposal 115 §3/§4).
-//
-// For every path the source exposes but the REST collections do not cover:
-//   - fetch the rendered page (bounded, polite — jayainc throttles);
-//   - 200 → sanitize → classify → semantic sections + responsive enrichment;
-//   - 404/timeout → a placeholder CTA section naming the content it expects
-//     (the content-first-wireframe pattern — the page ships, the structure
-//     survives, and the client sees exactly what to rebuild in WordPress).
-// Output is the profile's wireframe block — escaped text + media refs only,
-// never source markup (the 114 contract). semantic.ts is consumed, not
-// modified (composition over modification).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Per-page wireframe extraction (Proposal 115 §3/§4).
+ *
+ * For every path the source exposes but the REST collections do not cover:
+ *   - fetch the rendered page (bounded, polite — jayainc throttles);
+ *   - 200 → sanitize → classify → semantic sections + responsive enrichment;
+ *   - 404/timeout → a placeholder CTA section naming the content it expects
+ *     (the content-first-wireframe pattern — the page ships, the structure
+ *     survives, and the client sees exactly what to rebuild in WordPress).
+ * Output is the profile's wireframe block — escaped text + media refs only,
+ * never source markup (the 114 contract). semantic.ts is consumed, not
+ * modified (composition over modification).
+ */
 
 import { sanitizeHtml } from './sanitize.ts';
 import { classifyHtml, type SemanticSection } from './semantic.ts';

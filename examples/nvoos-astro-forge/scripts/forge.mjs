@@ -1,35 +1,34 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forge.mjs — the Forge CLI (Proposal 096; commander + @clack/prompts since
-// Proposal 104 §4.3).
-//
-//   node scripts/forge.mjs analyze <url> [--write <site.json>]
-//   node scripts/forge.mjs [forge] <site.json|name> --target <dir> [--check]
-//   node scripts/forge.mjs site add|remove|list|use …
-//   node scripts/forge.mjs vault set|delete|list …
-//   node scripts/forge.mjs deploy <site.json|name> --target <dir> --to <mode>
-//     [--mirror-repo owner/repo --site-branch site/<name>]  (velocity shared mirror — branch per site)
-//   node scripts/forge.mjs wizard <url> --target <dir> [--preset …] [--build]
-//
-// `analyze` performs the polite discovery pass (site_analyze). The scaffold
-// command (bare or the explicit `forge` word) materializes the Astro project
-// from an operator-written SiteProfile (by file path, or by name when
-// registered via `site add`). `deploy` scaffolds if needed, emits the deploy
-// pipeline (Phase 3.3), creates a PRIVATE repo by default, and pushes the
-// source with per-invocation auth (GITHUB_TOKEN env or the vault entry
-// `github` — never persisted, always masked in output).
-//
-// `wizard` gains `--preset blog|storefront|minimal` (104 §4.3); without it
-// the preset is suggested from the site_analyze report — interactively via
-// @clack/prompts on a TTY, deterministically (suggestPreset) otherwise, so
-// CI/e2e runs stay non-interactive.
-//
-// This file is PLAIN JavaScript — `.mjs` gets NO type stripping: `import
-// type` and inline `type` specifiers are syntax errors here.
-//
-// Requires Node >= 22.6 (native TypeScript type stripping).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The Forge CLI (Proposal 096; commander + @clack/prompts since Proposal 104 §4.3).
+ *
+ *   node scripts/forge.mjs analyze <url> [--write <site.json>]
+ *   node scripts/forge.mjs [forge] <site.json|name> --target <dir> [--check]
+ *   node scripts/forge.mjs site add|remove|list|use …
+ *   node scripts/forge.mjs vault set|delete|list …
+ *   node scripts/forge.mjs deploy <site.json|name> --target <dir> --to <mode>
+ *     [--mirror-repo owner/repo --site-branch site/<name>]  (velocity shared mirror — branch per site)
+ *   node scripts/forge.mjs wizard <url> --target <dir> [--preset …] [--build]
+ *
+ * `analyze` performs the polite discovery pass (site_analyze). The scaffold
+ * command (bare or the explicit `forge` word) materializes the Astro project
+ * from an operator-written SiteProfile (by file path, or by name when
+ * registered via `site add`). `deploy` scaffolds if needed, emits the deploy
+ * pipeline (Phase 3.3), creates a PRIVATE repo by default, and pushes the
+ * source with per-invocation auth (GITHUB_TOKEN env or the vault entry
+ * `github` — never persisted, always masked in output).
+ *
+ * `wizard` gains `--preset blog|storefront|minimal` (104 §4.3); without it
+ * the preset is suggested from the site_analyze report — interactively via
+ * @clack/prompts on a TTY, deterministically (suggestPreset) otherwise, so
+ * CI/e2e runs stay non-interactive.
+ *
+ * This file is PLAIN JavaScript — `.mjs` gets NO type stripping: `import
+ * type` and inline `type` specifiers are syntax errors here.
+ *
+ * Requires Node >= 22.6 (native TypeScript type stripping).
+ */
 
 import { readFile, readdir, mkdir, stat, writeFile } from 'node:fs/promises';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -45,6 +44,12 @@ import { auditBands, formatBandReport } from '../lib/band-audit.ts';
 import { compareBuildIdentity, parseBuildMarker } from '../lib/build-identity.ts';
 import { countAnimations, diffAnimations, measureAnimations, planAnimationRebuild } from '../lib/animations.ts';
 import { auditClassCoverage } from '../lib/class-audit.ts';
+import { auditA11yPages, fetchAuditPages, parseSitemapUrls } from '../lib/a11y-audit.ts';
+import { assertSafeHttpUrl } from '../lib/ssrf.ts';
+import { composeReport } from '../lib/composition.ts';
+import { auditRendered } from '../lib/rendered-audit.ts';
+import { applyInkRepairs, planInkRepairs } from '../lib/ink-fix.ts';
+import { detectLocalModel, extractFromHtml, llmFindings, reviewContent, reviewWithLocalModel } from '../lib/content-review.ts';
 import { isMaterializedContent, resolveContentDir, resolveMediaDir } from '../lib/content-source.ts';
 import { computeLock, describeLock, isLocked, lockDrift, readLock, removeLock, writeLock } from '../lib/lock.ts';
 import { DEPLOY_RUNTIMES, emitDeployConfig, resolveRuntime, resolveSiteUrl } from '../lib/deploy-config.ts';
@@ -2274,6 +2279,103 @@ async function collectDistCss( target ) {
 }
 
 /**
+ * Every built HTML page, dist-relative. Static output lives under `dist/`,
+ * server output under `dist/client/`; the deeper root wins so a server build is
+ * never scanned twice. The a11y gate is the only consumer that needs the whole
+ * set — the band gates deliberately read the front page alone.
+ */
+async function collectDistPages( target ) {
+	const clientRoot = join( target, 'dist', 'client' );
+	const root = existsSync( clientRoot ) ? clientRoot : join( target, 'dist' );
+	const pages = [];
+	async function walk( dir ) {
+		let entries;
+		try {
+			entries = await readdir( dir, { withFileTypes: true } );
+		} catch {
+			return;
+		}
+		for ( const entry of entries ) {
+			if ( entry.isDirectory() ) {
+				// Pagefind writes its index as HTML-ish fragments under `pagefind/`;
+				// those are not pages and would fail every landmark rule.
+				if ( entry.name === 'node_modules' || entry.name === 'pagefind' || entry.name === '_astro' ) {
+					continue;
+				}
+				await walk( join( dir, entry.name ) );
+				continue;
+			}
+			if ( ! /\.html?$/i.test( entry.name ) ) {
+				continue;
+			}
+			const absolute = join( dir, entry.name );
+			pages.push( {
+				path: absolute.slice( root.length ).replace( /\\/g, '/' ),
+				html: await readFile( absolute, 'utf8' ),
+			} );
+		}
+	}
+	await walk( root );
+	return pages.sort( ( a, b ) => a.path.localeCompare( b.path ) );
+}
+
+/**
+ * The RENDERED pages for the a11y gate: `--a11y-url` plus whatever
+ * `--a11y-sitemap` yields.
+ *
+ * A managed site is `output: 'server'`, so its routes are not on disk to scan.
+ * `--a11y-sitemap` accepts a local path or an http(s) URL; a sitemap INDEX is
+ * NOT recursed — pass each child sitemap — and the crawl is capped, skips
+ * query-string URLs and refuses authenticated or destructive paths, which is
+ * how pa11y-ci-style sweeps stay bounded and safe.
+ */
+async function collectA11yUrlPages( options ) {
+	const urls = Array.isArray( options.a11yUrl ) ? [ ...options.a11yUrl ] : [];
+	const failures = [];
+	const timeoutMs = Number( options.a11yTimeout ?? 15000 );
+	const source = options.a11ySitemap;
+
+	if ( source ) {
+		try {
+			const remote = /^https?:\/\//i.test( String( source ) );
+			const xml = remote
+				? await ( async () => {
+						const safe = assertSafeHttpUrl( String( source ), { allowLoopback: options.a11yAllowPrivate === true } );
+						const response = await fetch( safe.toString(), {
+							headers: { accept: 'application/xml,text/xml,*/*' },
+							signal: AbortSignal.timeout( timeoutMs ),
+						} );
+						if ( ! response.ok ) {
+							throw new Error( `HTTP ${ response.status }` );
+						}
+						return response.text();
+				  } )()
+				: await readFile( String( source ), 'utf8' );
+			urls.push(
+				...parseSitemapUrls( xml, {
+					origin: remote ? String( source ) : undefined,
+					limit: Number( options.a11yUrlLimit ?? 50 ),
+					crawlableOnly: true,
+				} )
+			);
+		} catch ( error ) {
+			failures.push( { url: String( source ), reason: `sitemap unreadable — ${ error?.message ?? error }` } );
+		}
+	}
+
+	if ( urls.length === 0 ) {
+		return { pages: [], failures };
+	}
+
+	const fetched = await fetchAuditPages( urls, {
+		allowLoopback: options.a11yAllowPrivate === true,
+		timeoutMs,
+		concurrency: Number( options.a11yConcurrency ?? 4 ),
+	} );
+	return { pages: fetched.pages, failures: [ ...failures, ...fetched.failures ] };
+}
+
+/**
  * Proposal 139 — the localizer's URL -> local-path map, when the build left
  * one. Absent (mirror/proxy mode, or localization disabled) means band flow
  * compares the raw URLs exactly as before.
@@ -2874,7 +2976,12 @@ async function runVerify( profileRef, options ) {
 	const bands = renderableBands( profile.design );
 	const positional =
 		profile.design?.bandSource === 'outline' || ( profile.design?.sections?.length ?? 0 ) === 0;
-	if ( indexHtml ) {
+	// A hand-designed front page has no measured outline to match: the forge
+	// replaces the very bands the gate would compare against, so every band past
+	// the hero reads as dropped and a correct build fails (eca.directory,
+	// 2026-11-29). The profile opts out explicitly rather than faking an outline.
+	const bandParity = profile.design?.bandParity !== false;
+	if ( indexHtml && bandParity ) {
 		const localizedMedia = await readLocalizedMedia( options.target );
 		const flow = verifyBandFlow( bands, indexHtml, localizedMedia );
 		if ( flow.dropped.length === 0 && flow.mismatched.length === 0 ) {
@@ -2935,6 +3042,10 @@ async function runVerify( profileRef, options ) {
 				record( 'bands', options.bandsWarn === true ? 'warn' : 'fail', `${ audit.summary.fail } of ${ audit.bands.length } band(s) failed` );
 			}
 		}
+	} else if ( indexHtml ) {
+		console.log( '\u2026 Band parity: skipped (design.bandParity is false — the front page is hand-designed).' );
+		record( 'band flow', 'skip', 'hand-designed front page' );
+		record( 'bands', 'skip', 'hand-designed front page' );
 	}
 	// Class coverage (report-only): every class name the rebuilt bands carry that
 	// no stylesheet rule reaches — the inert-class inventory. The sanitizer keeps
@@ -3031,6 +3142,111 @@ async function runVerify( profileRef, options ) {
 				broken.length > 0 ? 'fail' : 'warn',
 				`${ duplicates.length } duplicate id(s), ${ broken.length } targeted`
 			);
+		}
+	}
+	// Page structure (a11y, 2026-11-30): the landmark, heading-order and
+	// image-alt pass, over EVERY built page. It was a throwaway script in `tmp/`
+	// for the eca.directory round, which meant the lesson never left that site and
+	// any page not on the hand-written list was never checked. Browser-free, so it
+	// belongs in `--minimal` — but ADVISORY by default: the fleet predates the
+	// contract, and a warning that a reader can act on beats a release blocked by
+		// a page nobody has had a chance to fix yet. `--strict-a11y` promotes it.
+	if ( options.a11y !== false ) {
+		const distPages = await collectDistPages( options.target );
+		// A managed build keeps almost nothing on disk, so the operator can point
+		// the same audit at RENDERED pages (`--a11y-url`, `--a11y-sitemap`). Those
+		// win on a path collision: they are what a visitor actually receives.
+		const rendered = await collectA11yUrlPages( options );
+		const byPath = new Map( distPages.map( ( page ) => [ page.path, page ] ) );
+		for ( const page of rendered.pages ) {
+			byPath.set( page.path, page );
+		}
+		const pages = [ ...byPath.values() ].sort( ( a, b ) => a.path.localeCompare( b.path ) );
+		// `output: 'server'` emits dist/server and prerenders only the handful of
+		// routes the scaffold opted in (scaffold.ts §ssr). The pages below are
+		// therefore a SHELL SET on a managed site, and a green line must say so —
+		// unless the operator supplied the rendered URLs.
+		const serverRendered =
+			existsSync( join( options.target, 'dist', 'server' ) ) && rendered.pages.length === 0;
+		if ( pages.length === 0 ) {
+			record(
+				'page structure',
+				'skip',
+				rendered.failures.length > 0
+					? `${ rendered.failures.length } URL(s) could not be fetched`
+					: 'no built HTML found'
+			);
+		} else {
+			const audit = auditA11yPages( pages, {
+				serverRendered,
+				fromUrls: rendered.pages.length,
+				failures: rendered.failures,
+			} );
+			const reportPath = options.a11yJson ?? join( options.target, 'verify-artifacts', 'a11y-pages.json' );
+			try {
+				await mkdir( join( options.target, 'verify-artifacts' ), { recursive: true } );
+				await writeFile( reportPath, `${ JSON.stringify( audit, null, 2 ) }\n`, 'utf8' );
+			} catch ( error ) {
+				console.warn( `\u26a0 Page structure: could not write ${ reportPath } (${ error?.message ?? error }).` );
+			}
+			const limit = Number( options.a11yLimit ?? 12 );
+			// An unreachable URL is an operational problem, not an accessibility
+			// defect — report it, never fail the gate on it. A run that treats a 502
+			// as a broken page teaches people to switch the gate off.
+			if ( rendered.failures.length > 0 ) {
+				console.warn( `\u26a0 Page structure: ${ rendered.failures.length } URL(s) could not be audited.` );
+				for ( const failure of rendered.failures.slice( 0, 5 ) ) {
+					console.warn( `  ${ failure.url } \u2014 ${ failure.reason }` );
+				}
+				if ( rendered.failures.length > 5 ) {
+					console.log( `  \u2026 ${ rendered.failures.length - 5 } more; see ${ reportPath }` );
+				}
+			}
+			// Precedence: `--strict-a11y` (the flag CI can see) → the site's own
+			// `verify.gates["page structure"]` → advisory. A profile opts IN; the
+			// flag can do either, which is the escape hatch a reviewer reads in the
+			// pipeline file rather than in a data file.
+			const resolution = resolveGateMode(
+				'page structure',
+				profile.verify,
+				{},
+				options.strictA11y === true ? 'gate' : undefined
+			);
+			const blocking = resolution.mode === 'gate';
+			const provenance = gateNote( resolution );
+			for ( const line of audit.errors.slice( 0, limit ) ) {
+				console.warn( `${ blocking ? '\u2717' : '\u26a0' } ${ line }` );
+			}
+			if ( audit.errors.length > limit ) {
+				console.log( `  \u2026 ${ audit.errors.length - limit } more error(s); see ${ reportPath }` );
+			}
+			if ( audit.summary.pass ) {
+				console.log(
+					`\u2713 Page structure: ${ audit.summary.pages } page(s)${ rendered.pages.length > 0 ? ` (${ rendered.pages.length } rendered)` : '' } \u2014 one main landmark, no heading gaps, every image described.`
+				);
+				if ( serverRendered ) {
+					console.log(
+						'  \u26a0 Server-rendered build: only PRERENDERED documents were audited. Astro 7 stops prerendering getStaticPaths pages in server mode, so the on-demand routes — most of a managed site — are NOT covered by this gate.'
+					);
+				}
+				if ( audit.warnings.length > 0 ) {
+					console.log( `  \u26a0 ${ audit.warnings.length } advisory note(s); see ${ reportPath }` );
+				}
+				record(
+					'page structure',
+					'pass',
+					`${ audit.summary.pages } page(s)${ serverRendered ? ' (prerendered only)' : '' }`
+				);
+			} else {
+				if ( blocking ) {
+					process.exitCode = 1;
+				}
+				record(
+					'page structure',
+					blocking ? 'fail' : 'warn',
+					`${ audit.summary.errors } defect(s) across ${ audit.summary.pages } page(s)${ blocking ? provenance : ` \u00b7 advisory (pass --strict-a11y to block)${ provenance ? ` \u00b7 ${ provenance }` : '' }` }`
+				);
+			}
 		}
 	}
 	// Route keys (2026-11-22): a duplicate URL is INVISIBLE after a build — the
@@ -3391,7 +3607,10 @@ function readBuiltStyles( target ) {
 		console.warn( '\u26a0 Text parity: no baseline on the profile — run `analyze <url> --design --text --write <profile>`.' );
 		record( 'text parity', 'skip', 'no baseline (analyze --text)' );
 	}
-	if ( options.text && indexHtml && profile.text ) {
+	if ( options.text && indexHtml && profile.text && ! bandParity ) {
+		console.log( '  text parity: skipped \u2014 design.bandParity is false (hand-designed front page).' );
+		record( 'text parity', 'skip', 'hand-designed front page' );
+	} else if ( options.text && indexHtml && profile.text ) {
 		const textOptions = {
 			shingleSize: Number( options.textShingle ?? 3 ),
 			passAt: Number( options.textPass ?? 0.9 ),
@@ -3485,7 +3704,10 @@ function readBuiltStyles( target ) {
 			record( 'box geometry', 'na', 'no addressable band ids (outline-only site)' );
 		}
 	}
-	if ( geometryRequested && profile.geometry && ! ( await browserAvailable() ) ) {
+	if ( geometryRequested && profile.geometry && ! bandParity ) {
+		console.log( '  box geometry: skipped \u2014 design.bandParity is false (hand-designed front page).' );
+		record( 'box geometry', 'skip', 'hand-designed front page' );
+	} else if ( geometryRequested && profile.geometry && ! ( await browserAvailable() ) ) {
 		console.warn( '\u26a0 Box geometry: skipped \u2014 Playwright/Chromium is not available in this environment.' );
 		record( 'box geometry', 'skip', 'browser unavailable' );
 	} else if ( geometryRequested && profile.geometry ) {
@@ -3560,7 +3782,10 @@ function readBuiltStyles( target ) {
 			// a pixel-perfect build and buried the real signal.
 			const runsPageBands =
 				profile.pageBands && options.pages !== false && options.bands !== false;
-			if ( runsPageBands ) {
+			if ( profile.pageBands && ! bandParity ) {
+				console.log( '  page bands: skipped \u2014 design.bandParity is false (hand-designed front page).' );
+				record( 'page bands', 'skip', 'hand-designed front page' );
+			} else if ( runsPageBands ) {
 				const pageBandsPolicy = resolveGateMode( 'page bands', profile.verify );
 				// Pages the ECA preset REBUILDS as data views (a day timetable, a stage
 				// list). The source's band ids do not exist in the build because the
@@ -4702,6 +4927,394 @@ async function runCompare( profileRef, options ) {
 // -- program -----------------------------------------------------------------
 
 const pkg = JSON.parse( await readFile( new URL( '../package.json', import.meta.url ), 'utf8' ) );
+/**
+ * `forge compose` (Proposal 172) \u2014 the composition + brand contract gate.
+ *
+ * Deliberately separate from `verify`: `verify` scores PARITY against the source,
+ * while this scores whether the rebuild is well-composed and brand-complete. A
+ * site can score 100% parity and still ship stacked panels, flush copy, 300px of
+ * dead space and a token document with no accent role.
+ */
+async function runCompose( profileRef, options ) {
+	const profile = await loadProfile( profileRef );
+	const root = resolve( options.target );
+	const client = join( root, 'dist', 'client' );
+	if ( ! existsSync( client ) ) {
+		console.error( `No built site at ${ client } \u2014 run the build first.` );
+		process.exit( 1 );
+	}
+
+	const dtcgPath = [ join( root, 'public', 'tokens.dtcg.json' ), join( client, 'tokens.dtcg.json' ) ].find( ( candidate ) =>
+		existsSync( candidate )
+	);
+	let dtcg;
+	if ( dtcgPath ) {
+		try {
+			dtcg = JSON.parse( readFileSync( dtcgPath, 'utf8' ) );
+		} catch ( error ) {
+			console.error( `Cannot parse ${ dtcgPath }: ${ error.message }` );
+			process.exit( 1 );
+		}
+	} else {
+		console.warn( '! no tokens.dtcg.json \u2014 skipping the token-contract check (the brand layer is missing entirely).' );
+	}
+
+	const documents = [];
+	const walk = ( current ) => {
+		let entries = [];
+		try {
+			entries = readdirSync( current, { withFileTypes: true } );
+		} catch {
+			return;
+		}
+		for ( const entry of entries ) {
+			const full = join( current, entry.name );
+			if ( entry.isDirectory() ) {
+				walk( full );
+			} else if ( entry.isFile() && entry.name.endsWith( '.html' ) ) {
+				documents.push( { file: full.split( /[\\/]/ ).slice( -2 ).join( '/' ), html: readFileSync( full, 'utf8' ) } );
+			}
+		}
+	};
+	walk( client );
+
+	const base = composeReport( { profile, dtcg, documents } );
+	let findings = base.findings;
+	let measured;
+	if ( options.rendered ) {
+		measured = await withRenderedPage( options, client, measureRendered );
+		findings = findings.concat( auditRendered( measured ) );
+	}
+
+	// `--fix` closes the loop the rendered audit opened: it can see the surface an
+	// element actually paints on, so it can propose the ink the scaffold was never
+	// able to derive. Written as a PROFILE PIN, never into generated output.
+	let repairs = [];
+	if ( options.fix || options.fixDryRun ) {
+		if ( ! measured ) {
+			console.error( '--fix needs --rendered (the surfaces are a browser measurement).' );
+			process.exit( 1 );
+		}
+		const designTokens = /** @type {{ ink?: string } | undefined} */ ( profile.design?.tokens );
+		repairs = planInkRepairs( measured.contrast, typeof designTokens?.ink === 'string' ? designTokens.ink : undefined );
+		for ( const repair of repairs ) {
+			console.log(
+				`  fix  ${ repair.band }/${ repair.role }: ${ repair.from } -> ${ repair.to } (${ repair.ratio.toFixed( 2 ) }:1 on ${ repair.background })`
+			);
+		}
+		if ( repairs.length > 0 && ! options.fixDryRun ) {
+			const profilePath = resolve( profileRef );
+			if ( ! existsSync( profilePath ) ) {
+				console.error( '--fix needs the profile PATH (not a registered site name) so it can write.' );
+				process.exit( 1 );
+			}
+			const { profile: patched, pins } = applyInkRepairs( profile, repairs );
+			await writeFile( profilePath, JSON.stringify( patched, null, '\t' ) + '\n' );
+			console.log( `  wrote ${ pins.length } ink pin(s) to ${ profilePath } — rebuild and re-run to confirm.` );
+		}
+	}
+	const errors = findings.filter( ( finding ) => finding.severity === 'error' );
+	const report = {
+		ok: errors.length === 0,
+		findings,
+		repairs,
+		stats: {
+			...base.stats,
+			errors: errors.length,
+			warnings: findings.length - errors.length,
+			repairs: repairs.length,
+			...( measured
+				? { rendered: { bands: measured.bands.length, contrastSamples: measured.contrast.length, stylesheets: measured.stylesheets.sheets } }
+				: {} ),
+		},
+	};
+	const reportPath = options.report ?? join( root, 'verify-artifacts', 'composition.json' );
+	await mkdir( dirname( reportPath ), { recursive: true } );
+	await writeFile( reportPath, JSON.stringify( report, null, 2 ) + '\n' );
+
+	if ( options.json ) {
+		console.log( JSON.stringify( report, null, 2 ) );
+	} else {
+		const mark = report.ok ? '\u2713' : '\u2717';
+		console.log(
+			`${ mark } composition: ${ report.stats.bands } bands, ${ report.stats.documents } documents \u2014 ${ report.stats.errors } error(s), ${ report.stats.warnings } warning(s)`
+		);
+		for ( const finding of report.findings ) {
+			const label = finding.severity === 'error' ? 'error' : 'warn ';
+			console.log( `  ${ label } ${ finding.code } [${ finding.subject }] ${ finding.message }` );
+		}
+		console.log( `  report: ${ reportPath }` );
+	}
+
+	if ( report.stats.errors > 0 || ( options.strict && report.stats.warnings > 0 ) ) {
+		process.exitCode = 1;
+	}
+}
+
+/**
+ * Boot a built target (or use an explicit URL) and hand a page to `fn`.
+ *
+ * The wait is deliberate: `--forge-ink` is defined by the token block at the top
+ * of the template stylesheet, so polling for it is the cheapest proof that the
+ * EXTERNAL bundle applied. Measuring before that is how a correct rule reads as
+ * `flow-start` (the 2026-11-29 false alarm).
+ */
+async function withRenderedPage( options, client, fn ) {
+	const chromium = await loadChromium();
+	let server;
+	let url = options.url;
+	if ( ! url ) {
+		const served = await serveDir( client );
+		server = served.server;
+		url = served.url;
+	}
+	const browser = await chromium.launch();
+	try {
+		const page = await browser.newPage( { viewport: { width: 1440, height: 900 } } );
+		// `networkidle` is the wrong wait: a third-party widget (Turnstile, an
+		// analytics beacon) holds a connection open and the navigation never settles.
+		// Wait for `load`, then for the token block — which is the actual condition
+		// the audit depends on. A slow beacon must not fail the run.
+		await page.goto( url, { waitUntil: 'load', timeout: 45000 } ).catch( () => {} );
+		await page
+			.waitForFunction( () => getComputedStyle( document.documentElement ).getPropertyValue( '--forge-ink' ).trim() !== '', null, {
+				timeout: 15000,
+			} )
+			.catch( () => {} );
+		return await fn( page, url );
+	} finally {
+		await browser.close();
+		if ( server ) {
+			server.close();
+		}
+	}
+}
+
+/** The three in-page readings the rendered audit needs. */
+async function measureRendered( page ) {
+	const stylesheets = await page.evaluate( () => ( {
+		sheets: document.styleSheets.length,
+		forgeInk: getComputedStyle( document.documentElement ).getPropertyValue( '--forge-ink' ).trim(),
+		links: document.querySelectorAll( 'link[rel="stylesheet"]' ).length,
+	} ) );
+
+	const bands = await page.evaluate( () =>
+		Array.from( document.querySelectorAll( '[data-section-id]' ) ).map( ( element ) => {
+			const box = element.getBoundingClientRect();
+			const child = element.firstElementChild ? element.firstElementChild.getBoundingClientRect() : box;
+			return {
+				id: element.getAttribute( 'data-section-id' ),
+				height: box.height,
+				topGap: child.top - box.top,
+				bottomGap: box.bottom - child.bottom,
+			};
+		} )
+	);
+
+	// Each text element judged against the background it ACTUALLY paints over.
+	// `bandSurface()` cannot answer this: the same grey is 4.10:1 on white and
+	// 1.75:1 on a dark card, which is why the band-type guard had to stay
+	// conservative.
+	const contrast = await page.evaluate( () => {
+		const parse = ( value ) => {
+			const match = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec( value || '' );
+			return match ? [ +match[ 1 ], +match[ 2 ], +match[ 3 ], match[ 4 ] === undefined ? 1 : +match[ 4 ] ] : null;
+		};
+		const toHex = ( channels ) =>
+			'#' +
+			channels
+				.slice( 0, 3 )
+				.map( ( channel ) => Math.round( channel ).toString( 16 ).padStart( 2, '0' ) )
+				.join( '' );
+		const effectiveBackground = ( element ) => {
+			let node = element;
+			while ( node ) {
+				const style = getComputedStyle( node );
+				const painted = parse( style.backgroundColor );
+				if ( painted && painted[ 3 ] >= 0.95 ) {
+					return { channels: painted, photo: false };
+				}
+				// An image BEFORE a solid means the text sits on a photo: the ratio is
+				// unknowable from computed styles, so the sample is marked and skipped.
+				if ( style.backgroundImage && style.backgroundImage !== 'none' ) {
+					return { channels: [ 255, 255, 255, 1 ], photo: true };
+				}
+				node = node.parentElement;
+			}
+			return { channels: [ 255, 255, 255, 1 ], photo: false };
+		};
+		const out = [];
+		const selector =
+			'[data-section-id] p, [data-section-id] li, [data-section-id] h1, [data-section-id] h2, [data-section-id] h3, [data-section-id] h4, [data-section-id] a, [data-section-id] span';
+		for ( const element of document.querySelectorAll( selector ) ) {
+			const text = ( element.textContent || '' ).trim();
+			if ( ! text || element.children.length > 1 ) {
+				continue;
+			}
+			const style = getComputedStyle( element );
+			if ( style.visibility === 'hidden' || style.display === 'none' || parseFloat( style.opacity ) === 0 ) {
+				continue;
+			}
+			const rect = element.getBoundingClientRect();
+			if ( rect.width < 2 || rect.height < 2 ) {
+				continue;
+			}
+			const foreground = parse( style.color );
+			if ( ! foreground ) {
+				continue;
+			}
+			const band = element.closest( '[data-section-id]' );
+			const surface = effectiveBackground( element );
+			out.push( {
+				band: band ? band.getAttribute( 'data-section-id' ) : '?',
+				tag: element.tagName.toLowerCase(),
+				text: text.slice( 0, 40 ),
+				color: toHex( foreground ),
+				background: toHex( surface.channels ),
+				sizePx: parseFloat( style.fontSize ) || 16,
+				weight: parseInt( style.fontWeight, 10 ) || 400,
+				className: typeof element.className === 'string' ? element.className : '',
+				...( surface.photo ? { photo: true } : {} ),
+			} );
+			if ( out.length >= 400 ) {
+				break;
+			}
+		}
+		return out;
+	} );
+
+	return { stylesheets, bands, contrast };
+}
+
+/**
+ * `forge content-review` (Proposal 172 §5, Phase 4) — a NON-BLOCKING content pass.
+ *
+ * Deterministic metrics (title/meta length, heading outline, sentence length,
+ * Flesch Reading Ease, word count, CTA presence) are the part a `--strict` run
+ * may fail on. A local model (Ollama / LM Studio) adds editorial notes that are
+ * advisory even under `--strict` unless `--strict-llm` is passed.
+ */
+async function runContentReview( profileRef, options ) {
+	await loadProfile( profileRef );
+	if ( ! options.url && ! options.target && ! options.fromHtml ) {
+		console.error( 'Pass --target <dir> (a built project), --url <url> (a live site) or --from-html <file>.' );
+		process.exit( 1 );
+	}
+	const root = resolve( options.target ?? process.cwd() );
+	const client = join( root, 'dist', 'client' );
+	if ( ! options.url && ! options.fromHtml && ! existsSync( client ) ) {
+		console.error( `No built site at ${ client } — run the build first, or pass --url.` );
+		process.exit( 1 );
+	}
+
+	const doc = options.fromHtml
+		? await ( async () => {
+				const file = resolve( options.fromHtml );
+				if ( ! existsSync( file ) ) {
+					console.error( `Cannot read ${ file }.` );
+					process.exit( 1 );
+				}
+				// Static path: no browser, so the weekly pass runs anywhere. A forged
+				// site is statically built, so the served HTML IS the page.
+				return { ...extractFromHtml( await readFile( file, 'utf8' ) ), url: options.url ?? file };
+		  } )()
+		: await withRenderedPage( options, client, async ( page, url ) => {
+				const extracted = await page.evaluate( () => {
+			const text = ( element ) => ( element && element.textContent ? element.textContent.trim() : '' );
+			const main = document.querySelector( 'main' ) || document.body;
+			const ctaPattern = /contact|enquir|get started|learn more|book|request|quote|send|subscribe|buy|shop|call/i;
+			const controls = Array.from( document.querySelectorAll( 'a, button' ) ).filter( ( element ) =>
+				ctaPattern.test( text( element ) )
+			);
+			return {
+				title: document.title || '',
+				metaDescription: ( document.querySelector( 'meta[name=description]' ) || {} ).content || '',
+				h1: Array.from( document.querySelectorAll( 'h1' ) ).map( text ).filter( Boolean ),
+				headings: Array.from( document.querySelectorAll( 'h1, h2, h3, h4, h5, h6' ) )
+					.map( ( element ) => ( { level: Number( element.tagName.charAt( 1 ) ), text: text( element ) } ) )
+					.filter( ( heading ) => heading.text ),
+				text: ( main.innerText || '' ).replace( /\s+/g, ' ' ).trim(),
+				ctaCount: controls.length,
+			};
+		} );
+		return { ...extracted, url };
+	} );
+
+	const findings = reviewContent( doc );
+	const llmAdditions = [];
+	let llm = null;
+	let llmNote = null;
+	if ( options.llm ) {
+		const model =
+			options.model && options.endpoint
+				? { base: options.endpoint.replace( /\/+$/, '' ), model: options.model, runtime: 'custom' }
+				: await detectLocalModel();
+		if ( ! model ) {
+			llmNote = 'no local model answered on :11434 (Ollama) or :1234 (LM Studio) — LLM review skipped.';
+		} else {
+			const result = await reviewWithLocalModel( doc, model );
+			if ( result.review ) {
+				llm = { model: `${ model.runtime }:${ model.model }`, ...result.review };
+				llmAdditions.push( ...llmFindings( result.review ) );
+			} else {
+				llmNote = `LLM review failed — ${ result.error }`;
+			}
+		}
+	}
+
+	// Deterministic findings are the GATE; model findings are editorial. Keeping
+	// them apart is what lets --strict fail on a measurable defect while a model's
+	// opinion stays advisory unless --strict-llm is explicit.
+	const allFindings = findings.concat( llmAdditions );
+	const errors = findings.filter( ( finding ) => finding.severity === 'error' );
+	const deterministicWarnings = findings.filter( ( finding ) => finding.severity === 'warn' );
+	const words = doc.text.split( ' ' ).filter( Boolean ).length;
+	const report = {
+		ok: errors.length === 0,
+		url: doc.url,
+		document: {
+			title: doc.title,
+			metaDescription: doc.metaDescription,
+			h1: doc.h1,
+			headings: doc.headings,
+			words,
+			ctaCount: doc.ctaCount,
+		},
+		findings: allFindings,
+		llm,
+		llmNote,
+		stats: { errors: errors.length, warnings: deterministicWarnings.length, llmIssues: llmAdditions.length },
+	};
+
+	const reportPath = options.report ?? join( root, 'verify-artifacts', 'content-review.json' );
+	await mkdir( dirname( reportPath ), { recursive: true } );
+	await writeFile( reportPath, JSON.stringify( report, null, 2 ) + '\n' );
+
+	if ( options.json ) {
+		console.log( JSON.stringify( report, null, 2 ) );
+	} else {
+		const mark = report.ok ? '\u2713' : '\u2717';
+		console.log(
+			`${ mark } content: ${ words } words, ${ doc.h1.length } h1, ${ doc.ctaCount } CTA — ${ errors.length } error(s), ${ deterministicWarnings.length } warning(s), ${ llmAdditions.length } model note(s)`
+		);
+		for ( const finding of allFindings ) {
+			console.log( `  ${ finding.severity === 'error' ? 'error' : 'warn ' } ${ finding.code } [${ finding.subject }] ${ finding.message }` );
+		}
+		if ( llm ) {
+			console.log( `  review by ${ llm.model } — tone: ${ llm.tone || 'n/a' }; clarity: ${ llm.clarity || 'n/a' }; cta: ${ llm.cta || 'n/a' }` );
+		}
+		if ( llmNote ) {
+			console.log( `  ! ${ llmNote }` );
+		}
+		console.log( `  report: ${ reportPath }` );
+	}
+
+	const strictLlmFailed = Boolean( options.strictLlm ) && llmAdditions.length > 0;
+	if ( errors.length > 0 || ( options.strict && deterministicWarnings.length > 0 ) || strictLlmFailed ) {
+		process.exitCode = 1;
+	}
+}
+
 const program = new Command();
 
 program
@@ -5095,12 +5708,50 @@ formsCommand
 	} );
 
 program
+	.command( 'compose' )
+	.description(
+		'gate the composition and brand contract of a built forge project (Proposal 172) \u2014 token roles, dead CMS assets, band balance, spacing rhythm, lane gutters'
+	)
+	.argument( '<profileRef>', 'site.json path or registered site name' )
+	.requiredOption( '--target <dir>', 'the built forge project directory (dist/ must exist)' )
+	.option( '--json', 'print the machine-readable report' )
+	.option( '--strict', 'fail on warnings too (default: warnings report only)' )
+	.option( '--rendered', 'also audit the RENDERED page (needs Playwright): CSS applied, live dead space, element-surface contrast' )
+	.option( '--url <url>', 'with --rendered: audit this URL instead of serving the local build' )
+	.option( '--fix-dry-run', 'with --rendered: print the ink pins a fix would write, without writing them' )
+	.option( '--fix', 'with --rendered: write the compliant ink as sections[].type.*.color pins in the profile' )
+	.option( '--report <path>', 'where to write the report (default <target>/verify-artifacts/composition.json)' )
+	.action( async ( profileRef, options ) => {
+		await runCompose( profileRef, options );
+	} );
+
+program
+	.command( 'content-review' )
+	.description(
+		'a NON-BLOCKING content pass (Proposal 172 §5) — deterministic readability/SEO metrics plus an advisory review from a local model (Ollama / LM Studio). Needs Playwright.'
+	)
+	.argument( '<profileRef>', 'site.json path or registered site name' )
+	.option( '--target <dir>', 'the built forge project directory (dist/ must exist unless --url)' )
+	.option( '--url <url>', 'review this URL instead of serving the local build' )
+	.option( '--from-html <file>', 'review a saved HTML document — NO browser needed, so this runs in CI and cron' )
+	.option( '--llm', 'also ask a local model to review the copy (Ollama :11434, LM Studio :1234); skipped silently when neither answers' )
+	.option( '--model <id>', 'with --llm: force this model id' )
+	.option( '--endpoint <url>', 'with --llm: force this OpenAI-compatible base URL (requires --model)' )
+	.option( '--strict', 'fail on deterministic warnings (model notes stay advisory)' )
+	.option( '--strict-llm', 'also fail when the local model raises anything' )
+	.option( '--json', 'print the machine-readable report' )
+	.option( '--report <path>', 'where to write the report (default <target>/verify-artifacts/content-review.json)' )
+	.action( async ( profileRef, options ) => {
+		await runContentReview( profileRef, options );
+	} );
+
+program
 	.command( 'verify' )
 	.description( 'score design-language parity between the source site and the built frontend (Proposal 114)' )
 	.argument( '<profileRef>', 'site.json path or registered site name (must carry a design block)' )
 	.requiredOption( '--target <dir>', 'the built forge project directory (dist/ must exist)' )
 	.option( '--all', 'enable every gate (default \u2014 kept as an explicit alias)' )
-	.option( '--minimal', 'run only the deterministic, browser-free gates (language, tokens, band flow, nav anchors, facts, route keys, forms, font coverage, text, SEO, tracking)' )
+	.option( '--minimal', 'run only the deterministic, browser-free gates (language, tokens, band flow, nav anchors, facts, page structure, route keys, forms, font coverage, text, SEO, tracking)' )
 	.option( '--no-bands', 'skip the per-band audit (presence · surface · content · facts · text · geometry per band)' )
 	.option( '--bands-warn', 'report per-band failures as warnings instead of failing the run' )
 	.option( '--bands-json <path>', 'where to write the per-band report (default <target>/verify-artifacts/bands.json)' )
@@ -5108,6 +5759,16 @@ program
 	.option( '--class-limit <n>', 'how many inert class names to print (default 15)', '15' )
 	.option( '--classes-json <path>', 'where to write the class-coverage report (default <target>/verify-artifacts/class-coverage.json)' )
 	.option( '--strict-classes', 'fail when any class name in the rebuilt bands matches no stylesheet rule (default: report-only)' )
+	.option( '--no-a11y', 'skip the page-structure audit (landmarks, heading order, image alt, nav names, document lang) across every built page' )
+	.option( '--strict-a11y', 'fail when the page-structure audit finds a defect (default: advisory \u2014 the fleet is being brought up to the contract one site at a time)' )
+	.option( '--a11y-limit <n>', 'how many page-structure defects to print (default 12)', '12' )
+	.option( '--a11y-json <path>', 'where to write the page-structure report (default <target>/verify-artifacts/a11y-pages.json)' )
+	.option( '--a11y-url <url...>', 'also audit these RENDERED pages — the only way to cover an SSR build, whose routes live nowhere on disk', [] )
+	.option( '--a11y-sitemap <source>', 'also read URLs from a sitemap (an http(s) URL or a local path); capped, and query-string / authenticated / destructive paths are skipped' )
+	.option( '--a11y-url-limit <n>', 'with --a11y-sitemap: how many URLs to take (default 50)', '50' )
+	.option( '--a11y-allow-private', 'permit loopback and private hosts in --a11y-url / --a11y-sitemap (for a local reproduction)' )
+	.option( '--a11y-timeout <ms>', 'per-request timeout for the rendered-page audit (default 15000)', '15000' )
+	.option( '--a11y-concurrency <n>', 'parallel requests for the rendered-page audit (default 4)', '4' )
 	.option( '--threshold <n>', 'parity pass threshold 0-1 (default 0.6)', '0.6' )
 	.option( '--geometry', 'diff the built bands\u0027 boxes against the recorded source geometry (needs `analyze --geometry`; requires Playwright)' )
 	.option( '--pages', 'diff every page measured by `analyze --pages` (the default whenever the profile carries pageBands; kept as an explicit alias)' )
@@ -5467,6 +6128,107 @@ program
 	.option( '--check', 'report drift only; exit 1 when the block does not match the profile' )
 	.action( async ( profileRef, options ) => {
 		await runTokens( profileRef, options );
+	} );
+
+program
+	.command( 'text' )
+	.description( "refresh a site's per-band text baseline from its OWN materialized page (no network by default)" )
+	.argument( '<profileRef>', 'site.json path (writable) or registered site name' )
+	.option( '--from <source>', 'the HTML document to extract from: a local file, or an http(s) URL (default: <profile>.content/pages/<frontPage>.html)' )
+	.option( '--alt', 'include <img alt> text, mirroring `analyze --text-alt`' )
+	.option( '--dry-run', 'print the per-band movement without writing the profile' )
+	.option( '--force', 'write even when re-serialising the profile would reformat the file wholesale' )
+	.action( async ( profileRef, options ) => {
+		const { refreshTextBaseline } = await import( '../lib/text-refresh.ts' );
+		const profilePath = profilePathOf( profileRef );
+		const profile = await loadProfile( profileRef );
+
+		// Resolve the document. The materialized front page is the SAME source a
+		// build renders, so a refresh can never pick up copy the site moved away
+		// from — the trap a re-analyze of the live URL sets.
+		let html;
+		let from;
+		if ( options.from ) {
+			if ( /^https?:\/\//i.test( options.from ) ) {
+				const response = await fetchText( fetch, options.from, {} );
+				if ( response.status !== 200 || ! response.text ) {
+					fail( `${ options.from } returned ${ response.status } — nothing to extract.` );
+				}
+				html = response.text;
+				from = options.from;
+			} else {
+				html = await readFile( options.from, 'utf8' ).catch( ( error ) => {
+					fail( `Cannot read ${ options.from }: ${ error.message }` );
+				} );
+				from = options.from;
+			}
+		} else {
+			if ( ! profilePath ) {
+				fail( 'A refresh writes the profile, so pass the profile PATH (a registered name resolves to a read-only reference).' );
+			}
+			const contentDir = profilePath.replace( /\.json$/, '.content' );
+			const candidates = [];
+			if ( profile.frontPage ) {
+				candidates.push( join( contentDir, 'pages', `${ profile.frontPage }.html` ) );
+			}
+			candidates.push( join( contentDir, 'pages', 'home.html' ), join( contentDir, 'pages', 'index.html' ) );
+			from = candidates.find( ( candidate ) => existsSync( candidate ) );
+			if ( ! from ) {
+				fail(
+					`No materialized front page under ${ join( contentDir, 'pages' ) } — pass --from <html file> (a snapshot) or --from <url> (only when the live site IS the source of truth).\nLooked for:\n  ${ candidates.join( '\n  ' ) }`
+				);
+			}
+			html = await readFile( from, 'utf8' );
+		}
+
+		const result = refreshTextBaseline( profile, html, {
+			includeAlt: options.alt === true,
+			source: /^https?:\/\//i.test( from ) ? 'live' : 'materialized',
+		} );
+
+		if ( result.empty ) {
+			fail(
+				`${ from } yielded no per-band text for ${ ( profile.design?.sections ?? [] ).length } declared band(s) — refusing to replace a real baseline with an empty one.`
+			);
+		}
+
+		console.log( `Text baseline ← ${ from }` );
+		for ( const band of result.bands ) {
+			const arrow = band.after === band.before ? '=' : band.after > band.before ? '↑' : '↓';
+			console.log(
+				`  ${ arrow } ${ band.id.padEnd( 8 ) } ${ String( band.before ).padStart( 4 ) } → ${ String( band.after ).padStart( 4 ) } chars \u00b7 keeps ${ ( band.coverage * 100 ).toFixed( 1 ) }% of the baseline it replaces`
+			);
+		}
+		for ( const id of result.missing ) {
+			console.warn( `  \u26a0 ${ id }: no text extracted (the band keeps no baseline)` );
+		}
+		for ( const id of result.dropped ) {
+			console.warn( `  \u26a0 ${ id }: baseline entry dropped (the profile no longer declares this band)` );
+		}
+		console.log(
+			`  page ${ result.text.page.length } chars \u00b7 ${ result.text.sections.length } band(s) \u00b7 ${ result.text.skipped.length } skipped`
+		);
+
+		if ( options.dryRun ) {
+			console.log( 'Dry run — the profile was not written.' );
+			return;
+		}
+
+		// A whole-file stringify must reproduce the file byte-for-byte, or this
+		// rewrites formatting the operator owns (sites/eca.json is not tab-plain).
+		// Refuse, and say why, rather than bury the baseline change in a 100 KB diff.
+		const raw = await readFile( profilePath, 'utf8' );
+		const canonical = JSON.stringify( profile, null, '\t' ) + '\n';
+		if ( canonical !== raw && ! options.force ) {
+			fail(
+				`${ profilePath } is not formatted as tab-indented JSON, so writing it would reformat the whole file.\nRe-run with --force if that is acceptable, or apply the refreshed text block by hand (--dry-run prints it).`
+			);
+		}
+
+		const next = { ...profile, text: result.text };
+		await writeFile( profilePath, JSON.stringify( next, null, '\t' ) + '\n', 'utf8' );
+		console.log( `\u2713 Wrote ${ profilePath }` );
+		console.log( 'Next: forge verify <profile> --target <dir> --minimal (the per-band text gate now diffs against this baseline).' );
 	} );
 
 program

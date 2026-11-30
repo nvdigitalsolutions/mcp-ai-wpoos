@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// tracking-audit.test.ts — the `verify --tracking` gate (Proposal 130).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The `verify --tracking` gate (Proposal 130).
+ */
 
 import { describe, expect, it } from 'vitest';
 

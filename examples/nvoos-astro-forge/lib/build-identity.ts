@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// build-identity.ts — prove the LIVE site is the artifact you just built.
-//
-// A green build proves the artifact, not the deploy. On 2026-11-15
-// virtuallyjamaica served a release older than the checked-in template: the
-// local build emitted the band body ink, the live page did not, and the only
-// visible symptom was gray copy. `last-modified` is a clock, not an identity.
-//
-// `Base.astro` stamps `<meta name="forge-build" content="<id>">` from
-// `FORGE_BUILD_ID`; `mirror-push` records the same id in `deploy.json`. The
-// post-push check reads the live page and compares. Pure functions here so the
-// rules are testable without a network.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Prove the LIVE site is the artifact you just built.
+ *
+ * A green build proves the artifact, not the deploy. On 2026-11-15
+ * virtuallyjamaica served a release older than the checked-in template: the
+ * local build emitted the band body ink, the live page did not, and the only
+ * visible symptom was gray copy. `last-modified` is a clock, not an identity.
+ *
+ * `Base.astro` stamps `<meta name="forge-build" content="<id>">` from
+ * `FORGE_BUILD_ID`; `mirror-push` records the same id in `deploy.json`. The
+ * post-push check reads the live page and compares. Pure functions here so the
+ * rules are testable without a network.
+ */
 
 /** How a live build id compares with the artifact that was just published. */
 export interface BuildIdentityVerdict {

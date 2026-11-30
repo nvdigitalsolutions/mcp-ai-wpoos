@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// geometry.test.ts — the box-diff verdict (pass / warn / fail).
-//
-// Geometry is compared, not pixels: box metrics survive font and
-// anti-aliasing differences that make screenshot diffs flaky.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The box-diff verdict (pass / warn / fail).
+ *
+ * Geometry is compared, not pixels: box metrics survive font and
+ * anti-aliasing differences that make screenshot diffs flaky.
+ */
 
 import { describe, expect, it } from 'vitest';
 

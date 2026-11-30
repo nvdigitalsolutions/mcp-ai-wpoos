@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-container-gutter.test.ts — the band's inner container, per device.
-//
-// The rebuild needs two lengths per band and neither is a constant: the
-// container's BORDER-BOX width (its `max-width`, because that includes the
-// padding) and the container's own side gutter (its `--ds-pad-x`). Bootstrap
-// uses 15px, Elementor 10px, Brando 30px — and each differs again per viewport.
-//
-// The bug these pin: one desktop width plus a 64px constant applied at every
-// breakpoint. A fluid band rendered full-bleed on a phone (0px of the source's
-// 15, so 30px too wide and wrapping differently) and a boxed band stayed
-// 64px-compensated at 390px, where the template's own gutter is 16.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The band's inner container, per device.
+ *
+ * The rebuild needs two lengths per band and neither is a constant: the
+ * container's BORDER-BOX width (its `max-width`, because that includes the
+ * padding) and the container's own side gutter (its `--ds-pad-x`). Bootstrap
+ * uses 15px, Elementor 10px, Brando 30px — and each differs again per viewport.
+ *
+ * The bug these pin: one desktop width plus a 64px constant applied at every
+ * breakpoint. A fluid band rendered full-bleed on a phone (0px of the source's
+ * 15, so 30px too wide and wrapping differently) and a boxed band stayed
+ * 64px-compensated at 390px, where the template's own gutter is 16.
+ */
 
 import { describe, expect, it } from 'vitest';
 

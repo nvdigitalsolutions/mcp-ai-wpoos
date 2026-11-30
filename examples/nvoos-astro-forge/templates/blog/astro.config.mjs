@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The Astro config for a forged site: canonical host, MDX, and the injected adapter.
+ */
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 // FORGE:adapter-import

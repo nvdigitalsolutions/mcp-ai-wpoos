@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forge-libs.test.ts — the vendored-lib closure.
-//
-// `src/forge/` is the part of the forge that ships INSIDE every generated
-// project, so an import between those modules is a promise that both files are
-// copied. `lib/types.ts` importing `./eca.ts` while `eca.ts` was copied only for
-// ECA profiles broke `astro check` (ts2307) in every non-ECA build — five e2e
-// tests failed on one missing file. This test states the closure rule directly,
-// so the next such import fails in a unit test instead of in CI.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The vendored-lib closure.
+ *
+ * `src/forge/` is the part of the forge that ships INSIDE every generated
+ * project, so an import between those modules is a promise that both files are
+ * copied. `lib/types.ts` importing `./eca.ts` while `eca.ts` was copied only for
+ * ECA profiles broke `astro check` (ts2307) in every non-ECA build — five e2e
+ * tests failed on one missing file. This test states the closure rule directly,
+ * so the next such import fails in a unit test instead of in CI.
+ */
 
 import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';

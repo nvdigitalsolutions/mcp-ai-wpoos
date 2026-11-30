@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// responsive.ts — the source's responsive language (Proposal 115 §4).
-//
-// Breakpoint recognition: media-query widths harvested from the source CSS
-// via css-tree (robust @media prelude parsing — regex cannot see nested
-// conditions). Section column behavior: the industry-standard collapse
-// (desktop N → tablet 2 → mobile 1), overridden by explicit per-breakpoint
-// column classes captured from the markup (Elementor's elementor-col-* /
-// -md-* / -sm-* convention). The forge rebuilds the behavior, never the CSS.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The source's responsive language (Proposal 115 §4).
+ *
+ * Breakpoint recognition: media-query widths harvested from the source CSS
+ * via css-tree (robust @media prelude parsing — regex cannot see nested
+ * conditions). Section column behavior: the industry-standard collapse
+ * (desktop N → tablet 2 → mobile 1), overridden by explicit per-breakpoint
+ * column classes captured from the markup (Elementor's elementor-col-* /
+ * -md-* / -sm-* convention). The forge rebuilds the behavior, never the CSS.
+ */
 
 import { generate, parse, walk } from 'css-tree';
 

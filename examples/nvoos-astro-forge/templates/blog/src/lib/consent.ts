@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// consent.ts — the pure consent model (Proposal 130 §2.5).
-//
-// The inline bootstrap in Tracking.astro and the banner script are plain JS
-// and mirror this module; CONSENT_KEY / CONSENT_VERSION are pinned by a unit
-// test so the two can never silently drift (the theme-policy precedent).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The pure consent model (Proposal 130 §2.5).
+ *
+ * The inline bootstrap in Tracking.astro and the banner script are plain JS
+ * and mirror this module; CONSENT_KEY / CONSENT_VERSION are pinned by a unit
+ * test so the two can never silently drift (the theme-policy precedent).
+ */
 
 /** localStorage key holding the visitor's decision (never a cookie). */
 export const CONSENT_KEY = 'nvoos-consent';
