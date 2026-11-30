@@ -47,6 +47,21 @@ function yearGroupSpan( profile: SiteProfile ): number {
 	return to >= from ? to - from + 1 : 0;
 }
 
+/**
+ * ECA routes that must render PER REQUEST.
+ *
+ * The calendar's markup is a function of its search params
+ * (`?view=week&stage=…&type=…`): its view tabs and filter form are ordinary
+ * links, so the page has to be built from the request. Prerendering it would
+ * freeze the month view and turn every filter link into a no-op — the page
+ * would look right and behave wrong, which is the failure mode this whole
+ * prerender pass was meant to end.
+ *
+ * This is the explicit opt-out the prerender map promises. A route belongs
+ * here only when its OUTPUT depends on the request.
+ */
+export const ECA_ON_DEMAND_ROUTES: ReadonlySet< string > = new Set( [ 'src/pages/calendar/index.astro' ] );
+
 export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 	const collection = ecaCollection( profile );
 	const slug = collection.slug;
@@ -116,7 +131,9 @@ export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 	// see these pages. A future route that genuinely needs to be on demand
 	// opts out here, explicitly — never by forgetting to declare it.
 	return files.map( ( file ) =>
-		file.path.endsWith( '.astro' ) ? { ...file, content: withPrerender( file.content ) } : file
+		file.path.endsWith( '.astro' ) && ! ECA_ON_DEMAND_ROUTES.has( file.path )
+			? { ...file, content: withPrerender( file.content ) }
+			: file
 	);
 }
 
@@ -541,6 +558,87 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 .eca-cal .eca-closed { background: var(--forge-surface-alt); color: var(--forge-muted); font-style: italic; }
 .eca-cal .eca-outside { border-bottom-color: transparent; }
 
+/* --- the month grid reads as a density map ---------------------------------
+ * A bare number told you a day was busy but never what was on. Each date is now
+ * a LINK to that weekday's page, the count is a pill whose weight encodes how
+ * full the day is, and the cell title and aria-label list the first three
+ * activities. Hover and keyboard focus get the same treatment, so the grid can
+ * be scanned without turning it back into 645 links (2026-11-30). */
+.eca-cal--compact td { height: 3.6rem; padding: 0.15rem; }
+.eca-cal__day {
+	display: flex; align-items: baseline; justify-content: space-between;
+	gap: 0.35rem; height: 100%; padding: 0.3rem 0.4rem;
+	border: 1px solid transparent; border-radius: 0.45rem;
+	color: inherit; text-decoration: none;
+	transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.eca-cal__day:hover {
+	background: var(--forge-surface); border-color: var(--forge-accent);
+	box-shadow: 0 2px 10px rgb(0 0 0 / 0.08);
+}
+.eca-cal__day:focus-visible {
+	outline: 2px solid var(--forge-accent); outline-offset: 1px;
+	background: var(--forge-surface); border-color: var(--forge-accent);
+}
+
+/* The count pill: quiet → busy → packed, so the shape of the term is legible
+ * at a glance without reading a single title. */
+.eca-cal__count {
+	display: inline-flex; align-items: center; justify-content: center;
+	min-width: 1.55rem; height: 1.55rem; padding: 0 0.4rem;
+	border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	background: var(--forge-surface-alt); color: var(--forge-muted);
+}
+.eca-cal__day--quiet .eca-cal__count {
+	background: color-mix(in srgb, var(--forge-accent) 14%, var(--forge-surface));
+	color: var(--forge-ink);
+}
+.eca-cal__day--busy .eca-cal__count {
+	background: color-mix(in srgb, var(--forge-accent) 30%, var(--forge-surface));
+	color: var(--forge-ink);
+}
+.eca-cal__day--packed .eca-cal__count {
+	background: var(--forge-accent); color: var(--forge-cta-ink, #fff);
+}
+.eca-cal__day--empty { color: var(--forge-muted); }
+
+/* --- the weekly timetable ------------------------------------------------
+ * 105 titles in seven columns is a lot of text; the reader needs to keep their
+ * place. Sticky headers stop the day names scrolling away, zebra rows separate
+ * the bands, and the hovered row lights up as one unit. ---- */
+.eca-week .eca-cal thead th {
+	position: sticky; top: 0; z-index: 2;
+	background: var(--forge-surface);
+}
+.eca-cal__hcount {
+	display: inline-block; margin-left: 0.35rem; padding: 0 0.35rem;
+	border-radius: 999px; background: var(--forge-surface-alt);
+	color: var(--forge-muted); font-size: 0.68rem;
+	font-variant-numeric: tabular-nums;
+}
+.eca-week .eca-cal tbody tr:nth-child(even) {
+	background: color-mix(in srgb, var(--forge-surface-alt) 55%, transparent);
+}
+.eca-week .eca-cal tbody tr:hover {
+	background: color-mix(in srgb, var(--forge-accent) 9%, var(--forge-surface));
+}
+.eca-week .eca-cal td a {
+	display: inline-block; padding: 0.08rem 0.22rem; border-radius: 0.3rem;
+	text-decoration: none; color: var(--forge-ink);
+}
+.eca-week .eca-cal td a:hover,
+.eca-week .eca-cal td a:focus-visible {
+	background: var(--forge-surface); color: var(--forge-accent);
+	box-shadow: inset 0 0 0 1px var(--forge-line);
+}
+/* The band that holds records whose start time the source never published is a
+ * note, not a time slot — say so quietly rather than shouting it in bold. */
+.eca-cal__row--note th {
+	color: var(--forge-muted); font-weight: 500; font-style: italic;
+}
+.eca-cal__row--note td { color: var(--forge-ink); }
+
 /* --- calendar views -------------------------------------------------------
    The month grid states the SHAPE of the term (how busy a day is, where the
    closures fall); the week table is the reading view. Splitting the two is what
@@ -565,7 +663,6 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 
 /* A month cell carries a COUNT, never a list of links. */
 .eca-cal--compact td { height: auto; min-height: 3rem; }
-.eca-cal__count { display: block; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--forge-ink); }
 .eca-cal__none { display: block; color: var(--forge-line); }
 
 /* The week is the reading view, so its cells may breathe. */
@@ -790,6 +887,7 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 	.eca-feature, .eca-card { transition: none; }
 	.eca-feature:hover { translate: none; }
 	.eca-card:hover { transform: none; }
+	.eca-cal__day { transition: none; }
 }
 
 /* --- print: schools print the timetable --- */
@@ -2252,20 +2350,47 @@ const weekRows = ( () => {
 	return withItems.length > 0 ? withItems : BAND_ROWS.map( ( row, index ) => ( { ...row, index } ) );
 } )();
 
+// How heavy each day is, before the reader parses a single row.
+const dayCounts = weekColumns.map( ( column ) =>
+	column.cells.reduce( ( total, cell ) => total + cell.items.length, 0 )
+);
+
 // A record with no day cannot be placed on a grid. Show it rather than drop it.
 const undated = shown.filter( ( record ) => record.schedule.days.length === 0 );
 
 // The count per day, joined back to the record so the filters apply to it too.
 // Closures survive: a closed day is the reason a date looks empty.
+// A bare count says how busy a day is, never WHAT is on. Each date now carries
+// a short summary — the first three titles and a remainder — so hovering (and
+// long-pressing on touch) answers the question without turning the grid back
+// into 645 links. The cell is also a real LINK to that weekday's page, so the
+// count is an affordance rather than decoration and a keyboard user reaches the
+// same destination the tooltip describes.
+const PEEK = 3;
 const months = ( data?.months ?? [] ).map( ( month ) => ( {
 	label: month.label,
 	weeks: month.weeks.map( ( week ) =>
-		week.map( ( cell ) => {
-			const kept = ( cell.entry?.items ?? [] ).filter( ( item ) => {
-				const record = byId.get( item.id );
-				return record ? matches( record ) : false;
-			} );
-			return { date: cell.date, closure: cell.entry?.closure ?? null, count: kept.length };
+		week.map( ( cell, column ) => {
+			const kept = ( cell.entry?.items ?? [] )
+				.map( ( item ) => byId.get( item.id ) )
+				.filter( ( record ): record is EcaRecord => ( record ? matches( record ) : false ) );
+			const titles = kept.map( ( record ) => record.title );
+			const more = titles.length - PEEK;
+			const day = DAYS[ column ] ?? '';
+			const summary = ! cell.date
+				? ''
+				: formatDate( cell.date ) +
+				  ( kept.length === 0
+					? ' — no activities'
+					: ' — ' + kept.length + ( kept.length === 1 ? ' activity' : ' activities' ) + ': ' +
+					  titles.slice( 0, PEEK ).join( ', ' ) + ( more > 0 ? ', +' + more + ' more' : '' ) );
+			return {
+				date: cell.date,
+				closure: cell.entry?.closure ?? null,
+				count: kept.length,
+				href: day ? '/day/' + day.toLowerCase() + '/' : '',
+				summary,
+			};
 		} )
 	),
 } ) );
@@ -2347,7 +2472,15 @@ const description = data ? 'Every ' + data.term.label + ' activity date, week by
 											{ week.map( ( cell ) => (
 												<td class={ cell.date === null ? 'eca-outside' : cell.closure ? 'eca-closed' : undefined }>
 													{ cell.date && (
-														<>
+														<a
+															class:list={ [
+																'eca-cal__day',
+																cell.count === 0 ? 'eca-cal__day--empty' : cell.count <= 3 ? 'eca-cal__day--quiet' : cell.count <= 8 ? 'eca-cal__day--busy' : 'eca-cal__day--packed',
+															] }
+															href={ cell.href }
+															title={ cell.summary }
+															aria-label={ cell.summary }
+														>
 															<time datetime={ cell.date }>{ Number( cell.date.slice( 8 ) ) }</time>
 															{ cell.closure ? (
 																<em>{ cell.closure }</em>
@@ -2358,7 +2491,7 @@ const description = data ? 'Every ' + data.term.label + ' activity date, week by
 															) : (
 																<span class="eca-cal__none" aria-hidden="true">—</span>
 															) }
-														</>
+														</a>
 													) }
 												</td>
 											) ) }
@@ -2380,14 +2513,17 @@ const description = data ? 'Every ' + data.term.label + ' activity date, week by
 								<thead>
 									<tr>
 										<th scope="col">Time</th>
-										{ DAYS.map( ( day ) => (
-											<th scope="col" abbr={ day }>{ day.slice( 0, 3 ) }<span class="eca-sr"> { day }</span></th>
+										{ DAYS.map( ( day, index ) => (
+											<th scope="col" abbr={ day }>
+												{ day.slice( 0, 3 ) }<span class="eca-sr"> { day }</span>
+												{ dayCounts[ index ] > 0 && <span class="eca-cal__hcount" aria-hidden="true">{ dayCounts[ index ] }</span> }
+											</th>
 										) ) }
 									</tr>
 								</thead>
 								<tbody>
 									{ weekRows.map( ( row ) => (
-										<tr>
+										<tr class={ row.id === '__unknown' ? 'eca-cal__row--note' : undefined }>
 											<th scope="row">{ row.label }</th>
 											{ weekColumns.map( ( column ) => (
 												<td>

@@ -30,7 +30,7 @@ import {
 } from '../lib/eca-scaffold.ts';
 import type { SiteProfile } from '../lib/types.ts';
 import { resolveContactBlock } from '../lib/scaffold.ts';
-import { ecaRouteFiles, type ForgeFile } from '../lib/eca-ui.ts';
+import { ECA_ON_DEMAND_ROUTES, ecaRouteFiles, type ForgeFile } from '../lib/eca-ui.ts';
 
 const profile = ( over: Partial< SiteProfile > = {} ): SiteProfile => ( {
 	url: 'https://eca.directory',
@@ -494,6 +494,24 @@ describe( 'the committed ECA profile', () => {
 		expect( content ).not.toContain( 'cell.entry.items.map' );
 	} );
 
+	it( 'makes each month cell an affordance with a summary, not a bare number', async () => {
+		// A count alone says a day is busy but never what is on. Each date links to
+		// its weekday page and carries a title/aria-label summary of the first
+		// three activities — hover, long-press and keyboard focus all get the same
+		// answer without re-inflating the grid.
+		const content =
+			ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' )?.content ?? '';
+		expect( content ).toContain( 'eca-cal__day' );
+		expect( content ).toContain( 'title={ cell.summary }' );
+		expect( content ).toContain( 'aria-label={ cell.summary }' );
+		// Density classes let the grid read as a map.
+		expect( content ).toContain( 'eca-cal__day--packed' );
+		// The week view shows each day's weight in the header and marks the band
+		// that holds records with no published time as a note.
+		expect( content ).toContain( 'eca-cal__hcount' );
+		expect( content ).toContain( 'eca-cal__row--note' );
+	} );
+
 	it( 'keeps the calendar view and filters in the URL, so no JS is needed', async () => {
 		const content =
 			ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' )?.content ?? '';
@@ -721,9 +739,24 @@ describe( 'the artifact owns every page URL', () => {
 		} );
 		const missing = generated
 			.filter( ( file ) => file.path.startsWith( 'src/pages/' ) && file.path.endsWith( '.astro' ) )
+			.filter( ( file ) => ! ECA_ON_DEMAND_ROUTES.has( file.path ) )
 			.filter( ( file ) => ! file.content.includes( 'export const prerender = true;' ) )
 			.map( ( file ) => file.path );
 		expect( missing ).toEqual( [] );
+	} );
+
+	it( 'keeps the query-driven calendar on demand, and only the calendar', () => {
+		// The calendar builds its markup from ?view=week&stage=…; a static file
+		// would freeze the default view and make every filter link a no-op.
+		expect( [ ...ECA_ON_DEMAND_ROUTES ] ).toEqual( [ 'src/pages/calendar/index.astro' ] );
+		const calendar =
+			ecaRouteFiles( {
+				url: 'https://school.test',
+				collections: [],
+				eca: { basePath: '/activities', schoolName: 'Test School' },
+			} ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' );
+		expect( calendar?.content ).not.toContain( 'export const prerender' );
+		expect( calendar?.content ).toContain( 'searchParams' );
 	} );
 
 	it( 'declares prerender exactly once', () => {
