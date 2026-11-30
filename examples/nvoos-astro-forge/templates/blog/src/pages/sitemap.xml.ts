@@ -63,9 +63,17 @@ export const GET: APIRoute = async ({ site }) => {
 	const extraCollections = manifest.collections.filter( ( collection ) => ! CORE_COLLECTIONS.has( collection.slug ) );
 	const baseOf = ( collection: { slug: string; basePath?: string } ) =>
 		( collection.basePath ?? `/${ collection.slug }` ).replace( /\/+$/, '' );
-	const extraEntries: Array<{ slug: string; base: string; items: Array< any > }> = [];
+	const extraEntries: Array<{ slug: string; base: string; canonicalPath?: string; items: Array< any > }> = [];
 	for ( const collection of extraCollections ) {
-		extraEntries.push( { slug: collection.slug, base: baseOf( collection ), items: await loadCollection( collection.slug ) } );
+		extraEntries.push( {
+			slug: collection.slug,
+			base: baseOf( collection ),
+			// `canonicalPath: 'slug'` collections are served at /<base>/<slug>/ — the
+			// same rule `redirects.json.ts` already applies. Carried here so the map
+			// advertises the URL the route actually renders.
+			canonicalPath: ( collection as { canonicalPath?: string } ).canonicalPath,
+			items: await loadCollection( collection.slug ),
+		} );
 	}
 
 	/** `noindex` in the source's robots directive keeps a URL out of the map. */
@@ -113,7 +121,14 @@ export const GET: APIRoute = async ({ site }) => {
 	}
 	for ( const group of extraEntries ) {
 		for ( const item of group.items ) {
-			push( `${ group.base }/${ item.id }/${ item.data?.slug ?? item.id }/`, item.data ?? {} );
+			// A `canonicalPath: 'slug'` collection (the ECA directory) has ONE URL per
+			// record: /<base>/<slug>/. An /<base>/<id>/<slug>/ entry here pointed
+			// crawlers at a URL the slug-only route could not serve (2026-11-30).
+			const path =
+				group.canonicalPath === 'slug'
+					? `${ group.base }/${ item.data?.slug ?? item.id }/`
+					: `${ group.base }/${ item.id }/${ item.data?.slug ?? item.id }/`;
+			push( path, item.data ?? {} );
 		}
 	}
 

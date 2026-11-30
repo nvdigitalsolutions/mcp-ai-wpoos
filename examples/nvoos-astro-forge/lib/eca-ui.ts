@@ -1690,6 +1690,13 @@ import { loadActivities } from '../../lib/eca-site.ts';
 import { ecaConfig } from '../../lib/eca.generated.ts';
 import { bookingCtaLabel, bookingUrl, formatClock } from '../../forge/eca.ts';
 
+// The catalogue is a BUILD-TIME artefact (a content collection), and Astro 7
+// does not run getStaticPaths for an on-demand route in a server build — the
+// route then renders with EMPTY props. Every activity URL returned 500 on the
+// managed deploy because of this (2026-11-30); prerendering restores the
+// build-time contract the same way the CMS page route already does.
+export const prerender = true;
+
 export async function getStaticPaths() {
 	const records = await loadActivities();
 	// ONE URL per activity: <base>/<slug>/. The legacy /eca/<slug>/ URLs are 301s
@@ -1837,6 +1844,8 @@ function dayLanding( basePath: string ): string {
 import Base from '../../layouts/Base.astro';
 import Catalogue from '../../components/eca/Catalogue.astro';
 import { catalogueFor, catalogue } from '../../lib/eca-site.ts';
+
+export const prerender = true;
 
 export async function getStaticPaths() {
 	const { facets } = await catalogue();
@@ -2011,6 +2020,8 @@ import Catalogue from '../../components/eca/Catalogue.astro';
 import { catalogueFor, catalogue, stageLabel } from '../../lib/eca-site.ts';
 import { ecaConfig } from '../../lib/eca.generated.ts';
 
+export const prerender = true;
+
 export async function getStaticPaths() {
 	const { facets } = await catalogue();
 	return facets.stage.map( ( entry ) => ( { params: { stage: entry.value }, props: { stage: entry.value } } ) );
@@ -2036,6 +2047,8 @@ import Base from '../../layouts/Base.astro';
 import Catalogue from '../../components/eca/Catalogue.astro';
 import { catalogueFor, catalogue } from '../../lib/eca-site.ts';
 
+export const prerender = true;
+
 export async function getStaticPaths() {
 	const { facets } = await catalogue();
 	return facets.category.map( ( entry ) => ( { params: { category: entry.value }, props: { label: entry.label, slug: entry.value } } ) );
@@ -2058,6 +2071,8 @@ function typeLanding( basePath: string ): string {
 import Base from '../../layouts/Base.astro';
 import Catalogue from '../../components/eca/Catalogue.astro';
 import { catalogueFor, catalogue } from '../../lib/eca-site.ts';
+
+export const prerender = true;
 
 export async function getStaticPaths() {
 	const { facets } = await catalogue();
@@ -2084,6 +2099,8 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import { buildIcs } from '../../forge/eca.ts';
 import { ecaConfig } from '../../lib/eca.generated.ts';
 import { loadActivities } from '../../lib/eca-site.ts';
+
+export const prerender = true;
 
 export const getStaticPaths = ( async () => {
 	const records = await loadActivities();
@@ -2379,6 +2396,8 @@ import Base from '../../layouts/Base.astro';
 import '../../styles/eca.css';
 import { catalogue, stageLabel, timetableFor } from '../../lib/eca-site.ts';
 import { formatClock } from '../../forge/eca.ts';
+
+export const prerender = true;
 
 export async function getStaticPaths() {
 	const { facets } = await catalogue();
