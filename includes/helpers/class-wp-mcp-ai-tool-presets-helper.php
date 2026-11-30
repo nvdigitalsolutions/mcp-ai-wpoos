@@ -179,6 +179,7 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					// Gmail & Drive (Google API).
 					'get_gmail_message',
 					'get_gmail_thread',
+					'get_gmail_threads',
 					'list_gmail_connections',
 					'modify_gmail_message',
 					'get_drive_file',

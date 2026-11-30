@@ -111,6 +111,7 @@ final class ToolPresetCatalogue
                 'quick_add_google_calendar_event',
                 'get_gmail_message',
                 'get_gmail_thread',
+                'get_gmail_threads',
                 'list_gmail_connections',
                 'modify_gmail_message',
                 'get_drive_file',
