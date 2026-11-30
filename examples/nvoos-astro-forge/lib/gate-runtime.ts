@@ -200,10 +200,20 @@ export function createGate(options = {}) {
 
 	function allowed(pathname) {
 		for (const entry of allow) {
-			// A no-slash entry also covers its directory form: Astro serves both
-			// /manage and /manage/, and gating the slashed one locks the manager out
-			// of the only sign-in surface (2026-11-26, ECA).
-			if (entry.endsWith('/') ? pathname.startsWith(entry) : pathname === entry || pathname === entry + '/') {
+			// A no-slash entry names a surface, not one exact byte string: it covers
+			// itself, its slash form and everything beneath it. /manage is a
+			// directory root (sign-in lives at /manage/login, the console at
+			// /manage/), so matching it exactly locked the manager out of the only
+			// way into a gated site (2026-11-26, ECA). The pathname comes from
+			// new URL(), so dot segments are already resolved and a subtree prefix
+			// cannot escape the entry.
+			if (
+				entry.endsWith('/')
+					? pathname.startsWith(entry)
+					: pathname === entry ||
+					  pathname === entry + '/' ||
+					  pathname.startsWith(entry + '/')
+			) {
 				return true;
 			}
 		}

@@ -233,12 +233,25 @@ describe( 'the emitted front controller', () => {
 		expect( api.status ).toBe( 200 );
 		expect( await api.text() ).toContain( 'APP HANDLER' );
 
-		// `/manage` is allowlisted exactly; its slashed form must resolve to the
-		// same sign-in surface instead of the holding page, or a gated site is
-		// unenterable.
+		// `/manage` is allowlisted as a surface, not one exact path: the slash form,
+		// the sign-in child and the console all have to resolve to the app instead
+		// of the holding page, or a gated site is unenterable.
 		const manage = await fetch( `${ base }/manage/` );
 		expect( manage.status ).toBe( 200 );
 		expect( await manage.text() ).toContain( 'APP HANDLER' );
+
+		const manageBare = await fetch( `${ base }/manage` );
+		expect( manageBare.status ).toBe( 200 );
+		expect( await manageBare.text() ).toContain( 'APP HANDLER' );
+
+		const login = await fetch( `${ base }/manage/login` );
+		expect( login.status ).toBe( 200 );
+		expect( await login.text() ).toContain( 'APP HANDLER' );
+
+		// The subtree rule must not leak the rest of the site.
+		const gated = await fetch( `${ base }/managex` );
+		expect( gated.status ).toBe( 503 );
+		expect( gated.headers.get( 'x-nvoos-gate' ) ).toBe( 'maintenance' );
 
 		const asset = await fetch( `${ base }/_astro/app.js` );
 		expect( asset.status ).toBe( 200 );
