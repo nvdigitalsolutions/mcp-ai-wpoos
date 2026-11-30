@@ -36,7 +36,7 @@ import { ecaDataPages, ecaRouteFiles } from './eca-ui.ts';
 import { renderApiProxyTs, renderFormsProxyTs, renderHealthTs, renderManagedGenerated, renderMediaProxyTs, renderPreviewApiTs, renderPreviewPageTs, renderProxyHelperTs, renderRevalidateTs, renderServerShim, renderSyncDeployTree, renderVerifyDeployTree } from './managed-runtime.ts';
 import { MANAGE_BOOT_FILE, renderManageCredentialTs, renderManageGeneratedTs, renderManageLoginTs, renderManageLogoutTs, renderManageMeTs, renderManagePageTs, renderManageSessionTs, renderManageBootJs } from './manage-runtime.ts';
 import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
-import { renderFrontController, renderGateRuntime, renderGateStatic } from './gate-runtime.ts';
+import { renderFrontController, renderGateRedirects, renderGateRuntime, renderGateStatic } from './gate-runtime.ts';
 import { offPublication, resolveGateConfig, writeGateManifest } from './gate-publish.ts';
 import { TURNSTILE_DIRECTIVES, TURNSTILE_ORIGIN, consentCategoryFor, cspDirectivesFor, isCookielessVendor } from './tracking.ts';
 import type { BandBoxFacts, BandGeometry, BandTypeFact, ForgeBandFacts, ForgeColorModes, ForgeContact, ForgeDesign, ForgeGeometry, ForgeRedirect, ForgeSection, ForgeSectionColumn, GatePublication, ResponsiveLength, SiteProfile, WpCollection } from './types.ts';
@@ -320,7 +320,23 @@ export interface ForgeManifest {
 	build?: { strictRoutes?: boolean };
 	/** The form bridge block (114 §3.9) — endpoint/searchForms consumed by
 	 * the Form design component (env vars override at deploy time). */
-	forms?: { endpoint?: string; origin?: string; searchForms?: string[] };
+	forms?: {
+		endpoint?: string;
+		origin?: string;
+		searchForms?: string[];
+		/** 'bridge' (WordPress owns the handler) or 'direct' (the runtime sends). */
+		delivery?: 'bridge' | 'direct';
+		/**
+		 * The WordPress form the bridge dispatches to — a JetFormBuilder form id
+		 * or title. Hand-designed pages (ECA's contact band) post here too, so a
+		 * generated enquiry surface is never a dead mailto.
+		 */
+		form?: string;
+		/** The WP post carrying an Elementor Pro form widget (Elementor route). */
+		postId?: number;
+		mail?: { provider?: string; from?: string; fromName?: string; to?: string; subject?: string };
+		turnstile?: { siteKey?: string; action?: string; onProviderError?: string; requireToken?: boolean };
+	};
 	/**
 	 * Media provenance (139) — extra authorized image hosts and whether the
 	 * post-build localizer runs. Read by astro.config.mjs, src/lib/media.ts
@@ -1062,6 +1078,13 @@ const DEFAULT_TOKENS: Record<string, string> = {
 	muted: '#6b6b6b',
 	surface: '#ffffff',
 	'surface-alt': '#f5f5f4',
+	// The RAISED surface — cards, panels and form controls. Painted with the
+	// page token a card is invisible on a page that IS that token (ECA:
+	// surface #f7fafc, panel #f7fafc — 1.00:1 figure/ground, 2026-11-30).
+	// Derived, not fixed, so the step is always AWAY from the canvas and keeps
+	// the profile's own hue: deeper on a light page, lighter on a dark one,
+	// with no dark-mode media query to forget.
+	card: 'color-mix(in srgb, var(--forge-surface), var(--forge-ink) 5%)',
 	line: '#e4e4e2',
 	// The 3:1-audited functional border (the ADS line-strong additive —
 	// decorative hairlines keep `line`; inputs use this).
@@ -5543,6 +5566,10 @@ async function scaffoldProject(
 			await mkdir(path.join(targetDir, 'forge-gate'), { recursive: true });
 			await writeFile(path.join(targetDir, 'forge-gate', 'runtime.mjs'), renderGateRuntime(), 'utf8');
 			await writeFile(path.join(targetDir, 'forge-gate', 'static.mjs'), renderGateStatic(), 'utf8');
+			// The redirect stage: /redirects.json existed but nothing served it on the
+			// managed tier, so every URL the map promised to preserve answered 404
+			// (eca.directory's 105 legacy /eca/<slug>/ routes, 2026-11-30).
+			await writeFile(path.join(targetDir, 'forge-gate', 'redirects.mjs'), renderGateRedirects(), 'utf8');
 		}
 		await writeFile(path.join(targetDir, 'scripts', 'sync-deploy-tree.mjs'), renderSyncDeployTree(), 'utf8');
 		await writeFile(path.join(targetDir, 'scripts', 'verify-deploy-tree.mjs'), renderVerifyDeployTree(), 'utf8');
@@ -5580,6 +5607,12 @@ async function scaffoldProject(
 				origin: profile.forms.origin,
 				searchForms: profile.forms.searchForms,
 				delivery: profile.forms.delivery ?? 'bridge',
+				// The WordPress form a hand-designed enquiry band posts to. Without
+				// it the bridge answers `nvoos_forge_form_not_found`, so a profile
+				// that names a form is the difference between an enquiry path and a
+				// decorative one.
+				form: profile.forms.form,
+				postId: profile.forms.postId,
 				mail: profile.forms.mail,
 				turnstile: profile.forms.turnstile,
 		  }

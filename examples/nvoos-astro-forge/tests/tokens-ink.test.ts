@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { mergeTokens } from '../lib/scaffold.ts';
+import { mergeTokens, renderTokenBlock } from '../lib/scaffold.ts';
 import type { ForgeColorModes, ForgeDesign } from '../lib/types.ts';
 
 const design = {
@@ -56,5 +56,22 @@ describe( 'mergeTokens — rendered body ink', () => {
 			light: { body: { background: '#ffffff', text: 'transparent' } },
 		};
 		expect( mergeTokens( design, undefined, transparent ).ink ).toBe( '#2a2a2a' );
+	} );
+} );
+
+describe( 'renderTokenBlock — the raised surface', () => {
+	it( 'emits a card token derived from the surface and the ink', () => {
+		// A card painted with the page token is invisible on a page that IS that
+		// token (ECA: surface #f7fafc, panel #f7fafc — 1.00:1). Deriving it from
+		// the measured pair means the step is always AWAY from the canvas: deeper
+		// on a light page, lighter on a dark one, with no scheme media query.
+		const block = renderTokenBlock();
+		expect( block ).toContain( '--forge-card:' );
+		expect( block ).toContain( 'color-mix(in srgb, var(--forge-surface), var(--forge-ink) 5%)' );
+	} );
+
+	it( 'lets a profile override the elevated surface', () => {
+		const block = renderTokenBlock( { card: '#ffffff' } );
+		expect( block ).toContain( '--forge-card: #ffffff;' );
 	} );
 } );

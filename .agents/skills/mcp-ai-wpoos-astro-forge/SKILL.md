@@ -1460,6 +1460,22 @@ hygiene, and why the throttle is proxy-wide). CMS removed, cutover, or
 rebuilding with no WordPress: `reference/cms-removal-materialized-content.md`
 (route parity for posts, the no-CMS image-host rule, snapshot freeze order).
 
+**Emitter, form and elevation traps:** `reference/emitter-and-form-gotchas.md`
+(2026-11-30). The four that bit hardest: a backtick / `\/` / lost `/*` inside a
+template-literal emitter corrupts the generated file silently; native
+constraint validation suppresses the `submit` event so inline errors need an
+`invalid` listener; elevation is a derived token (`--forge-card`) because a
+card painted with the page token is invisible — and raising it lowers muted
+contrast, so re-measure; the bridge's `forms_origins` can still hold the
+staging host after cutover, which no build gate sees, and `200 {"ok":true}`
+means the handler *said* success, not that anything was stored.
+
+`forms.form` names the WordPress form a hand-designed enquiry band posts to (a
+JetFormBuilder id or its exact title); `forms.postId` is required for the
+Elementor route. A profile with `delivery: bridge` and **no** `form` renders the
+mailto fallback instead, because a form that cannot dispatch is a decorative
+control.
+
 ## Proposal 130 — consent-exempt cookieless beacon (2026-11-19)
 
 `cloudflare-web-analytics` was already in the detector's fingerprint table, but

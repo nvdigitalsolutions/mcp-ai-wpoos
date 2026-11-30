@@ -74,6 +74,25 @@ set, suspect load order before suspecting a bug.
 
 Cache-bust the URL (`?v=<buildid>`) on every navigation.
 
+**`document.scrollWidth` is not a scroll test.** A wide element inside an
+`overflow-x: auto` region still reports a page `scrollWidth` bigger than the
+viewport, so the number looks like a layout bug when there is none. Ask the
+question the user asks:
+
+```js
+window.scrollTo( 500, 0 );
+const pageMoves = window.scrollX > 0;    // must be FALSE
+box.scrollLeft = 200;
+const regionMoves = box.scrollLeft > 0;  // must be TRUE
+```
+
+On eca.directory's calendar a `<section>` with `overflow-x: auto` did **not**
+contain its table, so the document reported 681px on a 390px viewport. The fix
+was an explicit wrapper (`role="region" tabindex="0"`, which also makes it
+keyboard-scrollable per WCAG 2.1.1). But run the scroll test FIRST: the first
+probe said "overflowing" while the page could not actually be scrolled, and the
+`scrollWidth` figure was the only thing wrong.
+
 ## 3. Diagnosing a rule that "should" apply
 
 Order of elimination — this sequence found the real causes twice:
@@ -124,6 +143,26 @@ ink was chosen for the *band* surface while the element renders on a darker card
   Redirect to a file or echo immediately.
 - **`/tmp` is `F:\tmp`** for Node on this box — use repo-relative `tmp/`.
 - **Shared worktree is dirty.** Never `git add -A`; stage explicit paths.
+- **A backtick inside a comment inside a generator's template literal closes it.**
+  `lib/eca-ui.ts` emits whole `.astro` files from a template literal, so a comment
+  containing a backtick (for example `` ?view=week `` between backticks) ends the
+  literal mid-sentence and the compiler reports "Unexpected token" tens of lines
+  later. The same applies to an interpolation opener. Keep generated-source
+  comments free of backticks, or escape them.
+- **`NVOOS_TARGET_SITE=''` breaks the media proxy.** Emptying it to stop the
+  publication gate from polling also stops `/media/…` resolving, so the header
+  logo renders as a broken image and looks like a real regression. Keep the CMS
+  origin set and force the gate off in `gate.generated.json` instead
+  (`mode: "off"`, `managed.enabled: false`) when reproducing locally.
+- **Splicing a big generated block:** `edit_file` on a 100-line template literal
+  is fragile — one unmatched indentation and the batch aborts. Splice by marker
+  in a tiny script instead:
+
+  ```js
+  const a = src.indexOf('function calendarPage(): string {');
+  const b = src.indexOf('function timetablePage(): string {');
+  src = src.slice(0, a) + fn + src.slice(b);
+  ```
 
 ## 6. PR flow when the repo merges fast
 
@@ -146,7 +185,7 @@ gets stalled by a missing Chromium build.
 
 | Command | Needs | Runs |
 |---|---|---|
-| `forge verify --minimal` | nothing | **CI, blocking** (already). Since 2026-11-30 it includes `page structure` (§10), which is advisory unless `--strict-a11y`. |
+| `forge verify --minimal` | nothing | **CI, blocking** (already). Since 2026-11-30 it includes `page structure` (§10) — advisory by default, blocking per site via `verify.gates` or `--strict-a11y`. |
 | `forge compose` | nothing | **CI, non-blocking** (`forge-sites.yml`, warns + summary; promote by dropping the `\|\| echo` once every profile reports 0 errors) |
 | `forge compose --rendered` | Playwright + a built tree | **pre-push**, and again **post-deploy with `--url`** |
 | `forge content-review` | Playwright (extraction) | **pre-push**, manually; `--llm` where a local model is running |
@@ -234,6 +273,18 @@ Practical notes:
   iterate. Regenerate the copy from `sites/<name>.json`; do not edit it.
 - Alt text is authored with the asset, not per page: a photo used twice gets the
   same description twice. Write it for the *subject*, not for the layout slot.
+- **Pick one creative family and keep the figures the same shape.** ECA's three
+  photos (home hero, About, Contact) are one set: purple ground, the school's
+  own uniform, the same art direction. The About and Contact page figures are
+  both 1600×900; a 3:2 image dropped beside a 16:9 one reads as two different
+  sites even when the palette matches. Crop at conversion time
+  (`sharp(...).resize({ width: 1600, height: 900, fit: 'cover' })`), and keep the
+  `<img width height>` attributes in step with the file or the band reserves the
+  wrong box before the image decodes.
+- **Contact had no photography at all** while About did, which was the tell that
+  the photo slots were per-page rather than a page-set. `eca.photos` now carries
+  `hero` / `about` / `contact`; each slot is optional, so a school with no
+  contact image still scaffolds.
 
 ## 10. The page-structure gate (landmarks, heading order, image alt)
 
@@ -266,8 +317,187 @@ decorative image the forge emits. That false positive was found and removed on
 would fail another site's deploy the first time it ran, which is how a
 legitimate release gets stalled. One green cycle per site, then `--strict-a11y`.
 
-**What it found on day one.** Run over eca.directory's 139-page build it
+**Promoting per site.** `page structure` is the one deterministic name in
+`FORGE_ADDRESSABLE_GATES`, and its floor is `advisory` — a profile can only ever
+strengthen it, never hide it:
+
+```jsonc
+// sites/<name>.json
+"verify": { "gates": { "page structure": "gate" } }
+```
+
+Precedence is flag → profile → advisory, so `--strict-a11y` still overrides for a
+one-off run. eca.directory opted in on 2026-11-30; verified by injecting a
+heading skip and an undescribed image into a copy of its build — `verify` exited
+1 with no CLI flag, driven only by the profile.
+
+**Coverage is not the same as count.** `output: 'server'` builds emit
+`dist/server` and prerender only the routes the scaffold opted in
+(`scaffold.ts` §ssr — Astro 7 stopped prerendering `getStaticPaths` pages in
+server mode). On a managed site the auditable HTML is therefore a **shell set**:
+eca.directory's managed build has 5 prerendered documents, while its on-demand
+routes — every activity, day, stage and designed page — are never on disk. The
+gate prints:
+
+```
+⚠ Server-rendered build: only PRERENDERED documents were audited. …
+✓ page structure — 5 page(s) (prerendered only)
+```
+
+So a green line on a managed site proves the shells, not the site. Full coverage
+comes from auditing a **static** build of the same profile (139 pages on ECA) or
+from prerendering the designed routes; do not read `(prerendered only)` as
+"every page is accessible".
+
+**What it found on day one.** Run over eca.directory's 139-page *static* build it
 reported 0 errors and 2 warnings — and the warnings are the two deliberately
 minimal holding pages (`/coming-soon/`, `/maintenance/`), which carry no skip
 link because they are one band and no nav. That is an accurate description of
 those documents, not a defect.
+
+**Auditing an SSR build.** The gate only sees what is on disk, and a managed
+build keeps almost nothing there. For an on-demand site run the same audit
+against the RENDERED pages — browser-free, because `auditPageHtml` is pure:
+
+```js
+import { auditA11yPages } from './lib/a11y-audit.ts';
+const pages = [];
+for ( const url of [ '/', '/about-us/', '/contact-us/', '/calendar/' ] ) {
+	const response = await fetch( base + url );
+	pages.push( { path: new URL( url, base ).pathname, html: await response.text() } );
+}
+const report = auditA11yPages( pages );
+```
+
+That is how ECA's calendar was checked: five URL variants (two with invalid
+filters, to prove the fallback) returned 0 errors and 0 warnings. The recipe is
+now a flag, so the gate covers a managed build:
+
+```bash
+# Explicit routes
+node scripts/forge.mjs verify sites/eca.json --target ../../tmp/eca-shot --minimal \
+  --a11y-url https://eca.directory/about-us/ https://eca.directory/contact-us/
+
+# Or crawl the sitemap, capped
+node scripts/forge.mjs verify sites/eca.json --target ../../tmp/eca-shot --minimal \
+  --a11y-sitemap https://eca.directory/sitemap.xml --a11y-url-limit 50
+```
+
+Rules it follows — the pa11y-ci / WCAG-EM sampling convention:
+
+- **A cap.** `--a11y-url-limit` (default 50). A sweep must not hammer a live site.
+- **Skip unsafe paths.** A crawled sitemap refuses query-string URLs (`?page=2`,
+  any facet — an unbounded surface) and authenticated or destructive paths
+  (`/logout`, `/wp-admin`, `/checkout`, `/cart`, `/my-account`, `/preview`,
+  `/search`). An explicit `--a11y-url` bypasses that list: operator intent wins.
+- **A sitemap INDEX is not recursed.** Its `<loc>` entries end in `.xml` and are
+  skipped — pass each child sitemap. That keeps the run bounded and the URL list
+  reproducible.
+- **Rendered wins on a path collision**, because it is what a visitor receives.
+- **SSRF-guarded.** Loopback and private hosts are refused unless
+  `--a11y-allow-private` (a local reproduction). `--a11y-timeout` and
+  `--a11y-concurrency` (default 4) bound each request and the parallelism.
+- **A fetch failure is a warning, never a defect.** A 502 is an operational
+  problem; treating it as a broken page is how people learn to switch a gate off.
+  Only `text/html` responses are audited.
+
+Proven end to end: a served page with an injected heading skip and an undescribed
+image → `verify` exited **1** with `2 defect(s)`, and the only a11y flag was
+`--a11y-url`. The blocking came from the profile's
+`verify.gates["page structure"] = "gate"`.
+
+## 11. Scoping dead CMS routes out of a forged site
+
+A school's CMS carries pages that are not its content: Elementor demo pages,
+plugin promo screens, WooCommerce defaults. Left in, they ship as lorem ipsum or
+as an **empty shell** (title and chrome, no body) — a 200 that says nothing,
+which is worse for a reader and for search than a 301.
+
+They are excluded in **two** places, plus a redirect. Both lists are needed:
+
+| Where | What it does |
+|---|---|
+| `collections[pages].exclude: ["slug"]` | the loader never fetches the CMS page |
+| `inventory.excluded: ["/slug/"]` | the ECA preset never claims a designed route for it |
+| `redirects: [{ from: "/slug/", to: "/target/" }]` | the old URL still lands somewhere real (301) |
+
+Dropping only the first leaves the preset free to invent a designed page at the
+same path; dropping only the second leaves the CMS page rendering. eca.directory
+scoped `select-list` (Elementor demo: lorem ipsum, placeholder image, a dead `#`
+link) → `/activities/`, and `wpwbot-mobile-app` (empty shell) → `/` on
+2026-11-30. Neither had an inbound link, so nothing 404s.
+
+Before excluding, grep the built HTML for inbound links:
+
+```bash
+cd dist && grep -rl "select-list" --include=*.html .
+```
+
+A hit on a page other than the target itself means you need to fix the link (or
+the redirect target) first. And leave anything ambiguous alone: the commerce
+routes (`/shop/`, `/cart/`, `/checkout/`, `/my-account/`) and the legacy day
+pages are a **product** decision, not a cleanup — excluding them changes the
+URL inventory and the site's SEO surface.
+
+### The map has to be SERVED, not just written
+
+A redirect written into `redirects.json` is a promise the URL still lands
+somewhere real. On a **static** host, `postbuild.mjs` projects the map onto
+`dist/_redirects` and the host honours it. On the **managed** tier it was
+written and never read: Velocity runs Node, not a static host, so the map was
+decorative and eca.directory's 105 legacy `/eca/<slug>/` URLs all answered 404
+(2026-11-30).
+
+The front controller now has a redirect stage (`forge-gate/redirects.mjs`), and
+the order inside `server.js` is **gate → redirects → statics → Astro**:
+
+- the gate stays FIRST, so a gated site cannot leak where its pages moved;
+- the map is consulted BEFORE statics, so a retired URL never hits a 404 path;
+- **a live file wins** — a mis-authored row can never shadow a real page;
+- both `/x/` and `/x` match (one WordPress URL, two inbound spellings);
+- `410` carries no `Location`; anything else without a target is skipped;
+- a missing or malformed map is a console warning, never a boot failure.
+
+So if you scope a route out, give it a row, and it will 301 on both tiers.
+
+## 12. Density is a measurable defect, not a taste
+
+The ECA term calendar listed every activity in every cell of a month grid:
+**645 links across 147 cells**, 13 in the busiest, **8,975 px** on a desktop and
+**17,611 px** on a phone. Nothing was *wrong* — and no gate could see it, because
+every gate asks "is this fact present?", never "how much is a reader expected to
+get through?".
+
+Measure it before redesigning, and again after:
+
+```js
+{
+  links: document.querySelectorAll('a').length,
+  tableLinks: document.querySelectorAll('table a').length,
+  maxPerCell: Math.max(...[...document.querySelectorAll('td')].map(td => td.querySelectorAll('a').length)),
+  height: document.documentElement.scrollHeight,
+}
+```
+
+Before → after: 8,975 → **2,436 px** desktop, 17,611 → **2,872 px** mobile,
+645 → **0** links in the grid.
+
+**The pattern that generalises**
+
+- **A recurring schedule is not an events calendar.** Listing every occurrence
+  repeats the same 105 titles in every week of the term. Aggregate on the
+  dimension that is stable (weekday × time band) and put a *count* on the dates.
+- **Split overview from reading.** One view answers "how busy is this day, and
+  where do the closures fall"; another answers "what is on". A single grid asked
+  to do both is what produced the wall.
+- **Put view and filter state in the URL** (`?view=week&stage=…&type=…`). It is
+  shareable, back-button-correct, needs no JavaScript, and behaves identically on
+  a static build and an SSR one. Fall back on an unknown value rather than
+  rendering an empty page.
+- **Collapse the long tail.** ECA's 57 day-less activities were a second wall
+  under the first; `<details>` keeps them one click away instead of 57 rows down.
+- **Never drop a record because a fact is missing.** Requiring a band id rendered
+  the week table **empty** while the lede claimed 105 activities. Give the unknown
+  a row ("Time not published") and a collapsible list ("Day not published"). An
+  honest gap beats a silent one — and `105 activities` next to an empty table is
+  exactly the kind of contradiction a reader reports as "the site is broken".

@@ -46,6 +46,28 @@ const PROFILE: SiteProfile = {
 };
 
 describe( 'contact band (issue #7549)', () => {
+	it( 'carries the named bridge form into the manifest', async () => {
+		// The designed enquiry surface posts through the SAME bridge as a rebuilt
+		// band, so the WordPress form identifier has to survive scaffolding. With
+		// no identifier the bridge answers `nvoos_forge_form_not_found`, which is
+		// why the page refuses to render a form without one.
+		const target = await tempDir();
+		await scaffold( {
+			profile: { ...PROFILE, forms: { delivery: 'bridge', form: '11199' } },
+			targetDir: target,
+			template: 'blog',
+		} );
+
+		const manifest = JSON.parse( await readFile( path.join( target, 'nvoos.json' ), 'utf8' ) ) as {
+			forms?: { endpoint?: string; delivery?: string; form?: string };
+		};
+		expect( manifest.forms?.form ).toBe( '11199' );
+		expect( manifest.forms?.delivery ).toBe( 'bridge' );
+		// The endpoint defaults to the CMS origin's bridge namespace, never the
+		// static host — the post-cutover origin bug the forms gate reports.
+		expect( manifest.forms?.endpoint ).toBe( 'https://virtuallyjamaica.com/wp-json/nvoos-forge/v1' );
+	} );
+
 	it( 'carries the contact block into the manifest', async () => {
 		const target = await tempDir();
 		await scaffold( { profile: PROFILE, targetDir: target, template: 'blog' } );

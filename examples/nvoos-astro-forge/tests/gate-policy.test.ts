@@ -20,7 +20,7 @@ import {
 import type { ForgeVerify } from '../lib/gate-policy.ts';
 
 describe( 'FORGE_ADDRESSABLE_GATES', () => {
-	it( 'is the render-sensitive gates and nothing else', () => {
+	it( 'is the render-sensitive gates plus the one deterministic opt-in', () => {
 		// Widening this list is a promise that `verify` honours `advisory` for the
 		// gate, so it is asserted rather than assumed.
 		expect( [ ...FORGE_ADDRESSABLE_GATES ] ).toEqual( [
@@ -30,6 +30,7 @@ describe( 'FORGE_ADDRESSABLE_GATES', () => {
 			'page bands',
 			'interaction states',
 			'animated effects',
+			'page structure',
 		] );
 	} );
 
@@ -38,6 +39,40 @@ describe( 'FORGE_ADDRESSABLE_GATES', () => {
 		for ( const name of [ 'band flow', 'token block', 'text parity', 'design language', 'nav anchors' ] ) {
 			expect( addressable ).not.toContain( name );
 		}
+	} );
+} );
+
+describe( 'page structure — the deterministic opt-in', () => {
+	it( 'is ADVISORY by default, because the fleet predates the contract', () => {
+		expect( resolveGateMode( 'page structure', undefined ) ).toEqual( {
+			mode: 'advisory',
+			from: 'default',
+			declared: 'advisory',
+		} );
+	} );
+
+	it( 'a profile can STRENGTHEN it to a blocking gate', () => {
+		const verify: ForgeVerify = { gates: { 'page structure': 'gate' } };
+		const resolution = resolveGateMode( 'page structure', verify );
+		expect( resolution.mode ).toBe( 'gate' );
+		expect( resolution.from ).toBe( 'profile' );
+	} );
+
+	it( 'a profile cannot soften it below advisory', () => {
+		// `advisory` is the floor, so there is nothing below it to reach — the
+		// declared value is honoured but the mode is unchanged.
+		const verify: ForgeVerify = { gates: { 'page structure': 'advisory' } };
+		expect( resolveGateMode( 'page structure', verify ).mode ).toBe( 'advisory' );
+	} );
+
+	it( 'the CLI flag wins over the profile in both directions', () => {
+		const blocking: ForgeVerify = { gates: { 'page structure': 'gate' } };
+		expect( resolveGateMode( 'page structure', blocking, {}, 'advisory' ).mode ).toBe( 'advisory' );
+		expect( resolveGateMode( 'page structure', undefined, {}, 'gate' ).mode ).toBe( 'gate' );
+	} );
+
+	it( 'is accepted by the profile validator', () => {
+		expect( validateVerifyBlock( { gates: { 'page structure': 'gate' } } ) ).toEqual( [] );
 	} );
 } );
 

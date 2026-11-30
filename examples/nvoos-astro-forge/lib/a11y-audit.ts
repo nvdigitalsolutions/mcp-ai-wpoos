@@ -21,6 +21,11 @@
  * cycle per site, then `--strict-a11y` promotes it to a blocker.
  */
 
+// The crawler fetches operator-supplied URLs, so it borrows the forge's SSRF
+// guard rather than trusting `--a11y-url`: an audit run must not become an
+// internal-network prober.
+import { assertSafeHttpUrl } from './ssrf.ts';
+
 /** One page's structural facts, as the screen-reader-first pass sees them. */
 export interface A11yPageFacts {
 	/** Dist-relative path, normalised: `/about-us/` rather than `/about-us/index.html`. */
@@ -42,7 +47,7 @@ export interface A11yPageFacts {
 	imagesMissingAltSample: string[];
 }
 
-/** The fleet-wide verdict. */
+	/** The fleet-wide verdict. */
 export interface A11yAuditReport {
 	pages: A11yPageFacts[];
 	/** Conditions that break the document for assistive tech. */
@@ -54,6 +59,19 @@ export interface A11yAuditReport {
 		errors: number;
 		warnings: number;
 		pass: boolean;
+		/**
+		 * The build is `output: 'server'`, so only PRERENDERED documents were
+		 * auditable — the on-demand routes (most of an ECA-shaped site) were
+		 * never rendered and therefore never checked. Carried in the report so a
+		 * green line can never read as "every page is accessible": Astro 7 stops
+		 * prerendering `getStaticPaths` pages in server mode, so a managed site's
+		 * HTML on disk is a handful of shells.
+		 */
+		serverRendered: boolean;
+		/** How many of `pages` came from a URL rather than from disk. */
+		fromUrls?: number;
+		/** URLs that could not be audited. Operational, never an a11y defect. */
+		failures?: UrlAuditFailure[];
 	};
 }
 
@@ -158,7 +176,10 @@ export function auditPageHtml( relPath: string, html: string ): A11yPageFacts {
  * assistive technology. Everything else is a warning, so a fleet site that
  * predates the contract does not start failing another site's deploy.
  */
-export function auditA11yPages( pages: Array<{ path: string; html: string }> ): A11yAuditReport {
+export function auditA11yPages(
+	pages: Array<{ path: string; html: string }>,
+	options: { serverRendered?: boolean; fromUrls?: number; failures?: UrlAuditFailure[] } = {}
+): A11yAuditReport {
 	const facts = pages.map( ( entry ) => auditPageHtml( entry.path, entry.html ) );
 	const errors: string[] = [];
 	const warnings: string[] = [];
@@ -210,6 +231,214 @@ export function auditA11yPages( pages: Array<{ path: string; html: string }> ): 
 			errors: errors.length,
 			warnings: warnings.length,
 			pass: errors.length === 0,
+			serverRendered: options.serverRendered === true,
+			fromUrls: options.fromUrls ?? 0,
+			failures: options.failures ?? [],
 		},
 	};
+}
+
+// ---------------------------------------------------------------------------
+// Rendered pages — auditing what an SSR build actually serves.
+//
+// A managed site is `output: 'server'`, so almost none of its pages exist on
+// disk: Astro 7 stopped prerendering `getStaticPaths` pages in server mode and
+// ECA's build holds five shells. The gate above is pure, so the same audit runs
+// against fetched HTML — no browser, no Playwright, and therefore usable in the
+// blocking CI step.
+//
+// The crawl rules follow the widely used a11y-CI convention (pa11y-ci and the
+// WCAG-EM sampling guidance): a site with more than a handful of routes is
+// crawled from its sitemap, the list is CAPPED, and paths that are destructive,
+// authenticated or parameterised are excluded — an automated sweep must never
+// POST to /logout or enumerate a faceted search (2026-11-30).
+// ---------------------------------------------------------------------------
+
+/** A URL that could not be audited, with the reason. Never a gate failure. */
+export interface UrlAuditFailure {
+	url: string;
+	reason: string;
+}
+
+/**
+ * Path fragments a sitemap crawl must not follow. Deliberately conservative:
+ * a false exclusion only reduces coverage and is reported; a false inclusion
+ * can sign a visitor out or hammer a faceted endpoint.
+ */
+export const CRAWL_DENY = [
+	'/logout',
+	'/log-out',
+	'/signout',
+	'/sign-out',
+	'/wp-login',
+	'/wp-admin',
+	'/checkout',
+	'/cart',
+	'/my-account',
+	'/preview',
+	'/search',
+] as const;
+
+/** True when a crawler may request this URL. Explicit URLs bypass this. */
+export function isCrawlablePath( url: string ): boolean {
+	let parsed: URL;
+	try {
+		parsed = new URL( url );
+	} catch {
+		return false;
+	}
+	if ( parsed.protocol !== 'http:' && parsed.protocol !== 'https:' ) {
+		return false;
+	}
+	// A query string is an unbounded surface: `?page=1…n`, `?filter=…`.
+	if ( parsed.search ) {
+		return false;
+	}
+	const path = parsed.pathname.toLowerCase();
+	return ! CRAWL_DENY.some( ( fragment ) => path === fragment || path.startsWith( `${ fragment }/` ) );
+}
+
+/**
+ * The `<loc>` URLs of a sitemap (or sitemap index). Pure.
+ *
+ * A sitemap INDEX points at other sitemaps; those entries end in `.xml` and are
+ * skipped here — pass each child sitemap to this function, or to
+ * `--a11y-sitemap`, rather than recursing automatically. That keeps the run
+ * bounded and the URL list reproducible.
+ */
+export function parseSitemapUrls(
+	xml: string,
+	options: { origin?: string; limit?: number; crawlableOnly?: boolean } = {}
+): string[] {
+	const origin = options.origin;
+	const limit = Number.isFinite( options.limit ) && Number( options.limit ) > 0 ? Number( options.limit ) : 50;
+	const crawlableOnly = options.crawlableOnly === true;
+	const seen = new Set< string >();
+	const urls: string[] = [];
+
+	for ( const match of xml.matchAll( /<loc>\s*([\s\S]*?)\s*<\/loc>/gi ) ) {
+		const raw = match[ 1 ]
+			.replace( /<!\[CDATA\[|\]\]>/g, '' )
+			.replace( /&amp;/g, '&' )
+			.replace( /&lt;/g, '<' )
+			.replace( /&gt;/g, '>' )
+			.trim();
+		if ( ! raw ) {
+			continue;
+		}
+		let absolute = raw;
+		if ( origin ) {
+			try {
+				absolute = new URL( raw, origin ).toString();
+			} catch {
+				continue;
+			}
+		}
+		// A child sitemap, not a page.
+		if ( /\.xml(\.gz)?$/i.test( new URL( absolute ).pathname ) ) {
+			continue;
+		}
+		if ( crawlableOnly && ! isCrawlablePath( absolute ) ) {
+			continue;
+		}
+		if ( seen.has( absolute ) ) {
+			continue;
+		}
+		seen.add( absolute );
+		urls.push( absolute );
+		if ( urls.length >= limit ) {
+			break;
+		}
+	}
+
+	return urls;
+}
+
+/** What a fetch pass produced. */
+export interface FetchAuditResult {
+	pages: Array< { path: string; html: string } >;
+	failures: UrlAuditFailure[];
+}
+
+export interface FetchAuditOptions {
+	/** Injectable for tests; defaults to the global `fetch`. */
+	fetchImpl?: typeof fetch;
+	timeoutMs?: number;
+	/** Parallel requests. Keep it small: this signs and hammers a live site. */
+	concurrency?: number;
+	/** Permit loopback/private hosts (a local reproduction). */
+	allowLoopback?: boolean;
+	userAgent?: string;
+}
+
+/**
+ * Fetch each URL and return audit-ready documents.
+ *
+ * Failures are RETURNED, never thrown: an unreachable URL is an operational
+ * problem, not an accessibility defect, and a run that treats a 502 as a broken
+ * page teaches people to disable the gate. Each request is:
+ *   - validated against the forge's SSRF guard (loopback needs an opt-in),
+ *   - timed out,
+ *   - required to be `text/html` and `ok`, and
+ *   - keyed by its FINAL pathname, so a redirect does not double-report.
+ */
+export async function fetchAuditPages(
+	urls: string[],
+	options: FetchAuditOptions = {}
+): Promise< FetchAuditResult > {
+	const fetchImpl = options.fetchImpl ?? fetch;
+	const timeoutMs = Number( options.timeoutMs ?? 15000 );
+	const concurrency = Math.max( 1, Math.min( 12, Number( options.concurrency ?? 4 ) ) );
+	const userAgent = options.userAgent ?? 'nvoos-forge-a11y/1.0 (+https://nvoos.pro)';
+
+	const unique = [ ...new Set( urls.filter( ( url ) => typeof url === 'string' && url.trim() ) ) ];
+	const pages: FetchAuditResult[ 'pages' ] = [];
+	const failures: UrlAuditFailure[] = [];
+
+	let cursor = 0;
+	const worker = async (): Promise< void > => {
+		for ( ; ; ) {
+			const index = cursor++;
+			if ( index >= unique.length ) {
+				return;
+			}
+			const url = unique[ index ];
+			let parsed: URL;
+			try {
+				parsed = assertSafeHttpUrl( url, { allowLoopback: options.allowLoopback === true } );
+			} catch ( error ) {
+				failures.push( { url, reason: error instanceof Error ? error.message : String( error ) } );
+				continue;
+			}
+			try {
+				const response = await fetchImpl( parsed.toString(), {
+					headers: { accept: 'text/html,application/xhtml+xml', 'user-agent': userAgent },
+					redirect: 'follow',
+					signal: AbortSignal.timeout( timeoutMs ),
+				} );
+				const type = response.headers.get( 'content-type' ) ?? '';
+				if ( ! response.ok ) {
+					await response.body?.cancel();
+					failures.push( { url, reason: `HTTP ${ response.status }` } );
+					continue;
+				}
+				if ( ! /text\/html|application\/xhtml\+xml/i.test( type ) ) {
+					await response.body?.cancel();
+					failures.push( { url, reason: `not HTML (${ type || 'no content-type' })` } );
+					continue;
+				}
+				const html = await response.text();
+				pages.push( { path: new URL( response.url || parsed.toString() ).pathname || '/', html } );
+			} catch ( error ) {
+				const name = error instanceof Error && error.name ? error.name : '';
+				failures.push( {
+					url,
+					reason: name === 'TimeoutError' ? `timed out after ${ timeoutMs }ms` : error instanceof Error ? error.message : String( error ),
+				} );
+			}
+		}
+	};
+
+	await Promise.all( Array.from( { length: Math.min( concurrency, unique.length ) }, worker ) );
+	return { pages, failures };
 }

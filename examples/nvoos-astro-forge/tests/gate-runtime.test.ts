@@ -27,7 +27,7 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { renderFrontController, renderGateRuntime, renderGateStatic } from '../lib/gate-runtime.ts';
+import { renderFrontController, renderGateRedirects, renderGateRuntime, renderGateStatic } from '../lib/gate-runtime.ts';
 
 const GATE_SECRET = 'gate-secret';
 const PUSH_TOKEN = 'push-token';
@@ -116,6 +116,7 @@ beforeAll( async () => {
 
 	await writeFile( path.join( dir, 'forge-gate', 'runtime.mjs' ), renderGateRuntime(), 'utf8' );
 	await writeFile( path.join( dir, 'forge-gate', 'static.mjs' ), renderGateStatic(), 'utf8' );
+	await writeFile( path.join( dir, 'forge-gate', 'redirects.mjs' ), renderGateRedirects(), 'utf8' );
 	await writeFile( path.join( dir, 'server.js' ), renderFrontController(), 'utf8' );
 
 	await writeFile( path.join( dir, 'dist', 'client', 'index.html' ), '<html>REAL SITE</html>', 'utf8' );
@@ -232,12 +233,25 @@ describe( 'the emitted front controller', () => {
 		expect( api.status ).toBe( 200 );
 		expect( await api.text() ).toContain( 'APP HANDLER' );
 
-		// `/manage` is allowlisted exactly; its slashed form must resolve to the
-		// same sign-in surface instead of the holding page, or a gated site is
-		// unenterable.
+		// `/manage` is allowlisted as a surface, not one exact path: the slash form,
+		// the sign-in child and the console all have to resolve to the app instead
+		// of the holding page, or a gated site is unenterable.
 		const manage = await fetch( `${ base }/manage/` );
 		expect( manage.status ).toBe( 200 );
 		expect( await manage.text() ).toContain( 'APP HANDLER' );
+
+		const manageBare = await fetch( `${ base }/manage` );
+		expect( manageBare.status ).toBe( 200 );
+		expect( await manageBare.text() ).toContain( 'APP HANDLER' );
+
+		const login = await fetch( `${ base }/manage/login` );
+		expect( login.status ).toBe( 200 );
+		expect( await login.text() ).toContain( 'APP HANDLER' );
+
+		// The subtree rule must not leak the rest of the site.
+		const gated = await fetch( `${ base }/managex` );
+		expect( gated.status ).toBe( 503 );
+		expect( gated.headers.get( 'x-nvoos-gate' ) ).toBe( 'maintenance' );
 
 		const asset = await fetch( `${ base }/_astro/app.js` );
 		expect( asset.status ).toBe( 200 );

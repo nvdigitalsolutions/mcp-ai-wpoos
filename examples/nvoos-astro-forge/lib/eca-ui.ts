@@ -89,6 +89,9 @@ export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		{ path: 'src/pages/category/[category].astro', content: categoryLanding( basePath ) },
 		{ path: 'src/pages/type/[type].astro', content: typeLanding( basePath ) },
 		{ path: 'src/lib/eca-shortlist.ts', content: SHORTLIST_LIB },
+		// The contact page's island. Emitted for every catalogue (the modal-free
+		// contact band posts to the same bridge the rebuilt forms use).
+		{ path: 'src/lib/eca-form.ts', content: ECA_FORM_LIB },
 		{ path: 'src/components/eca/ShortlistButton.astro', content: shortlistButton() },
 		{ path: 'src/pages/shortlist/index.astro', content: shortlistPage() },
 		{ path: 'src/pages/help/index.astro', content: helpPage() },
@@ -361,7 +364,10 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 
 .eca-card {
 	border: 1px solid var(--forge-line); border-radius: var(--forge-radius);
-	background: var(--forge-surface); box-shadow: var(--forge-shadow-card);
+	/* The RAISED surface, not the page token: ECA's page IS #f7fafc, so a card
+	 * painted with the page token had 1.00:1 figure/ground and read as a ghost
+	 * rectangle (2026-11-30). */
+	background: var(--forge-card, var(--forge-surface)); box-shadow: var(--forge-shadow-card);
 	transition: border-color 120ms ease, transform 120ms ease;
 }
 .eca-card:hover { border-color: var(--forge-accent); transform: translateY(-2px); }
@@ -495,6 +501,57 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 .eca-cal td a:hover { color: var(--forge-accent); text-decoration: underline; }
 .eca-cal .eca-closed { background: var(--forge-surface-alt); color: var(--forge-muted); font-style: italic; }
 .eca-cal .eca-outside { border-bottom-color: transparent; }
+
+/* --- calendar views -------------------------------------------------------
+   The month grid states the SHAPE of the term (how busy a day is, where the
+   closures fall); the week table is the reading view. Splitting the two is what
+   removed 645 links from a single page. */
+.eca-viewtabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: var(--forge-space-sm) 0 0; }
+.eca-viewtabs a {
+	padding: 0.4rem 1rem; border: 1px solid var(--forge-line); border-radius: 999px;
+	color: var(--forge-ink); text-decoration: none; font-size: 0.9rem; font-weight: 600;
+}
+.eca-viewtabs a:hover { border-color: var(--forge-ink); }
+.eca-viewtabs a[aria-current='page'] { background: var(--forge-ink); border-color: var(--forge-ink); color: var(--forge-surface); }
+
+.eca-filters { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: var(--forge-space) 0 var(--forge-space-sm); }
+.eca-filters label { display: grid; gap: 0.2rem; font-size: 0.8rem; color: var(--forge-ink); }
+.eca-filters label > span { font-weight: 600; }
+.eca-filters select {
+	font: inherit; padding: 0.35rem 0.5rem; min-width: 11rem;
+	border: 1px solid var(--forge-line); border-radius: var(--forge-radius-sm);
+	background: var(--forge-surface); color: var(--forge-ink);
+}
+.eca-filters .eca-cta { padding: 0.5rem 1.1rem; }
+
+/* A month cell carries a COUNT, never a list of links. */
+.eca-cal--compact td { height: auto; min-height: 3rem; }
+.eca-cal__count { display: block; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--forge-ink); }
+.eca-cal__none { display: block; color: var(--forge-line); }
+
+/* The week is the reading view, so its cells may breathe. */
+.eca-week { margin-top: var(--forge-space); }
+.eca-week td { height: auto; }
+.eca-week li { margin-bottom: 0.25rem; }
+.eca-week__time { color: var(--forge-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Eight columns cannot fit a phone. Scroll the table rather than reflow it: the
+   table semantics are what makes it navigable, and a scroll REGION is honest —
+   and keyboard-scrollable, which a bare overflow box is not (WCAG 2.1.1). */
+.eca-week__scroll { overflow-x: auto; }
+.eca-week__scroll:focus-visible { outline: 2px solid var(--forge-accent); outline-offset: 2px; }
+
+@media (max-width: 48rem) {
+	.eca-week__scroll .eca-cal { min-width: 44rem; }
+	/* The selects carried an 11rem floor, which pushed the whole DOCUMENT wider
+	   than a phone (681px on a 390px viewport) instead of just the table. */
+	.eca-filters { flex-direction: column; align-items: stretch; }
+	.eca-filters select { min-width: 0; width: 100%; }
+	.eca-filters .eca-cta { text-align: center; }
+}
+
+.eca-week__undated { margin-top: var(--forge-space); }
+.eca-week__undated summary { cursor: pointer; font-weight: 600; }
 .eca-term th { width: 12rem; text-align: left; border-bottom: 1px solid var(--forge-line); padding: 0.4rem 0; }
 .eca-term td { height: auto; }
 
@@ -565,6 +622,11 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
  * LCP element, so it is eager and high priority; width/height plus
  * aspect-ratio reserve its box, so the title cannot shift when it lands. */
 .eca-hero__grid { display: grid; gap: var(--forge-space-lg); align-items: center; }
+/* The copy column. A grid item will not shrink below its longest unbreakable
+ * token by default, so the column declares min-width: 0 here rather than
+ * letting a long email or activity name push the split hero wider than its
+ * track (the same fix the contact cards needed). */
+.eca-hero__copy { min-width: 0; }
 @media (min-width: 60rem) { .eca-hero__grid--split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); } }
 .eca-photo { display: block; width: 100%; height: auto; border-radius: var(--forge-radius-lg, var(--forge-radius)); }
 .eca-photo--hero { aspect-ratio: 3 / 2; object-fit: cover; }
@@ -586,14 +648,14 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 .eca-prose p { max-width: 68ch; }
 .eca-section__head { max-width: 62ch; margin-bottom: var(--forge-space); }
 .eca-section__head p { color: var(--forge-muted); margin: 0; }
-.eca-panel { border: 1px solid var(--forge-line); border-radius: var(--forge-radius); background: var(--forge-surface); box-shadow: var(--forge-shadow-card); padding: var(--forge-space); }
+.eca-panel { border: 1px solid var(--forge-line); border-radius: var(--forge-radius); background: var(--forge-card, var(--forge-surface)); box-shadow: var(--forge-shadow-card); padding: var(--forge-space); }
 .eca-panel h2 { margin-top: 0; }
 .eca-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
 .eca-chip { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0.35rem 0.9rem; border: 1px solid var(--forge-line); border-radius: 999px; color: var(--forge-ink); text-decoration: none; background: var(--forge-surface); }
 .eca-chip:hover { border-color: var(--forge-accent); color: var(--forge-accent); }
 .eca-chip__count { color: var(--forge-muted); font-size: var(--forge-scale-small); font-variant-numeric: tabular-nums; }
 .eca-featured { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--forge-space-sm); grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-.eca-feature { display: grid; gap: 0.3rem; height: 100%; padding: var(--forge-space-sm); border: 1px solid var(--forge-line); border-radius: var(--forge-radius); background: var(--forge-surface); color: inherit; text-decoration: none; transition: border-color 120ms ease, translate 120ms ease; }
+.eca-feature { display: grid; gap: 0.3rem; height: 100%; padding: var(--forge-space-sm); border: 1px solid var(--forge-line); border-radius: var(--forge-radius); background: var(--forge-card, var(--forge-surface)); color: inherit; text-decoration: none; transition: border-color 120ms ease, translate 120ms ease; }
 .eca-feature:hover { border-color: var(--forge-accent); translate: 0 -2px; }
 .eca-feature__meta { color: var(--forge-muted); font-size: var(--forge-scale-small); }
 .eca-steps-list { counter-reset: eca-step; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--forge-space-sm); max-width: 68ch; }
@@ -611,6 +673,24 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
  * Without min-width: 0 a long school address forced the card wider than its
  * track and the mailto was clipped at the panel edge (measured at 1440). */
 .eca-contact-grid li { display: grid; gap: 0.25rem; min-width: 0; align-content: start; }
+
+/* The contact body on a desktop. Three full-width sections left two thirds of
+ * a 1440px canvas empty and gave the page four different content widths; the
+ * form is now the primary column and the people/help rail fills beside it.
+ * Stacked below 60rem, which is what a phone already wants. */
+.eca-contact-layout { display: grid; gap: var(--forge-space-lg); align-items: start; }
+@media (min-width: 60rem) {
+	.eca-contact-layout { grid-template-columns: minmax(0, 46rem) minmax(0, 1fr); }
+	/* Without a form the rail IS the page: no empty primary column. */
+	.eca-contact-layout--single { grid-template-columns: minmax(0, 1fr); }
+}
+.eca-contact-layout__side {
+	display: grid; gap: var(--forge-space-lg); align-content: start; min-width: 0;
+}
+.eca-contact-layout__side h2 { font-family: var(--forge-font-display); font-size: var(--forge-scale-h3); margin: 0 0 0.5rem; }
+/* The rail is ~27rem wide: three tiles across it produced 90px cards, so its
+ * cards stack and read as a list of people. */
+.eca-contact-grid--stack { grid-template-columns: minmax(0, 1fr); }
 .eca-contact-grid span { color: var(--forge-muted); font-size: var(--forge-scale-small); }
 /* A mailto has no break opportunity, so give it one rather than let it clip.
  * 0.95rem fits a 35-character school address inside a three-up card at 1440;
@@ -620,6 +700,50 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
  * card; each row keeps its own role line and address. */
 .eca-contact-entry { display: grid; gap: 0.15rem; }
 .eca-contact-entry + .eca-contact-entry { margin-top: 0.4rem; }
+
+/* --- enquiry form -------------------------------------------------------
+ * Token-only styling so the form belongs to the design system rather than
+ * sitting on top of it:
+ *   - the field surface is the RAISED token, so a control reads as a control;
+ *   - the boundary is line-strong (the 3:1 functional border); the plain line
+ *     token is a decorative hairline and an input boundary must be visible
+ *     (WCAG 1.4.11);
+ *   - 1rem minimum type size, so focusing a field on iOS does not zoom the page;
+ *   - 44px minimum hit area on every control (WCAG 2.5.8 / mobile guidance). */
+.eca-form { display: grid; gap: var(--forge-space); margin-top: var(--forge-space); }
+/* The PANEL is the measure now (46rem). A nested 40rem cap left a 64px gutter
+ * on one side only, which reads as a broken alignment rather than a measure. */
+/* A form panel spans the reading measure, not the site measure: a 40rem form
+ * inside a 75rem panel leaves half the card empty and reads as a layout bug. */
+.eca-panel--form { max-width: 46rem; }
+.eca-form__intro { margin: 0; color: var(--forge-muted); max-width: 68ch; }
+.eca-field { display: grid; gap: 0.3rem; }
+.eca-field__label { font-weight: 600; }
+.eca-field__input {
+	width: 100%; min-height: 2.75rem; padding: 0.6rem 0.7rem;
+	border: 1px solid var(--forge-line-strong, var(--forge-line));
+	border-radius: var(--forge-radius-sm);
+	background: var(--forge-card, var(--forge-surface));
+	color: var(--forge-ink); font: inherit; font-size: max(1rem, var(--forge-scale-body));
+}
+.eca-field__input--area { min-height: 9rem; resize: vertical; line-height: 1.55; }
+.eca-field__input:focus-visible { outline: 2px solid var(--forge-accent); outline-offset: 2px; border-color: var(--forge-accent); }
+.eca-field__input[aria-invalid='true'] { border-color: #b3261e; border-width: 2px; }
+.eca-field__help { margin: 0; color: var(--forge-muted); font-size: max(0.875rem, var(--forge-scale-small)); }
+/* An error is never colour alone (WCAG 1.4.1): the sentence carries the
+ * meaning and the border only reinforces it. */
+.eca-field__error { margin: 0; color: #b3261e; font-size: max(0.875rem, var(--forge-scale-small)); font-weight: 600; }
+.eca-field__error[hidden] { display: none; }
+.eca-form__actions { margin: 0; }
+.eca-form__actions .eca-cta { min-height: 2.75rem; cursor: pointer; }
+.eca-form__actions .eca-cta[disabled] { opacity: 0.65; cursor: progress; }
+.eca-form__status { margin: 0; font-weight: 600; min-height: 1.5rem; }
+.eca-form__status[data-state='error'] { color: #b3261e; }
+.eca-form__status[data-state='ok'] { color: var(--forge-ink); }
+/* The honeypot is for bots, not screen readers: off-canvas AND removed from
+ * the accessibility tree, so a real visitor never meets it (WCAG 3.3.4). */
+.eca-form__hp { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.eca-form__fallback { margin: 0; }
 .eca-link-list { margin: 0.5rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; }
 .eca-link-list a { color: var(--forge-ink); text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; min-height: 1.5rem; }
 .eca-link-list a:hover { color: var(--forge-accent); }
@@ -1307,9 +1431,32 @@ function contactPage( profile: SiteProfile, basePath: string ): string {
 			groups.push( { label: person.label, entries: [ entry ] } );
 		}
 	}
+	// One list, not two. The page used to render four hardcoded destinations and
+	// then a SECOND list from `contact.links`, so a profile that named the same
+	// destination showed it twice — "Booking steps and answers" appeared at the
+	// top and the bottom of the same box (2026-11-30). Merge by href: the
+	// defaults keep their order, and a profile row only adds a new destination.
+	const helpLinks: Array< { label: string; href: string } > = [
+		{ label: 'Booking steps and answers', href: '/help/' },
+		{ label: 'Term dates', href: '/terms/' },
+		{ label: 'The term calendar', href: '/calendar/' },
+		{ label: 'The activity catalogue', href: `${ basePath }/` },
+	];
+	const seenHrefs = new Set( helpLinks.map( ( link ) => link.href ) );
+	for ( const link of contact.links ?? [] ) {
+		if ( ! link || typeof link.href !== 'string' || typeof link.label !== 'string' ) {
+			continue;
+		}
+		if ( seenHrefs.has( link.href ) ) {
+			continue;
+		}
+		seenHrefs.add( link.href );
+		helpLinks.push( { label: link.label, href: link.href } );
+	}
 	return `---
 // The designed Contact page — replaces the CMS page of the same slug.
 import Base from '../layouts/Base.astro';
+import manifest from '../../nvoos.json';
 import '../styles/eca.css';
 
 interface ContactEntry { role?: string; email: string }
@@ -1323,7 +1470,22 @@ interface ContactBlock {
 }
 const contact = ${ JSON.stringify( contact ) } as ContactBlock;
 const groups = ${ JSON.stringify( groups ) } as ContactGroup[];
-const links = contact.links ?? [];
+const helpLinks = ${ JSON.stringify( helpLinks ) } as Array<{ label: string; href: string }>;
+const contactPhoto = ${ JSON.stringify( profile.eca?.photos?.contact ?? '' ) };
+// The enquiry path. Bridge mode posts to WordPress (which owns the handler,
+// the spam ladder and the mailer); direct mode posts to this site's own
+// managed route. A profile that names no form gets the mailto band instead of
+// a dead endpoint — the forge rule that a control must never be decorative.
+const forms = ( manifest as { forms?: { endpoint?: string; delivery?: string; form?: string } } ).forms ?? {};
+const delivery = forms.delivery === 'direct' ? 'direct' : 'bridge';
+// Trailing slashes are trimmed WITHOUT a regex literal: this page is emitted
+// from a template literal, where an escaped slash collapses to a plain one and
+// the pattern silently becomes a comment (2026-11-30).
+const configured = String( import.meta.env.NVOOS_FORGE_FORMS_ENDPOINT || forms.endpoint || '' ).replace( new RegExp( '/+$' ), '' );
+const endpoint = delivery === 'direct' ? '/api/forms/submit' : configured ? configured + '/forms/submit' : '';
+const formId = String( forms.form ?? '' );
+const hasForm = endpoint !== '' && formId !== '';
+const fallbackEmail = contact.email ?? '';
 const description = 'Contact the ECA team at ${ schoolName } — who to ask about the programme, bookings, sport and technical problems.';
 const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 ---
@@ -1331,52 +1493,133 @@ const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 <Base title={ 'Contact the ECA team | ${ schoolName }' } description={ description } canonical={ canonical }>
 	<div>
 		<section class="eca-hero eca-shell">
-			<p class="eca-eyebrow">Contact</p>
-			<h1>{ contact.heading ?? 'Questions?' }</h1>
-			<p class="eca-hero__lede">{ contact.blurb ?? 'Send the ECA team an email and we will get back to you.' }</p>
-			{ contact.email && (
-				<p class="eca-actions"><a class="eca-cta" href={ 'mailto:' + contact.email }>Email the ECA team</a></p>
-			) }
-		</section>
-
-		{ groups.length > 0 && (
-			<section class="eca-section eca-shell" aria-labelledby="eca-people">
-				<h2 id="eca-people">Who to ask</h2>
-				<ul class="eca-contact-grid">
-					{ groups.map( ( group ) => (
-						<li class="eca-panel">
-							<strong>{ group.label }</strong>
-							{ group.entries.map( ( entry ) => (
-								<div class="eca-contact-entry">
-									{ entry.role && <span>{ entry.role }</span> }
-									<a href={ 'mailto:' + entry.email }>{ entry.email }</a>
-								</div>
-							) ) }
-						</li>
-					) ) }
-				</ul>
-			</section>
-		) }
-
-		<section class="eca-section eca-shell" aria-labelledby="eca-help">
-			<div class="eca-panel">
-				<h2 id="eca-help">Before you write</h2>
-				<p>Most questions are answered by the booking steps, the term dates or the calendar.</p>
-				<p>The catalogue does not take bookings: the booking button on each activity opens the school's booking system, where places are allocated.</p>
-				<ul class="eca-link-list">
-					<li><a href="/help/">Booking steps and answers</a></li>
-					<li><a href="/terms/">Term dates</a></li>
-					<li><a href="/calendar/">The term calendar</a></li>
-					<li><a href="${ basePath }/">The activity catalogue</a></li>
-				</ul>
-				{ links.length > 0 && (
-					<ul class="eca-link-list">
-						{ links.map( ( link ) => <li><a href={ link.href }>{ link.label }</a></li> ) }
-					</ul>
+			<div class:list={ [ 'eca-hero__grid', contactPhoto && 'eca-hero__grid--split' ] }>
+				<div class="eca-hero__copy">
+					<p class="eca-eyebrow">Contact</p>
+					<h1>{ contact.heading ?? 'Questions?' }</h1>
+					<p class="eca-hero__lede">{ contact.blurb ?? 'Send the ECA team a message and we will get back to you.' }</p>
+					{ hasForm ? (
+						<p class="eca-actions"><a class="eca-cta" href="#enquiry">Write to us</a></p>
+					) : (
+						contact.email && (
+							<p class="eca-actions"><a class="eca-cta" href={ 'mailto:' + contact.email }>Email the ECA team</a></p>
+						)
+					) }
+				</div>
+				{ contactPhoto && (
+					<img class="eca-photo eca-photo--hero" src={ contactPhoto } alt="A pupil in school uniform pointing at an illustrated globe and compass" width="1600" height="900" fetchpriority="high" decoding="async" />
 				) }
 			</div>
 		</section>
+
+		{/* The body is one composition on a desktop: the form is the primary
+		    action and the people/help rail fills the column beside it. Three
+		    stacked full-width sections left two thirds of a 1440px canvas empty
+		    and gave the page four different content widths (2026-11-30). */}
+		<div class:list={ [ 'eca-shell', 'eca-contact-layout', ! hasForm && 'eca-contact-layout--single' ] }>
+			<div class="eca-contact-layout__main">
+				{ hasForm && (
+					<section id="enquiry" aria-labelledby="eca-enquiry">
+						<div class="eca-panel eca-panel--form">
+							<h2 id="eca-enquiry">Send us a message</h2>
+							<p class="eca-form__intro">Tell us what you need and we will route it to the right teacher. We reply on school days.</p>
+							<form
+								class="eca-form"
+								method="post"
+								action={ endpoint }
+								data-eca-form
+								data-eca-fallback-email={ fallbackEmail }
+							>
+								<input type="hidden" name="form" value={ formId } />
+								<input type="hidden" name="page" value={ canonical } />
+								<input type="hidden" name="timestamp" value="" />
+								{/* A bot field: off-canvas, out of the tab order and out of the
+								    accessibility tree, so only a script fills it in. */}
+								<div class="eca-form__hp" aria-hidden="true">
+									<label for="eca-hp">Leave this field empty</label>
+									<input id="eca-hp" type="text" name="honeypot" tabindex="-1" autocomplete="off" />
+								</div>
+
+								<div class="eca-field">
+									<label class="eca-field__label" for="eca-name">Your name</label>
+									<input class="eca-field__input" id="eca-name" name="name" type="text" autocomplete="name" required aria-describedby="eca-name-error" />
+									<p class="eca-field__error" id="eca-name-error" role="alert" hidden>Enter your name so we know who to reply to.</p>
+								</div>
+
+								<div class="eca-field">
+									<label class="eca-field__label" for="eca-email">Email address</label>
+									<input class="eca-field__input" id="eca-email" name="email" type="email" inputmode="email" autocomplete="email" required aria-describedby="eca-email-help eca-email-error" />
+									<p class="eca-field__help" id="eca-email-help">We reply to this address.</p>
+									<p class="eca-field__error" id="eca-email-error" role="alert" hidden>Enter a valid email address, like name@example.com.</p>
+								</div>
+
+								<div class="eca-field">
+									<label class="eca-field__label" for="eca-topic">What is this about?</label>
+									<select class="eca-field__input" id="eca-topic" name="topic" required aria-describedby="eca-topic-error">
+										<option value="">Choose a topic</option>
+										<option value="activity">An activity</option>
+										<option value="booking">Booking or places</option>
+										<option value="technical">Technical problem</option>
+										<option value="other">Something else</option>
+									</select>
+									<p class="eca-field__error" id="eca-topic-error" role="alert" hidden>Choose a topic so your message reaches the right person.</p>
+								</div>
+
+								<div class="eca-field">
+									<label class="eca-field__label" for="eca-message">Your message</label>
+									<textarea class="eca-field__input eca-field__input--area" id="eca-message" name="message" rows="6" required aria-describedby="eca-message-help eca-message-error"></textarea>
+									<p class="eca-field__help" id="eca-message-help">Include the activity name and your child's year group if you can.</p>
+									<p class="eca-field__error" id="eca-message-error" role="alert" hidden>Add a message so we can help.</p>
+								</div>
+
+								<p class="eca-form__actions"><button class="eca-cta" type="submit">Send message</button></p>
+								<p class="eca-form__status" role="status" aria-live="polite" data-eca-status></p>
+							</form>
+						</div>
+					</section>
+				) }
+			</div>
+
+			<aside class="eca-contact-layout__side">
+				{ groups.length > 0 && (
+					<section aria-labelledby="eca-people">
+						<h2 id="eca-people">Who to ask</h2>
+						<ul class="eca-contact-grid eca-contact-grid--stack">
+							{ groups.map( ( group ) => (
+								<li class="eca-panel">
+									<strong>{ group.label }</strong>
+									{ group.entries.map( ( entry ) => (
+										<div class="eca-contact-entry">
+											{ entry.role && <span>{ entry.role }</span> }
+											<a href={ 'mailto:' + entry.email }>{ entry.email }</a>
+										</div>
+									) ) }
+								</li>
+							) ) }
+						</ul>
+					</section>
+				) }
+
+				<section aria-labelledby="eca-help">
+					<div class="eca-panel">
+						<h2 id="eca-help">Before you write</h2>
+						<p>Most questions are answered by the booking steps, the term dates or the calendar.</p>
+						<p>The catalogue does not take bookings: the booking button on each activity opens the school's booking system, where places are allocated.</p>
+						<ul class="eca-link-list">
+							{ helpLinks.map( ( link ) => <li><a href={ link.href }>{ link.label }</a></li> ) }
+						</ul>
+					</div>
+				</section>
+			</aside>
+		</div>
 	</div>
+
+	{ hasForm && (
+		<script>
+			import { initEnquiryForm } from '../lib/eca-form.ts';
+			initEnquiryForm();
+		</script>
+	) }
 </Base>
 `;
 }
@@ -1865,18 +2108,110 @@ export const GET: APIRoute = ( { props, url, site } ) => {
 
 function calendarPage(): string {
 	return `---
-// /calendar/ — the term as month grids.
+// /calendar/ — the shape of the term, and the week it repeats.
 //
-// Server-rendered tables, no island: the dates are fixed at build time, and a
-// real <table> with a <caption> is navigable by a screen reader in a way a
-// div grid of dates never is.
+// A month grid that lists EVERY activity in EVERY cell is not an overview. On
+// eca.directory it rendered 645 links across 147 cells — 13 in the busiest —
+// 8,975px tall on a desktop and 17,611px on a phone, because the programme
+// recurs weekly and the same 105 titles repeated in every week. The grid now
+// answers "how busy is this day, and where are the closures"; the week table is
+// where you actually read what is on.
+//
+// View and filters are URL state (?view=week&stage=…&type=…). That is shareable,
+// survives the back button, needs no JavaScript, and behaves identically on a
+// static build and an SSR one. Real <table>s with <caption> and scoped headers:
+// a div grid of dates cannot be navigated by a screen reader, and cannot print.
 import Base from '../../layouts/Base.astro';
 import '../../styles/eca.css';
-import { termCalendar } from '../../lib/eca-site.ts';
+import { loadActivities, stageLabel, termCalendar } from '../../lib/eca-site.ts';
+import { ecaConfig } from '../../lib/eca.generated.ts';
 import { formatClock, formatDate } from '../../forge/eca.ts';
+import type { EcaRecord } from '../../forge/eca.ts';
 
 const data = await termCalendar();
-const HEAD = [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ];
+const records = await loadActivities();
+
+const DAYS = ecaConfig.days ?? [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ];
+const BANDS = ecaConfig.timeBands ?? [];
+const STAGES = ecaConfig.stages ?? [];
+
+// URL state. An unknown or stale value falls back to the unfiltered view rather
+// than an empty page — a hand-edited link should still show a calendar.
+const params = Astro.url.searchParams;
+const view = params.get( 'view' ) === 'week' ? 'week' : 'month';
+const requestedStage = params.get( 'stage' ) ?? 'all';
+const stage = STAGES.some( ( entry ) => entry.id === requestedStage ) ? requestedStage : 'all';
+const TYPES = [ ...new Set( records.map( ( record ) => record.type ).filter( ( type ): type is string => Boolean( type ) ) ) ].sort();
+const requestedType = params.get( 'type' ) ?? 'all';
+const type = TYPES.includes( requestedType ) ? requestedType : 'all';
+
+const matches = ( record: EcaRecord ): boolean =>
+	( stage === 'all' || record.stages.includes( stage ) ) && ( type === 'all' || record.type === type );
+
+const byId = new Map( records.map( ( record ) => [ record.id, record ] ) );
+const shown = records.filter( matches );
+
+// Rows are the configured time bands PLUS a home for records whose start time the
+// source never published. Requiring a band id dropped every such activity on the
+// floor — and while the CMS meta is incomplete that is most of them, so the table
+// rendered empty (2026-11-30).
+const BAND_ROWS = [
+	...BANDS.map( ( band ) => ( { id: band.id, label: band.label } ) ),
+	{ id: '__unknown', label: 'Time not published' },
+];
+
+// One row per time band, one column per day. A recurring programme means this is
+// one row per ACTIVITY, not one per occurrence — the reason it stays readable.
+const weekColumns = DAYS.map( ( day ) => ( {
+	day,
+	cells: BAND_ROWS.map( ( row ) => ( {
+		band: row.id,
+		items: shown
+			.filter(
+				( record ) =>
+					record.schedule.days.includes( day ) &&
+					( row.id === '__unknown' ? ! record.schedule.timeOfDay : record.schedule.timeOfDay === row.id )
+			)
+			.sort( ( a, b ) => ( a.schedule.startMinutes ?? 0 ) - ( b.schedule.startMinutes ?? 0 ) ),
+	} ) ),
+} ) );
+
+// Keep the timetable shape but never print a row that says nothing. When NOTHING
+// is placed, fall back to the full grid so the header still explains the shape.
+const weekRows = ( () => {
+	const withItems = BAND_ROWS.map( ( row, index ) => ( { ...row, index } ) ).filter( ( row ) =>
+		weekColumns.some( ( column ) => column.cells[ row.index ].items.length > 0 )
+	);
+	return withItems.length > 0 ? withItems : BAND_ROWS.map( ( row, index ) => ( { ...row, index } ) );
+} )();
+
+// A record with no day cannot be placed on a grid. Show it rather than drop it.
+const undated = shown.filter( ( record ) => record.schedule.days.length === 0 );
+
+// The count per day, joined back to the record so the filters apply to it too.
+// Closures survive: a closed day is the reason a date looks empty.
+const months = ( data?.months ?? [] ).map( ( month ) => ( {
+	label: month.label,
+	weeks: month.weeks.map( ( week ) =>
+		week.map( ( cell ) => {
+			const kept = ( cell.entry?.items ?? [] ).filter( ( item ) => {
+				const record = byId.get( item.id );
+				return record ? matches( record ) : false;
+			} );
+			return { date: cell.date, closure: cell.entry?.closure ?? null, count: kept.length };
+		} )
+	),
+} ) );
+
+const CALENDAR_PATH = '/calendar/';
+const viewHref = ( next: string, keepFilters = true ): string => {
+	const query = new URLSearchParams();
+	query.set( 'view', next );
+	if ( keepFilters && stage !== 'all' ) query.set( 'stage', stage );
+	if ( keepFilters && type !== 'all' ) query.set( 'type', type );
+	return CALENDAR_PATH + '?' + query.toString();
+};
+
 const description = data ? 'Every ' + data.term.label + ' activity date, week by week.' : 'Term calendar';
 ---
 
@@ -1893,48 +2228,138 @@ const description = data ? 'Every ' + data.term.label + ' activity date, week by
 				<p class="eca-lede">
 					{ data.term.label } · activities begin <time datetime={ data.term.start }>{ formatDate( data.term.start ) }</time>
 					{ data.term.end && <> · last day <time datetime={ data.term.end }>{ formatDate( data.term.end ) }</time></> }
+					{ ' · ' }{ shown.length } of { records.length } activities
 				</p>
 
-				{ data.months.map( ( month ) => (
-					<section class="eca-month">
-						<table class="eca-cal">
-							<caption>{ month.label }</caption>
-							<thead>
-								<tr>
-									{ HEAD.map( ( day ) => (
-										<th scope="col" abbr={ day }>{ day.slice( 0, 3 ) }<span class="eca-sr"> { day }</span></th>
-									) ) }
-								</tr>
-							</thead>
-							<tbody>
-								{ month.weeks.map( ( week ) => (
+				<nav class="eca-viewtabs" aria-label="Calendar view">
+					<a href={ viewHref( 'month' ) } aria-current={ view === 'month' ? 'page' : undefined }>Month</a>
+					<a href={ viewHref( 'week' ) } aria-current={ view === 'week' ? 'page' : undefined }>Week</a>
+				</nav>
+
+				<form class="eca-filters" method="get" action={ CALENDAR_PATH } aria-label="Filter the calendar">
+					<input type="hidden" name="view" value={ view } />
+					<label>
+						<span>School</span>
+						<select name="stage">
+							<option value="all" selected={ stage === 'all' }>All stages</option>
+							{ STAGES.map( ( entry ) => (
+								<option value={ entry.id } selected={ stage === entry.id }>{ entry.label }</option>
+							) ) }
+						</select>
+					</label>
+					<label>
+						<span>Type</span>
+						<select name="type">
+							<option value="all" selected={ type === 'all' }>All types</option>
+							{ TYPES.map( ( entry ) => (
+								<option value={ entry } selected={ type === entry }>{ entry }</option>
+							) ) }
+						</select>
+					</label>
+					<button class="eca-cta" type="submit">Apply filters</button>
+					{ ( stage !== 'all' || type !== 'all' ) && (
+						<a class="eca-cta eca-cta--ghost" href={ viewHref( view, false ) }>Clear</a>
+					) }
+				</form>
+
+				{ view === 'month' ? (
+					months.map( ( month ) => (
+						<section class="eca-month">
+							<table class="eca-cal eca-cal--compact">
+								<caption>{ month.label }</caption>
+								<thead>
 									<tr>
-										{ week.map( ( cell ) => (
-											<td class={ cell.date === null ? 'eca-outside' : cell.entry?.closure ? 'eca-closed' : undefined }>
-												{ cell.date && (
-													<>
-														<time datetime={ cell.date }>{ Number( cell.date.slice( 8 ) ) }</time>
-														{ cell.entry?.closure && <em>{ cell.entry.closure }</em> }
-														{ cell.entry && cell.entry.items.length > 0 && (
-															<ul>
-																{ cell.entry.items.map( ( item ) => (
-																	<li>
-																		<a href={ item.url }>{ item.title }</a>
-																		{ item.start && <span> { formatClock( item.start ) }</span> }
-																	</li>
-																) ) }
-															</ul>
-														) }
-													</>
-												) }
-											</td>
+										{ DAYS.map( ( day ) => (
+											<th scope="col" abbr={ day }>{ day.slice( 0, 3 ) }<span class="eca-sr"> { day }</span></th>
 										) ) }
 									</tr>
-								) ) }
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{ month.weeks.map( ( week ) => (
+										<tr>
+											{ week.map( ( cell ) => (
+												<td class={ cell.date === null ? 'eca-outside' : cell.closure ? 'eca-closed' : undefined }>
+													{ cell.date && (
+														<>
+															<time datetime={ cell.date }>{ Number( cell.date.slice( 8 ) ) }</time>
+															{ cell.closure ? (
+																<em>{ cell.closure }</em>
+															) : cell.count > 0 ? (
+																<span class="eca-cal__count">
+																	{ cell.count }<span class="eca-sr"> activities</span>
+																</span>
+															) : (
+																<span class="eca-cal__none" aria-hidden="true">—</span>
+															) }
+														</>
+													) }
+												</td>
+											) ) }
+										</tr>
+									) ) }
+								</tbody>
+							</table>
+						</section>
+					) )
+				) : (
+					<section class="eca-week">
+						<div class="eca-week__scroll" role="region" aria-label="Weekly timetable" tabindex="0">
+							<table class="eca-cal">
+								<caption>
+									{ data.term.label }, a typical week
+									{ stage !== 'all' ? ' · ' + stageLabel( stage ) : '' }
+									{ type !== 'all' ? ' · ' + type : '' }
+								</caption>
+								<thead>
+									<tr>
+										<th scope="col">Time</th>
+										{ DAYS.map( ( day ) => (
+											<th scope="col" abbr={ day }>{ day.slice( 0, 3 ) }<span class="eca-sr"> { day }</span></th>
+										) ) }
+									</tr>
+								</thead>
+								<tbody>
+									{ weekRows.map( ( row ) => (
+										<tr>
+											<th scope="row">{ row.label }</th>
+											{ weekColumns.map( ( column ) => (
+												<td>
+													{ column.cells[ row.index ].items.length > 0 && (
+														<ul>
+															{ column.cells[ row.index ].items.map( ( record ) => (
+																<li>
+																	<a href={ record.url }>{ record.title }</a>
+																	{ record.schedule.start && <span class="eca-week__time"> { formatClock( record.schedule.start ) }</span> }
+																</li>
+															) ) }
+														</ul>
+													) }
+												</td>
+											) ) }
+										</tr>
+									) ) }
+								</tbody>
+							</table>
+						</div>
+						{ undated.length > 0 && (
+							<details class="eca-week__undated">
+								<summary>Day not published ({ undated.length })</summary>
+								<p class="eca-count">
+									The source has no day for these activities, so they cannot sit on the grid. They are
+									listed here rather than left out.
+								</p>
+								<ul class="eca-link-list">
+									{ undated.map( ( record ) => (
+										<li><a href={ record.url }>{ record.title }</a></li>
+									) ) }
+								</ul>
+							</details>
+						) }
+						<p class="eca-count">
+							{ shown.length } activities run weekly in this term. A date-by-date view is in Month.
+						</p>
 					</section>
-				) ) }
+				) }
 			</>
 		) : (
 			<p class="eca-empty">No term is configured yet, so there is no calendar to show.</p>
@@ -2110,6 +2535,189 @@ const closures = term?.closures ?? [];
 </Base>
 `;
 }
+
+// ---------------------------------------------------------------------------
+// The enquiry form island
+// ---------------------------------------------------------------------------
+
+/**
+ * `src/lib/eca-form.ts` — the contact form, progressively enhanced.
+ *
+ * The markup ships a working `<form method="post" action="...">`, so a visitor
+ * without JavaScript still reaches the WordPress bridge (its no-JS floor reads
+ * a form-encoded body and answers with a redirect). The island adds what the
+ * platform cannot do on its own:
+ *
+ *   - inline, per-field messages, announced through `role="alert"` and tied
+ *     to the input with `aria-describedby` (WCAG 3.3.1/3.3.3/4.1.3);
+ *   - a submission timestamp, which the bridge requires on the JSON path
+ *     (the time-trap half of its spam ladder);
+ *   - a live status region and a disabled submit while the request is in
+ *     flight, so a double click cannot send two enquiries.
+ *
+ * Deliberately NOT here: captcha. The bridge runs its own server-side ladder
+ * and the profile decides whether to add Turnstile; a client-only check is not
+ * a boundary.
+ */
+const ECA_FORM_LIB = `// eca-form.ts — the contact enquiry form island.
+//
+// Generated by the NV oOS Astro Forge. Re-scaffolding overwrites this file.
+
+export interface EnquiryEnvelope {
+\tform: string;
+\tpage: string;
+\thoneypot: string;
+\ttimestamp: number;
+\tfields: Record< string, string >;
+}
+
+/** Carriers the envelope owns — never repeated inside \`fields\`. */
+const RESERVED = [ 'form', 'page', 'honeypot', 'timestamp', '_redirect', 'post_id' ];
+
+type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/**
+ * Wire the enquiry form on this page, if there is one.
+ *
+ * Idempotent: a page may import this twice (an island and an inline call)
+ * without binding two submit handlers.
+ */
+export function initEnquiryForm( root: ParentNode = document ): void {
+\tconst form = root.querySelector< HTMLFormElement >( '[data-eca-form]' );
+	if ( ! form || form.dataset.ecaBound === 'true' ) {
+		return;
+	}
+	form.dataset.ecaBound = 'true';
+
+	const status = form.querySelector< HTMLElement >( '[data-eca-status]' );
+	const submit = form.querySelector< HTMLButtonElement >( 'button[type="submit"]' );
+	const timestamp = form.querySelector< HTMLInputElement >( 'input[name="timestamp"]' );
+	const fallbackEmail = form.getAttribute( 'data-eca-fallback-email' ) ?? '';
+	const required = Array.from( form.querySelectorAll< Field >( '[required]' ) );
+
+\tfunction errorFor( field: Field ): HTMLElement | null {
+\t\treturn field.id ? form.querySelector< HTMLElement >( '#' + field.id + '-error' ) : null;
+\t}
+
+\tfunction paint( field: Field, invalid: boolean ): void {
+\t\tconst box = errorFor( field );
+\t\tif ( box ) {
+\t\t\tbox.hidden = ! invalid;
+\t\t}
+\t\tfield.setAttribute( 'aria-invalid', invalid ? 'true' : 'false' );
+\t}
+
+\tfunction check( field: Field ): boolean {
+\t\tconst ok = field.checkValidity();
+\t\tpaint( field, ! ok );
+\t\treturn ok;
+\t}
+
+\tfunction setStatus( text: string, state: 'pending' | 'ok' | 'error' | '' ): void {
+\t\tif ( ! status ) {
+\t\t\treturn;
+\t\t}
+\t\tstatus.textContent = text;
+\t\tif ( state ) {
+\t\t\tstatus.dataset.state = state;
+\t\t} else {
+\t\t\tdelete status.dataset.state;
+\t\t}
+\t}
+
+	// Validate on blur, and clear the message the moment the field becomes
+	// valid again. Staying silent until submit hides a mistake until the worst
+	// possible moment (WCAG 3.3.3).
+	//
+	// The invalid listener is load-bearing: with native constraint validation
+	// the browser REFUSES to fire the submit event while a required field is
+	// empty, so a submit-only handler never runs and the visitor sees no inline
+	// message at all (measured 2026-11-30). The invalid event fires per field,
+	// right before the browser paints its own bubble, which is where the
+	// message belongs.
+	for ( const field of required ) {
+		field.addEventListener( 'blur', () => check( field ) );
+		field.addEventListener( 'change', () => check( field ) );
+		field.addEventListener( 'invalid', () => paint( field, true ) );
+		field.addEventListener( 'input', () => {
+			if ( field.getAttribute( 'aria-invalid' ) === 'true' ) {
+				check( field );
+			}
+		} );
+	}
+
+	form.addEventListener( 'submit', async ( event: SubmitEvent ) => {
+		event.preventDefault();
+
+		let firstInvalid: Field | null = null;
+		for ( const field of required ) {
+			if ( ! check( field ) && ! firstInvalid ) {
+				firstInvalid = field;
+			}
+		}
+		if ( firstInvalid ) {
+			setStatus( 'Check the highlighted fields and try again.', 'error' );
+			firstInvalid.focus();
+			return;
+		}
+
+		// The time trap: the bridge compares this against its own clock, so a
+		// payload prepared long before it was sent is not a human filling a form.
+		if ( timestamp ) {
+			timestamp.value = String( Math.floor( Date.now() / 1000 ) );
+		}
+
+		const data = new FormData( form );
+		const fields: Record< string, string > = {};
+		for ( const [ name, value ] of data.entries() ) {
+			if ( RESERVED.indexOf( name ) !== -1 || typeof value !== 'string' ) {
+				continue;
+			}
+			fields[ name ] = value;
+		}
+		const envelope: EnquiryEnvelope = {
+			form: String( data.get( 'form' ) ?? '' ),
+			page: window.location.href,
+			honeypot: String( data.get( 'honeypot' ) ?? '' ),
+			timestamp: Number( data.get( 'timestamp' ) ?? 0 ),
+			fields,
+		};
+
+		if ( submit ) {
+			submit.disabled = true;
+		}
+		setStatus( 'Sending your message…', 'pending' );
+
+		try {
+			const response = await fetch( form.action, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', accept: 'application/json' },
+				body: JSON.stringify( envelope ),
+			} );
+			if ( ! response.ok ) {
+				throw new Error( 'HTTP ' + response.status );
+			}
+			form.reset();
+			// A sent form is not a form to fill in again: retire the controls but
+			// keep the confirmation in the live region (WCAG 3.3.4).
+			for ( const control of Array.from( form.querySelectorAll< Field | HTMLButtonElement >( 'input, select, textarea, button' ) ) ) {
+				if ( control.getAttribute( 'name' ) !== 'honeypot' ) {
+					control.disabled = true;
+				}
+			}
+			setStatus( 'Thank you — your message is with the ECA team. We reply on school days.', 'ok' );
+		} catch {
+			if ( submit ) {
+				submit.disabled = false;
+			}
+			setStatus(
+				'We could not send that just now.' + ( fallbackEmail ? ' Email us instead at ' + fallbackEmail + '.' : ' Please try again in a minute.' ),
+				'error'
+			);
+		}
+	} );
+}
+`;
 
 // ---------------------------------------------------------------------------
 // P5 — shortlist, help, and the JSON index

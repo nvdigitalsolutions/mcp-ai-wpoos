@@ -10,6 +10,10 @@
 	--forge-muted: #6b6b6b;
 	--forge-surface: #ffffff;
 	--forge-surface-alt: #f5f5f4;
+	/* The RAISED surface — cards, panels and form controls. A card painted with
+	 * the PAGE token is invisible on a page that IS that token, so elevation is
+	 * its own token, derived away from the canvas in both schemes. */
+	--forge-card: color-mix(in srgb, var(--forge-surface), var(--forge-ink) 5%);
 	--forge-line: #e4e4e2;
 	--forge-accent: #0f6b4f;
 	--forge-accent-ink: #ffffff;
@@ -1441,7 +1445,10 @@ body:has(.motion-toggle input:checked) .design-sections [data-section-id] * {
 	padding: var(--ds-card-pad, var(--forge-space));
 	border: 1px solid var(--forge-line);
 	border-radius: var(--forge-radius);
-	background: var(--forge-surface-alt);
+	/* The RAISED surface. `--forge-surface-alt` is the fallback for a tree whose
+	 * token block predates `--forge-card`; the two are near-identical on a light
+	 * profile, so the fallback is never a visible regression. */
+	background: var(--forge-card, var(--forge-surface-alt));
 	box-shadow: var(--forge-shadow-card);
 	display: grid;
 	gap: var(--forge-space-sm);
@@ -3797,6 +3804,12 @@ body:has(.motion-toggle input:checked) .design-sections [data-section-id] * {
 	align-items: center;
 	justify-content: space-between;
 	gap: 1.5rem;
+	/* The row sits between the footer's widget columns and its copyright bar.
+	 * The subfooter's own padding is outside the row, so with no vertical
+	 * padding here the social badges and the brand mark butt against both
+	 * neighbours (measured on the eca.directory hand-deploy, 2026-11-30). A
+	 * site that measured different gaps overrides the token. */
+	padding-block: var(--forge-footer-brand-space, 1rem);
 }
 
 /* Inside the row the stacks' own bottom margins would break the centring. */

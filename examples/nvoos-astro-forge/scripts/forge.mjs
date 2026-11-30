@@ -44,7 +44,8 @@ import { auditBands, formatBandReport } from '../lib/band-audit.ts';
 import { compareBuildIdentity, parseBuildMarker } from '../lib/build-identity.ts';
 import { countAnimations, diffAnimations, measureAnimations, planAnimationRebuild } from '../lib/animations.ts';
 import { auditClassCoverage } from '../lib/class-audit.ts';
-import { auditA11yPages } from '../lib/a11y-audit.ts';
+import { auditA11yPages, fetchAuditPages, parseSitemapUrls } from '../lib/a11y-audit.ts';
+import { assertSafeHttpUrl } from '../lib/ssrf.ts';
 import { composeReport } from '../lib/composition.ts';
 import { auditRendered } from '../lib/rendered-audit.ts';
 import { applyInkRepairs, planInkRepairs } from '../lib/ink-fix.ts';
@@ -2319,6 +2320,62 @@ async function collectDistPages( target ) {
 }
 
 /**
+ * The RENDERED pages for the a11y gate: `--a11y-url` plus whatever
+ * `--a11y-sitemap` yields.
+ *
+ * A managed site is `output: 'server'`, so its routes are not on disk to scan.
+ * `--a11y-sitemap` accepts a local path or an http(s) URL; a sitemap INDEX is
+ * NOT recursed — pass each child sitemap — and the crawl is capped, skips
+ * query-string URLs and refuses authenticated or destructive paths, which is
+ * how pa11y-ci-style sweeps stay bounded and safe.
+ */
+async function collectA11yUrlPages( options ) {
+	const urls = Array.isArray( options.a11yUrl ) ? [ ...options.a11yUrl ] : [];
+	const failures = [];
+	const timeoutMs = Number( options.a11yTimeout ?? 15000 );
+	const source = options.a11ySitemap;
+
+	if ( source ) {
+		try {
+			const remote = /^https?:\/\//i.test( String( source ) );
+			const xml = remote
+				? await ( async () => {
+						const safe = assertSafeHttpUrl( String( source ), { allowLoopback: options.a11yAllowPrivate === true } );
+						const response = await fetch( safe.toString(), {
+							headers: { accept: 'application/xml,text/xml,*/*' },
+							signal: AbortSignal.timeout( timeoutMs ),
+						} );
+						if ( ! response.ok ) {
+							throw new Error( `HTTP ${ response.status }` );
+						}
+						return response.text();
+				  } )()
+				: await readFile( String( source ), 'utf8' );
+			urls.push(
+				...parseSitemapUrls( xml, {
+					origin: remote ? String( source ) : undefined,
+					limit: Number( options.a11yUrlLimit ?? 50 ),
+					crawlableOnly: true,
+				} )
+			);
+		} catch ( error ) {
+			failures.push( { url: String( source ), reason: `sitemap unreadable — ${ error?.message ?? error }` } );
+		}
+	}
+
+	if ( urls.length === 0 ) {
+		return { pages: [], failures };
+	}
+
+	const fetched = await fetchAuditPages( urls, {
+		allowLoopback: options.a11yAllowPrivate === true,
+		timeoutMs,
+		concurrency: Number( options.a11yConcurrency ?? 4 ),
+	} );
+	return { pages: fetched.pages, failures: [ ...failures, ...fetched.failures ] };
+}
+
+/**
  * Proposal 139 — the localizer's URL -> local-path map, when the build left
  * one. Absent (mirror/proxy mode, or localization disabled) means band flow
  * compares the raw URLs exactly as before.
@@ -3095,11 +3152,36 @@ async function runVerify( profileRef, options ) {
 	// contract, and a warning that a reader can act on beats a release blocked by
 		// a page nobody has had a chance to fix yet. `--strict-a11y` promotes it.
 	if ( options.a11y !== false ) {
-		const pages = await collectDistPages( options.target );
+		const distPages = await collectDistPages( options.target );
+		// A managed build keeps almost nothing on disk, so the operator can point
+		// the same audit at RENDERED pages (`--a11y-url`, `--a11y-sitemap`). Those
+		// win on a path collision: they are what a visitor actually receives.
+		const rendered = await collectA11yUrlPages( options );
+		const byPath = new Map( distPages.map( ( page ) => [ page.path, page ] ) );
+		for ( const page of rendered.pages ) {
+			byPath.set( page.path, page );
+		}
+		const pages = [ ...byPath.values() ].sort( ( a, b ) => a.path.localeCompare( b.path ) );
+		// `output: 'server'` emits dist/server and prerenders only the handful of
+		// routes the scaffold opted in (scaffold.ts §ssr). The pages below are
+		// therefore a SHELL SET on a managed site, and a green line must say so —
+		// unless the operator supplied the rendered URLs.
+		const serverRendered =
+			existsSync( join( options.target, 'dist', 'server' ) ) && rendered.pages.length === 0;
 		if ( pages.length === 0 ) {
-			record( 'page structure', 'skip', 'no built HTML found' );
+			record(
+				'page structure',
+				'skip',
+				rendered.failures.length > 0
+					? `${ rendered.failures.length } URL(s) could not be fetched`
+					: 'no built HTML found'
+			);
 		} else {
-			const audit = auditA11yPages( pages );
+			const audit = auditA11yPages( pages, {
+				serverRendered,
+				fromUrls: rendered.pages.length,
+				failures: rendered.failures,
+			} );
 			const reportPath = options.a11yJson ?? join( options.target, 'verify-artifacts', 'a11y-pages.json' );
 			try {
 				await mkdir( join( options.target, 'verify-artifacts' ), { recursive: true } );
@@ -3108,7 +3190,30 @@ async function runVerify( profileRef, options ) {
 				console.warn( `\u26a0 Page structure: could not write ${ reportPath } (${ error?.message ?? error }).` );
 			}
 			const limit = Number( options.a11yLimit ?? 12 );
-			const blocking = options.strictA11y === true;
+			// An unreachable URL is an operational problem, not an accessibility
+			// defect — report it, never fail the gate on it. A run that treats a 502
+			// as a broken page teaches people to switch the gate off.
+			if ( rendered.failures.length > 0 ) {
+				console.warn( `\u26a0 Page structure: ${ rendered.failures.length } URL(s) could not be audited.` );
+				for ( const failure of rendered.failures.slice( 0, 5 ) ) {
+					console.warn( `  ${ failure.url } \u2014 ${ failure.reason }` );
+				}
+				if ( rendered.failures.length > 5 ) {
+					console.log( `  \u2026 ${ rendered.failures.length - 5 } more; see ${ reportPath }` );
+				}
+			}
+			// Precedence: `--strict-a11y` (the flag CI can see) → the site's own
+			// `verify.gates["page structure"]` → advisory. A profile opts IN; the
+			// flag can do either, which is the escape hatch a reviewer reads in the
+			// pipeline file rather than in a data file.
+			const resolution = resolveGateMode(
+				'page structure',
+				profile.verify,
+				{},
+				options.strictA11y === true ? 'gate' : undefined
+			);
+			const blocking = resolution.mode === 'gate';
+			const provenance = gateNote( resolution );
 			for ( const line of audit.errors.slice( 0, limit ) ) {
 				console.warn( `${ blocking ? '\u2717' : '\u26a0' } ${ line }` );
 			}
@@ -3117,12 +3222,21 @@ async function runVerify( profileRef, options ) {
 			}
 			if ( audit.summary.pass ) {
 				console.log(
-					`\u2713 Page structure: ${ audit.summary.pages } page(s) \u2014 one main landmark, no heading gaps, every image described.`
+					`\u2713 Page structure: ${ audit.summary.pages } page(s)${ rendered.pages.length > 0 ? ` (${ rendered.pages.length } rendered)` : '' } \u2014 one main landmark, no heading gaps, every image described.`
 				);
+				if ( serverRendered ) {
+					console.log(
+						'  \u26a0 Server-rendered build: only PRERENDERED documents were audited. Astro 7 stops prerendering getStaticPaths pages in server mode, so the on-demand routes — most of a managed site — are NOT covered by this gate.'
+					);
+				}
 				if ( audit.warnings.length > 0 ) {
 					console.log( `  \u26a0 ${ audit.warnings.length } advisory note(s); see ${ reportPath }` );
 				}
-				record( 'page structure', 'pass', `${ audit.summary.pages } page(s)` );
+				record(
+					'page structure',
+					'pass',
+					`${ audit.summary.pages } page(s)${ serverRendered ? ' (prerendered only)' : '' }`
+				);
 			} else {
 				if ( blocking ) {
 					process.exitCode = 1;
@@ -3130,7 +3244,7 @@ async function runVerify( profileRef, options ) {
 				record(
 					'page structure',
 					blocking ? 'fail' : 'warn',
-					`${ audit.summary.errors } defect(s) across ${ audit.summary.pages } page(s)${ blocking ? '' : ' \u00b7 advisory (pass --strict-a11y to block)' }`
+					`${ audit.summary.errors } defect(s) across ${ audit.summary.pages } page(s)${ blocking ? provenance : ` \u00b7 advisory (pass --strict-a11y to block)${ provenance ? ` \u00b7 ${ provenance }` : '' }` }`
 				);
 			}
 		}
@@ -5649,6 +5763,12 @@ program
 	.option( '--strict-a11y', 'fail when the page-structure audit finds a defect (default: advisory \u2014 the fleet is being brought up to the contract one site at a time)' )
 	.option( '--a11y-limit <n>', 'how many page-structure defects to print (default 12)', '12' )
 	.option( '--a11y-json <path>', 'where to write the page-structure report (default <target>/verify-artifacts/a11y-pages.json)' )
+	.option( '--a11y-url <url...>', 'also audit these RENDERED pages — the only way to cover an SSR build, whose routes live nowhere on disk', [] )
+	.option( '--a11y-sitemap <source>', 'also read URLs from a sitemap (an http(s) URL or a local path); capped, and query-string / authenticated / destructive paths are skipped' )
+	.option( '--a11y-url-limit <n>', 'with --a11y-sitemap: how many URLs to take (default 50)', '50' )
+	.option( '--a11y-allow-private', 'permit loopback and private hosts in --a11y-url / --a11y-sitemap (for a local reproduction)' )
+	.option( '--a11y-timeout <ms>', 'per-request timeout for the rendered-page audit (default 15000)', '15000' )
+	.option( '--a11y-concurrency <n>', 'parallel requests for the rendered-page audit (default 4)', '4' )
 	.option( '--threshold <n>', 'parity pass threshold 0-1 (default 0.6)', '0.6' )
 	.option( '--geometry', 'diff the built bands\u0027 boxes against the recorded source geometry (needs `analyze --geometry`; requires Playwright)' )
 	.option( '--pages', 'diff every page measured by `analyze --pages` (the default whenever the profile carries pageBands; kept as an explicit alias)' )
