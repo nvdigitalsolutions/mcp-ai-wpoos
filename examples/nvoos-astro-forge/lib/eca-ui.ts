@@ -566,8 +566,12 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
  * be scanned without turning it back into 645 links (2026-11-30). */
 .eca-cal--compact td { height: 3.6rem; padding: 0.15rem; }
 .eca-cal__day {
-	display: flex; align-items: baseline; justify-content: space-between;
-	gap: 0.35rem; height: 100%; padding: 0.3rem 0.4rem;
+	/* Date on top, count underneath. Side by side, the pill sits at the cell's
+	 * right edge and reads as the NEXT cell's date ("15 8" looked like two
+	 * dates) — the grid lost its cell boundaries the moment the count became a
+	 * pill (2026-11-30). Stacking keeps each date legible on its own. */
+	display: grid; align-content: space-between; justify-items: start;
+	gap: 0.15rem; height: 100%; min-height: 2.7rem; padding: 0.3rem 0.4rem;
 	border: 1px solid transparent; border-radius: 0.45rem;
 	color: inherit; text-decoration: none;
 	transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
