@@ -32,7 +32,7 @@ afterEach( async () => {
 	await Promise.all( dirs.splice( 0 ).map( ( dir ) => rm( dir, { recursive: true, force: true } ) ) );
 } );
 
-async function loadLogin() {
+async function loadLogin( options: { publicOrigin?: string } = {} ) {
 	const dir = await mkdtemp( path.join( tmpdir(), 'forge-manage-login-' ) );
 	dirs.push( dir );
 
@@ -41,7 +41,7 @@ async function loadLogin() {
 	await mkdir( path.dirname( sessionFile ), { recursive: true } );
 	await mkdir( path.dirname( loginFile ), { recursive: true } );
 	await writeFile( sessionFile, renderManageSessionTs( OPTIONS ), 'utf8' );
-	await writeFile( loginFile, renderManageLoginTs(), 'utf8' );
+	await writeFile( loginFile, renderManageLoginTs( { publicOrigin: options.publicOrigin } ), 'utf8' );
 
 	process.env.NVOOS_TARGET_SITE = TARGET;
 	process.env.NVOOS_MANAGE_SECRET = 'login-test-secret';
@@ -98,12 +98,14 @@ function stubWp( options: { password: boolean; mayEdit: boolean } ) {
 async function post(
 	login: { POST( c: Record< string, unknown > ): Promise< Response > },
 	body: string,
-	origin?: string
+	origin?: string,
+	/** The host the request ARRIVES on — a proxy that rewrites Host changes it. */
+	host = 'eca.directory'
 ) {
 	const form = new URLSearchParams( body );
 	const cookies: Array< { name: string; value: string } > = [];
 	const response = await login.POST( {
-		request: new Request( 'https://eca.directory/api/manage/login', {
+		request: new Request( 'https://' + host + '/api/manage/login', {
 			method: 'POST',
 			headers: origin
 				? { 'content-type': 'application/x-www-form-urlencoded', origin }
@@ -115,7 +117,7 @@ async function post(
 				cookies.push( { name, value } );
 			},
 		},
-		url: new URL( 'https://eca.directory/api/manage/login' ),
+		url: new URL( 'https://' + host + '/api/manage/login' ),
 		clientAddress: '127.0.0.1',
 	} );
 	return { response, cookies };
@@ -147,6 +149,33 @@ describe( 'manage sign-in — the WordPress password path', () => {
 		expect( same.response.headers.get( 'location' ) ?? '' ).toContain( 'error=credentials' );
 
 		const foreign = await post( login, 'username=editor&password=wrong', 'https://evil.example' );
+		expect( foreign.response.headers.get( 'location' ) ?? '' ).toContain( 'error=origin' );
+	} );
+
+	it( 'trusts the baked public origin when a proxy rewrites Host', async () => {
+		// The refusal the manager actually met: the request arrived on the app's
+		// internal host and ASTRO_SITE was not set at runtime, so the browser's
+		// public Origin matched nothing. The build knows the public origin, so it
+		// now ships with the route (2026-11-30).
+		stubWp( { password: false, mayEdit: true } );
+		const { login } = await loadLogin( { publicOrigin: 'https://eca.directory' } );
+		delete process.env.ASTRO_SITE;
+
+		const proxied = await post(
+			login,
+			'username=editor&password=wrong',
+			'https://eca.directory',
+			'nodejs-1659781-6801643.cloudwaysnodeapps.com'
+		);
+		expect( proxied.response.headers.get( 'location' ) ?? '' ).toContain( 'error=credentials' );
+
+		// The baked origin widens nothing else: a foreign Origin is still refused.
+		const foreign = await post(
+			login,
+			'username=editor&password=wrong',
+			'https://evil.example',
+			'nodejs-1659781-6801643.cloudwaysnodeapps.com'
+		);
 		expect( foreign.response.headers.get( 'location' ) ?? '' ).toContain( 'error=origin' );
 	} );
 

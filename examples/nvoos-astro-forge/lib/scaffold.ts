@@ -5526,7 +5526,12 @@ async function scaffoldProject(
 			await mkdir(path.join(targetDir, 'src', 'pages', 'api', 'manage'), { recursive: true });
 			await writeFile(path.join(targetDir, 'src', 'lib', 'manage-session.ts'), renderManageSessionTs( manage ), 'utf8');
 			await writeFile(path.join(targetDir, 'src', 'pages', 'manage', 'index.astro'), renderManagePageTs( manage ), 'utf8');
-			await writeFile(path.join(targetDir, 'src', 'pages', 'api', 'manage', 'login.ts'), renderManageLoginTs({ bundle: withBundle }), 'utf8');
+			// The public origin the sign-in page is SERVED from. Baked into the route
+			// so the origin gate does not depend on the proxy preserving Host or on
+			// ASTRO_SITE being set at deploy time (the "Cross-origin sign-in is
+			// refused" failure mode, 2026-11-30).
+			const publicOrigin = ( profile.deploy?.publicOrigin ?? profile.url ?? '' ).replace( /\/+$/, '' );
+			await writeFile(path.join(targetDir, 'src', 'pages', 'api', 'manage', 'login.ts'), renderManageLoginTs({ bundle: withBundle, publicOrigin }), 'utf8');
 			await writeFile(path.join(targetDir, 'src', 'pages', 'api', 'manage', 'logout.ts'), renderManageLogoutTs({ bundle: withBundle }), 'utf8');
 			await writeFile(path.join(targetDir, 'src', 'pages', 'api', 'manage', 'me.ts'), renderManageMeTs(), 'utf8');
 
