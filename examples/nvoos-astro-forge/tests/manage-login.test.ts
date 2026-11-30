@@ -59,7 +59,7 @@ async function loadLogin( options: { publicOrigin?: string } = {} ) {
 /** A fetch stand-in: Basic is always refused, wp-login admits `good`. */
 function stubWp( options: { password: boolean; mayEdit: boolean } ) {
 	const calls: string[] = [];
-	globalThis.fetch = ( async ( input: string | URL | Request ) => {
+	globalThis.fetch = ( async ( input: string | URL | Request, init: RequestInit = {} ) => {
 		const url = String( typeof input === 'string' ? input : input instanceof URL ? input : input.url );
 		calls.push( url );
 
@@ -71,21 +71,53 @@ function stubWp( options: { password: boolean; mayEdit: boolean } ) {
 			} );
 		}
 		if ( url.includes( '/wp-login.php' ) ) {
-			if ( ! options.password ) {
-				return new Response( 'login failed', { status: 200 } );
+			const method = String( init.method ?? 'GET' ).toUpperCase();
+			const cookie = String( ( init.headers as Record< string, string > | undefined )?.cookie ?? '' );
+
+			// A GET hands out the test cookie, exactly like wp-login.php does.
+			if ( method === 'GET' ) {
+				return new Response( 'login form', {
+					status: 200,
+					headers: { 'set-cookie': 'wordpress_test_cookie=WP%20Cookie%20check; path=/' },
+				} );
 			}
-			return new Response( null, {
-				status: 302,
-				headers: {
-					location: TARGET + '/wp-admin/',
-					'set-cookie': 'wordpress_logged_in_abc=editor%7C4102444800%7Ctok%7Chmac; path=/',
-				},
-			} );
+
+			// WordPress refuses a POST that arrives without that cookie, and it
+			// still emits the logged_in cookie — as a CLEARING one. A route that
+			// reads the cookie without checking the response mistakes the refused
+			// attempt for a session (the 2026-11-30 "permission" bug).
+			//
+			// Two set-cookie headers must be APPENDED, not passed as an array to
+			// the Headers init: an object value joins them into one comma-joined
+			// line, which is not what WordPress (or undici) sends.
+			const clearing = new Headers();
+			clearing.append( 'set-cookie', 'wordpress_logged_in_abc=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' );
+			clearing.append( 'set-cookie', 'wordpress_sec_abc=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' );
+			if ( ! cookie.includes( 'wordpress_test_cookie' ) || ! options.password ) {
+				return new Response( 'login failed', { status: 200, headers: clearing } );
+			}
+			const admitted = new Headers( { location: TARGET + '/wp-admin/' } );
+			admitted.append(
+				'set-cookie',
+				'wordpress_logged_in_abc=editor%7C4102444800%7Ctok%7Chmac; path=/'
+			);
+			admitted.append( 'set-cookie', 'wordpress_sec_abc=editor%7C4102444800%7Ctok%7Chmac; path=/wp-admin' );
+			return new Response( null, { status: 302, headers: admitted } );
 		}
 		if ( url.includes( '/wp-admin/profile.php' ) ) {
+			const cookie = String( ( init.headers as Record< string, string > | undefined )?.cookie ?? '' );
+			if ( ! cookie.includes( 'wordpress_sec_' ) ) {
+				return new Response( 'redirect', { status: 302, headers: { location: TARGET + '/wp-login.php' } } );
+			}
 			return new Response( '<input type="hidden" name="checkuser_id" value="7" />', { status: 200 } );
 		}
 		if ( url.includes( '/wp-admin/edit.php' ) ) {
+			// /wp-admin/ validates the secure-scheme cookie too: a probe carrying
+			// only wordpress_logged_in_* is bounced to the login form.
+			const cookie = String( ( init.headers as Record< string, string > | undefined )?.cookie ?? '' );
+			if ( ! cookie.includes( 'wordpress_sec_' ) ) {
+				return new Response( 'redirect', { status: 302, headers: { location: TARGET + '/wp-login.php' } } );
+			}
 			return new Response( options.mayEdit ? '<html>posts</html>' : '<html>denied</html>', {
 				status: options.mayEdit ? 200 : 403,
 			} );

@@ -505,19 +505,64 @@ function errorRedirect(code: string): Response {
 	return response;
 }
 
-/** The wordpress_logged_in_* cookie a successful wp-login.php sets. */
-function loggedInCookie(response: Response): string {
+/**
+ * The auth cookies a successful wp-login.php sets.
+ *
+ * BOTH are required: /wp-admin/ validates the secure-scheme cookie, so a
+ * request carrying only wordpress_logged_in_* is bounced to the login form
+ * (measured against cms.eca.directory: logged_in alone -> 302, logged_in + sec
+ * -> 200). Forwarding only the first is what produced the "permission" refusal
+ * (2026-11-30).
+ */
+function authCookies(response: Response): string {
 	const all = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : [];
+	const wanted: string[] = [];
 	for (const line of all) {
-		if (line.toLowerCase().startsWith('wordpress_logged_in_')) {
-			return line.split(';')[0];
+		const pair = line.split(';')[0] ?? '';
+		const name = pair.slice(0, Math.max(pair.indexOf('='), 0)).toLowerCase();
+		const value = pair.slice(pair.indexOf('=') + 1);
+		// A failed attempt still sets them — as CLEARING cookies (empty value,
+		// expiry in the past). Treating that as a session is what turned a wrong
+		// password into "permission".
+		if (value.length === 0) {
+			continue;
+		}
+		if (name.startsWith('wordpress_logged_in_') || name.startsWith('wordpress_sec_')) {
+			wanted.push(pair);
 		}
 	}
-	return '';
+	return wanted.join('; ');
+}
+
+/**
+ * The cookies wp-login.php hands out BEFORE the POST.
+ *
+ * WordPress refuses a login that arrives without the wordpress_test_cookie
+ * ("Cookies are blocked or not supported") and answers 200 with the form. A
+ * browser always has that cookie; a server-to-server login has to ask for it
+ * first, or every account-password sign-in fails.
+ */
+async function loginTestCookie(): Promise< string > {
+	try {
+		const response = await fetch(TARGET + '/wp-login.php', {
+			redirect: 'manual',
+			headers: { 'user-agent': 'nvoos-forge-manage' },
+			signal: AbortSignal.timeout(8000),
+		});
+		const all = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : [];
+		await response.body?.cancel();
+		return all
+			.map((line) => line.split(';')[0] ?? '')
+			.filter((pair) => pair.indexOf('=') > 0 && pair.slice(pair.indexOf('=') + 1).length > 0)
+			.join('; ');
+	} catch {
+		return '';
+	}
 }
 
 /** POST the ACCOUNT password to wp-login.php — the door Basic auth cannot open. */
 async function passwordLogin(username: string, password: string): Promise< string > {
+	const testCookie = await loginTestCookie();
 	const body = new URLSearchParams({
 		log: username,
 		pwd: password,
@@ -531,12 +576,17 @@ async function passwordLogin(username: string, password: string): Promise< strin
 		headers: {
 			'content-type': 'application/x-www-form-urlencoded',
 			'user-agent': 'nvoos-forge-manage',
+			...(testCookie ? { cookie: testCookie } : {}),
 		},
 		body: body.toString(),
 		signal: AbortSignal.timeout(8000),
 	});
+	const cookie = authCookies(response);
+	const redirected = response.status >= 300 && response.status < 400;
 	await response.body?.cancel();
-	return loggedInCookie(response);
+	// Success is a REDIRECT to wp-admin plus a live cookie. A 200 means the form
+	// came back: the credentials (or the test cookie) were refused.
+	return redirected ? cookie : '';
 }
 
 /** The login name WordPress encodes in that cookie (user|exp|token|hmac). */
