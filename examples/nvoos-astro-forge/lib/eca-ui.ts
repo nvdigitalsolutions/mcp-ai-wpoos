@@ -430,9 +430,18 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 	color: var(--forge-cta-ink, #fff); font-size: 0.72rem;
 	font-variant-numeric: tabular-nums;
 }
+/* Same trap as the button itself: an explicit display beats [hidden], so an
+ * empty badge rendered as a bare dot on the collapsed pill (2026-11-30). */
+.eca-rail-toggle__n[hidden] { display: none; }
 @media (min-width: 60rem) { .eca-rail-toggle { display: none; } }
 /* Collapse only ever applies to the single-column layout. */
 @media (max-width: 59.9375rem) { .eca-rail[data-collapsed="true"] { display: none; } }
+/* 44px touch targets. The desktop rail keeps its tight rows; on a phone a ~24px
+ * checkbox row is a miss-tap waiting to happen (WCAG 2.5.8 target size). */
+@media (max-width: 59.9375rem) {
+	.eca-rail label { min-height: 2.75rem; }
+	.eca-rail input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
+}
 .eca-rail fieldset { border: 0; margin: 0; padding: 0; }
 .eca-rail legend {
 	font-family: var(--forge-font-display); font-weight: 600; font-size: var(--forge-scale-small);
