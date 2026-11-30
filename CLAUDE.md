@@ -907,6 +907,12 @@ docs(scope): brief description
 test(scope): brief description
 ```
 
+Never commit as a placeholder (`x <x@x`), and never add a `Co-authored-by`
+trailer for tooling with no real account: GitHub credits that email's account as
+a contributor, and a squash merge copies the trailer onto the default branch.
+Run `composer run quality:commit-identity` before pushing
+(rules: `docs/developer/git-identity-hygiene.md`).
+
 ## Context Engineering Files
 
 | File | When to Load |
