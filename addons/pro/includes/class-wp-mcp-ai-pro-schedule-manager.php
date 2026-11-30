@@ -138,6 +138,20 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			// dispatch_assistant_run() so interactive chat stays unbounded.
 			add_filter( 'wp_mcp_ai_max_agentic_loop_seconds', array( __CLASS__, 'get_scheduled_run_loop_budget' ), 10, 1 );
 
+			// Queue-only mode. Scheduled runs normally queue through Action
+			// Scheduler, which may execute them inside a web request (its async
+			// request runner). That request is bounded by the web SAPI's request
+			// timeout — measured at ~60 s on some managed hosts, independently of
+			// max_execution_time — so a long run is killed mid-loop and reaped as
+			// a timeout. Registering the filter here, rather than only while
+			// enqueueing, is what makes the opt-out effective: Action Scheduler
+			// re-dispatches its runner on the shutdown of ANY request that finds
+			// due actions, so an enqueue-scoped filter is long gone by then.
+			$allow_async_runner = (bool) apply_filters( 'wp_mcp_ai_pro_schedule_allow_async_runner', true, '', '' );
+			if ( ! $allow_async_runner ) {
+				add_filter( 'action_scheduler_allow_async_request_runner', '__return_false', 99 );
+			}
+
 			// Diagnostic: confirm hooks are registered (visible in error log when WP_DEBUG is on).
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional debug logging guarded by WP_DEBUG.
@@ -1065,8 +1079,8 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 				$allow_async_runner = (bool) apply_filters( 'wp_mcp_ai_pro_schedule_allow_async_runner', true, $schedule_id, $run_id );
 
 				if ( ! $allow_async_runner ) {
-					// Must persist until `shutdown`: AS decides whether to spawn the
-					// runner there, not when the action is stored.
+					// init() registers this site-wide for unconditional opt-outs;
+					// re-adding here covers filters registered after init.
 					add_filter( 'action_scheduler_allow_async_request_runner', '__return_false', 99 );
 				}
 
