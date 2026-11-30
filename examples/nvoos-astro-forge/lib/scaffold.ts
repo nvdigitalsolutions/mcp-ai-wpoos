@@ -942,10 +942,20 @@ export function renderContentConfig(profile: SiteProfile): string {
 	block.push(`const site: SiteProfile = { url: siteUrl, name: siteName, collections: [] };`);
 	block.push('');
 	for (const collection of profile.collections) {
-		const effective =
-			collection.slug === 'pages' && ecaDataSlugs.length > 0
-				? { ...collection, exclude: [ ...( collection.exclude ?? [] ), ...ecaDataSlugs ] }
+		// The ECA collection is emitted from the preset's resolved form, never the
+		// raw profile row: the preset merges in the fields and the `passthrough`
+		// keys the loader needs (the body, the protected meta, the taxonomy), and
+		// a profile that omits them would otherwise ship an empty catalogue.
+		const resolved =
+			profile.eca &&
+			( collection.slug === ecaCollection( profile ).slug ||
+				/^wp\/v2\/mcp_ai_eca$/.test( collection.restBase ) )
+				? ecaCollection( profile )
 				: collection;
+		const effective =
+			resolved.slug === 'pages' && ecaDataSlugs.length > 0
+				? { ...resolved, exclude: [ ...( resolved.exclude ?? [] ), ...ecaDataSlugs ] }
+				: resolved;
 		block.push(`const ${collection.slug}Collection: WpCollection = ${collectionLiteral(effective)};`);
 	}
 	block.push('');

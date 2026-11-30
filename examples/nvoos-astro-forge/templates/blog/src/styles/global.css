@@ -3812,6 +3812,17 @@ body:has(.motion-toggle input:checked) .design-sections [data-section-id] * {
 	padding-block: var(--forge-footer-brand-space, 1rem);
 }
 
+/* On a wide viewport the row reads cramped at 1rem: the widget columns above
+ * and the copyright bar below are both generous, so the social badges end up
+ * pinned between two large blocks with almost no air (eca.directory,
+ * 2026-11-30). Give desktop the room; mobile keeps the tight default, where
+ * vertical space is the scarce resource. */
+@media (min-width: 768px) {
+	.site-footer-brand-row {
+		padding-block: var(--forge-footer-brand-space-desktop, 2rem);
+	}
+}
+
 /* Inside the row the stacks' own bottom margins would break the centring. */
 .site-footer-brand-row .site-social,
 .site-footer-brand-row .site-footer-logo img {

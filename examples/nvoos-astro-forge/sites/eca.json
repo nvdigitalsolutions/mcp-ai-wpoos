@@ -44,7 +44,10 @@
 		"photos": {
 			"hero": "/media/eca/hero.webp",
 			"about": "/media/eca/about.webp",
-			"contact": "/media/eca/contact.webp"
+			"contact": "/media/eca/contact.webp",
+			"heroAlt": "A pupil in school uniform pointing at a purple wall of illustrations showing rockets, a scoreboard and a launch tower",
+			"aboutAlt": "Cubs from The British School in Colombo playing tug-of-war in the school grounds",
+			"contactAlt": "The school's basketball squad posing together in the sports hall"
 		},
 		"timezone": "Asia/Colombo",
 		"currency": "LKR",
