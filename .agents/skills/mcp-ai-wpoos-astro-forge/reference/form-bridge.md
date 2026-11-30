@@ -232,3 +232,35 @@ fixture (which serves `wp/v2/mcp_ai_eca`, added for this) and runs
 `npm run check`. The ECA preset shipped 12 `astro check` errors because no job had
 ever scaffolded it — `eca-scaffold.test.ts` only asserts generated strings and
 `test:e2e` only checked the default template. Any new preset needs the same gate.
+
+## The ladder is shared code now (Proposal 171, 2026-11-30)
+
+The Forge Bridge and the Astro Bridge used to carry their own ~320-line copies
+of the same gate ladder and had drifted in six places. Since 1.2.26 the ladder
+is **`lib/forms-core`** (MIT, `Nvoos\FormsCore`): `IngressConfig`,
+`RequestSnapshot`, `Verdict`, `FieldNormalizer`, `Fingerprint`, four ports
+(`CaptchaTransport`, `Clock`, `IdempotencyStore`, `RateLimitStore`) and the
+`Origin` / `ProxyTrust` / `RateLimit` / `Honeypot` / `Timestamp` / `Cap` /
+`Captcha` / `Idempotency` / `Redirect` gates over `GateLadder`.
+
+- **The Forge Bridge bundles it** into the forged artefact, so a site deployed
+  with `forms.delivery: bridge` gets the free ladder with no per-site code. The
+  free bridge also gained **idempotency** (`Idempotency-Key` quoted or bare, or
+  an `idempotency_key` field; a reused key with a different fingerprint is a
+  **422**) and a **256 KB body cap**.
+- **The Astro Bridge consumes it** through its own adapter and owns the storage
+  side (a private `nvoos_submission` CPT), per Proposal 171 D-3 (storage is
+  host-owned, the bridge is never a second inbox).
+- **Verdict equality is the CI oracle.** `bin/render-verdict-matrix.php` asserts
+  both controllers against `lib/forms-core/tests/fixtures/verdicts.php`. A gate
+  change therefore belongs in the fixture **and** both adapters in one commit,
+  or the parity test fails on purpose.
+- **Forwarding headers are untrusted by default.** A client IP may only come
+  from `X-Nvoos-Client-IP` / `X-Forwarded-For` when `REMOTE_ADDR` is a configured
+  trusted proxy (`nvoos_forge_bridge_trusted_proxies` /
+  `nvoos_astro_bridge_trusted_proxies`); the chain is walked right-to-left and a
+  malformed hop falls back to the peer. `Sec-Fetch-Site: cross-site` is rejected,
+  and a `429` carries `Retry-After` plus the IETF `RateLimit` fields.
+- **Security is never the paid difference** (D-7): the ladder is byte-identical
+  in both products, and `check-wporg-compliance.php` keeps licence machinery out
+  of the free artifact.

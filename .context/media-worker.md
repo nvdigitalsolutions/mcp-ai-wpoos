@@ -1,7 +1,7 @@
 # NV oOS Media Worker Sidecar
 
 > **GSD Context File** — Load this when working on the media worker (`addons/media-worker/`), the plugin sidecar client, or any Pro service that routes through the worker.
-> Last reviewed: October 7, 2026 (v1.2.25, worker v3.7.0 — the math group (#8444/#8447/#8449) plus the reference-frame and submit-only video routes; the version bump stays release-process-owned per #6895, and 3.7.0 is now consistent across `package.json`, both `src/index.js` health payloads and `WORKER_VERSION`).
+> Last reviewed: November 30, 2026 (v1.2.26 — no worker change this window; `package.json`, both `src/index.js` health payloads and `WORKER_VERSION` all still read **3.7.0**).
 
 ---
 

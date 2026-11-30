@@ -284,6 +284,34 @@ Two workflows carry the gate:
   time). The legacy gate will report the TextDomainMismatch backlog below —
   that's the point of the gate; see R-T-04.
 
+### The trialware gate — `check-wporg-compliance.php`
+
+A plugin that ships **free** on the directory may not carry licence machinery. Since
+1.2.26 the Forge Bridge has a commercial sibling (`addons/nvoos-astro-bridge`,
+proprietary, sold off-wp.org), so the free half is audited for the two ways that
+split goes wrong:
+
+- **Rule class A — licence machinery (whole artifact).** Any identifier implying a
+  runtime capability check, expiry, quota or self-hosted update channel fails.
+  There is no paid code in the artifact, so a check can only ever deny the user
+  something. Guideline **5** (no trialware) is the one reviewers enforce hardest.
+- **Rule class B — upsell copy (rendered UI only).** "Upgrade to Pro", "Unlock",
+  "Buy now" are judged only where they are actually **rendered** (a string
+  literal in a file that registers an admin page); the same words in
+  `readme.txt`, docblocks or changelog prose are documentation, not a control
+  path. Guideline 5 permits upselling within guideline 11's bounds.
+- A line carrying the marker `wporg-ok:` is skipped — keep the justification
+  next to the code instead of in a file that drifts.
+- Run `php .github/scripts/check-wporg-compliance.php` (or
+  `composer run quality:wporg-compliance`). It is wired into
+  `phpunit-forge-bridge.yml` and `sync-nvoos-forge-bridge.yml`.
+- **G6 corollary:** never "move code out to justify a fee" — a paid tier on the
+  same plugin is trialware. The Astro Bridge is a **separate product**, not a
+  Forge Bridge edition (Proposal 171 D-2), and that separation is what keeps the
+  free listing lawful. Security is never the paid difference: the gate ladder is
+  MIT `lib/forms-core` and both products run it through adapters, asserted equal
+  by `bin/render-verdict-matrix.php`.
+
 Job anatomy (copy this shape, not the old DB-less one):
 
 ```yaml

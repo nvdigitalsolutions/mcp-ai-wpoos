@@ -382,6 +382,11 @@ gates, visual-regression practice).
 
 Moved to [`reference/form-bridge.md`](reference/form-bridge.md) — content unchanged
 (split out 2026-11-17 to keep this file under Zed's load limit).
+
+**Since 1.2.26 the ladder is shared code** — `lib/forms-core` (MIT); see
+[`reference/form-bridge.md`](reference/form-bridge.md) (Proposal 171 + verdict
+parity).
+
 ## Proposal 165 — the publication gate (managed tier)
 
 A forged managed site can mimic Elementor: the public sees a holding page, a

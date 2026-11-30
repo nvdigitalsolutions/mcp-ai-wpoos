@@ -620,7 +620,11 @@ flood, the token/provenance checks stop a single crafted request.
 ## Where the rest lives
 
 - Generation, scaffolds, gates, media localization → `mcp-ai-wpoos-astro-forge`
-  (`reference/performance-budget.md`, `reference/proposal-135-managed-tier.md`).
+  (`reference/performance-budget.md`, `reference/proposal-135-managed-tier.md`,
+  `reference/hand-deploy-and-verification.md`,
+  `reference/server-build-rendering.md`). The hand-deploy section above is the
+  short form; the reference files carry the traps and the per-route prerender
+  contract that a server build depends on (2026-11-26 to 2026-11-30).
+- The bridge plugin side (`nvoos-forge-bridge`, cache tags, preview tokens,
+  the shared `lib/forms-core` gate ladder) → `mcp-ai-wpoos-astro-storefront`.
 - PR/merge discipline for this repo → `mcp-ai-wpoos-git-ops`.
-- The bridge plugin side (`nvoos-forge-bridge`, cache tags, preview tokens) →
-  `mcp-ai-wpoos-astro-storefront`.
