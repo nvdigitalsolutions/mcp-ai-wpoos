@@ -1,15 +1,17 @@
 ---
 // SPDX-License-Identifier: MIT
-// Contact — the rebuilt contact band (issue #7549).
-//
-// A forged site used to lose the source's contact block when the band was
-// theme-injected (virtuallyjamaica's `#contact` section never appears in
-// `post_content`), which also left the one-pager nav pointing at nothing. The
-// profile's `contact` block supplies the copy; the FORM posts through
-// Proposal 138's transport:
-//   direct → /api/forms/submit on the site's own runtime (provider API)
-//   bridge → <forms.endpoint>/forms/submit on WordPress
-// With neither, the band renders copy + an email link — never a dead endpoint.
+/**
+ * @fileoverview The rebuilt contact band (issue #7549).
+ *
+ * A forged site used to lose the source's contact block when the band was
+ * theme-injected (virtuallyjamaica's `#contact` section never appears in
+ * `post_content`), which also left the one-pager nav pointing at nothing. The
+ * profile's `contact` block supplies the copy; the FORM posts through
+ * Proposal 138's transport:
+ *   direct → /api/forms/submit on the site's own runtime (provider API)
+ *   bridge → <forms.endpoint>/forms/submit on WordPress
+ * With neither, the band renders copy + an email link — never a dead endpoint.
+ */
 import manifestJson from '../../../nvoos.json';
 
 const manifest = manifestJson as {

@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms-direct.test.ts — the emitted DIRECT-delivery endpoint (Proposal 138).
-//
-// `forms.delivery: 'direct'` writes this module into the generated project as
-// SOURCE. `astro build` never parses it (the scaffold writes it verbatim), so a
-// broken emitter string ships a project that only fails later at `astro check`
-// — the escape hazard documented in reference/email-delivery.md. These tests
-// pin the things that bite:
-//   - the emitted text is syntactically valid TypeScript
-//   - the throttle keys on the PROXY-AWARE client address, not the socket peer
-//   - the shared client envelope (`{ fields: { … } }`) is flattened
-//   - Turnstile is verified server-side, before the throttle, and a tokenless
-//     POST is rejected
-//
-// The peer-keyed throttle shipped once and made the rate limit site-wide:
-// behind the platform proxy every visitor shares one bucket (2026-11-15).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The emitted DIRECT-delivery endpoint (Proposal 138).
+ *
+ * `forms.delivery: 'direct'` writes this module into the generated project as
+ * SOURCE. `astro build` never parses it (the scaffold writes it verbatim), so a
+ * broken emitter string ships a project that only fails later at `astro check`
+ * — the escape hazard documented in reference/email-delivery.md. These tests
+ * pin the things that bite:
+ *   - the emitted text is syntactically valid TypeScript
+ *   - the throttle keys on the PROXY-AWARE client address, not the socket peer
+ *   - the shared client envelope (`{ fields: { … } }`) is flattened
+ *   - Turnstile is verified server-side, before the throttle, and a tokenless
+ *     POST is rejected
+ *
+ * The peer-keyed throttle shipped once and made the rate limit site-wide:
+ * behind the platform proxy every visitor shares one bucket (2026-11-15).
+ */
 
 import {
 	DiagnosticCategory,

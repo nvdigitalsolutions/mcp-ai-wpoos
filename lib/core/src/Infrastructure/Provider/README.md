@@ -9,7 +9,7 @@ AI provider client implementations — one class per AI service. Each handles me
 | | |
 |---|---|
 | **Distribution** | `nvoos/core` Composer package |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Dependencies** | PSR-18 (HTTP Client), `SettingsStoreInterface`, `ErrorFactoryInterface` |
 
 ## Public Surface

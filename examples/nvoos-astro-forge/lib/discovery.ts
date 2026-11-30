@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// discovery.ts — site_analyze: one command turns a WordPress URL into a
-// draft site profile (Proposal 096 §1, tools/discover).
-//
-// The forge CLI is operator-run, so this module does what an operator would
-// do by hand — politely: root doc, post types, one count request per
-// candidate collection, the front-page slug, and a wc/v3 auth probe. It
-// never writes anything; the draft profile lands on stdout or a file.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Site_analyze: one command turns a WordPress URL into a draft site profile (Proposal 096 §1, tools/discover).
+ *
+ * The forge CLI is operator-run, so this module does what an operator would
+ * do by hand — politely: root doc, post types, one count request per
+ * candidate collection, the front-page slug, and a wc/v3 auth probe. It
+ * never writes anything; the draft profile lands on stdout or a file.
+ */
 
 import { WpClient } from './wp-client.ts';
 import { applyDesignPins } from './pins.ts';
@@ -363,6 +362,15 @@ export function mergeProfileDraft( existing: SiteProfile, fresh: SiteProfile ): 
 			} );
 		}
 		merged.design = design;
+		// A pass that finds NO bands must not erase bands the last good pass
+		// measured. A gated source (Elementor coming-soon) yields a block that
+		// still carries `mode` but zero sections, so `isAnalyzedDesign` alone
+		// would let it through and silently drop every measured band. Keep the
+		// sections; the operator can force a clean draft with `--fresh`.
+		const priorSections = existing.design?.sections ?? [];
+		if ( ( merged.design.sections?.length ?? 0 ) === 0 && priorSections.length > 0 ) {
+			merged.design = { ...merged.design, sections: priorSections };
+		}
 	} else if ( fresh.design?.chrome && existing.design?.chrome ) {
 		// A `--geometry` run measures CHROME facts (the top strip, the mobile menu,
 		// the nav disclosure) but carries no design block, so the merge kept the

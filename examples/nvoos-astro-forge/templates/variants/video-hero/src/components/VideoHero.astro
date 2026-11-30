@@ -1,22 +1,22 @@
 ---
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// VideoHero — poster-first hero video (video-hero template variant).
-//
-// The poster <img> is the LCP element: it loads eagerly with high fetch
-// priority, and it is what a no-JS, reduced-motion, Save-Data or 2G visitor
-// keeps. The <video> is deferred (`preload="none"` fetches NOTHING until play)
-// and only starts when `shouldAutoplay()` allows it.
-//
-// Two details that are easy to get wrong:
-//   - the poster is faded with `opacity`, never `display: none`, so its `alt`
-//     stays in the accessibility tree after the video takes over;
-//   - autoplay is muted-only (browser policy), and a visible pause control is
-//     the a11y requirement that comes with it.
-//
-// Pass the output of `resolveHeroVideo()` — it returns null when the block has
-// no valid poster/MP4, so the caller keeps its normal hero band instead.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Poster-first hero video (video-hero template variant).
+ *
+ * The poster <img> is the LCP element: it loads eagerly with high fetch
+ * priority, and it is what a no-JS, reduced-motion, Save-Data or 2G visitor
+ * keeps. The <video> is deferred (`preload="none"` fetches NOTHING until play)
+ * and only starts when `shouldAutoplay()` allows it.
+ *
+ * Two details that are easy to get wrong:
+ *   - the poster is faded with `opacity`, never `display: none`, so its `alt`
+ *     stays in the accessibility tree after the video takes over;
+ *   - autoplay is muted-only (browser policy), and a visible pause control is
+ *     the a11y requirement that comes with it.
+ *
+ * Pass the output of `resolveHeroVideo()` — it returns null when the block has
+ * no valid poster/MP4, so the caller keeps its normal hero band instead.
+ */
 import { shouldAutoplay } from '../lib/hero-video';
 
 interface Props {

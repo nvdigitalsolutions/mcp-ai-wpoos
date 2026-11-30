@@ -1,16 +1,18 @@
 ---
 // SPDX-License-Identifier: MIT
-// Accordion — the source's disclosure band (Proposal 144).
-//
-// The source's accordion is a component, not a pile of headings: Elementor's
-// tabs render their closed panels' copy into the DOM, so the flat classifier
-// expanded an 8-item accordion into 2987px of prose and turned its titles into
-// buttons. The rebuild keeps the component: native <details>/<summary>, no
-// JavaScript, the first panel open (matching the source), and the source's own
-// intro headings centred above the row.
-//
-// Layout: when the band carries media (the source's photo-beside-accordion
-// row), the media takes the first column and the accordion the second.
+/**
+ * @fileoverview The source's disclosure band (Proposal 144).
+ *
+ * The source's accordion is a component, not a pile of headings: Elementor's
+ * tabs render their closed panels' copy into the DOM, so the flat classifier
+ * expanded an 8-item accordion into 2987px of prose and turned its titles into
+ * buttons. The rebuild keeps the component: native <details>/<summary>, no
+ * JavaScript, the first panel open (matching the source), and the source's own
+ * intro headings centred above the row.
+ *
+ * Layout: when the band carries media (the source's photo-beside-accordion
+ * row), the media takes the first column and the accordion the second.
+ */
 import type { SemanticSection } from '../../forge/semantic.ts';
 import type { SectionTheme } from '../../lib/sections.generated.ts';
 import SmartImage from '../SmartImage.astro';

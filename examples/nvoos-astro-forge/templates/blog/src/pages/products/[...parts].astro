@@ -1,7 +1,11 @@
 ---
 // SPDX-License-Identifier: MIT
-// /products/{id}/{slug}/ — one product, with commerce data when the source
-// exposes it (wc/v3). Sanitized description HTML; Product JSON-LD.
+/**
+ * @fileoverview One product, with commerce data when the source exposes it (wc/v3). Sanitized description HTML; Product JSON-LD.
+ *
+ *
+ * Exports `getStaticPaths`.
+ */
 import Base from '../../layouts/Base.astro';
 import SmartImage from '../../components/SmartImage.astro';
 import { getCollection, render } from 'astro:content';

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
-// /posts/<id>/<slug>/index.md — the markdown variant of a post
-// (Proposal 136 §4.4). The HTML page stays canonical.
-//
-// No frontmatter fence: a `.ts` endpoint with a leading `---` is a syntax error.
+/**
+ * @fileoverview The markdown variant of a post (Proposal 136 §4.4). The HTML page stays canonical.
+ *
+ * No frontmatter fence: a `.ts` endpoint with a leading `---` is a syntax error.
+ */
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 import { markdownFromHtml, markdownFromSource } from '../../../forge/llms.ts';

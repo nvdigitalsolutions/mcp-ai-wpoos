@@ -12,7 +12,7 @@ MIT is the only licence both can consume: it flows into GPL **and** into a
 proprietary product, and neither direction flows back in. See
 `bin/check-license-boundary.sh`, which enforces both directions.
 
-> **Status — Phase 2 in progress.** Implemented and tested:
+> **Status — Phase 2 complete.** Implemented and tested:
 > `Http\Verdict`, `Http\RequestSnapshot`, `Config\IngressConfig`,
 > `Gate\{Origin,ProxyTrust,RateLimit,Honeypot,Timestamp,Cap,Captcha,Idempotency,Redirect}Gate`,
 > `Gate\GateLadder`, `Payload\FieldNormalizer`,
@@ -54,7 +54,7 @@ Configuration arrives as plain arrays; decisions leave as value objects. The
 captcha HTTP call is the one side effect the ladder needs, so it sits behind
 `Port\CaptchaTransport` and the adapter supplies the transport.
 
-## Planned layout
+## Layout
 
 ```
 src/                                # ✓ = implemented
@@ -68,12 +68,11 @@ src/                                # ✓ = implemented
 ├── Gate/HoneypotGate.php           # ✓
 ├── Gate/TimestampGate.php          # ✓ symmetric freshness window
 ├── Gate/CapGate.php                # ✓ body size + field count
-├── Gate/CaptchaGate.php            # — Phase 2 next
+├── Gate/CaptchaGate.php            # ✓
 ├── Payload/FieldNormalizer.php     # ✓ reserved carriers, bracket expansion, truncation
-├── Captcha/TurnstileVerifier.php   # — Phase 2 next
-├── Idempotency/Fingerprint.php     # — Phase 2 next
-└── Port/                           # ✓ RateLimitStore, Clock
-                                    # — IdempotencyStore, CaptchaTransport
+├── Captcha/TurnstileVerifier.php   # ✓
+├── Idempotency/Fingerprint.php     # ✓
+└── Port/                           # ✓ RateLimitStore, Clock, IdempotencyStore, CaptchaTransport
 ```
 
 ## The conformance table

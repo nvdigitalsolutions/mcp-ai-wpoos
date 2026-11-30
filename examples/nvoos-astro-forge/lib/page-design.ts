@@ -1,27 +1,27 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// page-design.ts — the per-PAGE design facts a sub-page never had.
-//
-// The homepage is measured twice: the browser pass (`measurePageBands` →
-// geometry, band facts, region colours) and the design pass (`analyzeSections`
-// → `design.sections`: surfaces, panels, layout, comparison, media). Sub-pages
-// only ever got the first half, so `pageBands[slug].sections` carried an id and
-// a column list and nothing else — which is why eca.directory's about-us and
-// contact-us rebuilt with no hero photo, no band backgrounds and a collapsed
-// split while their FAQ band (whose facts happen to be structural) looked right.
-//
-// This pass closes the asymmetry: fetch each page, run the SAME extractor the
-// homepage uses, and merge the design facts onto that page's sections BY ID.
-//
-// Two rules:
-//
-//  1. **Measured geometry wins.** `columns` (and `vendorId`) come from the
-//     browser pass and are never overwritten; the design extraction only fills
-//     facts the page did not have.
-//  2. **Match by id, never by position.** A section the extractor does not name
-//     is reported, not guessed; a fact for an id the page does not list is
-//     APPENDED (the renderer matches by id first) and reported.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The per-PAGE design facts a sub-page never had.
+ *
+ * The homepage is measured twice: the browser pass (`measurePageBands` →
+ * geometry, band facts, region colours) and the design pass (`analyzeSections`
+ * → `design.sections`: surfaces, panels, layout, comparison, media). Sub-pages
+ * only ever got the first half, so `pageBands[slug].sections` carried an id and
+ * a column list and nothing else — which is why eca.directory's about-us and
+ * contact-us rebuilt with no hero photo, no band backgrounds and a collapsed
+ * split while their FAQ band (whose facts happen to be structural) looked right.
+ *
+ * This pass closes the asymmetry: fetch each page, run the SAME extractor the
+ * homepage uses, and merge the design facts onto that page's sections BY ID.
+ *
+ * Two rules:
+ *
+ *  1. **Measured geometry wins.** `columns` (and `vendorId`) come from the
+ *     browser pass and are never overwritten; the design extraction only fills
+ *     facts the page did not have.
+ *  2. **Match by id, never by position.** A section the extractor does not name
+ *     is reported, not guessed; a fact for an id the page does not list is
+ *     APPENDED (the renderer matches by id first) and reported.
+ */
 
 import { Parser, DomHandler } from 'htmlparser2';
 

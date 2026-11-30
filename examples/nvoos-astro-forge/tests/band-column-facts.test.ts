@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-column-facts.test.ts — the measured height of a builder's COLUMNS.
-//
-// A builder row is a grid, and grid items stretch to their tallest sibling. The
-// source's rows are floats, so its columns are free to differ — virtuallyjamaica
-// paints a 700px fixed photo beside 946px of copy. The sanitizer drops the
-// inline `min-height` that sized the photo column and the vendor sheet that
-// declared `background-attachment: fixed` never ships, so `analyze --geometry`
-// measures both per device and the rebuild re-states them.
-//
-// Two properties are load-bearing and easy to regress:
-//
-//   1. `--ds-col-min-h` must ride with `min-height`. The builder shim in
-//      `global.css` guesses a `clamp()` floor for a photo panel and its selector
-//      out-weighs any band-scoped rule; the shim reads the property instead, so
-//      a measured height wins on VALUE rather than on specificity.
-//   2. A device must be able to UNDO the base. A media query that omits
-//      `background-attachment` (the source is `scroll` at tablet, `fixed` at
-//      desktop) leaves the desktop `fixed` in force; a device that measures no
-//      height must reset the property as well as the floor.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The measured height of a builder's COLUMNS.
+ *
+ * A builder row is a grid, and grid items stretch to their tallest sibling. The
+ * source's rows are floats, so its columns are free to differ — virtuallyjamaica
+ * paints a 700px fixed photo beside 946px of copy. The sanitizer drops the
+ * inline `min-height` that sized the photo column and the vendor sheet that
+ * declared `background-attachment: fixed` never ships, so `analyze --geometry`
+ * measures both per device and the rebuild re-states them.
+ *
+ * Two properties are load-bearing and easy to regress:
+ *
+ *   1. `--ds-col-min-h` must ride with `min-height`. The builder shim in
+ *      `global.css` guesses a `clamp()` floor for a photo panel and its selector
+ *      out-weighs any band-scoped rule; the shim reads the property instead, so
+ *      a measured height wins on VALUE rather than on specificity.
+ *   2. A device must be able to UNDO the base. A media query that omits
+ *      `background-attachment` (the source is `scroll` at tablet, `fixed` at
+ *      desktop) leaves the desktop `fixed` in force; a device that measures no
+ *      height must reset the property as well as the floor.
+ */
 
 import { describe, expect, it } from 'vitest';
 

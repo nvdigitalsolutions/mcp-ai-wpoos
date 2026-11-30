@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// motion-doc.test.ts — MOTION.md (Proposal 136 §4.4).
-//
-// The behaviours are already baked into behaviors.generated.ts; this doc is the
-// same facts written for a human or an agent to review before approving a
-// rebuild. It must stay deterministic and must never invent a behaviour.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview MOTION.md (Proposal 136 §4.4).
+ *
+ * The behaviours are already baked into behaviors.generated.ts; this doc is the
+ * same facts written for a human or an agent to review before approving a
+ * rebuild. It must stay deterministic and must never invent a behaviour.
+ */
 
 import { describe, expect, it } from 'vitest';
 

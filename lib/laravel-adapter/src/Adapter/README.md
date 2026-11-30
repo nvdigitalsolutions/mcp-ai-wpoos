@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by Laravel framework APIs. Each adapter wraps one Laravel subsystem behind a framework-agnostic contract.
+Concrete implementations of the domain interfaces from `nvoos/core`, backed by Laravel framework APIs. Each adapter wraps one Laravel subsystem behind a framework-agnostic contract.
 
 ## Tier
 
 | | |
 |---|---|
 | **Distribution** | `nvoos/laravel-adapter` Composer package |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Dependencies** | `nvoos/core`, `illuminate/*` |
 
 ## Public Surface
@@ -25,9 +25,16 @@ Concrete implementations of the 9 domain interfaces from `nvoos/core`, backed by
 | `AuthProvider` | `AuthProviderInterface` | `Auth` facade, Sanctum tokens, Gates |
 | `ContentStore` | `ContentStoreInterface` | Eloquent models, query builder, pagination |
 
+## Inputs / Outputs / Neighbors
+
+- **Reads from:** Laravel config, cache, storage, queues, auth, and Eloquent models.
+- **Writes to:** those same subsystems — the adapter is the only layer that reaches them.
+- **Upstream callers:** the Laravel application service provider that wires the core engine.
+- **Downstream collaborators:** `nvoos/core` domain contracts only.
+
 ## Conventions
 
-- One adapter per file, one WordPress subsystem per adapter.
+- One adapter per file, one Laravel subsystem per adapter.
 - Adapter methods are thin wrappers — one framework call per method.
 - All adapters use constructor injection; no static facade calls in constructors.
 - Adapters do not contain business logic — they translate between domain types and framework types.
@@ -43,8 +50,8 @@ Uses Orchestra Testbench for a bootable Laravel test environment.
 
 ## Also Load
 
-- [`lib/core/src/Domain/Contract/`](../../core/src/Domain/Contract/) — the interfaces these implement
-- [`lib/core/src/Domain/Entity/`](../../core/src/Domain/Entity/) — value objects returned by these adapters
+- [`lib/core/src/Domain/Contract/`](../../../core/src/Domain/Contract/) — the interfaces these implement
+- [`lib/core/src/Domain/Entity/`](../../../core/src/Domain/Entity/) — value objects returned by these adapters
 - [`lib/wordpress-adapter/src/Adapter/`](../../../wordpress-adapter/src/Adapter/) — sibling WordPress implementations for reference
 
 > **Monorepo sync:** This directory is synced to `nvdigitalsolutions/nvoos-laravel-adapter` via `.github/workflows/sync-nvoos-laravel-adapter.yml` on push to `main` or `alpha-working`.

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// page-design.test.ts — merging a page's design facts onto its measured bands.
-//
-// The homepage is measured twice (browser + design); sub-pages only got the
-// browser half, so their bands carried an id and a column list. This pass
-// merges the design facts BY ID. Two rules are load-bearing and pinned here:
-//
-//  * the browser pass OWNS `id` / `vendorId` / `columns` — the design
-//    extraction may never replace a measured lane list;
-//  * unmatched work is REPORTED, never guessed (an unknown id is appended and
-//    listed; a page section the extractor did not name is listed too).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Merging a page's design facts onto its measured bands.
+ *
+ * The homepage is measured twice (browser + design); sub-pages only got the
+ * browser half, so their bands carried an id and a column list. This pass
+ * merges the design facts BY ID. Two rules are load-bearing and pinned here:
+ *
+ *  * the browser pass OWNS `id` / `vendorId` / `columns` — the design
+ *    extraction may never replace a measured lane list;
+ *  * unmatched work is REPORTED, never guessed (an unknown id is appended and
+ *    listed; a page section the extractor did not name is listed too).
+ */
 
 import { describe, expect, it } from 'vitest';
 

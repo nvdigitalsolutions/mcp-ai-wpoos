@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// gate-cli.test.ts — `forge gate <profile>` (Proposal 152): exit codes,
-// JSON output and the fail-closed analyze path.
-//
-// Spawns the real CLI against the debug fixture, so the command surface is
-// pinned end to end without a live site.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview `forge gate <profile>` (Proposal 152): exit codes, JSON output and the fail-closed analyze path.
+ *
+ * Spawns the real CLI against the debug fixture, so the command surface is
+ * pinned end to end without a live site.
+ */
 
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';

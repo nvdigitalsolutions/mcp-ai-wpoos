@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms-check.test.ts — the live half of the enquiry contract.
-//
-// `verify --forms` reads the build; this half talks to the endpoint. Every case
-// maps to a real reply the bridge (or WordPress) actually returned on
-// 2026-11-24 while the forged forms were being wired.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The live half of the enquiry contract.
+ *
+ * `verify --forms` reads the build; this half talks to the endpoint. Every case
+ * maps to a real reply the bridge (or WordPress) actually returned on
+ * 2026-11-24 while the forged forms were being wired.
+ */
 
 import { describe, expect, it, vi } from 'vitest';
 

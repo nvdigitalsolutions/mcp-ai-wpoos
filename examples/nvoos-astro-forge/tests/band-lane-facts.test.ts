@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-lane-facts.test.ts — a container-mode band records its LANES.
-//
-// Elementor 4 publishes a card row as sibling `e-con` elements, not
-// `.elementor-column`s. The lane read only understood the legacy model, so on
-// every container-built site the band recorded NO lane facts at all — which
-// silently disabled the per-device contract (visibility, width overrides) even
-// though `ForgeSectionColumn` has carried those fields for releases.
-//
-// The pass is EXPLICIT-ONLY by design: an implicit `--width` is the desktop
-// split, and applying it per device squeezes the rebuilt grid. So a band with
-// no stated per-device intent emits nothing — pinned here, because that
-// negative is the difference between a fact and a guess.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A container-mode band records its LANES.
+ *
+ * Elementor 4 publishes a card row as sibling `e-con` elements, not
+ * `.elementor-column`s. The lane read only understood the legacy model, so on
+ * every container-built site the band recorded NO lane facts at all — which
+ * silently disabled the per-device contract (visibility, width overrides) even
+ * though `ForgeSectionColumn` has carried those fields for releases.
+ *
+ * The pass is EXPLICIT-ONLY by design: an implicit `--width` is the desktop
+ * split, and applying it per device squeezes the rebuilt grid. So a band with
+ * no stated per-device intent emits nothing — pinned here, because that
+ * negative is the difference between a fact and a guess.
+ */
 
 import { describe, expect, it } from 'vitest';
 

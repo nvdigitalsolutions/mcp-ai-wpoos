@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// wp-loader.ts — the Astro content-layer loader for WordPress (Proposal 096).
-//
-// Content-layer loaders, not materialized files: WordPress stays the CMS,
-// Astro pulls on every build (and on every dev reload). A webhook-triggered
-// rebuild keeps freshness (096 §2.3). The loader:
-//   - fetches via WpClient (pagination, `_fields` pruning, typed errors)
-//   - sanitizes rendered HTML through the versioned allowlist before it
-//     ever reaches `set:html` (the XSS gate is mandatory — 096 §2.4)
-//   - keys entries by the WP post ID (stable across slug edits)
-//   - digests the `modified_gmt` so unchanged entries skip re-render work
-//   - clears the store up front so deleted posts disappear from the build
-//   - supports WooCommerce sources: wc/v3 flat documents (price/stock/sku/
-//     images/categories) via `kind: 'product'`, or wp/v2 CPTs (no commerce
-//     fields, featured media resolved by ID when `_embed` has none)
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The Astro content-layer loader for WordPress (Proposal 096).
+ *
+ * Content-layer loaders, not materialized files: WordPress stays the CMS,
+ * Astro pulls on every build (and on every dev reload). A webhook-triggered
+ * rebuild keeps freshness (096 §2.3). The loader:
+ *   - fetches via WpClient (pagination, `_fields` pruning, typed errors)
+ *   - sanitizes rendered HTML through the versioned allowlist before it
+ *     ever reaches `set:html` (the XSS gate is mandatory — 096 §2.4)
+ *   - keys entries by the WP post ID (stable across slug edits)
+ *   - digests the `modified_gmt` so unchanged entries skip re-render work
+ *   - clears the store up front so deleted posts disappear from the build
+ *   - supports WooCommerce sources: wc/v3 flat documents (price/stock/sku/
+ *     images/categories) via `kind: 'product'`, or wp/v2 CPTs (no commerce
+ *     fields, featured media resolved by ID when `_embed` has none)
+ */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
@@ -95,8 +95,16 @@ export interface HybridLocalSource {
  * id (the filename slug), `description` fills `excerpt` when the source has
  * none. Unknown keys are stripped; the transform output is what template
  * pages type against, so their fields stay `string` (no page churn).
+ *
+ * `passthrough` is the ONE exception, and it is per collection: the keys a
+ * `WpCollection` declares are the ones the loader fetched on purpose (`content`
+ * and `meta` for the ECA catalogue), and they must survive the parse. Every
+ * other unknown key is still stripped, so an MDX file cannot smuggle arbitrary
+ * frontmatter into `entry.data`.
  */
-export const contentSchema = z
+export function contentSchemaFor( passthrough: readonly string[] = [] ) {
+	const extra = Object.fromEntries( passthrough.map( ( key ) => [ key, z.unknown().optional() ] ) );
+	return z
 	.object({
 		id: z.union([z.number(), z.string()]).optional(),
 		title: z.string().optional(),
@@ -163,6 +171,9 @@ export const contentSchema = z
 		images: z.array(z.string()).optional(),
 		/** True when the page cap stopped the fetch before the end (096: never silent truncation). */
 		truncated: z.boolean().optional(),
+		// Declared passthrough keys — the only keys outside the projection that
+		// reach `entry.data`.
+		...extra,
 	})
 	.transform((raw) => {
 		const date = raw.date instanceof Date ? raw.date.toISOString() : (raw.date ?? '');
@@ -191,8 +202,19 @@ export const contentSchema = z
 			categories: raw.categories,
 			images: raw.images,
 			truncated: raw.truncated,
+			// Carry the declared passthrough keys through the transform; the
+			// projected object above deliberately names every other field.
+			...Object.fromEntries(
+				passthrough
+					.filter( ( key ) => ( raw as Record< string, unknown > )[ key ] !== undefined )
+					.map( ( key ) => [ key, ( raw as Record< string, unknown > )[ key ] ] ),
+			),
 		};
 	});
+}
+
+/** The strict schema: posts, pages and every other collection with no passthrough. */
+export const contentSchema = contentSchemaFor();
 
 /** Run an async map over items with bounded concurrency (politeness). */
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -225,7 +247,7 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 
 	const wpLoader: Loader = {
 		name: 'nvoos-wp',
-		schema: contentSchema,
+		schema: contentSchemaFor( collection.passthrough ),
 		load: async (context: LoaderContext) => {
 			const client = WpClient.fromProfile(site, { auth, userAgent: options.userAgent, timeoutMs: options.timeoutMs });
 
@@ -348,7 +370,7 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 			// misconfiguration instead of letting the build die on a dead origin.
 			return {
 				name: 'nvoos-wp',
-				schema: contentSchema,
+				schema: contentSchemaFor( collection.passthrough ),
 				load: async () => {
 					throw new Error(
 						`[nvoos-wp] ${collection.slug}: content.source is "materialized" (the CMS is gone) but the collection has no local content source. ` +
@@ -381,7 +403,7 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 	});
 	return {
 		name: 'nvoos-wp',
-		schema: contentSchema,
+		schema: contentSchemaFor( collection.passthrough ),
 		load: async (context: LoaderContext) => {
 			await localLoader.load(context);
 			const localEntries = context.store

@@ -1,30 +1,30 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// structure-pass.ts — the opt-in VISION structure pass (Proposal 163 §P6).
-//
-// `lib/vision.ts` can label a band's STRUCTURE from a screenshot, and
-// `analyzeSections` can measure a few structures deterministically (the
-// comparison matrix). Everything else — a timeline's connector, a pricing
-// table published as three cards — is invisible to both the sanitiser and the
-// classifier: the builder renders those semantics as `<svg>` and pseudo-
-// elements, so the only reader left is a vision model looking at a screenshot.
-//
-// This module is the wiring: serve the built site, screenshot each band at the
-// two ends the template renders, ask the model, and merge — with three
-// contracts that keep it from becoming a source of noise:
-//
-//  1. OPT-IN AND FAIL-SOFT. No reachable vision endpoint → `skipped`, never an
-//     error. A band the model cannot name stays unnamed.
-//  2. A DETERMINISTIC DETECTOR ALWAYS WINS (`mergeStructureVerdicts`). Vision
-//     may only fill a gap, and a stored label carries its provenance
-//     (`source: 'vision'`, `model`, `confidence`) so a wrong label is
-//     attributable and removable.
-//  3. NOTHING IS STORED WITHOUT `--write`. The pass returns the merged profile;
-//     the CLI decides whether to persist it.
-//
-// Playwright is optional (same contract as geometry.ts/screenshot.ts): the
-// capture step is injectable, and a missing browser degrades to `skipped`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The opt-in VISION structure pass (Proposal 163 §P6).
+ *
+ * `lib/vision.ts` can label a band's STRUCTURE from a screenshot, and
+ * `analyzeSections` can measure a few structures deterministically (the
+ * comparison matrix). Everything else — a timeline's connector, a pricing
+ * table published as three cards — is invisible to both the sanitiser and the
+ * classifier: the builder renders those semantics as `<svg>` and pseudo-
+ * elements, so the only reader left is a vision model looking at a screenshot.
+ *
+ * This module is the wiring: serve the built site, screenshot each band at the
+ * two ends the template renders, ask the model, and merge — with three
+ * contracts that keep it from becoming a source of noise:
+ *
+ *  1. OPT-IN AND FAIL-SOFT. No reachable vision endpoint → `skipped`, never an
+ *     error. A band the model cannot name stays unnamed.
+ *  2. A DETERMINISTIC DETECTOR ALWAYS WINS (`mergeStructureVerdicts`). Vision
+ *     may only fill a gap, and a stored label carries its provenance
+ *     (`source: 'vision'`, `model`, `confidence`) so a wrong label is
+ *     attributable and removable.
+ *  3. NOTHING IS STORED WITHOUT `--write`. The pass returns the merged profile;
+ *     the CLI decides whether to persist it.
+ *
+ * Playwright is optional (same contract as geometry.ts/screenshot.ts): the
+ * capture step is injectable, and a missing browser degrades to `skipped`.
+ */
 
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';

@@ -19,7 +19,7 @@ The repo is a **monorepo** containing:
 - A **standalone Core plugin** (lightweight MCP server, v1.0.0) — `core/`
 - A **Cloudflare Worker** (SaaS backend, not a WP plugin) — `addons/cloud-worker/`
 
-**Current version:** 1.2.25 (November 2026)
+**Current version:** 1.2.26 (November 2026)
 **Tested up to:** WordPress 6.10
 **Total PHP files:** ~5,000 (base + pro + addons + lib/core; excl. vendor/node_modules)
 **Total tools:** ~1,762 (~360 base + ~1,402 Pro; live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative)
@@ -74,12 +74,12 @@ addons/pro/
 
 ### Extracted AI engine (framework-agnostic — lib/core/)
 ```
-lib/core/                      ← 2,070 PHP files, Hexagonal Architecture
-├── src/Domain/Contract/       ← 32 domain contracts (ports)
+lib/core/                      ← ~1,060 first-party PHP files under src/, Hexagonal Architecture
+├── src/Domain/Contract/       ← 123 domain contracts (ports)
 ├── src/Application/           ← ChatOrchestrator, ProviderRouter, ToolRegistry, SkillRegistry
-├── src/Infrastructure/        ← 12 AI provider clients, SSE handler, cost calculator
-├── src/Tools/                 ← 43 framework-agnostic tool classes
-└── composer.json              ← Composer-installable as nvoos/core (PHP 8.1+)
+├── src/Infrastructure/        ← 16 AI provider clients, SSE handler, cost calculator
+├── src/Tool/                  ← 677 framework-agnostic tool classes
+└── composer.json              ← Composer-installable as nvoos/core (PHP 8.2+)
 ```
 **Important:** `lib/core/` is the extracted AI orchestration engine — it uses Hexagonal Architecture (Ports & Adapters) and is framework-agnostic. It has its own test suite and PHPStan linting. The WordPress bindings live in `includes/bridge/`. This is NOT the same as the standalone `core/` plugin below.
 

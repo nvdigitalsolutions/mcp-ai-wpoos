@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// semantic.ts — the builder-structure classifier (Proposal 114 P2).
-//
-// Turns sanitized WordPress/page-builder HTML into a semantic content model:
-// typed sections (hero, feature-grid, testimonial, …) with text/media slots,
-// classified from stable structural signatures — Elementor widget classes,
-// `wp-block-*` classes, and WPBakery `vc_*` wrappers. Unrecognized content
-// falls back to a single `text` section carrying the sanitized substring
-// (the .post-body treatment); a recognized-but-empty section is dropped.
-// Deterministic, pure, vendored into generated projects under src/forge/.
-//
-// XSS position: this module only SPLITS an already-sanitized HTML string and
-// copies substrings/slot text out of it. It never re-serializes nodes and
-// never introduces markup of its own — the renderer emits extracted text via
-// Astro interpolation and substrings via set:html.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The builder-structure classifier (Proposal 114 P2).
+ *
+ * Turns sanitized WordPress/page-builder HTML into a semantic content model:
+ * typed sections (hero, feature-grid, testimonial, …) with text/media slots,
+ * classified from stable structural signatures — Elementor widget classes,
+ * `wp-block-*` classes, and WPBakery `vc_*` wrappers. Unrecognized content
+ * falls back to a single `text` section carrying the sanitized substring
+ * (the .post-body treatment); a recognized-but-empty section is dropped.
+ * Deterministic, pure, vendored into generated projects under src/forge/.
+ *
+ * XSS position: this module only SPLITS an already-sanitized HTML string and
+ * copies substrings/slot text out of it. It never re-serializes nodes and
+ * never introduces markup of its own — the renderer emits extracted text via
+ * Astro interpolation and substrings via set:html.
+ */
 
 import { DomHandler, Parser } from 'htmlparser2';
 

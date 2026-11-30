@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// scoped-css.ts — read the band rules out of a BUILT page's <style> blocks.
-//
-// A band's padding arrives one of two ways. A plain-string padding goes inline
-// on the band element (`style="padding:125px 0px"`). A device-scoped map
-// (Proposal 114 §3.6) cannot go inline — one attribute cannot hold a media
-// query — so DesignRenderer emits it as a scoped rule instead:
-//
-//   [data-section-id="059421c"]{padding:125px 0px 125px 0px}
-//   @media (max-width:1025px){[data-section-id="059421c"]{padding:100px 0px}}
-//
-// Both the band-flow gate (design.ts) and the fact audit (fact-audit.ts) have
-// to see that padding, and they must agree on what "the padding" is. This
-// module is the single reader for that, so the two checks cannot drift.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Read the band rules out of a BUILT page's <style> blocks.
+ *
+ * A band's padding arrives one of two ways. A plain-string padding goes inline
+ * on the band element (`style="padding:125px 0px"`). A device-scoped map
+ * (Proposal 114 §3.6) cannot go inline — one attribute cannot hold a media
+ * query — so DesignRenderer emits it as a scoped rule instead:
+ *
+ *   [data-section-id="059421c"]{padding:125px 0px 125px 0px}
+ *   @media (max-width:1025px){[data-section-id="059421c"]{padding:100px 0px}}
+ *
+ * Both the band-flow gate (design.ts) and the fact audit (fact-audit.ts) have
+ * to see that padding, and they must agree on what "the padding" is. This
+ * module is the single reader for that, so the two checks cannot drift.
+ */
 
 /** Remove every `@media …{…}` block, preserving the unqueried rules. One
  *  nesting level is enough: the emitted scoped CSS holds a single rule per

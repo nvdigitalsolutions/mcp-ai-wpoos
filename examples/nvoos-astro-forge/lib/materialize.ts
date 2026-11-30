@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// materialize.ts — turn a BUILT artifact's baked content store into local
-// content files (2026-11-15).
-//
-// Why: a forged site can outlive its CMS. Once WordPress is removed, the only
-// surviving copy of the content is the store Astro baked into the artifact,
-// and without a command to read it a rebuild is impossible — every build dies
-// at `Endpoint not found: wp/v2/pages`, and the operator has no path back.
-//
-// Shape written: `<out>/<collection>/<slug>.mdx` (frontmatter only) beside
-// `<slug>.html` (the sanitized body). The body must NOT go in the MDX: MDX
-// parses its body as JSX and rejects arbitrary WordPress HTML
-// (`Expected a closing tag for <ul> … before the end of paragraph`).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Turn a BUILT artifact's baked content store into local content files (2026-11-15).
+ *
+ * Why: a forged site can outlive its CMS. Once WordPress is removed, the only
+ * surviving copy of the content is the store Astro baked into the artifact,
+ * and without a command to read it a rebuild is impossible — every build dies
+ * at `Endpoint not found: wp/v2/pages`, and the operator has no path back.
+ *
+ * Shape written: `<out>/<collection>/<slug>.mdx` (frontmatter only) beside
+ * `<slug>.html` (the sanitized body). The body must NOT go in the MDX: MDX
+ * parses its body as JSX and rejects arbitrary WordPress HTML
+ * (`Expected a closing tag for <ul> … before the end of paragraph`).
+ */
 
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

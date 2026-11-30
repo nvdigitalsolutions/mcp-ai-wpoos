@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// chrome-fact-audit.ts — did the build render the CHROME facts it was given?
-//
-// `fact-audit.ts` holds the band facts to account; nothing held the chrome. That
-// gap shipped twice in one week:
-//
-//   - the header brand mark was measured per viewport and never serialized, so
-//     `.brand-logo` kept its 2.5rem default;
-//   - the header's trailing icon links were measured, typed, and then rendered
-//     by nothing at all — the rebuild showed a header the source does not have.
-//
-// Both builds were green. A fact that reaches the profile and stops is
-// indistinguishable, to every other gate, from a fact the source never had.
-//
-// Only facts with a STABLE, unambiguous marker are audited — a marker that can
-// appear for another reason would make the report lie. Anything speculative is
-// left out deliberately.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Did the build render the CHROME facts it was given?
+ *
+ * `fact-audit.ts` holds the band facts to account; nothing held the chrome. That
+ * gap shipped twice in one week:
+ *
+ *   - the header brand mark was measured per viewport and never serialized, so
+ *     `.brand-logo` kept its 2.5rem default;
+ *   - the header's trailing icon links were measured, typed, and then rendered
+ *     by nothing at all — the rebuild showed a header the source does not have.
+ *
+ * Both builds were green. A fact that reaches the profile and stops is
+ * indistinguishable, to every other gate, from a fact the source never had.
+ *
+ * Only facts with a STABLE, unambiguous marker are audited — a marker that can
+ * appear for another reason would make the report lie. Anything speculative is
+ * left out deliberately.
+ */
 
 import type { ForgeChrome } from './types.ts';
 

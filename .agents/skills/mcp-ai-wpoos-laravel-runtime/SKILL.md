@@ -353,6 +353,19 @@ Two scopes, one vocabulary. **Enforcement is the point:** before the `can:` gate
   GPL-only and `addons/pro/includes` + `addons/canvas` Proprietary-only.
   `bin/**` and `docker/**` are not scanned. Run
   `bash bin/check-license-boundary.sh` before pushing.
+- **The Laravel adapter itself is Proprietary (since 1.2.26).**
+  `lib/laravel-adapter` is commercial-only: `composer.json` says
+  `"license": "proprietary"`, every file carries `@license Proprietary` /
+  `SPDX-License-Identifier: LicenseRef-Proprietary`, and `LICENSE.txt` scopes
+  the adapter. `bin/check-license-boundary.sh` now fails on **any** MIT or GPL
+  declaration under that tree — a copied `@license MIT` header is the mistake
+  to expect when you clone a file from `lib/core`. The MIT core may be
+  consumed by the proprietary adapter, never the reverse. The adapter is
+  **never submitted to Packagist** (licensed-customer distribution) and its
+  mirror is a depth-1 snapshot, so a local `repositories.path` entry is
+  monorepo-dev-only and must be stripped in a standalone distribution
+  (Composer 2.9 errors on a missing path repository). `lib/*` also requires
+  **PHP 8.2** while the WordPress plugin stays on 8.1.
 - **`EndpointCapabilities` flips a console key the moment its route exists.**
   There is no separate registration: `EndpointCapabilities::ROUTES` maps a key
   to a route fragment, and the map is computed from the live router. Two

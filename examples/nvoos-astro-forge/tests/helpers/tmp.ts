@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview rmTemp: tear down a scaffolded tree without losing the race to Windows file locks.
+ */
 import { rm } from 'node:fs/promises';
 
 // Temp-tree teardown for the suites that scaffold a whole Astro project into a

@@ -1,29 +1,29 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// screenshot.ts — deterministic screenshots for the pixel gate.
-//
-// The pixel gate compares the SOURCE and the BUILD, so both sides must be
-// captured the same way or the diff measures the capture, not the site. Every
-// knob below is the documented anti-flake set (Playwright's `toHaveScreenshot`,
-// Percy/Chromatic guidance, Visual Sentinel 2026):
-//
-//  * `animations: 'disabled'` + a CSS kill switch — infinite animations reset,
-//    finite ones fast-forward (Playwright's own semantics).
-//  * `caret: 'hide'` — the blinking text cursor is pure noise.
-//  * `deviceScaleFactor: 1`, `scale: 'css'` — CSS pixels on every machine.
-//  * `reducedMotion: 'reduce'`, fixed `colorScheme`/`locale`/`timezoneId` —
-//    no media-query or locale-dependent variation.
-//  * `document.fonts.ready` + lazy-image scroll-through + image settle — the
-//    two classic "first paint differs from steady state" failures.
-//  * `mask` for regions that are genuinely dynamic (carousels, clocks,
-//    third-party widgets). Masking beats loosening the global threshold.
-//
-// Deliberate omission: the clock is NOT faked. Playwright's clock API replaces
-// timers, which can freeze hydration and produce a screenshot of a page that
-// never finished rendering. Determinism comes from the knobs above plus masks.
-//
-// Playwright is an optional dev dependency (same contract as geometry.ts).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Deterministic screenshots for the pixel gate.
+ *
+ * The pixel gate compares the SOURCE and the BUILD, so both sides must be
+ * captured the same way or the diff measures the capture, not the site. Every
+ * knob below is the documented anti-flake set (Playwright's `toHaveScreenshot`,
+ * Percy/Chromatic guidance, Visual Sentinel 2026):
+ *
+ *  * `animations: 'disabled'` + a CSS kill switch — infinite animations reset,
+ *    finite ones fast-forward (Playwright's own semantics).
+ *  * `caret: 'hide'` — the blinking text cursor is pure noise.
+ *  * `deviceScaleFactor: 1`, `scale: 'css'` — CSS pixels on every machine.
+ *  * `reducedMotion: 'reduce'`, fixed `colorScheme`/`locale`/`timezoneId` —
+ *    no media-query or locale-dependent variation.
+ *  * `document.fonts.ready` + lazy-image scroll-through + image settle — the
+ *    two classic "first paint differs from steady state" failures.
+ *  * `mask` for regions that are genuinely dynamic (carousels, clocks,
+ *    third-party widgets). Masking beats loosening the global threshold.
+ *
+ * Deliberate omission: the clock is NOT faked. Playwright's clock API replaces
+ * timers, which can freeze hydration and produce a screenshot of a page that
+ * never finished rendering. Determinism comes from the knobs above plus masks.
+ *
+ * Playwright is an optional dev dependency (same contract as geometry.ts).
+ */
 
 import type { Browser, Page } from 'playwright';
 

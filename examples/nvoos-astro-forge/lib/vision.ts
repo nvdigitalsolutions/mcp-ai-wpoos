@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// vision.ts — optional vision-verified comparisons (Proposal 118).
-//
-// The forge's parity gate (114 §3.6) scores the EXTRACTED design language —
-// it can pass while the rebuilt page still looks wrong (jayainc pre-117:
-// same palette, flattened layout). This module adds the visual layer:
-// screenshots compared by a vision model over any OpenAI-compatible
-// /chat/completions endpoint (OpenAI, Ollama, LM Studio, a bridged NV oOS
-// assistant, …). Images travel as base64 DATA URLs in the request body —
-// no public image hosting and no external screenshot services (the
-// URL-fetch route that failed against bot-protected hosts, 2026-11-06).
-//
-// Fail-soft by contract: without NVOOS_FORGE_VISION_* env the callers skip;
-// network/model errors surface as { ok: false } and never fail a build.
-// Vision NEVER runs inside the build — verify-time only, deterministic
-// builds stay deterministic. A reachable local Ollama daemon is used when no
-// explicit credentials are set, so the layer works without a paid key.
-//
-// Zero dependencies (global fetch), Node type-stripping safe.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Optional vision-verified comparisons (Proposal 118).
+ *
+ * The forge's parity gate (114 §3.6) scores the EXTRACTED design language —
+ * it can pass while the rebuilt page still looks wrong (jayainc pre-117:
+ * same palette, flattened layout). This module adds the visual layer:
+ * screenshots compared by a vision model over any OpenAI-compatible
+ * /chat/completions endpoint (OpenAI, Ollama, LM Studio, a bridged NV oOS
+ * assistant, …). Images travel as base64 DATA URLs in the request body —
+ * no public image hosting and no external screenshot services (the
+ * URL-fetch route that failed against bot-protected hosts, 2026-11-06).
+ *
+ * Fail-soft by contract: without NVOOS_FORGE_VISION_* env the callers skip;
+ * network/model errors surface as { ok: false } and never fail a build.
+ * Vision NEVER runs inside the build — verify-time only, deterministic
+ * builds stay deterministic. A reachable local Ollama daemon is used when no
+ * explicit credentials are set, so the layer works without a paid key.
+ *
+ * Zero dependencies (global fetch), Node type-stripping safe.
+ */
 
 import { detectLocalModel, type LocalModel } from './local-model.ts';
 

@@ -1,15 +1,14 @@
 ---
 // SPDX-License-Identifier: MIT
-// /products/{id}/{slug}/ — the on-demand product route (Proposal 104 Q4,
-// --render ssr). Scaffolded in place of the static [...parts].astro when
-// the render mode is 'ssr'; this directory is inert in static mode (Astro
-// skips underscore-prefixed dirs under src/pages/).
-//
-// Fetches ONE product from the site's REST at request time (the same
-// client + auth env the content layer uses), sanitizes the description,
-// emits Product JSON-LD in the initial HTML, 404s unknown ids, and 301s
-// requested slugs that differ from the canonical one. Astro 7 spread
-// params are flat slash-joined strings — normalize before comparing.
+/**
+ * @fileoverview The on-demand product route (Proposal 104 Q4, --render ssr). Scaffolded in place of the static [...parts].astro when the render mode is 'ssr'; this directory is inert in static mode (Astro skips underscore-prefixed dirs under src/pages/).
+ *
+ * Fetches ONE product from the site's REST at request time (the same
+ * client + auth env the content layer uses), sanitizes the description,
+ * emits Product JSON-LD in the initial HTML, 404s unknown ids, and 301s
+ * requested slugs that differ from the canonical one. Astro 7 spread
+ * params are flat slash-joined strings — normalize before comparing.
+ */
 import Base from '../../../layouts/Base.astro';
 import SmartImage from '../../../components/SmartImage.astro';
 import { jsonLdFor, renderJsonLd } from '../../../lib/seo.ts';

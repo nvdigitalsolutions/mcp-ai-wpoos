@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
-// check-generated.mjs — the generated-artifact drift gate (Proposal 126
-// §drift) with the handoff lock (Proposal 141).
-//
-// Forge-owned project: the scaffold bakes nvoos.generated.json (sha256 of every
-// generated file) beside the files it writes; this script re-hashes them and
-// fails on any drift — a hand-edited generated file or a stale scaffold.
-// Chained into `npm run check` so CI gates it on every build.
-//
-// Locked project (forge.lock.json present): ownership has been handed to a
-// developer, so drift is EXPECTED. The gate then reports what changed since
-// handoff instead of failing — the codegen convention is that generated-only
-// files are gated, user-owned files are not. It still fails for a *stale*
-// scaffold when the lock is missing the expected key (a re-forge happened
-// without re-locking), and `--strict-lock` restores the hard gate on request.
+/**
+ * @fileoverview The generated-artifact drift gate (Proposal 126 §drift) with the handoff lock (Proposal 141).
+ *
+ * Forge-owned project: the scaffold bakes nvoos.generated.json (sha256 of every
+ * generated file) beside the files it writes; this script re-hashes them and
+ * fails on any drift — a hand-edited generated file or a stale scaffold.
+ * Chained into `npm run check` so CI gates it on every build.
+ *
+ * Locked project (forge.lock.json present): ownership has been handed to a
+ * developer, so drift is EXPECTED. The gate then reports what changed since
+ * handoff instead of failing — the codegen convention is that generated-only
+ * files are gated, user-owned files are not. It still fails for a *stale*
+ * scaffold when the lock is missing the expected key (a re-forge happened
+ * without re-locking), and `--strict-lock` restores the hard gate on request.
+ */
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';

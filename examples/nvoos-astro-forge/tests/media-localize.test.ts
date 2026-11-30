@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// media-localize.test.ts — Proposal 138 media localization.
-//
-// Pins the rules that keep a built site self-contained: which URLs are
-// candidates, how a stale WordPress host is repaired, deterministic file
-// naming, and — critically — that SEO surfaces (`og:image`, JSON-LD) and
-// document links are never rewritten to a relative path.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Proposal 138 media localization.
+ *
+ * Pins the rules that keep a built site self-contained: which URLs are
+ * candidates, how a stale WordPress host is repaired, deterministic file
+ * naming, and — critically — that SEO surfaces (`og:image`, JSON-LD) and
+ * document links are never rewritten to a relative path.
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// discovery.test.ts — site_analyze over a canned WordPress backend.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Site_analyze over a canned WordPress backend.
+ */
 
 import { describe, expect, it } from 'vitest';
 
@@ -274,5 +274,24 @@ describe( 'mergeProfileDraft (Proposal 118 §3)', () => {
 		const measured = JSON.parse( JSON.stringify( fresh ) ) as typeof fresh;
 		measured.animations = { facts: [ { kind: 'css-keyframes', name: 'fresh' } ] };
 		expect( mergeProfileDraft( existing, measured ).animations?.facts?.[ 0 ]?.name ).toBe( 'fresh' );
+	} );
+
+	it( 'keeps measured sections when a pass finds none (a gated source)', () => {
+		// `isAnalyzedDesign` accepts a block that only carries `mode`, so a
+		// coming-soon source can look analyzed while yielding zero bands. The
+		// merge must not let that erase the last good measurement.
+		type Profile = Parameters< typeof mergeProfileDraft >[ 0 ];
+		const existing = {
+			url: 'https://cms.example',
+			collections: [],
+			design: { mode: 'light', sections: [ { id: 'a1b2c3d' } ] },
+		} as unknown as Profile;
+		const gated = {
+			url: 'https://cms.example',
+			collections: [],
+			design: { mode: 'light', sections: [] },
+		} as unknown as Profile;
+
+		expect( mergeProfileDraft( existing, gated ).design?.sections?.length ).toBe( 1 );
 	} );
 } );

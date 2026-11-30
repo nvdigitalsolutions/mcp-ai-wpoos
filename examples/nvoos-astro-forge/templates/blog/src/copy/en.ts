@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// en.ts — the reference copy table (Proposal 104 §4.5, ScrewFast pattern).
-// Every UI string the template renders belongs here: nav labels, footer
-// text, aria labels, empty states. This table is the zero-dependency i18n
-// floor — a second locale is added as another `Copy`-typed table (see
-// index.ts); a missing or extra key fails `astro check` in the generated
-// project. When a customer needs real multi-locale routing and tree-shaken
-// messages, the forge emits @inlang/paraglide-js wiring instead (D9) — the
-// copy-table keys map 1:1 onto message files, so the migration is mechanical.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The reference copy table (Proposal 104 §4.5, ScrewFast pattern).
+ *
+ * Every UI string the template renders belongs here: nav labels, footer
+ * text, aria labels, empty states. This table is the zero-dependency i18n
+ * floor — a second locale is added as another `Copy`-typed table (see
+ * index.ts); a missing or extra key fails `astro check` in the generated
+ * project. When a customer needs real multi-locale routing and tree-shaken
+ * messages, the forge emits @inlang/paraglide-js wiring instead (D9) — the
+ * copy-table keys map 1:1 onto message files, so the migration is mechanical.
+ */
 
 export const en = {
 	nav: {

@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: MIT
-// /llms.txt — the agent-facing index (Proposal 136 §4.4).
-//
-// The shape is fixed by the llms.txt v2 proposal: an H1, a blockquote summary,
-// then sections of links to markdown variants, with `## Optional` last.
-//
-// This is NOT an SEO feature. Google's changelog (2026-06-15) states llms.txt
-// has no ranking effect in Search; its consumers are coding/chat agents and
-// Chrome Lighthouse's agentic-browsing checks. Everything here is derived from
-// the built collections — no model writes it, and it carries no timestamps, so
-// two builds of the same content produce byte-identical output.
-//
-// NOTE: a `.ts` endpoint has NO frontmatter fence — a leading `---` is a
-// syntax error (Proposal 114 gotcha).
+/**
+ * @fileoverview The agent-facing index (Proposal 136 §4.4).
+ *
+ * The shape is fixed by the llms.txt v2 proposal: an H1, a blockquote summary,
+ * then sections of links to markdown variants, with `## Optional` last.
+ *
+ * This is NOT an SEO feature. Google's changelog (2026-06-15) states llms.txt
+ * has no ranking effect in Search; its consumers are coding/chat agents and
+ * Chrome Lighthouse's agentic-browsing checks. Everything here is derived from
+ * the built collections — no model writes it, and it carries no timestamps, so
+ * two builds of the same content produce byte-identical output.
+ *
+ * NOTE: a `.ts` endpoint has NO frontmatter fence — a leading `---` is a
+ * syntax error (Proposal 114 gotcha).
+ */
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import manifest from '../../nvoos.json';

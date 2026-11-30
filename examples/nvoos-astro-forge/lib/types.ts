@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// types.ts — the forge site profile + collection contracts (Proposal 096).
-//
-// A site profile is operator-configured data (allowlisted URLs only — the
-// forge never accepts arbitrary fetch targets; Proposal 096 §2.4). A
-// collection maps one WordPress REST base onto one Astro content collection.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The forge site profile + collection contracts (Proposal 096).
+ *
+ * A site profile is operator-configured data (allowlisted URLs only — the
+ * forge never accepts arbitrary fetch targets; Proposal 096 §2.4). A
+ * collection maps one WordPress REST base onto one Astro content collection.
+ */
 
 import type {
 	SemanticSection,
@@ -108,6 +108,17 @@ export interface ForgeForms {
 	origin?: string;
 	/** Extra input names that mark a single-field form as a search form. */
 	searchForms?: string[];
+	/**
+	 * The WordPress form the bridge dispatches to — a JetFormBuilder form id or
+	 * its exact title (JetFormBuilder is the bridge's first-choice handler).
+	 *
+	 * Hand-designed enquiry surfaces post to the same route as a rebuilt band, so
+	 * this is what makes an ECA-style `/contact-us/` form deliverable instead of
+	 * decorative: without it the bridge answers `nvoos_forge_form_not_found`.
+	 */
+	form?: string;
+	/** The WP post carrying an Elementor Pro form widget (the Elementor route). */
+	postId?: number;
 	/**
 	 * Cloudflare Turnstile on the rebuilt form (2026-11-15).
 	 *
@@ -659,6 +670,14 @@ export interface SiteProfile {
 	 * build-time localization pass. Absent = CMS host only, localization on.
 	 */
 	media?: ForgeMedia;
+	/**
+	 * Files shipped WITH the site — the school's own photography, a logo, a PDF.
+	 * `from` is repository-relative (resolved against the forge root); `to` is a
+	 * path under the generated project's `public/`. Committing the file keeps the
+	 * build offline and the deploy hotlink-free; prefer it over allowlisting a
+	 * third-party host in `media.hosts`.
+	 */
+	assets?: Array<{ from: string; to: string }>;
 	/**
 	 * The deploy block (Proposal 135) — the runtime tier and the public-vs-CMS
 	 * origin split. Absent = the static tier (backwards compatible).
@@ -1789,6 +1808,13 @@ export interface ForgeTextSection {
 export interface ForgeTextBaseline {
 	capturedAt: string;
 	url: string;
+	/**
+	 * Where the baseline's document came from: absent/`live` for an
+	 * `analyze --text` fetch of the source, `materialized` for a refresh from a
+	 * content snapshot (`forge text --refresh`). Provenance matters because the
+	 * two documents can legitimately differ after editorial work.
+	 */
+	source?: string;
 	/** Normalised visible text of the source homepage. */
 	page: string;
 	/** Per-band text, for bands whose source node could be located. */
@@ -2134,7 +2160,17 @@ export interface ForgeMark {
 	 * A pin here wins over the measurement, which is how an operator corrects a
 	 * band whose largest heading is not the visual title.
 	 */
-	type?: { headings?: Record< string, BandTypeFact >; body?: BandTypeFact };
+	type?: {
+		headings?: Record< string, BandTypeFact >;
+		body?: BandTypeFact;
+		/**
+		 * The measured KICKER (the small label above the title). A pin lets an
+		 * operator correct its ink without editing `bandFacts`, which is measurement
+		 * provenance: virtuallysrilanka's kickers measured `#7a7a7a`, 4.10:1 on the
+		 * page surface and below the 4.5:1 AA minimum.
+		 */
+		eyebrow?: BandTypeFact;
+	};
 	/**
 	 * Selectors for subtrees the SOURCE renders hidden at rest — measured by
 	 * `analyze --geometry` (`SiteProfile.bandFacts`) and emitted as scoped
@@ -3034,6 +3070,16 @@ export interface ForgeDesign {
 	 * themes POSITIONALLY, because those bands carry no Elementor ids.
 	 */
 	bandSource?: 'sections' | 'outline';
+	/**
+	 * Band parity (Proposal 114 gates). Default true.
+	 *
+	 * Set `false` when the forge renders the FRONT PAGE from its own designed
+	 * template: the measured outline describes the page that was replaced, so
+	 * every band past the hero reads as dropped and a correct build fails the
+	 * blocking `bands` gate. The flag records the band-flow + per-band gates as
+	 * skipped instead of pretending the old outline still applies.
+	 */
+	bandParity?: boolean;
 	/**
 	 * The vendor-agnostic band OUTLINE (Proposal 137) — the source's structural
 	 * bands for builders the rich extractor does not model (WPBakery, Divi,

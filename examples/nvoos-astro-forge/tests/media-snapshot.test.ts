@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// media-snapshot.test.ts — the committed media net for a CMS-less site.
-//
-// The localizer already mirrors what it can into dist/media; a cache-less
-// rebuild still loses a different set of CDN derivatives every time. The
-// snapshot is built FROM the localizer's own report, so URL → file stays the
-// one mapping the artifact actually used.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The committed media net for a CMS-less site.
+ *
+ * The localizer already mirrors what it can into dist/media; a cache-less
+ * rebuild still loses a different set of CDN derivatives every time. The
+ * snapshot is built FROM the localizer's own report, so URL → file stays the
+ * one mapping the artifact actually used.
+ */
 
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';

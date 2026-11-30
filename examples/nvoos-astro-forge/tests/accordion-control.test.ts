@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// accordion-control.test.ts — the rebuilt builder accordion's row styling.
-//
-// Two defects shipped on virtuallyjamaica's features band, both visible only
-// on interaction:
-//
-//   1. Hovering a row moved the ICON onto its own line. The control rule shared
-//      one declaration block with `a:hover i`, so `display:block` landed on the
-//      <i> as soon as the pointer entered: a block icon takes the content
-//      width and the title grew from 50px to 64px mid-hover.
-//   2. The title rendered in the template accent (#fe6c61) where the source is
-//      #262626. The colour had been hard-wired because the builder's inline
-//      `style` does not survive sanitisation; the measured heading fact now
-//      carries the source's own ink, so the control must inherit instead.
-//
-// These are CSS invariants, checked against the shipped template sheet.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The rebuilt builder accordion's row styling.
+ *
+ * Two defects shipped on virtuallyjamaica's features band, both visible only
+ * on interaction:
+ *
+ *   1. Hovering a row moved the ICON onto its own line. The control rule shared
+ *      one declaration block with `a:hover i`, so `display:block` landed on the
+ *      <i> as soon as the pointer entered: a block icon takes the content
+ *      width and the title grew from 50px to 64px mid-hover.
+ *   2. The title rendered in the template accent (#fe6c61) where the source is
+ *      #262626. The colour had been hard-wired because the builder's inline
+ *      `style` does not survive sanitisation; the measured heading fact now
+ *      carries the source's own ink, so the control must inherit instead.
+ *
+ * These are CSS invariants, checked against the shipped template sheet.
+ */
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';

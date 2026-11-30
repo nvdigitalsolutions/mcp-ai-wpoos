@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// util.ts — shared MCP tool helpers (Proposal 096 Phase 4; 095 pattern).
-//
-// Annotation presets: the MCP spec defaults are pessimistic, so every tool
-// declares its hints explicitly — clients gate read-only mode on these.
-// The forge's fetch-capable tools (site_analyze, site_add, rebuild_trigger)
-// declare open-world hints and enforce the SSRF guard in their handlers.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Shared MCP tool helpers (Proposal 096 Phase 4; 095 pattern).
+ *
+ * Annotation presets: the MCP spec defaults are pessimistic, so every tool
+ * declares its hints explicitly — clients gate read-only mode on these.
+ * The forge's fetch-capable tools (site_analyze, site_add, rebuild_trigger)
+ * declare open-world hints and enforce the SSRF guard in their handlers.
+ */
 
 import type { ToolAnnotations } from '@modelcontextprotocol/server';
 import { getMcpRequestContext } from './context.ts';

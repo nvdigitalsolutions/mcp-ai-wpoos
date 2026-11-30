@@ -1,11 +1,13 @@
 ---
 // SPDX-License-Identifier: MIT
-// Stats — a metrics row (Proposal 136 §4.1).
-//
-// A <dl> is the whole point: value and label are a term/description pair, so a
-// screen reader announces "98% — client retention" instead of reading two
-// unrelated strings. The value and unit sit in ONE node for the same reason
-// (splitting them makes some readers announce "98" then "%" as separate items).
+/**
+ * @fileoverview A metrics row (Proposal 136 §4.1).
+ *
+ * A <dl> is the whole point: value and label are a term/description pair, so a
+ * screen reader announces "98% — client retention" instead of reading two
+ * unrelated strings. The value and unit sit in ONE node for the same reason
+ * (splitting them makes some readers announce "98" then "%" as separate items).
+ */
 import type { SemanticSection } from '../../forge/semantic.ts';
 import SectionLinks from './SectionLinks.astro';
 import type { SectionTheme } from '../../lib/sections.generated.ts';

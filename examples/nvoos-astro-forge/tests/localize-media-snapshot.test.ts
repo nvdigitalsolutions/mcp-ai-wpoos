@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// localize-media-snapshot.test.ts — the localizer reads a committed snapshot
-// BEFORE the network, so a CMS-less rebuild does not depend on surviving CDN
-// derivatives.
-//
-// virtuallyjamaica (2026-11-15): a cold rebuild saw a different set of
-// /wp-content/ derivatives 404 as the CDN copy expired, including the icon
-// font. The snapshot is keyed by the ORIGINAL source URL, which is exactly what
-// the built HTML still carries after `repairMediaUrl`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The localizer reads a committed snapshot BEFORE the network, so a CMS-less rebuild does not depend on surviving CDN derivatives.
+ *
+ * virtuallyjamaica (2026-11-15): a cold rebuild saw a different set of
+ * /wp-content/ derivatives 404 as the CDN copy expired, including the icon
+ * font. The snapshot is keyed by the ORIGINAL source URL, which is exactly what
+ * the built HTML still carries after `repairMediaUrl`.
+ */
 
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';

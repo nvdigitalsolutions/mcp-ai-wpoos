@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-panel-browser.test.ts — `collectBandPanelFacts` against a hermetic
-// fixture.
-//
-// The reported drift: virtuallysrilanka's "How it Works" band puts its four icon
-// items on a #dd3333 slab that fills only the RIGHT HALF of the band (720 of
-// 1440) and centres the band's eyebrow and title ON that slab. The lane pass
-// never saw it — the builder paints the slab on the column's inner wrapper and
-// the sibling column collapses to a 1px spacer, so the row read as one lane —
-// and the rebuild painted a full-bleed slab with every heading 360px left of
-// the source.
-//
-// Chromium is a devDependency; when the binary is missing the suite SKIPS.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview `collectBandPanelFacts` against a hermetic fixture.
+ *
+ * The reported drift: virtuallysrilanka's "How it Works" band puts its four icon
+ * items on a #dd3333 slab that fills only the RIGHT HALF of the band (720 of
+ * 1440) and centres the band's eyebrow and title ON that slab. The lane pass
+ * never saw it — the builder paints the slab on the column's inner wrapper and
+ * the sibling column collapses to a 1px spacer, so the row read as one lane —
+ * and the rebuild painted a full-bleed slab with every heading 360px left of
+ * the source.
+ *
+ * Chromium is a devDependency; when the binary is missing the suite SKIPS.
+ */
 
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

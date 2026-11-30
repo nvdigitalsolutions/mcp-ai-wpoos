@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// auth.ts — nvoos-astro-forge MCP authorization (Proposal 096 Phase 4; 095
-// pattern). Write tools are gated on a bearer NVOOS_FORGE_MCP_TOKEN with a
-// timing-safe compare. Fail closed: no token configured, or no/mismatched
-// bearer = deny. Read tools pass without credentials. The write-tool name
-// set comes from the single-source registry (passed in, never duplicated).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Nvoos-astro-forge MCP authorization (Proposal 096 Phase 4; 095 pattern). Write tools are gated on a bearer NVOOS_FORGE_MCP_TOKEN with a timing-safe compare. Fail closed: no token configured, or no/mismatched bearer = deny. Read tools pass without credentials. The write-tool name
+ *
+ * set comes from the single-source registry (passed in, never duplicated).
+ */
 
 import { timingSafeEqual } from 'node:crypto';
 

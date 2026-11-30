@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// eca-scaffold.test.ts — the `eca` preset and its generated artifacts
-// (Proposal 163 §P1).
-//
-// The preset is the gate: a profile without `eca` must produce byte-identical
-// output to today's blog rebuild, so every assertion here is about the ECA
-// branch specifically — what it adds, and what it refuses to duplicate.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The `eca` preset and its generated artifacts (Proposal 163 §P1).
+ *
+ * The preset is the gate: a profile without `eca` must produce byte-identical
+ * output to today's blog rebuild, so every assertion here is about the ECA
+ * branch specifically — what it adds, and what it refuses to duplicate.
+ */
 
 import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 
 import {
 	ECA_COLLECTION,
+	ECA_PASSTHROUGH_FIELDS,
 	ECA_PROFILE_DEFAULTS,
+	ECA_REQUIRED_FIELDS,
 	applyPresetToProfile,
 	presetCatalogue,
 	PRESETS,
@@ -29,7 +30,7 @@ import {
 } from '../lib/eca-scaffold.ts';
 import type { SiteProfile } from '../lib/types.ts';
 import { resolveContactBlock } from '../lib/scaffold.ts';
-import { ecaRouteFiles, type ForgeFile } from '../lib/eca-ui.ts';
+import { ECA_ON_DEMAND_ROUTES, ecaRouteFiles, type ForgeFile } from '../lib/eca-ui.ts';
 
 const profile = ( over: Partial< SiteProfile > = {} ): SiteProfile => ( {
 	url: 'https://eca.directory',
@@ -171,7 +172,13 @@ describe( 'deriveTaxonomyRestBase', () => {
 describe( 'ecaCollection', () => {
 	it( 'prefers the profile entry so its field list survives', () => {
 		const declared = { slug: 'activities', restBase: 'wp/v2/mcp_ai_eca', fields: [ 'id', 'slug', 'meta' ] };
-		expect( ecaCollection( profile( { collections: [ declared ] } ) ) ).toEqual( declared );
+		const resolved = ecaCollection( profile( { collections: [ declared ] } ) );
+		// The profile's own fields are kept…
+		expect( resolved.fields.slice( 0, 3 ) ).toEqual( [ 'id', 'slug', 'meta' ] );
+		// …and the preset still merges in the fields it cannot work without: the
+		// body, the taxonomy and the protected meta are the whole record.
+		expect( resolved.fields ).toEqual( expect.arrayContaining( ECA_REQUIRED_FIELDS ) );
+		expect( resolved.passthrough ).toEqual( expect.arrayContaining( ECA_PASSTHROUGH_FIELDS ) );
 	} );
 
 	it( 'falls back to the preset definition', () => {
@@ -254,6 +261,16 @@ describe( 'ecaScaffoldWarnings', () => {
 			} ),
 		);
 		expect( warnings ).toEqual( [] );
+	} );
+
+	it( 'warns when the hand-designed pages are not excluded from the pages collection', () => {
+		const warnings = ecaScaffoldWarnings(
+			profile( {
+				collections: [ { slug: 'pages', restBase: 'wp/v2/pages', fields: [ 'id' ] } ],
+				eca: { ...ECA_PROFILE_DEFAULTS },
+			} ),
+		);
+		expect( warnings.some( ( line ) => line.includes( 'about-us' ) ) ).toBe( true );
 	} );
 
 	it( 'warns when the stage list is emptied on purpose', () => {
@@ -360,6 +377,171 @@ describe( 'the committed ECA profile', () => {
 			cookieName: 'nvoos_forge_session',
 		} );
 	} );
+
+	it( 'opts out of band parity because the front page is hand-designed', async () => {
+		// The designed home replaces the measured bands, so the band-flow and
+		// per-band gates would report every band past the hero as dropped and fail
+		// the blocking verify step (2026-11-29).
+		const profile = await load();
+		expect( profile.design?.bandParity ).toBe( false );
+	} );
+
+	it( 'ships the school photography as local assets, not hotlinks', async () => {
+		// The CMS library is theme stock; the programme photos come from the
+		// school's own site and are committed, so the build never fetches them.
+		// All three are the same creative set (purple ground, BSC uniform), so the
+		// home, About and Contact pages read as one programme.
+		const profile = await load();
+		expect( profile.eca?.photos?.hero ).toBe( '/media/eca/hero.webp' );
+		expect( profile.eca?.photos?.about ).toBe( '/media/eca/about.webp' );
+		expect( profile.eca?.photos?.contact ).toBe( '/media/eca/contact.webp' );
+		expect( ( profile.assets ?? [] ).map( ( asset ) => asset.to ) ).toEqual( [
+			'media/eca/hero.webp',
+			'media/eca/about.webp',
+			'media/eca/contact.webp',
+		] );
+	} );
+
+	it( 'renders the contact photo, and omits it when the profile has none', async () => {
+		// Contact had no photography at all while About did, which made the two
+		// pages read as different sites. The slot is optional so a school without
+		// a contact image still scaffolds.
+		const withPhoto = ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/contact-us.astro' );
+		expect( withPhoto?.content ).toContain( 'const contactPhoto = "/media/eca/contact.webp";' );
+
+		const withoutPhoto = ecaRouteFiles(
+			profile( {
+				eca: { schoolName: 'Example School', photos: {} },
+				// The designed pages are emitted only when the preset OWNS those slugs,
+				// so the negative case has to declare the takeover as well.
+				collections: [
+					{ slug: 'posts', restBase: 'wp/v2/posts', fields: [ 'id' ] },
+					{
+						slug: 'pages',
+						restBase: 'wp/v2/pages',
+						fields: [ 'id' ],
+						kind: 'page',
+						exclude: [ 'about-us', 'contact-us' ],
+					},
+				],
+			} )
+		).find( ( file ) => file.path === 'src/pages/contact-us.astro' );
+		expect( withoutPhoto?.content ).toContain( 'const contactPhoto = "";' );
+	} );
+
+	it( 'gives the contact page a working enquiry form when the profile names a bridge form', async () => {
+		// A contact page that offers only a mailto is a decorative control: the
+		// message is handed to a mail client that may not be configured, and the
+		// school never sees it. The designed page posts to the SAME bridge the
+		// rebuilt bands use, and the profile names the WordPress form the bridge
+		// dispatches to (JetFormBuilder id, or its title).
+		const real = await load();
+		const content =
+			ecaRouteFiles( { ...real, forms: { delivery: 'bridge', form: '11199' } } ).find(
+				( file ) => file.path === 'src/pages/contact-us.astro'
+			)?.content ?? '';
+
+		expect( content ).toContain( 'data-eca-form' );
+		expect( content ).toContain( 'method="post"' );
+		expect( content ).toContain( '/forms/submit' );
+		// The accessibility floor (WCAG 3.3.1/3.3.3/4.1.3): a label per control,
+		// autocomplete on the identity fields, and an announced message per field.
+		expect( content ).toContain( 'autocomplete="name"' );
+		expect( content ).toContain( 'autocomplete="email"' );
+		expect( content ).toContain( 'role="alert"' );
+		expect( content ).toContain( 'aria-live="polite"' );
+		// The carriers the bridge's spam ladder reads.
+		expect( content ).toContain( 'name="honeypot"' );
+		expect( content ).toContain( 'name="timestamp"' );
+		expect( content ).toContain( 'name="page"' );
+		// The island is emitted and imported only when there is a form to wire.
+		expect(
+			ecaRouteFiles( real ).some( ( file ) => file.path === 'src/lib/eca-form.ts' )
+		).toBe( true );
+	} );
+
+	it( 'guards the band on a named form, with the mailto as the fallback', async () => {
+		// A control that cannot deliver is worse than no control, so the form is
+		// rendered only when the manifest names a WordPress form AND an endpoint.
+		// The source-level guard is the contract; the manifest carries the value
+		// (asserted in contact-section.test.ts against a real scaffold).
+		const content =
+			ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/contact-us.astro' )?.content ?? '';
+
+		expect( content ).toContain( "const hasForm = endpoint !== '' && formId !== '';" );
+		expect( content ).toContain( '{ hasForm && (' );
+		expect( content ).toContain( 'mailto:' );
+	} );
+
+	it( 'paints panels with the raised surface, not the page token', async () => {
+		// ECA's page IS #f7fafc and the panel used to paint the same token, so a
+		// card had 1.00:1 figure/ground and read as a ghost rectangle. The raised
+		// token is derived from the surface and the ink, so it steps AWAY from the
+		// canvas in both schemes without a dark-mode media query.
+		const css = ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/styles/eca.css' )?.content ?? '';
+		expect( css ).toContain( 'background: var(--forge-card, var(--forge-surface))' );
+	} );
+
+	it( 'renders the calendar as counts, not a wall of links', async () => {
+		// The month grid used to list every activity in every cell: 645 links across
+		// 147 cells, 13 in the busiest, 17,611px tall on a phone. A cell now carries
+		// a COUNT, and the week table is where the activities are read.
+		const calendar = ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' );
+		const content = calendar?.content ?? '';
+		expect( content ).toContain( 'eca-cal--compact' );
+		expect( content ).toContain( 'eca-cal__count' );
+		// The old per-occurrence loop is what produced the density.
+		expect( content ).not.toContain( 'cell.entry.items.map' );
+	} );
+
+	it( 'makes each month cell an affordance with a summary, not a bare number', async () => {
+		// A count alone says a day is busy but never what is on. Each date links to
+		// its weekday page and carries a title/aria-label summary of the first
+		// three activities — hover, long-press and keyboard focus all get the same
+		// answer without re-inflating the grid.
+		const content =
+			ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' )?.content ?? '';
+		expect( content ).toContain( 'eca-cal__day' );
+		expect( content ).toContain( 'title={ cell.summary }' );
+		expect( content ).toContain( 'aria-label={ cell.summary }' );
+		// Density classes let the grid read as a map.
+		expect( content ).toContain( 'eca-cal__day--packed' );
+		// The week view shows each day's weight in the header and marks the band
+		// that holds records with no published time as a note.
+		expect( content ).toContain( 'eca-cal__hcount' );
+		expect( content ).toContain( 'eca-cal__row--note' );
+	} );
+
+	it( 'keeps the calendar view and filters in the URL, so no JS is needed', async () => {
+		const content =
+			ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' )?.content ?? '';
+		// Sharing `?view=week&stage=junior-school` must reproduce the view.
+		expect( content ).toContain( "params.get( 'view' )" );
+		expect( content ).toContain( 'method="get"' );
+		expect( content ).toContain( 'aria-current' );
+		// An unknown value falls back rather than emptying the page.
+		expect( content ).toContain( 'STAGES.some' );
+		expect( content ).toContain( 'TYPES.includes' );
+	} );
+
+	it( 'shows activities the source never placed on a day or a band', async () => {
+		// Requiring a band id silently dropped every activity whose start time the
+		// CMS had not published, which on eca.directory is most of them — the table
+		// rendered empty while claiming 105 activities loaded.
+		const content =
+			ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' )?.content ?? '';
+		expect( content ).toContain( 'Time not published' );
+		expect( content ).toContain( "row.id === '__unknown'" );
+		expect( content ).toContain( 'Day not published' );
+		// The wide table is a keyboard-scrollable region, not a bare overflow box.
+		expect( content ).toContain( 'role="region"' );
+		expect( content ).toContain( 'tabindex="0"' );
+	} );
+
+	it( 'pins the header', async () => {
+		const profile = await load();
+		expect( profile.stickyHeader?.sticky ).toBe( true );
+	} );
 } );
 
 // ---------------------------------------------------------------------------
@@ -465,5 +647,177 @@ describe( 'ECA structured data', () => {
 	it( 'gives the Offer a URL for eligibility', () => {
 		const detail = files().find( ( file ) => file.content.includes( 'const hasInstance =' ) );
 		expect( detail?.content ).toContain( "priceCurrency: record.pricing.currency ?? 'LKR', url: canonical" );
+	} );
+} );
+
+describe( 'the canonical activity URL', () => {
+	it( 'sends legacy CPT URLs to the slug route when the collection says so', async () => {
+		const source = await readFile( new URL( '../templates/blog/src/pages/redirects.json.ts', import.meta.url ), 'utf8' );
+		// A 301 to a route shape the build does not emit is a 301 to a 404.
+		expect( source ).toContain( "canonicalPath === 'slug'" );
+		expect( source ).toContain( 'slugOnly ?' );
+	} );
+
+	it( 'renders no second main landmark (the layout owns it)', () => {
+		// Base.astro renders <main class="site-main">; a page that adds its own
+		// produces two landmarks, which axe flags as a duplicate.
+		const generated = ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} );
+		for ( const file of generated ) {
+			expect( file.content, file.path ).not.toContain( '<main' );
+		}
+	} );
+} );
+
+describe( 'the catalogue surface stylesheet', () => {
+	it( 'every page that uses eca- classes loads eca.css (directly or through Catalogue)', () => {
+		// The detail page shipped without the stylesheet: breadcrumbs rendered as
+		// a numbered list, the facts column lost its grid and the CTA lost its
+		// pill. A page-level CSS import is the page's own responsibility; only
+		// the Catalogue component carries it transitively.
+		const generated = ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} );
+		const missing = generated
+			.filter( ( file ) => file.path.startsWith( 'src/pages/' ) )
+			.filter( ( file ) => /class(:list)?=/.test( file.content ) && file.content.includes( 'eca-' ) )
+			.filter(
+				( file ) =>
+					! file.content.includes( 'styles/eca.css' ) &&
+					! file.content.includes( 'components/eca/Catalogue.astro' ),
+			)
+			.map( ( file ) => file.path );
+		expect( missing ).toEqual( [] );
+	} );
+
+	it( 'prerenders every route that depends on getStaticPaths props', async () => {
+		// Astro 7 does NOT run getStaticPaths for an on-demand route in a server
+		// build, so the route renders with `Astro.props` EMPTY. Without
+		// `prerender = true` every activity URL returned 500 on the managed deploy
+		// (eca.directory, 2026-11-30) while `astro check` stayed green — the gate
+		// never renders a page. The invariant is per emitted route, because a new
+		// data page that forgets it fails the same way.
+		const guilty = ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} )
+			.filter( ( file ) => file.path.startsWith( 'src/pages/' ) )
+			.filter( ( file ) => file.content.includes( 'getStaticPaths' ) )
+			.filter( ( file ) => ! file.content.includes( 'export const prerender = true' ) )
+			.map( ( file ) => file.path );
+		expect( guilty ).toEqual( [] );
+	} );
+
+	it( 'advertises the slug-only activity URL in the sitemap', async () => {
+		// The route serves /activities/<slug>/; a sitemap entry of
+		// /activities/<id>/<slug>/ points crawlers at a URL nothing renders.
+		const sitemap = await readFile( new URL( '../templates/blog/src/pages/sitemap.xml.ts', import.meta.url ), 'utf8' );
+		expect( sitemap ).toContain( "group.canonicalPath === 'slug'" );
+		expect( sitemap ).toContain( '${ group.base }/${ item.data?.slug ?? item.id }/' );
+	} );
+} );
+
+describe( 'the artifact owns every page URL', () => {
+	it( 'every generated Astro page declares prerender', () => {
+		// Under `output: 'server'` a route without `prerender` is rendered on
+		// demand, and an on-demand route writes no HTML into dist/client. The
+		// artifact then has no file at that path, so a stale file left by an
+		// earlier build keeps being served — which is how /about-us/ and
+		// /contact-us/ kept showing the old CMS rebuild after the designed pages
+		// shipped (2026-11-30). A route that genuinely needs to stay on demand
+		// must opt out explicitly, never by forgetting to declare it.
+		const generated = ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} );
+		const missing = generated
+			.filter( ( file ) => file.path.startsWith( 'src/pages/' ) && file.path.endsWith( '.astro' ) )
+			.filter( ( file ) => ! ECA_ON_DEMAND_ROUTES.has( file.path ) )
+			.filter( ( file ) => ! file.content.includes( 'export const prerender = true;' ) )
+			.map( ( file ) => file.path );
+		expect( missing ).toEqual( [] );
+	} );
+
+	it( 'keeps the query-driven calendar on demand, and only the calendar', () => {
+		// The calendar builds its markup from ?view=week&stage=…; a static file
+		// would freeze the default view and make every filter link a no-op.
+		expect( [ ...ECA_ON_DEMAND_ROUTES ] ).toEqual( [ 'src/pages/calendar/index.astro' ] );
+		const calendar =
+			ecaRouteFiles( {
+				url: 'https://school.test',
+				collections: [],
+				eca: { basePath: '/activities', schoolName: 'Test School' },
+			} ).find( ( file ) => file.path === 'src/pages/calendar/index.astro' );
+		expect( calendar?.content ).not.toContain( 'export const prerender' );
+		expect( calendar?.content ).toContain( 'searchParams' );
+	} );
+
+	it( 'declares prerender exactly once', () => {
+		const generated = ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} );
+		for ( const file of generated ) {
+			const count = file.content.split( 'export const prerender = true;' ).length - 1;
+			expect( count, file.path ).toBeLessThanOrEqual( 1 );
+		}
+	} );
+} );
+
+describe( 'the filter rail on a phone', () => {
+	const generated = ecaRouteFiles( {
+		url: 'https://school.test',
+		collections: [],
+		eca: { basePath: '/activities', schoolName: 'Test School' },
+	} );
+	const css = generated.find( ( file ) => file.path === 'src/styles/eca.css' )?.content ?? '';
+	const catalogue = generated.find( ( file ) => file.path === 'src/components/eca/Catalogue.astro' )?.content ?? '';
+
+	it( 'is sticky only in the two-column layout', () => {
+		// In the single-column mobile layout a sticky rail pinned itself over the
+		// cards — the "sticky header" bug on /activities/ was the rail, not the
+		// site header (2026-11-30).
+		expect( css ).toContain( '.eca-rail { display: grid; gap: var(--forge-space); }' );
+		expect( css ).not.toContain( '.eca-rail { display: grid; gap: var(--forge-space); position: sticky' );
+		expect( css ).toMatch( /@media \(min-width: 60rem\) \{\s*\n?\s*\.eca-rail \{ position: sticky/ );
+	} );
+
+	it( 'offers a disclosure that ships hidden, so no-JS visitors never see a dead control', () => {
+		expect( catalogue ).toContain( 'data-eca-rail-toggle' );
+		expect( catalogue ).toContain( 'aria-controls="eca-rail"' );
+		expect( catalogue ).toContain( 'aria-expanded="false"' );
+		expect( catalogue ).toContain( 'data-eca-rail-count' );
+		// The island reveals it and starts the rail collapsed below the breakpoint.
+		expect( catalogue ).toContain( 'toggle.hidden = false' );
+		expect( catalogue ).toContain( "rail.dataset.collapsed = 'true'" );
+		// Escape closes and returns focus.
+		expect( catalogue ).toContain( "event.key === 'Escape'" );
+	} );
+
+	it( 'shows the active-filter count while collapsed', () => {
+		expect( catalogue ).toContain( 'activeFilters' );
+		expect( catalogue ).toContain( 'badge.hidden = activeFilters === 0' );
+	} );
+} );
+
+describe( 'the collapsed filter badge', () => {
+	it( 'hides when nothing is filtered', () => {
+		// An explicit `display` on the badge beats the `hidden` attribute, so a
+		// zero-filter state rendered as a bare dot on the pill (2026-11-30).
+		const css =
+			ecaRouteFiles( {
+				url: 'https://school.test',
+				collections: [],
+				eca: { basePath: '/activities', schoolName: 'Test School' },
+			} ).find( ( file ) => file.path === 'src/styles/eca.css' )?.content ?? '';
+		expect( css ).toContain( '.eca-rail-toggle__n[hidden] { display: none; }' );
 	} );
 } );

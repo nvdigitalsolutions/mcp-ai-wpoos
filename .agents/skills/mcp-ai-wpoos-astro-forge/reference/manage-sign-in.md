@@ -34,3 +34,30 @@ code names the layer — read it before touching the credential.
 - **The bridge needs nothing for this.** `POST /wp-json/nvoos-commerce/v1/auth/login`
   (`wp_signon`, email + password), `GET /auth/me` (`canManage` = `manage_astro`)
   and `GET /auth/nonce` already exist — do not add a sign-in endpoint.
+
+## The ACCOUNT-password door measures three things (2026-11-30)
+
+`error=permission` was reported for an administrator. The route was reading a
+cookie's *name* instead of the response, so a refused login looked like a
+session. What a working wp-login handshake actually requires, measured against
+`cms.eca.directory`:
+
+1. **GET `wp-login.php` first.** WordPress refuses a POST that arrives without
+   `wordpress_test_cookie` ("Cookies are blocked or not supported") and answers
+   **200 with the form**. Forward the non-empty cookies from that GET.
+2. **Require a 3xx, not a cookie.** A refused wp-login *still emits* the auth
+   cookies — as **clearing** cookies (empty value, past expiry). Treating their
+   presence as success is the bug. Success is a redirect to wp-admin.
+3. **Forward BOTH cookies.** `/wp-admin/` validates `wordpress_logged_in_*` AND
+   `wordpress_sec_*`. Subset test on `edit.php`: `logged_in` alone -> 302;
+   `logged_in` + `sec` -> 200; `logged_in` + `test` -> 302.
+
+`lib/manage-runtime.ts` now implements exactly that (`loginTestCookie`,
+`authCookies`, a 3xx gate). Verified live: `POST /api/manage/login` returns
+`303 -> /manage/` with `nvoos_forge_session` + `nvoos_forge_cred`.
+
+**A merge does not deploy.** `.github/workflows/forge-sites.yml` forces
+`PREVIEW=true` on `push`; production is an explicit dispatch
+(`gh workflow run "Forge Sites" -f site=eca -f preview=false`). A fix that is
+merged but "still broken live" is almost always an undeployed fix — check the
+dispatch before re-debugging the code.

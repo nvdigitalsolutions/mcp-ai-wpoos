@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// deploy-tree.test.ts — the emitted sync-deploy-tree.mjs, executed for real.
-//
-// The managed deploy tree is what Velocity boots, so its runtime manifest is
-// load-bearing: the Astro node adapter externalizes its runtime, and a manifest
-// without `dependencies` makes `npm install` a no-op. The 2026-11-10 freeze
-// (Virtually Jamaica served a day-old artifact through five green mirror
-// pushes) was exactly that, so these tests pin the manifest and the closure
-// check that refuses an under-declared tree.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The emitted sync-deploy-tree.mjs, executed for real.
+ *
+ * The managed deploy tree is what Velocity boots, so its runtime manifest is
+ * load-bearing: the Astro node adapter externalizes its runtime, and a manifest
+ * without `dependencies` makes `npm install` a no-op. The 2026-11-10 freeze
+ * (Virtually Jamaica served a day-old artifact through five green mirror
+ * pushes) was exactly that, so these tests pin the manifest and the closure
+ * check that refuses an under-declared tree.
+ */
 
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';

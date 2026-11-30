@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forms-check.ts — the LIVE half of the enquiry contract (`forge forms check`).
-//
-// `verify --forms` judges the built page: is there a form, does it have a field,
-// does it post at the configured endpoint, can the carrier resolve. That gate
-// cannot answer the question that actually broke every forged Elementor form in
-// 2026-11-24: does the ENDPOINT accept the submission, and which native handler
-// took it?
-//
-// That failure was HTTP 200 + `{"ok":false,"message":"…the form is invalid."}`
-// with nothing recorded — invisible to every unit test (they all use the
-// dispatch-seam filters) and visible only by submitting in a browser. Hence a
-// command instead of a gate, and a read-only default: the live POST is opt-in
-// (`--send`) because it creates a real submission and may send real mail.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The LIVE half of the enquiry contract (`forge forms check`).
+ *
+ * `verify --forms` judges the built page: is there a form, does it have a field,
+ * does it post at the configured endpoint, can the carrier resolve. That gate
+ * cannot answer the question that actually broke every forged Elementor form in
+ * 2026-11-24: does the ENDPOINT accept the submission, and which native handler
+ * took it?
+ *
+ * That failure was HTTP 200 + `{"ok":false,"message":"…the form is invalid."}`
+ * with nothing recorded — invisible to every unit test (they all use the
+ * dispatch-seam filters) and visible only by submitting in a browser. Hence a
+ * command instead of a gate, and a read-only default: the live POST is opt-in
+ * (`--send`) because it creates a real submission and may send real mail.
+ */
 
 /** The bridge's `/health` payload, as far as this command reads it. */
 export interface FormsHealth {

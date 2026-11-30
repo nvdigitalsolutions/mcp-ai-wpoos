@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// container-model.test.ts — Elementor's container vocabulary, named once.
-//
-// Elementor 4.x publishes a band as flex containers (`e-con` / `e-con-full` /
-// `e-child`) and each CARD is itself a container; the pre-4.x model is the same
-// idea under `.elementor-container` / `.elementor-column`, and a half-migrated
-// builder carries both. Three consumers used to re-derive that vocabulary from
-// class strings and disagreed — a card row grouped by ROWS (2 items for 5) and
-// a comparison matrix's cells read as cards.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Elementor's container vocabulary, named once.
+ *
+ * Elementor 4.x publishes a band as flex containers (`e-con` / `e-con-full` /
+ * `e-child`) and each CARD is itself a container; the pre-4.x model is the same
+ * idea under `.elementor-container` / `.elementor-column`, and a half-migrated
+ * builder carries both. Three consumers used to re-derive that vocabulary from
+ * class strings and disagreed — a card row grouped by ROWS (2 items for 5) and
+ * a comparison matrix's cells read as cards.
+ */
 
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from 'htmlparser2';

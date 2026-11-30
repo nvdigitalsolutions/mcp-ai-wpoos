@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// mail.ts — transactional email delivery for the DIRECT form mode.
-//
-// Why an ESP HTTP API and not SMTP: WordPress already has an SMTP setting, so
-// the bridge mode speaks SMTP there (WP Mail SMTP / the provider's plugin) and
-// keeps credentials off the static site. When a site has NO bridge, the managed
-// runtime sends directly — and for a custom app the documented choice is the
-// provider's API, not raw SMTP: JSON over TLS, scoped keys, per-request
-// idempotency, and no socket lifecycle to babysit in a serverless/edge runtime.
-//
-// Secrets NEVER live in the profile or the manifest. The generated endpoint
-// reads them from the environment at request time:
-//   BREVO_API_KEY                (provider: brevo)
-//   MAILJET_API_KEY              (provider: mailjet)
-//   MAILJET_SECRET_KEY           (provider: mailjet)
-//
-// Deliverability is a DOMAIN concern, not a code concern (2026 sender rules):
-// SPF, DKIM and DMARC must be published for the `from` domain, and DMARC must
-// pass on alignment — a perfect API call from an unauthenticated domain still
-// lands in spam. `from` must therefore be an address on the authenticated
-// provider domain, never a mailbox that only exists on the site's own MX.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Transactional email delivery for the DIRECT form mode.
+ *
+ * Why an ESP HTTP API and not SMTP: WordPress already has an SMTP setting, so
+ * the bridge mode speaks SMTP there (WP Mail SMTP / the provider's plugin) and
+ * keeps credentials off the static site. When a site has NO bridge, the managed
+ * runtime sends directly — and for a custom app the documented choice is the
+ * provider's API, not raw SMTP: JSON over TLS, scoped keys, per-request
+ * idempotency, and no socket lifecycle to babysit in a serverless/edge runtime.
+ *
+ * Secrets NEVER live in the profile or the manifest. The generated endpoint
+ * reads them from the environment at request time:
+ *   BREVO_API_KEY                (provider: brevo)
+ *   MAILJET_API_KEY              (provider: mailjet)
+ *   MAILJET_SECRET_KEY           (provider: mailjet)
+ *
+ * Deliverability is a DOMAIN concern, not a code concern (2026 sender rules):
+ * SPF, DKIM and DMARC must be published for the `from` domain, and DMARC must
+ * pass on alignment — a perfect API call from an unauthenticated domain still
+ * lands in spam. `from` must therefore be an address on the authenticated
+ * provider domain, never a mailbox that only exists on the site's own MX.
+ */
 
 /** The provider payloads this module can build. */
 export type MailProvider = 'brevo' | 'mailjet';

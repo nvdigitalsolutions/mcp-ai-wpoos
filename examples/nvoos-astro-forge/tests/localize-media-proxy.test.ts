@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// localize-media-proxy.test.ts — the managed (proxy) tier, end to end.
-//
-// Proposal 140 §3 — the proxy branch used to return before the stylesheet emit
-// step, so a managed site kept its font chain cross-origin AND paid for a
-// download it then discarded. This runs the real post-build script against a
-// synthetic dist/ with a local server standing in for WordPress, and asserts
-// the split: uploads are rewritten to /media (never fetched), the stylesheet
-// and its font travel with the build.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The managed (proxy) tier, end to end.
+ *
+ * Proposal 140 §3 — the proxy branch used to return before the stylesheet emit
+ * step, so a managed site kept its font chain cross-origin AND paid for a
+ * download it then discarded. This runs the real post-build script against a
+ * synthetic dist/ with a local server standing in for WordPress, and asserts
+ * the split: uploads are rewritten to /media (never fetched), the stylesheet
+ * and its font travel with the build.
+ */
 
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';

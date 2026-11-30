@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// class-audit.test.ts — the "inert class" report.
-//
-// The audit exists because four separate hand fixes on virtuallyjamaica
-// (text-center, text-uppercase, padding-four-all, the accordion's collapsed
-// panel) were all the same root cause: a class the sanitizer kept, that no
-// stylesheet reached. These tests pin the matching rules — especially the
-// attribute-selector forms, where a naive `.name` scan would cry wolf.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The "inert class" report.
+ *
+ * The audit exists because four separate hand fixes on virtuallyjamaica
+ * (text-center, text-uppercase, padding-four-all, the accordion's collapsed
+ * panel) were all the same root cause: a class the sanitizer kept, that no
+ * stylesheet reached. These tests pin the matching rules — especially the
+ * attribute-selector forms, where a naive `.name` scan would cry wolf.
+ */
 
 import { describe, expect, it } from 'vitest';
 

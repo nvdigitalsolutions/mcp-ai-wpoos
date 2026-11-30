@@ -1,12 +1,14 @@
 ---
 // SPDX-License-Identifier: MIT
-// BandBody — the component a band's KIND chooses.
-//
-// Extracted from `DesignRenderer` so a band that needs its measured media lane
-// (`ds-band-split`) can wrap the SAME body without a second, drifting copy of
-// this switch. A band with no lane renders this component directly, exactly as
-// it did before the wrapper existed — an unconditional wrapper changed the box
-// tree for every band and re-flowed a raw home band (2026-11-25).
+/**
+ * @fileoverview The component a band's KIND chooses.
+ *
+ * Extracted from `DesignRenderer` so a band that needs its measured media lane
+ * (`ds-band-split`) can wrap the SAME body without a second, drifting copy of
+ * this switch. A band with no lane renders this component directly, exactly as
+ * it did before the wrapper existed — an unconditional wrapper changed the box
+ * tree for every band and re-flowed a raw home band (2026-11-25).
+ */
 import type { SemanticSection } from '../../forge/semantic.ts';
 import type { SectionTheme } from '../../lib/sections.generated.ts';
 import Accordion from './Accordion.astro';

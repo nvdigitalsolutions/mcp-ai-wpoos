@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 
 import manifest from '../../nvoos.json';
 
-/** /robots.txt — indexable, with a self-referential sitemap pointer (the
+/** @fileoverview /robots.txt — indexable, with a self-referential sitemap pointer (the
  * pointer is dropped when the sitemap surface is off). Prerendered in both
  * render modes.
  *

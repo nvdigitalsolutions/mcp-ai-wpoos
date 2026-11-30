@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// seo-graph.ts — the site-level JSON-LD graph helper (Proposal 131 §2.3).
-//
-// Pages pass their typed page node + breadcrumb trail; this wires the
-// Organization/WebSite entities from the manifest + harvested chrome, so the
-// rebuild emits the graph a real SEO plugin would — rebuilt from facts, never
-// copied from Yoast's `schema.@graph`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The site-level JSON-LD graph helper (Proposal 131 §2.3).
+ *
+ * Pages pass their typed page node + breadcrumb trail; this wires the
+ * Organization/WebSite entities from the manifest + harvested chrome, so the
+ * rebuild emits the graph a real SEO plugin would — rebuilt from facts, never
+ * copied from Yoast's `schema.@graph`.
+ */
 import manifest from '../../nvoos.json';
 import { chrome } from './chrome.generated.ts';
 import { repairMediaUrl } from './media.ts';

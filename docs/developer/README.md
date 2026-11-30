@@ -11,6 +11,7 @@ Technical documentation for NV oOS contributors and plugin developers.
 - **integration/** — ChatKit, GitHub, Jukebox, vendor exec usage
 - **addons/** — addon documentation (chat-spa, docs-hub, toolkit-spa-blueprint)
 - **folder-readme-convention.md** — per-folder README convention
+- **git-identity-hygiene.md** — rejecting placeholder commit identities (author, committer, `Co-authored-by`)
 - **project-management.md** — developer project management
 - **toolkit-mcp-server-enhancements-todo.md** — MCP server enhancement backlog
 

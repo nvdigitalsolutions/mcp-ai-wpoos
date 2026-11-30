@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// css-lint.ts — rules that are declared and do nothing.
-//
-// `.site-header--brand-center .site-nav-shell { grid-column: 1 }` was written to
-// put the header disclosure on the left. It did nothing: `.site-nav-shell` is
-// `display: contents`, so it has no box for the grid to place, and the toggle
-// auto-placed itself beside the logo (x=524 against the source's x=195,
-// monicarajiv 2026-11-20). Nothing failed — the rule looked correct.
-//
-// A `display: contents` element has no box, so ANY box-affecting property on it
-// is inert: grid placement, padding, background, borders. This finds the ones
-// that matter and would otherwise be trusted.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Rules that are declared and do nothing.
+ *
+ * `.site-header--brand-center .site-nav-shell { grid-column: 1 }` was written to
+ * put the header disclosure on the left. It did nothing: `.site-nav-shell` is
+ * `display: contents`, so it has no box for the grid to place, and the toggle
+ * auto-placed itself beside the logo (x=524 against the source's x=195,
+ * monicarajiv 2026-11-20). Nothing failed — the rule looked correct.
+ *
+ * A `display: contents` element has no box, so ANY box-affecting property on it
+ * is inert: grid placement, padding, background, borders. This finds the ones
+ * that matter and would otherwise be trusted.
+ */
 
 /** One inert declaration: a box property on a box-less element. */
 export interface InertDeclaration {

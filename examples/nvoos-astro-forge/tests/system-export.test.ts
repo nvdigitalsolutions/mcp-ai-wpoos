@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// system-export.test.ts — the standalone-bundle core (Proposal 136 §4.3).
-//
-// scopeCss is the risky piece: Astro scopes by attribute, so a standalone
-// stylesheet has to strip `[data-astro-cid-*]` and prefix every selector with
-// one root class — WITHOUT splitting `:is(a, b)` or touching keyframe stops.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The standalone-bundle core (Proposal 136 §4.3).
+ *
+ * scopeCss is the risky piece: Astro scopes by attribute, so a standalone
+ * stylesheet has to strip `[data-astro-cid-*]` and prefix every selector with
+ * one root class — WITHOUT splitting `:is(a, b)` or touching keyframe stops.
+ */
 
 import { describe, expect, it } from 'vitest';
 

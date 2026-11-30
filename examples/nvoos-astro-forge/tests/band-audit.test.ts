@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The band audit: built band blocks, the formatted report, and the first slice boundary.
+ */
 import { describe, expect, it } from 'vitest';
 
 import { auditBands, builtBandBlocks, formatBandReport } from '../lib/band-audit.ts';

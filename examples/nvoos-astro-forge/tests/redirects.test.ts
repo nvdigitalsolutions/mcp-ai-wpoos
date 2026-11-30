@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// redirects.test.ts — the redirect-map generator: the rebuild's URL rules
-// (posts/pages/products, front page → '/') merged with the stored rules the
-// Forge Bridge exports (Proposal 132). Hermetic via an injected fetch.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The redirect-map generator: the rebuild's URL rules (posts/pages/products, front page → '/') merged with the stored rules the Forge Bridge exports (Proposal 132). Hermetic via an injected fetch.
+ */
 
 import { describe, expect, it } from 'vitest';
 

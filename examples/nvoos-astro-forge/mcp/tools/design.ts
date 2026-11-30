@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// design.ts — the design_apply/design_verify/design_verify_visual/design_verify_text/
-// design_verify_pixel tool slice (Proposals 114 P6 + 118 §5 + the parity gates).
-//
-// design_apply extracts the design language from a site and writes the v2
-// design block (incl. the 117 section-background pass) into the site's
-// profile — the scaffold then derives the rebuild theme from it.
-// Open-world URLs ride the same policy as site_analyze: registered hosts or
-// NVOOS_FORGE_OPEN_ANALYZE=1, both behind the SSRF guard. design_verify
-// re-extracts the built CSS and scores language parity — read-only.
-// design_verify_visual runs the 118 vision comparison (data-URL images,
-// NVOOS_FORGE_VISION_* env, or the capture contract) — read-only.
-// design_verify_text diffs the build's words against the recorded text
-// baseline (w-shingles, coverage-gated); design_verify_pixel compares the
-// SOURCE and BUILT renders with pixelmatch's delta + SSIM. Both read-only.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The design_apply/design_verify/design_verify_visual/design_verify_text/ design_verify_pixel tool slice (Proposals 114 P6 + 118 §5 + the parity gates).
+ *
+ * design_apply extracts the design language from a site and writes the v2
+ * design block (incl. the 117 section-background pass) into the site's
+ * profile — the scaffold then derives the rebuild theme from it.
+ * Open-world URLs ride the same policy as site_analyze: registered hosts or
+ * NVOOS_FORGE_OPEN_ANALYZE=1, both behind the SSRF guard. design_verify
+ * re-extracts the built CSS and scores language parity — read-only.
+ * design_verify_visual runs the 118 vision comparison (data-URL images,
+ * NVOOS_FORGE_VISION_* env, or the capture contract) — read-only.
+ * design_verify_text diffs the build's words against the recorded text
+ * baseline (w-shingles, coverage-gated); design_verify_pixel compares the
+ * SOURCE and BUILT renders with pixelmatch's delta + SSIM. Both read-only.
+ */
 
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';

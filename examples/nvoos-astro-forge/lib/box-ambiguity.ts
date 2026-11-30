@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// box-ambiguity.ts — the classes whose measured box was DROPPED.
-//
-// `collectBandBoxFacts` refuses to record a class that measures differently on
-// two instances: one rule cannot express both, and picking either paints one
-// element's padding onto the other. That refusal is right — but it was only a
-// console line during `analyze`, and the value was then simply absent. A
-// rebuild renders the template default, which is indistinguishable from a source
-// that never declared a box:
-//
-//   monicarajiv's `.col-inner` is `50px 180px 60px 108px` on the Rajiv column
-//   and 0 elsewhere, so the class was dropped and EVERY column rendered flush —
-//   a 432px content box became 720px (2026-11-20).
-//
-// The ambiguity is a precise signal: the value belongs in a per-INSTANCE channel
-// (which is how it was fixed for columns). Surfacing it in `verify` means the
-// next one is visible in the scorecard rather than in a scrolled-away log line.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The classes whose measured box was DROPPED.
+ *
+ * `collectBandBoxFacts` refuses to record a class that measures differently on
+ * two instances: one rule cannot express both, and picking either paints one
+ * element's padding onto the other. That refusal is right — but it was only a
+ * console line during `analyze`, and the value was then simply absent. A
+ * rebuild renders the template default, which is indistinguishable from a source
+ * that never declared a box:
+ *
+ *   monicarajiv's `.col-inner` is `50px 180px 60px 108px` on the Rajiv column
+ *   and 0 elsewhere, so the class was dropped and EVERY column rendered flush —
+ *   a 432px content box became 720px (2026-11-20).
+ *
+ * The ambiguity is a precise signal: the value belongs in a per-INSTANCE channel
+ * (which is how it was fixed for columns). Surfacing it in `verify` means the
+ * next one is visible in the scorecard rather than in a scrolled-away log line.
+ */
 
 import type { SiteProfile } from './types.ts';
 

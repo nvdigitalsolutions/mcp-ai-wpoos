@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// interactions.test.ts — measured hover / focus / active states, as emitted CSS.
-//
-// A rebuilt band is the source's own markup with the vendor sheet gone, so every
-// state the builder expressed in CSS disappears: a CTA that darkens on hover, a
-// button that presses in, a field that lights up on focus. `lib/interactions.ts`
-// measures those states by forcing each pseudo-class in a real browser and
-// diffing computed styles; these tests pin the two pure steps that decide what
-// is emitted — the rest paint a state is relative to, and the delta itself.
-//
-// The filters matter more than they look: re-stating a state that REMOVES the
-// focus ring is the classic accessibility failure (WCAG F78), and re-stating an
-// invisible decoration colour is pure noise.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Measured hover / focus / active states, as emitted CSS.
+ *
+ * A rebuilt band is the source's own markup with the vendor sheet gone, so every
+ * state the builder expressed in CSS disappears: a CTA that darkens on hover, a
+ * button that presses in, a field that lights up on focus. `lib/interactions.ts`
+ * measures those states by forcing each pseudo-class in a real browser and
+ * diffing computed styles; these tests pin the two pure steps that decide what
+ * is emitted — the rest paint a state is relative to, and the delta itself.
+ *
+ * The filters matter more than they look: re-stating a state that REMOVES the
+ * focus ring is the classic accessibility failure (WCAG F78), and re-stating an
+ * invisible decoration colour is pure noise.
+ */
 
 import { describe, expect, it } from 'vitest';
 

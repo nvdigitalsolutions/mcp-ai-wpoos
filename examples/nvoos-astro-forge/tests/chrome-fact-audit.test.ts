@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// chrome-fact-audit.test.ts — a chrome fact that stops at the profile.
-//
-// The header's trailing icons were measured, typed and rendered by nothing, and
-// the build was green. `fact-audit` accounts for the BAND facts; this is the
-// chrome half.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A chrome fact that stops at the profile.
+ *
+ * The header's trailing icons were measured, typed and rendered by nothing, and
+ * the build was green. `fact-audit` accounts for the BAND facts; this is the
+ * chrome half.
+ */
 
 import { describe, expect, it } from 'vitest';
 

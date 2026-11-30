@@ -1,22 +1,23 @@
 ---
 // SPDX-License-Identifier: MIT
-// DesignRenderer — the semantic renderer (Proposal 114 §3.2/§3.4, themed by
-// 117 §2).
-//
-// Takes the ALREADY-sanitized entry body (page.body) and renders it through
-// the semantic content model: classified builder sections rebuild as ADS
-// design components; unclassified content falls back to the .post-body
-// treatment (the sanitized substring, verbatim). No classification happens
-// here — the vendored src/forge/semantic.ts owns that; this component only
-// dispatches sections to components. Text is interpolated (escaped); only
-// sanitized substrings pass through set:html.
-//
-// Theming (117 §2): the classifier carries each section's source Elementor id;
-// sections.generated.ts maps that id to the source band's background facts and
-// resolved theme. Every section renders inside a themed wrapper that
-// re-applies the source band — dark navy bands, gray bands, and the hero
-// photo with its overlay — so the rebuilt page keeps the source's visual
-// rhythm without copying any markup.
+/**
+ * @fileoverview The semantic renderer (Proposal 114 §3.2/§3.4, themed by 117 §2).
+ *
+ * Takes the ALREADY-sanitized entry body (page.body) and renders it through
+ * the semantic content model: classified builder sections rebuild as ADS
+ * design components; unclassified content falls back to the .post-body
+ * treatment (the sanitized substring, verbatim). No classification happens
+ * here — the vendored src/forge/semantic.ts owns that; this component only
+ * dispatches sections to components. Text is interpolated (escaped); only
+ * sanitized substrings pass through set:html.
+ *
+ * Theming (117 §2): the classifier carries each section's source Elementor id;
+ * sections.generated.ts maps that id to the source band's background facts and
+ * resolved theme. Every section renders inside a themed wrapper that
+ * re-applies the source band — dark navy bands, gray bands, and the hero
+ * photo with its overlay — so the rebuilt page keeps the source's visual
+ * rhythm without copying any markup.
+ */
 import type { SemanticSection } from '../../forge/semantic.ts';
 import { bandSpacing, bandSource, pageBackground, sections as sectionThemes, type SectionTheme } from '../../lib/sections.generated.ts';
 import { behaviors, type ScrollBehaviorEntry } from '../../lib/behaviors.generated.ts';

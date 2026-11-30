@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// forge-e2e.test.ts — the exit gate (096 §4): fixture WP → scaffold → build.
-//
-// Boots the hermetic WP fixture server, scaffolds the production blog
-// template from a site profile, installs the generated project, runs
-// `astro check` + `astro build`, and asserts the emitted HTML on disk:
-// content present, XSS vectors dead, SEO surfaces wired.
-//
-// Slow by design (npm install + astro build) — excluded from `npm test`,
-// run via `npm run test:e2e`.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The exit gate (096 §4): fixture WP → scaffold → build.
+ *
+ * Boots the hermetic WP fixture server, scaffolds the production blog
+ * template from a site profile, installs the generated project, runs
+ * `astro check` + `astro build`, and asserts the emitted HTML on disk:
+ * content present, XSS vectors dead, SEO surfaces wired.
+ *
+ * Slow by design (npm install + astro build) — excluded from `npm test`,
+ * run via `npm run test:e2e`.
+ */
 
 import { spawn, spawnSync } from 'node:child_process';
 import net from 'node:net';
@@ -1149,19 +1149,21 @@ describe('forge e2e — long-tail content tools against the fixture', () => {
 });
 
 describe( 'forge e2e — theme policy + hybrid local (Proposals 105 §4 / 106 P2)', () => {
-	it( 'the default scaffold bakes auto and wires the policy boot', async () => {
+	it( 'the default scaffold bakes a forced light policy and wires the policy boot', async () => {
 		const generated = await readFile(
 			path.join(workDir, 'src', 'lib', 'theme', 'policy.generated.ts'),
 			'utf8'
 		);
-		expect(generated).toContain("policy: 'auto',");
+		// No measured theme toggle on the fixture, so the site keeps one look.
+		expect(generated).toContain("policy: 'light',");
+		expect(generated).toContain("defaultTheme: 'light',");
 		await expect(stat(path.join(workDir, 'src', 'lib', 'theme', 'policy.ts'))).resolves.toBeTruthy();
 		await expect(stat(path.join(workDir, 'src', 'components', 'ThemeToggle.astro'))).resolves.toBeTruthy();
 
 		const index = await readFile(path.join(workDir, 'dist', 'index.html'), 'utf8');
 		// The inert policy JSON node + the no-FOUC boot ladder ship in the head.
 		expect(index).toContain('data-theme-policy');
-		expect(index).toContain('"policy":"auto"');
+		expect(index).toContain('"policy":"light"');
 		expect(index).toContain('forge-theme-policy');
 		expect(index).toContain('astro:after-swap');
 		// The toggle is an ADDITION: it renders only when the source exposes a

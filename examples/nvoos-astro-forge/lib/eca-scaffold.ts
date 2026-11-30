@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// eca-scaffold.ts — the ECA preset's generated artifacts (Proposal 163 §P1).
-//
-// Kept out of `scaffold.ts` on purpose: the scaffold is the composition root and
-// is already large, while everything here is a pure function of the profile.
-//
-// Two artifacts:
-//
-//   src/forge/eca.ts            the `nvoos-eca/v1` normaliser, vendored so the
-//                               customer repo builds standalone (it is copied
-//                               ONLY when the profile declares `eca`, unlike the
-//                               always-vendored libs in FORGE_LIB_FILES)
-//   src/lib/eca.generated.ts    this site's config: stages, terms, currency,
-//                               time bands, the catalogue path and the
-//                               registration hand-off
-//
-// The generated module also carries the taxonomy reader. Categories are the one
-// ECA fact that does not travel on the record — `mcp_ai_eca_category` is a list
-// of ids, and a card that renders "36" instead of "Arts & Music" is a bug, so
-// the names are fetched once per build and cached in module scope.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The ECA preset's generated artifacts (Proposal 163 §P1).
+ *
+ * Kept out of `scaffold.ts` on purpose: the scaffold is the composition root and
+ * is already large, while everything here is a pure function of the profile.
+ *
+ * Two artifacts:
+ *
+ *   src/forge/eca.ts            the `nvoos-eca/v1` normaliser, vendored so the
+ *                               customer repo builds standalone (it is copied
+ *                               ONLY when the profile declares `eca`, unlike the
+ *                               always-vendored libs in FORGE_LIB_FILES)
+ *   src/lib/eca.generated.ts    this site's config: stages, terms, currency,
+ *                               time bands, the catalogue path and the
+ *                               registration hand-off
+ *
+ * The generated module also carries the taxonomy reader. Categories are the one
+ * ECA fact that does not travel on the record — `mcp_ai_eca_category` is a list
+ * of ids, and a card that renders "36" instead of "Arts & Music" is a bug, so
+ * the names are fetched once per build and cached in module scope.
+ */
 
 import type { SiteProfile } from './types.ts';
-import { ECA_COLLECTION, ECA_PROFILE_DEFAULTS } from './presets.ts';
+import { ECA_COLLECTION, ECA_PROFILE_DEFAULTS, ECA_PASSTHROUGH_FIELDS, ECA_REQUIRED_FIELDS, withRequiredFields } from './presets.ts';
 import { normalizeBasePath } from './eca.ts';
 
 /** Path of the generated config module, relative to the project root. */
@@ -46,11 +46,22 @@ export function deriveTaxonomyRestBase( restBase: string ): string {
 
 /** The collection the ECA preset ensures, or the profile's own activities entry. */
 export function ecaCollection( profile: SiteProfile ) {
-	return (
+	const found =
 		profile.collections.find( ( collection ) =>
 			collection.slug === ECA_COLLECTION.slug || /^wp\/v2\/mcp_ai_eca$/.test( collection.restBase ),
-		) ?? ECA_COLLECTION
-	);
+		) ?? ECA_COLLECTION;
+	// The preset owns this contract, never the profile. `meta` is the whole
+	// record (schedule, venue, year groups, price), `mcp_ai_eca_category` is the
+	// taxonomy and `content` is the description every detail page renders. A
+	// `_fields` list that omits them, or a missing `passthrough`, ships a
+	// catalogue with an empty body and no facts — silently, which is exactly how
+	// eca.directory lost every activity description (2026-11-30). Merge them in
+	// here so a hand-authored or discovered profile cannot regress it.
+	return {
+		...found,
+		fields: withRequiredFields( found.fields ?? [], ECA_REQUIRED_FIELDS ),
+		passthrough: [ ...new Set( [ ...( found.passthrough ?? [] ), ...ECA_PASSTHROUGH_FIELDS ] ) ],
+	};
 }
 
 /**
@@ -64,6 +75,52 @@ export function ecaScaffoldWarnings( profile: SiteProfile ): string[] {
 	const eca = profile.eca;
 	if ( ! eca ) return [];
 	const warnings: string[] = [];
+
+	// The routes and the redirect map must agree on where an activity lives.
+	// The collection's `basePath` drives the redirect target; `eca.basePath`
+	// drives the routes. When they disagree every legacy URL 301s to a shape the
+	// build never emits (eca.directory shipped that way until 2026-11-29).
+	const collection = ecaCollection( profile );
+	const ecaBase = ( eca.basePath ?? '/activities' ).replace( /\/+$/, '' );
+	const collectionBase = ( collection.basePath ?? `/${ collection.slug }` ).replace( /\/+$/, '' );
+	if ( collectionBase !== ecaBase ) {
+		warnings.push(
+			`ECA: the collection basePath (${ collectionBase }) disagrees with eca.basePath (${ ecaBase }) — routes and the redirect map would target different URLs.`,
+		);
+	}
+
+	// `about-us` and `contact-us` are hand-designed when the pages collection
+	// excludes them; otherwise `[slug].astro` renders the CMS page and the
+	// designed route is skipped (emitting both would be a duplicate route).
+	const pageCollection = profile.collections.find( ( entry ) => entry.slug === 'pages' );
+	const excludedPages = new Set( pageCollection?.exclude ?? [] );
+	const missingHandPages = [ 'about-us', 'contact-us' ].filter( ( needed ) => ! excludedPages.has( needed ) );
+	if ( pageCollection && missingHandPages.length > 0 ) {
+		warnings.push(
+			`ECA: ${ missingHandPages.join( ', ' ) } are not excluded from the pages collection — the designed route is skipped and the CMS page renders instead. Add them to pages.exclude to use the designed pages.`,
+		);
+	}
+
+	// The catalogue is the site's primary surface. A measured nav that omits it
+	// strands every activity behind the home page's cards and the footer links.
+	// Only checked when the profile HAS a measured nav — an unmeasured profile
+	// has nothing to warn about.
+	const nav = profile.design?.chrome?.nav ?? [];
+	if ( nav.length > 0 ) {
+		const linksCatalogue = nav.some( ( entry ) => {
+			try {
+				const path = new URL( String( entry.href ?? '' ), 'https://nav.invalid' ).pathname.replace( /\/+$/, '' );
+				return path === ecaBase;
+			} catch {
+				return false;
+			}
+		} );
+		if ( ! linksCatalogue ) {
+			warnings.push(
+				`ECA: the header nav has no link to ${ ecaBase }/ — activity pages are only reachable from the home page. Add an Activities entry to design.chrome.nav.`,
+			);
+		}
+	}
 
 	if ( ! eca.terms || eca.terms.length === 0 ) {
 		warnings.push(

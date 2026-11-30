@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: MIT
-// /README.md — the deploy-branch build report.
-//
-// The mirror branch for a site is FORCE-PUSHED on every build (see the
-// shared-mirror model in deploy.json), so a hand-written README on that branch
-// would be destroyed by the next build. The report therefore has to be an
-// artifact of the build, exactly like /design-audit.json and
-// /tokens.dtcg.json — this endpoint renders it from the manifest and the
-// resolved design, so it is always true of the bytes on the branch.
-//
-// Everything comes from the build inputs; no model writes any of it. The
-// composer is deterministic (no clock, no randomness), so a content-only
-// rebuild does not churn the file.
-//
-// NOTE: a `.ts` endpoint has NO frontmatter fence — a leading `---` is a
-// syntax error (Proposal 114 gotcha).
+/**
+ * @fileoverview The deploy-branch build report.
+ *
+ * The mirror branch for a site is FORCE-PUSHED on every build (see the
+ * shared-mirror model in deploy.json), so a hand-written README on that branch
+ * would be destroyed by the next build. The report therefore has to be an
+ * artifact of the build, exactly like /design-audit.json and
+ * /tokens.dtcg.json — this endpoint renders it from the manifest and the
+ * resolved design, so it is always true of the bytes on the branch.
+ *
+ * Everything comes from the build inputs; no model writes any of it. The
+ * composer is deterministic (no clock, no randomness), so a content-only
+ * rebuild does not churn the file.
+ *
+ * NOTE: a `.ts` endpoint has NO frontmatter fence — a leading `---` is a
+ * syntax error (Proposal 114 gotcha).
+ */
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import manifest from '../../nvoos.json';

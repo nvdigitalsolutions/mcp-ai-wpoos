@@ -1,22 +1,22 @@
 ---
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// Tracking.astro — the tracker & measurement surface (Proposal 130).
-//
-// Emits, in this exact order (the invariant `forge verify --tracking` checks):
-//   1. ownership-verification <meta> tags
-//   2. #nvoos-tracking-config (inert JSON the loader reads)
-//   3. #nvoos-consent-default (Consent Mode v2 defaults + stored decision + GPC)
-//   4. #nvoos-tracking-events (inert JSON — the event ownership map)
-//   5. the deferred first-party loader
-//
-// A consent-GATED vendor <script src> is never emitted into the static HTML:
-// the loader injects each one only after its consent category is granted. The
-// single exception is a `consentExempt` cookieless vendor (Cloudflare Web
-// Analytics), which has no decision to wait for — it ships as one static
-// `type="module"` beacon so it starts without hydration and so a re-analysis
-// of the built HTML can still read its token back off the tag.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The tracker & measurement surface (Proposal 130).
+ *
+ * Emits, in this exact order (the invariant `forge verify --tracking` checks):
+ *   1. ownership-verification <meta> tags
+ *   2. #nvoos-tracking-config (inert JSON the loader reads)
+ *   3. #nvoos-consent-default (Consent Mode v2 defaults + stored decision + GPC)
+ *   4. #nvoos-tracking-events (inert JSON — the event ownership map)
+ *   5. the deferred first-party loader
+ *
+ * A consent-GATED vendor <script src> is never emitted into the static HTML:
+ * the loader injects each one only after its consent category is granted. The
+ * single exception is a `consentExempt` cookieless vendor (Cloudflare Web
+ * Analytics), which has no decision to wait for — it ships as one static
+ * `type="module"` beacon so it starts without hydration and so a re-analysis
+ * of the built HTML can still read its token back off the tag.
+ */
 import { tracking } from '../lib/tracking.generated.ts';
 
 const verification = tracking.verification ?? {};

@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// Theme runtime — Proposal 104 §3.1, forge port (§4.2). Single source of
-// truth for the client theme + contrast axes. No Astro imports — this is
-// the canonical port target for the velocity storefront's theme module and
-// stays pure for unit coverage. Wired into the template layout only when
-// runtime theming lands (104 Q4 — define-only today).
-//
-// Pattern follows the ecosystem norm (astro-bento-portfolio appearance.ts /
-// AstroPaper [data-theme] blocks): localStorage is truth, application is
-// idempotent (single attribute, set-or-remove — the "remove all, add one"
-// rule collapses to one attribute here), and re-application happens on every
-// navigation via the astro:after-swap listener in the layout boot script.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Proposal 104 §3.1, forge port (§4.2). Single source of truth for the client theme + contrast axes. No Astro imports — this is the canonical port target for the velocity storefront's theme module and stays pure for unit coverage. Wired into the template layout only when
+ *
+ * runtime theming lands (104 Q4 — define-only today).
+ *
+ * Pattern follows the ecosystem norm (astro-bento-portfolio appearance.ts /
+ * AstroPaper [data-theme] blocks): localStorage is truth, application is
+ * idempotent (single attribute, set-or-remove — the "remove all, add one"
+ * rule collapses to one attribute here), and re-application happens on every
+ * navigation via the astro:after-swap listener in the layout boot script.
+ */
 
 export const THEME_STORAGE_KEY = 'nvoos-theme';
 export const CONTRAST_STORAGE_KEY = 'nvoos-contrast';

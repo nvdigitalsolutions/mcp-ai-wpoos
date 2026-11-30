@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Houses pure business-logic service implementations — classes that contain domain algorithms with **zero framework dependencies**. These services depend only on PHP 8.1+ and domain contracts. They are the "inner hexagon" of the Hexagonal Architecture.
+Houses pure business-logic service implementations — classes that contain domain algorithms with **zero framework dependencies**. These services depend only on PHP 8.2+ and domain contracts. They are the "inner hexagon" of the Hexagonal Architecture.
 
 ## Tier
 
 | | |
 |---|---|
 | **Distribution** | `lib/core` (framework-agnostic) |
-| **PHP target** | 8.1+ |
+| **PHP target** | 8.2+ |
 | **Loaded by** | PSR-4 autoloader (`Nvoos\Core\Domain\Service\*`) |
 | **Optional dependencies** | None — no WordPress, no HTTP, no database |
 
@@ -38,7 +38,7 @@ Houses pure business-logic service implementations — classes that contain doma
 ## Conventions
 
 - **One class per file**, PSR-4 namespaced under `Nvoos\Core\Domain\Service\*`.
-- **All classes use `declare(strict_types=1)`** and PHP 8.1+ features (readonly, enums, named arguments).
+- **All classes use `declare(strict_types=1)`** and PHP 8.2+ features (readonly, enums, named arguments).
 - **Zero WordPress references.** No `get_option`, `apply_filters`, `WP_Error`, `ABSPATH` guards, or `wp_parse_args`. If a service needs platform-specific behavior, it goes through a domain contract.
 - **Interface-first:** every service implements a domain contract from `Domain/Contract/`. Callers depend on the interface, never the concrete class.
 - **Stateless where possible:** Tier 0 services should be stateless or per-request scoped. Stateful services (e.g., memory managers) are instantiated per-request.

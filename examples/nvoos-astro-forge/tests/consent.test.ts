@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// consent.test.ts — the generated project's pure consent model (130 §2.5).
-// The inline bootstrap + banner script mirror this module; the constants are
-// pinned here so the copies cannot drift silently.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The generated project's pure consent model (130 §2.5).
+ *
+ * The inline bootstrap + banner script mirror this module; the constants are
+ * pinned here so the copies cannot drift silently.
+ */
 
 import { describe, expect, it } from 'vitest';
 

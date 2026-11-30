@@ -1,36 +1,36 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-diff.ts — WHERE a band's height delta comes from.
-//
-// `verify --geometry` reports that a band is 15px taller than its source. That
-// is the *symptom*; the diagnosis is always "walk both band trees and compare
-// the boxes", which is what a human does by hand every time (and what this
-// session did four times with throwaway scripts).
-//
-// The model follows the industry's own attribution precedent rather than
-// inventing one:
-//
-//  * The Layout Instability API (WICG; web.dev "Debug layout shifts") reports a
-//    shift as `sources[]` of `{ node, previousRect, currentRect }`, capped at the
-//    five LARGEST sources by impact. This module reports per-node
-//    `{ source, built }` rects, ranked the same way and capped the same way.
-//  * web.dev's causal guidance is encoded as hints: a large downward delta
-//    usually means a subtree was INSERTED; a 1–2px delta usually means rounding
-//    or a late web font; the element immediately PRECEDING a taller one is the
-//    likeliest cause.
-//  * Percy/Chromatic compare "the spatial positioning of elements by analysing
-//    bounding boxes", and Cypress recommends element-scoped diffs over
-//    full-page pixels — so this is text/JSON about boxes, never an image.
-//
-// Matching is by STRUCTURAL KEY (`parent>signature[ordinal]`) rather than tree
-// edit distance: Zhang–Shasha is O(n²m²) and the rebuilt raw-HTML bands keep
-// their source class names, so a keyed walk matches exactly where it can and
-// reports `added`/`removed` where it cannot. No key → no false pairing.
-//
-// Determinism is the Playwright visual-testing recipe: fixed device scale, CSS
-// animations/transitions killed, `document.fonts.ready` awaited, and each
-// viewport measured on one page load.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview WHERE a band's height delta comes from.
+ *
+ * `verify --geometry` reports that a band is 15px taller than its source. That
+ * is the *symptom*; the diagnosis is always "walk both band trees and compare
+ * the boxes", which is what a human does by hand every time (and what this
+ * session did four times with throwaway scripts).
+ *
+ * The model follows the industry's own attribution precedent rather than
+ * inventing one:
+ *
+ *  * The Layout Instability API (WICG; web.dev "Debug layout shifts") reports a
+ *    shift as `sources[]` of `{ node, previousRect, currentRect }`, capped at the
+ *    five LARGEST sources by impact. This module reports per-node
+ *    `{ source, built }` rects, ranked the same way and capped the same way.
+ *  * web.dev's causal guidance is encoded as hints: a large downward delta
+ *    usually means a subtree was INSERTED; a 1–2px delta usually means rounding
+ *    or a late web font; the element immediately PRECEDING a taller one is the
+ *    likeliest cause.
+ *  * Percy/Chromatic compare "the spatial positioning of elements by analysing
+ *    bounding boxes", and Cypress recommends element-scoped diffs over
+ *    full-page pixels — so this is text/JSON about boxes, never an image.
+ *
+ * Matching is by STRUCTURAL KEY (`parent>signature[ordinal]`) rather than tree
+ * edit distance: Zhang–Shasha is O(n²m²) and the rebuilt raw-HTML bands keep
+ * their source class names, so a keyed walk matches exactly where it can and
+ * reports `added`/`removed` where it cannot. No key → no false pairing.
+ *
+ * Determinism is the Playwright visual-testing recipe: fixed device scale, CSS
+ * animations/transitions killed, `document.fonts.ready` awaited, and each
+ * viewport measured on one page load.
+ */
 
 import type { GeometryViewport } from './geometry.ts';
 import { gateContextOptions } from './gate.ts';

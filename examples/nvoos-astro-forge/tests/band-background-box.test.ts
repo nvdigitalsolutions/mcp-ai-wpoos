@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-background-box.test.ts — a band image carries its BOX.
-//
-// Elementor declares all three beside the URL:
-//   background-image:url(bg-01.png); background-position:top center;
-//   background-repeat:no-repeat;    background-size:cover;
-// Dropping them painted eca.directory's halftone at NATIVE scale over two bands
-// (2026-11-25). The extraction is pinned here; the renderer applies them.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A band image carries its BOX.
+ *
+ * Elementor declares all three beside the URL:
+ *   background-image:url(bg-01.png); background-position:top center;
+ *   background-repeat:no-repeat;    background-size:cover;
+ * Dropping them painted eca.directory's halftone at NATIVE scale over two bands
+ * (2026-11-25). The extraction is pinned here; the renderer applies them.
+ */
 
 import { describe, expect, it } from 'vitest';
 

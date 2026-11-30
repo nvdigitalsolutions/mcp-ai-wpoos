@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// band-carousel-facts.test.ts — a builder slider's slides-per-view.
-//
-// A slider's geometry lives in the vendor's JS options (`items: 5`,
-// `margin: 0`, `responsive: { 834: { items: 2 } }`), so neither the markup nor
-// the sanitized stylesheet knows how many slides are on screen. The shim had to
-// guess, and `flex: 1 1 0` — right for a logo strip — squeezed virtuallyjamaica's
-// seven-slide gallery into seven 129px columns at 1440, where the source shows
-// five at 222px.
-//
-// These tests pin the declarations the renderer emits and the device merge.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A builder slider's slides-per-view.
+ *
+ * A slider's geometry lives in the vendor's JS options (`items: 5`,
+ * `margin: 0`, `responsive: { 834: { items: 2 } }`), so neither the markup nor
+ * the sanitized stylesheet knows how many slides are on screen. The shim had to
+ * guess, and `flex: 1 1 0` — right for a logo strip — squeezed virtuallyjamaica's
+ * seven-slide gallery into seven 129px columns at 1440, where the source shows
+ * five at 222px.
+ *
+ * These tests pin the declarations the renderer emits and the device merge.
+ */
 
 import { describe, expect, it } from 'vitest';
 

@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// gate-e2e.test.ts — a GATED source forged end to end (Proposal 152).
-//
-// The unit suite proves the probe and the CLI prove the exit codes. This gate
-// proves the actual outcome the feature exists for: a source that answers
-// 503 + Retry-After on HTML (and reports itself gated on the bridge route) is
-// analyzed WITH credentials, produces a design block, and scaffolds a project
-// that carries that design — instead of scaffolding the coming-soon page.
-//
-// Hermetic: a child fixture server, no live site, no npm install.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview A GATED source forged end to end (Proposal 152).
+ *
+ * The unit suite proves the probe and the CLI prove the exit codes. This gate
+ * proves the actual outcome the feature exists for: a source that answers
+ * 503 + Retry-After on HTML (and reports itself gated on the bridge route) is
+ * analyzed WITH credentials, produces a design block, and scaffolds a project
+ * that carries that design — instead of scaffolding the coming-soon page.
+ *
+ * Hermetic: a child fixture server, no live site, no npm install.
+ */
 
 import type { AddressInfo } from 'node:net';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// bff.ts — Streamable HTTP mount for nvoos-astro-forge MCP (096 Phase 4; the
-// 095 dual-era pattern). Request pipeline: per-IP rate-limit gate → Host /
-// Origin validation → fail-closed write-tool auth → the SDK handler. Write
-// calls that pass auth are audit-logged (tool name, IP — never credentials).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Streamable HTTP mount for nvoos-astro-forge MCP (096 Phase 4; the 095 dual-era pattern). Request pipeline: per-IP rate-limit gate → Host / Origin validation → fail-closed write-tool auth → the SDK handler. Write calls that pass auth are audit-logged (tool name, IP — never credentials).
+ *
+ *
+ * Exports `ForgeMcpEnv`, `createForgeMcpNodeHandler`.
+ */
 
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { hostHeaderValidation, originValidation, toNodeHandler } from '@modelcontextprotocol/node';

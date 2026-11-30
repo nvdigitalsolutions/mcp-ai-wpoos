@@ -322,3 +322,32 @@ which is right while the CMS lives and fatal once it does not.
   `analyze --geometry` or a re-forge to correct.
 - Do not write this into a locked profile without a plan: `locked` is an
   ownership record, not a "site is finished" flag.
+
+## Refresh the text baseline after editorial work (2026-11-30)
+
+`profile.text` is captured by `analyze --text` from the **live source**. Once a
+materialized site's copy is deliberately rewritten, that baseline records text
+which no longer exists anywhere, and the per-band text gate fails on copy the
+build renders correctly (virtuallysrilanka `#contact`: 5.4 % coverage, all seven
+bands reported failed).
+
+Never fix it by re-analyzing the live URL — that re-imports the copy the site
+moved away from. Re-extract from the document the BUILD renders:
+
+```sh
+# default source: <profile>.content/pages/<frontPage>.html — no network
+node scripts/forge.mjs text sites/<name>.json --dry-run
+node scripts/forge.mjs text sites/<name>.json
+```
+
+- Uses the SAME extractor as `analyze --text` (`textBaselineFromHtml`, ids +
+  anchors), so normalisation cannot drift.
+- Prints per-band `before -> after` and how much of the replaced baseline the
+  new text keeps; `--from <file|url>` overrides the document.
+- Refuses an extraction that yields no band text (replacing a real baseline
+  with an empty one switches the gate off), and refuses to write a profile that
+  is not tab-plain JSON unless `--force` (so a whole-file reformat cannot bury
+  the change). `text.source: 'materialized'` records the provenance.
+- The page-level `text.page` drops header/footer chrome the materialized body
+  excludes. That is expected: chrome is gated by the chrome facts, and the
+  comparison only asks how much of the BASELINE the build carries.

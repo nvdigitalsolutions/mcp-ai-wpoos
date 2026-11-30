@@ -5,9 +5,13 @@
  * Enforces the per-folder `README.md` convention introduced by Phase P7 of the
  * Unix Theory Compliance Enhancement Proposal:
  *
- *   - Every immediate subdirectory of `includes/` (and optionally
- *     `addons/pro/includes/`) that contains at least one PHP file must ship a
- *     `README.md`.
+ *   - Every immediate subdirectory of `includes/`, `addons/pro/includes/`, or
+ *     a package `src/` directory under `lib/` that contains at least one PHP
+ *     file must ship a `README.md`.
+ *   - Folders listed in `.github/folder-readme-baseline.json` for the active
+ *     scope are known debt: a missing README there is counted, not an error.
+ *     A baseline entry whose README now exists is a stale-entry warning, so
+ *     the debt can only shrink.
  *   - That README must include the seven required H2 sections defined by the
  *     canonical template at `.context/templates/folder-readme-template.md`.
  *   - The README must NOT restate naming, security, or PHP-compat rules
@@ -19,14 +23,15 @@
  * Exit codes:
  *   0 — no issues
  *   1 — at least one missing-README error or missing-required-section error
- *   2 — at least one drift warning (only with --strict)
+ *   2 — at least one warning (drift or stale baseline) with --strict
  *
  * Usage:
  *   php bin/check-folder-readmes.php                  # base only, warnings non-fatal
  *   php bin/check-folder-readmes.php --scope=base     # explicit base
  *   php bin/check-folder-readmes.php --scope=pro      # pro only
  *   php bin/check-folder-readmes.php --scope=all      # base + pro
- *   php bin/check-folder-readmes.php --strict         # exit 2 on drift warnings
+ *   php bin/check-folder-readmes.php --scope=lib      # every lib package src
+ *   php bin/check-folder-readmes.php --strict         # exit 2 on warnings
  *   php bin/check-folder-readmes.php --json           # machine-readable output
  *
  * @package WP_MCP_AI
@@ -61,8 +66,12 @@ const REQUIRED_SECTIONS = array(
  * fixtures) where a README is genuinely redundant. Prefer writing the README.
  */
 const EXEMPT_FOLDERS = array(
-	// none yet — every includes/ subfolder should have a README.
+	// Skill data directories — JSON/YAML payloads with no PHP of their own.
+	'bundled-skills',
 );
+
+/** Baseline file, relative to the plugin root. */
+const BASELINE_FILE = '.github/folder-readme-baseline.json';
 
 /**
  * Drift heuristics — phrases that, if present in a folder README, indicate the
@@ -106,18 +115,28 @@ if ( 'pro' === $scope || 'all' === $scope ) {
 		$roots[] = $pro_root;
 	}
 }
+if ( 'lib' === $scope ) {
+	$lib_src_dirs = glob( $plugin_root . '/lib/*/src', GLOB_ONLYDIR );
+	if ( is_array( $lib_src_dirs ) ) {
+		$roots = array_merge( $roots, $lib_src_dirs );
+		sort( $roots );
+	}
+}
 
 /* -------------------------------------------------------------------------- */
 /* Walk and check                                                             */
 /* -------------------------------------------------------------------------- */
 
-$errors   = array();
-$warnings = array();
-$ok_count = 0;
+$errors          = array();
+$warnings        = array();
+$ok_count        = 0;
+$baselined_count = 0;
+$baseline        = load_baseline( $plugin_root, $scope );
 
 foreach ( $roots as $root ) {
 	foreach ( walk_immediate_dirs( $root ) as $dir ) {
-		$rel = relative_path( $plugin_root, $dir );
+		$rel          = relative_path( $plugin_root, $dir );
+		$is_baselined = in_array( $rel, $baseline, true );
 
 		if ( in_array( basename( $dir ), EXEMPT_FOLDERS, true ) ) {
 			continue;
@@ -129,6 +148,10 @@ foreach ( $roots as $root ) {
 
 		$readme = $dir . '/README.md';
 		if ( ! is_file( $readme ) ) {
+			if ( $is_baselined ) {
+				++$baselined_count;
+				continue;
+			}
 			$errors[] = array(
 				'level'  => 'error',
 				'folder' => $rel,
@@ -148,6 +171,16 @@ foreach ( $roots as $root ) {
 				'msg'    => 'README.md exists but could not be read.',
 			);
 			continue;
+		}
+
+		if ( $is_baselined ) {
+			$warnings[] = array(
+				'level'  => 'warning',
+				'folder' => $rel,
+				'code'   => 'stale-baseline',
+				'msg'    => 'README.md now exists but this folder is still listed in ' .
+					BASELINE_FILE . '; remove the baseline entry.',
+			);
 		}
 
 		$missing_sections = find_missing_sections( $content );
@@ -187,6 +220,7 @@ if ( $as_json ) {
 	$payload = array(
 		'scope'      => $scope,
 		'ok'         => $ok_count,
+		'baselined'  => $baselined_count,
 		'errors'     => $errors,
 		'warnings'   => $warnings,
 		'strict'     => $strict,
@@ -194,7 +228,7 @@ if ( $as_json ) {
 	);
 	echo wp_safe_json_encode( $payload ) . "\n";
 } else {
-	render_text_report( $scope, $ok_count, $errors, $warnings );
+	render_text_report( $scope, $ok_count, $baselined_count, $errors, $warnings );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -228,7 +262,7 @@ function parse_cli_args( array $argv ): array {
 	foreach ( $argv as $arg ) {
 		if ( 0 === strpos( $arg, '--scope=' ) ) {
 			$val = substr( $arg, strlen( '--scope=' ) );
-			if ( in_array( $val, array( 'base', 'pro', 'all' ), true ) ) {
+			if ( in_array( $val, array( 'base', 'pro', 'all', 'lib' ), true ) ) {
 				$out['scope'] = $val;
 			}
 		} elseif ( '--strict' === $arg ) {
@@ -236,8 +270,41 @@ function parse_cli_args( array $argv ): array {
 		} elseif ( '--json' === $arg ) {
 			$out['json'] = true;
 		} elseif ( '--help' === $arg || '-h' === $arg ) {
-			echo "Usage: php bin/check-folder-readmes.php [--scope=base|pro|all] [--strict] [--json]\n";
+			echo "Usage: php bin/check-folder-readmes.php [--scope=base|pro|all|lib] [--strict] [--json]\n";
 			exit( 0 );
+		}
+	}
+	return $out;
+}
+
+/**
+ * Load the known-debt allowlist for a scope.
+ *
+ * @param string $plugin_root Absolute plugin root.
+ * @param string $scope       Active scope name.
+ * @return array<int,string> Normalised relative paths.
+ */
+function load_baseline( string $plugin_root, string $scope ): array {
+	$path = $plugin_root . '/' . BASELINE_FILE;
+	if ( ! is_file( $path ) ) {
+		return array();
+	}
+	$raw = file_get_contents( $path );
+	if ( false === $raw ) {
+		return array();
+	}
+	$data = json_decode( $raw, true );
+	if ( JSON_ERROR_NONE !== json_last_error() ) {
+		fwrite( STDERR, 'Warning: could not parse ' . BASELINE_FILE . "; ignoring the baseline.\n" );
+		return array();
+	}
+	if ( ! is_array( $data ) || ! isset( $data[ $scope ] ) || ! is_array( $data[ $scope ] ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( $data[ $scope ] as $entry ) {
+		if ( is_string( $entry ) && '' !== $entry ) {
+			$out[] = str_replace( '\\', '/', $entry );
 		}
 	}
 	return $out;
@@ -385,19 +452,21 @@ function wp_safe_json_encode( $data ): string {
 /**
  * Print a human-readable report to stdout.
  *
- * @param string $scope    Scope name.
- * @param int    $ok_count Number of OK folders.
- * @param array  $errors   List of error records.
- * @param array  $warnings List of warning records.
+ * @param string $scope           Scope name.
+ * @param int    $ok_count        Number of OK folders.
+ * @param int    $baselined_count Number of known-debt folders.
+ * @param array  $errors          List of error records.
+ * @param array  $warnings        List of warning records.
  * @return void
  */
-function render_text_report( string $scope, int $ok_count, array $errors, array $warnings ): void {
+function render_text_report( string $scope, int $ok_count, int $baselined_count, array $errors, array $warnings ): void {
 	echo "NV oOS — Folder README compliance check\n";
 	echo str_repeat( '=', 60 ) . "\n";
-	echo "Scope:    {$scope}\n";
-	echo 'OK:       ' . $ok_count . " folder(s)\n";
-	echo 'Errors:   ' . count( $errors ) . "\n";
-	echo 'Warnings: ' . count( $warnings ) . "\n";
+	echo "Scope:     {$scope}\n";
+	echo 'OK:        ' . $ok_count . " folder(s)\n";
+	echo 'Baselined: ' . $baselined_count . " folder(s)\n";
+	echo 'Errors:    ' . count( $errors ) . "\n";
+	echo 'Warnings:  ' . count( $warnings ) . "\n";
 	echo str_repeat( '=', 60 ) . "\n\n";
 
 	if ( ! empty( $errors ) ) {
@@ -410,7 +479,7 @@ function render_text_report( string $scope, int $ok_count, array $errors, array 
 	}
 
 	if ( ! empty( $warnings ) ) {
-		echo "WARNINGS (drift — link to canonical source instead of restating)\n";
+		echo "WARNINGS (drift or stale baseline)\n";
 		echo str_repeat( '-', 60 ) . "\n";
 		foreach ( $warnings as $warn ) {
 			echo "  [{$warn['code']}] {$warn['folder']}\n";

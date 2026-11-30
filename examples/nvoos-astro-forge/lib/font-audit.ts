@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// font-audit.ts — did the icon fonts actually ship and render?
-//
-// The localizer can drop a font family without failing the build (Proposal 140,
-// 2026-11-15: one 404'd ttf removed virtuallyjamaica's et-line face and every
-// icon became a blank box while every existing gate passed). Two checks close
-// that hole:
-//
-//   1. REPORT — `media-localize.json` now records every family whose last face
-//      was pruned, plus whether a built glyph class still uses it. Pure and
-//      browser-free, so it runs in `verify --minimal`.
-//   2. RENDER — a browser loads the built page and asks `document.fonts` for
-//      each icon family. The report cannot prove the font FILE is valid or
-//      that the face survived a rewrite; this can. Browser-backed, so it joins
-//      the other Playwright gates and degrades to `skip` without Chromium.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Did the icon fonts actually ship and render?
+ *
+ * The localizer can drop a font family without failing the build (Proposal 140,
+ * 2026-11-15: one 404'd ttf removed virtuallyjamaica's et-line face and every
+ * icon became a blank box while every existing gate passed). Two checks close
+ * that hole:
+ *
+ *   1. REPORT — `media-localize.json` now records every family whose last face
+ *      was pruned, plus whether a built glyph class still uses it. Pure and
+ *      browser-free, so it runs in `verify --minimal`.
+ *   2. RENDER — a browser loads the built page and asks `document.fonts` for
+ *      each icon family. The report cannot prove the font FILE is valid or
+ *      that the face survived a rewrite; this can. Browser-backed, so it joins
+ *      the other Playwright gates and degrades to `skip` without Chromium.
+ */
 
 /** One family the localizer could not ship (from the media-localize report). */
 export interface DroppedFontFamily {

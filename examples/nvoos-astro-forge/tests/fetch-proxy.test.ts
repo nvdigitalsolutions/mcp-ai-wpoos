@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// fetch-proxy.test.ts — the build-time proxy seam: no-op when unset,
-// ProxyAgent when set, fail-closed on misconfiguration.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The build-time proxy seam: no-op when unset, ProxyAgent when set, fail-closed on misconfiguration.
+ */
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { getGlobalDispatcher, ProxyAgent, setGlobalDispatcher } from 'undici';

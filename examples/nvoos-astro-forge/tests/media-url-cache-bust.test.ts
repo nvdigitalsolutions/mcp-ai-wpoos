@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// media-url-cache-bust.test.ts — the proxied media path, EXECUTED.
-//
-// `template-chrome-media.test.ts` pins the source text; this runs the real
-// function against a manifest, because the shape it returns is a cache key.
-// `/media/<uploads path>` is the CMS's own path, not content-hashed, so a CDN
-// keeps it for as long as the CMS says — often a year. Without a per-build
-// stamp, a corrected response never reaches a visitor that cached the broken
-// one (eca, 2026-11-26: the fixed logo stayed a 0-byte edge HIT with a year
-// left to run, on a shared zone that is not ours to purge).
-//
-// The template cannot be imported in-process — `src/lib/media.ts` resolves
-// `../../nvoos.json` — so each case runs in a throwaway project.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The proxied media path, EXECUTED.
+ *
+ * `template-chrome-media.test.ts` pins the source text; this runs the real
+ * function against a manifest, because the shape it returns is a cache key.
+ * `/media/<uploads path>` is the CMS's own path, not content-hashed, so a CDN
+ * keeps it for as long as the CMS says — often a year. Without a per-build
+ * stamp, a corrected response never reaches a visitor that cached the broken
+ * one (eca, 2026-11-26: the fixed logo stayed a 0-byte edge HIT with a year
+ * left to run, on a shared zone that is not ours to purge).
+ *
+ * The template cannot be imported in-process — `src/lib/media.ts` resolves
+ * `../../nvoos.json` — so each case runs in a throwaway project.
+ */
 
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';

@@ -1,0 +1,98 @@
+# Weekly content pass for every forged site (Proposal 172 Phase 4b).
+#
+# Advisory by design: copy quality is editorial, so this never fails a build and
+# never blocks a deploy. It exists to catch DRIFT — a page that quietly grew to
+# 40-word sentences, lost its CTA, or shipped a 200-character meta description.
+#
+# No Playwright: `content-review --from-html` extracts from the SERVED HTML, and
+# a forged site is statically built, so the served HTML is the page. That keeps
+# this job cheap enough to run weekly and portable enough to run anywhere.
+name: Forge content review
+
+on:
+  schedule:
+    # Mondays 06:00 UTC — a weekly editorial check, deliberately off the deploy path.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Weekly content pass
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: examples/nvoos-astro-forge
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: examples/nvoos-astro-forge/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Review every live site
+        shell: bash
+        run: |
+          set -u
+          out="$RUNNER_TEMP/forge-content"
+          mkdir -p "$out"
+          shopt -s nullglob
+
+          for profile in sites/*.json; do
+            name="$(basename "$profile" .json)"
+            origin="$(node -e "const p=require('./$profile');process.stdout.write(((p.deploy&&p.deploy.publicOrigin)||p.url||'').replace(/\/+\$/,''))")"
+
+            if [ -z "$origin" ]; then
+              echo "::warning title=Forge content::$name has no url — skipped"
+              continue
+            fi
+
+            if ! curl -sfL --max-time 30 --retry 2 "$origin/" -o "$out/$name.html"; then
+              echo "::warning title=Forge content::$name — $origin did not answer; skipped"
+              continue
+            fi
+
+            # Advisory: `|| true` keeps one unreachable or noisy site from
+            # hiding the rest of the fleet's report.
+            node scripts/forge.mjs content-review "sites/$name.json" \
+              --from-html "$out/$name.html" 2>&1 | tee "$out/$name.txt" || true
+
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              {
+                echo "### Content — $name"
+                echo ""
+                echo "\`$origin\`"
+                echo '```'
+                cat "$out/$name.txt" 2>/dev/null || true
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      - name: Upload the weekly reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-content-review
+          path: ${{ runner.temp }}/forge-content
+          retention-days: 30
+          if-no-files-found: warn
+
+      # The LLM half is opt-in and needs a local runtime, which a hosted runner
+      # does not have. Documented here so the next operator does not think it is
+      # missing by accident:
+      #
+      #   node scripts/forge.mjs content-review sites/<name>.json \
+      #     --from-html report.html --llm --model llama3.1:8b
+      #
+      # Run that locally (Ollama :11434 / LM Studio :1234) when an editorial
+      # read is wanted; its notes are advisory and never change an exit code
+      # unless --strict-llm is passed.

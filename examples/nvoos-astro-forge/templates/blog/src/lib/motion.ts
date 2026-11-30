@@ -1,29 +1,29 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// motion.ts — piece-level parallax CSS (Proposal 121 + the element pass).
-//
-// The analyzer records the SOURCE's moving pieces (Phlox `aux-parallax-piece`
-// depth/origin/off, Elementor motion_fx direction/speed/range/devices). This
-// module turns those facts into a scoped rule per rebuilt media carrier. It is
-// pure and deterministic: no DOM, no timestamps, no source markup.
-//
-// The motion itself stays CSS-native (`scroll(root)` + `translate`), so it runs
-// off the main thread and is gated by `@supports` + `prefers-reduced-motion` in
-// global.css. The source algorithm being mirrored (AvertaParallaxBox):
-//
-//   sign   = depth < 0 ? +1 : -1          // negative depth renders DOWN
-//   value  = origin === 'bottom' ? max(0, spaceFromBot * |depth|)
-//          : origin === 'top'    ? min(0, spaceFromTop * |depth|)
-//          :                        spaceFromMid * |depth|
-//   transform = translateY(value * sign)
-//
-// so `bottom` travels 0 → +range, `top` travels 0 → -range, and `middle`
-// travels -range → +range (before the depth sign is applied).
-//
-// Elementor's `direction: negative` ALSO renders a positive translateY (measured
-// live on the jayainc about collage: depth -0.1 + direction negative →
-// translateY(+81.44px), depth +0.1 → translateY(-81.44px)).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Piece-level parallax CSS (Proposal 121 + the element pass).
+ *
+ * The analyzer records the SOURCE's moving pieces (Phlox `aux-parallax-piece`
+ * depth/origin/off, Elementor motion_fx direction/speed/range/devices). This
+ * module turns those facts into a scoped rule per rebuilt media carrier. It is
+ * pure and deterministic: no DOM, no timestamps, no source markup.
+ *
+ * The motion itself stays CSS-native (`scroll(root)` + `translate`), so it runs
+ * off the main thread and is gated by `@supports` + `prefers-reduced-motion` in
+ * global.css. The source algorithm being mirrored (AvertaParallaxBox):
+ *
+ *   sign   = depth < 0 ? +1 : -1          // negative depth renders DOWN
+ *   value  = origin === 'bottom' ? max(0, spaceFromBot * |depth|)
+ *          : origin === 'top'    ? min(0, spaceFromTop * |depth|)
+ *          :                        spaceFromMid * |depth|
+ *   transform = translateY(value * sign)
+ *
+ * so `bottom` travels 0 → +range, `top` travels 0 → -range, and `middle`
+ * travels -range → +range (before the depth sign is applied).
+ *
+ * Elementor's `direction: negative` ALSO renders a positive translateY (measured
+ * live on the jayainc about collage: depth -0.1 + direction negative →
+ * translateY(+81.44px), depth +0.1 → translateY(-81.44px)).
+ */
 
 import type { ParallaxPiece, ScrollBehaviorEntry } from './behaviors.generated.ts';
 

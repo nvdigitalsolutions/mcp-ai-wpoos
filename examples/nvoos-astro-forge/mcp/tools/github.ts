@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// github.ts — publish tool slice (096 §3.3): private-by-default repo create,
-// source commit/push, and a redacted status view. Tokens come from
-// GITHUB_TOKEN or the vault entry `github` — per invocation, never echoed.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Publish tool slice (096 §3.3): private-by-default repo create, source commit/push, and a redacted status view. Tokens come from GITHUB_TOKEN or the vault entry `github` — per invocation, never echoed.
+ *
+ *
+ * Exports `GITHUB_TOOLS`.
+ */
 
 import { z } from 'zod/v4';
 

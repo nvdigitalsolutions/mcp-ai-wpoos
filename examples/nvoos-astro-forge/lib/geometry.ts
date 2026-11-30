@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// geometry.ts — rendered box geometry, measured instead of inferred.
-//
-// `scoreParity` compares the design LANGUAGE (roles, scale, spacing); it cannot
-// see that a card renders 903px tall because a width/height attribute beat
-// `aspect-ratio`, or that a band pulls 170px on desktop where the source is
-// flush. Both shipped. This module measures the boxes in a real browser and
-// diffs build against source (Proposal 114 §3.6, the `--baselines` stub).
-//
-// Deliberate scope, per the visual-regression practice of comparing geometry
-// rather than pixels: box metrics are stable across machines and fonts where
-// pixel diffs are not, so no threshold tuning or Docker font pinning is needed.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Rendered box geometry, measured instead of inferred.
+ *
+ * `scoreParity` compares the design LANGUAGE (roles, scale, spacing); it cannot
+ * see that a card renders 903px tall because a width/height attribute beat
+ * `aspect-ratio`, or that a band pulls 170px on desktop where the source is
+ * flush. Both shipped. This module measures the boxes in a real browser and
+ * diffs build against source (Proposal 114 §3.6, the `--baselines` stub).
+ *
+ * Deliberate scope, per the visual-regression practice of comparing geometry
+ * rather than pixels: box metrics are stable across machines and fonts where
+ * pixel diffs are not, so no threshold tuning or Docker font pinning is needed.
+ */
 
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';

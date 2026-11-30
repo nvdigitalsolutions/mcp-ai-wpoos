@@ -1,9 +1,11 @@
 ---
 // SPDX-License-Identifier: MIT
-// Listing page for a NON-CORE collection (a WordPress CPT such as `portfolio`).
-//
-// Additive: only a profile that declares an extra collection generates a route
-// that renders this component.
+/**
+ * @fileoverview Listing page for a NON-CORE collection (a WordPress CPT such as `portfolio`).
+ *
+ * Additive: only a profile that declares an extra collection generates a route
+ * that renders this component.
+ */
 import Base from '../layouts/Base.astro';
 import manifest from '../../nvoos.json';
 import { getCollection } from 'astro:content';

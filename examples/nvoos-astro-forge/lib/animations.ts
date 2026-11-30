@@ -1,34 +1,34 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// animations.ts — the source's animated-effect inventory (2026-11-12).
-//
-// The 121 pass covers the scroll behaviours a builder declares in classes /
-// motion JSON (reveal, parallax, sticky). It cannot see everything else a site
-// animates: CSS `@keyframes`, transitions, script-driven Web Animations,
-// GSAP/Lottie/Swiper-style runtimes, autoplaying video, SMIL.
-//
-// This module is the deterministic inventory:
-//   - static: `@keyframes` blocks + library/markup signatures from the HTML/CSS
-//     the analyzer already fetched;
-//   - measured: `document.getAnimations()` in a real browser at rest and after
-//     scrolling (IntersectionObserver-triggered classes), which is the only
-//     standards-based way to see CSS *and* script-driven Web Animations;
-//   - rebuild: finite CSS keyframes on a band/media target are re-emitted as
-//     scoped CSS. Infinite motion is NOT auto-rebuilt (WCAG 2.2.2 needs a
-//     pause/stop control); JS runtimes are never vendored.
-//
-// Industry anchors:
-//   - `document.getAnimations()` / `Animation.effect.getKeyframes()` —
-//     <https://developer.mozilla.org/en-US/docs/Web/API/Document/getAnimations>,
-//     <https://developer.mozilla.org/en-US/docs/Web/API/KeyframeEffect/getKeyframes>
-//   - `prefers-reduced-motion` — <https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion>
-//   - WCAG 2.2.2 Pause, Stop, Hide —
-//     <https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html>
-//   - CSS scroll-driven animations (the timeline longhand rule) —
-//     <https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_scroll-driven_animations>
-//
-// Node type-stripping safe: no enums, no namespaces, no parameter properties.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The source's animated-effect inventory (2026-11-12).
+ *
+ * The 121 pass covers the scroll behaviours a builder declares in classes /
+ * motion JSON (reveal, parallax, sticky). It cannot see everything else a site
+ * animates: CSS `@keyframes`, transitions, script-driven Web Animations,
+ * GSAP/Lottie/Swiper-style runtimes, autoplaying video, SMIL.
+ *
+ * This module is the deterministic inventory:
+ *   - static: `@keyframes` blocks + library/markup signatures from the HTML/CSS
+ *     the analyzer already fetched;
+ *   - measured: `document.getAnimations()` in a real browser at rest and after
+ *     scrolling (IntersectionObserver-triggered classes), which is the only
+ *     standards-based way to see CSS *and* script-driven Web Animations;
+ *   - rebuild: finite CSS keyframes on a band/media target are re-emitted as
+ *     scoped CSS. Infinite motion is NOT auto-rebuilt (WCAG 2.2.2 needs a
+ *     pause/stop control); JS runtimes are never vendored.
+ *
+ * Industry anchors:
+ *   - `document.getAnimations()` / `Animation.effect.getKeyframes()` —
+ *     <https://developer.mozilla.org/en-US/docs/Web/API/Document/getAnimations>,
+ *     <https://developer.mozilla.org/en-US/docs/Web/API/KeyframeEffect/getKeyframes>
+ *   - `prefers-reduced-motion` — <https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion>
+ *   - WCAG 2.2.2 Pause, Stop, Hide —
+ *     <https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html>
+ *   - CSS scroll-driven animations (the timeline longhand rule) —
+ *     <https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_scroll-driven_animations>
+ *
+ * Node type-stripping safe: no enums, no namespaces, no parameter properties.
+ */
 
 import { generate, parse, walk } from 'css-tree';
 
