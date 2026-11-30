@@ -771,3 +771,39 @@ describe( 'the artifact owns every page URL', () => {
 		}
 	} );
 } );
+
+describe( 'the filter rail on a phone', () => {
+	const generated = ecaRouteFiles( {
+		url: 'https://school.test',
+		collections: [],
+		eca: { basePath: '/activities', schoolName: 'Test School' },
+	} );
+	const css = generated.find( ( file ) => file.path === 'src/styles/eca.css' )?.content ?? '';
+	const catalogue = generated.find( ( file ) => file.path === 'src/components/eca/Catalogue.astro' )?.content ?? '';
+
+	it( 'is sticky only in the two-column layout', () => {
+		// In the single-column mobile layout a sticky rail pinned itself over the
+		// cards — the "sticky header" bug on /activities/ was the rail, not the
+		// site header (2026-11-30).
+		expect( css ).toContain( '.eca-rail { display: grid; gap: var(--forge-space); }' );
+		expect( css ).not.toContain( '.eca-rail { display: grid; gap: var(--forge-space); position: sticky' );
+		expect( css ).toMatch( /@media \(min-width: 60rem\) \{\s*\n?\s*\.eca-rail \{ position: sticky/ );
+	} );
+
+	it( 'offers a disclosure that ships hidden, so no-JS visitors never see a dead control', () => {
+		expect( catalogue ).toContain( 'data-eca-rail-toggle' );
+		expect( catalogue ).toContain( 'aria-controls="eca-rail"' );
+		expect( catalogue ).toContain( 'aria-expanded="false"' );
+		expect( catalogue ).toContain( 'data-eca-rail-count' );
+		// The island reveals it and starts the rail collapsed below the breakpoint.
+		expect( catalogue ).toContain( 'toggle.hidden = false' );
+		expect( catalogue ).toContain( "rail.dataset.collapsed = 'true'" );
+		// Escape closes and returns focus.
+		expect( catalogue ).toContain( "event.key === 'Escape'" );
+	} );
+
+	it( 'shows the active-filter count while collapsed', () => {
+		expect( catalogue ).toContain( 'activeFilters' );
+		expect( catalogue ).toContain( 'badge.hidden = activeFilters === 0' );
+	} );
+} );
