@@ -61,6 +61,7 @@
     {
       "name": "ts:packages",
       "paths": ["packages/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}"],
+      "exclude_paths": ["packages/nvoos-mcp-bridge/**"],
       "manifest": "package.json",
       "fallback": "MIT"
     },
