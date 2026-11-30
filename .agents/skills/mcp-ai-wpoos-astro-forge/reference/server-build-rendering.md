@@ -40,6 +40,43 @@ Regression guard: `tests/eca-scaffold.test.ts` asserts that every emitted
 `src/pages` file mentioning `getStaticPaths` also declares
 `export const prerender = true`.
 
+## The pages with no `getStaticPaths` slipped through
+
+The guard above only covered dynamic routes. The **hand-designed** pages
+(`about-us`, `contact-us`) are plain pages with no `getStaticPaths`, so they
+declared nothing and were rendered on demand — and an on-demand route writes
+**no file** into `dist/client`.
+
+The consequence is worse than a slow page: the artifact carries no file at that
+path, so the URL is not owned by the build. A prerendered HTML file left on the
+app's disk by an **earlier** build keeps being served, and the new code looks
+like it never shipped. On 2026-11-30 `/about-us/` and `/contact-us/` still served
+the old CMS rebuild (`ds-hero-split`, `ds-card`, stock photography) hours after
+the designed pages merged and deployed:
+
+```sh
+# the deployed artifact had only the server chunk — no HTML anywhere
+dist/server/chunks/about-us_D9lvvBY-.mjs
+# dist/client/about-us/index.html  ->  absent
+```
+
+Every symptom pointed elsewhere first — a response cache (busted: identical
+bytes with `?cb=`) and the CMS proxying the path (busted: `cms.eca.directory`
+has no `ds-` markup). The rule that explains it is simpler:
+
+> **A route that does not prerender does not own its URL.** If the build cannot
+> produce a file, the oldest file at that path wins.
+
+`ecaRouteFiles()` now prerenders **every** `.astro` it emits, through an
+idempotent `withPrerender()`. A future route that genuinely needs to be on
+demand opts out in that map — never by forgetting to declare it. The rule to
+remember when adding a page to *any* preset: **you are not choosing a render
+strategy, you are choosing whether the artifact can replace the file that is
+already there.**
+
+Prerendering also feeds the sitemap, Pagefind and the page-structure gate, which
+only see prerendered documents.
+
 ## Why nobody noticed for a week
 
 1. **The publication gate answers 200.** Anonymous requests to a

@@ -68,7 +68,7 @@ export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 	const excludedPages = new Set( pageCollection?.exclude ?? [] );
 	const handPages = handSlugs.every( ( needed ) => excludedPages.has( needed ) );
 
-	return [
+	const files: ForgeFile[] = [
 		{ path: 'src/lib/eca-site.ts', content: siteLib( slug ) },
 		{ path: 'src/styles/eca.css', content: ECA_CSS },
 		{ path: 'src/components/eca/ActivityCard.astro', content: activityCard() },
@@ -102,6 +102,45 @@ export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		{ path: 'src/pages/terms/index.astro', content: termsPage() },
 		{ path: 'src/pages/feeds/[slug].ics.ts', content: icsEndpoint( taxonomyBase ) },
 	];
+
+	// Every ECA page is static-by-nature, so every one of them is prerendered.
+	// Under `output: 'server'` a route without `prerender` is rendered on
+	// demand, and an on-demand route writes no HTML into `dist/client` — the
+	// artifact never owns the URL, so a file left on disk by an earlier build
+	// keeps winning. That is exactly how `/about-us/` and `/contact-us/` kept
+	// serving the old CMS rebuild after the designed pages shipped
+	// (2026-11-30): the designed route existed as a server chunk, while the
+	// stale prerendered HTML was still the only file at that path.
+	//
+	// Prerendering also lets the sitemap, Pagefind and the page-structure gate
+	// see these pages. A future route that genuinely needs to be on demand
+	// opts out here, explicitly — never by forgetting to declare it.
+	return files.map( ( file ) =>
+		file.path.endsWith( '.astro' ) ? { ...file, content: withPrerender( file.content ) } : file
+	);
+}
+
+/**
+ * Add `export const prerender = true;` to a generated Astro page's frontmatter.
+ *
+ * Idempotent: a page that already declares `prerender` is returned unchanged,
+ * as is a file with no frontmatter fence (an endpoint or a plain module).
+ */
+function withPrerender( source: string ): string {
+	const lines = source.split( '\n' );
+	const fence = lines.findIndex( ( line ) => line.trim() === '---' );
+	if ( fence === -1 ) {
+		return source;
+	}
+	const close = lines.findIndex( ( line, index ) => index > fence && line.trim() === '---' );
+	if ( close === -1 ) {
+		return source;
+	}
+	if ( lines.slice( 0, close ).some( ( line ) => line.trim().startsWith( 'export const prerender' ) ) ) {
+		return source;
+	}
+	lines.splice( fence + 1, 0, 'export const prerender = true;' );
+	return lines.join( '\n' );
 }
 
 // ---------------------------------------------------------------------------
