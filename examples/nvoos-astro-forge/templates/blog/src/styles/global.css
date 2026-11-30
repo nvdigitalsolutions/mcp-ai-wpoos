@@ -3804,6 +3804,12 @@ body:has(.motion-toggle input:checked) .design-sections [data-section-id] * {
 	align-items: center;
 	justify-content: space-between;
 	gap: 1.5rem;
+	/* The row sits between the footer's widget columns and its copyright bar.
+	 * The subfooter's own padding is outside the row, so with no vertical
+	 * padding here the social badges and the brand mark butt against both
+	 * neighbours (measured on the eca.directory hand-deploy, 2026-11-30). A
+	 * site that measured different gaps overrides the token. */
+	padding-block: var(--forge-footer-brand-space, 1rem);
 }
 
 /* Inside the row the stacks' own bottom margins would break the centring. */
