@@ -55,6 +55,44 @@ class Test_Pro_Schedule_Manager extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Assistant runs get a finite default budget so the host does not kill the
+	 * worker without a terminal run record.
+	 */
+	public function test_assistant_run_gets_a_default_dispatch_timeout() {
+		$method = new ReflectionMethod( WP_MCP_AI_Pro_Schedule_Manager::class, 'get_dispatch_timeout' );
+		$method->setAccessible( true );
+
+		$this->assertSame(
+			WP_MCP_AI_Pro_Schedule_Manager::RUN_STALE_AFTER,
+			$method->invoke( null, array(), WP_MCP_AI_Pro_Schedule_Manager::TYPE_ASSISTANT_RUN )
+		);
+		$this->assertSame( 0, $method->invoke( null, array(), WP_MCP_AI_Pro_Schedule_Manager::TYPE_TASK ) );
+		$this->assertSame(
+			120,
+			$method->invoke( null, array( 'timeout' => 120 ), WP_MCP_AI_Pro_Schedule_Manager::TYPE_ASSISTANT_RUN )
+		);
+	}
+
+	/**
+	 * Sites can raise or disable the assistant-run default.
+	 */
+	public function test_assistant_run_timeout_is_filterable() {
+		$method = new ReflectionMethod( WP_MCP_AI_Pro_Schedule_Manager::class, 'get_dispatch_timeout' );
+		$method->setAccessible( true );
+
+		$filter = static function () {
+			return 1800;
+		};
+		add_filter( 'wp_mcp_ai_pro_schedule_assistant_run_timeout', $filter );
+
+		$value = $method->invoke( null, array(), WP_MCP_AI_Pro_Schedule_Manager::TYPE_ASSISTANT_RUN );
+
+		remove_filter( 'wp_mcp_ai_pro_schedule_assistant_run_timeout', $filter );
+
+		$this->assertSame( 1800, $value );
+	}
+
+	/**
 	 * Workflow digests enrich item titles with budget, contract type, and
 	 * recency so delivered reports show decision-driving job details instead
 	 * of bare titles.
@@ -758,7 +796,7 @@ class Test_Pro_Schedule_Manager extends WP_UnitTestCase {
 					array(
 						'tool_slug' => 'search_upwork_jobs',
 						'arguments' => array(
-							'query' => 'wordpress developer',
+							'query' => 'WordPress developer',
 							'sort'  => 'recency',
 							'limit' => 20,
 						),
@@ -774,7 +812,7 @@ class Test_Pro_Schedule_Manager extends WP_UnitTestCase {
 		$schedule = WP_MCP_AI_Pro_Schedule_Manager::get_schedule( $id );
 		$this->assertCount( 1, $schedule['workflow_steps'] );
 		$this->assertSame( 'search_upwork_jobs', $schedule['workflow_steps'][0]['tool_slug'] );
-		$this->assertSame( 'wordpress developer', $schedule['workflow_steps'][0]['arguments']['query'] );
+		$this->assertSame( 'WordPress developer', $schedule['workflow_steps'][0]['arguments']['query'] );
 		$this->assertSame( 'Search for matching jobs bold', $schedule['workflow_steps'][0]['label'] );
 	}
 

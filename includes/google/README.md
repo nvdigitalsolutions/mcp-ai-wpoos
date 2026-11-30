@@ -28,6 +28,7 @@ This folder exists specifically to stop a pre-existing duplication problem: the 
 | `WP_MCP_AI_Google_Classroom_Client` | `class-wp-mcp-ai-google-classroom-client.php` | Classroom tools in `addons/pro/includes/tools/eca-management/`, `WP_MCP_AI_Google_Classroom_Push`, the Pro Classroom sync engine |
 | `WP_MCP_AI_Google_Classroom_Credentials` | `class-wp-mcp-ai-google-classroom-credentials.php` | every Classroom consumer |
 | `WP_MCP_AI_Google_Classroom_Push` | `class-wp-mcp-ai-google-classroom-push.php` | the Pub/Sub webhook REST route, daily registration renewal cron, the Pro Classroom sync engine |
+| `WP_MCP_AI_Gmail_Search_Query` | `class-wp-mcp-ai-gmail-search-query.php` | base `search_gmail` and the Pro `search_gmail` tool |
 
 ## Inputs / Outputs / Neighbors
 
@@ -48,6 +49,7 @@ This folder exists specifically to stop a pre-existing duplication problem: the 
 - **Never assume requested scopes were granted.** Granular consent lets users approve a subset. Persist the token response's `scope` field and gate on `WP_MCP_AI_Google_Calendar_Credentials::require_scope()`.
 - **Branch on `error.errors[0].reason`, never on a bare `410`.** `fullSyncRequired` / `updatedMinTooLongAgo` mean "wipe and resync"; `deleted` on a DELETE is a *success*. The client already encodes this — use `WP_MCP_AI_Google_Calendar_Client::is_full_sync_required()`.
 - **Build sync parameters with `build_sync_params()`.** Eight `events.list` parameters (`timeMin`, `timeMax`, `updatedMin`, `q`, `orderBy`, `iCalUID`, and both extended-property filters) are legal on a full sync but return `400` with `syncToken`.
+- **`WP_MCP_AI_Gmail_Search_Query` is the only place Gmail noise-suppression clauses may be written.** The base and Pro `search_gmail` tools both delegate to `WP_MCP_AI_Gmail_Search_Query::apply()` so the default (`standard`), strict and opt-out (`off`) profiles cannot drift. A positive `category:` operator or a `CATEGORY_*` label id is explicit caller intent and must keep disabling the matching exclusion. The site default is filterable through `wp_mcp_ai_search_gmail_default_noise_filter`. The `lib/core` port mirrors this logic in `SearchGmailTool` because the core package cannot depend on WordPress classes — keep the two in sync when changing the profiles.
 - **Tools consuming this folder must return the canonical envelope** (success array or `WP_Error`, never `array( 'success' => false )`) per the Unix Theory P0–P6 rule in [`CLAUDE.md`](../../CLAUDE.md).
 - Secrets (`client_secret`, `refresh_token`) must never be passed through a text sanitiser on input, because that corrupts them, and must be listed in `get_sensitive_fields()` so the admin UI masks them. See [`.context/security-checklist.md`](../../.context/security-checklist.md) for the canonical input/output rules.
 

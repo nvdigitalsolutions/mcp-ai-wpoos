@@ -530,9 +530,12 @@ class WP_MCP_AI_Pro_Gmail_Client {
 			'labels'          => isset( $payload['labelIds'] ) && is_array( $payload['labelIds'] ) ? array_values( array_map( 'strval', $payload['labelIds'] ) ) : array(),
 			'subject'         => (string) self::find_header_value( $headers, 'Subject' ),
 			'from'            => (string) self::find_header_value( $headers, 'From' ),
+			'from_domain'     => self::extract_domain( self::find_header_value( $headers, 'From' ) ),
 			'to'              => (string) self::find_header_value( $headers, 'To' ),
+			'delivered_to'    => (string) self::find_header_value( $headers, 'Delivered-To' ),
 			'date'            => (string) self::find_header_value( $headers, 'Date' ),
 			'timestamp'       => self::get_timestamp( $payload ),
+			'snippet'         => isset( $payload['snippet'] ) ? (string) $payload['snippet'] : '',
 			'body_format'     => $format,
 			'body'            => $cut['text'],
 			'body_source'     => $status,
@@ -845,6 +848,26 @@ class WP_MCP_AI_Pro_Gmail_Client {
 	}
 
 	/**
+	 * Collect attachment MIME types from a message payload.
+	 *
+	 * Mirrors get_attachment_names(): a part with a filename and a mimeType is
+	 * an attachment. Metadata-format payloads omit attachmentId, so this is the
+	 * cheap way to tell a caller what kind of decode a thread will need without
+	 * downloading anything.
+	 *
+	 * @param array $payload Raw Gmail message payload.
+	 * @return array<string> Unique attachment MIME types.
+	 */
+	public static function get_attachment_types( $payload ) {
+		$types = array();
+		$root  = isset( $payload['payload'] ) && is_array( $payload['payload'] ) ? $payload['payload'] : array();
+
+		self::collect_attachment_types( $root, $types );
+
+		return array_values( array_unique( $types ) );
+	}
+
+	/**
 	 * Collect fetchable attachment descriptors from a message payload.
 	 *
 	 * Unlike get_attachment_names(), this also captures the attachmentId and
@@ -884,6 +907,29 @@ class WP_MCP_AI_Pro_Gmail_Client {
 		if ( ! empty( $part['parts'] ) && is_array( $part['parts'] ) ) {
 			foreach ( $part['parts'] as $child ) {
 				self::collect_attachment_names( $child, $names );
+			}
+		}
+	}
+
+	/**
+	 * Recursively walk a MIME part tree collecting attachment MIME types.
+	 *
+	 * @param array $part  MIME part.
+	 * @param array $types Accumulator for MIME types.
+	 * @return void
+	 */
+	private static function collect_attachment_types( $part, &$types ) {
+		if ( ! is_array( $part ) ) {
+			return;
+		}
+
+		if ( ! empty( $part['filename'] ) && is_string( $part['filename'] ) && ! empty( $part['mimeType'] ) ) {
+			$types[] = (string) $part['mimeType'];
+		}
+
+		if ( ! empty( $part['parts'] ) && is_array( $part['parts'] ) ) {
+			foreach ( $part['parts'] as $child ) {
+				self::collect_attachment_types( $child, $types );
 			}
 		}
 	}
@@ -1230,6 +1276,26 @@ class WP_MCP_AI_Pro_Gmail_Client {
 		}
 
 		return (int) floor( absint( $payload['internalDate'] ) / 1000 );
+	}
+
+	/**
+	 * Extract the sender domain from a From header value.
+	 *
+	 * @param string $value From header value.
+	 * @return string Lower-case domain, or '' when none can be parsed.
+	 */
+	public static function extract_domain( $value ) {
+		$value = trim( (string) $value );
+
+		if ( '' === $value ) {
+			return '';
+		}
+
+		if ( preg_match( '/@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/', $value, $match ) ) {
+			return strtolower( rtrim( $match[1], '.' ) );
+		}
+
+		return '';
 	}
 
 	/**

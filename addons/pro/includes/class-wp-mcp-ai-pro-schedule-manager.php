@@ -1678,6 +1678,39 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		// -------------------------------------------------------------------------
 
 		/**
+		 * Resolve the execution timeout for one dispatch.
+		 *
+		 * A scheduled assistant run executes a whole agentic loop inside this
+		 * worker, unlike chat where each iteration is its own request. When the
+		 * schedule carries no timeout (the default), nothing calls
+		 * set_time_limit() and the host's max_execution_time can kill the worker
+		 * mid-loop, leaving the run "running" until the stale-run reaper marks it
+		 * timed out. Give assistant runs the reaper's budget by default so the
+		 * limit is raised explicitly and the post-run check reports a real
+		 * timeout instead of a silently killed worker.
+		 *
+		 * @since 1.2.27
+		 *
+		 * @param array  $schedule      Schedule record.
+		 * @param string $schedule_type Resolved schedule type.
+		 * @return int Timeout in seconds; 0 means no limit.
+		 */
+		protected static function get_dispatch_timeout( array $schedule, $schedule_type ) {
+			$timeout = isset( $schedule['timeout'] ) ? (int) $schedule['timeout'] : 0;
+
+			if ( 0 === $timeout && self::TYPE_ASSISTANT_RUN === $schedule_type ) {
+				$timeout = (int) apply_filters(
+					'wp_mcp_ai_pro_schedule_assistant_run_timeout',
+					self::RUN_STALE_AFTER,
+					$schedule,
+					$schedule_type
+				);
+			}
+
+			return max( 0, $timeout );
+		}
+
+		/**
 		 * Central dispatcher called by WP cron and by the background queue.
 		 *
 		 * Routes to the correct execution method based on schedule_type:
@@ -1749,7 +1782,8 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			// Note: set_time_limit() may be disabled on shared hosting environments.
 			// As a fallback, the duration is also checked post-execution and the run is
 			// marked as failed if it exceeded the timeout (best-effort enforcement).
-			$timeout = isset( $schedule['timeout'] ) ? (int) $schedule['timeout'] : 0;
+			$timeout               = self::get_dispatch_timeout( $schedule, $schedule_type );
+			$action_log['timeout'] = $timeout;
 			if ( $timeout > 0 ) {
 				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- set_time_limit may be disabled on some hosts.
 				@set_time_limit( $timeout );

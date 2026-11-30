@@ -716,6 +716,7 @@ final class ToolCapabilityFlagCatalogue
         'get_gdacs_events' => array('external-api', 'read-only', 'requires-capability'),
         'get_gmail_message' => array('external-api', 'network-dependent', 'pii-data', 'pro', 'read-only', 'requires-capability'),
         'get_gmail_thread' => array('external-api', 'network-dependent', 'pii-data', 'pro', 'read-only', 'requires-capability'),
+        'get_gmail_threads' => array('external-api', 'network-dependent', 'pii-data', 'pro', 'read-only', 'requires-capability'),
         'get_google_business_insights' => array('local-only', 'pro', 'read-only', 'requires-capability'),
         'get_google_chat_messages' => array('external-api', 'network-dependent', 'pro', 'read-only', 'requires-capability'),
         'get_google_chat_spaces' => array('external-api', 'network-dependent', 'pro', 'read-only', 'requires-capability'),
