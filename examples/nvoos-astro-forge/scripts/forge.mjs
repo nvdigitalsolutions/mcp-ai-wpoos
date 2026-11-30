@@ -6131,6 +6131,107 @@ program
 	} );
 
 program
+	.command( 'text' )
+	.description( "refresh a site's per-band text baseline from its OWN materialized page (no network by default)" )
+	.argument( '<profileRef>', 'site.json path (writable) or registered site name' )
+	.option( '--from <source>', 'the HTML document to extract from: a local file, or an http(s) URL (default: <profile>.content/pages/<frontPage>.html)' )
+	.option( '--alt', 'include <img alt> text, mirroring `analyze --text-alt`' )
+	.option( '--dry-run', 'print the per-band movement without writing the profile' )
+	.option( '--force', 'write even when re-serialising the profile would reformat the file wholesale' )
+	.action( async ( profileRef, options ) => {
+		const { refreshTextBaseline } = await import( '../lib/text-refresh.ts' );
+		const profilePath = profilePathOf( profileRef );
+		const profile = await loadProfile( profileRef );
+
+		// Resolve the document. The materialized front page is the SAME source a
+		// build renders, so a refresh can never pick up copy the site moved away
+		// from — the trap a re-analyze of the live URL sets.
+		let html;
+		let from;
+		if ( options.from ) {
+			if ( /^https?:\/\//i.test( options.from ) ) {
+				const response = await fetchText( fetch, options.from, {} );
+				if ( response.status !== 200 || ! response.text ) {
+					fail( `${ options.from } returned ${ response.status } — nothing to extract.` );
+				}
+				html = response.text;
+				from = options.from;
+			} else {
+				html = await readFile( options.from, 'utf8' ).catch( ( error ) => {
+					fail( `Cannot read ${ options.from }: ${ error.message }` );
+				} );
+				from = options.from;
+			}
+		} else {
+			if ( ! profilePath ) {
+				fail( 'A refresh writes the profile, so pass the profile PATH (a registered name resolves to a read-only reference).' );
+			}
+			const contentDir = profilePath.replace( /\.json$/, '.content' );
+			const candidates = [];
+			if ( profile.frontPage ) {
+				candidates.push( join( contentDir, 'pages', `${ profile.frontPage }.html` ) );
+			}
+			candidates.push( join( contentDir, 'pages', 'home.html' ), join( contentDir, 'pages', 'index.html' ) );
+			from = candidates.find( ( candidate ) => existsSync( candidate ) );
+			if ( ! from ) {
+				fail(
+					`No materialized front page under ${ join( contentDir, 'pages' ) } — pass --from <html file> (a snapshot) or --from <url> (only when the live site IS the source of truth).\nLooked for:\n  ${ candidates.join( '\n  ' ) }`
+				);
+			}
+			html = await readFile( from, 'utf8' );
+		}
+
+		const result = refreshTextBaseline( profile, html, {
+			includeAlt: options.alt === true,
+			source: /^https?:\/\//i.test( from ) ? 'live' : 'materialized',
+		} );
+
+		if ( result.empty ) {
+			fail(
+				`${ from } yielded no per-band text for ${ ( profile.design?.sections ?? [] ).length } declared band(s) — refusing to replace a real baseline with an empty one.`
+			);
+		}
+
+		console.log( `Text baseline ← ${ from }` );
+		for ( const band of result.bands ) {
+			const arrow = band.after === band.before ? '=' : band.after > band.before ? '↑' : '↓';
+			console.log(
+				`  ${ arrow } ${ band.id.padEnd( 8 ) } ${ String( band.before ).padStart( 4 ) } → ${ String( band.after ).padStart( 4 ) } chars \u00b7 keeps ${ ( band.coverage * 100 ).toFixed( 1 ) }% of the baseline it replaces`
+			);
+		}
+		for ( const id of result.missing ) {
+			console.warn( `  \u26a0 ${ id }: no text extracted (the band keeps no baseline)` );
+		}
+		for ( const id of result.dropped ) {
+			console.warn( `  \u26a0 ${ id }: baseline entry dropped (the profile no longer declares this band)` );
+		}
+		console.log(
+			`  page ${ result.text.page.length } chars \u00b7 ${ result.text.sections.length } band(s) \u00b7 ${ result.text.skipped.length } skipped`
+		);
+
+		if ( options.dryRun ) {
+			console.log( 'Dry run — the profile was not written.' );
+			return;
+		}
+
+		// A whole-file stringify must reproduce the file byte-for-byte, or this
+		// rewrites formatting the operator owns (sites/eca.json is not tab-plain).
+		// Refuse, and say why, rather than bury the baseline change in a 100 KB diff.
+		const raw = await readFile( profilePath, 'utf8' );
+		const canonical = JSON.stringify( profile, null, '\t' ) + '\n';
+		if ( canonical !== raw && ! options.force ) {
+			fail(
+				`${ profilePath } is not formatted as tab-indented JSON, so writing it would reformat the whole file.\nRe-run with --force if that is acceptable, or apply the refreshed text block by hand (--dry-run prints it).`
+			);
+		}
+
+		const next = { ...profile, text: result.text };
+		await writeFile( profilePath, JSON.stringify( next, null, '\t' ) + '\n', 'utf8' );
+		console.log( `\u2713 Wrote ${ profilePath }` );
+		console.log( 'Next: forge verify <profile> --target <dir> --minimal (the per-band text gate now diffs against this baseline).' );
+	} );
+
+program
 	.command( 'materialize' )
 	.description( "recover a built artifact's baked content into local content files (a site that outlived its CMS)" )
 	.argument( '<profileRef>', 'site.json path or registered site name' )

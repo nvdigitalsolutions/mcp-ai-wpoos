@@ -356,6 +356,8 @@ export function textBaselineFromHtml(
 		selectors?: Record< string, string >;
 		includeAlt?: boolean;
 		capturedAt?: string;
+		/** Provenance recorded on the baseline (`materialized`, `html-file`, …). */
+		source?: string;
 	}
 ): ForgeTextBaseline {
 	const options: ExtractOptions = { includeAlt: meta.includeAlt === true };
@@ -374,6 +376,7 @@ export function textBaselineFromHtml(
 	return {
 		capturedAt: meta.capturedAt ?? new Date().toISOString(),
 		url: meta.url,
+		...( meta.source ? { source: meta.source } : {} ),
 		page: textFromHtml( html, options ),
 		sections,
 		skipped,
