@@ -52,17 +52,39 @@ jobs:
           # Remove Co-authored-by trailers whose email domain has no dot. Trim
           # GitHub's "---------" separator only when a trailer was actually
           # removed, so a message legitimately ending in a rule is untouched.
-          if (s/^co-authored-by:[ \t]*[^<\n]*<[^@>\n]+@[^@>.\n]+>[ \t]*\n//gmi) {
+          if (s/^co-authored-by:[ \t]*[^<\n]*<[^@>\n]+@[^@>.\n]+>[ \t]*\n?//gmi) {
             s/\n-{2,}[ \t]*\n*\z/\n/;
           }
           PERL
+
+          echo "--- filter program ---"
+          cat -A "${RUNNER_TEMP}/strip-trailers.pl"
+
+          SAMPLE="$(git log --max-count=1 --format='%H' --grep='x@x' nvoos-core-split)"
+          if [ -z "${SAMPLE}" ]; then
+            echo "::error::grep found a placeholder but no commit matched --grep='x@x'."
+            exit 1
+          fi
+
+          echo "--- sample commit: ${SAMPLE} ---"
+          git log -1 --format='%B' "${SAMPLE}" | tail -n 6
+          echo "--- sample message after the filter ---"
+          git log -1 --format='%B' "${SAMPLE}" | perl -0p "${RUNNER_TEMP}/strip-trailers.pl" | tail -n 6
+
+          BEFORE_TIP="$(git rev-parse nvoos-core-split)"
 
           FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f \
             --msg-filter "perl -0p ${RUNNER_TEMP}/strip-trailers.pl" \
             -- nvoos-core-split
 
-          echo "=== tail of the rewritten tip message ==="
-          git log -1 --format='%B' nvoos-core-split | tail -n 5
+          AFTER_TIP="$(git rev-parse nvoos-core-split)"
+          echo "tip before: ${BEFORE_TIP}"
+          echo "tip after:  ${AFTER_TIP}"
+
+          if [ "${BEFORE_TIP}" = "${AFTER_TIP}" ]; then
+            echo "::error::filter-branch left the ref unchanged although ${PLACEHOLDERS} placeholder trailer(s) were found; refusing to push an unfiltered mirror."
+            exit 1
+          fi
 
       - name: Push to nvoos-core
         if: github.event.inputs.dry_run != 'true'

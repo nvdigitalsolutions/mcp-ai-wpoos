@@ -213,5 +213,10 @@ The same commit is mirrored into `nvoos-core` as `3865f9f028`, because
 split carries commit messages verbatim. The placeholder therefore appears as a
 co-author on that mirror too. Fixing `nvoos-core` on its own achieves nothing:
 the next `lib/core/**` push re-splits the monorepo history and restores the same
-commit, so `main` is the only place it could be removed — and that is the
-rewrite this document declines to make.
+commit, so `main` is the only place it could be removed.
+
+Instead of rewriting `main`, `sync-nvoos-core.yml` strips placeholder trailers
+from the split before the force-push, and fails the job when a placeholder is
+found but the rewritten ref is unchanged. The mirror history was rewritten on
+2026-11-30 — the mirrored commit is now `406fc1c23a` — and carries no placeholder
+co-author.
