@@ -668,4 +668,31 @@ describe( 'the catalogue surface stylesheet', () => {
 			.map( ( file ) => file.path );
 		expect( missing ).toEqual( [] );
 	} );
+
+	it( 'prerenders every route that depends on getStaticPaths props', async () => {
+		// Astro 7 does NOT run getStaticPaths for an on-demand route in a server
+		// build, so the route renders with `Astro.props` EMPTY. Without
+		// `prerender = true` every activity URL returned 500 on the managed deploy
+		// (eca.directory, 2026-11-30) while `astro check` stayed green — the gate
+		// never renders a page. The invariant is per emitted route, because a new
+		// data page that forgets it fails the same way.
+		const guilty = ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} )
+			.filter( ( file ) => file.path.startsWith( 'src/pages/' ) )
+			.filter( ( file ) => file.content.includes( 'getStaticPaths' ) )
+			.filter( ( file ) => ! file.content.includes( 'export const prerender = true' ) )
+			.map( ( file ) => file.path );
+		expect( guilty ).toEqual( [] );
+	} );
+
+	it( 'advertises the slug-only activity URL in the sitemap', async () => {
+		// The route serves /activities/<slug>/; a sitemap entry of
+		// /activities/<id>/<slug>/ points crawlers at a URL nothing renders.
+		const sitemap = await readFile( new URL( '../templates/blog/src/pages/sitemap.xml.ts', import.meta.url ), 'utf8' );
+		expect( sitemap ).toContain( "group.canonicalPath === 'slug'" );
+		expect( sitemap ).toContain( '${ group.base }/${ item.data?.slug ?? item.id }/' );
+	} );
 } );
