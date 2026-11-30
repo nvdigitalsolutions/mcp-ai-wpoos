@@ -70,7 +70,7 @@ class WP_MCP_AI_Pro_Tool_Get_Gmail_Threads implements WP_MCP_AI_Tool_Interface, 
 	 * {@inheritdoc}
 	 */
 	public function get_description() {
-		return __( 'Reads up to 25 Gmail threads in one call from thread IDs returned by search_gmail. read_mode=metadata (default) returns headers, labels, snippet, attachment names and attachment MIME types without bodies (40 quota units per thread); read_mode=full returns bodies too (120 quota units per thread), capped per message and by max_total_chars. Partial failures are reported per thread in errors[]; budget_exhausted marks that max_total_chars stopped the batch. Use get_gmail_thread when you only need one thread or need attachment text extraction.', 'mcp-ai-wpoos-pro' );
+		return __( 'Reads up to 25 Gmail threads in one call from thread IDs returned by search_gmail. read_mode=metadata (default) returns headers, labels and snippets without bodies (40 quota units per thread); read_mode=full returns bodies too (120 quota units per thread), capped per message and by max_total_chars; read_mode=attachments returns the complete attachment queue for the batch with a decoder classification per file (text, pdf, spreadsheet decode inline; images need pro_document_ocr) and no body tokens (120 quota units per thread). Partial failures are reported per thread in errors[]; budget_exhausted marks that max_total_chars stopped the batch. Use get_gmail_thread when you only need one thread or need attachment text extraction.', 'mcp-ai-wpoos-pro' );
 	}
 
 	/**
@@ -83,7 +83,7 @@ class WP_MCP_AI_Pro_Tool_Get_Gmail_Threads implements WP_MCP_AI_Tool_Interface, 
 			'when_to_use'     => __( 'Triaging a window of known thread IDs (for example after search_gmail) in one call, or reading several invoice/support threads at once.', 'mcp-ai-wpoos-pro' ),
 			'when_not_to_use' => __( 'Finding thread IDs; use search_gmail. Reading one thread or extracting attachment text; use get_gmail_thread. Reading one message; use get_gmail_message.', 'mcp-ai-wpoos-pro' ),
 			'related_tools'   => array( 'search_gmail', 'get_gmail_thread', 'get_gmail_message', 'list_gmail_connections' ),
-			'notes'           => __( 'Two-stage read: keep read_mode=metadata for the first pass, then call again with read_mode=full for the survivors. estimated_quota_units reports the request cost. The batch stops at max_total_chars (default 60,000) and sets budget_exhausted so the next call can continue.', 'mcp-ai-wpoos-pro' ),
+			'notes'           => __( 'Two-stage read: keep read_mode=metadata for the first pass, then call again with read_mode=full for the survivors. Use read_mode=attachments to size the decode work in one pass before reading anything: attachment_queue lists every file with decoder/decodable/requires_ocr, and attachment_ocr_count tells you how many OCR tasks the run needs. estimated_quota_units reports the request cost. The batch stops at max_total_chars (default 60,000) and sets budget_exhausted so the next call can continue.', 'mcp-ai-wpoos-pro' ),
 		);
 	}
 
@@ -109,8 +109,8 @@ class WP_MCP_AI_Pro_Tool_Get_Gmail_Threads implements WP_MCP_AI_Tool_Interface, 
 				),
 				'read_mode'           => array(
 					'type'        => 'string',
-					'enum'        => array( 'metadata', 'full' ),
-					'description' => __( 'Gmail read format. "metadata" (default, 40 quota units per thread) omits bodies; "full" (120 units per thread) returns bodies. Use metadata for triage, then full only for the threads that survive.', 'mcp-ai-wpoos-pro' ),
+					'enum'        => array( 'metadata', 'full', 'attachments' ),
+					'description' => __( 'Gmail read format. "metadata" (default, 40 quota units per thread) omits bodies; "full" (120 units per thread) returns bodies; "attachments" (120 units per thread, no body tokens) returns the complete attachment queue for the batch with a decoder classification per file — text, pdf and spreadsheet decode inline, images require pro_document_ocr. Use metadata for triage, attachments to size the decode work in one pass, then full only for the threads that survive.', 'mcp-ai-wpoos-pro' ),
 					'default'     => 'metadata',
 				),
 				'body_format'         => array(
@@ -200,8 +200,12 @@ class WP_MCP_AI_Pro_Tool_Get_Gmail_Threads implements WP_MCP_AI_Tool_Interface, 
 			$request_truncated = true;
 		}
 
-		$read_mode   = ( 'full' === $read_mode ) ? 'full' : 'metadata';
+		$read_mode   = in_array( $read_mode, array( 'full', 'attachments' ), true ) ? $read_mode : 'metadata';
 		$body_format = ( 'html' === $body_format ) ? 'html' : 'plain';
+
+		// Attachment parts are only present in a full payload, so the attachment
+		// queue trades bodies for parts rather than doing two requests.
+		$request_format = 'metadata' === $read_mode ? 'metadata' : 'full';
 
 		$max_messages    = max( 1, min( 50, $max_messages ) );
 		$max_chars       = max( 100, min( 50000, $max_chars ) );
@@ -234,6 +238,7 @@ class WP_MCP_AI_Pro_Tool_Get_Gmail_Threads implements WP_MCP_AI_Tool_Interface, 
 		$attempted        = 0;
 		$chars_used       = 0;
 		$budget_exhausted = false;
+		$attachment_queue = array();
 
 		foreach ( $thread_ids as $thread_id ) {
 			if ( $budget_exhausted ) {
@@ -248,7 +253,7 @@ class WP_MCP_AI_Pro_Tool_Get_Gmail_Threads implements WP_MCP_AI_Tool_Interface, 
 				'threads/' . rawurlencode( $thread_id ),
 				$access_token,
 				$timeout,
-				array( 'format' => $read_mode )
+				array( 'format' => $request_format )
 			);
 
 			if ( is_wp_error( $payload ) ) {
@@ -278,23 +283,50 @@ class WP_MCP_AI_Pro_Tool_Get_Gmail_Threads implements WP_MCP_AI_Tool_Interface, 
 			$messages = array();
 
 			foreach ( array_slice( $raw_messages, 0, $max_messages ) as $message_payload ) {
+				$message_id = isset( $message_payload['id'] ) ? (string) $message_payload['id'] : '';
+
 				$message = WP_MCP_AI_Pro_Gmail_Client::normalize_message(
 					$message_payload,
 					$body_format,
 					$max_chars,
 					false,
 					$include_attachments,
-					''
+					$message_id
 				);
 
 				$message['attachment_types'] = WP_MCP_AI_Pro_Gmail_Client::get_attachment_types( $message_payload );
 
-				if ( 'metadata' === $read_mode ) {
-					// Metadata format carries no body; drop the empty-body fields
-					// so the response is not padded with misleading nulls.
-					unset( $message['body'], $message['body_source'], $message['body_empty_reason'], $message['body_chars'], $message['truncated'], $message['body_format'] );
-				} else {
+				if ( 'full' === $read_mode ) {
 					$chars_used += isset( $message['body_chars'] ) ? (int) $message['body_chars'] : 0;
+				} else {
+					// metadata and attachments carry no body; drop the empty-body
+					// fields so the response is not padded with misleading nulls.
+					unset( $message['body'], $message['body_source'], $message['body_empty_reason'], $message['body_chars'], $message['truncated'], $message['body_format'] );
+				}
+
+				if ( 'attachments' === $read_mode && $include_attachments ) {
+					$queue = array();
+
+					foreach ( WP_MCP_AI_Pro_Gmail_Client::get_attachment_descriptors( $message_payload ) as $descriptor ) {
+						$kind = WP_MCP_AI_Pro_Gmail_Client::classify_attachment_decoder( $descriptor['mime_type'] );
+						$row  = array(
+							'filename'      => $descriptor['filename'],
+							'mime_type'     => $descriptor['mime_type'],
+							'size'          => $descriptor['size'],
+							'attachment_id' => $descriptor['attachment_id'],
+							'part_id'       => $descriptor['part_id'],
+							'message_id'    => $message_id,
+							'thread_id'     => $thread_id,
+							'decoder'       => $kind['decoder'],
+							'decodable'     => $kind['decodable'],
+							'requires_ocr'  => $kind['requires_ocr'],
+						);
+
+						$queue[]            = $row;
+						$attachment_queue[] = $row;
+					}
+
+					$message['attachments'] = $queue;
 				}
 
 				$messages[] = $message;
@@ -322,21 +354,37 @@ class WP_MCP_AI_Pro_Tool_Get_Gmail_Threads implements WP_MCP_AI_Tool_Interface, 
 			);
 		}
 
+		$decodable_count = 0;
+		$ocr_count       = 0;
+
+		foreach ( $attachment_queue as $queued ) {
+			if ( ! empty( $queued['decodable'] ) ) {
+				++$decodable_count;
+			}
+			if ( ! empty( $queued['requires_ocr'] ) ) {
+				++$ocr_count;
+			}
+		}
+
 		$data = array(
-			'threads'               => $threads,
-			'requested_count'       => $requested_count,
-			'processed_count'       => $attempted,
-			'returned_count'        => count( $threads ),
-			'error_count'           => count( $errors ),
-			'errors'                => $errors,
-			'read_mode'             => $read_mode,
-			'estimated_quota_units' => count( $thread_ids ) * ( 'full' === $read_mode ? 120 : 40 ),
-			'body_chars_used'       => $chars_used,
-			'max_total_chars'       => $max_total_chars,
-			'budget_exhausted'      => $budget_exhausted,
-			'request_truncated'     => $request_truncated,
-			'connection_id'         => $resolved_id,
-			'connection_name'       => $resolved_name,
+			'threads'                    => $threads,
+			'requested_count'            => $requested_count,
+			'processed_count'            => $attempted,
+			'returned_count'             => count( $threads ),
+			'error_count'                => count( $errors ),
+			'errors'                     => $errors,
+			'read_mode'                  => $read_mode,
+			'estimated_quota_units'      => count( $thread_ids ) * ( 'metadata' === $read_mode ? 40 : 120 ),
+			'body_chars_used'            => $chars_used,
+			'max_total_chars'            => $max_total_chars,
+			'budget_exhausted'           => $budget_exhausted,
+			'request_truncated'          => $request_truncated,
+			'attachment_queue'           => $attachment_queue,
+			'attachment_count'           => count( $attachment_queue ),
+			'attachment_decodable_count' => $decodable_count,
+			'attachment_ocr_count'       => $ocr_count,
+			'connection_id'              => $resolved_id,
+			'connection_name'            => $resolved_name,
 		);
 
 		return $this->format_success_response(

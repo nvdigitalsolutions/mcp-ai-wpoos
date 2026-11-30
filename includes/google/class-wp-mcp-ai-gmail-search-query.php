@@ -49,6 +49,13 @@ class WP_MCP_AI_Gmail_Search_Query {
 	const MAX_EXCLUDED_DOMAINS = 20;
 
 	/**
+	 * Highest number of sender domains accepted in an allowlist.
+	 *
+	 * @var int
+	 */
+	const MAX_INCLUDED_DOMAINS = 10;
+
+	/**
 	 * Send the query through unchanged.
 	 *
 	 * @var string
@@ -77,12 +84,158 @@ class WP_MCP_AI_Gmail_Search_Query {
 	const DEFAULT_FILTER = 'wp_mcp_ai_search_gmail_default_noise_filter';
 
 	/**
+	 * Search the whole mailbox, i.e. Gmail's own default scope.
+	 *
+	 * @var string
+	 */
+	const SCOPE_ALL = 'all';
+
+	/**
+	 * Search the Inbox only (default).
+	 *
+	 * @var string
+	 */
+	const SCOPE_INBOX = 'inbox';
+
+	/**
+	 * Search unread Inbox mail.
+	 *
+	 * @var string
+	 */
+	const SCOPE_UNREAD = 'unread';
+
+	/**
+	 * Search Inbox mail Gmail marked important.
+	 *
+	 * @var string
+	 */
+	const SCOPE_IMPORTANT = 'important';
+
+	/**
+	 * Search Sent mail.
+	 *
+	 * @var string
+	 */
+	const SCOPE_SENT = 'sent';
+
+	/**
+	 * Filterable site default applied when a caller omits `scope`.
+	 *
+	 * @var string
+	 */
+	const DEFAULT_SCOPE_FILTER = 'wp_mcp_ai_search_gmail_default_scope';
+
+	/**
 	 * Supported suppression modes.
 	 *
 	 * @return string[]
 	 */
 	public static function get_modes() {
 		return array( self::MODE_OFF, self::MODE_STANDARD, self::MODE_STRICT );
+	}
+
+	/**
+	 * Supported mailbox scopes.
+	 *
+	 * @return string[]
+	 */
+	public static function get_scopes() {
+		return array( self::SCOPE_ALL, self::SCOPE_INBOX, self::SCOPE_UNREAD, self::SCOPE_IMPORTANT, self::SCOPE_SENT );
+	}
+
+	/**
+	 * Resolve a requested scope, falling back to the site default.
+	 *
+	 * Unknown values degrade to the default rather than failing the call, for
+	 * the same reason `normalize_mode()` does: a slightly wider result set is
+	 * better than a hard error mid-reasoning.
+	 *
+	 * @param mixed $scope Requested scope.
+	 * @return string
+	 */
+	public static function normalize_scope( $scope ) {
+		$scope = is_string( $scope ) ? strtolower( trim( $scope ) ) : '';
+
+		if ( in_array( $scope, self::get_scopes(), true ) ) {
+			return $scope;
+		}
+
+		return self::get_default_scope();
+	}
+
+	/**
+	 * Site default scope, filterable per install.
+	 *
+	 * Defaults to the Inbox: Gmail's own search silently spans All Mail, which
+	 * drags archived newsletters and long-settled threads into every result
+	 * page. The Inbox is the working set an action-item review actually needs,
+	 * and `scope="all"` is one argument away when a caller wants retrieval
+	 * across the archive.
+	 *
+	 * @return string
+	 */
+	public static function get_default_scope() {
+		$default = apply_filters( self::DEFAULT_SCOPE_FILTER, self::SCOPE_INBOX );
+		$default = is_string( $default ) ? strtolower( trim( $default ) ) : '';
+
+		return in_array( $default, self::get_scopes(), true ) ? $default : self::SCOPE_INBOX;
+	}
+
+	/**
+	 * Restrict a query to a mailbox scope.
+	 *
+	 * A positive `in:` operator in the caller's query is explicit intent and is
+	 * never overridden, so `in:sent`, `in:archive` and `in:anywhere` keep working
+	 * regardless of the scope argument.
+	 *
+	 * @param string $query Caller-supplied Gmail query.
+	 * @param mixed  $scope Requested scope.
+	 * @return array {
+	 *     @type string $query   Effective query.
+	 *     @type string $scope   Resolved scope.
+	 *     @type bool   $applied Whether a scope clause was appended.
+	 *     @type string $clause  The appended clause, or ''.
+	 * }
+	 */
+	public static function apply_scope( $query, $scope = '' ) {
+		$query  = trim( (string) $query );
+		$scope  = self::normalize_scope( $scope );
+		$result = array(
+			'query'   => $query,
+			'scope'   => $scope,
+			'applied' => false,
+			'clause'  => '',
+		);
+
+		if ( self::SCOPE_ALL === $scope || '' === $query || preg_match( '/(^|\s)in:\S+/i', $query ) ) {
+			return $result;
+		}
+
+		$clauses = array();
+
+		if ( self::SCOPE_INBOX === $scope ) {
+			$clauses[] = 'in:inbox';
+		} elseif ( self::SCOPE_UNREAD === $scope ) {
+			$clauses = array( 'in:inbox', 'is:unread' );
+		} elseif ( self::SCOPE_IMPORTANT === $scope ) {
+			$clauses = array( 'in:inbox', 'is:important' );
+		} elseif ( self::SCOPE_SENT === $scope ) {
+			$clauses[] = 'in:sent';
+		}
+
+		if ( empty( $clauses ) ) {
+			return $result;
+		}
+
+		foreach ( $clauses as $clause ) {
+			$query = self::append_clause( $query, $clause );
+		}
+
+		$result['query']   = $query;
+		$result['applied'] = true;
+		$result['clause']  = implode( ' ', $clauses );
+
+		return $result;
 	}
 
 	/**
@@ -168,15 +321,16 @@ class WP_MCP_AI_Gmail_Search_Query {
 	}
 
 	/**
-	 * Translate inclusive ISO date bounds into Gmail relative clauses.
+	 * Translate inclusive date bounds into Gmail relative clauses.
 	 *
-	 * Gmail's `after:` includes the named day and `before:` excludes it, so an
-	 * inclusive `date_to` becomes `before:<date_to + 1 day>`. That is what makes
-	 * "past 7 days, not including today" map to an exact window without the
-	 * caller performing date arithmetic.
+	 * Bounds accept an ISO date or a relative token (`today`, `yesterday`,
+	 * `today-7d`, `-7d`). Gmail's `after:` includes the named day and `before:`
+	 * excludes it, so an inclusive `date_to` becomes
+	 * `before:<date_to + 1 day>`. That makes "past 7 days, not including
+	 * today" map to an exact window without the caller doing date arithmetic.
 	 *
-	 * @param string $date_from Inclusive lower bound (YYYY-MM-DD), or ''.
-	 * @param string $date_to   Inclusive upper bound (YYYY-MM-DD), or ''.
+	 * @param string $date_from Inclusive lower bound, or ''.
+	 * @param string $date_to   Inclusive upper bound, or ''.
 	 * @return array{clauses: string[], error: string}
 	 */
 	public static function translate_date_bounds( $date_from, $date_to ) {
@@ -186,13 +340,13 @@ class WP_MCP_AI_Gmail_Search_Query {
 		);
 		$from      = trim( (string) $date_from );
 		$to        = trim( (string) $date_to );
-		$from_date = '' !== $from ? self::parse_iso_date( $from ) : null;
-		$to_date   = '' !== $to ? self::parse_iso_date( $to ) : null;
+		$from_date = '' !== $from ? self::parse_date_value( $from ) : null;
+		$to_date   = '' !== $to ? self::parse_date_value( $to ) : null;
 
 		if ( '' !== $from && null === $from_date ) {
 			$result['error'] = sprintf(
 				/* translators: %s: supplied date value. */
-				__( 'Invalid date_from "%s". Use YYYY-MM-DD.', 'mcp-ai-wpoos' ),
+				__( 'Invalid date_from "%s". Use YYYY-MM-DD, today, yesterday, today-7d, or -7d.', 'mcp-ai-wpoos' ),
 				$from
 			);
 
@@ -202,7 +356,7 @@ class WP_MCP_AI_Gmail_Search_Query {
 		if ( '' !== $to && null === $to_date ) {
 			$result['error'] = sprintf(
 				/* translators: %s: supplied date value. */
-				__( 'Invalid date_to "%s". Use YYYY-MM-DD.', 'mcp-ai-wpoos' ),
+				__( 'Invalid date_to "%s". Use YYYY-MM-DD, today, yesterday, today-7d, or -7d.', 'mcp-ai-wpoos' ),
 				$to
 			);
 
@@ -260,6 +414,44 @@ class WP_MCP_AI_Gmail_Search_Query {
 		}
 
 		return $query;
+	}
+
+	/**
+	 * Append `from:(a OR b)` clauses for a sender allowlist.
+	 *
+	 * Domains are normalized the same way as the denylist, so a bare domain,
+	 * an @domain, or a full email address all work. Invalid entries are skipped.
+	 *
+	 * @param string $query   Existing query.
+	 * @param mixed  $domains Domain or list of domains.
+	 * @return string
+	 */
+	public static function append_domain_inclusions( $query, $domains ) {
+		if ( ! is_array( $domains ) ) {
+			$domains = array( $domains );
+		}
+
+		$clean = array();
+
+		foreach ( $domains as $domain ) {
+			if ( count( $clean ) >= self::MAX_INCLUDED_DOMAINS ) {
+				break;
+			}
+
+			$domain = self::sanitize_domain( $domain );
+
+			if ( '' !== $domain && ! in_array( $domain, $clean, true ) ) {
+				$clean[] = $domain;
+			}
+		}
+
+		if ( empty( $clean ) ) {
+			return $query;
+		}
+
+		$clause = 1 === count( $clean ) ? 'from:' . $clean[0] : 'from:(' . implode( ' OR ', $clean ) . ')';
+
+		return self::append_clause( $query, $clause );
 	}
 
 	/**
@@ -330,6 +522,58 @@ class WP_MCP_AI_Gmail_Search_Query {
 		}
 
 		return $date;
+	}
+
+	/**
+	 * Resolve an ISO date or a relative token.
+	 *
+	 * Supported tokens: today, yesterday, tomorrow, today-7d, today+1d, -7d, +1d.
+	 *
+	 * @param string $value Date value.
+	 * @return DateTimeImmutable|null Null when the value is not understood.
+	 */
+	protected static function parse_date_value( $value ) {
+		$value = strtolower( trim( (string) $value ) );
+
+		if ( '' === $value ) {
+			return null;
+		}
+
+		$today = self::today_date();
+
+		if ( 'today' === $value ) {
+			return $today;
+		}
+
+		if ( 'yesterday' === $value ) {
+			return $today->modify( '-1 day' );
+		}
+
+		if ( 'tomorrow' === $value ) {
+			return $today->modify( '+1 day' );
+		}
+
+		if ( preg_match( '/^today([+-]\d{1,3})d$/', $value, $match ) ) {
+			return $today->modify( $match[1] . ' day' );
+		}
+
+		if ( preg_match( '/^([+-]\d{1,3})d$/', $value, $match ) ) {
+			return $today->modify( $match[1] . ' day' );
+		}
+
+		return self::parse_iso_date( $value );
+	}
+
+	/**
+	 * Today's date in the site timezone, as a UTC-midnight date object.
+	 *
+	 * @return DateTimeImmutable
+	 */
+	protected static function today_date() {
+		$today = function_exists( 'current_time' ) ? (string) current_time( 'Y-m-d' ) : gmdate( 'Y-m-d' );
+		$date  = DateTimeImmutable::createFromFormat( '!Y-m-d', $today, new DateTimeZone( 'UTC' ) );
+
+		return false === $date ? new DateTimeImmutable( 'today', new DateTimeZone( 'UTC' ) ) : $date;
 	}
 
 	/**

@@ -59,7 +59,7 @@ class WP_MCP_AI_Tool_Search_Gmail implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 			'when_to_use'     => __( 'Locating recent Gmail messages with web-interface query syntax, optional label filters, and structured date bounds.', 'mcp-ai-wpoos' ),
 			'when_not_to_use' => __( 'File storage search; use search_drive for Drive files and search_attachments to list message attachments.', 'mcp-ai-wpoos' ),
 			'related_tools'   => array( 'search_drive', 'send_group_email' ),
-			'notes'           => __( 'Cap output with max_results. noise_filter defaults to "standard" (excludes Promotions/Social/Forums); set it to "off" when deliberately searching promotional mail. Prefer date_from/date_to over hand-written after:/before: so the inclusive window is not off by a day.', 'mcp-ai-wpoos' ),
+			'notes'           => __( 'Cap output with max_results. scope defaults to "inbox" so archived mail and settled threads do not pad the page; pass scope="all" when retrieving from the archive. noise_filter defaults to "standard" (excludes Promotions/Social/Forums); set it to "off" when deliberately searching promotional mail. Prefer date_from/date_to (or today-7d / yesterday) over hand-written after:/before: so the inclusive window is not off by a day.', 'mcp-ai-wpoos' ),
 		);
 	}
 
@@ -84,17 +84,30 @@ class WP_MCP_AI_Tool_Search_Gmail implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 					'description' => __( 'Promotional-noise suppression applied to the query. "standard" (default) excludes the Promotions, Social and Forums Gmail categories; "strict" also excludes Updates, spam/trash, bulk senders and messages with an unsubscribe footer; "off" sends the query unchanged. Use "off" when the user explicitly wants promotional mail or newsletters.', 'mcp-ai-wpoos' ),
 					'default'     => 'standard',
 				),
+				'scope'           => array(
+					'type'        => 'string',
+					'enum'        => array( 'inbox', 'unread', 'important', 'sent', 'all' ),
+					'description' => __( 'Mailbox scope. "inbox" (default) restricts to in:inbox so archived mail and settled threads do not pad the result page; "unread" adds is:unread; "important" adds is:important; "sent" searches in:sent; "all" searches the whole mailbox (Gmail default). An explicit in: operator in query is never overridden.', 'mcp-ai-wpoos' ),
+					'default'     => 'inbox',
+				),
 				'date_from'       => array(
 					'type'        => 'string',
-					'description' => __( 'Inclusive lower bound for the received date as YYYY-MM-DD, evaluated in the mailbox timezone. Translated to Gmail\'s after: operator; do not also write after:/before: in query.', 'mcp-ai-wpoos' ),
+					'description' => __( 'Inclusive lower bound for the received date. Accepts YYYY-MM-DD or a relative token: today, yesterday, today-7d, -7d. Translated to Gmail after:; do not also write after:/before: in query.', 'mcp-ai-wpoos' ),
 				),
 				'date_to'         => array(
 					'type'        => 'string',
-					'description' => __( 'Inclusive upper bound for the received date as YYYY-MM-DD, evaluated in the mailbox timezone. Translated to before:<date_to + 1 day> because Gmail\'s before: excludes the named day.', 'mcp-ai-wpoos' ),
+					'description' => __( 'Inclusive upper bound for the received date. Accepts YYYY-MM-DD or a relative token: today, yesterday, today-7d, -7d. Translated to before:<date_to + 1 day> because Gmail before: excludes the named day; for "past 7 days, not including today" pass date_to=yesterday.', 'mcp-ai-wpoos' ),
 				),
 				'exclude_domains' => array(
 					'type'        => 'array',
 					'description' => __( 'Sender domains to exclude (max 20), appended as -from:<domain>. Accepts a bare domain, @domain, or full email address. Use it for a deterministic newsletter/marketing denylist instead of rewriting the query.', 'mcp-ai-wpoos' ),
+					'items'       => array(
+						'type' => 'string',
+					),
+				),
+				'include_domains' => array(
+					'type'        => 'array',
+					'description' => __( 'Sender domains to restrict to (max 10), appended as from:(a OR b). Accepts a bare domain, @domain, or full email address. Use it to watch a known supplier/bank list in one pass.', 'mcp-ai-wpoos' ),
 					'items'       => array(
 						'type' => 'string',
 					),
@@ -280,9 +293,22 @@ class WP_MCP_AI_Tool_Search_Gmail implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 		}
 
 		$query = trim( $query . ' ' . implode( ' ', $date_bounds['clauses'] ) );
+
+		// Scope is intent too: Gmail searches All Mail by default, which pulls
+		// archived newsletters and settled threads into every page.
+		$scoped = WP_MCP_AI_Gmail_Search_Query::apply_scope(
+			$query,
+			isset( $arguments['scope'] ) ? $arguments['scope'] : ''
+		);
+		$query  = $scoped['query'];
+
 		$query = WP_MCP_AI_Gmail_Search_Query::append_domain_exclusions(
 			$query,
 			isset( $arguments['exclude_domains'] ) ? $arguments['exclude_domains'] : array()
+		);
+		$query = WP_MCP_AI_Gmail_Search_Query::append_domain_inclusions(
+			$query,
+			isset( $arguments['include_domains'] ) ? $arguments['include_domains'] : array()
 		);
 
 		if ( ! empty( $arguments['has_attachment'] ) ) {
@@ -388,8 +414,14 @@ class WP_MCP_AI_Tool_Search_Gmail implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 		$response['next_page_token']      = $next_page_token;
 		$response['has_more']             = '' !== $next_page_token;
 		$response['effective_query']      = $effective_query;
+		$response['scope']                = $scoped['scope'];
+		$response['scope_clause']         = $scoped['clause'];
 		$response['noise_filter']         = $noise['mode'];
 		$response['noise_suppressed']     = $noise['suppressed'];
+
+		if ( array() === $messages && $scoped['applied'] && WP_MCP_AI_Gmail_Search_Query::SCOPE_SENT !== $scoped['scope'] ) {
+			$response['hint'] = __( 'No matches in the selected scope. Re-run with scope="all" to include archived and Sent mail before concluding the mailbox is empty.', 'mcp-ai-wpoos' );
+		}
 
 		return $response;
 	}

@@ -1163,6 +1163,54 @@ class WP_MCP_AI_Gmail_Read_Tools_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An image attachment has no text layer, so the error must name the OCR tool.
+	 */
+	public function test_client_extract_attachment_text_image_points_at_ocr() {
+		$result = WP_MCP_AI_Pro_Gmail_Client::extract_attachment_text( "\x89PNG\r\n\x1a\n", 'image/png', 'statement.png' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_gmail_attachment_image_requires_ocr', $result->get_error_code() );
+		$this->assertStringContainsString( 'pro_document_ocr', $result->get_error_message() );
+	}
+
+	/**
+	 * Spreadsheets decode to tab-separated cell values, not a pointer.
+	 */
+	public function test_client_extract_attachment_text_spreadsheet() {
+		if ( ! class_exists( '\PhpOffice\PhpSpreadsheet\Spreadsheet' ) ) {
+			$this->markTestSkipped( 'PhpSpreadsheet is not available in this build.' );
+		}
+
+		$book  = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+		$sheet = $book->getActiveSheet();
+		$sheet->setTitle( 'Invoice' );
+		$sheet->fromArray(
+			array(
+				array( 'Invoice no', 'Total' ),
+				array( 'INV-1', 1234.56 ),
+			)
+		);
+
+		ob_start();
+		\PhpOffice\PhpSpreadsheet\IOFactory::createWriter( $book, 'Xlsx' )->save( 'php://output' );
+		$bytes = (string) ob_get_clean();
+
+		$this->assertNotSame( '', $bytes );
+
+		$text = WP_MCP_AI_Pro_Gmail_Client::extract_attachment_text(
+			$bytes,
+			'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			'invoice.xlsx'
+		);
+
+		$this->assertNotWPError( $text );
+		$this->assertStringContainsString( 'Invoice', $text );
+		$this->assertStringContainsString( 'INV-1', $text );
+		$this->assertStringContainsString( '1234.56', $text );
+		$this->assertStringContainsString( "\t", $text );
+	}
+
+	/**
 	 * Hydrate_inline_attachments() fills an attachmentId-backed HTML part so
 	 * extract_body() no longer reports empty_parts for HTML-only messages.
 	 */

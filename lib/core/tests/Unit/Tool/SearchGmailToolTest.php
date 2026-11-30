@@ -187,6 +187,83 @@ final class SearchGmailToolTest extends TestCase
         $this->assertSame(1, \substr_count($http->calls[0][1], '-category%3Apromotions'));
     }
 
+    public function test_default_scope_restricts_to_the_inbox(): void
+    {
+        $http = new SearchGmailRecordingHttpClient('{"messages":[]}');
+
+        $result = $this->tool($http)->execute(array('query' => 'subject:invoice'));
+
+        $this->assertIsArray($result);
+        $this->assertSame('inbox', $result['data']['scope']);
+        $this->assertSame('in:inbox', $result['data']['scope_clause']);
+        $this->assertStringContainsString('in%3Ainbox', $http->calls[0][1]);
+        $this->assertArrayHasKey('hint', $result['data']);
+    }
+
+    public function test_scope_all_sends_no_scope_clause(): void
+    {
+        $http = new SearchGmailRecordingHttpClient('{"messages":[]}');
+
+        $result = $this->tool($http)->execute(array('query' => 'subject:invoice', 'scope' => 'all'));
+
+        $this->assertIsArray($result);
+        $this->assertSame('all', $result['data']['scope']);
+        $this->assertSame('', $result['data']['scope_clause']);
+        $this->assertStringNotContainsString('in%3Ainbox', $http->calls[0][1]);
+        $this->assertArrayNotHasKey('hint', $result['data']);
+    }
+
+    public function test_an_explicit_in_operator_wins_over_the_scope_argument(): void
+    {
+        $http = new SearchGmailRecordingHttpClient('{"messages":[]}');
+
+        $result = $this->tool($http)->execute(array('query' => 'in:sent invoice last:7d'));
+
+        $this->assertIsArray($result);
+        $this->assertSame('', $result['data']['scope_clause']);
+        $this->assertSame(1, substr_count((string) $http->calls[0][1], 'in%3Asent'));
+        $this->assertStringNotContainsString('in%3Ainbox', $http->calls[0][1]);
+    }
+
+    public function test_relative_date_tokens_resolve_against_today(): void
+    {
+        $http = new SearchGmailRecordingHttpClient('{"messages":[]}');
+
+        $result = $this->tool($http)->execute(
+            array(
+                'query'     => 'subject:invoice',
+                'date_from' => 'today-7d',
+                'date_to'   => 'yesterday',
+            )
+        );
+
+        $this->assertIsArray($result);
+        $this->assertTrue($result['success']);
+        $this->assertStringContainsString(
+            'after%3A' . str_replace('/', '%2F', gmdate('Y/m/d', strtotime('-7 days'))),
+            $http->calls[0][1]
+        );
+        $this->assertStringContainsString(
+            'before%3A' . str_replace('/', '%2F', gmdate('Y/m/d')),
+            $http->calls[0][1]
+        );
+    }
+
+    public function test_domain_allowlist_becomes_an_or_group(): void
+    {
+        $http = new SearchGmailRecordingHttpClient('{"messages":[]}');
+
+        $result = $this->tool($http)->execute(
+            array(
+                'query'           => 'subject:invoice',
+                'include_domains' => array('@jps.example', 'billing.bank.example', 'jps.example'),
+            )
+        );
+
+        $this->assertIsArray($result);
+        $this->assertStringContainsString('from%3A%28jps.example+OR+billing.bank.example%29', $http->calls[0][1]);
+    }
+
     private function tool(HttpClientInterface $http): SearchGmailTool
     {
         $errors = $this->createMock(ErrorFactoryInterface::class);

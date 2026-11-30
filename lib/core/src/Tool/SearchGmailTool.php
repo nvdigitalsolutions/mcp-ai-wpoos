@@ -21,6 +21,12 @@ class SearchGmailTool extends AbstractTool
 
     private const MAX_EXCLUDED_DOMAINS = 20;
 
+    private const MAX_INCLUDED_DOMAINS = 10;
+
+    private const SCOPES = array('all', 'inbox', 'unread', 'important', 'sent');
+
+    private const DEFAULT_SCOPE = 'inbox';
+
     public function __construct(ErrorFactoryInterface $e, private readonly SettingsStoreInterface $s, private readonly HttpClientInterface $h)
     {
         parent::__construct($e);
@@ -50,17 +56,28 @@ class SearchGmailTool extends AbstractTool
                     'description' => 'Promotional-noise suppression applied to the query. "standard" (default) excludes the Promotions, Social and Forums categories; "strict" also excludes Updates, spam/trash, bulk senders and messages with an unsubscribe footer; "off" sends the query unchanged.',
                     'default' => 'standard',
                 ),
+                'scope' => array(
+                    'type' => 'string',
+                    'enum' => self::SCOPES,
+                    'description' => 'Mailbox scope. "inbox" (default) restricts to in:inbox so archived mail and settled threads do not pad the result page; "unread" adds is:unread; "important" adds is:important; "sent" searches in:sent; "all" searches the whole mailbox (Gmail default). An explicit in: operator in query is never overridden.',
+                    'default' => self::DEFAULT_SCOPE,
+                ),
                 'date_from' => array(
                     'type' => 'string',
-                    'description' => "Inclusive lower bound for the received date as YYYY-MM-DD, evaluated in the mailbox timezone. Translated to Gmail's after: operator; do not also write after:/before: in query.",
+                    'description' => 'Inclusive lower bound for the received date. Accepts YYYY-MM-DD or a relative token: today, yesterday, today-7d, -7d. Translated to after:; do not also write after:/before: in query.',
                 ),
                 'date_to' => array(
                     'type' => 'string',
-                    'description' => "Inclusive upper bound for the received date as YYYY-MM-DD, evaluated in the mailbox timezone. Translated to before:<date_to + 1 day> because Gmail's before: excludes the named day.",
+                    'description' => 'Inclusive upper bound for the received date. Accepts YYYY-MM-DD or a relative token: today, yesterday, today-7d, -7d. Translated to before:<date_to + 1 day>; for "past 7 days, not including today" pass date_to=yesterday.',
                 ),
                 'exclude_domains' => array(
                     'type' => 'array',
                     'description' => 'Sender domains to exclude (max 20), appended as -from:<domain>. Accepts a bare domain, @domain, or full email address.',
+                    'items' => array('type' => 'string'),
+                ),
+                'include_domains' => array(
+                    'type' => 'array',
+                    'description' => 'Sender domains to restrict to (max 10), appended as from:(a OR b). Accepts a bare domain, @domain, or full email address.',
                     'items' => array('type' => 'string'),
                 ),
                 'has_attachment' => array(
@@ -100,7 +117,14 @@ class SearchGmailTool extends AbstractTool
         }
 
         		$q = \trim($q . ' ' . \implode(' ', $dateBounds['clauses']));
+
+        // Scope is intent too: Gmail searches All Mail by default, which pulls
+        // archived newsletters and settled threads into every page.
+        $scoped = $this->applyScope($q, $this->stringParam($arguments, 'scope'));
+        $q      = $scoped['query'];
+
         		$q = $this->appendDomainExclusions($q, $arguments['exclude_domains'] ?? array());
+        $q = $this->appendDomainInclusions($q, $arguments['include_domains'] ?? array());
         if ($this->boolParam($arguments, 'has_attachment')) {
             $q = $this->appendClause($q, 'has:attachment');
         }
@@ -118,8 +142,14 @@ class SearchGmailTool extends AbstractTool
             }
             $result = $this->collection('Found ' . \count($d['messages'] ?? array()) . ' message(s).', $d['messages'] ?? array(), (int)($d['resultSizeEstimate'] ?? 0));
             $result['data']['effective_query'] = $effectiveQuery;
+            $result['data']['scope'] = $scoped['scope'];
+            $result['data']['scope_clause'] = $scoped['clause'];
             $result['data']['noise_filter'] = $mode;
             $result['data']['noise_suppressed'] = $noise['suppressed'];
+
+            if (array() === ($d['messages'] ?? array()) && $scoped['applied'] && 'sent' !== $scoped['scope']) {
+                $result['data']['hint'] = 'No matches in the selected scope. Re-run with scope="all" to include archived and Sent mail before concluding the mailbox is empty.';
+            }
 
             return $result;
         } catch (\Throwable $e) {
@@ -206,17 +236,17 @@ class SearchGmailTool extends AbstractTool
         $result       = array('clauses' => array(), 'error' => '');
         $from         = \trim($from);
         $to           = \trim($to);
-        $fromDate     = '' !== $from ? $this->parseIsoDate($from) : null;
-        $toDate       = '' !== $to ? $this->parseIsoDate($to) : null;
+        $fromDate     = '' !== $from ? $this->parseDateValue($from) : null;
+        $toDate       = '' !== $to ? $this->parseDateValue($to) : null;
 
         if ('' !== $from && null === $fromDate) {
-            $result['error'] = \sprintf('Invalid date_from "%s". Use YYYY-MM-DD.', $from);
+            $result['error'] = \sprintf('Invalid date_from "%s". Use YYYY-MM-DD, today, yesterday, today-7d, or -7d.', $from);
 
             return $result;
         }
 
         if ('' !== $to && null === $toDate) {
-            $result['error'] = \sprintf('Invalid date_to "%s". Use YYYY-MM-DD.', $to);
+            $result['error'] = \sprintf('Invalid date_to "%s". Use YYYY-MM-DD, today, yesterday, today-7d, or -7d.', $to);
 
             return $result;
         }
@@ -277,6 +307,129 @@ class SearchGmailTool extends AbstractTool
         }
 
         return '' === $query ? $clause : $query . ' ' . $clause;
+    }
+
+    /**
+     * @param mixed $domains Domain or list of domains.
+     */
+    private function appendDomainInclusions(string $query, mixed $domains): string
+    {
+        if (!\is_array($domains)) {
+            $domains = array($domains);
+        }
+
+        $clean = array();
+
+        foreach ($domains as $domain) {
+            if (\count($clean) >= self::MAX_INCLUDED_DOMAINS) {
+                break;
+            }
+
+            $domain = $this->sanitizeDomain($domain);
+
+            if ('' !== $domain && !\in_array($domain, $clean, true)) {
+                $clean[] = $domain;
+            }
+        }
+
+        if (array() === $clean) {
+            return $query;
+        }
+
+        $clause = 1 === \count($clean) ? 'from:' . $clean[0] : 'from:(' . \implode(' OR ', $clean) . ')';
+
+        return $this->appendClause($query, $clause);
+    }
+
+    private function normalizeScope(string $scope): string
+    {
+        $scope = \strtolower(\trim($scope));
+
+        return \in_array($scope, self::SCOPES, true) ? $scope : self::DEFAULT_SCOPE;
+    }
+
+    /**
+     * Restrict a query to a mailbox scope. A positive `in:` operator in the
+     * caller's query is explicit intent and is never overridden.
+     *
+     * @return array{query: string, scope: string, applied: bool, clause: string}
+     */
+    private function applyScope(string $query, string $scope): array
+    {
+        $query  = \trim($query);
+        $scope  = $this->normalizeScope($scope);
+        $result = array('query' => $query, 'scope' => $scope, 'applied' => false, 'clause' => '');
+
+        if ('all' === $scope || '' === $query || \preg_match('/(^|\s)in:\S+/i', $query)) {
+            return $result;
+        }
+
+        $clauses = match ($scope) {
+            'inbox' => array('in:inbox'),
+            'unread' => array('in:inbox', 'is:unread'),
+            'important' => array('in:inbox', 'is:important'),
+            'sent' => array('in:sent'),
+            default => array(),
+        };
+
+        if (array() === $clauses) {
+            return $result;
+        }
+
+        foreach ($clauses as $clause) {
+            $query = $this->appendClause($query, $clause);
+        }
+
+        $result['query']   = $query;
+        $result['applied'] = true;
+        $result['clause']  = \implode(' ', $clauses);
+
+        return $result;
+    }
+
+    /**
+     * Resolve an ISO date or a relative token (today, yesterday, tomorrow,
+     * today-7d, +1d, -7d).
+     */
+    private function parseDateValue(string $value): ?\DateTimeImmutable
+    {
+        $value = \strtolower(\trim($value));
+
+        if ('' === $value) {
+            return null;
+        }
+
+        $today = $this->todayDate();
+
+        if ('today' === $value) {
+            return $today;
+        }
+
+        if ('yesterday' === $value) {
+            return $today->modify('-1 day');
+        }
+
+        if ('tomorrow' === $value) {
+            return $today->modify('+1 day');
+        }
+
+        if (\preg_match('/^today([+-]\d{1,3})d$/', $value, $match)) {
+            return $today->modify($match[1] . ' day');
+        }
+
+        if (\preg_match('/^([+-]\d{1,3})d$/', $value, $match)) {
+            return $today->modify($match[1] . ' day');
+        }
+
+        return $this->parseIsoDate($value);
+    }
+
+    private function todayDate(): \DateTimeImmutable
+    {
+        $today = \function_exists('current_time') ? (string)\current_time('Y-m-d') : \gmdate('Y-m-d');
+        $date  = \DateTimeImmutable::createFromFormat('!Y-m-d', $today, new \DateTimeZone('UTC'));
+
+        return false === $date ? new \DateTimeImmutable('today', new \DateTimeZone('UTC')) : $date;
     }
 
     private function sanitizeDomain(mixed $domain): string

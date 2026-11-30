@@ -185,4 +185,116 @@ class WP_MCP_AI_Gmail_Search_Query_Test extends WP_UnitTestCase {
 
 		$this->assertSame( 1, substr_count( $query, 'has:attachment' ) );
 	}
+
+	/**
+	 * Gmail search spans All Mail by default; the Inbox scope is the working set.
+	 */
+	public function test_default_scope_restricts_to_the_inbox() {
+		$result = WP_MCP_AI_Gmail_Search_Query::apply_scope( 'subject:invoice' );
+
+		$this->assertSame( 'inbox', $result['scope'] );
+		$this->assertTrue( $result['applied'] );
+		$this->assertSame( 'in:inbox', $result['clause'] );
+		$this->assertSame( 'subject:invoice in:inbox', $result['query'] );
+	}
+
+	/**
+	 * `all` is the escape hatch back to Gmail's native breadth.
+	 */
+	public function test_scope_all_leaves_the_query_untouched() {
+		$result = WP_MCP_AI_Gmail_Search_Query::apply_scope( 'subject:invoice', 'all' );
+
+		$this->assertSame( 'all', $result['scope'] );
+		$this->assertFalse( $result['applied'] );
+		$this->assertSame( 'subject:invoice', $result['query'] );
+	}
+
+	/**
+	 * Unread and important scopes anchor on the Inbox as well.
+	 */
+	public function test_scope_variants_append_their_filters() {
+		$unread = WP_MCP_AI_Gmail_Search_Query::apply_scope( 'invoice', 'unread' );
+		$this->assertSame( 'invoice in:inbox is:unread', $unread['query'] );
+
+		$important = WP_MCP_AI_Gmail_Search_Query::apply_scope( 'invoice', 'important' );
+		$this->assertSame( 'invoice in:inbox is:important', $important['query'] );
+
+		$sent = WP_MCP_AI_Gmail_Search_Query::apply_scope( 'invoice', 'sent' );
+		$this->assertSame( 'invoice in:sent', $sent['query'] );
+	}
+
+	/**
+	 * An explicit `in:` operator is intent and must survive the default scope.
+	 */
+	public function test_explicit_in_operator_wins_over_scope() {
+		$result = WP_MCP_AI_Gmail_Search_Query::apply_scope( 'in:anywhere invoice' );
+
+		$this->assertFalse( $result['applied'] );
+		$this->assertSame( 'in:anywhere invoice', $result['query'] );
+	}
+
+	/**
+	 * A negative `-in:` operator is not scope intent.
+	 */
+	public function test_negative_in_operator_does_not_disable_scope() {
+		$result = WP_MCP_AI_Gmail_Search_Query::apply_scope( 'invoice -in:trash' );
+
+		$this->assertTrue( $result['applied'] );
+		$this->assertStringContainsString( 'in:inbox', $result['query'] );
+	}
+
+	/**
+	 * The default scope is filterable per install, and bad values fall back.
+	 */
+	public function test_default_scope_is_filterable() {
+		$filter = static function () {
+			return 'all';
+		};
+		add_filter( 'wp_mcp_ai_search_gmail_default_scope', $filter );
+
+		$result = WP_MCP_AI_Gmail_Search_Query::apply_scope( 'invoice' );
+
+		remove_filter( 'wp_mcp_ai_search_gmail_default_scope', $filter );
+
+		$this->assertSame( 'all', $result['scope'] );
+		$this->assertFalse( $result['applied'] );
+	}
+
+	/**
+	 * Relative tokens remove hand-composed date arithmetic from the caller.
+	 */
+	public function test_relative_date_tokens_resolve_against_today() {
+		$today  = new DateTimeImmutable( current_time( 'Y-m-d' ), new DateTimeZone( 'UTC' ) );
+		$result = WP_MCP_AI_Gmail_Search_Query::translate_date_bounds( 'today-7d', 'yesterday' );
+
+		$this->assertSame( '', $result['error'] );
+		$this->assertSame(
+			array(
+				'after:' . $today->modify( '-7 days' )->format( 'Y/m/d' ),
+				'before:' . $today->format( 'Y/m/d' ),
+			),
+			$result['clauses']
+		);
+	}
+
+	/**
+	 * The allowlist collapses to one OR group so it stays a single clause.
+	 */
+	public function test_domain_inclusions_build_an_or_group() {
+		$query = WP_MCP_AI_Gmail_Search_Query::append_domain_inclusions(
+			'subject:invoice',
+			array( '@jps.example', 'billing.bank.example', 'jps.example', 'not a domain' )
+		);
+
+		$this->assertSame( 'subject:invoice from:(jps.example OR billing.bank.example)', $query );
+	}
+
+	/**
+	 * A single allowlist entry needs no parentheses.
+	 */
+	public function test_single_domain_inclusion_is_a_plain_from() {
+		$query = WP_MCP_AI_Gmail_Search_Query::append_domain_inclusions( '', 'jps.example' );
+
+		$this->assertSame( 'from:jps.example', $query );
+	}
 }

@@ -365,6 +365,47 @@ class WP_MCP_AI_Search_Gmail_Tool_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The default scope keeps archived mail out of the result page.
+	 */
+	public function test_default_scope_restricts_the_search_to_the_inbox() {
+		$admin_id = $this->configure_credentials();
+
+		$outcome = $this->run_id_only_search(
+			array(
+				'query'    => 'subject:invoice',
+				'ids_only' => true,
+			),
+			$admin_id
+		);
+
+		$this->assertNotWPError( $outcome['result'] );
+		$this->assertSame( 'inbox', $outcome['result']['scope'] );
+		$this->assertSame( 'in:inbox', $outcome['result']['scope_clause'] );
+		$this->assertStringContainsString( rawurlencode( 'in:inbox' ), $outcome['list_url'] );
+	}
+
+	/**
+	 * `scope: all` restores Gmail's native breadth for retrieval questions.
+	 */
+	public function test_scope_all_does_not_restrict_the_search() {
+		$admin_id = $this->configure_credentials();
+
+		$outcome = $this->run_id_only_search(
+			array(
+				'query'    => 'subject:invoice',
+				'scope'    => 'all',
+				'ids_only' => true,
+			),
+			$admin_id
+		);
+
+		$this->assertNotWPError( $outcome['result'] );
+		$this->assertSame( 'all', $outcome['result']['scope'] );
+		$this->assertSame( '', $outcome['result']['scope_clause'] );
+		$this->assertStringNotContainsString( rawurlencode( 'in:inbox' ), $outcome['list_url'] );
+	}
+
+	/**
 	 * Configure settings-based Gmail credentials and return an admin user.
 	 *
 	 * @return int

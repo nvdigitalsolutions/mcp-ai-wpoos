@@ -193,6 +193,88 @@ class WP_MCP_AI_Get_Gmail_Threads_Tool_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Attachments mode enumerates the whole decode queue in one pass.
+	 */
+	public function test_attachments_mode_returns_the_decode_queue() {
+		$admin_id = $this->configure_credentials();
+
+		$requests = array();
+		$stub     = function ( $preempt, $args, $url ) use ( &$requests ) {
+			$requests[] = $url;
+
+			if ( false !== strpos( $url, 'oauth2.googleapis.com/token' ) ) {
+				return $this->http_response( 200, array( 'access_token' => 'mock-access-token' ) );
+			}
+
+			if ( false !== strpos( $url, '/threads/thread-4' ) ) {
+				return $this->http_response(
+					200,
+					$this->thread_payload(
+						'thread-4',
+						'msg-4',
+						array(
+							$this->attachment_part( 'statement.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'att-xlsx' ),
+							$this->attachment_part( 'receipt.png', 'image/png', 'att-png' ),
+							$this->attachment_part( 'invoice.pdf', 'application/pdf', 'att-pdf' ),
+						)
+					)
+				);
+			}
+
+			return false;
+		};
+
+		add_filter( 'pre_http_request', $stub, 10, 3 );
+
+		$result = ( new WP_MCP_AI_Pro_Tool_Get_Gmail_Threads() )->execute(
+			array(
+				'thread_ids' => array( 'thread-4' ),
+				'read_mode'  => 'attachments',
+			),
+			array( 'user_id' => $admin_id )
+		);
+
+		remove_filter( 'pre_http_request', $stub, 10 );
+
+		$this->assertNotWPError( $result );
+
+		$data = $result['data'];
+
+		$this->assertSame( 'attachments', $data['read_mode'] );
+		$this->assertSame( 120, $data['estimated_quota_units'] );
+		$this->assertSame( 3, $data['attachment_count'] );
+		$this->assertSame( 2, $data['attachment_decodable_count'] );
+		$this->assertSame( 1, $data['attachment_ocr_count'] );
+
+		$by_name = array();
+		foreach ( $data['attachment_queue'] as $queued ) {
+			$by_name[ $queued['filename'] ] = $queued;
+		}
+
+		$this->assertSame( 'spreadsheet', $by_name['statement.xlsx']['decoder'] );
+		$this->assertTrue( $by_name['statement.xlsx']['decodable'] );
+		$this->assertSame( 'pdf', $by_name['invoice.pdf']['decoder'] );
+		$this->assertSame( 'ocr', $by_name['receipt.png']['decoder'] );
+		$this->assertTrue( $by_name['receipt.png']['requires_ocr'] );
+		$this->assertSame( 'msg-4', $by_name['statement.xlsx']['message_id'] );
+		$this->assertSame( 'thread-4', $by_name['statement.xlsx']['thread_id'] );
+		$this->assertSame( 'att-xlsx', $by_name['statement.xlsx']['attachment_id'] );
+
+		// Attachments mode must not pay for bodies.
+		$this->assertArrayNotHasKey( 'body', $data['threads'][0]['messages'][0] );
+
+		$thread_request = '';
+		foreach ( $requests as $url ) {
+			if ( false !== strpos( $url, '/threads/thread-4' ) ) {
+				$thread_request = $url;
+			}
+		}
+
+		// Attachment parts only exist in a full payload.
+		$this->assertStringContainsString( 'format=full', $thread_request );
+	}
+
+	/**
 	 * Configure settings-based credentials and return an admin user.
 	 *
 	 * @return int
@@ -291,6 +373,26 @@ class WP_MCP_AI_Get_Gmail_Threads_Tool_Test extends WP_UnitTestCase {
 			'mimeType' => 'text/plain',
 			'body'     => array(
 				'data' => $this->b64url( $text ),
+			),
+		);
+	}
+
+	/**
+	 * Build a fetchable attachment part fixture.
+	 *
+	 * @param string $filename      Attachment filename.
+	 * @param string $mime_type     Attachment MIME type.
+	 * @param string $attachment_id Gmail attachment ID.
+	 * @return array
+	 */
+	protected function attachment_part( $filename, $mime_type, $attachment_id ) {
+		return array(
+			'partId'   => '2',
+			'filename' => $filename,
+			'mimeType' => $mime_type,
+			'body'     => array(
+				'attachmentId' => $attachment_id,
+				'size'         => 1024,
 			),
 		);
 	}
