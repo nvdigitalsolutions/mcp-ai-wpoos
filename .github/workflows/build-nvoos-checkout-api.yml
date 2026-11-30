@@ -233,6 +233,7 @@ jobs:
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
+          target_commitish: ${{ github.sha }}
           tag_name: checkout-api-v${{ steps.version.outputs.version }}
           name: "NV oOS Checkout API v${{ steps.version.outputs.version }}"
           body: |
