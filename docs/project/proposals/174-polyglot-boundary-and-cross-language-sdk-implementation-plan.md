@@ -1,0 +1,476 @@
+# Implementation Plan — Polyglot Boundary Strategy (Proposal 174)
+
+**Companion to:** [`174-polyglot-boundary-and-cross-language-sdk-proposal.md`](./174-polyglot-boundary-and-cross-language-sdk-proposal.md)
+**Date:** 2026-11-30
+**Research basis:** proposal §3 (standards review is inline there — no separate research file)
+**Status:** 🔮 PENDING — Phase 0 and Phase 1 executed 2026-11-30; Phases 2–5 not started.
+
+| Phase | State | Evidence |
+|---|---|---|
+| 0 — Truth and gates | ✅ **complete** (8 items, 0.5 substituted) | commit `8d7ccb4207`; `check-npm-parity.php` green over 26 packages; `packages/` inside the licence gate and negative-tested |
+| 1 — Client package | ✅ **package landed**, adoption deferred | commit `a52dc2ed07`; `packages/nvoos-mcp-client` builds, 22 tests pass, oracle assertion-diff empty |
+| 2 — Generated types | ⛔ not started | — |
+| 3 — Tool pack | ⛔ not started | — |
+| 4 — Python client | ⛔ not started | — |
+| 5 — Consolidation | ⛔ not started | — |
+
+---
+
+## 0. Shape of the work
+
+Six phases. Only Phase 1 changes a production surface; Phase 3 is independent of Phases 1–2 and can run in parallel; Phase 4 is gated on Phase 1's vectors existing.
+
+The ordering is deliberate: **make the licence and metadata claims true before building anything.** Phases 2–4 all generate or declare licence and version metadata, so a broken gate at Phase 0 propagates into every later phase. The last week of relicensing work (#8483, #8486) established exactly this order and the machinery to enforce it — this plan reuses it rather than inventing a parallel process.
+
+| Phase | Deliverable | Risk | Blocks |
+|---|---|---|---|
+| 0 | Licence doctrine recorded + metadata parity gates | none | 1, 2, 3, 4 |
+| 1 | `nvoos-mcp-client` extracted and adopted | low | 2, 4 |
+| 2 | Generated tool types + drift gate | medium | — |
+| 3 | TS tool pack authoring its own tools | medium | — |
+| 4 | Python client on shared vectors | low | — |
+| 5 | Consolidation, docs, skill | none | — |
+
+---
+
+## 1. Licensing doctrine and recommendations
+
+### 1.1 The doctrine that emerged last week (evidenced, not asserted)
+
+The 2026-11-29 work established a coherent three-way doctrine. Current, verified state:
+
+| Tree | Licence | Why |
+|---|---|---|
+| `lib/core` | **MIT** | Engine; consumed across the licence boundary |
+| `lib/forms-core` | **MIT** | Shared ingress ladder; consumed by a GPL product *and* a proprietary one (#8486) |
+| `lib/craft-adapter` | **MIT** | Adapter for a non-distributed host |
+| `lib/wordpress-adapter` | **GPL-3.0-or-later** | Ships inside the GPL plugin |
+| `lib/laravel-adapter` | **Proprietary** | Relicensed 2026-11-29 (#8483) — commercial runtime |
+| `includes/` | **GPL-3.0-or-later** | WordPress.org distribution |
+| `addons/pro/includes`, `addons/canvas` | **Proprietary** | Commercial addons |
+| `docker/laravel/` | `LicenseRef-Proprietary` | Commercial admin (149) |
+| `addons/nvoos-astro-bridge` (PHP) | `proprietary` | Commercial storefront runtime |
+| `addons/nvoos-astro-bridge/src/` | **MIT** | `src/LICENSE`: "MIT License — Astro CMS admin SPA (`src/` only)" |
+| `packages/*` | **MIT × 24**, **GPL-3.0-or-later × 1** | `docs-scopes.json` `ts:packages` fallback = MIT |
+| `examples/nvoos-dictate` | `LicenseRef-Proprietary` | Commercial app |
+
+Three rules fall out of that table, and they are already machine-enforced rather than merely documented:
+
+1. **MIT is the shared-kernel licence.** Anything designed to be consumed across a licence boundary is MIT — permissive enough for both GPL and proprietary consumers to absorb, which is the polyglot-Shared-Kernel rule in practice (proposal §3.6).
+2. **GPL-3.0-or-later is the distribution-channel licence.** It applies where WordPress.org demands it, or where the file is a derivative of something that does (`bin/`).
+3. **Proprietary is the sold-product licence.** It never appears in a tree that a permissive consumer must absorb.
+
+Enforcement is two mechanisms, both already live: `bin/check-license-boundary.sh` (directional tree assertions, `license-boundary.yml`) and `bin/add-spdx-headers.php` + `.github/docs-scopes.json` (13 scopes, per-scope `manifest` + `fallback`, generated headers). Attribution is **generated** — esbuild banners (#8319) and generator banners (#8317) — not hand-maintained.
+
+### 1.2 Recommendations
+
+#### L-1 — The client package is MIT, and **no relicensing is required**
+
+This closes OQ-1 and OQ-5 in proposal §0.2 with existing facts rather than a new decision.
+
+- `docs-scopes.json` declares `ts:packages` → `fallback: MIT`.
+- 24 of 25 packages already ship `"license": "MIT"`.
+- `addons/nvoos-astro-bridge/src/LICENSE` is **already MIT**, scoped to `src/` only — which is precisely the directory the client lives in.
+
+**Therefore Phase 1.1 is a move, not a reimplementation, and the extraction is MIT → MIT.** The one thing to check before moving: the `src/LICENSE` text says "Astro CMS admin SPA (`src/` only)". The new package's `LICENSE` must drop the parenthetical, because in the package the whole tree *is* the licence scope. Keep the copyright line unchanged.
+
+#### L-2 — Keep `nvoos-mcp-bridge` **GPL-3.0-or-later**. Do not "tidify" it to MIT.
+
+It is the single outlier against a MIT default, which invites a future contributor to correct it. That correction would be a **relicensing bug**, not a fix:
+
+- `packages/nvoos-mcp-bridge/bin/*` is byte-synced from `bin/mcp-bridge.js` (`sync-from-bin.js`).
+- `bin/` falls under the `ts:bin` scope, `fallback: GPL-3.0-or-later`.
+- A GPL file copied byte-identically into an MIT package is a derivative whose copy must remain GPL. The bytes are identical by design; the licence follows the source.
+
+**Action is to make the exception explicit and enforced**, not to change the licence:
+
+```jsonc
+// .github/docs-scopes.json — add
+{
+  "name": "ts:packages-mcp-bridge",
+  "paths": ["packages/nvoos-mcp-bridge/**/*.{ts,tsx,js,jsx,mjs,cjs}"],
+  "manifest": "package.json",
+  "fallback": "GPL-3.0-or-later",
+  "comment": "Byte-synced from bin/mcp-bridge.js (ts:bin, GPL). The copy inherits GPL. Do not relicense."
+}
+```
+
+and place it **before** `ts:packages` so the more specific path wins. Add a one-line comment in `packages/nvoos-mcp-bridge/package.json` is not possible (JSON), so put the reason in its `README.md` under a "Licence" heading instead.
+
+#### L-3 — Add a `packages/` tree to the licence boundary gate
+
+**Verified gap:** `bin/check-license-boundary.sh` contains **zero** references to `packages`. The npm estate is covered only by the *documentation* contract (`add-spdx-headers.php`), which checks headers — not the `license` field in `package.json`, and not cross-tree directionality.
+
+Add to `bin/check-license-boundary.sh`, in the product-tree section:
+
+```bash
+# packages/ is MIT by manifest (.github/docs-scopes.json ts:packages),
+# except nvoos-mcp-bridge, which is byte-synced from GPL bin/ and must stay GPL.
+check_tree_except "packages" "GPL"         "GPL (packages/ is MIT)"        "nvoos-mcp-bridge"
+check_tree_except "packages" "Proprietary" "Proprietary (packages/ is MIT)" "nvoos-mcp-bridge"
+check_tree "packages/nvoos-mcp-bridge" "MIT" "MIT (bridge is GPL — byte-synced from bin/)"
+check_tree "packages/nvoos-mcp-bridge" "Proprietary" "Proprietary (bridge is GPL)"
+```
+
+`check_tree_except` is a new two-line wrapper over `check_tree` that filters the offender list by a path substring; the existing `show_offenders` output stays unchanged.
+
+#### L-4 — Add a metadata-parity gate (closes G-7 permanently)
+
+G-7 is a live defect: the official registry serves `0.1.0-alpha.4` while npm serves `0.1.0-alpha.5`. Add `bin/check-npm-parity.php`, run in `license-boundary.yml`:
+
+For every `packages/*/package.json`:
+
+| Assertion | Failure mode it prevents |
+|---|---|
+| `license` is a valid SPDX expression | Opaque strings that licence scanners cannot evaluate |
+| `license` matches the manifest fallback for its scope, unless listed in `exceptions` | Silent drift between `.github/docs-scopes.json` and the package |
+| If `server.json` exists: `name === mcpName` | Registry namespace not tied to the ownership proof |
+| If `server.json` exists: `version === package.version` | **G-7** |
+| If `server.json` exists: `packages[0].identifier === package.name` and `packages[0].version === package.version` | Consumers pinned to a version the registry does not serve |
+
+**Then republish the bridge record** so `isLatest` matches npm, and verify against `https://registry.modelcontextprotocol.io/v0/servers?search=nvoos`.
+
+#### L-5 — Python client is MIT with PEP 639 metadata
+
+There is no Python licence precedent in the tree, so introduce the standard rather than a house style. Per PEP 639 (Core Metadata 2.4):
+
+```toml
+[project]
+name = "nvoos-mcp-client"
+license = "MIT"                    # SPDX expression, string form
+license-files = ["LICENSE"]        # replaces the deprecated license = {file = ...} table
+
+# Do NOT add:
+#   classifiers = ["License :: OSI Approved :: MIT License"]   (deprecated by PEP 639)
+#   license = { text = "MIT" }                                 (deprecated table form)
+```
+
+`License-Expression` then appears in the built metadata automatically. Consistent with `lib/core`, `lib/forms-core`, and `packages/*` — a Python consumer can absorb it under the same terms as the TS client.
+
+#### L-6 — The tool pack's licence is decided by its dependencies, not by preference
+
+| Shape | Licence | Constraint |
+|---|---|---|
+| Standalone, zero runtime deps, published as a package | **MIT** | Nothing GPL enters the process |
+| Imports anything from `includes/` (GPL) | **GPL-3.0-or-later** | GPL linkage |
+
+**Recommendation: keep it dependency-free so MIT remains available**, mirroring `nvoos-mcp-bridge`'s zero-dependency discipline. A tool pack that needs a GPL helper is a sign the tool belongs in PHP, not TypeScript.
+
+#### L-7 — Accept the MIT patent-grant gap, in writing
+
+Industry guidance is consistent: MIT is the default for libraries (maximum permissiveness, zero friction), and Apache-2.0 is MIT **plus** an express patent grant with defensive termination, a modified-files notice, and NOTICE-file propagation — for patent-sensitive code or company-contributed projects.
+
+**Recommendation: stay MIT.** Switching one package to Apache-2.0 would break the uniform-licence property that makes the 25-package tree absorbable in either direction, and NOTICE propagation interacts badly with the byte-sync and generated-banner disciplines. Record the trade-off in the plan and revisit only if a genuinely patentable technique is contributed to the client.
+
+#### L-8 — Keep DCO, no CLA; keep SPDX headers generated
+
+171 OQ-3 already decided **DCO, no CLA**. Extend that to the new packages: it keeps contribution cost near zero, and the relicensing question stays academic because NV owns the tree. Do not hand-write headers — `bin/add-spdx-headers.php` already reads the scopes manifest and supports `--scope=`, so a new package is one manifest entry plus a tool run.
+
+#### L-9 — Publish the licence matrix in `packages/README.md`
+
+24 MIT + 1 GPL with no visible reason is a consumer trap: an integrator resolving all `@nvdigitalsolutions/*` will reasonably assume uniform terms. Add a `Licence` column to the package table and one sentence naming the `nvoos-mcp-bridge` derivation. This is a documentation fix for a real licensing hazard — it costs one table.
+
+### 1.3 The eight-artefact relicence checklist
+
+Derived from #8483 (`Relicense the Laravel adapter as proprietary`), which touched exactly these in one commit. Use it verbatim for any future relicence — including if L-2 is ever revisited.
+
+| # | Artefact | #8483 evidence |
+|---|---|---|
+| 1 | `LICENSE` / `LICENSE.txt` new text | `lib/laravel-adapter/LICENSE.txt` +83 |
+| 2 | Every source file's SPDX header | `src/Adapter/*.php`, migrations, `resources/professions/LICENCE.md` |
+| 3 | Manifest field (`composer.json` / `package.json`) | 2 lines |
+| 4 | `README.md` licence section | +15 |
+| 5 | `bin/check-license-boundary.sh` entry | +14 |
+| 6 | `.github/workflows/license-boundary.yml` (new tree only) | +1 |
+| 7 | Mirror/sync workflow — public or private target | `sync-nvoos-laravel-adapter.yml` +46/−… |
+| 8 | `.context/` + folder `README.md` | `.context/cross-platform-extraction.md` |
+
+Item 7 is the one that is easy to miss and expensive to get wrong: a relicence that leaves the mirror public is a distribution error, not a paperwork one.
+
+### 1.4 What not to do
+
+- **Do not relicense `nvoos-mcp-bridge` to MIT** (L-2). It is a deliberate GPL derivative.
+- **Do not introduce a CLA** for the new packages (L-8).
+- **Do not add Apache-2.0** to one package in a MIT tree (L-7).
+- **Do not hand-edit SPDX headers** — regenerate from the manifest.
+- **Do not rely on `.github/docs-scopes.json` as a licence gate.** It is a documentation-header contract; it does not check `package.json`, `composer.json`, `server.json`, or directionality (L-3).
+
+---
+
+## 2. Ground truth — re-verify before starting
+
+| Claim | Verify with | Expected |
+|---|---|---|
+| `lib/core` is MIT, zero deps | `node -e "…composer.json"` / `composer show --direct` | MIT, `php` only |
+| `forms-core` exists and is MIT | `ls lib/forms-core` | `LICENSE`, `composer.json` (MIT) |
+| `laravel-adapter` is proprietary | `lib/laravel-adapter/composer.json` | `proprietary` |
+| astro-bridge `src/` is MIT | `head -3 addons/nvoos-astro-bridge/src/LICENSE` | MIT, `src/` only |
+| `packages/` is 24 MIT + 1 GPL | histogram of `packages/*/package.json` | 24 / 1 |
+| The outlier is the bridge | per-package check | `nvoos-mcp-bridge` |
+| Bridge is byte-synced from GPL `bin/` | `packages/nvoos-mcp-bridge/sync-from-bin.js` | copies `bin/mcp-bridge*.js` |
+| `packages/` absent from the boundary gate | `grep -c packages bin/check-license-boundary.sh` | `0` |
+| Registry record is stale | registry API `?search=nvoos` | record `alpha.4`, npm `alpha.5` |
+| Two first-party listings exist | same | bridge `active`, gateway `isLatest` 0.3.1 |
+| 066 ceilings | proposal 066 §Motivation | 2,048 tools, ~20 KB, root `type` |
+| No `.changeset/` | `ls -d .changeset` | absent |
+
+If any row differs, update proposal §4 before executing, not after.
+
+---
+
+## Phase 0 — Truth and gates (2–3 days)
+
+**Goal:** every licence and version claim in the tree is either true or fails the build.
+
+| # | Task | Detail | Done when |
+|---|---|---|---|
+| 0.1 | **Fix G-7** | Bump `packages/nvoos-mcp-bridge/server.json` `version` and `packages[0].version` to match npm; `mcp-publisher validate`; republish; confirm `isLatest` matches | Registry API shows the npm version |
+| 0.2 | **`bin/check-npm-parity.php`** | Assertions in L-4, table-driven, exit 1 on any mismatch | Runs red against today's tree (G-7), green after 0.1 |
+| 0.3 | **Extend the boundary gate** | `check_tree_except` + four assertions from L-3 | `bin/check-license-boundary.sh` green; deleting a header from `packages/nvoos-api` fails it |
+| 0.4 | **Manifest exception** | `ts:packages-mcp-bridge` scope from L-2, ordered **before** `ts:packages` | `add-spdx-headers.php --scope=ts:packages-mcp-bridge` reports GPL |
+| 0.5 | ~~**`.changeset/`**~~ | **SUBSTITUTED.** The repo has no workspace root (25 independently-versioned packages, one publish workflow each), so Changesets cannot manage them without a restructure that touches install and CI. The version discipline is now the parity gate (0.2), which is the part that actually prevents the defect. Changesets may return if `packages/` ever becomes a workspace. | `npm run quality:npm-parity` green; no `.changeset/` required |
+| 0.6 | **Publish hardening** | `--provenance` in the npm workflow; `attw` step; granular token (not classic automation) | Dry-run publish emits a provenance statement |
+| 0.7 | **Licence matrix doc** | `packages/README.md` licence column + bridge sentence (L-9) | Table lists 25 licences, 1 exception explained |
+| 0.8 | **Record OQ-1/OQ-5 outcome** | Update proposal §0.2 to "resolved by L-1/L-2" | Proposal no longer lists them as open |
+
+**Exit criteria:** all five gates run in CI; the parity gate catches G-7 before the fix and passes after; `packages/` is inside the boundary gate; no package's metadata is unverified.
+
+**Why this phase cannot be skipped:** Phases 2 and 4 both emit licence metadata. If the gate is soft, the generator will happily emit a wrong `license` field into 2 packages and a Python wheel before anyone notices — the same failure G-7 already demonstrates on a public channel.
+
+---
+
+## Phase 1 — `nvoos-mcp-client` (5–8 days)
+
+**Goal:** one client, consumed by the app that already proves the wire works.
+
+### 1.1 Move, don't rewrite
+
+```
+addons/nvoos-astro-bridge/src/lib/mcp-client.ts      →  packages/nvoos-mcp-client/src/client.ts
+addons/nvoos-astro-bridge/src/lib/__tests__/mcp-client.test.ts  →  packages/nvoos-mcp-client/test/wire.test.ts
+addons/nvoos-astro-bridge/src/LICENSE                →  packages/nvoos-mcp-client/LICENSE   (drop "(`src/` only)")
+```
+
+Both source files are MIT (L-1), so this is a move within an MIT→MIT path. Keep the copyright line and the `SPDX-License-Identifier` header; regenerate the header with `bin/add-spdx-headers.php --scope=ts:packages` rather than hand-writing it.
+
+### 1.2 The oracle rule
+
+The ported test file must pass **with zero edits**. It currently asserts the exact header set, the `_meta` envelope, and the name-mirrored-in-three-places rule. If generalising the client requires changing the test, the generalisation has changed behaviour — stop and justify it in the PR description.
+
+This is the whole reason Phase 1 is low-risk: the wire behaviour is already proven, and the proof moves with it.
+
+### 1.3 Surface
+
+```ts
+export interface McpClientOptions {
+  baseUrl: string;                    // was hardcoded '/mcp'
+  fetch?: typeof fetch;               // injectable
+  protocolVersion?: string;           // default '2026-07-28'
+  credentials?: RequestCredentials;   // default 'same-origin'
+  headers?: Record<string, string>;   // auth goes here, never guessed
+}
+
+export class McpAuthError extends Error {}
+export class McpProtocolError extends Error {}
+export class McpToolError extends Error {}
+
+export function createMcpClient( options: McpClientOptions ): McpClient;
+```
+
+| Capability | Source of the requirement |
+|---|---|
+| `baseUrl` / `fetch` / `headers` injection | G-1 |
+| `callTool` — behaviour byte-identical to today | oracle |
+| `listTools(cursor)` + `nextCursor` | proposal §3.1 |
+| `resultType: "input_required"` → continue | MRTR, §3.1 |
+| `outputSchema` validation hook (opt-in) | §3.3 |
+| Typed errors; 401 → `McpAuthError` | replaces a string throw |
+
+**Not included:** retries, queues, caching, retry-after policy. `nvoos-http-client` and `nvoos-sse-client` own those; compose, don't duplicate.
+
+### 1.4 Packaging
+
+- ESM-only, matching `nvoos-api` and the rest of the estate. Do **not** add a CJS build: no current consumer needs `require`, and a dual build doubles the `attw` surface.
+- `exports` map, `types` first: `{ ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } }`.
+- `files: ["dist/", "README.md", "LICENSE"]`, `engines: { node: ">=18" }`.
+- Zero runtime deps.
+- Publish `0.1.0-alpha.1` with `--provenance --access public`.
+
+### 1.5 Adoption
+
+- Point `DesignView.tsx` at the package.
+- Delete `addons/nvoos-astro-bridge/src/lib/mcp-client.ts` and its test **in the same PR** (risk R-5: four surfaces must not become five).
+- Run `bin/add-spdx-headers.php` so the deleted file's scope accounting stays clean.
+
+**Exit criteria:** oracle test green and unmodified; zero hand-rolled `Mcp-Method` construction anywhere except the package; publish dry-run shows provenance; Astro Bridge's `/manage` Design tab loads against the package.
+
+---
+
+## Phase 2 — Generated tool types (6–10 days)
+
+**Goal:** no hand-written wire type in the tree, and drift fails CI.
+
+| # | Task | Detail |
+|---|---|---|
+| 2.1 | Capture fixtures | `tools/list` payloads for 3 assistant scopes → `tests/fixtures/mcp/<scope>.json`. CI must not need a live site. |
+| 2.2 | Generator | `packages/nvoos-tool-types/src/`: schema → `.d.ts` + Zod validator pair. One source, two outputs. |
+| 2.3 | Assistant scoping | `--assistant=<slug>` is required, not defaulted (D-6). Refuse to emit a global catalog. |
+| 2.4 | Drift hotspots | Explicit fixtures + assertions for **enums, unions, nullable, `additionalProperties: false`**. |
+| 2.5 | Missing `outputSchema` | Emit `unknown`. Never guess. Assert in a test that a schema-less tool yields `unknown`, not `any`. |
+| 2.6 | Budgets | Fail generation if the module exceeds the 066 ceilings for its scope (tool count, per-schema bytes, slug length). |
+| 2.7 | Drift gate | CI: regenerate, `git diff --exit-code`. |
+| 2.8 | Prove it | Consume generated types in `DesignView.tsx`; delete the corresponding hand-written generics. |
+
+**Design constraint:** generated output is a committed artefact, reviewed as a diff. It is not built at publish time — a published package whose types were generated from a live site at publish time is unreproducible.
+
+**Exit criteria:** `grep -r "inputSchema" --include=*.ts` finds matches only under generated output and the generator; a changed fixture fails CI until regenerated.
+
+---
+
+## Phase 3 — TS tool pack (5–7 days, parallel to 1–2)
+
+**Goal:** a TypeScript surface that authors tools.
+
+| # | Task | Detail |
+|---|---|---|
+| 3.1 | Scaffold | `addons/mcp-tool-pack/`, copying `mcp-wordpress-gateway`'s structure **minus** `mcp-wordpress` and its deep `dist/` imports |
+| 3.2 | Keep | `McpServer` + `StreamableHTTPServerTransport`, stateless serving, `X-MCP-Token` timing-safe auth with rotation window, `/healthz`, registration-time policy, `node --test` suite |
+| 3.3 | Drop | the upstream package, the `check:pins` gate (no upstream to pin) |
+| 3.4 | Add | 3–5 tools that are genuinely better in TS: DOM/browser automation, screenshot diff, `crypto.subtle` |
+| 3.5 | Registry | `server.json` + `mcpName` from the bridge's proven shape; `transport: streamable-http` or `stdio` per form factor |
+| 3.6 | Licence | MIT if dependency-free (L-6); add to the parity gate |
+| 3.7 | Verify | Remote Sites → MCP Server → Discover Tools → per-assistant gating (041) |
+| 3.8 | Ship | Velocity deploy (055 flow) + registry publish (proven twice already) |
+
+**Rule:** no tool in the pack may have a PHP twin. A duplicated tool is a defect (risk R-8) — it creates two sources of truth for one behaviour.
+
+**Exit criteria:** assistant calls a TS-authored tool; the same PR touches zero files under `includes/` or `lib/`.
+
+---
+
+## Phase 4 — Python client (5–8 days, after Phase 1)
+
+**Goal:** prove the contract is language-neutral, not TypeScript-shaped.
+
+| # | Task | Detail |
+|---|---|---|
+| 4.1 | Package | `packages/nvoos-mcp-client-py/`, `src/` layout, `pyproject.toml` (PEP 621 + PEP 639 per L-5), `uv` |
+| 4.2 | Port from vectors | Implement against `conformance/*.json`, **not** against the TS source |
+| 4.3 | Vector sync | Byte-copy vectors from the TS package with a `sync-vectors.py`, CI fails on drift — same discipline as `sync-from-bin.js` |
+| 4.4 | Publish | Trusted Publishing (OIDC) to PyPI; no long-lived token |
+| 4.5 | Matrix | Shared vector runner in CI executes TS **and** Python against the same files |
+
+**Exit criteria:** identical vector set green in both languages; a deliberately broken vector fails both.
+
+---
+
+## Phase 5 — Consolidation (2–4 days)
+
+1. `packages/README.md` — add both new packages, licence column already in from 0.7.
+2. `.context/` entry: one page naming the three tiers and the licence doctrine in §1.1.
+3. New skill `mcp-ai-wpoos-polyglot-boundary` — the doctrine, the gate commands, the eight-artefact checklist.
+4. Cross-link 054, 055, 061, 066, 145, 166, 171.
+5. Update 054 and 055 status lines: both describe shipped work as pending (F-2).
+6. Record the licence matrix (L-9) in the docs index.
+
+---
+
+## 6. Validation matrix
+
+| Gate | Command | Blocks merge |
+|---|---|---|
+| Licence boundary | `bin/check-license-boundary.sh` | yes |
+| Metadata parity | `php bin/check-npm-parity.php` | yes |
+| SPDX headers | `php bin/add-spdx-headers.php` (dry-run) | yes |
+| Docs contract | scope audit (166) | yes |
+| Wire conformance (TS) | `npm test -w @nvdigitalsolutions/nvoos-mcp-client` | yes |
+| Wire conformance (Py) | `uv run pytest` | yes (from Phase 4) |
+| Type drift | regenerate + `git diff --exit-code` | yes (from Phase 2) |
+| Package resolution | `attw --pack` | yes |
+| Domain purity | `bin/check-domain-purity.php` | yes — `lib/core` unchanged is the assertion |
+
+---
+
+## 7. Rollback
+
+| Phase | Rollback |
+|---|---|
+| 0 | Gates are additive; revert the workflow step. The registry republication is forward-only — fix by republishing, never by deleting the record. |
+| 1 | The package is additive until 1.5. If adoption regresses, restore the private client from git and revert the dependency, leaving the package published but unused. |
+| 2 | Generated output is committed; revert the commit. The gate only fails on drift, so reverting both output and fixture together is clean. |
+| 3 | Separate deployment; remove the Remote Sites connection and stop the Velocity app. No PHP change to revert. |
+| 4 | Independent artefact; unpublish is avoidable — yank instead. |
+
+---
+
+## 8. Sequencing and effort
+
+```mermaid
+gantt
+    dateFormat  YYYY-MM-DD
+    axisFormat  %d %b
+    section Decisions
+    Phase 0 truth and gates      :p0, 2026-12-01, 3d
+    section Build
+    Phase 1 client               :p1, after p0, 8d
+    Phase 3 tool pack            :p3, after p0, 7d
+    Phase 2 generated types      :p2, after p1, 10d
+    Phase 4 python client        :p4, after p1, 8d
+    section Close
+    Phase 5 consolidation        :p5, after p2, 4d
+```
+
+| Phase | Days | Parallel with |
+|---|---|---|
+| 0 | 2–3 | — |
+| 1 | 5–8 | 3 |
+| 2 | 6–10 | 4 |
+| 3 | 5–7 | 1 |
+| 4 | 5–8 | 2 |
+| 5 | 2–4 | — |
+| **Critical path** | **~25 days** | 0 → 1 → 2 → 5 |
+
+Phase 3 shares no files with Phases 1–2 and can be assigned to a second agent without a write-scope collision. Phase 4 shares only the vector fixtures.
+
+---
+
+## 9. Risks specific to execution
+
+| # | Risk | Mitigation |
+|---|---|---|
+| X-1 | Editing the ported oracle "just a little" to make the move work | 1.2 makes this a stop condition; reviewer checks `git diff` on the test file is empty |
+| X-2 | Emitting a global catalog by default | `--assistant` is required with no default (2.3) |
+| X-3 | Generated validators drifting from generated types | Single source emits both (§3.5 of the proposal); a test asserts a bad payload fails |
+| X-4 | The tool pack acquiring a GPL dependency | L-6; the parity gate fails a MIT declaration when a GPL module is imported |
+| X-5 | Vector files diverging between TS and Python | Byte-sync + CI drift check (4.3) |
+| X-6 | Someone "fixes" the GPL bridge to MIT | L-2 comment in the manifest **and** a positive `check_tree` assertion that the bridge is GPL |
+| X-7 | Registry republished without a version bump | 0.2 asserts equality; republishing the same version is a no-op that the gate reports |
+
+---
+
+## 10. Definition of done
+
+### Execution notes (2026-11-30)
+
+Four decisions taken while executing, recorded here because the plan above assumes otherwise:
+
+1. **`.changeset/` substituted** (Phase 0.5). No workspace root exists; adding one to satisfy a tool would have been a bigger change than the problem. The parity gate replaces it.
+2. **`attw` deferred** (Phase 0.6). The estate is ESM-only by design, so `attw`'s CommonJS resolution checks flag expected, non-actionable warnings; wiring a networked tool into every publish would add a failure mode that blocks releases. Revisit only if a consumer needs CJS.
+3. **Client default endpoint is optional, not required.** The plan specified `baseUrl: string` required; that would have forced an edit to the oracle test. Keeping `endpoint` optional (default `/mcp`) preserves the oracle unmodified, which is the stronger constraint. The plan text stands as written; the code is the resolution.
+4. **`nvoos-mcp-client` is not yet a dependency of the Astro Bridge.** Adoption needs its install, so the private client remains until then. This is one package added, not a fifth hand-rolled surface: nothing consumes it yet, and deleting the private client first would point the SPA at an uninstalled module.
+
+**New finding F-3.** `npm-publish.yml` and `npm-publish-alpha.yml` both trigger on `v*.*.*-alpha.*`, so one tag dispatches both publishers. The second publish of the same version must fail at npm. Not fixed here — choosing the canonical workflow is an owner decision, and deleting the wrong one breaks releases.
+
+---
+
+Proposal §10 metrics, restated as executable checks:
+
+- [ ] `grep -r 'Mcp-Method' --include=*.ts --include=*.js` finds one client package and no consumer
+- [ ] `ls packages/*/package.json` → 26+ packages, every `license` matches its scope fallback or an explicit exception
+- [ ] `bin/check-npm-parity.php` green; registry `isLatest` == npm version for both listings
+- [ ] Zero hand-written wire types outside generated output
+- [ ] Same vector JSON passes in TS and Python
+- [ ] `composer show --direct` in `lib/core` still lists only `php`
+- [ ] A new TS tool lands with a diff touching no PHP file
+- [ ] `packages/README.md` states 1 GPL exception and why
+- [ ] No `.changeset` file pending on merge to `alpha-working`

@@ -26,6 +26,7 @@
 # - @nvdigitalsolutions/nvoos-chat-bubble
 # - @nvdigitalsolutions/nvoos-chat-memory-ui
 # - @nvdigitalsolutions/nvoos-vad
+# - @nvdigitalsolutions/nvoos-mcp-client
 # (nvoos-mcp-bridge is excluded — it has its own publish workflow with
 # provenance + drift gates: npm-publish-nvoos-mcp-bridge.yml)
 #
@@ -65,6 +66,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # Required by `npm publish --provenance` (OIDC attestation).
 
 # Single source of truth for the package list.
 # Add a new package name here and it will be automatically included
@@ -77,7 +79,7 @@ env:
     nvoos-transformers-client nvoos-client-tools nvoos-chat-memory
     nvoos-types nvoos-api nvoos-sse-client nvoos-attachments
     nvoos-cron-status nvoos-transcription nvoos-chat-bubble
-    nvoos-chat-memory-ui nvoos-vad
+    nvoos-chat-memory-ui nvoos-vad nvoos-mcp-client
 
 jobs:
   publish:
@@ -187,7 +189,7 @@ jobs:
           for pkg in ${SELECTED:-$PACKAGES}; do
             echo "📦 Publishing @nvdigitalsolutions/${pkg}@${{ steps.version.outputs.version }}..."
             cd packages/${pkg}
-            npm publish --tag alpha --access public
+            npm publish --tag alpha --access public --provenance
             echo "✅ Published @nvdigitalsolutions/${pkg}@${{ steps.version.outputs.version }}"
             cd ../..
           done

@@ -51,10 +51,16 @@
             "missing_overview": 1
         },
         "ts:packages": {
-            "files": 71,
+            "files": 61,
             "missing_spdx": 0,
             "wrong_spdx": 0,
-            "missing_overview": 69
+            "missing_overview": 59
+        },
+        "ts:packages-mcp-bridge": {
+            "files": 10,
+            "missing_spdx": 0,
+            "wrong_spdx": 0,
+            "missing_overview": 10
         },
         "ts:plugins": {
             "files": 51,

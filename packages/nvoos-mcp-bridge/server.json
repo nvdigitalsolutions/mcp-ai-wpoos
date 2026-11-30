@@ -9,13 +9,13 @@
     "source": "github",
     "subfolder": "packages/nvoos-mcp-bridge"
   },
-  "version": "0.1.0-alpha.4",
+  "version": "0.1.0-alpha.5",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@nvdigitalsolutions/nvoos-mcp-bridge",
-      "version": "0.1.0-alpha.4",
+      "version": "0.1.0-alpha.5",
       "runtimeHint": "npx",
       "transport": { "type": "stdio" },
       "environmentVariables": [
