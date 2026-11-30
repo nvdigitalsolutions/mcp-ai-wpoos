@@ -363,6 +363,21 @@ const headerActions = (chrome?.headerActions ?? [])
 		return { ...action, href: guarded && topbarEmail ? `mailto:${topbarEmail}` : action.href };
 	})
 	.filter((action) => Boolean(action.href));
+
+/**
+ * A site pinned to ONE theme must tell the UA so.
+ *
+ * `color-scheme` is what paints form controls, scrollbars and the canvas before
+ * any stylesheet lands. Left unset (the UA default, `normal`), a light-only
+ * site still renders dark inputs and a dark canvas on a device set to dark —
+ * the ECA pages looked "dark-mode" while their tokens were light
+ * (2026-11-30). A policy of `auto` deliberately omits this: the boot ladder
+ * follows the reader's preference and the token block switches with it.
+ */
+const forcedScheme =
+	generatedPolicy.policy === 'light' || generatedPolicy.policy === 'dark'
+		? generatedPolicy.policy
+		: undefined;
 ---
 
 <!doctype html>
@@ -371,6 +386,7 @@ const headerActions = (chrome?.headerActions ?? [])
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content="NV oOS Astro Forge" />
+		{forcedScheme && <meta name="color-scheme" content={forcedScheme} />}
 		{buildId && <meta name="forge-build" content={buildId} />}
 		<title>{fullTitle}</title>
 		{pageDescription && <meta name="description" content={pageDescription} />}

@@ -22,7 +22,7 @@
  */
 
 import type { SiteProfile } from './types.ts';
-import { ECA_COLLECTION, ECA_PROFILE_DEFAULTS } from './presets.ts';
+import { ECA_COLLECTION, ECA_PROFILE_DEFAULTS, ECA_PASSTHROUGH_FIELDS, ECA_REQUIRED_FIELDS, withRequiredFields } from './presets.ts';
 import { normalizeBasePath } from './eca.ts';
 
 /** Path of the generated config module, relative to the project root. */
@@ -46,11 +46,22 @@ export function deriveTaxonomyRestBase( restBase: string ): string {
 
 /** The collection the ECA preset ensures, or the profile's own activities entry. */
 export function ecaCollection( profile: SiteProfile ) {
-	return (
+	const found =
 		profile.collections.find( ( collection ) =>
 			collection.slug === ECA_COLLECTION.slug || /^wp\/v2\/mcp_ai_eca$/.test( collection.restBase ),
-		) ?? ECA_COLLECTION
-	);
+		) ?? ECA_COLLECTION;
+	// The preset owns this contract, never the profile. `meta` is the whole
+	// record (schedule, venue, year groups, price), `mcp_ai_eca_category` is the
+	// taxonomy and `content` is the description every detail page renders. A
+	// `_fields` list that omits them, or a missing `passthrough`, ships a
+	// catalogue with an empty body and no facts — silently, which is exactly how
+	// eca.directory lost every activity description (2026-11-30). Merge them in
+	// here so a hand-authored or discovered profile cannot regress it.
+	return {
+		...found,
+		fields: withRequiredFields( found.fields ?? [], ECA_REQUIRED_FIELDS ),
+		passthrough: [ ...new Set( [ ...( found.passthrough ?? [] ), ...ECA_PASSTHROUGH_FIELDS ] ) ],
+	};
 }
 
 /**

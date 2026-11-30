@@ -12,7 +12,9 @@ import { readFile } from 'node:fs/promises';
 
 import {
 	ECA_COLLECTION,
+	ECA_PASSTHROUGH_FIELDS,
 	ECA_PROFILE_DEFAULTS,
+	ECA_REQUIRED_FIELDS,
 	applyPresetToProfile,
 	presetCatalogue,
 	PRESETS,
@@ -170,7 +172,13 @@ describe( 'deriveTaxonomyRestBase', () => {
 describe( 'ecaCollection', () => {
 	it( 'prefers the profile entry so its field list survives', () => {
 		const declared = { slug: 'activities', restBase: 'wp/v2/mcp_ai_eca', fields: [ 'id', 'slug', 'meta' ] };
-		expect( ecaCollection( profile( { collections: [ declared ] } ) ) ).toEqual( declared );
+		const resolved = ecaCollection( profile( { collections: [ declared ] } ) );
+		// The profile's own fields are kept…
+		expect( resolved.fields.slice( 0, 3 ) ).toEqual( [ 'id', 'slug', 'meta' ] );
+		// …and the preset still merges in the fields it cannot work without: the
+		// body, the taxonomy and the protected meta are the whole record.
+		expect( resolved.fields ).toEqual( expect.arrayContaining( ECA_REQUIRED_FIELDS ) );
+		expect( resolved.passthrough ).toEqual( expect.arrayContaining( ECA_PASSTHROUGH_FIELDS ) );
 	} );
 
 	it( 'falls back to the preset definition', () => {

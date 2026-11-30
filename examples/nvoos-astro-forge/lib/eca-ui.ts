@@ -1227,7 +1227,7 @@ const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 // Pages
 // ---------------------------------------------------------------------------
 
-function homePage( basePath: string, schoolName: string, handPages: boolean, yearGroups: number, photos: { hero?: string; about?: string } ): string {
+function homePage( basePath: string, schoolName: string, handPages: boolean, yearGroups: number, photos: { hero?: string; about?: string; heroAlt?: string } ): string {
 	const aboutHref = handPages ? '/about-us/' : '/help/';
 	const contactHref = handPages ? '/contact-us/' : '/help/';
 	return `---
@@ -1244,6 +1244,7 @@ const days = facets.day.filter( ( entry ) => ! /\\s/.test( entry.value ) );
 // Stage facets come from the profile's stage list, so they exist even on a
 // build without the protected meta the type and category facets need.
 const heroPhoto = ${ JSON.stringify( photos.hero ?? '' ) };
+const heroAlt = ${ JSON.stringify( photos.heroAlt ?? 'A pupil in school uniform pointing at an illustrated rocket trajectory and an Olympic Games scoreboard' ) };
 const stages = facets.stage;
 const totalYearGroups = ${ yearGroups };
 const description = 'Every extra-curricular activity at ${ schoolName } — browse by day, school, year group and type, then book in a couple of clicks.';
@@ -1264,7 +1265,7 @@ const canonical = new URL( '/', Astro.site ?? Astro.url ).toString();
 					</p>
 				</div>
 				{ heroPhoto && (
-					<img class="eca-photo eca-photo--hero" src={ heroPhoto } alt="A pupil in school uniform pointing at an illustrated rocket trajectory and an Olympic Games scoreboard" width="1600" height="1068" fetchpriority="high" decoding="async" />
+					<img class="eca-photo eca-photo--hero" src={ heroPhoto } alt={ heroAlt } width="1600" height="1068" fetchpriority="high" decoding="async" />
 				) }
 			</div>
 			<dl class="eca-stats">
@@ -1378,6 +1379,7 @@ import '../styles/eca.css';
 import { catalogue } from '../lib/eca-site.ts';
 	const stages = ${ JSON.stringify( stages ) };
 	const aboutPhoto = ${ JSON.stringify( profile.eca?.photos?.about ?? '' ) };
+	const aboutAlt = ${ JSON.stringify( profile.eca?.photos?.aboutAlt ?? `Pupils taking part in extra-curricular activities at ${ schoolName }` ) };
 // Counts are read at build time, so the copy states the catalogue's real size
 // instead of a number that drifts the moment a club is added.
 const { records, facets } = await catalogue();
@@ -1397,7 +1399,7 @@ const canonical = new URL( '/about-us/', Astro.site ?? Astro.url ).toString();
 
 		{ aboutPhoto && (
 			<figure class="eca-shell eca-figure">
-				<img class="eca-photo" src={ aboutPhoto } alt="A pupil in school uniform pointing at an illustrated diagram of brain scans and DNA" width="1600" height="900" loading="lazy" decoding="async" />
+				<img class="eca-photo" src={ aboutPhoto } alt={ aboutAlt } width="1600" height="900" loading="lazy" decoding="async" />
 			</figure>
 		) }
 
@@ -1511,6 +1513,7 @@ const contact = ${ JSON.stringify( contact ) } as ContactBlock;
 const groups = ${ JSON.stringify( groups ) } as ContactGroup[];
 const helpLinks = ${ JSON.stringify( helpLinks ) } as Array<{ label: string; href: string }>;
 const contactPhoto = ${ JSON.stringify( profile.eca?.photos?.contact ?? '' ) };
+const contactAlt = ${ JSON.stringify( profile.eca?.photos?.contactAlt ?? `Pupils at ${ schoolName }` ) };
 // The enquiry path. Bridge mode posts to WordPress (which owns the handler,
 // the spam ladder and the mailer); direct mode posts to this site's own
 // managed route. A profile that names no form gets the mailto band instead of
@@ -1546,7 +1549,7 @@ const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 					) }
 				</div>
 				{ contactPhoto && (
-					<img class="eca-photo eca-photo--hero" src={ contactPhoto } alt="A pupil in school uniform pointing at an illustrated globe and compass" width="1600" height="900" fetchpriority="high" decoding="async" />
+					<img class="eca-photo eca-photo--hero" src={ contactPhoto } alt={ contactAlt } width="1600" height="900" fetchpriority="high" decoding="async" />
 				) }
 			</div>
 		</section>
@@ -1785,11 +1788,13 @@ const facts = [
 	[ 'How places are allocated', record.booking.requiresAudition ? 'Audition required' : record.booking.type.replace( /[-_]+/g, ' ' ) ],
 ].filter( ( pair ) => Boolean( pair[ 1 ] ) );
 
-const jsonLd = {
+	const jsonLd = {
 	'@context': 'https://schema.org',
 	'@type': 'Course',
 	name: record.title,
-	description: record.summary,
+	// A record with no body has no summary either; an empty description is
+	// worse than none, so omit the key rather than ship a blank string.
+	...( record.summary ? { description: record.summary } : {} ),
 	url: canonical,
 	provider: { '@type': 'Organization', name: record.provider ?? '${ schoolName }' },
 	...( record.pricing.paid && record.pricing.amount
@@ -1828,7 +1833,13 @@ const jsonLd = {
 
 		<div class="eca-detail">
 			<div>
-				<div class="eca-prose" set:html={ record.descriptionHtml } />
+				{ record.descriptionHtml ? (
+					<div class="eca-prose" set:html={ record.descriptionHtml } />
+				) : (
+					// Four activities have no body in the CMS. An empty prose block reads
+					// as a rendering fault, so say plainly where the rest came from.
+					<p class="eca-note">The school has not written a description for this activity yet. The day, venue and year groups above come from its timetable.</p>
+				) }
 
 				<p>
 					{ url ? (

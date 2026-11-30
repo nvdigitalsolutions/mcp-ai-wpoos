@@ -227,6 +227,16 @@ export interface ForgeEca {
 		about?: string;
 		/** Contact page band (lazy). */
 		contact?: string;
+		/**
+		 * Alt text for each photo — what the image SHOWS, from the profile, never a
+		 * description of the page. Hardcoding it in the generator left the About
+		 * page describing a brain-scan illustration months after the photo had
+		 * been swapped for a real one (2026-11-30). A profile that omits it gets a
+		 * neutral, still-true fallback.
+		 */
+		heroAlt?: string;
+		aboutAlt?: string;
+		contactAlt?: string;
 	};
 	/** IANA zone for ICS + display. Default `UTC`. */
 	timezone?: string;
