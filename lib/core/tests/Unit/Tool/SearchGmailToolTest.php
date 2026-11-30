@@ -273,18 +273,18 @@ final class SearchGmailToolTest extends TestCase
                 'error'   => array('code' => $code, 'message' => $message),
             )
         );
-        		$errors->method('validationFailed')->willReturnCallback(
-        			static fn (string $message, array $fields = array()): array => array(
-        				'success' => false,
-        				'error'   => array('code' => 'validation_failed', 'message' => $message, 'data' => $fields),
-        			)
-        		);
+        $errors->method('validationFailed')->willReturnCallback(
+            static fn (string $message, array $fields = array()): array => array(
+                'success' => false,
+                'error'   => array('code' => 'validation_failed', 'message' => $message, 'data' => $fields),
+            )
+        );
 
         $settings = $this->createMock(SettingsStoreInterface::class);
         $settings->method('get')->willReturnCallback(
             static fn (string $key, mixed $default = null): mixed => 'gmail_token' === $key ? 'test-token' : $default
         );
 
-	        return new SearchGmailTool($errors, $settings, $http);
-	    }
-	}
+        return new SearchGmailTool($errors, $settings, $http);
+    }
+}
