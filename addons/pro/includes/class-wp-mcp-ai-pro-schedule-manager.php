@@ -1040,6 +1040,36 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			if ( $allow_action_scheduler && function_exists( 'as_enqueue_async_action' ) ) {
 				$as_error = '';
 
+				/**
+				 * Filter whether Action Scheduler's async request runner may execute a
+				 * queued run.
+				 *
+				 * AS spawns that runner on `shutdown` of whichever request stored the
+				 * action, so a long run inherits that request's `max_execution_time`
+				 * even though the run's own ceiling is the dispatch timeout. On hosts
+				 * that cap the web SAPI below the loop budget and forbid
+				 * `set_time_limit()` the worker is killed mid-loop and the run is
+				 * recorded as a timeout. Returning false leaves the action to the
+				 * regular queue runner — the system cron on a managed host — which is
+				 * not bound by the web script limit.
+				 *
+				 * Default true. The loop raises its own time limit first, so this is the
+				 * fallback for hosts where that call is blocked.
+				 *
+				 * @since 1.2.28
+				 *
+				 * @param bool   $allow       Whether the async runner may claim the run.
+				 * @param string $schedule_id Schedule ID.
+				 * @param string $run_id      Run identifier.
+				 */
+				$allow_async_runner = (bool) apply_filters( 'wp_mcp_ai_pro_schedule_allow_async_runner', true, $schedule_id, $run_id );
+
+				if ( ! $allow_async_runner ) {
+					// Must persist until `shutdown`: AS decides whether to spawn the
+					// runner there, not when the action is stored.
+					add_filter( 'action_scheduler_allow_async_request_runner', '__return_false', 99 );
+				}
+
 				try {
 					$action_id = as_enqueue_async_action( self::DISPATCH_HOOK, $args, self::AS_GROUP );
 					if ( ! empty( $action_id ) ) {

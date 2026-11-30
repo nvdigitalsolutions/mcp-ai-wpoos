@@ -1574,4 +1574,50 @@ class WP_MCP_AI_Gmail_Read_Tools_Test extends WP_UnitTestCase {
 		$this->assertSame( 'settings', $credentials['source'] );
 		$this->assertSame( 'client-id', $credentials['client_id'] );
 	}
+
+	/**
+	 * A Gmail 404 names the missing entity, its ID and the mailbox.
+	 *
+	 * Without those the model cannot tell a deleted thread from one belonging to
+	 * another account, and stalls instead of retrying or skipping the item.
+	 */
+	public function test_client_reports_not_found_with_entity_and_mailbox() {
+		add_filter(
+			'pre_http_request',
+			static function () {
+				return array(
+					'headers'  => array(),
+					'body'     => wp_json_encode(
+						array(
+							'error' => array(
+								'code'    => 404,
+								'message' => 'Requested entity was not found.',
+							),
+						)
+					),
+					'response' => array(
+						'code'    => 404,
+						'message' => 'Not Found',
+					),
+				);
+			}
+		);
+
+		$result = WP_MCP_AI_Pro_Gmail_Client::request( 'GET', 'taneka@example.com', 'threads/1a2b3c4d', 'token', 5 );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_gmail_not_found', $result->get_error_code() );
+
+		$message = $result->get_error_message();
+		$this->assertStringContainsString( 'thread', $message );
+		$this->assertStringContainsString( '1a2b3c4d', $message );
+		$this->assertStringContainsString( 'taneka@example.com', $message );
+		$this->assertStringContainsString( '404', $message );
+		$this->assertStringContainsString( 'Requested entity was not found.', $message );
+
+		$data = $result->get_error_data();
+		$this->assertSame( 404, $data['status'] );
+		$this->assertSame( '1a2b3c4d', $data['thread_id'] );
+		$this->assertSame( '', $data['message_id'] );
+	}
 }
