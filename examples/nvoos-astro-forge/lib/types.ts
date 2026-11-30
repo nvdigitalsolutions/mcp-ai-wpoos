@@ -1808,6 +1808,13 @@ export interface ForgeTextSection {
 export interface ForgeTextBaseline {
 	capturedAt: string;
 	url: string;
+	/**
+	 * Where the baseline's document came from: absent/`live` for an
+	 * `analyze --text` fetch of the source, `materialized` for a refresh from a
+	 * content snapshot (`forge text --refresh`). Provenance matters because the
+	 * two documents can legitimately differ after editorial work.
+	 */
+	source?: string;
 	/** Normalised visible text of the source homepage. */
 	page: string;
 	/** Per-band text, for bands whose source node could be located. */
