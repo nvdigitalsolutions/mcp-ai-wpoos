@@ -277,7 +277,8 @@ check_spdx_tree() {
 	local offenders
 	offenders=$(grep -rlE \
 		--include="*.js" --include="*.ts" --include="*.mjs" --include="*.cjs" \
-		--exclude-dir=node_modules --exclude-dir=dist \
+		--include="*.py" \
+		--exclude-dir=node_modules --exclude-dir=dist --exclude-dir=__pycache__ \
 		"SPDX-License-Identifier:[[:space:]]*.*${bad_pattern}" "$tree" 2>/dev/null || true)
 
 	if [ -n "$exclude_regex" ] && [ -n "$offenders" ]; then
@@ -299,7 +300,8 @@ require_spdx_in() {
 	local found
 	found=$(grep -rlE \
 		--include="*.js" --include="*.ts" --include="*.mjs" --include="*.cjs" \
-		--exclude-dir=node_modules --exclude-dir=dist \
+		--include="*.py" \
+		--exclude-dir=node_modules --exclude-dir=dist --exclude-dir=__pycache__ \
 		"SPDX-License-Identifier:[[:space:]]*${want}" "$tree" 2>/dev/null | head -1 || true)
 
 	if [ -n "$found" ]; then

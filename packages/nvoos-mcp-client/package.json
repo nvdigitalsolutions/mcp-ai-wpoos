@@ -40,6 +40,7 @@
 		"build": "tsc -p tsconfig.json",
 		"typecheck": "tsc -p tsconfig.json --noEmit",
 		"test": "vitest run",
+		"test:conformance": "npm run build && node --test test/conformance.test.mjs",
 		"clean": "rm -rf dist"
 	},
 	"publishConfig": {

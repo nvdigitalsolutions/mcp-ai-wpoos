@@ -89,6 +89,8 @@ export interface McpClientOptions {
     protocolVersion?: string;
     /** Set only when a caller needs cross-origin cookies. Default: unset. */
     credentials?: RequestCredentials;
+    /** JSON-RPC id generator. Default `crypto.randomUUID`. */
+    generateId?: () => string;
     /** Extra headers (auth). Protocol headers always win. */
     headers?: Record<string, string>;
     /** Message carried by `McpAuthError`. */

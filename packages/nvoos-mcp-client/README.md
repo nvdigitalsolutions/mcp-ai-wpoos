@@ -60,6 +60,7 @@ const theme = await mcpCall('theme_get');    // POST /mcp
 | `headers` | `{}` | For auth. Protocol headers always win over these |
 | `unauthorizedMessage` | see below | Message carried by `McpAuthError` |
 | `validateResult` | none | Hook to check `structuredContent` against `outputSchema` |
+| `generateId` | `crypto.randomUUID` | JSON-RPC id source. Injectable so the conformance vectors can pin the id and compare a literal body |
 
 ### The default 401 message
 
@@ -96,6 +97,33 @@ If a tool declares `outputSchema`, the server **must** return conforming
 
 All extend `McpError`.
 
+## Conformance
+
+`conformance/wire.json` is the wire contract, in data. It is language-neutral,
+and the Python package `packages/nvoos-mcp-client-py` runs the same bytes — so a
+case only one language satisfies is a contract defect, not a passing test.
+
+```bash
+npm run test:conformance   # rebuilds dist, then node --test test/conformance.test.mjs
+```
+
+Two things to know about this suite:
+
+- **It runs the built client, not the source.** That is what consumers install,
+  and CI asserts the committed `dist/` matches a fresh `tsc` build so the vectors
+  cannot pass against a stale artefact.
+- **It uses `node --test`, not vitest.** This package declares no
+  `devDependencies`, so `npm test` (vitest) cannot run from a clean checkout — a
+  pre-existing gap recorded as finding F-6 in the implementation plan. The vector
+  runner needs nothing but Node.
+
+The vector file records one deliberate deviation from the specification in its
+`knownDeviations` block: both clients send `Accept: application/json` rather than
+`application/json, text/event-stream`, because neither parses an SSE response
+(see *Not included, on purpose* below). Advertising a stream we cannot read would
+be a worse failure than a narrower `Accept`, so the deviation is recorded instead
+of silently conformed to.
+
 ## Licence
 
 MIT. Extracted from `addons/nvoos-astro-bridge/src/`, which carries its own MIT
@@ -108,3 +136,8 @@ Retries, backoff, queues and caching policy. `nvoos-http-client` and
 `nvoos-sse-client` already own those; this client composes them rather than
 duplicating them. No streaming/SSE path yet either — `tools/call` and
 `tools/list` are request/response.
+
+That last omission is why the `Accept` header is `application/json` alone, and
+why `conformance/wire.json` records it as a known deviation from the transport
+specification's `application/json, text/event-stream` requirement rather than
+pretending to support a media type this client cannot parse.

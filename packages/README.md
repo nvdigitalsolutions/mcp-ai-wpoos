@@ -76,6 +76,7 @@ Enforced by:
 | [`nvoos-transcription`](./nvoos-transcription/) | MediaRecorder-based audio recording + tool-call transcription pipeline | Zero |
 | [`nvoos-mcp-client`](./nvoos-mcp-client/) | MCP Streamable HTTP client for the 2026-07-28 dialect — SEP-2243 headers, `_meta` envelope, MRTR, typed errors | Zero |
 | [`nvoos-tool-types`](./nvoos-tool-types/) | Generate TypeScript types and optional Zod schemas from an MCP `tools/list` payload | Zero |
+| [`nvoos-mcp-client-py`](./nvoos-mcp-client-py/) | Python port of `nvoos-mcp-client`, re-derived from the shared `conformance/wire.json` vectors rather than translated. PyPI: `nvoos-mcp-client` | Zero (stdlib only) |
 
 ### Tier 7 — MCP Distribution
 

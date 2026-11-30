@@ -83,6 +83,9 @@ export function createMcpClient(options = {}) {
     const protocol = options.protocolVersion ?? DEFAULT_PROTOCOL;
     const extraHeaders = options.headers ?? {};
     const unauthorizedMessage = options.unauthorizedMessage ?? DEFAULT_UNAUTHORIZED_MESSAGE;
+    // Injectable so conformance vectors can pin the id and compare a literal
+    // body. In production the default is what ships.
+    const generateId = options.generateId ?? (() => crypto.randomUUID());
     /**
      * Perform one JSON-RPC request and apply status/error handling.
      *
@@ -104,7 +107,7 @@ export function createMcpClient(options = {}) {
             },
             body: JSON.stringify({
                 jsonrpc: '2.0',
-                id: crypto.randomUUID(),
+                id: generateId(),
                 method,
                 params,
             }),
