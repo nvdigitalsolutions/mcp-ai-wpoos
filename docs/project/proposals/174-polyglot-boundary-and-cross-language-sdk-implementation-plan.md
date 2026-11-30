@@ -3,7 +3,16 @@
 **Companion to:** [`174-polyglot-boundary-and-cross-language-sdk-proposal.md`](./174-polyglot-boundary-and-cross-language-sdk-proposal.md)
 **Date:** 2026-11-30
 **Research basis:** proposal §3 (standards review is inline there — no separate research file)
-**Status:** 🔮 PENDING — Phase 0.1 and 0.6 are decision-free; everything else waits on OQ-1/OQ-5, which §1 resolves from existing repository facts.
+**Status:** 🔮 PENDING — Phase 0 and Phase 1 executed 2026-11-30; Phases 2–5 not started.
+
+| Phase | State | Evidence |
+|---|---|---|
+| 0 — Truth and gates | ✅ **complete** (8 items, 0.5 substituted) | commit `8d7ccb4207`; `check-npm-parity.php` green over 26 packages; `packages/` inside the licence gate and negative-tested |
+| 1 — Client package | ✅ **package landed**, adoption deferred | commit `a52dc2ed07`; `packages/nvoos-mcp-client` builds, 22 tests pass, oracle assertion-diff empty |
+| 2 — Generated types | ⛔ not started | — |
+| 3 — Tool pack | ⛔ not started | — |
+| 4 — Python client | ⛔ not started | — |
+| 5 — Consolidation | ⛔ not started | — |
 
 ---
 
@@ -219,7 +228,7 @@ If any row differs, update proposal §4 before executing, not after.
 | 0.2 | **`bin/check-npm-parity.php`** | Assertions in L-4, table-driven, exit 1 on any mismatch | Runs red against today's tree (G-7), green after 0.1 |
 | 0.3 | **Extend the boundary gate** | `check_tree_except` + four assertions from L-3 | `bin/check-license-boundary.sh` green; deleting a header from `packages/nvoos-api` fails it |
 | 0.4 | **Manifest exception** | `ts:packages-mcp-bridge` scope from L-2, ordered **before** `ts:packages` | `add-spdx-headers.php --scope=ts:packages-mcp-bridge` reports GPL |
-| 0.5 | **`.changeset/`** | `npx changeset init`; config `access: public`, `baseBranch: alpha-working` | `npx changeset` runs; no version churn yet |
+| 0.5 | ~~**`.changeset/`**~~ | **SUBSTITUTED.** The repo has no workspace root (25 independently-versioned packages, one publish workflow each), so Changesets cannot manage them without a restructure that touches install and CI. The version discipline is now the parity gate (0.2), which is the part that actually prevents the defect. Changesets may return if `packages/` ever becomes a workspace. | `npm run quality:npm-parity` green; no `.changeset/` required |
 | 0.6 | **Publish hardening** | `--provenance` in the npm workflow; `attw` step; granular token (not classic automation) | Dry-run publish emits a provenance statement |
 | 0.7 | **Licence matrix doc** | `packages/README.md` licence column + bridge sentence (L-9) | Table lists 25 licences, 1 exception explained |
 | 0.8 | **Record OQ-1/OQ-5 outcome** | Update proposal §0.2 to "resolved by L-1/L-2" | Proposal no longer lists them as open |
@@ -440,6 +449,19 @@ Phase 3 shares no files with Phases 1–2 and can be assigned to a second agent 
 ---
 
 ## 10. Definition of done
+
+### Execution notes (2026-11-30)
+
+Four decisions taken while executing, recorded here because the plan above assumes otherwise:
+
+1. **`.changeset/` substituted** (Phase 0.5). No workspace root exists; adding one to satisfy a tool would have been a bigger change than the problem. The parity gate replaces it.
+2. **`attw` deferred** (Phase 0.6). The estate is ESM-only by design, so `attw`'s CommonJS resolution checks flag expected, non-actionable warnings; wiring a networked tool into every publish would add a failure mode that blocks releases. Revisit only if a consumer needs CJS.
+3. **Client default endpoint is optional, not required.** The plan specified `baseUrl: string` required; that would have forced an edit to the oracle test. Keeping `endpoint` optional (default `/mcp`) preserves the oracle unmodified, which is the stronger constraint. The plan text stands as written; the code is the resolution.
+4. **`nvoos-mcp-client` is not yet a dependency of the Astro Bridge.** Adoption needs its install, so the private client remains until then. This is one package added, not a fifth hand-rolled surface: nothing consumes it yet, and deleting the private client first would point the SPA at an uninstalled module.
+
+**New finding F-3.** `npm-publish.yml` and `npm-publish-alpha.yml` both trigger on `v*.*.*-alpha.*`, so one tag dispatches both publishers. The second publish of the same version must fail at npm. Not fixed here — choosing the canonical workflow is an owner decision, and deleting the wrong one breaks releases.
+
+---
 
 Proposal §10 metrics, restated as executable checks:
 
