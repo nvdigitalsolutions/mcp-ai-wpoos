@@ -171,6 +171,10 @@ The two that cost the most time:
 - **Never drop a measured colour to "fix" contrast without the element's own
   surface.** Inheriting the band ink turned 4.10:1 into 1.75:1 on a card band;
   a panel's declared ink is the one safe fallback.
+- **A gate hides a 500 as a 200.** Anonymous URLs on a `coming_soon` site all
+  answer 200 + `noindex`; test the broken route signed-in or with the gate
+  `mode` set to `off`
+  ([`reference/server-build-rendering.md`](reference/server-build-rendering.md)).
 
 ## Gotchas (each cost a fix — do not re-hit)
 
@@ -184,6 +188,13 @@ before touching the CLI, the scaffold or the sanitizer. The highest-traffic ones
   `alpha-working` goes red on an otherwise-clean merge.
 - **Astro 7 spread params are flat slash-joined strings, NOT arrays** —
   `params: { parts: '1/slug' }`, never `['1','slug']`.
+- **In `output: 'server'`, `getStaticPaths` never runs for an on-demand route**
+  — the page renders with `Astro.props` empty and 500s while `astro check`
+  stays green (every ECA activity URL, 2026-11-30). Use `prerender = true` or
+  `Astro.params` ([`reference/server-build-rendering.md`](reference/server-build-rendering.md)).
+- **A sitemap must match the route shape** — `canonicalPath: 'slug'`
+  collections serve `/<base>/<slug>/`; an id-shaped sitemap entry is a 404 for
+  crawlers.
 - **`forge.mjs` is plain JS** — `.mjs` gets no type stripping; `import type` and
   inline `type` specifiers are syntax errors there.
 - **`scaffold()` stages beside the target and renames in** — the Windows
@@ -409,6 +420,11 @@ Read `?error=` before touching the credential.
 Doors, the key-provisioning rule, the `allowedDomains` + `x-forwarded-host` fix
 and why the bridge needs no new endpoint:
 [`reference/manage-sign-in.md`](reference/manage-sign-in.md).
+
+Account-password sign-in needs the `wordpress_test_cookie` handshake, BOTH
+auth cookies and a 3xx (never a cookie) to count as success; and a merge is not
+a deploy — `push` builds previews only
+([`reference/manage-sign-in.md`](reference/manage-sign-in.md)).
 
 ## Shared-mirror deploy (branch per site, 2026-11-06)
 
