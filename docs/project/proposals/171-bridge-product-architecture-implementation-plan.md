@@ -1,5 +1,7 @@
 # Implementation Plan — Bridge Product Architecture (Proposal 171)
 
+**Related (174):** [174-polyglot-boundary-and-cross-language-sdk-proposal.md](./174-polyglot-boundary-and-cross-language-sdk-proposal.md) — the bridge product consumes the same three-tier licence model.
+
 **Companion to:** [`171-bridge-product-architecture-proposal.md`](./171-bridge-product-architecture-proposal.md) · [`171-bridge-product-architecture-research.md`](./171-bridge-product-architecture-research.md)
 **Date:** 2026-11-29
 

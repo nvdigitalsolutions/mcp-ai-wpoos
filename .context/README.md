@@ -32,6 +32,7 @@ These context files solve that problem by giving agents a fast, focused referenc
 | `media-worker.md` | Working on the media worker sidecar, the plugin client trait, or worker-routed Pro services |
 | `image-identification.md` | Working on the image identification ladder (`identify_image` + Cloud Vision / perceptual-hash / OCR tools) |
 | `oos-engine.md` | Working on the OOS engine (`includes/oos/`, `oos-bridge.php`, lib/core orchestrator, Pro composition) |
+| `polyglot-boundary.md` | Adding a non-PHP client, gateway, tool pack or sidecar; adding an npm/PyPI package; deciding which licence a new tree carries |
 
 ## Subdirectories
 
