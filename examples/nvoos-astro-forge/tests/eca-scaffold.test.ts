@@ -807,3 +807,17 @@ describe( 'the filter rail on a phone', () => {
 		expect( catalogue ).toContain( 'badge.hidden = activeFilters === 0' );
 	} );
 } );
+
+describe( 'the collapsed filter badge', () => {
+	it( 'hides when nothing is filtered', () => {
+		// An explicit `display` on the badge beats the `hidden` attribute, so a
+		// zero-filter state rendered as a bare dot on the pill (2026-11-30).
+		const css =
+			ecaRouteFiles( {
+				url: 'https://school.test',
+				collections: [],
+				eca: { basePath: '/activities', schoolName: 'Test School' },
+			} ).find( ( file ) => file.path === 'src/styles/eca.css' )?.content ?? '';
+		expect( css ).toContain( '.eca-rail-toggle__n[hidden] { display: none; }' );
+	} );
+} );

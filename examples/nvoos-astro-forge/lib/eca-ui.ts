@@ -430,6 +430,9 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 	color: var(--forge-cta-ink, #fff); font-size: 0.72rem;
 	font-variant-numeric: tabular-nums;
 }
+/* Same trap as the button itself: an explicit display beats [hidden], so an
+ * empty badge rendered as a bare dot on the collapsed pill (2026-11-30). */
+.eca-rail-toggle__n[hidden] { display: none; }
 @media (min-width: 60rem) { .eca-rail-toggle { display: none; } }
 /* Collapse only ever applies to the single-column layout. */
 @media (max-width: 59.9375rem) { .eca-rail[data-collapsed="true"] { display: none; } }
