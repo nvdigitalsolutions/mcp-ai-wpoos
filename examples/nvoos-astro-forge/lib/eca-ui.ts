@@ -396,7 +396,43 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
  * and every row title wrapped to a few characters. */
 @media (min-width: 60rem) { .eca-layout--full { grid-template-columns: minmax(0, 1fr); } }
 
-.eca-rail { display: grid; gap: var(--forge-space); position: sticky; top: 1rem; }
+.eca-rail { display: grid; gap: var(--forge-space); }
+/* Sticky only where the rail sits BESIDE the results. In the single-column
+ * mobile layout it pinned itself over the cards — the "sticky header" bug on
+ * /activities/ was the filter rail, not the site header (2026-11-30). */
+@media (min-width: 60rem) {
+	.eca-rail { position: sticky; top: var(--forge-rail-top, 1rem); }
+}
+
+/* The mobile filter disclosure.
+ *
+ * The button ships with the hidden attribute, so a no-JS visitor never meets a
+ * dead control; the island reveals it and starts the rail collapsed below
+ * 60rem. Without JS the rail stays expanded (the old behaviour), which is the
+ * correct progressive-enhancement fallback. */
+.eca-rail-toggle {
+	display: inline-flex; align-items: center; gap: 0.5rem;
+	justify-self: start; padding: 0.55rem 0.9rem;
+	border: 1px solid var(--forge-line); border-radius: 999px;
+	background: var(--forge-surface); color: var(--forge-ink);
+	font: inherit; font-weight: 600; cursor: pointer;
+}
+/* An explicit rule: the display above would otherwise defeat [hidden]. */
+.eca-rail-toggle[hidden] { display: none; }
+.eca-rail-toggle:hover { border-color: var(--forge-accent); color: var(--forge-accent); }
+.eca-rail-toggle:focus-visible { outline: 2px solid var(--forge-accent); outline-offset: 2px; }
+.eca-rail-toggle::after { content: '▾'; font-size: 0.8em; }
+.eca-rail-toggle[aria-expanded="true"]::after { content: '▴'; }
+.eca-rail-toggle__n {
+	display: inline-flex; align-items: center; justify-content: center;
+	min-width: 1.35rem; height: 1.35rem; padding: 0 0.3rem;
+	border-radius: 999px; background: var(--forge-accent);
+	color: var(--forge-cta-ink, #fff); font-size: 0.72rem;
+	font-variant-numeric: tabular-nums;
+}
+@media (min-width: 60rem) { .eca-rail-toggle { display: none; } }
+/* Collapse only ever applies to the single-column layout. */
+@media (max-width: 59.9375rem) { .eca-rail[data-collapsed="true"] { display: none; } }
 .eca-rail fieldset { border: 0; margin: 0; padding: 0; }
 .eca-rail legend {
 	font-family: var(--forge-font-display); font-weight: 600; font-size: var(--forge-scale-small);
@@ -1169,7 +1205,11 @@ const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 	<h2 class="eca-sr" id="eca-results-heading">Results</h2>
 	<div class:list={ [ 'eca-layout', showFacets ? '' : 'eca-layout--full' ] }>
 		{ showFacets && (
-			<form class="eca-rail" data-eca-facets aria-label="Filter activities">
+			<>
+				<button type="button" class="eca-rail-toggle" data-eca-rail-toggle aria-expanded="false" aria-controls="eca-rail" hidden>
+					Filters<span class="eca-rail-toggle__n" data-eca-rail-count hidden></span>
+				</button>
+				<form class="eca-rail" id="eca-rail" data-eca-facets aria-label="Filter activities">
 				<fieldset>
 					<legend>Search</legend>
 					<input type="search" name="q" placeholder="Coding, chess, sailing…" data-eca-search />
@@ -1239,6 +1279,7 @@ const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 					</fieldset>
 				) }
 			</form>
+			</>
 		) }
 
 		<div>
@@ -1266,6 +1307,40 @@ const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 			const year = rail.querySelector< HTMLInputElement >( '[data-eca-year]' );
 			const search = rail.querySelector< HTMLInputElement >( '[data-eca-search]' );
 
+			// Mobile disclosure. The button ships hidden and is revealed here, so a
+			// no-JS visitor never meets a dead control; below 60rem the rail starts
+			// collapsed instead of filling the first screen with checkbox groups.
+			// The media query mirrors the stylesheet's breakpoint exactly.
+			const toggle = document.querySelector< HTMLButtonElement >( '[data-eca-rail-toggle]' );
+			const badge = document.querySelector< HTMLElement >( '[data-eca-rail-count]' );
+			const narrow = window.matchMedia( '(max-width: 59.9375rem)' );
+			if ( toggle ) {
+				toggle.hidden = false;
+				if ( narrow.matches ) rail.dataset.collapsed = 'true';
+				const sync = () => {
+					toggle.setAttribute( 'aria-expanded', String( rail.dataset.collapsed !== 'true' ) );
+				};
+				toggle.addEventListener( 'click', () => {
+					const opening = rail.dataset.collapsed === 'true';
+					rail.dataset.collapsed = opening ? 'false' : 'true';
+					sync();
+					if ( opening ) rail.querySelector< HTMLElement >( 'input, select' )?.focus();
+				} );
+				rail.addEventListener( 'keydown', ( event ) => {
+					if ( event.key === 'Escape' && narrow.matches ) {
+						rail.dataset.collapsed = 'true';
+						sync();
+						toggle.focus();
+					}
+				} );
+				// Rotating to landscape must never leave the rail stuck collapsed.
+				narrow.addEventListener( 'change', () => {
+					if ( ! narrow.matches ) rail.dataset.collapsed = 'false';
+					sync();
+				} );
+				sync();
+			}
+
 			const checked = ( name: string ) =>
 				Array.from( rail.querySelectorAll< HTMLInputElement >( '[data-eca-group="' + name + '"] input:checked' ) )
 					.map( ( input ) => input.value );
@@ -1278,6 +1353,15 @@ const yearValues = facets.yearGroup.map( ( entry ) => entry.value );
 				const prices = checked( 'price' );
 				const wantYear = year && year.value ? Number( year.value ) : null;
 				const query = search && search.value ? search.value.trim().toLowerCase() : '';
+				// While the rail is collapsed, the button carries the count — otherwise
+				// a filtered, mostly-empty list looks like a bug on a phone.
+				const activeFilters =
+					days.length + stages.length + types.length + times.length + prices.length +
+					( wantYear !== null ? 1 : 0 ) + ( query ? 1 : 0 );
+				if ( badge ) {
+					badge.textContent = activeFilters > 0 ? String( activeFilters ) : '';
+					badge.hidden = activeFilters === 0;
+				}
 				let shown = 0;
 
 				for ( const card of cards ) {
