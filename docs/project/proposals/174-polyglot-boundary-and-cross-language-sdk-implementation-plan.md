@@ -3,7 +3,7 @@
 **Companion to:** [`174-polyglot-boundary-and-cross-language-sdk-proposal.md`](./174-polyglot-boundary-and-cross-language-sdk-proposal.md)
 **Date:** 2026-11-30
 **Research basis:** proposal §3 (standards review is inline there — no separate research file)
-**Status:** 🔮 PENDING — Phase 0 and Phase 1 merged 2026-11-30 (`#8539`); Phases 2 and 3 merged 2026-11-30 (`#8542`, `#8543`); Phase 4 in review (`#8544`); Phase 5 not started.
+**Status:** ✅ **PHASES 0–4 MERGED, PHASE 5 IN REVIEW** — `#8539` (0–1), `#8542` (2), `#8543` (3), `#8544` (4), `#8546` (5). Every phase has shipped; what remains is recorded as findings and owner decisions, not as unstarted phases.
 
 | Phase | State | Evidence |
 |---|---|---|
@@ -11,8 +11,8 @@
 | 1 — Client package | ✅ **package landed**, adoption deferred | commit `a52dc2ed07`; `packages/nvoos-mcp-client` builds, 22 tests pass, oracle assertion-diff empty |
 | 2 — Generated types | ✅ **merged** (`dc5b381f53`) | PR [#8542](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8542). `packages/nvoos-tool-types`: TS and Zod emitters driven by a `tools/list` fixture, `--check` drift gate, 18 tests; emitted types clean under `tsc --strict` |
 | 3 — Tool pack | ✅ **merged** (`ce2e32baec`) | PR [#8543](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8543). `addons/nvoos-mcp-tool-pack`: `2026-07-28` server, 3 read-only tools, 114 tests, zero runtime deps; `ts:addons` 887 → 901 files with 0 violations |
-| 4 — Python client | 🚧 **in review** — PR [#8544](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8544) | `packages/nvoos-mcp-client-py`: 21 shared vectors green in both languages, 30 Python tests, wheel and sdist build, drift gate wired into CI |
-| 5 — Consolidation | ⛔ not started | — |
+| 4 — Python client | ✅ **merged** (`c1d4ff7422`) | PR [#8544](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8544). `packages/nvoos-mcp-client-py`: 21 shared vectors green in both languages, 30 Python tests, wheel and sdist build, drift gate wired into CI |
+| 5 — Consolidation | 🚧 **in review** — PR [#8546](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8546) | `.context/polyglot-boundary.md`, the `mcp-ai-wpoos-polyglot-boundary` skill, a `Licence` column in `packages/README.md` (23 MIT + 1 GPL), the three tiers in `licence-transitions.md`, seven cross-links, and F-2 closed |
 
 ---
 
@@ -596,6 +596,49 @@ Publishing before review would be the wrong order, and the workflow only means
 something once a release is intended.
 
 
+### Execution notes (2026-12-01) — Phase 5
+
+**L-9 landed as a column, and the first attempt was wrong.** `packages/README.md` now carries
+`| Package | Description | Dependencies | Licence |` across all seven tier tables: 23 MIT rows and
+one GPL. The first pass built rows with `line[:-1] + " MIT |"`, which removed the pipe closing the
+Dependencies cell and rendered `| Zero  MIT |`. It was caught by rendering the table rather than
+reading the diff. The rebuilt generator asserts the exact header, the exact separator, a row regex,
+and that there is exactly one GPL row before it will emit a blob. **Read the rendered artefact, not
+the patch.**
+
+**The skill catalogue is now the binding constraint.** Summed `description:` frontmatter was 342
+bytes under the 46,000-byte cap; this phase's skill costs 254, leaving 103. The next skill will need
+a trim elsewhere first. An unquoted `: ` inside a description is invalid YAML and silently drops the
+skill from the catalogue, which is why the new description is quoted.
+
+**A local docs-contract run can be red for an environmental reason.** Validating an index built from
+`origin/alpha-working` while the shared worktree sits on an older commit makes the gate enumerate a
+file from the index and read its content from a tree that lacks it — `ts:packages spdx_missing=1`
+for `conformance.test.mjs`, whose blob carries both headers and which passed `Documentation
+Contract` in #8544. Stage a scratch index **and** confirm the worktree matches the base before
+trusting a red result, and before trusting a green one.
+
+**PyPI Trusted Publishing (4.4) is deliberately not shipped.** The workflow cannot succeed until a
+trusted publisher is registered against a PyPI project, and a tag-triggered workflow that fails on
+its first tag is worse than none. One owner step unblocks it: create the project on PyPI, register
+this repository plus `.github/workflows/pypi-publish.yml` as its trusted publisher, and the workflow
+is about a dozen lines of `pypa/gh-action-pypi-publish`.
+
+**Two metric checkboxes stay open, deliberately:**
+
+- *"`grep -r Mcp-Method` finds one client package and no consumer"* — there are now two client
+  packages, and `addons/nvoos-astro-bridge/src/lib/mcp-client.ts` still holds the private copy that
+  Phase 1.5 (adoption) was to delete. Adoption remains deferred; ticking this would be pretending.
+- *"Zero hand-written wire types outside generated output"* — `packages/nvoos-tool-types` ships the
+  generator, but nothing consumes its output yet, because `DesignView.tsx` adoption was deferred in
+  Phase 2 for the same dependency reason.
+
+**Still open, and not phase work:** F-3 (two alpha publish workflows firing on one tag — an owner
+decision about which is canonical), F-4 (no CI suite for `addons/**`; partly closed for the two MCP
+clients by `polyglot-conformance.yml`), and F-6 (the TypeScript package's `npm test` cannot run
+without a devDependency decision).
+
+
 ---
 
 Proposal §10 metrics, restated as executable checks:
@@ -607,5 +650,5 @@ Proposal §10 metrics, restated as executable checks:
 - [x] Same vector JSON passes in TS and Python — 21 cases in `conformance/wire.json`, both runners green
 - [ ] `composer show --direct` in `lib/core` still lists only `php`
 - [x] A new TS tool lands with a diff touching no PHP file — Phase 3: 18 added files, 0 PHP
-- [ ] `packages/README.md` states 1 GPL exception and why
+- [x] `packages/README.md` states 1 GPL exception and why — Phase 5: a `Licence` column across all seven tier tables, 23 MIT + 1 GPL, with the byte-sync derivation named
 - [ ] No `.changeset` file pending on merge to `alpha-working`
