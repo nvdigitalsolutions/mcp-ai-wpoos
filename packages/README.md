@@ -8,6 +8,21 @@ All packages are **ES modules** with full TypeScript definitions. See each packa
 
 ---
 
+## Licence
+
+Every package in this directory is **MIT**, resolved from `.github/docs-scopes.json` (scope `ts:packages`). MIT is deliberate: these packages are consumed by GPL *and* proprietary products, and a permissive licence is the only one both can absorb.
+
+**One exception — `nvoos-mcp-bridge` is GPL-3.0-or-later, and must stay that way.** Its `bin/` is byte-synced from the plugin's `bin/mcp-bridge.js` by `sync-from-bin.js`; that source is GPL-3.0-or-later, so the copy inherits it. Relicensing the package alone would be a licence violation, not a tidy-up. Scope `ts:packages-mcp-bridge` records the exception, and `bin/check-license-boundary.sh` asserts it *positively*, so a well-meant "consistency" fix fails the build instead of shipping.
+
+Enforced by:
+
+| Gate | Command | Catches |
+|---|---|---|
+| Tree directionality | `bash bin/check-license-boundary.sh` | GPL or proprietary headers inside `packages/`; the bridge losing its GPL header |
+| Metadata parity | `php bin/check-npm-parity.php` | `license` disagreeing with the manifest; `server.json` disagreeing with `package.json` |
+
+---
+
 ## 📦 Packages
 
 ### Tier 1 — Core Utilities (Initial Set)
@@ -59,6 +74,12 @@ All packages are **ES modules** with full TypeScript definitions. See each packa
 | [`nvoos-attachments`](./nvoos-attachments/) | File attachment helpers: type detection, validation, normalisation, segment builders | Zero |
 | [`nvoos-cron-status`](./nvoos-cron-status/) | SSE-first cron/job status monitor with REST polling fallback | nvoos-events (optional peer) |
 | [`nvoos-transcription`](./nvoos-transcription/) | MediaRecorder-based audio recording + tool-call transcription pipeline | Zero |
+
+### Tier 7 — MCP Distribution
+
+| Package | Description | Dependencies |
+|---------|-------------|--------------|
+| [`nvoos-mcp-bridge`](./nvoos-mcp-bridge/) | Zero-dependency stdio↔HTTP MCP relay for editors and desktop clients; listed in the official MCP Registry. **GPL-3.0-or-later** — see [Licence](#licence) | Zero |
 
 ---
 

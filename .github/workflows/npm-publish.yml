@@ -65,6 +65,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # Required by `npm publish --provenance` (OIDC attestation).
 
 # Single source of truth for the package list.
 # Add a new package name here and it will be automatically included
@@ -187,7 +188,7 @@ jobs:
           for pkg in ${SELECTED:-$PACKAGES}; do
             echo "📦 Publishing @nvdigitalsolutions/${pkg}@${{ steps.version.outputs.version }}..."
             cd packages/${pkg}
-            npm publish --tag alpha --access public
+            npm publish --tag alpha --access public --provenance
             echo "✅ Published @nvdigitalsolutions/${pkg}@${{ steps.version.outputs.version }}"
             cd ../..
           done
