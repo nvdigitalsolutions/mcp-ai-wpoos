@@ -75,6 +75,7 @@ Enforced by:
 | [`nvoos-cron-status`](./nvoos-cron-status/) | SSE-first cron/job status monitor with REST polling fallback | nvoos-events (optional peer) |
 | [`nvoos-transcription`](./nvoos-transcription/) | MediaRecorder-based audio recording + tool-call transcription pipeline | Zero |
 | [`nvoos-mcp-client`](./nvoos-mcp-client/) | MCP Streamable HTTP client for the 2026-07-28 dialect — SEP-2243 headers, `_meta` envelope, MRTR, typed errors | Zero |
+| [`nvoos-tool-types`](./nvoos-tool-types/) | Generate TypeScript types and optional Zod schemas from an MCP `tools/list` payload | Zero |
 
 ### Tier 7 — MCP Distribution
 
