@@ -62,6 +62,22 @@ description: "Git/GitHub workflow discipline for the mcp-ai-wpoos repo: PRs agai
   `git push -u origin HEAD:refs/heads/<branch>` — a bare `git push` can never
   land on the base branch that way.
 - Commits: imperative subject ≤ 50 chars, body only when useful (wrap at 72).
+- **`git push HEAD:refs/heads/<branch>` pushes whatever the worktree has checked
+  out.** After a concurrent switch that is the other agent's branch: the ref name
+  looks right but the commit is wrong, and the pushed range can carry *their*
+  commit into your PR (2026-11-30: a doc commit landed on
+  `feat/eca-scope-and-strict-a11y`; my branch had to be rebuilt with
+  `commit-tree` and the PR force-pushed). Push the explicit local ref --
+  `git push origin feat/x:refs/heads/feat/x` -- and re-read
+  `git branch --show-current` immediately before staging, not earlier.
+- **Build a commit with zero worktree contact** when the file must never appear in
+  another agent's `git status`: write it to `/tmp`, then
+  `git hash-object -w /tmp/f` for the blob,
+  `GIT_INDEX_FILE=$(git rev-parse --absolute-git-dir)/tmp-idx git read-tree <base>`,
+  then `update-index --cacheinfo 100644,<blob>,<path>`, `write-tree`,
+  `git commit-tree <tree> -p <base> -F msg`, and
+  `git update-ref refs/heads/<branch> <new> <base>` (refuses if the branch moved).
+  Used for both commit-identity PRs; no checkout, no stash, no index race.
   Run commits with `GIT_EDITOR=true git commit …`; read-only git with
   `--no-pager`; prefer `git --no-optional-locks status`.
 
@@ -692,6 +708,11 @@ can appear in the repo root. Two failure modes follow:
   explicit staging (above) keeps it out of commits.
 
 ## Windows sh-shell gotchas (learned 2026-11-01, gateway session)
+- **Python's text-mode stdout rewrites `\n` to `\r\n` on Windows** (2026-11-30).
+  A `python -c "...print(...)"` round-trip of a repo file silently wrote CRLF into
+  a workflow, which would have re-broken an unrelated regex. For any file rewrite
+  use `sys.stdin.buffer.read()` / `sys.stdout.buffer.write(...)`, then prove it
+  with `grep -c $'\r'` (0 expected).
 
 - The terminal runs **sh, not cmd**: `copy` does not exist — use `cp`;
   `del`/`ren` are `rm`/`mv`.
@@ -882,6 +903,49 @@ not have, so "new files since base" logic must fall back to a two-dot tree diff:
 `git rev-parse --is-shallow-repository`. The gate itself is
 `php bin/check-file-docs.php --strict`; the rules live in
 `docs/developer/file-header-convention.md`.
+
+## Rewriting commit messages and the nvoos-core mirror (2026-11-30, commit-identity PRs)
+
+A placeholder git identity (`x <x@x>`) credits an **unrelated GitHub account**,
+because GitHub maps a commit's author email to an account. The repo now gates it:
+`bin/check-commit-identity.sh` (author, committer, every `Co-authored-by`),
+`.githooks/commit-msg` (opt-in via `bin/install-git-hooks.sh`), the PR-only
+`Commit Identity` workflow, and `composer run quality:commit-identity`. Background:
+`docs/developer/git-identity-hygiene.md`. Never add a trailer for tooling that has
+no real account.
+
+- **`filter-branch --msg-filter` receives the RAW message, which may not end in a
+  newline.** `git log --format=%B` appends one, so a filter tested through `%B`
+  passes while `filter-branch` matches nothing: the run logs
+  `WARNING: Ref '<ref>' is unchanged`, the push says `Everything up-to-date`, and
+  the job still goes green (2026-11-30: the mirror kept the credit through a
+  "successful" sync). Feed the filter what filter-branch feeds it --
+  `git cat-file commit <sha> | sed '1,/^$/d' | perl -0p filter.pl` -- and make the
+  line terminator optional (`\n?`), never required.
+- **A message-only rewrite keeps unaffected SHAs.** Git is content-addressed, so
+  ancestors of the edited commit keep their IDs and only that commit plus its
+  descendants change. That makes the guard cheap: capture `git rev-parse <ref>`
+  before and after, and fail when placeholders were found but the ref did not
+  move. A gate that silently no-ops is worse than no gate.
+- **`grep -q` under `pipefail` is a false negative.** The early exit SIGPIPEs the
+  producer (`git log`), the pipeline reports failure, and `if ! ... | grep -q`
+  reads as "nothing found". Use `grep -c` and test the count.
+- **The nvoos-core mirror is derived.** `sync-nvoos-core.yml` force-pushes a
+  `git subtree split` of `lib/core`, so its SHAs differ from the monorepo and its
+  tags share no ancestry with `main`. Editing the mirror alone is futile -- the
+  next `lib/core/**` push re-splits and restores it -- so strip at the boundary,
+  before the push. Verify a mirror rewrite with
+  `gh api "repos/<o>/<r>/compare/<old>...main" --jq .status` (`diverged`) plus a
+  scan for the bad string across all messages.
+- **Test a workflow change without merging it:** `gh workflow run <file>.yml
+  --ref <branch>` works for a registered workflow on a non-default branch. Budget
+  the run: this sync's `fetch-depth: 0` checkout on a ~40 GiB pack took 13-17 min,
+  with `git subtree split` adding ~90 s.
+- **`export-ignore` is an archive rule, not an attribute rule.** `git check-attr
+  export-ignore <path>` reports `unspecified` for files inside a directory listed
+  as `dir/`, yet `git archive` excludes the whole subtree. Verify with
+  `git archive --format=tar HEAD | tar -t | grep -c '^dir/'` (0 = excluded). Use
+  `dir/` to drop the directory entry itself, `dir/**` to keep an empty entry.
 
 ## gh CLI gotchas
 
