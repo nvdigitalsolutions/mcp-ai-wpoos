@@ -27,6 +27,7 @@
 # - @nvdigitalsolutions/nvoos-chat-memory-ui
 # - @nvdigitalsolutions/nvoos-vad
 # - @nvdigitalsolutions/nvoos-mcp-client
+# - @nvdigitalsolutions/nvoos-tool-types
 # (nvoos-mcp-bridge is excluded — it has its own publish workflow with
 # provenance + drift gates: npm-publish-nvoos-mcp-bridge.yml)
 #
@@ -79,7 +80,7 @@ env:
     nvoos-transformers-client nvoos-client-tools nvoos-chat-memory
     nvoos-types nvoos-api nvoos-sse-client nvoos-attachments
     nvoos-cron-status nvoos-transcription nvoos-chat-bubble
-    nvoos-chat-memory-ui nvoos-vad nvoos-mcp-client
+    nvoos-chat-memory-ui nvoos-vad nvoos-mcp-client nvoos-tool-types
 
 jobs:
   publish:
