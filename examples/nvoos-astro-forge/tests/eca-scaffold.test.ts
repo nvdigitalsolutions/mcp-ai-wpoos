@@ -421,6 +421,59 @@ describe( 'the committed ECA profile', () => {
 		expect( withoutPhoto?.content ).toContain( 'const contactPhoto = "";' );
 	} );
 
+	it( 'gives the contact page a working enquiry form when the profile names a bridge form', async () => {
+		// A contact page that offers only a mailto is a decorative control: the
+		// message is handed to a mail client that may not be configured, and the
+		// school never sees it. The designed page posts to the SAME bridge the
+		// rebuilt bands use, and the profile names the WordPress form the bridge
+		// dispatches to (JetFormBuilder id, or its title).
+		const real = await load();
+		const content =
+			ecaRouteFiles( { ...real, forms: { delivery: 'bridge', form: '11199' } } ).find(
+				( file ) => file.path === 'src/pages/contact-us.astro'
+			)?.content ?? '';
+
+		expect( content ).toContain( 'data-eca-form' );
+		expect( content ).toContain( 'method="post"' );
+		expect( content ).toContain( '/forms/submit' );
+		// The accessibility floor (WCAG 3.3.1/3.3.3/4.1.3): a label per control,
+		// autocomplete on the identity fields, and an announced message per field.
+		expect( content ).toContain( 'autocomplete="name"' );
+		expect( content ).toContain( 'autocomplete="email"' );
+		expect( content ).toContain( 'role="alert"' );
+		expect( content ).toContain( 'aria-live="polite"' );
+		// The carriers the bridge's spam ladder reads.
+		expect( content ).toContain( 'name="honeypot"' );
+		expect( content ).toContain( 'name="timestamp"' );
+		expect( content ).toContain( 'name="page"' );
+		// The island is emitted and imported only when there is a form to wire.
+		expect(
+			ecaRouteFiles( real ).some( ( file ) => file.path === 'src/lib/eca-form.ts' )
+		).toBe( true );
+	} );
+
+	it( 'guards the band on a named form, with the mailto as the fallback', async () => {
+		// A control that cannot deliver is worse than no control, so the form is
+		// rendered only when the manifest names a WordPress form AND an endpoint.
+		// The source-level guard is the contract; the manifest carries the value
+		// (asserted in contact-section.test.ts against a real scaffold).
+		const content =
+			ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/pages/contact-us.astro' )?.content ?? '';
+
+		expect( content ).toContain( "const hasForm = endpoint !== '' && formId !== '';" );
+		expect( content ).toContain( '{ hasForm && (' );
+		expect( content ).toContain( 'mailto:' );
+	} );
+
+	it( 'paints panels with the raised surface, not the page token', async () => {
+		// ECA's page IS #f7fafc and the panel used to paint the same token, so a
+		// card had 1.00:1 figure/ground and read as a ghost rectangle. The raised
+		// token is derived from the surface and the ink, so it steps AWAY from the
+		// canvas in both schemes without a dark-mode media query.
+		const css = ecaRouteFiles( await load() ).find( ( file ) => file.path === 'src/styles/eca.css' )?.content ?? '';
+		expect( css ).toContain( 'background: var(--forge-card, var(--forge-surface))' );
+	} );
+
 	it( 'renders the calendar as counts, not a wall of links', async () => {
 		// The month grid used to list every activity in every cell: 645 links across
 		// 147 cells, 13 in the busiest, 17,611px tall on a phone. A cell now carries

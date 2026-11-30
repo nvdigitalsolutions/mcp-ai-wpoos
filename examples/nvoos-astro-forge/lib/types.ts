@@ -109,6 +109,17 @@ export interface ForgeForms {
 	/** Extra input names that mark a single-field form as a search form. */
 	searchForms?: string[];
 	/**
+	 * The WordPress form the bridge dispatches to — a JetFormBuilder form id or
+	 * its exact title (JetFormBuilder is the bridge's first-choice handler).
+	 *
+	 * Hand-designed enquiry surfaces post to the same route as a rebuilt band, so
+	 * this is what makes an ECA-style `/contact-us/` form deliverable instead of
+	 * decorative: without it the bridge answers `nvoos_forge_form_not_found`.
+	 */
+	form?: string;
+	/** The WP post carrying an Elementor Pro form widget (the Elementor route). */
+	postId?: number;
+	/**
 	 * Cloudflare Turnstile on the rebuilt form (2026-11-15).
 	 *
 	 * `siteKey` is PUBLIC — it is rendered into the page. The secret lives in

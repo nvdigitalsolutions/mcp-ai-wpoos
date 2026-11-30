@@ -89,6 +89,9 @@ export function ecaRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		{ path: 'src/pages/category/[category].astro', content: categoryLanding( basePath ) },
 		{ path: 'src/pages/type/[type].astro', content: typeLanding( basePath ) },
 		{ path: 'src/lib/eca-shortlist.ts', content: SHORTLIST_LIB },
+		// The contact page's island. Emitted for every catalogue (the modal-free
+		// contact band posts to the same bridge the rebuilt forms use).
+		{ path: 'src/lib/eca-form.ts', content: ECA_FORM_LIB },
 		{ path: 'src/components/eca/ShortlistButton.astro', content: shortlistButton() },
 		{ path: 'src/pages/shortlist/index.astro', content: shortlistPage() },
 		{ path: 'src/pages/help/index.astro', content: helpPage() },
@@ -361,7 +364,10 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 
 .eca-card {
 	border: 1px solid var(--forge-line); border-radius: var(--forge-radius);
-	background: var(--forge-surface); box-shadow: var(--forge-shadow-card);
+	/* The RAISED surface, not the page token: ECA's page IS #f7fafc, so a card
+	 * painted with the page token had 1.00:1 figure/ground and read as a ghost
+	 * rectangle (2026-11-30). */
+	background: var(--forge-card, var(--forge-surface)); box-shadow: var(--forge-shadow-card);
 	transition: border-color 120ms ease, transform 120ms ease;
 }
 .eca-card:hover { border-color: var(--forge-accent); transform: translateY(-2px); }
@@ -616,6 +622,11 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
  * LCP element, so it is eager and high priority; width/height plus
  * aspect-ratio reserve its box, so the title cannot shift when it lands. */
 .eca-hero__grid { display: grid; gap: var(--forge-space-lg); align-items: center; }
+/* The copy column. A grid item will not shrink below its longest unbreakable
+ * token by default, so the column declares min-width: 0 here rather than
+ * letting a long email or activity name push the split hero wider than its
+ * track (the same fix the contact cards needed). */
+.eca-hero__copy { min-width: 0; }
 @media (min-width: 60rem) { .eca-hero__grid--split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); } }
 .eca-photo { display: block; width: 100%; height: auto; border-radius: var(--forge-radius-lg, var(--forge-radius)); }
 .eca-photo--hero { aspect-ratio: 3 / 2; object-fit: cover; }
@@ -637,14 +648,14 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
 .eca-prose p { max-width: 68ch; }
 .eca-section__head { max-width: 62ch; margin-bottom: var(--forge-space); }
 .eca-section__head p { color: var(--forge-muted); margin: 0; }
-.eca-panel { border: 1px solid var(--forge-line); border-radius: var(--forge-radius); background: var(--forge-surface); box-shadow: var(--forge-shadow-card); padding: var(--forge-space); }
+.eca-panel { border: 1px solid var(--forge-line); border-radius: var(--forge-radius); background: var(--forge-card, var(--forge-surface)); box-shadow: var(--forge-shadow-card); padding: var(--forge-space); }
 .eca-panel h2 { margin-top: 0; }
 .eca-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
 .eca-chip { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0.35rem 0.9rem; border: 1px solid var(--forge-line); border-radius: 999px; color: var(--forge-ink); text-decoration: none; background: var(--forge-surface); }
 .eca-chip:hover { border-color: var(--forge-accent); color: var(--forge-accent); }
 .eca-chip__count { color: var(--forge-muted); font-size: var(--forge-scale-small); font-variant-numeric: tabular-nums; }
 .eca-featured { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--forge-space-sm); grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-.eca-feature { display: grid; gap: 0.3rem; height: 100%; padding: var(--forge-space-sm); border: 1px solid var(--forge-line); border-radius: var(--forge-radius); background: var(--forge-surface); color: inherit; text-decoration: none; transition: border-color 120ms ease, translate 120ms ease; }
+.eca-feature { display: grid; gap: 0.3rem; height: 100%; padding: var(--forge-space-sm); border: 1px solid var(--forge-line); border-radius: var(--forge-radius); background: var(--forge-card, var(--forge-surface)); color: inherit; text-decoration: none; transition: border-color 120ms ease, translate 120ms ease; }
 .eca-feature:hover { border-color: var(--forge-accent); translate: 0 -2px; }
 .eca-feature__meta { color: var(--forge-muted); font-size: var(--forge-scale-small); }
 .eca-steps-list { counter-reset: eca-step; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--forge-space-sm); max-width: 68ch; }
@@ -671,6 +682,48 @@ const ECA_CSS = `/* eca.css — the catalogue's own surface (Proposal 163 §P2).
  * card; each row keeps its own role line and address. */
 .eca-contact-entry { display: grid; gap: 0.15rem; }
 .eca-contact-entry + .eca-contact-entry { margin-top: 0.4rem; }
+
+/* --- enquiry form -------------------------------------------------------
+ * Token-only styling so the form belongs to the design system rather than
+ * sitting on top of it:
+ *   - the field surface is the RAISED token, so a control reads as a control;
+ *   - the boundary is line-strong (the 3:1 functional border); the plain line
+ *     token is a decorative hairline and an input boundary must be visible
+ *     (WCAG 1.4.11);
+ *   - 1rem minimum type size, so focusing a field on iOS does not zoom the page;
+ *   - 44px minimum hit area on every control (WCAG 2.5.8 / mobile guidance). */
+.eca-form { display: grid; gap: var(--forge-space); max-width: 40rem; margin-top: var(--forge-space); }
+/* A form panel spans the reading measure, not the site measure: a 40rem form
+ * inside a 75rem panel leaves half the card empty and reads as a layout bug. */
+.eca-panel--form { max-width: 46rem; }
+.eca-form__intro { margin: 0; color: var(--forge-muted); max-width: 68ch; }
+.eca-field { display: grid; gap: 0.3rem; }
+.eca-field__label { font-weight: 600; }
+.eca-field__input {
+	width: 100%; min-height: 2.75rem; padding: 0.6rem 0.7rem;
+	border: 1px solid var(--forge-line-strong, var(--forge-line));
+	border-radius: var(--forge-radius-sm);
+	background: var(--forge-card, var(--forge-surface));
+	color: var(--forge-ink); font: inherit; font-size: max(1rem, var(--forge-scale-body));
+}
+.eca-field__input--area { min-height: 9rem; resize: vertical; line-height: 1.55; }
+.eca-field__input:focus-visible { outline: 2px solid var(--forge-accent); outline-offset: 2px; border-color: var(--forge-accent); }
+.eca-field__input[aria-invalid='true'] { border-color: #b3261e; border-width: 2px; }
+.eca-field__help { margin: 0; color: var(--forge-muted); font-size: max(0.875rem, var(--forge-scale-small)); }
+/* An error is never colour alone (WCAG 1.4.1): the sentence carries the
+ * meaning and the border only reinforces it. */
+.eca-field__error { margin: 0; color: #b3261e; font-size: max(0.875rem, var(--forge-scale-small)); font-weight: 600; }
+.eca-field__error[hidden] { display: none; }
+.eca-form__actions { margin: 0; }
+.eca-form__actions .eca-cta { min-height: 2.75rem; cursor: pointer; }
+.eca-form__actions .eca-cta[disabled] { opacity: 0.65; cursor: progress; }
+.eca-form__status { margin: 0; font-weight: 600; min-height: 1.5rem; }
+.eca-form__status[data-state='error'] { color: #b3261e; }
+.eca-form__status[data-state='ok'] { color: var(--forge-ink); }
+/* The honeypot is for bots, not screen readers: off-canvas AND removed from
+ * the accessibility tree, so a real visitor never meets it (WCAG 3.3.4). */
+.eca-form__hp { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.eca-form__fallback { margin: 0; }
 .eca-link-list { margin: 0.5rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; }
 .eca-link-list a { color: var(--forge-ink); text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; min-height: 1.5rem; }
 .eca-link-list a:hover { color: var(--forge-accent); }
@@ -1383,6 +1436,7 @@ function contactPage( profile: SiteProfile, basePath: string ): string {
 	return `---
 // The designed Contact page — replaces the CMS page of the same slug.
 import Base from '../layouts/Base.astro';
+import manifest from '../../nvoos.json';
 import '../styles/eca.css';
 
 interface ContactEntry { role?: string; email: string }
@@ -1398,6 +1452,20 @@ const contact = ${ JSON.stringify( contact ) } as ContactBlock;
 const groups = ${ JSON.stringify( groups ) } as ContactGroup[];
 const helpLinks = ${ JSON.stringify( helpLinks ) } as Array<{ label: string; href: string }>;
 const contactPhoto = ${ JSON.stringify( profile.eca?.photos?.contact ?? '' ) };
+// The enquiry path. Bridge mode posts to WordPress (which owns the handler,
+// the spam ladder and the mailer); direct mode posts to this site's own
+// managed route. A profile that names no form gets the mailto band instead of
+// a dead endpoint — the forge rule that a control must never be decorative.
+const forms = ( manifest as { forms?: { endpoint?: string; delivery?: string; form?: string } } ).forms ?? {};
+const delivery = forms.delivery === 'direct' ? 'direct' : 'bridge';
+// Trailing slashes are trimmed WITHOUT a regex literal: this page is emitted
+// from a template literal, where an escaped slash collapses to a plain one and
+// the pattern silently becomes a comment (2026-11-30).
+const configured = String( import.meta.env.NVOOS_FORGE_FORMS_ENDPOINT || forms.endpoint || '' ).replace( new RegExp( '/+$' ), '' );
+const endpoint = delivery === 'direct' ? '/api/forms/submit' : configured ? configured + '/forms/submit' : '';
+const formId = String( forms.form ?? '' );
+const hasForm = endpoint !== '' && formId !== '';
+const fallbackEmail = contact.email ?? '';
 const description = 'Contact the ECA team at ${ schoolName } — who to ask about the programme, bookings, sport and technical problems.';
 const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 ---
@@ -1408,10 +1476,75 @@ const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 			<p class="eca-eyebrow">Contact</p>
 			<h1>{ contact.heading ?? 'Questions?' }</h1>
 			<p class="eca-hero__lede">{ contact.blurb ?? 'Send the ECA team an email and we will get back to you.' }</p>
-			{ contact.email && (
-				<p class="eca-actions"><a class="eca-cta" href={ 'mailto:' + contact.email }>Email the ECA team</a></p>
+			{ hasForm ? (
+			<p class="eca-actions"><a class="eca-cta" href="#enquiry">Write to us</a></p>
+			) : (
+				contact.email && (
+					<p class="eca-actions"><a class="eca-cta" href={ 'mailto:' + contact.email }>Email the ECA team</a></p>
+				)
 			) }
 		</section>
+
+		{ hasForm && (
+			<section class="eca-section eca-shell" id="enquiry" aria-labelledby="eca-enquiry">
+				<div class="eca-panel eca-panel--form">
+					<h2 id="eca-enquiry">Send us a message</h2>
+					<p class="eca-form__intro">Tell us what you need and we will route it to the right teacher. We reply on school days.</p>
+					<form
+						class="eca-form"
+						method="post"
+						action={ endpoint }
+						data-eca-form
+						data-eca-fallback-email={ fallbackEmail }
+					>
+						<input type="hidden" name="form" value={ formId } />
+						<input type="hidden" name="page" value={ canonical } />
+						<input type="hidden" name="timestamp" value="" />
+						{/* A bot field: off-canvas, out of the tab order and out of the
+						    accessibility tree, so only a script fills it in. */}
+						<div class="eca-form__hp" aria-hidden="true">
+							<label for="eca-hp">Leave this field empty</label>
+							<input id="eca-hp" type="text" name="honeypot" tabindex="-1" autocomplete="off" />
+						</div>
+
+						<div class="eca-field">
+							<label class="eca-field__label" for="eca-name">Your name</label>
+							<input class="eca-field__input" id="eca-name" name="name" type="text" autocomplete="name" required aria-describedby="eca-name-error" />
+							<p class="eca-field__error" id="eca-name-error" role="alert" hidden>Enter your name so we know who to reply to.</p>
+						</div>
+
+						<div class="eca-field">
+							<label class="eca-field__label" for="eca-email">Email address</label>
+							<input class="eca-field__input" id="eca-email" name="email" type="email" inputmode="email" autocomplete="email" required aria-describedby="eca-email-help eca-email-error" />
+							<p class="eca-field__help" id="eca-email-help">We reply to this address.</p>
+							<p class="eca-field__error" id="eca-email-error" role="alert" hidden>Enter a valid email address, like name@example.com.</p>
+						</div>
+
+						<div class="eca-field">
+							<label class="eca-field__label" for="eca-topic">What is this about?</label>
+							<select class="eca-field__input" id="eca-topic" name="topic" required aria-describedby="eca-topic-error">
+								<option value="">Choose a topic</option>
+								<option value="activity">An activity</option>
+								<option value="booking">Booking or places</option>
+								<option value="technical">Technical problem</option>
+								<option value="other">Something else</option>
+							</select>
+							<p class="eca-field__error" id="eca-topic-error" role="alert" hidden>Choose a topic so your message reaches the right person.</p>
+						</div>
+
+						<div class="eca-field">
+							<label class="eca-field__label" for="eca-message">Your message</label>
+							<textarea class="eca-field__input eca-field__input--area" id="eca-message" name="message" rows="6" required aria-describedby="eca-message-help eca-message-error"></textarea>
+							<p class="eca-field__help" id="eca-message-help">Include the activity name and your child's year group if you can.</p>
+							<p class="eca-field__error" id="eca-message-error" role="alert" hidden>Add a message so we can help.</p>
+						</div>
+
+						<p class="eca-form__actions"><button class="eca-cta" type="submit">Send message</button></p>
+						<p class="eca-form__status" role="status" aria-live="polite" data-eca-status></p>
+					</form>
+				</div>
+			</section>
+		) }
 
 		{ contactPhoto && (
 			<figure class="eca-shell eca-figure">
@@ -1449,6 +1582,13 @@ const canonical = new URL( '/contact-us/', Astro.site ?? Astro.url ).toString();
 			</div>
 		</section>
 	</div>
+
+	{ hasForm && (
+		<script>
+			import { initEnquiryForm } from '../lib/eca-form.ts';
+			initEnquiryForm();
+		</script>
+	) }
 </Base>
 `;
 }
@@ -2364,6 +2504,189 @@ const closures = term?.closures ?? [];
 </Base>
 `;
 }
+
+// ---------------------------------------------------------------------------
+// The enquiry form island
+// ---------------------------------------------------------------------------
+
+/**
+ * `src/lib/eca-form.ts` — the contact form, progressively enhanced.
+ *
+ * The markup ships a working `<form method="post" action="...">`, so a visitor
+ * without JavaScript still reaches the WordPress bridge (its no-JS floor reads
+ * a form-encoded body and answers with a redirect). The island adds what the
+ * platform cannot do on its own:
+ *
+ *   - inline, per-field messages, announced through `role="alert"` and tied
+ *     to the input with `aria-describedby` (WCAG 3.3.1/3.3.3/4.1.3);
+ *   - a submission timestamp, which the bridge requires on the JSON path
+ *     (the time-trap half of its spam ladder);
+ *   - a live status region and a disabled submit while the request is in
+ *     flight, so a double click cannot send two enquiries.
+ *
+ * Deliberately NOT here: captcha. The bridge runs its own server-side ladder
+ * and the profile decides whether to add Turnstile; a client-only check is not
+ * a boundary.
+ */
+const ECA_FORM_LIB = `// eca-form.ts — the contact enquiry form island.
+//
+// Generated by the NV oOS Astro Forge. Re-scaffolding overwrites this file.
+
+export interface EnquiryEnvelope {
+\tform: string;
+\tpage: string;
+\thoneypot: string;
+\ttimestamp: number;
+\tfields: Record< string, string >;
+}
+
+/** Carriers the envelope owns — never repeated inside \`fields\`. */
+const RESERVED = [ 'form', 'page', 'honeypot', 'timestamp', '_redirect', 'post_id' ];
+
+type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/**
+ * Wire the enquiry form on this page, if there is one.
+ *
+ * Idempotent: a page may import this twice (an island and an inline call)
+ * without binding two submit handlers.
+ */
+export function initEnquiryForm( root: ParentNode = document ): void {
+\tconst form = root.querySelector< HTMLFormElement >( '[data-eca-form]' );
+	if ( ! form || form.dataset.ecaBound === 'true' ) {
+		return;
+	}
+	form.dataset.ecaBound = 'true';
+
+	const status = form.querySelector< HTMLElement >( '[data-eca-status]' );
+	const submit = form.querySelector< HTMLButtonElement >( 'button[type="submit"]' );
+	const timestamp = form.querySelector< HTMLInputElement >( 'input[name="timestamp"]' );
+	const fallbackEmail = form.getAttribute( 'data-eca-fallback-email' ) ?? '';
+	const required = Array.from( form.querySelectorAll< Field >( '[required]' ) );
+
+\tfunction errorFor( field: Field ): HTMLElement | null {
+\t\treturn field.id ? form.querySelector< HTMLElement >( '#' + field.id + '-error' ) : null;
+\t}
+
+\tfunction paint( field: Field, invalid: boolean ): void {
+\t\tconst box = errorFor( field );
+\t\tif ( box ) {
+\t\t\tbox.hidden = ! invalid;
+\t\t}
+\t\tfield.setAttribute( 'aria-invalid', invalid ? 'true' : 'false' );
+\t}
+
+\tfunction check( field: Field ): boolean {
+\t\tconst ok = field.checkValidity();
+\t\tpaint( field, ! ok );
+\t\treturn ok;
+\t}
+
+\tfunction setStatus( text: string, state: 'pending' | 'ok' | 'error' | '' ): void {
+\t\tif ( ! status ) {
+\t\t\treturn;
+\t\t}
+\t\tstatus.textContent = text;
+\t\tif ( state ) {
+\t\t\tstatus.dataset.state = state;
+\t\t} else {
+\t\t\tdelete status.dataset.state;
+\t\t}
+\t}
+
+	// Validate on blur, and clear the message the moment the field becomes
+	// valid again. Staying silent until submit hides a mistake until the worst
+	// possible moment (WCAG 3.3.3).
+	//
+	// The invalid listener is load-bearing: with native constraint validation
+	// the browser REFUSES to fire the submit event while a required field is
+	// empty, so a submit-only handler never runs and the visitor sees no inline
+	// message at all (measured 2026-11-30). The invalid event fires per field,
+	// right before the browser paints its own bubble, which is where the
+	// message belongs.
+	for ( const field of required ) {
+		field.addEventListener( 'blur', () => check( field ) );
+		field.addEventListener( 'change', () => check( field ) );
+		field.addEventListener( 'invalid', () => paint( field, true ) );
+		field.addEventListener( 'input', () => {
+			if ( field.getAttribute( 'aria-invalid' ) === 'true' ) {
+				check( field );
+			}
+		} );
+	}
+
+	form.addEventListener( 'submit', async ( event: SubmitEvent ) => {
+		event.preventDefault();
+
+		let firstInvalid: Field | null = null;
+		for ( const field of required ) {
+			if ( ! check( field ) && ! firstInvalid ) {
+				firstInvalid = field;
+			}
+		}
+		if ( firstInvalid ) {
+			setStatus( 'Check the highlighted fields and try again.', 'error' );
+			firstInvalid.focus();
+			return;
+		}
+
+		// The time trap: the bridge compares this against its own clock, so a
+		// payload prepared long before it was sent is not a human filling a form.
+		if ( timestamp ) {
+			timestamp.value = String( Math.floor( Date.now() / 1000 ) );
+		}
+
+		const data = new FormData( form );
+		const fields: Record< string, string > = {};
+		for ( const [ name, value ] of data.entries() ) {
+			if ( RESERVED.indexOf( name ) !== -1 || typeof value !== 'string' ) {
+				continue;
+			}
+			fields[ name ] = value;
+		}
+		const envelope: EnquiryEnvelope = {
+			form: String( data.get( 'form' ) ?? '' ),
+			page: window.location.href,
+			honeypot: String( data.get( 'honeypot' ) ?? '' ),
+			timestamp: Number( data.get( 'timestamp' ) ?? 0 ),
+			fields,
+		};
+
+		if ( submit ) {
+			submit.disabled = true;
+		}
+		setStatus( 'Sending your message…', 'pending' );
+
+		try {
+			const response = await fetch( form.action, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', accept: 'application/json' },
+				body: JSON.stringify( envelope ),
+			} );
+			if ( ! response.ok ) {
+				throw new Error( 'HTTP ' + response.status );
+			}
+			form.reset();
+			// A sent form is not a form to fill in again: retire the controls but
+			// keep the confirmation in the live region (WCAG 3.3.4).
+			for ( const control of Array.from( form.querySelectorAll< Field | HTMLButtonElement >( 'input, select, textarea, button' ) ) ) {
+				if ( control.getAttribute( 'name' ) !== 'honeypot' ) {
+					control.disabled = true;
+				}
+			}
+			setStatus( 'Thank you — your message is with the ECA team. We reply on school days.', 'ok' );
+		} catch {
+			if ( submit ) {
+				submit.disabled = false;
+			}
+			setStatus(
+				'We could not send that just now.' + ( fallbackEmail ? ' Email us instead at ' + fallbackEmail + '.' : ' Please try again in a minute.' ),
+				'error'
+			);
+		}
+	} );
+}
+`;
 
 // ---------------------------------------------------------------------------
 // P5 — shortlist, help, and the JSON index
