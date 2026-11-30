@@ -1,7 +1,9 @@
 # NV oOS MCP Gateway — Comprehensive Implementation Plan
 
+**Related (174):** [174-polyglot-boundary-and-cross-language-sdk-proposal.md](./174-polyglot-boundary-and-cross-language-sdk-proposal.md) — the gateway is the gateway role — it re-publishes a catalogue rather than authoring one.
+
 **Date:** 2026-10-05
-**Status:** 🔮 PENDING
+**Status:** ✅ **SHIPPED** — `addons/mcp-gateway` is at `0.3.2` with a live registry record (`isLatest` 0.3.1, 2026-11-04). This line said PENDING until Phase 5 of 174 corrected it (finding F-2).
 **Estimated Effort:** 2–4 dev-days (Phases 0–6) + ~1 day directory submissions/review cycles
 **Priority:** MEDIUM
 **Related:** [055-nvoos-mcp-gateway-proposal.md](./055-nvoos-mcp-gateway-proposal.md), [054-nvoos-mcp-bridge-npx-implementation-plan.md](./054-nvoos-mcp-bridge-npx-implementation-plan.md), [026-media-worker-multi-tenancy-sidecar-proposal.md](./026-media-worker-multi-tenancy-sidecar-proposal.md), `docs/operations/deployment/media-worker-velocity-setup.md`, `addons/media-worker/` (pattern donor)

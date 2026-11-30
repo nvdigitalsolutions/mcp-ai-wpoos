@@ -1,5 +1,7 @@
 # Proposal 145 — OKF Core Extraction and Licence Boundary
 
+**Related (174):** [174-polyglot-boundary-and-cross-language-sdk-proposal.md](./174-polyglot-boundary-and-cross-language-sdk-proposal.md) — the licence boundary this proposal protects is the doctrine 174 §1.1 records.
+
 **Status:** Proposal (design) · **Date:** 2026-11-13
 **Parent:** `090-f-storage-bridge-plan.md` (Phase 4, deferred)
 **Related:** `090-d-selective-tool-port.md`, `090-b` (Laravel admin surfaces), `bin/check-license-boundary.sh`
