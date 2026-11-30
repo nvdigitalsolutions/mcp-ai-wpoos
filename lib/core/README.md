@@ -20,6 +20,11 @@ the core.
 | **Runtime dependencies** | none beyond PHP (`composer.json` requires only `php: ^8.2`) |
 | **Optional packages** | `nvoos/wordpress-adapter`, `nvoos/laravel-adapter`, `nvoos/craft-adapter` |
 
+The `nvoos/core` package is published from the `nvoos-core` mirror, which is
+force-pushed from a `git subtree split` of this directory whenever it changes.
+Mirror commit SHAs therefore do not match the monorepo's — never cross-reference
+them across the two repositories.
+
 ## Public Surface
 
 | Entry point | Symbol | Used by |
