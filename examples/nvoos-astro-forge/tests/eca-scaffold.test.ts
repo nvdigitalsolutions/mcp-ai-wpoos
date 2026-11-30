@@ -696,3 +696,37 @@ describe( 'the catalogue surface stylesheet', () => {
 		expect( sitemap ).toContain( '${ group.base }/${ item.data?.slug ?? item.id }/' );
 	} );
 } );
+
+describe( 'the artifact owns every page URL', () => {
+	it( 'every generated Astro page declares prerender', () => {
+		// Under `output: 'server'` a route without `prerender` is rendered on
+		// demand, and an on-demand route writes no HTML into dist/client. The
+		// artifact then has no file at that path, so a stale file left by an
+		// earlier build keeps being served — which is how /about-us/ and
+		// /contact-us/ kept showing the old CMS rebuild after the designed pages
+		// shipped (2026-11-30). A route that genuinely needs to stay on demand
+		// must opt out explicitly, never by forgetting to declare it.
+		const generated = ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} );
+		const missing = generated
+			.filter( ( file ) => file.path.startsWith( 'src/pages/' ) && file.path.endsWith( '.astro' ) )
+			.filter( ( file ) => ! file.content.includes( 'export const prerender = true;' ) )
+			.map( ( file ) => file.path );
+		expect( missing ).toEqual( [] );
+	} );
+
+	it( 'declares prerender exactly once', () => {
+		const generated = ecaRouteFiles( {
+			url: 'https://school.test',
+			collections: [],
+			eca: { basePath: '/activities', schoolName: 'Test School' },
+		} );
+		for ( const file of generated ) {
+			const count = file.content.split( 'export const prerender = true;' ).length - 1;
+			expect( count, file.path ).toBeLessThanOrEqual( 1 );
+		}
+	} );
+} );
