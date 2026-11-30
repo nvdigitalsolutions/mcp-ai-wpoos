@@ -3,15 +3,15 @@
 **Companion to:** [`174-polyglot-boundary-and-cross-language-sdk-proposal.md`](./174-polyglot-boundary-and-cross-language-sdk-proposal.md)
 **Date:** 2026-11-30
 **Research basis:** proposal §3 (standards review is inline there — no separate research file)
-**Status:** 🔮 PENDING — Phase 0 and Phase 1 merged 2026-11-30 (`#8539`); Phase 2 in review (`#8542`); Phase 3 in review (`#8543`); Phases 4–5 not started.
+**Status:** 🔮 PENDING — Phase 0 and Phase 1 merged 2026-11-30 (`#8539`); Phases 2 and 3 merged 2026-11-30 (`#8542`, `#8543`); Phase 4 in review (`#8544`); Phase 5 not started.
 
 | Phase | State | Evidence |
 |---|---|---|
 | 0 — Truth and gates | ✅ **complete** (8 items, 0.5 substituted) | commit `8d7ccb4207`; `check-npm-parity.php` green over 26 packages; `packages/` inside the licence gate and negative-tested |
 | 1 — Client package | ✅ **package landed**, adoption deferred | commit `a52dc2ed07`; `packages/nvoos-mcp-client` builds, 22 tests pass, oracle assertion-diff empty |
-| 2 — Generated types | 🚧 **in review** — PR [#8542](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8542) | `packages/nvoos-tool-types`: TS and Zod emitters driven by a `tools/list` fixture, `--check` drift gate, 18 tests; emitted types clean under `tsc --strict` |
-| 3 — Tool pack | 🚧 **in review** — PR [#8543](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8543) | `addons/nvoos-mcp-tool-pack`: `2026-07-28` server, 3 read-only tools, 114 tests, zero runtime deps; `ts:addons` 887 → 901 files with 0 violations |
-| 4 — Python client | ⛔ not started | — |
+| 2 — Generated types | ✅ **merged** (`dc5b381f53`) | PR [#8542](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8542). `packages/nvoos-tool-types`: TS and Zod emitters driven by a `tools/list` fixture, `--check` drift gate, 18 tests; emitted types clean under `tsc --strict` |
+| 3 — Tool pack | ✅ **merged** (`ce2e32baec`) | PR [#8543](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8543). `addons/nvoos-mcp-tool-pack`: `2026-07-28` server, 3 read-only tools, 114 tests, zero runtime deps; `ts:addons` 887 → 901 files with 0 violations |
+| 4 — Python client | 🚧 **in review** — PR [#8544](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/pull/8544) | `packages/nvoos-mcp-client-py`: 21 shared vectors green in both languages, 30 Python tests, wheel and sdist build, drift gate wired into CI |
 | 5 — Consolidation | ⛔ not started | — |
 
 ---
@@ -526,6 +526,76 @@ Adding a per-package `node --test` / `vitest` matrix job is follow-up work, not 
 of these PRs.
 
 
+### Execution notes (2026-12-01) — Phase 4
+
+**The vectors had to be created first.** The plan's 4.2 says "implement against
+`conformance/*.json`, not against the TS source" and 4.3 says "byte-copy vectors
+from the TS package" — but Phase 1 shipped only vitest assertions, no vector
+files. Phase 4 therefore begins by extracting the contract from
+`test/wire.test.ts` and `test/extensions.test.ts` into 21 declarative cases. That
+extraction is the phase's most valuable artefact: it is what makes the port a
+re-derivation rather than a transliteration, and the only reason a vector that
+one language satisfies can be called a defect.
+
+**Where the implementation differs from the plan text:**
+
+1. **Location and layout are as planned.** `packages/nvoos-mcp-client-py/`, `src/`
+   layout, PEP 621 metadata, `uv` for the environment. Import name is
+   `nvoos_mcp_client`; distribution name is `nvoos-mcp-client`.
+2. **PEP 639 is real, not aspirational.** `license = "MIT"` plus
+   `license-files = ["LICENSE"]`, and **no** `License ::` classifier — hatchling
+   rejects the pair, and `uv build` succeeding is the proof L-5 landed.
+3. **The transport seam is `(url, init) -> Response`, not `fetch`.** The shape is
+   copied deliberately (a `Response` carrying `status`, `ok` and `json()`),
+   because `fetch` resolves on 4xx while `urllib` raises, and normalising that
+   once keeps the status-handling logic byte-identical in both languages. The
+   default transport is `urllib`, so the package has no dependencies.
+4. **`generateId` was added to the TypeScript client.** A vector must compare a
+   literal request body, and the JSON-RPC id is otherwise random. The default is
+   still `crypto.randomUUID`, so `test/wire.test.ts` keeps passing — but the
+   "oracle assertion-diff is empty" claim now has exactly one additive exception,
+   which is this option. The Python client exposes the same seam, so the two
+   languages are tested through one hook rather than two mechanisms.
+5. **`urllib` re-cases field names on the wire** (`MCP-Protocol-Version` arrives
+   as `Mcp-protocol-version`, because `Request.header_items()` capitalises).
+   RFC 9110 makes field names case-insensitive and every MCP server lowercases
+   before lookup, so the transport test asserts case-insensitively while the
+   vectors keep asserting the contract's exact spelling before the transport sees
+   it.
+6. **`uv.lock` is not committed.** The package is a library with zero runtime
+   dependencies; pinning dev tooling is an application concern.
+7. **CI is not a cross-version matrix on the TypeScript side.** The gate is the
+   contract, not the Node release, and the build fetches one pinned `tsc`
+   (~10 MB) instead of a full root `npm ci` (~1,100 packages). Python gets a
+   3.10 / 3.13 matrix because it costs seconds with nothing to resolve.
+8. **`.py` added to `check-license-boundary.sh`.** It scanned only
+   `.js/.ts/.mjs/.cjs`, so Python under `packages/` would have been invisible to
+   the rule that no published package may contain proprietary code.
+
+**New finding F-5 (conformance deviation, recorded not fixed).** The transport
+specification requires a client to send `Accept: application/json,
+text/event-stream`. Both clients send `application/json` alone, because neither
+parses an SSE response — the TypeScript README already says so ("No
+streaming/SSE path yet either"). Declaring a media type we cannot read would let
+a server choose a stream that fails deeper in the stack, so the deviation is
+recorded in the vector file's `knownDeviations` block with the spec quote and the
+reason, rather than silently conformed to. Resolving it means implementing SSE
+response parsing in both languages.
+
+**New finding F-6 (the TypeScript test script cannot run).**
+`packages/nvoos-mcp-client/package.json` declares `"test": "vitest run"` with no
+`devDependencies`, and vitest is not installed anywhere in this repository
+(`node_modules` carries Jest). `npm test` therefore fails from a clean checkout,
+and the Phase 1 "22 tests pass" figure was validated in a different environment.
+The vector runner uses `node --test` for that reason. Fixing it properly means a
+devDependency and a lockfile per package — a separate decision, and one that
+would put a second test runner in the repo.
+
+**Deliberate exclusion.** No PyPI Trusted Publishing workflow yet (4.4).
+Publishing before review would be the wrong order, and the workflow only means
+something once a release is intended.
+
+
 ---
 
 Proposal §10 metrics, restated as executable checks:
@@ -534,7 +604,7 @@ Proposal §10 metrics, restated as executable checks:
 - [ ] `ls packages/*/package.json` → 26+ packages, every `license` matches its scope fallback or an explicit exception
 - [ ] `bin/check-npm-parity.php` green; registry `isLatest` == npm version for both listings
 - [ ] Zero hand-written wire types outside generated output
-- [ ] Same vector JSON passes in TS and Python
+- [x] Same vector JSON passes in TS and Python — 21 cases in `conformance/wire.json`, both runners green
 - [ ] `composer show --direct` in `lib/core` still lists only `php`
 - [x] A new TS tool lands with a diff touching no PHP file — Phase 3: 18 added files, 0 PHP
 - [ ] `packages/README.md` states 1 GPL exception and why
