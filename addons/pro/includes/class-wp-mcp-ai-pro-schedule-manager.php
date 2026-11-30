@@ -91,6 +91,47 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		const RUN_STALE_AFTER = 900;
 
 		/**
+		 * Seconds a run lease survives without a heartbeat.
+		 *
+		 * A run is only "active" while its lease holds. The worker renews the lease
+		 * from the agentic loop after every iteration; when it stops (crash, fatal,
+		 * killed request) the lease lapses and the next trigger can start a fresh
+		 * run. Derived from the heartbeat cadence rather than from how long a run may
+		 * take — the old 900 s clock conflated the two and blocked retries for ~13
+		 * minutes after the worker had already died.
+		 *
+		 * A heartbeat is only written after an iteration returns, so this must exceed
+		 * one worst-case iteration. Four times the 60 s request cap that kills workers
+		 * on hosts whose cron runs over HTTP leaves room for a single slow LLM or tool
+		 * call without expiring a lease that is still being renewed.
+		 *
+		 * @since 1.2.28
+		 */
+		const RUN_LEASE_TTL = 240;
+
+		/**
+		 * Seconds a queued run may wait for a worker before its lease lapses.
+		 *
+		 * Deliberately much longer than {@see self::RUN_LEASE_TTL}. "Queued" says
+		 * nothing about liveness: the action is legitimately idle until a cron tick
+		 * claims it, and on a site with a slow or disabled cron a short lease would
+		 * reap a run that is still going to execute — releasing the lock while the
+		 * queued action still exists, so a second trigger could enqueue a duplicate.
+		 * Pending records therefore keep the legacy {@see self::RUN_STALE_AFTER}
+		 * clock; only `running` records get the short liveness lease.
+		 *
+		 * @since 1.2.28
+		 */
+		const RUN_PENDING_LEASE_TTL = self::RUN_STALE_AFTER;
+
+		/**
+		 * Minimum gap between heartbeat writes, to keep option churn bounded.
+		 *
+		 * @since 1.2.28
+		 */
+		const RUN_HEARTBEAT_INTERVAL = 30;
+
+		/**
 		 * Maximum length of a free-text value retained in a history action log.
 		 *
 		 * The history ring buffer holds up to MAX_HISTORY_PER_SCHEDULE runs for
@@ -960,6 +1001,9 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 				);
 			}
 
+			// get_active_run() enforces the lease: it reaps an expired record and
+			// returns null, so a worker killed mid-run cannot hold this schedule
+			// hostage for the full stale window.
 			$active = self::get_active_run( $schedule_id );
 			if ( $active ) {
 				return new WP_Error(
@@ -1161,14 +1205,16 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			$schedule = self::get_schedule( $schedule_id );
 
 			$history[ $schedule_id ][] = array(
-				'run_id'     => $run_id,
-				'status'     => 'pending',
-				'start_time' => time(),
-				'duration'   => 0,
-				'error'      => '',
-				'trigger'    => $trigger,
-				'user_id'    => (int) $user_id,
-				'action_log' => array(
+				'run_id'       => $run_id,
+				'status'       => 'pending',
+				'start_time'   => time(),
+				'duration'     => 0,
+				'error'        => '',
+				'trigger'      => $trigger,
+				'user_id'      => (int) $user_id,
+				'heartbeat_at' => time(),
+				'lease_until'  => time() + self::RUN_PENDING_LEASE_TTL,
+				'action_log'   => array(
 					'type' => $schedule && isset( $schedule['schedule_type'] ) ? $schedule['schedule_type'] : self::TYPE_TASK,
 				),
 			);
@@ -1214,9 +1260,81 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			foreach ( $history[ $id ] as $index => $entry ) {
 				if ( isset( $entry['run_id'] ) && (string) $entry['run_id'] === (string) $run_id ) {
 					$history[ $id ][ $index ]['status'] = $status;
+
+					// A run that is now executing holds the short lease the agentic
+					// loop renews; a queued run keeps the longer pending lease.
+					if ( 'running' === $status ) {
+						$history[ $id ][ $index ]['heartbeat_at'] = time();
+						$history[ $id ][ $index ]['lease_until']  = time() + self::RUN_LEASE_TTL;
+					}
+
 					self::save_history( $history );
 					return;
 				}
+			}
+		}
+
+		/**
+		 * Renew the lease on an in-flight run.
+		 *
+		 * The agentic loop fires `wp_mcp_ai_agentic_iteration_complete` after every
+		 * iteration, which is proof that the worker is alive. Pushing `lease_until`
+		 * forward turns the fixed 900 s clock into a liveness signal: a run that is
+		 * still working keeps its lock, and one whose worker was killed releases it
+		 * within {@see self::RUN_LEASE_TTL} instead of fifteen minutes.
+		 *
+		 * Writes are throttled to {@see self::RUN_HEARTBEAT_INTERVAL} so a fast loop
+		 * cannot rewrite the history option on every iteration. A run that has already
+		 * been closed (finished, failed, reaped by another process) is left alone —
+		 * a late heartbeat must never resurrect a terminal record.
+		 *
+		 * @since 1.2.28
+		 *
+		 * @param string $schedule_id Schedule ID.
+		 * @param string $run_id      Run identifier.
+		 * @return void
+		 */
+		protected static function heartbeat( $schedule_id, $run_id ) {
+			static $last_written = array();
+
+			$schedule_id = (string) $schedule_id;
+			$run_id      = (string) $run_id;
+
+			if ( '' === $run_id ) {
+				return;
+			}
+
+			$key = $schedule_id . '|' . $run_id;
+			$now = time();
+
+			if ( isset( $last_written[ $key ] ) && ( $now - (int) $last_written[ $key ] ) < self::RUN_HEARTBEAT_INTERVAL ) {
+				return;
+			}
+
+			$history = self::load_history();
+
+			if ( ! isset( $history[ $schedule_id ] ) || ! is_array( $history[ $schedule_id ] ) ) {
+				return;
+			}
+
+			foreach ( $history[ $schedule_id ] as $index => $entry ) {
+				if ( ! isset( $entry['run_id'] ) || (string) $entry['run_id'] !== $run_id ) {
+					continue;
+				}
+
+				$status = isset( $entry['status'] ) ? (string) $entry['status'] : '';
+
+				if ( ! in_array( $status, array( 'pending', 'running' ), true ) ) {
+					return;
+				}
+
+				$history[ $schedule_id ][ $index ]['heartbeat_at'] = $now;
+				$history[ $schedule_id ][ $index ]['lease_until']  = $now + self::RUN_LEASE_TTL;
+
+				self::save_history( $history );
+
+				$last_written[ $key ] = $now;
+				return;
 			}
 		}
 
@@ -1250,6 +1368,37 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		}
 
 		/**
+		 * Whether a run record has outlived its lease.
+		 *
+		 * A lease is the worker's heartbeat: it is renewed from the agentic loop
+		 * while the run is making progress. Once it lapses the worker is presumed
+		 * gone, so the next trigger may start a fresh run instead of waiting out a
+		 * fixed clock. Records written before leases existed fall back to
+		 * {@see self::RUN_STALE_AFTER}.
+		 *
+		 * @since 1.2.28
+		 *
+		 * @param array $entry Run record.
+		 * @param int   $now   Unix time to evaluate at.
+		 * @return bool True when the run should be considered abandoned.
+		 */
+		protected static function is_run_expired( array $entry, $now ) {
+			$lease = isset( $entry['lease_until'] ) ? (int) $entry['lease_until'] : 0;
+
+			if ( $lease > 0 ) {
+				return (int) $now > $lease;
+			}
+
+			$started = isset( $entry['start_time'] ) ? (int) $entry['start_time'] : 0;
+
+			if ( $started <= 0 ) {
+				return true;
+			}
+
+			return ( (int) $now - $started ) > self::RUN_STALE_AFTER;
+		}
+
+		/**
 		 * Return the run currently in flight for a schedule, if any.
 		 *
 		 * Stale records are ignored (and reaped) so a worker killed by a fatal
@@ -1276,9 +1425,22 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 					return null;
 				}
 
-				$started = isset( $entry['start_time'] ) ? (int) $entry['start_time'] : 0;
-				if ( $started > 0 && ( time() - $started ) > self::RUN_STALE_AFTER ) {
+				if ( self::is_run_expired( $entry, time() ) ) {
+					// The holder is gone: close the record now so the trigger that
+					// called us is not refused on behalf of a dead worker, and so the
+					// run surfaces in history as `timeout` rather than disappearing.
 					self::reap_stale_runs( $schedule_id );
+
+					if ( isset( $entry['run_id'] ) ) {
+						self::debug_log(
+							sprintf(
+								'[lease] Released expired run %s for schedule %s',
+								(string) $entry['run_id'],
+								$schedule_id
+							)
+						);
+					}
+
 					return null;
 				}
 
@@ -1318,9 +1480,12 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 				(int) round( self::RUN_STALE_AFTER / 60 )
 			);
 
+			$lease_message = __( 'Run stopped reporting progress and was marked as timed out. The worker may have been killed by a fatal error, a PHP time limit, or a gateway timeout.', 'mcp-ai-wpoos-pro' );
+
 			// Run IDs reaped per schedule, so the schedule record (which drives the
 			// list's Status column) can be brought in line with history.
-			$reaped_by_schedule = array();
+			$reaped_by_schedule       = array();
+			$reaped_error_by_schedule = array();
 
 			foreach ( $history as $id => $runs ) {
 				if ( '' !== $schedule_id && (string) $id !== (string) $schedule_id ) {
@@ -1336,13 +1501,16 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 						continue;
 					}
 
-					$started = isset( $entry['start_time'] ) ? (int) $entry['start_time'] : 0;
-					if ( $started > 0 && ( $now - $started ) <= self::RUN_STALE_AFTER ) {
+					if ( ! self::is_run_expired( $entry, $now ) ) {
 						continue;
 					}
 
+					$entry_lease = isset( $entry['lease_until'] ) ? (int) $entry['lease_until'] : 0;
+					$entry_error = ( $entry_lease > 0 && (int) $now > $entry_lease ) ? $lease_message : $reap_message;
+
 					$history[ $id ][ $index ]['status'] = 'timeout';
-					$history[ $id ][ $index ]['error']  = $reap_message;
+					$history[ $id ][ $index ]['error']  = $entry_error;
+					$reaped_error_by_schedule[ $id ]    = $entry_error;
 
 					if ( isset( $entry['run_id'] ) ) {
 						$reaped_by_schedule[ $id ][] = (string) $entry['run_id'];
@@ -1378,7 +1546,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 					}
 
 					$schedules[ $id ]['last_run_status'] = 'timeout';
-					$schedules[ $id ]['last_error']      = $reap_message;
+					$schedules[ $id ]['last_error']      = isset( $reaped_error_by_schedule[ $id ] ) ? $reaped_error_by_schedule[ $id ] : $reap_message;
 					$dirty                               = true;
 				}
 
@@ -1860,7 +2028,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 						break;
 
 					case self::TYPE_ASSISTANT_RUN:
-						$result = self::dispatch_assistant_run( $schedule, $schedule_id );
+						$result = self::dispatch_assistant_run( $schedule, $schedule_id, $run_id );
 						if ( is_wp_error( $result ) ) {
 							$success   = false;
 							$error_msg = $result->get_error_message();
@@ -2251,9 +2419,11 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		 *
 		 * @param array  $schedule    Schedule record.
 		 * @param string $schedule_id Schedule ID.
+		 * @param string $run_id      Optional. Run identifier, used to renew the run
+		 *                            lease while the agentic loop is working.
 		 * @return array|WP_Error Result array with assistant response on success, WP_Error on failure.
 		 */
-		protected static function dispatch_assistant_run( array $schedule, $schedule_id ) {
+		protected static function dispatch_assistant_run( array $schedule, $schedule_id, $run_id = '' ) {
 			$config = isset( $schedule['assistant_config'] ) && is_array( $schedule['assistant_config'] )
 				? $schedule['assistant_config']
 				: array();
@@ -2398,11 +2568,29 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 				// other chat call on the same PHP process.
 				self::$current_run_loop_budget = $loop_budget > 0 ? $loop_budget : 0.0;
 
+				// Renew the run lease after every iteration. Inside a synchronous REST
+				// dispatch this hook is the only liveness signal the run produces, and it
+				// fires often enough that a worker killed by a host request cap releases
+				// its lock in minutes instead of the full stale window.
+				$heartbeat_callback = null;
+
+				if ( '' !== (string) $run_id ) {
+					$heartbeat_callback = static function () use ( $schedule_id, $run_id ) {
+						self::heartbeat( $schedule_id, $run_id );
+					};
+					add_action( 'wp_mcp_ai_agentic_iteration_complete', $heartbeat_callback, 10, 0 );
+				}
+
 				try {
 					$response                      = rest_do_request( $request );
 					self::$current_run_loop_budget = 0.0;
 				} catch ( \Throwable $e ) {
 					self::$current_run_loop_budget = 0.0;
+
+					if ( null !== $heartbeat_callback ) {
+						remove_action( 'wp_mcp_ai_agentic_iteration_complete', $heartbeat_callback, 10 );
+					}
+
 					self::debug_log(
 						sprintf(
 							'[assistant_run] rest_do_request threw %s: %s in %s:%d',
@@ -2444,6 +2632,10 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 						$e->getMessage()
 					);
 					return $result_log;
+				}
+
+				if ( null !== $heartbeat_callback ) {
+					remove_action( 'wp_mcp_ai_agentic_iteration_complete', $heartbeat_callback, 10 );
 				}
 
 				remove_filter( 'wp_mcp_ai_max_agentic_iterations', array( __CLASS__, 'get_scheduled_run_max_agentic_iterations' ), 10 );
