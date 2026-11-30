@@ -436,6 +436,126 @@ final class ChatOrchestratorTest extends TestCase
         $this->assertSame(0, $result['iterations']);
     }
 
+    public function testWithDeadlineReportsTheDeadlineReason(): void
+    {
+        $token = CancellationToken::withDeadline(0.0);
+
+        $this->assertTrue($token->isCancelled());
+        $this->assertSame(CancellationToken::REASON_DEADLINE, $token->reason());
+    }
+
+    public function testDeadlineCancellationAppendsNoticeAndRecordsDeadlineReason(): void
+    {
+        [$tool, $counter] = $this->echoTool();
+
+        $token = null;
+        $probe = static function () use (&$counter, &$token): bool {
+            if ($counter->runs < 1) {
+                return false;
+            }
+
+            // A deadline token reports REASON_DEADLINE from its clock; the probe
+            // sets the same reason so the assertion is deterministic.
+            $token?->cancel(CancellationToken::REASON_DEADLINE);
+
+            return true;
+        };
+        $token = new CancellationToken(null, $probe);
+
+        [$orchestrator, ] = $this->orchestrator(
+            $tool,
+            array( $this->toolCallResponse(), $this->finalResponse() )
+        );
+
+        $sessionLog = new \Nvoos\Core\Application\Session\SessionLog();
+        $orchestrator->setSessionLog($sessionLog);
+
+        $result = $orchestrator->handleChat(
+            array( array( 'role' => 'user', 'content' => 'Say hello.' ) ),
+            array( 'tools' => array( 'echo_tool' ), 'provider' => 'openai', 'model' => 'gpt-4o' ),
+            cancellation: $token,
+        );
+
+        $this->assertTrue($result['cancelled']);
+        $this->assertSame(CancellationToken::REASON_DEADLINE, $result['cancel_reason']);
+        $this->assertStringContainsString("run's time budget", (string) $this->contentOf($result));
+        $this->assertSame(CancellationToken::REASON_DEADLINE, $this->turnEndReason($sessionLog));
+    }
+
+    public function testExplicitCancellationAddsNoDeadlineNotice(): void
+    {
+        [$tool, $counter] = $this->echoTool();
+
+        $token = null;
+        $probe = static function () use (&$counter, &$token): bool {
+            if ($counter->runs < 1) {
+                return false;
+            }
+
+            $token?->cancel('user_abort');
+
+            return true;
+        };
+        $token = new CancellationToken(null, $probe);
+
+        [$orchestrator, ] = $this->orchestrator(
+            $tool,
+            array( $this->toolCallResponse(), $this->finalResponse() )
+        );
+
+        $sessionLog = new \Nvoos\Core\Application\Session\SessionLog();
+        $orchestrator->setSessionLog($sessionLog);
+
+        $result = $orchestrator->handleChat(
+            array( array( 'role' => 'user', 'content' => 'Say hello.' ) ),
+            array( 'tools' => array( 'echo_tool' ), 'provider' => 'openai', 'model' => 'gpt-4o' ),
+            cancellation: $token,
+        );
+
+        $this->assertSame('user_abort', $result['cancel_reason']);
+        $this->assertStringNotContainsString("run's time budget", (string) $this->contentOf($result));
+        $this->assertSame('aborted', $this->turnEndReason($sessionLog));
+    }
+
+    public function testStreamingReportsADeadlineExit(): void
+    {
+        [$tool, $counter] = $this->echoTool();
+
+        $sse = new SseHandler($this->createMock(PlatformFlushInterface::class));
+        $sse->markHeadersSent();
+
+        $token = null;
+        $probe = static function () use (&$counter, &$token): bool {
+            if ($counter->runs < 1) {
+                return false;
+            }
+
+            $token?->cancel(CancellationToken::REASON_DEADLINE);
+
+            return true;
+        };
+        $token = new CancellationToken(null, $probe);
+
+        [$orchestrator, ] = $this->orchestrator(
+            $tool,
+            array( $this->toolCallResponse(), $this->finalResponse() ),
+            null,
+            $sse
+        );
+
+        ob_start();
+        $result = $orchestrator->handleChatStreaming(
+            messages: array( array( 'role' => 'user', 'content' => 'Say hello.' ) ),
+            assistantConfig: array( 'provider' => 'openai', 'model' => 'gpt-4o', 'tools' => array( 'echo_tool' ) ),
+            cancellation: $token,
+        );
+        $output = (string) ob_get_clean();
+
+        $this->assertTrue($result['cancelled']);
+        $this->assertStringContainsString(CancellationToken::REASON_DEADLINE, $output);
+        $this->assertStringContainsString("run's time budget", $output);
+    }
+
     public function testCapabilityEnforcedWhenAuthProviderInjected(): void
     {
         [$tool, $counter] = $this->echoTool('edit_posts');
@@ -955,6 +1075,20 @@ final class ChatOrchestratorTest extends TestCase
     private function contentOf(array $result): mixed
     {
         return $result['response']['choices'][0]['message']['content'] ?? null;
+    }
+
+    /**
+     * Read the durable turn-end reason from a session log.
+     */
+    private function turnEndReason(\Nvoos\Core\Application\Session\SessionLog $log): string
+    {
+        foreach ($log->events() as $event) {
+            if (\Nvoos\Core\Application\Session\SessionLog::TYPE_TURN_ENDED === $event->type) {
+                return (string) ( $event->data['reason'] ?? '' );
+            }
+        }
+
+        return '';
     }
 
     public function test_without_a_guard_the_response_is_untouched(): void
