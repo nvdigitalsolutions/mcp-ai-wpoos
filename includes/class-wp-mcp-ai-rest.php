@@ -4224,6 +4224,11 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			$loop_started_at     = microtime( true );
 			$loop_time_exhausted = false;
 
+			// The budget is only checked between iterations, so a worker reaped by
+			// PHP's script limit never reaches the check and returns nothing at all.
+			// Raise the ceiling to cover the budget before the loop starts.
+			$this->raise_time_limit_for_loop( $loop_time_budget );
+
 			// Phase 3: agentic-loop output guard. Tracks cumulative tool-output bytes
 			// across all iterations and substitutes oversized payloads with artifact
 			// references so the LLM context stays bounded.
@@ -13129,6 +13134,61 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 					usleep( self::STREAMING_CHUNK_DELAY_US );
 				}
 			}
+		}
+
+		/**
+		 * Raise the PHP script time limit so the loop can reach its budget.
+		 *
+		 * `max_execution_time` is frequently shorter than a multi-iteration tool
+		 * loop — 30 s or 60 s is common on managed hosting. Because the budget is
+		 * only checked between iterations, a worker reaped by the script limit
+		 * returns nothing at all rather than a partial answer, and the scheduler
+		 * records an unanswered timeout.
+		 *
+		 * Only raises, never shortens: an unlimited ceiling (`0`, typical under
+		 * WP-CLI) is left alone, as is a host that has already granted more than
+		 * the budget needs. `set_time_limit()` is best-effort — hosts that disable
+		 * it, or lock the value with `php_admin_value`, keep their own ceiling and
+		 * the budget still stops the loop on time.
+		 *
+		 * @since 1.2.28
+		 *
+		 * @param float $loop_time_budget Wall-clock budget in seconds. 0 disables.
+		 * @return void
+		 */
+		protected function raise_time_limit_for_loop( $loop_time_budget ) {
+			$loop_time_budget = (float) $loop_time_budget;
+
+			if ( $loop_time_budget <= 0 || ! function_exists( 'set_time_limit' ) ) {
+				return;
+			}
+
+			$current = (int) ini_get( 'max_execution_time' );
+
+			// 0 means unlimited — raising it would impose a ceiling where none exists.
+			if ( 0 === $current ) {
+				return;
+			}
+
+			/**
+			 * Filter the head-room added on top of the loop budget.
+			 *
+			 * The margin covers the final LLM call after the last budget check.
+			 *
+			 * @since 1.2.28
+			 *
+			 * @param int   $margin           Seconds added to the budget. Default 60.
+			 * @param float $loop_time_budget Effective wall-clock budget.
+			 */
+			$margin   = (int) apply_filters( 'wp_mcp_ai_agentic_loop_time_limit_margin', 60, $loop_time_budget );
+			$required = (int) ceil( $loop_time_budget ) + max( 0, $margin );
+
+			if ( $required <= $current ) {
+				return;
+			}
+
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- set_time_limit() warns on hosts that restrict it; the budget still bounds the loop.
+			@set_time_limit( $required );
 		}
 
 		/**

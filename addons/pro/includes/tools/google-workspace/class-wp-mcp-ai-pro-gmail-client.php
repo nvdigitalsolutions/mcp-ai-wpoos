@@ -505,6 +505,11 @@ class WP_MCP_AI_Pro_Gmail_Client {
 		}
 
 		$status_code = (int) wp_remote_retrieve_response_code( $response );
+
+		if ( 404 === $status_code ) {
+			return self::not_found_error( $gmail_user, $path, $status_code, $response );
+		}
+
 		if ( 200 !== $status_code ) {
 			WP_MCP_AI_Admin_Settings::log(
 				'Gmail API request returned unexpected status.',
@@ -543,6 +548,78 @@ class WP_MCP_AI_Pro_Gmail_Client {
 		}
 
 		return $payload;
+	}
+
+	/**
+	 * Build an actionable error for a Gmail 404.
+	 *
+	 * Gmail answers `users.messages.get` and `users.threads.get` with 404 when the
+	 * ID does not exist in *that* mailbox: the message was deleted, or the ID was
+	 * harvested from another account. The bare "unexpected HTTP status" text does
+	 * not say which, so a model cannot tell whether to retry, skip the item, or
+	 * re-run the search — it stalls instead. Naming the entity, the ID and the
+	 * mailbox turns the failure into something the caller can act on.
+	 *
+	 * @since 1.2.28
+	 *
+	 * @param string $gmail_user Gmail user identifier the request was scoped to.
+	 * @param string $path       Path relative to /gmail/v1/users/{userId}/.
+	 * @param int    $status_code HTTP status code (always 404 here).
+	 * @param array  $response   Raw HTTP response.
+	 * @return WP_Error
+	 */
+	protected static function not_found_error( $gmail_user, $path, $status_code, $response ) {
+		$entity = 'resource';
+		$id     = (string) $path;
+
+		if ( preg_match( '#^threads/([^/]+)#', (string) $path, $matches ) ) {
+			$entity = 'thread';
+			$id     = rawurldecode( $matches[1] );
+		} elseif ( preg_match( '#^messages/([^/]+)#', (string) $path, $matches ) ) {
+			$entity = 'message';
+			$id     = rawurldecode( $matches[1] );
+		}
+
+		WP_MCP_AI_Admin_Settings::log(
+			'Gmail API entity not found.',
+			array(
+				'path'       => $path,
+				'gmail_user' => $gmail_user,
+				'status'     => $status_code,
+			)
+		);
+
+		$message = sprintf(
+			/* translators: 1: entity type (thread or message), 2: entity ID, 3: mailbox address, 4: HTTP status code. */
+			__( 'Gmail %1$s "%2$s" was not found in mailbox %3$s (HTTP %4$d). It may have been deleted, or the ID may belong to a different account; re-run search_gmail to get current IDs before retrying.', 'mcp-ai-wpoos-pro' ),
+			$entity,
+			$id,
+			$gmail_user,
+			$status_code
+		);
+
+		$body    = wp_remote_retrieve_body( $response );
+		$decoded = json_decode( (string) $body, true );
+
+		if ( is_array( $decoded ) && isset( $decoded['error']['message'] ) && is_string( $decoded['error']['message'] ) ) {
+			$message .= ' ' . sprintf(
+				/* translators: %s: error message returned by the Gmail API. */
+				__( 'Gmail reported: %s', 'mcp-ai-wpoos-pro' ),
+				sanitize_text_field( $decoded['error']['message'] )
+			);
+		}
+
+		return new WP_Error(
+			'wp_mcp_ai_gmail_not_found',
+			$message,
+			array(
+				'status'     => $status_code,
+				'gmail_user' => $gmail_user,
+				'path'       => $path,
+				'thread_id'  => 'thread' === $entity ? $id : '',
+				'message_id' => 'message' === $entity ? $id : '',
+			)
+		);
 	}
 
 	/**

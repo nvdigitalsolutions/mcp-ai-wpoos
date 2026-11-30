@@ -246,6 +246,48 @@ class WP_MCP_AI_Agentic_Loop_Time_Budget_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The loop raises PHP's script limit to cover its budget.
+	 *
+	 * A worker reaped by `max_execution_time` never reaches the budget check, so
+	 * the caller gets an unanswered timeout instead of a partial answer.
+	 */
+	public function test_loop_raises_php_time_limit_to_cover_the_budget() {
+		$assistant_id = $this->create_assistant_post();
+		$this->set_admin_user();
+
+		$mock = $this->mock_router(
+			function () {
+				return $this->tool_call_response();
+			}
+		);
+
+		$this->bootstrap_rest_controller( $mock );
+
+		add_filter(
+			'wp_mcp_ai_max_agentic_loop_seconds',
+			static function () {
+				return 300;
+			}
+		);
+
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- simulate a host ceiling; WP-CLI defaults to unlimited (0).
+		@set_time_limit( 60 );
+
+		try {
+			$this->dispatch_chat( $assistant_id );
+
+			$this->assertGreaterThanOrEqual(
+				360,
+				(int) ini_get( 'max_execution_time' ),
+				'The loop must raise the script limit above the budget it was given.'
+			);
+		} finally {
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- restore the CLI default (unlimited) for the rest of the suite.
+			@set_time_limit( 0 );
+		}
+	}
+
+	/**
 	 * Dispatch a non-streaming chat request.
 	 *
 	 * @param int $assistant_id Assistant post ID.
