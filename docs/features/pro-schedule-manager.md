@@ -197,6 +197,36 @@ descriptive error message.
 > fallback, the post-execution duration check will still mark long-running tasks as
 > failed (best-effort enforcement).
 
+### Assistant runs: wall-clock loop budget
+
+An `assistant_run` with `timeout = 0` inherits `RUN_STALE_AFTER` (900 s), and a run
+still executing when the reaper fires is recorded as `timeout` — the agentic loop
+never returns, so the work is lost.
+
+Scheduled assistant runs therefore pass an elapsed-time budget into the agentic
+loop (`wp_mcp_ai_max_agentic_loop_seconds`). When the budget is spent, the loop:
+
+1. stops **before** starting another tool round,
+2. strips the unexecuted tool calls so the client never stores an orphaned
+   assistant turn,
+3. appends a truncation notice to the reply, and
+4. returns `partial: true` with `loop_time_exhausted`, `loop_time_budget` and
+   `agentic_iterations`.
+
+The run log records `status: partial` instead of `completed`, so a truncated
+digest is never mistaken for a complete one.
+
+| Value | Default | Notes |
+|-------|---------|-------|
+| `ASSISTANT_RUN_BUDGET_MARGIN` | `150` s | Headroom left inside the run timeout for one final LLM call |
+| Budget | `timeout - 150`, min `60` | 0 disables the budget (legacy behaviour) |
+
+The budget is checked between iterations, so a single long-running tool call is
+still an uninterruptible unit of work — keep `max_chars`/`max_results` modest for
+runs whose tools are slow.
+
+Interactive chat sets no budget and is unaffected.
+
 ---
 
 ## Webhook Callback
@@ -382,6 +412,15 @@ Inline JSON validation highlights invalid fields before the form can be submitte
 | `wp_mcp_ai_pro_scheduled_assistant_run` | Action | After an `assistant_run` schedule completes (context includes `response`, `tool_results_count`, `agentic_messages_count`, `is_agentic`, `tool_calls`) |
 | `wp_mcp_ai_pro_channel_broadcast` | Action | Fallback when `unified_channel_broadcast` tool is unavailable |
 | `wp_mcp_ai_ics_generate_calendar` | Filter | Override ICS generation (e.g. ical-generator Node service) |
+| `wp_mcp_ai_pro_schedule_assistant_run_loop_budget` | Filter | Override the agentic-loop wall-clock budget for a scheduled assistant run (`$budget, $schedule, $dispatch_timeout`); return `0` to disable |
+| `wp_mcp_ai_pro_schedule_assistant_run_timeout` | Filter | Override the run timeout used for assistant runs when `timeout = 0` |
+
+Two core filters participate in the same contract:
+
+| Hook | Type | When |
+|------|------|------|
+| `wp_mcp_ai_max_agentic_loop_seconds` | Filter | Elapsed-time budget for the agentic loop; `0` (default) leaves the loop unbounded |
+| `wp_mcp_ai_agentic_loop_budget_notice` | Filter | Wording of the truncation notice appended to a partial reply; return `''` to suppress it |
 
 ---
 

@@ -133,6 +133,11 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			// Prune stale schedules on init.
 			add_action( 'init', array( __CLASS__, 'maybe_prune_history' ) );
 
+			// Wall-clock budget for the agentic loop inside scheduled assistant runs.
+			// Registered once; the value is scoped by the static property set in
+			// dispatch_assistant_run() so interactive chat stays unbounded.
+			add_filter( 'wp_mcp_ai_max_agentic_loop_seconds', array( __CLASS__, 'get_scheduled_run_loop_budget' ), 10, 1 );
+
 			// Diagnostic: confirm hooks are registered (visible in error log when WP_DEBUG is on).
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional debug logging guarded by WP_DEBUG.
@@ -2174,6 +2179,25 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		const DEFAULT_MAX_AGENTIC_ITERATIONS = 10;
 
 		/**
+		 * Headroom kept between the agentic-loop budget and the run timeout.
+		 *
+		 * One final LLM call plus response marshalling has to fit inside the
+		 * remaining window; otherwise the loop stops on budget but the reaper still
+		 * marks the run `timeout`, which is the outcome the budget exists to avoid.
+		 */
+		const ASSISTANT_RUN_BUDGET_MARGIN = 150;
+
+		/**
+		 * Wall-clock budget applied to the current scheduled assistant run.
+		 *
+		 * Consumed by get_scheduled_run_loop_budget() and scoped to rest_do_request()
+		 * so the filter never leaks into interactive chat on the same process.
+		 *
+		 * @var float
+		 */
+		protected static $current_run_loop_budget = 0.0;
+
+		/**
 		 * Execute an assistant_run schedule.
 		 *
 		 * Sends the configured message to the assistant via the internal REST chat
@@ -2299,9 +2323,42 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 					return $result_log;
 				}
 
+				// Derive the loop budget from the dispatch timeout, leaving room for one
+				// final LLM call. A run that overruns its budget now returns a partial
+				// answer instead of being reaped as `timeout`.
+				$dispatch_timeout = self::get_dispatch_timeout( $schedule, self::TYPE_ASSISTANT_RUN );
+				$loop_budget      = 0.0;
+				if ( $dispatch_timeout > 0 ) {
+					$loop_budget = (float) max( 60, $dispatch_timeout - self::ASSISTANT_RUN_BUDGET_MARGIN );
+				}
+
+				/**
+				 * Filter the agentic-loop wall-clock budget for a scheduled assistant run.
+				 *
+				 * Return 0 to disable the budget; the loop then runs until the run timeout.
+				 *
+				 * @since 1.2.28
+				 *
+				 * @param float $loop_budget      Budget in seconds.
+				 * @param array $schedule         Schedule record.
+				 * @param int   $dispatch_timeout Effective run timeout in seconds (0 = unlimited).
+				 */
+				$loop_budget = (float) apply_filters( 'wp_mcp_ai_pro_schedule_assistant_run_loop_budget', $loop_budget, $schedule, $dispatch_timeout );
+
+				if ( $loop_budget > 0 ) {
+					$result_log['loop_budget'] = $loop_budget;
+				}
+
+				// Scope the budget to this request: the filter is consulted
+				// synchronously inside rest_do_request(), so it must not leak into any
+				// other chat call on the same PHP process.
+				self::$current_run_loop_budget = $loop_budget > 0 ? $loop_budget : 0.0;
+
 				try {
-					$response = rest_do_request( $request );
+					$response                      = rest_do_request( $request );
+					self::$current_run_loop_budget = 0.0;
 				} catch ( \Throwable $e ) {
+					self::$current_run_loop_budget = 0.0;
 					self::debug_log(
 						sprintf(
 							'[assistant_run] rest_do_request threw %s: %s in %s:%d',
@@ -2429,9 +2486,14 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 					// Store the full untruncated reply so the envelope can
 					// carry the complete response for delivery channels.
 					// The truncated version remains for the action-log UI.
+					// A partial answer is still a successful run, but the log must say
+					// so: a budget-stopped digest is not the same as a complete one.
+					$is_partial = ! empty( $data['partial'] ) || ! empty( $data['data']['loop_time_exhausted'] );
+
 					$result_log['full_response'] = (string) $reply;
 					$result_log['response']      = wp_trim_words( (string) $reply, 120, '…' );
-					$result_log['status']        = 'completed';
+					$result_log['status']        = $is_partial ? 'partial' : 'completed';
+					$result_log['partial']       = $is_partial;
 
 					// Record agentic workflow details in the action log.
 					$result_log['tool_results_count']     = $tool_results_count;
@@ -2512,6 +2574,21 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			);
 
 			return $result_log;
+		}
+
+		/**
+		 * Filter callback: wall-clock budget for a scheduled run's agentic loop.
+		 *
+		 * Returns 0 (loop unbounded) outside a scheduled assistant run so the
+		 * interactive chat behaviour is unchanged.
+		 *
+		 * @param float $budget Budget supplied by an earlier filter.
+		 * @return float
+		 */
+		public static function get_scheduled_run_loop_budget( $budget ) {
+			return self::$current_run_loop_budget > 0
+				? (float) self::$current_run_loop_budget
+				: (float) $budget;
 		}
 
 		/**

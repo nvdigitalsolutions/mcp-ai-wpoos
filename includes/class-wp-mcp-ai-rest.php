@@ -4214,6 +4214,16 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			$max_iterations = max( 1, min( 50, $max_iterations ) ); // Safety bounds: 1-50.
 			$iteration      = 0;
 
+			// Elapsed-time budget for the whole loop. Off by default so interactive
+			// chat behaviour is unchanged. A caller with a hard wall-clock ceiling —
+			// the Pro scheduler, whose runs are reaped at RUN_STALE_AFTER — sets a
+			// budget and receives a partial answer with `partial: true` instead of
+			// an unanswered timeout. Checked between iterations, so a single
+			// long-running tool is still an uninterruptible unit of work.
+			$loop_time_budget    = (float) apply_filters( 'wp_mcp_ai_max_agentic_loop_seconds', 0, $assistant_config, $request );
+			$loop_started_at     = microtime( true );
+			$loop_time_exhausted = false;
+
 			// Phase 3: agentic-loop output guard. Tracks cumulative tool-output bytes
 			// across all iterations and substitutes oversized payloads with artifact
 			// references so the LLM context stays bounded.
@@ -4341,6 +4351,26 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 
 			// Agentic loop: execute tools until LLM stops requesting them.
 			while ( $iteration < $max_iterations && ! is_wp_error( $response ) ) {
+				// Stop before paying for another tool round once the caller's
+				// wall-clock budget is spent. The unexecuted tool calls are stripped
+				// below so the client never stores an orphaned assistant turn.
+				if ( $loop_time_budget > 0 && ( microtime( true ) - $loop_started_at ) >= $loop_time_budget ) {
+					$loop_time_exhausted = true;
+
+					WP_MCP_AI_Logger::log_event(
+						'agentic_loop_time_budget',
+						'Agentic loop stopped at its wall-clock budget',
+						array(
+							'assistant_id'    => $assistant_id,
+							'iteration'       => $iteration,
+							'budget_seconds'  => $loop_time_budget,
+							'elapsed_seconds' => round( microtime( true ) - $loop_started_at, 2 ),
+						)
+					);
+
+					break;
+				}
+
 				$tool_calls = $this->extract_tool_calls_from_response( $response );
 
 				if ( empty( $tool_calls ) ) {
@@ -4704,6 +4734,12 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 				$this->strip_orphaned_tool_calls_from_response( $response, $assistant_id, $iteration, 'Non-SSE' );
 			}
 
+			if ( $loop_time_exhausted ) {
+				// A wall-clock stop leaves the same orphaned tool_calls behind as an
+				// iteration stop, so the client must not receive them either.
+				$this->strip_orphaned_tool_calls_from_response( $response, $assistant_id, $iteration, 'Non-SSE budget stop' );
+			}
+
 			// FALLBACK: If the LLM returned no text content but we have tool results, inject the
 			// tool result text into the response so the frontend has something to display.
 			// This mirrors the same fallback applied in handle_chat_request_with_streaming for SSE,
@@ -4738,6 +4774,12 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 						);
 					}
 				}
+			}
+
+			// A budget stop must be visible in the answer, not only in the log:
+			// a scheduled digest that silently stops mid-run reads as complete.
+			if ( $loop_time_exhausted && ! is_wp_error( $response ) ) {
+				$this->append_loop_budget_notice( $response, $iteration, $max_iterations, $loop_time_budget );
 			}
 
 			// Update response completion timestamp after agentic loop.
@@ -4858,6 +4900,15 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 				'assistant_id' => $assistant_id,
 				'data'         => $response,
 			);
+
+			if ( $loop_time_exhausted ) {
+				// Machine-readable partiality: server-side callers (the Pro scheduler)
+				// record a `partial` run instead of an indistinguishable success.
+				$payload['partial']             = true;
+				$payload['loop_time_exhausted'] = true;
+				$payload['loop_time_budget']    = $loop_time_budget;
+				$payload['agentic_iterations']  = $iteration;
+			}
 
 			// Attach intermediate agentic assistant messages (with tool_calls) to the
 			// response data so that server-side callers such as the Telegram reply job
@@ -13078,6 +13129,58 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 					usleep( self::STREAMING_CHUNK_DELAY_US );
 				}
 			}
+		}
+
+		/**
+		 * Append a truncation notice to a partial agentic-loop response.
+		 *
+		 * A budget stop recorded only in the log reads to the recipient as a
+		 * complete answer, so the notice travels with the content. Filterable so
+		 * a caller can supply its own wording.
+		 *
+		 * @param array $response      LLM response array (mutated in place).
+		 * @param int   $iteration     Iterations completed before the stop.
+		 * @param int   $max_iterations Iteration budget.
+		 * @param float $budget        Wall-clock budget in seconds.
+		 * @return void
+		 */
+		protected function append_loop_budget_notice( array &$response, $iteration, $max_iterations, $budget ) {
+			$notice = sprintf(
+				/* translators: 1: wall-clock budget in seconds, 2: iterations completed, 3: iteration budget. */
+				__( 'Stopped at the %1$d-second run budget after %2$d of %3$d steps. This answer covers the work completed so far; re-run to continue.', 'mcp-ai-wpoos' ),
+				(int) round( (float) $budget ),
+				(int) $iteration,
+				(int) $max_iterations
+			);
+
+			$notice = (string) apply_filters( 'wp_mcp_ai_agentic_loop_budget_notice', $notice, $iteration, $max_iterations, $budget );
+			$notice = trim( $notice );
+
+			if ( '' === $notice ) {
+				return;
+			}
+
+			$existing = '';
+			if ( isset( $response['choices'][0]['message']['content'] ) ) {
+				$existing = $this->normalise_message_content( $response['choices'][0]['message']['content'] );
+			} elseif ( isset( $response['content'] ) ) {
+				$existing = $this->normalise_message_content( $response['content'] );
+			}
+
+			$existing = is_string( $existing ) ? trim( $existing ) : '';
+			$combined = '' === $existing ? $notice : $existing . "\n\n" . $notice;
+
+			if ( ! isset( $response['choices'][0] ) || ! is_array( $response['choices'][0] ) ) {
+				$response['choices'][0] = array();
+			}
+			if ( ! isset( $response['choices'][0]['message'] ) || ! is_array( $response['choices'][0]['message'] ) ) {
+				$response['choices'][0]['message'] = array();
+			}
+			if ( empty( $response['choices'][0]['message']['role'] ) ) {
+				$response['choices'][0]['message']['role'] = 'assistant';
+			}
+
+			$response['choices'][0]['message']['content'] = $combined;
 		}
 
 		/**

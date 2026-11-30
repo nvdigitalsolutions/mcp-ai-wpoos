@@ -2630,4 +2630,34 @@ class Test_Pro_Schedule_Manager extends WP_UnitTestCase {
 	public function test_type_workflow_builder_constant_is_defined() {
 		$this->assertSame( 'workflow_builder', WP_MCP_AI_Pro_Schedule_Manager::TYPE_WORKFLOW_BUILDER );
 	}
+
+	/**
+	 * The scheduled-run loop budget resolves to unbounded outside a run, so
+	 * interactive chat is unaffected by the filter.
+	 */
+	public function test_loop_budget_is_unbounded_outside_a_scheduled_run() {
+		$this->assertSame( 0.0, (float) WP_MCP_AI_Pro_Schedule_Manager::get_scheduled_run_loop_budget( 0 ) );
+		$this->assertSame( 42.0, (float) WP_MCP_AI_Pro_Schedule_Manager::get_scheduled_run_loop_budget( 42.0 ) );
+	}
+
+	/**
+	 * The budget keeps headroom inside the run timeout so one final LLM call
+	 * still fits before the reaper would mark the run `timeout`.
+	 */
+	public function test_assistant_run_budget_margin_fits_inside_the_stale_window() {
+		$this->assertGreaterThan( 0, WP_MCP_AI_Pro_Schedule_Manager::ASSISTANT_RUN_BUDGET_MARGIN );
+		$this->assertLessThan(
+			WP_MCP_AI_Pro_Schedule_Manager::RUN_STALE_AFTER,
+			WP_MCP_AI_Pro_Schedule_Manager::ASSISTANT_RUN_BUDGET_MARGIN
+		);
+	}
+
+	/**
+	 * The manager registers the agentic-loop budget filter during bootstrap.
+	 */
+	public function test_loop_budget_filter_is_registered() {
+		WP_MCP_AI_Pro_Schedule_Manager::init();
+
+		$this->assertNotFalse( has_filter( 'wp_mcp_ai_max_agentic_loop_seconds' ) );
+	}
 }
