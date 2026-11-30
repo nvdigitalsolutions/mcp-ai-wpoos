@@ -105,6 +105,33 @@ retire). Full context: `docs/project/proposals/092-astro-storefront-layer-propos
   notification) + `examples/nvoos-astro-velocity/tests/unit/forms-bridge.test.ts`
   (endpoint normalization, envelope mapping, headers).
 
+### 1.3.0 — trusted proxies, cross-site rejection, retry signalling (2026-11-30)
+
+- **Forwarding headers are trusted only from configured proxies.** The per-IP
+  limit keys on `REMOTE_ADDR` unless the peer is in **Trusted proxies**
+  (`Astro Bridge → Settings → Trusted proxies`; one IP or CIDR per line, plus the
+  additive `nvoos_astro_bridge_trusted_proxies` filter). Invalid entries are
+  reported and rejected, never stored. Multiple `X-Forwarded-For` headers are
+  read as one ordered list and the chain is walked right-to-left; a malformed
+  hop falls back to the peer. **A proxied site must list its proxy** — with an
+  empty list every visitor shares the 5-per-10-minute bucket (safe, but not the
+  intended limit).
+- **`Sec-Fetch-Site: cross-site` is rejected** by the origin gate. A missing
+  value is not a pass: the Origin/Referer allowlist still runs.
+- **A `429` carries `Retry-After` plus the IETF `RateLimit` /
+  `RateLimit-Policy` fields**, so the storefront client can pace itself. The
+  stored rate state gained a reset timestamp and still understands a bare
+  integer written by 1.2.x, so an upgrade mid-window does not disable the
+  control.
+- **The audit hook is unified:** `nvoos_bridge_form_submission` fires
+  `( status, form, origin, ip, context )`; the original
+  `nvoos_astro_bridge_form_submission` keeps its signature and still fires.
+- **The ladder now lives in `lib/forms-core`** (MIT) and is shared with the
+  Forge Bridge. **Verdict equality** is asserted by
+  `bin/render-verdict-matrix.php` against
+  `lib/forms-core/tests/fixtures/verdicts.php`, so a gate change belongs in the
+  fixture in the same commit.
+
 ## Dev loop (hermetic — no live site needed)
 
 ```bash
