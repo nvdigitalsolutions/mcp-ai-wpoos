@@ -2583,10 +2583,15 @@ type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
  * without binding two submit handlers.
  */
 export function initEnquiryForm( root: ParentNode = document ): void {
-\tconst form = root.querySelector< HTMLFormElement >( '[data-eca-form]' );
-	if ( ! form || form.dataset.ecaBound === 'true' ) {
+	const found = root.querySelector< HTMLFormElement >( '[data-eca-form]' );
+	if ( ! found || found.dataset.ecaBound === 'true' ) {
 		return;
 	}
+	// A non-nullable alias, not a narrowing: the helpers below are hoisted
+	// function DECLARATIONS, so the compiler cannot assume the guard ran before
+	// they were reachable and reports the element as possibly null (ts18047,
+	// caught by the ECA preset astro-check gate, 2026-11-30).
+	const form: HTMLFormElement = found;
 	form.dataset.ecaBound = 'true';
 
 	const status = form.querySelector< HTMLElement >( '[data-eca-status]' );

@@ -329,6 +329,23 @@ export interface ManageLoginOptions {
 	 * byte-identical to the standalone path.
 	 */
 	bundle?: boolean;
+	/**
+	 * The public origin this site is SERVED from (profile deploy.publicOrigin),
+	 * baked into the route.
+	 *
+	 * The origin gate compares the browser's Origin against the host the request
+	 * arrived on. A proxy that rewrites Host, or a redeploy that drops
+	 * ASTRO_SITE, makes that comparison fail closed on the only sign-in surface —
+	 * "Cross-origin sign-in is refused" with nothing else wrong (2026-11-30).
+	 * The build knows the answer, so it ships with the code instead of depending
+	 * on the environment of the moment.
+	 */
+	publicOrigin?: string;
+}
+
+/** A single-quoted JS literal — profile values are data, never code. */
+function jsLiteral( value: string ): string {
+	return "'" + String( value ).replace( /\\/g, '\\\\' ).replace( /'/g, "\\'" ) + "'";
 }
 
 export function renderManageLoginTs( options: ManageLoginOptions = {} ): string {
@@ -357,6 +374,10 @@ import {
 } from '../../../lib/manage-session';__CRED_IMPORT__
 
 const TARGET = (process.env.NVOOS_TARGET_SITE ?? '').replace(/\/+$/, '');
+// The origin this site is served from, baked at scaffold time. Trusted
+// alongside the request headers so a proxy that rewrites Host (or a redeploy
+// that drops ASTRO_SITE) cannot lock the manager out of their own site.
+const BAKED_ORIGIN = __PUBLIC_ORIGIN__;
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_FAILURES = 5;
 const failures = new Map< string, number[] >();
@@ -406,6 +427,9 @@ function sameOrigin(request: Request): boolean {
 	const sources = [
 		request.headers.get('host') ?? '',
 		request.headers.get('x-forwarded-host') ?? '',
+		// The build-time public origin. Empty on an old scaffold, which simply
+		// leaves the previous behaviour.
+		BAKED_ORIGIN,
 	];
 	const configured = process.env.ASTRO_SITE ?? '';
 	if (configured) {
@@ -420,8 +444,19 @@ function sameOrigin(request: Request): boolean {
 		if (!value) {
 			continue;
 		}
-		allowed.add(bare(value));
-		allowed.add('www.' + bare(value));
+		// A source may be a bare Host header OR a full origin (the baked public
+		// origin ships as a URL). Compare HOSTS either way, or a URL-shaped source
+		// can never match the browser's Origin host.
+		let hostValue = value;
+		if (value.includes('://')) {
+			try {
+				hostValue = new URL(value).host;
+			} catch {
+				continue;
+			}
+		}
+		allowed.add(bare(hostValue));
+		allowed.add('www.' + bare(hostValue));
 	}
 	return allowed.has( host.toLowerCase() );
 }
@@ -743,7 +778,8 @@ export const POST: APIRoute = async ({ request, cookies, url, clientAddress }) =
 
 	return source
 		.replaceAll( '__CRED_IMPORT__', credentialImport )
-		.replaceAll( '__CRED_COOKIE__', credentialCookie );
+		.replaceAll( '__CRED_COOKIE__', credentialCookie )
+		.replaceAll( '__PUBLIC_ORIGIN__', jsLiteral( options.publicOrigin ?? '' ) );
 }
 
 /**
