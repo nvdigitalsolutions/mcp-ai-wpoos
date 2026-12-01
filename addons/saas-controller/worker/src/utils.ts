@@ -116,3 +116,71 @@ export function timingSafeEqual(a: string, b: string): boolean {
 	}
 	return diff === 0;
 }
+
+/**
+ * Escape a string for safe interpolation into HTML text or an attribute.
+ * The connect page renders caller-supplied query params, so every value that
+ * reaches the markup goes through this first.
+ */
+export function escapeHtml(value: string): string {
+	return value
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+		.replace(/'/g, '&#39;');
+}
+
+/**
+ * Parse an absolute http(s) URL, returning null for anything invalid, too
+ * long, or carrying credentials. Used to validate public connect parameters
+ * before they are echoed or forwarded to Stripe.
+ */
+export function parseHttpUrl(value: string): URL | null {
+	if (!value || value.length > 2048) {
+		return null;
+	}
+	try {
+		const url = new URL(value);
+		if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+			return null;
+		}
+		if (url.username || url.password) {
+			return null;
+		}
+		return url;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Append Stripe's `{CHECKOUT_SESSION_ID}` template to a success URL once.
+ * Stripe substitutes the real session id into the redirect, which lets the
+ * WordPress site verify and finish the connection server-side.
+ */
+export function withCheckoutSessionId(url: string): string {
+	if (url.includes('{CHECKOUT_SESSION_ID}')) {
+		return url;
+	}
+	const separator = url.includes('?') ? '&' : '?';
+	return `${url}${separator}session_id={CHECKOUT_SESSION_ID}`;
+}
+
+/**
+ * Fixed-window rate limit backed by KV. KV is eventually consistent, so this
+ * is an abuse guard rather than an exact counter.
+ */
+export async function consumeRateLimit(
+	env: { RATE_KV: KVNamespace },
+	key: string,
+	limit: number,
+	windowSeconds: number
+): Promise<boolean> {
+	const current = parseInt((await env.RATE_KV.get(key)) ?? '0', 10) || 0;
+	if (current >= limit) {
+		return false;
+	}
+	await env.RATE_KV.put(key, String(current + 1), { expirationTtl: windowSeconds });
+	return true;
+}

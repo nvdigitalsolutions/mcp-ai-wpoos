@@ -49,6 +49,7 @@ class Test_WP_MCP_AI_NV_Cloud extends WP_UnitTestCase {
 		require_once WP_MCP_AI_PRO_PATH . 'includes/providers/class-wp-mcp-ai-nv-cloud-provider-client.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/services/class-wp-mcp-ai-nv-cloud-billing-observer.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/rest/class-wp-mcp-ai-nv-cloud-rest-controller.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/admin/class-wp-mcp-ai-nv-cloud-settings-page.php';
 
 		// Reset state.
 		delete_option( WP_MCP_AI_NV_Cloud_Service::OPTION_CONNECT );
@@ -465,6 +466,78 @@ class Test_WP_MCP_AI_NV_Cloud extends WP_UnitTestCase {
 
 		$this->assertSame( 400, $response->get_status() );
 		$this->assertSame( 'wp_mcp_ai_nv_cloud_not_connected', $data['code'] );
+	}
+
+	/**
+	 * The connect URL must carry the site, the resolved return URL, and a
+	 * single-use nonce whose transient exists.
+	 */
+	public function test_build_connect_url_carries_site_return_and_nonce() {
+		$page = new class( WP_MCP_AI_NV_Cloud_Service::get_instance() ) extends WP_MCP_AI_NV_Cloud_Settings_Page {
+			/**
+			 * Expose the protected URL builder.
+			 *
+			 * @return string
+			 */
+			public function expose_connect_url() {
+				return $this->build_connect_url();
+			}
+		};
+
+		$url   = $page->expose_connect_url();
+		$query = array();
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+
+		$this->assertStringContainsString( '/connect/?', $url );
+		$this->assertArrayHasKey( 'site_url', $query );
+		$this->assertArrayHasKey( 'return_url', $query );
+		$this->assertArrayHasKey( 'nvnonce', $query );
+		$this->assertStringContainsString( 'options-general.php', $query['return_url'] );
+		$this->assertSame( 'connect', $query['nvcloud'] );
+		$this->assertNotFalse(
+			get_transient( 'wp_mcp_ai_nv_cloud_connect_' . hash( 'sha256', $query['nvnonce'] ) )
+		);
+	}
+
+	/**
+	 * A paid session exchanges into a stored Connect Token.
+	 */
+	public function test_finish_connect_stores_returned_token() {
+		$service    = WP_MCP_AI_NV_Cloud_Service::get_instance();
+		$controller = new class( $service ) extends WP_MCP_AI_REST_NV_Cloud_Controller {
+			/**
+			 * Stub the SaaS call.
+			 *
+			 * @param string $method  HTTP method.
+			 * @param string $path    Path.
+			 * @param array  $payload Payload.
+			 * @return array
+			 */
+			protected function call_saas( $method, $path, array $payload ) {
+				return array(
+					'connect_token' => 'nvc_test_token_abcdefghijklmnop',
+					'token_id'      => 'tok_test_1',
+					'balance_usd'   => 0,
+				);
+			}
+		};
+
+		$result = $controller->finish_connect( 'cs_test_123' );
+
+		$this->assertTrue( $result );
+		$this->assertTrue( $service->is_connected() );
+		$this->assertSame( 'nvc_test_token_abcdefghijklmnop', $service->get_connect_token() );
+	}
+
+	/**
+	 * A malformed session id is rejected before any HTTP call.
+	 */
+	public function test_finish_connect_rejects_invalid_session_id() {
+		$controller = new WP_MCP_AI_REST_NV_Cloud_Controller();
+		$result     = $controller->finish_connect( 'not-a-session' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_nv_cloud_invalid_session', $result->get_error_code() );
 	}
 
 	/** Test rest permission check requires manage options.

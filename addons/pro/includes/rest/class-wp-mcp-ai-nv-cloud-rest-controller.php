@@ -321,6 +321,75 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 		}
 
 		/**
+		 * Exchange a paid Stripe Checkout session for a Connect Token.
+		 *
+		 * Called by the settings screen when Stripe redirects back. The SaaS
+		 * verifies the session was completed by its webhook and that it was
+		 * created for this site before issuing the token.
+		 *
+		 * @param string $session_id Stripe Checkout session id (cs_...).
+		 * @return true|WP_Error
+		 */
+		public function finish_connect( $session_id ) {
+			$session_id = trim( (string) $session_id );
+			if ( 0 !== strpos( $session_id, 'cs_' ) ) {
+				return new WP_Error(
+					'wp_mcp_ai_nv_cloud_invalid_session',
+					__( 'Stripe session id is missing or invalid.', 'mcp-ai-wpoos' ),
+					array( 'status' => 400 )
+				);
+			}
+
+			$response = $this->call_saas(
+				'POST',
+				'/connect/finish',
+				array(
+					'stripe_session_id' => $session_id,
+					'site_url'          => function_exists( 'home_url' ) ? esc_url_raw( home_url( '/' ) ) : '',
+					'label'             => 'production',
+				)
+			);
+
+			if ( is_wp_error( $response ) ) {
+				// Replaying a session that already issued a token is not an error
+				// when this site is connected.
+				if ( $this->service->is_connected() ) {
+					return true;
+				}
+				return $response;
+			}
+
+			$token = isset( $response['connect_token'] ) ? (string) $response['connect_token'] : '';
+			if ( '' === $token ) {
+				return new WP_Error(
+					'wp_mcp_ai_nv_cloud_missing_token',
+					__( 'The SaaS did not return a Connect Token.', 'mcp-ai-wpoos' ),
+					array( 'status' => 502 )
+				);
+			}
+
+			$saved = $this->service->save_connection(
+				$token,
+				array(
+					'account_id' => isset( $response['token_id'] ) ? (string) $response['token_id'] : '',
+				)
+			);
+
+			if ( ! $saved ) {
+				return new WP_Error(
+					'wp_mcp_ai_nv_cloud_save_failed',
+					__( 'The Connect Token could not be stored.', 'mcp-ai-wpoos' ),
+					array( 'status' => 500 )
+				);
+			}
+
+			// Best-effort balance fetch so the screen shows the real wallet.
+			$this->refresh_balance_now();
+
+			return true;
+		}
+
+		/**
 		 * Build an admin URL for the NV oOS Cloud screen.
 		 *
 		 * @param array $args Extra query args.

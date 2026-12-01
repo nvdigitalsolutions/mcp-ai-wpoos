@@ -57,6 +57,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 		 */
 		public function register() {
 			add_action( 'admin_menu', array( $this, 'add_menu' ), 50 );
+			add_action( 'admin_init', array( $this, 'maybe_complete_connect' ) );
 			add_action( 'admin_notices', array( $this, 'maybe_render_low_balance_notice' ) );
 			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		}
@@ -148,6 +149,8 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 			?>
 			<div class="wrap wp-mcp-ai-nv-cloud-page">
 				<h1><?php esc_html_e( 'NV oOS Cloud', 'mcp-ai-wpoos' ); ?></h1>
+
+				<?php $this->render_flash_notice(); ?>
 
 				<p class="description">
 					<?php
@@ -406,14 +409,128 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 			$base = $this->service->get_base_url();
 			// Strip /v1 suffix to get the marketing root.
 			$root = preg_replace( '#/v1$#', '', $base );
+
+			// Single-use nonce: the Stripe redirect is a GET, so the return URL
+			// cannot carry a WP nonce. A 30-minute transient proves the operator
+			// started this flow from this screen.
+			$nonce = wp_generate_password( 32, false, false );
+			set_transient(
+				'wp_mcp_ai_nv_cloud_connect_' . hash( 'sha256', $nonce ),
+				1,
+				30 * MINUTE_IN_SECONDS
+			);
+
 			return esc_url_raw(
 				add_query_arg(
 					array(
 						'site_url'   => function_exists( 'home_url' ) ? home_url( '/' ) : '',
-						'return_url' => function_exists( 'admin_url' ) ? self::page_url() : '',
+						'return_url' => self::page_url( array( 'nvcloud' => 'connect' ) ),
+						'nvnonce'    => $nonce,
 					),
-					$root . '/connect'
+					$root . '/connect/'
 				)
+			);
+		}
+
+		/**
+		 * Complete the connect flow when Stripe redirects the operator back.
+		 *
+		 * The return URL carries the Stripe Checkout session id and the
+		 * single-use nonce minted by build_connect_url(). The SaaS verifies that
+		 * the session was paid and that it was created for this site before a
+		 * token is issued.
+		 */
+		public function maybe_complete_connect() {
+			if ( ! is_admin() || ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+			if ( ! isset( $_GET['page'] ) || self::MENU_SLUG !== sanitize_key( wp_unslash( $_GET['page'] ) ) ) {
+				return;
+			}
+
+			$state = isset( $_GET['nvcloud'] ) ? sanitize_key( wp_unslash( $_GET['nvcloud'] ) ) : '';
+			if ( 'cancel' === $state ) {
+				$this->set_flash( 'warning', __( 'Stripe Checkout was cancelled. No charge was made.', 'mcp-ai-wpoos' ) );
+				$this->redirect_clean();
+			}
+			if ( 'connect' !== $state ) {
+				return;
+			}
+
+			$nonce = isset( $_GET['nvnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['nvnonce'] ) ) : '';
+			$key   = 'wp_mcp_ai_nv_cloud_connect_' . hash( 'sha256', $nonce );
+			if ( '' === $nonce || ! get_transient( $key ) ) {
+				$this->set_flash( 'error', __( 'This connect link has expired or was already used. Start the connection again from this screen.', 'mcp-ai-wpoos' ) );
+				$this->redirect_clean();
+			}
+			delete_transient( $key );
+
+			$session_id = isset( $_GET['session_id'] ) ? sanitize_text_field( wp_unslash( $_GET['session_id'] ) ) : '';
+			if ( 0 !== strpos( $session_id, 'cs_' ) ) {
+				$this->set_flash( 'error', __( 'Stripe did not return a Checkout session id. Nothing was changed.', 'mcp-ai-wpoos' ) );
+				$this->redirect_clean();
+			}
+
+			if ( $this->service->is_connected() ) {
+				$this->set_flash( 'success', __( 'NV oOS Cloud is already connected.', 'mcp-ai-wpoos' ) );
+				$this->redirect_clean();
+			}
+
+			$controller = new WP_MCP_AI_REST_NV_Cloud_Controller( $this->service );
+			$result     = $controller->finish_connect( $session_id );
+
+			if ( is_wp_error( $result ) ) {
+				$this->set_flash( 'error', $result->get_error_message() );
+			} else {
+				$this->set_flash( 'success', __( 'NV oOS Cloud is connected. Your wallet is ready.', 'mcp-ai-wpoos' ) );
+			}
+
+			$this->redirect_clean();
+		}
+
+		/**
+		 * Redirect back to the clean screen URL (drop session + nonce params).
+		 */
+		protected function redirect_clean() {
+			$current = isset( $_SERVER['REQUEST_URI'] )
+				? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) )
+				: self::page_url();
+			$target  = remove_query_arg( array( 'session_id', 'nvcloud', 'nvnonce', 'topup' ), $current );
+			wp_safe_redirect( $target );
+			exit;
+		}
+
+		/**
+		 * Store a one-shot admin notice for the current user.
+		 *
+		 * @param string $type    error|success|warning.
+		 * @param string $message Message text.
+		 */
+		protected function set_flash( $type, $message ) {
+			set_transient(
+				'wp_mcp_ai_nv_cloud_notice_' . get_current_user_id(),
+				array(
+					'type'    => in_array( $type, array( 'error', 'success', 'warning' ), true ) ? $type : 'info',
+					'message' => (string) $message,
+				),
+				60
+			);
+		}
+
+		/**
+		 * Render and clear the one-shot admin notice.
+		 */
+		protected function render_flash_notice() {
+			$key    = 'wp_mcp_ai_nv_cloud_notice_' . get_current_user_id();
+			$notice = get_transient( $key );
+			if ( ! is_array( $notice ) || empty( $notice['message'] ) ) {
+				return;
+			}
+			delete_transient( $key );
+			printf(
+				'<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>',
+				esc_attr( (string) $notice['type'] ),
+				esc_html( (string) $notice['message'] )
 			);
 		}
 

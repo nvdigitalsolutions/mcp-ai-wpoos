@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	applyMarkup,
+	escapeHtml,
 	generateConnectToken,
 	microToUsd,
 	normalizeSiteUrl,
@@ -22,6 +23,13 @@ import type { Env } from '../src/types';
 const FAKE_ENV: Pick<Env, 'MARKUP_RATE'> = { MARKUP_RATE: '0.07' };
 
 describe('utils', () => {
+	it('escapes HTML metacharacters', () => {
+		expect(escapeHtml('<img src=x onerror="alert(1)">')).toBe(
+			'&lt;img src=x onerror=&quot;alert(1)&quot;&gt;'
+		);
+		expect(escapeHtml('a & b')).toBe('a &amp; b');
+	});
+
 	it('round-trips USD ⇄ micro-USD without drift', () => {
 		expect(usdToMicro(0.0123)).toBe(12_300);
 		expect(microToUsd(12_300)).toBeCloseTo(0.0123, 6);
