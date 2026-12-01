@@ -401,7 +401,7 @@ RIGHT — pass media IDs as a JSON array
 
 - Email marketing campaigns and newsletter sequences — use `design-email-marketing`.
 - Social media publishing (Twitter/X, Facebook, Instagram, LinkedIn) — use `design-social-publishing`.
-- Gmail inbox integration — use `search_gmail` for Gmail-specific queries.
+- Gmail inbox integration — use `search_gmail` (Promotions/Social/Forums excluded by default via `noise_filter`; accepts inclusive date bounds, `exclude_domains`, `has_attachment`, and an empty `query` when scope and dates describe the search) and, for batches, the Pro `get_gmail_threads` (1–25 thread IDs per call, metadata-first) rather than N sequential `get_gmail_thread` calls.
 - Channel gateway configuration (Twilio, WhatsApp Business API, SMTP) — this is infrastructure-level setup, not CPT data management.
 - Real-time message delivery — the `toolkit_cpt` tool manages records. Actual message transport is handled by the channel gateway and WordPress Action Scheduler.
 - Message templating and variable substitution — use `design-pro-workflow-builder` for message template workflows.
