@@ -566,11 +566,20 @@ class NVOOS_SaaS_Controller_Plan_Generator {
 
 		$live = $this->client->list_worker_secrets( $worker_name );
 		if ( is_wp_error( $live ) ) {
-			$plan['errors'][] = array(
-				'kind'    => 'worker_secret',
-				'message' => $live->get_error_message(),
-			);
-			return $plan;
+			// A 404 means the Worker has not been uploaded yet. That is the
+			// expected state on a first run: the `kind=worker` create row sits
+			// earlier in this same plan and Apply uploads the script before it
+			// pushes any secret. Treating the 404 as a plan error used to abort
+			// the whole plan, which made the HITL gate refuse to issue an apply
+			// token — so a fresh install could never be deployed at all.
+			if ( 'cloudflare_http_404' !== $live->get_error_code() ) {
+				$plan['errors'][] = array(
+					'kind'    => 'worker_secret',
+					'message' => $live->get_error_message(),
+				);
+				return $plan;
+			}
+			$live = array();
 		}
 
 		$present = array();
@@ -682,8 +691,12 @@ class NVOOS_SaaS_Controller_Plan_Generator {
 				// Probe failure (fresh DB, transient API error): assume the
 				// schema is missing — applying is idempotent either way.
 				$applied = false;
-			} elseif ( is_array( $probe ) && isset( $probe[0]['results']['rows'][0][0] ) ) {
-				$applied = (int) $probe[0]['results']['rows'][0][0] > 0;
+			} elseif ( is_array( $probe ) && isset( $probe[0] ) && is_array( $probe[0] ) ) {
+				// query_d1() normalises rows to associative arrays, so the count
+				// arrives as $probe[0]['c']; fall back to the first column for
+				// any other shape.
+				$first   = reset( $probe[0] );
+				$applied = (int) $first > 0;
 			}
 
 			if ( $applied ) {
