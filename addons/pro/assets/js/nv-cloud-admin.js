@@ -101,6 +101,37 @@
 			} );
 		}
 
+		// Live top-up estimate: wallet credit + service fee + Stripe pass-through.
+		var topupAmount = document.getElementById( 'wp-mcp-ai-nv-cloud-topup-amount' );
+		var topupEstimate = document.getElementById( 'wp-mcp-ai-nv-cloud-topup-estimate' );
+		if ( topupAmount && topupEstimate ) {
+			var updateEstimate = function () {
+				var amount = parseFloat( topupAmount.value );
+				if ( ! isFinite( amount ) || amount <= 0 ) {
+					topupEstimate.textContent = '';
+					return;
+				}
+				var rate = parseFloat( topupAmount.getAttribute( 'data-service-fee-rate' ) ) || 0;
+				var mode = topupAmount.getAttribute( 'data-service-fee-mode' ) || 'usage';
+				var percent = parseFloat( topupAmount.getAttribute( 'data-processor-percent' ) ) || 0;
+				var fixed = parseFloat( topupAmount.getAttribute( 'data-processor-fixed' ) ) || 0;
+				var service = mode === 'purchase' ? amount * rate : 0;
+				var stripe = ( amount + service ) * percent + fixed;
+				var total = amount + service + stripe;
+				var usd = function ( n ) {
+					return '$' + n.toFixed( 2 );
+				};
+				var parts = [ usd( amount ) + ' wallet credit' ];
+				if ( service > 0 ) {
+					parts.push( usd( service ) + ' service fee' );
+				}
+				parts.push( usd( stripe ) + ' Stripe fee' );
+				topupEstimate.textContent = 'You pay ' + usd( total ) + ': ' + parts.join( ' + ' ) + ' (itemised on your Stripe receipt).';
+			};
+			topupAmount.addEventListener( 'input', updateEstimate );
+			updateEstimate();
+		}
+
 		var saveprefsBtn = document.getElementById( 'wp-mcp-ai-nv-cloud-save-prefs' );
 		if ( saveprefsBtn ) {
 			saveprefsBtn.addEventListener( 'click', function () {

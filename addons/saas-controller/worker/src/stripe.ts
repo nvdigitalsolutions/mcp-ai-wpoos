@@ -37,10 +37,13 @@ interface StripeWebhookEvent {
 /**
  * Create a Stripe Checkout session for a wallet top-up.
  *
- * `amountUsd` is the **gross** amount the customer pays, i.e. the credit they
- * want PLUS the Stripe processor fee (`2.9% + $0.30`). The plugin computes
- * this and passes it through verbatim — we surface it as a transparent line
- * item to the customer.
+ * Three line items are emitted, in this order:
+ *   1. the wallet credit;
+ *   2. the platform service fee (purchase mode; omitted when zero);
+ *   3. the Stripe processor pass-through (omitted when zero).
+ *
+ * The processor fee is calculated on the gross charge (credit + service fee)
+ * by the caller, so the pass-through matches what Stripe actually bills.
  */
 export async function createCheckoutSession(
 	env: Env,
@@ -48,6 +51,8 @@ export async function createCheckoutSession(
 		walletId: string;
 		stripeCustomerId: string;
 		creditAmountUsd: number;
+		serviceFeeUsd: number;
+		serviceFeeRate: number;
 		processorFeeUsd: number;
 		returnUrl: string;
 		cancelUrl: string;
@@ -55,6 +60,7 @@ export async function createCheckoutSession(
 	}
 ): Promise<{ id: string; url: string }> {
 	const creditCents = Math.round(args.creditAmountUsd * 100);
+	const serviceFeeCents = Math.round(args.serviceFeeUsd * 100);
 	const feeCents = Math.round(args.processorFeeUsd * 100);
 
 	const body = new URLSearchParams();
@@ -77,31 +83,46 @@ export async function createCheckoutSession(
 	body.set('metadata[wallet_id]', args.walletId);
 	body.set('metadata[site_url]', args.siteUrl);
 	body.set('metadata[credit_micro_usd]', String(creditCents * 10_000));
+	body.set('metadata[service_fee_micro_usd]', String(serviceFeeCents * 10_000));
 
-	// Line item 1 — the credit itself.
-	body.set('line_items[0][quantity]', '1');
-	body.set('line_items[0][price_data][currency]', env.DEFAULT_CURRENCY);
-	body.set('line_items[0][price_data][unit_amount]', String(creditCents));
-	body.set('line_items[0][price_data][product_data][name]', 'NV oOS Cloud — wallet credit');
-	body.set(
-		'line_items[0][price_data][product_data][description]',
-		`Pre-paid credit for ${args.siteUrl}`
-	);
+	const percentRaw = parseFloat(env.STRIPE_FEE_PERCENT ?? '');
+	const fixedRaw = parseFloat(env.STRIPE_FEE_FIXED_USD ?? '');
+	const percent = Number.isFinite(percentRaw) ? percentRaw : 0.029;
+	const fixed = Number.isFinite(fixedRaw) ? fixedRaw : 0.3;
 
-	// Line item 2 — transparent processor fee pass-through.
-	if (feeCents > 0) {
-		body.set('line_items[1][quantity]', '1');
-		body.set('line_items[1][price_data][currency]', env.DEFAULT_CURRENCY);
-		body.set('line_items[1][price_data][unit_amount]', String(feeCents));
-		body.set(
-			'line_items[1][price_data][product_data][name]',
-			'Payment processor fee (Stripe)'
-		);
-		body.set(
-			'line_items[1][price_data][product_data][description]',
-			'Pass-through — Stripe charges 2.9% + $0.30 per top-up.'
-		);
+	const items: Array<{ amount: number; name: string; description: string }> = [
+		{
+			amount: creditCents,
+			name: 'NV oOS Cloud — wallet credit',
+			description: `Pre-paid credit for ${args.siteUrl}`,
+		},
+	];
+
+	if (serviceFeeCents > 0) {
+		const pct = (args.serviceFeeRate * 100).toFixed(0);
+		items.push({
+			amount: serviceFeeCents,
+			name: `Platform service fee (${pct}%)`,
+			description:
+				'One-time service fee on this top-up. Inference is billed at upstream cost with no markup.',
+		});
 	}
+
+	if (feeCents > 0) {
+		items.push({
+			amount: feeCents,
+			name: 'Payment processor fee (Stripe)',
+			description: `Pass-through — Stripe charges ${(percent * 100).toFixed(2)}% + $${fixed.toFixed(2)} per top-up.`,
+		});
+	}
+
+	items.forEach((item, index) => {
+		body.set(`line_items[${index}][quantity]`, '1');
+		body.set(`line_items[${index}][price_data][currency]`, env.DEFAULT_CURRENCY);
+		body.set(`line_items[${index}][price_data][unit_amount]`, String(item.amount));
+		body.set(`line_items[${index}][price_data][product_data][name]`, item.name);
+		body.set(`line_items[${index}][price_data][product_data][description]`, item.description);
+	});
 
 	const res = await stripeRequest(env, '/checkout/sessions', body);
 	const session = (await res.json()) as StripeCheckoutSession;

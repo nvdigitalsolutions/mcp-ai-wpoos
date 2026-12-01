@@ -21,6 +21,7 @@ import type { Context } from 'hono';
 import type { Env, Wallet } from './types';
 import { createCheckoutSession, findOrCreateCustomer } from './stripe';
 import {
+	computeTopupTotals,
 	consumeRateLimit,
 	errorResponse,
 	escapeHtml,
@@ -28,6 +29,8 @@ import {
 	microToUsd,
 	normalizeSiteUrl,
 	parseHttpUrl,
+	serviceFeeMode,
+	serviceFeeRate,
 	sha256Hex,
 	withCheckoutSessionId,
 } from './utils';
@@ -56,6 +59,8 @@ interface ConnectPageArgs {
 	minTopup: number;
 	feePercent: number;
 	feeFixed: number;
+	/** Service-fee percentage (e.g. 7). Zero in usage-fee mode. */
+	serviceFeePercent: number;
 	nonce: string;
 	error: string;
 }
@@ -80,6 +85,7 @@ function renderConnectPage(args: ConnectPageArgs): string {
 	const min = Number.isFinite(args.minTopup) ? args.minTopup : 25;
 	const percent = Number.isFinite(args.feePercent) ? args.feePercent : 0.029;
 	const fixed = Number.isFinite(args.feeFixed) ? args.feeFixed : 0.3;
+	const serviceRate = Number.isFinite(args.serviceFeePercent) ? args.serviceFeePercent / 100 : 0;
 	const site = escapeHtml(args.siteUrl);
 	const host = escapeHtml(args.siteHost);
 	const returnUrl = escapeHtml(args.returnUrl);
@@ -125,7 +131,7 @@ button:disabled{opacity:.6;cursor:progress}
 <body>
 <main>
 <h1>Connect to NV oOS Cloud</h1>
-<p>Link <strong>${host}</strong> to managed inference. Your first top-up creates the wallet and issues the connect token.</p>
+<p>Link <strong>${host}</strong> to managed inference. Your first top-up creates the wallet and issues the connect token. Inference is billed at upstream cost; the service fee is charged once, on top-up.</p>
 ${form}
 <p class="note">You will be redirected to Stripe. After payment you return to your site and it completes the connection automatically.</p>
 </main>
@@ -140,12 +146,17 @@ ${form}
 	var MIN = ${min};
 	var PERCENT = ${percent};
 	var FIXED = ${fixed};
+	var SERVICE = ${serviceRate};
 	function usd(n) { return '$' + n.toFixed(2); }
 	function updateFee() {
 		var amount = parseFloat(amountInput.value);
-		feeBox.textContent = isFinite(amount) && amount >= MIN
-			? 'Estimated Stripe fee: ' + usd(amount * PERCENT + FIXED) + ' (itemised on your receipt).'
-			: '';
+		if (!isFinite(amount) || amount < MIN) { feeBox.textContent = ''; return; }
+		var service = amount * SERVICE;
+		var processor = (amount + service) * PERCENT + FIXED;
+		var parts = ['wallet credit ' + usd(amount)];
+		if (service > 0) { parts.push('service fee ' + usd(service)); }
+		parts.push('Stripe fee ' + usd(processor));
+		feeBox.textContent = 'You pay ' + usd(amount + service + processor) + ': ' + parts.join(' + ') + ' (itemised on your receipt).';
 	}
 	amountInput.addEventListener('input', updateFee);
 	updateFee();
@@ -237,6 +248,8 @@ export function serveConnectPage(c: Context<{ Bindings: Env }>) {
 		minTopup: parseFloat(c.env.MIN_TOPUP_USD),
 		feePercent: parseFloat(c.env.STRIPE_FEE_PERCENT),
 		feeFixed: parseFloat(c.env.STRIPE_FEE_FIXED_USD),
+		serviceFeePercent:
+			serviceFeeMode(c.env) === 'purchase' ? serviceFeeRate(c.env) * 100 : 0,
 		nonce,
 		error,
 	});
@@ -321,29 +334,32 @@ connectApp.post('/start', async (c) => {
 			.run();
 	}
 
-	const feePercent = parseFloat(c.env.STRIPE_FEE_PERCENT);
-	const feeFixed = parseFloat(c.env.STRIPE_FEE_FIXED_USD);
-	const processorFee = +(body.amount_usd * feePercent + feeFixed).toFixed(2);
+	const totals = computeTopupTotals(c.env, body.amount_usd);
+	const purchaseFeeRate =
+		serviceFeeMode(c.env) === 'purchase' ? serviceFeeRate(c.env) : 0;
 
 	const checkout = await createCheckoutSession(c.env, {
 		walletId,
 		stripeCustomerId: customer.id,
 		creditAmountUsd: body.amount_usd,
-		processorFeeUsd: processorFee,
+		serviceFeeUsd: microToUsd(totals.service_fee_micro_usd),
+		serviceFeeRate: purchaseFeeRate,
+		processorFeeUsd: microToUsd(totals.processor_fee_micro_usd),
 		returnUrl: withCheckoutSessionId(body.return_url),
 		cancelUrl: body.cancel_url,
 		siteUrl,
 	});
 
 	await c.env.NVOOS_DB.prepare(
-		`INSERT INTO topup_sessions (id, wallet_id, amount_micro_usd, processor_fee_micro_usd, status, created_at, site_url)
-		 VALUES (?1, ?2, ?3, ?4, 'pending', ?5, ?6)`
+		`INSERT INTO topup_sessions (id, wallet_id, amount_micro_usd, service_fee_micro_usd, processor_fee_micro_usd, status, created_at, site_url)
+		 VALUES (?1, ?2, ?3, ?4, ?5, 'pending', ?6, ?7)`
 	)
 		.bind(
 			checkout.id,
 			walletId,
-			Math.round(body.amount_usd * 1_000_000),
-			Math.round(processorFee * 1_000_000),
+			totals.credit_micro_usd,
+			totals.service_fee_micro_usd,
+			totals.processor_fee_micro_usd,
 			Date.now(),
 			siteUrl
 		)
@@ -353,7 +369,9 @@ connectApp.post('/start', async (c) => {
 		checkout_url: checkout.url,
 		session_id: checkout.id,
 		amount_usd: body.amount_usd,
-		processor_fee_usd: processorFee,
+		service_fee_usd: microToUsd(totals.service_fee_micro_usd),
+		processor_fee_usd: microToUsd(totals.processor_fee_micro_usd),
+		total_usd: microToUsd(totals.total_micro_usd),
 	});
 });
 

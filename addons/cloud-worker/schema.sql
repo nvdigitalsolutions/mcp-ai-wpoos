@@ -78,8 +78,9 @@ CREATE INDEX IF NOT EXISTS idx_ledger_wallet_created
 CREATE TABLE IF NOT EXISTS topup_sessions (
     id                  TEXT PRIMARY KEY,                 -- stripe checkout session id
     wallet_id           TEXT NOT NULL,
-    amount_micro_usd    INTEGER NOT NULL,
-    processor_fee_micro_usd INTEGER NOT NULL DEFAULT 0,
+    amount_micro_usd    INTEGER NOT NULL,                 -- wallet credit (full amount)
+    service_fee_micro_usd INTEGER NOT NULL DEFAULT 0,     -- platform fee collected at purchase
+    processor_fee_micro_usd INTEGER NOT NULL DEFAULT 0,   -- Stripe pass-through
     status              TEXT NOT NULL DEFAULT 'pending',  -- pending | completed | expired
     event_id            TEXT UNIQUE,                      -- stripe event id (idempotency)
     site_url            TEXT,                             -- normalized site bound at creation
@@ -152,4 +153,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_usage_date
 --   ALTER TABLE connect_tokens ADD COLUMN topup_session_id TEXT;
 --   CREATE UNIQUE INDEX IF NOT EXISTS idx_connect_tokens_topup_session
 --       ON connect_tokens (topup_session_id);
+--
+-- Upgrade path for databases created before the purchase-time fee model:
+--   ALTER TABLE topup_sessions ADD COLUMN service_fee_micro_usd INTEGER NOT NULL DEFAULT 0;
 -- ---------------------------------------------------------------------------

@@ -143,7 +143,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 			$cached    = $this->service->get_cached_balance();
 			$connected = $this->service->is_connected();
 			$prefs     = $this->service->get_prefs();
-			$markup    = WP_MCP_AI_NV_Cloud_Service::MARKUP_RATE * 100.0;
+			$markup    = $this->service->get_service_fee_rate() * 100.0;
 			$min_topup = WP_MCP_AI_NV_Cloud_Service::DEFAULT_MIN_TOPUP_USD;
 
 			?>
@@ -157,7 +157,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 					echo esc_html(
 						sprintf(
 							/* translators: 1: markup percentage. */
-							__( 'Hosted "Managed Tokens" service. Routes inference through NV-managed Cloudflare AI Gateway → OpenRouter. You pay upstream wholesale + a transparent %1$s%% service fee, plus Stripe processor pass-through on top-ups. No need to bring your own OpenAI / Anthropic / OpenRouter key.', 'mcp-ai-wpoos' ),
+							__( 'Hosted "Managed Tokens" service. Routes inference through NV-managed Cloudflare AI Gateway → OpenRouter. You pay upstream wholesale at cost — no token markup. A transparent %1$s%% service fee is added to each top-up, plus Stripe processor pass-through. No need to bring your own OpenAI / Anthropic / OpenRouter key.', 'mcp-ai-wpoos' ),
 							number_format_i18n( $markup, 0 )
 						)
 					);
@@ -269,22 +269,32 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 		 * @param float $min_topup Min top-up amount.
 		 */
 		protected function render_topup_panel( array $cached, $min_topup ) {
-			$processor_fee = $this->service->compute_stripe_passthrough( $min_topup );
+			$mode          = $this->service->get_service_fee_mode();
+			$service_rate  = $this->service->get_service_fee_rate();
+			$service_fee   = 'purchase' === $mode ? round( $min_topup * $service_rate, 2 ) : 0.0;
+			$processor_fee = $this->service->compute_stripe_passthrough( $min_topup + $service_fee );
+
+			if ( 'purchase' === $mode ) {
+				$copy = sprintf(
+					/* translators: 1: minimum top-up amount, 2: estimated processor fee, 3: service fee percentage, 4: estimated service fee. */
+					__( 'Minimum top-up is $%1$s USD. Your wallet is credited the full amount; a %3$s%% service fee (about $%4$s) and the Stripe pass-through (about $%2$s) are added at checkout. Both appear as separate line items on your Stripe receipt, and inference is billed at upstream cost with no markup.', 'mcp-ai-wpoos' ),
+					number_format_i18n( $min_topup, 2 ),
+					number_format_i18n( $processor_fee, 2 ),
+					number_format_i18n( $service_rate * 100.0, 0 ),
+					number_format_i18n( $service_fee, 2 )
+				);
+			} else {
+				$copy = sprintf(
+					/* translators: 1: minimum top-up dollar amount, 2: estimated processor fee. */
+					__( 'Minimum top-up is $%1$s USD. A typical Stripe pass-through fee on this amount is approximately $%2$s — shown as a transparent line item on your Stripe receipt.', 'mcp-ai-wpoos' ),
+					number_format_i18n( $min_topup, 2 ),
+					number_format_i18n( $processor_fee, 2 )
+				);
+			}
 			?>
 			<div class="card" style="max-width:640px;padding:1em 1.5em;margin-top:1.5em;">
 				<h2><?php esc_html_e( 'Top up', 'mcp-ai-wpoos' ); ?></h2>
-				<p>
-					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: 1: minimum top-up dollar amount, 2: estimated processor fee. */
-							__( 'Minimum top-up is $%1$s USD. A typical Stripe pass-through fee on this amount is approximately $%2$s — shown as a transparent line item on your Stripe receipt.', 'mcp-ai-wpoos' ),
-							number_format_i18n( $min_topup, 2 ),
-							number_format_i18n( $processor_fee, 2 )
-						)
-					);
-					?>
-				</p>
+				<p><?php echo esc_html( $copy ); ?></p>
 				<p>
 					<label for="wp-mcp-ai-nv-cloud-topup-amount">
 						<?php esc_html_e( 'Amount (USD):', 'mcp-ai-wpoos' ); ?>
@@ -295,11 +305,16 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 						min="<?php echo esc_attr( (string) $min_topup ); ?>"
 						step="1"
 						value="<?php echo esc_attr( (string) $min_topup ); ?>"
+						data-service-fee-mode="<?php echo esc_attr( $mode ); ?>"
+						data-service-fee-rate="<?php echo esc_attr( (string) $service_rate ); ?>"
+						data-processor-percent="<?php echo esc_attr( (string) WP_MCP_AI_NV_Cloud_Service::STRIPE_PERCENT ); ?>"
+						data-processor-fixed="<?php echo esc_attr( (string) WP_MCP_AI_NV_Cloud_Service::STRIPE_FIXED_USD ); ?>"
 					/>
 					<button type="button" class="button button-primary" id="wp-mcp-ai-nv-cloud-topup">
 						<?php esc_html_e( 'Open Stripe Checkout', 'mcp-ai-wpoos' ); ?>
 					</button>
 				</p>
+				<p class="description" id="wp-mcp-ai-nv-cloud-topup-estimate"></p>
 			</div>
 			<?php
 		}

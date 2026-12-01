@@ -175,7 +175,9 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 					'currency'      => $cached['currency'],
 					'refreshed_at'  => (int) $cached['refreshed_at'],
 					'low_balance'   => (float) $cached['balance'] < WP_MCP_AI_NV_Cloud_Service::LOW_BALANCE_THRESHOLD_USD,
-					'markup_rate'   => WP_MCP_AI_NV_Cloud_Service::MARKUP_RATE,
+					'markup_rate'   => $this->service->get_service_fee_rate(),
+					'service_fee_mode' => $this->service->get_service_fee_mode(),
+					'service_fee_rate' => $this->service->get_service_fee_rate(),
 					'min_topup_usd' => WP_MCP_AI_NV_Cloud_Service::DEFAULT_MIN_TOPUP_USD,
 					'prefs'         => $this->service->get_prefs(),
 				)
@@ -255,12 +257,16 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 
 			$balance  = isset( $response['balance_usd'] ) ? (float) $response['balance_usd'] : 0.0;
 			$currency = isset( $response['currency'] ) ? (string) $response['currency'] : 'USD';
+			$mode     = isset( $response['service_fee_mode'] ) ? (string) $response['service_fee_mode'] : '';
+			$rate     = isset( $response['service_fee_rate'] ) ? (float) $response['service_fee_rate'] : null;
 
-			$this->service->set_cached_balance( $balance, $currency );
+			$this->service->set_cached_balance( $balance, $currency, $mode, $rate );
 
 			return array(
-				'balance_usd' => $balance,
-				'currency'    => $currency,
+				'balance_usd'      => $balance,
+				'currency'         => $currency,
+				'service_fee_mode' => $this->service->get_service_fee_mode(),
+				'service_fee_rate' => $this->service->get_service_fee_rate(),
 			);
 		}
 
@@ -293,14 +299,16 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 				);
 			}
 
-			$processor_fee = $this->service->compute_stripe_passthrough( $amount );
+			$mode        = $this->service->get_service_fee_mode();
+			$service_fee = 'purchase' === $mode ? round( $amount * $this->service->get_service_fee_rate(), 2 ) : 0.0;
+			$processor   = $this->service->compute_stripe_passthrough( $amount + $service_fee );
 
 			$response = $this->call_saas(
 				'POST',
 				'/account/topup',
 				array(
 					'amount_usd'    => $amount,
-					'processor_fee' => $processor_fee,
+					'processor_fee' => $processor,
 					'return_url'    => $this->admin_page_url( array( 'topup' => 'success' ) ),
 					'cancel_url'    => $this->admin_page_url( array( 'topup' => 'cancel' ) ),
 					'site_url'      => function_exists( 'home_url' ) ? esc_url_raw( home_url( '/' ) ) : '',
@@ -315,7 +323,9 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 				array(
 					'checkout_url'  => isset( $response['checkout_url'] ) ? esc_url_raw( $response['checkout_url'] ) : '',
 					'amount_usd'    => $amount,
-					'processor_fee' => $processor_fee,
+					'service_fee'   => $service_fee,
+					'processor_fee' => $processor,
+					'total_usd'     => round( $amount + $service_fee + $processor, 2 ),
 				)
 			);
 		}

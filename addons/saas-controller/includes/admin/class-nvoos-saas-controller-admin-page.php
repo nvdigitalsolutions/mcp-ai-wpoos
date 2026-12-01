@@ -391,14 +391,16 @@ class NVOOS_SaaS_Controller_Admin_Page {
 			)
 		) {
 			$incoming = array(
-				'worker_name'     => isset( $_POST['worker_name'] ) ? sanitize_text_field( wp_unslash( $_POST['worker_name'] ) ) : '',
-				'account_id'      => isset( $_POST['account_id'] ) ? sanitize_text_field( wp_unslash( $_POST['account_id'] ) ) : '',
-				'ai_gateway_slug' => isset( $_POST['ai_gateway_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['ai_gateway_slug'] ) ) : '',
-				'd1_databases'    => self::parse_pairs_from_post( 'd1', 'name', 'binding' ),
-				'kv_namespaces'   => self::parse_pairs_from_post( 'kv', 'title', 'binding' ),
-				'stripe_products' => self::parse_rows_from_post( 'saas_stripe_products', array( 'id', 'name', 'description' ) ),
-				'stripe_prices'   => self::parse_rows_from_post( 'saas_stripe_prices', array( 'lookup_key', 'product_id', 'currency', 'unit_amount', 'recurring_interval', 'nickname' ) ),
-				'openrouter_keys' => self::parse_rows_from_post( 'saas_openrouter_keys', array( 'label', 'limit_usd' ) ),
+				'worker_name'      => isset( $_POST['worker_name'] ) ? sanitize_text_field( wp_unslash( $_POST['worker_name'] ) ) : '',
+				'account_id'       => isset( $_POST['account_id'] ) ? sanitize_text_field( wp_unslash( $_POST['account_id'] ) ) : '',
+				'ai_gateway_slug'  => isset( $_POST['ai_gateway_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['ai_gateway_slug'] ) ) : '',
+				'service_fee_mode' => isset( $_POST['service_fee_mode'] ) ? sanitize_text_field( wp_unslash( $_POST['service_fee_mode'] ) ) : 'purchase',
+				'service_fee_rate' => isset( $_POST['service_fee_rate'] ) ? (float) sanitize_text_field( wp_unslash( $_POST['service_fee_rate'] ) ) : 0.07,
+				'd1_databases'     => self::parse_pairs_from_post( 'd1', 'name', 'binding' ),
+				'kv_namespaces'    => self::parse_pairs_from_post( 'kv', 'title', 'binding' ),
+				'stripe_products'  => self::parse_rows_from_post( 'saas_stripe_products', array( 'id', 'name', 'description' ) ),
+				'stripe_prices'    => self::parse_rows_from_post( 'saas_stripe_prices', array( 'lookup_key', 'product_id', 'currency', 'unit_amount', 'recurring_interval', 'nickname' ) ),
+				'openrouter_keys'  => self::parse_rows_from_post( 'saas_openrouter_keys', array( 'label', 'limit_usd' ) ),
 			);
 			$config_store->set( $incoming );
 			echo '<div class="notice notice-success is-dismissible inline"><p>'
@@ -436,6 +438,23 @@ class NVOOS_SaaS_Controller_Admin_Page {
 					<tr>
 						<th scope="row"><label for="nvoos_ai_gateway"><?php esc_html_e( 'AI Gateway slug', 'nvoos-saas-controller' ); ?></label></th>
 						<td><input name="ai_gateway_slug" id="nvoos_ai_gateway" type="text" class="regular-text" value="<?php echo esc_attr( $config['ai_gateway_slug'] ); ?>" /></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="nvoos_service_fee_mode"><?php esc_html_e( 'Service fee mode', 'nvoos-saas-controller' ); ?></label></th>
+						<td>
+							<select name="service_fee_mode" id="nvoos_service_fee_mode">
+								<option value="purchase" <?php selected( 'purchase', $config['service_fee_mode'] ); ?>><?php esc_html_e( 'Purchase — charge on top-up', 'nvoos-saas-controller' ); ?></option>
+								<option value="usage" <?php selected( 'usage', $config['service_fee_mode'] ); ?>><?php esc_html_e( 'Usage — metered per request (legacy)', 'nvoos-saas-controller' ); ?></option>
+							</select>
+							<p class="description"><?php esc_html_e( 'Purchase: the service fee is added to each top-up and the wallet is credited the full amount; inference is billed at upstream cost. Usage: the legacy per-request markup.', 'nvoos-saas-controller' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="nvoos_service_fee_rate"><?php esc_html_e( 'Service fee rate', 'nvoos-saas-controller' ); ?></label></th>
+						<td>
+							<input name="service_fee_rate" id="nvoos_service_fee_rate" type="number" step="0.01" min="0" max="1" class="small-text" value="<?php echo esc_attr( (string) $config['service_fee_rate'] ); ?>" />
+							<p class="description"><?php esc_html_e( 'Decimal rate (0.07 = 7%). Applied at top-up in purchase mode, or per request in usage mode.', 'nvoos-saas-controller' ); ?></p>
+						</td>
 					</tr>
 				</table>
 

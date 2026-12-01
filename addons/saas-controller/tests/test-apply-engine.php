@@ -716,6 +716,11 @@ class Test_NVOOS_SaaS_Controller_Apply_Engine extends WP_UnitTestCase {
 					'text' => 'stale-slug',
 				),
 				array(
+					'type' => 'plain_text',
+					'name' => 'MARKUP_RATE',
+					'text' => '0.07',
+				),
+				array(
 					'type' => 'secret_text',
 					'name' => 'OPENROUTER_API_KEY',
 				),
@@ -776,6 +781,13 @@ class Test_NVOOS_SaaS_Controller_Apply_Engine extends WP_UnitTestCase {
 		// The config owns AI_GATEWAY_SLUG; the live value must not win or duplicate.
 		$this->assertCount( 1, $by_name['AI_GATEWAY_SLUG'] );
 		$this->assertSame( 'mcp-router', $by_name['AI_GATEWAY_SLUG'][0]['text'] );
+
+		// Purchase-time fee: the config owns the fee vars and forces the
+		// legacy metered rate to zero so no Worker can double-charge.
+		$this->assertSame( 'purchase', $by_name['SERVICE_FEE_MODE'][0]['text'] );
+		$this->assertSame( '0.07', $by_name['SERVICE_FEE_RATE'][0]['text'] );
+		$this->assertCount( 1, $by_name['MARKUP_RATE'] );
+		$this->assertSame( '0', $by_name['MARKUP_RATE'][0]['text'] );
 
 		// Secrets survive an upload on their own and must not be re-sent as plain text.
 		$this->assertArrayNotHasKey( 'OPENROUTER_API_KEY', $by_name );

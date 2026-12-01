@@ -1,8 +1,8 @@
 {
   "$comment": "Drift-detection manifest consumed by NVOOS_SaaS_Controller_Drift_Detector. Populated at build time by `scripts/stamp-drift-manifest.mjs` (run automatically by `npm run build:worker`): `expected_sha256` = sha256(worker/dist/index.js), `version` from package.json, `built_at` ISO timestamp. `expected_etag` stays null here — it's only observable post-deploy and is recorded by the Apply engine into the `nvoos_saas_controller_deployed_worker` option (which the drift detector uses as a fallback). On a fresh checkout where the dist hasn't been built yet, all three fields are null and the drift detector reports `status=unknown` (never `drift`), so the addon ships safely without false-positive drift banners.",
-  "expected_sha256": "488093a465aaffe7c46e04e015e8086467b4987954e043b75cb1a9e87fa38f0c",
+  "expected_sha256": "5d72974145bf9740721a883ecb73197039bd3005d56599758c27a0384ea74fcb",
   "expected_etag": null,
-  "version": "0.3.0",
-  "built_at": "2026-12-01T16:58:22.178Z",
+  "version": "0.4.0",
+  "built_at": "2026-12-01T19:04:42.671Z",
   "worker_dist_path": "worker/dist/index.js"
 }

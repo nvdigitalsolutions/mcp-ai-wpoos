@@ -26,9 +26,9 @@ export function microToUsd(micro: number): number {
 }
 
 /**
- * Apply the 7% markup. Returns integer micro-USD across all three columns
- * (wholesale, fee, total). Must match the plugin's `apply_markup()` to the
- * cent.
+ * Apply the configured markup. Returns integer micro-USD across all three
+ * columns (wholesale, fee, total). Must match the plugin's `apply_markup()` to
+ * the cent.
  */
 export function applyMarkup(wholesaleUsd: number, markupRate: number): PricingMath {
 	const wholesale = usdToMicro(wholesaleUsd);
@@ -37,6 +37,83 @@ export function applyMarkup(wholesaleUsd: number, markupRate: number): PricingMa
 		wholesale_micro_usd: wholesale,
 		fee_micro_usd: fee,
 		total_micro_usd: wholesale + fee,
+	};
+}
+
+/**
+ * Where the platform service fee is collected.
+ *
+ * - `purchase` (product default): the fee is added to each top-up and the
+ *   wallet is credited the full amount; inference is billed at upstream cost.
+ * - `usage`: legacy metered markup, charged per request.
+ */
+export type ServiceFeeMode = 'usage' | 'purchase';
+
+/** Structural subset of the Worker env used by the fee helpers. */
+export interface FeeEnv {
+	SERVICE_FEE_MODE?: string;
+	SERVICE_FEE_RATE?: string;
+	MARKUP_RATE?: string;
+	STRIPE_FEE_PERCENT?: string;
+	STRIPE_FEE_FIXED_USD?: string;
+}
+
+/** Resolve the active fee mode. Unknown values fall back to `usage`. */
+export function serviceFeeMode(env: FeeEnv): ServiceFeeMode {
+	return (env.SERVICE_FEE_MODE ?? '').trim().toLowerCase() === 'purchase'
+		? 'purchase'
+		: 'usage';
+}
+
+/**
+ * Resolve the service-fee rate. `SERVICE_FEE_RATE` wins; `MARKUP_RATE` is the
+ * legacy alias. Falls back to the 7% product default.
+ */
+export function serviceFeeRate(env: FeeEnv): number {
+	const raw = env.SERVICE_FEE_RATE ?? env.MARKUP_RATE ?? '';
+	const rate = parseFloat(raw);
+	return Number.isFinite(rate) && rate >= 0 ? rate : 0.07;
+}
+
+/** Round a USD amount to whole cents (Stripe's charge precision). */
+function roundCents(usd: number): number {
+	return Math.round((usd + Number.EPSILON) * 100) / 100;
+}
+
+/** Top-up breakdown returned by `computeTopupTotals()`. */
+export interface TopupMath {
+	credit_micro_usd: number;
+	service_fee_micro_usd: number;
+	processor_fee_micro_usd: number;
+	total_micro_usd: number;
+}
+
+/**
+ * Compute a top-up: wallet credit + service fee + Stripe pass-through.
+ *
+ * In `purchase` mode the service fee is `credit × rate` and the Stripe fee is
+ * calculated on `credit + service fee` (the amount actually charged). In
+ * `usage` mode the service fee is zero and the Stripe fee stays on the credit
+ * amount, preserving the legacy behaviour.
+ */
+export function computeTopupTotals(env: FeeEnv, creditUsd: number): TopupMath {
+	const credit = roundCents(Math.max(0, creditUsd));
+	const rate = serviceFeeMode(env) === 'purchase' ? serviceFeeRate(env) : 0;
+	const serviceFee = roundCents(credit * rate);
+
+	const percentRaw = parseFloat(env.STRIPE_FEE_PERCENT ?? '');
+	const fixedRaw = parseFloat(env.STRIPE_FEE_FIXED_USD ?? '');
+	const percent = Number.isFinite(percentRaw) ? percentRaw : 0.029;
+	const fixed = Number.isFinite(fixedRaw) ? fixedRaw : 0.3;
+
+	const processorFee = roundCents((credit + serviceFee) * percent + fixed);
+	const total = roundCents(credit + serviceFee + processorFee);
+
+	return {
+		credit_micro_usd: usdToMicro(credit),
+		service_fee_micro_usd: usdToMicro(serviceFee),
+		processor_fee_micro_usd: usdToMicro(processorFee),
+		total_micro_usd: usdToMicro(total),
 	};
 }
 

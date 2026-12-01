@@ -179,6 +179,28 @@ class Test_WP_MCP_AI_NV_Cloud extends WP_UnitTestCase {
 		$this->assertSame( 0.0, $svc->compute_markup( -5 ) );
 	}
 
+	/** Test the cached service-fee mode and rate drive the helpers.
+	 */
+	public function test_cached_service_fee_mode_and_rate() {
+		$svc = WP_MCP_AI_NV_Cloud_Service::get_instance();
+		$svc->forget_connection();
+
+		// No cache yet -> legacy usage mode at the product default rate.
+		$this->assertSame( 'usage', $svc->get_service_fee_mode() );
+		$this->assertEquals( 0.07, $svc->get_service_fee_rate() );
+
+		$svc->set_cached_balance( 42.0, 'usd', 'purchase', 0.09 );
+		$this->assertSame( 'purchase', $svc->get_service_fee_mode() );
+		$this->assertEquals( 0.09, $svc->get_service_fee_rate() );
+		$this->assertEquals( 0.09, $svc->compute_markup( 1.00 ) );
+
+		// An unknown mode is rejected; the helper falls back to usage.
+		$svc->set_cached_balance( 42.0, 'usd', 'bogus', 0.09 );
+		$this->assertSame( 'usage', $svc->get_service_fee_mode() );
+
+		$svc->forget_connection();
+	}
+
 	/** Test compute stripe passthrough uses 2 9 percent plus 30c.
 	 */
 	public function test_compute_stripe_passthrough_uses_2_9_percent_plus_30c() {

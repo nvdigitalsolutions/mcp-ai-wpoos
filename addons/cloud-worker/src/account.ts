@@ -8,7 +8,7 @@ import { Hono } from 'hono';
 import { getAuth, requireToken, type AuthEnv } from './auth';
 import { createCheckoutSession } from './stripe';
 import type { TopupRequest } from './types';
-import { errorResponse, microToUsd, normalizeSiteUrl } from './utils';
+import { errorResponse, microToUsd, normalizeSiteUrl, computeTopupTotals, serviceFeeMode, serviceFeeRate } from './utils';
 
 const accountApp = new Hono<AuthEnv>();
 accountApp.use('*', requireToken);
@@ -20,6 +20,8 @@ accountApp.get('/balance', (c) => {
 		currency: c.env.DEFAULT_CURRENCY,
 		min_topup_usd: parseFloat(c.env.MIN_TOPUP_USD),
 		low_balance_threshold_usd: parseFloat(c.env.LOW_BALANCE_THRESHOLD_USD),
+		service_fee_mode: serviceFeeMode(c.env),
+		service_fee_rate: serviceFeeRate(c.env),
 	});
 });
 
@@ -56,16 +58,19 @@ accountApp.post('/topup', async (c) => {
 		return errorResponse(403, 'site_mismatch', 'site_url does not match the bound site.');
 	}
 
-	// Compute Stripe processor fee (transparent pass-through).
-	const feePercent = parseFloat(c.env.STRIPE_FEE_PERCENT);
-	const feeFixed = parseFloat(c.env.STRIPE_FEE_FIXED_USD);
-	const processorFee = +(amount * feePercent + feeFixed).toFixed(2);
+	// Compute the top-up split: wallet credit + platform service fee (purchase
+	// mode) + Stripe processor pass-through on the gross charge.
+	const totals = computeTopupTotals(c.env, amount);
+	const purchaseFeeRate =
+		serviceFeeMode(c.env) === 'purchase' ? serviceFeeRate(c.env) : 0;
 
 	const checkout = await createCheckoutSession(c.env, {
 		walletId: wallet.id,
 		stripeCustomerId: wallet.stripe_customer_id,
 		creditAmountUsd: amount,
-		processorFeeUsd: processorFee,
+		serviceFeeUsd: microToUsd(totals.service_fee_micro_usd),
+		serviceFeeRate: purchaseFeeRate,
+		processorFeeUsd: microToUsd(totals.processor_fee_micro_usd),
 		returnUrl: body.return_url,
 		cancelUrl: body.cancel_url,
 		siteUrl,
@@ -73,14 +78,15 @@ accountApp.post('/topup', async (c) => {
 
 	// Pre-record the pending session so the webhook can mark it completed.
 	await c.env.NVOOS_DB.prepare(
-		`INSERT INTO topup_sessions (id, wallet_id, amount_micro_usd, processor_fee_micro_usd, status, created_at)
-		 VALUES (?1, ?2, ?3, ?4, 'pending', ?5)`
+		`INSERT INTO topup_sessions (id, wallet_id, amount_micro_usd, service_fee_micro_usd, processor_fee_micro_usd, status, created_at)
+		 VALUES (?1, ?2, ?3, ?4, ?5, 'pending', ?6)`
 	)
 		.bind(
 			checkout.id,
 			wallet.id,
-			Math.round(amount * 1_000_000),
-			Math.round(processorFee * 1_000_000),
+			totals.credit_micro_usd,
+			totals.service_fee_micro_usd,
+			totals.processor_fee_micro_usd,
 			Date.now()
 		)
 		.run();
@@ -89,7 +95,9 @@ accountApp.post('/topup', async (c) => {
 		checkout_url: checkout.url,
 		session_id: checkout.id,
 		amount_usd: amount,
-		processor_fee_usd: processorFee,
+		service_fee_usd: microToUsd(totals.service_fee_micro_usd),
+		processor_fee_usd: microToUsd(totals.processor_fee_micro_usd),
+		total_usd: microToUsd(totals.total_micro_usd),
 	});
 });
 

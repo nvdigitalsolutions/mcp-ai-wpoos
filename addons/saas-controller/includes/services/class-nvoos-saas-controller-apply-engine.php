@@ -1205,16 +1205,14 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 			);
 		}
 
-		// Preserve every plain-text var the deployed Worker already carries.
-		// The upload replaces the whole binding set, and these vars
-		// (WORKER_VERSION, currency, fee and markup values, platform origin)
-		// are not part of the deployment config — without this, a code-only
-		// Apply silently drops them.
-		$inherited = $this->inherit_plain_text_bindings( $config );
+		// Preserve every plain-text var the deployed Worker already carries,
+		// except the ones this config owns (they are emitted below).
+		$managed   = $this->managed_plain_text_bindings( $config );
+		$inherited = $this->inherit_plain_text_bindings( $config, array_keys( $managed ) );
 		if ( is_wp_error( $inherited ) ) {
 			return $inherited;
 		}
-		$bindings = array_merge( $bindings, $inherited );
+		$bindings = array_merge( $bindings, $inherited, array_values( $managed ) );
 
 		$compat_date = (string) apply_filters(
 			'nvoos_saas_controller_worker_compatibility_date',
@@ -1270,9 +1268,10 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 	 * @since 0.3.1
 	 *
 	 * @param array $config Deployment config.
+	 * @param array $skip   Binding names owned by the config, not inherited.
 	 * @return array|WP_Error
 	 */
-	protected function inherit_plain_text_bindings( array $config ) {
+	protected function inherit_plain_text_bindings( array $config, array $skip = array() ) {
 		$worker = isset( $config['worker_name'] ) ? (string) $config['worker_name'] : '';
 		if ( '' === $worker || ! is_object( $this->client ) || ! method_exists( $this->client, 'get_worker_settings' ) ) {
 			return array();
@@ -1298,7 +1297,7 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 
 		$existing = isset( $settings['bindings'] ) && is_array( $settings['bindings'] ) ? $settings['bindings'] : array();
 		$out      = array();
-		$seen     = array();
+		$seen     = array_fill_keys( array_map( 'strval', $skip ), true );
 
 		// AI_GATEWAY_SLUG is owned by the deployment config. Only treat it as
 		// "already present" when the config actually supplied it — otherwise a
@@ -1325,6 +1324,58 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * Plain-text bindings owned by the deployment config.
+	 *
+	 * These are emitted on every upload and override any inherited value:
+	 *
+	 * - `SERVICE_FEE_MODE` — `purchase` or `usage`.
+	 * - `SERVICE_FEE_RATE` — decimal rate (0.07 = 7%).
+	 * - `MARKUP_RATE` — the legacy metered rate; forced to `0` in purchase
+	 *   mode so an older Worker bundle cannot double-charge while the new one
+	 *   rolls out.
+	 *
+	 * @since 0.4.0
+	 *
+	 * @param array $config Deployment config.
+	 * @return array<string,array{type:string,name:string,text:string}>
+	 */
+	protected function managed_plain_text_bindings( array $config ) {
+		$mode = isset( $config['service_fee_mode'] ) ? strtolower( (string) $config['service_fee_mode'] ) : 'purchase';
+		if ( ! in_array( $mode, array( 'purchase', 'usage' ), true ) ) {
+			$mode = 'purchase';
+		}
+
+		$rate = isset( $config['service_fee_rate'] ) ? (float) $config['service_fee_rate'] : 0.07;
+		if ( $rate < 0 || $rate > 1 ) {
+			$rate = 0.07;
+		}
+
+		// Trim trailing zeros while keeping at least one decimal digit.
+		$rate_text = rtrim( rtrim( number_format( $rate, 4, '.', '' ), '0' ), '.' );
+		if ( '' === $rate_text || false === strpos( $rate_text, '.' ) ) {
+			$rate_text .= '.0';
+		}
+
+		return array(
+			'SERVICE_FEE_MODE' => array(
+				'type' => 'plain_text',
+				'name' => 'SERVICE_FEE_MODE',
+				'text' => $mode,
+			),
+			'SERVICE_FEE_RATE' => array(
+				'type' => 'plain_text',
+				'name' => 'SERVICE_FEE_RATE',
+				'text' => $rate_text,
+			),
+			'MARKUP_RATE'      => array(
+				'type' => 'plain_text',
+				'name' => 'MARKUP_RATE',
+				'text' => 'purchase' === $mode ? '0' : $rate_text,
+			),
+		);
 	}
 
 	/**
