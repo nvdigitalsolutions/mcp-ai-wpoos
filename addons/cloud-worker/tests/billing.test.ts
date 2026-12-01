@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Service-fee model tests.
+ * @fileoverview Service-fee model tests.
  *
  * Purchase mode: the platform fee is collected on top-up and inference is
  * billed at upstream cost. Usage mode is the legacy per-request markup.
