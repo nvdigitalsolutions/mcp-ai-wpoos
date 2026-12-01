@@ -357,6 +357,20 @@ Rules that follow from this:
 - **Use `wp_mcp_ai_pro_schedule_run_backend`** to force `wp-cron` on sites whose
   Action Scheduler tables are missing or whose queue is backed up, or to fail the
   enqueue with a `WP_Error`.
+- **Where the run physically executes matters.** Action Scheduler may hand it to
+  its async request runner (`admin-ajax.php?action=as_async_request_queue_runner`),
+  which executes the work inside a web request. On some managed hosts that
+  request is terminated at a fixed ~60 s **independently of
+  `max_execution_time`** — measured: the dying request already carried a 900 s
+  ceiling, `set_time_limit()` was functional, and the run still stopped at
+  60.6 s with a `200`/`0`-byte log entry and no PHP error. Long runs then die
+  mid-loop and are reaped as `timeout`. Return `false` from
+  `wp_mcp_ai_pro_schedule_allow_async_runner` so the action waits for the queue
+  cron (CLI, no web limit) instead. The manager maps that to AS's
+  `action_scheduler_allow_async_request_runner`, which AS consults on the
+  `shutdown` of *any* request that finds due actions — so the switch must be
+  registered site-wide at `init()`, never toggled around the enqueue call
+  (an enqueue-scoped filter is gone before the runner is dispatched).
 - WP-CLI, MCP tools, and slash commands still call the synchronous
   `trigger_now()` — they own their own time budget, unlike a browser request.
 - **The REST surface follows the same rule.** `POST /mcp-ai-pro/v1/schedules/{id}/trigger`
