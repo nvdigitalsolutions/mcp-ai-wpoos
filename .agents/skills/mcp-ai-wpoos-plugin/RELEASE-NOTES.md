@@ -3,6 +3,11 @@
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
 
+> **Placeholders:** `<vendor-org>`, `<vendor-scope>`, `<vendor-domain>`,
+> `<vendor>`, `<sales-entity>`, `<test-site-domain>`, and
+> `<client-site-domain>` stand in for deployment-specific identifiers.
+> Substitute the real values from the project settings when running commands.
+
 ---
 
 ## Shared Form Ingress, Proprietary Laravel Adapter, Two PHP Floors (v1.2.26)
@@ -148,7 +153,7 @@ Operational content stays in SKILL.md; append new per-version sections here.
 ## Astro Forge Ships, Design-Language Import, Gateway Live on the MCP Registry (v1.2.15)
 
 - **Astro Forge is the generator sibling of the 092/095 storefront** (Proposal 096, PRs #7335–#7344) — `examples/nvoos-astro-forge` turns any WP/Woo site into an Astro 7 frontend (loader-first, webhook → rebuild freshness). Operational: auth lives in the **vault** (`~/.nvoos-forge/vault.json`, AES-256-GCM, `NVOOS_FORGE_VAULT_KEY`; `forge vault set` reads secrets on stdin never argv); the `/mcp` surface fails closed without `NVOOS_FORGE_MCP_TOKEN` (401 `-32001`); the SSRF guard needs `NVOOS_FORGE_OPEN_ANALYZE=1` for arbitrary hosts (loopback is CLI-only). The companion plugin **`plugins/nvoos-forge-bridge` 0.1.0** is a sub-project (own track): HMAC-signed rebuild webhooks (`X-Forge-Signature`, constant-time), 15-minute preview tokens, own PHPUnit workflow.
-- **Gateway is live on the official MCP Registry** (PRs #7345–#7349) — `io.github.nvdigitalsolutions/nvoos-mcp-gateway` v0.2.0. Ops lessons: the runtime `VERSION` marker must track `package.json` (the health test now enforces it — a live 0.2.0 build once reported 0.1.1); registry descriptions cap at 100 chars; set `PUBLIC_SITE_SLUGS=demo` in the Velocity env so the unauthenticated `/health` stops advertising private client slugs (typo'd slugs warn at boot, never fatal).
+- **Gateway is live on the official MCP Registry** (PRs #7345–#7349) — `io.github.<vendor-org>/nvoos-mcp-gateway` v0.2.0. Ops lessons: the runtime `VERSION` marker must track `package.json` (the health test now enforces it — a live 0.2.0 build once reported 0.1.1); registry descriptions cap at 100 chars; set `PUBLIC_SITE_SLUGS=demo` in the Velocity env so the unauthenticated `/health` stops advertising private client slugs (typo'd slugs warn at boot, never fatal).
 - **The npx MCP bridge can now drive session-gated write surfaces** (PR #7328, npm 0.1.0-alpha.5) — `MCP_AI_LOGIN_URL` + `MCP_AI_LOGIN_EMAIL`/`_PASSWORD` bootstrap a manager session (cookies attached to every upstream request, one 401/403 re-establishment). SDK-v2 servers need the dual-media-type `Accept` header; SSE-framed responses get unwrapped.
 - **Console brands from the WordPress site title** (PR #7321) — `siteName` flows through `WP_MCP_AI_Pro_SPA_Config::build()`; the nav logo + tab title render the first three words with the `NV oOS Complete` fallback.
 - **NDS addon DTCG importer** (PR #7322) — `prepare()` + all-or-nothing `import()`, 256 KB cap, `{core.x}` references rejected; the admin import surface + 10-test suite ship **without an addon version bump** (0.3.0 stays).
@@ -169,7 +174,7 @@ Operational content stays in SKILL.md; append new per-version sections here.
 - **Console pagination + loading states (PRs #7239/#7255)** — one accessible pager (USWDS / W3C APG: nav landmark, native buttons, `aria-current`, disabled boundaries, polite "Showing X–Y of Z" live region, page-size selector, ellipsis collapse) with **true totals** on every server-side-paged table (records, chat channels, approvals, paper store, operations); the `/approvals` envelope now returns the pending-queue depth + `offset`; the remote records proxy forwards `page` and reports `total`/`total_pages`; keep-previous-data loading states (dimmed stale rows, `aria-busy`, inline spinner). Client-side paging stays for Blueprints + tools.
 - **Dify parity gap-fill (PRs #7246/#7247, Proposal 091)** — **Workflow DSL export/import:** `WP_MCP_AI_Workflow_DSL_Codec` (v1 envelope `dsl_version`, validation findings — errors block, warnings don't —, credential redaction by default, canonicalization, `accept_legacy_json()` gate); DSL-aware REST routes (`dry_run`, `dsl` string input, `source: native|dify`, `POST /orchestration/workflows/export` by source); `wp mcp-ai workflow export|import|validate`; the base admin DAG-builder UI; the Pro DSL bridge (presets export directly + the one-way best-effort Dify import adapter with honest `foreign` stubs); Pro SPA export buttons + the dry-run findings import panel. **Prompt versioning lite:** `WP_MCP_AI_Prompt_Versions` (immutable snapshots on save, restore/promote, 50-version cap) + `GET/POST /mcp-ai/v1/assistants/{id}/prompt-versions[/{v}/restore|promote]` + WP-CLI + the Pro version-picker metabox. **Fallback chains:** the `lib/core` ProviderRouter gains ordered chains, provider cooldowns, `Retry-After` honoring; assistant meta wins over the global default; Pro SPA picker. **Observability:** `gen_ai.*` spans (OTel conventions) + opt-in off-by-default OTLP exporter; the annotation store (transcript post meta, D5) + REST controller; `export_annotation_dataset` (+1 Pro) + the AI Observability dashboard.
 - **OTLP endpoint deny-list (PR #7251)** — the Pro `update_option` tool's `DENIED_OPTIONS` const (`wp_mcp_ai_otlp_endpoint`) checked **before** the `wp_mcp_ai_*` prefix allowlist — the tracing sink stays out of AI-tool reach even for `manage_options` sessions (DifyTap CVE-2026-41947 class); admin configuration stays available via the `wp_mcp_ai_otlp_endpoint` filter or WP-CLI; any future OTLP settings UI keeps `manage_options` + `validate_endpoint()`.
-- **OAuth authorize-URL encoding (PR #7242)** — `add_query_arg()` leaves array values **unencoded**, so every authorize URL sent the `redirect_uri` value with a raw `&`; providers truncated the URI → `redirect_uri_mismatch` (verified live on scm.nvdigital.solutions 2026-10-26). Every builder now `rawurlencode()`s the `redirect_uri` value + `scope` (Pro Remote Sites starts + Gmail direct link, `WP_MCP_AI_Google_OAuth_Service::build_authorize_url()`, the base `WP_MCP_AI_OAuth_Manager::build_google_oauth_url()`; CG Pro + CG-AI platform mirrors byte-identical). `wp_sanitize_redirect()` preserves percent-encoding; token-exchange POST bodies keep the decoded form.
+- **OAuth authorize-URL encoding (PR #7242)** — `add_query_arg()` leaves array values **unencoded**, so every authorize URL sent the `redirect_uri` value with a raw `&`; providers truncated the URI → `redirect_uri_mismatch` (verified live on <test-site-domain> 2026-10-26). Every builder now `rawurlencode()`s the `redirect_uri` value + `scope` (Pro Remote Sites starts + Gmail direct link, `WP_MCP_AI_Google_OAuth_Service::build_authorize_url()`, the base `WP_MCP_AI_OAuth_Manager::build_google_oauth_url()`; CG Pro + CG-AI platform mirrors byte-identical). `wp_sanitize_redirect()` preserves percent-encoding; token-exchange POST bodies keep the decoded form.
 - **Bare-URL OAuth return fallback (PR #7240)** — `handle_actions()` routes a return with `state` + `code`/`error` but no `oauth_handler` to the matching callback when a live per-service OAuth state transient exists (all eight Remote Sites flows; Composio excluded — hosted `session_uri` flow). CSRF posture unchanged. State transient keys: `wp_mcp_ai_{gmail|google_drive|google_chat|teams|upwork|linkedin}_oauth_state_<md5(state)>` + the shared-service `wp_mcp_ai_google_calendar_remote_oauth_state_…` / `wp_mcp_ai_google_classroom_remote_oauth_state_…`.
 - **Drive auto-fallback (PR #7244)** — `search_drive`/`get_drive_file` without `connection_id` auto-resolve to the only enabled Remote Sites `google_drive` connection with complete credentials when settings credentials are absent (multiple enabled → actionable ambiguity error listing candidates; disabled/incomplete never picked; settings credentials keep priority; resolved connection ID/name surfaced in tool responses). The Drive settings page lists Remote Sites Drive connections with a neutral status instead of the misleading red "Credentials Required" box.
 - **Remote Sites assistant scoping (PR #7258)** — all 12 connection families (Drive, Gmail, Calendar, Classroom, FlowHub, Printful, Composio, Upwork, LinkedIn, PayHere, QuickBooks, iSAMS) honor the assistant's Remote Site Connections allowlist: discovery filtered to allowed connections, explicit `connection_id` → 403 (`*_connection_not_enabled`), auto-resolution inside the allowed list, settings fallbacks refused (`*_settings_not_allowed`), Drive folder scope enforced (`search_drive` rejects a differing `folder_id`; `get_drive_file` verifies the parent chain with a bounded BFS, fail closed). CG Pro mirrors carry the same gates.
@@ -351,7 +356,7 @@ Operational content stays in SKILL.md; append new per-version sections here.
 
 ## NV oOS MCP Bridge npx Package, MCP Gateway Addon & Per-Request Memory Cut (v1.1.96)
 
-- **nvoos-mcp-bridge npx package (PR #6897, Proposals 054/055)** — `@nvdigitalsolutions/nvoos-mcp-bridge` is a zero-dependency stdio↔HTTP relay npm package: `npx -y @nvdigitalsolutions/nvoos-mcp-bridge nvoos-mcp <url> --token <cred>` connects Zed / Claude Desktop / Cursor / Codex to any NV oOS site (Streamable HTTP `/mcp`), and `nvoos-mcp-ssh` owns the SSH port-forward for no-public-route sites (same env vars as the manual `bin/mcp-bridge-ssh.js` spawn: `MCP_AI_SSH_USER`/`_HOST`/`_PORT`/`_REMOTE_HOST`/`_REMOTE_PORT`, `MCP_AI_HOST_HEADER`, `MCP_AI_SSH_EXTRA_ARGS`, `MCP_AI_ENV_FILE`). The package syncs byte-identical from the repo `bin/` (CI drift gate), ships hermetic `node:test` suites + opt-in Docker E2E, and the npm publish workflow (`npm-publish-nvoos-mcp-bridge.yml` + `bin/publish-mcp-bridge.sh`) is ready — **the public publish itself is deferred on the npmjs scope claim + `NPM_TOKEN`**.
+- **nvoos-mcp-bridge npx package (PR #6897, Proposals 054/055)** — `@<vendor-scope>/nvoos-mcp-bridge` is a zero-dependency stdio↔HTTP relay npm package: `npx -y @<vendor-scope>/nvoos-mcp-bridge nvoos-mcp <url> --token <cred>` connects Zed / Claude Desktop / Cursor / Codex to any NV oOS site (Streamable HTTP `/mcp`), and `nvoos-mcp-ssh` owns the SSH port-forward for no-public-route sites (same env vars as the manual `bin/mcp-bridge-ssh.js` spawn: `MCP_AI_SSH_USER`/`_HOST`/`_PORT`/`_REMOTE_HOST`/`_REMOTE_PORT`, `MCP_AI_HOST_HEADER`, `MCP_AI_SSH_EXTRA_ARGS`, `MCP_AI_ENV_FILE`). The package syncs byte-identical from the repo `bin/` (CI drift gate), ships hermetic `node:test` suites + opt-in Docker E2E, and the npm publish workflow (`npm-publish-nvoos-mcp-bridge.yml` + `bin/publish-mcp-bridge.sh`) is ready — **the public publish itself is deferred on the npmjs scope claim + `NPM_TOKEN`**.
 - **Fleet Operator editor configs (PR #6897)** — `generate_zed_json()` / `generate_claude_json()` emit copy-paste `context_servers` / `mcpServers` blocks through the npx package; the one-time operator result and the admin page now offer Zed / VS Code / Claude Desktop blocks alongside the Hermes YAML.
 - **MCP Gateway addon (PR #6897, Proposal 055 — addon 0.1.0, inventory #31)** — `addons/mcp-gateway/` exposes the whole fleet as one public MCP endpoint: a media-worker-style Express service speaking stateless streamable HTTP (MCP 2026-07-28) at the planned `mcp.nvoos.pro`, with public API-key auth + rotation, per-key rate limits, `<site-slug>.<tool>` tool namespacing against the per-site `/mcp` bridges, graceful per-site degradation, and fail-closed env config (missing config refuses to start). 39/39 node:test suites + `npm audit` 0. Deferred on maintainer credentials: the mirror repo (`MCP_GATEWAY_REPO_TOKEN`), the Velocity deployment + DNS/TLS, and the directory submissions.
 - **Per-request memory cut + bootstrap hardening (PR #6896)** — plain front-end requests no longer load ~350 tool classes: `should_eager_load_default_tools()` → `wp_mcp_ai_is_plugin_runtime_context()` defers the defaults (REST/admin/AJAX/cron/CLI/WP-CLI/installing/test contexts load eagerly; the filter lets hosts force eager loading), `ensure_default_tools_loaded()` loads on first access, and third-party `wp_mcp_ai_register_tools`/`wp_mcp_ai_tools_init` registrations win slug conflicts over deferred defaults. The OOS engine pre-warm (12 adapters + 12 provider clients + ~140 core tools) is gated off page views; the model-catalog migration reads the ~250–400 KB JSON only on `filemtime` change; the Pro blob options (`wp_mcp_ai_pro_remote_sites`, workflows, execution logs, Ezuite SKUs, approvals, media-worker secrets, pricing buffers, slash-command history, license key) write `autoload=false` with the one-time `wp_mcp_ai_pro_repair_option_autoload()` repair. The bootstrap-integrity guard + fail-soft loader (`wp_mcp_ai_require_if_exists()`) make missing files after a partial update degrade instead of fataling — skipped files recorded in a non-autoloaded option, one-time admin notice, self-healing prune; updater `VERIFY_FILES` +17 paths; new Site Health `wp_mcp_ai_file_integrity` test. Nine dead FF/Yahoo registry entries removed; the `Inline_Async_Tick_Trait` double-declaration activation fatal fixed (`trait_exists()` guard). **A/B probe: 42 MB deferred vs 74 MB eager per front-end render.**
@@ -369,7 +374,7 @@ Operational content stays in SKILL.md; append new per-version sections here.
   - **`suggest_workflows_from_history` (+1 Pro)** — mines the harness trace store for recurring tool chains (frequency × recency × success).
 - **OOS parity gaps closed (PR #6913)** — the four Proposal 029 G2 promotion blockers: the destructive-ops gate no longer becomes an HTTP 500 on the OOS path (typed catch → `WP_MCP_AI_REST::translate_gate_exception()` → canonical 428/429 envelopes); `apply_pre_response_render()` runs the Output Guardrail + Citation Verifier at the final payload on all three surfaces (legacy non-streaming, legacy streaming's final SSE event — blocked → `error` event, OOS handler); the OOS bridge fires `wp_mcp_ai_agentic_iteration_complete`; the before-tool-execute waterfall bridge gains regression tests. **`bin/check-chat-parity.php` now tracks all four surfaces (35 → 38 features, 100% parity) with a `parity-check` CI job.**
 - **Gateway protocol negotiation (PR #6914)** — the MCP Gateway's `initialize` now negotiates the protocol version (`negotiateProtocolVersion()`, `2024-11-05` fallback, reads `protocolVersion` + `supportedProtocolVersions`) — Zed and other strict MCP clients stop aborting with "Unsupported protocol version" against `mcp.nvoos.pro`. Gateway **0.1.0 → 0.1.1 post-window (#6925)** — the non-force mirror sync bumped the addon so `/health` proves the live Velocity build.
-- **Public npm publish shipped (PRs #6898, #6904–#6909, #6911)** — the v1.1.96-deferred publish is executed: all **23 `packages/`** live on the public registry at 0.1.0-alpha.3 (`nvoos-mcp-bridge` `latest` = 0.1.0-alpha.3 — the bare `npx -y @nvdigitalsolutions/nvoos-mcp-bridge` form resolves the bin alias; `nvoos-api`/`nvoos-sse-client` republished at **0.1.0-alpha.4** after the TypeScript was stripped from their shipped `.js` files). GitHub Packages covers all 23 + the new dry-run-by-default `npm-maintenance.yml` (note: `unpublish` via the workflow is blocked for 2FA-bypassing granular tokens — maintainer-local only).
+- **Public npm publish shipped (PRs #6898, #6904–#6909, #6911)** — the v1.1.96-deferred publish is executed: all **23 `packages/`** live on the public registry at 0.1.0-alpha.3 (`nvoos-mcp-bridge` `latest` = 0.1.0-alpha.3 — the bare `npx -y @<vendor-scope>/nvoos-mcp-bridge` form resolves the bin alias; `nvoos-api`/`nvoos-sse-client` republished at **0.1.0-alpha.4** after the TypeScript was stripped from their shipped `.js` files). GitHub Packages covers all 23 + the new dry-run-by-default `npm-maintenance.yml` (note: `unpublish` via the workflow is blocked for 2FA-bypassing granular tokens — maintainer-local only).
 - **Tool counts** — ~352 base + ~1,313 Pro (~1,665 total; +2 base +1 Pro).
 
 ## Toolkit Hardening Wave, Real Image Processing, Toolkit Labels & SSE Keepalives (v1.1.95)
@@ -656,8 +661,8 @@ Operational content stays in SKILL.md; append new per-version sections here.
   staging-transient isolation, sitemap slug leak); PCP gate 0 blocking
   errors.
 - **Legal consolidation** (PRs #6599/#6605/#6607) — unified ToS, aligned
-  API-LICENSES, two-entity seller model (NV Digital Unlocked LLC sells;
-  NV Digital Solutions develops).
+  API-LICENSES, two-entity seller model (<sales-entity> sells;
+  <vendor> develops).
 - **Tool count** — unchanged: ~303 base + ~1,265 Pro (~1,568 total).
 
 ## DeepSeek V4.1 Flash, Base+Pro Gating & Memory CCT Slug (v1.1.77)
@@ -720,8 +725,8 @@ Operational content stays in SKILL.md; append new per-version sections here.
 
 - **Checkout API addon `GET /health`** (PR #6573) — public, no Stripe, no
   rate-limit token, no writes; returns `status`/`service`/`version`/
-  `configured`/`server_time`. Live on nvdigitalsolutions.com:
-  `GET https://nvdigitalsolutions.com/wp-json/nvoos-checkout/v1/health`.
+  `configured`/`server_time`. Live on <vendor-domain>:
+  `GET https://<vendor-domain>/wp-json/nvoos-checkout/v1/health`.
 - **Checkout API admin "REST endpoints" section** (PR #6573) — live
   per-route registered/missing markers (from `rest_get_server()->get_routes()`
   endpoint lists) plus a nonce-protected loopback self-check of `GET /health`
@@ -759,7 +764,7 @@ Operational content stays in SKILL.md; append new per-version sections here.
 
 ## Checkout Purchase-Modal Redirect Bug & Release-Tag URL Fix (PR #6594)
 
-Diagnosed live on victory.nvdigital.solutions (client) + nvdigitalsolutions.com
+Diagnosed live on <client-site-domain> (client) + <vendor-domain>
 (vendor) when "the purchase modal says nothing and redirects to the GitHub
 releases page" with everything seemingly configured correctly.
 
@@ -782,17 +787,17 @@ releases page" with everything seemingly configured correctly.
   instead of the misleading redirect. The no-browser contract verifier is
   `node plugins/nvoos-content-graph/scripts/verify-commerce-fallback.js`.
 - **Release-tag convention mismatch (same PR).** GitHub releases moved to
-  `nvdigital-oos-v*.*.*` tags (`build-nvdigital-oos-wporg.yml` is the
+  `<vendor>-oos-v*.*.*` tags (`build-<vendor>-oos-wporg.yml` is the
   active path; `release.yml` `v*` tags are the legacy wp.org path). The
   checkout-api `default_zip_source()` and the client `Payments::zipUrl()`
   fallback still built `releases/download/v{VERSION}/…` → post-payment
   downloads 404/502 while payment + license succeed. Symptom: buyer pays,
   then "Could not fetch the addon package: 404 Not Found" (vendor download
   server) or a broken fallback URL. Verify: `curl -I …/releases/download/
-  nvdigital-oos-v1.1.76/nvdigital-open-operator-system-oos-complete-
+  <vendor>-oos-v1.1.76/<vendor>-open-operator-system-oos-complete-
   1.1.76.zip` (200) vs the `v1.1.76` tag shape (404). Live-site remedy
   without a release: edit the vendor's **ZIP source** setting to
-  `https://github.com/nvdigitalsolutions/mcp-ai-wpoos/releases/download/nvdigital-oos-v{VERSION}/nvdigital-open-operator-system-oos-complete-{VERSION}.zip`
+  `https://github.com/<vendor-org>/mcp-ai-wpoos/releases/download/<vendor>-oos-v{VERSION}/<vendor>-open-operator-system-oos-complete-{VERSION}.zip`
   (keep **Addon version** as the plain `1.1.76` — the tag prefix belongs in
   the ZIP source pattern, not the version field).
 - **Browser-side diagnostics that worked** (config lives in
@@ -820,7 +825,7 @@ releases page" with everything seemingly configured correctly.
      the pause is in `content-graph-commerce.js` or carries a non-Stripe
      message.
 - **Server-side diagnostics from the client site's shell:**
-  `curl -sS -X POST https://nvdigitalsolutions.com/wp-json/nvoos-checkout/v1/session -H 'Content-Type: application/json' -d '{"product":"nvoos-oos-complete","site_url":"https://victory.nvdigital.solutions"}'`
+  `curl -sS -X POST https://<vendor-domain>/wp-json/nvoos-checkout/v1/session -H 'Content-Type: application/json' -d '{"product":"nvoos-oos-complete","site_url":"https://<client-site-domain>"}'`
   tests the exact server→vendor path (outbound firewall/DNS/SSL issues the
   browser can't see); `wp eval '$v = new \NvoosContentGraph\Commerce\Vendor( \NvoosContentGraph\Commerce\Payments::vendorApiUrl() ); …'`
   runs the plugin's own `health()`/`createSession()` on the site's server.
