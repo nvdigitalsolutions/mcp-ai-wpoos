@@ -4834,7 +4834,11 @@ async function createCheckoutSession(env, args) {
   body.set("customer", args.stripeCustomerId);
   body.set("success_url", args.returnUrl);
   body.set("cancel_url", args.cancelUrl);
-  body.set("automatic_tax[enabled]", "true");
+  if (env.STRIPE_AUTOMATIC_TAX === "1" || env.STRIPE_AUTOMATIC_TAX === "true") {
+    body.set("automatic_tax[enabled]", "true");
+    body.set("billing_address_collection", "required");
+    body.set("customer_update[address]", "auto");
+  }
   body.set("metadata[wallet_id]", args.walletId);
   body.set("metadata[site_url]", args.siteUrl);
   body.set("metadata[credit_micro_usd]", String(creditCents * 1e4));
@@ -5236,7 +5240,7 @@ async function creditWallet(env, walletId, amountMicroUsd) {
 
 // worker/src/inference.ts
 var inferenceApp = new Hono3();
-inferenceApp.use("*", requireToken);
+inferenceApp.use("/v1/*", requireToken);
 function assertBalance(walletBalanceMicroUsd) {
   if (walletBalanceMicroUsd <= 0) {
     return errorResponse(
@@ -5278,6 +5282,10 @@ async function proxy(ctx, path) {
   headers.set("Content-Type", "application/json");
   headers.set("HTTP-Referer", "https://nvoos.cloud");
   headers.set("X-Title", "NV oOS Cloud");
+  const gatewayToken = ctx.env.CF_AI_GATEWAY_TOKEN;
+  if (gatewayToken) {
+    headers.set("cf-aig-authorization", `Bearer ${gatewayToken}`);
+  }
   const upstreamReq = new Request(upstreamUrl, {
     method,
     headers,

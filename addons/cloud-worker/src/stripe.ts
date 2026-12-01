@@ -62,7 +62,18 @@ export async function createCheckoutSession(
 	body.set('customer', args.stripeCustomerId);
 	body.set('success_url', args.returnUrl);
 	body.set('cancel_url', args.cancelUrl);
-	body.set('automatic_tax[enabled]', 'true');
+
+	// Automatic tax is opt-in. Enabling it unconditionally makes Stripe reject
+	// the session with `customer_tax_location_invalid` for any customer that
+	// has no billing address yet (which is every customer created by the
+	// `findOrCreateCustomer()` path). When enabled, Checkout has to collect and
+	// persist the address so Stripe can resolve a tax location.
+	if (env.STRIPE_AUTOMATIC_TAX === '1' || env.STRIPE_AUTOMATIC_TAX === 'true') {
+		body.set('automatic_tax[enabled]', 'true');
+		body.set('billing_address_collection', 'required');
+		body.set('customer_update[address]', 'auto');
+	}
+
 	body.set('metadata[wallet_id]', args.walletId);
 	body.set('metadata[site_url]', args.siteUrl);
 	body.set('metadata[credit_micro_usd]', String(creditCents * 10_000));
