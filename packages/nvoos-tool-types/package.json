@@ -1,6 +1,6 @@
 {
 	"name": "@nvdigitalsolutions/nvoos-tool-types",
-	"version": "0.1.0-alpha.1",
+	"version": "0.1.0-alpha.5",
 	"description": "Generate TypeScript types — and optional Zod schemas — from an MCP tools/list payload. Fixture-driven, deterministic, zero runtime dependencies.",
 	"keywords": [
 		"mcp",
