@@ -153,7 +153,7 @@
       "entry_source": "php"
     },
     "i18next": {
-      "version": "23.16.8",
+      "version": "26.7.2",
       "license": "MIT",
       "runtime": "local",
       "entry": "i18next/dist/cjs/i18next.js",
