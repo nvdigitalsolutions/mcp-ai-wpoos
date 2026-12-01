@@ -34,9 +34,7 @@ import {
 	useTestConnections,
 } from './useCredentials';
 import {
-	cloudflareSchema,
-	openrouterSchema,
-	stripeSchema,
+	validateCredentials,
 	type CredentialValues,
 	type PreflightResult,
 } from './validation';
@@ -63,57 +61,9 @@ const buildEmptyFields = (): Record< string, FieldState > => ( {
 	stripe_secret_key: emptyField(),
 	stripe_webhook_secret: emptyField(),
 	openrouter_api_key: emptyField(),
+	openrouter_provisioning_key: emptyField(),
 	saas_api_key: emptyField(),
 } );
-
-/**
- * Aggregate validation across the three provider schemas.
- *
- * Empty fields are *allowed* on update so an operator can rotate one
- * credential without retyping the rest. The connection tester will
- * fall back to the stored value for any field left blank.
- */
-function validate( values: CredentialValues ): Record< string, string > {
-	const errors: Record< string, string > = {};
-
-	const tryParse = (
-		schema:
-			| typeof cloudflareSchema
-			| typeof stripeSchema
-			| typeof openrouterSchema,
-		fields: string[]
-	) => {
-		const subset: Record< string, string > = {};
-		fields.forEach( ( f ) => {
-			subset[ f ] = ( values as Record< string, string > )[ f ] ?? '';
-		} );
-		const allEmpty = fields.every( ( f ) => '' === subset[ f ] );
-		if ( allEmpty ) {
-			return;
-		}
-		const result = schema.safeParse( subset );
-		if ( ! result.success ) {
-			result.error.errors.forEach( ( issue ) => {
-				const path = issue.path.join( '.' );
-				if ( path && ! errors[ path ] ) {
-					errors[ path ] = issue.message;
-				}
-			} );
-		}
-	};
-
-	tryParse( cloudflareSchema, [
-		'cloudflare_account_id',
-		'cloudflare_api_token',
-	] );
-	tryParse( stripeSchema, [
-		'stripe_secret_key',
-		'stripe_webhook_secret',
-	] );
-	tryParse( openrouterSchema, [ 'openrouter_api_key' ] );
-
-	return errors;
-}
 
 interface ResultRowProps {
 	label: string;
@@ -191,7 +141,7 @@ export default function Wizard(): JSX.Element {
 
 	const goValidate = () => {
 		const values = collectValues();
-		const errors = validate( values );
+		const errors = validateCredentials( values );
 		setFormErrors( errors );
 		if ( 0 !== Object.keys( errors ).length ) {
 			return;
@@ -246,7 +196,7 @@ export default function Wizard(): JSX.Element {
 			<CardBody>
 				<p>
 					{ __(
-						'Paste each provider credential below. Empty fields are left untouched (use the Disconnect button to clear all). Live preflight is run before save.',
+						'Paste each provider credential below. Empty fields are left untouched (use the Disconnect button to clear all). Live preflight runs before save, and only the fields you fill in are validated.',
 						'nvoos-saas-controller'
 					) }
 				</p>
@@ -289,6 +239,12 @@ export default function Wizard(): JSX.Element {
 							type="password"
 							autoComplete="off"
 						/>
+						<p className="description">
+							{ __(
+								'User tokens and account-owned tokens (cfat_…) are both supported. The token needs D1, KV and Workers Scripts Edit, plus AI Gateway Read.',
+								'nvoos-saas-controller'
+							) }
+						</p>
 
 						<h3>{ __( 'Stripe', 'nvoos-saas-controller' ) }</h3>
 						<TextControl
@@ -304,6 +260,12 @@ export default function Wizard(): JSX.Element {
 							type="password"
 							autoComplete="off"
 						/>
+						<p className="description">
+							{ __(
+								'Use a secret key (sk_live_…) or a restricted key (rk_live_…) granted Checkout Sessions: Write and Customers: Write.',
+								'nvoos-saas-controller'
+							) }
+						</p>
 						<TextControl
 							label={ __( 'Webhook signing secret', 'nvoos-saas-controller' ) }
 							help={
@@ -332,7 +294,41 @@ export default function Wizard(): JSX.Element {
 							type="password"
 							autoComplete="off"
 						/>
-
+						<p className="description">
+							{ __(
+								'The Worker pays upstream inference with this key. It is never exposed to connected sites.',
+								'nvoos-saas-controller'
+							) }
+						</p>
+						<TextControl
+							label={ __(
+								'Provisioning key (optional)',
+								'nvoos-saas-controller'
+							) }
+							help={
+								formErrors.openrouter_provisioning_key ||
+								renderStatus(
+									'openrouter_provisioning_key'
+								)
+							}
+							value={
+								fields.openrouter_provisioning_key.value
+							}
+							onChange={ ( v ) =>
+								setField(
+									'openrouter_provisioning_key',
+									v
+								)
+							}
+							type="password"
+							autoComplete="off"
+						/>
+						<p className="description">
+							{ __(
+								'Only needed to create or list per-tenant runtime keys. The runtime key above cannot manage other keys; leave this blank if you do not provision keys from this screen.',
+								'nvoos-saas-controller'
+							) }
+						</p>
 						<h3>
 							{ __(
 								'Worker / SaaS platform (optional)',
@@ -341,7 +337,7 @@ export default function Wizard(): JSX.Element {
 						</h3>
 						<p>
 							{ __(
-								'Optional shared secret between the Cloud Worker and the WordPress platform plugin (tenant provisioning / usage heartbeat). Pushed to the Worker as SAAS_API_KEY only when set.',
+								'Shared secret between the Cloud Worker and the WordPress platform plugin (tenant provisioning / usage heartbeat). Pushed to the Worker as SAAS_API_KEY only when set; while unset, the tenant and heartbeat endpoints fail closed.',
 								'nvoos-saas-controller'
 							) }
 						</p>

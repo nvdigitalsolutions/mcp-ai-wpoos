@@ -6,8 +6,10 @@
  * addon manages — Cloudflare, Stripe, OpenRouter — by making a single,
  * cheap, read-only HTTP call against each provider's identity endpoint:
  *
- *   • Cloudflare  → GET https://api.cloudflare.com/client/v4/user/tokens/verify
- *   • Stripe      → GET https://api.stripe.com/v1/account
+ *   • Cloudflare  → GET /accounts/{id}/tokens/verify (account-owned `cfat_…`)
+ *                    or /user/tokens/verify (user-owned)
+ *   • Stripe      → GET https://api.stripe.com/v1/account (secret keys)
+ *                    or /v1/customers?limit=1 (restricted `rk_…` keys)
  *   • OpenRouter  → GET https://openrouter.ai/api/v1/auth/key
  *
  * Each result is normalised into the same shape:
@@ -49,19 +51,14 @@ class NVOOS_SaaS_Controller_Connection_Tester {
 	/**
 	 * Test the Cloudflare credential pair.
 	 *
-	 * Uses the dedicated token-verification endpoint (`/user/tokens/verify`)
-	 * rather than an account-scoped endpoint. This has two advantages:
+	 * Account-owned tokens (`cfat_…`) are verified with
+	 * `/accounts/{account_id}/tokens/verify`; user-owned tokens keep using
+	 * `/user/tokens/verify`. Both endpoints validate the token without
+	 * requiring a specific permission scope, so the check stays meaningful
+	 * regardless of which scopes the operator granted.
 	 *
-	 *   1. It does not require the token to have a specific scope — any valid
-	 *      API token will receive a 200 response, making the test meaningful
-	 *      regardless of which permissions the operator granted.
-	 *   2. It avoids the HTTP 400 "Invalid request headers" response that some
-	 *      Cloudflare account endpoints return when default WordPress request
-	 *      headers conflict with the account-details endpoint's strict header
-	 *      validation.
-	 *
-	 * The account ID is still validated for format here so that bad values are
-	 * surfaced immediately. Live account-scope verification is handled by the
+	 * The account ID is format-validated here because the account-scoped
+	 * endpoint needs it; live account-scope verification is handled by the
 	 * smoke tester's `check_cloudflare_workers()` check.
 	 *
 	 * @since 0.1.0
@@ -82,13 +79,12 @@ class NVOOS_SaaS_Controller_Connection_Tester {
 		if ( ! preg_match( '/^[a-f0-9]{16,64}$/i', $account_id ) ) {
 			return $this->failure( 0, 0, __( 'Cloudflare account ID format is invalid.', 'nvoos-saas-controller' ) );
 		}
-		// Use the dedicated token-verification endpoint instead of an
-		// account-scoped URL. The /accounts/{id} endpoint can return HTTP 400
-		// "Invalid request headers" depending on the token scope and the server
-		// environment, while /user/tokens/verify is specifically designed for
-		// this kind of preflight check.
+		$url = 0 === strpos( $api_token, 'cfat_' )
+			? 'https://api.cloudflare.com/client/v4/accounts/' . rawurlencode( $account_id ) . '/tokens/verify'
+			: 'https://api.cloudflare.com/client/v4/user/tokens/verify';
+
 		return $this->preflight(
-			'https://api.cloudflare.com/client/v4/user/tokens/verify',
+			$url,
 			array(
 				'Authorization' => 'Bearer ' . $api_token,
 				'Accept'        => 'application/json',
@@ -105,7 +101,13 @@ class NVOOS_SaaS_Controller_Connection_Tester {
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param string $secret_key Stripe secret key (sk_live_… or sk_test_…).
+	 * Secret keys (`sk_live_`/`sk_test_`) are checked against `/v1/account`.
+	 * Restricted keys (`rk_live_`/`rk_test_`) cannot read the account object,
+	 * so they are checked against a Customers read instead; Stripe
+	 * authenticates before authorizing, so a 403 still proves the key is
+	 * valid and only means the resource is outside its scope.
+	 *
+	 * @param string $secret_key Stripe key (sk_… secret or rk_… restricted).
 	 * @return array
 	 */
 	public function test_stripe( $secret_key ) {
@@ -113,17 +115,32 @@ class NVOOS_SaaS_Controller_Connection_Tester {
 		if ( '' === $secret_key ) {
 			return $this->failure( 0, 0, __( 'Stripe secret key is required.', 'nvoos-saas-controller' ) );
 		}
-		if ( 0 !== strpos( $secret_key, 'sk_live_' ) && 0 !== strpos( $secret_key, 'sk_test_' ) ) {
-			return $this->failure( 0, 0, __( 'Stripe secret key must start with sk_live_ or sk_test_.', 'nvoos-saas-controller' ) );
+		$is_secret     = 0 === strpos( $secret_key, 'sk_live_' ) || 0 === strpos( $secret_key, 'sk_test_' );
+		$is_restricted = 0 === strpos( $secret_key, 'rk_live_' ) || 0 === strpos( $secret_key, 'rk_test_' );
+		if ( ! $is_secret && ! $is_restricted ) {
+			return $this->failure( 0, 0, __( 'Stripe key must start with sk_live_, sk_test_, rk_live_, or rk_test_.', 'nvoos-saas-controller' ) );
 		}
-		return $this->preflight(
-			'https://api.stripe.com/v1/account',
-			array(
-				'Authorization' => 'Basic ' . base64_encode( $secret_key . ':' ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
-				'Accept'        => 'application/json',
-			),
-			'stripe'
+
+		$headers = array(
+			'Authorization' => 'Basic ' . base64_encode( $secret_key . ':' ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+			'Accept'        => 'application/json',
 		);
+
+		if ( $is_restricted ) {
+			$result = $this->preflight( 'https://api.stripe.com/v1/customers?limit=1', $headers, 'stripe' );
+
+			// Stripe authenticates before it authorises, so a 403 still proves the
+			// key exists — it only means this resource is outside its scope.
+			if ( ! $result['ok'] && 403 === (int) $result['status'] ) {
+				$result['ok'] = true;
+			}
+			if ( $result['ok'] ) {
+				$result['message'] = __( 'Restricted key accepted. The Worker needs Checkout Sessions (write) and Customers (write) — confirm both scopes in Stripe.', 'nvoos-saas-controller' );
+			}
+			return $result;
+		}
+
+		return $this->preflight( 'https://api.stripe.com/v1/account', $headers, 'stripe' );
 	}
 
 	/**

@@ -274,7 +274,9 @@ class WP_MCP_AI_Architectural_Project_CPT {
 					'description'       => $description,
 					'single'            => true,
 					'show_in_rest'      => true,
-					'sanitize_callback' => 'floatval',
+					'sanitize_callback' => static function ( $value ) {
+						return (float) $value;
+					},
 				)
 			);
 		}

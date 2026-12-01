@@ -171,7 +171,9 @@ class WP_MCP_AI_REST_Cost_Manager {
 					'time_saved_hours' => array(
 						'required'          => false,
 						'type'              => 'number',
-						'sanitize_callback' => 'floatval',
+						'sanitize_callback' => static function ( $value ) {
+							return (float) $value;
+						},
 						'default'           => 0,
 					),
 					'tasks_automated'  => array(
@@ -183,7 +185,9 @@ class WP_MCP_AI_REST_Cost_Manager {
 					'hourly_rate'      => array(
 						'required'          => false,
 						'type'              => 'number',
-						'sanitize_callback' => 'floatval',
+						'sanitize_callback' => static function ( $value ) {
+							return (float) $value;
+						},
 						'default'           => 50.0,
 					),
 					'days'             => array(

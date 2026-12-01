@@ -64,19 +64,24 @@ class NVOOS_SaaS_Controller_Deployment_Config {
 	 */
 	public static function defaults() {
 		return array(
-			'worker_name'     => '',
-			'account_id'      => '',
-			'd1_databases'    => array(),
-			'kv_namespaces'   => array(),
-			'ai_gateway_slug' => '',
-			'routes'          => array(),
+			'worker_name'      => '',
+			'account_id'       => '',
+			'd1_databases'     => array(),
+			'kv_namespaces'    => array(),
+			'ai_gateway_slug'  => '',
+			// Service fee: collected at top-up (`purchase`) or metered per
+			// request (`usage`, legacy). The Apply engine pushes these as the
+			// Worker's SERVICE_FEE_MODE / SERVICE_FEE_RATE / MARKUP_RATE vars.
+			'service_fee_mode' => 'purchase',
+			'service_fee_rate' => 0.07,
+			'routes'           => array(),
 			// Phase 6: desired Stripe + OpenRouter topology. Each section is
 			// optional and skipped at plan time when its credentials aren't
 			// configured (no SSRF / spurious-failure surface for operators
 			// who only use the Cloudflare side of the addon).
-			'stripe_products' => array(),
-			'stripe_prices'   => array(),
-			'openrouter_keys' => array(),
+			'stripe_products'  => array(),
+			'stripe_prices'    => array(),
+			'openrouter_keys'  => array(),
 		);
 	}
 
@@ -153,6 +158,20 @@ class NVOOS_SaaS_Controller_Deployment_Config {
 			$slug = strtolower( sanitize_text_field( (string) $config['ai_gateway_slug'] ) );
 			if ( preg_match( '/^[a-z0-9][a-z0-9_-]{0,62}$/', $slug ) ) {
 				$out['ai_gateway_slug'] = $slug;
+			}
+		}
+
+		if ( isset( $config['service_fee_mode'] ) ) {
+			$mode = strtolower( sanitize_text_field( (string) $config['service_fee_mode'] ) );
+			if ( in_array( $mode, array( 'purchase', 'usage' ), true ) ) {
+				$out['service_fee_mode'] = $mode;
+			}
+		}
+
+		if ( isset( $config['service_fee_rate'] ) && '' !== $config['service_fee_rate'] ) {
+			$rate = (float) $config['service_fee_rate'];
+			if ( $rate >= 0 && $rate <= 1 ) {
+				$out['service_fee_rate'] = $rate;
 			}
 		}
 

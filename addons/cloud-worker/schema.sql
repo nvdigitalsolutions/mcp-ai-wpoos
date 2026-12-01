@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS connect_tokens (
     created_at   INTEGER NOT NULL,
     last_used_at INTEGER,
     revoked_at   INTEGER,
+    topup_session_id TEXT,                                -- Stripe session that issued it (idempotency)
     FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE CASCADE
 );
 
@@ -43,6 +44,8 @@ CREATE INDEX IF NOT EXISTS idx_connect_tokens_wallet
     ON connect_tokens (wallet_id);
 CREATE INDEX IF NOT EXISTS idx_connect_tokens_site
     ON connect_tokens (site_url);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_connect_tokens_topup_session
+    ON connect_tokens (topup_session_id);
 
 -- ---------------------------------------------------------------------------
 -- ledger — append-only per-request billing entries. NEVER stores prompt or
@@ -75,10 +78,12 @@ CREATE INDEX IF NOT EXISTS idx_ledger_wallet_created
 CREATE TABLE IF NOT EXISTS topup_sessions (
     id                  TEXT PRIMARY KEY,                 -- stripe checkout session id
     wallet_id           TEXT NOT NULL,
-    amount_micro_usd    INTEGER NOT NULL,
-    processor_fee_micro_usd INTEGER NOT NULL DEFAULT 0,
+    amount_micro_usd    INTEGER NOT NULL,                 -- wallet credit (full amount)
+    service_fee_micro_usd INTEGER NOT NULL DEFAULT 0,     -- platform fee collected at purchase
+    processor_fee_micro_usd INTEGER NOT NULL DEFAULT 0,   -- Stripe pass-through
     status              TEXT NOT NULL DEFAULT 'pending',  -- pending | completed | expired
     event_id            TEXT UNIQUE,                      -- stripe event id (idempotency)
+    site_url            TEXT,                             -- normalized site bound at creation
     created_at          INTEGER NOT NULL,
     completed_at        INTEGER,
     FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE CASCADE
@@ -141,3 +146,14 @@ CREATE TABLE IF NOT EXISTS tenant_usage (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_usage_date
     ON tenant_usage (tenant_id, date);
+
+-- ---------------------------------------------------------------------------
+-- Upgrade path for databases created before 2026-12-01:
+--   ALTER TABLE topup_sessions ADD COLUMN site_url TEXT;
+--   ALTER TABLE connect_tokens ADD COLUMN topup_session_id TEXT;
+--   CREATE UNIQUE INDEX IF NOT EXISTS idx_connect_tokens_topup_session
+--       ON connect_tokens (topup_session_id);
+--
+-- Upgrade path for databases created before the purchase-time fee model:
+--   ALTER TABLE topup_sessions ADD COLUMN service_fee_micro_usd INTEGER NOT NULL DEFAULT 0;
+-- ---------------------------------------------------------------------------

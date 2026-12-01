@@ -1283,3 +1283,33 @@ worker grew a math group in the same window and moved **3.7.0**; keep
 `package.json`, `WORKER_VERSION` and **both** `src/index.js` health payloads in
 sync. Detail: `reference/laravel-toolkit-parity-164.md`.
 
+## 23. NV oOS Cloud provider (lib/core 3.1.0)
+
+`Nvoos\Core\Infrastructure\Provider\NvCloudClient` (`nvcloud`) extends
+`OpenAiCompatibleClient`. It is registered by `ProviderRegistrar` with the
+host's `app.url` as a fallback site URL. Differences from a plain
+OpenAI-compatible provider:
+
+- **Origin-bound auth.** Every request sends `X-NV-Site-Url`, normalised to
+  `scheme://host[:port]`. The Worker refuses a mismatch with the token's
+  bound `site_url`. An empty/invalid URL omits the header (the Worker then
+  answers a clear `missing_site_url`).
+- **Per-provider model.** `resolveModel()` reads `nvcloud_model` before
+  falling back to `default_model`.
+
+Catalogue section `providers__nvcloud` (tab `providers`): `nvcloud_api_key`
+(connect token, sensitive), `nvcloud_site_url` (defaults to `APP_URL`),
+`nvcloud_model` (`options_source: model_catalog:openrouter`), and
+`nvcloud_base_url`. `nvcloud` is also an option in `default_provider`.
+`SettingsStore` maps `nvcloud_api_key` and `nvcloud_base_url`; the env
+fallback is `NVCLOUD_API_KEY`. The four coverage rows are `enforced` — keep
+`resources/settings/coverage.json` in step with the catalogue or
+`AdminSettingsCoverageTest` fails.
+
+Provider tests:
+
+```sh
+vendor/bin/phpunit -c lib/core/phpunit.xml.dist \
+  lib/core/tests/Unit/Infrastructure/Provider
+```
+

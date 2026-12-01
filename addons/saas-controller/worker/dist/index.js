@@ -4713,6 +4713,46 @@ function applyMarkup(wholesaleUsd, markupRate) {
     total_micro_usd: wholesale + fee
   };
 }
+function serviceFeeMode(env) {
+  return (env.SERVICE_FEE_MODE ?? "").trim().toLowerCase() === "purchase" ? "purchase" : "usage";
+}
+function serviceFeeRate(env) {
+  const raw2 = env.SERVICE_FEE_RATE ?? env.MARKUP_RATE ?? "";
+  const rate = parseFloat(raw2);
+  return Number.isFinite(rate) && rate >= 0 ? rate : 0.07;
+}
+function roundCents(usd) {
+  return Math.round((usd + Number.EPSILON) * 100) / 100;
+}
+function computeTopupTotals(env, creditUsd) {
+  const credit = roundCents(Math.max(0, creditUsd));
+  const percentRaw = parseFloat(env.STRIPE_FEE_PERCENT ?? "");
+  const fixedRaw = parseFloat(env.STRIPE_FEE_FIXED_USD ?? "");
+  const percent = Number.isFinite(percentRaw) && percentRaw >= 0 && percentRaw < 0.5 ? percentRaw : 0.029;
+  const fixed = Number.isFinite(fixedRaw) && fixedRaw >= 0 ? fixedRaw : 0.3;
+  if (serviceFeeMode(env) !== "purchase") {
+    const processorFee2 = roundCents(credit * percent + fixed);
+    const total2 = roundCents(credit + processorFee2);
+    return {
+      credit_micro_usd: usdToMicro(credit),
+      service_fee_micro_usd: 0,
+      processor_fee_micro_usd: usdToMicro(processorFee2),
+      total_micro_usd: usdToMicro(total2)
+    };
+  }
+  const rate = serviceFeeRate(env);
+  const total = roundCents((credit * (1 + rate) + fixed) / (1 - percent));
+  const fee = roundCents(total - credit);
+  const processorFee = roundCents(total * percent + fixed);
+  const serviceFee = Math.max(0, roundCents(fee - processorFee));
+  const chargedTotal = roundCents(credit + serviceFee + processorFee);
+  return {
+    credit_micro_usd: usdToMicro(credit),
+    service_fee_micro_usd: usdToMicro(serviceFee),
+    processor_fee_micro_usd: usdToMicro(processorFee),
+    total_micro_usd: usdToMicro(chargedTotal)
+  };
+}
 async function sha256Hex(input) {
   const data = new TextEncoder().encode(input);
   const buf = await crypto.subtle.digest("SHA-256", data);
@@ -4767,6 +4807,41 @@ function timingSafeEqual(a, b) {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return diff === 0;
+}
+function escapeHtml(value) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function parseHttpUrl(value) {
+  if (!value || value.length > 2048) {
+    return null;
+  }
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return null;
+    }
+    if (url.username || url.password) {
+      return null;
+    }
+    return url;
+  } catch {
+    return null;
+  }
+}
+function withCheckoutSessionId(url) {
+  if (url.includes("{CHECKOUT_SESSION_ID}")) {
+    return url;
+  }
+  const separator = url.includes("?") ? "&" : "?";
+  return `${url}${separator}session_id={CHECKOUT_SESSION_ID}`;
+}
+async function consumeRateLimit(env, key, limit, windowSeconds) {
+  const current = parseInt(await env.RATE_KV.get(key) ?? "0", 10) || 0;
+  if (current >= limit) {
+    return false;
+  }
+  await env.RATE_KV.put(key, String(current + 1), { expirationTtl: windowSeconds });
+  return true;
 }
 
 // worker/src/auth.ts
@@ -4828,7 +4903,9 @@ var STRIPE_API_BASE = "https://api.stripe.com/v1";
 var SIGNATURE_TOLERANCE_SECONDS = 300;
 async function createCheckoutSession(env, args) {
   const creditCents = Math.round(args.creditAmountUsd * 100);
-  const feeCents = Math.round(args.processorFeeUsd * 100);
+  const feeCents = Math.round(args.feeUsd * 100);
+  const serviceFeeCents = Math.round(args.serviceFeeUsd * 100);
+  const processorCents = Math.round(args.processorFeeUsd * 100);
   const body = new URLSearchParams();
   body.set("mode", "payment");
   body.set("customer", args.stripeCustomerId);
@@ -4842,27 +4919,31 @@ async function createCheckoutSession(env, args) {
   body.set("metadata[wallet_id]", args.walletId);
   body.set("metadata[site_url]", args.siteUrl);
   body.set("metadata[credit_micro_usd]", String(creditCents * 1e4));
-  body.set("line_items[0][quantity]", "1");
-  body.set("line_items[0][price_data][currency]", env.DEFAULT_CURRENCY);
-  body.set("line_items[0][price_data][unit_amount]", String(creditCents));
-  body.set("line_items[0][price_data][product_data][name]", "NV oOS Cloud \u2014 wallet credit");
-  body.set(
-    "line_items[0][price_data][product_data][description]",
-    `Pre-paid credit for ${args.siteUrl}`
-  );
+  body.set("metadata[service_fee_micro_usd]", String(serviceFeeCents * 1e4));
+  body.set("metadata[processor_fee_micro_usd]", String(processorCents * 1e4));
+  body.set("metadata[fee_micro_usd]", String(feeCents * 1e4));
+  const items = [
+    {
+      amount: creditCents,
+      name: "NV oOS Cloud \u2014 wallet credit",
+      description: `Pre-paid credit for ${args.siteUrl}`
+    }
+  ];
   if (feeCents > 0) {
-    body.set("line_items[1][quantity]", "1");
-    body.set("line_items[1][price_data][currency]", env.DEFAULT_CURRENCY);
-    body.set("line_items[1][price_data][unit_amount]", String(feeCents));
-    body.set(
-      "line_items[1][price_data][product_data][name]",
-      "Payment processor fee (Stripe)"
-    );
-    body.set(
-      "line_items[1][price_data][product_data][description]",
-      "Pass-through \u2014 Stripe charges 2.9% + $0.30 per top-up."
-    );
+    const processing = (processorCents / 100).toFixed(2);
+    items.push({
+      amount: feeCents,
+      name: "Platform service fee",
+      description: `7% platform fee plus about $${processing} in card processing. Inference is billed at upstream cost with no markup.`
+    });
   }
+  items.forEach((item, index) => {
+    body.set(`line_items[${index}][quantity]`, "1");
+    body.set(`line_items[${index}][price_data][currency]`, env.DEFAULT_CURRENCY);
+    body.set(`line_items[${index}][price_data][unit_amount]`, String(item.amount));
+    body.set(`line_items[${index}][price_data][product_data][name]`, item.name);
+    body.set(`line_items[${index}][price_data][product_data][description]`, item.description);
+  });
   const res = await stripeRequest(env, "/checkout/sessions", body);
   const session = await res.json();
   if (!res.ok || !session.id || !session.url) {
@@ -4975,7 +5056,9 @@ accountApp.get("/balance", (c) => {
     balance_usd: microToUsd(wallet.balance_micro_usd),
     currency: c.env.DEFAULT_CURRENCY,
     min_topup_usd: parseFloat(c.env.MIN_TOPUP_USD),
-    low_balance_threshold_usd: parseFloat(c.env.LOW_BALANCE_THRESHOLD_USD)
+    low_balance_threshold_usd: parseFloat(c.env.LOW_BALANCE_THRESHOLD_USD),
+    service_fee_mode: serviceFeeMode(c.env),
+    service_fee_rate: serviceFeeRate(c.env)
   });
 });
 accountApp.post("/topup", async (c) => {
@@ -5007,33 +5090,39 @@ accountApp.post("/topup", async (c) => {
   if (siteUrl !== token.site_url) {
     return errorResponse(403, "site_mismatch", "site_url does not match the bound site.");
   }
-  const feePercent = parseFloat(c.env.STRIPE_FEE_PERCENT);
-  const feeFixed = parseFloat(c.env.STRIPE_FEE_FIXED_USD);
-  const processorFee = +(amount * feePercent + feeFixed).toFixed(2);
+  const totals = computeTopupTotals(c.env, amount);
+  const purchaseFeeRate = serviceFeeMode(c.env) === "purchase" ? serviceFeeRate(c.env) : 0;
   const checkout = await createCheckoutSession(c.env, {
     walletId: wallet.id,
     stripeCustomerId: wallet.stripe_customer_id,
     creditAmountUsd: amount,
-    processorFeeUsd: processorFee,
+    feeUsd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
+    serviceFeeUsd: microToUsd(totals.service_fee_micro_usd),
+    serviceFeeRate: purchaseFeeRate,
+    processorFeeUsd: microToUsd(totals.processor_fee_micro_usd),
     returnUrl: body.return_url,
     cancelUrl: body.cancel_url,
     siteUrl
   });
   await c.env.NVOOS_DB.prepare(
-    `INSERT INTO topup_sessions (id, wallet_id, amount_micro_usd, processor_fee_micro_usd, status, created_at)
-		 VALUES (?1, ?2, ?3, ?4, 'pending', ?5)`
+    `INSERT INTO topup_sessions (id, wallet_id, amount_micro_usd, service_fee_micro_usd, processor_fee_micro_usd, status, created_at)
+		 VALUES (?1, ?2, ?3, ?4, ?5, 'pending', ?6)`
   ).bind(
     checkout.id,
     wallet.id,
-    Math.round(amount * 1e6),
-    Math.round(processorFee * 1e6),
+    totals.credit_micro_usd,
+    totals.service_fee_micro_usd,
+    totals.processor_fee_micro_usd,
     Date.now()
   ).run();
   return Response.json({
     checkout_url: checkout.url,
     session_id: checkout.id,
     amount_usd: amount,
-    processor_fee_usd: processorFee
+    service_fee_usd: microToUsd(totals.service_fee_micro_usd),
+    processor_fee_usd: microToUsd(totals.processor_fee_micro_usd),
+    fee_usd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
+    total_usd: microToUsd(totals.total_micro_usd)
   });
 });
 accountApp.post("/revoke", async (c) => {
@@ -5069,6 +5158,178 @@ var account_default = accountApp;
 
 // worker/src/connect.ts
 var connectApp = new Hono3();
+function pageHeaders(nonce) {
+  return {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+    "cache-control": "no-store",
+    "referrer-policy": "no-referrer",
+    "x-content-type-options": "nosniff"
+  };
+}
+function renderConnectPage(args) {
+  const min = Number.isFinite(args.minTopup) ? args.minTopup : 25;
+  const percent = Number.isFinite(args.feePercent) ? args.feePercent : 0.029;
+  const fixed = Number.isFinite(args.feeFixed) ? args.feeFixed : 0.3;
+  const serviceRate = Number.isFinite(args.serviceFeePercent) ? args.serviceFeePercent / 100 : 0;
+  const site = escapeHtml(args.siteUrl);
+  const host = escapeHtml(args.siteHost);
+  const returnUrl = escapeHtml(args.returnUrl);
+  const cancelUrl = escapeHtml(args.cancelUrl);
+  const error = args.error ? `<p class="error" role="alert">${escapeHtml(args.error)}</p>` : "";
+  const form = args.error ? error : `
+${error}
+<form id="connect-form" data-site-url="${site}" data-return-url="${returnUrl}" data-cancel-url="${cancelUrl}">
+<label for="email">Email</label>
+<input id="email" name="email" type="email" autocomplete="email" required>
+<label for="amount">Amount (USD)</label>
+<input id="amount" name="amount" type="number" min="${min}" step="1" value="${min}" inputmode="decimal" required>
+<p class="fee" id="fee"></p>
+<button type="submit" id="submit">Continue to Stripe</button>
+<p class="error" id="error" role="alert"></p>
+</form>`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connect to NV oOS Cloud</title>
+<style nonce="${args.nonce}">
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f7f9;color:#1d2327;display:grid;min-height:100vh;place-items:center;padding:24px}
+main{width:100%;max-width:440px;background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:28px}
+h1{font-size:1.35rem;margin:0 0 8px}
+p{margin:0 0 16px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+input{width:100%;padding:10px 12px;border:1px solid #8c8f94;border-radius:4px;font:inherit}
+button{width:100%;margin-top:20px;padding:11px 16px;border:0;border-radius:4px;background:#2271b1;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6;cursor:progress}
+.fee,.note{font-size:.85rem;color:#50575e}
+.error{color:#b32d2e;font-size:.9rem;margin-top:12px}
+@media (prefers-color-scheme:dark){body{background:#1d2327;color:#f0f0f1}main{background:#2c3338;border-color:#3c434a}.fee,.note{color:#a7aaad}}
+</style>
+</head>
+<body>
+<main>
+<h1>Connect to NV oOS Cloud</h1>
+<p>Link <strong>${host}</strong> to managed inference. Your first top-up creates the wallet and issues the connect token. Inference is billed at upstream cost; the service fee is charged once, on top-up.</p>
+${form}
+<p class="note">You will be redirected to Stripe. After payment you return to your site and it completes the connection automatically.</p>
+</main>
+<script nonce="${args.nonce}">
+(function () {
+	var form = document.getElementById('connect-form');
+	if (!form) { return; }
+	var errorBox = document.getElementById('error');
+	var submit = document.getElementById('submit');
+	var amountInput = document.getElementById('amount');
+	var feeBox = document.getElementById('fee');
+	var MIN = ${min};
+	var PERCENT = ${percent};
+	var FIXED = ${fixed};
+	var SERVICE = ${serviceRate};
+	function usd(n) { return '$' + n.toFixed(2); }
+	function updateFee() {
+		var amount = parseFloat(amountInput.value);
+		if (!isFinite(amount) || amount < MIN) { feeBox.textContent = ''; return; }
+		var total, fee;
+		if (SERVICE > 0) {
+			// One all-in fee, grossed up so the platform nets amount * SERVICE.
+			total = Math.round(((amount * (1 + SERVICE) + FIXED) / (1 - PERCENT)) * 100) / 100;
+			fee = Math.round((total - amount) * 100) / 100;
+			feeBox.textContent = 'You pay ' + usd(total) + ': ' + usd(amount) + ' wallet credit + ' + usd(fee) + ' platform service fee (includes card processing). Itemised on your receipt.';
+		} else {
+			var processor = Math.round((amount * PERCENT + FIXED) * 100) / 100;
+			total = Math.round((amount + processor) * 100) / 100;
+			feeBox.textContent = 'You pay ' + usd(total) + ': ' + usd(amount) + ' wallet credit + ' + usd(processor) + ' card processing. Itemised on your receipt.';
+		}
+	}
+	amountInput.addEventListener('input', updateFee);
+	updateFee();
+	form.addEventListener('submit', function (event) {
+		event.preventDefault();
+		errorBox.textContent = '';
+		var email = document.getElementById('email').value.trim();
+		var amount = parseFloat(amountInput.value);
+		if (email.indexOf('@') < 1) { errorBox.textContent = 'Enter a valid email address.'; return; }
+		if (!isFinite(amount) || amount < MIN) { errorBox.textContent = 'Minimum top-up is ' + usd(MIN) + '.'; return; }
+		submit.disabled = true;
+		submit.textContent = 'Opening Stripe\u2026';
+		fetch('/connect/start', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({
+				email: email,
+				site_url: form.dataset.siteUrl,
+				amount_usd: amount,
+				return_url: form.dataset.returnUrl,
+				cancel_url: form.dataset.cancelUrl
+			})
+		}).then(function (res) {
+			return res.json().then(function (body) { return { ok: res.ok, body: body }; });
+		}).then(function (result) {
+			if (!result.ok || !result.body.checkout_url) {
+				throw new Error(result.body && result.body.error ? result.body.error.message : 'Could not create a checkout session.');
+			}
+			window.location.assign(result.body.checkout_url);
+		}).catch(function (err) {
+			submit.disabled = false;
+			submit.textContent = 'Continue to Stripe';
+			errorBox.textContent = err.message || 'Could not create a checkout session.';
+		});
+	});
+})();
+<\/script>
+</body>
+</html>`;
+}
+function serveConnectPage(c) {
+  const rawSite = c.req.query("site_url") ?? "";
+  const rawReturn = c.req.query("return_url") ?? "";
+  const site = parseHttpUrl(rawSite);
+  const ret = parseHttpUrl(rawReturn);
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  const rawNonce = c.req.query("nvnonce") ?? "";
+  const nonceParam = /^[A-Za-z0-9_-]{8,128}$/.test(rawNonce) ? rawNonce : "";
+  let error = "";
+  let siteUrl = "";
+  let siteHost = "";
+  let returnUrl = "";
+  let cancelUrl = "";
+  if (!site) {
+    error = "This link is missing a valid site_url. Open the Connect button from your WordPress admin.";
+  } else if (!ret) {
+    error = "This link is missing a valid return_url. Open the Connect button from your WordPress admin.";
+  } else if (site.origin !== ret.origin) {
+    error = "site_url and return_url must be on the same origin.";
+  } else {
+    siteUrl = site.origin;
+    siteHost = site.host;
+    const responseUrl = new URL(ret.toString());
+    if (nonceParam) {
+      responseUrl.searchParams.set("nvnonce", nonceParam);
+    }
+    returnUrl = withCheckoutSessionId(responseUrl.toString());
+    const cancel = new URL(ret.toString());
+    cancel.searchParams.set("nvcloud", "cancel");
+    cancelUrl = cancel.toString();
+  }
+  const html = renderConnectPage({
+    siteUrl,
+    siteHost,
+    returnUrl,
+    cancelUrl,
+    minTopup: parseFloat(c.env.MIN_TOPUP_USD),
+    feePercent: parseFloat(c.env.STRIPE_FEE_PERCENT),
+    feeFixed: parseFloat(c.env.STRIPE_FEE_FIXED_USD),
+    serviceFeePercent: serviceFeeMode(c.env) === "purchase" ? serviceFeeRate(c.env) * 100 : 0,
+    nonce,
+    error
+  });
+  return new Response(html, { headers: pageHeaders(nonce) });
+}
 connectApp.post("/start", async (c) => {
   let body;
   try {
@@ -5086,6 +5347,31 @@ connectApp.post("/start", async (c) => {
   }
   if (!body.email || !body.email.includes("@")) {
     return errorResponse(400, "invalid_email", "A valid email is required.");
+  }
+  const site = parseHttpUrl(body.site_url);
+  const returnUrl = parseHttpUrl(body.return_url);
+  const cancelUrl = parseHttpUrl(body.cancel_url);
+  if (!site) {
+    return errorResponse(400, "invalid_site_url", "site_url must be an absolute http(s) URL.");
+  }
+  if (!returnUrl || !cancelUrl) {
+    return errorResponse(
+      400,
+      "invalid_return_url",
+      "return_url and cancel_url must be absolute http(s) URLs."
+    );
+  }
+  if (returnUrl.origin !== site.origin || cancelUrl.origin !== site.origin) {
+    return errorResponse(
+      400,
+      "origin_mismatch",
+      "return_url and cancel_url must share the site_url origin."
+    );
+  }
+  const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+  const allowed = await consumeRateLimit(c.env, `connect:start:${ip}`, 5, 3600);
+  if (!allowed) {
+    return errorResponse(429, "rate_limited", "Too many connect attempts. Try again later.");
   }
   let siteUrl;
   try {
@@ -5106,33 +5392,40 @@ connectApp.post("/start", async (c) => {
       "INSERT INTO wallets (id, stripe_customer_id, email, balance_micro_usd, created_at, updated_at) VALUES (?1, ?2, ?3, 0, ?4, ?4)"
     ).bind(walletId, customer.id, body.email, Date.now()).run();
   }
-  const feePercent = parseFloat(c.env.STRIPE_FEE_PERCENT);
-  const feeFixed = parseFloat(c.env.STRIPE_FEE_FIXED_USD);
-  const processorFee = +(body.amount_usd * feePercent + feeFixed).toFixed(2);
+  const totals = computeTopupTotals(c.env, body.amount_usd);
+  const purchaseFeeRate = serviceFeeMode(c.env) === "purchase" ? serviceFeeRate(c.env) : 0;
   const checkout = await createCheckoutSession(c.env, {
     walletId,
     stripeCustomerId: customer.id,
     creditAmountUsd: body.amount_usd,
-    processorFeeUsd: processorFee,
-    returnUrl: body.return_url,
+    feeUsd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
+    serviceFeeUsd: microToUsd(totals.service_fee_micro_usd),
+    serviceFeeRate: purchaseFeeRate,
+    processorFeeUsd: microToUsd(totals.processor_fee_micro_usd),
+    returnUrl: withCheckoutSessionId(body.return_url),
     cancelUrl: body.cancel_url,
     siteUrl
   });
   await c.env.NVOOS_DB.prepare(
-    `INSERT INTO topup_sessions (id, wallet_id, amount_micro_usd, processor_fee_micro_usd, status, created_at)
-		 VALUES (?1, ?2, ?3, ?4, 'pending', ?5)`
+    `INSERT INTO topup_sessions (id, wallet_id, amount_micro_usd, service_fee_micro_usd, processor_fee_micro_usd, status, created_at, site_url)
+		 VALUES (?1, ?2, ?3, ?4, ?5, 'pending', ?6, ?7)`
   ).bind(
     checkout.id,
     walletId,
-    Math.round(body.amount_usd * 1e6),
-    Math.round(processorFee * 1e6),
-    Date.now()
+    totals.credit_micro_usd,
+    totals.service_fee_micro_usd,
+    totals.processor_fee_micro_usd,
+    Date.now(),
+    siteUrl
   ).run();
   return Response.json({
     checkout_url: checkout.url,
     session_id: checkout.id,
     amount_usd: body.amount_usd,
-    processor_fee_usd: processorFee
+    service_fee_usd: microToUsd(totals.service_fee_micro_usd),
+    processor_fee_usd: microToUsd(totals.processor_fee_micro_usd),
+    fee_usd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
+    total_usd: microToUsd(totals.total_micro_usd)
   });
 });
 connectApp.post("/finish", async (c) => {
@@ -5152,13 +5445,30 @@ connectApp.post("/finish", async (c) => {
     return errorResponse(400, "invalid_site_url", "site_url could not be parsed.");
   }
   const session = await c.env.NVOOS_DB.prepare(
-    "SELECT id, wallet_id, status FROM topup_sessions WHERE id = ?1 LIMIT 1"
+    "SELECT id, wallet_id, status, site_url FROM topup_sessions WHERE id = ?1 LIMIT 1"
   ).bind(body.stripe_session_id).first();
   if (!session) {
     return errorResponse(404, "session_not_found", "Stripe session not recognized.");
   }
+  if (session.site_url && session.site_url !== siteUrl) {
+    return errorResponse(
+      403,
+      "site_mismatch",
+      "This session was created for a different site_url."
+    );
+  }
   if (session.status !== "completed") {
     return errorResponse(409, "session_not_paid", "Top-up has not yet been confirmed by Stripe.");
+  }
+  const issued = await c.env.NVOOS_DB.prepare(
+    "SELECT id FROM connect_tokens WHERE topup_session_id = ?1 LIMIT 1"
+  ).bind(body.stripe_session_id).first();
+  if (issued) {
+    return errorResponse(
+      409,
+      "token_already_issued",
+      "A connect token has already been issued for this session."
+    );
   }
   const wallet = await c.env.NVOOS_DB.prepare(
     "SELECT id, stripe_customer_id, email, balance_micro_usd, created_at, updated_at FROM wallets WHERE id = ?1 LIMIT 1"
@@ -5170,9 +5480,17 @@ connectApp.post("/finish", async (c) => {
   const tokenHash = await sha256Hex(plaintext);
   const tokenId = crypto.randomUUID();
   await c.env.NVOOS_DB.prepare(
-    `INSERT INTO connect_tokens (id, wallet_id, token_hash, site_url, label, created_at)
-		 VALUES (?1, ?2, ?3, ?4, ?5, ?6)`
-  ).bind(tokenId, wallet.id, tokenHash, siteUrl, body.label ?? "production", Date.now()).run();
+    `INSERT INTO connect_tokens (id, wallet_id, token_hash, site_url, label, created_at, topup_session_id)
+		 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
+  ).bind(
+    tokenId,
+    wallet.id,
+    tokenHash,
+    siteUrl,
+    body.label ?? "production",
+    Date.now(),
+    body.stripe_session_id
+  ).run();
   return Response.json({
     connect_token: plaintext,
     balance_usd: microToUsd(wallet.balance_micro_usd),
@@ -5183,9 +5501,8 @@ var connect_default = connectApp;
 
 // worker/src/billing.ts
 function computeBilling(env, wholesaleUsd) {
-  const rate = parseFloat(env.MARKUP_RATE);
-  const safeRate = Number.isFinite(rate) && rate >= 0 ? rate : 0.07;
-  return applyMarkup(wholesaleUsd, safeRate);
+  const rate = serviceFeeMode(env) === "purchase" ? 0 : serviceFeeRate(env);
+  return applyMarkup(wholesaleUsd, rate);
 }
 async function debitAndLog(env, args) {
   const now = Date.now();
@@ -10582,6 +10899,8 @@ app.get(
   "/v1/health",
   (c) => Response.json({ ok: true, version: c.env.WORKER_VERSION, time: Date.now() })
 );
+app.get("/connect", serveConnectPage);
+app.get("/connect/", serveConnectPage);
 app.route("/connect", connect_default);
 app.route("/", inference_default);
 app.route("/v1/account", account_default);
