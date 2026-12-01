@@ -47,8 +47,8 @@ describe('computeBilling', () => {
 	});
 });
 
-describe('computeTopupTotals', () => {
-	it('adds the service fee and Stripe pass-through on a $25 top-up', () => {
+	describe('computeTopupTotals', () => {
+	it('grosses up one all-in fee so the platform nets 7% on a $25 top-up', () => {
 		const totals = computeTopupTotals(
 			{
 				SERVICE_FEE_MODE: 'purchase',
@@ -59,11 +59,33 @@ describe('computeTopupTotals', () => {
 			25
 		);
 
-		// 25 credit + 1.75 service; processor = (26.75 * 0.029 + 0.30) = 1.07575 -> 1.08.
+		// total = (25 * 1.07 + 0.30) / (1 - 0.029) = 27.8578... -> 27.86.
+		// processor = 27.86 * 0.029 + 0.30 = 1.10794 -> 1.11.
+		// service = 2.86 - 1.11 = 1.75 (exactly 7% of the credit).
 		expect(totals.credit_micro_usd).toBe(25_000_000);
 		expect(totals.service_fee_micro_usd).toBe(1_750_000);
-		expect(totals.processor_fee_micro_usd).toBe(1_080_000);
-		expect(totals.total_micro_usd).toBe(27_830_000);
+		expect(totals.processor_fee_micro_usd).toBe(1_110_000);
+		expect(totals.total_micro_usd).toBe(27_860_000);
+	});
+
+	it('keeps the split internally consistent', () => {
+		const totals = computeTopupTotals(
+			{
+				SERVICE_FEE_MODE: 'purchase',
+				SERVICE_FEE_RATE: '0.07',
+				STRIPE_FEE_PERCENT: '0.029',
+				STRIPE_FEE_FIXED_USD: '0.30',
+			},
+			100
+		);
+
+		expect(
+			totals.credit_micro_usd +
+				totals.service_fee_micro_usd +
+				totals.processor_fee_micro_usd
+		).toBe(totals.total_micro_usd);
+		// (100 * 1.07 + 0.30) / 0.971 = 110.5046 -> 110.50; service = 7.00.
+		expect(totals.service_fee_micro_usd).toBe(7_000_000);
 	});
 
 	it('leaves the service fee at zero in usage mode', () => {

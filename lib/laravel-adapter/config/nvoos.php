@@ -754,6 +754,7 @@ return array(
 		'anthropic'    => env( 'ANTHROPIC_API_KEY' ),
 		'deepseek'     => env( 'DEEPSEEK_API_KEY' ),
 		'openrouter'   => env( 'OPENROUTER_API_KEY' ),
+		'nvcloud'      => env( 'NVCLOUD_API_KEY' ),
 		'kimi'         => env( 'KIMI_API_KEY' ),
 		'digitalocean' => env( 'DIGITALOCEAN_API_KEY' ),
 		'nvidia_nim'   => env( 'NVIDIA_NIM_API_KEY' ),

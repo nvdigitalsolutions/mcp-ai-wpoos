@@ -89,31 +89,60 @@ export interface TopupMath {
 }
 
 /**
- * Compute a top-up: wallet credit + service fee + Stripe pass-through.
+ * Compute a top-up.
  *
- * In `purchase` mode the service fee is `credit × rate` and the Stripe fee is
- * calculated on `credit + service fee` (the amount actually charged). In
- * `usage` mode the service fee is zero and the Stripe fee stays on the credit
- * amount, preserving the legacy behaviour.
+ * `purchase` mode (the default): one all-in platform service fee, grossed up
+ * so that after the card processor's cut the platform retains
+ * `credit × rate`. Presenting a single fee — rather than a separate
+ * "processor pass-through" line — avoids card-surcharge rules (CT/ME/MA/PR
+ * ban surcharges; debit and prepaid cards can never be surcharged; EU/UK ban
+ * consumer-card surcharges). The processing component is still recorded for
+ * accounting.
+ *
+ *   total     = (credit × (1 + rate) + fixed) / (1 − percent)
+ *   fee       = total − credit
+ *   processor = total × percent + fixed
+ *   service   = fee − processor
+ *
+ * `usage` mode keeps the legacy behaviour: no service fee, and the processor
+ * cost is added on top of the credit.
  */
 export function computeTopupTotals(env: FeeEnv, creditUsd: number): TopupMath {
 	const credit = roundCents(Math.max(0, creditUsd));
-	const rate = serviceFeeMode(env) === 'purchase' ? serviceFeeRate(env) : 0;
-	const serviceFee = roundCents(credit * rate);
 
 	const percentRaw = parseFloat(env.STRIPE_FEE_PERCENT ?? '');
 	const fixedRaw = parseFloat(env.STRIPE_FEE_FIXED_USD ?? '');
-	const percent = Number.isFinite(percentRaw) ? percentRaw : 0.029;
-	const fixed = Number.isFinite(fixedRaw) ? fixedRaw : 0.3;
+	const percent =
+		Number.isFinite(percentRaw) && percentRaw >= 0 && percentRaw < 0.5 ? percentRaw : 0.029;
+	const fixed = Number.isFinite(fixedRaw) && fixedRaw >= 0 ? fixedRaw : 0.3;
 
-	const processorFee = roundCents((credit + serviceFee) * percent + fixed);
-	const total = roundCents(credit + serviceFee + processorFee);
+	if (serviceFeeMode(env) !== 'purchase') {
+		const processorFee = roundCents(credit * percent + fixed);
+		const total = roundCents(credit + processorFee);
+
+		return {
+			credit_micro_usd: usdToMicro(credit),
+			service_fee_micro_usd: 0,
+			processor_fee_micro_usd: usdToMicro(processorFee),
+			total_micro_usd: usdToMicro(total),
+		};
+	}
+
+	const rate = serviceFeeRate(env);
+	const total = roundCents((credit * (1 + rate) + fixed) / (1 - percent));
+	const fee = roundCents(total - credit);
+	const processorFee = roundCents(total * percent + fixed);
+	const serviceFee = Math.max(0, roundCents(fee - processorFee));
+
+	// Re-derive the charge from the components so the split always adds up,
+	// even if rounding pushed one of them by a cent.
+	const chargedTotal = roundCents(credit + serviceFee + processorFee);
 
 	return {
 		credit_micro_usd: usdToMicro(credit),
 		service_fee_micro_usd: usdToMicro(serviceFee),
 		processor_fee_micro_usd: usdToMicro(processorFee),
-		total_micro_usd: usdToMicro(total),
+		total_micro_usd: usdToMicro(chargedTotal),
 	};
 }
 

@@ -4726,19 +4726,31 @@ function roundCents(usd) {
 }
 function computeTopupTotals(env, creditUsd) {
   const credit = roundCents(Math.max(0, creditUsd));
-  const rate = serviceFeeMode(env) === "purchase" ? serviceFeeRate(env) : 0;
-  const serviceFee = roundCents(credit * rate);
   const percentRaw = parseFloat(env.STRIPE_FEE_PERCENT ?? "");
   const fixedRaw = parseFloat(env.STRIPE_FEE_FIXED_USD ?? "");
-  const percent = Number.isFinite(percentRaw) ? percentRaw : 0.029;
-  const fixed = Number.isFinite(fixedRaw) ? fixedRaw : 0.3;
-  const processorFee = roundCents((credit + serviceFee) * percent + fixed);
-  const total = roundCents(credit + serviceFee + processorFee);
+  const percent = Number.isFinite(percentRaw) && percentRaw >= 0 && percentRaw < 0.5 ? percentRaw : 0.029;
+  const fixed = Number.isFinite(fixedRaw) && fixedRaw >= 0 ? fixedRaw : 0.3;
+  if (serviceFeeMode(env) !== "purchase") {
+    const processorFee2 = roundCents(credit * percent + fixed);
+    const total2 = roundCents(credit + processorFee2);
+    return {
+      credit_micro_usd: usdToMicro(credit),
+      service_fee_micro_usd: 0,
+      processor_fee_micro_usd: usdToMicro(processorFee2),
+      total_micro_usd: usdToMicro(total2)
+    };
+  }
+  const rate = serviceFeeRate(env);
+  const total = roundCents((credit * (1 + rate) + fixed) / (1 - percent));
+  const fee = roundCents(total - credit);
+  const processorFee = roundCents(total * percent + fixed);
+  const serviceFee = Math.max(0, roundCents(fee - processorFee));
+  const chargedTotal = roundCents(credit + serviceFee + processorFee);
   return {
     credit_micro_usd: usdToMicro(credit),
     service_fee_micro_usd: usdToMicro(serviceFee),
     processor_fee_micro_usd: usdToMicro(processorFee),
-    total_micro_usd: usdToMicro(total)
+    total_micro_usd: usdToMicro(chargedTotal)
   };
 }
 async function sha256Hex(input) {
@@ -4891,8 +4903,9 @@ var STRIPE_API_BASE = "https://api.stripe.com/v1";
 var SIGNATURE_TOLERANCE_SECONDS = 300;
 async function createCheckoutSession(env, args) {
   const creditCents = Math.round(args.creditAmountUsd * 100);
+  const feeCents = Math.round(args.feeUsd * 100);
   const serviceFeeCents = Math.round(args.serviceFeeUsd * 100);
-  const feeCents = Math.round(args.processorFeeUsd * 100);
+  const processorCents = Math.round(args.processorFeeUsd * 100);
   const body = new URLSearchParams();
   body.set("mode", "payment");
   body.set("customer", args.stripeCustomerId);
@@ -4907,10 +4920,8 @@ async function createCheckoutSession(env, args) {
   body.set("metadata[site_url]", args.siteUrl);
   body.set("metadata[credit_micro_usd]", String(creditCents * 1e4));
   body.set("metadata[service_fee_micro_usd]", String(serviceFeeCents * 1e4));
-  const percentRaw = parseFloat(env.STRIPE_FEE_PERCENT ?? "");
-  const fixedRaw = parseFloat(env.STRIPE_FEE_FIXED_USD ?? "");
-  const percent = Number.isFinite(percentRaw) ? percentRaw : 0.029;
-  const fixed = Number.isFinite(fixedRaw) ? fixedRaw : 0.3;
+  body.set("metadata[processor_fee_micro_usd]", String(processorCents * 1e4));
+  body.set("metadata[fee_micro_usd]", String(feeCents * 1e4));
   const items = [
     {
       amount: creditCents,
@@ -4918,19 +4929,12 @@ async function createCheckoutSession(env, args) {
       description: `Pre-paid credit for ${args.siteUrl}`
     }
   ];
-  if (serviceFeeCents > 0) {
-    const pct = (args.serviceFeeRate * 100).toFixed(0);
-    items.push({
-      amount: serviceFeeCents,
-      name: `Platform service fee (${pct}%)`,
-      description: "One-time service fee on this top-up. Inference is billed at upstream cost with no markup."
-    });
-  }
   if (feeCents > 0) {
+    const processing = (processorCents / 100).toFixed(2);
     items.push({
       amount: feeCents,
-      name: "Payment processor fee (Stripe)",
-      description: `Pass-through \u2014 Stripe charges ${(percent * 100).toFixed(2)}% + $${fixed.toFixed(2)} per top-up.`
+      name: "Platform service fee",
+      description: `7% platform fee plus about $${processing} in card processing. Inference is billed at upstream cost with no markup.`
     });
   }
   items.forEach((item, index) => {
@@ -5092,6 +5096,7 @@ accountApp.post("/topup", async (c) => {
     walletId: wallet.id,
     stripeCustomerId: wallet.stripe_customer_id,
     creditAmountUsd: amount,
+    feeUsd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
     serviceFeeUsd: microToUsd(totals.service_fee_micro_usd),
     serviceFeeRate: purchaseFeeRate,
     processorFeeUsd: microToUsd(totals.processor_fee_micro_usd),
@@ -5116,6 +5121,7 @@ accountApp.post("/topup", async (c) => {
     amount_usd: amount,
     service_fee_usd: microToUsd(totals.service_fee_micro_usd),
     processor_fee_usd: microToUsd(totals.processor_fee_micro_usd),
+    fee_usd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
     total_usd: microToUsd(totals.total_micro_usd)
   });
 });
@@ -5228,12 +5234,17 @@ ${form}
 	function updateFee() {
 		var amount = parseFloat(amountInput.value);
 		if (!isFinite(amount) || amount < MIN) { feeBox.textContent = ''; return; }
-		var service = amount * SERVICE;
-		var processor = (amount + service) * PERCENT + FIXED;
-		var parts = ['wallet credit ' + usd(amount)];
-		if (service > 0) { parts.push('service fee ' + usd(service)); }
-		parts.push('Stripe fee ' + usd(processor));
-		feeBox.textContent = 'You pay ' + usd(amount + service + processor) + ': ' + parts.join(' + ') + ' (itemised on your receipt).';
+		var total, fee;
+		if (SERVICE > 0) {
+			// One all-in fee, grossed up so the platform nets amount * SERVICE.
+			total = Math.round(((amount * (1 + SERVICE) + FIXED) / (1 - PERCENT)) * 100) / 100;
+			fee = Math.round((total - amount) * 100) / 100;
+			feeBox.textContent = 'You pay ' + usd(total) + ': ' + usd(amount) + ' wallet credit + ' + usd(fee) + ' platform service fee (includes card processing). Itemised on your receipt.';
+		} else {
+			var processor = Math.round((amount * PERCENT + FIXED) * 100) / 100;
+			total = Math.round((amount + processor) * 100) / 100;
+			feeBox.textContent = 'You pay ' + usd(total) + ': ' + usd(amount) + ' wallet credit + ' + usd(processor) + ' card processing. Itemised on your receipt.';
+		}
 	}
 	amountInput.addEventListener('input', updateFee);
 	updateFee();
@@ -5387,6 +5398,7 @@ connectApp.post("/start", async (c) => {
     walletId,
     stripeCustomerId: customer.id,
     creditAmountUsd: body.amount_usd,
+    feeUsd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
     serviceFeeUsd: microToUsd(totals.service_fee_micro_usd),
     serviceFeeRate: purchaseFeeRate,
     processorFeeUsd: microToUsd(totals.processor_fee_micro_usd),
@@ -5412,6 +5424,7 @@ connectApp.post("/start", async (c) => {
     amount_usd: body.amount_usd,
     service_fee_usd: microToUsd(totals.service_fee_micro_usd),
     processor_fee_usd: microToUsd(totals.processor_fee_micro_usd),
+    fee_usd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
     total_usd: microToUsd(totals.total_micro_usd)
   });
 });
