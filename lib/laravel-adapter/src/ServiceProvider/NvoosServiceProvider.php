@@ -872,6 +872,7 @@ class NvoosServiceProvider extends ServiceProvider {
 				$app->make( HttpClientInterface::class ),
 				$app->make( ErrorFactoryInterface::class ),
 				$app->make( TokenBudgetManager::class ),
+				(string) $app['config']->get( 'app.url', '' ),
 			);
 
 			return $router;

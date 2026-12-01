@@ -126,15 +126,22 @@ see the version skew check in `index.ts` (`X-NV-Worker-Version` response header)
 
 ## Pricing math (must match plugin)
 
+Purchase mode (default) — one all-in fee at top-up:
+
 ```
-wholesale_usd  = upstream_cost (from AI Gateway / OpenRouter)
-service_fee    = round(wholesale_usd * 0.07, 6)        # MARKUP_RATE
-total_charged  = wholesale_usd + service_fee
+total     = (credit × (1 + rate) + fixed) / (1 - percent)
+fee       = total - credit
+processor = total × percent + fixed        # internal split only
+service   = fee - processor                # nets credit × rate
 ```
 
-Stripe processor fees (`2.9% + $0.30`) are **only** applied at top-up, never
-per request, and are surfaced as a transparent line item in the Checkout
-session description.
+Inference is then charged at wholesale (`fee = 0`). Usage mode (legacy) keeps
+`service_fee = wholesale × MARKUP_RATE; total = wholesale + service_fee`.
+
+Stripe's processing cost (`2.9% + $0.30`) is recovered **inside** the single
+all-in fee, never as a separate line — a separate "Stripe fee" is a card
+surcharge (restricted by network rules and banned outright in some
+jurisdictions, including for debit/prepaid cards).
 
 ## Credits
 

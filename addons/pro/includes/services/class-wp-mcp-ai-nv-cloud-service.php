@@ -274,7 +274,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Service' ) ) {
 		/**
 		 * Get the cached balance (USD) and refresh timestamp.
 		 *
-		 * @return array { balance: float, refreshed_at: int }
+		 * @return array { balance: float, refreshed_at: int, currency: string, service_fee_mode: string, service_fee_rate: float }
 		 */
 		public function get_cached_balance() {
 			$cached = get_option( self::OPTION_BALANCE, array() );
@@ -284,9 +284,11 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Service' ) ) {
 			return wp_parse_args(
 				$cached,
 				array(
-					'balance'      => 0.0,
-					'refreshed_at' => 0,
-					'currency'     => 'USD',
+					'balance'          => 0.0,
+					'refreshed_at'     => 0,
+					'currency'         => 'USD',
+					'service_fee_mode' => '',
+					'service_fee_rate' => 0.0,
 				)
 			);
 		}
@@ -294,19 +296,53 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Service' ) ) {
 		/**
 		 * Update the cached balance.
 		 *
-		 * @param float  $balance USD balance from the SaaS.
-		 * @param string $currency ISO code, defaults to USD.
+		 * @param float      $balance  USD balance from the SaaS.
+		 * @param string     $currency ISO code, defaults to USD.
+		 * @param string     $mode     Service-fee mode (`purchase` or `usage`).
+		 * @param float|null $rate     Service-fee rate (decimal).
 		 */
-		public function set_cached_balance( $balance, $currency = 'USD' ) {
-			update_option(
-				self::OPTION_BALANCE,
-				array(
-					'balance'      => (float) $balance,
-					'refreshed_at' => time(),
-					'currency'     => sanitize_text_field( (string) $currency ),
-				),
-				false
+		public function set_cached_balance( $balance, $currency = 'USD', $mode = '', $rate = null ) {
+			$record = array(
+				'balance'      => (float) $balance,
+				'refreshed_at' => time(),
+				'currency'     => sanitize_text_field( (string) $currency ),
 			);
+
+			$mode = sanitize_key( (string) $mode );
+			if ( in_array( $mode, array( 'purchase', 'usage' ), true ) ) {
+				$record['service_fee_mode'] = $mode;
+			}
+			if ( null !== $rate && is_numeric( $rate ) && (float) $rate >= 0 ) {
+				$record['service_fee_rate'] = (float) $rate;
+			}
+
+			update_option( self::OPTION_BALANCE, $record, false );
+		}
+
+		/**
+		 * Active service-fee mode reported by the SaaS.
+		 *
+		 * Defaults to `usage` until the first balance refresh so an older Worker
+		 * keeps its legacy behaviour.
+		 *
+		 * @return string `purchase` or `usage`.
+		 */
+		public function get_service_fee_mode() {
+			$cached = $this->get_cached_balance();
+			$mode   = isset( $cached['service_fee_mode'] ) ? (string) $cached['service_fee_mode'] : '';
+			return in_array( $mode, array( 'purchase', 'usage' ), true ) ? $mode : 'usage';
+		}
+
+		/**
+		 * Active service-fee rate reported by the SaaS, falling back to the
+		 * product constant.
+		 *
+		 * @return float Decimal rate (0.07 = 7%).
+		 */
+		public function get_service_fee_rate() {
+			$cached = $this->get_cached_balance();
+			$rate   = isset( $cached['service_fee_rate'] ) ? (float) $cached['service_fee_rate'] : 0.0;
+			return $rate > 0 ? $rate : self::MARKUP_RATE;
 		}
 
 		/**
@@ -317,7 +353,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Service' ) ) {
 		 */
 		public function compute_markup( $wholesale_usd ) {
 			$wholesale_usd = max( 0.0, (float) $wholesale_usd );
-			return round( $wholesale_usd * self::MARKUP_RATE, 6 );
+			return round( $wholesale_usd * $this->get_service_fee_rate(), 6 );
 		}
 
 		/**

@@ -12,7 +12,12 @@ export interface Env {
 	// Public vars.
 	WORKER_VERSION: string;
 	DEFAULT_CURRENCY: string;
+	/** Legacy metered-markup rate. Used only when SERVICE_FEE_MODE is `usage`. */
 	MARKUP_RATE: string;
+	/** `purchase` (fee at top-up) or `usage` (legacy per-request markup). */
+	SERVICE_FEE_MODE?: string;
+	/** Decimal service-fee rate, e.g. `0.07`. Falls back to MARKUP_RATE. */
+	SERVICE_FEE_RATE?: string;
 	MIN_TOPUP_USD: string;
 	LOW_BALANCE_THRESHOLD_USD: string;
 	STRIPE_FEE_PERCENT: string;

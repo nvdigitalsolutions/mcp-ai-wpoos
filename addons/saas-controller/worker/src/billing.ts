@@ -7,16 +7,19 @@
  */
 
 import type { Env, PricingMath, Wallet } from './types';
-import { applyMarkup, microToUsd } from './utils';
+import { applyMarkup, microToUsd, serviceFeeMode, serviceFeeRate } from './utils';
 
 /**
  * Compute the per-request billing math. Wholesale comes from the upstream
- * (AI Gateway / OpenRouter). Markup matches the plugin (7%).
+ * (AI Gateway / OpenRouter).
+ *
+ * In `purchase` mode the platform fee is collected at top-up time, so
+ * inference is debited at upstream cost only (`fee = 0`). In `usage` mode the
+ * legacy per-request markup applies.
  */
 export function computeBilling(env: Env, wholesaleUsd: number): PricingMath {
-	const rate = parseFloat(env.MARKUP_RATE);
-	const safeRate = Number.isFinite(rate) && rate >= 0 ? rate : 0.07;
-	return applyMarkup(wholesaleUsd, safeRate);
+	const rate = serviceFeeMode(env) === 'purchase' ? 0 : serviceFeeRate(env);
+	return applyMarkup(wholesaleUsd, rate);
 }
 
 /**

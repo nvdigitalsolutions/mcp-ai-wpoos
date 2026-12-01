@@ -188,6 +188,36 @@ class Test_NVOOS_SaaS_Controller_Connection_Tester extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Secret keys are verified against the account object.
+	 *
+	 * @return void
+	 */
+	public function test_stripe_secret_key_uses_account_endpoint() {
+		$this->canned['api.stripe.com'] = $this->ok_response( wp_json_encode( array( 'id' => 'acct_123' ) ) );
+		$tester = new NVOOS_SaaS_Controller_Connection_Tester();
+		$result = $tester->test_stripe( 'sk_live_abcdef1234567890' );
+
+		$this->assertTrue( $result['ok'] );
+		$this->assertStringContainsString( '/v1/account', $this->captured[0]['url'] );
+		$this->assertStringNotContainsString( '/v1/customers', $this->captured[0]['url'] );
+	}
+
+	/**
+	 * A successful restricted-key check names the scopes the Worker needs.
+	 *
+	 * @return void
+	 */
+	public function test_stripe_restricted_key_success_mentions_required_scopes() {
+		$this->canned['api.stripe.com'] = $this->ok_response( wp_json_encode( array( 'data' => array() ) ) );
+		$tester = new NVOOS_SaaS_Controller_Connection_Tester();
+		$result = $tester->test_stripe( 'rk_live_abc123' );
+
+		$this->assertTrue( $result['ok'] );
+		$this->assertStringContainsString( 'Checkout Sessions', $result['message'] );
+		$this->assertStringContainsString( 'Customers', $result['message'] );
+	}
+
+	/**
 	 * Test that Stripe extracts the error message.
 	 *
 	 * @return void
@@ -348,5 +378,47 @@ class Test_NVOOS_SaaS_Controller_Connection_Tester extends WP_UnitTestCase {
 		$this->assertFalse( $result['ok'] );
 		// sanitize_message truncates to 280 chars + "HTTP 500 — " prefix.
 		$this->assertLessThan( 320, strlen( $result['message'] ) );
+	}
+
+	/**
+	 * Account-owned tokens must use the account-scoped verify endpoint.
+	 */
+	public function test_cloudflare_account_owned_token_uses_account_verify() {
+		$this->canned['api.cloudflare.com'] = $this->ok_response( wp_json_encode( array( 'success' => true ) ) );
+		$tester = new NVOOS_SaaS_Controller_Connection_Tester();
+		$result = $tester->test_cloudflare( 'abcdef0123456789abcdef0123456789', 'cfat_account_owned_token_1234567890' );
+
+		$this->assertTrue( $result['ok'] );
+		$this->assertStringContainsString(
+			'/accounts/abcdef0123456789abcdef0123456789/tokens/verify',
+			$this->captured[0]['url']
+		);
+	}
+
+	/**
+	 * Restricted keys are checked against a Customers read, not /v1/account.
+	 */
+	public function test_stripe_restricted_key_uses_customers_endpoint() {
+		$this->canned['api.stripe.com'] = $this->ok_response( wp_json_encode( array( 'data' => array() ) ) );
+		$tester = new NVOOS_SaaS_Controller_Connection_Tester();
+		$result = $tester->test_stripe( 'rk_live_abc123' );
+
+		$this->assertTrue( $result['ok'] );
+		$this->assertStringContainsString( '/v1/customers?limit=1', $this->captured[0]['url'] );
+	}
+
+	/**
+	 * A 403 proves the restricted key authenticated but lacks the read scope.
+	 */
+	public function test_stripe_restricted_key_403_is_accepted() {
+		$this->canned['api.stripe.com'] = $this->ok_response(
+			wp_json_encode( array( 'error' => array( 'message' => 'The provided key does not have access to this resource.' ) ) ),
+			403
+		);
+		$tester = new NVOOS_SaaS_Controller_Connection_Tester();
+		$result = $tester->test_stripe( 'rk_live_abc123' );
+
+		$this->assertTrue( $result['ok'] );
+		$this->assertStringContainsString( 'Restricted key accepted', $result['message'] );
 	}
 }

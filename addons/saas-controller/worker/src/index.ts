@@ -13,7 +13,7 @@
 
 import { Hono } from 'hono';
 import accountApp from './account';
-import connectApp from './connect';
+import connectApp, { serveConnectPage } from './connect';
 import inferenceApp from './inference';
 import subscriptionsApp from './subscriptions';
 import { creditWallet } from './billing';
@@ -28,7 +28,10 @@ app.get('/v1/health', (c) =>
 	Response.json({ ok: true, version: c.env.WORKER_VERSION, time: Date.now() })
 );
 
-// Public connect flow.
+// Public connect flow. The onboarding page is served at both paths: the
+// zone route matches `/connect/*`, while links may omit the trailing slash.
+app.get('/connect', serveConnectPage);
+app.get('/connect/', serveConnectPage);
 app.route('/connect', connectApp);
 
 // Authenticated APIs.

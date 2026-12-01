@@ -57,6 +57,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 		 */
 		public function register() {
 			add_action( 'admin_menu', array( $this, 'add_menu' ), 50 );
+			add_action( 'admin_init', array( $this, 'maybe_complete_connect' ) );
 			add_action( 'admin_notices', array( $this, 'maybe_render_low_balance_notice' ) );
 			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		}
@@ -142,19 +143,21 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 			$cached    = $this->service->get_cached_balance();
 			$connected = $this->service->is_connected();
 			$prefs     = $this->service->get_prefs();
-			$markup    = WP_MCP_AI_NV_Cloud_Service::MARKUP_RATE * 100.0;
+			$markup    = $this->service->get_service_fee_rate() * 100.0;
 			$min_topup = WP_MCP_AI_NV_Cloud_Service::DEFAULT_MIN_TOPUP_USD;
 
 			?>
 			<div class="wrap wp-mcp-ai-nv-cloud-page">
 				<h1><?php esc_html_e( 'NV oOS Cloud', 'mcp-ai-wpoos' ); ?></h1>
 
+				<?php $this->render_flash_notice(); ?>
+
 				<p class="description">
 					<?php
 					echo esc_html(
 						sprintf(
 							/* translators: 1: markup percentage. */
-							__( 'Hosted "Managed Tokens" service. Routes inference through NV-managed Cloudflare AI Gateway → OpenRouter. You pay upstream wholesale + a transparent %1$s%% service fee, plus Stripe processor pass-through on top-ups. No need to bring your own OpenAI / Anthropic / OpenRouter key.', 'mcp-ai-wpoos' ),
+							__( 'Hosted "Managed Tokens" service. Routes inference through NV-managed Cloudflare AI Gateway → OpenRouter. You pay upstream wholesale at cost — no token markup. A single platform service fee (a %1$s%% platform charge plus card processing) is collected at top-up, shown as one line item. No need to bring your own OpenAI / Anthropic / OpenRouter key.', 'mcp-ai-wpoos' ),
 							number_format_i18n( $markup, 0 )
 						)
 					);
@@ -266,22 +269,42 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 		 * @param float $min_topup Min top-up amount.
 		 */
 		protected function render_topup_panel( array $cached, $min_topup ) {
-			$processor_fee = $this->service->compute_stripe_passthrough( $min_topup );
+			$mode          = $this->service->get_service_fee_mode();
+			$service_rate  = $this->service->get_service_fee_rate();
+			$service_fee   = 'purchase' === $mode ? round( $min_topup * $service_rate, 2 ) : 0.0;
+			$processor_fee = $this->service->compute_stripe_passthrough( $min_topup + $service_fee );
+
+			if ( 'purchase' === $mode ) {
+				// One all-in fee, grossed up so the platform nets the service rate
+				// after card processing. Mirrors the Worker's computeTopupTotals().
+				$percent       = WP_MCP_AI_NV_Cloud_Service::STRIPE_PERCENT;
+				$fixed         = WP_MCP_AI_NV_Cloud_Service::STRIPE_FIXED_USD;
+				$total         = round( ( $min_topup * ( 1 + $service_rate ) + $fixed ) / ( 1 - $percent ), 2 );
+				$fee           = round( $total - $min_topup, 2 );
+				$processor_fee = round( $total * $percent + $fixed, 2 );
+				$service_fee   = max( 0, round( $fee - $processor_fee, 2 ) );
+
+				$copy = sprintf(
+					/* translators: 1: minimum top-up amount, 2: all-in fee, 3: service fee percentage, 4: service fee component, 5: estimated processor fee. */
+					__( 'Minimum top-up is $%1$s USD. Your wallet is credited the full amount, plus a $%2$s platform service fee — a %3$s%% platform charge (about $%4$s) plus about $%5$s card processing, charged as one line item. Inference is billed at upstream cost with no markup.', 'mcp-ai-wpoos' ),
+					number_format_i18n( $min_topup, 2 ),
+					number_format_i18n( $fee, 2 ),
+					number_format_i18n( $service_rate * 100.0, 0 ),
+					number_format_i18n( $service_fee, 2 ),
+					number_format_i18n( $processor_fee, 2 )
+				);
+			} else {
+				$copy = sprintf(
+					/* translators: 1: minimum top-up dollar amount, 2: estimated processor fee. */
+					__( 'Minimum top-up is $%1$s USD. A typical Stripe pass-through fee on this amount is approximately $%2$s — shown as a transparent line item on your Stripe receipt.', 'mcp-ai-wpoos' ),
+					number_format_i18n( $min_topup, 2 ),
+					number_format_i18n( $processor_fee, 2 )
+				);
+			}
 			?>
 			<div class="card" style="max-width:640px;padding:1em 1.5em;margin-top:1.5em;">
 				<h2><?php esc_html_e( 'Top up', 'mcp-ai-wpoos' ); ?></h2>
-				<p>
-					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: 1: minimum top-up dollar amount, 2: estimated processor fee. */
-							__( 'Minimum top-up is $%1$s USD. A typical Stripe pass-through fee on this amount is approximately $%2$s — shown as a transparent line item on your Stripe receipt.', 'mcp-ai-wpoos' ),
-							number_format_i18n( $min_topup, 2 ),
-							number_format_i18n( $processor_fee, 2 )
-						)
-					);
-					?>
-				</p>
+				<p><?php echo esc_html( $copy ); ?></p>
 				<p>
 					<label for="wp-mcp-ai-nv-cloud-topup-amount">
 						<?php esc_html_e( 'Amount (USD):', 'mcp-ai-wpoos' ); ?>
@@ -292,11 +315,16 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 						min="<?php echo esc_attr( (string) $min_topup ); ?>"
 						step="1"
 						value="<?php echo esc_attr( (string) $min_topup ); ?>"
+						data-service-fee-mode="<?php echo esc_attr( $mode ); ?>"
+						data-service-fee-rate="<?php echo esc_attr( (string) $service_rate ); ?>"
+						data-processor-percent="<?php echo esc_attr( (string) WP_MCP_AI_NV_Cloud_Service::STRIPE_PERCENT ); ?>"
+						data-processor-fixed="<?php echo esc_attr( (string) WP_MCP_AI_NV_Cloud_Service::STRIPE_FIXED_USD ); ?>"
 					/>
 					<button type="button" class="button button-primary" id="wp-mcp-ai-nv-cloud-topup">
 						<?php esc_html_e( 'Open Stripe Checkout', 'mcp-ai-wpoos' ); ?>
 					</button>
 				</p>
+				<p class="description" id="wp-mcp-ai-nv-cloud-topup-estimate"></p>
 			</div>
 			<?php
 		}
@@ -360,12 +388,15 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 								<th><?php esc_html_e( 'Wholesale', 'mcp-ai-wpoos' ); ?></th>
 								<th>
 									<?php
+									$fee_mode = $this->service->get_service_fee_mode();
 									echo esc_html(
-										sprintf(
-											/* translators: 1: markup percentage. */
-											__( 'Service fee (%1$s%%)', 'mcp-ai-wpoos' ),
-											number_format_i18n( WP_MCP_AI_NV_Cloud_Service::MARKUP_RATE * 100.0, 0 )
-										)
+										'purchase' === $fee_mode
+											? __( 'Fee', 'mcp-ai-wpoos' )
+											: sprintf(
+												/* translators: 1: markup percentage. */
+												__( 'Service fee (%1$s%%)', 'mcp-ai-wpoos' ),
+												number_format_i18n( WP_MCP_AI_NV_Cloud_Service::MARKUP_RATE * 100.0, 0 )
+											)
 									);
 									?>
 								</th>
@@ -406,14 +437,137 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 			$base = $this->service->get_base_url();
 			// Strip /v1 suffix to get the marketing root.
 			$root = preg_replace( '#/v1$#', '', $base );
-			return esc_url_raw(
-				add_query_arg(
-					array(
-						'site_url'   => function_exists( 'home_url' ) ? home_url( '/' ) : '',
-						'return_url' => function_exists( 'admin_url' ) ? self::page_url() : '',
-					),
-					$root . '/connect'
-				)
+
+			// Single-use nonce: the Stripe redirect is a GET, so the return URL
+			// cannot carry a WP nonce. A 30-minute transient proves the operator
+			// started this flow from this screen.
+			$nonce = wp_generate_password( 32, false, false );
+			set_transient(
+				'wp_mcp_ai_nv_cloud_connect_' . hash( 'sha256', $nonce ),
+				1,
+				30 * MINUTE_IN_SECONDS
+			);
+
+			// add_query_arg() does not encode values, so a nested URL would leak
+			// its own &params into the outer query. Build it explicitly with
+			// RFC 3986 encoding so return_url survives the round trip.
+			$query = http_build_query(
+				array(
+					'site_url'   => function_exists( 'home_url' ) ? home_url( '/' ) : '',
+					'return_url' => self::page_url( array( 'nvcloud' => 'connect' ) ),
+					'nvnonce'    => $nonce,
+				),
+				'',
+				'&',
+				PHP_QUERY_RFC3986
+			);
+
+			return esc_url_raw( $root . '/connect/?' . $query );
+		}
+
+		/**
+		 * Complete the connect flow when Stripe redirects the operator back.
+		 *
+		 * The return URL carries the Stripe Checkout session id and the
+		 * single-use nonce minted by build_connect_url(). The SaaS verifies that
+		 * the session was paid and that it was created for this site before a
+		 * token is issued.
+		 */
+		public function maybe_complete_connect() {
+			if ( ! is_admin() || ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin view flag; no state change.
+			if ( ! isset( $_GET['page'] ) || self::MENU_SLUG !== sanitize_key( wp_unslash( $_GET['page'] ) ) ) {
+				return;
+			}
+
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Flash state for a redirect; no state change.
+			$state = isset( $_GET['nvcloud'] ) ? sanitize_key( wp_unslash( $_GET['nvcloud'] ) ) : '';
+			if ( 'cancel' === $state ) {
+				$this->set_flash( 'warning', __( 'Stripe Checkout was cancelled. No charge was made.', 'mcp-ai-wpoos' ) );
+				$this->redirect_clean();
+			}
+			if ( 'connect' !== $state ) {
+				return;
+			}
+
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Single-use connect nonce, verified against a transient below.
+			$nonce = isset( $_GET['nvnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['nvnonce'] ) ) : '';
+			$key   = 'wp_mcp_ai_nv_cloud_connect_' . hash( 'sha256', $nonce );
+			if ( '' === $nonce || ! get_transient( $key ) ) {
+				$this->set_flash( 'error', __( 'This connect link has expired or was already used. Start the connection again from this screen.', 'mcp-ai-wpoos' ) );
+				$this->redirect_clean();
+			}
+			delete_transient( $key );
+
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Stripe session id, verified by the Worker in finish_connect().
+			$session_id = isset( $_GET['session_id'] ) ? sanitize_text_field( wp_unslash( $_GET['session_id'] ) ) : '';
+			if ( 0 !== strpos( $session_id, 'cs_' ) ) {
+				$this->set_flash( 'error', __( 'Stripe did not return a Checkout session id. Nothing was changed.', 'mcp-ai-wpoos' ) );
+				$this->redirect_clean();
+			}
+
+			if ( $this->service->is_connected() ) {
+				$this->set_flash( 'success', __( 'NV oOS Cloud is already connected.', 'mcp-ai-wpoos' ) );
+				$this->redirect_clean();
+			}
+
+			$controller = new WP_MCP_AI_REST_NV_Cloud_Controller( $this->service );
+			$result     = $controller->finish_connect( $session_id );
+
+			if ( is_wp_error( $result ) ) {
+				$this->set_flash( 'error', $result->get_error_message() );
+			} else {
+				$this->set_flash( 'success', __( 'NV oOS Cloud is connected. Your wallet is ready.', 'mcp-ai-wpoos' ) );
+			}
+
+			$this->redirect_clean();
+		}
+
+		/**
+		 * Redirect back to the clean screen URL (drop session + nonce params).
+		 */
+		protected function redirect_clean() {
+			$current = isset( $_SERVER['REQUEST_URI'] )
+				? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) )
+				: self::page_url();
+			$target  = remove_query_arg( array( 'session_id', 'nvcloud', 'nvnonce', 'topup' ), $current );
+			wp_safe_redirect( $target );
+			exit;
+		}
+
+		/**
+		 * Store a one-shot admin notice for the current user.
+		 *
+		 * @param string $type    error|success|warning.
+		 * @param string $message Message text.
+		 */
+		protected function set_flash( $type, $message ) {
+			set_transient(
+				'wp_mcp_ai_nv_cloud_notice_' . get_current_user_id(),
+				array(
+					'type'    => in_array( $type, array( 'error', 'success', 'warning' ), true ) ? $type : 'info',
+					'message' => (string) $message,
+				),
+				60
+			);
+		}
+
+		/**
+		 * Render and clear the one-shot admin notice.
+		 */
+		protected function render_flash_notice() {
+			$key    = 'wp_mcp_ai_nv_cloud_notice_' . get_current_user_id();
+			$notice = get_transient( $key );
+			if ( ! is_array( $notice ) || empty( $notice['message'] ) ) {
+				return;
+			}
+			delete_transient( $key );
+			printf(
+				'<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>',
+				esc_attr( (string) $notice['type'] ),
+				esc_html( (string) $notice['message'] )
 			);
 		}
 

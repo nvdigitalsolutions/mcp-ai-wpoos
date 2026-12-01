@@ -297,6 +297,33 @@ class NVOOS_SaaS_Controller_Cloudflare_Client {
 	}
 
 	/**
+	 * GET /accounts/{account_id}/workers/scripts/{name}/settings
+	 *
+	 * Returns the deployed Worker's binding list. The Apply engine uses it to
+	 * carry forward the plain-text vars that are not part of the deployment
+	 * config; without that, a code upload (which replaces the binding set)
+	 * silently drops WORKER_VERSION, currency, fee and markup values.
+	 *
+	 * @since 0.3.1
+	 *
+	 * @param string $name Worker script name.
+	 * @return array|WP_Error Decoded `result` (contains `bindings`).
+	 */
+	public function get_worker_settings( $name ) {
+		$slug = (string) $name;
+		if ( '' === $slug ) {
+			return new WP_Error(
+				'missing_worker_name',
+				__( 'A non-empty Worker script name is required.', 'nvoos-saas-controller' )
+			);
+		}
+
+		return $this->get(
+			'/accounts/' . rawurlencode( $this->account_id ) . '/workers/scripts/' . rawurlencode( $slug ) . '/settings'
+		);
+	}
+
+	/**
 	 * GET /accounts/{account_id}/workers/scripts/{name}
 	 *
 	 * Fetches the deployed Worker script body and the Cloudflare-supplied
@@ -480,7 +507,7 @@ class NVOOS_SaaS_Controller_Cloudflare_Client {
 			if ( ! is_array( $row ) ) {
 				continue;
 			}
-			$id   = isset( $row['id'] ) ? (string) $row['id'] : '';
+			$id = isset( $row['id'] ) ? (string) $row['id'] : '';
 			// The AI Gateway list endpoint returns the operator-chosen slug as
 			// `id` and has no `slug`/`name` field at all, so without the `id`
 			// fallback every gateway was dropped and Plan always proposed a
