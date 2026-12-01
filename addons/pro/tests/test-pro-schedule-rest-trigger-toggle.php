@@ -394,11 +394,21 @@ class Test_Pro_Schedule_REST_Trigger_Toggle extends WP_UnitTestCase {
 		$history = get_option( WP_MCP_AI_Pro_Schedule_Manager::HISTORY_OPTION, array() );
 		$last    = count( $history[ $schedule_id ] ) - 1;
 
-		$history[ $schedule_id ][ $last ]['start_time'] = time() - ( WP_MCP_AI_Pro_Schedule_Manager::RUN_STALE_AFTER + 60 );
+		$stale_at = time() - ( WP_MCP_AI_Pro_Schedule_Manager::RUN_STALE_AFTER + 60 );
+
+		$history[ $schedule_id ][ $last ]['start_time'] = $stale_at;
+
+		// Leases are evaluated before `start_time`, so the lease has to move with
+		// the clock; otherwise the queued run's pending lease still looks live no
+		// matter how old the record is.
+		if ( isset( $history[ $schedule_id ][ $last ]['lease_until'] ) ) {
+			$history[ $schedule_id ][ $last ]['lease_until'] = $stale_at;
+		}
+
 		update_option( WP_MCP_AI_Pro_Schedule_Manager::HISTORY_OPTION, $history );
 
 		// load_history() caches for 60 s; drop the entry so the reaper sees the
-		// back-dated timestamp rather than the fresh one it cached.
+		// back-dated timestamps rather than the fresh ones it cached.
 		if ( class_exists( 'WP_MCP_AI_Cache_Helper' ) ) {
 			WP_MCP_AI_Cache_Helper::delete( 'pro_schedule_history' );
 		}
