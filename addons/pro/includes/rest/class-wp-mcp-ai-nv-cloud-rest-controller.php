@@ -122,7 +122,9 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 						'amount_usd' => array(
 							'required'          => true,
 							'type'              => 'number',
-							'sanitize_callback' => 'floatval',
+							'sanitize_callback' => static function ( $value ) {
+								return (float) $value;
+							},
 						),
 					),
 				)
@@ -299,8 +301,8 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 				array(
 					'amount_usd'    => $amount,
 					'processor_fee' => $processor_fee,
-					'return_url'    => function_exists( 'admin_url' ) ? admin_url( 'admin.php?page=wp-mcp-ai-nv-cloud&topup=success' ) : '',
-					'cancel_url'    => function_exists( 'admin_url' ) ? admin_url( 'admin.php?page=wp-mcp-ai-nv-cloud&topup=cancel' ) : '',
+					'return_url'    => $this->admin_page_url( array( 'topup' => 'success' ) ),
+					'cancel_url'    => $this->admin_page_url( array( 'topup' => 'cancel' ) ),
 					'site_url'      => function_exists( 'home_url' ) ? esc_url_raw( home_url( '/' ) ) : '',
 				)
 			);
@@ -316,6 +318,21 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 					'processor_fee' => $processor_fee,
 				)
 			);
+		}
+
+		/**
+		 * Build an admin URL for the NV oOS Cloud screen.
+		 *
+		 * @param array $args Extra query args.
+		 * @return string
+		 */
+		protected function admin_page_url( array $args = array() ) {
+			if ( class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
+				return WP_MCP_AI_NV_Cloud_Settings_Page::page_url( $args );
+			}
+			$args = array_merge( array( 'page' => 'wp-mcp-ai-nv-cloud' ), $args );
+			$path = add_query_arg( $args, 'admin.php' );
+			return function_exists( 'admin_url' ) ? admin_url( $path ) : '';
 		}
 
 		/**

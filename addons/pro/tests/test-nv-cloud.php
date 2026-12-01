@@ -439,6 +439,34 @@ class Test_WP_MCP_AI_NV_Cloud extends WP_UnitTestCase {
 		$this->assertSame( 'wp_mcp_ai_nv_cloud_topup_too_small', $response->get_error_code() );
 	}
 
+	/**
+	 * The top-up route must survive REST parameter sanitisation.
+	 *
+	 * WordPress calls a sanitize_callback with ( $value, $request, $param ).
+	 * Using the internal floatval() directly raised ArgumentCountError on
+	 * PHP 8 and surfaced as a "critical error" page in the admin.
+	 */
+	public function test_rest_topup_url_sanitises_amount_without_fatal() {
+		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $user_id );
+
+		$controller = new WP_MCP_AI_REST_NV_Cloud_Controller();
+		$server     = rest_get_server();
+		if ( ! isset( $server->get_routes()['/mcp-ai-pro/v1/cloud/topup-url'] ) ) {
+			$controller->register_routes();
+		}
+
+		$request = new WP_REST_Request( 'POST', '/mcp-ai-pro/v1/cloud/topup-url' );
+		$request->set_header( 'content-type', 'application/json' );
+		$request->set_body( wp_json_encode( array( 'amount_usd' => 25 ) ) );
+
+		$response = rest_do_request( $request );
+		$data     = $response->get_data();
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'wp_mcp_ai_nv_cloud_not_connected', $data['code'] );
+	}
+
 	/** Test rest permission check requires manage options.
 	 */
 	public function test_rest_permission_check_requires_manage_options() {

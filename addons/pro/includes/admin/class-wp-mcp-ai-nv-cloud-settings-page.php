@@ -85,7 +85,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 		 * Register the submenu page.
 		 */
 		public function add_menu() {
-			$parent = $this->resolve_parent_slug();
+			$parent = self::resolve_parent_slug();
 
 			add_submenu_page(
 				$parent,
@@ -103,7 +103,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 		 *
 		 * @return string
 		 */
-		protected function resolve_parent_slug() {
+		public static function resolve_parent_slug() {
 			global $admin_page_hooks;
 			if ( is_array( $admin_page_hooks ) ) {
 				foreach ( array( 'wp-mcp-ai', 'mcp-ai-wpoos', 'mcp-ai' ) as $candidate ) {
@@ -113,6 +113,22 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 				}
 			}
 			return 'options-general.php';
+		}
+
+		/**
+		 * Build an admin URL for this screen.
+		 *
+		 * The page lives under the NV oOS top-level menu when that menu exists
+		 * and falls back to Settings otherwise, so the parent must be resolved
+		 * rather than hard-coded.
+		 *
+		 * @param array $args Optional extra query args.
+		 * @return string
+		 */
+		public static function page_url( array $args = array() ) {
+			$args = array_merge( array( 'page' => self::MENU_SLUG ), $args );
+			$path = add_query_arg( $args, self::resolve_parent_slug() );
+			return function_exists( 'admin_url' ) ? admin_url( $path ) : $path;
 		}
 
 		/**
@@ -394,7 +410,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 				add_query_arg(
 					array(
 						'site_url'   => function_exists( 'home_url' ) ? home_url( '/' ) : '',
-						'return_url' => function_exists( 'admin_url' ) ? admin_url( 'admin.php?page=' . self::MENU_SLUG ) : '',
+						'return_url' => function_exists( 'admin_url' ) ? self::page_url() : '',
 					),
 					$root . '/connect'
 				)
@@ -429,7 +445,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 						)
 					);
 					?>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::MENU_SLUG ) ); ?>">
+					<a href="<?php echo esc_url( self::page_url() ); ?>">
 						<?php esc_html_e( 'Manage NV oOS Cloud', 'mcp-ai-wpoos' ); ?>
 					</a>
 				</p>
