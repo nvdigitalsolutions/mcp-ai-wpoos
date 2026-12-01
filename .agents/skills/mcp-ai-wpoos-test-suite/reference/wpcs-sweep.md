@@ -17,6 +17,46 @@ Applies to any tree-wide phpcs cleanup gated by the budget ratchet.
   local error count. Leave warnings alone unless the change genuinely moved
   them — raising a committed budget to absorb drift is against the policy.
 
+### When it reports `Budget is stale`
+
+The failure names the scope whose improvement outran `tolerance` (25):
+
+```
+❌ Budget is stale — findings dropped by more than 25 without being recorded:
+   - addons-other errors: 133 (budget 184)
+```
+
+Record **only the stale scope**. `--update` rewrites every scope and refuses
+while any scope is over budget; adding `--allow-increase` then ratchets the
+unrelated noise-level scopes *up*, which the "budgets only shrink" policy
+forbids. The precedent is `8a42df22c4` ("Record the plugins scope improvement"):
+both metrics of the named scope move, `measured_at` moves, `measured_on` gains
+the numbers and the cause, and every other scope is left alone because its
+delta is inside `noise`.
+
+1. **Attribute the drop before recording it** — find the commits that changed
+   the scope since the last measurement:
+
+   ```sh
+   git log --oneline <last-measured-sha>..HEAD -- addons/
+   ```
+
+   A drop nobody can attribute is a measurement error, not an improvement.
+2. **Put the budget commit on the branch that caused the drop.** In a stack
+   that is the parent PR, even when CI surfaced the failure on the child;
+   otherwise the parent stays red and the child cannot land.
+3. **Take the number from CI when the local scan cannot finish.** The job
+   (`php-linting.yml` → `Run the tree-wide WPCS budget check`, PHP 8.2,
+   40-minute timeout) is authoritative; two runs must agree (`133/767` did).
+   Recording a Windows/PHP-8.4 count that CI has never produced turns a green
+   gate red on the next push.
+4. **Record both metrics of the stale scope**, not just the one named in the
+   failure line — the CI table shows the pair (`133 / 767`).
+
+The gate deliberately runs **before** `tj-actions/changed-files`, which has
+wedged `in_progress` for hours; a check placed after it is decorative because a
+pending check does not fail a PR.
+
 ## 1. Measure, then do arithmetic
 
 ```bash
@@ -171,7 +211,9 @@ Behaviour that surprises people:
 
 ## 6. Platform notes (Windows / MSYS)
 
-- `git show origin/branch:path` is path-mangled (the colon becomes `;`). Use
+- `git show origin/branch:path` is path-mangled (the colon becomes `;`).
+  Prefix `MSYS_NO_PATHCONV=1`
+  (`MSYS_NO_PATHCONV=1 git show origin/branch:path`), or use
   `git grep -n '<pat>' origin/branch -- path`.
 - `/tmp` is not writable by native Windows PHP — keep helper scripts
   repo-local and delete them before committing.

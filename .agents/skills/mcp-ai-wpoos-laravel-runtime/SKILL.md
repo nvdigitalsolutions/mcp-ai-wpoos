@@ -1010,10 +1010,24 @@ the surface writes `gemini_base_url` (same shape for `lm_studio_*`, `nvidia_nim_
 `ollama_*`), so four base URLs silently never applied and three overrides
 (Hugging Face, Baseten, Crawl4AI) were unreachable.
 
-- **`bin/check-endpoint-wiring.php` is the gate** — 52 checks, both directions,
-  wired into `composer run ci:all` (`quality:endpoint-wiring`) and the
-  `laravel-app` workflow. It fails 2 checks against the pre-fix mapping, so it is
-  not vacuous.
+- **`bin/check-endpoint-wiring.php` is the gate** — 55 checks as of the Cloud
+  provider (the count moves with the catalogue), both directions, wired into
+  `composer run ci:all` (`quality:endpoint-wiring`) and the `laravel-app`
+  workflow. It fails 2 checks against the pre-fix mapping, so it is not vacuous.
+- **A new provider needs the entry in all three adapter maps.** The gate parses
+  each adapter's `$urlMap` and holds every provider section's single endpoint
+  field to all of them: `lib/laravel-adapter`, `lib/wordpress-adapter` and
+  `lib/craft-adapter`. Updating only Laravel passes its row and fails
+  WordPress/Craft with `No '<slug>' entry in the adapter map`; CI reports it
+  inside `App suite (SQLite)`. Entries must be literal `'slug' => 'key'` pairs
+  before `$legacyMap`/`$optionKey` — the gate reads source, so a computed entry
+  is invisible to it.
+- **The workflow's path filter is narrower than the gate.** `laravel-app.yml`
+  triggers on `lib/core/**` and `lib/laravel-adapter/**` only, not
+  `lib/wordpress-adapter/**` or `lib/craft-adapter/**`, and no workflow runs
+  `composer ci:all`. An adapter-only fix therefore schedules no wiring check:
+  run `php bin/check-endpoint-wiring.php` locally and keep the fix on a branch
+  that also touches `lib/core`, or extend the workflow paths.
 - Keep a `$legacyMap` fallback when renaming a storage key: rows written under the
   old name stay readable, and the surface key wins when both exist.
 - **`writableFor()` is the write authority**, not the form. A tenant posting an
@@ -1301,10 +1315,12 @@ Catalogue section `providers__nvcloud` (tab `providers`): `nvcloud_api_key`
 (connect token, sensitive), `nvcloud_site_url` (defaults to `APP_URL`),
 `nvcloud_model` (`options_source: model_catalog:openrouter`), and
 `nvcloud_base_url`. `nvcloud` is also an option in `default_provider`.
-`SettingsStore` maps `nvcloud_api_key` and `nvcloud_base_url`; the env
-fallback is `NVCLOUD_API_KEY`. The four coverage rows are `enforced` — keep
-`resources/settings/coverage.json` in step with the catalogue or
-`AdminSettingsCoverageTest` fails.
+`SettingsStore` maps `nvcloud_api_key` and `nvcloud_base_url` in **all three**
+adapters (`lib/laravel-adapter`, `lib/wordpress-adapter`, `lib/craft-adapter`);
+missing the WordPress/Craft entry is caught by `bin/check-endpoint-wiring.php`
+(§16). The env fallback is `NVCLOUD_API_KEY`. The four coverage rows are
+`enforced` — keep `resources/settings/coverage.json` in step with the catalogue
+or `AdminSettingsCoverageTest` fails.
 
 Provider tests:
 
