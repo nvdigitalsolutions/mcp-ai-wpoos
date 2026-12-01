@@ -1046,7 +1046,7 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 				'message' => $metadata->get_error_message(),
 			);
 		}
-		$result   = $this->client->upload_worker_script( $name, $dist, $metadata );
+		$result = $this->client->upload_worker_script( $name, $dist, $metadata );
 		if ( is_wp_error( $result ) ) {
 			return array(
 				'kind'    => 'worker',
@@ -1205,6 +1205,17 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 			);
 		}
 
+		// Preserve every plain-text var the deployed Worker already carries.
+		// The upload replaces the whole binding set, and these vars
+		// (WORKER_VERSION, currency, fee and markup values, platform origin)
+		// are not part of the deployment config — without this, a code-only
+		// Apply silently drops them.
+		$inherited = $this->inherit_plain_text_bindings( $config );
+		if ( is_wp_error( $inherited ) ) {
+			return $inherited;
+		}
+		$bindings = array_merge( $bindings, $inherited );
+
 		$compat_date = (string) apply_filters(
 			'nvoos_saas_controller_worker_compatibility_date',
 			self::DEFAULT_COMPATIBILITY_DATE
@@ -1247,6 +1258,73 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 		 * @param array $config   Deployment config.
 		 */
 		return (array) apply_filters( 'nvoos_saas_controller_worker_upload_metadata', $metadata, $config );
+	}
+
+	/**
+	 * Carry forward plain-text bindings from the deployed Worker.
+	 *
+	 * Returns an empty list when the Worker does not exist yet (first deploy)
+	 * and fails closed on any other settings error, so an Apply can never
+	 * silently strip the Worker's environment.
+	 *
+	 * @since 0.3.1
+	 *
+	 * @param array $config Deployment config.
+	 * @return array|WP_Error
+	 */
+	protected function inherit_plain_text_bindings( array $config ) {
+		$worker = isset( $config['worker_name'] ) ? (string) $config['worker_name'] : '';
+		if ( '' === $worker || ! is_object( $this->client ) || ! method_exists( $this->client, 'get_worker_settings' ) ) {
+			return array();
+		}
+
+		$settings = $this->client->get_worker_settings( $worker );
+		if ( is_wp_error( $settings ) ) {
+			$code   = (string) $settings->get_error_code();
+			$data   = $settings->get_error_data();
+			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 0;
+			if ( 404 === $status || 'cloudflare_http_404' === $code ) {
+				return array();
+			}
+			return new WP_Error(
+				'worker_settings_unresolved',
+				sprintf(
+					/* translators: %s: upstream error message. */
+					__( 'Could not read the deployed Worker settings; refusing to upload without preserving its environment variables: %s', 'nvoos-saas-controller' ),
+					$settings->get_error_message()
+				)
+			);
+		}
+
+		$existing = isset( $settings['bindings'] ) && is_array( $settings['bindings'] ) ? $settings['bindings'] : array();
+		$out      = array();
+		$seen     = array();
+
+		// AI_GATEWAY_SLUG is owned by the deployment config. Only treat it as
+		// "already present" when the config actually supplied it — otherwise a
+		// config that clears the slug would silently keep the stale binding.
+		if ( ! empty( $config['ai_gateway_slug'] ) ) {
+			$seen['AI_GATEWAY_SLUG'] = true;
+		}
+		foreach ( $existing as $binding ) {
+			if ( ! is_array( $binding ) || empty( $binding['type'] ) || empty( $binding['name'] ) ) {
+				continue;
+			}
+			if ( 'plain_text' !== $binding['type'] ) {
+				continue;
+			}
+			$name = (string) $binding['name'];
+			if ( isset( $seen[ $name ] ) ) {
+				continue;
+			}
+			$seen[ $name ] = true;
+			$out[]         = array(
+				'type' => 'plain_text',
+				'name' => $name,
+				'text' => isset( $binding['text'] ) ? (string) $binding['text'] : '',
+			);
+		}
+		return $out;
 	}
 
 	/**
@@ -1770,7 +1848,7 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 	 */
 	protected static function generate_token() {
 		$bytes  = function_exists( 'random_bytes' ) ? random_bytes( 32 ) : openssl_random_pseudo_bytes( 32 );
-		$base64 = rtrim( strtr( base64_encode( $bytes ), '+/', '-_' ), '=' );
+		$base64 = rtrim( strtr( base64_encode( $bytes ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encoding random bytes into a URL-safe token, not obfuscating code.
 		return $base64;
 	}
 

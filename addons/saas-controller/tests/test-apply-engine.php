@@ -71,10 +71,32 @@ class NVOOS_SaaS_Stub_Mutating_Client extends NVOOS_SaaS_Controller_Cloudflare_M
 	public $next_worker = null;
 
 	/**
+	 * Canned next Worker-settings response.
+	 *
+	 * @var array|WP_Error|null
+	 */
+	public $next_worker_settings = null;
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {
 		/* no super */ } // phpcs:ignore Generic.Classes.OpeningBraceSameLine
+
+	/**
+	 * Fetch deployed Worker settings (canned).
+	 *
+	 * Does not record a call: existing tests index the upload as calls[0].
+	 *
+	 * @param string $name Worker name.
+	 * @return array|WP_Error
+	 */
+	public function get_worker_settings( $name ) {
+		if ( null === $this->next_worker_settings ) {
+			return array( 'bindings' => array() );
+		}
+		return $this->next_worker_settings;
+	}
 
 	/**
 	 * Create a D1 database (records call and returns canned result).
@@ -652,6 +674,111 @@ class Test_NVOOS_SaaS_Controller_Apply_Engine extends WP_UnitTestCase {
 		$this->assertSame( 'd1-uuid-0001', $by_name['DB']['id'] );
 		$this->assertArrayNotHasKey( 'database_name', $by_name['DB'] );
 		$this->assertSame( 'kv-id-0002', $by_name['CACHE']['namespace_id'] );
+	}
+
+	/**
+	 * A code-only Apply must carry the deployed Worker's plain-text vars
+	 * forward, because the upload replaces the whole binding set.
+	 *
+	 * @return void
+	 */
+	public function test_apply_worker_metadata_inherits_plain_text_bindings() {
+		$cfg = NVOOS_SaaS_Controller_Deployment_Config::instance();
+		$cfg->set(
+			array(
+				'worker_name'     => 'mcp-oos-worker',
+				'd1_databases'    => array(
+					array(
+						'name'    => 'mcp-oos',
+						'binding' => 'DB',
+					),
+				),
+				'ai_gateway_slug' => 'mcp-router',
+			)
+		);
+
+		$stub                       = new NVOOS_SaaS_Stub_Mutating_Client();
+		$stub->next_worker_settings = array(
+			'bindings' => array(
+				array(
+					'type' => 'plain_text',
+					'name' => 'WORKER_VERSION',
+					'text' => '1.1.0',
+				),
+				array(
+					'type' => 'plain_text',
+					'name' => 'PLATFORM_ORIGIN',
+					'text' => 'https://console.nvoos.cloud',
+				),
+				array(
+					'type' => 'plain_text',
+					'name' => 'AI_GATEWAY_SLUG',
+					'text' => 'stale-slug',
+				),
+				array(
+					'type' => 'secret_text',
+					'name' => 'OPENROUTER_API_KEY',
+				),
+				array(
+					'type' => 'd1',
+					'name' => 'DB',
+					'id'   => 'stale-d1',
+				),
+			),
+		);
+
+		$engine = new NVOOS_SaaS_Controller_Apply_Engine( $stub );
+		$engine->set_binding_resolver(
+			function () {
+				return array(
+					'd1' => array( 'mcp-oos' => 'd1-uuid-0001' ),
+					'kv' => array(),
+				);
+			}
+		);
+		$engine->apply(
+			array(
+				'creates' => array(
+					array(
+						'kind' => 'worker',
+						'name' => 'mcp-oos-worker',
+					),
+				),
+				'updates' => array(),
+				'noops'   => array(),
+				'orphans' => array(),
+				'errors'  => array(),
+				'summary' => array(
+					'creates' => 1,
+					'updates' => 0,
+					'noops'   => 0,
+					'orphans' => 0,
+					'errors'  => 0,
+				),
+			)
+		);
+
+		$cfg->clear();
+
+		$this->assertCount( 1, $stub->calls );
+		$bindings = $stub->calls[0][3]['bindings'];
+		$by_name  = array();
+		foreach ( $bindings as $binding ) {
+			if ( isset( $binding['name'] ) ) {
+				$by_name[ $binding['name'] ][] = $binding;
+			}
+		}
+
+		$this->assertArrayHasKey( 'WORKER_VERSION', $by_name );
+		$this->assertSame( '1.1.0', $by_name['WORKER_VERSION'][0]['text'] );
+		$this->assertSame( 'https://console.nvoos.cloud', $by_name['PLATFORM_ORIGIN'][0]['text'] );
+
+		// The config owns AI_GATEWAY_SLUG; the live value must not win or duplicate.
+		$this->assertCount( 1, $by_name['AI_GATEWAY_SLUG'] );
+		$this->assertSame( 'mcp-router', $by_name['AI_GATEWAY_SLUG'][0]['text'] );
+
+		// Secrets survive an upload on their own and must not be re-sent as plain text.
+		$this->assertArrayNotHasKey( 'OPENROUTER_API_KEY', $by_name );
 	}
 
 	/**
