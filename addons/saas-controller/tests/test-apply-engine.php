@@ -223,7 +223,10 @@ class NVOOS_SaaS_Stub_Mutating_Client extends NVOOS_SaaS_Controller_Cloudflare_M
 	public function put_worker_secret( $script_name, $secret_name, $value ) {
 		$this->calls[] = array( 'secret', $script_name, $secret_name, $value );
 		return null === $this->next_secret
-			? array( 'name' => $secret_name, 'type' => 'secret_text' )
+			? array(
+				'name' => $secret_name,
+				'type' => 'secret_text',
+			)
 			: $this->next_secret;
 	}
 
@@ -237,7 +240,12 @@ class NVOOS_SaaS_Stub_Mutating_Client extends NVOOS_SaaS_Controller_Cloudflare_M
 	public function execute_d1_sql( $database_id, $sql ) {
 		$this->calls[] = array( 'd1_sql', $database_id, $sql );
 		return null === $this->next_d1_sql
-			? array( array( 'meta' => array( 'changed_db' => true ), 'success' => true ) )
+			? array(
+				array(
+					'meta'    => array( 'changed_db' => true ),
+					'success' => true,
+				),
+			)
 			: $this->next_d1_sql;
 	}
 }
@@ -522,16 +530,10 @@ class Test_NVOOS_SaaS_Controller_Apply_Engine extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_apply_records_error_when_worker_dist_missing() {
-		// Wipe the placeholder dist created in setUp to simulate a fresh
-		// install that has not yet run `npm run build:worker`.
-		$this->cleanup_worker_dist();
-		$this->created_dist = false;
-		if ( file_exists( $this->worker_dist_path() ) ) {
-			unlink( $this->worker_dist_path() );
-		}
-		// Override the dist-path filter to a guaranteed-missing path so we
-		// don't depend on the addon already shipping (or not shipping) a
-		// real `worker/dist/index.js`.
+		// Override the dist-path filter to a guaranteed-missing path. Using
+		// the filter instead of deleting the bundle keeps the test independent
+		// of whether the addon ships a real `worker/dist/index.js`, and never
+		// destroys a tracked build artifact.
 		$override = function () {
 			return 'worker/dist/__missing-on-purpose__.js';
 		};
@@ -597,6 +599,14 @@ class Test_NVOOS_SaaS_Controller_Apply_Engine extends WP_UnitTestCase {
 
 		$stub   = new NVOOS_SaaS_Stub_Mutating_Client();
 		$engine = new NVOOS_SaaS_Controller_Apply_Engine( $stub );
+		$engine->set_binding_resolver(
+			function () {
+				return array(
+					'd1' => array( 'mcp-oos' => 'd1-uuid-0001' ),
+					'kv' => array( 'cache' => 'kv-id-0002' ),
+				);
+			}
+		);
 		$engine->apply(
 			array(
 				'creates' => array(
@@ -631,6 +641,124 @@ class Test_NVOOS_SaaS_Controller_Apply_Engine extends WP_UnitTestCase {
 		$this->assertContains( 'plain_text', $types );
 		$this->assertArrayHasKey( 'compatibility_flags', $call_meta );
 		$this->assertContains( 'nodejs_compat', $call_meta['compatibility_flags'] );
+
+		// The upload API needs live identifiers, not the config's names.
+		$by_name = array();
+		foreach ( $bindings as $binding ) {
+			if ( isset( $binding['name'] ) ) {
+				$by_name[ $binding['name'] ] = $binding;
+			}
+		}
+		$this->assertSame( 'd1-uuid-0001', $by_name['DB']['id'] );
+		$this->assertArrayNotHasKey( 'database_name', $by_name['DB'] );
+		$this->assertSame( 'kv-id-0002', $by_name['CACHE']['namespace_id'] );
+	}
+
+	/**
+	 * An unresolved D1 name must abort the upload, not produce a Worker bound
+	 * to a non-existent database.
+	 *
+	 * @return void
+	 */
+	public function test_apply_worker_metadata_refuses_unresolved_d1_binding() {
+		$cfg = NVOOS_SaaS_Controller_Deployment_Config::instance();
+		$cfg->set(
+			array(
+				'worker_name'  => 'mcp-oos-worker',
+				'd1_databases' => array(
+					array(
+						'name'    => 'mcp-oos',
+						'binding' => 'DB',
+					),
+				),
+			)
+		);
+
+		$stub   = new NVOOS_SaaS_Stub_Mutating_Client();
+		$engine = new NVOOS_SaaS_Controller_Apply_Engine( $stub );
+		$engine->set_binding_resolver(
+			function () {
+				return array(
+					'd1' => array(),
+					'kv' => array(),
+				);
+			}
+		);
+		$result = $engine->apply(
+			array(
+				'creates' => array(
+					array(
+						'kind' => 'worker',
+						'name' => 'mcp-oos-worker',
+					),
+				),
+				'updates' => array(),
+				'noops'   => array(),
+				'orphans' => array(),
+				'errors'  => array(),
+			)
+		);
+
+		$cfg->clear();
+
+		$this->assertCount( 0, $stub->calls, 'No upload should be attempted with an unbound D1 database.' );
+		$rows = isset( $result['results'] ) ? $result['results'] : array();
+		$this->assertNotEmpty( $rows );
+		$this->assertSame( 'error', $rows[0]['status'] );
+		$this->assertStringContainsString( 'mcp-oos', $rows[0]['message'] );
+	}
+
+	/**
+	 * An unresolved KV title must abort the upload as well.
+	 *
+	 * @return void
+	 */
+	public function test_apply_worker_metadata_refuses_unresolved_kv_binding() {
+		$cfg = NVOOS_SaaS_Controller_Deployment_Config::instance();
+		$cfg->set(
+			array(
+				'worker_name'   => 'mcp-oos-worker',
+				'kv_namespaces' => array(
+					array(
+						'title'   => 'cache',
+						'binding' => 'CACHE',
+					),
+				),
+			)
+		);
+
+		$stub   = new NVOOS_SaaS_Stub_Mutating_Client();
+		$engine = new NVOOS_SaaS_Controller_Apply_Engine( $stub );
+		$engine->set_binding_resolver(
+			function () {
+				return array(
+					'd1' => array(),
+					'kv' => array(),
+				);
+			}
+		);
+		$result = $engine->apply(
+			array(
+				'creates' => array(
+					array(
+						'kind' => 'worker',
+						'name' => 'mcp-oos-worker',
+					),
+				),
+				'updates' => array(),
+				'noops'   => array(),
+				'orphans' => array(),
+				'errors'  => array(),
+			)
+		);
+
+		$cfg->clear();
+
+		$this->assertCount( 0, $stub->calls, 'No upload should be attempted with an unbound KV namespace.' );
+		$rows = isset( $result['results'] ) ? $result['results'] : array();
+		$this->assertNotEmpty( $rows );
+		$this->assertSame( 'error', $rows[0]['status'] );
+		$this->assertStringContainsString( 'cache', $rows[0]['message'] );
 	}
 
 	/**
@@ -1022,7 +1150,7 @@ class Test_NVOOS_SaaS_Controller_Apply_Engine extends WP_UnitTestCase {
 	}
 
 	/**
-	 * worker_secret rows resolve the credential store at run time.
+	 * Resolves worker_secret rows from the credential store at run time.
 	 *
 	 * @return void
 	 */
@@ -1061,7 +1189,7 @@ class Test_NVOOS_SaaS_Controller_Apply_Engine extends WP_UnitTestCase {
 	}
 
 	/**
-	 * worker_secret rows skip when the source credential is empty.
+	 * Skips worker_secret rows when the source credential is empty.
 	 *
 	 * @return void
 	 */
@@ -1091,7 +1219,7 @@ class Test_NVOOS_SaaS_Controller_Apply_Engine extends WP_UnitTestCase {
 	}
 
 	/**
-	 * d1_schema rows execute the normalised schema.sql batch.
+	 * Executes the normalised schema.sql batch for d1_schema rows.
 	 *
 	 * @return void
 	 */

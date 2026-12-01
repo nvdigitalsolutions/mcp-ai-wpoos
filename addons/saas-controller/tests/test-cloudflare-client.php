@@ -256,7 +256,7 @@ class Test_NVOOS_SaaS_Controller_Cloudflare_Client extends WP_UnitTestCase {
 	}
 
 	/**
-	 * list_worker_secrets returns name/type pairs only.
+	 * Returns name/type pairs only from list_worker_secrets.
 	 *
 	 * @return void
 	 */
@@ -277,15 +277,21 @@ class Test_NVOOS_SaaS_Controller_Cloudflare_Client extends WP_UnitTestCase {
 		$result = $client->list_worker_secrets( 'my-worker' );
 		$this->assertSame(
 			array(
-				array( 'name' => 'OPENROUTER_API_KEY', 'type' => 'secret_text' ),
-				array( 'name' => 'STRIPE_SECRET_KEY', 'type' => 'secret_text' ),
+				array(
+					'name' => 'OPENROUTER_API_KEY',
+					'type' => 'secret_text',
+				),
+				array(
+					'name' => 'STRIPE_SECRET_KEY',
+					'type' => 'secret_text',
+				),
 			),
 			$result
 		);
 	}
 
 	/**
-	 * query_d1 passes the SQL through the query string and returns the result.
+	 * POSTs the SQL and returns normalised rows from query_d1.
 	 *
 	 * @return void
 	 */
@@ -294,18 +300,106 @@ class Test_NVOOS_SaaS_Controller_Cloudflare_Client extends WP_UnitTestCase {
 			array(
 				array(
 					'meta'    => array(),
+					'results' => array( array( 'c' => 1 ) ),
+					'success' => true,
+				),
+			)
+		);
+		$client = new NVOOS_SaaS_Controller_Cloudflare_Client( 'acct-123', 'tok-123' );
+		$result = $client->query_d1( 'db-123', 'SELECT COUNT(*) AS c FROM sqlite_master' );
+
+		$this->assertIsArray( $result );
+		$this->assertSame( 1, (int) $result[0]['c'] );
+
+		// Cloudflare answers 405 to GET on this endpoint, so the client must POST
+		// and carry the SQL in the body rather than the query string.
+		$this->assertSame( 'POST', $this->captured[0]['args']['method'] );
+		$this->assertStringNotContainsString( 'sql=', $this->captured[0]['url'] );
+		$this->assertStringContainsString( 'sqlite_master', $this->captured[0]['args']['body'] );
+	}
+
+	/**
+	 * The legacy `{ columns, rows }` envelope is still accepted.
+	 *
+	 * @return void
+	 */
+	public function test_query_d1_normalises_legacy_rows_envelope() {
+		$this->canned['/d1/database/db-123/query'] = $this->ok(
+			array(
+				array(
+					'meta'    => array(),
 					'results' => array(
 						'columns' => array( 'c' ),
-						'rows'    => array( array( 1 ) ),
+						'rows'    => array( array( 2 ) ),
 					),
 					'success' => true,
 				),
 			)
 		);
 		$client = new NVOOS_SaaS_Controller_Cloudflare_Client( 'acct-123', 'tok-123' );
-		$result = $client->query_d1( 'db-123', "SELECT COUNT(*) AS c FROM sqlite_master" );
+		$result = $client->query_d1( 'db-123', 'SELECT 1' );
+
+		$this->assertSame( 2, (int) $result[0]['c'] );
+	}
+
+	/**
+	 * The AI Gateway list has no slug/name field, so `id` is the slug.
+	 *
+	 * @return void
+	 */
+	public function test_list_ai_gateways_falls_back_to_id() {
+		$this->canned['/ai-gateway/gateways'] = $this->ok(
+			array(
+				array(
+					'id'             => 'nvoos-cloud',
+					'internal_id'    => '5ee2695e-e10d-4eb4-8f78-86753df9fc2a',
+					'authentication' => true,
+				),
+			)
+		);
+		$client = new NVOOS_SaaS_Controller_Cloudflare_Client( 'acct-123', 'tok-123' );
+		$result = $client->list_ai_gateways();
+
 		$this->assertIsArray( $result );
-		$this->assertSame( 1, (int) $result[0]['results']['rows'][0][0] );
-		$this->assertStringContainsString( 'sqlite_master', $this->captured[0]['url'] );
+		$this->assertCount( 1, $result );
+		$this->assertSame( 'nvoos-cloud', $result[0]['slug'] );
+		$this->assertSame( 'nvoos-cloud', $result[0]['id'] );
+	}
+
+	/**
+	 * Module-worker scripts come back as multipart/form-data and must be
+	 * unwrapped before hashing, otherwise drift can never report "synced".
+	 *
+	 * @return void
+	 */
+	public function test_get_worker_script_unwraps_multipart_module() {
+		$module   = "export default { fetch() { return new Response('hi'); } };\n";
+		$boundary = 'nvoos-test-boundary';
+
+		$body = "--{$boundary}\r\n"
+			. "Content-Disposition: form-data; name=\"metadata\"\r\n"
+			. "Content-Type: application/json\r\n\r\n"
+			. '{"main_module":"index.js"}' . "\r\n"
+			. "--{$boundary}\r\n"
+			. "Content-Disposition: form-data; name=\"index.js\"\r\n"
+			. "Content-Type: application/javascript+module\r\n\r\n"
+			. $module . "\r\n"
+			. "--{$boundary}--\r\n";
+
+		$this->canned['/workers/scripts/multipart-worker'] = array(
+			'response' => array(
+				'code'    => 200,
+				'message' => 'OK',
+			),
+			'body'     => $body,
+			'headers'  => array( 'content-type' => 'multipart/form-data; boundary=' . $boundary ),
+		);
+
+		$client = new NVOOS_SaaS_Controller_Cloudflare_Client( 'acct-123', 'tok-123' );
+		$result = $client->get_worker_script( 'multipart-worker' );
+
+		$this->assertIsArray( $result );
+		$this->assertSame( $module, $result['body'] );
+		$this->assertSame( strlen( $module ), $result['size'] );
 	}
 }

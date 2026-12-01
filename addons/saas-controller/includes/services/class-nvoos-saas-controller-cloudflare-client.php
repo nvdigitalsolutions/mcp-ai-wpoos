@@ -240,7 +240,8 @@ class NVOOS_SaaS_Controller_Cloudflare_Client {
 	 *
 	 * @param string $database_id D1 database uuid.
 	 * @param string $sql         Single SQL statement (read-only).
-	 * @return array|WP_Error Cloudflare `result` array (list of statement objects).
+	 * @return array<int,array<string,mixed>>|WP_Error Rows as associative
+	 *                                                arrays, or WP_Error.
 	 */
 	public function query_d1( $database_id, $sql ) {
 		$uuid = (string) $database_id;
@@ -258,9 +259,41 @@ class NVOOS_SaaS_Controller_Cloudflare_Client {
 			);
 		}
 
-		return $this->get(
-			'/accounts/' . rawurlencode( $this->account_id ) . '/d1/database/' . rawurlencode( $uuid ) . '/query?sql=' . rawurlencode( $sql )
+		// Cloudflare only accepts POST on this endpoint; GET answers 405, which
+		// used to look like a probe failure and made every plan re-apply the D1
+		// schema. The SQL travels in the JSON body, not the query string.
+		$response = $this->post(
+			'/accounts/' . rawurlencode( $this->account_id ) . '/d1/database/' . rawurlencode( $uuid ) . '/query',
+			array( 'sql' => $sql )
 		);
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$statement = isset( $response[0] ) && is_array( $response[0] ) ? $response[0] : array();
+		$results   = isset( $statement['results'] ) ? $statement['results'] : array();
+
+		// Current shape: `results` is a list of row objects.
+		if ( isset( $results[0] ) && is_array( $results[0] ) ) {
+			return array_values( $results );
+		}
+
+		// Legacy/alternate shape: `results` is `{ columns, rows }` with tuple rows.
+		if ( is_array( $results ) && isset( $results['rows'] ) && is_array( $results['rows'] ) ) {
+			$columns = isset( $results['columns'] ) && is_array( $results['columns'] ) ? array_values( $results['columns'] ) : array();
+			$out     = array();
+			foreach ( $results['rows'] as $tuple ) {
+				$row = array();
+				foreach ( (array) $tuple as $index => $value ) {
+					$key         = isset( $columns[ $index ] ) ? (string) $columns[ $index ] : (string) $index;
+					$row[ $key ] = $value;
+				}
+				$out[] = $row;
+			}
+			return $out;
+		}
+
+		return array();
 	}
 
 	/**
@@ -353,12 +386,81 @@ class NVOOS_SaaS_Controller_Cloudflare_Client {
 		$etag        = (string) wp_remote_retrieve_header( $response, 'etag' );
 		$modified_on = (string) wp_remote_retrieve_header( $response, 'last-modified' );
 
+		// Module workers are returned inside a multipart/form-data envelope. Each
+		// response carries a freshly generated boundary, so hashing the envelope
+		// can never match the uploaded bundle — the drift detector compared the
+		// wrong bytes and always reported drift. Unwrap to the module source.
+		$body = $this->extract_worker_module_body(
+			$body,
+			(string) wp_remote_retrieve_header( $response, 'content-type' )
+		);
+
 		return array(
 			'body'        => $body,
 			'etag'        => trim( $etag, '"' ),
 			'modified_on' => $modified_on,
 			'size'        => strlen( $body ),
 		);
+	}
+
+	/**
+	 * Extract the module source from a multipart/form-data Worker response.
+	 *
+	 * `GET /workers/scripts/{name}` returns raw JavaScript for service-worker
+	 * syntax but a multipart envelope for module workers:
+	 *
+	 *     --<random boundary>
+	 *     Content-Disposition: form-data; name="index.js"
+	 *
+	 *     <module source>
+	 *     --<random boundary>--
+	 *
+	 * The boundary is random per request and the line break before it belongs to
+	 * the delimiter, not the part body, so both must be removed before the bytes
+	 * can be compared with `worker/dist/index.js`.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @param string $body         Raw response body.
+	 * @param string $content_type Response `Content-Type` header.
+	 * @return string Module source, or the original body when not multipart.
+	 */
+	protected function extract_worker_module_body( $body, $content_type ) {
+		$body = (string) $body;
+		if ( '' === $body || false === stripos( (string) $content_type, 'multipart/form-data' ) ) {
+			return $body;
+		}
+		if ( ! preg_match( '/boundary="?([^";]+)"?/i', (string) $content_type, $matches ) ) {
+			return $body;
+		}
+
+		$chunks = explode( '--' . $matches[1], $body );
+		foreach ( $chunks as $chunk ) {
+			$chunk = ltrim( $chunk, "\r\n" );
+			if ( '' === $chunk || 0 === strpos( $chunk, '--' ) ) {
+				continue;
+			}
+
+			$split = preg_split( "/\r?\n\r?\n/", $chunk, 2 );
+			if ( ! is_array( $split ) || count( $split ) < 2 ) {
+				continue;
+			}
+			// The `metadata` part is the JSON descriptor, not the script.
+			if ( false !== stripos( $split[0], 'name="metadata"' ) ) {
+				continue;
+			}
+
+			$payload = $split[1];
+			if ( "\r\n" === substr( $payload, -2 ) ) {
+				$payload = substr( $payload, 0, -2 );
+			} elseif ( "\n" === substr( $payload, -1 ) ) {
+				$payload = substr( $payload, 0, -1 );
+			}
+
+			return $payload;
+		}
+
+		return $body;
 	}
 
 	/**
@@ -379,7 +481,17 @@ class NVOOS_SaaS_Controller_Cloudflare_Client {
 				continue;
 			}
 			$id   = isset( $row['id'] ) ? (string) $row['id'] : '';
-			$slug = isset( $row['slug'] ) ? (string) $row['slug'] : ( isset( $row['name'] ) ? (string) $row['name'] : '' );
+			// The AI Gateway list endpoint returns the operator-chosen slug as
+			// `id` and has no `slug`/`name` field at all, so without the `id`
+			// fallback every gateway was dropped and Plan always proposed a
+			// create for a gateway that already existed.
+			$slug = '';
+			foreach ( array( 'slug', 'name', 'id' ) as $candidate ) {
+				if ( isset( $row[ $candidate ] ) && '' !== (string) $row[ $candidate ] ) {
+					$slug = (string) $row[ $candidate ];
+					break;
+				}
+			}
 			if ( '' !== $slug ) {
 				$out[] = array(
 					'id'   => $id,
@@ -388,6 +500,37 @@ class NVOOS_SaaS_Controller_Cloudflare_Client {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Issue a single POST request with a JSON body and return the Cloudflare
+	 * `result` array.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @param string $path API path (must start with `/`).
+	 * @param array  $body JSON-serialisable request body.
+	 * @return array|WP_Error
+	 */
+	protected function post( $path, array $body ) {
+		$started_us = microtime( true );
+		$response   = wp_remote_post(
+			self::BASE_URL . $path,
+			array(
+				'timeout'   => self::TIMEOUT,
+				'sslverify' => true,
+				'headers'   => array(
+					'Authorization' => 'Bearer ' . $this->api_token,
+					'Accept'        => 'application/json',
+					'Content-Type'  => 'application/json',
+				),
+				'body'      => wp_json_encode( $body ),
+			)
+		);
+
+		$result = $this->parse_response( $response, $path );
+		$this->maybe_record_audit( $path, $result, $started_us );
+		return $result;
 	}
 
 	/**

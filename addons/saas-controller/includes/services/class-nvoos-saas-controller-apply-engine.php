@@ -176,6 +176,31 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 	protected $openrouter;
 
 	/**
+	 * Optional override for live Worker binding-id resolution.
+	 *
+	 * @var callable|null
+	 */
+	protected $binding_resolver = null;
+
+	/**
+	 * Inject a binding-id resolver.
+	 *
+	 * The callable receives the deployment config and returns either
+	 * `array( 'd1' => array( name => uuid ), 'kv' => array( title => id ) )`
+	 * or a WP_Error. Used by tests, and available to hosts that need to
+	 * resolve identifiers from a different source than the credential store.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @param callable|null $resolver Resolver callable, or null to restore the
+	 *                                default credential-store lookup.
+	 * @return void
+	 */
+	public function set_binding_resolver( $resolver ) {
+		$this->binding_resolver = is_callable( $resolver ) ? $resolver : null;
+	}
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 0.1.0
@@ -1013,6 +1038,14 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 		}
 
 		$metadata = $this->build_worker_metadata();
+		if ( is_wp_error( $metadata ) ) {
+			return array(
+				'kind'    => 'worker',
+				'target'  => $name,
+				'status'  => 'error',
+				'message' => $metadata->get_error_message(),
+			);
+		}
 		$result   = $this->client->upload_worker_script( $name, $dist, $metadata );
 		if ( is_wp_error( $result ) ) {
 			return array(
@@ -1094,7 +1127,9 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 	 *
 	 * @since 0.1.0
 	 *
-	 * @return array
+	 * @return array|WP_Error Metadata payload, or WP_Error when a configured
+	 *                        D1 database / KV namespace cannot be resolved to
+	 *                        its live Cloudflare identifier.
 	 */
 	protected function build_worker_metadata() {
 		$config = array();
@@ -1105,16 +1140,37 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 			}
 		}
 
+		// The Workers upload API cannot take the operator-facing names: a D1
+		// binding carries the database uuid and a KV binding carries the
+		// namespace id. Resolve them from live Cloudflare state before building
+		// the payload (previously the names were emitted verbatim, which bound
+		// the Worker to resources that do not exist).
+		$resolved = $this->resolve_binding_ids( $config );
+		if ( is_wp_error( $resolved ) ) {
+			return $resolved;
+		}
+
 		$bindings = array();
 		if ( ! empty( $config['d1_databases'] ) && is_array( $config['d1_databases'] ) ) {
 			foreach ( $config['d1_databases'] as $row ) {
 				if ( ! is_array( $row ) || empty( $row['binding'] ) || empty( $row['name'] ) ) {
 					continue;
 				}
+				$database_name = (string) $row['name'];
+				if ( empty( $resolved['d1'][ $database_name ] ) ) {
+					return new WP_Error(
+						'worker_binding_unresolved',
+						sprintf(
+							/* translators: %s: D1 database name. */
+							__( 'D1 database "%s" was not found on Cloudflare; refusing to upload a Worker with an unbound D1 binding.', 'nvoos-saas-controller' ),
+							$database_name
+						)
+					);
+				}
 				$bindings[] = array(
-					'type'          => 'd1',
-					'name'          => (string) $row['binding'],
-					'database_name' => (string) $row['name'],
+					'type' => 'd1',
+					'name' => (string) $row['binding'],
+					'id'   => $resolved['d1'][ $database_name ],
 				);
 			}
 		}
@@ -1123,10 +1179,21 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 				if ( ! is_array( $row ) || empty( $row['binding'] ) || empty( $row['title'] ) ) {
 					continue;
 				}
+				$namespace_title = (string) $row['title'];
+				if ( empty( $resolved['kv'][ $namespace_title ] ) ) {
+					return new WP_Error(
+						'worker_binding_unresolved',
+						sprintf(
+							/* translators: %s: KV namespace title. */
+							__( 'KV namespace "%s" was not found on Cloudflare; refusing to upload a Worker with an unbound KV binding.', 'nvoos-saas-controller' ),
+							$namespace_title
+						)
+					);
+				}
 				$bindings[] = array(
 					'type'         => 'kv_namespace',
 					'name'         => (string) $row['binding'],
-					'namespace_id' => (string) $row['title'],
+					'namespace_id' => $resolved['kv'][ $namespace_title ],
 				);
 			}
 		}
@@ -1180,6 +1247,81 @@ class NVOOS_SaaS_Controller_Apply_Engine {
 		 * @param array $config   Deployment config.
 		 */
 		return (array) apply_filters( 'nvoos_saas_controller_worker_upload_metadata', $metadata, $config );
+	}
+
+	/**
+	 * Resolve deployment-config names to live Cloudflare identifiers.
+	 *
+	 * The deployment config stores the operator-facing D1 name and KV title
+	 * because that is what Plan matches on; the Workers upload API needs the
+	 * uuid / namespace id instead.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @param array $config Deployment config.
+	 * @return array{d1:array<string,string>,kv:array<string,string>}|WP_Error
+	 */
+	protected function resolve_binding_ids( array $config ) {
+		$out = array(
+			'd1' => array(),
+			'kv' => array(),
+		);
+
+		$needs_d1 = ! empty( $config['d1_databases'] ) && is_array( $config['d1_databases'] );
+		$needs_kv = ! empty( $config['kv_namespaces'] ) && is_array( $config['kv_namespaces'] );
+		if ( ! $needs_d1 && ! $needs_kv ) {
+			return $out;
+		}
+
+		if ( is_callable( $this->binding_resolver ) ) {
+			$injected = call_user_func( $this->binding_resolver, $config );
+			if ( is_wp_error( $injected ) ) {
+				return $injected;
+			}
+			$injected = is_array( $injected ) ? $injected : array();
+			return array(
+				'd1' => isset( $injected['d1'] ) && is_array( $injected['d1'] ) ? $injected['d1'] : array(),
+				'kv' => isset( $injected['kv'] ) && is_array( $injected['kv'] ) ? $injected['kv'] : array(),
+			);
+		}
+
+		if ( ! class_exists( 'NVOOS_SaaS_Controller_Cloudflare_Client' ) ) {
+			return new WP_Error(
+				'worker_binding_resolver_missing',
+				__( 'The read-only Cloudflare client is not loaded; cannot resolve Worker binding identifiers.', 'nvoos-saas-controller' )
+			);
+		}
+
+		$reader = NVOOS_SaaS_Controller_Cloudflare_Client::from_credential_store();
+		if ( is_wp_error( $reader ) ) {
+			return $reader;
+		}
+
+		if ( $needs_d1 ) {
+			$live = $reader->list_d1_databases();
+			if ( is_wp_error( $live ) ) {
+				return $live;
+			}
+			foreach ( $live as $row ) {
+				if ( is_array( $row ) && ! empty( $row['name'] ) && ! empty( $row['uuid'] ) ) {
+					$out['d1'][ (string) $row['name'] ] = (string) $row['uuid'];
+				}
+			}
+		}
+
+		if ( $needs_kv ) {
+			$live = $reader->list_kv_namespaces();
+			if ( is_wp_error( $live ) ) {
+				return $live;
+			}
+			foreach ( $live as $row ) {
+				if ( is_array( $row ) && ! empty( $row['title'] ) && ! empty( $row['id'] ) ) {
+					$out['kv'][ (string) $row['title'] ] = (string) $row['id'];
+				}
+			}
+		}
+
+		return $out;
 	}
 
 	/**
