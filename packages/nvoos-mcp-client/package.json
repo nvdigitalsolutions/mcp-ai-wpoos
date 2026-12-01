@@ -1,6 +1,6 @@
 {
 	"name": "@nvdigitalsolutions/nvoos-mcp-client",
-	"version": "0.1.0-alpha.1",
+	"version": "0.1.0-alpha.5",
 	"description": "MCP Streamable HTTP client for the 2026-07-28 dialect — SEP-2243 headers, the params._meta envelope, structuredContent-first results and a typed error taxonomy. Zero runtime dependencies.",
 	"keywords": [
 		"mcp",

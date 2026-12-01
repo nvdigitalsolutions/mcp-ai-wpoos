@@ -2,7 +2,7 @@
 #
 # This workflow publishes alpha versions of all NPM packages to the public NPM registry.
 #
-# Packages published (23 total):
+# Packages published (25 total):
 # - @nvdigitalsolutions/nvoos-storage
 # - @nvdigitalsolutions/nvoos-markdown
 # - @nvdigitalsolutions/nvoos-events
@@ -155,6 +155,13 @@ jobs:
             cd ../..
           done
 
+      - name: Install shared TypeScript toolchain
+        if: steps.check_auth.outputs.has_token == 'true'
+        run: |
+          # TS-built packages (e.g. nvoos-mcp-client) commit their dist and carry
+          # no lockfile or devDependencies, so CI supplies the compiler.
+          npm install -g typescript@5
+
       - name: Build all packages
         if: steps.check_auth.outputs.has_token == 'true'
         run: |
@@ -162,9 +169,11 @@ jobs:
           for pkg in ${SELECTED:-$PACKAGES}; do
             echo "🔨 Building @nvdigitalsolutions/${pkg}..."
             cd packages/${pkg}
-            npm run build
+            # Source-only packages (e.g. nvoos-tool-types ships scripts/ and a
+            # bin entry) have no build script — skip instead of failing the run.
+            npm run build --if-present
             echo "✅ Build complete"
-            ls -lh dist/
+            if [ -d dist ]; then ls -lh dist/; else echo "   (no dist/ — source-only package)"; fi
             cd ../..
           done
 
@@ -212,7 +221,7 @@ jobs:
         if: steps.check_auth.outputs.has_token == 'true' && github.event.inputs.dry_run != 'true'
         run: |
           VERSION="${{ steps.version.outputs.version }}"
-          echo "## 🎉 All 23 alpha packages published successfully to NPM!"
+          echo "## 🎉 Alpha packages published successfully to NPM!"
           echo ""
           echo "### Published Packages"
           echo ""
