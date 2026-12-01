@@ -13151,7 +13151,7 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 		 * it, or lock the value with `php_admin_value`, keep their own ceiling and
 		 * the budget still stops the loop on time.
 		 *
-		 * @since 1.2.28
+		 * @since 1.2.27
 		 *
 		 * @param float $loop_time_budget Wall-clock budget in seconds. 0 disables.
 		 * @return void
@@ -13175,7 +13175,7 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			 *
 			 * The margin covers the final LLM call after the last budget check.
 			 *
-			 * @since 1.2.28
+			 * @since 1.2.27
 			 *
 			 * @param int   $margin           Seconds added to the budget. Default 60.
 			 * @param float $loop_time_budget Effective wall-clock budget.
