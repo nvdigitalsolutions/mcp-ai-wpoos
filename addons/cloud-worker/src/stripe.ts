@@ -37,13 +37,14 @@ interface StripeWebhookEvent {
 /**
  * Create a Stripe Checkout session for a wallet top-up.
  *
- * Three line items are emitted, in this order:
+ * Two line items are emitted, in this order:
  *   1. the wallet credit;
- *   2. the platform service fee (purchase mode; omitted when zero);
- *   3. the Stripe processor pass-through (omitted when zero).
+ *   2. one all-in platform service fee (omitted when zero).
  *
- * The processor fee is calculated on the gross charge (credit + service fee)
- * by the caller, so the pass-through matches what Stripe actually bills.
+ * The all-in service fee is grossed up by the caller to cover the processor's
+ * cut, so it is charged as one line item. Card-network rules restrict
+ * surcharging (and forbid it on debit/prepaid cards), so the processing cost
+ * must not appear as its own charge.
  */
 export async function createCheckoutSession(
 	env: Env,
@@ -51,8 +52,12 @@ export async function createCheckoutSession(
 		walletId: string;
 		stripeCustomerId: string;
 		creditAmountUsd: number;
+		/** All-in fee charged on one line (service fee + processing). */
+		feeUsd: number;
+		/** The 7% component, recorded for accounting and metadata. */
 		serviceFeeUsd: number;
 		serviceFeeRate: number;
+		/** Estimated processing component, disclosed in the description. */
 		processorFeeUsd: number;
 		returnUrl: string;
 		cancelUrl: string;
@@ -60,8 +65,9 @@ export async function createCheckoutSession(
 	}
 ): Promise<{ id: string; url: string }> {
 	const creditCents = Math.round(args.creditAmountUsd * 100);
+	const feeCents = Math.round(args.feeUsd * 100);
 	const serviceFeeCents = Math.round(args.serviceFeeUsd * 100);
-	const feeCents = Math.round(args.processorFeeUsd * 100);
+	const processorCents = Math.round(args.processorFeeUsd * 100);
 
 	const body = new URLSearchParams();
 	body.set('mode', 'payment');
@@ -84,11 +90,8 @@ export async function createCheckoutSession(
 	body.set('metadata[site_url]', args.siteUrl);
 	body.set('metadata[credit_micro_usd]', String(creditCents * 10_000));
 	body.set('metadata[service_fee_micro_usd]', String(serviceFeeCents * 10_000));
-
-	const percentRaw = parseFloat(env.STRIPE_FEE_PERCENT ?? '');
-	const fixedRaw = parseFloat(env.STRIPE_FEE_FIXED_USD ?? '');
-	const percent = Number.isFinite(percentRaw) ? percentRaw : 0.029;
-	const fixed = Number.isFinite(fixedRaw) ? fixedRaw : 0.3;
+	body.set('metadata[processor_fee_micro_usd]', String(processorCents * 10_000));
+	body.set('metadata[fee_micro_usd]', String(feeCents * 10_000));
 
 	const items: Array<{ amount: number; name: string; description: string }> = [
 		{
@@ -98,21 +101,12 @@ export async function createCheckoutSession(
 		},
 	];
 
-	if (serviceFeeCents > 0) {
-		const pct = (args.serviceFeeRate * 100).toFixed(0);
-		items.push({
-			amount: serviceFeeCents,
-			name: `Platform service fee (${pct}%)`,
-			description:
-				'One-time service fee on this top-up. Inference is billed at upstream cost with no markup.',
-		});
-	}
-
 	if (feeCents > 0) {
+		const processing = (processorCents / 100).toFixed(2);
 		items.push({
 			amount: feeCents,
-			name: 'Payment processor fee (Stripe)',
-			description: `Pass-through — Stripe charges ${(percent * 100).toFixed(2)}% + $${fixed.toFixed(2)} per top-up.`,
+			name: 'Platform service fee',
+			description: `7% platform fee plus about $${processing} in card processing. Inference is billed at upstream cost with no markup.`,
 		});
 	}
 

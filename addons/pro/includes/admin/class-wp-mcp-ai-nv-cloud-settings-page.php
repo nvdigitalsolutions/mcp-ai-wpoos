@@ -157,7 +157,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 					echo esc_html(
 						sprintf(
 							/* translators: 1: markup percentage. */
-							__( 'Hosted "Managed Tokens" service. Routes inference through NV-managed Cloudflare AI Gateway → OpenRouter. You pay upstream wholesale at cost — no token markup. A transparent %1$s%% service fee is added to each top-up, plus Stripe processor pass-through. No need to bring your own OpenAI / Anthropic / OpenRouter key.', 'mcp-ai-wpoos' ),
+							__( 'Hosted "Managed Tokens" service. Routes inference through NV-managed Cloudflare AI Gateway → OpenRouter. You pay upstream wholesale at cost — no token markup. A single platform service fee (a %1$s%% platform charge plus card processing) is collected at top-up, shown as one line item. No need to bring your own OpenAI / Anthropic / OpenRouter key.', 'mcp-ai-wpoos' ),
 							number_format_i18n( $markup, 0 )
 						)
 					);
@@ -275,13 +275,23 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 			$processor_fee = $this->service->compute_stripe_passthrough( $min_topup + $service_fee );
 
 			if ( 'purchase' === $mode ) {
+				// One all-in fee, grossed up so the platform nets the service rate
+				// after card processing. Mirrors the Worker's computeTopupTotals().
+				$percent       = WP_MCP_AI_NV_Cloud_Service::STRIPE_PERCENT;
+				$fixed         = WP_MCP_AI_NV_Cloud_Service::STRIPE_FIXED_USD;
+				$total         = round( ( $min_topup * ( 1 + $service_rate ) + $fixed ) / ( 1 - $percent ), 2 );
+				$fee           = round( $total - $min_topup, 2 );
+				$processor_fee = round( $total * $percent + $fixed, 2 );
+				$service_fee   = max( 0, round( $fee - $processor_fee, 2 ) );
+
 				$copy = sprintf(
-					/* translators: 1: minimum top-up amount, 2: estimated processor fee, 3: service fee percentage, 4: estimated service fee. */
-					__( 'Minimum top-up is $%1$s USD. Your wallet is credited the full amount; a %3$s%% service fee (about $%4$s) and the Stripe pass-through (about $%2$s) are added at checkout. Both appear as separate line items on your Stripe receipt, and inference is billed at upstream cost with no markup.', 'mcp-ai-wpoos' ),
+					/* translators: 1: minimum top-up amount, 2: all-in fee, 3: service fee percentage, 4: service fee component, 5: estimated processor fee. */
+					__( 'Minimum top-up is $%1$s USD. Your wallet is credited the full amount, plus a $%2$s platform service fee — a %3$s%% platform charge (about $%4$s) plus about $%5$s card processing, charged as one line item. Inference is billed at upstream cost with no markup.', 'mcp-ai-wpoos' ),
 					number_format_i18n( $min_topup, 2 ),
-					number_format_i18n( $processor_fee, 2 ),
+					number_format_i18n( $fee, 2 ),
 					number_format_i18n( $service_rate * 100.0, 0 ),
-					number_format_i18n( $service_fee, 2 )
+					number_format_i18n( $service_fee, 2 ),
+					number_format_i18n( $processor_fee, 2 )
 				);
 			} else {
 				$copy = sprintf(
@@ -378,12 +388,15 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 								<th><?php esc_html_e( 'Wholesale', 'mcp-ai-wpoos' ); ?></th>
 								<th>
 									<?php
+									$fee_mode = $this->service->get_service_fee_mode();
 									echo esc_html(
-										sprintf(
-											/* translators: 1: markup percentage. */
-											__( 'Service fee (%1$s%%)', 'mcp-ai-wpoos' ),
-											number_format_i18n( WP_MCP_AI_NV_Cloud_Service::MARKUP_RATE * 100.0, 0 )
-										)
+										'purchase' === $fee_mode
+											? __( 'Fee', 'mcp-ai-wpoos' )
+											: sprintf(
+												/* translators: 1: markup percentage. */
+												__( 'Service fee (%1$s%%)', 'mcp-ai-wpoos' ),
+												number_format_i18n( WP_MCP_AI_NV_Cloud_Service::MARKUP_RATE * 100.0, 0 )
+											)
 									);
 									?>
 								</th>

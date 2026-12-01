@@ -299,8 +299,11 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 				);
 			}
 
-			$mode        = $this->service->get_service_fee_mode();
-			$service_fee = 'purchase' === $mode ? round( $amount * $this->service->get_service_fee_rate(), 2 ) : 0.0;
+			$mode = $this->service->get_service_fee_mode();
+			$rate = $this->service->get_service_fee_rate();
+
+			// Fallbacks for a Worker that predates fee_usd (or a usage-mode deployment).
+			$service_fee = 'purchase' === $mode ? round( $amount * $rate, 2 ) : 0.0;
 			$processor   = $this->service->compute_stripe_passthrough( $amount + $service_fee );
 
 			$response = $this->call_saas(
@@ -319,13 +322,21 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 				return $response;
 			}
 
+			// The Worker is authoritative: it grosses up one all-in fee so the
+			// platform nets the service rate after card processing.
+			$service_fee = isset( $response['service_fee_usd'] ) ? (float) $response['service_fee_usd'] : $service_fee;
+			$processor   = isset( $response['processor_fee_usd'] ) ? (float) $response['processor_fee_usd'] : $processor;
+			$fee         = isset( $response['fee_usd'] ) ? (float) $response['fee_usd'] : round( $service_fee + $processor, 2 );
+			$total       = isset( $response['total_usd'] ) ? (float) $response['total_usd'] : round( $amount + $fee, 2 );
+
 			return rest_ensure_response(
 				array(
 					'checkout_url'  => isset( $response['checkout_url'] ) ? esc_url_raw( $response['checkout_url'] ) : '',
 					'amount_usd'    => $amount,
-					'service_fee'   => $service_fee,
-					'processor_fee' => $processor,
-					'total_usd'     => round( $amount + $service_fee + $processor, 2 ),
+					'service_fee'   => round( $service_fee, 2 ),
+					'processor_fee' => round( $processor, 2 ),
+					'fee'           => round( $fee, 2 ),
+					'total_usd'     => round( $total, 2 ),
 				)
 			);
 		}

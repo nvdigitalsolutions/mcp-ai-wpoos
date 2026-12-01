@@ -3334,6 +3334,65 @@
             "default": ""
         },
         {
+            "key": "nvcloud_api_key",
+            "storage": "nvcloud_api_key",
+            "scope": "tenant",
+            "console": "hidden",
+            "type": "password",
+            "section_id": "providers__nvcloud",
+            "section": "NV oOS Cloud",
+            "tab": "providers",
+            "label": "NV oOS Cloud Connect Token",
+            "sensitive": true,
+            "description": "The connect token issued for this site (starts with <code>nvc_</code>). Issue one by completing a top-up for this site's origin in the NV oOS Cloud connect flow (<code>https://nvoos.cloud/connect?site_url=…&amp;return_url=…</code>), then paste the token here. It is bound to the site URL below; requests from another origin are refused. Prefer setting <code>NVCLOUD_API_KEY</code> in the environment over storing it here."
+        },
+        {
+            "key": "nvcloud_site_url",
+            "storage": "nvcloud_site_url",
+            "scope": "tenant",
+            "console": "hidden",
+            "type": "url",
+            "section_id": "providers__nvcloud",
+            "section": "NV oOS Cloud",
+            "tab": "providers",
+            "label": "NV oOS Cloud Site URL",
+            "sensitive": false,
+            "description": "The origin the token was issued for. It is sent as the <code>X-NV-Site-Url</code> header and must match the token's bound site. Leave empty to use this application's <code>APP_URL</code>.",
+            "default": ""
+        },
+        {
+            "key": "nvcloud_model",
+            "storage": "nvcloud_model",
+            "scope": "tenant",
+            "console": "hidden",
+            "type": "select",
+            "section_id": "providers__nvcloud",
+            "section": "NV oOS Cloud",
+            "tab": "providers",
+            "label": "Default NV oOS Cloud Model",
+            "sensitive": false,
+            "description": "NV oOS Cloud accepts OpenRouter model IDs. Pick <code>openrouter/auto</code> to let the gateway choose, or a specific model such as <code>openai/gpt-4o-mini</code>.",
+            "options": {
+                "openrouter/auto": "OpenRouter Auto (router picks)"
+            },
+            "default": "openrouter/auto",
+            "options_source": "model_catalog:openrouter"
+        },
+        {
+            "key": "nvcloud_base_url",
+            "storage": "nvcloud_base_url",
+            "scope": "tenant",
+            "console": "hidden",
+            "type": "url",
+            "section_id": "providers__nvcloud",
+            "section": "NV oOS Cloud",
+            "tab": "providers",
+            "label": "NV oOS Cloud API Base URL (Optional)",
+            "sensitive": false,
+            "description": "Leave empty to use the default (https://nvoos.cloud/v1). Change it only to point at a staging Worker.",
+            "default": ""
+        },
+        {
             "key": "enable_typesafe",
             "storage": "enable_typesafe",
             "scope": "tenant",

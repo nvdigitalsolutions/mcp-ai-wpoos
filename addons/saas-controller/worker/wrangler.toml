@@ -34,7 +34,7 @@ binding = "TENANT_KV"
 id = "REPLACE_WITH_TENANT_KV_NAMESPACE_ID"
 
 [vars]
-WORKER_VERSION = "1.2.0"
+WORKER_VERSION = "1.2.1"
 DEFAULT_CURRENCY = "usd"
 # Purchase-time service fee (product default): the fee is added to top-ups
 # and inference is billed at upstream cost. Set SERVICE_FEE_MODE="usage" for

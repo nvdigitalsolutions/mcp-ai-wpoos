@@ -151,12 +151,17 @@ ${form}
 	function updateFee() {
 		var amount = parseFloat(amountInput.value);
 		if (!isFinite(amount) || amount < MIN) { feeBox.textContent = ''; return; }
-		var service = amount * SERVICE;
-		var processor = (amount + service) * PERCENT + FIXED;
-		var parts = ['wallet credit ' + usd(amount)];
-		if (service > 0) { parts.push('service fee ' + usd(service)); }
-		parts.push('Stripe fee ' + usd(processor));
-		feeBox.textContent = 'You pay ' + usd(amount + service + processor) + ': ' + parts.join(' + ') + ' (itemised on your receipt).';
+		var total, fee;
+		if (SERVICE > 0) {
+			// One all-in fee, grossed up so the platform nets amount * SERVICE.
+			total = Math.round(((amount * (1 + SERVICE) + FIXED) / (1 - PERCENT)) * 100) / 100;
+			fee = Math.round((total - amount) * 100) / 100;
+			feeBox.textContent = 'You pay ' + usd(total) + ': ' + usd(amount) + ' wallet credit + ' + usd(fee) + ' platform service fee (includes card processing). Itemised on your receipt.';
+		} else {
+			var processor = Math.round((amount * PERCENT + FIXED) * 100) / 100;
+			total = Math.round((amount + processor) * 100) / 100;
+			feeBox.textContent = 'You pay ' + usd(total) + ': ' + usd(amount) + ' wallet credit + ' + usd(processor) + ' card processing. Itemised on your receipt.';
+		}
 	}
 	amountInput.addEventListener('input', updateFee);
 	updateFee();
@@ -342,6 +347,7 @@ connectApp.post('/start', async (c) => {
 		walletId,
 		stripeCustomerId: customer.id,
 		creditAmountUsd: body.amount_usd,
+		feeUsd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
 		serviceFeeUsd: microToUsd(totals.service_fee_micro_usd),
 		serviceFeeRate: purchaseFeeRate,
 		processorFeeUsd: microToUsd(totals.processor_fee_micro_usd),
@@ -371,6 +377,7 @@ connectApp.post('/start', async (c) => {
 		amount_usd: body.amount_usd,
 		service_fee_usd: microToUsd(totals.service_fee_micro_usd),
 		processor_fee_usd: microToUsd(totals.processor_fee_micro_usd),
+		fee_usd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
 		total_usd: microToUsd(totals.total_micro_usd),
 	});
 });

@@ -101,7 +101,7 @@
 			} );
 		}
 
-		// Live top-up estimate: wallet credit + service fee + Stripe pass-through.
+		// Live top-up estimate: wallet credit + one all-in platform service fee.
 		var topupAmount = document.getElementById( 'wp-mcp-ai-nv-cloud-topup-amount' );
 		var topupEstimate = document.getElementById( 'wp-mcp-ai-nv-cloud-topup-estimate' );
 		if ( topupAmount && topupEstimate ) {
@@ -115,18 +115,20 @@
 				var mode = topupAmount.getAttribute( 'data-service-fee-mode' ) || 'usage';
 				var percent = parseFloat( topupAmount.getAttribute( 'data-processor-percent' ) ) || 0;
 				var fixed = parseFloat( topupAmount.getAttribute( 'data-processor-fixed' ) ) || 0;
-				var service = mode === 'purchase' ? amount * rate : 0;
-				var stripe = ( amount + service ) * percent + fixed;
-				var total = amount + service + stripe;
 				var usd = function ( n ) {
 					return '$' + n.toFixed( 2 );
 				};
-				var parts = [ usd( amount ) + ' wallet credit' ];
-				if ( service > 0 ) {
-					parts.push( usd( service ) + ' service fee' );
+				var total;
+				if ( mode === 'purchase' ) {
+					// Gross up one all-in fee so the platform nets amount * rate.
+					total = Math.round( ( ( amount * ( 1 + rate ) + fixed ) / ( 1 - percent ) ) * 100 ) / 100;
+					var fee = Math.round( ( total - amount ) * 100 ) / 100;
+					topupEstimate.textContent = 'You pay ' + usd( total ) + ': ' + usd( amount ) + ' wallet credit + ' + usd( fee ) + ' platform service fee (includes card processing). Itemised on your Stripe receipt.';
+				} else {
+					var stripe = Math.round( ( amount * percent + fixed ) * 100 ) / 100;
+					total = Math.round( ( amount + stripe ) * 100 ) / 100;
+					topupEstimate.textContent = 'You pay ' + usd( total ) + ': ' + usd( amount ) + ' wallet credit + ' + usd( stripe ) + ' card processing. Itemised on your Stripe receipt.';
 				}
-				parts.push( usd( stripe ) + ' Stripe fee' );
-				topupEstimate.textContent = 'You pay ' + usd( total ) + ': ' + parts.join( ' + ' ) + ' (itemised on your Stripe receipt).';
 			};
 			topupAmount.addEventListener( 'input', updateEstimate );
 			updateEstimate();

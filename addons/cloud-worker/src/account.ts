@@ -58,8 +58,8 @@ accountApp.post('/topup', async (c) => {
 		return errorResponse(403, 'site_mismatch', 'site_url does not match the bound site.');
 	}
 
-	// Compute the top-up split: wallet credit + platform service fee (purchase
-	// mode) + Stripe processor pass-through on the gross charge.
+	// Compute the top-up: wallet credit + one all-in service fee (grossed up to
+	// cover card processing) + the internal accounting split.
 	const totals = computeTopupTotals(c.env, amount);
 	const purchaseFeeRate =
 		serviceFeeMode(c.env) === 'purchase' ? serviceFeeRate(c.env) : 0;
@@ -68,6 +68,7 @@ accountApp.post('/topup', async (c) => {
 		walletId: wallet.id,
 		stripeCustomerId: wallet.stripe_customer_id,
 		creditAmountUsd: amount,
+		feeUsd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
 		serviceFeeUsd: microToUsd(totals.service_fee_micro_usd),
 		serviceFeeRate: purchaseFeeRate,
 		processorFeeUsd: microToUsd(totals.processor_fee_micro_usd),
@@ -97,6 +98,7 @@ accountApp.post('/topup', async (c) => {
 		amount_usd: amount,
 		service_fee_usd: microToUsd(totals.service_fee_micro_usd),
 		processor_fee_usd: microToUsd(totals.processor_fee_micro_usd),
+		fee_usd: microToUsd(totals.service_fee_micro_usd + totals.processor_fee_micro_usd),
 		total_usd: microToUsd(totals.total_micro_usd),
 	});
 });
