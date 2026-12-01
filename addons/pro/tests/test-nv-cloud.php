@@ -493,7 +493,7 @@ class Test_WP_MCP_AI_NV_Cloud extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'return_url', $query );
 		$this->assertArrayHasKey( 'nvnonce', $query );
 		$this->assertStringContainsString( 'options-general.php', $query['return_url'] );
-		$this->assertSame( 'connect', $query['nvcloud'] );
+		$this->assertStringContainsString( 'nvcloud=connect', $query['return_url'] );
 		$this->assertNotFalse(
 			get_transient( 'wp_mcp_ai_nv_cloud_connect_' . hash( 'sha256', $query['nvnonce'] ) )
 		);

@@ -420,16 +420,21 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 				30 * MINUTE_IN_SECONDS
 			);
 
-			return esc_url_raw(
-				add_query_arg(
-					array(
-						'site_url'   => function_exists( 'home_url' ) ? home_url( '/' ) : '',
-						'return_url' => self::page_url( array( 'nvcloud' => 'connect' ) ),
-						'nvnonce'    => $nonce,
-					),
-					$root . '/connect/'
-				)
+			// add_query_arg() does not encode values, so a nested URL would leak
+			// its own &params into the outer query. Build it explicitly with
+			// RFC 3986 encoding so return_url survives the round trip.
+			$query = http_build_query(
+				array(
+					'site_url'   => function_exists( 'home_url' ) ? home_url( '/' ) : '',
+					'return_url' => self::page_url( array( 'nvcloud' => 'connect' ) ),
+					'nvnonce'    => $nonce,
+				),
+				'',
+				'&',
+				PHP_QUERY_RFC3986
 			);
+
+			return esc_url_raw( $root . '/connect/?' . $query );
 		}
 
 		/**
