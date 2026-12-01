@@ -560,7 +560,7 @@ class WP_MCP_AI_Pro_Gmail_Client {
 	 * re-run the search — it stalls instead. Naming the entity, the ID and the
 	 * mailbox turns the failure into something the caller can act on.
 	 *
-	 * @since 1.2.28
+	 * @since 1.2.27
 	 *
 	 * @param string $gmail_user Gmail user identifier the request was scoped to.
 	 * @param string $path       Path relative to /gmail/v1/users/{userId}/.

@@ -105,7 +105,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		 * on hosts whose cron runs over HTTP leaves room for a single slow LLM or tool
 		 * call without expiring a lease that is still being renewed.
 		 *
-		 * @since 1.2.28
+		 * @since 1.2.27
 		 */
 		const RUN_LEASE_TTL = 240;
 
@@ -120,14 +120,14 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		 * Pending records therefore keep the legacy {@see self::RUN_STALE_AFTER}
 		 * clock; only `running` records get the short liveness lease.
 		 *
-		 * @since 1.2.28
+		 * @since 1.2.27
 		 */
 		const RUN_PENDING_LEASE_TTL = self::RUN_STALE_AFTER;
 
 		/**
 		 * Minimum gap between heartbeat writes, to keep option churn bounded.
 		 *
-		 * @since 1.2.28
+		 * @since 1.2.27
 		 */
 		const RUN_HEARTBEAT_INTERVAL = 30;
 
@@ -1114,7 +1114,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 				 * Default true. The loop raises its own time limit first, so this is the
 				 * fallback for hosts where that call is blocked.
 				 *
-				 * @since 1.2.28
+				 * @since 1.2.27
 				 *
 				 * @param bool   $allow       Whether the async runner may claim the run.
 				 * @param string $schedule_id Schedule ID.
@@ -1288,7 +1288,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		 * been closed (finished, failed, reaped by another process) is left alone —
 		 * a late heartbeat must never resurrect a terminal record.
 		 *
-		 * @since 1.2.28
+		 * @since 1.2.27
 		 *
 		 * @param string $schedule_id Schedule ID.
 		 * @param string $run_id      Run identifier.
@@ -1376,7 +1376,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		 * fixed clock. Records written before leases existed fall back to
 		 * {@see self::RUN_STALE_AFTER}.
 		 *
-		 * @since 1.2.28
+		 * @since 1.2.27
 		 *
 		 * @param array $entry Run record.
 		 * @param int   $now   Unix time to evaluate at.
@@ -2551,7 +2551,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 				 *
 				 * Return 0 to disable the budget; the loop then runs until the run timeout.
 				 *
-				 * @since 1.2.28
+				 * @since 1.2.27
 				 *
 				 * @param float $loop_budget      Budget in seconds.
 				 * @param array $schedule         Schedule record.
