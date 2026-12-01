@@ -16,10 +16,15 @@ metadata:
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
 
-Complete operational skill for the NV Digital Open Operator System (oOS)
+Complete operational skill for the NV oOS (Open Operator System)
 WordPress plugin running in Docker on Windows/WSL2. Covers the full lifecycle:
 startup, assistant creation, credential tokens, MCP tool calling, API key
 auto-detection, and tool assignment.
+
+> **Placeholders:** `<vendor-org>`, `<vendor-scope>`, `<vendor-domain>`,
+> `<vendor>`, `<test-site-domain>`, and `<client-site-domain>` stand in for
+> deployment-specific identifiers. Substitute the real values from the
+> project settings when running commands.
 
 ## When to use this skill
 
@@ -61,8 +66,8 @@ Zed / Claude Desktop / Cursor
 ## Plugin Distribution & Dependency Headers
 
 - **The base plugin ships under three folder slugs** depending on distribution:
-  `mcp-ai-wpoos` (dev checkout), `nvdigital-open-operator-system-oos`
-  (wp.org base), `nvdigital-open-operator-system-oos-complete` (complete
+  `mcp-ai-wpoos` (dev checkout), `<vendor>-open-operator-system-oos`
+  (wp.org base), `<vendor>-open-operator-system-oos-complete` (complete
   bundle).
 - **All three install paths now carry the same tree.** Since 2026-11-08 the
   dev checkout, `bin/build-plugin-zip.sh` output and the GitHub "Download
@@ -552,7 +557,7 @@ a different credential get 404. Caps: 5 sessions/credential, 20 global,
 |--------|-----------|
 | Zed / Cursor / LM Studio / new SDKs | Native Streamable HTTP (`url` = `/mcp`) |
 | Python MCP SDK | `streamable_http_client(url, headers=...)` works; `sse_client(url)` **requires v1.1.55+** for the handshake |
-| **`npx nvoos-mcp-bridge` (v1.1.96+)** | The first-party package — `npx -y @nvdigitalsolutions/nvoos-mcp-bridge nvoos-mcp <url> --token <cred>` relays stdio ↔ Streamable HTTP for Zed / Claude Desktop / Cursor / Codex; `nvoos-mcp-ssh` adds the SSH port-forward for no-public-route sites (byte-identical to `bin/mcp-bridge*.js` via CI) |
+| **`npx nvoos-mcp-bridge` (v1.1.96+)** | The first-party package — `npx -y @<vendor-scope>/nvoos-mcp-bridge nvoos-mcp <url> --token <cred>` relays stdio ↔ Streamable HTTP for Zed / Claude Desktop / Cursor / Codex; `nvoos-mcp-ssh` adds the SSH port-forward for no-public-route sites (byte-identical to `bin/mcp-bridge*.js` via CI) |
 | mcp-remote bridge (Claude Desktop, older agents) | `npx -y mcp-remote@latest <url> --header "Authorization: Bearer <token>"` — connects via Streamable HTTP, needs Node 24+ |
 | Cloudways Agent 0.19.0 / Codex-style agents | A bare `url:` is treated as **SSE transport** — use the npx bridge package or the mcp-remote stdio bridge, or point at the `/mcp` endpoint on v1.1.55+ |
 
@@ -560,7 +565,7 @@ a different credential get 404. Caps: 5 sessions/credential, 20 global,
 
 For agents whose MCP client only speaks legacy SSE over a configured URL
 (Cloudways Agent, Claude Desktop). **On v1.1.96+ sites, prefer the first-party
-`npx -y @nvdigitalsolutions/nvoos-mcp-bridge nvoos-mcp <url> --token <cred>`
+`npx -y @<vendor-scope>/nvoos-mcp-bridge nvoos-mcp <url> --token <cred>`
 package** — same stdio relay, zero third-party dependency, byte-synced from
 this repo's `bin/`:
 
@@ -590,7 +595,7 @@ repo's own bridge, which owns the SSH port-forward and delegates to
 `bin/mcp-bridge.js` (newline-delimited stdio ↔ Streamable HTTP relay). No
 manual tunnel, no mcp-remote, no npm dependencies — Zed spawns it as a stdio
 context server. **Since v1.1.96 the same bridge ships as an npm package:**
-`npx -y @nvdigitalsolutions/nvoos-mcp-bridge nvoos-mcp-ssh` (identical env
+`npx -y @<vendor-scope>/nvoos-mcp-bridge nvoos-mcp-ssh` (identical env
 vars below, byte-synced from `bin/`); the Fleet Operator addon's
 `generate_zed_json()` emits the ready-to-paste `context_servers` block.
 
@@ -1003,9 +1008,9 @@ republished at alpha.4 with valid JS). Tool counts: ~352 base + ~1,313 Pro
 (~1,665 total).
 
 **v1.1.96 operational quick notes** (full detail in RELEASE-NOTES.md): the
-**`@nvdigitalsolutions/nvoos-mcp-bridge` npx package** is now the canonical
+**`@<vendor-scope>/nvoos-mcp-bridge` npx package** is now the canonical
 zero-config path for Zed / Claude Desktop / Cursor / Codex (`npx -y
-@nvdigitalsolutions/nvoos-mcp-bridge nvoos-mcp <url>`; `nvoos-mcp-ssh` for
+@<vendor-scope>/nvoos-mcp-bridge nvoos-mcp <url>`; `nvoos-mcp-ssh` for
 SSH-only sites) — it supersedes the manual `bin/mcp-bridge*.js` spawns below
 (the package syncs byte-identical from `bin/` via CI); the Fleet Operator
 addon emits copy-paste Zed / VS Code / Claude Desktop config blocks
@@ -1215,7 +1220,7 @@ curl -s -D - -o /dev/null -H "Origin: https://bogus.example.com" \
 ### OAuth connect fails with redirect_uri_mismatch / returns to the bare Remote Sites URL
 
 **Cause:** `add_query_arg()` deliberately leaves array values **unencoded**, so every authorize URL built as `add_query_arg( $params, $authorize_endpoint )` sent the `redirect_uri` value with raw `&` characters. Providers parse everything after the first `&` inside the value as separate top-level parameters — the effective redirect URI becomes the bare `admin.php?page=wp-mcp-ai-remote-sites` and the `oauth_handler` is silently dropped. Sites only "worked" while the bare URI happened to be registered in the console; the callback then landed without `oauth_handler` and `handle_actions()` dropped the code.
-**Diagnosis (verified live, scm.nvdigital.solutions 2026-10-26):** capture the 302 Location from the `oauth_handler=…_oauth_connect` click — the auth URL shows `redirect_uri=https://…/admin.php?page=wp-mcp-ai-remote-sites&oauth_handler=…` with a **raw** `&` inside the value. Google's error page (`authError` protobuf field 2) echoes the truncated redirect URI; deleting the bare URI from the console and retrying yields `redirect_uri_mismatch`.
+**Diagnosis (verified live, <test-site-domain> 2026-10-26):** capture the 302 Location from the `oauth_handler=…_oauth_connect` click — the auth URL shows `redirect_uri=https://…/admin.php?page=wp-mcp-ai-remote-sites&oauth_handler=…` with a **raw** `&` inside the value. Google's error page (`authError` protobuf field 2) echoes the truncated redirect URI; deleting the bare URI from the console and retrying yields `redirect_uri_mismatch`.
 **Fix (PR #7242, with the #7240 bare-URL fallback):** `rawurlencode()` the `redirect_uri` value (and space-delimited `scope`) in every authorize-URL builder — the Pro Remote Sites Gmail/Drive/Chat/Teams/Upwork/LinkedIn starts plus the Gmail direct-link button, the shared `WP_MCP_AI_Google_OAuth_Service::build_authorize_url()` (Calendar/Classroom), and the base OAuth manager's `build_google_oauth_url()` fallback (CG Pro + CG-AI platform mirrors byte-identical). `wp_sanitize_redirect()` preserves percent-encoding, so the encoded value reaches the provider intact. `handle_actions()` also gained a bare-URL return fallback that routes `state` + `code`/`error` to the matching callback when a live per-service OAuth state transient exists (all eight flows; Composio excluded — hosted `session_uri` flow) — defense in depth if a provider still returns to the bare URL. CSRF posture is unchanged. State transient keys: `wp_mcp_ai_{gmail|google_drive|google_chat|teams|upwork|linkedin}_oauth_state_<md5(state)>` plus the shared-service keys `wp_mcp_ai_google_calendar_remote_oauth_state_…` / `wp_mcp_ai_google_classroom_remote_oauth_state_…` (`WP_MCP_AI_Google_OAuth_Service::state_transient_key()`). Keep the `oauth_handler` URIs as the canonical console registrations.
 
 ### Vision requests fail with "Failed to download image from https://…" (OpenAI/DeepSeek)
@@ -1417,7 +1422,7 @@ read the legacy keys too, so treat their model column as unreliable.
 
 ## References
 
-- Plugin repo: `https://github.com/nvdigitalsolutions/mcp-ai-wpoos`
+- Plugin repo: `https://github.com/<vendor-org>/mcp-ai-wpoos`
 - WordPress admin (Docker): `http://localhost:8000/wp-admin` (admin / password)
 - MCP endpoint: `http://localhost:8000/wp-json/mcp-ai/v1/mcp`
 - Status endpoint (public): `http://localhost:8000/wp-json/mcp-ai/v1/status`

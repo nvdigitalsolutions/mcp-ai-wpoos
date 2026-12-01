@@ -102,7 +102,7 @@ All CRM entities are managed through the **`toolkit_cpt`** MCP tool. Use the app
 | Field | Type | Description | Example |
 |---|---|---|---|
 | `lead_id` | string | Source lead post ID | `"12324"` |
-| `deal_name` | string | Descriptive deal name | `"NUGL Media - Growth Capital"` |
+| `deal_name` | string | Descriptive deal name | `"Example Client - Growth Capital"` |
 | `amount` | string | Deal amount (string for precision) | `"0"`, `"50000"` |
 | `currency` | string | ISO currency code | `"USD"` |
 | `pipeline_stage` | string | Current pipeline stage | `"qualification"` |
