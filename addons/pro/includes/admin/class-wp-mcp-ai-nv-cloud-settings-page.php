@@ -464,10 +464,12 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 			if ( ! is_admin() || ! current_user_can( 'manage_options' ) ) {
 				return;
 			}
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin view flag; no state change.
 			if ( ! isset( $_GET['page'] ) || self::MENU_SLUG !== sanitize_key( wp_unslash( $_GET['page'] ) ) ) {
 				return;
 			}
 
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Flash state for a redirect; no state change.
 			$state = isset( $_GET['nvcloud'] ) ? sanitize_key( wp_unslash( $_GET['nvcloud'] ) ) : '';
 			if ( 'cancel' === $state ) {
 				$this->set_flash( 'warning', __( 'Stripe Checkout was cancelled. No charge was made.', 'mcp-ai-wpoos' ) );
@@ -477,6 +479,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 				return;
 			}
 
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Single-use connect nonce, verified against a transient below.
 			$nonce = isset( $_GET['nvnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['nvnonce'] ) ) : '';
 			$key   = 'wp_mcp_ai_nv_cloud_connect_' . hash( 'sha256', $nonce );
 			if ( '' === $nonce || ! get_transient( $key ) ) {
@@ -485,6 +488,7 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
 			}
 			delete_transient( $key );
 
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Stripe session id, verified by the Worker in finish_connect().
 			$session_id = isset( $_GET['session_id'] ) ? sanitize_text_field( wp_unslash( $_GET['session_id'] ) ) : '';
 			if ( 0 !== strpos( $session_id, 'cs_' ) ) {
 				$this->set_flash( 'error', __( 'Stripe did not return a Checkout session id. Nothing was changed.', 'mcp-ai-wpoos' ) );

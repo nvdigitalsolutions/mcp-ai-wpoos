@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Connect onboarding page + public endpoint validation tests.
+ * @fileoverview Connect onboarding page + public endpoint validation tests.
  *
  * `SELF` runs the Worker from `src/index.ts` inside the Miniflare test pool, so
  * these exercise routing, HTML generation, escaping, and the pre-Stripe

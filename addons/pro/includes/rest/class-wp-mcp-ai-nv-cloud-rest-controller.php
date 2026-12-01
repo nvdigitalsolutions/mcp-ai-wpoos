@@ -169,17 +169,17 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 			$cached = $this->service->get_cached_balance();
 			return rest_ensure_response(
 				array(
-					'connected'     => $this->service->is_connected(),
-					'meta'          => $this->service->get_connection_meta(),
-					'balance_usd'   => (float) $cached['balance'],
-					'currency'      => $cached['currency'],
-					'refreshed_at'  => (int) $cached['refreshed_at'],
-					'low_balance'   => (float) $cached['balance'] < WP_MCP_AI_NV_Cloud_Service::LOW_BALANCE_THRESHOLD_USD,
-					'markup_rate'   => $this->service->get_service_fee_rate(),
+					'connected'        => $this->service->is_connected(),
+					'meta'             => $this->service->get_connection_meta(),
+					'balance_usd'      => (float) $cached['balance'],
+					'currency'         => $cached['currency'],
+					'refreshed_at'     => (int) $cached['refreshed_at'],
+					'low_balance'      => (float) $cached['balance'] < WP_MCP_AI_NV_Cloud_Service::LOW_BALANCE_THRESHOLD_USD,
+					'markup_rate'      => $this->service->get_service_fee_rate(),
 					'service_fee_mode' => $this->service->get_service_fee_mode(),
 					'service_fee_rate' => $this->service->get_service_fee_rate(),
-					'min_topup_usd' => WP_MCP_AI_NV_Cloud_Service::DEFAULT_MIN_TOPUP_USD,
-					'prefs'         => $this->service->get_prefs(),
+					'min_topup_usd'    => WP_MCP_AI_NV_Cloud_Service::DEFAULT_MIN_TOPUP_USD,
+					'prefs'            => $this->service->get_prefs(),
 				)
 			);
 		}
