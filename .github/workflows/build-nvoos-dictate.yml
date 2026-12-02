@@ -273,7 +273,10 @@ jobs:
 
       # Pairs that share a feature-gated dependency: `--each-feature` cannot
       # see these. Extend this list when two features start sharing a module.
+      # The loop below is bash; the job runs on Windows, where the default
+      # shell is PowerShell (`set -e` and `for ...; do` are not valid there).
       - name: Clippy features that share a dependency
+        shell: bash
         run: |
           set -e
           for features in gestures,vision camera,vision document,snippet-pdf snippet,snippet-onnx; do
