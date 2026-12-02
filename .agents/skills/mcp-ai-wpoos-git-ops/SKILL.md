@@ -81,6 +81,14 @@ description: "Git/GitHub workflow discipline for the mcp-ai-wpoos repo: PRs agai
   Run commits with `GIT_EDITOR=true git commit …`; read-only git with
   `--no-pager`; prefer `git --no-optional-locks status`.
 
+- **Cut every branch from `origin/<base>`, never from the local base**
+  (2026-12-02). In a shared worktree the local `alpha-working` can carry
+  other agents' unpushed commits. `git switch -c feat/x` inherits them, and
+  the PR then shows dozens of files that are not yours — two PRs did exactly
+  that in one session (77 and 80 files instead of 2 and 1). Always
+  `git switch -c feat/x origin/alpha-working`, and check
+  `git diff --stat origin/alpha-working...HEAD` before pushing.
+
 ## Partial-refspec fetches leave the tracking ref stale (2026-12-02)
 
 `git fetch origin alpha-working` writes `FETCH_HEAD` but does **not** update
