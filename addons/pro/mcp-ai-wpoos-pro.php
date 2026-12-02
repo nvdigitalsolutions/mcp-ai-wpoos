@@ -652,6 +652,9 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 		add_action( 'wp_mcp_ai_register_eval_suites', array( 'WP_MCP_AI_ML_Eval_Suite', 'register' ) );
 		WP_MCP_AI_ML_Harness_Bridge::register();
 
+		$wp_mcp_ai_ml_bootstrap = new WP_MCP_AI_ML_Service();
+		$wp_mcp_ai_ml_bootstrap->register_async_handler();
+
 		// Register Pro filters for advanced permissions.
 		add_filter( 'wp_mcp_ai_can_run_tool', 'wp_mcp_ai_pro_permission_filter', 20, 4 );
 
@@ -1783,6 +1786,7 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				'WP_MCP_AI_Tool_ML_Predict'               => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-predict.php',
 				'WP_MCP_AI_Tool_ML_Evaluate'              => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-evaluate.php',
 				'WP_MCP_AI_Tool_ML_List_Models'           => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-list-models.php',
+				'WP_MCP_AI_Tool_ML_Job_Status'            => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-job-status.php',
 				// Export & Integration tools.
 				'WP_MCP_AI_Tool_Export_Analytics_API'     => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-export-analytics-api.php',
 				'WP_MCP_AI_Tool_Create_Custom_Report'     => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-create-custom-report.php',

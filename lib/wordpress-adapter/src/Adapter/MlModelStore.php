@@ -20,6 +20,7 @@ namespace Nvoos\WordPress\Adapter;
 
 use Nvoos\Core\Domain\Contract\ModelAliasResolverInterface;
 use Nvoos\Core\Domain\Contract\ModelStoreInterface;
+use Nvoos\Core\Domain\Ml\Exception\ModelSchemaException;
 use Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact;
 use Nvoos\Core\Infrastructure\Ml\Serializer\JsonModelSerializer;
 
@@ -34,13 +35,18 @@ class MlModelStore implements ModelStoreInterface, ModelAliasResolverInterface
 	private const META_SEED           = '_ml_seed';
 	private const META_SCHEMA_VERSION = '_ml_schema_version';
 	private const META_ALIASES        = '_ml_aliases';
+	private const META_PAYLOAD_LOCATION = '_ml_payload_location';
+	private const META_PAYLOAD_BYTES    = '_ml_payload_bytes';
 	private const OPTION_ALIASES      = 'wp_mcp_ai_ml_model_aliases';
 
 	private JsonModelSerializer $serializer;
 
-	public function __construct(?JsonModelSerializer $serializer = null)
-    {
+	private MlPayloadStore $payloads;
+
+	public function __construct(?JsonModelSerializer $serializer = null, ?MlPayloadStore $payloads = null)
+	{
 		$this->serializer = $serializer ?? new JsonModelSerializer();
+		$this->payloads   = $payloads ?? new MlPayloadStore();
 	}
 
 	/**
@@ -57,7 +63,7 @@ class MlModelStore implements ModelStoreInterface, ModelAliasResolverInterface
 			return;
 		}
 
-		\registerPostType(
+		\register_post_type(
 			self::POST_TYPE,
 			array(
 				'label'              => 'ML Models',
@@ -77,13 +83,23 @@ class MlModelStore implements ModelStoreInterface, ModelAliasResolverInterface
     {
 		self::registerPostType();
 		$version = max(1, $artifact->version());
+		$json    = $this->serializer->serialize($artifact);
+		$bytes   = strlen($json);
+
+		if ($bytes > MlPayloadStore::MAX_PAYLOAD_BYTES) {
+			throw new ModelSchemaException(
+				MlPayloadStore::ERROR_TOO_LARGE . ': model payload exceeds the 8 MB ceiling.'
+			);
+		}
+
+		$location = $bytes > MlPayloadStore::MAX_INLINE_BYTES ? 'table' : 'post';
 
 		$post_id = \wp_insert_post(
 			array(
 				'post_type'    => self::POST_TYPE,
 				'post_status'  => 'publish',
 				'post_title'   => $artifact->algorithm() . ' v' . $version,
-				'post_content' => \wp_slash($this->serializer->serialize($artifact)),
+				'post_content' => 'table' === $location ? '' : \wp_slash($json),
 			),
 			true
 		);
@@ -100,6 +116,14 @@ class MlModelStore implements ModelStoreInterface, ModelAliasResolverInterface
 		\update_post_meta($post_id, self::META_METRICS, $artifact->metrics());
 		\update_post_meta($post_id, self::META_SEED, $artifact->seed());
 		\update_post_meta($post_id, self::META_SCHEMA_VERSION, $artifact->schemaVersion());
+		\update_post_meta($post_id, self::META_PAYLOAD_LOCATION, $location);
+		\update_post_meta($post_id, self::META_PAYLOAD_BYTES, $bytes);
+
+		if ('table' === $location) {
+			$this->payloads->save($post_id, $json);
+		} else {
+			$this->payloads->delete($post_id);
+		}
 
 		return $artifact->withId((string) $post_id);
 	}
@@ -109,6 +133,12 @@ class MlModelStore implements ModelStoreInterface, ModelAliasResolverInterface
 		$post = \get_post((int) $id);
 		if (! $post instanceof \WP_Post || self::POST_TYPE !== $post->post_type) {
 			return null;
+		}
+
+		$location = (string) \get_post_meta($post->ID, self::META_PAYLOAD_LOCATION, true);
+
+		if ('table' === $location) {
+			return $this->serializer->deserialize($this->payloads->load((int) $post->ID))->withId((string) $post->ID);
 		}
 
 		$json = (string) $post->post_content;
@@ -191,6 +221,8 @@ class MlModelStore implements ModelStoreInterface, ModelAliasResolverInterface
 		if (! $force && $this->resolveAlias('champion') === (string) $id) {
 			return false;
 		}
+
+		$this->payloads->delete((int) $id);
 
 		$deleted = \wp_delete_post((int) $id, true);
 		if (! $deleted) {

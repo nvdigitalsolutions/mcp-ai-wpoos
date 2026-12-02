@@ -138,7 +138,8 @@ final class MlService
         $evaluation = null;
         $calibration_model  = null;
         $calibration_report = null;
-        $calibration_requested = $is_classifier && ! in_array(strtolower($request->calibration), array('', 'none', 'off'), true);
+        $calibration_requested = $is_classifier
+            && ! in_array(strtolower($request->calibration), array('', 'none', 'off'), true);
 
         if (! $is_clusterer) {
             $decision = SplitPolicy::decide($request, $extracted['rows'], $extracted['labels'], $is_classifier, $seed);
@@ -217,7 +218,11 @@ final class MlService
         }
 
         $warnings = array_values(array_unique($warnings));
-        if ($calibration_requested && $calibration_report === null && ! in_array('calibration_failed', $warnings, true)) {
+        if (
+            $calibration_requested
+            && $calibration_report === null
+            && ! in_array('calibration_failed', $warnings, true)
+        ) {
             $warnings[] = 'calibration_requires_holdout';
         }
 
@@ -428,18 +433,19 @@ final class MlService
         return $artifact;
     }
 
-    public function enqueueTraining(TrainingRequest $request): string
+    public function enqueueTraining(TrainingRequest $request, string $priority = 'normal'): string
     {
         if ($this->queue === null) {
             throw new RuntimeException('An ML queue client is not configured.');
         }
 
-        $options = array('priority' => 'normal');
+        $priority = in_array($priority, array('low', 'normal', 'high'), true) ? $priority : 'normal';
+        $options  = array('priority' => $priority);
         if ($request->idempotencyKey !== null && $request->idempotencyKey !== '') {
             $options['unique'] = $request->idempotencyKey;
         }
 
-        return $this->queue->enqueue(self::TRAIN_HANDLER, $request->toArray(), $options);
+        return $this->queue->enqueue(self::TRAIN_HANDLER, array('request' => $request->toArray()), $options);
     }
 
     public function jobStatus(string $jobId): JobStatus

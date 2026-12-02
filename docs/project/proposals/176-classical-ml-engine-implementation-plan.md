@@ -1030,8 +1030,8 @@ These supplement the gap-analysis research file with plan-specific sources.
 |---|---|---|
 | 0 — Foundation | **Complete** | Contracts, value objects, math, preprocessing, splits, metrics, CV |
 | 1 — Estimators | **Complete** | All eight algorithms with unit tests and import/export |
-| 2 — Serialization + store | **Complete** | JSON serializer + CPT-backed `MlModelStore` with aliases |
-| 3 — Pro service + tools | **Complete** | `ml_train`, `ml_predict`, `ml_evaluate`, `ml_list_models`, `data_analytics` tagging |
+| 2 — Serialization + store | **Complete** | JSON serializer + CPT-backed `MlModelStore` with aliases; payloads over 256 KB spill to `wp_mcp_ai_ml_payloads`, over 8 MB are rejected with `ml_model_too_large` |
+| 3 — Pro service + tools | **Complete** | `ml_train`, `ml_predict`, `ml_evaluate`, `ml_list_models`, `ml_job_status`, `data_analytics` tagging; Pro service now delegates to the shared `MlService` and forwards calibration, explanations, and evaluation v2 fields |
 | 4 — Evaluation + explainability | **Complete (engine)** | Metrics, CV, Platt/isotonic calibration, calibration reports, and native/permutation explainability are implemented in `lib/core` and surfaced through `MlService`; the Pro tool surface forwards them in E9 |
 | 5 — Harness integration | **Partial** | `ml-model-quality` suite, run store, regression detector, the opt-in tool-scorer filter, and the PSI drift detector are implemented; automatic outcome training, drift metric-store wiring, and artifact promotion are not yet wired |
 | 6 — Domain migrations | **Partial** | Segmentation and revenue forecasting use the engine; churn uses a stored `churn-model` when present and a calibrated scorecard otherwise; inventory forecasting is unchanged |
@@ -1039,8 +1039,10 @@ These supplement the gap-analysis research file with plan-specific sources.
 
 ### Validation snapshot
 
-- `lib/core`: 5,594 tests / 28,933 assertions, PHPStan level 8 clean.
+- `lib/core`: 5,594 tests / 28,935 assertions, PHPStan level 8 clean.
 - New ML tests: 75 tests / 314 assertions (service, value objects, calibrators, drift, leakage, explainer).
+- WordPress profile: payload spill table, request-scoped artifact cache, metric sink, async job dispatcher, and `ml_job_status` implemented; adapter and Pro tests added (`addons/pro/tests/test-ml-tools.php`).
+- Remaining WordPress-profile work: training-data providers (WooCommerce/CRM/metrics/inventory) and the model-management screen.
 - Pro ML files: WPCS clean; adapter PSR-12 clean.
 - Harness smoke: cold-start and regression paths verified against the real run store and detector.
 - Migration smoke: engine-backed forecast metrics, segmentation diagnostics, and scorecard monotonicity verified.

@@ -64,32 +64,45 @@ class WP_MCP_AI_Tool_ML_Train implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Too
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'algorithm'    => array(
+				'algorithm'       => array(
 					'type'        => 'string',
 					'enum'        => array( 'linear_regression', 'logistic_regression', 'decision_tree', 'random_forest', 'k_nearest_neighbors', 'support_vector_machine', 'k_means', 'naive_bayes' ),
 					'description' => 'Algorithm to train.',
 				),
-				'rows'         => array(
+				'rows'            => array(
 					'type'        => 'array',
 					'description' => 'Row objects containing features and the label key.',
 					'items'       => array( 'type' => 'object' ),
 				),
-				'label_key'    => array(
+				'label_key'       => array(
 					'type'        => 'string',
 					'description' => 'Key holding the target label.',
 				),
-				'feature_keys' => array(
+				'feature_keys'    => array(
 					'type'        => 'array',
 					'description' => 'Optional numeric feature keys; defaults to every numeric key except the label.',
 					'items'       => array( 'type' => 'string' ),
 				),
-				'params'       => array(
+				'params'          => array(
 					'type'        => 'object',
 					'description' => 'Algorithm hyperparameters.',
 				),
-				'seed'         => array(
+				'seed'            => array(
 					'type'        => 'integer',
 					'description' => 'Random seed for reproducibility.',
+				),
+				'async'           => array(
+					'type'        => 'boolean',
+					'description' => 'Queue the training job instead of running it in this request.',
+				),
+				'priority'        => array(
+					'type'        => 'string',
+					'enum'        => array( 'low', 'normal', 'high' ),
+					'description' => 'Queue priority when async is true.',
+				),
+				'idempotency_key' => array(
+					'type'        => 'string',
+					'description' => 'Optional de-duplication key for async jobs.',
 				),
 			),
 			'required'   => array( 'algorithm', 'rows', 'label_key' ),
@@ -167,6 +180,13 @@ class WP_MCP_AI_Tool_ML_Train implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Too
 			return new WP_Error( 'wp_mcp_ai_ml_missing_label', __( 'A label key is required.', 'mcp-ai-wpoos-pro' ) );
 		}
 
+		if ( ! empty( $arguments['async'] ) ) {
+			$priority = isset( $arguments['priority'] ) ? sanitize_key( (string) $arguments['priority'] ) : 'normal';
+			$unique   = isset( $arguments['idempotency_key'] ) ? sanitize_text_field( (string) $arguments['idempotency_key'] ) : null;
+
+			return $this->service()->enqueue_train( $rows, $label_key, $algorithm, $params, $feature_keys, $priority, $unique );
+		}
+
 		$result = $this->service()->train( $rows, $label_key, $algorithm, $params, $feature_keys );
 
 		if ( is_wp_error( $result ) ) {
@@ -174,11 +194,14 @@ class WP_MCP_AI_Tool_ML_Train implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Too
 		}
 
 		return array(
-			'success'  => true,
-			'model'    => $result['model'],
-			'metrics'  => $result['metrics'],
-			'warnings' => $result['warnings'],
-			'message'  => $result['message'],
+			'success'     => true,
+			'model'       => $result['model'],
+			'metrics'     => $result['metrics'],
+			'evaluation'  => $result['evaluation'] ?? null,
+			'model_card'  => $result['model_card'] ?? null,
+			'calibration' => $result['calibration'] ?? null,
+			'warnings'    => $result['warnings'],
+			'message'     => $result['message'],
 		);
 	}
 }

@@ -379,6 +379,12 @@ return array(
 		'profession_tags'       => array( 'data_scientist', 'machine_learning_engineer' ),
 		'risk_level'            => 'info',
 	),
+	'ml_job_status'                      => array(
+		'toolkit'               => 'data_analytics',
+		'pattern_compatibility' => array( 'orchestrator', 'sequential' ),
+		'profession_tags'       => array( 'data_scientist', 'machine_learning_engineer' ),
+		'risk_level'            => 'info',
+	),
 
 	// ========================================
 	// RESEARCH & DISCOVERY TOOLKIT (18 tools)

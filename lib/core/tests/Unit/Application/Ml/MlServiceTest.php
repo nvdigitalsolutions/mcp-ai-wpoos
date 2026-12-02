@@ -80,6 +80,10 @@ final class MlServiceTest extends TestCase
         $this->assertSame('job-1', $job_id);
         $this->assertSame('queued', $service->jobStatus($job_id)->status);
         $this->assertSame(MlService::TRAIN_HANDLER, $queue->enqueued[0]['handler']);
+        $this->assertArrayHasKey('request', $queue->enqueued[0]['payload']);
+
+        $service->enqueueTraining($this->regressionRequest(), 'high');
+        $this->assertSame('high', $queue->enqueued[1]['options']['priority']);
     }
 
     public function test_temporal_data_forces_a_temporal_holdout(): void
