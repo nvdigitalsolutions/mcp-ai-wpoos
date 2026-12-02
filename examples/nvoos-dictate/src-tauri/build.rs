@@ -23,8 +23,20 @@ fn stage_pdfium_for_dev() {
         return;
     }
     let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    // OUT_DIR = target/<profile>/build/<pkg>-<hash>/out -> profile root at [3].
-    if let Some(profile_root) = out.ancestors().nth(3) {
+    // OUT_DIR lives under the profile's `build` dir, but the depth above it
+    // is not stable:
+    //   rustc <= 1.99: target/<profile>/build/<pkg>-<hash>/out      (build at [2])
+    //   rustc >= 1.100: target/<profile>/build/<pkg>/<hash>/out    (build at [3])
+    // and --target inserts target/<triple>/<profile>. Take the `build`
+    // directory's parent instead of a fixed index, then fall back to the old
+    // nth(3) for exotic layouts.
+    let profile_root = out
+        .ancestors()
+        .find(|p| p.file_name().and_then(|n| n.to_str()) == Some("build"))
+        .and_then(|build| build.parent())
+        .map(std::path::Path::to_path_buf)
+        .or_else(|| out.ancestors().nth(3).map(std::path::Path::to_path_buf));
+    if let Some(profile_root) = profile_root {
         for dest in [
             profile_root.join("pdfium.dll"),
             profile_root.join("deps").join("pdfium.dll"),
