@@ -220,6 +220,28 @@ jobs:
         if: ${{ hashFiles('examples/nvoos-dictate/src-tauri/resources/pdfium.dll') == '' }}
         run: pwsh scripts/fetch-pdfium.ps1
 
+      # ort-sys's `copy-dylibs` build script links the ONNX Runtime DLLs into
+      # `<target>/<profile>/{examples,deps}`. The rust-cache key includes
+      # Cargo.lock, so any dependency bump rebuilds a cold target where those
+      # parents do not exist: `symlink_file` fails with NotFound and the
+      # crate's fallback `fs::copy(...).unwrap()` panics (build.rs:109).
+      # The silero-vad leg uses its own target dir, so pre-create both layouts.
+      - name: Pre-create ort-sys DLL destinations
+        run: |
+          $dirs = @(
+            'src-tauri/target/debug',
+            'src-tauri/target/debug/examples',
+            'src-tauri/target/debug/deps',
+            'src-tauri/target/debug/build/examples',
+            'src-tauri/target/debug/build/deps',
+            'src-tauri/target/clippy-silero/debug',
+            'src-tauri/target/clippy-silero/debug/examples',
+            'src-tauri/target/clippy-silero/debug/deps',
+            'src-tauri/target/clippy-silero/debug/build/examples',
+            'src-tauri/target/clippy-silero/debug/build/deps'
+          )
+          New-Item -ItemType Directory -Force -Path $dirs | Out-Null
+
       - uses: taiki-e/install-action@cargo-hack
 
       - name: Clippy every feature in isolation
@@ -251,7 +273,10 @@ jobs:
 
       # Pairs that share a feature-gated dependency: `--each-feature` cannot
       # see these. Extend this list when two features start sharing a module.
+      # The loop below is bash; the job runs on Windows, where the default
+      # shell is PowerShell (`set -e` and `for ...; do` are not valid there).
       - name: Clippy features that share a dependency
+        shell: bash
         run: |
           set -e
           for features in gestures,vision camera,vision document,snippet-pdf snippet,snippet-onnx; do
