@@ -649,8 +649,10 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-service.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-eval-suite.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-harness-bridge.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-outcome-trainer.php';
 		add_action( 'wp_mcp_ai_register_eval_suites', array( 'WP_MCP_AI_ML_Eval_Suite', 'register' ) );
 		WP_MCP_AI_ML_Harness_Bridge::register();
+		WP_MCP_AI_ML_Outcome_Trainer::register();
 
 		$wp_mcp_ai_ml_bootstrap = new WP_MCP_AI_ML_Service();
 		$wp_mcp_ai_ml_bootstrap->register_async_handler();

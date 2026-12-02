@@ -132,29 +132,69 @@ The recommended lifecycle:
 
 1. **Train** a candidate; note the returned model id.
 2. **Evaluate** it on a labelled holdout and compare with the incumbent.
-3. **Admit** it only when the evaluation report is clean and the model card
-   has no blocking caveats.
-4. **Promote** the alias (`champion`, `candidate`, or `tool-scorer`) through
-   the store (the Pro service intentionally does not expose promotion; the
-   harness bridge calls the store directly):
+3. **Admit** it only when it passes structural, PII, and marginal-gain checks.
+4. **Verify** it against the eval run history (regression detector).
+5. **Promote** the alias (`champion`, `candidate`, or `tool-scorer`) through
+   the promotion gate; the gate calls the model store only after both checks
+   pass:
 
 ```php
-$store = new \Nvoos\WordPress\Adapter\MlModelStore();
-$store->promote( $model_id, 'champion' );
+$result = WP_MCP_AI_ML_Promotion_Gate::promote(
+	$model_id,
+	'champion',
+	array(
+		'metric'   => 'accuracy', // default: accuracy, r2, or silhouette
+		'min_gain' => 0.0,
+		'actor_id' => get_current_user_id(),
+	)
+);
 ```
 
-5. **Verify** by predicting with the alias and checking `model.version`.
+The gate writes `wp_mcp_ai_ml_admitted_aliases` (alias → admitted model id) and
+appends a learning-log entry to `wp_mcp_ai_ml_promotion_log` with the metric,
+marginal gain, seed, row count, verification reason, and approver. Cron or CLI
+callers pass `'system' => true` instead of an `actor_id`.
+
+A direct store `promote()` still works, but the tool scorer refuses to score
+unless the active `tool-scorer` alias appears in the admitted map. This is the
+enforcement point for the pilot's admission guardrail.
+
+6. **Verify** by predicting with the alias and checking `model.version`.
 
 Rollback is a promotion: point the alias back at the previous model id.
 Artifacts are immutable, so no retraining is required. The alias map is visible
 in the read-only **NV oOS → ML Models** screen (`nvoos-ml-models`) and through
 `ml_list_models`.
 
-The harness bridge promotes a successful tool-scorer training run to the
-`tool-scorer` alias. It is inert unless `wp_mcp_ai_ml_tool_scorer_enabled` is
-true (or `enable_ml_tool_scorer` is set) and the alias exists; every failure
-path returns the heuristic score unchanged and the model can move a score by
-at most ±25%.
+The harness bridge promotes a successful tool-scorer training run through the
+gate (metric `accuracy`, minimum gain configurable with
+`wp_mcp_ai_ml_tool_scorer_min_gain`). It is inert unless
+`wp_mcp_ai_ml_tool_scorer_enabled` is true (or `enable_ml_tool_scorer` is set),
+the alias exists, and the alias is in the admitted map; every failure path
+returns the heuristic score unchanged and the model can move a score by at most
+±25%.
+
+## Automatic outcome training
+
+`WP_MCP_AI_ML_Outcome_Trainer` closes the loop without manual labelling. It is
+disabled by default; enable it with the `enable_ml_outcome_training` setting or
+the `wp_mcp_ai_ml_outcome_training_enabled` filter.
+
+When enabled, a weekly cron (`wp_mcp_ai_ml_outcome_training_tick`) runs:
+
+1. Read the tool-chain acceptance history
+   (`WP_MCP_AI_Tool_Chain_Acceptance_Tracker::METRIC_KEY`).
+2. Build one row per predicted tool using the bridge feature set; the label is
+   `accepted = 1` when the tool appears in the executed chain, and the entry's
+   historical acceptance rate replaces the aggregate feature.
+3. Refuse to train below `wp_mcp_ai_ml_outcome_training_min_rows` (default 50)
+   and report `insufficient_data`.
+4. Train through `WP_MCP_AI_ML_Harness_Bridge::train_scorer()`, which promotes
+   only through the promotion gate.
+
+The last report is stored in `wp_mcp_ai_ml_outcome_training_last`, and a
+successful cycle fires `wp_mcp_ai_ml_outcome_training_completed`. Eval outcomes
+feed the verification gate; they are not per-tool labels.
 
 ## Drift monitoring
 
