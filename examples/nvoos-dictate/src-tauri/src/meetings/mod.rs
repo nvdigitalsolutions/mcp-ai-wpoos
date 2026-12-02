@@ -12,7 +12,7 @@ mod chunker;
 #[cfg(windows)]
 mod loopback;
 #[cfg(target_os = "macos")]
-mod macos_system_audio;
+pub(crate) mod macos_system_audio;
 pub mod recorder;
 
 /// NDJSON framing for the macOS sidecar (platform-free so the codec is
