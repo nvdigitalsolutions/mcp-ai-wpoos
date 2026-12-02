@@ -126,6 +126,34 @@ class WPAdmin {
 	}
 
 	/**
+	 * Create a test page via the WordPress REST API.
+	 *
+	 * Used by the install and chat-surface videos, both of which need a page
+	 * carrying a shortcode before the front end can be demonstrated.
+	 *
+	 * @param {string} title
+	 * @param {string} [content]
+	 * @param {string} [slug]
+	 * @returns {Promise<number>} Page ID.
+	 */
+	async createTestPage(title, content = '', slug = '') {
+		const nonce = await this.getRestNonce();
+		const response = await this.page.request.post(`${this.baseUrl}/wp-json/wp/v2/pages`, {
+			headers: {
+				'X-WP-Nonce': nonce,
+				'Content-Type': 'application/json',
+			},
+			data: { title, content, slug, status: 'publish' },
+		});
+		if (response.status() !== 201) {
+			const body = await response.text();
+			throw new Error(`Failed to create test page: ${response.status()} ${body}`);
+		}
+		const body = await response.json();
+		return body.id;
+	}
+
+	/**
 	 * Clean up a test post by ID.
 	 *
 	 * @param {number} postId

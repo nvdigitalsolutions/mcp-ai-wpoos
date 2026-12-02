@@ -1318,6 +1318,42 @@ pub fn get_preview_frame(
     Ok(cam.and_then(|c| c.frame.lock().unwrap().clone()))
 }
 
+// ---- Capture Studio (Proposal 175) --------------------------------------
+
+/// Whether screen capture is compiled into this build.
+#[tauri::command]
+pub fn capture_available() -> bool {
+    crate::capture::available()
+}
+
+/// Live capture state (running, elapsed, output folder).
+#[tauri::command]
+pub fn capture_status(state: State<'_, AppState>) -> crate::capture::CaptureStatus {
+    state.capture_status()
+}
+
+/// Start a session. `name` becomes the session folder name.
+#[tauri::command]
+pub fn start_capture(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+    name: String,
+) -> AppResult<crate::capture::CaptureStatus> {
+    main_window_only(&window)?;
+    state.start_capture(&name)?;
+    Ok(state.capture_status())
+}
+
+/// Stop the session and return the finished folder.
+#[tauri::command]
+pub fn stop_capture(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+) -> AppResult<crate::capture::SessionSummary> {
+    main_window_only(&window)?;
+    state.stop_capture()
+}
+
 // ---- Vision (object detection + tracking) --------------------------------
 
 /// Whether local vision detection is compiled into this build.

@@ -2,9 +2,13 @@
 /**
  * Shared utilities for demo video capture scripts.
  *
+ * @fileoverview
+ * Shared utilities for demo video capture scripts.
+ *
  * Provides:
  *   - VIDEO_CONFIG: standard viewport and recording settings.
  *   - createVideoContext(): factory for a browser context with recordVideo enabled.
+ *   - finalizeVideo(): renames Playwright's GUID-named .webm to the canonical name.
  *   - optimizeVideo(): FFmpeg wrapper to convert .webm → .mp4.
  *   - PAUSE constants: standard wait durations for readable video pacing.
  */
@@ -56,6 +60,52 @@ async function createVideoContext(browser, outputDir) {
 			size: VIDEO_CONFIG.size,
 		},
 	});
+}
+
+// ── Recording Finalization ────────────────────────────────────
+
+/**
+ * Finalizes a Playwright recording under its canonical file name.
+ *
+ * Playwright writes each recording as `<guid>.webm` inside `recordVideo.dir`.
+ * The narration step and `merge-demo-video.js` resolve videos by
+ * `<videoName>.webm`, so the recording must be renamed before the context is
+ * dropped. Otherwise every video merges as "not found".
+ *
+ * This closes the context (which flushes the file), saves the recording as
+ * `<outDir>/<videoName>.webm`, and deletes the GUID-named original.
+ *
+ * @param {import('playwright').Page} page
+ * @param {import('playwright').BrowserContext} context
+ * @param {string} outDir      - Directory the recording was written to.
+ * @param {string} videoName   - Canonical name, without extension.
+ * @returns {Promise<string|null>} Final path, or null when no recording exists.
+ */
+async function finalizeVideo(page, context, outDir, videoName) {
+	const video = page.video();
+
+	try {
+		await context.close(); // flushes the .webm to disk
+	} catch (err) {
+		console.warn(`  ⚠️  Context close failed: ${err.message}`);
+	}
+
+	if (!video) {
+		console.warn('  ⚠️  No video handle — recording may be disabled');
+		return null;
+	}
+
+	const target = path.join(outDir, `${videoName}.webm`);
+
+	try {
+		await video.saveAs(target);
+		await video.delete().catch(() => {});
+		console.log(`  ✅ Saved: ${path.relative(process.cwd(), target)}`);
+		return target;
+	} catch (err) {
+		console.warn(`  ⚠️  Could not save video: ${err.message}`);
+		return null;
+	}
 }
 
 // ── Video Optimization ────────────────────────────────────────
@@ -142,6 +192,7 @@ module.exports = {
 	VIDEO_CONFIG,
 	PAUSE,
 	createVideoContext,
+	finalizeVideo,
 	optimizeVideo,
 	optimizeDirectory,
 	resolveOutputDir,

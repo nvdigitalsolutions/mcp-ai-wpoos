@@ -75,6 +75,14 @@ required-features = ["gestures"]
 name = "capture_probe"
 path = "examples/capture_probe.rs"
 
+# Capture Studio headless recorder (Proposal 175): records a session folder
+# (audio.wav + frames/ + session.json) without the GUI, so the capture
+# pipeline can be exercised before the Settings/Home panels are wired.
+[[example]]
+name = "capture_session"
+path = "examples/capture_session.rs"
+required-features = ["capture"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -274,6 +282,11 @@ snippet = ["dep:image"]
 # ort/ort-sys/ndarray16 pins with `vision` (rapid-ocr-rs is NOT used: it pulls
 # its own ort version and would drift the rc.9 pin).
 snippet-onnx = ["snippet", "dep:ort", "dep:ort-sys", "dep:ndarray16"]
+# Capture Studio (Proposal 175): microphone + screen-frame recording for
+# authoring your own how-to content. Reuses `snippet` for the in-memory
+# virtual-screen grab (and `image` for JPEG). Deliberately encoder-free: the
+# session folder is assembled by bin/assemble-capture-session.mjs.
+capture = ["snippet"]
 # Document input pipeline (Proposal 109): PDF + multi-page TIFF into the
 # snippet OCR stack. PDFium (BSD-3) is runtime-loaded from a pinned,
 # checksummed binary shipped as a bundle resource; `tiff` adds multi-page

@@ -1,0 +1,307 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @fileoverview
+ * NV oOS — Caption Generator
+ *
+ * Converts a narration script + its generated `durations.json` into WebVTT and
+ * SubRip caption files. Timing mirrors `merge-demo-video.js` exactly (same
+ * segment order, same `GAP_MS` silence between cues), so captions stay aligned
+ * with the narrated MP4.
+ *
+ * Captions are required by WCAG 2.2 SC 1.2.2 for prerecorded video and are the
+ * single cheapest accessibility win for tutorial content.
+ *
+ * Usage:
+ *   node bin/generate-demo-captions.js add-assistant-tools
+ *   node bin/generate-demo-captions.js --all
+ *   GAP_MS=500 node bin/generate-demo-captions.js --all
+ *
+ * Prereq:
+ *   node bin/generate-narration-audio.js <name>   (writes durations.json)
+ *
+ * Output:
+ *   docs/videos/base/<name>.srt  and  <name>.vtt
+ *   (or docs/videos/pro/ when the video lives there)
+ */
+
+const fs = require('fs');
+const path = require('path');
+const {
+	parseNarrationScript,
+	findNarrationScripts,
+	readDurations,
+} = require('./video-helpers/narration-utils');
+
+// ── Configuration ─────────────────────────────────────────────
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const VIDEO_DIR = path.join(REPO_ROOT, 'docs', 'videos');
+const NARRATION_DIR = path.join(VIDEO_DIR, 'narration');
+const AUDIO_DIR = path.join(NARRATION_DIR, 'audio');
+const GAP_MS = parseInt(process.env.GAP_MS || '500', 10);
+const MAX_LINE = 42;
+
+// ── Formatting ────────────────────────────────────────────────
+
+/**
+ * Format milliseconds as a caption timestamp.
+ *
+ * @param {number} ms
+ * @param {',' | '.'} separator - SRT uses a comma, WebVTT a full stop.
+ * @returns {string} e.g. "00:01:04,250"
+ */
+function formatTimestamp(ms, separator) {
+	// Derive every component from one clamped millisecond total. Computing
+	// `totalSeconds = round(ms / 1000)` and then adding `ms % 1000` double-counts
+	// the sub-second part (1500 ms became "00:00:02,500").
+	const total = Math.max(0, Math.round(ms));
+	const hours = Math.floor(total / 3_600_000);
+	const minutes = Math.floor((total % 3_600_000) / 60_000);
+	const seconds = Math.floor((total % 60_000) / 1000);
+	const millis = total % 1000;
+
+	const pad = (value, width = 2) => String(value).padStart(width, '0');
+	return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}${separator}${pad(millis, 3)}`;
+}
+
+/**
+ * Wrap a caption line so it stays readable on narrow players.
+ *
+ * @param {string} text
+ * @param {number} [width=42]
+ * @returns {string}
+ */
+function wrapText(text, width = MAX_LINE) {
+	const words = text.split(/\s+/).filter(Boolean);
+	const lines = [];
+	let line = '';
+
+	for (const word of words) {
+		if (line.length > 0 && line.length + word.length + 1 > width) {
+			lines.push(line);
+			line = word;
+		} else {
+			line = line.length > 0 ? `${line} ${word}` : word;
+		}
+	}
+	if (line) {
+		lines.push(line);
+	}
+
+	return lines.join('\n');
+}
+
+// ── Cue building ──────────────────────────────────────────────
+
+/**
+ * Build timed cues for one video.
+ *
+ * @param {string} videoName
+ * @returns {{ startMs: number, endMs: number, text: string }[] | null}
+ */
+function buildCues(videoName) {
+	const scriptPath = path.join(NARRATION_DIR, `${videoName}.txt`);
+	if (!fs.existsSync(scriptPath)) {
+		console.warn(`  ⚠️  Narration script not found: ${scriptPath}`);
+		return null;
+	}
+
+	const durations = readDurations(path.join(AUDIO_DIR, videoName));
+	const segments = parseNarrationScript(scriptPath);
+
+	if (Object.keys(durations).length === 0) {
+		console.warn(`  ⚠️  No durations.json for ${videoName}`);
+		console.warn(`     Run: node bin/generate-narration-audio.js ${videoName}`);
+		return null;
+	}
+
+	const cues = [];
+	let cursorMs = 0;
+
+	for (const segment of segments) {
+		const durationMs = durations[segment.id];
+
+		if (!durationMs) {
+			console.warn(`  ⚠️  Missing duration for ${segment.id} — skipping cue`);
+			continue;
+		}
+
+		cues.push({
+			startMs: cursorMs,
+			endMs: cursorMs + durationMs,
+			text: segment.text,
+		});
+
+		cursorMs += durationMs + GAP_MS;
+	}
+
+	return cues;
+}
+
+/**
+ * Render cues as SubRip (.srt).
+ *
+ * @param {{ startMs: number, endMs: number, text: string }[]} cues
+ * @returns {string}
+ */
+function toSrt(cues) {
+	return (
+		cues
+			.map((cue, index) => {
+				const start = formatTimestamp(cue.startMs, ',');
+				const end = formatTimestamp(cue.endMs, ',');
+				return `${index + 1}\n${start} --> ${end}\n${wrapText(cue.text)}\n`;
+			})
+			.join('\n') + '\n'
+	);
+}
+
+/**
+ * Render cues as WebVTT (.vtt).
+ *
+ * @param {string} videoName
+ * @param {{ startMs: number, endMs: number, text: string }[]} cues
+ * @returns {string}
+ */
+function toVtt(videoName, cues) {
+	const body = cues
+		.map((cue) => {
+			const start = formatTimestamp(cue.startMs, '.');
+			const end = formatTimestamp(cue.endMs, '.');
+			return `${start} --> ${end}\n${wrapText(cue.text)}\n`;
+		})
+		.join('\n');
+
+	return `WEBVTT\n\nNOTE ${videoName} — generated by bin/generate-demo-captions.js\n\n${body}`;
+}
+
+// ── Files ─────────────────────────────────────────────────────
+
+/**
+ * Resolve where captions for a video should be written.
+ *
+ * @param {string} videoName
+ * @returns {string} Directory holding the recording, defaulting to base/.
+ */
+function resolveOutputDir(videoName) {
+	for (const subDir of ['base', 'pro']) {
+		const dir = path.join(VIDEO_DIR, subDir);
+		if (
+			fs.existsSync(path.join(dir, `${videoName}.webm`)) ||
+			fs.existsSync(path.join(dir, `${videoName}.mp4`))
+		) {
+			return dir;
+		}
+	}
+	return path.join(VIDEO_DIR, 'base');
+}
+
+/**
+ * Generate captions for one video.
+ *
+ * @param {string} videoName
+ * @returns {boolean} True when captions were written.
+ */
+function generateForVideo(videoName) {
+	const cues = buildCues(videoName);
+	if (!cues || cues.length === 0) {
+		return false;
+	}
+
+	const outputDir = resolveOutputDir(videoName);
+	fs.mkdirSync(outputDir, { recursive: true });
+
+	const srtPath = path.join(outputDir, `${videoName}.srt`);
+	const vttPath = path.join(outputDir, `${videoName}.vtt`);
+
+	fs.writeFileSync(srtPath, toSrt(cues), 'utf-8');
+	fs.writeFileSync(vttPath, toVtt(videoName, cues), 'utf-8');
+
+	const lastCue = cues[cues.length - 1];
+	console.log(`  ✅ ${videoName} — ${cues.length} cues, ends ${formatTimestamp(lastCue.endMs, ',')}`);
+	console.log(`     ${path.relative(REPO_ROOT, srtPath)}`);
+	console.log(`     ${path.relative(REPO_ROOT, vttPath)}`);
+
+	return true;
+}
+
+// ── CLI ───────────────────────────────────────────────────────
+
+/**
+ * Assertion harness for the pure formatting helpers.
+ */
+function selfTest() {
+	const assert = (condition, message) => {
+		if (!condition) {
+			throw new Error(`self-test failed: ${message}`);
+		}
+	};
+
+	assert(formatTimestamp(0, ',') === '00:00:00,000', 'zero timestamp');
+	assert(formatTimestamp(3723456, ',') === '01:02:03,456', 'hours/minutes/seconds/millis');
+	assert(formatTimestamp(125000, '.') === '00:02:05.000', 'WebVTT separator');
+
+	const cues = [
+		{ startMs: 0, endMs: 1500, text: 'Hello there.' },
+		{ startMs: 2000, endMs: 3500, text: 'Second line.' },
+	];
+
+	const srt = toSrt(cues);
+	assert(srt.startsWith('1\n00:00:00,000 --> 00:00:01,500\nHello there.\n'), 'SRT cue 1');
+	assert(srt.includes('\n2\n00:00:02,000 --> 00:00:03,500\nSecond line.\n'), 'SRT cue 2');
+
+	const vtt = toVtt('demo', cues);
+	assert(vtt.startsWith('WEBVTT\n'), 'WebVTT header');
+	assert(vtt.includes('00:00:00.000 --> 00:00:01.500'), 'WebVTT timing');
+
+	const wrapped = wrapText('word '.repeat(20));
+	assert(wrapped.includes('\n'), 'wraps long lines');
+
+	console.log('✅ generate-demo-captions self-test passed');
+}
+
+(function main() {
+	const args = process.argv.slice(2);
+
+	if (args.includes('--self-test')) {
+		selfTest();
+		return;
+	}
+
+	if (args.length === 0 || args.includes('--help') || args.includes('-h')) {
+		console.log('Usage: node bin/generate-demo-captions.js <video-name> [--all]');
+		console.log('');
+		console.log('  <video-name>   Generate captions for one video (without extension)');
+		console.log('  --all          Generate captions for every narration with audio');
+		console.log('  --self-test    Verify the timestamp/SRT/VTT helpers');
+		console.log('');
+		console.log('Environment:');
+		console.log('  GAP_MS         Silence between segments (default: 500)');
+		console.log('');
+		console.log('Prerequisite: node bin/generate-narration-audio.js <video-name>');
+		return;
+	}
+
+	console.log('💬 NV oOS — Caption Generator\n');
+	console.log(`   Gap: ${GAP_MS}ms  |  Max line: ${MAX_LINE} chars\n`);
+
+	const videoNames = args.includes('--all')
+		? findNarrationScripts(NARRATION_DIR)
+		: [args.find((arg) => !arg.startsWith('--'))];
+
+	if (!videoNames[0]) {
+		console.error('❌ No video name supplied.');
+		process.exit(1);
+	}
+
+	let written = 0;
+	for (const name of videoNames) {
+		if (generateForVideo(name)) {
+			written++;
+		}
+		console.log('');
+	}
+
+	console.log(`✅ Wrote captions for ${written} of ${videoNames.length} video(s)`);
+})();

@@ -8,6 +8,11 @@
 pub mod agent;
 pub mod audio;
 pub mod camera;
+// Capture Studio (Proposal 175): microphone + screen-frame recording for
+// authoring your own how-to content. The module is always compiled so the
+// AppState field and the IPC command list stay identical across builds; only
+// the capture bodies are feature-gated (`capture = ["snippet"]`).
+pub mod capture;
 pub mod cleanup;
 pub mod config;
 pub mod dictation;
@@ -252,6 +257,10 @@ pub fn run() {
             ipc::start_camera,
             ipc::stop_camera,
             ipc::get_preview_frame,
+            ipc::capture_available,
+            ipc::capture_status,
+            ipc::start_capture,
+            ipc::stop_capture,
             ipc::vision_available,
             ipc::start_vision,
             ipc::stop_vision,
