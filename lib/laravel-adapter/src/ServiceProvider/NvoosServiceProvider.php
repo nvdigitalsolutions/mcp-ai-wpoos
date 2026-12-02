@@ -16,7 +16,9 @@ declare(strict_types=1);
 namespace Nvoos\Laravel\ServiceProvider;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use Nvoos\Core\Application\Chat\ChatOrchestrator;
+use Nvoos\Core\Application\Ml\MlService;
 use Nvoos\Core\Application\Security\InputGuard;
 use Nvoos\Core\Application\Security\OutputGuard;
 use Nvoos\Core\Domain\Service\Harness\PromptInjectionDetector;
@@ -76,6 +78,7 @@ use Nvoos\Core\Domain\Contract\ImageProductionInterface;
 use Nvoos\Core\Domain\Contract\VideoGenerationInterface;
 use Nvoos\Core\Domain\Contract\MediaWorkerClientInterface;
 use Nvoos\Core\Domain\Contract\MemoryStoreInterface;
+use Nvoos\Core\Domain\Contract\ModelStoreInterface;
 use Nvoos\Core\Domain\Contract\OfficeWriterInterface;
 use Nvoos\Core\Domain\Contract\PdfMutatorInterface;
 use Nvoos\Core\Domain\Contract\PdfOcrInterface;
@@ -190,6 +193,14 @@ use Nvoos\Laravel\Adapter\OpenAiVision;
 use Nvoos\Laravel\Adapter\PlatformFlush;
 use Nvoos\Laravel\Adapter\ProductCatalog;
 use Nvoos\Laravel\Adapter\OrderStore;
+use Nvoos\Laravel\Adapter\EloquentMlModelStore;
+use Nvoos\Laravel\Adapter\MlTenantContext;
+use Nvoos\Laravel\Console\Commands\MlEvaluateCommand;
+use Nvoos\Laravel\Console\Commands\MlModelsCommand;
+use Nvoos\Laravel\Console\Commands\MlPromoteCommand;
+use Nvoos\Laravel\Console\Commands\MlTrainCommand;
+use Nvoos\Laravel\Models\NvoosMlModel;
+use Nvoos\Laravel\Policies\MlModelPolicy;
 use Nvoos\Laravel\Adapter\ProEntitlementFactory;
 use Nvoos\Laravel\Adapter\ProfessionRepository;
 use Nvoos\Laravel\Profession\JsonProfessionOverlay;
@@ -490,6 +501,35 @@ class NvoosServiceProvider extends ServiceProvider {
 		// tools declare the capability rather than probing for it, so a missing
 		// binding must fail at construction rather than midway through a run.
 		$this->app->bind( OrderStoreInterface::class, OrderStore::class );
+
+		// ML storage and orchestration (Proposal 176 E10). The store is tenant
+		// scoped; the shared service is a singleton so its artifact cache lives
+		// for the request or worker iteration rather than per resolution.
+		$this->app->singleton(
+			MlTenantContext::class,
+			static function ( $app ) {
+				return new MlTenantContext( (int) $app['config']->get( 'oos.ml.tenant_id', 0 ) );
+			}
+		);
+		$this->app->singleton(
+			EloquentMlModelStore::class,
+			static function ( $app ) {
+				return new EloquentMlModelStore( $app->make( MlTenantContext::class ) );
+			}
+		);
+		$this->app->alias( EloquentMlModelStore::class, ModelStoreInterface::class );
+		$this->app->singleton(
+			MlService::class,
+			static function ( $app ) {
+				return new MlService(
+					$app->make( ModelStoreInterface::class ),
+					null,
+					null,
+					$app->make( CacheStoreInterface::class ),
+					$app->make( QueueClientInterface::class ),
+				);
+			}
+		);
 		$this->app->bind( CustomerDirectoryInterface::class, CustomerDirectory::class );
 
 		$this->app->bind( SchemaStoreInterface::class, SchemaStore::class );
@@ -1067,6 +1107,19 @@ class NvoosServiceProvider extends ServiceProvider {
 			),
 			'oos-migrations',
 		);
+
+		Gate::policy( NvoosMlModel::class, MlModelPolicy::class );
+
+		if ( $this->app->runningInConsole() ) {
+			$this->commands(
+				array(
+					MlModelsCommand::class,
+					MlTrainCommand::class,
+					MlEvaluateCommand::class,
+					MlPromoteCommand::class,
+				)
+			);
+		}
 
 		$this->registerTools();
 	}
