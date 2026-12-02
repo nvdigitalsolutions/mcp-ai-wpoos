@@ -233,6 +233,48 @@ class WP_MCP_AI_Places_Provider_Parity_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The tool exposes the service's grouped links, not a flat CTA row.
+	 */
+	public function test_the_tool_returns_grouped_provider_links() {
+		update_option(
+			WP_MCP_AI_Place_Provider::SETTINGS_OPTION,
+			array(
+				'tripadvisor_partner_id'   => 'partner-1',
+				'booking_affiliate_id'     => '123456',
+				'ubereats_affiliate_id'    => 'aff-9',
+				'ubereats_affiliate_param' => 'utm_source',
+			)
+		);
+		WP_MCP_AI_Places_Runtime::reset();
+
+		$user = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $user );
+
+		$place = $this->save_place(
+			new PlaceSocials(
+				tripadvisor: 'https://www.tripadvisor.com/Restaurant_Review-d1234567',
+				booking: 'https://www.booking.com/hotel/jm/tool.html',
+				ubereats: 'https://www.ubereats.com/store/tool/abc123def4567890'
+			)
+		);
+
+		$tool   = new WP_MCP_AI_Tool_Place_Providers();
+		$result = $tool->execute(
+			array(
+				'place_id' => $place->id,
+				'action'   => 'links',
+			),
+			array( 'user_id' => $user )
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertCount( 3, $result['links'] );
+		$this->assertSame( 'tripadvisor', $result['groups']['reviews'][0]['provider'] );
+		$this->assertSame( 'booking', $result['groups']['booking'][0]['provider'] );
+		$this->assertSame( 'ubereats', $result['groups']['ordering'][0]['provider'] );
+	}
+
+	/**
 	 * A dry run validates and returns the place untouched.
 	 */
 	public function test_delegator_dry_run_is_a_no_op() {
