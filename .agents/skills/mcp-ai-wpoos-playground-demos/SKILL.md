@@ -15,8 +15,9 @@ metadata:
 Playbook distilled from building and debugging the two Playground demo
 blueprints in PR #6662 (Content Graph) and PR #6663 (Complete × Ollama),
 the docs-hub demo (PRs #6944/#6946 — incl. the wp.org Live Preview
-no-activation trap and the full-page SPA embed), including two full
-Playground-instance crashes and their fixes.
+self-install ordering trap and the full-page SPA embed), and the forge-bridge
+preview (PR #8581 + the ordering fix), including two full Playground-instance
+crashes and their fixes.
 
 ## When to use this skill
 
@@ -76,18 +77,33 @@ Design plan + full validation checklist:
   internal links must resolve: the graph builder turns `<a href="/slug/">`
   links into `LINKS_TO` edges via `url_to_postid()`, which needs the
   `/%postname%/` rewrite rules flushed.
-- **Preview-safe vs standalone split.** wp.org Preview mode pre-installs the
-  plugin, so the committed `blueprint.json` must NOT self-install (a
-  self-install replaces the trunk build being previewed). The standalone
-  `demo.json` owns the `installPlugin` step. Two files until
-  `ifAlreadyInstalled` behavior is verified.
-- **The wp.org preview does NOT activate the plugin.** The preview loader
-  injects its own installPlugin step BEFORE the blueprint's steps (this
-  shifts step numbers by one in error messages — a "step #4" runPHP failure
-  on a blueprint with three steps is the injected install). runPHP steps
-  must therefore never assume plugin classes exist. Either avoid plugin
-  class references entirely (content-graph's approach — core WP functions +
-  `do_action` only) or self-activate first (docs-hub's approach):
+- **Preview blueprint must self-install.** wp.org reads
+  `assets/blueprints/blueprint.json`, normalises it
+  (`normalize_blueprint_json()` in `plugin-directory/cli/class-import.php`),
+  and only appends an `installPlugin` fallback when the blueprint omits a
+  self-install step. That fallback is appended **after every other step**, so
+  a preview with seed steps runs them before the plugin exists. Verified on
+  the forge-bridge preview (2026-12-02): the settings page rendered
+  unconfigured while the mu-plugin notice rendered — the seed had run first.
+  Put the self-install first (the directory detects it, forces
+  `activate: true`, and appends nothing):
+
+  ```json
+  {"step":"installPlugin","pluginData":{"resource":"wordpress.org/plugins","slug":"your-slug"},"options":{"activate":true}}
+  ```
+
+  The standalone `demo.json` may install a build ZIP instead.
+- **Assets-only SVN commits register ~15 minutes later.** The SVN watcher
+  queues an assets commit as a trunk-only import, and
+  `Plugin_Import::queue_run_time()` applies a 15-minute grace window (a
+  tag/release import runs in ~5 s). Verify with
+  `https://wordpress.org/plugins/wp-json/plugins/v1/plugin/<slug>/blueprint.json`
+  (200 = registered, 404 `no_blueprint` = not yet processed) and check the
+  **served** step order, not just the file you committed.
+- **Self-activation in the seed is defense in depth.** The directory forces
+  `activate: true` on the self-install step, so the preview normally boots
+  with the plugin active. Keep the guard anyway — it costs nothing and covers
+  a loader change or a standalone run where the install step is skipped:
 
   ```php
   if ( ! class_exists( 'Your_Plugin_Class' ) ) {
@@ -106,11 +122,42 @@ Design plan + full validation checklist:
   }
   ```
 
-  Symptom without the guard: the step dies with exit 255 and the
-  WordPress "There has been a critical error on this website" page (the
-  HTML lands in the step's stdout) at the first plugin-class reference.
-  The CLI harness does NOT reproduce this — the standalone demo's
-  installPlugin runs with `activate: true`.
+  Symptom without either the self-install step or the guard: the seed dies
+  at the first plugin-class reference with exit 255 and the WordPress
+  "critical error" page (the HTML lands in the step's stdout) — or, worse,
+  it silently skips the plugin-dependent work and the landing page renders
+  unconfigured (the forge-bridge failure mode, no crash).
+  The CLI harness runs the blueprint as written, so it cannot reproduce the
+  directory's normalisation — always check the served blueprint shape.
+- **Inert outbound demos.** A demo that pre-enables a webhook, a revalidate
+  hop, or any other outbound call must never let it leave the preview.
+  Intercept only the exact demo URLs with `pre_http_request`, return a
+  synthetic response, and record the call in an option so the console page
+  can display it:
+
+  ```php
+  add_filter( 'pre_http_request', function ( $preempt, $args, $url ) {
+      if ( false !== $preempt || 'https://api.github.com/repos/acme/site/dispatches' !== $url ) {
+          return $preempt;
+      }
+      // Record $args['body'] + the signature header before returning.
+      return array(
+          'headers'  => array(),
+          'body'     => '{"ok":true,"demo":"intercepted"}',
+          'response' => array( 'code' => 204, 'message' => 'OK' ),
+          'cookies'  => array(),
+          'filename' => null,
+      );
+  }, 10, 3 );
+  ```
+
+  Match the URL exactly (share the constant between the seed and the demo
+  mu-plugin); never intercept broadly. Enable the outbound feature only when
+  the interceptor is loaded (`function_exists()` in the seed), so a missing
+  mu-plugin leaves it OFF instead of sending a fake credential to a real
+  host. Forge-bridge's `blueprints/seed-demo.php` + `demo-console.php` are
+  the reference implementation (captured dispatch + revalidate panels
+  included).
 - **Demo page chrome — full-page SPA embeds.** When the landing page should
   be "just the app":
   - Post content cannot carry a raw `<style>` block — `wpautop`/texturize
@@ -315,12 +362,20 @@ Known CLI quirks:
   `run-blueprint` + the probe for regular validation.
 - The mounted guest dir is created lazily — `mkdir()` subdirectories (e.g.
   `/verify-out/js`) inside the probe before writing into them.
+- **Rendering an admin page from a front-end probe needs the admin
+  includes.** Calling a settings callback directly (e.g.
+  `Settings::render_page()`) fatals on `submit_button()` /
+  `get_submit_button()` because `wp-admin/includes/template.php` is not
+  loaded outside wp-admin. `require_once ABSPATH . 'wp-admin/includes/template.php';`
+  first — without it the step exits 255 and the "critical error" page lands
+  in stdout, which looks like a blueprint bug.
 
 ### Browser verification (for preview-loader and frontend bugs)
 
-The CLI cannot reproduce the preview loader's injected install (no
-activation), browser-only rendering, or page-chrome issues. When the
-failure report comes from playground.wordpress.net, verify there:
+The CLI cannot reproduce the directory's normalisation of the served
+blueprint (it appends a fallback install step and forces activation),
+browser-only rendering, or page-chrome issues. When the failure report
+comes from playground.wordpress.net, verify there:
 
 1. Host the blueprint where the browser can fetch it. The inline
    `#<json>` hash form fails with "Blueprint could not be downloaded" —
@@ -360,8 +415,9 @@ failure report comes from playground.wordpress.net, verify there:
 ## 8. Checklist when adding a demo blueprint
 
 1. Seed snippet: idempotent, `ABSPATH` guard, no namespace, token links map
-   to real slugs, and NO bare plugin-class references unless the seed
-   self-activates first (the wp.org preview does not activate — see §2).
+   to real slugs. The preview blueprint self-installs the plugin before the
+   seed (§2), and the seed keeps a self-activation guard as defense in
+   depth.
 2. Generator in `bin/`; generated JSONs committed; bundle URL pinned.
 3. Exclusions: plugin `.distignore` + CI workflow rsync (where applicable) +
    `bin/build-plugin-zip.sh` (both blocks) + root `.distignore` — the

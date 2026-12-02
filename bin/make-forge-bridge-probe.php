@@ -10,9 +10,10 @@
  * Usage:
  *   php bin/make-forge-bridge-probe.php [--shape=demo|preview] [--out=<path>]
  *
- * --shape=preview  also prepends an installPlugin step with activate=false,
- *                  emulating the wp.org Live Preview loader (the plugin is
- *                  installed but NOT activated before the blueprint runs).
+ * --shape=preview  runs the committed wp.org preview blueprint as-is. It now
+ *                  self-installs Forge Bridge BEFORE the seed, which is what
+ *                  the directory's normalizer expects (it only appends a
+ *                  fallback install step, at the END, when one is missing).
  *
  * Then:
  *   MSYS_NO_PATHCONV=1 npx -y @wp-playground/cli@3.1.54 run-blueprint \
@@ -221,23 +222,6 @@ $probe_step = array(
 );
 
 $steps = $blueprint['steps'];
-
-if ( 'preview' === $shape ) {
-	// Emulate the preview loader: install WITHOUT activating.
-	array_unshift(
-		$steps,
-		array(
-			'step'       => 'installPlugin',
-			'pluginData' => array(
-				'resource' => 'wordpress.org/plugins',
-				'slug'     => 'nvoos-forge-bridge',
-			),
-			'options'    => array(
-				'activate' => false,
-			),
-		)
-	);
-}
 
 $steps[] = $probe_step;
 $blueprint['steps'] = $steps;

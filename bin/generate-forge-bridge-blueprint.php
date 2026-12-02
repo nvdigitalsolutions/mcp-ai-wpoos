@@ -7,10 +7,11 @@
  * blueprints/demo-console.php and emits:
  *
  *   1. plugins/nvoos-forge-bridge/.wordpress-org/blueprints/blueprint.json
- *      The wp.org Live Preview blueprint. The preview loader installs the
- *      plugin itself (WITHOUT activating it), so this file intentionally
- *      does NOT install Forge Bridge. Mirrors the SVN path
- *      assets/blueprints/blueprint.json. The seed self-activates.
+ *      The wp.org Live Preview blueprint. It installs Forge Bridge itself,
+ *      from wordpress.org, BEFORE the seed runs: the directory only appends
+ *      a fallback install step when the blueprint omits one, and appends it
+ *      at the END (after the seed). Mirrors the SVN path
+ *      assets/blueprints/blueprint.json.
  *
  *   2. plugins/nvoos-forge-bridge/blueprints/demo.json
  *      The standalone demo blueprint for shareable links. Installs Forge
@@ -164,6 +165,24 @@ $installStep = array(
 	),
 );
 
+// The preview blueprint must install Forge Bridge ITSELF. WordPress.org only
+// appends a fallback install step when the blueprint omits one - and it
+// appends it AFTER every other step, so a blueprint with seed steps would
+// run them before the plugin exists. A self-install step is detected, its
+// `activate` flag is forced to true, and no second step is appended.
+// The preview always installs the published wordpress.org build, never a
+// repo ZIP, because that is what the listing previews.
+$previewInstallStep = array(
+	'step'       => 'installPlugin',
+	'pluginData' => array(
+		'resource' => 'wordpress.org/plugins',
+		'slug'     => 'nvoos-forge-bridge',
+	),
+	'options'    => array(
+		'activate' => true,
+	),
+);
+
 // ─── Blueprint metadata ─────────────────────────────────────────
 $meta = array(
 	'$schema'             => 'https://playground.wordpress.net/blueprint-schema.json',
@@ -178,13 +197,13 @@ $meta = array(
 	),
 );
 
-// wp.org Live Preview: the loader injects its own (non-activating) install
-// of Forge Bridge BEFORE these steps. Never add an install step here - it
-// would replace the trunk build being previewed.
+// wp.org Live Preview: include the self-install step up front so the seed
+// runs against an active plugin. Without it, the directory appends its own
+// install step at the END and the seed runs before the plugin exists.
 $previewBlueprint = array_merge(
 	$meta,
 	array(
-		'steps' => array( $loginStep, $redirectionStep, $consoleStep, $optionsStep, $seedStep ),
+		'steps' => array( $loginStep, $previewInstallStep, $redirectionStep, $consoleStep, $optionsStep, $seedStep ),
 	)
 );
 

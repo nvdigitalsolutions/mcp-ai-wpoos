@@ -66,13 +66,16 @@ MSYS_NO_PATHCONV=1 docker run --rm --user 33:33 --network oos-wp_default \
 The preview is delivered as an **asset**, so it can be updated without
 shipping a plugin version. Two rules matter:
 
-1. The preview loader installs the **published trunk build** and does **not**
-   activate it. The blueprint's seed must self-activate and stay compatible
-   with the published release, not just this worktree.
+1. The preview installs the **published trunk build**. The blueprint must
+   include its own `installPlugin` step for Forge Bridge: the directory only
+   appends a fallback step when one is missing, and appends it at the END -
+   after the seed - so the seed would run before the plugin exists. The
+   directory forces `activate: true` on the self-install step.
 2. Validate **both** shapes before copying the file to SVN:
-   `php bin/make-forge-bridge-probe.php --shape=preview` emulates the loader
-   (install without activation); `--shape=demo` validates the standalone
-   blueprint. Expected results are listed in `../blueprints/README.md`.
+   `php bin/make-forge-bridge-probe.php --shape=preview` runs the committed
+   preview asset (self-install, then seed); `--shape=demo` validates the
+   standalone blueprint. Expected results are listed in
+   `../blueprints/README.md`.
 
 Regenerate with `php bin/generate-forge-bridge-blueprint.php`, then copy
 `.wordpress-org/blueprints/blueprint.json` to the SVN checkout's

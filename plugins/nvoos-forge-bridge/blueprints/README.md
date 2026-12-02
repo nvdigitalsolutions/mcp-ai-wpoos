@@ -12,9 +12,13 @@ Dev-only blueprints for the NV oOS Forge Bridge wp.org live preview.
 
 The wp.org Live Preview blueprint lives at
 `.wordpress-org/blueprints/blueprint.json` (mirrors SVN
-`assets/blueprints/blueprint.json`). It intentionally does **not** install
-Forge Bridge — the preview loader installs (without activating) the published
-trunk build before the blueprint's steps.
+`assets/blueprints/blueprint.json`). It **installs Forge Bridge itself**
+(from wordpress.org) before the seed runs. This is required: WordPress.org
+only appends a fallback `installPlugin` step when the blueprint omits one,
+and it appends it at the END of the step list - after the seed - so a
+blueprint that relies on the fallback seeds against a plugin that does not
+exist yet. A self-install step is detected, its `activate` flag is forced to
+true, and no second step is appended.
 
 ## Safety model
 
@@ -44,7 +48,9 @@ yet; re-run the generator after editing the seed or the console.
 
 ## Validating
 
-`run-blueprint` boots real WordPress in Node. Two shapes matter:
+`run-blueprint` boots real WordPress in Node. Both shapes install and
+activate Forge Bridge before the seed (the preview blueprint installs from
+wordpress.org; the standalone demo installs the build ZIP when one exists):
 
 ```bash
 # 1. Standalone demo (plugin installed AND activated)
@@ -53,8 +59,8 @@ MSYS_NO_PATHCONV=1 npx -y @wp-playground/cli@3.1.54 run-blueprint \
   --blueprint=plugins/nvoos-forge-bridge/blueprints/demo.probe.json \
   --mount-dir-before-install "F:/path/to/repo/verify-out" "/verify-out"
 
-# 2. wp.org preview shape — plugin installed, NOT activated (the loader's
-#    real behaviour). The seed must self-activate.
+# 2. wp.org preview shape — the committed asset exactly as the directory
+#    serves it (self-install from wordpress.org, then the seed).
 php bin/make-forge-bridge-probe.php --shape=preview
 MSYS_NO_PATHCONV=1 npx -y @wp-playground/cli@3.1.54 run-blueprint \
   --blueprint=plugins/nvoos-forge-bridge/.wordpress-org/blueprints/preview.probe.json \
@@ -84,7 +90,7 @@ the CLI.
 The preview is an **SVN asset**, not a release:
 
 1. Validate both shapes above against the **published trunk build** (that is
-   what the preview installs).
+   what the preview installs; the blueprint self-installs it before the seed).
 2. Commit the in-repo files and the generated blueprint.
 3. Copy `.wordpress-org/blueprints/blueprint.json` to the SVN checkout's
    `assets/blueprints/blueprint.json` and commit assets only — no `trunk/` or
