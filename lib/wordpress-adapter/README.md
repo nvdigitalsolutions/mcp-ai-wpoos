@@ -38,6 +38,7 @@ All domain contracts are fully domain-owned — none extend PSR or Symfony inter
 | `ToolLoadBalancer` | `ToolLoadBalancerInterface` | `WP_MCP_AI_Tool_Load_Balancer` (legacy wrapper) |
 | `ToolAsyncExecutor` | `ToolAsyncExecutorInterface` | `WP_MCP_AI_Tool_Async_Executor` (legacy wrapper) |
 | **SchemaStore** | `SchemaStoreInterface` | `get_post_type_object`, `get_taxonomy` |
+| **MlModelStore** | `ModelStoreInterface` | `wp_insert_post`, `get_post`, `update_post_meta`, `get_option`, `update_option`, `wp_delete_post` |
 
 ## Conventions
 
