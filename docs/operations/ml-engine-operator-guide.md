@@ -158,16 +158,28 @@ appends a learning-log entry to `wp_mcp_ai_ml_promotion_log` with the metric,
 marginal gain, seed, row count, verification reason, and approver. Cron or CLI
 callers pass `'system' => true` instead of an `actor_id`.
 
-A direct store `promote()` still works, but the tool scorer refuses to score
-unless the active `tool-scorer` alias appears in the admitted map. This is the
-enforcement point for the pilot's admission guardrail.
+A direct store `promote()` still works, but it bypasses the admitted map; use
+`WP_MCP_AI_ML_Promotion_Gate::rollback()` instead so the alias stays admitted.
 
 6. **Verify** by predicting with the alias and checking `model.version`.
 
-Rollback is a promotion: point the alias back at the previous model id.
-Artifacts are immutable, so no retraining is required. The alias map is visible
-in the read-only **NV oOS → ML Models** screen (`nvoos-ml-models`) and through
-`ml_list_models`.
+Rollback uses the gate's rollback mode:
+
+```php
+$result = WP_MCP_AI_ML_Promotion_Gate::rollback(
+	'champion',
+	$previous_model_id,
+	array( 'actor_id' => get_current_user_id() )
+);
+```
+
+It re-runs structural and PII admission (a rollback must still be a valid,
+redacted model), skips the marginal-gain and eval-history gates (the previous
+model is expected to score lower than the one being replaced), updates the
+admitted-alias map so a rolled-back tool scorer stays active, and logs the
+reason as `rollback`. Artifacts are immutable, so no retraining is required.
+The alias map is visible in the read-only **NV oOS → ML Models** screen
+(`nvoos-ml-models`) and through `ml_list_models`.
 
 The harness bridge promotes a successful tool-scorer training run through the
 gate (metric `accuracy`, minimum gain configurable with

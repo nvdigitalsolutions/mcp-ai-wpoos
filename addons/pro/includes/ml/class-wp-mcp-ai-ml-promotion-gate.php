@@ -96,6 +96,17 @@ class WP_MCP_AI_ML_Promotion_Gate {
 		}
 		$report['checks']['pii'] = true;
 
+		// Rollback re-admits a previously approved model. The candidate is
+		// expected to be weaker than the current alias holder, so the gain and
+		// verification checks are skipped; structural and PII checks still run.
+		if ( ! empty( $options['rollback'] ) ) {
+			$report['checks']['marginal_gain'] = true;
+			$report['reason']                  = 'rollback';
+			$report['admitted']                = true;
+
+			return $report;
+		}
+
 		$metric                     = self::metric_name( $candidate, $options );
 		$candidate_meta             = self::metric_value( $candidate, $metric );
 		$report['metric']           = $metric;
@@ -169,6 +180,15 @@ class WP_MCP_AI_ML_Promotion_Gate {
 			return $report;
 		}
 
+		// A rollback is escaping a regression, so the eval-history gate must
+		// not block it. Structural and PII admission already ran.
+		if ( ! empty( $options['rollback'] ) ) {
+			$report['verified'] = true;
+			$report['reason']   = 'rollback';
+
+			return $report;
+		}
+
 		if ( ! class_exists( 'WP_MCP_AI_Eval_Run_Store' ) || ! class_exists( 'WP_MCP_AI_Eval_Regression_Detector' ) ) {
 			$report['reason'] = 'eval_subsystem_unavailable';
 
@@ -215,7 +235,7 @@ class WP_MCP_AI_ML_Promotion_Gate {
 	 *
 	 * @param string $model_id Model id or alias.
 	 * @param string $alias    Target alias.
-	 * @param array  $options  `actor_id`, `system`, `metric`, `min_gain`, `reason`.
+	 * @param array  $options  `actor_id`, `system`, `metric`, `min_gain`, `rollback`, `reason`.
 	 * @return array|WP_Error Promotion report.
 	 */
 	public static function promote( $model_id, $alias, array $options = array() ) {
@@ -306,7 +326,7 @@ class WP_MCP_AI_ML_Promotion_Gate {
 			'metric'        => $admission['metric'],
 			'marginal_gain' => $admission['marginal_gain'],
 			'verification'  => $verification['reason'],
-			'reason'        => sanitize_key( (string) ( $options['reason'] ?? 'manual' ) ),
+			'reason'        => sanitize_key( (string) ( $options['reason'] ?? ( ! empty( $options['rollback'] ) ? 'rollback' : 'manual' ) ) ),
 			'promoted_at'   => time(),
 		);
 
@@ -331,6 +351,29 @@ class WP_MCP_AI_ML_Promotion_Gate {
 			'approver'     => $actor,
 			'version'      => $promoted->version(),
 		);
+	}
+
+	/**
+	 * Roll an alias back to a previously admitted model.
+	 *
+	 * A rollback is expected to be weaker than the model it replaces, so this
+	 * skips the marginal-gain and eval-history verification gates while still
+	 * enforcing authorization, structural validity, and PII compliance. The
+	 * admitted-alias map is updated, so a rolled-back tool scorer stays active.
+	 *
+	 * @param string $alias    Target alias.
+	 * @param string $model_id Model id to restore.
+	 * @param array  $options  Promotion options.
+	 * @return array|WP_Error Promotion report.
+	 */
+	public static function rollback( $alias, $model_id, array $options = array() ) {
+		$options['rollback'] = true;
+
+		if ( empty( $options['reason'] ) ) {
+			$options['reason'] = 'rollback';
+		}
+
+		return self::promote( $model_id, $alias, $options );
 	}
 
 	/**

@@ -1,5 +1,14 @@
 # oOS – Changelog
 
+## [Unreleased]
+
+### Added — Classical ML engine (Proposal 176, Pro)
+
+- **Optional, PHP 8.2+ classical ML.** Eight estimators (linear/logistic regression, decision tree, random forest, k-nearest neighbours, SVM, k-means, naive Bayes) train and score inside `lib/core`; WordPress and Laravel persist versioned, hash-verified artifacts. Gated by `enable_advanced_analytics_toolkit`, `wp_mcp_ai_ml_enabled`, and PHP 8.2+; deterministic analytics paths keep working with the engine off.
+- **Five tools** — `ml_train`, `ml_predict`, `ml_evaluate`, `ml_list_models`, `ml_job_status` — with read-only providers (`woocommerce_orders`, `woocommerce_products`, `inventory`, `metric_events`, `crm_deals`), async training through the `ml.training` RabbitMQ queue, Platt/isotonic calibration, native/permutation explainability, and evaluation v2 with confidence intervals.
+- **Lifecycle and monitoring.** Promotion admission (structural/PII/marginal gain) and eval-history verification, an admitted-alias map, a promotion learning log, gate-safe rollback, model-card PII redaction, PSI drift recording with alert hooks, SLO timings, the `ml-model-quality` eval suite, and an opt-in weekly outcome trainer for the learned tool scorer.
+- See `docs/operations/ml-engine-operator-guide.md` for enablement, storage profiles, promotion, rollback, drift, and troubleshooting.
+
 ## [1.2.27] - 2026-12-01
 
 ### Added — Polyglot boundary (Proposal 174, Phases 0–5)
