@@ -20,6 +20,7 @@ depends only on `Domain/Ml` and `Domain/Contract`.
 | Folder | Contents |
 |---|---|
 | `Algorithm/` | `LinearRegression`, `LogisticRegression`, `DecisionTree`, `RandomForest`, `KNearestNeighbors`, `SupportVectorMachine`, `KMeans`, `NaiveBayes` |
+| `Explain/` | `Explainer` — native coefficients/importance/centroids or capped permutation fallback |
 | `Math/` | `Matrix` (solve/inverse/determinant), `Distance`, `Stats` (including stable sigmoid and log-sum-exp), `SeededRandom` |
 | `Serializer/` | `JsonModelSerializer` — schema-versioned, allow-listed, never `unserialize()` |
 | `EstimatorFactory.php` | Algorithm allow-list, construction, import/export dispatch |

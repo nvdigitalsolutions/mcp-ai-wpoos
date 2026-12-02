@@ -1032,15 +1032,15 @@ These supplement the gap-analysis research file with plan-specific sources.
 | 1 — Estimators | **Complete** | All eight algorithms with unit tests and import/export |
 | 2 — Serialization + store | **Complete** | JSON serializer + CPT-backed `MlModelStore` with aliases |
 | 3 — Pro service + tools | **Complete** | `ml_train`, `ml_predict`, `ml_evaluate`, `ml_list_models`, `data_analytics` tagging |
-| 4 — Evaluation + explainability | **Partial** | Metrics and CV implemented; explainability is not yet surfaced in the tools; calibration deferred |
-| 5 — Harness integration | **Partial** | `ml-model-quality` suite, run store, regression detector, and the opt-in tool-scorer filter are implemented; automatic outcome training and artifact promotion are not yet wired |
+| 4 — Evaluation + explainability | **Complete (engine)** | Metrics, CV, Platt/isotonic calibration, calibration reports, and native/permutation explainability are implemented in `lib/core` and surfaced through `MlService`; the Pro tool surface forwards them in E9 |
+| 5 — Harness integration | **Partial** | `ml-model-quality` suite, run store, regression detector, the opt-in tool-scorer filter, and the PSI drift detector are implemented; automatic outcome training, drift metric-store wiring, and artifact promotion are not yet wired |
 | 6 — Domain migrations | **Partial** | Segmentation and revenue forecasting use the engine; churn uses a stored `churn-model` when present and a calibrated scorecard otherwise; inventory forecasting is unchanged |
 | 7 — Docs + release | **Partial** | Folder READMEs and this plan are current; `docs/tool-reference.md` is not yet updated |
 
 ### Validation snapshot
 
-- `lib/core`: 4,878 tests / 25,446 assertions, PHPStan level 8 clean.
-- New ML tests: 40 tests / 103 assertions.
+- `lib/core`: 5,594 tests / 28,933 assertions, PHPStan level 8 clean.
+- New ML tests: 75 tests / 314 assertions (service, value objects, calibrators, drift, leakage, explainer).
 - Pro ML files: WPCS clean; adapter PSR-12 clean.
 - Harness smoke: cold-start and regression paths verified against the real run store and detector.
 - Migration smoke: engine-backed forecast metrics, segmentation diagnostics, and scorecard monotonicity verified.

@@ -17,8 +17,8 @@ framework-specific code.
 
 ## Public Surface
 
-Thirteen subfolders; the four load-bearing entry points are `ChatOrchestrator`,
-`ProviderRouter`, `ToolRegistry`, and `SkillRegistry`.
+Fourteen subfolders; the load-bearing entry points are `ChatOrchestrator`,
+`ProviderRouter`, `ToolRegistry`, `SkillRegistry`, and `MlService`.
 
 | Folder | Files | Key classes |
 |---|---|---|
@@ -26,6 +26,7 @@ Thirteen subfolders; the four load-bearing entry points are `ChatOrchestrator`,
 | `Commerce/` | 1 | `CommerceMigrator` |
 | `Document/` | 2 | `InvoiceDocument`, `PdfDocumentComposer` |
 | `Media/` | 12 | Image/audio/video inputs, derived assets, vision OCR, `GeneratedMediaPersister` |
+| `Ml/` | 1 | `MlService` (shared train/predict/evaluate/promote orchestration) |
 | `Okf/` | 1 | `HybridKnowledgeRouter` |
 | `Orchestration/` | 1 | `AutonomousCircuitBreaker` |
 | `Provider/` | 5 | `ProviderRouter`, `CascadeRouter`, `ProviderHealthTracker`, `CompletionRequest`, `JsonPayload` |
