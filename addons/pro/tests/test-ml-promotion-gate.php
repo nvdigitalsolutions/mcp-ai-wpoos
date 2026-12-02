@@ -18,7 +18,7 @@ use Nvoos\Core\Domain\Ml\ValueObject\ModelCard;
 class WP_MCP_AI_ML_Promotion_Gate_Test extends WP_UnitTestCase {
 
 	/**
-	 * Load the gate.
+	 * Load the gate and create the payload spill table.
 	 */
 	public static function setUpBeforeClass(): void {
 		parent::setUpBeforeClass();
@@ -29,6 +29,10 @@ class WP_MCP_AI_ML_Promotion_Gate_Test extends WP_UnitTestCase {
 
 		if ( file_exists( $gate_path ) ) {
 			require_once $gate_path;
+		}
+
+		if ( class_exists( '\\Nvoos\\WordPress\\Adapter\\MlPayloadStore' ) ) {
+			( new \Nvoos\WordPress\Adapter\MlPayloadStore() )->install();
 		}
 	}
 
@@ -325,15 +329,15 @@ class WP_MCP_AI_ML_Promotion_Gate_Test extends WP_UnitTestCase {
 
 		$incumbent_metrics = array( 'accuracy' => 0.7 );
 		$incumbent         = $this->artifact( 'incumbent', $incumbent_metrics, $this->card( array( 'x' ), array(), array(), $incumbent_metrics ) );
-		$store->save( $incumbent );
-		$store->promote( 'incumbent', 'champion' );
+		$saved_incumbent   = $store->save( $incumbent );
+		$store->promote( $saved_incumbent->id(), 'champion' );
 
 		$candidate_metrics = array( 'accuracy' => 0.95 );
 		$candidate         = $this->artifact( 'candidate', $candidate_metrics, $this->card( array( 'x' ), array(), array(), $candidate_metrics ) );
-		$store->save( $candidate );
+		$saved_candidate   = $store->save( $candidate );
 
 		$result = WP_MCP_AI_ML_Promotion_Gate::promote(
-			'candidate',
+			$saved_candidate->id(),
 			'champion',
 			array(
 				'system' => true,
@@ -343,13 +347,13 @@ class WP_MCP_AI_ML_Promotion_Gate_Test extends WP_UnitTestCase {
 
 		$this->assertIsArray( $result );
 		$this->assertTrue( $result['promoted'] );
-		$this->assertSame( 'incumbent', $result['previous_id'] );
-		$this->assertSame( 'candidate', $store->resolveAlias( 'champion' ) );
-		$this->assertTrue( WP_MCP_AI_ML_Promotion_Gate::is_approved( 'champion', 'candidate' ) );
+		$this->assertSame( $saved_incumbent->id(), $result['previous_id'] );
+		$this->assertSame( $saved_candidate->id(), $store->resolveAlias( 'champion' ) );
+		$this->assertTrue( WP_MCP_AI_ML_Promotion_Gate::is_approved( 'champion', $saved_candidate->id() ) );
 
 		$log = get_option( WP_MCP_AI_ML_Promotion_Gate::LOG_OPTION, array() );
 		$this->assertIsArray( $log );
-		$this->assertSame( 'candidate', $log[0]['model_id'] );
+		$this->assertSame( $saved_candidate->id(), $log[0]['model_id'] );
 		$this->assertSame( 'test', $log[0]['reason'] );
 	}
 }
