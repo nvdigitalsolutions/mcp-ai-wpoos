@@ -1021,3 +1021,27 @@ These supplement the gap-analysis research file with plan-specific sources.
 4. **Calibration.** Platt scaling requires a separate calibration set; decide whether to reserve one in the split policy or reuse cross-validated predictions.
 5. **PHP 8.1.** Confirm that gating ML to 8.2+ is acceptable for the supported install base.
 6. **Learned scorer rollout.** Decide whether the pilot is a separate proposal (recommended) or part of this plan's final phase.
+
+---
+
+## 21. Implementation status (2026-12-02)
+
+| Epic | Status | Notes |
+|---|---|---|
+| 0 — Foundation | **Complete** | Contracts, value objects, math, preprocessing, splits, metrics, CV |
+| 1 — Estimators | **Complete** | All eight algorithms with unit tests and import/export |
+| 2 — Serialization + store | **Complete** | JSON serializer + CPT-backed `MlModelStore` with aliases |
+| 3 — Pro service + tools | **Complete** | `ml_train`, `ml_predict`, `ml_evaluate`, `ml_list_models`, `data_analytics` tagging |
+| 4 — Evaluation + explainability | **Partial** | Metrics and CV implemented; explainability is not yet surfaced in the tools; calibration deferred |
+| 5 — Harness integration | **Partial** | `ml-model-quality` suite, run store, regression detector, and the opt-in tool-scorer filter are implemented; automatic outcome training and artifact promotion are not yet wired |
+| 6 — Domain migrations | **Partial** | Segmentation and revenue forecasting use the engine; churn uses a stored `churn-model` when present and a calibrated scorecard otherwise; inventory forecasting is unchanged |
+| 7 — Docs + release | **Partial** | Folder READMEs and this plan are current; `docs/tool-reference.md` is not yet updated |
+
+### Validation snapshot
+
+- `lib/core`: 4,878 tests / 25,446 assertions, PHPStan level 8 clean.
+- New ML tests: 40 tests / 103 assertions.
+- Pro ML files: WPCS clean; adapter PSR-12 clean.
+- Harness smoke: cold-start and regression paths verified against the real run store and detector.
+- Migration smoke: engine-backed forecast metrics, segmentation diagnostics, and scorecard monotonicity verified.
+- Pro PHPUnit file `addons/pro/tests/test-ml-harness.php` is added; local execution was blocked by an incomplete root `vendor/` PHPUnit install, so it is expected to run in CI.

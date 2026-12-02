@@ -33,6 +33,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WP_MCP_AI_Tool_Customer_Segmentation_ML implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Tool_Capability_Flags_Interface, WP_MCP_AI_Tool_Usage_Guidance_Interface {
 
 	/**
+	 * Diagnostics from the last clustering run.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private $last_diagnostics = array();
+
+	/**
 	 * Check if this tool is available.
 	 *
 	 * @since 1.1.0
@@ -149,6 +156,11 @@ class WP_MCP_AI_Tool_Customer_Segmentation_ML implements WP_MCP_AI_Tool_Interfac
 					'maximum'     => 730,
 					'default'     => 365,
 				),
+				'seed'          => array(
+					'type'        => 'integer',
+					'description' => 'Random seed for reproducible clustering (default 0)',
+					'default'     => 0,
+				),
 			),
 			'required'   => array(),
 		);
@@ -194,6 +206,7 @@ class WP_MCP_AI_Tool_Customer_Segmentation_ML implements WP_MCP_AI_Tool_Interfac
 		$method        = ! empty( $arguments['method'] ) ? sanitize_text_field( $arguments['method'] ) : 'rfm';
 		$min_orders    = isset( $arguments['min_orders'] ) ? absint( $arguments['min_orders'] ) : 2;
 		$lookback_days = isset( $arguments['lookback_days'] ) ? absint( $arguments['lookback_days'] ) : 365;
+		$seed          = isset( $arguments['seed'] ) ? absint( $arguments['seed'] ) : 0;
 
 		if ( $num_segments < 2 || $num_segments > 10 ) {
 			return new WP_Error( 'invalid_segments', __( 'Number of segments must be between 2 and 10.', 'mcp-ai-wpoos-pro' ) );
@@ -210,7 +223,7 @@ class WP_MCP_AI_Tool_Customer_Segmentation_ML implements WP_MCP_AI_Tool_Interfac
 		$features = $this->calculate_features( $customers, $method );
 
 		// Perform clustering.
-		$segments = $this->perform_clustering( $features, $num_segments );
+		$segments = $this->perform_clustering( $features, $num_segments, $method, $seed );
 
 		// Profile segments.
 		$segment_profiles = $this->profile_segments( $segments, $customers );
@@ -223,6 +236,10 @@ class WP_MCP_AI_Tool_Customer_Segmentation_ML implements WP_MCP_AI_Tool_Interfac
 				'num_segments'    => $num_segments,
 				'method'          => $method,
 				'lookback_days'   => $lookback_days,
+				'algorithm'       => $this->last_diagnostics['algorithm'] ?? 'kmeans',
+				'seed'            => $this->last_diagnostics['seed'] ?? $seed,
+				'inertia'         => $this->last_diagnostics['inertia'] ?? null,
+				'silhouette'      => $this->last_diagnostics['silhouette'] ?? null,
 			),
 			'generated_at' => current_time( 'mysql' ),
 			'message'      => sprintf(
@@ -335,7 +352,148 @@ class WP_MCP_AI_Tool_Customer_Segmentation_ML implements WP_MCP_AI_Tool_Interfac
 	}
 
 	/**
-	 * Perform K-means clustering.
+	 * Perform clustering, preferring the shared ML engine.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param array  $features Feature vectors keyed by user ID.
+	 * @param int    $k        Number of clusters.
+	 * @param string $method   Segmentation method.
+	 * @param int    $seed     Random seed.
+	 * @return array Cluster assignments keyed by user ID.
+	 */
+	private function perform_clustering( $features, $k, $method = 'rfm', $seed = 0 ) {
+		if ( empty( $features ) || $k < 2 ) {
+			return array();
+		}
+
+		$this->last_diagnostics = array(
+			'algorithm'  => 'kmeans',
+			'seed'       => (int) $seed,
+			'inertia'    => null,
+			'silhouette' => null,
+		);
+
+		if ( class_exists( '\\Nvoos\\Core\\Infrastructure\\Ml\\Algorithm\\KMeans' )
+			&& class_exists( '\\Nvoos\\Core\\Domain\\Ml\\Service\\ClusteringMetrics' ) ) {
+			return $this->perform_engine_clustering( $features, $k, $method, $seed );
+		}
+
+		return $this->perform_legacy_clustering( $features, $k );
+	}
+
+	/**
+	 * Engine-backed k-means with k-means++ seeding and validation diagnostics.
+	 *
+	 * @param array  $features Feature vectors keyed by user ID.
+	 * @param int    $k        Number of clusters.
+	 * @param string $method   Segmentation method.
+	 * @param int    $seed     Random seed.
+	 * @return array
+	 */
+	private function perform_engine_clustering( $features, $k, $method, $seed ) {
+		$user_ids = array_keys( $features );
+		$width    = count( reset( $features ) );
+		$names    = $this->feature_names_for_method( $method, $width );
+		$samples  = array();
+
+		foreach ( $features as $vector ) {
+			$row = array();
+			foreach ( $names as $index => $name ) {
+				$row[ $name ] = (float) ( $vector[ $index ] ?? 0.0 );
+			}
+			$samples[] = $row;
+		}
+
+		$samples = $this->normalize_named_features( $samples );
+		$model   = new \Nvoos\Core\Infrastructure\Ml\Algorithm\KMeans(
+			array(
+				'k'         => (int) $k,
+				'init'      => 'kmeans++',
+				'n_init'    => 10,
+				'max_iter'  => 300,
+				'tolerance' => 1.0e-4,
+				'seed'      => (int) $seed,
+			)
+		);
+		$model->fit( $samples );
+		$assignments = $model->predict( $samples );
+
+		$result = array();
+		foreach ( $user_ids as $index => $user_id ) {
+			$result[ $user_id ] = $assignments[ $index ];
+		}
+
+		$this->last_diagnostics = array(
+			'algorithm'  => 'kmeans++',
+			'seed'       => (int) $seed,
+			'inertia'    => round( $model->get_inertia(), 6 ),
+			'silhouette' => \Nvoos\Core\Domain\Ml\Service\ClusteringMetrics::silhouette( $samples, $assignments ),
+		);
+
+		return $result;
+	}
+
+	/**
+	 * Feature names for a method and vector width.
+	 *
+	 * @param string $method Method.
+	 * @param int    $width  Vector width.
+	 * @return array
+	 */
+	private function feature_names_for_method( $method, $width ) {
+		$names = match ( $method ) {
+			'behavioral' => array( 'recency', 'frequency', 'avg_days_between', 'monetary' ),
+			'hybrid'     => array( 'recency', 'frequency', 'monetary', 'avg_order_value' ),
+			default      => array( 'recency', 'frequency', 'monetary' ),
+		};
+
+		$name_count = count( $names );
+		for ( $index = $name_count; $index < $width; $index++ ) {
+			$names[] = 'feature_' . $index;
+		}
+
+		return array_slice( $names, 0, $width );
+	}
+
+	/**
+	 * Min-max normalise named feature samples.
+	 *
+	 * @param array $samples Samples.
+	 * @return array
+	 */
+	private function normalize_named_features( $samples ) {
+		if ( empty( $samples ) ) {
+			return array();
+		}
+
+		$names = array_keys( $samples[0] );
+		$ranges = array();
+		foreach ( $names as $name ) {
+			$values = array();
+			foreach ( $samples as $sample ) {
+				$values[] = (float) $sample[ $name ];
+			}
+			$min = min( $values );
+			$max = max( $values );
+			$ranges[ $name ] = array( $min, $max - $min );
+		}
+
+		$normalized = array();
+		foreach ( $samples as $sample ) {
+			$row = array();
+			foreach ( $names as $name ) {
+				list( $min, $range ) = $ranges[ $name ];
+				$row[ $name ] = $range > 0.0 ? ( ( (float) $sample[ $name ] - $min ) / $range ) : 0.0;
+			}
+			$normalized[] = $row;
+		}
+
+		return $normalized;
+	}
+
+	/**
+	 * Legacy K-means path used when the engine is unavailable (PHP < 8.2).
 	 *
 	 * @since 1.1.0
 	 *
@@ -343,7 +501,7 @@ class WP_MCP_AI_Tool_Customer_Segmentation_ML implements WP_MCP_AI_Tool_Interfac
 	 * @param int   $k        Number of clusters.
 	 * @return array Cluster assignments.
 	 */
-	private function perform_clustering( $features, $k ) {
+	private function perform_legacy_clustering( $features, $k ) {
 		if ( empty( $features ) || $k < 2 ) {
 			return array();
 		}

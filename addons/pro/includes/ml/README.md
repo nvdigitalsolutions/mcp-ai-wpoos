@@ -13,6 +13,8 @@ folder contains only WordPress orchestration and capability gating.
 | File | Purpose |
 |---|---|
 | `class-wp-mcp-ai-ml-service.php` | Train → holdout evaluation → refit → persist; load/predict; evaluate; list |
+| `class-wp-mcp-ai-ml-eval-suite.php` | Registers `ml-model-quality` and records run summaries for the regression detector |
+| `class-wp-mcp-ai-ml-harness-bridge.php` | Opt-in learned tool-scorer filter; inert without a `tool-scorer` model |
 | `trait-wp-mcp-ai-ml-tool.php` | Availability, toolkit metadata, capability flags, row sanitisation, parameter sanitisation |
 
 ## Tools
@@ -41,6 +43,12 @@ cannot be deleted without an explicit force.
 - PHP 8.2+ (the `lib/core` autoloader bails below 8.2).
 - The complete build with `lib/core` present.
 - Advanced Analytics toolkit enabled.
+
+## Harness integration
+
+- `ml-model-quality` is registered on `wp_mcp_ai_register_eval_suites` with the `ml_model` artifact type.
+- `WP_MCP_AI_ML_Eval_Suite::record_model_run()` writes pass/error rates to `WP_MCP_AI_Eval_Run_Store`; `WP_MCP_AI_Eval_Regression_Detector` supplies the baseline comparison.
+- The learned tool scorer is gated by the `wp_mcp_ai_ml_tool_scorer_enabled` filter or the `enable_ml_tool_scorer` setting, and requires a model promoted to the `tool-scorer` alias. Every failure path returns the incoming score unchanged.
 
 ## See Also
 

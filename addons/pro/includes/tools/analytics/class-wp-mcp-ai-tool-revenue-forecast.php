@@ -33,6 +33,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WP_MCP_AI_Tool_Revenue_Forecast implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Tool_Capability_Flags_Interface, WP_MCP_AI_Tool_Usage_Guidance_Interface {
 
 	/**
+	 * Diagnostics from the last forecast run.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private $last_model = array();
+
+	/**
 	 * Check if this tool is available.
 	 *
 	 * @since 1.1.0
@@ -269,6 +276,7 @@ class WP_MCP_AI_Tool_Revenue_Forecast implements WP_MCP_AI_Tool_Interface, WP_MC
 			'method'       => $method,
 			'confidence'   => $confidence_level,
 			'source'       => $source,
+			'model'        => $this->last_model,
 			'generated_at' => current_time( 'mysql' ),
 			'message'      => sprintf(
 				/* translators: 1: forecast period, 2: periods ahead */
@@ -395,36 +403,91 @@ class WP_MCP_AI_Tool_Revenue_Forecast implements WP_MCP_AI_Tool_Interface, WP_MC
 	 * @return array Forecast data.
 	 */
 	private function forecast_linear_regression( $data, $periods_ahead, $confidence ) {
-		$n = count( $data );
+		$this->last_model = array();
+		$n                = count( $data );
+
+		if ( $n < 3 ) {
+			return new WP_Error( 'insufficient_data', __( 'At least three historical periods are required for a linear forecast.', 'mcp-ai-wpoos-pro' ) );
+		}
 
 		// Extract revenue values.
-		$revenues = array_column( $data, 'revenue' );
+		$revenues = array_map( 'floatval', array_column( $data, 'revenue' ) );
 		$x_values = range( 1, $n );
 
-		// Calculate regression coefficients.
-		$sum_x  = array_sum( $x_values );
-		$sum_y  = array_sum( $revenues );
-		$sum_xy = 0;
-		$sum_x2 = 0;
+		$slope     = 0.0;
+		$intercept = 0.0;
+		$engine    = false;
 
-		$n_count = $n;
-		for ( $i = 0; $i < $n_count; $i++ ) {
-			$sum_xy += $x_values[ $i ] * $revenues[ $i ];
-			$sum_x2 += $x_values[ $i ] * $x_values[ $i ];
+		if ( class_exists( '\\Nvoos\\Core\\Infrastructure\\Ml\\Algorithm\\LinearRegression' ) ) {
+			$samples = array();
+			foreach ( $x_values as $x ) {
+				$samples[] = array( 'x' => (float) $x );
+			}
+
+			$model = new \Nvoos\Core\Infrastructure\Ml\Algorithm\LinearRegression();
+			$model->fit( $samples, $revenues );
+			$slope     = (float) $model->coefficients()['x'];
+			$intercept = (float) $model->intercept();
+			$engine    = true;
+		} else {
+			$sum_x  = array_sum( $x_values );
+			$sum_y  = array_sum( $revenues );
+			$sum_xy = 0.0;
+			$sum_x2 = 0.0;
+
+			for ( $i = 0; $i < $n; $i++ ) {
+				$sum_xy += $x_values[ $i ] * $revenues[ $i ];
+				$sum_x2 += $x_values[ $i ] * $x_values[ $i ];
+			}
+
+			$denominator = ( $n * $sum_x2 - $sum_x * $sum_x );
+			if ( abs( $denominator ) < 1.0e-12 ) {
+				return new WP_Error( 'insufficient_variance', __( 'Historical revenue has no usable trend.', 'mcp-ai-wpoos-pro' ) );
+			}
+
+			$slope     = ( $n * $sum_xy - $sum_x * $sum_y ) / $denominator;
+			$intercept = ( $sum_y - $slope * $sum_x ) / $n;
 		}
 
-		$slope     = ( $n * $sum_xy - $sum_x * $sum_y ) / ( $n * $sum_x2 - $sum_x * $sum_x );
-		$intercept = ( $sum_y - $slope * $sum_x ) / $n;
+		// Residuals and the centred sum of squares (Sxx) for prediction intervals.
+		$sum_squared_error = 0.0;
+		$x_mean            = array_sum( $x_values ) / $n;
+		$sxx               = 0.0;
+		$fitted            = array();
 
-		// Calculate standard error.
-		$residuals = array();
-		$n_count   = $n;
-		for ( $i = 0; $i < $n_count; $i++ ) {
-			$predicted   = $slope * $x_values[ $i ] + $intercept;
-			$residuals[] = $revenues[ $i ] - $predicted;
+		foreach ( $x_values as $index => $x ) {
+			$predicted = $slope * $x + $intercept;
+			$fitted[]  = $predicted;
+
+			$residual           = $revenues[ $index ] - $predicted;
+			$sum_squared_error += $residual * $residual;
+
+			$delta = $x - $x_mean;
+			$sxx  += $delta * $delta;
 		}
 
-		$std_error = sqrt( array_sum( array_map( fn( $r ) => $r * $r, $residuals ) ) / ( $n - 2 ) );
+		if ( $sxx <= 0.0 ) {
+			return new WP_Error( 'insufficient_variance', __( 'Historical revenue has no usable trend.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		$std_error = sqrt( $sum_squared_error / ( $n - 2 ) );
+
+		$metrics = array();
+		if ( class_exists( '\\Nvoos\\Core\\Domain\\Ml\\Service\\RegressionMetrics' ) ) {
+			$metrics = array(
+				'r2'   => \Nvoos\Core\Domain\Ml\Service\RegressionMetrics::r2( $revenues, $fitted ),
+				'rmse' => \Nvoos\Core\Domain\Ml\Service\RegressionMetrics::rmse( $revenues, $fitted ),
+				'mae'  => \Nvoos\Core\Domain\Ml\Service\RegressionMetrics::mae( $revenues, $fitted ),
+			);
+		}
+
+		$this->last_model = array(
+			'algorithm' => 'linear_regression',
+			'engine'    => $engine,
+			'slope'     => round( $slope, 6 ),
+			'intercept' => round( $intercept, 6 ),
+			'metrics'   => $metrics,
+		);
 
 		// Z-score for confidence level.
 		$z_score = $this->get_z_score( $confidence );
@@ -434,7 +497,8 @@ class WP_MCP_AI_Tool_Revenue_Forecast implements WP_MCP_AI_Tool_Interface, WP_MC
 		for ( $i = 1; $i <= $periods_ahead; $i++ ) {
 			$x               = $n + $i;
 			$predicted       = $slope * $x + $intercept;
-			$margin_of_error = $z_score * $std_error * sqrt( 1 + 1 / $n + pow( $x - array_sum( $x_values ) / $n, 2 ) / $sum_x2 );
+			$delta           = $x - $x_mean;
+			$margin_of_error = $z_score * $std_error * sqrt( 1 + 1 / $n + ( $delta * $delta ) / $sxx );
 
 			$forecasts[] = array(
 				'period'      => $i,
