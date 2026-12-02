@@ -17,6 +17,7 @@ use Nvoos\Core\Domain\Ml\Exception\InvalidTrainingDataException;
 use Nvoos\Core\Domain\Ml\Exception\ModelNotFoundException;
 use Nvoos\Core\Domain\Ml\Exception\ResourceLimitException;
 use Nvoos\Core\Domain\Ml\ValueObject\EvaluationRequest;
+use Nvoos\Core\Domain\Ml\ValueObject\FeatureSpec;
 use Nvoos\Core\Domain\Ml\ValueObject\MlBudget;
 use Nvoos\Core\Domain\Ml\ValueObject\PredictionRequest;
 use Nvoos\Core\Domain\Ml\ValueObject\TrainingRequest;
@@ -254,6 +255,46 @@ final class MlServiceTest extends TestCase
         $this->assertNull($cache->getValue('ml:model:' . $result->model->id()));
         $this->assertContains('ml:model:' . $result->model->id(), $cache->deleted);
         $this->assertContains('ml:model:champion', $cache->deleted);
+    }
+
+    public function test_model_card_redacts_pii_features(): void
+    {
+        $service = new MlService(new InMemoryModelStore());
+
+        $rows = array();
+        for ($index = 1; $index <= 30; $index++) {
+            $rows[] = array(
+                'x'             => (float) $index,
+                'customer_name' => (float) ( $index % 7 ),
+                'zip_code'      => (float) ( ( $index * 37 % 17 ) + 10 ),
+                'y'             => 2.0 * $index + 1.0,
+            );
+        }
+
+        $spec = new FeatureSpec(
+            array('x', 'customer_name', 'zip_code'),
+            array('x' => 'numeric', 'customer_name' => 'numeric', 'zip_code' => 'numeric'),
+            array(),
+            null,
+            null,
+            'y'
+        );
+
+        $result = $service->train(new TrainingRequest(
+            algorithm: EstimatorFactory::LINEAR_REGRESSION,
+            rows: $rows,
+            target: 'y',
+            featureSpec: $spec,
+            seed: 5
+        ));
+
+        $card = $result->model->modelCard();
+        $this->assertNotNull($card);
+        $this->assertSame(array('x'), $card->factors['features']);
+        $this->assertSame(2, $card->factors['redacted_features']);
+        $this->assertContains('customer_name', $card->piiFlags);
+        $this->assertContains('zip_code', $card->piiFlags);
+        $this->assertContains('pii_features_redacted', $card->caveats);
     }
 
     /** @return list<array<string,mixed>> */

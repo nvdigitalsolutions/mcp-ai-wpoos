@@ -791,14 +791,32 @@ final class MlService
             }
         }
 
+        // Redact identity-bearing feature names from the card. Protected
+        // features are declared by the caller; the heuristic catches common
+        // PII columns that were not explicitly declared.
+        $pii_flags = $feature_spec->protectedFeatures();
+        foreach ($feature_spec->names() as $name) {
+            if (preg_match('/(^|_)(email|phone|mobile|first_name|last_name|full_name|name|address|street|city|postcode|zip|ssn|dob|birth|passport|iban|card)(_|$)/i', $name)) {
+                $pii_flags[] = $name;
+            }
+        }
+
+        $pii_flags        = array_values(array_unique($pii_flags));
+        $visible_features = array_values(array_diff($feature_spec->names(), $pii_flags));
+        $caveats          = $warnings;
+        if ($pii_flags !== array()) {
+            $caveats[] = 'pii_features_redacted';
+        }
+
         return new ModelCard(
             $request->name !== ''
                 ? 'Predict ' . $request->name
                 : 'Predict ' . ($target !== '' ? $target : 'model output'),
             'Use only for the intended business decision; review the evaluation report and caveats before promotion.',
             array(
-                'algorithm' => $request->algorithm,
-                'features'  => $feature_spec->names(),
+                'algorithm'          => $request->algorithm,
+                'features'           => $visible_features,
+                'redacted_features'  => count($pii_flags),
             ),
             $window,
             $row_count,
@@ -808,8 +826,8 @@ final class MlService
             $baseline,
             $calibration?->toArray() ?? array(),
             array('split' => $decision),
-            $warnings,
-            $feature_spec->protectedFeatures(),
+            $caveats,
+            $pii_flags,
             array(),
             '',
             '',
