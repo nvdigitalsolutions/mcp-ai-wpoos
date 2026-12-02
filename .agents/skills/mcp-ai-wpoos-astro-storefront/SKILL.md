@@ -1,6 +1,6 @@
 ---
 name: mcp-ai-wpoos-astro-storefront
-description: "Operational guide for the NV-authored headless storefront: the nvoos-astro-bridge Payload-shaped commerce contract (nvoos-commerce/v1), the examples/nvoos-astro-velocity Astro app, its hermetic dev/test loop, sync workflow and mirror deployment, the ADS design system (DTCG tokens, drift gate, theming), the nvoos-astro-mcp control surface at /mcp (dual-era Streamable HTTP, fail-closed write auth), and the native→Woo catalog migration. Use when working on the storefront, bridge contract, tokens/themes, MCP mount, or catalog migration."
+description: "Operational guide for the NV-authored headless storefront: the nvoos-astro-bridge commerce contract (nvoos-commerce/v1), the examples/nvoos-astro-velocity app, its dev/test loop and deployment, the ADS design system (DTCG tokens, drift gate, theming), the nvoos-astro-mcp control surface at /mcp (dual-era Streamable HTTP, fail-closed write auth), and the native→Woo catalog migration. Use when working on the storefront, bridge contract, tokens/themes, MCP mount, or catalog migration."
 ---
 
 # NV oOS Astro Storefront — ops guide (Proposal 092)

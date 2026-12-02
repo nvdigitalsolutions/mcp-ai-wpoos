@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-playground-demos
-description: "Operational guide for the NV oOS WordPress Playground demo blueprints: the Content Graph Project Asteria demo, the Complete × Ollama demo, and the Docs Hub Live Preview demo. Covers blueprint authoring (runPHP seed snippets, generator scripts), the CI Plugin Check gate (built-ZIP scan, rsync/distignore sync), Playground worker crash modes, local Ollama integration (OLLAMA_ORIGINS, browser policy matrix), and the CLI validation harness. Use when extending or debugging demos, adding a Playground demo, or triaging a crashing instance."
+description: "Operational guide for the NV oOS WordPress Playground demo blueprints (Content Graph Project Asteria, Complete × Ollama, Docs Hub Live Preview): blueprint authoring with runPHP seeds and generators, the CI Plugin Check gate, Playground worker crash modes, local Ollama integration (OLLAMA_ORIGINS, browser policy), and the CLI validation harness. Use when extending or debugging demos, adding a Playground demo, or triaging a crashing instance."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
