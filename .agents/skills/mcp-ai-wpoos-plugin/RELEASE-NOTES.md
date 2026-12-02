@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.27)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.28)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -7,6 +7,21 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > `<vendor>`, `<sales-entity>`, `<test-site-domain>`, and
 > `<client-site-domain>` stand in for deployment-specific identifiers.
 > Substitute the real values from the project settings when running commands.
+
+---
+
+## Classical ML Engine, Capture Studio 0.5.0, Playground Preview, Cloud Hardening (v1.2.28)
+
+- **A classical ML engine ships inside Pro (Proposal 176).** Eight estimators (linear/logistic regression, decision tree, random forest, k-nearest neighbours, SVM, k-means, naive Bayes) live in `lib/core`; WordPress and Laravel persist versioned, hash-verified artifacts. Gated by `enable_advanced_analytics_toolkit`, `wp_mcp_ai_ml_enabled` and **PHP 8.2+** — deterministic analytics paths keep working with the engine off.
+- **Five tools.** `ml_train`, `ml_predict`, `ml_evaluate`, `ml_list_models`, `ml_job_status`. Providers: `woocommerce_orders`, `woocommerce_products`, `inventory`, `metric_events`, `crm_deals` (read-only; no PII columns). `ml_train` accepts inline `rows` or a `source`, `async: true` queues `nvoos.ml.train` on the dedicated `ml.training` RabbitMQ queue (`bin/ml-worker.php`; `bin/queue-worker.php` now dispatches non-tool messages), with `priority` and `idempotency_key`.
+- **Lifecycle.** Promotion admission is structural/PII/marginal-gain plus eval-history verification; `rollback(alias, model_id)` re-admits a previously approved model and skips only the gain/eval gates. Model cards are PII-redacted, PSI drift is recorded with alert hooks, and an opt-in weekly outcome trainer learns from tool-scorer acceptance history. **A plain re-promotion of a weaker model is still refused.**
+- **Storage.** ≤256 KB in `post_content`; 256 KB–8 MB spill to `wp_mcp_ai_ml_payloads` with a SHA-256 checksum; >8 MB is refused (`ml_model_too_large`). Laravel adds `nvoos_ml_models` / `nvoos_ml_aliases`, a tenant-scoped `EloquentMlModelStore` (champion deletion refused), `TrainMlModelJob`, `MlModelPolicy` and `ml:models|train|evaluate|promote`.
+- **API shape.** The engine is PSR-1 camelCase (`predictProba`, `fitTransform`, `isFitted`); artifact JSON and array keys stay snake_case. This is a breaking change for out-of-repo `nvoos/core` consumers of the unreleased engine.
+- **Cognition 0.5.0 + Capture Studio (Proposal 175).** Session-folder contract (`session.json` in `nvoos.capture.session/1`, `audio.wav`, `frames/`, optional `frames.jsonl`), on-change frames by default, four always-registered IPC commands, feature-off stub, and `bin/assemble-capture-session.mjs` on the workstation — **never add an encoder to the app**. `scripts/feature-union.txt` is the one feature list read by CI and the publish workflow; ONNX Runtime is statically linked — **do not add an `onnxruntime.dll` resources mapping** (it validates at compile time and breaks plain `cargo clippy`/`test`).
+- **Forge Bridge Playground preview.** The wp.org Live Preview blueprint must self-install the plugin **first** (the directory appends a missing install step after every other step); `demo.json` is the standalone shape and the seed self-activates.
+- **Cloud + REST.** The cloud worker's authenticated app mounts on `/v1/*` (mounting at `/` 401s the Stripe webhook); `automatic_tax` is opt-in via `STRIPE_AUTOMATIC_TAX` and Checkout then requires a billing address. SaaS Controller **0.4.0** resolves real D1/KV bindings, unwraps the multipart worker script, uses POST for D1 and fails closed. **Never pass `floatval`/`intval` directly as a REST `sanitize_callback`** — WordPress passes three arguments and PHP 8 raises `ArgumentCountError`.
+- **Dependencies + npm.** 16 of 19 Dependabot alerts closed; `composer audit` clean; Rust `cookie` 0.18.3; `tar` bounded below 8 (canvas 2.x). Five npm packages at `0.1.0-alpha.5`; the three existing packages' `latest` tag still points at `alpha.3` (needs a 2FA `dist-tag add`, OI-11).
+- **Counts.** **~360 base + ~1,408 Pro (~1,768 total — +5 Pro)**; model catalog **v2026.11.03** unchanged (251/18); addons **34** (SaaS Controller 0.4.0); skills **96** (payload 45,906 B / 46,000); security classes **12**. Stale 1.2.26 build set (30 files) plus `nvoos-saas-controller-v0.3.0.zip` removed; 1.2.27 stays as the fallback.
 
 ---
 

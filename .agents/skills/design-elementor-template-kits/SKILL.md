@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: design-elementor-template-kits
-description: "Designs, generates, and packages Elementor template kits that import correctly: Envato Template Kit Import format, Elementor native Kit format, and raw _elementor_data. Use when building or exporting template kits, fixing import errors (newer Elementor Kit warning, nothing imports, broken images), migrating a site design into Elementor Pro, or packaging zips. Covers verified manifest schemas, doc_type/template_type values, image sideloading rules, zip constraints, and kit site-settings."
+description: "Designs, generates and packages Elementor template kits that import correctly: Envato Template Kit Import, Elementor native Kit, and raw _elementor_data. Use when building or exporting template kits, fixing import errors (newer Kit warning, nothing imports, broken images), migrating a design into Elementor Pro, or packaging zips. Covers manifest schemas, doc_type/template_type values, image sideloading, zip constraints and kit site-settings."
 license: Proprietary. See LICENSE.txt
 metadata:
   type: Skill
