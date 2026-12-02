@@ -117,7 +117,7 @@ class WP_MCP_AI_Tool_Inventory_Forecast implements WP_MCP_AI_Tool_Interface, WP_
 			'when_to_use'     => __( 'Forecasting demand, reorder points, and stockout risk from sales history for one or more products.', 'mcp-ai-wpoos-pro' ),
 			'when_not_to_use' => __( 'Stock level changes; use update_woo_product_qty or sync_product_inventory for writes.', 'mcp-ai-wpoos-pro' ),
 			'related_tools'   => array( 'low_stock_alert_automation', 'update_woo_product_qty', 'track_inventory_movement' ),
-			'notes'           => __( 'Longer analysis windows (90+ days) produce more stable seasonal forecasts.', 'mcp-ai-wpoos-pro' ),
+			'notes'           => __( 'Longer analysis windows (90+ days) produce more stable seasonal forecasts. The deterministic formula remains the default; enable the additive model_based block with the wp_mcp_ai_inventory_forecast_model filter.', 'mcp-ai-wpoos-pro' ),
 		);
 	}
 
@@ -342,6 +342,11 @@ class WP_MCP_AI_Tool_Inventory_Forecast implements WP_MCP_AI_Tool_Interface, WP_
 		// Add demand forecast.
 		if ( in_array( $forecast_type, array( 'demand', 'all' ), true ) ) {
 			$forecast['demand_forecast'] = $this->forecast_demand( $avg_daily_sales, $forecast_period, $sales_velocity );
+
+			$model_based = $this->model_based_demand( $sales_history, $forecast_period );
+			if ( null !== $model_based ) {
+				$forecast['model_based'] = $model_based;
+			}
 		}
 
 		// Add reorder points.
@@ -399,6 +404,167 @@ class WP_MCP_AI_Tool_Inventory_Forecast implements WP_MCP_AI_Tool_Interface, WP_
 		}
 
 		return $history;
+	}
+
+	/**
+	 * Estimate demand with a seasonal regression model.
+	 *
+	 * This is an additive, opt-in block: the deterministic forecast above stays
+	 * authoritative and its fields are never replaced. Enable the block with the
+	 * `wp_mcp_ai_inventory_forecast_model` filter.
+	 *
+	 * The daily series is zero-filled so missing sale days count as zero demand,
+	 * features are a linear trend plus sine/cosine weekly seasonality, and the
+	 * held-out metrics come from a chronological split (no shuffling).
+	 *
+	 * @param array $sales_history   Sales history rows keyed by date and quantity.
+	 * @param int   $forecast_period Forecast period in days.
+	 * @return array|null Null when the block is disabled, otherwise the block.
+	 */
+	protected function model_based_demand( $sales_history, $forecast_period ) {
+		if ( ! apply_filters( 'wp_mcp_ai_inventory_forecast_model', false ) ) {
+			return null;
+		}
+
+		if ( PHP_VERSION_ID < 80200 || ! class_exists( '\\Nvoos\\Core\\Infrastructure\\Ml\\Algorithm\\LinearRegression' ) ) {
+			return array(
+				'available' => false,
+				'reason'    => 'engine_unavailable',
+				'message'   => __( 'The model-based estimate requires the ML engine (PHP 8.2+).', 'mcp-ai-wpoos-pro' ),
+			);
+		}
+
+		$series = $this->build_daily_series( $sales_history );
+		if ( count( $series ) < 28 ) {
+			return array(
+				'available'    => false,
+				'reason'       => 'insufficient_data',
+				'sample_days'  => count( $series ),
+				'minimum_days' => 28,
+				'message'      => __( 'The model-based estimate needs at least 28 days of contiguous history.', 'mcp-ai-wpoos-pro' ),
+			);
+		}
+
+		$samples = array();
+		$labels  = array();
+		foreach ( $series as $index => $point ) {
+			$day_of_week = (int) gmdate( 'N', strtotime( $point['date'] ) );
+			$samples[]   = array(
+				'trend'   => (float) $index,
+				'dow_sin' => sin( 2 * M_PI * $day_of_week / 7 ),
+				'dow_cos' => cos( 2 * M_PI * $day_of_week / 7 ),
+			);
+			$labels[]    = (float) $point['quantity'];
+		}
+
+		$holdout_days = max( 7, (int) floor( count( $samples ) * 0.2 ) );
+		$split_at     = count( $samples ) - $holdout_days;
+
+		$holdout = array( 'days' => 0 );
+		if ( $split_at > 0 ) {
+			try {
+				$holdout_model = new \Nvoos\Core\Infrastructure\Ml\Algorithm\LinearRegression( array( 'ridge_lambda' => 0.0001 ) );
+				$holdout_model->fit( array_slice( $samples, 0, $split_at ), array_slice( $labels, 0, $split_at ) );
+				$actual    = array_slice( $labels, $split_at );
+				$predicted = $holdout_model->predict( array_slice( $samples, $split_at ) );
+				$holdout   = array(
+					'days' => count( $actual ),
+					'r2'   => round( \Nvoos\Core\Domain\Ml\Service\RegressionMetrics::r2( $actual, $predicted ), 4 ),
+					'rmse' => round( \Nvoos\Core\Domain\Ml\Service\RegressionMetrics::rmse( $actual, $predicted ), 4 ),
+					'mae'  => round( \Nvoos\Core\Domain\Ml\Service\RegressionMetrics::mae( $actual, $predicted ), 4 ),
+				);
+			} catch ( Throwable $exception ) {
+				$holdout['error'] = $exception->getMessage();
+			}
+		}
+
+		$forecast_days = max( 1, (int) $forecast_period );
+		$total         = 0.0;
+
+		try {
+			$model = new \Nvoos\Core\Infrastructure\Ml\Algorithm\LinearRegression( array( 'ridge_lambda' => 0.0001 ) );
+			$model->fit( $samples, $labels );
+
+			$future = array();
+			$last   = end( $series );
+			$cursor = strtotime( $last['date'] );
+			for ( $step = 1; $step <= $forecast_days; $step++ ) {
+				$date        = gmdate( 'Y-m-d', strtotime( '+' . $step . ' days', (int) $cursor ) );
+				$day_of_week = (int) gmdate( 'N', strtotime( $date ) );
+				$future[]    = array(
+					'trend'   => (float) ( count( $samples ) + $step - 1 ),
+					'dow_sin' => sin( 2 * M_PI * $day_of_week / 7 ),
+					'dow_cos' => cos( 2 * M_PI * $day_of_week / 7 ),
+				);
+			}
+
+			foreach ( $model->predict( $future ) as $prediction ) {
+				$total += max( 0.0, (float) $prediction );
+			}
+		} catch ( Throwable $exception ) {
+			return array(
+				'available' => false,
+				'reason'    => 'fit_failed',
+				'message'   => $exception->getMessage(),
+			);
+		}
+
+		return array(
+			'available'            => true,
+			'algorithm'            => 'linear_regression',
+			'seasonality'          => 'day_of_week_sin_cos',
+			'sample_days'          => count( $series ),
+			'forecast_period_days' => $forecast_days,
+			'forecasted_demand'    => round( $total, 0 ),
+			'holdout'              => $holdout,
+			'message'              => __( 'Additive model-based estimate; the deterministic demand_forecast remains authoritative.', 'mcp-ai-wpoos-pro' ),
+		);
+	}
+
+	/**
+	 * Build a zero-filled contiguous daily series from sparse sale days.
+	 *
+	 * @param array $sales_history Sales history rows keyed by date and quantity.
+	 * @return array<int,array{date:string,quantity:int}> Contiguous daily series.
+	 */
+	protected function build_daily_series( $sales_history ) {
+		if ( empty( $sales_history ) ) {
+			return array();
+		}
+
+		$by_date = array();
+		foreach ( $sales_history as $row ) {
+			if ( empty( $row['date'] ) ) {
+				continue;
+			}
+
+			$date             = substr( (string) $row['date'], 0, 10 );
+			$by_date[ $date ] = isset( $by_date[ $date ] )
+				? $by_date[ $date ] + absint( $row['quantity'] )
+				: absint( $row['quantity'] );
+		}
+
+		if ( empty( $by_date ) ) {
+			return array();
+		}
+
+		$dates = array_keys( $by_date );
+		sort( $dates );
+
+		$series = array();
+		$cursor = strtotime( $dates[0] );
+		$last   = strtotime( end( $dates ) );
+
+		while ( $cursor <= $last ) {
+			$date     = gmdate( 'Y-m-d', (int) $cursor );
+			$series[] = array(
+				'date'     => $date,
+				'quantity' => isset( $by_date[ $date ] ) ? (int) $by_date[ $date ] : 0,
+			);
+			$cursor   = strtotime( '+1 day', (int) $cursor );
+		}
+
+		return $series;
 	}
 
 	/**

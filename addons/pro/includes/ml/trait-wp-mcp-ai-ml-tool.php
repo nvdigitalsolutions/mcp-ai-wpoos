@@ -29,6 +29,10 @@ trait WP_MCP_AI_ML_Tool_Trait {
 			return false;
 		}
 
+		if ( ! apply_filters( 'wp_mcp_ai_ml_enabled', true ) ) {
+			return false;
+		}
+
 		$settings = get_option( 'wp_mcp_ai_settings', array() );
 
 		return ! empty( $settings['enable_advanced_analytics_toolkit'] )
@@ -47,6 +51,10 @@ trait WP_MCP_AI_ML_Tool_Trait {
 
 		if ( ! class_exists( 'Nvoos\\Core\\Infrastructure\\Ml\\EstimatorFactory' ) ) {
 			return __( 'The ML engine is not loaded. Install the complete build with lib/core.', 'mcp-ai-wpoos-pro' );
+		}
+
+		if ( ! apply_filters( 'wp_mcp_ai_ml_enabled', true ) ) {
+			return __( 'The ML engine is disabled by the wp_mcp_ai_ml_enabled filter.', 'mcp-ai-wpoos-pro' );
 		}
 
 		return __( 'Advanced Analytics toolkit is not enabled. Please enable it in plugin settings.', 'mcp-ai-wpoos-pro' );

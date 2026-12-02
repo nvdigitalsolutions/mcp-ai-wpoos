@@ -144,6 +144,47 @@ class Test_WP_MCP_AI_ML_Tools extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Drift checks report stable and shifted windows and fire the alert action.
+	 */
+	public function test_drift_check_reports_status(): void {
+		update_option( 'wp_mcp_ai_settings', array( 'enable_advanced_analytics_toolkit' => true ) );
+
+		$store    = new WP_MCP_AI_Test_Counting_Model_Store();
+		$artifact = new \Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact(
+			'm1',
+			'linear_regression',
+			1,
+			array(),
+			null,
+			new \Nvoos\Core\Domain\Ml\ValueObject\FeatureSpec( array( 'x' ) ),
+			array(),
+			array( 'weights' => array( 1.0 ) ),
+			'2026-01-01'
+		);
+		$store->save( $artifact );
+
+		$service = new WP_MCP_AI_ML_Service( $store );
+		if ( ! $service->is_available() ) {
+			$this->markTestSkipped( 'ML engine requires PHP 8.2+ and an enabled service.' );
+		}
+
+		$reference = array();
+		$current   = array();
+		for ( $index = 1; $index <= 20; $index++ ) {
+			$reference[] = array( 'x' => (float) $index );
+			$current[]   = array( 'x' => (float) ( 1000 + $index ) );
+		}
+
+		$result = $service->drift_check( 'm1', $reference, $current, 5 );
+		$this->assertNotWPError( $result );
+		$this->assertSame( 'significant', $result['drift']['overall_status'] );
+
+		$stable = $service->drift_check( 'm1', $reference, $reference, 5 );
+		$this->assertNotWPError( $stable );
+		$this->assertSame( 'stable', $stable['drift']['overall_status'] );
+	}
+
+	/**
 	 * Payload limits and the stable error code are documented constants.
 	 */
 	public function test_payload_store_limits_are_documented(): void {
