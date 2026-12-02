@@ -82,6 +82,13 @@ examples/nvoos-dictate/
   whole `resources/` directory. The publish job probes the built binary for
   `nvoos.capture.session/1` and fails before the release job if the union is
   missing.
+  **Publish-workflow working directory:** that workflow has no
+  `defaults.run.working-directory` (unlike `build-nvoos-dictate.yml`), so
+  every repo-relative step must set `working-directory: examples/nvoos-dictate`
+  itself. The `ort-sys` destination pre-create forgot it once and created
+  `<repo>/src-tauri/target/release/...`, after which `ort-sys` panicked at
+  build.rs:109 with `Os { code: 3, NotFound }` — the Windows leg failed while
+  macOS passed.
   **Trap — a build that omits a feature silently boots with that surface
   "not compiled", not an error.** `vision` (YOLO detection/tracking + camera
   preview + VLM label-polish), `gestures` (hand-pose input, Proposal 153) and
@@ -322,7 +329,10 @@ sherpa-onnx-sys fetches its own prebuilt.
 
 PDFium is fetched (pinned, sha256-verified, cached) so `document` and
 `snippet-pdf` lib tests can run; `tests/document_text.rs` then runs against
-real PDFs in the `Document integration tests` step.
+real PDFs in the `Document integration tests` step. It binds through
+`pdf::bind_from_manifest_resources()` (`CARGO_MANIFEST_DIR/resources`) — do
+not rely on the dll being beside the test exe, because newer Cargo layouts
+move it (see the document section).
 
 **Trap — a wrong feature implication is invisible in the union.** The
 complete-build union always enables everything at once, so `feature A`
@@ -1149,8 +1159,14 @@ handler, user pw `test`). ADR `docs/decisions/0005-document-engine.md`;
   invocation, so a file-level resource breaks clean Windows CI checkouts;
   the directory always exists because its README is committed). macOS
   bundle config untouched — macOS dylib provisioning is a separate
-  follow-up), `build.rs` stages it beside dev/test binaries when
+  follow-up), `build.rs` stages it beside dev/`deps` binaries when
   `document` is on, and the publish workflow fetches before bundling.
+  **Newer Cargo layouts put integration-test executables under
+  `target/<profile>/build/<pkg>/<hash>/out/`, not `deps/`** — no
+  build-script staging can reach them, so a test binding before the
+  process-global is set gets `LoadLibraryError`. That is why the document
+  tests bind through `pdf::bind_from_manifest_resources()`, which is
+  independent of where Cargo writes the test binary.
   `bundle.resources` lands the dll under `resources/` beside the installed
   exe (Tauri preserves the relative path); `pdf.rs::bind()` tries exe-dir,
   then exe-dir/resources, then the system search. Verify an installer with
@@ -1164,6 +1180,14 @@ handler, user pw `test`). ADR `docs/decisions/0005-document-engine.md`;
   `scripts/make_doc_fixtures.py` emits offset-computed fixtures
   (`text-2page.pdf`, `malformed.pdf` — the repo-level `*.pdf`
   info/exclude needs `git add -f`).
+- **Bindings are process-global (2026-12-02).** `pdfium-render` keeps them
+  in a `OnceCell`, and `Pdfium::bind_to_library()` returns
+  `PdfiumLibraryBindingsAlreadyInitialized` **without loading** once any
+  caller has bound (it checks before touching the file). Treat that as
+  success and reuse via `Pdfium::default()` — the same path the crate's own
+  `Default` takes. Do **not** map it to a "not found" error: with five
+  tests binding in parallel a different "loser" fails each run, which
+  reads like flakiness rather than a global-state contract.
 - **Verified 0.9.5 API facts** (the README documents 0.9.6 — they differ):
   `PdfPageTextChars::iter()` yields **owned** `PdfPageTextChar` (no
   `.cloned()`); chars borrow `PdfPageText`, so extract owned fields inside

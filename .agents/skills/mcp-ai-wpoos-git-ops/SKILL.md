@@ -81,6 +81,22 @@ description: "Git/GitHub workflow discipline for the mcp-ai-wpoos repo: PRs agai
   Run commits with `GIT_EDITOR=true git commit …`; read-only git with
   `--no-pager`; prefer `git --no-optional-locks status`.
 
+## Partial-refspec fetches leave the tracking ref stale (2026-12-02)
+
+`git fetch origin alpha-working` writes `FETCH_HEAD` but does **not** update
+`refs/remotes/origin/alpha-working` here. Reads against `origin/alpha-working`
+then describe a tree that no longer exists — in one session that produced
+"the merge didn't land" twice while the remote was already ahead. Use the
+explicit refspec:
+
+```sh
+git fetch origin +refs/heads/alpha-working:refs/remotes/origin/alpha-working
+```
+
+Never run that fetch and a read of the same ref **in parallel** (two
+`terminal` calls in one block): the read can win the race and report the
+pre-fetch tree. Fetch first, then read in a separate call.
+
 ## Stacked PRs after a squash merge (the recipe that works)
 
 When the parent PR was **squash-merged**, a stacked branch shows add/add
@@ -602,6 +618,14 @@ git -C .wt-x diff --cached --name-only | sort > /tmp/staged.txt
 comm -23 /tmp/staged.txt /tmp/expected.txt   # foreign risk — must be empty
 comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
 ```
+
+- **If unrecognized dirty files appear mid-task, leave the shared worktree
+  (2026-12-02).** Two `git status` calls minutes apart went from clean to 14
+  modified files under another agent's scope. Do not switch branches, stage,
+  or revert anything there. Create an isolated worktree from the base, do the
+  edit and commit there, then confirm the shared tree's file list is
+  unchanged. A branch label switched under another agent is the hazard this
+  recipe exists to avoid.
 
 - **If the blocker is byte-identical to the incoming blob, skip the worktree
   (2026-12-02).** A foreign edit that already landed upstream does not need a
