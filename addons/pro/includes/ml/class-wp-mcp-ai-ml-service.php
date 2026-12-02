@@ -25,6 +25,7 @@ use Nvoos\Core\Domain\Ml\Exception\ModelNotFoundException;
 use Nvoos\Core\Domain\Ml\Exception\ModelSchemaException;
 use Nvoos\Core\Domain\Ml\Exception\ResourceLimitException;
 use Nvoos\Core\Domain\Ml\ValueObject\EvaluationRequest;
+use Nvoos\Core\Domain\Ml\ValueObject\FeatureSpec;
 use Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact;
 use Nvoos\Core\Domain\Ml\ValueObject\PredictionRequest;
 use Nvoos\Core\Domain\Ml\ValueObject\TrainingRequest;
@@ -122,9 +123,10 @@ class WP_MCP_AI_ML_Service {
 	 * @param string $algorithm    Algorithm key.
 	 * @param array  $params       Hyperparameters.
 	 * @param array  $feature_keys Optional feature keys.
+	 * @param FeatureSpec|null $feature_spec Pre-built feature specification.
 	 * @return array|WP_Error
 	 */
-	public function train( array $rows, $label_key, $algorithm, array $params = array(), array $feature_keys = array() ) {
+	public function train( array $rows, $label_key, $algorithm, array $params = array(), array $feature_keys = array(), $feature_spec = null ) {
 		if ( ! $this->is_available() ) {
 			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
 		}
@@ -140,6 +142,7 @@ class WP_MCP_AI_ML_Service {
 			target: (string) $label_key,
 			featureKeys: array_values( array_map( 'strval', $feature_keys ) ),
 			params: $params,
+			featureSpec: $feature_spec instanceof FeatureSpec ? $feature_spec : null,
 			seed: isset( $params['seed'] ) ? (int) $params['seed'] : null,
 			createdBy: get_current_user_id()
 		);
@@ -303,6 +306,49 @@ class WP_MCP_AI_ML_Service {
 	}
 
 	/**
+	 * Train from a registered read-only data source.
+	 *
+	 * @param string $source    Provider key.
+	 * @param string $algorithm Algorithm key.
+	 * @param array  $params    Hyperparameters.
+	 * @param int    $limit     Row limit.
+	 * @return array|WP_Error
+	 */
+	public function train_from_source( $source, $algorithm, array $params = array(), $limit = 2000 ) {
+		if ( ! $this->is_available() ) {
+			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-training-data.php';
+
+		$registry = new WP_MCP_AI_ML_Training_Data();
+		$dataset  = $registry->dataset( $source, $limit );
+		if ( is_wp_error( $dataset ) ) {
+			return $dataset;
+		}
+
+		$spec   = $dataset['spec'];
+		$target = (string) ( $spec->targetKey() ?? '' );
+
+		$result = $this->train(
+			$dataset['rows'],
+			$target,
+			$algorithm,
+			$params,
+			$spec->names(),
+			$spec
+		);
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		$result['source'] = sanitize_key( (string) $source );
+
+		return $result;
+	}
+
+	/**
 	 * Queue an asynchronous training request.
 	 *
 	 * @param array       $rows            Row maps.
@@ -391,6 +437,21 @@ class WP_MCP_AI_ML_Service {
 		} catch ( Throwable $exception ) {
 			return $this->to_error( $exception, 'wp_mcp_ai_ml_job_status_failed' );
 		}
+	}
+
+	/**
+	 * Alias map (alias to model id), when the store exposes one.
+	 *
+	 * @return array<string,string>
+	 */
+	public function aliases() {
+		if ( ! $this->is_available() || ! method_exists( $this->store, 'aliases' ) ) {
+			return array();
+		}
+
+		$aliases = $this->store->aliases();
+
+		return is_array( $aliases ) ? $aliases : array();
 	}
 
 	/**

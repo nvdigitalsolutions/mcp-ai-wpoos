@@ -69,6 +69,15 @@ class WP_MCP_AI_Tool_ML_Train implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Too
 					'enum'        => array( 'linear_regression', 'logistic_regression', 'decision_tree', 'random_forest', 'k_nearest_neighbors', 'support_vector_machine', 'k_means', 'naive_bayes' ),
 					'description' => 'Algorithm to train.',
 				),
+				'source'          => array(
+					'type'        => 'string',
+					'enum'        => array( 'rows', 'woocommerce_orders', 'woocommerce_products', 'inventory', 'metric_events' ),
+					'description' => 'Training-data source. Use rows (default) to supply rows directly, or a registered read-only provider.',
+				),
+				'source_limit'    => array(
+					'type'        => 'integer',
+					'description' => 'Maximum rows to read from a provider (1-5000, default 2000).',
+				),
 				'rows'            => array(
 					'type'        => 'array',
 					'description' => 'Row objects containing features and the label key.',
@@ -105,7 +114,7 @@ class WP_MCP_AI_Tool_ML_Train implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Too
 					'description' => 'Optional de-duplication key for async jobs.',
 				),
 			),
-			'required'   => array( 'algorithm', 'rows', 'label_key' ),
+			'required'   => array( 'algorithm' ),
 		);
 	}
 
@@ -158,6 +167,7 @@ class WP_MCP_AI_Tool_ML_Train implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Too
 
 		$algorithm = isset( $arguments['algorithm'] ) ? sanitize_key( (string) $arguments['algorithm'] ) : '';
 		$label_key = isset( $arguments['label_key'] ) ? sanitize_text_field( (string) $arguments['label_key'] ) : '';
+		$source    = isset( $arguments['source'] ) ? sanitize_key( (string) $arguments['source'] ) : 'rows';
 		$rows      = $this->clamp_rows( $this->sanitize_rows( $arguments['rows'] ?? array() ) );
 
 		$feature_keys = array();
@@ -176,8 +186,18 @@ class WP_MCP_AI_Tool_ML_Train implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Too
 			return new WP_Error( 'wp_mcp_ai_ml_missing_algorithm', __( 'An algorithm is required.', 'mcp-ai-wpoos-pro' ) );
 		}
 
+		if ( 'rows' !== $source ) {
+			if ( ! empty( $arguments['async'] ) ) {
+				return new WP_Error( 'wp_mcp_ai_ml_async_source_unsupported', __( 'Async training requires explicit rows; provider sources run synchronously.', 'mcp-ai-wpoos-pro' ) );
+			}
+
+			$limit = isset( $arguments['source_limit'] ) ? absint( $arguments['source_limit'] ) : 2000;
+
+			return $this->service()->train_from_source( $source, $algorithm, $params, $limit );
+		}
+
 		if ( '' === $label_key ) {
-			return new WP_Error( 'wp_mcp_ai_ml_missing_label', __( 'A label key is required.', 'mcp-ai-wpoos-pro' ) );
+			return new WP_Error( 'wp_mcp_ai_ml_missing_label', __( 'A label key is required when source is rows.', 'mcp-ai-wpoos-pro' ) );
 		}
 
 		if ( ! empty( $arguments['async'] ) ) {

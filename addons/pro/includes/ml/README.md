@@ -22,6 +22,8 @@ The algorithm implementations live in `lib/core/src/Infrastructure/Ml`; this fol
 | `WP_MCP_AI_ML_Service` | `class-wp-mcp-ai-ml-service.php` | `ml_train`, `ml_predict`, `ml_evaluate`, `ml_list_models`, `WP_MCP_AI_ML_Eval_Suite` |
 | `WP_MCP_AI_ML_Eval_Suite` | `class-wp-mcp-ai-ml-eval-suite.php` | `wp_mcp_ai_register_eval_suites` |
 | `WP_MCP_AI_ML_Harness_Bridge` | `class-wp-mcp-ai-ml-harness-bridge.php` | the learned tool-scorer filter |
+| `WP_MCP_AI_ML_Training_Data` | `class-wp-mcp-ai-ml-training-data.php` | provider registry used by `ml_train` when `source` is not `rows` |
+| Providers | `providers/` | read-only order, inventory, and metric-event datasets |
 | `WP_MCP_AI_ML_Tool_Trait` | `trait-wp-mcp-ai-ml-tool.php` | the four ML tool classes under `addons/pro/includes/tools/analytics/` |
 
 Stable contract: the four tool slugs (`ml_train`, `ml_predict`, `ml_evaluate`, `ml_list_models`), the `ml_model` eval artifact type, and the artifact schema version exposed as `ModelArtifact::SCHEMA_VERSION`.
@@ -47,6 +49,7 @@ Stable contract: the four tool slugs (`ml_train`, `ml_predict`, `ml_evaluate`, `
 
 ```bash
 vendor/bin/phpunit addons/pro/tests/test-ml-harness.php
+vendor/bin/phpunit addons/pro/tests/test-ml-tools.php
 ```
 
 The engine itself is covered by the package suite:
