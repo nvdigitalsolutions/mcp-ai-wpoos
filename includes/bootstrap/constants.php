@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'WP_MCP_AI_VERSION' ) ) {
-	define( 'WP_MCP_AI_VERSION', '1.2.27' );
+	define( 'WP_MCP_AI_VERSION', '1.2.28' );
 }
 
 if ( ! defined( 'WP_MCP_AI_PATH' ) ) {

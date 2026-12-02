@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-wporg-submission
-description: "WordPress.org submission readiness for NV oOS standalone plugins (docs-hub, content-graph, design-system, forge-bridge): the 18 guidelines, the Plugin Check (PCP) CI/Docker gate, finding triage, a ten-class recurring runtime-bug sweep (KSES content loss, redirected notices, untrusted-JSON coercion, container/control CSS collisions), reviewer replies (public-endpoint authz, forwarding-header trust, wp_send_json/die), readme.txt + listing assets, packaging tri-sync and git archive parity, and Complete checkout disclosures. Use when preparing a submission, fixing plugin-check, triaging PCP findings, or auditing a plugin that 'works on activation' but misbehaves later."
+description: "WordPress.org submission readiness for NV oOS standalone plugins (docs-hub, content-graph, design-system, forge-bridge): the 18 guidelines, the Plugin Check (PCP) gate and finding triage, a ten-class bug sweep (KSES content loss, redirected notices, untrusted-JSON coercion), reviewer replies, readme.txt + listing assets, packaging tri-sync and checkout disclosures. Use when preparing a submission, fixing plugin-check, triaging PCP findings, or auditing a plugin that misbehaves after activation."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos

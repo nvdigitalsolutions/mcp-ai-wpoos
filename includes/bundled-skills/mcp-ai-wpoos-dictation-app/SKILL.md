@@ -5,10 +5,10 @@ description: "Operational guide for the NV oOS Cognition desktop app (Tauri v2 +
 license: Proprietary. See examples/nvoos-dictate/LICENSE.txt
 metadata:
   app: nvoos-dictate
-  app-version: "0.4.0"
+  app-version: "0.5.0"
   proposal: "067"
   pr: "7043"
-  last-updated: "2026-11-12"
+  last-updated: "2026-12-02"
 ---
 # NV oOS Cognition App — Build, Engines, and Verification Guide
 
@@ -65,7 +65,30 @@ examples/nvoos-dictate/
   the static CRT /MT, matching sherpa-onnx's prebuilt libs).
   **"Complete" build** (every opt-in surface) is the union of all
   feature-gated modules — engines + vision + agent + mcp + snippet OCR + document:
-  `npm run tauri -- build --debug --no-bundle --features fastconformer,parakeet,whisper,silero-vad,camera,vision,gestures,agent,mcp,snippet,snippet-onnx,document,snippet-pdf,memory`.
+  `npm run tauri -- build --debug --no-bundle --features fastconformer,parakeet,whisper,silero-vad,camera,vision,gestures,agent,mcp,snippet,snippet-onnx,document,snippet-pdf,memory,capture`.
+  That list lives in `scripts/feature-union.txt`; CI's `windows-bundle` job
+  and `publish-nvoos-dictate.yml` both read it, so edit it once. Releases
+  used to pass no `--features` at all — 0.4.0 shipped default-feature only.
+  **Release packaging:** `ort` links ONNX Runtime **statically** — the
+  `download-binaries` package is `onnxruntime.lib` on Windows (~290 MB) and
+  `libonnxruntime.a` on both macOS slices, and the binary has no
+  `onnxruntime.dll` import. `copy-dylibs` stages nothing for this feature
+  set; only the CUDA packages ship a dylib. Do **not** add an
+  `onnxruntime.dll` resources mapping: `tauri-build` validates
+  `bundle.resources` at compile time, and a mapped file that only exists
+  after cargo breaks plain `cargo clippy`/`test` with
+  `ResourcePathNotFound`. pdfium is the exception — `pdfium-render` loads it
+  at runtime, `fetch-pdfium.ps1` stages it, and the array form bundles the
+  whole `resources/` directory. The publish job probes the built binary for
+  `nvoos.capture.session/1` and fails before the release job if the union is
+  missing.
+  **Publish-workflow working directory:** that workflow has no
+  `defaults.run.working-directory` (unlike `build-nvoos-dictate.yml`), so
+  every repo-relative step must set `working-directory: examples/nvoos-dictate`
+  itself. The `ort-sys` destination pre-create forgot it once and created
+  `<repo>/src-tauri/target/release/...`, after which `ort-sys` panicked at
+  build.rs:109 with `Os { code: 3, NotFound }` — the Windows leg failed while
+  macOS passed.
   **Trap — a build that omits a feature silently boots with that surface
   "not compiled", not an error.** `vision` (YOLO detection/tracking + camera
   preview + VLM label-polish), `gestures` (hand-pose input, Proposal 153) and
@@ -204,7 +227,8 @@ cargo test --features snippet-onnx  # 273 lib
 # Measured 2026-11-21 after the feature-graph fixes. Lib counts: default/mock/
 # memory/mcp/moonshine/silero-vad 263 · agent 265 · camera/gestures 267 ·
 # snippet 268 · snippet-onnx 273 · vision/gestures+vision 275 ·
-# document/snippet-pdf 297 · parakeet/fastconformer 266. All targets for the
+# document/snippet-pdf 297 · parakeet/fastconformer 266 · capture 291
+# (2026-12-02). All targets for the
 # default set: 305 (the integration suites add history, cleanup golden, memory,
 # nvoos validation; `document_text` only under `document`).
 
@@ -212,7 +236,7 @@ cargo test --features snippet-onnx  # 273 lib
 # feature-implication breaks; this does not. Mirrors the `feature-matrix`
 # CI job (engines are the separate advisory `engine-matrix` job).
 for f in "" mock snippet document snippet-pdf snippet-onnx camera vision gestures \
-         gestures,vision moonshine silero-vad memory mcp agent; do
+         gestures,vision moonshine silero-vad memory mcp agent capture; do
   printf "clippy[%s] " "$f"
   cargo clippy --all-targets ${f:+--features $f} -- -D warnings >/dev/null 2>&1 \
     && echo OK || echo FAIL
@@ -305,7 +329,10 @@ sherpa-onnx-sys fetches its own prebuilt.
 
 PDFium is fetched (pinned, sha256-verified, cached) so `document` and
 `snippet-pdf` lib tests can run; `tests/document_text.rs` then runs against
-real PDFs in the `Document integration tests` step.
+real PDFs in the `Document integration tests` step. It binds through
+`pdf::bind_from_manifest_resources()` (`CARGO_MANIFEST_DIR/resources`) — do
+not rely on the dll being beside the test exe, because newer Cargo layouts
+move it (see the document section).
 
 **Trap — a wrong feature implication is invisible in the union.** The
 complete-build union always enables everything at once, so `feature A`
@@ -1132,8 +1159,14 @@ handler, user pw `test`). ADR `docs/decisions/0005-document-engine.md`;
   invocation, so a file-level resource breaks clean Windows CI checkouts;
   the directory always exists because its README is committed). macOS
   bundle config untouched — macOS dylib provisioning is a separate
-  follow-up), `build.rs` stages it beside dev/test binaries when
+  follow-up), `build.rs` stages it beside dev/`deps` binaries when
   `document` is on, and the publish workflow fetches before bundling.
+  **Newer Cargo layouts put integration-test executables under
+  `target/<profile>/build/<pkg>/<hash>/out/`, not `deps/`** — no
+  build-script staging can reach them, so a test binding before the
+  process-global is set gets `LoadLibraryError`. That is why the document
+  tests bind through `pdf::bind_from_manifest_resources()`, which is
+  independent of where Cargo writes the test binary.
   `bundle.resources` lands the dll under `resources/` beside the installed
   exe (Tauri preserves the relative path); `pdf.rs::bind()` tries exe-dir,
   then exe-dir/resources, then the system search. Verify an installer with
@@ -1147,6 +1180,14 @@ handler, user pw `test`). ADR `docs/decisions/0005-document-engine.md`;
   `scripts/make_doc_fixtures.py` emits offset-computed fixtures
   (`text-2page.pdf`, `malformed.pdf` — the repo-level `*.pdf`
   info/exclude needs `git add -f`).
+- **Bindings are process-global (2026-12-02).** `pdfium-render` keeps them
+  in a `OnceCell`, and `Pdfium::bind_to_library()` returns
+  `PdfiumLibraryBindingsAlreadyInitialized` **without loading** once any
+  caller has bound (it checks before touching the file). Treat that as
+  success and reuse via `Pdfium::default()` — the same path the crate's own
+  `Default` takes. Do **not** map it to a "not found" error: with five
+  tests binding in parallel a different "loser" fails each run, which
+  reads like flakiness rather than a global-state contract.
 - **Verified 0.9.5 API facts** (the README documents 0.9.6 — they differ):
   `PdfPageTextChars::iter()` yields **owned** `PdfPageTextChar` (no
   `.cloned()`); chars borrow `PdfPageText`, so extract owned fields inside
@@ -1217,6 +1258,39 @@ SurfSense-measured granite plateau). Docs:
   `tests/memory.rs` + `memory/*` unit tests run on a deterministic
   `MockEmbedder` (no network, no ort); complete-build union gains `memory`
   with markers `chunk_vectors` / `granite-97m-r2-int8`.
+
+## Capture Studio — record your own how-to footage (Proposal 175, feature `capture`)
+
+The app records; the workstation encodes. `capture = ["snippet"]` reuses the
+existing GDI / ScreenCaptureKit grab and `MicCapture` — there is no second
+capture path and **no FFmpeg in the app** (Proposal 071).
+
+- **Contract:** `session.json` (`nvoos.capture.session/1`), `audio.wav`,
+  `frames/`, optional `frames.jsonl`. `capture/mod.rs` owns the types and
+  manifest, `capture/encode.rs` the JPEG downscale, `capture/session.rs` the
+  loop and worker.
+- **On-change is the default** (`timeline`, `change_threshold` 12): a frame is
+  written only when the screen differs, 5–10× smaller than constant rate on
+  static tutorial screens. `FrameMode::Constant` writes every tick — use it
+  only when timing fidelity beats size.
+- **Start is proven, not assumed.** `start_capture` returns only after the
+  worker reports a first frame and an audio sample (10 s bound), so a failed
+  grab cannot leave the UI showing "recording". A `finished` flag keeps the
+  status honest after the worker exits.
+- **Always-registered surface.** The four commands — `capture_available`,
+  `capture_status`, `start_capture`, `stop_capture` — are registered
+  unconditionally in `lib.rs`; with the feature off a stub `CaptureSession`
+  keeps their types stable. Never move them inside `#[cfg(feature = ...)]`.
+- **Never upscale, and cap the rate.** `max_width` downscales only; 12 fps is
+  enough for UI work, 15 if the pointer moves a lot. GDI capture has no OS
+  cursor, so the synthetic pointer ring is the only pointer on screen.
+- **Assembly is outside the app:**
+  `node bin/assemble-capture-session.mjs <session-dir>`. Runbook and the
+  concat-demuxer traps (bare filenames, repeated final frame, `-fps_mode vfr
+  -bf 0`, the 96 kbps AAC ceiling) are in `docs/videos/CAPTURE_WORKFLOW.md`
+  and are commented at the call sites in the assembler.
+- **Headless recorder:** `cargo run --features capture --example
+  capture_session -- --out <dir> --seconds 180 --fps 12 --width 1920`.
 
 ## Stage-2 polish providers (local LLM cleanup)
 
