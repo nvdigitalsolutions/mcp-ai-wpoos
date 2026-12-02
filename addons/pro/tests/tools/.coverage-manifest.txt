@@ -1175,6 +1175,11 @@ wp-mcp-ai-tool-merge-pdfs
 wp-mcp-ai-tool-merge-support-tickets
 wp-mcp-ai-tool-merge-videos
 wp-mcp-ai-tool-mix-transition-planner
+wp-mcp-ai-tool-ml-evaluate
+wp-mcp-ai-tool-ml-job-status
+wp-mcp-ai-tool-ml-list-models
+wp-mcp-ai-tool-ml-predict
+wp-mcp-ai-tool-ml-train
 wp-mcp-ai-tool-moderate-comments
 wp-mcp-ai-tool-monitor-mentions-replies
 wp-mcp-ai-tool-mortgage-calculator
