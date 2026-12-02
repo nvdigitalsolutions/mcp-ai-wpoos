@@ -146,6 +146,14 @@ class WP_MCP_AI_ML_Service {
 
 			$saved = $this->store->save( $artifact );
 
+			$harness = array();
+			if ( class_exists( 'WP_MCP_AI_ML_Eval_Suite' ) ) {
+				$harness = WP_MCP_AI_ML_Eval_Suite::record_model_run( $saved, $metrics, count( $samples ), 'train' );
+				if ( is_array( $harness ) && ! empty( $harness['regression']['is_regression'] ) ) {
+					$warnings[] = 'eval_regression_detected';
+				}
+			}
+
 			return array(
 				'success'  => true,
 				'model'    => array(
@@ -156,6 +164,7 @@ class WP_MCP_AI_ML_Service {
 					'seed'      => $saved->seed(),
 				),
 				'metrics'  => $metrics,
+				'harness'  => $harness,
 				'warnings' => array_values( array_unique( $warnings ) ),
 				'message'  => __( 'Model trained and stored.', 'mcp-ai-wpoos-pro' ),
 			);
@@ -228,6 +237,11 @@ class WP_MCP_AI_ML_Service {
 			$estimator = EstimatorFactory::import( $artifact->algorithm(), $artifact->payload() );
 			$metrics   = $this->metrics( $estimator, $samples, $labels );
 
+			$harness = null;
+			if ( class_exists( 'WP_MCP_AI_ML_Eval_Suite' ) ) {
+				$harness = WP_MCP_AI_ML_Eval_Suite::record_model_run( $artifact, $metrics, count( $samples ), 'evaluate' );
+			}
+
 			return array(
 				'success' => true,
 				'model'   => array(
@@ -236,6 +250,7 @@ class WP_MCP_AI_ML_Service {
 					'version'   => $artifact->version(),
 				),
 				'metrics' => $metrics,
+				'harness' => $harness,
 				'message' => __( 'Model evaluated.', 'mcp-ai-wpoos-pro' ),
 			);
 		} catch ( Throwable $exception ) {

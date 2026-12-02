@@ -91,7 +91,7 @@ class WP_MCP_AI_Eval_Suite {
 	 * @since 1.9.0
 	 * @var   array<int,string>
 	 */
-	const VALID_ARTIFACT_TYPES = array( '', 'prompt', 'role', 'skill', 'memory', 'profile' );
+	const VALID_ARTIFACT_TYPES = array( '', 'prompt', 'role', 'skill', 'memory', 'profile', 'ml_model' );
 
 	/**
 	 * Constructor.

@@ -13,6 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! trait_exists( 'WP_MCP_AI_ML_Tool_Trait' ) ) {
+	require_once WP_MCP_AI_PRO_PATH . 'includes/ml/trait-wp-mcp-ai-ml-tool.php';
+}
+
+if ( ! class_exists( 'WP_MCP_AI_ML_Service' ) ) {
+	require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-service.php';
+}
+
 /**
  * ML evaluate tool.
  */
