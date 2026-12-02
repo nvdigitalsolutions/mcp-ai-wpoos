@@ -75,6 +75,7 @@ $options = getopt(
 		'max-jobs:',
 		'timeout:',
 		'batch-size:',
+		'queue:',
 		'help',
 	)
 );
@@ -89,6 +90,8 @@ if ( isset( $options['help'] ) ) {
 	echo "  --max-jobs=N        Exit after processing N jobs\n";
 	echo "  --timeout=N         Exit after N seconds\n";
 	echo "  --batch-size=N      Process N jobs per batch (default: 3)\n";
+	echo "  --queue=LIST        Comma-separated RabbitMQ queue keys to consume\n";
+	echo "                      (default: all tool execution queues; e.g. ml.train,ml.predict)\n";
 	echo "  --help              Show this help\n";
 	exit( 0 );
 }
@@ -102,6 +105,18 @@ $max_jobs     = isset( $options['max-jobs'] ) ? (int) $options['max-jobs'] : 0;
 $timeout      = isset( $options['timeout'] ) ? (int) $options['timeout'] : 0;
 $memory_limit = isset( $options['memory-limit'] ) ? (string) $options['memory-limit'] : '256M';
 $batch_size   = isset( $options['batch-size'] ) ? (int) $options['batch-size'] : 0;
+$queue_keys   = array();
+
+if ( isset( $options['queue'] ) && is_string( $options['queue'] ) && '' !== $options['queue'] ) {
+	$queue_keys = array_values(
+		array_filter(
+			array_map( 'trim', explode( ',', $options['queue'] ) ),
+			static function ( $key ) {
+				return '' !== $key;
+			}
+		)
+	);
+}
 
 // ─── Bootstrap WordPress ─────────────────────────────────────────────
 // Find WordPress root. This script lives in bin/ under the plugin dir.
@@ -252,7 +267,7 @@ do {
 	// Process a batch of jobs.
 	try {
 		if ( $use_rabbitmq ) {
-			$result = process_rabbitmq_queue( $should_exit, $batch_size );
+			$result = process_rabbitmq_queue( $should_exit, $batch_size, $queue_keys );
 		} else {
 			$result = WP_MCP_AI_Job_Queue_Manager::process_queue( $batch_size );
 		}
@@ -270,6 +285,12 @@ do {
 					wp_json_encode( isset( $result ) ? array_diff_key( $result, array( 'processed' => 0 ) ) : array() )
 				)
 			);
+		}
+
+		// Refresh the heartbeat so the QueueClient adapter can tell that a
+		// live consumer exists and suppress the Action Scheduler fallback.
+		if ( $use_rabbitmq ) {
+			set_transient( 'wp_mcp_ai_queue_worker_heartbeat', time(), 120 );
 		}
 
 		// Reset memory after each batch to help with PHP's internal memory management.
@@ -322,7 +343,7 @@ exit( 0 );
  * @param int  $batch_size  Number of messages to fetch per batch (batch mode).
  * @return array Processing result with 'processed' count.
  */
-function process_rabbitmq_queue( &$should_exit, $batch_size = 5 ) {
+function process_rabbitmq_queue( &$should_exit, $batch_size = 5, $queue_keys = array() ) {
 	if ( ! class_exists( 'WP_MCP_AI_RabbitMQ_Client' ) ) {
 		fwrite( STDERR, "Error: RabbitMQ client class not available.\n" );
 		return array( 'processed' => 0 );
@@ -345,81 +366,40 @@ function process_rabbitmq_queue( &$should_exit, $batch_size = 5 ) {
 	$processed = 0;
 	$registry  = WP_MCP_AI_Tool_Registry::get_instance();
 
+	if ( empty( $queue_keys ) ) {
+		$queue_keys = WP_MCP_AI_RabbitMQ_Client::get_default_consumer_queues();
+	} else {
+		$queue_keys = array_values( array_intersect( $queue_keys, WP_MCP_AI_RabbitMQ_Client::get_consumable_queue_keys() ) );
+
+		if ( empty( $queue_keys ) ) {
+			fwrite( STDERR, "Error: --queue did not match a consumable queue key.\n" );
+			return array( 'processed' => 0 );
+		}
+	}
+
 	try {
 		$channel = $client->get_channel();
-		$queue   = new AMQPQueue( $channel );
-		$queue->setName( $client->get_queue_name( 'tool.execution' ) );
 
-		if ( $is_daemon ) {
-			// ── Daemon mode: block on consume() ───────────────────────
-			fwrite( STDOUT, "RabbitMQ consumer started. Waiting for messages...\n" );
+		if ( $is_daemon && 1 === count( $queue_keys ) ) {
+			// ── Daemon mode, single queue: block on consume() ─────────
+			$queue = new AMQPQueue( $channel );
+			$queue->setName( $client->get_queue_name( $queue_keys[0] ) );
+
+			fwrite( STDOUT, sprintf( "RabbitMQ consumer started on %s.\n", $queue_keys[0] ) );
 
 			$queue->consume(
 				function ( AMQPEnvelope $envelope, AMQPQueue $amqp_queue ) use ( &$processed, &$should_exit, $registry, $client ) {
-					$message = json_decode( $envelope->getBody(), true );
+					$outcome = execute_rabbitmq_message( $envelope->getBody(), $client, $registry );
 
-					if ( ! $message || ! isset( $message['tool_name'] ) ) {
-							fwrite( STDERR, "Invalid message received, discarding.\n" );
-							$amqp_queue->ack( $envelope->getDeliveryTag() );
-							return;
+					if ( 'retry' === $outcome['status'] ) {
+						// Do not requeue — the dead-letter exchange captures the failure.
+						$amqp_queue->nack( $envelope->getDeliveryTag(), AMQP_NOPARAM );
+					} else {
+						$amqp_queue->ack( $envelope->getDeliveryTag() );
 					}
 
-					$job_id    = isset( $message['job_id'] ) ? $message['job_id'] : 'unknown';
-					$tool_name = $message['tool_name'];
-					$arguments = isset( $message['arguments'] ) && is_array( $message['arguments'] )
-					? $message['arguments'] : array();
-					$context   = isset( $message['context'] ) && is_array( $message['context'] )
-					? $message['context'] : array();
+					++$processed;
 
-					fwrite(
-						STDOUT,
-						sprintf(
-							"[%s] Processing job %s: %s\n",
-							gmdate( 'Y-m-d H:i:s' ),
-							$job_id,
-							$tool_name
-						)
-					);
-
-					try {
-						$result = $registry->execute_tool( $tool_name, $arguments, $context );
-
-						$client->store_job_result(
-							$job_id,
-							$result,
-							is_wp_error( $result ) ? 'error' : 'success'
-						);
-
-							$amqp_queue->ack( $envelope->getDeliveryTag() );
-							$processed++;
-
-						if ( is_wp_error( $result ) ) {
-								fwrite(
-									STDERR,
-									sprintf(
-										"[%s] Job %s completed with error: %s\n",
-										gmdate( 'Y-m-d H:i:s' ),
-										$job_id,
-										$result->get_error_message()
-									)
-								);
-						}
-					} catch ( Exception $e ) {
-							fwrite(
-								STDERR,
-								sprintf(
-									"[%s] Job %s failed: %s\n",
-									gmdate( 'Y-m-d H:i:s' ),
-									$job_id,
-									$e->getMessage()
-								)
-							);
-
-							// Don't requeue — let TTL push to dead-letter exchange.
-							$amqp_queue->nack( $envelope->getDeliveryTag(), AMQP_NOPARAM );
-					}
-
-					// Check exit signal.
 					if ( $should_exit ) {
 						fwrite( STDOUT, "Shutting down RabbitMQ consumer...\n" );
 						$amqp_queue->cancelConsumer();
@@ -431,85 +411,73 @@ function process_rabbitmq_queue( &$should_exit, $batch_size = 5 ) {
 				}
 			);
 		} else {
-			// ── Batch mode: consume available messages without blocking ──
-			$batch_size = max( 1, (int) $batch_size );
-
-			for ( $i = 0; $i < $batch_size; $i++ ) {
-				if ( $should_exit ) {
-					break;
-				}
-
-				$envelope = $queue->get();
-
-				// php-amqp returns false for an empty queue, but some builds
-				// return null instead — guard against anything that isn't
-				// a real envelope.
-				if ( ! $envelope instanceof AMQPEnvelope ) {
-					// No messages available.
-					break;
-				}
-
-				$message = json_decode( $envelope->getBody(), true );
-
-				if ( ! $message || ! isset( $message['tool_name'] ) ) {
-					fwrite( STDERR, "Invalid message received, discarding.\n" );
-					$queue->ack( $envelope->getDeliveryTag() );
-					continue;
-				}
-
-				$job_id    = isset( $message['job_id'] ) ? $message['job_id'] : 'unknown';
-				$tool_name = $message['tool_name'];
-				$arguments = isset( $message['arguments'] ) && is_array( $message['arguments'] )
-					? $message['arguments'] : array();
-				$context   = isset( $message['context'] ) && is_array( $message['context'] )
-					? $message['context'] : array();
-
-				fwrite(
-					STDOUT,
-					sprintf(
-						"[%s] Processing job %s: %s\n",
-						gmdate( 'Y-m-d H:i:s' ),
-						$job_id,
-						$tool_name
-					)
-				);
-
-				try {
-					$result = $registry->execute_tool( $tool_name, $arguments, $context );
-
-					$client->store_job_result(
-						$job_id,
-						$result,
-						is_wp_error( $result ) ? 'error' : 'success'
-					);
-
-					$queue->ack( $envelope->getDeliveryTag() );
-					++$processed;
-
-					if ( is_wp_error( $result ) ) {
-						fwrite(
-							STDERR,
-							sprintf(
-								"[%s] Job %s completed with error: %s\n",
-								gmdate( 'Y-m-d H:i:s' ),
-								$job_id,
-								$result->get_error_message()
-							)
-						);
-					}
-				} catch ( Exception $e ) {
-					fwrite(
-						STDERR,
-						sprintf(
-							"[%s] Job %s failed: %s\n",
-							gmdate( 'Y-m-d H:i:s' ),
-							$job_id,
-							$e->getMessage()
-						)
-					);
-					$queue->nack( $envelope->getDeliveryTag(), AMQP_NOPARAM );
-				}
+			// ── Batch mode or multiple queues: poll with get() ────────
+			// A single AMQP consumer blocks the channel, so multiple
+			// queues are drained round-robin. This trades a small amount
+			// of latency for the ability to run high/async/ML queues from
+			// one worker process.
+			$queues = array();
+			foreach ( $queue_keys as $key ) {
+				$queue = new AMQPQueue( $channel );
+				$queue->setName( $client->get_queue_name( $key ) );
+				$queues[ $key ] = $queue;
 			}
+
+			if ( $is_daemon ) {
+				fwrite( STDOUT, sprintf( "RabbitMQ poller started on: %s.\n", implode( ', ', $queue_keys ) ) );
+			}
+
+			$limit = $is_daemon ? 0 : max( 1, (int) $batch_size );
+			$done  = false;
+
+			do {
+				$drained = true;
+
+				foreach ( $queues as $queue ) {
+					while ( true ) {
+						if ( $should_exit || ( $limit > 0 && $processed >= $limit ) ) {
+							$done = true;
+							break 2;
+						}
+
+						$envelope = $queue->get();
+
+						// php-amqp returns false for an empty queue, but some
+						// builds return null instead — guard against anything
+						// that isn't a real envelope.
+						if ( ! $envelope instanceof AMQPEnvelope ) {
+							break;
+						}
+
+						$drained = false;
+						$outcome = execute_rabbitmq_message( $envelope->getBody(), $client, $registry );
+
+						if ( 'retry' === $outcome['status'] ) {
+							$queue->nack( $envelope->getDeliveryTag(), AMQP_NOPARAM );
+						} else {
+							$queue->ack( $envelope->getDeliveryTag() );
+						}
+
+						++$processed;
+					}
+				}
+
+				if ( $done ) {
+					break;
+				}
+
+				if ( ! $is_daemon ) {
+					break;
+				}
+
+				if ( $drained ) {
+					usleep( 250000 );
+				}
+
+				if ( function_exists( 'pcntl_signal_dispatch' ) ) {
+					pcntl_signal_dispatch();
+				}
+			} while ( ! $should_exit );
 		}
 	} catch ( Exception $e ) {
 		fwrite( STDERR, sprintf( "RabbitMQ error: %s\n", $e->getMessage() ) );
@@ -518,6 +486,113 @@ function process_rabbitmq_queue( &$should_exit, $batch_size = 5 ) {
 	$client->disconnect();
 
 	return array( 'processed' => $processed );
+}
+
+/**
+ * Decode, normalise, and execute one RabbitMQ message.
+ *
+ * @since 1.3.0
+ *
+ * @param string $body     Raw message body.
+ * @param object $client   RabbitMQ client instance.
+ * @param object $registry Tool registry instance.
+ * @return array{status:string,error:string} Outcome: ok, skipped, invalid, or retry.
+ */
+function execute_rabbitmq_message( $body, $client, $registry ) {
+	$decoded = json_decode( (string) $body, true );
+
+	if ( ! is_array( $decoded ) ) {
+		fwrite( STDERR, "Invalid JSON message; routing to dead-letter.\n" );
+		return array(
+			'status' => 'invalid',
+			'error'  => 'invalid_json',
+		);
+	}
+
+	$message = WP_MCP_AI_RabbitMQ_Client::normalize_job_message( $decoded );
+
+	if ( null === $message ) {
+		$handler = isset( $decoded['handler'] ) && is_scalar( $decoded['handler'] ) ? (string) $decoded['handler'] : 'unknown';
+		fwrite(
+			STDERR,
+			sprintf( "Unsupported job message (handler: %s); routing to dead-letter.\n", $handler )
+		);
+		return array(
+			'status' => 'invalid',
+			'error'  => 'unsupported_handler',
+		);
+	}
+
+	$job_id    = $message['job_id'];
+	$tool_name = $message['tool_name'];
+
+	// Idempotency guard: a message may be redelivered, or the same job may
+	// have already run through the Action Scheduler fallback.
+	if ( class_exists( 'WP_MCP_AI_Job_Store' ) ) {
+		$row = WP_MCP_AI_Job_Store::get( $job_id );
+
+		if ( is_array( $row ) && in_array( (string) $row['status'], array( 'completed', 'cancelled' ), true ) ) {
+			fwrite(
+				STDOUT,
+				sprintf( "[%s] Skipping job %s: already %s.\n", gmdate( 'Y-m-d H:i:s' ), $job_id, $row['status'] )
+			);
+			return array(
+				'status' => 'skipped',
+				'error'  => '',
+			);
+		}
+
+		WP_MCP_AI_Job_Store::update_status( $job_id, 'running' );
+	}
+
+	fwrite(
+		STDOUT,
+		sprintf( "[%s] Processing job %s: %s\n", gmdate( 'Y-m-d H:i:s' ), $job_id, $tool_name )
+	);
+
+	try {
+		$result = $registry->execute_tool( $tool_name, $message['arguments'], $message['context'] );
+	} catch ( Throwable $e ) {
+		$error = $e->getMessage();
+
+		if ( class_exists( 'WP_MCP_AI_Job_Store' ) ) {
+			WP_MCP_AI_Job_Store::complete( $job_id, null, $error );
+		}
+
+		$client->store_job_result( $job_id, array( 'error' => $error ), 'error' );
+
+		fwrite( STDERR, sprintf( "[%s] Job %s failed: %s\n", gmdate( 'Y-m-d H:i:s' ), $job_id, $error ) );
+
+		return array(
+			'status' => 'retry',
+			'error'  => $error,
+		);
+	}
+
+	$is_error      = is_wp_error( $result );
+	$error_message = $is_error ? $result->get_error_message() : '';
+
+	if ( class_exists( 'WP_MCP_AI_Job_Store' ) ) {
+		WP_MCP_AI_Job_Store::complete(
+			$job_id,
+			$is_error ? null : $result,
+			'' !== $error_message ? $error_message : null
+		);
+	}
+
+	$client->store_job_result( $job_id, $result, $is_error ? 'error' : 'success' );
+
+	if ( $is_error ) {
+		fwrite(
+			STDERR,
+			sprintf( "[%s] Job %s completed with error: %s\n", gmdate( 'Y-m-d H:i:s' ), $job_id, $error_message )
+		);
+	}
+
+	return array(
+		'status' => 'ok',
+		'error'  => $error_message,
+	);
 }
 
 /**

@@ -658,3 +658,38 @@ ls includes/measurement/eval includes/harness
 - A feature store.
 - Collaborative filtering / recommender systems (adjacent, but a separate proposal).
 - Time-series models beyond regression with seasonal features (ARIMA/Prophet-class models are a separate decision).
+
+---
+
+## Addendum — Runtime profile decisions (2026-12-02)
+
+The implementation plan was expanded after the first merge. Two decisions in this proposal are refined:
+
+### D10 — One engine, two runtime profiles (supersedes the "Laravel optional" note in §7.8)
+
+`lib/core` remains the single implementation of the algorithms, preprocessing, metrics, serialization, and the new `MlService`. WordPress and Laravel are **operational profiles**:
+
+- **WordPress:** CPT model store, Action Scheduler/DB queue, object cache, `manage_options`, Pro providers.
+- **Laravel:** Eloquent `ml_models`/`ml_model_aliases`/`ml_model_events`, native queue jobs (`TrainModelJob`, `EvaluateModelJob`, `BatchPredictJob`, `RetrainModelJob`), `Schedule::job()`, `Cache::remember`, policies, tenant scope.
+
+Laravel is not a fork and does not get a second estimator implementation. It is the operational reference profile because its queue, scheduler, cache, and policy primitives match the workload better than WordPress's.
+
+### D11 — Model payload ceiling
+
+The CPT is suitable up to 256 KB. Payloads between 256 KB and 8 MB spill to `wp_mcp_ai_ml_payloads`; above 8 MB the train call is refused with `ml_model_too_large`. This removes the implicit random-forest ceiling recorded as open question 1.
+
+### Service topology (summary)
+
+The plan now specifies four load tiers: inline prediction (T0), queue (T1), dedicated RabbitMQ/Laravel worker (T2), and optional external inference (T3). It records what each available service is actually for:
+
+- **RabbitMQ:** T2 distribution, priorities, DLQ; requires a live worker and a versioned message contract.
+- **Redis/Memcached:** cache and locks, not a job store.
+- **Action Scheduler / DB queue:** T1 and scheduling on WordPress.
+- **Laravel queue + Horizon:** the reference T1/T2 profile.
+- **Velocity:** Node/static only; suitable for a dashboard or optional sidecar, not PHP training.
+- **media-worker:** media work, not tabular ML.
+- **Hermes:** not present in this repository; only Hermes LLM model IDs exist. Treat an external Hermes agent as an MCP client, not an integration.
+
+The RabbitMQ schema/route mismatch identified during review is fixed: the client and worker now share a canonical v1 message, both key pairs are accepted, class-name handlers dead-letter, duplicate jobs are skipped via the job store, the heartbeat gates the Action Scheduler fallback, and the `wp_mcp_ai.ml` exchange carries `ml.train|evaluate|predict|retrain` queues.
+
+See the implementation plan §22–§33 for the normative detail, file manifests, acceptance tests, and revised estimates.

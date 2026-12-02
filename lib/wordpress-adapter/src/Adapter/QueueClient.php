@@ -22,9 +22,10 @@ use Nvoos\Core\Domain\Entity\JobStatus;
 class QueueClient implements QueueClientInterface {
 
 	public function enqueue( string $handler, array $payload, array $options = array() ): string {
-		$groupId = $options['group'] ?? 'wp_mcp_ai';
-		$unique  = $options['unique'] ?? false;
-		$jobId   = 'job_' . \wp_generate_uuid4();
+		$groupId  = $options['group'] ?? 'wp_mcp_ai';
+		$unique   = $options['unique'] ?? false;
+		$jobId    = 'job_' . \wp_generate_uuid4();
+		$priority = $this->resolveRabbitMqPriority( $options );
 
 		// 1. Persist to the job store first (source of truth).
 		if ( \class_exists( 'WP_MCP_AI_Job_Store' ) ) {
@@ -37,37 +38,29 @@ class QueueClient implements QueueClientInterface {
 			) );
 		}
 
-		// 2. If RabbitMQ is available, publish to broker for distributed processing.
-		// The job store remains the canonical source of truth for status tracking.
-		if ( $this->isRabbitMqAvailable() ) {
-			\WP_MCP_AI_RabbitMQ_Client::get_instance()->publish(
-				'tools',
-				'execute.normal',
+		// 2. Publish to RabbitMQ when the broker is available *and* the
+		// handler is a registered tool. Queue-job handlers are class names
+		// resolved by the Action Scheduler/DB worker, not by the tool worker;
+		// publishing them to the tool exchange would be routed to the DLQ.
+		// The job store remains the canonical source of truth for status.
+		if ( $this->isRabbitMqAvailable() && $this->isToolHandler( $handler ) ) {
+			$published = \WP_MCP_AI_RabbitMQ_Client::get_instance()->queue_tool_execution(
+				$handler,
+				$payload,
 				array(
-					'job_id'   => $jobId,
-					'handler'  => $handler,
-					'payload'  => $payload,
-					'user_id'  => \get_current_user_id(),
-				)
+					'user_id' => \get_current_user_id(),
+					'source'  => 'wp_mcp_ai_queue_client',
+				),
+				$priority,
+				$jobId
 			);
 
-			// Only enqueue to Action Scheduler as a fallback when no dedicated
-			// queue worker is configured to consume from RabbitMQ. This prevents
-			// write amplification on the wp_actionscheduler_* tables.
-			if ( ! $this->isDedicatedQueueWorkerActive() && \function_exists( 'as_enqueue_async_action' ) ) {
-				\as_enqueue_async_action(
-					$handler,
-					\array_merge(
-						$payload,
-						array( '_job_id' => $jobId )
-					),
-					$groupId,
-					$unique,
-					$options['priority'] ?? 10,
-				);
+			// Only suppress the Action Scheduler fallback when a dedicated
+			// worker is demonstrably alive. Without one, the broker message
+			// alone would never be consumed.
+			if ( false !== $published && $this->isDedicatedQueueWorkerActive() ) {
+				return $jobId;
 			}
-
-			return $jobId;
 		}
 
 		// 3. Prefer Action Scheduler when available.
@@ -79,7 +72,7 @@ class QueueClient implements QueueClientInterface {
 				}
 			}
 
-			$actionId = \as_enqueue_async_action(
+			\as_enqueue_async_action(
 				$handler,
 				\array_merge(
 					$payload,
@@ -105,7 +98,7 @@ class QueueClient implements QueueClientInterface {
 						'_handler' => $handler,
 					)
 				),
-			),
+			)
 		);
 
 		return $jobId;
@@ -359,6 +352,54 @@ class QueueClient implements QueueClientInterface {
 	}
 
 	/**
+	 * Check whether a handler is a registered tool slug.
+	 *
+	 * Only tool slugs can be executed by the tool queue worker. Class-based
+	 * job handlers are resolved by the Action Scheduler/DB worker instead.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param string $handler Handler name.
+	 * @return bool
+	 */
+	private function isToolHandler( string $handler ): bool {
+		if ( ! \class_exists( 'WP_MCP_AI_Tool_Registry' ) ) {
+			return false;
+		}
+
+		try {
+			return null !== \WP_MCP_AI_Tool_Registry::get_instance()->get_tool( $handler );
+		} catch ( \Throwable $e ) {
+			return false;
+		}
+	}
+
+	/**
+	 * Resolve the RabbitMQ priority bucket from enqueue options.
+	 *
+	 * Action Scheduler priorities are integers where lower is more urgent;
+	 * RabbitMQ uses named buckets here. Only an explicit
+	 * `rabbitmq_priority` option is honoured so AS priority semantics are
+	 * never silently inverted.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array<string, mixed> $options Enqueue options.
+	 * @return string One of high, normal, async.
+	 */
+	private function resolveRabbitMqPriority( array $options ): string {
+		$priority = $options['rabbitmq_priority'] ?? 'normal';
+
+		if ( ! \is_string( $priority ) ) {
+			return 'normal';
+		}
+
+		$priority = \strtolower( $priority );
+
+		return \in_array( $priority, array( 'high', 'normal', 'async' ), true ) ? $priority : 'normal';
+	}
+
+	/**
 	 * Check whether a dedicated queue worker is configured to consume
 	 * jobs from RabbitMQ, making the Action Scheduler fallback enqueue
 	 * unnecessary.
@@ -373,6 +414,15 @@ class QueueClient implements QueueClientInterface {
 	 * @return bool True when AS fallback enqueue should be suppressed.
 	 */
 	private function isDedicatedQueueWorkerActive(): bool {
+		// The worker sets a short-lived heartbeat on every loop. This is the
+		// only reliable signal that a consumer is actually alive; the option
+		// below remains for infrastructure-as-code deployments that want to
+		// declare a worker before it starts.
+		$heartbeat = \get_transient( 'wp_mcp_ai_queue_worker_heartbeat' );
+		if ( false !== $heartbeat && ( \time() - (int) $heartbeat ) < 180 ) {
+			return true;
+		}
+
 		// A dedicated worker must be explicitly opted into by the site
 		// operator when they deploy bin/queue-worker.php via cron,
 		// systemd, or Kubernetes.

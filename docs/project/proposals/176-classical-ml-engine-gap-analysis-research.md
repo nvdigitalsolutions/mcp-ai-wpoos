@@ -175,3 +175,62 @@ Repo inspection commands are listed in Appendix B of the proposal.
 | Model cards in Phase 5 | Mitchell et al.; NIST AI RMF; ISO/IEC 42001; EU AI Act Annex IV |
 | Drift monitoring via metric event store | Encord; DataCamp; practitioner prioritisation guidance |
 | Phase ordering (metrics before breadth) | Breck et al. ML Test Score; Zinkevich rules |
+
+---
+
+## 13. Runtime, queueing, and calibration research (Part II)
+
+Part II adds runtime profiles, async execution, caching, calibration, and governance. These sources justify those additions. They supplement, and do not replace, the sources in §2–§9.
+
+| Source | Type | What it establishes | Used for |
+|---|---|---|---|
+| Laravel, *Queues* — https://laravel.com/docs/12.x/queues | Vendor documentation (normative for the framework) | `tries`, `backoff`, `timeout`, `retryUntil`, `maxExceptions`, `retry_after`; the timeout must be shorter than `retry_after`; unique jobs require a lock-capable cache; `WithoutOverlapping`; `Bus::batch()`; `after_commit`; failover connections; `queue:monitor` | §22.4 job table; §30.4 PR 13; async failure semantics |
+| Laravel, *Horizon* — https://laravel.com/docs/12.x/horizon | Vendor documentation | Redis queue dashboard, metrics, supervision | §23.2 service matrix; observability |
+| RabbitMQ, *Queues* — https://www.rabbitmq.com/docs/queues | Vendor documentation | Durable queues, TTL, priorities (1–10), single active consumer, prefetch/ack, DLX, declaration equivalence | §23.3 contract; `ml.train` single-active-consumer; DLQ policy |
+| RabbitMQ, *Consumers* — https://www.rabbitmq.com/docs/consumers | Vendor documentation | Manual acknowledgement, prefetch, consumer overload | §23.3 ack/nack; §29.1 failure matrix |
+| scikit-learn, *Cross-validation* — https://scikit-learn.org/stable/modules/cross_validation.html | De facto standard | `TimeSeriesSplit` expanding window; `GroupKFold`; stratified folds; preprocessing must be fit on train only; shuffling time-ordered data inflates scores | §24.8 temporal/group enforcement; §27.1 leakage checks |
+| scikit-learn, *Probability calibration* — https://scikit-learn.org/stable/modules/calibration.html | De facto standard | Platt sigmoid vs isotonic; calibrator must be fit on data disjoint from training; Brier/log-loss limitations; random forests and SVMs are typically miscalibrated; isotonic needs ~1,000+ samples | §24.5 calibration; §27.3 thresholds |
+| OWASP, *Machine Learning Security Top 10* — https://owasp.org/www-project-machine-learning-security-top-10/ | Draft community standard | Threat classes: input manipulation, data poisoning, model inversion, membership inference, model theft, supply chain, model skewing, output integrity, overuse | §28.1 threat model |
+| MITRE ATLAS — https://atlas.mitre.org/ | Knowledge base | Adversarial tactics and techniques for AI systems | Cross-check for §28.1; not a control catalogue |
+| NIST AI RMF 1.0 — https://www.nist.gov/itl/ai-risk-management-framework | Normative (voluntary US) | Govern/Map/Measure/Manage; documentation and measurement | §28.4 governance artifacts |
+| MLflow Model Registry — https://mlflow.org/docs/latest/ml/model-registry/ | De facto standard | Aliases for environment promotion; immutable versions | §27.8 lifecycle |
+
+### 13.1 What these sources change in the plan
+
+1. **Queue semantics are not interchangeable.** Action Scheduler, Laravel queues, and RabbitMQ have different retry, timeout, and acknowledgement models. The plan now declares a per-runtime profile instead of pretending one queue abstraction covers all three.
+2. **Temporal validation is mandatory, not optional.** scikit-learn's documentation is explicit that shuffled CV on time-ordered data produces unreasonable correlation between train and test. The plan promotes `time_key` to a split-policy override.
+3. **Calibration is a first-class output.** Random forests and SVMs are documented as poorly calibrated; exposing raw `predict_proba` as a business confidence is a correctness bug.
+4. **RabbitMQ needs a consumer contract, not just a client.** The previous implementation had a client and a worker that disagreed on the message shape. The fix is a versioned contract with dual-key compatibility and an idempotency guard.
+5. **Laravel is the operational reference.** Laravel's queue documentation already specifies the retry/timeout/unique semantics the ML jobs need; the plan reuses them rather than reimplementing a scheduler.
+
+### 13.2 What the research does *not* establish
+
+- **No load test was run.** The SLO table in §29.2 is directional. Phase 0 must benchmark on the target Cloudways plan.
+- **No Laravel deployment was exercised.** The job table is derived from framework documentation and the existing adapter, not from a production run.
+- **The OWASP ML Top 10 is a draft.** It is used as a threat checklist, not a compliance claim.
+- **No legal review.** Model cards and audit events indicate documentation readiness; they do not determine whether a deployment is high-risk under the EU AI Act.
+
+### 13.3 Search log (Part II)
+
+Queries and canonical pages consulted on 2026-12-02:
+
+1. Laravel 12 *Queues* documentation (full page) — retry, backoff, timeout, unique, overlap, batching, failover, monitoring, testing.
+2. RabbitMQ 4.4 *Queues* documentation (full page) — durability, TTL, priorities, single active consumer, prefetch, DLX.
+3. scikit-learn *Cross-validation* documentation (full page) — `TimeSeriesSplit`, grouped and stratified splitters, preprocessing leakage.
+4. scikit-learn *Probability calibration* documentation (full page) — Platt, isotonic, Brier, reliability.
+5. OWASP Machine Learning Security Top 10 project page — scope and threat classes.
+6. Targeted web search (rate-limited after the first query): “Laravel queues best practices idempotent jobs retry backoff timeout unique jobs”.
+7. Repo inspection: `lib/laravel-adapter/src/ServiceProvider/NvoosServiceProvider.php`, `Adapter/QueueClient.php`, `Jobs/NvoosToolJob.php`, `docker/laravel/app-skeleton/config/queue.php`, `routes/console.php`.
+
+### 13.4 Updated source-to-decision trace
+
+| Decision | Primary sources |
+|---|---|
+| D10 one engine, two runtime profiles | Laravel queue docs; repo adapter inspection; scikit-learn estimator contract |
+| Temporal split override | scikit-learn CV docs; small-data literature in §5 |
+| Calibration defaults | scikit-learn calibration docs |
+| Laravel job table (tries/backoff/timeout/unique) | Laravel queue docs |
+| RabbitMQ dual-shape contract + DLQ + single active consumer | RabbitMQ queue docs; repo worker inspection |
+| OWASP threat checklist | OWASP ML Top 10 (draft); MITRE ATLAS |
+| Model card + audit as governance | NIST AI RMF; ISO/IEC 42001; Mitchell et al. |
+| Model registry aliases | MLflow registry docs |

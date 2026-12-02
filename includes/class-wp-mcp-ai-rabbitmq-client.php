@@ -62,6 +62,16 @@ class WP_MCP_AI_RabbitMQ_Client {
 	private $available = null;
 
 	/**
+	 * Canonical job message schema version.
+	 *
+	 * Bumped whenever the published message shape changes in a way that
+	 * consumers must understand. Consumers must accept older versions.
+	 *
+	 * @since 1.3.0
+	 */
+	const MESSAGE_SCHEMA_VERSION = 1;
+
+	/**
 	 * Exchange definitions.
 	 *
 	 * @var array
@@ -70,6 +80,11 @@ class WP_MCP_AI_RabbitMQ_Client {
 		'tools'      => array(
 			'name'    => 'wp_mcp_ai.tools',
 			'type'    => 'direct',
+			'durable' => true,
+		),
+		'ml'         => array(
+			'name'    => 'wp_mcp_ai.ml',
+			'type'    => 'topic',
 			'durable' => true,
 		),
 		'chat'       => array(
@@ -150,6 +165,71 @@ class WP_MCP_AI_RabbitMQ_Client {
 				'x-message-ttl' => 86400000, // 24 hours.
 			),
 		),
+		'ml.train'                     => array(
+			'exchange'    => 'ml',
+			'routing_key' => 'ml.train',
+			'durable'     => true,
+			'arguments'   => array(
+				'x-message-ttl'             => 7200000, // 2 hours.
+				'x-dead-letter-exchange'    => 'wp_mcp_ai.deadletter',
+				'x-dead-letter-routing-key' => 'failed',
+				'x-single-active-consumer'  => true,
+			),
+		),
+		'ml.evaluate'                  => array(
+			'exchange'    => 'ml',
+			'routing_key' => 'ml.evaluate',
+			'durable'     => true,
+			'arguments'   => array(
+				'x-message-ttl'             => 7200000, // 2 hours.
+				'x-dead-letter-exchange'    => 'wp_mcp_ai.deadletter',
+				'x-dead-letter-routing-key' => 'failed',
+			),
+		),
+		'ml.predict'                   => array(
+			'exchange'    => 'ml',
+			'routing_key' => 'ml.predict',
+			'durable'     => true,
+			'arguments'   => array(
+				'x-message-ttl'             => 3600000, // 1 hour.
+				'x-dead-letter-exchange'    => 'wp_mcp_ai.deadletter',
+				'x-dead-letter-routing-key' => 'failed',
+			),
+		),
+		'ml.retrain'                   => array(
+			'exchange'    => 'ml',
+			'routing_key' => 'ml.retrain',
+			'durable'     => true,
+			'arguments'   => array(
+				'x-message-ttl'             => 21600000, // 6 hours.
+				'x-dead-letter-exchange'    => 'wp_mcp_ai.deadletter',
+				'x-dead-letter-routing-key' => 'failed',
+				'x-single-active-consumer'  => true,
+			),
+		),
+	);
+
+	/**
+	 * Routing key per priority bucket.
+	 *
+	 * @var array<string,string>
+	 */
+	const PRIORITY_ROUTING_KEYS = array(
+		'high'   => 'execute.high',
+		'normal' => 'execute.normal',
+		'async'  => 'execute.async',
+	);
+
+	/**
+	 * Routing key per ML operation.
+	 *
+	 * @var array<string,string>
+	 */
+	const ML_ROUTING_KEYS = array(
+		'train'    => 'ml.train',
+		'evaluate' => 'ml.evaluate',
+		'predict'  => 'ml.predict',
+		'retrain'  => 'ml.retrain',
 	);
 
 	/**
@@ -407,6 +487,183 @@ class WP_MCP_AI_RabbitMQ_Client {
 	}
 
 	/**
+	 * Resolve the routing key for a priority bucket.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param string $priority Priority bucket: high, normal, async.
+	 * @return string Routing key.
+	 */
+	public static function routing_key_for_priority( $priority ) {
+		$priority = is_string( $priority ) ? strtolower( $priority ) : 'normal';
+
+		return isset( self::PRIORITY_ROUTING_KEYS[ $priority ] )
+			? self::PRIORITY_ROUTING_KEYS[ $priority ]
+			: self::PRIORITY_ROUTING_KEYS['normal'];
+	}
+
+	/**
+	 * Whether a handler name is shaped like a tool slug.
+	 *
+	 * Tool slugs are lowercase; queue-job handlers are usually class names
+	 * (namespaced, or CamelCase) and must not be executed by the tool worker.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param string $candidate Handler or tool name.
+	 * @return bool
+	 */
+	public static function looks_like_tool_slug( $candidate ) {
+		if ( ! is_string( $candidate ) || '' === $candidate || strlen( $candidate ) > 191 ) {
+			return false;
+		}
+
+		if ( false !== strpos( $candidate, '\\' ) || false !== strpos( $candidate, '::' ) ) {
+			return false;
+		}
+
+		return 1 === preg_match( '/^[a-z][a-z0-9_-]*$/', $candidate );
+	}
+
+	/**
+	 * Build the canonical tool-execution message.
+	 *
+	 * The message carries both the canonical keys (`tool_name`, `arguments`)
+	 * and the legacy adapter keys (`handler`, `payload`) so older and newer
+	 * consumers can read the same message without a coordinated deploy.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param string $job_id    Job identifier.
+	 * @param string $tool_name Registered tool slug.
+	 * @param array  $arguments Tool arguments.
+	 * @param array  $context   Execution context.
+	 * @param string $priority  Priority bucket.
+	 * @return array Canonical message.
+	 */
+	public static function build_tool_execution_message( $job_id, $tool_name, array $arguments, array $context, $priority = 'normal' ) {
+		$priority = is_string( $priority ) ? strtolower( $priority ) : 'normal';
+		if ( ! isset( self::PRIORITY_ROUTING_KEYS[ $priority ] ) ) {
+			$priority = 'normal';
+		}
+
+		$user_id      = isset( $context['user_id'] ) ? (int) $context['user_id'] : (int) get_current_user_id();
+		$assistant_id = isset( $context['assistant_id'] ) ? (int) $context['assistant_id'] : 0;
+
+		return array(
+			'schema_version' => self::MESSAGE_SCHEMA_VERSION,
+			'kind'           => 'tool',
+			'job_id'         => (string) $job_id,
+			'tool_name'      => sanitize_key( $tool_name ),
+			'handler'        => (string) $tool_name,
+			'arguments'      => $arguments,
+			'payload'        => $arguments,
+			'context'        => $context,
+			'priority'       => $priority,
+			'created_at'     => current_time( 'mysql' ),
+			'user_id'        => $user_id,
+			'assistant_id'   => $assistant_id,
+		);
+	}
+
+	/**
+	 * Normalise an inbound job message to the canonical tool shape.
+	 *
+	 * Accepts the canonical shape (`tool_name` + `arguments`), the legacy
+	 * adapter shape (`handler` + `payload`), and mixes of the two.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array $message Decoded message body.
+	 * @return array|null Normalised message, or null when no tool slug is present.
+	 */
+	public static function normalize_job_message( array $message ) {
+		$job_id = '';
+		if ( isset( $message['job_id'] ) && is_scalar( $message['job_id'] ) ) {
+			$job_id = (string) $message['job_id'];
+		} elseif ( isset( $message['_metadata']['message_id'] ) && is_scalar( $message['_metadata']['message_id'] ) ) {
+			$job_id = (string) $message['_metadata']['message_id'];
+		}
+
+		if ( '' === $job_id ) {
+			$job_id = wp_generate_uuid4();
+		}
+
+		$tool_name = '';
+		if ( isset( $message['tool_name'] ) && self::looks_like_tool_slug( $message['tool_name'] ) ) {
+			$tool_name = (string) $message['tool_name'];
+		} elseif ( isset( $message['handler'] ) && self::looks_like_tool_slug( $message['handler'] ) ) {
+			$tool_name = (string) $message['handler'];
+		}
+
+		if ( '' === $tool_name ) {
+			return null;
+		}
+
+		$arguments = array();
+		if ( isset( $message['arguments'] ) && is_array( $message['arguments'] ) ) {
+			$arguments = $message['arguments'];
+		} elseif ( isset( $message['payload'] ) && is_array( $message['payload'] ) ) {
+			$arguments = $message['payload'];
+		}
+
+		$context = isset( $message['context'] ) && is_array( $message['context'] ) ? $message['context'] : array();
+		if ( ! isset( $context['user_id'] ) && isset( $message['user_id'] ) ) {
+			$context['user_id'] = (int) $message['user_id'];
+		}
+		if ( ! isset( $context['assistant_id'] ) && isset( $message['assistant_id'] ) ) {
+			$context['assistant_id'] = (int) $message['assistant_id'];
+		}
+
+		$priority = isset( $message['priority'] ) && is_string( $message['priority'] )
+			? strtolower( $message['priority'] )
+			: 'normal';
+		if ( ! isset( self::PRIORITY_ROUTING_KEYS[ $priority ] ) ) {
+			$priority = 'normal';
+		}
+
+		return array(
+			'schema_version' => isset( $message['schema_version'] ) ? (int) $message['schema_version'] : 0,
+			'job_id'         => $job_id,
+			'tool_name'      => $tool_name,
+			'arguments'      => $arguments,
+			'context'        => $context,
+			'priority'       => $priority,
+			'user_id'        => isset( $context['user_id'] ) ? (int) $context['user_id'] : 0,
+		);
+	}
+
+	/**
+	 * Queue keys a worker may consume by default.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return string[] Queue keys.
+	 */
+	public static function get_default_consumer_queues() {
+		return array( 'tool.execution', 'tool.execution.priority.high', 'tool.execution.async' );
+	}
+
+	/**
+	 * Every queue key that carries executable jobs.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return string[] Queue keys.
+	 */
+	public static function get_consumable_queue_keys() {
+		$keys = array();
+
+		foreach ( array_keys( self::QUEUES ) as $key ) {
+			if ( 0 === strpos( $key, 'tool.execution' ) || 0 === strpos( $key, 'ml.' ) ) {
+				$keys[] = $key;
+			}
+		}
+
+		return $keys;
+	}
+
+	/**
 	 * Publish a message to an exchange.
 	 *
 	 * @param string $exchange_key Exchange key from EXCHANGES constant.
@@ -474,41 +731,60 @@ class WP_MCP_AI_RabbitMQ_Client {
 	 * @param array  $arguments Tool arguments.
 	 * @param array  $context   Execution context.
 	 * @param string $priority  Priority level: 'high', 'normal', 'async'.
+	 * @param string $job_id    Optional. Caller-supplied job ID so the broker
+	 *                          message and the job store share one identifier.
 	 * @return string|false Job ID or false on failure.
 	 */
-	public function queue_tool_execution( $tool_name, array $arguments, array $context, $priority = 'normal' ) {
-		$job_id = wp_generate_uuid4();
+	public function queue_tool_execution( $tool_name, array $arguments, array $context, $priority = 'normal', $job_id = '' ) {
+		$job_id = is_string( $job_id ) && '' !== $job_id ? $job_id : wp_generate_uuid4();
 
-		$message = array(
-			'job_id'       => $job_id,
-			'tool_name'    => sanitize_key( $tool_name ),
-			'arguments'    => $arguments,
-			'context'      => $context,
-			'priority'     => $priority,
-			'created_at'   => current_time( 'mysql' ),
-			'user_id'      => isset( $context['user_id'] ) ? $context['user_id'] : get_current_user_id(),
-			'assistant_id' => isset( $context['assistant_id'] ) ? $context['assistant_id'] : 0,
-		);
-
-		// Determine routing key based on priority.
-		$routing_keys = array(
-			'high'   => 'execute.high',
-			'normal' => 'execute.normal',
-			'async'  => 'execute.async',
-		);
-
-		$routing_key = isset( $routing_keys[ $priority ] ) ? $routing_keys[ $priority ] : 'execute.normal';
+		$message = self::build_tool_execution_message( $job_id, $tool_name, $arguments, $context, $priority );
 
 		$properties = array();
-		if ( 'high' === $priority ) {
+		if ( 'high' === $message['priority'] ) {
 			$properties['priority'] = 10;
 		}
 
-		$success = $this->publish( 'tools', $routing_key, $message, $properties );
+		$success = $this->publish( 'tools', self::routing_key_for_priority( $message['priority'] ), $message, $properties );
 
 		if ( $success ) {
 			// Store job reference in transient for result retrieval.
 			set_transient( 'wp_mcp_ai_job_' . $job_id, $message, 3600 );
+			return $job_id;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Queue an ML job on the dedicated ML exchange.
+	 *
+	 * ML jobs are separated from generic tool jobs so a site can run a
+	 * dedicated consumer with a larger memory limit and a longer timeout.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param string $tool_name Registered tool slug (e.g. `ml_train`).
+	 * @param array  $arguments Tool arguments.
+	 * @param array  $context   Execution context.
+	 * @param string $operation One of train, evaluate, predict, retrain.
+	 * @return string|false Job ID or false on failure.
+	 */
+	public function queue_ml_job( $tool_name, array $arguments, array $context, $operation = 'train' ) {
+		$operation = is_string( $operation ) ? strtolower( $operation ) : 'train';
+		if ( ! isset( self::ML_ROUTING_KEYS[ $operation ] ) ) {
+			$operation = 'train';
+		}
+
+		$job_id  = wp_generate_uuid4();
+		$message = self::build_tool_execution_message( $job_id, $tool_name, $arguments, $context, 'async' );
+
+		$message['operation'] = $operation;
+
+		$success = $this->publish( 'ml', self::ML_ROUTING_KEYS[ $operation ], $message );
+
+		if ( $success ) {
+			set_transient( 'wp_mcp_ai_job_' . $job_id, $message, 7200 );
 			return $job_id;
 		}
 

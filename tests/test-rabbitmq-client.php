@@ -347,6 +347,156 @@ class Test_RabbitMQ_Client extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test the canonical message includes both alias pairs.
+	 */
+	public function test_build_tool_execution_message_carries_both_alias_pairs() {
+		if ( ! class_exists( 'WP_MCP_AI_RabbitMQ_Client' ) ) {
+			$this->markTestSkipped( 'WP_MCP_AI_RabbitMQ_Client class not loaded.' );
+		}
+
+		$message = WP_MCP_AI_RabbitMQ_Client::build_tool_execution_message(
+			'job_123',
+			'ml_train',
+			array( 'algorithm' => 'logistic_regression' ),
+			array( 'user_id' => 7 ),
+			'high'
+		);
+
+		$this->assertSame( WP_MCP_AI_RabbitMQ_Client::MESSAGE_SCHEMA_VERSION, $message['schema_version'] );
+		$this->assertSame( 'job_123', $message['job_id'] );
+		$this->assertSame( 'ml_train', $message['tool_name'] );
+		$this->assertSame( 'ml_train', $message['handler'] );
+		$this->assertSame( $message['arguments'], $message['payload'] );
+		$this->assertSame( 'high', $message['priority'] );
+		$this->assertSame( 7, $message['user_id'] );
+	}
+
+	/**
+	 * Test routing keys map each priority bucket.
+	 */
+	public function test_routing_key_for_priority() {
+		if ( ! class_exists( 'WP_MCP_AI_RabbitMQ_Client' ) ) {
+			$this->markTestSkipped( 'WP_MCP_AI_RabbitMQ_Client class not loaded.' );
+		}
+
+		$this->assertSame( 'execute.high', WP_MCP_AI_RabbitMQ_Client::routing_key_for_priority( 'high' ) );
+		$this->assertSame( 'execute.async', WP_MCP_AI_RabbitMQ_Client::routing_key_for_priority( 'async' ) );
+		$this->assertSame( 'execute.normal', WP_MCP_AI_RabbitMQ_Client::routing_key_for_priority( 'normal' ) );
+		$this->assertSame( 'execute.normal', WP_MCP_AI_RabbitMQ_Client::routing_key_for_priority( 'unexpected' ) );
+	}
+
+	/**
+	 * Test normalisation accepts the canonical tool shape.
+	 */
+	public function test_normalize_job_message_accepts_canonical_shape() {
+		if ( ! class_exists( 'WP_MCP_AI_RabbitMQ_Client' ) ) {
+			$this->markTestSkipped( 'WP_MCP_AI_RabbitMQ_Client class not loaded.' );
+		}
+
+		$normalized = WP_MCP_AI_RabbitMQ_Client::normalize_job_message(
+			array(
+				'job_id'    => 'job_1',
+				'tool_name' => 'ml_evaluate',
+				'arguments' => array( 'model_id' => 'churn' ),
+				'context'   => array( 'user_id' => 3 ),
+				'priority'  => 'high',
+			)
+		);
+
+		$this->assertIsArray( $normalized );
+		$this->assertSame( 'job_1', $normalized['job_id'] );
+		$this->assertSame( 'ml_evaluate', $normalized['tool_name'] );
+		$this->assertSame( array( 'model_id' => 'churn' ), $normalized['arguments'] );
+		$this->assertSame( 3, $normalized['user_id'] );
+		$this->assertSame( 'high', $normalized['priority'] );
+	}
+
+	/**
+	 * Test normalisation accepts the legacy adapter shape.
+	 */
+	public function test_normalize_job_message_accepts_handler_payload_shape() {
+		if ( ! class_exists( 'WP_MCP_AI_RabbitMQ_Client' ) ) {
+			$this->markTestSkipped( 'WP_MCP_AI_RabbitMQ_Client class not loaded.' );
+		}
+
+		$normalized = WP_MCP_AI_RabbitMQ_Client::normalize_job_message(
+			array(
+				'job_id'  => 'job_2',
+				'handler' => 'customer_segmentation_ml',
+				'payload' => array( 'k' => 3 ),
+				'user_id' => 11,
+			)
+		);
+
+		$this->assertIsArray( $normalized );
+		$this->assertSame( 'customer_segmentation_ml', $normalized['tool_name'] );
+		$this->assertSame( array( 'k' => 3 ), $normalized['arguments'] );
+		$this->assertSame( 11, $normalized['user_id'] );
+		$this->assertSame( 'normal', $normalized['priority'] );
+	}
+
+	/**
+	 * Test class-based handlers are not mistaken for tool slugs.
+	 */
+	public function test_normalize_job_message_rejects_class_handlers() {
+		if ( ! class_exists( 'WP_MCP_AI_RabbitMQ_Client' ) ) {
+			$this->markTestSkipped( 'WP_MCP_AI_RabbitMQ_Client class not loaded.' );
+		}
+
+		$namespaced = WP_MCP_AI_RabbitMQ_Client::normalize_job_message(
+			array(
+				'handler' => 'Nvoos\\Core\\Jobs\\DatabaseExportHandler',
+				'payload' => array(),
+			)
+		);
+		$bare_class = WP_MCP_AI_RabbitMQ_Client::normalize_job_message(
+			array(
+				'handler' => 'QueueTestHandler',
+				'payload' => array(),
+			)
+		);
+
+		$this->assertNull( $namespaced );
+		$this->assertNull( $bare_class );
+	}
+
+	/**
+	 * Test the ML exchange and queues are declared.
+	 */
+	public function test_ml_exchange_and_queues_are_declared() {
+		if ( ! class_exists( 'WP_MCP_AI_RabbitMQ_Client' ) ) {
+			$this->markTestSkipped( 'WP_MCP_AI_RabbitMQ_Client class not loaded.' );
+		}
+
+		$this->assertArrayHasKey( 'ml', WP_MCP_AI_RabbitMQ_Client::EXCHANGES );
+		$this->assertSame( 'topic', WP_MCP_AI_RabbitMQ_Client::EXCHANGES['ml']['type'] );
+
+		foreach ( array( 'ml.train', 'ml.evaluate', 'ml.predict', 'ml.retrain' ) as $queue ) {
+			$this->assertArrayHasKey( $queue, WP_MCP_AI_RabbitMQ_Client::QUEUES );
+			$this->assertSame( 'ml', WP_MCP_AI_RabbitMQ_Client::QUEUES[ $queue ]['exchange'] );
+		}
+	}
+
+	/**
+	 * Test the default consumer queue set covers every tool priority.
+	 */
+	public function test_default_consumer_queues_cover_every_priority() {
+		if ( ! class_exists( 'WP_MCP_AI_RabbitMQ_Client' ) ) {
+			$this->markTestSkipped( 'WP_MCP_AI_RabbitMQ_Client class not loaded.' );
+		}
+
+		$this->assertSame(
+			array( 'tool.execution', 'tool.execution.priority.high', 'tool.execution.async' ),
+			WP_MCP_AI_RabbitMQ_Client::get_default_consumer_queues()
+		);
+
+		$consumable = WP_MCP_AI_RabbitMQ_Client::get_consumable_queue_keys();
+		$this->assertContains( 'ml.train', $consumable );
+		$this->assertNotContains( 'tool.results', $consumable );
+		$this->assertNotContains( 'deadletter.queue', $consumable );
+	}
+
+	/**
 	 * Test get_queue_stats returns unavailable when not connected.
 	 */
 	public function test_get_queue_stats_returns_unavailable_when_disabled() {
