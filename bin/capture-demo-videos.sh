@@ -308,6 +308,23 @@ merge_videos() {
 		warn "Video merge failed — videos remain as separate .webm and .mp3 files."
 }
 
+# ── Generate captions (Phase 3) ──────────────────────────────
+generate_captions() {
+	if ! command -v node &>/dev/null; then
+		warn "Node.js not found — skipping caption generation."
+		return
+	fi
+
+	if [ ! -d "$VIDEO_DIR/narration/audio" ]; then
+		warn "No narration audio yet — skipping captions."
+		return
+	fi
+
+	info "Generating captions (.srt + .vtt)..."
+	node "$SCRIPT_DIR/generate-demo-captions.js" --all || \
+		warn "Caption generation failed — videos remain uncaptioned."
+}
+
 # ── Print summary ──────────────────────────────────────────────
 print_summary() {
 	echo ""
@@ -377,6 +394,8 @@ main() {
 		generate_narration
 		echo ""
 		merge_videos
+		echo ""
+		generate_captions
 	fi
 
 	print_summary

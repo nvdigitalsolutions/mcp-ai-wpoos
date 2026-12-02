@@ -108,17 +108,22 @@ if ( ! class_exists( 'WP_MCP_AI_NV_Cloud_Billing_Observer' ) ) {
 
 			// Determine wholesale and total. Prefer the gateway-reported wholesale.
 			$total_charged = isset( $cost_data['cost_usd'] ) ? (float) $cost_data['cost_usd'] : 0.0;
+			$mode          = $this->service->get_service_fee_mode();
 
 			if ( is_array( $response ) && isset( $response['nv_cloud_wholesale_usd'] ) ) {
 				$wholesale = (float) $response['nv_cloud_wholesale_usd'];
+			} elseif ( 'purchase' === $mode ) {
+				// Purchase-time fee: inference is charged at cost, so the
+				// amount charged is the upstream wholesale.
+				$wholesale = $total_charged;
 			} else {
-				// Fallback: derive wholesale from total-charged using the markup constant.
-				// total = wholesale × (1 + markup) → wholesale = total / (1 + markup).
-				$divisor   = 1.0 + WP_MCP_AI_NV_Cloud_Service::MARKUP_RATE;
+				// Legacy usage mode: derive wholesale from total-charged using
+				// the service-fee rate. total = wholesale × (1 + rate).
+				$divisor   = 1.0 + $this->service->get_service_fee_rate();
 				$wholesale = $divisor > 0 ? $total_charged / $divisor : 0.0;
 			}
 
-			$service_fee = $this->service->compute_markup( $wholesale );
+			$service_fee = 'purchase' === $mode ? 0.0 : $this->service->compute_markup( $wholesale );
 			$total       = $wholesale + $service_fee;
 
 			// is_scalar() keeps the ledger clean: a non-empty array model field

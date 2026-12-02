@@ -33,6 +33,48 @@ class WP_MCP_AI_Pro_Gmail_Client {
 	const GMAIL_CONNECTION_TYPES = array( 'gmail', 'google_workspace', 'email_imap' );
 
 	/**
+	 * Spreadsheet types decoded inline instead of returned as a pointer.
+	 *
+	 * Payment amounts in a spreadsheet need no interpretation, so decoding them
+	 * turns a "needs human read" item into a verified figure.
+	 */
+	const SPREADSHEET_MIME_TYPES = array(
+		'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+		'application/vnd.ms-excel',
+		'application/vnd.oasis.opendocument.spreadsheet',
+		'application/vnd.ms-excel.sheet.macroenabled.12',
+	);
+
+	/**
+	 * Image types that require OCR rather than a byte decode.
+	 */
+	const IMAGE_MIME_TYPES = array(
+		'image/jpeg',
+		'image/jpg',
+		'image/png',
+		'image/tiff',
+		'image/webp',
+		'image/heic',
+		'image/heif',
+		'image/bmp',
+	);
+
+	/**
+	 * Refuse to parse a spreadsheet larger than this (bytes).
+	 */
+	const MAX_SPREADSHEET_BYTES = 20971520;
+
+	/**
+	 * Row cap per spreadsheet, so one runaway sheet cannot exhaust memory.
+	 */
+	const MAX_SPREADSHEET_ROWS = 5000;
+
+	/**
+	 * Column cap per spreadsheet row.
+	 */
+	const MAX_SPREADSHEET_COLUMNS = 64;
+
+	/**
 	 * Resolve Gmail credentials from a Remote Sites connection or from base settings.
 	 *
 	 * When no connection_id is given and the settings-based credentials are
@@ -463,6 +505,11 @@ class WP_MCP_AI_Pro_Gmail_Client {
 		}
 
 		$status_code = (int) wp_remote_retrieve_response_code( $response );
+
+		if ( 404 === $status_code ) {
+			return self::not_found_error( $gmail_user, $path, $status_code, $response );
+		}
+
 		if ( 200 !== $status_code ) {
 			WP_MCP_AI_Admin_Settings::log(
 				'Gmail API request returned unexpected status.',
@@ -504,6 +551,78 @@ class WP_MCP_AI_Pro_Gmail_Client {
 	}
 
 	/**
+	 * Build an actionable error for a Gmail 404.
+	 *
+	 * Gmail answers `users.messages.get` and `users.threads.get` with 404 when the
+	 * ID does not exist in *that* mailbox: the message was deleted, or the ID was
+	 * harvested from another account. The bare "unexpected HTTP status" text does
+	 * not say which, so a model cannot tell whether to retry, skip the item, or
+	 * re-run the search — it stalls instead. Naming the entity, the ID and the
+	 * mailbox turns the failure into something the caller can act on.
+	 *
+	 * @since 1.2.27
+	 *
+	 * @param string $gmail_user Gmail user identifier the request was scoped to.
+	 * @param string $path       Path relative to /gmail/v1/users/{userId}/.
+	 * @param int    $status_code HTTP status code (always 404 here).
+	 * @param array  $response   Raw HTTP response.
+	 * @return WP_Error
+	 */
+	protected static function not_found_error( $gmail_user, $path, $status_code, $response ) {
+		$entity = 'resource';
+		$id     = (string) $path;
+
+		if ( preg_match( '#^threads/([^/]+)#', (string) $path, $matches ) ) {
+			$entity = 'thread';
+			$id     = rawurldecode( $matches[1] );
+		} elseif ( preg_match( '#^messages/([^/]+)#', (string) $path, $matches ) ) {
+			$entity = 'message';
+			$id     = rawurldecode( $matches[1] );
+		}
+
+		WP_MCP_AI_Admin_Settings::log(
+			'Gmail API entity not found.',
+			array(
+				'path'       => $path,
+				'gmail_user' => $gmail_user,
+				'status'     => $status_code,
+			)
+		);
+
+		$message = sprintf(
+			/* translators: 1: entity type (thread or message), 2: entity ID, 3: mailbox address, 4: HTTP status code. */
+			__( 'Gmail %1$s "%2$s" was not found in mailbox %3$s (HTTP %4$d). It may have been deleted, or the ID may belong to a different account; re-run search_gmail to get current IDs before retrying.', 'mcp-ai-wpoos-pro' ),
+			$entity,
+			$id,
+			$gmail_user,
+			$status_code
+		);
+
+		$body    = wp_remote_retrieve_body( $response );
+		$decoded = json_decode( (string) $body, true );
+
+		if ( is_array( $decoded ) && isset( $decoded['error']['message'] ) && is_string( $decoded['error']['message'] ) ) {
+			$message .= ' ' . sprintf(
+				/* translators: %s: error message returned by the Gmail API. */
+				__( 'Gmail reported: %s', 'mcp-ai-wpoos-pro' ),
+				sanitize_text_field( $decoded['error']['message'] )
+			);
+		}
+
+		return new WP_Error(
+			'wp_mcp_ai_gmail_not_found',
+			$message,
+			array(
+				'status'     => $status_code,
+				'gmail_user' => $gmail_user,
+				'path'       => $path,
+				'thread_id'  => 'thread' === $entity ? $id : '',
+				'message_id' => 'message' === $entity ? $id : '',
+			)
+		);
+	}
+
+	/**
 	 * Build a normalised message array from a raw Gmail message payload.
 	 *
 	 * @param array  $payload             Raw Gmail messages.get / threads.get payload.
@@ -530,9 +649,12 @@ class WP_MCP_AI_Pro_Gmail_Client {
 			'labels'          => isset( $payload['labelIds'] ) && is_array( $payload['labelIds'] ) ? array_values( array_map( 'strval', $payload['labelIds'] ) ) : array(),
 			'subject'         => (string) self::find_header_value( $headers, 'Subject' ),
 			'from'            => (string) self::find_header_value( $headers, 'From' ),
+			'from_domain'     => self::extract_domain( self::find_header_value( $headers, 'From' ) ),
 			'to'              => (string) self::find_header_value( $headers, 'To' ),
+			'delivered_to'    => (string) self::find_header_value( $headers, 'Delivered-To' ),
 			'date'            => (string) self::find_header_value( $headers, 'Date' ),
 			'timestamp'       => self::get_timestamp( $payload ),
+			'snippet'         => isset( $payload['snippet'] ) ? (string) $payload['snippet'] : '',
 			'body_format'     => $format,
 			'body'            => $cut['text'],
 			'body_source'     => $status,
@@ -845,6 +967,26 @@ class WP_MCP_AI_Pro_Gmail_Client {
 	}
 
 	/**
+	 * Collect attachment MIME types from a message payload.
+	 *
+	 * Mirrors get_attachment_names(): a part with a filename and a mimeType is
+	 * an attachment. Metadata-format payloads omit attachmentId, so this is the
+	 * cheap way to tell a caller what kind of decode a thread will need without
+	 * downloading anything.
+	 *
+	 * @param array $payload Raw Gmail message payload.
+	 * @return array<string> Unique attachment MIME types.
+	 */
+	public static function get_attachment_types( $payload ) {
+		$types = array();
+		$root  = isset( $payload['payload'] ) && is_array( $payload['payload'] ) ? $payload['payload'] : array();
+
+		self::collect_attachment_types( $root, $types );
+
+		return array_values( array_unique( $types ) );
+	}
+
+	/**
 	 * Collect fetchable attachment descriptors from a message payload.
 	 *
 	 * Unlike get_attachment_names(), this also captures the attachmentId and
@@ -866,6 +1008,58 @@ class WP_MCP_AI_Pro_Gmail_Client {
 	}
 
 	/**
+	 * Classify how an attachment's bytes can be read.
+	 *
+	 * The Gmail read tools surface this so a caller can size the decode queue
+	 * before starting: text, PDF and spreadsheet attachments decode inline,
+	 * images need `pro_document_ocr`, and everything else is a pointer.
+	 *
+	 * @param string $mime_type Attachment MIME type.
+	 * @return array{decoder: string, decodable: bool, requires_ocr: bool}
+	 */
+	public static function classify_attachment_decoder( $mime_type ) {
+		$mime_type = strtolower( trim( (string) $mime_type ) );
+
+		if ( in_array( $mime_type, self::SPREADSHEET_MIME_TYPES, true ) ) {
+			return array(
+				'decoder'      => 'spreadsheet',
+				'decodable'    => true,
+				'requires_ocr' => false,
+			);
+		}
+
+		if ( 'application/pdf' === $mime_type ) {
+			return array(
+				'decoder'      => 'pdf',
+				'decodable'    => true,
+				'requires_ocr' => false,
+			);
+		}
+
+		if ( in_array( $mime_type, self::IMAGE_MIME_TYPES, true ) ) {
+			return array(
+				'decoder'      => 'ocr',
+				'decodable'    => false,
+				'requires_ocr' => true,
+			);
+		}
+
+		if ( in_array( $mime_type, array( 'text/plain', 'text/csv', 'text/tab-separated-values', 'application/json', 'text/markdown' ), true ) || 0 === strpos( $mime_type, 'text/' ) ) {
+			return array(
+				'decoder'      => 'text',
+				'decodable'    => true,
+				'requires_ocr' => false,
+			);
+		}
+
+		return array(
+			'decoder'      => 'none',
+			'decodable'    => false,
+			'requires_ocr' => false,
+		);
+	}
+
+	/**
 	 * Recursively walk a MIME part tree collecting attachment filenames.
 	 *
 	 * @param array $part  MIME part.
@@ -884,6 +1078,29 @@ class WP_MCP_AI_Pro_Gmail_Client {
 		if ( ! empty( $part['parts'] ) && is_array( $part['parts'] ) ) {
 			foreach ( $part['parts'] as $child ) {
 				self::collect_attachment_names( $child, $names );
+			}
+		}
+	}
+
+	/**
+	 * Recursively walk a MIME part tree collecting attachment MIME types.
+	 *
+	 * @param array $part  MIME part.
+	 * @param array $types Accumulator for MIME types.
+	 * @return void
+	 */
+	private static function collect_attachment_types( $part, &$types ) {
+		if ( ! is_array( $part ) ) {
+			return;
+		}
+
+		if ( ! empty( $part['filename'] ) && is_string( $part['filename'] ) && ! empty( $part['mimeType'] ) ) {
+			$types[] = (string) $part['mimeType'];
+		}
+
+		if ( ! empty( $part['parts'] ) && is_array( $part['parts'] ) ) {
+			foreach ( $part['parts'] as $child ) {
+				self::collect_attachment_types( $child, $types );
 			}
 		}
 	}
@@ -1092,12 +1309,27 @@ class WP_MCP_AI_Pro_Gmail_Client {
 			return str_replace( "\x00", '', $bytes );
 		}
 
+		if ( in_array( $mime_type, self::SPREADSHEET_MIME_TYPES, true ) ) {
+			return self::extract_spreadsheet_text( $bytes, $filename );
+		}
+
+		if ( in_array( $mime_type, self::IMAGE_MIME_TYPES, true ) ) {
+			return new WP_Error(
+				'wp_mcp_ai_gmail_attachment_image_requires_ocr',
+				sprintf(
+					/* translators: %s: attachment filename or MIME type. */
+					__( 'Attachment "%s" is an image scan, so it has no text layer to decode. Run pro_document_ocr on it, or open the permalink to read it in Gmail.', 'mcp-ai-wpoos-pro' ),
+					'' !== (string) $filename ? (string) $filename : $mime_type
+				)
+			);
+		}
+
 		if ( 'application/pdf' !== $mime_type ) {
 			return new WP_Error(
 				'wp_mcp_ai_gmail_attachment_unsupported_type',
 				sprintf(
 					/* translators: %s: attachment filename or MIME type. */
-					__( 'Attachment "%s" is not a text or PDF file; open the permalink to view it in Gmail.', 'mcp-ai-wpoos-pro' ),
+					__( 'Attachment "%s" is not a text, PDF or spreadsheet file; open the permalink to view it in Gmail.', 'mcp-ai-wpoos-pro' ),
 					'' !== (string) $filename ? (string) $filename : $mime_type
 				)
 			);
@@ -1131,6 +1363,122 @@ class WP_MCP_AI_Pro_Gmail_Client {
 				)
 			);
 		}
+	}
+
+	/**
+	 * Decode a spreadsheet attachment to tab-separated text.
+	 *
+	 * Spreadsheets carry payment and settlement figures as typed cell values, so
+	 * decoding them is deterministic where reading prose is not. Only cell values
+	 * are returned (no formulas, no formatting) to keep the payload small and to
+	 * avoid handing the model a display string it might mistake for a figure.
+	 *
+	 * @param string $bytes    Raw attachment bytes.
+	 * @param string $filename Optional filename for diagnostics.
+	 * @return string|WP_Error
+	 */
+	public static function extract_spreadsheet_text( $bytes, $filename = '' ) {
+		$label = '' !== (string) $filename ? (string) $filename : 'spreadsheet';
+
+		if ( strlen( (string) $bytes ) > self::MAX_SPREADSHEET_BYTES ) {
+			return new WP_Error(
+				'wp_mcp_ai_gmail_spreadsheet_too_large',
+				sprintf(
+					/* translators: 1: attachment filename, 2: size limit in MB. */
+					__( 'Attachment "%1$s" is larger than %2$d MB; open the permalink to view it in Gmail.', 'mcp-ai-wpoos-pro' ),
+					$label,
+					(int) ( self::MAX_SPREADSHEET_BYTES / 1048576 )
+				)
+			);
+		}
+
+		if ( ! class_exists( '\PhpOffice\PhpSpreadsheet\IOFactory' ) ) {
+			return new WP_Error( 'wp_mcp_ai_gmail_spreadsheet_parser_missing', __( 'Spreadsheet text extraction is unavailable because the spreadsheet library is not installed.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		$temp = tempnam( get_temp_dir(), 'gmail-sheet-' );
+		if ( false === $temp ) {
+			return new WP_Error( 'wp_mcp_ai_gmail_spreadsheet_temp_failed', __( 'Could not create a temporary file to read the spreadsheet.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- PhpSpreadsheet resolves readers from a real path, so the bytes must land in a temp file first; WP_Filesystem is not guaranteed to be initialised in a tool call.
+		file_put_contents( $temp, $bytes );
+
+		try {
+			// Identify by content: a tempfile has no extension to go by.
+			$reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReader( \PhpOffice\PhpSpreadsheet\IOFactory::identify( $temp ) );
+			$reader->setReadDataOnly( true );
+			$book = $reader->load( $temp );
+
+			$lines = array();
+			$rows  = 0;
+
+			foreach ( $book->getAllSheets() as $sheet ) {
+				$name = trim( (string) $sheet->getTitle() );
+				if ( '' !== $name ) {
+					$lines[] = '### ' . $name;
+				}
+
+				foreach ( $sheet->toArray( null, true, false, false ) as $row ) {
+					if ( $rows >= self::MAX_SPREADSHEET_ROWS ) {
+						$lines[] = sprintf(
+							/* translators: %d: row cap. */
+							__( '[truncated at %d rows]', 'mcp-ai-wpoos-pro' ),
+							self::MAX_SPREADSHEET_ROWS
+						);
+						break 2;
+					}
+
+					$cells = array();
+					foreach ( array_slice( (array) $row, 0, self::MAX_SPREADSHEET_COLUMNS ) as $cell ) {
+						$cells[] = is_scalar( $cell ) ? trim( str_replace( array( "\t", "\r", "\n" ), ' ', (string) $cell ) ) : '';
+					}
+
+					while ( array() !== $cells && '' === end( $cells ) ) {
+						array_pop( $cells );
+					}
+
+					if ( array() === $cells ) {
+						continue;
+					}
+
+					$lines[] = implode( "\t", $cells );
+					++$rows;
+				}
+			}
+
+			$book->disconnectWorksheets();
+		} catch ( \Throwable $e ) {
+			if ( file_exists( $temp ) ) {
+				wp_delete_file( $temp );
+			}
+
+			return new WP_Error(
+				'wp_mcp_ai_gmail_spreadsheet_extraction_failed',
+				sprintf(
+					/* translators: 1: attachment filename, 2: error message. */
+					__( 'Spreadsheet extraction failed for "%1$s": %2$s', 'mcp-ai-wpoos-pro' ),
+					$label,
+					$e->getMessage()
+				)
+			);
+		}
+
+		if ( file_exists( $temp ) ) {
+			wp_delete_file( $temp );
+		}
+
+		$text = implode( "\n", $lines );
+
+		if ( '' === trim( $text ) ) {
+			return new WP_Error( 'wp_mcp_ai_gmail_spreadsheet_empty', __( 'The spreadsheet has no populated cells.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		if ( function_exists( 'wp_check_invalid_utf8' ) ) {
+			$text = wp_check_invalid_utf8( $text );
+		}
+
+		return $text;
 	}
 
 	/**
@@ -1230,6 +1578,26 @@ class WP_MCP_AI_Pro_Gmail_Client {
 		}
 
 		return (int) floor( absint( $payload['internalDate'] ) / 1000 );
+	}
+
+	/**
+	 * Extract the sender domain from a From header value.
+	 *
+	 * @param string $value From header value.
+	 * @return string Lower-case domain, or '' when none can be parsed.
+	 */
+	public static function extract_domain( $value ) {
+		$value = trim( (string) $value );
+
+		if ( '' === $value ) {
+			return '';
+		}
+
+		if ( preg_match( '/@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/', $value, $match ) ) {
+			return strtolower( rtrim( $match[1], '.' ) );
+		}
+
+		return '';
 	}
 
 	/**

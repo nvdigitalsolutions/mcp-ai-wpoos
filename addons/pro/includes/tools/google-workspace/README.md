@@ -13,6 +13,7 @@ Search, create, and report across Google Workspace. Each tool gates on its respe
 | `WP_MCP_AI_Pro_Tool_Search_Gmail` | `search_gmail` | Gmail message search |
 | `WP_MCP_AI_Pro_Tool_Get_Gmail_Message` | `get_gmail_message` | Read one message (full body) |
 | `WP_MCP_AI_Pro_Tool_Get_Gmail_Thread` | `get_gmail_thread` | Read a thread (all messages, newest first) |
+| `WP_MCP_AI_Pro_Tool_Get_Gmail_Threads` | `get_gmail_threads` | Read several threads in one call (metadata-first batch) |
 | `WP_MCP_AI_Pro_Tool_List_Gmail_Connections` | `list_gmail_connections` | Discover connection IDs (redacted) |
 | `WP_MCP_AI_Pro_Tool_Modify_Gmail_Message` | `modify_gmail_message` | Label-only message updates (gated) |
 | `WP_MCP_AI_Pro_Tool_Search_Drive` | `search_drive` | Google Drive file search |
@@ -42,6 +43,8 @@ Search, create, and report across Google Workspace. Each tool gates on its respe
 - Every tool implements `WP_MCP_AI_Tool_Interface`.
 - Drive tools share `WP_MCP_AI_Pro_Google_Drive_Client` (credentials, token refresh, text export, folder listing).
 - Gmail tools share `WP_MCP_AI_Pro_Gmail_Client` (credentials, token refresh, body decoding).
+- `search_gmail` (like the base tool) applies `WP_MCP_AI_Gmail_Search_Query` before the request: `standard` is the default and excludes the Promotions, Social and Forums categories; `strict` also excludes Updates/spam/trash/bulk senders; `off` sends the caller's query unchanged. Promotional exclusion happens server-side, so excluded mail never consumes `max_results` or the per-message detail requests. Never filter after fetching.
+- `get_gmail_threads` is the batch read path: 1-25 thread IDs in one call, `read_mode=metadata` by default (40 Gmail quota units per thread vs 120 for `full`), per-thread partial errors, and a `max_total_chars` budget. Use `get_gmail_thread` for a single thread or when attachment text extraction is needed.
 - `modify_gmail_message` is label-only (no delete) and flagged `state-changing`, so `WP_MCP_AI_Destructive_Ops_Gate` requires `confirm_destructive=true` when destructive-op confirmation is enabled.
 - Google service-account helper (`WP_MCP_AI_Pro_Google_Service_Account`) is shared with [`tools/chat-channels/`](../chat-channels/) tools.
 

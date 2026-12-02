@@ -255,4 +255,34 @@ class Test_NVOOS_SaaS_Controller_Deployment_Config extends WP_UnitTestCase {
 		$this->assertSame( 'with-zero-limit', $saved['openrouter_keys'][2]['label'] );
 		$this->assertArrayNotHasKey( 'limit_usd', $saved['openrouter_keys'][2] );
 	}
+
+	/**
+	 * Service-fee mode and rate are validated against the product defaults.
+	 *
+	 * @return void
+	 */
+	public function test_service_fee_mode_and_rate_sanitised() {
+		$config = NVOOS_SaaS_Controller_Deployment_Config::instance();
+
+		$saved = $config->set(
+			array(
+				'service_fee_mode' => 'usage',
+				'service_fee_rate' => 0.05,
+			)
+		);
+		$this->assertSame( 'usage', $saved['service_fee_mode'] );
+		$this->assertSame( 0.05, $saved['service_fee_rate'] );
+
+		// Invalid values fall back to the purchase / 7% defaults.
+		$saved = $config->set(
+			array(
+				'service_fee_mode' => 'bogus',
+				'service_fee_rate' => 7,
+			)
+		);
+		$this->assertSame( 'purchase', $saved['service_fee_mode'] );
+		$this->assertSame( 0.07, $saved['service_fee_rate'] );
+
+		$config->clear();
+	}
 }

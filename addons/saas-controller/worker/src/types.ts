@@ -12,17 +12,45 @@ export interface Env {
 	// Public vars.
 	WORKER_VERSION: string;
 	DEFAULT_CURRENCY: string;
+	/** Legacy metered-markup rate. Used only when SERVICE_FEE_MODE is `usage`. */
 	MARKUP_RATE: string;
+	/** `purchase` (fee at top-up) or `usage` (legacy per-request markup). */
+	SERVICE_FEE_MODE?: string;
+	/** Decimal service-fee rate, e.g. `0.07`. Falls back to MARKUP_RATE. */
+	SERVICE_FEE_RATE?: string;
 	MIN_TOPUP_USD: string;
 	LOW_BALANCE_THRESHOLD_USD: string;
 	STRIPE_FEE_PERCENT: string;
 	STRIPE_FEE_FIXED_USD: string;
+
+	/**
+	 * `1` / `true` enables Stripe Tax on Checkout sessions.
+	 *
+	 * Off by default: Stripe rejects `automatic_tax[enabled]=true` with
+	 * `customer_tax_location_invalid` when the customer has no billing
+	 * address, which is the case for every customer created by
+	 * `findOrCreateCustomer()`.
+	 */
+	STRIPE_AUTOMATIC_TAX?: string;
 
 	// Secrets (set via `wrangler secret put`).
 	OPENROUTER_API_KEY: string;
 	STRIPE_SECRET_KEY: string;
 	STRIPE_WEBHOOK_SECRET: string;
 	CF_AI_GATEWAY_URL: string;
+
+	/**
+	 * Cloudflare API token with the `AI Gateway Run` permission.
+	 *
+	 * Required whenever `CF_AI_GATEWAY_URL` points at an AI Gateway rather
+	 * than a provider directly: Cloudflare mandates Authenticated Gateway on
+	 * every gateway created since 2026 and it cannot be disabled, so
+	 * provider-native requests carrying only the upstream provider key are
+	 * rejected with 401. The Worker forwards this value as
+	 * `cf-aig-authorization` (never `Authorization`, which stays reserved for
+	 * the provider key).
+	 */
+	CF_AI_GATEWAY_TOKEN?: string;
 
 	// SaaS-specific (Schedule Anything).
 	PLATFORM_ORIGIN?: string;

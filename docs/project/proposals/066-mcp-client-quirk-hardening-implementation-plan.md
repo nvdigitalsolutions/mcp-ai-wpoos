@@ -1,5 +1,7 @@
 # 066 — MCP Client-Quirk Hardening: Implementation Plan
 
+**Related (174):** [174-polyglot-boundary-and-cross-language-sdk-proposal.md](./174-polyglot-boundary-and-cross-language-sdk-proposal.md) — quirk hardening is what makes client conformance testable rather than asserted.
+
 **Status:** In progress
 **Date:** 2026-10-11
 **Scope:** Base plugin MCP surface, Pro MCP App / JetEngine clients, Content Graph AI standalone mirror

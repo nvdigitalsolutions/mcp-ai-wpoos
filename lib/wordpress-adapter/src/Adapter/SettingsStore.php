@@ -143,6 +143,7 @@ class SettingsStore implements SettingsStoreInterface {
 			'ollama'       => 'ollama_endpoint_url',
 			'lm_studio'    => 'lm_studio_endpoint_url',
 			'openrouter'   => 'openrouter_base_url',
+			'nvcloud'      => 'nvcloud_base_url',
 			'kimi'         => 'kimi_base_url',
 			'digitalocean' => 'digitalocean_base_url',
 			'nvidia_nim'   => 'nvidia_endpoint_url',

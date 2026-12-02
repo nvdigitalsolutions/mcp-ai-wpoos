@@ -626,6 +626,7 @@ jobs:
         if: matrix.addon.slug != 'schedule-anything-spa'
         uses: softprops/action-gh-release@v2
         with:
+          target_commitish: ${{ github.sha }}
           tag_name: ${{ matrix.addon.slug }}-v${{ steps.version.outputs.version }}
           name: "NV oOS ${{ matrix.addon.slug }} Addon v${{ steps.version.outputs.version }}"
           body: |
@@ -652,6 +653,7 @@ jobs:
         if: matrix.addon.slug == 'schedule-anything-spa'
         uses: softprops/action-gh-release@v2
         with:
+          target_commitish: ${{ github.sha }}
           tag_name: ${{ matrix.addon.slug }}-v${{ steps.version.outputs.version }}
           name: "NV oOS ${{ matrix.addon.slug }} Addon v${{ steps.version.outputs.version }}"
           body: |

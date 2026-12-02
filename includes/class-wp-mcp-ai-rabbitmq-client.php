@@ -126,6 +126,16 @@ class WP_MCP_AI_RabbitMQ_Client {
 				'x-dead-letter-routing-key' => 'failed',
 			),
 		),
+		'ml.training'                  => array(
+			'exchange'    => 'tools',
+			'routing_key' => 'ml.train',
+			'durable'     => true,
+			'arguments'   => array(
+				'x-message-ttl'             => 21600000, // 6 hours: fits can be slow.
+				'x-dead-letter-exchange'    => 'wp_mcp_ai.deadletter',
+				'x-dead-letter-routing-key' => 'failed',
+			),
+		),
 		'tool.results'                 => array(
 			'exchange'    => 'tools',
 			'routing_key' => 'results',

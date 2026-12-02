@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 const { WPAdmin } = require('./video-helpers/wp-admin');
-const { VIDEO_CONFIG, PAUSE, resolveOutputDir } = require('./video-helpers/video-utils');
+const { VIDEO_CONFIG, PAUSE, resolveOutputDir, finalizeVideo } = require('./video-helpers/video-utils');
 
 // ── Configuration ─────────────────────────────────────────────
 
@@ -357,7 +357,7 @@ async function waitForResponse(page, timeoutMs = 25000) {
 		console.error(`\n❌ Error during video capture: ${error.message}`);
 		console.error(error.stack);
 	} finally {
-		await guestContext.close(); // ← writes the .webm file
+		await finalizeVideo(page, guestContext, OUT_DIR, VIDEO_FILE);
 		await browser.close();
 	}
 })();

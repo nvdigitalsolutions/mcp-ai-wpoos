@@ -754,6 +754,7 @@ return array(
 		'anthropic'    => env( 'ANTHROPIC_API_KEY' ),
 		'deepseek'     => env( 'DEEPSEEK_API_KEY' ),
 		'openrouter'   => env( 'OPENROUTER_API_KEY' ),
+		'nvcloud'      => env( 'NVCLOUD_API_KEY' ),
 		'kimi'         => env( 'KIMI_API_KEY' ),
 		'digitalocean' => env( 'DIGITALOCEAN_API_KEY' ),
 		'nvidia_nim'   => env( 'NVIDIA_NIM_API_KEY' ),
@@ -1274,6 +1275,17 @@ return array(
 		'audit'         => array(
 			'table' => env( 'NVOOS_DATABASE_AUDIT_TABLE', 'oos_database_audit' ),
 		),
+	),
+
+	/*
+	 * ML storage and orchestration (Proposal 176 E10).
+	 *
+	 * `tenant_id` scopes every model and alias query. The default 0 is correct
+	 * for single-tenant installs and keeps the unique alias constraint
+	 * meaningful without a nullable tenant column.
+	 */
+	'ml'            => array(
+		'tenant_id' => (int) env( 'NVOOS_ML_TENANT_ID', 0 ),
 	),
 
 );

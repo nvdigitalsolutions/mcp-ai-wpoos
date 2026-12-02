@@ -30,6 +30,7 @@ type SettingsTab =
   | 'agent'
   | 'snippet'
   | 'documents'
+  | 'capture'
   | 'memory'
   | 'privacy'
   | 'permissions';
@@ -266,6 +267,9 @@ export default function SettingsView({ onChanged, status }: Props) {
         </button>
         <button className={tab === 'documents' ? 'tab active' : 'tab'} onClick={() => setTab('documents')}>
           Documents
+        </button>
+        <button className={tab === 'capture' ? 'tab active' : 'tab'} onClick={() => setTab('capture')}>
+          Capture Studio
         </button>
         <button className={tab === 'memory' ? 'tab active' : 'tab'} onClick={() => setTab('memory')}>
           Memory
@@ -1311,6 +1315,135 @@ export default function SettingsView({ onChanged, status }: Props) {
               Test connection
             </button>
           </div>
+        </section>
+      )}
+
+      {tab === 'capture' && (
+        <section className="card">
+          <h2>Capture Studio</h2>
+          <p className="muted">
+            Screen-and-voice recording for your own how-to videos (Proposal 175). The app writes a
+            session folder (JPEG frames + WAV + manifest); FFmpeg assembly runs on this machine
+            through <code>bin/assemble-capture-session.mjs</code>. Start and stop it from the Home
+            panel.
+          </p>
+          <label className="row">
+            <span>Frame rate ceiling</span>
+            <input
+              type="number"
+              min={1}
+              max={30}
+              value={settings.capture.fps}
+              onChange={(e) =>
+                patch({
+                  capture: { ...settings.capture, fps: parseInt(e.target.value, 10) || 12 },
+                })
+              }
+            />
+          </label>
+          <label className="row">
+            <span>Frame width (never upscales)</span>
+            <input
+              type="number"
+              min={640}
+              max={3840}
+              step={2}
+              value={settings.capture.max_width}
+              onChange={(e) =>
+                patch({
+                  capture: {
+                    ...settings.capture,
+                    max_width: parseInt(e.target.value, 10) || 1920,
+                  },
+                })
+              }
+            />
+          </label>
+          <label className="row">
+            <span>JPEG quality</span>
+            <input
+              type="number"
+              min={60}
+              max={95}
+              value={settings.capture.jpeg_quality}
+              onChange={(e) =>
+                patch({
+                  capture: {
+                    ...settings.capture,
+                    jpeg_quality: parseInt(e.target.value, 10) || 82,
+                  },
+                })
+              }
+            />
+          </label>
+          <label className="row">
+            <span>Frame mode</span>
+            <select
+              value={settings.capture.frame_mode}
+              onChange={(e) =>
+                patch({
+                  capture: {
+                    ...settings.capture,
+                    frame_mode: e.target.value === 'constant' ? 'constant' : 'on_change',
+                  },
+                })
+              }
+            >
+              <option value="on_change">Only when the screen changes (recommended)</option>
+              <option value="constant">Every tick (exact timing, much larger)</option>
+            </select>
+          </label>
+          <label className="row">
+            <span>Change threshold (higher = fewer frames)</span>
+            <input
+              type="number"
+              min={1}
+              max={64}
+              value={settings.capture.change_threshold}
+              onChange={(e) =>
+                patch({
+                  capture: {
+                    ...settings.capture,
+                    change_threshold: parseInt(e.target.value, 10) || 12,
+                  },
+                })
+              }
+            />
+          </label>
+          <label className="row">
+            <span>Stamp a pointer ring (GDI has no OS cursor)</span>
+            <input
+              type="checkbox"
+              checked={settings.capture.pointer_marker}
+              onChange={(e) =>
+                patch({
+                  capture: { ...settings.capture, pointer_marker: e.target.checked },
+                })
+              }
+            />
+          </label>
+          <label className="row">
+            <span>Hard stop after (seconds, 0 = no limit)</span>
+            <input
+              type="number"
+              min={0}
+              max={14400}
+              value={settings.capture.max_seconds}
+              onChange={(e) =>
+                patch({
+                  capture: {
+                    ...settings.capture,
+                    max_seconds: parseInt(e.target.value, 10) || 0,
+                  },
+                })
+              }
+            />
+          </label>
+          <p className="muted">
+            Sessions land in your app data directory under <code>captures/</code>. At 1080p,
+            on-change mode costs roughly 15–45 MB per minute; a constant 12 fps costs about
+            150 MB per minute. Frames are working data — the assembler can prune them.
+          </p>
         </section>
       )}
 

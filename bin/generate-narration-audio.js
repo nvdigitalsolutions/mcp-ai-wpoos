@@ -35,6 +35,7 @@ const {
 	findNarrationScripts,
 	formatDuration,
 	totalDuration,
+	getAudioDuration,
 } = require('./video-helpers/narration-utils');
 
 // ── Configuration ─────────────────────────────────────────────
@@ -57,6 +58,11 @@ if (!process.env.OPENAI_API_KEY) {
 
 /**
  * Call OpenAI TTS API to generate speech from text.
+ *
+ * The returned `durationMs` is a byte-rate estimate only. Callers must
+ * measure the written file with `getAudioDuration()` (ffprobe) before
+ * recording it in `durations.json`, because that manifest drives both the
+ * merge timing and the caption cues.
  *
  * @param {string} text - Text to convert to speech.
  * @returns {Promise<{ buffer: Buffer, durationMs: number }>}
@@ -149,10 +155,13 @@ async function generateForVideo(videoName) {
 		process.stdout.write(`    [${segment.id}] "${segment.text.slice(0, 50)}${segment.text.length > 50 ? '...' : ''}" `);
 
 		try {
-			const { buffer, durationMs } = await generateSegmentAudio(segment.text);
+			const { buffer } = await generateSegmentAudio(segment.text);
 			const audioPath = path.join(outputDir, `${segment.id}.mp3`);
 			fs.writeFileSync(audioPath, buffer);
 
+			// Measure the written file. A byte-rate estimate drifts with the
+			// encoder and desynchronises captions and the merge timeline.
+			const durationMs = getAudioDuration(audioPath);
 			durations[segment.id] = durationMs;
 			generated++;
 

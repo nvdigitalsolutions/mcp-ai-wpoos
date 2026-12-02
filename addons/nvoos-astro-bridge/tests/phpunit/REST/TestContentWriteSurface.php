@@ -380,17 +380,24 @@ class TestContentWriteSurface extends WP_Test_REST_TestCase {
 	public function test_future_scheduling(): void {
 		wp_set_current_user( $this->admin_id );
 
+		// Relative, never a fixed calendar date: a hard-coded "future" date
+		// silently becomes a past date as CI time catches up with it, and
+		// wp_insert_post then (correctly) publishes instead of scheduling.
+		$future_ts      = time() + WEEK_IN_SECONDS;
+		$future_iso8601 = gmdate( 'Y-m-d\TH:i:s', $future_ts );
+		$future_mysql   = gmdate( 'Y-m-d H:i:s', $future_ts );
+
 		$scheduled = $this->dispatch_json(
 			'POST',
 			'/content/posts',
 			array(
 				'title'     => 'Scheduled',
-				'publishAt' => '2026-12-01T10:00:00',
+				'publishAt' => $future_iso8601,
 			)
 		);
 		$this->assertEquals( 200, $scheduled->get_status(), wp_json_encode( $scheduled->get_data() ) );
 		$this->assertSame( 'future', $scheduled->get_data()['status'] );
-		$this->assertSame( '2026-12-01 10:00:00', $scheduled->get_data()['publishAt'] );
+		$this->assertSame( $future_mysql, $scheduled->get_data()['publishAt'] );
 
 		// Core semantics: a future post_date always schedules — wp_insert_post
 		// flips an explicit publish to future rather than publishing early.
@@ -401,7 +408,7 @@ class TestContentWriteSurface extends WP_Test_REST_TestCase {
 			array(
 				'title'     => 'Published Now',
 				'status'    => 'publish',
-				'publishAt' => '2026-12-01T10:00:00',
+				'publishAt' => $future_iso8601,
 			)
 		);
 		$this->assertEquals( 200, $published->get_status(), wp_json_encode( $published->get_data() ) );

@@ -69,6 +69,18 @@ Rules that cost real debugging time:
   only — 2025 versions are negotiated via `initialize`, never listed).
 - Every modern result is stamped `resultType: "complete"` (+
   `io.modelcontextprotocol/serverInfo` in `_meta`).
+- **List and discover results must also carry cache hints.** `ttlMs` (how long
+  the result stays fresh) *and* `cacheScope` — `"public"` when the catalogue is
+  identical for every caller, `"private"` when it varies by authorisation — go
+  on `server/discover`, `tools/list`, `prompts/list`, `resources/list`,
+  `resources/templates/list` and `resources/read`. A hand-rolled server usually
+  remembers `resultType` and forgets these two.
+- **`Mcp-Name` may arrive Base64-encoded.** A value that is not header-safe is
+  carried as `=?base64?<base64>?=` (the markers are case-sensitive), and the
+  same rule applies to `Mcp-Param-<Name>` headers produced by
+  `x-mcp-header`-annotated tool parameters. Decode *before* comparing with
+  `params.name`, and reject a value that does not round-trip as Base64 instead
+  of comparing the encoded text.
 - A legacy `initialize` POST sent with a modern `MCP-Protocol-Version`
   header is rejected: **400 / -32020** ("an initialize request (legacy
   handshake) was sent with a modern MCP-Protocol-Version header").
@@ -86,6 +98,7 @@ handler-produced errors stay **in-band on HTTP 200**.
 | 400 `-32602` "missing the required per-request envelope key(s)" | envelope absent or keys missing (modern header present, no claim) | add `params._meta` |
 | 400 `-32022` Unsupported protocol version | claim-less request on a modern-only endpoint | send the envelope (or keep `legacy: 'stateless'`) |
 | 400 `-32600` invalid body / `-32700` | body not valid JSON-RPC / unreadable | check Content-Type `application/json` too (415) |
+| **404 `-32601` Method not found** | the method does not exist at this endpoint, **or** it is gated behind a capability you never advertised (`prompts/list` with no prompts capability) | advertise it or drop the call. An unknown **tool** is a different answer: `-32602` on **HTTP 200**, because the method resolved and only the name did not |
 | **500 `-32603` on EVERY request** | **the factory returned the wrong thing** — see the `registerTool` gotcha below | fix the factory |
 
 ## Wiring recipe (`createMcpHandler` + `toNodeHandler`)

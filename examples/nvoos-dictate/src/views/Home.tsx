@@ -8,6 +8,8 @@ import {
   onGesturePendingConfirm,
   onMediaProgress,
   type AskResult,
+  type CaptureSessionSummary,
+  type CaptureStatus,
   type Detection,
   type DictateEvent,
   type DocumentResult,
@@ -707,6 +709,121 @@ function CameraPanel() {
   );
 }
 
+/** Capture Studio panel (Proposal 175): record screen + voice into a session
+ *  folder. The app never encodes video; the folder is assembled on this
+ *  machine by `bin/assemble-capture-session.mjs`. */
+function CapturePanel() {
+  const [available, setAvailable] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<CaptureStatus | null>(null);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState<CaptureSessionSummary | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    void api
+      .captureAvailable()
+      .then((v) => !cancelled && setAvailable(v))
+      .catch(() => !cancelled && setAvailable(false));
+    void api
+      .captureStatus()
+      .then((s) => !cancelled && setStatus(s))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Poll while recording so the timer and output folder stay live.
+  useEffect(() => {
+    if (!status?.running) return;
+    const id = setInterval(() => {
+      void api.captureStatus().then(setStatus).catch(() => {});
+    }, 500);
+    return () => clearInterval(id);
+  }, [status?.running]);
+
+  const start = async () => {
+    setError('');
+    setLast(null);
+    setBusy(true);
+    try {
+      setStatus(await api.startCapture(name.trim()));
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stop = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      setLast(await api.stopCapture());
+      setStatus(await api.captureStatus());
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (available === false) {
+    return null; // capture feature not compiled in — hide the panel
+  }
+
+  const seconds = Math.floor((status?.elapsed_ms ?? 0) / 1000);
+  const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(
+    seconds % 60,
+  ).padStart(2, '0')}`;
+
+  return (
+    <section className="card">
+      <h2>Record a walkthrough</h2>
+      <p className="muted">
+        Capture the screen and your voice into a session folder, then assemble it on this machine
+        with <code>bin/assemble-capture-session.mjs</code>. Nothing is uploaded, and the app never
+        encodes video itself. On-change mode writes frames only when the screen actually changes.
+      </p>
+      {!status?.running ? (
+        <div className="btn-row">
+          <input
+            className="grow"
+            type="text"
+            value={name}
+            placeholder="Session name (e.g. 03-create-assistant)"
+            aria-label="Capture session name"
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button className="btn" disabled={busy} onClick={start}>
+            {busy ? 'Starting…' : 'Start recording'}
+          </button>
+        </div>
+      ) : (
+        <div className="btn-row">
+          <span className="badge warn">● Recording {clock}</span>
+          <span className="muted small">{status?.dir}</span>
+          <button className="btn ghost danger" disabled={busy} onClick={stop}>
+            Stop recording
+          </button>
+        </div>
+      )}
+      {error && <p className="warn-text">{error}</p>}
+      {last && (
+        <>
+          <p className="muted">
+            Saved {last.frames} frame{last.frames === 1 ? '' : 's'} and{' '}
+            {(last.duration_ms / 1000).toFixed(1)} s of audio to <code>{last.dir}</code>.
+          </p>
+          <pre className="preview">{`node bin/assemble-capture-session.mjs "${last.dir}"`}</pre>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Browser-agent panel: dictate/type an instruction, a local model drives a
  *  real browser to carry it out. Gated on the `agent` build feature. */
 function BrowserAgentPanel() {
@@ -973,6 +1090,7 @@ export default function Home({ status, dictate, onRefresh }: Props) {
       <MediaPanel />
       <DocumentPanel />
       <CameraPanel />
+      <CapturePanel />
       {status?.agent_available && <BrowserAgentPanel />}
       {status?.memory_available && <MemoryPanel enabled={status.memory_enabled} />}
 

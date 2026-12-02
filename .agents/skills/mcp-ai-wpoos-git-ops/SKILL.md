@@ -81,6 +81,30 @@ description: "Git/GitHub workflow discipline for the mcp-ai-wpoos repo: PRs agai
   Run commits with `GIT_EDITOR=true git commit …`; read-only git with
   `--no-pager`; prefer `git --no-optional-locks status`.
 
+- **Cut every branch from `origin/<base>`, never from the local base**
+  (2026-12-02). In a shared worktree the local `alpha-working` can carry
+  other agents' unpushed commits. `git switch -c feat/x` inherits them, and
+  the PR then shows dozens of files that are not yours — two PRs did exactly
+  that in one session (77 and 80 files instead of 2 and 1). Always
+  `git switch -c feat/x origin/alpha-working`, and check
+  `git diff --stat origin/alpha-working...HEAD` before pushing.
+
+## Partial-refspec fetches leave the tracking ref stale (2026-12-02)
+
+`git fetch origin alpha-working` writes `FETCH_HEAD` but does **not** update
+`refs/remotes/origin/alpha-working` here. Reads against `origin/alpha-working`
+then describe a tree that no longer exists — in one session that produced
+"the merge didn't land" twice while the remote was already ahead. Use the
+explicit refspec:
+
+```sh
+git fetch origin +refs/heads/alpha-working:refs/remotes/origin/alpha-working
+```
+
+Never run that fetch and a read of the same ref **in parallel** (two
+`terminal` calls in one block): the read can win the race and report the
+pre-fetch tree. Fetch first, then read in a separate call.
+
 ## Stacked PRs after a squash merge (the recipe that works)
 
 When the parent PR was **squash-merged**, a stacked branch shows add/add
@@ -603,6 +627,33 @@ comm -23 /tmp/staged.txt /tmp/expected.txt   # foreign risk — must be empty
 comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
 ```
 
+- **If unrecognized dirty files appear mid-task, leave the shared worktree
+  (2026-12-02).** Two `git status` calls minutes apart went from clean to 14
+  modified files under another agent's scope. Do not switch branches, stage,
+  or revert anything there. Create an isolated worktree from the base, do the
+  edit and commit there, then confirm the shared tree's file list is
+  unchanged. A branch label switched under another agent is the hazard this
+  recipe exists to avoid.
+
+- **If the blocker is byte-identical to the incoming blob, skip the worktree
+  (2026-12-02).** A foreign edit that already landed upstream does not need a
+  throwaway tree. Prove the bytes, stash only that path, switch, drop the stash:
+
+  ```sh
+  git hash-object <path>                        # working copy
+  git ls-tree origin/alpha-working -- <path>    # incoming blob (MSYS-safe)
+  git stash push -m redundant -- <path>
+  git switch -c feat/<track>-<descriptor> origin/alpha-working
+  git stash drop                                # NOT pop — the target has it
+  ```
+
+  `git switch` refuses on any index/worktree difference *even when the result
+  would be identical*, so the stash is what unlocks it. `stash pop` is wrong
+  here: the target already contains the change, so it conflicts or reports
+  "already applied". Drop it, then confirm the file is no longer in
+  `git status` and its blob still matches. If the hashes **differ**, do not use
+  this path — that is real work, and it belongs in the worktree recipe above.
+
 - **Derive the allowlist from the call graph, not the delivery tree
   (2026-11-17).** A parity PR staged `docker/laravel/app-skeleton/**` because
   that is where its pages live, and missed `lib/core/**`, where the same feature
@@ -649,6 +700,12 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   with "parent directory doesn't exist" — keep scratch in `/tmp`.
 - **`/tmp` is MSYS-only.** Windows Python cannot read `/tmp/mine.txt`
   (`FileNotFoundError`); pipe the list on stdin, or read it from the sh side.
+  **The write direction is worse because it succeeds silently**: Python's
+  `open('/tmp/x', 'w')` resolves `/tmp` against the *current drive*, so the file
+  lands in `F:\tmp\x` and the later sh `read < /tmp/x` fails with "No such file
+  or directory" — the write never raised. When a script writes a path and a
+  shell step consumes it, pass an explicit drive-qualified path
+  (`F:/tmp/x`) to both.
 - **Reap only what is provably disposable.** Before
   `git worktree remove <path>`, require *both*
   `git -C <path> status --porcelain` empty **and**
@@ -658,6 +715,14 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   dirty one destroys work that exists nowhere else. Use `--force` only to get
   past genuinely ignored files such as `.env`, never to override a dirty status
   — and **not** for `vendor/`, which is tracked here (see the next bullet).
+- **`git worktree remove` can deregister then fail to delete (Windows,
+  2026-12-02).** A `Permission denied` while deleting leaves the tree
+  half-removed: the worktree is no longer registered (a retry answers
+  `fatal: '<path>' is not a working tree`) but the files remain. Once
+  `git -C <path> status --porcelain` is empty and
+  `git -C <path> rev-list --count '@{u}..HEAD'` is 0 (branch pushed), finish
+  with `rm -rf <path>` + `git worktree prune`. Verified on
+  `.wt-forge-preview-fix`.
 - **`vendor/` is partly TRACKED here — never prune it, and never `rm -rf` a
   junction** (2026-11-20). `git ls-files vendor | wc -l` = **810**, so the
   familiar "`--force` gets past ignored `vendor/`" does not apply: pruning it
@@ -749,6 +814,10 @@ can appear in the repo root. Two failure modes follow:
   `origin\alpha-working;.github\docs-scopes.json` → "ambiguous argument".
   Keep the ref and the path as separate arguments — `git grep <ref> -- <path>`
   — or prefix `MSYS_NO_PATHCONV=1`. `git -C <worktree> …` is unaffected.
+  **`git rev-parse <ref>:<path>` fails identically** (exit 128, same
+  `origin\…;…` mangling) — use `git ls-tree <ref> -- <path>` instead, which
+  takes the path as a separate argument and prints the blob id, so it also
+  works for byte-identity proofs without setting the env var.
 - `node --test <directory>` does **not** recurse on this setup (runs one
   file) — pass explicit files or the package's `npm test` script.
 - **Windows-reserved names:** see the `nul`-artifact section above (same
@@ -1051,6 +1120,36 @@ no real account.
   dead end), so use `--explain=<file>`. `Documentation contract` and
   `Licence boundary intact` can go red from one root cause, because the licence
   workflow re-runs the same contract — read both logs before fixing twice.
+- **The docs contract lies in BOTH directions** (2026-12-01, Proposal 174
+  Phases 3 and 5). It enumerates from the git index but reads file content from
+  the worktree, so any index/worktree disagreement produces a wrong answer:
+  - **False green.** Files whose working copy differs from the index are
+    skipped, so a brand-new untracked folder reports `New files: 0, violations:
+    0`. `--new-files-only` is worse — it computes `git diff`, so untracked files
+    are invisible to it. **Staging them is not enough** (2026-12-02): `--base`
+    mode diffs `base...HEAD`, which is committed history only, so a fully staged
+    new file still reports `New files: 0`. The simplest correct sequence is to
+    **commit first, then run the gate** — it then sees the real set (a run that
+    hid everything until commit went `9 files, 2 violations`, both genuine
+    missing-`@fileoverview`). Alternatively stage the folder into a scratch index
+    (`GIT_INDEX_FILE=<gitdir>/tmp-idx git read-tree origin/alpha-working`, then
+    `git add -- <paths>`) and run `--strict --allow-dirty`; that is the run that
+    actually checks them (it moved `ts:addons` 887 → 901).
+  - **False red.** The inverse: enumerate from an index built on
+    `origin/alpha-working` while the worktree sits on an older commit, and the
+    gate counts a file it sees in the index but cannot read on disk —
+    `ts:packages spdx_missing=1` for a file whose blob has both headers.
+  - **The tells.** `--explain=<file>` answering `Not in scope` means the file
+    is **untracked *or* dirty** — `build_inventory()` drops everything in
+    `dirty_files()` unless `--allow-dirty` is passed, so `--explain` on a
+    perfectly normal *tracked, modified* file reports `Not in scope` too. Pass
+    `--allow-dirty --explain=<file>` before concluding a file is exempt. And a
+    red result is only trustworthy when
+    `git rev-list --left-right --count origin/<base>...HEAD` is `0 0` — check
+    that before "fixing" a file that is already correct.
+  - **Read the scope table, not the exit code.** `files=` moving is the signal
+    that new files entered scope; `spdx_missing` / `overview_missing` moving
+    says how many are wrong.
 
 ### Format-check drift - verify the toolchain and the commit (2026-11-04)
 

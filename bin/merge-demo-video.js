@@ -54,6 +54,25 @@ function generateSilence(durationMs, outputPath) {
 }
 
 /**
+ * Read a media file's duration via ffprobe.
+ *
+ * @param {string} filePath
+ * @returns {number} Duration in milliseconds, or 0 when unknown.
+ */
+function probeDuration(filePath) {
+	try {
+		const output = execSync(
+			`ffprobe -v error -show_entries format=duration -of csv=p=0 "${filePath}"`,
+			{ stdio: 'pipe', encoding: 'utf-8' }
+		).trim();
+		const seconds = parseFloat(output);
+		return isNaN(seconds) || seconds <= 0 ? 0 : Math.round(seconds * 1000);
+	} catch {
+		return 0;
+	}
+}
+
+/**
  * Find the video file in base/ or pro/ directories.
  */
 function findVideoFile(videoName) {
@@ -169,13 +188,27 @@ async function mergeVideo(videoName) {
 	const outputDir = findOutputDir(videoName);
 	const outputPath = path.join(outputDir, `${videoName}.mp4`);
 
+	// Pad the video when narration runs longer than the recording.
+	// `-shortest` is deliberately avoided: it would truncate the voiceover
+	// mid-sentence. A frozen last frame is the least jarring filler.
+	const videoMs = probeDuration(videoPath);
+	const audioMs = probeDuration(combinedAudioPath);
+	const padMs = Math.max(0, audioMs - videoMs + 400);
+	const videoFilter = padMs > 0
+		? `-vf tpad=stop_mode=clone:stop_duration=${(padMs / 1000).toFixed(3)} `
+		: '';
+
+	if (padMs > 0) {
+		console.log(`    Padding video by ${(padMs / 1000).toFixed(1)}s to cover narration`);
+	}
+
 	console.log(`    Muxing video + audio → ${path.basename(outputPath)}`);
 	execSync(
 		`ffmpeg -y -i "${videoPath}" -i "${combinedAudioPath}" ` +
+		`${videoFilter}` +
 		`-c:v libx264 -preset fast -crf 28 ` +
 		`-c:a aac -b:a 192k ` +
 		`-movflags +faststart ` +
-		`-shortest ` +
 		`"${outputPath}"`,
 		{ stdio: 'inherit' }
 	);

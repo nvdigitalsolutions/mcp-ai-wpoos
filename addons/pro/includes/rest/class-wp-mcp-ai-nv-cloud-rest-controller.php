@@ -122,7 +122,9 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 						'amount_usd' => array(
 							'required'          => true,
 							'type'              => 'number',
-							'sanitize_callback' => 'floatval',
+							'sanitize_callback' => static function ( $value ) {
+								return (float) $value;
+							},
 						),
 					),
 				)
@@ -167,15 +169,17 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 			$cached = $this->service->get_cached_balance();
 			return rest_ensure_response(
 				array(
-					'connected'     => $this->service->is_connected(),
-					'meta'          => $this->service->get_connection_meta(),
-					'balance_usd'   => (float) $cached['balance'],
-					'currency'      => $cached['currency'],
-					'refreshed_at'  => (int) $cached['refreshed_at'],
-					'low_balance'   => (float) $cached['balance'] < WP_MCP_AI_NV_Cloud_Service::LOW_BALANCE_THRESHOLD_USD,
-					'markup_rate'   => WP_MCP_AI_NV_Cloud_Service::MARKUP_RATE,
-					'min_topup_usd' => WP_MCP_AI_NV_Cloud_Service::DEFAULT_MIN_TOPUP_USD,
-					'prefs'         => $this->service->get_prefs(),
+					'connected'        => $this->service->is_connected(),
+					'meta'             => $this->service->get_connection_meta(),
+					'balance_usd'      => (float) $cached['balance'],
+					'currency'         => $cached['currency'],
+					'refreshed_at'     => (int) $cached['refreshed_at'],
+					'low_balance'      => (float) $cached['balance'] < WP_MCP_AI_NV_Cloud_Service::LOW_BALANCE_THRESHOLD_USD,
+					'markup_rate'      => $this->service->get_service_fee_rate(),
+					'service_fee_mode' => $this->service->get_service_fee_mode(),
+					'service_fee_rate' => $this->service->get_service_fee_rate(),
+					'min_topup_usd'    => WP_MCP_AI_NV_Cloud_Service::DEFAULT_MIN_TOPUP_USD,
+					'prefs'            => $this->service->get_prefs(),
 				)
 			);
 		}
@@ -253,12 +257,16 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 
 			$balance  = isset( $response['balance_usd'] ) ? (float) $response['balance_usd'] : 0.0;
 			$currency = isset( $response['currency'] ) ? (string) $response['currency'] : 'USD';
+			$mode     = isset( $response['service_fee_mode'] ) ? (string) $response['service_fee_mode'] : '';
+			$rate     = isset( $response['service_fee_rate'] ) ? (float) $response['service_fee_rate'] : null;
 
-			$this->service->set_cached_balance( $balance, $currency );
+			$this->service->set_cached_balance( $balance, $currency, $mode, $rate );
 
 			return array(
-				'balance_usd' => $balance,
-				'currency'    => $currency,
+				'balance_usd'      => $balance,
+				'currency'         => $currency,
+				'service_fee_mode' => $this->service->get_service_fee_mode(),
+				'service_fee_rate' => $this->service->get_service_fee_rate(),
 			);
 		}
 
@@ -291,16 +299,21 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 				);
 			}
 
-			$processor_fee = $this->service->compute_stripe_passthrough( $amount );
+			$mode = $this->service->get_service_fee_mode();
+			$rate = $this->service->get_service_fee_rate();
+
+			// Fallbacks for a Worker that predates fee_usd (or a usage-mode deployment).
+			$service_fee = 'purchase' === $mode ? round( $amount * $rate, 2 ) : 0.0;
+			$processor   = $this->service->compute_stripe_passthrough( $amount + $service_fee );
 
 			$response = $this->call_saas(
 				'POST',
 				'/account/topup',
 				array(
 					'amount_usd'    => $amount,
-					'processor_fee' => $processor_fee,
-					'return_url'    => function_exists( 'admin_url' ) ? admin_url( 'admin.php?page=wp-mcp-ai-nv-cloud&topup=success' ) : '',
-					'cancel_url'    => function_exists( 'admin_url' ) ? admin_url( 'admin.php?page=wp-mcp-ai-nv-cloud&topup=cancel' ) : '',
+					'processor_fee' => $processor,
+					'return_url'    => $this->admin_page_url( array( 'topup' => 'success' ) ),
+					'cancel_url'    => $this->admin_page_url( array( 'topup' => 'cancel' ) ),
 					'site_url'      => function_exists( 'home_url' ) ? esc_url_raw( home_url( '/' ) ) : '',
 				)
 			);
@@ -309,13 +322,107 @@ if ( ! class_exists( 'WP_MCP_AI_REST_NV_Cloud_Controller' ) ) {
 				return $response;
 			}
 
+			// The Worker is authoritative: it grosses up one all-in fee so the
+			// platform nets the service rate after card processing.
+			$service_fee = isset( $response['service_fee_usd'] ) ? (float) $response['service_fee_usd'] : $service_fee;
+			$processor   = isset( $response['processor_fee_usd'] ) ? (float) $response['processor_fee_usd'] : $processor;
+			$fee         = isset( $response['fee_usd'] ) ? (float) $response['fee_usd'] : round( $service_fee + $processor, 2 );
+			$total       = isset( $response['total_usd'] ) ? (float) $response['total_usd'] : round( $amount + $fee, 2 );
+
 			return rest_ensure_response(
 				array(
 					'checkout_url'  => isset( $response['checkout_url'] ) ? esc_url_raw( $response['checkout_url'] ) : '',
 					'amount_usd'    => $amount,
-					'processor_fee' => $processor_fee,
+					'service_fee'   => round( $service_fee, 2 ),
+					'processor_fee' => round( $processor, 2 ),
+					'fee'           => round( $fee, 2 ),
+					'total_usd'     => round( $total, 2 ),
 				)
 			);
+		}
+
+		/**
+		 * Exchange a paid Stripe Checkout session for a Connect Token.
+		 *
+		 * Called by the settings screen when Stripe redirects back. The SaaS
+		 * verifies the session was completed by its webhook and that it was
+		 * created for this site before issuing the token.
+		 *
+		 * @param string $session_id Stripe Checkout session id (cs_...).
+		 * @return true|WP_Error
+		 */
+		public function finish_connect( $session_id ) {
+			$session_id = trim( (string) $session_id );
+			if ( 0 !== strpos( $session_id, 'cs_' ) ) {
+				return new WP_Error(
+					'wp_mcp_ai_nv_cloud_invalid_session',
+					__( 'Stripe session id is missing or invalid.', 'mcp-ai-wpoos' ),
+					array( 'status' => 400 )
+				);
+			}
+
+			$response = $this->call_saas(
+				'POST',
+				'/connect/finish',
+				array(
+					'stripe_session_id' => $session_id,
+					'site_url'          => function_exists( 'home_url' ) ? esc_url_raw( home_url( '/' ) ) : '',
+					'label'             => 'production',
+				)
+			);
+
+			if ( is_wp_error( $response ) ) {
+				// Replaying a session that already issued a token is not an error
+				// when this site is connected.
+				if ( $this->service->is_connected() ) {
+					return true;
+				}
+				return $response;
+			}
+
+			$token = isset( $response['connect_token'] ) ? (string) $response['connect_token'] : '';
+			if ( '' === $token ) {
+				return new WP_Error(
+					'wp_mcp_ai_nv_cloud_missing_token',
+					__( 'The SaaS did not return a Connect Token.', 'mcp-ai-wpoos' ),
+					array( 'status' => 502 )
+				);
+			}
+
+			$saved = $this->service->save_connection(
+				$token,
+				array(
+					'account_id' => isset( $response['token_id'] ) ? (string) $response['token_id'] : '',
+				)
+			);
+
+			if ( ! $saved ) {
+				return new WP_Error(
+					'wp_mcp_ai_nv_cloud_save_failed',
+					__( 'The Connect Token could not be stored.', 'mcp-ai-wpoos' ),
+					array( 'status' => 500 )
+				);
+			}
+
+			// Best-effort balance fetch so the screen shows the real wallet.
+			$this->refresh_balance_now();
+
+			return true;
+		}
+
+		/**
+		 * Build an admin URL for the NV oOS Cloud screen.
+		 *
+		 * @param array $args Extra query args.
+		 * @return string
+		 */
+		protected function admin_page_url( array $args = array() ) {
+			if ( class_exists( 'WP_MCP_AI_NV_Cloud_Settings_Page' ) ) {
+				return WP_MCP_AI_NV_Cloud_Settings_Page::page_url( $args );
+			}
+			$args = array_merge( array( 'page' => 'wp-mcp-ai-nv-cloud' ), $args );
+			$path = add_query_arg( $args, 'admin.php' );
+			return function_exists( 'admin_url' ) ? admin_url( $path ) : '';
 		}
 
 		/**

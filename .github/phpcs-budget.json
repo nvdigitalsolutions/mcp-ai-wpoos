@@ -1,8 +1,8 @@
 {
     "_doc": "docs/developer/phpcs-ratchet.md",
     "_policy": "Budgets only shrink. --update refuses to raise one without --allow-increase, and --check fails when a scope comes in more than `tolerance` under budget without recording the improvement. `noise` is the allowance for run-to-run measurement variation on the over-budget side.",
-    "measured_at": "2026-11-29",
-    "measured_on": "plugins re-measured at 80/0 on fix/wpcs-budget-overshoot: the root ruleset now excludes plugins/*/tests/*, matching every standalone plugin own phpcs.xml.dist, which removed 26 errors and 13 warnings that could never be fixed without deleting the fixtures. Other scopes are unchanged and within the noise allowance (includes +2 errors, addons-pro +3, tests +6, misc +4 errors; addons-other -12 warnings and misc -22 warnings are under budget but inside tolerance). Earlier: addons-other re-measured at 184/770 on e93c985603, down from 270/841.",
+    "measured_at": "2026-12-02",
+    "measured_on": "addons-other re-measured at 133/767 on feat/nv-cloud-connect-onboarding: the SaaS Controller hardening and Cloud onboarding work (admin page, deployment config, apply engine, Cloudflare client, connection tester, plan generator) removed 51 errors after the 2026-11-29 measurement. Only addons-other moves; the other scopes remain within the noise allowance in both directions (includes +2 errors/+2 warnings, addons-pro +3 errors, tests +5 warnings, misc +4 errors) and the source budgets are inside noise. Earlier: plugins re-measured at 80/0 on fix/wpcs-budget-overshoot: the root ruleset now excludes plugins/*/tests/*, matching every standalone plugin own phpcs.xml.dist, which removed 26 errors and 13 warnings that could never be fixed without deleting the fixtures. Earlier: addons-other re-measured at 184/770 on e93c985603, down from 270/841.",
     "ruleset": "phpcs.xml.dist",
     "tolerance": 25,
     "scopes": [
@@ -27,8 +27,8 @@
             "paths": [
                 "addons/"
             ],
-            "errors": 184,
-            "warnings": 770
+            "errors": 133,
+            "warnings": 767
         },
         {
             "name": "tests",

@@ -52,8 +52,16 @@
       "fallback": "GPL-3.0-or-later"
     },
     {
+      "name": "ts:packages-mcp-bridge",
+      "paths": ["packages/nvoos-mcp-bridge/**/*.{ts,tsx,js,jsx,mjs,cjs}"],
+      "manifest": "package.json",
+      "fallback": "GPL-3.0-or-later",
+      "comment": "Declared BEFORE ts:packages because scope resolution is first-match. packages/nvoos-mcp-bridge/bin/* is byte-synced from bin/mcp-bridge.js (scope ts:bin, GPL-3.0-or-later) by sync-from-bin.js, so the copy inherits GPL. This is deliberate, not drift: do not relicense to MIT. Proposal 174 L-2."
+    },
+    {
       "name": "ts:packages",
       "paths": ["packages/**/*.{ts,tsx,js,jsx,mjs,cjs,astro}"],
+      "exclude_paths": ["packages/nvoos-mcp-bridge/**"],
       "manifest": "package.json",
       "fallback": "MIT"
     },

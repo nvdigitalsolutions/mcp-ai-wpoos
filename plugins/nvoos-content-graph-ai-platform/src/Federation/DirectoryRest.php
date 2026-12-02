@@ -143,7 +143,9 @@ class DirectoryRest {
 					),
 					'max_price'      => array(
 						'type'              => 'number',
-						'sanitize_callback' => 'floatval',
+						'sanitize_callback' => static function ( $value ) {
+							return (float) $value;
+						},
 					),
 					'limit'          => array(
 						'default'           => 10,

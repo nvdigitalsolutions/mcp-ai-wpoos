@@ -690,6 +690,68 @@ impl Default for SnippetConfig {
     }
 }
 
+/// How often Capture Studio writes a screen frame (Proposal 175).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum FrameMode {
+    /// Write a frame on every tick.
+    Constant,
+    /// Write a frame only when the screen changed (default).
+    #[default]
+    OnChange,
+}
+
+impl FrameMode {
+    /// The `video.mode` value the assembler understands.
+    pub fn manifest_mode(self) -> &'static str {
+        match self {
+            Self::Constant => "constant",
+            Self::OnChange => "timeline",
+        }
+    }
+}
+
+/// Capture Studio settings (Proposal 175): record your own how-to content.
+///
+/// The types live here rather than in `capture/` so they stay compiled into
+/// every build: `Settings` must deserialize even when the `capture` feature is
+/// absent, exactly like `vision`/`gestures`/`snippet`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct CaptureConfig {
+    /// Frames per second ceiling.
+    pub fps: u32,
+    /// Downscale frames to this width before JPEG encoding (never upscales).
+    pub max_width: u32,
+    /// JPEG quality (1–100).
+    pub jpeg_quality: u8,
+    /// Constant-rate or on-change frame writing.
+    pub frame_mode: FrameMode,
+    /// On-change only: mean sampled byte delta that counts as a change.
+    pub change_threshold: u32,
+    /// Draw a synthetic pointer ring (GDI capture has no OS cursor).
+    pub pointer_marker: bool,
+    /// Capture device by display name, or `None` for the OS default.
+    pub input_device: Option<String>,
+    /// Hard stop after this many seconds (0 = no limit).
+    pub max_seconds: u64,
+}
+
+impl Default for CaptureConfig {
+    fn default() -> Self {
+        Self {
+            fps: 12,
+            max_width: 1920,
+            jpeg_quality: 82,
+            frame_mode: FrameMode::OnChange,
+            change_threshold: 12,
+            pointer_marker: true,
+            input_device: None,
+            max_seconds: 0,
+        }
+    }
+}
+
 /// Local document-understanding tier (Proposal 111): an optional
 /// DeepSeek-OCR-class model served by LM Studio / Ollama, called for pages
 /// the box-level OCR engines recognize poorly. Off by default.
@@ -836,6 +898,7 @@ pub struct Settings {
     pub ui: UiConfig,
     pub spa: SpaConfig,
     pub snippet: SnippetConfig,
+    pub capture: CaptureConfig,
     pub document: DocumentConfig,
     pub memory: MemoryConfig,
 }
@@ -886,6 +949,17 @@ mod tests {
         // a `0` no longer silently disables an otherwise-enabled feature.
         assert_eq!(c.wait_for_llm_ms, 1500);
         assert_eq!(c.provider, "disabled");
+    }
+
+    #[test]
+    fn settings_without_capture_block_deserializes_with_defaults() {
+        // An existing config.json written before Proposal 175 must still load;
+        // the new block fills from CaptureConfig::default().
+        let raw = r#"{"hotkey":{"ptt_key":"RAlt"}}"#;
+        let settings: Settings = serde_json::from_str(raw).expect("old config must load");
+        assert_eq!(settings.capture, CaptureConfig::default());
+        assert_eq!(settings.capture.frame_mode, FrameMode::OnChange);
+        assert!(settings.capture.pointer_marker);
     }
 
     #[test]

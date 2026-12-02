@@ -672,7 +672,9 @@ class WP_MCP_AI_ECA_REST_Controller extends WP_REST_Controller {
 			'cost'         => array(
 				'type'              => 'number',
 				'minimum'           => 0,
-				'sanitize_callback' => 'floatval',
+				'sanitize_callback' => static function ( $value ) {
+					return (float) $value;
+				},
 			),
 			'currency'     => array(
 				'type'              => 'string',

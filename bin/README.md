@@ -220,6 +220,27 @@ Architecture:
 
 ---
 
+## ML Worker (`ml-worker.php`)
+
+`php bin/ml-worker.php` is a dedicated RabbitMQ consumer for `nvoos.ml.train`
+jobs on the `ml.training` queue. Model fits can take minutes, so they are kept
+out of the interactive tool queue and given a 6-hour message TTL.
+
+| Flag | Purpose |
+|---|---|
+| `--daemon` | Poll continuously (default: drain available messages and exit) |
+| `--memory-limit=512M` | Memory ceiling (default 512M) |
+| `--max-jobs=N` | Exit after processing N jobs |
+| `--timeout=N` | Exit after N seconds (cron deployments use `--timeout=55`) |
+| `--help` | Usage summary |
+
+Deployment, topology, verification, and the DLQ replay runbook:
+[`docs/operations/rabbitmq-ml-consumer.md`](../docs/operations/rabbitmq-ml-consumer.md).
+The generic `queue-worker.php --rabbitmq` remains the fallback when no
+dedicated ML consumer is deployed.
+
+---
+
 ## Playground Blueprint Generator (`generate-content-graph-blueprint.php`)
 
 `php bin/generate-content-graph-blueprint.php` generates the two WordPress

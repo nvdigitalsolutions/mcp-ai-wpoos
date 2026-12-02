@@ -1,7 +1,9 @@
 # NV oOS MCP Bridge as npx Package — Comprehensive Implementation Plan
 
+**Related (174):** [174-polyglot-boundary-and-cross-language-sdk-proposal.md](./174-polyglot-boundary-and-cross-language-sdk-proposal.md) — the bridge is the stdio client role in the boundary's client/gateway/sidecar taxonomy.
+
 **Date:** 2026-10-05
-**Status:** 🔮 PENDING
+**Status:** ✅ **SHIPPED** — `packages/nvoos-mcp-bridge` is published at `0.1.0-alpha.5` and its MCP Registry entry went live 2026-10-08 (recorded at `0.1.0-alpha.4`, one release behind npm; see [Proposal 174 §3](./174-polyglot-boundary-and-cross-language-sdk-proposal.md)). This line said PENDING until Phase 5 of 174 corrected it (finding F-2).
 **Estimated Effort:** 3–5 dev-days (Phases 0–5) + 1–2 dev-days (optional Phase 6)
 **Priority:** MEDIUM
 **Related:** [024-hermes-agent-fleet-operator-implementation-plan.md](./024-hermes-agent-fleet-operator-implementation-plan.md), [053-chatgpt-plugin-addon-implementation-plan.md](./053-chatgpt-plugin-addon-implementation-plan.md), [pro-toolkit-mcp-servers-expansion-plan.md](./pro-toolkit-mcp-servers-expansion-plan.md), `bin/README.md`, `.zed/README.md`

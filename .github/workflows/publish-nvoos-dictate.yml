@@ -69,6 +69,49 @@ jobs:
         working-directory: examples/nvoos-dictate
         run: npm ci
 
+      # The complete union pulls whisper.cpp (CMake + libclang for bindgen)
+      # and the sherpa/ort prebuilts. macOS images ship CMake and Xcode's
+      # libclang; Windows needs both from Chocolatey, and choco edits the
+      # machine PATH which already-started steps do not re-read — send them
+      # through GITHUB_PATH/GITHUB_ENV so the build step sees them.
+      - name: Install CMake + LLVM (Windows; whisper.cpp bindgen)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install cmake --installargs 'ADD_CMAKE_TO_PATH=System' -y --no-progress
+          choco install llvm -y --no-progress
+          'C:\Program Files\CMake\bin' | Out-File -FilePath $env:GITHUB_PATH -Append
+          'C:\Program Files\LLVM\bin' | Out-File -FilePath $env:GITHUB_PATH -Append
+          'LIBCLANG_PATH=C:\Program Files\LLVM\bin' | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      # ort-sys rc.9 derives its DLL destinations from
+      # `OUT_DIR.ancestors().nth(3)` and symlinks/copies into that directory
+      # plus its `examples/` and `deps/` children. Rust 1.100 moved the build
+      # dir one level up (`target/<profile>/build`), whose children do not
+      # exist — the crate's fallback is an unwrapped `fs::copy`
+      # (build.rs:109), so the release link fails. Pre-create both layouts;
+      # the `target/<profile>/{examples,deps}` pair covers rustc <= 1.99.
+      - name: Pre-create ort-sys DLL destinations (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: examples/nvoos-dictate
+        run: |
+          $dirs = @(
+            'src-tauri/target/release',
+            'src-tauri/target/release/examples',
+            'src-tauri/target/release/deps',
+            'src-tauri/target/release/build/examples',
+            'src-tauri/target/release/build/deps'
+          )
+          New-Item -ItemType Directory -Force -Path $dirs | Out-Null
+
+      # Single source of truth, shared with build-nvoos-dictate.yml and the
+      # dictation-app skill. A release must never silently build a subset.
+      - name: Resolve feature union
+        shell: bash
+        working-directory: examples/nvoos-dictate
+        run: echo "NVOOS_FEATURES=$(tr -d '[:space:]' < scripts/feature-union.txt)" >> "$GITHUB_ENV"
+
       # The brand icons are COMMITTED under src-tauri/icons (generated once
       # from the brand SVG via `npm run tauri icon`). Do NOT regenerate them
       # here: scripts/gen-icons.mjs produces placeholder art for first-time
@@ -114,8 +157,40 @@ jobs:
         run: ./scripts/fetch-pdfium.ps1
 
       - name: Build bundles
+        shell: bash
         working-directory: examples/nvoos-dictate
-        run: npm run tauri -- build ${{ matrix.args }}
+        run: npm run tauri -- build ${{ matrix.args }} --features "$NVOOS_FEATURES"
+
+      # A release that silently lost its features is the exact failure this
+      # workflow change exists to prevent (v0.4.0 shipped with default
+      # features). Probe the built binary for a module that only exists when
+      # the union is on.
+      - name: Verify bundles carry the feature union
+        shell: bash
+        working-directory: examples/nvoos-dictate
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            EXE="src-tauri/target/release/nvoos-dictate.exe"
+          else
+            EXE="src-tauri/target/universal-apple-darwin/release/nvoos-dictate"
+          fi
+          test -f "$EXE" || { echo "missing binary: $EXE"; exit 1; }
+          node -e "
+            const fs = require('node:fs');
+            const buf = fs.readFileSync(process.argv[1]);
+            if (!buf.includes('nvoos.capture.session/1')) {
+              console.error('binary does not contain the capture module');
+              process.exit(1);
+            }
+            console.log('capture module present in', process.argv[1]);
+          " "$EXE"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            INFO="$(lipo -info "$EXE")"
+            echo "$INFO"
+            echo "$INFO" | grep -q arm64
+            echo "$INFO" | grep -q x86_64
+          fi
 
       # upload-artifact resolves paths from the workspace root, not the
       # step working-directory.

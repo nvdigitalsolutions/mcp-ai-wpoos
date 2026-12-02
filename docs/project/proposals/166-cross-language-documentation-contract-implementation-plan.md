@@ -1,5 +1,7 @@
 # 166 — Cross-language documentation contract: implementation plan
 
+**Related (174):** [174-polyglot-boundary-and-cross-language-sdk-proposal.md](./174-polyglot-boundary-and-cross-language-sdk-proposal.md) — the docs contract is the per-file enforcement half of the licence doctrine 174 §1 names.
+
 **Status:** plan (awaiting approval)
 **Date:** 2026-11-26
 **Proposal:** [`166-cross-language-documentation-contract-proposal.md`](166-cross-language-documentation-contract-proposal.md)

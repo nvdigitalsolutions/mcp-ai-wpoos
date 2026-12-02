@@ -125,6 +125,9 @@ pub struct AppState {
     /// Resident snippet-OCR controller (Proposal 100). Always present
     /// (type-stable); capture/engines run behind the `snippet` features.
     pub snippet: std::sync::Arc<crate::snippet::controller::SnippetController>,
+    /// Capture Studio session (Proposal 175). `None` when not recording.
+    /// Type-stable: the stub body reports the feature as not compiled.
+    pub capture: Mutex<Option<crate::capture::CaptureSession>>,
     /// Resident document-pipeline state (Proposal 109). Always present
     /// (type-stable); pdfium/tiff/OCR bodies run behind `document`.
     pub document: std::sync::Arc<crate::document::controller::DocumentController>,
@@ -156,6 +159,7 @@ impl AppState {
             gestures: Mutex::new(None),
             agent: crate::agent::controller::AgentController::new(),
             snippet: std::sync::Arc::new(crate::snippet::controller::SnippetController::new()),
+            capture: Mutex::new(None),
             document: std::sync::Arc::new(crate::document::controller::DocumentController::new()),
             engine: RwLock::new(None),
             paste: RwLock::new(platform_backend(
@@ -377,6 +381,59 @@ impl AppState {
         // reading a stale ring.
         self.stop_gestures();
         *self.camera.lock().unwrap() = None;
+    }
+
+    /// Directory where Capture Studio sessions are written.
+    pub fn captures_dir(&self) -> PathBuf {
+        dirs::data_dir()
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("nvoos-dictate")
+            .join("captures")
+    }
+
+    /// Start a Capture Studio session in `captures/<name>` (Proposal 175).
+    ///
+    /// `name` is sanitised to a folder-safe slug; an empty name gets a
+    /// timestamp. Only one session runs at a time.
+    pub fn start_capture(&self, name: &str) -> AppResult<()> {
+        let mut guard = self.capture.lock().unwrap();
+        if guard.is_some() {
+            return Err(AppError::Other(
+                "a capture session is already running".into(),
+            ));
+        }
+        let settings = self.settings_snapshot();
+        let dir = self.captures_dir().join(capture_slug(name));
+        let session = crate::capture::CaptureSession::start(settings.capture.clone(), dir)?;
+        *guard = Some(session);
+        Ok(())
+    }
+
+    /// Stop the running session and return its finished folder.
+    pub fn stop_capture(&self) -> AppResult<crate::capture::SessionSummary> {
+        // Take the session out before joining: `stop()` waits for the capture
+        // worker, and no other caller should observe a half-stopped session.
+        let session = self
+            .capture
+            .lock()
+            .unwrap()
+            .take()
+            .ok_or_else(|| AppError::NotConfigured("no capture session is running".into()))?;
+        session.stop()
+    }
+
+    /// Live capture state for the Home panel.
+    pub fn capture_status(&self) -> crate::capture::CaptureStatus {
+        let guard = self.capture.lock().unwrap();
+        match guard.as_ref() {
+            Some(session) => crate::capture::CaptureStatus {
+                available: crate::capture::available(),
+                running: session.is_recording(),
+                elapsed_ms: session.elapsed_ms(),
+                dir: session.dir().display().to_string(),
+            },
+            None => crate::capture::CaptureStatus::idle(),
+        }
     }
 
     /// Resolve the on-disk path of the configured vision detector model.
@@ -857,6 +914,27 @@ impl AppState {
     /// Set the browser-agent stop flag. The running loop halts between steps.
     pub fn stop_agent_run(&self) {
         self.agent.stop();
+    }
+}
+
+/// Folder-safe slug for a capture session name (Proposal 175).
+fn capture_slug(raw: &str) -> String {
+    let slug: String = raw
+        .trim()
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let slug = slug.trim_matches('-').to_string();
+    if slug.is_empty() {
+        format!("capture-{}", chrono::Local::now().format("%Y%m%d-%H%M%S"))
+    } else {
+        slug
     }
 }
 

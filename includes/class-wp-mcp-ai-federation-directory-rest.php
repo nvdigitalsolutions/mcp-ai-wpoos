@@ -140,7 +140,9 @@ class WP_MCP_AI_Federation_Directory_REST {
 					),
 					'max_price'      => array(
 						'type'              => 'number',
-						'sanitize_callback' => 'floatval',
+						'sanitize_callback' => static function ( $value ) {
+							return (float) $value;
+						},
 					),
 					'limit'          => array(
 						'default'           => 10,

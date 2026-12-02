@@ -19,6 +19,7 @@ including the durable status row the host can inspect after the request ends.
 | Symbol | Responsibility |
 |---|---|
 | `NvoosToolJob` | Carries a stable job ID, a handler class name, and a serialized payload; resolves the handler from the container and records lifecycle status |
+| `TrainMlModelJob` | Carries a serialized `TrainingRequest` and runs `MlService::train()` on the worker; one attempt to avoid duplicate models |
 
 ## Inputs / Outputs / Neighbors
 

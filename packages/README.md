@@ -8,57 +8,90 @@ All packages are **ES modules** with full TypeScript definitions. See each packa
 
 ---
 
+## Licence
+
+Every package in this directory is **MIT**, resolved from `.github/docs-scopes.json` (scope `ts:packages`). MIT is deliberate: these packages are consumed by GPL *and* proprietary products, and a permissive licence is the only one both can absorb.
+
+**One exception — `nvoos-mcp-bridge` is GPL-3.0-or-later, and must stay that way.** Its `bin/` is byte-synced from the plugin's `bin/mcp-bridge.js` by `sync-from-bin.js`; that source is GPL-3.0-or-later, so the copy inherits it. Relicensing the package alone would be a licence violation, not a tidy-up. Scope `ts:packages-mcp-bridge` records the exception, and `bin/check-license-boundary.sh` asserts it *positively*, so a well-meant "consistency" fix fails the build instead of shipping.
+
+Enforced by:
+
+| Gate | Command | Catches |
+|---|---|---|
+| Tree directionality | `bash bin/check-license-boundary.sh` | GPL or proprietary headers inside `packages/`; the bridge losing its GPL header |
+| Metadata parity | `php bin/check-npm-parity.php` | `license` disagreeing with the manifest; `server.json` disagreeing with `package.json` |
+
+---
+
 ## 📦 Packages
 
 ### Tier 1 — Core Utilities (Initial Set)
 
-| Package | Description | Dependencies |
-|---------|-------------|--------------|
-| [`nvoos-storage`](./nvoos-storage/) | Async JSON via Web Worker | Zero |
-| [`nvoos-markdown`](./nvoos-markdown/) | XSS-safe markdown renderer | marked, dompurify |
-| [`nvoos-events`](./nvoos-events/) | SSE client + job event bus | @microsoft/fetch-event-source |
+| Package | Description | Dependencies | Licence |
+|---------|-------------|--------------|---------|
+| [`nvoos-storage`](./nvoos-storage/) | Async JSON via Web Worker | Zero | MIT |
+| [`nvoos-markdown`](./nvoos-markdown/) | XSS-safe markdown renderer | marked, dompurify | MIT |
+| [`nvoos-events`](./nvoos-events/) | SSE client + job event bus | @microsoft/fetch-event-source | MIT |
 
 ### Tier 2 — Extended Utilities
 
-| Package | Description | Dependencies |
-|---------|-------------|--------------|
-| [`nvoos-http-client`](./nvoos-http-client/) | HTTP client with retry/backoff | ky |
-| [`nvoos-clipboard`](./nvoos-clipboard/) | Clipboard copy with fallback | Zero |
-| [`nvoos-offline-sync`](./nvoos-offline-sync/) | IndexedDB offline-first sync | Zero |
+| Package | Description | Dependencies | Licence |
+|---------|-------------|--------------|---------|
+| [`nvoos-http-client`](./nvoos-http-client/) | HTTP client with retry/backoff | ky | MIT |
+| [`nvoos-clipboard`](./nvoos-clipboard/) | Clipboard copy with fallback | Zero | MIT |
+| [`nvoos-offline-sync`](./nvoos-offline-sync/) | IndexedDB offline-first sync | Zero | MIT |
 
 ### Tier 3 — Chat UI Utilities
 
-| Package | Description | Dependencies |
-|---------|-------------|--------------|
-| [`nvoos-slash-commands`](./nvoos-slash-commands/) | Slash command system with fuzzy-search autocomplete | Zero |
-| [`nvoos-audio`](./nvoos-audio/) | TTS, STT, translation, and voice chat with VAD | Zero |
-| [`nvoos-dom-batcher`](./nvoos-dom-batcher/) | RAF DOM batcher, scroll batcher, and UI utilities | Zero |
+| Package | Description | Dependencies | Licence |
+|---------|-------------|--------------|---------|
+| [`nvoos-slash-commands`](./nvoos-slash-commands/) | Slash command system with fuzzy-search autocomplete | Zero | MIT |
+| [`nvoos-audio`](./nvoos-audio/) | TTS, STT, translation, and voice chat with VAD | Zero | MIT |
+| [`nvoos-dom-batcher`](./nvoos-dom-batcher/) | RAF DOM batcher, scroll batcher, and UI utilities | Zero | MIT |
 
 ### Tier 4 — Browser AI Runtime Utilities
 
-| Package | Description | Dependencies |
-|---------|-------------|--------------|
-| [`nvoos-llm-worker`](./nvoos-llm-worker/) | Web Worker manager for non-blocking LLM operations | Zero |
-| [`nvoos-model-loader`](./nvoos-model-loader/) | Progressive 4-stage AI model loading UI | Zero |
-| [`nvoos-transformers-client`](./nvoos-transformers-client/) | HuggingFace Transformers.js task wrapper (summarize, sentiment, NER, translate, QA, embed) | @huggingface/transformers (optional peer) |
+| Package | Description | Dependencies | Licence |
+|---------|-------------|--------------|---------|
+| [`nvoos-llm-worker`](./nvoos-llm-worker/) | Web Worker manager for non-blocking LLM operations | Zero | MIT |
+| [`nvoos-model-loader`](./nvoos-model-loader/) | Progressive 4-stage AI model loading UI | Zero | MIT |
+| [`nvoos-transformers-client`](./nvoos-transformers-client/) | HuggingFace Transformers.js task wrapper (summarize, sentiment, NER, translate, QA, embed) | @huggingface/transformers (optional peer) | MIT |
 
 ### Tier 5 — Chat Service Utilities
 
-| Package | Description | Dependencies |
-|---------|-------------|--------------|
-| [`nvoos-client-tools`](./nvoos-client-tools/) | Browser-native AI tool registry (summarize, sentiment, translate, embed, image, audio) | @huggingface/transformers (optional peer) |
-| [`nvoos-chat-memory`](./nvoos-chat-memory/) | Promise-based REST client for an AI chat memory bridge (wake-up, recall, store, audit, preferences) | Zero |
+| Package | Description | Dependencies | Licence |
+|---------|-------------|--------------|---------|
+| [`nvoos-client-tools`](./nvoos-client-tools/) | Browser-native AI tool registry (summarize, sentiment, translate, embed, image, audio) | @huggingface/transformers (optional peer) | MIT |
+| [`nvoos-chat-memory`](./nvoos-chat-memory/) | Promise-based REST client for an AI chat memory bridge (wake-up, recall, store, audit, preferences) | Zero | MIT |
 
 ### Tier 6 — TypeScript-Native SDK (New)
 
-| Package | Description | Dependencies |
-|---------|-------------|--------------|
-| [`nvoos-types`](./nvoos-types/) | Canonical TypeScript type definitions (AI providers, chat, tools, SSE, attachments, history, memory, agents) | Zero (pure types) |
-| [`nvoos-api`](./nvoos-api/) | Typed REST API client — endpoint builders, payload constructors, auth headers, typed fetch helpers | Zero |
-| [`nvoos-sse-client`](./nvoos-sse-client/) | TypeScript-native SSE connection manager with lifecycle tracking, per-connection status, and auto-cleanup | @microsoft/fetch-event-source (peer) |
-| [`nvoos-attachments`](./nvoos-attachments/) | File attachment helpers: type detection, validation, normalisation, segment builders | Zero |
-| [`nvoos-cron-status`](./nvoos-cron-status/) | SSE-first cron/job status monitor with REST polling fallback | nvoos-events (optional peer) |
-| [`nvoos-transcription`](./nvoos-transcription/) | MediaRecorder-based audio recording + tool-call transcription pipeline | Zero |
+| Package | Description | Dependencies | Licence |
+|---------|-------------|--------------|---------|
+| [`nvoos-types`](./nvoos-types/) | Canonical TypeScript type definitions (AI providers, chat, tools, SSE, attachments, history, memory, agents) | Zero (pure types) | MIT |
+| [`nvoos-api`](./nvoos-api/) | Typed REST API client — endpoint builders, payload constructors, auth headers, typed fetch helpers | Zero | MIT |
+| [`nvoos-sse-client`](./nvoos-sse-client/) | TypeScript-native SSE connection manager with lifecycle tracking, per-connection status, and auto-cleanup | @microsoft/fetch-event-source (peer) | MIT |
+| [`nvoos-attachments`](./nvoos-attachments/) | File attachment helpers: type detection, validation, normalisation, segment builders | Zero | MIT |
+| [`nvoos-cron-status`](./nvoos-cron-status/) | SSE-first cron/job status monitor with REST polling fallback | nvoos-events (optional peer) | MIT |
+| [`nvoos-transcription`](./nvoos-transcription/) | MediaRecorder-based audio recording + tool-call transcription pipeline | Zero | MIT |
+| [`nvoos-mcp-client`](./nvoos-mcp-client/) | MCP Streamable HTTP client for the 2026-07-28 dialect — SEP-2243 headers, `_meta` envelope, MRTR, typed errors | Zero | MIT |
+| [`nvoos-tool-types`](./nvoos-tool-types/) | Generate TypeScript types and optional Zod schemas from an MCP `tools/list` payload | Zero | MIT |
+| [`nvoos-mcp-client-py`](./nvoos-mcp-client-py/) | Python port of `nvoos-mcp-client`, re-derived from the shared `conformance/wire.json` vectors rather than translated. PyPI: `nvoos-mcp-client` | Zero (stdlib only) | MIT |
+
+### Tier 7 — MCP Distribution
+
+| Package | Description | Dependencies | Licence |
+|---------|-------------|--------------|---------|
+| [`nvoos-mcp-bridge`](./nvoos-mcp-bridge/) | Zero-dependency stdio↔HTTP MCP relay for editors and desktop clients; listed in the official MCP Registry. **GPL-3.0-or-later** — see [Licence](#licence) | Zero | GPL-3.0-or-later |
+
+Every package above is **MIT** except `nvoos-mcp-bridge`. That exception is a derivation,
+not a preference: its `bin/` is byte-synced from the plugin's `bin/mcp-bridge.js` (`ts:bin`,
+GPL-3.0-or-later) by `sync-from-bin.js`, so the copy inherits GPL.
+`bin/check-license-boundary.sh` asserts it *positively*, so a well-meant "consistency" fix to
+MIT fails the build. The full doctrine — three tiers, plus the eight-artefact checklist for a
+real relicence — is in
+[docs/developer/licence-transitions.md](../docs/developer/licence-transitions.md) and
+[Proposal 174 §1](../docs/project/proposals/174-polyglot-boundary-and-cross-language-sdk-implementation-plan.md).
 
 ---
 

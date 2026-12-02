@@ -1,5 +1,7 @@
 # NV oOS MCP Registry & Directory Publishing — Comprehensive Implementation Plan
 
+**Related (174):** [174-polyglot-boundary-and-cross-language-sdk-proposal.md](./174-polyglot-boundary-and-cross-language-sdk-proposal.md) — registry publishing is the distribution step the boundary's package tiers depend on.
+
 **Date:** 2026-10-08
 **Status:** ⏳ ACTIVE — Phases 1–2 executed and the **bridge registry entry published 2026-10-08** (`io.github.nvdigitalsolutions/nvoos-mcp-bridge@0.1.0-alpha.4`, status `active`, `isLatest`); gateway publish + Phases 4–6 gated on D3–D6
 **Estimated Effort:** 10–14 hours core + 3 h optional (Phases 0–6)

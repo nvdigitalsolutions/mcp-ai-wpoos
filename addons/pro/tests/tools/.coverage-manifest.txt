@@ -193,6 +193,7 @@ wp-mcp-ai-pro-tool-get-drive-file
 wp-mcp-ai-pro-tool-get-facebook-instagram-insights
 wp-mcp-ai-pro-tool-get-gmail-message
 wp-mcp-ai-pro-tool-get-gmail-thread
+wp-mcp-ai-pro-tool-get-gmail-threads
 wp-mcp-ai-pro-tool-get-google-analytics-report
 wp-mcp-ai-pro-tool-get-google-business-insights
 wp-mcp-ai-pro-tool-get-google-chat-messages
@@ -1174,6 +1175,11 @@ wp-mcp-ai-tool-merge-pdfs
 wp-mcp-ai-tool-merge-support-tickets
 wp-mcp-ai-tool-merge-videos
 wp-mcp-ai-tool-mix-transition-planner
+wp-mcp-ai-tool-ml-evaluate
+wp-mcp-ai-tool-ml-job-status
+wp-mcp-ai-tool-ml-list-models
+wp-mcp-ai-tool-ml-predict
+wp-mcp-ai-tool-ml-train
 wp-mcp-ai-tool-moderate-comments
 wp-mcp-ai-tool-monitor-mentions-replies
 wp-mcp-ai-tool-mortgage-calculator

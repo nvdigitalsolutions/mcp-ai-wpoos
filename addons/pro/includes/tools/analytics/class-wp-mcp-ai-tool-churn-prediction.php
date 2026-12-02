@@ -33,6 +33,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WP_MCP_AI_Tool_Churn_Prediction implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Tool_Capability_Flags_Interface, WP_MCP_AI_Tool_Usage_Guidance_Interface {
 
 	/**
+	 * Source of the last probability run.
+	 *
+	 * @var string
+	 */
+	private $model_source = 'scorecard';
+
+	/**
 	 * Check if this tool is available.
 	 *
 	 * @since 1.1.0
@@ -235,14 +242,20 @@ class WP_MCP_AI_Tool_Churn_Prediction implements WP_MCP_AI_Tool_Interface, WP_MC
 
 		// Calculate churn risk for each customer.
 		$at_risk_customers = array();
+		$probabilities     = $this->predict_churn_probabilities( $customers, $lookback_days );
 
 		foreach ( $customers as $customer ) {
 			$risk_score = $this->calculate_churn_risk( $customer, $lookback_days );
 
 			if ( $risk_score >= $min_risk_score ) {
-				$customer['churn_risk_score'] = $risk_score;
-				$customer['risk_level']       = $this->get_risk_level( $risk_score );
-				$customer['risk_factors']     = $this->identify_risk_factors( $customer, $lookback_days );
+				$user_id = (string) $customer['user_id'];
+				$customer['churn_risk_score']  = $risk_score;
+				$customer['churn_probability'] = isset( $probabilities[ $user_id ] )
+					? round( (float) $probabilities[ $user_id ], 4 )
+					: round( $this->scorecard_probability( $risk_score ), 4 );
+				$customer['model_source']      = isset( $probabilities[ $user_id ] ) ? 'stored_model' : 'scorecard';
+				$customer['risk_level']        = $this->get_risk_level( $risk_score );
+				$customer['risk_factors']      = $this->identify_risk_factors( $customer, $lookback_days );
 
 				if ( $include_recommendations ) {
 					$customer['recommendations'] = $this->generate_recommendations( $customer );
@@ -260,6 +273,7 @@ class WP_MCP_AI_Tool_Churn_Prediction implements WP_MCP_AI_Tool_Interface, WP_MC
 
 		// Calculate summary statistics.
 		$summary = $this->calculate_summary( $at_risk_customers, count( $customers ) );
+		$summary['model_source'] = $this->model_source;
 
 		return array(
 			'success'           => true,
@@ -278,6 +292,130 @@ class WP_MCP_AI_Tool_Churn_Prediction implements WP_MCP_AI_Tool_Interface, WP_MC
 				count( $customers )
 			),
 		);
+	}
+
+	/**
+	 * Predict churn probabilities with a stored model when available.
+	 *
+	 * The model is opt-in: a site must train `churn-model` explicitly. When
+	 * it is absent or unusable, the scorecard probability is used instead.
+	 *
+	 * @param array $customers     Customer rows.
+	 * @param int   $lookback_days Lookback window.
+	 * @return array User ID => positive probability.
+	 */
+	private function predict_churn_probabilities( $customers, $lookback_days ) {
+		$this->model_source = 'scorecard';
+
+		if ( empty( $customers )
+			|| ! class_exists( '\\Nvoos\\Core\\Infrastructure\\Ml\\EstimatorFactory' )
+			|| ! class_exists( '\\Nvoos\\WordPress\\Adapter\\MlModelStore' ) ) {
+			return array();
+		}
+
+		try {
+			$store    = new \Nvoos\WordPress\Adapter\MlModelStore();
+			$model_id = $store->resolveAlias( 'churn-model' );
+			if ( null === $model_id ) {
+				return array();
+			}
+
+			$artifact = $store->load( $model_id );
+			if ( null === $artifact ) {
+				return array();
+			}
+
+			$estimator = \Nvoos\Core\Infrastructure\Ml\EstimatorFactory::import( $artifact->algorithm(), $artifact->payload() );
+			if ( ! $estimator instanceof \Nvoos\Core\Domain\Contract\ClassifierInterface ) {
+				return array();
+			}
+
+			$rows     = array();
+			$user_ids = array();
+			foreach ( $customers as $customer ) {
+				$rows[]     = $this->churn_features( $customer, $lookback_days );
+				$user_ids[] = (string) $customer['user_id'];
+			}
+
+			$probabilities = $estimator->predictProba( $rows );
+			$result        = array();
+			foreach ( $user_ids as $index => $user_id ) {
+				$result[ $user_id ] = $this->positive_probability( $probabilities[ $index ] ?? array() );
+			}
+
+			$this->model_source = 'stored_model';
+
+			return $result;
+		} catch ( \Throwable $exception ) {
+			$this->model_source = 'scorecard';
+
+			return array();
+		}
+	}
+
+	/**
+	 * Fixed feature vector for the churn model.
+	 *
+	 * @param array $customer      Customer row.
+	 * @param int   $lookback_days Lookback window.
+	 * @return array<string,float>
+	 */
+	private function churn_features( $customer, $lookback_days ) {
+		unset( $lookback_days );
+
+		$now       = time();
+		$last      = (int) strtotime( (string) $customer['last_order_date'] );
+		$first     = (int) strtotime( (string) $customer['first_order_date'] );
+		$frequency = max( 1, (int) $customer['total_orders'] );
+		$monetary  = (float) $customer['total_spent'];
+
+		return array(
+			'recency_days'    => max( 0.0, ( $now - $last ) / DAY_IN_SECONDS ),
+			'frequency'       => (float) $frequency,
+			'monetary'        => $monetary,
+			'avg_order_value' => $monetary / $frequency,
+			'recent_orders'   => (float) (int) $customer['recent_orders'],
+			'lifetime_days'   => max( 1.0, ( $now - $first ) / DAY_IN_SECONDS ),
+		);
+	}
+
+	/**
+	 * Positive-class probability from a probability row.
+	 *
+	 * @param array $row Probability row.
+	 * @return float
+	 */
+	private function positive_probability( $row ) {
+		if ( isset( $row['1'] ) ) {
+			return (float) $row['1'];
+		}
+		if ( isset( $row[1] ) ) {
+			return (float) $row[1];
+		}
+		if ( count( $row ) === 2 ) {
+			$values = array_values( $row );
+
+			return (float) $values[1];
+		}
+
+		return 0.5;
+	}
+
+	/**
+	 * Calibrate the ordinal scorecard into an approximate probability.
+	 *
+	 * @param int $score Risk score.
+	 * @return float
+	 */
+	private function scorecard_probability( $score ) {
+		$z = ( (float) $score - 50.0 ) / 10.0;
+		if ( $z >= 0.0 ) {
+			return 1.0 / ( 1.0 + exp( -$z ) );
+		}
+
+		$exp = exp( $z );
+
+		return $exp / ( 1.0 + $exp );
 	}
 
 	/**

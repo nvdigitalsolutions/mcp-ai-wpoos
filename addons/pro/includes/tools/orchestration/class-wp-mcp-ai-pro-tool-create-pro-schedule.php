@@ -101,18 +101,25 @@ class WP_MCP_AI_Pro_Tool_Create_Pro_Schedule implements WP_MCP_AI_Tool_Interface
 					'type'        => 'object',
 					'description' => __( 'Configuration for "assistant_run" type.', 'mcp-ai-wpoos-pro' ),
 					'properties'  => array(
-						'assistant_id' => array(
+						'assistant_id'           => array(
 							'type'        => 'integer',
 							'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 							'description' => __( 'Post ID of the NV oOS assistant to run.', 'mcp-ai-wpoos-pro' ),
 						),
-						'message'      => array(
+						'message'                => array(
 							'type'        => 'string',
 							'description' => __( 'Message to send to the assistant.', 'mcp-ai-wpoos-pro' ),
 						),
-						'context'      => array(
+						'context'                => array(
 							'type'        => 'object',
 							'description' => __( 'Optional extra context passed to the assistant run action.', 'mcp-ai-wpoos-pro' ),
+						),
+						'max_agentic_iterations' => array(
+							'type'        => 'integer',
+							'description' => __( 'Optional cap on agentic tool-call iterations for this run (0 = use the assistant/admin default, typically 10). Raise it for multi-step email triage; lower it to bound run time.', 'mcp-ai-wpoos-pro' ),
+							'minimum'     => 0,
+							'maximum'     => 50,
+							'default'     => 0,
 						),
 					),
 				),
@@ -219,7 +226,7 @@ class WP_MCP_AI_Pro_Tool_Create_Pro_Schedule implements WP_MCP_AI_Tool_Interface
 				),
 				'timeout'                    => array(
 					'type'        => 'integer',
-					'description' => __( 'Maximum execution time in seconds. Runs exceeding this are marked as failed. 0 = no limit. Defaults to 0.', 'mcp-ai-wpoos-pro' ),
+					'description' => __( 'Maximum execution time in seconds. Runs exceeding this are marked as failed. 0 = use the default: 900 seconds for assistant_run schedules, otherwise no limit.', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => 0,
 					'default'     => 0,
 				),
