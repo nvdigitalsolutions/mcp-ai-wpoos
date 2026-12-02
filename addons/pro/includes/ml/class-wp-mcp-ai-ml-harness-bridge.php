@@ -44,6 +44,13 @@ class WP_MCP_AI_ML_Harness_Bridge {
 	private static $model = null;
 
 	/**
+	 * Cached admission result.
+	 *
+	 * @var bool|null
+	 */
+	private static $admitted = null;
+
+	/**
 	 * Whether the model lookup has run.
 	 *
 	 * @var bool
@@ -83,8 +90,12 @@ class WP_MCP_AI_ML_Harness_Bridge {
 			return $score;
 		}
 
+		if ( self::requires_admission() && ! self::admitted() ) {
+			return $score;
+		}
+
 		try {
-			$features      = self::features( $score, $tool, (string) $task_class, $attention );
+			$features      = self::features_for_tool( $score, $tool, (string) $task_class, $attention );
 			$probabilities = $model->predictProba( array( $features ) );
 			$row           = isset( $probabilities[0] ) && is_array( $probabilities[0] ) ? $probabilities[0] : array();
 			$positive      = self::positive_probability( $row );
@@ -128,12 +139,89 @@ class WP_MCP_AI_ML_Harness_Bridge {
 			return $result;
 		}
 
-		if ( class_exists( 'Nvoos\\WordPress\\Adapter\\MlModelStore' ) ) {
-			$store = new \Nvoos\WordPress\Adapter\MlModelStore();
-			$store->promote( (string) $result['model']['id'], self::MODEL_ALIAS );
+		if ( ! class_exists( 'WP_MCP_AI_ML_Promotion_Gate' ) ) {
+			$gate_file = defined( 'WP_MCP_AI_PRO_PATH' )
+				? WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-promotion-gate.php'
+				: __DIR__ . '/class-wp-mcp-ai-ml-promotion-gate.php';
+
+			if ( file_exists( $gate_file ) ) {
+				require_once $gate_file;
+			}
 		}
 
+		if ( ! class_exists( 'WP_MCP_AI_ML_Promotion_Gate' ) ) {
+			return new WP_Error( 'wp_mcp_ai_ml_promotion_unavailable', __( 'The ML promotion gate is not available.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		$promotion = WP_MCP_AI_ML_Promotion_Gate::promote(
+			(string) $result['model']['id'],
+			self::MODEL_ALIAS,
+			array(
+				'metric'   => 'accuracy',
+				'min_gain' => (float) apply_filters( 'wp_mcp_ai_ml_tool_scorer_min_gain', 0.0 ),
+				'actor_id' => get_current_user_id(),
+				'system'   => 0 === get_current_user_id(),
+				'reason'   => 'tool_scorer_training',
+			)
+		);
+
+		if ( is_wp_error( $promotion ) ) {
+			return $promotion;
+		}
+
+		$result['promotion'] = $promotion;
+
 		return $result;
+	}
+
+	/**
+	 * Whether the learned scorer must have passed the promotion gate.
+	 *
+	 * @return bool
+	 */
+	private static function requires_admission() {
+		return (bool) apply_filters( 'wp_mcp_ai_ml_tool_scorer_require_admission', true );
+	}
+
+	/**
+	 * Whether the active scorer alias holds an admitted model.
+	 *
+	 * @return bool
+	 */
+	private static function admitted() {
+		if ( null !== self::$admitted ) {
+			return self::$admitted;
+		}
+
+		self::$admitted = false;
+
+		if ( ! class_exists( 'WP_MCP_AI_ML_Promotion_Gate' ) ) {
+			$gate_file = defined( 'WP_MCP_AI_PRO_PATH' )
+				? WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-promotion-gate.php'
+				: __DIR__ . '/class-wp-mcp-ai-ml-promotion-gate.php';
+
+			if ( file_exists( $gate_file ) ) {
+				require_once $gate_file;
+			}
+		}
+
+		if ( ! class_exists( 'WP_MCP_AI_ML_Promotion_Gate' ) || ! class_exists( 'Nvoos\\WordPress\\Adapter\\MlModelStore' ) ) {
+			return false;
+		}
+
+		try {
+			$model_id = ( new \Nvoos\WordPress\Adapter\MlModelStore() )->resolveAlias( self::MODEL_ALIAS );
+		} catch ( Throwable $exception ) {
+			return false;
+		}
+
+		if ( null === $model_id ) {
+			return false;
+		}
+
+		self::$admitted = WP_MCP_AI_ML_Promotion_Gate::is_approved( self::MODEL_ALIAS, $model_id );
+
+		return self::$admitted;
 	}
 
 	/**
@@ -203,7 +291,7 @@ class WP_MCP_AI_ML_Harness_Bridge {
 	 * @param float|null $attention  Attention score.
 	 * @return array<string,float>
 	 */
-	private static function features( $base_score, $tool, $task_class, $attention ) {
+	public static function features_for_tool( $base_score, $tool, $task_class, $attention ) {
 		$definition = method_exists( $tool, 'get_definition' ) ? $tool->get_definition() : array();
 		$flags      = method_exists( $tool, 'get_capability_flags' ) ? $tool->get_capability_flags() : array();
 		$risk       = isset( $definition['risk_level'] ) ? (string) $definition['risk_level'] : 'info';
