@@ -24,6 +24,8 @@ Concrete implementations of the domain interfaces from `nvoos/core`, backed by L
 | `QueueClient` | `QueueClientInterface` | `Queue` facade (Redis, SQS, database, sync) |
 | `AuthProvider` | `AuthProviderInterface` | `Auth` facade, Sanctum tokens, Gates |
 | `ContentStore` | `ContentStoreInterface` | Eloquent models, query builder, pagination |
+| `EloquentMlModelStore` | `ModelStoreInterface`, `ModelAliasResolverInterface` | `nvoos_ml_models` + `nvoos_ml_aliases`, tenant-scoped |
+| `MlTenantContext` | internal | Current tenant id from `oos.ml.tenant_id` |
 
 ## Inputs / Outputs / Neighbors
 

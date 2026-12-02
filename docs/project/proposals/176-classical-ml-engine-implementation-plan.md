@@ -1043,6 +1043,7 @@ These supplement the gap-analysis research file with plan-specific sources.
 - New ML tests: 75 tests / 314 assertions (service, value objects, calibrators, drift, leakage, explainer).
 - WordPress profile: payload spill table, request-scoped artifact cache, metric sink, async job dispatcher, `ml_job_status`, read-only order/inventory/metric training-data providers, and the read-only ML Models admin screen implemented; adapter and Pro tests added (`addons/pro/tests/test-ml-tools.php`).
 - Remaining WordPress-profile work: a CRM training-data provider once the customer/deal join key is standardised.
+- Laravel profile (E10): `nvoos_ml_models` + `nvoos_ml_aliases` migrations, tenant-scoped `EloquentMlModelStore`, `TrainMlModelJob`, `MlModelPolicy`, and four Artisan commands, bound in `NvoosServiceProvider`. `lib/laravel-adapter` suite: 794 tests / 4,098 assertions.
 - Pro ML files: WPCS clean; adapter PSR-12 clean.
 - Harness smoke: cold-start and regression paths verified against the real run store and detector.
 - Migration smoke: engine-backed forecast metrics, segmentation diagnostics, and scorecard monotonicity verified.

@@ -1277,4 +1277,15 @@ return array(
 		),
 	),
 
+	/*
+	 * ML storage and orchestration (Proposal 176 E10).
+	 *
+	 * `tenant_id` scopes every model and alias query. The default 0 is correct
+	 * for single-tenant installs and keeps the unique alias constraint
+	 * meaningful without a nullable tenant column.
+	 */
+	'ml'            => array(
+		'tenant_id' => (int) env( 'NVOOS_ML_TENANT_ID', 0 ),
+	),
+
 );
