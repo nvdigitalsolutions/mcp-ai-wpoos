@@ -1,22 +1,18 @@
 <?php
 /**
- * Adapts a static Pro place provider to the Nvoos\Core provider contract.
+ * Adapts the WordPress partner settings to the Nvoos\Core link providers.
  *
- * The three partner classes (`WP_MCP_AI_Place_Provider_Tripadvisor`,
- * `…_Booking`, `…_Ubereats`) are stateless WordPress classes: they read
- * `_place_*` meta and write identifiers straight to the post. The domain
- * contract is stricter — a provider builds links from the entity it is given
- * and returns a *copy* carrying new identifiers, and it never persists and
- * never fetches licensed content.
+ * The partner rules — which URL carries which affiliate parameter, when a
+ * Tripadvisor link may appear, how a store id becomes a deep link — now live
+ * once, in `lib/core` (MIT), as three `PlaceProviderInterface`
+ * implementations. This class is the WordPress half: it reads the toolkit
+ * option, builds the core config once, and exposes the provider under the
+ * contract the application service expects.
  *
- * This delegator is the bridge. It reuses the partner classes' parsers and
- * URL builders, so there is one implementation of each partner's rules, and it
- * keeps every write out of the provider path: the store persists, not the
- * provider.
- *
- * `sync()` follows the contract literally — a dry run returns the place
- * unchanged (after validating the value, which still throws on garbage), and a
- * real sync returns an enriched copy that the caller may save.
+ * The static `WP_MCP_AI_Place_Provider_*` classes remain the HTTP and
+ * persistence layer (Content API calls, Demand API hand-off, meta writes). They
+ * are not used for link building any more, so a rule cannot drift between the
+ * two paths.
  *
  * @package WP_MCP_AI
  * @author    NV Digital Solutions
@@ -36,21 +32,29 @@ if ( ! interface_exists( 'Nvoos\\Core\\Domain\\Contract\\PlaceProviderInterface'
 
 use Nvoos\Core\Domain\Contract\PlaceProviderInterface;
 use Nvoos\Core\Domain\Entity\Place;
-use Nvoos\Core\Domain\ValueObject\PlaceLink;
-use Nvoos\Core\Domain\ValueObject\PlaceLinkKind;
-use Nvoos\Core\Domain\ValueObject\PlaceSocials;
+use Nvoos\Core\Domain\ValueObject\PlaceProviderConfig;
+use Nvoos\Core\Infrastructure\Place\BookingLinkProvider;
+use Nvoos\Core\Infrastructure\Place\TripadvisorLinkProvider;
+use Nvoos\Core\Infrastructure\Place\UberEatsLinkProvider;
 
 /**
- * Domain-contract view over a partner provider class.
+ * Domain-contract view over the toolkit's partner settings.
  */
 final class WP_MCP_AI_Places_Provider_Delegator implements PlaceProviderInterface {
 
 	/**
-	 * Partner provider class name.
+	 * Partner provider class name (kept for id lookup and diagnostics).
 	 *
 	 * @var string
 	 */
 	private $provider_class;
+
+	/**
+	 * The core provider, built on first use.
+	 *
+	 * @var PlaceProviderInterface|null
+	 */
+	private $provider = null;
 
 	/**
 	 * Wrap a partner provider class.
@@ -67,16 +71,27 @@ final class WP_MCP_AI_Places_Provider_Delegator implements PlaceProviderInterfac
 	 * @return string
 	 */
 	public function id(): string {
-		return (string) call_user_func( array( $this->provider_class, 'id' ) );
+		return $this->provider()->id();
 	}
 
 	/**
-	 * Human label.
+	 * Human label, translated in the WordPress context.
+	 *
+	 * The three labels are literal arguments so the string extractor still
+	 * finds them; the core provider's own label is the untranslated default.
 	 *
 	 * @return string
 	 */
 	public function label(): string {
-		return (string) call_user_func( array( $this->provider_class, 'label' ) );
+		$labels = array(
+			TripadvisorLinkProvider::ID => __( 'Tripadvisor', 'mcp-ai-wpoos-pro' ),
+			BookingLinkProvider::ID     => __( 'Booking.com', 'mcp-ai-wpoos-pro' ),
+			UberEatsLinkProvider::ID    => __( 'Uber Eats', 'mcp-ai-wpoos-pro' ),
+		);
+
+		$id = $this->id();
+
+		return isset( $labels[ $id ] ) ? $labels[ $id ] : $this->provider()->label();
 	}
 
 	/**
@@ -85,63 +100,17 @@ final class WP_MCP_AI_Places_Provider_Delegator implements PlaceProviderInterfac
 	 * @return bool
 	 */
 	public function isConfigured(): bool {
-		return (bool) call_user_func( array( $this->provider_class, 'is_configured' ) );
+		return $this->provider()->isConfigured();
 	}
 
 	/**
-	 * Outbound links built from the identifiers stored on the entity.
-	 *
-	 * The partner class reads storage by id, so an unsaved place has nothing to
-	 * link to and correctly yields no links. No network I/O happens here.
+	 * Outbound links for a place, from stored identifiers only.
 	 *
 	 * @param Place $place Place.
-	 * @return list<PlaceLink>
+	 * @return list<\Nvoos\Core\Domain\ValueObject\PlaceLink>
 	 */
 	public function links( Place $place ): array {
-		if ( null === $place->id || ! is_callable( array( $this->provider_class, 'links' ) ) ) {
-			return array();
-		}
-
-		$descriptors = call_user_func( array( $this->provider_class, 'links' ), $place->id );
-
-		if ( ! is_array( $descriptors ) ) {
-			return array();
-		}
-
-		$links = array();
-
-		foreach ( $descriptors as $descriptor ) {
-			if ( ! is_array( $descriptor ) || empty( $descriptor['url'] ) ) {
-				continue;
-			}
-
-			$kind = PlaceLinkKind::tryFrom( (string) ( $descriptor['kind'] ?? '' ) );
-
-			if ( null === $kind ) {
-				continue;
-			}
-
-			$rel         = isset( $descriptor['rel'] ) ? (string) $descriptor['rel'] : '';
-			$disclosure  = isset( $descriptor['disclosure'] ) ? (string) $descriptor['disclosure'] : '';
-			$attribution = isset( $descriptor['attribution'] ) ? (string) $descriptor['attribution'] : '';
-
-			try {
-				$links[] = new PlaceLink(
-					(string) ( $descriptor['provider'] ?? $this->id() ),
-					(string) ( $descriptor['label'] ?? $this->label() ),
-					(string) $descriptor['url'],
-					$kind,
-					'' !== $rel ? $rel : 'noopener',
-					'' !== $disclosure ? $disclosure : null,
-					'' !== $attribution ? $attribution : null
-				);
-			} catch ( \InvalidArgumentException $exception ) {
-				// A malformed descriptor must not break a card grid.
-				continue;
-			}
-		}
-
-		return $links;
+		return $this->provider()->links( $place );
 	}
 
 	/**
@@ -155,81 +124,42 @@ final class WP_MCP_AI_Places_Provider_Delegator implements PlaceProviderInterfac
 	 * @throws \InvalidArgumentException When the value cannot be parsed.
 	 */
 	public function sync( Place $place, string $value, bool $dry_run = false ): Place {
-		$value = trim( $value );
-
-		if ( '' === $value ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- A provider label and a literal, never echoed.
-			throw new \InvalidArgumentException( 'Provide a ' . $this->label() . ' URL or identifier.' );
-		}
-
-		$enriched = $this->enrich( $place, $value );
-
-		return $dry_run ? $place : $enriched;
+		return $this->provider()->sync( $place, $value, $dry_run );
 	}
 
 	/**
-	 * Build the enriched copy for this provider.
+	 * Resolve the core provider for this settings snapshot.
 	 *
-	 * @param Place  $place Place.
-	 * @param string $value Non-empty value.
-	 * @return Place
+	 * @return PlaceProviderInterface
 	 *
-	 * @throws \InvalidArgumentException When the value cannot be parsed.
+	 * @throws \InvalidArgumentException When the wrapped class is not a partner.
 	 */
-	private function enrich( Place $place, $value ) {
-		switch ( $this->id() ) {
-			case 'tripadvisor':
-				$location_id = (string) call_user_func( array( $this->provider_class, 'parse_location_id' ), $value );
-				$url         = (string) call_user_func( array( $this->provider_class, 'clean_url' ), $value );
+	private function provider(): PlaceProviderInterface {
+		if ( null !== $this->provider ) {
+			return $this->provider;
+		}
 
-				if ( '' === $location_id && '' === $url ) {
-					throw new \InvalidArgumentException( 'Provide a Tripadvisor URL or location id.' );
-				}
+		$config = PlaceProviderConfig::fromArray( WP_MCP_AI_Place_Provider::settings() );
+		$id     = (string) call_user_func( array( $this->provider_class, 'id' ) );
 
-				$enriched = $place->withProviderIds( '' !== $location_id ? $location_id : null );
+		switch ( $id ) {
+			case TripadvisorLinkProvider::ID:
+				$this->provider = new TripadvisorLinkProvider( $config );
+				break;
 
-				return '' !== $url ? $this->with_social( $enriched, 'tripadvisor', $url ) : $enriched;
+			case BookingLinkProvider::ID:
+				$this->provider = new BookingLinkProvider( $config );
+				break;
 
-			case 'booking':
-				$parsed = call_user_func( array( $this->provider_class, 'parse' ), $value );
-
-				if ( ! is_array( $parsed ) || ( empty( $parsed['url'] ) && empty( $parsed['hotel_id'] ) ) ) {
-					throw new \InvalidArgumentException( 'Provide a Booking.com property URL.' );
-				}
-
-				$enriched = $place->withProviderIds( null, ! empty( $parsed['hotel_id'] ) ? (string) $parsed['hotel_id'] : null );
-
-				return ! empty( $parsed['url'] ) ? $this->with_social( $enriched, 'booking', (string) $parsed['url'] ) : $enriched;
-
-			case 'ubereats':
-				$parsed = call_user_func( array( $this->provider_class, 'parse' ), $value );
-
-				if ( ! is_array( $parsed ) || ( empty( $parsed['url'] ) && empty( $parsed['store_id'] ) ) ) {
-					throw new \InvalidArgumentException( 'Provide an Uber Eats store URL or UUID.' );
-				}
-
-				$enriched = $place->withProviderIds( null, null, ! empty( $parsed['store_id'] ) ? (string) $parsed['store_id'] : null );
-
-				return ! empty( $parsed['url'] ) ? $this->with_social( $enriched, 'ubereats', (string) $parsed['url'] ) : $enriched;
+			case UberEatsLinkProvider::ID:
+				$this->provider = new UberEatsLinkProvider( $config );
+				break;
 
 			default:
-				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- A provider id from a fixed map, never echoed.
-				throw new \InvalidArgumentException( 'Unknown place provider: ' . $this->id() . '.' );
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- A class-derived id from a fixed map, never echoed.
+				throw new \InvalidArgumentException( 'Unknown place provider: ' . $id . '.' );
 		}
-	}
 
-	/**
-	 * Return a copy with one social/profile URL replaced.
-	 *
-	 * @param Place  $place Place.
-	 * @param string $key   Social key.
-	 * @param string $url   URL.
-	 * @return Place
-	 */
-	private function with_social( Place $place, $key, $url ) {
-		$socials         = $place->socials->toArray();
-		$socials[ $key ] = $url;
-
-		return $place->withSocials( PlaceSocials::fromArray( $socials ) );
+		return $this->provider;
 	}
 }
