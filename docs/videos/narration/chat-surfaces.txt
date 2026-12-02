@@ -1,0 +1,37 @@
+# Narration: Chat Surfaces
+# One line = one spoken segment. Blank lines and # comments are ignored.
+# Target: ~3 minutes 15 seconds (video 5 of 5)
+
+Welcome back to NV oOS.
+This video is about surfaces, the places where your users actually meet the assistant.
+You will see the same chat served three ways.
+Guests see it on a public page, members see it on a private page, and Elementor sites get it as a widget.
+Every surface starts with one shortcode.
+Create a new page in WordPress and place mcp_ai_chat in the content.
+That single shortcode renders the full chat interface.
+The message box, the send button, and the conversation area all come from it.
+To let visitors who are not signed in use the chat, add allow_guests equals true to the shortcode.
+With that attribute present, the page opens to anyone.
+The assistant answers without a WordPress login, and guests still reach the assistant you configured.
+They simply arrive without an account.
+This is the right choice for a public help page or a product question page.
+It also suits a landing page where you want zero friction.
+It is the wrong choice when the conversation can touch private data.
+Guest sessions are not tied to an account, so there is nothing to check against.
+For a members-only surface, leave the attribute off.
+The shortcode on its own asks the visitor to sign in before the chat becomes available.
+Signed-in users get the assistant with their own session.
+Visitors who are not logged in are prompted instead of chatting.
+Use this form on an intranet page, a customer portal, or any page that should stay behind the login.
+Both pages use the same chat component, so they look and behave the same way.
+The only difference is the attribute, and the attribute decides who gets in.
+If you build with Elementor, the plugin also exposes the chat as a widget.
+Open a page in the Elementor editor and search the widget panel for NV oOS.
+Drag the chat widget into your layout.
+You get the same conversation surface, positioned and styled by the page builder.
+The widget only appears when the plugin is active, so there is no separate add-on to install.
+Whichever surface you pick, publish the page and open it as a visitor would.
+Check that the chat renders where you placed it.
+Check that the right people can reach it.
+That is the whole idea.
+One shortcode, two access levels, and a widget when you want one.

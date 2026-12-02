@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 const { WPAdmin } = require('./video-helpers/wp-admin');
-const { VIDEO_CONFIG, PAUSE, resolveOutputDir } = require('./video-helpers/video-utils');
+const { VIDEO_CONFIG, PAUSE, resolveOutputDir, finalizeVideo } = require('./video-helpers/video-utils');
 
 // ── Configuration ─────────────────────────────────────────────
 
@@ -281,7 +281,7 @@ async function tryFill(page, selectors, text) {
 		console.error(`\n❌ Error during video capture: ${error.message}`);
 		console.error(error.stack);
 	} finally {
-		await context.close();
+		await finalizeVideo(page, context, OUT_DIR, VIDEO_FILE);
 		await browser.close();
 	}
 })();

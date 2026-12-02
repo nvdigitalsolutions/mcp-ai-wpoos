@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
+ * @fileoverview
  * Narration utilities for demo video scripts.
  *
  * Provides helpers for parsing narration .txt files, estimating TTS durations,
@@ -72,10 +73,11 @@ function getAudioDuration(filePath) {
 		// ffprobe not available — fall through to estimation
 	}
 
-	// Fallback: estimate from file size
+	// Fallback: estimate from file size without allocating a buffer the size
+	// of the file (previous version did `Buffer.alloc(stats.size)`).
 	try {
-		const stats = fs.statSync(filePath);
-		return estimateDuration(Buffer.alloc(stats.size)); // rough estimate
+		const { size } = fs.statSync(filePath);
+		return Math.round((size / 16000) * 1000);
 	} catch {
 		return 3000; // safe default
 	}
