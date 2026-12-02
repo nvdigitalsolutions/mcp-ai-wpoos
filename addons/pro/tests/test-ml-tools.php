@@ -1,0 +1,115 @@
+<?php
+
+/**
+ * ML tool and adapter contract tests.
+ *
+ * @package WP_MCP_AI_Pro
+ * @subpackage Tests
+ * @group tools
+ * @group pro
+ * @group ml
+ */
+
+require_once __DIR__ . '/class-wp-mcp-ai-test-counting-model-store.php';
+
+/**
+ * ML tool and adapter contract tests.
+ */
+class Test_WP_MCP_AI_ML_Tools extends WP_UnitTestCase {
+
+	/**
+	 * Set up test dependencies.
+	 */
+	public function setUp(): void {
+		parent::setUp();
+
+		if ( ! defined( 'WP_MCP_AI_PRO_PATH' ) ) {
+			$this->markTestSkipped( 'Pro addon is not loaded.' );
+		}
+
+		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/trait-wp-mcp-ai-ml-tool.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-service.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-train.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-predict.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-job-status.php';
+	}
+
+	/**
+	 * The job status tool exposes the expected contract.
+	 */
+	public function test_job_status_tool_contract(): void {
+		$tool = new WP_MCP_AI_Tool_ML_Job_Status();
+
+		$this->assertSame( 'ml_job_status', $tool->get_slug() );
+		$this->assertSame( 'manage_options', $tool->get_required_capability() );
+
+		$schema = $tool->get_parameters_schema();
+		$this->assertSame( array( 'job_id' ), $schema['required'] ?? array() );
+
+		$flags = $tool->get_capability_flags();
+		$this->assertTrue( ! empty( $flags['read-only'] ) );
+	}
+
+	/**
+	 * The train tool exposes async, priority, and idempotency controls.
+	 */
+	public function test_ml_train_schema_exposes_async_controls(): void {
+		$schema = ( new WP_MCP_AI_Tool_ML_Train() )->get_parameters_schema();
+
+		$this->assertArrayHasKey( 'async', $schema['properties'] );
+		$this->assertArrayHasKey( 'priority', $schema['properties'] );
+		$this->assertArrayHasKey( 'idempotency_key', $schema['properties'] );
+		$this->assertSame( array( 'low', 'normal', 'high' ), $schema['properties']['priority']['enum'] );
+	}
+
+	/**
+	 * The predict tool exposes the explain flag.
+	 */
+	public function test_ml_predict_schema_exposes_explain(): void {
+		$schema = ( new WP_MCP_AI_Tool_ML_Predict() )->get_parameters_schema();
+
+		$this->assertArrayHasKey( 'explain', $schema['properties'] );
+	}
+
+	/**
+	 * The artifact cache memoises loads and flushes on promotion.
+	 */
+	public function test_artifact_cache_memoises_loads_and_flushes_on_promote(): void {
+		$store = new WP_MCP_AI_Test_Counting_Model_Store();
+		$cache = new \Nvoos\WordPress\Adapter\MlArtifactCache( $store );
+
+		$artifact = new \Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact(
+			'm1',
+			'linear_regression',
+			1,
+			array(),
+			null,
+			new \Nvoos\Core\Domain\Ml\ValueObject\FeatureSpec( array( 'x' ) ),
+			array(),
+			array( 'weights' => array( 1.0 ) ),
+			'2026-01-01'
+		);
+
+		$store->save( $artifact );
+
+		$this->assertSame( $artifact, $cache->load( 'm1' ) );
+		$this->assertSame( $artifact, $cache->load( 'm1' ) );
+		$this->assertSame( 1, $store->loads );
+
+		$cache->promote( 'm1', 'champion' );
+		$this->assertSame( 'm1', $cache->resolveAlias( 'champion' ) );
+
+		$cache->flush();
+		$cache->load( 'm1' );
+		$this->assertSame( 2, $store->loads );
+	}
+
+	/**
+	 * Payload limits and the stable error code are documented constants.
+	 */
+	public function test_payload_store_limits_are_documented(): void {
+		$this->assertSame( 262144, \Nvoos\WordPress\Adapter\MlPayloadStore::MAX_INLINE_BYTES );
+		$this->assertSame( 8388608, \Nvoos\WordPress\Adapter\MlPayloadStore::MAX_PAYLOAD_BYTES );
+		$this->assertSame( 'ml_model_too_large', \Nvoos\WordPress\Adapter\MlPayloadStore::ERROR_TOO_LARGE );
+	}
+}

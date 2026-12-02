@@ -2,8 +2,10 @@
 /**
  * Pro ML service: train, persist, predict, evaluate.
  *
- * The service is the only place that combines the framework-agnostic engine
- * with WordPress storage. Tools stay thin and call this class.
+ * Thin WordPress boundary over the shared framework-agnostic `MlService` in
+ * `nvoos/core`. This class owns capability-facing error mapping and harness
+ * recording; scheduling, splitting, calibration, and explainability live in
+ * the core service.
  *
  * @package WP_MCP_AI_Pro
  * @since   1.1.0
@@ -16,17 +18,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use Nvoos\Core\Domain\Contract\ClassifierInterface;
-use Nvoos\Core\Domain\Contract\ClustererInterface;
+use Nvoos\Core\Application\Ml\MlService;
 use Nvoos\Core\Domain\Contract\ModelStoreInterface;
-use Nvoos\Core\Domain\Contract\RegressorInterface;
-use Nvoos\Core\Domain\Ml\Service\ClassificationMetrics;
-use Nvoos\Core\Domain\Ml\Service\ClusteringMetrics;
-use Nvoos\Core\Domain\Ml\Service\RegressionMetrics;
-use Nvoos\Core\Domain\Ml\Service\TrainTestSplitter;
-use Nvoos\Core\Domain\Ml\ValueObject\FeatureSpec;
+use Nvoos\Core\Domain\Ml\Exception\InvalidTrainingDataException;
+use Nvoos\Core\Domain\Ml\Exception\ModelNotFoundException;
+use Nvoos\Core\Domain\Ml\Exception\ModelSchemaException;
+use Nvoos\Core\Domain\Ml\Exception\ResourceLimitException;
+use Nvoos\Core\Domain\Ml\ValueObject\EvaluationRequest;
 use Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact;
+use Nvoos\Core\Domain\Ml\ValueObject\PredictionRequest;
+use Nvoos\Core\Domain\Ml\ValueObject\TrainingRequest;
 use Nvoos\Core\Infrastructure\Ml\EstimatorFactory;
+use Nvoos\WordPress\Adapter\MlPayloadStore;
 
 /**
  * ML service.
@@ -41,6 +44,13 @@ class WP_MCP_AI_ML_Service {
 	private $store;
 
 	/**
+	 * Shared core service.
+	 *
+	 * @var MlService|null
+	 */
+	private $service;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ModelStoreInterface|null $store Optional store.
@@ -48,15 +58,34 @@ class WP_MCP_AI_ML_Service {
 	public function __construct( $store = null ) {
 		if ( $store instanceof ModelStoreInterface ) {
 			$this->store = $store;
-			return;
-		}
-
-		if ( class_exists( 'Nvoos\\WordPress\\Adapter\\MlModelStore' ) ) {
+		} elseif ( class_exists( 'Nvoos\\WordPress\\Adapter\\MlModelStore' ) ) {
 			$this->store = new \Nvoos\WordPress\Adapter\MlModelStore();
-			return;
+		} else {
+			$this->store = null;
 		}
 
-		$this->store = null;
+		if ( $this->store instanceof ModelStoreInterface && class_exists( MlService::class ) ) {
+			$metrics = class_exists( 'Nvoos\\WordPress\\Adapter\\MlMetricSink' )
+				? new \Nvoos\WordPress\Adapter\MlMetricSink()
+				: null;
+			$cache   = class_exists( 'Nvoos\\WordPress\\Adapter\\CacheStore' )
+				? new \Nvoos\WordPress\Adapter\CacheStore()
+				: null;
+			$queue   = class_exists( 'Nvoos\\WordPress\\Adapter\\QueueClient' )
+				? new \Nvoos\WordPress\Adapter\QueueClient()
+				: null;
+
+			$this->service = new MlService( $this->store, null, $metrics, $cache, $queue );
+		}
+	}
+
+	/**
+	 * The shared core service, when available.
+	 *
+	 * @return MlService|null
+	 */
+	public function core() {
+		return $this->service;
 	}
 
 	/**
@@ -66,17 +95,32 @@ class WP_MCP_AI_ML_Service {
 	 */
 	public function is_available() {
 		return PHP_VERSION_ID >= 80200
-			&& class_exists( 'Nvoos\\Core\\Infrastructure\\Ml\\EstimatorFactory' )
-			&& $this->store instanceof ModelStoreInterface;
+			&& $this->service instanceof MlService
+			&& class_exists( EstimatorFactory::class );
+	}
+
+	/**
+	 * Register the async training handler.
+	 *
+	 * Safe to call on every request; the handler is only bound once per hook.
+	 *
+	 * @return void
+	 */
+	public function register_async_handler() {
+		if ( ! $this->service instanceof MlService || ! class_exists( 'Nvoos\\WordPress\\Adapter\\MlJobDispatcher' ) ) {
+			return;
+		}
+
+		( new \Nvoos\WordPress\Adapter\MlJobDispatcher( $this->service ) )->register();
 	}
 
 	/**
 	 * Train, evaluate, and persist a model.
 	 *
-	 * @param array  $rows        Row maps.
-	 * @param string $label_key   Label key.
-	 * @param string $algorithm   Algorithm key.
-	 * @param array  $params      Hyperparameters.
+	 * @param array  $rows         Row maps.
+	 * @param string $label_key    Label key.
+	 * @param string $algorithm    Algorithm key.
+	 * @param array  $params       Hyperparameters.
 	 * @param array  $feature_keys Optional feature keys.
 	 * @return array|WP_Error
 	 */
@@ -90,86 +134,52 @@ class WP_MCP_AI_ML_Service {
 			return new WP_Error( 'wp_mcp_ai_ml_unknown_algorithm', __( 'Unsupported ML algorithm.', 'mcp-ai-wpoos-pro' ) );
 		}
 
-		$extracted = $this->extract( $rows, (string) $label_key, $feature_keys );
-		if ( is_wp_error( $extracted ) ) {
-			return $extracted;
-		}
-
-		list( $samples, $labels, $features ) = $extracted;
-
-		if ( count( $samples ) < 2 ) {
-			return new WP_Error( 'wp_mcp_ai_ml_insufficient_rows', __( 'At least two complete rows are required.', 'mcp-ai-wpoos-pro' ) );
-		}
-
-		$seed = isset( $params['seed'] ) ? (int) $params['seed'] : null;
+		$request = new TrainingRequest(
+			algorithm: $algorithm,
+			rows: $rows,
+			target: (string) $label_key,
+			featureKeys: array_values( array_map( 'strval', $feature_keys ) ),
+			params: $params,
+			seed: isset( $params['seed'] ) ? (int) $params['seed'] : null,
+			createdBy: get_current_user_id()
+		);
 
 		try {
-			$estimator = EstimatorFactory::create( $algorithm, $params );
-			$metrics   = array();
-			$warnings  = array();
+			$result = $this->service->train( $request );
 
-			if ( count( $samples ) >= 20 && ! ( $estimator instanceof ClustererInterface ) ) {
-				list( $train_rows, $test_rows ) = TrainTestSplitter::random( $this->rows_from_samples( $samples, $labels, (string) $label_key ), 0.2, $seed );
-				$train_extracted                = $this->extract( $train_rows, (string) $label_key );
-				$test_extracted                 = $this->extract( $test_rows, (string) $label_key );
-
-				if ( ! is_wp_error( $train_extracted ) && ! is_wp_error( $test_extracted ) ) {
-					$estimator->fit( $train_extracted[0], $train_extracted[1] );
-					$metrics    = $this->metrics( $estimator, $test_extracted[0], $test_extracted[1] );
-					$warnings[] = 'holdout_evaluation';
-				}
-			}
-
-			$estimator->fit( $samples, $labels );
-
-			if ( array() === $metrics ) {
-				$metrics    = $this->metrics( $estimator, $samples, $labels );
-				$warnings[] = 'training_metrics_only';
-			}
-
-			if ( $estimator instanceof ClustererInterface ) {
-				$metrics['inertia']    = $estimator->getInertia();
-				$metrics['silhouette'] = ClusteringMetrics::silhouette( $samples, $estimator->predict( $samples ) );
-			}
-
-			$artifact = new ModelArtifact(
-				'pending-' . uniqid( '', true ),
-				$algorithm,
-				1,
-				$params,
-				$seed,
-				new FeatureSpec( $features, array_fill_keys( $features, 'numeric' ) ),
-				$metrics,
-				EstimatorFactory::export( $estimator ),
-				gmdate( 'c' )
+			$this->audit(
+				'ml.train.completed',
+				array(
+					'model_id'  => $result->model->id(),
+					'algorithm' => $result->model->algorithm(),
+					'version'   => $result->model->version(),
+				)
 			);
-
-			$saved = $this->store->save( $artifact );
 
 			$harness = array();
 			if ( class_exists( 'WP_MCP_AI_ML_Eval_Suite' ) ) {
-				$harness = WP_MCP_AI_ML_Eval_Suite::record_model_run( $saved, $metrics, count( $samples ), 'train' );
-				if ( is_array( $harness ) && ! empty( $harness['regression']['is_regression'] ) ) {
-					$warnings[] = 'eval_regression_detected';
-				}
+				$rows_scored = (int) ( $result->evaluation?->dataset()['rows'] ?? count( $rows ) );
+				$harness     = WP_MCP_AI_ML_Eval_Suite::record_model_run( $result->model, $result->metrics, $rows_scored, 'train' );
+			}
+
+			$warnings = $result->warnings;
+			if ( is_array( $harness ) && ! empty( $harness['regression']['is_regression'] ) ) {
+				$warnings[] = 'eval_regression_detected';
 			}
 
 			return array(
-				'success'  => true,
-				'model'    => array(
-					'id'        => $saved->id(),
-					'algorithm' => $saved->algorithm(),
-					'version'   => $saved->version(),
-					'features'  => $features,
-					'seed'      => $saved->seed(),
-				),
-				'metrics'  => $metrics,
-				'harness'  => $harness,
-				'warnings' => array_values( array_unique( $warnings ) ),
-				'message'  => __( 'Model trained and stored.', 'mcp-ai-wpoos-pro' ),
+				'success'     => true,
+				'model'       => $this->model_summary( $result->model ),
+				'metrics'     => $result->metrics,
+				'evaluation'  => $result->evaluation?->toArray(),
+				'model_card'  => $result->model->modelCard()?->toArray(),
+				'calibration' => $result->model->calibration(),
+				'harness'     => $harness,
+				'warnings'    => array_values( array_unique( $warnings ) ),
+				'message'     => __( 'Model trained and stored.', 'mcp-ai-wpoos-pro' ),
 			);
 		} catch ( Throwable $exception ) {
-			return new WP_Error( 'wp_mcp_ai_ml_training_failed', $exception->getMessage() );
+			return $this->to_error( $exception, 'wp_mcp_ai_ml_training_failed' );
 		}
 	}
 
@@ -178,37 +188,37 @@ class WP_MCP_AI_ML_Service {
 	 *
 	 * @param string $model_id Model ID or alias.
 	 * @param array  $rows     Row maps.
+	 * @param bool   $explain  Include a model explanation.
 	 * @return array|WP_Error
 	 */
-	public function predict( $model_id, array $rows ) {
-		$artifact = $this->load_model( (string) $model_id );
-		if ( is_wp_error( $artifact ) ) {
-			return $artifact;
-		}
-
-		$clean = $this->numeric_rows( $rows, $artifact->featureSpec()->names() );
-		if ( is_wp_error( $clean ) ) {
-			return $clean;
+	public function predict( $model_id, array $rows, $explain = false ) {
+		if ( ! $this->is_available() ) {
+			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
 		}
 
 		try {
-			$estimator     = EstimatorFactory::import( $artifact->algorithm(), $artifact->payload() );
-			$predictions   = $estimator->predict( $clean );
-			$probabilities = $estimator instanceof ClassifierInterface ? $estimator->predictProba( $clean ) : array();
+			$result = $this->service->predict( new PredictionRequest( (string) $model_id, $rows, (bool) $explain ) );
+
+			$this->audit(
+				'ml.predict.completed',
+				array(
+					'model_id' => $result->model->id(),
+					'rows'     => count( $rows ),
+					'explain'  => (bool) $explain,
+				)
+			);
 
 			return array(
 				'success'       => true,
-				'model'         => array(
-					'id'        => $artifact->id(),
-					'algorithm' => $artifact->algorithm(),
-					'version'   => $artifact->version(),
-				),
-				'predictions'   => $predictions,
-				'probabilities' => $probabilities,
+				'model'         => $this->model_summary( $result->model ),
+				'predictions'   => $result->predictions,
+				'probabilities' => $result->probabilities,
+				'explanations'  => $result->explanations,
+				'warnings'      => $result->warnings,
 				'message'       => __( 'Predictions generated.', 'mcp-ai-wpoos-pro' ),
 			);
 		} catch ( Throwable $exception ) {
-			return new WP_Error( 'wp_mcp_ai_ml_prediction_failed', $exception->getMessage() );
+			return $this->to_error( $exception, 'wp_mcp_ai_ml_prediction_failed' );
 		}
 	}
 
@@ -221,40 +231,50 @@ class WP_MCP_AI_ML_Service {
 	 * @return array|WP_Error
 	 */
 	public function evaluate( $model_id, array $rows, $label_key ) {
-		$artifact = $this->load_model( (string) $model_id );
-		if ( is_wp_error( $artifact ) ) {
-			return $artifact;
+		if ( ! $this->is_available() ) {
+			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
 		}
-
-		$extracted = $this->extract( $rows, (string) $label_key, $artifact->featureSpec()->names() );
-		if ( is_wp_error( $extracted ) ) {
-			return $extracted;
-		}
-
-		list( $samples, $labels ) = $extracted;
 
 		try {
-			$estimator = EstimatorFactory::import( $artifact->algorithm(), $artifact->payload() );
-			$metrics   = $this->metrics( $estimator, $samples, $labels );
+			$artifact = $this->load_model( (string) $model_id );
+			$report   = $this->service->evaluate(
+				new EvaluationRequest( (string) $model_id, $rows, (string) $label_key, array(), true )
+			);
+
+			$this->audit(
+				'ml.evaluate.completed',
+				array(
+					'model_id' => $artifact->id(),
+					'rows'     => count( $rows ),
+				)
+			);
 
 			$harness = null;
 			if ( class_exists( 'WP_MCP_AI_ML_Eval_Suite' ) ) {
-				$harness = WP_MCP_AI_ML_Eval_Suite::record_model_run( $artifact, $metrics, count( $samples ), 'evaluate' );
+				$harness = WP_MCP_AI_ML_Eval_Suite::record_model_run(
+					$artifact,
+					$report->metrics(),
+					count( $rows ),
+					'evaluate'
+				);
 			}
 
 			return array(
-				'success' => true,
-				'model'   => array(
-					'id'        => $artifact->id(),
-					'algorithm' => $artifact->algorithm(),
-					'version'   => $artifact->version(),
-				),
-				'metrics' => $metrics,
-				'harness' => $harness,
-				'message' => __( 'Model evaluated.', 'mcp-ai-wpoos-pro' ),
+				'success'     => true,
+				'model'       => $this->model_summary( $artifact ),
+				'metrics'     => $report->metrics(),
+				'evaluation'  => $report->toArray(),
+				'confusion'   => $report->confusion(),
+				'baseline'    => $report->baseline(),
+				'ci95'        => $report->ci95(),
+				'dataset'     => $report->dataset(),
+				'calibration' => $report->calibration()?->toArray(),
+				'harness'     => $harness,
+				'warnings'    => $report->warnings(),
+				'message'     => __( 'Model evaluated.', 'mcp-ai-wpoos-pro' ),
 			);
 		} catch ( Throwable $exception ) {
-			return new WP_Error( 'wp_mcp_ai_ml_evaluation_failed', $exception->getMessage() );
+			return $this->to_error( $exception, 'wp_mcp_ai_ml_evaluation_failed' );
 		}
 	}
 
@@ -271,34 +291,120 @@ class WP_MCP_AI_ML_Service {
 		}
 
 		$models = array();
-		foreach ( $this->store->list( sanitize_key( (string) $algorithm ), max( 1, min( 100, (int) $limit ) ) ) as $artifact ) {
-			$models[] = array(
-				'id'         => $artifact->id(),
-				'algorithm'  => $artifact->algorithm(),
-				'version'    => $artifact->version(),
-				'created_at' => $artifact->createdAt(),
-				'seed'       => $artifact->seed(),
-				'metrics'    => $artifact->metrics(),
-			);
+		foreach ( $this->service->listModels( sanitize_key( (string) $algorithm ), max( 1, min( 100, (int) $limit ) ) ) as $artifact ) {
+			$summary                = $this->model_summary( $artifact );
+			$summary['metrics']     = $artifact->metrics();
+			$summary['model_card']  = $artifact->modelCard()?->toArray();
+			$summary['calibration'] = $artifact->calibration();
+			$models[]               = $summary;
 		}
 
 		return $models;
 	}
 
 	/**
-	 * Load a model by ID or alias.
+	 * Queue an asynchronous training request.
 	 *
-	 * @param string $model_id Model ID or alias.
-	 * @return ModelArtifact|WP_Error
+	 * @param array       $rows            Row maps.
+	 * @param string      $label_key       Label key.
+	 * @param string      $algorithm       Algorithm key.
+	 * @param array       $params          Hyperparameters.
+	 * @param array       $feature_keys    Optional feature keys.
+	 * @param string      $priority        low, normal, or high.
+	 * @param string|null $idempotency_key Optional de-duplication key.
+	 * @return array|WP_Error
 	 */
-	private function load_model( $model_id ) {
+	public function enqueue_train( array $rows, $label_key, $algorithm, array $params = array(), array $feature_keys = array(), $priority = 'normal', $idempotency_key = null ) {
 		if ( ! $this->is_available() ) {
 			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
 		}
 
-		$resolved = $model_id;
-		if ( ! ctype_digit( $model_id ) && method_exists( $this->store, 'resolveAlias' ) ) {
-			$alias = $this->store->resolveAlias( $model_id );
+		$algorithm = sanitize_key( (string) $algorithm );
+		if ( ! EstimatorFactory::isSupported( $algorithm ) ) {
+			return new WP_Error( 'wp_mcp_ai_ml_unknown_algorithm', __( 'Unsupported ML algorithm.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		$priority = sanitize_key( (string) $priority );
+		if ( ! in_array( $priority, array( 'low', 'normal', 'high' ), true ) ) {
+			$priority = 'normal';
+		}
+
+		$request = new TrainingRequest(
+			algorithm: $algorithm,
+			rows: $rows,
+			target: (string) $label_key,
+			featureKeys: array_values( array_map( 'strval', $feature_keys ) ),
+			params: $params,
+			seed: isset( $params['seed'] ) ? (int) $params['seed'] : null,
+			async: true,
+			idempotencyKey: is_string( $idempotency_key ) && '' !== $idempotency_key ? sanitize_text_field( $idempotency_key ) : null,
+			createdBy: get_current_user_id()
+		);
+
+		try {
+			$job_id = $this->service->enqueueTraining( $request, $priority );
+
+			$this->audit(
+				'ml.train.enqueued',
+				array(
+					'job_id'    => $job_id,
+					'algorithm' => $algorithm,
+					'priority'  => $priority,
+				)
+			);
+
+			return array(
+				'success' => true,
+				'job_id'  => $job_id,
+				'status'  => 'queued',
+				'message' => __( 'Training job queued.', 'mcp-ai-wpoos-pro' ),
+			);
+		} catch ( Throwable $exception ) {
+			return $this->to_error( $exception, 'wp_mcp_ai_ml_enqueue_failed' );
+		}
+	}
+
+	/**
+	 * Report the status of an async training job.
+	 *
+	 * @param string $job_id Job identifier returned by the queue client.
+	 * @return array|WP_Error
+	 */
+	public function job_status( $job_id ) {
+		if ( ! $this->is_available() ) {
+			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		$job_id = sanitize_text_field( (string) $job_id );
+		if ( '' === $job_id ) {
+			return new WP_Error( 'wp_mcp_ai_ml_missing_job_id', __( 'A job id is required.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		try {
+			$status = $this->service->jobStatus( $job_id );
+
+			return array(
+				'success' => true,
+				'job'     => $status->jsonSerialize(),
+				'message' => __( 'Job status retrieved.', 'mcp-ai-wpoos-pro' ),
+			);
+		} catch ( Throwable $exception ) {
+			return $this->to_error( $exception, 'wp_mcp_ai_ml_job_status_failed' );
+		}
+	}
+
+	/**
+	 * Load a model by ID or alias.
+	 *
+	 * @param string $model_id Model ID or alias.
+	 * @return ModelArtifact
+	 *
+	 * @throws ModelNotFoundException When the model does not exist.
+	 */
+	private function load_model( $model_id ) {
+		$resolved = (string) $model_id;
+		if ( ! ctype_digit( $resolved ) && method_exists( $this->store, 'resolveAlias' ) ) {
+			$alias = $this->store->resolveAlias( $resolved );
 			if ( null !== $alias ) {
 				$resolved = $alias;
 			}
@@ -306,181 +412,68 @@ class WP_MCP_AI_ML_Service {
 
 		$artifact = $this->store->load( $resolved );
 		if ( ! $artifact instanceof ModelArtifact ) {
-			return new WP_Error( 'wp_mcp_ai_ml_model_not_found', __( 'Model not found.', 'mcp-ai-wpoos-pro' ) );
+			throw new ModelNotFoundException( esc_html( (string) $model_id ) );
 		}
 
 		return $artifact;
 	}
 
 	/**
-	 * Extract numeric samples and labels.
+	 * Stable model summary for tool responses.
 	 *
-	 * @param array  $rows         Rows.
-	 * @param string $label_key    Label key.
-	 * @param array  $feature_keys Optional feature keys.
-	 * @return array|WP_Error
+	 * @param ModelArtifact $artifact Model artifact.
+	 * @return array<string,mixed>
 	 */
-	private function extract( array $rows, $label_key, array $feature_keys = array() ) {
-		if ( array() === $rows ) {
-			return new WP_Error( 'wp_mcp_ai_ml_no_rows', __( 'No rows were supplied.', 'mcp-ai-wpoos-pro' ) );
-		}
-
-		$first = $rows[0];
-		if ( ! is_array( $first ) || ! array_key_exists( $label_key, $first ) ) {
-			return new WP_Error( 'wp_mcp_ai_ml_missing_label', __( 'The label key is missing from the rows.', 'mcp-ai-wpoos-pro' ) );
-		}
-
-		if ( array() === $feature_keys ) {
-			foreach ( array_keys( $first ) as $key ) {
-				if ( (string) $key !== (string) $label_key && is_numeric( $first[ $key ] ) ) {
-					$feature_keys[] = (string) $key;
-				}
-			}
-		}
-
-		if ( array() === $feature_keys ) {
-			return new WP_Error( 'wp_mcp_ai_ml_no_features', __( 'At least one numeric feature is required.', 'mcp-ai-wpoos-pro' ) );
-		}
-
-		$samples = array();
-		$labels  = array();
-
-		foreach ( $rows as $row ) {
-			if ( ! is_array( $row ) || ! array_key_exists( $label_key, $row ) ) {
-				continue;
-			}
-
-			$sample = array();
-			$valid  = true;
-			foreach ( $feature_keys as $feature ) {
-				if ( ! array_key_exists( $feature, $row ) || ! is_numeric( $row[ $feature ] ) ) {
-					$valid = false;
-					break;
-				}
-				$sample[ $feature ] = (float) $row[ $feature ];
-			}
-
-			if ( ! $valid ) {
-				continue;
-			}
-
-			$samples[] = $sample;
-			$labels[]  = $row[ $label_key ];
-		}
-
-		if ( array() === $samples ) {
-			return new WP_Error( 'wp_mcp_ai_ml_no_complete_rows', __( 'No rows contained every feature and the label.', 'mcp-ai-wpoos-pro' ) );
-		}
-
-		return array( $samples, $labels, array_values( $feature_keys ) );
+	private function model_summary( ModelArtifact $artifact ) {
+		return array(
+			'id'         => $artifact->id(),
+			'algorithm'  => $artifact->algorithm(),
+			'version'    => $artifact->version(),
+			'features'   => $artifact->featureSpec()->names(),
+			'seed'       => $artifact->seed(),
+			'created_at' => $artifact->createdAt(),
+		);
 	}
 
 	/**
-	 * Convert extracted samples/labels back to rows for splitting.
+	 * Emit a non-PII ML audit event.
 	 *
-	 * @param array  $samples  Samples.
-	 * @param array  $labels   Labels.
-	 * @param string $label_key Label key.
-	 * @return array
+	 * @param string $event   Event name.
+	 * @param array  $context Scalar context.
+	 * @return void
 	 */
-	private function rows_from_samples( array $samples, array $labels, $label_key ) {
-		$rows = array();
-		foreach ( $samples as $index => $sample ) {
-			$row               = $sample;
-			$row[ $label_key ] = $labels[ $index ];
-			$rows[]            = $row;
-		}
-
-		return $rows;
+	private function audit( $event, array $context = array() ) {
+		do_action( 'wp_mcp_ai_ml_event', (string) $event, $context );
 	}
 
 	/**
-	 * Validate prediction rows against a feature spec.
+	 * Map a typed core exception to a stable WP_Error.
 	 *
-	 * @param array $rows     Rows.
-	 * @param array $features Feature names.
-	 * @return array|WP_Error
+	 * @param Throwable $exception  Core exception.
+	 * @param string    $fallback   Fallback error code.
+	 * @return WP_Error
 	 */
-	private function numeric_rows( array $rows, array $features ) {
-		if ( array() === $rows ) {
-			return new WP_Error( 'wp_mcp_ai_ml_no_rows', __( 'No rows were supplied.', 'mcp-ai-wpoos-pro' ) );
+	private function to_error( Throwable $exception, $fallback ) {
+		if ( $exception instanceof ModelNotFoundException ) {
+			return new WP_Error( 'wp_mcp_ai_ml_model_not_found', __( 'Model not found.', 'mcp-ai-wpoos-pro' ) );
 		}
 
-		$clean = array();
-		foreach ( $rows as $row ) {
-			if ( ! is_array( $row ) ) {
-				continue;
+		if ( $exception instanceof ResourceLimitException ) {
+			return new WP_Error( 'wp_mcp_ai_ml_budget_exceeded', $exception->getMessage() );
+		}
+
+		if ( $exception instanceof ModelSchemaException ) {
+			if ( 0 === strpos( $exception->getMessage(), MlPayloadStore::ERROR_TOO_LARGE ) ) {
+				return new WP_Error( 'ml_model_too_large', $exception->getMessage() );
 			}
 
-			$sample = array();
-			foreach ( $features as $feature ) {
-				if ( ! array_key_exists( $feature, $row ) || ! is_numeric( $row[ $feature ] ) ) {
-					return new WP_Error( 'wp_mcp_ai_ml_missing_feature', sprintf( 'Row is missing numeric feature %s.', $feature ) );
-				}
-				$sample[ $feature ] = (float) $row[ $feature ];
-			}
-			$clean[] = $sample;
+			return new WP_Error( 'wp_mcp_ai_ml_model_schema', $exception->getMessage() );
 		}
 
-		if ( array() === $clean ) {
-			return new WP_Error( 'wp_mcp_ai_ml_no_rows', __( 'No valid rows were supplied.', 'mcp-ai-wpoos-pro' ) );
+		if ( $exception instanceof InvalidTrainingDataException ) {
+			return new WP_Error( 'wp_mcp_ai_ml_invalid_training_data', $exception->getMessage() );
 		}
 
-		return $clean;
-	}
-
-	/**
-	 * Metrics for the fitted estimator.
-	 *
-	 * @param object $estimator Estimator.
-	 * @param array  $samples   Samples.
-	 * @param array  $labels    Labels.
-	 * @return array
-	 */
-	private function metrics( $estimator, array $samples, array $labels ) {
-		$metrics = array();
-
-		if ( $estimator instanceof ClassifierInterface ) {
-			$predictions         = $estimator->predict( $samples );
-			$metrics['accuracy'] = ClassificationMetrics::accuracy( $labels, $predictions );
-
-			$classes = array_values( array_unique( $labels ) );
-			if ( count( $classes ) === 2 ) {
-				$positive             = $classes[1];
-				$metrics['precision'] = ClassificationMetrics::precision( $labels, $predictions, $positive );
-				$metrics['recall']    = ClassificationMetrics::recall( $labels, $predictions, $positive );
-				$metrics['f1']        = ClassificationMetrics::f1( $labels, $predictions, $positive );
-
-				$confusion     = ClassificationMetrics::confusionMatrix( $labels, $predictions, $positive );
-				$metrics['tp'] = $confusion['tp'];
-				$metrics['fp'] = $confusion['fp'];
-				$metrics['tn'] = $confusion['tn'];
-				$metrics['fn'] = $confusion['fn'];
-
-				$probabilities   = $estimator->predictProba( $samples );
-				$positive_scores = array();
-				foreach ( $probabilities as $row ) {
-					$positive_scores[] = $row[ (string) $positive ] ?? 0.0;
-				}
-				$metrics['roc_auc'] = ClassificationMetrics::rocAuc( $labels, $positive_scores, $positive );
-			}
-
-			return $metrics;
-		}
-
-		if ( $estimator instanceof RegressorInterface ) {
-			$predictions     = $estimator->predict( $samples );
-			$metrics['r2']   = RegressionMetrics::r2( $labels, $predictions );
-			$metrics['rmse'] = RegressionMetrics::rmse( $labels, $predictions );
-			$metrics['mae']  = RegressionMetrics::mae( $labels, $predictions );
-
-			return $metrics;
-		}
-
-		if ( $estimator instanceof ClustererInterface ) {
-			$metrics['inertia'] = $estimator->getInertia();
-		}
-
-		return $metrics;
+		return new WP_Error( $fallback, $exception->getMessage() );
 	}
 }

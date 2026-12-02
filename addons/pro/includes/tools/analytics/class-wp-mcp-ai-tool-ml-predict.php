@@ -73,6 +73,10 @@ class WP_MCP_AI_Tool_ML_Predict implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_T
 					'description' => 'Row objects containing the model features.',
 					'items'       => array( 'type' => 'object' ),
 				),
+				'explain'  => array(
+					'type'        => 'boolean',
+					'description' => 'Include a model-level explanation (coefficients, importances, centroids, or permutation importance).',
+				),
 			),
 			'required'   => array( 'model_id', 'rows' ),
 		);
@@ -130,6 +134,8 @@ class WP_MCP_AI_Tool_ML_Predict implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_T
 			return new WP_Error( 'wp_mcp_ai_ml_missing_model', __( 'A model ID or alias is required.', 'mcp-ai-wpoos-pro' ) );
 		}
 
-		return $this->service()->predict( $model_id, $rows );
+		$explain = ! empty( $arguments['explain'] );
+
+		return $this->service()->predict( $model_id, $rows, $explain );
 	}
 }
