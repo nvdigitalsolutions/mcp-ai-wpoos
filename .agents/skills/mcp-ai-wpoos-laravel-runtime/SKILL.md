@@ -1329,3 +1329,23 @@ vendor/bin/phpunit -c lib/core/phpunit.xml.dist \
   lib/core/tests/Unit/Infrastructure/Provider
 ```
 
+## 24. Classical ML runtime (Proposal 176, v1.2.28)
+
+The ML engine is `lib/core` (`Domain/Ml`, `Infrastructure/Ml`,
+`Application/Ml/MlService`); Laravel hosts it through the adapter. The full
+surface — migrations, store/tenant/policy/job/command contract, tests and
+gotchas — is in [`reference/ml-runtime.md`](reference/ml-runtime.md).
+
+- **Migrations:** `nvoos_ml_models` (immutable, checksummed versions) +
+  `nvoos_ml_aliases` (unique `(tenant_id, alias)`).
+- **Tenant isolation:** `MlTenantContext` reads `oos.ml.tenant_id` (default 0)
+  and every query filters by it.
+- **Store:** `EloquentMlModelStore` verifies checksums on read, refuses to
+  delete a champion, and enforces the 8 MB ceiling.
+- **Async:** `TrainMlModelJob` runs `MlService::train()` on the worker (one
+  attempt, 10-minute ceiling); `ml:models|train|evaluate|promote` are the
+  operator commands.
+- **Generic requirement:** an engine API change that breaks the adapter shows
+  up here first — the adapter suite is the canary for `lib/core` contract
+  changes.
+

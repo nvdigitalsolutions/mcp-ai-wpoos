@@ -622,3 +622,31 @@ The last two asymmetries between the runtimes are gone; the contract is now **co
   caching) so tests aren't forced to expire transients. Measure the field by
   timing the repo method directly (`wp eval-file`), not the request — a slow
   app's multi-second request floor (3.1 s on Victory) hides the delta.
+
+## The REST sanitizer signature (v1.2.28)
+
+WordPress calls a route arg's `sanitize_callback` with **three** arguments —
+`$value`, `$request`, `$param`. Passing an internal one-argument function
+directly is a **fatal on PHP 8**, not a coercion:
+
+```php
+// FATAL: ArgumentCountError: floatval() expects exactly 1 argument, 3 given
+'amount' => array( 'type' => 'number', 'sanitize_callback' => 'floatval' ),
+
+// Correct: a closure takes the value and ignores the rest.
+'amount' => array(
+    'type'              => 'number',
+    'sanitize_callback' => static function ( $value ) {
+        return (float) $value;
+    },
+),
+```
+
+The failure surfaces as a 500 / "critical error on this website" **before the
+route callback runs**, so it looks like a console/backend crash rather than a
+schema bug. PHP tolerates extra arguments only for userland functions, so every
+bare internal name (`floatval`, `intval`, `absint`) is a defect; audit both
+`register_rest_route()` args and `register_meta()` `show_in_rest` sanitizers.
+The v1.2.28 window fixed the NV Cloud/ECA controllers, architectural project
+meta, federation directory, cost manager and the Content Graph mirrors, and
+pinned it with a `rest_do_request` regression.
