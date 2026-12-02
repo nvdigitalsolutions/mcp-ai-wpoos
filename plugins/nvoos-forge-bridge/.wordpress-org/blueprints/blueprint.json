@@ -21,6 +21,16 @@
             "step": "installPlugin",
             "pluginData": {
                 "resource": "wordpress.org/plugins",
+                "slug": "nvoos-forge-bridge"
+            },
+            "options": {
+                "activate": true
+            }
+        },
+        {
+            "step": "installPlugin",
+            "pluginData": {
+                "resource": "wordpress.org/plugins",
                 "slug": "redirection"
             },
             "options": {
