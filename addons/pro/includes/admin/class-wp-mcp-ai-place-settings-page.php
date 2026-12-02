@@ -105,6 +105,145 @@ class WP_MCP_AI_Place_Settings_Page extends WP_MCP_AI_CPT_Settings_Page_Base {
 			$this->option_name,
 			$this->option_name . '_section'
 		);
+
+		add_settings_field(
+			'enable_providers',
+			__( 'Partner integrations', 'mcp-ai-wpoos-pro' ),
+			array( $this, 'render_enable_providers_field' ),
+			$this->option_name,
+			$this->option_name . '_section'
+		);
+
+		add_settings_field(
+			'tripadvisor_settings',
+			__( 'Tripadvisor', 'mcp-ai-wpoos-pro' ),
+			array( $this, 'render_tripadvisor_fields' ),
+			$this->option_name,
+			$this->option_name . '_section'
+		);
+
+		add_settings_field(
+			'booking_settings',
+			__( 'Booking.com', 'mcp-ai-wpoos-pro' ),
+			array( $this, 'render_booking_fields' ),
+			$this->option_name,
+			$this->option_name . '_section'
+		);
+
+		add_settings_field(
+			'ubereats_settings',
+			__( 'Uber Eats', 'mcp-ai-wpoos-pro' ),
+			array( $this, 'render_ubereats_fields' ),
+			$this->option_name,
+			$this->option_name . '_section'
+		);
+	}
+
+	/**
+	 * Render the partner master switch.
+	 *
+	 * @return void
+	 */
+	public function render_enable_providers_field() {
+		$options = get_option( $this->option_name, array() );
+		$value   = isset( $options['enable_providers'] ) ? (bool) $options['enable_providers'] : true;
+		?>
+		<label>
+			<input
+				type="checkbox"
+				name="<?php echo esc_attr( $this->option_name ); ?>[enable_providers]"
+				value="1"
+				<?php checked( $value, true ); ?>
+			/>
+			<?php esc_html_e( 'Show partner links (Tripadvisor, Booking.com, Uber Eats) on place records', 'mcp-ai-wpoos-pro' ); ?>
+		</label>
+		<p class="description">
+			<?php esc_html_e( 'Identifiers and outbound links only. Tripadvisor licensed content is never stored or rendered by the toolkit; it remains a runtime, non-indexable surface behind an explicit opt-in.', 'mcp-ai-wpoos-pro' ); ?>
+		</p>
+		<?php
+	}
+
+	/**
+	 * Render a text input for a settings key.
+	 *
+	 * @param string $key         Setting key.
+	 * @param string $label       Label.
+	 * @param string $description Description.
+	 * @param string $type        Input type.
+	 * @return void
+	 */
+	private function render_text_field( $key, $label, $description = '', $type = 'text' ) {
+		$options = get_option( $this->option_name, array() );
+		$value   = isset( $options[ $key ] ) ? (string) $options[ $key ] : '';
+		?>
+		<p>
+			<label for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label><br />
+			<input
+				type="<?php echo esc_attr( $type ); ?>"
+				class="regular-text"
+				name="<?php echo esc_attr( $this->option_name ); ?>[<?php echo esc_attr( $key ); ?>]"
+				id="<?php echo esc_attr( $key ); ?>"
+				value="<?php echo esc_attr( $value ); ?>"
+				autocomplete="off"
+			/>
+		</p>
+		<?php if ( $description ) : ?>
+			<p class="description"><?php echo esc_html( $description ); ?></p>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Render Tripadvisor provider settings.
+	 *
+	 * @return void
+	 */
+	public function render_tripadvisor_fields() {
+		$options = get_option( $this->option_name, array() );
+		$mode    = isset( $options['tripadvisor_display_mode'] ) ? (string) $options['tripadvisor_display_mode'] : 'link_only';
+		$this->render_text_field( 'tripadvisor_api_key', __( 'Content API key', 'mcp-ai-wpoos-pro' ), __( 'Self-serve key. 5,000 calls/month free, then usage-based. Leave empty for link-only integration.', 'mcp-ai-wpoos-pro' ), 'password' );
+		$this->render_text_field( 'tripadvisor_partner_id', __( 'Affiliate / partner id', 'mcp-ai-wpoos-pro' ), __( 'Appended to outbound Tripadvisor links as m=<id>.', 'mcp-ai-wpoos-pro' ) );
+		$this->render_text_field( 'tripadvisor_language', __( 'Language', 'mcp-ai-wpoos-pro' ), __( 'ISO language for API responses (default en).', 'mcp-ai-wpoos-pro' ) );
+		?>
+		<p>
+			<label for="tripadvisor_display_mode"><?php esc_html_e( 'Display mode', 'mcp-ai-wpoos-pro' ); ?></label><br />
+			<select id="tripadvisor_display_mode" name="<?php echo esc_attr( $this->option_name ); ?>[tripadvisor_display_mode]">
+				<option value="link_only" <?php selected( $mode, 'link_only' ); ?>><?php esc_html_e( 'Link only (recommended)', 'mcp-ai-wpoos-pro' ); ?></option>
+				<option value="runtime" <?php selected( $mode, 'runtime' ); ?>><?php esc_html_e( 'Runtime content (managed/SSR, non-indexable)', 'mcp-ai-wpoos-pro' ); ?></option>
+			</select>
+		</p>
+		<p class="description">
+			<?php esc_html_e( 'Tripadvisor requires attribution, a 24-hour maximum cache, and non-indexable displays, and forbids placing its content beside a third-party booking function. A static site must stay link-only.', 'mcp-ai-wpoos-pro' ); ?>
+		</p>
+		<?php
+	}
+
+	/**
+	 * Render Booking.com provider settings.
+	 *
+	 * @return void
+	 */
+	public function render_booking_fields() {
+		$this->render_text_field( 'booking_affiliate_id', __( 'Affiliate id (aid)', 'mcp-ai-wpoos-pro' ), __( 'Appended to every Booking.com deep link. No API key is needed for affiliate links.', 'mcp-ai-wpoos-pro' ) );
+		$this->render_text_field( 'booking_label', __( 'Label prefix', 'mcp-ai-wpoos-pro' ), __( 'Prefixes the per-placement label so clicks are attributable (e.g. jamaicasbest).', 'mcp-ai-wpoos-pro' ) );
+		$this->render_text_field( 'booking_currency', __( 'Currency', 'mcp-ai-wpoos-pro' ), __( 'ISO 4217 code appended as selected_currency (optional).', 'mcp-ai-wpoos-pro' ) );
+		$this->render_text_field( 'booking_language', __( 'Language', 'mcp-ai-wpoos-pro' ), __( 'Language code appended as lang (optional).', 'mcp-ai-wpoos-pro' ) );
+		$this->render_text_field( 'booking_demand_api_key', __( 'Demand API credential', 'mcp-ai-wpoos-pro' ), __( 'Approved partners only. Leave empty to use affiliate deep links; the toolkit never scrapes availability.', 'mcp-ai-wpoos-pro' ), 'password' );
+	}
+
+	/**
+	 * Render Uber Eats provider settings.
+	 *
+	 * @return void
+	 */
+	public function render_ubereats_fields() {
+		$this->render_text_field( 'ubereats_affiliate_id', __( 'Tracking id', 'mcp-ai-wpoos-pro' ), __( 'Appended to store links when your market has an affiliate/tracking program.', 'mcp-ai-wpoos-pro' ) );
+		$this->render_text_field( 'ubereats_affiliate_param', __( 'Tracking parameter', 'mcp-ai-wpoos-pro' ), __( 'Query parameter for the tracking id (market-dependent; leave empty to disable).', 'mcp-ai-wpoos-pro' ) );
+		?>
+		<p class="description">
+			<?php esc_html_e( 'Uber Eats developer access is merchant-side (stores, menus, orders). The toolkit stores the store URL/UUID and generates web and app deep links; it never places consumer orders.', 'mcp-ai-wpoos-pro' ); ?>
+		</p>
+		<?php
 	}
 
 	/**
@@ -147,6 +286,34 @@ class WP_MCP_AI_Place_Settings_Page extends WP_MCP_AI_CPT_Settings_Page_Base {
 		} else {
 			$sanitized['enable_research'] = false;
 		}
+
+		$sanitized['enable_providers'] = ! empty( $input['enable_providers'] );
+
+		$text_keys = array(
+			'tripadvisor_partner_id',
+			'tripadvisor_language',
+			'booking_affiliate_id',
+			'booking_label',
+			'booking_language',
+			'ubereats_affiliate_id',
+			'ubereats_affiliate_param',
+		);
+		foreach ( $text_keys as $key ) {
+			$sanitized[ $key ] = isset( $input[ $key ] ) ? sanitize_text_field( (string) $input[ $key ] ) : '';
+		}
+
+		$secret_keys = array( 'tripadvisor_api_key', 'booking_demand_api_key' );
+		foreach ( $secret_keys as $key ) {
+			$sanitized[ $key ] = isset( $input[ $key ] ) ? sanitize_text_field( (string) $input[ $key ] ) : '';
+		}
+
+		$sanitized['booking_currency'] = isset( $input['booking_currency'] ) ? strtoupper( sanitize_text_field( (string) $input['booking_currency'] ) ) : '';
+		if ( $sanitized['booking_currency'] && ! preg_match( '/^[A-Z]{3}$/', $sanitized['booking_currency'] ) ) {
+			$sanitized['booking_currency'] = '';
+		}
+
+		$mode = isset( $input['tripadvisor_display_mode'] ) ? sanitize_key( $input['tripadvisor_display_mode'] ) : 'link_only';
+		$sanitized['tripadvisor_display_mode'] = in_array( $mode, array( 'link_only', 'runtime' ), true ) ? $mode : 'link_only';
 
 		return $sanitized;
 	}

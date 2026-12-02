@@ -140,6 +140,30 @@
 			]
 		},
 		{
+			"id": "places",
+			"bestFor": "Directories and destination guides: a browsable place catalogue with categories, locations and partner links.",
+			"detect": [
+				"mcp_ai_place post type advertised",
+				"place records with an address, coordinates or opening hours",
+				"place/location/category taxonomies or /attraction/ URLs"
+			],
+			"render": "static",
+			"kinds": [
+				"hero",
+				"feature-grid",
+				"gallery",
+				"stats",
+				"testimonial",
+				"comparison",
+				"cta",
+				"content"
+			],
+			"surfaces": [
+				"search",
+				"sitemap"
+			]
+		},
+		{
 			"id": "minimal",
 			"bestFor": "The smallest useful site: posts and pages, no search surface.",
 			"detect": [

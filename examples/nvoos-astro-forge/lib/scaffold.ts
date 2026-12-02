@@ -33,6 +33,13 @@ import { readLock } from './lock.ts';
 import { applyPresetToProfile, isValidThemePolicy, PRESETS, type PresetName, type PresetSurfaces, type RenderMode } from './presets.ts';
 import { ECA_CONFIG_PATH, ecaCollection, ecaScaffoldWarnings, renderEcaGenerated } from './eca-scaffold.ts';
 import { ecaDataPages, ecaRouteFiles } from './eca-ui.ts';
+import {
+	PLACES_CONFIG_PATH,
+	placesCollection,
+	placesScaffoldWarnings,
+	renderPlacesGenerated,
+} from './places-scaffold.ts';
+import { placesRouteFiles } from './places-ui.ts';
 import { renderApiProxyTs, renderFormsProxyTs, renderHealthTs, renderManagedGenerated, renderMediaProxyTs, renderPreviewApiTs, renderPreviewPageTs, renderProxyHelperTs, renderRevalidateTs, renderServerShim, renderSyncDeployTree, renderVerifyDeployTree } from './managed-runtime.ts';
 import { MANAGE_BOOT_FILE, renderManageCredentialTs, renderManageGeneratedTs, renderManageLoginTs, renderManageLogoutTs, renderManageMeTs, renderManagePageTs, renderManageSessionTs, renderManageBootJs } from './manage-runtime.ts';
 import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
@@ -52,6 +59,11 @@ export const FORGE_LIB_FILES = [
 	// is self-contained with no runtime imports, so vendoring it costs 40 KB of
 	// unused TypeScript in a blog rebuild and nothing at runtime.
 	'eca.ts',
+	// `types.ts` now imports `ForgePlaces` too, so the Places normaliser must
+	// exist in EVERY project for the same reason `eca.ts` does — otherwise
+	// `astro check` fails ts(2307) in every non-Places generated site. The file
+	// is self-contained with no runtime imports.
+	'places.ts',
 	'types.ts',
 	// `types.ts` imports `ForgeVerify` from here, so the module must exist in the
 	// customer repo even though only the CLI reads the policy at runtime —
@@ -5072,7 +5084,8 @@ async function scaffoldProject(
 		await copyFile(path.join(FORGE_ROOT, 'lib', file), path.join(forgeDir, file));
 	}
 	// The ECA normaliser is already vendored above (FORGE_LIB_FILES) because
-	// `types.ts` imports its config type in every project.
+	// `types.ts` imports its config type in every project. The Places normaliser
+	// is vendored for the same reason — see FORGE_LIB_FILES.
 
 	// 2b. Ship the NOTICE — MIT attribution for the vendored libs plus the
 	//     generated-output rule (the customer owns the site).
@@ -5088,6 +5101,12 @@ async function scaffoldProject(
 	//     The routes that consume it land in §P2.
 	if (profile.eca) {
 		await writeFile(path.join(targetDir, ECA_CONFIG_PATH), renderEcaGenerated(profile), 'utf8');
+	}
+
+	// 3a-2. Places catalogue — the site config module. Grounded on
+	//      `profile.places` so a non-Places rebuild is byte-identical.
+	if (profile.places) {
+		await writeFile(path.join(targetDir, PLACES_CONFIG_PATH), renderPlacesGenerated(profile), 'utf8');
 	}
 
 	// 3a0. Tracker & measurement capture (Proposal 130) — bake the measured
@@ -5236,6 +5255,9 @@ async function scaffoldProject(
 	if (profile.eca) {
 		warnings.push(...ecaScaffoldWarnings(profile));
 	}
+	if (profile.places) {
+		warnings.push(...placesScaffoldWarnings(profile));
+	}
 
 	// 3a2. Wireframe pages (Proposal 115 §3) — every page the profile's
 	//      wireframe block captures becomes a static route, so the rebuild
@@ -5315,6 +5337,11 @@ async function scaffoldProject(
 		if (profile.eca && collection.slug === ecaCollection(profile).slug) {
 			continue;
 		}
+		// The `places` preset ships its own catalogue, landings and detail page —
+		// the generic pair would emit conflicting dynamic routes.
+		if (profile.places && collection.slug === placesCollection(profile).slug) {
+			continue;
+		}
 		// `basePath` lets an extra collection keep the source's URLs
 		// (/blog/portfolio/…); the route directory follows it, so the
 		// component imports need the matching depth.
@@ -5332,6 +5359,17 @@ async function scaffoldProject(
 	//       files because none of them is a variation on a core template route.
 	if (profile.eca) {
 		for (const file of ecaRouteFiles(profile)) {
+			const destination = path.join(targetDir, file.path);
+			await mkdir(path.dirname(destination), { recursive: true });
+			await writeFile(destination, file.content, 'utf8');
+		}
+	}
+
+	// 3c-4. The Places front-end — catalogue, pagination, category and location
+	//       landings, detail page, JSON index, its own sitemap and the robots
+	//       override that advertises both sitemaps.
+	if (profile.places) {
+		for (const file of placesRouteFiles(profile)) {
 			const destination = path.join(targetDir, file.path);
 			await mkdir(path.dirname(destination), { recursive: true });
 			await writeFile(destination, file.content, 'utf8');

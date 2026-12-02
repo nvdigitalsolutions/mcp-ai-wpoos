@@ -18,6 +18,7 @@ import type {
 } from './semantic.ts';
 import type { ForgeVerify } from './gate-policy.ts';
 import type { ForgeEca } from './eca.ts';
+import type { ForgePlaces } from './places.ts';
 
 /** One WordPress REST collection (e.g. posts, pages, a CPT). */
 export interface WpCollection {
@@ -921,6 +922,21 @@ export interface SiteProfile {
 	 * `secondary`/`sixth-form` fits the next, and neither needs a release.
 	 */
 	eca?: ForgeEca;
+	/**
+	 * The Places block (the ECA sibling) — a browsable place directory.
+	 *
+	 * Present means this site is a directory, and the scaffold emits the
+	 * catalogue, category/location landings, the detail page with hours, a map
+	 * and structured data, and the partner-link surface instead of the blog IA.
+	 * The record format lives in `lib/places.ts` (`nvoos-places/v1`); this block
+	 * is only the SITE config — paths, country, currency, schema types and the
+	 * partner ids a build-time deep link needs.
+	 *
+	 * Deliberately no "display partner content" switch: a static build can never
+	 * satisfy Tripadvisor's non-indexable, 24-hour-cache terms, so the forge only
+	 * ever renders links.
+	 */
+	places?: ForgePlaces;
 }
 
 /**
