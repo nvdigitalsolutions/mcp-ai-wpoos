@@ -1108,6 +1108,7 @@ final class ToolCapabilityFlagCatalogue
         'mine_agent_memory' => array('external-api', 'long-running', 'network-dependent', 'performance-impact', 'requires-capability', 'state-changing', 'write'),
         'mix_transition_planner' => array('read'),
         'ml_evaluate' => array('read-only'),
+        'ml_job_status' => array('read-only'),
         'ml_list_models' => array('read-only'),
         'ml_predict' => array('read-only'),
         'ml_train' => array('reversible', 'state-changing', 'write'),
