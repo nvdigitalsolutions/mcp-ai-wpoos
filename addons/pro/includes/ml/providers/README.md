@@ -14,7 +14,7 @@ email, phone, or customer name.
 | **Distribution** | Pro |
 | **PHP target** | 8.1+ (exercised only when the core ML service is available on PHP 8.2+) |
 | **Loaded by** | `addons/pro/includes/ml/class-wp-mcp-ai-ml-training-data.php` |
-| **Optional dependencies** | WooCommerce for the order and product providers; `WP_MCP_AI_Metric_Event_Store` for the metric provider |
+| **Optional dependencies** | WooCommerce for the order and product providers; `WP_MCP_AI_Metric_Event_Store` for the metric provider; the CRM deal/lead CPTs for the CRM provider |
 
 ## Public Surface
 
@@ -23,20 +23,22 @@ email, phone, or customer name.
 | `WP_MCP_AI_ML_WooCommerce_Orders_Provider` | `woocommerce_orders` | `is_high_value` |
 | `WP_MCP_AI_ML_WooCommerce_Products_Provider` | `woocommerce_products`, `inventory` | `is_slow_mover` |
 | `WP_MCP_AI_ML_Metrics_Provider` | `metric_events` | `is_spike` |
+| `WP_MCP_AI_ML_CRM_Provider` | `crm_deals` | `is_won` |
 
 All implement `Nvoos\Core\Domain\Contract\TrainingDataProviderInterface`:
 `getFeatureSpec()` and `getRows( int $limit, ?string $since )`.
 
 ## Inputs / Outputs / Neighbors
 
-- **Reads from:** WooCommerce orders/products and the measurement event store.
+- **Reads from:** WooCommerce orders/products, the measurement event store, and closed CRM deals joined to their source lead (`_lead_id`, `lead_id`, or `_deal_lead_id`).
 - **Writes to:** nothing.
 - **Upstream callers:** `WP_MCP_AI_ML_Training_Data::dataset()` from the Pro ML
   service when `ml_train` receives a non-`rows` `source`.
 - **Downstream collaborators:** `Nvoos\Core\Domain\Ml\ValueObject\FeatureSpec`
   and `MlService::train()`.
-- **Events fired:** none; thresholds are filters (`wp_mcp_ai_ml_high_value_threshold`,
-  `wp_mcp_ai_ml_slow_mover_threshold`, `wp_mcp_ai_ml_metric_spike_multiplier`).
+- **Events fired:** none; thresholds and queries are filters (`wp_mcp_ai_ml_high_value_threshold`,
+  `wp_mcp_ai_ml_slow_mover_threshold`, `wp_mcp_ai_ml_metric_spike_multiplier`,
+  `wp_mcp_ai_ml_woocommerce_order_query`, `wp_mcp_ai_ml_crm_deal_query`).
 
 ## Conventions
 
@@ -53,11 +55,12 @@ All implement `Nvoos\Core\Domain\Contract\TrainingDataProviderInterface`:
 
 ```bash
 vendor/bin/phpunit addons/pro/tests/test-ml-tools.php
+vendor/bin/phpunit addons/pro/tests/test-ml-crm-provider.php
 ```
 
-Covers source registration, unknown-source errors, and feature-spec targets.
-The providers' WordPress queries are exercised in CI where WooCommerce and the
-plugin test suite are available.
+Covers source registration, unknown-source errors, feature-spec targets, and
+closed-deal/lead joins across all three link-key shapes. The WooCommerce
+providers' queries are exercised in CI where WooCommerce is available.
 
 ## Also Load
 

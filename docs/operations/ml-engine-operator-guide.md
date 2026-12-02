@@ -77,9 +77,12 @@ Algorithms: `linear_regression`, `logistic_regression`, `decision_tree`,
 | `woocommerce_products` | Product/catalogue facts |
 | `inventory` | Stock and movement facts |
 | `metric_events` | Metric event history |
+| `crm_deals` | Closed CRM deals joined to their source lead (win/loss label) |
 
-Providers cap reads with `source_limit` (default 2,000, maximum 5,000). A CRM
-provider is deferred until the customer/deal join key is standardised.
+Providers cap reads with `source_limit` (default 2,000, maximum 5,000). The CRM
+provider resolves the lead through `_lead_id`, `lead_id`, or `_deal_lead_id`
+(deal creation paths differ) and only emits closed deals, so open pipeline
+never becomes supervised data.
 
 ### Limits
 

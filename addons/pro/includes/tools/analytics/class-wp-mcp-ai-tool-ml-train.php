@@ -71,7 +71,7 @@ class WP_MCP_AI_Tool_ML_Train implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Too
 				),
 				'source'          => array(
 					'type'        => 'string',
-					'enum'        => array( 'rows', 'woocommerce_orders', 'woocommerce_products', 'inventory', 'metric_events' ),
+					'enum'        => array( 'rows', 'woocommerce_orders', 'woocommerce_products', 'inventory', 'metric_events', 'crm_deals' ),
 					'description' => 'Training-data source. Use rows (default) to supply rows directly, or a registered read-only provider.',
 				),
 				'source_limit'    => array(

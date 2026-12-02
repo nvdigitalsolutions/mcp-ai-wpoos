@@ -185,6 +185,16 @@ class Test_WP_MCP_AI_ML_Tools extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The train tool exposes every registered provider source.
+	 */
+	public function test_train_tool_exposes_crm_source(): void {
+		$tool   = new WP_MCP_AI_Tool_ML_Train();
+		$schema = $tool->get_parameters_schema();
+
+		$this->assertContains( 'crm_deals', $schema['properties']['source']['enum'] );
+	}
+
+	/**
 	 * Payload limits and the stable error code are documented constants.
 	 */
 	public function test_payload_store_limits_are_documented(): void {
