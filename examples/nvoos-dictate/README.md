@@ -71,6 +71,16 @@ repo root for the full design).
   downloaded on first use). Ask a question on Home and matching passages
   come back cited; purge/reindex require typed confirmation and are
   audited.
+- **Capture Studio** (feature `capture`, Proposal 175) — record your own
+  how-to footage: screen frames plus microphone audio into a session folder,
+  started from Home → "Record a walkthrough" or headlessly with
+  `cargo run --features capture --example capture_session`. On-change frame
+  mode is the default, so static tutorial screens cost almost nothing;
+  `--constant` writes every tick when timing fidelity matters more than size.
+  The app records and the workstation encodes — assemble the session to MP4
+  with `bin/assemble-capture-session.mjs` (no encoder ships in the binary).
+  Nothing uploads; sessions are written only where you point them. See
+  [`docs/videos/CAPTURE_WORKFLOW.md`](../../docs/videos/CAPTURE_WORKFLOW.md).
 - **Meeting transcription** — explicit record (mic + system audio on
   Windows via WASAPI loopback), local transcription, audio deleted after
   unless you opt into retention.

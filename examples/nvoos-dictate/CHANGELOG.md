@@ -3,6 +3,38 @@
 Release history for NV oOS Cognition (`examples/nvoos-dictate`). Earlier
 builds are documented on the GitHub releases page.
 
+## [0.5.0] — 2026-12-02
+
+### Added
+
+- **Capture Studio** (feature `capture`, Proposal 175, M1+M2) — record your
+  own how-to footage: screen frames plus microphone audio into a session
+  folder, started from Home → "Record a walkthrough" or headlessly with
+  `cargo run --features capture --example capture_session`. Four IPC
+  commands: `capture_available`, `capture_status`, `start_capture`,
+  `stop_capture`.
+- **On-change frame mode is the default** (`timeline`) — a frame is written
+  only when the screen changes, 5–10× smaller than a constant rate for
+  tutorial material. `--constant` pins every tick when timing fidelity
+  matters more than size.
+- Session contract `nvoos.capture.session/1`: `session.json`, `audio.wav`,
+  `frames/` and an optional `frames.jsonl` timeline.
+  `bin/assemble-capture-session.mjs` assembles a session to MP4 on the
+  workstation (H.264 + AAC, `+faststart`).
+- Settings → Capture Studio: frame mode, rate, width, pointer ring and
+  input device.
+
+### Changed
+
+- **The app records; the workstation encodes.** No FFmpeg is added to the
+  desktop binary (Proposal 071); the session folder is the seam.
+- `start_capture` returns only after the worker proves a first frame and an
+  audio sample arrived (10 s bound), so a failed grab cannot leave the UI
+  showing "recording".
+- The `capture` feature compiles out cleanly: a stub `CaptureSession` keeps
+  the command surface type-stable, so the default build and its test count
+  are unchanged.
+
 ## [0.4.0] — 2026-11-12
 
 ### Added
