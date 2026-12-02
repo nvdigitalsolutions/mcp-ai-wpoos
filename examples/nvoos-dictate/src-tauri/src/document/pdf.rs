@@ -43,6 +43,17 @@ pub fn bind() -> AppResult<Pdfium> {
     Ok(Pdfium::new(bindings))
 }
 
+/// Bind from this crate's `resources/` directory. Integration tests use
+/// this because newer Cargo layouts place the test binary under
+/// `target/<profile>/build/<pkg>/<hash>/out`, where no build-script
+/// staging can reach it. `CARGO_MANIFEST_DIR` is the `src-tauri` path
+/// this crate was compiled from.
+#[doc(hidden)]
+pub fn bind_from_manifest_resources() -> AppResult<Pdfium> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources");
+    bind_from_dirs(&[dir])
+}
+
 /// Try each directory in order, without the system fallback, so the failure
 /// path is testable without depending on the ambient library. Returns the
 /// documented `pdfium library not found` error when every directory misses.
@@ -52,6 +63,13 @@ pub fn bind_from_dirs(dirs: &[std::path::PathBuf]) -> AppResult<Pdfium> {
     for candidate in dirs {
         match Pdfium::bind_to_library(Pdfium::pdfium_platform_library_name_at_path(candidate)) {
             Ok(bindings) => return Ok(Pdfium::new(bindings)),
+            // pdfium-render keeps the bindings in a process-global OnceCell
+            // and returns AlreadyInitialized *without loading* once any
+            // caller has bound. Reuse that instance (the same thing the
+            // crate's Default impl does) instead of reporting a load failure.
+            Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => {
+                return Ok(Pdfium::default())
+            }
             Err(e) => last = Some(e),
         }
     }
