@@ -242,6 +242,42 @@ jobs:
           )
           New-Item -ItemType Directory -Force -Path $dirs | Out-Null
 
+      # ort-sys downloads its pinned ONNX Runtime bundle into a per-user cache
+      # (`<cache_dir>/dfbin/<target>/<bundle-hash>/onnxruntime`) that lives
+      # outside `target/`, so Swatinem/rust-cache never restores it and every
+      # fresh runner re-downloads from parcel.pyke.io. The crate hard-codes a
+      # 1800 s request timeout with no retry, so one stalled connection can
+      # burn half an hour and fail the job (2026-12-02 feature matrix, on the
+      # cold cache that followed a Cargo.lock change). Cache it explicitly;
+      # the bundle hash in the path makes a restored older entry harmless —
+      # a version change writes a new `<hash>` directory and ignores it.
+      - name: Cache ONNX Runtime (ort-sys)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/dfbin
+            ~/Library/Caches/dfbin
+            ~/AppData/Local/dfbin
+          key: ort-dfbin-${{ runner.os }}-${{ hashFiles('examples/nvoos-dictate/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ort-dfbin-${{ runner.os }}-
+
+      # A cache miss still downloads once. `gestures` (like `memory` and
+      # `snippet-onnx`) pulls ort/ort-sys; warm it with a bounded retry so a
+      # transient stall does not fail the matrix. This runs `check`, not
+      # clippy, so a real lint error still surfaces in the step below.
+      - name: Warm the ONNX Runtime bundle (retry transient stalls)
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            if cargo check --manifest-path src-tauri/Cargo.toml --all-targets --no-default-features --features gestures; then
+              exit 0
+            fi
+            echo "::warning::ONNX Runtime warm-up attempt ${attempt} failed; retrying in 30s"
+            sleep 30
+          done
+          exit 1
+
       - uses: taiki-e/install-action@cargo-hack
 
       - name: Clippy every feature in isolation
@@ -663,6 +699,31 @@ jobs:
             'src-tauri/target/debug/build/deps'
           )
           New-Item -ItemType Directory -Force -Path $dirs | Out-Null
+
+      # See the feature-matrix job: ort-sys's download cache lives outside
+      # `target/` and the crate has a 1800 s timeout with no retry.
+      - name: Cache ONNX Runtime (ort-sys)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/dfbin
+            ~/Library/Caches/dfbin
+            ~/AppData/Local/dfbin
+          key: ort-dfbin-${{ runner.os }}-${{ hashFiles('examples/nvoos-dictate/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ort-dfbin-${{ runner.os }}-
+
+      - name: Warm the ONNX Runtime bundle (retry transient stalls)
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            if cargo check --manifest-path src-tauri/Cargo.toml --all-targets --no-default-features --features gestures; then
+              exit 0
+            fi
+            echo "::warning::ONNX Runtime warm-up attempt ${attempt} failed; retrying in 30s"
+            sleep 30
+          done
+          exit 1
 
       # tauri build runs beforeBuildCommand (npm run build = webview dist,
       # required by generate_context!) automatically. --no-bundle skips the
