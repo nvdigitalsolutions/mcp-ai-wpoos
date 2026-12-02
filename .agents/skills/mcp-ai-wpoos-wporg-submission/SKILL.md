@@ -1165,15 +1165,22 @@ Layout mirrors `plugins/nvoos-content-graph/.wordpress-org/`:
 - **Live Preview (`assets/blueprints/blueprint.json`)** — enables the
   Playground preview button on the plugin page (docs:
   developer.wordpress.org → Previews and Blueprints). Committers see a
-  "Test Preview" button as soon as the file is committed; it only becomes
-  public when a committer marks the preview public in the plugin's
-  Advanced view. The preview loader pre-installs the plugin **without
-  activating it**, and it injects its own installPlugin step before the
-  blueprint's steps — runPHP steps must self-activate or avoid plugin
-  classes entirely (patterns + the docs-hub case study in the
-  `mcp-ai-wpoos-playground-demos` skill). Assets-only SVN commits do NOT
-  change plugin visibility — the plugin goes public on the first `trunk/`
-  code commit.
+  "Test Preview" button as soon as the blueprint is registered; it only
+  becomes public when a committer marks the preview public in the plugin's
+  Advanced view. The blueprint must **install the plugin itself** as its
+  first step: the directory only appends a fallback `installPlugin` when
+  one is missing, and appends it AFTER every other step — so a blueprint
+  with seed steps would seed against a plugin that does not exist yet
+  (forge-bridge, 2026-12-02). A self-install step is detected, its
+  `activate` flag is forced to true, and nothing is appended. Registration
+  is not instant: an assets-only SVN commit is queued as a trunk-only
+  import with a **15-minute grace window**; check
+  `https://wordpress.org/plugins/wp-json/plugins/v1/plugin/<slug>/blueprint.json`
+  (200 = registered, 404 `no_blueprint` = not yet processed) and verify
+  the served step order, not just the committed file. Patterns + the
+  forge-bridge case study live in the `mcp-ai-wpoos-playground-demos`
+  skill. Assets-only SVN commits do NOT change plugin visibility — the
+  plugin goes public on the first `trunk/` code commit.
 
 ### Screenshot capture (Playwright)
 

@@ -683,6 +683,14 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   dirty one destroys work that exists nowhere else. Use `--force` only to get
   past genuinely ignored files such as `.env`, never to override a dirty status
   — and **not** for `vendor/`, which is tracked here (see the next bullet).
+- **`git worktree remove` can deregister then fail to delete (Windows,
+  2026-12-02).** A `Permission denied` while deleting leaves the tree
+  half-removed: the worktree is no longer registered (a retry answers
+  `fatal: '<path>' is not a working tree`) but the files remain. Once
+  `git -C <path> status --porcelain` is empty and
+  `git -C <path> rev-list --count '@{u}..HEAD'` is 0 (branch pushed), finish
+  with `rm -rf <path>` + `git worktree prune`. Verified on
+  `.wt-forge-preview-fix`.
 - **`vendor/` is partly TRACKED here — never prune it, and never `rm -rf` a
   junction** (2026-11-20). `git ls-files vendor | wc -l` = **810**, so the
   familiar "`--force` gets past ignored `vendor/`" does not apply: pruning it

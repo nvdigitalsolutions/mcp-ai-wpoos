@@ -129,6 +129,35 @@ Design plan + full validation checklist:
   unconfigured (the forge-bridge failure mode, no crash).
   The CLI harness runs the blueprint as written, so it cannot reproduce the
   directory's normalisation — always check the served blueprint shape.
+- **Inert outbound demos.** A demo that pre-enables a webhook, a revalidate
+  hop, or any other outbound call must never let it leave the preview.
+  Intercept only the exact demo URLs with `pre_http_request`, return a
+  synthetic response, and record the call in an option so the console page
+  can display it:
+
+  ```php
+  add_filter( 'pre_http_request', function ( $preempt, $args, $url ) {
+      if ( false !== $preempt || 'https://api.github.com/repos/acme/site/dispatches' !== $url ) {
+          return $preempt;
+      }
+      // Record $args['body'] + the signature header before returning.
+      return array(
+          'headers'  => array(),
+          'body'     => '{"ok":true,"demo":"intercepted"}',
+          'response' => array( 'code' => 204, 'message' => 'OK' ),
+          'cookies'  => array(),
+          'filename' => null,
+      );
+  }, 10, 3 );
+  ```
+
+  Match the URL exactly (share the constant between the seed and the demo
+  mu-plugin); never intercept broadly. Enable the outbound feature only when
+  the interceptor is loaded (`function_exists()` in the seed), so a missing
+  mu-plugin leaves it OFF instead of sending a fake credential to a real
+  host. Forge-bridge's `blueprints/seed-demo.php` + `demo-console.php` are
+  the reference implementation (captured dispatch + revalidate panels
+  included).
 - **Demo page chrome — full-page SPA embeds.** When the landing page should
   be "just the app":
   - Post content cannot carry a raw `<style>` block — `wpautop`/texturize
@@ -333,6 +362,13 @@ Known CLI quirks:
   `run-blueprint` + the probe for regular validation.
 - The mounted guest dir is created lazily — `mkdir()` subdirectories (e.g.
   `/verify-out/js`) inside the probe before writing into them.
+- **Rendering an admin page from a front-end probe needs the admin
+  includes.** Calling a settings callback directly (e.g.
+  `Settings::render_page()`) fatals on `submit_button()` /
+  `get_submit_button()` because `wp-admin/includes/template.php` is not
+  loaded outside wp-admin. `require_once ABSPATH . 'wp-admin/includes/template.php';`
+  first — without it the step exits 255 and the "critical error" page lands
+  in stdout, which looks like a blueprint bug.
 
 ### Browser verification (for preview-loader and frontend bugs)
 
