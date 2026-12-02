@@ -1,0 +1,115 @@
+{
+	"_comment": "Synthetic tools/list payload for the nvoos-tool-types generator (Proposal 174 Phase 2). Deliberately covers the shapes real NV oOS tools emit: required vs optional properties, enum, nullable via both `type` array and `anyOf`, arrays, $defs references, and a tool with no outputSchema. Replace with a captured tools/list payload from a live assistant scope when one is available — the generator is fixture-driven, so no code changes are needed.",
+	"scope": "example",
+	"tools": [
+		{
+			"name": "tokens_get",
+			"description": "Read the resolved semantic design tokens.",
+			"inputSchema": {
+				"type": "object",
+				"properties": {
+					"include_groups": {
+						"type": "boolean",
+						"description": "Include the full group trees."
+					}
+				},
+				"additionalProperties": false
+			},
+			"outputSchema": {
+				"type": "object",
+				"properties": {
+					"semantic": {
+						"type": "object",
+						"additionalProperties": { "type": "string" }
+					},
+					"active_theme": { "type": [ "string", "null" ] }
+				},
+				"required": [ "semantic" ],
+				"additionalProperties": false
+			}
+		},
+		{
+			"name": "tokens_set",
+			"description": "Apply semantic token overrides.",
+			"inputSchema": {
+				"type": "object",
+				"properties": {
+					"changes": {
+						"type": "object",
+						"additionalProperties": { "type": "string" }
+					}
+				},
+				"required": [ "changes" ],
+				"additionalProperties": false
+			},
+			"outputSchema": {
+				"type": "object",
+				"properties": {
+					"applied": { "type": "boolean" },
+					"report": { "$ref": "#/$defs/ChangeReport" }
+				},
+				"required": [ "applied" ]
+			}
+		},
+		{
+			"name": "theme_apply",
+			"description": "Activate a named theme.",
+			"inputSchema": {
+				"type": "object",
+				"properties": {
+					"name": { "type": "string", "description": "Theme slug." },
+					"meta": { "description": "Opaque passthrough payload with no declared shape." }
+				},
+				"required": [ "name" ],
+				"additionalProperties": false
+			}
+		},
+		{
+			"name": "catalog_query",
+			"description": "Query the catalog with a bounded filter.",
+			"inputSchema": {
+				"type": "object",
+				"properties": {
+					"status": {
+						"type": "string",
+						"enum": [ "draft", "publish", "any" ]
+					},
+					"limit": { "type": "integer" },
+					"cursor": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+					"ids": { "type": "array", "items": { "type": "integer" } },
+					"sort": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+				},
+				"required": [ "status" ],
+				"additionalProperties": false
+			},
+			"outputSchema": {
+				"type": "object",
+				"properties": {
+					"docs": {
+						"type": "array",
+						"items": { "$ref": "#/$defs/CatalogDoc" }
+					},
+					"nextCursor": { "type": [ "string", "null" ] }
+				},
+				"required": [ "docs" ]
+			}
+		}
+	],
+	"$defs": {
+		"ChangeReport": {
+			"type": "object",
+			"properties": {
+				"applied": { "type": "boolean" },
+				"errors": { "type": "array", "items": { "type": "string" } }
+			}
+		},
+		"CatalogDoc": {
+			"type": "object",
+			"properties": {
+				"id": { "type": "integer" },
+				"title": { "type": "string" }
+			},
+			"required": [ "id", "title" ]
+		}
+	}
+}

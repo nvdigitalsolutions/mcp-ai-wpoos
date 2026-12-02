@@ -1,0 +1,28 @@
+{
+	"name": "@nvdigitalsolutions/nvoos-mcp-tool-pack",
+	"version": "0.1.0-alpha.1",
+	"private": true,
+	"description": "First-party MCP tool pack — a stateless Streamable HTTP server that AUTHORS its own tools rather than proxying an upstream catalog.",
+	"keywords": [
+		"mcp",
+		"model-context-protocol",
+		"server",
+		"streamable-http",
+		"nvoos"
+	],
+	"license": "MIT",
+	"author": "NV Digital Solutions",
+	"type": "module",
+	"engines": {
+		"node": ">=20"
+	},
+	"main": "src/server.js",
+	"bin": {
+		"nvoos-mcp-tool-pack": "src/index.js"
+	},
+	"scripts": {
+		"start": "node src/index.js",
+		"dev": "node --watch src/index.js",
+		"test": "node --test test/auth.test.js test/config.test.js test/rpc.test.js test/tools.test.js test/server.test.js"
+	}
+}

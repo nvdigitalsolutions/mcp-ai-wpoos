@@ -1,16 +1,16 @@
 # NV oOS Use Cases & Quickstart Guides
 
-**Doc revision:** 3.0  
-**Tested against plugin version:** 1.1.72 (September 7, 2026)  
-**Last updated:** September 8, 2026  
-**Estimated reading time:** 40 minutes
+**Doc revision:** 4.0  
+**Tested against plugin version:** 1.2.26 (November 30, 2026)  
+**Last updated:** November 30, 2026  
+**Estimated reading time:** 55 minutes
 
 > Counts in this document are point-in-time. `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative for the tools exposed on a live site.
 
 ## 📑 Table of Contents
 
 - [Overview](#overview)
-- [What's New Since the Previous Doc Revision](#whats-new-since-the-previous-doc-revision-jan-2026--may-2026)
+- [What's New Since the Previous Doc Revision](#whats-new-since-the-previous-doc-revision-september-2026--november-2026)
 - [Professional & Team Templates](#professional--team-templates)
 - [1. Content Creation & Management](#1-content-creation--management)
 - [2. E-Commerce Automation](#2-e-commerce-automation)
@@ -41,30 +41,26 @@
 
 NV oOS (Open Operator System) is a WordPress AI assistant framework integrating OpenAI GPT models, Anthropic Claude, Google/Gemini, DeepSeek, Kimi/Moonshot, DigitalOcean Serverless Inference, Cloudflare Workers AI, Azure, NVIDIA, OpenRouter, Hugging Face, Baseten, Ollama, LM Studio, WebLLM, embedded MLC, and MCP-compatible tools.
 
-The current reconciled inventory is **~1,585 tools (~306 base + ~1,279 Pro)**. The live registry exposed by `WP_MCP_AI_Tool_Registry::get_tools()` remains authoritative because optional plugins, Pro addons, provider configuration, and site capabilities can change runtime availability.
+The current reconciled inventory is **~1,762 tools (~360 base + ~1,402 Pro)**. The live registry exposed by `WP_MCP_AI_Tool_Registry::get_tools()` remains authoritative because optional plugins, Pro addons, provider configuration, and site capabilities can change runtime availability.
 
 This guide focuses on practical use cases, setup paths, and operator checks. For inventory details behind this revision, see `docs/getting-started/_USE_CASES_FACT_SHEET.md`.
 
-### What's New Since the Previous Doc Revision (May 2026 → September 2026)
+### What's New Since the Previous Doc Revision (September 2026 → November 2026)
 
-This revision covers the 53-release window from plugin 1.1.19 to 1.1.72. Highlights, themed by capability:
+This revision covers the window from plugin 1.1.82 to 1.2.26. The headline is a new capability class: an assistant can now read a production relational database under a grant an administrator authored.
 
-- **September 2026 model catalog** (`2026.09.05`, 228 models) — gpt-5.6 family, `gpt-6-astra`, `gpt-image-2`, `claude-opus-5`, gemini-3.6/3.7/3.8-flash, `kimi-k3`; DeepSeek `chat/reasoner/coder` retired with migration to `deepseek-v4-pro`; new defaults `gemini-3.6-flash`, `gpt-image-2`, `kimi-k3`.
-- **Content Graph ecosystem** — four standalone plugins (`nvoos-content-graph`, `-ai`, `-ai-platform`, `-pro`) now carry the visual knowledge graph, chat runtime, admin UI, queue stack, and toolkit MCP-server core outside the base plugin.
-- **Google Workspace tools** — shared `includes/google/` foundation, Google Calendar connection + tools, Gmail/Drive read tools (destructive-ops gated).
-- **Vision Analysis toolkit** — `analyze_image_objects` object detection and counting with annotated output (off by default, SSRF-guarded).
-- **Workflow Builder + Pro Schedule Manager** — visual DAG builder (9 preset categories, 10 node types) plus 7 scheduler MCP tools on top of the scheduled-result widgets.
-- **Pro SPA v2** — `[nvoos_pro_spa]` embeds the Pro chat surface on the front end (threads, drawers, tool shortcuts, OKF drawer, guest mode).
-- **Chat SPA 0.7.0** — Phase 8 message actions (copy/save/feedback/delete) and native JSON/chart/video/image rendering.
-- **Docs Hub 0.4.3** — local-link hash routing, github-slugger-exact TOC anchors, link-fixer engine, and a WordPress.org submission pass.
-- **Security & operations** — fixed-window REST rate limiter with Command Center "Restrictions → Lift", session-nonce self-heal, destructive-ops gate, security posture scoring (21 signals), and credential redaction in logs.
-- **Provider & platform behavior** — fresh installs disable cloud providers by default (the onboarding wizard auto-enables the provider whose key you enter); OpenAI reasoning-model parameter stripping; circuit breakers on all provider clients.
-- **Toolchain** — Tool Presets, OKF v0.2 engine + 6 MCP tools, self-hosted OCR, Abilities API, Backup & Restore (11 export providers), GitHub-based Plugin Updater, OAuth 2.0 (PKCE) MCP authentication, JSON-RPC HTTP-200 SDK compatibility, and 33 toolkit MCP servers.
-- **Media Worker v3.2.0** — multi-tenant worker with per-site tokens/keys and an optional full-Crawl4AI proxy.
+- **Scoped database access (Pro, 1.2.25)** — thirteen `db_*` tools over PostgreSQL, MySQL, MariaDB and SQLite. Structured queries by default; raw SQL behind its own grant; table, column and row-level scope; column masking; row/byte/cell caps; keyset pagination; one audit record per call including refusals; async CSV/JSON export with a checksum; two-phase writes that are off by default. See §5.6 and §6.6.
+- **Model catalog `2026.11.03`** — 251 models across 18 providers (222 active). Cost tables in this revision are re-derived from this catalog; several September entries are now deprecated and are marked as such.
+- **Tool counts** — ~360 base + ~1,402 Pro (~1,762 total). The window has a zero diff in the tool registry.
+- **Two PHP floors** — the plugin keeps its 8.1 floor; `lib/*` and the database toolkit require 8.2.
+- **Forms ingress (Proposal 171)** — a shared gate ladder (origin, proxy trust, rate limit, honeypot, timestamp, captcha, idempotency) now backs Forge Bridge 0.4.0 and Astro Bridge 1.3.0, including idempotent retries and 256 KB bounded reads.
+- **Forged sites (Proposal 172)** — brand-contract and composition gates on every deploy, plus the ECA Directory as a managed reference site.
+- **Ecosystem versions** — `nvoos-content-graph` 1.0.12, `astro-velocity` 0.4.2, `astro-forge` 0.3.0, Content Graph AI platform 2.0.0.
+- **Platform hygiene** — depth-1 snapshot mirrors, a commit-identity guard, and folder READMEs enforced for `lib/*`.
 
 ### Prerequisites
 
-1. WordPress 6.0+ and PHP 8.1+ installed.
+1. WordPress 6.0+ and PHP 8.1+ installed. The database toolkit and the `lib/*` packages require PHP 8.2.
 2. NV oOS plugin installed and activated.
 3. At least one AI provider configured in Settings → NV oOS → Providers.
 4. Optional Pro addon activated for Pro-only toolkits, Chat SPA, Docs Hub, scheduled widgets, and vertical toolkit features. Standalone Content Graph ecosystem plugins (`nvoos-content-graph`, `-ai`, `-ai-platform`, `-pro`) are optional add-ons for graph, chat-runtime, and platform workloads.
@@ -84,6 +80,7 @@ This revision covers the 53-release window from plugin 1.1.19 to 1.1.72. Highlig
 | Workflow Builder | 15-30 min | Varies | Advanced | Visual DAG builder, Pro Schedule Manager |
 | Research & Data | 3-5 min | $0.01-0.05 | Easy | Research Scientist, Data Scientist |
 | Deep Research | 10-20 min | $0.05-0.20 | Medium | 9 Pro research tools, Paper Store |
+| Database Analysis | 20-30 min | Varies (§5.6.9) | Advanced | Database Toolkit: 13 `db_*` tools, console, 5 presets |
 | Developer Integration | 20-30 min | Varies | Advanced | Software Developer, Systems Admin, MCP endpoints |
 | Memory Mining | 10-20 min | Varies | Advanced | Transcript memory jobs |
 | Education | 5-10 min | $0.05-0.15 | Medium | IGCSE and tutoring templates |
@@ -147,7 +144,7 @@ Pre-built team patterns include Engineering, Pharmaceutical Development, Researc
 1. Navigate to Professions → Add New.
 2. Add title, description, category, role description, and disclaimers.
 3. Add profession-specific knowledge and references.
-4. Browse the **~306 base tools** and any additional active Pro toolkit tools.
+4. Browse the **~360 base tools** and any additional active Pro toolkit tools.
 5. Select default tools, provider, model, and temperature.
 6. Publish and test the custom profession in the admin.
 
@@ -421,6 +418,273 @@ See also: the `design-pro-workflow-builder` and `design-pro-schedule-manager` co
 
 **Operator checks:** provider fallback routing respects enabled + credentialed providers only; review Paper Store records before they seed posts; keep the publication step capability-gated.
 
+### 5.6 Scoped Database Analysis and Reporting
+
+**Required Tools:** Pro database toolkit (`enable_database_toolkit`), PHP 8.2+, a PDO driver for the engine (`pdo_pgsql`, `pdo_mysql` or `pdo_sqlite`), at least one connection, and a scope granting the assistant.
+
+An assistant can answer a question from a live PostgreSQL, MySQL, MariaDB or SQLite database — filter, aggregate, search, profile, explain and export — without holding a write-capable credential and without authoring SQL.
+
+It is not a SQL console. It does not target the WordPress site's own database, and it does not write unless an administrator enables a second, human-approved path.
+
+#### 5.6.1 Prerequisites
+
+| Requirement | Check | Failure symptom |
+|---|---|---|
+| Pro add-on active | Plugins screen | Toolkit absent from **NV oOS Pro → Database** |
+| PHP **8.2+** | Site Health → Info → Server | Toolkit reports unavailable on an 8.1 site |
+| `enable_database_toolkit` on | Settings → NV oOS → Pro | Tools absent; no `db_list_connections` |
+| A PDO driver for the engine | `php -r 'echo extension_loaded("pdo_pgsql");'` | `db_extension_missing` on the first call |
+| At least one connection | Database → Connections | `db_not_configured` |
+| A scope naming this principal | Database → Scopes | `db_scope_not_allowed` |
+
+The toolkit loads only when the Pro kernel is present, the toggle is on, and a connection exists. `enable_oos_engine` is never one of the conditions — that flag routes chat, it does not load classes.
+
+#### 5.6.2 Quickstart (20 minutes)
+
+1. **Create the database role first.** Use the role template in §6.6.5 on the client's server as an administrator — the toolkit does not generate it for you. The role must not write, must not bypass row-level security, and must time itself out. Do not reuse the application's user.
+2. **Add the connection.** Engine, host, port, database, role, SSL mode. The password is stored as an encrypted blob or a `vault:`/`remote:` handle; a plaintext password is refused at save time.
+3. **Test the connection.** Expect `reachable: true`, `can_write: false`, `bypasses_rls: false`. If `can_write` is true, stop — the role is wrong, not the toolkit.
+4. **Create a scope.** Pick schemas and tables, deselect sensitive columns, set the mandatory row filter where the database is shared, choose tiers, and set `max_rows`, `max_bytes`, `timeout_ms` and `max_affected_rows`.
+5. **Preview the scope.** The Scopes screen runs the real kernel against the draft grant and shows the resolved statement template, masked columns and a sample row count. Use it before an assistant ever calls.
+6. **Bind the assistant.** Enable the connection on the assistant, then attach only the read tools: `db_list_connections`, `db_describe`, `db_profile_table`, `db_select`, `db_aggregate`, `db_search`.
+7. **Ask a question you already know the answer to.** Verify the answer, then open **Audit** and confirm one audit row with a template, a row count and a latency.
+8. **Add a schedule.** Start with **Weekly Database Refusal Review** and **Daily Connection Health Sweep**. Both are read-only by construction.
+9. **Name the owner.** Write down who reviews the Audit tab weekly and who approves writes. If there is no second person, leave `enable_database_writes` off.
+
+**Expected result:** a scoped answer, one audit row per call, and a health sweep that would notice a widened grant the next morning.
+
+**If it fails:** read the refusal code before changing anything (§5.6.7, full list in §6.6.7). A refusal is a property of the request or the grant; retrying the same call is the wrong response.
+
+#### 5.6.3 The five layers, and which one is the guarantee
+
+```mermaid
+flowchart TD
+    A[Assistant or MCP client] --> B[db_* tool]
+    B --> C[Tool base: principal from session context]
+    C --> D[Connection resolver: rs: / db: / app:]
+    D --> E[Scope: schemas, tables, columns, row filter, tiers, caps]
+    E --> F[Grammar and admission]
+    F --> G[Executor: BEGIN READ ONLY, prepared, deadline]
+    G --> H[(External database)]
+    B --> I[Audit: literal-free template, hashes, counts]
+    I --> J[Console: Audit and Health]
+    H --> K[Database role: cannot write, cannot bypass RLS]
+    K --> G
+```
+
+| Layer | Enforces | Fails safe? |
+|---|---|---|
+| L1 database role | No write grant exists | **Yes — this is the guarantee** |
+| L2 admission | Structured grammar, or one admitted `SELECT` | No — courtesy refusal |
+| L3 scope | Tables, columns, tenant filter, tiers | No — policy |
+| L4 shaping | Row, byte, cell and deadline caps | No — budget |
+| L5 audit | One row per call, including refusals | No — evidence |
+
+**The database role is the control. Everything above it turns a hostile request into a clean refusal; none of it is what makes writing impossible.**
+
+#### 5.6.4 Tiers
+
+| Tier | Grants | Typical holder |
+|---|---|---|
+| `metadata` | `db_describe` | Every analyst assistant |
+| `read` | `db_select`, `db_aggregate`, `db_search`, `db_profile_table` | Analyst assistant |
+| `read_unmasked` | Unmasked sensitive columns | Named principal only |
+| `explain_analyze` | `db_explain(analyze: true)` | Performance work only |
+| `raw_sql` | `db_query` | One named engineer, never a general assistant |
+| `export` | `db_export` | Reporting assistant |
+| `propose_write` | `db_propose_write` | Ops assistant, default off |
+| `apply_write` | `db_apply_write` | Ops assistant, default off, human approval |
+| `admin` | `db_test_connection`, `db_audit_tail` | Operator only (`manage_options`) |
+
+#### 5.6.5 Worked examples
+
+**A. "What changed last month?"** — describe, then select.
+
+```json
+{ "tool": "db_describe", "arguments": { "connection": "warehouse" } }
+```
+
+```json
+{
+  "tool": "db_select",
+  "arguments": {
+    "connection": "warehouse",
+    "relation": "reporting.orders",
+    "columns": ["order_id", "placed_at", "total_minor"],
+    "filters": [
+      { "column": "placed_at", "op": "gte", "value": "2026-11-01" },
+      { "column": "placed_at", "op": "lt", "value": "2026-12-01" }
+    ],
+    "order": [{ "column": "placed_at", "direction": "desc" }],
+    "limit": 100
+  }
+}
+```
+
+Expect `columns`, `rows`, `row_count`, `truncated`, `next_cursor`, `masked`, `elapsed_ms` and `audit_id`. `next_cursor` is present only when a single sort direction was supplied.
+
+**B. "Revenue by region."** — aggregate, not select.
+
+```json
+{
+  "tool": "db_aggregate",
+  "arguments": {
+    "connection": "warehouse",
+    "relation": "reporting.orders",
+    "group_by": ["region"],
+    "metrics": [
+      { "metric": "sum", "column": "total_minor", "alias": "revenue_minor" },
+      { "metric": "count", "alias": "orders" }
+    ],
+    "filters": [{ "column": "placed_at", "op": "gte", "value": "2026-11-01" }],
+    "limit": 20
+  }
+}
+```
+
+The model receives twenty rows, not twenty thousand, and the arithmetic happens where the data lives. `numeric` and `decimal` values return as strings, so currency never loses precision to a float. If the engine cannot express a requested metric, the tool refuses with `db_unsupported_metric` rather than approximating.
+
+**C. "Find the customer."** — search, not `LIKE` injection.
+
+```json
+{ "tool": "db_search", "arguments": { "connection": "warehouse", "relation": "public.customers", "term": "hansen", "limit": 20 } }
+```
+
+Only the scope's declared searchable columns are searched; `%` and `_` in the term are escaped as literals.
+
+**D. "Why is this report slow?"** — explain without executing.
+
+```json
+{ "tool": "db_explain", "arguments": { "connection": "warehouse", "request": { "relation": "reporting.orders", "filters": [{ "column": "placed_at", "op": "gte", "value": "2026-01-01" }] }, "analyze": false } }
+```
+
+Start with `analyze: false`. `analyze: true` executes the plan and needs the `explain_analyze` tier.
+
+**E. "Send me the file."** — export with a checksum.
+
+```json
+{ "tool": "db_export", "arguments": { "connection": "warehouse", "relation": "reporting.monthly_kpi", "format": "csv", "async": true } }
+```
+
+Returns `file`, `bytes`, `checksum` (`sha256:…`), `rows`, `truncated`, `masked` and `audit_id`. On a large relation, `async: true` hands off to the queue and the same tool reads the result back by `job_id`. The assistant never emails or publishes the file — distribution stays a separate, reviewed step.
+
+**F. "Fix the wrong address."** — propose only.
+
+```json
+{ "tool": "db_propose_write", "arguments": { "operation": "update", "relation": "public.customers", "set": { "postcode": "10405" }, "filters": [{ "column": "customer_id", "op": "eq", "value": 4812 }], "rationale": "Customer reported a transposed digit; ticket 88213." } }
+```
+
+The response is a proposal id, a statement template and an affected-row count measured by the database. Nothing changed. A human then approves in the console; `db_apply_write` refuses if the scope version moved or the row count no longer matches. The write path is off by default and should stay off until an approver exists.
+
+#### 5.6.6 Result shaping
+
+| Control | Default behaviour | Why it matters |
+|---|---|---|
+| `max_rows` | The scope cap wins over the call's `limit` | Bounds tokens and latency |
+| `max_bytes` | Enforced during shaping, not after serialisation | Prevents building a payload only to discard it |
+| Cell cap | 16 KiB per value, explicit marker | A 4 MiB document column does not erase the result |
+| Cursor | Keyset, not `OFFSET` | `OFFSET 10000` is a scan and a latency cliff |
+| Numeric fidelity | Decimals return as strings | No float rounding in money columns |
+| Timestamps | ISO-8601 with offset plus session timezone | No ambiguous local times |
+| Truncation | `truncated` plus `truncated_reason` (`max_rows`, `max_bytes`, `cell_cap`) | A partial answer says it is partial |
+
+#### 5.6.7 Refusals
+
+A refusal is a typed outcome, not an error to retry. The full 27-code table is in §6.6.7.
+
+| Category | Codes | Operator action |
+|---|---|---|
+| Scope | `db_scope_not_allowed`, `db_scope_table_not_allowed`, `db_scope_column_not_allowed`, `db_scope_filter_unmappable` | Fix the grant, not the prompt |
+| Tier | `db_tier_required` | Grant the tier deliberately, or change the question |
+| Budget | `db_limit_exceeded`, `db_result_too_large`, `db_timeout` | Narrow the request or page with the cursor |
+| Admission | `db_statement_not_admitted` | The request is not a read; do not rephrase it |
+| Engine | `db_unsupported_metric`, `db_relation_not_found`, `db_column_not_found` | Model the question to what the engine can express |
+| Operational | `db_connection_unavailable`, `db_connection_limit`, `db_lock_timeout`, `db_export_limit` | **Retryable — the only four** |
+| Integrity | `db_site_database_refused`, `db_read_only_violation` | Configuration or bug; escalate |
+
+#### 5.6.8 Anti-patterns
+
+1. **Sharing the application's database user.** The toolkit cannot enforce what the database has already granted.
+2. **Turning on `raw_sql` "just in case".** It converts a governed product into the shape the 2026 research broke.
+3. **A scope with `tables: "*"`.** It defeats the allowlist and makes the audit unreadable.
+4. **Retrying refusals with reworded arguments.** The code is stable; the grant is the variable.
+5. **Letting the assistant choose the connection.** The catalogue exists so the model picks an id, never an endpoint.
+6. **Exporting and emailing in one step.** Export produces a checksummed artefact; distribution is separate.
+7. **Profiling a table with PII to "see what's there".** `db_profile_table` skips sensitive columns on purpose; use `db_describe` for shape.
+
+#### 5.6.9 Cost
+
+A 500-row page at roughly 40 tokens per row is ~20k tokens before the model reasons about it. Three habits keep this linear:
+
+- Aggregate before selecting — `db_aggregate` returns 20 rows where `db_select` returns 20,000.
+- Page with `next_cursor`; never raise `max_rows` to "get it all".
+- Profile with `db_profile_table` (null %, distinct, top-5) instead of sampling raw rows.
+
+#### 5.6.10 Case study: ideabits and per-client PostgreSQL (verified 2026-11-30)
+
+The ideabits deployment keeps client data in **per-client PostgreSQL databases**; the WordPress site itself runs MariaDB. That is the shape this toolkit is built for: the site database is never a legal target, and the client databases are.
+
+| Fact | Value | How it was verified |
+|---|---|---|
+| Plugin | NV oOS Complete **1.2.22** | `wp plugin list` |
+| Database toolkit | not installed (ships from **1.2.25**) | no `includes/database` in the tree; no `wp_mcp_ai_database_*` options |
+| PHP | 8.2.36 | `php -r` |
+| `pdo_pgsql` | loaded | `php -r` |
+| Site database | MariaDB 10.11.20 | `SELECT VERSION()` |
+| Client databases | external PostgreSQL, one per client | operator statement |
+| Connections and scopes | none | option inventory |
+
+**Readiness verdict: one blocker — the version.** PHP 8.2 and `pdo_pgsql` already satisfy the toolkit's floor, PostgreSQL is its first-class engine, and the client databases are exactly the external target the site-database refusal leaves alone.
+
+**Target design for ideabits.**
+
+- One connection per client database, named for the client. Do not put two clients behind one connection.
+- One scope per client, keyed to that connection: schema and table allowlist, masked PII columns, caps, and the client row filter if a database is shared.
+- The analyst assistant sees a catalogue of connections, never a host. With more than one connection visible, `connection` is required on every call.
+- On PostgreSQL, harden the role and enable RLS where the client database supports it; the row filter remains the portable control.
+
+**Rollout order.**
+
+1. Back up, then upgrade to at least 1.2.25 (1.2.26 is current). The kernel and the thirteen tools do not exist at 1.2.22.
+2. For each client database, generate and run the read-only role. Confirm the probe reports `can_write: false` and `bypasses_rls: false`.
+3. Add one connection per client and test each.
+4. Author a scope per client; preview it before binding.
+5. Bind one analyst assistant to one client only.
+6. Add **Weekly Database Refusal Review** and **Daily Connection Health Sweep**.
+7. Expand client by client, not all at once.
+
+**Do not.**
+
+- Point a scope at the WordPress database. It is refused by design, and an assistant that can read `wp_users` is a privilege-escalation primitive.
+- Share one owner or superuser role across client databases.
+- Enable `raw_sql` in the first rollout.
+- Assume every client database has RLS. The row filter is the control that ports; RLS is a second layer where present.
+- Model one connection per table. Connections are per client database; scopes do the narrowing.
+
+**Acceptance checks:** one client question answered with an `audit_id`; `can_write: false` on every client probe; a two-client probe returns zero cross-client rows; the refusal review runs clean for a week.
+
+#### 5.6.11 Onboarding a client database
+
+A repeatable recipe for adding one client's database. The full runbook — role SQL for both engines, exact scope JSON, the per-client register and the troubleshooting matrix — is [`docs/toolkits/database-toolkit-client-onboarding.md`](../toolkits/database-toolkit-client-onboarding.md).
+
+1. **Collect** the client slug, engine and version, host/port/database, TLS mode, role name, relations, tenant column, masked and excluded columns, and the named reviewer and approver.
+2. **Restrict the network.** Allowlist the web server's egress IP on the database firewall; never expose 5432 or 3306 publicly.
+3. **Create one read-only role per client database** — no `SUPERUSER`, no `BYPASSRLS`, a `CONNECTION LIMIT`, and timeouts (templates in §6.6.5).
+4. **Register one connection per client** in **NV oOS Pro → Database → Connections**. Never tick the site-database override for a client database.
+5. **Test and read the probe:** `can_write: false`, `bypasses_rls: false`, `can_create_schema: false`. If any is wrong, stop and fix the role.
+6. **Author one scope per client:** explicit `schemas` and `tables`, `sensitive` for masked columns, `exclude` for never-project columns, `searchable` for name lookup, caps at the defaults, and `principals` naming one assistant.
+7. **Preview** the scope and confirm the statement template, binding count and masks.
+8. **Bind one analyst assistant** to that connection and attach the read tools only.
+9. **Ask a known-answer question**, then confirm one audit row in the **Audit** tab.
+10. **Schedule** the refusal review and health sweep, and write down the reviewer.
+
+Four rules that prevent most incidents:
+
+- One connection per client database — never two clients behind one connection.
+- The database is the tenant boundary; RLS is defence in depth, not the separation.
+- `exclude` and `sensitive` are different decisions: excluded identifiers never appear, sensitive values appear masked.
+- Empty `tables` means nothing and empty `principals` means nobody — an unbound scope is inert, not public.
+
 ---
 
 ## 6. Developer & Technical Integration
@@ -691,6 +955,133 @@ See also: `docs/developer/architecture/inline-async-tick-pattern.md`, `docs/feat
 **Operator checks:** the ecosystem plugins maintain their own release tracks and mirrored model data; check the ecosystem port tracker for parity status; `addons/graphify/` remains the legacy in-monorepo addon.
 
 See also: `docs/project/ecosystem-port-tracker.md`, `docs/project/plans/content-graph-platform-extraction-plan.md`.
+
+### 6.6 Database Toolkit Operations
+
+**Surfaces:** **NV oOS Pro → Database** (five tabs: Connections, Scopes, Write proposals, Audit, Health), the console REST namespace `mcp-ai-pro/v1/database`, thirteen `db_*` tools, five schedule presets and one workflow preset. Everything here requires `manage_options` except the assistant-facing tools.
+
+#### 6.6.1 Availability
+
+Three conditions, all required: the Pro kernel loads, `enable_database_toolkit` is on, and at least one connection exists. Add the PHP 8.2 floor. `enable_oos_engine` is **not** a condition — it routes chat, it does not load classes.
+
+A site on PHP 8.1 reports the toolkit as unavailable rather than fataling; the plugin's own floor stays 8.1.
+
+#### 6.6.2 Distribution and load path
+
+The portable kernel ships **inside the Pro add-on** (`addons/pro/lib/database/`, namespace `Nvoos\Database\`). The WordPress adapter layer, registries, executor, writer, probe and audit log live in the core plugin tree (`includes/database/`), and the connection provider contract in `includes/connections/`.
+
+The base build ships no toolkit, which is correct: with no Pro add-on there is no operator to author a connection. "In core" describes where the adapters live, not where the feature is available.
+
+#### 6.6.3 Console
+
+| Screen | Answers |
+|---|---|
+| Connections | What can we reach, with which role, and did the probe pass? |
+| Scopes | What exactly may this assistant read, and what will it see? (includes the live preview) |
+| Write proposals | The human half of the write path: what was proposed, by whom, and whether it was approved. Approving flips a status; it does not write. |
+| Audit | What ran, what was refused, how many rows, how many bytes, how long? |
+| Health | Which drivers are present, which connections are reachable, and is the refusal rate moving? |
+
+The scope editor stores a **version**. A scope edit bumps it, and the audit tail shows it — edits are reviewable, not silent.
+
+#### 6.6.4 REST routes
+
+Namespace `mcp-ai-pro/v1/database`:
+
+- `GET /overview` — runtime state, toggle state, write-path state, connection count
+- `GET /audit` — the audit tail with filters
+- `GET /health` — probe and driver health
+- `POST /connections/{id}/test` — the one call that opens a socket
+- `POST /scopes` and `DELETE /scopes/{id}` — scope editor writes
+- `POST /preview` — runs the real compile order and stops before `prepare()`
+
+Credentials are never serialised in a response. A preview writes no audit row, because a preview is not a call the assistant made.
+
+#### 6.6.5 Role bootstrap
+
+The toolkit cannot enforce what the database has not granted. **It does not generate the role** — the templates below are the starting point, and the relation and column lists must be replaced with the client's. The shape is:
+
+```sql
+-- PostgreSQL
+CREATE ROLE nvoos_agent_ro LOGIN PASSWORD :'password'
+  NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+ALTER ROLE nvoos_agent_ro SET default_transaction_read_only = on;
+ALTER ROLE nvoos_agent_ro SET statement_timeout = '5s';
+ALTER ROLE nvoos_agent_ro SET idle_in_transaction_session_timeout = '10s';
+ALTER ROLE nvoos_agent_ro SET lock_timeout = '2s';
+ALTER ROLE nvoos_agent_ro SET search_path = reporting, pg_catalog;
+
+GRANT CONNECT ON DATABASE analytics TO nvoos_agent_ro;
+GRANT USAGE ON SCHEMA reporting TO nvoos_agent_ro;
+GRANT SELECT (order_id, tenant_id, total_minor, placed_at)
+  ON reporting.orders TO nvoos_agent_ro;
+
+ALTER TABLE reporting.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reporting.orders FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON reporting.orders
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+```
+
+```sql
+-- MariaDB / MySQL: no RLS, so the scope's row filter is the only tenant control
+CREATE USER 'nvoos_agent_ro'@'%' IDENTIFIED BY 'password';
+GRANT SELECT (order_id, tenant_id, total_minor, placed_at)
+  ON `analytics`.`orders` TO 'nvoos_agent_ro'@'%';
+SHOW GRANTS FOR 'nvoos_agent_ro'@'%';
+```
+
+Three non-negotiables: no `SUPERUSER`, no `BYPASSRLS`, and `default_transaction_read_only = on`. Never use `SECURITY DEFINER` in generated SQL. `FORCE ROW LEVEL SECURITY` matters because table owners bypass policies without it. For the full per-client procedure — TLS, firewall, probe acceptance and the register — see `docs/toolkits/database-toolkit-client-onboarding.md`.
+
+#### 6.6.6 Probe and audit review
+
+A healthy probe reports `can_write: false`, `bypasses_rls: false`, the server version and a latency. A probe that reports otherwise is an incident, not a warning.
+
+Weekly audit review, in priority order:
+
+1. **Refusal spikes by principal** — the earliest signal that a grant is wrong or a prompt has drifted.
+2. **`raw_sql` calls** — the count should be small and the principals should be named engineers.
+3. **Exports without a matching download** — an artefact exists that nobody collected.
+4. **`db_read_only_violation`** — never expected. If it appears, both the role grant and admission failed; treat it as a bug.
+
+#### 6.6.7 Refusal codes
+
+All 27 codes come from `RefusalCode`; the code string is stable and the driver's own message is never surfaced.
+
+| Code | Retryable | Operator action |
+|---|---|---|
+| `db_not_configured` | No | Author a connection |
+| `db_unknown_connection` | No | Check the id against `db_list_connections` |
+| `db_connection_unavailable` | **Yes** | Probe; check network and credentials |
+| `db_connection_not_a_database` | No | A scope cannot attach to an HTTP connection |
+| `db_scope_not_allowed` | No | Grant a scope to this principal |
+| `db_scope_table_not_allowed` | No | Add the relation to the allowlist |
+| `db_scope_column_not_allowed` | No | Add the column, or drop it from the question |
+| `db_scope_filter_unmappable` | No | Fix the grant rather than widening it |
+| `db_tier_required` | No | Grant the tier deliberately |
+| `db_statement_not_admitted` | No | The input is outside the read grammar |
+| `db_unsupported_metric` | No | The engine cannot express the metric; change the question |
+| `db_limit_exceeded` | No | Narrow the request; page with the cursor |
+| `db_export_limit` | **Yes** | Wait for queued exports |
+| `db_timeout` | No | Narrow the filter or add an index |
+| `db_result_too_large` | No | Reduce columns or rows |
+| `db_approval_required` | No | A human must approve the proposal |
+| `db_write_affected_mismatch` | No | Re-propose; the data moved |
+| `db_site_database_refused` | No | The site's own database is not a legal target |
+| `db_extension_missing` | No | Install the PDO driver |
+| `db_privilege_denied` | No | Fix the role's grants |
+| `db_relation_not_found` | No | Check the relation name |
+| `db_column_not_found` | No | Check the column name |
+| `db_auth_failed` | No | Rotate the stored credential |
+| `db_unknown_database` | No | Check the database name |
+| `db_connection_limit` | **Yes** | Raise the limit or reduce concurrency |
+| `db_lock_timeout` | **Yes** | Retry; investigate the competing transaction |
+| `db_read_only_violation` | No | **Incident** — escalate |
+
+#### 6.6.8 Remote Sites and external clients
+
+A database is a `connection_type` in the same store as the other external resources, so `db_list_connections` reads one id space (`rs:`, `db:`, `app:`). A Remote Sites database record and a native record behave identically; export/import moves the connection, not the grant. A scope is not a connection property — one connection can serve a read-only analyst scope and a separate engineer scope.
+
+Publishing scopes to external MCP clients through the fleet gateway is **not part of the v1 surface**. Treat the site-side assistant as the supported path until that decision is revisited.
 
 ---
 
@@ -1049,7 +1440,7 @@ Registered as `wp nvoos-docs`:
 
 ## Pro Features & Toolkits
 
-The Pro addon adds specialized vertical toolkits and SPA toolkit interfaces on top of the base plugin. Rev 3.0 distinguishes between **10 GA SPA-manifested toolkits** and the broader set of Pro settings-page modules.
+The Pro addon adds specialized vertical toolkits and SPA toolkit interfaces on top of the base plugin. Rev 4.0 distinguishes between **10 GA SPA-manifested toolkits** and the broader set of Pro settings-page modules.
 
 ### GA SPA-Manifested Toolkits
 
@@ -1068,32 +1459,36 @@ The Pro addon adds specialized vertical toolkits and SPA toolkit interfaces on t
 
 Additional Pro settings pages cover architectural verticals, document generation, image/media/video production, project management, site creator, and other modules. The Pro addon currently ships **31 toolkits**; verticals added since Rev 2.0 include Google Workspace (Calendar/Gmail/Drive), Vision Analysis, Composio Connect, FlowHub / Shopify Sync / EZuite inventory sync, self-hosted OCR, and Page Agent. Runtime availability depends on the installed addon package, dependencies, and configured credentials. Do not use hardcoded total-tool claims here; use the live registry.
 
+The **Database Toolkit** is a settings-page module rather than an SPA-manifested toolkit: thirteen `db_*` tools, a five-tab admin page (Connections, Scopes, Write proposals, Audit, Health), and five schedule presets plus one workflow. It requires PHP 8.2 and at least one author-scoped connection. See §5.6 and §6.6.
+
 > **Ecosystem ports (September 2026):** the WooCommerce data layer and product/order/customer/marketing/shipping tool groups, the CRM command-center/extras/engagement/customer/import/hygiene/consent/workflow/sequence/Upwork/core-email tools, and the MCP toolkit-server core have been ported to standalone addons while remaining available through the Pro addon.
 
 ---
 
 ## Cost Considerations
 
-All prices in this section are seeded from `includes/data/model-catalog.json` version `2026.09.05` (228 models; 15 shipping providers). They are not a billing guarantee. Providers change prices, and site operators can override the catalog in Settings → Models or through filters. Always verify current pricing against provider billing dashboards before committing production workloads.
+All prices in this section were re-derived from `includes/data/model-catalog.json` version `2026.11.03` (251 models; 18 providers) on November 30, 2026. They are catalog seed values, not a billing guarantee: providers change prices, and site operators can override the catalog in Settings → Models or through filters. Verify against provider billing dashboards before committing production workloads. Deprecated catalog rows are called out in notes rather than priced.
 
 ### OpenAI
 
 | Model | Input $/1K tokens | Output $/1K tokens | Notes |
 |---|---:|---:|---|
-| `gpt-5.6-luna` | 0.0002 | 0.0012 | Lowest-cost current generation |
-| `gpt-5-nano` | 0.00005 | 0.0003 | Lowest-cost GPT-5 family entry |
-| `gpt-5-mini` | 0.00025 | 0.002 | Routine chat and support |
-| `gpt-5` / `gpt-5.1` | 0.00125 | 0.010 | General production reasoning |
-| `gpt-5.2` | 0.00175 | 0.014 | Higher-cost newer line |
-| `gpt-5.6-terra` | 0.002 | 0.012 | Balanced current-generation tier |
-| `gpt-5.6-sol` | 0.004 | 0.02 | Flagship current generation |
-| `gpt-5-pro` | 0.015 | 0.12 | Expensive; reserve for high-value work |
-| `gpt-4.1-nano` | 0.0001 | 0.0004 | Lightweight GPT-4.1 family |
-| `gpt-4.1-mini` | 0.0004 | 0.0016 | Balanced GPT-4.1 family |
-| `gpt-4.1` | 0.002 | 0.008 | Higher-cost GPT-4.1 family |
-| `gpt-4o` / `gpt-4o-mini` | 0.0025 / 0.00015 | 0.01 / 0.0006 | Legacy-compatible pins; kept active for user-pinned fallbacks |
+| `gpt-6-luna` | 0.0001 | 0.0005 | Lowest-cost current generation |
+| `gpt-5.6-luna` | 0.0002 | 0.0012 | Low-cost 5.6 tier |
+| `gpt-5-codex-mini` | 0.00025 | 0.002 | Small coding model |
+| `gpt-5.4-mini` | 0.00075 | 0.0045 | Balanced mini tier |
+| `gpt-6.1-terra` | 0.001 | 0.005 | Balanced 6.1 tier |
+| `gpt-5.2` | 0.00175 | 0.014 | Prior-generation workhorse |
+| `gpt-5.6-terra` | 0.002 | 0.012 | Balanced 5.6 tier |
+| `gpt-6-sol` / `gpt-6.1-sol` | 0.002 | 0.01 | Current flagship line |
+| `gpt-5.4` | 0.0025 | 0.015 | Prior flagship |
+| `gpt-5.4-codex` | 0.0025 | 0.012 | Coding tier |
+| `gpt-5.6-sol` | 0.004 | 0.02 | High-capability 5.6 tier |
+| `gpt-5.5` / `gpt-5.6` | 0.005 | 0.03 | Large-context flagships |
+| `gpt-6-astra` | 0.01 | 0.05 | Limited preview; not a production default yet |
+| `gpt-5.4-pro` / `gpt-5.5-pro` | 0.03 | 0.18 | Most expensive; reserve for high-value work |
 
-> `gpt-6-astra` (September 3 limited preview, 0.01/0.05) is in the catalog but not recommended for production defaults yet.
+> Image models (`gpt-image-2`, `gpt-image-2.5-sunburst`, `gpt-image-2.5-flare`) are listed under Image Generation. The `gpt-5`, `gpt-5.1`, `gpt-5-nano`, `gpt-5-mini`, `gpt-4.1*` and `gpt-4o*` entries from earlier revisions are now **deprecated** in the catalog; `gpt-4.1-nano` has been removed entirely. Deprecated models still resolve for pinned assistants but should not be chosen for new work.
 
 ### Anthropic
 
@@ -1110,24 +1505,24 @@ All prices in this section are seeded from `includes/data/model-catalog.json` ve
 
 | Model | Input $/1K tokens | Output $/1K tokens | Notes |
 |---|---:|---:|---|
-| `deepseek-v4-flash` | 0.00014 | 0.00028 | Low-cost v4 tier |
-| `deepseek-v4-pro` | 0.000435 | 0.00087 | Current default; successor to retired `deepseek-chat` / `-reasoner` / `-coder` (API retired 2026-07-24; the migration map rewrites stored references) |
+| `deepseek-v4-pro` | 0.00066 | 0.00198 | Current default; successor to retired `deepseek-chat` / `-reasoner` / `-coder` (API retired 2026-07-24; the migration map rewrites stored references) |
+
+> `deepseek-v4-flash` was removed from the catalog in `2026.11.03`. Route low-cost work to another provider tier rather than pinning a removed model.
 
 ### Gemini (Google)
 
 | Model | Input $/1K tokens | Output $/1K tokens | Notes |
 |---|---:|---:|---|
+| `gemini-omni-1.1-flash` | 0 | 0 | Catalog seed is zeroed; verify billing |
 | `gemini-2.5-flash-lite` | 0.0001 | 0.0004 | Low-cost 2.5 line |
-| `gemini-2.5-flash` | 0.0003 | 0.0025 | Balanced 2.5 line |
-| `gemini-2.5-pro` | 0.00125 | 0.010 | Higher-capability 2.5 line |
-| `gemini-3.1-flash-lite` | 0.00025 | 0.0015 | Low-cost 3.1 line |
-| `gemini-3.1-pro` | 0.002 | 0.012 | Pro 3.1 line |
-| `gemini-3.5-flash` | 0.0015 | 0.009 | Fast 3.5 line |
-| `gemini-3.6-flash` | 0.00075 | 0.00375 | Current default Gemini model |
-| `gemini-3.7-flash` | 0.00075 | 0.00375 | Current flash line |
-| `gemini-3.8-flash` | 0.00075 | 0.00375 | Current flash line (intro pricing — re-check after 2026-12-31) |
+| `gemini-3.5-flash-lite` | 0.0003 | 0.0025 | Current flash-lite |
+| `gemini-3-flash-preview` | 0.0005 | 0.003 | Preview flash tier |
+| `gemini-3.8-flash` / `gemini-3.6-flash` | 0.00075 | 0.00375 | Current flash line |
+| `gemini-3.1-flash-live-preview` / `gemini-3.8-live` | 0.00075 | 0.0045 | Live audio/video tiers |
+| `gemini-4-argon` | 0.002 | 0.01 | Newest pro-class line |
+| `gemini-3.1-pro` | 0.002 | 0.012 | Pro line with 2M context |
 
-> `gemini-3.1-flash` was sunset 2026-09-01 and is removed from the catalog; `imagen-4` shut down 2026-08-17.
+> Image models are under Image Generation. `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-3.1-flash-lite`, `gemini-3.5-flash` and `gemini-3.7-flash` are deprecated in `2026.11.03`; `gemini-3.1-flash` was sunset 2026-09-01 and `imagen-4` shut down 2026-08-17.
 
 ### DigitalOcean Serverless Inference
 
@@ -1145,14 +1540,10 @@ DigitalOcean pricing fields are intentionally zeroed in the seed catalog. Operat
 
 | Model | Input $/1K tokens | Output $/1K tokens | Notes |
 |---|---:|---:|---|
+| `kimi-k3.1-pro` | 0.002 | 0.01 | Pro tier |
 | `kimi-k3` | 0.003 | 0.015 | Current default Kimi model |
-| `kimi-k2.7-code` | 0.00095 | 0.004 | Coding tier |
-| `kimi-k2.6` | 0.00095 | 0.004 | Fast tier |
-| `kimi-k2.5` | 0.0006 | 0.003 | Lightweight tier |
-| `kimi-k2` / `kimi-k2-thinking` | 0.0006 | 0.0025 | Entry tiers |
-| `moonshot-v1-8k` | 0.012 | 0.012 | 8k context line |
-| `moonshot-v1-32k` | 0.024 | 0.024 | 32k context line |
-| `moonshot-v1-128k` | 0.060 | 0.060 | 128k context line |
+
+> The `kimi-k2*` and `moonshot-v1-*` lines were removed from the catalog in `2026.11.03`. Do not pin them in new configurations.
 
 ### Cloudflare Workers AI
 
@@ -1161,8 +1552,7 @@ DigitalOcean pricing fields are intentionally zeroed in the seed catalog. Operat
 | `@cf/meta/llama-3.2-1b-instruct` | 0.000027 | 0.000201 |
 | `@cf/meta/llama-3.2-3b-instruct` | 0.000051 | 0.000335 |
 | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | 0.000293 | 0.002253 |
-| `@cf/meta/llama-4-scout-17b-16e-instruct` | 0.000270 | 0.000810 |
-| `@cf/google/gemma-3-12b-it` | 0.000150 | 0.000450 |
+| `@cf/meta/llama-4-scout-17b-16e-instruct` | 0.000270 | 0.000850 |
 | `@cf/mistralai/mistral-small-3.1-24b-instruct` | 0.000351 | 0.000555 |
 | `@cf/deepseek-ai/deepseek-r1-distill-qwen-32b` | 0.000497 | 0.004881 |
 
@@ -1175,10 +1565,16 @@ Ollama (29 active catalog models), LM Studio (20), WebLLM (5), and embedded MLC 
 | Provider | Model | Input $/1K tokens | Output $/1K tokens | Notes |
 |---|---|---:|---:|---|
 | OpenAI | `gpt-image-2` | 0.005 | 0.03 | Current OpenAI image default |
-| Gemini | `gemini-3.1-flash-image` | 0 | 0.06 | Image generation; verify provider billing |
-| Gemini | `gemini-3.1-flash-image-preview` | 0.0005 | 0.06 | Preview tier with input pricing |
+| OpenAI | `gpt-image-2.5-sunburst` | 0.005 | 0.03 | Stylised image variant |
+| OpenAI | `gpt-image-2.5-flare` | 0.005 | 0.03 | Stylised image variant |
+| Gemini | `gemini-3.1-flash-image-preview` | 0.0005 | 0.06 | Image generation; verify provider billing |
+| Gemini | `gemini-nano-banana-2.1` | 0.0015 | 0.03 | Higher-quality image tier |
 
-> `gemini-2.5-flash-image` is deprecated (sunset 2026-10-02) and `imagen-4` is shut down — do not reference them in new configurations.
+> `gemini-3.1-flash-image` (non-preview) is deprecated in `2026.11.03`, `gemini-2.5-flash-image` was sunset 2026-10-02, and `imagen-4` is shut down — do not reference them in new configurations.
+
+### Database Reads
+
+A 500-row page at roughly 40 tokens per row is ~20k tokens before the model reasons about it. The database toolkit bounds this by design (`max_rows`, `max_bytes`, a 16 KiB cell cap), and the cheapest habit is to aggregate before selecting. Budget the narrative, not the query: on a 20-row aggregate the model call is still the dominant cost. See §5.6.9.
 
 ### Cost Control Guidance
 
@@ -1186,7 +1582,7 @@ Ollama (29 active catalog models), LM Studio (20), WebLLM (5), and embedded MLC 
 - Use caching and result persistence, but measure savings on your own traffic rather than relying on universal percentage claims.
 - Prefer local providers for privacy or predictable hardware costs when latency and hardware are acceptable.
 - Put hard limits around image/video generation and external write tools.
-- Re-check promotional pricing on the next catalog refresh — several current-generation models (e.g. `gemini-3.8-flash`) carry intro rates with published expiry dates.
+- Re-check promotional pricing on the next catalog refresh — several current-generation models carry intro rates with published expiry dates.
 
 ---
 
@@ -1209,6 +1605,14 @@ Operational baseline:
 4. Protect provider credentials and assistant tokens.
 5. Keep regulated workflows human-reviewed.
 6. Document retention, deletion, and audit procedures.
+
+Data-access controls (database toolkit):
+
+| Control | Implementation | Evidence |
+|---|---|---|
+| Least privilege | The database role cannot write; the scope narrows tables, columns and rows; a tier gates each tool | `db_test_connection` probe; scope record |
+| Data minimisation | Column masking, mandatory row filter, row/byte/cell caps, aggregate-first guidance | `masked` in the response envelope |
+| Auditability | One append-only record per call including refusals; literal-free templates | `db_audit_tail`; console Audit |
 
 ---
 
@@ -1250,6 +1654,27 @@ Operational baseline:
 3. Check whether `WP_MCP_AI_LEGACY_CHAT_JS` is forcing the older delivery path.
 4. Inspect browser console and REST authentication errors.
 5. For "Cookie check failed" 403s under full-page caching or after session-token rotation, mint a fresh nonce via `GET /mcp-ai/v1/session/nonce` (the surface self-heals on the next request).
+
+### Database toolkit reports no tools, or "unavailable"
+
+1. Confirm the plugin is at least **1.2.25** — the toolkit and its kernel did not exist before that release.
+2. Confirm PHP **8.2+**; the plugin runs on 8.1, the toolkit does not.
+3. Confirm `enable_database_toolkit` is on.
+4. Confirm at least one connection exists; `db_not_configured` means none does.
+5. `enable_oos_engine` is irrelevant to availability — do not change it chasing this.
+
+### A database call is refused
+
+1. Read the code, not the prose: refusals are typed and stable. The full table is §6.6.7.
+2. Scope codes (`db_scope_*`) mean the grant is narrower than the request — edit the scope; do not rephrase the question.
+3. `db_tier_required` means the tool is available but not granted — decide deliberately.
+4. Only four codes are retryable (`db_lock_timeout`, `db_connection_limit`, `db_connection_unavailable`, `db_export_limit`). Everything else is a property of the request or the configuration.
+
+### db_extension_missing on the first database call
+
+1. The server lacks the PDO driver for that engine. Check with `php -r 'echo extension_loaded("pdo_pgsql");'` (or `pdo_mysql`).
+2. The toolkit reports a typed refusal rather than fataling, so the fix is at the host level, not in the plugin.
+3. On a managed host, raise it with the provider; on Cloudways, `pdo_pgsql` and `pdo_mysql` are normally present.
 
 ---
 
@@ -1299,6 +1724,14 @@ Start with the base plugin and enable Pro toolkits or standalone Content Graph p
 
 Fresh installs disable cloud providers by default. Re-enable deliberately, use the onboarding wizard to auto-enable the provider you key in, and verify credentials with provider diagnostics before routing production traffic.
 
+### 12. Grant by task, not by person
+
+A scope should answer "what does this assistant need to do its job", not "what is this person allowed to see". The narrower object is the one that can be reviewed.
+
+### 13. Read the refusals weekly
+
+A refusal spike is the earliest signal that a scope is wrong, a prompt has drifted, or a credential has changed. It is also the signal the 2026 database-MCP research used to find vulnerable servers.
+
 ---
 
 ## Next Steps
@@ -1313,6 +1746,10 @@ Fresh installs disable cloud providers by default. Re-enable deliberately, use t
 - Vision Analysis: `docs/toolkits/vision-analysis-toolkit.md`.
 - Ecosystem ports: `docs/project/ecosystem-port-tracker.md`.
 - Compliance posture: `docs/operations/security/SECURITY_POSTURE.md`, `docs/operations/compliance/`.
+- Database toolkit design and threat model: `docs/project/proposals/167-database-toolkit-scoped-access-proposal.md`; implementation plan and status: `docs/project/proposals/167-database-toolkit-scoped-access-implementation-plan.md`.
+- Database toolkit operationally: `addons/pro/includes/tools/database/README.md` and `TOOL_INDEX.md`; adapter layer: `includes/database/README.md`.
+- Client database onboarding runbook: `docs/toolkits/database-toolkit-client-onboarding.md`.
+- This revision's working notes: `docs/project/proposals/173-use-cases-database-toolkit-doc-enhancement-proposal.md`.
 
 ---
 
@@ -1322,7 +1759,7 @@ Fresh installs disable cloud providers by default. Re-enable deliberately, use t
 
 ### AI Tool Builder
 
-The AI Tool Builder was previously framed as a main use case. Rev 2.0 moved it here, and Rev 3.0 keeps it here after re-verifying the live settings-page banner still says **Coming Soon - Phase 2.9** (checked 2026-09-08). The planned meta-toolkit is described as custom AI-tool creation support for scaffolding, code generation, testing, and documentation. When it graduates, update the fact sheet first, verify tool registration, then add a proper use case with current screenshots, permissions, and tests.
+The AI Tool Builder was previously framed as a main use case. Rev 2.0 moved it here, and Rev 4.0 keeps it here after re-verifying the live settings-page banner still says **Coming Soon - Phase 2.9** (checked 2026-11-30). The planned meta-toolkit is described as custom AI-tool creation support for scaffolding, code generation, testing, and documentation. When it graduates, update the fact sheet first, verify tool registration, then add a proper use case with current screenshots, permissions, and tests.
 
 ### Reserved / specialised Pro slots
 
@@ -1334,6 +1771,7 @@ The Pro settings-page inventory includes reserved or specialised verticals such 
 
 | Revision | Date | Notes |
 |---|---|---|
+| 4.0 | November 30, 2026 | Database-toolkit revision and full window refresh. Tested against plugin 1.2.26. Adds §5.6 Scoped Database Analysis and Reporting (13 `db_*` tools, tiers, refusals, ideabits case study) and §6.6 Database Toolkit Operations; refreshes `What's New` (1.1.82 → 1.2.26), tool counts (~1,762), model catalog (`2026.11.03`, 251 models / 18 providers), PHP floors, cost/compliance/best-practice entries, and troubleshooting. Cost tables re-derived from catalog `2026.11.03`; deprecated entries are marked rather than priced. |
 | 3.2 | September 17, 2026 | Count refresh only. Tested against plugin 1.1.81. Refreshed counts (~306 base + ~1,279 Pro ≈ ~1,585; +5 Pro CRM JobNavigator tools PR #6636 + 8 Pro OpenTerminal financial tools PR #6639); no other doc claims changed. |
 | 3.1 | September 15, 2026 | Count refresh only. Tested against plugin 1.1.80. Refreshed counts (~306 base + ~1,266 Pro ≈ ~1,572; +3 base assistant-portability tools + 1 Pro blueprint tool, PR #6628); no other doc claims changed. |
 | 3.0 | September 8, 2026 | Independent doc revision. Tested against plugin 1.1.72. Refreshed counts (~303 base + ~1,265 Pro ≈ ~1,568), rebuilt costs from model catalog `2026.09.05`, added Google Workspace / Vision Analysis / Workflow Builder + Pro Schedule Manager / Deep Research / Pro SPA v2 / Content Graph ecosystem sections, updated Chat SPA (0.7.0, Phase 8) and Docs Hub (0.4.3), refreshed Toolkit MCP Servers (33 servers, OAuth 2.0), added rate-limit and nonce troubleshooting, fixed all post-reorg links, and updated the fact sheet to Rev 3.0. |

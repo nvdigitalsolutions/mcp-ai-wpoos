@@ -99,6 +99,7 @@ final class SettingsSchema
                     'openai' => 'OpenAI',
                     'gemini' => 'Google Gemini',
                     'anthropic' => 'Anthropic',
+                    'nvcloud' => 'NV oOS Cloud',
                     'ollama' => 'Ollama (local)',
                 ],
                 'default' => 'openai',

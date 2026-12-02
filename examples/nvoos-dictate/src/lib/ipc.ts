@@ -133,6 +133,16 @@ export interface Settings {
     cleanup_profile: string; // off | ocr | full_stage1
     retain_history: boolean;
   };
+  capture: {
+    fps: number;
+    max_width: number;
+    jpeg_quality: number;
+    frame_mode: 'constant' | 'on_change';
+    change_threshold: number;
+    pointer_marker: boolean;
+    input_device: string | null;
+    max_seconds: number;
+  };
   document: {
     dpi: number;
     text_page_min_chars: number;
@@ -202,6 +212,46 @@ export interface SpaCheck {
   ok: boolean;
   status: number | null;
   message: string;
+}
+
+/** Live Capture Studio state (Proposal 175). */
+export interface CaptureStatus {
+  available: boolean;
+  running: boolean;
+  elapsed_ms: number;
+  dir: string;
+}
+
+/** A finished capture session, as returned by `stop_capture`.
+ *  Mirrors `capture::SessionSummary` in Rust. */
+export interface CaptureSessionSummary {
+  dir: string;
+  duration_ms: number;
+  audio_samples: number;
+  frames: number;
+  manifest: {
+    schema: string;
+    name: string;
+    started_at: string;
+    ended_at: string;
+    duration_ms: number;
+    audio: {
+      file: string;
+      sample_rate: number;
+      channels: number;
+      format: string;
+    } | null;
+    video: {
+      mode: string;
+      dir: string;
+      fps: number;
+      width: number;
+      height: number;
+      pattern: string;
+    };
+    app_version: string;
+    platform: string;
+  };
 }
 
 export interface TranscriptRow {
@@ -793,6 +843,11 @@ export const api = {
   downloadSnippetModel: (pack: string, force = false) =>
     invoke<string>('download_snippet_model', { pack, force }),
   listOcrLanguages: () => invoke<string[]>('list_ocr_languages'),
+
+  captureAvailable: () => invoke<boolean>('capture_available'),
+  captureStatus: () => invoke<CaptureStatus>('capture_status'),
+  startCapture: (name: string) => invoke<CaptureStatus>('start_capture', { name }),
+  stopCapture: () => invoke<CaptureSessionSummary>('stop_capture'),
 
   getPermissions: () => invoke<PermissionInfo[]>('get_permissions'),
   requestPermission: (kind: string) =>

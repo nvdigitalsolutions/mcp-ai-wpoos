@@ -55,6 +55,44 @@ class Test_Pro_Schedule_Manager extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Assistant runs get a finite default budget so the host does not kill the
+	 * worker without a terminal run record.
+	 */
+	public function test_assistant_run_gets_a_default_dispatch_timeout() {
+		$method = new ReflectionMethod( WP_MCP_AI_Pro_Schedule_Manager::class, 'get_dispatch_timeout' );
+		$method->setAccessible( true );
+
+		$this->assertSame(
+			WP_MCP_AI_Pro_Schedule_Manager::RUN_STALE_AFTER,
+			$method->invoke( null, array(), WP_MCP_AI_Pro_Schedule_Manager::TYPE_ASSISTANT_RUN )
+		);
+		$this->assertSame( 0, $method->invoke( null, array(), WP_MCP_AI_Pro_Schedule_Manager::TYPE_TASK ) );
+		$this->assertSame(
+			120,
+			$method->invoke( null, array( 'timeout' => 120 ), WP_MCP_AI_Pro_Schedule_Manager::TYPE_ASSISTANT_RUN )
+		);
+	}
+
+	/**
+	 * Sites can raise or disable the assistant-run default.
+	 */
+	public function test_assistant_run_timeout_is_filterable() {
+		$method = new ReflectionMethod( WP_MCP_AI_Pro_Schedule_Manager::class, 'get_dispatch_timeout' );
+		$method->setAccessible( true );
+
+		$filter = static function () {
+			return 1800;
+		};
+		add_filter( 'wp_mcp_ai_pro_schedule_assistant_run_timeout', $filter );
+
+		$value = $method->invoke( null, array(), WP_MCP_AI_Pro_Schedule_Manager::TYPE_ASSISTANT_RUN );
+
+		remove_filter( 'wp_mcp_ai_pro_schedule_assistant_run_timeout', $filter );
+
+		$this->assertSame( 1800, $value );
+	}
+
+	/**
 	 * Workflow digests enrich item titles with budget, contract type, and
 	 * recency so delivered reports show decision-driving job details instead
 	 * of bare titles.
@@ -758,7 +796,7 @@ class Test_Pro_Schedule_Manager extends WP_UnitTestCase {
 					array(
 						'tool_slug' => 'search_upwork_jobs',
 						'arguments' => array(
-							'query' => 'wordpress developer',
+							'query' => 'WordPress developer',
 							'sort'  => 'recency',
 							'limit' => 20,
 						),
@@ -774,7 +812,7 @@ class Test_Pro_Schedule_Manager extends WP_UnitTestCase {
 		$schedule = WP_MCP_AI_Pro_Schedule_Manager::get_schedule( $id );
 		$this->assertCount( 1, $schedule['workflow_steps'] );
 		$this->assertSame( 'search_upwork_jobs', $schedule['workflow_steps'][0]['tool_slug'] );
-		$this->assertSame( 'wordpress developer', $schedule['workflow_steps'][0]['arguments']['query'] );
+		$this->assertSame( 'WordPress developer', $schedule['workflow_steps'][0]['arguments']['query'] );
 		$this->assertSame( 'Search for matching jobs bold', $schedule['workflow_steps'][0]['label'] );
 	}
 
@@ -1115,23 +1153,81 @@ class Test_Pro_Schedule_Manager extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Move the newest history entry back in time, past the staleness window.
+	 * Move the newest history entry back in time.
+	 *
+	 * Leases are evaluated before `start_time`, so the lease has to move with the
+	 * clock — otherwise the run would look fresh no matter how old it is.
 	 *
 	 * @param string $id     Schedule ID.
-	 * @param int    $offset Seconds to subtract from `start_time`.
+	 * @param int    $offset Seconds to subtract from the run's timestamps.
 	 */
 	private function backdate_newest_run( $id, $offset ) {
 		$history = get_option( WP_MCP_AI_Pro_Schedule_Manager::HISTORY_OPTION, array() );
 		$last    = count( $history[ $id ] ) - 1;
 
 		$history[ $id ][ $last ]['start_time'] = time() - $offset;
-		update_option( WP_MCP_AI_Pro_Schedule_Manager::HISTORY_OPTION, $history );
 
-		// load_history() caches for 60 s; drop the entry so the reaper sees the
-		// back-dated timestamp rather than the fresh one it cached.
+		if ( isset( $history[ $id ][ $last ]['lease_until'] ) ) {
+			$history[ $id ][ $last ]['lease_until'] = time() - $offset;
+		}
+
+		update_option( WP_MCP_AI_Pro_Schedule_Manager::HISTORY_OPTION, $history );
+		$this->flush_history_cache();
+	}
+
+	/**
+	 * Overwrite the newest run's lease expiry.
+	 *
+	 * @param string $id    Schedule ID.
+	 * @param int    $lease Unix timestamp the lease should expire at.
+	 */
+	private function set_newest_lease( $id, $lease ) {
+		$history = get_option( WP_MCP_AI_Pro_Schedule_Manager::HISTORY_OPTION, array() );
+		$last    = count( $history[ $id ] ) - 1;
+
+		$history[ $id ][ $last ]['lease_until'] = (int) $lease;
+		update_option( WP_MCP_AI_Pro_Schedule_Manager::HISTORY_OPTION, $history );
+		$this->flush_history_cache();
+	}
+
+	/**
+	 * Drop lease fields so the record looks like it predates leases.
+	 *
+	 * @param string $id Schedule ID.
+	 */
+	private function strip_newest_lease( $id ) {
+		$history = get_option( WP_MCP_AI_Pro_Schedule_Manager::HISTORY_OPTION, array() );
+		$last    = count( $history[ $id ] ) - 1;
+
+		unset( $history[ $id ][ $last ]['lease_until'], $history[ $id ][ $last ]['heartbeat_at'] );
+		update_option( WP_MCP_AI_Pro_Schedule_Manager::HISTORY_OPTION, $history );
+		$this->flush_history_cache();
+	}
+
+	/**
+	 * Drop the cached history so the next read sees the option as written.
+	 *
+	 * The history is cached for 60 s; without this a test would evaluate the
+	 * copy cached before it edited the option.
+	 */
+	private function flush_history_cache() {
 		if ( class_exists( 'WP_MCP_AI_Cache_Helper' ) ) {
 			WP_MCP_AI_Cache_Helper::delete( 'pro_schedule_history' );
 		}
+	}
+
+	/**
+	 * Invoke a protected static method on the manager.
+	 *
+	 * @param string $method_name Method to call.
+	 * @param mixed  ...$args     Arguments to pass.
+	 * @return mixed Return value of the method.
+	 */
+	private function invoke_manager_method( $method_name, ...$args ) {
+		$method = new ReflectionMethod( WP_MCP_AI_Pro_Schedule_Manager::class, $method_name );
+		$method->setAccessible( true );
+
+		return $method->invokeArgs( null, $args );
 	}
 
 	/**
@@ -1256,6 +1352,143 @@ class Test_Pro_Schedule_Manager extends WP_UnitTestCase {
 
 		$this->assertSame( 0, WP_MCP_AI_Pro_Schedule_Manager::reap_stale_runs( $id ) );
 		$this->assertSame( 'pending', WP_MCP_AI_Pro_Schedule_Manager::get_run( $id, $run_id )['status'] );
+	}
+
+	/**
+	 * A queued run gets the long pending lease: waiting for cron is not death.
+	 */
+	public function test_begin_run_stamps_the_pending_lease() {
+		$id = $this->make_task_schedule( 'pending_lease' );
+
+		$before = time();
+		$run_id = WP_MCP_AI_Pro_Schedule_Manager::begin_run( $id, $this->admin_id, 'manual' );
+		$run    = WP_MCP_AI_Pro_Schedule_Manager::get_run( $id, $run_id );
+
+		$this->assertArrayHasKey( 'heartbeat_at', $run );
+		$this->assertArrayHasKey( 'lease_until', $run );
+		$this->assertGreaterThanOrEqual(
+			$before + WP_MCP_AI_Pro_Schedule_Manager::RUN_PENDING_LEASE_TTL,
+			(int) $run['lease_until']
+		);
+	}
+
+	/**
+	 * A live lease holds the lock, so a second run cannot start underneath it.
+	 */
+	public function test_live_lease_keeps_the_run_active() {
+		$id     = $this->make_task_schedule( 'live_lease' );
+		$run_id = WP_MCP_AI_Pro_Schedule_Manager::begin_run( $id, $this->admin_id, 'manual' );
+
+		$this->set_newest_lease( $id, time() + 60 );
+
+		$active = WP_MCP_AI_Pro_Schedule_Manager::get_active_run( $id );
+
+		$this->assertIsArray( $active );
+		$this->assertSame( $run_id, $active['run_id'] );
+	}
+
+	/**
+	 * The lease, not the clock, decides when a dead worker is presumed gone.
+	 *
+	 * This run started 60 seconds ago — nowhere near RUN_STALE_AFTER — but its
+	 * worker is already dead. Before leases existed the schedule stayed blocked
+	 * for the full 900 s window; now the lock must clear immediately.
+	 */
+	public function test_lapsed_lease_releases_the_lock_early() {
+		$id     = $this->make_task_schedule( 'lapsed_lease' );
+		$run_id = WP_MCP_AI_Pro_Schedule_Manager::begin_run( $id, $this->admin_id, 'manual' );
+
+		$this->backdate_newest_run( $id, 60 );
+
+		$this->assertNull( WP_MCP_AI_Pro_Schedule_Manager::get_active_run( $id ) );
+
+		$run = WP_MCP_AI_Pro_Schedule_Manager::get_run( $id, $run_id );
+		$this->assertSame( 'timeout', $run['status'] );
+		$this->assertStringContainsString( 'progress', $run['error'] );
+	}
+
+	/**
+	 * Records written before leases existed keep the legacy freshness clock.
+	 */
+	public function test_record_without_a_lease_uses_the_stale_clock() {
+		$id     = $this->make_task_schedule( 'legacy_clock' );
+		$run_id = WP_MCP_AI_Pro_Schedule_Manager::begin_run( $id, $this->admin_id, 'manual' );
+
+		$this->strip_newest_lease( $id );
+		$this->backdate_newest_run( $id, WP_MCP_AI_Pro_Schedule_Manager::RUN_STALE_AFTER - 60 );
+
+		$this->assertIsArray(
+			WP_MCP_AI_Pro_Schedule_Manager::get_active_run( $id ),
+			'A record inside the legacy window must still look active.'
+		);
+
+		$this->backdate_newest_run( $id, WP_MCP_AI_Pro_Schedule_Manager::RUN_STALE_AFTER + 60 );
+
+		$this->assertNull( WP_MCP_AI_Pro_Schedule_Manager::get_active_run( $id ) );
+		$this->assertSame( 'timeout', WP_MCP_AI_Pro_Schedule_Manager::get_run( $id, $run_id )['status'] );
+	}
+
+	/**
+	 * The loop's per-iteration hook pushes the lease forward.
+	 */
+	public function test_heartbeat_renews_the_lease() {
+		$id     = $this->make_task_schedule( 'heartbeat_renew' );
+		$run_id = WP_MCP_AI_Pro_Schedule_Manager::begin_run( $id, $this->admin_id, 'manual' );
+
+		$this->backdate_newest_run( $id, 200 );
+
+		$expired = WP_MCP_AI_Pro_Schedule_Manager::get_run( $id, $run_id );
+		$this->assertLessThan( time(), (int) $expired['lease_until'], 'Fixture must start expired.' );
+
+		$this->invoke_manager_method( 'heartbeat', $id, $run_id );
+
+		$run = WP_MCP_AI_Pro_Schedule_Manager::get_run( $id, $run_id );
+
+		$this->assertGreaterThanOrEqual( time(), (int) $run['lease_until'], 'The heartbeat must extend the lease.' );
+		$this->assertSame( 'pending', $run['status'], 'A heartbeat must not touch the status.' );
+	}
+
+	/**
+	 * A heartbeat that arrives after the run closed must not reopen it.
+	 */
+	public function test_heartbeat_ignores_a_terminal_run() {
+		$id     = $this->make_task_schedule( 'heartbeat_closed' );
+		$run_id = WP_MCP_AI_Pro_Schedule_Manager::begin_run( $id, $this->admin_id, 'manual' );
+
+		$this->assertTrue( WP_MCP_AI_Pro_Schedule_Manager::dispatch( $id, $run_id ) );
+		$this->assertSame( 'success', WP_MCP_AI_Pro_Schedule_Manager::get_run( $id, $run_id )['status'] );
+
+		$this->invoke_manager_method( 'heartbeat', $id, $run_id );
+
+		$after = WP_MCP_AI_Pro_Schedule_Manager::get_run( $id, $run_id );
+
+		$this->assertSame( 'success', $after['status'], 'A closed run must not be reopened.' );
+		$this->assertArrayNotHasKey( 'lease_until', $after, 'A late heartbeat must not write a lease.' );
+	}
+
+	/**
+	 * Picking up a queued run swaps the long pending lease for the short one.
+	 */
+	public function test_running_status_swaps_to_the_short_lease() {
+		$id     = $this->make_task_schedule( 'running_lease' );
+		$run_id = WP_MCP_AI_Pro_Schedule_Manager::begin_run( $id, $this->admin_id, 'manual' );
+
+		$now = time();
+		$this->invoke_manager_method( 'set_run_status', $id, $run_id, 'running' );
+
+		$run = WP_MCP_AI_Pro_Schedule_Manager::get_run( $id, $run_id );
+
+		$this->assertSame( 'running', $run['status'] );
+		$this->assertGreaterThanOrEqual( $now, (int) $run['lease_until'] );
+		$this->assertLessThanOrEqual(
+			$now + WP_MCP_AI_Pro_Schedule_Manager::RUN_LEASE_TTL + 2,
+			(int) $run['lease_until']
+		);
+		$this->assertLessThan(
+			(int) $run['start_time'] + WP_MCP_AI_Pro_Schedule_Manager::RUN_PENDING_LEASE_TTL,
+			(int) $run['lease_until'],
+			'Starting a run must shorten the lease, not keep the pending one.'
+		);
 	}
 
 	/**
@@ -2591,5 +2824,35 @@ class Test_Pro_Schedule_Manager extends WP_UnitTestCase {
 	 */
 	public function test_type_workflow_builder_constant_is_defined() {
 		$this->assertSame( 'workflow_builder', WP_MCP_AI_Pro_Schedule_Manager::TYPE_WORKFLOW_BUILDER );
+	}
+
+	/**
+	 * The scheduled-run loop budget resolves to unbounded outside a run, so
+	 * interactive chat is unaffected by the filter.
+	 */
+	public function test_loop_budget_is_unbounded_outside_a_scheduled_run() {
+		$this->assertSame( 0.0, (float) WP_MCP_AI_Pro_Schedule_Manager::get_scheduled_run_loop_budget( 0 ) );
+		$this->assertSame( 42.0, (float) WP_MCP_AI_Pro_Schedule_Manager::get_scheduled_run_loop_budget( 42.0 ) );
+	}
+
+	/**
+	 * The budget keeps headroom inside the run timeout so one final LLM call
+	 * still fits before the reaper would mark the run `timeout`.
+	 */
+	public function test_assistant_run_budget_margin_fits_inside_the_stale_window() {
+		$this->assertGreaterThan( 0, WP_MCP_AI_Pro_Schedule_Manager::ASSISTANT_RUN_BUDGET_MARGIN );
+		$this->assertLessThan(
+			WP_MCP_AI_Pro_Schedule_Manager::RUN_STALE_AFTER,
+			WP_MCP_AI_Pro_Schedule_Manager::ASSISTANT_RUN_BUDGET_MARGIN
+		);
+	}
+
+	/**
+	 * The manager registers the agentic-loop budget filter during bootstrap.
+	 */
+	public function test_loop_budget_filter_is_registered() {
+		WP_MCP_AI_Pro_Schedule_Manager::init();
+
+		$this->assertNotFalse( has_filter( 'wp_mcp_ai_max_agentic_loop_seconds' ) );
 	}
 }

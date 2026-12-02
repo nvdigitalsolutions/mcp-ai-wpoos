@@ -245,6 +245,30 @@ function scopes_for( string $rel, array $config ): array {
 		if ( ! isset( $scope['paths'] ) || ! is_array( $scope['paths'] ) ) {
 			continue;
 		}
+
+		/*
+		 * A scope may carve paths out of a broader sibling scope. Without this,
+		 * every nested scope overlaps its parent and --audit-scopes fails: the
+		 * contract requires each file to resolve to exactly one scope, and
+		 * "first match wins" is only the resolution rule, not the invariant.
+		 *
+		 * Example: ts:packages-mcp-bridge excludes nothing, but ts:packages
+		 * excludes packages/nvoos-mcp-bridge/** so the bridge's GPL scope and
+		 * the packages' MIT scope stay disjoint (Proposal 174 L-2).
+		 */
+		if ( isset( $scope['exclude_paths'] ) && is_array( $scope['exclude_paths'] ) ) {
+			$excluded = false;
+			foreach ( $scope['exclude_paths'] as $exclude_glob ) {
+				if ( @preg_match( glob_to_regex( $exclude_glob ), $rel ) ) {
+					$excluded = true;
+					break;
+				}
+			}
+			if ( $excluded ) {
+				continue;
+			}
+		}
+
 		foreach ( $scope['paths'] as $glob ) {
 			if ( @preg_match( glob_to_regex( $glob ), $rel ) ) {
 				$matches[] = $scope;

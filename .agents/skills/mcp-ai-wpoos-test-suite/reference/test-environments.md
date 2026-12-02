@@ -546,6 +546,10 @@ Gotchas baked into the shim (each was a real failure while building it):
   `vendor/sebastian/version/src/Version.php` (git-describe version lookup).
 - Still pair this with the **hyphen-filename temp-copy** rule above when
   running individual test files; the shim does not change the loader.
+- **`ini_set( 'max_execution_time' )` trips WPCS** (`WordPress.PHP.IniSet`).
+  To simulate a host ceiling in a test, use `@set_time_limit( 60 )` and restore
+  with `@set_time_limit( 0 )` in a `finally` — WP-CLI starts unlimited, so the
+  raise under test is the only observable change.
 - Prefer a completed `*-vendor` volume when one exists (see cross-worktree
   runs) — this shim is the fallback, not the default.
 

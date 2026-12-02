@@ -31,3 +31,9 @@ jobs:
 
       - name: Check licence boundary
         run: bash bin/check-license-boundary.sh
+
+      # packages/ metadata must agree with itself and with docs-scopes.json.
+      # Closes the class where the official MCP Registry served a version one
+      # release behind npm (Proposal 174 G-7).
+      - name: Check npm metadata parity
+        run: php bin/check-npm-parity.php

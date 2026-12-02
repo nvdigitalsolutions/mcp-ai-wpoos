@@ -1239,6 +1239,10 @@ class ChatOrchestrator
         $limitReached = $iteration >= $maxIterations;
         if ($limitReached || $cancelled || $budgetExhausted) {
             $this->stripOrphanedToolCalls($response);
+
+            if ($cancelled && $this->isDeadlineCancellation($cancellation)) {
+                $this->appendDeadlineNotice($response, $iteration, $maxIterations, $options);
+            }
         }
 
         // After hook.
@@ -1268,9 +1272,7 @@ class ChatOrchestrator
         $this->notifyTurnStopping($assistantId, $iteration);
 
         // Durable turn boundary with the exit reason.
-        $turnEndReason = $cancelled
-            ? 'aborted'
-            : ( $budgetExhausted ? 'budget_limit' : ( $limitReached ? 'iteration_limit' : 'completed' ) );
+        $turnEndReason = $this->resolveTurnEndReason($cancelled, $budgetExhausted, $limitReached, $cancellation);
         $this->recordSessionEvent(
             SessionLog::TYPE_TURN_ENDED,
             array( 'reason' => $turnEndReason, 'iterations' => $iteration, 'assistant_id' => $assistantId, 'user_id' => $userId ),
@@ -1883,6 +1885,21 @@ class ChatOrchestrator
                         'message' => 'Reached maximum tool execution iterations.',
                     )
                 );
+            } elseif ($cancelled) {
+                // A deadline stop used to be silent on the wire: the client saw
+                // a truncated answer with no reason. Report it like the other
+                // early exits so the UI can distinguish it from a complete turn.
+                $deadline = $this->isDeadlineCancellation($cancellation);
+
+                $this->sse->sendEvent(
+                    'status',
+                    array(
+                        'type'    => $deadline ? CancellationToken::REASON_DEADLINE : 'cancelled',
+                        'message' => $deadline
+                            ? 'Stopped at the run\'s time budget; returning the work completed so far.'
+                            : 'Cancelled before the turn completed.',
+                    )
+                );
             }
         }
 
@@ -1899,9 +1916,7 @@ class ChatOrchestrator
         $this->notifyTurnStopping($assistantId, $iteration);
 
         // Durable turn boundary with the exit reason.
-        $turnEndReason = $cancelled
-            ? 'aborted'
-            : ( $budgetExhausted ? 'budget_limit' : ( $limitReached ? 'iteration_limit' : 'completed' ) );
+        $turnEndReason = $this->resolveTurnEndReason($cancelled, $budgetExhausted, $limitReached, $cancellation);
         $this->recordSessionEvent(
             SessionLog::TYPE_TURN_ENDED,
             array( 'reason' => $turnEndReason, 'iterations' => $iteration, 'assistant_id' => $assistantId, 'user_id' => $userId ),
@@ -2617,6 +2632,105 @@ class ChatOrchestrator
      * still contain tool_calls that were never executed. Sending those to
      * the client causes "orphaned tool_call_id" errors on the next turn.
      * @param array<string, mixed> $response
+     */
+    /**
+     * Whether the turn was stopped by the run deadline rather than by an
+     * explicit cancellation.
+     */
+    private function isDeadlineCancellation(?CancellationToken $cancellation): bool
+    {
+        return null !== $cancellation && CancellationToken::REASON_DEADLINE === $cancellation->reason();
+    }
+
+    /**
+     * Resolve the durable turn-end reason.
+     *
+     * A deadline cancellation is recorded as `deadline_exceeded` rather than the
+     * generic `aborted`, so a budgeted or scheduled turn is distinguishable from
+     * an operator cancellation in the session log. Explicit cancellations keep
+     * reporting `aborted` for backwards compatibility.
+     */
+    private function resolveTurnEndReason(
+        bool $cancelled,
+        bool $budgetExhausted,
+        bool $limitReached,
+        ?CancellationToken $cancellation,
+    ): string {
+        if ($cancelled) {
+            return $this->isDeadlineCancellation($cancellation)
+                ? CancellationToken::REASON_DEADLINE
+                : 'aborted';
+        }
+
+        if ($budgetExhausted) {
+            return 'budget_limit';
+        }
+
+        return $limitReached ? 'iteration_limit' : 'completed';
+    }
+
+    /**
+     * Append a truncation notice to a response stopped by the run deadline.
+     *
+     * The token carries the reason but not the budget, so the notice names the
+     * step count rather than the elapsed seconds. `options['deadline_notice']`
+     * overrides the wording; an empty string suppresses it. Structured (array)
+     * content is left untouched — appending a text part would change the payload
+     * shape for a caller that parses it.
+     *
+     * @param array<string, mixed> $response      Response array (mutated in place).
+     * @param array<string, mixed> $options       Chat options.
+     */
+    private function appendDeadlineNotice(array &$response, int $iteration, int $maxIterations, array $options): void
+    {
+        $notice = \is_string($options['deadline_notice'] ?? null)
+            ? (string) $options['deadline_notice']
+            : \sprintf(
+                'Stopped at the run\'s time budget after %d of %d steps. This answer covers the work completed so far; re-run to continue.',
+                $iteration,
+                $maxIterations,
+            );
+
+        $notice = \trim($notice);
+
+        if ('' === $notice) {
+            return;
+        }
+
+        $choices = $response['choices'] ?? null;
+        $choices = \is_array($choices) ? $choices : array();
+        $first   = $choices[0] ?? null;
+        $first   = \is_array($first) ? $first : array();
+        $message = $first['message'] ?? null;
+        $message = \is_array($message) ? $message : array();
+
+        $content = $message['content'] ?? null;
+
+        if (\is_array($content)) {
+            return;
+        }
+
+        $existing = \is_string($content) ? \trim($content) : '';
+
+        if (empty($message['role'])) {
+            $message['role'] = 'assistant';
+        }
+
+        $message['content']  = '' === $existing ? $notice : $existing . "\n\n" . $notice;
+        $first['message']    = $message;
+        $choices[0]          = $first;
+        $response['choices'] = $choices;
+    }
+
+    /**
+     * Strip unexecuted tool calls from a response that exited early.
+     *
+     * An iteration cap, a spent token ceiling and a deadline all leave the same
+     * half-finished step behind: an assistant message whose tool_calls were never
+     * executed. Forwarding it would make the next turn invalid for providers that
+     * require one tool message per tool_call_id.
+     *
+     * @param array<string, mixed> $response Response array (mutated in place).
      */
     private function stripOrphanedToolCalls(array &$response): void
     {

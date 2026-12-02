@@ -38,6 +38,9 @@ ls -lh docs/videos/base/
 | 5 | `guest-mode-chat.mp4` | Guest Mode Chat | `bin/capture-demo-video-guest.js` |
 | 6 | `manage-tools-presets.mp4` | Manage Tools & Presets | `bin/capture-demo-video-tools-manager.js` |
 | 7 | `create-profession.mp4` | Create Profession Template | `bin/capture-demo-video-profession.js` |
+| 8 | `install-first-chat.mp4` | Install & First Chat | `bin/capture-demo-video-install.js` |
+| 9 | `update-plugin-safely.mp4` | Update Plugin Safely | `bin/capture-demo-video-update.js` |
+| 10 | `chat-surfaces.mp4` | Chat Surfaces (shortcode, guests, Elementor) | `bin/capture-demo-video-chat-surfaces.js` |
 
 ### Pro Plugin
 
@@ -51,6 +54,26 @@ ls -lh docs/videos/base/
 # Individual script (requires Docker + WordPress already running)
 node bin/capture-demo-video-assistant.js
 ```
+
+## Recording Your Own Footage
+
+Some content should not be generated. Installing on a real host, buying an API
+key, or explaining a trade-off needs a person talking over a real screen.
+Record it in **NV oOS Cognition** and assemble it with the same FFmpeg
+toolchain:
+
+```bash
+# 1. Record (headless example; the GUI panel is M2)
+cd examples/nvoos-dictate/src-tauri
+cargo run --features capture --example capture_session -- \
+  --out ../../../captures/01-install-first-chat --seconds 180
+
+# 2. Assemble
+node bin/assemble-capture-session.mjs captures/01-install-first-chat
+```
+
+See [CAPTURE_WORKFLOW.md](CAPTURE_WORKFLOW.md) for capture settings, disk
+budgets, and the "generate vs record" decision table.
 
 ## Environment Variables
 
@@ -98,6 +121,9 @@ bin/capture-demo-videos.sh        ← Orchestrator (Docker + WP-CLI + dispatch)
 
 ## See Also
 
+- [LEARNING_PATH.md](LEARNING_PATH.md) — the five-video getting-started series: scenes,
+  narration word counts, and build commands
+- [CAPTURE_WORKFLOW.md](CAPTURE_WORKFLOW.md) — recording your own footage in NV oOS Cognition
 - [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) — Full architecture and implementation plan
 - [bin/README-SCREENSHOT-TOOLS.md](../bin/README-SCREENSHOT-TOOLS.md) — Existing screenshot capture tools (similar pattern)
 - [docs/screenshots/](../screenshots/) — Static screenshot documentation

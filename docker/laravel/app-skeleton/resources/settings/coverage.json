@@ -3619,6 +3619,30 @@
       "bucket": "wordpress-dynamic",
       "reason": "A WordPress setting the plugin builds by interpolation (`$slug . '_safety_buffer'`), so the literal key never appears in the plugin source. Same store boundary as the other WordPress settings: it configures the plugin, which reads wp_options.",
       "storage": "shopify_sync_rate_limit_per_minute"
+    },
+    {
+      "key": "nvcloud_api_key",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
+      "storage": "nvcloud_api_key"
+    },
+    {
+      "key": "nvcloud_site_url",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
+      "storage": "nvcloud_site_url"
+    },
+    {
+      "key": "nvcloud_model",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
+      "storage": "nvcloud_model"
+    },
+    {
+      "key": "nvcloud_base_url",
+      "bucket": "enforced",
+      "reason": "Read by runtime code that changes behaviour.",
+      "storage": "nvcloud_base_url"
     }
   ]
 }

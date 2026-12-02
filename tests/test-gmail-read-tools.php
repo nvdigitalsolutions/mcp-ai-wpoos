@@ -1163,6 +1163,54 @@ class WP_MCP_AI_Gmail_Read_Tools_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An image attachment has no text layer, so the error must name the OCR tool.
+	 */
+	public function test_client_extract_attachment_text_image_points_at_ocr() {
+		$result = WP_MCP_AI_Pro_Gmail_Client::extract_attachment_text( "\x89PNG\r\n\x1a\n", 'image/png', 'statement.png' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_gmail_attachment_image_requires_ocr', $result->get_error_code() );
+		$this->assertStringContainsString( 'pro_document_ocr', $result->get_error_message() );
+	}
+
+	/**
+	 * Spreadsheets decode to tab-separated cell values, not a pointer.
+	 */
+	public function test_client_extract_attachment_text_spreadsheet() {
+		if ( ! class_exists( '\PhpOffice\PhpSpreadsheet\Spreadsheet' ) ) {
+			$this->markTestSkipped( 'PhpSpreadsheet is not available in this build.' );
+		}
+
+		$book  = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+		$sheet = $book->getActiveSheet();
+		$sheet->setTitle( 'Invoice' );
+		$sheet->fromArray(
+			array(
+				array( 'Invoice no', 'Total' ),
+				array( 'INV-1', 1234.56 ),
+			)
+		);
+
+		ob_start();
+		\PhpOffice\PhpSpreadsheet\IOFactory::createWriter( $book, 'Xlsx' )->save( 'php://output' );
+		$bytes = (string) ob_get_clean();
+
+		$this->assertNotSame( '', $bytes );
+
+		$text = WP_MCP_AI_Pro_Gmail_Client::extract_attachment_text(
+			$bytes,
+			'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			'invoice.xlsx'
+		);
+
+		$this->assertNotWPError( $text );
+		$this->assertStringContainsString( 'Invoice', $text );
+		$this->assertStringContainsString( 'INV-1', $text );
+		$this->assertStringContainsString( '1234.56', $text );
+		$this->assertStringContainsString( "\t", $text );
+	}
+
+	/**
 	 * Hydrate_inline_attachments() fills an attachmentId-backed HTML part so
 	 * extract_body() no longer reports empty_parts for HTML-only messages.
 	 */
@@ -1525,5 +1573,51 @@ class WP_MCP_AI_Gmail_Read_Tools_Test extends WP_UnitTestCase {
 		$this->assertNotWPError( $credentials );
 		$this->assertSame( 'settings', $credentials['source'] );
 		$this->assertSame( 'client-id', $credentials['client_id'] );
+	}
+
+	/**
+	 * A Gmail 404 names the missing entity, its ID and the mailbox.
+	 *
+	 * Without those the model cannot tell a deleted thread from one belonging to
+	 * another account, and stalls instead of retrying or skipping the item.
+	 */
+	public function test_client_reports_not_found_with_entity_and_mailbox() {
+		add_filter(
+			'pre_http_request',
+			static function () {
+				return array(
+					'headers'  => array(),
+					'body'     => wp_json_encode(
+						array(
+							'error' => array(
+								'code'    => 404,
+								'message' => 'Requested entity was not found.',
+							),
+						)
+					),
+					'response' => array(
+						'code'    => 404,
+						'message' => 'Not Found',
+					),
+				);
+			}
+		);
+
+		$result = WP_MCP_AI_Pro_Gmail_Client::request( 'GET', 'taneka@example.com', 'threads/1a2b3c4d', 'token', 5 );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_gmail_not_found', $result->get_error_code() );
+
+		$message = $result->get_error_message();
+		$this->assertStringContainsString( 'thread', $message );
+		$this->assertStringContainsString( '1a2b3c4d', $message );
+		$this->assertStringContainsString( 'taneka@example.com', $message );
+		$this->assertStringContainsString( '404', $message );
+		$this->assertStringContainsString( 'Requested entity was not found.', $message );
+
+		$data = $result->get_error_data();
+		$this->assertSame( 404, $data['status'] );
+		$this->assertSame( '1a2b3c4d', $data['thread_id'] );
+		$this->assertSame( '', $data['message_id'] );
 	}
 }

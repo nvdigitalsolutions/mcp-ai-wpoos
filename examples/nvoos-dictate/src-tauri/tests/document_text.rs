@@ -20,7 +20,8 @@ fn fixture(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn born_digital_pdf_extracts_text_layer() {
-    let pdfium = pdf::bind().expect("pdfium library beside the test exe");
+    let pdfium =
+        pdf::bind_from_manifest_resources().expect("pdfium library in src-tauri/resources");
     let doc = pdf::open(&pdfium, &fixture("text-2page.pdf")).expect("open fixture");
     assert_eq!(doc.pages().len(), 2);
     for (i, page) in doc.pages().iter().enumerate() {
@@ -46,7 +47,8 @@ fn born_digital_pdf_extracts_text_layer() {
 
 #[test]
 fn malformed_pdf_errors_cleanly_no_panic() {
-    let pdfium = pdf::bind().expect("pdfium library beside the test exe");
+    let pdfium =
+        pdf::bind_from_manifest_resources().expect("pdfium library in src-tauri/resources");
     let err = pdf::open(&pdfium, &fixture("malformed.pdf")).unwrap_err();
     assert!(
         err.to_string().contains("could not open document"),
@@ -56,7 +58,8 @@ fn malformed_pdf_errors_cleanly_no_panic() {
 
 #[test]
 fn encrypted_pdf_without_password_errors_cleanly() {
-    let pdfium = pdf::bind().expect("pdfium library beside the test exe");
+    let pdfium =
+        pdf::bind_from_manifest_resources().expect("pdfium library in src-tauri/resources");
     let err = pdf::open(&pdfium, &fixture("encrypted.pdf")).unwrap_err();
     assert!(
         err.to_string().contains("password"),
@@ -71,7 +74,8 @@ fn encrypted_pdf_opens_with_the_right_password() {
     // generator's per-object stream encryption is known-good for the
     // error path but its stream *decryption* round-trip is not yet
     // verified — so this test asserts the open + page count only.
-    let pdfium = pdf::bind().expect("pdfium library beside the test exe");
+    let pdfium =
+        pdf::bind_from_manifest_resources().expect("pdfium library in src-tauri/resources");
     let doc = pdfium
         .load_pdf_from_file(&fixture("encrypted.pdf"), Some("test"))
         .expect("password 'test' should decrypt the fixture");
@@ -80,16 +84,17 @@ fn encrypted_pdf_opens_with_the_right_password() {
 
 #[test]
 fn missing_library_is_a_clean_error() {
-    // A directory that cannot contain pdfium (temp with no dll) must map to
-    // the documented error string, never a panic.
+    // A directory that cannot contain pdfium must map to the documented
+    // error string, never a panic. The bindings are process-global, so if
+    // another test already initialized them the documented behaviour is to
+    // reuse them — accept that path too.
     let probe = std::env::temp_dir().join("nvoos-no-pdfium-here");
     std::fs::create_dir_all(&probe).ok();
-    // bind() checks the exe dir + system search; the test exe dir HAS the
-    // dll, so this assertion covers the error-mapping contract only via the
-    // fallback path — skipped when the library is present (normal CI).
-    let _ = probe;
-    assert!(
-        pdf::bind().is_ok(),
-        "pdfium.dll should be beside the test exe"
-    );
+    match pdf::bind_from_dirs(&[probe]) {
+        Ok(_) => { /* process-global bindings reused (documented) */ }
+        Err(e) => assert!(
+            e.to_string().contains("pdfium library not found"),
+            "unexpected error mapping: {e}"
+        ),
+    }
 }

@@ -26,6 +26,7 @@ use Nvoos\Core\Infrastructure\Provider\HuggingFaceClient;
 use Nvoos\Core\Infrastructure\Provider\KimiClient;
 use Nvoos\Core\Infrastructure\Provider\LmStudioClient;
 use Nvoos\Core\Infrastructure\Provider\NvidiaNimClient;
+use Nvoos\Core\Infrastructure\Provider\NvCloudClient;
 use Nvoos\Core\Infrastructure\Provider\OpenRouterClient;
 use PHPUnit\Framework\TestCase;
 
@@ -291,5 +292,104 @@ final class RemainingProviderClientsTest extends TestCase
         $client = new OpenRouterClient($this->makeSettings(), $http, $this->makeErrors());
         $this->assertSame('openrouter', $client->getProviderSlug());
         $this->assertChatSendsTo($client, $http, 'openrouter.ai');
+    }
+
+    public function testNvCloudSendsTheOriginBoundSiteHeader(): void
+    {
+        $settings = $this->createMock(SettingsStoreInterface::class);
+        $settings->method('getApiKey')->willReturn('nvc_test-token');
+        $settings->method('getApiBaseUrl')->willReturn('');
+        $settings->method('getDefaultModel')->willReturn('openrouter/auto');
+        $settings->method('get')->willReturnCallback(
+            static fn (string $key, mixed $default = null): mixed =>
+                'nvcloud_site_url' === $key ? 'https://Console.Example.com/some/path/' : $default
+        );
+
+        $http     = $this->makeHttp();
+        $captured = array();
+
+        $http->expects($this->once())
+            ->method('send')
+            ->willReturnCallback(
+                function (string $method, string $url, array $headers, ?string $body) use (&$captured): HttpResponse {
+                    $captured = array(
+                        'method'  => $method,
+                        'url'     => $url,
+                        'headers' => $headers,
+                    );
+
+                    return $this->makeOkResponse('openrouter/auto');
+                }
+            );
+
+        $client = new NvCloudClient($settings, $http, $this->makeErrors(), 'https://fallback.example');
+        $client->chat(array(array('role' => 'user', 'content' => 'Hello')));
+
+        $this->assertSame('nvcloud', $client->getProviderSlug());
+        $this->assertSame('https://nvoos.cloud/v1/chat/completions', $captured['url']);
+        $this->assertSame('Bearer nvc_test-token', $captured['headers']['Authorization']);
+        $this->assertSame('https://console.example.com', $captured['headers']['X-NV-Site-Url']);
+    }
+
+    public function testNvCloudFallsBackToTheHostSiteUrlWhenUnset(): void
+    {
+        $settings = $this->createMock(SettingsStoreInterface::class);
+        $settings->method('getApiKey')->willReturn('nvc_test-token');
+        $settings->method('getApiBaseUrl')->willReturn('');
+        $settings->method('getDefaultModel')->willReturn('openrouter/auto');
+        // Mimics a saved empty string overriding the fallback.
+        $settings->method('get')->willReturnCallback(
+            static fn (string $key, mixed $default = null): mixed => $default
+        );
+
+        $http     = $this->makeHttp();
+        $captured = array();
+
+        $http->expects($this->once())
+            ->method('send')
+            ->willReturnCallback(
+                function (string $method, string $url, array $headers, ?string $body) use (&$captured): HttpResponse {
+                    $captured = $headers;
+
+                    return $this->makeOkResponse('openrouter/auto');
+                }
+            );
+
+        $client = new NvCloudClient($settings, $http, $this->makeErrors(), 'https://App.Example.test:8443/console');
+        $client->chat(array(array('role' => 'user', 'content' => 'Hello')));
+
+        $this->assertSame('https://app.example.test:8443', $captured['X-NV-Site-Url']);
+    }
+
+    public function testNvCloudPrefersItsOwnModelSetting(): void
+    {
+        $settings = $this->createMock(SettingsStoreInterface::class);
+        $settings->method('getApiKey')->willReturn('nvc_test-token');
+        $settings->method('getApiBaseUrl')->willReturn('');
+        $settings->method('getDefaultModel')->willReturn('deployment-default-model');
+        $settings->method('get')->willReturnCallback(
+            static fn (string $key, mixed $default = null): mixed => 'nvcloud_model' === $key
+                ? 'anthropic/claude-3.5-sonnet'
+                : $default
+        );
+
+        $http     = $this->makeHttp();
+        $captured = '';
+
+        $http->expects($this->once())
+            ->method('send')
+            ->willReturnCallback(
+                function (string $method, string $url, array $headers, ?string $body) use (&$captured): HttpResponse {
+                    $captured = (string) $body;
+
+                    return $this->makeOkResponse('anthropic/claude-3.5-sonnet');
+                }
+            );
+
+        $client = new NvCloudClient($settings, $http, $this->makeErrors());
+        $client->chat(array(array('role' => 'user', 'content' => 'Hello')));
+
+        $decoded = json_decode($captured, true);
+        $this->assertSame('anthropic/claude-3.5-sonnet', $decoded['model'] ?? null);
     }
 }

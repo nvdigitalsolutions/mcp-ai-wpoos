@@ -191,6 +191,7 @@ jobs:
           tar -C plugins/nvoos-forge-bridge -cf - \
             --exclude='./vendor' \
             --exclude='./tests' \
+            --exclude='./blueprints' \
             --exclude='./composer.json' \
             --exclude='./composer.lock' \
             --exclude='./phpcs.xml.dist' \

@@ -34,9 +34,14 @@ binding = "TENANT_KV"
 id = "REPLACE_WITH_TENANT_KV_NAMESPACE_ID"
 
 [vars]
-WORKER_VERSION = "1.0.0"
+WORKER_VERSION = "1.2.1"
 DEFAULT_CURRENCY = "usd"
-MARKUP_RATE = "0.07"
+# Purchase-time service fee (product default): the fee is added to top-ups
+# and inference is billed at upstream cost. Set SERVICE_FEE_MODE="usage" for
+# the legacy per-request markup; MARKUP_RATE is only read in usage mode.
+SERVICE_FEE_MODE = "purchase"
+SERVICE_FEE_RATE = "0.07"
+MARKUP_RATE = "0"
 MIN_TOPUP_USD = "25"
 LOW_BALANCE_THRESHOLD_USD = "2"
 STRIPE_FEE_PERCENT = "0.029"

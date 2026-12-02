@@ -1,0 +1,619 @@
+{
+	"$comment": "Language-neutral conformance vectors for the nvoos-mcp-client wire contract (Proposal 174 Phase 4). This file is the contract: the TypeScript client and the Python client are both tested against it, and neither is allowed to be the reference implementation. Every vector describes one call and asserts the request that must leave the process and the outcome that must come back. Runners must treat this file as opaque data — a runner that needs to know the client's internals has the contract in the wrong place.",
+	"version": 1,
+	"protocolVersion": "2026-07-28",
+	"knownDeviations": [
+		{
+			"field": "request.headers.accept",
+			"spec": "Streamable HTTP, Sending Messages: the client MUST include an Accept header listing both application/json and text/event-stream.",
+			"pinnedValue": "application/json",
+			"reason": "Both clients are JSON-only and do not parse an SSE response. Advertising text/event-stream would let a server choose a stream the client cannot read, which is a worse failure than a narrower Accept. Recorded as finding F-5 rather than silently conforming; resolving it means implementing SSE response parsing in both languages, which is out of scope for this phase."
+		}
+	],
+	"caseShape": {
+		"name": "Human-readable case name.",
+		"op": "call | list",
+		"args": "callTool args, or listTools options ({ cursor }). Omitted means {}.",
+		"options": "Shared client construction options: endpoint, protocolVersion, headers, unauthorizedMessage. Omitted means defaults.",
+		"id": "The JSON-RPC id the runner must force, so the expected body is a literal.",
+		"response": "The mocked server response: status, statusText, body (a JSON value).",
+		"expectRequest": "OPTIONAL. url, method, headers (exact), body (exact), tsOnly.absentTransportKeys.",
+		"expect": "REQUIRED. { resolves: value } or { throws: { type, message, code?, requests? } }",
+		"tsOnly": "Assertions with no Python analogue, currently only fetch's credentials option."
+	},
+	"cases": [
+		{
+			"name": "tools/call posts the modern envelope with default options",
+			"op": "call",
+			"args": { "include_groups": false },
+			"id": "11111111-2222-3333-4444-555555555555",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "11111111-2222-3333-4444-555555555555",
+					"result": { "structuredContent": { "semantic": {} } }
+				}
+			},
+			"expectRequest": {
+				"url": "/mcp",
+				"method": "POST",
+				"headers": {
+					"accept": "application/json",
+					"content-type": "application/json",
+					"MCP-Protocol-Version": "2026-07-28",
+					"Mcp-Method": "tools/call",
+					"Mcp-Name": "tokens_get"
+				},
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "11111111-2222-3333-4444-555555555555",
+					"method": "tools/call",
+					"params": {
+						"name": "tokens_get",
+						"arguments": { "include_groups": false },
+						"_meta": {
+							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+							"io.modelcontextprotocol/clientCapabilities": {}
+						}
+					}
+				},
+				"tsOnly": { "absentTransportKeys": [ "credentials" ] }
+			},
+			"expect": { "resolves": { "semantic": {} } }
+		},
+		{
+			"name": "tools/call mirrors the tool name in the Mcp-Name header and params.name",
+			"op": "call",
+			"args": { "changes": { "color.bg": "#000" } },
+			"id": "22222222-3333-4444-5555-666666666666",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "22222222-3333-4444-5555-666666666666",
+					"result": { "structuredContent": { "applied": true } }
+				}
+			},
+			"expectRequest": {
+				"url": "/mcp",
+				"method": "POST",
+				"headers": {
+					"accept": "application/json",
+					"content-type": "application/json",
+					"MCP-Protocol-Version": "2026-07-28",
+					"Mcp-Method": "tools/call",
+					"Mcp-Name": "tokens_set"
+				},
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "22222222-3333-4444-5555-666666666666",
+					"method": "tools/call",
+					"params": {
+						"name": "tokens_set",
+						"arguments": { "changes": { "color.bg": "#000" } },
+						"_meta": {
+							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+							"io.modelcontextprotocol/clientCapabilities": {}
+						}
+					}
+				}
+			},
+			"expect": { "resolves": { "applied": true } }
+		},
+		{
+			"name": "tools/call omits arguments when none are supplied",
+			"op": "call",
+			"id": "33333333-4444-5555-6666-777777777777",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "33333333-4444-5555-6666-777777777777",
+					"result": { "structuredContent": {} }
+				}
+			},
+			"expectRequest": {
+				"url": "/mcp",
+				"method": "POST",
+				"headers": {
+					"accept": "application/json",
+					"content-type": "application/json",
+					"MCP-Protocol-Version": "2026-07-28",
+					"Mcp-Method": "tools/call",
+					"Mcp-Name": "contrast_check"
+				},
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "33333333-4444-5555-6666-777777777777",
+					"method": "tools/call",
+					"params": {
+						"name": "contrast_check",
+						"arguments": {},
+						"_meta": {
+							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+							"io.modelcontextprotocol/clientCapabilities": {}
+						}
+					}
+				}
+			},
+			"expect": { "resolves": {} }
+		},
+		{
+			"name": "tools/list sends Mcp-Method but not Mcp-Name, and no cursor",
+			"op": "list",
+			"id": "44444444-5555-6666-7777-888888888888",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "44444444-5555-6666-7777-888888888888",
+					"result": { "tools": [ { "name": "tokens_get" } ] }
+				}
+			},
+			"expectRequest": {
+				"url": "/mcp",
+				"method": "POST",
+				"headers": {
+					"accept": "application/json",
+					"content-type": "application/json",
+					"MCP-Protocol-Version": "2026-07-28",
+					"Mcp-Method": "tools/list"
+				},
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "44444444-5555-6666-7777-888888888888",
+					"method": "tools/list",
+					"params": {
+						"_meta": {
+							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+							"io.modelcontextprotocol/clientCapabilities": {}
+						}
+					}
+				}
+			},
+			"expect": { "resolves": { "tools": [ { "name": "tokens_get" } ] } }
+		},
+		{
+			"name": "tools/list forwards a cursor and returns the next one",
+			"op": "list",
+			"args": { "cursor": "c1" },
+			"id": "55555555-6666-7777-8888-999999999999",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "55555555-6666-7777-8888-999999999999",
+					"result": { "tools": [ { "name": "a" } ], "nextCursor": "c2" }
+				}
+			},
+			"expectRequest": {
+				"url": "/mcp",
+				"method": "POST",
+				"headers": {
+					"accept": "application/json",
+					"content-type": "application/json",
+					"MCP-Protocol-Version": "2026-07-28",
+					"Mcp-Method": "tools/list"
+				},
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "55555555-6666-7777-8888-999999999999",
+					"method": "tools/list",
+					"params": {
+						"cursor": "c1",
+						"_meta": {
+							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+							"io.modelcontextprotocol/clientCapabilities": {}
+						}
+					}
+				}
+			},
+			"expect": { "resolves": { "tools": [ { "name": "a" } ], "nextCursor": "c2" } }
+		},
+		{
+			"name": "tools/list omits nextCursor on the last page",
+			"op": "list",
+			"id": "66666666-7777-8888-9999-aaaaaaaaaaaa",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "66666666-7777-8888-9999-aaaaaaaaaaaa",
+					"result": { "tools": [] }
+				}
+			},
+			"expectRequest": {
+				"url": "/mcp",
+				"method": "POST",
+				"headers": {
+					"accept": "application/json",
+					"content-type": "application/json",
+					"MCP-Protocol-Version": "2026-07-28",
+					"Mcp-Method": "tools/list"
+				},
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "66666666-7777-8888-9999-aaaaaaaaaaaa",
+					"method": "tools/list",
+					"params": {
+						"_meta": {
+							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+							"io.modelcontextprotocol/clientCapabilities": {}
+						}
+					}
+				}
+			},
+			"expect": { "resolves": { "tools": [] } }
+		},
+		{
+			"name": "tools/list tolerates a result with no tools array",
+			"op": "list",
+			"id": "77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+					"result": {}
+				}
+			},
+			"expectRequest": {
+				"url": "/mcp",
+				"method": "POST",
+				"headers": {
+					"accept": "application/json",
+					"content-type": "application/json",
+					"MCP-Protocol-Version": "2026-07-28",
+					"Mcp-Method": "tools/list"
+				},
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+					"method": "tools/list",
+					"params": {
+						"_meta": {
+							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+							"io.modelcontextprotocol/clientCapabilities": {}
+						}
+					}
+				}
+			},
+			"expect": { "resolves": { "tools": [] } }
+		},
+		{
+			"name": "an explicit endpoint and auth header are honoured",
+			"op": "call",
+			"args": { "changes": {} },
+			"options": {
+				"endpoint": "https://example.test/mcp",
+				"headers": { "Authorization": "Bearer t" }
+			},
+			"id": "88888888-9999-aaaa-bbbb-cccccccccccc",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "88888888-9999-aaaa-bbbb-cccccccccccc",
+					"result": { "structuredContent": { "ok": true } }
+				}
+			},
+			"expectRequest": {
+				"url": "https://example.test/mcp",
+				"method": "POST",
+				"headers": {
+					"Authorization": "Bearer t",
+					"accept": "application/json",
+					"content-type": "application/json",
+					"MCP-Protocol-Version": "2026-07-28",
+					"Mcp-Method": "tools/call",
+					"Mcp-Name": "tokens_set"
+				},
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "88888888-9999-aaaa-bbbb-cccccccccccc",
+					"method": "tools/call",
+					"params": {
+						"name": "tokens_set",
+						"arguments": { "changes": {} },
+						"_meta": {
+							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+							"io.modelcontextprotocol/clientCapabilities": {}
+						}
+					}
+				}
+			},
+			"expect": { "resolves": { "ok": true } }
+		},
+		{
+			"name": "a caller-supplied protocol header never overrides the client's own",
+			"op": "call",
+			"args": {},
+			"options": {
+				"headers": {
+					"Mcp-Name": "spoofed",
+					"MCP-Protocol-Version": "1999-01-01",
+					"content-type": "text/plain"
+				}
+			},
+			"id": "99999999-aaaa-bbbb-cccc-dddddddddddd",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "99999999-aaaa-bbbb-cccc-dddddddddddd",
+					"result": { "structuredContent": {} }
+				}
+			},
+			"expectRequest": {
+				"url": "/mcp",
+				"method": "POST",
+				"headers": {
+					"accept": "application/json",
+					"content-type": "application/json",
+					"MCP-Protocol-Version": "2026-07-28",
+					"Mcp-Method": "tools/call",
+					"Mcp-Name": "real"
+				},
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "99999999-aaaa-bbbb-cccc-dddddddddddd",
+					"method": "tools/call",
+					"params": {
+						"name": "real",
+						"arguments": {},
+						"_meta": {
+							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+							"io.modelcontextprotocol/clientCapabilities": {}
+						}
+					}
+				}
+			},
+			"expect": { "resolves": {} },
+			"note": "Protocol headers are authoritative by construction: the client spreads caller headers first, then writes its own."
+		},
+		{
+			"name": "a protocol version override reaches both the header and _meta",
+			"op": "call",
+			"args": {},
+			"options": { "protocolVersion": "2025-11-25" },
+			"id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+					"result": { "structuredContent": {} }
+				}
+			},
+			"expectRequest": {
+				"url": "/mcp",
+				"method": "POST",
+				"headers": {
+					"accept": "application/json",
+					"content-type": "application/json",
+					"MCP-Protocol-Version": "2025-11-25",
+					"Mcp-Method": "tools/call",
+					"Mcp-Name": "tokens_get"
+				},
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+					"method": "tools/call",
+					"params": {
+						"name": "tokens_get",
+						"arguments": {},
+						"_meta": {
+							"io.modelcontextprotocol/protocolVersion": "2025-11-25",
+							"io.modelcontextprotocol/clientCapabilities": {}
+						}
+					}
+				}
+			},
+			"expect": { "resolves": {} }
+		},
+		{
+			"name": "a 401 raises an auth error with the sign-in message",
+			"op": "call",
+			"tool": "tokens_set",
+			"args": { "changes": {} },
+			"id": "bbbbbbbb-cccc-dddd-eeee-ffffffffffff",
+			"response": { "status": 401, "statusText": "Unauthorized" },
+			"expect": {
+				"throws": {
+					"type": "McpAuthError",
+					"message": "write tools require a manager session — sign in again"
+				}
+			}
+		},
+		{
+			"name": "a 401 carries a caller-supplied message when configured",
+			"op": "call",
+			"tool": "tokens_get",
+			"args": {},
+			"options": { "unauthorizedMessage": "please sign in" },
+			"id": "cccccccc-dddd-eeee-ffff-000000000000",
+			"response": { "status": 401, "statusText": "Unauthorized" },
+			"expect": {
+				"throws": { "type": "McpAuthError", "message": "please sign in" }
+			}
+		},
+		{
+			"name": "a non-ok status raises a protocol error carrying the status text",
+			"op": "call",
+			"tool": "tokens_get",
+			"args": {},
+			"id": "dddddddd-eeee-ffff-0000-111111111111",
+			"response": { "status": 503, "statusText": "Service Unavailable" },
+			"expect": {
+				"throws": {
+					"type": "McpProtocolError",
+					"message": "Service Unavailable"
+				}
+			}
+		},
+		{
+			"name": "a JSON-RPC error raises a tool error carrying message and code",
+			"op": "call",
+			"tool": "tokens_set",
+			"args": { "changes": {} },
+			"id": "eeeeeeee-ffff-0000-1111-222222222222",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "eeeeeeee-ffff-0000-1111-222222222222",
+					"error": { "code": -32602, "message": "invalid args" }
+				}
+			},
+			"expect": {
+				"throws": {
+					"type": "McpToolError",
+					"message": "invalid args",
+					"code": -32602
+				}
+			}
+		},
+		{
+			"name": "a JSON-RPC error with no message still raises a typed tool error",
+			"op": "call",
+			"tool": "tokens_get",
+			"args": {},
+			"id": "ffffffff-0000-1111-2222-333333333333",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "ffffffff-0000-1111-2222-333333333333",
+					"error": { "code": -32000 }
+				}
+			},
+			"expect": {
+				"throws": {
+					"type": "McpToolError",
+					"message": "MCP tool call failed",
+					"code": -32000
+				}
+			}
+		},
+		{
+			"name": "structuredContent wins over text content",
+			"op": "call",
+			"tool": "tokens_get",
+			"args": {},
+			"id": "00000000-1111-2222-3333-444444444444",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "00000000-1111-2222-3333-444444444444",
+					"result": {
+						"resultType": "complete",
+						"structuredContent": { "ratio": 21 },
+						"content": [ { "type": "text", "text": "{\"ratio\": 4.5}" } ]
+					}
+				}
+			},
+			"expect": { "resolves": { "ratio": 21 } }
+		},
+		{
+			"name": "the first text content entry is parsed when structuredContent is absent",
+			"op": "call",
+			"tool": "contrast_check",
+			"args": { "fg": "#fff", "bg": "#000" },
+			"id": "11111111-aaaa-bbbb-cccc-222222222222",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "11111111-aaaa-bbbb-cccc-222222222222",
+					"result": {
+						"resultType": "complete",
+						"content": [ { "type": "text", "text": "{\"ratio\": 4.5}" } ]
+					}
+				}
+			},
+			"expect": { "resolves": { "ratio": 4.5 } }
+		},
+		{
+			"name": "a result with neither structuredContent nor text resolves as-is",
+			"op": "call",
+			"tool": "tokens_get",
+			"args": {},
+			"id": "22222222-bbbb-cccc-dddd-333333333333",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "22222222-bbbb-cccc-dddd-333333333333",
+					"result": { "resultType": "complete", "whatever": true }
+				}
+			},
+			"expect": { "resolves": { "resultType": "complete", "whatever": true } }
+		},
+		{
+			"name": "an input_required result is surfaced, not retried",
+			"op": "call",
+			"tool": "tokens_get",
+			"args": {},
+			"id": "33333333-cccc-dddd-eeee-444444444444",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "33333333-cccc-dddd-eeee-444444444444",
+					"result": {
+						"resultType": "input_required",
+						"requests": [ { "method": "elicitation/create" } ]
+					}
+				}
+			},
+			"expect": {
+				"throws": {
+					"type": "McpInputRequiredError",
+					"message": "tool requires additional input",
+					"requests": [ { "method": "elicitation/create" } ]
+				}
+			}
+		},
+		{
+			"name": "an input_required result with no requests yields an empty list",
+			"op": "call",
+			"tool": "tokens_get",
+			"args": {},
+			"id": "44444444-dddd-eeee-ffff-555555555555",
+			"response": {
+				"status": 200,
+				"statusText": "OK",
+				"body": {
+					"jsonrpc": "2.0",
+					"id": "44444444-dddd-eeee-ffff-555555555555",
+					"result": { "resultType": "input_required" }
+				}
+			},
+			"expect": {
+				"throws": {
+					"type": "McpInputRequiredError",
+					"message": "tool requires additional input",
+					"requests": []
+				}
+			}
+		}
+	]
+}

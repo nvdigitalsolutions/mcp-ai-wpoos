@@ -22,6 +22,7 @@ has not configured models of its own.
 | `NvoosTerm` | Default taxonomy term model | `oos.term_model` |
 | `NvoosProduct`, `NvoosProductVariant` | Default catalogue rows | catalogue config |
 | `NvoosOrder`, `NvoosOrderLine` | Default order and line rows | order config |
+| `NvoosMlModel`, `NvoosMlAlias` | ML artifact and alias rows | `nvoos_ml_*` migrations |
 
 ## Inputs / Outputs / Neighbors
 

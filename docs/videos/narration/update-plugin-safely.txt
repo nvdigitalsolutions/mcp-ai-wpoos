@@ -1,0 +1,28 @@
+# Narration: Update NV oOS Safely
+# One line = one spoken segment. Blank lines and # comments are ignored.
+# Target: ~2 minutes (video 4 of 5)
+
+Welcome back to NV oOS.
+In this video you will update the plugin without losing the settings you have already configured.
+Before you touch the update button, take a backup of the site.
+Use whatever backup method your host or your own tooling provides.
+A backup is the only reliable way back if an update goes wrong.
+Next, write down what the site currently looks like.
+Open the NV oOS settings and visit the General tab.
+Note the options that matter to you, so you can compare them after the update.
+Then open the AI Providers tab and check which provider and model are selected.
+This is the state that has to survive.
+Now go to the Plugins screen.
+Find NV oOS in the list and look at the row.
+When a new version is available, an update link appears in that row.
+If no update link is showing, you are already current and there is nothing to do.
+Click update now when it appears, and let WordPress finish the job.
+After the page reloads, verify rather than assume.
+Return to the General tab and confirm your settings are still there.
+Open the AI Providers tab and confirm the provider and model are unchanged.
+Open the Tools tab and confirm your tool access is what it was.
+If something looks different, restore your backup and try again.
+A normal plugin update should leave your settings alone, because they live in the database.
+Checking is still worth the two minutes.
+That is the update loop.
+Back up, note the current state, update, and verify.

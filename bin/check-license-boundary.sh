@@ -238,6 +238,89 @@ check_no_wp_coupling() {
 check_no_wp_coupling "docker/laravel/app-skeleton"
 
 # ---------------------------------------------------------------------------
+# 2d. The published npm packages (Proposal 174) are MIT by manifest.
+#
+# `check_tree` above greps PHP only, so pointing it at packages/ would pass
+# VACUOUSLY — a tree with no matching files reports "no files declare X", which
+# reads as green. The helpers below scan the JS/TS header form instead
+# (`SPDX-License-Identifier:`, REUSE 3.3 / Proposal 166 P8), so the assertion is
+# real. Directionality is the point: MIT flows into a consumer, never back out.
+#
+# packages/nvoos-mcp-bridge is the one lawful GPL tree here: its bin/ is
+# byte-synced from bin/mcp-bridge.js (scope ts:bin, GPL-3.0-or-later) by
+# sync-from-bin.js, so the copy inherits GPL. Proposal 174 L-2 records why that
+# is deliberate; the positive assertion below stops a well-meant "consistency"
+# fix from relicensing it.
+# ---------------------------------------------------------------------------
+require_dir "packages" "MIT by manifest (.github/docs-scopes.json ts:packages)"
+
+require_nonempty_js() {
+	local tree="$1"
+	[ -d "$tree" ] || return
+
+	local count
+	count=$(find "$tree" -type f \
+		\( -name "*.js" -o -name "*.ts" -o -name "*.mjs" -o -name "*.cjs" \) \
+		-not -path "*/node_modules/*" -not -path "*/dist/*" | wc -l | tr -d ' ')
+
+	if [ "$count" -gt 0 ]; then
+		pass "$tree — ${count} JS/TS file(s)"
+	else
+		fail "$tree — contains no JS/TS files (an empty tree proves nothing)"
+	fi
+}
+
+check_spdx_tree() {
+	local tree="$1" bad_pattern="$2" label="$3" exclude_regex="${4:-}"
+	[ -d "$tree" ] || { pass "$tree absent, skipped"; return; }
+
+	local offenders
+	offenders=$(grep -rlE \
+		--include="*.js" --include="*.ts" --include="*.mjs" --include="*.cjs" \
+		--include="*.py" \
+		--exclude-dir=node_modules --exclude-dir=dist --exclude-dir=__pycache__ \
+		"SPDX-License-Identifier:[[:space:]]*.*${bad_pattern}" "$tree" 2>/dev/null || true)
+
+	if [ -n "$exclude_regex" ] && [ -n "$offenders" ]; then
+		offenders=$(printf '%s\n' "$offenders" | grep -vE "$exclude_regex" || true)
+	fi
+
+	if [ -z "$offenders" ]; then
+		pass "$tree — no files declare ${label}"
+	else
+		fail "$tree contains files declaring ${label}"
+		show_offenders "$offenders"
+	fi
+}
+
+require_spdx_in() {
+	local tree="$1" want="$2" label="$3"
+	[ -d "$tree" ] || { pass "$tree absent, skipped"; return; }
+
+	local found
+	found=$(grep -rlE \
+		--include="*.js" --include="*.ts" --include="*.mjs" --include="*.cjs" \
+		--include="*.py" \
+		--exclude-dir=node_modules --exclude-dir=dist --exclude-dir=__pycache__ \
+		"SPDX-License-Identifier:[[:space:]]*${want}" "$tree" 2>/dev/null | head -1 || true)
+
+	if [ -n "$found" ]; then
+		pass "$tree — declares ${label}"
+	else
+		fail "$tree — no file declares ${label} (relicensed? see Proposal 174 L-2)"
+	fi
+}
+
+require_nonempty_js "packages"
+
+# No proprietary code in a published npm package, ever.
+check_spdx_tree "packages" "Proprietary" "Proprietary (packages/ is MIT or GPL)"
+
+# GPL only where derived from GPL.
+check_spdx_tree "packages" "GPL" "GPL (packages/ is MIT)" "^packages/nvoos-mcp-bridge/"
+require_spdx_in "packages/nvoos-mcp-bridge" "GPL-3.0-or-later" "GPL-3.0-or-later (byte-synced from bin/)"
+
+# ---------------------------------------------------------------------------
 # 3. Every source file must declare a licence at all.
 # ---------------------------------------------------------------------------
 echo

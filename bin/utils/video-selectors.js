@@ -51,7 +51,15 @@ const SELECTORS = {
 		providerSelect: ['[data-testid="default-provider"]', 'select[name*="default_provider"]'],
 		testConnectionButton: ['[data-testid="test-connection"]', 'button:has-text("Test")', '.test-connection-button'],
 		saveButton: ['[data-testid="save-settings"]', '#submit', 'input[type="submit"]'],
-		aiProvidersTab: ['[data-testid="tab-ai-providers"]', '.nav-tab-wrapper a[href*="ai_providers"]', 'a.nav-tab:has-text("AI Providers")'],
+		// The settings tab id is `providers` (label "AI Providers") — see
+		// WP_MCP_AI_Settings_Registry::get_tabs(). An older `ai_providers`
+		// selector silently matched nothing.
+		aiProvidersTab: [
+			'[data-testid="tab-ai-providers"]',
+			'.wp-mcp-ai-settings-dashboard a[href*="tab=providers"]',
+			'a.nav-tab:has-text("AI Providers")',
+			'a[href*="tab=providers"]',
+		],
 	},
 
 	// ── Tools Manager ──

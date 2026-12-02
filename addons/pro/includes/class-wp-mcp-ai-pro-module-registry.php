@@ -549,6 +549,20 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Module_Registry' ) ) {
 			);
 
 			$this->add_module(
+				'admin_ml_models',
+				'ML Models Admin',
+				array(),
+				array(
+					'context' => 'admin',
+					'enabled' => ! empty( $settings['enable_advanced_analytics_toolkit'] ),
+				),
+				function () use ( $p ) {
+					require_once $p . 'admin/class-wp-mcp-ai-ml-models-page.php';
+					new WP_MCP_AI_ML_Models_Page();
+				}
+			);
+
+			$this->add_module(
 				'admin_blueprints',
 				'Unified Blueprints',
 				array(),

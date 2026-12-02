@@ -53,6 +53,7 @@ EXCLUDES = {
     ".phpunit.cache",
     ".phpunit.result.cache",
     "tests",
+    "blueprints",
     "vendor",
     "README.md",
     "CHANGELOG.md",

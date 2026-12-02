@@ -24,6 +24,11 @@ Concrete implementations of the domain interfaces from `nvoos/core`, backed by W
 | `CacheStore` | `CacheStoreInterface` | `get_transient`/`set_transient`, `wp_cache_*` (full PSR-6) |
 | `QueueClient` | `QueueClientInterface` | Action Scheduler (primary), WP-Cron (fallback) |
 | `EventDispatcher` | `EventDispatcherInterface` | `do_action`/`apply_filters` with PSR-14 bridge |
+| `MlModelStore` | `ModelStoreInterface`, `ModelAliasResolverInterface` | Private `wp_mcp_ai_ml_model` CPT, post meta, aliases option |
+| `MlPayloadStore` | internal | `$wpdb` table for 256 KB–8 MB artifacts; rejects >8 MB |
+| `MlArtifactCache` | `ModelStoreInterface` | Request-scoped memoisation over a model store |
+| `MlMetricSink` | `MetricSinkInterface` | `WP_MCP_AI_Metric_Event_Store::insert_batch` |
+| `MlJobDispatcher` | queue handler | `nvoos.ml.train` action + `WP_MCP_AI_Job_Store` |
 
 ## Inputs / Outputs / Neighbors
 

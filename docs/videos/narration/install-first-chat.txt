@@ -1,0 +1,30 @@
+# Narration: Install & First Chat
+# One line = one spoken segment. Blank lines and # comments are ignored.
+# Target: ~2 minutes 45 seconds (video 1 of 5)
+
+Welcome to NV oOS, the Open Operator System for WordPress.
+In this video you will install the plugin and run the first-time setup.
+Then you will put a chat on a page and send your first message.
+If the plugin is not on your site yet, install it the usual way.
+You can upload the zip or search for it in the plugin directory.
+Then open the Plugins screen in the WordPress admin area.
+Find NV oOS in the list and click Activate.
+Activation adds the NV oOS menu to the admin sidebar and makes the chat shortcode available to your pages.
+Once the page reloads, look for the new menu and open the Getting Started screen.
+This checklist walks through the remaining setup steps in order.
+It also shows which steps are still outstanding, so you can leave and come back without losing your place.
+Work through the items you need, and return to this screen whenever you want to confirm the setup.
+Now create the page that will hold the chat.
+Add a new page, give it a title, and place the NV oOS chat shortcode in the content.
+The shortcode is mcp_ai_chat.
+Adding allow_guests equals true lets visitors who are not signed in talk to the assistant.
+Publish the page, then open it on the front end of your site.
+The chat interface loads exactly where the shortcode sits.
+Type a question and send it.
+The assistant replies in the same window, and the conversation stays on the page.
+For a real reply, the site needs an AI provider key.
+Without a key, the chat renders but cannot answer.
+The next video in this series connects an API key and walks through the provider settings.
+Start there if your first message does not come back with an answer.
+That is the whole install path.
+Activate the plugin, finish the checklist, publish a page, and say hello.

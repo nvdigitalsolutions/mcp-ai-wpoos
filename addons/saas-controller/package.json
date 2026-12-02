@@ -1,6 +1,6 @@
 {
   "name": "nvoos-saas-controller",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "NV oOS SaaS Controller — operator-side toolkit to deploy and manage the NV oOS Cloud control plane (Cloudflare Workers + D1 + KV + AI Gateway, Stripe billing, OpenRouter).",
   "license": "UNLICENSED",
@@ -31,8 +31,8 @@
     "zod": "^3.24.1"
   },
   "overrides": {
-    "glob@^10": "14.0.2",
-    "glob@^13": "14.0.2",
+    "glob@^10": "14.0.6",
+    "glob@^13": "14.0.6",
     "ip-address": ">=10.7.4",
         "fast-uri": ">=4.2.3",
         "follow-redirects": ">=1.16.2 <2",
@@ -40,8 +40,8 @@
     "qs": ">=6.16.1 <7",
     "browserslist": ">=4.28.7",
     "minimatch@^3": "3.1.5",
-    "minimatch@^9": ">=11.0.1 <12",
-    "minimatch@^10": ">=11.0.1 <12",
+    "minimatch@^9": ">=11.0.8 <12",
+    "minimatch@^10": ">=11.0.8 <12",
     "test-exclude@^7": "8.0.0",
     "@sentry/node@^9": "11.12.0",
     "serialize-javascript": ">=7.1.3 <8",
@@ -60,7 +60,7 @@
     "brace-expansion@^5": ">=5.0.8",
     "brace-expansion@^2": "2.1.4",
     "undici": ">=8.12.2",
-    "http-proxy-middleware": ">=2.0.10",
+    "http-proxy-middleware": ">=4.2.1 <5",
     "websocket-driver": ">=0.7.5",
     "adm-zip": ">=0.6.1",
     "axios": ">=1.20.0 <2",

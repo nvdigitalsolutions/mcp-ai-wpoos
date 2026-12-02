@@ -61,7 +61,12 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          refspec='refs/heads/'"${BASE_REF}"':refs/remotes/origin/'"${BASE_REF}"
+          # The runner's remote-tracking ref may be seeded from a checkout or
+          # merge ref that is not an ancestor of the live base branch, so a
+          # plain fetch can be rejected as non-fast-forward. This fetch is
+          # read-only (it only feeds the new-files delta check), so force the
+          # update. A genuinely missing base is still detected below.
+          refspec='+refs/heads/'"${BASE_REF}"':refs/remotes/origin/'"${BASE_REF}"
           if out=$(git fetch --no-tags --depth=1 origin "$refspec" 2>&1); then
             echo "present=true" >> "$GITHUB_OUTPUT"
           elif printf '%s' "$out" | grep -q "couldn't find remote ref"; then

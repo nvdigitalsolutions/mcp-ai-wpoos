@@ -179,23 +179,28 @@ class NVOOS_SaaS_Controller_Admin_Page {
 			</noscript>
 		</div>
 
-		<div class="card" style="max-width:780px;padding:1em 1.5em;">
+		<div class="card" style="max-width:980px;padding:1em 1.5em;">
 			<h2><?php esc_html_e( 'Status', 'nvoos-saas-controller' ); ?></h2>
+			<p class="description">
+				<?php esc_html_e( 'Credentials are encrypted at rest with AUTH_KEY + SECURE_AUTH_KEY. Empty fields in the wizard leave the stored value untouched; use Disconnect to clear all.', 'nvoos-saas-controller' ); ?>
+			</p>
+			<?php $metadata = self::credential_metadata(); ?>
 			<table class="widefat striped">
 				<thead>
 					<tr>
-						<th><?php esc_html_e( 'Setting', 'nvoos-saas-controller' ); ?></th>
-						<th><?php esc_html_e( 'State', 'nvoos-saas-controller' ); ?></th>
+						<th style="width:22%;"><?php esc_html_e( 'Setting', 'nvoos-saas-controller' ); ?></th>
+						<th style="width:22%;"><?php esc_html_e( 'State', 'nvoos-saas-controller' ); ?></th>
+						<th><?php esc_html_e( 'Used for', 'nvoos-saas-controller' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
 					<tr>
 						<td><?php esc_html_e( 'Addon version', 'nvoos-saas-controller' ); ?></td>
-						<td><code><?php echo esc_html( defined( 'NVOOS_SAAS_CONTROLLER_VERSION' ) ? NVOOS_SAAS_CONTROLLER_VERSION : 'dev' ); ?></code></td>
+						<td colspan="2"><code><?php echo esc_html( defined( 'NVOOS_SAAS_CONTROLLER_VERSION' ) ? NVOOS_SAAS_CONTROLLER_VERSION : 'dev' ); ?></code></td>
 					</tr>
 					<tr>
 						<td><?php esc_html_e( 'Base plugin', 'nvoos-saas-controller' ); ?></td>
-						<td>
+						<td colspan="2">
 							<?php if ( nvoos_saas_controller_base_is_active() ) : ?>
 								<span style="color:#2e7d32;">●</span> <?php esc_html_e( 'Active', 'nvoos-saas-controller' ); ?>
 							<?php else : ?>
@@ -204,8 +209,21 @@ class NVOOS_SaaS_Controller_Admin_Page {
 						</td>
 					</tr>
 					<?php foreach ( NVOOS_SaaS_Controller_Credential_Store::ALLOWED_KEYS as $key ) : ?>
+						<?php
+						$meta = isset( $metadata[ $key ] ) ? $metadata[ $key ] : array(
+							'label'    => $key,
+							'purpose'  => '',
+							'optional' => true,
+						);
+						?>
 						<tr>
-							<td><code><?php echo esc_html( $key ); ?></code></td>
+							<td>
+								<strong><?php echo esc_html( $meta['label'] ); ?></strong>
+								<?php if ( ! empty( $meta['optional'] ) ) : ?>
+									<br><em style="color:#646970;"><?php esc_html_e( 'optional', 'nvoos-saas-controller' ); ?></em>
+								<?php endif; ?>
+								<br><code><?php echo esc_html( $key ); ?></code>
+							</td>
 							<td>
 								<?php if ( ! empty( $masked[ $key ]['configured'] ) ) : ?>
 									<span style="color:#2e7d32;">●</span>
@@ -215,10 +233,57 @@ class NVOOS_SaaS_Controller_Admin_Page {
 									<em><?php esc_html_e( 'not configured', 'nvoos-saas-controller' ); ?></em>
 								<?php endif; ?>
 							</td>
+							<td><?php echo esc_html( $meta['purpose'] ); ?></td>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>
 			</table>
+
+			<h3><?php esc_html_e( 'Cloud endpoints', 'nvoos-saas-controller' ); ?></h3>
+			<p class="description">
+				<?php esc_html_e( 'These are the public Worker URLs connected sites and Stripe use. Override the base URL with the nvoos_saas_controller_public_base_url filter when running a staging Worker.', 'nvoos-saas-controller' ); ?>
+			</p>
+			<?php $base = self::public_base_url(); ?>
+			<table class="widefat striped">
+				<tbody>
+					<tr>
+						<td style="width:22%;"><strong><?php esc_html_e( 'Worker API', 'nvoos-saas-controller' ); ?></strong></td>
+						<td><code><?php echo esc_html( $base . '/v1' ); ?></code> — <a href="<?php echo esc_url( $base . '/v1/health' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'health check', 'nvoos-saas-controller' ); ?></a></td>
+					</tr>
+					<tr>
+						<td><strong><?php esc_html_e( 'Connect onboarding', 'nvoos-saas-controller' ); ?></strong></td>
+						<td><a href="<?php echo esc_url( $base . '/connect/' ); ?>" target="_blank" rel="noopener noreferrer"><code><?php echo esc_html( $base . '/connect/' ); ?></code></a></td>
+					</tr>
+					<tr>
+						<td><strong><?php esc_html_e( 'Stripe webhook', 'nvoos-saas-controller' ); ?></strong></td>
+						<td><code><?php echo esc_html( $base . '/stripe/webhook' ); ?></code> — <?php esc_html_e( 'event: checkout.session.completed', 'nvoos-saas-controller' ); ?></td>
+					</tr>
+				</tbody>
+			</table>
+
+			<h3><?php esc_html_e( 'Where to get each credential', 'nvoos-saas-controller' ); ?></h3>
+			<ul style="list-style:disc;padding-left:1.5em;">
+				<li>
+					<strong><?php esc_html_e( 'Cloudflare token', 'nvoos-saas-controller' ); ?></strong> —
+					<a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Dashboard → My Profile → API Tokens', 'nvoos-saas-controller' ); ?></a>.
+					<?php esc_html_e( 'Grant D1 Edit, Workers KV Storage Edit, Workers Scripts Edit and AI Gateway Read. Account-owned tokens (cfat_…) are supported.', 'nvoos-saas-controller' ); ?>
+				</li>
+				<li>
+					<strong><?php esc_html_e( 'Stripe key', 'nvoos-saas-controller' ); ?></strong> —
+					<a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Dashboard → Developers → API keys', 'nvoos-saas-controller' ); ?></a>.
+					<?php esc_html_e( 'A secret key (sk_live_…) works; a restricted key (rk_live_…) is preferred and needs Checkout Sessions: Write and Customers: Write.', 'nvoos-saas-controller' ); ?>
+				</li>
+				<li>
+					<strong><?php esc_html_e( 'Stripe webhook secret', 'nvoos-saas-controller' ); ?></strong> —
+					<a href="https://dashboard.stripe.com/webhooks" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Dashboard → Developers → Webhooks', 'nvoos-saas-controller' ); ?></a>.
+					<?php esc_html_e( 'Point an endpoint at the Stripe webhook URL above with the checkout.session.completed event, then copy its signing secret (whsec_…).', 'nvoos-saas-controller' ); ?>
+				</li>
+				<li>
+					<strong><?php esc_html_e( 'OpenRouter key', 'nvoos-saas-controller' ); ?></strong> —
+					<a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'OpenRouter → Settings → Keys', 'nvoos-saas-controller' ); ?></a>.
+					<?php esc_html_e( 'The runtime key pays inference. A separate provisioning key is only needed if this screen should create or list per-tenant keys.', 'nvoos-saas-controller' ); ?>
+				</li>
+			</ul>
 
 			<h3><?php esc_html_e( 'Roadmap', 'nvoos-saas-controller' ); ?></h3>
 			<p>
@@ -235,9 +300,73 @@ class NVOOS_SaaS_Controller_Admin_Page {
 				<li>✅ <strong><?php esc_html_e( 'Phase 3 — One-Click Wizard', 'nvoos-saas-controller' ); ?></strong>: <?php esc_html_e( 'collect credentials, validate, provision D1 + KV + Worker bindings.', 'nvoos-saas-controller' ); ?></li>
 				<li>✅ <strong><?php esc_html_e( 'Phase 4 — Plan / Apply', 'nvoos-saas-controller' ); ?></strong>: <?php esc_html_e( 'terraform-style preview of every reconcile action — read-only plan generator on the Deployment tab.', 'nvoos-saas-controller' ); ?></li>
 				<li>✅ <strong><?php esc_html_e( 'Phase 5 — Apply, Drift, Audit Log, Smoke Tests', 'nvoos-saas-controller' ); ?></strong>: <?php esc_html_e( '5a (audit log + smoke tests), 5b (HITL-gated Apply), 5c (drift detector) and 5d (Worker upload) all shipped.', 'nvoos-saas-controller' ); ?></li>
+				<li>✅ <strong><?php esc_html_e( '0.3.1 — Preflight & Apply hardening', 'nvoos-saas-controller' ); ?></strong>: <?php esc_html_e( 'account-owned Cloudflare tokens and Stripe restricted keys pass preflight; a code-only Apply preserves the Worker’s plain-text environment; the connect onboarding is linked from this page.', 'nvoos-saas-controller' ); ?></li>
 			</ul>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Operator-facing metadata for each stored credential.
+	 *
+	 * Kept next to the renderer so the Overview table and the wizard help
+	 * text describe the same thing: what the value is for, whether it is
+	 * required, and where to create it.
+	 *
+	 * @since 0.3.1
+	 *
+	 * @return array<string,array{label:string,purpose:string,optional:bool}>
+	 */
+	protected static function credential_metadata() {
+		return array(
+			'cloudflare_account_id'       => array(
+				'label'    => __( 'Cloudflare account ID', 'nvoos-saas-controller' ),
+				'purpose'  => __( 'Identifies the account that owns the Worker, the D1 database and the KV namespaces.', 'nvoos-saas-controller' ),
+				'optional' => false,
+			),
+			'cloudflare_api_token'        => array(
+				'label'    => __( 'Cloudflare API token', 'nvoos-saas-controller' ),
+				'purpose'  => __( 'Deploys the Worker, reads drift, and runs the smoke tests. Needs D1 Edit, Workers KV Storage Edit, Workers Scripts Edit and AI Gateway Read.', 'nvoos-saas-controller' ),
+				'optional' => false,
+			),
+			'stripe_secret_key'           => array(
+				'label'    => __( 'Stripe key', 'nvoos-saas-controller' ),
+				'purpose'  => __( 'Creates top-up Checkout Sessions and customers. Secret (sk_) or restricted (rk_) keys are accepted; restricted keys need Checkout Sessions: Write and Customers: Write.', 'nvoos-saas-controller' ),
+				'optional' => false,
+			),
+			'stripe_webhook_secret'       => array(
+				'label'    => __( 'Stripe webhook secret', 'nvoos-saas-controller' ),
+				'purpose'  => __( 'Verifies checkout.session.completed before a wallet is credited. Copy it from the webhook endpoint in Stripe.', 'nvoos-saas-controller' ),
+				'optional' => false,
+			),
+			'openrouter_api_key'          => array(
+				'label'    => __( 'OpenRouter runtime key', 'nvoos-saas-controller' ),
+				'purpose'  => __( 'Pays upstream inference. Pushed to the Worker as a secret; never exposed to connected sites.', 'nvoos-saas-controller' ),
+				'optional' => false,
+			),
+			'openrouter_provisioning_key' => array(
+				'label'    => __( 'OpenRouter provisioning key', 'nvoos-saas-controller' ),
+				'purpose'  => __( 'Only needed to create or list per-tenant runtime keys. While unset, the plan skips the OpenRouter key section instead of reporting errors.', 'nvoos-saas-controller' ),
+				'optional' => true,
+			),
+			'saas_api_key'                => array(
+				'label'    => __( 'SaaS API key', 'nvoos-saas-controller' ),
+				'purpose'  => __( 'Shared secret for the Worker’s tenant provisioning and usage heartbeat surface. While unset, those endpoints fail closed.', 'nvoos-saas-controller' ),
+				'optional' => true,
+			),
+		);
+	}
+
+	/**
+	 * Public base URL of the deployed Worker.
+	 *
+	 * @since 0.3.1
+	 *
+	 * @return string URL without a trailing slash.
+	 */
+	protected static function public_base_url() {
+		$base = (string) apply_filters( 'nvoos_saas_controller_public_base_url', 'https://nvoos.cloud' );
+		return untrailingslashit( $base );
 	}
 
 	/**
@@ -262,14 +391,16 @@ class NVOOS_SaaS_Controller_Admin_Page {
 			)
 		) {
 			$incoming = array(
-				'worker_name'     => isset( $_POST['worker_name'] ) ? sanitize_text_field( wp_unslash( $_POST['worker_name'] ) ) : '',
-				'account_id'      => isset( $_POST['account_id'] ) ? sanitize_text_field( wp_unslash( $_POST['account_id'] ) ) : '',
-				'ai_gateway_slug' => isset( $_POST['ai_gateway_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['ai_gateway_slug'] ) ) : '',
-				'd1_databases'    => self::parse_pairs_from_post( 'd1', 'name', 'binding' ),
-				'kv_namespaces'   => self::parse_pairs_from_post( 'kv', 'title', 'binding' ),
-				'stripe_products' => self::parse_rows_from_post( 'saas_stripe_products', array( 'id', 'name', 'description' ) ),
-				'stripe_prices'   => self::parse_rows_from_post( 'saas_stripe_prices', array( 'lookup_key', 'product_id', 'currency', 'unit_amount', 'recurring_interval', 'nickname' ) ),
-				'openrouter_keys' => self::parse_rows_from_post( 'saas_openrouter_keys', array( 'label', 'limit_usd' ) ),
+				'worker_name'      => isset( $_POST['worker_name'] ) ? sanitize_text_field( wp_unslash( $_POST['worker_name'] ) ) : '',
+				'account_id'       => isset( $_POST['account_id'] ) ? sanitize_text_field( wp_unslash( $_POST['account_id'] ) ) : '',
+				'ai_gateway_slug'  => isset( $_POST['ai_gateway_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['ai_gateway_slug'] ) ) : '',
+				'service_fee_mode' => isset( $_POST['service_fee_mode'] ) ? sanitize_text_field( wp_unslash( $_POST['service_fee_mode'] ) ) : 'purchase',
+				'service_fee_rate' => isset( $_POST['service_fee_rate'] ) ? (float) sanitize_text_field( wp_unslash( $_POST['service_fee_rate'] ) ) : 0.07,
+				'd1_databases'     => self::parse_pairs_from_post( 'd1', 'name', 'binding' ),
+				'kv_namespaces'    => self::parse_pairs_from_post( 'kv', 'title', 'binding' ),
+				'stripe_products'  => self::parse_rows_from_post( 'saas_stripe_products', array( 'id', 'name', 'description' ) ),
+				'stripe_prices'    => self::parse_rows_from_post( 'saas_stripe_prices', array( 'lookup_key', 'product_id', 'currency', 'unit_amount', 'recurring_interval', 'nickname' ) ),
+				'openrouter_keys'  => self::parse_rows_from_post( 'saas_openrouter_keys', array( 'label', 'limit_usd' ) ),
 			);
 			$config_store->set( $incoming );
 			echo '<div class="notice notice-success is-dismissible inline"><p>'
@@ -308,6 +439,23 @@ class NVOOS_SaaS_Controller_Admin_Page {
 						<th scope="row"><label for="nvoos_ai_gateway"><?php esc_html_e( 'AI Gateway slug', 'nvoos-saas-controller' ); ?></label></th>
 						<td><input name="ai_gateway_slug" id="nvoos_ai_gateway" type="text" class="regular-text" value="<?php echo esc_attr( $config['ai_gateway_slug'] ); ?>" /></td>
 					</tr>
+					<tr>
+						<th scope="row"><label for="nvoos_service_fee_mode"><?php esc_html_e( 'Service fee mode', 'nvoos-saas-controller' ); ?></label></th>
+						<td>
+							<select name="service_fee_mode" id="nvoos_service_fee_mode">
+								<option value="purchase" <?php selected( 'purchase', $config['service_fee_mode'] ); ?>><?php esc_html_e( 'Purchase — charge on top-up', 'nvoos-saas-controller' ); ?></option>
+								<option value="usage" <?php selected( 'usage', $config['service_fee_mode'] ); ?>><?php esc_html_e( 'Usage — metered per request (legacy)', 'nvoos-saas-controller' ); ?></option>
+							</select>
+							<p class="description"><?php esc_html_e( 'Purchase: the service fee is added to each top-up and the wallet is credited the full amount; inference is billed at upstream cost. Usage: the legacy per-request markup.', 'nvoos-saas-controller' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="nvoos_service_fee_rate"><?php esc_html_e( 'Service fee rate', 'nvoos-saas-controller' ); ?></label></th>
+						<td>
+							<input name="service_fee_rate" id="nvoos_service_fee_rate" type="number" step="0.01" min="0" max="1" class="small-text" value="<?php echo esc_attr( (string) $config['service_fee_rate'] ); ?>" />
+							<p class="description"><?php esc_html_e( 'Decimal rate (0.07 = 7%). Applied at top-up in purchase mode, or per request in usage mode.', 'nvoos-saas-controller' ); ?></p>
+						</td>
+					</tr>
 				</table>
 
 				<h3><?php esc_html_e( 'D1 Databases', 'nvoos-saas-controller' ); ?></h3>
@@ -318,29 +466,47 @@ class NVOOS_SaaS_Controller_Admin_Page {
 
 				<h3><?php esc_html_e( 'Stripe Products (Phase 6)', 'nvoos-saas-controller' ); ?></h3>
 				<p class="description"><?php esc_html_e( 'Desired products to provision in Stripe. The id is operator-supplied so create-or-update is idempotent across replays.', 'nvoos-saas-controller' ); ?></p>
-				<?php self::render_rows_editor( 'saas_stripe_products', $config['stripe_products'], array(
-					'id'          => __( 'Product ID', 'nvoos-saas-controller' ),
-					'name'        => __( 'Name', 'nvoos-saas-controller' ),
-					'description' => __( 'Description', 'nvoos-saas-controller' ),
-				) ); ?>
+				<?php
+				self::render_rows_editor(
+					'saas_stripe_products',
+					$config['stripe_products'],
+					array(
+						'id'          => __( 'Product ID', 'nvoos-saas-controller' ),
+						'name'        => __( 'Name', 'nvoos-saas-controller' ),
+						'description' => __( 'Description', 'nvoos-saas-controller' ),
+					)
+				);
+				?>
 
 				<h3><?php esc_html_e( 'Stripe Prices (Phase 6)', 'nvoos-saas-controller' ); ?></h3>
 				<p class="description"><?php esc_html_e( 'Desired prices. lookup_key is the matching key; product_id references a product above or already provisioned in Stripe. currency is lowercase ISO 3-letter (e.g. usd). unit_amount is in the currency\'s smallest unit (e.g. cents). Leave recurring_interval blank for one-shot prices.', 'nvoos-saas-controller' ); ?></p>
-				<?php self::render_rows_editor( 'saas_stripe_prices', $config['stripe_prices'], array(
-					'lookup_key'         => __( 'Lookup Key', 'nvoos-saas-controller' ),
-					'product_id'         => __( 'Product ID', 'nvoos-saas-controller' ),
-					'currency'           => __( 'Currency', 'nvoos-saas-controller' ),
-					'unit_amount'        => __( 'Unit Amount', 'nvoos-saas-controller' ),
-					'recurring_interval' => __( 'Recurring (day/week/month/year)', 'nvoos-saas-controller' ),
-					'nickname'           => __( 'Nickname', 'nvoos-saas-controller' ),
-				) ); ?>
+				<?php
+				self::render_rows_editor(
+					'saas_stripe_prices',
+					$config['stripe_prices'],
+					array(
+						'lookup_key'         => __( 'Lookup Key', 'nvoos-saas-controller' ),
+						'product_id'         => __( 'Product ID', 'nvoos-saas-controller' ),
+						'currency'           => __( 'Currency', 'nvoos-saas-controller' ),
+						'unit_amount'        => __( 'Unit Amount', 'nvoos-saas-controller' ),
+						'recurring_interval' => __( 'Recurring (day/week/month/year)', 'nvoos-saas-controller' ),
+						'nickname'           => __( 'Nickname', 'nvoos-saas-controller' ),
+					)
+				);
+				?>
 
 				<h3><?php esc_html_e( 'OpenRouter Keys (Phase 6)', 'nvoos-saas-controller' ); ?></h3>
 				<p class="description"><?php esc_html_e( 'Desired runtime API keys. label is the matching key. limit_usd is the per-key dollar budget cap (optional, leave blank for no limit). The actual key value is returned only at apply time — copy it from the apply result.', 'nvoos-saas-controller' ); ?></p>
-				<?php self::render_rows_editor( 'saas_openrouter_keys', $config['openrouter_keys'], array(
-					'label'     => __( 'Label', 'nvoos-saas-controller' ),
-					'limit_usd' => __( 'Limit (USD)', 'nvoos-saas-controller' ),
-				) ); ?>
+				<?php
+				self::render_rows_editor(
+					'saas_openrouter_keys',
+					$config['openrouter_keys'],
+					array(
+						'label'     => __( 'Label', 'nvoos-saas-controller' ),
+						'limit_usd' => __( 'Limit (USD)', 'nvoos-saas-controller' ),
+					)
+				);
+				?>
 
 				<p class="submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Save Desired Config', 'nvoos-saas-controller' ); ?></button></p>
 			</form>
@@ -578,7 +744,7 @@ class NVOOS_SaaS_Controller_Admin_Page {
 		if ( empty( $_POST[ $prefix ] ) || ! is_array( $_POST[ $prefix ] ) ) {
 			return array();
 		}
-		$raw = wp_unslash( $_POST[ $prefix ] );
+		$raw = wp_unslash( $_POST[ $prefix ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every field is sanitized in the loop below.
 		// phpcs:enable
 		$out = array();
 		foreach ( $raw as $row ) {
@@ -589,9 +755,9 @@ class NVOOS_SaaS_Controller_Admin_Page {
 			$has_value = false;
 			$entry     = array();
 			foreach ( $fields as $f ) {
-				$val          = isset( $row[ $f ] ) ? trim( (string) $row[ $f ] ) : '';
-				$entry[ $f ]  = $val;
-				$has_value    = $has_value || '' !== $val;
+				$val         = isset( $row[ $f ] ) ? sanitize_text_field( (string) $row[ $f ] ) : '';
+				$entry[ $f ] = $val;
+				$has_value   = $has_value || '' !== $val;
 			}
 			if ( $has_value ) {
 				$out[] = $entry;

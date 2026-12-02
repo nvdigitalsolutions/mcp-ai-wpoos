@@ -8,6 +8,35 @@ The rule (from [Proposal 145 §7](../project/proposals/145-okf-core-extraction-a
 a repository is not a licence unit — a distributed artefact is. Per-file SPDX headers identify
 which artefact a file belongs to, and `bin/check-license-boundary.sh` asserts the boundary.
 
+## The three tiers
+
+Every tree in this repository belongs to exactly one tier. The tier decides the licence; the
+licence never decides the tier. This is the doctrine
+[Proposal 174 §1.1](../project/proposals/174-polyglot-boundary-and-cross-language-sdk-implementation-plan.md)
+records, and both mechanisms below already enforce it.
+
+| Tier | Licence | What lives there | Why |
+|---|---|---|---|
+| **Shared kernel** | **MIT** | `lib/core`, `lib/forms-core`, `lib/craft-adapter`, `packages/*` (23 of 24), `addons/nvoos-astro-bridge/src/`, `addons/nvoos-mcp-tool-pack/` | Consumed across the licence boundary — permissive enough for a GPL product *and* a proprietary one to absorb |
+| **Distribution channel** | **GPL-3.0-or-later** | `includes/`, `lib/wordpress-adapter`, `bin/`, `packages/nvoos-mcp-bridge` | WordPress.org requires it, or the file is a derivative of something that does |
+| **Sold product** | **Proprietary** | `addons/pro`, `addons/canvas`, `lib/laravel-adapter`, `docker/laravel`, `examples/nvoos-dictate`, `addons/nvoos-astro-bridge` (PHP) | Never appears in a tree a permissive consumer must absorb |
+
+Two rules follow, and they are the ones people get wrong:
+
+- **A copy inherits its source's licence.** `packages/nvoos-mcp-bridge/bin/` is byte-identical to
+  `bin/mcp-bridge.js`, which is GPL, so the copy is GPL. Relicensing it to MIT is a licence
+  violation rather than a tidy-up, and `bin/check-license-boundary.sh` asserts the GPL
+  *positively* so that "fix" fails the build.
+- **Moving content is a relicensing act.** Only first-party NV Digital code can move, and every
+  move is recorded below.
+
+Enforcement is two mechanisms, not one: `bin/check-license-boundary.sh` (tree directionality) and
+`bin/add-spdx-headers.php` + `.github/docs-scopes.json` (per-file SPDX, generated from the manifest).
+For an actual relicence, work through the eight-artefact checklist in
+[Proposal 174 §1.3](../project/proposals/174-polyglot-boundary-and-cross-language-sdk-implementation-plan.md).
+
+---
+
 ## Requirements for an entry
 
 1. The copyright holder must be able to relicense — first-party NV Digital code, not

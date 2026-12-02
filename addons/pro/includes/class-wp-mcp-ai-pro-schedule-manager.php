@@ -91,6 +91,47 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		const RUN_STALE_AFTER = 900;
 
 		/**
+		 * Seconds a run lease survives without a heartbeat.
+		 *
+		 * A run is only "active" while its lease holds. The worker renews the lease
+		 * from the agentic loop after every iteration; when it stops (crash, fatal,
+		 * killed request) the lease lapses and the next trigger can start a fresh
+		 * run. Derived from the heartbeat cadence rather than from how long a run may
+		 * take — the old 900 s clock conflated the two and blocked retries for ~13
+		 * minutes after the worker had already died.
+		 *
+		 * A heartbeat is only written after an iteration returns, so this must exceed
+		 * one worst-case iteration. Four times the 60 s request cap that kills workers
+		 * on hosts whose cron runs over HTTP leaves room for a single slow LLM or tool
+		 * call without expiring a lease that is still being renewed.
+		 *
+		 * @since 1.2.27
+		 */
+		const RUN_LEASE_TTL = 240;
+
+		/**
+		 * Seconds a queued run may wait for a worker before its lease lapses.
+		 *
+		 * Deliberately much longer than {@see self::RUN_LEASE_TTL}. "Queued" says
+		 * nothing about liveness: the action is legitimately idle until a cron tick
+		 * claims it, and on a site with a slow or disabled cron a short lease would
+		 * reap a run that is still going to execute — releasing the lock while the
+		 * queued action still exists, so a second trigger could enqueue a duplicate.
+		 * Pending records therefore keep the legacy {@see self::RUN_STALE_AFTER}
+		 * clock; only `running` records get the short liveness lease.
+		 *
+		 * @since 1.2.27
+		 */
+		const RUN_PENDING_LEASE_TTL = self::RUN_STALE_AFTER;
+
+		/**
+		 * Minimum gap between heartbeat writes, to keep option churn bounded.
+		 *
+		 * @since 1.2.27
+		 */
+		const RUN_HEARTBEAT_INTERVAL = 30;
+
+		/**
 		 * Maximum length of a free-text value retained in a history action log.
 		 *
 		 * The history ring buffer holds up to MAX_HISTORY_PER_SCHEDULE runs for
@@ -132,6 +173,25 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 
 			// Prune stale schedules on init.
 			add_action( 'init', array( __CLASS__, 'maybe_prune_history' ) );
+
+			// Wall-clock budget for the agentic loop inside scheduled assistant runs.
+			// Registered once; the value is scoped by the static property set in
+			// dispatch_assistant_run() so interactive chat stays unbounded.
+			add_filter( 'wp_mcp_ai_max_agentic_loop_seconds', array( __CLASS__, 'get_scheduled_run_loop_budget' ), 10, 1 );
+
+			// Queue-only mode. Scheduled runs normally queue through Action
+			// Scheduler, which may execute them inside a web request (its async
+			// request runner). That request is bounded by the web SAPI's request
+			// timeout — measured at ~60 s on some managed hosts, independently of
+			// max_execution_time — so a long run is killed mid-loop and reaped as
+			// a timeout. Registering the filter here, rather than only while
+			// enqueueing, is what makes the opt-out effective: Action Scheduler
+			// re-dispatches its runner on the shutdown of ANY request that finds
+			// due actions, so an enqueue-scoped filter is long gone by then.
+			$allow_async_runner = (bool) apply_filters( 'wp_mcp_ai_pro_schedule_allow_async_runner', true, '', '' );
+			if ( ! $allow_async_runner ) {
+				add_filter( 'action_scheduler_allow_async_request_runner', '__return_false', 99 );
+			}
 
 			// Diagnostic: confirm hooks are registered (visible in error log when WP_DEBUG is on).
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
@@ -941,6 +1001,9 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 				);
 			}
 
+			// get_active_run() enforces the lease: it reaps an expired record and
+			// returns null, so a worker killed mid-run cannot hold this schedule
+			// hostage for the full stale window.
 			$active = self::get_active_run( $schedule_id );
 			if ( $active ) {
 				return new WP_Error(
@@ -1035,6 +1098,36 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			if ( $allow_action_scheduler && function_exists( 'as_enqueue_async_action' ) ) {
 				$as_error = '';
 
+				/**
+				 * Filter whether Action Scheduler's async request runner may execute a
+				 * queued run.
+				 *
+				 * AS spawns that runner on `shutdown` of whichever request stored the
+				 * action, so a long run inherits that request's `max_execution_time`
+				 * even though the run's own ceiling is the dispatch timeout. On hosts
+				 * that cap the web SAPI below the loop budget and forbid
+				 * `set_time_limit()` the worker is killed mid-loop and the run is
+				 * recorded as a timeout. Returning false leaves the action to the
+				 * regular queue runner — the system cron on a managed host — which is
+				 * not bound by the web script limit.
+				 *
+				 * Default true. The loop raises its own time limit first, so this is the
+				 * fallback for hosts where that call is blocked.
+				 *
+				 * @since 1.2.27
+				 *
+				 * @param bool   $allow       Whether the async runner may claim the run.
+				 * @param string $schedule_id Schedule ID.
+				 * @param string $run_id      Run identifier.
+				 */
+				$allow_async_runner = (bool) apply_filters( 'wp_mcp_ai_pro_schedule_allow_async_runner', true, $schedule_id, $run_id );
+
+				if ( ! $allow_async_runner ) {
+					// init() registers this site-wide for unconditional opt-outs;
+					// re-adding here covers filters registered after init.
+					add_filter( 'action_scheduler_allow_async_request_runner', '__return_false', 99 );
+				}
+
 				try {
 					$action_id = as_enqueue_async_action( self::DISPATCH_HOOK, $args, self::AS_GROUP );
 					if ( ! empty( $action_id ) ) {
@@ -1112,14 +1205,16 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			$schedule = self::get_schedule( $schedule_id );
 
 			$history[ $schedule_id ][] = array(
-				'run_id'     => $run_id,
-				'status'     => 'pending',
-				'start_time' => time(),
-				'duration'   => 0,
-				'error'      => '',
-				'trigger'    => $trigger,
-				'user_id'    => (int) $user_id,
-				'action_log' => array(
+				'run_id'       => $run_id,
+				'status'       => 'pending',
+				'start_time'   => time(),
+				'duration'     => 0,
+				'error'        => '',
+				'trigger'      => $trigger,
+				'user_id'      => (int) $user_id,
+				'heartbeat_at' => time(),
+				'lease_until'  => time() + self::RUN_PENDING_LEASE_TTL,
+				'action_log'   => array(
 					'type' => $schedule && isset( $schedule['schedule_type'] ) ? $schedule['schedule_type'] : self::TYPE_TASK,
 				),
 			);
@@ -1165,9 +1260,81 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			foreach ( $history[ $id ] as $index => $entry ) {
 				if ( isset( $entry['run_id'] ) && (string) $entry['run_id'] === (string) $run_id ) {
 					$history[ $id ][ $index ]['status'] = $status;
+
+					// A run that is now executing holds the short lease the agentic
+					// loop renews; a queued run keeps the longer pending lease.
+					if ( 'running' === $status ) {
+						$history[ $id ][ $index ]['heartbeat_at'] = time();
+						$history[ $id ][ $index ]['lease_until']  = time() + self::RUN_LEASE_TTL;
+					}
+
 					self::save_history( $history );
 					return;
 				}
+			}
+		}
+
+		/**
+		 * Renew the lease on an in-flight run.
+		 *
+		 * The agentic loop fires `wp_mcp_ai_agentic_iteration_complete` after every
+		 * iteration, which is proof that the worker is alive. Pushing `lease_until`
+		 * forward turns the fixed 900 s clock into a liveness signal: a run that is
+		 * still working keeps its lock, and one whose worker was killed releases it
+		 * within {@see self::RUN_LEASE_TTL} instead of fifteen minutes.
+		 *
+		 * Writes are throttled to {@see self::RUN_HEARTBEAT_INTERVAL} so a fast loop
+		 * cannot rewrite the history option on every iteration. A run that has already
+		 * been closed (finished, failed, reaped by another process) is left alone —
+		 * a late heartbeat must never resurrect a terminal record.
+		 *
+		 * @since 1.2.27
+		 *
+		 * @param string $schedule_id Schedule ID.
+		 * @param string $run_id      Run identifier.
+		 * @return void
+		 */
+		protected static function heartbeat( $schedule_id, $run_id ) {
+			static $last_written = array();
+
+			$schedule_id = (string) $schedule_id;
+			$run_id      = (string) $run_id;
+
+			if ( '' === $run_id ) {
+				return;
+			}
+
+			$key = $schedule_id . '|' . $run_id;
+			$now = time();
+
+			if ( isset( $last_written[ $key ] ) && ( $now - (int) $last_written[ $key ] ) < self::RUN_HEARTBEAT_INTERVAL ) {
+				return;
+			}
+
+			$history = self::load_history();
+
+			if ( ! isset( $history[ $schedule_id ] ) || ! is_array( $history[ $schedule_id ] ) ) {
+				return;
+			}
+
+			foreach ( $history[ $schedule_id ] as $index => $entry ) {
+				if ( ! isset( $entry['run_id'] ) || (string) $entry['run_id'] !== $run_id ) {
+					continue;
+				}
+
+				$status = isset( $entry['status'] ) ? (string) $entry['status'] : '';
+
+				if ( ! in_array( $status, array( 'pending', 'running' ), true ) ) {
+					return;
+				}
+
+				$history[ $schedule_id ][ $index ]['heartbeat_at'] = $now;
+				$history[ $schedule_id ][ $index ]['lease_until']  = $now + self::RUN_LEASE_TTL;
+
+				self::save_history( $history );
+
+				$last_written[ $key ] = $now;
+				return;
 			}
 		}
 
@@ -1201,6 +1368,37 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		}
 
 		/**
+		 * Whether a run record has outlived its lease.
+		 *
+		 * A lease is the worker's heartbeat: it is renewed from the agentic loop
+		 * while the run is making progress. Once it lapses the worker is presumed
+		 * gone, so the next trigger may start a fresh run instead of waiting out a
+		 * fixed clock. Records written before leases existed fall back to
+		 * {@see self::RUN_STALE_AFTER}.
+		 *
+		 * @since 1.2.27
+		 *
+		 * @param array $entry Run record.
+		 * @param int   $now   Unix time to evaluate at.
+		 * @return bool True when the run should be considered abandoned.
+		 */
+		protected static function is_run_expired( array $entry, $now ) {
+			$lease = isset( $entry['lease_until'] ) ? (int) $entry['lease_until'] : 0;
+
+			if ( $lease > 0 ) {
+				return (int) $now > $lease;
+			}
+
+			$started = isset( $entry['start_time'] ) ? (int) $entry['start_time'] : 0;
+
+			if ( $started <= 0 ) {
+				return true;
+			}
+
+			return ( (int) $now - $started ) > self::RUN_STALE_AFTER;
+		}
+
+		/**
 		 * Return the run currently in flight for a schedule, if any.
 		 *
 		 * Stale records are ignored (and reaped) so a worker killed by a fatal
@@ -1227,9 +1425,22 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 					return null;
 				}
 
-				$started = isset( $entry['start_time'] ) ? (int) $entry['start_time'] : 0;
-				if ( $started > 0 && ( time() - $started ) > self::RUN_STALE_AFTER ) {
+				if ( self::is_run_expired( $entry, time() ) ) {
+					// The holder is gone: close the record now so the trigger that
+					// called us is not refused on behalf of a dead worker, and so the
+					// run surfaces in history as `timeout` rather than disappearing.
 					self::reap_stale_runs( $schedule_id );
+
+					if ( isset( $entry['run_id'] ) ) {
+						self::debug_log(
+							sprintf(
+								'[lease] Released expired run %s for schedule %s',
+								(string) $entry['run_id'],
+								$schedule_id
+							)
+						);
+					}
+
 					return null;
 				}
 
@@ -1269,9 +1480,12 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 				(int) round( self::RUN_STALE_AFTER / 60 )
 			);
 
+			$lease_message = __( 'Run stopped reporting progress and was marked as timed out. The worker may have been killed by a fatal error, a PHP time limit, or a gateway timeout.', 'mcp-ai-wpoos-pro' );
+
 			// Run IDs reaped per schedule, so the schedule record (which drives the
 			// list's Status column) can be brought in line with history.
-			$reaped_by_schedule = array();
+			$reaped_by_schedule       = array();
+			$reaped_error_by_schedule = array();
 
 			foreach ( $history as $id => $runs ) {
 				if ( '' !== $schedule_id && (string) $id !== (string) $schedule_id ) {
@@ -1287,13 +1501,16 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 						continue;
 					}
 
-					$started = isset( $entry['start_time'] ) ? (int) $entry['start_time'] : 0;
-					if ( $started > 0 && ( $now - $started ) <= self::RUN_STALE_AFTER ) {
+					if ( ! self::is_run_expired( $entry, $now ) ) {
 						continue;
 					}
 
+					$entry_lease = isset( $entry['lease_until'] ) ? (int) $entry['lease_until'] : 0;
+					$entry_error = ( $entry_lease > 0 && (int) $now > $entry_lease ) ? $lease_message : $reap_message;
+
 					$history[ $id ][ $index ]['status'] = 'timeout';
-					$history[ $id ][ $index ]['error']  = $reap_message;
+					$history[ $id ][ $index ]['error']  = $entry_error;
+					$reaped_error_by_schedule[ $id ]    = $entry_error;
 
 					if ( isset( $entry['run_id'] ) ) {
 						$reaped_by_schedule[ $id ][] = (string) $entry['run_id'];
@@ -1329,7 +1546,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 					}
 
 					$schedules[ $id ]['last_run_status'] = 'timeout';
-					$schedules[ $id ]['last_error']      = $reap_message;
+					$schedules[ $id ]['last_error']      = isset( $reaped_error_by_schedule[ $id ] ) ? $reaped_error_by_schedule[ $id ] : $reap_message;
 					$dirty                               = true;
 				}
 
@@ -1678,6 +1895,39 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		// -------------------------------------------------------------------------
 
 		/**
+		 * Resolve the execution timeout for one dispatch.
+		 *
+		 * A scheduled assistant run executes a whole agentic loop inside this
+		 * worker, unlike chat where each iteration is its own request. When the
+		 * schedule carries no timeout (the default), nothing calls
+		 * set_time_limit() and the host's max_execution_time can kill the worker
+		 * mid-loop, leaving the run "running" until the stale-run reaper marks it
+		 * timed out. Give assistant runs the reaper's budget by default so the
+		 * limit is raised explicitly and the post-run check reports a real
+		 * timeout instead of a silently killed worker.
+		 *
+		 * @since 1.2.27
+		 *
+		 * @param array  $schedule      Schedule record.
+		 * @param string $schedule_type Resolved schedule type.
+		 * @return int Timeout in seconds; 0 means no limit.
+		 */
+		protected static function get_dispatch_timeout( array $schedule, $schedule_type ) {
+			$timeout = isset( $schedule['timeout'] ) ? (int) $schedule['timeout'] : 0;
+
+			if ( 0 === $timeout && self::TYPE_ASSISTANT_RUN === $schedule_type ) {
+				$timeout = (int) apply_filters(
+					'wp_mcp_ai_pro_schedule_assistant_run_timeout',
+					self::RUN_STALE_AFTER,
+					$schedule,
+					$schedule_type
+				);
+			}
+
+			return max( 0, $timeout );
+		}
+
+		/**
 		 * Central dispatcher called by WP cron and by the background queue.
 		 *
 		 * Routes to the correct execution method based on schedule_type:
@@ -1749,7 +1999,8 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			// Note: set_time_limit() may be disabled on shared hosting environments.
 			// As a fallback, the duration is also checked post-execution and the run is
 			// marked as failed if it exceeded the timeout (best-effort enforcement).
-			$timeout = isset( $schedule['timeout'] ) ? (int) $schedule['timeout'] : 0;
+			$timeout               = self::get_dispatch_timeout( $schedule, $schedule_type );
+			$action_log['timeout'] = $timeout;
 			if ( $timeout > 0 ) {
 				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- set_time_limit may be disabled on some hosts.
 				@set_time_limit( $timeout );
@@ -1777,7 +2028,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 						break;
 
 					case self::TYPE_ASSISTANT_RUN:
-						$result = self::dispatch_assistant_run( $schedule, $schedule_id );
+						$result = self::dispatch_assistant_run( $schedule, $schedule_id, $run_id );
 						if ( is_wp_error( $result ) ) {
 							$success   = false;
 							$error_msg = $result->get_error_message();
@@ -2140,6 +2391,25 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		const DEFAULT_MAX_AGENTIC_ITERATIONS = 10;
 
 		/**
+		 * Headroom kept between the agentic-loop budget and the run timeout.
+		 *
+		 * One final LLM call plus response marshalling has to fit inside the
+		 * remaining window; otherwise the loop stops on budget but the reaper still
+		 * marks the run `timeout`, which is the outcome the budget exists to avoid.
+		 */
+		const ASSISTANT_RUN_BUDGET_MARGIN = 150;
+
+		/**
+		 * Wall-clock budget applied to the current scheduled assistant run.
+		 *
+		 * Consumed by get_scheduled_run_loop_budget() and scoped to rest_do_request()
+		 * so the filter never leaks into interactive chat on the same process.
+		 *
+		 * @var float
+		 */
+		protected static $current_run_loop_budget = 0.0;
+
+		/**
 		 * Execute an assistant_run schedule.
 		 *
 		 * Sends the configured message to the assistant via the internal REST chat
@@ -2149,9 +2419,11 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 		 *
 		 * @param array  $schedule    Schedule record.
 		 * @param string $schedule_id Schedule ID.
+		 * @param string $run_id      Optional. Run identifier, used to renew the run
+		 *                            lease while the agentic loop is working.
 		 * @return array|WP_Error Result array with assistant response on success, WP_Error on failure.
 		 */
-		protected static function dispatch_assistant_run( array $schedule, $schedule_id ) {
+		protected static function dispatch_assistant_run( array $schedule, $schedule_id, $run_id = '' ) {
 			$config = isset( $schedule['assistant_config'] ) && is_array( $schedule['assistant_config'] )
 				? $schedule['assistant_config']
 				: array();
@@ -2265,9 +2537,60 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 					return $result_log;
 				}
 
+				// Derive the loop budget from the dispatch timeout, leaving room for one
+				// final LLM call. A run that overruns its budget now returns a partial
+				// answer instead of being reaped as `timeout`.
+				$dispatch_timeout = self::get_dispatch_timeout( $schedule, self::TYPE_ASSISTANT_RUN );
+				$loop_budget      = 0.0;
+				if ( $dispatch_timeout > 0 ) {
+					$loop_budget = (float) max( 60, $dispatch_timeout - self::ASSISTANT_RUN_BUDGET_MARGIN );
+				}
+
+				/**
+				 * Filter the agentic-loop wall-clock budget for a scheduled assistant run.
+				 *
+				 * Return 0 to disable the budget; the loop then runs until the run timeout.
+				 *
+				 * @since 1.2.27
+				 *
+				 * @param float $loop_budget      Budget in seconds.
+				 * @param array $schedule         Schedule record.
+				 * @param int   $dispatch_timeout Effective run timeout in seconds (0 = unlimited).
+				 */
+				$loop_budget = (float) apply_filters( 'wp_mcp_ai_pro_schedule_assistant_run_loop_budget', $loop_budget, $schedule, $dispatch_timeout );
+
+				if ( $loop_budget > 0 ) {
+					$result_log['loop_budget'] = $loop_budget;
+				}
+
+				// Scope the budget to this request: the filter is consulted
+				// synchronously inside rest_do_request(), so it must not leak into any
+				// other chat call on the same PHP process.
+				self::$current_run_loop_budget = $loop_budget > 0 ? $loop_budget : 0.0;
+
+				// Renew the run lease after every iteration. Inside a synchronous REST
+				// dispatch this hook is the only liveness signal the run produces, and it
+				// fires often enough that a worker killed by a host request cap releases
+				// its lock in minutes instead of the full stale window.
+				$heartbeat_callback = null;
+
+				if ( '' !== (string) $run_id ) {
+					$heartbeat_callback = static function () use ( $schedule_id, $run_id ) {
+						self::heartbeat( $schedule_id, $run_id );
+					};
+					add_action( 'wp_mcp_ai_agentic_iteration_complete', $heartbeat_callback, 10, 0 );
+				}
+
 				try {
-					$response = rest_do_request( $request );
+					$response                      = rest_do_request( $request );
+					self::$current_run_loop_budget = 0.0;
 				} catch ( \Throwable $e ) {
+					self::$current_run_loop_budget = 0.0;
+
+					if ( null !== $heartbeat_callback ) {
+						remove_action( 'wp_mcp_ai_agentic_iteration_complete', $heartbeat_callback, 10 );
+					}
+
 					self::debug_log(
 						sprintf(
 							'[assistant_run] rest_do_request threw %s: %s in %s:%d',
@@ -2309,6 +2632,10 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 						$e->getMessage()
 					);
 					return $result_log;
+				}
+
+				if ( null !== $heartbeat_callback ) {
+					remove_action( 'wp_mcp_ai_agentic_iteration_complete', $heartbeat_callback, 10 );
 				}
 
 				remove_filter( 'wp_mcp_ai_max_agentic_iterations', array( __CLASS__, 'get_scheduled_run_max_agentic_iterations' ), 10 );
@@ -2395,9 +2722,14 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 					// Store the full untruncated reply so the envelope can
 					// carry the complete response for delivery channels.
 					// The truncated version remains for the action-log UI.
+					// A partial answer is still a successful run, but the log must say
+					// so: a budget-stopped digest is not the same as a complete one.
+					$is_partial = ! empty( $data['partial'] ) || ! empty( $data['data']['loop_time_exhausted'] );
+
 					$result_log['full_response'] = (string) $reply;
 					$result_log['response']      = wp_trim_words( (string) $reply, 120, '…' );
-					$result_log['status']        = 'completed';
+					$result_log['status']        = $is_partial ? 'partial' : 'completed';
+					$result_log['partial']       = $is_partial;
 
 					// Record agentic workflow details in the action log.
 					$result_log['tool_results_count']     = $tool_results_count;
@@ -2478,6 +2810,21 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 			);
 
 			return $result_log;
+		}
+
+		/**
+		 * Filter callback: wall-clock budget for a scheduled run's agentic loop.
+		 *
+		 * Returns 0 (loop unbounded) outside a scheduled assistant run so the
+		 * interactive chat behaviour is unchanged.
+		 *
+		 * @param float $budget Budget supplied by an earlier filter.
+		 * @return float
+		 */
+		public static function get_scheduled_run_loop_budget( $budget ) {
+			return self::$current_run_loop_budget > 0
+				? (float) self::$current_run_loop_budget
+				: (float) $budget;
 		}
 
 		/**

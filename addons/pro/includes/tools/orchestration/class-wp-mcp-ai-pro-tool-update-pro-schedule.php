@@ -125,7 +125,7 @@ class WP_MCP_AI_Pro_Tool_Update_Pro_Schedule implements WP_MCP_AI_Tool_Interface
 				),
 				'timeout'           => array(
 					'type'        => 'integer',
-					'description' => __( 'New maximum execution time in seconds. 0 = no limit.', 'mcp-ai-wpoos-pro' ),
+					'description' => __( 'New maximum execution time in seconds. 0 = use the default: 900 seconds for assistant_run schedules, otherwise no limit.', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => 0,
 				),
 				'callback_url'      => array(
@@ -197,14 +197,24 @@ class WP_MCP_AI_Pro_Tool_Update_Pro_Schedule implements WP_MCP_AI_Tool_Interface
 					'type'        => 'object',
 					'description' => __( 'Updated configuration for "assistant_run" type schedules. Merged with the existing config, so partial updates are allowed.', 'mcp-ai-wpoos-pro' ),
 					'properties'  => array(
-						'assistant_id' => array(
+						'assistant_id'           => array(
 							'type'        => 'integer',
 							'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 							'description' => __( 'Post ID of the NV oOS assistant to run.', 'mcp-ai-wpoos-pro' ),
 						),
-						'message'      => array(
+						'message'                => array(
 							'type'        => 'string',
 							'description' => __( 'Message to send to the assistant.', 'mcp-ai-wpoos-pro' ),
+						),
+						'context'                => array(
+							'type'        => 'object',
+							'description' => __( 'Optional extra context passed to the assistant run action. Merged with the stored context.', 'mcp-ai-wpoos-pro' ),
+						),
+						'max_agentic_iterations' => array(
+							'type'        => 'integer',
+							'description' => __( 'Optional cap on agentic tool-call iterations for this run (0 = assistant/admin default). Merged into the stored config.', 'mcp-ai-wpoos-pro' ),
+							'minimum'     => 0,
+							'maximum'     => 50,
 						),
 					),
 				),

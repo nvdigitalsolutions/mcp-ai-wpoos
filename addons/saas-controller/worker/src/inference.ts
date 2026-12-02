@@ -15,7 +15,11 @@ import { errorResponse, getRequestId } from './utils';
 
 const inferenceApp = new Hono<AuthEnv>();
 
-inferenceApp.use('*', requireToken);
+// Scope the bearer-token check to the inference routes only. This app is
+// mounted at '/', so a wildcard middleware here also matched sibling routes
+// such as POST /stripe/webhook (which authenticates by signature instead of a
+// bearer token) and made them unreachable with a 401.
+inferenceApp.use('/v1/*', requireToken);
 
 /** Pre-flight balance check — refuses requests when balance ≤ 0. */
 function assertBalance(walletBalanceMicroUsd: number): Response | null {
@@ -75,6 +79,17 @@ async function proxy(ctx: Context<AuthEnv>, path: string): Promise<Response> {
 	// Identify ourselves to OpenRouter for revenue-share attribution.
 	headers.set('HTTP-Referer', 'https://nvoos.cloud');
 	headers.set('X-Title', 'NV oOS Cloud');
+
+	// Authenticated AI Gateway. Gateways created since 2026 always require
+	// authentication (it cannot be disabled), and provider-native endpoints
+	// under gateway.ai.cloudflare.com expect the Cloudflare token in a
+	// dedicated `cf-aig-authorization` header — `Authorization` still carries
+	// the upstream provider key. Skipped when the Worker is pointed straight
+	// at a provider.
+	const gatewayToken = ctx.env.CF_AI_GATEWAY_TOKEN;
+	if (gatewayToken) {
+		headers.set('cf-aig-authorization', `Bearer ${gatewayToken}`);
+	}
 
 	const upstreamReq = new Request(upstreamUrl, {
 		method,

@@ -49,6 +49,7 @@ class Test_WP_MCP_AI_NV_Cloud extends WP_UnitTestCase {
 		require_once WP_MCP_AI_PRO_PATH . 'includes/providers/class-wp-mcp-ai-nv-cloud-provider-client.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/services/class-wp-mcp-ai-nv-cloud-billing-observer.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/rest/class-wp-mcp-ai-nv-cloud-rest-controller.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/admin/class-wp-mcp-ai-nv-cloud-settings-page.php';
 
 		// Reset state.
 		delete_option( WP_MCP_AI_NV_Cloud_Service::OPTION_CONNECT );
@@ -176,6 +177,28 @@ class Test_WP_MCP_AI_NV_Cloud extends WP_UnitTestCase {
 		$this->assertEquals( 0.07, $svc->compute_markup( 1.00 ) );
 		$this->assertEquals( 0.0007, $svc->compute_markup( 0.01 ) );
 		$this->assertSame( 0.0, $svc->compute_markup( -5 ) );
+	}
+
+	/** Test the cached service-fee mode and rate drive the helpers.
+	 */
+	public function test_cached_service_fee_mode_and_rate() {
+		$svc = WP_MCP_AI_NV_Cloud_Service::get_instance();
+		$svc->forget_connection();
+
+		// No cache yet -> legacy usage mode at the product default rate.
+		$this->assertSame( 'usage', $svc->get_service_fee_mode() );
+		$this->assertEquals( 0.07, $svc->get_service_fee_rate() );
+
+		$svc->set_cached_balance( 42.0, 'usd', 'purchase', 0.09 );
+		$this->assertSame( 'purchase', $svc->get_service_fee_mode() );
+		$this->assertEquals( 0.09, $svc->get_service_fee_rate() );
+		$this->assertEquals( 0.09, $svc->compute_markup( 1.00 ) );
+
+		// An unknown mode is rejected; the helper falls back to usage.
+		$svc->set_cached_balance( 42.0, 'usd', 'bogus', 0.09 );
+		$this->assertSame( 'usage', $svc->get_service_fee_mode() );
+
+		$svc->forget_connection();
 	}
 
 	/** Test compute stripe passthrough uses 2 9 percent plus 30c.
@@ -437,6 +460,106 @@ class Test_WP_MCP_AI_NV_Cloud extends WP_UnitTestCase {
 		$response = $controller->create_topup_url( $request );
 		$this->assertInstanceOf( 'WP_Error', $response );
 		$this->assertSame( 'wp_mcp_ai_nv_cloud_topup_too_small', $response->get_error_code() );
+	}
+
+	/**
+	 * The top-up route must survive REST parameter sanitisation.
+	 *
+	 * WordPress calls a sanitize_callback with ( $value, $request, $param ).
+	 * Using the internal floatval() directly raised ArgumentCountError on
+	 * PHP 8 and surfaced as a "critical error" page in the admin.
+	 */
+	public function test_rest_topup_url_sanitises_amount_without_fatal() {
+		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $user_id );
+
+		$controller = new WP_MCP_AI_REST_NV_Cloud_Controller();
+		$server     = rest_get_server();
+		if ( ! isset( $server->get_routes()['/mcp-ai-pro/v1/cloud/topup-url'] ) ) {
+			$controller->register_routes();
+		}
+
+		$request = new WP_REST_Request( 'POST', '/mcp-ai-pro/v1/cloud/topup-url' );
+		$request->set_header( 'content-type', 'application/json' );
+		$request->set_body( wp_json_encode( array( 'amount_usd' => 25 ) ) );
+
+		$response = rest_do_request( $request );
+		$data     = $response->get_data();
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'wp_mcp_ai_nv_cloud_not_connected', $data['code'] );
+	}
+
+	/**
+	 * The connect URL must carry the site, the resolved return URL, and a
+	 * single-use nonce whose transient exists.
+	 */
+	public function test_build_connect_url_carries_site_return_and_nonce() {
+		$page = new class( WP_MCP_AI_NV_Cloud_Service::get_instance() ) extends WP_MCP_AI_NV_Cloud_Settings_Page {
+			/**
+			 * Expose the protected URL builder.
+			 *
+			 * @return string
+			 */
+			public function expose_connect_url() {
+				return $this->build_connect_url();
+			}
+		};
+
+		$url   = $page->expose_connect_url();
+		$query = array();
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+
+		$this->assertStringContainsString( '/connect/?', $url );
+		$this->assertArrayHasKey( 'site_url', $query );
+		$this->assertArrayHasKey( 'return_url', $query );
+		$this->assertArrayHasKey( 'nvnonce', $query );
+		$this->assertStringContainsString( 'options-general.php', $query['return_url'] );
+		$this->assertStringContainsString( 'nvcloud=connect', $query['return_url'] );
+		$this->assertNotFalse(
+			get_transient( 'wp_mcp_ai_nv_cloud_connect_' . hash( 'sha256', $query['nvnonce'] ) )
+		);
+	}
+
+	/**
+	 * A paid session exchanges into a stored Connect Token.
+	 */
+	public function test_finish_connect_stores_returned_token() {
+		$service    = WP_MCP_AI_NV_Cloud_Service::get_instance();
+		$controller = new class( $service ) extends WP_MCP_AI_REST_NV_Cloud_Controller {
+			/**
+			 * Stub the SaaS call.
+			 *
+			 * @param string $method  HTTP method.
+			 * @param string $path    Path.
+			 * @param array  $payload Payload.
+			 * @return array
+			 */
+			protected function call_saas( $method, $path, array $payload ) {
+				return array(
+					'connect_token' => 'nvc_test_token_abcdefghijklmnop',
+					'token_id'      => 'tok_test_1',
+					'balance_usd'   => 0,
+				);
+			}
+		};
+
+		$result = $controller->finish_connect( 'cs_test_123' );
+
+		$this->assertTrue( $result );
+		$this->assertTrue( $service->is_connected() );
+		$this->assertSame( 'nvc_test_token_abcdefghijklmnop', $service->get_connect_token() );
+	}
+
+	/**
+	 * A malformed session id is rejected before any HTTP call.
+	 */
+	public function test_finish_connect_rejects_invalid_session_id() {
+		$controller = new WP_MCP_AI_REST_NV_Cloud_Controller();
+		$result     = $controller->finish_connect( 'not-a-session' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_nv_cloud_invalid_session', $result->get_error_code() );
 	}
 
 	/** Test rest permission check requires manage options.

@@ -102,19 +102,13 @@ class NVOOS_SaaS_Stub_Cloudflare_Client extends NVOOS_SaaS_Controller_Cloudflare
 	 * @var array|WP_Error
 	 */
 	public $d1_probe = array(
-		array(
-			'meta'    => array(),
-			'results' => array(
-				'columns' => array( 'c' ),
-				'rows'    => array( array( 0 ) ),
-			),
-			'success' => true,
-		),
+		array( 'c' => 0 ),
 	);
 
 	/**
 	 * List Worker secrets.
 	 *
+	 * @param string $name Worker name.
 	 * @return array|WP_Error
 	 */
 	public function list_worker_secrets( $name ) {
@@ -124,6 +118,8 @@ class NVOOS_SaaS_Stub_Cloudflare_Client extends NVOOS_SaaS_Controller_Cloudflare
 	/**
 	 * Probe D1.
 	 *
+	 * @param string $database_id D1 database uuid.
+	 * @param string $sql         SQL batch.
 	 * @return array|WP_Error
 	 */
 	public function query_d1( $database_id, $sql ) {
@@ -194,14 +190,7 @@ class Test_NVOOS_SaaS_Controller_Plan_Generator extends WP_UnitTestCase {
 		// Phase 12: the schema probe reports the `wallets` table exists, so
 		// the d1_schema section contributes a noop rather than a create.
 		$stub->d1_probe = array(
-			array(
-				'meta'    => array(),
-				'results' => array(
-					'columns' => array( 'c' ),
-					'rows'    => array( array( 1 ) ),
-				),
-				'success' => true,
-			),
+			array( 'c' => 1 ),
 		);
 
 		$desired = array_merge(
@@ -593,7 +582,10 @@ class Test_NVOOS_SaaS_Controller_Plan_Generator extends WP_UnitTestCase {
 
 		$stub          = new NVOOS_SaaS_Stub_Cloudflare_Client();
 		$stub->secrets = array(
-			array( 'name' => 'OPENROUTER_API_KEY', 'type' => 'secret_text' ),
+			array(
+				'name' => 'OPENROUTER_API_KEY',
+				'type' => 'secret_text',
+			),
 		);
 
 		$generator = new NVOOS_SaaS_Controller_Plan_Generator( $stub );
@@ -653,6 +645,79 @@ class Test_NVOOS_SaaS_Controller_Plan_Generator extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A missing Worker (HTTP 404 from /secrets) must not fail the plan.
+	 *
+	 * On a first run the Worker has not been uploaded yet, so probing its
+	 * secrets returns 404. The plan has to treat that as "no secrets yet" and
+	 * emit create rows; reporting an error made the HITL gate refuse to issue
+	 * an apply token, so a fresh install could never be deployed at all.
+	 *
+	 * @return void
+	 */
+	public function test_plan_worker_secrets_treats_missing_worker_as_empty() {
+		NVOOS_SaaS_Controller_Credential_Store::instance()->clear_all();
+		NVOOS_SaaS_Controller_Credential_Store::instance()->set(
+			array(
+				'cloudflare_account_id' => 'abcd1234abcd1234abcd1234abcd1234',
+				'openrouter_api_key'    => 'sk-or-zzzzzzzzzzzzzzzzzzzz',
+			)
+		);
+
+		$stub                    = new NVOOS_SaaS_Stub_Cloudflare_Client();
+		$stub->errors['secrets'] = new WP_Error(
+			'cloudflare_http_404',
+			'Cloudflare API returned HTTP 404 for /accounts/x/workers/scripts/mcp-oos-worker/secrets.'
+		);
+
+		$generator = new NVOOS_SaaS_Controller_Plan_Generator( $stub );
+		$plan      = $generator->generate( array( 'worker_name' => 'mcp-oos-worker' ) );
+
+		NVOOS_SaaS_Controller_Credential_Store::instance()->clear_all();
+
+		$this->assertSame( array(), $plan['errors'], 'A 404 from the secrets probe must not be a plan error.' );
+
+		$names = array_column(
+			array_filter(
+				$plan['creates'],
+				function ( $row ) {
+					return 'worker_secret' === $row['kind'];
+				}
+			),
+			'name'
+		);
+		$this->assertContains( 'OPENROUTER_API_KEY', $names );
+	}
+
+	/**
+	 * A non-404 failure from the secrets probe is still a plan error.
+	 *
+	 * @return void
+	 */
+	public function test_plan_worker_secrets_keeps_non_404_errors() {
+		NVOOS_SaaS_Controller_Credential_Store::instance()->clear_all();
+		NVOOS_SaaS_Controller_Credential_Store::instance()->set(
+			array(
+				'cloudflare_account_id' => 'abcd1234abcd1234abcd1234abcd1234',
+				'openrouter_api_key'    => 'sk-or-zzzzzzzzzzzzzzzzzzzz',
+			)
+		);
+
+		$stub                    = new NVOOS_SaaS_Stub_Cloudflare_Client();
+		$stub->errors['secrets'] = new WP_Error(
+			'cloudflare_http_403',
+			'Cloudflare API returned HTTP 403 for /accounts/x/workers/scripts/mcp-oos-worker/secrets.'
+		);
+
+		$generator = new NVOOS_SaaS_Controller_Plan_Generator( $stub );
+		$plan      = $generator->generate( array( 'worker_name' => 'mcp-oos-worker' ) );
+
+		NVOOS_SaaS_Controller_Credential_Store::instance()->clear_all();
+
+		$kinds = array_column( $plan['errors'], 'kind' );
+		$this->assertContains( 'worker_secret', $kinds );
+	}
+
+	/**
 	 * A fresh D1 database yields a d1_schema create row; an applied one a noop.
 	 *
 	 * @return void
@@ -660,14 +725,26 @@ class Test_NVOOS_SaaS_Controller_Plan_Generator extends WP_UnitTestCase {
 	public function test_plan_d1_schema_create_and_noop() {
 		$stub       = new NVOOS_SaaS_Stub_Cloudflare_Client();
 		$stub->d1   = array(
-			array( 'uuid' => 'db-111', 'name' => 'mcp-oos' ),
-			array( 'uuid' => 'db-222', 'name' => 'mcp-archive' ),
+			array(
+				'uuid' => 'db-111',
+				'name' => 'mcp-oos',
+			),
+			array(
+				'uuid' => 'db-222',
+				'name' => 'mcp-archive',
+			),
 		);
 		$generator  = new NVOOS_SaaS_Controller_Plan_Generator( $stub );
 		$desired    = array(
 			'd1_databases' => array(
-				array( 'name' => 'mcp-oos', 'binding' => 'NVOOS_DB' ),
-				array( 'name' => 'mcp-archive', 'binding' => 'ARCHIVE_DB' ),
+				array(
+					'name'    => 'mcp-oos',
+					'binding' => 'NVOOS_DB',
+				),
+				array(
+					'name'    => 'mcp-archive',
+					'binding' => 'ARCHIVE_DB',
+				),
 			),
 		);
 		$plan       = $generator->generate( $desired );
@@ -682,14 +759,7 @@ class Test_NVOOS_SaaS_Controller_Plan_Generator extends WP_UnitTestCase {
 		$this->assertSame( 2, count( $schema_creates ) );
 
 		$stub->d1_probe = array(
-			array(
-				'meta'    => array(),
-				'results' => array(
-					'columns' => array( 'c' ),
-					'rows'    => array( array( 1 ) ),
-				),
-				'success' => true,
-			),
+			array( 'c' => 1 ),
 		);
 		$plan = $generator->generate( $desired );
 		$schema_creates = array_filter(

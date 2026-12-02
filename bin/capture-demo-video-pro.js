@@ -25,7 +25,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const { WPAdmin } = require('./video-helpers/wp-admin');
-const { VIDEO_CONFIG, PAUSE, resolveOutputDir } = require('./video-helpers/video-utils');
+const { VIDEO_CONFIG, PAUSE, resolveOutputDir, finalizeVideo } = require('./video-helpers/video-utils');
 const { SELECTORS, tryClick } = require('./utils/video-selectors');
 const { injectCursor, removeCursor } = require('./video-helpers/cursor-utils');
 const { showIntroCard, showOutroCard } = require('./video-helpers/card-utils');
@@ -261,7 +261,7 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 			failed++;
 		} finally {
 			await removeCursor(page);
-			await taskContext.close(); // writes the .webm
+			await finalizeVideo(page, taskContext, OUT_DIR, task.file);
 		}
 	}
 
