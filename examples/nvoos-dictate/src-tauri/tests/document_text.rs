@@ -80,16 +80,16 @@ fn encrypted_pdf_opens_with_the_right_password() {
 
 #[test]
 fn missing_library_is_a_clean_error() {
-    // A directory that cannot contain pdfium (temp with no dll) must map to
-    // the documented error string, never a panic.
+    // A directory that cannot contain pdfium must map to the documented
+    // error string, never a panic. `bind_from_dirs` skips the system
+    // fallback, so this is deterministic and does not race the other tests
+    // for the ambient dll.
     let probe = std::env::temp_dir().join("nvoos-no-pdfium-here");
     std::fs::create_dir_all(&probe).ok();
-    // bind() checks the exe dir + system search; the test exe dir HAS the
-    // dll, so this assertion covers the error-mapping contract only via the
-    // fallback path — skipped when the library is present (normal CI).
-    let _ = probe;
+    let err = pdf::bind_from_dirs(&[probe]).expect_err("binding from an empty dir must fail");
+    let message = err.to_string();
     assert!(
-        pdf::bind().is_ok(),
-        "pdfium.dll should be beside the test exe"
+        message.contains("pdfium library not found"),
+        "unexpected error mapping: {message}"
     );
 }
