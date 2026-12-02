@@ -23,6 +23,7 @@ use Nvoos\Core\Domain\Ml\ValueObject\FeatureSpec;
 require_once WP_MCP_AI_PRO_PATH . 'includes/ml/providers/class-wp-mcp-ai-ml-woocommerce-orders-provider.php';
 require_once WP_MCP_AI_PRO_PATH . 'includes/ml/providers/class-wp-mcp-ai-ml-woocommerce-products-provider.php';
 require_once WP_MCP_AI_PRO_PATH . 'includes/ml/providers/class-wp-mcp-ai-ml-metrics-provider.php';
+require_once WP_MCP_AI_PRO_PATH . 'includes/ml/providers/class-wp-mcp-ai-ml-crm-provider.php';
 
 /**
  * Training-data provider registry.
@@ -45,6 +46,7 @@ class WP_MCP_AI_ML_Training_Data {
 			'woocommerce_products' => new WP_MCP_AI_ML_WooCommerce_Products_Provider(),
 			'inventory'            => new WP_MCP_AI_ML_WooCommerce_Products_Provider(),
 			'metric_events'        => new WP_MCP_AI_ML_Metrics_Provider(),
+			'crm_deals'            => new WP_MCP_AI_ML_CRM_Provider(),
 		);
 
 		/**
