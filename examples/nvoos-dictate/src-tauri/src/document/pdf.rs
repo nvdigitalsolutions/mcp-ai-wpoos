@@ -43,6 +43,17 @@ pub fn bind() -> AppResult<Pdfium> {
     Ok(Pdfium::new(bindings))
 }
 
+/// Bind from this crate's `resources/` directory. Integration tests use
+/// this because newer Cargo layouts place the test binary under
+/// `target/<profile>/build/<pkg>/<hash>/out`, where no build-script
+/// staging can reach it. `CARGO_MANIFEST_DIR` is the `src-tauri` path
+/// this crate was compiled from.
+#[doc(hidden)]
+pub fn bind_from_manifest_resources() -> AppResult<Pdfium> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources");
+    bind_from_dirs(&[dir])
+}
+
 /// Try each directory in order, without the system fallback, so the failure
 /// path is testable without depending on the ambient library. Returns the
 /// documented `pdfium library not found` error when every directory misses.
