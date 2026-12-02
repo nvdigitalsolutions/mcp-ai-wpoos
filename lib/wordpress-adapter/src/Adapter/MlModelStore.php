@@ -18,11 +18,12 @@ declare(strict_types=1);
 
 namespace Nvoos\WordPress\Adapter;
 
+use Nvoos\Core\Domain\Contract\ModelAliasResolverInterface;
 use Nvoos\Core\Domain\Contract\ModelStoreInterface;
 use Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact;
 use Nvoos\Core\Infrastructure\Ml\Serializer\JsonModelSerializer;
 
-class MlModelStore implements ModelStoreInterface
+class MlModelStore implements ModelStoreInterface, ModelAliasResolverInterface
 {
 	public const POST_TYPE = 'wp_mcp_ai_ml_model';
 
