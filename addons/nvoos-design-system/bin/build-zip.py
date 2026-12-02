@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import os
 import shutil
 import sys
 import tempfile
@@ -84,7 +83,10 @@ def build(out_dir: Path) -> Path:
                 if not path.is_file():
                     continue
                 arcname = path.relative_to(Path(tmp)).as_posix()
-                if os.sep in arcname:
+                # `os.sep` is "/" on Linux, so it can never be used to detect
+                # Windows separators (every POSIX archive name would fail).
+                # `as_posix()` above guarantees "/"; reject a literal backslash.
+                if "\\" in arcname:
                     raise SystemExit(f"Backslash in archive name: {arcname}")
                 zf.write(path, arcname)
 

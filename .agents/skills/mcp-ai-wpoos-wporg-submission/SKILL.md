@@ -723,6 +723,14 @@ files (Windows device-name artifacts created by shell redirections) and any
 dotfiles before zipping; verify with `unzip -l archive.zip | grep '\\'`
 (no output = clean) and `unzip -l | grep -E '\.gitkeep|\.DS_Store|NUL'`.
 
+**Never assert `os.sep not in arcname`.** On Linux `os.sep` *is* `/`, so the
+first forward-slash entry fails with `Backslash in archive name:
+<slug>/README.md`. A builder that only ever ran on Windows passes locally and
+fails in the first Linux CI run — design-system 1.0.2 shipped exactly that
+until its new PCP workflow caught it. After `Path.as_posix()`, check a
+**literal** backslash: `if "\\" in arcname:`. Validate the builder in a
+Linux container (`python:3.11-slim`) before trusting a Windows-only run.
+
 A `.gitattributes` `export-ignore` line is the only exclusion `git archive`
 honours — keep it in sync with `.distignore` for `.gitkeep`-style files that
 must stay in git but never ship.
