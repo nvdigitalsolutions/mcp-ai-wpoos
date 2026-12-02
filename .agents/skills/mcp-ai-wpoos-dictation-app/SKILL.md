@@ -65,7 +65,22 @@ examples/nvoos-dictate/
   the static CRT /MT, matching sherpa-onnx's prebuilt libs).
   **"Complete" build** (every opt-in surface) is the union of all
   feature-gated modules — engines + vision + agent + mcp + snippet OCR + document:
-  `npm run tauri -- build --debug --no-bundle --features fastconformer,parakeet,whisper,silero-vad,camera,vision,gestures,agent,mcp,snippet,snippet-onnx,document,snippet-pdf,memory`.
+  `npm run tauri -- build --debug --no-bundle --features fastconformer,parakeet,whisper,silero-vad,camera,vision,gestures,agent,mcp,snippet,snippet-onnx,document,snippet-pdf,memory,capture`.
+  That list lives in `scripts/feature-union.txt`; CI's `windows-bundle` job
+  and `publish-nvoos-dictate.yml` both read it, so edit it once. Releases
+  used to pass no `--features` at all — 0.4.0 shipped default-feature only.
+  **Release packaging:** Windows `ort` is dynamic, and `tauri-build`
+  validates `bundle.resources` at compile time — before cargo has produced
+  anything on a clean machine. So `beforeBuildCommand` starts with
+  `scripts/stage-bundle-resources.mjs` (pinned `fetch-pdfium.ps1` +
+  `fetch-onnxruntime.ps1`), and `scripts/build-helper.mjs`
+  (`beforeBundleCommand`) then replaces `onnxruntime.dll` with the one cargo
+  linked against. `tauri.windows.conf.json` maps it to the install root —
+  the loader needs it beside the exe, not under `resources/`. macOS resolves
+  a static `libonnxruntime.a` per slice, so the universal build needs no
+  dylib. The publish job probes the built binary for
+  `nvoos.capture.session/1` and fails before the release job if the union is
+  missing.
   **Trap — a build that omits a feature silently boots with that surface
   "not compiled", not an error.** `vision` (YOLO detection/tracking + camera
   preview + VLM label-polish), `gestures` (hand-pose input, Proposal 153) and
@@ -204,7 +219,8 @@ cargo test --features snippet-onnx  # 273 lib
 # Measured 2026-11-21 after the feature-graph fixes. Lib counts: default/mock/
 # memory/mcp/moonshine/silero-vad 263 · agent 265 · camera/gestures 267 ·
 # snippet 268 · snippet-onnx 273 · vision/gestures+vision 275 ·
-# document/snippet-pdf 297 · parakeet/fastconformer 266. All targets for the
+# document/snippet-pdf 297 · parakeet/fastconformer 266 · capture 291
+# (2026-12-02). All targets for the
 # default set: 305 (the integration suites add history, cleanup golden, memory,
 # nvoos validation; `document_text` only under `document`).
 
@@ -212,7 +228,7 @@ cargo test --features snippet-onnx  # 273 lib
 # feature-implication breaks; this does not. Mirrors the `feature-matrix`
 # CI job (engines are the separate advisory `engine-matrix` job).
 for f in "" mock snippet document snippet-pdf snippet-onnx camera vision gestures \
-         gestures,vision moonshine silero-vad memory mcp agent; do
+         gestures,vision moonshine silero-vad memory mcp agent capture; do
   printf "clippy[%s] " "$f"
   cargo clippy --all-targets ${f:+--features $f} -- -D warnings >/dev/null 2>&1 \
     && echo OK || echo FAIL

@@ -34,6 +34,19 @@ builds are documented on the GitHub releases page.
 - The `capture` feature compiles out cleanly: a stub `CaptureSession` keeps
   the command surface type-stable, so the default build and its test count
   are unchanged.
+- **Releases build the complete feature union.** `publish-nvoos-dictate.yml`
+  passed no `--features`, so the 0.4.0 installers shipped with default
+  features — no engines, OCR, memory or capture. The list now lives in
+  `scripts/feature-union.txt`, shared with CI and the dictation-app skill,
+  and the publish job fails the release if the built binary lacks the
+  capture module.
+- **Windows installers carry `onnxruntime.dll`.** `ort` links dynamically on
+  Windows, and `tauri-build` validates `bundle.resources` at compile time,
+  so `beforeBuildCommand` fetches the pinned, checksummed DLLs
+  (`stage-bundle-resources.mjs`), `build-helper.mjs` replaces the ONNX DLL
+  with the one cargo linked against, and `tauri.windows.conf.json` maps it
+  beside the exe. macOS resolves a static `libonnxruntime.a` per slice and
+  needs nothing.
 
 ## [0.4.0] — 2026-11-12
 
