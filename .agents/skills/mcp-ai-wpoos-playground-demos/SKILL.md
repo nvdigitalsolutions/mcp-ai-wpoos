@@ -26,13 +26,14 @@ Playground-instance crashes and their fixes.
 - A user reports a crashing/hanging Playground instance (see §5 first).
 - Re-generating blueprint JSONs after editing seed content.
 
-## 1. Inventory — the two existing demos
+## 1. Inventory — the existing demos
 
 | Demo | PR | Source | Generated | Landing |
 |---|---|---|---|---|
 | Content Graph "Project Asteria" (26 posts + 5 pages, graph pre-built) | #6662 | `plugins/nvoos-content-graph/blueprints/seed-content.php` | `…/blueprints/demo.json` (standalone) + `…/.wordpress-org/blueprints/blueprint.json` (wp.org Preview; mirrors SVN `assets/blueprints/blueprint.json`) | `/wp-admin/admin.php?page=nvoos-content-graph` |
 | Complete bundle × local Ollama ("Oma" assistant + legacy `[mcp_ai_chat]` on the main page; Pro SPA v2 on a secondary page) | #6663 | `blueprints/ollama-demo.php` (repo root) | `blueprints/ollama-demo.json` | `/ollama-test-lab/` |
 | Docs Hub wiki + full-page SPA (10-page plugin wiki seeded into the uploads content folder; `/docs/` embeds ONLY `[nvoos_docs]`) | #6944 + #6946 | `addons/docs-hub/blueprints/seed-content.php` | `…/blueprints/demo.json` (standalone) + `…/.wordpress-org/blueprints/blueprint.json` (wp.org Preview) | `/docs/` |
+| Forge Bridge settings + live API console (configured state, 3 seeded Redirection rules, an intercepted outbound dispatch/revalidate, `[nvoos_forge_console]` front-end page) | — | `plugins/nvoos-forge-bridge/blueprints/seed-demo.php` + `demo-console.php` (mu-plugin) | `…/blueprints/demo.json` (standalone) + `…/.wordpress-org/blueprints/blueprint.json` (wp.org Preview) | `/wp-admin/options-general.php?page=nvoos-forge-bridge` |
 
 Generators (commit the generated JSON; re-run after editing the seed):
 
@@ -40,6 +41,7 @@ Generators (commit the generated JSON; re-run after editing the seed):
 php bin/generate-content-graph-blueprint.php   # emits both content-graph files
 php bin/generate-ollama-blueprint.php          # emits blueprints/ollama-demo.json
 php bin/generate-docs-hub-blueprint.php        # emits both docs-hub files
+php bin/generate-forge-bridge-blueprint.php    # emits both forge-bridge files
 ```
 
 The Ollama demo's `installPlugin` step points at the **newest**

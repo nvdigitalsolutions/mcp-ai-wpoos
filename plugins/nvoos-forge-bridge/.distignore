@@ -19,6 +19,9 @@
 # Tests
 /tests
 
+# Playground demo blueprints (dev-only; scanned by PCP if shipped)
+/blueprints
+
 # Vendor — dev-only (phpcs + phpunit). The plugin autoloads its own classes
 # from includes/, so nothing here is required at runtime.
 /vendor

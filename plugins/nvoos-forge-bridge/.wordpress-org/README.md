@@ -16,6 +16,7 @@ plugins.svn.wordpress.org. It never ships inside the plugin ZIP
 | `assets/screenshot-2.png` | ✅ captured | Settings page after configuring + saving (success notice, masked credentials). |
 | `assets/screenshot-3.png` | ✅ captured (2026-11-22) | Stored redirects section — provider detected, export enabled, token masked. |
 | `assets/screenshot-4.png` | ✅ captured (2026-11-22) | Managed-frontend revalidation — endpoint set, bearer token masked. |
+| `blueprints/blueprint.json` | ✅ generated (2026-12-02) | wp.org **Live Preview** blueprint. Mirrors SVN `assets/blueprints/blueprint.json`. Installs Redirection, seeds the demo, and lands on Settings → Forge Bridge. Source + rollout notes: `../blueprints/README.md`. |
 
 ## Regenerating screenshots
 
@@ -59,6 +60,24 @@ MSYS_NO_PATHCONV=1 docker run --rm --user 33:33 --network oos-wp_default \
   'php -d memory_limit=512M /usr/local/bin/wp option delete nvoos_forge_bridge_rebuild_url --path=/var/www/html; \
    php -d memory_limit=512M /usr/local/bin/wp option delete nvoos_forge_bridge_rebuild_enabled --path=/var/www/html'
 ```
+
+## Live Preview (blueprint)
+
+The preview is delivered as an **asset**, so it can be updated without
+shipping a plugin version. Two rules matter:
+
+1. The preview loader installs the **published trunk build** and does **not**
+   activate it. The blueprint's seed must self-activate and stay compatible
+   with the published release, not just this worktree.
+2. Validate **both** shapes before copying the file to SVN:
+   `php bin/make-forge-bridge-probe.php --shape=preview` emulates the loader
+   (install without activation); `--shape=demo` validates the standalone
+   blueprint. Expected results are listed in `../blueprints/README.md`.
+
+Regenerate with `php bin/generate-forge-bridge-blueprint.php`, then copy
+`.wordpress-org/blueprints/blueprint.json` to the SVN checkout's
+`assets/blueprints/blueprint.json` and commit assets only. Rolling back is
+reverting that one file.
 
 ## Git discipline
 
