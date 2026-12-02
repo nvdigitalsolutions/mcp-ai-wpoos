@@ -5,10 +5,10 @@ description: "Operational guide for the NV oOS Cognition desktop app (Tauri v2 +
 license: Proprietary. See examples/nvoos-dictate/LICENSE.txt
 metadata:
   app: nvoos-dictate
-  app-version: "0.4.0"
+  app-version: "0.5.0"
   proposal: "067"
   pr: "7043"
-  last-updated: "2026-11-12"
+  last-updated: "2026-12-02"
 ---
 # NV oOS Cognition App — Build, Engines, and Verification Guide
 
@@ -1217,6 +1217,39 @@ SurfSense-measured granite plateau). Docs:
   `tests/memory.rs` + `memory/*` unit tests run on a deterministic
   `MockEmbedder` (no network, no ort); complete-build union gains `memory`
   with markers `chunk_vectors` / `granite-97m-r2-int8`.
+
+## Capture Studio — record your own how-to footage (Proposal 175, feature `capture`)
+
+The app records; the workstation encodes. `capture = ["snippet"]` reuses the
+existing GDI / ScreenCaptureKit grab and `MicCapture` — there is no second
+capture path and **no FFmpeg in the app** (Proposal 071).
+
+- **Contract:** `session.json` (`nvoos.capture.session/1`), `audio.wav`,
+  `frames/`, optional `frames.jsonl`. `capture/mod.rs` owns the types and
+  manifest, `capture/encode.rs` the JPEG downscale, `capture/session.rs` the
+  loop and worker.
+- **On-change is the default** (`timeline`, `change_threshold` 12): a frame is
+  written only when the screen differs, 5–10× smaller than constant rate on
+  static tutorial screens. `FrameMode::Constant` writes every tick — use it
+  only when timing fidelity beats size.
+- **Start is proven, not assumed.** `start_capture` returns only after the
+  worker reports a first frame and an audio sample (10 s bound), so a failed
+  grab cannot leave the UI showing "recording". A `finished` flag keeps the
+  status honest after the worker exits.
+- **Always-registered surface.** The four commands — `capture_available`,
+  `capture_status`, `start_capture`, `stop_capture` — are registered
+  unconditionally in `lib.rs`; with the feature off a stub `CaptureSession`
+  keeps their types stable. Never move them inside `#[cfg(feature = ...)]`.
+- **Never upscale, and cap the rate.** `max_width` downscales only; 12 fps is
+  enough for UI work, 15 if the pointer moves a lot. GDI capture has no OS
+  cursor, so the synthetic pointer ring is the only pointer on screen.
+- **Assembly is outside the app:**
+  `node bin/assemble-capture-session.mjs <session-dir>`. Runbook and the
+  concat-demuxer traps (bare filenames, repeated final frame, `-fps_mode vfr
+  -bf 0`, the 96 kbps AAC ceiling) are in `docs/videos/CAPTURE_WORKFLOW.md`
+  and are commented at the call sites in the assembler.
+- **Headless recorder:** `cargo run --features capture --example
+  capture_session -- --out <dir> --seconds 180 --fps 12 --width 1920`.
 
 ## Stage-2 polish providers (local LLM cleanup)
 

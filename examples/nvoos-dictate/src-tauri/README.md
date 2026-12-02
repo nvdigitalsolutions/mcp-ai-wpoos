@@ -10,7 +10,7 @@ does not own the WordPress plugin or the marketing site.
 ## Tier
 
 **Sub-project** — proprietary (`LicenseRef-Proprietary`), versioned separately
-from the plugin (currently 0.4.0). It is not part of the WordPress plugin build
+from the plugin (currently 0.5.0). It is not part of the WordPress plugin build
 and does not ship in the plugin ZIP.
 
 ## Runtime
