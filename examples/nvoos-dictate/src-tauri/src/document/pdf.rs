@@ -52,6 +52,13 @@ pub fn bind_from_dirs(dirs: &[std::path::PathBuf]) -> AppResult<Pdfium> {
     for candidate in dirs {
         match Pdfium::bind_to_library(Pdfium::pdfium_platform_library_name_at_path(candidate)) {
             Ok(bindings) => return Ok(Pdfium::new(bindings)),
+            // pdfium-render keeps the bindings in a process-global OnceCell
+            // and returns AlreadyInitialized *without loading* once any
+            // caller has bound. Reuse that instance (the same thing the
+            // crate's Default impl does) instead of reporting a load failure.
+            Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => {
+                return Ok(Pdfium::default())
+            }
             Err(e) => last = Some(e),
         }
     }
