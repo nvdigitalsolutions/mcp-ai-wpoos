@@ -356,4 +356,58 @@ class WP_MCP_AI_ML_Promotion_Gate_Test extends WP_UnitTestCase {
 		$this->assertSame( $saved_candidate->id(), $log[0]['model_id'] );
 		$this->assertSame( 'test', $log[0]['reason'] );
 	}
+
+	/**
+	 * Rollback restores a weaker previous model and keeps it admitted.
+	 */
+	public function test_rollback_restores_previous_model(): void {
+		if ( ! class_exists( '\\Nvoos\\WordPress\\Adapter\\MlModelStore' ) || ! class_exists( '\\Nvoos\\Core\\Infrastructure\\Ml\\EstimatorFactory' ) ) {
+			$this->markTestSkipped( 'ML store or engine is not loaded.' );
+		}
+
+		$store = new \Nvoos\WordPress\Adapter\MlModelStore();
+
+		$incumbent_metrics = array( 'accuracy' => 0.7 );
+		$incumbent         = $this->artifact( 'incumbent', $incumbent_metrics, $this->card( array( 'x' ), array(), array(), $incumbent_metrics ) );
+		$saved_incumbent   = $store->save( $incumbent );
+		$store->promote( $saved_incumbent->id(), 'champion' );
+
+		$candidate_metrics = array( 'accuracy' => 0.95 );
+		$candidate         = $this->artifact( 'candidate', $candidate_metrics, $this->card( array( 'x' ), array(), array(), $candidate_metrics ) );
+		$saved_candidate   = $store->save( $candidate );
+
+		$promoted = WP_MCP_AI_ML_Promotion_Gate::promote(
+			$saved_candidate->id(),
+			'champion',
+			array( 'system' => true )
+		);
+		$this->assertIsArray( $promoted );
+
+		// A plain re-promotion of the weaker model is refused.
+		$refused = WP_MCP_AI_ML_Promotion_Gate::promote(
+			$saved_incumbent->id(),
+			'champion',
+			array( 'system' => true )
+		);
+		$this->assertWPError( $refused );
+		$this->assertSame( 'wp_mcp_ai_ml_promotion_not_admitted', $refused->get_error_code() );
+
+		$result = WP_MCP_AI_ML_Promotion_Gate::rollback(
+			'champion',
+			$saved_incumbent->id(),
+			array( 'system' => true )
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertTrue( $result['promoted'] );
+		$this->assertSame( 'rollback', $result['admission']['reason'] );
+		$this->assertSame( 'rollback', $result['verification']['reason'] );
+		$this->assertSame( $saved_candidate->id(), $result['previous_id'] );
+		$this->assertSame( $saved_incumbent->id(), $store->resolveAlias( 'champion' ) );
+		$this->assertTrue( WP_MCP_AI_ML_Promotion_Gate::is_approved( 'champion', $saved_incumbent->id() ) );
+
+		$log = get_option( WP_MCP_AI_ML_Promotion_Gate::LOG_OPTION, array() );
+		$this->assertSame( 'rollback', $log[0]['reason'] );
+		$this->assertSame( $saved_incumbent->id(), $log[0]['model_id'] );
+	}
 }
