@@ -191,10 +191,35 @@ class WP_MCP_AI_Tool_Place_Providers implements WP_MCP_AI_Tool_Interface, WP_MCP
 		);
 
 		if ( 'links' === $action ) {
+			// The domain service owns the grouping: reviews, booking and ordering
+			// are separate lists because Tripadvisor's terms forbid rendering its
+			// attribution beside a non-Tripadvisor booking function. `links` stays
+			// flat for existing consumers; `groups` is the structural view.
+			$place = WP_MCP_AI_Places_Runtime::service()->get( $place_id );
+
+			$groups = null === $place
+				? new \Nvoos\Core\Domain\ValueObject\PlaceLinks()
+				: WP_MCP_AI_Places_Runtime::service()->providerLinks( $place );
+
+			$flat = array();
+
+			foreach ( $groups->all() as $link ) {
+				$flat[] = $link->toArray() + array( 'target' => '_blank' );
+			}
+
+			/**
+			 * Filter the outbound provider links for a place.
+			 *
+			 * @param array[] $flat     Flat link descriptors (legacy shape).
+			 * @param int     $place_id Place id.
+			 */
+			$flat = apply_filters( 'wp_mcp_ai_place_provider_links', $flat, $place_id );
+
 			return array(
 				'success'   => true,
 				'place_id'  => $place_id,
-				'links'     => WP_MCP_AI_Place_Provider::links_for_place( $place_id ),
+				'links'     => $flat,
+				'groups'    => $groups->toArray(),
 				'providers' => $providers,
 			);
 		}

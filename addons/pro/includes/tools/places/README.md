@@ -31,7 +31,7 @@ record instead of just a title and a paragraph.
 | Import Places | `import_places` | Bulk import from structured data |
 | Import Places from HTML | `import_places_from_html` | Extract listing data from a page |
 | Find Bookable Places | `find_bookable_places` | Find places with a bookable/partner surface |
-| Place Providers | `place_providers` | Read or sync Tripadvisor / Booking.com / Uber Eats links and identifiers |
+| Place Providers | `place_providers` | Read or sync Tripadvisor / Booking.com / Uber Eats links and identifiers. `links` returns a flat `links` list (legacy) **and** a `groups` object that keeps reviews, booking and ordering apart |
 
 ## Data model
 
