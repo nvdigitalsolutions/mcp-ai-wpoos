@@ -17,7 +17,7 @@ nothing that performs I/O.
 
 ## Public Surface
 
-Thirteen subfolders. `Contract/` is the stable port surface that
+Fourteen subfolders. `Contract/` is the stable port surface that
 `Application/`, `Infrastructure/`, `Tool/`, and every platform adapter implement
 or consume; the rest are the domain vocabulary those ports speak.
 
@@ -30,6 +30,7 @@ or consume; the rest are the domain vocabulary those ports speak.
 | `Event/` | Domain events emitted by the orchestrator | 17 |
 | `Decision/` | Agent-loop decision records (pre/post tool, request errors) | 5 |
 | `Mcp/` | MCP handshake policy, request envelope, OAuth discovery | 4 |
+| `Ml/` | Classical-ML value objects and pure services | 3 subfolders |
 | `Okf/` | Open Knowledge Format parser, reader, writer, and exceptions | 10 |
 | `Qms/` | Controlled-document lifecycle | 1 |
 | `Security/` | Chat profile and security signal catalogue | 3 |
@@ -37,7 +38,7 @@ or consume; the rest are the domain vocabulary those ports speak.
 | `SlashCommand/` | Slash-command parser | 1 |
 | `Tool/` | Tool slug normalisation | 1 |
 
-Counts were re-derived from the tree on 2026-11-30. The folders are
+Counts were re-derived from the tree on 2026-12-02. The folders are
 authoritative; this table is a map, not a manifest.
 
 ## Inputs / Outputs / Neighbors

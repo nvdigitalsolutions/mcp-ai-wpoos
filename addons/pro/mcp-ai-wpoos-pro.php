@@ -643,6 +643,15 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 		// Register Pro tools when Core fires its registration action.
 		add_action( 'wp_mcp_ai_register_tools', 'wp_mcp_ai_pro_register_tools', 20 );
 
+		// Register ML harness surfaces: the model-quality eval suite and the
+		// opt-in learned tool-scorer filter. Both are inert until a model is
+		// trained and the corresponding setting/filter is enabled.
+		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-service.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-eval-suite.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-harness-bridge.php';
+		add_action( 'wp_mcp_ai_register_eval_suites', array( 'WP_MCP_AI_ML_Eval_Suite', 'register' ) );
+		WP_MCP_AI_ML_Harness_Bridge::register();
+
 		// Register Pro filters for advanced permissions.
 		add_filter( 'wp_mcp_ai_can_run_tool', 'wp_mcp_ai_pro_permission_filter', 20, 4 );
 
@@ -1752,6 +1761,9 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 
 		// Add Advanced Analytics Toolkit tools if enabled (Phase 4 - New Pro Toolkits).
 		if ( ! empty( $settings['enable_advanced_analytics_toolkit'] ) ) {
+			require_once WP_MCP_AI_PRO_PATH . 'includes/ml/trait-wp-mcp-ai-ml-tool.php';
+			require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-service.php';
+
 			$analytics_toolkit_tools = array(
 				// Data Collection & Processing tools.
 				'WP_MCP_AI_Tool_Collect_Custom_Metrics'   => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-collect-custom-metrics.php',
@@ -1766,6 +1778,11 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				'WP_MCP_AI_Tool_Revenue_Forecast'         => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-revenue-forecast.php',
 				'WP_MCP_AI_Tool_Churn_Prediction'         => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-churn-prediction.php',
 				'WP_MCP_AI_Tool_Customer_Segmentation_ML' => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-customer-segmentation-ml.php',
+				// Classical ML engine tools.
+				'WP_MCP_AI_Tool_ML_Train'                 => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-train.php',
+				'WP_MCP_AI_Tool_ML_Predict'               => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-predict.php',
+				'WP_MCP_AI_Tool_ML_Evaluate'              => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-evaluate.php',
+				'WP_MCP_AI_Tool_ML_List_Models'           => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-ml-list-models.php',
 				// Export & Integration tools.
 				'WP_MCP_AI_Tool_Export_Analytics_API'     => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-export-analytics-api.php',
 				'WP_MCP_AI_Tool_Create_Custom_Report'     => WP_MCP_AI_PRO_PATH . 'includes/tools/analytics/class-wp-mcp-ai-tool-create-custom-report.php',
