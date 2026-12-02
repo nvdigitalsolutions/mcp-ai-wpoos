@@ -24,7 +24,7 @@ Narration word counts below exclude the `#` header comment lines; the raw `wc -w
 | 4. Update plugin + Pro addon | `update-plugin-safely.txt` | 263 (291 raw) | ~2:00 | ~2:12 |
 | 5. Chat surfaces | `chat-surfaces.txt` | 396 (424 raw) | ~3:15 | ~3:18 |
 
-Videos 2 and 3 were authored as short single-task clips and land just over one minute each. That is below the two-minute floor for this path; if you need a uniform 2–5 minute set, pair each with its companion clip (video 2 with the first-message scene, video 3 with the tools-manager clip) rather than padding the narration.
+Videos 2 and 3 were authored as short single-task clips and land just over one minute each. That is below the two-minute floor for this path; if you need a uniform 2–5 minute set, pair each with its companion clip (video 2 with the first-message scene, video 3 with the tools-manager clip) rather than padding the narration. The floor holds at any realistic pace: at 140 wpm the same scripts run about 1:00 and 1:07.
 
 Times in the scene tables are planning estimates for the narrated cut. Final segment boundaries come from the `durations.json` manifest that `generate-narration-audio.js` writes; the merge step uses it.
 
@@ -205,7 +205,12 @@ node bin/assemble-capture-session.mjs <session-dir>
 
 ## Standards
 
-- **Format:** 2–5 minute microlearning. One objective per video, stated in the first ten seconds and restated on the outro card.
-- **Pace:** narration at roughly 120 words per minute. Record the screen at 1.0x and edit the cut so it *feels* like 1.2x — trim dead waits rather than speeding up the voice.
-- **Captions:** required, not optional. WCAG 2.2 SC 1.2.2 (Captions, Prerecorded) applies to every narrated video here; `generate-demo-captions.js` produces both VTT and SRT from the narration timing.
-- **Accuracy:** show the real UI. When a step cannot be shown (a pending update, an inactive Elementor), say so on screen and in the narration instead of staging a fake state.
+Each rule below maps to a published guideline rather than to taste.
+
+- **Length — 2–5 minutes.** TechSmith's 2024 Video Viewer Trends Report found more than 30% of viewers prefer three to six minutes ([TechSmith](https://www.techsmith.com/blog/video-length/)). The edX study of 6.9 million video-watching sessions found median engagement plateaus at about six minutes regardless of video length ([summary](https://www.boclips.com/blog/whats-the-optimum-length-for-an-instructional-video-and-why-does-it-matter)). Two to five minutes sits inside both windows with margin.
+- **One objective per video.** Rey et al.'s 2019 meta-analysis in *Educational Psychology Review* (56 studies, 88 comparisons) found better retention and transfer when multimedia instruction is segmented into meaningful units instead of delivered continuously ([summary](https://www.visla.us/blog/guides/what-makes-a-good-training-video-best-practices-for-ld-teams/)). Every module here states its objective in the first ten seconds and restates it on the outro card.
+- **Pace — deliberately slower than the industry band.** E-learning narration guidance clusters at 130–150 wpm, with 130–145 for dense technical material ([VoiceJungle](https://www.voicejungle.com/elearning-and-training-voiceover/audio-narration-in-elearning/), [Parlixa](https://www.parlixa.com/blog/words-per-minute-voice-over)). The runtime table above is computed at **120 wpm**, which is intentionally below that band: the viewer is reading a WordPress admin screen while listening, not just listening. Treat those runtimes as an upper bound — at 140 wpm the same scripts finish roughly 15% sooner.
+- **Captions are required, not optional.** WCAG 2.2 SC 1.2.2 (Captions, Prerecorded) is Level A, the minimum conformance level, and requires synchronized captions for all prerecorded audio in synchronized media ([W3C](https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html)). `generate-demo-captions.js` emits VTT and SRT from the same `durations.json` that drives the mux, so captions cannot drift from the narration.
+- **Show the real UI.** When a step cannot be shown — no pending update, Elementor not installed — say so on screen and in the narration instead of staging a fake state. A tutorial that fakes a screen teaches a screen that does not exist.
+- **Record visuals first, narrate after.** The four-step pipeline enforces this: capture, synthesize narration, mux, caption. Narrating while clicking produces hesitation and re-takes. The shooting checklist for a self-recorded take — 1080p cap, one action per sentence, a second of stillness around each action, microphone quality over frame rate — is in [CAPTURE_WORKFLOW.md](CAPTURE_WORKFLOW.md#recording-settings-that-matter).
+- **Cut dead time, do not speed up the voice.** Zoom or spotlight small targets; fast, circling cursor motion is the most common reason a tutorial feels hard to follow.
