@@ -1211,6 +1211,7 @@ wp-mcp-ai-tool-para-update-area
 wp-mcp-ai-tool-para-weekly-review
 wp-mcp-ai-tool-parse-health-information
 wp-mcp-ai-tool-pension-analyzer
+wp-mcp-ai-tool-place-providers
 wp-mcp-ai-tool-plan-sprint
 wp-mcp-ai-tool-pm-capture-decision
 wp-mcp-ai-tool-portfolio-transaction-log
