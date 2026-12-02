@@ -40,13 +40,10 @@ builds are documented on the GitHub releases page.
   `scripts/feature-union.txt`, shared with CI and the dictation-app skill,
   and the publish job fails the release if the built binary lacks the
   capture module.
-- **Windows installers carry `onnxruntime.dll`.** `ort` links dynamically on
-  Windows, and `tauri-build` validates `bundle.resources` at compile time,
-  so `beforeBuildCommand` fetches the pinned, checksummed DLLs
-  (`stage-bundle-resources.mjs`), `build-helper.mjs` replaces the ONNX DLL
-  with the one cargo linked against, and `tauri.windows.conf.json` maps it
-  beside the exe. macOS resolves a static `libonnxruntime.a` per slice and
-  needs nothing.
+- **ONNX Runtime is bundled as a static library, not a DLL.** `ort`'s
+  `download-binaries` packages are static archives on both platforms, so the
+  binary has no `onnxruntime.dll` import and nothing needs staging. pdfium
+  remains a bundle resource because `pdfium-render` loads it at runtime.
 
 ## [0.4.0] — 2026-11-12
 

@@ -16,7 +16,11 @@
 //! - Other platforms: `Unsupported` (the Linux port is P4; a Wayland/X11
 //!   capture path is explicitly out of scope here).
 
-use crate::error::{AppError, AppResult};
+use crate::error::AppResult;
+// Every AppError use is inside the Windows+snippet freeze path; importing it
+// unconditionally warns on macOS, where the sidecar path handles the failure.
+#[cfg(all(windows, feature = "snippet"))]
+use crate::error::AppError;
 use crate::snippet::RegionRect;
 
 /// An in-memory full-virtual-screen frame.

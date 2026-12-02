@@ -416,16 +416,13 @@ and the dictation-app skill use. Two things that are easy to get wrong:
   workflow passed no `--features` at all, so the installers shipped with
   none. The publish job now reads the list from the file and fails the
   release if the built binary does not contain the capture module.
-- **Windows needs `onnxruntime.dll` beside the exe.** `ort` links
-  dynamically there, and `tauri-build` validates `bundle.resources` at
-  compile time — before `cargo` has produced anything on a clean machine.
-  `npm run build` therefore starts with
-  [`scripts/stage-bundle-resources.mjs`](scripts/stage-bundle-resources.mjs),
-  which fetches the pinned, checksummed DLLs (`fetch-pdfium.ps1`,
-  `fetch-onnxruntime.ps1`); `scripts/build-helper.mjs` then replaces the ONNX
-  DLL with the one cargo actually linked against. `tauri.windows.conf.json`
-  maps it to the install root. macOS resolves a static `libonnxruntime.a`
-  per slice, so the universal build needs no dylib.
+- **ONNX Runtime is linked statically, so no DLL ships.** `ort`'s
+  `download-binaries` packages are static archives (`onnxruntime.lib` on
+  Windows is ~290 MB; `libonnxruntime.a` on both macOS slices), and the built
+  binary has no `onnxruntime.dll` import. `copy-dylibs` therefore stages
+  nothing for this feature set — only the CUDA packages ship a dylib, and
+  they are not enabled. pdfium is the exception: `pdfium-render` loads it at
+  runtime, so `fetch-pdfium.ps1` stages it as a bundle resource.
 
 To validate the feature set without cutting a release, dispatch **Publish
 NV oOS Cognition** (`workflow_dispatch`): it builds both platforms with the

@@ -33,18 +33,32 @@ const POINTS_PER_INCH: f32 = 72.0;
 pub fn bind() -> AppResult<Pdfium> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            for candidate in [dir.to_path_buf(), dir.join("resources")] {
-                if let Ok(bindings) = Pdfium::bind_to_library(
-                    Pdfium::pdfium_platform_library_name_at_path(&candidate),
-                ) {
-                    return Ok(Pdfium::new(bindings));
-                }
+            if let Ok(pdfium) = bind_from_dirs(&[dir.to_path_buf(), dir.join("resources")]) {
+                return Ok(pdfium);
             }
         }
     }
     let bindings = Pdfium::bind_to_system_library()
         .map_err(|e| AppError::Document(format!("pdfium library not found: {e}")))?;
     Ok(Pdfium::new(bindings))
+}
+
+/// Try each directory in order, without the system fallback, so the failure
+/// path is testable without depending on the ambient library. Returns the
+/// documented `pdfium library not found` error when every directory misses.
+#[doc(hidden)]
+pub fn bind_from_dirs(dirs: &[std::path::PathBuf]) -> AppResult<Pdfium> {
+    let mut last = None;
+    for candidate in dirs {
+        match Pdfium::bind_to_library(Pdfium::pdfium_platform_library_name_at_path(candidate)) {
+            Ok(bindings) => return Ok(Pdfium::new(bindings)),
+            Err(e) => last = Some(e),
+        }
+    }
+    let detail = last.map_or_else(|| "no candidate directory".to_string(), |e| e.to_string());
+    Err(AppError::Document(format!(
+        "pdfium library not found: {detail}"
+    )))
 }
 
 /// Open a document. A password-protected file opened without a password
