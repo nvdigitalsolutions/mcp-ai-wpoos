@@ -94,6 +94,7 @@ jobs:
       - name: Pre-create ort-sys DLL destinations (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        working-directory: examples/nvoos-dictate
         run: |
           $dirs = @(
             'src-tauri/target/release',
