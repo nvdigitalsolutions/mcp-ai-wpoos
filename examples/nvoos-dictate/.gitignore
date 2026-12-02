@@ -40,3 +40,9 @@ e2e/playwright-report/
 # PDFium runtime for the document pipeline — gitignored binary, fetched by
 # scripts/fetch-pdfium.ps1 and shipped via tauri.windows.conf.json resources
 src-tauri/resources/pdfium.dll
+
+# ONNX Runtime (ort download-binaries/copy-dylibs) — gitignored binary, staged
+# by scripts/build-helper.mjs and mapped to the install root by
+# tauri.windows.conf.json (the loader needs it beside the exe, not in
+# resources/)
+src-tauri/resources/onnxruntime.dll

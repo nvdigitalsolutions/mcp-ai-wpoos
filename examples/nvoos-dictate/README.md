@@ -407,6 +407,30 @@ Bump the version in `package.json`, `package-lock.json`,
 `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml` (plus this crate's
 entry in `Cargo.lock`) before tagging.
 
+Releases build the **complete feature union** from
+[`scripts/feature-union.txt`](scripts/feature-union.txt) — the same list CI
+and the dictation-app skill use. Two things that are easy to get wrong:
+
+- **The union is compile-time.** A build that omits a feature boots with
+  that surface "not compiled", not an error. Before 0.5.0 the release
+  workflow passed no `--features` at all, so the installers shipped with
+  none. The publish job now reads the list from the file and fails the
+  release if the built binary does not contain the capture module.
+- **Windows needs `onnxruntime.dll` beside the exe.** `ort` links
+  dynamically there, and `tauri-build` validates `bundle.resources` at
+  compile time — before `cargo` has produced anything on a clean machine.
+  `npm run build` therefore starts with
+  [`scripts/stage-bundle-resources.mjs`](scripts/stage-bundle-resources.mjs),
+  which fetches the pinned, checksummed DLLs (`fetch-pdfium.ps1`,
+  `fetch-onnxruntime.ps1`); `scripts/build-helper.mjs` then replaces the ONNX
+  DLL with the one cargo actually linked against. `tauri.windows.conf.json`
+  maps it to the install root. macOS resolves a static `libonnxruntime.a`
+  per slice, so the universal build needs no dylib.
+
+To validate the feature set without cutting a release, dispatch **Publish
+NV oOS Cognition** (`workflow_dispatch`): it builds both platforms with the
+union, and the release job is skipped because it is gated on a tag.
+
 ## License
 
 Proprietary — see [`LICENSE.txt`](./LICENSE.txt) and

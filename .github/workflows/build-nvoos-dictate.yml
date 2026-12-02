@@ -667,15 +667,21 @@ jobs:
       # tauri build runs beforeBuildCommand (npm run build = webview dist,
       # required by generate_context!) automatically. --no-bundle skips the
       # installer/MSI + WebView2 bootstrap (the runner ships system
-      # WebView2); the feature list is the same complete union as the local
-      # hand-off build. document/snippet-pdf compile here without pdfium.dll -
-      # the binding loads the library at runtime, not at build time.
+      # WebView2). beforeBuildCommand provisions the pinned pdfium.dll and
+      # onnxruntime.dll first: tauri.windows.conf.json lists both as bundle
+      # resources, and tauri-build validates resources at compile time.
       #
-      # `capture` (Proposal 175) is in the union so the boot smoke exercises
-      # the real `capture_*` commands instead of the feature-off stub. It adds
-      # no dependency: `capture = ["snippet"]` reuses the grab path above.
+      # The feature list lives in scripts/feature-union.txt, shared with the
+      # release workflow and the skill. Three hand-maintained copies drifted
+      # once already: CI lacked `capture` and `gestures`, the skill had
+      # `gestures`, and the release had no features at all.
+      - name: Resolve feature union
+        shell: bash
+        run: echo "NVOOS_FEATURES=$(tr -d '[:space:]' < scripts/feature-union.txt)" >> "$GITHUB_ENV"
+
       - name: Build debug exe (complete feature union)
-        run: npm run tauri -- build --debug --no-bundle --features fastconformer,parakeet,whisper,silero-vad,camera,vision,agent,mcp,snippet,snippet-onnx,document,snippet-pdf,memory,capture
+        shell: bash
+        run: npm run tauri -- build --debug --no-bundle --features "$NVOOS_FEATURES"
 
       # On rustc 1.100 the DLLs land in target/debug/build, not beside the
       # exe, so the boot smoke (and anyone running the artifact) could fail

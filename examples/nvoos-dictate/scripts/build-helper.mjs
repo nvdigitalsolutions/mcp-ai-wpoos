@@ -16,11 +16,53 @@
 // Swift .build dir — see macos_system_audio.rs::helper_path).
 
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+// Windows: `ort` links dynamically (default features `download-binaries` +
+// `copy-dylibs`), so `onnxruntime.dll` must sit beside the exe — Windows
+// resolves it from the executable's directory before `main`, which rules out
+// a `resources/` subdirectory as a fallback. Tauri copies neither, so stage
+// the core DLL into `src-tauri/resources` and let tauri.windows.conf.json map
+// it to the install root. beforeBundleCommand runs after cargo has produced
+// it; a feature-less build has no DLL and needs none.
+function stageOnnxRuntime() {
+  const tauriDir = join(root, 'src-tauri');
+  const targetDir = join(tauriDir, 'target');
+  const candidates = [];
+  for (const profile of ['release', 'debug']) {
+    candidates.push(join(targetDir, profile, 'onnxruntime.dll'));
+    if (existsSync(targetDir)) {
+      for (const entry of readdirSync(targetDir, { withFileTypes: true })) {
+        if (entry.isDirectory() && entry.name.includes('-')) {
+          candidates.push(join(targetDir, entry.name, profile, 'onnxruntime.dll'));
+        }
+      }
+    }
+  }
+  const found = candidates.filter((path) => existsSync(path));
+  if (found.length === 0) {
+    console.log(
+      'build:helper — no onnxruntime.dll under target/ (build without the ort features); nothing to stage'
+    );
+    return;
+  }
+  found.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  const source = found[0];
+  const destDir = join(tauriDir, 'resources');
+  mkdirSync(destDir, { recursive: true });
+  const dest = join(destDir, 'onnxruntime.dll');
+  copyFileSync(source, dest);
+  console.log(`build:helper — staged ${source} -> ${dest}`);
+}
+
+if (process.platform === 'win32') {
+  stageOnnxRuntime();
+  process.exit(0);
+}
 
 if (process.platform !== 'darwin') {
   console.log('build:helper — not macOS, skipping sidecar build');
