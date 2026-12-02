@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: NV oOS Design System 1.0.0\n"
+"Project-Id-Version: NV oOS Design System 1.0.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-design-system\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-28T09:10:12+00:00\n"
+"POT-Creation-Date: 2026-12-02T17:50:13+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: nvoos-design-system\n"
@@ -1170,31 +1170,32 @@ msgstr ""
 msgid "Template deleted."
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-admin.php:654
+#: includes/emails/class-nvoos-nds-email-admin.php:652
+#: includes/emails/class-nvoos-nds-email-admin.php:665
 msgid "Invalid template JSON."
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-admin.php:671
+#: includes/emails/class-nvoos-nds-email-admin.php:682
 msgid "Template imported as a draft. Review it before activation."
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-admin.php:688
+#: includes/emails/class-nvoos-nds-email-admin.php:699
 msgid "WooCommerce email rebranding enabled."
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-admin.php:689
+#: includes/emails/class-nvoos-nds-email-admin.php:700
 msgid "WooCommerce email rebranding disabled."
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-admin.php:703
+#: includes/emails/class-nvoos-nds-email-admin.php:714
 msgid "Active template not found."
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-admin.php:752
+#: includes/emails/class-nvoos-nds-email-admin.php:763
 msgid "Delivery mode saved."
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-admin.php:762
+#: includes/emails/class-nvoos-nds-email-admin.php:773
 msgid "Send log cleared."
 msgstr ""
 
@@ -1412,15 +1413,16 @@ msgstr ""
 msgid "Template imported from Paper Store as a draft. Audit and activate it separately."
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-sanitizer.php:43
+#: includes/emails/class-nvoos-nds-email-sanitizer.php:65
 msgid "Email template content must be a string."
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-sanitizer.php:50
+#: includes/emails/class-nvoos-nds-email-sanitizer.php:74
 msgid "Email template content exceeds the 1 MB limit."
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-sanitizer.php:80
+#: includes/emails/class-nvoos-nds-email-sanitizer.php:104
+#: includes/emails/class-nvoos-nds-email-sanitizer.php:112
 msgid "Email template contains active content (scripts, frames, forms or event handlers), which is not allowed."
 msgstr ""
 
@@ -1428,7 +1430,7 @@ msgstr ""
 msgid "Email Template"
 msgstr ""
 
-#: includes/emails/class-nvoos-nds-email-template-cpt.php:189
+#: includes/emails/class-nvoos-nds-email-template-cpt.php:196
 msgid "Could not save the email template."
 msgstr ""
 
@@ -1552,11 +1554,11 @@ msgstr ""
 msgid "Paper Store record ID to import (e.g. \"nds-letterhead\"). Takes precedence over \"json\" when combined with paper_store_collection."
 msgstr ""
 
-#: includes/tools/class-nvoos-nds-tool-import-email-template.php:105
+#: includes/tools/class-nvoos-nds-tool-import-email-template.php:111
 msgid "Invalid template JSON — \"html\" and \"title\" are required (or provide paper_store_collection + paper_store_record_id)."
 msgstr ""
 
-#: includes/tools/class-nvoos-nds-tool-import-email-template.php:132
+#: includes/tools/class-nvoos-nds-tool-import-email-template.php:139
 msgid "Email template imported as a draft. Audit and activate it separately."
 msgstr ""
 

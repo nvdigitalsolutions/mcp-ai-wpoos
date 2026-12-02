@@ -595,7 +595,7 @@ class NV_oOS_Design_System_Plugin {
 		check_admin_referer( 'nvoos_nds_email', 'nvoos_nds_email_nonce' );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
-		$action = isset( $_POST['nds_action'] ) ? sanitize_key( wp_unslash( $_POST['nds_action'] ) ) : '';
+		$action = isset( $_POST['nds_action'] ) && is_scalar( $_POST['nds_action'] ) ? sanitize_key( wp_unslash( (string) $_POST['nds_action'] ) ) : '';
 
 		$admin = new NV_oOS_Design_System_Email_Admin();
 

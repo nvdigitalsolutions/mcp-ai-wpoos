@@ -77,6 +77,26 @@ class Test_Email_Template_CPT extends WP_UnitTestCase {
 	}
 
 	/**
+	 * NUL bytes are stripped before storage.
+	 *
+	 * @return void
+	 */
+	public function test_upsert_strips_nul_bytes_before_storage() {
+		$post_id = NV_oOS_Design_System_Email_Template_CPT::upsert(
+			'nul-test',
+			'NUL test',
+			"<p>Hello\0 world</p>",
+			'custom',
+			'body',
+			array(),
+			'draft'
+		);
+
+		$this->assertIsInt( $post_id );
+		$this->assertStringNotContainsString( "\0", get_post( $post_id )->post_content );
+	}
+
+	/**
 	 * A safe template is stored with the prefixed meta keys.
 	 *
 	 * @return void

@@ -81,6 +81,9 @@ class NV_oOS_Design_System_Brand_Kit {
 		if ( isset( $data['social'] ) ) {
 			$raw = is_array( $data['social'] ) ? $data['social'] : preg_split( '/\r\n|\r|\n/', (string) $data['social'] );
 			foreach ( (array) $raw as $url ) {
+				if ( ! is_scalar( $url ) ) {
+					continue;
+				}
 				$url = esc_url_raw( trim( (string) $url ) );
 				if ( '' !== $url ) {
 					$social[] = $url;
@@ -92,11 +95,11 @@ class NV_oOS_Design_System_Brand_Kit {
 			'name'          => sanitize_text_field( isset( $data['name'] ) ? $data['name'] : '' ),
 			'tagline'       => sanitize_text_field( isset( $data['tagline'] ) ? $data['tagline'] : '' ),
 			'sub_brand'     => sanitize_text_field( isset( $data['sub_brand'] ) ? $data['sub_brand'] : '' ),
-			'logo_url'      => esc_url_raw( isset( $data['logo_url'] ) ? $data['logo_url'] : '' ),
-			'logo_dark_url' => esc_url_raw( isset( $data['logo_dark_url'] ) ? $data['logo_dark_url'] : '' ),
-			'icon_url'      => esc_url_raw( isset( $data['icon_url'] ) ? $data['icon_url'] : '' ),
-			'favicon_url'   => esc_url_raw( isset( $data['favicon_url'] ) ? $data['favicon_url'] : '' ),
-			'contact_email' => sanitize_email( isset( $data['contact_email'] ) ? $data['contact_email'] : '' ),
+			'logo_url'      => isset( $data['logo_url'] ) && is_scalar( $data['logo_url'] ) ? esc_url_raw( (string) $data['logo_url'] ) : '',
+			'logo_dark_url' => isset( $data['logo_dark_url'] ) && is_scalar( $data['logo_dark_url'] ) ? esc_url_raw( (string) $data['logo_dark_url'] ) : '',
+			'icon_url'      => isset( $data['icon_url'] ) && is_scalar( $data['icon_url'] ) ? esc_url_raw( (string) $data['icon_url'] ) : '',
+			'favicon_url'   => isset( $data['favicon_url'] ) && is_scalar( $data['favicon_url'] ) ? esc_url_raw( (string) $data['favicon_url'] ) : '',
+			'contact_email' => isset( $data['contact_email'] ) && is_scalar( $data['contact_email'] ) ? sanitize_email( (string) $data['contact_email'] ) : '',
 			'voice'         => sanitize_textarea_field( isset( $data['voice'] ) ? $data['voice'] : '' ),
 			'social'        => array_values( array_unique( $social ) ),
 		);

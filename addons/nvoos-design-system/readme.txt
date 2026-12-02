@@ -1,11 +1,11 @@
 === NV oOS Design System ===
-Contributors: nvdigitalsolutions
+Contributors: vsamtani
 Donate link: https://nvdigitalsolutions.com/wpoos
 Tags: design tokens, brand kit, theme.json, accessibility, email templates
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -119,6 +119,12 @@ Options, token metadata, the brand kit, the send log and email template posts ar
 
 == Changelog ==
 
+= 1.0.2 =
+* WordPress.org review fixes.
+* WooCommerce email rebrand no longer removes WooCommerce's header and footer when the rebrand toggle is off or vetoed for a single email; the integration leaves WooCommerce's handlers in place and delegates back to them per email.
+* Imported email templates are normalised (invalid UTF-8 and NUL bytes removed) and validated after HTML-entity decoding, so entity-encoded `javascript:`, `vbscript:` and `data:` URLs are rejected.
+* JSON imports bound the payload size, check `json_last_error()`, and type-check every field before sanitising and storing it.
+
 = 1.0.1 =
 * First WordPress.org release.
 * DTCG 2025.10 codec: spec-shaped colour, dimension, font-weight, number, duration and shadow values; aliases, `$root`, `$extends`, `$deprecated` and `$extensions`.
@@ -138,6 +144,9 @@ Options, token metadata, the brand kit, the send log and email template posts ar
 * Multisite-aware uninstall.
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+1.0.2 is a WordPress.org review-fix release: WooCommerce emails keep their normal header and footer when rebranding is off or vetoed, and imported email templates reject entity-encoded script URLs. No configuration changes are required.
 
 = 1.0.1 =
 1.0.1 removes the legacy `--cds-*` variables and PHP class aliases; migrate custom CSS to `--nds-*`. Public hooks use the `nvoos_nds_` prefix, and email templates move to the prefixed `nvoos_nds_email` post type automatically. The email wrapper is off until you choose a template and delivery mode.

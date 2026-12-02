@@ -95,7 +95,7 @@ class NV_oOS_Design_System_Admin_Page {
 		$this->maybe_handle_post();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tab selection is a read-only UI state.
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'tokens';
+		$tab = isset( $_GET['tab'] ) && is_scalar( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'tokens';
 		if ( ! in_array( $tab, array( 'tokens', 'emails', 'brand' ), true ) ) {
 			$tab = 'tokens';
 		}
