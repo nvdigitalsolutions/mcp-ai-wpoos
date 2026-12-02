@@ -150,6 +150,10 @@ if ( ! class_exists( 'WP_MCP_AI_Job_Queue_Manager' ) ) {
 	exit( 1 );
 }
 
+if ( ! class_exists( 'WP_MCP_AI_Queue_Message' ) ) {
+	require_once $plugin_dir . '/includes/class-wp-mcp-ai-queue-message.php';
+}
+
 // ─── Set memory limit ─────────────────────────────────────────────────
 ini_set( 'memory_limit', $memory_limit );
 
@@ -356,20 +360,29 @@ function process_rabbitmq_queue( &$should_exit, $batch_size = 5 ) {
 
 			$queue->consume(
 				function ( AMQPEnvelope $envelope, AMQPQueue $amqp_queue ) use ( &$processed, &$should_exit, $registry, $client ) {
-					$message = json_decode( $envelope->getBody(), true );
+					$message    = json_decode( $envelope->getBody(), true );
+					$normalized = WP_MCP_AI_Queue_Message::normalize( is_array( $message ) ? $message : array() );
 
-					if ( ! $message || ! isset( $message['tool_name'] ) ) {
-							fwrite( STDERR, "Invalid message received, discarding.\n" );
-							$amqp_queue->ack( $envelope->getDeliveryTag() );
+					if ( 'tool' !== $normalized['type'] ) {
+						if ( ! process_non_tool_message( $normalized, $client ) ) {
+							$amqp_queue->nack( $envelope->getDeliveryTag(), AMQP_NOPARAM );
 							return;
+						}
+
+						$amqp_queue->ack( $envelope->getDeliveryTag() );
+						++$processed;
+
+						if ( $should_exit ) {
+							$amqp_queue->cancelConsumer();
+						}
+
+						return;
 					}
 
-					$job_id    = isset( $message['job_id'] ) ? $message['job_id'] : 'unknown';
-					$tool_name = $message['tool_name'];
-					$arguments = isset( $message['arguments'] ) && is_array( $message['arguments'] )
-					? $message['arguments'] : array();
-					$context   = isset( $message['context'] ) && is_array( $message['context'] )
-					? $message['context'] : array();
+					$job_id    = '' !== $normalized['job_id'] ? $normalized['job_id'] : 'unknown';
+					$tool_name = $normalized['tool_name'];
+					$arguments = $normalized['arguments'];
+					$context   = $normalized['context'];
 
 					fwrite(
 						STDOUT,
@@ -449,20 +462,23 @@ function process_rabbitmq_queue( &$should_exit, $batch_size = 5 ) {
 					break;
 				}
 
-				$message = json_decode( $envelope->getBody(), true );
+				$message    = json_decode( $envelope->getBody(), true );
+				$normalized = WP_MCP_AI_Queue_Message::normalize( is_array( $message ) ? $message : array() );
 
-				if ( ! $message || ! isset( $message['tool_name'] ) ) {
-					fwrite( STDERR, "Invalid message received, discarding.\n" );
-					$queue->ack( $envelope->getDeliveryTag() );
+				if ( 'tool' !== $normalized['type'] ) {
+					if ( ! process_non_tool_message( $normalized, $client ) ) {
+						$queue->nack( $envelope->getDeliveryTag(), AMQP_NOPARAM );
+					} else {
+						$queue->ack( $envelope->getDeliveryTag() );
+						++$processed;
+					}
 					continue;
 				}
 
-				$job_id    = isset( $message['job_id'] ) ? $message['job_id'] : 'unknown';
-				$tool_name = $message['tool_name'];
-				$arguments = isset( $message['arguments'] ) && is_array( $message['arguments'] )
-					? $message['arguments'] : array();
-				$context   = isset( $message['context'] ) && is_array( $message['context'] )
-					? $message['context'] : array();
+				$job_id    = '' !== $normalized['job_id'] ? $normalized['job_id'] : 'unknown';
+				$tool_name = $normalized['tool_name'];
+				$arguments = $normalized['arguments'];
+				$context   = $normalized['context'];
 
 				fwrite(
 					STDOUT,
@@ -518,6 +534,73 @@ function process_rabbitmq_queue( &$should_exit, $batch_size = 5 ) {
 	$client->disconnect();
 
 	return array( 'processed' => $processed );
+}
+
+/**
+ * Process a non-tool queue message.
+ *
+ * Handles ML training jobs and generic queue-client handlers. Invalid messages
+ * are acknowledged and discarded rather than poisoning the dead-letter queue.
+ *
+ * @param array                          $normalized Normalised message.
+ * @param WP_MCP_AI_RabbitMQ_Client|null $client     RabbitMQ client.
+ * @return bool True to acknowledge, false to nack (dead-letter).
+ */
+function process_non_tool_message( array $normalized, $client ) {
+	try {
+		if ( 'invalid' === $normalized['type'] ) {
+			fwrite( STDERR, "Invalid queue message received, discarding.\n" );
+			return true;
+		}
+
+		if ( 'ml_train' === $normalized['type'] ) {
+			if ( ! class_exists( 'WP_MCP_AI_ML_Service' ) ) {
+				fwrite( STDERR, "ML service is not loaded; refusing training job.\n" );
+				return false;
+			}
+
+			$service = new WP_MCP_AI_ML_Service();
+			$core    = $service->core();
+			if ( ! $core instanceof \Nvoos\Core\Application\Ml\MlService ) {
+				fwrite( STDERR, "ML core service is unavailable; refusing training job.\n" );
+				return false;
+			}
+
+			$request = \Nvoos\Core\Domain\Ml\ValueObject\TrainingRequest::fromArray( $normalized['request'] );
+			$result  = $core->train( $request );
+
+			if ( $client instanceof WP_MCP_AI_RabbitMQ_Client ) {
+				$client->store_job_result(
+					$normalized['job_id'],
+					array(
+						'model_id' => $result->model->id(),
+						'metrics'  => $result->metrics,
+						'warnings' => $result->warnings,
+					),
+					'success'
+				);
+			}
+
+			fwrite(
+				STDOUT,
+				sprintf( "[%s] Trained model %s for job %s.\n", gmdate( 'Y-m-d H:i:s' ), $result->model->id(), $normalized['job_id'] )
+			);
+
+			return true;
+		}
+
+		if ( 'handler' === $normalized['type'] ) {
+			do_action( $normalized['handler'], $normalized['payload'], $normalized['job_id'] );
+
+			return true;
+		}
+	} catch ( Throwable $e ) {
+		fwrite( STDERR, sprintf( "Queue message failed: %s\n", $e->getMessage() ) );
+
+		return false;
+	}
+
+	return true;
 }
 
 /**
