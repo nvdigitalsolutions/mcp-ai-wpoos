@@ -113,7 +113,7 @@ final class ModelArtifact
         return $this->seed;
     }
 
-    public function feature_spec(): FeatureSpec
+    public function featureSpec(): FeatureSpec
     {
         return $this->feature_spec;
     }
@@ -124,7 +124,7 @@ final class ModelArtifact
         return $this->metrics;
     }
 
-    public function schema_version(): int
+    public function schemaVersion(): int
     {
         return $this->schema_version;
     }
@@ -135,12 +135,12 @@ final class ModelArtifact
         return $this->payload;
     }
 
-    public function created_at(): string
+    public function createdAt(): string
     {
         return $this->created_at;
     }
 
-    public function with_id(string $id): self
+    public function withId(string $id): self
     {
         return new self(
             $id,
@@ -157,7 +157,7 @@ final class ModelArtifact
     }
 
     /** @return array<string,mixed> */
-    public function to_array(): array
+    public function toArray(): array
     {
         return array(
             'id'             => $this->id,
@@ -165,7 +165,7 @@ final class ModelArtifact
             'version'        => $this->version,
             'params'         => $this->params,
             'seed'           => $this->seed,
-            'feature_spec'   => $this->feature_spec->to_array(),
+            'feature_spec'   => $this->feature_spec->toArray(),
             'metrics'        => $this->metrics,
             'schema_version' => $this->schema_version,
             'payload'        => $this->payload,
@@ -178,10 +178,10 @@ final class ModelArtifact
      *
      * @return self
      */
-    public static function from_array(array $data): self
+    public static function fromArray(array $data): self
     {
         $feature_spec = isset($data['feature_spec']) && is_array($data['feature_spec'])
-            ? FeatureSpec::from_array($data['feature_spec'])
+            ? FeatureSpec::fromArray($data['feature_spec'])
             : new FeatureSpec(array('value'));
 
         $params = isset($data['params']) && is_array($data['params']) ? $data['params'] : array();

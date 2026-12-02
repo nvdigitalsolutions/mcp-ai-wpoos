@@ -31,12 +31,12 @@ interface ClustererInterface extends EstimatorInterface
      *
      * @return list<array<string,float>>
      */
-    public function get_centroids(): array;
+    public function getCentroids(): array;
 
     /**
      * Within-cluster sum of squares for the fitted solution.
      *
      * @return float
      */
-    public function get_inertia(): float;
+    public function getInertia(): float;
 }

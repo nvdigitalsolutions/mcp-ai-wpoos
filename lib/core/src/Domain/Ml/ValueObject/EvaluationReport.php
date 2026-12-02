@@ -92,7 +92,7 @@ final class EvaluationReport
     }
 
     /** @return array<string,mixed> */
-    public function to_array(): array
+    public function toArray(): array
     {
         return array(
             'algorithm' => $this->algorithm,

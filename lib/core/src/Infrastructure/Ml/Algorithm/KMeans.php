@@ -90,16 +90,16 @@ final class KMeans implements ClustererInterface
         for ($restart = 0; $restart < $this->n_init; ++$restart) {
             $random = new SeededRandom($this->seed !== null ? $this->seed + $restart : null);
             $centroids = 'kmeans++' === $this->init
-                ? $this->seed_kmeans_plus_plus($points, $random)
-                : $this->seed_random($points, $random);
+                ? $this->seedKmeansPlusPlus($points, $random)
+                : $this->seedRandom($points, $random);
 
             $assignments = array();
             $iterations  = 0;
 
             while ($iterations < $this->max_iter) {
                 $new_assignments = $this->assign($points, $centroids);
-                $shift           = $this->centroid_shift($centroids, $points, $new_assignments);
-                $centroids       = $this->recompute_centroids($points, $new_assignments);
+                $shift           = $this->centroidShift($centroids, $points, $new_assignments);
+                $centroids       = $this->recomputeCentroids($points, $new_assignments);
                 $assignments     = $new_assignments;
                 ++$iterations;
 
@@ -139,7 +139,7 @@ final class KMeans implements ClustererInterface
     }
 
     /** @return array<string,mixed> */
-    public function get_params(): array
+    public function getParams(): array
     {
         return array(
             'k'         => $this->k,
@@ -151,7 +151,7 @@ final class KMeans implements ClustererInterface
         );
     }
 
-    public function set_params(array $params): self
+    public function setParams(array $params): self
     {
         if (array_key_exists('k', $params)) {
             $this->k = (int) $params['k'];
@@ -179,24 +179,24 @@ final class KMeans implements ClustererInterface
         return $this;
     }
 
-    public function is_fitted(): bool
+    public function isFitted(): bool
     {
         return $this->fitted;
     }
 
     /** @return list<array<string,float>> */
-    public function get_centroids(): array
+    public function getCentroids(): array
     {
         return $this->centroids;
     }
 
     /** @return list<int> */
-    public function get_assignments(): array
+    public function getAssignments(): array
     {
         return $this->assignments;
     }
 
-    public function get_inertia(): float
+    public function getInertia(): float
     {
         return $this->inertia;
     }
@@ -209,7 +209,7 @@ final class KMeans implements ClustererInterface
             'assignments'   => $this->assignments,
             'inertia'       => $this->inertia,
             'feature_names' => $this->feature_names,
-            'params'        => $this->get_params(),
+            'params'        => $this->getParams(),
         );
     }
 
@@ -278,9 +278,9 @@ final class KMeans implements ClustererInterface
      *
      * @return list<array<string,float>>
      */
-    private function seed_random(array $points, SeededRandom $random): array
+    private function seedRandom(array $points, SeededRandom $random): array
     {
-        $indices   = $random->sample_indices(count($points), $this->k);
+        $indices   = $random->sampleIndices(count($points), $this->k);
         $centroids = array();
         foreach ($indices as $index) {
             $centroids[] = $points[$index];
@@ -294,7 +294,7 @@ final class KMeans implements ClustererInterface
      *
      * @return list<array<string,float>>
      */
-    private function seed_kmeans_plus_plus(array $points, SeededRandom $random): array
+    private function seedKmeansPlusPlus(array $points, SeededRandom $random): array
     {
         $centroids   = array();
         $centroids[] = $points[$random->int(0, count($points) - 1)];
@@ -306,7 +306,7 @@ final class KMeans implements ClustererInterface
             foreach ($points as $point) {
                 $nearest = INF;
                 foreach ($centroids as $centroid) {
-                    $distance = Distance::squared_euclidean($point, $centroid);
+                    $distance = Distance::squaredEuclidean($point, $centroid);
                     if ($distance < $nearest) {
                         $nearest = $distance;
                     }
@@ -320,7 +320,7 @@ final class KMeans implements ClustererInterface
                 continue;
             }
 
-            $target   = $random->next_float() * $total;
+            $target   = $random->nextFloat() * $total;
             $running  = 0.0;
             $selected = count($points) - 1;
             foreach ($distances as $index => $distance) {
@@ -350,7 +350,7 @@ final class KMeans implements ClustererInterface
             $nearest = 0;
             $minimum = INF;
             foreach ($centroids as $index => $centroid) {
-                $distance = Distance::squared_euclidean($point, $centroid);
+                $distance = Distance::squaredEuclidean($point, $centroid);
                 if ($distance < $minimum) {
                     $minimum = $distance;
                     $nearest = $index;
@@ -368,7 +368,7 @@ final class KMeans implements ClustererInterface
      *
      * @return list<array<string,float>>
      */
-    private function recompute_centroids(array $points, array $assignments): array
+    private function recomputeCentroids(array $points, array $assignments): array
     {
         $sums   = array();
         $counts = array();
@@ -389,7 +389,7 @@ final class KMeans implements ClustererInterface
         $centroids = array();
         for ($cluster = 0; $cluster < $this->k; ++$cluster) {
             if (! isset($sums[$cluster]) || 0 === $counts[$cluster]) {
-                $centroids[] = $this->farthest_point($points, $assignments, $centroids);
+                $centroids[] = $this->farthestPoint($points, $assignments, $centroids);
                 continue;
             }
 
@@ -410,7 +410,7 @@ final class KMeans implements ClustererInterface
      *
      * @return array<string,float>
      */
-    private function farthest_point(array $points, array $assignments, array $centroids): array
+    private function farthestPoint(array $points, array $assignments, array $centroids): array
     {
         $farthest_index = 0;
         $farthest       = -1.0;
@@ -418,7 +418,7 @@ final class KMeans implements ClustererInterface
         foreach ($points as $index => $point) {
             $cluster = $assignments[$index] ?? 0;
             $anchor  = $centroids[$cluster] ?? $point;
-            $distance = Distance::squared_euclidean($point, $anchor);
+            $distance = Distance::squaredEuclidean($point, $anchor);
             if ($distance > $farthest) {
                 $farthest       = $distance;
                 $farthest_index = $index;
@@ -439,7 +439,7 @@ final class KMeans implements ClustererInterface
         foreach ($points as $index => $point) {
             $cluster = $assignments[$index];
             if (isset($centroids[$cluster])) {
-                $sum += Distance::squared_euclidean($point, $centroids[$cluster]);
+                $sum += Distance::squaredEuclidean($point, $centroids[$cluster]);
             }
         }
 
@@ -451,9 +451,9 @@ final class KMeans implements ClustererInterface
      * @param list<array<string,float>> $points      Points.
      * @param list<int>                 $assignments Assignments.
      */
-    private function centroid_shift(array $centroids, array $points, array $assignments): float
+    private function centroidShift(array $centroids, array $points, array $assignments): float
     {
-        $updated = $this->recompute_centroids($points, $assignments);
+        $updated = $this->recomputeCentroids($points, $assignments);
         $shift   = 0.0;
 
         foreach ($updated as $index => $centroid) {

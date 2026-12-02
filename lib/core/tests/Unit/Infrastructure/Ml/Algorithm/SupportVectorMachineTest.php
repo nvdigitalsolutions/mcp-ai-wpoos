@@ -39,7 +39,7 @@ final class SupportVectorMachineTest extends TestCase
         $model->fit($samples, $labels);
 
         $this->assertGreaterThanOrEqual(0.9, $model->score($samples, $labels));
-        $this->assertGreaterThan(0, $model->support_vector_count());
+        $this->assertGreaterThan(0, $model->supportVectorCount());
     }
 
     public function test_export_import_round_trip(): void

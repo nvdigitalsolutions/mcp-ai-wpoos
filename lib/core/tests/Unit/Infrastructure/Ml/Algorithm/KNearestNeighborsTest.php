@@ -45,7 +45,7 @@ final class KNearestNeighborsTest extends TestCase
         $model = new KNearestNeighbors(array('k' => 3));
         $model->fit($samples, $labels);
 
-        $probabilities = $model->predict_proba(array(array('x' => 5.0)));
+        $probabilities = $model->predictProba(array(array('x' => 5.0)));
         $this->assertEqualsWithDelta(1.0, array_sum($probabilities[0]), 1.0e-9);
     }
 

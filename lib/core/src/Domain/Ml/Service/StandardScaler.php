@@ -91,14 +91,14 @@ final class StandardScaler implements TransformerInterface
         return $result;
     }
 
-    public function fit_transform(array $samples): array
+    public function fitTransform(array $samples): array
     {
         $this->fit($samples);
 
         return $this->transform($samples);
     }
 
-    public function is_fitted(): bool
+    public function isFitted(): bool
     {
         return $this->fitted;
     }

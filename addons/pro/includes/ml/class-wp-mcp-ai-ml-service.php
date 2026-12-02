@@ -86,7 +86,7 @@ class WP_MCP_AI_ML_Service {
 		}
 
 		$algorithm = sanitize_key( (string) $algorithm );
-		if ( ! EstimatorFactory::is_supported( $algorithm ) ) {
+		if ( ! EstimatorFactory::isSupported( $algorithm ) ) {
 			return new WP_Error( 'wp_mcp_ai_ml_unknown_algorithm', __( 'Unsupported ML algorithm.', 'mcp-ai-wpoos-pro' ) );
 		}
 
@@ -128,7 +128,7 @@ class WP_MCP_AI_ML_Service {
 			}
 
 			if ( $estimator instanceof ClustererInterface ) {
-				$metrics['inertia']    = $estimator->get_inertia();
+				$metrics['inertia']    = $estimator->getInertia();
 				$metrics['silhouette'] = ClusteringMetrics::silhouette( $samples, $estimator->predict( $samples ) );
 			}
 
@@ -186,7 +186,7 @@ class WP_MCP_AI_ML_Service {
 			return $artifact;
 		}
 
-		$clean = $this->numeric_rows( $rows, $artifact->feature_spec()->names() );
+		$clean = $this->numeric_rows( $rows, $artifact->featureSpec()->names() );
 		if ( is_wp_error( $clean ) ) {
 			return $clean;
 		}
@@ -194,7 +194,7 @@ class WP_MCP_AI_ML_Service {
 		try {
 			$estimator     = EstimatorFactory::import( $artifact->algorithm(), $artifact->payload() );
 			$predictions   = $estimator->predict( $clean );
-			$probabilities = $estimator instanceof ClassifierInterface ? $estimator->predict_proba( $clean ) : array();
+			$probabilities = $estimator instanceof ClassifierInterface ? $estimator->predictProba( $clean ) : array();
 
 			return array(
 				'success'       => true,
@@ -226,7 +226,7 @@ class WP_MCP_AI_ML_Service {
 			return $artifact;
 		}
 
-		$extracted = $this->extract( $rows, (string) $label_key, $artifact->feature_spec()->names() );
+		$extracted = $this->extract( $rows, (string) $label_key, $artifact->featureSpec()->names() );
 		if ( is_wp_error( $extracted ) ) {
 			return $extracted;
 		}
@@ -276,7 +276,7 @@ class WP_MCP_AI_ML_Service {
 				'id'         => $artifact->id(),
 				'algorithm'  => $artifact->algorithm(),
 				'version'    => $artifact->version(),
-				'created_at' => $artifact->created_at(),
+				'created_at' => $artifact->createdAt(),
 				'seed'       => $artifact->seed(),
 				'metrics'    => $artifact->metrics(),
 			);
@@ -451,18 +451,18 @@ class WP_MCP_AI_ML_Service {
 				$metrics['recall']    = ClassificationMetrics::recall( $labels, $predictions, $positive );
 				$metrics['f1']        = ClassificationMetrics::f1( $labels, $predictions, $positive );
 
-				$confusion     = ClassificationMetrics::confusion_matrix( $labels, $predictions, $positive );
+				$confusion     = ClassificationMetrics::confusionMatrix( $labels, $predictions, $positive );
 				$metrics['tp'] = $confusion['tp'];
 				$metrics['fp'] = $confusion['fp'];
 				$metrics['tn'] = $confusion['tn'];
 				$metrics['fn'] = $confusion['fn'];
 
-				$probabilities   = $estimator->predict_proba( $samples );
+				$probabilities   = $estimator->predictProba( $samples );
 				$positive_scores = array();
 				foreach ( $probabilities as $row ) {
 					$positive_scores[] = $row[ (string) $positive ] ?? 0.0;
 				}
-				$metrics['roc_auc'] = ClassificationMetrics::roc_auc( $labels, $positive_scores, $positive );
+				$metrics['roc_auc'] = ClassificationMetrics::rocAuc( $labels, $positive_scores, $positive );
 			}
 
 			return $metrics;
@@ -478,7 +478,7 @@ class WP_MCP_AI_ML_Service {
 		}
 
 		if ( $estimator instanceof ClustererInterface ) {
-			$metrics['inertia'] = $estimator->get_inertia();
+			$metrics['inertia'] = $estimator->getInertia();
 		}
 
 		return $metrics;

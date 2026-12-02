@@ -42,7 +42,7 @@ final class SeededRandom
         $this->state = $normalised;
     }
 
-    public function next_float(): float
+    public function nextFloat(): float
     {
         $this->state = (int) (($this->state * 1103515245 + 12345) % self::MODULUS);
 
@@ -61,7 +61,7 @@ final class SeededRandom
 
         $span = $max - $min + 1;
 
-        return $min + (int) floor($this->next_float() * $span);
+        return $min + (int) floor($this->nextFloat() * $span);
     }
 
     /**
@@ -89,7 +89,7 @@ final class SeededRandom
     /**
      * @return list<int>
      */
-    public function sample_indices(int $population, int $sample): array
+    public function sampleIndices(int $population, int $sample): array
     {
         if ($population < 1 || $sample < 1 || $sample > $population) {
             throw new InvalidArgumentException('Sample size must be between 1 and the population size.');

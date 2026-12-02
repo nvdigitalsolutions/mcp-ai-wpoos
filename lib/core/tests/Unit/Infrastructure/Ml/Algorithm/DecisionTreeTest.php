@@ -37,7 +37,7 @@ final class DecisionTreeTest extends TestCase
         $model->fit($samples, $labels);
 
         $this->assertEqualsWithDelta(1.0, $model->score($samples, $labels), 1.0e-9);
-        $this->assertGreaterThan(0.0, $model->feature_importances()['x']);
+        $this->assertGreaterThan(0.0, $model->featureImportances()['x']);
     }
 
     public function test_probabilities_sum_to_one(): void
@@ -46,7 +46,7 @@ final class DecisionTreeTest extends TestCase
         $model = new DecisionTree(array('max_depth' => 3));
         $model->fit($samples, $labels);
 
-        $probabilities = $model->predict_proba(array(array('x' => 5.0)));
+        $probabilities = $model->predictProba(array(array('x' => 5.0)));
         $this->assertEqualsWithDelta(1.0, array_sum($probabilities[0]), 1.0e-9);
     }
 

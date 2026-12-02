@@ -37,7 +37,7 @@ final class RandomForestTest extends TestCase
         $model->fit($samples, $labels);
 
         $this->assertGreaterThanOrEqual(0.9, $model->score($samples, $labels));
-        $this->assertNotNull($model->oob_score());
+        $this->assertNotNull($model->oobScore());
     }
 
     public function test_same_seed_is_deterministic(): void

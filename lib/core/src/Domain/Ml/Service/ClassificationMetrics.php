@@ -46,7 +46,7 @@ final class ClassificationMetrics
      *
      * @return array{tp:int,fp:int,tn:int,fn:int}
      */
-    public static function confusion_matrix(array $actual, array $predicted, $positive = 1): array
+    public static function confusionMatrix(array $actual, array $predicted, $positive = 1): array
     {
         self::validate($actual, $predicted);
 
@@ -76,7 +76,7 @@ final class ClassificationMetrics
      */
     public static function precision(array $actual, array $predicted, $positive = 1): float
     {
-        $matrix = self::confusion_matrix($actual, $predicted, $positive);
+        $matrix = self::confusionMatrix($actual, $predicted, $positive);
         $denominator = $matrix['tp'] + $matrix['fp'];
 
         return $denominator > 0 ? $matrix['tp'] / $denominator : 0.0;
@@ -89,7 +89,7 @@ final class ClassificationMetrics
      */
     public static function recall(array $actual, array $predicted, $positive = 1): float
     {
-        $matrix = self::confusion_matrix($actual, $predicted, $positive);
+        $matrix = self::confusionMatrix($actual, $predicted, $positive);
         $denominator = $matrix['tp'] + $matrix['fn'];
 
         return $denominator > 0 ? $matrix['tp'] / $denominator : 0.0;
@@ -116,7 +116,7 @@ final class ClassificationMetrics
      * @param list<float|int>        $scores   Positive-class scores.
      * @param int|float|string       $positive Positive label.
      */
-    public static function roc_auc(array $actual, array $scores, $positive = 1): ?float
+    public static function rocAuc(array $actual, array $scores, $positive = 1): ?float
     {
         if (count($actual) !== count($scores) || $actual === array()) {
             throw new InvalidArgumentException('Actual labels and scores must be non-empty and equal length.');
@@ -157,7 +157,7 @@ final class ClassificationMetrics
      * @param list<float|int>        $probabilities Positive-class probabilities.
      * @param int|float|string       $positive      Positive label.
      */
-    public static function log_loss(array $actual, array $probabilities, $positive = 1): float
+    public static function logLoss(array $actual, array $probabilities, $positive = 1): float
     {
         if (count($actual) !== count($probabilities) || $actual === array()) {
             throw new InvalidArgumentException('Actual labels and probabilities must be non-empty and equal length.');

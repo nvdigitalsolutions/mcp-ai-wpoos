@@ -25,7 +25,7 @@ final class ModelSchemaException extends RuntimeException
 
     private string $error_code;
 
-    public static function with_code(string $code, string $message): self
+    public static function withCode(string $code, string $message): self
     {
         $exception             = new self($message);
         $exception->error_code = $code;
@@ -33,7 +33,7 @@ final class ModelSchemaException extends RuntimeException
         return $exception;
     }
 
-    public function error_code(): string
+    public function errorCode(): string
     {
         return isset($this->error_code) ? $this->error_code : self::MALFORMED_PAYLOAD;
     }

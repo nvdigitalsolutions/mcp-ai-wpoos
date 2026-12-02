@@ -42,7 +42,7 @@ final class Pipeline implements EstimatorInterface
     {
         $transformed = $samples;
         foreach ($this->transformers as $transformer) {
-            $transformed = $transformer->fit_transform($transformed);
+            $transformed = $transformer->fitTransform($transformed);
         }
 
         if ($this->estimator !== null) {
@@ -73,21 +73,21 @@ final class Pipeline implements EstimatorInterface
     }
 
     /** @return array<string,mixed> */
-    public function get_params(): array
+    public function getParams(): array
     {
-        return $this->estimator !== null ? $this->estimator->get_params() : array();
+        return $this->estimator !== null ? $this->estimator->getParams() : array();
     }
 
-    public function set_params(array $params): self
+    public function setParams(array $params): self
     {
         if ($this->estimator !== null) {
-            $this->estimator->set_params($params);
+            $this->estimator->setParams($params);
         }
 
         return $this;
     }
 
-    public function is_fitted(): bool
+    public function isFitted(): bool
     {
         return $this->fitted;
     }

@@ -84,10 +84,10 @@ final class DecisionTree implements ClassifierInterface
             }
         }
 
-        $rows     = $this->numeric_rows($samples);
+        $rows     = $this->numericRows($samples);
         $strings  = array_map('strval', $labels);
         $this->importances = array_fill_keys($this->feature_names, 0.0);
-        $this->tree        = $this->build_node($rows, $strings, 0);
+        $this->tree        = $this->buildNode($rows, $strings, 0);
 
         $total = array_sum($this->importances);
         if ($total > 0.0) {
@@ -103,7 +103,7 @@ final class DecisionTree implements ClassifierInterface
 
     public function predict(array $samples): array
     {
-        $probabilities = $this->predict_proba($samples);
+        $probabilities = $this->predictProba($samples);
         $predictions   = array();
 
         foreach ($probabilities as $row) {
@@ -115,13 +115,13 @@ final class DecisionTree implements ClassifierInterface
                     $best_label = $label;
                 }
             }
-            $predictions[] = $this->cast_label((string) $best_label);
+            $predictions[] = $this->castLabel((string) $best_label);
         }
 
         return $predictions;
     }
 
-    public function predict_proba(array $samples): array
+    public function predictProba(array $samples): array
     {
         if (! $this->fitted) {
             throw new EstimatorNotFittedException('DecisionTree has not been fitted.');
@@ -129,7 +129,7 @@ final class DecisionTree implements ClassifierInterface
 
         $result = array();
         foreach ($samples as $sample) {
-            $row  = $this->numeric_row($sample);
+            $row  = $this->numericRow($sample);
             $node = $this->tree;
 
             while (true) {
@@ -152,7 +152,7 @@ final class DecisionTree implements ClassifierInterface
     }
 
     /** @return array<string,mixed> */
-    public function get_params(): array
+    public function getParams(): array
     {
         return array(
             'criterion'         => $this->criterion,
@@ -164,7 +164,7 @@ final class DecisionTree implements ClassifierInterface
         );
     }
 
-    public function set_params(array $params): self
+    public function setParams(array $params): self
     {
         if (array_key_exists('criterion', $params)) {
             $criterion = (string) $params['criterion'];
@@ -192,13 +192,13 @@ final class DecisionTree implements ClassifierInterface
         return $this;
     }
 
-    public function is_fitted(): bool
+    public function isFitted(): bool
     {
         return $this->fitted;
     }
 
     /** @return array<string,float> */
-    public function feature_importances(): array
+    public function featureImportances(): array
     {
         return $this->importances;
     }
@@ -211,7 +211,7 @@ final class DecisionTree implements ClassifierInterface
             'feature_names'  => $this->feature_names,
             'classes'        => $this->classes,
             'importances'    => $this->importances,
-            'params'         => $this->get_params(),
+            'params'         => $this->getParams(),
         );
     }
 
@@ -247,16 +247,16 @@ final class DecisionTree implements ClassifierInterface
      *
      * @return array<string,mixed>
      */
-    private function build_node(array $rows, array $labels, int $depth): array
+    private function buildNode(array $rows, array $labels, int $depth): array
     {
         $count = count($rows);
         $leaf  = $this->leaf($labels);
 
-        if ($count < $this->min_samples_split || $depth >= $this->max_depth || count($this->class_counts($labels)) === 1) {
+        if ($count < $this->min_samples_split || $depth >= $this->max_depth || count($this->classCounts($labels)) === 1) {
             return $leaf;
         }
 
-        $features = $this->candidate_features();
+        $features = $this->candidateFeatures();
         $parent   = $this->impurity($labels);
         $best     = null;
         $best_gain = 0.0;
@@ -319,8 +319,8 @@ final class DecisionTree implements ClassifierInterface
             'leaf'      => false,
             'feature'   => $best['feature'],
             'threshold' => $best['threshold'],
-            'left'      => $this->build_node($best['left_rows'], $best['left_labels'], $depth + 1),
-            'right'     => $this->build_node($best['right_rows'], $best['right_labels'], $depth + 1),
+            'left'      => $this->buildNode($best['left_rows'], $best['left_labels'], $depth + 1),
+            'right'     => $this->buildNode($best['right_rows'], $best['right_labels'], $depth + 1),
         );
     }
 
@@ -331,7 +331,7 @@ final class DecisionTree implements ClassifierInterface
      */
     private function leaf(array $labels): array
     {
-        $counts = $this->class_counts($labels);
+        $counts = $this->classCounts($labels);
         $total  = max(1, count($labels));
         $distribution = array();
         foreach ($counts as $label => $count) {
@@ -353,7 +353,7 @@ final class DecisionTree implements ClassifierInterface
      *
      * @return array<string,int>
      */
-    private function class_counts(array $labels): array
+    private function classCounts(array $labels): array
     {
         $counts = array();
         foreach ($labels as $label) {
@@ -368,7 +368,7 @@ final class DecisionTree implements ClassifierInterface
      */
     private function impurity(array $labels): float
     {
-        $counts = $this->class_counts($labels);
+        $counts = $this->classCounts($labels);
         $total  = max(1, count($labels));
         $score  = 0.0;
 
@@ -383,7 +383,7 @@ final class DecisionTree implements ClassifierInterface
     }
 
     /** @return list<string> */
-    private function candidate_features(): array
+    private function candidateFeatures(): array
     {
         $features = $this->feature_names;
         $count    = count($features);
@@ -417,11 +417,11 @@ final class DecisionTree implements ClassifierInterface
      *
      * @return list<array<string,float>>
      */
-    private function numeric_rows(array $samples): array
+    private function numericRows(array $samples): array
     {
         $rows = array();
         foreach ($samples as $sample) {
-            $rows[] = $this->numeric_row($sample);
+            $rows[] = $this->numericRow($sample);
         }
 
         return $rows;
@@ -432,7 +432,7 @@ final class DecisionTree implements ClassifierInterface
      *
      * @return array<string,float>
      */
-    private function numeric_row(array $sample): array
+    private function numericRow(array $sample): array
     {
         $row = array();
         foreach ($this->feature_names as $name) {
@@ -445,7 +445,7 @@ final class DecisionTree implements ClassifierInterface
         return $row;
     }
 
-    private function cast_label(string $label): int|float|string
+    private function castLabel(string $label): int|float|string
     {
         if (is_numeric($label)) {
             return str_contains($label, '.') ? (float) $label : (int) $label;

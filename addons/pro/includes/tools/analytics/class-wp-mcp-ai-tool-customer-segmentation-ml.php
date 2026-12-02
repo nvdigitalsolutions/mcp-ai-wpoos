@@ -427,7 +427,7 @@ class WP_MCP_AI_Tool_Customer_Segmentation_ML implements WP_MCP_AI_Tool_Interfac
 		$this->last_diagnostics = array(
 			'algorithm'  => 'kmeans++',
 			'seed'       => (int) $seed,
-			'inertia'    => round( $model->get_inertia(), 6 ),
+			'inertia'    => round( $model->getInertia(), 6 ),
 			'silhouette' => \Nvoos\Core\Domain\Ml\Service\ClusteringMetrics::silhouette( $samples, $assignments ),
 		);
 

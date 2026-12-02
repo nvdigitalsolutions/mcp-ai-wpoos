@@ -98,9 +98,9 @@ class MlModelStore implements ModelStoreInterface
 		\update_post_meta($post_id, self::META_PARAMS, $artifact->params());
 		\update_post_meta($post_id, self::META_METRICS, $artifact->metrics());
 		\update_post_meta($post_id, self::META_SEED, $artifact->seed());
-		\update_post_meta($post_id, self::META_SCHEMA_VERSION, $artifact->schema_version());
+		\update_post_meta($post_id, self::META_SCHEMA_VERSION, $artifact->schemaVersion());
 
-		return $artifact->with_id((string) $post_id);
+		return $artifact->withId((string) $post_id);
 	}
 
 	public function load(string $id): ?ModelArtifact
@@ -121,7 +121,7 @@ class MlModelStore implements ModelStoreInterface
 			}
 		}
 
-		return $artifact->with_id((string) $post->ID);
+		return $artifact->withId((string) $post->ID);
 	}
 
 	public function list(string $algorithm = '', int $limit = 50): array

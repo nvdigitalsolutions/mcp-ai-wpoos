@@ -35,7 +35,7 @@ interface TransformerInterface
      *
      * @return list<array<string,mixed>>
      */
-    public function fit_transform(array $samples): array;
+    public function fitTransform(array $samples): array;
 
-    public function is_fitted(): bool;
+    public function isFitted(): bool;
 }

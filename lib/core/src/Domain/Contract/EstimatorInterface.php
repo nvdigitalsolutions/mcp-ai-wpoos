@@ -58,7 +58,7 @@ interface EstimatorInterface
      *
      * @return array<string,mixed>
      */
-    public function get_params(): array;
+    public function getParams(): array;
 
     /**
      * Replace hyperparameters.
@@ -67,12 +67,12 @@ interface EstimatorInterface
      *
      * @return self
      */
-    public function set_params(array $params): self;
+    public function setParams(array $params): self;
 
     /**
      * Whether fit() has completed.
      *
      * @return bool
      */
-    public function is_fitted(): bool;
+    public function isFitted(): bool;
 }

@@ -91,7 +91,7 @@ final class FeatureSpec
     }
 
     /** @return array{names:list<string>,types:array<string,string>,metadata:array<string,mixed>} */
-    public function to_array(): array
+    public function toArray(): array
     {
         return array(
             'names'    => $this->names,
@@ -105,7 +105,7 @@ final class FeatureSpec
      *
      * @return self
      */
-    public static function from_array(array $data): self
+    public static function fromArray(array $data): self
     {
         $names = isset($data['names']) && is_array($data['names'])
             ? array_values(array_map('strval', $data['names']))

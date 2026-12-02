@@ -55,7 +55,7 @@ final class KNearestNeighbors implements ClassifierInterface
         $this->metric  = isset($params['metric']) ? (string) $params['metric'] : 'euclidean';
         $this->weights = isset($params['weights']) ? (string) $params['weights'] : 'uniform';
 
-        $this->validate_options();
+        $this->validateOptions();
     }
 
     public function fit(array $samples, array $labels = array()): self
@@ -89,7 +89,7 @@ final class KNearestNeighbors implements ClassifierInterface
 
     public function predict(array $samples): array
     {
-        $probabilities = $this->predict_proba($samples);
+        $probabilities = $this->predictProba($samples);
         $predictions   = array();
 
         foreach ($probabilities as $row) {
@@ -101,13 +101,13 @@ final class KNearestNeighbors implements ClassifierInterface
                     $best_label = $label;
                 }
             }
-            $predictions[] = $this->cast_label((string) $best_label);
+            $predictions[] = $this->castLabel((string) $best_label);
         }
 
         return $predictions;
     }
 
-    public function predict_proba(array $samples): array
+    public function predictProba(array $samples): array
     {
         if (! $this->fitted) {
             throw new EstimatorNotFittedException('KNearestNeighbors has not been fitted.');
@@ -160,7 +160,7 @@ final class KNearestNeighbors implements ClassifierInterface
     }
 
     /** @return array<string,mixed> */
-    public function get_params(): array
+    public function getParams(): array
     {
         return array(
             'k'       => $this->k,
@@ -169,7 +169,7 @@ final class KNearestNeighbors implements ClassifierInterface
         );
     }
 
-    public function set_params(array $params): self
+    public function setParams(array $params): self
     {
         if (array_key_exists('k', $params)) {
             $this->k = max(1, (int) $params['k']);
@@ -181,12 +181,12 @@ final class KNearestNeighbors implements ClassifierInterface
             $this->weights = (string) $params['weights'];
         }
 
-        $this->validate_options();
+        $this->validateOptions();
 
         return $this;
     }
 
-    public function is_fitted(): bool
+    public function isFitted(): bool
     {
         return $this->fitted;
     }
@@ -198,7 +198,7 @@ final class KNearestNeighbors implements ClassifierInterface
             'samples'       => $this->samples,
             'labels'        => $this->labels,
             'feature_names' => $this->feature_names,
-            'params'        => $this->get_params(),
+            'params'        => $this->getParams(),
         );
     }
 
@@ -268,7 +268,7 @@ final class KNearestNeighbors implements ClassifierInterface
         return Distance::euclidean($a, $b);
     }
 
-    private function validate_options(): void
+    private function validateOptions(): void
     {
         if (! in_array($this->metric, array('euclidean', 'manhattan', 'cosine'), true)) {
             throw new InvalidArgumentException('KNearestNeighbors metric must be euclidean, manhattan, or cosine.');
@@ -279,7 +279,7 @@ final class KNearestNeighbors implements ClassifierInterface
         }
     }
 
-    private function cast_label(string $label): int|float|string
+    private function castLabel(string $label): int|float|string
     {
         if (is_numeric($label)) {
             return str_contains($label, '.') ? (float) $label : (int) $label;

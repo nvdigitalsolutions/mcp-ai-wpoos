@@ -199,8 +199,8 @@ final class Matrix
         }
 
         for ($column = 0; $column < $n; ++$column) {
-            $pivot_row = self::pivot_row($augmented, $column);
-            self::swap_rows($augmented, $column, $pivot_row);
+            $pivot_row = self::pivotRow($augmented, $column);
+            self::swapRows($augmented, $column, $pivot_row);
 
             $pivot = $augmented[$column][$column];
             if (abs($pivot) < self::PIVOT_EPSILON) {
@@ -264,8 +264,8 @@ final class Matrix
         }
 
         for ($column = 0; $column < $n; ++$column) {
-            $pivot_row = self::pivot_row($augmented, $column);
-            self::swap_rows($augmented, $column, $pivot_row);
+            $pivot_row = self::pivotRow($augmented, $column);
+            self::swapRows($augmented, $column, $pivot_row);
 
             $pivot = $augmented[$column][$column];
             if (abs($pivot) < self::PIVOT_EPSILON) {
@@ -331,9 +331,9 @@ final class Matrix
         $sign        = 1.0;
 
         for ($column = 0; $column < $n; ++$column) {
-            $pivot_row = self::pivot_row($matrix, $column);
+            $pivot_row = self::pivotRow($matrix, $column);
             if ($pivot_row !== $column) {
-                self::swap_rows($matrix, $column, $pivot_row);
+                self::swapRows($matrix, $column, $pivot_row);
                 $sign *= -1.0;
             }
 
@@ -380,7 +380,7 @@ final class Matrix
     /**
      * @param list<list<float>> $matrix Augmented matrix.
      */
-    private static function pivot_row(array $matrix, int $column): int
+    private static function pivotRow(array $matrix, int $column): int
     {
         $pivot = $column;
         $max   = abs($matrix[$column][$column]);
@@ -400,7 +400,7 @@ final class Matrix
     /**
      * @param list<list<float>> $matrix Augmented matrix.
      */
-    private static function swap_rows(array &$matrix, int $left, int $right): void
+    private static function swapRows(array &$matrix, int $left, int $right): void
     {
         if ($left === $right) {
             return;

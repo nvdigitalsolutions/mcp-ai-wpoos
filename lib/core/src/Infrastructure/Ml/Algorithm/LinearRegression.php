@@ -46,7 +46,7 @@ final class LinearRegression implements RegressorInterface
      */
     public function __construct(array $params = array())
     {
-        $this->set_params($params);
+        $this->setParams($params);
     }
 
     public function fit(array $samples, array $labels = array()): self
@@ -60,7 +60,7 @@ final class LinearRegression implements RegressorInterface
             throw new InvalidTrainingDataException('LinearRegression requires at least one feature.');
         }
 
-        $x = $this->design_matrix($samples);
+        $x = $this->designMatrix($samples);
         $y = array();
         foreach ($labels as $label) {
             if (! is_numeric($label)) {
@@ -157,7 +157,7 @@ final class LinearRegression implements RegressorInterface
     }
 
     /** @return array<string,mixed> */
-    public function get_params(): array
+    public function getParams(): array
     {
         return array(
             'fit_intercept' => $this->fit_intercept,
@@ -165,7 +165,7 @@ final class LinearRegression implements RegressorInterface
         );
     }
 
-    public function set_params(array $params): self
+    public function setParams(array $params): self
     {
         if (array_key_exists('fit_intercept', $params)) {
             $this->fit_intercept = (bool) $params['fit_intercept'];
@@ -182,7 +182,7 @@ final class LinearRegression implements RegressorInterface
         return $this;
     }
 
-    public function is_fitted(): bool
+    public function isFitted(): bool
     {
         return $this->fitted;
     }
@@ -205,7 +205,7 @@ final class LinearRegression implements RegressorInterface
             'coefficients'  => $this->coefficients,
             'intercept'     => $this->intercept,
             'feature_names' => $this->feature_names,
-            'params'        => $this->get_params(),
+            'params'        => $this->getParams(),
         );
     }
 
@@ -238,7 +238,7 @@ final class LinearRegression implements RegressorInterface
      *
      * @return list<list<float>>
      */
-    private function design_matrix(array $samples): array
+    private function designMatrix(array $samples): array
     {
         $matrix = array();
         foreach ($samples as $sample) {

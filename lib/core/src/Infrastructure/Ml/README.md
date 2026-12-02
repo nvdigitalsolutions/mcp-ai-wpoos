@@ -43,11 +43,11 @@ All estimators implement `Nvoos\Core\Domain\Contract\EstimatorInterface`:
 - `fit(array $samples, array $labels = array()): self`
 - `predict(array $samples): array`
 - `score(array $samples, array $labels): float`
-- `get_params()`, `set_params()`, `is_fitted()`
+- `getParams()`, `setParams()`, `isFitted()`
 
-Classifiers additionally implement `ClassifierInterface::predict_proba()`;
+Classifiers additionally implement `ClassifierInterface::predictProba()`;
 regressors implement `RegressorInterface::predict(): list<float>`; clusterers
-implement `ClustererInterface::get_centroids()` and `get_inertia()`.
+implement `ClustererInterface::getCentroids()` and `getInertia()`.
 
 ## See Also
 

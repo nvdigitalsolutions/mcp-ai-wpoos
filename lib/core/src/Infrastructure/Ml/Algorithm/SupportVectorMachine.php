@@ -114,21 +114,21 @@ final class SupportVectorMachine implements ClassifierInterface
             $this->signs[]   = $labels[$index] === $this->classes[1] ? 1 : -1;
         }
 
-        $this->gamma_value = $this->resolve_gamma();
+        $this->gamma_value = $this->resolveGamma();
 
         $count          = count($this->samples);
         $this->alpha    = array_fill(0, $count, 0.0);
         $this->bias     = 0.0;
         $random         = new SeededRandom($this->seed);
-        $kernel_matrix  = $this->kernel_matrix();
+        $kernel_matrix  = $this->kernelMatrix();
 
         for ($iteration = 0; $iteration < $this->max_iter; ++$iteration) {
             $changed = 0;
 
             for ($i = 0; $i < $count; ++$i) {
-                $error_i = $this->decision_from_kernel($kernel_matrix, $i) - $this->signs[$i];
+                $error_i = $this->decisionFromKernel($kernel_matrix, $i) - $this->signs[$i];
 
-                if (! $this->violates_kkt($i, $error_i)) {
+                if (! $this->violatesKkt($i, $error_i)) {
                     continue;
                 }
 
@@ -137,7 +137,7 @@ final class SupportVectorMachine implements ClassifierInterface
                     continue;
                 }
 
-                $error_j = $this->decision_from_kernel($kernel_matrix, $j) - $this->signs[$j];
+                $error_j = $this->decisionFromKernel($kernel_matrix, $j) - $this->signs[$j];
 
                 $alpha_i_old = $this->alpha[$i];
                 $alpha_j_old = $this->alpha[$j];
@@ -201,7 +201,7 @@ final class SupportVectorMachine implements ClassifierInterface
 
     public function predict(array $samples): array
     {
-        $decisions = $this->decision_function($samples);
+        $decisions = $this->decisionFunction($samples);
         $predictions = array();
 
         foreach ($decisions as $decision) {
@@ -211,9 +211,9 @@ final class SupportVectorMachine implements ClassifierInterface
         return $predictions;
     }
 
-    public function predict_proba(array $samples): array
+    public function predictProba(array $samples): array
     {
-        $decisions = $this->decision_function($samples);
+        $decisions = $this->decisionFunction($samples);
         $result    = array();
 
         foreach ($decisions as $decision) {
@@ -233,7 +233,7 @@ final class SupportVectorMachine implements ClassifierInterface
     }
 
     /** @return array<string,mixed> */
-    public function get_params(): array
+    public function getParams(): array
     {
         return array(
             'C'         => $this->c,
@@ -245,7 +245,7 @@ final class SupportVectorMachine implements ClassifierInterface
         );
     }
 
-    public function set_params(array $params): self
+    public function setParams(array $params): self
     {
         if (array_key_exists('C', $params)) {
             $c = (float) $params['C'];
@@ -277,12 +277,12 @@ final class SupportVectorMachine implements ClassifierInterface
         return $this;
     }
 
-    public function is_fitted(): bool
+    public function isFitted(): bool
     {
         return $this->fitted;
     }
 
-    public function support_vector_count(): int
+    public function supportVectorCount(): int
     {
         $count = 0;
         foreach ($this->alpha as $alpha) {
@@ -305,7 +305,7 @@ final class SupportVectorMachine implements ClassifierInterface
             'gamma_value'   => $this->gamma_value,
             'classes'       => $this->classes,
             'feature_names' => $this->feature_names,
-            'params'        => $this->get_params(),
+            'params'        => $this->getParams(),
         );
     }
 
@@ -364,7 +364,7 @@ final class SupportVectorMachine implements ClassifierInterface
      *
      * @return list<float>
      */
-    private function decision_function(array $samples): array
+    private function decisionFunction(array $samples): array
     {
         if (! $this->fitted) {
             throw new EstimatorNotFittedException('SupportVectorMachine has not been fitted.');
@@ -379,7 +379,7 @@ final class SupportVectorMachine implements ClassifierInterface
                 if ($this->alpha[$index] <= 0.0) {
                     continue;
                 }
-                $decision += $this->alpha[$index] * $this->signs[$index] * $this->kernel_value($support, $point);
+                $decision += $this->alpha[$index] * $this->signs[$index] * $this->kernelValue($support, $point);
             }
 
             $decisions[] = $decision;
@@ -391,7 +391,7 @@ final class SupportVectorMachine implements ClassifierInterface
     /**
      * @param list<list<float>> $kernel Kernel matrix.
      */
-    private function decision_from_kernel(array $kernel, int $index): float
+    private function decisionFromKernel(array $kernel, int $index): float
     {
         $sum = $this->bias;
         foreach ($this->alpha as $j => $alpha) {
@@ -403,7 +403,7 @@ final class SupportVectorMachine implements ClassifierInterface
         return $sum;
     }
 
-    private function violates_kkt(int $index, float $error): bool
+    private function violatesKkt(int $index, float $error): bool
     {
         $y = $this->signs[$index];
 
@@ -414,13 +414,13 @@ final class SupportVectorMachine implements ClassifierInterface
     /**
      * @return list<list<float>>
      */
-    private function kernel_matrix(): array
+    private function kernelMatrix(): array
     {
         $matrix = array();
         foreach ($this->samples as $left) {
             $row = array();
             foreach ($this->samples as $right) {
-                $row[] = $this->kernel_value($left, $right);
+                $row[] = $this->kernelValue($left, $right);
             }
             $matrix[] = $row;
         }
@@ -432,10 +432,10 @@ final class SupportVectorMachine implements ClassifierInterface
      * @param array<string,float> $left  First point.
      * @param array<string,float> $right Second point.
      */
-    private function kernel_value(array $left, array $right): float
+    private function kernelValue(array $left, array $right): float
     {
         if ('rbf' === $this->kernel) {
-            return exp(-$this->gamma_value * Distance::squared_euclidean($left, $right));
+            return exp(-$this->gamma_value * Distance::squaredEuclidean($left, $right));
         }
 
         $sum = 0.0;
@@ -446,7 +446,7 @@ final class SupportVectorMachine implements ClassifierInterface
         return $sum;
     }
 
-    private function resolve_gamma(): float
+    private function resolveGamma(): float
     {
         if (is_numeric($this->gamma)) {
             return max(1.0e-9, (float) $this->gamma);

@@ -24,14 +24,14 @@ final class Distance
      */
     public static function euclidean(array $a, array $b): float
     {
-        return sqrt(self::squared_euclidean($a, $b));
+        return sqrt(self::squaredEuclidean($a, $b));
     }
 
     /**
      * @param array<string,float|int> $a First point.
      * @param array<string,float|int> $b Second point.
      */
-    public static function squared_euclidean(array $a, array $b): float
+    public static function squaredEuclidean(array $a, array $b): float
     {
         $sum = 0.0;
         foreach ($a as $key => $value) {

@@ -40,7 +40,7 @@ final class MetricsTest extends TestCase
 
         $this->assertEqualsWithDelta(0.5, ClassificationMetrics::accuracy($actual, $predicted), 1.0e-9);
 
-        $matrix = ClassificationMetrics::confusion_matrix($actual, $predicted);
+        $matrix = ClassificationMetrics::confusionMatrix($actual, $predicted);
         $this->assertSame(1, $matrix['tp']);
         $this->assertSame(1, $matrix['fp']);
         $this->assertSame(1, $matrix['tn']);
@@ -54,8 +54,8 @@ final class MetricsTest extends TestCase
     public function test_roc_auc_and_log_loss(): void
     {
         $scores = array(0.1, 0.9, 0.8, 0.2);
-        $this->assertEqualsWithDelta(1.0, (float) ClassificationMetrics::roc_auc(array(0, 1, 1, 0), $scores), 1.0e-9);
-        $this->assertGreaterThan(0.0, ClassificationMetrics::log_loss(array(0, 1, 1, 0), $scores));
+        $this->assertEqualsWithDelta(1.0, (float) ClassificationMetrics::rocAuc(array(0, 1, 1, 0), $scores), 1.0e-9);
+        $this->assertGreaterThan(0.0, ClassificationMetrics::logLoss(array(0, 1, 1, 0), $scores));
     }
 
     public function test_clustering_metrics(): void

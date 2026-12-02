@@ -120,7 +120,7 @@ final class RandomForest implements ClassifierInterface
             $tree->fit($rows, $row_labels);
             $this->trees[] = $tree;
 
-            foreach ($tree->feature_importances() as $name => $importance) {
+            foreach ($tree->featureImportances() as $name => $importance) {
                 $this->importances[$name] += $importance;
             }
 
@@ -129,7 +129,7 @@ final class RandomForest implements ClassifierInterface
                     if (isset($in_bag[$index])) {
                         continue;
                     }
-                    $probabilities = $tree->predict_proba(array($sample));
+                    $probabilities = $tree->predictProba(array($sample));
                     foreach ($probabilities[0] as $label => $probability) {
                         $oob_votes[$index][$label] = ($oob_votes[$index][$label] ?? 0.0) + $probability;
                     }
@@ -144,7 +144,7 @@ final class RandomForest implements ClassifierInterface
             }
         }
 
-        $this->oob_score = $this->compute_oob_score($samples, $labels, $oob_votes);
+        $this->oob_score = $this->computeOobScore($samples, $labels, $oob_votes);
         $this->fitted    = true;
 
         return $this;
@@ -152,7 +152,7 @@ final class RandomForest implements ClassifierInterface
 
     public function predict(array $samples): array
     {
-        $probabilities = $this->predict_proba($samples);
+        $probabilities = $this->predictProba($samples);
         $predictions   = array();
 
         foreach ($probabilities as $row) {
@@ -164,13 +164,13 @@ final class RandomForest implements ClassifierInterface
                     $best_label = $label;
                 }
             }
-            $predictions[] = $this->cast_label((string) $best_label);
+            $predictions[] = $this->castLabel((string) $best_label);
         }
 
         return $predictions;
     }
 
-    public function predict_proba(array $samples): array
+    public function predictProba(array $samples): array
     {
         if (! $this->fitted) {
             throw new EstimatorNotFittedException('RandomForest has not been fitted.');
@@ -180,7 +180,7 @@ final class RandomForest implements ClassifierInterface
         foreach ($samples as $sample) {
             $sums = array_fill_keys($this->classes, 0.0);
             foreach ($this->trees as $tree) {
-                $probabilities = $tree->predict_proba(array($sample));
+                $probabilities = $tree->predictProba(array($sample));
                 foreach ($probabilities[0] as $label => $probability) {
                     if (array_key_exists($label, $sums)) {
                         $sums[$label] += $probability;
@@ -205,7 +205,7 @@ final class RandomForest implements ClassifierInterface
     }
 
     /** @return array<string,mixed> */
-    public function get_params(): array
+    public function getParams(): array
     {
         return array(
             'n_estimators'      => $this->n_estimators,
@@ -218,7 +218,7 @@ final class RandomForest implements ClassifierInterface
         );
     }
 
-    public function set_params(array $params): self
+    public function setParams(array $params): self
     {
         if (array_key_exists('n_estimators', $params)) {
             $this->n_estimators = max(1, (int) $params['n_estimators']);
@@ -245,18 +245,18 @@ final class RandomForest implements ClassifierInterface
         return $this;
     }
 
-    public function is_fitted(): bool
+    public function isFitted(): bool
     {
         return $this->fitted;
     }
 
-    public function oob_score(): ?float
+    public function oobScore(): ?float
     {
         return $this->oob_score;
     }
 
     /** @return array<string,float> */
-    public function feature_importances(): array
+    public function featureImportances(): array
     {
         return $this->importances;
     }
@@ -275,7 +275,7 @@ final class RandomForest implements ClassifierInterface
             'feature_names'  => $this->feature_names,
             'importances'    => $this->importances,
             'oob_score'      => $this->oob_score,
-            'params'         => $this->get_params(),
+            'params'         => $this->getParams(),
         );
     }
 
@@ -320,7 +320,7 @@ final class RandomForest implements ClassifierInterface
      * @param list<int|float|string>        $labels  Labels.
      * @param array<int,array<string,float>> $votes  OOB probability sums.
      */
-    private function compute_oob_score(array $samples, array $labels, array $votes): ?float
+    private function computeOobScore(array $samples, array $labels, array $votes): ?float
     {
         if ($votes === array()) {
             return null;
@@ -347,7 +347,7 @@ final class RandomForest implements ClassifierInterface
         return $correct / $total;
     }
 
-    private function cast_label(string $label): int|float|string
+    private function castLabel(string $label): int|float|string
     {
         if (is_numeric($label)) {
             return str_contains($label, '.') ? (float) $label : (int) $label;

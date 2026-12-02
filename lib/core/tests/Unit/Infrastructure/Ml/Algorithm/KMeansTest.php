@@ -46,8 +46,8 @@ final class KMeansTest extends TestCase
             $this->assertNotSame($first, $assignments[$i]);
         }
 
-        $this->assertGreaterThan(0.0, $model->get_inertia());
-        $this->assertCount(2, $model->get_centroids());
+        $this->assertGreaterThan(0.0, $model->getInertia());
+        $this->assertCount(2, $model->getCentroids());
     }
 
     public function test_same_seed_is_deterministic(): void

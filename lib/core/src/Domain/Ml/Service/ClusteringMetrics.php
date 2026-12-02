@@ -36,7 +36,7 @@ final class ClusteringMetrics
             if (! isset($centroids[$cluster])) {
                 throw new InvalidArgumentException('Assignment references an unknown centroid.');
             }
-            $sum += Distance::squared_euclidean($sample, $centroids[$cluster]);
+            $sum += Distance::squaredEuclidean($sample, $centroids[$cluster]);
         }
 
         return $sum;
@@ -75,14 +75,14 @@ final class ClusteringMetrics
                 continue;
             }
 
-            $a = self::mean_distance_to($sample, $own_indices, $index, $samples);
+            $a = self::meanDistanceTo($sample, $own_indices, $index, $samples);
             $b = INF;
 
             foreach ($clusters as $cluster => $indices) {
                 if ($cluster === $own_cluster) {
                     continue;
                 }
-                $distance = self::mean_distance_to($sample, $indices, -1, $samples);
+                $distance = self::meanDistanceTo($sample, $indices, -1, $samples);
                 if ($distance < $b) {
                     $b = $distance;
                 }
@@ -100,7 +100,7 @@ final class ClusteringMetrics
      * @param list<int>                     $indices Neighbour indices.
      * @param list<array<string,float|int>> $samples Samples.
      */
-    private static function mean_distance_to(array $sample, array $indices, int $exclude, array $samples): float
+    private static function meanDistanceTo(array $sample, array $indices, int $exclude, array $samples): float
     {
         $sum   = 0.0;
         $count = 0;

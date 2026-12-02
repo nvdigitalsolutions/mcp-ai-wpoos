@@ -61,7 +61,7 @@ final class MatrixTest extends TestCase
         $b = array('x' => 3.0, 'y' => 4.0);
 
         $this->assertEqualsWithDelta(5.0, Distance::euclidean($a, $b), 1.0e-9);
-        $this->assertEqualsWithDelta(25.0, Distance::squared_euclidean($a, $b), 1.0e-9);
+        $this->assertEqualsWithDelta(25.0, Distance::squaredEuclidean($a, $b), 1.0e-9);
         $this->assertEqualsWithDelta(7.0, Distance::manhattan($a, $b), 1.0e-9);
     }
 
@@ -70,7 +70,7 @@ final class MatrixTest extends TestCase
         $this->assertEqualsWithDelta(2.0, Stats::mean(array(1.0, 2.0, 3.0)), 1.0e-9);
         $this->assertEqualsWithDelta(2.0, Stats::median(array(3.0, 1.0, 2.0)), 1.0e-9);
         $this->assertEqualsWithDelta(0.5, Stats::sigmoid(0.0), 1.0e-9);
-        $this->assertEqualsWithDelta(0.0, Stats::log_sum_exp(array(0.0, 0.0)) - log(2.0), 1.0e-9);
+        $this->assertEqualsWithDelta(0.0, Stats::logSumExp(array(0.0, 0.0)) - log(2.0), 1.0e-9);
     }
 
     public function test_seeded_random_is_deterministic(): void
@@ -79,6 +79,6 @@ final class MatrixTest extends TestCase
         $right = new SeededRandom(42);
 
         $this->assertSame($left->int(0, 100), $right->int(0, 100));
-        $this->assertSame($left->sample_indices(10, 3), $right->sample_indices(10, 3));
+        $this->assertSame($left->sampleIndices(10, 3), $right->sampleIndices(10, 3));
     }
 }

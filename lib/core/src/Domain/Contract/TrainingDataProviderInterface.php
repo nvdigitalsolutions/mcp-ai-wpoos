@@ -21,10 +21,10 @@ use Nvoos\Core\Domain\Ml\ValueObject\FeatureSpec;
 
 interface TrainingDataProviderInterface
 {
-    public function get_feature_spec(): FeatureSpec;
+    public function getFeatureSpec(): FeatureSpec;
 
     /**
      * @return list<array<string,float|int|string|null>>
      */
-    public function get_rows(int $limit = 10000, ?string $since = null): array;
+    public function getRows(int $limit = 10000, ?string $since = null): array;
 }

@@ -129,7 +129,7 @@ final class Stats
      *
      * @param list<float> $values Values.
      */
-    public static function log_sum_exp(array $values): float
+    public static function logSumExp(array $values): float
     {
         if ($values === array()) {
             return -INF;

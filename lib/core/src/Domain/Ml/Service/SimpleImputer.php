@@ -64,7 +64,7 @@ final class SimpleImputer implements TransformerInterface
                 }
             }
 
-            $this->fill[$column] = $this->compute_fill($values);
+            $this->fill[$column] = $this->computeFill($values);
         }
 
         $this->fitted = true;
@@ -91,14 +91,14 @@ final class SimpleImputer implements TransformerInterface
         return $result;
     }
 
-    public function fit_transform(array $samples): array
+    public function fitTransform(array $samples): array
     {
         $this->fit($samples);
 
         return $this->transform($samples);
     }
 
-    public function is_fitted(): bool
+    public function isFitted(): bool
     {
         return $this->fitted;
     }
@@ -108,7 +108,7 @@ final class SimpleImputer implements TransformerInterface
      *
      * @return float|string
      */
-    private function compute_fill(array $values)
+    private function computeFill(array $values)
     {
         if ($values === array()) {
             return $this->constant;

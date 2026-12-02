@@ -45,7 +45,7 @@ final class NaiveBayesTest extends TestCase
         $model = new NaiveBayes();
         $model->fit($samples, $labels);
 
-        $probabilities = $model->predict_proba(array(array('x' => 5.0)));
+        $probabilities = $model->predictProba(array(array('x' => 5.0)));
         $this->assertEqualsWithDelta(1.0, array_sum($probabilities[0]), 1.0e-9);
         foreach ($probabilities[0] as $probability) {
             $this->assertGreaterThanOrEqual(0.0, $probability);
@@ -58,7 +58,7 @@ final class NaiveBayesTest extends TestCase
         $model = new NaiveBayes();
         $model->fit(array(array('x' => 1.0), array('x' => 1.0)), array(0, 1));
 
-        $probabilities = $model->predict_proba(array(array('x' => 1.0)));
+        $probabilities = $model->predictProba(array(array('x' => 1.0)));
         $this->assertFalse(is_nan($probabilities[0]['0']));
         $this->assertFalse(is_nan($probabilities[0]['1']));
     }

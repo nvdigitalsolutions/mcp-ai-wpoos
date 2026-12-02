@@ -24,7 +24,7 @@ final class CrossValidator
      *
      * @return list<array{0:list<array<string,mixed>>,1:list<array<string,mixed>>}>
      */
-    public static function k_fold(array $rows, int $k = 5, ?int $seed = null): array
+    public static function kFold(array $rows, int $k = 5, ?int $seed = null): array
     {
         $count = count($rows);
         if ($k < 2 || $count < $k) {

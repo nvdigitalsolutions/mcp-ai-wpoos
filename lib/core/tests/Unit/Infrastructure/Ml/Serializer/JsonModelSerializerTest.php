@@ -31,7 +31,7 @@ final class JsonModelSerializerTest extends TestCase
             'model-1',
             EstimatorFactory::LINEAR_REGRESSION,
             1,
-            $model->get_params(),
+            $model->getParams(),
             42,
             new FeatureSpec(array('x'), array('x' => 'numeric')),
             array('r2' => 1.0),
@@ -73,7 +73,7 @@ final class JsonModelSerializerTest extends TestCase
 
     public function test_unknown_schema_is_rejected(): void
     {
-        $payload = $this->artifact()->to_array();
+        $payload = $this->artifact()->toArray();
         $payload['schema_version'] = 999;
 
         $this->expectException(ModelSchemaException::class);

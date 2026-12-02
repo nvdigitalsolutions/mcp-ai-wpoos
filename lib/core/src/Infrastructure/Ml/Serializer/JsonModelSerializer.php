@@ -32,16 +32,16 @@ final class JsonModelSerializer
     public function serialize(ModelArtifact $artifact): string
     {
         try {
-            $encoded = json_encode($artifact->to_array(), JSON_THROW_ON_ERROR);
+            $encoded = json_encode($artifact->toArray(), JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            throw ModelSchemaException::with_code(
+            throw ModelSchemaException::withCode(
                 ModelSchemaException::MALFORMED_PAYLOAD,
                 'Model artifact could not be encoded: ' . $exception->getMessage()
             );
         }
 
         if (strlen($encoded) > self::MAX_PAYLOAD_BYTES) {
-            throw ModelSchemaException::with_code(
+            throw ModelSchemaException::withCode(
                 ModelSchemaException::OVERSIZED_PAYLOAD,
                 'Model artifact exceeds the maximum serialized size.'
             );
@@ -56,7 +56,7 @@ final class JsonModelSerializer
     public function deserialize(string $json): ModelArtifact
     {
         if (strlen($json) > self::MAX_PAYLOAD_BYTES) {
-            throw ModelSchemaException::with_code(
+            throw ModelSchemaException::withCode(
                 ModelSchemaException::OVERSIZED_PAYLOAD,
                 'Model artifact exceeds the maximum serialized size.'
             );
@@ -65,14 +65,14 @@ final class JsonModelSerializer
         try {
             $data = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            throw ModelSchemaException::with_code(
+            throw ModelSchemaException::withCode(
                 ModelSchemaException::MALFORMED_PAYLOAD,
                 'Model artifact is not valid JSON: ' . $exception->getMessage()
             );
         }
 
         if (! is_array($data)) {
-            throw ModelSchemaException::with_code(
+            throw ModelSchemaException::withCode(
                 ModelSchemaException::MALFORMED_PAYLOAD,
                 'Model artifact must decode to an object.'
             );
@@ -80,15 +80,15 @@ final class JsonModelSerializer
 
         $schema_version = isset($data['schema_version']) ? (int) $data['schema_version'] : 0;
         if ($schema_version !== ModelArtifact::SCHEMA_VERSION) {
-            throw ModelSchemaException::with_code(
+            throw ModelSchemaException::withCode(
                 ModelSchemaException::UNKNOWN_SCHEMA,
                 'Unsupported model schema version: ' . $schema_version
             );
         }
 
         $algorithm = isset($data['algorithm']) ? (string) $data['algorithm'] : '';
-        if (! EstimatorFactory::is_supported($algorithm)) {
-            throw ModelSchemaException::with_code(
+        if (! EstimatorFactory::isSupported($algorithm)) {
+            throw ModelSchemaException::withCode(
                 ModelSchemaException::UNKNOWN_ALGORITHM,
                 'Unsupported model algorithm: ' . $algorithm
             );
@@ -96,20 +96,20 @@ final class JsonModelSerializer
 
         foreach (array('id', 'version', 'payload', 'feature_spec') as $required) {
             if (! array_key_exists($required, $data)) {
-                throw ModelSchemaException::with_code(
+                throw ModelSchemaException::withCode(
                     ModelSchemaException::MALFORMED_PAYLOAD,
                     'Model artifact is missing required field: ' . $required
                 );
             }
         }
 
-        		try {
-			return ModelArtifact::from_array( $data );
-		} catch ( \Throwable $exception ) {
-			throw ModelSchemaException::with_code(
-				ModelSchemaException::MALFORMED_PAYLOAD,
-				'Model artifact could not be hydrated: ' . $exception->getMessage()
-			);
-		}
-        	}
+        try {
+            return ModelArtifact::fromArray($data);
+        } catch (\Throwable $exception) {
+            throw ModelSchemaException::withCode(
+                ModelSchemaException::MALFORMED_PAYLOAD,
+                'Model artifact could not be hydrated: ' . $exception->getMessage()
+            );
         }
+    }
+}

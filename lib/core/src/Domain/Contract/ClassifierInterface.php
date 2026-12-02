@@ -26,5 +26,5 @@ interface ClassifierInterface extends EstimatorInterface
      *
      * @return list<array<string,float>>
      */
-    public function predict_proba(array $samples): array;
+    public function predictProba(array $samples): array;
 }

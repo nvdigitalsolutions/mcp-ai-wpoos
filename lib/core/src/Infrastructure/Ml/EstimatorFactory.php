@@ -120,7 +120,7 @@ final class EstimatorFactory
         throw new InvalidArgumentException('Estimator is not one of the supported ML algorithms.');
     }
 
-    public static function is_supported(string $algorithm): bool
+    public static function isSupported(string $algorithm): bool
     {
         return in_array($algorithm, self::ALGORITHMS, true);
     }

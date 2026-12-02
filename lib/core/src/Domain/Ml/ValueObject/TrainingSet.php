@@ -57,7 +57,7 @@ final class TrainingSet
         return $this->labels;
     }
 
-    public function feature_spec(): FeatureSpec
+    public function featureSpec(): FeatureSpec
     {
         return $this->feature_spec;
     }

@@ -103,22 +103,22 @@ final class LogisticRegression implements ClassifierInterface
             throw new InvalidTrainingDataException('LogisticRegression supports exactly two classes.');
         }
 
-        $x = $this->design_matrix($samples);
+        $x = $this->designMatrix($samples);
         $y = array();
         foreach ($labels as $label) {
             $y[] = $label === $this->classes[1] ? 1.0 : 0.0;
         }
 
-        $weights = $this->class_weights($y);
+        $weights = $this->classWeights($y);
         $this->warnings = array();
 
         $this->coefficients = array_fill_keys($this->feature_names, 0.0);
         $this->intercept    = 0.0;
 
         if ('irls' === $this->solver) {
-            $this->fit_irls($x, $y, $weights);
+            $this->fitIrls($x, $y, $weights);
         } else {
-            $this->fit_gd($x, $y, $weights);
+            $this->fitGd($x, $y, $weights);
         }
 
         $this->fitted = true;
@@ -128,7 +128,7 @@ final class LogisticRegression implements ClassifierInterface
 
     public function predict(array $samples): array
     {
-        $probabilities = $this->predict_proba($samples);
+        $probabilities = $this->predictProba($samples);
         $predictions   = array();
 
         foreach ($probabilities as $row) {
@@ -140,7 +140,7 @@ final class LogisticRegression implements ClassifierInterface
         return $predictions;
     }
 
-    public function predict_proba(array $samples): array
+    public function predictProba(array $samples): array
     {
         if (! $this->fitted) {
             throw new EstimatorNotFittedException('LogisticRegression has not been fitted.');
@@ -172,7 +172,7 @@ final class LogisticRegression implements ClassifierInterface
     }
 
     /** @return array<string,mixed> */
-    public function get_params(): array
+    public function getParams(): array
     {
         return array(
             'solver'        => $this->solver,
@@ -185,7 +185,7 @@ final class LogisticRegression implements ClassifierInterface
         );
     }
 
-    public function set_params(array $params): self
+    public function setParams(array $params): self
     {
         if (array_key_exists('solver', $params)) {
             $solver = (string) $params['solver'];
@@ -220,7 +220,7 @@ final class LogisticRegression implements ClassifierInterface
         return $this;
     }
 
-    public function is_fitted(): bool
+    public function isFitted(): bool
     {
         return $this->fitted;
     }
@@ -251,7 +251,7 @@ final class LogisticRegression implements ClassifierInterface
             'classes'       => $this->classes,
             'feature_names' => $this->feature_names,
             'warnings'      => $this->warnings,
-            'params'        => $this->get_params(),
+            'params'        => $this->getParams(),
         );
     }
 
@@ -289,7 +289,7 @@ final class LogisticRegression implements ClassifierInterface
      * @param list<float>       $y       Binary labels.
      * @param list<float>       $weights Observation weights.
      */
-    private function fit_irls(array $x, array $y, array $weights): void
+    private function fitIrls(array $x, array $y, array $weights): void
     {
         $count    = count($x);
         $features = count($x[0]);
@@ -300,7 +300,7 @@ final class LogisticRegression implements ClassifierInterface
             $max_change = 0.0;
 
             for ($row = 0; $row < $count; ++$row) {
-                $eta        = $this->linear_predictor($x[$row]);
+                $eta        = $this->linearPredictor($x[$row]);
                 $probability = Stats::sigmoid($eta);
                 $clamped    = min(1.0 - 1.0e-12, max(1.0e-12, $probability));
                 $weight     = $weights[$row] * $clamped * (1.0 - $clamped);
@@ -337,10 +337,10 @@ final class LogisticRegression implements ClassifierInterface
             }
 
             foreach ($beta as $index => $value) {
-                $max_change = max($max_change, abs($value - $this->beta_at($index)));
+                $max_change = max($max_change, abs($value - $this->betaAt($index)));
             }
 
-            $this->set_beta($beta);
+            $this->setBeta($beta);
 
             if ($max_change < $this->tolerance) {
                 break;
@@ -357,7 +357,7 @@ final class LogisticRegression implements ClassifierInterface
      * @param list<float>       $y       Binary labels.
      * @param list<float>       $weights Observation weights.
      */
-    private function fit_gd(array $x, array $y, array $weights): void
+    private function fitGd(array $x, array $y, array $weights): void
     {
         $count    = count($x);
         $features = count($x[0]);
@@ -387,13 +387,13 @@ final class LogisticRegression implements ClassifierInterface
             }
         }
 
-        $this->set_beta($beta);
+        $this->setBeta($beta);
     }
 
     /**
      * @param list<float> $row Design row.
      */
-    private function linear_predictor(array $row): float
+    private function linearPredictor(array $row): float
     {
         $sum    = $this->intercept;
         $offset = $this->fit_intercept ? 1 : 0;
@@ -408,7 +408,7 @@ final class LogisticRegression implements ClassifierInterface
     /**
      * @param list<float> $beta Coefficients, intercept first when enabled.
      */
-    private function set_beta(array $beta): void
+    private function setBeta(array $beta): void
     {
         $offset = 0;
         if ($this->fit_intercept) {
@@ -423,7 +423,7 @@ final class LogisticRegression implements ClassifierInterface
         }
     }
 
-    private function beta_at(int $index): float
+    private function betaAt(int $index): float
     {
         $offset = 0;
         if ($this->fit_intercept) {
@@ -443,7 +443,7 @@ final class LogisticRegression implements ClassifierInterface
      *
      * @return list<list<float>>
      */
-    private function design_matrix(array $samples): array
+    private function designMatrix(array $samples): array
     {
         $matrix = array();
         foreach ($samples as $sample) {
@@ -468,7 +468,7 @@ final class LogisticRegression implements ClassifierInterface
      *
      * @return list<float>
      */
-    private function class_weights(array $y): array
+    private function classWeights(array $y): array
     {
         if ('balanced' !== $this->class_weight) {
             return array_fill(0, count($y), 1.0);

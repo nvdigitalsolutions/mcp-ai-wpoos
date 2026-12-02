@@ -337,7 +337,7 @@ class WP_MCP_AI_Tool_Churn_Prediction implements WP_MCP_AI_Tool_Interface, WP_MC
 				$user_ids[] = (string) $customer['user_id'];
 			}
 
-			$probabilities = $estimator->predict_proba( $rows );
+			$probabilities = $estimator->predictProba( $rows );
 			$result        = array();
 			foreach ( $user_ids as $index => $user_id ) {
 				$result[ $user_id ] = $this->positive_probability( $probabilities[ $index ] ?? array() );

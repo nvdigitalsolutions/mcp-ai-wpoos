@@ -85,7 +85,7 @@ class WP_MCP_AI_ML_Harness_Bridge {
 
 		try {
 			$features      = self::features( $score, $tool, (string) $task_class, $attention );
-			$probabilities = $model->predict_proba( array( $features ) );
+			$probabilities = $model->predictProba( array( $features ) );
 			$row           = isset( $probabilities[0] ) && is_array( $probabilities[0] ) ? $probabilities[0] : array();
 			$positive      = self::positive_probability( $row );
 
