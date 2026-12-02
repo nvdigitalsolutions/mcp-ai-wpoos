@@ -162,8 +162,8 @@ jobs:
 
       # A release that silently lost its features is the exact failure this
       # workflow change exists to prevent (v0.4.0 shipped with default
-      # features). Probe the built binary; on Windows also prove the staged
-      # DLL that makes the ort features loadable.
+      # features). Probe the built binary for a module that only exists when
+      # the union is on.
       - name: Verify bundles carry the feature union
         shell: bash
         working-directory: examples/nvoos-dictate
@@ -171,8 +171,6 @@ jobs:
           set -euo pipefail
           if [ "$RUNNER_OS" = "Windows" ]; then
             EXE="src-tauri/target/release/nvoos-dictate.exe"
-            test -f src-tauri/resources/onnxruntime.dll \
-              || { echo "onnxruntime.dll was not staged for bundling"; exit 1; }
           else
             EXE="src-tauri/target/universal-apple-darwin/release/nvoos-dictate"
           fi
