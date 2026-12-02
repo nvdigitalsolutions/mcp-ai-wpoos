@@ -59,7 +59,46 @@ class Test_WP_MCP_AI_ML_Tools extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'async', $schema['properties'] );
 		$this->assertArrayHasKey( 'priority', $schema['properties'] );
 		$this->assertArrayHasKey( 'idempotency_key', $schema['properties'] );
+		$this->assertArrayHasKey( 'source', $schema['properties'] );
+		$this->assertContains( 'inventory', $schema['properties']['source']['enum'] );
+		$this->assertContains( 'metric_events', $schema['properties']['source']['enum'] );
 		$this->assertSame( array( 'low', 'normal', 'high' ), $schema['properties']['priority']['enum'] );
+	}
+
+	/**
+	 * The provider registry exposes the documented sources and rejects unknown keys.
+	 */
+	public function test_training_data_registry_exposes_sources(): void {
+		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-training-data.php';
+
+		$registry = new WP_MCP_AI_ML_Training_Data();
+
+		$this->assertContains( 'woocommerce_orders', $registry->sources() );
+		$this->assertContains( 'woocommerce_products', $registry->sources() );
+		$this->assertContains( 'inventory', $registry->sources() );
+		$this->assertContains( 'metric_events', $registry->sources() );
+		$this->assertNull( $registry->get( 'missing_source' ) );
+
+		$error = $registry->dataset( 'missing_source' );
+		$this->assertWPError( $error );
+		$this->assertSame( 'wp_mcp_ai_ml_unknown_source', $error->get_error_code() );
+	}
+
+	/**
+	 * Every built-in provider declares a target and feature names.
+	 */
+	public function test_provider_feature_specs_have_targets(): void {
+		require_once WP_MCP_AI_PRO_PATH . 'includes/ml/class-wp-mcp-ai-ml-training-data.php';
+
+		$registry = new WP_MCP_AI_ML_Training_Data();
+		foreach ( array( 'woocommerce_orders', 'woocommerce_products', 'metric_events' ) as $source ) {
+			$provider = $registry->get( $source );
+			$this->assertNotNull( $provider );
+
+			$spec = $provider->getFeatureSpec();
+			$this->assertNotSame( array(), $spec->names() );
+			$this->assertNotNull( $spec->targetKey() );
+		}
 	}
 
 	/**

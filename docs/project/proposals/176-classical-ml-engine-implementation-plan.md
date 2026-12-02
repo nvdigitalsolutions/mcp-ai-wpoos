@@ -1041,8 +1041,8 @@ These supplement the gap-analysis research file with plan-specific sources.
 
 - `lib/core`: 5,594 tests / 28,935 assertions, PHPStan level 8 clean.
 - New ML tests: 75 tests / 314 assertions (service, value objects, calibrators, drift, leakage, explainer).
-- WordPress profile: payload spill table, request-scoped artifact cache, metric sink, async job dispatcher, and `ml_job_status` implemented; adapter and Pro tests added (`addons/pro/tests/test-ml-tools.php`).
-- Remaining WordPress-profile work: training-data providers (WooCommerce/CRM/metrics/inventory) and the model-management screen.
+- WordPress profile: payload spill table, request-scoped artifact cache, metric sink, async job dispatcher, `ml_job_status`, read-only order/inventory/metric training-data providers, and the read-only ML Models admin screen implemented; adapter and Pro tests added (`addons/pro/tests/test-ml-tools.php`).
+- Remaining WordPress-profile work: a CRM training-data provider once the customer/deal join key is standardised.
 - Pro ML files: WPCS clean; adapter PSR-12 clean.
 - Harness smoke: cold-start and regression paths verified against the real run store and detector.
 - Migration smoke: engine-backed forecast metrics, segmentation diagnostics, and scorecard monotonicity verified.
