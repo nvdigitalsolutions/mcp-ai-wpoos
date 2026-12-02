@@ -3,3 +3,7 @@
 .phpunit.cache
 .phpunit.result.cache
 composer.lock
+
+# Generated validation probes (see bin/make-forge-bridge-probe.php)
+blueprints/*.probe.json
+.wordpress-org/blueprints/*.probe.json
