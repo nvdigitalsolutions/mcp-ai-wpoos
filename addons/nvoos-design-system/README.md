@@ -6,7 +6,7 @@ bridges the same tokens into the block editor's Global Styles, checks WCAG 2.2
 contrast, and can brand outgoing email with an accessible template.
 
 - **Slug:** `nvoos-design-system`
-- **Version:** 1.0.1
+- **Version:** 1.0.2
 - **Requires:** WordPress 6.0+, PHP 8.1+
 - **License:** GPLv3 or later
 - **Standalone:** no API keys, no external service, no theme dependency
@@ -246,6 +246,10 @@ rsync -rc --exclude-from=addons/nvoos-design-system/.distignore \
 
 ## Changelog highlights
 
+- **1.0.2** — WordPress.org review fixes: WooCommerce email rebrand keeps
+  WooCommerce's own header and footer when the toggle is off or a single email
+  is vetoed; imported templates are normalised and validated after HTML-entity
+  decoding; JSON imports type-check every field.
 - **1.0.1** — first WordPress.org release. DTCG 2025.10 codec with aliases,
   `$root`, `$extends`, `$deprecated`, and `$extensions`; Global Styles bridge;
   brand kit; WCAG 2.2 contrast audit; four email delivery modes with the wrapper

@@ -98,22 +98,29 @@ class NV_oOS_Design_System_Tool_Import_Email_Template implements WP_MCP_AI_Tool_
 			return $result;
 		}
 
-		$json    = isset( $arguments['json'] ) ? (string) $arguments['json'] : '';
+		$json    = isset( $arguments['json'] ) && is_string( $arguments['json'] ) ? $arguments['json'] : '';
 		$payload = json_decode( $json, true );
 
-		if ( ! is_array( $payload ) || empty( $payload['html'] ) || empty( $payload['title'] ) ) {
+		if ( JSON_ERROR_NONE !== json_last_error()
+			|| ! is_array( $payload )
+			|| empty( $payload['title'] )
+			|| ! is_string( $payload['title'] )
+			|| empty( $payload['html'] )
+			|| ! is_string( $payload['html'] )
+		) {
 			return new WP_Error( 'tool_error', __( 'Invalid template JSON — "html" and "title" are required (or provide paper_store_collection + paper_store_record_id).', 'nvoos-design-system' ) );
 		}
 
-		$slug     = ! empty( $payload['slug'] ) ? sanitize_title( $payload['slug'] ) : 'imported-' . strtolower( sanitize_title( wp_generate_uuid4() ) );
+		$slug     = ! empty( $payload['slug'] ) && is_string( $payload['slug'] ) ? sanitize_title( $payload['slug'] ) : 'imported-' . strtolower( sanitize_title( wp_generate_uuid4() ) );
 		$title    = sanitize_text_field( $payload['title'] );
-		$scope    = ! empty( $payload['scope'] ) && 'body' === $payload['scope'] ? 'body' : 'full';
+		$html     = NV_oOS_Design_System_Email_Sanitizer::sanitize( $payload['html'] );
+		$scope    = ! empty( $payload['scope'] ) && is_string( $payload['scope'] ) && 'body' === $payload['scope'] ? 'body' : 'full';
 		$settings = ! empty( $payload['settings'] ) && is_array( $payload['settings'] ) ? $payload['settings'] : array();
 
 		$result = NV_oOS_Design_System_Email_Template_CPT::upsert(
 			$slug,
 			$title,
-			$payload['html'],
+			$html,
 			'custom',
 			$scope,
 			$settings,

@@ -40,6 +40,18 @@ class NV_oOS_Design_System_Integration_WooCommerce {
 	private static $registered = false;
 
 	/**
+	 * The WooCommerce mailer whose default header/footer handlers were replaced.
+	 *
+	 * Kept so the replacement callbacks can delegate back to WooCommerce when
+	 * rebranding is disabled or vetoed for a single email — removing the default
+	 * handlers without a fallback would leave every email without a header or
+	 * footer.
+	 *
+	 * @var WC_Emails|null
+	 */
+	private static $mailer = null;
+
+	/**
 	 * Register hooks if WooCommerce is active and rebranding is enabled.
 	 *
 	 * Real hook binding happens on `woocommerce_init` so the WC_Emails
@@ -68,19 +80,61 @@ class NV_oOS_Design_System_Integration_WooCommerce {
 	 * @return void
 	 */
 	public static function bind_hooks() {
-		$mailer = function_exists( 'WC' ) ? WC()->mailer() : null;
-
-		// Replace WC's default header/footer handlers with NDS fragments.
-		if ( $mailer instanceof WC_Emails ) {
-			remove_action( 'woocommerce_email_header', array( $mailer, 'email_header' ) );
-			remove_action( 'woocommerce_email_footer', array( $mailer, 'email_footer' ) );
+		// Never touch WooCommerce's own handlers while rebranding is off. The
+		// option is checked directly (not through is_rebrand_enabled()) because
+		// the per-email filter needs an email instance and must not disable the
+		// whole integration when it returns false for a single email.
+		if ( ! (bool) get_option( NV_oOS_Design_System_Plugin::WC_REBRAND_KEY, false ) ) {
+			return;
 		}
+
+		$mailer = function_exists( 'WC' ) && WC() ? WC()->mailer() : null;
+
+		if ( ! $mailer instanceof WC_Emails ) {
+			return;
+		}
+
+		self::$mailer = $mailer;
+
+		// Replace WC's default header/footer handlers with NDS fragments that
+		// delegate back to WooCommerce when rebranding is vetoed per email.
+		remove_action( 'woocommerce_email_header', array( $mailer, 'email_header' ) );
+		remove_action( 'woocommerce_email_footer', array( $mailer, 'email_footer' ) );
 
 		add_action( 'woocommerce_email_header', array( __CLASS__, 'render_header' ), 10, 2 );
 		add_action( 'woocommerce_email_footer', array( __CLASS__, 'render_footer' ), 10, 1 );
 
 		add_filter( 'woocommerce_email_styles', array( __CLASS__, 'inject_styles' ), 10, 2 );
 		add_filter( 'woocommerce_email_get_option', array( __CLASS__, 'sync_option' ), 10, 3 );
+	}
+
+	/**
+	 * Render WooCommerce's own header handler.
+	 *
+	 * Used as the fallback when rebranding is disabled for the current email.
+	 *
+	 * @param string        $email_heading Heading text.
+	 * @param WC_Email|null $email         WC email instance.
+	 * @return void
+	 */
+	private static function render_default_header( $email_heading, $email = null ) {
+		if ( self::$mailer instanceof WC_Emails ) {
+			self::$mailer->email_header( $email_heading, $email );
+		}
+	}
+
+	/**
+	 * Render WooCommerce's own footer handler.
+	 *
+	 * Used as the fallback when rebranding is disabled for the current email.
+	 *
+	 * @param WC_Email|null $email WC email instance.
+	 * @return void
+	 */
+	private static function render_default_footer( $email = null ) {
+		if ( self::$mailer instanceof WC_Emails ) {
+			self::$mailer->email_footer( $email );
+		}
 	}
 
 	/**
@@ -145,12 +199,13 @@ class NV_oOS_Design_System_Integration_WooCommerce {
 	 *
 	 * Replaces WC_Emails::email_header() output.
 	 *
-	 * @param string   $email_heading Heading text.
-	 * @param WC_Email $email         WC email instance.
+	 * @param string        $email_heading Heading text.
+	 * @param WC_Email|null $email         WC email instance.
 	 * @return void
 	 */
-	public static function render_header( $email_heading, $email ) {
+	public static function render_header( $email_heading, $email = null ) {
 		if ( ! self::is_rebrand_enabled( $email instanceof WC_Email ? $email : null ) ) {
+			self::render_default_header( $email_heading, $email );
 			return;
 		}
 
@@ -184,11 +239,12 @@ class NV_oOS_Design_System_Integration_WooCommerce {
 	 *
 	 * Replaces WC_Emails::email_footer() output.
 	 *
-	 * @param WC_Email $email WC email instance.
+	 * @param WC_Email|null $email WC email instance.
 	 * @return void
 	 */
 	public static function render_footer( $email = null ) {
 		if ( ! self::is_rebrand_enabled( $email instanceof WC_Email ? $email : null ) ) {
+			self::render_default_footer( $email );
 			return;
 		}
 

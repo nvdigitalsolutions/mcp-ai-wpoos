@@ -102,24 +102,65 @@ class Test_Email_Sanitizer extends WP_UnitTestCase {
 	 */
 	public static function unsafe_payloads() {
 		return array(
-			'script tag'        => array( '<p>hi</p><script>alert(1)</script>' ),
-			'script uppercase'  => array( '<SCRIPT>alert(1)</SCRIPT>' ),
-			'iframe'            => array( '<iframe src="https://evil.example"></iframe>' ),
-			'object'            => array( '<object data="x"></object>' ),
-			'embed'             => array( '<embed src="x">' ),
-			'form'              => array( '<form action="https://evil.example"><input name="x"></form>' ),
-			'base'              => array( '<base href="https://evil.example/">' ),
-			'link'              => array( '<link href="https://evil.example/x.css">' ),
-			'meta refresh'      => array( '<meta http-equiv="refresh" content="0;url=https://evil.example">' ),
-			'inline onclick'    => array( '<a href="#" onclick="steal()">x</a>' ),
-			'inline onerror'    => array( '<img src="x" onerror="steal()">' ),
-			'javascript href'   => array( '<a href="javascript:alert(1)">x</a>' ),
-			'javascript spaced' => array( '<a href=" javascript:alert(1)">x</a>' ),
-			'vbscript src'      => array( '<img src="vbscript:msgbox(1)">' ),
-			'data html'         => array( '<a href="data:text/html;base64,PHNjcmlwdD4=">x</a>' ),
-			'css expression'    => array( '<div style="width: expression(alert(1))">x</div>' ),
-			'css behavior'      => array( '<div style="behavior: url(x.htc)">x</div>' ),
+			'script tag'             => array( '<p>hi</p><script>alert(1)</script>' ),
+			'script uppercase'       => array( '<SCRIPT>alert(1)</SCRIPT>' ),
+			'iframe'                 => array( '<iframe src="https://evil.example"></iframe>' ),
+			'object'                 => array( '<object data="x"></object>' ),
+			'embed'                  => array( '<embed src="x">' ),
+			'form'                   => array( '<form action="https://evil.example"><input name="x"></form>' ),
+			'base'                   => array( '<base href="https://evil.example/">' ),
+			'link'                   => array( '<link href="https://evil.example/x.css">' ),
+			'meta refresh'           => array( '<meta http-equiv="refresh" content="0;url=https://evil.example">' ),
+			'inline onclick'         => array( '<a href="#" onclick="steal()">x</a>' ),
+			'inline onerror'         => array( '<img src="x" onerror="steal()">' ),
+			'inline onerror slash'   => array( '<img src="x"/onerror="steal()">' ),
+			'javascript href'        => array( '<a href="javascript:alert(1)">x</a>' ),
+			'javascript spaced'      => array( '<a href=" javascript:alert(1)">x</a>' ),
+			'javascript decimal'     => array( '<a href="java&#115;cript:alert(1)">x</a>' ),
+			'javascript hex'         => array( '<a href="&#106;avascript:alert(1)">x</a>' ),
+			'javascript hex colon'   => array( '<a href="javascript&#x3a;alert(1)">x</a>' ),
+			'javascript named colon' => array( '<a href="javascript&colon;alert(1)">x</a>' ),
+			'javascript tab hex'     => array( '<a href="java&#x09;script:alert(1)">x</a>' ),
+			'javascript tab decimal' => array( '<a href="java&#9;script:alert(1)">x</a>' ),
+			'javascript double'      => array( '<a href="java&amp;#115;cript:alert(1)">x</a>' ),
+			'javascript xlink'       => array( '<svg><a xlink:href="javascript:alert(1)">x</a></svg>' ),
+			'javascript srcset'      => array( '<img srcset="safe.png 1x, javascript:alert(1) 2x" alt="x">' ),
+			'vbscript src'           => array( '<img src="vbscript:msgbox(1)">' ),
+			'data html'              => array( '<a href="data:text/html;base64,PHNjcmlwdD4=">x</a>' ),
+			'data svg'               => array( '<img src="data:image/svg+xml;base64,PHN2Zz48c2NyaXB0Pjwvc2NyaXB0Pjwvc3ZnPg==" alt="x">' ),
+			'css expression'         => array( '<div style="width: expression(alert(1))">x</div>' ),
+			'css behavior'           => array( '<div style="behavior: url(x.htc)">x</div>' ),
 		);
+	}
+
+	/**
+	 * Entity-encoded and quoted URLs that are not script URLs still pass.
+	 *
+	 * @return void
+	 */
+	public function test_safe_entity_encoded_urls_pass() {
+		$html = '<a href="https://example.com/?a=1&amp;b=2">x</a>'
+			. '<img src="data:image/png;base64,iVBORw0KGgo=" alt="inline">';
+
+		$this->assertTrue( NV_oOS_Design_System_Email_Sanitizer::validate( $html ) );
+	}
+
+	/**
+	 * Invalid UTF-8 and NUL bytes are removed without touching markup.
+	 *
+	 * @return void
+	 */
+	public function test_sanitize_strips_nul_bytes() {
+		$this->assertSame( '<p>ab</p>', NV_oOS_Design_System_Email_Sanitizer::sanitize( "<p>a\0b</p>" ) );
+	}
+
+	/**
+	 * Non-string values pass through sanitize() for validate() to reject.
+	 *
+	 * @return void
+	 */
+	public function test_sanitize_passes_non_strings_through() {
+		$this->assertNull( NV_oOS_Design_System_Email_Sanitizer::sanitize( null ) );
 	}
 
 	/**
