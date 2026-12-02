@@ -267,7 +267,7 @@ return array(
 	),
 
 	// ========================================
-	// DATA & ANALYTICS TOOLKIT (28 tools)
+	// DATA & ANALYTICS TOOLKIT (32 tools)
 	// ========================================
 	'create_chart'                       => array(
 		'toolkit'               => 'data_analytics',
@@ -353,6 +353,30 @@ return array(
 		'toolkit'               => 'data_analytics',
 		'pattern_compatibility' => array( 'orchestrator' ),
 		'profession_tags'       => array( 'data_scientist' ),
+		'risk_level'            => 'info',
+	),
+	'ml_train'                           => array(
+		'toolkit'               => 'data_analytics',
+		'pattern_compatibility' => array( 'orchestrator', 'sequential' ),
+		'profession_tags'       => array( 'data_scientist', 'machine_learning_engineer' ),
+		'risk_level'            => 'standard',
+	),
+	'ml_predict'                         => array(
+		'toolkit'               => 'data_analytics',
+		'pattern_compatibility' => array( 'orchestrator', 'sequential' ),
+		'profession_tags'       => array( 'data_scientist', 'machine_learning_engineer', 'analyst' ),
+		'risk_level'            => 'info',
+	),
+	'ml_evaluate'                        => array(
+		'toolkit'               => 'data_analytics',
+		'pattern_compatibility' => array( 'orchestrator', 'sequential' ),
+		'profession_tags'       => array( 'data_scientist', 'machine_learning_engineer' ),
+		'risk_level'            => 'info',
+	),
+	'ml_list_models'                     => array(
+		'toolkit'               => 'data_analytics',
+		'pattern_compatibility' => array( 'orchestrator', 'peer_to_peer' ),
+		'profession_tags'       => array( 'data_scientist', 'machine_learning_engineer' ),
 		'risk_level'            => 'info',
 	),
 
