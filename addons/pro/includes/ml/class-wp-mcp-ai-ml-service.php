@@ -97,7 +97,8 @@ class WP_MCP_AI_ML_Service {
 	public function is_available() {
 		return PHP_VERSION_ID >= 80200
 			&& $this->service instanceof MlService
-			&& class_exists( EstimatorFactory::class );
+			&& class_exists( EstimatorFactory::class )
+			&& (bool) apply_filters( 'wp_mcp_ai_ml_enabled', true );
 	}
 
 	/**
@@ -118,11 +119,11 @@ class WP_MCP_AI_ML_Service {
 	/**
 	 * Train, evaluate, and persist a model.
 	 *
-	 * @param array  $rows         Row maps.
-	 * @param string $label_key    Label key.
-	 * @param string $algorithm    Algorithm key.
-	 * @param array  $params       Hyperparameters.
-	 * @param array  $feature_keys Optional feature keys.
+	 * @param array            $rows         Row maps.
+	 * @param string           $label_key    Label key.
+	 * @param string           $algorithm    Algorithm key.
+	 * @param array            $params       Hyperparameters.
+	 * @param array            $feature_keys Optional feature keys.
 	 * @param FeatureSpec|null $feature_spec Pre-built feature specification.
 	 * @return array|WP_Error
 	 */
@@ -148,7 +149,8 @@ class WP_MCP_AI_ML_Service {
 		);
 
 		try {
-			$result = $this->service->train( $request );
+			$started = microtime( true );
+			$result  = $this->service->train( $request );
 
 			$this->audit(
 				'ml.train.completed',
@@ -158,6 +160,7 @@ class WP_MCP_AI_ML_Service {
 					'version'   => $result->model->version(),
 				)
 			);
+			$this->record_duration( 'ml.train', $started, array( 'model_id' => $result->model->id() ) );
 
 			$harness = array();
 			if ( class_exists( 'WP_MCP_AI_ML_Eval_Suite' ) ) {
@@ -182,6 +185,7 @@ class WP_MCP_AI_ML_Service {
 				'message'     => __( 'Model trained and stored.', 'mcp-ai-wpoos-pro' ),
 			);
 		} catch ( Throwable $exception ) {
+			$this->record_duration( 'ml.train.failed', $started, array( 'error' => get_class( $exception ) ) );
 			return $this->to_error( $exception, 'wp_mcp_ai_ml_training_failed' );
 		}
 	}
@@ -200,7 +204,8 @@ class WP_MCP_AI_ML_Service {
 		}
 
 		try {
-			$result = $this->service->predict( new PredictionRequest( (string) $model_id, $rows, (bool) $explain ) );
+			$started = microtime( true );
+			$result  = $this->service->predict( new PredictionRequest( (string) $model_id, $rows, (bool) $explain ) );
 
 			$this->audit(
 				'ml.predict.completed',
@@ -208,6 +213,14 @@ class WP_MCP_AI_ML_Service {
 					'model_id' => $result->model->id(),
 					'rows'     => count( $rows ),
 					'explain'  => (bool) $explain,
+				)
+			);
+			$this->record_duration(
+				'ml.predict',
+				$started,
+				array(
+					'model_id' => $result->model->id(),
+					'rows'     => count( $rows ),
 				)
 			);
 
@@ -221,6 +234,7 @@ class WP_MCP_AI_ML_Service {
 				'message'       => __( 'Predictions generated.', 'mcp-ai-wpoos-pro' ),
 			);
 		} catch ( Throwable $exception ) {
+			$this->record_duration( 'ml.predict.failed', $started ?? microtime( true ), array( 'error' => get_class( $exception ) ) );
 			return $this->to_error( $exception, 'wp_mcp_ai_ml_prediction_failed' );
 		}
 	}
@@ -239,6 +253,7 @@ class WP_MCP_AI_ML_Service {
 		}
 
 		try {
+			$started  = microtime( true );
 			$artifact = $this->load_model( (string) $model_id );
 			$report   = $this->service->evaluate(
 				new EvaluationRequest( (string) $model_id, $rows, (string) $label_key, array(), true )
@@ -246,6 +261,14 @@ class WP_MCP_AI_ML_Service {
 
 			$this->audit(
 				'ml.evaluate.completed',
+				array(
+					'model_id' => $artifact->id(),
+					'rows'     => count( $rows ),
+				)
+			);
+			$this->record_duration(
+				'ml.evaluate',
+				$started,
 				array(
 					'model_id' => $artifact->id(),
 					'rows'     => count( $rows ),
@@ -277,6 +300,7 @@ class WP_MCP_AI_ML_Service {
 				'message'     => __( 'Model evaluated.', 'mcp-ai-wpoos-pro' ),
 			);
 		} catch ( Throwable $exception ) {
+			$this->record_duration( 'ml.evaluate.failed', $started ?? microtime( true ), array( 'error' => get_class( $exception ) ) );
 			return $this->to_error( $exception, 'wp_mcp_ai_ml_evaluation_failed' );
 		}
 	}
@@ -455,6 +479,43 @@ class WP_MCP_AI_ML_Service {
 	}
 
 	/**
+	 * Fetch a stored artifact by id or alias.
+	 *
+	 * @param string $model_id Model id or alias.
+	 * @return \Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact|WP_Error
+	 */
+	public function model( $model_id ) {
+		if ( ! $this->is_available() ) {
+			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		try {
+			return $this->load_model( (string) $model_id );
+		} catch ( Throwable $exception ) {
+			return $this->to_error( $exception, 'wp_mcp_ai_ml_model_not_found' );
+		}
+	}
+
+	/**
+	 * Check feature drift for a stored model.
+	 *
+	 * @param string $model_id       Model id or alias.
+	 * @param array  $reference_rows Training-time rows.
+	 * @param array  $current_rows   Current rows.
+	 * @param int    $bins           Numeric bin count.
+	 * @return array|WP_Error
+	 */
+	public function drift_check( $model_id, array $reference_rows, array $current_rows, $bins = 10 ) {
+		if ( ! $this->is_available() ) {
+			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		require_once __DIR__ . '/class-wp-mcp-ai-ml-drift-monitor.php';
+
+		return ( new WP_MCP_AI_ML_Drift_Monitor( $this ) )->check( $model_id, $reference_rows, $current_rows, $bins );
+	}
+
+	/**
 	 * Load a model by ID or alias.
 	 *
 	 * @param string $model_id Model ID or alias.
@@ -505,6 +566,20 @@ class WP_MCP_AI_ML_Service {
 	 */
 	private function audit( $event, array $context = array() ) {
 		do_action( 'wp_mcp_ai_ml_event', (string) $event, $context );
+	}
+
+	/**
+	 * Emit an SLO sample for an ML operation.
+	 *
+	 * @param string $operation Operation name.
+	 * @param float  $started   microtime(true) at operation start.
+	 * @param array  $context   Scalar context.
+	 * @return void
+	 */
+	private function record_duration( $operation, $started, array $context = array() ) {
+		$duration_ms = (int) round( ( microtime( true ) - (float) $started ) * 1000 );
+
+		do_action( 'wp_mcp_ai_ml_slo', (string) $operation, $duration_ms, $context );
 	}
 
 	/**

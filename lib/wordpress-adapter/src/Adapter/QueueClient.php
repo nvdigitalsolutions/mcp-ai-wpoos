@@ -40,9 +40,13 @@ class QueueClient implements QueueClientInterface {
 		// 2. If RabbitMQ is available, publish to broker for distributed processing.
 		// The job store remains the canonical source of truth for status tracking.
 		if ( $this->isRabbitMqAvailable() ) {
+			// ML training gets a dedicated queue so a long fit cannot head-of-line
+			// block tool execution, and so bin/ml-worker.php can scale separately.
+			$routing_key = 'nvoos.ml.train' === $handler ? 'ml.train' : 'execute.normal';
+
 			\WP_MCP_AI_RabbitMQ_Client::get_instance()->publish(
 				'tools',
-				'execute.normal',
+				$routing_key,
 				array(
 					'job_id'   => $jobId,
 					'handler'  => $handler,

@@ -1031,20 +1031,21 @@ These supplement the gap-analysis research file with plan-specific sources.
 | 0 — Foundation | **Complete** | Contracts, value objects, math, preprocessing, splits, metrics, CV |
 | 1 — Estimators | **Complete** | All eight algorithms with unit tests and import/export |
 | 2 — Serialization + store | **Complete** | JSON serializer + CPT-backed `MlModelStore` with aliases; payloads over 256 KB spill to `wp_mcp_ai_ml_payloads`, over 8 MB are rejected with `ml_model_too_large` |
-| 3 — Pro service + tools | **Complete** | `ml_train`, `ml_predict`, `ml_evaluate`, `ml_list_models`, `ml_job_status`, `data_analytics` tagging; Pro service now delegates to the shared `MlService` and forwards calibration, explanations, and evaluation v2 fields |
-| 4 — Evaluation + explainability | **Complete (engine)** | Metrics, CV, Platt/isotonic calibration, calibration reports, and native/permutation explainability are implemented in `lib/core` and surfaced through `MlService`; the Pro tool surface forwards them in E9 |
-| 5 — Harness integration | **Partial** | `ml-model-quality` suite, run store, regression detector, the opt-in tool-scorer filter, and the PSI drift detector are implemented; automatic outcome training, drift metric-store wiring, and artifact promotion are not yet wired |
-| 6 — Domain migrations | **Partial** | Segmentation and revenue forecasting use the engine; churn uses a stored `churn-model` when present and a calibrated scorecard otherwise; inventory forecasting is unchanged |
-| 7 — Docs + release | **Partial** | Folder READMEs and this plan are current; `docs/tool-reference.md` is not yet updated |
+| 3 — Pro service + tools | **Complete** | `ml_train`, `ml_predict`, `ml_evaluate`, `ml_list_models`, `ml_job_status`, `data_analytics` tagging; the Pro service delegates to the shared `MlService` and forwards calibration, explanations, and evaluation v2 fields; async training runs through the E11 RabbitMQ consumer |
+| 4 — Evaluation + explainability | **Complete (engine)** | Metrics, CV, Platt/isotonic calibration, calibration reports, native/permutation explainability, and model-card PII redaction are implemented in `lib/core` and surfaced through `MlService` |
+| 5 — Harness integration | **Partial** | `ml-model-quality` suite, run store, regression detector, the opt-in tool-scorer filter, the PSI drift detector, drift metric-store wiring (`ml.drift.psi`), drift actions, SLO timings, and the master switch are implemented; automatic outcome training and the promotion admission/verification gates remain |
+| 6 — Domain migrations | **Partial** | Segmentation and revenue forecasting use the engine; churn uses a stored `churn-model` when present and a calibrated scorecard otherwise; `inventory_forecast` keeps its deterministic path and adds an opt-in `model_based` seasonal regression block behind `wp_mcp_ai_inventory_forecast_model`. The CRM training-data provider is deferred pending a stable customer↔deal join key |
+| 7 — Docs + release | **Complete** | Folder READMEs, this plan, `docs/reference/tools/tool-reference.md` (ML engine section), and `docs/operations/ml-engine-operator-guide.md` are current; the RabbitMQ consumer runbook covers deployment and DLQ handling |
 
 ### Validation snapshot
 
-- `lib/core`: 5,594 tests / 28,935 assertions, PHPStan level 8 clean.
-- New ML tests: 75 tests / 314 assertions (service, value objects, calibrators, drift, leakage, explainer).
+- `lib/core`: 5,595 tests / 28,944 assertions, PHPStan level 8 clean, PSR-12 clean on changed files.
+- New ML tests: service, value objects, calibrators, drift, leakage, explainer, plus the model-card PII redaction case.
 - WordPress profile: payload spill table, request-scoped artifact cache, metric sink, async job dispatcher, `ml_job_status`, read-only order/inventory/metric training-data providers, and the read-only ML Models admin screen implemented; adapter and Pro tests added (`addons/pro/tests/test-ml-tools.php`).
-- Remaining WordPress-profile work: a CRM training-data provider once the customer/deal join key is standardised.
+- Release hardening (E12): `wp_mcp_ai_ml_enabled` master switch on the service and tools, SLO timings (`wp_mcp_ai_ml_slo`) on train/predict/evaluate success and failure, model-card PII redaction, a drift monitor that records `ml.drift.psi` and fires `wp_mcp_ai_ml_drift_detected` / `wp_mcp_ai_ml_drift_alert`, and the opt-in inventory `model_based` block with a golden flat-sales test (`addons/pro/tests/test-inventory-forecast-model.php`).
+- E11 RabbitMQ: dedicated `ml.training` queue (6 h TTL, dead-letter to `wp_mcp_ai.deadletter`), `bin/ml-worker.php` consumer, shared queue-message normaliser, and `docs/operations/rabbitmq-ml-consumer.md`.
 - Laravel profile (E10): `nvoos_ml_models` + `nvoos_ml_aliases` migrations, tenant-scoped `EloquentMlModelStore`, `TrainMlModelJob`, `MlModelPolicy`, and four Artisan commands, bound in `NvoosServiceProvider`. `lib/laravel-adapter` suite: 794 tests / 4,098 assertions.
-- Pro ML files: WPCS clean; adapter PSR-12 clean.
+- Pro ML files: WPCS clean (remaining warnings in `inventory_forecast` are pre-existing direct-query advisories on the legacy sales-history query).
 - Harness smoke: cold-start and regression paths verified against the real run store and detector.
-- Migration smoke: engine-backed forecast metrics, segmentation diagnostics, and scorecard monotonicity verified.
-- Pro PHPUnit file `addons/pro/tests/test-ml-harness.php` is added; local execution was blocked by an incomplete root `vendor/` PHPUnit install, so it is expected to run in CI.
+- Migration smoke: engine-backed forecast metrics, segmentation diagnostics, scorecard monotonicity, and inventory model/legacy agreement verified.
+- Remaining programme work: automatic outcome training, promotion admission/verification gates, and the CRM provider once the join key is standardised.

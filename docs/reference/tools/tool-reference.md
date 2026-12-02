@@ -210,6 +210,18 @@ Perfect for construction workflows where accurate dimensions, code compliance, a
 - **Export Preference Pairs** (`export_preference_pairs`) builds DPO rows (exact prompt/chosen/rejected, R4) from the preference-pair store via the `wp_mcp_ai_model_foundry_preference_pairs` filter, skipping pairs below `min_margin`; holdout rows never enter the training split (decontamination by construction).【F:addons/pro/includes/model-foundry/class-wp-mcp-ai-tool-export-preference-pairs.php†L21-L300】
 - **Export Plugin Docs Corpus** (`export_plugin_docs_corpus`) converts docs-hub uploads content (or a symlink-safe validated directory) into `docs_v1` plain-text rows with per-document provenance for fine-tuning corpora.【F:addons/pro/includes/model-foundry/class-wp-mcp-ai-tool-export-plugin-docs-corpus.php†L22-L300】
 
+## Classical ML engine (Pro)
+
+Eight classical estimators (linear/logistic regression, decision tree, random forest, k-nearest neighbours, support vector machine, k-means, naive Bayes) trained and scored entirely inside `lib/core`. Requires PHP 8.2+, the complete build with `lib/core`, the `enable_advanced_analytics_toolkit` setting, and the `wp_mcp_ai_ml_enabled` filter left enabled. Model artifacts are versioned JSON with a content hash and are stored through the active profile (WordPress CPT plus spill table, or the Laravel `nvoos_ml_models` tables). All five tools require `manage_options`; see the [ML engine operator guide](../../operations/ml-engine-operator-guide.md).
+
+- **Train ML Model** (`ml_train`) trains and stores an artifact. Accepts inline `rows` or a read-only `source` provider (`woocommerce_orders`, `woocommerce_products`, `inventory`, `metric_events`), explicit `feature_keys`, hyperparameters, and a seed. `async: true` queues `nvoos.ml.train` and returns a `job_id`, with `priority` (`low`/`normal`/`high`) and `idempotency_key` de-duplication. Budgets: 100k rows, 200 features, 100 trees, depth 12, 600 seconds, 1 MB payload.
+- **Predict** (`ml_predict`) scores rows with a stored model id or alias (`champion`). `explain: true` adds native coefficients/importances (or permutation importance) to the response.
+- **Evaluate** (`ml_evaluate`) returns the v2 report: regression `r2`/`rmse`/`mae`/`mape` with intervals, classification metrics with confusion matrix and ROC AUC, 95% confidence intervals, calibration bins, and the stored Platt/isotonic calibrator.
+- **List Models** (`ml_list_models`) lists stored artifacts with algorithm, version, metrics, model card, calibration, and aliases; optional `algorithm` filter and `limit` (1–100).
+- **ML Job Status** (`ml_job_status`) polls an async training job by `job_id` and reports its queue/run status.
+
+Drift monitoring is available on the service (`drift_check()`), records the `ml.drift.psi` gauge in `WP_MCP_AI_Metric_Event_Store`, and fires `wp_mcp_ai_ml_drift_detected` / `wp_mcp_ai_ml_drift_alert`. SLO timings fire `wp_mcp_ai_ml_slo`; audit events fire `wp_mcp_ai_ml_event`.
+
 ## Spreadsheet & Data Analysis
 
 - **Pro Excel** (`pro_excel`) generates and manipulates Microsoft Excel formulas using AI-powered natural language processing. Recognizes Excel as a Turing-complete programming language (since Excel 2021 with LAMBDA functions) and provides comprehensive spreadsheet automation capabilities. Supports 6 operations:
