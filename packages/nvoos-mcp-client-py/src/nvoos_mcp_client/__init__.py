@@ -17,10 +17,28 @@ Errors are typed so a caller can branch on the failure rather than the message:
 ``McpAuthError`` means sign in again. ``McpProtocolError`` means retry.
 ``McpToolError`` means change the arguments. ``McpInputRequiredError`` means the
 server needs an answer the client cannot invent.
+
+OAuth is optional and stdlib-only. ``TokenProvider`` performs the
+client-credentials grant with an RFC 8707 ``resource`` indicator, caches by
+issuer, and returns a header for ``create_mcp_client(headers=…)``. ``PkcePair``
+and ``authorization_url`` cover the user-delegated flow:
+
+    >>> from nvoos_mcp_client import PkcePair, TokenProvider
+    >>> pair = PkcePair.generate()  # keep pair.verifier for the callback
 """
 
 from __future__ import annotations
 
+from ._auth import (
+    DEFAULT_SKEW,
+    DEFAULT_UNKNOWN_LIFETIME,
+    PkcePair,
+    Token,
+    TokenError,
+    TokenProvider,
+    authorization_url,
+    validate_issuer,
+)
 from ._client import (
     DEFAULT_ENDPOINT,
     DEFAULT_PROTOCOL,
@@ -45,6 +63,8 @@ __version__ = "0.1.0a1"
 __all__ = [
     "DEFAULT_ENDPOINT",
     "DEFAULT_PROTOCOL",
+    "DEFAULT_SKEW",
+    "DEFAULT_UNKNOWN_LIFETIME",
     "DEFAULT_UNAUTHORIZED_MESSAGE",
     "McpAuthError",
     "McpClient",
@@ -52,10 +72,16 @@ __all__ = [
     "McpInputRequiredError",
     "McpProtocolError",
     "McpToolError",
+    "PkcePair",
     "Response",
+    "Token",
+    "TokenError",
+    "TokenProvider",
     "Transport",
     "__version__",
+    "authorization_url",
     "create_mcp_client",
     "mcp_call",
     "urllib_transport",
+    "validate_issuer",
 ]
