@@ -52,7 +52,7 @@ class Test_WP_MCP_AI_Eval_Review_Queue extends WP_UnitTestCase {
 			$dataset,
 			$item->contentHash(),
 			WP_MCP_AI_Eval_Review_Queue::DECISION_ACCEPTED,
-			'rubric-1.0',
+			'1.0',
 			7
 		);
 
@@ -63,7 +63,7 @@ class Test_WP_MCP_AI_Eval_Review_Queue extends WP_UnitTestCase {
 
 		$this->assertIsArray( $decision );
 		$this->assertSame( 'accepted', $decision['decision'] );
-		$this->assertSame( 'rubric-1.0', $decision['rubric_version'] );
+		$this->assertSame( '1.0', $decision['rubric_version'] );
 		$this->assertSame( '7', (string) $decision['reviewer_id'] );
 	}
 
@@ -112,7 +112,7 @@ class Test_WP_MCP_AI_Eval_Review_Queue extends WP_UnitTestCase {
 		$dataset = $this->dataset();
 		$item    = $this->store_item( $dataset, 'case-01' );
 
-		$result = WP_MCP_AI_Eval_Review_Queue::record( $dataset, $item->contentHash(), 'approved', 'rubric-1.0', 7 );
+		$result = WP_MCP_AI_Eval_Review_Queue::record( $dataset, $item->contentHash(), 'approved', '1.0', 7 );
 
 		$this->assertWPError( $result );
 		$this->assertSame( 'wp_mcp_ai_eval_review_bad_decision', $result->get_error_code() );
@@ -129,7 +129,7 @@ class Test_WP_MCP_AI_Eval_Review_Queue extends WP_UnitTestCase {
 			$dataset,
 			$item->contentHash(),
 			WP_MCP_AI_Eval_Review_Queue::DECISION_ACCEPTED,
-			'rubric-1.0',
+			'1.0',
 			0
 		);
 
@@ -147,7 +147,7 @@ class Test_WP_MCP_AI_Eval_Review_Queue extends WP_UnitTestCase {
 			$dataset,
 			'sha256:' . str_repeat( 'a', 64 ),
 			WP_MCP_AI_Eval_Review_Queue::DECISION_ACCEPTED,
-			'rubric-1.0',
+			'1.0',
 			7
 		);
 
@@ -163,8 +163,8 @@ class Test_WP_MCP_AI_Eval_Review_Queue extends WP_UnitTestCase {
 		$item    = $this->store_item( $dataset, 'case-01' );
 		$hash    = $item->contentHash();
 
-		WP_MCP_AI_Eval_Review_Queue::record( $dataset, $hash, WP_MCP_AI_Eval_Review_Queue::DECISION_ACCEPTED, 'rubric-1.0', 7 );
-		WP_MCP_AI_Eval_Review_Queue::record( $dataset, $hash, WP_MCP_AI_Eval_Review_Queue::DECISION_REJECTED, 'rubric-1.1', 8, 'Rubric changed.' );
+		WP_MCP_AI_Eval_Review_Queue::record( $dataset, $hash, WP_MCP_AI_Eval_Review_Queue::DECISION_ACCEPTED, '1.0', 7 );
+		WP_MCP_AI_Eval_Review_Queue::record( $dataset, $hash, WP_MCP_AI_Eval_Review_Queue::DECISION_REJECTED, '1.1', 8, 'Rubric changed.' );
 
 		$latest = WP_MCP_AI_Eval_Review_Queue::decision( $dataset, $hash );
 		$all    = WP_MCP_AI_Eval_Review_Queue::history( $dataset, $hash );
@@ -208,7 +208,7 @@ class Test_WP_MCP_AI_Eval_Review_Queue extends WP_UnitTestCase {
 		$two     = $this->store_item( $dataset, 'case-02' );
 		$this->store_item( $dataset, 'case-03' );
 
-		WP_MCP_AI_Eval_Review_Queue::record( $dataset, $one->contentHash(), WP_MCP_AI_Eval_Review_Queue::DECISION_ACCEPTED, 'rubric-1.0', 7 );
+		WP_MCP_AI_Eval_Review_Queue::record( $dataset, $one->contentHash(), WP_MCP_AI_Eval_Review_Queue::DECISION_ACCEPTED, '1.0', 7 );
 		WP_MCP_AI_Eval_Review_Queue::record( $dataset, $two->contentHash(), WP_MCP_AI_Eval_Review_Queue::DECISION_REJECTED, null, 7 );
 
 		$counts = WP_MCP_AI_Eval_Review_Queue::counts( $dataset );
@@ -226,7 +226,7 @@ class Test_WP_MCP_AI_Eval_Review_Queue extends WP_UnitTestCase {
 		$item    = $this->store_item( $dataset, 'case-01' );
 		$hash    = $item->contentHash();
 
-		WP_MCP_AI_Eval_Review_Queue::record( $dataset, $hash, WP_MCP_AI_Eval_Review_Queue::DECISION_ACCEPTED, 'rubric-1.0', 7 );
+		WP_MCP_AI_Eval_Review_Queue::record( $dataset, $hash, WP_MCP_AI_Eval_Review_Queue::DECISION_ACCEPTED, '1.0', 7 );
 		WP_MCP_AI_Eval_Review_Queue::record( $dataset, $hash, WP_MCP_AI_Eval_Review_Queue::DECISION_REJECTED, null, 8 );
 
 		$counts = WP_MCP_AI_Eval_Review_Queue::counts( $dataset );
@@ -251,7 +251,7 @@ class Test_WP_MCP_AI_Eval_Review_Queue extends WP_UnitTestCase {
 			$dataset,
 			$item->contentHash(),
 			WP_MCP_AI_Eval_Review_Queue::DECISION_ACCEPTED,
-			'rubric-1.0',
+			'1.0',
 			7
 		);
 

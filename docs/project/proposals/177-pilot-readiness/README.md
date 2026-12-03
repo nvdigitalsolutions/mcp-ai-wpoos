@@ -44,9 +44,10 @@ partner must confirm. **Red** = blocked until the partner supplies access.
 | File | Purpose | Ties to |
 |---|---|---|
 | [`week-0-evidence-pack.md`](./week-0-evidence-pack.md) | Per-decision artefact list, source, acceptance check, owner, due date | PD-1…PD-10 |
-| [`pilot-tracker.csv`](./pilot-tracker.csv) | 30 slices with state, owner, dependency, estimate, gate | Plan §3 |
+| [`pilot-tracker.csv`](./pilot-tracker.csv) | 37 slices with state, owner, dependency, estimate, gate | Plan §3 |
 | [`scorecard-template.md`](./scorecard-template.md) | Pre-registration template with thresholds and signature block | PD-9, plan §4.2 |
 | [`eval-item.schema.json`](./eval-item.schema.json) | Generic item envelope: input, expected output, split, provenance | E2-2 |
+| [`eval-rubric-v1.md`](./eval-rubric-v1.md) | Item-admission rubric v1 with examples, agreement protocol, and change control | E2-5, PD-7 |
 | [`dataset-manifest.example.json`](./dataset-manifest.example.json) | Version, tag, hash, split counts, rubric, labelling quality | E2-6 |
 | [`run-manifest.example.json`](./run-manifest.example.json) | Hardware, runtime, model revision, decoding, repeats | PD-5, E2-8 |
 | [`policy-profile.example.json`](./policy-profile.example.json) | The pilot policy profile, aligned with proposal Appendix A | P1-1 |
