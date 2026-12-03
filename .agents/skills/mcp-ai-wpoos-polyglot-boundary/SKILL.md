@@ -75,6 +75,21 @@ Rules that make it work:
 Adding a language: write the runner first, copy the vectors mechanically, add a job to
 `.github/workflows/polyglot-conformance.yml`, licence it MIT.
 
+**The Python client's credential and trace layer (A4-5/A4-6, 2026-12-03).**
+`TokenProvider` implements the client-credentials grant with PKCE S256 (the
+RFC 7636 Appendix B vector is asserted), RFC 8707 `resource` indicators on both
+requests (with `invalid_target` surfaced), issuer-keyed caching
+(`(issuer, resource, client_id)` — a token from one AS is never replayed
+against another), `authorization_url()` for the delegated flow and
+`validate_issuer()` for the RFC 9207 check. `Token.__repr__` redacts the
+access token and `TokenError` never carries the response body. An absent
+`expires_in` gets a five-minute lifetime, and client credentials are
+form-encoded before base64 (RFC 6749 §2.3.1). `create_mcp_client(trace_id=…)`
+sends a W3C `traceparent` with a fresh parent id per request;
+`new_trace_id()`/`format_traceparent()` reject all-zero and malformed ids.
+Both layers are additive and keep the package's zero-runtime-dependency
+claim; the LangGraph example imports without the optional dependency.
+
 ## 4. Gates
 
 ```bash

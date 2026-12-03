@@ -16,7 +16,7 @@
  * the post-cut slice, whose first event's `prev_hash` equals that hash.
  *
  * @package WP_MCP_AI
- * @since   1.2.30
+ * @since   1.2.29
  * @author    NV Digital Solutions
  * @copyright Copyright (c) 2025-2026 NV Digital Solutions
  * @license   GPL-3.0-or-later
@@ -66,7 +66,7 @@ final class WP_MCP_AI_Audit_Retention {
 		/**
 		 * Filter the compliance retention floor.
 		 *
-		 * @since 1.2.30
+		 * @since 1.2.29
 		 *
 		 * @param int $years Years.
 		 */
@@ -84,7 +84,7 @@ final class WP_MCP_AI_Audit_Retention {
 		/**
 		 * Filter the operational retention band.
 		 *
-		 * @since 1.2.30
+		 * @since 1.2.29
 		 *
 		 * @param int $days Days.
 		 */
@@ -175,7 +175,7 @@ final class WP_MCP_AI_Audit_Retention {
 		/**
 		 * Fires after a retention pass.
 		 *
-		 * @since 1.2.30
+		 * @since 1.2.29
 		 *
 		 * @param array<string, mixed> $plan Retention plan with `archived`.
 		 */

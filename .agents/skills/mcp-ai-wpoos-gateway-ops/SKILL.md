@@ -100,6 +100,34 @@ Symptom: `tools/list` → `_meta.gateway.errors.<slug>: "upstream error (401)"`
 - **Env edit pitfall**: paste-append, never replace the whole env set — the
   replace dropped three site-var groups in one session (2026-11-01).
 
+## Policy rules: claims, scopes and the audience contract (P1-6, 2026-12-03)
+
+The policy evaluator (`src/policy/evaluator.js`) can match on the **validated
+token claims**, not just tool/site/key/time/country:
+
+- `claims`: every named claim must match at least one listed value. A claim
+  may be a scalar or an array in the token; a missing claim, `null` or a
+  non-scalar value **never matches** (absence is never a wildcard).
+- `scopes`: every listed scope must be present.
+- Both compile to sets like `site`/`key` and validate at boot. Rules without
+  the new conditions are unchanged.
+- Auth middleware attaches `req.gatewayClaims` / `req.gatewayScopes`; API-key
+  requests get empty defaults, so a claim-conditional rule fails closed for
+  static-key traffic unless that is intended.
+
+```json
+{ "id": "tenant-writes", "effect": "deny", "tool": { "match": "write_*" },
+  "claims": { "https://nvoos.example/tenant_id": ["acme"] },
+  "scopes": ["site:demo"] }
+```
+
+**Audience:** a signature-valid token with **no `aud` is a hard 401**
+(`invalid_audience`), pinned by `audienceMatches()` and an end-to-end
+`validateAccessToken()` case (`undefined`, `null`, `''` all fail). Accepted
+forms are the resource URI, its trailing-slash form and the `/mcp` or parent
+form; a bare host never satisfies an endpoint resource. This is PD-2 rule 4
+(`docs/project/proposals/decisions/177-PD-2-identity-and-claims.md`).
+
 ## OAuth 2.1 / ChatGPT connector (Proposal 099, Phases 0–3 shipped 2026-11-01)
 
 Live state: the gateway is **OAuth-configured** — Auth0 tenant

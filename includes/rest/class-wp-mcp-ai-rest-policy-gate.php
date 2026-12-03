@@ -21,7 +21,7 @@
  * loaded, it fails closed unless `claim_policy_fail_mode` is explicitly `open`.
  *
  * @package WP_MCP_AI
- * @since   1.2.30
+ * @since   1.2.29
  * @author    NV Digital Solutions
  * @copyright Copyright (c) 2025-2026 NV Digital Solutions
  * @license   GPL-3.0-or-later
@@ -299,7 +299,7 @@ class WP_MCP_AI_REST_Policy_Gate {
 		/**
 		 * Filter the verified claims for the REST policy subject.
 		 *
-		 * @since 1.2.30
+		 * @since 1.2.29
 		 *
 		 * @param array           $claims  Verified claims; empty when none.
 		 * @param WP_REST_Request $request Request.
@@ -366,7 +366,7 @@ class WP_MCP_AI_REST_Policy_Gate {
 		 * Kept for the REST gate specifically; the shared document filter runs in
 		 * {@see WP_MCP_AI_Policy_Profile_Provider::document()}.
 		 *
-		 * @since 1.2.30
+		 * @since 1.2.29
 		 *
 		 * @param string $document JSON document.
 		 */
@@ -412,7 +412,7 @@ class WP_MCP_AI_REST_Policy_Gate {
 		/**
 		 * Fires when the REST policy gate makes a decision.
 		 *
-		 * @since 1.2.30
+		 * @since 1.2.29
 		 *
 		 * @param array           $event   Decision fields.
 		 * @param WP_REST_Request $request Request.
