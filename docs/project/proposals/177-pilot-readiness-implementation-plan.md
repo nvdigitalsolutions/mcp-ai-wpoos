@@ -204,8 +204,8 @@ engineer, including tests; they exclude partner waiting time.
 | P1-4 | `ClaimPolicyGuard` (deny-only) wired via `addGuard()` | `lib/core/src/Application/Tool/ClaimPolicyGuard.php`, `ToolRegistry` | P1-3 | Unit: deny wins; `require_approval` without ticket denies `approval_required` | 2 |
 | P1-5 | REST route enforcement + error envelope | `includes/rest/` | P1-4 | Integration: 401/403/428 shapes; no existence leak | 2 |
 | P1-6 | Gateway claim-aware input (subject claims/scopes) | `addons/mcp-gateway/src/policy/` | P1-2 | JS unit: policy match on claims; existing rules unchanged | 2 |
-| P1-7 | Database toolkit scope enforcement | `addons/pro/lib/database/...`, `WP_MCP_AI_Database_Tool_Base` | P1-4, D3-3 | Integration: `db` resource denied/allow by scope + tier | 2 |
-| P1-8 | Negative-path matrix + decision audit | tests + audit sink | P1-5…P1-7 | 12-case matrix all fail closed; every decision audited | 2 |
+| P1-7 | Database toolkit scope enforcement | `includes/class-wp-mcp-ai-db-policy-guard.php`, `WP_MCP_AI_Database_Tool_Base` | P1-4, D3-3 | Integration: `db` resource denied/allow by scope + tier | 2 |
+| P1-8 | Negative-path matrix + decision audit | `tests/security/test-policy-negative-matrix.php` | P1-5…P1-7 | 12-case matrix all fail closed; every decision audited | 2 |
 
 **Workstream total:** ~17 days.
 
@@ -232,7 +232,7 @@ engineer, including tests; they exclude partner waiting time.
 | D3-1 | Tenant column + indexes + migration | `includes/database/`, client schema | PD-3 | DDL diff; `EXPLAIN` uses composite index | 2 |
 | D3-2 | Schema classification + CI check | `bin/`, CI workflow | D3-1 | Unclassified table fails; classified passes | 2 |
 | D3-3 | Compiled predicate + raw-SQL refusal | `addons/pro/lib/database/src/.../PdoExecutor.php` | D3-1 | Raw SQL refused; structured read gets predicate | 3 |
-| D3-4 | Negative tests through the request role | tests | D3-3 | Cross-tenant read/write → 404 / zero rows | 2 |
+| D3-4 | Negative tests through the request role | `tests/database/postgres/TenantNegativeTest.php` | D3-3 | Cross-tenant read/write → 404 / zero rows | 2 |
 | D3-5 | PostgreSQL/MySQL parity fixture | tests | D3-3 | Identical results on the same fixture | 2 |
 | D3-6 | Performance check (index + row estimates) | tests/bench | D3-1 | p95 within SLO on seeded volume | 1 |
 

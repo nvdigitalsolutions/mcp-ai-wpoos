@@ -724,6 +724,17 @@ if ( ! class_exists( 'WP_MCP_AI_Tool_Registry' ) ) {
 				}
 			}
 
+			// Claim policy for database tools (Proposal 177, P1-7). The guard reads
+			// the profile through the shared provider and records its decision on
+			// the same audit seam as the REST gate. Non-`db_` calls are untouched.
+			if ( class_exists( 'WP_MCP_AI_Db_Policy_Guard' ) ) {
+				$db_policy_error = WP_MCP_AI_Db_Policy_Guard::maybe_enforce( $slug, $arguments, $context, $tool );
+
+				if ( is_wp_error( $db_policy_error ) ) {
+					return $db_policy_error;
+				}
+			}
+
 			// Auto-async dispatch (Phase 2): if the tool implements the
 			// bulk-operation interface and the estimated workload exceeds
 			// `wp_mcp_ai_bulk_async_threshold`, queue the call via the async

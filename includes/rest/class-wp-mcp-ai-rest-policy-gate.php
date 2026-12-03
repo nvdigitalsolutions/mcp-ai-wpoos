@@ -35,9 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core policy value objects expose PSR-4 camelCase properties.
 
-use Nvoos\Core\Domain\Error\ValidationException;
 use Nvoos\Core\Domain\Service\Policy\PolicyEvaluator;
-use Nvoos\Core\Domain\Service\Policy\PolicyProfileLoader;
 use Nvoos\Core\Domain\ValueObject\Policy\PolicyDecision;
 use Nvoos\Core\Domain\ValueObject\Policy\PolicyProfile;
 use Nvoos\Core\Domain\ValueObject\Policy\PolicyResource;
@@ -51,29 +49,22 @@ class WP_MCP_AI_REST_Policy_Gate {
 	/**
 	 * Master switch.
 	 */
-	const OPTION_ENABLED = 'wp_mcp_ai_enable_claim_policy';
+	const OPTION_ENABLED = WP_MCP_AI_Policy_Profile_Provider::OPTION_ENABLED;
 
 	/**
 	 * Profile slug (informational; the document is authoritative).
 	 */
-	const OPTION_PROFILE = 'wp_mcp_ai_claim_policy_profile';
+	const OPTION_PROFILE = WP_MCP_AI_Policy_Profile_Provider::OPTION_PROFILE;
 
 	/**
 	 * Policy document JSON.
 	 */
-	const OPTION_DOCUMENT = 'wp_mcp_ai_claim_policy_document';
+	const OPTION_DOCUMENT = WP_MCP_AI_Policy_Profile_Provider::OPTION_DOCUMENT;
 
 	/**
 	 * `closed` (default) or `open`.
 	 */
-	const OPTION_FAIL_MODE = 'wp_mcp_ai_claim_policy_fail_mode';
-
-	/**
-	 * Parsed profile cache, keyed by document hash.
-	 *
-	 * @var array<string,PolicyProfile>
-	 */
-	private static $profiles = array();
+	const OPTION_FAIL_MODE = WP_MCP_AI_Policy_Profile_Provider::OPTION_FAIL_MODE;
 
 	/**
 	 * Register the filter. Safe to call more than once.
@@ -223,7 +214,7 @@ class WP_MCP_AI_REST_Policy_Gate {
 	public static function is_enabled() {
 		return (bool) apply_filters(
 			'wp_mcp_ai_rest_policy_enabled',
-			(bool) get_option( self::OPTION_ENABLED, false )
+			WP_MCP_AI_Policy_Profile_Provider::enabled()
 		);
 	}
 
@@ -233,9 +224,7 @@ class WP_MCP_AI_REST_Policy_Gate {
 	 * @return string
 	 */
 	public static function fail_mode() {
-		$mode = (string) get_option( self::OPTION_FAIL_MODE, 'closed' );
-
-		return 'open' === $mode ? 'open' : 'closed';
+		return WP_MCP_AI_Policy_Profile_Provider::fail_mode();
 	}
 
 	/**
@@ -369,10 +358,13 @@ class WP_MCP_AI_REST_Policy_Gate {
 	 * @return PolicyProfile|WP_Error
 	 */
 	public static function profile() {
-		$document = get_option( self::OPTION_DOCUMENT, '' );
+		$document = WP_MCP_AI_Policy_Profile_Provider::document();
 
 		/**
 		 * Filter the policy document before parsing.
+		 *
+		 * Kept for the REST gate specifically; the shared document filter runs in
+		 * {@see WP_MCP_AI_Policy_Profile_Provider::document()}.
 		 *
 		 * @since 1.2.30
 		 *
@@ -380,39 +372,7 @@ class WP_MCP_AI_REST_Policy_Gate {
 		 */
 		$document = apply_filters( 'wp_mcp_ai_rest_policy_document', $document );
 
-		if ( ! is_string( $document ) || '' === trim( $document ) ) {
-			return new WP_Error(
-				'wp_mcp_ai_policy_not_configured',
-				__( 'No policy document is configured.', 'mcp-ai-wpoos' )
-			);
-		}
-
-		$key = md5( $document );
-
-		if ( isset( self::$profiles[ $key ] ) ) {
-			return self::$profiles[ $key ];
-		}
-
-		if ( ! class_exists( PolicyProfileLoader::class ) ) {
-			return new WP_Error(
-				'wp_mcp_ai_policy_core_missing',
-				__( 'The policy core is not available in this build.', 'mcp-ai-wpoos' )
-			);
-		}
-
-		try {
-			$profile = PolicyProfileLoader::fromJson( $document );
-		} catch ( ValidationException $exception ) {
-			return new WP_Error(
-				'wp_mcp_ai_policy_invalid',
-				$exception->getMessage(),
-				array( 'errors' => $exception->getErrors() )
-			);
-		}
-
-		self::$profiles[ $key ] = $profile;
-
-		return $profile;
+		return WP_MCP_AI_Policy_Profile_Provider::parse( $document );
 	}
 
 	/**
