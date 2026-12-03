@@ -25,11 +25,16 @@ recommendation as `accepted (default)`.
 
 ## Recording a decision
 
-1. Attach the evidence (key role, redacted claim sample, DDL, export hash,
-   rubric, signed scorecard) to the ADR's "More Information" section.
-2. Run the confirmation test named in the ADR.
-3. Change `Status` from `proposed` to `accepted`, or to
-   `accepted (default)` if the due date passed without a decision.
+Each record has **two gates**, so a decision is never blocked by code it unblocks:
+
+1. **Decision evidence → `accepted`.** Attach the facts the partner must supply (key
+   role, redacted claim sample, DDL, export hash, rubric, signed scorecard) to the
+   "Decision evidence" table and tick each row.
+2. Change `Status` to `accepted`, or `accepted (default)` if the due date passed
+   without a decision.
+3. **Confirmation evidence → `verified`.** When the blocked slices land, run the
+   runtime tests named under "Confirmation evidence", tick them, and set
+   `Verified: yes`. This never reopens the decision.
 4. If the outcome changes later, write a new ADR and mark this one
    `superseded by ADR-…`; never edit history.
 

@@ -1,6 +1,7 @@
 # PD-2 — Identity and claim names
 
 - **Status:** proposed
+- **Verified:** no — the runtime rows in "Confirmation evidence" are still open
 - **Date:** 2026-12-03
 - **Decision-makers:** Platform lead; security reviewer
 - **Consulted:** Partner IdP administrator; NV oOS REST/authenticator owner
@@ -98,10 +99,10 @@ map and will fail closed against a bad one:
 **P1-2 is the only missing piece**: the JWT → `PolicySubject` normaliser. Its gate is this
 ADR's evidence matrix, which is why the decision must be signed first.
 
-## Evidence checklist
+## Decision evidence — gates `accepted`
 
-Fill this at the Week-0 session. An ADR is `accepted` only when every row is ticked and the
-"good looks like" column is satisfied for each.
+Eight items, all producible in Week 0 because none of them depends on code this decision
+unblocks. When every row is ticked and "good looks like" is satisfied, set `Status: accepted`.
 
 | # | Evidence | Owner | How to produce it | Good looks like | Done |
 |---|---|---|---|---|---|
@@ -110,14 +111,27 @@ Fill this at the Week-0 session. An ADR is `accepted` only when every row is tic
 | E2.3 | Canonical MCP resource URI (`aud`) | Platform lead + partner | The public URL the MCP endpoint will serve | Exact string, including scheme, host, and path; no trailing slash ambiguity | ☐ |
 | E2.4 | Redacted decoded token showing every claim in the map | Platform lead | Decode one real token; redact `sub` and values | All six claim rows present; namespaced URIs match E2.3's issuer domain | ☐ |
 | E2.5 | Four test principals and their claim sets | Partner IdP admin | Create viewer, editor, admin, service users | Each has the intended role, tenant, and scope; `sub` values recorded in the evidence pack | ☐ |
-| E2.6 | Negative matrix N1–N5 + N3b output | Platform lead | `tests/security/test-policy-negative-matrix.php` plus a JWT-level run | All fail closed; **N3b (absent `aud`) returns 401**, not a passthrough | ☐ |
 | E2.7 | Confirmation the plan can emit namespaced claims | Partner IdP admin | Check the subscription tier; Auth0 Actions availability | Written yes/no; if no, the fallback is a custom API gateway claim transform, recorded as a deviation | ☐ |
 | E2.8 | Tenant membership source of truth | Data/platform lead | Where `(sub, tenant_id)` membership lives | Named table or IdP field; the check is server-side and current (not a token-only assertion) | ☐ |
 | E2.9 | Token lifetime and refresh posture | Partner security | IdP token settings | Access-token TTL stated; refresh/rotation path stated; no long-lived service token without expiry | ☐ |
 
+**Why E2.6 is not in this table.** The JWT-level matrix is produced by the claim normaliser
+that this decision unblocks (P1-2). Requiring it as a precondition would make the record
+unsignable by construction.
+
+## Confirmation evidence — gates `verified`
+
+Run after P1-2 and A4-5 land. Record the result under the Confirmation section, not the Status
+line — the decision is already accepted by then.
+
+| # | Evidence | Owner | Earliest | Good looks like | Done |
+|---|---|---|---|---|---|
+| E2.6 | JWT-level matrix N1–N5 + N3b through the WordPress path | Platform lead | After P1-2 merges | All fail closed; **N3b (absent `aud`) returns 401**, not a passthrough | ☐ |
+
 ### Failure-mode table (the acceptance test)
 
-Run each row and record the HTTP status. A single `allow` on a deny row is a failed ADR.
+Run each row and record the HTTP status. A single `allow` on a deny row is a failed
+confirmation, and a regression to fix before Phase 2.
 
 | Failure | Input | Required result |
 |---|---|---|
@@ -128,6 +142,14 @@ Run each row and record the HTTP status. A single `allow` on a deny row is a fai
 | Missing tenant claim | Tenant-scoped call, no `tenant_id` | 403; never unscoped |
 | Non-member subject | Valid token; subject not a member of the claimed tenant | 403 or 404; zero tenant data |
 | Over-broad role | Viewer claims `admin` for a write tool | Deny at the policy layer; role alone is insufficient |
+
+**The gateway already meets this standard.** `audienceMatches()` in
+`addons/mcp-gateway/src/oauth/jwt.js` wraps a non-array `aud` as `[aud]` and requires
+`typeof value === 'string'`, so `undefined`, `null` and `''` all fail, and `[]` fails through
+`.some()` on an empty array. The suite covers the empty-array case; the other three are correct
+but untested — three assertions would turn an accident of the type guard into a guarantee.
+Rule 4 therefore brings the WordPress path up to the gateway's standard rather than imposing a
+new one.
 
 ## Pros and Cons of the Options
 

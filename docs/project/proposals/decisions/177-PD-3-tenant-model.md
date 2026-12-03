@@ -1,6 +1,7 @@
 # PD-3 — Tenant model and column
 
 - **Status:** proposed
+- **Verified:** no — the runtime rows in "Confirmation evidence" are still open
 - **Date:** 2026-12-03
 - **Decision-makers:** Data/platform lead; client DBA
 - **Consulted:** Security reviewer; NV oOS database toolkit owner
@@ -107,22 +108,35 @@ Signing this ADR supplies data, not code. These slices are merged and green:
 What remains is **D3-1** (the partner's DDL and role), and then **D3-5** (live parity, needs
 a PostgreSQL DSN and the same fixture) and **D3-6** (performance, needs the real column).
 
-## Evidence checklist
+## Decision evidence — gates `accepted`
 
-Fill this at the Week-0 session with the DBA present. An ADR is `accepted` only when every row
-is ticked and the "good looks like" column is satisfied.
+Seven items, fillable at the Week-0 session with the DBA present. None of them needs the
+columns or the pages to be populated; the boundary is already compiled.
 
 | # | Evidence | Owner | How to produce it | Good looks like | Done |
 |---|---|---|---|---|---|
 | E3.1 | DDL for the tenant column and indexes | Client DBA | `SHOW CREATE TABLE` on each pilot table | `tenant_id` NOT NULL, correct type, composite `(tenant_id, id)` present; type recorded in this ADR | ☐ |
-| E3.2 | Schema classification file + CI output | Platform lead | `php bin/check-tenant-schema.php` against the pilot schema, plus `--self-test` | Row count equals table count; zero unclassified tables; the self-test proves a synthetic new table fails | ☐ |
+| E3.2 | Schema classification file, and the checker's self-test | Platform lead | `php bin/check-tenant-schema.php --self-test`, then a classification entry per table class | Every table class has a verdict; the self-test proves a synthetic unclassified table fails | ☐ |
 | E3.3 | Read-only request role and grants | Client DBA | `SHOW GRANTS FOR <role>` | `SELECT` on the pilot schema only; no DDL; no cross-schema; no `GRANT OPTION` | ☐ |
-| E3.4 | Cross-tenant negative-test output | Platform lead | `php lib/core/vendor/bin/phpunit -c tests/database/postgres/phpunit.xml.dist` against the pilot DB | Cross-tenant read returns 0 rows; cross-tenant write affects 0 rows; no error that leaks existence | ☐ |
 | E3.5 | `EXPLAIN` for the representative query | Client DBA | `EXPLAIN` the primary lookup | Composite index used; no full scan; plan recorded | ☐ |
-| E3.6 | PostgreSQL/MySQL parity run | Platform lead | Same fixture on both engines, `NVOOS_TEST_PGSQL_DSN` set | Identical row sets and identical refusals | ☐ |
 | E3.7 | Column type decision | Data/platform lead | One line in this ADR | `CHAR(26)` ULID or `BINARY(16)` UUID, chosen once, with the reason | ☐ |
 | E3.8 | Propagation checklist | Platform lead | Walk each surface | Cache keys, queue payloads, object prefixes, and audit events all carry the tenant | ☐ |
 | E3.9 | Per-data-class isolation table | Data/platform lead + partner | List each table class with pool/silo and a reason if silo | Every class has a verdict; any silo has one of the three triggers | ☐ |
+
+**Why E3.4 and E3.6 are not in this table.** The negative tests need rows to probe, and the
+parity run needs D3-5 finished and a PostgreSQL DSN. Both are proof that the built boundary
+holds, not facts the partner must supply to make the decision.
+
+## Confirmation evidence — gates `verified`
+
+Run once the pilot tables exist and D3-5 is closed. Record the result under the Confirmation
+section, not the Status line.
+
+| # | Evidence | Owner | Earliest | Good looks like | Done |
+|---|---|---|---|---|---|
+| E3.10 | Live schema classification run | Platform lead | After E3.1 | Row count equals table count; zero unclassified tables | ☐ |
+| E3.4 | Cross-tenant negative-test output | Platform lead | After the pilot tables have rows | Cross-tenant read returns 0 rows; cross-tenant write affects 0 rows; no error that leaks existence | ☐ |
+| E3.6 | PostgreSQL/MySQL parity run | Platform lead | After D3-5; `NVOOS_TEST_PGSQL_DSN` set | Identical row sets and identical refusals | ☐ |
 
 ### Acceptance test (run through the request role, never an admin connection)
 
