@@ -39,6 +39,12 @@ and the probe cannot see intent.
   BreadcrumbList). Partner links stay separate groups — Tripadvisor reviews,
   Booking.com booking, Uber Eats ordering — each with its own `rel` and
   disclosure. A static build never embeds partner content.
+- **Verify:** a Places profile is a *greenfield* forge — it has no `design`
+  block, so it has no design-parity baseline. `forge verify --minimal` (the
+  fleet workflow's blocking step) runs the browser-free SEO-head and tracking
+  gates and warns that language, token, band and geometry parity were skipped;
+  it must not fail on the missing block. A site that SHOULD be a rebuild still
+  needs `forge analyze <url> --design --write <profile>`.
 
 ## Directory Engine migration
 

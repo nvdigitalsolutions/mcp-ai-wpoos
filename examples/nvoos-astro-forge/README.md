@@ -182,6 +182,11 @@ node scripts/forge.mjs verify site.json --target ./customer-frontend --minimal  
 node scripts/forge.mjs verify site.json --target ./customer-frontend --geometry
 node scripts/forge.mjs verify site.json --target ./customer-frontend --text
 node scripts/forge.mjs verify site.json --target ./customer-frontend --colors
+#
+#    A profile with NO `design` block (a greenfield forge such as the Places
+#    preset) has no design-parity baseline: `--minimal` runs the browser-free
+#    SEO-head and tracking gates and warns that language/token/band/geometry
+#    parity was skipped, instead of failing on the missing block.
 
 # 5. Pixel parity is a REGRESSION gate: record a baseline from a known-good
 #    build, then every later verify diffs against it (0.1% pixels / SSIM 0.98
