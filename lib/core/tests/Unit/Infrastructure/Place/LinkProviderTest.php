@@ -71,6 +71,74 @@ final class LinkProviderTest extends TestCase
         $this->assertSame(array(), $provider->links($this->place()));
     }
 
+    public function test_tripadvisor_network_deeplink_carries_the_destination_in_u(): void
+    {
+        $provider = new TripadvisorLinkProvider(
+            new PlaceProviderConfig(tripadvisorTrackingUrl: 'https://track.example.com/c/1/2/3')
+        );
+
+        $links = $provider->links(
+            $this->place(new PlaceSocials(tripadvisor: 'https://www.tripadvisor.com/Restaurant_Review-d1234567'))
+        );
+
+        $this->assertStringStartsWith('https://track.example.com/c/1/2/3?u=', $links[0]->url);
+        $this->assertStringContainsString(
+            rawurlencode('https://www.tripadvisor.com/Restaurant_Review-d1234567'),
+            $links[0]->url
+        );
+        $this->assertSame('sponsored nofollow noopener', $links[0]->rel);
+        $this->assertNotNull($links[0]->disclosure);
+    }
+
+    public function test_ubereats_network_deeplink_carries_the_destination_in_u(): void
+    {
+        $provider = new UberEatsLinkProvider(
+            new PlaceProviderConfig(ubereatsTrackingUrl: 'https://ubereats.sjv.io/c/1/2/3')
+        );
+
+        $links = $provider->links(
+            $this->place(new PlaceSocials(ubereats: 'https://www.ubereats.com/store/x/abc123def4567890'))
+        );
+
+        $this->assertStringStartsWith('https://ubereats.sjv.io/c/1/2/3?u=', $links[0]->url);
+        $this->assertStringContainsString(
+            rawurlencode('https://www.ubereats.com/store/x/abc123def4567890'),
+            $links[0]->url
+        );
+        $this->assertSame('sponsored nofollow noopener', $links[0]->rel);
+        $this->assertNotNull($links[0]->disclosure);
+    }
+
+    public function test_tripadvisor_ignores_a_malformed_tracking_url(): void
+    {
+        $provider = new TripadvisorLinkProvider(
+            new PlaceProviderConfig(tripadvisorTrackingUrl: 'not a url')
+        );
+
+        $links = $provider->links(
+            $this->place(new PlaceSocials(tripadvisor: 'https://www.tripadvisor.com/Restaurant_Review-d1234567'))
+        );
+
+        $this->assertSame('https://www.tripadvisor.com/Restaurant_Review-d1234567', $links[0]->url);
+        $this->assertSame('nofollow noopener', $links[0]->rel);
+        $this->assertNull($links[0]->disclosure);
+    }
+
+    public function test_ubereats_ignores_a_malformed_tracking_url(): void
+    {
+        $provider = new UberEatsLinkProvider(
+            new PlaceProviderConfig(ubereatsTrackingUrl: 'not a url')
+        );
+
+        $links = $provider->links(
+            $this->place(new PlaceSocials(ubereats: 'https://www.ubereats.com/store/x/abc123def4567890'))
+        );
+
+        $this->assertSame('https://www.ubereats.com/store/x/abc123def4567890', $links[0]->url);
+        $this->assertSame('nofollow noopener', $links[0]->rel);
+        $this->assertNull($links[0]->disclosure);
+    }
+
     public function test_booking_merges_affiliate_parameters_into_an_existing_query(): void
     {
         $provider = new BookingLinkProvider(

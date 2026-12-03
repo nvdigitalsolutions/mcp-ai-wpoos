@@ -660,8 +660,9 @@ describe( 'partner deep links', () => {
 			bookingConfig,
 		);
 		expect( groups.reviews ).toHaveLength( 1 );
-		expect( groups.reviews[ 0 ].rel ).toBe( 'noopener' );
+		expect( groups.reviews[ 0 ].rel ).toBe( 'sponsored nofollow noopener' );
 		expect( groups.reviews[ 0 ].url ).toContain( 'm=partner-9' );
+		expect( groups.reviews[ 0 ].disclosure ).toContain( 'commission' );
 		expect( groups.booking ).toHaveLength( 1 );
 		expect( groups.booking[ 0 ].rel ).toContain( 'sponsored' );
 		expect( groups.booking[ 0 ].disclosure ).toContain( 'commission' );
@@ -673,5 +674,66 @@ describe( 'partner deep links', () => {
 		const groups = buildProviderLinks( normalizePlace( THIN_POST, CTX ) );
 		expect( groups ).toEqual( { reviews: [], booking: [], ordering: [] } );
 		expect( hasProviderLinks( groups ) ).toBe( false );
+	} );
+
+	it( 'routes a Tripadvisor network deeplink through u= and marks it sponsored', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const groups = buildProviderLinks(
+			{
+				...record,
+				socials: {
+					...record.socials,
+					tripadvisor: 'https://www.tripadvisor.com/Restaurant_Review-d1234567',
+				},
+			},
+			{ providers: { tripadvisor: { trackingUrl: 'https://track.example.com/c/1/2/3' } } },
+		);
+		const url = new URL( groups.reviews[ 0 ].url );
+		expect( url.hostname ).toBe( 'track.example.com' );
+		expect( url.searchParams.get( 'u' ) ).toBe( 'https://www.tripadvisor.com/Restaurant_Review-d1234567' );
+		expect( groups.reviews[ 0 ].rel ).toBe( 'sponsored nofollow noopener' );
+		expect( groups.reviews[ 0 ].disclosure ).toContain( 'commission' );
+	} );
+
+	it( 'routes an Uber Eats network deeplink through u= and keeps the store URL intact', () => {
+		const url = new URL(
+			ubereatsDeepLink( 'https://www.ubereats.com/store/ricks/abc123def4567890', {
+				providers: { ubereats: { trackingUrl: 'https://ubereats.sjv.io/c/1/2/3' } },
+			} ),
+		);
+		expect( url.hostname ).toBe( 'ubereats.sjv.io' );
+		expect( url.searchParams.get( 'u' ) ).toBe( 'https://www.ubereats.com/store/ricks/abc123def4567890' );
+	} );
+
+	it( 'ignores a malformed tracking URL instead of publishing a dead deeplink', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const groups = buildProviderLinks(
+			{
+				...record,
+				socials: {
+					...record.socials,
+					tripadvisor: 'https://www.tripadvisor.com/Restaurant_Review-d1234567',
+				},
+			},
+			{ providers: { tripadvisor: { trackingUrl: 'not a url' } } },
+		);
+
+		expect( groups.reviews[ 0 ].url ).toBe( 'https://www.tripadvisor.com/Restaurant_Review-d1234567' );
+		expect( groups.reviews[ 0 ].rel ).toBe( 'noopener' );
+		expect( groups.reviews[ 0 ].disclosure ).toBeNull();
+
+		expect(
+			ubereatsDeepLink( 'abc123def4567890', { providers: { ubereats: { trackingUrl: 'not a url' } } } ),
+		).toBe( 'https://www.ubereats.com/store/abc123def4567890' );
+	} );
+
+	it( 'keeps an unmonetised Uber Eats link editorial', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const groups = buildProviderLinks(
+			{ ...record, details: { ...record.details, ubereatsId: 'abc123def4567890' } },
+			{},
+		);
+		expect( groups.ordering[ 0 ].rel ).toBe( 'nofollow noopener' );
+		expect( groups.ordering[ 0 ].disclosure ).toBeNull();
 	} );
 } );

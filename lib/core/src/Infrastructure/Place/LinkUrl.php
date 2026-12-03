@@ -23,6 +23,19 @@ namespace Nvoos\Core\Infrastructure\Place;
 final class LinkUrl
 {
     /**
+     * Whether a value is an absolute http(s) URL with a host.
+     *
+     * A configured tracking URL with no host would replace a working
+     * destination with a dead link, so partner deeplinks are only used when
+     * this passes.
+     */
+    public static function isAbsoluteHttp(string $url): bool
+    {
+        return false !== filter_var($url, \FILTER_VALIDATE_URL)
+            && in_array(strtolower((string) parse_url($url, \PHP_URL_SCHEME)), array('http', 'https'), true);
+    }
+
+    /**
      * Append parameters to an absolute http(s) URL.
      *
      * Empty values are skipped so an unconfigured affiliate id never renders

@@ -70,10 +70,18 @@ final class TripadvisorLinkProvider implements PlaceProviderInterface
             return array();
         }
 
-        $affiliate = '' !== $this->config->tripadvisorPartnerId;
+        $partnerId   = trim($this->config->tripadvisorPartnerId);
+        $trackingUrl = trim($this->config->tripadvisorTrackingUrl);
+        $trackingUrl = LinkUrl::isAbsoluteHttp($trackingUrl) ? $trackingUrl : '';
+        $affiliate   = '' !== $partnerId || '' !== $trackingUrl;
 
-        if ($affiliate) {
-            $url = LinkUrl::addQuery($url, array('m' => $this->config->tripadvisorPartnerId));
+        if ('' !== $trackingUrl) {
+            // A network deeplink (Impact and Tripadvisor's network partners) is a
+            // tracking URL whose destination travels in `u`. It is monetised by
+            // definition, so it must carry the sponsored rel and disclosure.
+            $url = LinkUrl::addQuery($trackingUrl, array('u' => $url));
+        } elseif ('' !== $partnerId) {
+            $url = LinkUrl::addQuery($url, array('m' => $partnerId));
         }
 
         return array(
@@ -142,25 +150,25 @@ final class TripadvisorLinkProvider implements PlaceProviderInterface
         return '';
     }
 
-    	/**
-    	 * Normalise to absolute https, mirroring the host's URL cleaner.
-    	 */
-    	public function absolute(string $value): string
-    	{
-    		$value = trim($value);
+    /**
+     * Normalise to absolute https, mirroring the host's URL cleaner.
+     */
+    public function absolute(string $value): string
+    {
+        $value = trim($value);
 
-    		if ('' === $value) {
-    			return '';
-    		}
+        if ('' === $value) {
+            return '';
+        }
 
-    		if (0 === strpos($value, '//')) {
-    			$value = 'https:' . $value;
-    		}
+        if (0 === strpos($value, '//')) {
+            $value = 'https:' . $value;
+        }
 
-    		if (1 !== preg_match('#^https?://#i', $value)) {
-    			$value = 'https://' . ltrim($value, '/');
-    		}
+        if (1 !== preg_match('#^https?://#i', $value)) {
+            $value = 'https://' . ltrim($value, '/');
+        }
 
-    		return $value;
-    	}
+        return $value;
+    }
 }
