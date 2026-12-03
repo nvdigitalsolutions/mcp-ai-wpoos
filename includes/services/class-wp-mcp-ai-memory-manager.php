@@ -82,26 +82,23 @@ class WP_MCP_AI_Memory_Manager {
 		}
 
 		// 2. Reset in-memory object cache properties (version-aware / defensive).
+		//
+		// `property_exists()` is true for a PROTECTED property, and several
+		// drop-ins use one: Object Cache Pro's PhpRedisObjectCache keeps `cache`
+		// protected and a stats object behind `stats`. Writing to those directly
+		// throws "Cannot access protected property" and fatals the caller - in
+		// the bulk importer that is every 50-item batch boundary. Reflection can
+		// read a non-public property, and a property is only overwritten when it
+		// already holds the same type, so a typed object is never coerced.
 		if ( is_object( $wp_object_cache ) ) {
-			$cache_props = array(
-				'cache',
-				'group_ops',
-				'memcache_debug',
-				'stats',
-			);
+			$reflection = new \ReflectionObject( $wp_object_cache );
 
-			foreach ( $cache_props as $prop ) {
-				if ( property_exists( $wp_object_cache, $prop ) ) {
-					$wp_object_cache->$prop = array();
-				}
+			foreach ( array( 'cache', 'group_ops', 'memcache_debug', 'stats' ) as $prop ) {
+				self::reset_object_cache_property( $wp_object_cache, $reflection, $prop, array() );
 			}
 
-			if ( property_exists( $wp_object_cache, 'cache_hits' ) ) {
-				$wp_object_cache->cache_hits = 0;
-			}
-			if ( property_exists( $wp_object_cache, 'cache_misses' ) ) {
-				$wp_object_cache->cache_misses = 0;
-			}
+			self::reset_object_cache_property( $wp_object_cache, $reflection, 'cache_hits', 0 );
+			self::reset_object_cache_property( $wp_object_cache, $reflection, 'cache_misses', 0 );
 
 			// Some object cache drop-ins (e.g. WP Super Cache, Memcached Object Cache)
 			// expose a __remoteset() method to flush local request-scoped state.
@@ -276,5 +273,50 @@ class WP_MCP_AI_Memory_Manager {
 
 		// Re-check.
 		return ! self::should_throttle( $threshold_pct );
+	}
+
+	/**
+	 * Reset one object-cache property only when it is safe to do so.
+	 *
+	 * Reads the current value through reflection, so a protected property is
+	 * readable, and writes only when the value already has the replacement's
+	 * type. An uninitialised typed property, a static, or a value of another
+	 * type is skipped rather than coerced. Cleanup is best-effort: a drop-in
+	 * that refuses reflection must not fail the caller's batch.
+	 *
+	 * @since 1.2.29
+	 *
+	 * @param object            $object      Object cache instance.
+	 * @param \ReflectionObject $reflection Reflection of the instance.
+	 * @param string            $property    Property name.
+	 * @param array|int         $replacement Value to write.
+	 * @return void
+	 */
+	private static function reset_object_cache_property( $object, \ReflectionObject $reflection, $property, $replacement ) {
+		if ( ! $reflection->hasProperty( $property ) ) {
+			return;
+		}
+
+		try {
+			$ref = $reflection->getProperty( $property );
+
+			if ( $ref->isStatic() ) {
+				return;
+			}
+
+			$current = $ref->getValue( $object );
+
+			if ( is_array( $replacement ) && ! is_array( $current ) ) {
+				return;
+			}
+
+			if ( is_int( $replacement ) && ! is_int( $current ) ) {
+				return;
+			}
+
+			$ref->setValue( $object, $replacement );
+		} catch ( \Throwable $exception ) {
+			return;
+		}
 	}
 }

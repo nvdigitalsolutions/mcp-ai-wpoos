@@ -53,6 +53,19 @@
 
 > Version unchanged: this lands on `alpha-working` after 1.2.28; the next release pass owns the lockstep bump.
 
+### Changed — `place_providers` sync runs through the application service (Pro)
+
+- **One implementation of a sync.** The tool's `sync` action now loads the place through `WP_MCP_AI_Places_Runtime::service()` and calls `PlacesService::syncProvider()`, the same use case behind the REST surface and a forge build, instead of calling each static partner class directly. The stored delta is unchanged (Tripadvisor adds `_place_provider_sync` + `_place_tripadvisor` + `_place_tripadvisor_location_id`; Booking adds `_place_booking` + `_place_booking_hotel_id` + `_place_provider_sync`; Uber Eats adds `_place_provider_sync` + `_place_ubereats_store_id`), and `tests/test-places-sync-service.php` pins it, plus upsert semantics and the dry-run preview.
+- **Sync is deterministic and offline.** The service path performs no network I/O; a configured Tripadvisor key no longer rewrites the stored URL from the Content API at sync time. `lookup` remains the admin-only API surface, and the partner terms (identifiers only, no persisted licensed content) are unchanged.
+- **A bare Tripadvisor location id no longer invents a URL.** The core provider treated `1234567` as a host (`https://1234567`); it now stores the id alone, as the Booking and Uber Eats parsers already did.
+- **`PlacesService::previewProviderSync()`** returns the copy a sync would persist without saving it, so a dry run can show the parsed identifier. `update_post_meta()` maintains the post meta cache, so the sync record needs no manual cache clear.
+
+### Fixed — Places CI gates
+
+- **`create_place` now returns the schema it builds.** `get_parameters_schema()` returned the literal before the content-media merge, so the merge was unreachable and the tool never advertised the media parameters. The array is assigned to `$schema` first; the trait was already on the class.
+- **The `jamaicasbest` forge profile is locked.** The live Directory Engine site serves no `wp/v2/mcp_ai_place`, so an unlocked profile failed the whole forge-sites run. Its feed, redirect map, term manifest and migration note moved to `sites/jamaicasbest/`, where site-profile discovery no longer mistakes them for profiles.
+- **The forge mirror sync reports a missing token clearly.** An unset `NVOOS_ASTRO_FORGE_REPO_TOKEN` now skips with a warning instead of a `git push` exit 128 that is indistinguishable from an expired credential.
+
 ## [1.2.28] - 2026-12-02
 
 ### Added — Classical ML engine (Proposal 176, Pro)

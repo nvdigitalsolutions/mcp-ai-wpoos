@@ -1,0 +1,44 @@
+{
+  "schema": "nvoos.eval.run-manifest.v1",
+  "run_id": "pilot-1-baseline",
+  "dataset": {
+    "tag": "pilot-1",
+    "hash": "sha256:replace-me"
+  },
+  "hardware": {
+    "cpu": "replace-me",
+    "ram_gb": 128,
+    "gpu": "replace-me",
+    "vram_gb": 24,
+    "driver": "replace-me",
+    "os": "replace-me"
+  },
+  "runtime": {
+    "backend": "vllm",
+    "version": "replace-me",
+    "image_digest": "sha256:replace-me"
+  },
+  "model": {
+    "repo": "replace-me",
+    "revision": "replace-me",
+    "quantization": "replace-me",
+    "context_length": 8192
+  },
+  "decoding": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 42,
+    "max_tokens": 1024
+  },
+  "execution": {
+    "batch_size": 1,
+    "parallelism": 1,
+    "repeats": 3
+  },
+  "smoke": {
+    "items": 50,
+    "pass_rates": [0.0, 0.0, 0.0],
+    "variance_pp": 0.0
+  },
+  "paid_calls": 0
+}

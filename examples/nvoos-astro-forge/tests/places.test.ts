@@ -447,11 +447,26 @@ describe( 'placeLandings', () => {
 
 	it( 'emits one landing per non-empty facet', () => {
 		expect( placeLandings( records ) ).toEqual( [
-			{ kind: 'category', slug: 'hotel', label: 'Hotel', path: '/what-to-do/hotel/', count: 1 },
-			{ kind: 'category', slug: 'restaurant', label: 'Restaurant', path: '/what-to-do/restaurant/', count: 1 },
-			{ kind: 'location', slug: 'montego-bay', label: 'Montego Bay', path: '/where-to-go/montego-bay/', count: 1 },
-			{ kind: 'location', slug: 'negril', label: 'Negril', path: '/where-to-go/negril/', count: 1 },
+			{ kind: 'category', slug: 'hotel', label: 'Hotel', path: '/what-to-do/hotel/', count: 1, indexable: false },
+			{ kind: 'category', slug: 'restaurant', label: 'Restaurant', path: '/what-to-do/restaurant/', count: 1, indexable: false },
+			{ kind: 'location', slug: 'montego-bay', label: 'Montego Bay', path: '/where-to-go/montego-bay/', count: 1, indexable: false },
+			{ kind: 'location', slug: 'negril', label: 'Negril', path: '/where-to-go/negril/', count: 1, indexable: false },
 		] );
+	} );
+
+	it( 'indexes a landing only when it clears the floor', () => {
+		// Default floor: 5. A one-place facet is published but not indexable.
+		expect( placeLandings( records )[ 0 ].indexable ).toBe( false );
+		expect( placeLandings( records, { minLandingCount: 1 } ).every( ( landing ) => landing.indexable ) ).toBe( true );
+		expect( placeLandings( records, { minLandingCount: 2 } ).every( ( landing ) => ! landing.indexable ) ).toBe( true );
+	} );
+
+	it( 'falls back to the default floor for an invalid value', () => {
+		for ( const minLandingCount of [ Number.NaN, Number.POSITIVE_INFINITY, -1 ] ) {
+			expect( placeLandings( records, { minLandingCount } )[ 0 ].indexable ).toBe( false );
+		}
+		// 0 is a real floor: an operator may opt every non-empty landing in.
+		expect( placeLandings( records, { minLandingCount: 0 } )[ 0 ].indexable ).toBe( true );
 	} );
 
 	it( 'honours base paths and hideLocations', () => {
@@ -645,8 +660,9 @@ describe( 'partner deep links', () => {
 			bookingConfig,
 		);
 		expect( groups.reviews ).toHaveLength( 1 );
-		expect( groups.reviews[ 0 ].rel ).toBe( 'noopener' );
+		expect( groups.reviews[ 0 ].rel ).toBe( 'sponsored nofollow noopener' );
 		expect( groups.reviews[ 0 ].url ).toContain( 'm=partner-9' );
+		expect( groups.reviews[ 0 ].disclosure ).toContain( 'commission' );
 		expect( groups.booking ).toHaveLength( 1 );
 		expect( groups.booking[ 0 ].rel ).toContain( 'sponsored' );
 		expect( groups.booking[ 0 ].disclosure ).toContain( 'commission' );
@@ -658,5 +674,98 @@ describe( 'partner deep links', () => {
 		const groups = buildProviderLinks( normalizePlace( THIN_POST, CTX ) );
 		expect( groups ).toEqual( { reviews: [], booking: [], ordering: [] } );
 		expect( hasProviderLinks( groups ) ).toBe( false );
+	} );
+
+	it( 'routes a Tripadvisor network deeplink through u= and marks it sponsored', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const groups = buildProviderLinks(
+			{
+				...record,
+				socials: {
+					...record.socials,
+					tripadvisor: 'https://www.tripadvisor.com/Restaurant_Review-d1234567',
+				},
+			},
+			{ providers: { tripadvisor: { trackingUrl: 'https://track.example.com/c/1/2/3' } } },
+		);
+		const url = new URL( groups.reviews[ 0 ].url );
+		expect( url.hostname ).toBe( 'track.example.com' );
+		expect( url.searchParams.get( 'u' ) ).toBe( 'https://www.tripadvisor.com/Restaurant_Review-d1234567' );
+		expect( groups.reviews[ 0 ].rel ).toBe( 'sponsored nofollow noopener' );
+		expect( groups.reviews[ 0 ].disclosure ).toContain( 'commission' );
+	} );
+
+	it( 'routes an Uber Eats network deeplink through u= and keeps the store URL intact', () => {
+		const url = new URL(
+			ubereatsDeepLink( 'https://www.ubereats.com/store/ricks/abc123def4567890', {
+				providers: { ubereats: { trackingUrl: 'https://ubereats.sjv.io/c/1/2/3' } },
+			} ),
+		);
+		expect( url.hostname ).toBe( 'ubereats.sjv.io' );
+		expect( url.searchParams.get( 'u' ) ).toBe( 'https://www.ubereats.com/store/ricks/abc123def4567890' );
+	} );
+
+	it( 'ignores a malformed tracking URL instead of publishing a dead deeplink', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const groups = buildProviderLinks(
+			{
+				...record,
+				socials: {
+					...record.socials,
+					tripadvisor: 'https://www.tripadvisor.com/Restaurant_Review-d1234567',
+				},
+			},
+			{ providers: { tripadvisor: { trackingUrl: 'not a url' } } },
+		);
+
+		expect( groups.reviews[ 0 ].url ).toBe( 'https://www.tripadvisor.com/Restaurant_Review-d1234567' );
+		expect( groups.reviews[ 0 ].rel ).toBe( 'noopener' );
+		expect( groups.reviews[ 0 ].disclosure ).toBeNull();
+
+		expect(
+			ubereatsDeepLink( 'abc123def4567890', { providers: { ubereats: { trackingUrl: 'not a url' } } } ),
+		).toBe( 'https://www.ubereats.com/store/abc123def4567890' );
+	} );
+
+	it( 'keeps an unmonetised Booking.com link editorial', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const groups = buildProviderLinks(
+			{
+				...record,
+				socials: {
+					...record.socials,
+					booking: 'https://www.booking.com/hotel/jm/ricks.html',
+				},
+			},
+			{ providers: { booking: { label: 'jamaicasbest', currency: 'JMD', language: 'en' } } },
+		);
+
+		expect( groups.booking ).toHaveLength( 1 );
+		expect( groups.booking[ 0 ].url ).toContain( 'booking.com/hotel/jm/ricks.html' );
+		expect( groups.booking[ 0 ].url ).not.toContain( 'aid=' );
+		expect( groups.booking[ 0 ].rel ).toBe( 'nofollow noopener' );
+		expect( groups.booking[ 0 ].disclosure ).toBeNull();
+	} );
+
+	it( 'keeps a bare Uber id/param pair editorial', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const groups = buildProviderLinks(
+			{ ...record, details: { ...record.details, ubereatsId: 'abc123def4567890' } },
+			{ providers: { ubereats: { affiliateId: 'aff-1', affiliateParam: 'utm_source' } } },
+		);
+
+		expect( groups.ordering[ 0 ].url ).toContain( 'utm_source=aff-1' );
+		expect( groups.ordering[ 0 ].rel ).toBe( 'nofollow noopener' );
+		expect( groups.ordering[ 0 ].disclosure ).toBeNull();
+	} );
+
+	it( 'keeps an unmonetised Uber Eats link editorial', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const groups = buildProviderLinks(
+			{ ...record, details: { ...record.details, ubereatsId: 'abc123def4567890' } },
+			{},
+		);
+		expect( groups.ordering[ 0 ].rel ).toBe( 'nofollow noopener' );
+		expect( groups.ordering[ 0 ].disclosure ).toBeNull();
 	} );
 } );

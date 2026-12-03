@@ -986,4 +986,73 @@ class WP_MCP_AI_Places_Store_Test extends WP_UnitTestCase {
 		$this->assertSame( 'restaurant', $landings[0]->slug );
 		$this->assertSame( 2, $landings[0]->count );
 	}
+
+	/**
+	 * An explicit slug survives create_place, which is what keeps a migrated URL.
+	 */
+	public function test_helper_create_place_preserves_an_explicit_slug() {
+		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+
+		$place_id = WP_MCP_AI_Place_Helper::create_place(
+			array(
+				'name' => 'Legacy Slug Place',
+				'slug' => 'legacy-slug-place',
+			),
+			$user_id
+		);
+
+		$this->assertNotWPError( $place_id );
+		$this->assertSame( 'legacy-slug-place', get_post( $place_id )->post_name );
+	}
+
+	/**
+	 * A human hours line plus the legacy open-days shorthand becomes structured
+	 * hours, so a migration does not lose schema.org data it already holds.
+	 */
+	public function test_helper_synthesises_business_hours_from_a_text_line_and_days() {
+		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+
+		$daily_id = WP_MCP_AI_Place_Helper::create_place(
+			array(
+				'name'       => 'Daily Cafe',
+				'hours_text' => '9:00 am - 5:00 pm',
+				'serve_days' => array( '0' ),
+			),
+			$user_id
+		);
+
+		$daily = get_post_meta( $daily_id, '_place_business_hours', true );
+
+		$this->assertIsArray( $daily );
+		$this->assertCount( 7, $daily );
+		$this->assertSame( '09:00 - 17:00', $daily['monday'] );
+
+		$weekday_id = WP_MCP_AI_Place_Helper::create_place(
+			array(
+				'name'       => 'Weekday Office',
+				'hours_text' => '9:00 am - 6:00 pm',
+				'serve_days' => array( '1', '2', '3', '4', '5' ),
+			),
+			$user_id
+		);
+
+		$weekdays = get_post_meta( $weekday_id, '_place_business_hours', true );
+
+		$this->assertIsArray( $weekdays );
+		$this->assertCount( 5, $weekdays );
+		$this->assertArrayHasKey( 'friday', $weekdays );
+		$this->assertArrayNotHasKey( 'saturday', $weekdays );
+	}
+
+	/**
+	 * An unknown open-days token is skipped, never mapped to a guess.
+	 */
+	public function test_mapper_serve_days_skips_unknown_tokens() {
+		$days = WP_MCP_AI_Place_Mapper::serve_days( 'mon, funday, fri' );
+
+		$this->assertSame(
+			array( 'monday', 'friday' ),
+			array_map( static fn ( DayOfWeek $day ) => $day->value, $days )
+		);
+	}
 }

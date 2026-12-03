@@ -44,6 +44,8 @@ final readonly class PlaceProviderConfig implements \JsonSerializable
      * @param string $bookingLanguage         → `lang`.
      * @param string $ubereatsAffiliateId     Tracking id.
      * @param string $ubereatsAffiliateParam  Market-dependent query parameter carrying the id.
+     * @param string $tripadvisorTrackingUrl  Network-issued deeplink base (the destination travels in `u`).
+     * @param string $ubereatsTrackingUrl     Network-issued deeplink base (Impact-style; destination in `u`).
      */
     public function __construct(
         public string $tripadvisorPartnerId = '',
@@ -56,6 +58,8 @@ final readonly class PlaceProviderConfig implements \JsonSerializable
         public string $bookingLanguage = '',
         public string $ubereatsAffiliateId = '',
         public string $ubereatsAffiliateParam = '',
+        public string $tripadvisorTrackingUrl = '',
+        public string $ubereatsTrackingUrl = '',
     ) {
         // A three-letter currency is a code, and Booking.com only honours the
         // upper-case form; normalising here keeps both a host setting and a
@@ -86,6 +90,8 @@ final readonly class PlaceProviderConfig implements \JsonSerializable
             self::text($value['booking_language'] ?? ''),
             self::text($value['ubereats_affiliate_id'] ?? ''),
             self::text($value['ubereats_affiliate_param'] ?? ''),
+            self::text($value['tripadvisor_tracking_url'] ?? ''),
+            self::text($value['ubereats_tracking_url'] ?? ''),
         );
     }
 
@@ -113,6 +119,8 @@ final readonly class PlaceProviderConfig implements \JsonSerializable
             'bookingLanguage'         => $this->bookingLanguage,
             'ubereatsAffiliateId'     => $this->ubereatsAffiliateId,
             'ubereatsAffiliateParam'  => $this->ubereatsAffiliateParam,
+            'tripadvisorTrackingUrl'  => $this->tripadvisorTrackingUrl,
+            'ubereatsTrackingUrl'     => $this->ubereatsTrackingUrl,
         );
     }
 

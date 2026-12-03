@@ -124,7 +124,12 @@ explicit.
 | `lookup` | **Admin-only** Tripadvisor search/details/reviews preview | No |
 
 `sync` persists identifiers and canonical URLs only. Licensed partner content
-is never written to the database.
+is never written to the database. The tool does not call a partner API on this
+path: it resolves the place through `WP_MCP_AI_Places_Runtime::service()` and
+calls `PlacesService::syncProvider()`, the same use case the REST surface and a
+forge build exercise. `dry_run` uses `previewProviderSync()` — the same parser
+without the save — so the preview reports the ids a real sync would store. The
+API surface is `lookup`, which is admin-only and never persists its response.
 
 ### Tripadvisor — Content API
 

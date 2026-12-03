@@ -48,7 +48,8 @@ final class UberEatsLinkProvider implements PlaceProviderInterface
 
     public function isConfigured(): bool
     {
-        return '' !== $this->config->ubereatsAffiliateId;
+        return '' !== $this->config->ubereatsAffiliateId
+            || LinkUrl::isAbsoluteHttp(trim($this->config->ubereatsTrackingUrl));
     }
 
     /**
@@ -67,13 +68,22 @@ final class UberEatsLinkProvider implements PlaceProviderInterface
             return array();
         }
 
-        $tracked = $this->config->ubereatsAffiliateId;
+        $tracked     = $this->config->ubereatsAffiliateId;
+        $trackingUrl = trim($this->config->ubereatsTrackingUrl);
+        $trackingUrl = LinkUrl::isAbsoluteHttp($trackingUrl) ? $trackingUrl : '';
 
-        if ('' !== $tracked && '' !== $this->config->ubereatsAffiliateParam) {
+        if ('' !== $trackingUrl) {
+            // Impact-style network deeplink: the tracking URL owns attribution and
+            // the destination URL travels in `u`. Never append a guessed parameter
+            // on top of a network link.
+            $url = LinkUrl::addQuery($trackingUrl, array('u' => $url));
+        } elseif ('' !== $tracked && '' !== $this->config->ubereatsAffiliateParam) {
             $url = LinkUrl::addQuery($url, array($this->config->ubereatsAffiliateParam => $tracked));
         }
 
-        $affiliate = '' !== $tracked;
+        // A bare id/param pair is analytics-only: the network does not attribute
+        // it as a commissionable click, so only a network deeplink is monetised.
+        $affiliate = '' !== $trackingUrl;
 
         return array(
             new PlaceLink(

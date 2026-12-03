@@ -97,8 +97,14 @@ export interface PlacesSocials {
  */
 export interface PlacesProviderConfig {
 	tripadvisor?: {
-		/** Tripadvisor partner id, appended as `m=` (the `links()` contract). */
+		/** Tripadvisor partner id, appended as `m=` (the legacy `links()` contract). */
 		partnerId?: string;
+		/**
+		 * Network-issued tracking URL (Impact or a Tripadvisor network partner).
+		 * The listing URL travels as `u=`, URL-encoded. Preferred when present;
+		 * it is monetised by definition, so the link renders `sponsored`.
+		 */
+		trackingUrl?: string;
 	};
 	booking?: {
 		/** Affiliate id, appended as `aid=`.
@@ -118,6 +124,12 @@ export interface PlacesProviderConfig {
 		affiliateId?: string;
 		/** Market-dependent query parameter (e.g. `utm_source`). */
 		affiliateParam?: string;
+		/**
+		 * Network-issued tracking URL (Impact-style). The store URL travels as
+		 * `u=`, URL-encoded. This is the supported attribution path; the bare
+		 * id/param pair is analytics-only unless the network says otherwise.
+		 */
+		trackingUrl?: string;
 	};
 }
 
@@ -294,6 +306,12 @@ export interface PlacesLanding {
 	path: string;
 	/** Record count, for the landing copy. */
 	count: number;
+	/**
+	 * Whether the landing clears the indexability floor (`minLandingCount`).
+	 * A thin landing is still built and linked — the URL is preserved — but it
+	 * is `noindex, follow` and stays out of the sitemap.
+	 */
+	indexable: boolean;
 }
 
 /** The `profile.places` block. Every field is optional: absent means the defaults. */
@@ -318,6 +336,13 @@ export interface ForgePlaces {
 	hideLocations?: boolean;
 	/** Number of featured records on the home page. Default 6. */
 	featuredCount?: number;
+	/**
+	 * Smallest record count a category/location landing needs to be INDEXED.
+	 * Below it the page is still built and linked (legacy URLs are preserved)
+	 * but marked `noindex, follow` and omitted from the sitemap — thin archive
+	 * pages should not be submitted for indexing. Default 5.
+	 */
+	minLandingCount?: number;
 	/** Taxonomy REST bases; derived from the collection when omitted. */
 	taxonomyRestBase?: {
 		type?: string;
@@ -906,17 +931,38 @@ export function filterPlaces( records: PlacesRecord[], filter: PlacesFilter ): P
 }
 
 /** The landing pages a catalogue should emit — one per non-empty facet. */
+export const PLACES_DEFAULT_MIN_LANDING_COUNT = 5;
+
 export function placeLandings( records: PlacesRecord[], config: ForgePlaces = {} ): PlacesLanding[] {
 	const baseCategory = normalizeBasePath( config.categoryBasePath, PLACES_DEFAULTS.categoryBasePath );
 	const baseLocation = normalizeBasePath( config.locationBasePath, PLACES_DEFAULTS.locationBasePath );
+	const requestedFloor = Number( config.minLandingCount );
+	const floor =
+		Number.isFinite( requestedFloor ) && requestedFloor >= 0
+			? Math.floor( requestedFloor )
+			: PLACES_DEFAULT_MIN_LANDING_COUNT;
 	const facets = buildPlaceFacets( records );
 	const out: PlacesLanding[] = [];
 	for ( const entry of facets.category ) {
-		out.push( { kind: 'category', slug: entry.value, label: entry.label, path: baseCategory + '/' + entry.value + '/', count: entry.count } );
+		out.push( {
+			kind: 'category',
+			slug: entry.value,
+			label: entry.label,
+			path: baseCategory + '/' + entry.value + '/',
+			count: entry.count,
+			indexable: entry.count >= floor,
+		} );
 	}
 	if ( ! config.hideLocations ) {
 		for ( const entry of facets.location ) {
-			out.push( { kind: 'location', slug: entry.value, label: entry.label, path: baseLocation + '/' + entry.value + '/', count: entry.count } );
+			out.push( {
+				kind: 'location',
+				slug: entry.value,
+				label: entry.label,
+				path: baseLocation + '/' + entry.value + '/',
+				count: entry.count,
+				indexable: entry.count >= floor,
+			} );
 		}
 	}
 	return out;
@@ -1035,6 +1081,21 @@ function withQuery( value: string, params: Record< string, string > ): string {
 }
 
 /**
+ * Whether a configured tracking URL is an absolute http(s) URL.
+ *
+ * Publishing must never replace a working partner destination with a dead
+ * link, so a malformed tracking value is ignored rather than used.
+ */
+function isAbsoluteHttpUrl( value: string ): boolean {
+	try {
+		const url = new URL( value );
+		return ( url.protocol === 'http:' || url.protocol === 'https:' ) && Boolean( url.hostname );
+	} catch {
+		return false;
+	}
+}
+
+/**
  * Build a Booking.com affiliate deep link.
  *
  * Mirrors `WP_MCP_AI_Place_Provider_Booking::deep_link()`: a numeric id alone
@@ -1077,6 +1138,13 @@ export function ubereatsDeepLink( urlOrId: unknown, config: ForgePlaces = {} ): 
 	if ( ! url ) return '';
 
 	const cfg = config.providers?.ubereats ?? {};
+	const configuredTracking = asString( cfg.trackingUrl );
+	const trackingUrl = configuredTracking && isAbsoluteHttpUrl( configuredTracking ) ? configuredTracking : '';
+	if ( trackingUrl ) {
+		// A network deeplink owns attribution: the destination travels in `u`,
+		// and no guessed parameter is added on top.
+		return withQuery( trackingUrl, { u: url } );
+	}
 	if ( cfg.affiliateId && cfg.affiliateParam && /^[a-z0-9_]+$/i.test( cfg.affiliateParam ) ) {
 		return withQuery( url, { [ cfg.affiliateParam ]: cfg.affiliateId } );
 	}
@@ -1098,38 +1166,56 @@ export function buildProviderLinks( record: PlacesRecord, config: ForgePlaces = 
 	const tripadvisor = record.socials.tripadvisor;
 	if ( tripadvisor ) {
 		const partnerId = asString( config.providers?.tripadvisor?.partnerId );
+		const configuredTracking = asString( config.providers?.tripadvisor?.trackingUrl );
+		const trackingUrl = configuredTracking && isAbsoluteHttpUrl( configuredTracking ) ? configuredTracking : '';
+		const monetised = Boolean( partnerId || trackingUrl );
 		groups.reviews.push( {
 			provider: 'tripadvisor',
 			label: 'Read reviews on Tripadvisor',
-			url: partnerId ? withQuery( tripadvisor, { m: partnerId } ) : tripadvisor,
+			url: trackingUrl
+				? withQuery( trackingUrl, { u: tripadvisor } )
+				: partnerId
+					? withQuery( tripadvisor, { m: partnerId } )
+					: tripadvisor,
 			kind: 'reviews',
-			// Attribution is required; the link is editorial, not paid.
-			rel: 'noopener',
-			disclosure: null,
+			// Attribution is required. A partner id or network deeplink makes the
+			// link monetised, which obliges `sponsored` + a disclosure; a plain
+			// attribution link stays editorial.
+			rel: monetised ? 'sponsored nofollow noopener' : 'noopener',
+			disclosure: monetised ? 'We may earn a commission when you book through Tripadvisor after following this link.' : null,
 		} );
 	}
 
 	const booking = bookingDeepLink( record.socials.booking ?? record.details.bookingId, config, record.slug );
 	if ( booking ) {
+		// Only an affiliate id makes this link monetised. A plain property URL
+		// (the normal state before the programme approves the site) must not
+		// claim a commission it cannot earn.
+		const bookingMonetised = Boolean( asString( config.providers?.booking?.affiliateId ) );
 		groups.booking.push( {
 			provider: 'booking',
 			label: 'Check availability on Booking.com',
 			url: booking,
 			kind: 'booking',
-			rel: 'sponsored nofollow noopener',
-			disclosure: 'We may earn a commission from bookings made through this link.',
+			rel: bookingMonetised ? 'sponsored nofollow noopener' : 'nofollow noopener',
+			disclosure: bookingMonetised ? 'We may earn a commission from bookings made through this link.' : null,
 		} );
 	}
 
 	const ubereats = ubereatsDeepLink( record.socials.ubereats ?? record.details.ubereatsId, config );
 	if ( ubereats ) {
+		const uberCfg = config.providers?.ubereats ?? {};
+		const configuredTracking = asString( uberCfg.trackingUrl );
+		// A bare id/param pair is analytics-only — the network does not attribute
+		// it as a commissionable click — so only a network deeplink is monetised.
+		const monetised = Boolean( configuredTracking && isAbsoluteHttpUrl( configuredTracking ) );
 		groups.ordering.push( {
 			provider: 'ubereats',
 			label: 'Order on Uber Eats',
 			url: ubereats,
 			kind: 'ordering',
-			rel: 'sponsored nofollow noopener',
-			disclosure: 'We may earn a commission from orders placed through this link.',
+			rel: monetised ? 'sponsored nofollow noopener' : 'nofollow noopener',
+			disclosure: monetised ? 'We may earn a commission from orders placed through this link.' : null,
 		} );
 	}
 

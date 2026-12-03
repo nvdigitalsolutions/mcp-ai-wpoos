@@ -203,6 +203,7 @@ class WP_MCP_AI_Place_Settings_Page extends WP_MCP_AI_CPT_Settings_Page_Base {
 		$mode    = isset( $options['tripadvisor_display_mode'] ) ? (string) $options['tripadvisor_display_mode'] : 'link_only';
 		$this->render_text_field( 'tripadvisor_api_key', __( 'Content API key', 'mcp-ai-wpoos-pro' ), __( 'Self-serve key. 5,000 calls/month free, then usage-based. Leave empty for link-only integration.', 'mcp-ai-wpoos-pro' ), 'password' );
 		$this->render_text_field( 'tripadvisor_partner_id', __( 'Affiliate / partner id', 'mcp-ai-wpoos-pro' ), __( 'Appended to outbound Tripadvisor links as m=<id>.', 'mcp-ai-wpoos-pro' ) );
+		$this->render_text_field( 'tripadvisor_tracking_url', __( 'Network deeplink URL', 'mcp-ai-wpoos-pro' ), __( 'Optional. The tracking link your affiliate network issued (Impact or a Tripadvisor network partner). The listing URL is appended as u=. Preferred over the bare partner id when you have one.', 'mcp-ai-wpoos-pro' ) );
 		$this->render_text_field( 'tripadvisor_language', __( 'Language', 'mcp-ai-wpoos-pro' ), __( 'ISO language for API responses (default en).', 'mcp-ai-wpoos-pro' ) );
 		?>
 		<p>
@@ -237,8 +238,9 @@ class WP_MCP_AI_Place_Settings_Page extends WP_MCP_AI_CPT_Settings_Page_Base {
 	 * @return void
 	 */
 	public function render_ubereats_fields() {
-		$this->render_text_field( 'ubereats_affiliate_id', __( 'Tracking id', 'mcp-ai-wpoos-pro' ), __( 'Appended to store links when your market has an affiliate/tracking program.', 'mcp-ai-wpoos-pro' ) );
-		$this->render_text_field( 'ubereats_affiliate_param', __( 'Tracking parameter', 'mcp-ai-wpoos-pro' ), __( 'Query parameter for the tracking id (market-dependent; leave empty to disable).', 'mcp-ai-wpoos-pro' ) );
+		$this->render_text_field( 'ubereats_tracking_url', __( 'Network deeplink URL', 'mcp-ai-wpoos-pro' ), __( 'Optional. The Impact (or other network) tracking link issued for your account. The store URL is appended as u=. This is the supported attribution path; a bare tracking id alone is analytics-only.', 'mcp-ai-wpoos-pro' ) );
+		$this->render_text_field( 'ubereats_affiliate_id', __( 'Tracking id', 'mcp-ai-wpoos-pro' ), __( 'Only when your market issues a direct query parameter. Appends the id when a parameter is named below.', 'mcp-ai-wpoos-pro' ) );
+		$this->render_text_field( 'ubereats_affiliate_param', __( 'Tracking parameter', 'mcp-ai-wpoos-pro' ), __( 'Query parameter for the tracking id (market-dependent; leave empty to disable). Ignored when a network deeplink is set.', 'mcp-ai-wpoos-pro' ) );
 		?>
 		<p class="description">
 			<?php esc_html_e( 'Uber Eats developer access is merchant-side (stores, menus, orders). The toolkit stores the store URL/UUID and generates web and app deep links; it never places consumer orders.', 'mcp-ai-wpoos-pro' ); ?>
@@ -291,10 +293,12 @@ class WP_MCP_AI_Place_Settings_Page extends WP_MCP_AI_CPT_Settings_Page_Base {
 
 		$text_keys = array(
 			'tripadvisor_partner_id',
+			'tripadvisor_tracking_url',
 			'tripadvisor_language',
 			'booking_affiliate_id',
 			'booking_label',
 			'booking_language',
+			'ubereats_tracking_url',
 			'ubereats_affiliate_id',
 			'ubereats_affiliate_param',
 		);
