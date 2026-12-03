@@ -261,7 +261,7 @@
 - **Places partner go-live ids.** jamaicas.best ships no partner URLs (0 Tripadvisor / 0 Booking / 0 Uber Eats across 123 records; 19 hotels could carry Booking) until the affiliate programmes are approved; Uber Eats does not operate in Jamaica (`ubereats.com/jm` is a 404). `examples/nvoos-astro-forge/sites/jamaicasbest/PARTNERS.md` is the go-live runbook.
 - **jamaicas.best editorial.** The 123 descriptions are intentionally blank (all 82,239 characters of legacy prose were discarded); an editorial pass and licensed photography are still owed, and `sites/jamaicasbest.json` stays `locked` until the migrated WordPress exists.
 - **Astro forge mirror token.** `NVOOS_ASTRO_FORGE_REPO_TOKEN` is expired or revoked (the sync now warns clearly instead of exiting 128); the owner must refresh the repository secret before the mirror push works again.
-- **Post-window follow-ups (#8644–#8673, recorded 2026-12-03):**
+- **Post-window follow-ups (#8644–#8675, recorded 2026-12-03):**
   - **P1-2 wiring.** `ClaimNormalizer` exists, but `WP_MCP_AI_REST_Policy_Gate::subject()` still builds `PolicySubject` from flat claims; wiring needs a real decoded token (E2.4) and must preserve the cookie-authenticated path.
   - **A4-7 end-to-end demo.** Needs a live partner endpoint + test token; the LangGraph example proves the join by construction, not by assertion.
   - **D3-5 live parity.** `TenantScopeTest` compiles identically on pgsql/mysql/mariadb, but the live two-engine “identical rows / 100 cross-tenant probes return 0” run needs a PG DSN and PD-3's DDL.
