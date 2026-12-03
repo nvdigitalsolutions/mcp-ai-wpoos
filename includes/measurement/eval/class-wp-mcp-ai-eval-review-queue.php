@@ -18,7 +18,7 @@
  * reproduced and cannot be defended at the Week-8 review.
  *
  * @package WP_MCP_AI
- * @since   1.2.32
+ * @since   1.2.29
  * @license GPL-3.0-or-later
  */
 

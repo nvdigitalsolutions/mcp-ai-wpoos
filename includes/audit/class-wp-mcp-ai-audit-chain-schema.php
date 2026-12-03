@@ -14,7 +14,7 @@
  * `archived_at` and never deletes them.
  *
  * @package WP_MCP_AI
- * @since   1.2.30
+ * @since   1.2.29
  * @author    NV Digital Solutions
  * @copyright Copyright (c) 2025-2026 NV Digital Solutions
  * @license   GPL-3.0-or-later

@@ -17,7 +17,7 @@
  * high-risk decisions.
  *
  * @package WP_MCP_AI
- * @since   1.2.30
+ * @since   1.2.29
  * @author    NV Digital Solutions
  * @copyright Copyright (c) 2025-2026 NV Digital Solutions
  * @license   GPL-3.0-or-later
@@ -168,7 +168,7 @@ final class WP_MCP_AI_Audit_Recorder {
 			/**
 			 * Fires after a signed audit event is stored.
 			 *
-			 * @since 1.2.30
+			 * @since 1.2.29
 			 *
 			 * @param array<string, mixed> $signed    Signed envelope.
 			 * @param string               $tenant_id Tenant id.
@@ -182,7 +182,7 @@ final class WP_MCP_AI_Audit_Recorder {
 			/**
 			 * Fires when an audit event could not be stored.
 			 *
-			 * @since 1.2.30
+			 * @since 1.2.29
 			 *
 			 * @param array<string, mixed> $envelope Unsigned envelope.
 			 * @param string               $tenant_id Tenant id.
@@ -326,7 +326,7 @@ final class WP_MCP_AI_Audit_Recorder {
 		 * Returning a non-null string from this filter skips `GET_LOCK`, which
 		 * lets a non-MySQL host supply its own serialisation.
 		 *
-		 * @since 1.2.30
+		 * @since 1.2.29
 		 *
 		 * @param string|null $lock_name Null to use `GET_LOCK`.
 		 * @param string      $tenant_id Tenant id.
@@ -377,7 +377,7 @@ final class WP_MCP_AI_Audit_Recorder {
 		/**
 		 * Filter the audit risk band.
 		 *
-		 * @since 1.2.30
+		 * @since 1.2.29
 		 *
 		 * @param string $risk     Risk band.
 		 * @param string $decision Decision.
@@ -407,7 +407,7 @@ final class WP_MCP_AI_Audit_Recorder {
 		/**
 		 * Filter the retention category for an audit event.
 		 *
-		 * @since 1.2.30
+		 * @since 1.2.29
 		 *
 		 * @param string $category Category.
 		 * @param string $decision Decision.

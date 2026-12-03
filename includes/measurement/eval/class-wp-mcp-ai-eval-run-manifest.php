@@ -12,7 +12,7 @@
  * local manifest and is refused rather than silently recorded.
  *
  * @package WP_MCP_AI
- * @since   1.2.32
+ * @since   1.2.29
  * @license GPL-3.0-or-later
  */
 

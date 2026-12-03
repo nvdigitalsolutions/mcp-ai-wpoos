@@ -13,7 +13,7 @@
  * never as the fixture superuser.
  *
  * @package WP_MCP_AI\Tests\Database
- * @since   1.2.31
+ * @since   1.2.29
  * @license GPL-3.0-or-later
  */
 
