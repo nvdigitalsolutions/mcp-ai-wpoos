@@ -261,6 +261,74 @@ class Test_WP_MCP_AI_Audit_Chain extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A W3C traceparent is stored as its 32-hex trace id, not as the whole header.
+	 *
+	 * The composite string cannot be joined to an OTel trace, so storing it would
+	 * make the audit row uncorrelatable with the span the caller logged.
+	 */
+	public function test_a_traceparent_becomes_the_otel_trace_id() {
+		$request = new WP_REST_Request( 'POST', '/mcp-ai/v1/chat' );
+		$request->set_header( 'traceparent', '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01' );
+
+		do_action( 'wp_mcp_ai_policy_decision', $this->decision_event(), $request );
+
+		$stored = ( new WP_MCP_AI_Audit_Chain_Store( $this->tenant ) )->tail( 1 );
+
+		$this->assertSame( '4bf92f3577b34da6a3ce929d0e0e4736', $stored[0]['trace_id'] );
+	}
+
+	/**
+	 * A malformed traceparent must not shadow a usable X-Trace-Id.
+	 */
+	public function test_a_malformed_traceparent_falls_back_to_x_trace_id() {
+		$request = new WP_REST_Request( 'POST', '/mcp-ai/v1/chat' );
+		$request->set_header( 'traceparent', '00-not-hex-00f067aa0ba902b7-01' );
+		$request->set_header( 'X-Trace-Id', 'trace-fallback-1' );
+
+		do_action( 'wp_mcp_ai_policy_decision', $this->decision_event(), $request );
+
+		$stored = ( new WP_MCP_AI_Audit_Chain_Store( $this->tenant ) )->tail( 1 );
+
+		$this->assertSame( 'trace-fallback-1', $stored[0]['trace_id'] );
+	}
+
+	/**
+	 * An all-zero trace id is forbidden by the specification, so it is treated
+	 * as malformed rather than recorded.
+	 */
+	public function test_an_all_zero_traceparent_is_ignored() {
+		$request = new WP_REST_Request( 'POST', '/mcp-ai/v1/chat' );
+		$request->set_header( 'traceparent', '00-00000000000000000000000000000000-00f067aa0ba902b7-01' );
+		$request->set_header( 'X-Trace-Id', 'trace-zero-1' );
+
+		do_action( 'wp_mcp_ai_policy_decision', $this->decision_event(), $request );
+
+		$stored = ( new WP_MCP_AI_Audit_Chain_Store( $this->tenant ) )->tail( 1 );
+
+		$this->assertSame( 'trace-zero-1', $stored[0]['trace_id'] );
+	}
+
+	/**
+	 * The event shape the policy-decision seam records.
+	 *
+	 * @return array
+	 */
+	private function decision_event() {
+		return array(
+			'effect'         => 'deny',
+			'rule_id'        => 'deny-guests',
+			'reason'         => 'Guests may not write.',
+			'decision_id'    => 'dec-trace',
+			'policy_version' => 3,
+			'profile'        => 'pilot',
+			'resource_type'  => 'route',
+			'resource_id'    => '/mcp-ai/v1/chat',
+			'action'         => 'POST',
+			'tenant_id'      => $this->tenant,
+		);
+	}
+
+	/**
 	 * The export writes four files plus a guard and verifies.
 	 */
 	public function test_export_writes_a_verifiable_bundle() {

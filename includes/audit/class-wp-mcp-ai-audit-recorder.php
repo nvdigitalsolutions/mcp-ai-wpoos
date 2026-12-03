@@ -423,6 +423,11 @@ final class WP_MCP_AI_Audit_Recorder {
 	 * W3C `traceparent` wins, then common proxy headers. A generated id keeps
 	 * the envelope valid when the caller sent none.
 	 *
+	 * A `traceparent` is parsed to its 32-hex trace-id component rather than
+	 * stored whole. The composite header cannot be joined to an OTel trace,
+	 * because every backend keys on the id, not the string; a malformed header
+	 * is skipped so a bad value cannot shadow a usable `X-Trace-Id`.
+	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return string
 	 */
@@ -433,13 +438,46 @@ final class WP_MCP_AI_Audit_Recorder {
 			foreach ( $candidates as $header ) {
 				$value = $request->get_header( $header );
 
-				if ( is_string( $value ) && '' !== trim( $value ) ) {
-					return substr( trim( $value ), 0, 191 );
+				if ( ! is_string( $value ) || '' === trim( $value ) ) {
+					continue;
 				}
+
+				if ( 'traceparent' === $header ) {
+					$parsed = self::parse_traceparent( trim( $value ) );
+
+					if ( null !== $parsed ) {
+						return $parsed;
+					}
+
+					continue;
+				}
+
+				return substr( trim( $value ), 0, 191 );
 			}
 		}
 
 		return function_exists( 'wp_generate_uuid4' ) ? wp_generate_uuid4() : uniqid( 'trace_', true );
+	}
+
+	/**
+	 * Extract the trace-id from a W3C `traceparent`.
+	 *
+	 * The version-00 format is `version-traceid-parentid-flags`: 32 lowercase hex
+	 * for the trace id and 16 for the parent id, all-zero values forbidden.
+	 *
+	 * @param string $value Raw header value.
+	 * @return string|null The 32-hex trace id, or null when the value is unusable.
+	 */
+	private static function parse_traceparent( $value ) {
+		if ( ! preg_match( '/^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/', $value, $matches ) ) {
+			return null;
+		}
+
+		if ( '00000000000000000000000000000000' === $matches[1] || '0000000000000000' === $matches[2] ) {
+			return null;
+		}
+
+		return $matches[1];
 	}
 
 	/**

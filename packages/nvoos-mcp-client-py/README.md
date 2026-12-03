@@ -104,6 +104,25 @@ except McpAuthError:
     value = client.call_tool("db_select", args)
 ```
 
+## Tracing
+
+Pass a trace id and every request carries a W3C `traceparent`. The NV oOS audit
+recorder stores the **32-hex trace-id component**, so the audit row matches what
+an OpenTelemetry backend calls a trace id:
+
+```python
+from nvoos_mcp_client import create_mcp_client, new_trace_id
+
+trace_id = new_trace_id()          # 32 lowercase hex, never all zero
+client = create_mcp_client(endpoint=..., trace_id=trace_id)
+client.call_tool("tokens_get", {})
+print(trace_id)                     # the same value the audit row carries
+```
+
+A fresh parent id is generated per request, because each call is its own span.
+`format_traceparent()` is exported for callers that already hold a trace id from
+their own instrumentation.
+
 ## Errors
 
 Branch on the type, not the message. The split is the information:
