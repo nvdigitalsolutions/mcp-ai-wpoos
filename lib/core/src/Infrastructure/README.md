@@ -22,6 +22,7 @@ binding — as distinct from the platform adapters under `lib/*-adapter/`.
 | `Provider/` | 16 provider clients plus `AbstractProviderClient` — OpenAI, Anthropic, Gemini, Gemini Live, OpenAI Realtime, Ollama, LM Studio, DeepSeek, Kimi, Baseten, Cloudflare, DigitalOcean, HuggingFace, NVIDIA NIM, OpenRouter, OpenAI-compatible |
 | `Streaming/` | `SseHandler` and `PlatformFlushInterface` |
 | `Cost/` | `CostCalculator` |
+| `Audit/` | `InMemoryAuditChainStore` — non-durable chain store for tests and single-request chains |
 | `Http/` | `MultipartBody` |
 | `Cloudways/` | `CloudwaysClient` |
 | `Google/` | `GoogleCalendarClient` |
