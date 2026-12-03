@@ -47,7 +47,9 @@ from ._client import (
     Response,
     Transport,
     create_mcp_client,
+    format_traceparent,
     mcp_call,
+    new_trace_id,
     urllib_transport,
 )
 from ._errors import (
@@ -81,7 +83,9 @@ __all__ = [
     "__version__",
     "authorization_url",
     "create_mcp_client",
+    "format_traceparent",
     "mcp_call",
+    "new_trace_id",
     "urllib_transport",
     "validate_issuer",
 ]

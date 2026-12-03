@@ -26,6 +26,8 @@ dependencies.
 from __future__ import annotations
 
 import json
+import re
+import secrets
 import urllib.error
 import urllib.request
 import uuid
@@ -152,6 +154,56 @@ def urllib_transport(
         )
 
 
+def new_trace_id() -> str:
+    """Return a fresh W3C trace id: 32 lowercase hex characters, never all zero.
+
+    Use one per logical operation, not per request: pass it to
+    :func:`create_mcp_client` so every call in the operation shares the id the
+    server records in the audit chain.
+    """
+    while True:
+        candidate = secrets.token_hex(16)
+
+        if candidate != "0" * 32:
+            return candidate
+
+
+def format_traceparent(
+    trace_id: str,
+    *,
+    parent_id: str | None = None,
+    sampled: bool = True,
+) -> str:
+    """Build a version-00 ``traceparent`` header value.
+
+    The format is ``version-traceid-parentid-flags``, with 32 lowercase hex for
+    the trace id and 16 for the parent id; all-zero identifiers are forbidden by
+    the specification. A parent id is generated per call when none is given,
+    because each request is its own span.
+
+    :param trace_id: 32 lowercase hex characters.
+    :param parent_id: Optional 16 hex characters.
+    :param sampled: Whether to set the sampled flag.
+    :raises ValueError: When an identifier is malformed or all zero.
+    """
+    normalised = trace_id.strip().lower()
+
+    if not re.fullmatch(r"[0-9a-f]{32}", normalised) or normalised == "0" * 32:
+        raise ValueError(
+            "trace_id must be 32 lowercase hex characters and not all zero; "
+            "use new_trace_id()."
+        )
+
+    span = (parent_id or secrets.token_hex(8)).strip().lower()
+
+    if not re.fullmatch(r"[0-9a-f]{16}", span) or span == "0" * 16:
+        raise ValueError("parent_id must be 16 lowercase hex characters and not all zero.")
+
+    flags = "01" if sampled else "00"
+
+    return f"00-{normalised}-{span}-{flags}"
+
+
 @dataclass
 class McpClient:
     """A configured client. Build it with :func:`create_mcp_client`."""
@@ -163,6 +215,7 @@ class McpClient:
     transport: Transport = urllib_transport
     generate_id: Callable[[], str] = lambda: str(uuid.uuid4())
     validate_result: Callable[[str, Any], None] | None = None
+    trace_id: str | None = None
 
     def _meta(self) -> dict[str, Any]:
         """The per-request ``_meta`` envelope every request must carry."""
@@ -185,6 +238,12 @@ class McpClient:
             "MCP-Protocol-Version": self.protocol_version,
             **per_call,
         }
+
+        if self.trace_id:
+            # A fresh parent-id per request: each call is its own span, and the
+            # server records the trace-id component, so the audit row and the
+            # caller's log share one identifier.
+            headers["traceparent"] = format_traceparent(self.trace_id)
 
         body = json.dumps(
             {
@@ -310,6 +369,7 @@ def create_mcp_client(
     transport: Transport | None = None,
     generate_id: Callable[[], str] | None = None,
     validate_result: Callable[[str, Any], None] | None = None,
+    trace_id: str | None = None,
 ) -> McpClient:
     """Build a client. Every argument has a behaviour-preserving default.
 
@@ -320,6 +380,9 @@ def create_mcp_client(
     :param transport: ``(url, init) -> Response``. Default :func:`urllib_transport`.
     :param generate_id: JSON-RPC id generator. Default ``uuid4``.
     :param validate_result: Optional ``(tool, value)`` validator.
+    :param trace_id: W3C trace id (32 lowercase hex). When set, every request
+        carries a ``traceparent`` and the server records this id in the audit
+        chain, so the caller can join its own log to the audit row.
     :returns: A configured client.
     """
     return McpClient(
@@ -330,6 +393,7 @@ def create_mcp_client(
         transport=transport or urllib_transport,
         generate_id=generate_id or (lambda: str(uuid.uuid4())),
         validate_result=validate_result,
+        trace_id=trace_id,
     )
 
 

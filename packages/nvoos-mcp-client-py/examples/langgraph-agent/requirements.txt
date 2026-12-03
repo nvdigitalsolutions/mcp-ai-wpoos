@@ -1,0 +1,5 @@
+# The example depends on the client and on LangGraph. The client is published
+# separately; LangGraph is the optional part, which is why agent.py imports it
+# inside build_graph().
+nvoos-mcp-client>=0.1.0a1
+langgraph>=0.2,<2
