@@ -8,6 +8,11 @@
 pub mod agent;
 pub mod audio;
 pub mod camera;
+// Local builder profile (Proposal 179): a one-shot, read-only analyser over
+// agent session stores. Feature-gated so the shipping app, its capability
+// surface, and its dependency tree are unchanged.
+#[cfg(feature = "builder")]
+pub mod builder;
 // Capture Studio (Proposal 175): microphone + screen-frame recording for
 // authoring your own how-to content. The module is always compiled so the
 // AppState field and the IPC command list stay identical across builds; only

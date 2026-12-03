@@ -687,6 +687,9 @@ Autonomous AI development loops with intelligent exit detection.
 - [CHAT_PRELOAD_CONNECTIONS_ENHANCEMENT.md](CHAT_PRELOAD_CONNECTIONS_ENHANCEMENT.md) - 🔮 Performance enhancement
 
 ### Technical Implementation
+- [179-cognition-local-builder-profile-proposal.md](179-cognition-local-builder-profile-proposal.md) - 🪞 Local builder profile for agent sessions: three sources (Zed, Claude Code, Codex CLI), four providers (Ollama, LM Studio, OpenAI, Anthropic), one-shot aggregate report with no scores
+- [179-cognition-local-builder-profile-research.md](179-cognition-local-builder-profile-research.md) - 🪞 Research: SPACE/DORA/DX measurement limits, GDPR and local-first privacy, OWASP LLM safety, provider contracts, and the Zed store evidence
+- [179-cognition-local-builder-profile-implementation-plan.md](179-cognition-local-builder-profile-implementation-plan.md) - 🪞 Implementation plan: M0–M5, adapter trait, per-source suppression, provider negotiation ladder, 18–25 dev-days
 - [170-php-floor-decision.md](170-php-floor-decision.md) - 🐘 PHP floor: hold at 8.1 and test it (4 of 9 servers still run 8.1); estate migration staged before any bump
 - [168-multi-agent-team-scale-and-a2a-conformance-proposal.md](168-multi-agent-team-scale-and-a2a-conformance-proposal.md) - 🤝 Durable Run Board (atomic claims + leases + task tree), role-enforced authority, policy gate, and A2A 1.0 conformance pass (Proposal 168)
 - [168-multi-agent-team-scale-and-a2a-conformance-research.md](168-multi-agent-team-scale-and-a2a-conformance-research.md) - 🤝 Research + recommendations for Proposal 168: A2A 1.0, OTel A2A conventions, RFC 8693 delegation, MAST, claim/lease portability, and the eight resolved decisions

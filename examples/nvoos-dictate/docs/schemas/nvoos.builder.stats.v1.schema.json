@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nvoos.pro/schemas/nvoos.builder.stats.v1.schema.json",
+  "title": "NV oOS builder profile stats (nvoos.builder.stats/1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "generated_at",
+    "tool",
+    "sources",
+    "range",
+    "metrics_version",
+    "facts",
+    "observations",
+    "suppressed",
+    "data_quality"
+  ],
+  "properties": {
+    "contract": { "const": "nvoos.builder.stats/1" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "status",
+          "schema_fingerprint",
+          "path_hash",
+          "records",
+          "analyzed",
+          "capabilities"
+        ],
+        "properties": {
+          "kind": { "enum": ["zed", "codex", "claude_code"] },
+          "status": { "enum": ["ok", "no_store", "unsupported_schema", "error"] },
+          "schema_fingerprint": { "type": "string" },
+          "path_hash": { "type": "string" },
+          "records": { "type": "integer", "minimum": 0 },
+          "analyzed": { "type": "integer", "minimum": 0 },
+          "capabilities": { "type": "object" }
+        }
+      }
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["since", "until"],
+      "properties": {
+        "since": { "type": ["string", "null"] },
+        "until": { "type": ["string", "null"] }
+      }
+    },
+    "metrics_version": { "const": "nvoos.builder.metrics/1" },
+    "facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["union", "by_source"],
+      "properties": {
+        "union": { "type": ["object", "null"] },
+        "by_source": { "type": "object" }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "value", "n", "source", "threshold", "statement"],
+        "properties": {
+          "key": { "type": "string" },
+          "value": { "type": "number" },
+          "n": { "type": "integer", "minimum": 0 },
+          "source": { "enum": ["zed", "codex", "claude_code"] },
+          "threshold": { "type": "number" },
+          "statement": { "type": "string" }
+        }
+      }
+    },
+    "suppressed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "source", "reason", "n", "minimum"],
+        "properties": {
+          "key": { "type": "string" },
+          "source": { "enum": ["zed", "codex", "claude_code", "union"] },
+          "reason": { "type": "string" },
+          "n": { "type": "integer", "minimum": 0 },
+          "minimum": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "narrative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requested",
+        "provider",
+        "model",
+        "local",
+        "structured_output",
+        "validation"
+      ],
+      "properties": {
+        "requested": { "type": "boolean" },
+        "provider": { "type": "string" },
+        "model": { "type": "string" },
+        "local": { "type": "boolean" },
+        "structured_output": { "type": "string" },
+        "validation": { "type": "string" }
+      }
+    },
+    "data_quality": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["sessions_total", "sessions_analyzed", "skips"],
+      "properties": {
+        "sessions_total": { "type": "integer", "minimum": 0 },
+        "sessions_analyzed": { "type": "integer", "minimum": 0 },
+        "skips": { "type": "object" }
+      }
+    }
+  }
+}

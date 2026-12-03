@@ -44,6 +44,14 @@ through the ONNX Runtime (MIT). Vector search runs through the
 binary; tokenization uses the `tokenizers` Rust crate (Apache-2.0,
 © Hugging Face). The optional BGE-small reference embedder is MIT (© BAAI).
 
+The local builder profile (Proposal 179) is an optional, feature-gated example
+binary and is **not part of the shipping application**. It links the `zstd`
+crate (MIT, © The zstd-rs Developers) and `libzstd` (BSD-3-Clause, © Meta
+Platforms, Inc.) to read Zed's Zstandard-compressed thread store, and the
+`regex` crate (MIT/Apache-2.0, © The Rust Project Developers) for credential
+redaction. Both dependencies are optional (`builder = ["dep:zstd", "dep:regex"]`)
+and are excluded from the release feature union.
+
 For licensing enquiries: licensing@nvdigitalsolutions.com
 
 SPDX identifier for these files: `LicenseRef-Proprietary`
