@@ -208,9 +208,9 @@ class Test_WP_MCP_AI_Audit_Chain extends WP_UnitTestCase {
 			$events[] = $service->record( $this->envelope(), $secret );
 		}
 
-		$table     = WP_MCP_AI_Audit_Chain_Schema::table();
-		$target    = $events[2];
-		$tampered  = $target;
+		$table              = WP_MCP_AI_Audit_Chain_Schema::table();
+		$target             = $events[2];
+		$tampered           = $target;
 		$tampered['reason'] = 'edited after the fact';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct query on a custom plugin table in a test.
@@ -223,6 +223,7 @@ class Test_WP_MCP_AI_Audit_Chain extends WP_UnitTestCase {
 		$result = $service->verify( $secret );
 
 		$this->assertFalse( $result->valid );
+		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- matches the lib/core AuditVerificationResult contract.
 		$this->assertSame( 3, $result->firstInvalidSequence );
 		$this->assertStringContainsString( 'Entry hash', (string) $result->reason );
 	}
@@ -370,11 +371,13 @@ class Test_WP_MCP_AI_Audit_Chain extends WP_UnitTestCase {
 
 		WP_MCP_AI_Audit_Export::export( $this->tenant, $directory );
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading a local export fixture in a test.
 		$manifest = (string) file_get_contents( trailingslashit( $directory ) . 'MANIFEST.json' );
 		$tampered = str_replace( '"event_count": 1', '"event_count": 99', $manifest );
 
 		$this->assertNotSame( $manifest, $tampered );
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- tampering with a local export fixture in a test.
 		file_put_contents( trailingslashit( $directory ) . 'MANIFEST.json', $tampered );
 
 		$verified = WP_MCP_AI_Audit_Export::verify( $directory, $this->tenant );
@@ -393,8 +396,24 @@ class Test_WP_MCP_AI_Audit_Chain extends WP_UnitTestCase {
 		$service = new AuditChainService( $store );
 		$secret  = WP_MCP_AI_Audit_Recorder::secret();
 
-		$service->record( $this->envelope( array( 'occurred_at' => gmdate( 'Y-m-d\TH:i:s\Z', strtotime( '-7 years' ) ), 'category' => 'compliance' ) ), $secret );
-		$service->record( $this->envelope( array( 'occurred_at' => gmdate( 'Y-m-d\TH:i:s\Z', strtotime( '-3 years' ) ), 'category' => 'operational' ) ), $secret );
+		$service->record(
+			$this->envelope(
+				array(
+					'occurred_at' => gmdate( 'Y-m-d\TH:i:s\Z', strtotime( '-7 years' ) ),
+					'category'    => 'compliance',
+				)
+			),
+			$secret
+		);
+		$service->record(
+			$this->envelope(
+				array(
+					'occurred_at' => gmdate( 'Y-m-d\TH:i:s\Z', strtotime( '-3 years' ) ),
+					'category'    => 'operational',
+				)
+			),
+			$secret
+		);
 		$service->record( $this->envelope(), $secret );
 
 		$plan = WP_MCP_AI_Audit_Retention::plan( $this->tenant );
@@ -513,14 +532,14 @@ class Test_WP_MCP_AI_Audit_Chain extends WP_UnitTestCase {
 		$request->set_header( 'X-Trace-Id', 'trace-join-1' );
 
 		$event = array(
-			'effect'        => 'allow',
-			'reason'        => 'Allowed.',
+			'effect'         => 'allow',
+			'reason'         => 'Allowed.',
 			'policy_version' => 1,
-			'profile'       => 'pilot',
-			'resource_type' => 'route',
-			'resource_id'   => '/mcp-ai/v1/chat',
-			'action'        => 'POST',
-			'tenant_id'     => $this->tenant,
+			'profile'        => 'pilot',
+			'resource_type'  => 'route',
+			'resource_id'    => '/mcp-ai/v1/chat',
+			'action'         => 'POST',
+			'tenant_id'      => $this->tenant,
 		);
 
 		$envelope = WP_MCP_AI_Audit_Recorder::from_policy_decision( $event, $request );
@@ -565,10 +584,11 @@ class Test_WP_MCP_AI_Audit_Chain extends WP_UnitTestCase {
 			if ( is_dir( $path ) ) {
 				$this->remove_directory( $path );
 			} else {
-				unlink( $path );
+				wp_delete_file( $path );
 			}
 		}
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- test teardown of a temp directory.
 		rmdir( $directory );
 	}
 }

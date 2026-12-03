@@ -261,14 +261,14 @@ class Test_WP_MCP_AI_Eval_Dataset_Schema extends WP_UnitTestCase {
 		$wpdb->query( "CREATE TEMPORARY TABLE {$table} ( id INT )" );
 
 		$previous = $wpdb->suppress_errors( true );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Direct query on a custom plugin table in a test.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Direct query on a custom plugin table in a test.
 		$before = $wpdb->get_var( "SHOW CREATE TABLE {$table}" );
 		$wpdb->suppress_errors( $previous );
 
 		WP_MCP_AI_Eval_Dataset_Schema::drop_tables();
 
 		$previous = $wpdb->suppress_errors( true );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Direct query on a custom plugin table in a test.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Direct query on a custom plugin table in a test.
 		$after = $wpdb->get_var( "SHOW CREATE TABLE {$table}" );
 		$wpdb->suppress_errors( $previous );
 
