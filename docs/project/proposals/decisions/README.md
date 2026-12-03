@@ -1,0 +1,33 @@
+# Pilot decisions (Proposal 177)
+
+This folder holds the ten decision records defined in
+[`177-pilot-readiness-decision-checklist.md`](../177-pilot-readiness-decision-checklist.md).
+
+Each record is a **stub**: `status: proposed` until the evidence listed under
+"More Information" is attached and the confirmation has passed. Silence past
+the due date applies the recommendation as `accepted (default)`.
+
+| Decision | Scope | Decision-makers |
+|---|---|---|
+| [PD-1 — Pilot use cases](177-PD-1-pilot-use-cases.md) | pilot | Product lead; partner executive sponsor |
+| [PD-2 — Identity and claim names](177-PD-2-identity-and-claims.md) | platform | Platform lead; security reviewer |
+| [PD-3 — Tenant model and column](177-PD-3-tenant-model.md) | platform | Data/platform lead; client DBA |
+| [PD-4 — LangSmith read access](177-PD-4-langsmith-access.md) | pilot | Partner data owner; NV oOS eval lead |
+| [PD-5 — Local model and hardware manifest](177-PD-5-local-model-manifest.md) | pilot | Infrastructure lead; NV oOS eval lead |
+| [PD-6 — Retention and residency](177-PD-6-retention-and-residency.md) | platform | Legal/compliance lead; partner |
+| [PD-7 — Dataset label ownership](177-PD-7-label-ownership.md) | pilot | Partner domain lead; NV oOS eval lead |
+| [PD-8 — Approval flow ownership](177-PD-8-approval-flow.md) | pilot | Product lead; partner operations lead |
+| [PD-9 — Go/no-go thresholds](177-PD-9-go-no-go-thresholds.md) | pilot | Product lead; partner executive sponsor |
+| [PD-10 — Pilot start gate](177-PD-10-pilot-start-gate.md) | pilot | Program lead |
+
+## Recording a decision
+
+1. Attach the evidence (key role, redacted claim sample, DDL, export hash,
+   rubric, signed scorecard) to the ADR's "More Information" section.
+2. Run the confirmation test named in the ADR.
+3. Change `Status` from `proposed` to `accepted`, or to
+   `accepted (default)` if the due date passed without a decision.
+4. If the outcome changes later, write a new ADR and mark this one
+   `superseded by ADR-…`; never edit history.
+
+Format: [MADR 4.0](https://adr.github.io/madr/). Parent: Proposal 177.

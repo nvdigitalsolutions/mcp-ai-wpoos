@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Follow-Up — Database Pro Toolkit, Harness/Eval, and the ML Layer</title>
+<meta name="description" content="Follow-up to the 27 November working session: what shipped since (Database Toolkit, Harness/Eval, ML layer), what it covers, and the gaps still to build.">
+<style>
+  :root {
+    --bg: #f3f5f7; --surface: #ffffff; --surface-2: #f8fafb;
+    --ink: #17212b; --muted: #5b6873; --line: #dce3e8;
+    --brand: #0d4353; --brand-2: #157a74; --brand-3: #e8f4f2;
+    --green: #176b43; --green-bg: #e7f5ec;
+    --amber: #925600; --amber-bg: #fff4df;
+    --red: #9c242c; --red-bg: #fdecec;
+    --blue: #1f5d93; --blue-bg: #eaf2fb;
+    --shadow: 0 1px 2px rgba(16,24,32,.06), 0 10px 28px rgba(16,24,32,.07);
+    --radius: 14px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1419; --surface: #161d24; --surface-2: #1b232b;
+      --ink: #e8edf1; --muted: #a3b0ba; --line: #2a3540;
+      --brand: #8fd3ca; --brand-2: #4fc3b7; --brand-3: #12302f;
+      --green: #7fd6a0; --green-bg: #12301f;
+      --amber: #f0bf6a; --amber-bg: #33260f;
+      --red: #f19a9f; --red-bg: #331619;
+      --blue: #8dc2f0; --blue-bg: #132539; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, Arial, sans-serif; font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+  .skip { position: absolute; left: -9999px; top: 0; background: var(--surface); color: var(--ink); padding: 10px 14px; border-radius: 0 0 8px 0; z-index: 100; }
+  .skip:focus { left: 0; }
+  .hero { background: radial-gradient(circle at 12% 20%, rgba(255,255,255,.12) 0, rgba(255,255,255,0) 32%), radial-gradient(circle at 88% 10%, rgba(255,255,255,.09) 0, rgba(255,255,255,0) 28%), linear-gradient(135deg, #0a3340 0%, #0d4353 42%, #157a74 100%); color: #fff; padding: 56px 24px 40px; }
+  .hero-inner { max-width: 1120px; margin: 0 auto; }
+  .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #a9ded8; margin: 0 0 14px; }
+  .hero h1 { margin: 0 0 14px; font-size: clamp(30px, 4.6vw, 50px); line-height: 1.1; letter-spacing: -.02em; font-weight: 800; max-width: 900px; }
+  .hero p.lede { margin: 0; max-width: 820px; color: #d9eeeb; font-size: clamp(16px, 1.8vw, 19px); }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 26px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.18); font-size: 13px; color: #c7e6e2; }
+  .hero-meta strong { color: #fff; }
+  .hero-actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.10); color: #fff; padding: 9px 14px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: rgba(255,255,255,.18); }
+  .btn.solid { background: #fff; color: #0d4353; border-color: #fff; }
+  main { max-width: 1120px; margin: 0 auto; padding: 0 24px 80px; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 8px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  nav.toc a { color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 650; padding: 6px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+  nav.toc a:hover { border-color: var(--brand-2); color: var(--brand-2); }
+  section { margin: 46px 0 0; scroll-margin-top: 18px; }
+  h2 { margin: 0 0 6px; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.015em; line-height: 1.2; }
+  h3 { margin: 28px 0 10px; font-size: 20px; letter-spacing: -.01em; }
+  h4 { margin: 20px 0 8px; font-size: 16px; }
+  p { margin: 0 0 12px; }
+  .section-kicker { display: block; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-2); margin-bottom: 6px; }
+  .lede { font-size: 18px; color: var(--muted); max-width: 900px; }
+  .grid { display: grid; gap: 16px; }
+  .grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .grid.cols-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .card h3, .card h4 { margin-top: 0; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .kpi .num { display: block; font-size: 32px; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--brand-2); }
+  .kpi .label { display: block; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .callout { border-left: 4px solid var(--brand-2); background: var(--brand-3); padding: 16px 18px; border-radius: 0 12px 12px 0; margin: 18px 0; }
+  .callout.warn { border-color: var(--amber); background: var(--amber-bg); }
+  .callout.danger { border-color: var(--red); background: var(--red-bg); }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); margin: 14px 0 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
+  caption { text-align: left; padding: 14px 16px 10px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 800; padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); vertical-align: bottom; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td code, p code, li code, th code { font-family: var(--mono); font-size: .87em; background: var(--surface-2); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; white-space: nowrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+  .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .chip.built { background: var(--green-bg); color: var(--green); }
+  .chip.partial { background: var(--amber-bg); color: var(--amber); }
+  .chip.gap { background: var(--red-bg); color: var(--red); }
+  .chip.deliberate { background: var(--blue-bg); color: var(--blue); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; font-size: 12px; color: var(--muted); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }
+  .flow .node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 700; box-shadow: var(--shadow); }
+  .flow .node.accent { border-color: var(--brand-2); color: var(--brand-2); }
+  .flow .arrow { color: var(--muted); font-size: 17px; line-height: 1; }
+  .flow .arrow::after { content: "→"; }
+  ul, ol { margin: 8px 0 14px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  .tight li { margin: 3px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .phase { border-left: 3px solid var(--brand-2); padding: 2px 0 2px 18px; margin: 18px 0; }
+  .phase h4 { margin: 0 0 6px; }
+  .phase .when { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-2); margin-bottom: 4px; }
+  .filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .filter button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px; cursor: pointer; }
+  .filter button:hover, .filter button.active { border-color: var(--brand-2); color: var(--brand-2); background: var(--brand-3); }
+  footer { border-top: 1px solid var(--line); margin-top: 56px; padding: 24px 0 0; color: var(--muted); font-size: 13px; }
+  .backtop { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--brand-2); text-decoration: none; font-weight: 700; }
+  @media print {
+    body { background: #fff; color: #000; font-size: 11pt; }
+    .hero { background: #fff !important; color: #000 !important; padding: 0 0 18px; border-bottom: 2px solid #000; }
+    .hero p.lede, .hero-meta, .eyebrow { color: #333 !important; }
+    .hero-meta { border-top-color: #999; }
+    .btn, nav.toc, .filter, .no-print, .backtop { display: none !important; }
+    main { max-width: none; padding: 0; }
+    section { break-inside: avoid; margin-top: 26px; }
+    .card, .kpi, .table-wrap { box-shadow: none; border-color: #999; }
+    a { color: #000; text-decoration: none; }
+    table { min-width: 0; font-size: 9.5pt; }
+    th { background: #eee; }
+    .chip { border: 1px solid #666; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#summary">Skip to executive summary</a>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">NV oOS · Meeting follow-up · Working draft</p>
+    <h1>What changed after 27 November — and what still has to be built</h1>
+    <p class="lede">A follow-up to the working session on prompts, eval data, tool wrapping, and per-call authorization. It maps what shipped since the meeting — the Database Toolkit (Pro), the Harness/Eval stack, and the ML layer — against what was discussed, and it names the gaps that remain.</p>
+    <div class="hero-meta">
+      <span><strong>Prepared</strong> 3 December 2026</span>
+      <span><strong>Meeting</strong> 27 November (recording)</span>
+      <span><strong>Audience</strong> Partner engineering + NV oOS engineering</span>
+      <span><strong>Status</strong> Review draft — not a delivery commitment</span>
+    </div>
+    <div class="hero-actions no-print">
+      <button class="btn solid" type="button" onclick="window.print()">Print / save as PDF</button>
+      <a class="btn" href="#coverage">Jump to gap ledger</a>
+      <a class="btn" href="#gaps">Jump to build priorities</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <nav class="toc no-print" aria-label="Contents">
+    <a href="#summary">1. Executive summary</a>
+    <a href="#meeting">2. Meeting readout</a>
+    <a href="#shipped">3. What shipped</a>
+    <a href="#db">3.1 Database Toolkit</a>
+    <a href="#harness">3.2 Harness and eval</a>
+    <a href="#ml">3.3 ML layer</a>
+    <a href="#coverage">4. Discussed → built → to build</a>
+    <a href="#gaps">5. Gap register</a>
+    <a href="#paths">6. Integration paths</a>
+    <a href="#plan">7. 30/60/90 plan</a>
+    <a href="#demo">8. Demo script</a>
+    <a href="#questions">9. Open questions</a>
+    <a href="#appendix">10. Appendix</a>
+  </nav>
+
+  <section id="summary">
+    <span class="section-kicker">01 · Executive summary</span>
+    <h2>The short version</h2>
+    <p class="lede">The meeting identified four places where your team loses time. Two builds landed since then. They close the data-access and measurement halves of the problem. They do not yet close the authorization and eval-dataset halves.</p>
+
+    <div class="grid cols-4" style="margin-top:18px">
+      <div class="kpi"><span class="num">13</span><span class="label">scoped database tools across 4 SQL engines</span></div>
+      <div class="kpi"><span class="num">10</span><span class="label">named harness layers plus Meta-Harness search and evolution</span></div>
+      <div class="kpi"><span class="num">5</span><span class="label">ML tools over 8 classical estimators with calibration and drift</span></div>
+      <div class="kpi"><span class="num">8</span><span class="label">P0 gaps that still block a credible pilot</span></div>
+    </div>
+
+    <div class="callout" style="margin-top:22px">
+      <p><strong>Bottom line.</strong> The fastest proof is not a harness swap. Keep LangGraph and LangSmith for now. Call NV oOS tools over MCP, put one client database behind the scoped toolkit, and run one existing eval suite through the harness. That shows value in days and keeps the migration reversible.</p>
+    </div>
+
+    <h3>What the meeting said, in one table</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Four time sinks and the test each one sets for any platform</caption>
+        <thead>
+          <tr><th>Time sink</th><th>What we heard</th><th>The test</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Prompt creation and tuning</strong></td>
+            <td>Every client is bespoke. Most logic lives in the prompt. The same prompt behaves differently across providers. The hard problem is “given a use case, what is the best starting prompt, and how do I improve it from data?”</td>
+            <td>Can the platform shorten the prompt-to-eval-to-improvement loop without taking ownership of the prompt?</td>
+          </tr>
+          <tr>
+            <td><strong>Eval datasets</strong></td>
+            <td>The harness exists, but the questions and correct answers are bespoke and sentiment-based. There is no off-the-shelf dataset. Creating the data is the single largest time cost.</td>
+            <td>Can the platform turn raw transcripts and existing traces into versioned, reviewable eval cases?</td>
+          </tr>
+          <tr>
+            <td><strong>API and tool wrapping</strong></td>
+            <td>Every client brings its own auth and API surface. Wrappers, scopes, and MCP connections are written and validated per project. AI is already used to draft some of this.</td>
+            <td>Can the platform generate, scope, and test tool wrappers without a new bespoke codebase each time?</td>
+          </tr>
+          <tr>
+            <td><strong>Authorization and audit</strong></td>
+            <td>Permissions change per client, user, tool, and call. JWT claims must be checked dynamically. Allowed and refused actions must be logged. Logs cannot balloon the WordPress site. HIPAA and PHI rules apply.</td>
+            <td>Can the platform enforce claim-to-scope policy per call and ship an audit trail off-box?</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What shipped since the meeting</h3>
+    <div class="grid cols-3">
+      <div class="card">
+        <span class="chip built">Built</span>
+        <h4>Database Toolkit (Pro)</h4>
+        <p class="small">Scoped, audited access to client-owned SQL databases. Connections, named scopes, principals, capability tiers, row filters, column masking, read-only defaults, two-step writes, exports, and an admin console.</p>
+        <p class="small muted">Proposal 167 · 13 tools · PostgreSQL, MySQL, MariaDB, SQLite</p>
+      </div>
+      <div class="card">
+        <span class="chip built">Built</span>
+        <h4>Harness and eval</h4>
+        <p class="small">Opt-in harness layers, trace capture, Meta-Harness search and artifact evolution, a full eval runner with counterfactual checks and regression detection, prompt versioning, scheduled evals, and dataset export surfaces.</p>
+        <p class="small muted">Layers A–J + Meta-Harness · eval run store · counterfactual runner</p>
+      </div>
+      <div class="card">
+        <span class="chip built">Built</span>
+        <h4>ML layer and services</h4>
+        <p class="small">Classical ML engine with training, holdout evaluation, calibration, drift detection, leakage checks, explainability, model cards, promotion gates, a learned tool scorer, and outcome retraining.</p>
+        <p class="small muted">Proposal 176 · 8 estimators · 5 ML tools</p>
+      </div>
+    </div>
+
+    <h3>What is still missing</h3>
+    <div class="callout danger">
+      <p><strong>The two hardest asks are still open.</strong></p>
+      <ol class="tight">
+        <li><strong>JWT claim → per-call policy.</strong> Token validation exists, but a claim-to-capability/tool/tenant mapping does not. This is the largest security gap for your model.</li>
+        <li><strong>Eval dataset foundry.</strong> The harness can run suites and export annotations, but it cannot yet ingest LangSmith runs and synthesize, dedupe, stratify, label, and version a dataset from raw transcripts.</li>
+      </ol>
+      <p>Supporting P0 gaps: a provider matrix runner, LangSmith trace import, MySQL/MariaDB tenant enforcement, a Python integration kit, a local eval mode, and a WordPress external audit sink. The full register is in <a href="#gaps">section 5</a>.</p>
+    </div>
+
+    <h3>Recommended next step</h3>
+    <div class="grid cols-3">
+      <div class="card"><span class="chip built">Now</span><h4>Prove the sidecar</h4><p class="small">Keep LangGraph. Call <code>db_select</code> and <code>run_assistant_eval</code> through NV oOS MCP. One client database, one suite, one week.</p></div>
+      <div class="card"><span class="chip partial">Next</span><h4>Prove the loop</h4><p class="small">Import one LangSmith project. Turn it into a versioned suite. Run a 3-provider matrix. Show cost, latency, pass rate, and one regression caught.</p></div>
+      <div class="card"><span class="chip deliberate">Later</span><h4>Prove the runtime</h4><p class="small">Reserve the Laravel runtime for greenfield or high-volume builds. Do not ask a stable client to move off its stack to run a pilot.</p></div>
+    </div>
+  </section>
+
+  <section id="meeting">
+    <span class="section-kicker">02 · Meeting readout</span>
+    <h2>What was discussed — and what was left open</h2>
+    <p class="lede">This is a paraphrase of the recording, not a transcript. The recording is a working session, not a requirements document. The useful output is the constraint set, not the individual sentences.</p>
+
+    <h3>The constraint set</h3>
+    <div class="grid cols-2">
+      <div class="card">
+        <h4>Technical constraints</h4>
+        <ul class="tight">
+          <li><strong>Provider-agnostic.</strong> One workflow naturally uses several providers. Model choice must be configuration, not architecture.</li>
+          <li><strong>Python + LangChain/LangGraph today.</strong> LangSmith is the telemetry and eval surface.</li>
+          <li><strong>Clients dictate the stack.</strong> Mature clients have existing architectures and sunk cost. New builds sometimes have no tech team, but a CTO appears as they scale.</li>
+          <li><strong>Low-opinionated library over a platform with its own server.</strong> It must run in the client's cloud and connect to the client's database.</li>
+          <li><strong>No harness swap to try a tool.</strong> The harness is stable; adoption must be incremental.</li>
+          <li><strong>Local model eval is mandatory.</strong> Live-API eval is too expensive for the dataset volumes involved.</li>
+          <li><strong>High-volume stateless services are real.</strong> The vitals example is thousands of calls per minute; WordPress is not the runtime for that.</li>
+          <li><strong>Audit and security review are gating.</strong> Every tool choice is subject to a CTO/security audit.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Commercial and delivery constraints</h4>
+        <ul class="tight">
+          <li><strong>Two client modes.</strong> Stable clients with running systems (microservices on top) and greenfield MVPs.</li>
+          <li><strong>Justification burden.</strong> Adding a platform alongside the client's stack needs a clear time-saving or risk-reduction case.</li>
+          <li><strong>Cost sensitivity.</strong> Small and mid-sized clients care about the monthly bill; large clients care less, but still audit.</li>
+          <li><strong>Ownership.</strong> The team is small; anything that duplicates permissions or business logic in another place is a maintenance tax.</li>
+          <li><strong>Compliance.</strong> HIPAA, PHI scrubbing, references for recommendations, and an audit trail are baseline for healthcare.</li>
+          <li><strong>No appetite for lock-in.</strong> Open-source libraries are preferred because the team can inspect and exit.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>What would make you adopt something</h3>
+    <div class="callout warn">
+      <p>The meeting ended with an explicit test: <strong>the platform has to save time on at least one of the four time sinks</strong>, without forcing a harness change, and it has to slot into the existing authentication layer. “Agent loops” and “streaming” were explicitly not valuable enough on their own because LangGraph already provides them.</p>
+    </div>
+
+    <h3>What the meeting did not settle</h3>
+    <p>These are discussion gaps, not product gaps. They need answers before a pilot can be scoped.</p>
+    <div class="table-wrap">
+      <table>
+        <caption>Unresolved decisions from the meeting</caption>
+        <thead><tr><th>Question left open</th><th>Why it matters</th><th>Default assumption for this document</th></tr></thead>
+        <tbody>
+          <tr><td>Which two use cases are the pilot?</td><td>Every estimate depends on the use case and the data volume.</td><td>One stable client (healthcare intake or F&amp;B reporting) and one MVP.</td></tr>
+          <tr><td>What does “success” mean numerically?</td><td>Without a metric, “saves time” cannot be proven.</td><td>Time-to-first-scoped-read, dataset build time, pass-rate delta, cost per eval run.</td></tr>
+          <tr><td>Where does authorization live?</td><td>Central IdP versus per-tool claims changes the integration shape.</td><td>IdP issues claims; NV oOS maps claims to policy; gateway and tool layer enforce.</td></tr>
+          <tr><td>Do you keep LangSmith or migrate?</td><td>Determines whether import is a P0 or a nice-to-have.</td><td>Keep LangSmith; import into NV oOS; export OTLP back out.</td></tr>
+          <tr><td>What is the tenancy model?</td><td>Single database, schema per tenant, or row-level tenant column.</td><td>Row-level tenant, with a resolver; PostgreSQL first.</td></tr>
+          <tr><td>Which database engines are in scope?</td><td>MongoDB was raised; current toolkit is SQL-only.</td><td>PostgreSQL and MySQL/MariaDB first; MongoDB as a later adapter.</td></tr>
+          <tr><td>What are the data residency and retention rules?</td><td>Healthcare clients may require in-country storage and specific retention.</td><td>Client cloud; configurable retention; no raw prompts in telemetry.</td></tr>
+          <tr><td>What local hardware is available?</td><td>Local eval sizing depends on model size and concurrency.</td><td>128 GB RAM class machine, one small/medium local model.</td></tr>
+          <tr><td>What is the commercial model?</td><td>Per-seat, per-run, per-estate, or services-led.</td><td>Pilot is services-led; product pricing is out of scope for this document.</td></tr>
+          <tr><td>Who owns dataset labels?</td><td>Domain labels are the bottleneck; ownership determines throughput.</td><td>Joint: partner domain expert labels; NV oOS builds the tooling.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="shipped">
+    <span class="section-kicker">03 · What shipped</span>
+    <h2>Three builds, three different jobs</h2>
+    <p class="lede">The Database Toolkit answers “where does the data live and who can read it?” The Harness/Eval stack answers “how do we know it got better?” The ML layer answers “how do we make tabular decisions and route tools without an LLM in the loop?” None of them is a LangGraph replacement.</p>
+
+    <section id="db">
+      <h3>3.1 Database Toolkit (Pro) — Proposal 167</h3>
+      <p><strong>What it is:</strong> a scoped, audited access layer between an assistant and a client-owned SQL database. A <em>connection</em> names the endpoint. A <em>scope</em> is the grant: schemas, tables, columns, mandatory row filters, capability tiers, and named principals. The database role is the final enforcement point, not the prompt and not the SQL parser.</p>
+
+      <div class="flow" aria-label="Database toolkit request path">
+        <span class="node">Tool call</span><span class="arrow"></span>
+        <span class="node">Principal from context</span><span class="arrow"></span>
+        <span class="node">Scope + tier check</span><span class="arrow"></span>
+        <span class="node accent">Grammar + admission</span><span class="arrow"></span>
+        <span class="node">PDO executor</span><span class="arrow"></span>
+        <span class="node">Client database</span>
+      </div>
+      <p class="small muted">Cross-cutting: encrypted credential or <code>vault:</code>/<code>remote:</code> handle, catalogue cache, result shaping and masking, signed keyset cursors, audit sink, refusal codes.</p>
+
+      <div class="table-wrap">
+        <table>
+          <caption>The thirteen tools</caption>
+          <thead><tr><th>Tool</th><th>Tier required</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td><code>db_list_connections</code></td><td>—</td><td>Lists visible connections, redacted. No host, database, credential, or replica.</td></tr>
+            <tr><td><code>db_describe</code></td><td><code>metadata</code></td><td>Scope-filtered catalogue. Excluded columns are absent, not merely hidden.</td></tr>
+            <tr><td><code>db_profile_table</code></td><td><code>read</code></td><td>Profiles up to 8 columns. Sensitive columns are skipped, not profiled.</td></tr>
+            <tr><td><code>db_explain</code></td><td><code>metadata</code> + <code>read</code></td><td>Query plan. <code>analyze</code> additionally requires <code>explain_analyze</code>.</td></tr>
+            <tr><td><code>db_select</code></td><td><code>read</code></td><td>Columns, filters, ordering, limit, and a keyset cursor.</td></tr>
+            <tr><td><code>db_aggregate</code></td><td><code>read</code></td><td>Closed metric vocabulary. No SQL surface.</td></tr>
+            <tr><td><code>db_search</code></td><td><code>read</code></td><td>Searches declared columns only; wildcards escaped.</td></tr>
+            <tr><td><code>db_query</code></td><td><code>raw_sql</code></td><td>One admitted SELECT or WITH…SELECT, prepared only. Opt-in.</td></tr>
+            <tr><td><code>db_export</code></td><td><code>export</code></td><td>CSV/JSON to the host file store; checksum returned; asynchronous option.</td></tr>
+            <tr><td><code>db_test_connection</code></td><td><code>manage_options</code></td><td>Privilege introspection and role health.</td></tr>
+            <tr><td><code>db_audit_tail</code></td><td><code>manage_options</code></td><td>Statement templates and refusals, never bound values.</td></tr>
+            <tr><td><code>db_propose_write</code></td><td><code>propose_write</code></td><td>Computes the database's affected-row count. Changes nothing.</td></tr>
+            <tr><td><code>db_apply_write</code></td><td><code>apply_write</code></td><td>Human approval plus scope-version and row-count drift checks.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>Security invariants</h4>
+      <ol class="tight">
+        <li><strong>The principal is not a tool argument.</strong> It is resolved from the execution context, so a model cannot name another user's scope.</li>
+        <li><strong>Read is the default.</strong> Raw SQL, export, explain-analyze, and writes are separate tiers that must be granted explicitly.</li>
+        <li><strong>The database role is the last line.</strong> A read-only scope on a write-capable role is refused as a configuration error, not trusted to the prompt.</li>
+        <li><strong>Columns are allow-listed.</strong> Excluded columns do not appear in the catalogue; sensitive columns are masked or skipped.</li>
+        <li><strong>Row filters are mandatory when a scope declares one.</strong> The tenant value comes from a resolver, never from the model.</li>
+        <li><strong>Writes are two-step.</strong> Propose computes the affected-row count; apply requires approval and re-checks scope version and row-count drift.</li>
+        <li><strong>Audit records templates and refusals.</strong> Bound values are never stored, so the trail can be shown to an operator or shipped to a log aggregator.</li>
+        <li><strong>Exports are asynchronous and capped per principal.</strong> The worker re-verifies the current grant; it does not replay a stale snapshot.</li>
+      </ol>
+
+      <h4>Engine and tenancy support</h4>
+      <div class="table-wrap">
+        <table>
+          <caption>What the toolkit can enforce today</caption>
+          <thead><tr><th>Engine</th><th>Read</th><th>Write</th><th>Tenant row filter</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>PostgreSQL</td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td>Reference engine; percentiles and tenant filters supported.</td></tr>
+            <tr><td>MySQL</td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td><span class="chip gap">No</span></td><td>Refuses tenant-filtered scopes; driver-code error mapping.</td></tr>
+            <tr><td>MariaDB</td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td><span class="chip gap">No</span></td><td>Same as MySQL.</td></tr>
+            <tr><td>SQLite</td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td><span class="chip gap">No</span></td><td>Useful for tests and local fixtures.</td></tr>
+            <tr><td>MongoDB</td><td><span class="chip gap">No</span></td><td><span class="chip gap">No</span></td><td><span class="chip gap">No</span></td><td>Not an adapter today. Was raised in the meeting.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>What this answers for your team</h4>
+          <ul class="tight small">
+            <li>Client data stays in the client's database; there is no bulk copy into WordPress.</li>
+            <li>Read logic does not have to be duplicated into PHP classes for every client.</li>
+            <li>Per-assistant and per-user grants are explicit and auditable.</li>
+            <li>Writes have a proposal, an approval, and a drift check.</li>
+            <li>Exports and refusal review can be scheduled as presets.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>What it does not answer yet</h4>
+          <ul class="tight small">
+            <li>Mapping a JWT claim to a scope or tool grant.</li>
+            <li>Tenant-filtered scopes on MySQL/MariaDB, which is most likely your fleet.</li>
+            <li>MongoDB or other NoSQL stores.</li>
+            <li>An external audit sink on WordPress (the interface exists; the adapter is pending).</li>
+            <li>Arbitrary business-logic writes; the write path is row-oriented, not a replacement for a service layer.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="harness">
+      <h3>3.2 Harness and eval — Layers A–J plus Meta-Harness</h3>
+      <p><strong>What it is:</strong> an opt-in wrapper around provider calls, plus a search loop that observes execution traces, proposes changes, verifies them, and promotes or rolls back. The eval harness is the measurement surface underneath it.</p>
+
+      <h4>The named layers</h4>
+      <div class="table-wrap">
+        <table>
+          <caption>Every layer defaults to off; an assistant opts in through its harness profile</caption>
+          <thead><tr><th>Layer</th><th>What it does</th><th>Why it matters to the meeting</th></tr></thead>
+          <tbody>
+            <tr><td>Profile</td><td>Per-assistant opt-in configuration with hard caps.</td><td>No global behaviour change; safe to pilot on one assistant.</td></tr>
+            <tr><td>Prompt cues</td><td>Reusable cue library plus a prompt injector.</td><td>Moves reusable instruction out of the monolithic prompt.</td></tr>
+            <tr><td>Reasoning / self-consistency</td><td>N-sample vote and a reasoning trace.</td><td>Makes reasoning measurable instead of implicit.</td></tr>
+            <tr><td>Tool routing</td><td>Reliability-aware ranking plus RRF fusion with the attention router.</td><td>Directly addresses tool selection quality.</td></tr>
+            <tr><td>Retrieval</td><td>Provenance-preserving retrieval across memory sources.</td><td>Supports the “memory is part of the loop” discussion.</td></tr>
+            <tr><td>Self-Refine</td><td>Generate → critique → revise loop with a critic callable.</td><td>Provider-agnostic; no provider dependency in the loop.</td></tr>
+            <tr><td>PII filter</td><td>Scrubs before persistence and telemetry.</td><td>Needed for HIPAA-adjacent workflows.</td></tr>
+            <tr><td>Eval scheduling</td><td>Daily cron, per-assistant suites, lock and per-tick cap.</td><td>Makes evals continuous instead of ad hoc.</td></tr>
+            <tr><td>Guardrails</td><td>System-prompt injection plus pre-screen.</td><td>Constrains behaviour without a second model call.</td></tr>
+            <tr><td>Necessity Gate</td><td>Necessity × irreversibility decision matrix before tool execution.</td><td>Stops unnecessary or destructive tool calls.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>The Meta-Harness loop</h4>
+      <div class="flow" aria-label="Meta-Harness loop">
+        <span class="node">Trace capture</span><span class="arrow"></span>
+        <span class="node">Trace store</span><span class="arrow"></span>
+        <span class="node">Search + proposer</span><span class="arrow"></span>
+        <span class="node accent">Mutation</span><span class="arrow"></span>
+        <span class="node">Population</span><span class="arrow"></span>
+        <span class="node">Verification</span><span class="arrow"></span>
+        <span class="node">Admission</span><span class="arrow"></span>
+        <span class="node">Shadow</span><span class="arrow"></span>
+        <span class="node">Deploy / rollback</span>
+      </div>
+      <p class="small muted">Supporting surfaces: learning log, lineage, approval queue, evolution governor, auto-deploy, failure replay, and a Pro proposer (when enabled) that inspects prior traces and proposes targeted profile edits under a cost ceiling.</p>
+
+      <h4>The eval harness</h4>
+      <div class="table-wrap">
+        <table>
+          <caption>Measurement components</caption>
+          <thead><tr><th>Component</th><th>What it provides</th></tr></thead>
+          <tbody>
+            <tr><td>Case, suite, registry</td><td>Immutable cases, ordered suites, a registration hook, and shared generator context.</td></tr>
+            <tr><td>Runner and run store</td><td>Walks a suite against a generator callable; persists summaries with artifact scoping.</td></tr>
+            <tr><td>Regression detector</td><td>Compares a run against trailing baselines and flags drift.</td></tr>
+            <tr><td>Counterfactual runner</td><td>Runs the verifier against deliberately degraded variants to catch a verifier with no discriminative signal.</td></tr>
+            <tr><td>Verifiers</td><td>LLM judge (pluggable), rule, schema, and artifact replay. Independence checks prevent self-grading.</td></tr>
+            <tr><td>Rewards</td><td>Verified success, cost-adjusted success, calibration Brier, and custom bounded rewards.</td></tr>
+            <tr><td>Scheduler</td><td>Daily per-assistant suite runs with a lock and a hard cap per tick.</td></tr>
+            <tr><td>Annotation export</td><td>Exports chat annotations as an eval dataset consumable by <code>run_assistant_eval</code>.</td></tr>
+            <tr><td>Failure replay</td><td>Distills failed tool calls from trace runs into eval cases and a replay suite.</td></tr>
+            <tr><td>Fine-tune curriculum</td><td>Exports pinned suites as JSONL in chat format, with per-case caps and skip reasons.</td></tr>
+            <tr><td>Prompt versions</td><td>Immutable snapshots, restore, and production promotion with a bounded history.</td></tr>
+            <tr><td>OTel exporter</td><td>OTLP/JSON metrics without raw prompts or tool arguments.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>What this answers for your team</h4>
+          <ul class="tight small">
+            <li>A real regression loop: run, compare, detect, alert.</li>
+            <li>Counterfactual checks against a verifier that is not measuring anything.</li>
+            <li>Prompt versioning with restore and production promotion, so a change can be evaluated and reverted.</li>
+            <li>Scheduled evals per assistant, with cost and latency metrics.</li>
+            <li>Artifact evolution with holdout evidence, shadow serving, and rollback.</li>
+            <li>Export paths for annotations, failures, and fine-tune curricula.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>What it does not answer yet</h4>
+          <ul class="tight small">
+            <li>Cold-start prompt synthesis from a use-case brief.</li>
+            <li>Dataset synthesis from raw transcripts at scale.</li>
+            <li>LangSmith import (runs, datasets, or traces).</li>
+            <li>A first-class provider matrix with cost and latency per cell.</li>
+            <li>A local eval mode with a hardware guide and a zero-cost judge default.</li>
+            <li>Per-provider prompt variants as a managed artifact.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="ml">
+      <h3>3.3 ML layer and services — Proposal 176</h3>
+      <p><strong>What it is:</strong> a classical ML engine in <code>lib/core</code> plus WordPress orchestration in Pro. It is deliberately not an LLM training or prompt-optimization system. It handles tabular prediction, calibration, drift, and tool scoring.</p>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>Engine capabilities</h4>
+          <ul class="tight small">
+            <li><strong>Eight estimators:</strong> linear and logistic regression, decision tree, random forest, k-nearest neighbours, support vector machine, k-means, naive Bayes.</li>
+            <li><strong>Preprocessing:</strong> standard and min-max scaling, imputation, one-hot encoding, pipelines.</li>
+            <li><strong>Splitting:</strong> train/test, cross-validation, time-series CV, group K-fold, split policy.</li>
+            <li><strong>Metrics:</strong> regression, classification, clustering, with confidence intervals.</li>
+            <li><strong>Calibration:</strong> Platt and isotonic.</li>
+            <li><strong>Drift:</strong> population stability index per feature and overall.</li>
+            <li><strong>Leakage:</strong> dedicated detector.</li>
+            <li><strong>Explainability:</strong> native coefficients/importance/centroids with a capped permutation fallback.</li>
+            <li><strong>Model cards:</strong> training data, metrics, calibration, and intended use.</li>
+            <li><strong>Serialization:</strong> schema-versioned JSON, allow-listed, never <code>unserialize()</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Pro orchestration</h4>
+          <ul class="tight small">
+            <li><strong>Five tools:</strong> <code>ml_train</code>, <code>ml_predict</code>, <code>ml_evaluate</code>, <code>ml_list_models</code>, <code>ml_job_status</code>.</li>
+            <li><strong>Training providers:</strong> order, inventory, metric-event, and CRM datasets, plus raw rows.</li>
+            <li><strong>Lifecycle:</strong> train → holdout → refit → calibrate → evaluate → promotion gate → alias.</li>
+            <li><strong>Promotion gate:</strong> structural, PII, marginal-gain admission, and eval-history verification before an alias moves.</li>
+            <li><strong>Learned tool scorer:</strong> opt-in harness bridge that re-ranks tools only when the <code>tool-scorer</code> alias was admitted; fail-safe to the incoming score.</li>
+            <li><strong>Drift monitor:</strong> PSI comparison, metric recording, and alert action.</li>
+            <li><strong>Outcome trainer:</strong> weekly cron retrains the tool scorer from acceptance history.</li>
+            <li><strong>Infrastructure:</strong> WordPress payload store, cache, async jobs, RabbitMQ consumer, and a Laravel alias table with tenant scoping.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <p><strong>Do not conflate the ML layer with prompt optimization.</strong> It gives you calibrated tabular predictions, drift monitoring, and a learned tool-ranking signal. It does not generate prompts, synthesize eval datasets, or judge free text. Those remain in the gap register.</p>
+      </div>
+
+      <h4>What the ML layer answers for your team</h4>
+      <ul class="tight">
+        <li>A local, dependency-free scoring path for tool routing and tabular decisions.</li>
+        <li>Calibrated probabilities instead of raw scores, with confidence intervals.</li>
+        <li>Drift detection and a promotion gate before a model is allowed to influence routing.</li>
+        <li>An eval-suite integration so model runs appear in the same run store and regression detector as every other suite.</li>
+        <li>A weekly outcome loop that retrains from acceptance history, not from guesses.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="coverage">
+    <span class="section-kicker">04 · Coverage ledger</span>
+    <h2>Discussed → built → still to build</h2>
+    <p class="lede">Every material ask from the meeting, scored honestly. “Built” means working code with tests. “Partial” means a required piece is missing or only one runtime is covered. “Gap” means not built. “Deliberate” means discussed and intentionally not pursued.</p>
+
+    <div class="legend" aria-label="Status legend">
+      <span class="chip built">Built</span>
+      <span class="chip partial">Partial</span>
+      <span class="chip gap">Gap</span>
+      <span class="chip deliberate">Deliberate non-goal</span>
+    </div>
+
+    <div class="filter no-print" role="group" aria-label="Filter coverage rows">
+      <button type="button" class="active" data-filter="all">All</button>
+      <button type="button" data-filter="built">Built</button>
+      <button type="button" data-filter="partial">Partial</button>
+      <button type="button" data-filter="gap">Gap</button>
+      <button type="button" data-filter="deliberate">Deliberate</button>
+    </div>
+
+    <h3>A. Prompts and harness</h3>
+    <div class="table-wrap">
+      <table class="coverage-table">
+        <caption>Prompt creation, optimization, provider behaviour, and packaging decisions</caption>
+        <thead><tr><th>Ask from the meeting</th><th>Status</th><th>What exists today</th><th>What is still missing</th></tr></thead>
+        <tbody>
+          <tr data-status="built">
+            <td>Version prompts and move them to production safely</td>
+            <td><span class="chip built">Built</span></td>
+            <td>Immutable snapshots on save, restore, and an explicit production label. REST and WP-CLI surfaces. 50-version cap.</td>
+            <td>Linking a version to a dataset version and a provider/model pair.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Given a use case, find the best starting prompt</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Meta-Harness mutates and selects from existing candidates; the Pro proposer (when enabled) inspects traces and proposes targeted edits; failure replay turns failed tool calls into cases.</td>
+            <td>Cold-start synthesis from a brief, transcript, or email corpus. There is no “use case in, first draft out” surface.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Improve a prompt from eval data</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Artifact evolution: failure-driven and crossover mutators, learning log, population sampling, holdout verification, admission gate, shadow, deploy, rollback.</td>
+            <td>It needs a suite and a baseline. With no dataset foundry, the loop starts from hand-written cases.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Handle provider-specific prompt behaviour</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Provider router with ordered fallback chains, cooldowns, and provider context carried into eval independence checks.</td>
+            <td>A managed prompt-variant-per-provider artifact and a built-in cross-provider comparison report.</td>
+          </tr>
+          <tr data-status="gap">
+            <td>Decide what should be a skill, a tool call, or an MCP client</td>
+            <td><span class="chip gap">Gap</span></td>
+            <td>Prompt cues, tool routing, and MCP connections exist as separate mechanisms.</td>
+            <td>No advisor that takes a use case and recommends the packaging, with trade-offs and a test plan.</td>
+          </tr>
+          <tr data-status="built">
+            <td>Search and evolve the harness itself</td>
+            <td><span class="chip built">Built</span></td>
+            <td>Trace store, trace capture, search engine, population, mutation, verification gate, admission gate, shadow, auto-deploy, rollback, lineage, approval queue, governor.</td>
+            <td>Nothing structural; the constraint is eval data quality, not the search machinery.</td>
+          </tr>
+          <tr data-status="built">
+            <td>Export a fine-tune corpus</td>
+            <td><span class="chip built">Built</span></td>
+            <td>Pro JSONL curriculum export from pinned eval suites, with a hard case cap and explicit skip reasons.</td>
+            <td>A training and serving loop for the exported corpus; this is a P2 item.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>B. Evals and datasets</h3>
+    <div class="table-wrap">
+      <table class="coverage-table">
+        <caption>Measurement, dataset construction, and anti-Goodhart checks</caption>
+        <thead><tr><th>Ask from the meeting</th><th>Status</th><th>What exists today</th><th>What is still missing</th></tr></thead>
+        <tbody>
+          <tr data-status="built">
+            <td>Run a full eval harness</td>
+            <td><span class="chip built">Built</span></td>
+            <td>Cases, suites, registry, runner, run store, regression detector, scheduler, CLI, and a tool-callable assistant eval.</td>
+            <td>Nothing structural.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Create the eval dataset</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Annotation export and failure replay produce cases; the fine-tune exporter reads suites; the counterfactual runner produces degraded variants.</td>
+            <td>Synthesis from raw transcripts or emails, deduplication, stratification by intent/sentiment, a labeling queue, and dataset versions.</td>
+          </tr>
+          <tr data-status="gap">
+            <td>Version the dataset itself</td>
+            <td><span class="chip gap">Gap</span></td>
+            <td>Eval runs are versioned and artifact-scoped.</td>
+            <td>Datasets are not a first-class versioned artifact with lineage to the runs that used them.</td>
+          </tr>
+          <tr data-status="gap">
+            <td>Import existing LangSmith work</td>
+            <td><span class="chip gap">Gap</span></td>
+            <td>OTLP/JSON export exists; assistant and conversation portability exists.</td>
+            <td>No LangSmith run or dataset importer. Migration would currently be manual.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Compare providers on the same suite</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>The runner accepts any generator and carries provider context into independence checks; rewards include cost-adjusted success.</td>
+            <td>A built-in suite × provider × model matrix with per-cell cost, latency, pass rate, and regression output.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Evaluate local models cheaply</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Ollama is a supported provider; the eval runner is provider-agnostic; ML evaluation is local and dependency-free.</td>
+            <td>A local eval profile (generator + judge), hardware sizing, zero-cost defaults, and an offline dataset workflow.</td>
+          </tr>
+          <tr data-status="built">
+            <td>Use LLM judges and rubrics without self-grading</td>
+            <td><span class="chip built">Built</span></td>
+            <td>Pluggable LLM judge, rule, schema, and artifact replay verifiers; independence profiles; abstention and error rates.</td>
+            <td>Semantic judge presets tuned for common domains; today the judge callable is supplied by the host.</td>
+          </tr>
+          <tr data-status="built">
+            <td>Catch a verifier that is not measuring anything</td>
+            <td><span class="chip built">Built</span></td>
+            <td>Counterfactual runner with stock degraders, flat-signal detection, and per-case reasons.</td>
+            <td>Nothing structural.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>C. Tools, APIs, and MCP</h3>
+    <div class="table-wrap">
+      <table class="coverage-table">
+        <caption>Wrapper generation, gateway policy, and connection management</caption>
+        <thead><tr><th>Ask from the meeting</th><th>Status</th><th>What exists today</th><th>What is still missing</th></tr></thead>
+        <tbody>
+          <tr data-status="built">
+            <td>Wrap APIs as tools</td>
+            <td><span class="chip built">Built</span></td>
+            <td>A large tool registry, a tool builder, REST and MCP surfaces, and per-tool capability flags.</td>
+            <td>An OpenAPI-to-tool generator that also emits eval cases and scope suggestions.</td>
+          </tr>
+          <tr data-status="gap">
+            <td>Generate a tested wrapper from an OpenAPI schema</td>
+            <td><span class="chip gap">Gap</span></td>
+            <td>AI tool builder can draft tool code; OpenAPI URLs are stored for federation metadata.</td>
+            <td>Schema ingestion, operation selection, auth mapping, generated tests, and a review gate. This was a repeated theme in the meeting.</td>
+          </tr>
+          <tr data-status="built">
+            <td>Validate tool calls at a gateway</td>
+            <td><span class="chip built">Built</span></td>
+            <td>Stateless MCP gateway with protocol negotiation, namespaced tools, quotas, per-key tool allowlists, and policy evaluation.</td>
+            <td>Claim-aware tool policy beyond site binding; today the gateway keys on API key, site, tool, time, and country, and OAuth scopes select sites rather than tools.</td>
+          </tr>
+          <tr data-status="built">
+            <td>Apply declarative policy at the gateway</td>
+            <td><span class="chip built">Built</span></td>
+            <td>First-match-wins rules with tool globs, site/key lists, time windows (timezone, days, midnight crossing), geo, and deny or require-approval effects.</td>
+            <td>Per-user claim conditions and argument-level conditions; the input shape is ready for an OPA/WASM swap.</td>
+          </tr>
+          <tr data-status="built">
+            <td>Manage MCP connections and credentials</td>
+            <td><span class="chip built">Built</span></td>
+            <td>Remote Sites connection types, credential storage, discovery, test connection, and protocol-aware gateway routing.</td>
+            <td>Nothing structural for HTTP MCP; stdio bridging remains deployment-specific.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Scope tools per client and per user</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Gateway key scopes, assistant tool selections, WordPress capabilities, and database scopes each enforce a boundary.</td>
+            <td>One policy engine that spans gateway, assistant, tool, and database scopes without duplicating the mapping.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>D. Authorization, permissions, and audit</h3>
+    <div class="table-wrap">
+      <table class="coverage-table">
+        <caption>The sharpest part of the meeting</caption>
+        <thead><tr><th>Ask from the meeting</th><th>Status</th><th>What exists today</th><th>What is still missing</th></tr></thead>
+        <tbody>
+          <tr data-status="partial">
+            <td>Accept enterprise identity tokens</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Gateway OAuth 2.1 resource server with first-party JWT validation (RS/ES, JWKS cache and rotation, strict iss/aud/exp/nbf/scope, fail-closed, scope-based site binding). WordPress REST supports Auth0, Simple JWT Login bearer tokens, assistant credentials, and guest tokens.</td>
+            <td>One validator and claim mapper shared by the gateway and the WordPress/Laravel tool paths. JWT validation exists at the gateway; the WordPress path relies on Auth0 or an external login plugin for identity, and neither path maps claims to tool or database scopes.</td>
+          </tr>
+          <tr data-status="gap">
+            <td>Map a claim to a tool or database scope</td>
+            <td><span class="chip gap">Gap</span></td>
+            <td>Gateway OAuth scopes exist and bind a token to a site; capabilities and database scopes exist on the other side of the boundary.</td>
+            <td>The mapping layer: claim → capability, claim → tool scope, claim → database scope, claim → tenant. Gateway scopes select sites, not NV oOS capabilities or database grants. This is the P0 gap.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Authorize every call dynamically</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Gateway policy evaluates per call; database scopes resolve per call; tool execution checks capabilities.</td>
+            <td>Argument-aware and claim-aware authorization at the tool layer, with one decision log.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Intersect user rights and tool rights</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>WordPress role capabilities are checked at execution; assistants only expose their selected tools; database principals are explicit.</td>
+            <td>A single policy engine across WordPress, Laravel, MCP, and the database, rather than four separate checks.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Isolate tenants</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Database tenant resolver and mandatory row filter on PostgreSQL; ML aliases are tenant-scoped on Laravel.</td>
+            <td>Tenant enforcement on MySQL/MariaDB/SQLite; universal tenancy across memory, files, and eval artifacts.</td>
+          </tr>
+          <tr data-status="built">
+            <td>Log allowed and refused actions</td>
+            <td><span class="chip built">Built</span></td>
+            <td>Security audit logger, database audit trail with templates and refusal codes, gateway audit events, OTel metrics.</td>
+            <td>A single normalized event schema across all layers; today the trails are separate.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Keep logs off the WordPress box</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Gateway has an HMAC-signed external audit sink; Laravel has a logger sink and a table audit log.</td>
+            <td>A WordPress PSR-3/HTTP/syslog sink adapter with retry, redaction, and retention. The WordPress audit option is bounded at 500 records.</td>
+          </tr>
+          <tr data-status="gap">
+            <td>Bind a credential to a purchase or subscription</td>
+            <td><span class="chip gap">Gap</span></td>
+            <td>Assistant credentials and token issuance exist.</td>
+            <td>Commerce integration: mint on purchase, expire on lapse, and revoke when the purchase record disappears.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>HIPAA and PHI handling</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>PII filter, scoped grants, audit trails, and no raw prompts in OTLP payloads.</td>
+            <td>A compliance pack: retention policy, PHI export controls, BAA checklist, audit export, and a documented boundary of responsibility.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>E. Data layer</h3>
+    <div class="table-wrap">
+      <table class="coverage-table">
+        <caption>Client-owned data and tenancy</caption>
+        <thead><tr><th>Ask from the meeting</th><th>Status</th><th>What exists today</th><th>What is still missing</th></tr></thead>
+        <tbody>
+          <tr data-status="built">
+            <td>Read a client-owned SQL database without copying it</td>
+            <td><span class="chip built">Built</span></td>
+            <td>PDO adapter, engine-specific grammar, scoped executor, catalogue, masking, cursors, exports, and an admin console.</td>
+            <td>Nothing structural for PostgreSQL, MySQL, MariaDB, and SQLite.</td>
+          </tr>
+          <tr data-status="gap">
+            <td>Connect to MongoDB or another NoSQL store</td>
+            <td><span class="chip gap">Gap</span></td>
+            <td>SQL engines only.</td>
+            <td>A document-store adapter with its own admission and projection model. Raised explicitly in the meeting.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Enforce tenant rows consistently</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>PostgreSQL supports tenant-filtered scopes; other engines refuse the scope rather than weakening it.</td>
+            <td>MySQL/MariaDB enforcement via an application-side predicate or session context, with parity tests.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Run in the client's cloud</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Laravel adapters for PDO, Eloquent, cache, queue, storage, auth, and settings; Docker local stack.</td>
+            <td>A deployment kit (Helm/Terraform or equivalent) and a reference topology for client-cloud installs.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>F. Runtime, scale, and interop</h3>
+    <div class="table-wrap">
+      <table class="coverage-table">
+        <caption>Where the workload runs and how it coexists with the current stack</caption>
+        <thead><tr><th>Ask from the meeting</th><th>Status</th><th>What exists today</th><th>What is still missing</th></tr></thead>
+        <tbody>
+          <tr data-status="partial">
+            <td>Handle high-volume, stateless microservices</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Laravel runtime with PDO/Eloquent, Redis, RabbitMQ, stateless workers, and a media worker. The meeting reported a ~3,000 requests/minute stress test.</td>
+            <td>A published benchmark pack, backpressure and autoscaling guidance, and an SLO template. The 3,000 figure has not been independently re-run for this document.</td>
+          </tr>
+          <tr data-status="deliberate">
+            <td>Run the high-volume workload on WordPress</td>
+            <td><span class="chip deliberate">Deliberate</span></td>
+            <td>WordPress remains the admin, authoring, and low/medium-volume runtime.</td>
+            <td>Nothing to build. The recommendation is to route the vitals-scale workload to Laravel, not to make WordPress pretend to be a queue worker.</td>
+          </tr>
+          <tr data-status="gap">
+            <td>Coexist with Python and LangGraph</td>
+            <td><span class="chip gap">Gap</span></td>
+            <td>MCP server and REST surfaces exist; the gateway is the natural integration point.</td>
+            <td>A Python client kit with LangGraph node examples, auth helpers, and eval import/export. Without it, the integration burden falls on your team.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Bring existing conversations and telemetry</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Assistant portability, conversation import, OTel export, and annotation export.</td>
+            <td>LangSmith import and a documented trace-mapping contract. Today migration is manual.</td>
+          </tr>
+          <tr data-status="partial">
+            <td>Control cost across providers</td>
+            <td><span class="chip partial">Partial</span></td>
+            <td>Provider fallback chains, cooldowns, retry-after handling, cost tracker, budgets, and cost-adjusted eval rewards.</td>
+            <td>An eval-aware router that picks the cheapest model that clears the quality bar, with a per-run budget.</td>
+          </tr>
+          <tr data-status="built">
+            <td>Use workflows and scheduling</td>
+            <td><span class="chip built">Built</span></td>
+            <td>DAG workflow builder, presets, schedules, and a schedule manager.</td>
+            <td>Not central to your stack; relevant only if you adopt the runtime.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="gaps">
+    <span class="section-kicker">05 · Gap register</span>
+    <h2>What still should be built, in order</h2>
+    <p class="lede">Prioritized by whether it blocks a credible pilot, not by engineering convenience. Sizes are rough: S is days, M is one to three weeks, L is four to eight weeks, XL is a quarter or more.</p>
+
+    <h3>P0 — required for a credible pilot</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>The eight gaps that decide whether the pilot proves anything</caption>
+        <thead><tr><th>ID</th><th>Gap</th><th>Why it matters</th><th>Done when</th><th>Size</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>G1</strong></td>
+            <td><strong>JWT claim → policy mapper</strong></td>
+            <td>This is the largest time sink your team named and the sharpest security gap. Token validation is not the same as authorization.</td>
+            <td>A token with <code>role=viewer</code> cannot execute a write tool even if the assistant exposes it; an admin can; both decisions are audited; the mapping is editable without a code deploy.</td>
+            <td>M</td>
+          </tr>
+          <tr>
+            <td><strong>G2</strong></td>
+            <td><strong>Eval dataset foundry v1</strong></td>
+            <td>Dataset creation is the single largest cost. The harness is idle without data.</td>
+            <td>200 raw transcripts become a reviewed 50-case suite in under a day; the suite is reproducible by dataset version; PII is scrubbed before storage.</td>
+            <td>L</td>
+          </tr>
+          <tr>
+            <td><strong>G3</strong></td>
+            <td><strong>Provider matrix runner</strong></td>
+            <td>The same prompt does not behave the same across providers. A side-by-side quality, cost, and latency view is the buying signal.</td>
+            <td>One command produces a matrix for three providers × twenty cases with pass rate, cost, latency, and the winning variant per case.</td>
+            <td>M</td>
+          </tr>
+          <tr>
+            <td><strong>G4</strong></td>
+            <td><strong>LangSmith / OTel trace ingest</strong></td>
+            <td>Your telemetry already exists. Migration must be incremental, not a data reset.</td>
+            <td>A LangSmith project exports and appears as NV oOS eval cases and run history without manual reformatting; OTLP traces map to the same model.</td>
+            <td>M</td>
+          </tr>
+          <tr>
+            <td><strong>G5</strong></td>
+            <td><strong>MySQL/MariaDB tenant enforcement</strong></td>
+            <td>Most client fleets are not on PostgreSQL. A tenant scope that refuses on MySQL is not usable for them.</td>
+            <td>The same tenant scope returns identical rows on PostgreSQL and MySQL; cross-tenant rows never appear; the residual risk is documented.</td>
+            <td>M</td>
+          </tr>
+          <tr>
+            <td><strong>G6</strong></td>
+            <td><strong>Python integration kit</strong></td>
+            <td>Your team is in Python. Asking them to move is a non-starter; the integration must be a package they can import.</td>
+            <td>A sample LangGraph agent calls <code>db_select</code> and <code>run_assistant_eval</code> through NV oOS MCP, with auth and error handling.</td>
+            <td>M</td>
+          </tr>
+          <tr>
+            <td><strong>G7</strong></td>
+            <td><strong>Local eval mode</strong></td>
+            <td>Live-API eval is too expensive for the dataset volumes involved.</td>
+            <td>A suite runs end-to-end with zero paid API calls, using a local generator and judge, and produces a regression report and hardware notes.</td>
+            <td>S/M</td>
+          </tr>
+          <tr>
+            <td><strong>G8</strong></td>
+            <td><strong>WordPress external audit sink</strong></td>
+            <td>Logs cannot balloon the WordPress box, and compliance needs off-box retention.</td>
+            <td>Every database and gateway decision is shipped to a PSR-3/HTTP/syslog sink with HMAC signing and retry; the WordPress option stays bounded.</td>
+            <td>S</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>P1 — next, once the pilot is real</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Deepening the product after the first proof</caption>
+        <thead><tr><th>ID</th><th>Gap</th><th>Why it matters</th><th>Size</th><th>Depends on</th></tr></thead>
+        <tbody>
+          <tr><td><strong>G9</strong></td><td>MongoDB read-only adapter</td><td>A named client scenario; document stores need their own projection and admission model.</td><td>L</td><td>G5</td></tr>
+          <tr><td><strong>G10</strong></td><td>Cold-start prompt synthesizer</td><td>“Use case in, first draft out” is the explicit ask behind the prompt pain.</td><td>L</td><td>G2</td></tr>
+          <tr><td><strong>G11</strong></td><td>Skill / tool / MCP decision advisor</td><td>Prevents the wrong packaging choice from becoming a rewrite.</td><td>M</td><td>G3</td></tr>
+          <tr><td><strong>G12</strong></td><td>Purchase-linked credentials</td><td>The meeting’s scale argument: a key should not exist without a purchase record.</td><td>M</td><td>G1</td></tr>
+          <tr><td><strong>G13</strong></td><td>HIPAA/PHI compliance pack</td><td>Healthcare clients need more than a PII filter: retention, export control, and a responsibility boundary.</td><td>M/L</td><td>G8</td></tr>
+          <tr><td><strong>G14</strong></td><td>High-volume reference architecture and load test</td><td>The vitals example needs evidence, not an assertion.</td><td>M</td><td>—</td></tr>
+          <tr><td><strong>G15</strong></td><td>Cross-runtime policy parity suite</td><td>WordPress and Laravel must make the same decision for the same input, or audits will diverge.</td><td>M</td><td>G1</td></tr>
+          <tr><td><strong>G16</strong></td><td>Dataset labeling UI, dedupe, and stratification</td><td>Turns the foundry from a script into a workflow a domain expert can use.</td><td>M</td><td>G2</td></tr>
+          <tr><td><strong>G17</strong></td><td>Client-cloud deployment kit</td><td>The low-opinionated-library promise has to survive contact with a client's cloud.</td><td>M</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>P2 — later</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Valuable, but not on the critical path to the first proof</caption>
+        <thead><tr><th>ID</th><th>Gap</th><th>Why it is later</th><th>Size</th></tr></thead>
+        <tbody>
+          <tr><td><strong>G18</strong></td><td>Python runtime parity</td><td>MCP and the Python kit cover the integration need first; a second runtime is a large maintenance commitment.</td><td>XL</td></tr>
+          <tr><td><strong>G19</strong></td><td>NoSQL and GraphQL connectors</td><td>MongoDB is the named case; the rest can wait for demand.</td><td>L</td></tr>
+          <tr><td><strong>G20</strong></td><td>Public benchmark packs</td><td>Useful for cold-start datasets, but domain-specific data will still dominate.</td><td>L</td></tr>
+          <tr><td><strong>G21</strong></td><td>Fine-tune → local serving loop</td><td>The JSONL export is built; training and serving are a separate product bet.</td><td>L</td></tr>
+          <tr><td><strong>G22</strong></td><td>Cost-aware eval router</td><td>Important once eval volume is high; premature before the dataset exists.</td><td>M</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <p><strong>What not to build yet.</strong> A Python runtime, a marketplace, and a full prompt IDE are all plausible later. Building them before G1–G8 would produce a wider product with no proof that it saves your team time.</p>
+    </div>
+  </section>
+
+  <section id="paths">
+    <span class="section-kicker">06 · Integration paths</span>
+    <h2>Three ways to adopt, one recommendation</h2>
+    <p class="lede">The meeting was clear that a harness swap is not on the table for an experiment. These paths are ordered by how much you have to change.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Adoption paths compared</caption>
+        <thead><tr><th>Path</th><th>What changes</th><th>Time to value</th><th>Best for</th><th>Risk</th><th>What we need from you</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>A. MCP sidecar</strong></td>
+            <td>Your LangGraph loop stays. It calls NV oOS tools over MCP for database access, evals, and gateway policy.</td>
+            <td>Days to two weeks</td>
+            <td>Stable clients with a running system</td>
+            <td>Low</td>
+            <td>One MCP endpoint, one token, one read-only database account.</td>
+          </tr>
+          <tr>
+            <td><strong>B. Eval + DB pilot</strong></td>
+            <td>Keep orchestration. Import one suite, run a provider matrix, add prompt versions and regression checks, and put one database behind the scoped toolkit.</td>
+            <td>Two to six weeks</td>
+            <td>Teams that want measurement without migration</td>
+            <td>Medium</td>
+            <td>A sample dataset, a database reader account, and a named domain expert for labels.</td>
+          </tr>
+          <tr>
+            <td><strong>C. Laravel runtime</strong></td>
+            <td>Move the workload to the stateless runtime, with Redis/RabbitMQ, PDO/Eloquent, the database toolkit, and the ML layer.</td>
+            <td>Six to twelve weeks</td>
+            <td>Greenfield MVPs and high-volume services</td>
+            <td>High</td>
+            <td>A stack decision, a deployment target, and an owner for the client-cloud install.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <p><strong>Recommendation.</strong> Start with A. Run B in parallel on one use case. Reserve C for greenfield or the vitals-scale workload. This ordering gives your team a reversible first step, proves the two hardest gaps with real data, and avoids asking a stable client to justify a platform migration before the value is visible.</p>
+    </div>
+
+    <h3>Fit by client type</h3>
+    <div class="grid cols-3">
+      <div class="card">
+        <h4>Stable client, existing stack</h4>
+        <p class="small">Highest justification burden. Use A. The only change is an outbound MCP call and a read-only database grant. No harness change, no data migration.</p>
+      </div>
+      <div class="card">
+        <h4>MVP, no tech team</h4>
+        <p class="small">Highest freedom. Use C. The Laravel runtime gives a clean stateless base, and the database toolkit prevents a bespoke data layer from forming.</p>
+      </div>
+      <div class="card">
+        <h4>High-volume service</h4>
+        <p class="small">Use C, not WordPress. The vitals example is a throughput and backpressure problem. The Laravel runtime is the right shape; the benchmark pack is still a P1 gap.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="plan">
+    <span class="section-kicker">07 · 30/60/90 plan</span>
+    <h2>A plan that produces evidence, not a platform</h2>
+    <p class="lede">Each phase has an exit criterion. If a phase cannot meet it, the next phase should not start.</p>
+
+    <div class="phase">
+      <span class="when">Days 0–30 · Make the pilot credible</span>
+      <h4>Close the loop on authorization and integration</h4>
+      <ul class="tight">
+        <li><strong>G1</strong> JWT claim → policy mapper, with a deny-by-default table and a decision log.</li>
+        <li><strong>G3</strong> Provider matrix runner on one existing suite.</li>
+        <li><strong>G4</strong> LangSmith import for one project.</li>
+        <li><strong>G6</strong> Python MCP client examples for LangGraph.</li>
+        <li><strong>G7</strong> Local eval mode with a zero-cost judge.</li>
+        <li><strong>G8</strong> WordPress external audit sink.</li>
+        <li>Pick two pilot use cases: one stable client, one MVP.</li>
+      </ul>
+      <p class="small"><strong>Exit criteria:</strong> a viewer token cannot run a write tool and an admin can, both audited; a 20-case suite runs on three providers with cost and latency; a LangSmith project imports without manual reformatting; a local suite runs with no paid API calls.</p>
+    </div>
+
+    <div class="phase">
+      <span class="when">Days 31–60 · Close the data and tenancy gaps</span>
+      <h4>Make the dataset foundry and MySQL tenancy real</h4>
+      <ul class="tight">
+        <li><strong>G2</strong> Eval dataset foundry v1: ingest, synthesize, dedupe, stratify, review, version.</li>
+        <li><strong>G5</strong> MySQL/MariaDB tenant enforcement with parity tests.</li>
+        <li><strong>G9</strong> MongoDB read-only adapter design and spike.</li>
+        <li><strong>G16</strong> Labeling queue for a domain expert.</li>
+        <li>HIPAA/PHI compliance pack draft; load-test the Laravel runtime at the pilot's target rate.</li>
+      </ul>
+      <p class="small"><strong>Exit criteria:</strong> 200 transcripts become a reviewed 50-case suite in under a day; the same tenant scope returns identical rows on PostgreSQL and MySQL; the pilot runs in staging with real client data and no cross-tenant leakage.</p>
+    </div>
+
+    <div class="phase">
+      <span class="when">Days 61–90 · Productize the adoption path</span>
+      <h4>Turn the pilot into a repeatable offer</h4>
+      <ul class="tight">
+        <li><strong>G10</strong> Cold-start prompt synthesizer.</li>
+        <li><strong>G11</strong> Skill/tool/MCP decision advisor.</li>
+        <li><strong>G12</strong> Purchase-linked credentials.</li>
+        <li><strong>G13</strong> HIPAA/PHI compliance pack.</li>
+        <li><strong>G14</strong> High-volume reference architecture and published benchmark.</li>
+        <li><strong>G15</strong> Cross-runtime policy parity suite.</li>
+      </ul>
+      <p class="small"><strong>Exit criteria:</strong> a second client can be onboarded from a checklist, not a custom project; the go/no-go decision is backed by cost, quality, and time-saved evidence; the compliance boundary is documented and reviewed.</p>
+    </div>
+
+    <h3>Success metrics</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>What the pilot should measure</caption>
+        <thead><tr><th>Metric</th><th>Baseline</th><th>Target</th><th>How it is measured</th></tr></thead>
+        <tbody>
+          <tr><td>Time to first scoped read</td><td>A custom wrapper per client</td><td>Under one day</td><td>Connection + scope + first <code>db_select</code> on a new client database.</td></tr>
+          <tr><td>Dataset build time</td><td>Hand-written cases</td><td>50 reviewed cases from 200 transcripts in under a day</td><td>Foundry run + review queue + exported suite version.</td></tr>
+          <tr><td>Regression detection</td><td>Ad hoc</td><td>One real regression caught before release</td><td>Baseline run, candidate run, regression detector alert.</td></tr>
+          <tr><td>Authorization correctness</td><td>Per-tool custom checks</td><td>20/20 allow and deny cases correct</td><td>Claim matrix test with viewer, editor, admin, and service tokens.</td></tr>
+          <tr><td>Eval cost</td><td>Live API spend</td><td>Zero paid calls in local mode</td><td>Local generator and judge; cost counter at zero.</td></tr>
+          <tr><td>Provider parity</td><td>Unknown</td><td>Quality and cost visible per provider</td><td>Matrix report with pass rate, cost, and latency per cell.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="demo">
+    <span class="section-kicker">08 · Demo script</span>
+    <h2>What to show at the next session</h2>
+    <p class="lede">Eight short demos, each tied to one of the four time sinks. The goal is not a feature tour. It is to let your team verify the claims with its own eyes and its own data.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Proposed demo sequence — 45 minutes total</caption>
+        <thead><tr><th>#</th><th>Demo</th><th>What it proves</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><strong>Scoped database read</strong> — <code>db_select</code> on a real client table with a masked column, a tenant filter, and a refused write.</td><td>Client data stays in the client database; the scope, not the prompt, is the boundary; the refusal is audited.</td><td>6 min</td></tr>
+          <tr><td>2</td><td><strong>Gateway policy</strong> — a time-window and country rule that denies a tool, then a require-approval rule.</td><td>Per-call policy is configuration, not code; the gateway is stateless and auditable.</td><td>4 min</td></tr>
+          <tr><td>3</td><td><strong>Eval suite + counterfactual</strong> — run a suite, then run the counterfactual check and show a flat-signal warning.</td><td>The harness catches a verifier that is not measuring anything, not just a bad model.</td><td>6 min</td></tr>
+          <tr><td>4</td><td><strong>Prompt version → eval → promote</strong> — edit, save a version, run the suite, promote the winner.</td><td>Prompt changes are versioned and evidence-backed; restore is undoable.</td><td>5 min</td></tr>
+          <tr><td>5</td><td><strong>Meta-Harness</strong> — trace capture, a proposed profile edit, verification, shadow, and rollback.</td><td>The optimization loop is gated; nothing reaches production without holdout evidence.</td><td>7 min</td></tr>
+          <tr><td>6</td><td><strong>ML layer</strong> — train on order or CRM data, show calibration, drift, promotion gate, and the learned tool scorer.</td><td>Classical ML is real and integrated, not a slide.</td><td>6 min</td></tr>
+          <tr><td>7</td><td><strong>Provider matrix</strong> — the same suite on three providers, with cost, latency, and pass rate.</td><td>Provider-specific behaviour is visible before a client sees it.</td><td>6 min</td></tr>
+          <tr><td>8</td><td><strong>Local eval</strong> — a suite run with a local model and a zero-cost judge.</td><td>The dataset volume problem is affordable.</td><td>5 min</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <p><strong>What to bring:</strong> one read-only database account, one LangSmith export or API token, one small transcript sample, and the two pilot use cases. Without those, the demos are a product tour; with them, they are a pilot.</p>
+    </div>
+  </section>
+
+  <section id="questions">
+    <span class="section-kicker">09 · Open questions</span>
+    <h2>Decisions needed before the pilot starts</h2>
+    <p class="lede">Each question has a default so the work can proceed if the answer is “not yet”. None of the defaults is irreversible.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Questions for the next working session</caption>
+        <thead><tr><th>Question</th><th>Why it matters</th><th>Default if unanswered</th></tr></thead>
+        <tbody>
+          <tr><td>Which two use cases are the pilot?</td><td>Scope, data volume, and success metrics depend on it.</td><td>One healthcare intake flow and one F&amp;B email report.</td></tr>
+          <tr><td>Which database engines and tenancy model?</td><td>The tenant gap is engine-specific.</td><td>MySQL with a row-level tenant column; PostgreSQL for the reference implementation.</td></tr>
+          <tr><td>Which IdP issues the tokens, and which claims matter?</td><td>The claim mapper needs an issuer, a JWKS URI, and a claim list.</td><td>Auth0, RS256, with <code>sub</code>, <code>role</code>, <code>tenant</code>, and <code>tools</code>.</td></tr>
+          <tr><td>Can we read a LangSmith project?</td><td>Import is the fastest way to prove the eval loop on real data.</td><td>A JSONL export plus a read-only API key.</td></tr>
+          <tr><td>What local hardware is available?</td><td>Local eval sizing and model choice depend on it.</td><td>128 GB RAM class machine, one small or medium local model.</td></tr>
+          <tr><td>What is the compliance scope?</td><td>HIPAA-ready is not the same as certified.</td><td>HIPAA-ready controls, no certification claim; legal review before any client commitment.</td></tr>
+          <tr><td>Which adoption path do you prefer?</td><td>It changes the first sprint.</td><td>Path A now, Path B in parallel, Path C only for greenfield.</td></tr>
+          <tr><td>What counts as success?</td><td>Without a number, the pilot cannot end.</td><td>Time-to-first-scoped-read, dataset build time, one regression caught, zero paid local eval calls.</td></tr>
+          <tr><td>Where must data live?</td><td>Residency may rule out a hosted pilot.</td><td>Client cloud or a client-approved region.</td></tr>
+          <tr><td>Who owns dataset labels?</td><td>Labeling is the throughput bottleneck.</td><td>Joint: partner domain expert labels; NV oOS builds the queue and tooling.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="appendix">
+    <span class="section-kicker">10 · Appendix</span>
+    <h2>Evidence, commands, risks, and definitions</h2>
+
+    <h3>A. Evidence map</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Where each claim in this document is grounded</caption>
+        <thead><tr><th>Artifact</th><th>Path</th><th>What it proves</th></tr></thead>
+        <tbody>
+          <tr><td>Proposal 167</td><td><code>docs/project/proposals/167-database-toolkit-scoped-access-proposal.md</code> and the research and implementation-plan siblings</td><td>Database toolkit design, threat model, phases, decisions.</td></tr>
+          <tr><td>Database toolkit README</td><td><code>addons/pro/includes/tools/database/README.md</code></td><td>Thirteen tools, tiers, availability, presets, tests.</td></tr>
+          <tr><td>Database kernel README</td><td><code>addons/pro/lib/database/README.md</code></td><td>Host-free kernel, public surface, purity gate, 151 tests / 211 assertions.</td></tr>
+          <tr><td>Database adapter README</td><td><code>includes/database/README.md</code></td><td>PDO executor, registries, audit log, tenant resolver, engine drivers.</td></tr>
+          <tr><td>Eval harness reference</td><td><code>docs/reference/measurement/eval-harness.md</code></td><td>Case/suite/runner contract, report shape, metrics, anti-Goodhart notes.</td></tr>
+          <tr><td>Eval folder README</td><td><code>includes/measurement/eval/README.md</code></td><td>Run store, counterfactual runner, regression detector, scheduler.</td></tr>
+          <tr><td>Harness README</td><td><code>includes/harness/README.md</code></td><td>Layers, Meta-Harness, artifact evolution, events, tests.</td></tr>
+          <tr><td>Pro harness README</td><td><code>addons/pro/includes/harness/README.md</code></td><td>Fine-tune curriculum export and Pro extension boundaries.</td></tr>
+          <tr><td>ML README</td><td><code>addons/pro/includes/ml/README.md</code></td><td>Service, tools, providers, promotion gate, drift, outcome trainer, bridge.</td></tr>
+          <tr><td>ML domain and infrastructure READMEs</td><td><code>lib/core/src/Domain/Ml/README.md</code>, <code>lib/core/src/Infrastructure/Ml/README.md</code></td><td>Eight estimators, calibration, drift, leakage, explainability, serialization.</td></tr>
+          <tr><td>MCP gateway README</td><td><code>addons/mcp-gateway/README.md</code></td><td>Stateless proxy, protocol negotiation, quotas, policy, audit, OAuth 2.1.</td></tr>
+          <tr><td>Gateway policy evaluator</td><td><code>addons/mcp-gateway/src/policy/evaluator.js</code></td><td>Rule grammar, time windows, geo, deny/require-approval.</td></tr>
+          <tr><td>Gateway audit sink</td><td><code>addons/mcp-gateway/src/audit/sink.js</code></td><td>HMAC-signed external delivery; no tool arguments.</td></tr>
+          <tr><td>Laravel audit sinks</td><td><code>lib/laravel-adapter/src/Database/LoggerAuditSink.php</code>, <code>TableAuditLog.php</code></td><td>External log and table-backed audit on Laravel.</td></tr>
+          <tr><td>Prompt versions</td><td><code>includes/assistants/class-wp-mcp-ai-prompt-versions.php</code></td><td>Immutable snapshots, restore, promote, bounded history.</td></tr>
+          <tr><td>Assistant eval tool</td><td><code>includes/tools/class-wp-mcp-ai-tool-run-assistant-eval.php</code></td><td>Deterministic trajectory scoring across tool selection, tool use, and response quality.</td></tr>
+          <tr><td>Annotation export</td><td><code>addons/pro/includes/tools/class-wp-mcp-ai-tool-export-annotation-dataset.php</code></td><td>Annotations to eval dataset.</td></tr>
+          <tr><td>Proposal 176</td><td><code>docs/project/proposals/176-classical-ml-engine-implementation-plan.md</code> and the gap-analysis and research siblings</td><td>ML engine scope, phases, and boundaries.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>B. Validation commands</h3>
+    <p class="small">These are the suites referenced by the component READMEs. They are the fastest way to re-verify the build before a demo.</p>
+    <div class="table-wrap">
+      <table>
+        <caption>Test entry points</caption>
+        <thead><tr><th>Area</th><th>Command</th></tr></thead>
+        <tbody>
+          <tr><td>Database kernel</td><td><code>php lib/core/vendor/bin/phpunit -c addons/pro/lib/database/phpunit.xml.dist</code></td></tr>
+          <tr><td>Database portable adapters</td><td><code>php lib/core/vendor/bin/phpunit -c tests/database/portable/phpunit.xml.dist</code></td></tr>
+          <tr><td>Measurement and eval</td><td><code>vendor/bin/phpunit tests/measurement/</code></td></tr>
+          <tr><td>Harness</td><td><code>vendor/bin/phpunit tests/test-harness-services.php</code> (plus the sibling harness tests listed in the README)</td></tr>
+          <tr><td>ML harness</td><td><code>vendor/bin/phpunit addons/pro/tests/test-ml-harness.php</code></td></tr>
+          <tr><td>ML tools</td><td><code>vendor/bin/phpunit addons/pro/tests/test-ml-tools.php</code></td></tr>
+          <tr><td>ML promotion gate</td><td><code>vendor/bin/phpunit addons/pro/tests/test-ml-promotion-gate.php</code></td></tr>
+          <tr><td>ML outcome trainer</td><td><code>vendor/bin/phpunit addons/pro/tests/test-ml-outcome-trainer.php</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>C. Risk register</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>What could make the pilot fail, and the mitigation</caption>
+        <thead><tr><th>Risk</th><th>Likelihood</th><th>Mitigation</th></tr></thead>
+        <tbody>
+          <tr><td>Perceived lock-in</td><td>High</td><td>Lead with the MCP sidecar; keep LangSmith; export data; no harness swap in the pilot.</td></tr>
+          <tr><td>Dataset quality is too low to prove a gain</td><td>High</td><td>Foundry plus human review; start with one narrow intent and a small, well-labeled set.</td></tr>
+          <tr><td>Claim mapping is more complex than expected</td><td>Medium</td><td>Start with one claim table and four roles; deny by default; add conditions incrementally.</td></tr>
+          <tr><td>MySQL tenant enforcement has edge cases</td><td>Medium</td><td>Parity tests; app-side predicate; document residual risk; do not claim equivalence without evidence.</td></tr>
+          <tr><td>WordPress log volume</td><td>Medium</td><td>External sink first; bounded local buffer; redaction before shipping.</td></tr>
+          <tr><td>Scope creep into a Python runtime</td><td>High</td><td>Time-box the Python work to the MCP kit; treat runtime parity as P2.</td></tr>
+          <tr><td>Compliance claims outrun evidence</td><td>Medium</td><td>Say “HIPAA-ready controls”, not “certified”; legal review before client commitments.</td></tr>
+          <tr><td>The harness change is rejected</td><td>Low</td><td>Do not require it for the pilot; integrate at the tool and eval boundaries.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>D. Glossary</h3>
+    <div class="grid cols-2">
+      <div class="card">
+        <h4>Terms used in this document</h4>
+        <ul class="tight small">
+          <li><strong>Claim</strong> — a statement in a JWT (role, tenant, scope) used for authorization.</li>
+          <li><strong>JWKS</strong> — the public-key set used to verify a signed token.</li>
+          <li><strong>ABAC</strong> — attribute-based access control; policy evaluated from claims and context.</li>
+          <li><strong>RLS</strong> — row-level security, enforced by the database.</li>
+          <li><strong>PSI</strong> — population stability index, a drift measure.</li>
+          <li><strong>RRF</strong> — reciprocal rank fusion, used to merge ranking signals.</li>
+          <li><strong>OTLP</strong> — OpenTelemetry protocol; the export format used for metrics.</li>
+          <li><strong>MCP</strong> — Model Context Protocol; the tool/connection surface.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Status definitions</h4>
+        <ul class="tight small">
+          <li><span class="chip built">Built</span> — working code with tests.</li>
+          <li><span class="chip partial">Partial</span> — a required piece is missing or only one runtime is covered.</li>
+          <li><span class="chip gap">Gap</span> — not built.</li>
+          <li><span class="chip deliberate">Deliberate</span> — discussed and intentionally not pursued, with a reason.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>E. Source notes</h3>
+    <p class="small">The meeting reference is an automatically transcribed recording. Quotations in this document are paraphrases, not verbatim transcript. The ~3,000 requests/minute stress figure and the 128 GB local-machine figure come from the meeting and have not been independently re-run for this document. All product claims are grounded in the repository artifacts listed in Appendix A; where a capability is partial, the limitation is stated in the same row rather than deferred to a footnote.</p>
+
+    <h3>F. Document control</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Revision and ownership</caption>
+        <thead><tr><th>Field</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Version</td><td>1.0 — working draft</td></tr>
+          <tr><td>Prepared</td><td>3 December 2026</td></tr>
+          <tr><td>Meeting reference</td><td>27 November recording</td></tr>
+          <tr><td>Scope</td><td>Database Toolkit (Proposal 167), Harness/Eval (Layers A–J plus Meta-Harness), ML layer (Proposal 176)</td></tr>
+          <tr><td>Status</td><td>Review draft. Roadmap sizes are estimates, not delivery commitments.</td></tr>
+          <tr><td>Next review</td><td>After the next working session, once the pilot use cases and claim list are agreed.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="small muted" style="margin-top:26px">Prepared for the partner engineering team and NV oOS engineering. Contains roadmap estimates and named gaps; it is not a statement of warranty or a delivery commitment.</p>
+    <a class="backtop no-print" href="#summary">Back to top ↑</a>
+  </section>
+</main>
+
+<script>
+  (function () {
+    var buttons = document.querySelectorAll('.filter button');
+    var rows = document.querySelectorAll('.coverage-table tbody tr');
+    if (!buttons.length || !rows.length) { return; }
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var filter = button.getAttribute('data-filter');
+        buttons.forEach(function (other) { other.classList.remove('active'); });
+        button.classList.add('active');
+        rows.forEach(function (row) {
+          var status = row.getAttribute('data-status');
+          row.style.display = (filter === 'all' || status === filter) ? '' : 'none';
+        });
+      });
+    });
+  }());
+</script>
+</body>
+</html>
