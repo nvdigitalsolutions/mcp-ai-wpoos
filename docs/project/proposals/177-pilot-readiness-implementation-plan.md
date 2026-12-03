@@ -2,58 +2,146 @@
 
 **Parent:** [`177-pilot-readiness-gap-closure-proposal.md`](./177-pilot-readiness-gap-closure-proposal.md)
 **Companion:** [`177-pilot-readiness-decision-checklist.md`](./177-pilot-readiness-decision-checklist.md) · [`decisions/`](./decisions/README.md)
-**Status:** **Proposed** (2026-12-03). Plan-only; no production rollout is implied.
-**Delivery model:** one mergeable slice at a time, behind a five-minute green settle.
+**Status:** **Proposed** (2026-12-03; loop revision 2026-12-03). Plan-only; no production rollout is implied.
+**Delivery model:** three nested loops — slice, phase, pilot — executed one mergeable slice at a time behind a five-minute green settle.
 **Estimate:** 58–88 dev-days · 8 weeks · 2–3 engineers plus one domain expert.
+**Standards basis:** DORA's five delivery metrics, OWASP ASVS 5.0, Google's flaky-test practice, Argo Rollouts analysis semantics, Google SRE error-budget policy, and agile stage-gate hybrids. Sources in §12.
 
 ---
 
 ## 1. The delivery loop
 
-This plan is executed as a loop, not a waterfall. Each iteration produces one
-**slice** — a change small enough to review, validate, and revert on its own.
+This plan runs three nested loops. The **slice loop** is the unit of change; the
+**phase loop** is the unit of commitment; the **pilot loop** is the unit of
+evidence. A decision that cannot be reversed inside the slice loop is escalated
+to the phase loop; a guardrail breach in the pilot loop freezes feature work and
+re-enters the slice loop as a fix.
 
 ```mermaid
-flowchart LR
-    A[Pick next slice] --> B[Build]
-    B --> C[Run gates]
-    C -->|red| D[Fix root cause]
-    D --> C
-    C -->|green| E[5-minute settle]
-    E -->|new failure| D
-    E -->|clean| F[Merge squash]
-    F --> A
+flowchart TB
+    subgraph Slice["Slice loop: hours to days"]
+      A[Ready] --> B[Build]
+      B --> C[Run gates]
+      C -->|red| D[Fix root cause]
+      D --> C
+      C -->|green| E[Settle: 3 passes over 5 min]
+      E -->|failure| D
+      E -->|clean| F[Squash merge]
+      F --> G[Done]
+    end
+    subgraph Phase["Phase loop: 1 to 2 weeks"]
+      G --> H[Phase exit gate]
+      H -->|claim not met| A
+      H -->|claim met| I[Retro and re-plan]
+    end
+    subgraph Pilot["Pilot loop: weekly"]
+      I --> J[Scorecard snapshot]
+      J -->|guardrail breach| K[Freeze features]
+      K --> D
+      J -->|no breach| L[Continue]
+      L --> A
+    end
 ```
 
 ### 1.1 Loop rules
 
 | Rule | Detail |
 |---|---|
-| **WIP limit** | One slice in flight per workstream; at most three across the pilot. A fourth is a signal to split or defer, not to parallelise harder. |
-| **Slice size** | ≤ 3 dev-days. If a slice cannot be described in one sentence and validated in one command, split it. |
-| **Definition of green** | Every gate in §5 that the slice touches passes, on the exact commit being merged, with the command's real exit code captured (never through a pipe). |
-| **The five-minute settle** | After the last code change, the gates must pass **three consecutive times spanning at least five minutes with no new failure**. Any failure resets the clock. This catches flaky tests, cache-dependent passes, and the "green once" illusion. |
+| **WIP limit** | One slice in flight per workstream; at most three across the pilot. Cycle time is `WIP / throughput` (Little's Law), so a fourth in-flight slice makes every slice slower, not faster. |
+| **Batch size** | ≤ 3 dev-days. DORA's guidance is to make each change as small as possible: smaller changes are easier to rationalise, review, and recover from, and they improve both throughput and stability. |
+| **Definition of green** | Every gate the slice touches passes on the exact commit being merged, with the command's real exit code captured (never through a pipe). |
+| **Settle** | After the last change, three consecutive green runs spanning at least five minutes. This mirrors `consecutiveSuccessLimit: 3` in a canary analysis and Google's three-in-a-row flaky threshold. |
+| **Failure limit** | Zero. Any failure resets the settle, even if the same command passed a minute earlier. "Rerun until green" is not a merge strategy. |
+| **Inconclusive is not a pass** | If a gate cannot evaluate (infrastructure down, metric missing), it is *inconclusive*: pause and escalate. A canary analysis pauses on inconclusive, and so does this loop. |
 | **Fix, don't advance** | A red gate stops the loop. Fix the root cause, then restart the settle. Do not queue the next slice against a broken base. |
 | **Merge is a squash** | One commit per slice into `alpha-working`, with the validation actually run in the PR body. |
-| **No auto-merge** | The repo's owner merges, or an explicit written authorisation covers the run. Auto-merge fires before checks finish and has left `alpha-working` red. |
-| **Moving on** | After merge, the next slice starts from the updated base. A merged slice is only revisited for a regression, with a new slice ID. |
+| **No auto-merge** | The owner merges, or an explicit written authorisation covers the run. Auto-merge fires before checks finish and has left `alpha-working` red. |
+| **Freeze a mergeable branch** | Once the PR is mergeable, stop pushing to it. New work goes on a fresh branch; a squash merge captures the branch state at merge time. |
+| **Moving on** | After merge, the next slice starts from the updated base. A merged slice is revisited only for a regression, with a new slice ID. |
+| **Blocked policy** | Blocked > 4 h: mark it and ask. > 1 business day: escalate to the program lead. > 3 days: descope, split, or swap the slice. The loop never idles on an unowned blocker. |
 
-### 1.2 Why a loop and not phases-only
+### 1.2 Why a loop, and why these limits
 
-Phases describe *what* is finished when. The loop describes *how* each piece
-becomes safe to keep. The repo's own git history is the argument: squash merges
-into a dead base, auto-merge firing before checks, and green-once branches have
-all cost recovery time. A slice that is small, gated, and settled is the
-cheapest unit that cannot silently disappear.
+DORA's research finds that speed and stability are **not** a trade-off: teams
+that work in small batches do better on both throughput and instability. Its
+five metrics are change lead time, deployment frequency, failed-deployment
+recovery time, change fail rate, and deployment rework rate. The first three
+measure throughput; the last two measure instability. The loop uses them as
+review signals, not targets — DORA explicitly warns that setting a metric as a
+goal invites gaming (Goodhart's law).
 
-### 1.3 Slice card
+Little's Law gives the WIP limit its arithmetic: average cycle time equals work
+in progress divided by throughput. With one slice per workstream, the queue
+cannot grow faster than the team can finish.
+
+Phases still exist, but as an **agile stage-gate hybrid**: the gates sit at
+phase boundaries and ask for testable claims, while the work inside a phase runs
+in the loop. A gate that says "validate the policy plane" is not a gate; a gate
+that says "a cross-tenant read through the request role returns 404" is.
+
+### 1.3 Loop telemetry
+
+Review weekly; act on a trigger, do not chase a number.
+
+| Metric | Definition | Review trigger | First response |
+|---|---|---|---|
+| Change lead time | First commit → merged | > 3 days for two slices | Split the slice; check review latency |
+| Deployment frequency | Merges per week | < 3 | Find the constraint; do not raise WIP |
+| Failed-deployment recovery time | Revert or fix → green base | > 1 business day | Swarm the fix; freeze dependent slices |
+| Change fail rate | Slices needing a revert or hotfix ÷ merges | > 15% | Tighten the gate that should have caught it |
+| Deployment rework rate | Unplanned fixes ÷ merges | > 10% | Root-cause the rework; add a regression test |
+| First-pass gate rate | Slices green on the first settle | < 70% | Inspect the top failing gate, not the team |
+| Flake rate | Failing runs that pass on the same code | > 2% | Quarantine per §1.4 |
+| Blocked age | Time a slice sits blocked | > 1 business day | Escalate per §1.1 |
+
+Keep throughput and instability metrics together. A team that improves lead time
+while the change fail rate rises has moved the cost, not removed it. Never
+compare one pilot's numbers with another team's; DORA's metrics are per
+application or service.
+
+### 1.4 Flaky tests and quarantine
+
+Google's published experience is the cautionary baseline: about **1.5% of test
+runs** are flaky, roughly **16% of tests** show some flakiness, and **84% of
+pass→fail transitions** involve a flaky test. The practical consequences are
+that a single red run proves little and a rerun proves less.
+
+Policy:
+
+- **Any failure resets the settle.** Triage it before rerunning.
+- **Classify.** A test that passes and fails on the same code is flaky, not
+  broken. Record the run IDs.
+- **Quarantine with an owner.** Tag the test, file an issue, assign an owner,
+  and set a **five-business-day** fix SLA. Excluding a test without an issue is
+  how a real race condition disappears from the suite.
+- **Keep a report-only run.** Quarantined tests still run nightly and report;
+  they do not gate merges. Google notes that quarantine can mask real bugs, so
+  the nightly signal is the counterweight.
+- **Dry-run new gates.** A new check runs in report-only mode for one week
+  before it can block a merge (the `dryRun` idea from progressive delivery).
+- **Never "rerun until green".** That converts a signal into noise and is the
+  behaviour the three-run settle exists to prevent.
+
+### 1.5 Blocked and inconclusive states
+
+A slice has exactly one state: `ready`, `building`, `gating`, `settling`,
+`mergeable`, `done`, `blocked`, or `inconclusive`.
+
+- **Blocked** means an external dependency is missing. The owner is named, the
+  unblock action is written, and the age is tracked.
+- **Inconclusive** means a gate could not produce a verdict. It is not a pass;
+  it pauses the loop and escalates to the program lead.
+- **Descope** is a valid outcome. A slice that cannot be finished inside its
+  estimate is split, deferred, or replaced — never silently absorbed.
+
+### 1.6 Slice card
 
 Every slice is opened with this card, either in the PR body or in the tracker:
 
 ```text
 Slice:        <ID> <one-line outcome>
 Workstream:   W1 | W2 | W3 | W4
-Depends on:   <slice IDs>
+Depends on:   <slice IDs and decision IDs>
 Files:        <expected paths>
 Gate:         <commands from §5>
 Evidence:     <test output, hash, screenshot>
@@ -80,6 +168,23 @@ The loop does not start until the Week-0 gate in
 If a precondition is missing, the loop can still run **Phase 0 skeleton work**
 (interfaces, schemas, test harness) against synthetic data. It cannot run the
 pilot flow.
+
+### 2.1 Definition of Ready
+
+A slice is not started until all seven are true:
+
+| # | Ready check |
+|---|---|
+| 1 | The outcome is one sentence, observable, and tied to a gap (G1–G8). |
+| 2 | The files or packages it will touch are named. |
+| 3 | The gate command is named and has been run once on the base. |
+| 4 | Every dependency (slice or PD decision) is closed or explicitly stubbed. |
+| 5 | The rollback is named; schema changes are expand-only. |
+| 6 | The estimate is ≤ 3 dev-days; otherwise it is split. |
+| 7 | One owner is named, and their capacity is real for the week. |
+
+A slice that fails any check is not Ready. Starting it anyway is how WIP grows
+without throughput.
 
 ---
 
@@ -150,6 +255,7 @@ engineer, including tests; they exclude partner waiting time.
 for integration and partner waiting: **79–88 days**, inside the parent
 proposal's 58–88 range at the upper end, with the lower end reachable if
 P1-6/P1-7 and E2-5 are descoped to the pilot minimum.
+
 ---
 
 ## 4. Phase plan
@@ -183,6 +289,21 @@ not merely merged.
 P4 (scorecard). A slip in the DPA or in labeler capacity moves the decision
 date; it does not move the build.
 
+### 4.2 Phase gates as testable claims
+
+Each gate is a 30-minute review with the evidence pre-read; the demo confirms,
+it does not substitute. Write the gate as a claim that can fail:
+
+| Phase | Testable claim |
+|---|---|
+| P0 | The Week-0 checklist is signed; two schema fixtures load; a synthetic import returns a counted, hashed result. |
+| P1 | A cross-tenant read through the request role returns 404; the policy matrix passes 12/12; every decision has an audit entry. |
+| P2 | Dataset v1.0 has a tag and hash; κ ≥ 0.6 on the double-label; the two-provider report includes intervals. |
+| P3 | A local run reproduces the pass rate within 2 pp; a tamper test breaks verification at the modified index; the Python example's `trace_id` matches the audit entry. |
+| P4 | The scorecard is computed on the pinned holdout with intervals; all four guardrails pass; the decision ADR is filed. |
+
+If a claim cannot be evaluated, the gate is **inconclusive**, not passed.
+
 ---
 
 ## 5. Validation matrix
@@ -206,7 +327,10 @@ lint run can look clean).
 
 ### 5.1 The settle gate
 
-The five-minute rule is mechanical:
+The settle has three parameters, borrowed from canary analysis: a **failure
+limit of zero**, a **consecutive-success limit of three**, and a **minimum
+window of five minutes**. A failure resets the successes to zero; an
+inconclusive result pauses rather than passes.
 
 ```bash
 run_gates() {
@@ -215,26 +339,65 @@ run_gates() {
   pytest packages/nvoos-mcp-client-python -q || return 1
 }
 
-passes=0; start=$(date +%s)
+successes=0
+start=$(date +%s)
 for i in 1 2 3; do
-  if run_gates; then passes=$((passes+1)); else passes=0; fi
+  if run_gates; then
+    successes=$((successes + 1))
+  else
+    echo "SETTLE_FAIL at pass $i"; exit 1
+  fi
   sleep 110
 done
 elapsed=$(( $(date +%s) - start ))
-if [ "$passes" -eq 3 ] && [ "$elapsed" -ge 300 ]; then
+if [ "$successes" -eq 3 ] && [ "$elapsed" -ge 300 ]; then
   echo "SETTLE_OK ${elapsed}s"
 else
-  echo "SETTLE_RESET"; exit 1
+  echo "SETTLE_INCONCLUSIVE ${elapsed}s"; exit 1
 fi
 ```
 
-Three passes, at least five minutes apart in total. Any failure resets the
-counter to zero and the loop returns to *fix*. The wait is deliberate: it is
-long enough for a flaky test, a cache dependency, or a background job to
-surface, and short enough not to stall the day.
+Three passes over at least five minutes. The repetition catches the failure
+modes a single run cannot: flaky tests, cache-dependent passes, background jobs,
+and time-of-check/time-of-use drift. It is the same shape as a canary analysis
+that requires N consecutive good measurements before promotion.
 
 **Do not simulate this by running the gates once and waiting.** The value is in
 the repetition across a time window.
+
+### 5.2 Gate tiers
+
+Running the whole repository for every slice is how a 15-minute gate becomes a
+45-minute one and the loop dies. Use three tiers:
+
+| Tier | Runs | Budget | When |
+|---|---|---|---|
+| **Fast** | affected unit tests, changed-file lint, type check | < 2 min | Before each commit |
+| **Slice** | targeted suite, security negative matrix, docs/licence gates | < 15 min | Before the settle |
+| **Phase** | full suite, compatibility, manual demo | < 60 min | Phase exit only |
+
+The repo's own git guidance is the reason: the full WPCS run is 7,000+ files and
+reports pre-existing findings CI never sees. Scope to changed files for the
+slice tier; keep the full run for the phase gate.
+
+### 5.3 Security verification (ASVS 5.0)
+
+The negative matrix is not ad hoc. Map it to OWASP ASVS 5.0.0 (published
+2025-05-30) and cite versioned identifiers (`v5.0.0-…`) when a specific
+requirement is claimed.
+
+| Area | ASVS 5.0 chapter | Slice proof |
+|---|---|---|
+| Injection and encoding | V1 Encoding and Sanitization | Raw SQL refused (D3-3); tool arguments sanitised at entry (P1-5) |
+| Validation and business logic | V2 Validation and Business Logic | Policy document schema (P1-1); dataset item schema (E2-2) |
+| Authentication | V6 Authentication | Expired, wrong `iss`, and wrong `aud` tokens rejected (P1-2) |
+| Authorization | V8 Authorization | Cross-tenant read/write returns 404 or zero rows (D3-4); policy guard denies (P1-4) |
+| Tokens | V9 Self-contained Tokens; V10 OAuth and OIDC | Namespaced claims, audience binding (PD-2, P1-2) |
+| Logging | V16 Security Logging and Error Handling | Every decision has a chained entry (A4-1…A4-3) |
+| Data protection | V14 Data Protection | PII scrub at ingest (E2-3); retention enforced (PD-6) |
+
+Do not claim "ASVS compliant". The pilot verifies a scoped subset; the mapping
+is the evidence trail for what was verified.
 
 ---
 
@@ -283,6 +446,29 @@ negative tests, then tenant B. There is no big-bang enablement.
 
 Destructive schema changes are split into **expand** and **contract** slices, so
 a rollback never needs to restore dropped data.
+
+### 6.4 Error budget and abort triggers
+
+The pilot has a small SLO set: p95 latency for the primary flow, error rate,
+audit completeness, and critical policy violations. They are reviewed weekly
+with the scorecard.
+
+Borrowing the SRE error-budget policy: when a budget is exhausted, feature work
+freezes and the team fixes reliability first; only security and P0 fixes are
+allowed until the service is back inside the SLO. In this plan that means:
+
+| Trigger | Response |
+|---|---|
+| Any critical policy violation | Immediate freeze; fix and re-run the negative matrix; no promotion |
+| Audit completeness < 100% | Freeze writes; repair the sink; verify the chain |
+| p95 > 2× SLO for two consecutive windows | Freeze feature slices; profile and fix |
+| Error rate > 2× baseline for two windows | Abort the tenant promotion; roll back the flag |
+| Scorecard guardrail breached | `No-go` or `Extend`; never "Go with caveats" |
+
+The promotion sequence is a canary in miniature: **shadow → tenant A → tenant
+B → enforce all**. Each promotion requires a clean window; a failed analysis
+aborts back to the previous step, exactly as an automated canary would.
+
 ---
 
 ## 7. Traceability
@@ -347,6 +533,20 @@ work compresses.
 | Evaluation overfitting | Holdout touched during prompt work | Sealed holdout hash; any touch invalidates the scorecard |
 | Staff turnover | A workstream has no owner | The slice card and ADR are the handover; no slice is owned by memory |
 | "Green once" | Gates pass once, then fail | The five-minute settle; no merge before it |
+
+### 9.1 Loop anti-patterns
+
+| Anti-pattern | Symptom | Correction |
+|---|---|---|
+| Giant slice | A "slice" spans a week and three packages | Split by outcome; if it cannot split, it is a phase |
+| Long-lived branch | The branch is older than the base it targets | Rebase from `origin/alpha-working`; merge smaller |
+| Rerun until green | A red test is retried until it passes | Triage; quarantine with an owner if flaky |
+| Quarantine without owner | A test disappears from the gate | Issue + owner + five-day SLA |
+| Gate theatre | The gate runs but nobody reads the evidence | 30-minute gate with pre-read; claims must be falsifiable |
+| Metrics as targets | Lead time improves while fail rate rises | Review throughput and instability together |
+| Shadow forever | Policy stays in shadow past week 1 | Promotion requires a date and a clean window |
+| Demo-driven gate | A good demo substitutes for the claim | Evidence first; demo confirms |
+| Silent scope creep | "While we're here" additions | New slice ID, or defer |
 
 ---
 
@@ -433,6 +633,12 @@ for read-only git, `GIT_EDITOR=true` for anything that can open an editor, and
 | 12 | [MIT NANDA 2025](https://mlq.ai/media/quarterly_decks/v0.1_State_of_AI_in_Business_2025_Report.pdf) | Pilot scoping and measurable outcomes |
 | 13 | [MADR 4.0.0](https://adr.github.io/madr/) | Decision records |
 | 14 | [Unleash — progressive delivery](https://www.getunleash.io/blog/how-to-implement-progressive-delivery-with-feature-flags) | Trunk-based slices, flags, canary |
+| 15 | [DORA — software delivery performance metrics](https://dora.dev/guides/dora-metrics-four-keys/) (updated 2026-01-05) | Five metrics; small batches; Goodhart warning |
+| 16 | [Google Testing Blog — Flaky Tests at Google](https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html) (2016-05-27) | Flake rates; three-in-a-row; quarantine |
+| 17 | [Argo Rollouts — Analysis and Progressive Delivery](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/) | failureLimit, consecutiveSuccessLimit, dryRun, inconclusive |
+| 18 | [Google SRE Workbook — Error Budget Policy](https://sre.google/workbook/error-budget-policy/) | Change freeze when the budget is exhausted |
+| 19 | [OWASP ASVS 5.0.0](https://owasp.org/www-project-application-security-verification-standard/) (published 2025-05-30) | Versioned security requirements |
+| 20 | [Agile–Stage-Gate hybrid research](https://www.projectmanagement.com/content/attachments/jwoolcott_260515093635.pdf) | Gates at phase level; testable claims |
 
 ---
 
@@ -441,8 +647,9 @@ for read-only git, `GIT_EDITOR=true` for anything that can open an editor, and
 | Field | Value |
 |---|---|
 | Document | 177 — Implementation plan |
-| Version | 1.0 — proposed |
+| Version | 1.1 — proposed (loop revision) |
 | Date | 2026-12-03 |
+| Standards research | 2026-12-03: DORA, Google Testing Blog, Argo Rollouts, SRE Workbook, OWASP ASVS 5.0, agile stage-gate |
 | Status | Proposed; no code implied |
 | Slice count | 30 (P1 ×8, E2 ×9, D3 ×6, A4 ×7) |
 | Estimate | 66 engineering days + 20–33% contingency |
