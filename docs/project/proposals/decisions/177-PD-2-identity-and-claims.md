@@ -72,8 +72,10 @@ the decision is the *shape*, not that literal host.
 3. **Tokens are never passed through.** The runtime mints its own downstream credential if
    one is needed; it does not forward the caller's token.
 4. **An absent audience fails closed.** A token with a valid signature but no `aud`, or an
-   `aud` that does not match this resource URI exactly, is rejected with 401 — never
-   treated as "audience unknown, allow".
+   `aud` that does not name this resource, is rejected with 401 — never treated as "audience
+   unknown, allow". "Names this resource" follows the same canonicalisation the gateway
+   applies: the resource itself, its trailing-slash form, and the `/mcp` (or parent) form. A
+   bare host does not satisfy an endpoint resource.
 
 ### Consequences
 
