@@ -866,6 +866,12 @@ can appear in the repo root. Two failure modes follow:
   `git checkout -- <file>` on a healthy file is harmless, so the recovery
   habit is fine; the *diagnosis* is what needs the cheap check first.
 
+- **Executable bits are not set by `chmod` on this Windows checkout
+  (2026-12-03).** `chmod +x gate.sh` still staged as `100644` because
+  `core.filemode` is false. Set it in the index:
+  `git update-index --chmod=+x <path>`, amend (or commit), and confirm
+  `git ls-files --stage <path>` shows `100755`.
+
 ## Pathspec commits, shared-index races, workflow YAML (learned 2026-11-02, Cognition rebrand session)
 
 - **`git commit -- <paths>` traps:** options (`-m`) must come BEFORE the
@@ -1016,6 +1022,25 @@ no real account.
   `git archive --format=tar HEAD | tar -t | grep -c '^dir/'` (0 = excluded). Use
   `dir/` to drop the directory entry itself, `dir/**` to keep an empty entry.
 
+## A shallow worktree reports enormous pushes (2026-12-03)
+
+`git push` from a shallow `wt-*` checkout can print
+`Writing objects: 100% (900/900), 209.41 MiB` for a one-line commit. The clone
+is shallow (`git rev-parse --is-shallow-repository`), so negotiation sends
+objects the remote may already have; it is bandwidth noise, not content.
+
+Prove the real footprint with the range, not the push summary:
+
+```bash
+git rev-list --objects <base>..HEAD | wc -l
+git rev-list --objects <base>..HEAD \
+  | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' \
+  | sort -k2 -nr | head -5
+```
+
+A handful of objects means the push is fine — GitHub dedupes by SHA. Do not
+deepen the clone mid-task to "fix" it.
+
 ## gh CLI gotchas
 
 - **`git archive` strips `package.json` and `bin/` repo-wide** — the root
@@ -1082,6 +1107,14 @@ no real account.
   only need "did my jobs pass":
   `gh run view <id> --json jobs --jq '.jobs[] | [.name,.status,(.conclusion//"-")] | @tsv'`.
   A blank poll is not a failure — do not cancel and retry the workflow.
+- **A merged PR cancels its in-flight checks; `gh pr checks` renders that as
+  `fail` (2026-12-03).** `gh run view <id>` shows "The run was canceled by
+  @…". Read the annotation before chasing a code failure: the code was never
+  tested, and the merge already happened.
+- **`gh pr view --json headRefOid` can lag a just-pushed commit
+  (2026-12-03).** The PR page reported the previous head for a minute after a
+  successful push. Confirm the remote tip with
+  `git ls-remote origin refs/heads/<branch>` before concluding the push failed.
 - After a forced push, GitHub recomputes conflict status automatically;
   re-check `mergeable` before reporting done.
 
