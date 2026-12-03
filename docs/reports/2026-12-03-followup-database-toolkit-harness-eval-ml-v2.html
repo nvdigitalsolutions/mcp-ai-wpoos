@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meeting Follow-Up v2 — Pilot Readiness, Phase 0 Cores, and What Still Blocks the Pilot</title>
-<meta name="description" content="Version 2.3 of the 27 November working-session follow-up: Proposal 177 pilot readiness, the 37-slice tracker (24 done), the merged policy/eval/audit/tenant cores plus the review queue, rubric v1, claim-aware gateway policy, and local-mode smoke repeats, and the partner decisions that still gate the pilot.">
+<meta name="description" content="Version 2.4 of the 27 November working-session follow-up: Proposal 177 pilot readiness, the 37-slice tracker (24 done), the merged policy/eval/audit/tenant cores plus the review queue, rubric v1, claim-aware gateway policy, local-mode smoke repeats, and the MongoDB intake/fixture; plus the consolidated list of what the partner must provide to start the pilot.">
 <style>
   :root {
     --bg: #f3f5f7; --surface: #ffffff; --surface-2: #f8fafb;
@@ -124,17 +124,18 @@
 
 <header class="hero">
   <div class="hero-inner">
-    <p class="eyebrow">NV oOS · Meeting follow-up · Version 2.3</p>
+    <p class="eyebrow">NV oOS · Meeting follow-up · Version 2.4</p>
     <h1>From eight gaps to an eight-week pilot — where we are now</h1>
     <p class="lede">Version 1 scored every ask from the 27 November working session and named eight P0 gaps. This revision records what changed: the gaps became Proposal 177, a Week 0 readiness pack, and thirty-seven tracked delivery slices. The site-side policy, audit, and tenant controls are now implemented and merged. The critical path is partner decisions and the gateway/Python surfaces those decisions unblock.</p>
     <div class="hero-meta">
-      <span><strong>Prepared</strong> 3 December 2026 · v2.3</span>
+      <span><strong>Prepared</strong> 3 December 2026 · v2.4</span>
       <span><strong>Meeting</strong> 27 November (recording)</span>
       <span><strong>Audience</strong> Partner engineering + NV oOS engineering</span>
       <span><strong>Status</strong> 24 of 37 slices done — decisions open</span>
     </div>
     <div class="hero-actions no-print">
       <button class="btn solid" type="button" onclick="window.print()">Print / save as PDF</button>
+      <a class="btn" href="#partner-asks">What we need from you</a>
       <a class="btn" href="#delta">What changed since v1</a>
       <a class="btn" href="#gaps">Jump to the tracker</a>
     </div>
@@ -143,6 +144,7 @@
 <main>
   <nav class="toc no-print" aria-label="Contents">
     <a href="#summary">1. Executive summary</a>
+    <a href="#partner-asks">1.1 What we need from you to start</a>
     <a href="#delta">2. What changed since v1</a>
     <a href="#meeting">3. Meeting readout</a>
     <a href="#shipped">4. What shipped</a>
@@ -166,14 +168,56 @@
 
     <div class="grid cols-4" style="margin-top:18px">
       <div class="kpi"><span class="num">37</span><span class="label">tracked delivery slices across four critical-path workstreams and the pilot-adjacent MongoDB tier</span></div>
-      <div class="kpi"><span class="num">20 + 1</span><span class="label">slices done + in progress at this snapshot</span></div>
+      <div class="kpi"><span class="num">24 + 2</span><span class="label">slices done + in progress at this snapshot</span></div>
       <div class="kpi"><span class="num">3 / 3 / 2</span><span class="label">P0 gaps covered / partial / still open</span></div>
       <div class="kpi"><span class="num">11</span><span class="label">partner decisions (PD-1…PD-11) still gating work</span></div>
     </div>
 
     <div class="callout" style="margin-top:22px">
-      <p><strong>Bottom line.</strong> Keep the recommendation from v1: no harness swap, MCP sidecar, one client database, one suite. The site-side controls are no longer the risk: the REST gate, the database policy guard, the twelve-case negative matrix, the audit chain with retention and export, and the MySQL/MariaDB tenant predicate are merged and tested. What remains is PD-2 (identity) for the gateway and Python client, PD-3 (real tenant DDL) for the live two-engine proof, and the PD-5/PD-7/PD-11 scope calls.</p>
+      <p><strong>Bottom line.</strong> Keep the recommendation from v1: no harness swap, MCP sidecar, one client database, one suite. The site-side controls are no longer the risk: the REST gate, the database policy guard, the twelve-case negative matrix, the audit chain with retention and export, and the MySQL/MariaDB tenant predicate are merged and tested. What remains is PD-2 (identity) for the live gateway/Python proof, PD-3 (real tenant DDL) for the two-engine parity run, PD-4 (a real LangSmith export), and the PD-5/PD-7/PD-11 scope calls.</p>
     </div>
+
+    <h3 id="partner-asks">What we need from you to start the pilot</h3>
+    <p class="lede">The code side is ready enough to start. The Week-0 gate is now <strong>three access grants and eleven answers</strong>; each row is the decision, the artefact that closes it, and the slice it unblocks. The full checklist, with a default for every unanswered question, is in <code>177-pilot-readiness-decision-checklist.md</code>.</p>
+
+    <div class="callout danger">
+      <p><strong>Three hard blockers.</strong> Without these, Phase 1 runs on assumptions:</p>
+      <ol class="tight">
+        <li><strong>Identity (PD-2).</strong> Issuer URL, JWKS, one decoded and redacted token, and four test principals &mdash; viewer, editor, admin, service.</li>
+        <li><strong>Database (PD-3).</strong> The tenant column and index DDL approved, and a read-only DSN for the parity and performance runs.</li>
+        <li><strong>Data (PD-4, PD-7).</strong> A workspace-scoped LangSmith read key or one export, plus a named labeler with hours per week and a double-label sample.</li>
+      </ol>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Partner inputs by decision, with the evidence that closes it</caption>
+        <thead><tr><th>#</th><th>Decision</th><th>What we need from you</th><th>Closes with</th><th>Unblocks</th></tr></thead>
+        <tbody>
+          <tr><td>PD-1</td><td>Two use cases and a baseline</td><td>Two flows, the current baseline numbers, and where those numbers come from</td><td>Signed ADR + baseline table</td><td>Scorecard, demo questions</td></tr>
+          <tr><td>PD-2</td><td>Identity</td><td>Issuer URL, JWKS, one decoded redacted token, four test principals, and written confirmation of the namespaced claim shape</td><td>Decoded token + principal table</td><td>P1-2; live P1-6/A4-5/A4-7</td></tr>
+          <tr><td>PD-3</td><td>Tenant model</td><td>Column name and type, composite-index DDL approval, a read-only DSN, and the membership source of truth</td><td>Signed DDL + role/DSN</td><td>D3-1, D3-5, D3-6</td></tr>
+          <tr><td>PD-4</td><td>LangSmith</td><td>A workspace-scoped read-only key or one export, and the project name</td><td>Key or export hash</td><td>The real dataset (the import path is ready)</td></tr>
+          <tr><td>PD-5</td><td>Local hardware and model</td><td>Host spec, model revision, quantization, and backend &mdash; or approval to use the pilot host</td><td>Run manifest + 3&times;50 smoke</td><td>E2-8 host proof</td></tr>
+          <tr><td>PD-6</td><td>Retention and residency</td><td>A signed retention table and a residency choice</td><td>Signed table</td><td>Audit export and retention policy</td></tr>
+          <tr><td>PD-7</td><td>Label ownership</td><td>A named labeler and hours per week; the double-label sample and &kappa;/&alpha;; the sealed holdout hash</td><td>Rubric v1 + &kappa; result + capacity note</td><td>Dataset v1.0 freeze</td></tr>
+          <tr><td>PD-8</td><td>Approval owner</td><td>A named approver for <code>require_approval</code> tools</td><td>Signed ADR</td><td>428-path sign-off</td></tr>
+          <tr><td>PD-9</td><td>Go/no-go thresholds</td><td>Sign the pre-registered scorecard: pass rate, lift, and guardrails</td><td>Committed scorecard</td><td>Pilot exit</td></tr>
+          <tr><td>PD-10</td><td>Start gate</td><td>Confirm the Week-0 exit criteria and start the eight-week clock</td><td>Signed gate</td><td>Everything</td></tr>
+          <tr><td>PD-11</td><td>MongoDB</td><td>In, out, or defer. If in: route, view/role, collections, tenant field, and three demo questions</td><td>Completed <code>mongo/pd-11-intake.md</code> + green gate</td><td>M5-1&hellip;M5-7</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>Already ready on our side</h4>
+    <ul class="tight">
+      <li><strong>Policy plane:</strong> loader, evaluator, deny-only guard, REST gate, database policy guard, the 12-case negative matrix, and gateway claim/scope rules.</li>
+      <li><strong>Audit:</strong> envelope, HMAC chain, WordPress recorder and reader, retention, verifiable export, and W3C trace join.</li>
+      <li><strong>Eval foundry:</strong> item contract, import with PII scrub, dedupe and splits, version pins, provider matrix, review queue, rubric v1, and local-mode smoke repeats.</li>
+      <li><strong>Python:</strong> the MCP client with OAuth PKCE and resource indicators, plus the LangGraph trace example.</li>
+      <li><strong>MongoDB pre-work:</strong> the PD-11 intake sheet, a synthetic two-tenant fixture, and a 33/33 gate covering view isolation, source denial, write refusal, index use, and the official server&rsquo;s hardening. The build waits on PD-11.</li>
+    </ul>
+    <p class="small">One 60-minute session plus the access grants closes Week 0. <code>week-0-evidence-pack.md</code> names the owner and acceptance check for every row; the MongoDB intake is <code>mongo/pd-11-intake.md</code>.</p>
 
     <h3>v1 → v2 at a glance</h3>
     <div class="table-wrap">
@@ -188,21 +232,21 @@
           <tr><td><strong>G2 dataset foundry</strong></td><td>Gap</td><td><span class="chip partial">Partial</span> Item contract, compiler, versioner, run pins, WordPress tables, JSONL/LangSmith import, review queue, rubric v1, the provider matrix, and the local-mode runner merged. The 3×50 host measurement remains (PD-5).</td></tr>
           <tr><td><strong>G8 WordPress audit</strong></td><td>Gap</td><td><span class="chip built">Covered</span> Envelope, HMAC chain, WordPress store, recorder with a per-tenant lock, external HMAC shipping with dead letters, retention, and a verifiable export merged.</td></tr>
           <tr><td><strong>G3, G4, G5</strong></td><td>Gaps</td><td><span class="chip built">Covered</span> Provider matrix and intervals, LangSmith/JSONL import, and the MySQL/MariaDB tenant predicate with schema classification are merged. The live PostgreSQL/MySQL execution parity waits on PD-3.</td></tr>
-          <tr><td><strong>G6, G7</strong></td><td>Gaps</td><td>G6 is implemented: the Python client (A4-5) and LangGraph trace example (A4-6) are merged. G7 (local eval mode) waits on PD-5.</td></tr>
+          <tr><td><strong>G6, G7</strong></td><td>Gaps</td><td>G6 is implemented: the Python client (A4-5) and LangGraph trace example (A4-6) are merged. G7&rsquo;s runner (E2-8) is merged; the 3&times;50 host measurement waits on PD-5.</td></tr>
           <tr><td><strong>Open questions</strong></td><td>Ten unresolved questions</td><td>PD-1…PD-11 with recommendations, owners, due dates, and blocking slices. None answered yet.</td></tr>
           <tr><td><strong>Demo script</strong></td><td>Eight aspirational demos</td><td>Eight demos with readiness labels: five are demonstrable today at core level; the rest wait on named slices.</td></tr>
-          <tr><td><strong>Evidence</strong></td><td>Product READMEs and proposals</td><td>Adds Proposal 177, the Week 0 pack, the tracker, the policy/eval/audit cores, and the dataset schema tests.</td></tr>
+          <tr><td><strong>Evidence</strong></td><td>Product READMEs and proposals</td><td>Adds Proposal 177, the Week 0 pack, the tracker, the policy/eval/audit cores, the dataset schema tests, the Python client, the local-mode runner, and the MongoDB intake/fixture.</td></tr>
         </tbody>
       </table>
     </div>
 
     <h3>The critical path is now access and decisions</h3>
     <div class="callout danger">
-      <p><strong>Four dependencies gate the highest-value slices.</strong></p>
+      <p><strong>Four dependencies gate the highest-value outcomes.</strong></p>
       <ol class="tight">
         <li><strong>PD-2 — identity.</strong> Issuer, JWKS, namespaced claims, and test users. Blocks the claim normaliser (P1-2) and the live-token proof for gateway claims (P1-6), the Python token provider (A4-5), and the end-to-end demo (A4-7); those three are merged at code level.</li>
         <li><strong>PD-3 — tenant model and column.</strong> The tenant column, composite index, and classification rule. Blocks MySQL enforcement (D3-1…D3-6).</li>
-        <li><strong>PD-4 — LangSmith read access.</strong> A workspace-scoped read-only key and one export hash. Blocks the JSONL importer (E2-3).</li>
+        <li><strong>PD-4 — LangSmith read access.</strong> A workspace-scoped read-only key or one export hash. The importer is merged; this blocks the real dataset, not the code.</li>
         <li><strong>PD-5 — local hardware and model.</strong> A hardware manifest and a model revision. Blocks the E2-8 host proof (3×50); the runner is merged.</li>
       </ol>
       <p>The rest of the register — PD-1, PD-6, PD-7, PD-8, PD-9, PD-10, PD-11 — sets scope, retention, label ownership, approval ownership, the go/no-go thresholds, the start gate, and the MongoDB call. None is irreversible; each has a default in the decision checklist.</p>
@@ -212,7 +256,7 @@
     <div class="grid cols-3">
       <div class="card"><span class="chip built">Now</span><h4>Close Week 0</h4><p class="small">One 60-minute decision session, one decoded token, one DDL diff, one export hash, one signed scorecard. Without those, Phase 1 starts on assumptions.</p></div>
       <div class="card"><span class="chip partial">Next</span><h4>Run Phase 1 wiring</h4><p class="small">P1-2 claim normaliser, A4-7 end-to-end demo, D3-5 PostgreSQL parity, E2-8 host smoke.</p></div>
-      <div class="card"><span class="chip deliberate">Then</span><h4>Prove the loop</h4><p class="small">Phase 2 matrix, LangSmith import, and local eval. Phase 3 foundry and MySQL tenant. Phase 4 pilot and go/no-go.</p></div>
+      <div class="card"><span class="chip deliberate">Then</span><h4>Prove the loop</h4><p class="small">The matrix, importer, review queue, and local-mode runner are merged. What remains is real data: one LangSmith export, one labelled suite, one host smoke. Then Phase 4.</p></div>
     </div>
   </section>
 
@@ -220,6 +264,10 @@
     <span class="section-kicker">02 · Delta ledger</span>
     <h2>What v2 adds to v1</h2>
     <p class="lede">Every material change since the v1 snapshot, with the artifact that grounds it. This is a revision, not a rewrite: v1’s product descriptions remain accurate unless a row below says otherwise.</p>
+
+    <div class="callout">
+      <p><strong>v2.4 delta.</strong> The MongoDB pre-work is ready: a PD-11 intake sheet and a synthetic two-tenant fixture whose gate passes 33/33. Section 1 now carries a single &ldquo;what we need from you to start&rdquo; table. No slice state changed: 24 done, 2 in progress, 6 waiting, 5 not started.</p>
+    </div>
 
     <div class="table-wrap">
       <table>
@@ -456,14 +504,14 @@
       <h4>Engine and tenancy support</h4>
       <div class="table-wrap">
         <table>
-          <caption>What the toolkit can enforce today — the MySQL tenant gap is unchanged</caption>
+          <caption>What the toolkit can enforce today &mdash; PostgreSQL and MySQL/MariaDB structured reads carry the tenant predicate</caption>
           <thead><tr><th>Engine</th><th>Read</th><th>Write</th><th>Tenant row filter</th><th>Notes</th></tr></thead>
           <tbody>
             <tr><td>PostgreSQL</td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td>Reference engine; percentiles and tenant filters supported.</td></tr>
-            <tr><td>MySQL</td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td><span class="chip gap">No</span></td><td>Refuses tenant-filtered scopes; driver-code error mapping.</td></tr>
-            <tr><td>MariaDB</td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td><span class="chip gap">No</span></td><td>Same as MySQL.</td></tr>
+            <tr><td>MySQL</td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td>Structured reads compile the tenant predicate; raw SQL stays refused. The live parity probe waits on PD-3.</td></tr>
+            <tr><td>MariaDB</td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td>Same as MySQL: structured reads only; raw SQL refused.</td></tr>
             <tr><td>SQLite</td><td><span class="chip built">Yes</span></td><td><span class="chip built">Yes</span></td><td><span class="chip gap">No</span></td><td>Useful for tests and local fixtures.</td></tr>
-            <tr><td>MongoDB</td><td><span class="chip gap">No</span></td><td><span class="chip gap">No</span></td><td><span class="chip gap">No</span></td><td>Explicitly out of pilot scope.</td></tr>
+            <tr><td>MongoDB</td><td><span class="chip gap">No</span></td><td><span class="chip gap">No</span></td><td><span class="chip gap">No</span></td><td>Not wired into the toolkit. Pilot-adjacent (W5): intake, synthetic fixture, and a 33/33 read-only gate are ready; the build is gated on PD-11.</td></tr>
           </tbody>
         </table>
       </div>
@@ -492,7 +540,7 @@
       </div>
 
       <div class="callout warn">
-        <p><strong>State at v2.2:</strong> <code>PdoExecutor::assert_tenant_supported()</code> now admits MySQL and MariaDB for <em>structured reads</em>, where the statement grammar compiles the tenant predicate and the read-only role is the second boundary; raw SQL on a tenant scope stays refused. D3-2, D3-3, and D3-4 are merged and green. Do not describe the live two-engine proof as done until D3-5 runs against the customer's MySQL and PostgreSQL with PD-3's real column.</p>
+        <p><strong>State at v2.4:</strong> <code>PdoExecutor::assert_tenant_supported()</code> now admits MySQL and MariaDB for <em>structured reads</em>, where the statement grammar compiles the tenant predicate and the read-only role is the second boundary; raw SQL on a tenant scope stays refused. D3-2, D3-3, and D3-4 are merged and green. Do not describe the live two-engine proof as done until D3-5 runs against the customer's MySQL and PostgreSQL with PD-3's real column.</p>
       </div>
     </section>
 
@@ -992,9 +1040,9 @@
           </tr>
           <tr data-status="gap">
             <td>Connect to MongoDB or another NoSQL store</td>
-            <td><span class="chip gap">Gap</span></td>
-            <td>SQL engines only.</td>
-            <td>A document-store adapter with its own admission and projection model. Raised in the meeting, explicitly out of pilot scope (G9/G19).</td>
+            <td><span class="chip partial">Scoped</span></td>
+            <td>SQL engines only. The MongoDB read-only path (G9) is scoped as W5 and has a PD-11 intake sheet plus a synthetic fixture with a 33/33 gate; no adapter is wired into the toolkit.</td>
+            <td>Pilot-adjacent only: the build starts if PD-11 lands (G9); G19 remains out of scope.</td>
           </tr>
           <tr data-status="partial">
             <td>Enforce tenant rows consistently</td>
@@ -1216,15 +1264,16 @@
     </div>
 
     <h3>W5 — MongoDB read-only (G9, pilot-adjacent)</h3>
+    <p class="small"><strong>Pre-work is ready.</strong> The <code>mongo/</code> pack ships the PD-11 intake sheet and a synthetic two-tenant fixture; <code>./gate.sh</code> passes 33/33 (view isolation, denied source collection, refused writes, index use, and the official server&rsquo;s read-only/no-JS/telemetry-off/stderr configuration). The seven slices below still wait on PD-11, and none is on the critical path.</p>
     <div class="table-wrap">
       <table>
         <caption>Seven slices that start only if PD-11 lands; not on the critical path</caption>
         <thead><tr><th>ID</th><th>Slice</th><th>Depends</th><th>State</th><th>Gate</th></tr></thead>
         <tbody>
-          <tr><td><strong>M5-1</strong></td><td>Hardened MongoDB MCP server unit</td><td>PD-11</td><td><span class="chip waiting">Waiting decision</span></td><td>Read-only; no server-side JS; indexCheck; telemetry off.</td></tr>
-          <tr><td><strong>M5-2</strong></td><td>Tenant view and read-only user</td><td>PD-11</td><td><span class="chip waiting">Waiting decision</span></td><td><code>find</code> on view only; cross-tenant probe returns 0 docs.</td></tr>
+          <tr><td><strong>M5-1</strong></td><td>Hardened MongoDB MCP server unit</td><td>PD-11</td><td><span class="chip waiting">Waiting decision</span></td><td>Read-only; no server-side JS; indexCheck; telemetry off. Fixture-proven.</td></tr>
+          <tr><td><strong>M5-2</strong></td><td>Tenant view and read-only user</td><td>PD-11</td><td><span class="chip waiting">Waiting decision</span></td><td><code>find</code> on view only; cross-tenant probe returns 0 docs. Fixture-proven.</td></tr>
           <tr><td><strong>M5-3</strong></td><td>MCP App registration and tool bridge</td><td>M5-1; PD-2</td><td><span class="chip waiting">Waiting decision</span></td><td>Read tools only; bridge returns rows.</td></tr>
-          <tr><td><strong>M5-4</strong></td><td>MongoDB negative matrix and audit redaction</td><td>M5-2; M5-3</td><td><span class="chip waiting">Waiting decision</span></td><td><code>$where</code> refused; <code>$out</code> denied; no raw filter value in audit.</td></tr>
+          <tr><td><strong>M5-4</strong></td><td>MongoDB negative matrix and audit redaction</td><td>M5-2; M5-3</td><td><span class="chip waiting">Waiting decision</span></td><td><code>$where</code> refused; <code>$out</code> denied; no raw filter value in audit. Database half fixture-proven.</td></tr>
           <tr><td><strong>M5-5</strong></td><td><code>MongoClientInterface</code> and sidecar adapter</td><td>PD-11</td><td><span class="chip todo">Not started</span></td><td>Driver abstraction; no connection string in logs.</td></tr>
           <tr><td><strong>M5-6</strong></td><td><code>MongoScope</code> and admission classifier</td><td>M5-5</td><td><span class="chip todo">Not started</span></td><td>Unknown operator refused; missing tenant field refuses.</td></tr>
           <tr><td><strong>M5-7</strong></td><td>Native <code>mongo_*</code> tools</td><td>M5-6</td><td><span class="chip todo">Not started</span></td><td>Tools registered; stage cap enforced.</td></tr>
@@ -1656,7 +1705,7 @@
           <tr><td><strong>PD-9</strong></td><td>Go/no-go thresholds</td><td>Scorecard template</td><td><span class="chip partial">Numbers</span> Pre-register</td><td>Pilot exit</td></tr>
           <tr><td><strong>PD-1</strong></td><td>Two use cases</td><td>—</td><td><span class="chip partial">Scope</span></td><td>None in code</td></tr>
           <tr><td><strong>PD-10</strong></td><td>Start gate</td><td>—</td><td><span class="chip partial">Gate</span> Meta-decision</td><td>Everything</td></tr>
-          <tr><td><strong>PD-11</strong></td><td>MongoDB access</td><td>Nothing</td><td><span class="chip partial">Scope</span> In, out, or defer</td><td>M5-1…M5-7</td></tr>
+          <tr><td><strong>PD-11</strong></td><td>MongoDB access</td><td>Intake + fixture + 33/33 gate</td><td><span class="chip partial">Scope</span> In, out, or defer</td><td>M5-1…M5-7</td></tr>
         </tbody>
       </table>
     </div>
@@ -1750,7 +1799,7 @@
           <tr><td>8</td><td><strong>PD-9</strong> — thresholds</td><td>A signed scorecard with confidence intervals</td><td>§177.10 defaults</td></tr>
           <tr><td>9</td><td><strong>PD-4</strong> — LangSmith key</td><td>A Viewer-role key, or a JSONL export with SHA-256</td><td>Synthetic seed + 20 real examples</td></tr>
           <tr><td>10</td><td><strong>PD-5</strong> — host + model</td><td>A hardware line and a model revision</td><td>128 GB class, 7B–14B, Ollama</td></tr>
-          <tr><td>11</td><td><strong>PD-11</strong> — MongoDB in or out?</td><td>The collection list and tenant field, or the word “deferred”</td><td>Defer G9; SQL-only demo, labelled</td></tr>
+          <tr><td>11</td><td><strong>PD-11</strong> — MongoDB in or out?</td><td>The completed <code>mongo/pd-11-intake.md</code>: route, view/role, collections, tenant field, three demo questions &mdash; or “deferred”</td><td>Defer G9; SQL-only demo, labelled</td></tr>
         </tbody>
       </table>
     </div>
