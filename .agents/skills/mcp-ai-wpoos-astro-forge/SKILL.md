@@ -1151,6 +1151,10 @@ Rules that came out of it:
   actually applied (`render.css-not-applied`, error — and it SHORT-CIRCUITS the
   other checks, because a default-styled page fails everything and buries the
   cause), live dead space (`render.unbalanced-band`, warn) and element-surface
+  checks. **Fidelity gates stay on Chromium (Proposal 178):** do not point
+  `compose --rendered`, `verify --geometry`, the tracker probe, the axe e2e or
+  pixel baselines at Kitesurf. The Kitesurf render backend is for screenshots
+  and post-JS DOM capture only; it is not a fidelity oracle.
   contrast (`render.contrast`, error). A sample over a `background-image` is
   INDETERMINATE and skipped — treating the contact band's photo as near-white
   produced two false 1.05:1 failures on legible white copy.

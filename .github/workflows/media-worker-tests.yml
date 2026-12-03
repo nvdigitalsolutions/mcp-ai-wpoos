@@ -10,6 +10,10 @@ name: Media Worker Tests
 # requests. A first-time blocking job that fails for an installation reason
 # blocks every merge, which is the failure mode §161.4 declined to risk.
 # Remove `continue-on-error` once the soak completes.
+#
+# Proposal 178 adds an opt-in `kitesurf-probe` job below. It runs only when the
+# repository variable KITESURF_IMAGE is set to a pinned image digest, and it is
+# non-blocking for the same reason.
 
 on:
   pull_request:
@@ -84,3 +88,98 @@ jobs:
       - name: Run the test suite
         working-directory: addons/media-worker
         run: npm test
+
+  # Proposal 178 Phase 0. Opt-in: set the repository variable
+  # KITESURF_IMAGE to a PINNED Kitesurf image digest. The job stays
+  # non-blocking until the capability matrix has been green on ten
+  # consecutive runs, exactly like the unit job above.
+  kitesurf-probe:
+    runs-on: ubuntu-latest
+    if: vars.KITESURF_IMAGE != ''
+    continue-on-error: true
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: 'npm'
+          cache-dependency-path: addons/media-worker/package-lock.json
+
+      - name: Install dependencies
+        working-directory: addons/media-worker
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: 'true'
+        run: npm ci --ignore-engines --no-audit --no-fund
+
+      - name: Start Kitesurf for the fixture probe
+        env:
+          KITESURF_IMAGE: ${{ vars.KITESURF_IMAGE }}
+        run: |
+          docker rm -f kitesurf || true
+          docker run -d --name kitesurf \
+            -p 127.0.0.1:8787:8787 \
+            --add-host=host.docker.internal:host-gateway \
+            -e KITESURF_NATIVE_EVAL=1 \
+            -e KITESURF_ALLOW_PRIVATE_NETWORK=1 \
+            "$KITESURF_IMAGE"
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8787/health > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs kitesurf
+          exit 1
+
+      - name: Probe fixtures (C1–C10, C14–C15)
+        working-directory: addons/media-worker
+        env:
+          KITESURF_CDP_ENDPOINT: ws://127.0.0.1:8787/devtools/browser
+        run: node scripts/probe-kitesurf.mjs --mode=fixtures --json > kitesurf-probe-fixtures.json
+
+      - name: Restart Kitesurf without private-network access
+        env:
+          KITESURF_IMAGE: ${{ vars.KITESURF_IMAGE }}
+        run: |
+          docker rm -f kitesurf || true
+          docker run -d --name kitesurf \
+            -p 127.0.0.1:8787:8787 \
+            --add-host=host.docker.internal:host-gateway \
+            -e KITESURF_NATIVE_EVAL=1 \
+            "$KITESURF_IMAGE"
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8787/health > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs kitesurf
+          exit 1
+
+      - name: Probe security invariants (C11–C13)
+        working-directory: addons/media-worker
+        env:
+          KITESURF_CDP_ENDPOINT: ws://127.0.0.1:8787/devtools/browser
+        run: node scripts/probe-kitesurf.mjs --mode=security --json > kitesurf-probe-security.json
+
+      - name: Integration suite (opt-in)
+        working-directory: addons/media-worker
+        env:
+          KITESURF_TEST_ENDPOINT: ws://127.0.0.1:8787/devtools/browser
+        run: npm run test:integration
+
+      - name: Upload probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kitesurf-probe
+          path: |
+            addons/media-worker/kitesurf-probe-fixtures.json
+            addons/media-worker/kitesurf-probe-security.json
+          if-no-files-found: warn
+
+      - name: Stop Kitesurf
+        if: always()
+        run: docker rm -f kitesurf || true

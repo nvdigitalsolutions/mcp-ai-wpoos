@@ -97,6 +97,7 @@ Documents that define the Node.js media worker sidecar, its multi-tenant shared-
 | [`027-media-worker-multi-tenancy-phase2-spec.md`](./027-media-worker-multi-tenancy-phase2-spec.md) | ✅ Implemented (PR #5868) | **Phase 2 spec** — per-site provider keys, usage counters, grouped temp TTLs, k6 load-test kit |
 | [`028-media-worker-phase3-proposal.md`](./028-media-worker-phase3-proposal.md) | ✅ Implemented (v3.0.0, W6 flip deferred) | **Phase 3 scale** — multisite per-blog tokens, usage reporter, Redis rate-limit store, provider-keys hot-reload |
 | [`031-media-worker-crawl4ai-integration-plan.md`](./031-media-worker-crawl4ai-integration-plan.md) | ✅ Phases 1–2 implemented (worker v3.2.0) | **Crawling in the worker** — native `/api/crawl/*` endpoints, Crawl4AI-compatible facade for the plugin's `run_crawl4ai_job` remote mode, optional full Crawl4AI sibling container |
+| [`178-kitesurf-render-backend-proposal.md`](./178-kitesurf-render-backend-proposal.md) | ✅ Phase 0 measured — G0 GO on Docker (2026-12-03); Phases 1–3 + 5 PDF implemented; Phase 4 pending | **Render backend** — Kitesurf as a CDP engine behind the media worker's canonical browser contract, plus an endpoint for the Astro storefront's rendered capture; Chromium stays the fidelity oracle |
 
 ---
 

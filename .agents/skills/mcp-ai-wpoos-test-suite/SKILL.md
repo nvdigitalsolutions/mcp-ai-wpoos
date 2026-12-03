@@ -1473,6 +1473,29 @@ Moved to `reference/shell-harness-pitfalls.md` (PTY output interleaving,
 unstaged-`.gitattributes` trap - the false failures from the 2026-11-08
 packaging session).
 
+## Media worker Node test lane (Proposal 178)
+
+The media worker is a separate Node package. Its lane is `npm test`
+(`node --test src/**/*.test.js`); the PHPUnit suite does not cover it.
+
+- **Known local-only failure:** `src/utils/integrate.test.js` fails with
+  `Cannot find package 'nerdamer'` when `node_modules` was partially installed.
+  `npm ci` installs it; do not attribute the failure to an unrelated change.
+- **Opt-in integration suite:** `KITESURF_TEST_ENDPOINT=ws://127.0.0.1:8787/devtools/browser
+  npm run test:integration`. It starts its own fixture server on
+  `0.0.0.0:4176` (the container reaches it via `host.docker.internal`) and
+  skips cleanly when the endpoint variable is unset.
+- **Capability probe:** `scripts/probe-kitesurf.mjs` is a release check, not
+  part of `npm test`. `--mode=fixtures` requires the engine started with
+  `KITESURF_ALLOW_PRIVATE_NETWORK=1`; `--mode=security` must run against an
+  engine started **without** it. Restart between the two; do not merge them.
+- **Do not “fix” skips into passes.** C9 is differential on purpose (a filtered
+  request emits no 451/`requestfailed` in Kitesurf). C11/C13 exercise
+  page-started requests, because operator navigations are exempt from Private
+  Network Access.
+- **PDF** goes through `src/utils/render-pdf.js`, not `page.pdf()`: the engine
+  returns base64 `data` rather than Puppeteer's stream handle.
+
 ## Database test design (index assertions, race harnesses)
 
 Moved to `reference/database-test-design.md`. The traps that make a database

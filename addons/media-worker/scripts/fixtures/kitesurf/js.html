@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Kitesurf probe — JavaScript</title>
+	</head>
+	<body>
+		<h1 id="title">JavaScript fixture</h1>
+		<p id="result">pending</p>
+		<script>
+			window.setTimeout(function () {
+				document.getElementById('result').textContent = 'settled';
+			}, 400);
+		</script>
+	</body>
+</html>

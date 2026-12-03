@@ -11,6 +11,7 @@ import { z } from 'zod';
 import type { TokenService } from '../../src/lib/tokens/service';
 import { getMcpRequestContext } from '../context';
 import { designService } from './design';
+import { renderEndpoint, withBrowser } from '../../src/lib/render/browser';
 import {
 	IDEMPOTENT_WRITE_TOOL,
 	READ_ONLY_TOOL,
@@ -245,17 +246,26 @@ export function registerOpsTools(server: McpServer, service: TokenService = desi
 			}
 			const url = storefrontOrigin() + args.path;
 			const width = args.width ?? 1280;
-			// Lazy import — playwright must never load for tools/list or unit tests.
-			const { chromium } = await import('playwright');
-			const browser = await chromium.launch({ headless: true });
+			const remote = Boolean(renderEndpoint());
+
 			try {
-				const page = await browser.newPage();
-				await page.setViewportSize({ width, height: 720 });
-				await page.goto(url, { waitUntil: 'networkidle', timeout: 15000 });
-				const shot = await page.screenshot({ fullPage: false });
+				// The client loads at call time; tools/list and unit tests never
+				// touch it. Local Chromium keeps `networkidle`; the remote engine
+				// uses `load` and its own settle semantics.
+				const shot = await withBrowser(async (browser) => {
+					const page = await browser.newPage();
+					await page.setViewportSize({ width, height: 720 });
+					await page.goto(url, {
+						waitUntil: remote ? 'load' : 'networkidle',
+						timeout: 15000,
+					});
+					return page.screenshot({ fullPage: false });
+				});
 				return image(shot.toString('base64'), 'image/png');
-			} finally {
-				await browser.close();
+			} catch (error) {
+				return errorResult(`screenshot failed: ${(error as Error).message}`, {
+					error: remote ? 'renderer_unavailable' : 'screenshot_failed',
+				});
 			}
 		}
 	);
