@@ -2807,6 +2807,8 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'list_places',
 					'research_place',
 					'search_and_save_places',
+					// Partner links + identifier sync (Pro).
+					'place_providers',
 					// Geospatial.
 					'analyze_geospatial',
 					// Weather & environment.

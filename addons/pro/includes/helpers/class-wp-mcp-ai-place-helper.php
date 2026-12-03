@@ -329,15 +329,39 @@ class WP_MCP_AI_Place_Helper {
 	 * @return void
 	 */
 	public static function save_place_meta( $place_id, array $arguments ) {
-		// Taxonomy: place type.
+		// Taxonomy: place type. A directory place is routinely more than one
+		// type (a beach bar is a bar and a restaurant), so an array is accepted;
+		// the tool schema's single-string form keeps working.
 		if ( ! empty( $arguments['place_type'] ) ) {
-			wp_set_object_terms( $place_id, sanitize_text_field( $arguments['place_type'] ), 'mcp_ai_place_type', false );
+			$types = is_array( $arguments['place_type'] ) ? $arguments['place_type'] : array( $arguments['place_type'] );
+			$types = array_values( array_filter( array_map( 'sanitize_text_field', (array) $types ) ) );
+			if ( ! empty( $types ) ) {
+				wp_set_object_terms( $place_id, $types, 'mcp_ai_place_type', false );
+			}
+		}
+
+		// Taxonomy: location (the directory's where-to-go axis).
+		if ( ! empty( $arguments['location'] ) ) {
+			$locations = is_array( $arguments['location'] ) ? $arguments['location'] : preg_split( '/[,;|]/', (string) $arguments['location'] );
+			$locations = array_filter( array_map( 'sanitize_text_field', (array) $locations ) );
+			if ( ! empty( $locations ) ) {
+				wp_set_object_terms( $place_id, $locations, 'mcp_ai_place_location', false );
+			}
 		}
 
 		// Taxonomy: tags.
-		if ( isset( $arguments['tags'] ) && is_array( $arguments['tags'] ) ) {
-			$tags = array_map( 'sanitize_text_field', $arguments['tags'] );
-			wp_set_object_terms( $place_id, $tags, 'mcp_ai_place_tag', false );
+		if ( isset( $arguments['tags'] ) ) {
+			$tags = is_array( $arguments['tags'] ) ? $arguments['tags'] : preg_split( '/[,;|]/', (string) $arguments['tags'] );
+			$tags = array_filter( array_map( 'sanitize_text_field', (array) $tags ) );
+			if ( ! empty( $tags ) ) {
+				wp_set_object_terms( $place_id, $tags, 'mcp_ai_place_tag', false );
+			}
+		}
+
+		// Free-text type. The taxonomy is sparse on an imported directory, and a
+		// facet built from the string is better than no type at all.
+		if ( isset( $arguments['type'] ) ) {
+			update_post_meta( $place_id, '_place_type', sanitize_text_field( $arguments['type'] ) );
 		}
 
 		// Location.
@@ -359,6 +383,7 @@ class WP_MCP_AI_Place_Helper {
 		foreach ( $component_keys as $key ) {
 			if ( isset( $arguments[ $key ] ) && '' !== $arguments[ $key ] ) {
 				$address_components[ $key ] = sanitize_text_field( $arguments[ $key ] );
+				update_post_meta( $place_id, '_place_' . $key, sanitize_text_field( $arguments[ $key ] ) );
 			}
 		}
 		if ( ! empty( $address_components ) ) {
@@ -376,26 +401,44 @@ class WP_MCP_AI_Place_Helper {
 			update_post_meta( $place_id, '_place_website', esc_url_raw( $arguments['website'] ) );
 		}
 
-		// Rating / price.
+		// Rating / price. A star rating is 0-5; a price tier is 1-4.
 		if ( isset( $arguments['rating'] ) ) {
-			update_post_meta( $place_id, '_place_rating', floatval( $arguments['rating'] ) );
+			update_post_meta( $place_id, '_place_rating', max( 0, min( 5, floatval( $arguments['rating'] ) ) ) );
 		}
 		if ( isset( $arguments['price_level'] ) ) {
-			update_post_meta( $place_id, '_place_price_level', absint( $arguments['price_level'] ) );
+			$price_level = absint( $arguments['price_level'] );
+			if ( $price_level > 0 ) {
+				update_post_meta( $place_id, '_place_price_level', max( 1, min( 4, $price_level ) ) );
+			}
 		}
 
-		// Business hours.
-		if ( isset( $arguments['business_hours'] ) && is_array( $arguments['business_hours'] ) ) {
-			$sanitized_hours = array();
-			foreach ( $arguments['business_hours'] as $day => $hours ) {
-				$sanitized_hours[ sanitize_key( $day ) ] = sanitize_text_field( $hours );
-			}
-			update_post_meta( $place_id, '_place_business_hours', $sanitized_hours );
+		// Business hours. Values may be `09:00 - 17:00`, [open, close] or
+		// { open, close, closed } — a directory migration has all three.
+		if ( isset( $arguments['business_hours'] ) ) {
+			update_post_meta( $place_id, '_place_business_hours', self::sanitize_meta_value( $arguments['business_hours'] ) );
 		}
 
 		// Amenities.
-		if ( isset( $arguments['amenities'] ) && is_array( $arguments['amenities'] ) ) {
-			update_post_meta( $place_id, '_place_amenities', array_map( 'sanitize_text_field', $arguments['amenities'] ) );
+		if ( isset( $arguments['amenities'] ) ) {
+			$amenities = is_array( $arguments['amenities'] ) ? $arguments['amenities'] : preg_split( '/[,;|]/', (string) $arguments['amenities'] );
+			update_post_meta( $place_id, '_place_amenities', array_values( array_filter( array_map( 'sanitize_text_field', (array) $amenities ) ) ) );
+		}
+
+		// Gallery (absolute URLs or attachment ids).
+		if ( isset( $arguments['gallery'] ) ) {
+			$gallery = is_array( $arguments['gallery'] ) ? $arguments['gallery'] : preg_split( '/[,;|]/', (string) $arguments['gallery'] );
+			update_post_meta( $place_id, '_place_gallery', array_values( array_filter( array_map( 'esc_url_raw', (array) $gallery ) ) ) );
+		}
+
+		// Directory facts a ranking/facet build needs as first-class keys.
+		if ( isset( $arguments['featured'] ) ) {
+			update_post_meta( $place_id, '_place_featured', (bool) $arguments['featured'] );
+		}
+		if ( isset( $arguments['views'] ) ) {
+			update_post_meta( $place_id, '_place_view_count', absint( $arguments['views'] ) );
+		}
+		if ( isset( $arguments['reviews_count'] ) ) {
+			update_post_meta( $place_id, '_place_reviews_count', absint( $arguments['reviews_count'] ) );
 		}
 
 		// Google Place ID.
@@ -414,18 +457,70 @@ class WP_MCP_AI_Place_Helper {
 		}
 
 		// Social and booking links.
-		if ( isset( $arguments['facebook'] ) ) {
-			update_post_meta( $place_id, '_place_facebook', esc_url_raw( $arguments['facebook'] ) );
+		$links = array( 'facebook', 'instagram', 'twitter', 'youtube', 'tripadvisor', 'booking', 'ubereats' );
+		foreach ( $links as $key ) {
+			if ( isset( $arguments[ $key ] ) ) {
+				update_post_meta( $place_id, '_place_' . $key, esc_url_raw( $arguments[ $key ] ) );
+			}
 		}
-		if ( isset( $arguments['instagram'] ) ) {
-			update_post_meta( $place_id, '_place_instagram', esc_url_raw( $arguments['instagram'] ) );
+
+		// Partner identifiers resolved by a provider sync. Kept beside the URLs
+		// because a link builder needs the id when the URL is missing and the
+		// forge needs the id to emit a stable partner deep link.
+		$provider_ids = array(
+			'tripadvisor_location_id' => '_place_tripadvisor_location_id',
+			'booking_hotel_id'        => '_place_booking_hotel_id',
+			'ubereats_store_id'       => '_place_ubereats_store_id',
+		);
+		foreach ( $provider_ids as $argument => $meta_key ) {
+			if ( isset( $arguments[ $argument ] ) ) {
+				update_post_meta( $place_id, $meta_key, sanitize_text_field( $arguments[ $argument ] ) );
+			}
 		}
-		if ( isset( $arguments['tripadvisor'] ) ) {
-			update_post_meta( $place_id, '_place_tripadvisor', esc_url_raw( $arguments['tripadvisor'] ) );
+
+		// Everything a directory needs beyond the first-class keys — review
+		// criteria, claim state, legacy id, a prose hours line — lives in one
+		// object so the schema stays stable and the forge can read it in one go.
+		$details = array();
+		if ( isset( $arguments['details'] ) && is_array( $arguments['details'] ) ) {
+			$details = (array) self::sanitize_meta_value( $arguments['details'] );
 		}
-		if ( isset( $arguments['booking'] ) ) {
-			update_post_meta( $place_id, '_place_booking', esc_url_raw( $arguments['booking'] ) );
+		$detail_keys = array( 'criteria', 'claimable', 'claim_approved', 'google_url', 'video', 'legacy_id', 'hours_text', 'serve_days' );
+		foreach ( $detail_keys as $key ) {
+			if ( isset( $arguments[ $key ] ) ) {
+				$details[ $key ] = self::sanitize_meta_value( $arguments[ $key ] );
+			}
 		}
+		if ( ! empty( $details ) ) {
+			$existing = get_post_meta( $place_id, '_place_details', true );
+			if ( is_array( $existing ) ) {
+				$details = array_merge( $existing, $details );
+			}
+			update_post_meta( $place_id, '_place_details', $details );
+		}
+	}
+
+	/**
+	 * Recursively sanitize a nested meta value (hours, criteria, details).
+	 *
+	 * @param mixed $value Raw value.
+	 * @return mixed
+	 */
+	private static function sanitize_meta_value( $value ) {
+		if ( is_array( $value ) ) {
+			$out = array();
+			foreach ( $value as $key => $entry ) {
+				$out[ is_string( $key ) ? sanitize_key( $key ) : $key ] = self::sanitize_meta_value( $entry );
+			}
+			return $out;
+		}
+		if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) ) {
+			return $value;
+		}
+		if ( is_string( $value ) ) {
+			return sanitize_text_field( $value );
+		}
+		return null;
 	}
 
 	// -------------------------------------------------------------------------

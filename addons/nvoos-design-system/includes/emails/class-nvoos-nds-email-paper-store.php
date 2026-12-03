@@ -163,7 +163,7 @@ class NV_oOS_Design_System_Email_Paper_Store {
 
 		$slug     = str_replace( 'nds-', '', $record_id );
 		$slug     = 'ps-' . $slug;
-		$title    = ! empty( $record['title'] ) ? sanitize_text_field( $record['title'] ) : $record_id;
+		$title    = ! empty( $record['title'] ) && is_scalar( $record['title'] ) ? sanitize_text_field( (string) $record['title'] ) : $record_id;
 		$scope    = ! empty( $record['body']['scope'] ) && 'body' === $record['body']['scope'] ? 'body' : 'full';
 		$settings = ! empty( $record['body']['settings'] ) && is_array( $record['body']['settings'] ) ? $record['body']['settings'] : array();
 

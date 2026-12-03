@@ -18,8 +18,10 @@ import type { DiscoveryReport } from './discovery.ts';
 import type { SiteProfile, WpCollection } from './types.ts';
 import { ECA_DAY_ORDER, ECA_DEFAULTS, ECA_DEFAULT_STAGES } from './eca.ts';
 import type { ForgeEca } from './eca.ts';
+import { PLACES_DEFAULTS } from './places.ts';
+import type { ForgePlaces } from './places.ts';
 
-export const PRESET_NAMES = ['blog', 'storefront', 'portfolio', 'landing', 'docs', 'eca', 'minimal'] as const;
+export const PRESET_NAMES = ['blog', 'storefront', 'portfolio', 'landing', 'docs', 'eca', 'places', 'minimal'] as const;
 export type PresetName = (typeof PRESET_NAMES)[number];
 
 export const RENDER_MODES = ['static', 'ssr'] as const;
@@ -126,6 +128,16 @@ const PRESET_GUIDANCE: Record< PresetName, { bestFor: string; detect: string[]; 
 		detect: [ 'mcp_ai_eca post type advertised', 'activity/course records with a schedule', 'no wc/v3 namespace required' ],
 		// The activity set: what is on, when, who runs it, what it costs.
 		kinds: [ 'hero', 'feature-grid', 'stats', 'testimonial', 'steps', 'cta', 'content' ],
+	},
+	places: {
+		bestFor: 'Directories and destination guides: a browsable place catalogue with categories, locations and partner links.',
+		detect: [
+			'mcp_ai_place post type advertised',
+			'place records with an address, coordinates or opening hours',
+			'place/location/category taxonomies or /attraction/ URLs',
+		],
+		// The directory set: what is here, where, how to reach it, then proof.
+		kinds: [ 'hero', 'feature-grid', 'gallery', 'stats', 'testimonial', 'comparison', 'cta', 'content' ],
 	},
 	minimal: {
 		bestFor: 'The smallest useful site: posts and pages, no search surface.',
@@ -234,6 +246,16 @@ export const PRESETS: Record<PresetName, ForgePreset> = {
 		variants: [],
 		description: 'ECA: extra-curricular activities catalogue — facets, calendar, timetable, ICS.',
 	},
+	places: {
+		name: 'places',
+		template: 'blog',
+		render: 'static',
+		// A directory is browsed by facet and by landing page, not subscribed to.
+		// Search stays on: a destination guide is a lookup surface first.
+		surfaces: { search: true, feed: false, sitemap: true, ogImages: false },
+		variants: [],
+		description: 'Places: a place directory — categories, locations, hours, maps, ratings and partner links.',
+	},
 	minimal: {
 		name: 'minimal',
 		template: 'blog',
@@ -268,6 +290,18 @@ export function suggestPreset(report: Pick<DiscoveryReport, 'woocommerce' | 'col
 		)
 	) {
 		return 'eca';
+	}
+	// A place directory outranks commerce for the same reason: a destination
+	// guide that also sells gift cards is still a directory, and `places` is the
+	// only preset that renders hours, a map and partner links.
+	if (
+		report.collections.some(
+			(collection) =>
+				/(?:^|\/)mcp_ai_place$/.test(collection.restBase) ||
+				/^(?:mcp_ai_)?places?$/.test(collection.slug),
+		)
+	) {
+		return 'places';
 	}
 	const hasProducts =
 		report.woocommerce === true || report.collections.some((collection) => collection.kind === 'product');
@@ -415,6 +449,83 @@ export const ECA_PROFILE_DEFAULTS: ForgeEca = {
 	booking: { mode: 'external' },
 };
 
+/**
+ * REST keys a Places collection needs verbatim.
+ *
+ * Same trap as ECA, with more at stake: every `_place_*` fact — address,
+ * coordinates, hours, rating, gallery, partner URLs — arrives through `meta`,
+ * and the three taxonomies arrive as id arrays. Drop either and the rebuild
+ * ships names with no facts, silently.
+ */
+export const PLACES_PASSTHROUGH_FIELDS = [
+	'meta',
+	'content',
+	'mcp_ai_place_type',
+	'mcp_ai_place_location',
+	'mcp_ai_place_tag',
+];
+
+/**
+ * The `places` preset's collection — the Places toolkit's `mcp_ai_place` CPT.
+ *
+ * `canonicalPath: 'slug'` because the preset emits `/places/<slug>/`; a
+ * `/places/<id>/<slug>/` alias would publish a second indexable copy.
+ */
+export const PLACES_COLLECTION: WpCollection = {
+	slug: 'places',
+	basePath: '/places',
+	restBase: 'wp/v2/mcp_ai_place',
+	canonicalPath: 'slug',
+	fields: [
+		'id',
+		'slug',
+		'link',
+		'date_gmt',
+		'modified_gmt',
+		'title',
+		'content',
+		'excerpt',
+		'featured_media',
+		'meta',
+		'mcp_ai_place_type',
+		'mcp_ai_place_location',
+		'mcp_ai_place_tag',
+	],
+	perPage: 100,
+	// A directory grows; the cap only stops an accidental infinite paging run.
+	maxPages: 20,
+	passthrough: [ ...PLACES_PASSTHROUGH_FIELDS ],
+};
+
+/**
+ * Fields a Places collection cannot function without.
+ *
+ * Merged into a discovered collection rather than trusted: `site_analyze`
+ * reports the CPT's own fields, never the meta/taxonomy passthrough a
+ * directory needs.
+ */
+export const PLACES_REQUIRED_FIELDS = [
+	'meta',
+	'mcp_ai_place_type',
+	'mcp_ai_place_location',
+	'mcp_ai_place_tag',
+	'title',
+	'slug',
+	'link',
+	'content',
+	'featured_media',
+];
+
+/**
+ * What the `places` preset writes into `profile.places` when the operator has
+ * not.
+ *
+ * Structural only — paths, schema default, featured count. Country, currency
+ * and the partner ids are SITE facts; a missing one warns at scaffold time
+ * rather than being guessed (a wrong currency on a price is worse than none).
+ */
+export const PLACES_PROFILE_DEFAULTS: ForgePlaces = { ...PLACES_DEFAULTS };
+
 /** Commerce is the ONE thing a content preset prunes — a CPT is content. */
 function withoutCommerce(profile: SiteProfile): SiteProfile {
 	return {
@@ -491,6 +602,35 @@ export function applyPresetToProfile(profile: SiteProfile, preset: PresetName): 
 			const collections = [ ...content.collections ];
 			collections[ index ] = repaired;
 			return { ...content, collections, eca };
+		}
+		case 'places': {
+			// The directory IS the site; commerce routes through a partner link, not a
+			// cart, so a stray products collection is pruned exactly as for `eca`.
+			const content = withoutCommerce( profile );
+			const places = { ...PLACES_PROFILE_DEFAULTS, ...( content.places ?? {} ) };
+			const index = content.collections.findIndex(
+				( collection ) =>
+					collection.slug === PLACES_COLLECTION.slug || /^wp\/v2\/mcp_ai_place$/.test( collection.restBase ),
+			);
+
+			if ( index < 0 ) {
+				return { ...content, collections: [ ...content.collections, { ...PLACES_COLLECTION } ], places };
+			}
+
+			// A discovered collection is named after the CPT (`place`) and its
+			// `_fields` list carries no `meta` — every fact would vanish. Repair the
+			// contract here instead of trusting the profile.
+			const existing = content.collections[ index ];
+			const repaired: WpCollection = {
+				...existing,
+				basePath: places.basePath ?? PLACES_COLLECTION.basePath,
+				canonicalPath: 'slug',
+				fields: withRequiredFields( existing.fields ?? [], PLACES_REQUIRED_FIELDS ),
+				passthrough: [ ...new Set( [ ...( existing.passthrough ?? [] ), ...PLACES_PASSTHROUGH_FIELDS ] ) ],
+			};
+			const collections = [ ...content.collections ];
+			collections[ index ] = repaired;
+			return { ...content, collections, places };
 		}
 		case 'blog':
 		default:

@@ -34,7 +34,7 @@ notes below). Full context: `docs/project/proposals/096-astro-forge-wp-generator
 | `lib/wp-loader.ts` | Astro 7 content-layer loader (`createWpLoader`) |
 | `lib/sanitize.ts` | `SANITIZE_VERSION` + allowlist + `sanitizeHtml()` |
 | `lib/scaffold.ts` | Template copy, FORGE-marker rewrite, manifest, gates, preset surfaces, agent stubs |
-| `lib/presets.ts` | 104 §4.3 preset registry — `blog`/`storefront`/`minimal` descriptors, `suggestPreset()`, `applyPresetToProfile()` |
+| `lib/presets.ts` | 104 §4.3 presets (8) — descriptors, `suggestPreset()`, `applyPresetToProfile()`; Places + migration: `reference/places-preset.md` |
 | `lib/vault.ts` | Phase 3.1 credential store — AES-256-GCM per-entry (`~/.nvoos-forge/vault.json`), `NVOOS_FORGE_VAULT_KEY` passphrase, plaintext opt-in, `maskSecret` |
 | `lib/sites.ts` | Phase 3.4 multi-site registry (`sites.json`) — named profile refs + default flag |
 | `lib/github.ts` | Phase 3.2 octokit deploy — private-by-default repo create, git-data commit/push, sanitized errors |
@@ -84,8 +84,9 @@ node scripts/forge.mjs site.json --target ./out           # scaffold the project
    template `global.css` over the project wipes the block, and only the scaffold
    pipeline rewrites it — see `reference/flatsome-and-outline-rebuild.md`.
 
-Pick a preset with `--preset blog|storefront|minimal` (or let the wizard
-suggest one from the analysis — Woo/products detected → `storefront`).
+Pick a preset with `--preset <name>` (8; Places + migration:
+`reference/places-preset.md`). The wizard suggests — Woo → `storefront`,
+`mcp_ai_place` → `places`.
 
 ## Gated sources — maintenance / coming-soon / staging auth (152, shipped 2026-11-20)
 

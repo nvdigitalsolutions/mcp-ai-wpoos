@@ -1,0 +1,119 @@
+{
+	"url": "https://jamaicas.best",
+	"name": "Jamaica's Best",
+	"collections": [
+		{
+			"slug": "posts",
+			"restBase": "wp/v2/posts",
+			"fields": [
+				"id",
+				"slug",
+				"link",
+				"date_gmt",
+				"modified_gmt",
+				"title",
+				"content",
+				"excerpt",
+				"featured_media",
+				"rank_math_title",
+				"rank_math_description",
+				"rank_math_robots",
+				"yoast_head_json"
+			],
+			"embed": true,
+			"kind": "post",
+			"optional": true
+		},
+		{
+			"slug": "pages",
+			"restBase": "wp/v2/pages",
+			"fields": [
+				"id",
+				"slug",
+				"link",
+				"date_gmt",
+				"modified_gmt",
+				"title",
+				"content",
+				"excerpt",
+				"featured_media",
+				"rank_math_title",
+				"rank_math_description",
+				"rank_math_robots",
+				"yoast_head_json"
+			],
+			"embed": true,
+			"kind": "page",
+			"optional": true,
+			"exclude": [
+				"cart",
+				"checkout",
+				"my-account",
+				"login"
+			]
+		},
+		{
+			"slug": "places",
+			"basePath": "/places",
+			"restBase": "wp/v2/mcp_ai_place",
+			"canonicalPath": "slug",
+			"fields": [
+				"id",
+				"slug",
+				"link",
+				"date_gmt",
+				"modified_gmt",
+				"title",
+				"content",
+				"excerpt",
+				"featured_media",
+				"meta",
+				"mcp_ai_place_type",
+				"mcp_ai_place_location",
+				"mcp_ai_place_tag"
+			],
+			"perPage": 100,
+			"maxPages": 20
+		}
+	],
+	"places": {
+		"basePath": "/places",
+		"categoryBasePath": "/what-to-do",
+		"locationBasePath": "/where-to-go",
+		"siteName": "Jamaica's Best",
+		"country": "JM",
+		"currency": "JMD",
+		"currencySymbol": "J$",
+		"featuredCount": 6,
+		"defaultSchemaType": "LocalBusiness",
+		"schemaTypes": {
+			"restaurant": "Restaurant",
+			"hotels": "LodgingBusiness",
+			"villas": "LodgingBusiness",
+			"bar-club": "BarOrPub",
+			"cafe-ice-cream": "CafeOrCoffeeShop",
+			"spamassage": "HealthAndBeautyBusiness",
+			"duty-free-shopping": "Store",
+			"specialty-stores": "Store",
+			"craft-market": "Store",
+			"tourist-spot": "TouristAttraction",
+			"cruise-terminal": "TouristAttraction",
+			"music-cinema": "EntertainmentBusiness"
+		},
+		"providers": {
+			"tripadvisor": {
+				"partnerId": ""
+			},
+			"booking": {
+				"affiliateId": "",
+				"label": "jamaicasbest",
+				"currency": "JMD",
+				"language": "en"
+			},
+			"ubereats": {
+				"affiliateId": "",
+				"affiliateParam": ""
+			}
+		}
+	}
+}

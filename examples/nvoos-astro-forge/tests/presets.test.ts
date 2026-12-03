@@ -44,6 +44,8 @@ describe( 'PRESETS registry', () => {
 			'docs',
 			// Proposal 163 — the first preset that carries an IA, not just a layout.
 			'eca',
+			// The directory sibling — landings, hours, maps, partner links.
+			'places',
 			'minimal',
 		] );
 		expect( RENDER_MODES ).toEqual( [ 'static', 'ssr' ] );

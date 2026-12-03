@@ -1,0 +1,197 @@
+# WordPress.org Plugin Check (PCP) for NV oOS Design System.
+#
+# The other standalone plugins each have a PCP job in their build workflow:
+#   docs-hub        -> build-spa-addons.yml / release-spa-addons.yml
+#   content-graph   -> build-nvoos-content-graph.yml
+#   forge-bridge    -> phpunit-forge-bridge.yml
+#   base plugin     -> release.yml
+# nvoos-design-system is a no-build PHP addon, so it needs its own job: build
+# the shipping ZIP with the addon's own builder, install it into a throwaway
+# WordPress, and scan it at full severity.
+#
+# Background and local fallback:
+#   .agents/skills/mcp-ai-wpoos-wporg-submission/SKILL.md
+#   -> "Running the official Plugin Check locally (Docker)"
+#   bin/run-design-system-plugin-check.sh
+
+name: Plugin Check (design-system)
+
+on:
+  pull_request:
+    paths:
+      - 'addons/nvoos-design-system/**'
+      - '.github/workflows/plugin-check-nvoos-design-system.yml'
+  push:
+    branches: [main, alpha-working]
+    paths:
+      - 'addons/nvoos-design-system/**'
+      - '.github/workflows/plugin-check-nvoos-design-system.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-check-design-system-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin-check:
+    name: Plugin Check (design-system)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # WordPress cannot boot without a database, and `wp plugin check` (and
+    # `wp plugin install`) load WordPress — so the PCP job needs a real
+    # MySQL. Same service recipe as the docs-hub PCP job.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress_pluginchk
+          MYSQL_USER: wordpress
+          MYSQL_PASSWORD: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      WP_DB_NAME: wordpress_pluginchk
+      WP_DB_USER: wordpress
+      WP_DB_PASSWORD: wordpress
+      WP_DB_HOST: 127.0.0.1
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build the distributable ZIP
+        run: |
+          set -euo pipefail
+          # Uses the same builder as the release artifact: .distignore
+          # exclusions, forward-slash entry names, one top-level folder.
+          python3 addons/nvoos-design-system/bin/build-zip.py --out "${RUNNER_TEMP}/dist"
+          ls -l "${RUNNER_TEMP}/dist"
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, mysqli, zip, dom, xml, curl
+          tools: composer:v2, wp-cli
+          coverage: none
+
+      # setup-php's wp-cli tool occasionally fails to install ("Could not
+      # setup wp-cli" — GitHub API hiccup), and the step does not fail the
+      # job, so later `wp` invocations die with exit 127. Install the phar
+      # directly as a deterministic fallback.
+      - name: Install WP-CLI (fallback)
+        run: |
+          if ! command -v wp >/dev/null 2>&1; then
+            curl -sSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /usr/local/bin/wp
+            chmod +x /usr/local/bin/wp
+          fi
+          wp --info --allow-root
+
+      - name: Bootstrap a temporary WordPress install
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wp
+          wp core download --version=latest --skip-content --path=/tmp/wp
+          wp config create \
+            --dbname="${WP_DB_NAME}" \
+            --dbuser="${WP_DB_USER}" \
+            --dbpass="${WP_DB_PASSWORD}" \
+            --dbhost="${WP_DB_HOST}" \
+            --path=/tmp/wp
+          # Plugin Check runs runtime checks, so WordPress must actually boot.
+          # Install a minimal site against the mysql service container.
+          wp core install \
+            --url="http://127.0.0.1" \
+            --title="Plugin Check QA" \
+            --admin_user="admin" \
+            --admin_password="admin" \
+            --admin_email="admin@example.com" \
+            --skip-email \
+            --path=/tmp/wp
+
+      - name: Install Plugin Check (PCP) plugin
+        run: |
+          set -euo pipefail
+          # Must be ACTIVATED for the wp-cli command to register. (Passing
+          # --require=<plugin-check/plugin.php> loads PCP before WordPress
+          # boots and fatal-errors with undefined plugin_dir_path().)
+          wp plugin install plugin-check --activate --path=/tmp/wp
+
+      - name: Install the built plugin
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wp/wp-content/plugins
+          unzip -q -o "${RUNNER_TEMP}"/dist/nvoos-design-system-*.zip -d /tmp/wp/wp-content/plugins/
+          test -f /tmp/wp/wp-content/plugins/nvoos-design-system/nvoos-design-system.php
+          ls /tmp/wp/wp-content/plugins/
+
+      - name: Run wp plugin-check (errors gate the build)
+        id: pcp
+        run: |
+          set -euo pipefail
+          cd /tmp/wp
+          PCP_EXIT=0
+          wp plugin check nvoos-design-system \
+            --path=/tmp/wp \
+            --format=json \
+            > /tmp/pcp-report.json 2>/tmp/pcp-stderr.log || PCP_EXIT=$?
+          echo "pcp_exit=${PCP_EXIT}" >> "$GITHUB_OUTPUT"
+
+          echo "::group::PCP raw stderr"
+          cat /tmp/pcp-stderr.log || true
+          echo "::endgroup::"
+
+          echo "::group::PCP raw report"
+          cat /tmp/pcp-report.json || true
+          echo "::endgroup::"
+
+          # The report is a chunked stream (one FILE: header + JSON array per
+          # file with findings) and is not a single JSON document — slurp it.
+          # With zero findings PCP prints the plain "Success: Checks complete."
+          # line, so a jq failure means "no records", not a bad report. The
+          # field order inside a record is not stable, so never grep it.
+          ERRORS=$(jq -s '[.[][] | select(.type=="ERROR")] | length' /tmp/pcp-report.json 2>/dev/null || echo 0)
+          WARNINGS=$(jq -s '[.[][] | select(.type=="WARNING")] | length' /tmp/pcp-report.json 2>/dev/null || echo 0)
+          RECORDS=$(jq -s '[.[][] | select(.type=="ERROR" or .type=="WARNING")] | length' /tmp/pcp-report.json 2>/dev/null || echo 0)
+          echo "Plugin Check ERRORS=${ERRORS}, WARNINGS=${WARNINGS}"
+          {
+            echo "## WordPress.org Plugin Check (design-system)"
+            echo ""
+            echo "- **Errors:** ${ERRORS}"
+            echo "- **Warnings:** ${WARNINGS}"
+            echo ""
+            echo "Full report uploaded as artifact \`pcp-report-design-system\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "${ERRORS}" -gt 0 ]; then
+            echo "::error::Plugin Check reported ${ERRORS} error(s) — design-system is blocked."
+            exit 1
+          fi
+          # A non-zero exit with no parseable records is a runtime failure
+          # (DB, WP-CLI, PCP install), not a clean scan.
+          if [ "${PCP_EXIT}" -ne 0 ] && [ "${RECORDS}" -eq 0 ]; then
+            echo "::error::Plugin Check exited ${PCP_EXIT} without producing a findings report."
+            exit 1
+          fi
+
+      - name: Upload Plugin Check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pcp-report-design-system
+          path: |
+            /tmp/pcp-report.json
+            /tmp/pcp-stderr.log
+          if-no-files-found: warn
+          retention-days: 30

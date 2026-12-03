@@ -1162,6 +1162,7 @@ final class ToolCapabilityFlagCatalogue
         'password_strength_analyzer' => array('cacheable', 'consumes-tokens', 'model-dependent', 'read', 'requires-capability'),
         'payhere_get_payment' => array('external-api', 'pii-data', 'pro', 'rate-limited', 'read-only', 'requires-capability', 'requires-credentials'),
         'pension_analyzer' => array('computation', 'pro'),
+        'place_providers' => array('database-read', 'database-write', 'external-api', 'pro', 'requires-capability'),
         'plan_schedules_from_workflow' => array('async-capable', 'bulk', 'requires-capability', 'state-changing', 'write'),
         'plan_sprint' => array('database-write', 'pro', 'state-changing'),
         'portfolio_transaction_log' => array('computation', 'database-read', 'database-write', 'pro'),

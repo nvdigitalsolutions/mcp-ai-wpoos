@@ -265,7 +265,7 @@ class WP_MCP_AI_Tool_Import_Places implements WP_MCP_AI_Tool_Interface, WP_MCP_A
 		$service_place_types  = isset( $arguments['service_place_types'] ) ? (array) $arguments['service_place_types'] : array( 'experience' );
 		$service_defaults     = isset( $arguments['service_defaults'] ) ? (array) $arguments['service_defaults'] : array();
 
-		// Default parent.
+		// Parent place (0 = none).
 		$default_parent = isset( $arguments['parent_place_id'] ) ? absint( $arguments['parent_place_id'] ) : 0;
 
 		$results = array(
@@ -505,10 +505,11 @@ class WP_MCP_AI_Tool_Import_Places implements WP_MCP_AI_Tool_Interface, WP_MCP_A
 			// Write to temp file for the service.
 			$temp_file = wp_tempnam( 'places-import-' );
 			if ( $temp_file ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Temp file handed to the CSV importer.
 				file_put_contents( $temp_file, $csv_string );
 				$importer = new WP_MCP_AI_Contact_Importer_Service();
 				$result   = $importer->parse_csv( $temp_file, array( 'columns' => true ) );
-				@unlink( $temp_file );
+				wp_delete_file( $temp_file );
 				if ( ! is_wp_error( $result ) ) {
 					return $result;
 				}
@@ -519,17 +520,23 @@ class WP_MCP_AI_Tool_Import_Places implements WP_MCP_AI_Tool_Interface, WP_MCP_A
 		// PHP fallback.
 		$data    = array();
 		$headers = array();
-		$handle  = fopen( 'php://temp', 'r+' );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- php://temp stream, not a filesystem write.
+		$handle = fopen( 'php://temp', 'r+' );
 
 		if ( ! $handle ) {
 			return new WP_Error( 'wp_mcp_ai_csv_error', __( 'Failed to open temporary file for CSV parsing.', 'mcp-ai-wpoos-pro' ) );
 		}
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- php://temp stream, not a filesystem write.
 		fwrite( $handle, $csv_string );
 		rewind( $handle );
 
 		$row_index = 0;
-		while ( ( $row = fgetcsv( $handle ) ) !== false ) {
+		while ( true ) {
+			$row = fgetcsv( $handle );
+			if ( false === $row ) {
+				break;
+			}
 			if ( 0 === $row_index ) {
 				$headers = $row;
 				++$row_index;
@@ -558,6 +565,7 @@ class WP_MCP_AI_Tool_Import_Places implements WP_MCP_AI_Tool_Interface, WP_MCP_A
 			++$row_index;
 		}
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing the php://temp stream.
 		fclose( $handle );
 
 		return $data;

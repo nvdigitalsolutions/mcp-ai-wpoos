@@ -506,7 +506,7 @@ class NV_oOS_Design_System_Email_Admin {
 	 */
 	public function handle_apply() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-		$slug = isset( $_POST['template_slug'] ) ? sanitize_title( wp_unslash( $_POST['template_slug'] ) ) : '';
+		$slug = isset( $_POST['template_slug'] ) && is_scalar( $_POST['template_slug'] ) ? sanitize_title( wp_unslash( (string) $_POST['template_slug'] ) ) : '';
 
 		$result = NV_oOS_Design_System_Email_Template_Registry::set_active( $slug );
 
@@ -525,7 +525,7 @@ class NV_oOS_Design_System_Email_Admin {
 	 */
 	public function handle_settings() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-		$slug = isset( $_POST['template_slug'] ) ? sanitize_title( wp_unslash( $_POST['template_slug'] ) ) : '';
+		$slug = isset( $_POST['template_slug'] ) && is_scalar( $_POST['template_slug'] ) ? sanitize_title( wp_unslash( (string) $_POST['template_slug'] ) ) : '';
 
 		$post = NV_oOS_Design_System_Email_Template_CPT::get_by_slug( $slug );
 		if ( ! $post instanceof WP_Post ) {
@@ -536,13 +536,13 @@ class NV_oOS_Design_System_Email_Admin {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
 		$settings = array(
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-			'logo_url'     => isset( $_POST['logo_url'] ) ? esc_url_raw( wp_unslash( $_POST['logo_url'] ) ) : '',
+			'logo_url'     => isset( $_POST['logo_url'] ) && is_scalar( $_POST['logo_url'] ) ? esc_url_raw( wp_unslash( (string) $_POST['logo_url'] ) ) : '',
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-			'sub_brand'    => isset( $_POST['sub_brand'] ) ? sanitize_text_field( wp_unslash( $_POST['sub_brand'] ) ) : '',
+			'sub_brand'    => isset( $_POST['sub_brand'] ) && is_scalar( $_POST['sub_brand'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['sub_brand'] ) ) : '',
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-			'confidential' => isset( $_POST['confidential'] ) ? sanitize_text_field( wp_unslash( $_POST['confidential'] ) ) : '',
+			'confidential' => isset( $_POST['confidential'] ) && is_scalar( $_POST['confidential'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['confidential'] ) ) : '',
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-			'admin_email'  => isset( $_POST['admin_email'] ) ? sanitize_email( wp_unslash( $_POST['admin_email'] ) ) : '',
+			'admin_email'  => isset( $_POST['admin_email'] ) && is_scalar( $_POST['admin_email'] ) ? sanitize_email( wp_unslash( (string) $_POST['admin_email'] ) ) : '',
 		);
 
 		update_post_meta( $post->ID, NV_oOS_Design_System_Email_Template_CPT::META_SETTINGS, $settings );
@@ -557,7 +557,7 @@ class NV_oOS_Design_System_Email_Admin {
 	 */
 	public function handle_test_send() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-		$to = isset( $_POST['to'] ) ? sanitize_email( wp_unslash( $_POST['to'] ) ) : '';
+		$to = isset( $_POST['to'] ) && is_scalar( $_POST['to'] ) ? sanitize_email( wp_unslash( (string) $_POST['to'] ) ) : '';
 
 		if ( empty( $to ) ) {
 			add_settings_error( 'nvoos_nds_email', 'test_send_failed', __( 'A valid recipient address is required.', 'nvoos-design-system' ), 'error' );
@@ -587,7 +587,7 @@ class NV_oOS_Design_System_Email_Admin {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
 		$prompt = isset( $_POST['prompt'] ) ? sanitize_textarea_field( wp_unslash( $_POST['prompt'] ) ) : '';
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-		$base_template = isset( $_POST['base_template'] ) ? sanitize_title( wp_unslash( $_POST['base_template'] ) ) : '';
+		$base_template = isset( $_POST['base_template'] ) && is_scalar( $_POST['base_template'] ) ? sanitize_title( wp_unslash( (string) $_POST['base_template'] ) ) : '';
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
 		$subject_hint = isset( $_POST['subject_hint'] ) ? sanitize_text_field( wp_unslash( $_POST['subject_hint'] ) ) : '';
 
@@ -618,7 +618,7 @@ class NV_oOS_Design_System_Email_Admin {
 	 */
 	public function handle_delete() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-		$post_id = isset( $_POST['template_id'] ) ? absint( wp_unslash( $_POST['template_id'] ) ) : 0;
+		$post_id = isset( $_POST['template_id'] ) && is_scalar( $_POST['template_id'] ) ? absint( wp_unslash( (string) $_POST['template_id'] ) ) : 0;
 
 		if ( ! $post_id ) {
 			return;
@@ -645,20 +645,31 @@ class NV_oOS_Design_System_Email_Admin {
 	 * @return void
 	 */
 	public function handle_import() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce is verified in the admin-post dispatcher; JSON is decoded and validated below and sanitising would corrupt the payload.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce is verified in the admin-post dispatcher. The raw JSON string is bounded and decoded here, then every field is type-checked and sanitised before storage.
 		$json = isset( $_POST['json'] ) ? wp_unslash( $_POST['json'] ) : '';
 
-		$payload = json_decode( $json, true );
-
-		if ( ! is_array( $payload ) || empty( $payload['html'] ) || empty( $payload['title'] ) ) {
+		if ( ! is_string( $json ) || strlen( $json ) > 2 * NV_oOS_Design_System_Email_Sanitizer::MAX_BYTES ) {
 			add_settings_error( 'nvoos_nds_email', 'import_failed', __( 'Invalid template JSON.', 'nvoos-design-system' ), 'error' );
 			return;
 		}
 
-		$slug     = ! empty( $payload['slug'] ) ? sanitize_title( $payload['slug'] ) : 'imported-' . strtolower( sanitize_title( wp_generate_uuid4() ) );
+		$payload = json_decode( $json, true );
+
+		if ( JSON_ERROR_NONE !== json_last_error()
+			|| ! is_array( $payload )
+			|| empty( $payload['title'] )
+			|| ! is_string( $payload['title'] )
+			|| empty( $payload['html'] )
+			|| ! is_string( $payload['html'] )
+		) {
+			add_settings_error( 'nvoos_nds_email', 'import_failed', __( 'Invalid template JSON.', 'nvoos-design-system' ), 'error' );
+			return;
+		}
+
+		$slug     = ! empty( $payload['slug'] ) && is_string( $payload['slug'] ) ? sanitize_title( $payload['slug'] ) : 'imported-' . strtolower( sanitize_title( wp_generate_uuid4() ) );
 		$title    = sanitize_text_field( $payload['title'] );
-		$html     = $payload['html'];
-		$scope    = ! empty( $payload['scope'] ) && 'body' === $payload['scope'] ? 'body' : 'full';
+		$html     = NV_oOS_Design_System_Email_Sanitizer::sanitize( $payload['html'] );
+		$scope    = ! empty( $payload['scope'] ) && is_string( $payload['scope'] ) && 'body' === $payload['scope'] ? 'body' : 'full';
 		$settings = ! empty( $payload['settings'] ) && is_array( $payload['settings'] ) ? $payload['settings'] : array();
 
 		$result = NV_oOS_Design_System_Email_Template_CPT::upsert( $slug, $title, $html, 'custom', $scope, $settings, 'draft' );
@@ -721,9 +732,9 @@ class NV_oOS_Design_System_Email_Admin {
 	 */
 	public function handle_paper_import() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-		$collection = isset( $_POST['collection'] ) ? sanitize_key( wp_unslash( $_POST['collection'] ) ) : 'email-templates';
+		$collection = isset( $_POST['collection'] ) && is_scalar( $_POST['collection'] ) ? sanitize_key( wp_unslash( (string) $_POST['collection'] ) ) : 'email-templates';
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-		$record_id = isset( $_POST['record_id'] ) ? sanitize_key( wp_unslash( $_POST['record_id'] ) ) : '';
+		$record_id = isset( $_POST['record_id'] ) && is_scalar( $_POST['record_id'] ) ? sanitize_key( wp_unslash( (string) $_POST['record_id'] ) ) : '';
 
 		$result = NV_oOS_Design_System_Email_Paper_Store::import_record( $collection, $record_id );
 
@@ -742,7 +753,7 @@ class NV_oOS_Design_System_Email_Admin {
 	 */
 	public function handle_wrap_mode() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the admin-post dispatcher.
-		$mode = isset( $_POST['wrap_mode'] ) ? sanitize_key( wp_unslash( $_POST['wrap_mode'] ) ) : 'off';
+		$mode = isset( $_POST['wrap_mode'] ) && is_scalar( $_POST['wrap_mode'] ) ? sanitize_key( wp_unslash( (string) $_POST['wrap_mode'] ) ) : 'off';
 		if ( ! in_array( $mode, array( 'off', 'text_only', 'fragments', 'all' ), true ) ) {
 			$mode = 'off';
 		}

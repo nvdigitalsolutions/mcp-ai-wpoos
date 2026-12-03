@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-wporg-submission
-description: "WordPress.org submission readiness for NV oOS standalone plugins (docs-hub, content-graph, design-system, forge-bridge): the 18 guidelines, the Plugin Check (PCP) gate and finding triage, a ten-class bug sweep (KSES content loss, redirected notices, untrusted-JSON coercion), reviewer replies, readme.txt + listing assets, packaging tri-sync and checkout disclosures. Use when preparing a submission, fixing plugin-check, triaging PCP findings, or auditing a plugin that misbehaves after activation."
+description: "WordPress.org submission readiness for NV oOS standalone plugins: the 18 guidelines, Plugin Check (PCP) CI/Docker gate, finding triage, recurring runtime-bug sweep, reviewer replies, readme/listing assets, packaging tri-sync and checkout disclosures. Use when preparing a submission, fixing plugin-check, triaging PCP findings, or auditing a plugin that works on activation but misbehaves later."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
@@ -49,7 +49,7 @@ plugin should ship to wp.org" and "the reviewer approves it".
 
 ## Recurring bug classes — run this sweep before EVERY submission
 
-Ten defect classes have shipped in this repo while passing **Plugin Check,
+Thirteen defect classes have shipped in this repo while passing **Plugin Check,
 PHPCS, `php -l` and a green unit suite**. They only appear in a real
 WordPress request, so they must be hunted deliberately. Full write-ups,
 detection commands, fixes and regression-test recipes live in
@@ -67,6 +67,9 @@ detection commands, fixes and regression-test recipes live in
 | 8 | **Enqueue compliance** | raw `<style>`, inline `onsubmit=` | register handle + `wp_add_inline_style`; `data-*` + enqueued JS |
 | 9 | **Mutating feature default-on** | activation silently rewrites user email/content | ship off, require an explicit choice |
 | 10 | **Destructive QA ops** | `wp plugin uninstall` against a bind mount deletes the host tree | uninstall against a **copy**, never the mount |
+| 11 | **`remove_action` without a fallback** | a feature toggle removes a third-party handler at bind time; the replacement early-returns when disabled/vetoed, so output disappears | only swap when the feature is on **and** delegate to the stored original callable per invocation |
+| 12 | **PHP 8 type coercion on request arrays** | `?slug[]=x` makes `sanitize_title()`/`sanitize_key()`/`esc_url_raw()`/`sanitize_email()`/`absint()` throw a `TypeError` (`sanitize_text_field()` silently returns `''`) | `is_scalar()`/`is_string()` guard before every sanitizer, then cast |
+| 13 | **Entity-encoded script URLs** | `java&#115;cript:`, `javascript&colon;`, `java&#x09;script:` pass a raw scheme regex; also `xlink:href`, `srcset`, `/onerror=`, `"x"onclick=` | decode entities repeatedly + strip `[\x00-\x20\x7f]`, then prefix-check the scheme |
 
 Fast triage of the code-level ones:
 
@@ -77,13 +80,17 @@ grep -rn "wp_safe_redirect" includes/ --include="*.php"                    # 2
 grep -rn "0 + \|(float) \|(int) " includes/ --include="*.php"            # 3
 grep -rn "on\(submit\|click\|change\)=" includes/ --include="*.php"      # 8
 grep -rn "<style\|<script" includes/ --include="*.php"                    # 8
-grep -rn "json_decode" includes/ --include="*.php"                        # 3
+grep -rn "json_decode" includes/ --include="*.php"                        # 3, 12, 13
+grep -rn "remove_action" includes/ --include="*.php"                      # 11
+grep -rn "esc_url_raw\|sanitize_title\|sanitize_key\|sanitize_email\|absint" includes/ --include="*.php"   # 12
+grep -rn "kses_remove_filters" includes/ --include="*.php"                # 1, 13
 ```
 
-**Two of these are invisible to PCP *and* to a green suite** (1 and 2), and
-they are the two that broke a shipped feature. If a plugin stores HTML in a
-post type or shows success/error messages after `admin-post.php`, write the
-Docker test for those two **before** the first review upload — not after.
+**Four of these are invisible to PCP *and* to a green suite** (1, 2, 11 and
+13), and they are the ones that broke shipped features. If a plugin stores
+HTML in a post type, shows success/error messages after `admin-post.php`,
+swaps another plugin's hooks, or validates URL-bearing HTML, write the Docker
+tests for those **before** the first review upload — not after.
 
 ## The 18 official wp.org guidelines (with repo mapping)
 
@@ -359,385 +366,13 @@ submission track, NOT something to allowlist. The docs-hub ZIP is clean
 | `WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound` | Warning | Hook names must derive from the plugin prefix/slug (`nvoos_nds_*`), not a short abbreviation (`nds_*`). Rename before the first wp.org release |
 | `PluginCheck.CodeAnalysis.AIProvider.DirectIntegration` | Advisory | **Cleanest fix: remove the direct provider path entirely** — generate via `wp_ai_client_prompt()` (WP 7.0+) and expose a `*_generation_provider` filter for sites that need another provider. No provider SDK, no API-key option, no hardcoded host ⇒ the finding disappears (nvoos-design-system 1.0.0, 2026-11-28). Keeping direct calls as a "documented fallback" leaves advisory rows that a reviewer will ask about |
 
-### Second plugin: nvoos-design-system — 1.0.0 pass (2026-11-28)
+### Per-plugin case studies
 
-The addon reached 1.0.0 and cleared PCP with **0 blocking errors**. The pass confirmed the standalone-integration contract and surfaced readme/packaging checks that docs-hub never hit:
-
-- **Readme errors:** `mismatched_plugin_name` (readme title vs header), `plugin_header_tested_up_to_not_allowed` (remove `Tested up to` from the header), `upgrade_notice_limit` (>300 chars), `DiscouragedFunctions.load_plugin_textdomainFound` (drop the manual loader).
-- **Hidden file:** `languages/.gitkeep` triggered `hidden_files`. Fix in all three places: `.distignore`, `.gitattributes export-ignore`, staging tar exclude.
-- **Hook prefixes:** all `nds_*` filters were renamed to `nvoos_nds_*`, clearing 10 `NonPrefixedHooknameFound` warnings. Do this before 1.0, not after listeners exist; record it in the Upgrade Notice.
-- **AI provider:** the first pass kept a disclosed OpenAI/Gemini fallback and accepted 2 advisory rows. The final pass deleted it (below) — the lesson is not to ship the fallback: it adds an API-key surface and a reviewer question for no user benefit once `wp_ai_client_prompt()` exists.
-- **Standalone seam:** `nvoos_nds_email_generation_provider` (callable returning HTML) is the only integration seam — no key option, no `Requires Plugins` header, no admin nag.
-- **Validation (final):** 163 PHPUnit tests / 481 assertions across 16 files, PHPCS 0 errors and 12 warnings, PHP 8.1–8.4 clean, PCP 0 errors and 0 warnings, POT 390 msgids, 6 screenshots captured.
-- **Gate script:** `bin/run-design-system-plugin-check.sh` — same pattern as docs-hub for a no-build PHP addon (stages `.distignore` excludes, runs PCP in a one-off `wordpress:cli-php8.2` container, gates on ERROR minus the allowlist).
-
-#### 1.0.0 final pass — reviewer-report follow-up (2026-11-28, later the same day)
-
-A reviewer-style report (enqueue, sanitisation, escaping, prefixes, direct AI provider) was worked through to **0 PCP findings at all** (not just 0 errors). What actually closed each class:
-
-- **`wp_enqueue` compliance:** delete hand-rolled `<style id=…>` printers. Integrations used `wp_head` + `echo '<style>'`; they now hook `wp_enqueue_scripts` and call `wp_add_inline_style()` on a registered handle. The token CSS handle is `wp_register_style( 'nvoos-nds-tokens', false )` + inline. Also replace inline event handlers (`onsubmit="return confirm(…)"`) with a `data-*-confirm` attribute read by the already-enqueued admin JS — inline handlers are not flagged by PCP but a human reviewer will raise them.
-- **`AIProvider.DirectIntegration`:** the direct OpenAI/Gemini path, the `ai_provider` selector and the `*_ai_api_key` filter were **deleted**, not documented. `call_provider()` → filter → AI Client → actionable `WP_Error`. PCP then reported no AI rows.
-- **Output escaping:** the email-template preview must not `echo $preview`. Render it in `<iframe sandbox="" srcdoc="…esc_attr( $preview )…">`. The empty sandbox blocks scripts/forms/top-level navigation while keeping email CSS/VML fidelity, so a non-destructive HTML validator (below) is safe.
-- **Input sanitisation:** `json_decode()` is not sanitisation. Every imported `$extensions`/`$aliasOf`/`$deprecated` value goes through a depth-bounded (≤3), key-capped (≤64), scalar-only `sanitize_meta()` with a 500-char cap before storage.
-- **Prefixed storage:** a private CPT must be renamed before 1.0 (`nds_email_template` → `nvoos_nds_email`, meta `_nds_template_*` → `_nvoos_nds_template_*`) **with a one-shot migration** (`set_post_type()` + meta rename behind an option guard) so no reviewer-install ever orphans templates. Hook renames must land in the same release.
-
-**Two bugs that PCP, phpcs, `php -l` and PHPUnit all missed — only live Docker QA found them:**
-
-1. **KSES silently strips email markup on save.** `wp_insert_post()` runs `content_save_pre` → `wp_filter_post_kses` whenever the current user lacks `unfiltered_html` — i.e. every front-end request (where an `init`-hooked seeder runs), cron, and WP-CLI. Stored templates lost `<!DOCTYPE>`, `<html>`, `<style>` and VML, so the audited 94/100 built-ins rendered as broken fragments (82/100, gates failing). Fix: validate the HTML with the plugin's own active-content validator first, then `kses_remove_filters()` → single insert/update → `kses_init_filters()`. Cover it with a test that runs `upsert()` as user 0 and asserts `<style>` survives.
-2. **`add_settings_error()` notices die on `admin-post.php` redirects.** Core's `settings_errors()` only merges the `settings_errors` transient when the URL carries `settings-updated` (see `get_settings_errors()` in `wp-admin/includes/template.php`), so every activate/save/import/delete message vanished. Fix: store notices in a user-scoped transient (`nvoos_nds_admin_notices_{user_id}`) and render them with `wp_admin_notice()` on the next load.
-
-**Docker QA recipe (standalone, no companion plugins):** scratch DB + `wordpress:php8.2-apache` + named volume, bind-mount the addon into `wp-content/plugins`. Every `wordpress:cli-php8.2` call needs the DB env vars **and the plugin bind mount**. Drive `wp eval-file` scripts for token/CSS/DTCG/brand/email assertions, then Playwright for the admin flows (preset apply, DTCG export/import, hostile-template rejection, activate/delete with the JS confirm, preview iframe). Multisite: `wp core multisite-install`, `wp site create`, `wp plugin activate --network`, assert per-site seeding + per-site options + no `sitemeta` writes.
-
-> **DANGER — never `wp plugin uninstall` a bind-mounted plugin.** WordPress deletes `wp-content/plugins/<slug>` recursively; with a bind mount that is the **host source tree**. It removed this addon's working directory mid-session. Uninstall-test against a *copy* (e.g. `cp -r` into the volume), or run the uninstall assertions from a `wp eval-file` that calls the cleanup directly.
-
-- **Final validation:** 158 PHPUnit tests / 16 files, PHPCS 0 errors, PHP 8.1–8.4 clean, PCP 0 errors **and 0 warnings**, POT 390 entries, 6 screenshots + regenerable icons/banners (`bin/generate-wporg-assets.py`), reproducible ZIP (`bin/build-zip.py`, forward-slash entries, `.distignore`-aware).
-
-### Third standalone plugin: nvoos-content-graph (live + re-submission loop)
-
-Content Graph is LIVE on the directory (first approved as 1.0.3; 1.0.7
-signoff uploaded; 1.0.8 released; 1.0.9 pre-upload pass PR #6959; 1.0.10
-released — the excluded-sources prune fix, PR #6973: `pruneExcludedSources()`
-+ chunked `pruneNodesByTypes()`, changelog + readme entries in-window;
-operational note — run Rebuild Graph once after deploying 1.0.10 so
-already-indexed excluded CCTs/CPTs get pruned; 1.0.11 released — the
-visual-config route + bearer auth wave (#6998) and the memory-graph bridge
-seams, upload prepared 2026-10-11; **1.0.12 pre-upload pass PR #7198
-(2026-10-24)** — folds the post-1.0.11 shipped changes (memory-graph bridge
-seams #7145: `Bridge::register()` self-declares the base plugin's provenance
-+ RRF graph bridges; guest-token read-route fix #7155: validation mirrors
-the base chat-transcript layer via `WP_MCP_AI_Shortcode::validate_guest_token()`)
-with the full version sweep (header + constant, readme Stable tag + changelog,
-POT regenerated, blueprints/demo.json, SVN examples, commerce notes) and a
-full re-verification + PCP section in `WPORG-REVIEW-18POINT-SIGNOFF.md`;
-ZIP built at `build/nvoos-content-graph-v1.0.12.zip` — 508 KB, 152 files). It
-carries its own review-artifact convention next to the docs-hub one:
-
-- `plugins/nvoos-content-graph/WPORG-REVIEW-{FINDINGS,REPLY,18POINT-SIGNOFF,DETAILED-REPORT,COMMERCE-NOTES}.md`
-  — excluded from the ZIP via `.distignore` (`WPORG-REVIEW-*.md`); the
-  signoff holds per-version re-verification sections (1.0.7 pass + 1.0.9
-  pre-upload pass) — append one per re-submission.
-- **Commerce surface discipline:** every new remote link/flow in the
-  purchase modal needs a matching `== External services ==` disclosure in
-  the same PR. The 1.0.9 free base-version download link (browser-side
-  GitHub link, no data sent) is the latest example; keep
-  `WPORG-REVIEW-COMMERCE-NOTES.md` current for the review team.
-- **Reviewer categories recur across plugins — sweep siblings:** the 0.4.7
-  "cron scheduled before init" category also existed in content-graph
-  (boot-path `syncRebuildSchedule()` on `plugins_loaded`, only when no
-  rebuild event existed — the WC translated-interval notice on WP 6.7+).
-  Fixed in 1.0.9 by hooking `init`; the activation-hook scheduling was
-  already safe (post-init). The 0.4.6 "Tested up to in the PHP header"
-  sweep also applies (content-graph header is clean — readme-only).
-- **Tri-sync: fix ALL THREE legs.** #6662 fixed the workflow rsync list,
-  but `bin/build-nvoos-content-graph.sh` still lacked `blueprints/` until
-  the 1.0.9 pass — when one leg drifts, diff all three before closing.
-- **PCP profile (1.0.9, WP latest):** 0 ERRORs, ~161 WARNINGs — all known
-  non-blocking categories (DirectDB on constant-derived table names,
-  dynamic-hook indirection from prefixed constants, slow meta-query pattern
-  on the graph tables). No allowlist required; a new category = stop and
-  triage.
-- **POT regeneration gotchas:** `wp i18n make-pot` via a one-off
-  `wordpress:cli` container with the plugin dir mounted (no DB needed).
-  Do NOT put the version in `--package-name` — wp-cli appends the
-  plugin-header version itself, so "Name 1.0.9" produces
-  "Project-Id-Version: Name 1.0.9 1.0.9". **Name the directory you pass after
-  the slug too** — `make-pot /tmp/plugin …` derives
-  `Report-Msgid-Bugs-To: …/support/plugin/plugin`; copy the tree to
-  `/tmp/<slug>` (or pass the real plugin dir) so the header stays
-  `…/support/plugin/<slug>`. Verify with a msgid set-diff:
-  `comm -23 <(git show HEAD:<pot> | grep '^msgid "' | sort) <(grep '^msgid "' <pot> | sort)`
-  must be empty (1.0.9: +3 msgids, 0 lost).
-- **A POT can be stale in CONTENT, not just in version.** 0.3.1 bumped the
-  `Project-Id-Version` but four strings from a feature that merged after the
-  version-prep commit (`#7535`, managed-tier revalidate settings) were never
-  added — the ZIP would have shipped untranslatable UI. Never treat the
-  version line as proof: diff the msgid sets on EVERY release, and read the
-  added msgids to confirm they match the features in the changelog.
-- **1.0.12 released (2026-10-24):** memory-graph bridge seams (#7145:
-  `Bridge::register()` declares the base plugin's provenance + RRF graph
-  bridges) and the guest-token read-route fix (#7155 — the old check called
-  the nonexistent `wp_mcp_ai_validate_guest_token()`; the new one mirrors
-  the base chat-transcript layer via `WP_MCP_AI_Shortcode::
-  validate_guest_token()`). Validation: PHPUnit Unit 164/743 + Integration
-  29/80 green on WP 6.9 AND 7.1; PCP exit 0, 0 ERRORs, 171 WARNINGs
-  (unchanged profile); POT regen 0 lost / 0 new msgids.
-- **Local PCP for content-graph:** no `bin/` runner exists — build the ZIP
-  with `bin/build-nvoos-content-graph.sh` (WSL-rerun path on Windows; runs
-  `composer install --no-dev`), extract it with Python `zipfile` using a
-  WINDOWS path (`F:/...` — msys `/f/...` resolves to `F:\f\...`), then
-  reuse the docs-hub heredoc runner with
-  `cp -r /plugin-src/nvoos-content-graph` and the grep gate WITHOUT the
-  OffloadedContent allowlist (content-graph needs none).
-- **Build-script side effect:** `bin/build-nvoos-content-graph.sh` runs
-  `rm -f build/nvoos-content-graph-v*.zip` — that deletes the TRACKED
-  previous-version ZIP + sha256 (gitignored via `*.zip`, force-added by the
-  `[skip ci]` build commits). Restore them after a local build
-  (`git --no-optional-locks checkout -- build/nvoos-content-graph-v<old>.zip*`)
-  and leave the new ZIP untracked on disk for the upload; ZIPs land in
-  separate "build: add ... [skip ci]" commits, not the prep PR.
-- **phpcs empty-catch:** `Generic.CodeAnalysis.EmptyStatement.DetectedCatch`
-  fires on an empty catch even WITH a comment inside (comments count as
-  empty tokens). The `phpcs:ignore` must sit on the line ABOVE the
-  `} catch (...)` line — the error reports at the `T_CATCH` token.
-
-### forge-bridge — first pre-submission pass (PR #7388, 2026-11-02)
-
-The fourth standalone plugin (`plugins/nvoos-forge-bridge` — Q4 naming:
-`nvoos-astro-bridge` was taken by the velocity storefront addon).
-**Standalone framing:** the signed `repository_dispatch` contract works with
-any CI (GitHub Actions, Netlify, Vercel, custom); the Astro Forge generator
-is the reference consumer, not a requirement. Pass results:
-
-- **PCP: 0 errors / 0 warnings** (no allowlist needed); phpcs 0; `php -l`
-  clean; PHPUnit 30/30 (75 assertions) on WP latest.
-- **Reviewer-proofing applied pre-submission (don't let these regress):**
-  `/preview-tokens/verify` is POST-only (no state-changing GET — pinned by
-  a GET-404 test); the `save_post` handler skips autosaves, revisions, and
-  auto-drafts; `delete_post` + `trashed_post` hooks added (the readme
-  already promised deletions); token minting requires `edit_pages` (matches
-  the documented editors+); tags avoid framework names (`headless, rebuild,
-  webhook, automation, static-site`).
-- **Packaging:** `.distignore` ↔ CI staging tri-sync (incl.
-  `WPORG-REVIEW-*.md`); ZIP built by `bin/build-nvoos-forge-bridge.py`
-  (Python zipfile — forward slashes, top-level folder, shape assertions;
-  the built ZIP is never committed); artwork generated via Gemini +
-  `bin/process-nvoos-forge-bridge-artwork.js`; signoff convention
-  `WPORG-REVIEW-18POINT-SIGNOFF.md` (ZIP-excluded).
-- **Local recipes:** the PCP run reuses the docs-hub isolated variant
-  (small tree, tar-staged on the host); PHPUnit runs in a one-off cli
-  container with the wp-tests-config written into a `/tmp` copy of the
-  plugin (never the bind mount).
-
-### forge-bridge — submission state (2026-11-03)
-
-Readiness PRs merged (#7388 + #7390 standalone framing). The submission ZIP
-is hosted on a GitHub release (no standalone mirror repo yet): tag
-`nvoos-forge-bridge-v0.1.0` → add-form Plugin URL
-`https://github.com/nvdigitalsolutions/mcp-ai-wpoos/releases/download/nvoos-forge-bridge-v0.1.0/nvoos-forge-bridge-v0.1.0.zip`
-(sha256 `491704670abfc781511c9612100ace9b75f0b80a19cf4cd1b3963385f20b21b9`).
-CI evidence: the `plugin-check` job passed on both PRs with
-`Plugin Check ERRORS=0, WARNINGS=0` (runs 41456964217, 41458449391).
-
-Drafted add-form fields:
-
-- **Plugin name:** `NV oOS Forge Bridge` — request slug `nvoos-forge-bridge`
-  (the form derives `nv-oos-forge-bridge` from the name; the slug must match
-  the ZIP folder / text domain — a mismatch is a TextDomainMismatch review
-  category).
-- **Plugin description:** "Signed, debounced rebuild webhook when WordPress
-  content changes: works with GitHub Actions, Netlify, Vercel, or any CI.
-  Mints preview tokens." (under the 150-char limit).
-- **Additional Information:** slug request first; standalone framing (any
-  `repository_dispatch` consumer works, the forge is the reference consumer
-  only); the single server-to-server POST to the GitHub API is sent only
-  after enable + URL + token + secret are saved and nothing is sent to
-  browsers (matches `== External Services ==`); no premium/upsells; validation
-  numbers (PCP 0/0, phpcs 0, PHPUnit 30/30) + source link
-  `github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/alpha-working/plugins/nvoos-forge-bridge`.
-
-**First review came back (2026-11-05, review P0TDX399590HGN):** one finding
-— `Rebuild_Webhook::send()` declared `: array` but `wp_remote_post()`
-returns `array|WP_Error`, so a failed delivery raised an uncaught `TypeError`
-at shutdown. The gate stack shipped it green (PCP 0/0, phpcs 0, 30/30 tests)
-because none of the gates does type inference and the test suite's
-`pre_http_request` interceptor only ever returned success — the failure
-branch was untested (see the triage row + sweep item 8 above). **Fixed in
-0.2.0 (2026-11-06):** return type removed (PHP 7.4 = no union types),
-regression test `test_failed_request_returns_wp_error_without_typeerror`,
-POT regenerated (was stale at 0.1.0 — the 0.2.0 forms-bridge strings were
-missing), changelog bullet, signoff section + `WPORG-REVIEW-FINDINGS.md` /
-`WPORG-REVIEW-REPLY.md` in the plugin dir (ZIP-excluded). Validation: PHPUnit
-48/48 (133 assertions), PCP 0/0, phpcs 0, clean-install activation test with
-`WP_DEBUG` on (activation clean, homepage 200, empty debug.log). Upload ZIP
-`build/nvoos-forge-bridge-v0.2.0.zip` (14 files).
-
-**Second review came back (2026-11-10, review
-`R nvoos-forge-bridge/<wp-org-user>/5Nov26/T2 10Nov26/4.4RC1`):** three findings,
-all in the forms bridge, all shipped green by the same gates:
-
-1. **`__return_true` on `/forms/submit` + non-public forms.** The route is
-   correctly public (anonymous submissions), but it resolved a form by ID/title
-   and dispatched without checking that form's visibility — an attacker past
-   the origin gate could submit to a draft/private/password-protected form and
-   trigger its mail/actions. Fix: resolve only `post_status = publish` + empty
-   `post_password` (JFB by ID and by title; the Elementor `_elementor_data`
-   lookup joins `wp_posts` with both conditions) and return the same 404 as a
-   missing form.
-2. **Rate-limit key trusted `X-Forwarded-For`.** Fix: `REMOTE_ADDR` is
-   authoritative; the header is honored only when the direct peer is in the
-   `nvoos_forge_bridge_trusted_proxies` filter (exact IP/CIDR, empty default),
-   then the chain is walked right-to-left and the first untrusted hop wins.
-3. **`wp_send_json()` terminated the REST request.** In a REST request it
-   echoes and calls `die` (it only routes through `wp_die()` when
-   `wp_doing_ajax()`), so the old `wp_die_json_handler` filter never fired.
-   Fix: filter `wp_doing_ajax` true for the dispatch, swap
-   `wp_die_ajax_handler` + `wp_die_json_handler` for a sentinel-throwing
-   callback, buffer the echoed JSON with `ob_start()`, and restore in `finally`
-   (also suppress the now-bogus `_doing_it_wrong` notice for `wp_send_json`).
-
-Why the gates missed them: PCP/PHPCS are pattern matchers (none of the three is
-one), the `--severity=5` PCP run is a narrow claim, the test suite's
-`nvoos_forge_bridge_forms_*_dispatch` seams return arrays and therefore bypass
-`capture_json()`, and the clean-install validation has neither JFB nor
-Elementor installed, so the native dispatch path never ran. **Fixed in 0.3.1:**
-tests for both visibility gates, spoofed XFF (trusted and untrusted), and native
-`wp_send_json_success()` capture (isolated process). Validation: 71/71 tests,
-204 assertions; phpcs 0.
-
-**Same-class audit the review did not list (fixed in 0.3.1):** a submitted
-field could spoof JFB's routing carriers (`_jet_engine_booking_form_id` /
-`_jet_engine_refer`) and re-target the dispatch to another form → strip the
-handler's carriers from the fields and re-assert them last; `maybe_unserialize`
-on the redirect-provider columns → `unserialize(..., ['allowed_classes' =>
-false])`; control characters in redirect sources/targets → reject; uninstall
-now wildcard-deletes the hashed rate-limit transients. CI gained
-`.github/scripts/check-public-write-routes.php` + a reviewed allowlist
-(`public-write-routes.txt`) that scans `includes/`, `addons/pro/includes/`, and
-`plugins/` (fails on an un-reviewed public write route or a stale entry).
-
-**Third pass — 0.3.2 packaging (2026-11-22, PR #8108).** The T2 code fixes
-were correct; the PREPARED package was not. A feature commit merged after the
-0.3.0 version-prep (`#7535`, managed-tier revalidate settings) shipped in
-0.3.1 without a changelog bullet, without an `== External Services ==` row
-for its new outbound POST, and without a POT regen — four UI strings were
-missing from the shipped `.pot`. The review artifacts also quoted a CI script
-path that did not exist (`check-forge-bridge-public-routes.php`; the real
-file is `check-public-write-routes.php`), and `.wordpress-org/README.md`
-runbook examples still said 0.3.1 while the header said 0.3.2.
-
-Fix pattern before every upload: **diff the plugin tree since the LAST
-PREPARED ZIP, not just since the last review** —
-`git diff --stat <last-prep-sha>..HEAD -- plugins/<slug>`. Every feature in
-that window owes (a) a changelog bullet, (b) an External Services row when it
-adds any remote call (the revalidate hop is admin-configured and off by
-default, and still must be disclosed), and (c) a POT refresh. Then gate the
-BUILT ZIP (see "Final artifact gate" below), not the working tree. 0.3.2:
-80/80 tests (229 assertions), PCP 0/0 at full severity, PHPUnit Forge Bridge
-+ Plugin Check + Public Write-Route Gate green on #8108, ZIP 16 files
-`build/nvoos-forge-bridge-v0.3.2.zip`. Listing screenshots 3–4 (Stored
-redirects + revalidate fields) were added in the same PR.
-
-### forge-bridge — approved and live (2026-11-26)
-
-The 0.3.2 submission was **approved 2026-11-24**. The initial directory
-release ships **0.3.4** — 0.3.2 plus two post-review form-dispatch fixes:
-
-- **0.3.3 — Elementor dispatch action.** The in-process ajax emulation sent
-  `$_POST['action'] = 'elementor_pro_forms'` (the nonce action), but
-  `Ajax_Handler::is_form_submitted()` gates on
-  `elementor_pro_forms_send_form`. Every Elementor Pro form answered "the form
-  is invalid" and recorded nothing. `elementor_request()` now builds the
-  payload so the contract cannot drift again.
-- **0.3.3 — JetFormBuilder native `form_fields` map.** PHP nests
-  `form_fields[name]` keys from a real POST; the bridge's flat payload left
-  `$_POST['form_fields']` empty, so JFB saw the submission but not its values.
-  `bracket_fields()` mirrors the native shape.
-- **0.3.4 — typed 400 for a missing Elementor carrier post** —
-  `nvoos_forge_form_post_id_required` instead of the handler's generic
-  rejection.
-
-**Initial-release packaging drift (the pre-upload gate caught it):** the POT
-still said 0.3.2 and was missing the 0.3.4 message; the 0.3.3 changelog entry
-omitted the JFB fix; and
-`test_bracket_fields_rebuild_the_native_form_fields_map` called a **protected**
-helper, so the suite was red (83 tests, 1 error) — fixed with reflection in the
-test, never by widening the shipped API. The SVN runbook examples still said
-0.3.2. This is the third consecutive release where the POT/changelog lagged
-the header (0.2.0, 0.3.2, 0.3.4) — **the POT and changelog are part of the
-version sweep, not optional polish.**
-
-**Upload + gates:** trunk r3827294, `tags/0.3.4` r3827296, assets r3827301.
-PCP at full severity against the exported TAG: 0 errors / 0 warnings. PHPUnit
-83/83 (239 assertions) on WP 7.1.5 / PHP 8.2. Clean install from the directory
-ZIP with `WP_DEBUG` on: 8 routes, `/health` + `/gate` 200, empty `debug.log`.
-The downloads.wordpress.org ZIP is 16/16 files identical to the build. Public
-page: https://wordpress.org/plugins/nvoos-forge-bridge/ (version 0.3.4).
-`svn diff trunk tags/0.3.4` is empty.
-
-**Release-discipline note:** wp.org approval is not version-pinned — the
-approved submission was 0.3.2, but shipping it would have published a
-known-broken Elementor path. Upload the latest fully gated release, and record
-the version delta in the signoff (done: `WPORG-REVIEW-18POINT-SIGNOFF.md`).
-
-### Fourth pass: docs-hub 0.5.2 — NV oOS Complete checkout integration (PR #6963)
-
-Docs Hub added the ported commerce stack (upsell card after the settings
-Save button, `/payments/*` admin-only routes, purchase modal). Pre-submission
-sweep results that extend the earlier passes:
-
-- **Commerce surface discipline now applies to docs-hub too.** The new
-  checkout block in `readme.txt == External Services ==` lists the vendor
-  checkout server (`nvdigitalsolutions.com`, with the data sent: product,
-  site URL, intent id, buyer email/country, consent timestamp),
-  `js.stripe.com` (browser-side, on-demand), and the ZIP-download host.
-  `WPORG-REVIEW-COMMERCE-NOTES.md` at the addon root is excluded from the
-  ZIP by the existing `*.md` distignore rule — the notes pre-answer "why does
-  a free plugin install another plugin" (post-payment only, manual download
-  is primary, off-directory distribution).
-- **The port recipe + test conventions live in
-  `.agents/skills/mcp-ai-wpoos-checkout-integration/SKILL.md`** — use it for
-  the next plugin that wants the flow.
-- **PCP profile (0.5.2):** 0 blocking errors. The 5 `OffloadedContent` rows
-  are in `blueprints/seed-content.php`, which the PCP staging tree includes
-  but the real ZIP excludes — a superset scan, not a regression.
-- **phpcs on the whole addon** reports 22 pre-existing ERRORs in
-  `blueprints/seed-content.php` (heredoc style, dev-only, excluded from the
-  ZIP) and warnings in `link-fixer`/`remote-repo`/`scanner`/`rebuild-job`;
-  every SHIPPED file is clean — scope phpcs to the shipped surface before
-  concluding a submission blocker.
-- **readme changelog headings can be swallowed by edits** — the 0.5.2 edit
-  initially consumed the `= 0.5.1 =` heading and merged its bullets into
-  0.5.2; re-verify the whole `== Changelog ==` structure (and `== Upgrade
-  Notice ==`) after every readme edit.
-- **Listing screenshots grew to five** — screenshot-5 (Save button + upsell
-  card) required updating BOTH `readme.txt == Screenshots ==` and the
-  `.wordpress-org/README.md` asset table (see capture pitfalls below).
-
-### Fifth pass: docs-hub 0.5.3 — rebuild reliability (PRs #6967/#6968)
-
-0.5.3 fixed the index wipe bug (settings saves / plugin updates cleared the
-live cache and relied on the async chunked rebuild — standalone installs with
-`DISABLE_WP_CRON` stalled silently) and passed the full 18-guideline review:
-
-- **No-clear rebuild model** — the pipeline builds into a staging namespace
-  and promotes it atomically; `on_settings_changed()` /
-  `maybe_rebuild_after_version_change()` no longer clear the live cache (they
-  cancel in-flight rebuilds first); update/activation handlers call
-  `enqueue_async()` directly (`clear_and_enqueue()` is a deprecated no-clear
-  wrapper); `maybe_schedule_shutdown_tick()` keeps cron-less installs
-  progressing on each admin visit/save. Readers keep serving the previous
-  index during a rebuild.
-- **PCP profile (0.5.3):** `PCP_EXIT:0`, `BLOCKING_ERRORS:0` — only the 5
-  allowlisted `OffloadedContent` rows (dev-only blueprint seed, excluded from
-  the real ZIP) + the documented `NonPrefixedTraitFound` warning. The
-  `== External Services ==` automatic-rebuild-trigger list still matches the
-  code exactly; no new hosts, notices, remote JS/CSS, translatable strings,
-  or packaging-exclusion changes (tri-sync verified); `WPORG-REVIEW-
-  COMMERCE-NOTES.md` records that 0.5.3 carries no commerce-surface changes.
-- **Version sweep discipline (seven locations)** — plugin header,
-  `NVOOS_DOCS_HUB_VERSION`, readme.txt `Stable tag` + `== Changelog ==` +
-  `== Upgrade Notice ==` entries, POT `Project-Id-Version`, addon
-  `CHANGELOG.md`, `.wordpress-org/README.md` SVN runbook examples — all
-  0.5.3 (the 0.5.2 heading-swallow lesson applies again here).
-- **Release wiring lesson (#6970)** — the tag-push flow that should have
-  built + released 0.5.3 was broken two ways (the `on.push` `tags` + `paths`
-  AND combination never fired, and the dispatch `if` compared a string
-  `'true'` to boolean `true`); 0.5.3 shipped via the dispatch path and the
-  fixed `release-spa-addons.yml` now handles future `docs-hub-vX.Y.Z` tags
-  (build + PCP gate + GitHub release — no publish-back onto the tag).
-- **0.5.3 is LIVE on the wp.org directory** (2026-10-09) — the docs-hub SVN
-  loop now tracks 0.5.3; future passes diff against it.
-
-### Sixth check (2026-10-24): post-0.5.3 changes are dev-only — no bump
-
-The only docs-hub diffs since the `docs-hub-v0.5.3` tag were
-`package.json`/`package-lock.json` (vite + `@vitest/mocker` dev-tooling
-overrides) and `blueprints/demo.json` (Playground demo URL) — both excluded
-from the shipping ZIP. Decision pattern when only dev files changed since
-the tag: `npm run build` in the addon, then `git diff assets/dist` —
-byte-identical output means the next version would ship an identical ZIP,
-so skip the bump and re-upload. The full gate still passes for the record
-(phpcs 0 errors, 139 tests green on 6.9 + 7.1, PCP 0 blocking errors).
+The detailed pass histories — design-system 1.0.0, content-graph,
+forge-bridge and docs-hub 0.5.2/0.5.3 — live in
+[`reference/plugin-passes.md`](reference/plugin-passes.md). Read the matching
+section before starting a pass on that plugin; the distilled rules stay in
+this file.
 
 ## The reviewer reply pass (0.4.3 → 0.4.4, PR #6606)
 
@@ -777,6 +412,15 @@ packaging rule and one WP 6.7+ timing bug:
 |---|---|---|
 | "Please declare 'Tested up to' only in your readme file" — the value is also in the main PHP file's plugin headers | wp.org's readme header list is the ONLY supported place for `Tested up to`; declaring it in the PHP header risks the wrong compatibility version being shown | Remove the `* Tested up to:` line from the main PHP file; keep it in `readme.txt` only. `Requires at least`/`Requires PHP`/`Text Domain`/`Domain Path` ARE valid PHP headers — only `Tested up to` is readme-only. Sweep: the base plugin `mcp-ai-wpoos.php` and several addons also carry the header — fix each before ITS submission |
 | "The plugin has problems when it is activated… early WooCommerce translation-loading notice before init" | `Rebuild_Job::schedule()` ran `wp_schedule_event()` on `plugins_loaded`. `wp_schedule_event()` consults `wp_get_schedules()`, which applies the `cron_schedules` filter — WooCommerce registers a TRANSLATED interval there (`__( 'Once monthly', 'woocommerce' )`), and on WP 6.7+ translations load on `init`, so the call triggers the "translation loading triggered too early" notice on the first dashboard load after activation | Move cron scheduling to `init` (never call `wp_schedule_event()` or translation functions before `init`). Related sweep: (a) add `register_deactivation_hook()` → `unschedule()` clearing the daily cron AND pending pipeline tick events (ghost-event cleanup), (b) on self-deactivation clear the cache but do NOT re-enqueue an async rebuild — the tick callbacks no longer exist once inactive, (c) grep the whole plugin for other pre-`init` scheduling/translation — none remained. Regression tests: schedule/unschedule round-trip + self-vs-related deactivation behavior |
+
+### Design-system 1.0.1 → 1.0.2 reviewer pass
+
+The data-sanitisation, entity-encoded-URL and third-party `remove_action`
+pass is documented in
+[`reference/plugin-passes.md`](reference/plugin-passes.md) ("nvoos-design-system —
+1.0.1 → 1.0.2 reviewer pass"). Its categories are distilled into sweep
+items 12–14 and bug classes 11–13 in
+[`reference/recurring-bug-classes.md`](reference/recurring-bug-classes.md).
 
 ### Related-issue sweep checklist (always run after fixing the flagged items)
 
@@ -868,6 +512,20 @@ all shipped through a green PCP + phpcs + PHPUnit stack.
    restore in `finally`. Unit-test the NATIVE path — a test seam that returns an
    array bypasses the capture code (that is exactly why forge-bridge shipped
    the bug).
+12. **JSON/document imports are not sanitised by `json_decode()`** — bound the
+   payload, check `json_last_error()`, `is_string()`/`is_scalar()` every field
+   before a sanitizer, normalise then validate before a KSES-lifted write, and
+   restore KSES in `finally`. Grep `json_decode|unserialize|kses_remove_filters`.
+   Cover every entry point (admin form, MCP tool, Paper Store/record import).
+13. **Third-party handlers removed by a feature toggle** — grep `remove_action`.
+   Every removal must be conditional on the feature being enabled, and the
+   replacement must delegate to the stored original callable when it decides
+   not to act (global toggle off or per-object veto). Test both branches; a
+   green suite never exercises "feature off" unless you make it.
+14. **URL scheme checks must normalise first** — grep the validator for
+   `javascript|vbscript|data:`. Decode entities repeatedly (`html_entity_decode`
+   with `ENT_HTML5`), strip ASCII control/whitespace, then prefix-check. Cover
+   `srcset` (split on commas) and `xlink:href`; reject `data:image/svg`.
 
 ### Final artifact gate (every upload, not only at first submission)
 
@@ -890,6 +548,16 @@ Run these against the BUILT ZIP / its extracted tree, never the working copy:
    warnings that land in `debug.log` and look like plugin noise. Ignore the
    unrelated `wp_update_plugins()` warning when the container cannot reach
    WordPress.org.
+
+   Also render the plugin's admin screens headlessly as user 1 and assert
+   non-empty output + no `debug.log`:
+
+   ```bash
+   wp eval 'wp_set_current_user(1); $_GET["tab"]="<tab>"; $p=new <Admin_Page>(<registry>); ob_start(); $p->render(); echo strlen(ob_get_clean());'
+   ```
+
+   This catches admin notices and undefined-index warnings without a browser;
+   the design-system pass rendered both tabs this way.
 3. **POT content and version** — msgid set diff plus `Project-Id-Version`
    equal to the header version.
 4. **Version sweep on EVERY increment**, including patch versions created by a
@@ -1054,6 +722,14 @@ or `git archive` (honours `.gitattributes export-ignore`). Delete stray `NUL`
 files (Windows device-name artifacts created by shell redirections) and any
 dotfiles before zipping; verify with `unzip -l archive.zip | grep '\\'`
 (no output = clean) and `unzip -l | grep -E '\.gitkeep|\.DS_Store|NUL'`.
+
+**Never assert `os.sep not in arcname`.** On Linux `os.sep` *is* `/`, so the
+first forward-slash entry fails with `Backslash in archive name:
+<slug>/README.md`. A builder that only ever ran on Windows passes locally and
+fails in the first Linux CI run — design-system 1.0.2 shipped exactly that
+until its new PCP workflow caught it. After `Path.as_posix()`, check a
+**literal** backslash: `if "\\" in arcname:`. Validate the builder in a
+Linux container (`python:3.11-slim`) before trusting a Windows-only run.
 
 A `.gitattributes` `export-ignore` line is the only exclusion `git archive`
 honours — keep it in sync with `.distignore` for `.gitkeep`-style files that

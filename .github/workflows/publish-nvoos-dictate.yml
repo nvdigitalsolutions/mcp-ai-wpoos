@@ -105,6 +105,41 @@ jobs:
           )
           New-Item -ItemType Directory -Force -Path $dirs | Out-Null
 
+      # ort-sys downloads its pinned ONNX Runtime bundle into a per-user cache
+      # (`<cache_dir>/dfbin/<target>/<bundle-hash>/onnxruntime`) that lives
+      # outside `target/`, so it is never part of the rust-cache and every
+      # fresh runner re-downloads from parcel.pyke.io with a hard-coded
+      # 1800 s timeout and no retry. Cache it explicitly; the bundle hash in
+      # the path makes a restored older entry harmless.
+      - name: Cache ONNX Runtime (ort-sys)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/dfbin
+            ~/Library/Caches/dfbin
+            ~/AppData/Local/dfbin
+          key: ort-dfbin-${{ runner.os }}-${{ hashFiles('examples/nvoos-dictate/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ort-dfbin-${{ runner.os }}-
+
+      # A cache miss still downloads once. Warm the Windows target with a
+      # bounded retry so a transient stall cannot fail a release; `gestures`
+      # pulls ort/ort-sys (as do memory and snippet-onnx). The macOS universal
+      # build downloads per-slice bundles, so it relies on the cache instead.
+      - name: Warm the ONNX Runtime bundle (retry transient stalls)
+        if: runner.os == 'Windows'
+        shell: bash
+        working-directory: examples/nvoos-dictate
+        run: |
+          for attempt in 1 2; do
+            if cargo check --manifest-path src-tauri/Cargo.toml --all-targets --no-default-features --features gestures; then
+              exit 0
+            fi
+            echo "::warning::ONNX Runtime warm-up attempt ${attempt} failed; retrying in 30s"
+            sleep 30
+          done
+          exit 1
+
       # Single source of truth, shared with build-nvoos-dictate.yml and the
       # dictation-app skill. A release must never silently build a subset.
       - name: Resolve feature union
