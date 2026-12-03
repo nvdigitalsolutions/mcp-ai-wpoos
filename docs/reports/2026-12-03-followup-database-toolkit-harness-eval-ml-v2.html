@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meeting Follow-Up v2 — Pilot Readiness, Phase 0 Cores, and What Still Blocks the Pilot</title>
-<meta name="description" content="Version 2.1 of the 27 November working-session follow-up: Proposal 177 pilot readiness, the 37-slice tracker, the merged policy/eval/audit/tenant cores, and the eleven partner decisions that now gate the pilot.">
+<meta name="description" content="Version 2.2 of the 27 November working-session follow-up: Proposal 177 pilot readiness, the 37-slice tracker (23 done), the merged policy/eval/audit/tenant cores plus the review queue, rubric v1, and claim-aware gateway policy, and the partner decisions that still gate the pilot.">
 <style>
   :root {
     --bg: #f3f5f7; --surface: #ffffff; --surface-2: #f8fafb;
@@ -124,14 +124,14 @@
 
 <header class="hero">
   <div class="hero-inner">
-    <p class="eyebrow">NV oOS · Meeting follow-up · Version 2.1</p>
+    <p class="eyebrow">NV oOS · Meeting follow-up · Version 2.2</p>
     <h1>From eight gaps to an eight-week pilot — where we are now</h1>
     <p class="lede">Version 1 scored every ask from the 27 November working session and named eight P0 gaps. This revision records what changed: the gaps became Proposal 177, a Week 0 readiness pack, and thirty-seven tracked delivery slices. The site-side policy, audit, and tenant controls are now implemented and merged. The critical path is partner decisions and the gateway/Python surfaces those decisions unblock.</p>
     <div class="hero-meta">
-      <span><strong>Prepared</strong> 3 December 2026 · v2.1</span>
+      <span><strong>Prepared</strong> 3 December 2026 · v2.2</span>
       <span><strong>Meeting</strong> 27 November (recording)</span>
       <span><strong>Audience</strong> Partner engineering + NV oOS engineering</span>
-      <span><strong>Status</strong> 20 of 37 slices done — decisions open</span>
+      <span><strong>Status</strong> 23 of 37 slices done — decisions open</span>
     </div>
     <div class="hero-actions no-print">
       <button class="btn solid" type="button" onclick="window.print()">Print / save as PDF</button>
@@ -184,11 +184,11 @@
         </thead>
         <tbody>
           <tr><td><strong>Plan shape</strong></td><td>30/60/90 evidence plan</td><td>Proposal 177: an 8-week pilot, four critical-path workstreams plus a pilot-adjacent MongoDB tier, 37 slices, testable phase gates.</td></tr>
-          <tr><td><strong>G1 claim policy</strong></td><td>Gap</td><td><span class="chip partial">Partial</span> Loader, evaluator, guard, REST gate, database guard, and the 12-case matrix merged. The claim normaliser and gateway input wait on PD-2.</td></tr>
-          <tr><td><strong>G2 dataset foundry</strong></td><td>Gap</td><td><span class="chip partial">Partial</span> Item contract, compiler, versioner, run pins, WordPress tables, JSONL/LangSmith import, and the provider matrix merged. Review queue (PD-7) and local mode (PD-5) remain.</td></tr>
+          <tr><td><strong>G1 claim policy</strong></td><td>Gap</td><td><span class="chip partial">Partial</span> Loader, evaluator, guard, REST gate, database guard, and the 12-case matrix merged. The claim normaliser waits on PD-2; gateway claim input (P1-6) is merged.</td></tr>
+          <tr><td><strong>G2 dataset foundry</strong></td><td>Gap</td><td><span class="chip partial">Partial</span> Item contract, compiler, versioner, run pins, WordPress tables, JSONL/LangSmith import, review queue, rubric v1, and the provider matrix merged. Local mode (PD-5) remains.</td></tr>
           <tr><td><strong>G8 WordPress audit</strong></td><td>Gap</td><td><span class="chip built">Covered</span> Envelope, HMAC chain, WordPress store, recorder with a per-tenant lock, external HMAC shipping with dead letters, retention, and a verifiable export merged.</td></tr>
           <tr><td><strong>G3, G4, G5</strong></td><td>Gaps</td><td><span class="chip built">Covered</span> Provider matrix and intervals, LangSmith/JSONL import, and the MySQL/MariaDB tenant predicate with schema classification are merged. The live PostgreSQL/MySQL execution parity waits on PD-3.</td></tr>
-          <tr><td><strong>G6, G7</strong></td><td>Gaps</td><td>Still open. The Python client and local eval mode wait on PD-2 and PD-5.</td></tr>
+          <tr><td><strong>G6, G7</strong></td><td>Gaps</td><td>G6 is implemented: the Python client (A4-5) and LangGraph trace example (A4-6) are merged. G7 (local eval mode) waits on PD-5.</td></tr>
           <tr><td><strong>Open questions</strong></td><td>Ten unresolved questions</td><td>PD-1…PD-11 with recommendations, owners, due dates, and blocking slices. None answered yet.</td></tr>
           <tr><td><strong>Demo script</strong></td><td>Eight aspirational demos</td><td>Eight demos with readiness labels: five are demonstrable today at core level; the rest wait on named slices.</td></tr>
           <tr><td><strong>Evidence</strong></td><td>Product READMEs and proposals</td><td>Adds Proposal 177, the Week 0 pack, the tracker, the policy/eval/audit cores, and the dataset schema tests.</td></tr>
@@ -200,7 +200,7 @@
     <div class="callout danger">
       <p><strong>Four dependencies gate the highest-value slices.</strong></p>
       <ol class="tight">
-        <li><strong>PD-2 — identity.</strong> Issuer, JWKS, namespaced claims, and test users. Blocks the claim normaliser (P1-2), gateway claim input (P1-6), and the Python token provider (A4-5).</li>
+        <li><strong>PD-2 — identity.</strong> Issuer, JWKS, namespaced claims, and test users. Blocks the claim normaliser (P1-2) and the live-token proof for gateway claims (P1-6), the Python token provider (A4-5), and the end-to-end demo (A4-7); those three are merged at code level.</li>
         <li><strong>PD-3 — tenant model and column.</strong> The tenant column, composite index, and classification rule. Blocks MySQL enforcement (D3-1…D3-6).</li>
         <li><strong>PD-4 — LangSmith read access.</strong> A workspace-scoped read-only key and one export hash. Blocks the JSONL importer (E2-3).</li>
         <li><strong>PD-5 — local hardware and model.</strong> A hardware manifest and a model revision. Blocks local eval mode (E2-8).</li>
@@ -211,7 +211,7 @@
     <h3>Recommended next step</h3>
     <div class="grid cols-3">
       <div class="card"><span class="chip built">Now</span><h4>Close Week 0</h4><p class="small">One 60-minute decision session, one decoded token, one DDL diff, one export hash, one signed scorecard. Without those, Phase 1 starts on assumptions.</p></div>
-      <div class="card"><span class="chip partial">Next</span><h4>Run Phase 1 wiring</h4><p class="small">P1-2 claim normaliser, P1-5 REST enforcement, P1-7 database scope enforcement, A4-3 WordPress audit adapter, A4-5 Python client.</p></div>
+      <div class="card"><span class="chip partial">Next</span><h4>Run Phase 1 wiring</h4><p class="small">P1-2 claim normaliser, A4-7 end-to-end demo, E2-8 local mode, D3-5 PostgreSQL parity.</p></div>
       <div class="card"><span class="chip deliberate">Then</span><h4>Prove the loop</h4><p class="small">Phase 2 matrix, LangSmith import, and local eval. Phase 3 foundry and MySQL tenant. Phase 4 pilot and go/no-go.</p></div>
     </div>
   </section>
@@ -258,7 +258,7 @@
           </tr>
           <tr>
             <td><strong>Slice-level state is tracked</strong></td>
-            <td>At this snapshot: 20 done, 1 in progress, 10 waiting on a decision, 6 not started. The tracker, not this report, is the authority.</td>
+            <td>At this snapshot: 23 done, 1 in progress, 8 waiting on a decision, 5 not started. The tracker, not this report, is the authority.</td>
             <td><code>docs/project/proposals/177-pilot-readiness/pilot-tracker.csv</code></td>
           </tr>
           <tr>
@@ -492,7 +492,7 @@
       </div>
 
       <div class="callout warn">
-        <p><strong>State at v2.1:</strong> <code>PdoExecutor::assert_tenant_supported()</code> now admits MySQL and MariaDB for <em>structured reads</em>, where the statement grammar compiles the tenant predicate and the read-only role is the second boundary; raw SQL on a tenant scope stays refused. D3-2, D3-3, and D3-4 are merged and green. Do not describe the live two-engine proof as done until D3-5 runs against the customer's MySQL and PostgreSQL with PD-3's real column.</p>
+        <p><strong>State at v2.2:</strong> <code>PdoExecutor::assert_tenant_supported()</code> now admits MySQL and MariaDB for <em>structured reads</em>, where the statement grammar compiles the tenant predicate and the read-only role is the second boundary; raw SQL on a tenant scope stays refused. D3-2, D3-3, and D3-4 are merged and green. Do not describe the live two-engine proof as done until D3-5 runs against the customer's MySQL and PostgreSQL with PD-3's real column.</p>
       </div>
     </section>
 
@@ -569,8 +569,8 @@
             <tr><td><code>DatasetVersion</code> / <code>EvalRunRecord</code></td><td>Immutable manifest value object; every run records the dataset tag and hash it was measured against.</td><td><span class="chip partial">Core merged</span> E2-6</td></tr>
             <tr><td>WordPress dataset schema</td><td>Three tables for datasets, immutable versions, and content-addressed items; versioned <code>dbDelta()</code>; archive-not-delete; activation plus per-request upgrade.</td><td><span class="chip built">Built</span> E2-1</td></tr>
             <tr><td>WordPress dataset repository</td><td>Persists datasets, versions, items, and pinned eval runs against the custom tables; refuses a manifest that does not verify and pins a run to the exact version it measured.</td><td><span class="chip built">Built</span> E2-6 core</td></tr>
-            <tr><td>JSONL importer + PII scrub</td><td>LangSmith/OTel/chat import with provenance, an export hash, and a scrub report.</td><td><span class="chip gap">Not built</span> E2-3 · PD-4</td></tr>
-            <tr><td>Review queue + rubric</td><td>Accept/reject a case and attach a rubric version per item.</td><td><span class="chip gap">Not built</span> E2-5 · PD-7</td></tr>
+            <tr><td>JSONL importer + PII scrub</td><td>LangSmith/OTel/chat import with provenance, an export hash, and a scrub report.</td><td><span class="chip built">Built</span> E2-3 · live export PD-4</td></tr>
+            <tr><td>Review queue + rubric</td><td>Append-only accept/reject events keyed by content hash, with a rubric version on every acceptance; rubric v1 with examples and the agreement protocol.</td><td><span class="chip built">Built</span> E2-5 · rubric v1</td></tr>
             <tr><td>Provider matrix</td><td>Suite × provider × model with pass rate, cost, latency, confidence intervals, and a winner per case.</td><td><span class="chip gap">Not built</span> E2-7</td></tr>
             <tr><td>Local eval mode</td><td>Hardware/model/decode manifest, zero-paid-call generator and judge, three smoke repeats, and variance reporting.</td><td><span class="chip gap">Not built</span> E2-8 · PD-5</td></tr>
           </tbody>
@@ -706,10 +706,10 @@
 
       <h4>What the cores do not do yet</h4>
       <ul class="tight">
-        <li><strong>Host wiring is largely done.</strong> REST route enforcement (P1-5), database-tool scope enforcement (P1-7), and the 12-case negative matrix with per-decision audit (P1-8) are merged and green. Gateway claim input (P1-6) waits on PD-2.</li>
+        <li><strong>Host wiring is largely done.</strong> REST route enforcement (P1-5), database-tool scope enforcement (P1-7), and the 12-case negative matrix with per-decision audit (P1-8) are merged and green. Gateway claim and scope input (P1-6) is merged; the live token proof waits on PD-2.</li>
         <li><strong>No claim normaliser.</strong> The mapping from Auth0/OIDC claims to <code>PolicySubject</code> waits on PD-2 (P1-2). When it lands, a token with an absent or mismatched <code>aud</code> must fail closed — see <a href="#readiness">section 10.2</a>.</li>
         <li><strong>WordPress audit is merged.</strong> A4-3 and A4-4 shipped the adapter, the reader, external HMAC shipping with dead letters, retention, and a verifiable export. The operator runbook and the wider sink matrix are Phase 1 work.</li>
-        <li><strong>Importer yes, review queue no.</strong> E2-3 (JSONL and LangSmith import with a PII scrub and a hash report) is merged; E2-5 (review queue and rubric attachment) waits on PD-7.</li>
+        <li><strong>Importer and review queue yes.</strong> E2-3 (JSONL and LangSmith import with a PII scrub and a hash report) and E2-5 (append-only review queue, rubric version per acceptance) are merged; rubric v1 is drafted with examples. The double-label sample and the κ result still wait on PD-7.</li>
         <li><strong>Matrix yes, local mode no.</strong> E2-7 (provider matrix with Wilson intervals) and E2-9 (regression view and counterfactual integration) are merged; E2-8 (local mode manifest) waits on PD-5.</li>
         <li><strong>No cross-layer normalised event schema.</strong> The audit envelope is the contract, but gateway, database, and WordPress still emit their own trails.</li>
       </ul>
@@ -762,7 +762,7 @@
             <td>Improve a prompt from eval data</td>
             <td><span class="chip partial">Partial</span></td>
             <td>Artifact evolution: failure-driven and crossover mutators, learning log, population sampling, holdout verification, admission gate, shadow, deploy, rollback. The dataset pipeline now supplies pinned inputs.</td>
-            <td>It still needs a live, reviewed suite. The importer and review queue are E2-3/E2-5; cold-start synthesis remains later.</td>
+            <td>It still needs a live, reviewed suite. The importer and review queue (E2-3/E2-5) are merged; cold-start synthesis remains later.</td>
           </tr>
           <tr data-status="partial">
             <td>Handle provider-specific prompt behaviour</td>
@@ -808,7 +808,7 @@
             <td>Create the eval dataset</td>
             <td><span class="chip partial">Partial</span></td>
             <td>A schema-validated item contract; a canonical compiler with dedupe, conflict reporting, stratification, seeded splits, and a sealed holdout; three WordPress tables and a repository that persists versions, items, and run pins; annotation export and failure replay still feed it.</td>
-            <td>JSONL/LangSmith import, PII scrub, synthesis, a review queue, and the freeze/tag route. E2-3, E2-5, E2-6.</td>
+            <td>Synthesis from cold start remains. JSONL/LangSmith import, PII scrub, the review queue, and the freeze/tag route are merged (E2-3/E2-5/E2-6).</td>
           </tr>
           <tr data-status="built">
             <td>Dedupe, stratify, and split a dataset deterministically</td>
@@ -820,7 +820,7 @@
             <td>Version the dataset itself and pin runs</td>
             <td><span class="chip built">Built</span></td>
             <td>Content-addressed version manifests, duplicate rejection, a version <code>matches()</code> check, eval-run records that pin the tag and hash, and a repository that enforces manifest integrity and exact run pinning.</td>
-            <td>The storage layer rejects a tampered manifest and a mismatched run pin. E2-6 is merged; the review queue that feeds it is E2-5.</td>
+            <td>The storage layer rejects a tampered manifest and a mismatched run pin. E2-6 and the review queue that feeds it (E2-5) are merged.</td>
           </tr>
           <tr data-status="built">
             <td>Import existing LangSmith work</td>
@@ -884,7 +884,7 @@
             <td>Validate tool calls at a gateway</td>
             <td><span class="chip built">Built</span></td>
             <td>Stateless MCP gateway with protocol negotiation, namespaced tools, quotas, per-key tool allowlists, and policy evaluation.</td>
-            <td>Claim-aware tool policy beyond site binding; today the gateway keys on API key, site, tool, time, and country. P1-6 adds claims.</td>
+            <td>Claim- and scope-aware policy rules (P1-6) are merged: a rule can require namespaced claims and scopes in addition to key, site, tool, time, and country. The live token proof waits on PD-2.</td>
           </tr>
           <tr data-status="built">
             <td>Apply declarative policy at the gateway</td>
@@ -924,7 +924,7 @@
             <td>Map a claim to a tool or database scope</td>
             <td><span class="chip partial">Partial</span></td>
             <td>A fail-closed policy loader, condition matcher, deterministic evaluator, typed policy value objects, and a deny-only <code>ClaimPolicyGuard</code> are merged. So are the REST gate (P1-5), the database policy guard (P1-7), and the 12-case negative matrix (P1-8).</td>
-            <td>The claim normaliser (P1-2) and gateway claim input (P1-6). Both wait on PD-2.</td>
+            <td>The claim normaliser (P1-2) waits on PD-2; gateway claim and scope input (P1-6) is merged.</td>
           </tr>
           <tr data-status="partial">
             <td>Authorize every call dynamically</td>
@@ -1034,7 +1034,7 @@
             <td>Coexist with Python and LangGraph</td>
             <td><span class="chip gap">Gap</span></td>
             <td>MCP server and REST surfaces exist; the gateway is the natural integration point; the polyglot boundary already decides Python is a client.</td>
-            <td>A Python client package with MCP initialize/list/call, OAuth 2.1 PKCE plus resource indicators, a LangGraph example, and trace propagation. A4-5/A4-6 wait on PD-2.</td>
+            <td>The Python client package (MCP initialize/list/call, OAuth 2.1 PKCE plus resource indicators) and the LangGraph trace example are merged (A4-5/A4-6). The live demo (A4-7) waits on PD-2&rsquo;s test token.</td>
           </tr>
           <tr data-status="partial">
             <td>Bring existing conversations and telemetry</td>
@@ -1062,7 +1062,7 @@
   <section id="gaps">
     <span class="section-kicker">06 · Pilot tracker</span>
     <h2>The pilot tracker, slice by slice</h2>
-    <p class="lede">Proposal 177 replaced the P0/P1/P2 prose register with 37 slices across five workstreams — four on the critical path, plus a pilot-adjacent MongoDB tier that attaches only if PD-11 lands. At this snapshot: <strong>20 done, 1 in progress, 10 waiting on a partner decision, and 6 not started</strong>. The tracker is the authority; this section is a readable snapshot.</p>
+    <p class="lede">Proposal 177 replaced the P0/P1/P2 prose register with 37 slices across five workstreams — four on the critical path, plus a pilot-adjacent MongoDB tier that attaches only if PD-11 lands. At this snapshot: <strong>23 done, 1 in progress, 8 waiting on a partner decision, and 5 not started</strong>. The tracker is the authority; this section is a readable snapshot.</p>
 
     <div class="grid cols-4" style="margin-top:14px">
       <div class="kpi"><span class="num">20</span><span class="label">done — gate passed and merged</span></div>
@@ -1081,7 +1081,7 @@
             <td><strong>G1</strong> Claim-aware policy</td>
             <td><span class="chip gap">Gap</span></td>
             <td><span class="chip partial">Partial</span></td>
-            <td>Policy loader, condition matcher, deterministic evaluator, value objects, canonical JSON, deny-only guard, REST gate (P1-5), database policy guard (P1-7), and the 12-case negative matrix with per-decision audit (P1-8) merged. Claim normaliser (P1-2) and gateway claim input (P1-6) wait on PD-2.</td>
+            <td>Policy loader, condition matcher, deterministic evaluator, value objects, canonical JSON, deny-only guard, REST gate (P1-5), database policy guard (P1-7), and the 12-case negative matrix with per-decision audit (P1-8) merged. Gateway claim and scope input (P1-6) is merged; the claim normaliser (P1-2) waits on PD-2.</td>
             <td>P1-1…P1-8</td>
             <td>A viewer token cannot run a write tool, an admin can, both decisions are audited under one decision id, and the mapping is editable without a deploy.</td>
           </tr>
@@ -1121,8 +1121,8 @@
             <td><strong>G6</strong> Python integration kit</td>
             <td><span class="chip gap">Gap</span></td>
             <td><span class="chip gap">Gap</span></td>
-            <td>No Python client package yet. A4-5 waits on PD-2 for the token/claim contract.</td>
-            <td>A4-5, A4-6</td>
+            <td>The Python client package (A4-5) and the LangGraph trace example (A4-6) are merged. A4-7 waits on a live test token (PD-2).</td>
+            <td>A4-5, A4-6, A4-7</td>
             <td>A sample LangGraph agent calls <code>db_select</code> and <code>run_assistant_eval</code> through NV oOS MCP, with auth, resource indicators, and trace propagation.</td>
           </tr>
           <tr>
@@ -1156,7 +1156,7 @@
           <tr><td><strong>P1-3</strong></td><td>Deterministic evaluator</td><td>P1-1; P1-2</td><td><span class="chip built">Done</span></td><td>Table-driven truth table; stable decision id.</td></tr>
           <tr><td><strong>P1-4</strong></td><td>ClaimPolicyGuard via <code>addGuard()</code></td><td>P1-3</td><td><span class="chip built">Done</span></td><td>Deny wins; require_approval without a ticket denies.</td></tr>
           <tr><td><strong>P1-5</strong></td><td>REST route enforcement</td><td>P1-4</td><td><span class="chip built">Done</span></td><td>401/403/428 shapes; no existence leak.</td></tr>
-          <tr><td><strong>P1-6</strong></td><td>Gateway claim-aware input</td><td>P1-2; PD-2</td><td><span class="chip waiting">Waiting decision</span></td><td>Policy match on claims; existing rules unchanged.</td></tr>
+          <tr><td><strong>P1-6</strong></td><td>Gateway claim-aware input</td><td>P1-2; PD-2</td><td><span class="chip built">Done</span></td><td>Policy match on claims; existing rules unchanged.</td></tr>
           <tr><td><strong>P1-7</strong></td><td>Database toolkit scope enforcement</td><td>P1-4; D3-3</td><td><span class="chip built">Done</span></td><td>DB resource denied/allowed by scope and tier.</td></tr>
           <tr><td><strong>P1-8</strong></td><td>Negative-path matrix and decision audit</td><td>P1-5; P1-6; P1-7</td><td><span class="chip built">Done</span></td><td>12-case matrix fails closed; every decision is audited.</td></tr>
         </tbody>
@@ -1166,14 +1166,14 @@
     <h3>W2 — Eval data plane (G2, G3, G4, G7)</h3>
     <div class="table-wrap">
       <table>
-        <caption>Nine slices: contract, compiler, import, and matrix done; review queue and local mode blocked</caption>
+        <caption>Nine slices: eight done; local mode waits on PD-5</caption>
         <thead><tr><th>ID</th><th>Slice</th><th>Depends</th><th>State</th><th>Gate</th></tr></thead>
         <tbody>
           <tr><td><strong>E2-1</strong></td><td>Dataset tables and migrations</td><td>PD-3</td><td><span class="chip built">Done</span></td><td>Migration up/down/rollback note; table names match the proposal.</td></tr>
           <tr><td><strong>E2-2</strong></td><td>Item contract and schema validation</td><td>E2-1</td><td><span class="chip built">Done</span></td><td>Reject an item without input/expected_output; provenance required.</td></tr>
           <tr><td><strong>E2-3</strong></td><td>JSONL importer and PII scrub</td><td>E2-2; PD-4</td><td><span class="chip built">Done</span></td><td>Fixture import count; hash; scrub report.</td></tr>
           <tr><td><strong>E2-4</strong></td><td>Dedupe, stratification, and split</td><td>E2-2</td><td><span class="chip built">Done</span></td><td>Duplicate collapses; split ratios honoured.</td></tr>
-          <tr><td><strong>E2-5</strong></td><td>Review queue and rubric attachment</td><td>E2-2; PD-7</td><td><span class="chip waiting">Waiting decision</span></td><td>Queue accepts/rejects; rubric version per item.</td></tr>
+          <tr><td><strong>E2-5</strong></td><td>Review queue and rubric attachment</td><td>E2-2; PD-7</td><td><span class="chip built">Done</span></td><td>Queue accepts/rejects; rubric version per item.</td></tr>
           <tr><td><strong>E2-6</strong></td><td>Version tag and hash pinning</td><td>E2-1; E2-3</td><td><span class="chip built">Done</span></td><td>Run records dataset tag and hash.</td></tr>
           <tr><td><strong>E2-7</strong></td><td>Provider matrix runner</td><td>E2-6</td><td><span class="chip built">Done</span></td><td>Two providers; pass rate, cost, latency, intervals.</td></tr>
           <tr><td><strong>E2-8</strong></td><td>Local mode manifest and smoke repeats</td><td>PD-5; E2-6</td><td><span class="chip waiting">Waiting decision</span></td><td>Manifest recorded; 3×50 smoke variance reported.</td></tr>
@@ -1208,8 +1208,8 @@
           <tr><td><strong>A4-2</strong></td><td>Hash chain and per-producer store</td><td>A4-1</td><td><span class="chip built">Done</span></td><td>Tamper test fails at the right index.</td></tr>
           <tr><td><strong>A4-3</strong></td><td>WordPress adapter and reader</td><td>A4-2</td><td><span class="chip built">Done</span></td><td>Site event lands; reader joins by <code>trace_id</code>.</td></tr>
           <tr><td><strong>A4-4</strong></td><td>Retention and export bundle</td><td>A4-3; PD-6</td><td><span class="chip built">Done</span></td><td>Export verifies; retention applied.</td></tr>
-          <tr><td><strong>A4-5</strong></td><td>Python MCP client and token provider</td><td>PD-2</td><td><span class="chip waiting">Waiting decision</span></td><td>Auth header; resource param; no token logging.</td></tr>
-          <tr><td><strong>A4-6</strong></td><td>LangGraph example and trace propagation</td><td>A4-5</td><td><span class="chip todo">Not started</span></td><td>Example calls one tool; <code>trace_id</code> matches audit.</td></tr>
+          <tr><td><strong>A4-5</strong></td><td>Python MCP client and token provider</td><td>PD-2</td><td><span class="chip built">Done</span></td><td>Auth header; resource param; no token logging.</td></tr>
+          <tr><td><strong>A4-6</strong></td><td>LangGraph example and trace propagation</td><td>A4-5</td><td><span class="chip built">Done</span></td><td>Example calls one tool; <code>trace_id</code> matches audit.</td></tr>
           <tr><td><strong>A4-7</strong></td><td>End-to-end demo script</td><td>A4-3; A4-6; P1-5; D3-3</td><td><span class="chip todo">Not started</span></td><td>Script runs clean from a fresh checkout.</td></tr>
         </tbody>
       </table>
@@ -1455,7 +1455,7 @@
             <td>1</td>
             <td><strong>Claim matrix</strong> — viewer, editor, admin, and service tokens against read/write tools.</td>
             <td>The claim mapper and deny-by-default policy work; 401/403/428 are correct.</td>
-            <td><span class="chip partial">Partial today</span> The evaluator, guard, REST gate, database policy guard, and 12-case matrix are merged and green. The claim normaliser (P1-2) and gateway claim input (P1-6) wait on PD-2, so a real JWT cannot yet drive the matrix.</td>
+            <td><span class="chip partial">Partial today</span> The evaluator, guard, REST gate, database policy guard, and 12-case matrix are merged and green. Gateway claim input (P1-6) is merged, but the claim normaliser (P1-2) waits on PD-2, so a real JWT cannot yet drive the matrix.</td>
           </tr>
           <tr>
             <td>2</td>
@@ -1473,7 +1473,7 @@
             <td>4</td>
             <td><strong>Eval dataset</strong> — ingest a LangSmith export, show provenance, dedupe, review, freeze <code>pilot-1</code>.</td>
             <td>The dataset is trace-first and versioned; invalid items are rejected.</td>
-            <td><span class="chip built">Ready at core level</span> Import (JSONL or LangSmith), PII scrub, dedupe, compile, version, pin, and regression all run on a fixture. The real export is PD-4; the review queue is E2-5 / PD-7.</td>
+            <td><span class="chip built">Ready at core level</span> Import (JSONL or LangSmith), PII scrub, dedupe, compile, version, pin, and regression all run on a fixture. The real export is PD-4; the review queue (E2-5) and rubric v1 are merged, with the kappa result waiting on PD-7.</td>
           </tr>
           <tr>
             <td>5</td>
@@ -1491,7 +1491,7 @@
             <td>7</td>
             <td><strong>Python/LangGraph</strong> — the sample graph calls <code>db_select</code> and <code>run_assistant_eval</code>.</td>
             <td>The integration burden is a package import, not a rewrite.</td>
-            <td><span class="chip waiting">Phase 1</span> A4-5/A4-6 wait on PD-2.</td>
+            <td><span class="chip built">Merged</span> A4-5/A4-6 are merged; A4-7 waits on PD-2.</td>
           </tr>
           <tr>
             <td>8</td>
@@ -1622,7 +1622,7 @@
     <div class="grid cols-2">
       <div class="card">
         <h4>Identity (PD-2)</h4>
-        <p class="small">The claim normaliser cannot be written against an assumed schema. A decoded token, the issuer, the JWKS URI, and four test users are the minimum. Without them, P1-2, P1-6, and A4-5 stall.</p>
+        <p class="small">The claim normaliser cannot be written against an assumed schema. A decoded token, the issuer, the JWKS URI, and four test users are the minimum. Without them, P1-2 and the live proofs for P1-6/A4-5/A4-7 stall.</p>
       </div>
       <div class="card">
         <h4>Database (PD-3)</h4>
@@ -1646,12 +1646,12 @@
         <caption>Each decision by the action it needs, and whether code already implements it</caption>
         <thead><tr><th>ID</th><th>Decision</th><th>Code merged?</th><th>What it needs</th><th>Slices blocked</th></tr></thead>
         <tbody>
-          <tr><td><strong>PD-2</strong></td><td>IdP, issuer, claims</td><td>Loader, evaluator, guard, REST gate, DB guard. <em>Not</em> the normaliser.</td><td><span class="chip gap">Design</span> Cannot be guessed</td><td>P1-2, P1-6, A4-5 (+A4-6, A4-7)</td></tr>
+          <tr><td><strong>PD-2</strong></td><td>IdP, issuer, claims</td><td>Loader, evaluator, guard, REST gate, DB guard. <em>Not</em> the normaliser.</td><td><span class="chip gap">Design</span> Cannot be guessed</td><td>P1-2, A4-7 (live token); P1-6/A4-5/A4-6 merged</td></tr>
           <tr><td><strong>PD-3</strong></td><td>Tenant column + role</td><td>Predicate, classification, negative tests</td><td><span class="chip gap">Design</span> DDL only</td><td>D3-1, D3-5, D3-6</td></tr>
           <tr><td><strong>PD-4</strong></td><td>LangSmith read access</td><td>Importer, client, scrubber</td><td><span class="chip waiting">Evidence</span> A key or an export</td><td>None in code</td></tr>
           <tr><td><strong>PD-5</strong></td><td>Local hardware + model</td><td>Ollama provider only</td><td><span class="chip waiting">Evidence</span> Host spec + manifest</td><td>E2-8</td></tr>
           <tr><td><strong>PD-6</strong></td><td>Retention + residency</td><td>Adapter, retention, export</td><td><span class="chip partial">Numbers</span> Sign the table</td><td>None in code</td></tr>
-          <tr><td><strong>PD-7</strong></td><td>Label ownership</td><td>No queue yet</td><td><span class="chip partial">Owner + threshold</span></td><td>E2-5</td></tr>
+          <tr><td><strong>PD-7</strong></td><td>Label ownership</td><td>Review queue + rubric v1</td><td><span class="chip partial">Owner + threshold</span></td><td>None in code</td></tr>
           <tr><td><strong>PD-8</strong></td><td>Approval owner</td><td>Ticket store, 428 path</td><td><span class="chip built">Sign-off</span> Already implemented</td><td>None in code</td></tr>
           <tr><td><strong>PD-9</strong></td><td>Go/no-go thresholds</td><td>Scorecard template</td><td><span class="chip partial">Numbers</span> Pre-register</td><td>Pilot exit</td></tr>
           <tr><td><strong>PD-1</strong></td><td>Two use cases</td><td>—</td><td><span class="chip partial">Scope</span></td><td>None in code</td></tr>
