@@ -3,7 +3,7 @@ P1-1,W1,Policy document schema and loader,,2,done,,Schema rejects unknown effect
 P1-2,W1,PolicySubject and claim normaliser,"P1-1; PD-2",2,waiting-decision,,Claim map to subject; missing tenant fails closed
 P1-3,W1,Deterministic evaluator,"P1-1; P1-2",3,done,,Table-driven truth table; stable decision ID
 P1-4,W1,ClaimPolicyGuard via addGuard(),P1-3,2,done,,Deny wins; require_approval without ticket denies
-P1-5,W1,REST route enforcement,P1-4,2,not-started,,401/403/428 shapes; no existence leak
+P1-5,W1,REST route enforcement,P1-4,2,done,,401/403/428 shapes; no existence leak
 P1-6,W1,Gateway claim-aware input,"P1-2; PD-2",2,waiting-decision,,Policy match on claims; existing rules unchanged
 P1-7,W1,Database toolkit scope enforcement,"P1-4; D3-3",2,not-started,,db resource denied/allowed by scope and tier
 P1-8,W1,Negative-path matrix and decision audit,"P1-5; P1-6; P1-7",2,not-started,,12-case matrix fails closed; every decision audited
