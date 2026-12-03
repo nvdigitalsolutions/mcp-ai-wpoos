@@ -1,0 +1,77 @@
+# actionlint.yml — static-check the workflow files a pull request changes.
+#
+# Adoption note: the tree carries pre-existing findings (14 at adoption,
+# mostly shellcheck warnings in older workflows), so this mirrors the PHPCS
+# and docs gates: only the workflows a PR touches must be clean. Widen to the
+# whole tree once that debt is paid.
+#
+# `SHELLCHECK_OPTS=-S warning` keeps the gate actionable: actionlint reports
+# shellcheck's info-level findings too, and SC2016 on a deliberate literal
+# `${{ }}` inside a single-quoted string is overwhelmingly noise.
+name: Actionlint
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - '.github/actionlint.yaml'
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: actionlint-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  actionlint:
+    name: Lint changed workflows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install actionlint
+        run: |
+          set -euo pipefail
+          # Pin the installer AND the binary to the same release; the script is
+          # fetched from that tag, not from `main`.
+          curl --fail --silent --show-error --location \
+            https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash \
+            -o "$RUNNER_TEMP/download-actionlint.bash"
+          bash "$RUNNER_TEMP/download-actionlint.bash" 1.7.12
+          ./actionlint --version
+
+      - name: Lint changed workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHELLCHECK_OPTS: -S warning
+        run: |
+          set -euo pipefail
+          # The PR-files API avoids a merge-base diff: the repo's pack is far
+          # too large for a full fetch, and a two-dot diff against a depth-1
+          # base would lint base-only changes too.
+          changed="$(gh api --paginate \
+            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+            --jq '.[] | select(.status != "removed") | .filename')" \
+            || { echo "::error title=Actionlint::could not list the pull request's files"; exit 1; }
+
+          mapfile -t files < <(printf '%s\n' "$changed" | grep -E '^\.github/workflows/.*\.ya?ml$' || true)
+          if [ "${#files[@]}" -eq 0 ]; then
+            if printf '%s\n' "$changed" | grep -qx '\.github/actionlint\.yaml'; then
+              # A config-only change is never parsed without a workflow; lint the
+              # one that declares the custom self-hosted label.
+              files=(.github/workflows/forge-sites.yml)
+              echo "actionlint.yaml changed; validating it against forge-sites.yml"
+            else
+              echo "No workflow files changed."
+              exit 0
+            fi
+          fi
+
+          printf 'Linting %d workflow file(s):\n' "${#files[@]}"
+          printf '  %s\n' "${files[@]}"
+          ./actionlint -color "${files[@]}"

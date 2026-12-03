@@ -1,0 +1,8 @@
+# actionlint configuration — https://github.com/rhysd/actionlint/blob/main/docs/config.md
+#
+# actionlint knows GitHub-hosted runner labels only. `forge-builder` is the
+# fixed-IP self-hosted label the Forge Sites workflow pins (bot-protected
+# sources 403 GitHub's datacenter IPs), so declare it here.
+self-hosted-runner:
+  labels:
+    - forge-builder
