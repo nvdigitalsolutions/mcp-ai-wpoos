@@ -80,6 +80,18 @@ class WP_MCP_AI_Place_Provider_Tripadvisor extends WP_MCP_AI_Place_Provider {
 	}
 
 	/**
+	 * Network-issued deeplink base (Impact and Tripadvisor's network partners).
+	 *
+	 * The destination listing URL is appended as `u`, URL-encoded. Prefer this
+	 * over a bare `m` id when the affiliate dashboard issued a tracking link.
+	 *
+	 * @return string
+	 */
+	public static function tracking_url() {
+		return self::clean_url( (string) self::setting( 'tripadvisor_tracking_url', '' ) );
+	}
+
+	/**
 	 * Language header/param.
 	 *
 	 * @return string
@@ -224,9 +236,15 @@ class WP_MCP_AI_Place_Provider_Tripadvisor extends WP_MCP_AI_Place_Provider {
 			return array();
 		}
 
-		$affiliate = '' !== self::partner_id();
-		if ( $affiliate ) {
-			$url = self::add_query_args( $url, array( 'm' => self::partner_id() ) );
+		$partner_id   = self::partner_id();
+		$tracking_url = self::tracking_url();
+		$tracking_url = self::is_absolute_http_url( $tracking_url ) ? $tracking_url : '';
+		$affiliate    = '' !== $partner_id || '' !== $tracking_url;
+
+		if ( '' !== $tracking_url ) {
+			$url = self::add_query_args( $tracking_url, array( 'u' => $url ) );
+		} elseif ( '' !== $partner_id ) {
+			$url = self::add_query_args( $url, array( 'm' => $partner_id ) );
 		}
 
 		$link                = self::link( 'tripadvisor', __( 'Read reviews on Tripadvisor', 'mcp-ai-wpoos-pro' ), $url, 'reviews', $affiliate );

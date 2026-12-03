@@ -68,12 +68,25 @@ class WP_MCP_AI_Place_Provider_Ubereats extends WP_MCP_AI_Place_Provider {
 	}
 
 	/**
+	 * Network-issued deeplink base (Impact-style).
+	 *
+	 * Uber Eats affiliate links are created in the network dashboard; the store
+	 * URL travels as the `u` parameter. This is the only reliable way to
+	 * attribute a click when the programme runs through a network.
+	 *
+	 * @return string
+	 */
+	public static function tracking_url() {
+		return self::clean_url( (string) self::setting( 'ubereats_tracking_url', '' ) );
+	}
+
+	/**
 	 * Whether a tracking id is configured.
 	 *
 	 * @return bool
 	 */
 	public static function is_configured() {
-		return '' !== self::affiliate_id();
+		return '' !== self::affiliate_id() || self::is_absolute_http_url( self::tracking_url() );
 	}
 
 	/**
@@ -130,6 +143,11 @@ class WP_MCP_AI_Place_Provider_Ubereats extends WP_MCP_AI_Place_Provider {
 		}
 		if ( '' === $url ) {
 			return '';
+		}
+
+		$tracking_url = self::tracking_url();
+		if ( self::is_absolute_http_url( $tracking_url ) ) {
+			return self::add_query_args( $tracking_url, array( 'u' => $url ) );
 		}
 
 		if ( self::affiliate_id() && self::affiliate_param() ) {

@@ -177,6 +177,23 @@ class WP_MCP_AI_Place_Provider {
 	}
 
 	/**
+	 * Whether a value is an absolute http(s) URL.
+	 *
+	 * A tracking URL with no host would replace a working destination with a
+	 * dead link, so partner deeplinks are only used when this passes.
+	 *
+	 * @param string $url URL.
+	 * @return bool
+	 */
+	protected static function is_absolute_http_url( $url ) {
+		$url = trim( (string) $url );
+		// Pure syntax check: wp_http_validate_url() would resolve DNS, which is
+		// slow and fails offline. A tracking URL is public by definition.
+		return false !== filter_var( $url, FILTER_VALIDATE_URL )
+			&& in_array( strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ), array( 'http', 'https' ), true );
+	}
+
+	/**
 	 * Append query parameters to a URL without duplicating existing keys.
 	 *
 	 * @param string $url    URL.

@@ -151,3 +151,10 @@ carried by the toolkit and the forge.
 - **Build with `ASTRO_SITE`.** Without it the SEO surfaces fall back to
   `http://localhost:4321`; the deployed artifact should be built with
   `ASTRO_SITE=https://jamaicas.best`.
+
+## Partners
+
+Partner identifiers are intentionally blank. `PARTNERS.md` is the go-live
+runbook: what to obtain from each programme, the exact profile/WordPress/
+Laravel keys, the network `u=` deeplink contract, Jamaica's Uber Eats gap, and
+the `sponsored` + disclosure rules the code enforces.

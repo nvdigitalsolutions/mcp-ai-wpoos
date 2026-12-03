@@ -1304,6 +1304,7 @@ return array(
 		'landing_min_places' => (int) env( 'NVOOS_PLACES_LANDING_MIN', 5 ),
 		'providers'          => array(
 			'tripadvisor_partner_id'   => env( 'NVOOS_PLACES_TRIPADVISOR_PARTNER_ID', '' ),
+			'tripadvisor_tracking_url' => env( 'NVOOS_PLACES_TRIPADVISOR_TRACKING_URL', '' ),
 			'tripadvisor_display_mode' => env( 'NVOOS_PLACES_TRIPADVISOR_DISPLAY_MODE', 'link_only' ),
 			'tripadvisor_language'     => env( 'NVOOS_PLACES_TRIPADVISOR_LANGUAGE', 'en' ),
 			'tripadvisor_api_key'      => env( 'NVOOS_PLACES_TRIPADVISOR_API_KEY', '' ),
@@ -1311,6 +1312,7 @@ return array(
 			'booking_label'            => env( 'NVOOS_PLACES_BOOKING_LABEL', '' ),
 			'booking_currency'         => env( 'NVOOS_PLACES_BOOKING_CURRENCY', '' ),
 			'booking_language'         => env( 'NVOOS_PLACES_BOOKING_LANGUAGE', '' ),
+			'ubereats_tracking_url'    => env( 'NVOOS_PLACES_UBEREATS_TRACKING_URL', '' ),
 			'ubereats_affiliate_id'    => env( 'NVOOS_PLACES_UBEREATS_AFFILIATE_ID', '' ),
 			'ubereats_affiliate_param' => env( 'NVOOS_PLACES_UBEREATS_AFFILIATE_PARAM', '' ),
 		),
