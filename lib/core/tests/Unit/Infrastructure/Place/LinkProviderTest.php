@@ -149,6 +149,16 @@ final class LinkProviderTest extends TestCase
         $this->assertSame($place, $provider->sync($place, 'ricks', true));
     }
 
+    public function test_a_bare_tripadvisor_id_does_not_become_a_url(): void
+    {
+        $provider = new TripadvisorLinkProvider(new PlaceProviderConfig());
+
+        $synced = $provider->sync($this->place(), '1234567');
+
+        $this->assertSame('1234567', $synced->tripadvisorLocationId);
+        $this->assertNull($synced->socials->tripadvisor);
+    }
+
     public function test_sync_rejects_an_empty_value(): void
     {
         $this->expectException(\InvalidArgumentException::class);

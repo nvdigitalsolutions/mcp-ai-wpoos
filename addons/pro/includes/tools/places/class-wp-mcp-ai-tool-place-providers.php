@@ -22,6 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Nvoos\Core\Domain\Entity\Place;
+
 /**
  * Provider link + identifier sync tool.
  */
@@ -233,18 +235,40 @@ class WP_MCP_AI_Tool_Place_Providers implements WP_MCP_AI_Tool_Interface, WP_MCP
 			if ( '' === trim( $value ) ) {
 				return new WP_Error( 'wp_mcp_ai_place_provider_value', __( 'A provider URL or id is required.', 'mcp-ai-wpoos-pro' ) );
 			}
+
 			$dry_run = ! empty( $arguments['dry_run'] );
-			$result  = $class::sync( $place_id, $value, $dry_run );
-			if ( is_wp_error( $result ) ) {
-				return $result;
+			$service = WP_MCP_AI_Places_Runtime::service();
+			$place   = $service->get( $place_id );
+
+			if ( null === $place ) {
+				return new WP_Error( 'wp_mcp_ai_place_not_found', __( 'Place not found.', 'mcp-ai-wpoos-pro' ) );
 			}
+
+			try {
+				// The application service owns the transformation and the write, so a
+				// rule change in lib/core reaches the tool, the REST surface and a
+				// forge build together. The preview is the same provider without a
+				// save; a plain dry run would return the place unchanged.
+				$synced = $dry_run
+					? $service->previewProviderSync( $place, $provider, $value )
+					: $service->syncProvider( $place, $provider, $value );
+			} catch ( \InvalidArgumentException $e ) {
+				return new WP_Error( 'wp_mcp_ai_place_provider_value', $e->getMessage() );
+			}
+
+			if ( ! $dry_run ) {
+				// The identifiers are the service's write; the audit record is
+				// storage metadata the domain does not model.
+				WP_MCP_AI_Place_Provider::record_sync( $place_id, $provider, 'ok' );
+			}
+
 			return array_merge(
 				array(
 					'success'   => true,
 					'place_id'  => $place_id,
 					'providers' => $providers,
 				),
-				$result
+				$this->sync_result( $provider, $place_id, $synced, $dry_run )
 			);
 		}
 
@@ -295,4 +319,65 @@ class WP_MCP_AI_Tool_Place_Providers implements WP_MCP_AI_Tool_Interface, WP_MCP
 
 		return new WP_Error( 'wp_mcp_ai_place_provider_action', __( 'Unknown action. Use links, sync or lookup.', 'mcp-ai-wpoos-pro' ) );
 	}
+
+	// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- `Place` is a lib/core entity; its PSR-12 camelCase properties are the public contract.
+	/**
+	 * Shape a sync result like the static providers' response.
+	 *
+	 * `stored` lists the identifier meta keys this sync wrote or refreshed — the
+	 * same keys the static paths report. `_place_provider_sync` is recorded by
+	 * the caller after the service save and is deliberately not listed here.
+	 *
+	 * @param string $provider Provider id.
+	 * @param int    $place_id Place id.
+	 * @param Place  $synced  Synced (or previewed) place.
+	 * @param bool   $dry_run Whether nothing was written.
+	 * @return array
+	 */
+	private function sync_result( $provider, $place_id, Place $synced, $dry_run ) {
+		switch ( $provider ) {
+			case 'tripadvisor':
+				$id_key = 'location_id';
+				$id     = (string) $synced->tripadvisorLocationId;
+				$url    = (string) $synced->socials->tripadvisor;
+				$keys   = array( '_place_tripadvisor_location_id', '_place_tripadvisor' );
+				break;
+
+			case 'booking':
+				$id_key = 'hotel_id';
+				$id     = (string) $synced->bookingHotelId;
+				$url    = (string) $synced->socials->booking;
+				$keys   = array( '_place_booking_hotel_id', '_place_booking' );
+				break;
+
+			default:
+				$id_key = 'store_id';
+				$id     = (string) $synced->ubereatsStoreId;
+				$url    = (string) $synced->socials->ubereats;
+				$keys   = array( '_place_ubereats_store_id', '_place_ubereats' );
+		}
+
+		$result = array(
+			'provider' => $provider,
+			'place_id' => $place_id,
+			'url'      => $url,
+			$id_key    => $id,
+			'dry_run'  => (bool) $dry_run,
+			'stored'   => array(),
+		);
+
+		if ( $dry_run ) {
+			return $result;
+		}
+
+		if ( '' !== $id ) {
+			$result['stored'][] = $keys[0];
+		}
+		if ( '' !== $url ) {
+			$result['stored'][] = $keys[1];
+		}
+
+		return $result;
+	}
+	// phpcs:enable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 }

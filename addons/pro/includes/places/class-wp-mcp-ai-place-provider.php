@@ -317,4 +317,26 @@ class WP_MCP_AI_Place_Provider {
 		$value = get_post_meta( absint( $place_id ), $meta_key, true );
 		return is_string( $value ) ? trim( $value ) : '';
 	}
+
+	/**
+	 * Merge a sync record into `_place_provider_sync`.
+	 *
+	 * The record is keyed by provider so a place synced with two partners keeps
+	 * both outcomes. `update_post_meta()` maintains the post's meta cache, so no
+	 * manual cache clear is needed (unlike a raw `$wpdb` write).
+	 *
+	 * @param int    $place_id Place id.
+	 * @param string $provider Provider id.
+	 * @param string $status   `ok` | `error` | `skipped`.
+	 * @return void
+	 */
+	public static function record_sync( $place_id, $provider, $status ) {
+		$sync              = get_post_meta( $place_id, '_place_provider_sync', true );
+		$sync              = is_array( $sync ) ? $sync : array();
+		$sync[ $provider ] = array(
+			'status'   => $status,
+			'syncedAt' => gmdate( 'c' ),
+		);
+		update_post_meta( $place_id, '_place_provider_sync', $sync );
+	}
 }

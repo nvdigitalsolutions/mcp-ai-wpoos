@@ -167,6 +167,27 @@ final class PlacesServiceTest extends TestCase
         $this->assertNull($place->bookingHotelId);
     }
 
+    public function test_a_preview_sync_returns_the_identifiers_without_persisting(): void
+    {
+        $store    = $this->store(array(new Place(1, 'Test')));
+        $provider = $this->provider('booking');
+        $service  = $this->service($store, array($provider));
+
+        $place = $service->previewProviderSync(new Place(1, 'Test'), 'booking', 'ricks-cafe');
+
+        $this->assertSame(array(), $store->saved);
+        $this->assertSame('ricks-cafe', $place->bookingHotelId);
+    }
+
+    public function test_a_preview_sync_refuses_an_unknown_provider(): void
+    {
+        $service = $this->service($this->store(array()));
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $service->previewProviderSync(new Place(1, 'Test'), 'expedia', 'anything');
+    }
+
     public function test_a_real_sync_persists_the_identifiers(): void
     {
         $store    = $this->store(array(new Place(1, 'Test')));

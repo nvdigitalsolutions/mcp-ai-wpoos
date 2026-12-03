@@ -187,15 +187,26 @@ final class PlacesService
      */
     public function syncProvider(Place $place, string $providerId, string $value, bool $dryRun = false): Place
     {
-        $provider = $this->providers[$providerId] ?? null;
-
-        if (null === $provider) {
-            throw new InvalidArgumentException('Unknown place provider: ' . $providerId . '.');
-        }
-
-        $synced = $provider->sync($place, $value, $dryRun);
+        $synced = $this->provider($providerId)->sync($place, $value, $dryRun);
 
         return $dryRun ? $synced : $this->store->save($synced);
+    }
+
+    /**
+     * The identifiers a sync would write, without persisting them.
+     *
+     * `sync()` on a provider is a pure transformation, but its own dry-run flag
+     * returns the place unchanged so a validation-only call does no work. A
+     * caller that wants to show "this is what will be stored" needs the
+     * transformed copy, which is what this method returns. Nothing is written,
+     * and no provider performs network I/O.
+     *
+     * @throws InvalidArgumentException When the provider is unknown, or (from the
+     *                                  provider) when the value cannot be parsed.
+     */
+    public function previewProviderSync(Place $place, string $providerId, string $value): Place
+    {
+        return $this->provider($providerId)->sync($place, $value);
     }
 
     /**
@@ -240,6 +251,22 @@ final class PlacesService
     public function delete(int $id): bool
     {
         return $this->store->delete($id);
+    }
+
+    /**
+     * Resolve a provider by id.
+     *
+     * @throws InvalidArgumentException When the id is unknown.
+     */
+    private function provider(string $providerId): PlaceProviderInterface
+    {
+        $provider = $this->providers[$providerId] ?? null;
+
+        if (null === $provider) {
+            throw new InvalidArgumentException('Unknown place provider: ' . $providerId . '.');
+        }
+
+        return $provider;
     }
 
     /**
