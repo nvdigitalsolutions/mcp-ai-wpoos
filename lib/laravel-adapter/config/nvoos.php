@@ -1278,6 +1278,45 @@ return array(
 	),
 
 	/*
+	 * Places directory (the forge's Places preset).
+	 *
+	 * The path prefixes must match the routes the forged Astro app emits; a
+	 * redirect map built from a different shape than the routes is a failure
+	 * this track has already shipped once. `landing_min_places` is the
+	 * search-quality floor: a facet with fewer places stays a count in the rail
+	 * and does not become a crawlable page.
+	 *
+	 * The provider keys are the WordPress option names verbatim, because
+	 * `PlaceProviderConfig::fromArray()` reads them and two hosts with two
+	 * spellings is how a partner id silently stops applying. A row in
+	 * `nvoos_settings` overrides the file default for the same key.
+	 *
+	 * `tripadvisor_api_key` is a credential, but its value never leaves this
+	 * host: the config object collapses it to a boolean.
+	 */
+	'places'        => array(
+		'paths'              => array(
+			'base'           => env( 'NVOOS_PLACES_BASE', '/places' ),
+			'categories'     => env( 'NVOOS_PLACES_CATEGORIES', '/what-to-do' ),
+			'locations'      => env( 'NVOOS_PLACES_LOCATIONS', '/where-to-go' ),
+			'hide_locations' => (bool) env( 'NVOOS_PLACES_HIDE_LOCATIONS', false ),
+		),
+		'landing_min_places' => (int) env( 'NVOOS_PLACES_LANDING_MIN', 5 ),
+		'providers'          => array(
+			'tripadvisor_partner_id'   => env( 'NVOOS_PLACES_TRIPADVISOR_PARTNER_ID', '' ),
+			'tripadvisor_display_mode' => env( 'NVOOS_PLACES_TRIPADVISOR_DISPLAY_MODE', 'link_only' ),
+			'tripadvisor_language'     => env( 'NVOOS_PLACES_TRIPADVISOR_LANGUAGE', 'en' ),
+			'tripadvisor_api_key'      => env( 'NVOOS_PLACES_TRIPADVISOR_API_KEY', '' ),
+			'booking_affiliate_id'     => env( 'NVOOS_PLACES_BOOKING_AFFILIATE_ID', '' ),
+			'booking_label'            => env( 'NVOOS_PLACES_BOOKING_LABEL', '' ),
+			'booking_currency'         => env( 'NVOOS_PLACES_BOOKING_CURRENCY', '' ),
+			'booking_language'         => env( 'NVOOS_PLACES_BOOKING_LANGUAGE', '' ),
+			'ubereats_affiliate_id'    => env( 'NVOOS_PLACES_UBEREATS_AFFILIATE_ID', '' ),
+			'ubereats_affiliate_param' => env( 'NVOOS_PLACES_UBEREATS_AFFILIATE_PARAM', '' ),
+		),
+	),
+
+	/*
 	 * ML storage and orchestration (Proposal 176 E10).
 	 *
 	 * `tenant_id` scopes every model and alias query. The default 0 is correct
