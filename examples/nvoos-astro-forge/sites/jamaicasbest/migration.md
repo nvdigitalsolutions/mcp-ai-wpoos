@@ -35,11 +35,11 @@
 # 1. Pre-create the taxonomy terms so the typo'd legacy slug keeps its URL
 #    with a clean label ("Spa/Massage", not "spamassage").
 wp term create mcp_ai_place_type "Spa/Massage" --slug=spamassage
-#    … the rest from sites/jamaicasbest.terms.json (slug + name per taxonomy).
+#    … the rest from sites/jamaicasbest/terms.json (slug + name per taxonomy).
 
 # 2. Preview, then import.
-wp mcp place import sites/jamaicasbest.places.json --format=json --dry-run
-wp mcp place import sites/jamaicasbest.places.json --format=json
+wp mcp place import sites/jamaicasbest/places.json --format=json --dry-run
+wp mcp place import sites/jamaicasbest/places.json --format=json
 
 # 3. Verify.
 wp post list --post_type=mcp_ai_place --post_status=publish --format=count   # 123
@@ -47,7 +47,7 @@ wp post list --post_type=mcp_ai_place --post_status=publish --format=count   # 1
 
 ## Redirects
 
-`sites/jamaicasbest.redirects.json` maps every `/attraction/<slug>/` to `/places/<slug>/` with a 301. The taxonomy prefixes are unchanged, so `/what-to-do/*` and `/where-to-go/*` need no rule, and `/attractions/` (the old archive) should 301 to `/places/` at the host.
+`sites/jamaicasbest/redirects.json` maps every `/attraction/<slug>/` to `/places/<slug>/` with a 301. The taxonomy prefixes are unchanged, so `/what-to-do/*` and `/where-to-go/*` need no rule, and `/attractions/` (the old archive) should 301 to `/places/` at the host.
 
 ## Forge
 
@@ -58,13 +58,20 @@ node scripts/forge.mjs sites/jamaicasbest.json --target ../jamaicasbest-frontend
 
 The profile keeps the Pro toolkit's default prefixes (`/places`, `/what-to-do`, `/where-to-go`), maps the nine legacy category slugs to schema.org types, and leaves the partner ids blank until the affiliate programmes are approved.
 
+The profile is **locked** (`locked: { at, by, reason }`) until the migrated WordPress exposes `wp/v2/mcp_ai_place`: the live Directory Engine site has no Places endpoint, so an unlocked profile fails the whole forge-sites run. A locked profile is skipped with a warning by `.github/workflows/forge-sites.yml` and refused by `scaffold`/`deploy`. Once the import above has run on the new host, return it to the forge:
+
+```sh
+node scripts/forge.mjs unlock sites/jamaicasbest.json --target ../jamaicasbest-frontend --yes
+# …or dispatch forge-sites.yml with force_unlock: true for a single run.
+```
+
 ## Regenerate
 
 ```sh
 node scripts/migrate-places.mjs \
   --in <legacy-export>.json \
-  --out sites/jamaicasbest.places.json \
-  --redirects sites/jamaicasbest.redirects.json \
-  --terms-in <terms-export>.json --terms sites/jamaicasbest.terms.json \
+  --out sites/jamaicasbest/places.json \
+  --redirects sites/jamaicasbest/redirects.json \
+  --terms-in <terms-export>.json --terms sites/jamaicasbest/terms.json \
   --origin https://jamaicas.best --base /places --legacy-base /attraction
 ```

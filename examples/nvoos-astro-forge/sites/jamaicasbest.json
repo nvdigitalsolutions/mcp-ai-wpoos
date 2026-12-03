@@ -115,5 +115,10 @@
 				"affiliateParam": ""
 			}
 		}
+	},
+	"locked": {
+		"at": "2026-12-03T00:00:00.000Z",
+		"by": "nvdigitalsolutions",
+		"reason": "Live Directory Engine site has no wp/v2/mcp_ai_place endpoint; unlock once the Places feed is imported and verified on the migrated WordPress"
 	}
 }
