@@ -122,59 +122,114 @@ final class ScopePolicy
      *
      * @return list<array{column: string, operator: FilterOperator, value: mixed}>
      */
-    public function composeRowFilter(
-        ScopeDescriptor $scope,
-        TableDescriptor $table,
-        ?string $tenantId,
-    ): array {
-        $predicates = array();
+    	public function composeRowFilter(
+    		ScopeDescriptor $scope,
+    		TableDescriptor $table,
+    		?string $tenantId,
+    	): array {
+    		$predicates = array();
+    		$covered    = array();
 
-        /** @var RowFilterRule $rule */
-        foreach ($scope->rowFilterFor($table) as $rule) {
-            $column = strtolower(trim($rule->column));
+    		/** @var RowFilterRule $rule */
+    		foreach ($scope->rowFilterFor($table) as $rule) {
+    			$column = strtolower(trim($rule->column));
 
-            if (! $table->hasColumn($column)) {
-                throw DatabaseRefusal::of(
-                    RefusalCode::FILTER_UNMAPPABLE,
-                    sprintf(
-                        'Row filter column %s does not exist on %s.',
-                        $column,
-                        $table->key()
-                    )
-                );
-            }
+    			if (! $table->hasColumn($column)) {
+    				throw DatabaseRefusal::of(
+    					RefusalCode::FILTER_UNMAPPABLE,
+    					sprintf(
+    						'Row filter column %s does not exist on %s.',
+    						$column,
+    						$table->key()
+    					)
+    				);
+    			}
 
-            $value = $rule->value;
+    			$value = $rule->value;
 
-            if (RowFilterRule::FROM_TENANT === $rule->valueFrom) {
-                if (null === $tenantId || '' === trim($tenantId)) {
-                    // No tenant resolved means no filter value; returning rows
-                    // would be a cross-tenant read.
-                    throw DatabaseRefusal::of(
-                        RefusalCode::FILTER_UNMAPPABLE,
-                        'Row filter requires a tenant, and none was resolved.'
-                    );
-                }
+    			if (RowFilterRule::FROM_TENANT === $rule->valueFrom) {
+    				if (null === $tenantId || '' === trim($tenantId)) {
+    					// No tenant resolved means no filter value; returning rows
+    					// would be a cross-tenant read.
+    					throw DatabaseRefusal::of(
+    						RefusalCode::FILTER_UNMAPPABLE,
+    						'Row filter requires a tenant, and none was resolved.'
+    					);
+    				}
 
-                $value = $tenantId;
-            }
+    				$value = $tenantId;
+    			}
 
-            if ($rule->operator->needsValue() && null === $value) {
-                throw DatabaseRefusal::of(
-                    RefusalCode::FILTER_UNMAPPABLE,
-                    'Row filter resolved to an empty value.'
-                );
-            }
+    			if ($rule->operator->needsValue() && null === $value) {
+    				throw DatabaseRefusal::of(
+    					RefusalCode::FILTER_UNMAPPABLE,
+    					'Row filter resolved to an empty value.'
+    				);
+    			}
 
-            $predicates[] = array(
-                'column' => $column,
-                'operator' => $rule->operator,
-                'value' => $value,
-            );
-        }
+    			$predicates[]      = array(
+    				'column' => $column,
+    				'operator' => $rule->operator,
+    				'value' => $value,
+    			);
+    			$covered[$column] = true;
+    		}
 
-        return $predicates;
-    }
+    		$tenantPredicate = $this->tenantColumnPredicate($scope, $table, $tenantId, $covered);
+
+		if (null !== $tenantPredicate) {
+			// The tenant predicate leads the mandatory row-filter group, so it
+			// reads first in the WHERE clause next to the caller's filters.
+			array_unshift($predicates, $tenantPredicate);
+		}
+
+    		return $predicates;
+    	}
+
+    	/**
+    	 * Build the scope-level `tenant_column = <tenant>` predicate.
+    	 *
+    	 * Returns null when the scope has no tenant column or when an explicit row
+    	 * filter already covers that column. A tenant column the relation does not
+    	 * have is a refusal, matching the row-filter rule: skipping it would widen
+    	 * the result to every tenant.
+    	 *
+    	 * @param array<string, bool> $covered Columns already constrained by a rule.
+    	 *
+    	 * @return array{column: string, operator: FilterOperator, value: mixed}|null
+    	 */
+    	private function tenantColumnPredicate(
+    		ScopeDescriptor $scope,
+    		TableDescriptor $table,
+    		?string $tenantId,
+    		array $covered,
+    	): ?array {
+    		$column = $scope->tenantColumn;
+
+    		if (null === $column || isset($covered[$column])) {
+    			return null;
+    		}
+
+    		if (! $table->hasColumn($column)) {
+    			throw DatabaseRefusal::of(
+    				RefusalCode::FILTER_UNMAPPABLE,
+    				sprintf('Tenant column %s does not exist on %s.', $column, $table->key())
+    			);
+    		}
+
+    		if (null === $tenantId || '' === trim($tenantId)) {
+    			throw DatabaseRefusal::of(
+    				RefusalCode::FILTER_UNMAPPABLE,
+    				'Scope ' . $scope->id . ' declares tenant column ' . $column . ', and no tenant was resolved.'
+    			);
+    		}
+
+    		return array(
+    			'column' => $column,
+    			'operator' => FilterOperator::EQUALS,
+    			'value' => $tenantId,
+    		);
+    	}
 
     /**
      * Assert that this scope may perform a write of the given size.

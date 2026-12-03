@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "tables": [
+    {
+      "relation": "app.orders",
+      "classification": "tenant",
+      "tenant_column": "tenant_id",
+      "indexed": true
+    },
+    {
+      "relation": "app.order_lines",
+      "classification": "tenant",
+      "tenant_column": "tenant_id",
+      "indexed": true
+    },
+    {
+      "relation": "app.currencies",
+      "classification": "shared"
+    },
+    {
+      "relation": "app.schema_migrations",
+      "classification": "system"
+    }
+  ]
+}
