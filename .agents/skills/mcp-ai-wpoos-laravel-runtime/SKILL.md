@@ -1349,3 +1349,12 @@ gotchas — is in [`reference/ml-runtime.md`](reference/ml-runtime.md).
   up here first — the adapter suite is the canary for `lib/core` contract
   changes.
 
+## 25. Places runtime (v1.2.29)
+
+The MIT Places domain (`Place`/`PlaceQuery`/`PlacesService` + three contracts) is
+hosted by a Proprietary adapter: `nvoos_places` + `nvoos_place_terms` + pivot,
+`NvoosPlace`/`NvoosPlaceTerm`, `PlaceStore` (all six contract methods, filters
+before the page, facets over the filtered set, unrated rows never dropped) and an
+`oos.places` factory bound with `bind`, not `singleton`. Detail + gotchas:
+[`reference/places-runtime.md`](reference/places-runtime.md).
+

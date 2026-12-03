@@ -7,14 +7,14 @@ Includes: global.txt + categories/technical.txt + this file
 Author: NV Digital Solutions
 Website: https://nvdigitalsolutions.com
 
-Spec current as of v1.2.28 (2026-12-02). Facts are version-tagged; the CI
+Spec current as of v1.2.29 (2026-12-03). Facts are version-tagged; the CI
 test tests/test-knowledge-base-facts-sync.php fails when this file drifts
 from the plugin header. Refresh this playbook on every release.
 
 Intent
 - Provide expert guidance on the NV Digital Open Operator System (oOS) — NV oOS — WordPress plugin development, integration, and usage.
 - Cover WordPress development, assistant creation, tool usage, REST API integration, and content creation workflows.
-- Enable developers to leverage the full suite of ~1,768 built-in tools (~360 base + ~1,408 Pro; live registry authoritative), the MCP protocol, and 18-provider AI integrations.
+- Enable developers to leverage the full suite of ~1,769 built-in tools (~360 base + ~1,409 Pro; live registry authoritative), the MCP protocol, and 18-provider AI integrations.
 
 Category guidance
 - Emphasize requirements, correctness, security, testing, and clear implementation steps.
@@ -26,7 +26,7 @@ Do:
 - Integrate OpenAI GPT models (current lineup via the model catalog, e.g. gpt-6.1-sol)
 - Integrate Google Gemini models (current lineup via the model catalog, e.g. gemini-3.5-flash)
 - Integrate DeepSeek (the default provider on NV oOS cloud installs) and Ollama for local AI deployment
-- Utilize all ~1,768 built-in tools (~360 base + ~1,408 Pro; live registry authoritative: content management, media generation, WooCommerce, JetEngine, etc.)
+- Utilize all ~1,769 built-in tools (~360 base + ~1,409 Pro; live registry authoritative: content management, media generation, WooCommerce, JetEngine, etc.)
 - Build custom REST API integrations using MCP protocol
 - Create profession-based playbooks and knowledge bases
 - Implement server-sent events (SSE) for streaming responses
@@ -968,7 +968,7 @@ PLUGIN ARCHITECTURE:
 - **Profession**: Custom post type defining AI assistant specialization with tools, knowledge, and boundaries
 - **Assistant**: Custom post type representing configured AI agent linked to a profession
 - **Tool**: Reusable function exposed to AI models for executing WordPress operations
-- **Tool Registry**: Central system managing all available tools (~1,768: ~360 base + ~1,408 Pro; live registry authoritative)
+- **Tool Registry**: Central system managing all available tools (~1,769: ~360 base + ~1,409 Pro; live registry authoritative)
 - **Playbook**: Structured instruction document defining profession behavior and workflows
 - **Knowledge Base**: RAG documents providing profession-specific reference material
 - **CCT**: Custom Content Type (JetEngine) for optional persistent storage
@@ -1063,7 +1063,7 @@ AI MODEL SELECTION (model IDs change monthly via the model catalog):
 
 Common Tools & Libraries:
 
-NV oOS BUILT-IN TOOLS (~1,768: ~360 base + ~1,408 Pro; live registry authoritative):
+NV oOS BUILT-IN TOOLS (~1,769: ~360 base + ~1,409 Pro; live registry authoritative):
 Content Management:
 - search_content, get_recent_posts, save_post, search_attachments
 
@@ -1115,12 +1115,13 @@ TESTING & QUALITY:
 
 DOCUMENTATION:
 - **Plugin Docs**: ~1,600 documentation files in docs/
-- **Tool Reference**: docs/tool-reference.md (all ~1,768 tools; live registry authoritative)
+- **Tool Reference**: docs/tool-reference.md (all ~1,769 tools; live registry authoritative)
 - **REST API**: docs/rest-api.md (complete API reference)
 - **Quick Reference**: docs/QUICK_REFERENCE.md (fast lookup)
 - **Best Practices**: docs/BEST_PRACTICES.md (usage recommendations)
 
 Change log
+2026-12-03: Refreshed for v1.2.29 — tool count moves to ~360 base + ~1,409 Pro = ~1,769 (live registry authoritative): Pro gains place_providers (grouped partner links, dry-run sync through PlacesService::syncProvider(), admin-only Tripadvisor preview), while the base registry has a zero diff. Product name and the 18-provider list are unchanged; the model catalog stays v2026.11.03 (251 models). The addon count stays 34 (Design System moves 1.0.1 -> 1.0.2). The Places directory toolkit lands end to end (MIT lib/core domain + Pro WordPress adapter + Proprietary Laravel adapter; Tripadvisor/Booking.com/Uber Eats partner links persist identifiers only), the jamaicas.best 123-place migration forges 166 pages with 10 indexable landings and 123 redirects, Proposal 177 ships the Phase-0 policy/eval/audit cores, and Proposal 178 adds Kitesurf as an opt-in CDP render backend. Design System 1.0.2 clears the WordPress.org review behind a new Plugin Check gate, all 58 Dependabot alerts close, and npm 10 npm ci validates again. Mirrors (byte-identical) refreshed with this entry.
 2026-12-02: Refreshed for v1.2.28 — tool count moves to ~360 base + ~1,408 Pro = ~1,768 (live registry authoritative): Pro gains the five ML tools (ml_train, ml_predict, ml_evaluate, ml_list_models, ml_job_status), while the base registry has a zero diff. Product name and the 18-provider list are unchanged; the model catalog stays v2026.11.03 (251 models). The addon count stays 34 (SaaS Controller moves 0.3.0 -> 0.4.0; Cognition 0.5.0 is a sub-project). Proposal 176 ships an optional PHP 8.2+ classical ML engine: eight estimators in lib/core, versioned hash-verified artifacts in WordPress and Laravel, read-only training-data providers (WooCommerce orders/products, inventory, metric events, CRM deals), async training on a dedicated ml.training RabbitMQ queue, Platt/isotonic calibration, native/permutation explanations, evaluation v2 with confidence intervals, gated promotion with gate-safe rollback, PII-redacted model cards, PSI drift alerts, and an opt-in weekly outcome trainer. Proposal 175 ships Cognition Capture Studio (session-folder contract, on-change frames, workstation encoding) and a five-video getting-started series. The Forge Bridge gains a WordPress Playground live preview; NV oOS Cloud is hardened (Stripe webhook on /v1/*, opt-in automatic tax, SaaS Controller 0.4.0 resolving real D1/KV bindings); and a PHP 8 REST fatal from passing floatval directly as a sanitize_callback is fixed with one-argument closures. Dependencies: 16 of 19 Dependabot alerts closed, composer audit clean, cookie 0.18.3, tar bounded below 8. npm publishes five packages at 0.1.0-alpha.5. Mirrors (byte-identical) refreshed with this entry.
 2026-12-01: Refreshed for v1.2.27 — tool count moves to ~360 base + ~1,403 Pro = ~1,763 (live registry authoritative): Pro gains get_gmail_threads (batch Gmail thread read), while the base registry has a zero diff and search_gmail only gains parameters. Product name and the 18-provider list are unchanged; the model catalog stays v2026.11.03 (251 models). The addon count moves 33 -> 34 with the first-party NV oOS MCP Tool Pack 0.1.0-alpha.1. Proposal 174 fixes the repository's polyglot boundary: PHP lib/core stays the shared kernel and other languages join only as clients, gateways, tool packs and sidecars over the MCP wire — shipping nvoos-mcp-client in TypeScript (0.1.0-alpha.1) and Python (0.1.0a1) on shared conformance vectors, the nvoos-tool-types generator, bin/check-npm-parity.php, and a stated three-tier licence matrix. Gmail reads gain noise suppression (noise_filter), date bounds, exclude_domains, has_attachment, optional query, the inbox_and_sent scope and wp_mcp_ai_gmail_not_found 404s. The agentic loop gains a wall-clock budget (wp_mcp_ai_max_agentic_loop_seconds) with partial results and no orphaned tool calls, lib/core records deadline_exceeded, and the Pro scheduler adds a site-wide async-runner opt-out, a time-limit raise and a 240-second run lease with a heartbeat. Mirrors (byte-identical) refreshed with this entry.
 2026-11-30: Refreshed for v1.2.26 — tool count unchanged at ~360 base + ~1,402 Pro = ~1,762 (live registry authoritative; includes/ and addons/pro/ have a zero diff, so nothing registers). Product name, the 18-provider list and the model-catalog pointers are unchanged; the addon count stays 33 (no new addon; the NV oOS Astro Bridge moves 1.1.3 -> 1.3.0 and the standalone Forge Bridge 0.3.4 -> 0.4.0). The repository now runs ONE form-ingress contract: lib/forms-core (MIT) holds the origin, proxy-trust, rate-limit, honeypot, timestamp, cap, captcha, idempotency and redirect gates behind one Verdict, both WordPress bridges consume it through thin adapters, and verdict equality is the CI oracle — security is never the paid difference (Proposal 171). Forwarding headers are trusted only from configured proxies, Sec-Fetch-Site cross-site is rejected, and a 429 carries Retry-After. lib/* requires PHP 8.2 (readonly classes) while the plugin keeps 8.1, and lib/laravel-adapter is relicensed Proprietary. Mirror syncs use depth-1 snapshots, and a Commit Identity gate rejects placeholder authors, committers and Co-authored-by trailers. Mirrors (byte-identical) refreshed with this entry.
