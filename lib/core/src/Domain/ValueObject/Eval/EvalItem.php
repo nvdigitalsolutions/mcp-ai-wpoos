@@ -19,6 +19,8 @@ declare(strict_types=1);
 
 namespace Nvoos\Core\Domain\ValueObject\Eval;
 
+use Nvoos\Core\Support\CanonicalJson;
+
 final readonly class EvalItem
 {
     public const SPLIT_TRAIN   = 'train';
@@ -77,5 +79,55 @@ final readonly class EvalItem
             'metadata'        => $this->metadata,
             'rubric_version'  => $this->rubricVersion,
         );
+    }
+
+    /**
+     * Content-addressed identity for dataset versioning.
+     *
+     * Covers input and expected output only — the same identity the dataset
+     * compiler dedupes on. Metadata and split are deliberately excluded: moving
+     * an item between splits or adding a tag must not create a new dataset
+     * version, but changing what the model is asked or what counts as correct
+     * must.
+     *
+     * Floats are normalised to a round-trippable string first, because
+     * canonical v1 JSON rejects them and an eval input may legitimately carry
+     * a temperature or a score.
+     */
+    public function contentHash(): string
+    {
+        return 'sha256:' . \hash(
+            'sha256',
+            CanonicalJson::encode(
+                array(
+                    'input'           => $this->normalise($this->input),
+                    'expected_output' => $this->normalise($this->expectedOutput),
+                )
+            )
+        );
+    }
+
+    /**
+     * @param mixed $value Payload sub-tree.
+     *
+     * @return mixed
+     */
+    private function normalise(mixed $value): mixed
+    {
+        if (\is_float($value)) {
+            return 'float:' . \sprintf('%.17g', $value);
+        }
+
+        if (\is_array($value)) {
+            $out = array();
+
+            foreach ($value as $key => $item) {
+                $out[ $key ] = $this->normalise($item);
+            }
+
+            return $out;
+        }
+
+        return $value;
     }
 }

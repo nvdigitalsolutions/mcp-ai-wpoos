@@ -22,6 +22,7 @@ depending on input order, and seals the holdout from training access.
 |---|---|
 | `EvalItemValidator` | Enforce the item envelope: id, input, expected output, split, provenance, unknown keys |
 | `EvalDatasetCompiler` | Canonical dedupe with conflict reporting, stratification, seeded split allocation, sealed holdout |
+| `DatasetVersioner` | Content-addressed dataset versions; duplicate rejection; `matches()` against a version |
 
 ## Conventions
 
@@ -35,6 +36,8 @@ depending on input order, and seals the holdout from training access.
 - Allocation is largest remainder with a coverage repair: a stratum with at least as many items as non-zero splits appears in every split.
 - `trainingSplits()` returns train and dev only; the holdout is sealed.
 - Floats are normalised to a round-trippable string before hashing, because canonical v1 JSON rejects them.
+- A dataset version is a manifest of sorted item hashes plus a schema hash; the tag is a moving label and the hash is immutable.
+- Duplicate items are refused at versioning: the compiler removes exact duplicates first, so a duplicate at this stage is a pipeline bug.
 
 ## Tests
 
