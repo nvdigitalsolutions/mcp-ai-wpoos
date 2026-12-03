@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
+// Builder Profile panel (Proposal 180).
+//
+// A pure consumer of the engine's `nvoos.builder.stats/1` output: it starts a
+// run, renders progress, and displays the stats the Rust core computed. It
+// performs no analysis of its own and has no path to transcript text.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   api,

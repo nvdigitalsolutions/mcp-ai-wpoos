@@ -12,7 +12,7 @@
     "tauri": "tauri",
     "build:helper": "node scripts/build-helper.mjs",
     "test:ui": "playwright test --config e2e/playwright.config.ts",
-    "test:model": "node --test src/lib/builderModel.test.ts",
+    "test:model": "node --test tests/builderModel.test.ts",
     "check:builder-types": "node scripts/check-builder-types.mjs"
   },
   "dependencies": {
