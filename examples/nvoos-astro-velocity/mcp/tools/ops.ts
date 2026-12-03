@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// ops.ts — nvoos-astro-mcp operational tool slice (Proposal 095 §3.3,
-// Phase 3/4.3): storefront status, preview URLs, the mirror rebuild trigger
-// and the opt-in screenshot tool. Write-gated tools are double-checked here
-// too (defense in depth behind the BFF auth gate).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Operational MCP tool slice for the Astro storefront bridge.
+ *
+ * Covers storefront status, preview URLs, the mirror rebuild trigger and the
+ * opt-in screenshot tool. Write-gated tools are double-checked here too, as
+ * defense in depth behind the BFF auth gate — this slice never bypasses it.
+ */
 
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';

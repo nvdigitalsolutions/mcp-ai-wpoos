@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
-// Typed IPC surface mirroring src-tauri/src/ipc.rs and the serialized DTOs.
-// The webview is thin: all state lives in Rust; these wrappers only marshal.
+/**
+ * @fileoverview Typed IPC surface mirroring `src-tauri/src/ipc.rs`.
+ *
+ * The webview is thin: all state lives in Rust, and these wrappers only marshal
+ * calls and events. They never cache, apply business rules, or mutate state on
+ * their own.
+ */
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
