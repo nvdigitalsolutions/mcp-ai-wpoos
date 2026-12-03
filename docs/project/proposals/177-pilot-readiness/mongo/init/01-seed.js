@@ -1,7 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* global db, print */
 
 /**
- * Synthetic seed for the Proposal 177 MongoDB fixture (PD-11 / M5).
+ * @fileoverview Synthetic seed for the Proposal 177 MongoDB fixture (PD-11 / M5).
  *
  * Two tenants, six orders each, one tenant view per tenant, one read-only user
  * per view. The view carries the tenant predicate; the role grants `find` on
