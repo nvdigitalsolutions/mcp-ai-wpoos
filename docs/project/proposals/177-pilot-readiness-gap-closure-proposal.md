@@ -706,7 +706,7 @@ All write routes use nonces for first-party requests and capability + policy che
 
 The operator tools require `manage_options` and are excluded from assistant tool selection by default. The pilot may expose `run_eval_matrix` to a trusted operator assistant after the guard test matrix passes.
 
-**G9 tool surface.** With G9-A, the upstream server's read tools are exposed through the existing MCP App bridge under a connection-scoped prefix (`mcp_app__mongodb__find`, `…__aggregate`, `…__count`, `…__collection-schema`, `…__explain`, `…__list-collections`); write tools are absent because the server started with `--readOnly`. With G9-B, four native operator tools are registered instead: `mongo_find`, `mongo_aggregate`, `mongo_describe`, `mongo_explain`. In both routes the tools are operator tier by default and are not selectable by an assistant until the negative matrix passes.
+**G9 tool surface.** With G9-A, the upstream server's read tools are exposed through the existing MCP App bridge under a connection-scoped prefix (`mcp_app_<app>_<tool>`, e.g. `mcp_app_mongodb_find` and `mcp_app_mongodb_aggregate`); write tools are absent because the server started with `--readOnly`. With G9-B, four native operator tools are registered instead: `mongo_find`, `mongo_aggregate`, `mongo_describe`, `mongo_explain`. In both routes the tools are operator tier by default and are not selectable by an assistant until the negative matrix passes.
 
 ### 177.7.3 WP-CLI
 
