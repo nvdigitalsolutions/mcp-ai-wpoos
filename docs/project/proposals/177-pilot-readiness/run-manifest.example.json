@@ -37,8 +37,15 @@
   },
   "smoke": {
     "items": 50,
+    "repeats": 3,
     "pass_rates": [0.0, 0.0, 0.0],
-    "variance_pp": 0.0
+    "mean_pass_rate": 0.0,
+    "variance_pp": 0.0,
+    "stddev_pp": 0.0,
+    "range_pp": 0.0,
+    "flaky_cases": 0,
+    "stable_passes": 0,
+    "stable_failures": 0
   },
   "paid_calls": 0
 }
