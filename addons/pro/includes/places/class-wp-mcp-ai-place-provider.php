@@ -56,35 +56,35 @@ class WP_MCP_AI_Place_Provider {
 	/**
 	 * One setting with a default.
 	 *
-	 * @param string $key     Setting key.
-	 * @param mixed  $default Default value.
+	 * @param string $key      Setting key.
+	 * @param mixed  $fallback Default value.
 	 * @return mixed
 	 */
-	public static function setting( $key, $default = '' ) {
+	public static function setting( $key, $fallback = '' ) {
 		$settings = self::settings();
-		return array_key_exists( $key, $settings ) ? $settings[ $key ] : $default;
+		return array_key_exists( $key, $settings ) ? $settings[ $key ] : $fallback;
 	}
 
 	/**
 	 * Boolean setting.
 	 *
-	 * @param string $key     Setting key.
-	 * @param bool   $default Default.
+	 * @param string $key      Setting key.
+	 * @param bool   $fallback Default.
 	 * @return bool
 	 */
-	public static function enabled( $key, $default = false ) {
-		$value = self::setting( $key, $default ? 1 : 0 );
+	public static function enabled( $key, $fallback = false ) {
+		$value = self::setting( $key, $fallback ? 1 : 0 );
 		return (bool) $value;
 	}
 
 	/**
 	 * The provider id of a class name (`WP_MCP_AI_Place_Provider_Booking` → `booking`).
 	 *
-	 * @param string $class Provider class.
+	 * @param string $class_name Provider class.
 	 * @return string
 	 */
-	public static function id_from_class( $class ) {
-		return strtolower( str_replace( 'WP_MCP_AI_Place_Provider_', '', $class ) );
+	public static function id_from_class( $class_name ) {
+		return strtolower( str_replace( 'WP_MCP_AI_Place_Provider_', '', $class_name ) );
 	}
 
 	/**

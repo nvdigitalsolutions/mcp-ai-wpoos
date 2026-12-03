@@ -111,11 +111,11 @@ class WP_MCP_AI_Places_Provider_Parity_Test extends WP_UnitTestCase {
 	/**
 	 * A delegator for one partner.
 	 *
-	 * @param string $class Partner class.
+	 * @param string $class_name Partner class.
 	 * @return WP_MCP_AI_Places_Provider_Delegator
 	 */
-	private function delegator( $class ) {
-		return new WP_MCP_AI_Places_Provider_Delegator( $class );
+	private function delegator( $class_name ) {
+		return new WP_MCP_AI_Places_Provider_Delegator( $class_name );
 	}
 
 	/**
@@ -207,7 +207,7 @@ class WP_MCP_AI_Places_Provider_Parity_Test extends WP_UnitTestCase {
 		);
 
 		$this->assertIsArray( $static );
-		$this->assertSame( $static['hotel_id'], $core->bookingHotelId );
+		$this->assertSame( $static['hotel_id'], $core->bookingHotelId ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Domain property is camelCase by contract.
 		$this->assertSame( get_post_meta( $place->id, '_place_booking', true ), $core->socials->booking );
 	}
 
@@ -228,7 +228,7 @@ class WP_MCP_AI_Places_Provider_Parity_Test extends WP_UnitTestCase {
 		);
 
 		$this->assertIsArray( $static );
-		$this->assertSame( $static['location_id'], $core->tripadvisorLocationId );
+		$this->assertSame( $static['location_id'], $core->tripadvisorLocationId ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Domain property is camelCase by contract.
 		$this->assertSame( get_post_meta( $place->id, '_place_tripadvisor', true ), $core->socials->tripadvisor );
 	}
 

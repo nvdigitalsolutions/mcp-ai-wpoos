@@ -230,10 +230,10 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * add_query_args merges, preserves, and never duplicates a key.
+	 * The add_query_args helper merges, preserves, and never duplicates a key.
 	 */
 	public function test_add_query_args_preserves_and_overrides() {
-		$url = WP_MCP_AI_Place_Provider::add_query_args(
+		$url   = WP_MCP_AI_Place_Provider::add_query_args(
 			'https://example.test/path?keep=1&aid=old#frag',
 			array(
 				'aid'  => 'new',
@@ -248,7 +248,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * clean_url upgrades a scheme-less host and rejects rubbish.
+	 * The clean_url helper upgrades a scheme-less host and rejects rubbish.
 	 */
 	public function test_clean_url_normalises() {
 		$this->assertSame( 'https://example.test/x', WP_MCP_AI_Place_Provider::clean_url( 'example.test/x' ) );
@@ -258,7 +258,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * links_for_place aggregates and is filterable.
+	 * The links_for_place helper aggregates and is filterable.
 	 */
 	public function test_links_for_place_aggregates_and_filters() {
 		$place_id = $this->create_place();
@@ -333,7 +333,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * runtime mode asks the caller for the attribution payload.
+	 * Runtime mode asks the caller for the attribution payload.
 	 */
 	public function test_tripadvisor_runtime_mode_marks_attribution() {
 		$place_id = $this->create_place();
@@ -506,7 +506,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	/**
-	 * parse reads a property URL or a numeric hotel id.
+	 * The parse helper reads a property URL or a numeric hotel id.
 	 */
 	public function test_booking_parse() {
 		$parsed = WP_MCP_AI_Place_Provider_Booking::parse( 'https://www.booking.com/hotel/jm/ricks-cafe.en-gb.html' );
@@ -517,7 +517,13 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 		$this->assertSame( '', $numeric['url'] );
 		$this->assertSame( '1234567', $numeric['hotel_id'] );
 
-		$this->assertSame( array( 'url' => '', 'hotel_id' => '' ), WP_MCP_AI_Place_Provider_Booking::parse( '' ) );
+		$this->assertSame(
+			array(
+				'url'      => '',
+				'hotel_id' => '',
+			),
+			WP_MCP_AI_Place_Provider_Booking::parse( '' )
+		);
 	}
 
 	/**
@@ -558,7 +564,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * links() prefers the property URL, then the hotel id, then a details URL.
+	 * The links() method prefers the property URL, then the hotel id, then a details URL.
 	 */
 	public function test_booking_links_fall_back_to_the_hotel_id_and_details() {
 		$place_id = $this->create_place();
@@ -638,10 +644,19 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 		$this->assertSame( 'wp_mcp_ai_place_provider_demand', $result->get_error_code() );
 
 		$handler = static function () {
-			return array( 'available' => true, 'rooms' => 2 );
+			return array(
+				'available' => true,
+				'rooms'     => 2,
+			);
 		};
 		add_filter( 'wp_mcp_ai_place_booking_availability', $handler );
-		$this->assertSame( array( 'available' => true, 'rooms' => 2 ), WP_MCP_AI_Place_Provider_Booking::availability( '1234567' ) );
+		$this->assertSame(
+			array(
+				'available' => true,
+				'rooms'     => 2,
+			),
+			WP_MCP_AI_Place_Provider_Booking::availability( '1234567' )
+		);
 		remove_filter( 'wp_mcp_ai_place_booking_availability', $handler );
 	}
 
@@ -650,7 +665,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	/**
-	 * parse reads a store URL, a bare UUID or a numeric id.
+	 * The parse helper reads a store URL, a bare UUID or a numeric id.
 	 */
 	public function test_ubereats_parse() {
 		$parsed = WP_MCP_AI_Place_Provider_Ubereats::parse( 'https://www.ubereats.com/store/ricks/abc123def4567890' );
@@ -702,7 +717,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * links() prefers the store URL and falls back to the store id.
+	 * The links() method prefers the store URL and falls back to the store id.
 	 */
 	public function test_ubereats_links_prefer_url_then_id() {
 		$place_id = $this->create_place();
@@ -772,7 +787,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * links returns the canonical success envelope.
+	 * The links helper returns the canonical success envelope.
 	 */
 	public function test_tool_links_returns_the_envelope() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
@@ -816,7 +831,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * sync validates the provider and the value.
+	 * The sync helper validates the provider and the value.
 	 */
 	public function test_tool_sync_validates_its_inputs() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
@@ -869,7 +884,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * lookup is admin-only even for a user who can edit the place.
+	 * Lookup is admin-only even for a user who can edit the place.
 	 */
 	public function test_tool_lookup_is_admin_only() {
 		$editor   = self::factory()->user->create( array( 'role' => 'editor' ) );
@@ -879,9 +894,9 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 		$tool   = new WP_MCP_AI_Tool_Place_Providers();
 		$result = $tool->execute(
 			array(
-				'place_id' => $place_id,
-				'action'   => 'lookup',
-				'provider' => 'tripadvisor',
+				'place_id'    => $place_id,
+				'action'      => 'lookup',
+				'provider'    => 'tripadvisor',
 				'location_id' => '1234567',
 			)
 		);
@@ -890,7 +905,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * lookup only applies to Tripadvisor.
+	 * Lookup only applies to Tripadvisor.
 	 */
 	public function test_tool_lookup_is_tripadvisor_only() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
@@ -909,7 +924,7 @@ class WP_MCP_AI_Places_Providers_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * lookup without a key is a typed error, not a request.
+	 * Lookup without a key is a typed error, not a request.
 	 */
 	public function test_tool_lookup_requires_a_key() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );

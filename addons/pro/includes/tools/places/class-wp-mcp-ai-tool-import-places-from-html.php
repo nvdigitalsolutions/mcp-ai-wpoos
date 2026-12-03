@@ -372,7 +372,7 @@ class WP_MCP_AI_Tool_Import_Places_From_Html implements WP_MCP_AI_Tool_Interface
 			// If canonical URL was missing, relative, or fake-absolute (HTTrack),
 			// backfill from the cache map.
 			$is_relative = ! empty( $place_data['source_url'] ) && ! preg_match( '#^https?://#', $place_data['source_url'] );
-			$host        = $is_relative ? '' : parse_url( $place_data['source_url'], PHP_URL_HOST );
+			$host        = $is_relative ? '' : wp_parse_url( $place_data['source_url'], PHP_URL_HOST );
 			$is_fake_abs = ! $is_relative && ! empty( $host )
 				&& preg_match( '/\.(html?|php\d*|asp|jsp|cfm|aspx)$/i', $host );
 			if ( ( empty( $place_data['source_url'] ) || $is_relative || $is_fake_abs ) && isset( $this->httrack_url_map[ $file_path ] ) ) {
@@ -713,6 +713,7 @@ class WP_MCP_AI_Tool_Import_Places_From_Html implements WP_MCP_AI_Tool_Interface
 			}
 		} catch ( Exception $e ) {
 			// Flat files are supplementary; failures are non-fatal.
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Non-fatal scan diagnostic; no logger in this path.
 			error_log( 'WP MCP AI: HTTrack flat file scan failed: ' . $e->getMessage() );
 		}
 	}
@@ -799,6 +800,7 @@ class WP_MCP_AI_Tool_Import_Places_From_Html implements WP_MCP_AI_Tool_Interface
 			}
 		} catch ( Exception $e ) {
 			// Tree scan failures are non-fatal.
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Non-fatal scan diagnostic; no logger in this path.
 			error_log( 'WP MCP AI: HTTrack tree file scan failed: ' . $e->getMessage() );
 		}
 	}
@@ -967,6 +969,7 @@ class WP_MCP_AI_Tool_Import_Places_From_Html implements WP_MCP_AI_Tool_Interface
 				continue;
 			}
 			// Read just the first 500 bytes to find the HTTrack comment.
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local HTTrack cache file; unreadable stubs are expected.
 			$head = @file_get_contents( $file_path, false, null, 0, 500 );
 			if ( false === $head ) {
 				continue;
@@ -1036,10 +1039,12 @@ class WP_MCP_AI_Tool_Import_Places_From_Html implements WP_MCP_AI_Tool_Interface
 		// Load the real tree file for content and source URL extraction.
 		$redirect_target = $this->detect_httrack_redirect( $html, $file_path );
 		if ( $redirect_target ) {
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local mirrored file; unreadable stubs are expected.
 			$real_html = @file_get_contents( $redirect_target );
 			if ( false !== $real_html ) {
 				$html = $real_html;
 				$doc  = new DOMDocument();
+				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Legacy mirrored HTML routinely emits libxml warnings.
 				@$doc->loadHTML( mb_convert_encoding( $real_html, 'HTML-ENTITIES', 'UTF-8' ) );
 				$xpath = new DOMXPath( $doc );
 			}

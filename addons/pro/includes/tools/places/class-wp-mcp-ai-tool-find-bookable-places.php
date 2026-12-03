@@ -180,7 +180,7 @@ class WP_MCP_AI_Tool_Find_Bookable_Places implements WP_MCP_AI_Tool_Interface, W
 		);
 
 		if ( ! empty( $arguments['place_type'] ) ) {
-			$query_args['tax_query'] = array(
+			$query_args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Facet filter on a bounded place query.
 				array(
 					'taxonomy' => 'mcp_ai_place_type',
 					'field'    => 'slug',
@@ -364,8 +364,8 @@ class WP_MCP_AI_Tool_Find_Bookable_Places implements WP_MCP_AI_Tool_Interface, W
 				'post_type'      => 'mcp_service',
 				'post_status'    => 'publish',
 				'posts_per_page' => 20,
-				'meta_key'       => '_service_place_id',
-				'meta_value'     => $place_id,
+				'meta_key'       => '_service_place_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Bounded service lookup for one place id.
+				'meta_value'     => $place_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Bounded service lookup for one place id.
 				'fields'         => 'ids',
 			)
 		);

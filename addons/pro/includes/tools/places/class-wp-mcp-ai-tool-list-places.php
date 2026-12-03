@@ -221,7 +221,7 @@ class WP_MCP_AI_Tool_List_Places implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 		}
 
 		if ( ! empty( $tax_query ) ) {
-			$query_args['tax_query'] = $tax_query;
+			$query_args['tax_query'] = $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Facet filters on a bounded place query.
 		}
 
 		// Build meta query for filters.
@@ -257,7 +257,7 @@ class WP_MCP_AI_Tool_List_Places implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 		}
 
 		if ( ! empty( $meta_query ) ) {
-			$query_args['meta_query'] = $meta_query;
+			$query_args['meta_query'] = $meta_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Rating/price/amenity filters on a bounded place query.
 		}
 
 		// Search by name or description.
