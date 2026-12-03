@@ -963,7 +963,11 @@ export function renderContentConfig(profile: SiteProfile): string {
 			( collection.slug === ecaCollection( profile ).slug ||
 				/^wp\/v2\/mcp_ai_eca$/.test( collection.restBase ) )
 				? ecaCollection( profile )
-				: collection;
+				: profile.places &&
+					  ( collection.slug === placesCollection( profile ).slug ||
+							/^wp\/v2\/mcp_ai_place$/.test( collection.restBase ) )
+				  ? placesCollection( profile )
+				  : collection;
 		const effective =
 			resolved.slug === 'pages' && ecaDataSlugs.length > 0
 				? { ...resolved, exclude: [ ...( resolved.exclude ?? [] ), ...ecaDataSlugs ] }

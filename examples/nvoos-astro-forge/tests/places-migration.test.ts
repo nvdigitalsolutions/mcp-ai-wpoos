@@ -152,7 +152,47 @@ describe( 'migrate-places', () => {
 		expect( full.views ).toBe( 42 );
 		expect( full.legacy_id ).toBe( 1 );
 		expect( full.source_url ).toBe( 'https://jamaicas.best/attraction/full-place/' );
+		// The redirect map depends on this: without a slug WordPress derives one
+		// from the title and /places/<legacy-slug>/ 404s.
+		expect( full.slug ).toBe( 'full-place' );
+		// A window without days stays a human line; nothing is guessed.
+		expect( full.hours_text ).toBe( '9:00 am – 5:00 pm' );
+		expect( full.business_hours ).toBeUndefined();
 		expect( full.details.legacy_content_chars ).toBeGreaterThan( 0 );
+	} );
+
+	it( 'maps serve_day indices to structured hours, 0 meaning every day', () => {
+		const withDays = {
+			...RECORDS[ 0 ],
+			meta: { ...RECORDS[ 0 ].meta, serve_day: [ '1', '2', '3', '4', '5' ] },
+		};
+
+		writeFileSync( input, JSON.stringify( [ withDays ] ) );
+		run();
+
+		const weekdays = read< Array< Record< string, any > > >( output )[ 0 ];
+
+		expect( Object.keys( weekdays.business_hours ) ).toEqual( [
+			'monday',
+			'tuesday',
+			'wednesday',
+			'thursday',
+			'friday',
+		] );
+		expect( weekdays.business_hours.monday ).toBe( '09:00 - 17:00' );
+		expect( weekdays.details.serve_day ).toEqual( [ '1', '2', '3', '4', '5' ] );
+
+		const daily = {
+			...RECORDS[ 0 ],
+			meta: { ...RECORDS[ 0 ].meta, serve_day: [ '0' ] },
+		};
+
+		writeFileSync( input, JSON.stringify( [ daily ] ) );
+		run();
+
+		const everyDay = read< Array< Record< string, any > > >( output )[ 0 ];
+
+		expect( Object.keys( everyDay.business_hours ) ).toHaveLength( 7 );
 	} );
 
 	it( 'rejects the null-island placeholder', () => {

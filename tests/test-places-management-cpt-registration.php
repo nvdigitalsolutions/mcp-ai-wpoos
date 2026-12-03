@@ -212,5 +212,6 @@ class WP_MCP_AI_Places_Management_CPT_Registration_Test extends WP_UnitTestCase 
 		$this->assertTrue( post_type_supports( 'mcp_ai_place', 'editor' ), 'Place CPT should support editor' );
 		$this->assertTrue( post_type_supports( 'mcp_ai_place', 'thumbnail' ), 'Place CPT should support thumbnail' );
 		$this->assertTrue( post_type_supports( 'mcp_ai_place', 'author' ), 'Place CPT should support author' );
+		$this->assertTrue( post_type_supports( 'mcp_ai_place', 'custom-fields' ), 'Place CPT should support custom-fields so REST exposes place meta' );
 	}
 }

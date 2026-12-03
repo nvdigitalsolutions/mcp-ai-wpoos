@@ -294,6 +294,12 @@ export interface PlacesLanding {
 	path: string;
 	/** Record count, for the landing copy. */
 	count: number;
+	/**
+	 * Whether the landing clears the indexability floor (`minLandingCount`).
+	 * A thin landing is still built and linked — the URL is preserved — but it
+	 * is `noindex, follow` and stays out of the sitemap.
+	 */
+	indexable: boolean;
 }
 
 /** The `profile.places` block. Every field is optional: absent means the defaults. */
@@ -318,6 +324,13 @@ export interface ForgePlaces {
 	hideLocations?: boolean;
 	/** Number of featured records on the home page. Default 6. */
 	featuredCount?: number;
+	/**
+	 * Smallest record count a category/location landing needs to be INDEXED.
+	 * Below it the page is still built and linked (legacy URLs are preserved)
+	 * but marked `noindex, follow` and omitted from the sitemap — thin archive
+	 * pages should not be submitted for indexing. Default 5.
+	 */
+	minLandingCount?: number;
 	/** Taxonomy REST bases; derived from the collection when omitted. */
 	taxonomyRestBase?: {
 		type?: string;
@@ -906,17 +919,38 @@ export function filterPlaces( records: PlacesRecord[], filter: PlacesFilter ): P
 }
 
 /** The landing pages a catalogue should emit — one per non-empty facet. */
+export const PLACES_DEFAULT_MIN_LANDING_COUNT = 5;
+
 export function placeLandings( records: PlacesRecord[], config: ForgePlaces = {} ): PlacesLanding[] {
 	const baseCategory = normalizeBasePath( config.categoryBasePath, PLACES_DEFAULTS.categoryBasePath );
 	const baseLocation = normalizeBasePath( config.locationBasePath, PLACES_DEFAULTS.locationBasePath );
+	const requestedFloor = Number( config.minLandingCount );
+	const floor =
+		Number.isFinite( requestedFloor ) && requestedFloor >= 0
+			? Math.floor( requestedFloor )
+			: PLACES_DEFAULT_MIN_LANDING_COUNT;
 	const facets = buildPlaceFacets( records );
 	const out: PlacesLanding[] = [];
 	for ( const entry of facets.category ) {
-		out.push( { kind: 'category', slug: entry.value, label: entry.label, path: baseCategory + '/' + entry.value + '/', count: entry.count } );
+		out.push( {
+			kind: 'category',
+			slug: entry.value,
+			label: entry.label,
+			path: baseCategory + '/' + entry.value + '/',
+			count: entry.count,
+			indexable: entry.count >= floor,
+		} );
 	}
 	if ( ! config.hideLocations ) {
 		for ( const entry of facets.location ) {
-			out.push( { kind: 'location', slug: entry.value, label: entry.label, path: baseLocation + '/' + entry.value + '/', count: entry.count } );
+			out.push( {
+				kind: 'location',
+				slug: entry.value,
+				label: entry.label,
+				path: baseLocation + '/' + entry.value + '/',
+				count: entry.count,
+				indexable: entry.count >= floor,
+			} );
 		}
 	}
 	return out;

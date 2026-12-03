@@ -681,6 +681,120 @@ final class WP_MCP_AI_Place_Mapper {
 	}
 
 	/**
+	 * Synthesize a canonical hours map from a legacy line and open days.
+	 *
+	 * A migration that carries only `hours_text` plus the legacy `serve_day`
+	 * shorthand still has enough to build structured hours, and dropping them
+	 * would render a human line where schema.org data could have been emitted.
+	 * The index mapping is documented in the source theme
+	 * (`includes/template.php`): `0` = every day, `1`-`7` = Monday-Sunday.
+	 *
+	 * @param string                 $text       Human window (`9:00 am - 5:00 pm`).
+	 * @param array|string|int|float $serve_days Open-days shorthand.
+	 * @return array<string, string> Canonical map, empty when no day is known.
+	 */
+	public static function hours_from_serve_days( $text, $serve_days ) {
+		$days = self::serve_days( $serve_days );
+
+		if ( array() === $days ) {
+			return array();
+		}
+
+		$map = array();
+
+		foreach ( $days as $day ) {
+			$hours = self::parse_window_text( $day, (string) $text );
+
+			if ( null === $hours ) {
+				continue;
+			}
+
+			$map[ $day->value ] = $hours->closed ? 'Closed' : $hours->opens . ' - ' . $hours->closes;
+		}
+
+		return $map;
+	}
+
+	/**
+	 * Normalise the legacy open-days shorthand to ordered days.
+	 *
+	 * Accepts `0` (every day), `1`-`7`, a list of either, or day names and
+	 * three-letter abbreviations. An unknown token is skipped, never guessed.
+	 *
+	 * @param mixed $value Raw shorthand.
+	 * @return list<DayOfWeek>
+	 */
+	public static function serve_days( $value ) {
+		$sequence = DayOfWeek::sequence();
+		$tokens   = array();
+
+		if ( is_array( $value ) ) {
+			$tokens = $value;
+		} elseif ( is_string( $value ) ) {
+			$tokens = preg_split( '/[\s,;|]+/', strtolower( trim( $value ) ) );
+		} elseif ( is_numeric( $value ) ) {
+			$tokens = array( $value );
+		}
+
+		$wanted = array();
+
+		foreach ( (array) $tokens as $token ) {
+			if ( is_numeric( $token ) ) {
+				$index = (int) $token;
+
+				if ( 0 === $index ) {
+					return $sequence;
+				}
+
+				if ( $index >= 1 && $index <= 7 ) {
+					$wanted[ $sequence[ $index - 1 ]->value ] = true;
+				}
+
+				continue;
+			}
+
+			if ( ! is_string( $token ) ) {
+				continue;
+			}
+
+			$token = strtolower( trim( $token ) );
+
+			if ( '' === $token ) {
+				continue;
+			}
+
+			$aliases = array(
+				'mon'   => 'monday',
+				'tue'   => 'tuesday',
+				'tues'  => 'tuesday',
+				'wed'   => 'wednesday',
+				'thu'   => 'thursday',
+				'thur'  => 'thursday',
+				'thurs' => 'thursday',
+				'fri'   => 'friday',
+				'sat'   => 'saturday',
+				'sun'   => 'sunday',
+			);
+
+			$slug = $aliases[ $token ] ?? $token;
+
+			if ( null !== DayOfWeek::tryFrom( $slug ) ) {
+				$wanted[ $slug ] = true;
+			}
+		}
+
+		$days = array();
+
+		foreach ( $sequence as $day ) {
+			if ( isset( $wanted[ $day->value ] ) ) {
+				$days[] = $day;
+			}
+		}
+
+		return $days;
+	}
+
+	/**
 	 * Parse one day's entry.
 	 *
 	 * @param DayOfWeek $day   Day.
