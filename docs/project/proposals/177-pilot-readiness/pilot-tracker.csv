@@ -25,7 +25,7 @@ D3-6,W3,Performance check,D3-1,1,not-started,,p95 within SLO on seeded volume
 A4-1,W4,Audit envelope and canonical serialiser,,2,done,,Golden JSON fixture; stable field order
 A4-2,W4,Hash chain and per-producer store,A4-1,3,done,,Tamper test fails at the right index
 A4-3,W4,WordPress adapter and reader,A4-2,2,in-progress,,Site event lands; reader joins by trace_id
-A4-4,W4,Retention and export bundle,"A4-3; PD-6",2,waiting-decision,,Export verifies; retention applied
+A4-4,W4,Retention and export bundle,"A4-3; PD-6",2,in-progress,,Export verifies; retention applied
 A4-5,W4,Python MCP client and token provider,PD-2,3,waiting-decision,,Auth header; resource param; no token logging
 A4-6,W4,LangGraph example and trace propagation,A4-5,2,not-started,,Example calls one tool; trace_id matches audit
 A4-7,W4,End-to-end demo script,"A4-3; A4-6; P1-5; D3-3",2,not-started,,Script runs clean from a fresh checkout

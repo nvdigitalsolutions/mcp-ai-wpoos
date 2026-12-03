@@ -21,6 +21,7 @@ entry and reports that sequence, rather than failing at the head.
 |---|---|
 | `AuditHasher` | `hash()`, `sign()`, `chain()` over canonical v1 payloads |
 | `AuditChainService` | Incremental `record()` / `recordEvent()`: next sequence, tail linkage, sign, append |
+| `AuditExportBundle` | Verified export: signed manifest, chained events, head hash; refuses an invalid chain |
 | `AuditChainVerifier` | Sequence continuity, previous-hash linkage, recomputed HMAC |
 
 ## Conventions
@@ -31,6 +32,9 @@ entry and reports that sequence, rather than failing at the head.
 - The secret is never logged, serialized, or included in the event.
 - `AuditChainService` reads the store tail, overwrites any caller-supplied chain fields, and refuses a corrupt tail rather than guessing.
 - `record()` is read-then-append: a host with multiple writers must serialise it (transaction or advisory lock).
+- An export is verified before it is produced; a broken chain is refused rather than shipped.
+- The export manifest is HMAC'd with the chain secret and records `event_count` and `head_hash`, so editing either the manifest or an event fails verification.
+- Retention is a host concern (PD-6); the exporter ships what the store holds and leaves trimming to the caller.
 
 ## Tests
 
