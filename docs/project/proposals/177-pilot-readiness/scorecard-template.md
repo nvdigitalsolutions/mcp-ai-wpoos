@@ -18,6 +18,8 @@ is not a pre-registration; it is a negotiation record.
 | Primary use case | <flow> |
 | Secondary use case | <flow or none> |
 | Decision date | Week 8, YYYY-MM-DD |
+| Claim under test | <one sentence: what improves, by how much, on which population> |
+| Pre-registration anchor | commit `<sha>` containing this file plus the dataset and manifest hashes |
 
 ## 2. Dataset and model pin
 
@@ -85,8 +87,16 @@ Write the reason in the decision ADR. Do not record "Go with caveats".
 | NV oOS eval lead | | | |
 | Security reviewer (guardrail definitions) | | | |
 
-## 8. Change control
+## 8. Change control and deviations
+
+**Plan changes** amend the pre-registration and create a new scorecard version.
+**Deviations** are analysis choices made after seeing results; they are recorded
+here, with the reason, and reported alongside the result.
 
 | Version | Date | Change | Approved by |
 |---|---|---|---|
 | 1.0 | | Initial pre-registration | |
+
+| # | Deviation | Reason | Effect on result |
+|---|---|---|---|
+| | | | |

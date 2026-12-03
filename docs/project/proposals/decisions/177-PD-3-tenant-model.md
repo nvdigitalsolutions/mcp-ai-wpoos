@@ -28,7 +28,7 @@ The client database is MySQL/MariaDB, which has no native row-level security. Te
 
 ## Decision Outcome
 
-Chosen option (recommended): **Shared schema with `tenant_id`, composite `(tenant_id, id)` index, compiled predicate, and raw SQL refused**, because it is the lowest-ops model that can be enforced and proven on MySQL, and it matches Proposal 007.
+Chosen option (recommended): **Shared schema with `tenant_id`, composite `(tenant_id, id)` index, compiled predicate, and raw SQL refused**, because it is the lowest-ops model that can be enforced and proven on MySQL, and it matches Proposal 007. The executor is the enforcement boundary; the index is a performance consequence. Isolation is chosen per data class, so the silo options remain available for a single table class without re-architecting the tenant.
 
 > This is a stub. Replace `proposed` with `accepted` only after the evidence
 > in "More Information" is attached and the confirmation below has passed.

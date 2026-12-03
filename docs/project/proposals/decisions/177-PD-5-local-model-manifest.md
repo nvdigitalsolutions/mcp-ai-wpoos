@@ -28,7 +28,7 @@ Local eval must make zero paid calls and be reproducible. The harness documents 
 
 ## Decision Outcome
 
-Chosen option (recommended): **A pinned run manifest, with vLLM when a GPU is available and Ollama/llama.cpp otherwise**, because the manifest, not the backend, is what makes results reproducible; either backend is acceptable when revision, quantization, decoding, and hardware are recorded.
+Chosen option (recommended): **A pinned run manifest, with vLLM when a GPU is available and Ollama/llama.cpp otherwise**, because the manifest, not the backend, is what makes results reproducible; either backend is acceptable when revision, quantization, **backend version**, decoding, **batch size**, and hardware are recorded.
 
 > This is a stub. Replace `proposed` with `accepted` only after the evidence
 > in "More Information" is attached and the confirmation below has passed.
@@ -41,7 +41,7 @@ Chosen option (recommended): **A pinned run manifest, with vLLM when a GPU is av
 
 ### Confirmation
 
-Three runs of a 50-item smoke set vary by no more than 2 percentage points; otherwise the configuration is treated as nondeterministic and CIs are reported.
+Three runs of a 50-item smoke set vary by no more than 2 percentage points; otherwise the configuration is treated as nondeterministic and CIs are reported. The manifest records `runtime.version` and `execution.batch_size`, because reproducibility is scoped to the same backend build and batch configuration.
 
 ## Pros and Cons of the Options
 

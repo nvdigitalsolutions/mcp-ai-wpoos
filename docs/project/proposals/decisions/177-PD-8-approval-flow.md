@@ -70,9 +70,9 @@ A ticket cannot be replayed; a destructive operation requires two approvers; tim
 **Evidence to attach**
 
 - Named approvers and hours.
-- Ticket schema with `args_hash` and expiry.
+- Ticket schema with `compiled_statement_hash` and expiry.
 - Replay test, dual-control test, audit entries.
-- SQL preview screenshot.
+- SQL preview screenshot with the affected-row estimate.
 
 **Sources**
 
