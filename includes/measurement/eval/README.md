@@ -22,6 +22,7 @@ Provides the complete evaluation framework — case definitions, suite collectio
 | `WP_MCP_AI_Eval_Suite_Registry` | `class-wp-mcp-ai-eval-suite-registry.php` | Measurement bootstrap, CLI, Pro eval scheduler |
 | `WP_MCP_AI_Eval_Runner` | `class-wp-mcp-ai-eval-runner.php` | CLI eval harness, Pro eval scheduler |
 | `WP_MCP_AI_Eval_Run_Store` | `class-wp-mcp-ai-eval-run-store.php` | Runner, admin dashboard |
+| `WP_MCP_AI_Eval_Dataset_Schema` | `class-wp-mcp-ai-eval-dataset-schema.php` | Activation, measurement bootstrap, dataset repository (E2-3/E2-6) |
 | `WP_MCP_AI_Counterfactual_Runner` | `class-wp-mcp-ai-counterfactual-runner.php` | Eval runner (A/B variant testing) |
 | `WP_MCP_AI_Eval_Regression_Detector` | `class-wp-mcp-ai-eval-regression-detector.php` | Admin dashboard, CI hooks |
 
@@ -33,6 +34,24 @@ Provides the complete evaluation framework — case definitions, suite collectio
 - **Downstream collaborators:** `verifiers/` (LLM judge, rule, schema), `rewards/` (reference rewards), metric collector.
 - **Events fired:** `wp_mcp_ai_eval_suite_completed`.
 - **Events listened to:** `wp_mcp_ai_register_eval_suites` (registration hook).
+
+## Dataset schema
+
+The dataset foundry owns three custom tables (Proposal 177, E2-1):
+
+| Table | Holds |
+|---|---|
+| `{prefix}mcp_ai_eval_datasets` | Dataset container: unique `dataset_key`, label, creator, timestamps |
+| `{prefix}mcp_ai_eval_dataset_versions` | Immutable version manifest: tag, schema hash, content hash, parent hash, item count, manifest JSON |
+| `{prefix}mcp_ai_eval_items` | Content-addressed items: unique `(dataset_id, item_hash)`, split, payload JSON, provenance, `archived_at` |
+
+Rules:
+
+- The installed schema version is `wp_mcp_ai_eval_dataset_schema_version`.
+- `install()` runs `dbDelta()` and is idempotent; activation calls it directly, and the measurement bootstrap calls `maybe_install()` so updates that skip activation still migrate.
+- Items are archived via `archived_at`, never deleted. Versions are immutable; a new manifest is a new row.
+- No foreign keys: `dbDelta()` does not manage them. Referential integrity is a repository-layer responsibility.
+- `dbDelta()` cannot drop columns or indexes. Rolling a schema back therefore needs a manual migration; `drop_tables()` is for uninstall and test teardown only and must never run on deactivation.
 
 ## Conventions
 
@@ -48,7 +67,7 @@ Provides the complete evaluation framework — case definitions, suite collectio
 vendor/bin/phpunit tests/measurement/
 ```
 
-Eval-specific coverage is part of the measurement test suite.
+Eval-specific coverage is part of the measurement test suite; the dataset schema has its own file at `tests/measurement/test-eval-dataset-schema.php`.
 
 ## Also Load
 
