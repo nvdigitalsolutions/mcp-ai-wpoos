@@ -83,6 +83,14 @@ name = "capture_session"
 path = "examples/capture_session.rs"
 required-features = ["capture"]
 
+# Local builder profile (Proposal 179): reads Zed / Codex CLI / Claude Code
+# session stores read-only and writes an aggregate report. One-shot; no UI,
+# no IPC, no migration. Excluded from the complete-build union on purpose.
+[[example]]
+name = "builder_profile"
+path = "examples/builder_profile.rs"
+required-features = ["builder"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -121,6 +129,12 @@ hex = "0.4"
 base64 = "0.22"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# Builder profile (Proposal 179): Zed stores every thread as a Zstandard
+# frame, and the redactor matches credential shapes. Both are optional and
+# deliberately absent from the complete-build union, so the release binary
+# and its dependency tree are unchanged.
+zstd = { version = "0.13", optional = true }
+regex = { version = "1", optional = true }
 uuid = { version = "1", features = ["v4"] }
 async-trait = "0.1"
 # Audio file decoding (Transcribe file…): pure Rust, no FFmpeg sidecar.
@@ -308,6 +322,14 @@ memory = ["dep:ort", "dep:ort-sys", "dep:tokenizers", "dep:ndarray16"]
 # `pdf` in `document`"), which CI never saw because the complete-build union
 # always lists `document` too. Keep the implication; do not "relax" it.
 snippet-pdf = ["document", "dep:lopdf"]
+# Local builder profile (Proposal 179): a one-shot, read-only analyser over
+# agent session stores. Not in `scripts/feature-union.txt` and never built by
+# the release workflow — `builder_profile` declares `required-features`.
+builder = ["dep:zstd", "dep:regex"]
 
 [patch.crates-io]
 whisper-rs-sys = { path = "../vendor/whisper-rs-sys" }
+
+[dev-dependencies]
+# Builder-profile fixtures (Proposal 179): temp dirs only; no persisted state.
+tempfile = "3"
