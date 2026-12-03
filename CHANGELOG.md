@@ -1,5 +1,58 @@
 # oOS – Changelog
 
+## [Unreleased]
+
+### Added — Places partner integrations (Pro)
+
+- **Tripadvisor, Booking.com and Uber Eats are first-class Places providers.** New `addons/pro/includes/places/` layer: a shared base (settings, URL normalisation, query merging, a 10-second JSON GET that caches only successes and never poisons the cache with an error) plus one class per partner. Tripadvisor reads the Content API (`api.content.tripadvisor.com/api/v1`) with the **24-hour cache the Caching Policy permits**, stores identifiers and the canonical listing URL only, and defaults to `link_only` because every display of licensed content must be non-indexable and kept away from a third-party booking function. Booking.com builds affiliate deep links (`aid`, `label`, `selected_currency`, `lang`, plus check-in/out, adults and rooms) and keeps the Demand API **fail-closed** behind an approved credential and a filter. Uber Eats emits the web store link (`/store/<slug>/<UUID>`) and the app scheme, appending a tracking id only when both the id and the market-dependent parameter name are configured.
+- **`place_providers` tool.** `links` returns the outbound descriptors a page may render (`provider`, `label`, `url`, `kind`, `rel`, `disclosure`, `attribution`); `sync` persists a parsed identifier/URL with `dry_run`; `lookup` is an **admin-only** Tripadvisor preview that carries `display_rules` (`indexable: false`, `cache_hours: 24`). The tool never returns licensed content to a non-administrator and never persists it.
+- **`mcp_ai_place_location` taxonomy** — the directory's hierarchical "where to go" facet, registered alongside `mcp_ai_place_type` and `mcp_ai_place_tag`, all with `show_in_rest`.
+- **The whole place record is REST-readable.** Every `_place_*` fact (address and components, coordinates, phone/email/website, socials, rating, price level, hours, amenities, gallery, view/review counts, featured, details, partner URLs and ids, sync state) is registered with `show_in_rest` and a JSON Schema. A headless build previously received a title and a paragraph; it now receives the facts. The meta stays protected (`edit_posts`), so a build authenticates with an Application Password.
+- **REST ordering for directories.** `orderby=rating|views|reviews|featured` maps to the matching numeric meta key through `rest_mcp_ai_place_query`, and `rest_mcp_ai_place_collection_params` exposes it to clients.
+- **Settings.** `wp_mcp_ai_place_settings` gains the provider switch and the Tripadvisor (key, partner id, language, display mode), Booking.com (affiliate id, label, currency, language, Demand key) and Uber Eats (affiliate id, parameter) fields, sanitised and enum-gated.
+- **`place_providers` joins the Location & Place Management assistant preset** and the Pro tool-coverage manifest.
+
+### Added — Places domain contracts in `lib/core` (MIT)
+
+- **A framework-agnostic Places model.** `Nvoos\Core\Domain\ValueObject` gains `GeoPoint`, `PlaceAddress`, `OpeningHours` (+ `DayOfWeek`), `PlaceRating`, `PlaceSocials`, `PlaceTerm`, `PlaceLink` (+ `PlaceLinkKind`) and `PlaceLinks`; `Domain\Entity` gains `Place`, `PlaceQuery` and `PlaceCollection`; `Domain\Contract` gains `PlaceStoreInterface`, `PlaceProviderInterface` and `PlaceLinkAggregatorInterface`. The split follows the repo's ports-and-adapters rule: the model is portable, the WordPress storage, capability checks and partner credentials stay in the proprietary add-on.
+- **Partner-link grouping is a type invariant.** `Application\Places\PlaceLinkAggregator` groups reviews / booking / ordering, collapses duplicate URLs and performs no network I/O; `PlaceLinks` refuses a link in the wrong group, so Tripadvisor's “never beside a third-party booking function” rule cannot be broken by a template that concatenates lists.
+- **The slug contract is frozen.** `Application\Places\PlaceToolCatalog` lists the 13 Place tool slugs and capabilities (`find_bookable_places` → `read`, the other twelve → `edit_posts`). `tests/test-places-tool-catalog-parity.php` asserts the 13 Pro classes against it in both directions, so a renamed slug, a loosened capability or an uncatalogued new tool fails in the same run.
+- **Licence boundary unchanged.** Everything above is MIT (`bin/check-license-boundary.sh` asserts `lib/core/src` as MIT and still passes). Nothing that was sold became free. Validation: `nvoos/core` 5,009 tests / 25,919 assertions green, PHPStan level 8 clean, the WP parity suite 3 tests / 42 assertions green.
+
+### Added — Places application service and landing policy (lib/core)
+
+- **`PlacesService`** is the use-case surface: `get` / `getBySlug` / `list` / `facets` / `landingIndex` / `landings` / `providerLinks` / `syncProvider` / `providers` / `save` / `delete`. One implementation for the WordPress tools, a Laravel route and a forge build; it imports no host symbol and signals failure only through typed exceptions.
+- **Landing pages are gated by a search-quality floor.** `PlacesLandingPolicy` defaults to **5 places per landing** because Google's scaled-content-abuse policy (still enforced in 2026) names “location or keyword landing pages generated for every permutation” as the pattern to avoid, and directory guidance puts the practical floor at five to ten entries. Below the floor a term stays a facet — a count, not a link — so no dead link and no thin page is created. `landingIndex()` issues ONE facet query per build and returns the landings keyed `kind:slug`; a small directory can lower the floor deliberately. `PlaceLanding` makes a zero-place page unrepresentable.
+- **`PlaceStoreInterface` gains `facets()`.** Counts describe the whole filtered selection (never one page, or page two's rail would disagree with page one's) and are ordered by the host (count descending, then label) so two hosts render the same rail. This is a breaking addition to the interface; no adapter implemented it yet.
+- **`PlaceFacets` / `PlaceFacetBucket` / `PlaceLanding` / `PlaceLandingKind` / `PlacesPaths`.** Paths normalise to one URL shape (`places`, `/places/`, `  places  ` → `/places`), because a redirect map and the routes disagreeing is a failure the forge has already shipped once.
+- Validation: `nvoos/core` **5,044 tests / 25,992 assertions** green, PHPStan level 8 clean, licence-boundary and purity gates intact.
+
+### Added — Places WordPress adapter (Pro, Option A)
+
+- **The Pro toolkit now runs on the `lib/core` Places contracts.** `WP_MCP_AI_Place_Store` implements `PlaceStoreInterface` over the `mcp_ai_place` CPT; `WP_MCP_AI_Place_Mapper` translates `WP_Post` ↔ `Place`; `WP_MCP_AI_Places_Provider_Delegator` adapts the three static partner classes to `PlaceProviderInterface` (parsing only — it never persists and never fetches licensed content); `WP_MCP_AI_Places_Runtime` assembles the shared `PlacesService`. The WordPress storage, capability checks and partner credentials stay proprietary; the vocabulary stays MIT.
+- **Ordering cannot drop a place.** The obvious `meta_key` + `meta_value_num` sort makes `WP_Meta_Query` INNER JOIN, removing every record without the key — fatal for a directory that is mostly unrated. Each sort joins a grouped subquery and orders on `COALESCE(value, 0)`, so an unrated place sorts last instead of disappearing. `featured`, `rating`, `views` and `reviews` all share the rule; `latest` and `name` stay native.
+- **Facets count the filtered selection, not the taxonomy.** `get_terms()` reports lifetime counts (drafts included, filter ignored); the store resolves the filtered id set and tallies the terms on those rows, ordered count-desc then label.
+- **Search reaches the address.** WordPress searches title and content; a scoped `posts_search` filter widens the clause to `_place_address`, `_place_city`, `_place_state`, `_place_country` and `_place_postal_code`, so “Negril” finds the bar whose title never mentions it.
+- **The mapper absorbs legacy data.** It reads the three hours shapes a migration produces (`"09:00 - 17:00"`, `[open, close]`, `{open, close, closed}`), normalises 12-hour clocks and `24:00`, treats `00:00`–`00:00` as closed and `00:00`–`23:59` as all-day, drops a day that is absent (unknown ≠ closed), ignores an out-of-range `_place_rating` instead of dividing it, and keeps `_thumbnail_id` out of writes while prepending the featured image to `gallery` on read.
+- **`save()` writes through the helper.** Every `_place_*` fact goes through `WP_MCP_AI_Place_Helper::save_place_meta()`, so the tool path and the adapter path cannot drift; the three taxonomies are then written exactly, so removing the last category clears the axis. Validation: `save()` round-trips `post_title`, `post_content`, `post_name` and the featured image untouched.
+- **`Place::withSocials()` (lib/core).** A provider that resolves a canonical URL learns a fact that is not an identifier, and `withProviderIds()` is deliberately narrow; the new method keeps the entity immutable while letting a sync carry the URL half.
+- **Helper additions.** `place_type` accepts an array (a place is routinely more than one type), `type` writes `_place_type`, and the socials loop now includes `_place_ubereats` plus the three provider-id meta keys.
+- **Filters.** `wp_mcp_ai_places_base_path` (default `/places`), `wp_mcp_ai_places_category_base_path` (`/what-to-do`), `wp_mcp_ai_places_location_base_path` (`/where-to-go`), `wp_mcp_ai_places_hide_locations`, and `wp_mcp_ai_places_landing_min_places` (default 5).
+- **Every adapter file degrades cleanly.** Each returns early when `lib/core` is absent, so a base+pro install loads them harmlessly (mirroring the ML-tool and composition precedents).
+- Validation: `nvoos/core` **5,045 tests / 25,998 assertions** green + PHPStan level 8 clean; `tests/test-places-store.php` **32 tests / 127 assertions** and the provider suite **44 tests** green (76 tests / 351 assertions together); PHPCS 0 errors and 0 warnings on every touched file; licence-boundary and domain-purity gates intact.
+
+### Fixed — Partner URL parsing
+
+- The Booking.com and Uber Eats property/store-id regexes used `#` as the delimiter while matching an unescaped `#` inside `[^/?#]`, so the pattern terminated early and **no id was ever extracted**. Both now use `~` delimiters; a property URL yields its hotel id and a store URL its UUID.
+- `Uber Eats` link descriptors now report `kind: ordering`, matching the `nvoos-places/v1` forge contract (previously `order`).
+
+### Tests & documentation
+
+- New `tests/test-places-providers.php` (44 tests, 224 assertions): parsers, affiliate parameters, the 24-hour cache and the no-error-caching rule, dry-run/real sync writes, the admin-only preview gate, the `place_providers` permission/validation paths, the location taxonomy and the REST meta schema.
+- `addons/pro/includes/tools/places/README.md` rewritten: the 13-tool inventory, the data model, the headless/REST contract, and each partner's terms (Tripadvisor attribution/non-indexable/24-hour cache, Booking.com affiliate and fail-closed Demand API, Uber Eats store links).
+
+> Version unchanged: this lands on `alpha-working` after 1.2.28; the next release pass owns the lockstep bump.
+
 ## [1.2.28] - 2026-12-02
 
 ### Added — Classical ML engine (Proposal 176, Pro)

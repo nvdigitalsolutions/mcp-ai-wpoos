@@ -147,6 +147,11 @@ class NV_oOS_Design_System_Email_Template_CPT {
 	 * @return int|\WP_Error Post ID on success.
 	 */
 	public static function upsert( $slug, $title, $html, $source = 'custom', $scope = 'full', $settings = array(), $status = 'publish' ) {
+		$slug  = is_scalar( $slug ) ? (string) $slug : '';
+		$title = is_scalar( $title ) ? (string) $title : '';
+
+		$html = NV_oOS_Design_System_Email_Sanitizer::sanitize( $html );
+
 		$safe = NV_oOS_Design_System_Email_Sanitizer::validate( $html );
 		if ( is_wp_error( $safe ) ) {
 			return $safe;
@@ -174,22 +179,24 @@ class NV_oOS_Design_System_Email_Template_CPT {
 			$kses_lifted = true;
 		}
 
-		if ( $existing instanceof WP_Post ) {
-			$postarr['ID'] = $existing->ID;
-			$post_id       = wp_update_post( wp_slash( $postarr ), true );
-		} else {
-			$post_id = wp_insert_post( wp_slash( $postarr ), true );
-		}
-
-		if ( $kses_lifted ) {
-			kses_init_filters();
+		try {
+			if ( $existing instanceof WP_Post ) {
+				$postarr['ID'] = $existing->ID;
+				$post_id       = wp_update_post( wp_slash( $postarr ), true );
+			} else {
+				$post_id = wp_insert_post( wp_slash( $postarr ), true );
+			}
+		} finally {
+			if ( $kses_lifted ) {
+				kses_init_filters();
+			}
 		}
 
 		if ( is_wp_error( $post_id ) || 0 === $post_id ) {
 			return is_wp_error( $post_id ) ? $post_id : new WP_Error( 'nvoos_nds_email_template_insert_failed', __( 'Could not save the email template.', 'nvoos-design-system' ) );
 		}
 
-		update_post_meta( $post_id, self::META_SOURCE, sanitize_key( $source ) );
+		update_post_meta( $post_id, self::META_SOURCE, sanitize_key( is_scalar( $source ) ? (string) $source : 'custom' ) );
 		update_post_meta( $post_id, self::META_SCOPE, 'body' === $scope ? 'body' : 'full' );
 		update_post_meta( $post_id, self::META_SETTINGS, self::sanitize_settings( $settings ) );
 
@@ -297,10 +304,10 @@ class NV_oOS_Design_System_Email_Template_CPT {
 		}
 
 		return array(
-			'logo_url'     => isset( $settings['logo_url'] ) ? esc_url_raw( $settings['logo_url'] ) : '',
-			'sub_brand'    => isset( $settings['sub_brand'] ) ? sanitize_text_field( $settings['sub_brand'] ) : '',
-			'confidential' => isset( $settings['confidential'] ) ? sanitize_text_field( $settings['confidential'] ) : '',
-			'admin_email'  => isset( $settings['admin_email'] ) ? sanitize_email( $settings['admin_email'] ) : '',
+			'logo_url'     => isset( $settings['logo_url'] ) && is_scalar( $settings['logo_url'] ) ? esc_url_raw( (string) $settings['logo_url'] ) : '',
+			'sub_brand'    => isset( $settings['sub_brand'] ) && is_scalar( $settings['sub_brand'] ) ? sanitize_text_field( (string) $settings['sub_brand'] ) : '',
+			'confidential' => isset( $settings['confidential'] ) && is_scalar( $settings['confidential'] ) ? sanitize_text_field( (string) $settings['confidential'] ) : '',
+			'admin_email'  => isset( $settings['admin_email'] ) && is_scalar( $settings['admin_email'] ) ? sanitize_email( (string) $settings['admin_email'] ) : '',
 		);
 	}
 }

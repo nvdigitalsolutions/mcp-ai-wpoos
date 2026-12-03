@@ -28,6 +28,7 @@ describe( 'presets.json', () => {
 			'landing',
 			'docs',
 			'eca',
+			'places',
 			'minimal',
 		] );
 	} );

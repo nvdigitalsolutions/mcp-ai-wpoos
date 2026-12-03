@@ -321,6 +321,81 @@ change my site on activation?" answer is a one-liner.
 
 ---
 
+## 11. `remove_action` without a fallback
+
+A branding/feature plugin swaps another plugin's output handler at bind time
+(e.g. `woocommerce_init`) and removes the original callback. The replacement
+then checks "is my feature enabled?" and returns without printing anything.
+When the toggle is off — or a per-object filter vetoes one item — the host
+plugin's output disappears entirely.
+
+- **Tell-tale:** transactional emails lose their header/footer (or another
+  plugin's widget vanishes) only when your feature is disabled or filtered.
+- **Fix:** check the option **before** touching the host plugin's hooks. When
+  enabled, store the original callable and delegate to it per invocation when
+  the replacement decides not to act. Never remove a callback you cannot
+  restore for the current request.
+- **Tests both branches:** `has_action()` assertions while disabled (the host
+  handlers must still be registered) and a spy subclass that overrides the
+  original methods for the veto branch (assert the delegated output and the
+  recorded arguments). A green suite never exercises "feature off" unless you
+  write that test.
+
+---
+
+## 12. PHP 8 type coercion on request arrays
+
+`sanitize_title()`, `sanitize_key()`, `esc_url_raw()`, `sanitize_email()` and
+`absint()` all assume a scalar. A crafted request (`?slug[]=x`) or decoded JSON
+(`{"slug":[]}`) hands them an array and PHP 8 raises a `TypeError` — a fatal
+in an admin handler. `sanitize_text_field()` masks the same input by returning
+`''`, so the bug only shows up on the sanitizers that do not defend
+themselves. `wp_unslash()` does not help: it returns arrays unchanged.
+
+- **Tell-tale:** the UI form works but a hand-crafted POST fatals; or a
+  settings/import handler throws `TypeError: sanitize_title(): Argument #1
+  ($title) must be of type string, array given`.
+- **Fix:** guard **every** request value before the sanitizer and cast:
+
+  ```php
+  $slug = isset( $_POST['slug'] ) && is_scalar( $_POST['slug'] )
+      ? sanitize_title( wp_unslash( (string) $_POST['slug'] ) )
+      : '';
+  ```
+
+  Apply the same guard to decoded JSON fields, nested settings
+  (`settings.logo_url`), and anything passed to `esc_url_raw()` /
+  `sanitize_email()` from an options array.
+
+---
+
+## 13. Entity-encoded script URLs
+
+A validator that greps raw HTML for `javascript:` misses everything browsers
+accept: `java&#115;cript:`, `&#106;avascript:`, `javascript&colon;`,
+`java&#x09;script:`, and double-encoded `java&amp;#115;cript:`. Browsers decode
+HTML entities in attribute values and ignore ASCII whitespace/control
+characters before resolving the scheme, so every one of those is
+`javascript:` by the time it matters.
+
+- **Tell-tale:** the active-content validator rejects a literal
+  `<script>` but accepts a stored template with an entity-encoded URL.
+- **Fix:** scan every URL-bearing attribute value, decode entities repeatedly
+  (`html_entity_decode(..., ENT_QUOTES | ENT_HTML5)`, loop until stable),
+  strip `[\x00-\x20\x7f]`, lowercase, then prefix-check the scheme. Cover
+  `href`, `src`, `srcset` (split on commas), `xlink:href`, `formaction`,
+  `action`, `background`, `poster`, `data`, `dynsrc`, `lowsrc`. Reject
+  `javascript:`, `vbscript:`, `data:text/html`, `data:application/xhtml` and
+  `data:image/svg` (SVG can carry script); allow `data:image/png|jpeg|gif|webp`.
+  Also catch parser quirks: `<img/onerror=` and `href="x"onclick=` are
+  attributes to an HTML5 parser, so the handler pattern must allow `/`, `"`
+  and `'` before `on`.
+- **Test with a data provider** of literal, decimal-entity, hex-entity, named-
+  entity, double-encoded and control-character payloads, plus a safe entity-
+  encoded URL (`?a=1&amp;b=2`) and an inline PNG `data:` URI.
+
+---
+
 ## Where these belong in the pipeline
 
 | Gate | Catches |
@@ -328,5 +403,5 @@ change my site on activation?" answer is a one-liner.
 | `php -l`, PHPCS | syntax, escaping, prefixes, nonces |
 | PHPUnit | conversions, sanitisation, storage contracts |
 | Plugin Check | readme/header/packaging, direct AI providers, hidden files |
-| **Real request QA (Docker + WP-CLI + browser)** | **all ten classes above** |
+| **Real request QA (Docker + WP-CLI + browser)** | **all thirteen classes above** |
 | Multisite QA | per-site options, network writes, network-wide uninstall |

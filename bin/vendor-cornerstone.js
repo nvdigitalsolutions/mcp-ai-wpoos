@@ -51,6 +51,16 @@ const PACKAGES = {
 	'xmlbuilder2': '3.0.2',
 };
 
+// Runtime peers — @cornerstonejs/tools declares these as peerDependencies but
+// its published dist imports them directly, so they must be installed for
+// esbuild to resolve the tools bundle.  They are pinned here instead of being
+// auto-installed as peers (see the install step) so the tree stays
+// deterministic.
+const RUNTIME_PEERS = {
+	'd3-array': '3.2.4',
+	'd3-interpolate': '3.0.1',
+};
+
 // ---------------------------------------------------------------------------
 // Paths
 // ---------------------------------------------------------------------------
@@ -89,7 +99,7 @@ if ( fs.existsSync( WORK_DIR ) ) {
 fs.mkdirSync( WORK_DIR, { recursive: true } );
 
 const deps = {};
-for ( const [ pkg, ver ] of Object.entries( PACKAGES ) ) {
+for ( const [ pkg, ver ] of Object.entries( { ...PACKAGES, ...RUNTIME_PEERS } ) ) {
 	deps[ pkg ] = ver;
 }
 
@@ -109,7 +119,16 @@ fs.writeFileSync(
 );
 
 console.log( '[1/4] Installing Cornerstone3D packages...' );
-run( 'npm install --no-audit --no-fund', { cwd: WORK_DIR } );
+// --legacy-peer-deps disables npm's automatic peer installation (npm 7+).
+// @kitware/vtk.js declares @babel/preset-env, autoprefixer and wslink as
+// peers; they are build-time tools that are never imported by the published
+// dist, yet auto-installing them drags in the entire floating Babel tree
+// (~130 packages).  That tree routinely breaks installs when Babel publishes
+// a partial release batch — e.g. "No matching version found for
+// @babel/code-frame@^7.29.17" while only some 7.29.17 packages existed on
+// the registry.  The only peers the bundles actually need are pinned in
+// RUNTIME_PEERS above.
+run( 'npm install --legacy-peer-deps --no-audit --no-fund', { cwd: WORK_DIR } );
 console.log( '' );
 
 // Step 2: Create entry point files for esbuild.

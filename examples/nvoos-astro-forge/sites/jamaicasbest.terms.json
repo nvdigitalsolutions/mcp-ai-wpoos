@@ -1,0 +1,658 @@
+{
+	"place_category": [
+		{
+			"slug": "restaurant",
+			"name": "Restaurant",
+			"count": 74
+		},
+		{
+			"slug": "tourist-spot",
+			"name": "Tourist spot",
+			"count": 21
+		},
+		{
+			"slug": "hotels",
+			"name": "Hotels",
+			"count": 19
+		},
+		{
+			"slug": "bar-club",
+			"name": "Bar / Club",
+			"count": 18
+		},
+		{
+			"slug": "duty-free-shopping",
+			"name": "Duty Free Shopping",
+			"count": 5
+		},
+		{
+			"slug": "cafe-ice-cream",
+			"name": "Cafe / Ice-cream",
+			"count": 4
+		},
+		{
+			"slug": "spamassage",
+			"name": "Spa/Massage",
+			"count": 3
+		},
+		{
+			"slug": "specialty-stores",
+			"name": "Specialty Stores",
+			"count": 3
+		},
+		{
+			"slug": "cruise-terminal",
+			"name": "Cruise Terminal",
+			"count": 1
+		},
+		{
+			"slug": "craft-market",
+			"name": "Craft Market",
+			"count": 0
+		},
+		{
+			"slug": "music-cinema",
+			"name": "Music / Cinema",
+			"count": 0
+		},
+		{
+			"slug": "villas",
+			"name": "Villas",
+			"count": 0
+		}
+	],
+	"location": [
+		{
+			"slug": "montego-bay",
+			"name": "Montego Bay",
+			"count": 63
+		},
+		{
+			"slug": "kingston",
+			"name": "Kingston",
+			"count": 24
+		},
+		{
+			"slug": "ocho-rios",
+			"name": "Ocho Rios",
+			"count": 21
+		},
+		{
+			"slug": "south-coast",
+			"name": "South Coast",
+			"count": 7
+		},
+		{
+			"slug": "negril",
+			"name": "Negril",
+			"count": 6
+		},
+		{
+			"slug": "falmouth",
+			"name": "Falmouth",
+			"count": 2
+		}
+	],
+	"place_tag": [
+		{
+			"slug": "beach",
+			"name": "Beach",
+			"count": 12
+		},
+		{
+			"slug": "hotel",
+			"name": "Hotel",
+			"count": 8
+		},
+		{
+			"slug": "bar",
+			"name": "Bar",
+			"count": 6
+		},
+		{
+			"slug": "tour",
+			"name": "Tour",
+			"count": 6
+		},
+		{
+			"slug": "all-inclusive",
+			"name": "All-Inclusive",
+			"count": 5
+		},
+		{
+			"slug": "kids",
+			"name": "Kids",
+			"count": 4
+		},
+		{
+			"slug": "lobster",
+			"name": "Lobster",
+			"count": 4
+		},
+		{
+			"slug": "ocho-rios",
+			"name": "Ocho Rios",
+			"count": 4
+		},
+		{
+			"slug": "adventure",
+			"name": "Adventure",
+			"count": 3
+		},
+		{
+			"slug": "attraction",
+			"name": "Attraction",
+			"count": 3
+		},
+		{
+			"slug": "coffee",
+			"name": "Coffee",
+			"count": 3
+		},
+		{
+			"slug": "reggae",
+			"name": "Reggae",
+			"count": 3
+		},
+		{
+			"slug": "classic",
+			"name": "Classic",
+			"count": 2
+		},
+		{
+			"slug": "dj",
+			"name": "DJ",
+			"count": 2
+		},
+		{
+			"slug": "dolphin",
+			"name": "Dolphin",
+			"count": 2
+		},
+		{
+			"slug": "duty-free",
+			"name": "Duty Free",
+			"count": 2
+		},
+		{
+			"slug": "fast-food",
+			"name": "Fast-food",
+			"count": 2
+		},
+		{
+			"slug": "fine-cuisine",
+			"name": "Fine Cuisine",
+			"count": 2
+		},
+		{
+			"slug": "fish",
+			"name": "Fish",
+			"count": 2
+		},
+		{
+			"slug": "food",
+			"name": "Food",
+			"count": 2
+		},
+		{
+			"slug": "jerk",
+			"name": "Jerk",
+			"count": 2
+		},
+		{
+			"slug": "jewelry",
+			"name": "Jewelry",
+			"count": 2
+		},
+		{
+			"slug": "massage",
+			"name": "Massage",
+			"count": 2
+		},
+		{
+			"slug": "music",
+			"name": "Music",
+			"count": 2
+		},
+		{
+			"slug": "pork",
+			"name": "Pork",
+			"count": 2
+		},
+		{
+			"slug": "scotchbonnet",
+			"name": "Scotchbonnet",
+			"count": 2
+		},
+		{
+			"slug": "seafood",
+			"name": "Seafood",
+			"count": 2
+		},
+		{
+			"slug": "shots",
+			"name": "Shots",
+			"count": 2
+		},
+		{
+			"slug": "watches",
+			"name": "Watches",
+			"count": 2
+		},
+		{
+			"slug": "adventure-tour",
+			"name": "Adventure-Tour",
+			"count": 1
+		},
+		{
+			"slug": "all-includive",
+			"name": "All-Includive",
+			"count": 1
+		},
+		{
+			"slug": "authentic",
+			"name": "Authentic",
+			"count": 1
+		},
+		{
+			"slug": "baked-goods",
+			"name": "Baked Goods",
+			"count": 1
+		},
+		{
+			"slug": "banquet",
+			"name": "Banquet",
+			"count": 1
+		},
+		{
+			"slug": "bars",
+			"name": "Bars",
+			"count": 1
+		},
+		{
+			"slug": "baume-mercier",
+			"name": "Baume &amp; Mercier",
+			"count": 1
+		},
+		{
+			"slug": "bedat-co",
+			"name": "Bedat &amp; Co",
+			"count": 1
+		},
+		{
+			"slug": "boat",
+			"name": "Boat",
+			"count": 1
+		},
+		{
+			"slug": "boutique",
+			"name": "Boutique",
+			"count": 1
+		},
+		{
+			"slug": "breitling",
+			"name": "Breitling",
+			"count": 1
+		},
+		{
+			"slug": "caribbean",
+			"name": "Caribbean",
+			"count": 1
+		},
+		{
+			"slug": "cartier",
+			"name": "Cartier",
+			"count": 1
+		},
+		{
+			"slug": "chanel",
+			"name": "Chanel",
+			"count": 1
+		},
+		{
+			"slug": "chatni",
+			"name": "Chatni",
+			"count": 1
+		},
+		{
+			"slug": "chicken",
+			"name": "Chicken",
+			"count": 1
+		},
+		{
+			"slug": "chinese",
+			"name": "Chinese",
+			"count": 1
+		},
+		{
+			"slug": "cla",
+			"name": "Cla",
+			"count": 1
+		},
+		{
+			"slug": "convention",
+			"name": "Convention",
+			"count": 1
+		},
+		{
+			"slug": "convention-center",
+			"name": "Convention Center",
+			"count": 1
+		},
+		{
+			"slug": "dancehall",
+			"name": "Dancehall",
+			"count": 1
+		},
+		{
+			"slug": "david-yurman",
+			"name": "David Yurman",
+			"count": 1
+		},
+		{
+			"slug": "deep-tissue",
+			"name": "Deep Tissue",
+			"count": 1
+		},
+		{
+			"slug": "dim-sum",
+			"name": "Dim Sum",
+			"count": 1
+		},
+		{
+			"slug": "dolphins",
+			"name": "Dolphins",
+			"count": 1
+		},
+		{
+			"slug": "duty-free-shopping",
+			"name": "Duty Free Shopping",
+			"count": 1
+		},
+		{
+			"slug": "eflexology",
+			"name": "eflexology",
+			"count": 1
+		},
+		{
+			"slug": "events",
+			"name": "Events",
+			"count": 1
+		},
+		{
+			"slug": "festival",
+			"name": "Festival",
+			"count": 1
+		},
+		{
+			"slug": "fine-dining",
+			"name": "Fine Dining",
+			"count": 1
+		},
+		{
+			"slug": "gucci",
+			"name": "Gucci",
+			"count": 1
+		},
+		{
+			"slug": "hip-strip",
+			"name": "Hip-strip",
+			"count": 1
+		},
+		{
+			"slug": "historical",
+			"name": "Historical",
+			"count": 1
+		},
+		{
+			"slug": "horseback",
+			"name": "Horseback",
+			"count": 1
+		},
+		{
+			"slug": "ice-cream",
+			"name": "Ice Cream",
+			"count": 1
+		},
+		{
+			"slug": "indian",
+			"name": "Indian",
+			"count": 1
+		},
+		{
+			"slug": "indianpakistani",
+			"name": "Indian/Pakistani",
+			"count": 1
+		},
+		{
+			"slug": "jamaican",
+			"name": "Jamaican",
+			"count": 1
+		},
+		{
+			"slug": "live",
+			"name": "Live",
+			"count": 1
+		},
+		{
+			"slug": "local",
+			"name": "Local",
+			"count": 1
+		},
+		{
+			"slug": "milk-shakes",
+			"name": "Milk Shakes",
+			"count": 1
+		},
+		{
+			"slug": "mill",
+			"name": "Mill",
+			"count": 1
+		},
+		{
+			"slug": "nan",
+			"name": "Nan",
+			"count": 1
+		},
+		{
+			"slug": "nightclubs",
+			"name": "Nightclubs",
+			"count": 1
+		},
+		{
+			"slug": "nightlife",
+			"name": "Nightlife",
+			"count": 1
+		},
+		{
+			"slug": "officine-panerai",
+			"name": "Officine Panerai",
+			"count": 1
+		},
+		{
+			"slug": "original",
+			"name": "Original",
+			"count": 1
+		},
+		{
+			"slug": "pandora",
+			"name": "Pandora",
+			"count": 1
+		},
+		{
+			"slug": "patek-philippe",
+			"name": "Patek Philippe",
+			"count": 1
+		},
+		{
+			"slug": "patry",
+			"name": "Patry",
+			"count": 1
+		},
+		{
+			"slug": "patties",
+			"name": "Patties",
+			"count": 1
+		},
+		{
+			"slug": "piazzzasian-fusion",
+			"name": "PIazzzAsian Fusion",
+			"count": 1
+		},
+		{
+			"slug": "pizza",
+			"name": "Pizza",
+			"count": 1
+		},
+		{
+			"slug": "redstripe",
+			"name": "Redstripe",
+			"count": 1
+		},
+		{
+			"slug": "resort",
+			"name": "Resort",
+			"count": 1
+		},
+		{
+			"slug": "restaurant",
+			"name": "Restaurant",
+			"count": 1
+		},
+		{
+			"slug": "restaurant-week",
+			"name": "Restaurant Week",
+			"count": 1
+		},
+		{
+			"slug": "restaurants",
+			"name": "Restaurants",
+			"count": 1
+		},
+		{
+			"slug": "ribs",
+			"name": "Ribs",
+			"count": 1
+		},
+		{
+			"slug": "romantic",
+			"name": "Romantic",
+			"count": 1
+		},
+		{
+			"slug": "rum",
+			"name": "Rum",
+			"count": 1
+		},
+		{
+			"slug": "sandwiches",
+			"name": "Sandwiches",
+			"count": 1
+		},
+		{
+			"slug": "skincare",
+			"name": "skincare",
+			"count": 1
+		},
+		{
+			"slug": "slide",
+			"name": "Slide",
+			"count": 1
+		},
+		{
+			"slug": "souvenirs",
+			"name": "Souvenirs",
+			"count": 1
+		},
+		{
+			"slug": "spa",
+			"name": "Spa",
+			"count": 1
+		},
+		{
+			"slug": "sunset",
+			"name": "Sunset",
+			"count": 1
+		},
+		{
+			"slug": "swedish",
+			"name": "Swedish",
+			"count": 1
+		},
+		{
+			"slug": "swim",
+			"name": "Swim",
+			"count": 1
+		},
+		{
+			"slug": "takeout",
+			"name": "Takeout",
+			"count": 1
+		},
+		{
+			"slug": "than-door",
+			"name": "Than-door",
+			"count": 1
+		},
+		{
+			"slug": "treatments",
+			"name": "treatments",
+			"count": 1
+		},
+		{
+			"slug": "villas",
+			"name": "Villas",
+			"count": 1
+		},
+		{
+			"slug": "waterfall",
+			"name": "Waterfall",
+			"count": 1
+		},
+		{
+			"slug": "waterpark",
+			"name": "Waterpark",
+			"count": 1
+		},
+		{
+			"slug": "white-glove",
+			"name": "White glove",
+			"count": 1
+		},
+		{
+			"slug": "witch",
+			"name": "Witch",
+			"count": 1
+		},
+		{
+			"slug": "zip-line",
+			"name": "Zip-line",
+			"count": 1
+		},
+		{
+			"slug": "zipline",
+			"name": "Zipline",
+			"count": 1
+		},
+		{
+			"slug": "classic-fine-cuisine",
+			"name": "Classic. Fine Cuisine",
+			"count": 0
+		},
+		{
+			"slug": "dinner",
+			"name": "Dinner",
+			"count": 0
+		},
+		{
+			"slug": "lunch",
+			"name": "Lunch",
+			"count": 0
+		},
+		{
+			"slug": "pool-table",
+			"name": "Pool Table",
+			"count": 0
+		}
+	]
+}

@@ -2109,6 +2109,7 @@ final class ToolPresetCatalogue
                 'list_places',
                 'research_place',
                 'search_and_save_places',
+                'place_providers',
                 'analyze_geospatial',
                 'get_gdacs_events',
                 'get_nhc_active_storms',

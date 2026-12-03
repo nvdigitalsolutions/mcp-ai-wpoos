@@ -12,6 +12,12 @@
 
 if ( ! class_exists( 'WooCommerce' ) ) {
 	/**
+	 * Marker used by the test suite to distinguish these stubs from a real
+	 * WooCommerce install (the stub defines the same class names).
+	 */
+	define( 'NDS_TEST_WC_STUBS', true );
+
+	/**
 	 * WooCommerce facade stub.
 	 */
 	class WooCommerce {
@@ -69,5 +75,56 @@ if ( ! function_exists( 'WC' ) ) {
 	 */
 	function WC() {
 		return $GLOBALS['nds_test_wc'];
+	}
+}
+
+if ( ! class_exists( 'NDS_Test_WC_Emails_Spy' ) ) {
+	/**
+	 * WC_Emails subclass that records delegation without running the real
+	 * constructor (which would boot WooCommerce's email registry).
+	 */
+	class NDS_Test_WC_Emails_Spy extends WC_Emails {
+
+		/**
+		 * Recorded header calls.
+		 *
+		 * @var array<int, array{0: string, 1: mixed}>
+		 */
+		public $header_calls = array();
+
+		/**
+		 * Recorded footer calls.
+		 *
+		 * @var array<int, mixed>
+		 */
+		public $footer_calls = array();
+
+		/**
+		 * Skip the real constructor side effects.
+		 */
+		public function __construct() {}
+
+		/**
+		 * Record and answer a header call.
+		 *
+		 * @param string $heading Heading.
+		 * @param mixed  $email   Email object.
+		 * @return void
+		 */
+		public function email_header( $heading, $email = null ) {
+			$this->header_calls[] = array( $heading, $email );
+			echo 'DELEGATED-HEADER';
+		}
+
+		/**
+		 * Record and answer a footer call.
+		 *
+		 * @param mixed $email Email object.
+		 * @return void
+		 */
+		public function email_footer( $email = null ) {
+			$this->footer_calls[] = $email;
+			echo 'DELEGATED-FOOTER';
+		}
 	}
 }

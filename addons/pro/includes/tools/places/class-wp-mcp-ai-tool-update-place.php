@@ -125,6 +125,79 @@ class WP_MCP_AI_Tool_Update_Place implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 					'description' => __( 'New tags', 'mcp-ai-wpoos-pro' ),
 					'items'       => array( 'type' => 'string' ),
 				),
+				'location'       => array(
+					'type'        => array( 'string', 'array' ),
+					'description' => __( 'New place location term(s) — slug or name, comma-separated or an array.', 'mcp-ai-wpoos-pro' ),
+					'items'       => array( 'type' => 'string' ),
+				),
+				'twitter'        => array(
+					'type'        => 'string',
+					'format'      => 'uri',
+					'description' => __( 'New Twitter/X profile URL', 'mcp-ai-wpoos-pro' ),
+				),
+				'youtube'        => array(
+					'type'        => 'string',
+					'format'      => 'uri',
+					'description' => __( 'New YouTube channel or video URL', 'mcp-ai-wpoos-pro' ),
+				),
+				'gallery'        => array(
+					'type'        => 'array',
+					'description' => __( 'New gallery image URLs', 'mcp-ai-wpoos-pro' ),
+					'items'       => array( 'type' => 'string' ),
+				),
+				'featured'       => array(
+					'type'        => 'boolean',
+					'description' => __( 'Featured/paid placement flag', 'mcp-ai-wpoos-pro' ),
+				),
+				'views'          => array(
+					'type'        => 'integer',
+					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+					'description' => __( 'View counter', 'mcp-ai-wpoos-pro' ),
+				),
+				'reviews_count'  => array(
+					'type'        => 'integer',
+					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+					'description' => __( 'Review count', 'mcp-ai-wpoos-pro' ),
+				),
+				'criteria'       => array(
+					'type'        => 'object',
+					'description' => __( 'Review-criteria averages keyed by criterion slug.', 'mcp-ai-wpoos-pro' ),
+				),
+				'claimable'      => array(
+					'type'        => 'boolean',
+					'description' => __( 'Whether the listing advertises a claim flow.', 'mcp-ai-wpoos-pro' ),
+				),
+				'claim_approved' => array(
+					'type'        => 'boolean',
+					'description' => __( 'Whether a claim was approved.', 'mcp-ai-wpoos-pro' ),
+				),
+				'google_url'     => array(
+					'type'        => 'string',
+					'format'      => 'uri',
+					'description' => __( 'Google Maps / business profile URL.', 'mcp-ai-wpoos-pro' ),
+				),
+				'video'          => array(
+					'type'        => 'string',
+					'format'      => 'uri',
+					'description' => __( 'Video URL for the listing.', 'mcp-ai-wpoos-pro' ),
+				),
+				'legacy_id'      => array(
+					'type'        => 'integer',
+					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+					'description' => __( 'Source CMS id, for migration traceability.', 'mcp-ai-wpoos-pro' ),
+				),
+				'hours_text'     => array(
+					'type'        => 'string',
+					'description' => __( 'A human hours line when structured hours are unavailable.', 'mcp-ai-wpoos-pro' ),
+				),
+				'serve_days'     => array(
+					'type'        => 'string',
+					'description' => __( 'Legacy open-days shorthand.', 'mcp-ai-wpoos-pro' ),
+				),
+				'details'        => array(
+					'type'        => 'object',
+					'description' => __( 'Catch-all details object; merged into _place_details.', 'mcp-ai-wpoos-pro' ),
+				),
 			),
 			'required'             => array( 'place_id' ),
 			'additionalProperties' => false,

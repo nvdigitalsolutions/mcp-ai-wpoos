@@ -49,7 +49,7 @@ class Test_WooCommerce_Integration extends WP_UnitTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->using_real_wc = class_exists( 'WooCommerce' );
+		$this->using_real_wc = class_exists( 'WooCommerce' ) && ! defined( 'NDS_TEST_WC_STUBS' );
 
 		if ( $this->using_real_wc ) {
 			// WooCommerce is active. Never construct a second WooCommerce
@@ -82,10 +82,14 @@ class Test_WooCommerce_Integration extends WP_UnitTestCase {
 		remove_all_filters( 'woocommerce_email_get_option' );
 		remove_all_filters( 'nvoos_nds_email_wc_rebrand' );
 
-		// Reset the integration's static guard so init() re-wires per test.
+		// Reset the integration's static guards so init() re-wires per test.
 		$registered = new ReflectionProperty( 'NV_oOS_Design_System_Integration_WooCommerce', 'registered' );
 		$registered->setAccessible( true );
 		$registered->setValue( null, false );
+
+		$mailer_prop = new ReflectionProperty( 'NV_oOS_Design_System_Integration_WooCommerce', 'mailer' );
+		$mailer_prop->setAccessible( true );
+		$mailer_prop->setValue( null, null );
 	}
 
 	/**
@@ -99,6 +103,10 @@ class Test_WooCommerce_Integration extends WP_UnitTestCase {
 		remove_action( 'woocommerce_email_footer', array( 'NV_oOS_Design_System_Integration_WooCommerce', 'render_footer' ), 10 );
 		remove_filter( 'woocommerce_email_styles', array( 'NV_oOS_Design_System_Integration_WooCommerce', 'inject_styles' ), 10 );
 		remove_filter( 'woocommerce_email_get_option', array( 'NV_oOS_Design_System_Integration_WooCommerce', 'sync_option' ), 10 );
+
+		$mailer_prop = new ReflectionProperty( 'NV_oOS_Design_System_Integration_WooCommerce', 'mailer' );
+		$mailer_prop->setAccessible( true );
+		$mailer_prop->setValue( null, null );
 
 		if ( $this->using_real_wc ) {
 			// Restore the real mailer's default header/footer handlers and the
@@ -166,6 +174,66 @@ class Test_WooCommerce_Integration extends WP_UnitTestCase {
 		$this->assertStringContainsString( '#template_header', $css );
 		$this->assertStringContainsString( '#0f1e18', $css, 'The default email header background token should be inlined.' );
 		$this->assertStringNotContainsString( 'var(--nds-email-', $css, 'No unresolved CSS variables in email CSS.' );
+	}
+
+	/**
+	 * Disabled rebranding leaves WooCommerce's own handlers untouched.
+	 *
+	 * @return void
+	 */
+	public function test_bind_hooks_keeps_wc_handlers_when_disabled() {
+		$mailer = WC()->mailer();
+
+		add_action( 'woocommerce_email_header', array( $mailer, 'email_header' ), 10, 2 );
+		add_action( 'woocommerce_email_footer', array( $mailer, 'email_footer' ), 10, 1 );
+
+		update_option( 'nvoos_nds_wc_rebrand', 0 );
+
+		NV_oOS_Design_System_Integration_WooCommerce::init();
+		do_action( 'woocommerce_init' );
+
+		$this->assertNotFalse(
+			has_action( 'woocommerce_email_header', array( $mailer, 'email_header' ) ),
+			'WC default header handler must survive while rebranding is off.'
+		);
+		$this->assertNotFalse(
+			has_action( 'woocommerce_email_footer', array( $mailer, 'email_footer' ) ),
+			'WC default footer handler must survive while rebranding is off.'
+		);
+		$this->assertFalse(
+			has_action( 'woocommerce_email_header', array( 'NV_oOS_Design_System_Integration_WooCommerce', 'render_header' ) ),
+			'NDS must not bind a header callback while rebranding is off.'
+		);
+	}
+
+	/**
+	 * A per-email veto delegates to WooCommerce instead of printing nothing.
+	 *
+	 * @return void
+	 */
+	public function test_vetoed_rebrand_delegates_to_wc_default_handlers() {
+		$spy = new NDS_Test_WC_Emails_Spy();
+
+		$mailer_prop = new ReflectionProperty( 'NV_oOS_Design_System_Integration_WooCommerce', 'mailer' );
+		$mailer_prop->setAccessible( true );
+		$mailer_prop->setValue( null, $spy );
+
+		add_filter( 'nvoos_nds_email_wc_rebrand', '__return_false' );
+
+		$email = new WC_Email();
+
+		ob_start();
+		NV_oOS_Design_System_Integration_WooCommerce::render_header( 'Your order', $email );
+		$header = ob_get_clean();
+
+		ob_start();
+		NV_oOS_Design_System_Integration_WooCommerce::render_footer( $email );
+		$footer = ob_get_clean();
+
+		$this->assertSame( 'DELEGATED-HEADER', $header, 'A vetoed header must fall back to WooCommerce.' );
+		$this->assertSame( 'DELEGATED-FOOTER', $footer, 'A vetoed footer must fall back to WooCommerce.' );
+		$this->assertSame( array( array( 'Your order', $email ) ), $spy->header_calls );
+		$this->assertSame( array( $email ), $spy->footer_calls );
 	}
 
 	/**

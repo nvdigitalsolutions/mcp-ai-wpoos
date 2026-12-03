@@ -1,0 +1,3284 @@
+[
+	{
+		"name": "Tropicana Jewelers",
+		"description": "",
+		"place_type": [
+			"duty-free-shopping"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"baume-mercier",
+			"bedat-co",
+			"chanel",
+			"david-yurman",
+			"gucci",
+			"officine-panerai",
+			"patek-philippe"
+		],
+		"legacy_id": 489,
+		"source_url": "https://jamaicas.best/attraction/tropicana-jewelers/",
+		"latitude": 18.522369,
+		"longitude": -77.820119,
+		"address": "25 The Shoppes at Rose Hall, Montego Bay",
+		"city": "Rose Hall",
+		"phone": "+876 953 2242",
+		"website": "https://www.tropicanajewelers.com",
+		"views": 3695,
+		"hours_text": "8:00 am – 6:30 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "tropicana-jewelers",
+			"legacy_content_chars": 190
+		}
+	},
+	{
+		"name": "MoBay Proper",
+		"description": "",
+		"place_type": [
+			"bar-club"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"bar",
+			"local",
+			"music",
+			"reggae"
+		],
+		"legacy_id": 490,
+		"source_url": "https://jamaicas.best/attraction/mobay-proper/",
+		"latitude": 18.477546,
+		"longitude": -77.925266,
+		"city": "Bottom Road",
+		"phone": "+(876) 940-1233",
+		"views": 2973,
+		"hours_text": "5:00 pm – 11:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "mobay-proper",
+			"legacy_content_chars": 135
+		}
+	},
+	{
+		"name": "Mystic India",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"chatni",
+			"indian",
+			"nan",
+			"than-door"
+		],
+		"legacy_id": 491,
+		"source_url": "https://jamaicas.best/attraction/mystic-india/",
+		"latitude": 18.514764,
+		"longitude": -77.881046,
+		"city": "Ironshore",
+		"phone": "+ (876) 953-0659",
+		"website": "https://fingerprints.co.in",
+		"views": 24387,
+		"hours_text": "11:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "mystic-india",
+			"legacy_content_chars": 97
+		}
+	},
+	{
+		"name": "Coyaba",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"boutique",
+			"hotel"
+		],
+		"legacy_id": 564,
+		"source_url": "https://jamaicas.best/attraction/coyaba/",
+		"latitude": 18.519892,
+		"longitude": -77.87249,
+		"city": "Iron Shore",
+		"phone": "+(876) 953-9150",
+		"website": "https://www.coyabaresortjamaica.com",
+		"views": 2610,
+		"claimable": true,
+		"hours_text": "8:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "coyaba",
+			"legacy_content_chars": 1060
+		}
+	},
+	{
+		"name": "Sandals Royal Caribbean",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 565,
+		"source_url": "https://jamaicas.best/attraction/sandals-royal-caribbean/",
+		"latitude": 18.519515,
+		"longitude": -77.88039,
+		"city": "Ironshore",
+		"phone": "+(242)-677-7300",
+		"website": "https://www.sandals.com",
+		"views": 2512,
+		"claimable": true,
+		"hours_text": "8:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "sandals-royal-caribbean",
+			"legacy_content_chars": 530
+		}
+	},
+	{
+		"name": "Jewels &amp; Time",
+		"description": "",
+		"place_type": [
+			"duty-free-shopping"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 566,
+		"source_url": "https://jamaicas.best/attraction/jewels-and-time/",
+		"latitude": 18.522587,
+		"longitude": -77.820056,
+		"city": "Rose Hall",
+		"phone": "+(876) 953-4600",
+		"website": "https://www.jewelsandtime.com",
+		"views": 3006,
+		"hours_text": "8:00am – 8:00pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "jewels-and-time",
+			"legacy_content_chars": 356
+		}
+	},
+	{
+		"name": "Casa De Oro",
+		"description": "",
+		"place_type": [
+			"duty-free-shopping"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"cartier",
+			"duty-free-shopping"
+		],
+		"legacy_id": 567,
+		"source_url": "https://jamaicas.best/attraction/casa-de-oro/",
+		"latitude": 18.522447,
+		"longitude": -77.820212,
+		"city": "Rose Hall",
+		"phone": "+2321 12312",
+		"website": "https://casadeoro.com",
+		"views": 2985,
+		"hours_text": "9:00am – 6:00pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "casa-de-oro",
+			"legacy_content_chars": 368
+		}
+	},
+	{
+		"name": "The Pork Pit",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"fast-food",
+			"jerk",
+			"pork",
+			"scotchbonnet"
+		],
+		"legacy_id": 568,
+		"source_url": "https://jamaicas.best/attraction/the-pork-pit/",
+		"latitude": 18.48,
+		"longitude": -77.928568,
+		"city": "Hip Strip",
+		"phone": "+(876) 940-3008",
+		"views": 2395,
+		"hours_text": "2:00am – 10:00pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "the-pork-pit",
+			"legacy_content_chars": 148
+		}
+	},
+	{
+		"name": "Sugar Mill",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"cla",
+			"fine-cuisine",
+			"mill",
+			"romantic",
+			"white-glove"
+		],
+		"legacy_id": 569,
+		"source_url": "https://jamaicas.best/attraction/sugar-mill/",
+		"latitude": 18.520758,
+		"longitude": -77.8359,
+		"address": "Half Moon Resort",
+		"city": "Rose Hall",
+		"phone": "+ (876) 953-2211",
+		"website": "https://halfmoon.rockresorts.com/dining/sugar-mill-en.html",
+		"views": 2834,
+		"featured": true,
+		"claimable": true,
+		"hours_text": "6:00 pm – 8:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "sugar-mill",
+			"legacy_content_chars": 854
+		}
+	},
+	{
+		"name": "Cafe Blue",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"baked-goods",
+			"coffee",
+			"ice-cream",
+			"sandwiches"
+		],
+		"legacy_id": 570,
+		"source_url": "https://jamaicas.best/attraction/cafe-blue/",
+		"latitude": 18.522201,
+		"longitude": -77.819807,
+		"city": "Rose Hall",
+		"phone": "+2321 12312",
+		"website": "https://www.jamaicacafeblue.com",
+		"views": 3732,
+		"featured": true,
+		"claimable": true,
+		"hours_text": "9:30am – 6:30pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "cafe-blue",
+			"legacy_content_chars": 278
+		}
+	},
+	{
+		"name": "Chukka Caribbean Adventures Zip Line Canopy",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"adventure-tour",
+			"tour",
+			"zip-line"
+		],
+		"legacy_id": 571,
+		"source_url": "https://jamaicas.best/attraction/chukka-caribbean-adventures-zip-line-canopy/",
+		"latitude": 18.508574,
+		"longitude": -77.839133,
+		"city": "Rose Hall",
+		"phone": "+(876) -972-2506",
+		"website": "https://chukkacaribbean.com/tour/zipline-canopy",
+		"views": 3170,
+		"featured": true,
+		"claimable": true,
+		"hours_text": "8:00 am – 8:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "chukka-caribbean-adventures-zip-line-canopy",
+			"legacy_content_chars": 63
+		}
+	},
+	{
+		"name": "The Pelican Grill",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"classic",
+			"coffee",
+			"jamaican",
+			"lobster",
+			"milk-shakes",
+			"original"
+		],
+		"legacy_id": 572,
+		"source_url": "https://jamaicas.best/attraction/the-pelican-grill/",
+		"latitude": 18.482844,
+		"longitude": -77.929685,
+		"city": "Hip Strip",
+		"phone": "+(876) 952-3171",
+		"website": "https://www.pelicangrillja.com",
+		"views": 58954,
+		"claimable": true,
+		"hours_text": "9:00am – 8:00pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "the-pelican-grill",
+			"legacy_content_chars": 886
+		}
+	},
+	{
+		"name": "Scotchies",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"chicken",
+			"festival",
+			"jerk",
+			"pork",
+			"scotchbonnet"
+		],
+		"legacy_id": 573,
+		"source_url": "https://jamaicas.best/attraction/scotchies/",
+		"latitude": 18.521523,
+		"longitude": -77.862758,
+		"address": "Falmouth Road",
+		"city": "Montego Bay",
+		"phone": "+(876) 953-3301",
+		"views": 2535,
+		"claimable": true,
+		"hours_text": "11:00am – 10:00pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "scotchies",
+			"legacy_content_chars": 244
+		}
+	},
+	{
+		"name": "Half Moon Hotel",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"beach",
+			"classic",
+			"dolphin",
+			"fine-cuisine",
+			"horseback",
+			"villas"
+		],
+		"legacy_id": 574,
+		"source_url": "https://jamaicas.best/attraction/half-moon-hotel/",
+		"latitude": 18.521403,
+		"longitude": -77.851203,
+		"address": "Rose Hall",
+		"city": "Rose Hall",
+		"phone": "+(876) 953-2211",
+		"website": "https://halfmoon.rockresorts.com",
+		"views": 2297,
+		"featured": true,
+		"claimable": true,
+		"hours_text": "8:00 am – 8:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "half-moon-hotel",
+			"legacy_content_chars": 1533
+		}
+	},
+	{
+		"name": "BIGGS BBQ",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"beach",
+			"food",
+			"ribs",
+			"sunset"
+		],
+		"legacy_id": 575,
+		"source_url": "https://jamaicas.best/attraction/biggs-bbq/",
+		"latitude": 18.485978,
+		"longitude": -77.929149,
+		"city": "Hip Strip",
+		"phone": "+ (876) 952-9488",
+		"website": "https://www.biggsbbqmobay.com",
+		"views": 2740,
+		"claimable": true,
+		"hours_text": "12:00pm – 2:00am",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "biggs-bbq",
+			"legacy_content_chars": 937
+		}
+	},
+	{
+		"name": "Doctor's Cave Beach",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"bar",
+			"beach",
+			"fish",
+			"patties",
+			"redstripe"
+		],
+		"legacy_id": 576,
+		"source_url": "https://jamaicas.best/attraction/doctors-cave-beach/",
+		"latitude": 18.486685,
+		"longitude": -77.928893,
+		"city": "Hip Strip",
+		"phone": "+(876) 952-2566",
+		"website": "https://www.doctorscavebathingclub.com",
+		"views": 2789,
+		"featured": true,
+		"claimable": true,
+		"hours_text": "8:00am – 8:00pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "doctors-cave-beach",
+			"legacy_content_chars": 2859
+		}
+	},
+	{
+		"name": "Jimmy Buffett's Margaritaville",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"bar",
+			"nightlife",
+			"patry",
+			"shots",
+			"slide",
+			"swim"
+		],
+		"legacy_id": 577,
+		"source_url": "https://jamaicas.best/attraction/margaritaville/",
+		"latitude": 18.483815,
+		"longitude": -77.930271,
+		"city": "Hip Strip",
+		"phone": "+ (876) 979-8041",
+		"website": "https://www.margaritavillecaribbean.com",
+		"views": 2543,
+		"claimable": true,
+		"hours_text": "9:00am – 12:00pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "margaritaville",
+			"legacy_content_chars": 387
+		}
+	},
+	{
+		"name": "Rose Hall Great House",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"historical",
+			"tour",
+			"witch"
+		],
+		"legacy_id": 579,
+		"source_url": "https://jamaicas.best/attraction/rose-hall-great-house/",
+		"latitude": 18.516306,
+		"longitude": -77.819266,
+		"city": "Rose Hall",
+		"phone": "1 (876) 767-3425",
+		"email": "info@fairmountpark.com",
+		"website": "http://www.rosehall.com",
+		"twitter": "http://twitter.com/fairmountpark",
+		"views": 2648,
+		"featured": true,
+		"claimable": true,
+		"hours_text": "9:30 am – 5:15 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "rose-hall-great-house",
+			"legacy_content_chars": 1897
+		}
+	},
+	{
+		"name": "The Montego Bay Convention Center",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"convention-center",
+			"events"
+		],
+		"legacy_id": 823,
+		"source_url": "https://jamaicas.best/attraction/the-montego-bay-convention-center/",
+		"latitude": 18.520425518285464,
+		"longitude": -77.82169216145013,
+		"city": "Rose Hall",
+		"phone": "+(876) 622-9330",
+		"website": "https://mobaycentre.com",
+		"views": 2146,
+		"claimable": true,
+		"hours_text": "9:00 am – 6:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "the-montego-bay-convention-center",
+			"legacy_content_chars": 1516
+		}
+	},
+	{
+		"name": "Hilton Rose Hall Resort &amp; Spa",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"all-includive",
+			"beach",
+			"hotel",
+			"kids",
+			"waterpark"
+		],
+		"legacy_id": 837,
+		"source_url": "https://jamaicas.best/attraction/hilton-rose-hall-resort-spa/",
+		"latitude": 18.521306239795354,
+		"longitude": -77.81301778031002,
+		"city": "Rose Hall",
+		"phone": "+(876) 953-2650",
+		"website": "https://www.rosehallresort.com/",
+		"views": 2569,
+		"claimable": true,
+		"hours_text": "9:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "hilton-rose-hall-resort-spa",
+			"legacy_content_chars": 1273
+		}
+	},
+	{
+		"name": "Hyatt Ziva Rose Hall",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"all-inclusive",
+			"beach",
+			"hotel"
+		],
+		"legacy_id": 840,
+		"source_url": "https://jamaicas.best/attraction/hyatt-ziva-rose-hall/",
+		"latitude": 18.522460145137273,
+		"longitude": -77.834995918164,
+		"city": "Rose Hall",
+		"views": 1817,
+		"claimable": true,
+		"hours_text": "9:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "hyatt-ziva-rose-hall",
+			"legacy_content_chars": 693
+		}
+	},
+	{
+		"name": "Half Moon Golf Course",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 842,
+		"source_url": "https://jamaicas.best/attraction/half-moon-golf-course/",
+		"latitude": 18.520893484604706,
+		"longitude": -77.8395878599975,
+		"city": "Rose Hall",
+		"phone": "(876) 953 2211",
+		"website": "https://rosehall.com/golf/half-moon-golf-course/",
+		"views": 1669,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "half-moon-golf-course",
+			"legacy_content_chars": 630
+		}
+	},
+	{
+		"name": "Fern Tree Spa",
+		"description": "",
+		"place_type": [
+			"spamassage"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"massage",
+			"spa"
+		],
+		"legacy_id": 848,
+		"source_url": "https://jamaicas.best/attraction/fern-tree-spa/",
+		"latitude": 18.523606160530026,
+		"longitude": -77.84843649551999,
+		"city": "Half Moon Guests Only",
+		"phone": "+(876) 684-0477",
+		"website": "https://halfmoon.rockresorts.com/spa/default-en.html",
+		"views": 3080,
+		"claimable": true,
+		"hours_text": "10:00 am – 5:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "fern-tree-spa",
+			"legacy_content_chars": 1494
+		}
+	},
+	{
+		"name": "Holiday Inn SunSpree Resort",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"all-inclusive",
+			"beach",
+			"hotel",
+			"kids"
+		],
+		"legacy_id": 862,
+		"source_url": "https://jamaicas.best/attraction/holiday-inn-sunspree-resort/",
+		"latitude": 18.522746,
+		"longitude": -77.857598,
+		"city": "Rose Hall",
+		"phone": "+(876) 953 2485",
+		"website": "https://caribbeanhi.com",
+		"views": 1992,
+		"claimable": true,
+		"hours_text": "8:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "holiday-inn-sunspree-resort",
+			"legacy_content_chars": 1189
+		}
+	},
+	{
+		"name": "Hotel Riu",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"beach",
+			"hotel",
+			"kids"
+		],
+		"legacy_id": 868,
+		"source_url": "https://jamaicas.best/attraction/hotel-riu/",
+		"latitude": 18.517405,
+		"longitude": -77.88338,
+		"city": "Ironshore",
+		"phone": "+(876) 940 8010",
+		"website": "https://riu.com/en/Paises/jamaica/montego-bay/hotel-riu-montego-bay/",
+		"views": 2543,
+		"claimable": true,
+		"hours_text": "8:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "hotel-riu",
+			"legacy_content_chars": 1228
+		}
+	},
+	{
+		"name": "Pier One",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"bar",
+			"dancehall",
+			"dj",
+			"reggae",
+			"restaurant"
+		],
+		"legacy_id": 871,
+		"source_url": "https://jamaicas.best/attraction/pier-one/",
+		"latitude": 18.471298,
+		"longitude": -77.926291,
+		"city": "City Center",
+		"phone": "+(876) 952-2452",
+		"website": "https://pieronejamaica.com",
+		"views": 3774,
+		"claimable": true,
+		"hours_text": "11:00 am – 11:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "pier-one",
+			"legacy_content_chars": 558
+		}
+	},
+	{
+		"name": "Dolphin Lagoon",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"attraction",
+			"beach",
+			"dolphin",
+			"kids",
+			"tour"
+		],
+		"legacy_id": 876,
+		"source_url": "https://jamaicas.best/attraction/dolphin-lagoon/",
+		"latitude": 18.524404,
+		"longitude": -77.844694,
+		"city": "Half Moon Guests Only",
+		"views": 2383,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "dolphin-lagoon",
+			"legacy_content_chars": 1446
+		}
+	},
+	{
+		"name": "Dunns River Falls",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [
+			"adventure",
+			"ocho-rios",
+			"tour",
+			"waterfall"
+		],
+		"legacy_id": 983,
+		"source_url": "https://jamaicas.best/attraction/dunns-river-falls/",
+		"latitude": 18.414842,
+		"longitude": -77.134854,
+		"city": "Saint Ann",
+		"phone": "+(876) 974-4767",
+		"website": "https://dunnsriverfallsja.com/",
+		"views": 2541,
+		"claimable": true,
+		"hours_text": "8:30 am – 4:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "dunns-river-falls",
+			"legacy_content_chars": 3326
+		}
+	},
+	{
+		"name": "Rainforest Adventures park at Mystic Mountain",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [
+			"adventure",
+			"attraction",
+			"tour",
+			"zipline"
+		],
+		"legacy_id": 1000,
+		"source_url": "https://jamaicas.best/attraction/rainforest-adventures-park-at-mystic-mountain/",
+		"latitude": 18.414131033878174,
+		"longitude": -77.12597296894631,
+		"city": "Saint Ann",
+		"phone": "+1( 866) 759-8726",
+		"website": "https://rainforestadventure.com",
+		"views": 2836,
+		"claimable": true,
+		"hours_text": "9:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "rainforest-adventures-park-at-mystic-mountain",
+			"legacy_content_chars": 2622
+		}
+	},
+	{
+		"name": "Dolphin Cove",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [
+			"adventure",
+			"attraction",
+			"dolphins",
+			"tour"
+		],
+		"legacy_id": 1006,
+		"source_url": "https://jamaicas.best/attraction/dolphin-cove/",
+		"latitude": 18.417266,
+		"longitude": -77.13036,
+		"city": "Saint Ann",
+		"phone": "+(876) 974-5335",
+		"website": "https://dolphincoveja.com",
+		"views": 2507,
+		"featured": true,
+		"claimable": true,
+		"hours_text": "9:00 am – 5:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "dolphin-cove",
+			"legacy_content_chars": 882
+		}
+	},
+	{
+		"name": "Bijoux Jewelers",
+		"description": "",
+		"place_type": [
+			"duty-free-shopping"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"breitling",
+			"duty-free",
+			"jewelry",
+			"pandora",
+			"watches"
+		],
+		"legacy_id": 1007,
+		"source_url": "https://jamaicas.best/attraction/bijoux-jewelers/",
+		"latitude": 18.522538,
+		"longitude": -77.820018,
+		"city": "Rose Hall",
+		"views": 5032,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "bijoux-jewelers",
+			"legacy_content_chars": 1001
+		}
+	},
+	{
+		"name": "Jimmy Buffett's Margaritaville",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [
+			"bar",
+			"dj",
+			"reggae",
+			"shots"
+		],
+		"legacy_id": 1016,
+		"source_url": "https://jamaicas.best/attraction/margaritaville-ocho-rios/",
+		"latitude": 18.406815,
+		"longitude": -77.110945,
+		"city": "St. Ann",
+		"views": 2045,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "margaritaville-ocho-rios",
+			"legacy_content_chars": 1213
+		}
+	},
+	{
+		"name": "Jamaica Inn",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [
+			"beach",
+			"hotel",
+			"ocho-rios"
+		],
+		"legacy_id": 1021,
+		"source_url": "https://jamaicas.best/attraction/jamaica-inn/",
+		"latitude": 18.413823,
+		"longitude": -77.078243,
+		"city": "St. Ann",
+		"views": 2125,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "jamaica-inn",
+			"legacy_content_chars": 798
+		}
+	},
+	{
+		"name": "Sandals Royal Plantation",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [
+			"all-inclusive",
+			"hotel",
+			"ocho-rios"
+		],
+		"legacy_id": 1027,
+		"source_url": "https://jamaicas.best/attraction/sandals-royal-plantation/",
+		"latitude": 18.412174,
+		"longitude": -77.082462,
+		"city": "St. Ann",
+		"phone": "+(876) 974-5601",
+		"website": "https://sandals.com/main/plantation/rp-home/",
+		"views": 2038,
+		"claimable": true,
+		"hours_text": "8:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "sandals-royal-plantation",
+			"legacy_content_chars": 929
+		}
+	},
+	{
+		"name": "Jewel Dunn's River Beach Resort and Spa",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [
+			"all-inclusive",
+			"hotel",
+			"ocho-rios"
+		],
+		"legacy_id": 1036,
+		"source_url": "https://jamaicas.best/attraction/jewel-dunns-river-beach-resort-spa/",
+		"latitude": 18.429154,
+		"longitude": -77.164148,
+		"city": "St. Ann",
+		"phone": "+(844)-903-1160",
+		"website": "https://jewelresorts.com/resorts/dunnsriver/",
+		"views": 2304,
+		"claimable": true,
+		"hours_text": "8:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "jewel-dunns-river-beach-resort-spa",
+			"legacy_content_chars": 1045
+		}
+	},
+	{
+		"name": "Couples Sans Souci",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1047,
+		"source_url": "https://jamaicas.best/attraction/couples-sans-souci/",
+		"latitude": 18.416878,
+		"longitude": -77.069282,
+		"city": "St. Ann",
+		"phone": "+(203) 432 4677",
+		"website": "https://couplesresorts.co.uk",
+		"views": 2291,
+		"claimable": true,
+		"hours_text": "8:00 am – 10:00 pm",
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "couples-sans-souci",
+			"legacy_content_chars": 1539
+		}
+	},
+	{
+		"name": "Mystic Thai",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1094,
+		"source_url": "https://jamaicas.best/attraction/mystic-thai/",
+		"latitude": 18.454389,
+		"longitude": -77.926481,
+		"city": "Fairview",
+		"phone": "(876) 633-6535",
+		"website": "http://www.mysticthaijamaica.com/",
+		"views": 31602,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "mystic-thai",
+			"legacy_content_chars": 277
+		}
+	},
+	{
+		"name": "Dragon Court",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1097,
+		"source_url": "https://jamaicas.best/attraction/dragon-court/",
+		"latitude": 18.453171,
+		"longitude": -77.922139,
+		"city": "Fairview",
+		"phone": "(876) 979-8822",
+		"views": 3120,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "dragon-court",
+			"legacy_content_chars": 425
+		}
+	},
+	{
+		"name": "The Seahorse Grill",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1099,
+		"source_url": "https://jamaicas.best/attraction/the-seahorse-grill/",
+		"latitude": 18.462676,
+		"longitude": -77.94331,
+		"city": "Freeport",
+		"phone": "(876) 684-9133",
+		"website": "http://theseahorsegrillja.com/",
+		"views": 2425,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "the-seahorse-grill",
+			"legacy_content_chars": 624
+		}
+	},
+	{
+		"name": "Montego Bay Yacht Club",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1101,
+		"source_url": "https://jamaicas.best/attraction/montego-bay-yacht-club/",
+		"latitude": 18.462394,
+		"longitude": -77.943063,
+		"city": "Freeport",
+		"phone": "(876) 979-8038",
+		"website": "http://www.mobayyachtclub.com/",
+		"views": 2445,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "montego-bay-yacht-club",
+			"legacy_content_chars": 617
+		}
+	},
+	{
+		"name": "Deja Resort",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"all-inclusive",
+			"hip-strip",
+			"resort"
+		],
+		"legacy_id": 1111,
+		"source_url": "https://jamaicas.best/attraction/deja-resort/",
+		"latitude": 18.486595,
+		"longitude": -77.928682,
+		"city": "Hip Strip",
+		"phone": "(876) 940-4173",
+		"website": "http://www.dejaresort.com/",
+		"views": 2071,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "deja-resort",
+			"legacy_content_chars": 441
+		}
+	},
+	{
+		"name": "Main Street Rose Hall",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"coffee",
+			"duty-free",
+			"jewelry",
+			"rum",
+			"souvenirs",
+			"watches"
+		],
+		"legacy_id": 1118,
+		"source_url": "https://jamaicas.best/attraction/main-street-rose-hall/",
+		"latitude": 18.52248,
+		"longitude": -77.819925,
+		"city": "Rose Hall",
+		"phone": "(876) 953-3245",
+		"website": "http://theshoppesatrosehall.com/",
+		"views": 59241,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "main-street-rose-hall",
+			"legacy_content_chars": 320
+		}
+	},
+	{
+		"name": "Chill Out Hut",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"banquet",
+			"bars",
+			"convention",
+			"nightclubs",
+			"restaurant-week",
+			"restaurants"
+		],
+		"legacy_id": 1121,
+		"source_url": "https://jamaicas.best/attraction/chill-out-hut/",
+		"latitude": 18.512322,
+		"longitude": -77.751525,
+		"city": "Greenwood",
+		"phone": "876-953-1666",
+		"website": "http://www.jamaicafinder.com",
+		"views": 2566,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "chill-out-hut",
+			"legacy_content_chars": 220
+		}
+	},
+	{
+		"name": "Lobster Trapp",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"authentic",
+			"beach",
+			"lobster"
+		],
+		"legacy_id": 1123,
+		"source_url": "https://jamaicas.best/attraction/lobster-trapp/",
+		"latitude": 18.456143,
+		"longitude": -78.01795,
+		"city": "Hopewell",
+		"phone": "876-783-5046",
+		"views": 2225,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "lobster-trapp",
+			"legacy_content_chars": 189
+		}
+	},
+	{
+		"name": "Sky Beach Bar and Seafood Grill",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"beach",
+			"fish",
+			"lobster",
+			"seafood"
+		],
+		"legacy_id": 1126,
+		"source_url": "https://jamaicas.best/attraction/sky-beach-bar-and-seafood-grill/",
+		"latitude": 18.454552,
+		"longitude": -78.026757,
+		"city": "Hopewell",
+		"phone": "(876) 956-5006",
+		"views": 2751,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "sky-beach-bar-and-seafood-grill",
+			"legacy_content_chars": 318
+		}
+	},
+	{
+		"name": "House Boat Grill",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"boat",
+			"fine-dining",
+			"lobster"
+		],
+		"legacy_id": 1128,
+		"source_url": "https://jamaicas.best/attraction/house-boat-grill/",
+		"latitude": 18.456995,
+		"longitude": -77.935922,
+		"city": "Freeport",
+		"phone": "(876) 979-8845",
+		"website": "http://thehouseboatgrill.com/",
+		"views": 2414,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "house-boat-grill",
+			"legacy_content_chars": 527
+		}
+	},
+	{
+		"name": "Glistening Waters",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant",
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1131,
+		"source_url": "https://jamaicas.best/attraction/glistening-waters/",
+		"latitude": 18.482895,
+		"longitude": -77.628347,
+		"city": "Falmouth",
+		"phone": "(876) 954-3229",
+		"website": "http://www.glisteningwaters.com/",
+		"views": 2433,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "glistening-waters",
+			"legacy_content_chars": 595
+		}
+	},
+	{
+		"name": "Body Bliss",
+		"description": "",
+		"place_type": [
+			"spamassage"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"deep-tissue",
+			"eflexology",
+			"massage",
+			"skincare",
+			"swedish",
+			"treatments"
+		],
+		"legacy_id": 1134,
+		"source_url": "https://jamaicas.best/attraction/body-bliss/",
+		"latitude": 18.479486,
+		"longitude": -77.928297,
+		"city": "Hip Strip",
+		"phone": "(876) 979-2547",
+		"views": 7826,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "body-bliss",
+			"legacy_content_chars": 1114
+		}
+	},
+	{
+		"name": "China House",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"chinese",
+			"dim-sum",
+			"takeout"
+		],
+		"legacy_id": 1136,
+		"source_url": "https://jamaicas.best/attraction/china-house/",
+		"latitude": 18.481971,
+		"longitude": -77.929253,
+		"city": "Hip Strip",
+		"phone": "876 979-0056",
+		"views": 2916,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "china-house",
+			"legacy_content_chars": 217
+		}
+	},
+	{
+		"name": "Debut Pizza Fine Wine &amp; Grill",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [
+			"caribbean",
+			"fast-food",
+			"indianpakistani",
+			"piazzzasian-fusion",
+			"pizza",
+			"seafood"
+		],
+		"legacy_id": 1140,
+		"source_url": "https://jamaicas.best/attraction/debut-pizza-fine-wine-grill/",
+		"latitude": 18.48353,
+		"longitude": -77.930098,
+		"city": "Hip Strip",
+		"phone": "(876) 971-6566",
+		"website": "https://www.facebook.com/DebutGrill",
+		"rating": 3.5,
+		"reviews_count": 1,
+		"views": 5608,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "debut-pizza-fine-wine-grill",
+			"legacy_content_chars": 35
+		}
+	},
+	{
+		"name": "Jewels in Paradise",
+		"description": "",
+		"place_type": [
+			"duty-free-shopping"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1143,
+		"source_url": "https://jamaicas.best/attraction/jewels-in-paradise/",
+		"latitude": 18.522222,
+		"longitude": -77.820028,
+		"city": "Rosehall",
+		"phone": "(876)-953-9372",
+		"website": "http://www.jewelsinparadise.com/",
+		"views": 68,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "jewels-in-paradise",
+			"legacy_content_chars": 430
+		}
+	},
+	{
+		"name": "The Tryall Club",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1151,
+		"source_url": "https://jamaicas.best/attraction/the-tryall-club/",
+		"latitude": 18.451766,
+		"longitude": -78.056732,
+		"city": "Tyall",
+		"phone": "(876) 956-5660",
+		"website": "http://www.tryallclub.com/",
+		"google_url": "https://plus.google.com/109413666155386674986/",
+		"twitter": "http://twitter.com/thetryallclub",
+		"views": 3092,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "the-tryall-club",
+			"legacy_content_chars": 844
+		}
+	},
+	{
+		"name": "Round Hill",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1153,
+		"source_url": "https://jamaicas.best/attraction/round-hill/",
+		"latitude": 18.45874,
+		"longitude": -78.011349,
+		"city": "Hopewell",
+		"phone": "(876) 956-7050",
+		"website": "http://www.roundhill.com",
+		"views": 2055,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "round-hill",
+			"legacy_content_chars": 939
+		}
+	},
+	{
+		"name": "YS Falls",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"south-coast"
+		],
+		"tags": [],
+		"legacy_id": 1165,
+		"source_url": "https://jamaicas.best/attraction/ys-falls/",
+		"latitude": 18.139423,
+		"longitude": -77.801244,
+		"city": "St. Elizabeth",
+		"phone": "(876) 997-6360",
+		"website": "http://ysfalls.com",
+		"views": 2107,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "ys-falls",
+			"legacy_content_chars": 1446
+		}
+	},
+	{
+		"name": "Hedonism II",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"negril"
+		],
+		"tags": [],
+		"legacy_id": 1171,
+		"source_url": "https://jamaicas.best/attraction/hedonism-ii/",
+		"latitude": 18.339088,
+		"longitude": -78.340643,
+		"city": "Westmoreland",
+		"phone": "+1 631-588-4336",
+		"website": "http://www.hedonism.com/",
+		"twitter": "https://twitter.com/HedonismJamaica",
+		"views": 2213,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "hedonism-ii",
+			"legacy_content_chars": 461
+		}
+	},
+	{
+		"name": "Couples Negril",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"negril"
+		],
+		"tags": [],
+		"legacy_id": 1176,
+		"source_url": "https://jamaicas.best/attraction/couples-negril/",
+		"latitude": 18.342245,
+		"longitude": -78.33554,
+		"city": "Westmoreland",
+		"phone": "(876) 957-5960",
+		"website": "http://couples.com",
+		"google_url": "https://plus.google.com/b/100725589389492862144/100725589389492862144/posts",
+		"twitter": "http://twitter.com/couplesresorts",
+		"views": 2545,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "couples-negril",
+			"legacy_content_chars": 502
+		}
+	},
+	{
+		"name": "Jimmy Buffett's Margaritaville",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"negril"
+		],
+		"tags": [],
+		"legacy_id": 1178,
+		"source_url": "https://jamaicas.best/attraction/jimmy-buffetts-margaritaville/",
+		"latitude": 18.30407,
+		"longitude": -78.338236,
+		"city": "Westmoreland",
+		"phone": "(876) 957-4467",
+		"website": "https://www.margaritavillecaribbean.com/locations/negril/",
+		"views": 2532,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "jimmy-buffetts-margaritaville",
+			"legacy_content_chars": 890
+		}
+	},
+	{
+		"name": "MVP Smokehouse",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1180,
+		"source_url": "https://jamaicas.best/attraction/mvp-smokehouse/",
+		"latitude": 18.442217,
+		"longitude": -77.941232,
+		"city": "Fairview",
+		"phone": "876-622-7198",
+		"website": "http://www.mvpsmokehouse.com/",
+		"views": 2208,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "mvp-smokehouse",
+			"legacy_content_chars": 1047
+		}
+	},
+	{
+		"name": "Ol' Joe",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1182,
+		"source_url": "https://jamaicas.best/attraction/ol-joe/",
+		"latitude": 18.455186,
+		"longitude": -77.925862,
+		"city": "Fairview",
+		"phone": "876-618-2622",
+		"website": "http://www.oljoeja.com/",
+		"views": 2254,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "ol-joe",
+			"legacy_content_chars": 654
+		}
+	},
+	{
+		"name": "Hi-Lites Sky Bar and Grill",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1184,
+		"source_url": "https://jamaicas.best/attraction/hi-lites-sky-bar-and-grill/",
+		"latitude": 18.489915,
+		"longitude": -77.924275,
+		"city": "Jamaica",
+		"phone": "876-775-3152",
+		"website": "https://pvsjamaica.com/sky-bar-grill/",
+		"views": 3577,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "hi-lites-sky-bar-and-grill",
+			"legacy_content_chars": 86
+		}
+	},
+	{
+		"name": "Blue Diamond Shopping Center",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1187,
+		"source_url": "https://jamaicas.best/attraction/blue-diamond-shopping-center/",
+		"latitude": 18.513952,
+		"longitude": -77.882316,
+		"city": "Ironshore",
+		"phone": "876-953-9020",
+		"website": "http://www.bluediamondja.com/",
+		"views": 3537,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "blue-diamond-shopping-center",
+			"legacy_content_chars": 613
+		}
+	},
+	{
+		"name": "Whitter Village",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1189,
+		"source_url": "https://jamaicas.best/attraction/whitter-village/",
+		"latitude": 18.514359,
+		"longitude": -77.880656,
+		"city": "Ironshore",
+		"phone": "(876) 953-2982",
+		"views": 2717,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "whitter-village",
+			"legacy_content_chars": 511
+		}
+	},
+	{
+		"name": "Burger King",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1192,
+		"source_url": "https://jamaicas.best/attraction/burger-king/",
+		"latitude": 18.515228,
+		"longitude": -77.881982,
+		"city": "Ironshore",
+		"views": 3338,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "burger-king",
+			"legacy_content_chars": 490
+		}
+	},
+	{
+		"name": "Mosino Gaming Lounge",
+		"description": "",
+		"place_type": [
+			"restaurant",
+			"tourist-spot"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1194,
+		"source_url": "https://jamaicas.best/attraction/mosino-gaming-lounge/",
+		"latitude": 18.459046,
+		"longitude": -77.924267,
+		"city": "Freeport",
+		"phone": "876-632-2965",
+		"views": 2777,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "mosino-gaming-lounge",
+			"legacy_content_chars": 323
+		}
+	},
+	{
+		"name": "Blue Beat",
+		"description": "",
+		"place_type": [
+			"bar-club"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1196,
+		"source_url": "https://jamaicas.best/attraction/blue-beat/",
+		"latitude": 18.48388,
+		"longitude": -77.930248,
+		"city": "Hip Strip",
+		"phone": "876 952-9609",
+		"views": 2951,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "blue-beat",
+			"legacy_content_chars": 525
+		}
+	},
+	{
+		"name": "Montego Bay Cruise Port",
+		"description": "",
+		"place_type": [
+			"cruise-terminal"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1198,
+		"source_url": "https://jamaicas.best/attraction/montego-bay-cruise-port/",
+		"latitude": 18.459597,
+		"longitude": -77.939484,
+		"city": "Freeport",
+		"views": 4318,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "montego-bay-cruise-port",
+			"legacy_content_chars": 662
+		}
+	},
+	{
+		"name": "Rick's Cafe",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"negril"
+		],
+		"tags": [],
+		"legacy_id": 1201,
+		"source_url": "https://jamaicas.best/attraction/ricks-cafe/",
+		"latitude": 18.254204,
+		"longitude": -78.363607,
+		"city": "West End",
+		"phone": "876  9570380",
+		"website": "http://www.rickscafejamaica.com/",
+		"twitter": "https://twitter.com/rickscafeonline",
+		"views": 2478,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "ricks-cafe",
+			"legacy_content_chars": 1101
+		}
+	},
+	{
+		"name": "Rafting on the Marthe Brae",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"falmouth"
+		],
+		"tags": [],
+		"legacy_id": 1203,
+		"source_url": "https://jamaicas.best/attraction/rafting-on-the-marthe-brae/",
+		"latitude": 18.467711,
+		"longitude": -77.657689,
+		"city": "Cockpit Country",
+		"phone": "(876) 940-6398",
+		"website": "http://www.jamaicarafting.com/",
+		"views": 1961,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "rafting-on-the-marthe-brae",
+			"legacy_content_chars": 571
+		}
+	},
+	{
+		"name": "Progressive Foods",
+		"description": "",
+		"place_type": [
+			"specialty-stores"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1205,
+		"source_url": "https://jamaicas.best/attraction/progressive-foods/",
+		"latitude": 18.513632,
+		"longitude": -77.880747,
+		"city": "Ironshore",
+		"phone": "876-953-8056",
+		"views": 8212,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "progressive-foods",
+			"legacy_content_chars": 33
+		}
+	},
+	{
+		"name": "Sandals Whitehouse",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"south-coast"
+		],
+		"tags": [],
+		"legacy_id": 1207,
+		"source_url": "https://jamaicas.best/attraction/sandals-whitehouse/",
+		"latitude": 18.109798,
+		"longitude": -77.989712,
+		"city": "Savanna la Mar",
+		"phone": "876) 640-3000",
+		"website": "http://www.sandals.com/main/whitehouse/wh-home/",
+		"video": "https://www.youtube.com/watch?v=bb18ceNRX-E",
+		"views": 2452,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "sandals-whitehouse",
+			"legacy_content_chars": 345
+		}
+	},
+	{
+		"name": "Alfred's Ocean Palace",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"negril"
+		],
+		"tags": [
+			"bar",
+			"beach",
+			"food",
+			"live",
+			"music"
+		],
+		"legacy_id": 1213,
+		"source_url": "https://jamaicas.best/attraction/alfreds-ocean-palace/",
+		"latitude": 18.292494,
+		"longitude": -78.339863,
+		"city": "Wesmoreland",
+		"phone": "(876)957-4669",
+		"website": "http://www.alfreds.com/",
+		"views": 2687,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "alfreds-ocean-palace",
+			"legacy_content_chars": 637
+		}
+	},
+	{
+		"name": "Jakes Treasure Beach",
+		"description": "",
+		"place_type": [
+			"hotels"
+		],
+		"location": [
+			"south-coast"
+		],
+		"tags": [],
+		"legacy_id": 1234,
+		"source_url": "https://jamaicas.best/attraction/jakes-treasure-beach/",
+		"latitude": 17.880044,
+		"longitude": -77.763215,
+		"city": "Treasure Beach",
+		"phone": "(876) 965-3000",
+		"website": "http://www.jakeshotel.com",
+		"views": 2115,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "jakes-treasure-beach",
+			"legacy_content_chars": 657
+		}
+	},
+	{
+		"name": "L'Escargot",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1267,
+		"source_url": "https://jamaicas.best/attraction/lescargot/",
+		"latitude": 18.465088,
+		"longitude": -77.317212,
+		"city": "Runaway Bay",
+		"phone": "(876) 973-5652",
+		"views": 1962,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "lescargot",
+			"legacy_content_chars": 362
+		}
+	},
+	{
+		"name": "Marguerites Seafood By The Sea",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1272,
+		"source_url": "https://jamaicas.best/attraction/marguerites-seafood-by-the-sea/",
+		"latitude": 18.483874,
+		"longitude": -77.93033,
+		"city": "Jamaica",
+		"phone": "876 952 4777",
+		"website": "https://margueritesjamaica.com",
+		"views": 2810,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "marguerites-seafood-by-the-sea",
+			"legacy_content_chars": 620
+		}
+	},
+	{
+		"name": "Rojo Restaurant At Spanish Court Hotel",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1274,
+		"source_url": "https://jamaicas.best/attraction/rojo-restaurant-at-spanish-court-hotel/",
+		"latitude": 18.0083085,
+		"longitude": -76.7840848,
+		"city": "Trafalgar Park",
+		"phone": "876 926 0000",
+		"website": "https://spanishcourthotel.com",
+		"views": 2858,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "rojo-restaurant-at-spanish-court-hotel",
+			"legacy_content_chars": 250
+		}
+	},
+	{
+		"name": "Terra Nova All Suite Hotel",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1277,
+		"source_url": "https://jamaicas.best/attraction/terra-nova-all-suite-hotel/",
+		"latitude": 18.0193687,
+		"longitude": -76.792083,
+		"city": "Kingston",
+		"phone": "876 926 2211",
+		"website": "https://terranovajamaica.com",
+		"views": 1996,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "terra-nova-all-suite-hotel",
+			"legacy_content_chars": 601
+		}
+	},
+	{
+		"name": "The Restaurant At Round Hill",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1280,
+		"source_url": "https://jamaicas.best/attraction/the-restaurant-at-round-hill/",
+		"latitude": 18.4586788,
+		"longitude": -78.0113059,
+		"city": "Hopewell",
+		"phone": "876 956 7050",
+		"views": 1866,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "the-restaurant-at-round-hill",
+			"legacy_content_chars": 486
+		}
+	},
+	{
+		"name": "Christopher's At Hermosa Cove",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1282,
+		"source_url": "https://jamaicas.best/attraction/christophers-at-hermosa-cove/",
+		"latitude": 18.413704,
+		"longitude": -77.093174,
+		"city": "Hermosa Cove",
+		"phone": "1-876-974-3699",
+		"website": "https://hermosacove.com/dining",
+		"views": 2166,
+		"featured": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "christophers-at-hermosa-cove",
+			"legacy_content_chars": 351
+		}
+	},
+	{
+		"name": "Evita's Italian",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1284,
+		"source_url": "https://jamaicas.best/attraction/evitas-italian/",
+		"latitude": 18.4025301,
+		"longitude": -77.1125752,
+		"city": "St. Ann",
+		"phone": "876 974 1012",
+		"website": "https://evitasjamaica.com",
+		"views": 2443,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "evitas-italian",
+			"legacy_content_chars": 645
+		}
+	},
+	{
+		"name": "Majestic Sushi And Grill",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1286,
+		"source_url": "https://jamaicas.best/attraction/majestic-sushi-and-grill/",
+		"latitude": 18.0699183,
+		"longitude": -76.8005044,
+		"city": "Stony Hill",
+		"phone": "876 564 1334",
+		"views": 1982,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "majestic-sushi-and-grill",
+			"legacy_content_chars": 75
+		}
+	},
+	{
+		"name": "Nirvanna",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1288,
+		"source_url": "https://jamaicas.best/attraction/nirvanna/",
+		"latitude": 18.010278,
+		"longitude": -76.783705,
+		"city": "Trafalgar Park",
+		"phone": "876 927 9077",
+		"website": "https://nirvannajamaica.com",
+		"views": 2062,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "nirvanna",
+			"legacy_content_chars": 533
+		}
+	},
+	{
+		"name": "Redbones Blues Cafe",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1290,
+		"source_url": "https://jamaicas.best/attraction/redbones-blues-cafe/",
+		"latitude": 18.009971,
+		"longitude": -76.7794848,
+		"city": "Trafalgar Park",
+		"phone": "876 978 6091",
+		"website": "https://redbonesbluescafe.com/",
+		"views": 2398,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "redbones-blues-cafe",
+			"legacy_content_chars": 647
+		}
+	},
+	{
+		"name": "Whitebones Seafood",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1292,
+		"source_url": "https://jamaicas.best/attraction/whitebones-seafood/",
+		"latitude": 18.0364,
+		"longitude": -76.79787,
+		"city": "Camperdown",
+		"phone": "876 925 2813",
+		"views": 3123,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "whitebones-seafood",
+			"legacy_content_chars": 612
+		}
+	},
+	{
+		"name": "100 Hope Rode",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1294,
+		"source_url": "https://jamaicas.best/attraction/100-hope-rode/",
+		"latitude": 18.0213808,
+		"longitude": -76.7710109,
+		"city": "Barbican",
+		"phone": "876 665 3238",
+		"views": 3201,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "100-hope-rode",
+			"legacy_content_chars": 103
+		}
+	},
+	{
+		"name": "Bob Marley Museum",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1296,
+		"source_url": "https://jamaicas.best/attraction/bob-marley-museum/",
+		"latitude": 18.01945,
+		"longitude": -76.77923299999998,
+		"city": "Bob Marley Museum",
+		"website": "https://bobmarleymuseum.com",
+		"views": 2391,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "bob-marley-museum",
+			"legacy_content_chars": 1153
+		}
+	},
+	{
+		"name": "East Japanese",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1300,
+		"source_url": "https://jamaicas.best/attraction/east-japanese/",
+		"latitude": 18.0169217,
+		"longitude": -76.7811734,
+		"city": "Trafalgar Park",
+		"phone": "876 960 3594",
+		"views": 1988,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "east-japanese",
+			"legacy_content_chars": 76
+		}
+	},
+	{
+		"name": "Bamboo Blu",
+		"description": "",
+		"place_type": [
+			"restaurant",
+			"tourist-spot"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1309,
+		"source_url": "https://jamaicas.best/attraction/bamboo-blu/",
+		"latitude": 18.4337401,
+		"longitude": -77.1684197,
+		"city": "Mammee Bay",
+		"phone": "876 974 9983",
+		"website": "https://bambooblujamaica.com",
+		"views": 2836,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "bamboo-blu",
+			"legacy_content_chars": 436
+		}
+	},
+	{
+		"name": "Beirut Mediterranean Cuisine",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1314,
+		"source_url": "https://jamaicas.best/attraction/beirut-mediterranean-cuisine/",
+		"latitude": 18.0215204,
+		"longitude": -76.795257,
+		"city": "Red Hills",
+		"phone": "876 926 7490",
+		"website": "https://beruitmediterraneancuisinejamaica.com",
+		"views": 1838,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "beirut-mediterranean-cuisine",
+			"legacy_content_chars": 1235
+		}
+	},
+	{
+		"name": "Bettino At The Marina Village",
+		"description": "",
+		"place_type": [
+			"restaurant",
+			"specialty-stores"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1316,
+		"source_url": "https://jamaicas.best/attraction/bettino-at-the-marina-village/",
+		"latitude": 18.4337601,
+		"longitude": -77.1765697,
+		"city": "Draxhall",
+		"views": 3588,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "bettino-at-the-marina-village",
+			"legacy_content_chars": 144
+		}
+	},
+	{
+		"name": "Black Orchid Restaurant At Eden Gardens",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1319,
+		"source_url": "https://jamaicas.best/attraction/black-orchid-restaurant-at-eden-gardens/",
+		"latitude": 18.0102587,
+		"longitude": -76.7788256,
+		"city": "Trafalgar Park",
+		"phone": "876 946 9981",
+		"website": "https://edengardenswellness.com/dining",
+		"views": 2256,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "black-orchid-restaurant-at-eden-gardens",
+			"legacy_content_chars": 362
+		}
+	},
+	{
+		"name": "Caffe Da Vinci Ochi",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1322,
+		"source_url": "https://jamaicas.best/attraction/caffe-da-vinci-ochi/",
+		"latitude": 18.407274,
+		"longitude": -77.110523,
+		"city": "Island Village",
+		"phone": "876 630 7025",
+		"views": 3417,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "caffe-da-vinci-ochi",
+			"legacy_content_chars": 103
+		}
+	},
+	{
+		"name": "Fun &amp; Sun Bar &amp; Jerk Center",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"cafe-ice-cream",
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1324,
+		"source_url": "https://jamaicas.best/attraction/fun-sun-bar-jerk-center/",
+		"latitude": 18.522714,
+		"longitude": -77.820449,
+		"city": "Rosehall",
+		"views": 2847,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "fun-sun-bar-jerk-center",
+			"legacy_content_chars": 79
+		}
+	},
+	{
+		"name": "China Express",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1330,
+		"source_url": "https://jamaicas.best/attraction/china-express/",
+		"latitude": 18.0221855,
+		"longitude": -76.7978816,
+		"city": "Red Hills",
+		"phone": "876 906 9158",
+		"website": "https://chinaexpressja.com",
+		"views": 1697,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "china-express",
+			"legacy_content_chars": 1024
+		}
+	},
+	{
+		"name": "AnneX East Japanese",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1331,
+		"source_url": "https://jamaicas.best/attraction/annex-east-japanese/",
+		"latitude": 18.017085,
+		"longitude": -76.781326,
+		"city": "Trafalgar Park",
+		"phone": "876 481 0990",
+		"views": 3164,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "annex-east-japanese",
+			"legacy_content_chars": 156
+		}
+	},
+	{
+		"name": "Fromage Gourmet Market &amp; Bistro",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1337,
+		"source_url": "https://jamaicas.best/attraction/fromage-gourmet-market-bistro/",
+		"latitude": 18.017991,
+		"longitude": -76.776975,
+		"city": "Hope Road",
+		"phone": "876 927 7062",
+		"website": "https://facebook.com/FromageGourmetMarket",
+		"views": 2925,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "fromage-gourmet-market-bistro",
+			"legacy_content_chars": 106
+		}
+	},
+	{
+		"name": "Great Escape Restaurant",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1339,
+		"source_url": "https://jamaicas.best/attraction/great-escape-restaurant/",
+		"latitude": 18.462694,
+		"longitude": -77.328383,
+		"city": "Runaway Bay",
+		"phone": "876 973 4239",
+		"views": 2562,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "great-escape-restaurant",
+			"legacy_content_chars": 613
+		}
+	},
+	{
+		"name": "Grog Shoppe Restaurant",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"falmouth"
+		],
+		"tags": [],
+		"legacy_id": 1341,
+		"source_url": "https://jamaicas.best/attraction/grog-shoppe-restaurant/",
+		"latitude": 18.014921,
+		"longitude": -76.790306,
+		"city": "Hope Road",
+		"phone": "876 754 4002",
+		"website": "https://grogshoppejm.com",
+		"views": 2239,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "grog-shoppe-restaurant",
+			"legacy_content_chars": 413
+		}
+	},
+	{
+		"name": "Hotel Four Seasons",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1343,
+		"source_url": "https://jamaicas.best/attraction/hotel-four-seasons/",
+		"latitude": 18.007917,
+		"longitude": -76.794411,
+		"city": "Half Way Tree",
+		"phone": "867 929 5964",
+		"views": 2671,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "hotel-four-seasons",
+			"legacy_content_chars": 474
+		}
+	},
+	{
+		"name": "Jakes Grown Locally Restaurant",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"south-coast"
+		],
+		"tags": [],
+		"legacy_id": 1344,
+		"source_url": "https://jamaicas.best/attraction/jakes-grown-locally-restaurant/",
+		"latitude": 17.880063,
+		"longitude": -77.76323,
+		"city": "Treasure Beach",
+		"phone": "876 564 3000",
+		"website": "https://jakeshotel.com",
+		"views": 2008,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "jakes-grown-locally-restaurant",
+			"legacy_content_chars": 788
+		}
+	},
+	{
+		"name": "Jo Jo's Jerk Pit And More",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1347,
+		"source_url": "https://jamaicas.best/attraction/jo-jos-jerk-pit-and-more/",
+		"latitude": 18.017834,
+		"longitude": -76.791344,
+		"city": "Waterloo",
+		"phone": "876 906 1509",
+		"website": "https://jojosjerkpit.com",
+		"views": 2068,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "jo-jos-jerk-pit-and-more",
+			"legacy_content_chars": 55
+		}
+	},
+	{
+		"name": "Lillian's Restaurant",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1351,
+		"source_url": "https://jamaicas.best/attraction/lillians-restaurant/",
+		"latitude": 18.0190177,
+		"longitude": -76.743096,
+		"city": "UTECH Campus",
+		"phone": "876 970 5283",
+		"views": 2721,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "lillians-restaurant",
+			"legacy_content_chars": 634
+		}
+	},
+	{
+		"name": "Little Santorini",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1354,
+		"source_url": "https://jamaicas.best/attraction/little-santorini/",
+		"latitude": 18.414856,
+		"longitude": -77.07261,
+		"city": "White River",
+		"views": 2507,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "little-santorini",
+			"legacy_content_chars": 736
+		}
+	},
+	{
+		"name": "Luna Sea Inn Restaurant",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"south-coast"
+		],
+		"tags": [],
+		"legacy_id": 1357,
+		"source_url": "https://jamaicas.best/attraction/luna-sea-inn-restaurant/",
+		"latitude": 18.152622,
+		"longitude": -78.031402,
+		"city": "Bluefields",
+		"phone": "876 955 8099",
+		"website": "https://lunaseainn.com",
+		"views": 2174,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "luna-sea-inn-restaurant",
+			"legacy_content_chars": 859
+		}
+	},
+	{
+		"name": "M10 Bar And Grill",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1360,
+		"source_url": "https://jamaicas.best/attraction/m10-bar-and-grill/",
+		"latitude": 17.984231,
+		"longitude": -76.776852,
+		"city": "Vineyard Town",
+		"phone": "876 462 1415",
+		"views": 3005,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "m10-bar-and-grill",
+			"legacy_content_chars": 198
+		}
+	},
+	{
+		"name": "Mango Tree Restaurant Bar And Lounge",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1362,
+		"source_url": "https://jamaicas.best/attraction/mango-tree-restaurant-bar-and-lounge/",
+		"latitude": 18.003034,
+		"longitude": -76.786415,
+		"city": "Altamont Court Hotel",
+		"phone": "876 929 4497",
+		"website": "https://altamontcourt.com",
+		"views": 2560,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "mango-tree-restaurant-bar-and-lounge",
+			"legacy_content_chars": 266
+		}
+	},
+	{
+		"name": "Saffron Indian Cuisine",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1364,
+		"source_url": "https://jamaicas.best/attraction/saffron-indian-cuisine/",
+		"latitude": 18.020679,
+		"longitude": -76.764888,
+		"city": "Hope Road",
+		"phone": "876 906 2496",
+		"website": "https://tamarindindiancuisine.com",
+		"views": 2398,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "saffron-indian-cuisine",
+			"legacy_content_chars": 612
+		}
+	},
+	{
+		"name": "Spring Garden Seafood &amp; Steakhouse",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1366,
+		"source_url": "https://jamaicas.best/attraction/spring-garden-seafood-steakhouse/",
+		"latitude": 18.409372,
+		"longitude": -77.088026,
+		"city": "St. Ann",
+		"phone": "876 795 3149",
+		"website": "https://springgardenseafoodsteakhouse.com",
+		"views": 2352,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "spring-garden-seafood-steakhouse",
+			"legacy_content_chars": 749
+		}
+	},
+	{
+		"name": "SORA Japanese Sky Cuisine",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1368,
+		"source_url": "https://jamaicas.best/attraction/sora-japanese-sky-cuisine/",
+		"latitude": 18.014249,
+		"longitude": -76.786539,
+		"city": "Hope Road",
+		"phone": "876 649 0131",
+		"views": 3212,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "sora-japanese-sky-cuisine",
+			"legacy_content_chars": 156
+		}
+	},
+	{
+		"name": "Tamarind Indian Cuisine",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1370,
+		"source_url": "https://jamaicas.best/attraction/tamarind-indian-cuisine/",
+		"latitude": 18.021189,
+		"longitude": -76.766222,
+		"city": "Hope Rd",
+		"phone": "876 622 5582",
+		"views": 2050,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "tamarind-indian-cuisine",
+			"legacy_content_chars": 543
+		}
+	},
+	{
+		"name": "C&amp;C South Beach",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1371,
+		"source_url": "https://jamaicas.best/attraction/cc-south-beach/",
+		"latitude": 18.004397,
+		"longitude": -76.780481,
+		"city": "The Palms Hotel",
+		"phone": "876 630 4571",
+		"views": 3933,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "cc-south-beach",
+			"legacy_content_chars": 192
+		}
+	},
+	{
+		"name": "Usain Bolt's Tracks &amp; Records",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant",
+			"tourist-spot"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1373,
+		"source_url": "https://jamaicas.best/attraction/usain-bolts-tracks-records/",
+		"latitude": 18.411655,
+		"longitude": -77.090882,
+		"city": "St. Ann",
+		"phone": "876 906 3903",
+		"views": 3668,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "usain-bolts-tracks-records",
+			"legacy_content_chars": 704
+		}
+	},
+	{
+		"name": "Zedoj On The Ridge",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1376,
+		"source_url": "https://jamaicas.best/attraction/zedoj-on-the-ridge/",
+		"latitude": 18.403666,
+		"longitude": -77.108177,
+		"city": "St Ann",
+		"phone": "876 630 0560",
+		"views": 2768,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "zedoj-on-the-ridge",
+			"legacy_content_chars": 270
+		}
+	},
+	{
+		"name": "876 Legends",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"cafe-ice-cream",
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1378,
+		"source_url": "https://jamaicas.best/attraction/876-legends/",
+		"latitude": 18.454382,
+		"longitude": -77.924134,
+		"city": "Fairview",
+		"phone": "876 633 9578",
+		"views": 5742,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "876-legends",
+			"legacy_content_chars": 157
+		}
+	},
+	{
+		"name": "A-bar Restaurant And Lounge",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1380,
+		"source_url": "https://jamaicas.best/attraction/a-bar-restaurant-and-lounge/",
+		"latitude": 18.015425,
+		"longitude": -76.798235,
+		"city": "Springs Plaza",
+		"phone": "876 648 3123",
+		"views": 3989,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "a-bar-restaurant-and-lounge",
+			"legacy_content_chars": 452
+		}
+	},
+	{
+		"name": "Boardwalk Bistro",
+		"description": "",
+		"place_type": [
+			"bar-club",
+			"restaurant"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1382,
+		"source_url": "https://jamaicas.best/attraction/boardwalk-bistro/",
+		"latitude": 18.40726,
+		"longitude": -77.110588,
+		"city": "Island Village",
+		"phone": "876 398 2582",
+		"views": 2976,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "boardwalk-bistro",
+			"legacy_content_chars": 301
+		}
+	},
+	{
+		"name": "Café Mocha",
+		"description": "",
+		"place_type": [
+			"cafe-ice-cream",
+			"restaurant"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1384,
+		"source_url": "https://jamaicas.best/attraction/cafe-mocha/",
+		"latitude": 18.483606,
+		"longitude": -77.929944,
+		"city": "Hip Strip",
+		"phone": "876 979 6692",
+		"views": 4592,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "cafe-mocha",
+			"legacy_content_chars": 151
+		}
+	},
+	{
+		"name": "Little Ochie Seafood Restaurant &amp; Bar",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"south-coast"
+		],
+		"tags": [],
+		"legacy_id": 1386,
+		"source_url": "https://jamaicas.best/attraction/little-ochie-seafood-restaurant-bar/",
+		"latitude": 17.868501,
+		"longitude": -77.567085,
+		"city": "Alligator Pond",
+		"phone": "876 382 3375",
+		"website": "https://littleochie.com",
+		"views": 2866,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "little-ochie-seafood-restaurant-bar",
+			"legacy_content_chars": 1092
+		}
+	},
+	{
+		"name": "Northside Kitchen",
+		"description": "",
+		"place_type": [
+			"restaurant"
+		],
+		"location": [
+			"kingston"
+		],
+		"tags": [],
+		"legacy_id": 1388,
+		"source_url": "https://jamaicas.best/attraction/northside-kitchen/",
+		"latitude": 18.020758,
+		"longitude": -76.764559,
+		"city": "Liguanea Plaza",
+		"phone": "876 702 3164",
+		"views": 2774,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "northside-kitchen",
+			"legacy_content_chars": 106
+		}
+	},
+	{
+		"name": "OMG Restaurant &amp; Coffee Bar",
+		"description": "",
+		"place_type": [
+			"cafe-ice-cream",
+			"restaurant"
+		],
+		"location": [
+			"south-coast"
+		],
+		"tags": [],
+		"legacy_id": 1390,
+		"source_url": "https://jamaicas.best/attraction/omg-restaurant-coffee-bar/",
+		"latitude": 18.045904,
+		"longitude": -77.51064,
+		"city": "Mandeville",
+		"phone": "876 962 7251",
+		"views": 3248,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "omg-restaurant-coffee-bar",
+			"legacy_content_chars": 359
+		}
+	},
+	{
+		"name": "Escape To Exhale Day Spa",
+		"description": "",
+		"place_type": [
+			"spamassage"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1439,
+		"source_url": "https://jamaicas.best/attraction/escape-to-exhale-day-spa/",
+		"latitude": 18.5132238,
+		"longitude": -77.8820713,
+		"city": "Blue Diamond",
+		"phone": "(876) 953-8316",
+		"website": "https://escapetoexhaledayspa.com",
+		"twitter": "https://twitter.com/escapetoexhale",
+		"views": 3991,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "escape-to-exhale-day-spa",
+			"legacy_content_chars": 456
+		}
+	},
+	{
+		"name": "Rainbow Stores",
+		"description": "",
+		"place_type": [
+			"specialty-stores"
+		],
+		"location": [
+			"montego-bay"
+		],
+		"tags": [],
+		"legacy_id": 1443,
+		"source_url": "https://jamaicas.best/attraction/rainbow-stores/",
+		"latitude": 18.513895,
+		"longitude": -77.882517,
+		"city": "Blue Diamond",
+		"phone": "876 953 3800",
+		"website": "https://rainbowstoresjamaica.com",
+		"views": 12280,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "rainbow-stores",
+			"legacy_content_chars": 896
+		}
+	},
+	{
+		"name": "Mayfield Falls",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"negril"
+		],
+		"tags": [],
+		"legacy_id": 1455,
+		"source_url": "https://jamaicas.best/attraction/mayfield-falls/",
+		"latitude": 18.352041,
+		"longitude": -78.1444891,
+		"city": "Westmoreland",
+		"phone": "876 298 6113",
+		"views": 2931,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "mayfield-falls",
+			"legacy_content_chars": 1537
+		}
+	},
+	{
+		"name": "River Rapids Jamaica",
+		"description": "",
+		"place_type": [
+			"tourist-spot"
+		],
+		"location": [
+			"ocho-rios"
+		],
+		"tags": [],
+		"legacy_id": 1470,
+		"source_url": "https://jamaicas.best/attraction/river-rapids-jamaica/",
+		"latitude": 18.452562,
+		"longitude": -77.45355,
+		"city": "Braco",
+		"phone": "876 9540185",
+		"website": "https://riverrapidsja.com",
+		"views": 2361,
+		"claimable": true,
+		"details": {
+			"migrated_from": "directory-engine",
+			"legacy_slug": "river-rapids-jamaica",
+			"legacy_content_chars": 2421
+		}
+	}
+]
