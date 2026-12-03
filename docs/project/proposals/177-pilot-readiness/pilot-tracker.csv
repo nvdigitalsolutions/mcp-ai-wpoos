@@ -14,7 +14,7 @@ E2-4,W2,Dedupe stratification and split,E2-2,2,done,,Duplicate collapses; split 
 E2-5,W2,Review queue and rubric attachment,"E2-2; PD-7",3,done,,Queue accepts/rejects; rubric version per item
 E2-6,W2,Version tag and hash pinning,"E2-1; E2-3",2,done,,Run records dataset tag and hash
 E2-7,W2,Provider matrix runner,E2-6,3,done,,Two providers; pass rate cost latency intervals
-E2-8,W2,Local mode manifest and smoke repeats,"PD-5; E2-6",2,waiting-decision,,Manifest recorded; 3x50 smoke variance reported
+E2-8,W2,Local mode manifest and smoke repeats,"PD-5; E2-6",2,in-progress,,Manifest recorded; 3x50 smoke variance reported
 E2-9,W2,Regression view and counterfactual integration,E2-7,2,done,,Injected failure detected
 D3-1,W3,Tenant column and indexes,PD-3,2,waiting-decision,,DDL diff; EXPLAIN uses composite index
 D3-2,W3,Schema classification and CI check,D3-1,2,done,,Unclassified table fails

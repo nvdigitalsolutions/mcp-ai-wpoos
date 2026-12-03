@@ -274,6 +274,14 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measureme
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-review-queue.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-review-queue.php';
 }
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-run-manifest.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-run-manifest.php';
+}
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-smoke-repeats.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-smoke-repeats.php';
+}
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/class-wp-mcp-ai-stock-metrics.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/measurement/class-wp-mcp-ai-stock-metrics.php';
 }

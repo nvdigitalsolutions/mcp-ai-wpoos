@@ -26,6 +26,8 @@ Provides the complete evaluation framework — case definitions, suite collectio
 | `WP_MCP_AI_Eval_Dataset_Schema` | `class-wp-mcp-ai-eval-dataset-schema.php` | Activation, measurement bootstrap, dataset repository (E2-3/E2-6) |
 | `WP_MCP_AI_Eval_Dataset_Repository` | `class-wp-mcp-ai-eval-dataset-repository.php` | Dataset/version/item/run persistence (E2-3/E2-6) |
 | `WP_MCP_AI_Eval_Review_Queue` | `class-wp-mcp-ai-eval-review-queue.php` | Append-only human review decisions (E2-5) |
+| `WP_MCP_AI_Eval_Run_Manifest` | `class-wp-mcp-ai-eval-run-manifest.php` | Local-mode manifest validation (E2-8) |
+| `WP_MCP_AI_Eval_Smoke_Repeats` | `class-wp-mcp-ai-eval-smoke-repeats.php` | Repeat runs with variance and per-case flakiness (E2-8) |
 | `WP_MCP_AI_Eval_PII_Scrubber` | `class-wp-mcp-ai-eval-pii-scrubber.php` | Recursive scrub with category reporting and strict refusal |
 | `WP_MCP_AI_Eval_LangSmith_Client` | `class-wp-mcp-ai-eval-langsmith-client.php` | Read-only LangSmith dataset/example client |
 | `WP_MCP_AI_Eval_Item_Importer` | `class-wp-mcp-ai-eval-item-importer.php` | LangSmith and JSONL intake into stored eval items |
@@ -83,6 +85,38 @@ a row, so a reversal keeps both the old and the new reason.
 Because the key is `(dataset_id, item_hash)` and items are content-addressed,
 a review is stable across versions: an item reviewed once keeps its decision in
 every later version that still contains it. Archived items cannot be reviewed.
+
+## Local mode and smoke repeats (E2-8)
+
+`WP_MCP_AI_Eval_Run_Manifest` validates the `nvoos.eval.run-manifest.v1`
+document: hardware, runtime (backend, version, image digest), model (repo,
+revision, quantization, context length), decoding, execution (batch size,
+parallelism, repeats), and `paid_calls = 0`. An invalid manifest returns a
+`WP_Error` whose `fields` data lists every path that failed, so a caller can fix
+them in one pass.
+
+`WP_MCP_AI_Eval_Smoke_Repeats` runs the same suite N times (1–10) and reports:
+
+- per repeat: pass rate, passed/total, errors, cost, duration;
+- `mean_pass_rate`, `variance_pp` (population variance, pp²), `stddev_pp`, and
+  `range_pp` (percentage points);
+- `flaky_cases`, `stable_passes`, `stable_failures`, and one row per case.
+
+The filled manifest carries the `smoke` block and the actual repeat count. A
+single run cannot show flakiness; that is what the repeats are for. A run that
+reports any per-case cost is refused (`smoke_paid_calls`): local mode is
+zero-paid-call by definition.
+
+```php
+$smoke  = new WP_MCP_AI_Eval_Smoke_Repeats();
+$report = $smoke->run( $suite, $generator, array( 'manifest' => $manifest, 'repeats' => 3 ) );
+
+if ( '' !== $report['error'] ) {
+	return $report;
+}
+
+$manifest = $report['manifest']; // carries smoke and the actual repeat count.
+```
 
 Rules:
 
@@ -175,7 +209,7 @@ $report = $matrix->run(
 vendor/bin/phpunit tests/measurement/
 ```
 
-Eval-specific coverage is part of the measurement test suite; the dataset schema has its own file at `tests/measurement/test-eval-dataset-schema.php`, the review queue at `tests/measurement/test-eval-review-queue.php`, and the matrix runner at `tests/measurement/test-eval-matrix-runner.php`.
+Eval-specific coverage is part of the measurement test suite; the dataset schema has its own file at `tests/measurement/test-eval-dataset-schema.php`, the review queue at `tests/measurement/test-eval-review-queue.php`, the smoke repeats at `tests/measurement/test-eval-smoke-repeats.php`, and the matrix runner at `tests/measurement/test-eval-matrix-runner.php`.
 
 ## Also Load
 
