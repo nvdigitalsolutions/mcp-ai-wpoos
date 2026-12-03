@@ -23,6 +23,7 @@ Provides the complete evaluation framework — case definitions, suite collectio
 | `WP_MCP_AI_Eval_Runner` | `class-wp-mcp-ai-eval-runner.php` | CLI eval harness, Pro eval scheduler |
 | `WP_MCP_AI_Eval_Run_Store` | `class-wp-mcp-ai-eval-run-store.php` | Runner, admin dashboard |
 | `WP_MCP_AI_Eval_Dataset_Schema` | `class-wp-mcp-ai-eval-dataset-schema.php` | Activation, measurement bootstrap, dataset repository (E2-3/E2-6) |
+| `WP_MCP_AI_Eval_Dataset_Repository` | `class-wp-mcp-ai-eval-dataset-repository.php` | Dataset/version/item/run persistence (E2-3/E2-6) |
 | `WP_MCP_AI_Counterfactual_Runner` | `class-wp-mcp-ai-counterfactual-runner.php` | Eval runner (A/B variant testing) |
 | `WP_MCP_AI_Eval_Regression_Detector` | `class-wp-mcp-ai-eval-regression-detector.php` | Admin dashboard, CI hooks |
 
@@ -37,17 +38,30 @@ Provides the complete evaluation framework — case definitions, suite collectio
 
 ## Dataset schema
 
-The dataset foundry owns three custom tables (Proposal 177, E2-1):
+The dataset foundry owns four custom tables (Proposal 177, E2-1):
 
 | Table | Holds |
 |---|---|
 | `{prefix}mcp_ai_eval_datasets` | Dataset container: unique `dataset_key`, label, creator, timestamps |
 | `{prefix}mcp_ai_eval_dataset_versions` | Immutable version manifest: tag, schema hash, content hash, parent hash, item count, manifest JSON |
 | `{prefix}mcp_ai_eval_items` | Content-addressed items: unique `(dataset_id, item_hash)`, split, payload JSON, provenance, `archived_at` |
+| `{prefix}mcp_ai_eval_run_pins` | One comparable run per row: unique `run_id`, dataset tag/hash, prompt version, provider, model, decoding JSON, judge, repetitions, trace id |
+
+Persistence goes through `WP_MCP_AI_Eval_Dataset_Repository`, which speaks the
+core value objects (`DatasetVersion`, `EvalItem`, `EvalRunRecord`):
+
+- A version can only be saved when every hash in its manifest is stored for that dataset; there are no foreign keys, so this check is the referential integrity.
+- A stored manifest is re-validated on read and must match its `content_hash` column.
+- A run can only be saved when it pins the exact version passed in, and a `run_id` cannot be reused for a different version.
+- Items are archived, never deleted; historical versions keep resolving them.
+
+The run-pin table is distinct from the option-based `WP_MCP_AI_Eval_Run_Store`
+suite summaries: summaries stay coarse and per-suite; pinned runs are the
+high-cardinality rows a provider matrix or local run needs.
 
 Rules:
 
-- The installed schema version is `wp_mcp_ai_eval_dataset_schema_version`.
+- The installed schema version is `wp_mcp_ai_eval_dataset_schema_version`. Bump it and add the new statement to `install()`; `dbDelta()` adds tables, columns, and indexes but never drops them.
 - `install()` runs `dbDelta()` and is idempotent; activation calls it directly, and the measurement bootstrap calls `maybe_install()` so updates that skip activation still migrate.
 - Items are archived via `archived_at`, never deleted. Versions are immutable; a new manifest is a new row.
 - No foreign keys: `dbDelta()` does not manage them. Referential integrity is a repository-layer responsibility.
