@@ -281,6 +281,17 @@ excluded here (CMake/libclang for whisper, the sherpa-onnx prebuilt for
 parakeet/fastconformer) and covered by the advisory job below;
 `windows-bundle` still links them all in the complete union.
 
+**ort-sys download caching (2026-12-02).** `ort-sys` fetches its pinned ONNX
+Runtime bundle into a per-user `dfbin/` cache that lives **outside** `target/`,
+so `Swatinem/rust-cache` never restores it. The crate's download has a hard
+1800 s timeout and no retry, so one stalled connection on a cold cache fails the
+job — it took down the `gestures` and `memory` matrix legs. The workflow now
+caches `~/.cache/dfbin` / `~/Library/Caches/dfbin` / `~/AppData/Local/dfbin`
+keyed on `Cargo.lock`, and warms the bundle with `cargo check --features
+gestures` twice (30 s apart) before clippy; a restored older `<bundle-hash>`
+directory is harmless. `windows-bundle` and the publish workflow carry the same
+pair.
+
 **The `engine-matrix` CI job (advisory).** On `ubuntu-latest` with
 `cmake libclang-dev clang` installed, it clippy-checks `whisper`, `parakeet`,
 `fastconformer`, and then all three together — each in its own `::group::`, with
