@@ -447,11 +447,26 @@ describe( 'placeLandings', () => {
 
 	it( 'emits one landing per non-empty facet', () => {
 		expect( placeLandings( records ) ).toEqual( [
-			{ kind: 'category', slug: 'hotel', label: 'Hotel', path: '/what-to-do/hotel/', count: 1 },
-			{ kind: 'category', slug: 'restaurant', label: 'Restaurant', path: '/what-to-do/restaurant/', count: 1 },
-			{ kind: 'location', slug: 'montego-bay', label: 'Montego Bay', path: '/where-to-go/montego-bay/', count: 1 },
-			{ kind: 'location', slug: 'negril', label: 'Negril', path: '/where-to-go/negril/', count: 1 },
+			{ kind: 'category', slug: 'hotel', label: 'Hotel', path: '/what-to-do/hotel/', count: 1, indexable: false },
+			{ kind: 'category', slug: 'restaurant', label: 'Restaurant', path: '/what-to-do/restaurant/', count: 1, indexable: false },
+			{ kind: 'location', slug: 'montego-bay', label: 'Montego Bay', path: '/where-to-go/montego-bay/', count: 1, indexable: false },
+			{ kind: 'location', slug: 'negril', label: 'Negril', path: '/where-to-go/negril/', count: 1, indexable: false },
 		] );
+	} );
+
+	it( 'indexes a landing only when it clears the floor', () => {
+		// Default floor: 5. A one-place facet is published but not indexable.
+		expect( placeLandings( records )[ 0 ].indexable ).toBe( false );
+		expect( placeLandings( records, { minLandingCount: 1 } ).every( ( landing ) => landing.indexable ) ).toBe( true );
+		expect( placeLandings( records, { minLandingCount: 2 } ).every( ( landing ) => ! landing.indexable ) ).toBe( true );
+	} );
+
+	it( 'falls back to the default floor for an invalid value', () => {
+		for ( const minLandingCount of [ Number.NaN, Number.POSITIVE_INFINITY, -1 ] ) {
+			expect( placeLandings( records, { minLandingCount } )[ 0 ].indexable ).toBe( false );
+		}
+		// 0 is a real floor: an operator may opt every non-empty landing in.
+		expect( placeLandings( records, { minLandingCount: 0 } )[ 0 ].indexable ).toBe( true );
 	} );
 
 	it( 'honours base paths and hideLocations', () => {

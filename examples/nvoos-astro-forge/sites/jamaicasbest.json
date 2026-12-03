@@ -49,7 +49,9 @@
 				"cart",
 				"checkout",
 				"my-account",
-				"login"
+				"login",
+				"authentication",
+				"authentication-2"
 			]
 		},
 		{
@@ -85,6 +87,7 @@
 		"currency": "JMD",
 		"currencySymbol": "J$",
 		"featuredCount": 6,
+		"minLandingCount": 5,
 		"defaultSchemaType": "LocalBusiness",
 		"schemaTypes": {
 			"restaurant": "Restaurant",
@@ -116,9 +119,621 @@
 			}
 		}
 	},
-	"locked": {
-		"at": "2026-12-03T00:00:00.000Z",
-		"by": "nvdigitalsolutions",
-		"reason": "Live Directory Engine site has no wp/v2/mcp_ai_place endpoint; unlock once the Places feed is imported and verified on the migrated WordPress"
-	}
+	"redirects": [
+		{
+			"from": "/attraction/tropicana-jewelers/",
+			"to": "/places/tropicana-jewelers/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/mobay-proper/",
+			"to": "/places/mobay-proper/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/mystic-india/",
+			"to": "/places/mystic-india/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/coyaba/",
+			"to": "/places/coyaba/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/sandals-royal-caribbean/",
+			"to": "/places/sandals-royal-caribbean/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/jewels-and-time/",
+			"to": "/places/jewels-and-time/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/casa-de-oro/",
+			"to": "/places/casa-de-oro/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/the-pork-pit/",
+			"to": "/places/the-pork-pit/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/sugar-mill/",
+			"to": "/places/sugar-mill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/cafe-blue/",
+			"to": "/places/cafe-blue/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/chukka-caribbean-adventures-zip-line-canopy/",
+			"to": "/places/chukka-caribbean-adventures-zip-line-canopy/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/the-pelican-grill/",
+			"to": "/places/the-pelican-grill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/scotchies/",
+			"to": "/places/scotchies/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/half-moon-hotel/",
+			"to": "/places/half-moon-hotel/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/biggs-bbq/",
+			"to": "/places/biggs-bbq/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/doctors-cave-beach/",
+			"to": "/places/doctors-cave-beach/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/margaritaville/",
+			"to": "/places/margaritaville/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/rose-hall-great-house/",
+			"to": "/places/rose-hall-great-house/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/the-montego-bay-convention-center/",
+			"to": "/places/the-montego-bay-convention-center/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/hilton-rose-hall-resort-spa/",
+			"to": "/places/hilton-rose-hall-resort-spa/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/hyatt-ziva-rose-hall/",
+			"to": "/places/hyatt-ziva-rose-hall/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/half-moon-golf-course/",
+			"to": "/places/half-moon-golf-course/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/fern-tree-spa/",
+			"to": "/places/fern-tree-spa/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/holiday-inn-sunspree-resort/",
+			"to": "/places/holiday-inn-sunspree-resort/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/hotel-riu/",
+			"to": "/places/hotel-riu/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/pier-one/",
+			"to": "/places/pier-one/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/dolphin-lagoon/",
+			"to": "/places/dolphin-lagoon/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/dunns-river-falls/",
+			"to": "/places/dunns-river-falls/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/rainforest-adventures-park-at-mystic-mountain/",
+			"to": "/places/rainforest-adventures-park-at-mystic-mountain/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/dolphin-cove/",
+			"to": "/places/dolphin-cove/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/bijoux-jewelers/",
+			"to": "/places/bijoux-jewelers/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/margaritaville-ocho-rios/",
+			"to": "/places/margaritaville-ocho-rios/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/jamaica-inn/",
+			"to": "/places/jamaica-inn/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/sandals-royal-plantation/",
+			"to": "/places/sandals-royal-plantation/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/jewel-dunns-river-beach-resort-spa/",
+			"to": "/places/jewel-dunns-river-beach-resort-spa/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/couples-sans-souci/",
+			"to": "/places/couples-sans-souci/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/mystic-thai/",
+			"to": "/places/mystic-thai/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/dragon-court/",
+			"to": "/places/dragon-court/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/the-seahorse-grill/",
+			"to": "/places/the-seahorse-grill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/montego-bay-yacht-club/",
+			"to": "/places/montego-bay-yacht-club/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/deja-resort/",
+			"to": "/places/deja-resort/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/main-street-rose-hall/",
+			"to": "/places/main-street-rose-hall/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/chill-out-hut/",
+			"to": "/places/chill-out-hut/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/lobster-trapp/",
+			"to": "/places/lobster-trapp/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/sky-beach-bar-and-seafood-grill/",
+			"to": "/places/sky-beach-bar-and-seafood-grill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/house-boat-grill/",
+			"to": "/places/house-boat-grill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/glistening-waters/",
+			"to": "/places/glistening-waters/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/body-bliss/",
+			"to": "/places/body-bliss/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/china-house/",
+			"to": "/places/china-house/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/debut-pizza-fine-wine-grill/",
+			"to": "/places/debut-pizza-fine-wine-grill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/jewels-in-paradise/",
+			"to": "/places/jewels-in-paradise/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/the-tryall-club/",
+			"to": "/places/the-tryall-club/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/round-hill/",
+			"to": "/places/round-hill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/ys-falls/",
+			"to": "/places/ys-falls/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/hedonism-ii/",
+			"to": "/places/hedonism-ii/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/couples-negril/",
+			"to": "/places/couples-negril/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/jimmy-buffetts-margaritaville/",
+			"to": "/places/jimmy-buffetts-margaritaville/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/mvp-smokehouse/",
+			"to": "/places/mvp-smokehouse/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/ol-joe/",
+			"to": "/places/ol-joe/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/hi-lites-sky-bar-and-grill/",
+			"to": "/places/hi-lites-sky-bar-and-grill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/blue-diamond-shopping-center/",
+			"to": "/places/blue-diamond-shopping-center/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/whitter-village/",
+			"to": "/places/whitter-village/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/burger-king/",
+			"to": "/places/burger-king/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/mosino-gaming-lounge/",
+			"to": "/places/mosino-gaming-lounge/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/blue-beat/",
+			"to": "/places/blue-beat/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/montego-bay-cruise-port/",
+			"to": "/places/montego-bay-cruise-port/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/ricks-cafe/",
+			"to": "/places/ricks-cafe/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/rafting-on-the-marthe-brae/",
+			"to": "/places/rafting-on-the-marthe-brae/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/progressive-foods/",
+			"to": "/places/progressive-foods/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/sandals-whitehouse/",
+			"to": "/places/sandals-whitehouse/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/alfreds-ocean-palace/",
+			"to": "/places/alfreds-ocean-palace/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/jakes-treasure-beach/",
+			"to": "/places/jakes-treasure-beach/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/lescargot/",
+			"to": "/places/lescargot/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/marguerites-seafood-by-the-sea/",
+			"to": "/places/marguerites-seafood-by-the-sea/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/rojo-restaurant-at-spanish-court-hotel/",
+			"to": "/places/rojo-restaurant-at-spanish-court-hotel/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/terra-nova-all-suite-hotel/",
+			"to": "/places/terra-nova-all-suite-hotel/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/the-restaurant-at-round-hill/",
+			"to": "/places/the-restaurant-at-round-hill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/christophers-at-hermosa-cove/",
+			"to": "/places/christophers-at-hermosa-cove/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/evitas-italian/",
+			"to": "/places/evitas-italian/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/majestic-sushi-and-grill/",
+			"to": "/places/majestic-sushi-and-grill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/nirvanna/",
+			"to": "/places/nirvanna/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/redbones-blues-cafe/",
+			"to": "/places/redbones-blues-cafe/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/whitebones-seafood/",
+			"to": "/places/whitebones-seafood/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/100-hope-rode/",
+			"to": "/places/100-hope-rode/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/bob-marley-museum/",
+			"to": "/places/bob-marley-museum/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/east-japanese/",
+			"to": "/places/east-japanese/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/bamboo-blu/",
+			"to": "/places/bamboo-blu/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/beirut-mediterranean-cuisine/",
+			"to": "/places/beirut-mediterranean-cuisine/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/bettino-at-the-marina-village/",
+			"to": "/places/bettino-at-the-marina-village/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/black-orchid-restaurant-at-eden-gardens/",
+			"to": "/places/black-orchid-restaurant-at-eden-gardens/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/caffe-da-vinci-ochi/",
+			"to": "/places/caffe-da-vinci-ochi/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/fun-sun-bar-jerk-center/",
+			"to": "/places/fun-sun-bar-jerk-center/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/china-express/",
+			"to": "/places/china-express/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/annex-east-japanese/",
+			"to": "/places/annex-east-japanese/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/fromage-gourmet-market-bistro/",
+			"to": "/places/fromage-gourmet-market-bistro/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/great-escape-restaurant/",
+			"to": "/places/great-escape-restaurant/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/grog-shoppe-restaurant/",
+			"to": "/places/grog-shoppe-restaurant/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/hotel-four-seasons/",
+			"to": "/places/hotel-four-seasons/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/jakes-grown-locally-restaurant/",
+			"to": "/places/jakes-grown-locally-restaurant/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/jo-jos-jerk-pit-and-more/",
+			"to": "/places/jo-jos-jerk-pit-and-more/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/lillians-restaurant/",
+			"to": "/places/lillians-restaurant/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/little-santorini/",
+			"to": "/places/little-santorini/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/luna-sea-inn-restaurant/",
+			"to": "/places/luna-sea-inn-restaurant/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/m10-bar-and-grill/",
+			"to": "/places/m10-bar-and-grill/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/mango-tree-restaurant-bar-and-lounge/",
+			"to": "/places/mango-tree-restaurant-bar-and-lounge/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/saffron-indian-cuisine/",
+			"to": "/places/saffron-indian-cuisine/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/spring-garden-seafood-steakhouse/",
+			"to": "/places/spring-garden-seafood-steakhouse/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/sora-japanese-sky-cuisine/",
+			"to": "/places/sora-japanese-sky-cuisine/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/tamarind-indian-cuisine/",
+			"to": "/places/tamarind-indian-cuisine/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/cc-south-beach/",
+			"to": "/places/cc-south-beach/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/usain-bolts-tracks-records/",
+			"to": "/places/usain-bolts-tracks-records/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/zedoj-on-the-ridge/",
+			"to": "/places/zedoj-on-the-ridge/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/876-legends/",
+			"to": "/places/876-legends/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/a-bar-restaurant-and-lounge/",
+			"to": "/places/a-bar-restaurant-and-lounge/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/boardwalk-bistro/",
+			"to": "/places/boardwalk-bistro/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/cafe-mocha/",
+			"to": "/places/cafe-mocha/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/little-ochie-seafood-restaurant-bar/",
+			"to": "/places/little-ochie-seafood-restaurant-bar/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/northside-kitchen/",
+			"to": "/places/northside-kitchen/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/omg-restaurant-coffee-bar/",
+			"to": "/places/omg-restaurant-coffee-bar/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/escape-to-exhale-day-spa/",
+			"to": "/places/escape-to-exhale-day-spa/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/rainbow-stores/",
+			"to": "/places/rainbow-stores/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/mayfield-falls/",
+			"to": "/places/mayfield-falls/",
+			"status": 301
+		},
+		{
+			"from": "/attraction/river-rapids-jamaica/",
+			"to": "/places/river-rapids-jamaica/",
+			"status": 301
+		}
+	]
 }

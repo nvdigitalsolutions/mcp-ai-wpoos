@@ -10,11 +10,11 @@
  * much prose it had (`legacy_content_chars`) so an editor can triage, and
  * nothing else about the body survives.
  *
- * Opening hours are carried as a human line (`hours_text`) only when both a
- * time pair exists. The legacy `serve_day` value is a serialised list of
- * indices with no documented base — inventing a weekday from it would put a
- * place's hours on the wrong day, so it is dropped and the operator confirms
- * the days in the admin.
+ * Opening hours are carried as a human line (`hours_text`) when a time pair
+ * exists, and as structured `business_hours` when the legacy `serve_day` value
+ * is present too. The index base is documented in the source theme
+ * (`includes/template.php`): `0` = every day, `1`-`7` = Monday-Sunday. A day
+ * the source does not name stays absent; nothing is guessed.
  *
  *   node scripts/migrate-places.mjs \
  *     --in export.json \
@@ -131,6 +131,75 @@ function coordinates( meta ) {
 	return { latitude, longitude };
 }
 
+const DAY_NAMES = [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ];
+
+/**
+ * Legacy `serve_day` => ordered day names.
+ *
+ * `0` means every day and short-circuits the list; `1`-`7` map to Monday-Sunday.
+ * An unknown token is skipped, never mapped to a guess.
+ */
+function serveDays( value ) {
+	const values = Array.isArray( value ) ? value : value === undefined || value === null || value === '' ? [] : [ value ];
+	const days = [];
+
+	for ( const entry of values ) {
+		const index = Number( entry );
+
+		if ( ! Number.isInteger( index ) ) continue;
+
+		if ( index === 0 ) return [ ...DAY_NAMES ];
+
+		if ( index >= 1 && index <= 7 && ! days.includes( DAY_NAMES[ index - 1 ] ) ) {
+			days.push( DAY_NAMES[ index - 1 ] );
+		}
+	}
+
+	return days.sort( ( a, b ) => DAY_NAMES.indexOf( a ) - DAY_NAMES.indexOf( b ) );
+}
+
+/** `9:00 am` / `8:00am` / `17:30` => `HH:MM`, or null. */
+function clock( value ) {
+	const raw = String( value ?? '' )
+		.trim()
+		.toLowerCase();
+	const match = raw.match( /^(\d{1,2})(?::(\d{2}))?\s*([ap]m)?$/ );
+
+	if ( ! match ) return null;
+
+	let hour = Number( match[ 1 ] );
+	const minute = match[ 2 ] === undefined ? 0 : Number( match[ 2 ] );
+
+	if ( minute > 59 ) return null;
+
+	if ( match[ 3 ] ) {
+		if ( hour < 1 || hour > 12 ) return null;
+		if ( hour === 12 ) hour = match[ 3 ] === 'am' ? 0 : 12;
+		else if ( match[ 3 ] === 'pm' ) hour += 12;
+	}
+
+	if ( hour > 23 ) return null;
+
+	return `${ String( hour ).padStart( 2, '0' ) }:${ String( minute ).padStart( 2, '0' ) }`;
+}
+
+/** Structured hours only when both a window and at least one day are known. */
+function businessHours( meta ) {
+	const days = serveDays( meta.serve_day );
+	const opens = clock( text( meta.open_time ) );
+	const closes = clock( text( meta.close_time ) );
+
+	if ( days.length === 0 || opens === null || closes === null ) return null;
+
+	const map = {};
+
+	for ( const day of days ) {
+		map[ day.toLowerCase() ] = `${ opens } - ${ closes }`;
+	}
+
+	return map;
+}
+
 /** "8:00 am – 6:30 pm" when both halves exist. */
 function hoursText( meta ) {
 	const opens = text( meta.open_time );
@@ -177,6 +246,9 @@ function migrateItem( record, opts ) {
 
 	const item = {
 		name,
+		// The URL identity. Without it WordPress derives a slug from the title
+		// and the redirect map points at a different URL.
+		slug,
 		description: '',
 		place_type: slugList( record.categories ),
 		location: slugList( record.locations ),
@@ -230,6 +302,13 @@ function migrateItem( record, opts ) {
 		legacy_slug: slug,
 		legacy_content_chars: text( record.content ).length,
 	};
+
+	const structured = businessHours( meta );
+
+	if ( structured ) {
+		item.business_hours = structured;
+		item.details.serve_day = Array.isArray( meta.serve_day ) ? meta.serve_day : [ meta.serve_day ];
+	}
 
 	for ( const key of Object.keys( item ) ) {
 		if ( item[ key ] === undefined ) delete item[ key ];

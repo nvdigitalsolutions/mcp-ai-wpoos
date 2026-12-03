@@ -84,6 +84,10 @@ class WP_MCP_AI_Tool_Create_Place implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 					'description' => __( 'Place description (optional)', 'mcp-ai-wpoos-pro' ),
 					'maxLength'   => 5000,
 				),
+				'slug'              => array(
+					'type'        => 'string',
+					'description' => __( 'URL slug. Set it to preserve a migrated URL (/places/<slug>/); omitted, WordPress derives one from the name.', 'mcp-ai-wpoos-pro' ),
+				),
 				'place_type'        => array(
 					'type'        => 'string',
 					'description' => __( 'Type of place (e.g., restaurant, hotel, attraction, museum, park, business)', 'mcp-ai-wpoos-pro' ),

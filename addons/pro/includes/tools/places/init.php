@@ -71,7 +71,10 @@ function wp_mcp_ai_register_places_management_post_type() {
 			'has_archive'        => false,
 			'rewrite'            => false,
 			'capability_type'    => 'post',
-			'supports'           => array( 'title', 'editor', 'thumbnail', 'author' ),
+			// 'custom-fields' is required for WordPress to register the REST `meta`
+			// object, which is where the `_place_*` fields surface for headless
+			// consumers such as the Astro Forge place importer.
+			'supports'           => array( 'title', 'editor', 'thumbnail', 'author', 'custom-fields' ),
 			'menu_icon'          => 'dashicons-location-alt',
 			'taxonomies'         => array( 'mcp_ai_place_type', 'mcp_ai_place_location', 'mcp_ai_place_tag' ),
 		)

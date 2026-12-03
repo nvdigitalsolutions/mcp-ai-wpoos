@@ -49,6 +49,60 @@ class Test_Memory_Manager extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A drop-in that exposes `cache` as a protected property, as Object Cache Pro
+	 * does, must not fatal the batch cleanup.
+	 */
+	public function test_stop_the_insanity_tolerates_a_protected_cache_property() {
+		global $wp_object_cache;
+
+		$original = $wp_object_cache;
+
+		$stub = new class() {
+			/**
+			 * A protected cache property, as Object Cache Pro exposes.
+			 *
+			 * @var array
+			 */
+			protected $cache = array( 'group' => array( 'k' => 'v' ) );
+
+			/**
+			 * Stats.
+			 *
+			 * @var array
+			 */
+			public $stats = array();
+
+			/**
+			 * Cache hits.
+			 *
+			 * @var int
+			 */
+			public $cache_hits = 7;
+
+			/**
+			 * Cache misses.
+			 *
+			 * @var int
+			 */
+			public $cache_misses = 3;
+		};
+
+		$wp_object_cache = $stub; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test fixture.
+
+		try {
+			WP_MCP_AI_Memory_Manager::stop_the_insanity( array( 'run_gc' => false ) );
+
+			$reflection = new ReflectionProperty( $stub, 'cache' );
+			$reflection->setAccessible( true );
+
+			$this->assertSame( array(), $reflection->getValue( $stub ), 'a protected cache property is cleared, not fatal.' );
+			$this->assertSame( 0, $stub->cache_hits, 'cache_hits resets when it is writable.' );
+		} finally {
+			$wp_object_cache = $original; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the fixture.
+		}
+	}
+
+	/**
 	 * Verify stop_the_insanity() fires the cleanup action.
 	 */
 	public function test_after_cleanup_action_fires() {

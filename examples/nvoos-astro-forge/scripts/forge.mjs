@@ -5946,11 +5946,21 @@ program
 	.option( '--yes', 'required in non-interactive runs (CI, scripts)' )
 	.option( '--no-profile', 'do not clear the site profile\u2019s locked flag' )
 	.action( async ( profileRef, options ) => {
-		if ( ! isLocked( options.target ) ) {
+		const profilePath = profilePathOf( profileRef );
+		const profile = profilePath ? await loadProfile( profileRef ) : null;
+		const profileLocked = Boolean( profile ) && profile.locked && typeof profile.locked === 'object';
+		const projectLocked = isLocked( options.target );
+
+		if ( ! projectLocked && ! profileLocked ) {
 			console.log( `${ options.target } is not locked \u2014 nothing to unlock.` );
 			return;
 		}
-		const lock = await readLock( options.target );
+
+		if ( ! projectLocked && profileLocked && options.profile === false ) {
+			console.log( `${ options.target } has no project lock; the profile lock was left in place (--no-profile).` );
+			return;
+		}
+
 		if ( options.yes !== true ) {
 			if ( ! isInteractive() ) {
 				console.error( 'Refusing to unlock without --yes in a non-interactive run.' );
@@ -5965,11 +5975,16 @@ program
 				return;
 			}
 		}
-		await removeLock( options.target );
-		console.log( `\u2713 Unlocked ${ options.target } (${ describeLock( lock ) } removed).` );
-		const profilePath = profilePathOf( profileRef );
-		if ( profilePath && options.profile !== false ) {
-			const profile = await loadProfile( profileRef );
+
+		if ( projectLocked ) {
+			const lock = await readLock( options.target );
+			await removeLock( options.target );
+			console.log( `\u2713 Unlocked ${ options.target } (${ describeLock( lock ) } removed).` );
+		} else {
+			console.log( `${ options.target } has no project lock; clearing the profile lock only.` );
+		}
+
+		if ( profilePath && options.profile !== false && profileLocked ) {
 			delete profile.locked;
 			await writeFile( profilePath, `${ JSON.stringify( profile, null, '\t' ) }\n`, 'utf8' );
 			console.log( `  Profile flag cleared: ${ profilePath }` );

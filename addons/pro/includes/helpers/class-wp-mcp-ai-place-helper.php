@@ -264,6 +264,13 @@ class WP_MCP_AI_Place_Helper {
 			'post_author'  => $user_id,
 		);
 
+		// An explicit slug is the migrated URL identity. WordPress would otherwise
+		// derive one from the title, which breaks every /places/<legacy-slug>/
+		// redirect a migration wrote.
+		if ( isset( $arguments['slug'] ) && '' !== trim( (string) $arguments['slug'] ) ) {
+			$post_data['post_name'] = sanitize_title( $arguments['slug'] );
+		}
+
 		// Set parent if provided.
 		if ( ! empty( $arguments['parent_place_id'] ) ) {
 			$post_data['post_parent'] = absint( $arguments['parent_place_id'] );
@@ -298,6 +305,12 @@ class WP_MCP_AI_Place_Helper {
 			'post_title'   => $name,
 			'post_content' => $description,
 		);
+
+		// Only rewrite the slug when one was supplied: an update that omits it
+		// must not clear the URL the listing already has.
+		if ( isset( $arguments['slug'] ) && '' !== trim( (string) $arguments['slug'] ) ) {
+			$post_data['post_name'] = sanitize_title( $arguments['slug'] );
+		}
 
 		// Set parent if provided.
 		if ( isset( $arguments['parent_place_id'] ) ) {
@@ -416,6 +429,19 @@ class WP_MCP_AI_Place_Helper {
 		// { open, close, closed } — a directory migration has all three.
 		if ( isset( $arguments['business_hours'] ) ) {
 			update_post_meta( $place_id, '_place_business_hours', self::sanitize_meta_value( $arguments['business_hours'] ) );
+		} elseif ( ! empty( $arguments['hours_text'] ) ) {
+			// A source that carries only the human line plus its open-days
+			// shorthand still has enough for structured hours. The mapper owns
+			// the legacy index mapping (0 = every day, 1-7 = Monday-Sunday);
+			// an unknown day yields no map rather than a guessed one.
+			$derived = WP_MCP_AI_Place_Mapper::hours_from_serve_days(
+				(string) $arguments['hours_text'],
+				$arguments['serve_days'] ?? array()
+			);
+
+			if ( ! empty( $derived ) ) {
+				update_post_meta( $place_id, '_place_business_hours', self::sanitize_meta_value( $derived ) );
+			}
 		}
 
 		// Amenities.

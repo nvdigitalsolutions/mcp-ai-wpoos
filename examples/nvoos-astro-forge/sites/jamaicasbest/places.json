@@ -1,7 +1,7 @@
 [
 	{
 		"name": "Tropicana Jewelers",
-		"description": "",
+		"description": "<p>Tropicana Jewelers is listed under Duty Free Shopping in Rose Hall, Montego Bay. Listing tags: Baume Mercier, Bedat &amp; Co, Chanel, David Yurman and Gucci plus 2 more. Of the 5 entries listed under Duty Free Shopping in Montego Bay, it is one. Listed hours are 8:00 am – 6:30 pm, every day.</p>",
 		"place_type": [
 			"duty-free-shopping"
 		],
@@ -30,12 +30,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "tropicana-jewelers",
-			"legacy_content_chars": 190
+			"legacy_content_chars": 190,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "tropicana-jewelers",
+		"business_hours": {
+			"monday": "08:00 - 18:30",
+			"tuesday": "08:00 - 18:30",
+			"wednesday": "08:00 - 18:30",
+			"thursday": "08:00 - 18:30",
+			"friday": "08:00 - 18:30",
+			"saturday": "08:00 - 18:30",
+			"sunday": "08:00 - 18:30"
 		}
 	},
 	{
 		"name": "MoBay Proper",
-		"description": "",
+		"description": "<p>MoBay Proper appears under Bar / Club in Bottom Road, Montego Bay. Listing tags: Bar, Local, Music and Reggae. Of the 10 entries listed under Bar / Club in Montego Bay, it is one. Listed hours are 5:00 pm – 11:00 pm, every day.</p>",
 		"place_type": [
 			"bar-club"
 		],
@@ -59,12 +77,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "mobay-proper",
-			"legacy_content_chars": 135
+			"legacy_content_chars": 135,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "mobay-proper",
+		"business_hours": {
+			"monday": "17:00 - 23:00",
+			"tuesday": "17:00 - 23:00",
+			"wednesday": "17:00 - 23:00",
+			"thursday": "17:00 - 23:00",
+			"friday": "17:00 - 23:00",
+			"saturday": "17:00 - 23:00",
+			"sunday": "17:00 - 23:00"
 		}
 	},
 	{
 		"name": "Mystic India",
-		"description": "",
+		"description": "<p>Mystic India appears under Restaurant in Ironshore, Montego Bay. Listing tags: Chatni, Indian, Nan and Than Door. The catalogue lists 21 entries under Restaurant in Montego Bay, this one included. Listed hours are 11:00 am – 10:00 pm, every day.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -89,12 +125,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "mystic-india",
-			"legacy_content_chars": 97
+			"legacy_content_chars": 97,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "mystic-india",
+		"business_hours": {
+			"monday": "11:00 - 22:00",
+			"tuesday": "11:00 - 22:00",
+			"wednesday": "11:00 - 22:00",
+			"thursday": "11:00 - 22:00",
+			"friday": "11:00 - 22:00",
+			"saturday": "11:00 - 22:00",
+			"sunday": "11:00 - 22:00"
 		}
 	},
 	{
 		"name": "Coyaba",
-		"description": "",
+		"description": "<p>In Iron Shore, Montego Bay, Coyaba is listed under Hotels. Listing tags: Boutique and Hotel. The catalogue lists 11 entries under Hotels in Montego Bay, this one included. Listed hours are 8:00 am – 10:00 pm, every day.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -118,12 +172,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "coyaba",
-			"legacy_content_chars": 1060
+			"legacy_content_chars": 1060,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "coyaba",
+		"business_hours": {
+			"monday": "08:00 - 22:00",
+			"tuesday": "08:00 - 22:00",
+			"wednesday": "08:00 - 22:00",
+			"thursday": "08:00 - 22:00",
+			"friday": "08:00 - 22:00",
+			"saturday": "08:00 - 22:00",
+			"sunday": "08:00 - 22:00"
 		}
 	},
 	{
 		"name": "Sandals Royal Caribbean",
-		"description": "",
+		"description": "<p>Sandals Royal Caribbean appears under Hotels in Ironshore, Montego Bay. The catalogue lists 11 entries under Hotels in Montego Bay, this one included. Listed hours are 8:00 am – 10:00 pm, every day.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -144,12 +216,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "sandals-royal-caribbean",
-			"legacy_content_chars": 530
+			"legacy_content_chars": 530,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "sandals-royal-caribbean",
+		"business_hours": {
+			"monday": "08:00 - 22:00",
+			"tuesday": "08:00 - 22:00",
+			"wednesday": "08:00 - 22:00",
+			"thursday": "08:00 - 22:00",
+			"friday": "08:00 - 22:00",
+			"saturday": "08:00 - 22:00",
+			"sunday": "08:00 - 22:00"
 		}
 	},
 	{
 		"name": "Jewels &amp; Time",
-		"description": "",
+		"description": "<p>In Rose Hall, Montego Bay, Jewels &amp; Time is listed under Duty Free Shopping. Of the 5 entries listed under Duty Free Shopping in Montego Bay, it is one. Listed hours are 8:00am – 8:00pm, every day.</p>",
 		"place_type": [
 			"duty-free-shopping"
 		],
@@ -169,12 +259,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "jewels-and-time",
-			"legacy_content_chars": 356
+			"legacy_content_chars": 356,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "jewels-and-time",
+		"business_hours": {
+			"monday": "08:00 - 20:00",
+			"tuesday": "08:00 - 20:00",
+			"wednesday": "08:00 - 20:00",
+			"thursday": "08:00 - 20:00",
+			"friday": "08:00 - 20:00",
+			"saturday": "08:00 - 20:00",
+			"sunday": "08:00 - 20:00"
 		}
 	},
 	{
 		"name": "Casa De Oro",
-		"description": "",
+		"description": "<p>In Rose Hall, Montego Bay, Casa De Oro is listed under Duty Free Shopping. Listing tags: Cartier and Duty Free Shopping. It is one of 5 entries listed under Duty Free Shopping in Montego Bay. Listed hours are 9:00am – 6:00pm, every day.</p>",
 		"place_type": [
 			"duty-free-shopping"
 		],
@@ -197,12 +305,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "casa-de-oro",
-			"legacy_content_chars": 368
+			"legacy_content_chars": 368,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "casa-de-oro",
+		"business_hours": {
+			"monday": "09:00 - 18:00",
+			"tuesday": "09:00 - 18:00",
+			"wednesday": "09:00 - 18:00",
+			"thursday": "09:00 - 18:00",
+			"friday": "09:00 - 18:00",
+			"saturday": "09:00 - 18:00",
+			"sunday": "09:00 - 18:00"
 		}
 	},
 	{
 		"name": "The Pork Pit",
-		"description": "",
+		"description": "<p>The Pork Pit appears under Restaurant in Hip Strip, Montego Bay. It is tagged fast food, jerk, pork and Scotch bonnet in the directory. Of the 21 entries listed under Restaurant in Montego Bay, it is one. Listed hours are 2:00am – 10:00pm, every day.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -226,12 +352,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "the-pork-pit",
-			"legacy_content_chars": 148
+			"legacy_content_chars": 148,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "the-pork-pit",
+		"business_hours": {
+			"monday": "02:00 - 22:00",
+			"tuesday": "02:00 - 22:00",
+			"wednesday": "02:00 - 22:00",
+			"thursday": "02:00 - 22:00",
+			"friday": "02:00 - 22:00",
+			"saturday": "02:00 - 22:00",
+			"sunday": "02:00 - 22:00"
 		}
 	},
 	{
 		"name": "Sugar Mill",
-		"description": "",
+		"description": "<p>In Rose Hall, Montego Bay, Sugar Mill is listed under Restaurant. Listing tags: Cla, Fine Cuisine, Mill, Romantic and White Glove. Of the 21 entries listed under Restaurant in Montego Bay, it is one. Listed hours are 6:00 pm – 8:00 pm, every day.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -260,12 +404,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "sugar-mill",
-			"legacy_content_chars": 854
+			"legacy_content_chars": 854,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "sugar-mill",
+		"business_hours": {
+			"monday": "18:00 - 20:00",
+			"tuesday": "18:00 - 20:00",
+			"wednesday": "18:00 - 20:00",
+			"thursday": "18:00 - 20:00",
+			"friday": "18:00 - 20:00",
+			"saturday": "18:00 - 20:00",
+			"sunday": "18:00 - 20:00"
 		}
 	},
 	{
 		"name": "Cafe Blue",
-		"description": "",
+		"description": "<p>Cafe Blue is listed under Restaurant in Rose Hall, Montego Bay. It is tagged baked goods, coffee, ice cream and sandwiches in the directory. It is one of 21 entries listed under Restaurant in Montego Bay. Listed hours are 9:30am – 6:30pm, every day.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -292,12 +454,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "cafe-blue",
-			"legacy_content_chars": 278
+			"legacy_content_chars": 278,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "cafe-blue",
+		"business_hours": {
+			"monday": "09:30 - 18:30",
+			"tuesday": "09:30 - 18:30",
+			"wednesday": "09:30 - 18:30",
+			"thursday": "09:30 - 18:30",
+			"friday": "09:30 - 18:30",
+			"saturday": "09:30 - 18:30",
+			"sunday": "09:30 - 18:30"
 		}
 	},
 	{
 		"name": "Chukka Caribbean Adventures Zip Line Canopy",
-		"description": "",
+		"description": "<p>In Rose Hall, Montego Bay, Chukka Caribbean Adventures Zip Line Canopy is listed under Tourist spot. Listing tags: Adventure Tour, Tour and Zip Line. It is one of 9 entries listed under Tourist spot in Montego Bay. Listed hours are 8:00 am – 8:00 pm, every day.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -323,12 +503,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "chukka-caribbean-adventures-zip-line-canopy",
-			"legacy_content_chars": 63
+			"legacy_content_chars": 63,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "chukka-caribbean-adventures-zip-line-canopy",
+		"business_hours": {
+			"monday": "08:00 - 20:00",
+			"tuesday": "08:00 - 20:00",
+			"wednesday": "08:00 - 20:00",
+			"thursday": "08:00 - 20:00",
+			"friday": "08:00 - 20:00",
+			"saturday": "08:00 - 20:00",
+			"sunday": "08:00 - 20:00"
 		}
 	},
 	{
 		"name": "The Pelican Grill",
-		"description": "",
+		"description": "<p>The Pelican Grill appears under Restaurant in Hip Strip, Montego Bay. Listing tags: Classic, Coffee, Jamaican, Lobster and Milk Shakes plus 1 more. The catalogue lists 21 entries under Restaurant in Montego Bay, this one included. Listed hours are 9:00am – 8:00pm, every day.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -356,12 +554,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "the-pelican-grill",
-			"legacy_content_chars": 886
+			"legacy_content_chars": 886,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "the-pelican-grill",
+		"business_hours": {
+			"monday": "09:00 - 20:00",
+			"tuesday": "09:00 - 20:00",
+			"wednesday": "09:00 - 20:00",
+			"thursday": "09:00 - 20:00",
+			"friday": "09:00 - 20:00",
+			"saturday": "09:00 - 20:00",
+			"sunday": "09:00 - 20:00"
 		}
 	},
 	{
 		"name": "Scotchies",
-		"description": "",
+		"description": "<p>Scotchies appears under Restaurant in Montego Bay. Listing tags: Chicken, Festival, Jerk, Pork and Scotch Bonnet. Of the 21 entries listed under Restaurant in Montego Bay, it is one. Listed hours are 11:00am – 10:00pm, every day.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -388,12 +604,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "scotchies",
-			"legacy_content_chars": 244
+			"legacy_content_chars": 244,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "scotchies",
+		"business_hours": {
+			"monday": "11:00 - 22:00",
+			"tuesday": "11:00 - 22:00",
+			"wednesday": "11:00 - 22:00",
+			"thursday": "11:00 - 22:00",
+			"friday": "11:00 - 22:00",
+			"saturday": "11:00 - 22:00",
+			"sunday": "11:00 - 22:00"
 		}
 	},
 	{
 		"name": "Half Moon Hotel",
-		"description": "",
+		"description": "<p>In Rose Hall, Montego Bay, Half Moon Hotel is listed under Hotels. It is tagged beach, classic, dolphin, fine cuisine and horseback plus 1 more in the directory. Of the 11 entries listed under Hotels in Montego Bay, it is one. Listed hours are 8:00 am – 8:00 pm, every day.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -423,12 +657,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "half-moon-hotel",
-			"legacy_content_chars": 1533
+			"legacy_content_chars": 1533,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "half-moon-hotel",
+		"business_hours": {
+			"monday": "08:00 - 20:00",
+			"tuesday": "08:00 - 20:00",
+			"wednesday": "08:00 - 20:00",
+			"thursday": "08:00 - 20:00",
+			"friday": "08:00 - 20:00",
+			"saturday": "08:00 - 20:00",
+			"sunday": "08:00 - 20:00"
 		}
 	},
 	{
 		"name": "BIGGS BBQ",
-		"description": "",
+		"description": "<p>BIGGS BBQ appears under Bar / Club in Hip Strip, Montego Bay. It is tagged beach, food, ribs and sunset in the directory. Of the 10 entries listed under Bar / Club in Montego Bay, it is one. Listed hours are 12:00pm – 2:00am, every day.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -455,12 +707,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "biggs-bbq",
-			"legacy_content_chars": 937
+			"legacy_content_chars": 937,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "biggs-bbq",
+		"business_hours": {
+			"monday": "12:00 - 02:00",
+			"tuesday": "12:00 - 02:00",
+			"wednesday": "12:00 - 02:00",
+			"thursday": "12:00 - 02:00",
+			"friday": "12:00 - 02:00",
+			"saturday": "12:00 - 02:00",
+			"sunday": "12:00 - 02:00"
 		}
 	},
 	{
 		"name": "Doctor's Cave Beach",
-		"description": "",
+		"description": "<p>Doctor's Cave Beach appears under Tourist spot in Hip Strip, Montego Bay. It is tagged bar, beach, fish, patties and redstripe in the directory. Of the 9 entries listed under Tourist spot in Montego Bay, it is one. Listed hours are 8:00am – 8:00pm, every day.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -488,12 +758,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "doctors-cave-beach",
-			"legacy_content_chars": 2859
+			"legacy_content_chars": 2859,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "doctors-cave-beach",
+		"business_hours": {
+			"monday": "08:00 - 20:00",
+			"tuesday": "08:00 - 20:00",
+			"wednesday": "08:00 - 20:00",
+			"thursday": "08:00 - 20:00",
+			"friday": "08:00 - 20:00",
+			"saturday": "08:00 - 20:00",
+			"sunday": "08:00 - 20:00"
 		}
 	},
 	{
 		"name": "Jimmy Buffett's Margaritaville",
-		"description": "",
+		"description": "<p>Jimmy Buffett's Margaritaville is listed under Bar / Club in Hip Strip, Montego Bay. It is tagged bar, nightlife, patry, shots and slide plus 1 more in the directory. The catalogue lists 10 entries under Bar / Club in Montego Bay, this one included. Listed hours are 9:00am – 12:00pm, every day.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -522,12 +810,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "margaritaville",
-			"legacy_content_chars": 387
+			"legacy_content_chars": 387,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "margaritaville",
+		"business_hours": {
+			"monday": "09:00 - 12:00",
+			"tuesday": "09:00 - 12:00",
+			"wednesday": "09:00 - 12:00",
+			"thursday": "09:00 - 12:00",
+			"friday": "09:00 - 12:00",
+			"saturday": "09:00 - 12:00",
+			"sunday": "09:00 - 12:00"
 		}
 	},
 	{
 		"name": "Rose Hall Great House",
-		"description": "",
+		"description": "<p>Rose Hall Great House is listed under Tourist spot in Rose Hall, Montego Bay. It is tagged historical, tour and witch in the directory. Of the 9 entries listed under Tourist spot in Montego Bay, it is one. Listed hours are 9:30 am – 5:15 pm, every day.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -555,12 +861,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "rose-hall-great-house",
-			"legacy_content_chars": 1897
+			"legacy_content_chars": 1897,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "rose-hall-great-house",
+		"business_hours": {
+			"monday": "09:30 - 17:15",
+			"tuesday": "09:30 - 17:15",
+			"wednesday": "09:30 - 17:15",
+			"thursday": "09:30 - 17:15",
+			"friday": "09:30 - 17:15",
+			"saturday": "09:30 - 17:15",
+			"sunday": "09:30 - 17:15"
 		}
 	},
 	{
 		"name": "The Montego Bay Convention Center",
-		"description": "",
+		"description": "<p>The Montego Bay Convention Center appears under Hotels in Rose Hall, Montego Bay. It is tagged convention center and events in the directory. Of the 11 entries listed under Hotels in Montego Bay, it is one. Listed hours are 9:00 am – 6:00 pm, Monday to Friday.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -584,12 +908,32 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "the-montego-bay-convention-center",
-			"legacy_content_chars": 1516
+			"legacy_content_chars": 1516,
+			"serve_day": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "the-montego-bay-convention-center",
+		"business_hours": {
+			"monday": "09:00 - 18:00",
+			"tuesday": "09:00 - 18:00",
+			"wednesday": "09:00 - 18:00",
+			"thursday": "09:00 - 18:00",
+			"friday": "09:00 - 18:00"
 		}
 	},
 	{
 		"name": "Hilton Rose Hall Resort &amp; Spa",
-		"description": "",
+		"description": "<p>Hilton Rose Hall Resort &amp; Spa is listed under Hotels in Rose Hall, Montego Bay. Listing tags: All Includive, Beach, Hotel, Kids and Waterpark. The catalogue lists 11 entries under Hotels in Montego Bay, this one included. Listed hours are 9:00 am – 10:00 pm, every day.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -616,12 +960,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "hilton-rose-hall-resort-spa",
-			"legacy_content_chars": 1273
+			"legacy_content_chars": 1273,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "hilton-rose-hall-resort-spa",
+		"business_hours": {
+			"monday": "09:00 - 22:00",
+			"tuesday": "09:00 - 22:00",
+			"wednesday": "09:00 - 22:00",
+			"thursday": "09:00 - 22:00",
+			"friday": "09:00 - 22:00",
+			"saturday": "09:00 - 22:00",
+			"sunday": "09:00 - 22:00"
 		}
 	},
 	{
 		"name": "Hyatt Ziva Rose Hall",
-		"description": "",
+		"description": "<p>Hyatt Ziva Rose Hall is listed under Hotels in Rose Hall, Montego Bay. Listing tags: All Inclusive, Beach and Hotel. It is one of 11 entries listed under Hotels in Montego Bay.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -644,12 +1006,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "hyatt-ziva-rose-hall",
-			"legacy_content_chars": 693
-		}
+			"legacy_content_chars": 693,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "hyatt-ziva-rose-hall"
 	},
 	{
 		"name": "Half Moon Golf Course",
-		"description": "",
+		"description": "<p>In Rose Hall, Montego Bay, Half Moon Golf Course is listed under Tourist spot. The catalogue lists 9 entries under Tourist spot in Montego Bay, this one included.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -669,12 +1037,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "half-moon-golf-course",
-			"legacy_content_chars": 630
-		}
+			"legacy_content_chars": 630,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "half-moon-golf-course"
 	},
 	{
 		"name": "Fern Tree Spa",
-		"description": "",
+		"description": "<p>Fern Tree Spa appears under Spa/Massage in Half Moon Guests Only, Montego Bay. Listing tags: Massage and Spa. Of the 3 entries listed under Spa/Massage in Montego Bay, it is one. Listed hours are 10:00 am – 5:00 pm, every day.</p>",
 		"place_type": [
 			"spamassage"
 		],
@@ -698,12 +1072,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "fern-tree-spa",
-			"legacy_content_chars": 1494
+			"legacy_content_chars": 1494,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "fern-tree-spa",
+		"business_hours": {
+			"monday": "10:00 - 17:00",
+			"tuesday": "10:00 - 17:00",
+			"wednesday": "10:00 - 17:00",
+			"thursday": "10:00 - 17:00",
+			"friday": "10:00 - 17:00",
+			"saturday": "10:00 - 17:00",
+			"sunday": "10:00 - 17:00"
 		}
 	},
 	{
 		"name": "Holiday Inn SunSpree Resort",
-		"description": "",
+		"description": "<p>In Rose Hall, Montego Bay, Holiday Inn SunSpree Resort is listed under Hotels. It is tagged all inclusive, beach, hotel and kids in the directory. Of the 11 entries listed under Hotels in Montego Bay, it is one. Listed hours are 8:00 am – 10:00 pm, every day.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -729,12 +1121,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "holiday-inn-sunspree-resort",
-			"legacy_content_chars": 1189
+			"legacy_content_chars": 1189,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "holiday-inn-sunspree-resort",
+		"business_hours": {
+			"monday": "08:00 - 22:00",
+			"tuesday": "08:00 - 22:00",
+			"wednesday": "08:00 - 22:00",
+			"thursday": "08:00 - 22:00",
+			"friday": "08:00 - 22:00",
+			"saturday": "08:00 - 22:00",
+			"sunday": "08:00 - 22:00"
 		}
 	},
 	{
 		"name": "Hotel Riu",
-		"description": "",
+		"description": "<p>Hotel Riu is listed under Hotels in Ironshore, Montego Bay. Listing tags: Beach, Hotel and Kids. It is one of 11 entries listed under Hotels in Montego Bay. Listed hours are 8:00 am – 10:00 pm, every day.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -759,12 +1169,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "hotel-riu",
-			"legacy_content_chars": 1228
+			"legacy_content_chars": 1228,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "hotel-riu",
+		"business_hours": {
+			"monday": "08:00 - 22:00",
+			"tuesday": "08:00 - 22:00",
+			"wednesday": "08:00 - 22:00",
+			"thursday": "08:00 - 22:00",
+			"friday": "08:00 - 22:00",
+			"saturday": "08:00 - 22:00",
+			"sunday": "08:00 - 22:00"
 		}
 	},
 	{
 		"name": "Pier One",
-		"description": "",
+		"description": "<p>Pier One is listed under Bar / Club in City Center, Montego Bay. Listing tags: Bar, Dancehall, Dj, Reggae and Restaurant. Of the 10 entries listed under Bar / Club in Montego Bay, it is one. Listed hours are 11:00 am – 11:00 pm, every day.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -792,12 +1220,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "pier-one",
-			"legacy_content_chars": 558
+			"legacy_content_chars": 558,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "pier-one",
+		"business_hours": {
+			"monday": "11:00 - 23:00",
+			"tuesday": "11:00 - 23:00",
+			"wednesday": "11:00 - 23:00",
+			"thursday": "11:00 - 23:00",
+			"friday": "11:00 - 23:00",
+			"saturday": "11:00 - 23:00",
+			"sunday": "11:00 - 23:00"
 		}
 	},
 	{
 		"name": "Dolphin Lagoon",
-		"description": "",
+		"description": "<p>Dolphin Lagoon is listed under Tourist spot in Half Moon Guests Only, Montego Bay. Listing tags: Attraction, Beach, Dolphin, Kids and Tour. Of the 9 entries listed under Tourist spot in Montego Bay, it is one.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -821,12 +1267,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "dolphin-lagoon",
-			"legacy_content_chars": 1446
-		}
+			"legacy_content_chars": 1446,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "dolphin-lagoon"
 	},
 	{
 		"name": "Dunns River Falls",
-		"description": "",
+		"description": "<p>In Saint Ann, Ocho Rios, Dunns River Falls is listed under Tourist spot. It is tagged adventure, ocho rios, tour and waterfall in the directory. It is one of 4 entries listed under Tourist spot in Ocho Rios. Listed hours are 8:30 am – 4:00 pm, every day.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -852,12 +1304,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "dunns-river-falls",
-			"legacy_content_chars": 3326
+			"legacy_content_chars": 3326,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "dunns-river-falls",
+		"business_hours": {
+			"monday": "08:30 - 16:00",
+			"tuesday": "08:30 - 16:00",
+			"wednesday": "08:30 - 16:00",
+			"thursday": "08:30 - 16:00",
+			"friday": "08:30 - 16:00",
+			"saturday": "08:30 - 16:00",
+			"sunday": "08:30 - 16:00"
 		}
 	},
 	{
 		"name": "Rainforest Adventures park at Mystic Mountain",
-		"description": "",
+		"description": "<p>In Saint Ann, Ocho Rios, Rainforest Adventures park at Mystic Mountain is listed under Tourist spot. It is tagged adventure, attraction, tour and zipline in the directory. The catalogue lists 4 entries under Tourist spot in Ocho Rios, this one included. Listed hours are 9:00 am – 10:00 pm, Monday to Saturday.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -883,12 +1353,34 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "rainforest-adventures-park-at-mystic-mountain",
-			"legacy_content_chars": 2622
+			"legacy_content_chars": 2622,
+			"serve_day": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+				"6"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "rainforest-adventures-park-at-mystic-mountain",
+		"business_hours": {
+			"monday": "09:00 - 22:00",
+			"tuesday": "09:00 - 22:00",
+			"wednesday": "09:00 - 22:00",
+			"thursday": "09:00 - 22:00",
+			"friday": "09:00 - 22:00",
+			"saturday": "09:00 - 22:00"
 		}
 	},
 	{
 		"name": "Dolphin Cove",
-		"description": "",
+		"description": "<p>In Saint Ann, Ocho Rios, Dolphin Cove is listed under Tourist spot. It is tagged adventure, attraction, dolphins and tour in the directory. Of the 4 entries listed under Tourist spot in Ocho Rios, it is one. Listed hours are 9:00 am – 5:00 pm, Monday to Saturday.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -915,12 +1407,34 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "dolphin-cove",
-			"legacy_content_chars": 882
+			"legacy_content_chars": 882,
+			"serve_day": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+				"6"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "dolphin-cove",
+		"business_hours": {
+			"monday": "09:00 - 17:00",
+			"tuesday": "09:00 - 17:00",
+			"wednesday": "09:00 - 17:00",
+			"thursday": "09:00 - 17:00",
+			"friday": "09:00 - 17:00",
+			"saturday": "09:00 - 17:00"
 		}
 	},
 	{
 		"name": "Bijoux Jewelers",
-		"description": "",
+		"description": "<p>Bijoux Jewelers appears under Duty Free Shopping in Rose Hall, Montego Bay. Listing tags: Breitling, Duty Free, Jewelry, Pandora and Watches. It is one of 5 entries listed under Duty Free Shopping in Montego Bay.</p>",
 		"place_type": [
 			"duty-free-shopping"
 		],
@@ -944,12 +1458,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "bijoux-jewelers",
-			"legacy_content_chars": 1001
-		}
+			"legacy_content_chars": 1001,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "bijoux-jewelers"
 	},
 	{
 		"name": "Jimmy Buffett's Margaritaville",
-		"description": "",
+		"description": "<p>Jimmy Buffett's Margaritaville is listed under Bar / Club in St. Ann, Ocho Rios. It is tagged bar, dj, reggae and shots in the directory. It is one of 3 entries listed under Bar / Club in Ocho Rios.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -973,12 +1493,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "margaritaville-ocho-rios",
-			"legacy_content_chars": 1213
-		}
+			"legacy_content_chars": 1213,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "margaritaville-ocho-rios"
 	},
 	{
 		"name": "Jamaica Inn",
-		"description": "",
+		"description": "<p>Jamaica Inn is listed under Hotels in St. Ann, Ocho Rios. It is tagged beach, hotel and ocho rios in the directory. It is one of 4 entries listed under Hotels in Ocho Rios.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -1000,12 +1526,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "jamaica-inn",
-			"legacy_content_chars": 798
-		}
+			"legacy_content_chars": 798,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "jamaica-inn"
 	},
 	{
 		"name": "Sandals Royal Plantation",
-		"description": "",
+		"description": "<p>Sandals Royal Plantation is listed under Hotels in St. Ann, Ocho Rios. Listing tags: All Inclusive, Hotel and Ocho Rios. The catalogue lists 4 entries under Hotels in Ocho Rios, this one included.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -1030,12 +1562,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "sandals-royal-plantation",
-			"legacy_content_chars": 929
-		}
+			"legacy_content_chars": 929,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "sandals-royal-plantation"
 	},
 	{
 		"name": "Jewel Dunn's River Beach Resort and Spa",
-		"description": "",
+		"description": "<p>In St. Ann, Ocho Rios, Jewel Dunn's River Beach Resort and Spa is listed under Hotels. It is tagged all inclusive, hotel and ocho rios in the directory. It is one of 4 entries listed under Hotels in Ocho Rios. Listed hours are 8:00 am – 10:00 pm, every day.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -1060,12 +1598,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "jewel-dunns-river-beach-resort-spa",
-			"legacy_content_chars": 1045
+			"legacy_content_chars": 1045,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "jewel-dunns-river-beach-resort-spa",
+		"business_hours": {
+			"monday": "08:00 - 22:00",
+			"tuesday": "08:00 - 22:00",
+			"wednesday": "08:00 - 22:00",
+			"thursday": "08:00 - 22:00",
+			"friday": "08:00 - 22:00",
+			"saturday": "08:00 - 22:00",
+			"sunday": "08:00 - 22:00"
 		}
 	},
 	{
 		"name": "Couples Sans Souci",
-		"description": "",
+		"description": "<p>Couples Sans Souci appears under Hotels in St. Ann, Ocho Rios. It is one of 4 entries listed under Hotels in Ocho Rios. Listed hours are 8:00 am – 10:00 pm, every day.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -1086,12 +1642,30 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "couples-sans-souci",
-			"legacy_content_chars": 1539
+			"legacy_content_chars": 1539,
+			"serve_day": [
+				"0"
+			],
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "couples-sans-souci",
+		"business_hours": {
+			"monday": "08:00 - 22:00",
+			"tuesday": "08:00 - 22:00",
+			"wednesday": "08:00 - 22:00",
+			"thursday": "08:00 - 22:00",
+			"friday": "08:00 - 22:00",
+			"saturday": "08:00 - 22:00",
+			"sunday": "08:00 - 22:00"
 		}
 	},
 	{
 		"name": "Mystic Thai",
-		"description": "",
+		"description": "<p>In Fairview, Montego Bay, Mystic Thai is listed under Restaurant. It is one of 21 entries listed under Restaurant in Montego Bay.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1111,12 +1685,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "mystic-thai",
-			"legacy_content_chars": 277
-		}
+			"legacy_content_chars": 277,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "mystic-thai"
 	},
 	{
 		"name": "Dragon Court",
-		"description": "",
+		"description": "<p>Dragon Court is listed under Restaurant in Fairview, Montego Bay. The catalogue lists 21 entries under Restaurant in Montego Bay, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1135,12 +1715,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "dragon-court",
-			"legacy_content_chars": 425
-		}
+			"legacy_content_chars": 425,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "dragon-court"
 	},
 	{
 		"name": "The Seahorse Grill",
-		"description": "",
+		"description": "<p>The Seahorse Grill appears under Restaurant in Freeport, Montego Bay. The catalogue lists 21 entries under Restaurant in Montego Bay, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1160,12 +1746,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "the-seahorse-grill",
-			"legacy_content_chars": 624
-		}
+			"legacy_content_chars": 624,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "the-seahorse-grill"
 	},
 	{
 		"name": "Montego Bay Yacht Club",
-		"description": "",
+		"description": "<p>In Freeport, Montego Bay, Montego Bay Yacht Club is listed under Tourist spot. Of the 9 entries listed under Tourist spot in Montego Bay, it is one.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -1185,12 +1777,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "montego-bay-yacht-club",
-			"legacy_content_chars": 617
-		}
+			"legacy_content_chars": 617,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "montego-bay-yacht-club"
 	},
 	{
 		"name": "Deja Resort",
-		"description": "",
+		"description": "<p>Deja Resort appears under Hotels in Hip Strip, Montego Bay. It is tagged all inclusive, hip strip and resort in the directory. Of the 11 entries listed under Hotels in Montego Bay, it is one.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -1214,12 +1812,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "deja-resort",
-			"legacy_content_chars": 441
-		}
+			"legacy_content_chars": 441,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "deja-resort"
 	},
 	{
 		"name": "Main Street Rose Hall",
-		"description": "",
+		"description": "<p>Main Street Rose Hall appears under Tourist spot in Rose Hall, Montego Bay. Listing tags: Coffee, Duty Free, Jewelry, Rum and Souvenirs plus 1 more. It is one of 9 entries listed under Tourist spot in Montego Bay.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -1246,12 +1850,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "main-street-rose-hall",
-			"legacy_content_chars": 320
-		}
+			"legacy_content_chars": 320,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "main-street-rose-hall"
 	},
 	{
 		"name": "Chill Out Hut",
-		"description": "",
+		"description": "<p>In Greenwood, Montego Bay, Chill Out Hut is listed under Bar / Club. Listing tags: Banquet, Bars, Convention, Nightclubs and Restaurant Week plus 1 more. The catalogue lists 10 entries under Bar / Club in Montego Bay, this one included.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -1279,12 +1889,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "chill-out-hut",
-			"legacy_content_chars": 220
-		}
+			"legacy_content_chars": 220,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "chill-out-hut"
 	},
 	{
 		"name": "Lobster Trapp",
-		"description": "",
+		"description": "<p>In Hopewell, Montego Bay, Lobster Trapp is listed under Restaurant. Listing tags: Authentic, Beach and Lobster. It is one of 21 entries listed under Restaurant in Montego Bay.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1307,12 +1923,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "lobster-trapp",
-			"legacy_content_chars": 189
-		}
+			"legacy_content_chars": 189,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "lobster-trapp"
 	},
 	{
 		"name": "Sky Beach Bar and Seafood Grill",
-		"description": "",
+		"description": "<p>In Hopewell, Montego Bay, Sky Beach Bar and Seafood Grill is listed under Restaurant. It is tagged beach, fish, lobster and seafood in the directory. The catalogue lists 21 entries under Restaurant in Montego Bay, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1336,12 +1958,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "sky-beach-bar-and-seafood-grill",
-			"legacy_content_chars": 318
-		}
+			"legacy_content_chars": 318,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "sky-beach-bar-and-seafood-grill"
 	},
 	{
 		"name": "House Boat Grill",
-		"description": "",
+		"description": "<p>House Boat Grill appears under Restaurant in Freeport, Montego Bay. It is tagged boat, fine dining and lobster in the directory. It is one of 21 entries listed under Restaurant in Montego Bay.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1365,12 +1993,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "house-boat-grill",
-			"legacy_content_chars": 527
-		}
+			"legacy_content_chars": 527,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "house-boat-grill"
 	},
 	{
 		"name": "Glistening Waters",
-		"description": "",
+		"description": "<p>Glistening Waters is listed under Bar / Club in Falmouth, Montego Bay. Of the 10 entries listed under Bar / Club in Montego Bay, it is one.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant",
@@ -1392,12 +2026,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "glistening-waters",
-			"legacy_content_chars": 595
-		}
+			"legacy_content_chars": 595,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "glistening-waters"
 	},
 	{
 		"name": "Body Bliss",
-		"description": "",
+		"description": "<p>Body Bliss is listed under Spa/Massage in Hip Strip, Montego Bay. It is tagged deep tissue, eflexology, massage, skincare and swedish plus 1 more in the directory. The catalogue lists 3 entries under Spa/Massage in Montego Bay, this one included.</p>",
 		"place_type": [
 			"spamassage"
 		],
@@ -1423,12 +2063,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "body-bliss",
-			"legacy_content_chars": 1114
-		}
+			"legacy_content_chars": 1114,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "body-bliss"
 	},
 	{
 		"name": "China House",
-		"description": "",
+		"description": "<p>China House is listed under Restaurant in Hip Strip, Montego Bay. It is tagged chinese, dim sum and takeout in the directory. It is one of 21 entries listed under Restaurant in Montego Bay.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1451,12 +2097,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "china-house",
-			"legacy_content_chars": 217
-		}
+			"legacy_content_chars": 217,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "china-house"
 	},
 	{
 		"name": "Debut Pizza Fine Wine &amp; Grill",
-		"description": "",
+		"description": "<p>In Hip Strip, Montego Bay, Debut Pizza Fine Wine &amp; Grill is listed under Restaurant. Listing tags: Caribbean, Fast Food, Indianpakistani, Piazzzasian Fusion and Pizza plus 1 more. The catalogue lists 21 entries under Restaurant in Montego Bay, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1485,12 +2137,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "debut-pizza-fine-wine-grill",
-			"legacy_content_chars": 35
-		}
+			"legacy_content_chars": 35,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "debut-pizza-fine-wine-grill"
 	},
 	{
 		"name": "Jewels in Paradise",
-		"description": "",
+		"description": "<p>Jewels in Paradise appears under Duty Free Shopping in Rosehall, Montego Bay. The catalogue lists 5 entries under Duty Free Shopping in Montego Bay, this one included.</p>",
 		"place_type": [
 			"duty-free-shopping"
 		],
@@ -1510,12 +2168,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "jewels-in-paradise",
-			"legacy_content_chars": 430
-		}
+			"legacy_content_chars": 430,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "jewels-in-paradise"
 	},
 	{
 		"name": "The Tryall Club",
-		"description": "",
+		"description": "<p>The Tryall Club appears under Hotels in Tyall, Montego Bay. Of the 11 entries listed under Hotels in Montego Bay, it is one.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -1537,12 +2201,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "the-tryall-club",
-			"legacy_content_chars": 844
-		}
+			"legacy_content_chars": 844,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "the-tryall-club"
 	},
 	{
 		"name": "Round Hill",
-		"description": "",
+		"description": "<p>In Hopewell, Montego Bay, Round Hill is listed under Hotels. Of the 11 entries listed under Hotels in Montego Bay, it is one.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -1562,12 +2232,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "round-hill",
-			"legacy_content_chars": 939
-		}
+			"legacy_content_chars": 939,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "round-hill"
 	},
 	{
 		"name": "YS Falls",
-		"description": "",
+		"description": "<p>YS Falls is listed under Tourist spot in St. Elizabeth, South Coast. It is the only entry listed under Tourist spot in South Coast.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -1587,12 +2263,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "ys-falls",
-			"legacy_content_chars": 1446
-		}
+			"legacy_content_chars": 1446,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "ys-falls"
 	},
 	{
 		"name": "Hedonism II",
-		"description": "",
+		"description": "<p>In Westmoreland, Negril, Hedonism II is listed under Hotels. Of the 2 entries listed under Hotels in Negril, it is one.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -1613,12 +2295,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "hedonism-ii",
-			"legacy_content_chars": 461
-		}
+			"legacy_content_chars": 461,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "hedonism-ii"
 	},
 	{
 		"name": "Couples Negril",
-		"description": "",
+		"description": "<p>In Westmoreland, Negril, Couples Negril is listed under Hotels. It is one of 2 entries listed under Hotels in Negril.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -1640,12 +2328,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "couples-negril",
-			"legacy_content_chars": 502
-		}
+			"legacy_content_chars": 502,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "couples-negril"
 	},
 	{
 		"name": "Jimmy Buffett's Margaritaville",
-		"description": "",
+		"description": "<p>In Westmoreland, Negril, Jimmy Buffett's Margaritaville is listed under Bar / Club. The catalogue lists 3 entries under Bar / Club in Negril, this one included.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -1666,12 +2360,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "jimmy-buffetts-margaritaville",
-			"legacy_content_chars": 890
-		}
+			"legacy_content_chars": 890,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "jimmy-buffetts-margaritaville"
 	},
 	{
 		"name": "MVP Smokehouse",
-		"description": "",
+		"description": "<p>MVP Smokehouse is listed under Restaurant in Fairview, Montego Bay. The catalogue lists 21 entries under Restaurant in Montego Bay, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1691,12 +2391,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "mvp-smokehouse",
-			"legacy_content_chars": 1047
-		}
+			"legacy_content_chars": 1047,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "mvp-smokehouse"
 	},
 	{
 		"name": "Ol' Joe",
-		"description": "",
+		"description": "<p>Ol' Joe is listed under Restaurant in Fairview, Montego Bay. Of the 21 entries listed under Restaurant in Montego Bay, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1716,12 +2422,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "ol-joe",
-			"legacy_content_chars": 654
-		}
+			"legacy_content_chars": 654,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "ol-joe"
 	},
 	{
 		"name": "Hi-Lites Sky Bar and Grill",
-		"description": "",
+		"description": "<p>In Jamaica, Montego Bay, Hi-Lites Sky Bar and Grill is listed under Bar / Club. Of the 10 entries listed under Bar / Club in Montego Bay, it is one.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -1742,12 +2454,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "hi-lites-sky-bar-and-grill",
-			"legacy_content_chars": 86
-		}
+			"legacy_content_chars": 86,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "hi-lites-sky-bar-and-grill"
 	},
 	{
 		"name": "Blue Diamond Shopping Center",
-		"description": "",
+		"description": "<p>Blue Diamond Shopping Center appears under Tourist spot in Ironshore, Montego Bay. The catalogue lists 9 entries under Tourist spot in Montego Bay, this one included.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -1767,12 +2485,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "blue-diamond-shopping-center",
-			"legacy_content_chars": 613
-		}
+			"legacy_content_chars": 613,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "blue-diamond-shopping-center"
 	},
 	{
 		"name": "Whitter Village",
-		"description": "",
+		"description": "<p>Whitter Village appears under Tourist spot in Ironshore, Montego Bay. The catalogue lists 9 entries under Tourist spot in Montego Bay, this one included.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -1791,12 +2515,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "whitter-village",
-			"legacy_content_chars": 511
-		}
+			"legacy_content_chars": 511,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "whitter-village"
 	},
 	{
 		"name": "Burger King",
-		"description": "",
+		"description": "<p>Burger King appears under Restaurant in Ironshore, Montego Bay. It is one of 21 entries listed under Restaurant in Montego Bay.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -1814,12 +2544,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "burger-king",
-			"legacy_content_chars": 490
-		}
+			"legacy_content_chars": 490,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "burger-king"
 	},
 	{
 		"name": "Mosino Gaming Lounge",
-		"description": "",
+		"description": "<p>Mosino Gaming Lounge is listed under Restaurant in Freeport, Montego Bay. The catalogue lists 21 entries under Restaurant in Montego Bay, this one included.</p>",
 		"place_type": [
 			"restaurant",
 			"tourist-spot"
@@ -1839,12 +2575,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "mosino-gaming-lounge",
-			"legacy_content_chars": 323
-		}
+			"legacy_content_chars": 323,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "mosino-gaming-lounge"
 	},
 	{
 		"name": "Blue Beat",
-		"description": "",
+		"description": "<p>Blue Beat is listed under Bar / Club in Hip Strip, Montego Bay. It is one of 10 entries listed under Bar / Club in Montego Bay.</p>",
 		"place_type": [
 			"bar-club"
 		],
@@ -1863,12 +2605,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "blue-beat",
-			"legacy_content_chars": 525
-		}
+			"legacy_content_chars": 525,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "blue-beat"
 	},
 	{
 		"name": "Montego Bay Cruise Port",
-		"description": "",
+		"description": "<p>Montego Bay Cruise Port is listed under Cruise Terminal in Freeport, Montego Bay. It is the only entry listed under Cruise Terminal in Montego Bay.</p>",
 		"place_type": [
 			"cruise-terminal"
 		],
@@ -1886,12 +2634,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "montego-bay-cruise-port",
-			"legacy_content_chars": 662
-		}
+			"legacy_content_chars": 662,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "montego-bay-cruise-port"
 	},
 	{
 		"name": "Rick's Cafe",
-		"description": "",
+		"description": "<p>In West End, Negril, Rick's Cafe is listed under Bar / Club. Of the 3 entries listed under Bar / Club in Negril, it is one.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -1913,12 +2667,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "ricks-cafe",
-			"legacy_content_chars": 1101
-		}
+			"legacy_content_chars": 1101,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "ricks-cafe"
 	},
 	{
 		"name": "Rafting on the Marthe Brae",
-		"description": "",
+		"description": "<p>Rafting on the Marthe Brae appears under Tourist spot in Cockpit Country, Falmouth. It is the only entry listed under Tourist spot in Falmouth.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -1938,12 +2698,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "rafting-on-the-marthe-brae",
-			"legacy_content_chars": 571
-		}
+			"legacy_content_chars": 571,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "rafting-on-the-marthe-brae"
 	},
 	{
 		"name": "Progressive Foods",
-		"description": "",
+		"description": "<p>Progressive Foods appears under Specialty Stores in Ironshore, Montego Bay. It is one of 2 entries listed under Specialty Stores in Montego Bay.</p>",
 		"place_type": [
 			"specialty-stores"
 		],
@@ -1961,12 +2727,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "progressive-foods",
-			"legacy_content_chars": 33
-		}
+			"legacy_content_chars": 33,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "progressive-foods"
 	},
 	{
 		"name": "Sandals Whitehouse",
-		"description": "",
+		"description": "<p>Sandals Whitehouse is listed under Hotels in Savanna la Mar, South Coast. The catalogue lists 2 entries under Hotels in South Coast, this one included.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -1986,12 +2758,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "sandals-whitehouse",
-			"legacy_content_chars": 345
-		}
+			"legacy_content_chars": 345,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "sandals-whitehouse"
 	},
 	{
 		"name": "Alfred's Ocean Palace",
-		"description": "",
+		"description": "<p>Alfred's Ocean Palace is listed under Bar / Club in Wesmoreland, Negril. Listing tags: Bar, Beach, Food, Live and Music. Of the 3 entries listed under Bar / Club in Negril, it is one.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -2017,12 +2795,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "alfreds-ocean-palace",
-			"legacy_content_chars": 637
-		}
+			"legacy_content_chars": 637,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": false
+			}
+		},
+		"slug": "alfreds-ocean-palace"
 	},
 	{
 		"name": "Jakes Treasure Beach",
-		"description": "",
+		"description": "<p>Jakes Treasure Beach appears under Hotels in Treasure Beach, South Coast. Of the 2 entries listed under Hotels in South Coast, it is one.</p>",
 		"place_type": [
 			"hotels"
 		],
@@ -2041,12 +2825,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "jakes-treasure-beach",
-			"legacy_content_chars": 657
-		}
+			"legacy_content_chars": 657,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "jakes-treasure-beach"
 	},
 	{
 		"name": "L'Escargot",
-		"description": "",
+		"description": "<p>L'Escargot is listed under Restaurant in Runaway Bay, Ocho Rios. Of the 10 entries listed under Restaurant in Ocho Rios, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2064,12 +2854,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "lescargot",
-			"legacy_content_chars": 362
-		}
+			"legacy_content_chars": 362,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "lescargot"
 	},
 	{
 		"name": "Marguerites Seafood By The Sea",
-		"description": "",
+		"description": "<p>Marguerites Seafood By The Sea is listed under Restaurant in Jamaica, Montego Bay. It is one of 21 entries listed under Restaurant in Montego Bay.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2088,12 +2884,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "marguerites-seafood-by-the-sea",
-			"legacy_content_chars": 620
-		}
+			"legacy_content_chars": 620,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "marguerites-seafood-by-the-sea"
 	},
 	{
 		"name": "Rojo Restaurant At Spanish Court Hotel",
-		"description": "",
+		"description": "<p>In Trafalgar Park, Kingston, Rojo Restaurant At Spanish Court Hotel is listed under Restaurant. The catalogue lists 21 entries under Restaurant in Kingston, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2112,12 +2914,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "rojo-restaurant-at-spanish-court-hotel",
-			"legacy_content_chars": 250
-		}
+			"legacy_content_chars": 250,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "rojo-restaurant-at-spanish-court-hotel"
 	},
 	{
 		"name": "Terra Nova All Suite Hotel",
-		"description": "",
+		"description": "<p>In Kingston, Terra Nova All Suite Hotel is listed under Restaurant. The catalogue lists 21 entries under Restaurant in Kingston, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2136,12 +2944,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "terra-nova-all-suite-hotel",
-			"legacy_content_chars": 601
-		}
+			"legacy_content_chars": 601,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "terra-nova-all-suite-hotel"
 	},
 	{
 		"name": "The Restaurant At Round Hill",
-		"description": "",
+		"description": "<p>The Restaurant At Round Hill is listed under Restaurant in Hopewell, Montego Bay. Of the 21 entries listed under Restaurant in Montego Bay, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2159,12 +2973,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "the-restaurant-at-round-hill",
-			"legacy_content_chars": 486
-		}
+			"legacy_content_chars": 486,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "the-restaurant-at-round-hill"
 	},
 	{
 		"name": "Christopher's At Hermosa Cove",
-		"description": "",
+		"description": "<p>Christopher's At Hermosa Cove appears under Restaurant in Hermosa Cove, Ocho Rios. The catalogue lists 10 entries under Restaurant in Ocho Rios, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2184,12 +3004,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "christophers-at-hermosa-cove",
-			"legacy_content_chars": 351
-		}
+			"legacy_content_chars": 351,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "christophers-at-hermosa-cove"
 	},
 	{
 		"name": "Evita's Italian",
-		"description": "",
+		"description": "<p>Evita's Italian is listed under Restaurant in St. Ann, Ocho Rios. It is one of 10 entries listed under Restaurant in Ocho Rios.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2208,12 +3034,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "evitas-italian",
-			"legacy_content_chars": 645
-		}
+			"legacy_content_chars": 645,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "evitas-italian"
 	},
 	{
 		"name": "Majestic Sushi And Grill",
-		"description": "",
+		"description": "<p>Majestic Sushi And Grill appears under Restaurant in Stony Hill, Kingston. The catalogue lists 21 entries under Restaurant in Kingston, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2231,12 +3063,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "majestic-sushi-and-grill",
-			"legacy_content_chars": 75
-		}
+			"legacy_content_chars": 75,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "majestic-sushi-and-grill"
 	},
 	{
 		"name": "Nirvanna",
-		"description": "",
+		"description": "<p>In Trafalgar Park, Kingston, Nirvanna is listed under Restaurant. The catalogue lists 21 entries under Restaurant in Kingston, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2255,12 +3093,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "nirvanna",
-			"legacy_content_chars": 533
-		}
+			"legacy_content_chars": 533,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "nirvanna"
 	},
 	{
 		"name": "Redbones Blues Cafe",
-		"description": "",
+		"description": "<p>Redbones Blues Cafe appears under Restaurant in Trafalgar Park, Kingston. It is one of 21 entries listed under Restaurant in Kingston.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2279,12 +3123,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "redbones-blues-cafe",
-			"legacy_content_chars": 647
-		}
+			"legacy_content_chars": 647,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "redbones-blues-cafe"
 	},
 	{
 		"name": "Whitebones Seafood",
-		"description": "",
+		"description": "<p>In Camperdown, Kingston, Whitebones Seafood is listed under Restaurant. The catalogue lists 21 entries under Restaurant in Kingston, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2302,12 +3152,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "whitebones-seafood",
-			"legacy_content_chars": 612
-		}
+			"legacy_content_chars": 612,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "whitebones-seafood"
 	},
 	{
 		"name": "100 Hope Rode",
-		"description": "",
+		"description": "<p>100 Hope Rode appears under Restaurant in Barbican, Kingston. The catalogue lists 21 entries under Restaurant in Kingston, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2325,12 +3181,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "100-hope-rode",
-			"legacy_content_chars": 103
-		}
+			"legacy_content_chars": 103,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "100-hope-rode"
 	},
 	{
 		"name": "Bob Marley Museum",
-		"description": "",
+		"description": "<p>In Bob Marley Museum, Kingston, Bob Marley Museum is listed under Tourist spot. It is the only entry listed under Tourist spot in Kingston.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -2348,12 +3210,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "bob-marley-museum",
-			"legacy_content_chars": 1153
-		}
+			"legacy_content_chars": 1153,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "bob-marley-museum"
 	},
 	{
 		"name": "East Japanese",
-		"description": "",
+		"description": "<p>In Trafalgar Park, Kingston, East Japanese is listed under Restaurant. Of the 21 entries listed under Restaurant in Kingston, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2371,12 +3239,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "east-japanese",
-			"legacy_content_chars": 76
-		}
+			"legacy_content_chars": 76,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "east-japanese"
 	},
 	{
 		"name": "Bamboo Blu",
-		"description": "",
+		"description": "<p>Bamboo Blu is listed under Restaurant in Mammee Bay, Ocho Rios. Of the 10 entries listed under Restaurant in Ocho Rios, it is one.</p>",
 		"place_type": [
 			"restaurant",
 			"tourist-spot"
@@ -2396,12 +3270,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "bamboo-blu",
-			"legacy_content_chars": 436
-		}
+			"legacy_content_chars": 436,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "bamboo-blu"
 	},
 	{
 		"name": "Beirut Mediterranean Cuisine",
-		"description": "",
+		"description": "<p>In Red Hills, Kingston, Beirut Mediterranean Cuisine is listed under Restaurant. It is one of 21 entries listed under Restaurant in Kingston.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2420,12 +3300,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "beirut-mediterranean-cuisine",
-			"legacy_content_chars": 1235
-		}
+			"legacy_content_chars": 1235,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "beirut-mediterranean-cuisine"
 	},
 	{
 		"name": "Bettino At The Marina Village",
-		"description": "",
+		"description": "<p>Bettino At The Marina Village is listed under Restaurant in Draxhall, Ocho Rios. The catalogue lists 10 entries under Restaurant in Ocho Rios, this one included.</p>",
 		"place_type": [
 			"restaurant",
 			"specialty-stores"
@@ -2443,12 +3329,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "bettino-at-the-marina-village",
-			"legacy_content_chars": 144
-		}
+			"legacy_content_chars": 144,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "bettino-at-the-marina-village"
 	},
 	{
 		"name": "Black Orchid Restaurant At Eden Gardens",
-		"description": "",
+		"description": "<p>In Trafalgar Park, Kingston, Black Orchid Restaurant At Eden Gardens is listed under Restaurant. The catalogue lists 21 entries under Restaurant in Kingston, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2467,12 +3359,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "black-orchid-restaurant-at-eden-gardens",
-			"legacy_content_chars": 362
-		}
+			"legacy_content_chars": 362,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "black-orchid-restaurant-at-eden-gardens"
 	},
 	{
 		"name": "Caffe Da Vinci Ochi",
-		"description": "",
+		"description": "<p>Caffe Da Vinci Ochi appears under Restaurant in Island Village, Ocho Rios. Of the 10 entries listed under Restaurant in Ocho Rios, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2491,12 +3389,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "caffe-da-vinci-ochi",
-			"legacy_content_chars": 103
-		}
+			"legacy_content_chars": 103,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "caffe-da-vinci-ochi"
 	},
 	{
 		"name": "Fun &amp; Sun Bar &amp; Jerk Center",
-		"description": "",
+		"description": "<p>Fun &amp; Sun Bar &amp; Jerk Center appears under Bar / Club in Rosehall, Montego Bay. It is one of 10 entries listed under Bar / Club in Montego Bay.</p>",
 		"place_type": [
 			"bar-club",
 			"cafe-ice-cream",
@@ -2515,12 +3419,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "fun-sun-bar-jerk-center",
-			"legacy_content_chars": 79
-		}
+			"legacy_content_chars": 79,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "fun-sun-bar-jerk-center"
 	},
 	{
 		"name": "China Express",
-		"description": "",
+		"description": "<p>China Express is listed under Restaurant in Red Hills, Kingston. The catalogue lists 21 entries under Restaurant in Kingston, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2540,12 +3450,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "china-express",
-			"legacy_content_chars": 1024
-		}
+			"legacy_content_chars": 1024,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "china-express"
 	},
 	{
 		"name": "AnneX East Japanese",
-		"description": "",
+		"description": "<p>In Trafalgar Park, Kingston, AnneX East Japanese is listed under Restaurant. It is one of 21 entries listed under Restaurant in Kingston.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2563,12 +3479,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "annex-east-japanese",
-			"legacy_content_chars": 156
-		}
+			"legacy_content_chars": 156,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "annex-east-japanese"
 	},
 	{
 		"name": "Fromage Gourmet Market &amp; Bistro",
-		"description": "",
+		"description": "<p>Fromage Gourmet Market &amp; Bistro appears under Restaurant in Hope Road, Montego Bay. It is one of 21 entries listed under Restaurant in Montego Bay.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2588,12 +3510,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "fromage-gourmet-market-bistro",
-			"legacy_content_chars": 106
-		}
+			"legacy_content_chars": 106,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "fromage-gourmet-market-bistro"
 	},
 	{
 		"name": "Great Escape Restaurant",
-		"description": "",
+		"description": "<p>Great Escape Restaurant is listed under Restaurant in Runaway Bay, Ocho Rios. It is one of 10 entries listed under Restaurant in Ocho Rios.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2612,12 +3540,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "great-escape-restaurant",
-			"legacy_content_chars": 613
-		}
+			"legacy_content_chars": 613,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "great-escape-restaurant"
 	},
 	{
 		"name": "Grog Shoppe Restaurant",
-		"description": "",
+		"description": "<p>Grog Shoppe Restaurant is listed under Restaurant in Hope Road, Falmouth. It is the only entry listed under Restaurant in Falmouth.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2637,12 +3571,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "grog-shoppe-restaurant",
-			"legacy_content_chars": 413
-		}
+			"legacy_content_chars": 413,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "grog-shoppe-restaurant"
 	},
 	{
 		"name": "Hotel Four Seasons",
-		"description": "",
+		"description": "<p>In Half Way Tree, Kingston, Hotel Four Seasons is listed under Restaurant. The catalogue lists 21 entries under Restaurant in Kingston, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2661,12 +3601,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "hotel-four-seasons",
-			"legacy_content_chars": 474
-		}
+			"legacy_content_chars": 474,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "hotel-four-seasons"
 	},
 	{
 		"name": "Jakes Grown Locally Restaurant",
-		"description": "",
+		"description": "<p>In Treasure Beach, South Coast, Jakes Grown Locally Restaurant is listed under Restaurant. The catalogue lists 3 entries under Restaurant in South Coast, this one included.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2686,12 +3632,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "jakes-grown-locally-restaurant",
-			"legacy_content_chars": 788
-		}
+			"legacy_content_chars": 788,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "jakes-grown-locally-restaurant"
 	},
 	{
 		"name": "Jo Jo's Jerk Pit And More",
-		"description": "",
+		"description": "<p>In Waterloo, Kingston, Jo Jo's Jerk Pit And More is listed under Restaurant. It is one of 21 entries listed under Restaurant in Kingston.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2711,12 +3663,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "jo-jos-jerk-pit-and-more",
-			"legacy_content_chars": 55
-		}
+			"legacy_content_chars": 55,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "jo-jos-jerk-pit-and-more"
 	},
 	{
 		"name": "Lillian's Restaurant",
-		"description": "",
+		"description": "<p>Lillian's Restaurant appears under Restaurant in UTECH Campus, Kingston. Of the 21 entries listed under Restaurant in Kingston, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2735,12 +3693,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "lillians-restaurant",
-			"legacy_content_chars": 634
-		}
+			"legacy_content_chars": 634,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "lillians-restaurant"
 	},
 	{
 		"name": "Little Santorini",
-		"description": "",
+		"description": "<p>Little Santorini is listed under Restaurant in White River, Ocho Rios. Of the 10 entries listed under Restaurant in Ocho Rios, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2758,12 +3722,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "little-santorini",
-			"legacy_content_chars": 736
-		}
+			"legacy_content_chars": 736,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "little-santorini"
 	},
 	{
 		"name": "Luna Sea Inn Restaurant",
-		"description": "",
+		"description": "<p>Luna Sea Inn Restaurant appears under Restaurant in Bluefields, South Coast. It is one of 3 entries listed under Restaurant in South Coast.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2783,12 +3753,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "luna-sea-inn-restaurant",
-			"legacy_content_chars": 859
-		}
+			"legacy_content_chars": 859,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "luna-sea-inn-restaurant"
 	},
 	{
 		"name": "M10 Bar And Grill",
-		"description": "",
+		"description": "<p>M10 Bar And Grill appears under Bar / Club in Vineyard Town, Kingston. It is one of 2 entries listed under Bar / Club in Kingston.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -2808,12 +3784,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "m10-bar-and-grill",
-			"legacy_content_chars": 198
-		}
+			"legacy_content_chars": 198,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "m10-bar-and-grill"
 	},
 	{
 		"name": "Mango Tree Restaurant Bar And Lounge",
-		"description": "",
+		"description": "<p>Mango Tree Restaurant Bar And Lounge is listed under Restaurant in Altamont Court Hotel, Kingston. Of the 21 entries listed under Restaurant in Kingston, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2833,12 +3815,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "mango-tree-restaurant-bar-and-lounge",
-			"legacy_content_chars": 266
-		}
+			"legacy_content_chars": 266,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "mango-tree-restaurant-bar-and-lounge"
 	},
 	{
 		"name": "Saffron Indian Cuisine",
-		"description": "",
+		"description": "<p>Saffron Indian Cuisine appears under Restaurant in Hope Road, Kingston. Of the 21 entries listed under Restaurant in Kingston, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2858,12 +3846,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "saffron-indian-cuisine",
-			"legacy_content_chars": 612
-		}
+			"legacy_content_chars": 612,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "saffron-indian-cuisine"
 	},
 	{
 		"name": "Spring Garden Seafood &amp; Steakhouse",
-		"description": "",
+		"description": "<p>Spring Garden Seafood &amp; Steakhouse is listed under Restaurant in St. Ann, Ocho Rios. Of the 10 entries listed under Restaurant in Ocho Rios, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2883,12 +3877,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "spring-garden-seafood-steakhouse",
-			"legacy_content_chars": 749
-		}
+			"legacy_content_chars": 749,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "spring-garden-seafood-steakhouse"
 	},
 	{
 		"name": "SORA Japanese Sky Cuisine",
-		"description": "",
+		"description": "<p>In Hope Road, Kingston, SORA Japanese Sky Cuisine is listed under Restaurant. Of the 21 entries listed under Restaurant in Kingston, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2907,12 +3907,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "sora-japanese-sky-cuisine",
-			"legacy_content_chars": 156
-		}
+			"legacy_content_chars": 156,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "sora-japanese-sky-cuisine"
 	},
 	{
 		"name": "Tamarind Indian Cuisine",
-		"description": "",
+		"description": "<p>Tamarind Indian Cuisine is listed under Restaurant in Hope Rd, Kingston. Of the 21 entries listed under Restaurant in Kingston, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2931,12 +3937,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "tamarind-indian-cuisine",
-			"legacy_content_chars": 543
-		}
+			"legacy_content_chars": 543,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "tamarind-indian-cuisine"
 	},
 	{
 		"name": "C&amp;C South Beach",
-		"description": "",
+		"description": "<p>C&amp;C South Beach appears under Restaurant in The Palms Hotel, Kingston. Of the 21 entries listed under Restaurant in Kingston, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -2955,12 +3967,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "cc-south-beach",
-			"legacy_content_chars": 192
-		}
+			"legacy_content_chars": 192,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "cc-south-beach"
 	},
 	{
 		"name": "Usain Bolt's Tracks &amp; Records",
-		"description": "",
+		"description": "<p>In St. Ann, Ocho Rios, Usain Bolt's Tracks &amp; Records is listed under Bar / Club. Of the 3 entries listed under Bar / Club in Ocho Rios, it is one.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant",
@@ -2981,12 +3999,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "usain-bolts-tracks-records",
-			"legacy_content_chars": 704
-		}
+			"legacy_content_chars": 704,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "usain-bolts-tracks-records"
 	},
 	{
 		"name": "Zedoj On The Ridge",
-		"description": "",
+		"description": "<p>Zedoj On The Ridge appears under Restaurant in St Ann, Ocho Rios. Of the 10 entries listed under Restaurant in Ocho Rios, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -3005,12 +4029,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "zedoj-on-the-ridge",
-			"legacy_content_chars": 270
-		}
+			"legacy_content_chars": 270,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "zedoj-on-the-ridge"
 	},
 	{
 		"name": "876 Legends",
-		"description": "",
+		"description": "<p>876 Legends appears under Bar / Club in Fairview, Montego Bay. Of the 10 entries listed under Bar / Club in Montego Bay, it is one.</p>",
 		"place_type": [
 			"bar-club",
 			"cafe-ice-cream",
@@ -3030,12 +4060,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "876-legends",
-			"legacy_content_chars": 157
-		}
+			"legacy_content_chars": 157,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "876-legends"
 	},
 	{
 		"name": "A-bar Restaurant And Lounge",
-		"description": "",
+		"description": "<p>In Springs Plaza, Kingston, A-bar Restaurant And Lounge is listed under Bar / Club. It is one of 2 entries listed under Bar / Club in Kingston.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -3055,12 +4091,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "a-bar-restaurant-and-lounge",
-			"legacy_content_chars": 452
-		}
+			"legacy_content_chars": 452,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "a-bar-restaurant-and-lounge"
 	},
 	{
 		"name": "Boardwalk Bistro",
-		"description": "",
+		"description": "<p>Boardwalk Bistro appears under Bar / Club in Island Village, Ocho Rios. The catalogue lists 3 entries under Bar / Club in Ocho Rios, this one included.</p>",
 		"place_type": [
 			"bar-club",
 			"restaurant"
@@ -3080,12 +4122,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "boardwalk-bistro",
-			"legacy_content_chars": 301
-		}
+			"legacy_content_chars": 301,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "boardwalk-bistro"
 	},
 	{
 		"name": "Café Mocha",
-		"description": "",
+		"description": "<p>Café Mocha appears under Cafe / Ice-cream in Hip Strip, Montego Bay. It is the only entry listed under Cafe / Ice-cream in Montego Bay.</p>",
 		"place_type": [
 			"cafe-ice-cream",
 			"restaurant"
@@ -3105,12 +4153,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "cafe-mocha",
-			"legacy_content_chars": 151
-		}
+			"legacy_content_chars": 151,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "cafe-mocha"
 	},
 	{
 		"name": "Little Ochie Seafood Restaurant &amp; Bar",
-		"description": "",
+		"description": "<p>Little Ochie Seafood Restaurant &amp; Bar is listed under Restaurant in Alligator Pond, South Coast. Of the 3 entries listed under Restaurant in South Coast, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -3129,12 +4183,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "little-ochie-seafood-restaurant-bar",
-			"legacy_content_chars": 1092
-		}
+			"legacy_content_chars": 1092,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "little-ochie-seafood-restaurant-bar"
 	},
 	{
 		"name": "Northside Kitchen",
-		"description": "",
+		"description": "<p>Northside Kitchen appears under Restaurant in Liguanea Plaza, Kingston. Of the 21 entries listed under Restaurant in Kingston, it is one.</p>",
 		"place_type": [
 			"restaurant"
 		],
@@ -3153,12 +4213,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "northside-kitchen",
-			"legacy_content_chars": 106
-		}
+			"legacy_content_chars": 106,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "northside-kitchen"
 	},
 	{
 		"name": "OMG Restaurant &amp; Coffee Bar",
-		"description": "",
+		"description": "<p>OMG Restaurant &amp; Coffee Bar is listed under Cafe / Ice-cream in Mandeville, South Coast. It is the only entry listed under Cafe / Ice-cream in South Coast.</p>",
 		"place_type": [
 			"cafe-ice-cream",
 			"restaurant"
@@ -3178,12 +4244,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "omg-restaurant-coffee-bar",
-			"legacy_content_chars": 359
-		}
+			"legacy_content_chars": 359,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "omg-restaurant-coffee-bar"
 	},
 	{
 		"name": "Escape To Exhale Day Spa",
-		"description": "",
+		"description": "<p>Escape To Exhale Day Spa appears under Spa/Massage in Blue Diamond, Montego Bay. The catalogue lists 3 entries under Spa/Massage in Montego Bay, this one included.</p>",
 		"place_type": [
 			"spamassage"
 		],
@@ -3204,12 +4276,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "escape-to-exhale-day-spa",
-			"legacy_content_chars": 456
-		}
+			"legacy_content_chars": 456,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "escape-to-exhale-day-spa"
 	},
 	{
 		"name": "Rainbow Stores",
-		"description": "",
+		"description": "<p>Rainbow Stores is listed under Specialty Stores in Blue Diamond, Montego Bay. The catalogue lists 2 entries under Specialty Stores in Montego Bay, this one included.</p>",
 		"place_type": [
 			"specialty-stores"
 		],
@@ -3229,12 +4307,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "rainbow-stores",
-			"legacy_content_chars": 896
-		}
+			"legacy_content_chars": 896,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "rainbow-stores"
 	},
 	{
 		"name": "Mayfield Falls",
-		"description": "",
+		"description": "<p>In Westmoreland, Negril, Mayfield Falls is listed under Tourist spot. It is the only entry listed under Tourist spot in Negril.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -3253,12 +4337,18 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "mayfield-falls",
-			"legacy_content_chars": 1537
-		}
+			"legacy_content_chars": 1537,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "mayfield-falls"
 	},
 	{
 		"name": "River Rapids Jamaica",
-		"description": "",
+		"description": "<p>River Rapids Jamaica is listed under Tourist spot in Braco, Ocho Rios. It is one of 4 entries listed under Tourist spot in Ocho Rios.</p>",
 		"place_type": [
 			"tourist-spot"
 		],
@@ -3278,7 +4368,13 @@
 		"details": {
 			"migrated_from": "directory-engine",
 			"legacy_slug": "river-rapids-jamaica",
-			"legacy_content_chars": 2421
-		}
+			"legacy_content_chars": 2421,
+			"editorial": {
+				"method": "fact-derived-v1",
+				"reviewed": false,
+				"needs_research": true
+			}
+		},
+		"slug": "river-rapids-jamaica"
 	}
 ]

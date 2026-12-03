@@ -1249,8 +1249,10 @@ const locationBase = ${ JSON.stringify( paths.locationBase ) };
 const description =
 	landing.count + ' ' + landing.label.toLowerCase() + ' in ' + siteName + ' — opening hours, addresses, maps and ratings.';
 const canonical = new URL( landing.path, Astro.site ?? Astro.url ).toString();
+// A thin landing keeps its URL but must not be indexed (the preset's floor).
+const seo = landing.indexable === false ? { robots: 'noindex, follow' } : undefined;
 ---
-<Base title={landing.label + ' | ' + siteName} description={description} canonical={canonical}>
+<Base title={landing.label + ' | ' + siteName} description={description} canonical={canonical} seo={seo}>
 	<Catalogue
 		title={landing.label}
 		intro={description}
@@ -1294,8 +1296,10 @@ const locationBase = ${ JSON.stringify( paths.locationBase ) };
 const description =
 	'What to do and where to stay in ' + landing.label + ' — ' + landing.count + ' places with hours, maps and contact details.';
 const canonical = new URL( landing.path, Astro.site ?? Astro.url ).toString();
+// A thin landing keeps its URL but must not be indexed (the preset's floor).
+const seo = landing.indexable === false ? { robots: 'noindex, follow' } : undefined;
 ---
-<Base title={landing.label + ' | ' + siteName} description={description} canonical={canonical}>
+<Base title={landing.label + ' | ' + siteName} description={description} canonical={canonical} seo={seo}>
 	<Catalogue
 		title={landing.label}
 		intro={description}
@@ -1382,7 +1386,9 @@ export const GET: APIRoute = async ( { site } ) => {
 	if ( site ) {
 		urls.push( new URL( '/places/', site ).href );
 		for ( const landing of await landings() ) {
-			if ( landing.count > 0 ) urls.push( new URL( landing.path, site ).href );
+			// Thin landings are published for navigation but excluded from the
+			// sitemap; the page itself carries noindex, follow.
+			if ( landing.indexable ) urls.push( new URL( landing.path, site ).href );
 		}
 		for ( const record of records ) urls.push( new URL( record.url, site ).href );
 	}
