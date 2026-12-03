@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
-// Drift check for the Builder Profile panel (Proposal 180).
-//
-// The panel is a pure consumer of `nvoos.builder.stats/1`: it reads the same
-// `stats.json` the engine writes. This script fails when the published schema
-// gains, loses, or renames a key that the TypeScript view model does not
-// mention. It is deliberately shallow — metric *keys* need no check because
-// the view model iterates them generically.
+/**
+ * @fileoverview Drift check for the Builder Profile panel (Proposal 180).
+ *
+ * The panel is a pure consumer of `nvoos.builder.stats/1`: it reads the same
+ * `stats.json` the engine writes. This script fails when the published schema
+ * gains, loses, or renames a key that the TypeScript view model does not
+ * mention. It is deliberately shallow — metric *keys* need no check because
+ * the view model iterates them generically.
+ */
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
