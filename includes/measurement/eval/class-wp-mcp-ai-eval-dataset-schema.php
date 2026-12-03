@@ -289,6 +289,13 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 		global $wpdb;
 
 		foreach ( self::get_tables() as $table ) {
+			// The WP test harness may rewrite CREATE TABLE to a per-connection
+			// TEMPORARY table. A TEMPORARY table shadows a permanent one with the
+			// same name for every later query on that connection, and DROP TABLE
+			// alone removes only the permanent table. Drop the temporary variant
+			// first so teardown leaves neither behind.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name comes from class constants plus the trusted wpdb prefix.
+			$wpdb->query( "DROP TEMPORARY TABLE IF EXISTS {$table}" );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name comes from class constants plus the trusted wpdb prefix.
 			$wpdb->query( "DROP TABLE IF EXISTS {$table}" );
 		}
