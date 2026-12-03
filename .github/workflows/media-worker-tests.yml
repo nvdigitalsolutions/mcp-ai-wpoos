@@ -128,7 +128,7 @@ jobs:
             -e KITESURF_NATIVE_EVAL=1 \
             -e KITESURF_ALLOW_PRIVATE_NETWORK=1 \
             "$KITESURF_IMAGE"
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8787/health > /dev/null; then exit 0; fi
             sleep 1
           done
@@ -151,7 +151,7 @@ jobs:
             --add-host=host.docker.internal:host-gateway \
             -e KITESURF_NATIVE_EVAL=1 \
             "$KITESURF_IMAGE"
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8787/health > /dev/null; then exit 0; fi
             sleep 1
           done
