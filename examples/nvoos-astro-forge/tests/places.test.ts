@@ -727,6 +727,38 @@ describe( 'partner deep links', () => {
 		).toBe( 'https://www.ubereats.com/store/abc123def4567890' );
 	} );
 
+	it( 'keeps an unmonetised Booking.com link editorial', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const groups = buildProviderLinks(
+			{
+				...record,
+				socials: {
+					...record.socials,
+					booking: 'https://www.booking.com/hotel/jm/ricks.html',
+				},
+			},
+			{ providers: { booking: { label: 'jamaicasbest', currency: 'JMD', language: 'en' } } },
+		);
+
+		expect( groups.booking ).toHaveLength( 1 );
+		expect( groups.booking[ 0 ].url ).toContain( 'booking.com/hotel/jm/ricks.html' );
+		expect( groups.booking[ 0 ].url ).not.toContain( 'aid=' );
+		expect( groups.booking[ 0 ].rel ).toBe( 'nofollow noopener' );
+		expect( groups.booking[ 0 ].disclosure ).toBeNull();
+	} );
+
+	it( 'keeps a bare Uber id/param pair editorial', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const groups = buildProviderLinks(
+			{ ...record, details: { ...record.details, ubereatsId: 'abc123def4567890' } },
+			{ providers: { ubereats: { affiliateId: 'aff-1', affiliateParam: 'utm_source' } } },
+		);
+
+		expect( groups.ordering[ 0 ].url ).toContain( 'utm_source=aff-1' );
+		expect( groups.ordering[ 0 ].rel ).toBe( 'nofollow noopener' );
+		expect( groups.ordering[ 0 ].disclosure ).toBeNull();
+	} );
+
 	it( 'keeps an unmonetised Uber Eats link editorial', () => {
 		const record = normalizePlace( PLACES_POST, CTX );
 		const groups = buildProviderLinks(

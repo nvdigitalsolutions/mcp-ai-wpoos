@@ -193,6 +193,21 @@ final class LinkProviderTest extends TestCase
         $this->assertStringNotContainsString('utm_source', $untracked->links($place)[0]->url);
     }
 
+    public function test_ubereats_id_and_param_without_a_network_link_stays_editorial(): void
+    {
+        $provider = new UberEatsLinkProvider(
+            new PlaceProviderConfig(ubereatsAffiliateId: 'aff-9', ubereatsAffiliateParam: 'utm_source')
+        );
+
+        $links = $provider->links(
+            $this->place(new PlaceSocials(ubereats: 'https://www.ubereats.com/store/x/abc123def4567890'))
+        );
+
+        $this->assertStringContainsString('utm_source=aff-9', $links[0]->url);
+        $this->assertSame('nofollow noopener', $links[0]->rel);
+        $this->assertNull($links[0]->disclosure);
+    }
+
     public function test_ubereats_builds_a_store_url_from_a_uuid(): void
     {
         $provider = new UberEatsLinkProvider(new PlaceProviderConfig());

@@ -1188,13 +1188,17 @@ export function buildProviderLinks( record: PlacesRecord, config: ForgePlaces = 
 
 	const booking = bookingDeepLink( record.socials.booking ?? record.details.bookingId, config, record.slug );
 	if ( booking ) {
+		// Only an affiliate id makes this link monetised. A plain property URL
+		// (the normal state before the programme approves the site) must not
+		// claim a commission it cannot earn.
+		const bookingMonetised = Boolean( asString( config.providers?.booking?.affiliateId ) );
 		groups.booking.push( {
 			provider: 'booking',
 			label: 'Check availability on Booking.com',
 			url: booking,
 			kind: 'booking',
-			rel: 'sponsored nofollow noopener',
-			disclosure: 'We may earn a commission from bookings made through this link.',
+			rel: bookingMonetised ? 'sponsored nofollow noopener' : 'nofollow noopener',
+			disclosure: bookingMonetised ? 'We may earn a commission from bookings made through this link.' : null,
 		} );
 	}
 
@@ -1202,9 +1206,9 @@ export function buildProviderLinks( record: PlacesRecord, config: ForgePlaces = 
 	if ( ubereats ) {
 		const uberCfg = config.providers?.ubereats ?? {};
 		const configuredTracking = asString( uberCfg.trackingUrl );
-		const monetised = Boolean(
-			( configuredTracking && isAbsoluteHttpUrl( configuredTracking ) ) || asString( uberCfg.affiliateId ),
-		);
+		// A bare id/param pair is analytics-only — the network does not attribute
+		// it as a commissionable click — so only a network deeplink is monetised.
+		const monetised = Boolean( configuredTracking && isAbsoluteHttpUrl( configuredTracking ) );
 		groups.ordering.push( {
 			provider: 'ubereats',
 			label: 'Order on Uber Eats',
