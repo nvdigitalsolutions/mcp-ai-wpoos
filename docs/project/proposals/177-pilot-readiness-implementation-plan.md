@@ -191,8 +191,9 @@ without throughput.
 
 ## 3. Workstreams and slices
 
-Thirty slices across four workstreams. Estimates are engineering days for one
-engineer, including tests; they exclude partner waiting time.
+Thirty-seven slices across five workstreams — four on the critical path, plus W5
+(MongoDB) which attaches only if PD-11 lands. Estimates are engineering days for
+one engineer, including tests; they exclude partner waiting time.
 
 ### 3.1 W1 — Policy plane (G1)
 
@@ -328,7 +329,7 @@ it does not substitute. Write the gate as a claim that can fail:
 |---|---|
 | P0 | The Week-0 checklist is signed; two schema fixtures load; a synthetic import returns a counted, hashed result. |
 | P1 | A cross-tenant read through the request role returns 404; the policy matrix passes 12/12; every decision has an audit entry. |
-| P2 | Dataset v1.0 has a tag and hash; κ ≥ 0.6 on the double-label; the two-provider report includes intervals. |
+| P2 | Dataset v1.0 has a tag and hash; κ/α ≥ 0.667 on the double-label; the two-provider report includes intervals. |
 | P3 | A local run reproduces the pass rate within 2 pp; a tamper test breaks verification at the modified index; the Python example's `trace_id` matches the audit entry. |
 | P4 | The scorecard is computed on the pinned holdout with intervals; all four guardrails pass; the decision ADR is filed. |
 

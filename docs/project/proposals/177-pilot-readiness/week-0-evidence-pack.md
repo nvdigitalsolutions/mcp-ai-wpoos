@@ -72,7 +72,7 @@ a redacted sample is the evidence.
 |---|---|
 | **Artefacts** | Rubric v1 with examples; double-label sample size; Cohen's κ or Krippendorff's α; adjudication log; written hours-per-week commitment; sealed holdout hash |
 | **Source** | Partner domain lead; annotation queue |
-| **Acceptance** | κ/α ≥ 0.6 on a 10–15% double-label; a named labeler with committed hours; the 20% holdout is sealed and hashed |
+| **Acceptance** | κ/α ≥ 0.667 on a 10–15% double-label (0.800 target); a named labeler with committed hours; the 20% holdout is sealed and hashed |
 | **Owner** | Partner domain lead + NV oOS eval lead |
 | **Due** | Week 0, Day 4 |
 
