@@ -8,7 +8,18 @@ export default defineConfig({
   use: {
     // The webview UI is driven through the Vite dev server; Tauri IPC calls
     // are mocked via the spec below (no Rust backend needed for UI logic).
-    baseURL: 'http://localhost:1420',
+    // Pin IPv4: Vite's `localhost` binds to ::1 on this platform, which
+    // Chromium does not always reach.
+    baseURL: 'http://127.0.0.1:1420',
+  },
+  // Start the dev server automatically. `reuseExistingServer` keeps a
+  // manually-started server usable during development.
+  webServer: {
+    command: 'npx vite --host 127.0.0.1 --port 1420 --strictPort',
+    cwd: '..',
+    url: 'http://127.0.0.1:1420',
+    reuseExistingServer: true,
+    timeout: 120_000,
   },
   reporter: [['list']],
 });

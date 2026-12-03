@@ -51,6 +51,11 @@ impl SourceAdapter for CodexAdapter {
         probe_impl(path)
     }
 
+    /// File count only: one session per rollout file.
+    fn count(&self, path: &Path) -> Result<u64, BuilderError> {
+        Ok(jsonl_files(path)?.len() as u64)
+    }
+
     fn read(&self, path: &Path, opts: &ReadOptions) -> Result<SourceRead, BuilderError> {
         read_impl(path, opts)
     }
@@ -271,6 +276,9 @@ fn read_impl(path: &Path, opts: &ReadOptions) -> Result<SourceRead, BuilderError
     let mut total_bytes = 0u64;
 
     for file in files {
+        if opts.is_cancelled() {
+            return Err(BuilderError::Cancelled);
+        }
         read.records_seen += 1;
 
         // Cheap pre-filter: a file whose mtime predates `since` cannot carry a

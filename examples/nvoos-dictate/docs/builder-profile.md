@@ -1,4 +1,4 @@
-# Builder profile (Proposal 179)
+# Builder profile (Proposals 179–180)
 
 A **one-shot, read-only** analyser over local AI coding-agent sessions. It reads
 Zed, Codex CLI, and Claude Code stores, computes a deterministic metric
@@ -33,6 +33,32 @@ cargo run --features builder --example builder_profile -- \
 release workflow. The shipping app is unchanged.
 
 ---
+
+## In-app panel (Proposal 180)
+
+Cognition ships a **Builder** tab when the `builder` feature is compiled in. It has been part of the release union since 2026-12-03 (measured binary delta 1.28 MiB). The tab is a pure consumer of `nvoos.builder.stats/1`: it reads the `stats.json` the engine writes and renders it, and computes no metric of its own.
+
+| State | What it shows |
+|---|---|
+| Idle | the sources found on this machine, their paths, and the run options |
+| Running | a phase label, a determinate bar while reading sources, and **Cancel** |
+| Done | summary cards, per-source and union metric tables, observations, suppressed metrics, the narrative (if any), and Open report / Reveal folder / Copy path / Purge |
+| Cancelled | “Cancelled — nothing was written.” |
+| Error | the typed error message, verbatim |
+
+**What the panel cannot do.** It has no `include_quotes` field, no setting, and no IPC path. A desktop app is where an accidental quote-producing click would happen, so the GUI is structurally incapable of writing transcript text; quotes remain a CLI-only flag.
+
+**Cancellation.** The run is off the UI thread. Cancel sets a flag the adapters poll between records, and a cancelled run returns before `write_artifacts`, so the output directory is empty or absent — never partial.
+
+**Remote narrative.** Selecting OpenAI or Anthropic requires a consent checkbox that names the host. Ollama and LM Studio are loopback and need no consent.
+
+**Where reports live.** `dirs::data_dir()/nvoos-dictate/builder/<UTC stamp>/`, the same default the CLI uses. The last successful run is remembered so the panel can reopen it without re-running.
+
+**Accessibility.** Tables carry captions and scoped headers; the progress bar carries `aria-valuetext`; phase changes are announced in a polite live region; focus moves to the results heading on completion; nothing is encoded by colour alone.
+
+### Panel vs CLI
+
+The CLI remains the scriptable surface and the only one that can emit quotes. The panel is the discoverable one. `profile.html` is the shareable artifact; the panel links to it rather than re-rendering it.
 
 ## Artifacts
 

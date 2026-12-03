@@ -36,6 +36,13 @@ pub enum BuilderError {
     #[error("remote providers require --allow-remote")]
     RemoteNotAllowed,
 
+    /// The caller asked the run to stop before it finished. Produced by the
+    /// GUI's cancel action, never by the CLI (a SIGINT kills the process).
+    /// Nothing has been written when this is returned: the check happens
+    /// before `write_artifacts`.
+    #[error("cancelled")]
+    Cancelled,
+
     #[error("invalid option: {0}")]
     InvalidOption(String),
 
@@ -77,5 +84,6 @@ mod tests {
             BuilderError::ProviderUnavailable("down".into()).exit_code(),
             5
         );
+        assert_eq!(BuilderError::Cancelled.exit_code(), 1);
     }
 }

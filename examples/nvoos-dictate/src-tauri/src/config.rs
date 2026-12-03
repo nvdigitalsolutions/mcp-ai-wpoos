@@ -857,6 +857,48 @@ impl Default for MemoryConfig {
     }
 }
 
+/// Builder Profile panel defaults (Proposal 180).
+///
+/// These are **run defaults, not feature flags**: whether the tab exists is
+/// decided by whether the `builder` feature was compiled in. `allow_remote`
+/// defaults to false so a remote narrative is always a deliberate act, and an
+/// empty `model` means the run cannot start until one is chosen.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct BuilderSettings {
+    /// `["zed", "codex", "claude_code"]` — order is display order.
+    pub sources: Vec<String>,
+    pub include_subagents: bool,
+    pub narrative_enabled: bool,
+    /// `ollama` | `lmstudio` | `openai` | `anthropic`.
+    pub provider: String,
+    pub model: String,
+    pub allow_remote: bool,
+    /// `None` means `builder_artifacts::default_out_dir()`.
+    pub out_dir: Option<String>,
+    /// Out dir of the most recent successful run, so the panel can reopen it.
+    pub last_report: Option<String>,
+}
+
+impl Default for BuilderSettings {
+    fn default() -> Self {
+        Self {
+            sources: vec![
+                "zed".to_string(),
+                "codex".to_string(),
+                "claude_code".to_string(),
+            ],
+            include_subagents: false,
+            narrative_enabled: false,
+            provider: "ollama".to_string(),
+            model: String::new(),
+            allow_remote: false,
+            out_dir: None,
+            last_report: None,
+        }
+    }
+}
+
 /// Clipboard behaviour for the paste path (Proposal 144 §4.2).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -901,6 +943,7 @@ pub struct Settings {
     pub capture: CaptureConfig,
     pub document: DocumentConfig,
     pub memory: MemoryConfig,
+    pub builder: BuilderSettings,
 }
 
 impl Settings {

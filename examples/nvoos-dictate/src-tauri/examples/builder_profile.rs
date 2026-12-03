@@ -17,7 +17,7 @@ use chrono::{NaiveDate, TimeZone, Utc};
 use nvoos_dictate_lib::builder::model::Source;
 use nvoos_dictate_lib::builder::providers::Provider;
 use nvoos_dictate_lib::builder::{
-    contract, purge, run, sources, DataQuality, RunOptions, SourceSpec,
+    contract, default_out_dir, purge, run, sources, DataQuality, RunOptions, SourceSpec,
 };
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -198,15 +198,6 @@ fn probe(options: &RunOptions) -> ExitCode {
         println!("probe_result: ok");
         ExitCode::SUCCESS
     }
-}
-
-fn default_out_dir() -> PathBuf {
-    let stamp = Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
-    dirs::data_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("nvoos-dictate")
-        .join("builder")
-        .join(stamp)
 }
 
 fn next_value(args: &mut impl Iterator<Item = String>, flag: &str) -> Result<String, String> {
