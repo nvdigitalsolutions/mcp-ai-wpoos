@@ -9,7 +9,7 @@ P1-7,W1,Database toolkit scope enforcement,"P1-4; D3-3",2,not-started,,db resour
 P1-8,W1,Negative-path matrix and decision audit,"P1-5; P1-6; P1-7",2,not-started,,12-case matrix fails closed; every decision audited
 E2-1,W2,Dataset tables and migrations,PD-3,2,done,,Migration up/down/rollback note; table names match proposal
 E2-2,W2,Item contract and schema validation,E2-1,2,done,,Reject item without input/expected_output; provenance required
-E2-3,W2,JSONL importer and PII scrub,"E2-2; PD-4",3,waiting-decision,,Fixture import count; hash; scrub report
+E2-3,W2,JSONL importer and PII scrub,"E2-2; PD-4",3,in-progress,,Fixture import count; hash; scrub report
 E2-4,W2,Dedupe stratification and split,E2-2,2,done,,Duplicate collapses; split ratios honoured
 E2-5,W2,Review queue and rubric attachment,"E2-2; PD-7",3,waiting-decision,,Queue accepts/rejects; rubric version per item
 E2-6,W2,Version tag and hash pinning,"E2-1; E2-3",2,in-progress,,Run records dataset tag and hash
