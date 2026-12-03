@@ -201,6 +201,61 @@ final class WriteCompilerTest extends TestCase {
 	}
 
 	/**
+	 * A write cannot reassign the tenant column (Proposal 177, D3-4).
+	 *
+	 * The scope predicate restricts which rows are touched; without this rule a
+	 * caller could still move its own rows into another tenant.
+	 */
+	public function test_tenant_column_cannot_be_set(): void {
+		$compiler = new WP_MCP_AI_Db_Write_Compiler();
+		$scope    = new ScopeDescriptor(
+			id: 'writer',
+			label: 'Writer',
+			connection: 'warehouse',
+			schemas: array( 'reporting' ),
+			tables: array( 'reporting.orders' ),
+			tiers: array(),
+			tenantColumn: 'tenant'
+		);
+
+		$this->expectException( DatabaseRefusal::class );
+
+		$compiler->compile(
+			$scope,
+			$this->catalogue(),
+			'reporting.orders',
+			'update',
+			array( 'tenant' => 'tenant-b' ),
+			array( new FilterClause( 'order_id', FilterOperator::EQUALS, 1 ) ),
+			'tenant-a',
+			'pgsql'
+		);
+	}
+
+	/**
+	 * A row-filter tenant column is equally immutable.
+	 */
+	public function test_row_filter_tenant_column_cannot_be_set(): void {
+		$compiler = new WP_MCP_AI_Db_Write_Compiler();
+		$scope    = $this->scope(
+			array( new RowFilterRule( 'tenant', FilterOperator::EQUALS, RowFilterRule::FROM_TENANT ) )
+		);
+
+		$this->expectException( DatabaseRefusal::class );
+
+		$compiler->compile(
+			$scope,
+			$this->catalogue(),
+			'reporting.orders',
+			'update',
+			array( 'tenant' => 'tenant-b' ),
+			array( new FilterClause( 'order_id', FilterOperator::EQUALS, 1 ) ),
+			'tenant-a',
+			'pgsql'
+		);
+	}
+
+	/**
 	 * Writing to an excluded column is refused.
 	 */
 	public function test_excluded_column_cannot_be_set(): void {
