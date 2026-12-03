@@ -2,15 +2,15 @@
 
 **Parent:** [`177-pilot-readiness-gap-closure-proposal.md`](./177-pilot-readiness-gap-closure-proposal.md)
 **Readiness pack:** [`177-pilot-readiness/`](./177-pilot-readiness/README.md) — evidence, tracker, scorecard, schemas
-**Status:** **Proposed** (2026-12-03). Ten decisions, each ready to be recorded as an ADR.
+**Status:** **Proposed** (2026-12-03). Eleven decisions, each ready to be recorded as an ADR.
 **Owner of the checklist:** Product + engineering lead for the partner pilot.
-**Scope:** Answers Q1–Q10 in §177.13 of the parent proposal, with a recommended option, the standards basis, the evidence to collect, and the default that applies if the decision is not taken on time.
+**Scope:** Answers Q1–Q11 in §177.13 of the parent proposal, with a recommended option, the standards basis, the evidence to collect, and the default that applies if the decision is not taken on time.
 
 ---
 
 ## 1. Why this document exists
 
-The parent proposal is decision-ready but not decided. Eight of the ten open questions are not research problems — they are **commitments** that need a named owner, a date, and a recorded rationale. Leaving them implicit is how pilots drift: the 2025 MIT NANDA study of enterprise GenAI found **95% of organisations reporting zero measurable return**, with the dominant failure mode being pilots that never integrate tightly enough into a real workflow to produce a number. The same study attributes the successful 5% to narrow, workflow-embedded deployments with measurable outcomes — which is precisely what a recorded decision set protects.
+The parent proposal is decision-ready but not decided. Nine of the eleven open questions are not research problems — they are **commitments** that need a named owner, a date, and a recorded rationale. Leaving them implicit is how pilots drift: the 2025 MIT NANDA study of enterprise GenAI found **95% of organisations reporting zero measurable return**, with the dominant failure mode being pilots that never integrate tightly enough into a real workflow to produce a number. The same study attributes the successful 5% to narrow, workflow-embedded deployments with measurable outcomes — which is precisely what a recorded decision set protects.
 
 This checklist therefore does three things:
 
@@ -66,12 +66,16 @@ Each recommendation below cites at least one of these. Dates are the publication
 | [LangSmith: Manage datasets](https://docs.langchain.com/langsmith/manage-datasets) | Datasets version automatically on every change; versions can be tagged; evaluation can pin `as_of`. | PD-4, PD-9 |
 | [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) (README, retrieved 2026-12-03) | Pin model `revision`; log samples; integrity checks; vLLM can differ from HF; GGUF scores match "within quantization noise". | PD-5, PD-9 |
 | [Miller 2024, *Adding Error Bars to Evals*](https://arxiv.org/abs/2411.00640) | Paired standard errors where practicable; power analysis to size experiments; report intervals, not point estimates. | PD-9 |
-| [HIPAA 45 CFR §164.316(b)(2)(i)](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C/section-164.316) | Six-year retention floor for Security Rule documentation. | PD-6 |
-| [EU AI Act, Article 19](https://artificialintelligenceact.eu/article/19/) | Automatically generated logs kept **at least six months** for high-risk systems (in force 2027-12-02 / 2028-08-02). | PD-6 |
+| [HIPAA 45 CFR §164.316(b)(2)(i)](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C/section-164.316) | Six-year retention for Security Rule **documentation** (policies, procedures, records). §164.312(b) requires audit controls but sets no log-retention period. | PD-6 |
+| [EU AI Act, Article 19](https://artificialintelligenceact.eu/article/19/) | Automatically generated logs kept **at least six months** for high-risk systems. | PD-6 |
+| [Regulation (EU) 2026/1744 (Digital Omnibus on AI)](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/) (in force 2026-07-27) | Defers the high-risk obligations to 2027-12-02 (Annex III) and 2028-08-02 (Annex I), so Article 19's six-month floor is a design target, not a live pilot obligation. | PD-6 |
+| [Krippendorff's α guidance](https://www.potatoannotator.com/docs/guides/intercoder-reliability-qualitative-research); [Landis & Koch via an IAA metric survey](https://arxiv.org/html/2603.06865) | α < 0.667 is not usable even for tentative conclusions; α ≥ 0.800 is where conclusions become reliable. Chance-corrected agreement plus third-expert adjudication is the accepted protocol. | PD-7 |
 | [MIT NANDA, *The GenAI Divide: State of AI in Business 2025*](https://mlq.ai/media/quarterly_decks/v0.1_State_of_AI_in_Business_2025_Report.pdf) | 95% of pilots report no measurable return; narrow, workflow-embedded deployments with a measurable baseline are the differentiator. | PD-1, PD-9, PD-10 |
 | [MADR 4.0.0](https://adr.github.io/madr/) | Format for recording each decision. | all |
 
-**A note on the AI Act.** Article 19 applies to *high-risk* systems under Annex I/III, and its logging duty starts in December 2027 (Annex III) / August 2028 (Annex I). The pilot may not be in scope. The 6-month floor is still the right *design* default because it is cheap to exceed and expensive to retrofit.
+**A note on the AI Act.** Article 19 applies to *high-risk* systems under Annex I/III. Regulation (EU) 2026/1744 deferred those obligations to 2 December 2027 (Annex III) and 2 August 2028 (Annex I), so the pilot is almost certainly out of scope. The 6-month floor is still the right *design* default because it is cheap to exceed and expensive to retrofit.
+
+**A note on the HIPAA six-year figure.** §164.316(b)(2)(i) governs documentation, not audit logs. Keeping audit for six years when PHI is in scope is a deliberate margin — align with the rule rather than claim it mandates log retention.
 
 ---
 
@@ -87,7 +91,7 @@ Summary first; the detail for each decision follows in §5.
 | PD-4 | LangSmith read access | Workspace-scoped **Viewer** service key; JSONL snapshot with hash; read-only | Partner + eval lead | W0 D5 | Dataset foundry |
 | PD-5 | Local hardware/model | Publish a run manifest (revision, quantization, backend, decoding, hardware); k≥3 smoke repeats | Infra + eval lead | W0 D5 | Local eval mode |
 | PD-6 | Retention and residency | Client cloud; audit 6 y (PHI) / 2 y default, AI Act 6 mo floor; raw traces 30 d; DPA before data | Legal/compliance + partner | W0 D5 | Audit sink, dataset storage |
-| PD-7 | Dataset label ownership | Partner expert is labeler of record; NV oOS owns queue/rubric; κ ≥ 0.6 on a 10–15% double-label | Partner domain lead + eval lead | W0 D4 | Dataset quality |
+| PD-7 | Dataset label ownership | Partner expert is labeler of record; NV oOS owns queue/rubric; κ/α floor 0.667, target 0.800 on a 10–15% double-label | Partner domain lead + eval lead | W0 D4 | Dataset quality |
 | PD-8 | Approval flow owner | WordPress approval screen is system of record; single-use tickets; dual control for destructive ops | Product + partner ops | W1 D3 | DB writes, gateway rules |
 | PD-9 | Go/no-go thresholds | Pre-registered scorecard: pass rate with CI, paired vs baseline, four hard guardrails | Product + partner exec | W0 D5 (decide W8) | Pilot exit |
 | PD-10 | Pilot start | Start the 8-week clock only when the Week-0 exit gate is green | Program lead | At kickoff | Everything |
@@ -159,13 +163,14 @@ Accept a pair only if **no criterion scores 1** and the pair averages ≥ 3.5. A
 | Scopes | `scope` | Space-delimited, RFC 6749/9068; coarse capability families |
 | Audience | `aud` | The **canonical MCP resource URI** (RFC 8707), e.g. `https://client.example.com/wp-json/mcp-ai/v1/mcp` |
 
-Three rules make the claim map safe:
+Four rules make the claim map safe:
 
 1. **Claims are inputs to policy, not the policy.** The per-call policy engine remains authoritative (parent D2). A role claim cannot, by itself, authorise a database write.
 2. **Tenant selection is verified server-side.** A tenant claim selects a tenant; the principal's current membership is checked before any tenant-scoped query (OWASP: client-supplied tenant identifiers are selectors, never authorisation).
 3. **Tokens are never passed through.** The runtime mints its own downstream credential if one is needed; it does not forward the caller's token (parent D1; the MCP spec requires servers to accept only tokens issued for their own resource).
+4. **An absent audience fails closed.** A token with a valid signature but no `aud`, or an `aud` that does not match this MCP resource URI exactly, is rejected with 401 — never treated as “audience unknown, allow”. This matters because honouring the RFC 8707 `resource` parameter is a **SHOULD** for the authorisation server, so a fully compliant client can still be issued an audience-less token. The server-side check is the only reliable control.
 
-**Why (standards).** The MCP Authorization specification makes RFC 8707 resource indicators a **MUST** and requires audience validation; it also states servers **MUST NOT** accept or transit tokens issued for another resource. Auth0 recommends namespaced custom claims to avoid collision and to make ownership explicit. OWASP's multi-tenant guidance requires tenant context to be bound to a server-verified identity and current membership, and treats client-supplied tenant identifiers as selectors.
+**Why (standards).** The MCP Authorization specification makes RFC 8707 resource indicators a **MUST** for clients and requires the server to validate that the token audience matches itself; it also states servers **MUST NOT** accept or transit tokens issued for another resource. RFC 8707 makes the authorisation server's handling of `resource` a **SHOULD**, which is why rule 4 exists. Auth0 recommends namespaced custom claims to avoid collision and to make ownership explicit. OWASP's multi-tenant guidance requires tenant context to be bound to a server-verified identity and current membership, and treats client-supplied tenant identifiers as selectors.
 
 **Options.**
 
@@ -176,7 +181,7 @@ Three rules make the claim map safe:
 | C. Fine-grained per-tool scopes in the token | Rejected for pilot | Scope explosion, stale grants, slow revocation; policy engine does this better |
 | D. Roles only, no scopes | Rejected | Too coarse to express read vs write at the DB; forces policy to guess |
 
-**Evidence to close.** (1) The issuer URL and JWKS endpoint, in writing. (2) A redacted decoded token showing every claim above. (3) A pass/fail matrix: expired token, wrong `aud`, wrong `iss`, missing tenant claim, subject not a member of the claimed tenant — all must fail closed. (4) Confirmation of whether the IdP can emit namespaced claims without a paid plan (it can in Auth0 Actions; confirm before committing).
+**Evidence to close.** (1) The issuer URL and JWKS endpoint, in writing. (2) A redacted decoded token showing every claim above. (3) A pass/fail matrix: expired token, wrong `aud`, **absent `aud`**, wrong `iss`, missing tenant claim, subject not a member of the claimed tenant — all must fail closed. (4) Confirmation of whether the IdP can emit namespaced claims without a paid plan (it can in Auth0 Actions; confirm before committing).
 
 **Risk if wrong.** A claim-name mismatch fails closed in Week 1 (annoying but safe); an over-broad role claim fails *open* (dangerous). Prefer the failure that stops the pilot over the one that ships a breach.
 
@@ -194,6 +199,7 @@ Three rules make the claim map safe:
 
 **Recommendation.** Use the **pool** model — one schema, one `tenant_id` column — with the following non-negotiables:
 
+- **One enforcement boundary, named in the ADR:** every tenant-owned read and write traverses the same data-access executor, which compiles the tenant predicate. The index, the role, and the tests defend that boundary; none of them replaces it. If a second access path is ever added (a report builder, an export job, a cache warmer), it must call the same executor or be treated as a security finding.
 - **Type, chosen once:** `CHAR(26)` ULID for readability, or `BINARY(16)` UUID for size. Do not mix. Document the choice in the ADR.
 - **Placement:** `tenant_id` is `NOT NULL` on every tenant-owned table, appears in every unique constraint that could collide across tenants, and leads the composite index `(tenant_id, id)` used by lookups.
 - **Enforcement:** one data-access executor compiles the tenant predicate; raw SQL is refused by the same executor; the request-path DB user has no DDL and no cross-schema grants.
@@ -203,7 +209,7 @@ Three rules make the claim map safe:
 
 MySQL and MariaDB have no native row-level security, so the predicate, the constrained role, and the negative tests are the boundary. PostgreSQL uses native RLS as defence in depth; the two engines must return identical results on the same fixture (parity check).
 
-**Why (standards).** OWASP's cheat sheet conditions shared-table tenancy on "enforceable tenant ownership, policy coverage for classified tenant-owned tables, constrained request roles, and negative-path tests", recommends composite keys (`tenant_id` + `resource_id`), and requires 404 rather than 403 so cross-tenant existence is not disclosed. AWS's SaaS guidance frames pool/bridge/silo as a per-data-class choice. The parent proposal's D7 and Proposal 007 already chose this model; this decision supplies the missing concrete column and test.
+**Why (standards).** OWASP's cheat sheet conditions shared-table tenancy on "enforceable tenant ownership, policy coverage for classified tenant-owned tables, constrained request roles, and negative-path tests"; it treats a composite key (`tenant_id` + `resource_id`) as **one option, not a universal requirement**, and makes the governing control *"enforce authorization at a boundary traversed by every tenant-owned access path"*. That is why the executor is the first non-negotiable here and the index is a performance consequence, not the security claim. OWASP also requires 404 rather than 403 so cross-tenant existence is not disclosed. AWS's SaaS guidance frames pool/bridge/silo as a per-data-class choice. The parent proposal's D7 and Proposal 007 already chose this model; this decision supplies the missing concrete column and test.
 
 **Options.**
 
@@ -307,7 +313,7 @@ The local mode makes **zero paid calls**. Hosted APIs belong to the provider mat
 
 | Data class | Default retention | Basis |
 |---|---|---|
-| Audit chain (policy decisions, approvals, tool calls) | **6 years** when any PHI-adjacent scope exists; otherwise 2 years | HIPAA §164.316(b)(2)(i) six-year floor; EU AI Act Art 19 ≥ 6 months |
+| Audit chain (policy decisions, approvals, tool calls) | **6 years** when any PHI-adjacent scope exists; otherwise 2 years | Design default adopted for margin. The only external floor is EU AI Act Art 19 (≥ 6 months). HIPAA §164.316(b)(2)(i) sets six years for *documentation*, not for audit logs — §164.312(b) sets no log-retention period; the six-year figure is chosen to align with it, not compelled by it. |
 | Raw traces / prompts and completions | 30 days | Data minimisation; enough for debugging |
 | Curated datasets and labels | 12 months or contract term | Provenance and reuse |
 | Eval runs and results | 24 months | Comparability across quarters |
@@ -315,7 +321,7 @@ The local mode makes **zero paid calls**. Hosted APIs belong to the provider mat
 
 Residency follows the client: store in their cloud account and region, publish the subprocessor list, and sign the DPA/BAA **before** any data moves. Pseudonymise subjects with a per-tenant HMAC salt; the audit chain stores `payload_hash` and decision metadata, not tool arguments. Set a deletion SLA (30 days) and test it once, including the backup caveat. State plainly in the pilot report that the deployment is **HIPAA-ready, not HIPAA-certified**.
 
-**Why (standards).** HIPAA's documentation rule sets six years from creation or last effect. The AI Act's Article 19 sets "at least six months" for automatically generated logs of high-risk systems, and comes into force on 2027-12-02 (Annex III) / 2028-08-02 (Annex I). OWASP's multi-tenant guidance requires a documented retention and deletion policy covering backups, caches, replicas, and keys, and a verified offboarding path. GDPR storage limitation is the reason raw traces are short-lived even when audit is long.
+**Why (standards).** HIPAA's documentation rule, §164.316(b)(2)(i), sets six years from creation or last time in effect — but it governs policies, procedures, and documentation. The audit-control standard, §164.312(b), requires audit controls and sets **no** log-retention period. The six-year audit default is therefore a deliberate margin chosen so a PHI-adjacent deployment never runs the shorter retention; the ADR should say that plainly rather than assert a mandate a client's counsel will correct. The AI Act's Article 19 sets "at least six months" for automatically generated logs of high-risk systems; Regulation (EU) 2026/1744 (Digital Omnibus, in force 27 July 2026) deferred the high-risk obligations to 2027-12-02 (Annex III) and 2028-08-02 (Annex I), so the six-month floor is a design target for this pilot rather than a live obligation. OWASP's multi-tenant guidance requires a documented retention and deletion policy covering backups, caches, replicas, and keys, and a verified offboarding path. GDPR storage limitation is the reason raw traces are short-lived even when audit is long.
 
 **Options.**
 
@@ -344,14 +350,14 @@ Residency follows the client: store in their cloud account and region, publish t
 **Recommendation.** The **partner domain expert is the labeler of record and final adjudicator**. NV oOS owns the queue, the rubric template, the tooling, and the quality gate — not the ground truth. Concretely:
 
 - **Rubric first.** A one-page rubric per task with positive and negative examples and the three edge cases that actually occur. Freeze `rubric v1` by Week 3; changes after that create a new dataset version.
-- **Double-label a sample.** 10–15% of items are labelled independently by a second expert. Measure **Cohen's κ** for two raters, or **Krippendorff's α** when there are more raters or missing labels. Target **κ ≥ 0.6** (substantial) before labels are used for a go/no-go. If κ is below target, fix the rubric — do not "clean" the data.
+- **Double-label a sample.** 10–15% of items are labelled independently by a second expert. Measure **Cohen's κ** for two raters, or **Krippendorff's α** when there are more raters or missing labels. **Hard floor κ/α ≥ 0.667; target 0.800.** Krippendorff treats α below 0.667 as unusable even for tentative conclusions, and α ≥ 0.800 as the point where conclusions become reliable; a 0.6 threshold would pre-authorise a dataset that cannot carry a go/no-go. If the floor is missed, fix the rubric or narrow the task — never lower the threshold and never "clean" the data.
 - **Adjudicate with a reason.** Disagreements go to a third expert (or the domain lead), and the rationale is recorded on the item.
 - **Lock the holdout.** 20% stratified holdout, sealed at dataset v1.0, never used for prompt iteration.
 - **Commit capacity.** Named hours per week, not an assumption. Labeling is the throughput bottleneck in every eval programme.
 
 Beware κ's known weakness under class imbalance (a 90/10 split can produce a high κ from near-random labels); report the class distribution alongside κ, and prefer α when the design is unbalanced or multi-rater.
 
-**Why (standards).** Inter-annotator agreement is the standard defence against label noise: chance-corrected metrics (Cohen 1960; Fleiss; Krippendorff) plus third-expert adjudication are the accepted protocol, and κ/α caveats under imbalance are well documented. LangSmith's annotation queues provide the operational mechanism; the parent proposal's G2 provides the schema. The MIT NANDA finding also applies here: a pilot with unmeasured label noise cannot attribute an outcome to the product.
+**Why (standards).** Inter-annotator agreement is the standard defence against label noise: chance-corrected metrics (Cohen 1960; Fleiss; Krippendorff) plus third-expert adjudication are the accepted protocol. The thresholds are Krippendorff's, not arbitrary: α < 0.667 is not usable even for tentative conclusions, and α ≥ 0.800 is where conclusions become reliable, which is why 0.667 is the floor and 0.800 the target here. κ/α caveats under imbalance are well documented — a 90/10 split can produce a high κ from near-random labels — so the class distribution is reported alongside. LangSmith's annotation queues provide the operational mechanism; the parent proposal's G2 provides the schema. The MIT NANDA finding also applies here: a pilot with unmeasured label noise cannot attribute an outcome to the product.
 
 **Options.**
 
@@ -474,7 +480,7 @@ The core `ToolGuardInterface` remains deny-only; the pre-execute listener may re
 
 If a gate slips by more than five business days, **re-plan the dates rather than compressing the work**. A pilot that starts without access spends Week 2 waiting and Week 7 apologising.
 
-**Why (standards).** MIT NANDA's finding is that success correlates with genuine workflow integration — which requires access, not intent. NIST AI RMF's **Govern** function expects roles, policies, and accountability to be established before measurement begins. MADR's own guidance is that a decision is only real when it is recorded with its consequences. The gate converts ten conversations into ten records.
+**Why (standards).** MIT NANDA's finding is that success correlates with genuine workflow integration — which requires access, not intent. NIST AI RMF's **Govern** function expects roles, policies, and accountability to be established before measurement begins. MADR's own guidance is that a decision is only real when it is recorded with its consequences. The gate converts eleven conversations into eleven records.
 
 **Options.**
 
