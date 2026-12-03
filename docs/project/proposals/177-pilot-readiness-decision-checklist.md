@@ -1,6 +1,7 @@
 # Proposal 177 — Decision Checklist: Pilot Readiness
 
 **Parent:** [`177-pilot-readiness-gap-closure-proposal.md`](./177-pilot-readiness-gap-closure-proposal.md)
+**Readiness pack:** [`177-pilot-readiness/`](./177-pilot-readiness/README.md) — evidence, tracker, scorecard, schemas
 **Status:** **Proposed** (2026-12-03). Ten decisions, each ready to be recorded as an ADR.
 **Owner of the checklist:** Product + engineering lead for the partner pilot.
 **Scope:** Answers Q1–Q10 in §177.13 of the parent proposal, with a recommended option, the standards basis, the evidence to collect, and the default that applies if the decision is not taken on time.

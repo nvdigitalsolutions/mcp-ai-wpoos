@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nvoos.example/schemas/pilot-eval-item.json",
+  "title": "Pilot eval item",
+  "description": "Generic envelope for one eval item. Flow-specific input and expected_output schemas compose via $ref (see proposal Appendix B).",
+  "type": "object",
+  "required": ["id", "input", "expected_output", "split", "provenance"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"
+    },
+    "input": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "expected_output": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "rubric_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "split": {
+      "type": "string",
+      "enum": ["train", "dev", "holdout"]
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["source", "source_id", "created_at", "pii_scrubbed"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": ["langsmith", "otel", "chat", "annotation", "failure_replay", "synthetic"]
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_trace_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pii_scrubbed": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
