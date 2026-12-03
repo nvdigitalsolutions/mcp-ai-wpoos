@@ -23,6 +23,7 @@ require_once __DIR__ . '/bootstrap.php';
 
 use Nvoos\Database\Domain\Service\Database\FilterOperator;
 use Nvoos\Database\Domain\Service\Database\Metric;
+use Nvoos\Database\Domain\Service\Database\RefusalCode;
 use Nvoos\Database\Domain\ValueObject\Database\AggregateQuery;
 use Nvoos\Database\Domain\ValueObject\Database\FilterClause;
 use Nvoos\Database\Domain\ValueObject\Database\MetricClause;
@@ -193,7 +194,7 @@ final class TenantNegativeTest extends TestCase {
 				),
 				'Cross-tenant reassignment.'
 			),
-			'db_column_not_allowed'
+			RefusalCode::COLUMN_NOT_ALLOWED->value
 		);
 	}
 }
