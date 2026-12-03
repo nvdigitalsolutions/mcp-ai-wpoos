@@ -29,3 +29,10 @@ A4-4,W4,Retention and export bundle,"A4-3; PD-6",2,in-progress,,Export verifies;
 A4-5,W4,Python MCP client and token provider,PD-2,3,waiting-decision,,Auth header; resource param; no token logging
 A4-6,W4,LangGraph example and trace propagation,A4-5,2,not-started,,Example calls one tool; trace_id matches audit
 A4-7,W4,End-to-end demo script,"A4-3; A4-6; P1-5; D3-3",2,not-started,,Script runs clean from a fresh checkout
+M5-1,W5,Hardened MongoDB MCP server unit,PD-11,1,waiting-decision,,Read-only; no server-side JS; indexCheck; telemetry off
+M5-2,W5,Tenant view and read-only user,PD-11,1,waiting-decision,,find on view only; cross-tenant probe 0 docs
+M5-3,W5,MCP App registration and tool bridge,"M5-1; PD-2",1,waiting-decision,,Read tools only; bridge returns rows
+M5-4,W5,MongoDB negative matrix and audit redaction,"M5-2; M5-3",1,waiting-decision,,$where refused; $out denied; no raw filter value in audit
+M5-5,W5,MongoClientInterface and sidecar adapter,PD-11,2,not-started,,Driver abstraction; no connection string in logs
+M5-6,W5,MongoScope and admission classifier,M5-5,2,not-started,,Unknown operator refused; missing tenant field refuses
+M5-7,W5,Native mongo_* tools,M5-6,2,not-started,,Tools registered; stage cap enforced

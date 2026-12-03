@@ -10,7 +10,7 @@
 
 ## 177.1 Executive summary
 
-The 27 November working session produced a clear adoption test: **save time on at least one of four time sinks — prompts, eval datasets, API/tool wrapping, or per-call authorization — without forcing a harness swap.** The follow-up report scored every ask and found eight P0 gaps. This proposal turns those eight gaps into one pilot-scoped program.
+The 27 November working session produced a clear adoption test: **save time on at least one of four time sinks — prompts, eval datasets, API/tool wrapping, or per-call authorization — without forcing a harness swap.** The follow-up report scored every ask and found eight P0 gaps. This proposal turns those eight gaps into one pilot-scoped program, and adds a ninth, **pilot-adjacent** gap: the partner's primary datastore is MongoDB, so the pilot needs a defensible read-only MongoDB path (G9) that does not move the critical path.
 
 The pilot is deliberately narrow:
 
@@ -18,7 +18,7 @@ The pilot is deliberately narrow:
 |---|---|
 | **Use cases** | One stable-client flow (healthcare intake or F&B email reporting) and one greenfield MVP flow |
 | **Identity** | One OIDC/Auth0 tenant; RS256; JWKS; claims for `sub`, `roles`, `tenant_id`, `assistant_id` |
-| **Database** | One client-owned MySQL/MariaDB database with a tenant column; PostgreSQL used as the reference engine |
+| **Database** | One client-owned MySQL/MariaDB database with a tenant column (PostgreSQL is the reference engine), plus **read-only** MongoDB for the partner's document store (pilot-adjacent, G9) |
 | **Telemetry** | One LangSmith project exported read-only; OTLP/JSON ingest where available |
 | **Local model** | One 7B–14B-class local model served over an OpenAI-compatible endpoint |
 | **Runtime** | WordPress and Laravel both enforce the same policy; Python stays a client, per Proposal 174 |
@@ -34,10 +34,11 @@ The eight P0 gaps, restated as build items:
 6. **G6 — Python integration kit.** A thin MIT MCP client plus a LangGraph example; no Python runtime.
 7. **G7 — Local eval mode.** Zero-paid-call suite runs with fixed model tags, decoding parameters, hardware manifest, and raw logs.
 8. **G8 — WordPress external audit sink.** A tamper-evident, HMAC-chained, off-box audit trail that satisfies the gateway/Laravel pattern already in the repo.
+9. **G9 — MongoDB read-only path (pilot-adjacent).** The partner's primary store is MongoDB. The pilot needs a read-only way to expose named collections to an assistant with a database-enforced tenant boundary, refused server-side JavaScript and write stages, and an auditable tool-call trail. The recommended route is MongoDB's own MCP server in read-only mode behind the existing MCP App client; a native sibling tool family is the fallback when per-claim tenant injection is contractually required.
 
-**One-line recommendation:** build the policy plane and the eval data plane first, connect them to the existing database toolkit and MCP gateway, and prove the loop on one MySQL tenant and one LangSmith project before touching the harness.
+**One-line recommendation:** build the policy plane and the eval data plane first, connect them to the existing database toolkit and MCP gateway, and prove the loop on one MySQL tenant and one LangSmith project before touching the harness. Add MongoDB as a read-only MCP App once PD-11 lands; do not build a Mongo adapter into the SQL toolkit.
 
-**What this proposal does not do:** no Python runtime; no MongoDB; no full HIPAA certification; no production multi-tenant rollout; no replacement of LangGraph or LangSmith; no dataset studio UI beyond a minimal review queue.
+**What this proposal does not do:** no Python runtime; **no MongoDB writes** (a read-only MongoDB path is pilot-adjacent — G9); no full HIPAA certification; no production multi-tenant rollout; no replacement of LangGraph or LangSmith; no dataset studio UI beyond a minimal review queue.
 
 ---
 
@@ -64,7 +65,7 @@ The follow-up report verified three builds:
 
 These close the data-access and measurement halves of the problem. They do not close authorization, dataset creation, provider comparison, local eval, Python integration, or WordPress off-box audit.
 
-### 177.2.3 The eight gaps as engineering problems
+### 177.2.3 The eight P0 gaps — and one pilot-adjacent gap
 
 | Gap | Engineering problem | Why the existing build is not enough |
 |---|---|---|
@@ -76,6 +77,7 @@ These close the data-access and measurement halves of the problem. They do not c
 | **G6 Python kit** | Give a Python/LangGraph team a package they can import; keep orchestration where it is. | MCP and REST exist; there is no Python client, auth helper, or LangGraph example. Proposal 174 already decided Python is a client, not an adapter. |
 | **G7 Local eval** | Run a suite with no paid API calls; pin model tag, quantization, hardware, and decoding; produce a reproducible report. | Ollama is a provider, but there is no local eval profile, hardware manifest, zero-cost judge default, or reproducibility contract. |
 | **G8 WP audit sink** | Ship every decision off-box with HMAC chaining, retry, redaction, retention, and a verifiable export. | The DB audit option is bounded at 500 records; the gateway has an HMAC sink; Laravel has logger/table sinks; WordPress does not. |
+| **G9 MongoDB read-only** | Expose named collections read-only with a database-enforced tenant boundary, refused server-side JS and write stages, bounded time and document counts, and an auditable tool-call trail. | The database toolkit is SQL-only; `DatabaseEngineInterface` models a SQL session. MongoDB's own MCP server already ships the read-only, no-server-JS and index-check controls, but it has no inbound auth and defaults telemetry and disk logging on. |
 
 ### 177.2.4 Why this is a pilot, not a platform build
 
@@ -87,6 +89,7 @@ The meeting’s adoption test is time saved on a real use case. A platform-wide 
 - The Python kit is a client package, not a runtime.
 - The audit sink reuses the existing `AuditSinkInterface` and gateway HMAC pattern; it does not invent a new event bus.
 - The MySQL tenant work is scoped to structured reads; raw SQL on a tenant scope remains refused.
+- The MongoDB path is **read-only**, rides the existing MCP App client, and adds no driver to `lib/core`; it is scheduled only if PD-11 lands and never blocks the SQL demo.
 
 ---
 
@@ -240,6 +243,26 @@ LangGraph’s MCP integration follows the same shape: `MultiServerMCPClient` loa
 | Tracehold HMAC audit design | Sequence/prev/entry HMAC chain; canonical string; schema version; external anchor | D8 |
 | HIPAA 45 CFR §164.316(b)(2); EU AI Act Art. 26 | Six-year documentation floor; six-month high-risk log floor | D8 |
 | Proposal 174; LangGraph MCP docs | Python is a client; shared vectors; stateless `/mcp`; per-server auth | D9 |
+| OWASP NoSQL Security Cheat Sheet | Object-valued fields are injection; no client-controlled operators; no server-side JS; least-privilege role; TLS; field allowlist; audit | D10 |
+| MongoDB MCP Server security guidance | Read-only mode **plus** a read-only DB user; no inbound auth (a proxy must authenticate); no pass-through; no impersonation; TLS 1.2+; isolated log/export paths | D10 |
+| MongoDB views access control | A view is read-only; querying needs `find` on the view, not on the source collection; the view uses the source indexes | D10 |
+| MongoDB read preference and explain | `secondaryPreferred` may be stale; read transactions require `primary`; `executionStats` distinguishes `COLLSCAN` from `IXSCAN` | D10 |
+
+### 177.4.11 Document stores need their own admission model
+
+MongoDB is not a SQL engine behind a different driver, and the pilot treats it accordingly. Five sources set the model.
+
+**OWASP NoSQL Security Cheat Sheet.** The failure mode is not string concatenation; it is an untrusted **object** used as a field value. MongoDB reads `{ "name": { "$ne": "" } }` as an operator, so a filter built from client-supplied JSON is injectable even when the driver is used correctly. The controls are: validate the expected scalar type before building a filter; never pass client-supplied objects through as field values; disallow client-controlled operators (`$where`, `$regex`, `$expr`) unless strictly required and validated; turn off server-side JavaScript; use a least-privilege read-only role; enforce TLS; validate and whitelist field names; audit and alert on `$where`, map-reduce, and large exports.
+
+**MongoDB MCP Server.** MongoDB ships an official MCP server (Apache-2.0; Node 22.13+) whose defaults already implement most of that list: `--readOnly` removes create/update/delete tools; `--disableServerSideJs` defaults to **true**, which refuses `$where`, `$function`, and `$accumulator`; `--indexCheck` rejects collection scans; `--timeoutMs`, `--maxDocumentsPerQuery` (100), and `--maxBytesPerQuery` (16 MB) bound a call; and tool results are wrapped with an untrusted-data warning by default. Two defaults are wrong for a PHI-adjacent pilot and must be changed: **telemetry is enabled**, and **logs are written to disk** (`disk,mcp`). The server also has **no inbound authentication**; MongoDB's own guidance is a reverse proxy that validates OAuth and never passes tokens through. That is the same shape as the NV oOS MCP gateway and the existing MCP App client.
+
+**Read-only is not the same as write-proof.** `aggregate` is classified as a read tool, so `--readOnly` keeps it registered. A pipeline containing `$out` or `$merge` can therefore be attempted; the server asks for confirmation, but in an unattended client the prompt is declined and the operation is not performed. The enforcement that cannot be talked around is a **read-only database role**. `$merge` and `$out` write to the primary even when the pipeline runs on a secondary, so read preference is not a write control.
+
+**MongoDB views are the tenant boundary.** A standard view is a read-only, query-time object defined by an aggregation pipeline, and it uses the underlying collection's indexes. Access control is the decisive property: a user needs `find` on the view namespace and **does not need `find` on the source collection**. A per-tenant view whose pipeline begins with `$match` on the tenant field, plus a per-tenant read-only user granted only that view, gives a database-enforced tenant boundary that does not depend on the model producing a correct filter. This is the MongoDB analogue of PostgreSQL RLS and is stronger than application-side filter injection. It is practical for a pilot with one to three tenants; at high tenant counts it becomes an operational burden, which is when the native family earns its keep.
+
+**Read preference and explain.** `secondaryPreferred` sends reads to eligible secondaries and falls back to the primary, which suits read-only analytics, but it can return stale data; set `maxStalenessSeconds` when freshness matters. Transactions that contain reads must use `primary`, which is one more reason not to pretend MongoDB is a SQL session. For plan quality, `explain('executionStats')` reports `nReturned`, `totalDocsExamined`, and `totalKeysExamined`, and distinguishes `COLLSCAN` from `IXSCAN`; a healthy tenant read has `totalDocsExamined` close to `nReturned`. `explain` bypasses and does not populate the plan cache, so its timing is not a steady-state latency measurement.
+
+**Decision D10 — MongoDB is a sibling tool family, not a database engine, and the official MCP server is the default route.** G9 has two routes. **G9-A (recommended):** run MongoDB's official MCP server with `--readOnly`, server-side JS disabled, `--indexCheck`, a bounded timeout and document count, telemetry disabled, stderr logging, an explicit tool disable list (`export`, `mongodb-logs`, `connect`), a read-only database role, and a tenant-scoped view per tenant; register it through the existing MCP App client and enforce the claim policy at the bridge. **G9-B (fallback):** only when per-claim tenant injection, a field allowlist, or filter-template audit is contractually required, add native `mongo_find`/`mongo_aggregate`/`mongo_describe`/`mongo_explain` tools over a `MongoClientInterface` implemented by a sidecar (PHP's `ext-mongodb` is not bundled and is absent on the current host). In both routes, MongoDB is **never** an implementation of `DatabaseEngineInterface`: that contract is shaped around `begin_statement()`, `session_statements()`, `explain_statement()`, and SQL `:pN` bindings, and a document store leaks at every method.
 
 ---
 
@@ -524,6 +547,59 @@ The WordPress adapter implements `AuditSinkInterface` (and, where useful, `Audit
 
 **OTel mapping:** model/tool calls emit `gen_ai.*` spans and metrics; audit events are OTel logs with the envelope as attributes. Content capture stays off by default; `gen_ai.input.messages`/`output.messages` are opt-in per tenant and never include secrets.
 
+### 177.5.6 MongoDB read-only path (G9)
+
+**Shape.** The assistant never holds a MongoDB connection string. It calls either an MCP App bridge tool (G9-A) or a native sibling tool (G9-B); both sit behind the same claim policy, capability flags, credential vault, approval model, and audit envelope as the SQL tools.
+
+```mermaid
+flowchart LR
+    A[Assistant tool call] --> B{Claim policy}
+    B -->|deny| R[Refusal + audit]
+    B -->|allow| C{Route}
+    C -->|G9-A| D[MCP App bridge]
+    D --> E[Official MongoDB MCP server<br/>readOnly · no server-side JS<br/>indexCheck · timeoutMs]
+    E --> F[(Tenant view)]
+    C -->|G9-B| G[Native mongo_* tool]
+    G --> H[MongoClientInterface]
+    H --> I[Sidecar<br/>mongodb driver]
+    I --> F
+    F --> J[(Client collection)]
+    B -.-> K[Audit envelope]
+    E -.-> K
+    G -.-> K
+```
+
+**G9-A — official server behind the MCP App client (recommended).**
+
+| Control | Setting | Why |
+|---|---|---|
+| Transport | `--transport http` on `127.0.0.1` (or a private container network), registered as an `mcp_server` connection | `WP_MCP_AI_MCP_App_Client` speaks Streamable HTTP only; stdio is not a supported path |
+| Read-only | `--readOnly` | Removes create/update/delete tools from registration |
+| Server-side JS | `--disableServerSideJs` (default `true`) | Refuses `$where`, `$function`, `$accumulator` |
+| Index enforcement | `--indexCheck` | Rejects collection scans; the built-in equivalent of the SQL index check |
+| Time bound | `--timeoutMs 5000` | Bounds server selection plus execution |
+| Result bound | `--maxDocumentsPerQuery 100`, `--maxBytesPerQuery 16777216` | Caps payload and context cost |
+| Tool surface | `--disabledTools export,mongodb-logs,connect` | Removes the file-export path, host logs, and runtime connection switching; the connection string is preconfigured |
+| Telemetry | `MDB_MCP_TELEMETRY=disabled` (or `DO_NOT_TRACK=1`) | **Default is enabled**; must be off for client data |
+| Logging | `--loggers stderr` (or `mcp`), secured `logPath` | **Default is `disk,mcp`**; logs can contain query patterns and connection strings |
+| Exports | `--exportsPath` on a restricted directory, or the export tool disabled | Export files contain client data |
+| Database role | Built-in `read` on the tenant view only | The control that `--readOnly` cannot replace |
+| Network | Private VPC/peering; TLS 1.2+; port 27017 restricted | MongoDB network guidance |
+| Inbound auth | MCP gateway or reverse proxy validates OAuth; no token pass-through | The server has no inbound authentication |
+
+**G9-B — native sibling family (fallback).** The tools are `mongo_find`, `mongo_aggregate`, `mongo_describe`, and `mongo_explain`. They share one `MongoScope` (database, collection or view, `tenant_field`, `allowed_fields`, `max_time_ms`, `read_preference`) and one admission classifier:
+
+- Refuse `$where`, `$function`, `$accumulator`, `$out`, `$merge`, `$unionWith` on an unlisted collection, and any stage not on the allowlist (`$match`, `$project`, `$group`, `$sort`, `$limit`, `$skip`, `$count`, `$unwind`, `$lookup` on a listed collection).
+- Refuse an operator that is not on the allowlist (`$eq`, `$in`, `$gt`, `$gte`, `$lt`, `$lte`, `$and`, `$or`, `$exists`, `$regex` with an escaped, anchored pattern). An unknown operator is a refusal, not a passthrough.
+- Require a scalar type for every field value; an object value is a refusal.
+- Inject the tenant predicate server-side; a scope without `tenant_field` (or a tenant view) is refused.
+- Cap pipeline stages (default 12), documents (100), bytes (16 MB), and `maxTimeMS` (5000).
+- Never accept a connection string from a tool argument; resolve it from the credential vault by `connection_id`.
+
+**Canonical envelope mapping.** Both routes emit the standard audit envelope with `resource.type = "mongo"`, `resource.id = "<database>.<collection-or-view>"`, `action = "read"`, the tool name, the field list, and a hash of the normalized filter/pipeline. The raw filter is **not** stored, because it can contain PHI; the hash plus the field list is enough to reproduce a complaint and compare behaviour across runs.
+
+**Prerequisites and failure modes.** G9-A needs Node 22.13+ on the host or a sidecar container, and a place to run a long-lived process (systemd, supervisor, PM2, or Docker). The current dev host has Node 24 and **no `ext-mongodb`**, which is why G9-B requires a sidecar rather than a PHP driver. If neither Node nor a sidecar host is available, G9 is deferred; the SQL demo is labelled as SQL-only.
+
 ---
 
 ## 177.6 Data model
@@ -570,6 +646,24 @@ These are custom tables (`{prefix}mcp_ai_eval_*` on WordPress, Laravel migration
 | `hmac_schema_version` | integer | Dispatch for canonical v1/v2. |
 | `payload_hash` | string | SHA-256 of the redacted payload; raw payload is not stored in the chain. |
 
+### 177.6.5 MongoDB scope fields (G9)
+
+MongoDB needs no new SQL table. The scope is stored on the existing connection registry, next to the credential-vault reference.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `connection_id` | string | Vault key; the connection string is never a tool argument. |
+| `database` | string | Database name. |
+| `collection` | string | Collection **or tenant view** exposed to the assistant. |
+| `tenant_field` | string, optional | Field that carries the tenant for G9-B injection; required unless `collection` is a tenant view. |
+| `allowed_fields` | string[] | Projection allowlist; a field outside the list is dropped or refused. |
+| `max_time_ms` | integer | Per-call `maxTimeMS`, default 5000. |
+| `max_documents` | integer | Default 100. |
+| `read_preference` | string | Default `secondaryPreferred`; `primary` for read-your-writes demos. |
+| `require_view` | bool | Default on for G9-A: the connection must point at a view, not a base collection. |
+
+The tenant value never comes from a tool argument. In G9-A it is the view's `$match`; in G9-B it is injected from the verified claims.
+
 ---
 
 ## 177.7 API and tool surfaces
@@ -612,6 +706,8 @@ All write routes use nonces for first-party requests and capability + policy che
 
 The operator tools require `manage_options` and are excluded from assistant tool selection by default. The pilot may expose `run_eval_matrix` to a trusted operator assistant after the guard test matrix passes.
 
+**G9 tool surface.** With G9-A, the upstream server's read tools are exposed through the existing MCP App bridge under a connection-scoped prefix (`mcp_app_<app>_<tool>`, e.g. `mcp_app_mongodb_find` and `mcp_app_mongodb_aggregate`); write tools are absent because the server started with `--readOnly`. With G9-B, four native operator tools are registered instead: `mongo_find`, `mongo_aggregate`, `mongo_describe`, `mongo_explain`. In both routes the tools are operator tier by default and are not selectable by an assistant until the negative matrix passes.
+
 ### 177.7.3 WP-CLI
 
 ```bash
@@ -625,6 +721,10 @@ wp mcp-ai eval dataset version --slug=pilot-healthcare-golden --tag=pilot-1
 wp mcp-ai eval matrix --suite=pilot-healthcare --dataset=pilot-1 --providers=providers.json
 wp mcp-ai eval local --suite=pilot-healthcare --dataset=pilot-1 --model=qwen2.5:7b-instruct-q4_K_M
 wp mcp-ai audit verify --tenant=acme
+wp mcp-ai mongo ping --connection=pilot-mongo
+wp mcp-ai mongo describe --connection=pilot-mongo --database=app --collection=orders
+wp mcp-ai mongo find --connection=pilot-mongo --view=orders_acme --limit=10 --fields=id,status,total
+wp mcp-ai mongo explain --connection=pilot-mongo --view=orders_acme --filter='{"status":"open"}'
 ```
 
 ### 177.7.4 Python package surface
@@ -663,6 +763,13 @@ The client exposes `call_tool`, `list_tools`, `stream`, `evaluate_policy` (opera
 | `audit_sink_url` | empty | HTTPS endpoint. |
 | `audit_sink_secret` | empty | HMAC key; never in the agent runtime. |
 | `audit_retention_years` | 6 | Compliance floor; configurable. |
+| `enable_mongo_tools` | off | Master switch for the MongoDB path (G9). |
+| `mongo_route` | `official` | `official` (G9-A) or `native` (G9-B). |
+| `mongo_connection_id` | empty | Vault key for the read-only connection. |
+| `mongo_max_time_ms` | 5000 | Per-call `maxTimeMS`. |
+| `mongo_max_documents` | 100 | Result cap. |
+| `mongo_read_preference` | `secondaryPreferred` | `primary` when a demo needs read-your-writes. |
+| `mongo_require_view` | on | Refuse a connection that points at a base collection. |
 
 ---
 
@@ -677,6 +784,10 @@ The client exposes `call_tool`, `list_tools`, `stream`, `evaluate_policy` (opera
 | **Scope inflation** | The agent gets `mcp.full_access` because policy is hard to express. | Deny-by-default policy; scopes are one input; tool-call policy is authoritative; scope list is minimal. |
 | **Cross-tenant data access** | A crafted `tenant_id` argument or a missing predicate returns another tenant's rows. | Tenant from verified claims only; compiled predicate; raw SQL refused; cross-tenant probes; 404 for cross-tenant object lookups. |
 | **Tool argument injection** | The model calls `db_query` with a stacked statement or a `SET`. | Structured grammar; admission classifier; prepared statements; raw SQL tier opt-in; database role is the final boundary. |
+| **Mongo operator injection** | The model supplies `{"$ne": ""}` or `$where` in a filter, or a client passes a JSON object as a field value. | Read-only role; server-side JS disabled; operator/stage allowlist (G9-B) or upstream admission (G9-A); scalar-type validation; object values refused; audit. |
+| **Mongo write via aggregate** | `aggregate` with `$out`/`$merge` writes despite `--readOnly`. | Read-only database role on a tenant view; write stages refused in G9-B; no `readWrite` credential in the vault. |
+| **Tenant view bypass** | A user reads the base collection instead of the tenant view. | Per-tenant user has `find` only on the view; no `find` on the source collection; connection pinned to the view. |
+| **Telemetry or log exfiltration** | The official server ships usage data or writes query patterns to disk. | `MDB_MCP_TELEMETRY=disabled`; `--loggers stderr`; secured `logPath`; export tool disabled. |
 | **Dataset PII leakage** | Transcripts with PHI are stored in a dataset or sent to a remote judge. | PII scrub before storage; `pii_status`; local judge; content capture off by default; retention. |
 | **Audit tampering** | An attacker with DB access edits a decision record. | HMAC chain; append-only triggers; external anchor; chain verifier; export bundle. |
 | **Prompt injection via dataset** | A synthetic case contains instructions that poison a prompt. | Synthetic items are reviewed; provenance; no automatic promotion to production; suite isolation. |
@@ -691,6 +802,10 @@ The client exposes `call_tool`, `list_tools`, `stream`, `evaluate_policy` (opera
 5. Missing `tenant_column` for a tenant scope → refuse the scope.
 6. Missing audit sink when `enable_audit_sink` is on → the operation still runs, but the audit write failure is logged locally and retried; for high-risk writes, the operation fails closed if the audit sink is required by policy.
 7. Local eval with a paid endpoint → refuse; the local profile requires a loopback/private base URL or an explicit allowlist.
+8. MongoDB tool called with a connection that is not a tenant view, when `mongo_require_view` is on → refuse.
+9. A MongoDB filter or pipeline contains a non-allowlisted operator or stage, an object-valued field, or `$where`/`$function`/`$accumulator`/`$out`/`$merge` → refuse (`mongo_admission_refused`).
+10. Neither the official server nor the sidecar is reachable → the MongoDB tools are unavailable; there is no fallback to a direct driver connection.
+11. The official server starts with telemetry enabled or disk logging → the health check fails and the tools are not registered.
 
 ### 177.8.3 PII and content handling
 
@@ -756,9 +871,10 @@ This proposal makes the pilot **HIPAA-ready**, not HIPAA-certified. It implement
 
 - **G2:** dataset create/ingest/synthesize/dedupe/stratify/review/version/export; schema validation; provenance; version manifest.
 - **G5:** `tenant_column`; compiled predicate on structured reads; raw SQL refusal; index check; role check; PostgreSQL/MySQL parity suite; cache/queue/export scoping.
-- **Tests:** 200 transcripts → 50 reviewed cases; version reproducibility; cross-tenant probe 0 rows; parity 100%; index check on a composite index.
+- **G9 (pilot-adjacent, only if PD-11 lands):** MongoDB read-only path. G9-A: official server unit/container with the hardened flags, a tenant view and read-only user, MCP App registration, and the negative matrix. G9-B only if the partner requires per-claim tenant injection: `MongoClientInterface`, `MongoScope`, admission classifier, four native tools.
+- **Tests:** 200 transcripts → 50 reviewed cases; version reproducibility; cross-tenant probe 0 rows; parity 100%; index check on a composite index. If G9 is in scope: no write tools; `$where` refused; `$out` denied; cross-tenant probe 0 documents; telemetry off.
 
-**Gate:** dataset version `pilot-1` frozen; MySQL tenant scope returns identical rows to PostgreSQL; cross-tenant probes fail closed.
+**Gate:** dataset version `pilot-1` frozen; MySQL tenant scope returns identical rows to PostgreSQL; cross-tenant probes fail closed. G9 is excluded from this gate unless PD-11 is accepted; when it is, the gate adds the MongoDB negative matrix above.
 
 #### Phase 4 — Pilot run and decision (Weeks 7–8)
 
@@ -777,7 +893,10 @@ This proposal makes the pilot **HIPAA-ready**, not HIPAA-certified. It implement
 | B. Eval data plane (G2–G4, G7) | 30–45 | Foundry is the largest; matrix/import/local are smaller. |
 | C. Data isolation (G5) | 6–10 | Grammar + index check + parity suite. |
 | D. Interop and audit (G6, G8) | 12–18 | Python client + LangGraph sample + audit chain. |
-| **Total** | **58–88 dev-days** | 8 weeks with 2–3 engineers in parallel; not a single-developer estimate. |
+| E. MongoDB read-only (G9, optional) | 1–2 (G9-A) / 4–6 (G9-B) | Official server + tenant view + registration, or native client + admission + tools. |
+| **Total** | **58–88 dev-days** | 8 weeks with 2–3 engineers in parallel; not a single-developer estimate. Excludes G9. |
+
+G9 is additive: G9-A adds 1–2 days and can run in parallel in Weeks 5–6; G9-B adds 4–6 days and should be scheduled only if the partner's tenancy model requires per-claim injection.
 
 ### 177.9.4 Definition of done
 
@@ -808,6 +927,7 @@ This proposal makes the pilot **HIPAA-ready**, not HIPAA-certified. It implement
 | **FR-10** | Provide a Python client. | The package performs `initialize`, `tools/list`, and `tools/call` against the pilot MCP endpoint; OAuth 2.1 PKCE + resource + refresh work; a LangGraph sample calls `db_select` and `run_assistant_eval`; no token is forwarded upstream. |
 | **FR-11** | Ship an external audit trail. | Every pilot decision is delivered to the external sink with HMAC; the chain verifies from the export; a tampered row is detected at the first invalid sequence; the local buffer stays bounded. |
 | **FR-12** | Give operators a safe surface. | `policy_explain`, `policy_simulate`, `eval_dataset_*`, `run_eval_matrix`, and `audit verify` are operator-only, non-destructive by default, and never expose secrets or raw PII. |
+| **FR-13** | Expose MongoDB read-only with a database-enforced tenant boundary. | With G9-A, the server registers no create/update/delete tools; `$where`/`$function`/`$accumulator` are refused; a query against a tenant view returns only that tenant's documents; a cross-tenant probe returns zero; an `explain` of the tenant read shows `IXSCAN`, not `COLLSCAN`; telemetry is disabled. With G9-B, the same outcomes hold and the audit records the field list plus a filter hash, never raw values. |
 
 ### 177.10.2 Security acceptance
 
@@ -821,6 +941,8 @@ This proposal makes the pilot **HIPAA-ready**, not HIPAA-certified. It implement
 - [ ] PII: no raw PHI in a dataset, audit payload, OTel payload, or log; the scrub test uses a known PHI corpus.
 - [ ] Secrets: no API key, refresh token, or HMAC key in a prompt, dataset, log, or test fixture.
 - [ ] Local eval: no paid endpoint; the base URL is loopback/private or allowlisted.
+- [ ] MongoDB: 0 write tools registered; 100% of `$where`/`$function`/`$accumulator` attempts refused; `$out`/`$merge` denied by the read-only role; cross-tenant probes 0 documents; telemetry and disk logging off.
+- [ ] MongoDB: the audit record contains the field list and a filter hash, and no raw filter value.
 
 ### 177.10.3 Performance acceptance
 
@@ -833,6 +955,7 @@ This proposal makes the pilot **HIPAA-ready**, not HIPAA-certified. It implement
 | Provider matrix | 3 providers × 20 cases < 15 min | Mock/live providers; excludes provider latency. |
 | Local eval | 50 cases < 30 min on pilot hardware | 7B–14B class, 1 generation/case. |
 | Audit sink | Non-blocking; p95 delivery < 5 s | Local sink timing; retry does not block the request. |
+| MongoDB read (tenant view) | p95 < 300 ms on a seeded collection | 1,000-document fixture; `--indexCheck` on; `secondaryPreferred` |
 
 ### 177.10.4 Pilot scorecard
 
@@ -884,6 +1007,14 @@ This proposal makes the pilot **HIPAA-ready**, not HIPAA-certified. It implement
 
 **Rejected for the pilot.** The partner needs data, not a design system. The pilot ships CLI/API plus a minimal review queue. A studio is a P1/P2 item once the pipeline is proven.
 
+### 177.11.9 Wrap MongoDB in `DatabaseEngineInterface`
+
+**Rejected.** The contract is a SQL session: `begin_statement()`, `session_statements()`, `explain_statement()`, and `StatementGrammar` emitting `:pN` bindings. MongoDB has no SQL transaction to begin, no `EXPLAIN ANALYZE`, and no bind-variable grammar. Every method would either return a lie or need a special case, and the tenant and read-only controls would still have to be built outside it. A sibling family with its own scope and admission model is smaller and more honest. The official MCP server is smaller still, which is why it is the default route.
+
+### 177.11.10 Use `ext-mongodb` directly in the WordPress process
+
+**Rejected for the pilot.** The extension is not bundled with PHP and is absent on the current host; requiring it would tighten the plugin's activation environment and put a long-lived database credential inside the web process. A sidecar (G9-B) or the official server (G9-A) keeps the credential out of PHP and survives a PHP upgrade.
+
 ---
 
 ## 177.12 Risks and mitigations
@@ -898,10 +1029,12 @@ This proposal makes the pilot **HIPAA-ready**, not HIPAA-certified. It implement
 | R6 | MySQL tenant predicate is bypassed by an edge query. | Medium | Critical | Compile at the grammar; refuse raw SQL; parity and adversarial probes; index check; least-privileged role; audit. |
 | R7 | Local model quality is too low for the pilot’s task. | Medium | Medium | Use local eval for regression and routing, not as the only production model; compare with hosted providers in the matrix. |
 | R8 | Audit volume or chain contention slows the request path. | Medium | Medium | Async sink; per-tenant lock; batch; bounded local buffer; backpressure; do not block reads on sink delivery. |
-| R9 | Scope creep into a Python runtime, MongoDB, or a full studio. | High | High | The non-goals are explicit; each is a separate proposal; the pilot gate rejects unplanned scope. |
+| R9 | Scope creep into a Python runtime, MongoDB writes, or a full studio. | High | High | The non-goals are explicit; each is a separate proposal; MongoDB is read-only and gated by PD-11; the pilot gate rejects unplanned scope. |
 | R10 | Pilot data access or legal review slips. | Medium | High | Start access requests in Week 0; use synthetic/fixture data until access lands; keep the retention rules explicit. |
 | R11 | The partner perceives the claim mapper as lock-in. | Medium | High | Keep the policy document portable JSON; MCP client is MIT; export datasets and audit bundles; no token passthrough. |
 | R12 | Judge calibration or eval results are misleading. | Medium | High | Deterministic checks first; judge calibration sample; report CI; counterfactual check; human audit. |
+| R13 | The official MongoDB MCP server changes flags or defaults between releases. | Medium | Medium | Pin the version in the unit/container; a startup health check asserts read-only, no-server-JS, and telemetry off; a contract test asserts write tools are absent. |
+| R14 | A tenant view is misconfigured and exposes another tenant's documents. | Low | Critical | View creation is a reviewed migration; a cross-tenant probe is part of the gate; the per-tenant user has `find` only on its view. |
 
 ---
 
@@ -919,6 +1052,7 @@ This proposal makes the pilot **HIPAA-ready**, not HIPAA-certified. It implement
 | Q8 | Who owns the approval flow for `require_approval`? | DB writes and gateway rules need a human path. | Existing WordPress approval screen for the pilot; gateway approval token later. |
 | Q9 | What are the go/no-go thresholds? | Without numbers, the pilot cannot end. | The §177.10 scorecard. |
 | Q10 | When does the pilot start? | The 8-week plan depends on access. | Start Week 0 after Q1–Q5 are answered. |
+| Q11 | Which MongoDB connection, database, collections, and tenant field/view? | The partner's primary store is MongoDB; without a read-only connection and a named collection the demo cannot include it. | Defer G9: run the SQL-only demo and label it as such. If answered, prefer the official MCP server + tenant view. |
 
 ---
 
@@ -948,6 +1082,12 @@ All web sources retrieved 2026-12-03 unless a different date is stated.
 20. **Proposal 094 — MCP gateway policy and governance.** `docs/project/proposals/094-mcp-gateway-policy-governance-proposal.md`
 21. **Proposal 167 — Database toolkit.** `docs/project/proposals/167-database-toolkit-scoped-access-proposal.md`
 22. **Proposal 176 — Classical ML engine.** `docs/project/proposals/176-classical-ml-engine-gap-analysis-proposal.md`
+23. **OWASP — NoSQL Security Cheat Sheet.** <https://cheatsheetseries.owasp.org/cheatsheets/NoSQL_Security_Cheat_Sheet.html>
+24. **MongoDB — Read Preference** (modes, staleness, transaction constraint). <https://www.mongodb.com/docs/manual/core/read-preference/>
+25. **MongoDB — Explain Results** (`executionStats`, `totalDocsExamined`, `COLLSCAN`/`IXSCAN`, plan-cache behaviour). <https://www.mongodb.com/docs/manual/reference/explain-results/>
+26. **MongoDB — MCP Server** (tool list, `--readOnly`, `--disableServerSideJs`, `--indexCheck`, `--timeoutMs`, `--maxDocumentsPerQuery`, telemetry and logger defaults, deployment constraints). <https://github.com/mongodb-js/mongodb-mcp-server>
+27. **MongoDB — MCP Server Security Best Practices** (read-only mode plus read-only DB user; delegated authorization; no pass-through; no impersonation). <https://www.mongodb.com/docs/mcp-server/local-mcp/security-best-practices/>
+28. **MongoDB — Views** (read-only; `find` on the view does not require `find` on the source collection; uses source indexes). <https://www.mongodb.com/docs/manual/core/views/>
 
 ---
 
