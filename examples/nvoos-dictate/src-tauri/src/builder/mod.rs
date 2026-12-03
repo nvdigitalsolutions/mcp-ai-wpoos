@@ -41,6 +41,92 @@ use model::{Session, SourceCapabilities, SourceRead};
 use providers::ProviderConfig;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+/// Which stage a run is in. Emitted with [`Progress`] so a caller can label a
+/// progress bar without knowing the analyzer's internals.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Phase {
+    Discover,
+    Probe,
+    Read,
+    Metrics,
+    Narrative,
+    Write,
+    Done,
+}
+
+impl Phase {
+    /// Stable lowercase name for IPC payloads.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Phase::Discover => "discover",
+            Phase::Probe => "probe",
+            Phase::Read => "read",
+            Phase::Metrics => "metrics",
+            Phase::Narrative => "narrative",
+            Phase::Write => "write",
+            Phase::Done => "done",
+        }
+    }
+}
+
+/// Coarse progress for a long run.
+///
+/// `done`/`total` describe the **current phase's** work and reset when the
+/// phase changes:
+///
+/// | Phase | `done` / `total` |
+/// |---|---|
+/// | `Discover`, `Metrics`, `Narrative`, `Write` | a single step, `0..1` |
+/// | `Probe`, `Read` | the source index, `0..n` (one event per source) |
+/// | `Done` | `1 / 1` |
+///
+/// `Probe` and `Read` **repeat once per source**; only `Discover`, `Metrics`,
+/// `Narrative`, `Write`, and `Done` are run-wide. Callers should render a
+/// determinate bar only when `phase` is `Probe`/`Read` and `total > 0`, and an
+/// indeterminate bar otherwise.
+#[derive(Debug, Clone, Copy)]
+pub struct Progress {
+    pub phase: Phase,
+    pub source: Option<Source>,
+    pub done: u64,
+    pub total: Option<u64>,
+}
+
+/// Progress and cooperative cancellation for a run.
+///
+/// Implementations must be cheap and non-blocking; the analyzer calls
+/// `progress` on its own thread and never awaits the result.
+pub trait RunControl: Send + Sync {
+    fn progress(&self, progress: Progress);
+
+    /// Shared cancellation flag. Adapters poll it between records, so a long
+    /// read can stop without producing a partial result. `None` disables
+    /// cancellation (the CLI path).
+    fn cancel_flag(&self) -> Option<Arc<AtomicBool>> {
+        None
+    }
+
+    fn cancelled(&self) -> bool {
+        self.cancel_flag()
+            .is_some_and(|flag| flag.load(Ordering::Relaxed))
+    }
+}
+
+/// The default control: discards progress and never cancels.
+pub struct NoopControl;
+
+impl RunControl for NoopControl {
+    fn progress(&self, _: Progress) {}
+}
+
+/// Default artifact directory, shared by the CLI and the panel so reports do
+/// not scatter across two trees.
+pub fn default_out_dir() -> PathBuf {
+    crate::builder_artifacts::default_out_dir()
+}
 
 /// True when the module is compiled (it is feature-gated).
 pub fn available() -> bool {
@@ -89,7 +175,7 @@ impl RunOptions {
         }
     }
 
-    fn read_options(&self) -> sources::ReadOptions {
+    fn read_options(&self, cancel: Option<Arc<AtomicBool>>) -> sources::ReadOptions {
         sources::ReadOptions {
             since: self.since,
             project: self.project.clone(),
@@ -98,6 +184,7 @@ impl RunOptions {
             max_quotes: 20,
             max_record_bytes: self.max_record_bytes,
             max_total_bytes: self.max_total_bytes,
+            cancel,
         }
     }
 }
@@ -195,6 +282,14 @@ fn resolve_path(adapter: &dyn sources::SourceAdapter, spec: &SourceSpec) -> Opti
 
 /// Read every selected source and compute deterministic metrics.
 pub fn analyze(opts: &RunOptions) -> Result<RunContext, BuilderError> {
+    analyze_controlled(opts, &NoopControl)
+}
+
+/// Same as [`analyze`], with progress and cooperative cancellation.
+pub fn analyze_controlled(
+    opts: &RunOptions,
+    control: &dyn RunControl,
+) -> Result<RunContext, BuilderError> {
     let generated_at = Utc::now();
     let mut source_reports: Vec<SourceReport> = Vec::new();
     let mut scope_inputs: Vec<(Source, Vec<Session>)> = Vec::new();
@@ -202,8 +297,26 @@ pub fn analyze(opts: &RunOptions) -> Result<RunContext, BuilderError> {
     let mut quotes: Vec<(Source, String)> = Vec::new();
     let mut first_error: Option<BuilderError> = None;
     let mut non_empty = 0usize;
+    let cancel = control.cancel_flag();
+    let total_sources = opts.sources.len() as u64;
 
-    for spec in &opts.sources {
+    control.progress(Progress {
+        phase: Phase::Discover,
+        source: None,
+        done: 0,
+        total: Some(1),
+    });
+
+    for (index, spec) in opts.sources.iter().enumerate() {
+        if control.cancelled() {
+            return Err(BuilderError::Cancelled);
+        }
+        control.progress(Progress {
+            phase: Phase::Probe,
+            source: Some(spec.kind),
+            done: index as u64,
+            total: Some(total_sources),
+        });
         let adapter = sources::adapter(spec.kind);
         let Some(path) = resolve_path(adapter.as_ref(), spec) else {
             source_reports.push(SourceReport {
@@ -270,9 +383,19 @@ pub fn analyze(opts: &RunOptions) -> Result<RunContext, BuilderError> {
             }
         };
 
-        let read: SourceRead = match adapter.read(&path, &opts.read_options()) {
+        control.progress(Progress {
+            phase: Phase::Read,
+            source: Some(spec.kind),
+            done: index as u64,
+            total: Some(total_sources),
+        });
+
+        let read: SourceRead = match adapter.read(&path, &opts.read_options(cancel.clone())) {
             Ok(read) => read,
             Err(error) => {
+                if let BuilderError::Cancelled = &error {
+                    return Err(error);
+                }
                 source_reports.push(SourceReport {
                     kind: spec.kind,
                     status: SourceStatus::Error(error.to_string()),
@@ -350,6 +473,12 @@ pub fn analyze(opts: &RunOptions) -> Result<RunContext, BuilderError> {
     }
 
     // Per-source scopes.
+    control.progress(Progress {
+        phase: Phase::Metrics,
+        source: None,
+        done: 0,
+        total: Some(1),
+    });
     let mut scopes: Vec<ScopeFacts> = Vec::new();
     for (kind, sessions) in &scope_inputs {
         scopes.push(metrics::compute_scope(Some(*kind), sessions));
@@ -395,13 +524,51 @@ fn range_of(inputs: &[(Source, Vec<Session>)]) -> (Option<DateTime<Utc>>, Option
 
 /// Analyze, optionally narrate, and write every artifact.
 pub async fn run(opts: &RunOptions) -> Result<RunContext, BuilderError> {
-    let mut ctx = analyze(opts)?;
+    run_controlled(opts, &NoopControl).await
+}
+
+/// Same as [`run`], with progress and cooperative cancellation.
+///
+/// Cancellation is checked before the narrative and, critically, **before**
+/// `write_artifacts`: a cancelled run leaves an empty or absent output
+/// directory rather than a partial report.
+pub async fn run_controlled(
+    opts: &RunOptions,
+    control: &dyn RunControl,
+) -> Result<RunContext, BuilderError> {
+    let mut ctx = analyze_controlled(opts, control)?;
+
+    if control.cancelled() {
+        return Err(BuilderError::Cancelled);
+    }
 
     if let Some(config) = &opts.narrative {
+        control.progress(Progress {
+            phase: Phase::Narrative,
+            source: None,
+            done: 0,
+            total: Some(1),
+        });
         ctx.narrative = Some(narrate(&ctx, config).await);
     }
 
+    if control.cancelled() {
+        return Err(BuilderError::Cancelled);
+    }
+
+    control.progress(Progress {
+        phase: Phase::Write,
+        source: None,
+        done: 0,
+        total: Some(1),
+    });
     write_artifacts(&ctx)?;
+    control.progress(Progress {
+        phase: Phase::Done,
+        source: None,
+        done: 1,
+        total: Some(1),
+    });
     Ok(ctx)
 }
 
@@ -478,22 +645,6 @@ fn write_file(dir: &Path, name: &str, contents: &str) -> Result<(), BuilderError
 
 /// Purge previously generated reports under `dir` (only known artifact names).
 pub fn purge(dir: &Path) -> Result<usize, BuilderError> {
-    const ARTIFACTS: &[&str] = &[
-        "report.md",
-        "profile.html",
-        "stats.json",
-        "run.json",
-        "narrative.md",
-        "stats.schema.json",
-    ];
-    let mut removed = 0usize;
-    for name in ARTIFACTS {
-        let path = dir.join(name);
-        if path.exists() {
-            std::fs::remove_file(&path)
-                .map_err(|e| BuilderError::Output(format!("remove {}: {e}", path.display())))?;
-            removed += 1;
-        }
-    }
-    Ok(removed)
+    crate::builder_artifacts::purge_known(dir)
+        .map_err(|error| BuilderError::Output(error.to_string()))
 }

@@ -140,6 +140,9 @@ pub struct AppState {
     /// Most recent paste outcome (diagnostics only).
     pub last_paste: Mutex<Option<LastPaste>>,
     pub recorder: Arc<MeetingRecorder>,
+    /// Builder-profile panel run state (Proposal 180). Always present; the
+    /// engine behind it runs only when the `builder` feature is compiled in.
+    pub builder: crate::builder_ipc::BuilderRuntime,
 }
 
 impl AppState {
@@ -167,6 +170,7 @@ impl AppState {
             )),
             last_paste: Mutex::new(None),
             recorder: Arc::new(MeetingRecorder::new(16000)),
+            builder: crate::builder_ipc::BuilderRuntime::default(),
         }
     }
 

@@ -33,6 +33,19 @@ pub struct ReadOptions {
     pub max_record_bytes: usize,
     /// Total decompressed bytes allowed for the whole run.
     pub max_total_bytes: u64,
+    /// Cooperative cancellation, shared with the caller. Adapters check this
+    /// between records so a long read can stop without producing a partial
+    /// result. `None` means "never cancelled" (the CLI path).
+    pub cancel: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+}
+
+impl ReadOptions {
+    /// True when the caller has asked the run to stop.
+    pub fn is_cancelled(&self) -> bool {
+        self.cancel
+            .as_ref()
+            .is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Relaxed))
+    }
 }
 
 impl Default for ReadOptions {
@@ -45,6 +58,7 @@ impl Default for ReadOptions {
             max_quotes: 20,
             max_record_bytes: 64 * 1024 * 1024,
             max_total_bytes: 4 * 1024 * 1024 * 1024,
+            cancel: None,
         }
     }
 }
@@ -78,6 +92,16 @@ pub trait SourceAdapter {
     fn discover(&self) -> Vec<PathBuf>;
 
     fn probe(&self, path: &Path) -> Result<SourceProbe, BuilderError>;
+
+    /// Cheap record count for the source list.
+    ///
+    /// The default is a full probe. Adapters override it when a probe is
+    /// expensive: the Zed store is ~1.3 GB and a shape probe there samples
+    /// and parses multiple large threads, which is far more work than the
+    /// panel needs to display a source row.
+    fn count(&self, path: &Path) -> Result<u64, BuilderError> {
+        Ok(self.probe(path)?.records)
+    }
 
     fn read(&self, path: &Path, opts: &ReadOptions) -> Result<SourceRead, BuilderError>;
 }

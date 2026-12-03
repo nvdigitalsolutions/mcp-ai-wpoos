@@ -8,13 +8,15 @@
 
 use nvoos_dictate_lib::builder::model::Source;
 use nvoos_dictate_lib::builder::{
-    analyze, contract, html, report, run, write_artifacts, BuilderError, RunOptions, SourceSpec,
-    SourceStatus,
+    analyze, contract, html, report, run, run_controlled, write_artifacts, BuilderError,
+    NoopControl, Phase, Progress, RunContext, RunControl, RunOptions, SourceSpec, SourceStatus,
 };
 use rusqlite::Connection;
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 const MARKER: &str = "PLANTED_PROMPT_MARKER_9f3c";
 
@@ -477,4 +479,144 @@ fn purge_removes_only_known_artifacts() {
     assert_eq!(removed, 5); // report, html, stats, run, schema
     assert!(!fixtures.out.join("report.md").exists());
     assert!(keep.exists(), "purge must not delete unknown files");
+}
+
+// ---------------------------------------------------------------------------
+// Control surface (Proposal 180, M1)
+// ---------------------------------------------------------------------------
+
+fn normalised_stats(ctx: &RunContext) -> Value {
+    let mut value: Value = serde_json::from_str(&report::render_stats_json(ctx).unwrap()).unwrap();
+    value["generated_at"] = Value::String("normalised".into());
+    value
+}
+
+#[derive(Default)]
+struct Recorder {
+    events: Mutex<Vec<Progress>>,
+    cancel: Arc<AtomicBool>,
+}
+
+impl RunControl for Recorder {
+    fn progress(&self, progress: Progress) {
+        self.events.lock().unwrap().push(progress);
+    }
+
+    fn cancel_flag(&self) -> Option<Arc<AtomicBool>> {
+        Some(self.cancel.clone())
+    }
+}
+
+#[tokio::test]
+async fn noop_control_produces_identical_stats() {
+    let fixtures = Fixtures::new();
+    let options = fixtures.options();
+
+    let plain = run(&options).await.unwrap();
+    let controlled = run_controlled(&options, &NoopControl).await.unwrap();
+
+    assert_eq!(normalised_stats(&plain), normalised_stats(&controlled));
+}
+
+#[tokio::test]
+async fn progress_is_ordered_and_ends_in_done() {
+    let fixtures = Fixtures::new();
+    let recorder = Recorder::default();
+
+    run_controlled(&fixtures.options(), &recorder)
+        .await
+        .unwrap();
+
+    let events = recorder.events.lock().unwrap().clone();
+    assert!(!events.is_empty(), "a run must report progress");
+
+    // `done`/`total` describe the current phase and must stay within it.
+    for event in &events {
+        if let Some(total) = event.total {
+            assert!(
+                event.done <= total,
+                "{:?}: done {} exceeds total {total}",
+                event.phase,
+                event.done
+            );
+        }
+    }
+
+    // Probe/Read repeat per source; everything run-wide comes after them.
+    let first_metrics = events
+        .iter()
+        .position(|e| e.phase == Phase::Metrics)
+        .expect("a run must reach Metrics");
+    for event in &events[first_metrics..] {
+        assert!(
+            matches!(
+                event.phase,
+                Phase::Metrics | Phase::Narrative | Phase::Write | Phase::Done
+            ),
+            "source-level phase after Metrics: {:?}",
+            event.phase
+        );
+    }
+
+    assert_eq!(events.first().unwrap().phase, Phase::Discover);
+    let last = events.last().unwrap();
+    assert_eq!(last.phase, Phase::Done);
+    assert_eq!(last.done, 1);
+    assert_eq!(last.total, Some(1));
+}
+
+#[tokio::test]
+async fn progress_is_coarse_not_per_record() {
+    let fixtures = Fixtures::new(); // 30 + 3 + 3 records
+    let recorder = Recorder::default();
+
+    run_controlled(&fixtures.options(), &recorder)
+        .await
+        .unwrap();
+
+    let count = recorder.events.lock().unwrap().len();
+    assert!(
+        count <= 16,
+        "three sources must not produce a per-record event stream (got {count})"
+    );
+}
+
+#[tokio::test]
+async fn a_cancelled_run_writes_nothing() {
+    let fixtures = Fixtures::new();
+    let recorder = Recorder::default();
+    recorder.cancel.store(true, Ordering::Relaxed);
+
+    let error = run_controlled(&fixtures.options(), &recorder)
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, BuilderError::Cancelled), "{error}");
+    assert!(
+        !fixtures.out.exists(),
+        "cancel must happen before write_artifacts"
+    );
+}
+
+#[test]
+fn adapters_honour_a_preset_cancel_flag() {
+    let fixtures = Fixtures::new();
+    let read_options = nvoos_dictate_lib::builder::sources::ReadOptions {
+        cancel: Some(Arc::new(AtomicBool::new(true))),
+        ..Default::default()
+    };
+
+    let adapter = nvoos_dictate_lib::builder::sources::adapter(Source::Zed);
+    let error = adapter.read(&fixtures.zed, &read_options).unwrap_err();
+
+    assert!(matches!(error, BuilderError::Cancelled), "{error}");
+}
+
+#[test]
+fn default_out_dir_is_absolute_and_named() {
+    let dir = nvoos_dictate_lib::builder::default_out_dir();
+    assert!(dir.is_absolute(), "{}", dir.display());
+    let text = dir.to_string_lossy().replace('\\', "/");
+    assert!(text.contains("nvoos-dictate"), "{text}");
+    assert!(text.contains("/builder/"), "{text}");
 }

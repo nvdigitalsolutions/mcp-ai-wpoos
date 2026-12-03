@@ -13,6 +13,12 @@ pub mod camera;
 // surface, and its dependency tree are unchanged.
 #[cfg(feature = "builder")]
 pub mod builder;
+// Builder Profile panel (Proposal 180): artifact names, output-directory rules,
+// and the IPC surface. Both are always compiled — only their bodies are gated
+// — so the capability surface and the `generate_handler!` list are identical
+// across builds (the same convention as `capture` and `document`).
+pub mod builder_artifacts;
+pub mod builder_ipc;
 // Capture Studio (Proposal 175): microphone + screen-frame recording for
 // authoring your own how-to content. The module is always compiled so the
 // AppState field and the IPC command list stay identical across builds; only
@@ -343,6 +349,13 @@ pub fn run() {
             ipc::get_permissions,
             ipc::request_permission,
             ipc::open_system_settings,
+            builder_ipc::builder_available,
+            builder_ipc::builder_sources,
+            builder_ipc::builder_run,
+            builder_ipc::builder_cancel,
+            builder_ipc::builder_load,
+            builder_ipc::builder_open,
+            builder_ipc::builder_purge,
         ]);
 
     builder

@@ -69,6 +69,20 @@ impl SourceAdapter for ZedAdapter {
         probe_impl(path)
     }
 
+    /// `COUNT(*)` only. A full probe of this store reads and parses several
+    /// large threads (seconds of I/O, and multiples of that in a debug build),
+    /// which the source list does not need.
+    fn count(&self, path: &Path) -> Result<u64, BuilderError> {
+        let conn = open_read_only(path)?;
+        require_columns(&conn)?;
+        let count: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM threads WHERE data_type = 'zstd'",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok(count.max(0) as u64)
+    }
+
     fn read(&self, path: &Path, opts: &ReadOptions) -> Result<SourceRead, BuilderError> {
         read_impl(path, opts)
     }
@@ -361,6 +375,9 @@ fn read_impl(path: &Path, opts: &ReadOptions) -> Result<SourceRead, BuilderError
     let project = opts.project.as_ref().map(|p| p.to_ascii_lowercase());
 
     while let Some(row) = rows.next()? {
+        if opts.is_cancelled() {
+            return Err(BuilderError::Cancelled);
+        }
         read.records_seen += 1;
         let id: String = row.get(0)?;
         let blob: Vec<u8> = row.get(1)?;
