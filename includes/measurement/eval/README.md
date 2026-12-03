@@ -24,6 +24,10 @@ Provides the complete evaluation framework — case definitions, suite collectio
 | `WP_MCP_AI_Eval_Run_Store` | `class-wp-mcp-ai-eval-run-store.php` | Runner, admin dashboard |
 | `WP_MCP_AI_Eval_Dataset_Schema` | `class-wp-mcp-ai-eval-dataset-schema.php` | Activation, measurement bootstrap, dataset repository (E2-3/E2-6) |
 | `WP_MCP_AI_Eval_Dataset_Repository` | `class-wp-mcp-ai-eval-dataset-repository.php` | Dataset/version/item/run persistence (E2-3/E2-6) |
+| `WP_MCP_AI_Eval_PII_Scrubber` | `class-wp-mcp-ai-eval-pii-scrubber.php` | Recursive scrub with category reporting and strict refusal |
+| `WP_MCP_AI_Eval_LangSmith_Client` | `class-wp-mcp-ai-eval-langsmith-client.php` | Read-only LangSmith dataset/example client |
+| `WP_MCP_AI_Eval_Item_Importer` | `class-wp-mcp-ai-eval-item-importer.php` | LangSmith and JSONL intake into stored eval items |
+| `WP_MCP_AI_CLI_Eval_Command` | `includes/cli/class-wp-mcp-ai-cli-eval-command.php` | `wp mcp-ai eval import-langsmith`, `import-jsonl`, `version` |
 | `WP_MCP_AI_Counterfactual_Runner` | `class-wp-mcp-ai-counterfactual-runner.php` | Eval runner (A/B variant testing) |
 | `WP_MCP_AI_Eval_Regression_Detector` | `class-wp-mcp-ai-eval-regression-detector.php` | Admin dashboard, CI hooks |
 
@@ -67,6 +71,31 @@ Rules:
 - No foreign keys: `dbDelta()` does not manage them. Referential integrity is a repository-layer responsibility.
 - `dbDelta()` cannot drop columns or indexes. Rolling a schema back therefore needs a manual migration; `drop_tables()` is for uninstall and test teardown only and must never run on deactivation.
 
+## LangSmith and JSONL intake
+
+The importer maps an external record to the item contract, scrubs every string,
+validates the item, and stores it content-addressed. Re-importing the same
+record is a duplicate, not a second item.
+
+- **Auth and host.** `X-Api-Key`; base URL `https://api.smith.langchain.com` (override for self-hosted or EU). Page size is capped at 100 by the API.
+- **Version pin.** `as_of` reads the dataset as it existed at a timestamp; the importer records it in `metadata.langsmith.as_of`.
+- **Mapping.** `inputs`/`outputs` become `input`/`expected_output`; `inputs`/`outputs` are also accepted in JSONL. An example without a non-empty expected output is reported, not stored.
+- **Provenance.** LangSmith items record `source=langsmith`, the example id, the source trace/run id, and the example creation time.
+- **PII.** Every string in input, expected output, metadata, and provenance is scrubbed with `WP_MCP_AI_Pii_Filter`. Card and SSN shapes refuse the item by default; `--strict` refuses any redaction. Refused items are never stored.
+- **Stable ids.** LangSmith ids derive from the example id; JSONL uses a supplied valid id or the payload hash.
+
+```bash
+# LangSmith (page size 100; key from LANGSMITH_API_KEY)
+wp mcp-ai eval import-langsmith --target=support-agent/golden --dataset=support-agent/golden \
+  --split=train --flow=booking --as-of=2026-12-01T00:00:00Z
+
+# JSONL
+wp mcp-ai eval import-jsonl --target=support-agent/golden --file=./golden.jsonl
+
+# Pin the imported items as an immutable version
+wp mcp-ai eval version --dataset=support-agent/golden --tag=2026-12-03.1
+```
+
 ## Conventions
 
 - `WP_MCP_AI_Eval_Case` is an immutable value object: slug, label, input, expected, verifier_slug, verifier_args, metadata, target_confidence.
@@ -74,6 +103,8 @@ Rules:
 - Verifier independence is enforced: the suite's `generator_context` is used by the runner to reject judges that share provenance with the generator.
 - All registries follow the singleton + `boot()` + `register()` pattern consistent with the measurement layer.
 - `WP_MCP_AI_Eval_Regression_Detector` compares current run scores against historical baselines from the run store.
+- Imported items are validated through `EvalItemValidator`; an item that fails the contract is reported, never partially stored.
+- The importer returns a report (`imported`, `duplicates`, `refused`, `errors`, `redactions`, `categories`, `item_hashes`); callers version the dataset from those hashes.
 
 ## Tests
 
