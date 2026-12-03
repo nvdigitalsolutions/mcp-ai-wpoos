@@ -80,7 +80,7 @@ a redacted sample is the evidence.
 
 | Field | Detail |
 |---|---|
-| **Artefacts** | Named approvers and hours; ticket schema including `args_hash` and expiry; replay test output; dual-control test output; approve/deny audit entries; SQL-preview screenshot |
+| **Artefacts** | Named approvers and hours; ticket schema including `compiled_statement_hash` and expiry; replay test output; dual-control test output; approve/deny audit entries; SQL-preview screenshot with the affected-row estimate |
 | **Source** | Product; partner operations |
 | **Acceptance** | A ticket cannot be replayed or retargeted; destructive operations need two approvers; timeout denies; every decision is audited |
 | **Owner** | Product lead + partner operations lead |

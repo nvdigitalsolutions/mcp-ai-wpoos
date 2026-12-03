@@ -62,10 +62,12 @@ Each recommendation below cites at least one of these. Dates are the publication
 | [AWS SaaS Lens](https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html) / tenant isolation strategies | Pool / bridge / silo trade-offs; isolation chosen per data class. | PD-3 |
 | [NIST AI RMF 1.0](https://www.nist.gov/itl/ai-risk-management-framework) + [NIST AI 600-1 Generative AI Profile](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf) (2024-07-26) | Govern / Map / Measure / Manage; documented policies and human oversight for high-impact actions. | PD-1, PD-8, PD-9 |
 | [OWASP Top 10 for LLM Applications 2025 — LLM06 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) | Least privilege, human-in-the-loop approval for high-impact actions, strong agent identity. | PD-8 |
+| [NIST SP 800-53 Rev. 5 — AC-3(2) Dual Authorization](https://csf.tools/reference/nist-sp-800-53/r5/ac/ac-3/ac-3-2/) | Requires two authorised individuals to approve an organisation-defined privileged action; the named basis for dual control and separation of duties. | PD-8 |
 | [LangSmith RBAC](https://docs.langchain.com/langsmith/rbac) (retrieved 2026-12-03) | `Workspace Viewer` is read-only; service keys can be workspace-scoped; `runs:read-inputs` / `runs:read-outputs` are separable read permissions. | PD-4 |
 | [LangSmith: Manage datasets](https://docs.langchain.com/langsmith/manage-datasets) | Datasets version automatically on every change; versions can be tagged; evaluation can pin `as_of`. | PD-4, PD-9 |
 | [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) (README, retrieved 2026-12-03) | Pin model `revision`; log samples; integrity checks; vLLM can differ from HF; GGUF scores match "within quantization noise". | PD-5, PD-9 |
 | [Miller 2024, *Adding Error Bars to Evals*](https://arxiv.org/abs/2411.00640) | Paired standard errors where practicable; power analysis to size experiments; report intervals, not point estimates. | PD-9 |
+| [PREP-Eval — Pre-registration and REporting Protocol for AI Evaluations](https://prep-eval.github.io/prep-eval/mi_paper.pdf) | Define the claim, dataset, metrics and decision rule before the run; report deviations rather than revising the plan silently. Prevents post-hoc threshold tuning. | PD-9 |
 | [HIPAA 45 CFR §164.316(b)(2)(i)](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C/section-164.316) | Six-year retention for Security Rule **documentation** (policies, procedures, records). §164.312(b) requires audit controls but sets no log-retention period. | PD-6 |
 | [EU AI Act, Article 19](https://artificialintelligenceact.eu/article/19/) | Automatically generated logs kept **at least six months** for high-risk systems. | PD-6 |
 | [Regulation (EU) 2026/1744 (Digital Omnibus on AI)](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/) (in force 2026-07-27) | Defers the high-risk obligations to 2027-12-02 (Annex III) and 2028-08-02 (Annex I), so Article 19's six-month floor is a design target, not a live pilot obligation. | PD-6 |
@@ -209,6 +211,8 @@ Four rules make the claim map safe:
 
 MySQL and MariaDB have no native row-level security, so the predicate, the constrained role, and the negative tests are the boundary. PostgreSQL uses native RLS as defence in depth; the two engines must return identical results on the same fixture (parity check).
 
+Isolation is chosen **per data class, not per client.** Pool is the default for reporting and operational tables. A table class moves to silo only when one of three things is true: (i) a contract requires physical separation, (ii) the DBA will not grant a shared-schema role for that class, or (iii) the table holds regulated identifiers whose blast radius you are not willing to accept. This is AWS's SaaS Lens position — isolation is decided service by service and by tenant tier — and it lets one table be isolated without re-architecting the tenant.
+
 **Why (standards).** OWASP's cheat sheet conditions shared-table tenancy on "enforceable tenant ownership, policy coverage for classified tenant-owned tables, constrained request roles, and negative-path tests"; it treats a composite key (`tenant_id` + `resource_id`) as **one option, not a universal requirement**, and makes the governing control *"enforce authorization at a boundary traversed by every tenant-owned access path"*. That is why the executor is the first non-negotiable here and the index is a performance consequence, not the security claim. OWASP also requires 404 rather than 403 so cross-tenant existence is not disclosed. AWS's SaaS guidance frames pool/bridge/silo as a per-data-class choice. The parent proposal's D7 and Proposal 007 already chose this model; this decision supplies the missing concrete column and test.
 
 **Options.**
@@ -216,8 +220,8 @@ MySQL and MariaDB have no native row-level security, so the predicate, the const
 | Option | Verdict | Reason |
 |---|---|---|
 | A. Shared schema + row-level predicate | **Recommended** | Lowest ops cost; enforceable with tests; matches 007 |
-| B. Schema per tenant | Deferred | Stronger boundary; migration and connection-pool complexity; trigger: contract requires physical separation |
-| C. Database per tenant | Deferred | Strongest; per-tenant cost and ops; trigger: regulated client or a small tenant count |
+| B. Schema per tenant | Deferred | Stronger boundary; migration and connection-pool complexity. Trigger: a table class needs physical separation, or the DBA will not grant a shared-schema role |
+| C. Database per tenant | Deferred | Strongest; per-tenant cost and ops. Trigger: a table class holds regulated identifiers whose blast radius is unacceptable, or the tenant count is small |
 | D. PostgreSQL RLS only | Rejected for pilot | Client database is MySQL/MariaDB; RLS cannot be the boundary |
 
 **Evidence to close.** (1) The DDL for the tenant column and indexes. (2) A schema classification whose row count equals the table count. (3) Negative-test output from the request role. (4) `EXPLAIN` showing the composite index is used for the representative query. (5) The PG/MySQL parity run on one fixture.
@@ -278,11 +282,13 @@ Why the snapshot matters: LangSmith versions a dataset automatically on *every* 
 | Execution | Batch size, parallelism, repeats (k) |
 | Dataset | Version tag and SHA-256 of the item file |
 
+`runtime.version` and `execution.batch_size` are **mandatory, not optional.** Reproducibility is scoped to the same hardware *and* the same backend build; a configuration that reproduces on one vLLM release is not guaranteed to reproduce on the next. If the backend offers deterministic or batch-invariant kernels, enable them and record the flag alongside the version.
+
 Then run a **50-item smoke set three times**. If the pass rate varies by more than 2 percentage points across repeats, the configuration is effectively nondeterministic: either fix it (seed, temperature, batch size) or report confidence intervals and stop treating single-run differences as real. Prefer **vLLM** when a GPU is available (throughput, continuous batching); **Ollama/llama.cpp** is acceptable for single-stream or CPU-only runs. Record which backend produced each result — the harness documents that vLLM can differ from Hugging Face and that GGUF scores agree only "within quantization noise".
 
 The local mode makes **zero paid calls**. Hosted APIs belong to the provider matrix (G3), not to G7.
 
-**Why (standards).** The lm-evaluation-harness README pins model `revision`, logs samples, offers `--check_integrity`, and explicitly warns that vLLM occasionally differs from the HF reference and that quantized GGUF evaluation matches within quantization noise. Those are not footnotes — they are the reason a manifest is required. Parent decision D6 already commits to pinned tags, decoding, and hardware; this decision supplies the fields.
+**Why (standards).** The lm-evaluation-harness README pins model `revision`, logs samples, offers `--check_integrity`, and explicitly warns that vLLM occasionally differs from the HF reference and that quantized GGUF evaluation matches within quantization noise. vLLM's own documentation scopes reproducibility to the same hardware and the same vLLM version, and its batch-invariance behaviour needs explicit controls — which is why the backend version and the batch size are manifest fields rather than footnotes, and why temperature 0 with a fixed seed is necessary but not sufficient. Those are the reason a manifest is required. Parent decision D6 already commits to pinned tags, decoding, and hardware; this decision supplies the fields.
 
 **Options.**
 
@@ -354,6 +360,7 @@ Residency follows the client: store in their cloud account and region, publish t
 - **Adjudicate with a reason.** Disagreements go to a third expert (or the domain lead), and the rationale is recorded on the item.
 - **Lock the holdout.** 20% stratified holdout, sealed at dataset v1.0, never used for prompt iteration.
 - **Commit capacity.** Named hours per week, not an assumption. Labeling is the throughput bottleneck in every eval programme.
+- **Model-assisted labels are allowed, with two conditions.** If the volume justifies it, a model may draft labels — but (i) κ/α is computed on the **human**-labelled sample only, so model labels never inflate the agreement statistic, and (ii) the labelling model must not be the model under test, or the eval measures self-agreement rather than quality.
 
 Beware κ's known weakness under class imbalance (a 90/10 split can produce a high κ from near-random labels); report the class distribution alongside κ, and prefer α when the design is unbalanced or multi-rater.
 
@@ -386,7 +393,7 @@ Beware κ's known weakness under class imbalance (a 90/10 split can produce a hi
 
 **Recommendation.** Make the **WordPress approval screen the single system of record** for the pilot. Do not build a second approval path in the gateway; defer gateway approval tokens until the pilot proves the pattern. The mechanics:
 
-- **Single-use tickets.** An approval is bound to `(tool, args_hash, subject, tenant, expiry)`. Expiry defaults to 15 minutes. A ticket cannot be replayed, reused for different arguments, or moved across tenants.
+- **Single-use tickets.** An approval is bound to `(tool, compiled_statement_hash, subject, tenant, expiry)`. Hash the **compiled** statement — the SQL text plus its bindings plus the affected-row estimate — not the caller's logical arguments; the compiler is what executes, and it is where a value can be resolved differently from what a human would read off the request. Expiry defaults to 15 minutes. A ticket cannot be replayed, reused for different arguments, or moved across tenants.
 - **Show the consequence.** The approval UI must display what will run — SQL preview, estimated affected rows, target connection — not just the tool name. Approving "a tool" is not informed consent; approving "UPDATE orders SET status=… WHERE tenant_id=… (est. 412 rows)" is.
 - **Separation of duties.** The approver must be a different principal from the requester for destructive operations (drop, truncate, unbounded update). For ordinary writes, self-approval is acceptable if the risk tier says so.
 - **Dual control for destructive ops.** Two approvers, one of whom is a partner operator. The gate is risk-tiered; do not require dual control for every call or approval becomes rubber-stamping.
@@ -395,7 +402,7 @@ Beware κ's known weakness under class imbalance (a 90/10 split can produce a hi
 
 The core `ToolGuardInterface` remains deny-only; the pre-execute listener may return `PreToolDecision::ask`, and the guard denies `require_approval` unless a valid ticket is present. This is the behaviour the parent proposal specifies in §177.5.1.
 
-**Why (standards).** OWASP's LLM06:2025 (Excessive Agency) recommends least-privilege tool permissions, strong agent identity, and **human-in-the-loop approval for high-impact actions**. NIST AI 600-1's human-oversight guidance expects oversight to be meaningful — an approver who cannot see the consequence is a rubber stamp, not a control. OWASP's multi-tenant guidance also requires append-only, tamper-evident audit for tenant-scoped actions, which the ticket design feeds directly.
+**Why (standards).** OWASP's LLM06:2025 (Excessive Agency) recommends least-privilege tool permissions, strong agent identity, and **human-in-the-loop approval for high-impact actions**. NIST SP 800-53 **AC-3(2) Dual Authorization** is the named control for requiring two authorised individuals before a privileged action executes — that is what dual control on destructive operations implements, and it is the reason the approver must be a different principal from the requester. NIST AI 600-1's human-oversight guidance expects oversight to be meaningful — an approver who cannot see the consequence is a rubber stamp, not a control. OWASP's multi-tenant guidance also requires append-only, tamper-evident audit for tenant-scoped actions, which the ticket design feeds directly.
 
 **Options.**
 
@@ -406,7 +413,7 @@ The core `ToolGuardInterface` remains deny-only; the pre-execute listener may re
 | C. Email or chat approval | Rejected | Not bound to arguments; weak audit; easy to spoof |
 | D. Auto-approve low risk, deny high risk | Fallback | Acceptable if no approver capacity; record the limitation |
 
-**Evidence to close.** (1) The named approver(s) and their hours. (2) The ticket schema, including `args_hash` and expiry. (3) A replay test (same ticket twice fails). (4) A dual-control test on a destructive operation. (5) Audit entries for approve and deny. (6) A screenshot of the SQL preview.
+**Evidence to close.** (1) The named approver(s) and their hours. (2) The ticket schema, including `compiled_statement_hash` and expiry. (3) A replay test (same ticket twice fails). (4) A dual-control test on a destructive operation. (5) Audit entries for approve and deny. (6) A screenshot of the SQL preview with the affected-row estimate.
 
 **Risk if wrong.** Approval fatigue is the failure mode: if every call needs a human, humans stop reading. Risk-tier the gate so the approval budget is spent where it matters.
 
@@ -435,13 +442,15 @@ The core `ToolGuardInterface` remains deny-only; the pre-execute listener may re
 
 **Statistics that make the number trustworthy.** Report the pass rate with a confidence interval, not as a point estimate. Compare against the baseline **paired on the same items** — Miller (2024) recommends paired standard errors "wherever practicable" — and size the holdout with a power calculation before collecting labels. A working default: holdout ≥ 150 items, ≥ 30 per stratum, 20% sealed. Pin the dataset version tag and hash in the scorecard; a moving dataset invalidates the comparison.
 
+**Anchor the pre-registration.** A signed PDF with a date is a promise; a commit is a record. Commit the signed scorecard with the dataset and manifest hashes, and record the commit id on the scorecard itself — that is the timestamp. Any analysis choice made after seeing results is entered in the deviations log, with its reason. This does not make the design infallible; it makes revision visible, which is the whole point.
+
 **Decision rule.** Exactly one of three outcomes at the Week-8 review:
 
 - **Go** — all guardrails pass and the primary threshold is met. Proceed to scoped production.
 - **Extend** — guardrails pass, primary is within the CI but below threshold. One 4-week extension with a written hypothesis; no scope creep.
 - **No-go** — any guardrail fails, or the primary misses after extension. Write the reason and stop.
 
-**Why (standards).** Miller (2024) shows how to attach error bars, compare paired runs, and plan an experiment's size; Anthropic's companion guidance recommends reporting pairwise differences rather than comparing independent point estimates. LangSmith's dataset versioning (`as_of` + tags) is the mechanism that keeps the comparison honest. NIST AI RMF's **Measure** function requires metrics defined in advance, and MIT NANDA's finding is that pilots without a measurable outcome cannot demonstrate value even when the technology works.
+**Why (standards).** Miller (2024) shows how to attach error bars, compare paired runs, and plan an experiment's size; Anthropic's companion guidance recommends reporting pairwise differences rather than comparing independent point estimates. PREP-Eval — the pre-registration and reporting protocol for AI evaluations — exists for the same reason clinical trials pre-register: it defines the claim and the decision rule *ex ante* and prevents post-hoc threshold tuning from inflating the apparent result. LangSmith's dataset versioning (`as_of` + tags) is the mechanism that keeps the comparison honest. NIST AI RMF's **Measure** function requires metrics defined in advance, and MIT NANDA's finding is that pilots without a measurable outcome cannot demonstrate value even when the technology works.
 
 **Options.**
 
