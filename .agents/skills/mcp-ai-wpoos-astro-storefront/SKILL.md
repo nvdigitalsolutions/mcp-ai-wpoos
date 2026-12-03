@@ -293,7 +293,13 @@ npm run lhci:ci                                        # CHROME_PATH → Playwri
   (`NVOOS_MCP_HOSTS` **must** include the public hostname — default is
   localhost-only), audit line per write call. `screenshot` is opt-in
   (`NVOOS_MCP_SCREENSHOT=1`) and path-only input (SSRF-safe by construction,
-  per MCP Security Best Practices). `design_analyze` target URLs go through
+  per MCP Security Best Practices). **Remote rendering (Proposal 178):** set
+  `NVOOS_RENDER_CDP_ENDPOINT` to use a Kitesurf engine instead of a local
+  browser; `NVOOS_RENDER_CDP_CLIENT_ID`/`_SECRET` add the Cloudflare Access
+  service-token headers. The production client is `playwright-core` (no
+  browser install); the Docker tier is **trusted targets only**, the
+  Access-protected Cloudflare tier is the public-target tier. Unset the
+  endpoint to keep `chromium.launch()`. `design_analyze` target URLs go through
   the `src/lib/design-import/fetcher.ts` SSRF guard (scheme allowlist, no
   credential URLs, DNS-resolved private/reserved rejection per redirect hop,
   caps + timeouts); private hosts (e.g. a local dev site) require

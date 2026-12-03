@@ -71,11 +71,73 @@ wordpress:
 | Email | `/api/email/send`, `/api/email/compile-mjml` |
 | Code | `/api/code/format`, `/api/code/check-syntax` |
 | Data | `/api/data/translate`, `/api/data/language-detect`, `/api/data/qrcode`, `/api/data/render-math`, `/api/data/generate-ics`, `/api/data/render-chart`, `/api/data/analyze-geospatial` |
-| Browser | `/api/browser/screenshot`, `/api/browser/pdf` |
+| Browser | `/api/browser/screenshot`, `/api/browser/pdf`, `/api/browser` (legacy action dispatcher), `/api/browser/health` |
 | Crawl | `/api/crawl/markdown`, `/api/crawl/markdown-batch`, `/api/crawl/links` |
 | Crawl4AI facade | `/api/crawl4ai/crawl`, `/api/crawl4ai/task/:task_id` |
 | Ingest | `/api/ingest/parse` |
-| Health | `GET /api/health` |
+| Health | `GET /api/health`, `GET /api/browser/health` |
+
+### Render backend (Proposal 178)
+
+The browser routes have one contract and two interchangeable engines. The Pro
+tools (`web_browser`, `capture_webpage_screenshot`) keep posting the legacy
+action payload to `/api/browser`; the dispatcher translates it to the canonical
+`/api/browser/screenshot` and `/api/browser/pdf` handlers. No PHP change is
+required.
+
+| Tier | Backend | Target trust | Isolation |
+|---|---|---|---|
+| Default | `chromium` | Untrusted public URLs | Chromium sandbox + request interception + download denial |
+| Trusted | `kitesurf` (Docker) | Own storefront, fixtures, CI | `workerd` — **not a hardened sandbox**; trusted targets only |
+| Public | `kitesurf` (Cloudflare) | Public untrusted URLs | One Dynamic Worker per page + Cloudflare Access |
+
+Environment:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RENDER_BACKEND` | `chromium` | `chromium`, `kitesurf`, `auto` (`auto` = Kitesurf unless the breaker is open) |
+| `KITESURF_CDP_ENDPOINT` | unset | `ws://…/devtools/browser` or `wss://…` |
+| `KITESURF_CDP_CLIENT_ID` / `_SECRET` | unset | Cloudflare Access service-token headers (both required) |
+| `KITESURF_CONNECT_TIMEOUT_MS` | `15000` | CDP connect budget |
+| `KITESURF_SETTLE_TIMEOUT_MS` | `30000` | Settle wall clock |
+| `KITESURF_SETTLE_QUIET_MS` | `500` | Quiet window after the last pending/seq change (timers are invisible to the engine signals) |
+| `KITESURF_HARDEN_PAGE` | unset | `1` adds request interception on Kitesurf (probe C14 first) |
+| `RENDER_ASSET_HOSTS` | unset | Comma-separated extra hosts allowed by the engine egress filter |
+| `RENDER_FALLBACK` | `none` | `chromium` allows a fallback on connection failure |
+| `RENDER_BREAKER_THRESHOLD` / `_COOLDOWN_MS` | `3` / `60000` | Circuit breaker |
+
+Behaviour on the Kitesurf path:
+
+- `Kitesurf.setOutboundFilters` is applied before navigation and **fails
+  closed**. The allowlist is the target host plus `RENDER_ASSET_HOSTS`; HTML
+  renders with no configured hosts are rejected.
+- `networkidle0` is replaced by `Kitesurf.hasPendingCriticalResources` +
+  `Kitesurf.getPageState` mutation stability plus a 500 ms quiet window, with
+  an honest timeout report.
+- PDF uses the raw `Page.printToPDF` contract (`data`, not Puppeteer's stream
+  handle); `src/utils/render-pdf.js` owns that difference without changing the
+  Chromium path.
+- `browser.close()` disconnects the CDP session; the engine stays running.
+- Responses add `renderer`, `renderer_version`, `settle`, `timings` and
+  `harden`; existing keys are unchanged.
+
+Probe and benchmark (from this directory):
+
+```bash
+KITESURF_CDP_ENDPOINT=ws://127.0.0.1:8787/devtools/browser \
+  node scripts/probe-kitesurf.mjs --mode=fixtures
+KITESURF_CDP_ENDPOINT=ws://127.0.0.1:8787/devtools/browser \
+  node scripts/probe-kitesurf.mjs --mode=security
+KITESURF_BENCH_SERVE_FIXTURES=1 \
+KITESURF_CDP_ENDPOINT=ws://127.0.0.1:8787/devtools/browser \
+  node scripts/bench-kitesurf.mjs
+KITESURF_TEST_ENDPOINT=ws://127.0.0.1:8787/devtools/browser \
+  node --test test/integration/kitesurf.test.js
+```
+
+The Docker profile and trust warning live in `docker/kitesurf/README.md`; the
+Cloudflare deployment runbook is
+`docs/operations/deployment/kitesurf-renderer-setup.md`.
 
 ### Ingest parsing (v3.5.0+, Proposal 079)
 

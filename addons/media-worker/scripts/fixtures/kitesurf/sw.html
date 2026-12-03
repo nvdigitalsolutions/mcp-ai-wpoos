@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Kitesurf probe — service worker</title>
+	</head>
+	<body>
+		<h1 id="title">Service worker fixture</h1>
+		<p id="result">pending</p>
+		<script>
+			if ('serviceWorker' in navigator) {
+				navigator.serviceWorker
+					.register('/sw.js')
+					.then(function () {
+						document.getElementById('result').textContent = 'registered';
+					})
+					.catch(function (error) {
+						document.getElementById('result').textContent = 'failed: ' + error.message;
+					});
+			} else {
+				document.getElementById('result').textContent = 'unsupported';
+			}
+		</script>
+	</body>
+</html>
