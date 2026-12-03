@@ -93,7 +93,12 @@ final class TripadvisorLinkProvider implements PlaceProviderInterface
     {
         $value = trim($value);
         $id    = $this->parseLocationId($value);
-        $url   = $this->absolute($value);
+
+        // A bare numeric id is an identifier, not a host: running it through
+        // `absolute()` would persist `https://1234567` as the listing URL.
+        // Booking and Uber Eats already return early for a bare id; this is
+        // the Tripadvisor half of that rule.
+        $url = ctype_digit($value) ? '' : $this->absolute($value);
 
         if ('' === $id && '' === $url) {
             throw new \InvalidArgumentException('Provide a Tripadvisor URL or location id.');
