@@ -19,17 +19,18 @@
     "express": "4.22.3",
     "mcp-wordpress": "3.3.36"
   },
-  	"overrides": {
-  		"glob@^10": "14.0.6",
-		"minimatch@^10": ">=11.0.8 <12",
-  		"hono": ">=4.13.16 <5",
-  	        "ip-address": ">=10.7.4",
-  		"qs": ">=6.16.1 <7",
-  		"body-parser@^1": ">=1.20.9 <2",
-  		"body-parser@^2": ">=2.4.0 <3",
-  		"@hono/node-server": ">=2.1.6 <3",
-  		"fast-uri@^3": ">=3.1.9 <4",
-  		"zod@^4": ">=4.6.6 <5"
-  	},
+  "overrides": {
+    "glob@^10": "14.0.6",
+    "minimatch@^10": ">=11.0.8 <12",
+    "hono": ">=4.13.16 <5",
+    "ip-address": ">=10.7.4",
+    "qs": ">=6.16.1 <7",
+    "body-parser@^1": ">=1.20.9 <2",
+    "body-parser@^2": ">=2.4.0 <3",
+    "@hono/node-server": ">=2.1.6 <3",
+    "fast-uri@^3": ">=3.1.9 <4",
+    "zod@^4": ">=4.6.6 <5",
+    "cross-spawn": ">=7.1.2 <8"
+  },
   "license": "GPL-3.0-or-later"
 }
