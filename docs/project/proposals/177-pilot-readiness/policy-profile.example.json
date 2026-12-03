@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "profile": "pilot-default",
+  "default": "deny",
+  "rules": [
+    {
+      "id": "deny-viewer-writes",
+      "priority": 10,
+      "effect": "deny",
+      "when": {
+        "subject.roles": { "any": ["viewer", "subscriber"] },
+        "resource.capability_flags": {
+          "any": ["write", "state-changing", "data-destruction", "irreversible", "financial-impact", "access-control-change"]
+        }
+      },
+      "reason": "Viewer cannot execute write or destructive tools."
+    },
+    {
+      "id": "allow-read-tools",
+      "priority": 20,
+      "effect": "allow",
+      "when": {
+        "subject.authenticated": true,
+        "resource.type": "tool",
+        "resource.capability_flags": { "none": ["write", "state-changing", "data-destruction", "irreversible", "financial-impact", "access-control-change"] }
+      }
+    },
+    {
+      "id": "allow-tenant-db-read",
+      "priority": 30,
+      "effect": "allow",
+      "when": {
+        "subject.authenticated": true,
+        "subject.scopes": { "contains": "db:read" },
+        "subject.tenant_id": { "exists": true },
+        "resource.type": "db",
+        "resource.tier": "read",
+        "resource.connection_id": { "in": ["client-reporting"] }
+      },
+      "obligations": { "tenant_filter": "subject.tenant_id" }
+    },
+    {
+      "id": "deny-raw-sql-tenant",
+      "priority": 40,
+      "effect": "deny",
+      "when": {
+        "resource.type": "db",
+        "resource.tier": "raw_sql",
+        "resource.tenant_scoped": true
+      },
+      "reason": "Raw SQL cannot be safely rewritten for a tenant scope."
+    },
+    {
+      "id": "approve-db-write",
+      "priority": 50,
+      "effect": "require_approval",
+      "when": {
+        "subject.roles": { "any": ["administrator", "editor"] },
+        "resource.type": "db",
+        "resource.tier": "apply_write"
+      },
+      "reason": "Database writes require an approval ticket."
+    },
+    {
+      "id": "allow-operator-datasets",
+      "priority": 60,
+      "effect": "allow",
+      "when": {
+        "subject.capabilities": { "contains": "manage_options" },
+        "resource.type": "dataset",
+        "action": { "in": ["ingest", "synthesize", "version", "export"] }
+      }
+    }
+  ]
+}

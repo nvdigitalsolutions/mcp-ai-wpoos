@@ -2,6 +2,7 @@
 
 **Parent:** [`177-pilot-readiness-gap-closure-proposal.md`](./177-pilot-readiness-gap-closure-proposal.md)
 **Companion:** [`177-pilot-readiness-decision-checklist.md`](./177-pilot-readiness-decision-checklist.md) · [`decisions/`](./decisions/README.md)
+**Readiness pack:** [`177-pilot-readiness/`](./177-pilot-readiness/README.md) — Week-0 evidence, tracker, scorecard, schemas
 **Status:** **Proposed** (2026-12-03; loop revision 2026-12-03). Plan-only; no production rollout is implied.
 **Delivery model:** three nested loops — slice, phase, pilot — executed one mergeable slice at a time behind a five-minute green settle.
 **Estimate:** 58–88 dev-days · 8 weeks · 2–3 engineers plus one domain expert.
