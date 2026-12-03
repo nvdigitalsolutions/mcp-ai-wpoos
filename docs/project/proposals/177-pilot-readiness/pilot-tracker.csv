@@ -17,10 +17,10 @@ E2-7,W2,Provider matrix runner,E2-6,3,done,,Two providers; pass rate cost latenc
 E2-8,W2,Local mode manifest and smoke repeats,"PD-5; E2-6",2,waiting-decision,,Manifest recorded; 3x50 smoke variance reported
 E2-9,W2,Regression view and counterfactual integration,E2-7,2,done,,Injected failure detected
 D3-1,W3,Tenant column and indexes,PD-3,2,waiting-decision,,DDL diff; EXPLAIN uses composite index
-D3-2,W3,Schema classification and CI check,D3-1,2,not-started,,Unclassified table fails
-D3-3,W3,Compiled predicate and raw-SQL refusal,D3-1,3,not-started,,Raw SQL refused; structured read gets predicate
+D3-2,W3,Schema classification and CI check,D3-1,2,done,,Unclassified table fails
+D3-3,W3,Compiled predicate and raw-SQL refusal,D3-1,3,done,,Raw SQL refused; structured read gets predicate
 D3-4,W3,Negative tests through request role,D3-3,2,not-started,,Cross-tenant read/write returns 404 or zero rows
-D3-5,W3,PostgreSQL/MySQL parity fixture,D3-3,2,not-started,,Identical results on same fixture
+D3-5,W3,PostgreSQL/MySQL parity fixture,D3-3,2,in-progress,,Identical results on same fixture
 D3-6,W3,Performance check,D3-1,1,not-started,,p95 within SLO on seeded volume
 A4-1,W4,Audit envelope and canonical serialiser,,2,done,,Golden JSON fixture; stable field order
 A4-2,W4,Hash chain and per-producer store,A4-1,3,done,,Tamper test fails at the right index

@@ -489,6 +489,8 @@ The current pipeline refuses a tenant-filtered scope on any engine except Postgr
 6. **Parity harness.** The same fixture runs on PostgreSQL and MySQL/MariaDB; the test asserts identical rows for the same tenant scope, zero rows for a cross-tenant probe, and correct behavior after connection reuse.
 7. **Defense in depth.** Cache keys include the tenant; queued work carries the producer's tenant; exports land in a tenant-scoped file path; audit records include the tenant and the predicate template (never the value).
 
+**Implemented (D3-2/D3-3/D3-5).** A scope may declare `tenant_column` as a shorthand; it is compiled as `<column> = <tenant>` on every relation in scope, unless an explicit row-filter rule on the same column already applies. MySQL and MariaDB now serve structured reads (`db_select`, `db_aggregate`, `db_search`, `db_profile_table`, `db_explain`, `db_export`) with that predicate; raw SQL (`db_query`) stays refused. The schema classification check (`bin/check-tenant-schema.php`) fails an unclassified relation, a missing tenant column, or an index that does not lead with the tenant column, and runs in the `Tenant Schema Classification` workflow. The live `EXPLAIN`-per-read check and the PostgreSQL/MySQL execution fixture remain tied to PD-3's real DDL; their compilation contract is covered by `TenantScopeTest`.
+
 ### 177.5.4 Python integration kit (G6)
 
 **Package:** `nvoos-mcp-client` (MIT; per Proposal 174 D-10, the extraction is MIT → MIT). It is a **client**, not an adapter.
