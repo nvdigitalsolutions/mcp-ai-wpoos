@@ -46,6 +46,33 @@ and the probe cannot see intent.
   it must not fail on the missing block. A site that SHOULD be a rebuild still
   needs `forge analyze <url> --design --write <profile>`.
 
+## Partner links
+
+In the forge, `places.providers` is the only partner surface — a place record
+carries URLs, never ids.
+
+| Provider | Keys | Link |
+|---|---|---|
+| Tripadvisor | `partnerId`, `trackingUrl` | Network tracking URL wins (destination in `u=`), else `m=<partnerId>`, else the plain listing URL. |
+| Booking.com | `affiliateId`, `label`, `currency`, `language` | `aid`, `label`, `selected_currency` and `lang` merge into the property URL; a bare id becomes a search URL. |
+| Uber Eats | `trackingUrl`, `affiliateId`, `affiliateParam` | Network tracking URL wins; a bare id is appended only when `affiliateParam` is named; otherwise the store link is plain. |
+
+Rules the builders enforce:
+
+- A tracking URL that is not an absolute `http(s)` URL is ignored (id-or-plain
+  fallback), so a typo cannot replace a working destination with a dead link.
+- `rel` and the disclosure describe what the link actually does. Booking is
+  monetised only with an `affiliateId`; Tripadvisor with a partner id or a
+  network tracking URL; Uber Eats only with a network tracking URL — a bare
+  id/param pair is analytics-only and stays editorial.
+- Monetised: `rel="sponsored nofollow noopener"` plus a visible disclosure.
+  Otherwise `rel="nofollow noopener"` and no disclosure (Tripadvisor's plain
+  attribution keeps `rel="noopener"`).
+- Tripadvisor links are grouped separately from Booking.com and Uber Eats
+  CTAs; a static build never embeds licensed Tripadvisor content.
+- Programme facts (what to apply for, market availability, commission scope)
+  belong in `sites/<name>/PARTNERS.md`, not in this reference.
+
 ## Directory Engine migration
 
 `scripts/migrate-places.mjs` turns a Directory Engine (`myjamaica` / `et_*`)

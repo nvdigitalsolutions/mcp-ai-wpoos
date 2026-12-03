@@ -173,13 +173,18 @@ class WP_MCP_AI_Place_Provider_Ubereats extends WP_MCP_AI_Place_Provider {
 			return array();
 		}
 
+		// A bare id/param pair is analytics-only: the network does not attribute
+		// it as a commissionable click, so only a network tracking URL is
+		// monetised. `is_configured()` still reports the pair as configured.
+		$monetised = self::is_absolute_http_url( self::tracking_url() );
+
 		return array(
 			self::link(
 				'ubereats',
 				__( 'Order on Uber Eats', 'mcp-ai-wpoos-pro' ),
 				$deep,
 				'ordering',
-				self::is_configured()
+				$monetised
 			),
 		);
 	}

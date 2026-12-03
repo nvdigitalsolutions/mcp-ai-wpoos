@@ -55,10 +55,10 @@ dispatch of the workflow may pass `force_unlock: true` for a mistaken lock.
 `jayainc` is locked: the frontend is hand-edited from here on and the
 `cms.jayainc.com` CMS connection is retired.
 
-`jamaicasbest` is locked until its migration import lands: the live
-Directory Engine site serves no `wp/v2/mcp_ai_place`, so an unlocked profile
-would fail every forge run. Its feed lives in `sites/jamaicasbest/`; unlock it
-after the import is verified (`sites/jamaicasbest/migration.md`).
+`jamaicasbest` was locked until its migration import landed. The 123-place feed
+is now imported and verified on the migrated WordPress, and the profile is
+unlocked. Its feed lives in `sites/jamaicasbest/`; see
+`sites/jamaicasbest/migration.md` for the import and partner go-live steps.
 
 ## Runtime tiers (Proposal 135)
 

@@ -81,7 +81,9 @@ final class UberEatsLinkProvider implements PlaceProviderInterface
             $url = LinkUrl::addQuery($url, array($this->config->ubereatsAffiliateParam => $tracked));
         }
 
-        $affiliate = '' !== $tracked || '' !== $trackingUrl;
+        // A bare id/param pair is analytics-only: the network does not attribute
+        // it as a commissionable click, so only a network deeplink is monetised.
+        $affiliate = '' !== $trackingUrl;
 
         return array(
             new PlaceLink(

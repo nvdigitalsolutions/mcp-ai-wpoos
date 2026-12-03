@@ -191,6 +191,36 @@ class WP_MCP_AI_Places_Provider_Parity_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Uber Eats id+param without a network link: both paths stay editorial.
+	 *
+	 * The id/param pair is analytics-only, so the link must not claim a
+	 * commission the network cannot attribute.
+	 */
+	public function test_ubereats_id_and_param_without_a_network_link_matches_the_static_provider() {
+		update_option(
+			WP_MCP_AI_Place_Provider::SETTINGS_OPTION,
+			array(
+				'ubereats_affiliate_id'    => 'aff-9',
+				'ubereats_affiliate_param' => 'utm_source',
+			)
+		);
+		WP_MCP_AI_Places_Runtime::reset();
+
+		$place = $this->save_place(
+			new PlaceSocials( ubereats: 'https://www.ubereats.com/store/parity/abc123def4567890' )
+		);
+
+		$static = WP_MCP_AI_Place_Provider_Ubereats::links( $place->id );
+		$core   = $this->delegator( 'WP_MCP_AI_Place_Provider_Ubereats' )->links( $place );
+
+		$this->assertStringContainsString( 'utm_source=aff-9', $static[0]['url'] );
+		$this->assertSame( $static[0]['url'], $core[0]->url );
+		$this->assertSame( 'nofollow noopener', $static[0]['rel'] );
+		$this->assertSame( $static[0]['rel'], $core[0]->rel );
+		$this->assertNull( $core[0]->disclosure );
+	}
+
+	/**
 	 * Tripadvisor network deeplink: both paths encode the destination in u.
 	 */
 	public function test_tripadvisor_tracking_url_matches_the_static_provider() {
