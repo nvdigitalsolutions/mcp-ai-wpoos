@@ -2335,16 +2335,16 @@
         },
         {
             "name": "laravel/framework",
-            "version": "v12.72.0",
+            "version": "v12.75.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/framework.git",
-                "reference": "b089d3020e508f49b3625726ab4a2c897f1b78d5"
+                "reference": "d47be8ad1a5204817400ac09b855f618057d38ce"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/framework/zipball/b089d3020e508f49b3625726ab4a2c897f1b78d5",
-                "reference": "b089d3020e508f49b3625726ab4a2c897f1b78d5",
+                "url": "https://api.github.com/repos/laravel/framework/zipball/d47be8ad1a5204817400ac09b855f618057d38ce",
+                "reference": "d47be8ad1a5204817400ac09b855f618057d38ce",
                 "shasum": ""
             },
             "require": {
@@ -2553,7 +2553,7 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-11-10T15:45:11+00:00"
+            "time": "2026-12-01T17:11:55+00:00"
         },
         {
             "name": "laravel/mcp",
@@ -4442,7 +4442,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../../lib/core",
-                "reference": "42fb023062348b5747ac14468cc8f919a37ea6a7"
+                "reference": "39a605d41aaa9adad0fe5796e12a921b3a281e68"
             },
             "require": {
                 "php": "^8.2"
@@ -4498,7 +4498,7 @@
                     "role": "Developer"
                 }
             ],
-            "description": "Framework-agnostic AI orchestration engine â€” agentic loop, tool registry, provider routing, SSE streaming.",
+            "description": "Framework-agnostic AI orchestration engine - agentic loop, tool registry, provider routing, SSE streaming.",
             "homepage": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos",
             "support": {
                 "issues": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos/issues",
@@ -4544,13 +4544,14 @@
             "dist": {
                 "type": "path",
                 "url": "../../../lib/laravel-adapter",
-                "reference": "7068a9c52a0fe685769080acad26e8a912297776"
+                "reference": "77c88f9d8103d5e285ce81aeed599e124d112f36"
             },
             "require": {
                 "ext-fileinfo": "*",
                 "illuminate/auth": "^12.41.1 || ^13.0",
                 "illuminate/cache": "^12.41.1 || ^13.0",
                 "illuminate/config": "^12.41.1 || ^13.0",
+                "illuminate/console": "^12.41.1 || ^13.0",
                 "illuminate/contracts": "^12.41.1 || ^13.0",
                 "illuminate/database": "^12.41.1 || ^13.0",
                 "illuminate/events": "^12.41.1 || ^13.0",
@@ -4595,7 +4596,7 @@
                 ]
             },
             "license": [
-                "MIT"
+                "proprietary"
             ],
             "description": "Laravel adapter implementations for the oOS Core AI orchestration engine.",
             "transport-options": {

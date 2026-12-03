@@ -68,12 +68,25 @@ class WP_MCP_AI_Place_Provider_Ubereats extends WP_MCP_AI_Place_Provider {
 	}
 
 	/**
+	 * Network-issued deeplink base (Impact-style).
+	 *
+	 * Uber Eats affiliate links are created in the network dashboard; the store
+	 * URL travels as the `u` parameter. This is the only reliable way to
+	 * attribute a click when the programme runs through a network.
+	 *
+	 * @return string
+	 */
+	public static function tracking_url() {
+		return self::clean_url( (string) self::setting( 'ubereats_tracking_url', '' ) );
+	}
+
+	/**
 	 * Whether a tracking id is configured.
 	 *
 	 * @return bool
 	 */
 	public static function is_configured() {
-		return '' !== self::affiliate_id();
+		return '' !== self::affiliate_id() || self::is_absolute_http_url( self::tracking_url() );
 	}
 
 	/**
@@ -132,6 +145,11 @@ class WP_MCP_AI_Place_Provider_Ubereats extends WP_MCP_AI_Place_Provider {
 			return '';
 		}
 
+		$tracking_url = self::tracking_url();
+		if ( self::is_absolute_http_url( $tracking_url ) ) {
+			return self::add_query_args( $tracking_url, array( 'u' => $url ) );
+		}
+
 		if ( self::affiliate_id() && self::affiliate_param() ) {
 			$url = self::add_query_args( $url, array( self::affiliate_param() => self::affiliate_id() ) );
 		}
@@ -155,13 +173,18 @@ class WP_MCP_AI_Place_Provider_Ubereats extends WP_MCP_AI_Place_Provider {
 			return array();
 		}
 
+		// A bare id/param pair is analytics-only: the network does not attribute
+		// it as a commissionable click, so only a network tracking URL is
+		// monetised. `is_configured()` still reports the pair as configured.
+		$monetised = self::is_absolute_http_url( self::tracking_url() );
+
 		return array(
 			self::link(
 				'ubereats',
 				__( 'Order on Uber Eats', 'mcp-ai-wpoos-pro' ),
 				$deep,
 				'ordering',
-				self::is_configured()
+				$monetised
 			),
 		);
 	}
@@ -207,23 +230,5 @@ class WP_MCP_AI_Place_Provider_Ubereats extends WP_MCP_AI_Place_Provider {
 
 		self::record_sync( $place_id, 'ubereats', 'ok' );
 		return $result;
-	}
-
-	/**
-	 * Merge a sync record into `_place_provider_sync`.
-	 *
-	 * @param int    $place_id Place id.
-	 * @param string $provider Provider id.
-	 * @param string $status   Status.
-	 * @return void
-	 */
-	protected static function record_sync( $place_id, $provider, $status ) {
-		$sync              = get_post_meta( $place_id, '_place_provider_sync', true );
-		$sync              = is_array( $sync ) ? $sync : array();
-		$sync[ $provider ] = array(
-			'status'   => $status,
-			'syncedAt' => gmdate( 'c' ),
-		);
-		update_post_meta( $place_id, '_place_provider_sync', $sync );
 	}
 }

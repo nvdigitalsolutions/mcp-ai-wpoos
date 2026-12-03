@@ -1,0 +1,39 @@
+{
+  "schema": "nvoos.eval.dataset.v1",
+  "id": "pilot-1",
+  "version": "1.0.0",
+  "tag": "pilot-1",
+  "created_at": "2026-12-03T00:00:00Z",
+  "hash": {
+    "algorithm": "sha256",
+    "value": "sha256:replace-me"
+  },
+  "item_count": 200,
+  "splits": {
+    "train": 120,
+    "dev": 40,
+    "holdout": 40
+  },
+  "holdout": {
+    "sealed": true,
+    "hash": "sha256:replace-me"
+  },
+  "rubric": {
+    "version": "1.0",
+    "uri": "replace-me"
+  },
+  "labelling": {
+    "labeler": "partner-domain-expert",
+    "double_label_fraction": 0.15,
+    "cohens_kappa": null,
+    "krippendorff_alpha": null
+  },
+  "provenance": {
+    "sources": ["langsmith"],
+    "export_hashes": ["sha256:replace-me"]
+  },
+  "retention": {
+    "class": "dataset",
+    "until": "2027-12-03"
+  }
+}

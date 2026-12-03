@@ -94,9 +94,11 @@ final class CancellationToken
             return true;
         }
 
-        if (null !== $this->deadline && \microtime(true) > $this->deadline) {
-            return true;
-        }
+        		// `>=` so a zero-second deadline is expired immediately, regardless
+        		// of the clock resolution between withDeadline() and this check.
+        		if (null !== $this->deadline && \microtime(true) >= $this->deadline) {
+        			return true;
+        		}
 
         if (null !== $this->probe) {
             try {
@@ -125,9 +127,9 @@ final class CancellationToken
             return $this->reason;
         }
 
-        if (null !== $this->deadline && \microtime(true) > $this->deadline) {
-            return self::REASON_DEADLINE;
-        }
+        		if (null !== $this->deadline && \microtime(true) >= $this->deadline) {
+        			return self::REASON_DEADLINE;
+        		}
 
         if (null !== $this->probe) {
             try {

@@ -177,6 +177,23 @@ class WP_MCP_AI_Place_Provider {
 	}
 
 	/**
+	 * Whether a value is an absolute http(s) URL.
+	 *
+	 * A tracking URL with no host would replace a working destination with a
+	 * dead link, so partner deeplinks are only used when this passes.
+	 *
+	 * @param string $url URL.
+	 * @return bool
+	 */
+	protected static function is_absolute_http_url( $url ) {
+		$url = trim( (string) $url );
+		// Pure syntax check: wp_http_validate_url() would resolve DNS, which is
+		// slow and fails offline. A tracking URL is public by definition.
+		return false !== filter_var( $url, FILTER_VALIDATE_URL )
+			&& in_array( strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ), array( 'http', 'https' ), true );
+	}
+
+	/**
 	 * Append query parameters to a URL without duplicating existing keys.
 	 *
 	 * @param string $url    URL.
@@ -316,5 +333,27 @@ class WP_MCP_AI_Place_Provider {
 	protected static function meta_string( $place_id, $meta_key ) {
 		$value = get_post_meta( absint( $place_id ), $meta_key, true );
 		return is_string( $value ) ? trim( $value ) : '';
+	}
+
+	/**
+	 * Merge a sync record into `_place_provider_sync`.
+	 *
+	 * The record is keyed by provider so a place synced with two partners keeps
+	 * both outcomes. `update_post_meta()` maintains the post's meta cache, so no
+	 * manual cache clear is needed (unlike a raw `$wpdb` write).
+	 *
+	 * @param int    $place_id Place id.
+	 * @param string $provider Provider id.
+	 * @param string $status   `ok` | `error` | `skipped`.
+	 * @return void
+	 */
+	public static function record_sync( $place_id, $provider, $status ) {
+		$sync              = get_post_meta( $place_id, '_place_provider_sync', true );
+		$sync              = is_array( $sync ) ? $sync : array();
+		$sync[ $provider ] = array(
+			'status'   => $status,
+			'syncedAt' => gmdate( 'c' ),
+		);
+		update_post_meta( $place_id, '_place_provider_sync', $sync );
 	}
 }

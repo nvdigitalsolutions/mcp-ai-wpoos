@@ -1,0 +1,241 @@
+{
+	"couples-sans-souci": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00 am",
+		"close": "10:00 pm"
+	},
+	"jewel-dunns-river-beach-resort-spa": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00 am",
+		"close": "10:00 pm"
+	},
+	"sandals-royal-plantation": {
+		"serve_day": "",
+		"open": "8:00 am",
+		"close": "10:00 pm"
+	},
+	"dolphin-cove": {
+		"serve_day": [
+			"1",
+			"2",
+			"3",
+			"4",
+			"5",
+			"6"
+		],
+		"open": "9:00 am",
+		"close": "5:00 pm"
+	},
+	"rainforest-adventures-park-at-mystic-mountain": {
+		"serve_day": [
+			"1",
+			"2",
+			"3",
+			"4",
+			"5",
+			"6"
+		],
+		"open": "9:00 am",
+		"close": "10:00 pm"
+	},
+	"dunns-river-falls": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:30 am",
+		"close": "4:00 pm"
+	},
+	"pier-one": {
+		"serve_day": [
+			"0"
+		],
+		"open": "11:00 am",
+		"close": "11:00 pm"
+	},
+	"hotel-riu": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00 am",
+		"close": "10:00 pm"
+	},
+	"holiday-inn-sunspree-resort": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00 am",
+		"close": "10:00 pm"
+	},
+	"fern-tree-spa": {
+		"serve_day": [
+			"0"
+		],
+		"open": "10:00 am",
+		"close": "5:00 pm"
+	},
+	"half-moon-golf-course": {
+		"serve_day": [
+			"1",
+			"2",
+			"3",
+			"4",
+			"5",
+			"6"
+		],
+		"open": "",
+		"close": ""
+	},
+	"hyatt-ziva-rose-hall": {
+		"serve_day": "",
+		"open": "9:00 am",
+		"close": "10:00 pm"
+	},
+	"hilton-rose-hall-resort-spa": {
+		"serve_day": [
+			"0"
+		],
+		"open": "9:00 am",
+		"close": "10:00 pm"
+	},
+	"the-montego-bay-convention-center": {
+		"serve_day": [
+			"1",
+			"2",
+			"3",
+			"4",
+			"5"
+		],
+		"open": "9:00 am",
+		"close": "6:00 pm"
+	},
+	"rose-hall-great-house": {
+		"serve_day": [
+			"0"
+		],
+		"open": "9:30 am",
+		"close": "5:15 pm"
+	},
+	"margaritaville": {
+		"serve_day": [
+			"0"
+		],
+		"open": "9:00am",
+		"close": "12:00pm"
+	},
+	"doctors-cave-beach": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00am",
+		"close": "8:00pm"
+	},
+	"biggs-bbq": {
+		"serve_day": [
+			"0"
+		],
+		"open": "12:00pm",
+		"close": "2:00am"
+	},
+	"half-moon-hotel": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00 am",
+		"close": "8:00 pm"
+	},
+	"scotchies": {
+		"serve_day": [
+			"0"
+		],
+		"open": "11:00am",
+		"close": "10:00pm"
+	},
+	"the-pelican-grill": {
+		"serve_day": [
+			"0"
+		],
+		"open": "9:00am",
+		"close": "8:00pm"
+	},
+	"chukka-caribbean-adventures-zip-line-canopy": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00 am",
+		"close": "8:00 pm"
+	},
+	"cafe-blue": {
+		"serve_day": [
+			"0"
+		],
+		"open": "9:30am",
+		"close": "6:30pm"
+	},
+	"sugar-mill": {
+		"serve_day": [
+			"0"
+		],
+		"open": "6:00 pm",
+		"close": "8:00 pm"
+	},
+	"the-pork-pit": {
+		"serve_day": [
+			"0"
+		],
+		"open": "2:00am",
+		"close": "10:00pm"
+	},
+	"casa-de-oro": {
+		"serve_day": [
+			"0"
+		],
+		"open": "9:00am",
+		"close": "6:00pm"
+	},
+	"jewels-and-time": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00am",
+		"close": "8:00pm"
+	},
+	"sandals-royal-caribbean": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00 am",
+		"close": "10:00 pm"
+	},
+	"coyaba": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00 am",
+		"close": "10:00 pm"
+	},
+	"mystic-india": {
+		"serve_day": [
+			"0"
+		],
+		"open": "11:00 am",
+		"close": "10:00 pm"
+	},
+	"mobay-proper": {
+		"serve_day": [
+			"0"
+		],
+		"open": "5:00 pm",
+		"close": "11:00 pm"
+	},
+	"tropicana-jewelers": {
+		"serve_day": [
+			"0"
+		],
+		"open": "8:00 am",
+		"close": "6:30 pm"
+	}
+}

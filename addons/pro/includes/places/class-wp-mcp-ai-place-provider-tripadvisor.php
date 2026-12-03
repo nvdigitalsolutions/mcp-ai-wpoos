@@ -80,6 +80,18 @@ class WP_MCP_AI_Place_Provider_Tripadvisor extends WP_MCP_AI_Place_Provider {
 	}
 
 	/**
+	 * Network-issued deeplink base (Impact and Tripadvisor's network partners).
+	 *
+	 * The destination listing URL is appended as `u`, URL-encoded. Prefer this
+	 * over a bare `m` id when the affiliate dashboard issued a tracking link.
+	 *
+	 * @return string
+	 */
+	public static function tracking_url() {
+		return self::clean_url( (string) self::setting( 'tripadvisor_tracking_url', '' ) );
+	}
+
+	/**
 	 * Language header/param.
 	 *
 	 * @return string
@@ -224,9 +236,15 @@ class WP_MCP_AI_Place_Provider_Tripadvisor extends WP_MCP_AI_Place_Provider {
 			return array();
 		}
 
-		$affiliate = '' !== self::partner_id();
-		if ( $affiliate ) {
-			$url = self::add_query_args( $url, array( 'm' => self::partner_id() ) );
+		$partner_id   = self::partner_id();
+		$tracking_url = self::tracking_url();
+		$tracking_url = self::is_absolute_http_url( $tracking_url ) ? $tracking_url : '';
+		$affiliate    = '' !== $partner_id || '' !== $tracking_url;
+
+		if ( '' !== $tracking_url ) {
+			$url = self::add_query_args( $tracking_url, array( 'u' => $url ) );
+		} elseif ( '' !== $partner_id ) {
+			$url = self::add_query_args( $url, array( 'm' => $partner_id ) );
 		}
 
 		$link                = self::link( 'tripadvisor', __( 'Read reviews on Tripadvisor', 'mcp-ai-wpoos-pro' ), $url, 'reviews', $affiliate );
@@ -339,23 +357,5 @@ class WP_MCP_AI_Place_Provider_Tripadvisor extends WP_MCP_AI_Place_Provider {
 			'web_url'          => isset( $details['web_url'] ) ? self::clean_url( $details['web_url'] ) : '',
 			'write_review_url' => isset( $details['write_review'] ) ? self::clean_url( $details['write_review'] ) : '',
 		);
-	}
-
-	/**
-	 * Merge a sync record into `_place_provider_sync`.
-	 *
-	 * @param int    $place_id Place id.
-	 * @param string $provider Provider id.
-	 * @param string $status   `ok` | `error` | `skipped`.
-	 * @return void
-	 */
-	protected static function record_sync( $place_id, $provider, $status ) {
-		$sync              = get_post_meta( $place_id, '_place_provider_sync', true );
-		$sync              = is_array( $sync ) ? $sync : array();
-		$sync[ $provider ] = array(
-			'status'   => $status,
-			'syncedAt' => gmdate( 'c' ),
-		);
-		update_post_meta( $place_id, '_place_provider_sync', $sync );
 	}
 }

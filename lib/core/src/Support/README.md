@@ -2,8 +2,9 @@
 
 ## Purpose
 
-Three dependency-free primitives shared by the tool and infrastructure layers:
-a strict date bound, an explicit JSON encoding policy, and text normalisers.
+Four dependency-free primitives shared by the tool and infrastructure layers:
+a strict date bound, an explicit JSON encoding policy, a deterministic
+canonical-JSON encoder for signing, and text normalisers.
 
 ## Tier
 
@@ -20,6 +21,7 @@ a strict date bound, an explicit JSON encoding policy, and text normalisers.
 |---|---|
 | `DateBound` | Parses `date_from` / `date_to` by round-trip validation — `2024-13-01` is rejected rather than rolled over to 2025 |
 | `Json` | Collapses the `string\|false` result of `json_encode()` into a documented policy, so callers never branch on an almost-always-fatal error |
+| `CanonicalJson` | Canonical v1 encoding for signing: sorted keys, no whitespace, arrays in order, floats rejected |
 | `Text` | Framework-free approximations of the WordPress text helpers tool ports reach for most; the deliberate deltas are documented in the class |
 
 ## Inputs / Outputs / Neighbors

@@ -75,6 +75,10 @@ class WP_MCP_AI_Tool_Update_Place implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 					'type'        => 'string',
 					'description' => __( 'New description', 'mcp-ai-wpoos-pro' ),
 				),
+				'slug'           => array(
+					'type'        => 'string',
+					'description' => __( 'New URL slug (changes the /places/<slug>/ URL)', 'mcp-ai-wpoos-pro' ),
+				),
 				'place_type'     => array(
 					'type'        => 'string',
 					'description' => __( 'New place type', 'mcp-ai-wpoos-pro' ),

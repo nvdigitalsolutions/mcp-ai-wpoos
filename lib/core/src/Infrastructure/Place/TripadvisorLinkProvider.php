@@ -70,10 +70,18 @@ final class TripadvisorLinkProvider implements PlaceProviderInterface
             return array();
         }
 
-        $affiliate = '' !== $this->config->tripadvisorPartnerId;
+        $partnerId   = trim($this->config->tripadvisorPartnerId);
+        $trackingUrl = trim($this->config->tripadvisorTrackingUrl);
+        $trackingUrl = LinkUrl::isAbsoluteHttp($trackingUrl) ? $trackingUrl : '';
+        $affiliate   = '' !== $partnerId || '' !== $trackingUrl;
 
-        if ($affiliate) {
-            $url = LinkUrl::addQuery($url, array('m' => $this->config->tripadvisorPartnerId));
+        if ('' !== $trackingUrl) {
+            // A network deeplink (Impact and Tripadvisor's network partners) is a
+            // tracking URL whose destination travels in `u`. It is monetised by
+            // definition, so it must carry the sponsored rel and disclosure.
+            $url = LinkUrl::addQuery($trackingUrl, array('u' => $url));
+        } elseif ('' !== $partnerId) {
+            $url = LinkUrl::addQuery($url, array('m' => $partnerId));
         }
 
         return array(
@@ -93,7 +101,12 @@ final class TripadvisorLinkProvider implements PlaceProviderInterface
     {
         $value = trim($value);
         $id    = $this->parseLocationId($value);
-        $url   = $this->absolute($value);
+
+        // A bare numeric id is an identifier, not a host: running it through
+        // `absolute()` would persist `https://1234567` as the listing URL.
+        // Booking and Uber Eats already return early for a bare id; this is
+        // the Tripadvisor half of that rule.
+        $url = ctype_digit($value) ? '' : $this->absolute($value);
 
         if ('' === $id && '' === $url) {
             throw new \InvalidArgumentException('Provide a Tripadvisor URL or location id.');
@@ -137,25 +150,25 @@ final class TripadvisorLinkProvider implements PlaceProviderInterface
         return '';
     }
 
-    	/**
-    	 * Normalise to absolute https, mirroring the host's URL cleaner.
-    	 */
-    	public function absolute(string $value): string
-    	{
-    		$value = trim($value);
+    /**
+     * Normalise to absolute https, mirroring the host's URL cleaner.
+     */
+    public function absolute(string $value): string
+    {
+        $value = trim($value);
 
-    		if ('' === $value) {
-    			return '';
-    		}
+        if ('' === $value) {
+            return '';
+        }
 
-    		if (0 === strpos($value, '//')) {
-    			$value = 'https:' . $value;
-    		}
+        if (0 === strpos($value, '//')) {
+            $value = 'https:' . $value;
+        }
 
-    		if (1 !== preg_match('#^https?://#i', $value)) {
-    			$value = 'https://' . ltrim($value, '/');
-    		}
+        if (1 !== preg_match('#^https?://#i', $value)) {
+            $value = 'https://' . ltrim($value, '/');
+        }
 
-    		return $value;
-    	}
+        return $value;
+    }
 }

@@ -298,22 +298,4 @@ class WP_MCP_AI_Place_Provider_Booking extends WP_MCP_AI_Place_Provider {
 		}
 		return $availability;
 	}
-
-	/**
-	 * Merge a sync record into `_place_provider_sync`.
-	 *
-	 * @param int    $place_id Place id.
-	 * @param string $provider Provider id.
-	 * @param string $status   Status.
-	 * @return void
-	 */
-	protected static function record_sync( $place_id, $provider, $status ) {
-		$sync              = get_post_meta( $place_id, '_place_provider_sync', true );
-		$sync              = is_array( $sync ) ? $sync : array();
-		$sync[ $provider ] = array(
-			'status'   => $status,
-			'syncedAt' => gmdate( 'c' ),
-		);
-		update_post_meta( $place_id, '_place_provider_sync', $sync );
-	}
 }

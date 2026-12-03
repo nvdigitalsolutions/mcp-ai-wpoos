@@ -149,6 +149,7 @@ jobs:
           fi
           echo "Sites: ${SITES:-<none>}"
           LOCKED_SITES=""
+          FAILED_SITES=""
 
           for name in $SITES; do
             echo "== $name =="
@@ -171,136 +172,153 @@ jobs:
                 continue
               fi
             fi
-            target="$FORGE_WORK/$name"
-            # Proposal 135: the profile owns the runtime tier. Unset/invalid
-            # degrades to "static" (the historical behaviour).
-            RUNTIME=$(node -e "const fs=require('fs');try{const p=JSON.parse(fs.readFileSync('sites/$name.json','utf8'));const r=p&&p.deploy&&p.deploy.runtime;process.stdout.write(r==='managed'?'managed':'static')}catch{process.stdout.write('static')}")
-            echo "   runtime: $RUNTIME"
-            # Preview deployments (Proposal 135 / C1) — an explicit preview
-            # dispatch writes site/<name>-preview, leaving production alone.
-            SITE_BRANCH="site/$name"
-            if [ "${PREVIEW:-}" = "true" ]; then
-              SITE_BRANCH="site/$name-preview"
-              echo "   preview branch: $SITE_BRANCH"
-            fi
-            URL=$(node -e "const fs=require('fs');console.log(JSON.parse(fs.readFileSync('sites/$name.json','utf8')).url)")
-            # Proposal 135: `url` is the WordPress/CMS origin; the PUBLIC origin
-            # (deploy.publicOrigin) is what ASTRO_SITE canonicalizes to.
-            PUBLIC_ORIGIN=$(node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('sites/$name.json','utf8'));const o=(p.deploy&&p.deploy.publicOrigin)||p.url||'';process.stdout.write(o.replace(/\/+$/,''))")
-            echo "   cms: $URL  public: $PUBLIC_ORIGIN"
-            node scripts/forge.mjs "sites/$name.json" --target "$target"
-            node scripts/forge.mjs deploy-config "sites/$name.json" --target "$target" \
-              --to velocity --mirror-repo "$MIRROR_REPO" --site-branch "$SITE_BRANCH" --runtime "$RUNTIME" --site-url "$PUBLIC_ORIGIN"
-                    ( cd "$target" && npm install && WP_FETCH_TIMEOUT_MS="${WP_FETCH_TIMEOUT_MS:-60000}" ASTRO_SITE="$PUBLIC_ORIGIN" npm run build )
+            # Each site is independent: run its pipeline in a subshell with its
+            # own errexit, so a broken site cannot skip the sites after it (the
+            # 2026-12-03 run stopped at jamaicasbest and left six sites
+            # unbuilt). The failed site's mirror branch is still never pushed -
+            # the gates run first - and the job exits non-zero after the loop.
+            set +e
+            (
+              set -euo pipefail
+              target="$FORGE_WORK/$name"
+              # Proposal 135: the profile owns the runtime tier. Unset/invalid
+              # degrades to "static" (the historical behaviour).
+              RUNTIME=$(node -e "const fs=require('fs');try{const p=JSON.parse(fs.readFileSync('sites/$name.json','utf8'));const r=p&&p.deploy&&p.deploy.runtime;process.stdout.write(r==='managed'?'managed':'static')}catch{process.stdout.write('static')}")
+              echo "   runtime: $RUNTIME"
+              # Preview deployments (Proposal 135 / C1) — an explicit preview
+              # dispatch writes site/<name>-preview, leaving production alone.
+              SITE_BRANCH="site/$name"
+              if [ "${PREVIEW:-}" = "true" ]; then
+                SITE_BRANCH="site/$name-preview"
+                echo "   preview branch: $SITE_BRANCH"
+              fi
+              URL=$(node -e "const fs=require('fs');console.log(JSON.parse(fs.readFileSync('sites/$name.json','utf8')).url)")
+              # Proposal 135: `url` is the WordPress/CMS origin; the PUBLIC origin
+              # (deploy.publicOrigin) is what ASTRO_SITE canonicalizes to.
+              PUBLIC_ORIGIN=$(node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('sites/$name.json','utf8'));const o=(p.deploy&&p.deploy.publicOrigin)||p.url||'';process.stdout.write(o.replace(/\/+$/,''))")
+              echo "   cms: $URL  public: $PUBLIC_ORIGIN"
+              node scripts/forge.mjs "sites/$name.json" --target "$target"
+              node scripts/forge.mjs deploy-config "sites/$name.json" --target "$target" \
+                --to velocity --mirror-repo "$MIRROR_REPO" --site-branch "$SITE_BRANCH" --runtime "$RUNTIME" --site-url "$PUBLIC_ORIGIN"
+                      ( cd "$target" && npm install && WP_FETCH_TIMEOUT_MS="${WP_FETCH_TIMEOUT_MS:-60000}" ASTRO_SITE="$PUBLIC_ORIGIN" npm run build )
 
-            # The per-site gates, BEFORE anything is published. Until now they
-            # only ran when a human typed `forge.mjs verify`, which is exactly
-            # how a broken band-flow parser and a demo post shipped unnoticed.
-            # A failing gate aborts the run (set -euo pipefail), so a regression
-            # can never reach the mirror branch.
-            # Every gate runs by default, so this BLOCKING step narrows to the
-            # deterministic, browser-free set: a missing Chromium build or a
-            # stale screenshot baseline must not stall a legitimate deploy.
-            node scripts/forge.mjs verify "sites/$name.json" --target "$target" --minimal
+              # The per-site gates, BEFORE anything is published. Until now they
+              # only ran when a human typed `forge.mjs verify`, which is exactly
+              # how a broken band-flow parser and a demo post shipped unnoticed.
+              # A failing gate fails THIS site: the per-site body runs in a
+              # subshell, so the remaining sites still build, but this site's
+              # mirror branch is never pushed and the job exits non-zero after
+              # the loop.
+              # Every gate runs by default, so this BLOCKING step narrows to the
+              # deterministic, browser-free set: a missing Chromium build or a
+              # stale screenshot baseline must not stall a legitimate deploy.
+              node scripts/forge.mjs verify "sites/$name.json" --target "$target" --minimal
 
-            # The full parity scorecard (every gate, light + dark). Reported,
-            # never blocking — the gate above is the gate. `tee` keeps the table
-            # in the log and copies it into the run summary.
-            node scripts/forge.mjs verify "sites/$name.json" --target "$target" \
-              --pixel-mode both 2>&1 | tee "$FORGE_WORK/$name.scorecard.txt" \
-              || echo "::warning title=Forge parity::$name reported failing or skipped gates (see the scorecard above)"
-            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-              {
-                echo "### Parity scorecard — $name"
-                echo '```'
-                sed -n '/Parity scorecard/,$p' "$FORGE_WORK/$name.scorecard.txt" 2>/dev/null || true
-                echo '```'
-              } >> "$GITHUB_STEP_SUMMARY"
-            fi
-
-            # Composition + brand contract (Proposal 172). Deterministic and
-            # browser-free, so it belongs beside `verify --minimal` — but it is
-            # NON-BLOCKING on purpose: a profile that predates the contract (a
-            # dead wp-content asset, a token document with no accent role) would
-            # otherwise fail another site's deploy the first time this runs.
-            # Drop the `|| echo` once every profile reports 0 errors.
-            node scripts/forge.mjs compose "sites/$name.json" --target "$target" \
-              2>&1 | tee "$FORGE_WORK/$name.composition.txt" \
-              || echo "::warning title=Forge composition::$name reported errors (see the report above)"
-            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-              {
-                echo "### Composition — $name"
-                echo '```'
-                cat "$FORGE_WORK/$name.composition.txt" 2>/dev/null || true
-                echo '```'
-              } >> "$GITHUB_STEP_SUMMARY"
-            fi
-
-            # Rendered AA gate (Proposal 172 §4). This is the only check that can
-            # see element-surface contrast, which is where a 4.10:1 body ink hid
-            # from the token audit. The self-hosted runner does not provably carry
-            # Chromium, so PROBE first and warn rather than stall a legitimate
-            # deploy — a browser gate may never be the reason a release fails.
-            if node -e "require('playwright').chromium.launch().then((b)=>b.close()).then(()=>process.exit(0)).catch(()=>process.exit(1))" 2>/dev/null; then
-              node scripts/forge.mjs compose "sites/$name.json" --target "$target" --rendered \
-                2>&1 | tee "$FORGE_WORK/$name.rendered.txt" \
-                || echo "::warning title=Forge rendered::$name found element-surface contrast failures (see above)"
-              if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -f "$FORGE_WORK/$name.rendered.txt" ]; then
+              # The full parity scorecard (every gate, light + dark). Reported,
+              # never blocking — the gate above is the gate. `tee` keeps the table
+              # in the log and copies it into the run summary.
+              node scripts/forge.mjs verify "sites/$name.json" --target "$target" \
+                --pixel-mode both 2>&1 | tee "$FORGE_WORK/$name.scorecard.txt" \
+                || echo "::warning title=Forge parity::$name reported failing or skipped gates (see the scorecard above)"
+              if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
                 {
-                  echo "### Rendered — $name"
+                  echo "### Parity scorecard — $name"
                   echo '```'
-                  grep -E 'render\.|composition:' "$FORGE_WORK/$name.rendered.txt" || true
+                  sed -n '/Parity scorecard/,$p' "$FORGE_WORK/$name.scorecard.txt" 2>/dev/null || true
                   echo '```'
                 } >> "$GITHUB_STEP_SUMMARY"
               fi
-            else
-              echo "::warning title=Forge rendered::$name skipped — Chromium is not available in this job"
-            fi
 
-            # Demo content must never reach a client site: the hybrid loader
-            # merges local MDX under the WP entries, so a placeholder in
-            # src/content would publish. The scaffold drops it by default;
-            # this catches a regression in that default.
-            if [ -d "$target/dist/posts/hello-world" ]; then
-              echo "::error title=Forge demo content::$name ships /posts/hello-world (demo content reached the build)"
-              exit 1
-            fi
-            # Proposal 135: managed branches ship the BFF deploy tree
-            # (dist/ + server.js + a runtime manifest carrying the project
-            # dependencies) rather than the flat static files.
-            MIRROR_SOURCE="dist"
-            if [ "$RUNTIME" = "managed" ]; then
-              ( cd "$target" && node scripts/sync-deploy-tree.mjs )
-              # BLOCKING boot gate: install from the emitted manifest and start
-              # the entry, the way Velocity will. A managed tree that builds
-              # but cannot boot is not a deploy: Velocity fails the release and
-              # keeps serving the last good build, so the site freezes while
-              # this job stays green (2026-11-10 — Virtually Jamaica served a
-              # day-old artifact through five successful mirror pushes).
-              ( cd "$target" && node scripts/verify-deploy-tree.mjs )
-              MIRROR_SOURCE=".deploy"
-            fi
-            ( cd "$target" && SOURCE_DIR="$MIRROR_SOURCE" RUNTIME="$RUNTIME" SITE_BRANCH="$SITE_BRANCH" node scripts/mirror-push.mjs )
+              # Composition + brand contract (Proposal 172). Deterministic and
+              # browser-free, so it belongs beside `verify --minimal` — but it is
+              # NON-BLOCKING on purpose: a profile that predates the contract (a
+              # dead wp-content asset, a token document with no accent role) would
+              # otherwise fail another site's deploy the first time this runs.
+              # Drop the `|| echo` once every profile reports 0 errors.
+              node scripts/forge.mjs compose "sites/$name.json" --target "$target" \
+                2>&1 | tee "$FORGE_WORK/$name.composition.txt" \
+                || echo "::warning title=Forge composition::$name reported errors (see the report above)"
+              if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                {
+                  echo "### Composition — $name"
+                  echo '```'
+                  cat "$FORGE_WORK/$name.composition.txt" 2>/dev/null || true
+                  echo '```'
+                } >> "$GITHUB_STEP_SUMMARY"
+              fi
 
-            # Post-push smoke (Proposal 135 / C3): opt-in via NVOOS_FORGE_SMOKE.
-            # Never fatal by default — DNS may not point at the app yet.
-            if [ -n "${NVOOS_FORGE_SMOKE:-}" ] && [ "${PREVIEW:-}" != "true" ]; then
-              code=$( curl -sS -o "$FORGE_WORK/$name.smoke.html" -w '%{http_code}' --max-time 20 "$PUBLIC_ORIGIN" || echo 000 )
-              echo "   smoke $PUBLIC_ORIGIN -> $code"
-              if [ "$code" != "200" ]; then
-                echo "::warning title=Forge smoke::$name returned $code at $PUBLIC_ORIGIN"
-              elif grep -Eqi 'name="robots"[^>]*noindex' "$FORGE_WORK/$name.smoke.html"; then
-                echo "::warning title=Forge smoke::$name serves noindex on the public origin"
+              # Rendered AA gate (Proposal 172 §4). This is the only check that can
+              # see element-surface contrast, which is where a 4.10:1 body ink hid
+              # from the token audit. The self-hosted runner does not provably carry
+              # Chromium, so PROBE first and warn rather than stall a legitimate
+              # deploy — a browser gate may never be the reason a release fails.
+              if node -e "require('playwright').chromium.launch().then((b)=>b.close()).then(()=>process.exit(0)).catch(()=>process.exit(1))" 2>/dev/null; then
+                node scripts/forge.mjs compose "sites/$name.json" --target "$target" --rendered \
+                  2>&1 | tee "$FORGE_WORK/$name.rendered.txt" \
+                  || echo "::warning title=Forge rendered::$name found element-surface contrast failures (see above)"
+                if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -f "$FORGE_WORK/$name.rendered.txt" ]; then
+                  {
+                    echo "### Rendered — $name"
+                    echo '```'
+                    grep -E 'render\.|composition:' "$FORGE_WORK/$name.rendered.txt" || true
+                    echo '```'
+                  } >> "$GITHUB_STEP_SUMMARY"
+                fi
+              else
+                echo "::warning title=Forge rendered::$name skipped — Chromium is not available in this job"
               fi
-              # Stale-release check (2026-11-15): the page carries the build id
-              # stamped by this run. A failed or partial deploy that keeps the
-              # last good release looks identical to a successful old one from
-              # the outside; the marker makes it visible. Non-fatal by default
-              # (`if !`), same contract as the rest of the smoke.
-              if ! node scripts/forge.mjs deployed "sites/$name.json" --target "$target" \
-                --url "$PUBLIC_ORIGIN" --expect-build "${FORGE_BUILD_ID:-}" --strict; then
-                echo "::warning title=Forge smoke::$name is not serving this run's build (stale or missing forge-build marker)"
+
+              # Demo content must never reach a client site: the hybrid loader
+              # merges local MDX under the WP entries, so a placeholder in
+              # src/content would publish. The scaffold drops it by default;
+              # this catches a regression in that default.
+              if [ -d "$target/dist/posts/hello-world" ]; then
+                echo "::error title=Forge demo content::$name ships /posts/hello-world (demo content reached the build)"
+                exit 1
               fi
+              # Proposal 135: managed branches ship the BFF deploy tree
+              # (dist/ + server.js + a runtime manifest carrying the project
+              # dependencies) rather than the flat static files.
+              MIRROR_SOURCE="dist"
+              if [ "$RUNTIME" = "managed" ]; then
+                ( cd "$target" && node scripts/sync-deploy-tree.mjs )
+                # BLOCKING boot gate: install from the emitted manifest and start
+                # the entry, the way Velocity will. A managed tree that builds
+                # but cannot boot is not a deploy: Velocity fails the release and
+                # keeps serving the last good build, so the site freezes while
+                # this job stays green (2026-11-10 — Virtually Jamaica served a
+                # day-old artifact through five successful mirror pushes).
+                ( cd "$target" && node scripts/verify-deploy-tree.mjs )
+                MIRROR_SOURCE=".deploy"
+              fi
+              ( cd "$target" && SOURCE_DIR="$MIRROR_SOURCE" RUNTIME="$RUNTIME" SITE_BRANCH="$SITE_BRANCH" node scripts/mirror-push.mjs )
+
+              # Post-push smoke (Proposal 135 / C3): opt-in via NVOOS_FORGE_SMOKE.
+              # Never fatal by default — DNS may not point at the app yet.
+              if [ -n "${NVOOS_FORGE_SMOKE:-}" ] && [ "${PREVIEW:-}" != "true" ]; then
+                code=$( curl -sS -o "$FORGE_WORK/$name.smoke.html" -w '%{http_code}' --max-time 20 "$PUBLIC_ORIGIN" || echo 000 )
+                echo "   smoke $PUBLIC_ORIGIN -> $code"
+                if [ "$code" != "200" ]; then
+                  echo "::warning title=Forge smoke::$name returned $code at $PUBLIC_ORIGIN"
+                elif grep -Eqi 'name="robots"[^>]*noindex' "$FORGE_WORK/$name.smoke.html"; then
+                  echo "::warning title=Forge smoke::$name serves noindex on the public origin"
+                fi
+                # Stale-release check (2026-11-15): the page carries the build id
+                # stamped by this run. A failed or partial deploy that keeps the
+                # last good release looks identical to a successful old one from
+                # the outside; the marker makes it visible. Non-fatal by default
+                # (`if !`), same contract as the rest of the smoke.
+                if ! node scripts/forge.mjs deployed "sites/$name.json" --target "$target" \
+                  --url "$PUBLIC_ORIGIN" --expect-build "${FORGE_BUILD_ID:-}" --strict; then
+                  echo "::warning title=Forge smoke::$name is not serving this run's build (stale or missing forge-build marker)"
+                fi
+              fi
+            )
+            site_status=$?
+            set -e
+            if [ "$site_status" -ne 0 ]; then
+              FAILED_SITES="$FAILED_SITES $name"
+              echo "::error title=Forge site failed::$name failed (exit $site_status); continuing with the remaining sites"
             fi
           done
 
@@ -319,4 +337,20 @@ jobs:
                 echo 'To return one to the forge: forge unlock sites/<name>.json --target <dir> --yes'
               } >> "$GITHUB_STEP_SUMMARY"
             fi
+          fi
+
+          # Per-site isolation means the job must still be red: every site ran,
+          # but a failed one never reached its mirror push.
+          if [ -n "$FAILED_SITES" ]; then
+            echo "Failed sites:${FAILED_SITES}"
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              {
+                echo "### Failed sites"
+                for failed_name in $FAILED_SITES; do
+                  echo "- $failed_name: its mirror branch was not updated (see the log above)"
+                done
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "::error title=Forge sites failed::${FAILED_SITES# } failed; the remaining sites were still processed"
+            exit 1
           fi

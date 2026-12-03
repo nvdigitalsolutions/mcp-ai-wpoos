@@ -116,6 +116,15 @@ use Nvoos\Core\Domain\Contract\VideoProcessingInterface;
 use Nvoos\Core\Domain\Contract\VisionInferenceInterface;
 use Nvoos\Core\Domain\Contract\TraceStoreInterface;
 use Nvoos\Core\Domain\Contract\TranscriptStoreInterface;
+use Nvoos\Core\Application\Places\PlaceLinkAggregator;
+use Nvoos\Core\Application\Places\PlacesLandingPolicy;
+use Nvoos\Core\Application\Places\PlacesPaths;
+use Nvoos\Core\Application\Places\PlacesService;
+use Nvoos\Core\Domain\Contract\PlaceStoreInterface;
+use Nvoos\Core\Domain\ValueObject\PlaceProviderConfig;
+use Nvoos\Core\Infrastructure\Place\BookingLinkProvider;
+use Nvoos\Core\Infrastructure\Place\TripadvisorLinkProvider;
+use Nvoos\Core\Infrastructure\Place\UberEatsLinkProvider;
 use Nvoos\Core\Infrastructure\Cost\CostCalculator;
 use Nvoos\Core\Infrastructure\Profession\CachedProfessionRepository;
 use Nvoos\Core\Infrastructure\Streaming\PlatformFlushInterface;
@@ -193,6 +202,7 @@ use Nvoos\Laravel\Adapter\OpenAiVision;
 use Nvoos\Laravel\Adapter\PlatformFlush;
 use Nvoos\Laravel\Adapter\ProductCatalog;
 use Nvoos\Laravel\Adapter\OrderStore;
+use Nvoos\Laravel\Adapter\PlaceStore;
 use Nvoos\Laravel\Adapter\EloquentMlModelStore;
 use Nvoos\Laravel\Adapter\MlTenantContext;
 use Nvoos\Laravel\Console\Commands\MlEvaluateCommand;
@@ -501,6 +511,46 @@ class NvoosServiceProvider extends ServiceProvider {
 		// tools declare the capability rather than probing for it, so a missing
 		// binding must fail at construction rather than midway through a run.
 		$this->app->bind( OrderStoreInterface::class, OrderStore::class );
+
+		// Places (the directory contracts). The store is the Laravel host for the
+		// Places domain. The service is bound with `bind`, not `singleton`: its
+		// partner configuration is read from the settings store at resolution
+		// time, so a changed affiliate id or key applies on the next request and
+		// an Octane worker never serves a stale provider configuration.
+		$this->app->bind( PlaceStoreInterface::class, PlaceStore::class );
+		$this->app->bind(
+			PlacesService::class,
+			static function ( $app ): PlacesService {
+				$settings = array_merge(
+					(array) $app['config']->get( 'oos.places.providers', array() ),
+					(array) $app->make( SettingsStoreInterface::class )->all()
+				);
+
+				$config    = PlaceProviderConfig::fromArray( $settings );
+				$providers = array(
+					new TripadvisorLinkProvider( $config ),
+					new BookingLinkProvider( $config ),
+					new UberEatsLinkProvider( $config ),
+				);
+
+				$paths = (array) $app['config']->get( 'oos.places.paths', array() );
+
+				return new PlacesService(
+					$app->make( PlaceStoreInterface::class ),
+					new PlaceLinkAggregator( $providers ),
+					$providers,
+					new PlacesPaths(
+						basePath: (string) ( $paths['base'] ?? '/places' ),
+						categoryBasePath: (string) ( $paths['categories'] ?? '/what-to-do' ),
+						locationBasePath: (string) ( $paths['locations'] ?? '/where-to-go' ),
+						hideLocations: (bool) ( $paths['hide_locations'] ?? false ),
+					),
+					new PlacesLandingPolicy(
+						(int) $app['config']->get( 'oos.places.landing_min_places', PlacesLandingPolicy::DEFAULT_MIN_PLACES )
+					)
+				);
+			}
+		);
 
 		// ML storage and orchestration (Proposal 176 E10). The store is tenant
 		// scoped; the shared service is a singleton so its artifact cache lives
