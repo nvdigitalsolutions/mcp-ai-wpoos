@@ -482,6 +482,28 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   the copy with `diff -q` per file (byte-identical), commit/push there, then
   `rm -rf .wt-<old>` + `git worktree prune`. `git worktree remove` cannot
   clean the stale dir — it is no longer registered.
+- **Bulk worktree GC: prove content via the object DB, not `git status`
+  (2026-12-04).** Dead shells whose admin dir is gone (`fatal: not a git
+  repository: (NULL)`) can still be removed safely if every file's bytes are
+  recoverable: run `git hash-object --no-filters --stdin-paths` from a valid
+  repo with absolute paths, then `git cat-file --batch-check` and treat only
+  `missing` blobs as unique work. **`--no-filters` is required** — without it
+  `hash-object` applies `.gitattributes` clean filters and reports CRLF files
+  as missing even when they are byte-identical to `HEAD` (a 97-file false
+  positive on this repo before the flag was added).
+- **A copied worktree can share another worktree's admin dir (2026-12-04).**
+  If a directory's `.git` file points at an *existing*
+  `.git/worktrees/<id>` that belongs to a different checkout, git runs fine
+  there but reports thousands of phantom `M`/`D` entries (the shared index
+  describes the other tree) and `git worktree list` omits the copy entirely.
+  Read `cat .git` and compare with the registered worktree before trusting
+  `git status` or deleting: the copy holds no independent git state.
+- **Junctions in `node_modules/.bin` are FILE reparse points (2026-12-04).**
+  Directory junctions unlink with `os.rmdir`, but `.bin/<tool>` symlinks fail
+  with `WinError 267` and need `os.unlink`; branch on
+  `stat.S_ISDIR(os.lstat(p).st_mode)` before unlinking, then remove the tree.
+  A tree with 47 such links (`.wt-toolkit-parity`) aborted the first pass on
+  exactly one file link.
 - **Uncommitted changes + shared tree → copy your paths into the fresh
   worktree (2026-11-07, dictate memory-layer PR):** the worktree starts at
   the base commit with none of your uncommitted work, so first confirm
