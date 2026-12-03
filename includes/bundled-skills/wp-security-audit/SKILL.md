@@ -101,6 +101,33 @@ if ( ! is_email( $email ) ) { /* reject */ }
   - file path: `sanitize_file_name` + `realpath` containment check
 - Never trust `$_SERVER['HTTP_*']` headers without sanitizing; they're
   attacker-controlled.
+- **PHP 8: sanitizers reject arrays.** `sanitize_title()`, `sanitize_key()`,
+  `esc_url_raw()`, `sanitize_email()` and `absint()` throw a `TypeError` when a
+  superglobal arrives as an array (`?slug[]=x`), while `sanitize_text_field()`
+  returns `''` and hides the same input. Guard before sanitizing:
+
+  ```php
+  $slug = isset( $_POST['slug'] ) && is_scalar( $_POST['slug'] )
+      ? sanitize_title( wp_unslash( (string) $_POST['slug'] ) )
+      : '';
+  ```
+
+  Apply the same guard to decoded JSON fields and nested settings arrays.
+- **`json_decode()` is not sanitisation.** It only validates JSON syntax. Bound
+  the payload size, check `json_last_error()`, type-check every field, then
+  sanitize the decoded values before storage. A handler that lifts KSES to
+  store legitimate markup (`kses_remove_filters()` / `kses_init_filters()`)
+  must validate the markup first and restore KSES in a `finally` block.
+- **Entity-encoded URLs bypass naive scheme checks.** Browsers decode HTML
+  entities and ignore ASCII whitespace/control characters before resolving a
+  URL, so `java&#115;cript:`, `&#106;avascript:`, `javascript&colon;` and
+  `java&#x09;script:` all resolve to `javascript:`. Decode attribute values
+  repeatedly (`html_entity_decode(..., ENT_QUOTES | ENT_HTML5)`), strip
+  `[\x00-\x20\x7f]`, then check the scheme. Cover `href`, `src`, `srcset`,
+  `xlink:href`, `formaction`, `action`, `background`, `poster`, `data`,
+  `dynsrc`, `lowsrc`; reject `data:image/svg`. HTML5 also treats
+  `<img/onerror=` and `href="x"onclick=` as attributes — allow `/`, `"` and
+  `'` before `on` in the handler pattern.
 
 ### 4. Output escaping (XSS)
 
