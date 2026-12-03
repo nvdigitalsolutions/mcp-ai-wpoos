@@ -5,7 +5,9 @@
 Validates a raw eval item and compiles a dataset deterministically. The
 validator collects field-level errors so an importer can report every problem
 with an item in one pass. The compiler dedupes, stratifies, and splits without
-depending on input order, and seals the holdout from training access.
+depending on input order, and seals the holdout from training access. The
+interval helper reports a pass rate with its uncertainty, so the provider matrix
+can avoid declaring a winner from noise.
 
 ## Tier
 
@@ -23,6 +25,7 @@ depending on input order, and seals the holdout from training access.
 | `EvalItemValidator` | Enforce the item envelope: id, input, expected output, split, provenance, unknown keys |
 | `EvalDatasetCompiler` | Canonical dedupe with conflict reporting, stratification, seeded split allocation, sealed holdout |
 | `DatasetVersioner` | Content-addressed dataset versions; duplicate rejection; `matches()` against a version |
+| `WilsonInterval` | Wilson score interval for a binomial pass rate; interval-overlap test |
 
 ## Conventions
 
@@ -38,6 +41,8 @@ depending on input order, and seals the holdout from training access.
 - Floats are normalised to a round-trippable string before hashing, because canonical v1 JSON rejects them.
 - A dataset version is a manifest of sorted item hashes plus a schema hash; the tag is a moving label and the hash is immutable.
 - Duplicate items are refused at versioning: the compiler removes exact duplicates first, so a duplicate at this stage is a pipeline bug.
+- A pass rate is always reported with its interval; an empty sample returns `[0.0, 1.0]`, not a point estimate of zero confidence.
+- Interval overlap means "not distinguishable", not "equal"; the intervals are marginal, not a paired test.
 
 ## Tests
 

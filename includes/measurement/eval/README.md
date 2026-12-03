@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides the complete evaluation framework — case definitions, suite collection, runner orchestration, counterfactual analysis, run persistence, and regression detection — for automated quality assessment of AI-generated outputs against verifiable expectations.
+Provides the complete evaluation framework — case definitions, suite collection, runner orchestration, provider-matrix reporting, counterfactual analysis, run persistence, and regression detection — for automated quality assessment of AI-generated outputs against verifiable expectations.
 
 ## Tier
 
@@ -21,6 +21,7 @@ Provides the complete evaluation framework — case definitions, suite collectio
 | `WP_MCP_AI_Eval_Suite` | `class-wp-mcp-ai-eval-suite.php` | Suite registry, eval runner |
 | `WP_MCP_AI_Eval_Suite_Registry` | `class-wp-mcp-ai-eval-suite-registry.php` | Measurement bootstrap, CLI, Pro eval scheduler |
 | `WP_MCP_AI_Eval_Runner` | `class-wp-mcp-ai-eval-runner.php` | CLI eval harness, Pro eval scheduler |
+| `WP_MCP_AI_Eval_Matrix_Runner` | `class-wp-mcp-ai-eval-matrix-runner.php` | Provider matrix (E2-7), baseline regression view (E2-9) |
 | `WP_MCP_AI_Eval_Run_Store` | `class-wp-mcp-ai-eval-run-store.php` | Runner, admin dashboard |
 | `WP_MCP_AI_Eval_Dataset_Schema` | `class-wp-mcp-ai-eval-dataset-schema.php` | Activation, measurement bootstrap, dataset repository (E2-3/E2-6) |
 | `WP_MCP_AI_Eval_Dataset_Repository` | `class-wp-mcp-ai-eval-dataset-repository.php` | Dataset/version/item/run persistence (E2-3/E2-6) |
@@ -37,7 +38,7 @@ Provides the complete evaluation framework — case definitions, suite collectio
 - **Writes to:** eval run results (persisted via `WP_MCP_AI_Eval_Run_Store`), `wp_mcp_ai_eval_suite_completed` action.
 - **Upstream callers:** CLI eval commands, Pro eval scheduler, admin dashboard.
 - **Downstream collaborators:** `verifiers/` (LLM judge, rule, schema), `rewards/` (reference rewards), metric collector.
-- **Events fired:** `wp_mcp_ai_eval_suite_completed`.
+- **Events fired:** `wp_mcp_ai_eval_suite_completed`, `wp_mcp_ai_eval_matrix_completed`.
 - **Events listened to:** `wp_mcp_ai_register_eval_suites` (registration hook).
 
 ## Dataset schema
@@ -96,6 +97,46 @@ wp mcp-ai eval import-jsonl --target=support-agent/golden --file=./golden.jsonl
 wp mcp-ai eval version --dataset=support-agent/golden --tag=2026-12-03.1
 ```
 
+## Provider matrix (E2-7 / E2-9)
+
+`WP_MCP_AI_Eval_Matrix_Runner` runs one suite across several provider/model
+targets. It is a report over the existing runner, not a second harness.
+
+- **Targets.** Each target carries `provider` and `model`; the id is
+  `provider:model`. Duplicate ids are refused.
+- **Factory.** The caller supplies `callable( array $target ): callable`; the
+  returned callable is the per-case generator the runner already expects.
+- **Cells.** One row per target × case with pass, score, confidence, latency,
+  cost, abstention, and error.
+- **Pass rate.** Every case is in the denominator; a generator or verifier error
+  is a failure, not a skipped case. The rate is reported with a Wilson interval
+  from `Nvoos\Core\Domain\Service\Eval\WilsonInterval`.
+- **Budget.** Checked before each case, so a suite stops at the next case
+  boundary. A budget of `0` permits no spend. A provider that does not report
+  `cost_usd` cannot be budgeted.
+- **Winners.** Per case, by pass, then score, then lower latency, then target id.
+- **Baseline.** Accepts a prior matrix report, `target => case => bool`, or a
+  flat `case => bool` map. Regressions and improvements are reported per cell.
+- **Persistence.** Opt-in `persist` records one run-store summary per target
+  under `<suite>__<provider>_<model>`.
+
+```php
+$matrix = new WP_MCP_AI_Eval_Matrix_Runner();
+$report = $matrix->run(
+    $suite,
+    array(
+        array( 'provider' => 'openai', 'model' => 'gpt-x' ),
+        array( 'provider' => 'anthropic', 'model' => 'claude-y' ),
+    ),
+    static function ( array $target ): callable {
+        return static function ( $case, array $context ) use ( $target ) {
+            return array( 'output' => generate( $target, $case ), 'cost_usd' => 0.0 );
+        };
+    },
+    array( 'budget_usd' => 5.0, 'baseline' => $previous_report )
+);
+```
+
 ## Conventions
 
 - `WP_MCP_AI_Eval_Case` is an immutable value object: slug, label, input, expected, verifier_slug, verifier_args, metadata, target_confidence.
@@ -103,6 +144,8 @@ wp mcp-ai eval version --dataset=support-agent/golden --tag=2026-12-03.1
 - Verifier independence is enforced: the suite's `generator_context` is used by the runner to reject judges that share provenance with the generator.
 - All registries follow the singleton + `boot()` + `register()` pattern consistent with the measurement layer.
 - `WP_MCP_AI_Eval_Regression_Detector` compares current run scores against historical baselines from the run store.
+- The matrix runner does not re-implement verification: it calls `WP_MCP_AI_Eval_Runner` once per target and aggregates the case reports.
+- A matrix cell is never dropped silently: a missing generator or verifier result becomes an error cell with a code.
 - Imported items are validated through `EvalItemValidator`; an item that fails the contract is reported, never partially stored.
 - The importer returns a report (`imported`, `duplicates`, `refused`, `errors`, `redactions`, `categories`, `item_hashes`); callers version the dataset from those hashes.
 
@@ -112,7 +155,7 @@ wp mcp-ai eval version --dataset=support-agent/golden --tag=2026-12-03.1
 vendor/bin/phpunit tests/measurement/
 ```
 
-Eval-specific coverage is part of the measurement test suite; the dataset schema has its own file at `tests/measurement/test-eval-dataset-schema.php`.
+Eval-specific coverage is part of the measurement test suite; the dataset schema has its own file at `tests/measurement/test-eval-dataset-schema.php`, and the matrix runner at `tests/measurement/test-eval-matrix-runner.php`.
 
 ## Also Load
 
