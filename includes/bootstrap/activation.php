@@ -501,6 +501,14 @@ if ( ! function_exists( 'wp_mcp_ai_activate_single_site' ) ) {
 		if ( class_exists( 'WP_MCP_AI_Metric_Event_Store' ) ) {
 			WP_MCP_AI_Metric_Event_Store::get_instance()->install();
 		}
+
+		// Create the eval dataset tables (Proposal 177, E2-1). Idempotent;
+		// `dbDelta()` only issues the statements the installed schema is
+		// missing. Upgrades without re-activation are handled by
+		// `maybe_install()` in the measurement bootstrap.
+		if ( class_exists( 'WP_MCP_AI_Eval_Dataset_Schema' ) ) {
+			WP_MCP_AI_Eval_Dataset_Schema::install();
+		}
 		if ( class_exists( 'WP_MCP_AI_Metric_Retention' ) ) {
 			WP_MCP_AI_Metric_Retention::schedule();
 		}

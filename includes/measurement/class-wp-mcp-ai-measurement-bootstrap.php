@@ -88,6 +88,13 @@ function wp_mcp_ai_measurement_bootstrap() {
 		WP_MCP_AI_Metric_Event_Store::get_instance()->install();
 	}
 
+	// Ensure the eval dataset tables exist. The version lives in an
+	// autoloaded option, so the common path is one option read and no
+	// schema work — this covers updates that never re-run activation.
+	if ( class_exists( 'WP_MCP_AI_Eval_Dataset_Schema' ) ) {
+		WP_MCP_AI_Eval_Dataset_Schema::maybe_install();
+	}
+
 	// Attach the metric persister. Appends to a per-request buffer on
 	// `wp_mcp_ai_metric_recorded` and flushes once on `shutdown` via a
 	// single batched INSERT. Filterable via `wp_mcp_ai_persister_enabled`.
