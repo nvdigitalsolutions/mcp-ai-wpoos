@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// render.ts — opt-in rendered capture (Proposal 098 Phase 2.1; Proposal 178
-// Phase 3).
-//
-// JS-heavy sources yield near-empty static reads; this module renders the
-// page and hands the post-JS DOM + a computed-style snapshot back to the
-// analyzer. The client is loaded through createRequire at RUNTIME (esbuild
-// cannot statically bundle it). The client is `playwright` in the unbundled
-// dev loop and `playwright-core` in the production artifact; the browser is
-// either local Chromium or a remote Kitesurf engine selected by
-// NVOOS_RENDER_CDP_ENDPOINT. Every failure degrades to null — the tool falls
-// back to the static read with an honest note. Gated by
-// NVOOS_MCP_FETCH_RENDER=1.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Opt-in rendered capture for JavaScript-heavy design sources.
+ *
+ * JS-heavy sources yield near-empty static reads; this module renders the page
+ * and hands the post-JS DOM + a computed-style snapshot back to the analyzer.
+ * The client is loaded through createRequire at RUNTIME (esbuild cannot
+ * statically bundle it): `playwright` in the unbundled dev loop and
+ * `playwright-core` in the production artifact; the browser is either local
+ * Chromium or a remote Kitesurf engine selected by NVOOS_RENDER_CDP_ENDPOINT.
+ * Every failure degrades to null — the tool falls back to the static read with
+ * an honest note. Gated by NVOOS_MCP_FETCH_RENDER=1; never throws.
+ */
 
 import { withBrowser } from '../render/browser';
 

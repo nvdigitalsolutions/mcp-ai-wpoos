@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
+/**
+ * @fileoverview Playwright config for the mocked-IPC webview end-to-end specs.
+ *
+ * Pins the Vite dev server on IPv4 because `localhost` binds to ::1 on this
+ * platform and Chromium does not always reach it.
+ */
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({

@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
+/**
+ * @fileoverview Tab shell for the dictation desktop app.
+ *
+ * Routes the top-level views and owns the transient tab state; all capture,
+ * transcription and meeting state lives in Rust behind `lib/ipc`. It performs
+ * no transcription or persistence of its own.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { api, onDictateEvent, windowKind, type DictateEvent, type StatusInfo } from './lib/ipc';
 import Home from './views/Home';
