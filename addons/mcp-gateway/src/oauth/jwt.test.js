@@ -84,6 +84,10 @@ test( 'audienceMatches accepts the resource, trailing slash, and /mcp variants',
 	assert.equal( audienceMatches( [ 'other', 'https://mcp.nvoos.pro' ], 'https://mcp.nvoos.pro' ), true );
 	assert.equal( audienceMatches( 'https://evil.example', 'https://mcp.nvoos.pro' ), false );
 	assert.equal( audienceMatches( [], 'https://mcp.nvoos.pro' ), false );
+	// An absent audience is never a match: undefined, null, and '' all fail closed.
+	assert.equal( audienceMatches( undefined, 'https://mcp.nvoos.pro' ), false );
+	assert.equal( audienceMatches( null, 'https://mcp.nvoos.pro' ), false );
+	assert.equal( audienceMatches( '', 'https://mcp.nvoos.pro' ), false );
 } );
 
 test( 'a valid token returns claims and parsed scopes', async () => {
@@ -125,6 +129,8 @@ test( 'issuer, audience, and expiry mismatches are each rejected', async () => {
 	const cases = [
 		{ payload: validPayload( { iss: 'https://evil.example/' } ), error: 'invalid_issuer' },
 		{ payload: validPayload( { aud: 'https://evil.example' } ), error: 'invalid_audience' },
+		// A missing `aud` is a hard 401 (PD-2 rule 4), not a wildcard.
+		{ payload: validPayload( { aud: undefined } ), error: 'invalid_audience' },
 		{ payload: validPayload( { exp: Math.floor( NOW / 1000 ) - 120 } ), error: 'expired_token' },
 		{ payload: validPayload( { nbf: Math.floor( NOW / 1000 ) + 3600 } ), error: 'invalid_token' },
 	];
