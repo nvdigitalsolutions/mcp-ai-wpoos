@@ -12,6 +12,7 @@ by the generated project itself).
 | Profile | `sites/<name>.json` — `<name>` is lowercase, hostname-derived (e.g. `jayainc`) |
 | Content snapshot | `sites/<name>.content/` — written by `forge materialize`; used by `content.source: materialized` or `content.snapshot: true` |
 | Media snapshot | `sites/<name>.media/` — written by `forge media-snapshot`; used by `media.snapshot: true`. URL-keyed `manifest.json` + the localizer's `media/` files |
+| Migration inputs | `sites/<name>/` — feed, redirect map, term manifest and the migration note for a site being imported from a legacy CMS (e.g. `sites/jamaicasbest/`). A directory is never mistaken for a profile |
 | Mirror branch | `site/<name>` on the shared mirror repo `nvdigitalsolutions/nvoos-forge-sites` (private) |
 | Branch content | The built `dist/` at the branch ROOT (force-pushed, flat history — never commit there directly) |
 | Velocity app | Connect the mirror repo, Branch = `site/<name>`, Root directory = repo root |
@@ -53,6 +54,11 @@ dispatch of the workflow may pass `force_unlock: true` for a mistaken lock.
 
 `jayainc` is locked: the frontend is hand-edited from here on and the
 `cms.jayainc.com` CMS connection is retired.
+
+`jamaicasbest` is locked until its migration import lands: the live
+Directory Engine site serves no `wp/v2/mcp_ai_place`, so an unlocked profile
+would fail every forge run. Its feed lives in `sites/jamaicasbest/`; unlock it
+after the import is verified (`sites/jamaicasbest/migration.md`).
 
 ## Runtime tiers (Proposal 135)
 

@@ -53,6 +53,12 @@
 
 > Version unchanged: this lands on `alpha-working` after 1.2.28; the next release pass owns the lockstep bump.
 
+### Fixed — Places CI gates
+
+- **`create_place` now returns the schema it builds.** `get_parameters_schema()` returned the literal before the content-media merge, so the merge was unreachable and the tool never advertised the media parameters. The array is assigned to `$schema` first; the trait was already on the class.
+- **The `jamaicasbest` forge profile is locked.** The live Directory Engine site serves no `wp/v2/mcp_ai_place`, so an unlocked profile failed the whole forge-sites run. Its feed, redirect map, term manifest and migration note moved to `sites/jamaicasbest/`, where site-profile discovery no longer mistakes them for profiles.
+- **The forge mirror sync reports a missing token clearly.** An unset `NVOOS_ASTRO_FORGE_REPO_TOKEN` now skips with a warning instead of a `git push` exit 128 that is indistinguishable from an expired credential.
+
 ## [1.2.28] - 2026-12-02
 
 ### Added — Classical ML engine (Proposal 176, Pro)

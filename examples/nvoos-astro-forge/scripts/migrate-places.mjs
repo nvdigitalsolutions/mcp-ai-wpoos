@@ -18,9 +18,9 @@
  *
  *   node scripts/migrate-places.mjs \
  *     --in export.json \
- *     --out sites/<name>.places.json \
- *     --redirects sites/<name>.redirects.json \
- *     --terms-in terms.json --terms sites/<name>.terms.json \
+ *     --out sites/<name>/places.json \
+ *     --redirects sites/<name>/redirects.json \
+ *     --terms-in terms.json --terms sites/<name>/terms.json \
  *     --origin https://example.com --base /places --legacy-base /attraction
  */
 

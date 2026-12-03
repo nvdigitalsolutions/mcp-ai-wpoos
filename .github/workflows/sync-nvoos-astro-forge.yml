@@ -39,6 +39,15 @@ jobs:
           git subtree split --prefix=examples/nvoos-astro-forge --branch=forge-mirror-split
 
       - name: Push to nvoos-astro-forge
+        env:
+          FORGE_REPO_TOKEN: ${{ secrets.NVOOS_ASTRO_FORGE_REPO_TOKEN }}
         run: |
+          # A missing token degrades gracefully (build-only), matching the mirror
+          # push. An expired or revoked token must stay red. Without this guard
+          # both arrive as the same "Invalid username or token" and exit 128.
+          if [ -z "${FORGE_REPO_TOKEN}" ]; then
+            echo "::warning title=Forge sync skipped::NVOOS_ASTRO_FORGE_REPO_TOKEN is unset; nvoos-astro-forge was not updated."
+            exit 0
+          fi
           git config --local --unset-all http.https://github.com/.extraheader
-          git push https://x-access-token:${{ secrets.NVOOS_ASTRO_FORGE_REPO_TOKEN }}@github.com/nvdigitalsolutions/nvoos-astro-forge.git forge-mirror-split:main --force
+          git push "https://x-access-token:${FORGE_REPO_TOKEN}@github.com/nvdigitalsolutions/nvoos-astro-forge.git" forge-mirror-split:main --force
