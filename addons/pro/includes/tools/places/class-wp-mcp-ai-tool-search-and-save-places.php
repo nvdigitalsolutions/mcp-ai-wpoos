@@ -273,7 +273,7 @@ class WP_MCP_AI_Tool_Search_And_Save_Places implements WP_MCP_AI_Tool_Interface,
 				'post_type'      => 'mcp_ai_place',
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
-				'meta_query'     => array(
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Dedupe lookup by Google place id.
 					array(
 						'key'   => '_place_google_place_id',
 						'value' => $google_place_id,

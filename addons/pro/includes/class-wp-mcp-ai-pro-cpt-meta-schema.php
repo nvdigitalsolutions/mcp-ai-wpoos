@@ -286,6 +286,7 @@ class WP_MCP_AI_Pro_CPT_Meta_Schema {
 			// Places Toolkit
 			// ----------------------------------------------------------------
 
+			// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Schema declarations for get/update_post_meta(), not query arguments.
 			'mcp_ai_place'        => array(
 				'_place_type'               => array(
 					'meta_key'    => '_place_type',
@@ -462,6 +463,8 @@ class WP_MCP_AI_Pro_CPT_Meta_Schema {
 					'description' => __( 'Catch-all details object: review criteria, claim state, legacy id, video, prose hours.', 'mcp-ai-wpoos-pro' ),
 				),
 			),
+
+			// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 
 			// ----------------------------------------------------------------
 			// Health & Wellness Toolkit

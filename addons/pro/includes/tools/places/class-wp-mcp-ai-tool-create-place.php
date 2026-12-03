@@ -65,7 +65,7 @@ class WP_MCP_AI_Tool_Create_Place implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 	 * {@inheritdoc}
 	 */
 	public function get_parameters_schema() {
-		return array(
+		$schema = array(
 			'type'                 => 'object',
 			'properties'           => array(
 				'place_id'          => array(

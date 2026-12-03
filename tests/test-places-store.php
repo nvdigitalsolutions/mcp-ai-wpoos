@@ -243,12 +243,13 @@ class WP_MCP_AI_Places_Store_Test extends WP_UnitTestCase {
 		$place = $this->make_place( array( 'title' => 'Broken Rating' ) );
 
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test fixture writing raw meta to exercise the mapper.
 		$wpdb->insert(
 			$wpdb->postmeta,
 			array(
 				'post_id'    => $place->id,
-				'meta_key'   => '_place_rating',
-				'meta_value' => '85',
+				'meta_key'   => '_place_rating', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Test fixture.
+				'meta_value' => '85', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Test fixture.
 			)
 		);
 		wp_cache_delete( $place->id, 'post_meta' );
@@ -274,14 +275,14 @@ class WP_MCP_AI_Places_Store_Test extends WP_UnitTestCase {
 				'locations'  => array( $this->term( 'Negril', 'negril' ) ),
 			)
 		);
-		$bar_negirl = $this->make_place(
+		$bar_negirl        = $this->make_place(
 			array(
 				'title'      => 'Negril Bar',
 				'categories' => array( $this->term( 'Bar', 'bar' ) ),
 				'locations'  => array( $this->term( 'Negril', 'negril' ) ),
 			)
 		);
-		$restaurant_mb = $this->make_place(
+		$restaurant_mb     = $this->make_place(
 			array(
 				'title'      => 'Montego Restaurant',
 				'categories' => array( $this->term( 'Restaurant', 'restaurant' ) ),
@@ -763,7 +764,13 @@ class WP_MCP_AI_Places_Store_Test extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertSame( array( 'open' => '09:00', 'close' => '17:00' ), $stored['monday'] );
+		$this->assertSame(
+			array(
+				'open'  => '09:00',
+				'close' => '17:00',
+			),
+			$stored['monday']
+		);
 		$this->assertSame( array( 'closed' => true ), $stored['sunday'] );
 
 		$parsed = WP_MCP_AI_Place_Mapper::parse_business_hours( $stored );
@@ -832,7 +839,7 @@ class WP_MCP_AI_Places_Store_Test extends WP_UnitTestCase {
 			'https://www.booking.com/hotel/jm/partner-hotel.html'
 		);
 
-		$this->assertSame( 'partner-hotel', $synced->bookingHotelId );
+		$this->assertSame( 'partner-hotel', $synced->bookingHotelId ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Domain property is camelCase by contract.
 		$this->assertSame( 'https://www.booking.com/hotel/jm/partner-hotel.html', $synced->socials->booking );
 
 		$links = $service->providerLinks( $synced );
@@ -856,7 +863,7 @@ class WP_MCP_AI_Places_Store_Test extends WP_UnitTestCase {
 			'https://www.tripadvisor.com/Restaurant_Review-g147311-d1234567-Reviews-Ricks_Cafe-Negril.html'
 		);
 
-		$this->assertSame( '1234567', $synced->tripadvisorLocationId );
+		$this->assertSame( '1234567', $synced->tripadvisorLocationId ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Domain property is camelCase by contract.
 		$this->assertSame(
 			'https://www.tripadvisor.com/Restaurant_Review-g147311-d1234567-Reviews-Ricks_Cafe-Negril.html',
 			$synced->socials->tripadvisor
@@ -872,7 +879,7 @@ class WP_MCP_AI_Places_Store_Test extends WP_UnitTestCase {
 
 		$synced = $service->syncProvider( $place, 'ubereats', 'abc123def4567890' );
 
-		$this->assertSame( 'abc123def4567890', $synced->ubereatsStoreId );
+		$this->assertSame( 'abc123def4567890', $synced->ubereatsStoreId ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Domain property is camelCase by contract.
 	}
 
 	/**
@@ -885,7 +892,7 @@ class WP_MCP_AI_Places_Store_Test extends WP_UnitTestCase {
 		$synced = $service->syncProvider( $place, 'booking', 'partner-hotel', true );
 
 		$this->assertSame( $place->id, $synced->id );
-		$this->assertNull( $synced->bookingHotelId );
+		$this->assertNull( $synced->bookingHotelId ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Domain property is camelCase by contract.
 
 		$this->expectException( \InvalidArgumentException::class );
 		$service->syncProvider( $place, 'booking', '', true );
@@ -918,7 +925,7 @@ class WP_MCP_AI_Places_Store_Test extends WP_UnitTestCase {
 
 		$paths = WP_MCP_AI_Places_Runtime::paths();
 
-		$this->assertSame( '/attractions', $paths->basePath );
+		$this->assertSame( '/attractions', $paths->basePath ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Domain property is camelCase by contract.
 		$this->assertSame( '/attractions/blue-lagoon/', $paths->placePath( 'blue-lagoon' ) );
 	}
 

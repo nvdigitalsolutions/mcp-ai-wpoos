@@ -222,9 +222,9 @@ class WP_MCP_AI_Places_Tos_Invariants_Test extends WP_UnitTestCase {
 		update_option(
 			WP_MCP_AI_Place_Provider::SETTINGS_OPTION,
 			array(
-				'tripadvisor_partner_id'  => 'partner-1',
-				'booking_affiliate_id'    => '123456',
-				'ubereats_affiliate_id'   => 'aff-9',
+				'tripadvisor_partner_id'   => 'partner-1',
+				'booking_affiliate_id'     => '123456',
+				'ubereats_affiliate_id'    => 'aff-9',
 				'ubereats_affiliate_param' => 'utm_source',
 			)
 		);
@@ -273,8 +273,8 @@ class WP_MCP_AI_Places_Tos_Invariants_Test extends WP_UnitTestCase {
 	 * A provider with no identifier returns no link.
 	 */
 	public function test_a_provider_invents_no_link() {
-		$place  = $this->save_place();
-		$links  = WP_MCP_AI_Places_Runtime::service()->providerLinks( $place );
+		$place = $this->save_place();
+		$links = WP_MCP_AI_Places_Runtime::service()->providerLinks( $place );
 
 		$this->assertTrue( $links->isEmpty() );
 	}
