@@ -147,6 +147,8 @@ export function authMiddleware( req, res, next ) {
 
 	req.gatewayKeyId = resolved.keyId;
 	req.gatewaySites = sites;
+	req.gatewayClaims = {};
+	req.gatewayScopes = [];
 
 	if ( resolved.keyId.length < MIN_KEY_LENGTH ) {
 		console.warn(
@@ -199,6 +201,8 @@ async function handleOAuthToken( req, res, next, token ) {
 	const subject = result.claims.sub || result.claims.client_id || tokenFingerprint( token );
 	req.gatewayKeyId = `oauth:${ subject }`;
 	req.gatewaySites = sites;
-	req.gatewayAuth = 'oauth';
+	req.gatewayAuth   = 'oauth';
+	req.gatewayClaims = result.claims;
+	req.gatewayScopes = result.scopes;
 	return next();
 }

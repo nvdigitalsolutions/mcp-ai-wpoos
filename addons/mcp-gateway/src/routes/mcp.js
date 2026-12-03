@@ -153,6 +153,8 @@ function policyDecision( ctx, slug, toolName, opts = {} ) {
 		key: ctx.req.gatewayKeyId || 'unknown',
 		time: new Date(),
 		country: resolveCountry( ctx.req, ctx.cfg ),
+		claims: ctx.req.gatewayClaims || {},
+		scopes: ctx.req.gatewayScopes || [],
 	};
 	const decision = evaluatePolicy( ctx.cfg.policy, input );
 
