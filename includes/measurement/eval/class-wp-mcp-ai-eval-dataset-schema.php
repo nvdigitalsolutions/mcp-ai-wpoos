@@ -71,9 +71,19 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 	const TABLE_RUNS = 'mcp_ai_eval_run_pins';
 
 	/**
+	 * Review decision table base name.
+	 *
+	 * Append-only: one row per decision, so the history survives a reversal and
+	 * the current state is the latest row per item. Keyed by
+	 * `(dataset_id, item_hash)`, which is stable across versions because items
+	 * are content-addressed.
+	 */
+	const TABLE_REVIEWS = 'mcp_ai_eval_reviews';
+
+	/**
 	 * Schema version. Bump when the SQL changes.
 	 */
-	const SCHEMA_VERSION = 2;
+	const SCHEMA_VERSION = 3;
 
 	/**
 	 * Option key that records the installed schema version.
@@ -93,6 +103,7 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 			self::TABLE_VERSIONS => $wpdb->prefix . self::TABLE_VERSIONS,
 			self::TABLE_ITEMS    => $wpdb->prefix . self::TABLE_ITEMS,
 			self::TABLE_RUNS     => $wpdb->prefix . self::TABLE_RUNS,
+			self::TABLE_REVIEWS  => $wpdb->prefix . self::TABLE_REVIEWS,
 		);
 	}
 
@@ -141,6 +152,17 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 	}
 
 	/**
+	 * Full review-decision table name.
+	 *
+	 * @return string
+	 */
+	public static function reviews_table() {
+		$tables = self::get_tables();
+
+		return $tables[ self::TABLE_REVIEWS ];
+	}
+
+	/**
 	 * Create or upgrade the dataset tables.
 	 *
 	 * Idempotent: `dbDelta()` compares the declared schema with the installed
@@ -157,6 +179,7 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 		$versions        = $tables[ self::TABLE_VERSIONS ];
 		$items           = $tables[ self::TABLE_ITEMS ];
 		$runs            = $tables[ self::TABLE_RUNS ];
+		$reviews         = $tables[ self::TABLE_REVIEWS ];
 
 		$sql = "CREATE TABLE {$datasets} (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -227,6 +250,20 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 			KEY dataset_version (dataset_version_id),
 			KEY dataset_hash (dataset_hash),
 			KEY trace_id (trace_id)
+		) {$charset_collate};
+
+		CREATE TABLE {$reviews} (
+			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+			dataset_id BIGINT(20) UNSIGNED NOT NULL,
+			item_hash CHAR(71) NOT NULL,
+			decision VARCHAR(16) NOT NULL,
+			rubric_version VARCHAR(191) DEFAULT NULL,
+			reviewer_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+			note TEXT DEFAULT NULL,
+			decided_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			KEY dataset_item (dataset_id, item_hash),
+			KEY dataset_decided (dataset_id, decided_at)
 		) {$charset_collate};";
 
 		if ( ! function_exists( 'dbDelta' ) ) {

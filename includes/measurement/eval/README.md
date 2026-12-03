@@ -25,6 +25,7 @@ Provides the complete evaluation framework — case definitions, suite collectio
 | `WP_MCP_AI_Eval_Run_Store` | `class-wp-mcp-ai-eval-run-store.php` | Runner, admin dashboard |
 | `WP_MCP_AI_Eval_Dataset_Schema` | `class-wp-mcp-ai-eval-dataset-schema.php` | Activation, measurement bootstrap, dataset repository (E2-3/E2-6) |
 | `WP_MCP_AI_Eval_Dataset_Repository` | `class-wp-mcp-ai-eval-dataset-repository.php` | Dataset/version/item/run persistence (E2-3/E2-6) |
+| `WP_MCP_AI_Eval_Review_Queue` | `class-wp-mcp-ai-eval-review-queue.php` | Append-only human review decisions (E2-5) |
 | `WP_MCP_AI_Eval_PII_Scrubber` | `class-wp-mcp-ai-eval-pii-scrubber.php` | Recursive scrub with category reporting and strict refusal |
 | `WP_MCP_AI_Eval_LangSmith_Client` | `class-wp-mcp-ai-eval-langsmith-client.php` | Read-only LangSmith dataset/example client |
 | `WP_MCP_AI_Eval_Item_Importer` | `class-wp-mcp-ai-eval-item-importer.php` | LangSmith and JSONL intake into stored eval items |
@@ -43,7 +44,7 @@ Provides the complete evaluation framework — case definitions, suite collectio
 
 ## Dataset schema
 
-The dataset foundry owns four custom tables (Proposal 177, E2-1):
+The dataset foundry owns five custom tables (Proposal 177, E2-1/E2-5):
 
 | Table | Holds |
 |---|---|
@@ -51,6 +52,7 @@ The dataset foundry owns four custom tables (Proposal 177, E2-1):
 | `{prefix}mcp_ai_eval_dataset_versions` | Immutable version manifest: tag, schema hash, content hash, parent hash, item count, manifest JSON |
 | `{prefix}mcp_ai_eval_items` | Content-addressed items: unique `(dataset_id, item_hash)`, split, payload JSON, provenance, `archived_at` |
 | `{prefix}mcp_ai_eval_run_pins` | One comparable run per row: unique `run_id`, dataset tag/hash, prompt version, provider, model, decoding JSON, judge, repetitions, trace id |
+| `{prefix}mcp_ai_eval_reviews` | Append-only review events: `(dataset_id, item_hash)`, decision, rubric version, reviewer, note, `decided_at` |
 
 Persistence goes through `WP_MCP_AI_Eval_Dataset_Repository`, which speaks the
 core value objects (`DatasetVersion`, `EvalItem`, `EvalRunRecord`):
@@ -63,6 +65,24 @@ core value objects (`DatasetVersion`, `EvalItem`, `EvalRunRecord`):
 The run-pin table is distinct from the option-based `WP_MCP_AI_Eval_Run_Store`
 suite summaries: summaries stay coarse and per-suite; pinned runs are the
 high-cardinality rows a provider matrix or local run needs.
+
+## Review queue (E2-5)
+
+`WP_MCP_AI_Eval_Review_Queue` records human decisions against content hashes.
+A decision is an **event**, not a status column: every accept or reject appends
+a row, so a reversal keeps both the old and the new reason.
+
+| Method | Behaviour |
+|---|---|
+| `record()` | Appends `accepted` or `rejected`. Accepting requires a rubric version; rejecting does not. A reviewer id is always required. The item must be an active (non-archived) member of the dataset. |
+| `decision()` | Latest decision for one item, or `null` when it has never been reviewed. |
+| `history()` | All decisions for one item, newest first. |
+| `pending()` | Active items with no decision ever recorded, oldest first. Returns identifiers only; the caller fetches the body through the repository. |
+| `counts()` | Current state per dataset. Uses the latest `MAX(id)` per item, so a reversed rejection does not inflate the totals. |
+
+Because the key is `(dataset_id, item_hash)` and items are content-addressed,
+a review is stable across versions: an item reviewed once keeps its decision in
+every later version that still contains it. Archived items cannot be reviewed.
 
 Rules:
 
@@ -155,7 +175,7 @@ $report = $matrix->run(
 vendor/bin/phpunit tests/measurement/
 ```
 
-Eval-specific coverage is part of the measurement test suite; the dataset schema has its own file at `tests/measurement/test-eval-dataset-schema.php`, and the matrix runner at `tests/measurement/test-eval-matrix-runner.php`.
+Eval-specific coverage is part of the measurement test suite; the dataset schema has its own file at `tests/measurement/test-eval-dataset-schema.php`, the review queue at `tests/measurement/test-eval-review-queue.php`, and the matrix runner at `tests/measurement/test-eval-matrix-runner.php`.
 
 ## Also Load
 
