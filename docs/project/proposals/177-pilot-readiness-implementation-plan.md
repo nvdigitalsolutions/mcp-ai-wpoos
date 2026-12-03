@@ -252,6 +252,30 @@ engineer, including tests; they exclude partner waiting time.
 
 **Workstream total:** ~16 days.
 
+### 3.5 W5 — MongoDB read-only (G9, pilot-adjacent)
+
+W5 runs only if **PD-11** lands. It is not on the critical path and does not
+start before the SQL path passes P3. Two routes; choose one at PD-11.
+
+**G9-A — official MongoDB MCP server behind the MCP App client (default).**
+
+| ID | Slice | Key surfaces | Depends | Gate | Est |
+|---|---|---|---|---|---|
+| M5-1 | Hardened server unit/container (`--readOnly`, no server-side JS, `--indexCheck`, `--timeoutMs`, `--maxDocumentsPerQuery`, telemetry off, stderr logging, disabled `export`/`mongodb-logs`/`connect`) | deployment unit + docs | PD-11 | `--dryRun` shows no write tools; health check passes | 1 |
+| M5-2 | Tenant view + per-tenant read-only user | client DB migration | M5-1 | User can `find` the view; `find` on the source collection is denied; cross-tenant probe 0 docs | 1 |
+| M5-3 | MCP App registration + discover + tool bridge | `addons/pro/includes/mcp-apps/`, connection registry | M5-1, PD-2 | `discover` and `list_tools` show read tools only; bridge call returns rows | 1 |
+| M5-4 | Negative matrix + audit redaction | tests | M5-2, M5-3 | `$where` refused; `$out` denied; no write tool; filter value absent from audit | 1 |
+
+**G9-B — native sibling family (only if PD-11 requires per-claim injection).**
+
+| ID | Slice | Key surfaces | Depends | Gate | Est |
+|---|---|---|---|---|---|
+| M5-5 | `MongoClientInterface` + sidecar adapter (mocked in tests) | `addons/pro/lib/mongo/` | PD-11 | Driver abstraction; no connection string in a log | 2 |
+| M5-6 | `MongoScope` + admission classifier + tenant injection | mongo package | M5-5 | Unknown operator refused 100%; missing tenant field refuses; cross-tenant 0 docs | 2 |
+| M5-7 | `mongo_find`, `mongo_describe`, `mongo_explain`, `mongo_aggregate` | Pro tools | M5-6 | Tools registered; capability flags set; stage cap enforced | 2 |
+
+**Workstream total:** 4 days (G9-A) or 10 days (G9-B), excluding partner waiting.
+
 **Grand total:** ~66 engineering days before contingency. At 20–33% contingency
 for integration and partner waiting: **79–88 days**, inside the parent
 proposal's 58–88 range at the upper end, with the lower end reachable if
@@ -271,6 +295,11 @@ not merely merged.
 | **P2 — Measure** | W3–W5 | E2-1…E2-7, P1-6…P1-8 | Dataset v1.0 frozen with rubric; provider matrix report with CIs; gateway claims enforced |
 | **P3 — Prove** | W5–W6 | E2-8, E2-9, A4-1…A4-7 | Local mode reproduces a run; audit chain verifies; Python example calls a tool end-to-end |
 | **P4 — Pilot** | W7–W8 | Fixes only; run the pilot | Scorecard computed on the pinned holdout; Go / Extend / No-go recorded |
+
+**G9 placement.** W5 attaches to P3 (or P4 if PD-11 lands late) and runs in
+parallel. It is excluded from the P3 exit gate unless PD-11 is accepted; when
+accepted, the P3 gate adds "no MongoDB write tools; `$where` refused;
+cross-tenant probe 0 documents".
 
 ### 4.1 Weekly shape
 
@@ -322,6 +351,7 @@ lint run can look clean).
 | **JS lint** | `npm run lint:js` | WordPress ESLint | Every JS slice |
 | **Python** | `pytest packages/nvoos-mcp-client-python` | Client auth, retry, redaction | Every Python slice |
 | **Security negative matrix** | dedicated test file per workstream | Fail-closed behaviour: wrong `aud`, missing tenant, cross-tenant read/write, ticket replay, raw SQL | Every security-relevant slice |
+| **MongoDB negative matrix** | the MCP App contract test (G9-A) or `vendor/bin/phpunit tests/measurement/test-mongo-*.php` (G9-B) | No write tools; `$where`/`$function`/`$out` refused; tenant view isolates; audit redacts values | Every G9 slice |
 | **Docs contract** | `php bin/check-file-docs.php --new-files-only --strict --base=origin/alpha-working` | SPDX + purpose headers on new code files | After the commit exists (the gate reads committed history) |
 | **Licence boundary** | `bash bin/check-license-boundary.sh` | MIT in `lib/core/src`; GPL in `includes/`; proprietary in Pro | Before a PR touching those trees |
 | **Manual demo** | §11 demo script | The slice is observable end-to-end | Phase exits |
@@ -493,6 +523,9 @@ closed only when the proof is reproducible from a clean checkout.
 - Production rollout, pricing, or multi-tenant onboarding beyond the pilot.
 - A Python runtime, a second policy engine, or a second approval system.
 - Fine-tuning, model training, or a Model Foundry track.
+- MongoDB writes, change streams, or Atlas administration.
+- NoSQL engines other than MongoDB.
+- A native MongoDB adapter when the official server already satisfies PD-11.
 - Any claim of HIPAA certification. The pilot produces evidence; certification
   is a separate programme.
 

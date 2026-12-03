@@ -91,6 +91,7 @@ Summary first; the detail for each decision follows in §5.
 | PD-8 | Approval flow owner | WordPress approval screen is system of record; single-use tickets; dual control for destructive ops | Product + partner ops | W1 D3 | DB writes, gateway rules |
 | PD-9 | Go/no-go thresholds | Pre-registered scorecard: pass rate with CI, paired vs baseline, four hard guardrails | Product + partner exec | W0 D5 (decide W8) | Pilot exit |
 | PD-10 | Pilot start | Start the 8-week clock only when the Week-0 exit gate is green | Program lead | At kickoff | Everything |
+| PD-11 | MongoDB read access | Read-only official MCP server + tenant view + per-tenant user; native tools only if per-claim injection is required | Data/platform + partner DBA | W0 D5 | G9 demo, W5 |
 
 ---
 
@@ -469,6 +470,7 @@ The core `ToolGuardInterface` remains deny-only; the pre-execute listener may re
 - PD-9 has a signed scorecard v1.
 - The IdP test users exist; the database credentials or replica exist; the LangSmith export (or fallback) exists.
 - The audit sink storage is provisioned and accepts a test event.
+- PD-11 is accepted if the partner wants the MongoDB demo in the pilot; otherwise it is explicitly deferred.
 
 If a gate slips by more than five business days, **re-plan the dates rather than compressing the work**. A pilot that starts without access spends Week 2 waiting and Week 7 apologising.
 
@@ -488,6 +490,44 @@ If a gate slips by more than five business days, **re-plan the dates rather than
 
 ---
 
+### PD-11 — Which MongoDB connection, collections, and tenant field?
+
+| Field | Value |
+|---|---|
+| **Owner** | Data/platform lead + partner DBA |
+| **Due** | W0 D5 |
+| **Default if unanswered** | Defer G9; run the SQL-only demo and label it as such |
+| **Blocks** | G9 demo; W5 |
+| **Scope** | Pilot-adjacent |
+
+**Recommendation.** Use **MongoDB's official MCP server in read-only mode** behind the existing MCP App client, pointed at a **tenant-scoped view**, with a **per-tenant read-only database user**. This gives a database-enforced tenant boundary without new driver code. Choose the native sibling family only if the partner requires per-claim tenant injection, a field allowlist, or a filter-template audit that the official server cannot provide.
+
+**Evidence required.**
+
+- The deployment shape: Atlas or self-managed; replica set; TLS; private networking.
+- A read-only connection string stored in the credential vault (never pasted into chat or a ticket).
+- Database and collection names; the tenant field; whether a tenant view already exists.
+- The read-only role: `read` on the view only; no `find` on the source collection; no `readWrite`.
+- A host for the server: Node 22.13+ and a process supervisor, or a container.
+- Confirmation that telemetry is disabled and logs go to stderr or a secured path.
+- Two or three real questions the partner wants answered from the data, with the expected shape of the answer.
+
+**Constraints.**
+
+- Read-only. No writes, no `$out`/`$merge`, no Atlas administration.
+- The connection string is never a tool argument.
+- `$where`, `$function`, `$accumulator`, and server-side JavaScript are refused.
+- The audit record stores the field list and a filter hash, never raw values.
+- One to three tenants only; above that, revisit the view-per-tenant model.
+
+**Why (standards).** OWASP's NoSQL guidance treats an object-valued field as the injection; MongoDB's own MCP server disables server-side JS by default and provides read-only and index-check modes; MongoDB views are read-only and can be queried without `find` on the source collection, which is the cleanest tenant boundary available without new code.
+
+**Evidence to close.** A signed-off PD-11 record with the route (official or native), the view definition, the role listing, the health-check output, and the demo questions.
+
+**Risk if wrong.** A connection string pasted into a ticket, or a read-write user reused for convenience, turns a read-only demo into a data-loss incident. The role is the control, not the flag.
+
+---
+
 ## 6. Week-0 exit checklist
 
 Copy this into the pilot tracking surface. The pilot starts when every line is checked.
@@ -504,6 +544,7 @@ Copy this into the pilot tracking surface. The pilot starts when every line is c
 | 8 | PD-8 accepted: approver, ticket schema, replay test | ADR + test output | Product/ops | ☐ |
 | 9 | PD-9 accepted: scorecard v1 signed before baseline | Signed scorecard | Product/exec | ☐ |
 | 10 | PD-10 recorded: start date and milestone calendar | ADR | Program | ☐ |
+| 11 | PD-11 accepted (if MongoDB is in scope): route, view, read-only role, demo questions | ADR + role listing + view definition | Data/partner | ☐ |
 
 **Milestone calendar (default).** Week 0 gate · Week 3 rubric and dataset v1.0 frozen · Week 5 midpoint review · Week 8 go/no-go decision.
 
