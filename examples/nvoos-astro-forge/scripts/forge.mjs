@@ -2852,26 +2852,27 @@ async function runVerify( profileRef, options ) {
 		gates.push( { name, status, note, policy } );
 	};
 	if ( ! profile.design ) {
-		if ( options.tracking || options.seo ) {
-			console.warn(
-				'\u26a0 The profile has no design block \u2014 the language, token, band and geometry gates cannot run. Run `node scripts/forge.mjs analyze <url> --design --write <profile>` to add one.'
-			);
-			if ( options.seo ) {
-				const seo = await runSeoVerify( profile, options );
-				record( 'SEO head', seo.status, seo.note );
-			}
-			if ( options.tracking ) {
-				const html = await readBuiltHtml( options.target );
-				if ( ! html ) {
-					fail( `Cannot read the built HTML under ${ options.target }/dist — run \`npm run build\` in the project first.` );
-				}
-				const tracking = runTrackingVerify( profile, html, options, await readBuiltHeaders( options.target ) );
-				record( 'tracking', tracking.status, tracking.note );
-			}
-			printGateScorecard( gates );
-			return;
+		// A design-less profile is a legitimate shape: the Places preset forges a
+		// NEW site, not a rebuild of a measured source, so there is no source
+		// design language to compare against. The CI blocking step runs
+		// `verify --minimal`, which is documented to include the browser-free
+		// SEO and tracking gates; failing here instead aborted the whole fleet
+		// run on the first design-less profile (2026-12-03).
+		options.seo = true;
+		options.tracking = true;
+		console.warn(
+			'\u26a0 The profile has no design block \u2014 the language, token, band and geometry gates cannot run; running the browser-free SEO and tracking gates only. If this site should be rebuilt from a measured source, run `node scripts/forge.mjs analyze <url> --design --write <profile>`.'
+		);
+		const seo = await runSeoVerify( profile, options );
+		record( 'SEO head', seo.status, seo.note );
+		const html = await readBuiltHtml( options.target );
+		if ( ! html ) {
+			fail( `Cannot read the built HTML under ${ options.target }/dist — run \`npm run build\` in the project first.` );
 		}
-		fail( 'The profile has no design block — run `node scripts/forge.mjs analyze <url> --design --write <profile>` first.' );
+		const tracking = runTrackingVerify( profile, html, options, await readBuiltHeaders( options.target ) );
+		record( 'tracking', tracking.status, tracking.note );
+		printGateScorecard( gates );
+		return;
 	}
 	let css;
 	try {
