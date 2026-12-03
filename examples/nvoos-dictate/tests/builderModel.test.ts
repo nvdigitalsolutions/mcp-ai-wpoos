@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 // Unit tests for the builder view model (Proposal 180).
-// Run with `node --test src/lib/builderModel.test.ts` (Node >= 22.18 strips
+// Run with `node --test tests/builderModel.test.ts` (Node >= 22.18 strips
 // TypeScript natively, so this needs no test runner dependency).
+//
+// Deliberately outside `src/`: tsconfig only includes `src`, and the app
+// does not ship `@types/node`. Keeping the test here lets `tsc --noEmit`
+// type-check the app without a Node type dependency.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +14,7 @@ import {
   formatValue,
   sourceLabel,
   type BuilderStats,
-} from './builderModel.ts';
+} from '../src/lib/builderModel.ts';
 
 test('capability_coverage is rendered as percentages, never re-normalised', () => {
   const value = formatValue('capability_coverage', {
