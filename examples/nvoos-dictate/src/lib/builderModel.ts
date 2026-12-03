@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
-// Pure presentation model for the Builder Profile panel (Proposal 180).
-//
-// It computes nothing. Every number arrives from the Rust engine through
-// `nvoos.builder.stats/1`; this module only groups, labels, and formats. The
-// metric catalogue is iterated generically, so a metric added in Rust appears
-// here without a code change — and cannot silently disappear.
+/**
+ * @fileoverview Pure presentation model for the Builder Profile panel (Proposal 180).
+ *
+ * It computes nothing. Every number arrives from the Rust engine through
+ * `nvoos.builder.stats/1`; this module only groups, labels, and formats. The
+ * metric catalogue is iterated generically, so a metric added in Rust appears
+ * here without a code change — and cannot silently disappear.
+ */
 
 export interface BuilderSourceInfo {
   kind: string;

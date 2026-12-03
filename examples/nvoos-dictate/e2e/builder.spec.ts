@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
-// Builder Profile panel (Proposal 180).
-//
-// Tauri IPC is not available under plain Playwright, so this spec installs a
-// minimal `__TAURI_INTERNALS__` mock before the app loads. The mock returns a
-// fixture `stats.json` shaped exactly like the engine's output, which is the
-// point: the panel is a pure consumer of that contract.
+/**
+ * @fileoverview Builder Profile panel (Proposal 180).
+ *
+ * Tauri IPC is not available under plain Playwright, so this spec installs a
+ * minimal `__TAURI_INTERNALS__` mock before the app loads. The mock returns a
+ * fixture `stats.json` shaped exactly like the engine's output, which is the
+ * point: the panel is a pure consumer of that contract.
+ */
 
 import { expect, test, type Page } from '@playwright/test';
 
