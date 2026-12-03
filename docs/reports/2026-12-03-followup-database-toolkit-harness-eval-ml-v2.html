@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meeting Follow-Up v2 — Pilot Readiness, Phase 0 Cores, and What Still Blocks the Pilot</title>
-<meta name="description" content="Version 2.2 of the 27 November working-session follow-up: Proposal 177 pilot readiness, the 37-slice tracker (23 done), the merged policy/eval/audit/tenant cores plus the review queue, rubric v1, and claim-aware gateway policy, and the partner decisions that still gate the pilot.">
+<meta name="description" content="Version 2.3 of the 27 November working-session follow-up: Proposal 177 pilot readiness, the 37-slice tracker (24 done), the merged policy/eval/audit/tenant cores plus the review queue, rubric v1, claim-aware gateway policy, and local-mode smoke repeats, and the partner decisions that still gate the pilot.">
 <style>
   :root {
     --bg: #f3f5f7; --surface: #ffffff; --surface-2: #f8fafb;
@@ -124,14 +124,14 @@
 
 <header class="hero">
   <div class="hero-inner">
-    <p class="eyebrow">NV oOS · Meeting follow-up · Version 2.2</p>
+    <p class="eyebrow">NV oOS · Meeting follow-up · Version 2.3</p>
     <h1>From eight gaps to an eight-week pilot — where we are now</h1>
     <p class="lede">Version 1 scored every ask from the 27 November working session and named eight P0 gaps. This revision records what changed: the gaps became Proposal 177, a Week 0 readiness pack, and thirty-seven tracked delivery slices. The site-side policy, audit, and tenant controls are now implemented and merged. The critical path is partner decisions and the gateway/Python surfaces those decisions unblock.</p>
     <div class="hero-meta">
-      <span><strong>Prepared</strong> 3 December 2026 · v2.2</span>
+      <span><strong>Prepared</strong> 3 December 2026 · v2.3</span>
       <span><strong>Meeting</strong> 27 November (recording)</span>
       <span><strong>Audience</strong> Partner engineering + NV oOS engineering</span>
-      <span><strong>Status</strong> 23 of 37 slices done — decisions open</span>
+      <span><strong>Status</strong> 24 of 37 slices done — decisions open</span>
     </div>
     <div class="hero-actions no-print">
       <button class="btn solid" type="button" onclick="window.print()">Print / save as PDF</button>
@@ -185,7 +185,7 @@
         <tbody>
           <tr><td><strong>Plan shape</strong></td><td>30/60/90 evidence plan</td><td>Proposal 177: an 8-week pilot, four critical-path workstreams plus a pilot-adjacent MongoDB tier, 37 slices, testable phase gates.</td></tr>
           <tr><td><strong>G1 claim policy</strong></td><td>Gap</td><td><span class="chip partial">Partial</span> Loader, evaluator, guard, REST gate, database guard, and the 12-case matrix merged. The claim normaliser waits on PD-2; gateway claim input (P1-6) is merged.</td></tr>
-          <tr><td><strong>G2 dataset foundry</strong></td><td>Gap</td><td><span class="chip partial">Partial</span> Item contract, compiler, versioner, run pins, WordPress tables, JSONL/LangSmith import, review queue, rubric v1, and the provider matrix merged. Local mode (PD-5) remains.</td></tr>
+          <tr><td><strong>G2 dataset foundry</strong></td><td>Gap</td><td><span class="chip partial">Partial</span> Item contract, compiler, versioner, run pins, WordPress tables, JSONL/LangSmith import, review queue, rubric v1, the provider matrix, and the local-mode runner merged. The 3×50 host measurement remains (PD-5).</td></tr>
           <tr><td><strong>G8 WordPress audit</strong></td><td>Gap</td><td><span class="chip built">Covered</span> Envelope, HMAC chain, WordPress store, recorder with a per-tenant lock, external HMAC shipping with dead letters, retention, and a verifiable export merged.</td></tr>
           <tr><td><strong>G3, G4, G5</strong></td><td>Gaps</td><td><span class="chip built">Covered</span> Provider matrix and intervals, LangSmith/JSONL import, and the MySQL/MariaDB tenant predicate with schema classification are merged. The live PostgreSQL/MySQL execution parity waits on PD-3.</td></tr>
           <tr><td><strong>G6, G7</strong></td><td>Gaps</td><td>G6 is implemented: the Python client (A4-5) and LangGraph trace example (A4-6) are merged. G7 (local eval mode) waits on PD-5.</td></tr>
@@ -203,7 +203,7 @@
         <li><strong>PD-2 — identity.</strong> Issuer, JWKS, namespaced claims, and test users. Blocks the claim normaliser (P1-2) and the live-token proof for gateway claims (P1-6), the Python token provider (A4-5), and the end-to-end demo (A4-7); those three are merged at code level.</li>
         <li><strong>PD-3 — tenant model and column.</strong> The tenant column, composite index, and classification rule. Blocks MySQL enforcement (D3-1…D3-6).</li>
         <li><strong>PD-4 — LangSmith read access.</strong> A workspace-scoped read-only key and one export hash. Blocks the JSONL importer (E2-3).</li>
-        <li><strong>PD-5 — local hardware and model.</strong> A hardware manifest and a model revision. Blocks local eval mode (E2-8).</li>
+        <li><strong>PD-5 — local hardware and model.</strong> A hardware manifest and a model revision. Blocks the E2-8 host proof (3×50); the runner is merged.</li>
       </ol>
       <p>The rest of the register — PD-1, PD-6, PD-7, PD-8, PD-9, PD-10, PD-11 — sets scope, retention, label ownership, approval ownership, the go/no-go thresholds, the start gate, and the MongoDB call. None is irreversible; each has a default in the decision checklist.</p>
     </div>
@@ -211,7 +211,7 @@
     <h3>Recommended next step</h3>
     <div class="grid cols-3">
       <div class="card"><span class="chip built">Now</span><h4>Close Week 0</h4><p class="small">One 60-minute decision session, one decoded token, one DDL diff, one export hash, one signed scorecard. Without those, Phase 1 starts on assumptions.</p></div>
-      <div class="card"><span class="chip partial">Next</span><h4>Run Phase 1 wiring</h4><p class="small">P1-2 claim normaliser, A4-7 end-to-end demo, E2-8 local mode, D3-5 PostgreSQL parity.</p></div>
+      <div class="card"><span class="chip partial">Next</span><h4>Run Phase 1 wiring</h4><p class="small">P1-2 claim normaliser, A4-7 end-to-end demo, D3-5 PostgreSQL parity, E2-8 host smoke.</p></div>
       <div class="card"><span class="chip deliberate">Then</span><h4>Prove the loop</h4><p class="small">Phase 2 matrix, LangSmith import, and local eval. Phase 3 foundry and MySQL tenant. Phase 4 pilot and go/no-go.</p></div>
     </div>
   </section>
@@ -258,7 +258,7 @@
           </tr>
           <tr>
             <td><strong>Slice-level state is tracked</strong></td>
-            <td>At this snapshot: 23 done, 1 in progress, 8 waiting on a decision, 5 not started. The tracker, not this report, is the authority.</td>
+            <td>At this snapshot: 24 done, 2 in progress, 6 waiting on a decision, 5 not started. The tracker, not this report, is the authority.</td>
             <td><code>docs/project/proposals/177-pilot-readiness/pilot-tracker.csv</code></td>
           </tr>
           <tr>
@@ -351,7 +351,7 @@
           <tr>
             <td><strong>Eval datasets</strong></td>
             <td>Can the platform turn raw transcripts and existing traces into versioned, reviewable eval cases?</td>
-            <td>W2 eval data plane: item contract, compiler, versioner, and run pins are built. Importer, review queue, matrix, and local mode are the remaining slices.</td>
+            <td>W2 eval data plane: item contract, compiler, versioner, run pins, importer, review queue, rubric, and matrix are built. Local mode is merged at code level; its 3×50 host run remains.</td>
           </tr>
           <tr>
             <td><strong>API and tool wrapping</strong></td>
@@ -572,7 +572,7 @@
             <tr><td>JSONL importer + PII scrub</td><td>LangSmith/OTel/chat import with provenance, an export hash, and a scrub report.</td><td><span class="chip built">Built</span> E2-3 · live export PD-4</td></tr>
             <tr><td>Review queue + rubric</td><td>Append-only accept/reject events keyed by content hash, with a rubric version on every acceptance; rubric v1 with examples and the agreement protocol.</td><td><span class="chip built">Built</span> E2-5 · rubric v1</td></tr>
             <tr><td>Provider matrix</td><td>Suite × provider × model with pass rate, cost, latency, confidence intervals, and a winner per case.</td><td><span class="chip gap">Not built</span> E2-7</td></tr>
-            <tr><td>Local eval mode</td><td>Hardware/model/decode manifest, zero-paid-call generator and judge, three smoke repeats, and variance reporting.</td><td><span class="chip gap">Not built</span> E2-8 · PD-5</td></tr>
+            <tr><td>Local eval mode</td><td>Hardware/model/decode manifest, zero-paid-call guard, three smoke repeats, and variance plus flakiness reporting.</td><td><span class="chip built">Built (code)</span> E2-8 · host run PD-5</td></tr>
           </tbody>
         </table>
       </div>
@@ -710,7 +710,7 @@
         <li><strong>No claim normaliser.</strong> The mapping from Auth0/OIDC claims to <code>PolicySubject</code> waits on PD-2 (P1-2). When it lands, a token with an absent or mismatched <code>aud</code> must fail closed — see <a href="#readiness">section 10.2</a>.</li>
         <li><strong>WordPress audit is merged.</strong> A4-3 and A4-4 shipped the adapter, the reader, external HMAC shipping with dead letters, retention, and a verifiable export. The operator runbook and the wider sink matrix are Phase 1 work.</li>
         <li><strong>Importer and review queue yes.</strong> E2-3 (JSONL and LangSmith import with a PII scrub and a hash report) and E2-5 (append-only review queue, rubric version per acceptance) are merged; rubric v1 is drafted with examples. The double-label sample and the κ result still wait on PD-7.</li>
-        <li><strong>Matrix yes, local mode no.</strong> E2-7 (provider matrix with Wilson intervals) and E2-9 (regression view and counterfactual integration) are merged; E2-8 (local mode manifest) waits on PD-5.</li>
+        <li><strong>Matrix yes, local mode runner yes.</strong> E2-7 (provider matrix with Wilson intervals), E2-9 (regression view and counterfactual integration), and E2-8 (local-mode manifest and smoke repeats) are merged; the 3×50 host run waits on PD-5.</li>
         <li><strong>No cross-layer normalised event schema.</strong> The audit envelope is the contract, but gateway, database, and WordPress still emit their own trails.</li>
       </ul>
 
@@ -838,7 +838,7 @@
             <td>Evaluate local models cheaply</td>
             <td><span class="chip gap">Gap</span></td>
             <td>Ollama is a supported provider; the eval runner is provider-agnostic; ML evaluation is local and dependency-free.</td>
-            <td>A local eval profile (generator + judge), hardware/model/decode manifest, zero-cost defaults, smoke repeats, and an offline workflow. E2-8 waits on PD-5.</td>
+            <td>A local eval profile (generator + judge), offline workflow, and the 3×50 host measurement. The manifest, zero-cost guard, and smoke repeats are merged (E2-8); the host run waits on PD-5.</td>
           </tr>
           <tr data-status="built">
             <td>Use LLM judges and rubrics without self-grading</td>
@@ -1062,7 +1062,7 @@
   <section id="gaps">
     <span class="section-kicker">06 · Pilot tracker</span>
     <h2>The pilot tracker, slice by slice</h2>
-    <p class="lede">Proposal 177 replaced the P0/P1/P2 prose register with 37 slices across five workstreams — four on the critical path, plus a pilot-adjacent MongoDB tier that attaches only if PD-11 lands. At this snapshot: <strong>23 done, 1 in progress, 8 waiting on a partner decision, and 5 not started</strong>. The tracker is the authority; this section is a readable snapshot.</p>
+    <p class="lede">Proposal 177 replaced the P0/P1/P2 prose register with 37 slices across five workstreams — four on the critical path, plus a pilot-adjacent MongoDB tier that attaches only if PD-11 lands. At this snapshot: <strong>24 done, 2 in progress, 6 waiting on a partner decision, and 5 not started</strong>. The tracker is the authority; this section is a readable snapshot.</p>
 
     <div class="grid cols-4" style="margin-top:14px">
       <div class="kpi"><span class="num">20</span><span class="label">done — gate passed and merged</span></div>
@@ -1089,7 +1089,7 @@
             <td><strong>G2</strong> Dataset foundry</td>
             <td><span class="chip gap">Gap</span></td>
             <td><span class="chip partial">Partial</span></td>
-            <td>Item contract, canonical compiler, dedupe/conflict reporting, stratification, splits, sealed holdout, versioner, run pins, three WordPress tables, the dataset repository, JSONL/LangSmith import with a PII scrub (E2-3), and the provider matrix (E2-7) merged. Review queue (PD-7) and local mode (PD-5) remain.</td>
+            <td>Item contract, canonical compiler, dedupe/conflict reporting, stratification, splits, sealed holdout, versioner, run pins, three WordPress tables, the dataset repository, JSONL/LangSmith import with a PII scrub (E2-3), the provider matrix (E2-7), the review queue (E2-5), and the local-mode runner (E2-8) merged. The double-label κ result (PD-7) and the 3×50 host run (PD-5) remain.</td>
             <td>E2-1…E2-9</td>
             <td>200 raw transcripts become a reviewed 50-case suite in under a day; the suite is reproducible by dataset version; PII is scrubbed before storage.</td>
           </tr>
@@ -1129,7 +1129,7 @@
             <td><strong>G7</strong> Local eval mode</td>
             <td><span class="chip gap">Gap</span></td>
             <td><span class="chip gap">Gap</span></td>
-            <td>Ollama exists as a provider, but there is no local profile/manifest. E2-8 waits on PD-5.</td>
+            <td>The local-mode manifest validator and smoke-repeat runner are merged (E2-8). The 3×50 host proof waits on PD-5.</td>
             <td>E2-8</td>
             <td>A suite runs end-to-end with zero paid calls, a recorded model/hardware/decode manifest, raw logs, and a documented repeat variance.</td>
           </tr>
@@ -1166,7 +1166,7 @@
     <h3>W2 — Eval data plane (G2, G3, G4, G7)</h3>
     <div class="table-wrap">
       <table>
-        <caption>Nine slices: eight done; local mode waits on PD-5</caption>
+        <caption>Nine slices: eight done; local mode in progress (host run pending)</caption>
         <thead><tr><th>ID</th><th>Slice</th><th>Depends</th><th>State</th><th>Gate</th></tr></thead>
         <tbody>
           <tr><td><strong>E2-1</strong></td><td>Dataset tables and migrations</td><td>PD-3</td><td><span class="chip built">Done</span></td><td>Migration up/down/rollback note; table names match the proposal.</td></tr>
@@ -1176,7 +1176,7 @@
           <tr><td><strong>E2-5</strong></td><td>Review queue and rubric attachment</td><td>E2-2; PD-7</td><td><span class="chip built">Done</span></td><td>Queue accepts/rejects; rubric version per item.</td></tr>
           <tr><td><strong>E2-6</strong></td><td>Version tag and hash pinning</td><td>E2-1; E2-3</td><td><span class="chip built">Done</span></td><td>Run records dataset tag and hash.</td></tr>
           <tr><td><strong>E2-7</strong></td><td>Provider matrix runner</td><td>E2-6</td><td><span class="chip built">Done</span></td><td>Two providers; pass rate, cost, latency, intervals.</td></tr>
-          <tr><td><strong>E2-8</strong></td><td>Local mode manifest and smoke repeats</td><td>PD-5; E2-6</td><td><span class="chip waiting">Waiting decision</span></td><td>Manifest recorded; 3×50 smoke variance reported.</td></tr>
+          <tr><td><strong>E2-8</strong></td><td>Local mode manifest and smoke repeats</td><td>PD-5; E2-6</td><td><span class="chip partial">In progress</span></td><td>Manifest recorded; 3×50 smoke variance reported.</td></tr>
           <tr><td><strong>E2-9</strong></td><td>Regression view and counterfactual integration</td><td>E2-7</td><td><span class="chip built">Done</span></td><td>Injected failure detected.</td></tr>
         </tbody>
       </table>
@@ -1485,7 +1485,7 @@
             <td>6</td>
             <td><strong>Local eval</strong> — the same suite on a local model with zero paid calls; show the manifest and raw logs.</td>
             <td>Local eval is reproducible and affordable.</td>
-            <td><span class="chip waiting">Phase 2</span> E2-8 waits on PD-5.</td>
+            <td><span class="chip partial">Phase 2</span> E2-8 runner merged; the 3×50 host run waits on PD-5.</td>
           </tr>
           <tr>
             <td>7</td>
@@ -1649,7 +1649,7 @@
           <tr><td><strong>PD-2</strong></td><td>IdP, issuer, claims</td><td>Loader, evaluator, guard, REST gate, DB guard. <em>Not</em> the normaliser.</td><td><span class="chip gap">Design</span> Cannot be guessed</td><td>P1-2, A4-7 (live token); P1-6/A4-5/A4-6 merged</td></tr>
           <tr><td><strong>PD-3</strong></td><td>Tenant column + role</td><td>Predicate, classification, negative tests</td><td><span class="chip gap">Design</span> DDL only</td><td>D3-1, D3-5, D3-6</td></tr>
           <tr><td><strong>PD-4</strong></td><td>LangSmith read access</td><td>Importer, client, scrubber</td><td><span class="chip waiting">Evidence</span> A key or an export</td><td>None in code</td></tr>
-          <tr><td><strong>PD-5</strong></td><td>Local hardware + model</td><td>Ollama provider only</td><td><span class="chip waiting">Evidence</span> Host spec + manifest</td><td>E2-8</td></tr>
+          <tr><td><strong>PD-5</strong></td><td>Local hardware + model</td><td>Manifest validator + smoke repeats</td><td><span class="chip waiting">Evidence</span> Host spec + manifest</td><td>E2-8 host proof</td></tr>
           <tr><td><strong>PD-6</strong></td><td>Retention + residency</td><td>Adapter, retention, export</td><td><span class="chip partial">Numbers</span> Sign the table</td><td>None in code</td></tr>
           <tr><td><strong>PD-7</strong></td><td>Label ownership</td><td>Review queue + rubric v1</td><td><span class="chip partial">Owner + threshold</span></td><td>None in code</td></tr>
           <tr><td><strong>PD-8</strong></td><td>Approval owner</td><td>Ticket store, 428 path</td><td><span class="chip built">Sign-off</span> Already implemented</td><td>None in code</td></tr>
