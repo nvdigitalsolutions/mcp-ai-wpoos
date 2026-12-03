@@ -82,6 +82,24 @@ if ( ! class_exists( 'Nvoos\Core\Domain\Contract\ErrorFactoryInterface' ) ) {
 	);
 }
 
+// ─── Audit Chain (Proposal 177, A4) ──────────────────────────────────
+//
+// These files implement `Nvoos\Core\Domain\Contract\AuditChainStoreInterface`,
+// so they can only be declared after the PSR-4 autoloader above is registered.
+// On a PHP 8.1 host the bridge returns before this point and the audit chain is
+// simply unavailable, matching the rest of the engine.
+//
+// The policy-decision seam is attached from the audit bootstrap on
+// `plugins_loaded` priority 55, after the measurement bootstrap.
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-chain-schema.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-chain-store.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-recorder.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-external-writer.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-composite-sink.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-retention.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-export.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-bootstrap.php';
+
 // ─── Adapter Wiring ───────────────────────────────────────────────────
 
 /**

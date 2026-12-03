@@ -244,7 +244,7 @@ engineer, including tests; they exclude partner waiting time.
 |---|---|---|---|---|---|
 | A4-1 | Audit envelope + canonical serializer | `lib/core/.../Audit/` | — | Golden JSON fixture; field order stable | 2 |
 | A4-2 | Hash chain + per-producer chain store | `lib/core/.../Audit/`, storage | A4-1 | Tamper test breaks verification at the right index | 3 |
-| A4-3 | WordPress adapter (`AuditSinkInterface`) + reader | `includes/adapters/` | A4-2 | Site event lands; reader joins by `trace_id` | 2 |
+| A4-3 | WordPress adapter (chain store, composite sink, reader) + recorder | `includes/audit/` | A4-2 | Site event lands; reader joins by `trace_id` | 2 |
 | A4-4 | Retention/export bundle | audit package, CLI | A4-3, PD-6 | Export verifies; retention config applied | 2 |
 | A4-5 | Python MCP client (MIT) + token provider | `packages/nvoos-mcp-client-python/` | PD-2 | Unit: auth header, resource param, retry, no token logging | 3 |
 | A4-6 | LangGraph example + trace propagation | `examples/python-langgraph-agent/` | A4-5 | Example calls one tool; `trace_id` matches audit | 2 |

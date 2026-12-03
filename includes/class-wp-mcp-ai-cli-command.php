@@ -123,6 +123,10 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-eval-command.php';
 	}
 
+	if ( ! class_exists( 'WP_MCP_AI_CLI_Audit_Command' ) && file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-audit-command.php' ) ) {
+		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-audit-command.php';
+	}
+
 	// Load OOS parity CLI commands (Proposal 029, Phase 4).
 	if ( ! class_exists( 'WP_MCP_AI_CLI_OOS_Parity_Command' ) && file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-oos-parity-command.php' ) ) {
 		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-oos-parity-command.php';
@@ -166,5 +170,10 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	// Register eval dataset commands (Proposal 177, E2-3).
 	if ( class_exists( 'WP_MCP_AI_CLI_Eval_Command' ) ) {
 		WP_CLI::add_command( 'mcp-ai eval', 'WP_MCP_AI_CLI_Eval_Command' );
+	}
+
+	// Register audit chain commands (Proposal 177, A4-4).
+	if ( class_exists( 'WP_MCP_AI_CLI_Audit_Command' ) ) {
+		WP_CLI::add_command( 'mcp-ai audit', 'WP_MCP_AI_CLI_Audit_Command' );
 	}
 }
