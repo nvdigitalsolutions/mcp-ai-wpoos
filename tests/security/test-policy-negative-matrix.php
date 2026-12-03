@@ -101,12 +101,12 @@ class Test_WP_MCP_AI_Policy_Negative_Matrix extends WP_UnitTestCase {
 	/**
 	 * Enable the plane with a profile.
 	 *
-	 * @param string               $default Default effect.
+	 * @param string                    $default_effect Default effect.
 	 * @param list<array<string,mixed>> $rules Rules.
-	 * @param string               $fail    Fail mode.
-	 * @param string|null          $document Override document.
+	 * @param string                    $fail    Fail mode.
+	 * @param string|null               $document Override document.
 	 */
-	private function enable_plane( $default = 'deny', array $rules = array(), $fail = 'closed', $document = null ) {
+	private function enable_plane( $default_effect = 'deny', array $rules = array(), $fail = 'closed', $document = null ) {
 		update_option( WP_MCP_AI_Policy_Profile_Provider::OPTION_ENABLED, '1' );
 		update_option( WP_MCP_AI_Policy_Profile_Provider::OPTION_FAIL_MODE, $fail );
 
@@ -121,7 +121,7 @@ class Test_WP_MCP_AI_Policy_Negative_Matrix extends WP_UnitTestCase {
 				array(
 					'version' => 1,
 					'profile' => 'matrix',
-					'default' => $default,
+					'default' => $default_effect,
 					'rules'   => $rules,
 				)
 			)
@@ -192,7 +192,10 @@ class Test_WP_MCP_AI_Policy_Negative_Matrix extends WP_UnitTestCase {
 		$this->assertCount( ++$expected_decisions, $this->decisions, 'case 2 audit' );
 
 		// 3. Authenticated, no matching rule, default deny: 403.
-		$this->current_claims = array( 'sub' => 'svc-1', 'tenant_id' => $this->tenant );
+		$this->current_claims = array(
+			'sub'       => 'svc-1',
+			'tenant_id' => $this->tenant,
+		);
 		$this->assert_response( $this->dispatch( $this->request() ), 403, 'wp_mcp_ai_policy_denied', 'case 3' );
 		$this->assertCount( ++$expected_decisions, $this->decisions, 'case 3 audit' );
 
@@ -401,10 +404,11 @@ class Test_WP_MCP_AI_Policy_Negative_Matrix extends WP_UnitTestCase {
 			if ( is_dir( $path ) ) {
 				$this->remove_directory( $path );
 			} else {
-				unlink( $path );
+				wp_delete_file( $path );
 			}
 		}
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- test teardown of a temp directory.
 		rmdir( $directory );
 	}
 }

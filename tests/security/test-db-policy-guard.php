@@ -284,14 +284,20 @@ class Test_WP_MCP_AI_Db_Policy_Guard extends WP_UnitTestCase {
 		$this->assertNull(
 			WP_MCP_AI_Db_Policy_Guard::maybe_enforce(
 				'db_select',
-				array( 'scope' => 'tenant-scope', 'relation' => 'reporting.orders' ),
+				array(
+					'scope'    => 'tenant-scope',
+					'relation' => 'reporting.orders',
+				),
 				$this->context()
 			)
 		);
 
 		$result = WP_MCP_AI_Db_Policy_Guard::maybe_enforce(
 			'db_select',
-			array( 'scope' => 'tenant-scope', 'relation' => 'reporting.orders' ),
+			array(
+				'scope'    => 'tenant-scope',
+				'relation' => 'reporting.orders',
+			),
 			$this->context( array( 'tenant_id' => null ) )
 		);
 

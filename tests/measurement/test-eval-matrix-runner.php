@@ -19,100 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/**
- * Scripted runner double.
- *
- * It still invokes the matrix's wrapped generator, which is what makes the
- * budget test meaningful: the wrapper's refusal is observable as a WP_Error.
- */
-class WP_MCP_AI_Eval_Matrix_Fake_Runner extends WP_MCP_AI_Eval_Runner {
-
-	/**
-	 * Scripted results: target id => case slug => spec.
-	 *
-	 * @var array
-	 */
-	public $scripts = array();
-
-	/**
-	 * Target ids the matrix asked to run.
-	 *
-	 * @var array
-	 */
-	public $calls = array();
-
-	/**
-	 * Run a scripted report.
-	 *
-	 * @param WP_MCP_AI_Eval_Suite $suite    Suite.
-	 * @param callable             $generator Wrapped generator.
-	 * @param array                $options  Runner options.
-	 * @return array
-	 */
-	public function run( WP_MCP_AI_Eval_Suite $suite, $generator, array $options = array() ) {
-		$target = isset( $options['target'] ) && is_array( $options['target'] ) ? $options['target'] : array();
-		$id     = isset( $target['id'] ) ? (string) $target['id'] : 'unknown';
-
-		$this->calls[] = $id;
-
-		$script = isset( $this->scripts[ $id ] ) ? $this->scripts[ $id ] : array();
-		$cases  = array();
-
-		foreach ( $suite->get_cases() as $case ) {
-			$slug = $case->get_slug();
-			$spec = isset( $script[ $slug ] ) ? $script[ $slug ] : array( 'passed' => false );
-
-			$generation = call_user_func(
-				$generator,
-				$case,
-				array( 'suite_slug' => $suite->get_slug() )
-			);
-
-			if ( is_wp_error( $generation ) ) {
-				$cases[] = array(
-					'case'       => $case->to_array(),
-					'passed'     => false,
-					'abstained'  => false,
-					'score'      => 0.0,
-					'confidence' => 0.0,
-					'latency_ms' => 0,
-					'cost_usd'   => 0.0,
-					'error'      => array(
-						'code'    => $generation->get_error_code(),
-						'message' => $generation->get_error_message(),
-					),
-				);
-				continue;
-			}
-
-			$cases[] = array(
-				'case'              => $case->to_array(),
-				'passed'            => ! empty( $spec['passed'] ),
-				'abstained'         => ! empty( $spec['abstained'] ),
-				'score'             => isset( $spec['score'] ) ? (float) $spec['score'] : ( ! empty( $spec['passed'] ) ? 1.0 : 0.0 ),
-				'confidence'        => isset( $spec['confidence'] ) ? (float) $spec['confidence'] : 0.9,
-				'stated_confidence' => null,
-				'latency_ms'        => isset( $spec['latency_ms'] ) ? (int) $spec['latency_ms'] : 100,
-				'cost_usd'          => isset( $generation['cost_usd'] ) ? (float) $generation['cost_usd'] : 0.0,
-				'reasons'           => array(),
-				'rewards'           => array(),
-			);
-		}
-
-		return array(
-			'suite'       => $suite->to_array(),
-			'summary'     => array(),
-			'cases'       => $cases,
-			'duration_ms' => 1,
-			'started_at'  => time(),
-		);
-	}
-}
+require_once __DIR__ . '/../support/class-wp-mcp-ai-eval-matrix-fake-runner.php';
 
 /**
  * Matrix runner tests.
  */
-class Test_WP_MCP_AI_Eval_Matrix_Runner extends WP_UnitTestCase {
+class Test_Eval_Matrix_Runner extends WP_UnitTestCase {
 
 	/**
 	 * Suite slug used by the fixtures.
@@ -197,8 +109,8 @@ class Test_WP_MCP_AI_Eval_Matrix_Runner extends WP_UnitTestCase {
 	 * @return callable
 	 */
 	private function make_factory( $cost = 0.0 ) {
-		return function ( $target ) use ( $cost ) {
-			return function ( $case, $context ) use ( $cost ) {
+		return function () use ( $cost ) {
+			return function () use ( $cost ) {
 				return array(
 					'output'   => 'ok',
 					'cost_usd' => $cost,
@@ -229,9 +141,9 @@ class Test_WP_MCP_AI_Eval_Matrix_Runner extends WP_UnitTestCase {
 	 * The matrix runs every target and aggregates the cells.
 	 */
 	public function test_matrix_runs_each_target_and_summarizes_cells() {
-		$fake           = new WP_MCP_AI_Eval_Matrix_Fake_Runner();
-		$fake->scripts  = array(
-			'openai:gpt-a'      => array(
+		$fake          = new WP_MCP_AI_Eval_Matrix_Fake_Runner();
+		$fake->scripts = array(
+			'openai:gpt-a'       => array(
 				'case-a' => array(
 					'passed'     => true,
 					'score'      => 1.0,
@@ -256,8 +168,8 @@ class Test_WP_MCP_AI_Eval_Matrix_Runner extends WP_UnitTestCase {
 				),
 			),
 		);
-		$matrix         = new WP_MCP_AI_Eval_Matrix_Runner( $fake, WP_MCP_AI_Eval_Run_Store::get_instance() );
-		$report         = $matrix->run( $this->suite(), $this->targets(), $this->make_factory() );
+		$matrix        = new WP_MCP_AI_Eval_Matrix_Runner( $fake, WP_MCP_AI_Eval_Run_Store::get_instance() );
+		$report        = $matrix->run( $this->suite(), $this->targets(), $this->make_factory() );
 
 		$this->assertNotWPError( $report );
 		$this->assertSame( array( 'openai:gpt-a', 'anthropic:claude-b' ), $fake->calls );
@@ -279,7 +191,7 @@ class Test_WP_MCP_AI_Eval_Matrix_Runner extends WP_UnitTestCase {
 	public function test_matrix_marks_regressions_against_a_baseline() {
 		$fake          = new WP_MCP_AI_Eval_Matrix_Fake_Runner();
 		$fake->scripts = array(
-			'openai:gpt-a'      => array(
+			'openai:gpt-a'       => array(
 				'case-a' => array( 'passed' => false ),
 				'case-b' => array( 'passed' => true ),
 			),
@@ -376,9 +288,9 @@ class Test_WP_MCP_AI_Eval_Matrix_Runner extends WP_UnitTestCase {
 		);
 		$matrix        = new WP_MCP_AI_Eval_Matrix_Runner( $fake, WP_MCP_AI_Eval_Run_Store::get_instance() );
 
-		$factory = function ( $target ) {
-			return function ( $case, $context ) {
-				if ( 'case-b' === $case->get_slug() ) {
+		$factory = function () {
+			return function ( $case_item ) {
+				if ( 'case-b' === $case_item->get_slug() ) {
 					return new WP_Error( 'boom', 'Generator failed.' );
 				}
 
@@ -386,7 +298,16 @@ class Test_WP_MCP_AI_Eval_Matrix_Runner extends WP_UnitTestCase {
 			};
 		};
 
-		$report = $matrix->run( $this->suite(), array( array( 'provider' => 'openai', 'model' => 'gpt-a' ) ), $factory );
+		$report = $matrix->run(
+			$this->suite(),
+			array(
+				array(
+					'provider' => 'openai',
+					'model'    => 'gpt-a',
+				),
+			),
+			$factory
+		);
 
 		$this->assertNotWPError( $report );
 		$this->assertSame( 1, $report['summary']['error_cells'] );
@@ -457,7 +378,7 @@ class Test_WP_MCP_AI_Eval_Matrix_Runner extends WP_UnitTestCase {
 	public function test_matrix_persists_one_record_per_target() {
 		$fake          = new WP_MCP_AI_Eval_Matrix_Fake_Runner();
 		$fake->scripts = array(
-			'openai:gpt-a'      => array( 'case-a' => array( 'passed' => true ) ),
+			'openai:gpt-a'       => array( 'case-a' => array( 'passed' => true ) ),
 			'anthropic:claude-b' => array( 'case-a' => array( 'passed' => true ) ),
 		);
 		$store         = WP_MCP_AI_Eval_Run_Store::get_instance();
@@ -538,14 +459,14 @@ class Test_WP_MCP_AI_Eval_Matrix_Runner extends WP_UnitTestCase {
 	/**
 	 * Find one cell by target and case.
 	 *
-	 * @param array  $cells  Cells.
-	 * @param string $target Target id.
-	 * @param string $case   Case slug.
+	 * @param array  $cells     Cells.
+	 * @param string $target    Target id.
+	 * @param string $case_slug Case slug.
 	 * @return array|null
 	 */
-	private function find_cell( array $cells, $target, $case ) {
+	private function find_cell( array $cells, $target, $case_slug ) {
 		foreach ( $cells as $cell ) {
-			if ( $target === $cell['target'] && $case === $cell['case'] ) {
+			if ( $target === $cell['target'] && $case_slug === $cell['case'] ) {
 				return $cell;
 			}
 		}
