@@ -7,7 +7,7 @@ P1-5,W1,REST route enforcement,P1-4,2,not-started,,401/403/428 shapes; no existe
 P1-6,W1,Gateway claim-aware input,"P1-2; PD-2",2,waiting-decision,,Policy match on claims; existing rules unchanged
 P1-7,W1,Database toolkit scope enforcement,"P1-4; D3-3",2,not-started,,db resource denied/allowed by scope and tier
 P1-8,W1,Negative-path matrix and decision audit,"P1-5; P1-6; P1-7",2,not-started,,12-case matrix fails closed; every decision audited
-E2-1,W2,Dataset tables and migrations,PD-3,2,in-progress,,Migration up/down/rollback note; table names match proposal
+E2-1,W2,Dataset tables and migrations,PD-3,2,done,,Migration up/down/rollback note; table names match proposal
 E2-2,W2,Item contract and schema validation,E2-1,2,done,,Reject item without input/expected_output; provenance required
 E2-3,W2,JSONL importer and PII scrub,"E2-2; PD-4",3,waiting-decision,,Fixture import count; hash; scrub report
 E2-4,W2,Dedupe stratification and split,E2-2,2,done,,Duplicate collapses; split ratios honoured

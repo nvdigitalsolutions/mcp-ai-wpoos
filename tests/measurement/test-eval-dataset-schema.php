@@ -3,7 +3,7 @@
  * Tests for `WP_MCP_AI_Eval_Dataset_Schema`.
  *
  * The schema is the persistence half of the dataset foundry, so these pin the
- * things a later repository depends on: all three tables exist, the schema
+ * things a later repository depends on: all tables exist, the schema
  * version is recorded, content hashes are unique per dataset, items can be
  * archived rather than deleted, and teardown removes everything.
  *
@@ -35,7 +35,7 @@ class Test_WP_MCP_AI_Eval_Dataset_Schema extends WP_UnitTestCase {
 	}
 
 	/**
-	 * All three tables exist and use the site prefix.
+	 * All tables exist and use the site prefix.
 	 */
 	public function test_all_tables_exist() {
 		global $wpdb;

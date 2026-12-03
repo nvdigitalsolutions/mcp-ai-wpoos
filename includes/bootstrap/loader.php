@@ -250,6 +250,10 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measureme
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-dataset-schema.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-dataset-schema.php';
 }
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-dataset-repository.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-dataset-repository.php';
+}
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/class-wp-mcp-ai-stock-metrics.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/measurement/class-wp-mcp-ai-stock-metrics.php';
 }

@@ -2,7 +2,7 @@
 /**
  * Eval Dataset Schema
  *
- * Owns the three custom tables behind the Proposal 177 dataset foundry:
+ * Owns the four custom tables behind the Proposal 177 dataset foundry:
  * datasets, their immutable content-addressed versions, and the items a
  * version lists. Items are archived, never deleted; versions are immutable;
  * a version row stores the same manifest the core `DatasetVersion` value
@@ -62,9 +62,18 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 	const TABLE_ITEMS = 'mcp_ai_eval_items';
 
 	/**
+	 * Pinned eval run table base name.
+	 *
+	 * Distinct from the option-based `WP_MCP_AI_Eval_Run_Store` suite
+	 * summaries: this table holds one row per comparable run, pinned to the
+	 * dataset version it was measured against.
+	 */
+	const TABLE_RUNS = 'mcp_ai_eval_run_pins';
+
+	/**
 	 * Schema version. Bump when the SQL changes.
 	 */
-	const SCHEMA_VERSION = 1;
+	const SCHEMA_VERSION = 2;
 
 	/**
 	 * Option key that records the installed schema version.
@@ -83,6 +92,7 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 			self::TABLE_DATASETS => $wpdb->prefix . self::TABLE_DATASETS,
 			self::TABLE_VERSIONS => $wpdb->prefix . self::TABLE_VERSIONS,
 			self::TABLE_ITEMS    => $wpdb->prefix . self::TABLE_ITEMS,
+			self::TABLE_RUNS     => $wpdb->prefix . self::TABLE_RUNS,
 		);
 	}
 
@@ -120,12 +130,23 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 	}
 
 	/**
+	 * Full run-pin table name.
+	 *
+	 * @return string
+	 */
+	public static function runs_table() {
+		$tables = self::get_tables();
+
+		return $tables[ self::TABLE_RUNS ];
+	}
+
+	/**
 	 * Create or upgrade the dataset tables.
 	 *
 	 * Idempotent: `dbDelta()` compares the declared schema with the installed
 	 * one and only issues the statements it needs.
 	 *
-	 * @return bool True when all three tables exist after the call.
+	 * @return bool True when all tables exist after the call.
 	 */
 	public static function install() {
 		global $wpdb;
@@ -135,6 +156,7 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 		$datasets        = $tables[ self::TABLE_DATASETS ];
 		$versions        = $tables[ self::TABLE_VERSIONS ];
 		$items           = $tables[ self::TABLE_ITEMS ];
+		$runs            = $tables[ self::TABLE_RUNS ];
 
 		$sql = "CREATE TABLE {$datasets} (
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -182,6 +204,29 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 			UNIQUE KEY dataset_item_hash (dataset_id, item_hash),
 			KEY dataset_split (dataset_id, split),
 			KEY archived_at (archived_at)
+		) {$charset_collate};
+
+		CREATE TABLE {$runs} (
+			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+			run_id VARCHAR(64) NOT NULL,
+			dataset_id BIGINT(20) UNSIGNED NOT NULL,
+			dataset_version_id BIGINT(20) UNSIGNED NOT NULL,
+			dataset_tag VARCHAR(64) NOT NULL,
+			dataset_hash CHAR(71) NOT NULL,
+			prompt_version VARCHAR(191) NOT NULL,
+			provider VARCHAR(64) NOT NULL,
+			model VARCHAR(191) NOT NULL,
+			decoding LONGTEXT DEFAULT NULL,
+			judge VARCHAR(32) NOT NULL,
+			repetitions INT UNSIGNED NOT NULL DEFAULT 1,
+			started_at DATETIME NOT NULL,
+			trace_id VARCHAR(191) DEFAULT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			UNIQUE KEY run_id (run_id),
+			KEY dataset_version (dataset_version_id),
+			KEY dataset_hash (dataset_hash),
+			KEY trace_id (trace_id)
 		) {$charset_collate};";
 
 		if ( ! function_exists( 'dbDelta' ) ) {
@@ -213,7 +258,7 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 	}
 
 	/**
-	 * Whether all three dataset tables exist.
+	 * Whether all dataset tables exist.
 	 *
 	 * @return bool
 	 */
@@ -233,7 +278,7 @@ class WP_MCP_AI_Eval_Dataset_Schema {
 	}
 
 	/**
-	 * Drop the three dataset tables and forget the schema version.
+	 * Drop the dataset tables and forget the schema version.
 	 *
 	 * Uninstall and test teardown only. Deactivation must not call this: data
 	 * loss on a plugin update is worse than a stale table.
