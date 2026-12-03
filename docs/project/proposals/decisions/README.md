@@ -1,11 +1,13 @@
 # Pilot decisions (Proposal 177)
 
-This folder holds the ten decision records defined in
+This folder holds the eleven decision records defined in
 [`177-pilot-readiness-decision-checklist.md`](../177-pilot-readiness-decision-checklist.md).
 
-Each record is a **stub**: `status: proposed` until the evidence listed under
-"More Information" is attached and the confirmation has passed. Silence past
-the due date applies the recommendation as `accepted (default)`.
+PD-2 and PD-3 are drafted in full, with a filled evidence checklist and a failure-mode
+acceptance test, because they are the only two decisions that change code. The rest are
+**stubs**: `status: proposed` until the evidence listed under "More Information" is
+attached and the confirmation has passed. Silence past the due date applies the
+recommendation as `accepted (default)`.
 
 | Decision | Scope | Decision-makers |
 |---|---|---|
@@ -19,6 +21,7 @@ the due date applies the recommendation as `accepted (default)`.
 | [PD-8 — Approval flow ownership](177-PD-8-approval-flow.md) | pilot | Product lead; partner operations lead |
 | [PD-9 — Go/no-go thresholds](177-PD-9-go-no-go-thresholds.md) | pilot | Product lead; partner executive sponsor |
 | [PD-10 — Pilot start gate](177-PD-10-pilot-start-gate.md) | pilot | Program lead |
+| [PD-11 — MongoDB read access](177-PD-11-mongodb-read-access.md) | pilot-adjacent | Data/platform lead; partner DBA |
 
 ## Recording a decision
 
