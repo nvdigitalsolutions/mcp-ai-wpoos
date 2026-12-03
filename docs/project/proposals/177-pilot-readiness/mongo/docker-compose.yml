@@ -1,0 +1,36 @@
+# Synthetic MongoDB fixture for Proposal 177 (PD-11 / M5).
+#
+# Local-only: synthetic tenants, fixture passwords, no partner data.
+# The official server runs against this fixture in the gate; the partner
+# connection is never mounted here.
+#
+# Reset the data (re-runs init/01-seed.js):
+#   docker compose down -v && docker compose up -d --wait
+#
+name: nvoos-mongo-fixture
+
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: nvoos-mongo-fixture
+    restart: "no"
+    ports:
+      # Loopback only. 27018 avoids a local 27017 instance.
+      - "127.0.0.1:27018:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: fixture-root-only
+      MONGO_INITDB_DATABASE: pilot
+    volumes:
+      - ./init:/docker-entrypoint-initdb.d:ro
+      - mongo-data:/data/db
+    healthcheck:
+      # ping is allowed before authentication.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+
+volumes:
+  mongo-data:

@@ -53,6 +53,7 @@ partner must confirm. **Red** = blocked until the partner supplies access.
 | [`policy-profile.example.json`](./policy-profile.example.json) | The pilot policy profile, aligned with proposal Appendix A | P1-1 |
 | [`audit-event.example.json`](./audit-event.example.json) | Audit envelope, aligned with proposal Appendix C | A4-1 |
 | [`negative-test-matrix.md`](./negative-test-matrix.md) | Twelve fail-closed cases and their expected results | PD-2, PD-3, PD-8 |
+| [`mongo/`](./mongo/) | PD-11 intake sheet, synthetic MongoDB fixture, and the M5 gate | PD-11, M5-1…M5-4 |
 
 ---
 
