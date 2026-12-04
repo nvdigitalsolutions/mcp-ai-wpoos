@@ -20,6 +20,13 @@ POST /{REST_NAMESPACE}/mcp
 # records, so `_wp_mcp_ai_trigger_enabled` (not post_status) is the live flag.
 POST /mcp-ai/v1/orchestration/triggers/webhook/(?P<id>\d+)
 
+# Base plugin — Printful webhook receiver. Printful cannot send a nonce or a WP
+# user, so the URL secret (48 chars, hash_equals constant-time compare) is the
+# proof; a per-IP 120/min limiter, a 256 KB body cap, JSON shape validation and
+# a one-day idempotency ring bound abuse. Events are queued, never applied
+# inline, and unknown event types are ignored rather than guessed at.
+POST /mcp-ai/v1/printful/webhook
+
 # Pro + Content Graph Pro — RFC 7591 dynamic client registration. Public by
 # protocol design; DCR only issues a client_id/secret and is rate-limited.
 POST /*/oauth/register
