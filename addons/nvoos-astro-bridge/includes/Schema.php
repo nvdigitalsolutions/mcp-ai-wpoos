@@ -86,6 +86,14 @@ final class Schema {
 	public const META_PROMOTION_ID  = '_funiq_promotion_id';
 	public const META_GALLERY       = '_funiq_gallery';
 
+	/**
+	 * Product size guide (POD). Holds either a raw Printful size-guide body
+	 * (`{ data: { size_tables: [...] } }`) or an authored `sizeGuide` block;
+	 * the storefront maps and bounds it at render time. Stored as JSON so the
+	 * mapper stays the single implementation.
+	 */
+	public const META_SIZE_GUIDE = '_nvoos_bridge_size_guide';
+
 	// -----------------------------------------------------------------------
 	// Post meta keys (promotion).
 	// -----------------------------------------------------------------------

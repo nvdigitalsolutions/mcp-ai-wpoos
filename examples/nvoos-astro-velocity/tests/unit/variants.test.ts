@@ -6,7 +6,10 @@ import {
 	defaultSelection,
 	isVariantValueSoldOut,
 	resolveVariant,
+	selectionForVariant,
+	variantById,
 	variantGroups,
+	variantLabel,
 } from '../../src/lib/commerce/variants';
 import { productJsonLd, variantOfferJsonLd } from '../../src/lib/seo/jsonld';
 import { normalizeProductMedia } from '../../src/lib/commerce/normalize';
@@ -135,6 +138,38 @@ describe('resolveVariant / defaultSelection', () => {
 
 	it('default selection picks the first in-stock value per group', () => {
 		expect(defaultSelection(VARIANTS)).toEqual({ Size: 'Compact' });
+	});
+});
+
+describe('variantById / selectionForVariant / variantLabel', () => {
+	it('resolves a positive integer id and rejects junk', () => {
+		expect(variantById(VARIANTS, 302)?.sku).toBe('HLC-STD-OAK');
+		expect(variantById(VARIANTS, 0)).toBeNull();
+		expect(variantById(VARIANTS, -1)).toBeNull();
+		expect(variantById(VARIANTS, 3.5)).toBeNull();
+		expect(variantById(VARIANTS, Number.NaN)).toBeNull();
+		expect(variantById(VARIANTS, null)).toBeNull();
+		expect(variantById(VARIANTS, undefined)).toBeNull();
+		expect(variantById(VARIANTS, 999)).toBeNull();
+	});
+
+	it('round-trips through resolveVariant (the ?variant= contract)', () => {
+		const variant = variantById(VARIANTS, 303);
+		expect(variant).not.toBeNull();
+		expect(resolveVariant(VARIANTS, selectionForVariant(variant!))?.id).toBe(303);
+	});
+
+	it('labels a variant with its attribute values in option order', () => {
+		expect(variantLabel(VARIANTS[0])).toBe('Compact');
+		expect(
+			variantLabel({
+				...VARIANTS[0],
+				attributes: [
+					{ name: 'Size', value: 'S' },
+					{ name: 'Colour', value: 'Oak' },
+				],
+			})
+		).toBe('S / Oak');
 	});
 });
 
