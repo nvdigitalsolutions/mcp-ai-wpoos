@@ -322,6 +322,19 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   commit to a `fix/` branch + PR; a direct mainline hotfix (e.g. `cb9158501f`,
   the #7400 fixture-sync crash fix) should still be recorded by a small
 	  follow-up PR for the audit trail.
+
+- **The branch was DELETED under you (post-merge commits, 2026-12-04).**
+  Symptom: `git push origin <branch>` prints `* [new branch]` for a branch you
+  pushed minutes ago, and `gh pr view <n>` reports `state: MERGED` with the
+  head branch gone. Cause: the squash merge deleted the branch and your later
+  commits descend from the OLD head, which is not an ancestor of
+  `alpha-working` (a squash rewrites history) — so they belong to no open PR.
+  Reopening is impossible. Fix: `git fetch origin alpha-working`,
+  `git switch -c <new-branch> origin/alpha-working`, cherry-pick the
+  post-merge commits (they apply cleanly because the squashed tree matches
+  their parent), push, and open a NEW PR. Verify the result with
+  `gh pr diff <new> --name-only`: a diff showing the whole original PR means
+  the cherry-pick base was wrong. Delete the recreated old branch afterwards.
 - **Recovering work that landed on a foreign base (2026-11-24).** When your
   uncommitted work sits on another agent's branch and their commit must not ride
   along: `switch -c my-branch` (uncommitted changes carry over) → stage your

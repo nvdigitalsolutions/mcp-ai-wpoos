@@ -806,7 +806,14 @@ route cache; it does not delete a file.
   `WooProductSource` hydrates `WC_Product_Variable` children); listings flat.
   PDP `VariantSelector` island (radio semantics, sold-out disabled, price +
   JSON-LD `Offer[]` follow selection); cart lines carry `variantId` +
-  `attributes`.
+  `attributes`. **`?variant=<id>` is server-rendered (2026-12-04)**: the PDP
+  resolves `variantById()` before render, so the initial HTML carries that
+  variant's price, sale price, leading gallery image and OG card
+  (`/og/product/<id>.png?variant=<id>`), and the page is SELF-canonical on the
+  variant URL (Google's product-variant contract). An unknown id 404s; the
+  canonical-slug 301 preserves the query. The island preselects from
+  `initialVariantId`, seeds the cart atom, and only falls back to a persisted
+  selection when no valid `?variant=` is present.
 - **Checkout handoff (106) → embedded checkout (110)**: `GET/PATCH
   /globals/shop` (`checkoutUrl` from `home_url('/checkout/')`, display
   currency; `s-maxage=60`); `buildCheckoutUrl()` (pure) → comma-form
@@ -1272,12 +1279,12 @@ legacy-identifier renames.
   `lib/content/portable-text.ts`, the `CUSTOM_BLOCK_TYPES` allowlist, a
   component in `components/blocks/`, and the `TYPE_COMPONENTS` map in
   `components.ts`. `tests/unit/agent-surfaces.test.ts` pins accept + reject.
-- **`data-section` on block roots**: ALL twelve block types now emit it.
-  The three new blocks (comparison/steps/team) plus hero, image, testimonial,
-  `stat` (which emits `data-section="stats"` — the KIND name — while its
-  Portable Text type keeps the name `stat`), and — as of the follow-up pass —
-  `faq`, `tabs`, `productGrid` (`product-grid`), `promotion`, and `model3d`
-  (`model-3d`, 2026-11-17).
+- **`data-section` on block roots**: ALL seventeen block types emit it
+  (2026-12-04 count). hero, image, gallery, diagram, model3d (`model-3d`),
+  testimonial, faq, `stat` (emits `data-section="stats"` — the KIND name —
+  while its Portable Text type keeps `stat`), comparison, steps, team, tabs,
+  productGrid (`product-grid`), promotion, chart, calendar and sizeGuide
+  (`size-guide`). `tests/unit/section-kinds.test.ts` keeps this list honest.
 - **The `ui/` primitives already forward attributes.** `UiAccordion`,
   `UiTabs`, `UiTabsList`, `UiTabsPanel`, `UiTabsTab`, `UiAccordionItem` all
   end with `{...rest}` on their root, so passing `data-section` from the block
@@ -1286,18 +1293,33 @@ legacy-identifier renames.
   missing tags were a one-line edit on the block, not the primitive.
 - **Vocabulary lives in `src/lib/content/section-kinds.ts`**
   (`SECTION_KINDS`, `isSectionKind`, `BLOCK_TYPE_TO_KIND`). It is
-  storefront-local: the forge has no `faq`/`tabs`/`product-grid`/`promotion`
-  kinds because it does not generate those bands. **`model-3d` is the one
-  exception** (2026-11-17): the forge's `product-3d` variant emits the same
-  `data-section`, so it is the sole SHARED entry in the parity gate's
-  vocabulary — adding a kind that both apps can emit means editing BOTH trees
-  plus `bin/check-astro-app-parity.mjs`'s `SHARED` array. Two gates:
+  storefront-local: the forge has no `faq`/`tabs`/`product-grid`/`promotion`/
+  `chart`/`calendar`/`diagram` kinds because it does not generate those bands.
+  **`model-3d` and `gallery` are the SHARED entries** (2026-11-17 / 2026-12-04):
+  the forge emits the same `data-section` for both, so adding a kind that both
+  apps can emit means editing BOTH trees plus
+  `bin/check-astro-app-parity.mjs`'s `SHARED` array. `size-guide` is declared
+  velocity-only until the forge grows a size-chart band. Two gates:
   `tests/unit/section-kinds.test.ts` (source grep — every
   `src/components/blocks/*.astro` declares exactly ONE in-vocabulary
   `data-section`, every kind has a block; `Blocks.astro` is the dispatcher and
   `LinkMark` an inline mark, both excluded) and an e2e vocabulary assertion.
   The unit regex MUST anchor on `data-section="` — `data-section-id="` only
   matches if you forget the quote.
+- **Report/export surface (2026-12-04).** `chart`, `calendar` and `sizeGuide`
+  are static, zero-JS blocks (`src/lib/charts/`, `src/lib/calendar/`,
+  `src/lib/size-guide/`). The chart renderer covers **17 of the 29** nvoos-chart
+  v2 types (bar, column, line, area, pie, donut, sparkline + histogram,
+  lollipop, diverging, dumbbell, slope, waterfall, bullet, heatmap, waffle,
+  dial) and returns `null` for structurally invalid input so the block shows
+  its visible fallback. `size-guide/printful.ts` maps Printful's v2
+  `size_tables` body (plus the legacy `{ result }` wrapper and a bare body)
+  into the block; the bridge carries a `sizeGuide` product field from
+  `_nvoos_bridge_size_guide` post meta (JSON, 20 KB cap). PDFs are sibling
+  `index.pdf.ts` routes for pages, products and posts; products render a spec
+  sheet (price, description, variant matrix, size guide) and the document
+  stamps its `language`. `@react-pdf/renderer` output is **untagged** — the
+  HTML page stays the accessible version.
 - **Block gallery is `/components/blocks/`, not `/components/`.**
   `/components/` is the Q6 *adoption* record (Incluud vs Zag, cites Proposal
   107 §10) — adding content fixtures there would corrupt an evaluation.
