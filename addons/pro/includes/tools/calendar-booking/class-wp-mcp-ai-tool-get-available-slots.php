@@ -81,14 +81,34 @@ class WP_MCP_AI_Tool_Get_Available_Slots implements WP_MCP_AI_Tool_Interface, WP
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'date'             => array(
+				'date'                   => array(
 					'type'        => 'string',
 					'description' => __( 'Date to check (Y-m-d format)', 'mcp-ai-wpoos-pro' ),
 				),
-				'duration_minutes' => array(
+				'duration_minutes'       => array(
 					'type'        => 'integer',
 					'description' => __( 'Required duration', 'mcp-ai-wpoos-pro' ),
 					'default'     => 60,
+				),
+				'provider_id'            => array(
+					'type'        => 'integer',
+					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+					'description' => __( 'Optional JetAppointment provider ID (the configured provider CPT).', 'mcp-ai-wpoos-pro' ),
+				),
+				'service_id'             => array(
+					'type'        => 'integer',
+					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+					'description' => __( 'Optional JetAppointment service ID (the configured service CPT).', 'mcp-ai-wpoos-pro' ),
+				),
+				'instance_id'            => array(
+					'type'        => 'integer',
+					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+					'description' => __( 'Optional JetBooking instance ID (units/rooms).', 'mcp-ai-wpoos-pro' ),
+				),
+				'check_external_systems' => array(
+					'type'        => 'boolean',
+					'default'     => true,
+					'description' => __( 'Include JetAppointment/JetBooking availability in the result.', 'mcp-ai-wpoos-pro' ),
 				),
 			),
 			'required'   => array( 'date' ),

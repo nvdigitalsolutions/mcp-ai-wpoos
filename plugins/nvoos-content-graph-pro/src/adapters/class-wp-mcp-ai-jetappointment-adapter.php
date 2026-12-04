@@ -20,7 +20,6 @@
 
 declare(strict_types=1);
 
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -54,6 +53,118 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 	const CACHE_TTL = 300;
 
 	/**
+	 * JetAppointment settings, supporting both the current option name
+	 * (`jet-apb-settings`) and the legacy/alternate name.
+	 *
+	 * @return array
+	 */
+	private static function get_plugin_settings() {
+		$settings = get_option( 'jet-apb-settings' );
+		if ( is_array( $settings ) && ! empty( $settings ) ) {
+			return $settings;
+		}
+
+		$legacy = get_option( 'jet_appointment_settings' );
+		return is_array( $legacy ) ? $legacy : array();
+	}
+
+	/**
+	 * Resolve the configured provider/service CPT slug.
+	 *
+	 * @param array  $settings Plugin settings.
+	 * @param string $role     `providers` or `services`.
+	 * @return string Sanitized CPT slug, or ''.
+	 */
+	private static function get_cpt_slug( array $settings, $role ) {
+		$keys = 'providers' === $role
+			? array( 'providers_cpt', 'provider_post_type' )
+			: array( 'services_cpt', 'service_post_type' );
+
+		foreach ( $keys as $key ) {
+			if ( ! empty( $settings[ $key ] ) ) {
+				return sanitize_key( $settings[ $key ] );
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * The appointments table. JetAppointment 2.x uses the plural name; older
+	 * builds used the singular one. Prefer whichever exists.
+	 *
+	 * @return string
+	 */
+	private static function get_appointments_table() {
+		global $wpdb;
+
+		$plural = $wpdb->prefix . 'jet_appointments';
+		$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $plural ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		return $exists ? $plural : $wpdb->prefix . 'jet_appointment';
+	}
+
+	/**
+	 * Convert an `H:i` (or `H:i:s`) clock value to minutes since midnight.
+	 *
+	 * @param mixed $value Clock value.
+	 * @return int|null
+	 */
+	private static function parse_hhmm( $value ) {
+		if ( ! is_string( $value ) || ! preg_match( '/^(\d{1,2}):(\d{2})/', trim( $value ), $matches ) ) {
+			return null;
+		}
+
+		$hours   = min( 23, absint( $matches[1] ) );
+		$minutes = min( 59, absint( $matches[2] ) );
+
+		return ( $hours * 60 ) + $minutes;
+	}
+
+	/**
+	 * Whether a JetAppointment excluded-date entry covers the given date.
+	 *
+	 * The refresh endpoint returns DAY timestamps, often with `start === end`
+	 * and `is_full: true` (a day off / fully booked). A zero-length range never
+	 * overlaps, so the old check silently ignored all 6,463 exclusions on the
+	 * Ayuwanna site.
+	 *
+	 * @param string       $date     Local `Y-m-d`.
+	 * @param int          $start_ts Candidate start timestamp.
+	 * @param int          $end_ts   Candidate end timestamp.
+	 * @param array        $excluded Raw excluded-date rows.
+	 * @param DateTimeZone $timezone Site timezone.
+	 * @return bool
+	 */
+	private static function is_excluded( $date, $start_ts, $end_ts, array $excluded, DateTimeZone $timezone ) {
+		foreach ( $excluded as $entry ) {
+			if ( ! is_array( $entry ) ) {
+				continue;
+			}
+
+			$ex_start = isset( $entry['start'] ) ? absint( $entry['start'] ) : 0;
+			$ex_end   = isset( $entry['end'] ) ? absint( $entry['end'] ) : 0;
+
+			if ( ! $ex_start ) {
+				continue;
+			}
+
+			if ( $ex_start === $ex_end ) {
+				if ( wp_date( 'Y-m-d', $ex_start, $timezone ) === $date ) {
+					return true;
+				}
+				continue;
+			}
+
+			if ( $start_ts < $ex_end && $end_ts > $ex_start ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * {@inheritdoc}
 	 */
 	public static function is_available() {
@@ -64,16 +175,15 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 			return false;
 		}
 
-		// 2. JetAppointment DB table must exist.
-		$table  = $wpdb->prefix . 'jet_appointment';
-		$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Table existence check; no caching needed.
+		// 2. The appointments table must exist (plural in 2.x, singular legacy).
+		$table  = self::get_appointments_table();
+		$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		if ( ! $exists ) {
 			return false;
 		}
 
-		// 3. JetAppointment must be configured (settings option exists).
-		$ja_settings = get_option( 'jet_appointment_settings' );
-		if ( empty( $ja_settings ) ) {
+		// 3. JetAppointment must be configured (current or legacy option name).
+		if ( empty( self::get_plugin_settings() ) ) {
 			return false;
 		}
 
@@ -96,15 +206,14 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 		}
 
 		global $wpdb;
-		$table  = $wpdb->prefix . 'jet_appointment';
+		$table  = self::get_appointments_table();
 		$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( ! $exists ) {
 			return __( 'JetAppointment database table not found. Ensure the JetAppointment plugin is installed and activated.', 'nvoos-content-graph-pro' );
 		}
 
-		$ja_settings = get_option( 'jet_appointment_settings' );
-		if ( empty( $ja_settings ) ) {
+		if ( empty( self::get_plugin_settings() ) ) {
 			return __( 'JetAppointment is not configured. Set up provider and service CPTs in JetAppointment settings.', 'nvoos-content-graph-pro' );
 		}
 
@@ -180,7 +289,7 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 	 * @param int|string $booking_id External booking ID.
 	 */
 	public function get_booking( $booking_id ) {
-		$response = $this->api_request( 'get-appointment', 'GET', array( 'id' => absint( $booking_id ) ) );
+		$response = $this->api_request( 'get-appointment/' . absint( $booking_id ), 'GET' );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
@@ -215,7 +324,7 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 			),
 		);
 
-		$response = $this->api_request( 'add-appointment', 'POST', $payload );
+		$response = $this->api_request( 'appointment-add-appointment', 'POST', $payload );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
@@ -238,9 +347,10 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 	 * @param array      $data       Fields to update.
 	 */
 	public function update_booking( $booking_id, array $data ) {
-		$data['id'] = absint( $booking_id );
+		// The route carries the ID in the path; keep it out of the body.
+		unset( $data['id'] );
 
-		$response = $this->api_request( 'update-appointment', 'POST', $data );
+		$response = $this->api_request( 'update-appointment/' . absint( $booking_id ), 'POST', $data );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
@@ -262,7 +372,8 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 	 * @param string     $reason     Cancellation reason.
 	 */
 	public function cancel_booking( $booking_id, $reason = '' ) {
-		$response = $this->api_request( 'delete-appointment', 'DELETE', array( 'id' => absint( $booking_id ) ) );
+		// JetAppointment deletes by a list of IDs (POST), not a DELETE ?id=.
+		$response = $this->api_request( 'delete-appointment', 'POST', array( 'items' => array( absint( $booking_id ) ) ) );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
@@ -284,34 +395,85 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 	public function check_availability( $start_time, $end_time, array $context = array() ) {
 		$service_id  = isset( $context['service_id'] ) ? absint( $context['service_id'] ) : 0;
 		$provider_id = isset( $context['provider_id'] ) ? absint( $context['provider_id'] ) : 0;
+		$timezone    = wp_timezone();
+		$start       = self::parse_local_datetime( $start_time, $timezone );
+		$end         = self::parse_local_datetime( $end_time, $timezone );
 
-		$query_args = array(
-			'service'  => $service_id,
-			'provider' => $provider_id,
+		if ( ! $start || ! $end || $end <= $start ) {
+			return new WP_Error(
+				'ja_invalid_range',
+				__( 'A valid start_time and end_time are required (site-local Y-m-d H:i:s).', 'nvoos-content-graph-pro' )
+			);
+		}
+
+		$response = $this->api_request(
+			'appointment-refresh-date',
+			'GET',
+			array(
+				'service'  => $service_id,
+				'provider' => $provider_id,
+			)
 		);
-
-		$response = $this->api_request( 'refresh-date', 'GET', $query_args );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
 
-		$excluded_dates = isset( $response['data']['excludedDates'] ) ? $response['data']['excludedDates'] : array();
-		$start_ts       = strtotime( $start_time );
-		$end_ts         = strtotime( $end_time );
+		$data            = isset( $response['data'] ) && is_array( $response['data'] ) ? $response['data'] : array();
+		$settings        = self::get_plugin_settings();
+		$available_days  = isset( $data['availableWeekDays'] ) ? array_map( 'strtolower', (array) $data['availableWeekDays'] ) : array();
+		$excluded        = isset( $data['excludedDates'] ) ? (array) $data['excludedDates'] : array();
+		$weekday         = strtolower( $start->format( 'l' ) );
+		$date            = $start->format( 'Y-m-d' );
+		$conflicts       = array();
 
-		$conflicts = array();
-		foreach ( $excluded_dates as $excluded ) {
-			$ex_start = isset( $excluded['start'] ) ? absint( $excluded['start'] ) : 0;
-			$ex_end   = isset( $excluded['end'] ) ? absint( $excluded['end'] ) : 0;
+		if ( $available_days && ! in_array( $weekday, $available_days, true ) ) {
+			$conflicts[] = array(
+				'start'   => $start->format( 'Y-m-d H:i:s' ),
+				'end'     => $end->format( 'Y-m-d H:i:s' ),
+				'reason'  => 'day_not_available',
+				'source'  => 'jetappointment',
+			);
+		} elseif ( self::is_excluded( $date, $start->getTimestamp(), $end->getTimestamp(), $excluded, $timezone ) ) {
+			$conflicts[] = array(
+				'start'   => $start->format( 'Y-m-d H:i:s' ),
+				'end'     => $end->format( 'Y-m-d H:i:s' ),
+				'reason'  => 'day_off',
+				'source'  => 'jetappointment',
+			);
+		} else {
+			$ranges = isset( $settings['working_hours'][ $weekday ] ) ? (array) $settings['working_hours'][ $weekday ] : array();
+			$fits   = false;
 
-			// Check if requested range overlaps with excluded range.
-			if ( $start_ts < $ex_end && $end_ts > $ex_start ) {
+			for ( $cursor = $start; $cursor < $end; $cursor = $cursor->modify( '+1 day' ) ) {
+				$day_start = $cursor->setTime( 0, 0 );
+				$day_end   = $day_start;
+				$range_ok  = false;
+
+				foreach ( $ranges as $range ) {
+					$from = self::parse_hhmm( isset( $range['from'] ) ? $range['from'] : '' );
+					$to   = self::parse_hhmm( isset( $range['to'] ) ? $range['to'] : '' );
+
+					if ( null === $from || null === $to || $to <= $from ) {
+						continue;
+					}
+
+					$day_end = $day_start->setTime( intdiv( $to, 60 ), $to % 60 );
+					$range_ok = $range_ok || ( $start >= $day_start->setTime( intdiv( $from, 60 ), $from % 60 ) && $end <= $day_end );
+				}
+
+				if ( $range_ok ) {
+					$fits = true;
+					break;
+				}
+			}
+
+			if ( ! $fits ) {
 				$conflicts[] = array(
-					'start'   => gmdate( 'Y-m-d H:i:s', $ex_start ),
-					'end'     => gmdate( 'Y-m-d H:i:s', $ex_end ),
-					'service' => isset( $excluded['service'] ) ? absint( $excluded['service'] ) : 0,
-					'is_full' => ! empty( $excluded['is_full'] ),
+					'start'  => $start->format( 'Y-m-d H:i:s' ),
+					'end'    => $end->format( 'Y-m-d H:i:s' ),
+					'reason' => 'outside_working_hours',
+					'source' => 'jetappointment',
 				);
 			}
 		}
@@ -341,6 +503,26 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 	}
 
 	/**
+	 * Parse a site-local datetime in the formats the tools accept.
+	 *
+	 * @param mixed        $value    Date/time string.
+	 * @param DateTimeZone $timezone Site timezone.
+	 * @return DateTimeImmutable|null
+	 */
+	private static function parse_local_datetime( $value, DateTimeZone $timezone ) {
+		$value = is_string( $value ) ? trim( $value ) : '';
+
+		foreach ( array( 'Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d' ) as $format ) {
+			$parsed = DateTimeImmutable::createFromFormat( '!' . $format, $value, $timezone );
+			if ( false !== $parsed ) {
+				return $parsed;
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * {@inheritdoc}
 	 *
 	 * @param string $date             Date to query.
@@ -350,67 +532,102 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 	public function get_available_slots( $date, $duration_minutes = 60, array $context = array() ) {
 		$service_id  = isset( $context['service_id'] ) ? absint( $context['service_id'] ) : 0;
 		$provider_id = isset( $context['provider_id'] ) ? absint( $context['provider_id'] ) : 0;
+		$timezone    = wp_timezone();
+		$day         = self::parse_local_datetime( $date, $timezone );
 
-		$query_args = array(
-			'service'  => $service_id,
-			'provider' => $provider_id,
+		if ( ! $day ) {
+			return new WP_Error( 'ja_invalid_date', __( 'A valid date (Y-m-d) is required.', 'nvoos-content-graph-pro' ) );
+		}
+
+		$response = $this->api_request(
+			'appointment-refresh-date',
+			'GET',
+			array(
+				'service'  => $service_id,
+				'provider' => $provider_id,
+			)
 		);
-
-		$response = $this->api_request( 'refresh-date', 'GET', $query_args );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
 
-		$data           = isset( $response['data'] ) ? $response['data'] : array();
-		$available_days = isset( $data['availableWeekDays'] ) ? (array) $data['availableWeekDays'] : array();
-		$excluded_dates = isset( $data['excludedDates'] ) ? (array) $data['excludedDates'] : array();
+		$data           = isset( $response['data'] ) && is_array( $response['data'] ) ? $response['data'] : array();
+		$settings       = self::get_plugin_settings();
+		$available_days = isset( $data['availableWeekDays'] ) ? array_map( 'strtolower', (array) $data['availableWeekDays'] ) : array();
+		$excluded       = isset( $data['excludedDates'] ) ? (array) $data['excludedDates'] : array();
+		$weekday        = strtolower( $day->format( 'l' ) );
+		$date_string    = $day->format( 'Y-m-d' );
 
-		$day_of_week = strtolower( gmdate( 'l', strtotime( $date ) ) );
-
-		if ( ! in_array( $day_of_week, $available_days, true ) ) {
+		if ( $available_days && ! in_array( $weekday, $available_days, true ) ) {
 			return array(
 				'success' => true,
-				'date'    => $date,
+				'date'    => $date_string,
 				'slots'   => array(),
 				'total'   => 0,
 				'message' => __( 'This day is not available for appointments.', 'nvoos-content-graph-pro' ),
 			);
 		}
 
-		// Build time slots based on available hours.
-		$slots      = array();
-		$start_hour = 9;
-		$end_hour   = 17;
+		$default_minutes = max( 5, (int) round( absint( isset( $settings['default_slot'] ) ? $settings['default_slot'] : 1800 ) / 60 ) );
+		$maximum_minutes = isset( $settings['max_duration'] ) ? absint( $settings['max_duration'] ) / 60 : 0;
+		$duration        = absint( $duration_minutes ) ? absint( $duration_minutes ) : $default_minutes;
+		if ( $maximum_minutes > 0 ) {
+			$duration = min( $duration, (int) $maximum_minutes );
+		}
+		$duration       = max( 5, $duration );
+		$step           = max( 1, (int) round( absint( isset( $settings['step_duration'] ) ? $settings['step_duration'] : 300 ) / 60 ) );
+		$buffer_before  = max( 0, absint( isset( $settings['buffer_before'] ) ? $settings['buffer_before'] : 0 ) );
+		$buffer_after   = max( 0, absint( isset( $settings['buffer_after'] ) ? $settings['buffer_after'] : 0 ) );
+		$ranges         = isset( $settings['working_hours'][ $weekday ] ) ? (array) $settings['working_hours'][ $weekday ] : array();
+		$slots          = array();
 
-		for ( $hour = $start_hour; $hour < $end_hour; $hour++ ) {
-			$slot_start = strtotime( $date . ' ' . sprintf( '%02d:00:00', $hour ) );
-			$slot_end   = $slot_start + ( absint( $duration_minutes ) * 60 );
+		if ( self::is_excluded( $date_string, $day->getTimestamp(), $day->getTimestamp() + 86399, $excluded, $timezone ) ) {
+			return array(
+				'success' => true,
+				'date'    => $date_string,
+				'slots'   => array(),
+				'total'   => 0,
+				'message' => __( 'This day is closed or fully booked in JetAppointment.', 'nvoos-content-graph-pro' ),
+			);
+		}
 
-			// Check if this slot is excluded.
-			$is_excluded = false;
-			foreach ( $excluded_dates as $excluded ) {
-				$ex_start = isset( $excluded['start'] ) ? absint( $excluded['start'] ) : 0;
-				$ex_end   = isset( $excluded['end'] ) ? absint( $excluded['end'] ) : 0;
-				if ( $slot_start < $ex_end && $slot_end > $ex_start ) {
-					$is_excluded = true;
-					break;
-				}
+		foreach ( $ranges as $range ) {
+			$from = self::parse_hhmm( isset( $range['from'] ) ? $range['from'] : '' );
+			$to   = self::parse_hhmm( isset( $range['to'] ) ? $range['to'] : '' );
+
+			if ( null === $from || null === $to || $to <= $from ) {
+				continue;
 			}
 
-			if ( ! $is_excluded ) {
+			$range_start = $day->setTime( intdiv( $from, 60 ), $from % 60 );
+			$range_end   = $day->setTime( intdiv( $to, 60 ), $to % 60 );
+
+			for ( $cursor = $range_start; $cursor->getTimestamp() + ( $duration * 60 ) <= $range_end->getTimestamp(); $cursor = $cursor->modify( '+' . $step . ' minutes' ) ) {
+				$start_ts = $cursor->getTimestamp() - ( $buffer_before * 60 );
+				$end_ts   = $cursor->getTimestamp() + ( $duration * 60 ) + ( $buffer_after * 60 );
+
+				if ( self::is_excluded( $date_string, $start_ts, $end_ts, $excluded, $timezone ) ) {
+					continue;
+				}
+
+				$end_dt = ( new DateTimeImmutable( '@' . ( $cursor->getTimestamp() + ( $duration * 60 ) ) ) )->setTimezone( $timezone );
+
 				$slots[] = array(
-					'start_time' => gmdate( 'Y-m-d H:i:s', $slot_start ),
-					'end_time'   => gmdate( 'Y-m-d H:i:s', $slot_end ),
-					'available'  => true,
-					'source'     => 'jetappointment',
+					'start_time'       => $cursor->format( 'Y-m-d H:i:s' ),
+					'end_time'         => $end_dt->format( 'Y-m-d H:i:s' ),
+					'available'        => true,
+					'source'           => 'jetappointment',
+					'service_id'       => $service_id,
+					'provider_id'      => $provider_id,
+					'duration_minutes' => $duration,
 				);
 			}
 		}
 
 		return array(
 			'success' => true,
-			'date'    => $date,
+			'date'    => $date_string,
 			'slots'   => $slots,
 			'total'   => count( $slots ),
 		);
@@ -422,8 +639,8 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 	 * @param array $filters Optional filters.
 	 */
 	public function get_providers( array $filters = array() ) {
-		$ja_settings = get_option( 'jet_appointment_settings', array() );
-		$cpt_slug    = isset( $ja_settings['provider_post_type'] ) ? sanitize_key( $ja_settings['provider_post_type'] ) : '';
+		$ja_settings = self::get_plugin_settings();
+		$cpt_slug    = self::get_cpt_slug( $ja_settings, 'providers' );
 
 		if ( empty( $cpt_slug ) ) {
 			return new WP_Error(
@@ -433,7 +650,7 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 		}
 
 		// Check cache.
-		$cache_key = self::CACHE_PREFIX . 'providers_' . md5( wp_json_encode( $filters ) );
+		$cache_key = self::CACHE_PREFIX . 'providers_' . md5( wp_json_encode( array( $filters, $cpt_slug ) ) );
 		$cached    = get_transient( $cache_key );
 		if ( false !== $cached ) {
 			return $cached;
@@ -485,8 +702,8 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 	 * @param array $filters Optional filters.
 	 */
 	public function get_services( array $filters = array() ) {
-		$ja_settings = get_option( 'jet_appointment_settings', array() );
-		$cpt_slug    = isset( $ja_settings['service_post_type'] ) ? sanitize_key( $ja_settings['service_post_type'] ) : '';
+		$ja_settings = self::get_plugin_settings();
+		$cpt_slug    = self::get_cpt_slug( $ja_settings, 'services' );
 
 		if ( empty( $cpt_slug ) ) {
 			return new WP_Error(
@@ -496,7 +713,7 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 		}
 
 		// Check cache.
-		$cache_key = self::CACHE_PREFIX . 'services_' . md5( wp_json_encode( $filters ) );
+		$cache_key = self::CACHE_PREFIX . 'services_' . md5( wp_json_encode( array( $filters, $cpt_slug ) ) );
 		$cached    = get_transient( $cache_key );
 		if ( false !== $cached ) {
 			return $cached;
@@ -520,14 +737,27 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 		if ( $query->have_posts() ) {
 			while ( $query->have_posts() ) {
 				$query->the_post();
+				$duration = absint( get_post_meta( get_the_ID(), '_service_duration', true ) );
+				if ( ! $duration ) {
+					$duration = absint( get_post_meta( get_the_ID(), '_app_duration', true ) );
+				}
+				if ( ! $duration ) {
+					$duration = max( 5, (int) round( absint( isset( $ja_settings['default_slot'] ) ? $ja_settings['default_slot'] : 1800 ) / 60 ) );
+				}
+
+				$price_raw = get_post_meta( get_the_ID(), '_service_price', true );
+				if ( '' === $price_raw ) {
+					$price_raw = get_post_meta( get_the_ID(), '_app_price', true );
+				}
+
 				$services[] = array(
 					'id'               => get_the_ID(),
 					'name'             => get_the_title(),
 					'description'      => wp_strip_all_tags( get_the_content() ),
 					'post_type'        => $cpt_slug,
 					'source'           => 'jetappointment',
-					'duration_minutes' => absint( get_post_meta( get_the_ID(), '_service_duration', true ) ) ? absint( get_post_meta( get_the_ID(), '_service_duration', true ) ) : 60,
-					'price'            => floatval( get_post_meta( get_the_ID(), '_service_price', true ) ),
+					'duration_minutes' => $duration,
+					'price'            => is_numeric( $price_raw ) ? floatval( $price_raw ) : null,
 				);
 			}
 			wp_reset_postdata();
@@ -598,7 +828,7 @@ class WP_MCP_AI_JetAppointment_Adapter implements WP_MCP_AI_Booking_Adapter_Inte
 	 * @return array|WP_Error  Decoded JSON response or error.
 	 */
 	private function api_request( $endpoint, $method = 'GET', array $params = array() ) {
-		$url = rest_url( 'jet-engine/v2/appointment-' . $endpoint );
+		$url = rest_url( 'jet-engine/v2/' . ltrim( $endpoint, '/' ) );
 
 		$credentials = $this->get_api_credentials();
 		if ( empty( $credentials ) ) {

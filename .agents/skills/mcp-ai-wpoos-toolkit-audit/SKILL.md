@@ -381,7 +381,7 @@ then move to the next toolkit.
 - [ ] architect-agent (known shell allowlist, R-S-02 migration in flight — treat separately)
 - [ ] architectural-design
 - [ ] automotive
-- [ ] calendar-booking
+- [x] calendar-booking — 2026-12-04 (case study below; CG Pro mirror ported)
 - [ ] capture
 - [ ] chat-channels
 - [ ] cloudways
@@ -1043,6 +1043,40 @@ Tests landed: `addons/pro/tests/test-ocr-service.php` (+6),
 `tests/test-self-hosted-ocr-client.php` (new),
 `tests/test-gemini-client.php` (+1). Validation: 126 tests / 532 assertions
 green in the 9-suite cluster; phpcs 0 errors on both standards; UTF-8 clean.
+
+## Case study — calendar-booking
+
+Audited against a live JetAppointment 2.5.3 install (Ayuwanna, 2026-12-04).
+The toolkit passed the four failure-class scans (no shell calls, no AI
+response parsing, no enum drift, no metric drift), but the **adapter** was
+inert — every booking call degraded silently. Four detection defects:
+
+1. Table name singular (`wp_jet_appointment`) vs the live plural
+   `wp_jet_appointments`.
+2. Settings option `jet_appointment_settings` vs the live `jet-apb-settings`
+   (legacy name kept as a fallback).
+3. CPT keys `provider_post_type`/`service_post_type` vs `providers_cpt`/
+   `services_cpt`.
+4. REST routes asserted a blanket `appointment-` prefix. The real contract is
+   `get-appointment/{id}` (GET), `update-appointment/{id}` (POST),
+   `delete-appointment` (POST `items[]`), `appointment-add-appointment` (POST)
+   and `appointment-refresh-date` (GET).
+
+The slot engine was rewritten around the real settings shape: `working_hours`,
+`default_slot`/`max_duration`/`step_duration`, per-slot buffers, the site
+timezone, and zero-length `excluded` rows (`start === end`, 6,463 of them on
+the live site) compared by **date**, not timestamp. The
+`get_available_slots` schema now advertises `provider_id`, `service_id`,
+`instance_id` and `check_external_systems`.
+
+Tests landed: `addons/pro/tests/adapters/test-jetappointment-adapter.php`
+(new, 11 tests / 30 assertions — including the zero-length exclusion case).
+Validation: phpcs 0 errors on both production files. The CG Pro mirror
+(`src/adapters/`, `src/tools/calendar-booking/`) was re-ported byte-identically
+and its calendar-extras + jet-sync suites stayed green (2 expected skips each).
+
+Lesson: a REST/DB adapter can pass every static scan and still be dead. Audit
+adapters against a **live** schema and route listing, not the plugin docs.
 
 ## References
 

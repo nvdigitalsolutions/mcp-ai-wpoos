@@ -141,23 +141,56 @@ class WP_MCP_AI_CRM_Web_Form_Listener {
 	}
 
 	/**
+	 * Handle a JetFormBuilder submission routed by the NV oOS Sync action.
+	 *
+	 * The action has already mapped and normalised the fields, so this method
+	 * only guards the identifier requirement and forwards to the shared
+	 * pipeline.
+	 *
+	 * @since 2.4.0
+	 *
+	 * @param array $lead_data Normalised submission fields.
+	 * @return array|WP_Error
+	 */
+	public static function handle_jetformbuilder( array $lead_data ) {
+		$lead_data = array(
+			'email'      => isset( $lead_data['email'] ) ? sanitize_email( $lead_data['email'] ) : '',
+			'first_name' => isset( $lead_data['first_name'] ) ? sanitize_text_field( $lead_data['first_name'] ) : '',
+			'last_name'  => isset( $lead_data['last_name'] ) ? sanitize_text_field( $lead_data['last_name'] ) : '',
+			'phone'      => isset( $lead_data['phone'] ) ? sanitize_text_field( $lead_data['phone'] ) : '',
+		);
+
+		if ( '' === $lead_data['email'] && '' === $lead_data['phone'] ) {
+			return new WP_Error(
+				'missing_identifier',
+				__( 'A JetFormBuilder submission needs an email or phone before it can reach the CRM.', 'mcp-ai-wpoos-pro' )
+			);
+		}
+
+		return self::route_to_crm( $lead_data, 'web_form', 'jetformbuilder' );
+	}
+
+	/**
 	 * Route extracted lead data to the CRM pipeline.
 	 *
 	 * Calls extract_lead_from_message to match-or-create a lead record.
 	 *
+	 * @since 2.3.0
+	 *
 	 * @param array  $lead_data Extracted lead fields.
 	 * @param string $channel   Source channel ('web_form').
 	 * @param string $source    Form plugin identifier.
+	 * @return array|WP_Error
 	 */
-	private static function route_to_crm( $lead_data, $channel, $source ) {
+	public static function route_to_crm( $lead_data, $channel, $source ) {
 		$_tool_file = WP_MCP_AI_PRO_PATH . 'includes/tools/crm/inbound/class-wp-mcp-ai-tool-extract-lead-from-message.php';
 		if ( ! file_exists( $_tool_file ) ) {
-			return;
+			return new WP_Error( 'crm_unavailable', __( 'The CRM inbound pipeline is not installed.', 'mcp-ai-wpoos-pro' ) );
 		}
 		require_once $_tool_file;
 
 		if ( ! class_exists( 'WP_MCP_AI_Tool_Extract_Lead_From_Message' ) ) {
-			return;
+			return new WP_Error( 'crm_unavailable', __( 'The CRM inbound pipeline is not available.', 'mcp-ai-wpoos-pro' ) );
 		}
 
 		$arguments = array(
@@ -169,8 +202,16 @@ class WP_MCP_AI_CRM_Web_Form_Listener {
 			'source'       => $source,
 		);
 
-		$tool    = new WP_MCP_AI_Tool_Extract_Lead_From_Message();
-		$context = array( 'user_id' => 0 );
-		$tool->execute( $arguments, $context );
+		$tool = new WP_MCP_AI_Tool_Extract_Lead_From_Message();
+
+		// System context: the form submitter is anonymous and has no CRM
+		// capability. The tool bypasses its user check only for this flag,
+		// which runtime code sets — never an MCP caller.
+		$context = array(
+			'user_id' => 0,
+			'system'  => true,
+		);
+
+		return $tool->execute( $arguments, $context );
 	}
 }
