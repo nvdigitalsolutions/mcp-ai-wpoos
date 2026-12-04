@@ -1,0 +1,18 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `calendar` Portable Text block — an ECA/booking agenda +
+ * month grid authored from event data. Server-rendered, no calendar library.
+ */
+import Calendar from '../Calendar.astro';
+
+interface Props {
+	node: unknown;
+}
+
+const { node } = Astro.props;
+---
+
+<div class="block block-calendar" data-section="calendar">
+	<Calendar spec={node} />
+</div>

@@ -3,8 +3,9 @@
 //
 // Product 3 (Halo Lounge Chair) carries 3 Size variants on the single-doc
 // route only. Covers: sold-out option disabled, selection updates the price
-// + narrows the JSON-LD offers, the cart line stores the variant identity,
-// and the selection survives a client-side navigation (Defect A class).
+// while the ProductGroup markup stays static, the cart line stores the variant
+// identity, and the selection survives a client-side navigation (Defect A
+// class).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -28,15 +29,17 @@ test('variant selector renders groups with the sold-out option disabled', async 
 	await expect(group.getByRole('radio', { name: 'Large' })).toBeEnabled();
 });
 
-test('selecting a variant updates the price and narrows the JSON-LD offers', async ({ page }) => {
+test('selecting a variant updates the price and leaves the ProductGroup static', async ({ page }) => {
 	await page.goto(PDP);
 	await expect(page.locator('[data-variant-root="3"][data-hydrated="true"]')).toBeVisible({
 		timeout: 30_000,
 	});
 
-	// The initial HTML ships the full Offer[] (crawlable, pre-hydration).
+	// The initial HTML ships the whole ProductGroup with one nested Product per
+	// variant (crawlable, pre-hydration).
 	const initial = await page.request.get(PDP);
 	const initialHtml = await initial.text();
+	expect(initialHtml).toContain('"@type":"ProductGroup"');
 	expect(initialHtml).toContain('"sku":"HLC-COMP-OAK"');
 	expect(initialHtml).toContain('"sku":"HLC-STD-OAK"');
 	expect(initialHtml).toContain('"sku":"HLC-LRG-OAK"');
@@ -49,14 +52,19 @@ test('selecting a variant updates the price and narrows the JSON-LD offers', asy
 	await chooseOption(page, 'Large');
 	await expect(page.locator('[data-variant-price]')).toHaveText('$849.00');
 
-	// The Product JSON-LD block now carries only the selected offer.
+	// Google's single-page variant contract: the ProductGroup markup describes
+	// every variant and does NOT change as the visitor selects one. The island
+	// must not graft an `offers` array onto the group either (offers belong to
+	// the variant Products).
 	await expect(async () => {
 		const blocks = await page
 			.locator('script[type="application/ld+json"]')
 			.allTextContents();
-		const productBlock = blocks.find((block) => block.includes('"@type":"Product"')) ?? '';
-		expect(productBlock).toContain('"sku":"HLC-LRG-OAK"');
-		expect(productBlock).not.toContain('"sku":"HLC-COMP-OAK"');
+		const groupBlock = blocks.find((block) => block.includes('"@type":"ProductGroup"')) ?? '';
+		expect(groupBlock).toContain('"sku":"HLC-COMP-OAK"');
+		expect(groupBlock).toContain('"sku":"HLC-STD-OAK"');
+		expect(groupBlock).toContain('"sku":"HLC-LRG-OAK"');
+		expect((JSON.parse(groupBlock) as Record<string, unknown>).offers).toBeUndefined();
 	}).toPass();
 });
 

@@ -35,6 +35,30 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 	class WP_MCP_AI_Pro_Tool_Printful implements WP_MCP_AI_Tool_Interface {
 
 		/**
+		 * Event types Printful accepts in a webhook configuration.
+		 *
+		 * Documented at https://developers.printful.com/docs/#tag/Webhook-API.
+		 *
+		 * @var string[]
+		 */
+		const WEBHOOK_EVENT_TYPES = array(
+			'package_shipped',
+			'package_returned',
+			'order_created',
+			'order_updated',
+			'order_failed',
+			'order_canceled',
+			'order_refunded',
+			'order_put_hold',
+			'order_put_hold_approval',
+			'order_remove_hold',
+			'product_synced',
+			'product_updated',
+			'product_deleted',
+			'stock_updated',
+		);
+
+		/**
 		 * {@inheritdoc}
 		 */
 		public function get_slug() {
@@ -70,6 +94,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 							'get_catalog_products',
 							'get_catalog_product',
 							'get_catalog_variant',
+							'get_size_guide',
 							'get_categories',
 							'get_countries',
 							'get_sync_products',
@@ -86,10 +111,14 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 							'estimate_costs',
 							'get_shipping_rates',
 							'get_stores',
+							'get_webhooks',
+							'register_webhook',
+							'unregister_webhook',
 							'get_statistics',
 							'get_warehouse_products',
 							'create_mockup_task',
 							'get_mockup_task',
+							'download_mockups',
 						),
 						'default'     => 'list_connections',
 					),
@@ -108,7 +137,13 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 					),
 					'variant_id'        => array(
 						'type'        => 'integer',
+						'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 						'description' => __( 'Printful variant ID for variant lookups.', 'nvoos-content-graph-pro' ),
+					),
+					'unit'              => array(
+						'type'        => 'string',
+						'enum'        => array( 'inches', 'cm' ),
+						'description' => __( 'Measurement unit for get_size_guide. Omit for the Printful store default.', 'nvoos-content-graph-pro' ),
 					),
 					'sync_product_id'   => array(
 						'type'        => array( 'string', 'integer' ),
@@ -129,6 +164,12 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 					'product_status'    => array(
 						'type'        => 'string',
 						'description' => __( 'Filter sync products by status (all, synced, unsynced, ignored, imported, discontinued, out_of_stock).', 'nvoos-content-graph-pro' ),
+					),
+					'sync_source'       => array(
+						'type'        => 'string',
+						'enum'        => array( 'store', 'ecommerce' ),
+						'default'     => 'store',
+						'description' => __( 'Which Printful product resource to read. Use "ecommerce" for a store connected to WooCommerce or another platform; "store" for a native/manual store. The wrong one returns an API error for the store type.', 'nvoos-content-graph-pro' ),
 					),
 					'offset'            => array(
 						'type'        => 'integer',
@@ -162,6 +203,36 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 					'task_key'          => array(
 						'type'        => 'string',
 						'description' => __( 'Mockup generation task key returned by create_mockup_task.', 'nvoos-content-graph-pro' ),
+					),
+					'max_mockups'       => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'maximum'     => 20,
+						'default'     => 10,
+						'description' => __( 'Maximum mockups to download for download_mockups (default 10, max 20). Printful mockup URLs expire after 72 hours.', 'nvoos-content-graph-pro' ),
+					),
+					'attach_to_product' => array(
+						'type'        => 'integer',
+						'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+						'description' => __( 'WooCommerce product ID to attach downloaded mockups to (optional).', 'nvoos-content-graph-pro' ),
+					),
+					'set_featured'      => array(
+						'type'        => 'boolean',
+						'default'     => false,
+						'description' => __( 'When true, set the first downloaded mockup as the product image if the product has none.', 'nvoos-content-graph-pro' ),
+					),
+					'webhook_url'       => array(
+						'type'        => 'string',
+						'description' => __( 'Receiver URL for register_webhook. Defaults to this site\'s built-in Printful webhook endpoint.', 'nvoos-content-graph-pro' ),
+					),
+					'webhook_types'     => array(
+						'type'        => 'array',
+						'items'       => array( 'type' => 'string' ),
+						'description' => __( 'Event types for register_webhook. Default: package_shipped, package_returned, order_failed, order_canceled, order_refunded, product_updated, product_deleted.', 'nvoos-content-graph-pro' ),
+					),
+					'webhook_params'    => array(
+						'type'        => 'object',
+						'description' => __( 'Extra webhook params, e.g. { "stock_updated": { "product_ids": [9001] } }. Required by Printful for stock_updated.', 'nvoos-content-graph-pro' ),
 					),
 					// Order flags.
 					'confirm'           => array(
@@ -321,7 +392,13 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 					return $client->get_catalog_product( absint( $arguments['product_id'] ) );
 
 				case 'get_catalog_variant':
-					return $client->get_catalog_variant( absint( $arguments['variant_id'] ) );
+					return $client->get_catalog_variant( absint( $arguments['variant_id'] ?? 0 ) );
+
+				case 'get_size_guide':
+					return $client->get_product_size_guide(
+						absint( $arguments['product_id'] ?? 0 ),
+						isset( $arguments['unit'] ) ? sanitize_key( $arguments['unit'] ) : ''
+					);
 
 				case 'get_categories':
 					return $client->get_categories();
@@ -330,13 +407,18 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 					return $client->get_countries();
 
 				case 'get_sync_products':
-					return $client->get_sync_products( $this->build_pagination_options( $arguments, 'product_status', 'status' ) );
+					$options             = $this->build_pagination_options( $arguments, 'product_status', 'status' );
+					$options['platform'] = isset( $arguments['sync_source'] ) ? sanitize_key( $arguments['sync_source'] ) : 'store';
+					return $client->get_sync_products( $options );
 
 				case 'create_sync_product':
 					return $client->create_sync_product( $arguments['sync_product_data'] ?? array() );
 
 				case 'get_sync_product':
-					return $client->get_sync_product( $arguments['sync_product_id'] ?? '' );
+					return $client->get_sync_product(
+						$arguments['sync_product_id'] ?? '',
+						isset( $arguments['sync_source'] ) ? sanitize_key( $arguments['sync_source'] ) : 'store'
+					);
 
 				case 'update_sync_product':
 					return $client->update_sync_product(
@@ -381,6 +463,15 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 				case 'get_stores':
 					return $client->get_stores();
 
+				case 'get_webhooks':
+					return $client->get_webhooks();
+
+				case 'register_webhook':
+					return $this->register_webhook( $client, $arguments );
+
+				case 'unregister_webhook':
+					return $client->delete_webhooks();
+
 				case 'get_statistics':
 					return $client->get_statistics(
 						array(
@@ -402,6 +493,9 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 
 				case 'get_mockup_task':
 					return $client->get_mockup_task( $arguments['task_key'] ?? '' );
+
+				case 'download_mockups':
+					return $this->download_mockups( $client, $arguments );
 
 				default:
 					return new WP_Error(
@@ -504,6 +598,223 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Printful' ) ) {
 
 			set_transient( $transient_key, $current_count + 1, 60 );
 			return true;
+		}
+
+		/**
+		 * Configure the store webhook.
+		 *
+		 * Printful allows one URL per store, so this replaces any existing
+		 * configuration. With no `webhook_url`, the plugin's own verified receiver
+		 * is used.
+		 *
+		 * @param WP_MCP_AI_Printful_Client $client    Client.
+		 * @param array                     $arguments Tool arguments.
+		 * @return array|WP_Error
+		 */
+		protected function register_webhook( $client, $arguments ) {
+			$url = isset( $arguments['webhook_url'] ) ? esc_url_raw( $arguments['webhook_url'] ) : '';
+
+			if ( '' === $url && class_exists( 'WP_MCP_AI_Printful_Webhook' ) ) {
+				$url = WP_MCP_AI_Printful_Webhook::get_endpoint_url();
+			}
+
+			if ( '' === $url || 0 !== strpos( $url, 'https://' ) ) {
+				return new WP_Error(
+					'wp_mcp_ai_pro_printful_webhook_url',
+					__( 'A webhook URL is required and must use https.', 'nvoos-content-graph-pro' ),
+					array( 'status' => 400 )
+				);
+			}
+
+			$default_types = array(
+				'package_shipped',
+				'package_returned',
+				'order_failed',
+				'order_canceled',
+				'order_refunded',
+				'product_updated',
+				'product_deleted',
+			);
+
+			$types = $default_types;
+			if ( isset( $arguments['webhook_types'] ) && is_array( $arguments['webhook_types'] ) ) {
+				$requested = array_map( 'sanitize_key', $arguments['webhook_types'] );
+				$types     = array_values( array_intersect( $requested, self::WEBHOOK_EVENT_TYPES ) );
+			}
+
+			if ( empty( $types ) ) {
+				return new WP_Error(
+					'wp_mcp_ai_pro_printful_webhook_types',
+					__( 'At least one valid Printful webhook event type is required.', 'nvoos-content-graph-pro' ),
+					array( 'status' => 400 )
+				);
+			}
+
+			$payload = array(
+				'url'   => $url,
+				'types' => $types,
+			);
+
+			// Printful requires product ids for stock_updated; pass only that
+			// shape through rather than an arbitrary object.
+			if ( isset( $arguments['webhook_params']['stock_updated']['product_ids'] ) && is_array( $arguments['webhook_params']['stock_updated']['product_ids'] ) ) {
+				$payload['params'] = array(
+					'stock_updated' => array(
+						'product_ids' => array_values( array_filter( array_map( 'absint', $arguments['webhook_params']['stock_updated']['product_ids'] ) ) ),
+					),
+				);
+			}
+
+			return $client->set_webhooks( $payload );
+		}
+
+		/**
+		 * Download finished mockups and attach them to a product.
+		 *
+		 * Printful mockup URLs expire after 72 hours, so a task result is not a
+		 * durable asset. This copies the files into the media library.
+		 *
+		 * @param WP_MCP_AI_Printful_Client $client    Client.
+		 * @param array                     $arguments Tool arguments.
+		 * @return array|WP_Error
+		 */
+		protected function download_mockups( $client, $arguments ) {
+			$task_key = isset( $arguments['task_key'] ) ? sanitize_text_field( $arguments['task_key'] ) : '';
+
+			if ( '' === $task_key ) {
+				return new WP_Error(
+					'wp_mcp_ai_pro_printful_missing_task',
+					__( 'A mockup task key is required.', 'nvoos-content-graph-pro' ),
+					array( 'status' => 400 )
+				);
+			}
+
+			$task = $client->get_mockup_task( $task_key );
+			if ( is_wp_error( $task ) ) {
+				return $task;
+			}
+
+			$status = isset( $task['status'] ) ? sanitize_key( $task['status'] ) : '';
+			if ( 'completed' !== $status ) {
+				return new WP_Error(
+					'wp_mcp_ai_pro_printful_mockup_not_ready',
+					__( 'The mockup task has not completed yet. Poll get_mockup_task and retry.', 'nvoos-content-graph-pro' ),
+					array(
+						'status'      => 409,
+						'task_status' => $status,
+					)
+				);
+			}
+
+			$mockups = isset( $task['mockups'] ) && is_array( $task['mockups'] ) ? $task['mockups'] : array();
+			$max     = max( 1, min( 20, absint( $arguments['max_mockups'] ?? 10 ) ) );
+			$product = absint( $arguments['attach_to_product'] ?? 0 );
+			$feature = ! empty( $arguments['set_featured'] );
+			$saved   = array();
+			$skipped = array();
+
+			foreach ( array_slice( $mockups, 0, $max ) as $mockup ) {
+				$url = isset( $mockup['mockup_url'] ) ? esc_url_raw( $mockup['mockup_url'] ) : '';
+				if ( '' === $url || ! $this->is_printful_asset_url( $url ) ) {
+					$skipped[] = $url ? $url : 'missing-url';
+					continue;
+				}
+
+				$attachment_id = $this->sideload_mockup( $url, $product, $task_key );
+				if ( is_wp_error( $attachment_id ) ) {
+					$skipped[] = $url;
+					continue;
+				}
+
+				$saved[] = array(
+					'attachment_id' => $attachment_id,
+					'url'           => $url,
+					'placement'     => isset( $mockup['placement'] ) ? sanitize_text_field( $mockup['placement'] ) : '',
+				);
+			}
+
+			if ( $product && $feature && ! empty( $saved ) && ! get_post_thumbnail_id( $product ) ) {
+				set_post_thumbnail( $product, $saved[0]['attachment_id'] );
+			}
+
+			return array(
+				'task_key'     => $task_key,
+				'downloaded'   => count( $saved ),
+				'skipped'      => count( $skipped ),
+				'attachments'  => $saved,
+				'skipped_urls' => $skipped,
+			);
+		}
+
+		/**
+		 * Allow only Printful-hosted mockup assets (SSRF guard).
+		 *
+		 * @param string $url URL.
+		 * @return bool
+		 */
+		protected function is_printful_asset_url( $url ) {
+			$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
+			$host   = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+
+			if ( 'https' !== $scheme || '' === $host ) {
+				return false;
+			}
+
+			$exact = array(
+				'files.cdn.printful.com',
+				'printful-upload.s3-accelerate.amazonaws.com',
+				'printful-mockups-dev.s3.amazonaws.com',
+			);
+
+			if ( in_array( $host, $exact, true ) ) {
+				return true;
+			}
+
+			return 1 === preg_match( '/\.printful\.(?:com|dev)$/', $host );
+		}
+
+		/**
+		 * Copy one remote mockup into the media library.
+		 *
+		 * @param string $url        Source URL.
+		 * @param int    $product_id Optional parent product.
+		 * @param string $task_key   Mockup task key.
+		 * @return int|WP_Error Attachment ID.
+		 */
+		protected function sideload_mockup( $url, $product_id, $task_key ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+
+			$tmp = download_url( $url, 30 );
+			if ( is_wp_error( $tmp ) ) {
+				return $tmp;
+			}
+
+			$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+			$name = sanitize_file_name( wp_basename( $path ) );
+			if ( '' === $name || 1 !== preg_match( '/\.(?:png|jpe?g|webp)$/i', $name ) ) {
+				$name = 'printful-mockup-' . substr( md5( $url ), 0, 12 ) . '.png';
+			}
+
+			$file = array(
+				'name'     => $name,
+				'tmp_name' => $tmp,
+			);
+
+			$attachment_id = media_handle_sideload( $file, $product_id, __( 'Printful mockup', 'nvoos-content-graph-pro' ) );
+
+			if ( is_wp_error( $attachment_id ) ) {
+				if ( file_exists( $tmp ) ) {
+					wp_delete_file( $tmp );
+				}
+				return $attachment_id;
+			}
+
+			update_post_meta( $attachment_id, '_printful_mockup', 1 );
+			update_post_meta( $attachment_id, '_printful_mockup_task', sanitize_text_field( $task_key ) );
+
+			return (int) $attachment_id;
 		}
 
 		/**

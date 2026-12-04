@@ -21,6 +21,12 @@ import { z } from 'zod';
 export const CUSTOM_BLOCK_TYPES = [
 	'hero',
 	'image',
+	// A server-rendered image grid; the full-size view is a `:target` overlay
+	// (no gallery library, no client bootstrap).
+	'gallery',
+	// A Mermaid diagram: source always server-rendered, SVG via a lazy
+	// client:load island (no diagram library in the entry bundle).
+	'diagram',
 	// 3D product viewer — poster-first, rendered as a custom element.
 	'model3d',
 	'productGrid',
@@ -36,6 +42,17 @@ export const CUSTOM_BLOCK_TYPES = [
 	'comparison',
 	'steps',
 	'team',
+	// Reports/analytics: a static SVG chart authored as nvoos-chart v2 JSON
+	// (no client JS, data table included). Storefront-only: the forge has no
+	// chart band to rebuild.
+	'chart',
+	// ECA/booking: an agenda + month grid rendered from event data, with no
+	// calendar library (Proposal 163 Phase 4 contract).
+	'calendar',
+	// Apparel/POD: a measurement table (scoped headers, zero JS). Apparel and
+	// print-on-demand PDPs need explicit units on every axis; a picture of a
+	// size chart is unusable on a phone and invisible to a crawler.
+	'sizeGuide',
 ] as const;
 
 export type CustomBlockType = (typeof CUSTOM_BLOCK_TYPES)[number];
@@ -98,6 +115,48 @@ const model3dSchema = z.object({
 	ar: z.boolean().optional(),
 });
 
+/**
+ * Gallery block — a bounded image grid. `alt` is required (empty means
+ * decorative, matching the image block); the query-string-free `SITE_ASSET`
+ * rule keeps the grid on same-origin or https sources.
+ */
+const galleryItemSchema = z.object({
+	src: z.string().min(1).max(500).regex(SITE_ASSET, 'src must be root-relative or https'),
+	alt: z.string().max(300),
+	caption: z.string().max(300).optional(),
+	width: z.number().int().positive().max(20000).optional(),
+	height: z.number().int().positive().max(20000).optional(),
+	// Optional responsive candidates. The shape is re-validated per candidate
+	// in lib/gallery/spec.ts (each URL must pass SITE_ASSET again), so this
+	// field only bounds the string.
+	srcset: z.string().max(1200).optional(),
+	sizes: z.string().max(300).optional(),
+});
+
+const gallerySchema = z.object({
+	_type: z.literal('gallery'),
+	/** Portable Text identity — keeps repeated galleries' anchors unique. */
+	_key: z.string().min(1).max(120).optional(),
+	title: z.string().max(120).optional(),
+	caption: z.string().max(300).optional(),
+	columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
+	items: z.array(galleryItemSchema).min(1).max(24),
+});
+
+/**
+ * Diagram block (Mermaid) — the source is bounded here; lib/diagram/spec.ts
+ * detects the diagram type and the block renders a text fallback for a source
+ * Mermaid cannot parse.
+ */
+const diagramSchema = z.object({
+	_type: z.literal('diagram'),
+	_key: z.string().min(1).max(120).optional(),
+	kind: z.literal('mermaid').optional(),
+	title: z.string().max(120).optional(),
+	caption: z.string().max(300).optional(),
+	source: z.string().min(1).max(8000),
+});
+
 const productGridSchema = z.object({
 	_type: z.literal('productGrid'),
 	ids: z.array(z.number().int().positive()).min(1).max(24),
@@ -124,6 +183,50 @@ const statSchema = z.object({
 	_type: z.literal('stat'),
 	value: z.string().min(1).max(40),
 	label: z.string().max(120),
+});
+
+/**
+ * Chart block (nvoos-chart v2 subset) — the data contract is validated at the
+ * field level; the cross-field shape (values vs series vs data.items) is
+ * normalized by src/lib/charts/spec.ts, which renders a visible fallback for
+ * an empty payload. All caps mirror the chart-fence validator.
+ */
+const chartSchema = z.object({
+	_type: z.literal('chart'),
+	type: z
+		.enum(['bar', 'column', 'line', 'area', 'pie', 'donut', 'sparkline'])
+		.optional(),
+	title: z.string().max(120).optional(),
+	caption: z.string().max(200).optional(),
+	unit: z.string().max(60).optional(),
+	labels: z.array(z.string().max(60)).max(40).optional(),
+	values: z.array(z.number().finite()).max(120).optional(),
+	series: z
+		.array(
+			z.object({
+				name: z.string().min(1).max(60),
+				values: z.array(z.number().finite()).max(120),
+			})
+		)
+		.max(12)
+		.optional(),
+	data: z
+		.object({
+			items: z
+				.array(
+					z.object({
+						label: z.string().min(1).max(60),
+						value: z.number().finite().optional(),
+						values: z.array(z.number().finite()).max(12).optional(),
+					})
+				)
+				.max(40),
+		})
+		.optional(),
+	mode: z.enum(['grouped', 'stacked', '100']).optional(),
+	direction: z.enum(['horizontal', 'vertical']).optional(),
+	sort: z.enum(['asc', 'desc']).optional(),
+	table: z.boolean().optional(),
 });
 
 /**
@@ -196,19 +299,85 @@ export interface PortableTextTabsBlock {
  * tabs member. Equivalent to `z.infer<typeof portableTextItemSchema>` by
  * construction (the schema const is annotated against it).
  */
+/**
+ * Calendar block (Proposal 163 Phase 4 subset) — events validated at the field
+ * level; the month grid is built deterministically in src/lib/calendar/spec.ts.
+ * `view`/`weekStart` are enums so a typo fails loudly, not silently.
+ */
+const calendarEventSchema = z.object({
+	date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+	endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+	start: z.string().max(8).optional(),
+	end: z.string().max(8).optional(),
+	title: z.string().min(1).max(120),
+	href: z.string().max(500).optional(),
+	location: z.string().max(120).optional(),
+	status: z.string().max(40).optional(),
+});
+
+const calendarSchema = z.object({
+	_type: z.literal('calendar'),
+	title: z.string().max(120).optional(),
+	month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+	view: z.enum(['agenda', 'month', 'both']).optional(),
+	weekStart: z.enum(['mon', 'sun']).optional(),
+	icsHref: z.string().max(500).optional(),
+	events: z.array(calendarEventSchema).max(200),
+});
+
+/**
+ * Size-guide block — a measurement table for apparel/POD PDPs. `columns` are
+ * the size labels, `rows[].values` aligns to them (the spec normalizer forces
+ * the table rectangular). Row labels carry the unit (`Chest (cm)`) because a
+ * unit toggle would need script and this app is zero-JS by default.
+ */
+const sizeGuideSchema = z.object({
+	_type: z.literal('sizeGuide'),
+	_key: z.string().min(1).max(120).optional(),
+	title: z.string().max(120).optional(),
+	columns: z.array(z.string().min(1).max(80)).min(2).max(12),
+	rows: z
+		.array(
+			z.object({
+				label: z.string().min(1).max(120),
+				values: z.array(z.string().max(80)).min(1).max(12),
+			})
+		)
+		.min(1)
+		.max(30),
+	note: z.string().max(400).optional(),
+	image: z
+		.object({
+			src: z
+				.string()
+				.min(1)
+				.max(500)
+				.regex(SITE_ASSET, 'src must be root-relative or https'),
+			alt: z.string().max(300),
+			width: z.number().int().positive().max(20000).optional(),
+			height: z.number().int().positive().max(20000).optional(),
+		})
+		.optional(),
+});
+
 export type PortableTextItem =
 	| z.infer<typeof blockSchema>
 	| z.infer<typeof heroSchema>
 	| z.infer<typeof imageSchema>
+	| z.infer<typeof gallerySchema>
+	| z.infer<typeof diagramSchema>
 	| z.infer<typeof model3dSchema>
 	| z.infer<typeof productGridSchema>
 	| z.infer<typeof promotionSchema>
 	| z.infer<typeof testimonialSchema>
 	| z.infer<typeof faqSchema>
 	| z.infer<typeof statSchema>
+	| z.infer<typeof chartSchema>
+	| z.infer<typeof calendarSchema>
 	| z.infer<typeof comparisonSchema>
 	| z.infer<typeof stepsSchema>
 	| z.infer<typeof teamSchema>
+	| z.infer<typeof sizeGuideSchema>
 	| PortableTextTabsBlock;
 
 /**
@@ -240,15 +409,20 @@ export const portableTextItemSchema = z.discriminatedUnion('_type', [
 	...[
 		heroSchema,
 		imageSchema,
+		gallerySchema,
+		diagramSchema,
 		model3dSchema,
 		productGridSchema,
 		promotionSchema,
 		testimonialSchema,
 		faqSchema,
 		statSchema,
+		chartSchema,
+		calendarSchema,
 		comparisonSchema,
 		stepsSchema,
 		teamSchema,
+		sizeGuideSchema,
 		tabsSchema,
 	],
 ]);

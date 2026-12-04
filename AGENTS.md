@@ -274,6 +274,28 @@ When one proposal spans several surfaces (e.g. Proposals 105 + 106 across the br
 
 If an AI agent produces code with a security vulnerability, report it through the process described in [`SECURITY.md`](SECURITY.md). Do **not** open a public issue.
 
+### External dependency and source vetting
+
+No new npm package, GitHub repository, runtime CDN/script, font host, embed
+provider, or other external source is adopted into an application tree without
+evidence. Run the gate and record the verdict in the PR or proposal:
+
+```bash
+node bin/vet-npm-package.mjs <pkg...>
+node bin/vet-npm-package.mjs --package-json examples/nvoos-astro-velocity/package.json
+```
+
+- `PASS` → adopt.
+- `REVIEW` → adopt only with an owner-approved reason recorded in the proposal
+  (single maintainer, low adoption, unknown licence, slow cadence).
+- `FAIL` → never adopt (OSV advisory, deprecated, archived, install script,
+  copyleft in an MIT app, unlicensed, abandoned > 24 months).
+
+Prefer built-in / first-party capabilities over a third-party package when they
+are equivalent. CI may run `--strict` to treat REVIEW as a failure. Details:
+[`bin/README.md`](bin/README.md#vet-npm-packagemjs--external-source-vetting-gate)
+and Proposal 181.
+
 ---
 
 ## 6. Updating Agent Configuration

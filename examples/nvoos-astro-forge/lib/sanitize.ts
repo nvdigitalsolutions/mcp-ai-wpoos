@@ -13,7 +13,7 @@ import sanitizeHtmlLib from 'sanitize-html';
 import { readableInk } from './contrast.ts';
 
 /** Bump on every allowlist/behaviour change. Generated projects carry this. */
-export const SANITIZE_VERSION = 5;
+export const SANITIZE_VERSION = 6;
 
 /** The default sanitize-html options — Gutenberg output minus scripts/events. */
 export const SANITIZE_OPTIONS: sanitizeHtmlLib.IOptions = {
@@ -377,6 +377,19 @@ const transformTags: sanitizeHtmlLib.IOptions['transformTags'] = {
 	div: (tagName: string, attribs: { [key: string]: string }) => bandAttribs(tagName, attribs),
 	// Every outbound link that opens a new tab gets the safe rel pair.
 	a: (_tagName: string, attribs: { [key: string]: string }) => linkAttribs(attribs),
+	// Embeds load lazily unless the source chose otherwise, and never leak the
+	// full referrer to a third-party player. `loading="lazy"` is inert above
+	// the fold (the browser fetches a visible iframe immediately), so a hero
+	// video keeps its eager behaviour.
+	iframe: (tagName: string, attribs: { [key: string]: string }) => {
+		if (!attribs.loading) {
+			attribs.loading = 'lazy';
+		}
+		if (!attribs.referrerpolicy) {
+			attribs.referrerpolicy = 'strict-origin-when-cross-origin';
+		}
+		return { tagName, attribs };
+	},
 	// Form-control values that open with a javascript: URL scheme are dropped
 	// (a value is inert text, but the XSS gate is fail-closed by default).
 	input: (tagName: string, attribs: { [key: string]: string }) => {

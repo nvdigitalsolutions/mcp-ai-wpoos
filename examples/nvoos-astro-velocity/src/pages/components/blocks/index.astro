@@ -22,13 +22,18 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import HeroBlock from '../../../components/blocks/HeroBlock.astro';
 import ImageBlock from '../../../components/blocks/ImageBlock.astro';
+import GalleryBlock from '../../../components/blocks/GalleryBlock.astro';
 import TestimonialBlock from '../../../components/blocks/TestimonialBlock.astro';
 import StatBlock from '../../../components/blocks/StatBlock.astro';
 import ComparisonBlock from '../../../components/blocks/ComparisonBlock.astro';
 import StepsBlock from '../../../components/blocks/StepsBlock.astro';
 import TeamBlock from '../../../components/blocks/TeamBlock.astro';
 import TabsBlock from '../../../components/blocks/TabsBlock.astro';
+import ChartBlock from '../../../components/blocks/ChartBlock.astro';
+import CalendarBlock from '../../../components/blocks/CalendarBlock.astro';
+import DiagramBlock from '../../../components/blocks/DiagramBlock.astro';
 import FaqBlock from '../../../components/blocks/FaqBlock.astro';
+import SizeGuideBlock from '../../../components/blocks/SizeGuideBlock.astro';
 import { BLOCK_TYPE_TO_KIND } from '../../../lib/content/section-kinds';
 
 const title = 'Content blocks';
@@ -110,6 +115,44 @@ const vocabulary = Object.entries(BLOCK_TYPE_TO_KIND);
 				}}
 			/>
 
+			<h3><code>gallery</code></h3>
+			<p class="hint">
+				A server-rendered grid. Each thumbnail is a fragment link to a{' '}
+				<code>:target</code> overlay, so the full-size view needs no script — the
+				Back button closes it.
+			</p>
+			<GalleryBlock
+				node={{
+					_type: 'gallery',
+					_key: 'demo-gallery',
+					caption: 'Three placeholder plates shipped with the demo.',
+					columns: 3,
+					items: [
+						{
+							src: '/media/gallery/01.svg',
+							alt: 'Placeholder artwork one: a plus sign inside a circle',
+							width: 800,
+							height: 600,
+							caption: 'Plate one',
+						},
+						{
+							src: '/media/gallery/02.svg',
+							alt: 'Placeholder artwork two: a framed landscape',
+							width: 800,
+							height: 600,
+							caption: 'Plate two',
+						},
+						{
+							src: '/media/gallery/03.svg',
+							alt: 'Placeholder artwork three: an isometric cube',
+							width: 800,
+							height: 600,
+							caption: 'Plate three',
+						},
+					],
+				}}
+			/>
+
 			<h3><code>testimonial</code></h3>
 			<TestimonialBlock
 				node={{
@@ -122,9 +165,88 @@ const vocabulary = Object.entries(BLOCK_TYPE_TO_KIND);
 			<h3><code>stats</code> — authored as <code>stat</code></h3>
 			<div class="stat-row">
 				<StatBlock node={{ _type: 'stat', value: '3', label: 'new section kinds' }} />
-				<StatBlock node={{ _type: 'stat', value: '11', label: 'block types' }} />
+				<StatBlock
+					node={{
+						_type: 'stat',
+						value: String(Object.keys(BLOCK_TYPE_TO_KIND).length),
+						label: 'block types',
+					}}
+				/>
 				<StatBlock node={{ _type: 'stat', value: '0', label: 'scripts required' }} />
 			</div>
+
+			<h3><code>chart</code></h3>
+			<p class="hint">
+				Static SVG from nvoos-chart v2 JSON — no chart library and no client
+				JS. The collapsed data table is the screen-reader alternative.
+			</p>
+			<ChartBlock
+				node={{
+					_type: 'chart',
+					type: 'donut',
+					title: 'Traffic mix',
+					data: {
+						items: [
+							{ label: 'Organic', value: 62 },
+							{ label: 'Paid', value: 24 },
+							{ label: 'Direct', value: 14 },
+						],
+					},
+				}}
+			/>
+			<ChartBlock
+				node={{
+					_type: 'chart',
+					type: 'column',
+					title: 'Monthly sessions',
+					labels: [ 'Jan', 'Feb', 'Mar', 'Apr' ],
+					values: [ 1.2, 1.45, 1.62, 1.51 ],
+					unit: 'k',
+				}}
+			/>
+
+			<h3><code>calendar</code></h3>
+			<p class="hint">
+				An agenda plus a real month table, server-rendered from event data — no
+				calendar library and no client bootstrap (Proposal 163 Phase 4).
+			</p>
+			<CalendarBlock
+				node={{
+					_type: 'calendar',
+					title: 'December activities',
+					month: '2026-12',
+					events: [
+						{
+							date: '2026-12-05',
+							title: 'Robotics Club',
+							start: '09:00',
+							end: '10:30',
+							location: 'Lab 2',
+							status: 'full',
+						},
+						{ date: '2026-12-09', title: 'Winter Concert', start: '18:00', href: '/blog/' },
+						{ date: '2026-12-12', endDate: '2026-12-14', title: 'Ski Trip' },
+					],
+				}}
+			/>
+
+			<h3><code>diagram</code></h3>
+			<p class="hint">
+				Mermaid source. The source is server-rendered in a disclosure; the SVG
+				arrives from a lazy island, so the entry bundle carries no diagram code.
+			</p>
+			<DiagramBlock
+				node={{
+					_type: 'diagram',
+					_key: 'booking-flow',
+					title: 'Booking decision flow',
+					caption: 'A request either holds a slot or joins the waitlist.',
+					source: `flowchart TD
+    A[Enquiry] --> B{Slot free?}
+    B -- Yes --> C[Hold and confirm]
+    B -- No --> D[Waitlist]`,
+				}}
+			/>
 
 			<h3><code>comparison</code></h3>
 			<ComparisonBlock
@@ -137,6 +259,26 @@ const vocabulary = Object.entries(BLOCK_TYPE_TO_KIND);
 						{ label: 'Indexed', values: [ 'No', 'Yes' ] },
 						{ label: 'Preview link', values: [ 'Yes', 'Not needed' ] },
 					],
+				}}
+			/>
+
+			<h3><code>sizeGuide</code></h3>
+			<p class="hint">
+				A measurement table for apparel and print-on-demand PDPs. The row labels
+				carry the unit because a unit toggle would need script; the table is
+				always visible so it prints and crawls.
+			</p>
+			<SizeGuideBlock
+				node={{
+					_type: 'sizeGuide',
+					title: 'Tee measurements',
+					columns: [ 'S', 'M', 'L', 'XL' ],
+					rows: [
+						{ label: 'Chest (cm)', values: [ '96', '102', '108', '114' ] },
+						{ label: 'Length (cm)', values: [ '70', '72', '74', '76' ] },
+						{ label: 'Sleeve (cm)', values: [ '20', '21', '22', '23' ] },
+					],
+					note: 'Measured flat, garment only. Allow 2 cm tolerance.',
 				}}
 			/>
 

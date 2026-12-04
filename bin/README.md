@@ -392,3 +392,54 @@ Final pass for type corrections and known metadata (ratings, websites, Google Pl
 ```bash
 wp --user=1 eval-file bin/enhance_final.php
 ```
+
+## Astro App Tooling
+
+### `vet-npm-package.mjs` — external-source vetting gate
+
+Evidence-based adoption gate for any npm package, GitHub repository, runtime
+CDN/script, font host or embed provider proposed for the Astro apps
+(`examples/nvoos-astro-forge`, `examples/nvoos-astro-velocity`). Checks OSV
+advisories at the resolved version, npm provenance, install scripts, licence,
+release cadence, maintainers, weekly downloads and GitHub repository health.
+
+- `PASS` → adopt.
+- `REVIEW` → adopt only with an owner-approved reason in the proposal.
+- `FAIL` → never adopt (advisory, deprecated, archived, install script,
+copyleft in an MIT app, unlicensed, abandoned > 24 months).
+
+```bash
+node bin/vet-npm-package.mjs astro-icon astro-embed
+node bin/vet-npm-package.mjs --package-json examples/nvoos-astro-velocity/package.json
+node bin/vet-npm-package.mjs --strict --json <pkg>   # CI: REVIEW also fails
+node bin/vet-npm-package.mjs --self-test            # offline policy fixtures
+```
+
+Optional `GITHUB_TOKEN` raises the GitHub API rate limit. Full policy and the
+2026-12-04 candidate evaluation live in
+`docs/project/proposals/181-astro-components-and-dependency-vetting-research.md`.
+
+## Printful / ecommerce tooling
+
+### `printful-verify.php` — read-only integration check
+
+Run under WP-CLI with the plugin active. Never writes: no order is created, no
+webhook is registered and no token is changed.
+
+```bash
+wp eval-file bin/printful-verify.php
+wp eval-file bin/printful-verify.php -- --connection=conn_abc123
+```
+
+Checks the client class, the official Printful WooCommerce plugin, Remote Sites
+connections, token presence (redacted), `GET /stores` (and that the configured
+store id appears), `GET /webhooks`, `GET /orders` (order scope),
+`GET /sync/products` on the **ecommerce** endpoint, WooCommerce shipping zones,
+duplicate published SKUs and variations without a SKU. Prints one
+`PASS` / `WARN` / `FAIL` line per check and exits `1` on any failure. It is the
+Phase 0 definition of done in
+`docs/project/proposals/185-print-on-demand-storefront-and-printful-integration-plan.md`.
+
+The webhook receiver (`POST /wp-json/mcp-ai/v1/printful/webhook`) is registered
+by the plugin itself; the tool action `register_webhook` points Printful at it,
+secret included.

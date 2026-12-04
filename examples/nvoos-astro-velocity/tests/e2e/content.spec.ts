@@ -34,6 +34,24 @@ test('envelope page renders contentRendered with WebPage JSON-LD', async ({ page
 	expect(await jsonLdTypes(page)).toContain('WebPage');
 });
 
+test('page PDF export returns a PDF for a published page', async ({ request }) => {
+	const response = await request.get('/pages/21/about/index.pdf');
+
+	expect(response.status()).toBe(200);
+	expect(response.headers()['content-type'] ?? '').toContain('application/pdf');
+	expect(response.headers()['x-robots-tag'] ?? '').toBe('noindex');
+	expect(response.headers()['cache-control'] ?? '').toContain('s-maxage=300');
+
+	const body = await response.body();
+	expect(body.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+	expect(body.length).toBeGreaterThan(1500);
+});
+
+test('local page has no PDF export (no server document)', async ({ request }) => {
+	const response = await request.get('/pages/55/terms/index.pdf', { maxRedirects: 0 });
+	expect(response.status()).toBe(404);
+});
+
 test('page slug drift 301s to the canonical URL (104 pattern)', async ({ page }) => {
 	const response = await page.request.get('/pages/21/different-slug/', { maxRedirects: 0 });
 	expect(response.status()).toBe(301);

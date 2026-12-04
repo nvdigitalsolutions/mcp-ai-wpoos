@@ -1,0 +1,133 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `sizeGuide` Portable Text block — a measurement table for
+ * apparel and print-on-demand PDPs.
+ *
+ * Always visible, not a disclosure: a closed `<details>` is hidden from print,
+ * is hidden from a no-JS reader, and Google deprioritises content that a
+ * disclosure hides. Authors place the block where the guide belongs; the table
+ * is a real `<table>` with scoped headers and a screen-reader caption, because
+ * the row/column relationship IS the information. A picture of a size chart is
+ * unusable on a phone and invisible to a crawler.
+ *
+ * `values` is already rectangular when it reaches this file — the spec
+ * normalizer pads/truncates it, so every row has one cell per column.
+ */
+import { normalizeSizeGuideSpec } from '../../lib/size-guide/spec';
+
+interface Props {
+	node: unknown;
+}
+
+const guide = normalizeSizeGuideSpec(Astro.props.node);
+---
+
+{
+	guide && (
+		<section class="block-size-guide" data-section="size-guide">
+			<p class="block-size-guide__title">{guide.title}</p>
+
+			<div
+				class="block-size-guide__scroll"
+				role="region"
+				aria-label={guide.title}
+				tabindex="0"
+			>
+				<table>
+					<caption class="sr-only">{guide.title}</caption>
+					<thead>
+						<tr>
+							<td />
+							{guide.columns.map((column) => (
+								<th scope="col">{column}</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{guide.rows.map((row) => (
+							<tr>
+								<th scope="row">{row.label}</th>
+								{row.values.map((value) => (
+									<td>{value}</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+
+			{guide.image && (
+				<img
+					class="block-size-guide__chart"
+					src={guide.image.src}
+					alt={guide.image.alt}
+					width={guide.image.width}
+					height={guide.image.height}
+					loading="lazy"
+					decoding="async"
+				/>
+			)}
+
+			{guide.note && <p class="block-size-guide__note">{guide.note}</p>}
+		</section>
+	)
+}
+
+<style>
+	.block-size-guide {
+		margin: 1.5rem 0;
+	}
+
+	.block-size-guide__title {
+		font-weight: 600;
+		margin: 0 0 0.5rem;
+	}
+
+	.block-size-guide__scroll {
+		max-width: 100%;
+		overflow-x: auto;
+	}
+
+	.block-size-guide__scroll:focus-visible {
+		outline: 2px solid var(--nv-accent);
+		outline-offset: 2px;
+	}
+
+	.block-size-guide table {
+		min-width: 100%;
+		border-collapse: collapse;
+	}
+
+	.block-size-guide th,
+	.block-size-guide td {
+		padding: 0.55rem 0.75rem;
+		border-bottom: 1px solid var(--nv-line);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	.block-size-guide thead th {
+		font-size: 0.78rem;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+	}
+
+	.block-size-guide tbody th {
+		font-weight: 600;
+	}
+
+	.block-size-guide__chart {
+		display: block;
+		max-width: 100%;
+		height: auto;
+		margin-top: 0.75rem;
+		border-radius: var(--nv-radius);
+	}
+
+	.block-size-guide__note {
+		color: var(--nv-muted);
+		font-size: 0.875rem;
+		margin: 0.5rem 0 0;
+	}
+</style>
