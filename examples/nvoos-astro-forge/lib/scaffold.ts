@@ -4584,6 +4584,15 @@ export const OG_DEV_DEPENDENCIES: Record<string, string> = {
 };
 
 /**
+ * The template's `astro/config` import, matched by specifier rather than by
+ * exact text: the named list grows over time (`fontProviders` since Proposal
+ * 186), and an exact-match rewrite silently skipped the `memoryCache` import
+ * once it did — every managed build died with "memoryCache is not defined"
+ * at config load (virtuallyjamaica/virtuallysrilanka/eca, 2026-12-04).
+ */
+const ASTRO_CONFIG_IMPORT = /^import\s*\{([^}]*)\}\s*from\s*['"]astro\/config['"];?\s*$/;
+
+/**
  * Rewrite the generated astro.config.mjs for the render mode (104 Q4).
  * Line-anchored markers: the adapter import and the output/adapter config
  * exist only in 'ssr' mode; 'static' removes both lines. The template
@@ -4614,10 +4623,20 @@ export function renderAstroConfig(source: string, render: RenderMode, managed = 
 		throw new Error('astro.config.mjs is missing the FORGE:adapter-import / FORGE:render-config markers — the template is corrupt.');
 	}
 	const out: string[] = [];
+	let astroConfigImport = false;
 	for (let i = 0; i < lines.length; i++) {
-		if (managed && lines[i].trim() === "import { defineConfig } from 'astro/config';") {
-			out.push("import { defineConfig, memoryCache } from 'astro/config';");
-			continue;
+		if (managed) {
+			const named = lines[i].trim().match(ASTRO_CONFIG_IMPORT);
+			if (named) {
+				const names = named[1]
+					.split(',')
+					.map((name) => name.trim())
+					.filter(Boolean);
+				if (!names.includes('memoryCache')) names.push('memoryCache');
+				out.push(`import { ${names.join(', ')} } from 'astro/config';`);
+				astroConfigImport = true;
+				continue;
+			}
 		}
 		if (i === importLine) {
 			if (render === 'ssr') {
@@ -4648,6 +4667,11 @@ export function renderAstroConfig(source: string, render: RenderMode, managed = 
 			continue;
 		}
 		out.push(lines[i]);
+	}
+	if (managed && !astroConfigImport) {
+		throw new Error(
+			"astro.config.mjs is missing the astro/config import — the template is corrupt (the managed runtime needs memoryCache)."
+		);
 	}
 	return out.join('\n');
 }
