@@ -1,0 +1,118 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "last_checked_at",
+  "status",
+  "latency_ms",
+  "backend",
+  "contract",
+  "endpoint_contract_version",
+  "endpoint_true",
+  "endpoint_false",
+  "gaps",
+  "assistants_count",
+  "last_error",
+  "credential_expires_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "last_checked_at",
+   "fieldtype": "Datetime",
+   "label": "Last Checked At",
+   "read_only": 1
+  },
+  {
+   "default": "unknown",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "unknown\nok\ndegraded\ndown",
+   "read_only": 1
+  },
+  {
+   "fieldname": "latency_ms",
+   "fieldtype": "Int",
+   "label": "Latency (ms)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "backend",
+   "fieldtype": "Data",
+   "label": "Backend",
+   "read_only": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Data",
+   "label": "Contract",
+   "read_only": 1
+  },
+  {
+   "fieldname": "endpoint_contract_version",
+   "fieldtype": "Int",
+   "label": "Endpoint Contract Version",
+   "read_only": 1
+  },
+  {
+   "fieldname": "endpoint_true",
+   "fieldtype": "Int",
+   "label": "Endpoints True",
+   "read_only": 1
+  },
+  {
+   "fieldname": "endpoint_false",
+   "fieldtype": "Int",
+   "label": "Endpoints False",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gaps",
+   "fieldtype": "Code",
+   "label": "Gaps",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "assistants_count",
+   "fieldtype": "Int",
+   "label": "Assistants Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Small Text",
+   "label": "Last Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "credential_expires_on",
+   "fieldtype": "Date",
+   "label": "Credential Expires On",
+   "read_only": 1
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Nvoos Bridge",
+ "name": "Nvoos Bridge Health",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "role": "Nvoos Bridge Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

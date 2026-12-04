@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "@rtcamp/frappe-ui-react/theme";
+@source "../../node_modules/@rtcamp/frappe-ui-react/dist";
+
+html,
+body,
+#nvoos-root {
+	height: 100%;
+}
+
+body {
+	margin: 0;
+}
