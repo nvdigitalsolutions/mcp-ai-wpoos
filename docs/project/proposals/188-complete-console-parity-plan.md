@@ -96,6 +96,20 @@ than the real runtime) shows every route renders a heading and the boundary
 contains the 12 pages that still assume a complete payload — they do not throw
 against the real runtime.
 
+### Fourth pass (2026-12-04) — `/chat` only
+
+The next CI run passed **15 of 16**. The remaining failure was the `/chat` axe
+scan, which found three defects in the chat sidebar:
+
+| Rule | Cause | Fix |
+|---|---|---|
+| `aria-hidden-focus` | The closed tasks drawer is only moved off-screen, so its close button and filter tabs stayed in the tab order behind `aria-hidden` | `inert={! isOpen }` on the drawer — one attribute removes the subtree from focus and the a11y tree |
+| `color-contrast` | `__item-meta` was `#646970` on the selected row `#e5e5ff` = **4.47:1** (0.03 short); `__assistant-empty` used `opacity: .5`, which halved inherited text to ≈ 3.5:1 | spa-v2 palette: light `--nvoos-text-secondary: #5f6368` (5.34 on `#f0f0f1`, 6.05 on white, 4.89 on `#e5e5ff`), `--nvoos-primary: #135e96`; dark primary `#72aee6`; the `opacity` is replaced by the token |
+| `label-content-name-mismatch` | The button's text content was `Title0 turns` — the two spans were adjacent with no whitespace — so no accessible name could contain it | Name is built from the same title + turn-count values as the visible text, with a real space between the spans |
+
+Verified with axe against the stub API before pushing: **0 serious/critical on
+all five routes**. `npm test` 254 and the spa-v2 suite 547 pass.
+
 ---
 
 ## 1. Scope and non-goals

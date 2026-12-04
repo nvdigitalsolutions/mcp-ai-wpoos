@@ -71,13 +71,14 @@ body {
  *
  * The replacements are WordPress' own darker greys/blues, not new colours:
  *
- *   #646970 on #f0f0f1 / white       4.88:1 / 5.53:1  ✓
+ *   #5f6368 on #f0f0f1 / white       5.34:1 / 6.05:1  ✓
+ *   #5f6368 on #e5e5ff (active row)  4.89:1           ✓
  *   #135e96 on #e5e5ff / white       5.53:1 / 6.84:1  ✓
  *   #a0a0a0 on #1e1e1e (dark)        7.14:1           ✓
  *   #72aee6 on #2a2a4a (dark)        5.73:1           ✓
  */
 .nvoos-console-shell {
-  --nvoos-text-secondary: #646970;
+  --nvoos-text-secondary: #5f6368;
   --nvoos-primary: #135e96;
 }
 
