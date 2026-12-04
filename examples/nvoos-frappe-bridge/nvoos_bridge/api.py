@@ -139,10 +139,12 @@ def assistants() -> dict:
 def chat(message: str, assistant_id: str | None = None) -> dict:
 	_require_user()
 	settings = _settings()
-	_rate_limit(settings)
 
 	started = time.monotonic()
 	try:
+		# Inside the envelope: a limited turn must return 429 with the stable
+		# code, not escape as an unhandled exception (HTTP 500 + traceback).
+		_rate_limit(settings)
 		result = NvoosClient(settings=settings).chat(message, assistant_id)
 		duration_ms = int((time.monotonic() - started) * 1000)
 		audit.record(

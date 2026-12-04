@@ -172,3 +172,83 @@ The transcript is a named `role="log"` live region, so replies are announced
 without moving focus. The waiting state is `role="status"`; failures are
 `role="alert"` and lead with a sentence — the raw error code stays visible as
 small print for support.
+
+## 11. Local validation bench (Docker)
+
+The V0 harness runs the bridge on a disposable bench. It is the environment the
+[bench validation plan](../../../docs/project/proposals/187-frappe-bridge-bench-validation-plan.md)'s
+L1/L2 layers execute against; it is **not** a production topology (see
+[`deploy-digitalocean-cloudflare.md`](deploy-digitalocean-cloudflare.md) for
+that).
+
+| Piece | File |
+|---|---|
+| Compose stack: bench, MariaDB 11.8, Redis ×2 | `docker/bench-compose.yml` |
+| First-boot bootstrap: `bench init`, site, app, bundle | `docker/bench-entrypoint.sh` |
+| Seed: three identities + Settings | `scripts/bench-seed.py` |
+| Reset: `down -v` → `up` → seed | `scripts/bench-reset.sh` |
+| L2 acceptance suite | `scripts/bench_acceptance.py`, run by `scripts/bench-acceptance.sh` |
+| Fixture lifecycle (inside the container) | `scripts/bench-fixture.sh` |
+
+```sh
+# Full reset: drops the volumes, builds the bench, seeds it. Slow on first boot.
+bash scripts/bench-reset.sh
+
+# Restart only; keeps the bench and database.
+bash scripts/bench-reset.sh --keep-volume
+
+# Replace the generated password/credential in .bench-seed.env.
+bash scripts/bench-reset.sh --rotate
+
+# Seed + start the fixture + run the 12-check L2 suite.
+bash scripts/bench-acceptance.sh
+
+# Re-run against the current settings without reseeding.
+bash scripts/bench-acceptance.sh --no-seed
+```
+
+Browse `http://localhost:8090/nvoos`; the Desk is `/app`. The bench admin is
+`Administrator` / `admin`; the seeded identities use the password in
+`.bench-seed.env`. That file is gitignored and generated on first use:
+
+| Identity | Roles | Used to prove |
+|---|---|---|
+| `nvoos-manager@example.test` | Nvoos Bridge Manager | Settings/Health/Audit access, chat |
+| `nvoos-user@example.test` | Nvoos Bridge User | chat only; every manager method is 403 |
+| `nvoos-nobody@example.test` | none | the whole surface is denied |
+
+### What the suite checks
+
+| ID | Check |
+|---|---|
+| A6b | The credential is encrypted in `__Auth`; `tabSingles` holds only a mask |
+| A7 | A POST without `X-Frappe-CSRF-Token` is rejected and writes no audit row |
+| A8 | The same POST with the token succeeds and returns the fixture reply |
+| A9 | Every POST-only method rejects GET; every GET-only method rejects POST |
+| A10 | Unauthenticated boot/chat are rejected; no `allow_guest=True` in the package |
+| A11 | The Manager/User/Nobody matrix matches over HTTP |
+| A12 | Per-user rate limit: 429 + `retry_after`; a second user is unaffected |
+| A13 | Empty/too-long messages are 400; bad credential 401; unreachable target 502; no traceback or secret in the body |
+| A14 | The audit is append-only for a bridge user and stores no message content |
+| A15 | No credential value appears in the bench or site logs |
+| A17 | `ignore_csrf` is absent from `site_config.json` |
+
+The suite exits non-zero when any check fails. It runs every check before
+exiting so one run yields the whole table.
+
+### Notes and gotchas
+
+- The seeder refuses to run unless `developer_mode` is on: it creates users with
+  known passwords and points the site at an HTTP fixture.
+- The fixture runs **inside** the bench container on `127.0.0.1:4319`, with the
+  seeded credential as its bearer token, so a unique value can be grepped for in
+  the logs. `bench-fixture.sh` finds a stale listener with `netstat` because the
+  image has no `fuser`/`lsof`.
+- The acceptance suite temporarily edits Settings (rate limit, credential, base
+  URL) and restores them in `finally` blocks. If a run is killed mid-way, rerun
+  `bench-seed.py` (or `bench-reset.sh --keep-volume`) to restore a known state.
+- Point the suite at a real target by setting `NVOOS_SEED_BASE_URL`,
+  `NVOOS_SEED_BACKEND`, `NVOOS_SEED_ASSISTANT_ID`, `NVOOS_SEED_TENANT_ID` and
+  `NVOOS_SEED_CREDENTIAL` before `bench-reset.sh` (V4 live smoke).
+- A full reset re-runs `bench init` and `pip install -e`; the frontend bundle on
+  the bind mount is reused, so a reset does not rebuild the UI.

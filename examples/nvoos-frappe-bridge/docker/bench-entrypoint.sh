@@ -36,6 +36,14 @@ fi
 
 cd "$BENCH"
 
+# bench init only creates apps/frappe. The app itself is the bind-mounted
+# repository, so link it in; on a fresh volume there is no apps/nvoos_bridge and
+# the pip install / install-app steps below would fail.
+if [ ! -e apps/nvoos_bridge ]; then
+	log "linking the app into the bench"
+	ln -sfn "$APP_SRC" apps/nvoos_bridge
+fi
+
 log "site config"
 bench set-config -g db_host "$DB_HOST"
 bench set-config -g db_port 3306
