@@ -1,6 +1,14 @@
 // SPDX-FileCopyrightText: 2026 NV Digital Solutions
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+/**
+ * @fileoverview Typed wrapper around the bridge's same-origin Frappe methods.
+ *
+ * Every call goes to `/api/method/nvoos_bridge.api.*` with the session cookie
+ * and the CSRF token returned by `boot`. Failures are normalised into
+ * `ApiError`, so the UI never parses a Frappe response envelope.
+ */
+
 export type Backend = 'wordpress' | 'laravel';
 
 export interface Boot {

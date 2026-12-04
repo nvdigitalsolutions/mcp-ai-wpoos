@@ -1,6 +1,13 @@
 // SPDX-FileCopyrightText: 2026 NV Digital Solutions
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+/**
+ * @fileoverview Render test for the bridge chat surface.
+ *
+ * Stubs the four bridge methods, mounts the app, and asserts the boot state,
+ * a sent turn and the rendered reply.
+ */
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

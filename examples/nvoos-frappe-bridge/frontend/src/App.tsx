@@ -1,6 +1,14 @@
 // SPDX-FileCopyrightText: 2026 NV Digital Solutions
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+/**
+ * @fileoverview The bridge chat surface.
+ *
+ * Boots from `api.boot`, fetches the feature manifest and the assistant list,
+ * then renders the turn list and composer. It calls only the methods the
+ * manifest marks available and never receives a target URL or a credential.
+ */
+
 import { useEffect, useRef, useState } from 'react';
 import { assistants, boot, chat, features } from './api';
 import type {
