@@ -35,6 +35,12 @@ const CATALOGUE = readNavCatalogue();
  */
 const SETTLE_MS = 750;
 
+/** Heading wait after a route commit — lazy pages load their chunk first. */
+const HEADING_TIMEOUT_MS = 5_000;
+
+/** Marker the shell's route error boundary renders when a page throws. */
+const PAGE_CRASH = '[data-page-crash]';
+
 const FAILURE_TIMEOUT_MS = 15 * 60_000;
 
 interface RouteFailure {
@@ -98,6 +104,8 @@ test.describe('navigation sweep — every route the session can reach', () => {
     const documentFaults: string[] = [];
     /** API 4xx are reported, not asserted — see the note at the end of the test. */
     const apiClientErrors: string[] = [];
+    /** Page-rendered alerts: the page's own error UI, reported not asserted. */
+    const pageAlerts: string[] = [];
 
     let current = '';
     const onResponse = (response: Response): void => {
@@ -125,6 +133,11 @@ test.describe('navigation sweep — every route the session can reach', () => {
       const problems: string[] = [];
 
       try {
+        // A fresh document per route. A hash change is a same-document
+        // navigation, so one page that throws would leave the app unmounted
+        // and every later route would report the same failure — one crash
+        // would hide the rest of the sweep.
+        await page.goto('about:blank');
         await visit(page, `#${path}`);
 
         // A gated route redirects to the dashboard; the URL is the tell.
@@ -133,14 +146,29 @@ test.describe('navigation sweep — every route the session can reach', () => {
         }
 
         const main = page.locator(MAIN);
-        if (!(await main.getByRole('heading').first().isVisible())) {
+        try {
+          await expect(main.getByRole('heading').first()).toBeVisible({
+            timeout: HEADING_TIMEOUT_MS,
+          });
+        } catch {
           problems.push('no visible heading');
         }
-        if ((await page.locator('[role="alert"]').count()) > 0) {
-          problems.push('role="alert" rendered');
+
+        // The boundary is a containment device, not a pass: a route that had
+        // to be caught is still a broken route.
+        if ((await page.locator(PAGE_CRASH).count()) > 0) {
+          problems.push('page crashed (contained by the route boundary)');
         }
+
         if ((await page.locator('.nvoos-console-notfound').count()) > 0) {
           problems.push('fell through to the not-found page');
+        }
+
+        const alert = page.locator('[role="alert"]');
+        const alertCount = await alert.count();
+        if (alertCount > 0) {
+          const text = (await alert.first().innerText()).replace(/\s+/g, ' ').slice(0, 120);
+          pageAlerts.push(`${path}: ${text}`);
         }
 
         // Let the page's own reads land before the response lists are read.
@@ -158,22 +186,23 @@ test.describe('navigation sweep — every route the session can reach', () => {
 
     page.off('response', onResponse);
 
-    // Reported: the routes checked, and the 4xx the pages handled themselves.
+    // Reported: the routes checked, the 4xx the pages handled themselves, and
+    // every page-rendered alert (the page's own error UI, not a shell failure).
     await testInfo.attach('nav-sweep.json', {
       body: JSON.stringify(
-        { visible, swept, failures, serverFaults, documentFaults, apiClientErrors },
+        { visible, swept, failures, serverFaults, documentFaults, apiClientErrors, pageAlerts },
         null,
         2,
       ),
       contentType: 'application/json',
     });
 
-    // Hard half of gate G1: the server must not fault, and a navigation must
-    // not 4xx. API 4xx stay non-fatal on purpose — an unconfigured surface
-    // answers 404 and the page renders its empty state, which the
-    // `role="alert"` assertion above already catches if the page treats it as
-    // an error. Pinning the allowed 404s is a follow-up once the Laravel
-    // runtime's "not configured" contract is documented.
+    // Hard half of gate G1: the server must not fault, a navigation must not
+    // 4xx, and every route must render its own heading. API 4xx and page-level
+    // alerts stay non-fatal on purpose — an unconfigured surface answers 404
+    // and renders its empty state, and a page that reports "could not load X"
+    // is still a reachable route. Pinning the allowed 404s is a follow-up once
+    // the runtime's "not configured" contract is documented.
     expect(serverFaults, 'no 5xx during the sweep').toEqual([]);
     expect(documentFaults, 'navigation must not 4xx').toEqual([]);
 

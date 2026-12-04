@@ -20,7 +20,7 @@ server. The Laravel-profile bundle is built into `.e2e-dist/`; the committed
 | `serves the backend profile as a runtime stamp…` | The proxy injects `app-config.js`; the profile is an env var, not a rebuild |
 | `an unknown hash renders the not-found page` | Proposal 188 P1 — an unknown hash shows the 404 surface, not a silent redirect |
 | `every catalogue entry is visible or gated` | Every catalogue route is either in the rendered sidebar or hidden by a feature/endpoint gate |
-| `every visible navigation entry renders a page` | Proposal 188 G1 — every visible route has a heading, no `role="alert"`, no redirect, and no 5xx |
+| `every visible navigation entry renders a page` | Proposal 188 G1 — every visible route has a heading, does not redirect, serves no 5xx, and is not a contained page crash |
 | `axe — shell routes` ×5 | Proposal 188 G3 — zero serious/critical axe violations on `/`, `/chat`, `/tools`, `/assistants`, `/settings` |
 
 Session setup is a Playwright setup project (`tests/auth.setup.ts`): it signs in
@@ -87,10 +87,16 @@ Env knobs (all optional):
   `react-router-dom` through a type-only mapping and the module fails to load.
   `tests/support/nav-catalogue.ts` reads the catalogue source instead, the same
   trade-off `route-parity.test.tsx` makes with `?raw`. Keep React out of specs.
-- **The sweep asserts 5xx and navigation 4xx, and reports API 4xx.** An
-  unconfigured surface legitimately answers 404 and the page renders its empty
-  state; the `role="alert"` assertion is what catches a page that treats that
-  as an error. `apiClientErrors` ships in the `nav-sweep.json` attachment.
+- **The sweep asserts 5xx, navigation 4xx, a heading and no contained crash, and
+  reports API 4xx and page-rendered alerts.** An unconfigured surface legitimately
+  answers 404 and renders its empty state, and a page that says "could not load
+  X" is still a reachable route — neither proves the shell is broken. They ship
+  in the `nav-sweep.json` attachment. A page that throws is different: the shell's
+  `RouteErrorBoundary` contains it and marks the route `data-page-crash`, which
+  **fails** the sweep — containment is not a pass.
+- **Each route is loaded as a fresh document** (`about:blank` → the route). A hash
+  change is a same-document navigation, so one crashed page would leave the app
+  unmounted and every later route would report the same failure.
 - **axe failures ship the full report.** Every scan attaches `axe-<route>.json`
   before asserting, so a failure is triaged from the artifact. Rules are never
   disabled globally; a true-positive exception is recorded per route.

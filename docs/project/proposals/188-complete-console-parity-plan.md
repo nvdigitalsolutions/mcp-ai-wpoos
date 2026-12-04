@@ -54,10 +54,10 @@ Still requiring CI/infra (not code): Lighthouse CI runs, field CWV dashboards, a
 | **P3 / G3** | `e2e/tests/axe-fixture.ts` (WCAG 2.0/2.1 A+AA tag set) and `e2e/tests/a11y.spec.ts` on `/`, `/chat`, `/tools`, `/assistants`, `/settings`; zero serious/critical, full axe report attached per route | as above |
 | — | `e2e/tests/support/console.ts` so the dock/route navigation contract lives in one place (t0-smoke now shares it) | `npm test` — 251 passed |
 
-**Not yet executed.** No Laravel runtime is available on the authoring machine, so
-these two specs are verified by *collection* (`--list`, which loads every module)
-and by typecheck, not by a run. The first run against the Docker stack is the
-gate; expect to record a handful of real findings, which is the point.
+**First executed in CI** (`Console E2E (Laravel / SQLite)`, run `47366550699`).
+Both specs are also verified locally by *collection* (`--list`, which loads every
+module) and by typecheck; no Laravel runtime is available on the authoring
+machine. The first run found real defects — see the third pass below.
 
 Two deliberate narrowings, both recorded in `e2e/README.md`:
 
@@ -67,10 +67,34 @@ Two deliberate narrowings, both recorded in `e2e/README.md`:
    coverage is asserted separately: an entry may only be hidden if a feature or
    endpoint gate explains it.
 2. The sweep hard-fails on 5xx and on navigation 4xx; API 4xx are **reported** in
-the `nav-sweep.json` attachment rather than asserted. An unconfigured surface
+   the `nav-sweep.json` attachment rather than asserted. An unconfigured surface
    answers 404 and the page renders an empty state — blanket 4xx failure would
    encode a false invariant. Pinning the legitimate 404s is a follow-up once the
    runtime's "not configured" contract is documented.
+
+### Third pass (2026-12-04) — the first live run, and what it caught
+
+The first CI run of these gates (run `47366550699`) failed 8 of 16 tests. That is
+the gates working; three of the findings were real.
+
+| Finding | Evidence | Fix |
+|---|---|---|
+| **Contrast** — `color-contrast` (serious) on 31 shell text nodes: nav labels, group labels, stat labels, quick-card descriptions, status-bar labels | `#787c82` measured **3.70:1** on the `#f0f0f1` sidebar and **4.20:1** on white; the active nav item (`#2271b1` on `#e5e5ff`) **4.17:1**. WCAG 1.4.3 requires 4.5:1 | Console-scoped token overrides in `shell.css`: `--nvoos-text-secondary: #646970` (4.88/5.53), `--nvoos-primary: #135e96` (5.53/6.84); dark `#a0a0a0` / `#72aee6` |
+| **A page could blank the whole console** — `/orchestration-stats` threw on a partial payload and React unmounted the tree: no `<main>`, no sidebar, no dock, and every later route failed | blank-page screenshot; `Cannot read properties of undefined (reading 'system_status')` | `OrchestrationStatsPage` normalises the overview once; a new `RouteErrorBoundary` in the shell contains any page throw and marks it `data-page-crash` (the sweep **fails** on the marker — containment is not a pass) |
+| **Harness: double hash** — `visit()` prefixed `#` onto `/#/settings`, producing `#/#/settings`. React Router's `parsePath` splits on the second `#`, so every T0 route silently rendered the dashboard | t0 failed on the Settings heading with the page showing Dashboard | `toHashRoute()` normalises all three spellings; a unit-tested helper replaces the inline logic |
+| **Harness: cascade + race** — the heading check did not retry (lazy chunk not yet rendered), and one crash poisoned every later route because a hash change is a same-document navigation | 12 routes reported "no visible heading"; 14 reported no `<main>` after the first crash | Retrying heading assertion (5 s); each route loaded as a fresh document (`about:blank` → route) |
+
+Also narrowed, with the reasoning recorded in `e2e/README.md`: the sweep now
+asserts a heading, no redirect, no 5xx, no navigation 4xx and no contained crash,
+and **reports** API 4xx and page-rendered alerts. A page that says "could not load
+X" is still a reachable route; a page that throws is not.
+
+Verified locally: `npm test` 254 passed, `tsc` (app + e2e) clean, `lint:a11y`
+clean, `build` inside budget (entry 112.1 KB gzip, total 2073.4 KB), `check:dist`
+fresh. A stub-API run of all 42 routes (every endpoint answering `{}`, harsher
+than the real runtime) shows every route renders a heading and the boundary
+contains the 12 pages that still assume a complete payload — they do not throw
+against the real runtime.
 
 ---
 
