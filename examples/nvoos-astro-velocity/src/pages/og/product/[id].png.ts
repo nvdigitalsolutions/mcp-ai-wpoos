@@ -55,11 +55,11 @@ export const GET: APIRoute = async ({ params, url, cache, redirect }) => {
 	}
 	const cardProduct = variant
 		? {
-				...raw,
-				name: `${raw.name} — ${variantLabel(variant)}`,
-				price: variant.price,
-				oldPrice: variant.oldPrice,
-			}
+			...raw,
+			name: `${raw.name} — ${variantLabel(variant)}`,
+			price: variant.price,
+			oldPrice: variant.oldPrice,
+		}
 		: raw;
 
 	try {

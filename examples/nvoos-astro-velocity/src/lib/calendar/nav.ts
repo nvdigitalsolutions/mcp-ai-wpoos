@@ -30,25 +30,25 @@ export function calendarMoveIndex(
 	const rowStart = current - (current % columns);
 
 	switch (key) {
-		case 'ArrowRight': {
-			const next = current + 1;
-			return next < total && current % columns !== columns - 1 ? next : null;
-		}
-		case 'ArrowLeft':
-			return current % columns === 0 ? null : current - 1;
-		case 'ArrowDown': {
-			const next = current + columns;
-			return next < total ? next : null;
-		}
-		case 'ArrowUp': {
-			const next = current - columns;
-			return next >= 0 ? next : null;
-		}
-		case 'Home':
-			return rowStart;
-		case 'End':
-			return Math.min(rowStart + columns - 1, total - 1);
-		default:
-			return null;
+	case 'ArrowRight': {
+		const next = current + 1;
+		return next < total && current % columns !== columns - 1 ? next : null;
+	}
+	case 'ArrowLeft':
+		return current % columns === 0 ? null : current - 1;
+	case 'ArrowDown': {
+		const next = current + columns;
+		return next < total ? next : null;
+	}
+	case 'ArrowUp': {
+		const next = current - columns;
+		return next >= 0 ? next : null;
+	}
+	case 'Home':
+		return rowStart;
+	case 'End':
+		return Math.min(rowStart + columns - 1, total - 1);
+	default:
+		return null;
 	}
 }

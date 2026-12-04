@@ -64,21 +64,21 @@ export function docxOutline(model: ReportModel): DocxOutline {
 
 function outlineBlock(block: ReportBlock): DocxOutlineBlock {
 	switch (block.kind) {
-		case 'heading':
-			return { kind: 'heading', level: block.level, text: block.text };
-		case 'paragraph':
-			return { kind: 'paragraph', text: block.text };
-		case 'list':
-			return { kind: 'list', ordered: block.ordered, items: block.items };
-		case 'table':
-			return {
-				kind: 'table',
-				...(block.caption ? { caption: block.caption } : {}),
-				head: block.head,
-				rows: block.rows,
-			};
-		case 'note':
-			return { kind: 'note', text: block.text };
+	case 'heading':
+		return { kind: 'heading', level: block.level, text: block.text };
+	case 'paragraph':
+		return { kind: 'paragraph', text: block.text };
+	case 'list':
+		return { kind: 'list', ordered: block.ordered, items: block.items };
+	case 'table':
+		return {
+			kind: 'table',
+			...(block.caption ? { caption: block.caption } : {}),
+			head: block.head,
+			rows: block.rows,
+		};
+	case 'note':
+		return { kind: 'note', text: block.text };
 	}
 }
 
@@ -103,68 +103,68 @@ export async function renderReportDocx(model: ReportModel): Promise<Uint8Array<A
 
 	for (const block of outline.blocks) {
 		switch (block.kind) {
-			case 'heading':
-				// The outline's first heading is the document title: use the TITLE
-				// style, then real heading levels for the rest.
-				if (!titleSeen && block.level === 1) {
-					children.push(new Paragraph({ text: block.text, heading: HeadingLevel.TITLE }));
-					titleSeen = true;
-				} else {
-					children.push(heading(block.text, block.level));
-				}
-				break;
-			case 'paragraph':
-				children.push(body(block.text));
-				break;
-			case 'note':
+		case 'heading':
+			// The outline's first heading is the document title: use the TITLE
+			// style, then real heading levels for the rest.
+			if (!titleSeen && block.level === 1) {
+				children.push(new Paragraph({ text: block.text, heading: HeadingLevel.TITLE }));
+				titleSeen = true;
+			} else {
+				children.push(heading(block.text, block.level));
+			}
+			break;
+		case 'paragraph':
+			children.push(body(block.text));
+			break;
+		case 'note':
+			children.push(
+				new Paragraph({
+					children: [new TextRun({ text: block.text, italics: true })],
+				})
+			);
+			break;
+		case 'list':
+			for (const [index, item] of block.items.entries()) {
+				children.push(
+					block.ordered
+						? body(`${index + 1}. ${item}`)
+						: new Paragraph({ text: item, bullet: { level: 0 } })
+				);
+			}
+			break;
+		case 'table':
+			if (block.caption) {
 				children.push(
 					new Paragraph({
-						children: [new TextRun({ text: block.text, italics: true })],
+						children: [new TextRun({ text: block.caption, bold: true })],
 					})
 				);
-				break;
-			case 'list':
-				for (const [index, item] of block.items.entries()) {
-					children.push(
-						block.ordered
-							? body(`${index + 1}. ${item}`)
-							: new Paragraph({ text: item, bullet: { level: 0 } })
-					);
-				}
-				break;
-			case 'table':
-				if (block.caption) {
-					children.push(
-						new Paragraph({
-							children: [new TextRun({ text: block.caption, bold: true })],
-						})
-					);
-				}
-				children.push(
-					new Table({
-						width: { size: 100, type: WidthType.PERCENTAGE },
-						rows: [
-							new TableRow({
-								tableHeader: true,
-								children: block.head.map(
-									(cell) =>
-										new TableCell({
-											children: [new Paragraph({ children: [new TextRun({ text: cell, bold: true })] })],
-										})
-								),
-							}),
-							...block.rows.map(
-								(row) =>
-									new TableRow({
-										children: row.map(
-											(cell) => new TableCell({ children: [body(cell)] })
-										),
+			}
+			children.push(
+				new Table({
+					width: { size: 100, type: WidthType.PERCENTAGE },
+					rows: [
+						new TableRow({
+							tableHeader: true,
+							children: block.head.map(
+								(cell) =>
+									new TableCell({
+										children: [new Paragraph({ children: [new TextRun({ text: cell, bold: true })] })],
 									})
 							),
-						],
-					})
-				);
-				break;
+						}),
+						...block.rows.map(
+							(row) =>
+								new TableRow({
+									children: row.map(
+										(cell) => new TableCell({ children: [body(cell)] })
+									),
+								})
+						),
+					],
+				})
+			);
+			break;
 		}
 	}
 

@@ -237,9 +237,9 @@ export function sizeGuideBlockFromPrintful(
 		note: note || undefined,
 		image: imageUrl
 			? {
-					src: imageUrl,
-					alt: imageAlt || 'Size chart',
-				}
+				src: imageUrl,
+				alt: imageAlt || 'Size chart',
+			}
 			: undefined,
 	});
 
