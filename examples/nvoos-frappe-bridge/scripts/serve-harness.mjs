@@ -111,7 +111,14 @@ const server = http.createServer(async (req, res) => {
 			sendJson(res, {
 				message: {
 					success: true,
-					data: [{ id: '1', label: 'Fixture Assistant' }],
+					data: [
+						{
+							id: '1',
+							label: 'Fixture Assistant',
+							provider: 'openai',
+							model: 'gpt-4o-mini',
+						},
+					],
 				},
 			});
 			return;

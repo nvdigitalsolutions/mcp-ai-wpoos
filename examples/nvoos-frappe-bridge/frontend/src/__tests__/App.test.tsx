@@ -43,6 +43,7 @@ describe('App', () => {
 	beforeEach(() => {
 		vi.resetAllMocks();
 		window.sessionStorage.clear();
+		window.localStorage.clear();
 		mocked.boot.mockResolvedValue(USER_BOOT);
 		mocked.features.mockResolvedValue({
 			backend: 'laravel',

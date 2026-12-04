@@ -20,6 +20,7 @@ from nvoos_bridge.nvoos import audit, cache
 from nvoos_bridge.nvoos.client import NvoosClient
 from nvoos_bridge.nvoos.errors import BridgeError
 from nvoos_bridge.nvoos.health import write_snapshot
+from nvoos_bridge.nvoos.present import present_assistants
 
 USER_ROLES = ("Nvoos Bridge User", "Nvoos Bridge Manager", "System Manager")
 MANAGER_ROLES = ("Nvoos Bridge Manager", "System Manager")
@@ -127,7 +128,9 @@ def features() -> dict:
 def assistants() -> dict:
 	_require_user()
 	try:
-		return _ok(NvoosClient().assistants())
+		# Projected, not forwarded: the upstream object carries fields the UI
+		# does not render and must not receive.
+		return _ok(present_assistants(NvoosClient().assistants()))
 	except BridgeError as error:
 		return _fail(error)
 

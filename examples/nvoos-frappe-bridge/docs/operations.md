@@ -150,3 +150,25 @@ Both read manager-only methods (`health`, `settings_summary`, `audit_log`). A
 > `apps.json` on restart. An app present only in `apps.txt` disappears on the
 > next restart, and every request then fails with
 > `DoesNotExistError: Module Nvoos Bridge not found`.
+
+## 10. Chat conversations (browser-local)
+
+`/nvoos` keeps conversations in the browser, not on the bench: there is no
+`Conversation` DocType and the bridge is not a transcript store. NV oOS keeps
+its own transcripts; the bridge only renders what this browser held.
+
+- Storage key `nvoos_bridge.sessions.v2`, capped at 20 conversations and 50
+  messages each. The rail shows the newest first; switching does not reorder it.
+- A conversation is titled from its first user message.
+- **Clear conversation** empties the open one but keeps it in the rail; the
+  delete control (`×`) removes it. The last conversation is replaced by an empty
+  one rather than leaving the rail empty.
+- A user who clears site data loses the local history. That is expected; it is
+  also the way to remove it.
+- An older single-transcript key (`nvoos_bridge.transcript.v1`, sessionStorage)
+  is migrated into one conversation on first load.
+
+The transcript is a named `role="log"` live region, so replies are announced
+without moving focus. The waiting state is `role="status"`; failures are
+`role="alert"` and lead with a sentence — the raw error code stays visible as
+small print for support.
