@@ -48,8 +48,23 @@ Precedence is strict: an `Authorization` header beats the cookie, and a bad
 | `NVOOS_SSR_API_ORIGIN` | the site's own `/api` BFF (seeded by the front controller) |
 | `NVOOS_REBUILD_WEBHOOK_URL` / `_TOKEN` | `rebuild_trigger` |
 | `NVOOS_ECA_REST_BASE` | REST collection (default `wp/v2/mcp_ai_eca`) |
-| `NVOOS_ECA_AVAILABILITY_URL` | set after Proposal 163 P1 |
+| `NVOOS_ECA_AVAILABILITY_URL` | Public availability route (see below) |
 | `NVOOS_SITE_NAME` / `NVOOS_BUILD_ID` | `site_status` display |
+
+### ECA availability route
+
+The Pro calendar-booking toolkit registers a public, aggregate-only read at
+`GET <cms>/wp-json/nvoos-forge/v1/availability`:
+
+| Mode | Query | Returns |
+|---|---|---|
+| `reservation` (default) | `date=YYYY-MM-DD&partySize=1..20&venue=` | open slot times from the reservation service; never covers or guest data |
+| `eca` | `activity=<id or slug>&date=` | `maxStudents`, `enrolled`, `remaining`, `full`/`waitlist`; never student records |
+
+Set `NVOOS_ECA_AVAILABILITY_URL` to
+`https://<cms>/wp-json/nvoos-forge/v1/availability?mode=eca`; the tool appends
+`activity` and `date`. For a booking form, call the same route with
+`mode=reservation`.
 
 ## OAuth deployment patterns
 

@@ -264,13 +264,20 @@ band geometry and e2e gates) passes unchanged.
 `perf.contentVisibility` is enabled on a profile that declares scroll motion.
 Enabling it remains a per-site operator decision.
 
-**Still blocked.**
+**Phase 4 - the availability contract and invoice model.**
 
-- **ECA availability/booking wiring** - the Pro bridge route (`nvoos-eca/v1`)
-  does not exist yet; the site MCP's `eca_availability` keeps returning
-  `not_configured` until it does.
-- **Commerce invoices** - the storefront has no order payload type yet; the
-  order-scoped report model lands with the ecommerce track.
+- **ECA availability route** - shipped as
+  `GET /nvoos-forge/v1/availability?mode=eca|reservation` in the Pro
+  calendar-booking toolkit. `mode=eca` returns aggregate capacity (max,
+  enrolled, remaining, full/waitlist) for an activity id or slug;
+  `mode=reservation` returns open slot times for a date/party/venue. Both are
+  public reads that never expose guest, enrollment or cover data.
+- **Invoice model** - `buildInvoiceReportModel()` turns an order payload into
+  the same flat report model the PDF/DOCX renderers consume.
+
+**Still open.** The server-rendered booking form block and the order-scoped
+invoice route land with the ecommerce/ECA UI track; the endpoint and the model
+are the contracts they consume.
 
 ## 8. Phase 3 gate results
 
@@ -279,3 +286,11 @@ Enabling it remains a per-site operator decision.
 - Root: parity clean (including the font-allowlist byte check); licence and
   documentation contracts intact. The purpose headers on the files merged in
   #8683/#8685 are completed here so the documentation budget passes.
+
+## 9. Phase 4 gate results
+
+- Velocity: `npm test` 63 files / 614 tests (the 8 invoice-model tests are new).
+- Pro: `php -l` clean; the route logic is exercised with a stubbed harness
+  locally, with the PHPUnit test in `addons/pro/tests/test-reservation-rest.php`
+  for CI.
+- Root: parity, folder-README and licence contracts unchanged by this diff.
