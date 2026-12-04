@@ -1376,7 +1376,12 @@ are reads. Do not add a second MCP implementation: port
 `examples/nvoos-astro-velocity/mcp/` and move every copied tool into
 `SHARED_MCP_TOOLS` in `bin/check-astro-app-parity.mjs` in the same PR.
 Full scope, auth model, phases and acceptance:
-`docs/project/proposals/182-forged-site-mcp-surface-proposal.md`.
+`docs/project/proposals/182-forged-site-mcp-surface-proposal.md`. The
+implementation plan — forge seams (`deploy.mcp`, scaffold emission, front
+controller, parity-gate third copy), multi-mode auth (public reads, site
+tokens, manager session, audience-bound OAuth JWTs with RFC 9728 PRM), tool
+contracts, standards checklist, tests and rollout — is
+`docs/project/proposals/182-forged-site-mcp-surface-implementation-plan.md`.
 
 ## Repo conventions
 
