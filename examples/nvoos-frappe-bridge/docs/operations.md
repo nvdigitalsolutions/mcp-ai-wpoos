@@ -3,6 +3,11 @@
 Install, configure, rotate and troubleshoot the bridge. All commands assume a
 Frappe bench and the `nvoos_bridge` app.
 
+**Deploying to production:** see
+[`deploy-digitalocean-cloudflare.md`](deploy-digitalocean-cloudflare.md) for the
+DigitalOcean + Cloudflare topology, edge rules, secrets inventory and
+acceptance gates.
+
 ## 1. Install on a bench
 
 ```sh
