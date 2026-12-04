@@ -1102,6 +1102,44 @@ describe( 'renderAstroConfig (Proposal 104 Q4)', () => {
 	it( 'fails loudly when the markers are missing', () => {
 		expect(() => renderAstroConfig('export default defineConfig({});', 'static')).toThrow(/FORGE:adapter-import/);
 	} );
+
+	// The template import grew `fontProviders` (Proposal 186). The rewrite used
+	// to match the old one-name line exactly, so the managed tier emitted
+	// `cache: { provider: memoryCache() }` with no import and every managed
+	// build died at config load (virtuallyjamaica/virtuallysrilanka/eca,
+	// 2026-12-04).
+	const FONT_TEMPLATE_CONFIG = TEMPLATE_CONFIG.replace(
+		"import { defineConfig } from 'astro/config';",
+		"import { defineConfig, fontProviders } from 'astro/config';"
+	);
+
+	it( 'merges memoryCache into the template astro/config import for the managed tier', () => {
+		const out = renderAstroConfig(FONT_TEMPLATE_CONFIG, 'ssr', true);
+		expect(out).toContain("import { defineConfig, fontProviders, memoryCache } from 'astro/config';");
+		expect(out).toContain('cache: { provider: memoryCache() }');
+	} );
+
+	it( 'does not duplicate memoryCache when the template already imports it', () => {
+		const out = renderAstroConfig(
+			TEMPLATE_CONFIG.replace(
+				"import { defineConfig } from 'astro/config';",
+				"import { defineConfig, memoryCache } from 'astro/config';"
+			),
+			'ssr',
+			true
+		);
+		expect(out.match(/memoryCache/g)?.length).toBe(2); // import + provider call
+	} );
+
+	it( 'fails loudly when the managed tier finds no astro/config import', () => {
+		expect(() =>
+			renderAstroConfig(
+				TEMPLATE_CONFIG.replace("import { defineConfig } from 'astro/config';", ''),
+				'ssr',
+				true
+			)
+		).toThrow(/astro\/config import/);
+	} );
 } );
 
 describe( 'scaffold — render variant (Proposal 104 Q4)', () => {
@@ -1836,7 +1874,10 @@ describe( 'scaffold — forms bridge block (Proposal 114 §3.9)', () => {
 			expect( verifyTree ).toContain( "method: 'POST'" );
 
 			const config = await readFile( path.join( target, 'astro.config.mjs' ), 'utf8' );
-			expect( config ).toContain( 'memoryCache' );
+			// The import must actually exist: asserting the provider call alone
+			// passed while the import rewrite was silently skipped (2026-12-04).
+			expect( config ).toContain( "import { defineConfig, fontProviders, memoryCache } from 'astro/config';" );
+			expect( config ).toContain( 'cache: { provider: memoryCache() }' );
 			expect( config ).toContain( "output: 'server'" );
 			expect( config ).toContain( "'/products/**': { maxAge: 300, swr: 600 }" );
 			expect( config ).toContain( "'/api/**': { maxAge: 0 }" );
