@@ -1,7 +1,7 @@
 # Proposal 188 — NV oOS Complete Console: Parity, Hardening and Release Plan
 
 **Date:** 2026-12-04
-**Status:** 📝 Draft for implementation.
+**Status:** 🚧 In implementation — P0/P1/P3 gates landed (P1 sweep and P3 axe are written and need a live Laravel runtime to execute); P2 Lighthouse and P4/P5 CI gates open.
 **Target:** `examples/nvoos-complete-velocity/` (Cloudways Velocity app, `pro.nvoos.cloud`)
 **Basis:** spa-v2 (`addons/pro/assets/spa-v2/src`) compiled in via the `@nvoos/pro-spa-v2` alias — **no fork**.
 **Companions:** Proposal 083 (console app), Proposal 084 Phase 0 (nav gating), `docs/operations/deployment/nvoos-complete-velocity-setup.md`.
@@ -43,9 +43,34 @@ Shipped in this pass:
 | **P4** | Opt-in CSP (`NVOOS_CSP_MODE=off\|report\|enforce`, static responses only) and opt-in CSRF guard (`NVOOS_CSRF_GUARD=off\|log\|enforce`: cross-site non-safe methods + `Origin` mismatch) in `scripts/serve.mjs` | typecheck; defaults leave behaviour unchanged |
 | **P5** | `scripts/check-dist-freshness.mjs` (`npm run check:dist`) fails when `src/` or spa-v2 sources are newer than the committed `dist/` | passes after build |
 
-Still requiring CI/infra (not code): Lighthouse CI runs, `@axe-core/playwright`
-sweeps, field CWV dashboards, `npm audit` policy, and the scripted 43-route
-navigation sweep against a live site.
+Still requiring CI/infra (not code): Lighthouse CI runs, field CWV dashboards, and
+`npm audit` policy.
+
+### Second pass (2026-12-04) — the two gates that need a live runtime
+
+| Phase | Delivered | Evidence |
+|---|---|---|
+| **P1 / G1** | `e2e/tests/nav-sweep.spec.ts`: not-found page, catalogue coverage (visible or gated), and a sweep of every visible route asserting a heading, no `role="alert"`, no redirect, and no 5xx | `playwright test --list` collects; `tsc -p e2e/tsconfig.json` passes |
+| **P3 / G3** | `e2e/tests/axe-fixture.ts` (WCAG 2.0/2.1 A+AA tag set) and `e2e/tests/a11y.spec.ts` on `/`, `/chat`, `/tools`, `/assistants`, `/settings`; zero serious/critical, full axe report attached per route | as above |
+| — | `e2e/tests/support/console.ts` so the dock/route navigation contract lives in one place (t0-smoke now shares it) | `npm test` — 251 passed |
+
+**Not yet executed.** No Laravel runtime is available on the authoring machine, so
+these two specs are verified by *collection* (`--list`, which loads every module)
+and by typecheck, not by a run. The first run against the Docker stack is the
+gate; expect to record a handful of real findings, which is the point.
+
+Two deliberate narrowings, both recorded in `e2e/README.md`:
+
+1. The sweep iterates the **rendered** navigation, not the raw catalogue. A
+   gated route is meant to be absent (`RequireGate` redirects), so iterating the
+   catalogue would fail on every surface the site has switched off. Catalogue
+   coverage is asserted separately: an entry may only be hidden if a feature or
+   endpoint gate explains it.
+2. The sweep hard-fails on 5xx and on navigation 4xx; API 4xx are **reported** in
+the `nav-sweep.json` attachment rather than asserted. An unconfigured surface
+   answers 404 and the page renders an empty state — blanket 4xx failure would
+   encode a false invariant. Pinning the legitimate 404s is a follow-up once the
+   runtime's "not configured" contract is documented.
 
 ---
 
@@ -239,10 +264,14 @@ a direct visit to an endpoint-blanked page redirects.
       `/content`) has an explicit empty state and a docs link.
 - [ ] Ensure deep links work: `/toolkits/:slug` reload, `/chat` reload with the dock state
       restored from `localStorage`.
-- [ ] Add a `404` treatment for unknown hashes instead of silently redirecting.
+- [x] Add a `404` treatment for unknown hashes instead of silently redirecting.
 
 **Gate G1:** a scripted nav sweep (Playwright) visits every catalogue path and asserts a
 heading, no `role="alert"`, and no 4xx/5xx on first paint.
+
+> Delivered as `e2e/tests/nav-sweep.spec.ts`; see the second-pass record for the
+two narrowings (rendered nav rather than raw catalogue; API 4xx reported, not
+asserted).
 
 ### P2 — Performance (3 days)
 
@@ -260,9 +289,9 @@ heading, no `role="alert"`, and no 4xx/5xx on first paint.
 
 ### P3 — Accessibility (2–3 days)
 
-- [ ] `@axe-core/playwright` on `/`, `/chat`, `/tools`, `/assistants`, `/settings`; zero
+- [x] `@axe-core/playwright` on `/`, `/chat`, `/tools`, `/assistants`, `/settings`; zero
       serious/critical.
-- [ ] Focus management on hash-route change (focus the `<h1>`, announce in a live region).
+- [x] Focus management on hash-route change (focus the `<h1>`, announce in a live region).
 - [ ] Keyboard-only walkthrough: sidebar disclosure, dock toggle, command palette, tables.
 - [ ] Contrast audit of NDS tokens used by the shell (dark + light + `auto`).
 - [ ] Target-size audit (WCAG 2.2 §2.5.8) for icon-only buttons.

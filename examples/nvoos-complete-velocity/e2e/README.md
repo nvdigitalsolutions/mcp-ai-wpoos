@@ -1,7 +1,8 @@
 # Console smoke — Laravel runtime (Proposal 090-B, task 1.7)
 
 Playwright smoke for gate **G1**: *5 T0 pages + chat render against Laravel; the
-network log shows zero WordPress requests.*
+network log shows zero WordPress requests* — plus the Proposal 188 gates: the
+scripted navigation sweep (G1) and axe scans on the five shell routes (G3).
 
 It runs the **built** console artifact through the same-origin proxy
 (`scripts/serve.mjs`), so it exercises the deployment shape — not the Vite dev
@@ -16,7 +17,11 @@ server. The Laravel-profile bundle is built into `.e2e-dist/`; the committed
 | `renders the five T0 pages` | Dashboard, Settings, Diagnostics, Operations, Tools each render their heading, and none falls back to the shell's fatal state |
 | `renders the chat surface…` | `/#/chat` renders the conversation region and an enabled composer |
 | `makes zero WordPress requests…` | No request to `/wp-json`, `/wp-admin`, `/wp-login.php` or `/wp-includes` across a full sweep — and `/api/v1/features` *was* requested, so an empty log cannot pass by accident |
-| `shows the T0 nav items…` | Capability/feature gating does not hide the T0 items from an admin session |
+| `serves the backend profile as a runtime stamp…` | The proxy injects `app-config.js`; the profile is an env var, not a rebuild |
+| `an unknown hash renders the not-found page` | Proposal 188 P1 — an unknown hash shows the 404 surface, not a silent redirect |
+| `every catalogue entry is visible or gated` | Every catalogue route is either in the rendered sidebar or hidden by a feature/endpoint gate |
+| `every visible navigation entry renders a page` | Proposal 188 G1 — every visible route has a heading, no `role="alert"`, no redirect, and no 5xx |
+| `axe — shell routes` ×5 | Proposal 188 G3 — zero serious/critical axe violations on `/`, `/chat`, `/tools`, `/assistants`, `/settings` |
 
 Session setup is a Playwright setup project (`tests/auth.setup.ts`): it signs in
 once through the branded login screen, which also proves the Sanctum
@@ -77,6 +82,18 @@ Env knobs (all optional):
 - `npm run typecheck` also runs `tsc -p e2e/tsconfig.json`. Playwright
   transpiles TypeScript without typechecking, so without this the suite rots
   silently the first time a client type changes.
+- **Specs never import `src/`.** Playwright applies the app's `tsconfig`
+  `paths`, so a spec that imports `src/console/nav-features.tsx` resolves
+  `react-router-dom` through a type-only mapping and the module fails to load.
+  `tests/support/nav-catalogue.ts` reads the catalogue source instead, the same
+  trade-off `route-parity.test.tsx` makes with `?raw`. Keep React out of specs.
+- **The sweep asserts 5xx and navigation 4xx, and reports API 4xx.** An
+  unconfigured surface legitimately answers 404 and the page renders its empty
+  state; the `role="alert"` assertion is what catches a page that treats that
+  as an error. `apiClientErrors` ships in the `nav-sweep.json` attachment.
+- **axe failures ship the full report.** Every scan attaches `axe-<route>.json`
+  before asserting, so a failure is triaged from the artifact. Rules are never
+  disabled globally; a true-positive exception is recorded per route.
 - `reuseExistingServer` is **off**: a stray server on the port would serve a
   different artifact and fail the request gate for the wrong reason.
 - Artifacts (`.e2e-dist/`, `e2e/.auth/`, reports) are gitignored.

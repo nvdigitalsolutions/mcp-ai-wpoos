@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { visit } from './support/console';
 
 /**
  * T0 console smoke against the Laravel runtime — Proposal 090-B, Phase 1
@@ -38,27 +39,6 @@ const WORDPRESS_PATH = /\/(wp-json|wp-admin|wp-login\.php|wp-includes)(\/|$)/;
 
 function isWordPressRequest(url: string): boolean {
   return WORDPRESS_PATH.test(new URL(url).pathname);
-}
-
-/**
- * Navigate to a hash route and make the page content readable.
- *
- * The chat dock is open on first boot and covers the content area, so every
- * non-chat route closes it first — otherwise the page heading exists but is
- * behind the dock (and the shell's main element has no layout box). The chat
- * route turns the dock into the page itself, so it is left alone.
- */
-async function visit(page: Page, route: string): Promise<void> {
-  await page.goto(route);
-  await expect(page.locator('#nvoos-console-main-content')).toBeAttached();
-
-  if (!route.endsWith('/chat')) {
-    const dockToggle = page.getByRole('button', { name: 'Chat dock', exact: true });
-    if ((await dockToggle.getAttribute('aria-pressed')) === 'true') {
-      await dockToggle.click();
-    }
-    await expect(page.locator('#nvoos-console-main-content')).toBeVisible();
-  }
 }
 
 test.describe('T0 console smoke — Laravel runtime', () => {
