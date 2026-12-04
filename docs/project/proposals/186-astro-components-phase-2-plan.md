@@ -127,9 +127,19 @@ when enabled; CSS string test.
   `Content-Disposition: attachment; filename="<slug>.docx"`.
 - `Download Word` link and `<link rel="alternate" type="application/vnd...">`
   on the page, next to the PDF link.
-- **Tagged PDF:** not shipped. `@react-pdf/renderer` emits an untagged PDF; PDF/UA
-  needs a structure tree the renderer does not expose. The HTML page remains the
-  accessible artifact and the DOCX carries headings/tables as real structure.
+- **Tagged PDF — decided, not shipped.** `@react-pdf/renderer` emits an untagged
+  PDF; PDF/UA needs a structure tree the renderer does not expose. Two viable
+  paths were evaluated and both were rejected for this app:
+  1. a tagged-capable renderer (commercial, or a headless-layout service) — a new
+     runtime dependency that also has to run on the managed tier; and
+  2. DOCX → PDF via LibreOffice (`writer_pdf_Export` with `UseTaggedPDF`) — we
+     already generate the DOCX, but LibreOffice is not installable on the
+     Cloudways Velocity image and a network conversion service would send order
+     and customer data to a third party.
+
+  So the HTML page remains the accessible artifact, and the DOCX carries
+  headings and tables as real structure. Revisit only if the managed image gains
+  a tagged renderer or the site accepts an on-network conversion hop.
 
 **Tests.** `tests/unit/report-docx.test.ts`: a real ZIP container
 (`PK\x03\x04`), the document XML contains the title and a table row, and an
@@ -304,10 +314,31 @@ Enabling it remains a per-site operator decision.
   because an accent family carries just its measured weight). The manifest
   records the resolved `perf.fonts` mode for re-scaffold round-trips.
 
-**Still open.** Server-side holds (a short-lived seat lock before the
-reservation action writes) and the ECA waitlist flow remain with the booking
-toolkit, not the storefront; the storefront now has the form, the contract and
-the invoice surface they will drive.
+**Booking-side work is already in the toolkit, not open.** The storefront block
+consumes it; it does not own it.
+
+- **Seat holds** — `WP_MCP_AI_Reservation_DB::hold()` reserves covers inside a
+  slot-locked transaction (`INSERT … ON DUPLICATE KEY UPDATE` takes the row
+  lock, so two guests cannot both pass the last table). `covers()` counts
+  `confirmed` rows plus `held` rows whose TTL has not expired;
+  `confirm()`/`release()` move a hold to its terminal state, an idempotency key
+  makes a retry reuse the same hold, and `cleanup()` expires stale rows.
+  `WP_MCP_AI_Reservation_Service::create()` acquires a hold (or validates one
+  passed by a two-step form), writes the reservation CPT, then confirms it —
+  releasing it if either step fails.
+- **ECA waitlist** — `enroll_student_eca` auto-switches to `enrollment_type:
+  waitlist` when `check_capacity()` reports the ECA full; only `confirmed`
+  enrolments increment `_eca_current_enrollment` or flip `_eca_status` to
+  `full`. `manage_eca_waitlist` lists by enrolment date and supports `promote`,
+  `promote_next`, `reorder` and `remove`, with promotion incrementing the count
+  and withdrawal decrementing it (and clearing `full` back to `active`). The
+  public availability route's `mode=eca` reads the same `_eca_max_students` /
+  `_eca_current_enrollment` pair, so the site's "places left" and the admin
+  capacity check cannot disagree.
+
+**Still open.** Only two things, and neither is storefront work: the Crocoblock
+suite integration (Proposal 184 — audit stage only) and a tagged-PDF renderer
+(decision above).
 
 ## 8. Phase 3 gate results
 
