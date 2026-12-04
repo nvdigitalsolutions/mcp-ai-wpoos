@@ -27,13 +27,31 @@ export function routePath(route: string): string {
 }
 
 /**
+ * Normalise the three route spellings the specs use to a hash route.
+ *
+ * `/#/tools` and `#/tools` both mean `#/tools`; prefixing a route that already
+ * has a hash would produce `#/#/tools`, which React Router parses as pathname
+ * `/` plus a nested hash — every route would silently render the dashboard.
+ */
+export function toHashRoute(route: string): string {
+  if (route.startsWith('#')) {
+    return route;
+  }
+  const hash = route.indexOf('#');
+  if (hash !== -1) {
+    return route.slice(hash);
+  }
+  return `#${route.startsWith('/') ? route : `/${route}`}`;
+}
+
+/**
  * Navigate to a hash route and make the page content readable.
  *
  * @param page  Playwright page already carrying an authenticated storage state.
  * @param route Hash route, with or without the leading `#` (`#/tools`).
  */
 export async function visit(page: Page, route: string): Promise<void> {
-  await page.goto(route.startsWith('#') ? route : `#${route}`);
+  await page.goto(toHashRoute(route));
   await expect(page.locator(MAIN)).toBeAttached();
 
   // The chat route turns the dock into the page, so it is left alone.

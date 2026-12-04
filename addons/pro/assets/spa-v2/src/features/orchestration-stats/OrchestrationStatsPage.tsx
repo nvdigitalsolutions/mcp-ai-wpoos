@@ -21,7 +21,10 @@ import {
 } from '../../components/shared/DataTable';
 import type {
 	OrchestrationAgent,
+	OrchestrationMultiAgent,
+	OrchestrationStats,
 	OrchestrationStatsOverview,
+	OrchestrationSystemStatus,
 	OrchestrationWorkflow,
 } from '../../api/orchestration-stats';
 
@@ -125,7 +128,45 @@ function OrchestrationStatsTables( {
 	error,
 	onRefresh,
 }: OrchestrationStatsTablesProps ): JSX.Element {
-	const { multi_agent: multiAgent, orchestration, recent_workflows: workflows } = overview;
+	const rawMultiAgent = overview.multi_agent as Partial< OrchestrationMultiAgent > | undefined;
+	const rawOrchestration = overview.orchestration as Partial< OrchestrationStats > | undefined;
+	const rawWorkflows = overview.recent_workflows as OrchestrationWorkflow[] | undefined;
+
+	// A partial payload must not blank the console. The endpoint can answer 200
+	// with only some sections (a runtime that has not wired every subsystem),
+	// and this page is reachable on every payload shape — a missing
+	// `orchestration` object used to throw during render and unmount the whole
+	// app. Normalise once here so nothing below has to re-check.
+	const multiAgent: OrchestrationMultiAgent = {
+		installed: false,
+		total_agents: 0,
+		active_agents: 0,
+		total_tools: 0,
+		is_pro_active: false,
+		patterns: {},
+		...rawMultiAgent,
+		agents: Array.isArray( rawMultiAgent?.agents ) ? rawMultiAgent.agents : [],
+	};
+	const systemStatus: OrchestrationSystemStatus = {
+		cron: {},
+		async: {},
+		sse: {},
+		health: {},
+		...( rawOrchestration?.system_status ?? {} ),
+	};
+	const orchestration: OrchestrationStats = {
+		total_professions: 0,
+		seeded_professions: 0,
+		with_task_patterns: 0,
+		seeder_version: '',
+		...rawOrchestration,
+		roles: rawOrchestration?.roles ?? {},
+		system_status: systemStatus,
+	};
+	const workflows: OrchestrationWorkflow[] = Array.isArray( rawWorkflows )
+		? rawWorkflows
+		: [];
+
 	const system = orchestration.system_status;
 	const health = system?.health as Record< string, unknown > | undefined;
 	const asyncStatus = system?.async as Record< string, unknown > | undefined;

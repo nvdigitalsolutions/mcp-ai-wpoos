@@ -33,6 +33,7 @@ import { StatusBar } from '@nvoos/pro-spa-v2/components/layout/StatusBar';
 import { ToastContainer } from '@nvoos/pro-spa-v2/components/shared/Toast';
 
 import { ConsoleSidebar } from './ConsoleSidebar';
+import { RouteErrorBoundary } from './RouteErrorBoundary';
 import { DashboardPage } from './DashboardPage';
 import { ChatDock } from './ChatDock';
 import { EndpointMapProvider, RequireGate, gateForPath, labelForPath } from './nav-features';
@@ -369,8 +370,15 @@ function ConsoleApp({ onSignOut }: ConsoleShellProps): JSX.Element {
       >
         <div className="nvoos-console-page">
           <Suspense fallback={<PageSkeleton />}>
-            <EndpointMapProvider value={runtime.endpoints}>
-              <Routes>
+            {/*
+              * A page that throws must degrade on its own — without this the
+              * whole console unmounts and the operator loses every route. The
+              * `key` remounts the boundary on navigation so a caught error does
+              * not stick to the next route.
+              */}
+            <RouteErrorBoundary key={location.pathname}>
+              <EndpointMapProvider value={runtime.endpoints}>
+                <Routes>
               <Route
                 path="/"
                 element={
@@ -876,7 +884,8 @@ function ConsoleApp({ onSignOut }: ConsoleShellProps): JSX.Element {
               />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
-            </EndpointMapProvider>
+              </EndpointMapProvider>
+            </RouteErrorBoundary>
           </Suspense>
         </div>
       </main>
