@@ -1,0 +1,130 @@
+# Operations
+
+Install, configure, rotate and troubleshoot the bridge. All commands assume a
+Frappe bench and the `nvoos_bridge` app.
+
+## 1. Install on a bench
+
+```sh
+# From the bench root. The repo folder is the app root.
+ln -s <repo>/examples/nvoos-frappe-bridge apps/nvoos_bridge
+
+bench --site dev install-app nvoos_bridge
+bench --site dev migrate
+```
+
+If `bench new-app` is used on a fresh scaffold, keep the licence metadata: the
+generated `pyproject.toml` must retain `license = "LicenseRef-Proprietary"`,
+`license-files`, and `flit_core >=3.11`.
+
+Verify:
+
+```sh
+bench --site dev console
+```
+
+```python
+import frappe
+frappe.get_doc("Role", "Nvoos Bridge User")
+frappe.get_doc("Role", "Nvoos Bridge Manager")
+frappe.get_single("Nvoos Bridge Settings")
+```
+
+## 2. Configure
+
+Desk → **Nvoos Bridge Settings**:
+
+| Field | Value |
+|---|---|
+| Enabled | On |
+| Backend | `wordpress` or `laravel` |
+| Base URL | HTTPS origin of the NV oOS target, no trailing slash |
+| Assistant ID | The assistant every turn uses |
+| Tenant ID | Laravel estate id (selector only) |
+| Credential | Bearer token / assistant credential; blank keeps the stored value |
+| Verify TLS | On outside developer mode |
+
+Then **Test connection**. Health moves to `ok` when `/features` answers and
+`endpoint_gaps` is empty.
+
+Give people the **Nvoos Bridge User** role for chat. Give operators **Nvoos
+Bridge Manager** for Settings, Health and Audit. System Manager always
+overrides.
+
+## 3. Build the frontend
+
+```sh
+cd frontend
+npm ci
+npm run build
+cd ..
+bench build --app nvoos_bridge
+```
+
+The build writes to `nvoos_bridge/public/nvoos_bridge/` (generated; ignored by
+git). The `/nvoos` page reads `.vite/manifest.json`; if the bundle is absent it
+shows a build message rather than a 500.
+
+Check the assets:
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' \
+  https://<host>/assets/nvoos_bridge/nvoos_bridge/assets/<hashed>.js
+```
+
+A page that renders without styling usually means the CSS asset is 404 or the
+bundle was not rebuilt.
+
+## 4. Rotate the credential
+
+1. Mint a new credential upstream (assistant credential or Laravel token).
+2. Open Settings, paste the new value, save.
+3. **Test connection**; confirm `ok`.
+4. Revoke the old credential upstream.
+5. Check **Nvoos Bridge Audit** for the test-connection event (no secret is
+   stored).
+
+## 5. Health and audit
+
+- **Nvoos Bridge Health** is read-only. It is written by Test Connection and by
+  the scheduler (`refresh_features` hourly, `check_health` every 15 minutes).
+- **Nvoos Bridge Audit** is append-only. It stores the user, action, backend,
+  assistant, tool slugs, outcome, latency and a request id. Message content is
+  off by default (`audit_include_content`).
+- A scheduler that never runs leaves both pages looking plausible; confirm
+  `bench --site dev schedule:list` and the worker/cron setup.
+
+## 6. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `credential_invalid` (401) | Wrong/expired upstream credential | Rotate and Test Connection |
+| `tenant_required` (409) | Laravel target rejected the estate selection | Set the correct Tenant ID; it is a selector, not a grant |
+| `rate_limited` (429) | Upstream limiter or the bridge's per-user limiter | Wait for `retry_after`; raise `rate_limit_per_hour` if appropriate |
+| `unreachable` / `timeout` | DNS, TLS, firewall or a slow provider | Check the base URL, certificate and `request_timeout` |
+| `/nvoos` shows "not built yet" | No Vite bundle | Build the frontend and `bench build` |
+| Page renders unstyled | CSS asset 404 | Rebuild; check the manifest CSS path |
+| `/nvoos` 404 | App not installed/migrated | `install-app`, `migrate`, confirm the website route |
+| Settings save rejects the URL | HTTP, userinfo, fragment or bad port | Use an HTTPS absolute URL |
+| Audit has no rows | Audit disabled or the DocType not migrated | Enable audit; `bench migrate` |
+
+## 7. Uninstall
+
+```sh
+bench --site dev uninstall-app nvoos_bridge
+```
+
+Back up first: uninstall removes the app's DocTypes and their data (Settings,
+Health, Audit). NV oOS data is untouched; the bridge never wrote there.
+
+## 8. Security checklist before go-live
+
+- [ ] No `allow_guest` endpoint; every method is role-gated.
+- [ ] Every state-changing method is POST; CSRF is enforced.
+- [ ] Health and Audit are read-only in the UI; the audit is append-only.
+- [ ] The credential is a Password field; no secret in logs, boot, audit or the
+      built bundle.
+- [ ] `scripts/check-licence.sh` passes.
+- [ ] A `Nvoos Bridge User` cannot read Settings, Health or Audit.
+- [ ] The target is HTTPS; private ranges follow the documented exception.
+- [ ] The scheduler or cron is running.
