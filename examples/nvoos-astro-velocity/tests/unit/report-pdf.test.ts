@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// report-pdf.test.ts — the renderer actually emits a PDF.
+// @fileoverview End-to-end test that the report renderer emits a PDF.
 //
 // This is the end-to-end proof for the export: @react-pdf/renderer runs in
 // Node (no Chromium), so the same call the endpoint makes is exercised here.

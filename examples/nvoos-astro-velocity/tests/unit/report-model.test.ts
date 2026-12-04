@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// report-model.test.ts — the PDF content contract.
+// @fileoverview Contract tests for the PDF report model's conversion rules.
 //
 // The PDF itself is covered by report-pdf.test.ts; this suite pins the
 // conversion rules a reader sees: headings and paragraphs project, charts and

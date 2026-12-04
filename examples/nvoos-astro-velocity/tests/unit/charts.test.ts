@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// charts.test.ts — the static report-chart contract.
+// @fileoverview Contract tests for the static report-chart renderer.
 //
 // The renderer is dependency-free on purpose: it must work in SSR (velocity)
 // and, later, at build time (forge) without a DOM or a client island. These

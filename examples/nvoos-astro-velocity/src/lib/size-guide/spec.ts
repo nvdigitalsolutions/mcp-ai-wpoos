@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// Size-guide spec — the measurement-table contract for apparel and POD PDPs.
+// @fileoverview Size-guide spec — the measurement-table contract for apparel
+// and POD product pages.
 //
 // Industry practice (Baymard, Google merchant listings) is a plain measure-
 // ment table with explicit units on every axis, not a picture of a table: a

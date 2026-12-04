@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// Report model — the PDF's content contract.
+// @fileoverview Report model — convert Portable Text into the flat contract
+// the PDF renderer consumes.
 //
 // The PDF renderer must never see Portable Text directly: this module converts
 // the same validated blocks the web page renders into a small, flat report

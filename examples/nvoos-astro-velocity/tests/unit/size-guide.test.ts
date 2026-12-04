@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// size-guide.test.ts — the measurement-table contract.
+// @fileoverview Contract tests for the size-guide measurement table.
 //
 // Pins the parts a PDP and the PDF depend on: a rectangular table, a bounded
 // label set, explicit row labels, and no unsafe chart image. A ragged table is

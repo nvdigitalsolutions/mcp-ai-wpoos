@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// /pages/<id>/<slug>/index.pdf — the PDF variant of a CMS page, sibling to
+// @fileoverview PDF export route — the PDF variant of a CMS page, sibling to
 // index.md (Proposal 136 §4.4 export surface).
 //
 // A report is a page document: the same Portable Text that renders the web

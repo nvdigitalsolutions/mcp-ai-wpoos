@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// Diagram spec normalization — the Mermaid block's deterministic half.
+// @fileoverview Diagram spec normalization — bound and classify Mermaid
+// source before hydration.
 //
 // The renderer is a client island (Mermaid needs a DOM), so this module owns
 // everything that must be true BEFORE hydration: bound the source, detect

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// Static SVG chart renderer — no DOM, no client JS, no chart dependency.
+// @fileoverview Static SVG chart renderer — theme-aware charts with no DOM,
+// client JS or chart dependency.
 //
 // Emits a self-contained <svg> string from a normalized ChartSpec. Colors are
 // ADS-token references with safe fallbacks, so the chart follows the theme and

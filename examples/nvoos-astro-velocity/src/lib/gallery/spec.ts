@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// Gallery spec normalization — the image-grid contract without a gallery
-// library.
+// @fileoverview Gallery spec normalization — validate the zero-JS image-grid
+// contract without a gallery library.
 //
 // The block is server-rendered and zero-JS: the grid is a list of anchors and
 // each full-size view is a `:target` overlay (see GalleryBlock.astro). That

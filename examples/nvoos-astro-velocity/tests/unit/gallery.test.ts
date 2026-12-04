@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// gallery.test.ts — the gallery contract without a gallery library.
+// @fileoverview Contract tests for the zero-JS gallery spec.
 //
 // Pins the parts the zero-JS `:target` viewer depends on: a stable anchor, a
 // bounded item list, no unsafe asset URLs, and labels that tell a screen

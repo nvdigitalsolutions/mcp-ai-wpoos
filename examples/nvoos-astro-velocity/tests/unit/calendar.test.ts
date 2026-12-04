@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// calendar.test.ts — the ECA/booking calendar contract (Proposal 163 Phase 4).
+// @fileoverview Contract tests for the ECA/booking calendar (Proposal 163
+// Phase 4).
 //
 // Pins the deterministic half: date validation, event ordering, month-grid
 // geometry (week start, leap years, multi-day expansion) and the visible

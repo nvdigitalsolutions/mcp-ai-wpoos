@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// Chart spec normalization — the nvoos-chart v2 data contract, reduced to the
-// shapes an Astro page can render without a DOM:
+// @fileoverview Chart spec normalization — the nvoos-chart v2 data contract,
+// reduced to shapes an Astro page can render without a DOM.
 //
 //   { type, labels, values }                       one unnamed series
 //   { type, labels, series: [{ name, values }] }   named series

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// Report PDF renderer — @react-pdf/renderer (vetted PASS, MIT) over the flat
-// report model. No headless browser, no Chromium dependency, works in the
-// Node SSR runtime.
+// @fileoverview Report PDF renderer — @react-pdf/renderer over the flat report
+// model, with no headless browser or Chromium dependency in the Node SSR
+// runtime.
 //
 // Fonts: the built-in Helvetica is Latin-1. A multilingual site sets
 // NVOOS_PDF_FONT_PATH to a TTF (for example a Noto Sans face covering the

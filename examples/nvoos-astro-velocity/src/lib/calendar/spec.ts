@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// Calendar spec normalization — the ECA/booking event shape without a calendar
+// @fileoverview Calendar spec normalization — validate, sort and expand
+// ECA/booking events into agenda and month-grid weeks without a calendar
 // library.
 //
 // Proposal 163 Phase 4 specifies an accessible AGENDA first and a month grid

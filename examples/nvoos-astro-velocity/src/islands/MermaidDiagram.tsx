@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// MermaidDiagram island — client:load (the CSP rule: no per-page inline
-// bootstrap, so client:visible/idle are not allowed).
+// @fileoverview Mermaid diagram island — client:load rendering under the
+// no-inline-bootstrap CSP rule.
 //
 // Mermaid is a large optional dependency, so it is dynamically imported: the
 // chunk is built as an external asset (assetsInlineLimit: 0, covered by

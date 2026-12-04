@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // ---------------------------------------------------------------------------
-// diagram.test.ts — the Mermaid block's pre-hydration contract.
+// @fileoverview Contract tests for the Mermaid block's pre-hydration half.
 //
 // The island cannot be unit-tested without a DOM/Mermaid, so everything the
 // server promises is pinned here: bounded source, diagram-type detection
