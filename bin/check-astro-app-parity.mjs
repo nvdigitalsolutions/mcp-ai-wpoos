@@ -205,6 +205,10 @@ const VELOCITY_ONLY = [
 	// `sizeGuide` block; the forge has no size-chart band to rebuild yet, so it
 	// stays velocity-only until a forge renderer exists.
 	'size-guide',
+	// Reservations. Velocity renders a server-rendered form that consumes the
+	// public availability route; a forged static site has no reservation
+	// service binding, so the kind stays velocity-only.
+	'booking',
 ];
 
 const sameSet = (a, b) => {

@@ -307,10 +307,12 @@ export interface ForgeManifest {
 	name: string;
 	/** The `sites/<slug>.json` stem this project was generated from. */
 	site?: string;
-	/** The performance opt-ins the template reads (Proposal 186 W3). */
+	/** The performance opt-ins the template reads (Proposal 186 W3/W9). */
 	perf: {
 		/** `content-visibility: auto` on the band wrappers. */
 		contentVisibility: boolean;
+		/** Webfont delivery the scaffold resolved for this project. */
+		fonts?: 'provider' | 'link';
 	};
 	/**
 	 * How the site navigates — the resolved operator setting
@@ -5811,8 +5813,13 @@ async function scaffoldProject(
 		seoImage: profile.seo?.ogImage ?? '',
 		contentSource: profile.content?.source ?? 'wordpress',
 		// Proposal 186 W3 — always emitted so the template's inferred JSON type
-		// carries the key (see the seoDescription note above).
-		perf: { contentVisibility: profile.perf?.contentVisibility === true },
+		// carries the key (see the seoDescription note above). W9 carries the
+		// resolved webfont mode for the same reason: a re-scaffold must be able
+		// to read back what the design module was built with.
+		perf: {
+			contentVisibility: profile.perf?.contentVisibility === true,
+			...( profile.perf?.fonts ? { fonts: profile.perf.fonts } : {} ),
+		},
 		// Route-conflict policy (2026-11-22): opt-in strictness for the
 		// generated astro.config.mjs. Absent = Astro's `warn` default.
 		...( profile.build?.strictRoutes ? { build: { strictRoutes: true } } : {} ),

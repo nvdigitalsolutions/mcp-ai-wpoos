@@ -53,6 +53,10 @@ export const CUSTOM_BLOCK_TYPES = [
 	// print-on-demand PDPs need explicit units on every axis; a picture of a
 	// size chart is unusable on a phone and invisible to a crawler.
 	'sizeGuide',
+	// Reservations: a server-rendered booking form that consumes the public
+	// availability route (Proposal 163 P1 / 186 §7). Storefront-only — the
+	// forge has no reservation band to rebuild.
+	'booking',
 ] as const;
 
 export type CustomBlockType = (typeof CUSTOM_BLOCK_TYPES)[number];
@@ -384,6 +388,26 @@ const sizeGuideSchema = z.object({
 		.optional(),
 });
 
+/**
+ * Booking block — a server-rendered reservation form. `formId` is the
+ * JetFormBuilder form that carries the NV oOS reservation action; a numeric
+ * string is the only accepted shape (a slug could silently target another
+ * form). `maxPartySize` is bounded to the route's own 1..20.
+ */
+const bookingSchema = z.object({
+	_type: z.literal('booking'),
+	_key: z.string().min(1).max(120).optional(),
+	title: z.string().max(120).optional(),
+	intro: z.string().max(300).optional(),
+	venue: z.string().max(60).optional(),
+	maxPartySize: z.number().int().min(1).max(20).optional(),
+	formId: z
+		.union([z.string(), z.number()])
+		.transform((value) => String(value).trim())
+		.refine((value) => /^\d{1,12}$/.test(value), 'formId must be the numeric form id')
+		.optional(),
+});
+
 export type PortableTextItem =
 	| z.infer<typeof blockSchema>
 	| z.infer<typeof heroSchema>
@@ -402,6 +426,7 @@ export type PortableTextItem =
 	| z.infer<typeof stepsSchema>
 	| z.infer<typeof teamSchema>
 	| z.infer<typeof sizeGuideSchema>
+	| z.infer<typeof bookingSchema>
 	| PortableTextTabsBlock;
 
 /**
@@ -447,6 +472,7 @@ export const portableTextItemSchema = z.discriminatedUnion('_type', [
 		stepsSchema,
 		teamSchema,
 		sizeGuideSchema,
+		bookingSchema,
 		tabsSchema,
 	],
 ]);

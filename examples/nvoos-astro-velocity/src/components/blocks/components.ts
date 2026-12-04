@@ -27,6 +27,7 @@ import TabsBlock from './TabsBlock.astro';
 import ChartBlock from './ChartBlock.astro';
 import CalendarBlock from './CalendarBlock.astro';
 import SizeGuideBlock from './SizeGuideBlock.astro';
+import BookingBlock from './BookingBlock.astro';
 import LinkMark from './LinkMark.astro';
 
 export const TYPE_COMPONENTS = {
@@ -48,6 +49,7 @@ export const TYPE_COMPONENTS = {
 	chart: ChartBlock,
 	calendar: CalendarBlock,
 	sizeGuide: SizeGuideBlock,
+	booking: BookingBlock,
 };
 
 export const MARK_COMPONENTS = {

@@ -43,6 +43,9 @@ export interface InvoiceInput {
 	shipping?: number;
 	tax?: number;
 	discount?: number;
+	/** Order-level fees (Woo's `get_fee_total()`), kept separate from shipping
+	 *  so the totals never claim a fee was postage. */
+	fees?: number;
 	notes?: string;
 	/** Overrides the model's generatedAt; defaults to `issuedAt`. */
 	generatedAt?: string;
@@ -144,12 +147,16 @@ export function buildInvoiceReportModel(input: InvoiceInput): ReportModel {
 	const subtotal = amount(lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0));
 	const discount = Math.max(0, amount(input.discount));
 	const shipping = Math.max(0, amount(input.shipping));
+	const fees = Math.max(0, amount(input.fees));
 	const tax = Math.max(0, amount(input.tax));
-	const total = Math.max(0, amount(subtotal - discount + shipping + tax));
+	const total = Math.max(0, amount(subtotal - discount + fees + shipping + tax));
 
 	const totals: string[][] = [['Subtotal', money(subtotal)]];
 	if (discount > 0) {
 		totals.push(['Discount', `-${money(discount)}`]);
+	}
+	if (fees > 0) {
+		totals.push(['Fees', money(fees)]);
 	}
 	if (shipping > 0) {
 		totals.push(['Shipping', money(shipping)]);

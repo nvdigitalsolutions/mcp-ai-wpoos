@@ -275,9 +275,39 @@ Enabling it remains a per-site operator decision.
 - **Invoice model** - `buildInvoiceReportModel()` turns an order payload into
   the same flat report model the PDF/DOCX renderers consume.
 
-**Still open.** The server-rendered booking form block and the order-scoped
-invoice route land with the ecommerce/ECA UI track; the endpoint and the model
-are the contracts they consume.
+**Shipped (Phase 4 follow-up, this change).**
+
+- **Booking block** — `booking` is a velocity-only Portable Text type
+  (`src/lib/booking/spec.ts`, `BookingPanel.astro`, `blocks/BookingBlock.astro`,
+  `pages/bookings/submit.ts`). The block is server-rendered and consumes
+  `GET /nvoos-forge/v1/availability?mode=reservation` per request: the GET
+  chooser reloads the page with `?date=…&party_size=…` and the block renders
+  that day's slots as a radio group. Zero client JS (hash-CSP), a required
+  consent checkbox (the reservation action rejects without it), and a visible
+  three-state degradation: slots → empty → request-a-time.
+  `NVOOS_AVAILABILITY_URL` + `NVOOS_BOOKING_FORM_ID` configure it;
+  POST `/bookings/submit` posts to the forms bridge and has **no** direct-mail
+  fallback (an emailed booking that never reached the reservation table is a
+  false promise).
+- **Invoice routes** — `GET /orders/{id}/invoice.pdf|docx` in velocity, gated by
+  the Woo order key. The bridge read is
+  `GET /checkout/order/{id}?key=wc_order_…` on `CheckoutController`
+  (`nvoos-commerce/v1`), compared with `hash_equals`; every failure answers the
+  same 404. `NVOOS_ORDER_INVOICE_URL` configures it; unset hides the surface.
+  The thanks page links the invoice only when it already holds a valid key.
+  `InvoiceInput` gained `fees` so `subtotal - discount + fees + shipping + tax`
+  reconciles with the Woo order total.
+- **ECA per-site opt-ins** — `sites/eca.json` now sets
+  `perf: { contentVisibility: true, fonts: 'provider' }`; `epilogue` and
+  `cardo` joined the byte-identical `PROVIDER_FAMILIES` allowlist (verified on
+  the Google Fonts provider: Epilogue 300-700, Cardo 400 and 700 only — safe
+  because an accent family carries just its measured weight). The manifest
+  records the resolved `perf.fonts` mode for re-scaffold round-trips.
+
+**Still open.** Server-side holds (a short-lived seat lock before the
+reservation action writes) and the ECA waitlist flow remain with the booking
+toolkit, not the storefront; the storefront now has the form, the contract and
+the invoice surface they will drive.
 
 ## 8. Phase 3 gate results
 

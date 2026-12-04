@@ -34,6 +34,12 @@ const BASE: SiteProfile = {
 	],
 };
 
+async function manifestOf(target: string): Promise<{
+	perf?: { contentVisibility?: boolean; fonts?: string };
+}> {
+	return JSON.parse(await readFile(path.join(target, 'nvoos.json'), 'utf8'));
+}
+
 function profileWith(typography: Record<string, string>): SiteProfile {
 	return {
 		...BASE,
@@ -105,6 +111,42 @@ describe('scaffold — perf.fonts validation', () => {
 			scaffold({ profile, targetDir: target, template: 'blog' })
 		).rejects.toThrow(/perf\.fonts/);
 		expect(await readdir(target)).toEqual([]);
+	});
+});
+
+describe('the ECA profile — the real provider set', () => {
+	it('marks Epilogue, Inter and Cardo for the Fonts API', () => {
+		const source = renderDesignGenerated(
+			{
+				...profileWith({ display: 'epilogue', body: 'inter', accent: 'cardo' }),
+				perf: { fonts: 'provider' },
+			},
+			{}
+		);
+		expect(source).toContain(
+			'export const fontProviderFamilies: string[] = ["Epilogue","Inter","Cardo"]'
+		);
+	});
+
+	it('carries the resolved webfont mode into the manifest', async () => {
+		const target = await tempDir();
+		await scaffold({
+			profile: { ...BASE, perf: { contentVisibility: true, fonts: 'provider' } },
+			targetDir: target,
+			template: 'blog',
+		});
+
+		expect(await manifestOf(target)).toMatchObject({
+			perf: { contentVisibility: true, fonts: 'provider' },
+		});
+	});
+
+	it('omits the mode when the profile does not set one', async () => {
+		const target = await tempDir();
+		await scaffold({ profile: BASE, targetDir: target, template: 'blog' });
+
+		const manifest = await manifestOf(target);
+		expect(manifest.perf).toEqual({ contentVisibility: false });
 	});
 });
 
