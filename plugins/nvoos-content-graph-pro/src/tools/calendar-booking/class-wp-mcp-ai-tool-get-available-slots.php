@@ -25,7 +25,6 @@
 
 declare(strict_types=1);
 
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -33,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * WP_MCP_AI_Tool_Get_Available_Slots tool.
  */
-class WP_MCP_AI_Tool_Get_Available_Slots implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Tool_Capability_Flags_Interface {
+class WP_MCP_AI_Tool_Get_Available_Slots implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Tool_Capability_Flags_Interface, WP_MCP_AI_Tool_Usage_Guidance_Interface {
 	/**
 	 * Check if tool is available.
 	 *
@@ -75,6 +74,19 @@ class WP_MCP_AI_Tool_Get_Available_Slots implements WP_MCP_AI_Tool_Interface, WP
 	public function get_description() {
 		return __( 'Get list of available time slots for booking appointments.', 'nvoos-content-graph-pro' );
 	}
+	/**
+	 * Get usage guidance for this tool.
+	 *
+	 * @return array
+	 */
+	public function get_usage_guidance() {
+		return array(
+			'when_to_use'     => __( 'Listing every open time window for a date so a client can pick one.', 'nvoos-content-graph-pro' ),
+			'when_not_to_use' => __( 'Checking a single specific window; use check_availability for one-slot verification.', 'nvoos-content-graph-pro' ),
+			'related_tools'   => array( 'check_availability', 'create_appointment', 'generate_booking_link' ),
+			'notes'           => __( 'Slots derive from configured business hours; pass provider_id/service_id or instance_id to include external systems.', 'nvoos-content-graph-pro' ),
+		);
+	}
 		/**
 		 * Get the parameters schema.
 		 *
@@ -92,6 +104,26 @@ class WP_MCP_AI_Tool_Get_Available_Slots implements WP_MCP_AI_Tool_Interface, WP
 					'type'        => 'integer',
 					'description' => __( 'Required duration', 'nvoos-content-graph-pro' ),
 					'default'     => 60,
+				),
+				'provider_id'      => array(
+					'type'        => 'integer',
+					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+					'description' => __( 'Optional JetAppointment provider ID (the configured provider CPT).', 'nvoos-content-graph-pro' ),
+				),
+				'service_id'       => array(
+					'type'        => 'integer',
+					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+					'description' => __( 'Optional JetAppointment service ID (the configured service CPT).', 'nvoos-content-graph-pro' ),
+				),
+				'instance_id'      => array(
+					'type'        => 'integer',
+					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+					'description' => __( 'Optional JetBooking instance ID (units/rooms).', 'nvoos-content-graph-pro' ),
+				),
+				'check_external_systems' => array(
+					'type'        => 'boolean',
+					'default'     => true,
+					'description' => __( 'Include JetAppointment/JetBooking availability in the result.', 'nvoos-content-graph-pro' ),
 				),
 			),
 			'required'   => array( 'date' ),
