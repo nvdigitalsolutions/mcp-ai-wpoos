@@ -126,6 +126,7 @@ describe('template font wiring', () => {
 			'utf8'
 		);
 		expect(base).toContain('<Font cssVariable=');
+		expect(base).toContain('fontProviderFamilies');
 		expect(base).toContain('fontLinkRequests.map');
 		expect(base).toContain('--forge-font: var(');
 	});
