@@ -11,6 +11,7 @@ credential: those come from Settings only.
 
 from __future__ import annotations
 
+import json
 import time
 
 import frappe
@@ -108,6 +109,7 @@ def boot() -> dict:
 			"enabled": _is_configured(settings),
 			"manager": bool(roles & set(MANAGER_ROLES)),
 			"roles": sorted(roles & set(USER_ROLES)),
+			"max_message_chars": int(getattr(settings, "max_message_chars", 0) or 0),
 		}
 	)
 
@@ -233,3 +235,96 @@ def clear_cache() -> dict:
 	cache.clear()
 	audit.record(action="clear_cache", outcome="ok")
 	return _ok({"cleared": True})
+
+
+def _clamp_int(value, default: int, low: int, high: int) -> int:
+	try:
+		number = int(value)
+	except (TypeError, ValueError):
+		number = default
+	return min(high, max(low, number))
+
+
+@frappe.whitelist(methods=["GET"])
+def settings_summary() -> dict:
+	"""Manager-only view of the effective configuration.
+
+	Never returns the credential. The base URL is included because a manager
+	is the person who configured it; the chat surface never receives it.
+	"""
+
+	_require_manager()
+	settings = _settings()
+	try:
+		credential_set = bool(settings.get_password("credential", raise_exception=False))
+	except Exception:
+		credential_set = False
+
+	return _ok(
+		{
+			"enabled": _is_configured(settings),
+			"backend": str(getattr(settings, "backend", "") or ""),
+			"base_url": str(getattr(settings, "base_url", "") or ""),
+			"assistant_id": str(getattr(settings, "assistant_id", "") or ""),
+			"tenant_id": str(getattr(settings, "tenant_id", "") or ""),
+			"verify_tls": bool(getattr(settings, "verify_tls", 0)),
+			"request_timeout": int(getattr(settings, "request_timeout", 0) or 0),
+			"features_ttl": int(getattr(settings, "features_ttl", 0) or 0),
+			"max_message_chars": int(getattr(settings, "max_message_chars", 0) or 0),
+			"rate_limit_per_hour": int(getattr(settings, "rate_limit_per_hour", 0) or 0),
+			"audit_enabled": bool(getattr(settings, "audit_enabled", 0)),
+			"audit_include_content": bool(getattr(settings, "audit_include_content", 0)),
+			"credential_set": credential_set,
+			"credential_expires_on": str(getattr(settings, "credential_expires_on", "") or ""),
+		}
+	)
+
+
+@frappe.whitelist(methods=["GET"])
+def audit_log(limit: int = 50, start: int = 0) -> dict:
+	"""Manager-only, newest-first audit page.
+
+	Detail is redacted at write time; it is truncated again here so a single
+	row cannot blow up the response.
+	"""
+
+	_require_manager()
+	page_size = _clamp_int(limit, 50, 1, 200)
+	offset = _clamp_int(start, 0, 0, 1_000_000)
+
+	rows = frappe.get_all(
+		"Nvoos Bridge Audit",
+		fields=[
+			"name",
+			"timestamp",
+			"user",
+			"action",
+			"outcome",
+			"backend",
+			"assistant_id",
+			"tool_names",
+			"http_status",
+			"duration_ms",
+			"detail",
+		],
+		order_by="creation desc",
+		limit_start=offset,
+		limit_page_length=page_size,
+	)
+
+	for row in rows:
+		try:
+			row["tool_names"] = json.loads(row.get("tool_names") or "[]")
+		except (TypeError, ValueError):
+			row["tool_names"] = []
+		row["timestamp"] = str(row.get("timestamp") or "")
+		row["detail"] = str(row.get("detail") or "")[:2000]
+
+	return _ok(
+		{
+			"rows": rows,
+			"total": frappe.db.count("Nvoos Bridge Audit"),
+			"limit": page_size,
+			"start": offset,
+		}
+	)
