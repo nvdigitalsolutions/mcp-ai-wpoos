@@ -69,6 +69,8 @@ export interface Product {
 	status?: string;
 	/** Variable-product children (106 §1.1) — single-doc GETs only, listings stay flat. */
 	variants?: ProductVariant[];
+	/** Raw Printful size-guide body or an authored `sizeGuide` block. */
+	sizeGuide?: unknown;
 }
 
 /** One attribute/value pair on a variant (ordered as the option order). */

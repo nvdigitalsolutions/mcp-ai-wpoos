@@ -24,6 +24,8 @@ import type { ProductVariant } from '../lib/commerce/types';
 import {
 	isVariantValueSoldOut,
 	resolveVariant,
+	selectionForVariant,
+	variantById,
 	variantGroups,
 	variantAttributes,
 	type VariantSelection,
@@ -39,6 +41,8 @@ interface Props {
 	productId: number;
 	basePrice: number;
 	baseOldPrice: number | null;
+	/** Server-rendered `?variant=` choice; null for the base product URL. */
+	initialVariantId: number | null;
 	variants: ProductVariant[];
 }
 
@@ -118,30 +122,46 @@ export default function VariantSelector({
 	productId,
 	basePrice,
 	baseOldPrice,
+	initialVariantId,
 	variants,
 }: Props) {
-	const [selection, setSelection] = useState<VariantSelection>({});
+	// The URL choice is known before hydration, so the first client render
+	// matches the server HTML (checked radio + variant price, no flash).
+	const initialVariant = variantById(variants, initialVariantId);
+	const [selection, setSelection] = useState<VariantSelection>(() =>
+		initialVariant ? selectionForVariant(initialVariant) : {}
+	);
 
 	const resolved = resolveVariant(variants, selection);
 
 	// Restore the persisted selection on mount (client-side navigation back to
-	// the PDP keeps the pick — Defect A discipline).
+	// the PDP keeps the pick — Defect A discipline). An explicit `?variant=`
+	// wins over storage and seeds the cart atom, so AddToCart references the
+	// variant the server rendered.
 	useEffect(() => {
 		loadSelectedVariantsFromStorage();
-		const restored = selectedVariants.get()[productId];
-		if (restored) {
-			const restoredSelection: VariantSelection = {};
-			for (const attribute of restored.attributes) {
-				restoredSelection[attribute.name] = attribute.value;
+		if (initialVariant) {
+			selectVariant(productId, {
+				variantId: initialVariant.id,
+				price: initialVariant.price,
+				attributes: variantAttributes(initialVariant),
+			});
+		} else {
+			const restored = selectedVariants.get()[productId];
+			if (restored) {
+				const restoredSelection: VariantSelection = {};
+				for (const attribute of restored.attributes) {
+					restoredSelection[attribute.name] = attribute.value;
+				}
+				setSelection(restoredSelection);
 			}
-			setSelection(restoredSelection);
 		}
 		// Hydration signal for e2e (the PromoCodeField pattern) — under
 		// parallel load a click before hydration toggles the radio natively
 		// but never reaches the React handler.
 		const root = document.querySelector(`[data-variant-root="${productId}"]`);
 		root?.setAttribute('data-hydrated', 'true');
-	}, [productId]);
+	}, [productId, initialVariant]);
 
 	// Keep the DOM (price + JSON-LD) in sync with the state.
 	useEffect(() => {
