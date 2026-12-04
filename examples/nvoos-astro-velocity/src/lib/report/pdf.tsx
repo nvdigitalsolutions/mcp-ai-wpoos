@@ -157,6 +157,7 @@ function ReportDocument({ model }: { model: ReportModel }): ReactElement {
 			author="NV oOS"
 			creator="NV oOS Astro Velocity"
 			producer="NV oOS"
+			language={model.language ?? 'en'}
 		>
 			<Page size="A4" style={[ styles.page, { fontFamily: fonts.family } ]}>
 				<Text style={[ styles.title, boldIf(fonts) ]}>{model.title}</Text>
