@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The single credential resolver: anonymous reads, site
+ * tokens, the manager session, and OAuth JWTs.
+ */
 // ---------------------------------------------------------------------------
 // credentials.ts — the single credential resolver for a forged-site MCP.
 //

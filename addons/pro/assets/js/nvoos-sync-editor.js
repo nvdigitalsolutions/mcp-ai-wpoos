@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * NV oOS Sync — JetFormBuilder action editor.
+ * @fileoverview NV oOS Sync — JetFormBuilder action editor.
  *
  * Registers the `nvoos_sync` action panel: a fixed-key field map plus the two
  * sink toggles. Uses a single registration path that prefers the modern

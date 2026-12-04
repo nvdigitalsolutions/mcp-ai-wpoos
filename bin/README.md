@@ -419,6 +419,31 @@ Optional `GITHUB_TOKEN` raises the GitHub API rate limit. Full policy and the
 2026-12-04 candidate evaluation live in
 `docs/project/proposals/181-astro-components-and-dependency-vetting-research.md`.
 
+### `vet-composer-package.mjs` — Composer vetting gate
+
+The PHP sibling of the npm gate (Proposal 186 W5). Evidence-based adoption gate
+for any Composer package proposed for the plugin, a Pro toolkit or the Laravel
+runtime. It evaluates Packagist advisory **ranges against the resolved
+version**, so a historical advisory fixed in the latest release is not a
+failure. It also checks abandoned status, install-time code
+(`composer-plugin`), licence, release cadence, maintainers, monthly downloads
+and GitHub repository health.
+
+- `PASS` → adopt.
+- `REVIEW` → adopt only with an owner-approved reason in the proposal.
+- `FAIL` → never adopt (advisory affecting the resolved version, abandoned,
+  archived, GPL in an MIT component, unlicensed, no release in > 24 months).
+
+```bash
+node bin/vet-composer-package.mjs guzzlehttp/guzzle
+node bin/vet-composer-package.mjs --composer-json composer.json
+node bin/vet-composer-package.mjs --strict --json <vendor/pkg>   # CI
+node bin/vet-composer-package.mjs --self-test                    # offline fixtures
+```
+
+Packagist publishes monthly downloads, so the adoption thresholds are
+200k/400k per month (equivalent to the npm gate's 50k/100k per week).
+
 ## Printful / ecommerce tooling
 
 ### `printful-verify.php` — read-only integration check

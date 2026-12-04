@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Read-only ECA catalogue and availability tools.
+ */
 // ---------------------------------------------------------------------------
 // eca.ts — read-only ECA catalogue tools (Proposal 182 P0/P2).
 //

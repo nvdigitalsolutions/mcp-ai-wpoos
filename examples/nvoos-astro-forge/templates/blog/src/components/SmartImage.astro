@@ -8,6 +8,11 @@
  */
 import { Image } from 'astro:assets';
 import { isAuthorizedImageUrl, repairMediaUrl } from '../lib/media.ts';
+import {
+	imageLoadingProps,
+	imageSizeProps,
+	type ResponsiveLayout,
+} from '../lib/image-layout.ts';
 
 interface Props {
 	src?: string;
@@ -17,12 +22,19 @@ interface Props {
 	/** Eager for above-the-fold media (the LCP image); everything else
 	 *  stays lazy — the responsive-image default (web.dev). */
 	eager?: boolean;
+	/** LCP hint: eager + `fetchpriority="high"`. Additive to `eager`. */
+	priority?: boolean;
+	/** Astro responsive layout. Absent keeps the explicit width ladder so the
+	 *  band geometry contract does not move. */
+	layout?: ResponsiveLayout;
 	/** Inline style for the rendered `<img>` — the measured media box (a band's
 	 *  lane height + `object-fit`) has to reach the element itself. */
 	style?: string;
 }
 
-const { src, alt = '', class: className, sizes, eager = false, style } = Astro.props;
+const { src, alt = '', class: className, sizes, eager = false, priority = false, layout, style } = Astro.props;
+const sizeProps = imageSizeProps({ layout });
+const { loading, fetchpriority } = imageLoadingProps(eager, priority);
 
 // `alt` is typed as a string, but the value arrives from parsed builder markup,
 // where a valueless `alt` attribute can survive as a non-string. `?? ''` does
@@ -44,14 +56,14 @@ const optimizedSrc = isAuthorizedImageUrl(resolvedSrc) ? resolvedSrc : undefined
 		src={optimizedSrc}
 		alt={altText}
 		class={className}
-		widths={[480, 768, 1200]}
+		{...sizeProps}
 		sizes={sizes ?? '100vw'}
 		inferSize
-		loading={eager ? 'eager' : 'lazy'}
-		fetchpriority={eager ? 'high' : 'auto'}
+		loading={loading}
+		fetchpriority={fetchpriority}
 		decoding="async"
 		style={style}
 	/>
 ) : (
-	<img src={resolvedSrc} alt={altText} class={className} loading={eager ? 'eager' : 'lazy'} decoding="async" style={style} />
+	<img src={resolvedSrc} alt={altText} class={className} loading={loading} fetchpriority={fetchpriority} decoding="async" style={style} />
 )}

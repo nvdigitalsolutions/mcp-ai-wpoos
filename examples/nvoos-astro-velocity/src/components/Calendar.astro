@@ -10,14 +10,17 @@
  * grid navigation and view switching are a later island enhancement.
  */
 import { normalizeCalendarSpec } from '../lib/calendar/spec.ts';
+import CalendarNav from '../islands/CalendarNav';
 
 interface Props {
 	/** Raw calendar spec (events + optional month/view/weekStart/icsHref). */
 	spec: unknown;
 	class?: string;
+	/** Opt-in roving-focus island (Proposal 186 W8). Default: zero JS. */
+	interactive?: boolean;
 }
 
-const { spec: raw, class: className } = Astro.props;
+const { spec: raw, class: className, interactive = false } = Astro.props;
 const calendar = normalizeCalendarSpec(raw);
 
 const WEEKDAY_LABELS = {
@@ -50,7 +53,7 @@ const timeRange = (start?: string, end?: string): string =>
 
 {
 	calendar ? (
-		<section class:list={['calendar', className]} data-calendar-view={calendar.view}>
+		<section class:list={['calendar', className]} data-calendar-view={calendar.view} data-calendar-interactive={interactive ? 'on' : undefined}>
 			<header class="calendar__header">
 				{calendar.title && <h2 class="calendar__title">{calendar.title}</h2>}
 				{calendar.icsHref && (
@@ -181,6 +184,7 @@ const timeRange = (start?: string, end?: string): string =>
 					)}
 				</div>
 			)}
+			{interactive && <CalendarNav client:load />}
 		</section>
 	) : (
 		<p class:list={['calendar__fallback', className]}>Calendar data unavailable.</p>

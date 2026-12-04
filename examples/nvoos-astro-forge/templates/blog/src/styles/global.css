@@ -1073,6 +1073,23 @@ body:has(.motion-toggle input:checked) .design-sections [data-section-id] * {
 	padding-bottom: var(--ds-pad-y, var(--forge-space-3, 1.25rem));
 }
 
+/* -------------------------------------------------------------------------
+ * Content visibility (Proposal 186 W3) — opt-in per site via
+ * `perf.contentVisibility`. `contain-intrinsic-size: auto 60rem` keeps the
+ * scrollbar stable: `auto` remembers the last rendered size, and the 60rem
+ * placeholder is only used before a band has ever been painted.
+ *
+ * Default OFF: `content-visibility` creates containment that interacts with
+ * the scroll-driven animation timeline (`animation-timeline: scroll(root)`), so
+ * a site with parallax must opt in deliberately.
+ * ------------------------------------------------------------------------- */
+@supports (content-visibility: auto) {
+	html[data-cv='on'] .ds-section-wrap {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 60rem;
+	}
+}
+
 /* Full-bleed bands (120 §5): the source band backgrounds span the
  * viewport edge-to-edge (jayainc's hero photo was trapped inside the
  * --forge-measure container). The `.site-main` measure is released for

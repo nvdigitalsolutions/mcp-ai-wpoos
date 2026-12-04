@@ -219,6 +219,20 @@ class WP_MCP_AI_Tool_Create_Custom_Report implements WP_MCP_AI_Tool_Interface, W
 		// Generate report ID.
 		$report_id = 'report_' . wp_generate_password( 12, false );
 
+		// Proposal 186 W6 — the report's chart data is also emitted as
+		// nvoos-chart blocks so a velocity/CMS page can render it without
+		// re-deriving the shape from Chart.js config.
+		$chart_blocks = array();
+		if ( $include_charts && class_exists( 'WP_MCP_AI_Chart_Block_Builder' ) ) {
+			$chart_blocks = WP_MCP_AI_Chart_Block_Builder::blocks(
+				$report_data,
+				array(
+					'title' => $report_name,
+					'key'   => $report_id,
+				)
+			);
+		}
+
 		// Save report configuration.
 		$report = array(
 			'id'             => $report_id,
@@ -251,6 +265,7 @@ class WP_MCP_AI_Tool_Create_Custom_Report implements WP_MCP_AI_Tool_Interface, W
 				'period'   => $period,
 				'data'     => $report_data,
 			),
+			'blocks'     => $chart_blocks,
 			'scheduled'  => 'none' !== $schedule,
 			'created_at' => current_time( 'mysql' ),
 			'message'    => __( 'Custom report created successfully.', 'mcp-ai-wpoos-pro' ),

@@ -13,9 +13,43 @@ import sanitizeHtmlLib from 'sanitize-html';
 import { readableInk } from './contrast.ts';
 
 /** Bump on every allowlist/behaviour change. Generated projects carry this. */
-export const SANITIZE_VERSION = 6;
+export const SANITIZE_VERSION = 7;
 
 /** The default sanitize-html options — Gutenberg output minus scripts/events. */
+/**
+ * Rewrite an embed URL to the player's privacy-preserving variant
+ * (Proposal 186 W7).
+ *
+ * - YouTube: `www.youtube.com` / `youtube.com` -> `www.youtube-nocookie.com`
+ *   (the vendor's privacy-enhanced mode: no cookies until playback).
+ * - Vimeo: add `dnt=1` (the vendor's Do-Not-Track flag).
+ *
+ * Only absolute http(s) URLs are touched, and the iframe host allowlist
+ * remains the gate: this rewrite never makes an unknown host trusted.
+ */
+export function privacyEmbedUrl( src: string ): string {
+	if ( ! /^https?:\/\//i.test( src ) ) {
+		return src;
+	}
+	let url: URL;
+	try {
+		url = new URL( src );
+	} catch {
+		return src;
+	}
+	if ( url.hostname === 'www.youtube.com' || url.hostname === 'youtube.com' ) {
+		url.hostname = 'www.youtube-nocookie.com';
+		return url.toString();
+	}
+	if ( url.hostname === 'player.vimeo.com' ) {
+		if ( ! url.searchParams.has( 'dnt' ) ) {
+			url.searchParams.set( 'dnt', '1' );
+		}
+		return url.toString();
+	}
+	return src;
+}
+
 export const SANITIZE_OPTIONS: sanitizeHtmlLib.IOptions = {
 	// Gutenberg block vocabulary: layout, text, media, tables.
 	allowedTags: [
@@ -381,8 +415,12 @@ const transformTags: sanitizeHtmlLib.IOptions['transformTags'] = {
 	// full referrer to a third-party player. `loading="lazy"` is inert above
 	// the fold (the browser fetches a visible iframe immediately), so a hero
 	// video keeps its eager behaviour.
-	iframe: (tagName: string, attribs: { [key: string]: string }) => {
-		if (!attribs.loading) {
+	iframe: ( tagName: string, attribs: { [key: string]: string } ) => {
+		// Proposal 186 W7: privacy-enhanced players, server-side, zero JS.
+		if ( typeof attribs.src === 'string' ) {
+			attribs.src = privacyEmbedUrl( attribs.src );
+		}
+		if ( ! attribs.loading ) {
 			attribs.loading = 'lazy';
 		}
 		if (!attribs.referrerpolicy) {

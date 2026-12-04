@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview RFC 9728 protected-resource metadata and the RFC 6750
+ * bearer challenge.
+ */
 // ---------------------------------------------------------------------------
 // prm.ts — OAuth 2.0 Protected Resource Metadata (RFC 9728) + the
 // WWW-Authenticate challenge builder (RFC 6750 / RFC 9728 §5).

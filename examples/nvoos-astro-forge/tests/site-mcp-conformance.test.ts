@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Site MCP wire conformance (Proposal 182): PRM, challenges,
+ * scope filtering, and tool envelopes.
+ */
 import { createHash } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';

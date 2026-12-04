@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @fileoverview Renders the build scripts a managed site needs for its
  * site-level MCP bundle (Proposal 182). The runtime source lives in

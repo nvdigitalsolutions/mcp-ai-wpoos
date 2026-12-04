@@ -305,6 +305,11 @@ export interface ForgeManifest {
 	name: string;
 	/** The `sites/<slug>.json` stem this project was generated from. */
 	site?: string;
+	/** The performance opt-ins the template reads (Proposal 186 W3). */
+	perf: {
+		/** `content-visibility: auto` on the band wrappers. */
+		contentVisibility: boolean;
+	};
 	/**
 	 * How the site navigates — the resolved operator setting
 	 * (`profile.shape` › `inventory.shape` › multi-page). The template renders
@@ -5034,6 +5039,11 @@ async function scaffoldProject(
 			'deploy.mcp requires deploy.runtime: "managed" — a static build has no server process to mount /mcp (Proposal 182).'
 		);
 	}
+	// Proposal 186 W3 — content-visibility is an opt-in performance flag. A
+	// non-boolean is an operator typo, not a default: fail before any write.
+	if ( profile.perf?.contentVisibility !== undefined && typeof profile.perf.contentVisibility !== 'boolean' ) {
+		throw new Error( 'perf.contentVisibility must be a boolean (Proposal 186 W3).' );
+	}
 	// Resolved inside the managed block below; hoisted because the manifest (§4)
 	// records its fingerprints after every generated write has landed.
 	let manageBundle: ManageBundle | undefined;
@@ -5775,6 +5785,9 @@ async function scaffoldProject(
 		// tag to the public origin (a root-relative og:image is invalid).
 		seoImage: profile.seo?.ogImage ?? '',
 		contentSource: profile.content?.source ?? 'wordpress',
+		// Proposal 186 W3 — always emitted so the template's inferred JSON type
+		// carries the key (see the seoDescription note above).
+		perf: { contentVisibility: profile.perf?.contentVisibility === true },
 		// Route-conflict policy (2026-11-22): opt-in strictness for the
 		// generated astro.config.mjs. Absent = Astro's `warn` default.
 		...( profile.build?.strictRoutes ? { build: { strictRoutes: true } } : {} ),

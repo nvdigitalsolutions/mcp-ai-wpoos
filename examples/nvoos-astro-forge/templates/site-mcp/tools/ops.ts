@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Site identity and operational tools.
+ */
 // ---------------------------------------------------------------------------
 // ops.ts — site identity and operational tools (Proposal 182 P0/P1).
 //

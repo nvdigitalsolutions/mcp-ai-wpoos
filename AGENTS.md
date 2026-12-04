@@ -296,6 +296,15 @@ are equivalent. CI may run `--strict` to treat REVIEW as a failure. Details:
 [`bin/README.md`](bin/README.md#vet-npm-packagemjs--external-source-vetting-gate)
 and Proposal 181.
 
+PHP dependencies use the Composer sibling, which evaluates advisory ranges
+against the resolved version:
+
+```bash
+node bin/vet-composer-package.mjs <vendor/pkg...>
+node bin/vet-composer-package.mjs --composer-json composer.json
+node bin/vet-composer-package.mjs --self-test
+```
+
 ---
 
 ## 6. Updating Agent Configuration

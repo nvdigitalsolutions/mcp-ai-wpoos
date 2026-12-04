@@ -748,6 +748,18 @@ export interface SiteProfile {
 		strictRoutes?: boolean;
 	};
 	/**
+	 * Performance opt-ins (Proposal 186 W3). Absent keeps every template
+	 * default, which is the pre-existing output.
+	 */
+	perf?: {
+		/**
+		 * Apply `content-visibility: auto` to the band wrappers at the first
+		 * paint. Off by default: the property interacts with the scroll-driven
+		 * animation timeline, so a site with parallax must opt in deliberately.
+		 */
+	contentVisibility?: boolean;
+	};
+	/**
 	 * How the site navigates — an OPERATOR SETTING, not an inference.
 	 *
 	 * `--inventory` derives a verdict into `inventory.shape`, but that is a
