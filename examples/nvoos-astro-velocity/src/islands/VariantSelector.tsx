@@ -10,10 +10,13 @@
 //   - persists { variantId, attributes } via the cart store's selection atom
 //     (the AddToCart island picks it up), so the selection survives
 //     client-side navigation (Proposal 104 Defect A class),
-//   - narrows the Product JSON-LD `offers` to the selected variant.
+//   - narrows the legacy `Product` JSON-LD `offers` to the selected variant.
+//     A `ProductGroup` block is deliberately NOT rewritten: Google's single-page
+//     variant contract expects the group markup to stay complete and static as
+//     the visitor selects variants.
 //
 // Nothing is pre-selected: the server HTML shows the base price and the full
-// variant Offer[] in JSON-LD until the visitor picks a variant.
+// variant set in JSON-LD until the visitor picks a variant.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useState } from 'react';
@@ -39,8 +42,15 @@ interface Props {
 	variants: ProductVariant[];
 }
 
-/** Serialize the JSON-LD block for one variant (the server emits the full
- *  Offer[]; the selector narrows it to the selection). */
+/** Narrow the legacy simple-product JSON-LD block to the selected offer.
+ *
+ * Variable products emit `ProductGroup` (with `hasVariant`), and its markup is
+ * left untouched — the group already describes every variant, and Google's
+ * documented single-page behaviour is that selecting a variant does not change
+ * the markup. The type check is exact on purpose: an
+ * `includes('"@type":"Product"')` test also matches `"@type":"ProductGroup"`,
+ * which would mutate the group into an invalid `ProductGroup.offers` shape.
+ */
 function applyJsonLdOffer(productId: number, variant: ProductVariant | null): void {
 	if (!variant) {
 		return;
@@ -48,27 +58,36 @@ function applyJsonLdOffer(productId: number, variant: ProductVariant | null): vo
 	const blocks = Array.from(
 		document.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')
 	);
-	const productBlock = blocks.find((script) =>
-		(script.textContent ?? '').includes('"@type":"Product"')
-	);
-	if (!productBlock) {
-		return;
-	}
-	try {
-		const parsed = JSON.parse(productBlock.textContent ?? '{}') as Record<string, unknown>;
+
+	for (const block of blocks) {
+		let parsed: Record<string, unknown>;
+		try {
+			parsed = JSON.parse(block.textContent ?? '{}') as Record<string, unknown>;
+		} catch {
+			// Malformed JSON-LD block — leave it as rendered.
+			continue;
+		}
+
+		if (parsed['@type'] === 'ProductGroup') {
+			return;
+		}
+		if (parsed['@type'] !== 'Product') {
+			continue;
+		}
+
+		const availability = variant.stock === null || variant.stock > 0 ? 'InStock' : 'OutOfStock';
 		parsed.offers = [
 			{
 				'@type': 'Offer',
 				price: String(variant.price),
 				priceCurrency: resolveCurrency(),
 				sku: variant.sku,
-				availability: `https://schema.org/${(variant.stock ?? 0) > 0 ? 'InStock' : 'OutOfStock'}`,
+				availability: `https://schema.org/${availability}`,
 				url: new URL(`/products/${productId}/?variant=${variant.id}`, window.location.origin).toString(),
 			},
 		];
-		productBlock.textContent = JSON.stringify(parsed);
-	} catch {
-		// Malformed JSON-LD block — leave it as rendered.
+		block.textContent = JSON.stringify(parsed);
+		return;
 	}
 }
 

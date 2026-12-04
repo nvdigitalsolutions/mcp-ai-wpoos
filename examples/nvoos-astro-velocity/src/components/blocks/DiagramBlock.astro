@@ -1,0 +1,108 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `diagram` Portable Text block — a Mermaid diagram,
+ * server-rendered as the source plus a client island that replaces it with an
+ * SVG when Mermaid loads.
+ *
+ * Progressive enhancement: the `<details>` disclosure is the permanent
+ * no-JS/print/screen-reader fallback; the island only adds the picture. An
+ * unrecognised source renders a visible note instead of an empty canvas.
+ */
+import MermaidDiagram from '../../islands/MermaidDiagram';
+import { normalizeDiagramSpec } from '../../lib/diagram/spec';
+
+interface Props {
+	node: unknown;
+}
+
+const diagram = normalizeDiagramSpec(Astro.props.node);
+---
+
+{
+	diagram && (
+		<figure class="block block-diagram" data-section="diagram">
+			{diagram.title && <p class="block-diagram__title">{diagram.title}</p>}
+			{diagram.supported ? (
+				<MermaidDiagram client:load id={diagram.id} source={diagram.source} />
+			) : (
+				<p class="block-diagram__fallback">{diagram.error}</p>
+			)}
+			<details class="block-diagram__source">
+				<summary>Diagram source</summary>
+				<pre>
+					<code>{diagram.source}</code>
+				</pre>
+			</details>
+			{diagram.caption && (
+				<figcaption class="block-diagram__caption">{diagram.caption}</figcaption>
+			)}
+		</figure>
+	)
+}
+
+<style>
+	.block-diagram {
+		margin: 1.5rem 0;
+	}
+
+	.block-diagram__title {
+		font-weight: 600;
+		margin: 0 0 0.5rem;
+	}
+
+	.block-diagram :global(.diagram__canvas) {
+		overflow-x: auto;
+	}
+
+	.block-diagram :global(.diagram__canvas:empty) {
+		display: none;
+	}
+
+	.block-diagram :global(.diagram__canvas svg) {
+		display: block;
+		max-width: 100%;
+		height: auto;
+		margin: 0 auto;
+	}
+
+	.block-diagram :global(.diagram__error) {
+		color: var(--nv-danger);
+		margin: 0;
+	}
+
+	.block-diagram__fallback {
+		color: var(--nv-muted);
+		margin: 0;
+	}
+
+	.block-diagram__source {
+		margin-top: 0.5rem;
+		font-size: 0.875rem;
+	}
+
+	.block-diagram__source summary {
+		cursor: pointer;
+		color: var(--nv-muted);
+	}
+
+	.block-diagram__source pre {
+		overflow-x: auto;
+		background: var(--nv-surface-alt);
+		padding: 0.75rem;
+		border-radius: var(--nv-radius);
+		margin: 0.5rem 0 0;
+	}
+
+	.block-diagram__caption {
+		color: var(--nv-muted);
+		font-size: 0.875rem;
+		margin-top: 0.5rem;
+	}
+
+	@media print {
+		.block-diagram__source {
+			display: none;
+		}
+	}
+</style>

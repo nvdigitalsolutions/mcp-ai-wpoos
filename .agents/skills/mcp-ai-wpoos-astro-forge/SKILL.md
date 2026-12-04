@@ -1336,6 +1336,48 @@ threshold with the reason, rather than dropping the gate.
 coverage — a raw band keeps the vendor's class names without restating its
 stylesheet, which is the point of the path.
 
+## External-source vetting gate (2026-12-04)
+
+No new npm package, GitHub repository, runtime CDN/script, font host, embed
+provider or other external source enters the forge package, the template or a
+generated project without a recorded vetting verdict:
+
+```sh
+node bin/vet-npm-package.mjs astro-icon astro-embed
+node bin/vet-npm-package.mjs --package-json examples/nvoos-astro-forge/templates/blog/package.json
+node bin/vet-npm-package.mjs --self-test   # offline policy test
+```
+
+- `PASS` → adopt; record the output in the PR.
+- `REVIEW` → adopt only with an owner-approved reason in the proposal
+  (single maintainer, low adoption, unknown licence, slow cadence).
+- `FAIL` → never adopt (OSV advisory at the resolved version, deprecated,
+  archived, install script, copyleft in the MIT template, unlicensed,
+  abandoned > 24 months).
+
+The gate also reports npm provenance, dependency surface, maintainers, weekly
+downloads and GitHub repo health. Prefer an Astro built-in or first-party
+`@astrojs/*` package whenever the capability is equivalent — the forge template
+must stay lean and distributable. The 2026-12-04 evaluation (30+ candidates,
+including the chart/diagram/report candidates) and the adopt/reject decisions
+live in
+`docs/project/proposals/181-astro-components-and-dependency-vetting-research.md`.
+
+## Forged-site MCP (Proposal 182 — proposed 2026-12-04)
+
+A forged **static** site ships no `/mcp` — the parity gate asserts it, and the
+public template must stay lean and free of a write-capable surface. A **managed**
+site (`deploy.runtime: 'managed'`) may opt in with
+`deploy.mcp: 'read' | 'write'` (default `read`): the scaffold emits a port of the
+velocity runtime and mounts `/mcp` in the front controller (read/ops first).
+The ECA toolkit remains the system of record — enrolment, attendance, finance and
+booking writes never move to the site MCP; `eca_list`/`eca_get`/`eca_availability`
+are reads. Do not add a second MCP implementation: port
+`examples/nvoos-astro-velocity/mcp/` and move every copied tool into
+`SHARED_MCP_TOOLS` in `bin/check-astro-app-parity.mjs` in the same PR.
+Full scope, auth model, phases and acceptance:
+`docs/project/proposals/182-forged-site-mcp-surface-proposal.md`.
+
 ## Repo conventions
 
 - **Public mirror:** `examples/nvoos-astro-forge/` is subtree-mirrored to

@@ -1325,6 +1325,115 @@ legacy-identifier renames.
   passes: run `npm run lint`, or `npx eslint src --fix`. A `switch` at 2 tabs
   puts `case` at 2 and its body at 3.
 
+## External-source vetting gate (2026-12-04)
+
+Same gate as the forge: run `node bin/vet-npm-package.mjs <pkg>` (or
+`--package-json examples/nvoos-astro-velocity/package.json`) before adopting a
+new package, CDN/script, font host or embed source. `PASS` → adopt; `REVIEW` →
+owner sign-off in the proposal; `FAIL` → never. The 2026-12-04 pass bumped the
+dev-only `@lhci/cli` to `^0.16.1` (cleared 9 high advisories — `npm audit` is
+now 0) and added the `ws@^7` override (`>=7.5.14 <8`); keep both. The same pass
+added the `chart` content block (static SVG, nvoos-chart v2 subset, data table)
+with `tests/unit/charts.test.ts` and the `calendar` block (ECA/booking agenda +
+month grid, Proposal 163 Phase 4 subset) with `tests/unit/calendar.test.ts`.
+Evaluation and chart/diagram/report
+candidates: `docs/project/proposals/181-astro-components-and-dependency-vetting-research.md`.
+
+Second 2026-12-04 pass — gallery, diagram and report export:
+
+- **`gallery`** — server-rendered grid, zero-JS `:target` viewer (thumbnail
+  fragment links → labelled overlay; Back closes). 24-item cap,
+  root-relative/https sources only, stable `_key`/hash anchors. The kind is
+  **SHARED** with the forge's existing `gallery` band, so it lives in the
+  parity gate's `SHARED` array, not `VELOCITY_ONLY`.
+- **`diagram`** — Mermaid source is server-rendered in a `<details>`; a
+  `client:load` island dynamically imports `mermaid` (12.4.1, vetting PASS) and
+  draws the SVG. `securityLevel: 'strict'`, `htmlLabels: false`, re-render on
+  `data-theme`. Never use `client:visible`/`idle` for it — the CSP rule applies.
+  The kind is velocity-only.
+- **Report PDF** — `/pages/<id>/<slug>/index.pdf` (sibling of `index.md`) via
+  `@react-pdf/renderer` 4.9.2 (vetting PASS). Portable Text → flat report model
+  (`src/lib/report/model.ts`), charts/calendars become tables. Published docs
+  only; the page shows a `Download PDF` link and a PDF `rel="alternate"`.
+  Multilingual: set `NVOOS_PDF_FONT_PATH` to a covering TTF (default Helvetica
+  is Latin-1); react-pdf output is untagged, so the HTML page stays the
+  accessible artifact.
+- **Toolchain** — `@playwright/test` is pinned to `^1.65.2` so `playwright` and
+  the top-level `playwright-core` dedupe. A split (1.64.1 nested under
+  1.65.2) makes `astro check` fail with 9 e2e type errors.
+- App version is **0.5.0**; the e2e block vocabulary in
+  `tests/e2e/component-library.spec.ts` now includes chart, calendar, gallery,
+  diagram and size-guide.
+
+Third 2026-12-04 pass — print-on-demand / ecommerce (Proposal 185):
+
+- **`sizeGuide`** — a real `<table>` in a plain `<section>`, scoped headers,
+  `sr-only` `<caption>`, row labels carry the unit (`Chest (cm)`) because a
+  unit toggle needs script. New `data-section="size-guide"`, declared in
+  `VELOCITY_ONLY` (the forge has no size-chart band yet). The spec
+  (`src/lib/size-guide/spec.ts`) forces the table rectangular — a short row
+  silently associates a cell with the wrong size — and caps 12 columns ×
+  30 rows. It projects to a table in the PDF report.
+- **`gallery` `srcset`/`sizes`** — optional per item. Every candidate is
+  re-validated (root-relative/https), descriptors must be `NNw`/`N.Nx`, and
+  `sizes` refuses markup delimiters/quotes. With a `srcset` and no `sizes`,
+  the block derives `(max-width: 640px) 50vw, calc(100vw / N)` so the grid
+  does not fetch the largest candidate for every thumbnail. Do **not** add a
+  separate product-gallery component (Proposal 181 §6.9).
+- **Variant JSON-LD** — `jsonLdFor()` routes variable products to
+  `productGroupJsonLd()`: `ProductGroup` + `productGroupID` + `variesBy`
+  (only Google's six terms) + nested variant `Product`s with their own
+  `Offer` and `?variant=<id>` URL. Unmapped attributes ride
+  `additionalProperty`. Cap: 512 variants. `productJsonLd()` keeps its
+  pinned `Product`/`Offer[]` shape for simple products and direct callers.
+- **Availability** — `stock: null` means Woo is not managing stock (the POD
+  default) and is now `InStock`; only `0` is `OutOfStock`.
+
+## Booking modes (Proposal 183, proposed 2026-12-04)
+
+Two domains, not one:
+
+- **Appointments** reuse the existing `calendar-booking` toolkit
+  (`get_available_slots` is date + duration; `create_appointment` takes
+  provider/service or JetBooking instance/unit). No new engine.
+- **F&B table reservations** are new: party size, service periods, table
+  inventory, turn time + buffer, smallest-fit/combinable allocation, waitlist.
+  Do not overload `create_appointment`; JetBooking is a date-range inventory
+  model, not a turn-time one. The proposed `restaurant-reservations` toolkit
+  exposes the same `nvoos-booking/v1` contract with `mode: reservation`.
+- The shipped `Calendar.astro` renders the agenda/month view; the booking form
+  is native inputs + server-rendered slot radios (no calendar library).
+- Reservation writes stay off the site MCP (Proposal 182).
+
+Full model, allocation algorithm, security and the Ayuwanna phases:
+`docs/project/proposals/183-appointments-and-fnb-reservations-proposal.md`.
+
+### Crocoblock integration (Proposal 184)
+
+Ayuwanna runs JetAppointment. The repo already has the foundation: the
+JetAppointment/JetBooking adapters (`addons/pro/includes/adapters/`), the
+calendar-booking tools, the JetEngine compat/CCT layer, the `jfb-*` action
+skills, and the forge bridge's **JetFormBuilder-first** form dispatch.
+
+Rules:
+
+- **Crocoblock owns bookings and forms**; NV oOS reads, orchestrates and
+  enriches. Never dual-write.
+- **JetAppointment** keeps its native booking form; headless reads use the
+  adapter (`/jet-engine/v2/appointment-refresh-date`, `.../appointment-add-appointment`).
+  Add a `NV oOS Sync` JFB action for CRM/notifications — do not replace JFB's
+  native storage/mail actions.
+- **JetBooking is date-range inventory** (rooms, private dining, cabanas), never
+  turn-time tables. Tables use the Proposal 183 engine.
+- **Activate only the plugins in use**; the lifetime licence is an update
+  entitlement, not a reason to load the whole suite.
+- Assert the REST namespaces (`jet-engine/v2`, `jet-booking/v2`) and JFB 3.x;
+  feature-detect and degrade. Application Password stays in the vault.
+- No `AggregateRating` JSON-LD for self-serving JetReviews.
+
+Full plugin matrix, phases, standards and risks:
+`docs/project/proposals/184-crocoblock-suite-integration-plan.md`.
+
 ## References
 
 - Proposal 092 (design, phases, owner decisions) · Proposal 095 (ADS + nvoos-astro-mcp, PR #7301) · Proposal 096 (Astro Forge — the WP→Astro **generator** in `examples/nvoos-astro-forge/`; ops in the `mcp-ai-wpoos-astro-forge` skill) · Proposal 097 (cross-surface token sharing) · Proposal 098 (design language import — `design_analyze`, `src/lib/design-import/`) · **Proposal 104** (runtime hardening: `-proposal.md`, `-research.md`, `-implementation-plan.md`, `-ecosystem-repo-analysis.md`) · **Proposal 112** (native→Woo catalog migration, Woo-owned catalog — implementation PR #7442) · `docs/operations/deployment/nvoos-astro-velocity-setup.md`

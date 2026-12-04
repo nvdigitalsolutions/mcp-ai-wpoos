@@ -35,6 +35,18 @@ describe('sanitizeHtml — content passes', () => {
 			'<iframe src="https://www.youtube-nocookie.com/embed/abc" title="Video" width="560" height="315" frameborder="0" allowfullscreen></iframe>'
 		);
 		expect(out).toContain('youtube-nocookie.com/embed/abc');
+		// v6: an embed loads lazily (inert above the fold) and never leaks the
+		// full referrer to a third-party player.
+		expect(out).toContain('loading="lazy"');
+		expect(out).toContain('referrerpolicy="strict-origin-when-cross-origin"');
+	});
+
+	it('keeps an explicit iframe loading policy', () => {
+		const out = sanitizeHtml(
+			'<iframe src="https://player.vimeo.com/video/1" title="V" loading="eager" referrerpolicy="no-referrer"></iframe>'
+		);
+		expect(out).toContain('loading="eager"');
+		expect(out).toContain('referrerpolicy="no-referrer"');
 	});
 
 	it('adds noopener noreferrer to target=_blank links', () => {
@@ -193,7 +205,7 @@ describe('sanitizeHtml — forms survive, attack surface stays closed (114 §3.9
 
 describe('sanitize contract', () => {
 	it('exposes a versioned allowlist for stale-copy detection', () => {
-		expect(SANITIZE_VERSION).toBe(5); // v5 keeps <model-viewer> (3D product viewer).
+		expect(SANITIZE_VERSION).toBe(6); // v6 adds lazy/referrer-safe iframes; v5 kept <model-viewer>.
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('figure');
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('form');
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('model-viewer');

@@ -43,6 +43,8 @@ interface Props {
 	 * a link to a missing file is worse than no link.
 	 */
 	markdownHref?: string;
+	/** PDF export of the same document (report pages), when one exists. */
+	pdfHref?: string;
 }
 
 const {
@@ -52,6 +54,7 @@ const {
 	image,
 	jsonld = [],
 	markdownHref,
+	pdfHref,
 } = Astro.props;
 
 // Live policy for SSR renders (getThemePolicy falls back to the build-baked
@@ -98,6 +101,7 @@ const webfontUrl = googleFontsUrl(webfontFamilies([semantic.font]));
 			signal (Google gives llms.txt no ranking effect). */}
 		<link rel="describedby" href="/llms.txt" />
 		{markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
+		{pdfHref && <link rel="alternate" type="application/pdf" href={pdfHref} />}
 		{image && <meta property="og:image" content={image} />}
 		{
 			jsonld.map((block) => (

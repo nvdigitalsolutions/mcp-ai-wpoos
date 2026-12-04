@@ -169,6 +169,10 @@ const SHARED = [
 	// cross-product decision rather than an app-local extra — and both spell it
 	// `model-3d` (the forge's SECTION_KINDS and velocity's section-kinds.ts).
 	'model-3d',
+	// The image grid (2026-12-04). The forge's design renderer emits `gallery`
+	// bands and velocity's GalleryBlock renders the same kind, so this is a
+	// cross-product value, not an app-local extra.
+	'gallery',
 ];
 
 const FORGE_ONLY = [
@@ -176,7 +180,6 @@ const FORGE_ONLY = [
 	'icon-list',
 	'logo-cloud',
 	'cta',
-	'gallery',
 	'text',
 	'form',
 	'raw',
@@ -189,7 +192,20 @@ const FORGE_ONLY = [
 	'accordion',
 ];
 
-const VELOCITY_ONLY = ['image', 'faq', 'tabs', 'product-grid', 'promotion'];
+const VELOCITY_ONLY = [
+	'image',
+	'faq',
+	'tabs',
+	'product-grid',
+	'promotion',
+	'chart',
+	'calendar',
+	'diagram',
+	// Apparel/POD measurement table. Velocity renders it from an authored
+	// `sizeGuide` block; the forge has no size-chart band to rebuild yet, so it
+	// stays velocity-only until a forge renderer exists.
+	'size-guide',
+];
 
 const sameSet = (a, b) => {
 	const as = [...a].sort();

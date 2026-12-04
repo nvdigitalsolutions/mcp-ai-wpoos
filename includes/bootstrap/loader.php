@@ -858,6 +858,7 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/crawler/c
 	require_once WP_MCP_AI_PATH . 'includes/crawler/class-wp-mcp-ai-crawler.php';
 }
 wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/job-notifier-init.php' );
+wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/printful-webhook-init.php' );
 
 // ---------------------------------------------------------------------------
 // Async chat continuation — durable correlation between async jobs and the

@@ -95,6 +95,43 @@ describe( 'Portable Text — the 136 block types', () => {
 			parsePortableText( [ { _type: 'comparison', columns: [ 'Only' ], rows: [ { label: 'x', values: [ 'y' ] } ] } ] )
 		).toThrow();
 	} );
+
+	it( 'accepts a chart block (nvoos-chart v2 subset)', () => {
+		const blocks = parsePortableText( [
+			{
+				_type: 'chart',
+				type: 'donut',
+				title: 'Traffic mix',
+				data: { items: [ { label: 'Organic', value: 62 }, { label: 'Paid', value: 24 } ] },
+			},
+		] );
+		expect( blocks[ 0 ]._type ).toBe( 'chart' );
+	} );
+
+	it( 'rejects an unknown chart type and an over-long payload', () => {
+		expect( () => parsePortableText( [ { _type: 'chart', type: 'radar' } ] ) ).toThrow();
+		expect( () =>
+			parsePortableText( [
+				{ _type: 'chart', values: Array.from( { length: 121 }, () => 1 ) },
+			] )
+		).toThrow();
+	} );
+
+	it( 'accepts a calendar block (events + month)', () => {
+		const blocks = parsePortableText( [
+			{
+				_type: 'calendar',
+				month: '2026-12',
+				events: [ { date: '2026-12-05', title: 'Robotics', start: '09:00', status: 'full' } ],
+			},
+		] );
+		expect( blocks[ 0 ]._type ).toBe( 'calendar' );
+	} );
+
+	it( 'rejects an unknown calendar view and a missing event list', () => {
+		expect( () => parsePortableText( [ { _type: 'calendar', view: 'week', events: [] } ] ) ).toThrow();
+		expect( () => parsePortableText( [ { _type: 'calendar' } ] ) ).toThrow();
+	} );
 } );
 
 describe( 'productJsonLd — the published price is the rendered price', () => {

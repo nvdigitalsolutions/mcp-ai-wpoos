@@ -122,6 +122,18 @@ test('content-block gallery is axe-clean', async ({ page }) => {
 	).toEqual([]);
 });
 
+test('mermaid diagram renders an SVG from the island', async ({ page }) => {
+	await page.goto('/components/blocks/');
+
+	const diagram = page.locator('[data-section="diagram"]');
+	await expect(diagram).toBeVisible();
+	// The island dynamically imports Mermaid; the SVG only appears after that
+	// chunk loads and render() succeeds under securityLevel: 'strict'.
+	await expect(diagram.locator('svg')).toBeVisible({ timeout: 20_000 });
+	// The source disclosure is the permanent no-JS/print fallback.
+	await expect(diagram.locator('details')).toContainText('flowchart TD');
+});
+
 test('every gallery band declares an in-vocabulary data-section', async ({ page }) => {
 	await page.goto('/components/blocks/');
 
@@ -132,6 +144,7 @@ test('every gallery band declares an in-vocabulary data-section', async ({ page 
 	const KINDS = [
 		'hero',
 		'image',
+		'gallery',
 		'testimonial',
 		'stats',
 		'comparison',
@@ -139,6 +152,10 @@ test('every gallery band declares an in-vocabulary data-section', async ({ page 
 		'team',
 		'tabs',
 		'faq',
+		'chart',
+		'calendar',
+		'diagram',
+		'size-guide',
 	];
 
 	const found = await page.locator('[data-section]').evaluateAll((nodes) =>

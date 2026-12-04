@@ -1,0 +1,224 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `gallery` Portable Text block — a server-rendered image
+ * grid with a zero-JS full-size viewer.
+ *
+ * Each thumbnail is a fragment link to a `:target` overlay, so the lightbox
+ * works with JavaScript disabled, in print, and after a ClientRouter
+ * navigation (a same-document hash link is not an in-app navigation).
+ *
+ * Deliberately non-modal: the overlay is a labelled `role="group"`, not a
+ * dialog. There is no focus trap and no Escape handler because both need
+ * script, and the app's CSP forbids page-variant inline bootstrap; the browser
+ * Back button closes the overlay. That is the documented trade-off behind the
+ * zero-JS choice, not an oversight.
+ */
+import { normalizeGallerySpec } from '../../lib/gallery/spec';
+
+interface Props {
+	node: unknown;
+}
+
+const gallery = normalizeGallerySpec(Astro.props.node);
+
+/**
+ * A grid cell's rendered width. The CSS uses two columns under 640px and
+ * `--gallery-cols` above it, so the hint mirrors those two breakpoints — a
+ * `srcset` without a `sizes` hint would otherwise make the browser assume
+ * `100vw` and fetch the largest candidate for every thumbnail.
+ */
+const sizesFor = (columns: number): string =>
+	`(max-width: 640px) 50vw, calc(100vw / ${columns})`;
+---
+
+{
+	gallery && (
+		<>
+			<figure class="block block-gallery" data-section="gallery" id={gallery.anchor}>
+				{gallery.title && <p class="block-gallery__title">{gallery.title}</p>}
+				<ul class="block-gallery__grid" role="list" style={`--gallery-cols:${gallery.columns}`}>
+					{gallery.items.map((item) => (
+						<li class="block-gallery__cell">
+							<a
+								class="block-gallery__trigger"
+								href={`#${item.id}`}
+								aria-label={item.label}
+							>
+								<img
+									src={item.src}
+									srcset={item.srcset}
+									sizes={item.srcset ? (item.sizes ?? sizesFor(gallery.columns)) : undefined}
+									alt={item.alt}
+									loading="lazy"
+									decoding="async"
+									width={item.width}
+									height={item.height}
+								/>
+							</a>
+						</li>
+					))}
+				</ul>
+				{gallery.caption && (
+					<figcaption class="block-gallery__caption">{gallery.caption}</figcaption>
+				)}
+			</figure>
+
+			{gallery.items.map((item) => (
+				<div
+					id={item.id}
+					class="block-gallery__overlay"
+					tabindex="-1"
+					role="group"
+					aria-label={`Image ${item.index + 1} of ${gallery.items.length}`}
+				>
+					<a
+						class="block-gallery__close"
+						href={`#${gallery.anchor}`}
+						aria-label="Close image"
+					>
+						<span aria-hidden="true">×</span>
+					</a>
+					<img
+						class="block-gallery__full"
+						src={item.src}
+						alt={item.alt}
+						decoding="async"
+					/>
+					{item.caption && <p class="block-gallery__overlay-caption">{item.caption}</p>}
+				</div>
+			))}
+		</>
+	)
+}
+
+<style>
+	.block-gallery {
+		margin: 1.5rem 0;
+	}
+
+	.block-gallery__title {
+		font-weight: 600;
+		margin: 0 0 0.5rem;
+	}
+
+	.block-gallery__grid {
+		display: grid;
+		grid-template-columns: repeat(var(--gallery-cols, 3), minmax(0, 1fr));
+		gap: 0.5rem;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.block-gallery__trigger {
+		display: block;
+		border-radius: var(--nv-radius);
+		overflow: hidden;
+		background: var(--nv-surface-alt);
+	}
+
+	.block-gallery__trigger img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		transition: transform 0.2s ease;
+	}
+
+	.block-gallery__trigger:hover img,
+	.block-gallery__trigger:focus-visible img {
+		transform: scale(1.03);
+	}
+
+	.block-gallery__trigger:focus-visible {
+		outline: 2px solid var(--nv-accent);
+		outline-offset: 2px;
+	}
+
+	.block-gallery__caption {
+		color: var(--nv-muted);
+		font-size: 0.875rem;
+		margin-top: 0.5rem;
+	}
+
+	.block-gallery__overlay {
+		display: none;
+	}
+
+	.block-gallery__overlay:target {
+		display: grid;
+		place-items: center;
+		gap: 0.75rem;
+		position: fixed;
+		inset: 0;
+		z-index: 1200;
+		padding: 1.5rem;
+		padding-top: 4rem;
+		background: rgb(0 0 0 / 0.9);
+		overflow: auto;
+		outline: none;
+	}
+
+	.block-gallery__full {
+		display: block;
+		max-width: min(1100px, 92vw);
+		max-height: 78vh;
+		width: auto;
+		height: auto;
+		border-radius: var(--nv-radius);
+	}
+
+	.block-gallery__overlay-caption {
+		color: #f5f5f5;
+		max-width: 70ch;
+		text-align: center;
+		margin: 0;
+	}
+
+	.block-gallery__close {
+		position: absolute;
+		top: 1rem;
+		right: 1rem;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		background: #fff;
+		color: #111;
+		font-size: 1.75rem;
+		line-height: 1;
+		text-decoration: none;
+	}
+
+	.block-gallery__close:focus-visible {
+		outline: 2px solid var(--nv-accent);
+		outline-offset: 2px;
+	}
+
+	@media (max-width: 640px) {
+		.block-gallery__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.block-gallery__trigger img {
+			transition: none;
+		}
+
+		.block-gallery__trigger:hover img,
+		.block-gallery__trigger:focus-visible img {
+			transform: none;
+		}
+	}
+
+	@media print {
+		.block-gallery__overlay {
+			display: none !important;
+		}
+	}
+</style>

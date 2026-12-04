@@ -1,0 +1,19 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `chart` Portable Text block — a report/analytics chart
+ * authored as nvoos-chart v2 JSON. Static SVG, no client JS; malformed data
+ * renders a visible fallback (handled inside Chart.astro).
+ */
+import Chart from '../Chart.astro';
+
+interface Props {
+	node: unknown;
+}
+
+const { node } = Astro.props;
+---
+
+<div class="block block-chart" data-section="chart">
+	<Chart spec={node} />
+</div>

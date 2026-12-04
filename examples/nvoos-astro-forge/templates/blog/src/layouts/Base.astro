@@ -120,6 +120,28 @@ const hasSearch = manifest.surfaces?.search !== false;
 // One-pager navigation (profile `shape`): the source's own anchor targets, in
 // order. Empty for a multi-page site, so the page-link fallback stays in charge.
 const navAnchors: string[] = manifest.shape === 'one-pager' ? (manifest.navAnchors ?? []) : [];
+/**
+ * Whether a nav href addresses the page being rendered. Page links only: an
+ * in-page anchor (`#about`) is a location within the page, never the page
+ * itself, and an absolute source URL on another origin is not this site.
+ * Trailing slashes and the home path are normalised (`/` and `''`).
+ */
+const isCurrentPage = (href: string): boolean => {
+	if (!href || href.startsWith('#')) {
+		return false;
+	}
+	let target: URL;
+	try {
+		target = new URL(href, Astro.url);
+	} catch {
+		return false;
+	}
+	if (/^https?:/i.test(href) && target.origin !== Astro.url.origin) {
+		return false;
+	}
+	const normalise = (pathname: string): string => pathname.replace(/\/+$/, '') || '/';
+	return normalise(target.pathname) === normalise(Astro.url.pathname);
+};
 /** `#about-us` → `About Us` — the label the source's nav used, without scraping it. */
 const anchorLabel = (anchor: string): string =>
 	anchor
@@ -617,7 +639,7 @@ const forcedScheme =
 				{chrome?.nav && chrome.nav.length > 0 ? (
 					chrome.nav.map((item) => (
 						<>
-							<a href={item.href}>
+							<a href={item.href} aria-current={isCurrentPage(item.href) ? 'page' : undefined}>
 								{item.label}
 							</a>{' '}
 						</>
@@ -633,10 +655,10 @@ const forcedScheme =
 					))
 				) : (
 					<>
-						<a href="/">{copy.nav.home}</a>
-						{manifest.collections.some((collection) => collection.slug === 'products') && <a href="/products/">{copy.nav.products}</a>}
-						<a href="/posts/">{copy.nav.posts}</a>
-						{hasSearch && <a href="/search/">{copy.nav.search}</a>}
+						<a href="/" aria-current={isCurrentPage('/') ? 'page' : undefined}>{copy.nav.home}</a>
+						{manifest.collections.some((collection) => collection.slug === 'products') && <a href="/products/" aria-current={isCurrentPage('/products/') ? 'page' : undefined}>{copy.nav.products}</a>}
+						<a href="/posts/" aria-current={isCurrentPage('/posts/') ? 'page' : undefined}>{copy.nav.posts}</a>
+						{hasSearch && <a href="/search/" aria-current={isCurrentPage('/search/') ? 'page' : undefined}>{copy.nav.search}</a>}
 					</>
 				)}
 			</nav>

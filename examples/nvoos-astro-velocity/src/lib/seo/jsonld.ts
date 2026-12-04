@@ -45,10 +45,15 @@ export type StructuredKind =
 /** The one builder every route calls. */
 export function jsonLdFor(kind: StructuredKind): Record<string, unknown>[] {
 	if (kind.type === 'Product') {
-		// The Product generator is the pinned 092 implementation; the
-		// CollectionPage path below carries the schema-dts-typed vocabulary
-		// check (D5) that new kinds must follow.
-		return [productJsonLd(kind.product, kind.site, kind.currency), breadcrumbJsonLd(kind.breadcrumb)];
+		// Variable products emit Google's `ProductGroup` shape (variants nested
+		// under `hasVariant`), simple products keep the pinned 092 `Product`
+		// implementation. The CollectionPage path below carries the
+		// schema-dts-typed vocabulary check (D5) that new kinds must follow.
+		const primary =
+			kind.product.variants && kind.product.variants.length > 0
+				? productGroupJsonLd(kind.product, kind.site, kind.currency)
+				: productJsonLd(kind.product, kind.site, kind.currency);
+		return [primary, breadcrumbJsonLd(kind.breadcrumb)];
 	}
 	const page: WithContext<SchemaCollectionPage> = {
 		'@context': 'https://schema.org',
@@ -140,7 +145,7 @@ export function variantOfferJsonLd(
 		price: String(variant.price),
 		priceCurrency: currency,
 		sku: variant.sku,
-		availability: `https://schema.org/${(variant.stock ?? 0) > 0 ? 'InStock' : 'OutOfStock'}`,
+		availability: variantAvailability(variant.stock),
 		url: `${canonical}?variant=${variant.id}`,
 	};
 	if (variant.oldPrice !== null && variant.oldPrice > variant.price) {
@@ -149,6 +154,170 @@ export function variantOfferJsonLd(
 		).toISOString().slice(0, 10);
 	}
 	return typed as unknown as Record<string, unknown>;
+}
+
+/**
+ * schema.org availability for a variant.
+ *
+ * `null` is NOT "zero": the bridge emits null when WooCommerce does not manage
+ * stock for the variation (`WooProductSource::transform_variants`). Treating it
+ * as 0 marked every untracked print-on-demand variant `OutOfStock` in
+ * structured data — the exact catalog a POD store ships.
+ */
+function variantAvailability(
+	stock: number | null | undefined
+): 'https://schema.org/InStock' | 'https://schema.org/OutOfStock' {
+	if (stock === null || stock === undefined) {
+		return 'https://schema.org/InStock';
+	}
+	return stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
+}
+
+/**
+ * Attribute name → the schema.org term Google accepts in `ProductGroup.variesBy`.
+ * Only the six documented properties are mapped; anything else stays a
+ * variant-level `additionalProperty` rather than inventing a term.
+ */
+const VARIES_BY: Record<string, string> = {
+	color: 'https://schema.org/color',
+	colour: 'https://schema.org/color',
+	size: 'https://schema.org/size',
+	material: 'https://schema.org/material',
+	pattern: 'https://schema.org/pattern',
+	gender: 'https://schema.org/suggestedGender',
+	age: 'https://schema.org/suggestedAge',
+	'age group': 'https://schema.org/suggestedAge',
+};
+
+/** Attribute name → the direct `Product` property that carries its value. */
+const VARIANT_PROPERTY: Record<string, string> = {
+	color: 'color',
+	colour: 'color',
+	size: 'size',
+	material: 'material',
+	pattern: 'pattern',
+};
+
+/**
+ * Payload guard. A 500-variant product would otherwise nest half a megabyte
+ * of JSON-LD into the head of one page; the first 512 variants are far more
+ * than any real apparel catalog per product.
+ */
+const MAX_VARIANTS = 512;
+
+const attributeKey = (name: string): string => name.trim().toLowerCase();
+
+/**
+ * `ProductGroup` + nested variant `Product`s — Google's documented shape for
+ * variants selectable on a single page (one canonical URL, `?variant=` per
+ * selection). Emitting this instead of `Product.offers[]` is what makes a
+ * variable product eligible for variant display in merchant listings.
+ *
+ * Ref: https://developers.google.com/search/docs/appearance/structured-data/product-variants
+ */
+export function productGroupJsonLd(
+	product: Product,
+	site: string | URL,
+	currency: string
+): Record<string, unknown> {
+	const canonical = absoluteUrl(site, `/products/${product.id}/`);
+	const variants = (product.variants ?? []).slice(0, MAX_VARIANTS);
+
+	const seen = new Set<string>();
+	const variesBy: string[] = [];
+	for (const variant of variants) {
+		for (const attribute of variant.attributes) {
+			const term = VARIES_BY[attributeKey(attribute.name)];
+			if (term && !seen.has(term)) {
+				seen.add(term);
+				variesBy.push(term);
+			}
+		}
+	}
+
+	const data: Record<string, unknown> = {
+		'@context': 'https://schema.org',
+		'@type': 'ProductGroup',
+		name: product.name,
+		description: stripHtml(product.description).slice(0, 300),
+		url: canonical,
+		productGroupID: String(product.id),
+		hasVariant: variants.map((variant) => variantProductJsonLd(variant, product, canonical, currency)),
+	};
+
+	if (variesBy.length > 0) {
+		data.variesBy = variesBy;
+	}
+
+	const images = [ product.image, ...product.images ].filter(Boolean);
+	if (images.length > 0) {
+		data.image = images;
+	}
+	if (product.brand) {
+		data.brand = { '@type': 'Brand', name: product.brand.name };
+	}
+	if (product.rating !== null) {
+		data.aggregateRating = {
+			'@type': 'AggregateRating',
+			ratingValue: String(product.rating),
+			bestRating: '5',
+		};
+	}
+
+	return data;
+}
+
+/**
+ * One nested variant `Product`: the variant-identifying properties, the SKU,
+ * its own image, and a single `Offer`. Properties Google does not recognise in
+ * `variesBy` (e.g. `Fit`) ride `additionalProperty` so nothing is lost.
+ */
+export function variantProductJsonLd(
+	variant: ProductVariant,
+	product: Product,
+	canonical: string,
+	currency: string
+): Record<string, unknown> {
+	const attributes = variant.attributes.map((attribute) => ({
+		name: attribute.name.trim(),
+		key: attributeKey(attribute.name),
+		value: attribute.value,
+	}));
+	const label = attributes
+		.map((attribute) => attribute.value)
+		.filter(Boolean)
+		.join(' / ');
+
+	const data: Record<string, unknown> = {
+		'@type': 'Product',
+		name: label ? `${product.name} — ${label}` : product.name,
+		sku: variant.sku,
+		offers: variantOfferJsonLd(variant, canonical, currency),
+	};
+
+	const image = variant.image ?? product.image;
+	if (image) {
+		data.image = image;
+	}
+
+	const additional = [];
+	for (const attribute of attributes) {
+		const direct = VARIANT_PROPERTY[attribute.key];
+		if (direct) {
+			data[direct] = attribute.value;
+		} else if (attribute.name) {
+			additional.push({
+				'@type': 'PropertyValue',
+				name: attribute.name,
+				value: attribute.value,
+			});
+		}
+	}
+	if (additional.length > 0) {
+		data.additionalProperty = additional;
+	}
+
+	return data;
 }
 
 /** BreadcrumbList — Home → (Category) → Product. */

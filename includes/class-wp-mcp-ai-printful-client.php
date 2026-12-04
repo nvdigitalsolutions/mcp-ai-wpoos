@@ -53,6 +53,39 @@ if ( ! class_exists( 'WP_MCP_AI_Printful_Client' ) ) {
 		const MAX_RESPONSE_SIZE = 5242880;
 
 		/**
+		 * Printful's documented general API budget, per account, per minute.
+		 *
+		 * Kept as a class constant so the limiter and its documentation cannot
+		 * drift: the catalog is stricter (30/min unauthenticated) and sync-product
+		 * writes are stricter still (10/min), both of which the API itself signals
+		 * with `X-RateLimit-*` and `Retry-After`.
+		 *
+		 * https://developers.printful.com/docs/#section/Rate-limiting
+		 *
+		 * @var int
+		 */
+		const RATE_LIMIT_PER_MINUTE = 120;
+
+		/**
+		 * GET response cache TTL in seconds.
+		 *
+		 * @var int
+		 */
+		const CACHE_TTL = 30;
+
+		/**
+		 * Cache-key namespace.
+		 *
+		 * Bumped from the unversioned `md5( url )` shape: that key ignored the
+		 * token and the store, so two Printful connections shared cached GET
+		 * payloads for the same endpoint. A version prefix guarantees an upgraded
+		 * install never reads an entry written under the old key.
+		 *
+		 * @var string
+		 */
+		const CACHE_VERSION = 'v2';
+
+		/**
 		 * Remote Sites connection ID.
 		 *
 		 * @var string|null
@@ -172,13 +205,86 @@ if ( ! class_exists( 'WP_MCP_AI_Printful_Client' ) ) {
 		}
 
 		/**
-		 * Generate a transient cache key for a GET request URL.
+		 * Generate a transient cache key for a GET request.
+		 *
+		 * The key is scoped to the CREDENTIALS, not just the URL: the same endpoint
+		 * returns different data per store, so a URL-only key leaked one
+		 * connection's payload into another's response. The token contributes a
+		 * truncated SHA-256 (never the token itself) so a rotated token also
+		 * invalidates the entry.
 		 *
 		 * @param string $url Full request URL.
 		 * @return string Transient key.
 		 */
 		protected function get_cache_key( $url ) {
-			return 'wp_mcp_ai_pf_' . md5( $url );
+			$fingerprint = substr( hash( 'sha256', $this->get_token() ), 0, 16 );
+
+			return 'wp_mcp_ai_pf_' . self::CACHE_VERSION . '_' . md5(
+				$url . '|' . $this->get_store_id() . '|' . $fingerprint
+			);
+		}
+
+		/**
+		 * Consume one unit of this connection's per-minute API budget.
+		 *
+		 * Keyed per CONNECTION (i.e. per Printful account/token), matching how
+		 * Printful meters the request. The previous implementation lived in the
+		 * tool and was keyed per WordPress user at 30/min, which both halved the
+		 * documented budget for a single operator and let two operators exceed
+		 * the account budget together.
+		 *
+		 * The legacy `wp_mcp_ai_pro_printful_rate_limit` filter is still applied
+		 * so an existing callback keeps working; the new
+		 * `wp_mcp_ai_printful_rate_limit` filter can tune it per connection.
+		 *
+		 * @return bool True when the request may proceed.
+		 */
+		public function check_rate_limit() {
+			$cache_key = 'wp_mcp_ai_pf_rl_' . md5( (string) $this->connection_id );
+
+			/**
+			 * Filter the maximum Printful API requests allowed per minute.
+			 *
+			 * @since 1.0.0
+			 * @deprecated Use `wp_mcp_ai_printful_rate_limit`.
+			 *
+			 * @param int $max_per_minute Maximum requests per minute.
+			 * @param int $user_id        Current user ID (kept for backward compatibility).
+			 */
+			$max = (int) apply_filters(
+				'wp_mcp_ai_pro_printful_rate_limit',
+				self::RATE_LIMIT_PER_MINUTE,
+				get_current_user_id()
+			);
+
+			/**
+			 * Filter the maximum Printful API requests allowed per minute, per
+			 * connection. `0` disables the application-level limiter.
+			 *
+			 * @since 1.0.0
+			 *
+			 * @param int         $max           Maximum requests per minute.
+			 * @param string|null $connection_id Remote Sites connection ID.
+			 */
+			$max = (int) apply_filters( 'wp_mcp_ai_printful_rate_limit', $max, $this->connection_id );
+
+			if ( $max <= 0 ) {
+				return true;
+			}
+
+			$current = get_transient( $cache_key );
+
+			if ( false === $current ) {
+				set_transient( $cache_key, 1, MINUTE_IN_SECONDS );
+				return true;
+			}
+
+			if ( (int) $current >= $max ) {
+				return false;
+			}
+
+			set_transient( $cache_key, (int) $current + 1, MINUTE_IN_SECONDS );
+			return true;
 		}
 
 		/**
@@ -292,6 +398,13 @@ if ( ! class_exists( 'WP_MCP_AI_Printful_Client' ) ) {
 						'check_token' => __( 'Verify your Printful API token is valid and not expired.', 'mcp-ai-wpoos' ),
 					);
 				} elseif ( 429 === $response_code ) {
+					// Printful asks clients to honour Retry-After; surface it so a
+					// caller (or the model) can wait the exact interval instead of
+					// guessing. The header may be seconds or an HTTP date.
+					$retry_after = wp_remote_retrieve_header( $response, 'retry-after' );
+					if ( is_numeric( $retry_after ) && (int) $retry_after > 0 ) {
+						$error_data['retry_after'] = (int) $retry_after;
+					}
 					$error_data['actions'] = array(
 						'rate_limit' => __( 'Printful API rate limit exceeded. Please wait and retry.', 'mcp-ai-wpoos' ),
 					);
@@ -309,21 +422,19 @@ if ( ! class_exists( 'WP_MCP_AI_Printful_Client' ) ) {
 			// Unwrap the result.
 			$result = isset( $decoded['result'] ) ? $decoded['result'] : $decoded;
 
-			// Attach paging info if present.
-			if ( isset( $decoded['paging'] ) ) {
-				if ( is_array( $result ) ) {
-					$result = array(
-						'items'  => $result,
-						'paging' => $decoded['paging'],
-					);
-				} elseif ( is_array( $result ) || is_object( $result ) ) {
-					$result['_paging'] = $decoded['paging'];
-				}
+			// Attach paging info if present. `json_decode( ..., true )` always
+			// yields arrays, so the former object branch was unreachable and an
+			// array dereference on an object would have raised a TypeError.
+			if ( isset( $decoded['paging'] ) && is_array( $result ) ) {
+				$result = array(
+					'items'  => $result,
+					'paging' => $decoded['paging'],
+				);
 			}
 
 			// ── Cache successful GET responses ────────────────────────────
 			if ( '' !== $cache_key ) {
-				set_transient( $cache_key, $result, 30 );
+				set_transient( $cache_key, $result, self::CACHE_TTL );
 			}
 
 			return $result;
@@ -440,7 +551,25 @@ if ( ! class_exists( 'WP_MCP_AI_Printful_Client' ) ) {
 			if ( isset( $options['limit'] ) ) {
 				$query['limit'] = max( 1, min( 100, absint( $options['limit'] ) ) );
 			}
-			return $this->make_request( 'store/products', 'GET', array(), array( 'query' => $query ) );
+			return $this->make_request( $this->sync_product_endpoint( $options ), 'GET', array(), array( 'query' => $query ) );
+		}
+
+		/**
+		 * Pick the sync-product endpoint for the store type.
+		 *
+		 * Printful exposes two different resources. `store/products` belongs to
+		 * the Products API for native/manual stores; a store connected to
+		 * WooCommerce (or another platform) is served by the Ecommerce Platform
+		 * Sync API at `sync/products`. Calling the wrong one returns an API error
+		 * for the store type, which is why the choice is explicit.
+		 *
+		 * @param array $options Options (honours `platform`: `store`|`ecommerce`).
+		 * @return string
+		 */
+		protected function sync_product_endpoint( $options ) {
+			$platform = isset( $options['platform'] ) ? sanitize_key( $options['platform'] ) : 'store';
+
+			return 'ecommerce' === $platform ? 'sync/products' : 'store/products';
 		}
 
 		/**
@@ -459,8 +588,10 @@ if ( ! class_exists( 'WP_MCP_AI_Printful_Client' ) ) {
 		 * @param int|string $id Sync product ID or external ID (prefixed with @).
 		 * @return array|WP_Error
 		 */
-		public function get_sync_product( $id ) {
-			return $this->make_request( 'store/products/' . rawurlencode( (string) $id ) );
+		public function get_sync_product( $id, $platform = 'store' ) {
+			$base = 'ecommerce' === sanitize_key( $platform ) ? 'sync/products' : 'store/products';
+
+			return $this->make_request( $base . '/' . rawurlencode( (string) $id ) );
 		}
 
 		/**
