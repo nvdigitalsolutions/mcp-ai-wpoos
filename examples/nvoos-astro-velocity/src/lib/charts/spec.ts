@@ -16,7 +16,24 @@
 // 12 series, 60-char labels, 120-char title.
 // ---------------------------------------------------------------------------
 
-export type ChartType = 'bar' | 'column' | 'line' | 'area' | 'pie' | 'donut' | 'sparkline';
+export type ChartType =
+	| 'bar'
+	| 'column'
+	| 'line'
+	| 'area'
+	| 'pie'
+	| 'donut'
+	| 'sparkline'
+	| 'histogram'
+	| 'lollipop'
+	| 'diverging'
+	| 'dumbbell'
+	| 'slope'
+	| 'waterfall'
+	| 'bullet'
+	| 'heatmap'
+	| 'waffle'
+	| 'dial';
 
 export interface ChartSeries {
 	name: string;
@@ -35,6 +52,10 @@ export interface ChartSpec {
 	horizontal: boolean;
 	/** Render the collapsed data table (SC 1.1.1). Default true. */
 	table: boolean;
+	/** Bullet-chart target line. */
+	target?: number;
+	/** Dial/radial maximum (default 100). */
+	max?: number;
 }
 
 const TYPES = new Set<ChartType>([
@@ -45,6 +66,16 @@ const TYPES = new Set<ChartType>([
 	'pie',
 	'donut',
 	'sparkline',
+	'histogram',
+	'lollipop',
+	'diverging',
+	'dumbbell',
+	'slope',
+	'waterfall',
+	'bullet',
+	'heatmap',
+	'waffle',
+	'dial',
 ]);
 
 const MAX_LABELS = 40;
@@ -132,6 +163,39 @@ function seriesFromItems(items: unknown): { labels: string[]; series: ChartSerie
 	return { labels, series: [{ name: 'Value', values: values as number[] }] };
 }
 
+/** Compact bound label for a histogram bin edge. */
+const edge = (value: number): string => String(Number(value.toFixed(2)));
+
+/**
+ * Bin a distribution into column counts (the `histogram` type).
+ *
+ * Bin count follows the square-root rule, capped at 12 so the static SVG axis
+ * stays readable. A constant series collapses to one bin carrying the count.
+ */
+function histogramBins(values: number[]): { labels: string[]; series: ChartSeries[] } | null {
+	const finite = values.filter((value) => Number.isFinite(value));
+	if (finite.length < 2) {
+		return null;
+	}
+	const min = Math.min(...finite);
+	const max = Math.max(...finite);
+	if (min === max) {
+		return { labels: [edge(min)], series: [{ name: 'Count', values: [finite.length] }] };
+	}
+	const bins = Math.min(12, Math.max(2, Math.ceil(Math.sqrt(finite.length))));
+	const step = (max - min) / bins;
+	const counts = new Array<number>(bins).fill(0);
+	for (const value of finite) {
+		counts[Math.min(bins - 1, Math.floor((value - min) / step))] += 1;
+	}
+	const labels = counts.map((_, index) => {
+		const from = min + index * step;
+		const to = index === bins - 1 ? max : min + (index + 1) * step;
+		return `${edge(from)}\u2013${edge(to)}`;
+	});
+	return { labels, series: [{ name: 'Count', values: counts }] };
+}
+
 /**
  * Normalize any accepted payload into a renderable spec, or null.
  * Pure and deterministic (no Date/Math.random) so SSR and tests agree.
@@ -200,11 +264,42 @@ export function normalizeChartSpec(input: unknown): ChartSpec | null {
 			? source.direction
 			: null;
 	const horizontal =
-		type === 'bar'
+		type === 'bar' || type === 'diverging'
 			? direction !== 'vertical'
 			: type === 'column'
 				? direction === 'horizontal'
 				: false;
+
+	// Distribution: the histogram type bins the first series instead of plotting
+	// it as a series (the client renderer does the same).
+	if (type === 'histogram') {
+		const binned = histogramBins(series[0].values);
+		if (!binned) {
+			return null;
+		}
+		labels = binned.labels;
+		series = binned.series;
+	}
+
+	// Two-series shapes cannot be inferred from one series.
+	if (type === 'dumbbell' || type === 'slope') {
+		if (series.length < 2) {
+			return null;
+		}
+		series = series.slice(0, 2);
+	}
+	// A heatmap needs at least two columns (labelled rows × series columns).
+	if (type === 'heatmap' && series.length < 2) {
+		return null;
+	}
+	// A dial is one value against an explicit maximum.
+	if (type === 'dial') {
+		series = [{ name: series[0].name, values: [series[0].values[0]] }];
+		labels = [labels[0]];
+	}
+
+	const target = asNumber(source.target);
+	const max = asNumber(source.max);
 
 	if (type === 'pie' || type === 'donut') {
 		const values = series[0].values.map((value) => Math.max(0, value));
@@ -235,6 +330,8 @@ export function normalizeChartSpec(input: unknown): ChartSpec | null {
 			mode: 'grouped',
 			horizontal: false,
 			table: source.table !== false,
+			target: target ?? undefined,
+			max: max ?? undefined,
 		};
 	}
 
@@ -248,5 +345,7 @@ export function normalizeChartSpec(input: unknown): ChartSpec | null {
 		mode,
 		horizontal,
 		table: source.table !== false,
+		target: target ?? undefined,
+		max: max ?? undefined,
 	};
 }

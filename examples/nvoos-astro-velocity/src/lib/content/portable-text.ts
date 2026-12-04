@@ -194,7 +194,25 @@ const statSchema = z.object({
 const chartSchema = z.object({
 	_type: z.literal('chart'),
 	type: z
-		.enum(['bar', 'column', 'line', 'area', 'pie', 'donut', 'sparkline'])
+		.enum([
+			'bar',
+			'column',
+			'line',
+			'area',
+			'pie',
+			'donut',
+			'sparkline',
+			'histogram',
+			'lollipop',
+			'diverging',
+			'dumbbell',
+			'slope',
+			'waterfall',
+			'bullet',
+			'heatmap',
+			'waffle',
+			'dial',
+		])
 		.optional(),
 	title: z.string().max(120).optional(),
 	caption: z.string().max(200).optional(),
@@ -227,6 +245,10 @@ const chartSchema = z.object({
 	direction: z.enum(['horizontal', 'vertical']).optional(),
 	sort: z.enum(['asc', 'desc']).optional(),
 	table: z.boolean().optional(),
+	/** Bullet-chart target line. */
+	target: z.number().finite().optional(),
+	/** Dial/radial maximum. */
+	max: z.number().finite().positive().optional(),
 });
 
 /**

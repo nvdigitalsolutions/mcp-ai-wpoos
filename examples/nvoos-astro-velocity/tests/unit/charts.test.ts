@@ -147,3 +147,96 @@ describe( 'renderChartSvg — static SVG', () => {
 		expect( svg ).toContain( '6' );
 	} );
 } );
+
+describe( 'normalizeChartSpec — report families', () => {
+	it( 'bins a distribution into histogram counts', () => {
+		const spec = normalizeChartSpec( {
+			type: 'histogram',
+			values: [ 1, 2, 2, 3, 3, 3, 4, 9, 9, 9 ],
+		} );
+		expect( spec ).not.toBeNull();
+		expect( spec!.labels.length ).toBeGreaterThanOrEqual( 2 );
+		expect( spec!.series[ 0 ].name ).toBe( 'Count' );
+		expect( spec!.series[ 0 ].values.reduce( ( sum, value ) => sum + value, 0 ) ).toBe( 10 );
+		expect( renderChartSvg( spec! ) ).toContain( '<svg' );
+	} );
+
+	it( 'rejects two-series shapes carrying one series', () => {
+		expect( normalizeChartSpec( { type: 'dumbbell', labels: [ 'A' ], values: [ 1 ] } ) ).toBeNull();
+		expect( normalizeChartSpec( { type: 'slope', labels: [ 'A' ], values: [ 1 ] } ) ).toBeNull();
+		expect( normalizeChartSpec( { type: 'heatmap', labels: [ 'A' ], values: [ 1 ] } ) ).toBeNull();
+	} );
+
+	it( 'keeps the dial value and maximum', () => {
+		const spec = normalizeChartSpec( { type: 'dial', values: [ 78 ], max: 100 } );
+		expect( spec!.series[ 0 ].values ).toEqual( [ 78 ] );
+		expect( spec!.labels ).toEqual( [ '#1' ] );
+		expect( spec!.max ).toBe( 100 );
+		const svg = renderChartSvg( spec! );
+		expect( svg ).toContain( '78' );
+		expect( svg ).toContain( 'of 100' );
+	} );
+
+	it( 'records a bullet target', () => {
+		const spec = normalizeChartSpec( {
+			type: 'bullet',
+			labels: [ 'Sales' ],
+			values: [ 72 ],
+			target: 80,
+		} );
+		expect( spec!.target ).toBe( 80 );
+		expect( renderChartSvg( spec! ) ).toContain( 'Target: 80' );
+	} );
+} );
+
+describe( 'renderChartSvg — every static type', () => {
+	const CASES: Array< [ string, Record<string, unknown> ] > = [
+		[ 'lollipop', { labels: [ 'A', 'B' ], values: [ 3, 7 ] } ],
+		[ 'diverging', { labels: [ 'X', 'Y' ], values: [ -5, 8 ] } ],
+		[
+			'dumbbell',
+			{
+				labels: [ 'A', 'B' ],
+				series: [
+					{ name: 'Before', values: [ 2, 5 ] },
+					{ name: 'After', values: [ 6, 9 ] },
+				],
+			},
+		],
+		[
+			'slope',
+			{
+				labels: [ 'A', 'B' ],
+				series: [
+					{ name: '2025', values: [ 2, 5 ] },
+					{ name: '2026', values: [ 6, 9 ] },
+				],
+			},
+		],
+		[ 'waterfall', { labels: [ 'Start', '+Rev', '-Cost' ], values: [ 10, 5, -3 ] } ],
+		[ 'bullet', { labels: [ 'Sales' ], values: [ 72 ], target: 80 } ],
+		[
+			'heatmap',
+			{
+				labels: [ 'Mon', 'Tue' ],
+				series: [
+					{ name: 'Web', values: [ 1, 2 ] },
+					{ name: 'Store', values: [ 3, 4 ] },
+				],
+			},
+		],
+		[ 'waffle', { labels: [ 'A', 'B' ], values: [ 3, 1 ] } ],
+		[ 'dial', { values: [ 78 ], max: 100 } ],
+	];
+
+	for ( const [ type, payload ] of CASES ) {
+		it( `renders ${ type } as a self-contained svg`, () => {
+			const spec = normalizeChartSpec( { type, ...payload } );
+			expect( spec, type ).not.toBeNull();
+			const svg = renderChartSvg( spec! );
+			expect( svg, type ).toContain( '<svg' );
+			expect( svg, type ).toContain( '</svg>' );
+			expect( svg, type ).not.toContain( '<script' );
+		} );
+	}
+} );
