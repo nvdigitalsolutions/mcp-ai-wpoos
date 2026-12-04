@@ -56,6 +56,8 @@ export const SECTION_KINDS = [
 	'calendar',
 	/** size-guide — an apparel/POD measurement table (scoped headers, zero JS). */
 	'size-guide',
+	/** booking — a server-rendered reservation form (availability-driven). */
+	'booking',
 ] as const;
 
 export type SectionKind = (typeof SECTION_KINDS)[number];
@@ -89,4 +91,5 @@ export const BLOCK_TYPE_TO_KIND = {
 	chart: 'chart',
 	calendar: 'calendar',
 	sizeGuide: 'size-guide',
+	booking: 'booking',
 } as const satisfies Record<string, SectionKind>;

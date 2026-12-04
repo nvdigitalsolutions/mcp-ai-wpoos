@@ -85,6 +85,9 @@ every other surface; manager sign-in is the contract's own REST auth flow.
 | `MAIL_PROVIDER` | `/forms/submit` (runtime) | `brevo` (default) or `mailjet` — Proposal 138 |
 | `NVOOS_FORMS_BRIDGE_URL` | `/forms/submit` (runtime) | Set to the Astro Bridge REST base (e.g. `https://cms.example.com/wp-json/nvoos-commerce/v1`) to store submissions in WordPress instead of sending directly |
 | `NVOOS_FORMS_BRIDGE_ORIGIN` | `/forms/submit` (runtime) | Public site origin forwarded as form provenance (defaults to the request origin) |
+| `NVOOS_AVAILABILITY_URL` | `booking` block (runtime) | Public availability read on WordPress (namespace or full `/availability` path); unset degrades to the request-a-time form |
+| `NVOOS_BOOKING_FORM_ID` | `/bookings/submit` (runtime) | JetFormBuilder form that carries the NV oOS reservation action |
+| `NVOOS_ORDER_INVOICE_URL` | `/orders/{id}/invoice.*` (runtime) | Key-gated order read on the bridge (namespace or full `/checkout/order` path); unset hides the invoice surface |
 | `MAIL_FROM` / `MAIL_FROM_NAME` | `/forms/submit` (runtime) | Sender; must be on the provider-authenticated domain |
 | `MAIL_TO` / `MAIL_SUBJECT` | `/forms/submit` (runtime) | Destination; subject defaults to "New website enquiry" |
 | `BREVO_API_KEY` | `/forms/submit` (runtime) | Brevo credential (never commit) |
@@ -141,6 +144,48 @@ Deliverability is a domain problem: publish SPF + DKIM + DMARC (aligned) for
 `MAIL_FROM`'s domain. A perfect API call from an unauthenticated domain lands in
 spam. Details:
 `.agents/skills/mcp-ai-wpoos-astro-forge/reference/email-delivery.md`.
+
+## Reservations — the `booking` block (Proposal 163 P1 / 186 §7)
+
+`booking` is a velocity-only Portable Text type. It is **server-rendered on
+every request** (this app runs `output: 'server'`), so the slot list is live:
+
+- The GET chooser reloads the current page with `?date=YYYY-MM-DD&party_size=N`
+  and the block asks `NVOOS_AVAILABILITY_URL`
+  (`GET …/nvoos-forge/v1/availability?mode=reservation`) for that day.
+- Available times render as a radio group; nothing is fetched from the browser,
+  so the hash-CSP needs no allowance and the endpoint URL stays server-side.
+- Three honest states: **slots** (bookable times), **empty** (the day is full —
+  offer another date), **request** (the endpoint is unset/unreachable — take a
+  preferred time and say it will be confirmed). A form with no times is never
+  shown as if the day were full.
+- Consent is a required checkbox: the WordPress-side reservation action rejects
+  a submission without it.
+- `POST /bookings/submit` reuses the `/forms/submit` guard ladder (body cap →
+  honeypot/time trap → 5-per-10-minutes per IP → validation) and posts to the
+  same bridge endpoint. There is **no direct-mail fallback** — an emailed
+  booking that never reached the reservation table is a promise the site cannot
+  keep. Unconfigured returns 503 with a visible message.
+
+`NVOOS_AVAILABILITY_URL` and `NVOOS_BOOKING_FORM_ID` configure it;
+`NVOOS_BOOKING_TITLE` / `_INTRO` / `_VENUE` / `_MAX_PARTY` describe the surface
+for a site that does not author the block.
+
+## Order invoices (`/orders/{id}/invoice.pdf|docx`)
+
+The order key is the capability — the same secret Woo puts in its own
+order-received/order-pay URLs. A bad id, a bad key and an unknown order all
+answer the same 404, so the route cannot enumerate orders.
+
+- The read is the bridge's `GET …/checkout/order/{id}?key=wc_order_…`
+  (`CheckoutController`); `hash_equals` compares the key, and the payload is
+  invoice-only (no payment data, no transaction id, no customer id).
+- `NVOOS_ORDER_INVOICE_URL` configures the endpoint; unset hides the surface.
+- The document is `private, no-store` and `X-Robots-Tag: noindex` — it is
+  per-customer data, never an edge-cache entry and never an indexed URL. PDF is
+  `inline`, DOCX is an `attachment`.
+- `/checkout/thanks/` links both variants only when it already holds a validated
+  order id **and** key.
 
 ## MCP assistant surface (`/mcp`)
 

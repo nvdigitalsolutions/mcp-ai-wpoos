@@ -29,6 +29,10 @@
 			"page structure": "gate"
 		}
 	},
+	"perf": {
+		"contentVisibility": true,
+		"fonts": "provider"
+	},
 	"redirects": [
 		{
 			"from": "/select-list/",

@@ -78,6 +78,26 @@ describe('buildInvoiceReportModel', () => {
 		expect(paragraphs).toContain('Invoice INV-2026-0042 | Issued 2026-12-04T00:00:00.000Z');
 	});
 
+	it('keeps order fees separate from shipping and reconciles the total', () => {
+		const model = buildInvoiceReportModel({
+			...BASE,
+			lines: [{ description: 'Mug', quantity: 2, unitPrice: 10 }],
+			discount: 2,
+			fees: 1.5,
+			shipping: 5,
+			tax: 2,
+		});
+
+		expect(table(model, 'Totals')?.rows).toEqual([
+			['Subtotal', '$20.00'],
+			['Discount', '-$2.00'],
+			['Fees', '$1.50'],
+			['Shipping', '$5.00'],
+			['Tax', '$2.00'],
+			['Total', '$26.50'],
+		]);
+	});
+
 	it('drops non-positive quantities and non-finite prices', () => {
 		const model = buildInvoiceReportModel({
 			...BASE,

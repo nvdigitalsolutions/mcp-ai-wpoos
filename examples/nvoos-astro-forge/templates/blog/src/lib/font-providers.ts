@@ -36,6 +36,10 @@ export const PROVIDER_FAMILIES: ReadonlySet<string> = new Set([
 	'playfair display',
 	'merriweather',
 	'libre baskerville',
+	// Verified 2026-12-04 (the ECA accent face). Cardo resolves at 400 and
+	// 700 only, which is safe here: the scaffold gives an accent family just
+	// the weight it actually wears, never the role ladder.
+	'cardo',
 	'cormorant garamond',
 	'crimson pro',
 	'eb garamond',
@@ -59,6 +63,9 @@ export const PROVIDER_FAMILIES: ReadonlySet<string> = new Set([
 	'space mono',
 	'outfit',
 	'figtree',
+	// Verified 2026-12-04 (the ECA display face): Epilogue resolves at
+	// 300-700, so the role ladder is fully served.
+	'epilogue',
 	'sora',
 	'urbanist',
 	'plus jakarta sans',
