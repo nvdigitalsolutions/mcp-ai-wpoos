@@ -6,16 +6,28 @@
 
 /* ── Theme custom properties ──────────────────────────────────────────────── */
 
+/*
+ * Contrast (WCAG 1.4.3, 4.5:1 for body text) — measured, not guessed:
+ *
+ *   #787c82 on #f0f0f1  3.70:1  ✗   →  #5f6368  5.34:1  ✓  (6.05:1 on white,
+ *                                              4.89:1 on the selected row)
+ *   #2271b1 on #e5e5ff  4.17:1  ✗   →  #135e96  5.53:1  ✓  (6.84:1 on white)
+ *   #4f94d4 on #2a2a4a  4.23:1  ✗   →  #72aee6  5.73:1  ✓
+ *
+ * Declared here rather than in a consumer so the Pro SPA and the console
+ * inherit the same values; Proposal 188 gate G3.
+ */
+
 .nvoos-pro-spa-layout {
 	--nvoos-bg: #f0f0f1;
 	--nvoos-bg-secondary: #fff;
 	--nvoos-text: #1e1e1e;
-	--nvoos-text-secondary: #787c82;
+	--nvoos-text-secondary: #5f6368;
 	--nvoos-border: #dcdcde;
 	--nvoos-chip-bg: #f0f0f1;
 	--nvoos-muted: #757575;
-	--nvoos-primary: #2271b1;
-	--nvoos-primary-hover: #135e96;
+	--nvoos-primary: #135e96;
+	--nvoos-primary-hover: #0a4b78;
 	--nvoos-danger: #d63638;
 	--nvoos-success: #00a32a;
 	--nvoos-warning: #f0c33c;
@@ -31,7 +43,7 @@
 	--nvoos-border: #444;
 	--nvoos-chip-bg: transparent;
 	--nvoos-muted: #a0a0a0;
-	--nvoos-primary: #4f94d4;
+	--nvoos-primary: #72aee6;
 	--nvoos-primary-hover: #72aee6;
 	--nvoos-danger: #f86363;
 	--nvoos-warning-text: #f0c33c;
@@ -47,7 +59,7 @@
 		--nvoos-border: #444;
 		--nvoos-chip-bg: transparent;
 		--nvoos-muted: #a0a0a0;
-		--nvoos-primary: #4f94d4;
+		--nvoos-primary: #72aee6;
 		--nvoos-primary-hover: #72aee6;
 		--nvoos-danger: #f86363;
 		--nvoos-warning-text: #f0c33c;
@@ -2793,7 +2805,10 @@ body.toplevel_page_wp-mcp-ai-spa #wp-mcp-ai-pro-spa-root {
 
 .nvoos-pro-spa-sidebar__assistant-empty {
 	font-size: 12px;
-	opacity: 0.5;
+	/* `opacity: .5` halved the contrast of inherited text (#87898b on
+	   #f0f0f1 ≈ 3.5:1). A token states the intended emphasis and stays
+	   contrast-safe. */
+	color: var(--nvoos-text-secondary, #5f6368);
 	margin: 0;
 	padding: 4px 0;
 }
