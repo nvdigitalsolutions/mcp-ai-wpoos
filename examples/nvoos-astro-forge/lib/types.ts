@@ -383,6 +383,43 @@ export interface ForgeWireframe {
 export type ForgeRuntime = 'static' | 'managed';
 
 /**
+ * OAuth resource-server configuration for a site-level MCP (Proposal 182).
+ * The site only advertises OAuth when it is configured with its own
+ * audience (`<publicOrigin>/mcp`); gateway-fronted sites leave this off.
+ */
+export interface ForgeMcpOAuth {
+	/** Authorization server issuer (https). */
+	issuer: string;
+	/** JWKS URI (https). */
+	jwksUri: string;
+	/** Resource identifier; defaults to `<publicOrigin>/mcp`. */
+	audience?: string;
+	/** JWT algorithm allowlist (default RS256, ES256). `none`/HS* are refused. */
+	algorithms?: string[];
+}
+
+/** The site-level MCP capability envelope and credential providers. */
+export interface ForgeMcpOptions {
+	/** `read` registers no write tools; `write` adds the gated write tools. */
+	access?: 'read' | 'write';
+	/** Whether anonymous callers get read access (default `public`). */
+	reads?: 'public' | 'auth';
+	/** Require `mcp:publish` explicitly for publishing (default false). */
+	splitPublish?: boolean;
+	auth?: {
+		/** Operator bearer tokens (default true). */
+		siteToken?: boolean;
+		/** The `/manage` cookie provider (default true when `deploy.manage` is on). */
+		managerSession?: boolean;
+		/** Direct OAuth resource-server mode (default off). */
+		oauth?: ForgeMcpOAuth | false;
+	};
+}
+
+/** `true`/`"read"`/`"write"` are shorthands for the full options object. */
+export type ForgeMcp = boolean | 'read' | 'write' | ForgeMcpOptions;
+
+/**
  * The deploy block (Proposal 135 §4) — how the forged site is hosted and how
  * it reaches WordPress at runtime. Every field is optional; an absent block
  * means the historical static tier.
@@ -413,6 +450,13 @@ export interface ForgeDeploy {
 	 * managed site's BFF (keeps the CMS private). Default `bridge-direct`.
 	 */
 	forms?: 'bridge-direct' | 'bff-proxied';
+	/**
+	 * Managed only: opt into the site-level MCP surface (Proposal 182).
+	 * `true`/`"read"` = read-only, `"write"` = read + gated writes, or an
+	 * object for the full envelope and credential-provider configuration.
+	 * Refused on a static profile — a static build has no server process.
+	 */
+	mcp?: ForgeMcp;
 }
 
 /**

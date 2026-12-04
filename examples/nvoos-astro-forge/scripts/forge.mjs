@@ -33,6 +33,7 @@
 import { readFile, readdir, mkdir, stat, writeFile } from 'node:fs/promises';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -5323,6 +5324,57 @@ program
 	.description( 'Proposal 096 — the WP→Astro generator CLI (analyze, scaffold, wizard, site, vault, deploy).' )
 	.version( pkg.version );
 
+/**
+ * Mint a site-MCP operator token (Proposal 182). Prints the secret once and
+ * the exact env line; the repository never sees the secret, only its hash.
+ */
+function runMcpToken( options ) {
+	const id = String(
+		options.id ?? `ops-${ new Date().toISOString().slice( 0, 10 ).replace( /-/g, '' ) }`
+	);
+	if ( ! /^[A-Za-z0-9._-]{1,40}$/.test( id ) ) {
+		throw new Error( '--id must be 1–40 characters of letters, digits, dot, underscore or hyphen.' );
+	}
+
+	const allowed = new Set( [ 'mcp:read', 'mcp:write', 'mcp:publish' ] );
+	const scopes =
+		typeof options.scopes === 'string' && options.scopes.trim()
+			? options.scopes
+					.split( /[,+]/ )
+					.map( ( scope ) => scope.trim() )
+					.filter( Boolean )
+			: [];
+	const unknown = scopes.filter( ( scope ) => ! allowed.has( scope ) );
+	if ( unknown.length > 0 ) {
+		throw new Error(
+			`unknown scope(s): ${ unknown.join( ', ' ) } (allowed: mcp:read, mcp:write, mcp:publish)`
+		);
+	}
+	if ( options.access === 'read' && scopes.some( ( scope ) => scope !== 'mcp:read' ) ) {
+		throw new Error( '--access read only allows the mcp:read scope.' );
+	}
+
+	const secret = randomBytes( 32 ).toString( 'base64url' );
+	const token = `nvoos_mcp_${ id }_${ secret }`;
+	const hash = createHash( 'sha256' ).update( secret ).digest( 'hex' );
+	const envValue = `${ id }:${ hash }${ scopes.length > 0 ? ':' + scopes.join( '+' ) : '' }`;
+
+	if ( options.json ) {
+		console.log( JSON.stringify( { token, env: `NVOOS_MCP_TOKENS=${ envValue }` }, null, 2 ) );
+		return;
+	}
+
+	console.log( `Site MCP token for ${ options.site } (shown once — store it now):` );
+	console.log( '' );
+	console.log( `  ${ token }` );
+	console.log( '' );
+	console.log( 'Set this in the Velocity app environment (add another id to rotate):' );
+	console.log( '' );
+	console.log( `  NVOOS_MCP_TOKENS=${ envValue }` );
+	console.log( '' );
+	console.log( 'Only the sha256 hash above is stored; the secret is not written anywhere.' );
+}
+
 program
 	.command( 'analyze' )
 	.description( 'discover a WordPress site and draft a site.json (site_analyze)' )
@@ -5382,6 +5434,18 @@ program
 	.option( '--no-agents', 'skip the AGENTS.md/.context agent stubs' )
 	.action( async ( url, options ) => {
 		await runWizard( url, options );
+	} );
+
+program
+	.command( 'mcp-token' )
+	.description( 'mint a site-MCP operator token (prints it once; writes nothing)' )
+	.option( '--site <name>', 'site name printed in the output', 'this site' )
+	.option( '--id <id>', 'token id for rotation (default ops-<date>)' )
+	.option( '--scopes <list>', 'comma or + separated scopes (default: the site envelope)' )
+	.option( '--access <mode>', 'read | write — used only to validate --scopes', 'write' )
+	.option( '--json', 'machine-readable output' )
+	.action( ( options ) => {
+		runMcpToken( options );
 	} );
 
 program

@@ -43,6 +43,8 @@ import { placesRouteFiles } from './places-ui.ts';
 import { renderApiProxyTs, renderFormsProxyTs, renderHealthTs, renderManagedGenerated, renderMediaProxyTs, renderPreviewApiTs, renderPreviewPageTs, renderProxyHelperTs, renderRevalidateTs, renderServerShim, renderSyncDeployTree, renderVerifyDeployTree } from './managed-runtime.ts';
 import { MANAGE_BOOT_FILE, renderManageCredentialTs, renderManageGeneratedTs, renderManageLoginTs, renderManageLogoutTs, renderManageMeTs, renderManagePageTs, renderManageSessionTs, renderManageBootJs } from './manage-runtime.ts';
 import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
+import { normalizeSiteMcp, siteMcpEnvNotes } from './site-mcp-config.ts';
+import { renderSiteMcpBuildIntegration, renderSiteMcpBuildLib, renderSiteMcpBuildScript } from './site-mcp-runtime.ts';
 import { renderFrontController, renderGateRedirects, renderGateRuntime, renderGateStatic } from './gate-runtime.ts';
 import { offPublication, resolveGateConfig, writeGateManifest } from './gate-publish.ts';
 import { TURNSTILE_DIRECTIVES, TURNSTILE_ORIGIN, consentCategoryFor, cspDirectivesFor, isCookielessVendor } from './tracking.ts';
@@ -4569,7 +4571,24 @@ export const OG_DEV_DEPENDENCIES: Record<string, string> = {
  * exist only in 'ssr' mode; 'static' removes both lines. The template
  * carries the markers — matching is line-anchored like the FORGE:site span.
  */
-export function renderAstroConfig(source: string, render: RenderMode, managed = false, frontController = false): string {
+export function renderAstroConfig(source: string, render: RenderMode, managed = false, frontController = false, mcp = false): string {
+	if (mcp) {
+		const integrations = 'integrations: [mdx()],';
+		if (!source.includes(integrations)) {
+			throw new Error(
+				'astro.config.mjs is missing the mdx integrations line — the template is corrupt (deploy.mcp needs it to register the site-MCP build hook).'
+			);
+		}
+		source = source.replace(integrations, 'integrations: [mdx(), siteMcpBuildIntegration()],');
+		const anchor = 'export default defineConfig({';
+		if (!source.includes(anchor)) {
+			throw new Error('astro.config.mjs is missing defineConfig — the template is corrupt.');
+		}
+		source = source.replace(
+			anchor,
+			"import siteMcpBuildIntegration from './scripts/lib/mcp-build-integration.mjs';\n\n" + anchor
+		);
+	}
 	const lines = source.split(/\r?\n/);
 	const importLine = lines.findIndex((line) => line.trim() === '// FORGE:adapter-import');
 	const configLine = lines.findIndex((line) => line.trim() === '// FORGE:render-config');
@@ -5000,6 +5019,19 @@ async function scaffoldProject(
 	if ( profile.deploy?.manageBundle === true && ! ( managed && profile.deploy?.manage === true ) ) {
 		throw new Error(
 			'deploy.manageBundle requires BOTH deploy.runtime: "managed" and deploy.manage: true — the bundle is served by the /manage page (Proposal 165 §7b).'
+		);
+	}
+	// Proposal 182 — the site MCP is a managed-tier surface. Validate the
+	// envelope and credential providers BEFORE any write, so a half-scaffolded
+	// project can never ship a /mcp mount with no way in (or no way to write).
+	const siteMcpPublicOrigin = ( profile.deploy?.publicOrigin ?? profile.url ?? '' ).replace( /\/+$/, '' );
+	const siteMcp = normalizeSiteMcp( profile.deploy?.mcp, {
+		publicOrigin: siteMcpPublicOrigin,
+		manage: profile.deploy?.manage === true,
+	} );
+	if ( siteMcp.enabled && ! managed ) {
+		throw new Error(
+			'deploy.mcp requires deploy.runtime: "managed" — a static build has no server process to mount /mcp (Proposal 182).'
 		);
 	}
 	// Resolved inside the managed block below; hoisted because the manifest (§4)
@@ -5459,10 +5491,10 @@ async function scaffoldProject(
 	//     A profile with `gatePublish` gets the FRONT CONTROLLER (Proposal 165):
 	//     middleware mode leaves no listener of its own, so `server.js` can gate
 	//     before the router and still serve dist/client.
-	const frontController = managed && Boolean( profile.gatePublish );
+	const frontController = managed && ( Boolean( profile.gatePublish ) || siteMcp.enabled );
 	const astroConfigPath = path.join(targetDir, 'astro.config.mjs');
 	try {
-		await writeFile(astroConfigPath, renderAstroConfig(await readFile(astroConfigPath, 'utf8'), render, managed, frontController), 'utf8');
+		await writeFile(astroConfigPath, renderAstroConfig(await readFile(astroConfigPath, 'utf8'), render, managed, frontController, siteMcp.enabled), 'utf8');
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
 			throw error;
@@ -5525,6 +5557,57 @@ async function scaffoldProject(
 		await mkdir(path.join(targetDir, 'src', 'lib'), { recursive: true });
 		await writeFile(path.join(targetDir, 'src', 'lib', 'managed.generated.ts'), renderManagedGenerated(true), 'utf8');
 		await writeFile(path.join(targetDir, 'src', 'lib', 'managed-proxy.ts'), renderProxyHelperTs(), 'utf8');
+
+		// Proposal 182 — the site MCP is opt-in and MANAGED only. The runtime is
+		// copied from templates/site-mcp (never part of the public template), the
+		// esbuild hook is emitted into scripts/, and the runtime dependencies are
+		// declared only for this project.
+		if ( siteMcp.enabled ) {
+			await cp( path.join( FORGE_ROOT, 'templates', 'site-mcp' ), path.join( targetDir, 'mcp' ), { recursive: true } );
+			await mkdir( path.join( targetDir, 'scripts', 'lib' ), { recursive: true } );
+			await writeFile( path.join( targetDir, 'scripts', 'build-mcp.mjs' ), renderSiteMcpBuildScript(), 'utf8' );
+			await writeFile( path.join( targetDir, 'scripts', 'lib', 'site-mcp-build.mjs' ), renderSiteMcpBuildLib(), 'utf8' );
+			await writeFile(
+				path.join( targetDir, 'scripts', 'lib', 'mcp-build-integration.mjs' ),
+				renderSiteMcpBuildIntegration(),
+				'utf8'
+			);
+			const notes = [
+				'# Site MCP (Proposal 182)',
+				'',
+				`Capability envelope: ${ siteMcp.access }. Reads: ${ siteMcp.reads }.`,
+				'',
+				'Set these in the Velocity app environment before the first deploy:',
+				'',
+				...siteMcpEnvNotes( siteMcp, siteMcpPublicOrigin ).map( ( line ) => `- \`${ line }\`` ),
+				'',
+				`Mint an operator token with \`forge mcp-token --site ${ ( profile as { name?: string } ).name ?? '<name>' }\`.`,
+				'',
+				'OAuth: leave direct OAuth off when the NV oOS MCP Gateway fronts this site (the gateway owns OAuth and calls this mount with its own site token).',
+				'',
+			];
+			await writeFile( path.join( targetDir, 'MCP.md' ), notes.join( '\n' ), 'utf8' );
+			await mutatePackageJson( targetDir, ( pkg ) => {
+				const scripts = ( pkg.scripts ?? {} ) as Record<string, unknown>;
+				scripts['build:mcp'] = 'node scripts/build-mcp.mjs';
+				pkg.scripts = scripts;
+
+				const deps = ( pkg.dependencies ?? {} ) as Record<string, string>;
+				deps['@modelcontextprotocol/server'] = '^2.0.0';
+				deps['@modelcontextprotocol/node'] = '^2.0.0';
+				deps.zod = '^4.0.0';
+				// jose is imported statically by mcp/auth/oauth.ts; it must exist even when
+				// direct OAuth is off (the module is present, the provider is disabled).
+				deps.jose = '^6.2.19';
+				pkg.dependencies = deps;
+
+				const devDeps = ( pkg.devDependencies ?? {} ) as Record<string, string>;
+				if ( ! devDeps.esbuild ) {
+					devDeps.esbuild = '^0.28.2';
+				}
+				pkg.devDependencies = devDeps;
+			} );
+		}
 
 		await mkdir(path.join(targetDir, 'src', 'pages', 'api', 'forms'), { recursive: true });
 		await writeFile(
