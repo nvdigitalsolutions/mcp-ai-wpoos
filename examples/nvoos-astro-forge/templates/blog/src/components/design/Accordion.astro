@@ -93,7 +93,7 @@ const accordionVars = [
 		<div class:list={[ 'ds-accordion-band', photo && 'ds-accordion-band--split' ]}>
 			{photo?.src && (
 				<div class="ds-accordion-media">
-					<SmartImage src={photo.src} alt={photo.alt ?? title ?? ''} sizes="(min-width: 1025px) 50vw, 100vw" />
+					<SmartImage src={photo.src} alt={photo.alt ?? title ?? ''} sizes="(min-width: 1025px) 50vw, 100vw" layout="constrained" />
 				</div>
 			)}
 			<div class="ds-accordion" style={accordionVars || undefined}>

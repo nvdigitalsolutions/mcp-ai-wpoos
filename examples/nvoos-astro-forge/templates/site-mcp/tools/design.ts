@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * @fileoverview Read-only design and contrast tools.
+ * @fileoverview Read-only design and contrast tools for the site MCP,
+ * including the token and contrast readbacks.
  */
 // ---------------------------------------------------------------------------
 // design.ts — read-only design tools (Proposal 182 P3).

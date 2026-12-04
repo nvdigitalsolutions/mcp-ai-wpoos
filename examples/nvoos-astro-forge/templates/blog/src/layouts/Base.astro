@@ -12,6 +12,7 @@ import '../styles/global.css';
  * shim, exactly as the vendor stylesheet did on the source. */
 import '../styles/elements.generated.css';
 import manifest from '../../nvoos.json';
+import { Font } from 'astro:assets';
 import { useCopy } from '../copy/index.ts';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import Tracking from '../components/Tracking.astro';
@@ -25,6 +26,8 @@ import { footerLineSegments } from '../forge/footer-line.ts';
 import { behaviors } from '../lib/behaviors.generated.ts';
 import { hasInfiniteMotion } from '../lib/animations.generated.ts';
 import { webFonts } from '../lib/design.generated.ts';
+import { resolvedDesign } from '../lib/design.generated.ts';
+import { fontCssVariable, providerFonts } from '../lib/font-providers.ts';
 import { canonicalFontFamily } from '../lib/fonts.ts';
 import { mediaUrl, repairMediaUrl } from '../lib/media.ts';
 import { composeDocumentTitle } from '../lib/seo.ts';
@@ -179,6 +182,21 @@ const webfontRequests = webFonts
 		weights: font.weights,
 	} ) )
 	.filter( ( font ) => font.family.length > 0 );
+// Proposal 186 W9 — a family the Astro Fonts API owns is self-hosted and
+// preloaded, and is removed from the Google link; every other family keeps
+// the link. The design roles map the provider CSS variable onto the
+// template's --forge-font / --forge-font-display tokens.
+const providerFamilies = providerFonts( webfontRequests.map( ( font ) => font.family ) );
+const providerSet = new Set( providerFamilies );
+const fontLinkRequests = webfontRequests.filter( ( font ) => ! providerSet.has( font.family ) );
+const bodyFamily = canonicalFontFamily( resolvedDesign.typography?.body ?? '' );
+const displayFamily = canonicalFontFamily( resolvedDesign.typography?.display ?? '' ) || bodyFamily;
+const fontOverride = [
+	providerSet.has( bodyFamily ) ? `html:root{--forge-font: var(${ fontCssVariable( bodyFamily ) });}` : '',
+	providerSet.has( displayFamily ) ? `html:root{--forge-font-display: var(${ fontCssVariable( displayFamily ) });}` : '',
+]
+	.filter( Boolean )
+	.join( '' );
 // The baked policy rides to the client as inert JSON (Proposal 105 §4) —
 // the boot script and the theme toggle both read this node.
 const policyJson = JSON.stringify(generatedPolicy).replace(/</g, '\\u003c');
@@ -425,12 +443,20 @@ const forcedScheme =
 		{/* The brand-icon sheet (FontAwesome) — draws the footer socials' source
 		 * glyph classes for networks the rebuild has no inline path for. */}
 		{chrome?.socialIconCss && <link rel="stylesheet" href={repairMediaUrl(chrome.socialIconCss)} media="all" />}
-		{/* The source webfonts (125 §2) — the harvested family loads from
-			Google Fonts so the rebuild keeps the source's type rhythm
-			(jayainc: Rubik); system-stack profiles emit no link. */}
-		{webfontRequests.length > 0 && <link rel="preconnect" href="https://fonts.googleapis.com" />}
-		{webfontRequests.length > 0 && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
-		{webfontRequests.map((font) => (
+		{/* The source webfonts (125 §2, 186 W9) — an allowlisted family is
+			self-hosted and preloaded through the Astro Fonts API; every other
+			harvested family loads from Google Fonts. System-stack profiles emit
+			neither. */}
+		{providerFamilies.map((family) => (
+			/* `astro:assets` narrows CssVariable to the configured families; a
+			   project with no provider family configures none, so the virtual
+			   type is `never`. This branch only renders when one EXISTS. */
+			<Font cssVariable={fontCssVariable(family) as never} preload />
+		))}
+		{fontOverride && <style set:html={fontOverride} />}
+		{fontLinkRequests.length > 0 && <link rel="preconnect" href="https://fonts.googleapis.com" />}
+		{fontLinkRequests.length > 0 && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
+		{fontLinkRequests.map((font) => (
 			<link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${font.family.replace(/ /g, '+')}:wght@${font.weights.join(';')}&display=swap`} />
 		))}
 		{/* Proposal 131 — the full social head. Values come from the source's

@@ -65,6 +65,32 @@ describe('scaffold — content visibility (Proposal 186 W3)', () => {
 		});
 	});
 
+	it('warns when the opt-in meets scroll motion', async () => {
+		const target = await tempDir();
+		const result = await scaffold({
+			profile: {
+				...PROFILE,
+				perf: { contentVisibility: true },
+				animations: { facts: [{ kind: 'parallax' }] },
+			} as unknown as SiteProfile,
+			targetDir: target,
+			template: 'blog',
+		});
+
+		expect(result.warnings.join(' ')).toContain('perf.contentVisibility');
+	});
+
+	it('does not warn without declared motion', async () => {
+		const target = await tempDir();
+		const result = await scaffold({
+			profile: { ...PROFILE, perf: { contentVisibility: true } },
+			targetDir: target,
+			template: 'blog',
+		});
+
+		expect(result.warnings.join(' ')).not.toContain('perf.contentVisibility');
+	});
+
 	it('refuses a non-boolean before any write', async () => {
 		const target = await tempDir();
 		const profile = {

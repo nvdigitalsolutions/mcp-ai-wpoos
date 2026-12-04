@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
  * @fileoverview The fail-closed /mcp request pipeline for a forged managed
- * site.
+ * site: rate limit, Host, Origin, credentials, then the MCP SDK.
  */
 // ---------------------------------------------------------------------------
 // bff.ts — the Streamable HTTP mount for a forged managed site (Proposal 182).

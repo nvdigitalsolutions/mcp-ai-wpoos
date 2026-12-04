@@ -1,6 +1,7 @@
 # Proposal 186 — Astro components phase 2 implementation plan
 
-Status: **in progress** · Date: 2026-12-04 · Owner: forge / storefront tracks
+Status: **phases 1-3 shipped** · Date: 2026-12-04 · Owner: forge / storefront
+tracks
 Builds on: 181 (component research), 163 (ECA front-end), 182 (site MCP), 139/140
 (media policy)
 
@@ -242,3 +243,39 @@ Per workstream:
 - Root: `bin/vet-composer-package.mjs`, policy docs.
 - Pro: chart-block builder + wiring + PHPUnit.
 - Proposal 186 (this file) and the 181 §6 status update.
+
+## 7. Phase 3 (post-merge follow-up)
+
+**W9 - Forge Fonts API.** The generated `design.generated.ts` exports
+`fontProviderFamilies` (the allowlisted subset the scaffold computed from the
+harvested `webFonts`). The template config maps those to
+`fontProviders.google()`; `Base.astro` renders `<Font>` for them and keeps the
+Google `<link>` for every other family. `perf.fonts: 'provider'` opts a project
+in (the default `link` keeps every build hermetic, since the provider fetches
+font files at build time). The allowlist file is byte-identical in velocity and
+the forge template, pinned by the parity gate.
+
+**W10 - SmartImage opt-ins.** Gallery, Team, Steps, TextBlock and Accordion now
+pass `layout="constrained"`; the hero already carried the LCP hint through
+`eager`. The default path is unchanged, and the full forge suite (including the
+band geometry and e2e gates) passes unchanged.
+
+**W11 - content-visibility safety.** The scaffold warns when
+`perf.contentVisibility` is enabled on a profile that declares scroll motion.
+Enabling it remains a per-site operator decision.
+
+**Still blocked.**
+
+- **ECA availability/booking wiring** - the Pro bridge route (`nvoos-eca/v1`)
+  does not exist yet; the site MCP's `eca_availability` keeps returning
+  `not_configured` until it does.
+- **Commerce invoices** - the storefront has no order payload type yet; the
+  order-scoped report model lands with the ecommerce track.
+
+## 8. Phase 3 gate results
+
+- Forge: `npm test` 180 files / 2,763 tests; `npm run typecheck` clean.
+- Velocity: `npm test` 62 files / 606 tests (no velocity source change).
+- Root: parity clean (including the font-allowlist byte check); licence and
+  documentation contracts intact. The purpose headers on the files merged in
+  #8683/#8685 are completed here so the documentation budget passes.

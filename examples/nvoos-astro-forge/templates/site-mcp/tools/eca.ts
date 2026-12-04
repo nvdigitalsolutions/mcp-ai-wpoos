@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * @fileoverview Read-only ECA catalogue and availability tools.
+ * @fileoverview Read-only ECA catalogue and availability tools for the
+ * site MCP, including the not-configured availability state.
  */
 // ---------------------------------------------------------------------------
 // eca.ts — read-only ECA catalogue tools (Proposal 182 P0/P2).

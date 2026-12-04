@@ -26,7 +26,7 @@ const { title, media } = section.slots;
 		<SectionTitle title={title} theme={theme} />
 		<div class="ds-gallery">
 			{media.map((image) => (
-				<SmartImage src={image.src} alt={image.alt ?? ''} sizes="(min-width: 768px) 33vw, 100vw" />
+				<SmartImage src={image.src} alt={image.alt ?? ''} sizes="(min-width: 768px) 33vw, 100vw" layout="constrained" />
 			))}
 		</div>
 		<SectionLinks section={section} />
