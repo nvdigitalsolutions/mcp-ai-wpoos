@@ -701,29 +701,29 @@ function renderDial(spec: ChartSpec): string {
 /** Render a normalized spec to a self-contained inline SVG string. */
 export function renderChartSvg(spec: ChartSpec): string {
 	switch (spec.type) {
-		case 'pie':
-		case 'donut':
-			return renderPie(spec);
-		case 'sparkline':
-			return renderSparkline(spec);
-		case 'lollipop':
-			return renderLollipop(spec);
-		case 'waterfall':
-			return renderWaterfall(spec);
-		case 'slope':
-			return renderSlope(spec);
-		case 'dumbbell':
-			return renderDumbbell(spec);
-		case 'bullet':
-			return renderBullet(spec);
-		case 'heatmap':
-			return renderHeatmap(spec);
-		case 'waffle':
-			return renderWaffle(spec);
-		case 'dial':
-			return renderDial(spec);
-		default:
-			// bar, column, line, area, histogram and diverging share the axes renderer.
-			return renderAxes(spec);
+	case 'pie':
+	case 'donut':
+		return renderPie(spec);
+	case 'sparkline':
+		return renderSparkline(spec);
+	case 'lollipop':
+		return renderLollipop(spec);
+	case 'waterfall':
+		return renderWaterfall(spec);
+	case 'slope':
+		return renderSlope(spec);
+	case 'dumbbell':
+		return renderDumbbell(spec);
+	case 'bullet':
+		return renderBullet(spec);
+	case 'heatmap':
+		return renderHeatmap(spec);
+	case 'waffle':
+		return renderWaffle(spec);
+	case 'dial':
+		return renderDial(spec);
+	default:
+		// bar, column, line, area, histogram and diverging share the axes renderer.
+		return renderAxes(spec);
 	}
 }
