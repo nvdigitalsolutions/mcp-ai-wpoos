@@ -335,5 +335,6 @@ if (rootElement) {
     .getState()
     .setSidebarOpen(window.location.hash.startsWith('#/chat'));
 
+  void import('./metrics').then((m) => m.installWebVitals());
   createRoot(rootElement).render(<Console />);
 }

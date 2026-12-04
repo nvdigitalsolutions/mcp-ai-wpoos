@@ -45,9 +45,10 @@ connection screen.
 | `ChatDock.tsx` | The one chat surface — spa-v2 `ChatSidebar` + `ChatPage`; `docked` / `fullpage` / hidden via CSS only (never unmounted) |
 | `session-utils.ts` | Pure session-title helper (dock header), unit-tested |
 
-Routes: `/` dashboard · `/chat` full-page chat · `/assistants` · `/tools` ·
-`/workflows` · `/analytics` · `/knowledge-graph` · `/docs` · `/media` ·
-`/documents` · `/settings` (catch-all → `/`). The dock preference persists in
+Routes are declared once in `src/console/nav-features.tsx` (43 entries) and
+mounted in `ConsoleShell.tsx` (44 routes, including `/toolkits/:slug`). A unit
+test fails if the two disagree; the catch-all renders a "Page not found" view
+instead of silently redirecting. The dock preference persists in
 `localStorage` (`nvoos-complete-console.dock-open`); the nav collapse in
 `nvoos-complete-console.nav-collapsed`.
 
@@ -69,6 +70,38 @@ The T0 smoke builds a Laravel-profile bundle into `.e2e-dist/` and serves it
 through `scripts/serve.mjs`, so the committed `dist/` is never rewritten. It
 needs the Laravel stack up and its origin in `SANCTUM_STATEFUL_DOMAINS` — the
 prerequisites are in [`e2e/README.md`](e2e/README.md).
+
+### Quality gates
+
+| Command | Enforces |
+|---|---|
+| `npm run typecheck` | the full spa-v2 import graph resolves |
+| `npm test` | unit tests, including nav↔route parity and the endpoint gate |
+| `npm run build` | `tsc`, Vite, then `node scripts/check-budgets.mjs` (entry ≤ 150 KB gzip) |
+| `npm run check:dist` | committed `dist/` is newer than `src/` and spa-v2 (two-bundle rule) |
+| `npm run lint:a11y` | jsx-a11y, zero warnings |
+
+Budgets are overridable per environment (`NVOOS_BUDGET_ENTRY_KB`,
+`NVOOS_BUDGET_CHUNK_KB`, `NVOOS_BUDGET_TOTAL_KB`) — raise one only with a
+recorded reason in the PR.
+
+### Security headers and CSRF guard (opt-in)
+
+`scripts/serve.mjs` adds `nosniff` + HSTS to static responses. Two further
+controls are opt-in so a deployment can ramp them safely:
+
+| Env | Values | Effect |
+|---|---|---|
+| `NVOOS_CSP_MODE` | `off` (default) · `report` · `enforce` | Applies `NVOOS_CSP` (or the built-in policy) to **static** responses only; proxied WordPress responses are untouched |
+| `NVOOS_CSRF_GUARD` | `off` (default) · `log` · `enforce` | Rejects cross-site non-safe methods and `Origin` mismatches on the same-origin BFF |
+
+Roll out `log` first, watch the warnings, then `enforce`.
+
+### Core Web Vitals beacon (opt-in)
+
+Set `VITE_CWV_BEACON=1` at build time and `window.__NVOOS_CWV_ENDPOINT__` at
+runtime; the shell then reports LCP, CLS and an INP approximation once per page
+hide. The payload carries no user id, no query string and no referrer.
 
 ### Backend profile is a runtime setting
 
