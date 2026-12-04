@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Demo workspace seeder.
+ * @fileoverview Demo workspace seeder.
  *
  * Runs only when NVOOS_HELPDESK_DEMO is enabled and the store is empty.
  * The data is intentionally realistic (mixed statuses, one breached SLA,

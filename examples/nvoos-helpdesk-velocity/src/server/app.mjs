@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * HTTP shell: routing, security headers, CSRF/origin enforcement, static
+ * @fileoverview HTTP shell: routing, security headers, CSRF/origin enforcement, static
  * serving with ETag revalidation, and stable JSON error envelopes.
  *
  * Same-origin only. There is deliberately no CORS surface: the app is

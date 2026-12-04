@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Sign-in and first-run setup. The same screen handles both so a fresh
+ * @fileoverview Sign-in and first-run setup. The same screen handles both so a fresh
  * workspace has a single obvious entry point.
  */
 

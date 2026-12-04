@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Business-hours SLA engine.
+ * @fileoverview Business-hours SLA engine.
  *
  * Design notes (documented further in docs/sla-model.md):
  * - A policy owns a business calendar: IANA timezone, working weekdays,

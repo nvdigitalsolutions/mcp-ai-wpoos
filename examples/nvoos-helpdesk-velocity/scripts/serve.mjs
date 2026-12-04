@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * Velocity entry: boot the helpdesk.
+ * @fileoverview Velocity entry: boot the helpdesk.
  *
  * Velocity injects PORT and runs Node apps behind NGINX + PM2. Keep PM2 at a
  * single instance: the JSON store is single-process by design.

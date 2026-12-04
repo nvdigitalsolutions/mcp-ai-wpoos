@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Core API routes: bootstrap/auth, meta, tickets, messages, uploads, and the
+ * @fileoverview Core API routes: bootstrap/auth, meta, tickets, messages, uploads, and the
  * public knowledge-base read surface.
  *
  * Success responses are `{ data }`. Failures throw ApiError and are rendered

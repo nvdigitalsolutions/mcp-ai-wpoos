@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Shared client session state and navigation helpers.
+ * @fileoverview Shared client session state and navigation helpers.
  * Kept separate from app.js so views can import it without cycles.
  */
 

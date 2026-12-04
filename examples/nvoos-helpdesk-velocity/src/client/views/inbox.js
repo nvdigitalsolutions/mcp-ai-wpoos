@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Agent inbox: saved views, filters, ticket list, bulk actions and the
+ * @fileoverview Agent inbox: saved views, filters, ticket list, bulk actions and the
  * new-ticket dialog. Customers are redirected to the portal by the router.
  */
 

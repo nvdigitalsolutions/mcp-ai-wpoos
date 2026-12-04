@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Domain layer: validation, ticket lifecycle, assignment, serialization,
+ * @fileoverview Domain layer: validation, ticket lifecycle, assignment, serialization,
  * knowledge-base access, and the audit/event trail.
  *
  * Routes stay thin; every invariant that matters (status pauses, first

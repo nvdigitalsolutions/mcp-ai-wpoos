@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Ticket detail: conversation, internal notes, SLA clocks, properties,
+ * @fileoverview Ticket detail: conversation, internal notes, SLA clocks, properties,
  * satisfaction and the composer.
  */
 

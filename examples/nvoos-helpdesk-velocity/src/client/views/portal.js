@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Customer portal: self-service search, request submission, own ticket list
+ * @fileoverview Customer portal: self-service search, request submission, own ticket list
  * and knowledge-base browsing.
  */
 

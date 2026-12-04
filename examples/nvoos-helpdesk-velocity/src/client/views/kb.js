@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * Knowledge base: browse, search, read, vote and (for staff) author articles.
+ * @fileoverview Knowledge base: browse, search, read, vote and (for staff) author articles.
+ * Article bodies render through the safe Markdown subset in lib/markdown.js.
  */
 
 import { api } from '../lib/api.js';

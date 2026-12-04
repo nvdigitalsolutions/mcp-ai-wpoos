@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * JSON-file persistence with atomic writes and write coalescing.
+ * @fileoverview JSON-file persistence with atomic writes and write coalescing.
  *
  * Scale posture: this is intentionally a single-process, in-memory store for
  * a reference-quality self-hosted helpdesk (thousands of tickets). The API is

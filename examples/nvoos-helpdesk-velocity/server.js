@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * Cloudways Velocity default entry point.
+ * @fileoverview Cloudways Velocity default entry point.
  *
  * Velocity executes `server.js` at the app root when no entry file is
  * configured. All logic lives in scripts/serve.mjs; this shim makes the app

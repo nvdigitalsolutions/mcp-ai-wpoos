@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * Zero-dependency syntax gate: `node --check` every JS module in the app.
+ * @fileoverview Zero-dependency syntax gate: `node --check` every JS module in the app.
+ * Fails with a non-zero exit when any module has a syntax error.
  */
 
 import { readdir, stat } from 'node:fs/promises';

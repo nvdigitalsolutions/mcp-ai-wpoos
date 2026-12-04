@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview SLA engine tests: business calendars, DST edges, holidays and pauses.
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Workspace administration: SLA policy, assignment rules, people/teams,
+ * @fileoverview Workspace administration: SLA policy, assignment rules, people/teams,
  * saved replies, saved views, audit/outbox and data export.
  */
 

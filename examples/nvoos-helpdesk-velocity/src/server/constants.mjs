@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Canonical enums. These match the NV oOS Pro support-ticket CPT where it
+ * @fileoverview Canonical enums. These match the NV oOS Pro support-ticket CPT where it
  * makes sense (7-stage lifecycle, P1–P4 priorities) so a future WordPress
  * bridge can map fields one-to-one.
  */
