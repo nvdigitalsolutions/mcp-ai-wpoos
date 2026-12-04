@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * @fileoverview The scope vocabulary and the tool-to-scope map.
+ * @fileoverview The scope vocabulary and the tool-to-scope map, with the
+ * hierarchy that lets a write scope imply its read scope.
  */
 // ---------------------------------------------------------------------------
 // scopes.ts — the scope vocabulary and the tool → required-scope map.

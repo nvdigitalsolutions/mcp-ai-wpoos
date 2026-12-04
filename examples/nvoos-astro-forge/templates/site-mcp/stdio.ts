@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * @fileoverview The stdio entry point for local MCP tooling.
+ * @fileoverview The stdio entry point for local MCP tooling, sharing the
+ * same registry as the streamable HTTP mount.
  */
 // ---------------------------------------------------------------------------
 // stdio.ts — nvoos-astro-mcp local entry (Proposal 095 §3.3): the coding-

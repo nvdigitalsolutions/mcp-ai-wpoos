@@ -2,10 +2,13 @@
 /**
  * @fileoverview The Astro config for a forged site: canonical host, MDX, and the injected adapter.
  */
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import mdx from '@astrojs/mdx';
 // FORGE:adapter-import
 import manifest from './nvoos.json';
+import { canonicalFontFamily } from './src/lib/fonts.ts';
+import { fontCssVariable } from './src/lib/font-providers.ts';
+import { fontProviderFamilies, webFonts } from './src/lib/design.generated.ts';
 
 // The canonical host for SEO surfaces (sitemap, robots, canonical links).
 // Set ASTRO_SITE at build/deploy time to the production hostname.
@@ -67,10 +70,28 @@ const imageDomains = [...new Set([...(wpHost ? [wpHost] : []), ...extraImageHost
 // gates duplicate content ids in a collection with the same setting.
 const prerenderConflictBehavior = manifest.build?.strictRoutes ? 'error' : 'warn';
 
+// Proposal 186 W9 — self-hosted, preloaded fonts for the families the scaffold
+// verified are on the Google provider. `fontProviderFamilies` is empty when the
+// profile asks for the <link> path or no harvested family is on the allowlist,
+// so every other family keeps the Google Fonts <link> in Base.astro.
+const providerWeights = new Map(
+	webFonts.map((font) => [canonicalFontFamily(font.family), font.weights])
+);
+const googleFonts = fontProviderFamilies.map((name) => ({
+	provider: fontProviders.google(),
+	name,
+	cssVariable: fontCssVariable(name),
+	weights: providerWeights.get(name)?.length ? providerWeights.get(name) : [400],
+	styles: ['normal', 'italic'],
+	subsets: ['latin'],
+	fallbacks: ['sans-serif'],
+}));
+
 export default defineConfig({
 	site,
 	security: { allowedDomains },
 	prerenderConflictBehavior,
+	fonts: googleFonts,
 	// Hybrid local content (Proposal 106 P2): the src/content/*.mdx glob
 	// collections need the MDX integration.
 	integrations: [mdx()],

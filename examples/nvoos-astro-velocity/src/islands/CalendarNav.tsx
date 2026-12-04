@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Progressive-enhancement island for the month grid: roving
+ * tabindex and arrow-key focus movement over the server-rendered table.
+ */
 // ---------------------------------------------------------------------------
 // CalendarNav island — progressive enhancement for the month grid
 // (Proposal 186 W8, the Proposal 163 Phase 4 arrow-key contract).

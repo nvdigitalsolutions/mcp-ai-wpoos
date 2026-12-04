@@ -110,6 +110,9 @@ const PROFILE: SiteProfile = {
 	frontPage: 'about',
 	// tokens_apply: the 098 design language lands over the --forge-* defaults.
 	tokens: { accent: '#0b5f4e' },
+	// Keep the e2e hermetic: the fixture exercises the <link> path, not a
+	// build-time font download (Proposal 186 W9).
+	perf: { fonts: 'link' },
 	// The design block (125): the fixture's About page carries a split-hero
 	// section whose facts ride design.sections — the rebuilt home must
 	// render the copy/divider/collage layout, and the harvested webfont

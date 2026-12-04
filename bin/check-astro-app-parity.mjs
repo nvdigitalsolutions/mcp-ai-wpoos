@@ -612,7 +612,19 @@ console.log( 'MCP surface (opt-in, managed only)' );
 
 // ---------------------------------------------------------------------------
 
-console.log('');
+// The font-provider allowlist is shared by both apps (Proposal 186 W9). A
+// family on the list may be self-hosted through the Astro Fonts API; an
+// unknown family must keep the <link> path, so the two copies must not drift.
+console.log( 'Font provider allowlist (byte identity)' );
+{
+	const velocityFonts = readFileSync( new URL( '../examples/nvoos-astro-velocity/src/lib/font-providers.ts', import.meta.url ) );
+	const forgeFonts = readFileSync( new URL( '../examples/nvoos-astro-forge/templates/blog/src/lib/font-providers.ts', import.meta.url ) );
+	check( velocityFonts.equals( forgeFonts ), 'font-providers.ts is byte-identical in both apps', 'edit one, copy it to the other' );
+}
+
+// ---------------------------------------------------------------------------
+
+console.log( '' );
 if (failures.length > 0) {
 	console.error(`astro app parity: ${failures.length} drift(s) — ${failures.join('; ')}`);
 	process.exit(1);

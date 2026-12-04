@@ -34,7 +34,7 @@ const headingId = section.id ? `ds-steps-${ section.id }` : undefined;
 				<li class="ds-step">
 					{step.media && (
 						<div class="ds-step__media">
-							<SmartImage src={step.media} alt={step.title} sizes="(min-width: 1025px) 33vw, 100vw" />
+							<SmartImage src={step.media} alt={step.title} sizes="(min-width: 1025px) 33vw, 100vw" layout="constrained" />
 						</div>
 					)}
 					<h3 class="ds-step__title">{step.title}</h3>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
  * @fileoverview Draft-first editorial tools with the manager-session write
- * boundary.
+ * boundary: create, update, delete, and publish gating.
  */
 // ---------------------------------------------------------------------------
 // content.ts — draft-first editorial tools over the nvoos-commerce content

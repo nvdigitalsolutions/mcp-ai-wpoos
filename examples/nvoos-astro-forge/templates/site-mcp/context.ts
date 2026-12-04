@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * @fileoverview Per-request ambient context for the site MCP tool handlers.
+ * @fileoverview Per-request ambient context for the site MCP tool handlers,
+ * carried through the async call chain without globals.
  */
 // ---------------------------------------------------------------------------
 // context.ts — per-request ambient context for the site MCP tool handlers.

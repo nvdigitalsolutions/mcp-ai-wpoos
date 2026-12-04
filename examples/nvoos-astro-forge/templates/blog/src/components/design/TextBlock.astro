@@ -57,7 +57,7 @@ const dividerStyle = theme?.titleDivider
 	{theme?.titleDivider && <span class="ds-title-divider" aria-hidden="true" style={dividerStyle} />}
 	{bandParagraphs(body, theme).map((paragraph) => <p class="ds-text">{paragraph}</p>)}
 	{media?.map((image) => (
-		<SmartImage class="ds-media" src={image.src} alt={typeof image.alt === 'string' ? image.alt : ''} />
+		<SmartImage class="ds-media" src={image.src} alt={typeof image.alt === 'string' ? image.alt : ''} layout="constrained" />
 	))}
 	{links && links.length > 0 && (
 		<div class="ds-links">

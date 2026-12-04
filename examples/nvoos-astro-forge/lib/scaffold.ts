@@ -44,6 +44,8 @@ import { renderApiProxyTs, renderFormsProxyTs, renderHealthTs, renderManagedGene
 import { MANAGE_BOOT_FILE, renderManageCredentialTs, renderManageGeneratedTs, renderManageLoginTs, renderManageLogoutTs, renderManageMeTs, renderManagePageTs, renderManageSessionTs, renderManageBootJs } from './manage-runtime.ts';
 import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
 import { normalizeSiteMcp, siteMcpEnvNotes } from './site-mcp-config.ts';
+import { canonicalFontFamily } from '../templates/blog/src/lib/fonts.ts';
+import { providerFonts } from '../templates/blog/src/lib/font-providers.ts';
 import { renderSiteMcpBuildIntegration, renderSiteMcpBuildLib, renderSiteMcpBuildScript } from './site-mcp-runtime.ts';
 import { renderFrontController, renderGateRedirects, renderGateRuntime, renderGateStatic } from './gate-runtime.ts';
 import { offPublication, resolveGateConfig, writeGateManifest } from './gate-publish.ts';
@@ -1466,12 +1468,21 @@ export function renderDesignGenerated( profile: SiteProfile, tokens: Record<stri
 		}
 	}
 	const bodyWeight = parseInt( design?.typography.bodyWeight ?? '', 10 );
+	const familyList: string[] = [];
 	for ( const entry of familyWeights.values() ) {
 		const weights = entry.ladder ? new Set< number >( [ 300, 400, 500, 600, 700, ...entry.weights ] ) : new Set< number >( entry.weights );
 		const sorted = [ ...weights ].sort( ( a, b ) => a - b );
+		familyList.push( canonicalFontFamily( entry.family ) );
 		body.push( `\t{ family: ${ tsString( entry.family ) }, weights: [ ${ sorted.join( ', ' ) } ] },` );
 	}
 	body.push( '];' );
+	body.push( '' );
+	// Proposal 186 W9 — the subset the Astro Fonts API resolves at build time.
+	// Every other family keeps the Google Fonts <link> in Base.astro.
+	const providerFamilies = profile.perf?.fonts === 'provider' ? providerFonts( familyList ) : [];
+	body.push( '// Families whose files the Astro Fonts API resolves at build time; every' );
+	body.push( '// other family keeps the Google Fonts <link> in Base.astro.' );
+	body.push( `export const fontProviderFamilies: string[] = ${ JSON.stringify( providerFamilies ) };` );
 	body.push( '' );
 	return [ ...header, ...body ].join( '\n' );
 }
@@ -5044,6 +5055,9 @@ async function scaffoldProject(
 	if ( profile.perf?.contentVisibility !== undefined && typeof profile.perf.contentVisibility !== 'boolean' ) {
 		throw new Error( 'perf.contentVisibility must be a boolean (Proposal 186 W3).' );
 	}
+	if ( profile.perf?.fonts !== undefined && 'provider' !== profile.perf.fonts && 'link' !== profile.perf.fonts ) {
+		throw new Error( "perf.fonts must be 'provider' or 'link' (Proposal 186 W9)." );
+	}
 	// Resolved inside the managed block below; hoisted because the manifest (§4)
 	// records its fingerprints after every generated write has landed.
 	let manageBundle: ManageBundle | undefined;
@@ -5282,6 +5296,17 @@ async function scaffoldProject(
 		// No design module in the template — nothing to write.
 	}
 	const warnings = tokenWarnings( mergedTokens, profile.design, profile.colors );
+	// Proposal 186 W11 — content-visibility creates containment that can clip
+	// scroll-driven animations, so a site that declares motion gets a warning
+	// (not an error: the operator may have verified the bands).
+	if ( profile.perf?.contentVisibility === true ) {
+		const motionFacts = profile.animations?.facts?.length ?? 0;
+		if ( motionFacts > 0 || profile.design?.behavior ) {
+			warnings.push(
+				'perf.contentVisibility is on while the profile declares scroll motion — content-visibility containment can clip view-timeline animations; verify the motion bands (Proposal 186 W11).'
+			);
+		}
+	}
 	// ECA scaffold advisories (Proposal 163 §P1) — a missing term list withholds
 	// every .ics feed and a missing hand-off renders the register CTA as copy.
 	// Both behaviours are correct but surprising, so the operator is told now.

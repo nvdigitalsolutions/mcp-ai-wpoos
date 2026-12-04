@@ -757,7 +757,14 @@ export interface SiteProfile {
 		 * paint. Off by default: the property interacts with the scroll-driven
 		 * animation timeline, so a site with parallax must opt in deliberately.
 		 */
-	contentVisibility?: boolean;
+		contentVisibility?: boolean;
+		/**
+		 * Webfont delivery (Proposal 186 W9). `link` (default) keeps the
+		 * Google Fonts <link> for every family; `provider` self-hosts the
+		 * allowlisted families through the Astro Fonts API (a build-time
+		 * provider fetch, so opt in deliberately).
+		 */
+		fonts?: 'provider' | 'link';
 	};
 	/**
 	 * How the site navigates — an OPERATOR SETTING, not an inference.

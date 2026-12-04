@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * @fileoverview The per-IP rate limiter for the /mcp mount.
+ * @fileoverview The per-IP rate limiter for the /mcp mount: a fixed window
+ * with no external store, shared by the streamable HTTP handler.
  */
 // ---------------------------------------------------------------------------
 // ratelimit.ts — dependency-free in-memory rate limiter for the /mcp mount
