@@ -16,7 +16,7 @@
 <div class="nvoos-bridge-missing" role="status">
 	<p>NV oOS is not built yet.</p>
 	<p>Run <code>npm install &amp;&amp; npm run build</code> in
-	<code>frontend/</code>, then <code>bench build --app nvoos_bridge</p></code>.</p</p></code>>
+	<code>frontend/</code>, then <code>bench build --app nvoos_bridge</code>.</p>
 </div>
 {% endif %}
 {% endblock %}
@@ -24,7 +24,6 @@
 {% block script %}
 {{ super() }}
 {% if entry_js %}
-	<script type="module" src</code>="{{ entry_js }}"></script>
+	<script type="module" src="{{ entry_js }}"></script>
 {% endif %}
 {% endblock %}
-</code>
