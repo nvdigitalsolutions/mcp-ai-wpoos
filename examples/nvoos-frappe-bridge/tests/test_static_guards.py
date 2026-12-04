@@ -13,9 +13,20 @@ API = (PACKAGE / "api.py").read_text(encoding="utf-8")
 
 
 class StaticGuardsTest(unittest.TestCase):
+	def _function_body(self, name: str) -> str:
+		match = re.search(
+			rf"^def {re.escape(name)}\(.*?(?=^def |\Z)", API, re.S | re.M
+		)
+		self.assertIsNotNone(match, f"missing {name}")
+		return match.group(0)
+
 	def test_every_whitelisted_method_declares_methods(self):
 		decorators = re.findall(r"@frappe\.whitelist\(([^)]*)\)", API)
-		self.assertEqual(len(decorators), 7, "expected boot/features/assistants/chat/health/test/clear")
+		self.assertEqual(
+			len(decorators),
+			9,
+			"expected boot/features/assistants/chat/health/test/clear/settings/audit",
+		)
 		for arguments in decorators:
 			self.assertIn("methods=", arguments, arguments)
 
@@ -27,6 +38,36 @@ class StaticGuardsTest(unittest.TestCase):
 				+ r"\("
 			)
 			self.assertRegex(API, pattern)
+
+	def test_read_methods_are_get_only(self):
+		for name in (
+			"boot",
+			"features",
+			"assistants",
+			"health",
+			"settings_summary",
+			"audit_log",
+		):
+			pattern = (
+				r'@frappe\.whitelist\(methods=\["GET"\]\)\s*\ndef\s+'
+				+ re.escape(name)
+				+ r"\("
+			)
+			self.assertRegex(API, pattern)
+
+	def test_admin_methods_require_manager(self):
+		for name in (
+			"health",
+			"test_connection",
+			"clear_cache",
+			"settings_summary",
+			"audit_log",
+		):
+			self.assertIn("_require_manager()", self._function_body(name), name)
+
+	def test_chat_methods_require_a_bridge_role(self):
+		for name in ("boot", "features", "assistants", "chat"):
+			self.assertIn("_require_user()", self._function_body(name), name)
 
 	def test_no_guest_endpoint(self):
 		self.assertNotIn("allow_guest", API)

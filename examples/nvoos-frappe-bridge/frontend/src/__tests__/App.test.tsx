@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 /**
- * @fileoverview Render test for the bridge chat surface.
+ * @fileoverview Render tests for the bridge shell.
  *
- * Stubs the four bridge methods, mounts the app, and asserts the boot state,
- * a sent turn and the rendered reply.
+ * Covers the chat turn path, the unconfigured state, and the manager-only
+ * tab gating. Each test starts from an empty transcript.
  */
 
 import { render, screen } from '@testing-library/react';
@@ -19,32 +19,38 @@ vi.mock('../api', () => ({
 	features: vi.fn(),
 	assistants: vi.fn(),
 	chat: vi.fn(),
+	health: vi.fn(),
+	testConnection: vi.fn(),
+	clearCache: vi.fn(),
+	settingsSummary: vi.fn(),
+	auditLog: vi.fn(),
 	setCsrfToken: vi.fn(),
 }));
 
 const mocked = vi.mocked(api);
 
+const USER_BOOT = {
+	user: 'fixture@example.test',
+	csrf_token: 'mock',
+	backend: 'laravel' as const,
+	enabled: true,
+	manager: false,
+	roles: ['Nvoos Bridge User'],
+	max_message_chars: 8000,
+};
+
 describe('App', () => {
 	beforeEach(() => {
 		vi.resetAllMocks();
-		mocked.boot.mockResolvedValue({
-			user: 'fixture@example.test',
-			csrf_token: 'mock',
-			backend: 'laravel',
-			enabled: true,
-			manager: false,
-			roles: ['Nvoos Bridge User'],
-			max_message_chars: 8000,
-		});
+		window.sessionStorage.clear();
+		mocked.boot.mockResolvedValue(USER_BOOT);
 		mocked.features.mockResolvedValue({
 			backend: 'laravel',
 			contract: 'mcp-ai/v1',
 			endpoints: { chat: true, assistants: true },
 			endpoint_gaps: [],
 		});
-		mocked.assistants.mockResolvedValue([
-			{ id: '1', label: 'Fixture Assistant' },
-		]);
+		mocked.assistants.mockResolvedValue([{ id: '1', label: 'Fixture Assistant' }]);
 		mocked.chat.mockResolvedValue({
 			reply: 'Hello',
 			tool_calls: ['web_search'],
@@ -68,17 +74,35 @@ describe('App', () => {
 
 	it('renders the unconfigured state without a composer error', async () => {
 		mocked.boot.mockResolvedValue({
-			user: 'fixture@example.test',
-			csrf_token: 'mock',
-			backend: 'wordpress',
+			...USER_BOOT,
+			backend: 'wordpress' as const,
 			enabled: false,
 			manager: true,
 			roles: ['Nvoos Bridge Manager'],
-			max_message_chars: 8000,
 		});
 		render(<App />);
 
 		expect(await screen.findByText(/not configured yet/)).toBeInTheDocument();
 		expect(screen.getByText('Settings')).toBeInTheDocument();
+	});
+
+	it('hides the admin tabs from a chat-only user', async () => {
+		render(<App />);
+
+		expect(await screen.findByRole('tab', { name: 'Chat' })).toBeInTheDocument();
+		expect(screen.queryByRole('tab', { name: 'Health' })).toBeNull();
+		expect(screen.queryByRole('tab', { name: 'Audit' })).toBeNull();
+	});
+
+	it('shows the admin tabs to a manager', async () => {
+		mocked.boot.mockResolvedValue({
+			...USER_BOOT,
+			manager: true,
+			roles: ['Nvoos Bridge Manager'],
+		});
+		render(<App />);
+
+		expect(await screen.findByRole('tab', { name: 'Health' })).toBeInTheDocument();
+		expect(screen.getByRole('tab', { name: 'Audit' })).toBeInTheDocument();
 	});
 });
