@@ -79,8 +79,13 @@ jobs:
           git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
           MIRROR_URL="https://x-access-token:${TOKEN}@github.com/nvdigitalsolutions/nvoos-chatgpt-gateway-plugin.git"
-          MSG="$(git log -1 --format='%s%n%n%b' -- addons/chatgpt-gateway-plugin)"
-          if [ -z "$MSG" ]; then
+          # Push runs carry the addon commit as the tip; a manual dispatch can
+          # be fired from any branch, so use a plain sync message there instead
+          # of inheriting an unrelated tip commit subject.
+          if [ "${{ github.event_name }}" = "push" ]; then
+            MSG="$(git log -1 --format='%s%n%n%b' -- addons/chatgpt-gateway-plugin)"
+          fi
+          if [ -z "${MSG:-}" ]; then
             MSG="Sync chatgpt-gateway-plugin from monorepo ($(git rev-parse --short HEAD))"
           fi
           TREE="$(git rev-parse HEAD:addons/chatgpt-gateway-plugin)"
