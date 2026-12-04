@@ -1,6 +1,12 @@
 // SPDX-FileCopyrightText: 2026 NV Digital Solutions
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+/**
+ * @fileoverview Playwright configuration for the bridge smoke test.
+ *
+ * Boots the static harness on a fixed port and runs the single Chromium spec.
+ */
+
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({

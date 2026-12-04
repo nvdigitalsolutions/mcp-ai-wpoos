@@ -1,6 +1,13 @@
 // SPDX-FileCopyrightText: 2026 NV Digital Solutions
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+/**
+ * @fileoverview Desk form actions for Nvoos Bridge Settings.
+ *
+ * Adds the manager-only "Test connection" and "Clear cache" buttons and
+ * renders their result. The form never receives the stored credential.
+ */
+
 frappe.ui.form.on("Nvoos Bridge Settings", {
 	refresh(frm) {
 		frm.add_custom_button(__("Test connection"), function () {

@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 NV Digital Solutions
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-// End-to-end harness for the built bridge UI.
-//
-// Serves the Vite output and mocks the four Frappe methods the SPA calls.
-// It is a test/dev tool only: no credential, no upstream, no Frappe.
-//
-// Run: node scripts/serve-harness.mjs
+/**
+ * @fileoverview End-to-end harness for the built bridge UI.
+ *
+ * Serves the Vite output and mocks the four Frappe methods the SPA calls.
+ * It is a test/dev tool only: no credential, no upstream and no Frappe.
+ *
+ * Run: node scripts/serve-harness.mjs
+ */
 
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';

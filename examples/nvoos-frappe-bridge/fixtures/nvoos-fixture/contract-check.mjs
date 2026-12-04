@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 NV Digital Solutions
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-// Contract self-check for the fixture server.
-//
-// Spawns the fixture on an ephemeral port and asserts the two discovery
-// contracts, both chat shapes, the SSE fallback and the error variants.
-//
-// Run: node fixtures/nvoos-fixture/contract-check.mjs
+/**
+ * @fileoverview Contract self-check for the fixture server.
+ *
+ * Spawns the fixture on an ephemeral port and asserts the two discovery
+ * contracts, both chat shapes, the SSE fallback and the error variants.
+ *
+ * Run: node fixtures/nvoos-fixture/contract-check.mjs
+ */
 
 import { createFixtureServer } from './server.mjs';
 

@@ -1,23 +1,24 @@
 // SPDX-FileCopyrightText: 2026 NV Digital Solutions
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-// Contract fixture server for the NV oOS Frappe bridge.
-//
-// Zero dependencies. Replays the two chat/discovery contracts the bridge
-// consumes:
-//
-//   WordPress  GET  /wp-json/mcp-ai/v1/features
-//              GET  /wp-json/mcp-ai/v1/assistants
-//              POST /wp-json/mcp-ai/v1/chat
-//   Laravel    GET  /api/v1/features
-//              GET  /api/v1/assistants
-//              POST /api/v1/assistants/:id/test
-//
-// Error scenarios are selected with `X-Fixture-Scenario` (or `?scenario=`):
-//   ok | 401 | 403 | 409 | 429 | 500 | badjson | timeout | sse
-//
-// Run directly:  node fixtures/nvoos-fixture/server.mjs --port 4319
-// Tests import:  import { createFixtureServer } from './server.mjs'
+/**
+ * @fileoverview Zero-dependency contract fixture for the NV oOS backends.
+ *
+ * Replays the two chat/discovery contracts the bridge consumes:
+ *
+ *   WordPress  GET  /wp-json/mcp-ai/v1/features
+ *              GET  /wp-json/mcp-ai/v1/assistants
+ *              POST /wp-json/mcp-ai/v1/chat
+ *   Laravel    GET  /api/v1/features
+ *              GET  /api/v1/assistants
+ *              POST /api/v1/assistants/:id/test
+ *
+ * Error scenarios are selected with `X-Fixture-Scenario` (or `?scenario=`):
+ *   ok | 401 | 403 | 409 | 429 | 500 | badjson | timeout | sse
+ *
+ * Run directly:  node fixtures/nvoos-fixture/server.mjs --port 4319
+ * Tests import:  import { createFixtureServer } from './server.mjs'
+ */
 
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';

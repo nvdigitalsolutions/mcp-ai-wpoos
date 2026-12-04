@@ -1,6 +1,13 @@
 // SPDX-FileCopyrightText: 2026 NV Digital Solutions
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+/**
+ * @fileoverview Vite, Vitest and Tailwind configuration for the bridge UI.
+ *
+ * The build writes into the Frappe app's `public/nvoos_bridge` directory and
+ * emits a manifest that `www/nvoos.py` reads at request time.
+ */
+
 /// <reference types="vitest" />
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';

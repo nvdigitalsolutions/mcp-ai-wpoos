@@ -1,6 +1,13 @@
 // SPDX-FileCopyrightText: 2026 NV Digital Solutions
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+/**
+ * @fileoverview Playwright smoke test for the built bridge bundle.
+ *
+ * Serves the production build with the harness, then asserts the page boots,
+ * sends a turn and renders the reply plus a tool badge.
+ */
+
 import { expect, test } from '@playwright/test';
 
 test('boots, sends a turn, and renders the reply and tool badge', async ({ page }) => {

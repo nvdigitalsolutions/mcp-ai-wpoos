@@ -1,0 +1,7 @@
+{
+  "name": "nvoos-frappe-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "NV oOS Frappe bridge — a Frappe-native chat and admin client for an NV oOS backend. Proprietary; see LICENSE.txt. The UI builds from frontend/ with Vite, so this manifest declares no build script and bench skips it."
+}
