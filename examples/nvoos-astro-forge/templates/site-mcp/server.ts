@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The scope-filtered forged-site MCP registry.
+ */
 // ---------------------------------------------------------------------------
 // server.ts — the forged-site MCP registry (Proposal 182).
 //

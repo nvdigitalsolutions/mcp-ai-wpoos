@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Draft-first editorial tools with the manager-session write
+ * boundary.
+ */
 // ---------------------------------------------------------------------------
 // content.ts — draft-first editorial tools over the nvoos-commerce content
 // collections (Proposal 182 P2).

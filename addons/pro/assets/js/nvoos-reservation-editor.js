@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * NV oOS Reservation — JetFormBuilder action editor.
+ * @fileoverview NV oOS Reservation — JetFormBuilder action editor.
  *
  * Registers the `nvoos_reservation` action panel: a fixed-key field map for
  * the date/slot/party/guest fields. Uses a single registration path that

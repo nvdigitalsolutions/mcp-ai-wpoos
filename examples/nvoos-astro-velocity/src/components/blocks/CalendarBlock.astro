@@ -11,8 +11,11 @@ interface Props {
 }
 
 const { node } = Astro.props;
+const interactive = Boolean(
+	(node as { interactive?: unknown } | null | undefined)?.interactive
+);
 ---
 
 <div class="block block-calendar" data-section="calendar">
-	<Calendar spec={node} />
+	<Calendar spec={node} interactive={interactive} />
 </div>

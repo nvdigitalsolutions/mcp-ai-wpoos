@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Site MCP credential resolution (Proposal 182): the four
+ * modes and their boundaries.
+ */
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {

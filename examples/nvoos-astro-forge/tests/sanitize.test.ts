@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { SANITIZE_VERSION, SANITIZE_OPTIONS, relativizeInternalUrl, sanitizeHtml } from '../lib/sanitize.ts';
+import { SANITIZE_VERSION, SANITIZE_OPTIONS, privacyEmbedUrl, relativizeInternalUrl, sanitizeHtml } from '../lib/sanitize.ts';
 
 describe('sanitizeHtml — content passes', () => {
 	it('keeps Gutenberg block markup', () => {
@@ -205,11 +205,49 @@ describe('sanitizeHtml — forms survive, attack surface stays closed (114 §3.9
 
 describe('sanitize contract', () => {
 	it('exposes a versioned allowlist for stale-copy detection', () => {
-		expect(SANITIZE_VERSION).toBe(6); // v6 adds lazy/referrer-safe iframes; v5 kept <model-viewer>.
+		expect(SANITIZE_VERSION).toBe(7); // v7 adds privacy-enhanced embeds; v6 added lazy/referrer-safe iframes.
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('figure');
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('form');
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('model-viewer');
 		expect(SANITIZE_OPTIONS.allowedTags).not.toContain('script');
+	});
+});
+
+describe('sanitizeHtml — privacy embeds (v7)', () => {
+	it('rewrites YouTube embeds to the nocookie host', () => {
+		const out = sanitizeHtml(
+			'<iframe src="https://www.youtube.com/embed/abc123" title="Video"></iframe>'
+		);
+		expect(out).toContain('https://www.youtube-nocookie.com/embed/abc123');
+		expect(out).not.toContain('www.youtube.com/embed');
+	});
+
+	it('rewrites the bare youtube.com host too', () => {
+		expect(privacyEmbedUrl('https://youtube.com/embed/x')).toBe(
+			'https://www.youtube-nocookie.com/embed/x'
+		);
+	});
+
+	it('adds dnt=1 to a Vimeo player and keeps existing params', () => {
+		expect(privacyEmbedUrl('https://player.vimeo.com/video/123?h=abc')).toBe(
+			'https://player.vimeo.com/video/123?h=abc&dnt=1'
+		);
+	});
+
+	it('does not duplicate an existing dnt', () => {
+		expect(privacyEmbedUrl('https://player.vimeo.com/video/123?dnt=1')).toBe(
+			'https://player.vimeo.com/video/123?dnt=1'
+		);
+	});
+
+	it('leaves other allowlisted hosts alone', () => {
+		expect(privacyEmbedUrl('https://open.spotify.com/embed/track/x')).toBe(
+			'https://open.spotify.com/embed/track/x'
+		);
+	});
+
+	it('leaves non-absolute URLs alone', () => {
+		expect(privacyEmbedUrl('/embed/x')).toBe('/embed/x');
 	});
 });
 

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The per-IP rate limiter for the /mcp mount.
+ */
 // ---------------------------------------------------------------------------
 // ratelimit.ts — dependency-free in-memory rate limiter for the /mcp mount
 // (Proposal 095 security hardening; closes the unbounded-request gap).

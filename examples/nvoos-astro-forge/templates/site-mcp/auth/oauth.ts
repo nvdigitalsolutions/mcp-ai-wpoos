@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview OAuth 2.1 access-token verification (RFC 9068) against the
+ * issuer JWKS.
+ */
 // ---------------------------------------------------------------------------
 // oauth.ts — OAuth 2.1 JWT access-token verification (RFC 9068 / RFC 8725).
 //

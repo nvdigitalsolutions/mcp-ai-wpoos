@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * @fileoverview Normalizes and validates `deploy.mcp` (Proposal 182).
  *

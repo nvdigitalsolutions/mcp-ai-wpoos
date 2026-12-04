@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Shared MCP tool helpers and annotation presets.
+ */
 // ---------------------------------------------------------------------------
 // util.ts — shared MCP tool helpers for a forged managed site (Proposal 182).
 //

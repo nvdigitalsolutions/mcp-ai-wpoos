@@ -344,6 +344,8 @@ const calendarSchema = z.object({
 	view: z.enum(['agenda', 'month', 'both']).optional(),
 	weekStart: z.enum(['mon', 'sun']).optional(),
 	icsHref: z.string().max(500).optional(),
+	/** Opt-in arrow-key grid navigation island (Proposal 186 W8). */
+	interactive: z.boolean().optional(),
 	events: z.array(calendarEventSchema).max(200),
 });
 

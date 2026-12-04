@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Read-only design and contrast tools.
+ */
 // ---------------------------------------------------------------------------
 // design.ts — read-only design tools (Proposal 182 P3).
 //

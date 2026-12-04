@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview `deploy.mcp` normalization and env notes (Proposal 182).
+ */
 import { describe, expect, it } from 'vitest';
 import { normalizeSiteMcp, siteMcpEnvNotes } from '../lib/site-mcp-config.ts';
 
