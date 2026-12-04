@@ -585,7 +585,8 @@ if ( ! class_exists( 'WP_MCP_AI_Printful_Client' ) ) {
 		/**
 		 * Get a single sync product with its sync variants.
 		 *
-		 * @param int|string $id Sync product ID or external ID (prefixed with @).
+		 * @param int|string $id       Sync product ID or external ID (prefixed with @).
+		 * @param string     $platform API surface: `store` or `ecommerce`.
 		 * @return array|WP_Error
 		 */
 		public function get_sync_product( $id, $platform = 'store' ) {
