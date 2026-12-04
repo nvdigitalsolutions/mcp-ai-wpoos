@@ -58,3 +58,13 @@ POST /nvoos-forge/v1/forms/submit
 # Forge Bridge — single-use preview-token verification. The bearer token is the
 # proof; constant-time comparison and consumption.
 POST /nvoos-forge/v1/preview-tokens/verify
+
+# Booking — public reservation request intake. Request-first (stored as
+# pending), so concurrent requests cannot double-book. Per-IP rate limit
+# (5/10 min), honeypot field, mandatory consent, capped fields, idempotency
+# key, and a natural duplicate guard.
+POST /nvoos-booking/v1/reservations
+
+# Booking — guest cancellation. The HMAC-SHA256 token (expiring, single
+# purpose, constant-time compare) is the proof; no other guest data is exposed.
+POST /nvoos-booking/v1/reservations/(?P<id>\d+)/cancel
