@@ -143,7 +143,7 @@ class CheckoutController extends BaseController {
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'apply_coupon' ),
 					'permission_callback' => '__return_true',
-				)
+				),
 			)
 		);
 
@@ -174,7 +174,7 @@ class CheckoutController extends BaseController {
 							'sanitize_callback' => 'sanitize_text_field',
 						),
 					),
-				)
+				),
 			)
 		);
 
@@ -592,7 +592,7 @@ class CheckoutController extends BaseController {
 				'quantity'    => $quantity,
 				'unitPrice'   => round( $subtotal / $quantity, 2 ),
 			);
-			$sku = (string) $item->get_product_sku();
+			$sku      = (string) $item->get_product_sku();
 			if ( '' !== $sku ) {
 				$line['sku'] = sanitize_text_field( $sku );
 			}
@@ -602,23 +602,23 @@ class CheckoutController extends BaseController {
 		$created = $order->get_date_created();
 
 		return array(
-			'orderId'   => (int) $order->get_id(),
-			'number'    => sanitize_text_field( (string) $order->get_order_number() ),
-			'issuedAt'  => $created ? $created->date( 'c' ) : gmdate( 'c' ),
-			'status'    => sanitize_text_field( (string) $order->get_status() ),
-			'currency'  => sanitize_text_field( $currency ),
-			'seller'    => $this->store_party(),
-			'customer'  => array(
+			'orderId'  => (int) $order->get_id(),
+			'number'   => sanitize_text_field( (string) $order->get_order_number() ),
+			'issuedAt' => $created ? $created->date( 'c' ) : gmdate( 'c' ),
+			'status'   => sanitize_text_field( (string) $order->get_status() ),
+			'currency' => sanitize_text_field( $currency ),
+			'seller'   => $this->store_party(),
+			'customer' => array(
 				'name'    => sanitize_text_field( trim( $order->get_formatted_billing_full_name() ) ),
 				'email'   => sanitize_email( (string) $order->get_billing_email() ),
 				'address' => $this->address_lines( $order, 'billing' ),
 			),
-			'lines'     => $lines,
-			'discount'  => round( (float) $order->get_discount_total(), 2 ),
-			'fees'      => round( (float) $order->get_fee_total(), 2 ),
-			'shipping'  => round( (float) $order->get_shipping_total(), 2 ),
-			'tax'       => round( (float) $order->get_total_tax(), 2 ),
-			'notes'     => sanitize_textarea_field( (string) $order->get_customer_note() ),
+			'lines'    => $lines,
+			'discount' => round( (float) $order->get_discount_total(), 2 ),
+			'fees'     => round( (float) $order->get_fee_total(), 2 ),
+			'shipping' => round( (float) $order->get_shipping_total(), 2 ),
+			'tax'      => round( (float) $order->get_total_tax(), 2 ),
+			'notes'    => sanitize_textarea_field( (string) $order->get_customer_note() ),
 		);
 	}
 
