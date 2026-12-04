@@ -801,6 +801,9 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 			'WP_MCP_AI_Tool_Get_JetAppointment_Services'   => WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-tool-get-jetappointment-services.php',
 			'WP_MCP_AI_Tool_Get_JetBooking_Units'          => WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-tool-get-jetbooking-units.php',
 			'WP_MCP_AI_Tool_Get_JetBooking_Instances'      => WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-tool-get-jetbooking-instances.php',
+			// F&B reservation request MVP (Proposal 183).
+			'WP_MCP_AI_Tool_Get_Table_Availability'        => WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-tool-get-table-availability.php',
+			'WP_MCP_AI_Tool_Create_Reservation'            => WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-tool-create-reservation.php',
 			// Places Toolkit — find bookable places (Pro feature - v1.5.0).
 			'WP_MCP_AI_Tool_Find_Bookable_Places'          => WP_MCP_AI_PRO_PATH . 'includes/tools/places/class-wp-mcp-ai-tool-find-bookable-places.php',
 			// PARA Methodology tools (Pro feature - v1.2.0).
