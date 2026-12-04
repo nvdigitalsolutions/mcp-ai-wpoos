@@ -200,7 +200,7 @@ bash scripts/bench-reset.sh --keep-volume
 # Replace the generated password/credential in .bench-seed.env.
 bash scripts/bench-reset.sh --rotate
 
-# Seed + start the fixture + run the 12-check L2 suite.
+# Seed + start the fixture + run the 13-check L2 suite.
 bash scripts/bench-acceptance.sh
 
 # Re-run against the current settings without reseeding.
@@ -232,6 +232,7 @@ Browse `http://localhost:8090/nvoos`; the Desk is `/app`. The bench admin is
 | A14 | The audit is append-only for a bridge user and stores no message content |
 | A15 | No credential value appears in the bench or site logs |
 | A17 | `ignore_csrf` is absent from `site_config.json` |
+| A18p | The `/nvoos` page emits a well-formed module tag and the bundle it names returns 200 |
 
 The suite exits non-zero when any check fails. It runs every check before
 exiting so one run yields the whole table.

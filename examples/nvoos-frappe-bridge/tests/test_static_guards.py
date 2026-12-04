@@ -92,6 +92,19 @@ class StaticGuardsTest(unittest.TestCase):
 				self.assertIn("LicenseRef-Proprietary", text, str(path))
 				self.assertNotRegex(text, r"SPDX-License-Identifier:\s*(GPL|MIT|Apache|BSD)")
 
+	def test_page_template_emits_a_well_formed_module_script(self):
+		"""A stray closing tag in the template silently stops the SPA loading.
+
+		The page extends the website base template; if the module script tag is
+		malformed the browser never fetches the bundle and /nvoos renders blank
+		with no console error on the page itself.
+		"""
+
+		page = (PACKAGE / "www" / "nvoos.html").read_text(encoding="utf-8")
+		self.assertIn('<script type="module" src="{{ entry_js }}"></script>', page)
+		self.assertNotIn("src</code>", page)
+		self.assertNotIn("</p></code>", page)
+
 
 if __name__ == "__main__":
 	unittest.main()
