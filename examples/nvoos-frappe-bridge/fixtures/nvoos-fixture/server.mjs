@@ -74,7 +74,7 @@ const LARAVEL_FEATURES = {
 };
 
 const ASSISTANTS = [
-	{ id: 1, name: 'Fixture Assistant', slug: 'fixture-assistant' },
+	{ id: 1, name: 'Fixture Assistant', slug: 'fixture-assistant', provider: 'openai', model: 'gpt-4o-mini' },
 ];
 
 function json(res, status, body, headers = {}) {

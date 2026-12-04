@@ -34,6 +34,9 @@ export interface FeatureManifest {
 export interface Assistant {
 	id: string;
 	label: string;
+	/** Present when the upstream assistant reports it; blank otherwise. */
+	provider?: string;
+	model?: string;
 }
 
 export interface ChatResult {

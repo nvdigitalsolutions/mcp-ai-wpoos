@@ -1,0 +1,416 @@
+# Bench & Live Validation Plan — Frappe Bridge (Proposal 187)
+
+**Date:** 2026-12-04
+**Status:** 📝 Ready to execute.
+**Target:** `examples/nvoos-frappe-bridge/` (`nvoos_bridge`)
+**Companions:** [Proposal 187](./187-frappe-bridge-proposal.md) · [Research](./187-frappe-bridge-research.md) · [Implementation plan](./187-frappe-bridge-implementation-plan.md) · [V7 surface scope](./187-frappe-bridge-v7-surface-scope.md) · [`docs/operations.md`](../../../examples/nvoos-frappe-bridge/docs/operations.md) · [`deploy-digitalocean-cloudflare.md`](../../../examples/nvoos-frappe-bridge/docs/deploy-digitalocean-cloudflare.md)
+
+---
+
+## 0. Why this plan exists
+
+The implementation plan's record says the source is complete (M0–M5) and that the
+bench run verified install, roles, CSRF, method gating, caching and rate limiting.
+It also lists what is still open:
+
+| Gate | Open item from the implementation record |
+|---|---|
+| **G0** | Live WordPress non-streaming chat flag unverified (SSE fallback implemented) |
+| **G3** | Desk walkthrough of the Settings form JS still manual |
+| **G4** | Browser parity verified against the **fixture**, never a live WordPress or Laravel site |
+| **G5** | Runbook delivered; **server not deployed**; ERPNext MCP not attached |
+| **G6** | Licence/compile/verify pass; **load and threat-model review pending** |
+
+Plus the known limitations: no multi-site tenancy, no ERPNext-coexisting site, no
+reverse proxy or CSP in front of Frappe, and the Playwright suite runs against a
+static harness (`frontend/scripts/serve-harness.mjs`), not a real site.
+
+This plan closes those gaps in an order where every phase produces evidence the
+next phase depends on. It does **not** re-plan the app; it plans the proof.
+
+### 0.1 What is already true (baseline, 2026-12-04)
+
+Verified on a fresh bench today, on this machine:
+
+- `bench init` (frappe **v15**), `install-app nvoos_bridge`, `migrate` succeed.
+- `/nvoos` returns **200** and references the built bundle
+  (`assets/nvoos_bridge/nvoos_bridge/assets/index-*.js` and `*.css`).
+- `POST /api/method/login` works; the page requires a session (301 →
+  `/login?redirect-to=/nvoos`), which is the expected auth boundary.
+- Five first-boot defects were found and fixed in the local stack (root-owned
+  volume, `bench init` refusing a pre-created dir, symlinked app not pip-installed,
+  `apps.txt` registration, Procfile starting a missing `redis-server`).
+
+Nothing below contradicts the implementation record; it narrows what remains.
+
+### 0.2 Reference environment
+
+`examples/nvoos-frappe-bridge/docker/bench-compose.yml` (added with this plan):
+
+| Component | Version | Notes |
+|---|---|---|
+| `frappe/bench` | `latest` (pin before release) | Python 3.14, Node 24, bench 5.31.1 |
+| Frappe | `version-15` | `bench init --frappe-branch version-15` |
+| MariaDB | `11.8` | utf8mb4 |
+| Redis | `8.6-alpine` ×2 | cache + queue |
+| Site | `localhost` | `http://localhost:8090`, admin `admin` |
+
+The harness is **local-only** and untracked until reviewed; pin the image digest
+in V0 so a `latest` drift cannot change the result of a release gate.
+
+---
+
+## 1. Standards applied
+
+| Area | Standard / source | What it constrains here |
+|---|---|---|
+| **Frappe testing** | [Frappe — Testing](https://docs.frappe.io/framework/user/en/testing) | Tests are `test_*.py`; run with `bench --site <site> run-tests --app nvoos_bridge`; `bench setup requirements --dev` first; `frappe.in_test` for test-only branches |
+| **CSRF** | Frappe `HTTPRequest.validate_csrf_token` (`frappe/auth.py`, v15) | Only `POST/PUT/DELETE/PATCH` are checked; the token must arrive as `X-Frappe-CSRF-Token` **or** `form_dict.csrf_token`; a mismatch throws `CSRFTokenError` ("Invalid Request"); `ignore_csrf` is a site-level bypass and must be **off** |
+| **Sessions / cookies** | Frappe `CookieManager` (same file) | `sid` is `HttpOnly`, `SameSite=Lax`, and `Secure` is derived from `request.scheme == "https"` — so TLS termination must preserve the scheme (`X-Forwarded-Proto`) |
+| **Rate limiting** | [`frappe/rate_limiter.py`](https://github.com/frappe/frappe/blob/version-15/frappe/rate_limiter.py) v15 | Framework decorator is **IP-based by default** and keyed per `cmd`; the bridge deliberately limits **per session user** with an hourly window and `retry_after` — the plan tests the chosen semantics, not the framework default |
+| **Roles / access control** | `frappe.only_for()`, Role + DocPerm model | Every whitelisted method must resolve a role; the permission matrix is tested as three identities |
+| **Browser tests** | [Playwright best practices](https://playwright.dev/docs/best-practices) | Role-based locators, web-first assertions, per-test isolation, trace on first retry in CI, no third-party calls — the existing harness suite already follows this |
+| **Accessibility** | [WCAG 2.2 SC 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) + SC 1.4.3 | Targets ≥ 24×24 CSS px (or the spacing exception); body text ≥ 4.5:1 |
+| **Security verification** | OWASP ASVS 4.0.3 — V2 Authentication, V3 Session, V4 Access Control, V5 Validation, V7 Logging, V8 Data Protection, V9 Communication, V14 Configuration | Used as the **mapping** for the M6 checklist, not as a certification claim |
+| **CSRF defence in depth** | [OWASP CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) | `SameSite` is secondary; the token check is primary; never mutate on `GET` (already enforced by `methods=["GET"]`) |
+
+### 1.1 What the standards imply for this app
+
+1. **`methods=["POST"]` is what turns the CSRF check on.** A state-changing method
+   exposed as `GET` is not merely untidy; it is exempt from Frappe's CSRF check
+   by construction. The acceptance test is therefore "a POST without a token
+   fails" **and** "no state-changing method is reachable via GET".
+2. **`ignore_csrf` must never be set** on a bridge site; the acceptance run reads
+   the site config and asserts its absence.
+3. **Per-user rate limiting is the right choice** for an authenticated portal
+   behind Cloudflare: IP-based keys collapse all users of a NAT/proxy into one
+   bucket, and `frappe.local.request_ip` depends on `X-Forwarded-For` trust.
+   Document the choice and test two users do not share a bucket.
+4. **TLS termination must forward the scheme**, otherwise `Secure` is not set on
+   `sid` (Frappe derives it from `request.scheme`).
+5. **Target size is a CSS contract**: 24×24 px on icon-only buttons in the chat
+   composer, the assistant selector and the desk buttons the app adds.
+
+---
+
+## 2. Test layers and where each runs
+
+| Layer | What it proves | Environment | Command |
+|---|---|---|---|
+| **L0 — no bench** | Client/error/redact/static guards, licence boundary | host or CI | `bash scripts/verify.sh` |
+| **L1 — in-process bench** | Doctypes, roles, `NvoosClient`, validation, cache | `bench console` / `run-tests` | `bench --site localhost run-tests --app nvoos_bridge` |
+| **L2 — HTTP bench** | CSRF, method gating, role gating, rate limit, error envelope, audit | bench + curl/pytest | `scripts/bench-acceptance.sh` (new) |
+| **L3 — browser** | Parity UI, manifest flags, no-secret, a11y, CSRF header | bench + Playwright | `PLAYWRIGHT_BASE_URL=… npm run test:e2e` |
+| **L4 — live targets** | Both NV oOS contracts end to end | WP base+pro and Laravel estate | manual scripted run (`scripts/live-smoke.sh`, new) |
+| **L5 — deployment** | TLS, cookies, proxy, monitoring, backup/restore | droplet/Velocity-like host | runbook + drill |
+
+L0–L3 must be green in CI; L4 is a pre-release gate; L5 is go-live.
+
+---
+
+## 3. Phases
+
+### V0 — Harness and determinism (0.5 day)
+
+**Goal:** one command brings up an identical site; one command tears it down.
+
+- [ ] Commit `docker/bench-compose.yml` + `docker/bench-entrypoint.sh` after review;
+      pin `frappe/bench` by digest, Frappe by branch, MariaDB/Redis by tag.
+- [ ] Add `scripts/bench-seed.py` run through `bench --site execute`:
+      - `nvoos-manager@example.test` → **Nvoos Bridge Manager**
+      - `nvoos-user@example.test` → **Nvoos Bridge User**
+      - `nvoos-nobody@example.test` → no bridge role
+      All with passwords from env, never hard-coded in a committed test.
+- [ ] Add `scripts/bench-reset.sh` (`down -v` + up + seed) and document the
+      restore-from-dump path.
+- [ ] Add `scripts/bench-acceptance.sh` — the L2 suite below, exiting non-zero on
+      the first failure and printing a pass/fail table.
+- [ ] Record the reference versions in the plan when the harness is pinned.
+
+**Exit:** a clean machine runs `bench-reset.sh` → `bench-acceptance.sh` → PASS.
+
+---
+
+### V1 — Bench conformance (1 day)
+
+**Goal:** the implementation record's G1 claims re-proven, plus the items it left
+implicit.
+
+- [ ] **Install idempotency.** `migrate` twice; schema hash and row counts of the
+      three DocTypes unchanged on the second run.
+- [ ] **Roles exactly once.** Two `Role` rows, no `Role` duplicates after a
+      second install; `before_install`/`after_install` safe to re-run.
+- [ ] **Permission matrix** (`bench console`, `frappe.set_user`):
+
+      | Identity | Settings (read) | Settings (write) | Health | Audit | `chat` |
+      |---|---|---|---|---|---|
+      | Manager | ✓ | ✓ | ✓ | ✓ | ✓ |
+      | User | ✗ (`PermissionError`) | ✗ | ✗ | ✗ | ✓ |
+      | No role | ✗ | ✗ | ✗ | ✗ | ✗ |
+
+- [ ] **Settings validation matrix** — reject `http://` outside developer mode,
+      userinfo in the URL, fragments, non-numeric/out-of-range assistant and
+      tenant ids, missing base URL; each with a stable error code.
+- [ ] **Blank credential preserves the stored secret.** Read the `__Auth` hash
+      before, save the form with the credential field blank, read again — the hash
+      must be identical (no double encryption).
+- [ ] **No secret at rest in plaintext.** `tabSingles` for the Settings doctype
+      contains no credential; the value lives only in `__Auth` (hashed/encrypted).
+- [ ] **Sanitised dump scan.** `bench --site localhost backup` → gunzip → grep for
+      the test credential string; zero matches in the SQL and in `tabSingles`.
+- [ ] **Scheduler.** Run `nvoos_bridge.nvoos.tasks.refresh_features` and
+      `check_health` manually twice; second run changes nothing but the timestamp.
+- [ ] **Cache.** `clear_cache` then `features` → upstream hit (fixture counter
+      increments); a second `features` without clearing does not.
+- [ ] **Desk walkthrough (G3 residual).** Click through Settings as Manager:
+      both buttons present, Test Connection updates Health, no JS console error;
+      record screenshots in the run note.
+
+**Exit (V1):** the matrix and the seven checks pass on a fresh site, twice.
+
+---
+
+### V2 — API and security conformance (1 day)
+
+**Goal:** every M6 security row has an executed check, not a code reading.
+
+- [ ] **No guest surface.** Static: no `allow_guest=True` in the tree. Dynamic:
+      an unauthenticated `POST /api/method/nvoos_bridge.api.chat` is rejected.
+- [ ] **CSRF.** As an authenticated user, `POST chat` **without**
+      `X-Frappe-CSRF-Token` → rejection (`CSRFTokenError` path); **with** the token
+      from `boot()` → accepted. `ignore_csrf` absent from `site_config.json`.
+- [ ] **Methods.** Every `methods=["GET"]` method rejects `POST`; every
+      `methods=["POST"]` method rejects `GET` (405), so no state change is
+      reachable via a safe method.
+- [ ] **Role gating over HTTP.** The three identities from V1, including a
+      direct API call bypassing the UI.
+- [ ] **Rate limit.** `limit` requests pass, the next returns **429** with
+      `retry_after`; a second user's bucket is unaffected; the window resets.
+- [ ] **Error envelope determinism.** Each `BridgeError` code maps to the
+      recorded status and body; no stack trace, no upstream URL, no credential.
+- [ ] **Target validation / SSRF.** Reject `http` (production), credentials in the
+      URL, fragments, non-HTTP schemes; a redirect from the target is handled per
+      the documented policy.
+- [ ] **`X-Tenant-Id`.** Browser-supplied header is ignored; the value comes only
+      from Settings.
+- [ ] **Audit.** `test_connection` writes one row; no message content; append-only
+      (update/delete attempts rejected); the row contains no secret.
+- [ ] **Log scan.** After an error-path run, grep the site log and worker log for
+      the credential and for the target URL's userinfo — zero matches.
+
+**Exit (V2):** `scripts/bench-acceptance.sh` green, with the raw output attached
+to the release note.
+
+---
+
+### V3 — Browser parity against a real site (2 days)
+
+**Goal:** replace "works against the fixture" with "works against Frappe".
+
+- [ ] **Bench-backed Playwright project.** Keep the fast harness project; add a
+      second project with `PLAYWRIGHT_BASE_URL=http://localhost:8090` that signs
+      in once (storage state) and runs the same specs against `/nvoos`.
+- [ ] **Chat parity, both contracts.** Fixture target in `wordpress` mode and in
+      `laravel` mode: send a turn, see the reply, see tool badges from
+      `tool_calls`; a forced transport error shows the retry banner and the
+      mapped message (no stack trace).
+- [ ] **Manifest gating.** Flip fixture flags (`media`, multiple assistants) and
+      assert the corresponding UI appears/disappears; assistant selector only
+      when >1 and the manifest key is true.
+- [ ] **CSRF from the browser.** Assert `X-Frappe-CSRF-Token` is present on the
+      POST the SPA makes; a request without it fails (negative test).
+- [ ] **No-secret sweep.** Page source, built `assets/`, every network response
+      body, and the browser console contain no seeded credential.
+- [ ] **Accessibility.** axe on `/nvoos` (0 serious/critical), keyboard-only path
+      through composer + selector, SC 2.5.8 target size on icon-only buttons,
+      contrast 4.5:1 on muted text.
+- [ ] **Bundle hygiene.** One React copy (`npm ls react`), recorded gzip size,
+      no source map shipped.
+
+**Exit (V3):** both Playwright projects green; the axe report and the no-secret
+sweep attached.
+
+---
+
+### V4 — Live NV oOS targets (2 days)
+
+**Goal:** the two contracts the product actually ships against, not a fixture.
+
+**WordPress base+pro** (closes G0's open flag)
+
+- [ ] Stand up the Complete bundle site (local `docker-compose.yml` or an existing
+      test site); create an assistant; mint an assistant credential.
+- [ ] Record whether non-streaming chat is available; if only streaming exists,
+      record the SSE fallback path as the supported mode and update the proposal.
+- [ ] Settings → **Test Connection** → Health `ok`; one chat turn with a tool call;
+      audit row written.
+- [ ] Bad credential → Health `down`, error redacted (no credential, no upstream
+      body), audit records the failure.
+
+**Laravel estate**
+
+- [ ] Boot `docker/docker-compose.laravel.yml`, seed an estate + assistant
+      credential; set Backend=`laravel` and the tenant id.
+- [ ] Test Connection → `ok`; one chat turn; audit row.
+- [ ] Confirm `endpoint_gaps` handling: a missing endpoint shows the mapped
+      "not available" state rather than a stack trace.
+
+**Exit (V4):** a signed run note per target with status codes, the chat
+transcript, the audit row id, and the Health transition.
+
+---
+
+### V5 — Multi-site, ERPNext coexistence, MCP (1–2 days)
+
+- [ ] **Multi-site.** Two sites on one bench, different Settings each; a turn on
+      site A never reads site B's credential or cache.
+- [ ] **ERPNext coexistence.** Install ERPNext on the bench (or a second bench)
+      and repeat the V1 role/doctype checks; no doctype or role collision.
+- [ ] **ERPNext MCP (M5).** Deploy a **read-only** MCP server over HTTPS; register
+      it in NV oOS (Remote Site / `mcp_server`); attach it to one assistant;
+      `tools/list` shows the curated read set; one read tool returns real data
+      through a bridge chat turn; **no write tool** is enabled; the bridge's own
+      Settings are unchanged (proves the separation).
+
+**Exit (V5):** multi-site isolation demonstrated; MCP read turn recorded.
+
+---
+
+### V6 — Release hardening and go-live (2–3 days)
+
+- [ ] **M6 checklist with evidence.** Walk every row of §7.1 in the implementation
+      plan and attach the command + output that proves it. Map each to an ASVS
+      chapter for reviewers.
+- [ ] **Load.** A scripted profile against `chat` and `features`: ramp to the
+      intended concurrency, record p50/p95 upstream latency, worker queue depth,
+      Redis memory, and the point where the rate limiter engages. Set the
+      documented capacity + timeouts from the measurement.
+- [ ] **Threat model (STRIDE).** Three boundaries: browser↔Frappe,
+      Frappe↔NV oOS (credential, SSRF, redirects), NV oOS↔ERPNext MCP (tool
+      surface). One mitigation per identified threat; no unowned row.
+- [ ] **Deployment.** Hostname + TLS (Cloudflare proxied or origin cert),
+      `X-Forwarded-Proto` preserved, `bench setup production` (nginx + supervisor)
+      or the documented container topology, firewall limited to 80/443 + SSH.
+- [ ] **Session/cookie verification.** From a real HTTPS response: `sid` is
+      `Secure; HttpOnly; SameSite=Lax`; no `Domain`; `ignore_csrf` absent.
+- [ ] **Backup/restore drill.** `bench backup` → restore into a scratch site →
+      `/nvoos` renders and a chat turn works. RPO/RTO recorded.
+- [ ] **Credential rotation drill.** Rotate per operations §4 with no downtime;
+      old credential fails, new works, audit shows both.
+- [ ] **Rollback.** Previous app version + previous bench state restored in a
+      rehearsal; the command is in the runbook.
+- [ ] **Monitoring.** Uptime on `/nvoos` and `/api/method/ping`; an alert on the
+      error rate and on `Health != ok`; log retention set.
+
+**Exit (V6):** the go-live checklist is signed; the drills were rehearsed, not
+just documented.
+
+---
+
+## 4. Acceptance matrix (the "one page" version)
+
+| ID | Check | Layer | Pass condition |
+|---|---|---|---|
+| A1 | Fresh install + migrate twice | L1 | second run changes nothing |
+| A2 | Roles exactly once | L1 | 2 rows, no dupes after re-install |
+| A3 | Permission matrix | L1/L2 | table in V1 matches |
+| A4 | Settings validation | L1 | every bad input rejected with a stable code |
+| A5 | Blank credential keeps secret | L1 | `__Auth` hash identical |
+| A6 | No plaintext secret at rest | L1 | `tabSingles` + backup grep clean |
+| A7 | CSRF missing → rejected | L2 | CSRF error, no state change |
+| A8 | CSRF present → accepted | L2 | 200 + expected body |
+| A9 | No state change via GET | L2 | 405 for every POST-only method |
+| A10 | Guest denied | L2 | no `allow_guest`, request rejected |
+| A11 | Role gating over HTTP | L2 | User/Manager matrix matches |
+| A12 | Rate limit + retry_after | L2 | 429 at limit, per-user buckets |
+| A13 | Error envelope deterministic | L2 | status+code per variant |
+| A14 | Audit append-only, no content | L2 | update/delete rejected |
+| A15 | Logs contain no secret | L2 | grep clean |
+| A16 | Chat end-to-end, both contracts | L3/L4 | reply + tool badge |
+| A17 | Manifest gating | L3 | element visibility follows flags |
+| A18 | No secret in browser surfaces | L3 | source/assets/network/console clean |
+| A19 | axe 0 serious/critical | L3 | report attached |
+| A20 | Target size 24×24 | L3 | no undersized adjacent targets |
+| A21 | WP live smoke | L4 | Health ok + turn + audit |
+| A22 | Laravel live smoke | L4 | Health ok + turn + audit |
+| A23 | Multi-site isolation | L4 | no cross-site read |
+| A24 | ERPNext coexistence | L4 | no collisions |
+| A25 | MCP read tool through chat | L4 | data returned, no write tool |
+| A26 | Load profile recorded | L5 | capacity + timeouts documented |
+| A27 | TLS/cookie/scheme | L5 | `Secure` set; scheme preserved |
+| A28 | Backup/restore + rotation drills | L5 | rehearsed, recorded |
+
+---
+
+## 5. CI plan
+
+| Trigger | Jobs |
+|---|---|
+| **PR** | `verify.sh` (licence, compile, unit, fixtures, frontend unit/build) — exists. Add `bench-acceptance` (docker compose up, seed, `run-tests`, L2 script) |
+| **Nightly** | Full bench + both Playwright projects + axe |
+| **Pre-release** | V4 live WordPress + Laravel smoke, V6 drills |
+
+The bench job is ~8–10 minutes cold with a cached image; use a compose cache and
+pin the image so a `latest` bump cannot silently change a release gate.
+
+---
+
+## 6. Risks
+
+| Risk | Likelihood | Mitigation |
+|---|---|---|
+| Frappe 15 vs 16 drift (`frappe/bench:latest` ships Python 3.14) | High | Pin branch + image digest in V0; run the acceptance script against both before release |
+| Fixture contract drifts from live NV oOS | Medium | V4 records live shapes; update fixtures from the recording, not from memory |
+| Rate-limit semantics diverge from framework expectations | Medium | Document per-user choice; test two-user isolation (A12) |
+| Cloudflare/proxy hides client IP → audit gaps | Medium | `use_x_forwarded_for` + trusted proxy config; assert the audit IP is the client's |
+| `bench start` is a dev server | High | Production uses `bench setup production`; the runbook must not reuse the compose entrypoint |
+| Secret leaks through error text or logs | Medium | A6/A15 green before live targets; redaction tests already exist |
+| Non-streaming only | Accepted | Documented; SSE fallback recorded in V4 |
+| Multi-site credential bleed | Low | A23 on every release |
+
+---
+
+## 7. Open decisions
+
+1. **Release environment:** the current droplet (`157.230.243.230`, plain HTTP) or a
+   fresh host built from the runbook? The droplet has a default admin password and
+   no TLS; rebuilding is cheaper than remediating. See also
+   [V7 surface scope](./187-frappe-bridge-v7-surface-scope.md) if more of the
+   console is wanted inside Frappe — that is a product change, not a validation
+   task, and it is priced separately.
+2. **Primary contract:** WordPress-first or Laravel-first? It decides which live
+   target gates the release and which one is "also tested".
+3. **Streaming:** confirm non-streaming is acceptable for v1 (it is, per the
+   proposal) so G0's open flag can be *closed as accepted* rather than chased.
+4. **Multi-tenancy:** one Frappe site per NV oOS estate, or one site with a tenant
+   selector? V5 assumes the selector model already implemented in Settings.
+
+---
+
+## 8. Sequence and effort
+
+| Phase | Days | Depends on |
+|---|---|---|
+| V0 Harness | 0.5 | — |
+| V1 Bench conformance | 1 | V0 |
+| V2 API/security | 1 | V1 |
+| V3 Browser parity | 2 | V1 (V2 for the CSRF negative test) |
+| V4 Live targets | 2 | V2, V3 |
+| V5 Multi-site / ERPNext / MCP | 1–2 | V4 |
+| V6 Release hardening | 2–3 | V4, V5 |
+| **Total** | **9.5–11.5** | |
+
+V1–V3 are the value-dense block: they turn "source implemented" into "verified on
+a bench", which is the line the README and the implementation record are missing.
+
+---
+
+## 9. Definition of done
+
+- Every row of §4 has an attached artifact (log, screenshot, or JSON) in the
+  release note.
+- The implementation plan's gate table reads: G0 closed (accepted or fixed), G3
+  walked, G4 live, G5 deployed + MCP attached, G6 load + threat model done.
+- `README.md` and `docs/operations.md` no longer say "bench validation pending".
+- The droplet (or its replacement) serves HTTPS with a rotated credential, a
+  verified cookie, and a rehearsed restore.

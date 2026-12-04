@@ -101,6 +101,10 @@ Two defects were found by the bench run and fixed:
    bench. It is not part of the app and is not shipped.
 9. **Error code for HTTP 401 is `credential_invalid`**, not `unauthorized`.
    This is the deliberate `_STATUS_MAP` vocabulary; the API and the SPA agree.
+10. **The chat reply does not take focus.** The M5 note said "focus moves to the
+    reply"; with a `role="log"` live region the reply is already announced, and
+    moving focus on every turn would interrupt anyone typing the next message.
+    The log announces; focus stays in the composer.
 
 ### Known limitations
 
@@ -129,6 +133,36 @@ Two defects were found by the bench run and fixed:
 5. Point at a live WordPress base+pro and a Laravel estate; run Test Connection
    and one chat turn on each.
 6. Then attach the ERPNext MCP per `docs/erpnext-mcp.md`.
+
+### Chat parity pass (2026-12-04)
+
+Scope and standards: [`187-frappe-bridge-chat-parity-plan.md`](../../docs/project/proposals/187-frappe-bridge-chat-parity-plan.md).
+
+Delivered:
+
+- **Conversations** — a pure store (`frontend/src/sessions.ts`) persisted to
+  `localStorage`: up to 20 conversations, 50 messages each, titled from the
+  first user message, with the legacy single-transcript key migrated on first
+  load. The rail lists them; New chat starts one; delete removes one.
+- **Transcript semantics** — the log is a named `role="log"` live region mounted
+  even while empty (a region inserted with its first message is not reliably
+  announced); the waiting state is `role="status"`; errors stay `role="alert"`.
+- **Error copy** — `frontend/src/errors.ts` maps every bridge code to a
+  sentence; the raw code stays as small print.
+- **Assistant projection** — `nvoos_bridge/nvoos/present.py` returns exactly
+  `{id, label, provider, model}` and drops the upstream `raw` object
+  (`tests/test_present.py` asserts the key set and the absence of `raw`).
+- **Model readout** — `provider · model` under the assistant control, from the
+  projection; the fixture and the harness carry both fields.
+
+Verification: `bash scripts/verify.sh` green — licence, Python unit (including
+`test_present`), fixture contracts, frontend unit **33 passed**, build, and the
+Playwright harness suite **2 passed**. On the bench, `bench build --app
+nvoos_bridge` picks up the new bundle and `/nvoos` serves
+`index-DYDbmxu3.js` (200, 342 KB).
+
+Not included, deliberately: the dock overlay (nothing to overlay until the V7
+surfaces exist), attachments (no control to gate), server-side transcripts.
 
 ---
 
