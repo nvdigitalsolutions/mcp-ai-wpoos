@@ -319,6 +319,7 @@ class WooProductSource implements ProductSource {
 			'imagesIds'    => $gallery_ids,
 			'statuses'     => $stock_doc ? array( $stock_doc ) : array(),
 			'promotion'    => $this->promo_ref( $id ),
+			'sizeGuide'    => $this->size_guide( $id ),
 			'createdAt'    => $date_creat ? $date_creat->date( 'Y-m-d H:i:s' ) : '',
 			'updatedAt'    => $date_mod ? $date_mod->date( 'Y-m-d H:i:s' ) : '',
 			'source'       => Schema::SOURCE_WOO,
@@ -329,6 +330,33 @@ class WooProductSource implements ProductSource {
 		}
 
 		return $doc;
+	}
+
+	/**
+	 * Read the product size-guide payload (print-on-demand).
+	 *
+	 * Stored as JSON in `Schema::META_SIZE_GUIDE`: either a raw Printful
+	 * size-guide body (`{ data: { size_tables: [...] } }`) or an authored
+	 * `sizeGuide` block. The storefront mapper owns the field-level bounds, so
+	 * this only rejects a corrupt or oversized value — one size guide must not
+	 * be able to bloat every product document.
+	 *
+	 * @param int $product_id Product ID.
+	 * @return array<string, mixed>|null
+	 */
+	private function size_guide( int $product_id ): ?array {
+		$raw = get_post_meta( $product_id, Schema::META_SIZE_GUIDE, true );
+		if ( is_string( $raw ) ) {
+			$raw = json_decode( $raw, true );
+		}
+		if ( ! is_array( $raw ) || array() === $raw ) {
+			return null;
+		}
+		$encoded = wp_json_encode( $raw );
+		if ( false === $encoded || strlen( $encoded ) > 20000 ) {
+			return null;
+		}
+		return $raw;
 	}
 
 	/**

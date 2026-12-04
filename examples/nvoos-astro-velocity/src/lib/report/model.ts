@@ -29,6 +29,8 @@ export interface ReportModel {
 	title: string;
 	/** ISO timestamp rendered in the header/footer. */
 	generatedAt: string;
+	/** BCP 47 tag stamped into the PDF metadata (helps screen readers). */
+	language?: string;
 	blocks: ReportBlock[];
 }
 

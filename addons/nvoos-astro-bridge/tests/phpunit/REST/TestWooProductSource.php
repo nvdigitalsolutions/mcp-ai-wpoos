@@ -120,6 +120,60 @@ class TestWooProductSource extends WP_Test_REST_TestCase {
 	}
 
 	/**
+	 * The size-guide payload rides the product document (print-on-demand).
+	 */
+	public function test_transform_carries_size_guide_payload(): void {
+		$product = new WC_Product_Simple();
+		$product->set_name( 'Organic Tee' );
+		$product->set_status( 'publish' );
+		$product->set_regular_price( '25' );
+		$product->save();
+		$id = $product->get_id();
+
+		$source = new \NvoosAstroBridge\Sources\WooProductSource();
+
+		// Absent meta still emits the key as null (stable contract).
+		$doc = $source->get_product( $id );
+		$this->assertArrayHasKey( 'sizeGuide', $doc );
+		$this->assertNull( $doc['sizeGuide'] );
+
+		update_post_meta(
+			$id,
+			Schema::META_SIZE_GUIDE,
+			wp_json_encode(
+				array(
+					'data' => array(
+						'available_sizes' => array( 'S', 'M' ),
+						'size_tables'     => array(
+							array(
+								'type'         => 'product_measure',
+								'unit'         => 'cm',
+								'measurements' => array(),
+							),
+						),
+					),
+				)
+			)
+		);
+
+		$doc = $source->get_product( $id );
+		$this->assertIsArray( $doc['sizeGuide'] );
+		$this->assertSame( 'product_measure', $doc['sizeGuide']['data']['size_tables'][0]['type'] );
+	}
+
+	/**
+	 * Corrupt size-guide meta is dropped, never surfaced to the storefront.
+	 */
+	public function test_transform_drops_invalid_size_guide_meta(): void {
+		$id = $this->create_woo_product( 'Broken Guide Tee', '25' );
+		update_post_meta( $id, Schema::META_SIZE_GUIDE, '{not-json' );
+
+		$doc = ( new \NvoosAstroBridge\Sources\WooProductSource() )->get_product( $id );
+		$this->assertArrayHasKey( 'sizeGuide', $doc );
+		$this->assertNull( $doc['sizeGuide'] );
+	}
+
+	/**
 	 * list_products returns published Woo products with correct totals.
 	 */
 	public function test_list_products_returns_publish_products(): void {
