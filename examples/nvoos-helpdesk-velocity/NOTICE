@@ -1,0 +1,56 @@
+# NOTICE
+
+## License
+
+The NV oOS Helpdesk example in `examples/nvoos-helpdesk-velocity/` is licensed
+under the MIT License. See `LICENSE`.
+
+This license applies only to that example. The NV oOS plugin, Pro toolkit and
+other repository components remain under their own licenses and are not
+relicensed here. "NV oOS" and "NV Digital Solutions" are trademarks of
+NV Digital Solutions.
+
+## Product inspiration
+
+The product surface of this application — an agent inbox and customer portal,
+configurable SLAs, assignment rules, a knowledge base and saved replies — is
+inspired by [Frappe Helpdesk](https://github.com/frappe/helpdesk), which is
+licensed under AGPL-3.0.
+
+**No Frappe Helpdesk source code, database schema, assets, translations or
+documentation text is included in this repository.** This is an independent
+implementation written for the NV oOS Velocity runtime. Frappe Helpdesk runs on
+the Python/Frappe Framework with MariaDB and Redis; Cloudways Velocity is a
+managed Node.js runtime, so this project reimplements the product contract on a
+different stack.
+
+The names "Frappe" and "Frappe Helpdesk" are trademarks of their respective
+owners and are used only for descriptive attribution. No endorsement or
+affiliation is implied.
+
+## Standards and references
+
+The design follows published industry practice. Sources and the exact mapping
+to implementation decisions are documented in `docs/standards.md`, including:
+
+- ITIL-aligned incident handling (log, categorize, prioritize, respond,
+  resolve, close).
+- SLA practice: first-response and resolution targets per priority, business
+  calendars, pause-on-wait, breach review.
+- Modern helpdesk feature norms: routing, knowledge management, saved replies,
+  satisfaction measurement, operational reporting.
+- Security guidance: OWASP ASVS-style controls, NIST SP 800-63B password
+  guidance, and same-origin browser security primitives.
+- Accessibility: WCAG 2.2 AA.
+
+## Demo content
+
+All names, companies, email addresses, tickets and articles in the demo seed
+are fictional and exist only to exercise the interface. Demo accounts are
+created only when `NVOOS_HELPDESK_DEMO` is enabled.
+
+## No legal advice
+
+The retention and privacy notes in this repository describe engineering
+defaults. They are not legal advice. Operators are responsible for their own
+regulatory obligations.

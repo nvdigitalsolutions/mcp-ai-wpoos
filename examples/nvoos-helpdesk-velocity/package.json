@@ -1,0 +1,21 @@
+{
+  "name": "nvoos-helpdesk-velocity",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "NV oOS Helpdesk — a zero-dependency, Cloudways Velocity deployable helpdesk (agent inbox, customer portal, SLAs, assignment rules, knowledge base, saved replies) inspired by Frappe Helpdesk.",
+  "main": "server.js",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs",
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "lint": "node scripts/check.mjs",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}
