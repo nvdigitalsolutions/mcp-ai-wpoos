@@ -21,6 +21,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'WP_MCP_AI_Reservation_DB' ) ) {
+	require_once __DIR__ . '/class-wp-mcp-ai-reservation-db.php';
+}
+
 /**
  * Reservation validation, availability, creation and cancellation.
  *
@@ -65,6 +69,7 @@ class WP_MCP_AI_Reservation_Service {
 	const MAX_OCCASION     = 60;
 	const MAX_VENUE        = 80;
 	const MAX_IDEMPOTENCY  = 64;
+	const DEFAULT_VENUE    = 'dining-room';
 
 	/**
 	 * Serving windows (local venue time). A slot is generated at the start of
@@ -121,6 +126,27 @@ class WP_MCP_AI_Reservation_Service {
 	public static function slot_capacity() {
 		/** This filter is documented in class-wp-mcp-ai-reservation-service.php */
 		return max( 1, (int) apply_filters( 'wp_mcp_ai_reservation_capacity', self::DEFAULT_CAPACITY ) );
+	}
+
+	/**
+	 * Resolve the venue bucket label. An empty venue is the site default, so
+	 * a form that names its room and an availability call that omits it share
+	 * one capacity bucket instead of two.
+	 *
+	 * @param string $venue Venue label.
+	 * @return string
+	 */
+	public static function venue_bucket( $venue ) {
+		$venue = self::text( $venue, self::MAX_VENUE );
+		if ( '' === $venue ) {
+			/**
+			 * Filter the default venue bucket.
+			 *
+			 * @param string $venue Default venue label.
+			 */
+			$venue = (string) apply_filters( 'wp_mcp_ai_reservation_default_venue', self::DEFAULT_VENUE );
+		}
+		return self::text( $venue, self::MAX_VENUE );
 	}
 
 	/**
@@ -195,13 +221,11 @@ class WP_MCP_AI_Reservation_Service {
 			return $date;
 		}
 		$party_size = max( self::MIN_PARTY, min( self::MAX_PARTY, absint( $party_size ) ) );
-		$venue      = self::text( $venue, self::MAX_VENUE );
+		$venue      = self::venue_bucket( $venue );
 
-		$booked = self::covers_by_slot( $date, $venue );
-		$times  = array();
+		$times = array();
 		foreach ( self::slots_for_date( $date ) as $slot ) {
-			$used = isset( $booked[ $slot ] ) ? (int) $booked[ $slot ] : 0;
-			if ( $used + $party_size <= self::slot_capacity() ) {
+			if ( WP_MCP_AI_Reservation_DB::covers( $venue, $date, $slot ) + $party_size <= self::slot_capacity() ) {
 				$times[] = $slot;
 			}
 		}
@@ -261,14 +285,7 @@ class WP_MCP_AI_Reservation_Service {
 			return self::error( 'consent_required', __( 'Please accept the reservation and privacy terms.', 'mcp-ai-wpoos-pro' ) );
 		}
 
-		$venue = self::text( isset( $input['venue'] ) ? $input['venue'] : '', self::MAX_VENUE );
-
-		// Covers capacity: the request must still fit.
-		$booked = self::covers_by_slot( $date, $venue );
-		$used   = isset( $booked[ $slot ] ) ? (int) $booked[ $slot ] : 0;
-		if ( $used + $party_size > self::slot_capacity() ) {
-			return self::error( 'slot_full', __( 'That time is no longer available. Please choose another.', 'mcp-ai-wpoos-pro' ), 409 );
-		}
+		$venue = self::venue_bucket( isset( $input['venue'] ) ? $input['venue'] : '' );
 
 		$idempotency = self::text( isset( $input['idempotency_key'] ) ? $input['idempotency_key'] : '', self::MAX_IDEMPOTENCY );
 		if ( '' !== $idempotency ) {
@@ -282,6 +299,41 @@ class WP_MCP_AI_Reservation_Service {
 		$existing = self::find_existing( $email, $date, $slot, $venue );
 		if ( $existing ) {
 			return self::summary( $existing, true );
+		}
+
+		// Covers are reserved in the ledger, atomically. A two-step form passes
+		// its own hold; a single-step form gets one created here.
+		$hold_key   = self::text( isset( $input['hold_key'] ) ? $input['hold_key'] : '', 64 );
+		$hold_token = self::text( isset( $input['hold_token'] ) ? $input['hold_token'] : '', 128 );
+		if ( '' !== $hold_key || '' !== $hold_token ) {
+			if ( '' === $hold_key || '' === $hold_token ) {
+				return self::error( 'invalid_hold', __( 'This reservation hold is not valid. Please start again.', 'mcp-ai-wpoos-pro' ), 403 );
+			}
+			$hold = WP_MCP_AI_Reservation_DB::get_active_hold( $hold_key, $hold_token );
+			if ( is_wp_error( $hold ) ) {
+				return $hold;
+			}
+			if ( $hold['reservation_date'] !== $date || $hold['slot'] !== $slot || (int) $hold['party_size'] !== $party_size || $hold['venue'] !== $venue ) {
+				return self::error( 'hold_mismatch', __( 'The reservation details do not match the hold. Please start again.', 'mcp-ai-wpoos-pro' ), 409 );
+			}
+		} else {
+			$hold = WP_MCP_AI_Reservation_DB::hold(
+				array(
+					'venue'           => $venue,
+					'date'            => $date,
+					'slot'            => $slot,
+					'party_size'      => $party_size,
+					'capacity'        => self::slot_capacity(),
+					'ttl_minutes'     => self::hold_minutes(),
+					'idempotency_key' => $idempotency,
+					'ip_hash'         => isset( $input['ip_hash'] ) ? self::text( $input['ip_hash'], 64 ) : '',
+				)
+			);
+			if ( is_wp_error( $hold ) ) {
+				return $hold;
+			}
+			$hold_key   = $hold['hold_key'];
+			$hold_token = $hold['hold_token'];
 		}
 
 		$notes    = self::text( isset( $input['notes'] ) ? $input['notes'] : '', self::MAX_NOTES );
@@ -311,7 +363,16 @@ class WP_MCP_AI_Reservation_Service {
 		);
 
 		if ( is_wp_error( $post_id ) ) {
+			WP_MCP_AI_Reservation_DB::release( $hold_key );
 			return $post_id;
+		}
+
+		// The hold becomes confirmed only once the record exists.
+		$confirmed = WP_MCP_AI_Reservation_DB::confirm( $hold_key, $hold_token, $post_id );
+		if ( is_wp_error( $confirmed ) ) {
+			wp_delete_post( $post_id, true );
+			WP_MCP_AI_Reservation_DB::release( $hold_key );
+			return $confirmed;
 		}
 
 		update_post_meta( $post_id, '_client_name', $name );
@@ -366,6 +427,7 @@ class WP_MCP_AI_Reservation_Service {
 		$status = get_post_meta( $id, '_status', true );
 		if ( self::STATUS_CANCELLED !== $status ) {
 			update_post_meta( $id, '_status', self::STATUS_CANCELLED );
+			WP_MCP_AI_Reservation_DB::cancel_for_appointment( $id );
 
 			/**
 			 * Fires after a reservation is cancelled by the guest.
@@ -502,6 +564,16 @@ class WP_MCP_AI_Reservation_Service {
 	}
 
 	/**
+	 * Hold lifetime in minutes (how long the covers stay reserved).
+	 *
+	 * @return int
+	 */
+	public static function hold_minutes() {
+		/** This filter is documented in class-wp-mcp-ai-reservation-service.php */
+		return max( 1, (int) apply_filters( 'wp_mcp_ai_reservation_hold_minutes', 10 ) );
+	}
+
+	/**
 	 * Maximum party size.
 	 *
 	 * @return int
@@ -536,49 +608,6 @@ class WP_MCP_AI_Reservation_Service {
 			);
 		}
 		return $date;
-	}
-
-	/**
-	 * Covers booked per slot for a date (pending + confirmed only).
-	 *
-	 * @param string $date  Y-m-d.
-	 * @param string $venue Optional venue.
-	 * @return array<string, int> slot => covers.
-	 */
-	protected static function covers_by_slot( $date, $venue = '' ) {
-		$query = new WP_Query(
-			array(
-				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'publish',
-				'posts_per_page' => 500, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- covers sum for one date.
-				'no_found_rows'  => true,
-				'fields'         => 'ids',
-				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-					array(
-						'key'   => self::META_DATE,
-						'value' => $date,
-					),
-					array(
-						'key'     => '_status',
-						'value'   => array( self::STATUS_PENDING, self::STATUS_CONFIRMED, 'scheduled' ),
-						'compare' => 'IN',
-					),
-				),
-			)
-		);
-
-		$covers = array();
-		foreach ( $query->posts as $id ) {
-			if ( '' !== $venue && get_post_meta( $id, self::META_VENUE, true ) !== $venue ) {
-				continue;
-			}
-			$slot = (string) get_post_meta( $id, self::META_SLOT, true );
-			if ( '' === $slot ) {
-				continue;
-			}
-			$covers[ $slot ] = ( isset( $covers[ $slot ] ) ? (int) $covers[ $slot ] : 0 ) + max( 1, (int) get_post_meta( $id, self::META_PARTY_SIZE, true ) );
-		}
-		return $covers;
 	}
 
 	/**

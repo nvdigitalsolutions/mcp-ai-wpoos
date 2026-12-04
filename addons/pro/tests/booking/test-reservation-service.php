@@ -21,6 +21,14 @@ class Test_Reservation_Service extends WP_UnitTestCase {
 		if ( ! class_exists( 'WP_MCP_AI_Reservation_Service' ) ) {
 			require_once WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-reservation-service.php';
 		}
+		// Our ledger opens explicit transactions, which commit the test
+		// transaction; start every test from empty ledger tables.
+		WP_MCP_AI_Reservation_DB::maybe_create_tables();
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', WP_MCP_AI_Reservation_DB::table( WP_MCP_AI_Reservation_DB::HOLDS_TABLE ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', WP_MCP_AI_Reservation_DB::table( WP_MCP_AI_Reservation_DB::LOCKS_TABLE ) ) );
 		// Mail must never reach a transport in tests.
 		add_filter( 'pre_wp_mail', '__return_true' );
 	}
@@ -272,5 +280,112 @@ class Test_Reservation_Service extends WP_UnitTestCase {
 		$this->assertNotWPError( $rows );
 		$this->assertGreaterThanOrEqual( 2, count( $rows ) );
 		$this->assertSame( '18:00', $rows[0]['slot'] );
+	}
+
+	/**
+	 * A two-step form holds, then confirms with the hold credentials.
+	 */
+	public function test_two_step_hold_flow(): void {
+		$date = $this->future_date();
+		$hold = WP_MCP_AI_Reservation_DB::hold(
+			array(
+				'venue'       => 'dining-room',
+				'date'        => $date,
+				'slot'        => '19:00',
+				'party_size'  => 2,
+				'capacity'    => 40,
+				'ttl_minutes' => 10,
+			)
+		);
+		$this->assertNotWPError( $hold );
+
+		$result = WP_MCP_AI_Reservation_Service::create(
+			$this->input(
+				array(
+					'hold_key'   => $hold['hold_key'],
+					'hold_token' => $hold['hold_token'],
+				)
+			)
+		);
+		$this->assertNotWPError( $result );
+		$this->assertSame( 2, WP_MCP_AI_Reservation_DB::covers( 'dining-room', $date, '19:00' ) );
+
+		// The hold is spent: a second confirmation is rejected.
+		$again = WP_MCP_AI_Reservation_Service::create(
+			$this->input(
+				array(
+					'email'      => 'other-' . wp_generate_password( 8, false ) . '@example.test',
+					'hold_key'   => $hold['hold_key'],
+					'hold_token' => $hold['hold_token'],
+				)
+			)
+		);
+		$this->assertWPError( $again );
+	}
+
+	/**
+	 * A hold is bound to the date, slot, party and venue it was created for.
+	 */
+	public function test_hold_must_match_the_details(): void {
+		$date = $this->future_date();
+		$hold = WP_MCP_AI_Reservation_DB::hold(
+			array(
+				'venue'       => 'dining-room',
+				'date'        => $date,
+				'slot'        => '19:00',
+				'party_size'  => 2,
+				'capacity'    => 40,
+				'ttl_minutes' => 10,
+			)
+		);
+		$this->assertNotWPError( $hold );
+
+		$result = WP_MCP_AI_Reservation_Service::create(
+			$this->input(
+				array(
+					'party_size' => 4,
+					'hold_key'   => $hold['hold_key'],
+					'hold_token' => $hold['hold_token'],
+				)
+			)
+		);
+		$this->assertWPError( $result );
+		$this->assertSame( 'hold_mismatch', $result->get_error_code() );
+	}
+
+	/**
+	 * An expired hold is rejected and its covers are already free.
+	 */
+	public function test_expired_hold_is_rejected(): void {
+		$date = $this->future_date();
+		$hold = WP_MCP_AI_Reservation_DB::hold(
+			array(
+				'venue'       => 'dining-room',
+				'date'        => $date,
+				'slot'        => '19:00',
+				'party_size'  => 2,
+				'capacity'    => 40,
+				'ttl_minutes' => 10,
+			)
+		);
+		$this->assertNotWPError( $hold );
+
+		global $wpdb;
+		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			WP_MCP_AI_Reservation_DB::table( WP_MCP_AI_Reservation_DB::HOLDS_TABLE ),
+			array( 'expires_at' => gmdate( 'Y-m-d H:i:s', time() - 60 ) ),
+			array( 'hold_key' => $hold['hold_key'] )
+		);
+
+		$result = WP_MCP_AI_Reservation_Service::create(
+			$this->input(
+				array(
+					'hold_key'   => $hold['hold_key'],
+					'hold_token' => $hold['hold_token'],
+				)
+			)
+		);
+		$this->assertWPError( $result );
+		$this->assertSame( 'hold_expired', $result->get_error_code() );
 	}
 }

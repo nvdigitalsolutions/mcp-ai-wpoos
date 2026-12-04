@@ -73,6 +73,45 @@ class WP_MCP_AI_Booking_REST_Controller {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/holds',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'create_hold' ),
+				// Guests are anonymous; the handler limits per IP and caps active
+				// holds, so a hold cannot be used to exhaust a service.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'date'       => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'slot'       => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'party_size' => array(
+						'required' => true,
+						'type'     => 'integer',
+					),
+					'venue'      => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					// Honeypot: must be empty.
+					'website'    => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/reservations',
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -129,6 +168,16 @@ class WP_MCP_AI_Booking_REST_Controller {
 						'required' => true,
 						'type'     => 'boolean',
 					),
+					'hold_key'   => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'hold_token' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
 					// Honeypot: must be empty; a human never sees this field.
 					'website'    => array(
 						'type'              => 'string',
@@ -182,6 +231,68 @@ class WP_MCP_AI_Booking_REST_Controller {
 	}
 
 	/**
+	 * POST /holds.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function create_hold( WP_REST_Request $request ) {
+		if ( ! self::allow( 'hold', 10, 600 ) ) {
+			return new WP_Error( 'rate_limited', __( 'Too many reservation attempts. Please try again later.', 'mcp-ai-wpoos-pro' ), array( 'status' => 429 ) );
+		}
+		if ( '' !== (string) $request->get_param( 'website' ) ) {
+			return new WP_Error( 'invalid_request', __( 'The reservation could not be processed.', 'mcp-ai-wpoos-pro' ), array( 'status' => 400 ) );
+		}
+
+		$date       = (string) $request->get_param( 'date' );
+		$slot       = (string) $request->get_param( 'slot' );
+		$party_size = (int) $request->get_param( 'party_size' );
+		$venue      = (string) $request->get_param( 'venue' );
+		$ip_hash    = self::ip_hash();
+
+		// The slot must be seatable for this party right now.
+		$availability = WP_MCP_AI_Reservation_Service::availability( $date, $party_size, $venue );
+		if ( is_wp_error( $availability ) ) {
+			return $availability;
+		}
+		if ( ! in_array( $slot, $availability['slots'], true ) ) {
+			return new WP_Error( 'slot_full', __( 'That time is no longer available. Please choose another.', 'mcp-ai-wpoos-pro' ), array( 'status' => 409 ) );
+		}
+
+		if ( '' !== $ip_hash && WP_MCP_AI_Reservation_DB::active_holds_for_ip( $ip_hash ) >= 3 ) {
+			return new WP_Error( 'too_many_holds', __( 'You already have a reservation in progress. Please complete or wait for it to expire.', 'mcp-ai-wpoos-pro' ), array( 'status' => 429 ) );
+		}
+
+		$hold = WP_MCP_AI_Reservation_DB::hold(
+			array(
+				'venue'       => $availability['venue'],
+				'date'        => $availability['date'],
+				'slot'        => $slot,
+				'party_size'  => $party_size,
+				'capacity'    => WP_MCP_AI_Reservation_Service::slot_capacity(),
+				'ttl_minutes' => WP_MCP_AI_Reservation_Service::hold_minutes(),
+				'ip_hash'     => $ip_hash,
+			)
+		);
+		if ( is_wp_error( $hold ) ) {
+			return $hold;
+		}
+
+		return new WP_REST_Response(
+			array(
+				'holdKey'   => $hold['hold_key'],
+				'holdToken' => $hold['hold_token'],
+				'expiresAt' => $hold['expires_at'],
+				'date'      => $availability['date'],
+				'slot'      => $slot,
+				'partySize' => $party_size,
+				'timezone'  => $availability['timezone'],
+			),
+			201
+		);
+	}
+
+	/**
 	 * POST /reservations.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -213,6 +324,9 @@ class WP_MCP_AI_Booking_REST_Controller {
 				'consent'         => (bool) $request->get_param( 'consent' ),
 				'source'          => 'rest',
 				'idempotency_key' => $idempotency,
+				'hold_key'        => (string) $request->get_param( 'hold_key' ),
+				'hold_token'      => (string) $request->get_param( 'hold_token' ),
+				'ip_hash'         => self::ip_hash(),
 			)
 		);
 
@@ -242,6 +356,16 @@ class WP_MCP_AI_Booking_REST_Controller {
 			return $result;
 		}
 		return new WP_REST_Response( $result, 200 );
+	}
+
+	/**
+	 * Hash the caller IP (no raw address is stored).
+	 *
+	 * @return string
+	 */
+	protected static function ip_hash() {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		return '' === $ip ? '' : hash( 'sha256', $ip . wp_salt( 'auth' ) );
 	}
 
 	/**

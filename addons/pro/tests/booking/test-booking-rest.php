@@ -25,6 +25,14 @@ class Test_Booking_REST extends WP_UnitTestCase {
 			require_once WP_MCP_AI_PRO_PATH . 'includes/rest/class-wp-mcp-ai-booking-rest-controller.php';
 		}
 		add_filter( 'pre_wp_mail', '__return_true' );
+		// The ledger uses explicit transactions (which commit the test
+		// transaction), so reset its tables for every test.
+		WP_MCP_AI_Reservation_DB::maybe_create_tables();
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', WP_MCP_AI_Reservation_DB::table( WP_MCP_AI_Reservation_DB::HOLDS_TABLE ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', WP_MCP_AI_Reservation_DB::table( WP_MCP_AI_Reservation_DB::LOCKS_TABLE ) ) );
 		// The toolkit module registers the routes on `rest_api_init`; make the
 		// suite independent of module load order.
 		if ( ! isset( rest_get_server()->get_routes()['/nvoos-booking/v1/reservations'] ) ) {
@@ -99,6 +107,23 @@ class Test_Booking_REST extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Create a hold through the REST route (same date/slot as create_request).
+	 *
+	 * @return array
+	 */
+	private function hold_via_rest(): array {
+		$request = new WP_REST_Request( 'POST', '/nvoos-booking/v1/holds' );
+		$request->set_param( 'date', $this->future_date() );
+		$request->set_param( 'slot', '19:30' );
+		$request->set_param( 'party_size', 2 );
+		$request->set_param( 'venue', '' );
+
+		$response = rest_do_request( $request );
+		$this->assertSame( 201, $response->get_status() );
+		return $response->get_data();
+	}
+
+	/**
 	 * GET availability returns seatable times and the timezone.
 	 */
 	public function test_availability_returns_slots(): void {
@@ -165,6 +190,48 @@ class Test_Booking_REST extends WP_UnitTestCase {
 		$response = rest_do_request( $this->create_request( array( 'slot' => '09:00' ) ) );
 		$this->assertSame( 400, $response->get_status() );
 		$this->assertSame( 'invalid_slot', $response->get_data()['code'] );
+	}
+
+	/**
+	 * A hold reserves covers and returns a token.
+	 */
+	public function test_hold_route_returns_201(): void {
+		$data = $this->hold_via_rest();
+		$this->assertNotEmpty( $data['holdKey'] );
+		$this->assertNotEmpty( $data['holdToken'] );
+		$this->assertSame( 2, WP_MCP_AI_Reservation_DB::covers( WP_MCP_AI_Reservation_Service::venue_bucket( '' ), $this->future_date(), '19:30' ) );
+	}
+
+	/**
+	 * Creating with a hold consumes it without double-counting the covers.
+	 */
+	public function test_create_consumes_the_hold(): void {
+		$hold     = $this->hold_via_rest();
+		$response = rest_do_request(
+			$this->create_request(
+				array(
+					'hold_key'   => $hold['holdKey'],
+					'hold_token' => $hold['holdToken'],
+				)
+			)
+		);
+		$this->assertSame( 201, $response->get_status() );
+		$this->assertSame( 2, WP_MCP_AI_Reservation_DB::covers( WP_MCP_AI_Reservation_Service::venue_bucket( '' ), $this->future_date(), '19:30' ) );
+	}
+
+	/**
+	 * A bad hold token is rejected before any record is created.
+	 */
+	public function test_create_rejects_an_invalid_hold(): void {
+		$response = rest_do_request(
+			$this->create_request(
+				array(
+					'hold_key'   => 'abc',
+					'hold_token' => 'def',
+				)
+			)
+		);
+		$this->assertSame( 403, $response->get_status() );
 	}
 
 	/**

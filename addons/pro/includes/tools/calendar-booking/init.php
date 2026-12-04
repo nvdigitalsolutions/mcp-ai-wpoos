@@ -46,6 +46,8 @@ WP_MCP_AI_Calendar_Orchestration_Optimization::init();
 
 // --- F&B reservation request engine (Proposal 183 MVP) ---
 require_once WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-reservation-service.php';
+require_once WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-reservation-db.php';
+WP_MCP_AI_Reservation_DB::init();
 require_once WP_MCP_AI_PRO_PATH . 'includes/rest/class-wp-mcp-ai-booking-rest-controller.php';
 WP_MCP_AI_Booking_REST_Controller::init();
 
