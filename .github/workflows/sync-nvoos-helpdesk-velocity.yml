@@ -1,0 +1,104 @@
+name: Sync nvoos-helpdesk-velocity
+
+# One-way mirror of the NV oOS Helpdesk Velocity app to
+# nvdigitalsolutions/nvoos-helpdesk-velocity.
+#
+# The app has zero runtime dependencies. The job verifies the source, builds
+# dist/, boots the real server twice (fresh + demo workspace), and then
+# force-pushes one flat commit to the mirror.
+#
+# Activation (owner, one-time):
+#   1. Create the repository nvdigitalsolutions/nvoos-helpdesk-velocity.
+#   2. Add a repo-scoped token as the secret
+#      NVOOS_HELPDESK_VELOCITY_REPO_TOKEN.
+#   3. Run this workflow once via workflow_dispatch to backfill the mirror.
+# Without the secret the job still verifies and warns; it does not push.
+
+on:
+  push:
+    branches: [main, alpha-working]
+    paths:
+      - 'examples/nvoos-helpdesk-velocity/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-nvoos-helpdesk-velocity
+  cancel-in-progress: true
+
+jobs:
+  verify-and-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Syntax gate
+        working-directory: examples/nvoos-helpdesk-velocity
+        run: npm run lint
+
+      - name: Unit and API tests
+        working-directory: examples/nvoos-helpdesk-velocity
+        run: npm test
+
+      - name: Build client
+        working-directory: examples/nvoos-helpdesk-velocity
+        run: npm run build
+
+      - name: End-to-end smoke
+        working-directory: examples/nvoos-helpdesk-velocity
+        run: npm run smoke
+
+      - name: Assemble mirror tree
+        run: |
+          rm -rf /tmp/nvoos-helpdesk-velocity
+          mkdir -p /tmp/nvoos-helpdesk-velocity
+          # cp -r, not git archive: the repo .gitattributes export-ignores
+          # package.json, which Velocity requires at the repo root.
+          cp -r examples/nvoos-helpdesk-velocity/. /tmp/nvoos-helpdesk-velocity/
+          rm -rf /tmp/nvoos-helpdesk-velocity/data
+          rm -f /tmp/nvoos-helpdesk-velocity/*.log
+          cd /tmp/nvoos-helpdesk-velocity
+          test -f package.json
+          test -f server.js
+          test -f dist/index.html
+          node --check server.js
+          node --check scripts/serve.mjs
+          node --check src/server/app.mjs
+
+      - name: Smoke-test the assembled mirror
+        working-directory: /tmp/nvoos-helpdesk-velocity
+        run: |
+          npm run lint
+          npm run smoke
+
+      - name: Commit mirror
+        working-directory: /tmp/nvoos-helpdesk-velocity
+        run: |
+          git init -q -b main
+          git add -A
+          # dist/ is gitignored in the source tree, but Velocity can run with
+          # no build step and the mirror must be independently deployable.
+          git add -f dist
+          git -c user.name="GitHub Actions" -c user.email="actions@github.com" \
+            commit -q -m "Sync NV oOS Helpdesk Velocity app (${GITHUB_SHA})"
+
+      - name: Push to nvoos-helpdesk-velocity
+        working-directory: /tmp/nvoos-helpdesk-velocity
+        env:
+          NVOOS_HELPDESK_VELOCITY_REPO_TOKEN: ${{ secrets.NVOOS_HELPDESK_VELOCITY_REPO_TOKEN }}
+        run: |
+          if [ -z "$NVOOS_HELPDESK_VELOCITY_REPO_TOKEN" ]; then
+            echo "::warning title=Mirror push skipped::Set secrets.NVOOS_HELPDESK_VELOCITY_REPO_TOKEN to publish the mirror."
+            exit 0
+          fi
+          git push \
+            "https://x-access-token:${NVOOS_HELPDESK_VELOCITY_REPO_TOKEN}@github.com/nvdigitalsolutions/nvoos-helpdesk-velocity.git" \
+            main --force

@@ -146,6 +146,7 @@
     "examples/nvoos-astro-velocity": "MIT",
     "examples/nvoos-complete-velocity": "LicenseRef-Proprietary",
     "examples/nvoos-dictate": "LicenseRef-Proprietary",
+    "examples/nvoos-helpdesk-velocity": "MIT",
     "examples/nvoos-pro-spa-vite": "LicenseRef-Proprietary",
     "examples/nvoos-service-exchange": "LicenseRef-Proprietary",
     "examples/nvoos-vite-demo": "LicenseRef-Proprietary",
