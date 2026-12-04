@@ -219,6 +219,55 @@ const SECURITY_HEADERS = {
   'Strict-Transport-Security': 'max-age=86400',
 };
 
+// --- CSP (opt-in) -----------------------------------------------------
+// Static responses only. Proxied WordPress responses must never receive a
+// global policy — wp-admin breaks under it. Default off; set
+// NVOOS_CSP_MODE=report (default-safe) or =enforce once reports are clean.
+const CSP_POLICY =
+  process.env.NVOOS_CSP ||
+  "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; " +
+    "style-src 'self' 'unsafe-inline'; font-src 'self' data:; " +
+    "frame-ancestors 'none'; base-uri 'none'";
+const CSP_MODE = String(process.env.NVOOS_CSP_MODE || 'off').toLowerCase();
+if (CSP_MODE === 'report') {
+  SECURITY_HEADERS['Content-Security-Policy-Report-Only'] = CSP_POLICY;
+} else if (CSP_MODE === 'enforce') {
+  SECURITY_HEADERS['Content-Security-Policy'] = CSP_POLICY;
+}
+
+// --- CSRF guard (opt-in) ----------------------------------------------
+// Defence-in-depth for the same-origin BFF, per the OWASP CSRF cheat sheet:
+// reject cross-site non-safe methods and origin mismatches. The server-side
+// nonce remains the primary control. Default off; `log` records, `enforce`
+// blocks. Roll out log-first.
+const CSRF_GUARD = String(process.env.NVOOS_CSRF_GUARD || 'off').toLowerCase();
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+function csrfViolation(req) {
+  if (SAFE_METHODS.has(String(req.method || 'GET').toUpperCase())) {
+    return null;
+  }
+  const site = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (site === 'cross-site') {
+    return 'sec-fetch-site: cross-site';
+  }
+  const origin = req.headers.origin;
+  if (!origin) {
+    return null;
+  }
+  const proto = String(req.headers['x-forwarded-proto'] || 'https')
+    .split(',')[0]
+    .trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim();
+  if (!host) {
+    return null;
+  }
+  const expected = `${proto}://${host}`;
+  return origin === expected ? null : `origin ${origin} != ${expected}`;
+}
+
 /*
  * CSP is intentionally NOT enforced yet — roll it out in Report-Only mode
  * first, and apply it ONLY to the static branch below (never to proxied
@@ -829,6 +878,21 @@ function proxyConnectedRequest(req, res, url) {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? '/', 'http://localhost');
+
+    if (CSRF_GUARD !== 'off') {
+      const violation = csrfViolation(req);
+      if (violation) {
+        if (CSRF_GUARD === 'enforce') {
+          res.writeHead(403, {
+            ...SECURITY_HEADERS,
+            'Content-Type': 'application/json; charset=utf-8',
+          });
+          res.end(JSON.stringify({ error: 'csrf_guard', detail: violation }));
+          return;
+        }
+        console.warn(`[csrf-guard] would block ${req.method} ${url.pathname}: ${violation}`);
+      }
+    }
 
     if (url.pathname === CONNECTED_PREFIX || url.pathname.startsWith(`${CONNECTED_PREFIX}/`)) {
       proxyConnectedRequest(req, res, url);

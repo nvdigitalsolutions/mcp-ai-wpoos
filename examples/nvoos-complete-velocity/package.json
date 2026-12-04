@@ -8,7 +8,9 @@
   "main": "server.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/check-budgets.mjs",
+    "check:budgets": "node scripts/check-budgets.mjs",
+    "check:dist": "node scripts/check-dist-freshness.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p e2e/tsconfig.json",
     "lint:a11y": "eslint --max-warnings 0 src/",

@@ -30,6 +30,25 @@ each phase.
 
 ---
 
+## Implementation record (2026-12-04)
+
+Shipped in this pass:
+
+| Phase | Delivered | Evidence |
+|---|---|---|
+| **P0** | `/org-teams` lazy page + route; `EndpointMapProvider` so `RequireGate` enforces the endpoint axis without touching 44 call sites; `route-parity.test.tsx` (nav↔route, duplicates, `/org-teams` regression, catch-all); README route section corrected | `npm test` — 251 passed |
+| **P1** | Unknown hash renders `NotFoundPage` (heading, explanation, dashboard link) instead of a silent redirect | unit test + typecheck |
+| **P2** | `scripts/check-budgets.mjs` wired into `npm run build` (entry ≤ 150 KB, chunk ≤ 3500 KB, total ≤ 9000 KB gzip); opt-in `src/metrics.ts` CWV beacon (native PerformanceObserver, no dependency) | build — entry **106.6 KB** gzip, total **2067.7 KB** gzip |
+| **P3** | Skip link, focusable main landmark, focus-on-route-change, polite route announcer, visually-hidden utility, NotFound styles | `lint:a11y` clean |
+| **P4** | Opt-in CSP (`NVOOS_CSP_MODE=off\|report\|enforce`, static responses only) and opt-in CSRF guard (`NVOOS_CSRF_GUARD=off\|log\|enforce`: cross-site non-safe methods + `Origin` mismatch) in `scripts/serve.mjs` | typecheck; defaults leave behaviour unchanged |
+| **P5** | `scripts/check-dist-freshness.mjs` (`npm run check:dist`) fails when `src/` or spa-v2 sources are newer than the committed `dist/` | passes after build |
+
+Still requiring CI/infra (not code): Lighthouse CI runs, `@axe-core/playwright`
+sweeps, field CWV dashboards, `npm audit` policy, and the scripted 43-route
+navigation sweep against a live site.
+
+---
+
 ## 1. Scope and non-goals
 
 **In scope**
