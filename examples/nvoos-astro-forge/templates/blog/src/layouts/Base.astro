@@ -25,9 +25,8 @@ import { chrome } from '../lib/chrome.generated.ts';
 import { footerLineSegments } from '../forge/footer-line.ts';
 import { behaviors } from '../lib/behaviors.generated.ts';
 import { hasInfiniteMotion } from '../lib/animations.generated.ts';
-import { webFonts } from '../lib/design.generated.ts';
-import { resolvedDesign } from '../lib/design.generated.ts';
-import { fontCssVariable, providerFonts } from '../lib/font-providers.ts';
+import { fontProviderFamilies, resolvedDesign, webFonts } from '../lib/design.generated.ts';
+import { fontCssVariable } from '../lib/font-providers.ts';
 import { canonicalFontFamily } from '../lib/fonts.ts';
 import { mediaUrl, repairMediaUrl } from '../lib/media.ts';
 import { composeDocumentTitle } from '../lib/seo.ts';
@@ -182,11 +181,12 @@ const webfontRequests = webFonts
 		weights: font.weights,
 	} ) )
 	.filter( ( font ) => font.family.length > 0 );
-// Proposal 186 W9 — a family the Astro Fonts API owns is self-hosted and
-// preloaded, and is removed from the Google link; every other family keeps
-// the link. The design roles map the provider CSS variable onto the
-// template's --forge-font / --forge-font-display tokens.
-const providerFamilies = providerFonts( webfontRequests.map( ( font ) => font.family ) );
+// Proposal 186 W9 — `fontProviderFamilies` is the scaffold-emitted subset
+// (allowlisted AND opted in via `perf.fonts: 'provider'`). A family the Astro
+// Fonts API owns is self-hosted and preloaded, and is removed from the Google
+// link; every other family keeps the link. The design roles map the provider
+// CSS variable onto --forge-font / --forge-font-display.
+const providerFamilies = [ ...new Set( fontProviderFamilies ) ];
 const providerSet = new Set( providerFamilies );
 const fontLinkRequests = webfontRequests.filter( ( font ) => ! providerSet.has( font.family ) );
 const bodyFamily = canonicalFontFamily( resolvedDesign.typography?.body ?? '' );
