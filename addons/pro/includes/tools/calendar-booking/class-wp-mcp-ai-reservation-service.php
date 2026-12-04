@@ -715,6 +715,39 @@ class WP_MCP_AI_Reservation_Service {
 	}
 
 	/**
+	 * Guest cancellation URL (filterable).
+	 *
+	 * @param int    $id    Reservation ID.
+	 * @param string $token Cancel token; generated when omitted.
+	 * @return string
+	 */
+	public static function cancel_url( $id, $token = '' ) {
+		$id    = absint( $id );
+		$token = '' !== $token ? $token : self::make_cancel_token( $id );
+
+		/**
+		 * Filter the guest cancellation URL. Point it at the site page that
+		 * POSTs the token to `/nvoos-booking/v1/reservations/{id}/cancel`.
+		 *
+		 * @param string $url   Default cancel page URL.
+		 * @param int    $id    Reservation ID.
+		 * @param string $token Signed cancel token.
+		 */
+		return (string) apply_filters(
+			'wp_mcp_ai_reservation_cancel_url',
+			add_query_arg(
+				array(
+					'reservation' => $id,
+					'token'       => rawurlencode( $token ),
+				),
+				home_url( '/reservation-cancel/' )
+			),
+			$id,
+			$token
+		);
+	}
+
+	/**
 	 * Notify the venue and acknowledge the guest. Never fails the request.
 	 *
 	 * @param int               $id    Reservation ID.
@@ -767,27 +800,8 @@ class WP_MCP_AI_Reservation_Service {
 		}
 
 		if ( $email ) {
-			$token = self::make_cancel_token( $id );
-			/**
-			 * Filter the guest cancellation URL. Point it at the site page that
-			 * POSTs the token to `/nvoos-booking/v1/reservations/{id}/cancel`.
-			 *
-			 * @param string $url   Default cancel page URL.
-			 * @param int    $id    Reservation ID.
-			 * @param string $token Signed cancel token.
-			 */
-			$cancel_url = (string) apply_filters(
-				'wp_mcp_ai_reservation_cancel_url',
-				add_query_arg(
-					array(
-						'reservation' => $id,
-						'token'       => rawurlencode( $token ),
-					),
-					home_url( '/reservation-cancel/' )
-				),
-				$id,
-				$token
-			);
+			$token      = self::make_cancel_token( $id );
+			$cancel_url = self::cancel_url( $id, $token );
 			$lines      = array(
 				sprintf(
 					/* translators: %s: guest name */
