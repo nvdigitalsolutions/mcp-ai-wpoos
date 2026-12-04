@@ -177,16 +177,17 @@ class NvoosClient:
 		text = (message or "").strip()
 		max_chars = max(1, int(getattr(self.settings, "max_message_chars", 8000) or 8000))
 		if not text:
-			raise BridgeError("empty_message", "Enter a message.")
+			raise BridgeError("empty_message", "Enter a message.", status=400)
 		if len(text) > max_chars:
 			raise BridgeError(
 				"message_too_long",
 				f"The message is longer than the {max_chars}-character limit.",
+				status=400,
 			)
 
 		assistant = str(assistant_id or self.assistant_id or "").strip()
 		if not assistant:
-			raise BridgeError("assistant_missing", "No assistant is configured.")
+			raise BridgeError("assistant_missing", "No assistant is configured.", status=400)
 
 		if self.backend == "laravel":
 			return self._chat_laravel(text, assistant)

@@ -241,10 +241,18 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.arg
 if (isMain) {
 	const flag = process.argv.indexOf('--port');
 	const port = Number(flag >= 0 ? process.argv[flag + 1] : process.env.PORT || 4319);
-	const server = createFixtureServer();
-	server.listen(port, '127.0.0.1', () => {
+	// --host lets a container host (or a bench) reach the fixture; the default
+	// stays loopback so a developer machine does not expose it by accident.
+	const hostFlag = process.argv.indexOf('--host');
+	const host = hostFlag >= 0 ? process.argv[hostFlag + 1] : process.env.HOST || '127.0.0.1';
+	// --token aligns the fixture with the seeded credential so the acceptance
+	// run can grep for a unique value instead of a shared constant.
+	const tokenFlag = process.argv.indexOf('--token');
+	const token = tokenFlag >= 0 ? process.argv[tokenFlag + 1] : process.env.FIXTURE_TOKEN || TOKEN;
+	const server = createFixtureServer({ token });
+	server.listen(port, host, () => {
 		const address = server.address();
-		console.log(`nvoos fixture listening on http://127.0.0.1:${address.port}`);
-		console.log(`bearer token: ${TOKEN}`);
+		console.log(`nvoos fixture listening on http://${host}:${address.port}`);
+		console.log(`bearer token: ${token}`);
 	});
 }

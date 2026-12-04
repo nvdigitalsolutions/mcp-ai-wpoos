@@ -114,20 +114,61 @@ L0–L3 must be green in CI; L4 is a pre-release gate; L5 is go-live.
 
 **Goal:** one command brings up an identical site; one command tears it down.
 
-- [ ] Commit `docker/bench-compose.yml` + `docker/bench-entrypoint.sh` after review;
-      pin `frappe/bench` by digest, Frappe by branch, MariaDB/Redis by tag.
-- [ ] Add `scripts/bench-seed.py` run through `bench --site execute`:
-      - `nvoos-manager@example.test` → **Nvoos Bridge Manager**
-      - `nvoos-user@example.test` → **Nvoos Bridge User**
-      - `nvoos-nobody@example.test` → no bridge role
-      All with passwords from env, never hard-coded in a committed test.
-- [ ] Add `scripts/bench-reset.sh` (`down -v` + up + seed) and document the
-      restore-from-dump path.
-- [ ] Add `scripts/bench-acceptance.sh` — the L2 suite below, exiting non-zero on
-      the first failure and printing a pass/fail table.
-- [ ] Record the reference versions in the plan when the harness is pinned.
+- [x] Commit `docker/bench-compose.yml` + `docker/bench-entrypoint.sh` after review;
+      pin `frappe/bench` by digest (`sha256:19a8ba39…`), Frappe by branch
+      (`version-15`), MariaDB/Redis by tag.
+- [x] Add the seed step: `scripts/bench-seed.py` creates
+      `nvoos-manager@example.test` → **Nvoos Bridge Manager**,
+      `nvoos-user@example.test` → **Nvoos Bridge User**, and
+      `nvoos-nobody@example.test` → no bridge role, then points Settings at the
+      fixture. Passwords/credentials come from `.bench-seed.env` (generated,
+      gitignored), never from a committed literal.
+- [x] Add `scripts/bench-reset.sh` (`down -v` + up + seed) and document the
+      restore-from-dump path; `--keep-volume` restarts without dropping data.
+- [x] Add `scripts/bench-acceptance.sh` — the L2 suite below, exiting non-zero
+      on failure and printing a pass/fail table. The fixture lifecycle lives in
+      `scripts/bench-fixture.sh` (inside the container); it uses the seeded
+      credential as the fixture token so the log scan greps a unique value.
+- [x] Record the reference versions in the plan when the harness is pinned.
+
+**As built (2026-12-04):**
+
+| Component | Version |
+|---|---|
+| `frappe/bench` | digest `sha256:19a8ba39322d52ab62dde69a42a74b32316562856743b88a2c8f9210517a34b2` |
+| Frappe | 15.130.0 (`version-15`) |
+| bench CLI | 5.31.1 |
+| MariaDB | 11.8.10 (`mariadb:11.8`) |
+| Redis | 8.6 (`redis:8.6-alpine`) |
+| Python / Node | 3.14.10 / 24.23.0 |
+
+**Deviations from the letters of the plan:**
+
+1. The seeder is a standalone script run with the bench virtualenv, not
+   `bench --site execute`: `execute` takes a dotted function path and cannot run
+   a file. The script `chdir`s into `sites/` first because Frappe resolves its
+   relative `../logs` path against the process cwd; running from `$HOME` wrote
+   `/home/logs` and aborted.
+2. The fixture gained `--host` and `--token`. The token flag is what makes A15
+   meaningful: the credential is unique per generated `.bench-seed.env`.
+3. `bench-fixture.sh` stops a stale listener with `netstat`, because the bench
+   image ships neither `fuser` nor `lsof`. Without it a rerun silently reused a
+   fixture started with an older token and the failure surfaced as a 401.
+4. The suite runs every check and exits non-zero if any failed (rather than
+   aborting at the first failure), so one run yields the whole table. The exit
+   code contract is unchanged.
+5. Host wrappers set `MSYS_NO_PATHCONV=1` on Windows and redirect curl output
+   with the shell, not `-o /dev/null`, which Git Bash + `MSYS_NO_PATHCONV`
+   cannot open.
 
 **Exit:** a clean machine runs `bench-reset.sh` → `bench-acceptance.sh` → PASS.
+
+> **V0/V2 first-run findings (fixed):** the suite found two real defects.
+> (a) `chat()` called `_rate_limit()` outside its `try`, so the 429 escaped as
+> an unhandled exception — HTTP 500 with a traceback. The limiter now runs
+> inside the envelope (A12). (b) `empty_message`, `message_too_long` and
+> `assistant_missing` carried no HTTP status, so `_status_for()` mapped them to
+> 502. They now declare `status=400` (A13).
 
 ---
 

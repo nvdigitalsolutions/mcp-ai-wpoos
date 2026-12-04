@@ -13,5 +13,6 @@ __pycache__/
 .env
 
 # Local benches and OS noise
+.bench-seed.env
 .DS_Store
 Thumbs.db

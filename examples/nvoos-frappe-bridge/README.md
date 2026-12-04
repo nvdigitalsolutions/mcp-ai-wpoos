@@ -1,11 +1,12 @@
 # NV oOS Frappe Bridge
 
-**Status:** Source implemented (M0–M5) on 2026-12-04. Bench/live validation
-is pending — see the implementation record in the
-[implementation plan](../../docs/project/proposals/187-frappe-bridge-implementation-plan.md).
-The available checks (licence, Python, fixtures, frontend unit/build/E2E) are
-green; the Frappe install, role/CSRF integration and a live NV oOS target still
-need a bench.
+**Status:** Source implemented (M0–M5) on 2026-12-04. The local validation
+harness (V0) runs on Docker: `bench-reset.sh` brings up a seeded bench and
+`bench-acceptance.sh` runs a 12-check L2 suite (CSRF, method gating, roles,
+rate limit, error envelope, audit, secret-at-rest, log scan) — all green on
+2026-12-04. Live WordPress/Laravel targets (V4) and release hardening (V5–V6)
+are still pending; see the
+[bench validation plan](../../docs/project/proposals/187-frappe-bridge-bench-validation-plan.md).
 
 A proprietary Frappe app that gives NV oOS a Frappe-native chat and admin
 surface without mirroring NV oOS data. The browser talks to same-origin Frappe
@@ -56,10 +57,11 @@ examples/nvoos-frappe-bridge/          # == apps/nvoos_bridge on a bench
 │   ├── public/nvoos_bridge/           # Vite build output (generated)
 │   └── www/nvoos.{py,html}            # /nvoos page shell
 ├── frontend/                          # React 19 + kit 1.3.0
+├── docker/                            # local bench compose + bootstrap
 ├── fixtures/nvoos-fixture/            # contract server + self-check
 ├── tests/                             # Python unit + static guards
 ├── docs/                              # operations + ERPNext MCP runbooks
-└── scripts/                           # licence gate + full verify
+└── scripts/                           # licence gate, verify, bench harness
 ```
 
 ## Prerequisites
@@ -91,6 +93,21 @@ It runs the licence gate, Python compile + tests, the fixture contract checks,
 and (when `frontend/node_modules` exists) the frontend unit, build and E2E
 lanes. On a bench, follow [operations](docs/operations.md) for the
 install/migrate/role checks that this script cannot run.
+
+## Local bench (Docker)
+
+```sh
+bash scripts/bench-reset.sh          # compose up + site + roles + Settings
+bash scripts/bench-acceptance.sh     # 12-check L2 suite against the bench
+```
+
+Browse `http://localhost:8090/nvoos` and sign in as `Administrator` / `admin`.
+The harness seeds three identities (`nvoos-manager`, `nvoos-user`,
+`nvoos-nobody` @ `example.test`) and points Settings at a contract fixture that
+it starts inside the bench container. Secrets are generated into the gitignored
+`.bench-seed.env`; rerun with `--rotate` to replace them. A full reset drops the
+volumes and re-runs `bench init`, so the first boot is slow; use
+`bench-reset.sh --keep-volume` for a restart.
 
 ## Licence check
 
