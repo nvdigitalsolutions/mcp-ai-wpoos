@@ -133,3 +133,20 @@ Health, Audit). NV oOS data is untouched; the bridge never wrote there.
 - [ ] A `Nvoos Bridge User` cannot read Settings, Health or Audit.
 - [ ] The target is HTTPS; private ranges follow the documented exception.
 - [ ] The scheduler or cron is running.
+
+## 9. Admin tabs in the SPA
+
+Managers get two extra tabs on `/nvoos`:
+
+- **Health** — last snapshot, endpoint coverage, gaps, last error, plus
+  **Test connection** and **Clear cache**.
+- **Audit** — a paged, newest-first view of `Nvoos Bridge Audit`.
+
+Both read manager-only methods (`health`, `settings_summary`, `audit_log`). A
+`Nvoos Bridge User` gets `403` and the tabs are not rendered.
+
+> **Register a containerised bench app in `sites/apps.json`, not only
+> `sites/apps.txt`.** The frappe_docker entrypoint regenerates `apps.txt` from
+> `apps.json` on restart. An app present only in `apps.txt` disappears on the
+> next restart, and every request then fails with
+> `DoesNotExistError: Module Nvoos Bridge not found`.

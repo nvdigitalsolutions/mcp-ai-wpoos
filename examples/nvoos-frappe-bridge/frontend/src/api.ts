@@ -51,6 +51,44 @@ export interface ApiError {
 	retry_after?: number;
 }
 
+export interface SettingsSummary {
+	enabled: boolean;
+	backend: string;
+	base_url: string;
+	assistant_id: string;
+	tenant_id: string;
+	verify_tls: boolean;
+	request_timeout: number;
+	features_ttl: number;
+	max_message_chars: number;
+	rate_limit_per_hour: number;
+	audit_enabled: boolean;
+	audit_include_content: boolean;
+	credential_set: boolean;
+	credential_expires_on: string;
+}
+
+export interface AuditRow {
+	name: string;
+	timestamp: string;
+	user: string;
+	action: string;
+	outcome: string;
+	backend: string;
+	assistant_id: string;
+	tool_names: string[];
+	http_status: number;
+	duration_ms: number;
+	detail: string;
+}
+
+export interface AuditPage {
+	rows: AuditRow[];
+	total: number;
+	limit: number;
+	start: number;
+}
+
 const MOCK = import.meta.env.VITE_MOCK_API === '1';
 let csrfToken = '';
 
@@ -78,7 +116,14 @@ async function request<T>(
 		return mockRequest<T>(method, args);
 	}
 
-	const response = await fetch(`/api/method/nvoos_bridge.api.${method}`, {
+	const query =
+		!post && Object.keys(args).length
+			? `?${new URLSearchParams(
+					Object.entries(args).map(([key, value]) => [key, String(value)])
+				).toString()}`
+			: '';
+
+	const response = await fetch(`/api/method/nvoos_bridge.api.${method}${query}`, {
 		method: post ? 'POST' : 'GET',
 		credentials: 'same-origin',
 		headers: post
@@ -144,6 +189,14 @@ export function clearCache(): Promise<Record<string, unknown>> {
 	return request<Record<string, unknown>>('clear_cache', {}, true);
 }
 
+export function settingsSummary(): Promise<SettingsSummary> {
+	return request<SettingsSummary>('settings_summary');
+}
+
+export function auditLog(limit = 50, start = 0): Promise<AuditPage> {
+	return request<AuditPage>('audit_log', { limit, start });
+}
+
 // ---------------------------------------------------------------------------
 // Development-only mock. `VITE_MOCK_API=1 npm run dev` renders the UI without
 // a Frappe site. It is never used by the built bridge.
@@ -182,6 +235,42 @@ function mockRequest<T>(method: string, args: Record<string, unknown>): Promise<
 		},
 		test_connection: { status: 'ok', latency_ms: 12, assistants_count: 1 },
 		clear_cache: { cleared: true },
+		settings_summary: {
+			enabled: true,
+			backend: 'laravel',
+			base_url: 'https://nvoos.example.test',
+			assistant_id: '1',
+			tenant_id: 'acme',
+			verify_tls: true,
+			request_timeout: 30,
+			features_ttl: 300,
+			max_message_chars: 8000,
+			rate_limit_per_hour: 120,
+			audit_enabled: true,
+			audit_include_content: false,
+			credential_set: true,
+			credential_expires_on: '',
+		},
+		audit_log: {
+			rows: [
+				{
+					name: 'AUD-0001',
+					timestamp: '2026-12-04 12:00:00',
+					user: 'fixture@example.test',
+					action: 'chat',
+					outcome: 'ok',
+					backend: 'laravel',
+					assistant_id: '1',
+					tool_names: ['web_search'],
+					http_status: 0,
+					duration_ms: 12,
+					detail: '{"reply_chars": 5}',
+				},
+			],
+			total: 1,
+			limit: 50,
+			start: 0,
+		},
 	};
 	return Promise.resolve(fixtures[method] as T);
 }
