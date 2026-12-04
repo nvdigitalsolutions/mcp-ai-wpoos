@@ -2,7 +2,7 @@
 
 **Status:** Source implemented (M0–M5) on 2026-12-04. The local validation
 harness (V0) runs on Docker: `bench-reset.sh` brings up a seeded bench and
-`bench-acceptance.sh` runs a 12-check L2 suite (CSRF, method gating, roles,
+`bench-acceptance.sh` runs a 13-check L2 suite (CSRF, method gating, roles,
 rate limit, error envelope, audit, secret-at-rest, log scan) — all green on
 2026-12-04. Live WordPress/Laravel targets (V4) and release hardening (V5–V6)
 are still pending; see the
@@ -98,7 +98,7 @@ install/migrate/role checks that this script cannot run.
 
 ```sh
 bash scripts/bench-reset.sh          # compose up + site + roles + Settings
-bash scripts/bench-acceptance.sh     # 12-check L2 suite against the bench
+bash scripts/bench-acceptance.sh     # 13-check L2 suite against the bench
 ```
 
 Browse `http://localhost:8090/nvoos` and sign in as `Administrator` / `admin`.

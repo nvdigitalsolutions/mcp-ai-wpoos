@@ -163,6 +163,19 @@ L0–L3 must be green in CI; L4 is a pre-release gate; L5 is go-live.
 
 **Exit:** a clean machine runs `bench-reset.sh` → `bench-acceptance.sh` → PASS.
 
+**Executed 2026-12-04:** `bench-reset.sh` dropped both volumes, rebuilt the bench
+(site ready in ~3 minutes), seeded it, and `bench-acceptance.sh` returned
+**12/12**. The clean run exposed a sixth first-boot defect, now fixed: `bench
+init` creates only `apps/frappe`, so a fresh volume had no `apps/nvoos_bridge`
+and the `pip install -e` / `install-app` steps failed. `bench-entrypoint.sh` now
+creates the symlink before registering the app.
+
+**Added after the run:** **A18p** fetches `/nvoos` as a manager, asserts the
+module tag is well formed and that the bundle it names returns 200. It exists
+because the page rendered blank: the template carried stray closing tags inside
+the script tag, so the browser never fetched the bundle, and both Playwright
+lanes run against the static harness. The suite is now **13 checks**.
+
 > **V0/V2 first-run findings (fixed):** the suite found two real defects.
 > (a) `chat()` called `_rate_limit()` outside its `try`, so the 429 escaped as
 > an unhandled exception — HTTP 500 with a traceback. The limiter now runs

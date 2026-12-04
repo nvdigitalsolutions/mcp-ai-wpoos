@@ -22,6 +22,7 @@ from __future__ import annotations
 import glob
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -349,6 +350,29 @@ def main() -> int:
 	site_config = Path(SITES_PATH) / SITE / "site_config.json"
 	config_text = site_config.read_text() if site_config.exists() else ""
 	record("A17", "ignore_csrf absent", "ignore_csrf" not in config_text)
+
+	# -- A18p  Page shell references a servable bundle --------------------
+	# Both Playwright lanes run against the static harness, so nothing else in
+	# the suite would catch a malformed script tag in the Frappe page template.
+	page = manager.get(f"{BASE}/nvoos", timeout=TIMEOUT)
+	script = re.search(
+		r'<script type="module" src="(/assets/nvoos_bridge/[^"]+\.js)"></script>',
+		page.text,
+	)
+	bundle_status = (
+		manager.get(f"{BASE}{script.group(1)}", timeout=TIMEOUT).status_code
+		if script
+		else 0
+	)
+	record(
+		"A18p",
+		"page shell loads the bundle",
+		page.status_code == 200
+		and 'id="nvoos-root"' in page.text
+		and script is not None
+		and bundle_status == 200,
+		f"page {page.status_code}, bundle {bundle_status}",
+	)
 
 	frappe.db.commit()
 	return 0 if all(item["ok"] for item in results) else 1
