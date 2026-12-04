@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview API integration tests: auth, tickets, portal, uploads and CSAT.
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * Build the client: copy src/client → dist and stamp build metadata.
+ * @fileoverview Build the client: copy src/client → dist and stamp build metadata.
  * Zero dependencies; Velocity can run this as its build command, or ship the
  * committed/prebuilt tree and skip the build entirely.
  */

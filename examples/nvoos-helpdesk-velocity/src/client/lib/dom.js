@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * DOM helpers and presentational primitives.
+ * @fileoverview DOM helpers and presentational primitives.
  * All user-authored text is inserted with textContent unless it has already
  * been escaped by lib/markdown.js.
  */

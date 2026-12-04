@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Support dashboard: volume, SLA compliance, CSAT and workload.
+ * @fileoverview Support dashboard: volume, SLA compliance, CSAT and workload.
  * Charts are dependency-free SVG; every chart also exposes its data as a table.
  */
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Administration API: saved views, saved replies, SLA policies, assignment
+ * @fileoverview Administration API: saved views, saved replies, SLA policies, assignment
  * rules, users, teams, knowledge-base categories, audit, outbox, reports and
  * self-service profile/password.
  */

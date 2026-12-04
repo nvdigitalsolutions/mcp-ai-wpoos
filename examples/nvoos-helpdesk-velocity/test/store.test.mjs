@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Store tests: atomic persistence, corruption handling and numbering.
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';

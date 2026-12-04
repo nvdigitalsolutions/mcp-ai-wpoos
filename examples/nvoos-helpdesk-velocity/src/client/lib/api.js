@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * API client. All requests are same-origin; the CSRF token is attached to
+ * @fileoverview API client. All requests are same-origin; the CSRF token is attached to
  * every mutating call. Errors are normalized to ApiError.
  */
 

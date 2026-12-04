@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Runtime configuration. Every knob is environment-driven so the same tree
+ * @fileoverview Runtime configuration. Every knob is environment-driven so the same tree
  * runs locally, in CI, and on Cloudways Velocity.
  */
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Outbound webhook worker.
+ * @fileoverview Outbound webhook worker.
  *
  * Events are stored in the local outbox and delivered at-least-once with
  * exponential backoff (max five attempts). Every request is HMAC-SHA256

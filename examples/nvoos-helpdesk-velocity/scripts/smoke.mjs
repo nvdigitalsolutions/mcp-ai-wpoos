@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * Hermetic end-to-end smoke.
+ * @fileoverview Hermetic end-to-end smoke.
  *
  * 1. Fresh workspace: setup → create customer → create ticket → reply →
  *    resolve → satisfaction → report → knowledge base → CSV → static.

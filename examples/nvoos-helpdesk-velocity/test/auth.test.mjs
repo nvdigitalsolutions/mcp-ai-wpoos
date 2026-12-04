@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Authentication tests: scrypt hashing, sessions, CSRF and rate limits.
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

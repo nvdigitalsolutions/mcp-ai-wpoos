@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * Application boot, shell, hash router and global keyboard shortcuts.
+ * @fileoverview Application boot, shell, hash router and global keyboard shortcuts.
+ * Views mount into the shared shell and swap on hash navigation.
  */
 
 import { api, setCsrf } from './lib/api.js';

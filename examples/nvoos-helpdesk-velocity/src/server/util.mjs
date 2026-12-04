@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Small, dependency-free helpers shared by the API and the tests.
+ * @fileoverview Small, dependency-free helpers shared by the API and the tests.
  * Nothing here may depend on request state.
  */
 

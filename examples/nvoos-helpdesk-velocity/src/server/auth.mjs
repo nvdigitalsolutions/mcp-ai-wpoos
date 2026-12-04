@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Authentication primitives: scrypt password hashing, opaque sessions with
+ * @fileoverview Authentication primitives: scrypt password hashing, opaque sessions with
  * hashed tokens, CSRF double-submit, and role helpers.
  *
  * NIST SP 800-63B posture: length over composition, no forced rotation, and

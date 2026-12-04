@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Reporting. Wall-clock metrics for humans (FRT/MTTR/CSAT are normally
+ * @fileoverview Reporting. Wall-clock metrics for humans (FRT/MTTR/CSAT are normally
  * reported in elapsed time); the SLA engine separately uses business hours.
  */
 

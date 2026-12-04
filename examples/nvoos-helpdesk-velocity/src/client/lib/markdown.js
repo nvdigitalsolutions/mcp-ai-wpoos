@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Safe Markdown subset renderer.
+ * @fileoverview Safe Markdown subset renderer.
  *
  * Invariant: every character of the input is HTML-escaped before any tag is
  * emitted. Only a fixed set of tags is generated, links are restricted to

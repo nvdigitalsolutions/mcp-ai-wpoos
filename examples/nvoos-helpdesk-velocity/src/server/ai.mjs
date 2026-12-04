@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Optional AI drafting through any OpenAI-compatible chat-completions
+ * @fileoverview Optional AI drafting through any OpenAI-compatible chat-completions
  * endpoint. Disabled unless both base URL and API key are configured.
  *
  * Privacy: only the public ticket transcript and subject are sent. Internal
