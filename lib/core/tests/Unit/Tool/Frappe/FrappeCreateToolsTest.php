@@ -472,4 +472,12 @@ final class WriteFrappeClient implements FrappeClientInterface
 
         return $this->created;
     }
+
+    public function runReport(string $name, array $filters = array()): array
+    {
+        return array(
+            'columns' => array(),
+            'result'  => array(),
+        );
+    }
 }

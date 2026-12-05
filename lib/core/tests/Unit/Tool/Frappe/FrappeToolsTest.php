@@ -26,6 +26,8 @@ use Nvoos\Core\Tool\Frappe\FrappeDescribeDoctypeTool;
 use Nvoos\Core\Tool\Frappe\FrappeGetDocumentTool;
 use Nvoos\Core\Tool\Frappe\FrappeListCommentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeListDocumentsTool;
+use Nvoos\Core\Tool\Frappe\FrappeListReportsTool;
+use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
 use PHPUnit\Framework\TestCase;
 
@@ -42,6 +44,8 @@ final class FrappeToolsTest extends TestCase
             'frappe_get_document',
             'frappe_count_documents',
             'frappe_list_comments',
+            'frappe_list_reports',
+            'frappe_run_report',
         );
 
         $slugs = array();
@@ -272,6 +276,76 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_list_reports_hides_disabled_by_default(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeListReportsTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'doctype' => 'HD Ticket' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $call = $client->calls[0];
+
+        $this->assertSame('Report', $call['doctype']);
+        $this->assertSame(
+            array(
+                'ref_doctype' => 'HD Ticket',
+                'disabled'    => 0,
+            ),
+            $call['filters']
+        );
+        $this->assertSame('name asc', $call['order_by']);
+    }
+
+    public function test_run_report_truncates_and_redacts(): void
+    {
+        $client         = new FakeFrappeClient();
+        $client->report = array(
+            'columns'        => array( array( 'label' => 'Table' ) ),
+            'result'         => array(
+                array( 'table' => 'tabDocField', 'api_secret' => 'shh' ),
+                array( 'table' => 'tabDocPerm' ),
+                array( 'table' => 'tabUser' ),
+            ),
+            'execution_time' => 0.12,
+        );
+
+        $result = ( new FrappeRunReportTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'report_name' => 'Database Storage Usage By Tables',
+                'filters'     => array( 'company' => 'Acme' ),
+                'limit'       => 2,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['count']);
+        $this->assertTrue($result['data']['truncated']);
+        $this->assertArrayNotHasKey('api_secret', $result['data']['result'][0]);
+        $this->assertSame(0.12, $result['data']['execution_time']);
+        $this->assertSame(
+            array( 'Database Storage Usage By Tables', array( 'company' => 'Acme' ) ),
+            $client->calls[0]['report']
+        );
+    }
+
+    public function test_run_report_rejects_a_bad_name_before_calling(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeRunReportTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'report_name' => '../etc/passwd' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * @return list<\Nvoos\Core\Tool\Frappe\FrappeTool>
      */
@@ -286,6 +360,8 @@ final class FrappeToolsTest extends TestCase
             new FrappeGetDocumentTool($errors, $client),
             new FrappeCountDocumentsTool($errors, $client),
             new FrappeListCommentsTool($errors, $client),
+            new FrappeListReportsTool($errors, $client),
+            new FrappeRunReportTool($errors, $client),
         );
     }
 }
@@ -316,6 +392,13 @@ final class FakeFrappeClient implements FrappeClientInterface
 
     /** @var array<string, mixed> */
     public array $created = array( 'name' => 'NOTE-0001' );
+
+    /** @var array<string, mixed> */
+    public array $report = array(
+        'columns'        => array(),
+        'result'         => array(),
+        'execution_time' => 0,
+    );
 
     public ?FrappeApiException $throw = null;
 
@@ -399,6 +482,14 @@ final class FakeFrappeClient implements FrappeClientInterface
         $this->calls[] = array( 'create' => array( $doctype, $values ) );
 
         return $this->created;
+    }
+
+    public function runReport(string $name, array $filters = array()): array
+    {
+        $this->maybeThrow();
+        $this->calls[] = array( 'report' => array( $name, $filters ) );
+
+        return $this->report;
     }
 
     private function maybeThrow(): void
