@@ -54,7 +54,7 @@ final class OpenAiSseEncoder
         $model   = is_string($response['model'] ?? null) ? $response['model'] : '';
         $created = isset($response['created']) && is_int($response['created']) ? $response['created'] : time();
 
-        $frames = array();
+        $frames   = array();
         $frames[] = $this->encode(
             $this->chunk($id, $model, $created, array( 'role' => 'assistant', 'content' => '' ), null)
         );
@@ -68,6 +68,32 @@ final class OpenAiSseEncoder
         if ('' !== $content) {
             $frames[] = $this->encode($this->chunk($id, $model, $created, array( 'content' => $content ), null));
         }
+
+        return array_merge($frames, $this->tailFrames($response, $includeUsage, $id, $model, $created));
+    }
+
+    /**
+     * Emit the frames that follow live content deltas.
+     *
+     * A live stream has already sent the role and content frames, so only the
+     * tool calls, finish reason, usage chunk (when requested) and `[DONE]`
+     * remain. The id/model/created triple is passed in so every frame of one
+     * stream shares them, including when the provider returns a different id.
+     *
+     * @param array<string, mixed> $response Normalised `chat.completion`.
+     *
+     * @return list<string> SSE frames, ending with `[DONE]`.
+     */
+    public function tailFrames(
+        array $response,
+        bool $includeUsage,
+        string $id,
+        string $model,
+        int $created,
+    ): array {
+        $choices = is_array($response['choices'] ?? null) ? $response['choices'] : array();
+        $choice  = is_array($choices[0] ?? null) ? $choices[0] : array();
+        $message = is_array($choice['message'] ?? null) ? $choice['message'] : array();
 
         $toolCalls = is_array($message['tool_calls'] ?? null) ? $message['tool_calls'] : array();
         $delta     = array();
@@ -89,6 +115,8 @@ final class OpenAiSseEncoder
                 ),
             );
         }
+
+        $frames = array();
 
         if (array() !== $delta) {
             $frames[] = $this->encode($this->chunk($id, $model, $created, array( 'tool_calls' => $delta ), null));

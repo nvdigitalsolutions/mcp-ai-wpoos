@@ -254,7 +254,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	}
 
 	/**
-	 * `POST /chat/completions` — raw mode (and stream replay).
+	 * `POST /chat/completions` — raw mode, streamed or buffered.
 	 *
 	 * @since 1.2.29
 	 *
@@ -276,7 +276,17 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		}
 
 		$dispatcher = new Nvoos\Core\Application\OpenAi\OpenAiRawDispatcher( $router, $errors );
-		$result     = $dispatcher->dispatch( $parsed );
+		$invalid    = $dispatcher->validate( $parsed );
+
+		if ( is_wp_error( $invalid ) ) {
+			return $this->error_response( $invalid );
+		}
+
+		if ( $parsed->stream ) {
+			return $this->stream_descriptor( $parsed );
+		}
+
+		$result = $dispatcher->dispatch( $parsed );
 
 		if ( is_wp_error( $result ) ) {
 			return $this->error_response( $result );
@@ -292,39 +302,71 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 			);
 		}
 
-		$response = Nvoos\Core\Application\OpenAi\OpenAiChatResponse::fromProviderResponse( $result, $parsed );
-
-		if ( $parsed->stream ) {
-			return $this->stream_response( $response, $parsed->includeUsage ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core value-object property.
-		}
-
-		return rest_ensure_response( $response );
+		return rest_ensure_response( Nvoos\Core\Application\OpenAi\OpenAiChatResponse::fromProviderResponse( $result, $parsed ) );
 	}
 
 	/**
-	 * Serve a buffered SSE body with OpenAI chunk frames.
+	 * Build an SSE response that the serve hook turns into a live stream.
 	 *
-	 * F0 replays an already-assembled completion: tool calls arrive intact even
-	 * for providers whose streaming client drops tool deltas. True token
-	 * streaming lands with the host stream path (F2); the frame contract does
-	 * not change.
+	 * The parsed request travels in the response data; `serve_event_stream()`
+	 * recognises it, sends the SSE headers, and runs the shared live streamer.
+	 * Validation has already run, so a 400/404 is still a normal HTTP response.
 	 *
 	 * @since 1.2.29
 	 *
-	 * @param array<string, mixed> $response        Normalised `chat.completion`.
-	 * @param bool                 $include_usage   Whether to emit the usage chunk.
+	 * @param Nvoos\Core\Application\OpenAi\OpenAiChatRequest $parsed Parsed request.
 	 * @return WP_REST_Response
 	 */
-	protected function stream_response( $response, $include_usage ) {
-		$encoder = new Nvoos\Core\Application\OpenAi\OpenAiSseEncoder();
-		$body    = implode( '', $encoder->framesFromResponse( $response, (bool) $include_usage ) );
-
-		$response = new WP_REST_Response( $body, 200 );
+	protected function stream_descriptor( $parsed ) {
+		$response = new WP_REST_Response( array( '__nvoos_stream' => $parsed ), 200 );
 		$response->header( 'Content-Type', 'text/event-stream; charset=UTF-8' );
 		$response->header( 'Cache-Control', 'no-cache, no-store, must-revalidate, no-transform' );
 		$response->header( 'X-Accel-Buffering', 'no' );
 
 		return $response;
+	}
+
+	/**
+	 * Run the live streamer, echoing one frame at a time.
+	 *
+	 * @since 1.2.29
+	 *
+	 * @param Nvoos\Core\Application\OpenAi\OpenAiChatRequest $parsed Parsed request.
+	 * @return void
+	 */
+	protected function emit_live_stream( $parsed ) {
+		$router = $this->router();
+
+		if ( class_exists( 'WP_MCP_AI_SSE_Handler' ) ) {
+			$handler = new WP_MCP_AI_SSE_Handler();
+			$handler->send_sse_headers();
+		} elseif ( ! headers_sent() ) {
+			header( 'Content-Type: text/event-stream; charset=UTF-8' );
+			header( 'Cache-Control: no-cache, no-store, must-revalidate, no-transform' );
+			header( 'X-Accel-Buffering: no' );
+		}
+
+		if ( is_wp_error( $router ) ) {
+			$mapped  = Nvoos\Core\Application\OpenAi\OpenAiError::fromError( $router, $this->errors() );
+			$encoder = new Nvoos\Core\Application\OpenAi\OpenAiSseEncoder();
+
+			echo $encoder->encode( $mapped['body'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE frames are pre-encoded JSON.
+			echo $encoder->done(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE frames are pre-encoded JSON.
+
+			return;
+		}
+
+		$streamer = new Nvoos\Core\Application\OpenAi\OpenAiLiveStreamer( $router, $this->errors() );
+
+		$streamer->stream(
+			$parsed,
+			static function ( $frame ) {
+				echo $frame; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE frames are pre-encoded JSON.
+				if ( function_exists( 'flush' ) ) {
+					flush();
+				}
+			}
+		);
 	}
 
 	/**
@@ -362,6 +404,18 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 			return $served;
 		}
 
+		$body = $result->get_data();
+
+		if (
+			is_array( $body )
+			&& isset( $body['__nvoos_stream'] )
+			&& $body['__nvoos_stream'] instanceof Nvoos\Core\Application\OpenAi\OpenAiChatRequest
+		) {
+			$this->emit_live_stream( $body['__nvoos_stream'] );
+
+			return true;
+		}
+
 		if ( ! headers_sent() ) {
 			foreach ( $headers as $key => $value ) {
 				$value = is_array( $value ) ? implode( ', ', $value ) : (string) $value;
@@ -370,8 +424,6 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 
 			header( 'X-Accel-Buffering: no' );
 		}
-
-		$body = $result->get_data();
 
 		echo is_string( $body ) ? $body : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE frames are pre-encoded JSON.
 

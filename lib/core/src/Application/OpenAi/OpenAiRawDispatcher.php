@@ -39,6 +39,40 @@ final readonly class OpenAiRawDispatcher
      */
     public function dispatch(OpenAiChatRequest $request): mixed
     {
+        $error = $this->validate($request);
+
+        if (null !== $error) {
+            return $error;
+        }
+
+        $response = $this->router->chat($request->messages, self::optionsFor($request), array());
+
+        if ($this->errors->isError($response)) {
+            return $response;
+        }
+
+        if (! is_array($response)) {
+            return $this->errors->create(
+                'provider_bad_response',
+                'The provider returned an unexpected response.',
+                array( 'status' => 502 )
+            );
+        }
+
+        /** @var array<string, mixed> $response */
+        return $response;
+    }
+
+    /**
+     * Check mode, provider and catalogue before any provider call.
+     *
+     * Hosts that stream call this before opening the transport, so a 400/404 is
+     * an HTTP response rather than an error frame inside a 200 stream.
+     *
+     * @return mixed The host error object, or null when the request can be sent.
+     */
+    public function validate(OpenAiChatRequest $request): mixed
+    {
         if (OpenAiChatRequest::MODE_RAW !== $request->mode) {
             return $this->errors->create(
                 'assistant_mode_unavailable',
@@ -73,9 +107,19 @@ final readonly class OpenAiRawDispatcher
             );
         }
 
-        $options               = $request->providerOptions;
-        $options['provider']   = $request->provider;
-        $options['model']      = $request->providerModel;
+        return null;
+    }
+
+    /**
+     * Build the provider options for a validated raw request.
+     *
+     * @return array<string, mixed>
+     */
+    public static function optionsFor(OpenAiChatRequest $request): array
+    {
+        $options = $request->providerOptions;
+        $options['provider'] = $request->provider;
+        $options['model']    = $request->providerModel;
 
         if (array() !== $request->tools) {
             $options['tools'] = $request->tools;
@@ -85,21 +129,6 @@ final readonly class OpenAiRawDispatcher
             $options['tool_choice'] = $request->toolChoice;
         }
 
-        $response = $this->router->chat($request->messages, $options, array());
-
-        if ($this->errors->isError($response)) {
-            return $response;
-        }
-
-        if (! is_array($response)) {
-            return $this->errors->create(
-                'provider_bad_response',
-                'The provider returned an unexpected response.',
-                array( 'status' => 502 )
-            );
-        }
-
-        /** @var array<string, mixed> $response */
-        return $response;
+        return $options;
     }
 }
