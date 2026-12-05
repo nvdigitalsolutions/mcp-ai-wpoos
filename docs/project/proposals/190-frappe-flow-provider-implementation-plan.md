@@ -167,6 +167,12 @@ the transport opens becomes one error frame plus `[DONE]`.
 
 ## 3. F2 — `nvoos_flow` Frappe app
 
+**Status (2026-12-05): F2a shipped.** The provider package lives in
+`examples/nvoos-frappe-flow/` and its six pytest cases run against real
+LiteLLM plus a local facade stub. `frappe/flow` itself is a licensed product,
+so F2b (the app shell, seeding and `bench nvoos-flow verify`) runs on a
+customer bench with Flow installed.
+
 ### 3.1 Layout (`examples/nvoos-frappe-flow/`)
 
 ```

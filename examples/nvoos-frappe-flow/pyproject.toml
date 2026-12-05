@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nvoos-flow"
+version = "0.1.0"
+description = "NV oOS provider for Frappe Flow (LiteLLM custom provider)"
+requires-python = ">=3.10"
+dependencies = ["litellm>=1.40", "httpx>=0.27"]
+
+[tool.setuptools.packages.find]
+include = ["nvoos_flow*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
