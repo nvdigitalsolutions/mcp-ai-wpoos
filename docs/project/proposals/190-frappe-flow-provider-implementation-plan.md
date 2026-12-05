@@ -104,13 +104,13 @@ Plus: `lib/core` OpenAi unit tests, WP facade tests, PHPStan, PHPCS.
 
 ---
 
-## 2. F1 — Laravel raw facade + streaming
+## 2. F1a — Laravel raw facade
 
 ### 2.1 Controllers and routes
 
 | File | Change |
 |---|---|
-| `docker/laravel/app-skeleton/app/Http/Controllers/OpenAiChatCompletionsController.php` | New; validates the OpenAI body, resolves `<provider>/<model>` in the estate catalogue, runs `BudgetGuard`, then dispatches non-streaming. `stream=true` replays the assembled completion through `OpenAiSseEncoder` (F1); live deltas are F2. |
+| `docker/laravel/app-skeleton/app/Http/Controllers/OpenAiChatCompletionsController.php` | New; validates the OpenAI body, resolves `<provider>/<model>` in the estate catalogue, runs `BudgetGuard`, then dispatches non-streaming. `stream=true` replays the assembled completion through `OpenAiSseEncoder` (F1a); live deltas are F1b. |
 | `docker/laravel/app-skeleton/app/Http/Controllers/OpenAiModelsController.php` | Lists raw models from the estate router. Assistant rows wait for F3. |
 | `docker/laravel/app-skeleton/routes/api.php` | `Route::middleware(['auth:sanctum,auth0', ResolveApiTenant::class])->prefix('openai/v1')->group(...)`; own `throttle:openai` limiter. |
 | `lib/core/src/Application/OpenAi/OpenAiSseEncoder.php` | Shared encoder used by both hosts. |
@@ -128,11 +128,11 @@ Rules:
 - Non-streaming drains the dispatcher into a response object (not by opening a
   stream).
 
-### 2.2 Streaming and tool calls (F2 — live deltas)
+### 2.2 F1b — Streaming and tool calls (next slice)
 
-F1 ships a **replay**: the non-streaming completion is encoded into chunk
+F1a ships a **replay**: the non-streaming completion is encoded into chunk
 frames, so tool calls arrive intact even where a provider client drops streamed
-tool deltas. F2 replaces the replay with live `ProviderRouter::stream` deltas;
+tool deltas. F1b replaces the replay with live `ProviderRouter::stream` deltas;
 the frame contract below does not change.
 
 - Text deltas come from `ProviderRouter::stream(..., $onChunk)`.
