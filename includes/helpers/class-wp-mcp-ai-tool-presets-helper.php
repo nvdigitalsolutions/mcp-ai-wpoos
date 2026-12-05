@@ -197,6 +197,14 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'analyze_data_patterns',
 					// Weather.
 					'get_open_meteo_forecast',
+					// Frappe / ERPNext (external instance).
+					'frappe_search_doctypes',
+					'frappe_describe_doctype',
+					'frappe_list_documents',
+					'frappe_get_document',
+					'frappe_count_documents',
+					'frappe_create_note',
+					'frappe_create_todo',
 				),
 			),
 

@@ -320,6 +320,9 @@ wp-mcp-ai-pro-tool-woo-customers
 wp-mcp-ai-pro-tool-woo-orders
 wp-mcp-ai-pro-tool-woo-products
 wp-mcp-ai-pro-wpcode-snippet-repository
+wp-mcp-ai-reservation-db
+wp-mcp-ai-reservation-rest
+wp-mcp-ai-reservation-service
 wp-mcp-ai-social-media-optimization
 wp-mcp-ai-tool-abandoned-cart-recovery
 wp-mcp-ai-tool-adapt-background-for-subject
@@ -554,6 +557,7 @@ wp-mcp-ai-tool-create-quiz
 wp-mcp-ai-tool-create-registration
 wp-mcp-ai-tool-create-reg-product
 wp-mcp-ai-tool-create-remotion-video
+wp-mcp-ai-tool-create-reservation
 wp-mcp-ai-tool-create-service
 wp-mcp-ai-tool-create-service-pages
 wp-mcp-ai-tool-create-social-video
@@ -932,6 +936,7 @@ wp-mcp-ai-tool-get-social-analytics
 wp-mcp-ai-tool-get-student
 wp-mcp-ai-tool-get-student-participation-summary
 wp-mcp-ai-tool-get-support-ticket
+wp-mcp-ai-tool-get-table-availability
 wp-mcp-ai-tool-get-task-dependencies
 wp-mcp-ai-tool-get-team-velocity
 wp-mcp-ai-tool-get-ticket-sla-report

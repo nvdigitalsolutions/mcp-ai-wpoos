@@ -100,6 +100,15 @@ wp-mcp-ai-tool-flowhub-get-orders
 wp-mcp-ai-tool-flowhub-get-products
 wp-mcp-ai-tool-flowhub-manage-customer
 wp-mcp-ai-tool-flowhub-manage-product
+wp-mcp-ai-tool-frappe-add-comment
+wp-mcp-ai-tool-frappe-base
+wp-mcp-ai-tool-frappe-count-documents
+wp-mcp-ai-tool-frappe-create-note
+wp-mcp-ai-tool-frappe-create-todo
+wp-mcp-ai-tool-frappe-describe-doctype
+wp-mcp-ai-tool-frappe-get-document
+wp-mcp-ai-tool-frappe-list-documents
+wp-mcp-ai-tool-frappe-search-doctypes
 wp-mcp-ai-tool-gemini-geospatial-query
 wp-mcp-ai-tool-generate-auth0-token
 wp-mcp-ai-tool-generate-chart
