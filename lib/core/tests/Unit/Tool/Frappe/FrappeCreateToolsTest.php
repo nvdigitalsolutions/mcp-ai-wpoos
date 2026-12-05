@@ -21,6 +21,7 @@ namespace Nvoos\Core\Tests\Unit\Tool\Frappe;
 use Nvoos\Core\Domain\Contract\FrappeClientInterface;
 use Nvoos\Core\Domain\Error\FrappeApiException;
 use Nvoos\Core\Tests\Support\ArrayErrorFactory;
+use Nvoos\Core\Tool\Frappe\FrappeAddCommentTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateNoteTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateTodoTool;
 use PHPUnit\Framework\TestCase;
@@ -223,6 +224,65 @@ final class FrappeCreateToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_comment_builds_a_normal_comment_payload(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeAddCommentTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'reference_doctype' => 'HD Ticket',
+                'reference_name'    => 'HD-0001',
+                'content'           => 'We are looking into this.',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('Comment', $client->calls[0]['doctype']);
+        $this->assertSame(
+            array(
+                'comment_type'      => 'Comment',
+                'reference_doctype' => 'HD Ticket',
+                'reference_name'    => 'HD-0001',
+                'content'           => 'We are looking into this.',
+            ),
+            $client->calls[0]['values']
+        );
+    }
+
+    public function test_comment_requires_a_document_reference(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeAddCommentTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'reference_doctype' => 'HD Ticket',
+                'content'           => 'No name.',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_comment_requires_content(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeAddCommentTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'reference_doctype' => 'HD Ticket',
+                'reference_name'    => 'HD-0001',
+                'content'           => "  \n ",
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * @return list<\Nvoos\Core\Tool\Frappe\FrappeCreateTool>
      */
@@ -233,6 +293,7 @@ final class FrappeCreateToolsTest extends TestCase
         return array(
             new FrappeCreateNoteTool($errors, $client),
             new FrappeCreateTodoTool($errors, $client),
+            new FrappeAddCommentTool($errors, $client),
         );
     }
 }

@@ -61,6 +61,7 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Count_Documents'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-count-documents.php',
 			'WP_MCP_AI_Tool_Frappe_Create_Note'      => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-note.php',
 			'WP_MCP_AI_Tool_Frappe_Create_Todo'      => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-todo.php',
+			'WP_MCP_AI_Tool_Frappe_Add_Comment'      => 'includes/tools/class-wp-mcp-ai-tool-frappe-add-comment.php',
 		);
 
 		foreach ( $frappe_tools as $class => $file ) {
