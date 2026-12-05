@@ -107,6 +107,7 @@ wp-mcp-ai-tool-frappe-create-note
 wp-mcp-ai-tool-frappe-create-todo
 wp-mcp-ai-tool-frappe-describe-doctype
 wp-mcp-ai-tool-frappe-get-document
+wp-mcp-ai-tool-frappe-list-comments
 wp-mcp-ai-tool-frappe-list-documents
 wp-mcp-ai-tool-frappe-search-doctypes
 wp-mcp-ai-tool-gemini-geospatial-query
