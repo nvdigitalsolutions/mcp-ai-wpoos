@@ -24,17 +24,17 @@ the WordPress shells and the Laravel binding. The operator runbook is
 **Shipped so far (all on `alpha-working`):**
 
 - **P0 (#8718):** the client and five read tools; the runbook in #8721.
-- **P1 (#8722, #8724, #8725, #8727, #8729):** draft creates for Note and ToDo;
-  a comment reply and thread reader; a Helpdesk ticket; a CRM lead. The shared
-  write base forces `docstatus` 0, declares `write`/`state-changing`, and offers
-  `dry_run` (plus `confirm_destructive` on WordPress).
-- **P2 (this PR):** `frappe_list_reports` and `frappe_run_report` over
+- **P1 (#8722, #8724, #8725, #8727, #8729, #8733):** draft creates for Note,
+  ToDo and Leave Application; a comment reply and thread reader; a Helpdesk
+  ticket; a CRM lead. The shared write base forces `docstatus` 0, declares
+  `write`/`state-changing`, and offers `dry_run` (plus `confirm_destructive`
+  on WordPress).
+- **P2 (#8732):** `frappe_list_reports` and `frappe_run_report` over
   `frappe.desk.query_report.run`.
 
 **Verified against a live bench:** the bench now runs Frappe 15.130 with
-Helpdesk and CRM v1 installed, so those tools were built from the site's real
-schemas rather than from memory. HRMS is blocked on ERPNext (the v15 branch
-imports it), so the leave draft remains pending.
+Helpdesk, CRM v1, ERPNext and Frappe HR installed, so those tools were built
+from the site's real schemas rather than from memory.
 
 **Non-goals in P0:**
 
@@ -327,9 +327,8 @@ touches the WordPress plugin's registration surface.
 Each phase reuses S1's client and S2's conventions. No phase adds a second client or
 a second registration mechanism.
 
-**Status:** P1 is shipped except the HR leave draft (needs HRMS + ERPNext). P2's
-report runner is shipped; the remaining P2 reads (aggregates and sensitive-data
-redaction) are next.
+**Status:** P1 is shipped in full. P2's report runner is shipped (#8732); the
+remaining P2 reads (aggregates and sensitive-data redaction) are next.
 
 ---
 
