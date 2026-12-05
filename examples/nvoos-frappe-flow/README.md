@@ -27,7 +27,44 @@ Explicit arguments passed by LiteLLM win over both. The credential is sent as
 Guest tokens are refused by the facade, and the model must exist in the
 estate's catalogue (`nvoos/nope/x` → 404).
 
-## Use
+## Flow 0.1.28+ — native Custom provider (recommended)
+
+Flow 0.1.28 registers its own endpoints; it does **not** read
+`litellm.custom_provider_map`. Use the UI instead of this package:
+
+1. Open `http://<bench>:8080/flow/` → **Connect a provider** →
+   **Custom provider**.
+2. **Base URL** — a URL the Flow server can reach (not your laptop's
+   `localhost`):
+
+   | Target | Base URL |
+   |---|---|
+   | WordPress | `https://<site>/wp-json/mcp-ai/v1/openai/v1` |
+   | Laravel | `https://<site>/api/v1/openai/v1` |
+   | Local WordPress from Docker | `http://host.docker.internal:8000/wp-json/mcp-ai/v1/openai/v1` |
+   | Local Laravel from Docker | `http://host.docker.internal:8001/api/v1/openai/v1` |
+
+3. **API key** — an assistant credential (`cred_<id>.<secret>`), or a Laravel
+   personal access token. Flow probes `GET {base_url}/models` with
+   `Authorization: Bearer …` (10 s); a 401 reads as a rejected key.
+4. **Settings → Models → Add**: provider `custom_openai`, model id
+   `nvoos/openai/gpt-4.1`. Flow stores
+   `custom_openai/nvoos/openai/gpt-4.1`; LiteLLM strips the prefix, so the
+   facade receives `{"model":"nvoos/openai/gpt-4.1"}`.
+5. **Test connection** runs a 1-token completion with a 15 s timeout.
+
+Prove the estate before Flow is pointed at it (no Flow, no dependencies):
+
+```bash
+python3 scripts/verify_facade.py --base-url https://site.example \
+  --api-key-file /tmp/nvoos.token --json
+```
+
+The report covers `/models`, an unknown provider (`404 model_not_found`), a
+completion, and a streamed turn ending in `[DONE]`. An estate with no provider
+key is reported as **skip** with the facade's `missing_api_key`, not a failure.
+
+## Use as a LiteLLM custom provider (older Flow builds)
 
 ```python
 from nvoos_flow.compat import register_provider
@@ -58,18 +95,18 @@ answer = litellm.completion(
 python -m venv .venv
 . .venv/bin/activate
 pip install -e .
-pytest                       # 6 tests, real LiteLLM + a local facade stub
+pytest                       # 11 tests, real LiteLLM + a local facade stub
 ```
 
 The suite pins text/usage mapping, tool forwarding, tool-call mapping, the
 streamed content + tool-call frames, the error mapping (`APIError` with the
-facade's status), and that LiteLLM itself routes a `nvoos/...` model to the
-handler after `register_provider()`.
+facade's status), idempotent registration, LiteLLM's own routing to the
+handler, and the verifier's pass/skip/fail/JSON/key-file behaviour.
 
-## Bench wiring
+## Older Flow builds (LiteLLM provider map)
 
-`frappe/flow` is a licensed product, so this repository ships the provider
-package only; the Flow app is installed on the customer's bench.
+Flow builds that resolve providers through `litellm.custom_provider_map`
+(the path this package implements) need the app linked into the bench.
 
 1. Link the package into the bench and install it:
 
