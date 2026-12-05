@@ -284,8 +284,10 @@ function wp_mcp_ai_oos_orchestrator() {
 	$tool_registry->register( new Nvoos\Core\Tool\RunCrawl4AiJobTool( $error_factory, $settings, $http_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Crawl4AiPriceLookupTool( $error_factory, $settings, $http_client ) );
 
-	// Frappe integration (Proposal 189, P0): one client, two transports. The same
-	// five tools are registered in the WordPress default engine and served by the
+	// Frappe integration (Proposal 189): one client, two transports. The read
+	// path prefers MCP and falls back to REST; writes always use REST so a
+	// draft create never depends on an unexercised MCP argument shape. The same
+	// tools are registered in the WordPress default engine and served by the
 	// Laravel runtime from the shared readiness manifest.
 	$frappe_client = new Nvoos\Core\Infrastructure\Frappe\FrappeClient( $settings, $http_client );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool( $error_factory, $frappe_client ) );
@@ -293,6 +295,8 @@ function wp_mcp_ai_oos_orchestrator() {
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeListDocumentsTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeGetDocumentTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCountDocumentsTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateNoteTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateTodoTool( $error_factory, $frappe_client ) );
 
 	// HuggingFace dataset tools.
 	$tool_registry->register( new Nvoos\Core\Tool\HuggingFaceDatasetSearchTool( $error_factory, $settings, $http_client ) );

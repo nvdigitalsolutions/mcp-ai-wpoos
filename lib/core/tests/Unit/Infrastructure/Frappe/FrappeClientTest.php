@@ -254,6 +254,101 @@ final class FrappeClientTest extends TestCase
         $this->assertStringContainsString('credentials', $client->configurationError());
     }
 
+    public function test_create_document_posts_rest_and_forces_draft(): void
+    {
+        $http       = new QueueHttp();
+        $http->queue = array(
+            new HttpResponse(
+                200,
+                '{"data":{"name":"NOTE-0001","title":"Kickoff","docstatus":0}}',
+                array( 'Content-Type' => 'application/json' )
+            ),
+        );
+
+        $client   = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+        $document = $client->createDocument('Note', array( 'title' => 'Kickoff', 'public' => 1 ));
+
+        $this->assertSame('NOTE-0001', $document['name']);
+        $this->assertSame('POST', $http->requests[0]['method']);
+        $this->assertSame('https://erp.test/api/resource/Note', $http->requests[0]['url']);
+        $this->assertSame('token key:secret', $http->requests[0]['headers']['Authorization']);
+
+        $body = json_decode((string) $http->requests[0]['body'], true);
+
+        $this->assertSame(0, $body['docstatus']);
+        $this->assertSame('Kickoff', $body['title']);
+        $this->assertSame(1, $body['public']);
+    }
+
+    public function test_create_document_cannot_be_talked_out_of_draft_status(): void
+    {
+        $http        = new QueueHttp();
+        $http->queue = array(
+            new HttpResponse(200, '{"data":{"name":"NOTE-0002"}}', array( 'Content-Type' => 'application/json' )),
+        );
+
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        $client->createDocument('Note', array( 'title' => 'Draft', 'docstatus' => 1 ));
+
+        $body = json_decode((string) $http->requests[0]['body'], true);
+
+        $this->assertSame(0, $body['docstatus']);
+    }
+
+    public function test_create_document_rejects_nested_values_without_a_request(): void
+    {
+        $http   = new QueueHttp();
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        $this->expectException(FrappeApiException::class);
+        $this->expectExceptionMessage('A Frappe field value must be a scalar or null.');
+
+        try {
+            $client->createDocument('Note', array( 'title' => 'x', 'items' => array( array( 'nested' => true ) ) ));
+        } finally {
+            $this->assertSame(array(), $http->requests);
+        }
+    }
+
+    public function test_create_document_rejects_a_bad_field_name_without_a_request(): void
+    {
+        $http   = new QueueHttp();
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        $this->expectException(FrappeApiException::class);
+        $this->expectExceptionMessage('A Frappe field name is invalid.');
+
+        try {
+            $client->createDocument('Note', array( '__islocal' => 1 ));
+        } finally {
+            $this->assertSame(array(), $http->requests);
+        }
+    }
+
+    public function test_create_document_maps_a_403(): void
+    {
+        $http        = new QueueHttp();
+        $http->queue = array(
+            new HttpResponse(
+                403,
+                '{"exc_type":"PermissionError","_server_messages":"[]"}',
+                array( 'Content-Type' => 'application/json' )
+            ),
+        );
+
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        try {
+            $client->createDocument('Note', array( 'title' => 'Nope' ));
+            $this->fail('Expected FrappeApiException.');
+        } catch (FrappeApiException $error) {
+            $this->assertSame('frappe_forbidden', $error->errorCode);
+            $this->assertSame(403, $error->statusCode);
+            $this->assertSame('PermissionError', $error->apiCode);
+        }
+    }
+
     private static function settings(array $overrides = array()): SettingsStoreInterface
     {
         return new class (array_merge(

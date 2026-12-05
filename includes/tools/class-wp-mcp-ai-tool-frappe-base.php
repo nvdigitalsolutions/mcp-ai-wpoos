@@ -1,12 +1,13 @@
 <?php
 /**
- * Shared WordPress shell for the Frappe read tools (Proposal 189, P0).
+ * Shared WordPress shell for the Frappe tools (Proposal 189).
  *
  * The business logic lives in `lib/core` so the Laravel runtime serves the same
- * five tools. This shell only adapts the core tool to the WordPress tool
- * contract: it builds the core client with the WordPress settings and HTTP
- * adapters, supplies a login context, and falls back to a clear WP_Error when
- * the extraction core is absent from a partial build.
+ * tools. This shell only adapts the core tool to the WordPress tool contract:
+ * it builds the core client with the WordPress settings and HTTP adapters,
+ * supplies a login context, forwards the core capability flags (a write must
+ * stay a write), and falls back to a clear WP_Error when the extraction core is
+ * absent from a partial build.
  *
  * @package WP_MCP_AI
  * @since   1.2.0
@@ -24,7 +25,7 @@ if ( ! interface_exists( 'WP_MCP_AI_Tool_Interface' ) ) {
 }
 
 /**
- * Base class for the Frappe read tools.
+ * Base class for the Frappe tools.
  */
 abstract class WP_MCP_AI_Tool_Frappe_Base implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Tool_Capability_Flags_Interface {
 
@@ -149,11 +150,21 @@ abstract class WP_MCP_AI_Tool_Frappe_Base implements WP_MCP_AI_Tool_Interface, W
 	}
 
 	/**
-	 * Read-only, credentialed, network-bound.
+	 * The core tool's flags, so a write stays a write.
+	 *
+	 * The destructive-operations gate reads these flags; answering `read-only`
+	 * for a create tool would let it through unconfirmed. When the core package
+	 * is absent the shell cannot execute, so the safe fallback is read-only.
 	 *
 	 * @return string[]
 	 */
 	public function get_capability_flags() {
+		$tool = $this->core_tool();
+
+		if ( null !== $tool && method_exists( $tool, 'getCapabilityFlags' ) ) {
+			return (array) $tool->getCapabilityFlags();
+		}
+
 		return array( 'external-api', 'network-dependent', 'read-only', 'requires-credentials' );
 	}
 
@@ -184,7 +195,7 @@ abstract class WP_MCP_AI_Tool_Frappe_Base implements WP_MCP_AI_Tool_Interface, W
 		if ( empty( $context['user_id'] ) ) {
 			return new WP_Error(
 				'frappe_forbidden',
-				__( 'You must be logged in to read Frappe data.', 'mcp-ai-wpoos' )
+				__( 'You must be logged in to use Frappe.', 'mcp-ai-wpoos' )
 			);
 		}
 

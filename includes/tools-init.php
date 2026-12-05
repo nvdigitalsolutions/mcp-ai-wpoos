@@ -59,6 +59,8 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_List_Documents'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-list-documents.php',
 			'WP_MCP_AI_Tool_Frappe_Get_Document'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-get-document.php',
 			'WP_MCP_AI_Tool_Frappe_Count_Documents'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-count-documents.php',
+			'WP_MCP_AI_Tool_Frappe_Create_Note'      => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-note.php',
+			'WP_MCP_AI_Tool_Frappe_Create_Todo'      => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-todo.php',
 		);
 
 		foreach ( $frappe_tools as $class => $file ) {
