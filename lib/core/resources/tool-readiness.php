@@ -2299,6 +2299,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeCreateToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => true ),
 		),
+		'frappe_create_lead' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeCreateLeadTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'dry_run',
+			'reason' => 'P1 of Proposal 189. Creates a CRM Lead through POST /api/resource/CRM Lead when the Frappe CRM app is installed. first_name is required; status is always New so a model cannot mark a lead Qualified or Converted; email and phone are validated before the request; source must be an existing CRM Lead Source. dry_run returns the exact payload without a request.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeCreateToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => true ),
+		),
 		'frappe_create_note' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeCreateNoteTool',
 			'readiness' => 'ready',

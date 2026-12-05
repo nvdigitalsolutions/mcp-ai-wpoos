@@ -23,6 +23,7 @@ use Nvoos\Core\Domain\Error\FrappeApiException;
 use Nvoos\Core\Tests\Support\ArrayErrorFactory;
 use Nvoos\Core\Tool\Frappe\FrappeAddCommentTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateHelpdeskTicketTool;
+use Nvoos\Core\Tool\Frappe\FrappeCreateLeadTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateNoteTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateTodoTool;
 use PHPUnit\Framework\TestCase;
@@ -329,6 +330,52 @@ final class FrappeCreateToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_lead_defaults_to_new_and_validates_fields(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateLeadTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'first_name'   => 'Ada',
+                'last_name'    => 'Lovelace',
+                'email'        => 'ada@example.com',
+                'mobile_no'    => '+44 20 7946 0958',
+                'organization' => 'Analytical Engines',
+                'job_title'    => 'CTO',
+                'website'      => 'https://example.com',
+                'source'       => 'Reference',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('CRM Lead', $client->calls[0]['doctype']);
+
+        $values = $client->calls[0]['values'];
+
+        $this->assertSame('New', $values['status']);
+        $this->assertSame('Ada', $values['first_name']);
+        $this->assertSame('ada@example.com', $values['email']);
+        $this->assertSame('+44 20 7946 0958', $values['mobile_no']);
+        $this->assertSame('Reference', $values['source']);
+    }
+
+    public function test_lead_rejects_an_invalid_email(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateLeadTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'first_name' => 'Ada',
+                'email'      => 'not-an-email',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * @return list<\Nvoos\Core\Tool\Frappe\FrappeCreateTool>
      */
@@ -341,6 +388,7 @@ final class FrappeCreateToolsTest extends TestCase
             new FrappeCreateTodoTool($errors, $client),
             new FrappeAddCommentTool($errors, $client),
             new FrappeCreateHelpdeskTicketTool($errors, $client),
+            new FrappeCreateLeadTool($errors, $client),
         );
     }
 }
