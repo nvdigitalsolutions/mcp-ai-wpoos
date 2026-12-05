@@ -527,8 +527,15 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   destinations** — multi-source `cp a.txt b.txt dest/` flattens both into
   `dest/`, not their relative subpaths (a `scripts/*.ps1` landed at the
   app root that way; caught by diffing the worktree's `git status --short`
-  against the main tree's expected change list before staging). For
-  Tauri/Rust apps junction `src-tauri/target` exactly like node_modules
+  against the main tree's expected change list before staging). For a known
+  path list, `cp --parents <paths> .wt-<task>/` preserves every subpath in
+  one call (verified 2026-12-05); compare `git -C .wt-<task> status --short`
+  with the expected list before staging. Write the commit message and PR
+  body inside the worktree (`.commit-msg.txt`, `.pr-body.md`), use
+  `git commit -F` / `gh pr create --body-file`, and delete both before
+  reaping. A repo-relative scratch path avoids any doubt about how a native
+  `gh` resolves MSYS `/tmp`. For Tauri/Rust apps junction
+  `src-tauri/target` exactly like node_modules
   (`fs.symlinkSync(...,'junction')`) — cargo validation is then
   near-instant instead of recompiling ort; both dirs are gitignored, so
   the worktree removal stays clean.
@@ -745,11 +752,15 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   `git worktree remove <path>`, require *both*
   `git -C <path> status --porcelain` empty **and**
   `git -C <path> rev-list --count '@{u}..HEAD'` = 0. A detached HEAD has no
-  upstream, so it can never pass — report it and leave it. Removing a clean,
-  pushed worktree loses nothing (the branch survives on `origin`); removing a
-  dirty one destroys work that exists nowhere else. Use `--force` only to get
-  past genuinely ignored files such as `.env`, never to override a dirty status
-  — and **not** for `vendor/`, which is tracked here (see the next bullet).
+  upstream, so it can never pass — report it and leave it. A branch pushed
+  with an explicit refspec (`git push origin <branch>:refs/heads/<branch>`,
+  no `-u`) also has no `@{u}` even when the remote ref is current; substitute
+  `git ls-remote origin refs/heads/<branch>` == `git rev-parse HEAD`. Removing
+  a clean, pushed worktree loses nothing (the branch survives on `origin`);
+  removing a dirty one destroys work that exists nowhere else. Use `--force`
+  only to get past genuinely ignored files such as `.env`, never to override a
+  dirty status — and **not** for `vendor/`, which is tracked here (see the
+  next bullet).
 - **`git worktree remove` can deregister then fail to delete (Windows,
   2026-12-02).** A `Permission denied` while deleting leaves the tree
   half-removed: the worktree is no longer registered (a retry answers
