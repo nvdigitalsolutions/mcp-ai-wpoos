@@ -17,7 +17,7 @@ framework-specific code.
 
 ## Public Surface
 
-Fourteen subfolders; the load-bearing entry points are `ChatOrchestrator`,
+Fifteen subfolders; the load-bearing entry points are `ChatOrchestrator`,
 `ProviderRouter`, `ToolRegistry`, `SkillRegistry`, and `MlService`.
 
 | Folder | Files | Key classes |
@@ -28,6 +28,7 @@ Fourteen subfolders; the load-bearing entry points are `ChatOrchestrator`,
 | `Media/` | 12 | Image/audio/video inputs, derived assets, vision OCR, `GeneratedMediaPersister` |
 | `Ml/` | 1 | `MlService` (shared train/predict/evaluate/promote orchestration) |
 | `Okf/` | 1 | `HybridKnowledgeRouter` |
+| `OpenAi/` | 7 | OpenAI-compatible facade: `OpenAiChatRequest`, `OpenAiRawDispatcher`, `OpenAiChatResponse`, `OpenAiModelCatalogue`, `OpenAiError`, `OpenAiSseEncoder` |
 | `Orchestration/` | 1 | `AutonomousCircuitBreaker` |
 | `Provider/` | 5 | `ProviderRouter`, `CascadeRouter`, `ProviderHealthTracker`, `CompletionRequest`, `JsonPayload` |
 | `Security/` | 4 | `InputGuard`, `OutputGuard`, `PostureEvaluator`, `PostureScorer` |

@@ -1,0 +1,123 @@
+# Application / OpenAi
+
+## Purpose
+
+The OpenAI-compatible facade shared by the WordPress and Laravel hosts. It
+translates an inbound `chat.completion` request into an estate-scoped provider
+call, then normalises the provider's answer (text, `tool_calls`, `usage`,
+finish reason) back into the OpenAI envelope. Both the non-streaming body and
+the Server-Sent Events frames come from this folder, so a client sees identical
+shapes whichever host answers.
+
+Raw mode is the primary contract: the caller owns the tool loop, the facade
+forwards `tools` and `tool_choice`, and the provider's `tool_calls` come back
+untouched. Assistant mode (facade-run agentic loop) parses and validates its
+selector here but is dispatched by a later slice; until then the dispatcher
+answers `assistant_mode_unavailable`.
+
+This folder performs translation and validation only: no HTTP, no auth, no
+platform code, and no direct provider clients. The host adapter supplies the
+`ProviderRouter`, the error factory, and the estate catalogue.
+
+## Tier
+
+| | |
+|---|---|
+| **Distribution** | `nvoos/core` Composer package |
+| **PHP target** | 8.2+ |
+| **Dependencies** | `Application/Provider`, `Domain/Contract`, `Domain/Error` |
+| **License** | MIT |
+
+## Public Surface
+
+| Symbol | File | Role |
+|---|---|---|
+| `OpenAiChatRequest::fromArray()` | `OpenAiChatRequest.php` | Validates the OpenAI body and returns a typed request, or the host's error object |
+| `OpenAiChatRequest::MODE_RAW`, `MODE_ASSISTANT` | `OpenAiChatRequest.php` | Mode discriminators set from the model selector |
+| `OpenAiRawDispatcher::dispatch()` | `OpenAiRawDispatcher.php` | Resolves the provider, checks the catalogue, calls `ProviderRouter::chat()` |
+| `OpenAiChatResponse::fromProviderResponse()` | `OpenAiChatResponse.php` | Builds the `chat.completion` body, including tool-call and usage normalisation |
+| `OpenAiModelCatalogue::toArray()` | `OpenAiModelCatalogue.php` | Builds the `/models` list from router models plus exposed assistants |
+| `OpenAiError::fromError()` | `OpenAiError.php` | Maps a host error to the OpenAI error envelope, HTTP status, and `Retry-After` |
+| `OpenAiSseEncoder::encode()`, `chunk()`, `framesFromResponse()`, `done()` | `OpenAiSseEncoder.php` | Emits `chat.completion.chunk` frames and `[DONE]` |
+
+Model selectors: `nvoos/<provider>/<model>` for raw mode;
+`nvoos/assistant/<id>`, `nvoos/<id>`, or a bare `<id>` for assistant mode. The
+bare form is only read as an assistant id when no provider segment matches, so
+raw selectors can never be shadowed.
+
+The constructor of `OpenAiRawDispatcher` takes an optional
+`ModelRoutingCatalogueInterface`. When present, `serves()` is authoritative:
+`false` rejects the selector as `model_not_found`, `null` defers to the router.
+
+## Inputs / Outputs / Neighbors
+
+- **Reads from:** the decoded request body (`array<string, mixed>`), the
+  injected `ProviderRouter` (providers, models, `chat()`, `stream()`), and the
+  optional estate catalogue.
+- **Writes to:** nothing directly; it returns envelopes and frames for the host
+  transport to send.
+- **Upstream callers:** the WordPress REST controller
+  (`includes/rest/class-wp-mcp-ai-rest-openai-controller.php`) and the Laravel
+  `OpenAiChatCompletionsController` / `OpenAiModelsController`.
+- **Downstream collaborators:** `Application/Provider/ProviderRouter`,
+  `Domain/Contract/ErrorFactoryInterface`,
+  `Domain/Contract/ModelRoutingCatalogueInterface`, and the provider clients in
+  `Infrastructure/Provider/`.
+- **Events fired:** none; the host owns logging and dispatch.
+
+## Conventions
+
+- Every request is validated before any provider I/O. Invalid input throws
+  `OpenAiRequestException` internally; `fromArray()` catches it and returns the
+  host's error object so the host controls the HTTP shape.
+- Rejected up front: non-text content parts, `n > 1`, duplicate tool names, a
+  `tool_choice` naming an absent tool, malformed selectors, and an empty
+  message list.
+- `max_tokens` and `max_completion_tokens` both map to the provider's token
+  budget; when both are present the lower value wins.
+- Usage is never invented. A provider response without usage returns zeros plus
+  `nvoos.usage_unavailable`, so callers can tell "free" from "unknown".
+- Tool calls are normalised to the OpenAI shape (string `arguments`, stable
+  `index`/`id`), including providers that return structured arguments.
+- Finish reasons are mapped onto `stop`, `length`, `tool_calls`,
+  `content_filter`; unknown values pass through unchanged.
+- SSE ordering is fixed: role frame → content frame (when present) → one
+  aggregated `tool_calls` delta frame → finish reason → usage chunk (only when
+  `stream_options.include_usage` is set) → `[DONE]`. An empty delta serialises
+  as `{}`, never `[]`.
+- No framework code, no globals, and no direct HTTP calls.
+
+## Tests
+
+```bash
+cd lib/core
+php -d memory_limit=1G vendor/bin/phpunit --no-configuration \
+  --bootstrap tests/bootstrap.php tests/Unit/Application/OpenAi
+```
+
+The suite covers request validation and mode selection, raw dispatch and
+catalogue refusal, response normalisation (text, tool calls, usage fallback,
+finish reasons), the `/models` envelope, error mapping and `Retry-After`, and
+every SSE frame. Request/response fixtures live in
+`tests/fixtures/openai/` and are shared vectors for the WordPress and Laravel
+parity suites.
+
+## Also Load
+
+- [`../Provider/README.md`](../Provider/README.md) — the router and provider
+  clients this facade calls.
+- [`../../Domain/Contract/README.md`](../../Domain/Contract/README.md) — the
+  error factory and routing-catalogue ports.
+- [`../../Infrastructure/Provider/README.md`](../../Infrastructure/Provider/README.md) —
+  the clients behind the router, including the OpenAI-compatible family.
+- [`../../../../../.context/conventions.md`](../../../../../.context/conventions.md) —
+  naming and style.
+- `docs/project/proposals/190-frappe-flow-provider-implementation-plan.md` —
+  F0/F1 scope and acceptance criteria.
+
+## See Also
+
+- Proposal: `docs/project/proposals/190-frappe-flow-provider.md`
+- WordPress controller: `includes/rest/class-wp-mcp-ai-rest-openai-controller.php`
+- Laravel controllers: `docker/laravel/app-skeleton/app/Http/Controllers/`
+- OpenAPI compatibility note: `docs/rest-api.md` (OpenAI facade section)

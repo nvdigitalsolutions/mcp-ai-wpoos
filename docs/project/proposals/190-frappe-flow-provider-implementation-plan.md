@@ -113,7 +113,7 @@ Plus: `lib/core` OpenAi unit tests, WP facade tests, PHPStan, PHPCS.
 | `docker/laravel/app-skeleton/app/Http/Controllers/OpenAiChatCompletionsController.php` | New; validates the OpenAI body, resolves `<provider>/<model>` in the token's estate catalogue, runs the budget/SSE guards, then calls the dispatch path (non-stream) or `ProviderRouter::stream` + `OpenAiSseEncoder` (stream). |
 | `docker/laravel/app-skeleton/app/Http/Controllers/OpenAiModelsController.php` | Lists raw models from the estate catalogue plus assistants. |
 | `docker/laravel/app-skeleton/routes/api.php` | `Route::middleware(['auth:sanctum,auth0', ResolveApiTenant::class])->prefix('openai/v1')->group(...)`; own `throttle:openai` limiter. |
-| `lib/core/src/Infrastructure/Streaming/OpenAiSseEncoder.php` | Shared encoder used by both hosts. |
+| `lib/core/src/Application/OpenAi/OpenAiSseEncoder.php` | Shared encoder used by both hosts. |
 | `lib/core/src/Infrastructure/Provider/AnthropicClient.php` | Return assembled `tool_use` blocks as `tool_calls` from `stream()` (see §2.2). |
 | `docker/laravel/app-skeleton/tests/Feature/OpenAiFacadeTest.php` | Raw models/completion, tool round-trip, streaming text + tool delta, 401/404, budget 429, cross-estate 404, usage. |
 | `lib/laravel-adapter/tests/OpenAiFacadeTest.php` | Contract-level mapping without HTTP where practical. |
