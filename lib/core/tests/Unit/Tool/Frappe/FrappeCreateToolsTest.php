@@ -530,6 +530,20 @@ final class WriteFrappeClient implements FrappeClientInterface
         return 0;
     }
 
+    public function aggregate(
+        string $doctype,
+        string $function,
+        string $field = '',
+        array $filters = array()
+    ): mixed {
+        return 0;
+    }
+
+    public function sensitiveFields(): array
+    {
+        return array();
+    }
+
     public function createDocument(string $doctype, array $values): array
     {
         if (null !== $this->throw) {

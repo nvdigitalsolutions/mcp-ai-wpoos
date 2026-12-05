@@ -85,6 +85,22 @@ interface FrappeClientInterface
     public function countDocuments(string $doctype, array $filters = array()): int;
 
     /**
+     * Compute one aggregate over a DocType.
+     *
+     * `count` ignores `$field`; `sum`, `avg`, `min` and `max` require a plain
+     * column name. Implementations throw `FrappeApiException` for an unknown
+     * function or a malformed field.
+     *
+     * @param array<string, mixed> $filters Equality filters, field => value.
+     */
+    public function aggregate(
+        string $doctype,
+        string $function,
+        string $field = '',
+        array $filters = array()
+    ): mixed;
+
+    /**
      * Create a draft document through the REST resource API.
      *
      * Writes always use REST on both v15 and v16: `POST /api/resource/{doctype}`
@@ -113,4 +129,11 @@ interface FrappeClientInterface
      * @return array<string, mixed> The report payload Frappe returns.
      */
     public function runReport(string $name, array $filters = array()): array;
+
+    /**
+     * Field families the tools remove from every response (payroll, bank, tax).
+     *
+     * @return list<string>
+     */
+    public function sensitiveFields(): array;
 }

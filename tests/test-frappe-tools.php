@@ -22,6 +22,7 @@ class WP_MCP_AI_Frappe_Tools_Test extends WP_UnitTestCase {
 
 		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-base.php';
 		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-count-documents.php';
+		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-aggregate.php';
 		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-create-note.php';
 		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-create-todo.php';
 		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-add-comment.php';
@@ -79,6 +80,11 @@ class WP_MCP_AI_Frappe_Tools_Test extends WP_UnitTestCase {
 
 		$this->assertContains( 'read-only', $flags );
 		$this->assertNotContains( 'write', $flags );
+
+		$aggregate = ( new WP_MCP_AI_Tool_Frappe_Aggregate() )->get_capability_flags();
+
+		$this->assertContains( 'read-only', $aggregate );
+		$this->assertNotContains( 'write', $aggregate );
 	}
 
 	/**
@@ -87,7 +93,8 @@ class WP_MCP_AI_Frappe_Tools_Test extends WP_UnitTestCase {
 	public function test_slugs_match_the_core_tools() {
 		$this->assertSame( 'frappe_create_note', ( new WP_MCP_AI_Tool_Frappe_Create_Note() )->get_slug() );
 		$this->assertSame( 'frappe_create_todo', ( new WP_MCP_AI_Tool_Frappe_Create_Todo() )->get_slug() );
-		$this->assertSame( 'frappe_add_comment', ( new WP_MCP_AI_Tool_Frappe_Add_Comment() )->get_slug() );
+		$this->assertSame( 'frappe_count_documents', ( new WP_MCP_AI_Tool_Frappe_Count_Documents() )->get_slug() );
+		$this->assertSame( 'frappe_aggregate', ( new WP_MCP_AI_Tool_Frappe_Aggregate() )->get_slug() );
 		$this->assertSame( 'frappe_create_helpdesk_ticket', ( new WP_MCP_AI_Tool_Frappe_Create_Helpdesk_Ticket() )->get_slug() );
 		$this->assertSame( 'frappe_create_lead', ( new WP_MCP_AI_Tool_Frappe_Create_Lead() )->get_slug() );
 		$this->assertSame( 'frappe_create_leave_application', ( new WP_MCP_AI_Tool_Frappe_Create_Leave_Application() )->get_slug() );

@@ -2,8 +2,8 @@
 
 Connect NV oOS assistants to a Frappe site with **one shared client** that
 speaks the built-in **MCP server** on Frappe Framework v16 and falls back to
-**Frappe REST** on v15 (or for users whose role cannot use MCP). The same five
-read-only tools are registered on the WordPress plugin and the Laravel runtime.
+**Frappe REST** on v15 (or for users whose role cannot use MCP). The same
+read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 
 | Tool | What it does |
 |---|---|
@@ -12,11 +12,16 @@ read-only tools are registered on the WordPress plugin and the Laravel runtime.
 | `frappe_list_documents` | `frappe.get_list` semantics: flat equality filters, field projection, ordering, paging. |
 | `frappe_get_document` | Read one document by DocType and name. |
 | `frappe_count_documents` | Count documents matching the same flat filters. |
+| `frappe_aggregate` | One `count`, `sum`, `avg`, `min` or `max` over a DocType (§13). |
 
-All five require the WordPress capability `manage_options` and are flagged
-`external-api`, `network-dependent`, `read-only`, `requires-credentials`.
-P0 is read-only. P1 adds three **draft-creating** tools (Note, ToDo, Comment)
-that never submit, cancel or delete anything; see §12.
+Read halves added after P0: `frappe_list_comments` (§11),
+`frappe_list_reports` and `frappe_run_report` (§12).
+
+Every read tool requires the WordPress capability `manage_options` and is
+flagged `external-api`, `network-dependent`, `read-only`,
+`requires-credentials`. P1 adds **draft-creating** tools (Note, ToDo, Comment,
+Helpdesk ticket, CRM lead, leave application) that never submit, cancel or
+delete anything; see §11.
 
 ---
 
@@ -185,6 +190,7 @@ when the rows match the classes.
 | `frappe_list_documents` | `list_documents` | `GET /api/resource/{doctype}` with `fields`, `filters`, `order_by`, `limit_start`, `limit_page_length` |
 | `frappe_get_document` | `get_document` | `GET /api/resource/{doctype}/{name}` |
 | `frappe_count_documents` | `count_documents` | `GET /api/method/frappe.client.get_count` |
+| `frappe_aggregate` | — | `GET /api/method/frappe.client.get_value` with `fieldname=count(name)` or `function(field)` |
 
 Arguments are validated before any request: DocType names match
 `^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, filters must be a
@@ -216,6 +222,15 @@ flat equality map, and `order_by` is `field asc|desc`.
   `password`, `passwd`, `secret`, `token`, `api_key`, `api_secret`,
   `access_token`, `refresh_token`, `private_key`, `client_secret`, and keys
   ending in `_password`, `_secret`, `_token`, `_private_key`, `_api_key`.
+- **Business-sensitive fields.** On top of the secret keys, the shipping list
+  `frappe_sensitive_fields` removes payroll, bank and tax columns:
+  `salary`, `gross_pay`, `net_pay`, `bank_account`, `bank_account_no`, `iban`,
+  `swift`, `tax_id`, `national_id`, `ssn`. Matching is **token-based**, so
+  `ssn` does not redact `class_name` while `bank_account` redacts
+  `bank_account_no`. Override the list with a comma-separated setting;
+  `frappe_sensitive_fields=none` disables the business list (the secret keys
+  above are always removed). `frappe_aggregate` refuses a function over any
+  configured sensitive column: a salary total is still payroll data.
 - **Output cap.** Every tool envelope is capped at 1 MiB after redaction.
 - **HTTPS.** The base URL validator accepts `http` and `https`; use `https` for
   anything reachable over a network.
@@ -303,7 +318,26 @@ Frappe's method layer reports a bad report name or filter as an HTTP 500 whose
 body still names `ValidationError`; the client classifies that as
 `frappe_validation`, not an upstream outage.
 
-## 13. Related
+## 13. Aggregates (P2)
+
+`frappe_aggregate` answers "how many", "total", "average", "smallest" and
+"latest" without pulling rows into the prompt:
+
+| Argument | Notes |
+|---|---|
+| `doctype` | Required; the same name rule as every other tool. |
+| `function` | `count`, `sum`, `avg`, `min` or `max`. |
+| `field` | Required except for `count`; a plain column name. |
+| `filters` | Flat equality map, up to 20 entries. |
+
+The call is `GET /api/method/frappe.client.get_value` with a computed
+`fieldname` (`count(name)` or `sum(annual_revenue)`), which works on v15 and
+v16. The envelope returns the scalar plus `doctype`, `site`, `function`,
+`field` and `filters`. An empty aggregate is `null`, not an error, so a model
+can say "no data" instead of retrying. A sensitive column is refused before a
+request is made.
+
+## 14. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)

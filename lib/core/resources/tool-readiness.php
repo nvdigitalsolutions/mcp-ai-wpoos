@@ -2281,6 +2281,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeCreateToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => true ),
 		),
+		'frappe_aggregate' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeAggregateTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'P2 of Proposal 189. Computes count, sum, avg, min or max through GET /api/method/frappe.client.get_value with an aggregate expression, with flat equality filters. Aggregating a configured sensitive field (salary, bank, tax) is refused: a payroll total is still payroll data. Runs as the configured user, so DocPerms stay the ceiling. Read-only.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
+		),
 		'frappe_count_documents' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeCountDocumentsTool',
 			'readiness' => 'ready',

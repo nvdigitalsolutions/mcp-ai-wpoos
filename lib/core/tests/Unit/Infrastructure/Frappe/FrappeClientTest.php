@@ -410,6 +410,62 @@ final class FrappeClientTest extends TestCase
         }
     }
 
+    public function test_aggregate_builds_the_expression_and_unwraps(): void
+    {
+        $http        = new QueueHttp();
+        $http->queue = array(
+            new HttpResponse(
+                200,
+                '{"message":{"sum(annual_revenue)":2000.0}}',
+                array( 'Content-Type' => 'application/json' )
+            ),
+        );
+
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+        $value  = $client->aggregate('CRM Lead', 'sum', 'annual_revenue', array( 'status' => 'New' ));
+
+        $this->assertSame(2000.0, $value);
+
+        parse_str((string) parse_url($http->requests[0]['url'], PHP_URL_QUERY), $query);
+
+        $this->assertSame('CRM Lead', $query['doctype']);
+        $this->assertSame('sum(annual_revenue)', $query['fieldname']);
+        $this->assertSame(
+            array( array( 'status', '=', 'New' ) ),
+            json_decode((string) $query['filters'], true)
+        );
+    }
+
+    public function test_aggregate_rejects_an_unknown_function_without_a_request(): void
+    {
+        $http   = new QueueHttp();
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        $this->expectException(FrappeApiException::class);
+        $this->expectExceptionMessage('The aggregate function is not supported.');
+
+        try {
+            $client->aggregate('CRM Lead', 'median', 'annual_revenue');
+        } finally {
+            $this->assertSame(array(), $http->requests);
+        }
+    }
+
+    public function test_aggregate_requires_a_field_for_sum(): void
+    {
+        $http   = new QueueHttp();
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        $this->expectException(FrappeApiException::class);
+        $this->expectExceptionMessage('The aggregate field is invalid.');
+
+        try {
+            $client->aggregate('CRM Lead', 'sum');
+        } finally {
+            $this->assertSame(array(), $http->requests);
+        }
+    }
+
     private static function settings(array $overrides = array()): SettingsStoreInterface
     {
         return new class (array_merge(

@@ -47,6 +47,27 @@ final readonly class FrappeSiteConfig
     );
 
     /**
+     * Field families the tools remove from every response by default.
+     *
+     * These are not credentials; they are business-sensitive columns (payroll,
+     * bank, tax) that a DocPerm cannot distinguish from the rest of a document.
+     * Operators can replace the list with `frappe_sensitive_fields`, or disable
+     * it with the value `none`.
+     */
+    public const DEFAULT_SENSITIVE_FIELDS = array(
+        'salary',
+        'gross_pay',
+        'net_pay',
+        'bank_account',
+        'bank_account_no',
+        'iban',
+        'swift',
+        'tax_id',
+        'national_id',
+        'ssn',
+    );
+
+    /**
      * @param bool   $enabled          Master switch.
      * @param string $baseUrl          Site origin (and optional sub-path), no trailing slash.
      * @param string $transport        `mcp` or `rest`.
@@ -57,6 +78,7 @@ final readonly class FrappeSiteConfig
      * @param int    $maxRows          Hard cap for list limits.
      * @param int    $maxResponseBytes Hard cap for a response body.
      * @param string $siteLabel        Cosmetic site name for tool output.
+     * @param list<string> $sensitiveFields Field families removed from every response.
      */
     public function __construct(
         public bool $enabled,
@@ -69,6 +91,7 @@ final readonly class FrappeSiteConfig
         public int $maxRows,
         public int $maxResponseBytes,
         public string $siteLabel,
+        public array $sensitiveFields = self::DEFAULT_SENSITIVE_FIELDS,
     ) {
     }
 
@@ -111,7 +134,47 @@ final readonly class FrappeSiteConfig
             self::clamp((int) $settings->get('frappe_max_rows', 100), 1, 500),
             self::clamp((int) $settings->get('frappe_max_response_bytes', 1048576), 65536, 8388608),
             trim((string) $settings->get('frappe_site_label', '')),
+            self::parseSensitiveFields((string) $settings->get('frappe_sensitive_fields', '')),
         );
+    }
+
+    /**
+     * Parse the comma-separated sensitive field list.
+     *
+     * Empty keeps the defaults; `none` disables the list. Terms are lowercased
+     * and tokenised by the tools, so `bank_account` matches `bank_account_no`.
+     *
+     * @return list<string>
+     */
+    private static function parseSensitiveFields(string $raw): array
+    {
+        $raw = trim($raw);
+
+        if ('' === $raw) {
+            return self::DEFAULT_SENSITIVE_FIELDS;
+        }
+
+        if (0 === strcasecmp($raw, 'none')) {
+            return array();
+        }
+
+        $terms = array();
+
+        foreach (explode(',', strtolower($raw)) as $term) {
+            $term = trim($term);
+
+            if ('' === $term || 1 !== preg_match('/^[a-z0-9_ -]{1,40}$/', $term)) {
+                continue;
+            }
+
+            $terms[$term] = true;
+
+            if (count($terms) >= 50) {
+                break;
+            }
+        }
+
+        return array() === $terms ? self::DEFAULT_SENSITIVE_FIELDS : array_keys($terms);
     }
 
     /**
