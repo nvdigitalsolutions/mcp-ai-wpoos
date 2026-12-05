@@ -207,6 +207,8 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'frappe_create_todo',
 					'frappe_add_comment',
 					'frappe_list_comments',
+					'frappe_create_lead',
+					'frappe_create_helpdesk_ticket',
 				),
 			),
 
