@@ -23,6 +23,7 @@ use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\SettingsStoreInterface;
 use Nvoos\Core\Domain\Entity\HttpResponse;
 use Nvoos\Core\Domain\Error\FrappeApiException;
+use Nvoos\Core\Domain\ValueObject\FrappeSiteConfig;
 use Nvoos\Core\Infrastructure\Frappe\FrappeClient;
 use PHPUnit\Framework\TestCase;
 
@@ -464,6 +465,42 @@ final class FrappeClientTest extends TestCase
         } finally {
             $this->assertSame(array(), $http->requests);
         }
+    }
+
+    public function test_sensitive_fields_default_to_the_shipping_list(): void
+    {
+        $config = FrappeSiteConfig::fromSettings(self::settings());
+
+        $this->assertSame(FrappeSiteConfig::DEFAULT_SENSITIVE_FIELDS, $config->sensitiveFields);
+    }
+
+    public function test_sensitive_fields_parse_a_comma_list(): void
+    {
+        $config = FrappeSiteConfig::fromSettings(
+            self::settings(array('frappe_sensitive_fields' => 'Payroll_Code, iban ,,BANK_ACCOUNT, iban'))
+        );
+
+        $this->assertSame(array( 'payroll_code', 'iban', 'bank_account' ), $config->sensitiveFields);
+    }
+
+    public function test_sensitive_fields_none_disables_the_list(): void
+    {
+        $config = FrappeSiteConfig::fromSettings(self::settings(array('frappe_sensitive_fields' => ' NONE ')));
+
+        $this->assertSame(array(), $config->sensitiveFields);
+    }
+
+    public function test_sensitive_fields_drop_invalid_terms_and_keep_defaults_when_empty(): void
+    {
+        $mixed = FrappeSiteConfig::fromSettings(
+            self::settings(array('frappe_sensitive_fields' => 'payroll_code, !!!, <script>'))
+        );
+        $junk  = FrappeSiteConfig::fromSettings(
+            self::settings(array('frappe_sensitive_fields' => '!!!, <script>'))
+        );
+
+        $this->assertSame(array( 'payroll_code' ), $mixed->sensitiveFields);
+        $this->assertSame(FrappeSiteConfig::DEFAULT_SENSITIVE_FIELDS, $junk->sensitiveFields);
     }
 
     private static function settings(array $overrides = array()): SettingsStoreInterface
