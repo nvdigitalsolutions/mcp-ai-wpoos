@@ -54,7 +54,9 @@ interface FrappeClientInterface
      * List documents, like `frappe.get_list`.
      *
      * @param list<string>             $fields   Field names; empty means every field.
-     * @param array<string, mixed>     $filters  Equality filters, field => value.
+     * @param array<string, mixed>     $filters  Filters, field => value. A scalar is
+     *                                           equality; a `[operator, value]`
+     *                                           pair is an explicit comparison.
      * @param string                   $orderBy  `field asc|desc`, or ''.
      *
      * @return array{documents: list<array<string, mixed>>, has_next_page: bool}
@@ -80,7 +82,9 @@ interface FrappeClientInterface
     /**
      * Count documents matching the filters.
      *
-     * @param array<string, mixed> $filters Equality filters, field => value.
+     * @param array<string, mixed> $filters Filters, field => value. A scalar is
+     *                                      equality; a `[operator, value]` pair
+     *                                      is an explicit comparison.
      */
     public function countDocuments(string $doctype, array $filters = array()): int;
 

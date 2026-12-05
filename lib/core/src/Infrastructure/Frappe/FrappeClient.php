@@ -1079,7 +1079,13 @@ final class FrappeClient implements FrappeClientInterface
     }
 
     /**
-     * Equality filters in Frappe's list form: `[[field, '=', value], …]`.
+     * Filters in Frappe's list form: `[[field, '=', value], …]`.
+     *
+     * A scalar value is equality. A two-element array whose first item is an
+     * allowed operator is passed through as an explicit comparison, which the
+     * tools use internally for `like` and range filters. Model-supplied
+     * filters never reach this shape: the tool argument validator accepts
+     * scalars only.
      *
      * @param array<string, mixed> $filters
      *
@@ -1090,6 +1096,18 @@ final class FrappeClient implements FrappeClientInterface
         $list = array();
 
         foreach ($filters as $field => $value) {
+            if (
+                is_array($value)
+                && 2 === count($value)
+                && array_key_exists(0, $value)
+                && array_key_exists(1, $value)
+                && is_string($value[0])
+                && 1 === preg_match('/^(like|not like|in|not in|>|<|>=|<=|!=|=)$/i', $value[0])
+            ) {
+                $list[] = array( (string) $field, strtolower($value[0]), $value[1] );
+                continue;
+            }
+
             $list[] = array( (string) $field, '=', $value );
         }
 

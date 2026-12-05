@@ -16,6 +16,10 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_erp_ar_ageing` | Receivable ageing: Sales Invoices bucketed by days past due, totalled by customer (§14). |
 | `frappe_erp_ap_ageing` | Payable ageing: Purchase Invoices bucketed by days past due, totalled by supplier (§14). |
 | `frappe_lending_book_summary` | Lending loan book: value-weighted DPD bands, product totals, NPA and overdue exposure (§14). |
+| `frappe_erp_lookup_item` | Find Items by code or name; single matches get Bin quantity and value (§15). |
+| `frappe_erp_stock_position` | Bin totals by warehouse plus the largest negative balances (§15). |
+| `frappe_erp_project_health` | Active portfolio totals, or one project with its task breakdown (§15). |
+| `frappe_erp_financial_summary` | Profit and Loss, Balance Sheet or Trial Balance for one company (§15). |
 
 Read halves added after P0: `frappe_list_comments` (§11),
 `frappe_list_reports` and `frappe_run_report` (§12).
@@ -197,10 +201,15 @@ when the rows match the classes.
 | `frappe_erp_ar_ageing` | `list_documents` + `count_documents` | `GET /api/resource/Sales Invoice` + `frappe.client.get_count` |
 | `frappe_erp_ap_ageing` | `list_documents` + `count_documents` | `GET /api/resource/Purchase Invoice` + `frappe.client.get_count` |
 | `frappe_lending_book_summary` | `list_documents` + `count_documents` | `GET /api/resource/Loan` + `frappe.client.get_count` |
+| `frappe_erp_lookup_item` | `list_documents` ×2 + `aggregate` ×2 + `count_documents` | `GET /api/resource/Item` with `like` filters, `frappe.client.get_value`, `frappe.client.get_count` |
+| `frappe_erp_stock_position` | `list_documents` ×2 + `count_documents` | `GET /api/resource/Bin` + `frappe.client.get_count` |
+| `frappe_erp_project_health` | `get_document`, `list_documents`, `count_documents` | `GET /api/resource/Project`, `GET /api/resource/Task`, `frappe.client.get_count` |
+| `frappe_erp_financial_summary` | — | `POST /api/method/frappe.desk.query_report.run` |
 
 Arguments are validated before any request: DocType names match
-`^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, filters must be a
-flat equality map, and `order_by` is `field asc|desc`.
+`^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, model-supplied
+filters must be a flat equality map, and `order_by` is `field asc|desc`. The
+ERP tools build richer `[field, operator, value]` scans internally (§15).
 
 ## 8. Error codes
 
@@ -257,6 +266,10 @@ flat equality map, and `order_by` is `field asc|desc`.
 - **Lending is schema-verified, not bench-exercised.** The two invoice ageing
   tools run against ERPNext; `frappe_lending_book_summary` is built from the
   `frappe/lending` `Loan` schema and has no local bench to run against.
+- **ERP reads are empty-path-verified.** The validation benches carry master
+  data but no Items, Bins, Projects, Tasks or GL Entries, so the ERP tools are
+  verified against the ERPNext 15/16 schemas and empty responses, not live
+  rows.
 
 ## 11. Writes (P1)
 
@@ -388,7 +401,54 @@ The Lending app is not installed on the validation benches, so
 rather than bench-exercised. Ageing is verified against the ERPNext 15/16
 `Sales Invoice` and `Purchase Invoice` schemas.
 
-## 15. Related
+## 15. ERP reads (P2)
+
+Four read tools answer the everyday ERPNext questions without exporting the
+ledger or the item master.
+
+| Tool | Source | What it returns |
+|---|---|---|
+| `frappe_erp_lookup_item` | `Item` + `Bin` | Item master fields, plus total quantity and value for a single match |
+| `frappe_erp_stock_position` | `Bin` | Quantity and value totals, per-warehouse breakdown, largest negatives |
+| `frappe_erp_project_health` | `Project` + `Task` | Portfolio totals, or one project with its task breakdown |
+| `frappe_erp_financial_summary` | Script Reports | Profit and Loss, Balance Sheet or Trial Balance |
+
+**Item search uses `like`.** `frappe_erp_lookup_item` scans `item_code` and
+`item_name` with `like` filters, merges the result sets and deduplicates by
+item code. The shared client encodes an explicit `[operator, value]` pair as
+`[field, operator, value]`; model-supplied filters are still validated as flat
+scalars, so an assistant cannot inject an operator. LIKE wildcards in the
+query are escaped, so `%` and `_` match literally.
+
+**Two scans, two truths.** Stock position orders the value scan by
+`stock_value desc` and takes negatives from a separate `actual_qty asc` scan,
+so a truncated window cannot hide a negative balance. Item lookup caps each
+scan at `limit + 1`, so `truncated` is a fact about the merged set. Both tools
+report `matching` from `frappe.client.get_count` over the same filters.
+
+**Project health.** Without `project`, the tool summarises active projects
+(`is_active = Yes`): counts by status, at-risk projects (expected end date
+passed and still Open or On hold), average percent complete, and estimated,
+costing, billable, billed, purchase, sales and margin totals. With `project`,
+it adds a bounded task scan: counts by status, overdue tasks (`exp_end_date`
+before today and not Completed/Cancelled/Template), average progress and the
+next five deadlines.
+
+**Financial reports.** The tool runs the shipped Script Reports through
+`frappe.desk.query_report.run`: `Profit and Loss Statement`, `Balance Sheet`
+and `Trial Balance`. Profit and Loss and Balance Sheet accept
+`filter_based_on: Date Range` plus `periodicity`; Trial Balance requires an
+existing `fiscal_year`, derived from `to_date` when omitted. Positional
+`result` rows are mapped to fieldname keys using `columns`, and the headline
+figures come from `report_summary`. ERPNext raises a `ValidationError` for a
+missing fiscal year; the client classifies that as `frappe_validation`.
+
+**Verification.** The ERP benches carry master data (accounts, warehouses, one
+company) but no Items, Bins, Projects, Tasks or GL Entries, so these tools are
+schema- and empty-path-verified rather than data-exercised.
+`frappe_erp_reorder_suggestions` and the two write-draft tools remain in P2.
+
+## 16. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)

@@ -287,11 +287,21 @@ abstract class FrappeTool extends AbstractTool implements ToolCapabilityFlagsInt
      */
     protected function limitArg(array $arguments, int $default, int $max = 200): int
     {
-        $value = isset($arguments['limit']) && is_numeric($arguments['limit'])
-            ? (int) $arguments['limit']
+        return $this->intArg($arguments, 'limit', $default, 1, $max);
+    }
+
+    /**
+     * Clamp a named integer argument to a range, falling back to a default.
+     *
+     * @param array<string, mixed> $arguments Tool arguments.
+     */
+    protected function intArg(array $arguments, string $key, int $default, int $min, int $max): int
+    {
+        $value = isset($arguments[ $key ]) && is_numeric($arguments[ $key ])
+            ? (int) $arguments[ $key ]
             : $default;
 
-        return max(1, min($max, $value));
+        return max($min, min($max, $value));
     }
 
     /**

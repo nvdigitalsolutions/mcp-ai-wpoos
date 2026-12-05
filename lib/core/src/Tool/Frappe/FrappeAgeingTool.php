@@ -259,7 +259,7 @@ abstract class FrappeAgeingTool extends FrappeTool
             }
         );
 
-        $top = $this->limitArg($arguments, 10, self::MAX_PARTIES);
+        $top = $this->intArg($arguments, 'top', 10, 1, self::MAX_PARTIES);
 
         $buckets = array_values(
             array_map(

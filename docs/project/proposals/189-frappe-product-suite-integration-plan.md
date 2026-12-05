@@ -1,9 +1,10 @@
 # Proposal 189 — Frappe Integration Implementation Plan
 
 **Date:** 2026-12-05
-**Status:** 🚧 In implementation — P0, P1, the P2 reads (reports, aggregates,
-ERP ageing and Lending) and P5 (Flow) shipped (2026-12-06); the remaining P2
-domain reads and P3–P4 remain.
+**Status:** 🚧 In implementation — P0, P1 and the P2 read tools (reports,
+aggregates, ageing, Lending, and the ERP item, stock, project and financial
+reads) plus P5 (Flow) shipped (2026-12-06); the remaining P2 draft tools and
+P3–P4 remain.
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -43,12 +44,24 @@ the WordPress shells and the Laravel binding. The operator runbook is
   has no outstanding column. Ageing is verified against the ERPNext 15/16
   invoice schemas; Lending is schema-verified against `frappe/lending`, since
   the app is not installed on the validation benches.
+- **P2 (ERP reads):** `frappe_erp_lookup_item` finds Items by code or name
+  with `like` filters on both transports and, for a single match, adds Bin
+  quantity and value; `frappe_erp_stock_position` totals Bin by warehouse and
+  scans negatives separately; `frappe_erp_project_health` reports the active
+  portfolio or one project with its task breakdown; and
+  `frappe_erp_financial_summary` runs Profit and Loss, Balance Sheet or Trial
+  Balance through `frappe.desk.query_report.run`. The client now encodes
+  explicit `[operator, value]` filter pairs (still not exposed to model
+  arguments) for `like` and range scans. The ERP benches carry master data
+  but no transactions, so these tools are schema- and empty-path-verified,
+  not data-exercised.
 
-**Next:** finish **P2** — the ERPNext stock, item, project and financial
-reads — then **P3** (Suite, Wiki, Gameplan, Raven) and **P4** (Books, Builder,
-Education, Cloud/Press). Two P2 candidates are deferred rather than guessed:
-Insights needs an `Insights Query` execution path and is not installed on any
-bench; Learning batches and enrolments cannot be joined without the LMS app.
+**Next:** finish **P2** — `frappe_erp_reorder_suggestions` and the two
+write-draft tools (purchase order, quotation) — then **P3** (Suite, Wiki,
+Gameplan, Raven) and **P4** (Books, Builder, Education, Cloud/Press). Two P2
+candidates are deferred rather than guessed: Insights needs an
+`Insights Query` execution path and is not installed on any bench; Learning
+batches and enrolments cannot be joined without the LMS app.
 **P5 (Flow) is shipped** through Proposal 190 (F0–F5): an OpenAI-compatible
 facade on both hosts with raw, assistant and embedding modes.
 
@@ -349,11 +362,12 @@ Each phase reuses S1's client and S2's conventions. No phase adds a second clien
 a second registration mechanism.
 
 **Status:** P1 is shipped in full. P2's report runner, its
-aggregate/redaction slice and the ERP ageing + Lending summaries are shipped
-(#8732, #8735, and the P2 ageing/lending slice). Remaining P2 reads: ERPNext
-stock, item, project and financial domain tools. Insights and Learning are
-deferred with reasons: the apps are not installed on the validation benches, so
-their DocTypes and joins cannot be verified. **P5 (Flow) is shipped** through
+aggregate/redaction slice, the ERP ageing + Lending summaries and the ERP
+item, stock, project and financial reads are shipped (#8732, #8735, and the
+two P2 tool slices). Remaining P2: `frappe_erp_reorder_suggestions` and the
+two write-draft tools. Insights and Learning are deferred with reasons: the
+apps are not installed on the validation benches, so their DocTypes and joins
+cannot be verified. **P5 (Flow) is shipped** through
 [Proposal 190](./190-frappe-flow-provider-proposal.md) (`#8739`–`#8750`): raw,
 assistant and embedding modes on both hosts, plus the
 [operator runbook](../../frappe-flow-provider.md). P3 and P4 remain.

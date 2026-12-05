@@ -72,6 +72,10 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Erp_Ar_Ageing'          => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-ar-ageing.php',
 			'WP_MCP_AI_Tool_Frappe_Erp_Ap_Ageing'          => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-ap-ageing.php',
 			'WP_MCP_AI_Tool_Frappe_Lending_Book_Summary'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-lending-book-summary.php',
+			'WP_MCP_AI_Tool_Frappe_Erp_Lookup_Item'        => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-lookup-item.php',
+			'WP_MCP_AI_Tool_Frappe_Erp_Stock_Position'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-stock-position.php',
+			'WP_MCP_AI_Tool_Frappe_Erp_Project_Health'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-project-health.php',
+			'WP_MCP_AI_Tool_Frappe_Erp_Financial_Summary'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-financial-summary.php',
 		);
 
 		foreach ( $frappe_tools as $class => $file ) {

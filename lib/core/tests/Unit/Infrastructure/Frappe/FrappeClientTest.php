@@ -74,6 +74,47 @@ final class FrappeClientTest extends TestCase
         $this->assertSame('modified desc', $call['params']['arguments']['order_by']);
     }
 
+    public function test_list_documents_passes_an_operator_filter_through(): void
+    {
+        $http        = new QueueHttp();
+        $http->queue = array(
+            self::rpcResult(1, array( 'protocolVersion' => '2025-11-25' )),
+            self::rpcResult(
+                2,
+                array(
+                    'structuredContent' => array(
+                        'documents'     => array(),
+                        'has_next_page' => false,
+                    ),
+                    'content'           => array( array( 'type' => 'text', 'text' => 'ok' ) ),
+                    'isError'           => false,
+                )
+            ),
+        );
+
+        $client = new FrappeClient(self::settings(), $http);
+        $client->listDocuments(
+            'Item',
+            array( 'name' ),
+            array(
+                'item_code' => array( 'like', '%glove%' ),
+                'disabled'  => 0,
+            ),
+            'item_code asc',
+            10
+        );
+
+        $call = json_decode((string) $http->requests[1]['body'], true);
+
+        $this->assertSame(
+            array(
+                array( 'item_code', 'like', '%glove%' ),
+                array( 'disabled', '=', 0 ),
+            ),
+            $call['params']['arguments']['filters']
+        );
+    }
+
     public function test_count_unwraps_the_result_key(): void
     {
         $http = new QueueHttp();

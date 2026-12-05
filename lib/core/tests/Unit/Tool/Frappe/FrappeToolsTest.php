@@ -27,6 +27,10 @@ use Nvoos\Core\Tool\Frappe\FrappeCountDocumentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeDescribeDoctypeTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpApAgeingTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpArAgeingTool;
+use Nvoos\Core\Tool\Frappe\FrappeErpFinancialSummaryTool;
+use Nvoos\Core\Tool\Frappe\FrappeErpLookupItemTool;
+use Nvoos\Core\Tool\Frappe\FrappeErpProjectHealthTool;
+use Nvoos\Core\Tool\Frappe\FrappeErpStockPositionTool;
 use Nvoos\Core\Tool\Frappe\FrappeGetDocumentTool;
 use Nvoos\Core\Tool\Frappe\FrappeLendingBookSummaryTool;
 use Nvoos\Core\Tool\Frappe\FrappeListCommentsTool;
@@ -55,6 +59,10 @@ final class FrappeToolsTest extends TestCase
             'frappe_erp_ar_ageing',
             'frappe_erp_ap_ageing',
             'frappe_lending_book_summary',
+            'frappe_erp_lookup_item',
+            'frappe_erp_stock_position',
+            'frappe_erp_project_health',
+            'frappe_erp_financial_summary',
         );
 
         $slugs = array();
@@ -695,7 +703,7 @@ final class FrappeToolsTest extends TestCase
         );
 
         $result = ( new FrappeLendingBookSummaryTool(new ArrayErrorFactory(), $client) )->execute(
-            array(),
+            array( 'top' => 1 ),
             self::CONTEXT
         );
 
@@ -723,7 +731,7 @@ final class FrappeToolsTest extends TestCase
             $this->bucketMap($data['buckets'])
         );
 
-        $this->assertSame(array( 'Business', 'Personal' ), array_column($data['products'], 'loan_product'));
+        $this->assertSame(array( 'Business' ), array_column($data['products'], 'loan_product'));
         $this->assertSame(2000.0, $data['products'][0]['principal']);
         $this->assertSame(1, $data['products'][0]['npa_loans']);
         $this->assertSame(200, $data['products'][0]['max_days_past_due']);
@@ -742,6 +750,391 @@ final class FrappeToolsTest extends TestCase
 
         $this->assertSame('validation_failed', $result['error']['code']);
         $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_lookup_item_merges_code_and_name_matches_and_enriches_a_single_item(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array( 'item_code' => 'SKU-1', 'item_name' => 'Leather Glove', 'stock_uom' => 'Nos' ),
+            ),
+            array(
+                array( 'item_code' => 'SKU-1', 'item_name' => 'Leather Glove', 'stock_uom' => 'Nos' ),
+            ),
+        );
+        $client->aggregateQueue = array( 100, 2500.5 );
+        $client->count          = 2;
+
+        $result = ( new FrappeErpLookupItemTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'query' => 'glove' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['data']['count']);
+        $this->assertSame('SKU-1', $result['data']['items'][0]['item_code']);
+        $this->assertSame(
+            array( 'actual_qty' => 100.0, 'stock_value' => 2500.5, 'warehouses' => 2 ),
+            $result['data']['stock']
+        );
+        $this->assertSame(
+            array( 'disabled' => 0, 'item_code' => array( 'like', '%glove%' ) ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame(
+            array( 'disabled' => 0, 'item_name' => array( 'like', '%glove%' ) ),
+            $client->calls[1]['filters']
+        );
+        $this->assertSame(
+            array( 'aggregate' => array( 'Bin', 'sum', 'actual_qty', array( 'item_code' => 'SKU-1' ) ) ),
+            $client->calls[2]
+        );
+    }
+
+    public function test_lookup_item_deduplicates_and_reports_truncation(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array( 'item_code' => 'A', 'item_name' => 'Alpha' ),
+                array( 'item_code' => 'B', 'item_name' => 'Beta' ),
+            ),
+            array(
+                array( 'item_code' => 'B', 'item_name' => 'Beta' ),
+                array( 'item_code' => 'C', 'item_name' => 'Gamma' ),
+            ),
+        );
+
+        $result = ( new FrappeErpLookupItemTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'query'            => 'a',
+                'limit'            => 2,
+                'include_disabled' => true,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['count']);
+        $this->assertTrue($result['data']['truncated']);
+        $this->assertNull($result['data']['stock']);
+        $this->assertSame(
+            array( 'item_code' => array( 'like', '%a%' ) ),
+            $client->calls[0]['filters']
+        );
+        $this->assertCount(2, $client->calls);
+    }
+
+    public function test_stock_position_totals_warehouses_and_negatives(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'item_code'     => 'A',
+                    'warehouse'     => 'WH-1',
+                    'actual_qty'    => 10,
+                    'reserved_qty'  => 2,
+                    'projected_qty' => 12,
+                    'stock_value'   => 100,
+                ),
+                array(
+                    'item_code'     => 'A',
+                    'warehouse'     => 'WH-2',
+                    'actual_qty'    => 5,
+                    'reserved_qty'  => 1,
+                    'projected_qty' => 6,
+                    'stock_value'   => 50,
+                ),
+                array(
+                    'item_code'     => 'B',
+                    'warehouse'     => 'WH-1',
+                    'actual_qty'    => 0,
+                    'reserved_qty'  => 0,
+                    'projected_qty' => 0,
+                    'stock_value'   => 0,
+                ),
+                array(
+                    'item_code'     => 'C',
+                    'warehouse'     => 'WH-1',
+                    'actual_qty'    => -3,
+                    'reserved_qty'  => 0,
+                    'projected_qty' => -3,
+                    'stock_value'   => -30,
+                ),
+            ),
+            array(
+                array(
+                    'item_code'   => 'C',
+                    'warehouse'   => 'WH-1',
+                    'actual_qty'  => -3,
+                    'stock_value' => -30,
+                    'stock_uom'   => 'Nos',
+                ),
+            ),
+        );
+        $client->count     = 5;
+
+        $result = ( new FrappeErpStockPositionTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $data = $result['data'];
+
+        $this->assertSame(3, $data['totals']['bins']);
+        $this->assertSame(2, $data['totals']['items']);
+        $this->assertSame(2, $data['totals']['warehouses']);
+        $this->assertSame(12.0, $data['totals']['actual_qty']);
+        $this->assertSame(3.0, $data['totals']['reserved_qty']);
+        $this->assertSame(15.0, $data['totals']['projected_qty']);
+        $this->assertSame(120.0, $data['totals']['stock_value']);
+        $this->assertCount(1, $data['negatives']);
+        $this->assertSame('C', $data['negatives'][0]['item_code']);
+        $this->assertSame(4, $data['scanned']);
+        $this->assertSame(5, $data['matching']);
+        $this->assertTrue($data['truncated']);
+        $this->assertSame('WH-1', $data['warehouses'][0]['warehouse']);
+        $this->assertSame(2, $data['warehouses'][0]['items']);
+        $this->assertSame(70.0, $data['warehouses'][0]['stock_value']);
+        $this->assertSame(
+            array( 'actual_qty' => array( '<', 0 ) ),
+            $client->calls[1]['filters']
+        );
+    }
+
+    public function test_project_health_detail_summarises_tasks(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'                 => 'P1',
+                'status'               => 'Open',
+                'percent_complete'     => 40,
+                'total_billed_amount'  => 1000,
+                'total_costing_amount' => 800,
+            ),
+        );
+        $client->listQueue = array(
+            array(
+                array( 'name' => 'T1', 'status' => 'Completed', 'progress' => 100, 'exp_end_date' => '2000-01-01' ),
+                array( 'name' => 'T2', 'status' => 'Working', 'progress' => 50, 'exp_end_date' => '2000-01-01' ),
+                array( 'name' => 'T3', 'status' => 'Open', 'progress' => 0, 'exp_end_date' => '2999-12-31' ),
+                array( 'name' => 'T4', 'status' => 'Cancelled', 'progress' => 100, 'exp_end_date' => '2000-01-01' ),
+            ),
+        );
+        $client->count     = 4;
+
+        $result = ( new FrappeErpProjectHealthTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'project' => 'P1' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $data = $result['data'];
+
+        $this->assertSame('detail', $data['mode']);
+        $this->assertSame('P1', $data['project']['name']);
+        $this->assertSame(
+            array( 'Completed' => 1, 'Working' => 1, 'Open' => 1, 'Cancelled' => 1 ),
+            $data['tasks']['by_status']
+        );
+        $this->assertSame(1, $data['tasks']['overdue']);
+        $this->assertSame(62.5, $data['tasks']['avg_progress']);
+        $this->assertSame(4, $data['tasks']['scanned']);
+        $this->assertFalse($data['tasks']['truncated']);
+        $this->assertCount(1, $data['tasks']['next_due']);
+        $this->assertSame('T3', $data['tasks']['next_due'][0]['name']);
+        $this->assertSame(
+            array( 'project' => 'P1', 'is_group' => 0 ),
+            $client->calls[1]['filters']
+        );
+    }
+
+    public function test_project_health_portfolio_reports_at_risk_projects(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'                 => 'P1',
+                'status'               => 'Open',
+                'expected_end_date'    => '2000-01-01',
+                'percent_complete'     => 50,
+                'total_costing_amount' => 100,
+                'total_billed_amount'  => 200,
+            ),
+            array(
+                'name'                 => 'P2',
+                'status'               => 'Completed',
+                'expected_end_date'    => '2000-01-01',
+                'percent_complete'     => 100,
+                'total_costing_amount' => 300,
+                'total_billed_amount'  => 400,
+            ),
+            array(
+                'name'                 => 'P3',
+                'status'               => 'On hold',
+                'expected_end_date'    => '2999-12-31',
+                'percent_complete'     => 25,
+                'total_costing_amount' => 50,
+                'total_billed_amount'  => 0,
+            ),
+        );
+        $client->count     = 3;
+
+        $result = ( new FrappeErpProjectHealthTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $data = $result['data'];
+
+        $this->assertSame('portfolio', $data['mode']);
+        $this->assertSame(3, $data['totals']['projects']);
+        $this->assertSame(2, $data['totals']['open']);
+        $this->assertSame(1, $data['totals']['at_risk']);
+        $this->assertSame(58.3, $data['totals']['avg_percent_complete']);
+        $this->assertSame(450.0, $data['totals']['total_costing_amount']);
+        $this->assertSame(600.0, $data['totals']['total_billed_amount']);
+        $this->assertCount(1, $data['at_risk']);
+        $this->assertSame('P1', $data['at_risk'][0]['name']);
+        $this->assertSame(
+            array( 'Open' => 1, 'Completed' => 1, 'On hold' => 1 ),
+            $data['by_status']
+        );
+        $this->assertSame(array( 'is_active' => 'Yes' ), $client->calls[0]['filters']);
+    }
+
+    public function test_financial_summary_maps_rows_and_headline_totals(): void
+    {
+        $client         = new FakeFrappeClient();
+        $client->report = array(
+            'columns'        => array(
+                array( 'fieldname' => 'account', 'label' => 'Account' ),
+                array( 'fieldname' => 'dec_2026', 'label' => '2026' ),
+            ),
+            'result'         => array(
+                array( 'Income', '1000.50' ),
+                array( 'Expense', '400.25' ),
+            ),
+            'report_summary' => array(
+                array( 'label' => 'Total Income This Year', 'value' => 1000.5, 'currency' => 'USD' ),
+                array( 'label' => 'Total Expense This Year', 'value' => 400.25, 'currency' => 'USD' ),
+                array( 'label' => 'Profit This Year', 'value' => 600.25, 'currency' => 'USD' ),
+            ),
+            'execution_time' => 0.4,
+        );
+
+        $result = ( new FrappeErpFinancialSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'report'    => 'profit_and_loss',
+                'company'   => 'Acme',
+                'from_date' => '2026-01-01',
+                'to_date'   => '2026-12-31',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $data = $result['data'];
+
+        $this->assertSame('Profit and Loss Statement', $data['report_name']);
+        $this->assertSame('USD', $data['currency']);
+        $this->assertSame(
+            array( 'account' => 'Income', 'dec_2026' => '1000.50' ),
+            $data['rows'][0]
+        );
+        $this->assertSame(600.25, $data['totals']['Profit This Year']);
+        $this->assertSame('Date Range', $data['filters']['filter_based_on']);
+        $this->assertSame('Yearly', $data['filters']['periodicity']);
+        $this->assertSame(0, $data['filters']['accumulated_values']);
+        $this->assertSame('Profit and Loss Statement', $client->calls[0]['report'][0]);
+        $this->assertStringContainsString('Profit This Year 600.25', $result['message']);
+    }
+
+    public function test_financial_summary_trial_balance_derives_the_fiscal_year(): void
+    {
+        $client         = new FakeFrappeClient();
+        $client->report = array(
+            'columns'        => array( array( 'fieldname' => 'account' ) ),
+            'result'         => array( array( 'account' => 'Cash', 'debit' => 10.0 ) ),
+            'report_summary' => null,
+        );
+
+        $result = ( new FrappeErpFinancialSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'report'  => 'trial_balance',
+                'company' => 'Acme',
+                'to_date' => '2025-06-30',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $data = $result['data'];
+
+        $this->assertSame('2025', $data['filters']['fiscal_year']);
+        $this->assertSame('Cash', $data['rows'][0]['account']);
+        $this->assertNull($data['periodicity']);
+        $this->assertSame(array(), $data['summary']);
+        $this->assertSame(array(), $data['totals']);
+    }
+
+    public function test_financial_summary_rejects_a_reversed_range_before_calling(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeErpFinancialSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'company'   => 'Acme',
+                'from_date' => '2026-12-31',
+                'to_date'   => '2026-01-01',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_ageing_top_limits_the_party_rows(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'customer'           => 'C1',
+                'customer_name'      => 'One',
+                'due_date'           => '2026-11-01',
+                'outstanding_amount' => 100,
+            ),
+            array(
+                'customer'           => 'C2',
+                'customer_name'      => 'Two',
+                'due_date'           => '2026-11-01',
+                'outstanding_amount' => 50,
+            ),
+        );
+        $client->count     = 2;
+
+        $result = ( new FrappeErpArAgeingTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'as_of' => '2026-12-05',
+                'top'   => 1,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertCount(1, $result['data']['parties']);
+        $this->assertSame('C1', $result['data']['parties'][0]['party']);
     }
 
     /**
@@ -782,6 +1175,10 @@ final class FrappeToolsTest extends TestCase
             new FrappeErpArAgeingTool($errors, $client),
             new FrappeErpApAgeingTool($errors, $client),
             new FrappeLendingBookSummaryTool($errors, $client),
+            new FrappeErpLookupItemTool($errors, $client),
+            new FrappeErpStockPositionTool($errors, $client),
+            new FrappeErpProjectHealthTool($errors, $client),
+            new FrappeErpFinancialSummaryTool($errors, $client),
         );
     }
 }
@@ -805,6 +1202,12 @@ final class FakeFrappeClient implements FrappeClientInterface
 
     /** @var list<array<string, mixed>> */
     public array $documents = array();
+
+    /** @var list<list<array<string, mixed>>> */
+    public array $listQueue = array();
+
+    /** @var list<mixed> */
+    public array $aggregateQueue = array();
 
     public bool $hasNext = false;
 
@@ -879,8 +1282,15 @@ final class FakeFrappeClient implements FrappeClientInterface
             'start'    => $start,
         );
 
+        $documents = $this->documents;
+
+        if (array() !== $this->listQueue) {
+            $next      = array_shift($this->listQueue);
+            $documents = is_array($next) ? $next : array();
+        }
+
         return array(
-            'documents'     => $this->documents,
+            'documents'     => $documents,
             'has_next_page' => $this->hasNext,
         );
     }
@@ -909,6 +1319,10 @@ final class FakeFrappeClient implements FrappeClientInterface
     ): mixed {
         $this->maybeThrow();
         $this->calls[] = array( 'aggregate' => array( $doctype, $function, $field, $filters ) );
+
+        if (array() !== $this->aggregateQueue) {
+            return array_shift($this->aggregateQueue);
+        }
 
         return $this->aggregate;
     }

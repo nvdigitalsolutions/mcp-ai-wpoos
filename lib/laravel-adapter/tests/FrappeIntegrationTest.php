@@ -52,6 +52,10 @@ final class FrappeIntegrationTest extends TestCase {
 			'frappe_erp_ar_ageing',
 			'frappe_erp_ap_ageing',
 			'frappe_lending_book_summary',
+			'frappe_erp_lookup_item',
+			'frappe_erp_stock_position',
+			'frappe_erp_project_health',
+			'frappe_erp_financial_summary',
 		) as $slug ) {
 			$this->assertTrue( $registry->has( $slug ), $slug );
 		}
