@@ -104,32 +104,36 @@ Plus: `lib/core` OpenAi unit tests, WP facade tests, PHPStan, PHPCS.
 
 ---
 
-## 2. F1 — Laravel raw facade + streaming
+## 2. F1a — Laravel raw facade
 
 ### 2.1 Controllers and routes
 
 | File | Change |
 |---|---|
-| `docker/laravel/app-skeleton/app/Http/Controllers/OpenAiChatCompletionsController.php` | New; validates the OpenAI body, resolves `<provider>/<model>` in the token's estate catalogue, runs the budget/SSE guards, then calls the dispatch path (non-stream) or `ProviderRouter::stream` + `OpenAiSseEncoder` (stream). |
-| `docker/laravel/app-skeleton/app/Http/Controllers/OpenAiModelsController.php` | Lists raw models from the estate catalogue plus assistants. |
+| `docker/laravel/app-skeleton/app/Http/Controllers/OpenAiChatCompletionsController.php` | New; validates the OpenAI body, resolves `<provider>/<model>` in the estate catalogue, runs `BudgetGuard`, then dispatches non-streaming. `stream=true` replays the assembled completion through `OpenAiSseEncoder` (F1a); live deltas are F1b. |
+| `docker/laravel/app-skeleton/app/Http/Controllers/OpenAiModelsController.php` | Lists raw models from the estate router. Assistant rows wait for F3. |
 | `docker/laravel/app-skeleton/routes/api.php` | `Route::middleware(['auth:sanctum,auth0', ResolveApiTenant::class])->prefix('openai/v1')->group(...)`; own `throttle:openai` limiter. |
 | `lib/core/src/Application/OpenAi/OpenAiSseEncoder.php` | Shared encoder used by both hosts. |
-| `lib/core/src/Infrastructure/Provider/AnthropicClient.php` | Return assembled `tool_use` blocks as `tool_calls` from `stream()` (see §2.2). |
-| `docker/laravel/app-skeleton/tests/Feature/OpenAiFacadeTest.php` | Raw models/completion, tool round-trip, streaming text + tool delta, 401/404, budget 429, cross-estate 404, usage. |
-| `lib/laravel-adapter/tests/OpenAiFacadeTest.php` | Contract-level mapping without HTTP where practical. |
+| `docker/laravel/app-skeleton/tests/Feature/OpenAiFacadeTest.php` | Raw models/completion, tool round-trip, replay frames, 401/404, validation 400. |
+| `lib/laravel-adapter/src/Adapter/ErrorFactory.php` | `validationFailed()` returns a `DomainErrorException` carrying code + field errors, so the OpenAI envelope maps it to 400 instead of 500. |
 
 Rules:
-- Raw mode is estate-scoped: `<provider>/<model>` must resolve in the token's
-  estate catalogue; the model is the selector, the estate is the authority.
+- Raw mode is estate-scoped: `<provider>/<model>` must resolve in the estate
+  catalogue; the model is the selector, the estate is the authority.
   Cross-estate or unknown → 404.
 - Assistant mode (`nvoos/assistant/<id>`) is F3; the F1 controller does not
   accept it.
-- Reuse `BudgetGuard` and `SseConnectionRegistry` exactly as the chat
-  controller does; both run before the stream opens.
+- `BudgetGuard` runs before dispatch; a refusal is an HTTP 429/503, never an
+  error frame inside a 200 stream.
 - Non-streaming drains the dispatcher into a response object (not by opening a
   stream).
 
-### 2.2 Streaming and tool calls
+### 2.2 F1b — Streaming and tool calls (next slice)
+
+F1a ships a **replay**: the non-streaming completion is encoded into chunk
+frames, so tool calls arrive intact even where a provider client drops streamed
+tool deltas. F1b replaces the replay with live `ProviderRouter::stream` deltas;
+the frame contract below does not change.
 
 - Text deltas come from `ProviderRouter::stream(..., $onChunk)`.
 - The OpenAI-compatible family (including **DeepSeek**) accumulates tool calls
@@ -152,12 +156,11 @@ Rules:
 ### 2.3 F1 exit gate
 
 - The F0 curl set passes against the Laravel base URL with a machine token.
-- `stream: true` yields text chunks, a `delta.tool_calls[]` chunk, a finish
-  chunk, a usage chunk with non-zero tokens when the provider reports them,
-  and `[DONE]`.
+- `stream: true` yields role/content frames, one `delta.tool_calls[]` frame, a
+  finish frame, a usage frame when `include_usage` is set, and `[DONE]`.
 - Cross-estate model → 404; budget exceeded → 429 with `Retry-After`.
-- Shared JSON vectors pass on both hosts; DeepSeek, OpenAI-compatible,
-  Anthropic and Gemini tool-call and usage fixtures pass.
+- The shared JSON vector (`response-tool-calls.json`) produces the same
+  `tool_calls` and usage on both hosts.
 
 ---
 
