@@ -41,6 +41,7 @@ final class FrappeIntegrationTest extends TestCase {
 			'frappe_count_documents',
 			'frappe_create_note',
 			'frappe_create_todo',
+			'frappe_add_comment',
 		) as $slug ) {
 			$this->assertTrue( $registry->has( $slug ), $slug );
 		}

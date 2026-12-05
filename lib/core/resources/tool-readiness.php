@@ -2272,6 +2272,15 @@ return array(
 			'probe' => 'call',
 			'annotations' => array( 'readOnlyHint' => true, 'idempotentHint' => true, 'openWorldHint' => false ),
 		),
+		'frappe_add_comment' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeAddCommentTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'dry_run',
+			'reason' => 'P1 of Proposal 189. Adds a normal Comment (comment_type Comment) to an explicit DocType/name pair through POST /api/resource/Comment. Comment ships with Frappe, so this is the reply primitive for Helpdesk tickets, CRM records and ERPNext documents without a per-app schema. content is required; the parent document must exist and is checked by Frappe. dry_run returns the exact payload without a request.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeCreateToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => true ),
+		),
 		'frappe_count_documents' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeCountDocumentsTool',
 			'readiness' => 'ready',

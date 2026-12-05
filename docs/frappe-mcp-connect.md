@@ -15,7 +15,8 @@ read-only tools are registered on the WordPress plugin and the Laravel runtime.
 
 All five require the WordPress capability `manage_options` and are flagged
 `external-api`, `network-dependent`, `read-only`, `requires-credentials`.
-Nothing in this release writes to the Frappe site.
+P0 is read-only. P1 adds three **draft-creating** tools (Note, ToDo, Comment)
+that never submit, cancel or delete anything; see §12.
 
 ---
 
@@ -225,14 +226,46 @@ flat equality map, and `order_by` is `field asc|desc`.
 - **`fields` is ignored on REST `get_document`.** Frappe's single-document
   endpoint returns the whole document; use `frappe_list_documents` with
   `fields` when you need a projection, or use MCP on v16.
-- **Read-only.** P0 ships no `create_document`, `update_document`, or
-  `call_method` tool. Write tools and an approval flow are P1.
+- **Drafts only.** The write tools create Note, ToDo and Comment records with
+  `docstatus` 0. There is no `update_document`, `delete_document`, submit,
+  cancel or `call_method` tool.
 - **One site per install.** The configuration is a single site; multi-site
   routing is not part of this release.
 - **No admin screen yet.** WordPress configuration is WP-CLI; Laravel is
   `config/*` or `nvoos_settings`.
 
-## 11. Related
+## 11. Writes (P1)
+
+Three tools create drafts. They share one contract:
+
+- **REST on both versions.** Writes use `POST /api/resource/{doctype}`; the
+  read path still prefers MCP.
+- **Draft only.** The client forces `docstatus` to 0 after validating the
+  payload, so a caller cannot submit, cancel or delete.
+- **Fixed field allowlists.** Each tool names its DocType and a small argument
+  set. There is no generic "create any document" tool, so a model cannot
+  invent a field, a child table or a target DocType.
+- **Preview and confirmation.** `dry_run` returns the exact payload without a
+  request. Both tools declare `write` and `state-changing`, so a read-only
+  profile refuses them and WordPress requires `confirm_destructive` before the
+  call proceeds.
+
+| Tool | DocType | Required | Optional |
+|---|---|---|---|
+| `frappe_create_note` | Note | `title` | `content`, `public`, `notify_on_login` |
+| `frappe_create_todo` | ToDo | `description` | `status`, `priority`, `date`, `allocated_to`, `reference_type` + `reference_name` |
+| `frappe_add_comment` | Comment | `reference_doctype`, `reference_name`, `content` | — |
+
+`Note` and `ToDo` ship with Frappe itself, so they work without an extra app.
+`frappe_add_comment` is the reply primitive for every app: a Helpdesk ticket, a
+CRM record, an ERPNext document. It creates a normal `Comment`
+(`comment_type` Comment), never an Info or workflow entry.
+
+The tools still run as the configured Frappe user: `create` permission on the
+DocType is required, and Frappe validates required fields. A rejected write
+returns `frappe_forbidden` or `frappe_validation` with no partial record.
+
+## 12. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)

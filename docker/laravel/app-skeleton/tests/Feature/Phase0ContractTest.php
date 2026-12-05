@@ -107,6 +107,12 @@ class Phase0ContractTest extends TestCase
                     'providers',
                     'queue' => ['connection', 'available', 'counts'],
                     'entitlement' => ['plan', 'source'],
+                    // The shared Pro Ops page renders this shape; the Laravel
+                    // host now provides it alongside the Phase 0 keys.
+                    'status' => ['overall', 'components', 'last_checked'],
+                    'incidents',
+                    'maintenance',
+                    'webhooks',
                 ],
             ]);
     }
