@@ -22,6 +22,7 @@ use Nvoos\Core\Domain\Contract\FrappeClientInterface;
 use Nvoos\Core\Domain\Error\FrappeApiException;
 use Nvoos\Core\Tests\Support\ArrayErrorFactory;
 use Nvoos\Core\Tool\Frappe\FrappeAddCommentTool;
+use Nvoos\Core\Tool\Frappe\FrappeCreateHelpdeskTicketTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateNoteTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateTodoTool;
 use PHPUnit\Framework\TestCase;
@@ -283,6 +284,51 @@ final class FrappeCreateToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_helpdesk_ticket_defaults_to_open_and_medium(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateHelpdeskTicketTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'subject'      => 'Printer down',
+                'description'  => 'Second floor',
+                'ticket_type'  => 'Bug',
+                'raised_by'    => 'customer@example.com',
+                'agent_group'  => 'Product Experts',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('HD Ticket', $client->calls[0]['doctype']);
+
+        $values = $client->calls[0]['values'];
+
+        $this->assertSame('Open', $values['status']);
+        $this->assertSame('Medium', $values['priority']);
+        $this->assertSame('Printer down', $values['subject']);
+        $this->assertSame('Second floor', $values['description']);
+        $this->assertSame('Bug', $values['ticket_type']);
+        $this->assertSame('customer@example.com', $values['raised_by']);
+        $this->assertSame('Product Experts', $values['agent_group']);
+    }
+
+    public function test_helpdesk_ticket_rejects_an_unknown_priority(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateHelpdeskTicketTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'subject'  => 'Printer down',
+                'priority' => 'Whenever',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * @return list<\Nvoos\Core\Tool\Frappe\FrappeCreateTool>
      */
@@ -294,6 +340,7 @@ final class FrappeCreateToolsTest extends TestCase
             new FrappeCreateNoteTool($errors, $client),
             new FrappeCreateTodoTool($errors, $client),
             new FrappeAddCommentTool($errors, $client),
+            new FrappeCreateHelpdeskTicketTool($errors, $client),
         );
     }
 }

@@ -2290,6 +2290,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'frappe_create_helpdesk_ticket' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeCreateHelpdeskTicketTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'dry_run',
+			'reason' => 'P1 of Proposal 189. Creates an HD Ticket through POST /api/resource/HD Ticket when the Helpdesk app is installed. subject is required; status is always Open so a model cannot file an already-resolved ticket; priority, type, requester and team are optional and validated against the vocabularies the site ships (Urgent/High/Medium/Low, Unspecified/Question/Bug/Incident). dry_run returns the exact payload without a request.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeCreateToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => true ),
+		),
 		'frappe_create_note' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeCreateNoteTool',
 			'readiness' => 'ready',
