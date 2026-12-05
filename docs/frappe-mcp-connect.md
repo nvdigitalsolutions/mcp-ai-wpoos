@@ -13,6 +13,9 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_get_document` | Read one document by DocType and name. |
 | `frappe_count_documents` | Count documents matching the same flat filters. |
 | `frappe_aggregate` | One `count`, `sum`, `avg`, `min` or `max` over a DocType (§13). |
+| `frappe_erp_ar_ageing` | Receivable ageing: Sales Invoices bucketed by days past due, totalled by customer (§14). |
+| `frappe_erp_ap_ageing` | Payable ageing: Purchase Invoices bucketed by days past due, totalled by supplier (§14). |
+| `frappe_lending_book_summary` | Lending loan book: value-weighted DPD bands, product totals, NPA and overdue exposure (§14). |
 
 Read halves added after P0: `frappe_list_comments` (§11),
 `frappe_list_reports` and `frappe_run_report` (§12).
@@ -191,6 +194,9 @@ when the rows match the classes.
 | `frappe_get_document` | `get_document` | `GET /api/resource/{doctype}/{name}` |
 | `frappe_count_documents` | `count_documents` | `GET /api/method/frappe.client.get_count` |
 | `frappe_aggregate` | — | `GET /api/method/frappe.client.get_value` with `fieldname=count(name)` or `function(field)` |
+| `frappe_erp_ar_ageing` | `list_documents` + `count_documents` | `GET /api/resource/Sales Invoice` + `frappe.client.get_count` |
+| `frappe_erp_ap_ageing` | `list_documents` + `count_documents` | `GET /api/resource/Purchase Invoice` + `frappe.client.get_count` |
+| `frappe_lending_book_summary` | `list_documents` + `count_documents` | `GET /api/resource/Loan` + `frappe.client.get_count` |
 
 Arguments are validated before any request: DocType names match
 `^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, filters must be a
@@ -248,6 +254,9 @@ flat equality map, and `order_by` is `field asc|desc`.
   routing is not part of this release.
 - **No admin screen yet.** WordPress configuration is WP-CLI; Laravel is
   `config/*` or `nvoos_settings`.
+- **Lending is schema-verified, not bench-exercised.** The two invoice ageing
+  tools run against ERPNext; `frappe_lending_book_summary` is built from the
+  `frappe/lending` `Loan` schema and has no local bench to run against.
 
 ## 11. Writes (P1)
 
@@ -337,7 +346,49 @@ v16. The envelope returns the scalar plus `doctype`, `site`, `function`,
 can say "no data" instead of retrying. A sensitive column is refused before a
 request is made.
 
-## 14. Related
+## 14. Ageing and lending (P2)
+
+Three read tools turn invoice and loan rows into exposure answers. They scan a
+bounded window, then bucket and group in the bridge, so the model receives a
+summary rather than the ledger.
+
+| Tool | DocType | Groups by |
+|---|---|---|
+| `frappe_erp_ar_ageing` | `Sales Invoice` | `customer` / `customer_name` |
+| `frappe_erp_ap_ageing` | `Purchase Invoice` | `supplier` / `supplier_name` |
+| `frappe_lending_book_summary` | `Loan` | `loan_product`, `classification_name` |
+
+**Shared DPD bands.** `current`, `1-30`, `31-60`, `61-90`, `91-180`, `181+`.
+`current` means not yet due. The ageing and lending tools read the same
+`FrappeDpdBuckets` definition, so they cannot disagree about which band a
+45-day exposure belongs to.
+
+**Ageing arguments.** `company`, the party field (`customer` or `supplier`),
+`as_of` (strict `YYYY-MM-DD`, default today), `top` (parties to list, default
+10, max 50) and `limit` (invoices to scan, default 500, max 2000). Filters are
+always `docstatus = 1`, so a draft never counts. Only invoices with a positive
+`outstanding_amount` enter the buckets; an unreadable `due_date` is treated as
+not yet due and counted in `totals.undated`, so a data-quality gap cannot
+silently inflate the overdue bands.
+
+**Value, not row, coverage.** The scan is ordered by `outstanding_amount desc`,
+so when `truncated` is true the invoices outside the window are the smallest
+exposures. `matching` comes from a count of the same filters, which makes
+`truncated` a fact rather than a guess.
+
+**Lending has no outstanding column.** The summary derives it as
+`total_payment - total_amount_paid`, the same arithmetic the Lending app uses.
+`status` defaults to `Active` and is checked against the statuses the app ships
+before a request is made. The response adds per-product totals, classification
+totals, `npa_loans`, `npa_outstanding` (`is_npa` or `manual_npa`) and
+`max_days_past_due`. The scan is ordered by `loan_amount desc`.
+
+The Lending app is not installed on the validation benches, so
+`frappe_lending_book_summary` is schema-verified against `frappe/lending`
+rather than bench-exercised. Ageing is verified against the ERPNext 15/16
+`Sales Invoice` and `Purchase Invoice` schemas.
+
+## 15. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)
