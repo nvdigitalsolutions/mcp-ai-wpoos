@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
 use Nvoos\Core\Application\OpenAi\OpenAiChatRequest;
 use Nvoos\Core\Application\OpenAi\OpenAiChatResponse;
 use Nvoos\Core\Application\OpenAi\OpenAiError;
+use Nvoos\Core\Application\OpenAi\OpenAiLiveStreamer;
 use Nvoos\Core\Application\OpenAi\OpenAiRawDispatcher;
-use Nvoos\Core\Application\OpenAi\OpenAiSseEncoder;
 use Nvoos\Core\Application\Provider\ProviderRouter;
 use Nvoos\Core\Domain\Contract\ErrorFactoryInterface;
 use Nvoos\Core\Domain\Contract\ModelRoutingCatalogueInterface;
@@ -70,6 +70,28 @@ class OpenAiChatCompletionsController
         }
 
         $dispatcher = new OpenAiRawDispatcher($this->router, $this->errors, $this->catalogue);
+        $invalid = $dispatcher->validate($parsed);
+
+        if ($this->errors->isError($invalid)) {
+            return $this->errorResponse($invalid);
+        }
+
+        if ($parsed->stream) {
+            $streamer = new OpenAiLiveStreamer($this->router, $this->errors);
+
+            return response()->stream(static function () use ($streamer, $parsed): void {
+                $streamer->stream($parsed, static function (string $frame): void {
+                    echo $frame;
+                    flush();
+                });
+            }, 200, array(
+                'Content-Type' => 'text/event-stream; charset=utf-8',
+                'Cache-Control' => 'no-cache, no-store, must-revalidate',
+                'Pragma' => 'no-cache',
+                'X-Accel-Buffering' => 'no',
+            ));
+        }
+
         $result = $dispatcher->dispatch($parsed);
 
         if ($this->errors->isError($result)) {
@@ -86,24 +108,7 @@ class OpenAiChatCompletionsController
             );
         }
 
-        $response = OpenAiChatResponse::fromProviderResponse($result, $parsed);
-
-        if (! $parsed->stream) {
-            return response()->json($response);
-        }
-
-        $frames = ( new OpenAiSseEncoder() )->framesFromResponse($response, $parsed->includeUsage);
-
-        return response()->stream(static function () use ($frames): void {
-            foreach ($frames as $frame) {
-                echo $frame;
-            }
-        }, 200, array(
-            'Content-Type' => 'text/event-stream; charset=utf-8',
-            'Cache-Control' => 'no-cache, no-store, must-revalidate',
-            'Pragma' => 'no-cache',
-            'X-Accel-Buffering' => 'no',
-        ));
+        return response()->json(OpenAiChatResponse::fromProviderResponse($result, $parsed));
     }
 
     /**

@@ -93,7 +93,7 @@ class OpenAiFacadeTest extends TestCase
             ->assertJsonPath('error.type', 'invalid_request_error');
     }
 
-    public function test_stream_replays_chunk_frames(): void
+    public function test_stream_emits_live_chunks(): void
     {
         Sanctum::actingAs($this->administrator());
         $this->bindFacade($this->providerResponse());
@@ -108,9 +108,12 @@ class OpenAiFacadeTest extends TestCase
 
         $stream = $response->streamedContent();
 
-        $this->assertStringContainsString('"object":"chat.completion.chunk"', $stream);
+        $this->assertStringContainsString('"role":"assistant"', $stream);
+        $this->assertStringContainsString('"content":"Hel"', $stream);
+        $this->assertStringContainsString('"content":"lo"', $stream);
         $this->assertStringContainsString('"name":"get_weather"', $stream);
         $this->assertStringContainsString('"finish_reason":"tool_calls"', $stream);
+        $this->assertStringContainsString('"total_tokens":138', $stream);
         $this->assertStringEndsWith("data: [DONE]\n\n", $stream);
     }
 
@@ -135,6 +138,18 @@ class OpenAiFacadeTest extends TestCase
         $router->method('chat')->willReturnCallback(
             static function (array $messages, array $options = array()) use (&$captured, $response): array {
                 $captured = array('messages' => $messages, 'options' => $options);
+
+                return $response;
+            }
+        );
+        $router->method('stream')->willReturnCallback(
+            static function (array $messages, array $options = array(), array $assistant_config = array(), ?callable $onChunk = null) use (&$captured, $response): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed, Generic.CodeAnalysis.UnusedFunctionParameter -- Interface signature.
+                $captured = array('messages' => $messages, 'options' => $options);
+
+                if (null !== $onChunk) {
+                    $onChunk('Hel');
+                    $onChunk('lo');
+                }
 
                 return $response;
             }

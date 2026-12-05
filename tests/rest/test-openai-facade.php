@@ -13,6 +13,8 @@
  * @license   GPL-3.0-or-later
  */
 
+use Nvoos\Core\Application\OpenAi\OpenAiChatRequest;
+
 /**
  * Test case for the OpenAI facade controller.
  */
@@ -234,9 +236,9 @@ class Test_REST_OpenAI_Facade extends WP_UnitTestCase {
 	}
 
 	/**
-	 * `stream=true` replays the completion as OpenAI chunk frames.
+	 * `stream=true` returns an SSE descriptor that the serve hook streams.
 	 */
-	public function test_stream_replays_chunk_frames() {
+	public function test_stream_returns_a_live_stream_descriptor() {
 		$this->register_facade( $this->response_fixture() );
 
 		$response = rest_do_request(
@@ -248,13 +250,14 @@ class Test_REST_OpenAI_Facade extends WP_UnitTestCase {
 		$headers = $response->get_headers();
 		$this->assertStringStartsWith( 'text/event-stream', $headers['Content-Type'] );
 
-		$stream = $response->get_data();
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		$this->assertArrayHasKey( '__nvoos_stream', $data );
+		$this->assertInstanceOf( OpenAiChatRequest::class, $data['__nvoos_stream'] );
+		$this->assertSame( 'nvoos/openai/gpt-4.1', $data['__nvoos_stream']->model );
 
-		$this->assertStringContainsString( '"object":"chat.completion.chunk"', $stream );
-		$this->assertStringContainsString( '"name":"get_weather"', $stream );
-		$this->assertStringContainsString( '"finish_reason":"tool_calls"', $stream );
-		$this->assertStringContainsString( '"usage":{"prompt_tokens":120', $stream );
-		$this->assertStringEndsWith( "data: [DONE]\n\n", $stream );
+		// Validation only: the provider call happens in the serve hook.
+		$this->assertCount( 0, $this->recorder );
 	}
 
 	/**
