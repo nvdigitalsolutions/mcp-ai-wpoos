@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Assistant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Nvoos\Core\Application\Chat\ChatOrchestrator;
 use Nvoos\Core\Application\Provider\ProviderRouter;
 use Nvoos\Core\Domain\Contract\ModelRoutingCatalogueInterface;
 use Tests\TestCase;
@@ -71,14 +73,111 @@ class OpenAiFacadeTest extends TestCase
             ->assertJsonPath('error.type', 'not_found_error');
     }
 
-    public function test_assistant_mode_is_unavailable(): void
+    public function test_models_lists_assistants(): void
     {
         Sanctum::actingAs($this->administrator());
         $this->bindFacade($this->providerResponse());
 
-        $this->postJson('/api/v1/openai/v1/chat/completions', $this->body(array('model' => 'nvoos/assistant/12')))
-            ->assertStatus(400)
-            ->assertJsonPath('error.code', 'assistant_mode_unavailable');
+        $assistant = $this->makeAssistant();
+
+        $this->getJson('/api/v1/openai/v1/models')
+            ->assertOk()
+            ->assertJsonFragment(array(
+                'id' => 'nvoos/assistant/'.$assistant->id,
+                'owned_by' => 'nvoos',
+            ));
+    }
+
+    public function test_assistant_mode_runs_the_orchestrator_and_hides_tools(): void
+    {
+        Sanctum::actingAs($this->administrator());
+        $this->bindFacade($this->providerResponse());
+
+        $assistant = $this->makeAssistant();
+        $orchestrator = $this->createMock(ChatOrchestrator::class);
+        $orchestrator->expects($this->once())->method('handleChat')->willReturn(array(
+            'response' => $this->assistantResponse(),
+            'iterations' => 2,
+        ));
+        $this->app->instance(ChatOrchestrator::class, $orchestrator);
+
+        $response = $this->postJson('/api/v1/openai/v1/chat/completions', $this->body(array(
+            'model' => 'nvoos/assistant/'.$assistant->id,
+        )));
+
+        $response->assertOk()
+            ->assertJsonPath('model', 'nvoos/assistant/'.$assistant->id)
+            ->assertJsonPath('choices.0.message.content', 'Hello from the assistant.')
+            ->assertJsonPath('choices.0.finish_reason', 'stop')
+            ->assertJsonPath('nvoos.assistant_id', (int) $assistant->id)
+            ->assertJsonPath('nvoos.iterations', 2)
+            ->assertJsonPath('nvoos.tools_ignored', true)
+            ->assertHeader('X-NV-oOS-Tools-Ignored', 'true');
+
+        $this->assertArrayNotHasKey('tool_calls', $response->json('choices.0.message'));
+    }
+
+    public function test_assistant_mode_refuses_a_credential_bound_to_another_assistant(): void
+    {
+        $this->bindFacade($this->providerResponse());
+
+        $assistant = $this->makeAssistant();
+        $user = $this->administrator();
+        $token = $user->createToken('oos-assistant-999')->plainTextToken;
+
+        $this->withToken($token)
+            ->postJson('/api/v1/openai/v1/chat/completions', $this->body(array(
+                'model' => 'nvoos/assistant/'.$assistant->id,
+            )))
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'assistant_mismatch')
+            ->assertJsonPath('error.type', 'permission_error');
+    }
+
+    public function test_assistant_mode_returns_404_for_another_estate(): void
+    {
+        Sanctum::actingAs($this->administrator());
+        $this->bindFacade($this->providerResponse());
+
+        $foreign = $this->makeAssistant('tenant-b');
+
+        $this->postJson('/api/v1/openai/v1/chat/completions', $this->body(array(
+            'model' => 'nvoos/assistant/'.$foreign->id,
+        )))
+            ->assertStatus(404)
+            ->assertJsonPath('error.code', 'assistant_not_found')
+            ->assertJsonPath('error.type', 'not_found_error');
+    }
+
+    public function test_assistant_mode_streams_the_answer(): void
+    {
+        Sanctum::actingAs($this->administrator());
+        $this->bindFacade($this->providerResponse());
+
+        $assistant = $this->makeAssistant();
+        $orchestrator = $this->createMock(ChatOrchestrator::class);
+        $orchestrator->method('handleChat')->willReturn(array(
+            'response' => $this->assistantResponse(),
+            'iterations' => 1,
+        ));
+        $this->app->instance(ChatOrchestrator::class, $orchestrator);
+
+        $response = $this->postJson('/api/v1/openai/v1/chat/completions', $this->body(array(
+            'model' => 'nvoos/assistant/'.$assistant->id,
+            'stream' => true,
+            'stream_options' => array('include_usage' => true),
+        )));
+
+        $response->assertOk();
+        $this->assertStringStartsWith('text/event-stream', $response->headers->get('Content-Type'));
+
+        $stream = $response->streamedContent();
+
+        $this->assertStringContainsString('"role":"assistant"', $stream);
+        $this->assertStringContainsString('"content":"Hello from the assistant."', $stream);
+        $this->assertStringContainsString('"finish_reason":"stop"', $stream);
+        $this->assertStringNotContainsString('get_weather', $stream);
+        $this->assertStringEndsWith("data: [DONE]\n\n", $stream);
     }
 
     public function test_a_body_without_a_model_is_a_400(): void
@@ -122,6 +221,64 @@ class OpenAiFacadeTest extends TestCase
         // The factory attaches the user to the default estate, which
         // ResolveApiTenant needs on this route group.
         return User::factory()->admin()->create();
+    }
+
+    /**
+     * Create an assistant in an estate.
+     */
+    private function makeAssistant(string $tenant = 'default'): Assistant
+    {
+        $assistant = new Assistant(array(
+            'title' => 'Facade Assistant',
+            'slug' => 'facade-assistant-'.uniqid(),
+            'status' => 'publish',
+            'provider' => 'openai',
+            'model' => 'gpt-4.1',
+            'system_prompt' => 'Be brief.',
+            'tools' => array('get_weather'),
+        ));
+
+        // Not mass-assignable on purpose: the tenant never comes from a payload.
+        $assistant->tenant_id = $tenant;
+        $assistant->save();
+
+        return $assistant;
+    }
+
+    /**
+     * An assistant response whose final turn still carries a tool call.
+     *
+     * @return array<string, mixed>
+     */
+    private function assistantResponse(): array
+    {
+        return array(
+            'id' => 'chatcmpl-assistant-1',
+            'object' => 'chat.completion',
+            'created' => 1700000000,
+            'choices' => array(
+                array(
+                    'index' => 0,
+                    'message' => array(
+                        'role' => 'assistant',
+                        'content' => 'Hello from the assistant.',
+                        'tool_calls' => array(
+                            array(
+                                'id' => 'call_1',
+                                'type' => 'function',
+                                'function' => array('name' => 'get_weather', 'arguments' => '{}'),
+                            ),
+                        ),
+                    ),
+                    'finish_reason' => 'tool_calls',
+                ),
+            ),
+            'usage' => array(
+                'prompt_tokens' => 12,
+                'completion_tokens' => 8,
+                'total_tokens' => 20,
+            ),
+        );
     }
 
     /**

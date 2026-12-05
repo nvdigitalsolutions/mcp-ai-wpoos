@@ -15,8 +15,10 @@
  *
  * Raw mode is the primary contract — the caller keeps the tool loop, `tools`
  * is forwarded to the provider, and `tool_calls` is returned unchanged.
- * Assistant mode (`nvoos/assistant/<id>`) is deferred to F3 and answers
- * `assistant_mode_unavailable` until then.
+ * Assistant mode (`nvoos/assistant/<id>`) runs the assistant's own agentic
+ * loop instead: its tools are the only ones that can execute, and its tool
+ * calls are internal. The two modes share parsing, error mapping and the SSE
+ * frame contract; only dispatch differs.
  *
  * @package WP_MCP_AI
  *
@@ -81,18 +83,36 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	protected $router;
 
 	/**
+	 * Chat orchestrator used by assistant mode (lazily resolved from the bridge).
+	 *
+	 * @var Nvoos\Core\Application\Chat\ChatOrchestrator|null
+	 */
+	protected $orchestrator;
+
+	/**
+	 * Assistant directory used by assistant mode and the `/models` list.
+	 *
+	 * @var Nvoos\Core\Domain\Contract\AssistantDirectoryInterface|null
+	 */
+	protected $assistants;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param WP_MCP_AI_REST_Authenticator|null                     $authenticator Optional authenticator.
-	 * @param Nvoos\Core\Domain\Contract\ErrorFactoryInterface|null $errors    Optional error factory.
-	 * @param Nvoos\Core\Application\Provider\ProviderRouter|null   $router    Optional provider router (tests).
+	 * @param WP_MCP_AI_REST_Authenticator|null                           $authenticator Optional authenticator.
+	 * @param Nvoos\Core\Domain\Contract\ErrorFactoryInterface|null       $errors        Optional error factory.
+	 * @param Nvoos\Core\Application\Provider\ProviderRouter|null         $router        Optional provider router (tests).
+	 * @param Nvoos\Core\Application\Chat\ChatOrchestrator|null           $orchestrator  Optional chat orchestrator (tests).
+	 * @param Nvoos\Core\Domain\Contract\AssistantDirectoryInterface|null $assistants Optional assistant directory (tests).
 	 */
-	public function __construct( $authenticator = null, $errors = null, $router = null ) {
+	public function __construct( $authenticator = null, $errors = null, $router = null, $orchestrator = null, $assistants = null ) {
 		$this->authenticator = $authenticator instanceof WP_MCP_AI_REST_Authenticator
 			? $authenticator
 			: new WP_MCP_AI_REST_Authenticator();
 		$this->errors        = $errors;
 		$this->router        = $router;
+		$this->orchestrator  = $orchestrator;
+		$this->assistants    = $assistants;
 	}
 
 	/**
@@ -218,10 +238,10 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	}
 
 	/**
-	 * `GET /models` — raw models published by the estate router.
+	 * `GET /models` — raw models plus the estate's published assistants.
 	 *
-	 * Assistant rows are added in F3, when assistant mode is dispatchable.
-	 * Until then the catalogue lists only models the router can actually serve.
+	 * Assistant rows use `nvoos/assistant/<id>` and are dispatchable because
+	 * assistant mode is enabled on this route.
 	 *
 	 * @since 1.2.29
 	 *
@@ -248,13 +268,16 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		$filter = apply_filters( 'wp_mcp_ai_openai_model_filter', null, $request );
 		$filter = is_callable( $filter ) ? $filter : null;
 
-		$catalogue = new Nvoos\Core\Application\OpenAi\OpenAiModelCatalogue( $router );
+		$catalogue = new Nvoos\Core\Application\OpenAi\OpenAiModelCatalogue(
+			$router,
+			$this->assistants()->assistantModels()
+		);
 
 		return rest_ensure_response( $catalogue->toArray( $filter ) );
 	}
 
 	/**
-	 * `POST /chat/completions` — raw mode, streamed or buffered.
+	 * `POST /chat/completions` — raw or assistant mode, streamed or buffered.
 	 *
 	 * @since 1.2.29
 	 *
@@ -262,17 +285,21 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function chat_completions( $request ) {
-		$router = $this->router();
-
-		if ( is_wp_error( $router ) ) {
-			return $this->error_response( $router );
-		}
-
 		$errors = $this->errors();
 		$parsed = Nvoos\Core\Application\OpenAi\OpenAiChatRequest::fromArray( $request->get_json_params(), $errors );
 
 		if ( is_wp_error( $parsed ) ) {
 			return $this->error_response( $parsed );
+		}
+
+		if ( Nvoos\Core\Application\OpenAi\OpenAiChatRequest::MODE_ASSISTANT === $parsed->mode ) {
+			return $this->assistant_completions( $parsed, $this->bound_assistant_id() );
+		}
+
+		$router = $this->router();
+
+		if ( is_wp_error( $router ) ) {
+			return $this->error_response( $router );
 		}
 
 		$dispatcher = new Nvoos\Core\Application\OpenAi\OpenAiRawDispatcher( $router, $errors );
@@ -306,6 +333,64 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	}
 
 	/**
+	 * Assistant mode: the assistant owns the tool loop.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @param Nvoos\Core\Application\OpenAi\OpenAiChatRequest $parsed             Parsed request.
+	 * @param int                                             $bound_assistant_id Assistant the credential is bound to (0 = unbound).
+	 * @return WP_REST_Response|WP_Error
+	 */
+	protected function assistant_completions( $parsed, $bound_assistant_id ) {
+		$orchestrator = $this->orchestrator();
+
+		if ( is_wp_error( $orchestrator ) ) {
+			return $this->error_response( $orchestrator );
+		}
+
+		$dispatcher = new Nvoos\Core\Application\OpenAi\OpenAiAssistantDispatcher(
+			$orchestrator,
+			$this->assistants(),
+			$this->errors()
+		);
+
+		$invalid = $dispatcher->validate( $parsed, $bound_assistant_id );
+
+		if ( is_wp_error( $invalid ) ) {
+			return $this->error_response( $invalid );
+		}
+
+		if ( $parsed->stream ) {
+			return $this->tools_ignored( $this->stream_descriptor( $parsed ), $parsed );
+		}
+
+		$result = $dispatcher->dispatch( $parsed, get_current_user_id(), $bound_assistant_id );
+
+		if ( is_wp_error( $result ) ) {
+			return $this->error_response( $result );
+		}
+
+		return $this->tools_ignored( rest_ensure_response( $result ), $parsed );
+	}
+
+	/**
+	 * Tell the caller that assistant mode ignored their tool definitions.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @param WP_REST_Response                                $response Response to annotate.
+	 * @param Nvoos\Core\Application\OpenAi\OpenAiChatRequest $parsed   Parsed request.
+	 * @return WP_REST_Response
+	 */
+	protected function tools_ignored( $response, $parsed ) {
+		if ( Nvoos\Core\Application\OpenAi\OpenAiAssistantDispatcher::toolsWereSent( $parsed ) ) {
+			$response->header( 'X-NV-oOS-Tools-Ignored', 'true' );
+		}
+
+		return $response;
+	}
+
+	/**
 	 * Build an SSE response that the serve hook turns into a live stream.
 	 *
 	 * The parsed request travels in the response data; `serve_event_stream()`
@@ -335,23 +420,18 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	 * @return void
 	 */
 	protected function emit_live_stream( $parsed ) {
-		$router = $this->router();
+		if ( Nvoos\Core\Application\OpenAi\OpenAiChatRequest::MODE_ASSISTANT === $parsed->mode ) {
+			$this->emit_assistant_stream( $parsed );
 
-		if ( class_exists( 'WP_MCP_AI_SSE_Handler' ) ) {
-			$handler = new WP_MCP_AI_SSE_Handler();
-			$handler->send_sse_headers();
-		} elseif ( ! headers_sent() ) {
-			header( 'Content-Type: text/event-stream; charset=UTF-8' );
-			header( 'Cache-Control: no-cache, no-store, must-revalidate, no-transform' );
-			header( 'X-Accel-Buffering: no' );
+			return;
 		}
 
-		if ( is_wp_error( $router ) ) {
-			$mapped  = Nvoos\Core\Application\OpenAi\OpenAiError::fromError( $router, $this->errors() );
-			$encoder = new Nvoos\Core\Application\OpenAi\OpenAiSseEncoder();
+		$router = $this->router();
 
-			echo $encoder->encode( $mapped['body'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE frames are pre-encoded JSON.
-			echo $encoder->done(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE frames are pre-encoded JSON.
+		$this->send_stream_headers();
+
+		if ( is_wp_error( $router ) ) {
+			$this->emit_stream_error( $router );
 
 			return;
 		}
@@ -367,6 +447,86 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 				}
 			}
 		);
+	}
+
+	/**
+	 * Run the assistant dispatcher, echoing one OpenAI frame at a time.
+	 *
+	 * Assistant mode buffers the agentic loop internally: the answer exists only
+	 * after the assistant's tools have run. The stream still opens immediately
+	 * with the role frame, so an SSE client sees a live transport.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @param Nvoos\Core\Application\OpenAi\OpenAiChatRequest $parsed Parsed request.
+	 * @return void
+	 */
+	protected function emit_assistant_stream( $parsed ) {
+		if ( ! headers_sent() && Nvoos\Core\Application\OpenAi\OpenAiAssistantDispatcher::toolsWereSent( $parsed ) ) {
+			header( 'X-NV-oOS-Tools-Ignored: true' );
+		}
+
+		$this->send_stream_headers();
+
+		$orchestrator = $this->orchestrator();
+
+		if ( is_wp_error( $orchestrator ) ) {
+			$this->emit_stream_error( $orchestrator );
+
+			return;
+		}
+
+		$dispatcher = new Nvoos\Core\Application\OpenAi\OpenAiAssistantDispatcher(
+			$orchestrator,
+			$this->assistants(),
+			$this->errors()
+		);
+
+		$dispatcher->stream(
+			$parsed,
+			static function ( $frame ) {
+				echo $frame; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE frames are pre-encoded JSON.
+				if ( function_exists( 'flush' ) ) {
+					flush();
+				}
+			},
+			get_current_user_id(),
+			$this->bound_assistant_id()
+		);
+	}
+
+	/**
+	 * Send the SSE headers for a facade stream.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @return void
+	 */
+	protected function send_stream_headers() {
+		if ( class_exists( 'WP_MCP_AI_SSE_Handler' ) ) {
+			$handler = new WP_MCP_AI_SSE_Handler();
+			$handler->send_sse_headers();
+		} elseif ( ! headers_sent() ) {
+			header( 'Content-Type: text/event-stream; charset=UTF-8' );
+			header( 'Cache-Control: no-cache, no-store, must-revalidate, no-transform' );
+			header( 'X-Accel-Buffering: no' );
+		}
+	}
+
+	/**
+	 * Emit one OpenAI error frame and terminate the stream.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @param WP_Error $error Host error.
+	 * @return void
+	 */
+	protected function emit_stream_error( $error ) {
+		$mapped  = Nvoos\Core\Application\OpenAi\OpenAiError::fromError( $error, $this->errors() );
+		$encoder = new Nvoos\Core\Application\OpenAi\OpenAiSseEncoder();
+
+		echo $encoder->encode( $mapped['body'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE frames are pre-encoded JSON.
+		echo $encoder->done(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE frames are pre-encoded JSON.
 	}
 
 	/**
@@ -491,5 +651,68 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		}
 
 		return $this->errors;
+	}
+
+	/**
+	 * Resolve the shared chat orchestrator for assistant mode.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @return Nvoos\Core\Application\Chat\ChatOrchestrator|WP_Error
+	 */
+	protected function orchestrator() {
+		if ( $this->orchestrator instanceof Nvoos\Core\Application\Chat\ChatOrchestrator ) {
+			return $this->orchestrator;
+		}
+
+		if ( function_exists( 'wp_mcp_ai_oos_orchestrator' ) ) {
+			$orchestrator = wp_mcp_ai_oos_orchestrator();
+
+			if ( $orchestrator instanceof Nvoos\Core\Application\Chat\ChatOrchestrator ) {
+				$this->orchestrator = $orchestrator;
+
+				return $this->orchestrator;
+			}
+		}
+
+		return new WP_Error(
+			'orchestrator_unavailable',
+			__( 'The OOS chat orchestrator is not available on this site.', 'mcp-ai-wpoos' ),
+			array( 'status' => 500 )
+		);
+	}
+
+	/**
+	 * Resolve the assistant directory.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @return Nvoos\Core\Domain\Contract\AssistantDirectoryInterface
+	 */
+	protected function assistants() {
+		if ( $this->assistants instanceof Nvoos\Core\Domain\Contract\AssistantDirectoryInterface ) {
+			return $this->assistants;
+		}
+
+		$this->assistants = new Nvoos\WordPress\Adapter\AssistantDirectory();
+
+		return $this->assistants;
+	}
+
+	/**
+	 * The assistant a credential is bound to, if any.
+	 *
+	 * An assistant credential proves one assistant and cannot act as another.
+	 * A cookie or application-password session is not bound — the capability
+	 * gate and estate scoping apply instead.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @return int Bound assistant id, or 0 when the caller is unbound.
+	 */
+	protected function bound_assistant_id() {
+		$context = $this->authenticator->get_auth_context();
+
+		return isset( $context['assistant_id'] ) ? absint( $context['assistant_id'] ) : 0;
 	}
 }

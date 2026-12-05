@@ -13,7 +13,9 @@
  * @license   GPL-3.0-or-later
  */
 
+use Nvoos\Core\Application\Chat\ChatOrchestrator;
 use Nvoos\Core\Application\OpenAi\OpenAiChatRequest;
+use Nvoos\Core\Domain\Contract\AssistantDirectoryInterface;
 
 /**
  * Test case for the OpenAI facade controller.
@@ -144,8 +146,18 @@ class Test_REST_OpenAI_Facade extends WP_UnitTestCase {
 
 		$data = $response->get_data();
 		$this->assertSame( 'list', $data['object'] );
-		$this->assertSame( 'nvoos/openai/gpt-4.1', $data['data'][0]['id'] );
-		$this->assertSame( 'openai', $data['data'][0]['owned_by'] );
+
+		$raw = null;
+
+		foreach ( $data['data'] as $row ) {
+			if ( 'nvoos/openai/gpt-4.1' === $row['id'] ) {
+				$raw = $row;
+				break;
+			}
+		}
+
+		$this->assertIsArray( $raw );
+		$this->assertSame( 'openai', $raw['owned_by'] );
 	}
 
 	/**
@@ -196,19 +208,107 @@ class Test_REST_OpenAI_Facade extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Assistant mode is parsed but deferred to F3.
+	 * Assistant mode runs the assistant's own loop and hides its tools.
 	 */
-	public function test_chat_reports_assistant_mode_unavailable() {
-		$this->register_facade( $this->response_fixture() );
+	public function test_chat_dispatches_an_assistant_and_hides_its_tools() {
+		$orchestrator = $this->orchestrator_mock(
+			array(
+				'response'   => $this->assistant_response(),
+				'iterations' => 2,
+			)
+		);
+		$this->register_facade( $this->response_fixture(), $orchestrator );
 
 		$body           = $this->request_fixture();
 		$body['model']  = 'nvoos/assistant/' . $this->assistant_id;
 		$body['stream'] = false;
+		unset( $body['stream_options'] );
 
 		$response = rest_do_request( $this->json_request( '/mcp-ai/v1/openai/v1/chat/completions', $body ) );
 
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'assistant_mode_unavailable', $response->get_data()['error']['code'] );
+		$this->assertSame( 200, $response->get_status() );
+
+		$data = $response->get_data();
+
+		$this->assertSame( 'chat.completion', $data['object'] );
+		$this->assertSame( 'nvoos/assistant/' . $this->assistant_id, $data['model'] );
+		$this->assertSame( 'Hello from the assistant.', $data['choices'][0]['message']['content'] );
+		$this->assertArrayNotHasKey( 'tool_calls', $data['choices'][0]['message'] );
+		$this->assertSame( 'stop', $data['choices'][0]['finish_reason'] );
+		$this->assertSame( $this->assistant_id, $data['nvoos']['assistant_id'] );
+		$this->assertSame( 2, $data['nvoos']['iterations'] );
+		$this->assertTrue( $data['nvoos']['tools_ignored'] );
+
+		$headers = $response->get_headers();
+		$this->assertSame( 'true', $headers['X-NV-oOS-Tools-Ignored'] );
+
+		// The provider router is not used for an assistant turn.
+		$this->assertCount( 0, $this->recorder );
+	}
+
+	/**
+	 * An assistant credential cannot act as a different assistant.
+	 */
+	public function test_chat_refuses_an_assistant_the_credential_does_not_own() {
+		$orchestrator = $this->createMock( ChatOrchestrator::class );
+		$orchestrator->expects( $this->never() )->method( 'handleChat' );
+
+		$this->register_facade( $this->response_fixture(), $orchestrator );
+
+		$body           = $this->request_fixture();
+		$body['model']  = 'nvoos/assistant/999999';
+		$body['stream'] = false;
+		unset( $body['stream_options'] );
+
+		$response = rest_do_request( $this->json_request( '/mcp-ai/v1/openai/v1/chat/completions', $body ) );
+
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( 'assistant_mismatch', $response->get_data()['error']['code'] );
+		$this->assertSame( 'permission_error', $response->get_data()['error']['type'] );
+	}
+
+	/**
+	 * An unbound user gets 404 for an assistant outside the estate.
+	 */
+	public function test_chat_refuses_an_unknown_assistant() {
+		$orchestrator = $this->createMock( ChatOrchestrator::class );
+		$orchestrator->expects( $this->never() )->method( 'handleChat' );
+
+		$this->register_facade( $this->response_fixture(), $orchestrator );
+
+		wp_set_current_user( $this->admin_id );
+
+		$body           = $this->request_fixture();
+		$body['model']  = 'nvoos/assistant/999999';
+		$body['stream'] = false;
+		unset( $body['stream_options'] );
+
+		$request = new WP_REST_Request( 'POST', '/mcp-ai/v1/openai/v1/chat/completions' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
+		$request->set_body( wp_json_encode( $body ) );
+
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 404, $response->get_status() );
+		$this->assertSame( 'assistant_not_found', $response->get_data()['error']['code'] );
+		$this->assertSame( 'not_found_error', $response->get_data()['error']['type'] );
+	}
+
+	/**
+	 * `/models` advertises the estate's assistants alongside raw models.
+	 */
+	public function test_models_lists_assistants() {
+		$this->register_facade( $this->response_fixture() );
+
+		$response = rest_do_request( $this->authorised_request( 'GET', '/mcp-ai/v1/openai/v1/models' ) );
+
+		$this->assertSame( 200, $response->get_status() );
+
+		$ids = array_column( $response->get_data()['data'], 'id' );
+
+		$this->assertContains( 'nvoos/assistant/' . $this->assistant_id, $ids );
+		$this->assertContains( 'nvoos/openai/gpt-4.1', $ids );
 	}
 
 	/**
@@ -285,13 +385,125 @@ class Test_REST_OpenAI_Facade extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Register the controller with a fake router.
+	 * Register the controller with a fake router, orchestrator and directory.
 	 *
-	 * @param array<string, mixed> $response Provider response the router returns.
+	 * @param array<string, mixed>  $response     Provider response the router returns.
+	 * @param ChatOrchestrator|null $orchestrator Optional orchestrator double.
 	 */
-	private function register_facade( $response ) {
-		$controller = new WP_MCP_AI_REST_OpenAI_Controller( null, null, $this->fake_router( $response ) );
+	private function register_facade( $response, $orchestrator = null ) {
+		$controller = new WP_MCP_AI_REST_OpenAI_Controller(
+			null,
+			null,
+			$this->fake_router( $response ),
+			$orchestrator,
+			$this->fake_directory()
+		);
 		$controller->register_routes();
+	}
+
+	/**
+	 * Build an orchestrator double returning a fixed result.
+	 *
+	 * @param array<string, mixed> $result Orchestrator return value.
+	 * @return ChatOrchestrator
+	 */
+	private function orchestrator_mock( $result ) {
+		$orchestrator = $this->createMock( ChatOrchestrator::class );
+		$orchestrator->method( 'handleChat' )->willReturn( $result );
+
+		return $orchestrator;
+	}
+
+	/**
+	 * Directory double exposing the test assistant.
+	 *
+	 * @return AssistantDirectoryInterface
+	 */
+	private function fake_directory() {
+		$assistant_id = $this->assistant_id;
+
+		return new class( $assistant_id ) implements AssistantDirectoryInterface {
+			/**
+			 * Constructor.
+			 *
+			 * @param int $assistant_id Assistant id.
+			 */
+			public function __construct( private int $assistant_id ) {
+			}
+
+			/**
+			 * Assistant configuration.
+			 *
+			 * @param int $assistant_id Requested id.
+			 * @return array<string, mixed>|null
+			 */
+			public function assistantConfig( int $assistant_id ): ?array {
+				if ( $assistant_id !== $this->assistant_id ) {
+					return null;
+				}
+
+				return array(
+					'id'            => $assistant_id,
+					'title'         => 'OpenAI Facade Assistant',
+					'provider'      => 'openai',
+					'model'         => 'gpt-4.1',
+					'system_prompt' => 'Be brief.',
+					'tools'         => array( 'get_weather' ),
+				);
+			}
+
+			/**
+			 * Advertised assistants.
+			 *
+			 * @return list<array{id: int, name?: string, created?: int}>
+			 */
+			public function assistantModels(): array {
+				return array(
+					array(
+						'id'   => $this->assistant_id,
+						'name' => 'OpenAI Facade Assistant',
+					),
+				);
+			}
+		};
+	}
+
+	/**
+	 * An assistant response whose final turn still carries a tool call.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function assistant_response() {
+		return array(
+			'id'      => 'chatcmpl-assistant-1',
+			'object'  => 'chat.completion',
+			'created' => 1700000000,
+			'choices' => array(
+				array(
+					'index'         => 0,
+					'message'       => array(
+						'role'       => 'assistant',
+						'content'    => 'Hello from the assistant.',
+						'tool_calls' => array(
+							array(
+								'id'       => 'call_1',
+								'type'     => 'function',
+								'function' => array(
+									'name'      => 'get_weather',
+									'arguments' => '{}',
+								),
+							),
+						),
+					),
+					'finish_reason' => 'tool_calls',
+				),
+			),
+			'usage'   => array(
+				'prompt_tokens'     => 12,
+				'completion_tokens' => 8,
+				'total_tokens'      => 20,
+			),
+		);
 	}
 
 	/**

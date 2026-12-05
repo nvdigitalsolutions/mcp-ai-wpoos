@@ -118,7 +118,9 @@ Flow tools in raw mode. Assistant mode is opt-in for NV oOS prompts/skills/MCP
 tools.
 
 Bare `<provider>/<model>` / `<id>` are accepted on the `openai` /
-`custom_openai` path after LiteLLM strips its prefix.
+`custom_openai` path after LiteLLM strips its prefix. A Flow Model of
+`custom_openai/nvoos/assistant/<id>` therefore arrives as
+`nvoos/assistant/<id>`; the bare `assistant/<id>` form also parses.
 
 ### Contract essentials
 
@@ -135,8 +137,8 @@ Bare `<provider>/<model>` / `<id>` are accepted on the `openai` /
 - Errors: `{"error":{"message","type","param","code"}}`; 400 invalid request,
   401 auth, 403 credential/assistant mismatch, 404 unknown/other-estate,
   429 rate/budget/SSE cap, 500/503 upstream.
-- Auth: WordPress assistant credential `cred_<id>.<secret>`; Laravel machine
-  token (`assistant:{id}` scope) with estate resolution. Budget and SSE guards
+- Auth: WordPress assistant credential `cred_<id>.<secret>`; Laravel Sanctum
+  token named `oos-assistant-<id>` with estate resolution. Budget and SSE guards
   run **before** the stream opens.
 
 ## 4. Provider matrix and pitfalls (verified in `lib/core`)
@@ -144,8 +146,8 @@ Bare `<provider>/<model>` / `<id>` are accepted on the `openai` /
 | Family | Client | `chat()` tools | `stream()` tool calls |
 |---|---|---|---|
 | OpenAI, **DeepSeek**, Groq, Cerebras, Mistral, xAI, OpenRouter, Ollama/LM Studio | `OpenAiCompatibleClient` | Forwarded; raw OpenAI body returned with `tool_calls` and `usage` intact | Accumulated into the final response; `onChunk` receives text only → the facade synthesizes one `delta.tool_calls[]` chunk |
-| Anthropic | `AnthropicClient` | Converted; `tool_use` normalized to OpenAI `tool_calls` | **Defect:** streamed `tool_use` is collected but dropped from the final response — fix before relying on it |
-| Gemini | `GeminiClient` | Converted; response normalized | Verify tool-call deltas; pin with a fixture |
+| Anthropic | `AnthropicClient` | Converted; `tool_use` normalized to OpenAI `tool_calls` | Streamed `tool_use` is assembled from `content_block_start` + partial JSON into the final `tool_calls`; real `stop_reason` and usage are read |
+| Gemini | `GeminiClient` | Converted; `functionCall` normalized | `functionCall` normalized on both paths; `usageMetadata` read |
 
 - **DeepSeek** needs no facade-specific code: `DeepSeekClient extends
   OpenAiCompatibleClient` and only adds the base URL
@@ -154,10 +156,10 @@ Bare `<provider>/<model>` / `<id>` are accepted on the `openai` /
   `sendWithParameterCorrection()` retries a 400 "Unsupported parameter" once.
 - **`reasoning_content`** is preserved in non-streaming responses (the raw
   body is returned); the stream parser ignores it. Do not synthesize it.
-- **Stream usage is not captured today**: `OpenAiCompatibleClient::stream`
-  neither forwards `stream_options` nor reads `chunk.usage`;
-  `AnthropicClient` ignores `message_delta.usage`. Until extended, report
-  zeros with `nvoos.usage_unavailable` rather than inventing totals.
+- **Stream usage is captured** by `OpenAiCompatibleClient` (forwards
+  `stream_options`, reads `chunk.usage`) and `AnthropicClient`
+  (`message_delta.usage`). A provider that omits usage still yields zeros with
+  `nvoos.usage_unavailable` — never invented totals.
 - `ProviderRouter::chat()` / `::stream()` already accept
   `options['tools']` and `tool_choice`; raw mode should call them, not
   reimplement provider HTTP.

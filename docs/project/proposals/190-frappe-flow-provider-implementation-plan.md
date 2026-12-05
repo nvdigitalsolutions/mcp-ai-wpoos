@@ -1,7 +1,7 @@
 # Proposal 190 — Implementation Plan (Frappe Flow provider)
 
-**Date:** 2026-12-05
-**Status:** 🚧 Planned — F0 is the first slice.
+**Date:** 2026-12-05  
+**Status:** ✅ F0–F3 shipped — F4 (embeddings) and F5 (hardening) planned.  
 **Implements:** [Proposal 190 — Frappe Flow provider](./190-frappe-flow-provider-proposal.md)
 **Companions:** [Proposal 189 plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../frappe-mcp-connect.md)
 
@@ -265,21 +265,57 @@ sampling).
 
 ---
 
-## 4. F3 — Assistant mode (`nvoos/assistant/<id>`)
+## 4. F3 — Assistant mode (`nvoos/assistant/<id>`) — ✅ shipped
 
-- Same facade, second dispatch: `nvoos/assistant/<id>` loads the assistant and
-  calls the chat orchestrator (reuse `ChatOrchestrator` / the WordPress chat
-  controller path) instead of raw `ProviderRouter`.
-- Incoming `tools` are ignored; set `X-NV-oOS-Tools-Ignored: true` when the
-  caller sent them, and document it in the setup guide.
-- The credential binds the assistant: a mismatch is 403; an unknown or
-  other-estate assistant is 404.
-- Streaming maps the orchestrator's events to OpenAI chunks, including the
-  assistant's tool calls if it executes its own tools (they are internal, not
-  returned to Flow).
-- Tests: the assistant's tool runs; `tools` are ignored with the header;
-  403/404; budget and SSE guards.
-- `nvoos-flow seed --assistant 42` creates the assistant model.
+**One dispatcher, two hosts.** The shared path is
+`OpenAiAssistantDispatcher` in `lib/core`; each host supplies the orchestrator
+and an estate-scoped directory.
+
+| Layer | Symbol | Role |
+|---|---|---|
+| `lib/core` | `Domain/Contract/AssistantDirectoryInterface` | `assistantConfig(int): ?array` and `assistantModels(): list<array{id,name,created}>` — the two reads the facade needs |
+| `lib/core` | `Application/OpenAi/OpenAiAssistantDispatcher` | Validates the selector and binding, calls `ChatOrchestrator::handleChat()`, presents the answer as a `chat.completion`, and streams it |
+| WordPress | `Nvoos\WordPress\Adapter\AssistantDirectory` | Reads `WP_MCP_AI_Assistant_CPT::get_assistant_configuration()` and published `mcp_ai_assistant` posts |
+| Laravel | `App\Services\LaravelAssistantDirectory` | Reads the estate-scoped `assistants` table (`Assistant::toRecord()`) |
+
+**Binding.** An assistant credential proves one assistant:
+
+- WordPress: `auth_context['assistant_id']` from the assistant credential.
+- Laravel: the Sanctum token name `oos-assistant-<id>` (the convention
+  `EstateCredentials` already reads).
+
+A mismatch answers `403 assistant_mismatch`; an id that does not resolve in
+the caller's estate answers `404 assistant_not_found`. An unbound credential
+(cookie session, application password, plain personal token) is scoped by the
+host's estate rules instead.
+
+**Tools.** `tools` and `tool_choice` are ignored — the orchestrator replaces
+them with the assistant's configured definitions. When the caller sent tools
+anyway, the response carries `X-NV-oOS-Tools-Ignored: true` and
+`nvoos.tools_ignored: true`. A resident `tool_calls` on the final turn (the
+loop hit its iteration cap) is removed and `finish_reason` becomes `stop`:
+NV oOS tools are the estate's, never the caller's to execute.
+
+**Streaming.** Assistant mode is buffered internally — the answer exists only
+after the assistant's tools have run. The stream opens with the role frame,
+runs the loop, then emits content, finish reason, usage (when requested) and
+`[DONE]`. NV oOS `status`/`tool_execution` events never enter the OpenAI
+stream.
+
+**`/models`.** Assistant rows (`nvoos/assistant/<id>`, `owned_by: nvoos`) are
+listed alongside raw models on both hosts, so every advertised selector is
+dispatchable.
+
+**Flow selector.** A Flow Model of `custom_openai/nvoos/assistant/<id>`
+arrives at the facade as `nvoos/assistant/<id>` after LiteLLM strips its
+provider prefix. The bare `assistant/<id>` form also parses, so an operator can
+shorten the stored id.
+
+**Tests.** `lib/core` unit (binding, presentation, stream, exceptions), the
+WordPress REST suite (dispatch, 403, 404, `/models`), and the Laravel feature
+suite (dispatch, binding via a real Sanctum token, cross-estate 404, stream).
+A live Bench E2E (Flow Tool executes inside an assistant turn) remains an
+operator step, not a code gate.
 
 ---
 
@@ -321,6 +357,7 @@ sampling).
 | Layer | Test | F0 | F1 | F2 | F3 | F4 |
 |---|---|---|---|---|---|---|
 | `lib/core` | OpenAI request/response/error/catalogue/SSE + raw dispatch | ✅ | ✅ | | ✅ | ✅ |
+| `lib/core` | Assistant dispatch: binding, tool stripping, streamed presentation | | | | ✅ | ✅ |
 | `lib/core` | Provider tool matrix (OpenAI-compatible/**DeepSeek**, Anthropic, Gemini) | ✅ | ✅ | | | |
 | Shared | JSON conformance vectors | ✅ | ✅ | | ✅ | ✅ |
 | WordPress | REST facade: models, raw chat, `tool_calls` round trip, errors | ✅ | | | ✅ (assistant) | ✅ |
@@ -339,8 +376,18 @@ sampling).
    tool-call fix + provider fixtures.
 5. **F2a** — Frappe app provider handler + raw-model seed + pytest.
 6. **F2b** — Flow Tool E2E + `nvoos-flow verify` (bench 8090).
-7. **F3** — assistant mode (`nvoos/assistant/<id>`) on both hosts.
+7. **F3** — assistant mode (`nvoos/assistant/<id>`) on both hosts. ✅
 8. **F4** — embeddings + Knowledge.
 9. **F5** — hardening + docs.
 
 Each slice is its own PR against `alpha-working`, validated locally before CI.
+
+### Status (2026-12-05)
+
+| Slice | PR | State |
+|---|---|---|
+| F0a / F0b | #8739 / #8741 | merged |
+| F1a / F1b | #8742 / #8743, #8745 | merged |
+| F2a / F2b | #8746 / #8747 | merged |
+| F3 | this slice | implemented; assistant mode, both hosts |
+| F4 / F5 | — | next |
