@@ -65,6 +65,8 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Create_Todo'            => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-todo.php',
 			'WP_MCP_AI_Tool_Frappe_Add_Comment'            => 'includes/tools/class-wp-mcp-ai-tool-frappe-add-comment.php',
 			'WP_MCP_AI_Tool_Frappe_List_Comments'          => 'includes/tools/class-wp-mcp-ai-tool-frappe-list-comments.php',
+			'WP_MCP_AI_Tool_Frappe_List_Reports'           => 'includes/tools/class-wp-mcp-ai-tool-frappe-list-reports.php',
+			'WP_MCP_AI_Tool_Frappe_Run_Report'             => 'includes/tools/class-wp-mcp-ai-tool-frappe-run-report.php',
 		);
 
 		foreach ( $frappe_tools as $class => $file ) {

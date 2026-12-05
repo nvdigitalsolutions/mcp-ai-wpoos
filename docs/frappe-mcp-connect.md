@@ -280,7 +280,26 @@ The tools still run as the configured Frappe user: `create` permission on the
 DocType is required, and Frappe validates required fields. A rejected write
 returns `frappe_forbidden` or `frappe_validation` with no partial record.
 
-## 12. Related
+## 12. Reports (P2)
+
+Two read-only tools cover every report type Frappe ships (Report Builder, Query
+Report, Script Report):
+
+| Tool | What it does |
+|---|---|
+| `frappe_list_reports` | Lists `Report` records, optionally narrowed by `doctype`; disabled reports are hidden unless `include_disabled` is true. |
+| `frappe_run_report` | Runs a report through `POST /api/method/frappe.desk.query_report.run` and returns `columns`, `result`, `execution_time` and `report_summary`. |
+
+The list tool exists so an assistant does not invent a report name. The run
+tool accepts **flat scalar filters** (dates as strings) and a `limit` (default
+100, maximum 500); the response sets `truncated` when more rows existed. The
+report executes as the configured Frappe user, so its DocPerms are the ceiling.
+
+Frappe's method layer reports a bad report name or filter as an HTTP 500 whose
+body still names `ValidationError`; the client classifies that as
+`frappe_validation`, not an upstream outage.
+
+## 13. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)

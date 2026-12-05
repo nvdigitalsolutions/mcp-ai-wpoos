@@ -49,6 +49,9 @@ final class FrappeClient implements FrappeClientInterface
     /** The most fields a single create call may set. */
     private const MAX_WRITE_FIELDS = 64;
 
+    /** The most filters a report call may set. */
+    private const MAX_REPORT_FILTERS = 30;
+
     private ?string $protocolVersion = null;
 
     private int $rpcId = 0;
@@ -300,6 +303,77 @@ final class FrappeClient implements FrappeClientInterface
         $document = $decoded['data'] ?? null;
 
         return is_array($document) ? $document : array();
+    }
+
+    public function runReport(string $name, array $filters = array()): array
+    {
+        $config = $this->ready();
+
+        if (1 !== preg_match('/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,139}$/', $name)) {
+            throw new FrappeApiException('The Frappe report name is invalid.', 'frappe_validation');
+        }
+
+        if (count($filters) > self::MAX_REPORT_FILTERS) {
+            throw new FrappeApiException(
+                'A report may set at most ' . self::MAX_REPORT_FILTERS . ' filters.',
+                'frappe_validation'
+            );
+        }
+
+        foreach ($filters as $field => $value) {
+            if (! is_string($field) || 1 !== preg_match('/^[A-Za-z_][A-Za-z0-9_]{0,63}$/', $field)) {
+                throw new FrappeApiException(
+                    'A report filter name is invalid.',
+                    'frappe_validation',
+                    0,
+                    '',
+                    0,
+                    array( 'filter' => is_string($field) ? $field : '' )
+                );
+            }
+
+            if (! is_scalar($value) && null !== $value) {
+                throw new FrappeApiException(
+                    'A report filter value must be a scalar or null.',
+                    'frappe_validation',
+                    0,
+                    '',
+                    0,
+                    array( 'filter' => $field )
+                );
+            }
+        }
+
+        $body = json_encode(
+            array(
+                'report_name' => $name,
+                // An empty map must encode as {}, not [], or Frappe rejects it.
+                'filters'     => (object) $filters,
+            ),
+            JSON_UNESCAPED_SLASHES
+        );
+
+        if (false === $body) {
+            throw new FrappeApiException('The Frappe report payload could not be encoded.', 'frappe_validation');
+        }
+
+        $headers                 = $this->baseHeaders($config);
+        $headers['Accept']       = 'application/json';
+        $headers['Content-Type'] = 'application/json';
+
+        $response = $this->send(
+            $config,
+            'POST',
+            $this->url($config, '/api/method/frappe.desk.query_report.run'),
+            $headers,
+            $body
+        );
+        $this->assertStatus($response, $config);
+
+        $decoded = $this->decodeJson($response);
+        $message = $decoded['message'] ?? null;
+
+        return is_array($message) ? $message : $decoded;
     }
 
     // ─── MCP transport ────────────────────────────────────────────────
@@ -794,6 +868,12 @@ final class FrappeClient implements FrappeClientInterface
             $message = '' !== $apiCode
                 ? sprintf('Frappe rejected the request (%s).', $apiCode)
                 : 'Frappe rejected the request parameters.';
+        } elseif ($status >= 500 && in_array($apiCode, array('ValidationError', 'InvalidDataError'), true)) {
+            // Frappe's method layer reports a bad argument as a 500 whose body
+            // still names the exception type. That is a caller problem, not an
+            // upstream outage, so classify it as validation.
+            $code    = 'frappe_validation';
+            $message = sprintf('Frappe rejected the request (%s).', $apiCode);
         } elseif ($status >= 500) {
             $code    = 'frappe_upstream_error';
             $message = 'The Frappe site returned a server error.';

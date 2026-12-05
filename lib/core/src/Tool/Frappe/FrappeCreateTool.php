@@ -174,34 +174,6 @@ abstract class FrappeCreateTool extends FrappeTool
     }
 
     /**
-     * A boolean argument with a default.
-     *
-     * @param array<string, mixed> $arguments Tool arguments.
-     */
-    protected function boolArg(array $arguments, string $key, bool $default = false): bool
-    {
-        if (! array_key_exists($key, $arguments)) {
-            return $default;
-        }
-
-        $value = $arguments[$key];
-
-        if (is_bool($value)) {
-            return $value;
-        }
-
-        if (is_int($value) || is_float($value)) {
-            return 0 !== (int) $value;
-        }
-
-        if (is_string($value)) {
-            return in_array(strtolower(trim($value)), array( '1', 'true', 'yes', 'on' ), true);
-        }
-
-        return $default;
-    }
-
-    /**
      * A validated email address.
      *
      * @param array<string, mixed> $arguments Tool arguments.

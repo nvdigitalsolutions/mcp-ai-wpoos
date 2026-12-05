@@ -349,6 +349,67 @@ final class FrappeClientTest extends TestCase
         }
     }
 
+    public function test_run_report_posts_the_method_and_unwraps_message(): void
+    {
+        $http        = new QueueHttp();
+        $http->queue = array(
+            new HttpResponse(
+                200,
+                '{"message":{"columns":[{"label":"Table"}],"result":[{"table":"tabDocField"}],"execution_time":0.12}}',
+                array( 'Content-Type' => 'application/json' )
+            ),
+        );
+
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+        $report = $client->runReport('Database Storage Usage By Tables', array( 'company' => 'Acme' ));
+
+        $this->assertSame('tabDocField', $report['result'][0]['table']);
+        $this->assertSame('POST', $http->requests[0]['method']);
+        $this->assertSame('https://erp.test/api/method/frappe.desk.query_report.run', $http->requests[0]['url']);
+
+        $body = json_decode((string) $http->requests[0]['body'], true);
+
+        $this->assertSame('Database Storage Usage By Tables', $body['report_name']);
+        $this->assertSame('Acme', $body['filters']['company']);
+    }
+
+    public function test_run_report_rejects_a_nested_filter_without_a_request(): void
+    {
+        $http   = new QueueHttp();
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        $this->expectException(FrappeApiException::class);
+        $this->expectExceptionMessage('A report filter value must be a scalar or null.');
+
+        try {
+            $client->runReport('Ticket Analytics', array( 'period' => array( 'from' => '2026-01-01' ) ));
+        } finally {
+            $this->assertSame(array(), $http->requests);
+        }
+    }
+
+    public function test_a_500_validation_error_is_classified_as_validation(): void
+    {
+        $http        = new QueueHttp();
+        $http->queue = array(
+            new HttpResponse(
+                500,
+                '{"exc_type":"ValidationError","_server_messages":"[]"}',
+                array( 'Content-Type' => 'application/json' )
+            ),
+        );
+
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        try {
+            $client->runReport('Ticket Analytics');
+            $this->fail('Expected FrappeApiException.');
+        } catch (FrappeApiException $error) {
+            $this->assertSame('frappe_validation', $error->errorCode);
+            $this->assertSame('ValidationError', $error->apiCode);
+        }
+    }
+
     private static function settings(array $overrides = array()): SettingsStoreInterface
     {
         return new class (array_merge(

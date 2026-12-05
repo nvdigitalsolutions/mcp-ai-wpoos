@@ -27,6 +27,8 @@ class WP_MCP_AI_Frappe_Tools_Test extends WP_UnitTestCase {
 		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-add-comment.php';
 		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-create-helpdesk-ticket.php';
 		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-create-lead.php';
+		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-list-reports.php';
+		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-run-report.php';
 	}
 
 	/**
@@ -86,6 +88,8 @@ class WP_MCP_AI_Frappe_Tools_Test extends WP_UnitTestCase {
 		$this->assertSame( 'frappe_add_comment', ( new WP_MCP_AI_Tool_Frappe_Add_Comment() )->get_slug() );
 		$this->assertSame( 'frappe_create_helpdesk_ticket', ( new WP_MCP_AI_Tool_Frappe_Create_Helpdesk_Ticket() )->get_slug() );
 		$this->assertSame( 'frappe_create_lead', ( new WP_MCP_AI_Tool_Frappe_Create_Lead() )->get_slug() );
+		$this->assertSame( 'frappe_list_reports', ( new WP_MCP_AI_Tool_Frappe_List_Reports() )->get_slug() );
+		$this->assertSame( 'frappe_run_report', ( new WP_MCP_AI_Tool_Frappe_Run_Report() )->get_slug() );
 	}
 
 	/**

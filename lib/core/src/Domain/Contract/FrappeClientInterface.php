@@ -100,4 +100,17 @@ interface FrappeClientInterface
      * @return array<string, mixed> The created document as Frappe returns it.
      */
     public function createDocument(string $doctype, array $values): array;
+
+    /**
+     * Run a Frappe report (Report Builder, Query Report or Script Report).
+     *
+     * Uses `POST /api/method/frappe.desk.query_report.run` on both v15 and v16;
+     * the endpoint returns `{columns, result, execution_time, report_summary}`.
+     * Rows are not truncated here — the tool applies the row cap.
+     *
+     * @param array<string, scalar|null> $filters Flat report filters, name => value.
+     *
+     * @return array<string, mixed> The report payload Frappe returns.
+     */
+    public function runReport(string $name, array $filters = array()): array;
 }
