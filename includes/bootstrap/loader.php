@@ -1807,6 +1807,19 @@ add_action(
 		$controller->register_routes();
 	}
 );
+// OpenAI-compatible facade (Proposal 190, F0b): the estate as an OpenAI
+// provider so LiteLLM-based runtimes (Frappe Flow) and OpenAI SDKs can call
+// it. Raw mode forwards tools; assistant mode lands in F3.
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-openai-controller.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-openai-controller.php';
+}
+add_action(
+	'rest_api_init',
+	function () {
+		$controller = new WP_MCP_AI_REST_OpenAI_Controller();
+		$controller->register_routes();
+	}
+);
 // Profession catalogue REST surface (GET /professions[/{slug}]) — the
 // WordPress twin of the Laravel route the console's selector reads (090-p W1).
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-professions-controller.php' ) ) {
