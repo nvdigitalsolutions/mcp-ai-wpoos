@@ -202,10 +202,10 @@ class WP_MCP_AI_Tool_Export_Preference_Pairs implements WP_MCP_AI_Tool_Interface
 			$pairs = array();
 		}
 
-		$rows                = array();
-		$skipped_invalid     = 0;
-		$skipped_low_margin  = 0;
-		$preview_row         = '';
+		$rows               = array();
+		$skipped_invalid    = 0;
+		$skipped_low_margin = 0;
+		$preview_row        = '';
 
 		foreach ( $pairs as $pair ) {
 			if ( count( $rows ) >= $max_pairs ) {
@@ -229,7 +229,7 @@ class WP_MCP_AI_Tool_Export_Preference_Pairs implements WP_MCP_AI_Tool_Interface
 				continue;
 			}
 
-			$row = array(
+			$row    = array(
 				'prompt'   => $prompt,
 				'chosen'   => $chosen,
 				'rejected' => $rejected,
@@ -249,14 +249,14 @@ class WP_MCP_AI_Tool_Export_Preference_Pairs implements WP_MCP_AI_Tool_Interface
 
 		if ( $dry_run ) {
 			return array(
-				'success'             => true,
-				'dry_run'             => true,
-				'assistant_id'        => $assistant_id,
-				'schema'              => 'preference_v1',
-				'rows'                => count( $rows ),
-				'skipped_invalid'     => $skipped_invalid,
-				'skipped_low_margin'  => $skipped_low_margin,
-				'preview'             => $preview_row,
+				'success'            => true,
+				'dry_run'            => true,
+				'assistant_id'       => $assistant_id,
+				'schema'             => 'preference_v1',
+				'rows'               => count( $rows ),
+				'skipped_invalid'    => $skipped_invalid,
+				'skipped_low_margin' => $skipped_low_margin,
+				'preview'            => $preview_row,
 			);
 		}
 

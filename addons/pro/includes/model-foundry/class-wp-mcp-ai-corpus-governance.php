@@ -160,8 +160,8 @@ class WP_MCP_AI_Corpus_Governance {
 		$deduped = $deduper->dedup(
 			$valid_rows,
 			array(
-				'semantic'          => ! empty( $options['semantic'] ),
-				'semantic_max_rows' => isset( $options['semantic_max_rows'] ) ? (int) $options['semantic_max_rows'] : WP_MCP_AI_Corpus_Deduper::DEFAULT_SEMANTIC_MAX_ROWS,
+				'semantic'           => ! empty( $options['semantic'] ),
+				'semantic_max_rows'  => isset( $options['semantic_max_rows'] ) ? (int) $options['semantic_max_rows'] : WP_MCP_AI_Corpus_Deduper::DEFAULT_SEMANTIC_MAX_ROWS,
 				'semantic_threshold' => isset( $options['semantic_threshold'] ) ? (float) $options['semantic_threshold'] : WP_MCP_AI_Corpus_Deduper::DEFAULT_SEMANTIC_THRESHOLD,
 			)
 		);
@@ -204,56 +204,56 @@ class WP_MCP_AI_Corpus_Governance {
 		// Manifest (R12 fields).
 		$corpus_id = sprintf( '%s-%s', sanitize_key( (string) $schema_key ), gmdate( 'Ymd-His' ) );
 		$manifest  = array(
-			'schema'         => sanitize_key( (string) $schema_key ),
-			'schema_format'  => (string) $schema['format'],
-			'corpus_id'      => $corpus_id,
-			'assistant_id'   => (int) $assistant_id,
-			'created_at'     => gmdate( 'c' ),
-			'created_at_ts'  => time(),
+			'schema'          => sanitize_key( (string) $schema_key ),
+			'schema_format'   => (string) $schema['format'],
+			'corpus_id'       => $corpus_id,
+			'assistant_id'    => (int) $assistant_id,
+			'created_at'      => gmdate( 'c' ),
+			'created_at_ts'   => time(),
 			'dataset_version' => $corpus_id,
-			'rows'           => array(
-				'input'    => $input_rows,
-				'train'    => count( $train_rows ),
-				'holdout'  => count( $holdout_rows ),
+			'rows'            => array(
+				'input'              => $input_rows,
+				'train'              => count( $train_rows ),
+				'holdout'            => count( $holdout_rows ),
 				'truncated_over_cap' => $truncated,
-				'skipped'  => array(
+				'skipped'            => array(
 					'skipped_invalid_row' => $skipped_invalid_row,
 				),
 			),
-			'dedup'          => array(
+			'dedup'           => array(
 				'by_tier'                 => $deduped['by_tier'],
 				'removed'                 => (int) $deduped['removed'],
 				'semantic_skipped_reason' => (string) $deduped['semantic_skipped_reason'],
 			),
-			'pii'            => array(
+			'pii'             => array(
 				'redactions'           => (int) $scrubbed['redactions'],
 				'rows_with_redactions' => (int) $scrubbed['rows_with_redactions'],
 				'extra_scrub_active'   => (bool) $scrubbed['extra_scrub_active'],
 			),
-			'holdout'        => array(
+			'holdout'         => array(
 				'split_enabled' => $holdout_split,
 				'ratio_target'  => $holdout_ratio,
 				'method'        => 'content_hash_modulo',
 				'modulus'       => self::HOLDOUT_MODULUS,
 			),
-			'consent'        => array(
+			'consent'         => array(
 				'status'   => 'granted',
 				'meta_key' => self::CONSENT_META,
 			),
-			'sources'        => isset( $options['sources'] ) && is_array( $options['sources'] ) ? $options['sources'] : array(),
-			'shards'         => array(),
-			'retention'      => array(
+			'sources'         => isset( $options['sources'] ) && is_array( $options['sources'] ) ? $options['sources'] : array(),
+			'shards'          => array(),
+			'retention'       => array(
 				'policy' => 'site-controlled',
 				'note'   => __( 'Corpora live in the guarded uploads directory until the site owner removes them.', 'mcp-ai-wpoos-pro' ),
 			),
-			'provenance'     => array(
+			'provenance'      => array(
 				'tool'                  => isset( $options['provenance_tool'] ) ? sanitize_key( (string) $options['provenance_tool'] ) : 'unknown',
 				'arguments_fingerprint' => hash(
 					'sha256',
 					(string) wp_json_encode(
 						array(
 							'assistant_id' => (int) $assistant_id,
-							'schema' => sanitize_key( (string) $schema_key ),
+							'schema'       => sanitize_key( (string) $schema_key ),
 						)
 					)
 				),
@@ -345,20 +345,20 @@ class WP_MCP_AI_Corpus_Governance {
 			file_put_contents( $dir . 'index.php', "<?php\n// Silence is golden.\n" );
 		}
 
-		$files = array();
-		$shards = array();
+		$files   = array();
+		$shards  = array();
 		$baseurl = isset( $upload_dir['baseurl'] ) ? trailingslashit( (string) $upload_dir['baseurl'] ) : '';
 
 		$shard_defs = array(
 			array(
-				'name' => 'train.jsonl',
+				'name'    => 'train.jsonl',
 				'payload' => $train_jsonl,
-				'rows' => substr_count( $train_jsonl, "\n" ),
+				'rows'    => substr_count( $train_jsonl, "\n" ),
 			),
 			array(
-				'name' => 'holdout.jsonl',
+				'name'    => 'holdout.jsonl',
 				'payload' => $holdout_jsonl,
-				'rows' => substr_count( $holdout_jsonl, "\n" ),
+				'rows'    => substr_count( $holdout_jsonl, "\n" ),
 			),
 		);
 
@@ -371,7 +371,7 @@ class WP_MCP_AI_Corpus_Governance {
 			if ( false === $bytes ) {
 				return new WP_Error( 'wp_mcp_ai_corpus_write_failed', __( 'Failed to write corpus shard.', 'mcp-ai-wpoos-pro' ) );
 			}
-			$files[] = array(
+			$files[]  = array(
 				'name'  => $def['name'],
 				'path'  => $dir . $def['name'],
 				'url'   => '' !== $baseurl ? $baseurl . self::EXPORT_SUBDIR . $assistant_id . '/' . $corpus_id . '/' . $def['name'] : '',

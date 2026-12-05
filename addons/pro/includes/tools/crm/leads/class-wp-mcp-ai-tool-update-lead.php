@@ -107,85 +107,85 @@ class WP_MCP_AI_Tool_Update_Lead implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 		return array(
 			'type'                 => 'object',
 			'properties'           => array(
-				'lead_id'         => array(
+				'lead_id'              => array(
 					'type'        => 'integer',
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'ID of the lead to update (required).', 'mcp-ai-wpoos-pro' ),
 				),
-				'email'           => array(
+				'email'                => array(
 					'type'        => 'string',
 					'description' => __( 'New email address for the lead.', 'mcp-ai-wpoos-pro' ),
 				),
-				'first_name'      => array(
+				'first_name'           => array(
 					'type'        => 'string',
 					'description' => __( 'First name.', 'mcp-ai-wpoos-pro' ),
 				),
-				'last_name'       => array(
+				'last_name'            => array(
 					'type'        => 'string',
 					'description' => __( 'Last name.', 'mcp-ai-wpoos-pro' ),
 				),
-				'phone'           => array(
+				'phone'                => array(
 					'type'        => 'string',
 					'description' => __( 'Phone number in E.164 format.', 'mcp-ai-wpoos-pro' ),
 				),
-				'company_name'    => array(
+				'company_name'         => array(
 					'type'        => 'string',
 					'description' => __( 'Company or organisation name.', 'mcp-ai-wpoos-pro' ),
 				),
-				'job_title'       => array(
+				'job_title'            => array(
 					'type'        => 'string',
 					'description' => __( 'Job title.', 'mcp-ai-wpoos-pro' ),
 				),
-				'source'          => array(
+				'source'               => array(
 					'type'        => 'string',
 					'description' => __( 'Lead source.', 'mcp-ai-wpoos-pro' ),
 				),
-				'lifecycle_stage' => array(
+				'lifecycle_stage'      => array(
 					'type'        => 'string',
 					'description' => __( 'Lifecycle stage. Must be a valid stage; progressions are enforced.', 'mcp-ai-wpoos-pro' ),
 				),
-				'lead_score'      => array(
+				'lead_score'           => array(
 					'type'        => 'integer',
 					'description' => __( 'Lead score (0–100).', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => 0,
 					'maximum'     => 100,
 				),
-				'contact_owner'   => array(
+				'contact_owner'        => array(
 					'type'        => 'integer',
 					'description' => __( 'WordPress user ID of the new contact owner.', 'mcp-ai-wpoos-pro' ),
 				),
-				'notes'           => array(
+				'notes'                => array(
 					'type'        => 'string',
 					'description' => __( 'Updated notes.', 'mcp-ai-wpoos-pro' ),
 				),
-				'tags'            => array(
+				'tags'                 => array(
 					'type'        => 'array',
 					'items'       => array( 'type' => 'string' ),
 					'description' => __( 'Updated tags.', 'mcp-ai-wpoos-pro' ),
 				),
 				// BANT fields.
-				'budget'          => array(
+				'budget'               => array(
 					'type'        => 'number',
 					'description' => __( 'Budget amount (BANT qualification).', 'mcp-ai-wpoos-pro' ),
 				),
-				'authority'       => array(
+				'authority'            => array(
 					'type'        => 'string',
 					'description' => __( 'Decision authority description (BANT qualification).', 'mcp-ai-wpoos-pro' ),
 				),
-				'need'            => array(
+				'need'                 => array(
 					'type'        => 'string',
 					'description' => __( 'Identified need/pain point (BANT qualification).', 'mcp-ai-wpoos-pro' ),
 				),
-				'timeline'        => array(
+				'timeline'             => array(
 					'type'        => 'string',
 					'description' => __( 'Purchase timeline (BANT qualification).', 'mcp-ai-wpoos-pro' ),
 				),
 				// Inbound email reply signals (since 3.2.0).
-				'last_email_received' => array(
+				'last_email_received'  => array(
 					'type'        => 'string',
 					'description' => __( 'ISO 8601 timestamp of the last inbound email reply from the lead.', 'mcp-ai-wpoos-pro' ),
 				),
-				'last_email_snippet' => array(
+				'last_email_snippet'   => array(
 					'type'        => 'string',
 					'description' => __( 'Short snippet of the last inbound email reply (capped at 500 characters).', 'mcp-ai-wpoos-pro' ),
 				),
@@ -525,10 +525,10 @@ class WP_MCP_AI_Tool_Update_Lead implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 				$lead_id
 			),
 			array(
-				'lead_id'            => $lead_id,
-				'updated_fields'     => array_keys( $update_data ),
-				'auto_disqualified'  => $auto_disqualified,
-				'storage_type'       => $this->data_store->get_storage_type(),
+				'lead_id'           => $lead_id,
+				'updated_fields'    => array_keys( $update_data ),
+				'auto_disqualified' => $auto_disqualified,
+				'storage_type'      => $this->data_store->get_storage_type(),
 			)
 		);
 	}

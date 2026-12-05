@@ -95,12 +95,12 @@ class WP_MCP_AI_OA_Import {
 		}
 
 		$summary = array(
-			'created'            => 0,
-			'skipped_duplicate'  => 0,
-			'skipped_invalid'    => 0,
-			'enrolled'           => 0,
-			'scored'             => 0,
-			'lead_ids'           => array(),
+			'created'           => 0,
+			'skipped_duplicate' => 0,
+			'skipped_invalid'   => 0,
+			'enrolled'          => 0,
+			'scored'            => 0,
+			'lead_ids'          => array(),
 		);
 
 		$icp_available = class_exists( 'WP_MCP_AI_ICP_Scorer' ) && class_exists( 'WP_MCP_AI_ICP_Profile' );

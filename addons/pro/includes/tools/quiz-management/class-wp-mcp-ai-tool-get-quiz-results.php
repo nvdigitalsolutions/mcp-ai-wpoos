@@ -251,7 +251,7 @@ class WP_MCP_AI_Tool_Get_Quiz_Results implements WP_MCP_AI_Tool_Interface, WP_MC
 		$points_max    = array();
 
 		foreach ( $detailed_results as $result ) {
-			$q_num    = $result['question_number'];
+			$q_num = $result['question_number'];
 			/* translators: %d: question number */
 			$labels[] = sprintf( __( 'Q%d', 'mcp-ai-wpoos-pro' ), $q_num );
 

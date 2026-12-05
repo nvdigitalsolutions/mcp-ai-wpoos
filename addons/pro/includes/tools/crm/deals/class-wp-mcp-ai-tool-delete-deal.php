@@ -186,7 +186,7 @@ class WP_MCP_AI_Tool_Delete_Deal implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 		}
 
 		// Capture cascade context before the record is gone.
-		$lead_id      = isset( $existing['lead_id'] ) ? absint( $existing['lead_id'] ) : 0;
+		$lead_id       = isset( $existing['lead_id'] ) ? absint( $existing['lead_id'] ) : 0;
 		$deleted_stage = isset( $existing['pipeline_stage'] ) ? $existing['pipeline_stage'] : '';
 
 		// Perform deletion.
@@ -204,13 +204,13 @@ class WP_MCP_AI_Tool_Delete_Deal implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 		if ( $lead_id && WP_MCP_AI_CRM_Pipeline_Stages::is_won( $deleted_stage ) && 'mcp_ai_lead' === get_post_type( $lead_id ) ) {
 			$remaining_won = get_posts(
 				array(
-					'post_type'      => 'mcp_ai_deal',
-					'post_status'    => 'publish',
-					'posts_per_page' => 1,
-					'fields'         => 'ids',
-					'no_found_rows'  => true,
+					'post_type'        => 'mcp_ai_deal',
+					'post_status'      => 'publish',
+					'posts_per_page'   => 1,
+					'fields'           => 'ids',
+					'no_found_rows'    => true,
 					'suppress_filters' => true,
-					'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Intentional won-deal count.
+					'meta_query'       => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Intentional won-deal count.
 						'relation' => 'AND',
 						array(
 							'key'   => 'lead_id',

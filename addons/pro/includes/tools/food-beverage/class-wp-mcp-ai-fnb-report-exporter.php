@@ -77,7 +77,7 @@ class WP_MCP_AI_Fnb_Report_Exporter {
 				// Attempt a "key: value" split for tidy spreadsheet columns.
 				if ( is_string( $line ) && false !== strpos( $line, ':' ) ) {
 					list( $key, $value ) = explode( ':', (string) $line, 2 );
-					$rows[] = array( $heading, trim( $key ), trim( $value ) );
+					$rows[]              = array( $heading, trim( $key ), trim( $value ) );
 				} else {
 					$rows[] = array( $heading, '', trim( (string) $line ) );
 				}
@@ -223,10 +223,10 @@ class WP_MCP_AI_Fnb_Report_Exporter {
 			return $out;
 		}
 
-		$out = is_array( $out ) ? $out : array();
-		$out['success']    = true;
-		$out['report_id']  = $report_id;
-		$out['mode']       = 'pdf';
+		$out              = is_array( $out ) ? $out : array();
+		$out['success']   = true;
+		$out['report_id'] = $report_id;
+		$out['mode']      = 'pdf';
 
 		return $out;
 	}

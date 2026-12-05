@@ -26,9 +26,9 @@ class WP_MCP_AI_Video_Production_Settings_Page extends WP_MCP_AI_Toolkit_Setting
 	 */
 	protected function setting_schema() {
 		return array(
-			'default_output_format'          => 'select',
-			'transcription_language'         => 'select',
-			'enable_distributed_rendering'   => 'boolean',
+			'default_output_format'        => 'select',
+			'transcription_language'       => 'select',
+			'enable_distributed_rendering' => 'boolean',
 		);
 	}
 

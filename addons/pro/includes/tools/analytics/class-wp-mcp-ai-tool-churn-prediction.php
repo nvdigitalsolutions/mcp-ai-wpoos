@@ -248,7 +248,7 @@ class WP_MCP_AI_Tool_Churn_Prediction implements WP_MCP_AI_Tool_Interface, WP_MC
 			$risk_score = $this->calculate_churn_risk( $customer, $lookback_days );
 
 			if ( $risk_score >= $min_risk_score ) {
-				$user_id = (string) $customer['user_id'];
+				$user_id                       = (string) $customer['user_id'];
 				$customer['churn_risk_score']  = $risk_score;
 				$customer['churn_probability'] = isset( $probabilities[ $user_id ] )
 					? round( (float) $probabilities[ $user_id ], 4 )
@@ -272,7 +272,7 @@ class WP_MCP_AI_Tool_Churn_Prediction implements WP_MCP_AI_Tool_Interface, WP_MC
 		$at_risk_customers = array_slice( $at_risk_customers, 0, $limit );
 
 		// Calculate summary statistics.
-		$summary = $this->calculate_summary( $at_risk_customers, count( $customers ) );
+		$summary                 = $this->calculate_summary( $at_risk_customers, count( $customers ) );
 		$summary['model_source'] = $this->model_source;
 
 		return array(

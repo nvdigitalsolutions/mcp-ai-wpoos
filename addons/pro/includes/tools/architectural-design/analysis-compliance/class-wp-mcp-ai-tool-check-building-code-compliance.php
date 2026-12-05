@@ -411,7 +411,7 @@ class WP_MCP_AI_Tool_Check_Building_Code_Compliance implements WP_MCP_AI_Tool_In
 			$sprinkler_at = isset( $rules['sprinkler_above_m'] ) ? (float) $rules['sprinkler_above_m'] : 0.0;
 			if ( $sprinkler_at > 0 && $plan_height > 0 ) {
 				if ( $plan_height >= $sprinkler_at ) {
-					$has      = ! empty( $floor_plan['sprinklered'] );
+					$has = ! empty( $floor_plan['sprinklered'] );
 					/* translators: %.1f: sprinkler trigger height in meters */
 					$checks[] = $this->mk_check( 'fire_safety', sprintf( __( 'Sprinklers required for buildings ≥ %.1f m.', 'mcp-ai-wpoos-pro' ), $sprinkler_at ), $has ? 'pass' : 'fail', $has ? __( 'Plan declares sprinkler system.', 'mcp-ai-wpoos-pro' ) : __( 'Plan does not declare a sprinkler system.', 'mcp-ai-wpoos-pro' ) );
 				} else {

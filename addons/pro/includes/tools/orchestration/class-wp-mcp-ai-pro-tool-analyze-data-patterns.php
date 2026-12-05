@@ -253,8 +253,8 @@ class WP_MCP_AI_Pro_Tool_Analyze_Data_Patterns {
 		$values = array_map( 'floatval', array_values( $data ) );
 		sort( $values );
 
-		$q1 = $this->percentile( $values, 0.25 );
-		$q3 = $this->percentile( $values, 0.75 );
+		$q1  = $this->percentile( $values, 0.25 );
+		$q3  = $this->percentile( $values, 0.75 );
 		$iqr = $q3 - $q1;
 
 		$lower_bound = $q1 - 1.5 * $iqr;

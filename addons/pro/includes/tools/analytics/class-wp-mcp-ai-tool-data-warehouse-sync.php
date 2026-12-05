@@ -269,7 +269,7 @@ class WP_MCP_AI_Tool_Data_Warehouse_Sync implements WP_MCP_AI_Tool_Interface, WP
 					// Page through the result in bounded chunks so a wide date
 					// range never loads every order into memory at once.
 					do {
-						$chunk = $wpdb->get_results(
+						$chunk       = $wpdb->get_results(
 							$wpdb->prepare(
 								"SELECT * FROM {$wpdb->posts}
 								WHERE post_type = 'shop_order'
@@ -283,9 +283,9 @@ class WP_MCP_AI_Tool_Data_Warehouse_Sync implements WP_MCP_AI_Tool_Interface, WP
 							),
 							ARRAY_A
 						);
-						$data         = array_merge( $data, $chunk );
-						$offset       = $offset + self::SYNC_CHUNK_SIZE;
-						$chunk_count  = count( $chunk );
+						$data        = array_merge( $data, $chunk );
+						$offset      = $offset + self::SYNC_CHUNK_SIZE;
+						$chunk_count = count( $chunk );
 					} while ( $chunk_count >= self::SYNC_CHUNK_SIZE );
 				}
 				break;
@@ -313,9 +313,9 @@ class WP_MCP_AI_Tool_Data_Warehouse_Sync implements WP_MCP_AI_Tool_Interface, WP
 							),
 							ARRAY_A
 						);
-						$data         = array_merge( $data, $chunk );
-						$offset       = $offset + self::SYNC_CHUNK_SIZE;
-						$chunk_count  = count( $chunk );
+						$data        = array_merge( $data, $chunk );
+						$offset      = $offset + self::SYNC_CHUNK_SIZE;
+						$chunk_count = count( $chunk );
 					} while ( $chunk_count >= self::SYNC_CHUNK_SIZE );
 				}
 				break;

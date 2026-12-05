@@ -112,7 +112,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 		 */
 		private static function get_fnb_presets() {
 			return array(
-				'fnb_daily_trading_snapshot' => array(
+				'fnb_daily_trading_snapshot'     => array(
 					'name'          => __( 'Daily Trading Snapshot (R-01)', 'mcp-ai-wpoos-pro' ),
 					'description'   => __( 'Daily covers, revenue, top and bottom 5 items and logged waste, saved as a draft for the restaurant manager.', 'mcp-ai-wpoos-pro' ),
 					'toolkit'       => 'fnb',
@@ -127,7 +127,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 						),
 					),
 				),
-				'fnb_weekly_needs_attention' => array(
+				'fnb_weekly_needs_attention'     => array(
 					'name'          => __( 'Weekly Needs Attention Brief (R-02)', 'mcp-ai-wpoos-pro' ),
 					'description'   => __( 'Up to five issues ranked by impact with figures, next check and owner, saved as a draft for the owner.', 'mcp-ai-wpoos-pro' ),
 					'toolkit'       => 'fnb',
@@ -142,7 +142,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 						),
 					),
 				),
-				'fnb_weekend_prep_plan'      => array(
+				'fnb_weekend_prep_plan'          => array(
 					'name'          => __( 'Weekend Prep Plan (R-03)', 'mcp-ai-wpoos-pro' ),
 					'description'   => __( 'Bookings, expected covers, expected portions, shortfalls and order deadlines for the coming weekend, saved as a draft.', 'mcp-ai-wpoos-pro' ),
 					'toolkit'       => 'fnb',
@@ -157,7 +157,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 						),
 					),
 				),
-				'fnb_waste_variance_report'  => array(
+				'fnb_waste_variance_report'      => array(
 					'name'          => __( 'Waste and Variance Report (R-05)', 'mcp-ai-wpoos-pro' ),
 					'description'   => __( 'Waste by item and reason, waste % and unexplained variance, saved as a draft for the head chef.', 'mcp-ai-wpoos-pro' ),
 					'toolkit'       => 'fnb',
@@ -172,7 +172,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 						),
 					),
 				),
-				'fnb_weekly_content_brief'   => array(
+				'fnb_weekly_content_brief'       => array(
 					'name'          => __( 'Weekly Content Brief (R-13)', 'mcp-ai-wpoos-pro' ),
 					'description'   => __( 'Post ideas linked to stock and bookings with prompts and captions, saved as a draft for the owner.', 'mcp-ai-wpoos-pro' ),
 					'toolkit'       => 'fnb',
@@ -213,7 +213,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 		 */
 		private static function get_gtmetrix_presets() {
 			return array(
-				'gtmetrix_weekly_sweep'    => array(
+				'gtmetrix_weekly_sweep'             => array(
 					'name'          => __( 'Weekly Performance Sweep', 'mcp-ai-wpoos-pro' ),
 					'description'   => __( 'Runs metrics-only GTmetrix tests over the registered core pages and snapshots the results for regression tracking.', 'mcp-ai-wpoos-pro' ),
 					'toolkit'       => 'gtmetrix',
@@ -226,7 +226,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 						'hook' => 'wp_mcp_ai_gtmetrix_scheduled_sweep',
 					),
 				),
-				'gtmetrix_monthly_review' => array(
+				'gtmetrix_monthly_review'           => array(
 					'name'          => __( 'Monthly Optimization Review', 'mcp-ai-wpoos-pro' ),
 					'description'   => __( 'Runs full Lighthouse GTmetrix tests over the core pages for the monthly before/after optimization review.', 'mcp-ai-wpoos-pro' ),
 					'toolkit'       => 'gtmetrix',
@@ -254,7 +254,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 						),
 					),
 				),
-				'gtmetrix_weekly_alert_review'     => array(
+				'gtmetrix_weekly_alert_review'      => array(
 					'name'          => __( 'Weekly Alert Review', 'mcp-ai-wpoos-pro' ),
 					'description'   => __( 'Reviews the week\'s performance-alert events and drafts the list of pages whose alert thresholds were crossed.', 'mcp-ai-wpoos-pro' ),
 					'toolkit'       => 'gtmetrix',
@@ -269,7 +269,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 						),
 					),
 				),
-				'gtmetrix_post_deploy_verify'     => array(
+				'gtmetrix_post_deploy_verify'       => array(
 					'name'          => __( 'Weekly Regression Verify', 'mcp-ai-wpoos-pro' ),
 					'description'   => __( 'Retests the core pages and compares each against its previous snapshot, reporting regressed metrics.', 'mcp-ai-wpoos-pro' ),
 					'toolkit'       => 'gtmetrix',

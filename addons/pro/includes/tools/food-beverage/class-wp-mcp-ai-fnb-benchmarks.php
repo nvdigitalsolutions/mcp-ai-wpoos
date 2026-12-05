@@ -40,27 +40,27 @@ class WP_MCP_AI_Fnb_Benchmarks {
 	 */
 	public static function ranges() {
 		$default = array(
-			'food_cost_pct'       => array(
+			'food_cost_pct'      => array(
 				'min'  => 0.28,
 				'max'  => 0.35,
 				'unit' => 'ratio',
 			),
-			'beverage_cost_pct'   => array(
+			'beverage_cost_pct'  => array(
 				'min'  => 0.18,
 				'max'  => 0.24,
 				'unit' => 'ratio',
 			),
-			'labour_pct'          => array(
+			'labour_pct'         => array(
 				'min'  => 0.25,
 				'max'  => 0.35,
 				'unit' => 'ratio',
 			),
-			'prime_cost_pct'      => array(
+			'prime_cost_pct'     => array(
 				'min'  => 0.55,
 				'max'  => 0.65,
 				'unit' => 'ratio',
 			),
-			'inventory_variance'  => array(
+			'inventory_variance' => array(
 				'min'  => 0.0,
 				'max'  => 0.03,
 				'unit' => 'ratio',

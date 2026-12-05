@@ -76,7 +76,7 @@ class WP_MCP_AI_CRM_Gmail_Reply_Poller {
 			// phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- Dynamic interval from user-configurable minutes.
 			'cron_schedules',
 			static function ( $schedules ) use ( $interval_minutes ) {
-				$interval_seconds                 = $interval_minutes * MINUTE_IN_SECONDS;
+				$interval_seconds                  = $interval_minutes * MINUTE_IN_SECONDS;
 				$schedules['crm_gmail_reply_poll'] = array(
 					'interval' => $interval_seconds,
 					/* translators: %d: number of minutes */
@@ -160,8 +160,8 @@ class WP_MCP_AI_CRM_Gmail_Reply_Poller {
 			return $summary;
 		}
 
-		$summary['status']         = 'complete';
-		$summary['messages_seen']  = count( $result['leads'] );
+		$summary['status']        = 'complete';
+		$summary['messages_seen'] = count( $result['leads'] );
 
 		foreach ( $result['leads'] as $message ) {
 			$email   = isset( $message['email'] ) ? sanitize_email( $message['email'] ) : '';

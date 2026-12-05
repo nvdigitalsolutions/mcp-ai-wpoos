@@ -171,12 +171,12 @@ class WP_MCP_AI_Analytics_TikTok_Adapter implements WP_MCP_AI_Analytics_Adapter 
 		$normalizer = WP_MCP_AI_Analytics_Metric_Normalizer::instance();
 
 		$aggregated = array(
-			'impressions'      => 0,
-			'likes'            => 0,
-			'comments'         => 0,
-			'shares'           => 0,
-			'video_views'      => 0,
-			'engagement'       => 0,
+			'impressions' => 0,
+			'likes'       => 0,
+			'comments'    => 0,
+			'shares'      => 0,
+			'video_views' => 0,
+			'engagement'  => 0,
 		);
 
 		$videos = isset( $result['data']['videos'] ) ? $result['data']['videos'] : array();
@@ -190,12 +190,12 @@ class WP_MCP_AI_Analytics_TikTok_Adapter implements WP_MCP_AI_Analytics_Adapter 
 			$shares   = isset( $video['share_count'] ) ? (int) $video['share_count'] : 0;
 			$views    = isset( $video['view_count'] ) ? (int) $video['view_count'] : 0;
 
-			$aggregated['likes']        += $likes;
-			$aggregated['comments']     += $comments;
-			$aggregated['shares']       += $shares;
-			$aggregated['video_views']  += $views;
-			$aggregated['impressions']  += $views; // TikTok uses video_views as primary reach metric.
-			$aggregated['engagement']   += $likes + $comments + $shares;
+			$aggregated['likes']       += $likes;
+			$aggregated['comments']    += $comments;
+			$aggregated['shares']      += $shares;
+			$aggregated['video_views'] += $views;
+			$aggregated['impressions'] += $views; // TikTok uses video_views as primary reach metric.
+			$aggregated['engagement']  += $likes + $comments + $shares;
 		}
 
 		foreach ( $aggregated as $name => $value ) {
@@ -222,7 +222,7 @@ class WP_MCP_AI_Analytics_TikTok_Adapter implements WP_MCP_AI_Analytics_Adapter 
 		);
 
 		if ( ! is_wp_error( $info_result ) ) {
-			$user_data = isset( $info_result['data']['user'] ) ? $info_result['data']['user'] : $info_result['data'];
+			$user_data   = isset( $info_result['data']['user'] ) ? $info_result['data']['user'] : $info_result['data'];
 			$follower_ct = isset( $user_data['follower_count'] ) ? (int) $user_data['follower_count'] : 0;
 
 			$normalized[] = array(
@@ -269,12 +269,12 @@ class WP_MCP_AI_Analytics_TikTok_Adapter implements WP_MCP_AI_Analytics_Adapter 
 		$data = isset( $result['data'] ) ? $result['data'] : array();
 
 		$normalized_metrics = array(
-			'impressions'  => isset( $data['view_count'] ) ? (int) $data['view_count'] : 0,
-			'video_views'  => isset( $data['view_count'] ) ? (int) $data['view_count'] : 0,
-			'likes'        => isset( $data['like_count'] ) ? (int) $data['like_count'] : 0,
-			'comments'     => isset( $data['comment_count'] ) ? (int) $data['comment_count'] : 0,
-			'shares'       => isset( $data['share_count'] ) ? (int) $data['share_count'] : 0,
-			'engagement'   => ( isset( $data['like_count'] ) ? (int) $data['like_count'] : 0 )
+			'impressions' => isset( $data['view_count'] ) ? (int) $data['view_count'] : 0,
+			'video_views' => isset( $data['view_count'] ) ? (int) $data['view_count'] : 0,
+			'likes'       => isset( $data['like_count'] ) ? (int) $data['like_count'] : 0,
+			'comments'    => isset( $data['comment_count'] ) ? (int) $data['comment_count'] : 0,
+			'shares'      => isset( $data['share_count'] ) ? (int) $data['share_count'] : 0,
+			'engagement'  => ( isset( $data['like_count'] ) ? (int) $data['like_count'] : 0 )
 				+ ( isset( $data['comment_count'] ) ? (int) $data['comment_count'] : 0 )
 				+ ( isset( $data['share_count'] ) ? (int) $data['share_count'] : 0 ),
 		);
@@ -383,11 +383,11 @@ class WP_MCP_AI_Analytics_TikTok_Adapter implements WP_MCP_AI_Analytics_Adapter 
 						: '',
 					'caption'      => isset( $video['title'] ) ? $video['title'] : null,
 					'metrics'      => array(
-						'impressions'  => isset( $video['view_count'] ) ? (int) $video['view_count'] : 0,
-						'video_views'  => isset( $video['view_count'] ) ? (int) $video['view_count'] : 0,
-						'likes'        => isset( $video['like_count'] ) ? (int) $video['like_count'] : 0,
-						'comments'     => isset( $video['comment_count'] ) ? (int) $video['comment_count'] : 0,
-						'shares'       => isset( $video['share_count'] ) ? (int) $video['share_count'] : 0,
+						'impressions' => isset( $video['view_count'] ) ? (int) $video['view_count'] : 0,
+						'video_views' => isset( $video['view_count'] ) ? (int) $video['view_count'] : 0,
+						'likes'       => isset( $video['like_count'] ) ? (int) $video['like_count'] : 0,
+						'comments'    => isset( $video['comment_count'] ) ? (int) $video['comment_count'] : 0,
+						'shares'      => isset( $video['share_count'] ) ? (int) $video['share_count'] : 0,
 					),
 				)
 			);

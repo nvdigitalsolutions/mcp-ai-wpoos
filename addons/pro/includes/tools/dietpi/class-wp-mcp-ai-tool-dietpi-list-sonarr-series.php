@@ -100,18 +100,18 @@ if ( ! class_exists( 'WP_MCP_AI_Tool_DietPi_List_Sonarr_Series' ) ) {
 			if ( is_array( $series ) ) {
 				foreach ( $series as $s ) {
 					$out[] = array(
-						'id'                  => isset( $s['id'] ) ? (int) $s['id'] : 0,
-						'title'               => isset( $s['title'] ) ? sanitize_text_field( $s['title'] ) : '',
-						'title_slug'          => isset( $s['titleSlug'] ) ? sanitize_text_field( $s['titleSlug'] ) : '',
-						'tvdb_id'             => isset( $s['tvdbId'] ) ? (int) $s['tvdbId'] : 0,
-						'year'                => isset( $s['year'] ) ? (int) $s['year'] : 0,
-						'network'             => isset( $s['network'] ) ? sanitize_text_field( $s['network'] ) : '',
-						'status'              => isset( $s['status'] ) ? sanitize_text_field( $s['status'] ) : '',
-						'monitored'           => ! empty( $s['monitored'] ),
-						'season_count'        => isset( $s['statistics']['seasonCount'] ) ? (int) $s['statistics']['seasonCount'] : 0,
-						'episode_count'       => isset( $s['statistics']['totalEpisodeCount'] ) ? (int) $s['statistics']['totalEpisodeCount'] : 0,
-						'episode_file_count'  => isset( $s['statistics']['episodeFileCount'] ) ? (int) $s['statistics']['episodeFileCount'] : 0,
-						'path'                => isset( $s['path'] ) ? sanitize_text_field( $s['path'] ) : '',
+						'id'                 => isset( $s['id'] ) ? (int) $s['id'] : 0,
+						'title'              => isset( $s['title'] ) ? sanitize_text_field( $s['title'] ) : '',
+						'title_slug'         => isset( $s['titleSlug'] ) ? sanitize_text_field( $s['titleSlug'] ) : '',
+						'tvdb_id'            => isset( $s['tvdbId'] ) ? (int) $s['tvdbId'] : 0,
+						'year'               => isset( $s['year'] ) ? (int) $s['year'] : 0,
+						'network'            => isset( $s['network'] ) ? sanitize_text_field( $s['network'] ) : '',
+						'status'             => isset( $s['status'] ) ? sanitize_text_field( $s['status'] ) : '',
+						'monitored'          => ! empty( $s['monitored'] ),
+						'season_count'       => isset( $s['statistics']['seasonCount'] ) ? (int) $s['statistics']['seasonCount'] : 0,
+						'episode_count'      => isset( $s['statistics']['totalEpisodeCount'] ) ? (int) $s['statistics']['totalEpisodeCount'] : 0,
+						'episode_file_count' => isset( $s['statistics']['episodeFileCount'] ) ? (int) $s['statistics']['episodeFileCount'] : 0,
+						'path'               => isset( $s['path'] ) ? sanitize_text_field( $s['path'] ) : '',
 					);
 				}
 			}

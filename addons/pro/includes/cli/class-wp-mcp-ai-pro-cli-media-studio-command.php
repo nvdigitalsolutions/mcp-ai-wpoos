@@ -86,7 +86,7 @@ class WP_MCP_AI_Pro_CLI_Media_Studio_Command extends WP_MCP_AI_Pro_CLI_Base_Comm
 				? ( defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ? NVOOS_MEDIA_STUDIO_VERSION : 'active' )
 				: 'not available',
 		);
-		$info[] = array(
+		$info[]       = array(
 			'key'   => 'AI Transform Service',
 			'value' => class_exists( 'NV_oOS_Media_Studio_AI_Service' ) ? 'available' : 'not available',
 		);
@@ -325,10 +325,10 @@ class WP_MCP_AI_Pro_CLI_Media_Studio_Command extends WP_MCP_AI_Pro_CLI_Base_Comm
 		$totals = wp_count_posts( 'attachment' );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$generated = (int) $wpdb->get_var(
+		$generated    = (int) $wpdb->get_var(
 			$wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s", '_nvoos_ai_generated' )
 		);
-		$processed = (int) $wpdb->get_var(
+		$processed    = (int) $wpdb->get_var(
 			$wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s", '_nvoos_ai_output_profile' )
 		);
 		$generated_7d = (int) $wpdb->get_var(

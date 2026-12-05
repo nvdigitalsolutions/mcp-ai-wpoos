@@ -109,7 +109,7 @@ if ( ! class_exists( 'WP_MCP_AI_Tool_DietPi_List_Transmission' ) ) {
 					'queued'      => 3,
 					'error'       => 16,
 				);
-				$code = isset( $status_map[ $filter ] ) ? $status_map[ $filter ] : null;
+				$code       = isset( $status_map[ $filter ] ) ? $status_map[ $filter ] : null;
 				if ( null !== $code ) {
 					$torrents = array_values(
 						array_filter(

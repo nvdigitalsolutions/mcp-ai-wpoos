@@ -33,16 +33,16 @@ class WP_MCP_AI_Regulatory_Registration_Toolkit_Settings_Page extends WP_MCP_AI_
 	 */
 	protected function setting_schema() {
 		return array(
-			'default_regulatory_authority'  => 'select',
-			'enable_expiry_alerts'          => 'boolean',
-			'expiry_alert_days'             => 'number',
-			'enable_pdf_generation'         => 'boolean',
-			'enable_excel_export'           => 'boolean',
-			'enable_inci_validation'        => 'boolean',
-			'enable_hs_code_validation'     => 'boolean',
-			'enable_api_sync'               => 'boolean',
-			'auto_generate_product_code'    => 'boolean',
-			'product_code_prefix'           => 'text',
+			'default_regulatory_authority' => 'select',
+			'enable_expiry_alerts'         => 'boolean',
+			'expiry_alert_days'            => 'number',
+			'enable_pdf_generation'        => 'boolean',
+			'enable_excel_export'          => 'boolean',
+			'enable_inci_validation'       => 'boolean',
+			'enable_hs_code_validation'    => 'boolean',
+			'enable_api_sync'              => 'boolean',
+			'auto_generate_product_code'   => 'boolean',
+			'product_code_prefix'          => 'text',
 		);
 	}
 

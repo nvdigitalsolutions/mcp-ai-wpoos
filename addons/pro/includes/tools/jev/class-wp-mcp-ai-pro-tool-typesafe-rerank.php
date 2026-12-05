@@ -77,11 +77,11 @@ class WP_MCP_AI_Pro_Tool_Typesafe_Rerank implements WP_MCP_AI_Tool_Interface, WP
 		return array(
 			'type'                 => 'object',
 			'properties'           => array(
-				'query'       => array(
+				'query'      => array(
 					'type'        => 'string',
 					'description' => __( 'The query to rank candidates against.', 'mcp-ai-wpoos-pro' ),
 				),
-				'candidates'  => array(
+				'candidates' => array(
 					'type'        => 'array',
 					'description' => __( 'Candidate list: plain strings, or objects with id/text (any extra keys are preserved).', 'mcp-ai-wpoos-pro' ),
 					'items'       => array(
@@ -92,24 +92,24 @@ class WP_MCP_AI_Pro_Tool_Typesafe_Rerank implements WP_MCP_AI_Tool_Interface, WP
 						),
 					),
 				),
-				'min_score'   => array(
+				'min_score'  => array(
 					'type'        => 'number',
 					'minimum'     => 0,
 					'maximum'     => 3,
 					'default'     => 1.0,
 					'description' => __( 'Relevance floor (0–3). Candidates scoring below it are dropped, subject to keep_min.', 'mcp-ai-wpoos-pro' ),
 				),
-				'keep_min'    => array(
+				'keep_min'   => array(
 					'type'        => 'integer',
 					'minimum'     => 1,
 					'default'     => 3,
 					'description' => __( 'Never drop below this many candidates regardless of scores.', 'mcp-ai-wpoos-pro' ),
 				),
-				'model'       => array(
+				'model'      => array(
 					'type'        => 'string',
 					'description' => __( 'Optional model override.', 'mcp-ai-wpoos-pro' ),
 				),
-				'transport'   => array(
+				'transport'  => array(
 					'type'        => 'string',
 					'enum'        => array( 'typesafe', 'openrouter' ),
 					'default'     => 'typesafe',

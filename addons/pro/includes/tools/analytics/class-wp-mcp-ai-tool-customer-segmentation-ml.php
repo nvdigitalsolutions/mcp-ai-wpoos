@@ -467,15 +467,15 @@ class WP_MCP_AI_Tool_Customer_Segmentation_ML implements WP_MCP_AI_Tool_Interfac
 			return array();
 		}
 
-		$names = array_keys( $samples[0] );
+		$names  = array_keys( $samples[0] );
 		$ranges = array();
 		foreach ( $names as $name ) {
 			$values = array();
 			foreach ( $samples as $sample ) {
 				$values[] = (float) $sample[ $name ];
 			}
-			$min = min( $values );
-			$max = max( $values );
+			$min             = min( $values );
+			$max             = max( $values );
 			$ranges[ $name ] = array( $min, $max - $min );
 		}
 
@@ -484,7 +484,7 @@ class WP_MCP_AI_Tool_Customer_Segmentation_ML implements WP_MCP_AI_Tool_Interfac
 			$row = array();
 			foreach ( $names as $name ) {
 				list( $min, $range ) = $ranges[ $name ];
-				$row[ $name ] = $range > 0.0 ? ( ( (float) $sample[ $name ] - $min ) / $range ) : 0.0;
+				$row[ $name ]        = $range > 0.0 ? ( ( (float) $sample[ $name ] - $min ) / $range ) : 0.0;
 			}
 			$normalized[] = $row;
 		}
