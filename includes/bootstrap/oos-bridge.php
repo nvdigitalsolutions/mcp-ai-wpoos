@@ -308,6 +308,10 @@ function wp_mcp_ai_oos_orchestrator() {
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpArAgeingTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpApAgeingTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeLendingBookSummaryTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpLookupItemTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpStockPositionTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpProjectHealthTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpFinancialSummaryTool( $error_factory, $frappe_client ) );
 
 	// HuggingFace dataset tools.
 	$tool_registry->register( new Nvoos\Core\Tool\HuggingFaceDatasetSearchTool( $error_factory, $settings, $http_client ) );

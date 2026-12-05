@@ -308,7 +308,7 @@ final class FrappeLendingBookSummaryTool extends FrappeTool
 
         $productRows = $this->rank($products, 'outstanding');
         $classRows   = $this->rank($classifications, 'outstanding');
-        $top         = $this->limitArg($arguments, 10, self::MAX_GROUPS);
+        $top         = $this->intArg($arguments, 'top', 10, 1, self::MAX_GROUPS);
 
         $buckets = array_values(
             array_map(
