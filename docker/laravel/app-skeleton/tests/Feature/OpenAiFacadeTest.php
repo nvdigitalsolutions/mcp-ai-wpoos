@@ -4,7 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Assistant;
 use App\Models\User;
+use App\Support\Settings\SettingsService;
+use App\Support\Streaming\SseConnectionRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Nvoos\Core\Application\Chat\ChatOrchestrator;
 use Nvoos\Core\Application\Provider\ProviderRouter;
@@ -261,6 +265,50 @@ class OpenAiFacadeTest extends TestCase
         ))
             ->assertStatus(400)
             ->assertJsonPath('error.code', 'validation_failed');
+    }
+
+    public function test_stream_is_refused_at_the_connection_cap(): void
+    {
+        $user = $this->administrator();
+        Sanctum::actingAs($user);
+        $this->bindFacade($this->providerResponse());
+
+        $applied = $this->app->make(SettingsService::class)->write(
+            array('max_sse_connections_per_user' => 1),
+            SettingsService::SURFACE_OPS
+        );
+
+        $this->assertSame(array('max_sse_connections_per_user'), $applied);
+
+        // Prime the counter as though this user already holds the one slot.
+        Cache::put('sse-connections:'.$user->id, 1, SseConnectionRegistry::TTL);
+
+        $this->postJson('/api/v1/openai/v1/chat/completions', $this->body(array('stream' => true)))
+            ->assertStatus(429)
+            ->assertHeader('Retry-After', '30')
+            ->assertJsonPath('code', 'sse_connection_limit');
+    }
+
+    public function test_chat_writes_an_audit_row_without_content(): void
+    {
+        Sanctum::actingAs($this->administrator());
+        $this->bindFacade($this->providerResponse());
+
+        $this->postJson('/api/v1/openai/v1/chat/completions', $this->body())->assertOk();
+
+        $row = DB::table('nvoos_activity_events')->where('type', 'openai.request')->first();
+
+        $this->assertNotNull($row);
+
+        $context = json_decode((string) $row->context, true);
+
+        $this->assertIsArray($context);
+        $this->assertSame('raw', $context['mode']);
+        $this->assertSame('nvoos/openai/gpt-4.1', $context['model']);
+        $this->assertSame('ok', $context['status']);
+        $this->assertArrayHasKey('request_id', $context);
+        $this->assertArrayNotHasKey('messages', $context);
+        $this->assertStringNotContainsString('Weather in Kingston', (string) $row->context);
     }
 
     private function administrator(): User

@@ -67,6 +67,41 @@ final class OpenAiErrorTest extends TestCase
         $this->assertSame('provider_down', $mapped['body']['error']['code']);
     }
 
+    public function test_redacts_credentials_from_the_message(): void
+    {
+        $errors = new ArrayErrorFactory();
+        $mapped = OpenAiError::fromError(
+            $errors->create(
+                'upstream_error',
+                'Rejected key sk-abcdefgh12345678, Bearer abcdefgh12345678, cred_42.super-secret and AIzaABCDEFGHIJKLMNOPQRSTUVWX.'
+            ),
+            $errors
+        );
+
+        $message = $mapped['body']['error']['message'];
+
+        $this->assertStringNotContainsString('sk-abcdefgh12345678', $message);
+        $this->assertStringNotContainsString('super-secret', $message);
+        $this->assertStringNotContainsString('AIzaABCDEFGHIJKLMNOPQRSTUVWX', $message);
+        $this->assertStringContainsString('sk-[redacted]', $message);
+        $this->assertStringContainsString('Bearer [redacted]', $message);
+        $this->assertStringContainsString('cred_[redacted]', $message);
+    }
+
+    public function test_leaves_ordinary_text_alone(): void
+    {
+        $errors = new ArrayErrorFactory();
+        $mapped = OpenAiError::fromError(
+            $errors->create('upstream_error', 'The model gpt-4.1 is not available; try again later.'),
+            $errors
+        );
+
+        $this->assertSame(
+            'The model gpt-4.1 is not available; try again later.',
+            $mapped['body']['error']['message']
+        );
+    }
+
     public function test_defaults_to_500(): void
     {
         $errors = new ArrayErrorFactory();

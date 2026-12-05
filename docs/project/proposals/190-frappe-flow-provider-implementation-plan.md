@@ -1,7 +1,7 @@
 # Proposal 190 — Implementation Plan (Frappe Flow provider)
 
 **Date:** 2026-12-05  
-**Status:** ✅ F0–F4 shipped — F5 (hardening) planned.  
+**Status:** ✅ F0–F5 shipped.  
 **Implements:** [Proposal 190 — Frappe Flow provider](./190-frappe-flow-provider-proposal.md)
 **Companions:** [Proposal 189 plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../frappe-mcp-connect.md)
 
@@ -363,21 +363,29 @@ Knowledge configuration is verified against the target Flow build, because
 
 ---
 
-## 6. F5 — Hardening and documentation
+## 6. F5 — Hardening and documentation — ✅ shipped
 
-- Rate limiting: a dedicated `openai` limiter (burst + sustained) on Laravel;
-  reuse the WP rate-limit headers.
-- Budgets: assert 429/503 before streaming on both hosts; never mid-stream.
-- Audit: one row per request (assistant id, request id, model, status,
-  tokens) with no message content and no credential.
-- Redaction: error bodies never echo the credential; upstream errors are
-  truncated.
-- Load: N concurrent streams at the SSE cap; verify the cap refuses the N+1
-  with 429.
-- Docs: `docs/frappe-flow-provider.md` — the two setup paths, model naming,
-  tool semantics, troubleshooting table (401/403/404/429, `model_not_found`,
-  "provider not known").
-- Update the 189 plan and the proposals index.
+| Control | WordPress | Laravel |
+|---|---|---|
+| Rate limit | Per-user `openai:` window (default 60/60s), filter `wp_mcp_ai_openai_rate_limit` | `throttle:openai` on the route group |
+| Budget | Assistant turns use the orchestrator's turn budget; raw calls use the estate cost guards | `BudgetGuard` before every dispatch (429/503) |
+| Stream cap | Host SSE limits | `SseConnectionRegistry`: 429 `sse_connection_limit` + `Retry-After` on both modes |
+| Audit | `wp_mcp_ai_openai_audit` action + recent-activity log | `openai.request` activity rows |
+| Redaction | `OpenAiError` masks `sk-…`, `AIza…`, `cred_…`, `Bearer …` in error prose | Same shared code |
+
+- **Audit** rows carry a request id, mode, model, status, assistant id and
+  token counts — never message content and never a credential. One row per
+  dispatched request; validation refusals before dispatch are not audited
+  because they spend nothing.
+- **Redaction** lives in `OpenAiError::fromError()`, so every host and both
+  dispatch paths share one rule. Only known credential prefixes are matched;
+  ordinary error prose is left intact.
+- **Load.** The feature suite proves the cap refuses a refused acquire with
+  429; a live N-concurrent load test remains an operator step against a real
+  deployment, because PHP-FPM concurrency is not observable from the suite.
+- **Docs:** [`docs/frappe-flow-provider.md`](../../frappe-flow-provider.md) —
+  base URLs, the two Flow paths, model naming, tool semantics, hardening,
+  troubleshooting and verification curls.
 
 ---
 
@@ -397,6 +405,7 @@ Knowledge configuration is verified against the target Flow build, because
 | Bench | Flow E2E: raw model, a Flow Tool executes | | | ✅ | | |
 | Bench | Flow E2E: assistant model, `tools` ignored with the header | | | | ✅ | |
 | Security | 401/404, cross-estate, body caps, SSE cap | ✅ | ✅ | | ✅ | ✅ |
+| Security | Rate limit, audit row without content, credential redaction | | | | | ✅ |
 
 ## 8. Rollout order and PR slicing
 
@@ -409,7 +418,7 @@ Knowledge configuration is verified against the target Flow build, because
 6. **F2b** — Flow Tool E2E + `nvoos-flow verify` (bench 8090).
 7. **F3** — assistant mode (`nvoos/assistant/<id>`) on both hosts. ✅
 8. **F4** — embeddings + Knowledge. ✅ (code; Flow Knowledge wiring is an operator step)
-9. **F5** — hardening + docs.
+9. **F5** — hardening + docs. ✅
 
 Each slice is its own PR against `alpha-working`, validated locally before CI.
 
@@ -422,4 +431,4 @@ Each slice is its own PR against `alpha-working`, validated locally before CI.
 | F2a / F2b | #8746 / #8747 | merged |
 | F3 | this slice | implemented; assistant mode, both hosts |
 | F4 | this slice | implemented; `/embeddings` on both hosts |
-| F5 | — | next |
+| F5 | this slice | implemented; rate limit, stream cap, audit, redaction, runbook |

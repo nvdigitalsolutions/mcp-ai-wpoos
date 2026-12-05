@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ActivityRecorder;
 use App\Support\Budgets\BudgetExceededException;
 use App\Support\Budgets\BudgetGuard;
 use App\Support\Budgets\BudgetUnverifiableException;
@@ -68,10 +69,47 @@ class OpenAiEmbeddingsController
         $result = $dispatcher->dispatch($parsed);
 
         if ($this->errors->isError($result)) {
+            $this->audit($parsed->model, 'error:'.$this->errorCode($result));
+
             return $this->errorResponse($result);
         }
 
+        $this->audit($parsed->model, 'ok', $result['usage'] ?? array());
+
         return response()->json($result);
+    }
+
+    /**
+     * Record one audit row. Identifiers and counts only.
+     *
+     * @param mixed $usage Usage block.
+     */
+    private function audit(string $model, string $status, mixed $usage = array()): void
+    {
+        $context = array(
+            'request_id' => 'oai_'.bin2hex(random_bytes(8)),
+            'mode' => 'embeddings',
+            'model' => $model,
+            'status' => $status,
+        );
+
+        if (is_array($usage) && isset($usage['prompt_tokens']) && is_numeric($usage['prompt_tokens'])) {
+            $context['prompt_tokens'] = (int) $usage['prompt_tokens'];
+        }
+
+        app(ActivityRecorder::class)->record('openai.request', '', null, $context);
+    }
+
+    /**
+     * The error code of a host error.
+     */
+    private function errorCode(mixed $error): string
+    {
+        $normalized = $this->errors->normalize($error);
+
+        return isset($normalized['code']) && is_string($normalized['code']) && '' !== $normalized['code']
+            ? $normalized['code']
+            : 'server_error';
     }
 
     /**

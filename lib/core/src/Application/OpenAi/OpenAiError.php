@@ -35,6 +35,7 @@ final class OpenAiError
 
         $code    = '' !== $normalized['code'] ? $normalized['code'] : 'server_error';
         $message = '' !== $normalized['message'] ? $normalized['message'] : 'The request failed.';
+        $message = self::redact($message);
         $data    = $normalized['data'];
 
         [$status, $type] = self::statusAndType($code, $data);
@@ -60,6 +61,26 @@ final class OpenAiError
                 ),
             ),
         );
+    }
+
+    /**
+     * Mask credential-shaped substrings in an error message.
+     *
+     * Upstream bodies and host errors are the two places a key can appear in
+     * prose. The facade must never echo one back to a caller: the caller may be
+     * a shared Flow instance whose logs are less protected than this estate's.
+     * Only known prefixes are matched, so ordinary text survives intact.
+     */
+    private static function redact(string $message): string
+    {
+        $patterns = array(
+            '/\bsk-[A-Za-z0-9_\-]{8,}/' => 'sk-[redacted]',
+            '/\bAIza[0-9A-Za-z_\-]{20,}/' => '[redacted]',
+            '/\bcred_[A-Za-z0-9]+\.[A-Za-z0-9_\-\.]+/' => 'cred_[redacted]',
+            '/(\bBearer\s+)[A-Za-z0-9._\-]{8,}/i' => '$1[redacted]',
+        );
+
+        return (string) preg_replace(array_keys($patterns), array_values($patterns), $message);
     }
 
     /**
