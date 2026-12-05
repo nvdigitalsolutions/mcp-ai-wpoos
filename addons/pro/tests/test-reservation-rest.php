@@ -29,7 +29,11 @@ class Test_WP_MCP_AI_Reservation_REST extends WP_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 		WP_MCP_AI_Reservation_DB::maybe_create_tables();
-		WP_MCP_AI_Reservation_REST::register_routes();
+		// register_rest_route() must run on rest_api_init; calling it directly
+		// raises a WP "incorrect usage" notice that WP_UnitTestCase turns into a
+		// failure (2026-12-05, the route gate was red on every PHPUnit run).
+		WP_MCP_AI_Reservation_REST::init();
+		do_action( 'rest_api_init' );
 	}
 
 	/**
