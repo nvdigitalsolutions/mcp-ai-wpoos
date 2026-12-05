@@ -15,7 +15,11 @@
 
 use Nvoos\Core\Application\Chat\ChatOrchestrator;
 use Nvoos\Core\Application\OpenAi\OpenAiChatRequest;
+use Nvoos\Core\Application\OpenAi\OpenAiEmbeddingDispatcher;
 use Nvoos\Core\Domain\Contract\AssistantDirectoryInterface;
+use Nvoos\Core\Domain\Contract\HttpClientInterface;
+use Nvoos\Core\Domain\Contract\SettingsStoreInterface;
+use Nvoos\Core\Domain\Entity\HttpResponse;
 
 /**
  * Test case for the OpenAI facade controller.
@@ -385,20 +389,113 @@ class Test_REST_OpenAI_Facade extends WP_UnitTestCase {
 	}
 
 	/**
+	 * `/embeddings` returns the OpenAI list envelope from the provider.
+	 */
+	public function test_embeddings_returns_the_openai_envelope() {
+		$this->register_facade( $this->response_fixture(), null, $this->embedding_dispatcher() );
+
+		$request = $this->authorised_request( 'POST', '/mcp-ai/v1/openai/v1/embeddings' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body(
+			wp_json_encode(
+				array(
+					'model' => 'nvoos/embeddings/openai/text-embedding-3-small',
+					'input' => array( 'alpha', 'beta' ),
+				)
+			)
+		);
+
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+
+		$data = $response->get_data();
+
+		$this->assertSame( 'list', $data['object'] );
+		$this->assertSame( 'nvoos/embeddings/openai/text-embedding-3-small', $data['model'] );
+		$this->assertCount( 2, $data['data'] );
+		$this->assertSame( array( 0.1, 0.2, 0.3 ), $data['data'][0]['embedding'] );
+		$this->assertSame( 8, $data['usage']['prompt_tokens'] );
+	}
+
+	/**
+	 * The 96-input cap is enforced before any provider call.
+	 */
+	public function test_embeddings_refuses_a_batch_over_the_cap() {
+		$this->register_facade( $this->response_fixture(), null, $this->embedding_dispatcher() );
+
+		$request = $this->authorised_request( 'POST', '/mcp-ai/v1/openai/v1/embeddings' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body(
+			wp_json_encode(
+				array(
+					'model' => 'nvoos/embeddings/openai/text-embedding-3-small',
+					'input' => array_fill( 0, 97, 'x' ),
+				)
+			)
+		);
+
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'validation_failed', $response->get_data()['error']['code'] );
+	}
+
+	/**
 	 * Register the controller with a fake router, orchestrator and directory.
 	 *
-	 * @param array<string, mixed>  $response     Provider response the router returns.
-	 * @param ChatOrchestrator|null $orchestrator Optional orchestrator double.
+	 * @param array<string, mixed>           $response     Provider response the router returns.
+	 * @param ChatOrchestrator|null          $orchestrator Optional orchestrator double.
+	 * @param OpenAiEmbeddingDispatcher|null $embeddings   Optional embedding dispatcher double.
 	 */
-	private function register_facade( $response, $orchestrator = null ) {
+	private function register_facade( $response, $orchestrator = null, $embeddings = null ) {
 		$controller = new WP_MCP_AI_REST_OpenAI_Controller(
 			null,
 			null,
 			$this->fake_router( $response ),
 			$orchestrator,
-			$this->fake_directory()
+			$this->fake_directory(),
+			$embeddings
 		);
 		$controller->register_routes();
+	}
+
+	/**
+	 * Build an embedding dispatcher over deterministic HTTP and settings doubles.
+	 *
+	 * @return OpenAiEmbeddingDispatcher
+	 */
+	private function embedding_dispatcher() {
+		$http = $this->createMock( HttpClientInterface::class );
+		$http->method( 'send' )->willReturn(
+			new HttpResponse(
+				200,
+				wp_json_encode(
+					array(
+						'data'  => array(
+							array(
+								'index'     => 0,
+								'embedding' => array( 0.1, 0.2, 0.3 ),
+							),
+							array(
+								'index'     => 1,
+								'embedding' => array( 0.4, 0.5, 0.6 ),
+							),
+						),
+						'usage' => array(
+							'prompt_tokens' => 8,
+							'total_tokens'  => 8,
+						),
+					)
+				)
+			)
+		);
+
+		$settings = $this->createMock( SettingsStoreInterface::class );
+		$settings->method( 'getApiKey' )->willReturn( 'sk-test' );
+		$settings->method( 'getApiBaseUrl' )->willReturn( 'https://api.example.test/v1' );
+
+		return new OpenAiEmbeddingDispatcher( $http, $settings, new \Nvoos\WordPress\Adapter\ErrorFactory() );
 	}
 
 	/**

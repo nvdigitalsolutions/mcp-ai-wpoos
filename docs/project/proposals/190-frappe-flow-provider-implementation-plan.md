@@ -1,7 +1,7 @@
 # Proposal 190 — Implementation Plan (Frappe Flow provider)
 
 **Date:** 2026-12-05  
-**Status:** ✅ F0–F3 shipped — F4 (embeddings) and F5 (hardening) planned.  
+**Status:** ✅ F0–F4 shipped — F5 (hardening) planned.  
 **Implements:** [Proposal 190 — Frappe Flow provider](./190-frappe-flow-provider-proposal.md)
 **Companions:** [Proposal 189 plan](./189-frappe-product-suite-integration-plan.md) · [Frappe MCP runbook](../frappe-mcp-connect.md)
 
@@ -319,18 +319,47 @@ operator step, not a code gate.
 
 ---
 
-## 5. F4 — Embeddings and Flow Knowledge
+## 5. F4 — Embeddings and Flow Knowledge — ✅ shipped (code)
 
-- `POST /v1/embeddings` on both hosts, backed by
-  `EmbeddingServiceInterface::embed()`.
-- Model ids: `nvoos/embeddings/<provider>/<model>`; a bare model uses the
-  estate default.
-- Response: OpenAI list envelope, `usage.prompt_tokens` when available.
-- Flow: create a `Flow Model` for the embedding model, set it in
-  **Flow Knowledge Settings**, run the dimension probe, ingest one document,
-  and query it.
-- Batch cap 96 (Flow's `BATCH_SIZE`); reject larger batches with a clear 400
-  or split them server-side — decide in F4 (prefer split, matching Flow).
+**Shape.** `POST /openai/v1/embeddings` on both hosts, one shared path in
+`lib/core`:
+
+| Layer | Symbol | Role |
+|---|---|---|
+| `lib/core` | `Application/OpenAi/OpenAiEmbeddingRequest` | Validates the selector and text inputs |
+| `lib/core` | `Application/OpenAi/OpenAiEmbeddingDispatcher` | Calls the configured provider's `/embeddings` and returns the OpenAI list envelope |
+| WordPress | `WP_MCP_AI_REST_OpenAI_Controller::embeddings()` | Route + auth + error envelope |
+| Laravel | `OpenAiEmbeddingsController` | Route + budget + error envelope |
+
+**Model ids.** `nvoos/embeddings/<provider>/<model>` is canonical;
+`embeddings/<provider>/<model>` (after LiteLLM strips its prefix) and
+`<provider>/<model>` also parse. A bare `<model>` uses `openai`, matching the
+domain contract's own default.
+
+**Input.** A string or a list of up to **96** non-empty strings (Flow's
+`BATCH_SIZE`). Larger batches are refused with a clear `validation_failed`
+400 rather than split, so one request cannot spend unbounded budget. Token
+arrays are refused by name. `dimensions` (1–8192) is forwarded;
+`encoding_format` accepts only `float`.
+
+**Response.** The OpenAI list envelope with `object`, `data[]`
+(`object`, `embedding`, `index`) and `usage.{prompt_tokens,total_tokens}`. The
+`model` echoes the requested selector. A partial vector set is a 502, not a
+short list.
+
+**Providers.** Any provider with an OpenAI-compatible `/embeddings` endpoint
+and a configured key/base URL. `gemini` and `anthropic`/`claude` are refused
+by name (`unsupported_provider`, 400) because their wire shape differs. A
+missing key or base URL is `provider_not_configured` (503). Upstream 429 maps
+to `rate_limited`; other failures map to `upstream_error` (502) with the body
+truncated to 300 characters.
+
+**Flow wiring (operator step).** Point Flow Knowledge at the facade's
+embeddings model (`nvoos/embeddings/openai/text-embedding-3-small` with the
+same provider/base URL as chat), run the dimension probe, ingest one document
+and query it. The HTTP contract is covered by tests on both hosts; the Flow
+Knowledge configuration is verified against the target Flow build, because
+`litellm.embedding()` routing differs between builds.
 
 ---
 
@@ -360,8 +389,10 @@ operator step, not a code gate.
 | `lib/core` | Assistant dispatch: binding, tool stripping, streamed presentation | | | | ✅ | ✅ |
 | `lib/core` | Provider tool matrix (OpenAI-compatible/**DeepSeek**, Anthropic, Gemini) | ✅ | ✅ | | | |
 | Shared | JSON conformance vectors | ✅ | ✅ | | ✅ | ✅ |
-| WordPress | REST facade: models, raw chat, `tool_calls` round trip, errors | ✅ | | | ✅ (assistant) | ✅ |
+| `WordPress` | REST facade: models, raw chat, `tool_calls` round trip, errors | ✅ | | | ✅ (assistant) | ✅ |
+| `WordPress` | REST facade: `/embeddings` envelope and the 96-input cap | | | | | ✅ |
 | Laravel | Feature suite: estate, budget, stream, tool round trip | | ✅ | | ✅ (assistant) | ✅ |
+| Laravel | Feature suite: `/embeddings` envelope and the 96-input cap | | | | | ✅ |
 | Frappe | Provider mapping + seeding (pytest) | | | ✅ | | |
 | Bench | Flow E2E: raw model, a Flow Tool executes | | | ✅ | | |
 | Bench | Flow E2E: assistant model, `tools` ignored with the header | | | | ✅ | |
@@ -377,7 +408,7 @@ operator step, not a code gate.
 5. **F2a** — Frappe app provider handler + raw-model seed + pytest.
 6. **F2b** — Flow Tool E2E + `nvoos-flow verify` (bench 8090).
 7. **F3** — assistant mode (`nvoos/assistant/<id>`) on both hosts. ✅
-8. **F4** — embeddings + Knowledge.
+8. **F4** — embeddings + Knowledge. ✅ (code; Flow Knowledge wiring is an operator step)
 9. **F5** — hardening + docs.
 
 Each slice is its own PR against `alpha-working`, validated locally before CI.
@@ -390,4 +421,5 @@ Each slice is its own PR against `alpha-working`, validated locally before CI.
 | F1a / F1b | #8742 / #8743, #8745 | merged |
 | F2a / F2b | #8746 / #8747 | merged |
 | F3 | this slice | implemented; assistant mode, both hosts |
-| F4 / F5 | — | next |
+| F4 | this slice | implemented; `/embeddings` on both hosts |
+| F5 | — | next |

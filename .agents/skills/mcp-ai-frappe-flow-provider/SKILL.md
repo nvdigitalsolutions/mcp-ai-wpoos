@@ -102,8 +102,7 @@ Base URL (OpenAI SDK convention: base + `/chat/completions`):
 | WordPress | `https://<site>/wp-json/mcp-ai/v1/openai/v1` |
 | Laravel | `https://<site>/api/v1/openai/v1` |
 
-Endpoints: `GET /models`, `POST /chat/completions`, later
-`POST /embeddings`.
+Endpoints: `GET /models`, `POST /chat/completions`, `POST /embeddings`.
 
 ### Model naming and tool ownership
 
@@ -111,6 +110,7 @@ Endpoints: `GET /models`, `POST /chat/completions`, later
 |---|---|---|
 | `nvoos/<provider>/<model>` | **Raw** | Flow — `tools` forwarded, `tool_calls` returned |
 | `nvoos/assistant/<id>` | **Assistant** | NV oOS — assistant tools; incoming `tools` ignored (`X-NV-oOS-Tools-Ignored: true`) |
+| `nvoos/embeddings/<provider>/<model>` | **Embeddings** | Nobody — up to 96 texts in, the OpenAI list envelope out |
 
 **Raw mode is the Flow default.** Flow's built-in knowledge search and its
 Flow Tools only work if the provider returns `tool_calls`. Never silently drop

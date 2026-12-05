@@ -5,9 +5,10 @@
 The OpenAI-compatible facade shared by the WordPress and Laravel hosts. It
 translates an inbound `chat.completion` request into an estate-scoped provider
 call, then normalises the provider's answer (text, `tool_calls`, `usage`,
-finish reason) back into the OpenAI envelope. Both the non-streaming body and
-the Server-Sent Events frames come from this folder, so a client sees identical
-shapes whichever host answers.
+finish reason) back into the OpenAI envelope. It also forwards embeddings
+batches to an OpenAI-compatible `/embeddings` endpoint and returns the list
+envelope. Both the non-streaming body and the Server-Sent Events frames come
+from this folder, so a client sees identical shapes whichever host answers.
 
 Raw mode is the primary contract: the caller owns the tool loop, the facade
 forwards `tools` and `tool_choice`, and the provider's `tool_calls` come back
@@ -38,6 +39,8 @@ error factory.
 | `OpenAiRawDispatcher::dispatch()` | `OpenAiRawDispatcher.php` | Resolves the provider, checks the catalogue, calls `ProviderRouter::chat()` |
 | `OpenAiAssistantDispatcher::validate()` / `dispatch()` / `stream()` | `OpenAiAssistantDispatcher.php` | Enforces the credential binding, runs `ChatOrchestrator::handleChat()`, presents the answer as a `chat.completion` |
 | `OpenAiAssistantDispatcher::toolsWereSent()` | `OpenAiAssistantDispatcher.php` | Hosts use it to set `X-NV-oOS-Tools-Ignored` when assistant mode discards caller tools |
+| `OpenAiEmbeddingRequest::fromArray()` | `OpenAiEmbeddingRequest.php` | Validates the embeddings body: selector, text inputs, the 96-input cap, `dimensions`, `encoding_format` |
+| `OpenAiEmbeddingDispatcher::dispatch()` | `OpenAiEmbeddingDispatcher.php` | Calls the configured provider's `/embeddings` and returns the OpenAI list envelope |
 | `OpenAiChatResponse::fromProviderResponse()` | `OpenAiChatResponse.php` | Builds the `chat.completion` body, including tool-call and usage normalisation |
 | `OpenAiModelCatalogue::toArray()` | `OpenAiModelCatalogue.php` | Builds the `/models` list from router models plus exposed assistants |
 | `OpenAiError::fromError()` | `OpenAiError.php` | Maps a host error to the OpenAI error envelope, HTTP status, and `Retry-After` |
@@ -46,7 +49,9 @@ error factory.
 Model selectors: `nvoos/<provider>/<model>` for raw mode;
 `nvoos/assistant/<id>`, `nvoos/<id>`, or a bare `<id>` for assistant mode. The
 bare form is only read as an assistant id when no provider segment matches, so
-raw selectors can never be shadowed.
+raw selectors can never be shadowed. Embeddings use
+`nvoos/embeddings/<provider>/<model>`; `embeddings/<provider>/<model>`,
+`<provider>/<model>` and a bare model (default provider `openai`) also parse.
 
 The constructor of `OpenAiRawDispatcher` takes an optional
 `ModelRoutingCatalogueInterface`. When present, `serves()` is authoritative:
@@ -97,6 +102,11 @@ The constructor of `OpenAiRawDispatcher` takes an optional
   estate and are never the caller's to execute. Streaming for assistant mode
   opens with the role frame, runs the buffered loop, then emits content, finish
   and usage — NV oOS progress events never enter the OpenAI stream.
+- Embeddings accept text only: a string or up to 96 non-empty strings. Token
+  arrays and non-float `encoding_format` are refused by name. A provider that
+  returns fewer vectors than inputs is a 502, never a short list. Providers
+  whose endpoint is not the OpenAI `/embeddings` shape (Gemini, Anthropic) are
+  refused as `unsupported_provider`.
 - No framework code, no globals, and no direct HTTP calls.
 
 ## Tests
@@ -108,11 +118,11 @@ php -d memory_limit=1G vendor/bin/phpunit --no-configuration \
 ```
 
 The suite covers request validation and mode selection, raw dispatch and
-catalogue refusal, assistant binding and orchestration, response normalisation
-(text, tool calls, usage fallback, finish reasons), the `/models` envelope,
-error mapping and `Retry-After`, and every SSE frame. Request/response fixtures
-live in `tests/fixtures/openai/` and are shared vectors for the WordPress and
-Laravel parity suites.
+catalogue refusal, assistant binding and orchestration, embedding parsing and
+dispatch, response normalisation (text, tool calls, usage fallback, finish
+reasons), the `/models` envelope, error mapping and `Retry-After`, and every
+SSE frame. Request/response fixtures live in `tests/fixtures/openai/` and are
+shared vectors for the WordPress and Laravel parity suites.
 
 ## Also Load
 
