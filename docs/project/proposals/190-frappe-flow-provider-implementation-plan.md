@@ -165,29 +165,34 @@ the transport opens becomes one error frame plus `[DONE]`.
 
 ---
 
-## 3. F2 — `nvoos_flow` Frappe app
+## 3. F2 — Frappe Flow integration
 
-**Status (2026-12-05): F2a shipped.** The provider package lives in
-`examples/nvoos-frappe-flow/` and its six pytest cases run against real
-LiteLLM plus a local facade stub. `frappe/flow` itself is a licensed product,
-so F2b (the app shell, seeding and `bench nvoos-flow verify`) runs on a
-customer bench with Flow installed.
+**Status (2026-12-05): F2a shipped; F2b is configuration + verification.**
+Flow 0.1.28 is installed on the 8080 production bench
+(`http://localhost:8080/flow/`, `apps/frappe/flow/harness`, litellm 1.103.2).
+That build registers a provider through its **Custom provider** form
+(`custom_openai` + `base_url`), not through `litellm.custom_provider_map`, so
+F2b no longer needs a Frappe app: the integration is a `Flow Provider` row,
+`Flow Model` rows, and `scripts/verify_facade.py` proving the estate first.
+F2a's LiteLLM package remains for older Flow builds and non-Frappe clients.
 
 ### 3.1 Layout (`examples/nvoos-frappe-flow/`)
 
 ```
-nvoos_flow/
-├── __init__.py          # __version__
-├── hooks.py             # before_request, after_migrate (optional), commands
-├── compat.py            # provider_list stand-in (guarded, idempotent)
-├── provider.py          # NvoosLLM(litellm.CustomLLM)
-├── seed.py              # Flow Provider + Flow Model seeding
-├── commands.py          # bench nvoos-flow seed|status|verify
-├── utils.py             # base_url/credential resolution, logging
+nvoos-frappe-flow/
+├── README.md              # Flow 0.1.28 custom-provider recipe + provider package
+├── pyproject.toml
+├── nvoos_flow/
+│   ├── __init__.py        # __version__
+│   ├── compat.py          # idempotent litellm registration (F2a path)
+│   ├── provider.py        # NvoosLLM(CustomLLM)
+│   └── utils.py           # base_url/credential resolution, selector helpers
+├── scripts/
+│   └── verify_facade.py   # stdlib verifier: models, 404, completion, stream
 └── tests/
-    ├── conftest.py      # stub facade (http.server) + fake site
-    ├── test_provider.py # completion/streaming/async mapping, prefix strip
-    └── test_seed.py     # idempotent seed, validation, disabled provider
+    ├── conftest.py        # stub facade (http.server)
+    ├── test_provider.py   # completion/tool-call/streaming/registration
+    └── test_verify_facade.py # pass, skip, fail, --json, key file
 ```
 
 ### 3.2 Provider handler
@@ -198,60 +203,65 @@ nvoos_flow/
     `assistant/<id>`).
   - POST `<api_base>/chat/completions` with `model=<selector>`, `messages`,
     `tools`/`tool_choice` (forwarded in raw mode), `stream=false`.
-  - Return `litellm.ModelResponse(**payload)`; preserve
-    `choices[0].message.tool_calls`; map HTTP errors to
-    `CustomLLMError(status_code, message)`.
-- `streaming(...)`: open `httpx.stream`, parse `data:` frames, yield
-  `GenericStreamingChunk` (`text`, `tool_use`, `finish_reason`, `is_finished`,
-  `usage`), stop on `[DONE]`.
-- Async mirrors.
+  - Return `litellm.ModelResponse(id, created, model, choices, usage)`;
+    preserve `choices[0].message.tool_calls`; map HTTP errors to
+    `litellm.exceptions.APIError(status_code, message, llm_provider, model)`.
+- `streaming(...)`: `httpx.Client.stream`, parse `data:` frames into
+  `ModelResponseStream` (`StreamingChoices` + `Delta`), stop on `[DONE]`.
+- `acompletion` is inherited from `CustomLLM`; the sync path is the contract.
 - Timeout comes from LiteLLM kwargs; never hard-code.
 
-### 3.3 Registration and seeding
+### 3.3 Flow 0.1.28 contract (verified on the 8080 bench)
 
-- `hooks.py`:
-  ```python
-  before_request = ["nvoos_flow.compat.ensure_registered"]
-  after_migrate = ["nvoos_flow.seed.after_migrate"]
-  commands = ["nvoos_flow.commands"]
-  ```
-- `compat.ensure_registered()`:
-  - `litellm.custom_provider_map` append (idempotent, by provider name).
-  - `litellm.provider_list` append a `SimpleNamespace(value="nvoos")` when
-    absent (Flow's validator reads `.value` only).
-  - `try/except Exception` + `frappe.log_error`; never raise on app load.
-- `seed.ensure_provider()`: call `compat.ensure_registered()` **first** (a
-  bench command does not run `before_request`), then create `Flow Provider`
-  `nvoos` with `base_url` and `api_key` from the site config; skip if exists
-  and unchanged.
-- `seed.ensure_models(models, assistants=None)`: one `Flow Model` per raw
-  model, title `NV oOS — <provider>/<model>`, `provider=nvoos`,
-  `model_id=<provider>/<model>` (Flow's `_apply_provider()` composes
-  `nvoos/<provider>/<model>`), `enabled=1`; idempotent by title. Optional
-  assistant models use `model_id=assistant/<id>`.
-- Commands print a table of what was created/skipped.
+- **Registration is a row, not a hook.** `frappe.flow.api.setup.connect(
+  provider="custom_openai", api_key=…, base_url=…)` probes
+  `GET {base_url}/models` with `Authorization: Bearer …` (10 s timeout) and
+  saves a `Flow Provider` (`enabled=1`, key, base URL). A 401/403 is reported
+  as a rejected key; a transport failure as unreachable.
+- **Model ids compose.** `FlowModel._apply_provider()` prefixes the linked
+  provider, so entering `nvoos/openai/gpt-4.1` under `custom_openai` stores
+  `custom_openai/nvoos/openai/gpt-4.1`; `MODEL_ID_PATTERN` requires a lowercase
+  first segment and allows slashes after it.
+- **The call body is our selector.** `model_config()` returns the stored id,
+  the provider key and the base URL; LiteLLM strips `custom_openai/` and POSTs
+  `{base}/chat/completions` with `"model": "nvoos/openai/gpt-4.1"`.
+- **Test connection** runs a 1-token completion with a 15 s timeout, so an
+  estate with no provider key reports the facade's `missing_api_key` rather
+  than a generic failure.
 
-### 3.4 F2 exit gate (bench 8090)
+F2a's `compat.register_provider()` remains for Flow builds that resolve
+providers through `litellm.custom_provider_map` and for non-Frappe clients.
+
+### 3.4 F2 exit gate
 
 ```bash
-bench --site localhost nvoos-flow seed \
-  --base-url http://nvoos-bridge-bench:8000/wp-json/mcp-ai/v1/openai/v1 \
-  --credential cred_<id>.<secret> --model openai/gpt-4.1
-bench --site localhost nvoos-flow verify
+# 1. Prove the estate (works without Flow; exit 1 on a real failure)
+python3 scripts/verify_facade.py --base-url https://site.example \
+  --api-key-file /tmp/nvoos.token --json
+
+# 2. In Flow (http://localhost:8080/flow/): Connect → Custom provider,
+#    base URL = .../openai/v1, key = the credential above.
+#    Settings → Models → Add: provider custom_openai, model nvoos/openai/gpt-4.1.
+#    "Test connection" must pass.
 ```
 
-Then in Flow: create an agent with the seeded raw model and one simple Flow
-Tool (e.g. a server-side `ping` tool), send a prompt that must use it, and
-confirm (a) the tool executes inside Flow, (b) the `role: tool` result returns
-in the second turn, (c) streamed text and a usage total, (d) the `nvoos`
-provider passes validation in the Desk. Also run one turn with the built-in
-knowledge tool attached.
+The verifier passes when `/models` lists a model, an unknown provider returns
+`404 model_not_found`, a completion returns content or `tool_calls`, and a
+streamed turn ends with `[DONE]`. An estate with no provider key is a **skip**
+with the facade's `missing_api_key`, not a failure.
 
-### 3.5 Path A check (no Frappe code)
+Then send a prompt in Flow and confirm content, one tool round-trip (Flow
+executes the tool), and a streamed turn that ends with a usage total.
 
-Repeat the same turn with a `Flow Provider` `custom_openai` + `base_url` and a
-`Flow Model` `custom_openai/<provider>/<model>`. Both paths must produce
-identical content for the same prompt (modulo model sampling).
+### 3.5 Path A check (the recommended path)
+
+This is the path Flow 0.1.28 actually ships: a `Flow Provider`
+`custom_openai` + `base_url` and a `Flow Model`
+`custom_openai/<provider>/<model>`. The F2a `nvoos` LiteLLM provider is
+Path B, for builds that expose `litellm.custom_provider_map`.
+
+Both paths must produce identical content for the same prompt (modulo model
+sampling).
 
 ---
 

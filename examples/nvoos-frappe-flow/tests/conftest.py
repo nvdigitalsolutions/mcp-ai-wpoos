@@ -121,11 +121,76 @@ class _FacadeHandler(BaseHTTPRequestHandler):
     def log_message(self, *args):  # noqa: D102 - keep test output clean.
         return
 
+    def do_GET(self):  # noqa: N802 - stdlib handler name.
+        if self.server.mode == "unauthorized":
+            self._json(
+                401,
+                {
+                    "error": {
+                        "message": "Authentication required. Please provide valid credentials.",
+                        "type": "authentication_error",
+                        "code": "rest_not_authenticated",
+                    }
+                },
+            )
+            return
+
+        self._json(
+            200,
+            {
+                "object": "list",
+                "data": [
+                    {"id": "nvoos/openai/gpt-4.1", "object": "model", "owned_by": "openai"}
+                ],
+            },
+        )
+
     def do_POST(self):  # noqa: N802 - stdlib handler name.
         length = int(self.headers.get("content-length") or 0)
         raw = self.rfile.read(length) if length else b"{}"
         body = json.loads(raw or b"{}")
         self.server.last_body = body
+
+        if self.server.mode == "unauthorized":
+            self._json(
+                401,
+                {
+                    "error": {
+                        "message": "Authentication required. Please provide valid credentials.",
+                        "type": "authentication_error",
+                        "code": "rest_not_authenticated",
+                    }
+                },
+            )
+            return
+
+        if body.get("model") == "nvoos/nope/x":
+            self._json(
+                404,
+                {
+                    "error": {
+                        "message": 'The provider "nope" is not configured.',
+                        "type": "not_found_error",
+                        "param": "model",
+                        "code": "model_not_found",
+                    }
+                },
+            )
+            return
+
+        if self.server.mode == "unconfigured":
+            self._json(
+                400,
+                {
+                    "error": {
+                        "message": "No OpenAI API key has been configured.",
+                        "type": "invalid_request_error",
+                        "param": "model",
+                        "code": "missing_api_key",
+                    }
+                },
+            )
+            return
 
         if self.server.mode == "error":
             self._json(
