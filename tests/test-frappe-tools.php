@@ -100,6 +100,9 @@ class WP_MCP_AI_Frappe_Tools_Test extends WP_UnitTestCase {
 		$this->assertSame( 'frappe_create_leave_application', ( new WP_MCP_AI_Tool_Frappe_Create_Leave_Application() )->get_slug() );
 		$this->assertSame( 'frappe_list_reports', ( new WP_MCP_AI_Tool_Frappe_List_Reports() )->get_slug() );
 		$this->assertSame( 'frappe_run_report', ( new WP_MCP_AI_Tool_Frappe_Run_Report() )->get_slug() );
+		$this->assertSame( 'frappe_erp_ar_ageing', ( new WP_MCP_AI_Tool_Frappe_Erp_Ar_Ageing() )->get_slug() );
+		$this->assertSame( 'frappe_erp_ap_ageing', ( new WP_MCP_AI_Tool_Frappe_Erp_Ap_Ageing() )->get_slug() );
+		$this->assertSame( 'frappe_lending_book_summary', ( new WP_MCP_AI_Tool_Frappe_Lending_Book_Summary() )->get_slug() );
 	}
 
 	/**

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The five P0 Frappe tools, against a fake client.
+ * The Frappe read tools, against a fake client.
  *
  * These pin the tool contract rather than the wire: argument validation before
  * any call, redaction of secret-like fields, the canonical envelope on failure,
@@ -25,7 +25,10 @@ use Nvoos\Core\Tests\Support\ArrayErrorFactory;
 use Nvoos\Core\Tool\Frappe\FrappeAggregateTool;
 use Nvoos\Core\Tool\Frappe\FrappeCountDocumentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeDescribeDoctypeTool;
+use Nvoos\Core\Tool\Frappe\FrappeErpApAgeingTool;
+use Nvoos\Core\Tool\Frappe\FrappeErpArAgeingTool;
 use Nvoos\Core\Tool\Frappe\FrappeGetDocumentTool;
+use Nvoos\Core\Tool\Frappe\FrappeLendingBookSummaryTool;
 use Nvoos\Core\Tool\Frappe\FrappeListCommentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeListDocumentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeListReportsTool;
@@ -49,6 +52,9 @@ final class FrappeToolsTest extends TestCase
             'frappe_list_comments',
             'frappe_list_reports',
             'frappe_run_report',
+            'frappe_erp_ar_ageing',
+            'frappe_erp_ap_ageing',
+            'frappe_lending_book_summary',
         );
 
         $slugs = array();
@@ -475,6 +481,287 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(5000, $result['data']['items'][0]['gross_pay']);
     }
 
+    public function test_ar_ageing_buckets_by_due_date_and_ranks_parties_by_overdue(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->count     = 4;
+        $client->documents = array(
+            array(
+                'name'               => 'SINV-1',
+                'customer'           => 'C1',
+                'customer_name'      => 'Alpha Ltd',
+                'posting_date'       => '2026-10-01',
+                'due_date'           => '2026-11-01',
+                'outstanding_amount' => 100,
+                'status'             => 'Overdue',
+            ),
+            array(
+                'name'               => 'SINV-2',
+                'customer'           => 'C1',
+                'customer_name'      => 'Alpha Ltd',
+                'posting_date'       => '2026-11-30',
+                'due_date'           => '2026-12-10',
+                'outstanding_amount' => 50,
+                'status'             => 'Partly Paid',
+            ),
+            array(
+                'name'               => 'SINV-3',
+                'customer'           => 'C2',
+                'customer_name'      => 'Beta SA',
+                'posting_date'       => '2026-05-01',
+                'due_date'           => '2026-06-01',
+                'outstanding_amount' => 300,
+                'status'             => 'Overdue',
+            ),
+            array(
+                'name'               => 'SINV-4',
+                'customer'           => 'C3',
+                'customer_name'      => 'Paid Inc',
+                'posting_date'       => '2026-01-01',
+                'due_date'           => '2026-02-01',
+                'outstanding_amount' => 0,
+                'status'             => 'Paid',
+            ),
+            array(
+                'name'               => 'SINV-5',
+                'customer'           => 'C4',
+                'customer_name'      => 'Undated Co',
+                'posting_date'       => '2026-11-01',
+                'outstanding_amount' => 70,
+                'status'             => 'Unpaid',
+            ),
+        );
+
+        $result = ( new FrappeErpArAgeingTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'as_of' => '2026-12-05' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $data = $result['data'];
+
+        $this->assertSame('Sales Invoice', $data['doctype']);
+        $this->assertSame('2026-12-05', $data['as_of']);
+        $this->assertSame(4, $data['totals']['invoices']);
+        $this->assertSame(3, $data['totals']['parties']);
+        $this->assertSame(520.0, $data['totals']['outstanding']);
+        $this->assertSame(400.0, $data['totals']['overdue']);
+        $this->assertSame(1, $data['totals']['undated']);
+        $this->assertFalse($data['truncated']);
+
+        $this->assertSame(
+            array( 'current' => array( 2, 120.0 ), '1-30' => array( 0, 0.0 ), '31-60' => array( 1, 100.0 ),
+                '61-90' => array( 0, 0.0 ), '91-180' => array( 0, 0.0 ), '181+' => array( 1, 300.0 ) ),
+            $this->bucketMap($data['buckets'])
+        );
+
+        $this->assertSame(array( 'C2', 'C1', 'C4' ), array_column($data['parties'], 'party'));
+        $this->assertSame('Beta SA', $data['parties'][0]['party_name']);
+        $this->assertSame(300.0, $data['parties'][0]['overdue']);
+        $this->assertSame(150.0, $data['parties'][1]['outstanding']);
+        $this->assertSame(187, $data['parties'][0]['max_days_overdue']);
+
+        $this->assertSame(
+            array( 'docstatus' => 1 ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame('outstanding_amount desc', $client->calls[0]['order_by']);
+        $this->assertSame(array( 'Sales Invoice', array( 'docstatus' => 1 ) ), $client->calls[1]['count']);
+    }
+
+    public function test_ap_ageing_filters_to_one_supplier_and_reports_truncation(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->count     = 10;
+        $client->documents = array(
+            array(
+                'name'               => 'PINV-1',
+                'supplier'           => 'S1',
+                'supplier_name'      => 'Vendor One',
+                'posting_date'       => '2026-10-01',
+                'due_date'           => '2026-10-15',
+                'outstanding_amount' => 250,
+                'status'             => 'Overdue',
+            ),
+            array(
+                'name'               => 'PINV-2',
+                'supplier'           => 'S1',
+                'supplier_name'      => 'Vendor One',
+                'posting_date'       => '2026-11-01',
+                'due_date'           => '2026-12-20',
+                'outstanding_amount' => 100,
+                'status'             => 'Unpaid',
+            ),
+        );
+
+        $result = ( new FrappeErpApAgeingTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'as_of'   => '2026-12-05',
+                'company' => 'Acme Ltd',
+                'supplier' => 'S1',
+                'top'     => 5,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $data = $result['data'];
+
+        $this->assertSame('Purchase Invoice', $data['doctype']);
+        $this->assertSame(
+            array( 'docstatus' => 1, 'company' => 'Acme Ltd', 'supplier' => 'S1' ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame(2, $data['scanned']);
+        $this->assertSame(10, $data['matching']);
+        $this->assertTrue($data['truncated']);
+        $this->assertSame(350.0, $data['totals']['outstanding']);
+        $this->assertSame(250.0, $data['totals']['overdue']);
+        $this->assertSame(51, $data['parties'][0]['max_days_overdue']);
+    }
+
+    public function test_ageing_rejects_a_malformed_as_of_before_calling(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeErpArAgeingTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'as_of' => '2026-13-40' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_lending_summary_derives_outstanding_and_distributes_dpd(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->count     = 4;
+        $client->documents = array(
+            array(
+                'name'                => 'LOAN-1',
+                'loan_product'        => 'Personal',
+                'loan_amount'         => 1000,
+                'total_payment'       => 1200,
+                'total_amount_paid'   => 200,
+                'disbursed_amount'    => 1000,
+                'days_past_due'       => 45,
+                'is_npa'              => 0,
+                'manual_npa'          => 0,
+                'classification_name' => 'Substandard',
+                'applicant'           => 'A1',
+            ),
+            array(
+                'name'                => 'LOAN-2',
+                'loan_product'        => 'Personal',
+                'loan_amount'         => 500,
+                'total_payment'       => 600,
+                'total_amount_paid'   => 600,
+                'disbursed_amount'    => 500,
+                'days_past_due'       => 0,
+                'is_npa'              => 0,
+                'manual_npa'          => 0,
+                'classification_name' => 'Standard',
+                'applicant'           => 'A2',
+            ),
+            array(
+                'name'                => 'LOAN-3',
+                'loan_product'        => 'Business',
+                'loan_amount'         => 2000,
+                'total_payment'       => 2500,
+                'total_amount_paid'   => 1000,
+                'disbursed_amount'    => 2000,
+                'days_past_due'       => 200,
+                'is_npa'              => 1,
+                'manual_npa'          => 0,
+                'classification_name' => 'Loss',
+                'applicant'           => 'A3',
+            ),
+            array(
+                'name'                => 'LOAN-4',
+                'loan_product'        => 'Business',
+                'loan_amount'         => 800,
+                'total_payment'       => 900,
+                'total_amount_paid'   => 900,
+                'disbursed_amount'    => 800,
+                'days_past_due'       => 10,
+                'is_npa'              => 0,
+                'manual_npa'          => 0,
+                'classification_name' => 'Standard',
+                'applicant'           => 'A4',
+            ),
+        );
+
+        $result = ( new FrappeLendingBookSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $data = $result['data'];
+
+        $this->assertSame('Loan', $data['doctype']);
+        $this->assertSame(array( 'status' => 'Active' ), $client->calls[0]['filters']);
+        $this->assertSame('loan_amount desc', $client->calls[0]['order_by']);
+
+        $this->assertSame(4, $data['totals']['loans']);
+        $this->assertSame(2, $data['totals']['active_loans']);
+        $this->assertSame(4300.0, $data['totals']['principal']);
+        $this->assertSame(2500.0, $data['totals']['outstanding']);
+        $this->assertSame(2, $data['totals']['overdue_loans']);
+        $this->assertSame(2500.0, $data['totals']['overdue']);
+        $this->assertSame(1, $data['totals']['npa_loans']);
+        $this->assertSame(1500.0, $data['totals']['npa_outstanding']);
+        $this->assertSame(200, $data['totals']['max_days_past_due']);
+
+        $this->assertSame(
+            array( 'current' => array( 0, 0.0 ), '1-30' => array( 0, 0.0 ), '31-60' => array( 1, 1000.0 ),
+                '61-90' => array( 0, 0.0 ), '91-180' => array( 0, 0.0 ), '181+' => array( 1, 1500.0 ) ),
+            $this->bucketMap($data['buckets'])
+        );
+
+        $this->assertSame(array( 'Business', 'Personal' ), array_column($data['products'], 'loan_product'));
+        $this->assertSame(2000.0, $data['products'][0]['principal']);
+        $this->assertSame(1, $data['products'][0]['npa_loans']);
+        $this->assertSame(200, $data['products'][0]['max_days_past_due']);
+
+        $this->assertSame(array( 'Loss', 'Substandard' ), array_column($data['classifications'], 'classification'));
+    }
+
+    public function test_lending_summary_rejects_an_unknown_status_before_calling(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeLendingBookSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'status' => 'Approved' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    /**
+     * Bucket rows as bucket => [count, outstanding].
+     *
+     * @param list<array<string, mixed>> $buckets Payload buckets.
+     * @return array<string, array{0: int, 1: float}>
+     */
+    private function bucketMap(array $buckets): array
+    {
+        $map = array();
+
+        foreach ($buckets as $bucket) {
+            $count = $bucket['invoices'] ?? $bucket['loans'] ?? 0;
+            $map[ $bucket['bucket'] ] = array( (int) $count, (float) $bucket['outstanding'] );
+        }
+
+        return $map;
+    }
+
     /**
      * @return list<\Nvoos\Core\Tool\Frappe\FrappeTool>
      */
@@ -492,6 +779,9 @@ final class FrappeToolsTest extends TestCase
             new FrappeListCommentsTool($errors, $client),
             new FrappeListReportsTool($errors, $client),
             new FrappeRunReportTool($errors, $client),
+            new FrappeErpArAgeingTool($errors, $client),
+            new FrappeErpApAgeingTool($errors, $client),
+            new FrappeLendingBookSummaryTool($errors, $client),
         );
     }
 }

@@ -213,6 +213,9 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'frappe_list_reports',
 					'frappe_run_report',
 					'frappe_aggregate',
+					'frappe_erp_ar_ageing',
+					'frappe_erp_ap_ageing',
+					'frappe_lending_book_summary',
 				),
 			),
 

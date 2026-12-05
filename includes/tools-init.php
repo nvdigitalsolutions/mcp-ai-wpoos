@@ -69,6 +69,9 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Aggregate'              => 'includes/tools/class-wp-mcp-ai-tool-frappe-aggregate.php',
 			'WP_MCP_AI_Tool_Frappe_List_Reports'           => 'includes/tools/class-wp-mcp-ai-tool-frappe-list-reports.php',
 			'WP_MCP_AI_Tool_Frappe_Run_Report'             => 'includes/tools/class-wp-mcp-ai-tool-frappe-run-report.php',
+			'WP_MCP_AI_Tool_Frappe_Erp_Ar_Ageing'          => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-ar-ageing.php',
+			'WP_MCP_AI_Tool_Frappe_Erp_Ap_Ageing'          => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-ap-ageing.php',
+			'WP_MCP_AI_Tool_Frappe_Lending_Book_Summary'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-lending-book-summary.php',
 		);
 
 		foreach ( $frappe_tools as $class => $file ) {
