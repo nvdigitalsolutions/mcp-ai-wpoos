@@ -130,6 +130,12 @@ Rules:
 
 ### 2.2 F1b — Streaming and tool calls (next slice)
 
+**Status (2026-12-05): the provider half landed in #8743.**
+`OpenAiCompatibleClient`, `AnthropicClient` and `GeminiClient` streams now
+return tool calls, usage and ids, and Gemini's non-streaming normaliser emits
+`tool_calls`. Both hosts still **replay** the assembled response; switching
+them to live `ProviderRouter::stream` deltas is the remaining F1b work.
+
 F1a ships a **replay**: the non-streaming completion is encoded into chunk
 frames, so tool calls arrive intact even where a provider client drops streamed
 tool deltas. F1b replaces the replay with live `ProviderRouter::stream` deltas;
