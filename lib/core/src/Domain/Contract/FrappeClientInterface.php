@@ -83,4 +83,21 @@ interface FrappeClientInterface
      * @param array<string, mixed> $filters Equality filters, field => value.
      */
     public function countDocuments(string $doctype, array $filters = array()): int;
+
+    /**
+     * Create a draft document through the REST resource API.
+     *
+     * Writes always use REST on both v15 and v16: `POST /api/resource/{doctype}`
+     * is stable across versions, while the MCP `create_document` argument shape
+     * is not exercised by the read path. `docstatus` is forced to 0, so this
+     * method cannot submit, cancel or delete a document.
+     *
+     * The caller owns the DocType and field allowlist; this method only refuses
+     * malformed input (bad names, nested values, an empty payload).
+     *
+     * @param array<string, scalar|null> $values Field values, excluding `doctype`.
+     *
+     * @return array<string, mixed> The created document as Frappe returns it.
+     */
+    public function createDocument(string $doctype, array $values): array;
 }

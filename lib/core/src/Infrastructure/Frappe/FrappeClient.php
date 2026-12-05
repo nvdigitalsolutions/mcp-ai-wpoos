@@ -46,6 +46,9 @@ final class FrappeClient implements FrappeClientInterface
     /** The built-in MCP endpoint (Framework 16). */
     public const MCP_PATH = '/api/v2/mcp';
 
+    /** The most fields a single create call may set. */
+    private const MAX_WRITE_FIELDS = 64;
+
     private ?string $protocolVersion = null;
 
     private int $rpcId = 0;
@@ -223,6 +226,80 @@ final class FrappeClient implements FrappeClientInterface
         }
 
         return is_numeric($result) ? (int) $result : 0;
+    }
+
+    public function createDocument(string $doctype, array $values): array
+    {
+        $config = $this->ready();
+
+        if (1 !== preg_match('/^[A-Za-z][A-Za-z0-9 _-]{0,99}$/', $doctype)) {
+            throw new FrappeApiException('The Frappe DocType name is invalid.', 'frappe_validation');
+        }
+
+        if (array() === $values) {
+            throw new FrappeApiException(
+                'A Frappe document needs at least one field value.',
+                'frappe_validation'
+            );
+        }
+
+        if (count($values) > self::MAX_WRITE_FIELDS) {
+            throw new FrappeApiException(
+                'A Frappe document may set at most ' . self::MAX_WRITE_FIELDS . ' fields.',
+                'frappe_validation'
+            );
+        }
+
+        foreach ($values as $field => $value) {
+            if (! is_string($field) || 1 !== preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}$/', $field)) {
+                throw new FrappeApiException(
+                    'A Frappe field name is invalid.',
+                    'frappe_validation',
+                    0,
+                    '',
+                    0,
+                    array( 'field' => is_string($field) ? $field : '' )
+                );
+            }
+
+            if (! is_scalar($value) && null !== $value) {
+                throw new FrappeApiException(
+                    'A Frappe field value must be a scalar or null.',
+                    'frappe_validation',
+                    0,
+                    '',
+                    0,
+                    array( 'field' => $field )
+                );
+            }
+        }
+
+        // Draft only: a caller cannot submit, cancel or delete through this path.
+        $values['docstatus'] = 0;
+
+        $body = json_encode($values, JSON_UNESCAPED_SLASHES);
+
+        if (false === $body) {
+            throw new FrappeApiException('The Frappe payload could not be encoded.', 'frappe_validation');
+        }
+
+        $headers                 = $this->baseHeaders($config);
+        $headers['Accept']       = 'application/json';
+        $headers['Content-Type'] = 'application/json';
+
+        $response = $this->send(
+            $config,
+            'POST',
+            $this->url($config, '/api/resource/' . rawurlencode($doctype)),
+            $headers,
+            $body
+        );
+        $this->assertStatus($response, $config);
+
+        $decoded  = $this->decodeJson($response);
+        $document = $decoded['data'] ?? null;
+
+        return is_array($document) ? $document : array();
     }
 
     // ─── MCP transport ────────────────────────────────────────────────

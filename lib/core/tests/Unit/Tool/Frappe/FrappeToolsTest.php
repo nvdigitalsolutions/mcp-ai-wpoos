@@ -253,6 +253,9 @@ final class FakeFrappeClient implements FrappeClientInterface
 
     public int $count = 0;
 
+    /** @var array<string, mixed> */
+    public array $created = array( 'name' => 'NOTE-0001' );
+
     public ?FrappeApiException $throw = null;
 
     /** @var list<array<string, mixed>> */
@@ -327,6 +330,14 @@ final class FakeFrappeClient implements FrappeClientInterface
         $this->calls[] = array( 'count' => array( $doctype, $filters ) );
 
         return $this->count;
+    }
+
+    public function createDocument(string $doctype, array $values): array
+    {
+        $this->maybeThrow();
+        $this->calls[] = array( 'create' => array( $doctype, $values ) );
+
+        return $this->created;
     }
 
     private function maybeThrow(): void

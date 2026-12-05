@@ -1,0 +1,91 @@
+<?php
+/**
+ * Tests for the Frappe WordPress shells (Proposal 189).
+ *
+ * The business logic lives in `lib/core`. These tests pin the one thing the
+ * shell owns and the destructive-operations gate depends on: a create tool
+ * must not report the read-only flag, or the gate would let it through
+ * unconfirmed.
+ *
+ * @package WP_MCP_AI
+ * @author    NV Digital Solutions
+ * @copyright Copyright (c) 2025-2026 NV Digital Solutions
+ * @license   GPL-3.0-or-later
+ */
+class WP_MCP_AI_Frappe_Tools_Test extends WP_UnitTestCase {
+
+	/**
+	 * Load the shells under test.
+	 */
+	public static function set_up_before_class() {
+		parent::set_up_before_class();
+
+		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-base.php';
+		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-count-documents.php';
+		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-create-note.php';
+		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-frappe-create-todo.php';
+	}
+
+	/**
+	 * Whether the shared core tree is loadable in this build.
+	 *
+	 * @return bool
+	 */
+	private function core_loaded() {
+		return class_exists( 'Nvoos\\Core\\Tool\\Frappe\\FrappeCreateNoteTool' );
+	}
+
+	/**
+	 * A create tool must keep the flags that trigger the confirmation gate.
+	 */
+	public function test_write_shells_keep_the_write_flags() {
+		if ( ! $this->core_loaded() ) {
+			$this->markTestSkipped( 'The shared lib tree is not loaded in this build.' );
+		}
+
+		$tools = array(
+			new WP_MCP_AI_Tool_Frappe_Create_Note(),
+			new WP_MCP_AI_Tool_Frappe_Create_Todo(),
+		);
+
+		foreach ( $tools as $tool ) {
+			$flags = $tool->get_capability_flags();
+
+			$this->assertContains( 'write', $flags );
+			$this->assertContains( 'state-changing', $flags );
+			$this->assertNotContains( 'read-only', $flags );
+		}
+	}
+
+	/**
+	 * A read tool stays read-only.
+	 */
+	public function test_read_shell_stays_read_only() {
+		if ( ! $this->core_loaded() ) {
+			$this->markTestSkipped( 'The shared lib tree is not loaded in this build.' );
+		}
+
+		$flags = ( new WP_MCP_AI_Tool_Frappe_Count_Documents() )->get_capability_flags();
+
+		$this->assertContains( 'read-only', $flags );
+		$this->assertNotContains( 'write', $flags );
+	}
+
+	/**
+	 * Both shells report the slug the core tool declares.
+	 */
+	public function test_slugs_match_the_core_tools() {
+		$this->assertSame( 'frappe_create_note', ( new WP_MCP_AI_Tool_Frappe_Create_Note() )->get_slug() );
+		$this->assertSame( 'frappe_create_todo', ( new WP_MCP_AI_Tool_Frappe_Create_Todo() )->get_slug() );
+	}
+
+	/**
+	 * Business data is an administrator surface.
+	 */
+	public function test_write_shells_require_manage_options() {
+		$this->assertSame(
+			'manage_options',
+			( new WP_MCP_AI_Tool_Frappe_Create_Todo() )->get_required_capability()
+		);
+	}
+}

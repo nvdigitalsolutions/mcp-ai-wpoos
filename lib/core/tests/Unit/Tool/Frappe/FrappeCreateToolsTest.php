@@ -1,0 +1,319 @@
+<?php
+
+/**
+ * The P1 Frappe draft-writing tools, against a fake client.
+ *
+ * These pin the write contract rather than the wire: a fixed field allowlist,
+ * `dry_run` making no call, the write capability flags, argument validation
+ * before a request, and the canonical envelope on failure.
+ *
+ * @package Nvoos\Core\Tests
+ * @since   3.2.0
+ * @license MIT
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+declare(strict_types=1);
+
+namespace Nvoos\Core\Tests\Unit\Tool\Frappe;
+
+use Nvoos\Core\Domain\Contract\FrappeClientInterface;
+use Nvoos\Core\Domain\Error\FrappeApiException;
+use Nvoos\Core\Tests\Support\ArrayErrorFactory;
+use Nvoos\Core\Tool\Frappe\FrappeCreateNoteTool;
+use Nvoos\Core\Tool\Frappe\FrappeCreateTodoTool;
+use PHPUnit\Framework\TestCase;
+
+final class FrappeCreateToolsTest extends TestCase
+{
+    private const CONTEXT = array( 'user_id' => 1 );
+
+    public function test_create_tools_declare_write_flags(): void
+    {
+        foreach ($this->tools(new WriteFrappeClient()) as $tool) {
+            $flags = $tool->getCapabilityFlags();
+
+            $this->assertContains('write', $flags);
+            $this->assertContains('state-changing', $flags);
+            $this->assertNotContains('read-only', $flags);
+            $this->assertSame('manage_options', $tool->getRequiredCapability());
+            $this->assertNotSame('', $tool->getSlug());
+            $this->assertNotSame('', $tool->getName());
+            $this->assertNotSame('', $tool->getDescription());
+            $this->assertSame('object', $tool->getParametersSchema()['type']);
+        }
+    }
+
+    public function test_note_builds_a_draft_payload(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateNoteTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'title'   => 'Kickoff',
+                'content' => "Line one\nLine two",
+                'public'  => true,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('Note', $client->calls[0]['doctype']);
+        $this->assertSame(
+            array(
+                'title'           => 'Kickoff',
+                'content'         => "Line one\nLine two",
+                'public'          => 1,
+                'notify_on_login' => 0,
+            ),
+            $client->calls[0]['values']
+        );
+        $this->assertSame('NOTE-0001', $result['data']['document']['name']);
+    }
+
+    public function test_dry_run_makes_no_call(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateNoteTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'title'   => 'Preview',
+                'dry_run' => true,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['data']['dry_run']);
+        $this->assertSame('Preview', $result['data']['would_create']['title']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_note_requires_a_title_before_any_call(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateNoteTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'title' => "  \n  " ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_note_rejects_control_bytes(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateNoteTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'title' => "ok\x00bad" ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_todo_defaults_status_and_priority(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateTodoTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'description' => 'Call the customer' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('ToDo', $client->calls[0]['doctype']);
+        $this->assertSame('Open', $client->calls[0]['values']['status']);
+        $this->assertSame('Medium', $client->calls[0]['values']['priority']);
+    }
+
+    public function test_todo_links_a_document_and_assignee(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateTodoTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'description'    => 'Review invoice',
+                'allocated_to'   => 'accounts@example.com',
+                'date'           => '2026-12-31',
+                'reference_type' => 'Sales Invoice',
+                'reference_name' => 'SINV-0001',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $values = $client->calls[0]['values'];
+
+        $this->assertSame('accounts@example.com', $values['allocated_to']);
+        $this->assertSame('2026-12-31', $values['date']);
+        $this->assertSame('Sales Invoice', $values['reference_type']);
+        $this->assertSame('SINV-0001', $values['reference_name']);
+    }
+
+    public function test_todo_rejects_half_a_reference(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateTodoTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'description'    => 'Review',
+                'reference_type' => 'Sales Invoice',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_todo_rejects_an_invalid_date(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateTodoTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'description' => 'Review',
+                'date'        => '2026-02-30',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_a_forbidden_write_maps_to_the_canonical_envelope(): void
+    {
+        $client        = new WriteFrappeClient();
+        $client->throw = new FrappeApiException(
+            'The Frappe user may not create this document.',
+            'frappe_forbidden',
+            403,
+            'PermissionError'
+        );
+
+        $result = ( new FrappeCreateTodoTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'description' => 'Blocked' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('frappe_forbidden', $result['error']['code']);
+        $this->assertSame(403, $result['error']['data']['status']);
+        $this->assertSame('PermissionError', $result['error']['data']['api_code']);
+    }
+
+    public function test_unconfigured_site_returns_frappe_not_configured(): void
+    {
+        $client                = new WriteFrappeClient();
+        $client->configured    = false;
+        $client->configuration = 'The Frappe integration is disabled.';
+
+        $result = ( new FrappeCreateNoteTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'title' => 'Nope' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('frappe_not_configured', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    /**
+     * @return list<\Nvoos\Core\Tool\Frappe\FrappeCreateTool>
+     */
+    private function tools(FrappeClientInterface $client): array
+    {
+        $errors = new ArrayErrorFactory();
+
+        return array(
+            new FrappeCreateNoteTool($errors, $client),
+            new FrappeCreateTodoTool($errors, $client),
+        );
+    }
+}
+
+/**
+ * A Frappe client that records writes.
+ */
+final class WriteFrappeClient implements FrappeClientInterface
+{
+    public bool $configured = true;
+
+    public string $configuration = '';
+
+    public ?FrappeApiException $throw = null;
+
+    /** @var list<array{doctype: string, values: array<string, mixed>}> */
+    public array $calls = array();
+
+    /** @var array<string, mixed> */
+    public array $created = array( 'name' => 'NOTE-0001' );
+
+    public function isConfigured(): bool
+    {
+        return $this->configured;
+    }
+
+    public function configurationError(): string
+    {
+        return $this->configuration;
+    }
+
+    public function siteLabel(): string
+    {
+        return 'erp.test';
+    }
+
+    public function searchDoctypes(string $query = '', int $limit = 50): array
+    {
+        return array();
+    }
+
+    public function describeDoctype(string $doctype): array
+    {
+        return array();
+    }
+
+    public function listDocuments(
+        string $doctype,
+        array $fields = array(),
+        array $filters = array(),
+        string $orderBy = '',
+        int $limit = 20,
+        int $start = 0,
+    ): array {
+        return array(
+            'documents'     => array(),
+            'has_next_page' => false,
+        );
+    }
+
+    public function getDocument(string $doctype, string $name, array $fields = array()): array
+    {
+        return array();
+    }
+
+    public function countDocuments(string $doctype, array $filters = array()): int
+    {
+        return 0;
+    }
+
+    public function createDocument(string $doctype, array $values): array
+    {
+        if (null !== $this->throw) {
+            throw $this->throw;
+        }
+
+        $this->calls[] = array(
+            'doctype' => $doctype,
+            'values'  => $values,
+        );
+
+        return $this->created;
+    }
+}
