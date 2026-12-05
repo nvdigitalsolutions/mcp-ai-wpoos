@@ -343,4 +343,105 @@ final class GeminiClientTest extends TestCase
 
         $this->assertIsArray($result);
     }
+
+    public function testChatNormalisesFunctionCalls(): void
+    {
+        $response = new HttpResponse(200, json_encode(array(
+            'candidates' => array(
+                array(
+                    'content' => array(
+                        'parts' => array(
+                            array(
+                                'functionCall' => array(
+                                    'name' => 'web_search',
+                                    'args' => array( 'query' => 'docs' ),
+                                ),
+                            ),
+                        ),
+                    ),
+                    'finishReason' => 'STOP',
+                ),
+            ),
+            'usageMetadata' => array(
+                'promptTokenCount' => 5,
+                'candidatesTokenCount' => 7,
+                'totalTokenCount' => 12,
+            ),
+        )) ?: '');
+
+        $this->httpClient->method('send')->willReturn($response);
+
+        $result = $this->client->chat(
+            array( array( 'role' => 'user', 'content' => 'Search' ) ),
+            array( 'model' => 'gemini-2.0-flash' ),
+        );
+
+        $this->assertIsArray($result);
+
+        $call = $result['choices'][0]['message']['tool_calls'][0];
+
+        $this->assertSame('tool_calls', $result['choices'][0]['finish_reason']);
+        $this->assertSame('web_search', $call['function']['name']);
+        $this->assertSame('{"query":"docs"}', $call['function']['arguments']);
+        $this->assertSame(12, $result['usage']['total_tokens']);
+    }
+
+    public function testStreamCapturesToolCallsAndUsage(): void
+    {
+        $chunks = array(
+            array(
+                'candidates' => array(
+                    array(
+                        'content' => array(
+                            'parts' => array( array( 'text' => 'Checking' ) ),
+                        ),
+                    ),
+                ),
+            ),
+            array(
+                'candidates' => array(
+                    array(
+                        'content' => array(
+                            'parts' => array(
+                                array(
+                                    'functionCall' => array(
+                                        'name' => 'web_search',
+                                        'args' => array( 'query' => 'docs' ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                        'finishReason' => 'STOP',
+                    ),
+                ),
+            ),
+            array(
+                'usageMetadata' => array(
+                    'promptTokenCount' => 4,
+                    'candidatesTokenCount' => 9,
+                    'totalTokenCount' => 13,
+                ),
+            ),
+        );
+
+        $sse = '';
+        foreach ($chunks as $chunk) {
+            $sse .= 'data: ' . json_encode($chunk) . "\n\n";
+        }
+
+        $this->httpClient->method('send')->willReturn(new HttpResponse(200, $sse));
+
+        $result = $this->client->stream(
+            array( array( 'role' => 'user', 'content' => 'Search' ) ),
+            array(
+                'model' => 'gemini-2.0-flash',
+                'tools' => array( array( 'function' => array( 'name' => 'web_search' ) ) ),
+            ),
+        );
+
+        $this->assertIsArray($result);
+        $this->assertSame('Checking', $result['choices'][0]['message']['content']);
+        $this->assertSame('web_search', $result['choices'][0]['message']['tool_calls'][0]['function']['name']);
+        $this->assertSame(13, $result['usage']['total_tokens']);
+    }
 }

@@ -435,4 +435,42 @@ final class OpenAiClientTest extends TestCase
         $this->assertSame(4096, $payload['max_completion_tokens']);
         $this->assertSame(0.7, $payload['temperature']);
     }
+
+    public function testStreamCapturesUsageAndKeepsTheFinishReason(): void
+    {
+        $chunks = array(
+            array( 'id' => 'chatcmpl-1', 'choices' => array( array( 'delta' => array( 'content' => 'Hel' ), 'finish_reason' => null ) ) ),
+            array( 'id' => 'chatcmpl-1', 'choices' => array( array( 'delta' => array( 'content' => 'lo' ), 'finish_reason' => null ) ) ),
+            array( 'id' => 'chatcmpl-1', 'choices' => array( array( 'delta' => array(), 'finish_reason' => 'stop' ) ) ),
+            array( 'id' => 'chatcmpl-1', 'choices' => array(), 'usage' => array( 'prompt_tokens' => 10, 'completion_tokens' => 2, 'total_tokens' => 12 ) ),
+        );
+
+        $sse = '';
+        foreach ($chunks as $chunk) {
+            $sse .= 'data: ' . json_encode($chunk) . "\n\n";
+        }
+        $sse .= "data: [DONE]\n\n";
+
+        $bodies = array();
+        $this->captureBodies($bodies, static fn() => new HttpResponse(200, $sse));
+
+        $tokens = array();
+        $result = $this->client->stream(
+            array( array( 'role' => 'user', 'content' => 'Hi' ) ),
+            array( 'model' => 'gpt-4.1', 'stream_options' => array( 'include_usage' => true ) ),
+            static function (string $token) use (&$tokens): void {
+                $tokens[] = $token;
+            },
+        );
+
+        $this->assertIsArray($result);
+        $this->assertSame('chatcmpl-1', $result['id']);
+        $this->assertSame('Hello', $result['choices'][0]['message']['content']);
+        $this->assertSame('stop', $result['choices'][0]['finish_reason']);
+        $this->assertSame(12, $result['usage']['total_tokens']);
+        $this->assertSame(array( 'Hel', 'lo' ), $tokens);
+
+        $payload = json_decode($bodies[0], true);
+        $this->assertSame(array( 'include_usage' => true ), $payload['stream_options']);
+    }
 }
