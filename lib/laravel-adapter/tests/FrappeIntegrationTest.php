@@ -41,6 +41,7 @@ final class FrappeIntegrationTest extends TestCase {
 			'frappe_count_documents',
 			'frappe_create_note',
 			'frappe_create_helpdesk_ticket',
+			'frappe_create_lead',
 			'frappe_create_todo',
 			'frappe_add_comment',
 			'frappe_list_comments',

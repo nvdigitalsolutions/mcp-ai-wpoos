@@ -202,6 +202,62 @@ abstract class FrappeCreateTool extends FrappeTool
     }
 
     /**
+     * A validated email address.
+     *
+     * @param array<string, mixed> $arguments Tool arguments.
+     *
+     * @return string|false|null The address; null when absent or empty; false when invalid.
+     */
+    protected function emailArg(array $arguments, string $key): string|false|null
+    {
+        if (! array_key_exists($key, $arguments)) {
+            return null;
+        }
+
+        if (! is_string($arguments[$key])) {
+            return false;
+        }
+
+        $value = trim($arguments[$key]);
+
+        if ('' === $value) {
+            return null;
+        }
+
+        if (strlen($value) > 140) {
+            return false;
+        }
+
+        return false !== filter_var($value, FILTER_VALIDATE_EMAIL) ? $value : false;
+    }
+
+    /**
+     * A validated phone number: digits, spaces, dashes, parentheses and a leading +.
+     *
+     * @param array<string, mixed> $arguments Tool arguments.
+     *
+     * @return string|false|null The number; null when absent or empty; false when invalid.
+     */
+    protected function phoneArg(array $arguments, string $key): string|false|null
+    {
+        if (! array_key_exists($key, $arguments)) {
+            return null;
+        }
+
+        if (! is_string($arguments[$key])) {
+            return false;
+        }
+
+        $value = trim($arguments[$key]);
+
+        if ('' === $value) {
+            return null;
+        }
+
+        return 1 === preg_match('/^\+?[0-9][0-9 ()\-]{4,39}$/', $value) ? $value : false;
+    }
+
+    /**
      * A Frappe User name: an email address, or a login such as `Administrator`.
      *
      * @param array<string, mixed> $arguments Tool arguments.

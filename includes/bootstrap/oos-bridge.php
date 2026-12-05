@@ -297,6 +297,7 @@ function wp_mcp_ai_oos_orchestrator() {
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCountDocumentsTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateNoteTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateHelpdeskTicketTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateLeadTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateTodoTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeAddCommentTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeListCommentsTool( $error_factory, $frappe_client ) );
