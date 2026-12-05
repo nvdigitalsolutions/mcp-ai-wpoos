@@ -62,6 +62,13 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	const ROUTE_CHAT = '/openai/v1/chat/completions';
 
 	/**
+	 * Embeddings route.
+	 *
+	 * @var string
+	 */
+	const ROUTE_EMBEDDINGS = '/openai/v1/embeddings';
+
+	/**
 	 * Request authenticator.
 	 *
 	 * @var WP_MCP_AI_REST_Authenticator
@@ -97,15 +104,23 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	protected $assistants;
 
 	/**
+	 * Embedding dispatcher (lazily built from the WordPress adapters).
+	 *
+	 * @var Nvoos\Core\Application\OpenAi\OpenAiEmbeddingDispatcher|null
+	 */
+	protected $embeddings;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param WP_MCP_AI_REST_Authenticator|null                           $authenticator Optional authenticator.
-	 * @param Nvoos\Core\Domain\Contract\ErrorFactoryInterface|null       $errors        Optional error factory.
-	 * @param Nvoos\Core\Application\Provider\ProviderRouter|null         $router        Optional provider router (tests).
-	 * @param Nvoos\Core\Application\Chat\ChatOrchestrator|null           $orchestrator  Optional chat orchestrator (tests).
-	 * @param Nvoos\Core\Domain\Contract\AssistantDirectoryInterface|null $assistants Optional assistant directory (tests).
+	 * @param WP_MCP_AI_REST_Authenticator|null                            $authenticator Optional authenticator.
+	 * @param Nvoos\Core\Domain\Contract\ErrorFactoryInterface|null        $errors        Optional error factory.
+	 * @param Nvoos\Core\Application\Provider\ProviderRouter|null          $router        Optional provider router (tests).
+	 * @param Nvoos\Core\Application\Chat\ChatOrchestrator|null            $orchestrator  Optional chat orchestrator (tests).
+	 * @param Nvoos\Core\Domain\Contract\AssistantDirectoryInterface|null  $assistants Optional assistant directory (tests).
+	 * @param Nvoos\Core\Application\OpenAi\OpenAiEmbeddingDispatcher|null $embeddings Optional embedding dispatcher (tests).
 	 */
-	public function __construct( $authenticator = null, $errors = null, $router = null, $orchestrator = null, $assistants = null ) {
+	public function __construct( $authenticator = null, $errors = null, $router = null, $orchestrator = null, $assistants = null, $embeddings = null ) {
 		$this->authenticator = $authenticator instanceof WP_MCP_AI_REST_Authenticator
 			? $authenticator
 			: new WP_MCP_AI_REST_Authenticator();
@@ -113,6 +128,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		$this->router        = $router;
 		$this->orchestrator  = $orchestrator;
 		$this->assistants    = $assistants;
+		$this->embeddings    = $embeddings;
 	}
 
 	/**
@@ -142,6 +158,19 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'chat_completions' ),
+					'permission_callback' => array( $this, 'permissions_check' ),
+				),
+			),
+			true
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			self::ROUTE_EMBEDDINGS,
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'embeddings' ),
 					'permission_callback' => array( $this, 'permissions_check' ),
 				),
 			),
@@ -388,6 +417,31 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		}
 
 		return $response;
+	}
+
+	/**
+	 * `POST /embeddings` — provider-backed vectors in the OpenAI list envelope.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function embeddings( $request ) {
+		$errors = $this->errors();
+		$parsed = Nvoos\Core\Application\OpenAi\OpenAiEmbeddingRequest::fromArray( $request->get_json_params(), $errors );
+
+		if ( is_wp_error( $parsed ) ) {
+			return $this->error_response( $parsed );
+		}
+
+		$result = $this->embedding_dispatcher()->dispatch( $parsed );
+
+		if ( is_wp_error( $result ) ) {
+			return $this->error_response( $result );
+		}
+
+		return rest_ensure_response( $result );
 	}
 
 	/**
@@ -697,6 +751,27 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		$this->assistants = new Nvoos\WordPress\Adapter\AssistantDirectory();
 
 		return $this->assistants;
+	}
+
+	/**
+	 * Resolve the embedding dispatcher.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @return Nvoos\Core\Application\OpenAi\OpenAiEmbeddingDispatcher
+	 */
+	protected function embedding_dispatcher() {
+		if ( $this->embeddings instanceof Nvoos\Core\Application\OpenAi\OpenAiEmbeddingDispatcher ) {
+			return $this->embeddings;
+		}
+
+		$this->embeddings = new Nvoos\Core\Application\OpenAi\OpenAiEmbeddingDispatcher(
+			new Nvoos\WordPress\Adapter\HttpClient(),
+			new Nvoos\WordPress\Adapter\SettingsStore(),
+			$this->errors()
+		);
+
+		return $this->embeddings;
 	}
 
 	/**

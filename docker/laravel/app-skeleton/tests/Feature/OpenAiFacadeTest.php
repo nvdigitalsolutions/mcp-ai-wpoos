@@ -8,7 +8,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Nvoos\Core\Application\Chat\ChatOrchestrator;
 use Nvoos\Core\Application\Provider\ProviderRouter;
+use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\ModelRoutingCatalogueInterface;
+use Nvoos\Core\Domain\Contract\SettingsStoreInterface;
+use Nvoos\Core\Domain\Entity\HttpResponse;
 use Tests\TestCase;
 
 /**
@@ -214,6 +217,50 @@ class OpenAiFacadeTest extends TestCase
         $this->assertStringContainsString('"finish_reason":"tool_calls"', $stream);
         $this->assertStringContainsString('"total_tokens":138', $stream);
         $this->assertStringEndsWith("data: [DONE]\n\n", $stream);
+    }
+
+    public function test_embeddings_return_the_openai_envelope(): void
+    {
+        Sanctum::actingAs($this->administrator());
+
+        $http = $this->createMock(HttpClientInterface::class);
+        $http->method('send')->willReturn(new HttpResponse(200, json_encode(array(
+            'data' => array(
+                array('index' => 0, 'embedding' => array(0.1, 0.2, 0.3)),
+                array('index' => 1, 'embedding' => array(0.4, 0.5, 0.6)),
+            ),
+            'usage' => array('prompt_tokens' => 8, 'total_tokens' => 8),
+        ))));
+
+        $settings = $this->createMock(SettingsStoreInterface::class);
+        $settings->method('getApiKey')->willReturn('sk-test');
+        $settings->method('getApiBaseUrl')->willReturn('https://api.example.test/v1');
+
+        $this->app->instance(HttpClientInterface::class, $http);
+        $this->app->instance(SettingsStoreInterface::class, $settings);
+
+        $this->postJson('/api/v1/openai/v1/embeddings', array(
+            'model' => 'nvoos/embeddings/openai/text-embedding-3-small',
+            'input' => array('alpha', 'beta'),
+        ))
+            ->assertOk()
+            ->assertJsonPath('object', 'list')
+            ->assertJsonPath('model', 'nvoos/embeddings/openai/text-embedding-3-small')
+            ->assertJsonPath('data.0.embedding.0', 0.1)
+            ->assertJsonPath('data.1.index', 1)
+            ->assertJsonPath('usage.prompt_tokens', 8);
+    }
+
+    public function test_embeddings_refuse_a_batch_over_the_cap(): void
+    {
+        Sanctum::actingAs($this->administrator());
+
+        $this->postJson('/api/v1/openai/v1/embeddings', array(
+            'model' => 'nvoos/embeddings/openai/text-embedding-3-small',
+            'input' => array_fill(0, 97, 'x'),
+        ))
+            ->assertStatus(400)
+            ->assertJsonPath('error.code', 'validation_failed');
     }
 
     private function administrator(): User

@@ -21,6 +21,7 @@ use App\Http\Controllers\OkfWriteController;
 use App\Http\Controllers\OperationsController;
 use App\Http\Controllers\OpsController;
 use App\Http\Controllers\OpenAiChatCompletionsController;
+use App\Http\Controllers\OpenAiEmbeddingsController;
 use App\Http\Controllers\OpenAiModelsController;
 use App\Http\Controllers\OrchestrationStatsController;
 use App\Http\Controllers\PaperStoreController;
@@ -150,6 +151,7 @@ Route::prefix('api/v1')->group(function (): void {
         Route::prefix('openai/v1')->middleware('throttle:openai')->group(function (): void {
             Route::get('/models', OpenAiModelsController::class);
             Route::post('/chat/completions', OpenAiChatCompletionsController::class);
+            Route::post('/embeddings', OpenAiEmbeddingsController::class);
         });
 
         // ── Available to any authenticated user ──────────────────────────
