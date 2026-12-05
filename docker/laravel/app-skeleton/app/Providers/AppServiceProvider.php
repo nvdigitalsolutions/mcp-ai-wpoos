@@ -568,6 +568,10 @@ class AppServiceProvider extends ServiceProvider
             : (int) config('oos.console_rate_limit', 600);
 
         RateLimiter::for('chat', fn (Request $request) => Limit::perMinute($chatLimit)->by($request->user()?->id ?: $request->ip()));
+        // OpenAI-compatible facade (Proposal 190): a completion spends provider
+        // tokens and a stream holds the connection, so it gets its own budget.
+        $openaiLimit = app()->environment(['local', 'testing']) ? 60000 : 60;
+        RateLimiter::for('openai', fn (Request $request) => Limit::perMinute($openaiLimit)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('tools', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('console', fn (Request $request) => Limit::perMinute($consoleLimit)->by($request->user()?->id ?: $request->ip()));

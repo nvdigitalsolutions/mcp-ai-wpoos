@@ -148,9 +148,14 @@ class ErrorFactory implements ErrorFactoryInterface {
 	 * @return \RuntimeException
 	 */
 	public function validationFailed( string $message, array $errors = array() ): mixed {
-		return new \RuntimeException(
-			message: $message,
-			code: 422,
+		return new DomainErrorException(
+			'validation_failed',
+			$message,
+			422,
+			array(
+				'status' => 422,
+				'errors' => $errors,
+			),
 		);
 	}
 
