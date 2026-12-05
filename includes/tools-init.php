@@ -36,3 +36,35 @@ add_filter(
 		return $default_tools;
 	}
 );
+
+/*
+ * Frappe read tools (Proposal 189, P0).
+ *
+ * The tools live in lib/core and are shared with the Laravel runtime. Register
+ * them only when the extraction core is present: a WordPress.org base build
+ * without lib/ must not advertise five tools it cannot serve. The directory
+ * check is deliberate — class_exists would depend on the core autoloader
+ * having already run, which is not guaranteed at filter time.
+ */
+add_filter(
+	'wp_mcp_ai_default_tools',
+	static function ( $default_tools ) {
+		if ( ! is_array( $default_tools ) || ! is_dir( WP_MCP_AI_PATH . 'lib/core/src' ) ) {
+			return $default_tools;
+		}
+
+		$frappe_tools = array(
+			'WP_MCP_AI_Tool_Frappe_Search_Doctypes'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-search-doctypes.php',
+			'WP_MCP_AI_Tool_Frappe_Describe_Doctype' => 'includes/tools/class-wp-mcp-ai-tool-frappe-describe-doctype.php',
+			'WP_MCP_AI_Tool_Frappe_List_Documents'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-list-documents.php',
+			'WP_MCP_AI_Tool_Frappe_Get_Document'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-get-document.php',
+			'WP_MCP_AI_Tool_Frappe_Count_Documents'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-count-documents.php',
+		);
+
+		foreach ( $frappe_tools as $class => $file ) {
+			$default_tools[ $class ] = WP_MCP_AI_PATH . $file;
+		}
+
+		return $default_tools;
+	}
+);

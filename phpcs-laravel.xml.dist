@@ -90,6 +90,8 @@
 		<exclude-pattern>*/lib/core/tests/Unit/Infrastructure/Profession/CachedProfessionRepositoryTest.php</exclude-pattern>
 		<exclude-pattern>*/lib/core/tests/Unit/Tool/LegacyToolAdapterTest.php</exclude-pattern>
 		<exclude-pattern>*/lib/core/tests/Unit/Tool/PortedClusterOneToolsTest.php</exclude-pattern>
+		<exclude-pattern>*/lib/core/tests/Unit/Infrastructure/Frappe/FrappeClientTest.php</exclude-pattern>
+		<exclude-pattern>*/lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php</exclude-pattern>
 	</rule>
 
 	<!--
