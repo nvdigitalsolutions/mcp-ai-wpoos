@@ -341,4 +341,5 @@ request is made.
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)
+- [Proposal 190 — Frappe Flow provider](project/proposals/190-frappe-flow-provider-proposal.md) — NV oOS as an OpenAI-compatible provider for Flow
 - [Remote Sites MCP connections](quickbooks-mcp-connect.md) — the MCP Apps path for per-assistant connections

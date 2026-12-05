@@ -35,6 +35,11 @@ the WordPress shells and the Laravel binding. The operator runbook is
   business-sensitive field list (`frappe_sensitive_fields`). Reports, totals
   and redaction share one read tool base.
 
+**Next:** the **Flow provider** (Proposal 190) — an OpenAI-compatible facade on
+both hosts so Flow's LiteLLM runtime can use NV oOS as a model provider (raw
+models first, assistants second). Research is complete; F0 starts with the
+shared mapping and the WordPress `/models` + `/chat/completions` routes.
+
 **Verified against a live bench:** the bench now runs Frappe 15.130 with
 Helpdesk, CRM v1, ERPNext and Frappe HR installed, so those tools were built
 from the site's real schemas rather than from memory.
@@ -318,7 +323,7 @@ touches the WordPress plugin's registration surface.
 
 ---
 
-## 5. P1–P4 roadmap (after P0)
+## 5. P1–P5 roadmap (after P0)
 
 | Phase | Scope | Adds |
 |---|---|---|
@@ -326,13 +331,17 @@ touches the WordPress plugin's registration surface.
 | **P2** | ERPNext, Insights, Learning, Lending | Report runner, aggregate reads, sensitive-data redaction (payroll, salary, bank), DPD summaries |
 | **P3** | Suite, Wiki, Gameplan, Raven | File/Doc reads, wiki search + patch proposals, discussion digests, outbound Raven messages |
 | **P4** | Books, Builder, Education, Cloud/Press | Thin domain tools; Builder embed; ops-only Cloud/Press runbook (no chat tools) |
+| **P5** | Flow (`frappe/flow_client`) | OpenAI-compatible facade on WordPress + Laravel; `nvoos_flow` app registers a LiteLLM `nvoos` provider and seeds Flow Docs; **raw mode first** (Flow keeps its tools), assistant mode next ([Proposal 190](./190-frappe-flow-provider-proposal.md)) |
 
 Each phase reuses S1's client and S2's conventions. No phase adds a second client or
 a second registration mechanism.
 
 **Status:** P1 is shipped in full. P2's report runner and its
 aggregate/redaction slice are shipped (#8732, #8735). Remaining P2 reads: DPD
-summaries and the ERPNext/Insights/Learning/Lending domain tools.
+summaries and the ERPNext/Insights/Learning/Lending domain tools. **P5 (Flow
+provider) is researched and planned in
+[Proposal 190](./190-frappe-flow-provider-proposal.md); implementation starts
+at F0.**
 
 ---
 
