@@ -1,8 +1,8 @@
 # Proposal 189 — Frappe Integration Implementation Plan
 
 **Date:** 2026-12-05
-**Status:** 🚧 In implementation — P0, P1 and the P2 read slice shipped
-(2026-12-05).
+**Status:** 🚧 In implementation — P0, P1, the P2 reads and P5 (Flow) shipped
+(2026-12-05); P2 domain reads and P3–P4 remain.
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -35,10 +35,11 @@ the WordPress shells and the Laravel binding. The operator runbook is
   business-sensitive field list (`frappe_sensitive_fields`). Reports, totals
   and redaction share one read tool base.
 
-**Next:** the **Flow provider** (Proposal 190) — an OpenAI-compatible facade on
-both hosts so Flow's LiteLLM runtime can use NV oOS as a model provider (raw
-models first, assistants second). Research is complete; F0 starts with the
-shared mapping and the WordPress `/models` + `/chat/completions` routes.
+**Next:** finish **P2** — the Lending DPD summary and the
+ERPNext/Insights/Learning/Lending domain reads — then **P3** (Suite, Wiki,
+Gameplan, Raven) and **P4** (Books, Builder, Education, Cloud/Press). **P5
+(Flow) is shipped** through Proposal 190 (F0–F5): an OpenAI-compatible facade
+on both hosts with raw, assistant and embedding modes.
 
 **Verified against a live bench:** the bench now runs Frappe 15.130 with
 Helpdesk, CRM v1, ERPNext and Frappe HR installed, so those tools were built
@@ -338,10 +339,10 @@ a second registration mechanism.
 
 **Status:** P1 is shipped in full. P2's report runner and its
 aggregate/redaction slice are shipped (#8732, #8735). Remaining P2 reads: DPD
-summaries and the ERPNext/Insights/Learning/Lending domain tools. **P5 (Flow
-provider) is researched and planned in
-[Proposal 190](./190-frappe-flow-provider-proposal.md); implementation starts
-at F0.**
+summaries and the ERPNext/Insights/Learning/Lending domain tools. **P5 (Flow)
+is shipped** through [Proposal 190](./190-frappe-flow-provider-proposal.md)
+(`#8739`–`#8750`): raw, assistant and embedding modes on both hosts, plus the
+[operator runbook](../../frappe-flow-provider.md). P3 and P4 remain.
 
 ---
 
