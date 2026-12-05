@@ -154,7 +154,7 @@ This Worker uses:
 
 See the root [`CREDITS.md`](../../CREDITS.md) for the canonical attribution
 index. Any new dependency added here must also be added there and to
-[`docs/THIRD_PARTY_ASSETS.md`](../../docs/THIRD_PARTY_ASSETS.md).
+[`docs/project/THIRD_PARTY_ASSETS.md`](../../docs/project/THIRD_PARTY_ASSETS.md).
 
 ## License
 

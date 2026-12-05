@@ -131,14 +131,15 @@ the allowlist, and how to correct commits that already carry a placeholder.
 
 Whenever you add or upgrade a third-party library — Composer, npm, or a hand-vendored copy — every upstream owner must continue to be acknowledged. Run through this checklist before opening the PR:
 
-1. **Update the manifest:** `composer.json` (base or Pro), `package.json` (base, Pro, or addon), or replace the file under `**/assets/**/vendor/`. Re-run `composer install` / `npm install` / your bundling step.
+1. **Update the manifest:** `composer.json` (base or Pro), `package.json` (base, Pro, addon, package, or example), or replace the file under `**/assets/**/vendor/`. Re-run `composer install` / `npm install` / your bundling step.
 2. **Update [`CREDITS.md`](CREDITS.md)** at the repo root — add/refresh the row for the package with version, license, upstream URL, and copyright holder.
-3. **Update [`docs/THIRD_PARTY_ASSETS.md`](docs/THIRD_PARTY_ASSETS.md)** for any JavaScript dependency that ships in the bundle.
-4. **Update the addon's `README.md` `## Credits` section** if the dependency is bundled inside an addon (`addons/algorave/`, `addons/canvas/`, `addons/cornerstone3d/`, `addons/embedded/`, `addons/fantasy-football/`, `addons/graphify/`, `addons/pro/`).
-5. **Update the Pro Packages admin page** (`addons/pro/includes/admin/class-wp-mcp-ai-pro-packages-settings-page.php`) `get_package_definitions()` if the dependency is a user-relevant Pro npm package — the page renders `homepage` / `license` / `copyright` fields directly from that array.
-6. **For bundled Agent Skills curated from an upstream catalogue:** update the matching `THIRD_PARTY_NOTICES.md` (under `includes/bundled-skills/` for base or `addons/pro/includes/bundled-skills/` for Pro) with the upstream commit, original author, and license. Do **not** duplicate this in `CREDITS.md` — link to it instead.
-7. **Run `bin/verify-credits.sh`** before pushing — it cross-checks Composer / npm manifests against `CREDITS.md` and surfaces any package missing an attribution entry.
-8. **Run a vulnerability check for new dependencies** — `composer audit` for PHP, `npm audit` for JavaScript — and address any high-severity findings before merging. Maintainers using GitHub's MCP toolchain may also use the `gh-advisory-database` MCP tool for the same check.
+3. **Declare the surface in [`credits.scope.json`](credits.scope.json)** if this is a new manifest. Shipped manifests go in `sections`; development-only or generated manifests go in `exclude` with a reason so the omission is intentional.
+4. **Update [`docs/project/THIRD_PARTY_ASSETS.md`](docs/project/THIRD_PARTY_ASSETS.md)** for the JavaScript update procedure when the dependency ships in a bundle.
+5. **Update the addon's `README.md` `## Credits` section** if the dependency is bundled inside an addon (for example `addons/algorave/`, `addons/canvas/`, `addons/cornerstone3d/`, `addons/embedded/`, `addons/fantasy-football/`, `addons/graphify/`, `addons/pro/`, or any of the standalone SPA addons).
+6. **Update the Pro Packages admin page** (`addons/pro/includes/admin/class-wp-mcp-ai-pro-packages-settings-page.php`) `get_package_definitions()` if the dependency is a user-relevant Pro npm package — the page renders `homepage` / `license` / `copyright` fields directly from that array.
+7. **For bundled Agent Skills curated from an upstream catalogue:** update the matching `THIRD_PARTY_NOTICES.md` (under `includes/bundled-skills/`, `addons/pro/includes/bundled-skills/`, or `plugins/nvoos-content-graph-ai-platform/data/bundled-skills/`) with the upstream commit, original author, and license. Do **not** duplicate this in `CREDITS.md` — link to it instead.
+8. **Run `npm run credits:check:versions`** (or `bin/verify-credits.sh --versions`) before pushing — it walks every manifest declared in `credits.scope.json` and surfaces any package or locked version missing from `CREDITS.md`. Use `npm run credits:draft` to generate merge-ready tables.
+9. **Run a vulnerability check for new dependencies** — `composer audit` for PHP, `npm audit` for JavaScript — and address any high-severity findings before merging. Maintainers using GitHub's MCP toolchain may also use the `gh-advisory-database` MCP tool for the same check.
 
 ## Project Management
 

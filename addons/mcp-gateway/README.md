@@ -262,6 +262,13 @@ CLI. Community directories (mcpservers.org, mcp.directory, PulseMCP, Glama)
 carry entries that point back here; the `GET /` landing page is the
 directory-reviewer surface.
 
+## Credits
+
+The gateway bundles four MIT-licensed runtime packages: `cors`, `express`,
+`express-rate-limit`, and `helmet`. Full per-package attribution and license
+texts are in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md); the
+repo-wide index is [`CREDITS.md`](../../CREDITS.md).
+
 ## License
 
 GPL-3.0-or-later — see the repository LICENSE.

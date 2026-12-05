@@ -1,0 +1,100 @@
+name: Credits
+
+# Keeps CREDITS.md aligned with every shipped dependency surface declared in
+# credits.scope.json: base/Pro Composer locks, npm manifests, the generated
+# Pro vendor manifest, standalone addons/plugins/packages/libs, Python
+# manifests, and the pointer-only Laravel/Rust lockfiles.
+#
+# The check is intentionally manifest-only so it runs on a clean checkout
+# without `composer install` or `npm install`.
+
+on:
+  push:
+    branches: [ main, alpha-working ]
+    paths:
+      - 'CREDITS.md'
+      - 'credits.scope.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'addons/**/package.json'
+      - 'addons/**/composer.json'
+      - 'addons/pro/composer.lock'
+      - 'addons/pro/assets/vendor/manifest.json'
+      - 'addons/pro/assets/spa-v2/package.json'
+      - 'addons/pro/assets/spa/package.json'
+      - 'addons/pro/services/**/package.json'
+      - 'addons/pro/services/**/requirements.txt'
+      - 'packages/**/package.json'
+      - 'packages/**/pyproject.toml'
+      - 'plugins/**/package.json'
+      - 'plugins/**/composer.json'
+      - 'lib/**/composer.json'
+      - 'examples/**/package.json'
+      - 'examples/**/pyproject.toml'
+      - 'bin/verify-credits.mjs'
+      - 'bin/verify-credits.sh'
+      - 'bin/generate-credits.mjs'
+      - 'bin/check-credits-licenses.mjs'
+      - 'bin/lib/credits-inventory.mjs'
+      - 'bin/generate-vendor-manifest.mjs'
+      - '.github/workflows/credits.yml'
+  pull_request:
+    paths:
+      - 'CREDITS.md'
+      - 'credits.scope.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'addons/**/package.json'
+      - 'addons/**/composer.json'
+      - 'addons/pro/composer.lock'
+      - 'addons/pro/assets/vendor/manifest.json'
+      - 'addons/pro/assets/spa-v2/package.json'
+      - 'addons/pro/assets/spa/package.json'
+      - 'addons/pro/services/**/package.json'
+      - 'addons/pro/services/**/requirements.txt'
+      - 'packages/**/package.json'
+      - 'packages/**/pyproject.toml'
+      - 'plugins/**/package.json'
+      - 'plugins/**/composer.json'
+      - 'lib/**/composer.json'
+      - 'examples/**/package.json'
+      - 'examples/**/pyproject.toml'
+      - 'bin/verify-credits.mjs'
+      - 'bin/verify-credits.sh'
+      - 'bin/generate-credits.mjs'
+      - 'bin/check-credits-licenses.mjs'
+      - 'bin/lib/credits-inventory.mjs'
+      - 'bin/generate-vendor-manifest.mjs'
+      - '.github/workflows/credits.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: credits-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: CREDITS.md complete and current
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify Pro vendor manifest is current
+        run: node bin/generate-vendor-manifest.mjs --check
+
+      - name: Verify CREDITS.md covers every in-scope dependency
+        run: node bin/verify-credits.mjs --versions --verbose
+
+      - name: Check the strong-copyleft boundary in proprietary bundles
+        run: node bin/check-credits-licenses.mjs

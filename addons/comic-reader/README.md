@@ -143,3 +143,6 @@ GPLv3 or later. See the repository `LICENSE` file.
 ## Third-Party Notices
 
 - **libarchive.js** — MIT License (Copyright (c) 2018 Nika Begiashvili)
+
+Full attribution and license text: [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+Repo-wide index: [`CREDITS.md`](../../CREDITS.md).
