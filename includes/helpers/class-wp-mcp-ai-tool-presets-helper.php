@@ -212,6 +212,7 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'frappe_create_leave_application',
 					'frappe_list_reports',
 					'frappe_run_report',
+					'frappe_aggregate',
 				),
 			),
 

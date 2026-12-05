@@ -139,6 +139,7 @@ final class ToolPresetCatalogue
                 'frappe_create_leave_application',
                 'frappe_list_reports',
                 'frappe_run_report',
+                'frappe_aggregate',
             ),
         ),
         'agentic_workflow' => array(

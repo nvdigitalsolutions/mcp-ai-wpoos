@@ -101,6 +101,7 @@ wp-mcp-ai-tool-flowhub-get-products
 wp-mcp-ai-tool-flowhub-manage-customer
 wp-mcp-ai-tool-flowhub-manage-product
 wp-mcp-ai-tool-frappe-add-comment
+wp-mcp-ai-tool-frappe-aggregate
 wp-mcp-ai-tool-frappe-base
 wp-mcp-ai-tool-frappe-count-documents
 wp-mcp-ai-tool-frappe-create-helpdesk-ticket
