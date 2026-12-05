@@ -298,6 +298,7 @@ function wp_mcp_ai_oos_orchestrator() {
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateNoteTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateTodoTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeAddCommentTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeListCommentsTool( $error_factory, $frappe_client ) );
 
 	// HuggingFace dataset tools.
 	$tool_registry->register( new Nvoos\Core\Tool\HuggingFaceDatasetSearchTool( $error_factory, $settings, $http_client ) );

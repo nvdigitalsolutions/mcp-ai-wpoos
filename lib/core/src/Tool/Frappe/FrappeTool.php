@@ -133,21 +133,34 @@ abstract class FrappeTool extends AbstractTool implements ToolCapabilityFlagsInt
     }
 
     /**
-     * A document name from the arguments, or '' when unusable.
+     * A document name, or '' when unusable.
      *
-     * @param array<string, mixed> $arguments Tool arguments.
+     * Frappe names can contain spaces (a Customer is named after the company),
+     * so only control characters and an over-long value are refused.
      */
-    protected function nameArg(array $arguments): string
+    protected function documentName(mixed $value): string
     {
-        $value = isset($arguments['name']) && is_scalar($arguments['name'])
-            ? trim((string) $arguments['name'])
-            : '';
+        if (! is_scalar($value)) {
+            return '';
+        }
+
+        $value = trim((string) $value);
 
         if ('' === $value || strlen($value) > 140) {
             return '';
         }
 
         return 1 === preg_match('/^[^\x00-\x1F\x7F]+$/u', $value) ? $value : '';
+    }
+
+    /**
+     * A document name from the arguments, or '' when unusable.
+     *
+     * @param array<string, mixed> $arguments Tool arguments.
+     */
+    protected function nameArg(array $arguments): string
+    {
+        return $this->documentName($arguments['name'] ?? null);
     }
 
     /**

@@ -261,6 +261,11 @@ Three tools create drafts. They share one contract:
 CRM record, an ERPNext document. It creates a normal `Comment`
 (`comment_type` Comment), never an Info or workflow entry.
 
+The read half is `frappe_list_comments`: it returns the thread on an explicit
+DocType/name pair, oldest first, with `limit` and `start` for paging. An
+assistant that can read the thread before replying does not answer a question
+that was already resolved two comments earlier.
+
 The tools still run as the configured Frappe user: `create` permission on the
 DocType is required, and Frappe validates required fields. A rejected write
 returns `frappe_forbidden` or `frappe_validation` with no partial record.
