@@ -11,13 +11,14 @@ shapes whichever host answers.
 
 Raw mode is the primary contract: the caller owns the tool loop, the facade
 forwards `tools` and `tool_choice`, and the provider's `tool_calls` come back
-untouched. Assistant mode (facade-run agentic loop) parses and validates its
-selector here but is dispatched by a later slice; until then the dispatcher
-answers `assistant_mode_unavailable`.
+untouched. Assistant mode (`nvoos/assistant/<id>`) runs NV oOS's own agentic
+loop through `ChatOrchestrator`: incoming `tools` are ignored, the assistant's
+tool calls are internal, and only its final answer is returned.
 
 This folder performs translation and validation only: no HTTP, no auth, no
 platform code, and no direct provider clients. The host adapter supplies the
-`ProviderRouter`, the error factory, and the estate catalogue.
+`ProviderRouter`, the `ChatOrchestrator`, the assistant directory, and the
+error factory.
 
 ## Tier
 
@@ -35,6 +36,8 @@ platform code, and no direct provider clients. The host adapter supplies the
 | `OpenAiChatRequest::fromArray()` | `OpenAiChatRequest.php` | Validates the OpenAI body and returns a typed request, or the host's error object |
 | `OpenAiChatRequest::MODE_RAW`, `MODE_ASSISTANT` | `OpenAiChatRequest.php` | Mode discriminators set from the model selector |
 | `OpenAiRawDispatcher::dispatch()` | `OpenAiRawDispatcher.php` | Resolves the provider, checks the catalogue, calls `ProviderRouter::chat()` |
+| `OpenAiAssistantDispatcher::validate()` / `dispatch()` / `stream()` | `OpenAiAssistantDispatcher.php` | Enforces the credential binding, runs `ChatOrchestrator::handleChat()`, presents the answer as a `chat.completion` |
+| `OpenAiAssistantDispatcher::toolsWereSent()` | `OpenAiAssistantDispatcher.php` | Hosts use it to set `X-NV-oOS-Tools-Ignored` when assistant mode discards caller tools |
 | `OpenAiChatResponse::fromProviderResponse()` | `OpenAiChatResponse.php` | Builds the `chat.completion` body, including tool-call and usage normalisation |
 | `OpenAiModelCatalogue::toArray()` | `OpenAiModelCatalogue.php` | Builds the `/models` list from router models plus exposed assistants |
 | `OpenAiError::fromError()` | `OpenAiError.php` | Maps a host error to the OpenAI error envelope, HTTP status, and `Retry-After` |
@@ -52,7 +55,8 @@ The constructor of `OpenAiRawDispatcher` takes an optional
 ## Inputs / Outputs / Neighbors
 
 - **Reads from:** the decoded request body (`array<string, mixed>`), the
-  injected `ProviderRouter` (providers, models, `chat()`, `stream()`), and the
+  injected `ProviderRouter` (providers, models, `chat()`, `stream()`), the
+  `ChatOrchestrator` and assistant directory for assistant mode, and the
   optional estate catalogue.
 - **Writes to:** nothing directly; it returns envelopes and frames for the host
   transport to send.
@@ -60,8 +64,10 @@ The constructor of `OpenAiRawDispatcher` takes an optional
   (`includes/rest/class-wp-mcp-ai-rest-openai-controller.php`) and the Laravel
   `OpenAiChatCompletionsController` / `OpenAiModelsController`.
 - **Downstream collaborators:** `Application/Provider/ProviderRouter`,
+  `Application/Chat/ChatOrchestrator`,
   `Domain/Contract/ErrorFactoryInterface`,
-  `Domain/Contract/ModelRoutingCatalogueInterface`, and the provider clients in
+  `Domain/Contract/ModelRoutingCatalogueInterface`,
+  `Domain/Contract/AssistantDirectoryInterface`, and the provider clients in
   `Infrastructure/Provider/`.
 - **Events fired:** none; the host owns logging and dispatch.
 
@@ -85,6 +91,12 @@ The constructor of `OpenAiRawDispatcher` takes an optional
   aggregated `tool_calls` delta frame → finish reason → usage chunk (only when
   `stream_options.include_usage` is set) → `[DONE]`. An empty delta serialises
   as `{}`, never `[]`.
+- Assistant mode is presented, not forwarded: the final provider response is
+  normalised and any residual `tool_calls` are removed (`finish_reason`
+  `tool_calls` becomes `stop`), because the assistant's tools belong to the
+  estate and are never the caller's to execute. Streaming for assistant mode
+  opens with the role frame, runs the buffered loop, then emits content, finish
+  and usage — NV oOS progress events never enter the OpenAI stream.
 - No framework code, no globals, and no direct HTTP calls.
 
 ## Tests
@@ -96,11 +108,11 @@ php -d memory_limit=1G vendor/bin/phpunit --no-configuration \
 ```
 
 The suite covers request validation and mode selection, raw dispatch and
-catalogue refusal, response normalisation (text, tool calls, usage fallback,
-finish reasons), the `/models` envelope, error mapping and `Retry-After`, and
-every SSE frame. Request/response fixtures live in
-`tests/fixtures/openai/` and are shared vectors for the WordPress and Laravel
-parity suites.
+catalogue refusal, assistant binding and orchestration, response normalisation
+(text, tool calls, usage fallback, finish reasons), the `/models` envelope,
+error mapping and `Retry-After`, and every SSE frame. Request/response fixtures
+live in `tests/fixtures/openai/` and are shared vectors for the WordPress and
+Laravel parity suites.
 
 ## Also Load
 
