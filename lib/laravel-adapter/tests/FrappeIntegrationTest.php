@@ -1,0 +1,46 @@
+<?php
+/**
+ * Frappe P0 wiring in the Laravel runtime (Proposal 189).
+ *
+ * Proves the two facts the shared manifest depends on: the client contract is
+ * bound, and the five read tools are served by the registry after boot. The
+ * tools themselves are unit-tested in `lib/core`; this is the wiring gate.
+ *
+ * @package Nvoos\Laravel\Tests
+ * @since   1.1.0
+ * @license Proprietary
+ *
+ * SPDX-License-Identifier: LicenseRef-Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Nvoos\Laravel\Tests;
+
+use Nvoos\Core\Application\Tool\ToolRegistry;
+use Nvoos\Core\Domain\Contract\FrappeClientInterface;
+use Nvoos\Core\Infrastructure\Frappe\FrappeClient;
+
+final class FrappeIntegrationTest extends TestCase {
+
+	public function test_frappe_client_is_bound(): void {
+		$client = $this->app->make( FrappeClientInterface::class );
+
+		$this->assertInstanceOf( FrappeClient::class, $client );
+		$this->assertFalse( $client->isConfigured(), 'A fresh install must not claim a Frappe connection.' );
+	}
+
+	public function test_registry_serves_the_frappe_read_tools(): void {
+		$registry = $this->app->make( ToolRegistry::class );
+
+		foreach ( array(
+			'frappe_search_doctypes',
+			'frappe_describe_doctype',
+			'frappe_list_documents',
+			'frappe_get_document',
+			'frappe_count_documents',
+		) as $slug ) {
+			$this->assertTrue( $registry->has( $slug ), $slug );
+		}
+	}
+}

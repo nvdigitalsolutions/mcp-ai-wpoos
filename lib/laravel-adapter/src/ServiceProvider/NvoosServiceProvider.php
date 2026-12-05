@@ -29,6 +29,7 @@ use Nvoos\Core\Application\Tool\ReadOnlyToolGuard;
 use Nvoos\Core\Application\Tool\ToolReadiness;
 use Nvoos\Core\Application\Tool\ToolRegistry;
 use Nvoos\Core\Infrastructure\Cloudways\CloudwaysClient;
+use Nvoos\Core\Infrastructure\Frappe\FrappeClient;
 use Nvoos\Core\Infrastructure\Gtmetrix\GtmetrixClient;
 use Nvoos\Core\Infrastructure\Google\GoogleCalendarClient;
 use Nvoos\Core\Infrastructure\Okf\FilesystemBundleLocator;
@@ -68,6 +69,7 @@ use Nvoos\Core\Domain\Contract\HarnessProfileProviderInterface;
 use Nvoos\Core\Domain\Contract\HealthReportInterface;
 use Nvoos\Laravel\Health\PackageHealthReport;
 use Nvoos\Core\Domain\Contract\CloudwaysClientInterface;
+use Nvoos\Core\Domain\Contract\FrappeClientInterface;
 use Nvoos\Core\Domain\Contract\GtmetrixClientInterface;
 use Nvoos\Core\Domain\Contract\GoogleCalendarClientInterface;
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
@@ -725,6 +727,19 @@ class NvoosServiceProvider extends ServiceProvider {
 			GtmetrixClientInterface::class,
 			static function ( $app ) {
 				return new GtmetrixClient(
+					$app->make( SettingsStoreInterface::class ),
+					$app->make( HttpClientInterface::class ),
+				);
+			}
+		);
+		// Frappe P0 (Proposal 189): one client for the built-in MCP server and
+		// the REST fallback. A singleton so the legacy handshake happens once per
+		// process; the site configuration is re-read on every call, so a settings
+		// change does not need a restart.
+		$this->app->singleton(
+			FrappeClientInterface::class,
+			static function ( $app ) {
+				return new FrappeClient(
 					$app->make( SettingsStoreInterface::class ),
 					$app->make( HttpClientInterface::class ),
 				);

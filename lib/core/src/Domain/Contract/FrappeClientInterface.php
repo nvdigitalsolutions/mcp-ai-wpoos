@@ -1,0 +1,86 @@
+<?php
+
+/**
+ * The Frappe client contract.
+ *
+ * Five read operations cover every installed Frappe app, because every app is
+ * DocTypes. The implementation chooses MCP or REST; a tool never knows which.
+ * Methods throw `FrappeApiException`; tools turn that into the canonical
+ * envelope.
+ *
+ * @package Nvoos\Core
+ * @since   3.1.0
+ * @license MIT
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+declare(strict_types=1);
+
+namespace Nvoos\Core\Domain\Contract;
+
+interface FrappeClientInterface
+{
+    /**
+     * Whether a usable site configuration is present.
+     */
+    public function isConfigured(): bool;
+
+    /**
+     * The first configuration problem, or '' when configured.
+     */
+    public function configurationError(): string;
+
+    /**
+     * A cosmetic site label for tool output.
+     */
+    public function siteLabel(): string;
+
+    /**
+     * Search DocType names.
+     *
+     * @return list<string>
+     */
+    public function searchDoctypes(string $query = '', int $limit = 50): array;
+
+    /**
+     * Describe a DocType: module, flags, fields and permission booleans.
+     *
+     * @return array<string, mixed>
+     */
+    public function describeDoctype(string $doctype): array;
+
+    /**
+     * List documents, like `frappe.get_list`.
+     *
+     * @param list<string>             $fields   Field names; empty means every field.
+     * @param array<string, mixed>     $filters  Equality filters, field => value.
+     * @param string                   $orderBy  `field asc|desc`, or ''.
+     *
+     * @return array{documents: list<array<string, mixed>>, has_next_page: bool}
+     */
+    public function listDocuments(
+        string $doctype,
+        array $fields = array(),
+        array $filters = array(),
+        string $orderBy = '',
+        int $limit = 20,
+        int $start = 0,
+    ): array;
+
+    /**
+     * Read one document.
+     *
+     * @param list<string> $fields Field names; empty means every field.
+     *
+     * @return array<string, mixed>
+     */
+    public function getDocument(string $doctype, string $name, array $fields = array()): array;
+
+    /**
+     * Count documents matching the filters.
+     *
+     * @param array<string, mixed> $filters Equality filters, field => value.
+     */
+    public function countDocuments(string $doctype, array $filters = array()): int;
+}
