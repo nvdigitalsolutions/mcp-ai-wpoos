@@ -123,7 +123,7 @@ When a file is **derived from**, **heavily inspired by**, or **wraps** an upstre
  */
 ```
 
-The full repo-wide attribution index — every Composer package, npm dependency, vendored asset, bundled skill, font, and methodology — lives in [`CREDITS.md`](CREDITS.md) at the repo root. When you add or update a dependency, also update `CREDITS.md`, `docs/project/THIRD_PARTY_ASSETS.md` (for JS), and the relevant per-addon `README.md` Credits section. For Pro npm packages, the `get_package_definitions()` array in `addons/pro/includes/admin/class-wp-mcp-ai-pro-packages-settings-page.php` powers the in-product Credits surface — keep its `homepage` / `license` / `copyright` fields in sync.
+The full repo-wide attribution index — every Composer package, npm dependency, Python requirement, vendored asset, bundled skill, font, model weight, and methodology — lives in [`CREDITS.md`](CREDITS.md) at the repo root. The shipped surfaces it covers are declared in [`credits.scope.json`](credits.scope.json); development-only and generated manifests are listed under `exclude` with a reason. When you add or update a dependency, update `CREDITS.md` (or run `npm run credits:draft` and merge the row), `docs/project/THIRD_PARTY_ASSETS.md` (for the JS update procedure), and the relevant per-addon `README.md` Credits section. Verify with `npm run credits:check:versions`. For Pro npm packages, the `get_package_definitions()` array in `addons/pro/includes/admin/class-wp-mcp-ai-pro-packages-settings-page.php` powers the in-product Credits surface — keep its `homepage` / `license` / `copyright` fields in sync.
 
 ## Tool Implementation Pattern
 

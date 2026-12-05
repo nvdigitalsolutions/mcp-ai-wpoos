@@ -44,6 +44,12 @@ npm test           # vitest
 | `PLATFORM_ORIGIN` | WordPress platform origin for KV fallback |
 | `SAAS_API_KEY` | Internal API key for platform REST calls |
 
+## Credits
+
+The tenant router bundles `hono` (MIT). See
+[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for the license text and
+[`CREDITS.md`](../../CREDITS.md) for the repo-wide index.
+
 ## License
 
 Proprietary — © 2026 NV Digital Solutions, all rights reserved.

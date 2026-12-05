@@ -319,6 +319,49 @@ first poll must allow several minutes.
 
 ---
 
+## Credits and Attribution Tooling
+
+### `verify-credits.mjs` / `verify-credits.sh`
+
+Walks every shipped manifest declared in [`credits.scope.json`](../credits.scope.json)
+and checks that each package (and, with `--versions`, each locked/declared
+version) appears in [`CREDITS.md`](../CREDITS.md).
+
+```bash
+node bin/verify-credits.mjs                 # strict
+node bin/verify-credits.mjs --versions      # also check versions
+node bin/verify-credits.mjs --verbose       # per-section inventory
+node bin/verify-credits.mjs --json          # machine-readable report
+```
+
+`bin/verify-credits.sh` is a compatibility wrapper around the Node script.
+
+### `generate-credits.mjs`
+
+Emits a merge-ready Markdown table per scope section. The output is a starting
+point; `CREDITS.md` keeps the curated prose and license boundaries.
+
+```bash
+node bin/generate-credits.mjs            # writes CREDITS.draft.md (gitignored)
+node bin/generate-credits.mjs --stdout   # print instead
+node bin/generate-credits.mjs --json     # raw inventory
+```
+
+### `check-credits-licenses.mjs`
+
+Fails when a strong-copyleft (GPL/AGPL) package appears in a proprietary
+bundle without an explicit entry in the “Attribution Exceptions & License
+Constraints” section of `CREDITS.md`. LGPL is allowed; AGPL inside the
+AGPL-licensed algorave addon is allowed.
+
+### `generate-vendor-manifest.mjs`
+
+Regenerates `addons/pro/assets/vendor/manifest.json` (the resolved Pro vendor
+tree) and verifies it with `--check`. `check-vendor-integrity.mjs` consumes
+the same manifest to catch truncated copies.
+
+---
+
 ## Other Utility Scripts
 
 For information about screenshot capture tools, see [README-SCREENSHOT-TOOLS.md](README-SCREENSHOT-TOOLS.md).

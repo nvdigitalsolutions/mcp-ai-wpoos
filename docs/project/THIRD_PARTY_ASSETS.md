@@ -1,6 +1,6 @@
 # Third-Party Asset Management
 
-This document describes how third-party JavaScript libraries are managed in the Open Operator System plugin, including how to keep them updated.
+This document describes how third-party JavaScript libraries are managed in the Open Operator System plugin, including how to keep them updated. The canonical, repo-wide attribution index is [`CREDITS.md`](../../CREDITS.md); this page covers the update procedures and the vendored-asset expectations.
 
 ## Overview
 
@@ -45,7 +45,7 @@ ls -lh assets/js/vendor/chart.min.js
 
 ### DOMPurify (XSS Protection)
 
-**Version:** 3.3.0  
+**Version:** 3.4.17  
 **Location:** Bundled via esbuild  
 **Source:** https://github.com/cure53/DOMPurify  
 **License:** MPL-2.0 OR Apache-2.0  
@@ -79,7 +79,7 @@ npm run build
 
 **Version:** 0.0.5  
 **Location:** `assets/js/vendor/neplex-vectorizer/`  
-**Source:** https://github.com/neplex/vectorizer  
+**Source:** https://github.com/neplextech/vectorizer  
 **License:** MIT  
 **Used By:** SVG image processing
 
@@ -108,6 +108,23 @@ npm update @neplex/vectorizer
 curl -L "https://unpkg.com/konva@<NEW_VERSION>/konva.min.js" \
   -o assets/js/vendor/konva/konva-<NEW_VERSION>.min.js
 # Update the constant referencing the file (e.g. WP_MCP_AI_KONVA_VERSION) and remove the old version.
+```
+
+---
+
+### jQuery UI Sortable (Admin Post-Screen Compatibility)
+
+- **Version:** 1.14.2
+- **Location:** `assets/js/vendor/jquery-ui-sortable.min.js`
+- **Source:** https://github.com/jquery/jquery-ui (derived from WordPress core `wp-includes/js/jquery/ui/`)
+- **License:** MIT
+- **Used By:** Admin post-screen compatibility shim.
+
+**Update Process:**
+
+```bash
+# Re-copy the WordPress core bundles, then concatenate them in this order:
+# core, mouse, sortable. Preserve the OpenJS Foundation header.
 ```
 
 ---
@@ -189,7 +206,7 @@ The SaaS Controller addon ships a single compiled JS/CSS bundle, produced by
 |---------|---------|----------|---------|--------|
 | @tanstack/react-query | ^5.62.0 | embedded in `assets/build/index.js` | MIT | https://tanstack.com/query |
 | zod | ^3.24.1 | embedded in `assets/build/index.js` | MIT | https://zod.dev/ |
-| diff (jsdiff) | ^7.0.0 | embedded in `assets/build/index.js` | BSD-3-Clause | https://github.com/kpdecker/jsdiff |
+| diff (jsdiff) | ^9.0.0 | embedded in `assets/build/index.js` | BSD-3-Clause | https://github.com/kpdecker/jsdiff |
 | date-fns | ^4.1.0 | embedded in `assets/build/index.js` | MIT | https://date-fns.org/ |
 | clsx | ^2.1.1 | embedded in `assets/build/index.js` | MIT | https://github.com/lukeed/clsx |
 
@@ -233,7 +250,7 @@ npm update exceljs
 
 ### Sharp (Pro addon)
 
-**Version:** 0.33.5
+**Version:** 0.35.5
 **Location:** `addons/pro/assets/vendor/sharp/` (with platform-specific binaries under `node_modules/@img/sharp-*`)
 **Source:** https://github.com/lovell/sharp
 **License:** Apache-2.0 (© Lovell Fuller and contributors)
@@ -257,7 +274,7 @@ npm install sharp@<NEW_VERSION> --legacy-peer-deps
 declared in `addons/pro/package.json`. Each subdirectory carries its own
 `LICENSE` (or `package.json` with a `license` field). The complete index —
 upstream URL, version, copyright holder — is maintained in the project-wide
-[`CREDITS.md`](../CREDITS.md) at the repository root.
+[`CREDITS.md`](../../CREDITS.md) at the repository root.
 
 When adding or updating any Pro vendor library:
 
@@ -318,10 +335,11 @@ Before adding a new external library:
    - For PHP: Composer autoload handles this
 
 4. **Document:**
-   - Add entry to this file
-   - Update README.md
-   - Add to docs/EXTERNAL_SERVICES.md if it makes network requests
-   - Update LICENSE file if needed
+   - Add the manifest to [`credits.scope.json`](../../credits.scope.json) if it is a new shipped surface
+   - Add the entry to [`CREDITS.md`](../../CREDITS.md) (or run `npm run credits:draft` and merge the row)
+   - Update the addon `README.md`
+   - Add to `docs/reference/EXTERNAL_SERVICES.md` if it makes network requests
+   - Update LICENSE files if needed
 
 5. **Exclude from SVN:**
    - Add to `.distignore` if it's dev-only
@@ -375,8 +393,16 @@ All bundled libraries must be:
 - Properly attributed in LICENSE file
 - Source code available
 
-**Current Licenses:**
+The complete, current list — including versions, upstream URLs, and license
+constraints — lives in [`CREDITS.md`](../../CREDITS.md). Verify it with:
+
+```bash
+npm run credits:check:versions
+```
+
+Selected base-plugin licenses:
 - Chart.js: MIT ✅
+- jQuery UI Sortable: MIT ✅
 - DOMPurify: MPL-2.0 OR Apache-2.0 ✅
 - @microsoft/fetch-event-source: MIT ✅
 - @neplex/vectorizer: MIT ✅
@@ -387,7 +413,7 @@ All bundled libraries must be:
 - ExcelJS (Pro addon): MIT ✅
 - Sharp (Pro addon): Apache-2.0 ✅
 
-For the canonical, repo-wide cross-reference of every third-party resource (PHP, JS, fonts, bundled skills, methodology), see [`CREDITS.md`](../CREDITS.md) at the repository root.
+For the canonical, repo-wide cross-reference of every third-party resource (PHP, JS, fonts, bundled skills, methodology), see [`CREDITS.md`](../../CREDITS.md) at the repository root.
 
 ---
 
@@ -445,7 +471,7 @@ npm cache clean --force
 rm package-lock.json
 npm install
 
-# Check Node version (requires 14+):
+# Check Node version (requires 20.19+):
 node --version
 ```
 
@@ -473,6 +499,7 @@ npm dedupe
 
 ## Changelog
 
+- **2026-12**: Pointed the canonical inventory at `CREDITS.md` and `credits.scope.json`; refreshed DOMPurify (3.4.17), Sharp (0.35.5), and SaaS Controller `diff` (^9.0.0); added the jQuery UI Sortable bundle; fixed the `@neplex/vectorizer` source URL and the `docs/reference/EXTERNAL_SERVICES.md` path; raised the Node floor to 20.19+.
 - **2026-05**: Expanded coverage to include Konva, @strudel/web (algorave), Cytoscape stack (graphify), Cornerstone3D (cornerstone3d), ExcelJS, Sharp; added pointer to root-level `CREDITS.md` as the canonical cross-reference for **all** third-party resources (PHP + JS + fonts + bundled skills).
 - **2026-01**: Migrated Chart.js from CDN to local bundle
 - **2026-01**: Added automated Dependabot monitoring
