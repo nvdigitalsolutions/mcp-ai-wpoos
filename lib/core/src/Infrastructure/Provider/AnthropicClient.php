@@ -194,8 +194,11 @@ class AnthropicClient extends AbstractProviderClient
             }
 
             // Parse Anthropic SSE stream.
-            $assembled = '';
-            $toolUse   = array();
+            $assembled  = '';
+            $toolBlocks = array();
+            $stopReason = 'end_turn';
+            $usage      = array();
+            $messageId  = '';
 
             foreach (( \preg_split("/\r?\n/", $respBody) ?: array() ) as $line) {
                 $line = \trim($line);
@@ -210,6 +213,27 @@ class AnthropicClient extends AbstractProviderClient
 
                 $type = $chunk['type'] ?? '';
 
+                if ('message_start' === $type) {
+                    $messageId = (string) ( $chunk['message']['id'] ?? '' );
+                    if (isset($chunk['message']['usage']['input_tokens'])) {
+                        $usage['input_tokens'] = (int) $chunk['message']['usage']['input_tokens'];
+                    }
+                    continue;
+                }
+
+                if ('content_block_start' === $type) {
+                    $block = $chunk['content_block'] ?? array();
+                    if ('tool_use' === ( $block['type'] ?? '' )) {
+                        $idx                = (int) ( $chunk['index'] ?? 0 );
+                        $toolBlocks[ $idx ] = array(
+                            'id'   => (string) ( $block['id'] ?? '' ),
+                            'name' => (string) ( $block['name'] ?? '' ),
+                            'json' => '',
+                        );
+                    }
+                    continue;
+                }
+
                 if ('content_block_delta' === $type) {
                     $delta = $chunk['delta'] ?? array();
                     if ('text_delta' === ( $delta['type'] ?? '' )) {
@@ -220,24 +244,54 @@ class AnthropicClient extends AbstractProviderClient
                         }
                     } elseif ('input_json_delta' === ( $delta['type'] ?? '' )) {
                         $idx = (int) ( $chunk['index'] ?? 0 );
-                        if (! isset($toolUse[ $idx ])) {
-                            $toolUse[ $idx ] = '';
+                        if (! isset($toolBlocks[ $idx ])) {
+                            $toolBlocks[ $idx ] = array(
+                                'id'   => '',
+                                'name' => '',
+                                'json' => '',
+                            );
                         }
-                        $toolUse[ $idx ] .= $delta['partial_json'] ?? '';
+                        $toolBlocks[ $idx ]['json'] .= (string) ( $delta['partial_json'] ?? '' );
+                    }
+                    continue;
+                }
+
+                if ('message_delta' === $type) {
+                    $stopReason = (string) ( $chunk['delta']['stop_reason'] ?? $stopReason );
+                    if (isset($chunk['usage']['output_tokens'])) {
+                        $usage['output_tokens'] = (int) $chunk['usage']['output_tokens'];
                     }
                 }
             }
 
+            $content = array();
+
+            if ('' !== $assembled) {
+                $content[] = array(
+                    'type' => 'text',
+                    'text' => $assembled,
+                );
+            }
+
+            \ksort($toolBlocks);
+
+            foreach ($toolBlocks as $block) {
+                $input = '' !== $block['json'] ? \json_decode($block['json'], true) : array();
+
+                $content[] = array(
+                    'type'  => 'tool_use',
+                    'id'    => $block['id'],
+                    'name'  => $block['name'],
+                    'input' => \is_array($input) ? $input : array(),
+                );
+            }
+
             return $this->normalizeResponse(
                 array(
-                    'id'      => '',
-                    'content' => array(
-                        array(
-                            'type' => 'text',
-                            'text' => $assembled,
-                        ),
-                    ),
-                    'stop_reason' => 'end_turn',
+                    'id'          => $messageId,
+                    'content'     => $content,
+                    'stop_reason' => $stopReason,
+                    'usage'       => $usage,
                 ),
                 $model,
             );
