@@ -18,6 +18,7 @@ use Nvoos\Core\Application\OpenAi\OpenAiChatRequest;
 use Nvoos\Core\Application\OpenAi\OpenAiEmbeddingDispatcher;
 use Nvoos\Core\Domain\Contract\AssistantDirectoryInterface;
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
+use Nvoos\Core\Domain\Contract\RateLimiterInterface;
 use Nvoos\Core\Domain\Contract\SettingsStoreInterface;
 use Nvoos\Core\Domain\Entity\HttpResponse;
 
@@ -442,22 +443,92 @@ class Test_REST_OpenAI_Facade extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A denied rate limit is a 429 with Retry-After, before any provider call.
+	 */
+	public function test_chat_is_rate_limited() {
+		$this->register_facade( $this->response_fixture(), null, null, $this->denying_rate_limiter() );
+
+		$body           = $this->request_fixture();
+		$body['stream'] = false;
+		unset( $body['stream_options'] );
+
+		$response = rest_do_request( $this->json_request( '/mcp-ai/v1/openai/v1/chat/completions', $body ) );
+
+		$this->assertSame( 429, $response->get_status() );
+		$this->assertSame( 'rate_limited', $response->get_data()['error']['code'] );
+		$this->assertSame( 'rate_limit_error', $response->get_data()['error']['type'] );
+
+		$headers = $response->get_headers();
+		$this->assertSame( '60', $headers['Retry-After'] );
+
+		// The provider router never runs when the limit refuses the request.
+		$this->assertCount( 0, $this->recorder );
+	}
+
+	/**
+	 * Each dispatched request emits one audit row with no content.
+	 */
+	public function test_chat_emits_an_audit_row() {
+		$this->register_facade( $this->response_fixture() );
+
+		$rows     = array();
+		$listener = static function ( $row ) use ( &$rows ) {
+			$rows[] = $row;
+		};
+
+		add_action( 'wp_mcp_ai_openai_audit', $listener );
+
+		$body           = $this->request_fixture();
+		$body['stream'] = false;
+		unset( $body['stream_options'] );
+
+		rest_do_request( $this->json_request( '/mcp-ai/v1/openai/v1/chat/completions', $body ) );
+
+		remove_action( 'wp_mcp_ai_openai_audit', $listener );
+
+		$this->assertCount( 1, $rows );
+		$this->assertSame( 'raw', $rows[0]['mode'] );
+		$this->assertSame( 'nvoos/openai/gpt-4.1', $rows[0]['model'] );
+		$this->assertSame( 'ok', $rows[0]['status'] );
+		$this->assertArrayHasKey( 'request_id', $rows[0] );
+
+		$serialized = wp_json_encode( $rows[0] );
+		$this->assertIsString( $serialized );
+		$this->assertStringNotContainsString( 'Weather in Kingston', $serialized );
+		$this->assertArrayNotHasKey( 'messages', $rows[0] );
+	}
+
+	/**
 	 * Register the controller with a fake router, orchestrator and directory.
 	 *
 	 * @param array<string, mixed>           $response     Provider response the router returns.
 	 * @param ChatOrchestrator|null          $orchestrator Optional orchestrator double.
 	 * @param OpenAiEmbeddingDispatcher|null $embeddings   Optional embedding dispatcher double.
+	 * @param RateLimiterInterface|null      $rate_limiter Optional rate limiter double.
 	 */
-	private function register_facade( $response, $orchestrator = null, $embeddings = null ) {
+	private function register_facade( $response, $orchestrator = null, $embeddings = null, $rate_limiter = null ) {
 		$controller = new WP_MCP_AI_REST_OpenAI_Controller(
 			null,
 			null,
 			$this->fake_router( $response ),
 			$orchestrator,
 			$this->fake_directory(),
-			$embeddings
+			$embeddings,
+			$rate_limiter
 		);
 		$controller->register_routes();
+	}
+
+	/**
+	 * A rate limiter that always refuses.
+	 *
+	 * @return RateLimiterInterface
+	 */
+	private function denying_rate_limiter() {
+		$limiter = $this->createMock( RateLimiterInterface::class );
+		$limiter->method( 'isAllowed' )->willReturn( false );
+
+		return $limiter;
 	}
 
 	/**

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ActivityRecorder;
 use App\Support\Budgets\BudgetExceededException;
 use App\Support\Budgets\BudgetGuard;
 use App\Support\Budgets\BudgetUnverifiableException;
+use App\Support\Streaming\SseConnectionRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Nvoos\Core\Application\Chat\ChatOrchestrator;
@@ -76,7 +78,11 @@ class OpenAiChatCompletionsController
         }
 
         if (OpenAiChatRequest::MODE_ASSISTANT === $parsed->mode) {
-            return $this->assistantCompletions($request, $parsed, $this->boundAssistantId($request));
+            return $this->assistantCompletions(
+                $parsed,
+                $this->boundAssistantId($request),
+                (int) ($request->user()?->id ?? 0)
+            );
         }
 
         $dispatcher = new OpenAiRawDispatcher($this->router, $this->errors, $this->catalogue);
@@ -86,24 +92,42 @@ class OpenAiChatCompletionsController
             return $this->errorResponse($invalid);
         }
 
+        $userId = (int) ($request->user()?->id ?? 0);
+
         if ($parsed->stream) {
+            $connections = app(SseConnectionRegistry::class);
+
+            if (! $connections->acquire($userId)) {
+                return $this->connectionLimitResponse($connections);
+            }
+
             $streamer = new OpenAiLiveStreamer($this->router, $this->errors);
 
-            return response()->stream(static function () use ($streamer, $parsed): void {
-                $streamer->stream($parsed, static function (string $frame): void {
-                    echo $frame;
-                    flush();
-                });
+            $this->audit('raw', $parsed->model, 'stream_opened');
+
+            return response()->stream(function () use ($streamer, $parsed, $connections, $userId): void {
+                try {
+                    $streamer->stream($parsed, static function (string $frame): void {
+                        echo $frame;
+                        flush();
+                    });
+                } finally {
+                    $connections->release($userId);
+                }
             }, 200, $this->streamHeaders());
         }
 
         $result = $dispatcher->dispatch($parsed);
 
         if ($this->errors->isError($result)) {
+            $this->audit('raw', $parsed->model, 'error:'.$this->errorCode($result));
+
             return $this->errorResponse($result);
         }
 
         if (! is_array($result)) {
+            $this->audit('raw', $parsed->model, 'error:provider_bad_response');
+
             return $this->errorResponse(
                 $this->errors->create(
                     'provider_bad_response',
@@ -113,16 +137,20 @@ class OpenAiChatCompletionsController
             );
         }
 
-        return response()->json(OpenAiChatResponse::fromProviderResponse($result, $parsed));
+        $body = OpenAiChatResponse::fromProviderResponse($result, $parsed);
+
+        $this->audit('raw', $parsed->model, 'ok', 0, $this->usageFrom($body));
+
+        return response()->json($body);
     }
 
     /**
      * Assistant mode: the assistant owns the tool loop.
      */
     private function assistantCompletions(
-        Request $request,
         OpenAiChatRequest $parsed,
         int $boundAssistantId,
+        int $userId,
     ): JsonResponse|StreamedResponse {
         $dispatcher = new OpenAiAssistantDispatcher(
             app(ChatOrchestrator::class),
@@ -130,9 +158,12 @@ class OpenAiChatCompletionsController
             $this->errors,
         );
 
+        $assistantId = (int) $parsed->assistantId;
         $invalid = $dispatcher->validate($parsed, $boundAssistantId);
 
         if ($this->errors->isError($invalid)) {
+            $this->audit('assistant', $parsed->model, 'refused:'.$this->errorCode($invalid), $assistantId);
+
             return $this->errorResponse($invalid);
         }
 
@@ -140,15 +171,25 @@ class OpenAiChatCompletionsController
             ? array('X-NV-oOS-Tools-Ignored' => 'true')
             : array();
 
-        $userId = (int) ($request->user()?->id ?? 0);
-
         if ($parsed->stream) {
+            $connections = app(SseConnectionRegistry::class);
+
+            if (! $connections->acquire($userId)) {
+                return $this->connectionLimitResponse($connections);
+            }
+
+            $this->audit('assistant', $parsed->model, 'stream_opened', $assistantId);
+
             return response()->stream(
-                static function () use ($dispatcher, $parsed, $userId, $boundAssistantId): void {
-                    $dispatcher->stream($parsed, static function (string $frame): void {
-                        echo $frame;
-                        flush();
-                    }, $userId, $boundAssistantId);
+                static function () use ($dispatcher, $parsed, $userId, $boundAssistantId, $connections): void {
+                    try {
+                        $dispatcher->stream($parsed, static function (string $frame): void {
+                            echo $frame;
+                            flush();
+                        }, $userId, $boundAssistantId);
+                    } finally {
+                        $connections->release($userId);
+                    }
                 },
                 200,
                 array_merge($this->streamHeaders(), $headers)
@@ -158,8 +199,12 @@ class OpenAiChatCompletionsController
         $result = $dispatcher->dispatch($parsed, $userId, $boundAssistantId);
 
         if ($this->errors->isError($result)) {
+            $this->audit('assistant', $parsed->model, 'error:'.$this->errorCode($result), $assistantId);
+
             return $this->errorResponse($result);
         }
+
+        $this->audit('assistant', $parsed->model, 'ok', $assistantId, $this->usageFrom($result));
 
         return response()->json($result, 200, $headers);
     }
@@ -197,6 +242,81 @@ class OpenAiChatCompletionsController
             'Pragma' => 'no-cache',
             'X-Accel-Buffering' => 'no',
         );
+    }
+
+    /**
+     * The per-user simultaneous-stream cap was reached.
+     */
+    private function connectionLimitResponse(SseConnectionRegistry $connections): JsonResponse
+    {
+        return response()->json(array(
+            'code' => 'sse_connection_limit',
+            'message' => 'Too many simultaneous OpenAI streams for this user.',
+            'limit' => $connections->limit(),
+        ), 429)->header('Retry-After', '30');
+    }
+
+    /**
+     * Record one audit row for a dispatched facade request.
+     *
+     * Identifiers and counts only: never message content, never a credential.
+     * The estate's activity feed can answer "who called what, and did it
+     * succeed" without becoming a second transcript store.
+     *
+     * @param array<string, int> $usage Token counts, when known.
+     */
+    private function audit(string $mode, string $model, string $status, int $assistantId = 0, array $usage = array()): void
+    {
+        $context = array(
+            'request_id' => 'oai_'.bin2hex(random_bytes(8)),
+            'mode' => $mode,
+            'model' => $model,
+            'status' => $status,
+        );
+
+        if (array() !== $usage) {
+            $context = array_merge($context, $usage);
+        }
+
+        app(ActivityRecorder::class)->record(
+            'openai.request',
+            '',
+            0 === $assistantId ? null : $assistantId,
+            $context
+        );
+    }
+
+    /**
+     * Token counts from a normalised completion body.
+     *
+     * @param array<string, mixed> $body Completion body.
+     *
+     * @return array<string, int>
+     */
+    private function usageFrom(array $body): array
+    {
+        $usage = isset($body['usage']) && is_array($body['usage']) ? $body['usage'] : array();
+
+        return array(
+            'prompt_tokens' => isset($usage['prompt_tokens']) && is_numeric($usage['prompt_tokens'])
+                ? (int) $usage['prompt_tokens']
+                : 0,
+            'completion_tokens' => isset($usage['completion_tokens']) && is_numeric($usage['completion_tokens'])
+                ? (int) $usage['completion_tokens']
+                : 0,
+        );
+    }
+
+    /**
+     * The error code of a host error.
+     */
+    private function errorCode(mixed $error): string
+    {
+        $normalized = $this->errors->normalize($error);
+
+        return isset($normalized['code']) && is_string($normalized['code']) && '' !== $normalized['code']
+            ? $normalized['code']
+            : 'server_error';
     }
 
     /**

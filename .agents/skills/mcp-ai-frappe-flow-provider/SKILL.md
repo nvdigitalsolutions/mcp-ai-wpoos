@@ -210,6 +210,15 @@ must match modulo sampling.
   only behind an explicit dev flag.
 - **Flow's tools are the point of raw mode.** If a change makes the facade
   ignore `tools`, Flow's agent silently loses its capabilities.
+- **The facade rate-limits per caller.** WordPress defaults to 60 requests /
+  60 s (`wp_mcp_ai_openai_rate_limit`); Laravel uses `throttle:openai`. A 429
+  under a Flow retry storm is the limiter doing its job, not a provider outage.
+- **Assistant streams hold a connection slot.** Laravel applies the same
+  `SseConnectionRegistry` cap as `/chat/stream`; a 429 `sse_connection_limit`
+  means close an existing stream, not reconnect harder.
+- **Audit rows carry no content.** One row per dispatched request records ids,
+  mode, model, status and token counts only — never the conversation and never
+  the credential.
 
 ## 7. References
 

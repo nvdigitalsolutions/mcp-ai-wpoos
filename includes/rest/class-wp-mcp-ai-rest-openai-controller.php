@@ -111,6 +111,13 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	protected $embeddings;
 
 	/**
+	 * Rate limiter (lazily built from the WordPress adapter).
+	 *
+	 * @var Nvoos\Core\Domain\Contract\RateLimiterInterface|null
+	 */
+	protected $rate_limiter;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param WP_MCP_AI_REST_Authenticator|null                            $authenticator Optional authenticator.
@@ -119,8 +126,9 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	 * @param Nvoos\Core\Application\Chat\ChatOrchestrator|null            $orchestrator  Optional chat orchestrator (tests).
 	 * @param Nvoos\Core\Domain\Contract\AssistantDirectoryInterface|null  $assistants Optional assistant directory (tests).
 	 * @param Nvoos\Core\Application\OpenAi\OpenAiEmbeddingDispatcher|null $embeddings Optional embedding dispatcher (tests).
+	 * @param Nvoos\Core\Domain\Contract\RateLimiterInterface|null         $rate_limiter Optional rate limiter (tests).
 	 */
-	public function __construct( $authenticator = null, $errors = null, $router = null, $orchestrator = null, $assistants = null, $embeddings = null ) {
+	public function __construct( $authenticator = null, $errors = null, $router = null, $orchestrator = null, $assistants = null, $embeddings = null, $rate_limiter = null ) {
 		$this->authenticator = $authenticator instanceof WP_MCP_AI_REST_Authenticator
 			? $authenticator
 			: new WP_MCP_AI_REST_Authenticator();
@@ -129,6 +137,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		$this->orchestrator  = $orchestrator;
 		$this->assistants    = $assistants;
 		$this->embeddings    = $embeddings;
+		$this->rate_limiter  = $rate_limiter;
 	}
 
 	/**
@@ -314,6 +323,12 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function chat_completions( $request ) {
+		$limited = $this->enforce_rate_limit();
+
+		if ( is_wp_error( $limited ) ) {
+			return $this->error_response( $limited );
+		}
+
 		$errors = $this->errors();
 		$parsed = Nvoos\Core\Application\OpenAi\OpenAiChatRequest::fromArray( $request->get_json_params(), $errors );
 
@@ -339,16 +354,22 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		}
 
 		if ( $parsed->stream ) {
+			$this->audit( $parsed, 'stream_opened' );
+
 			return $this->stream_descriptor( $parsed );
 		}
 
 		$result = $dispatcher->dispatch( $parsed );
 
 		if ( is_wp_error( $result ) ) {
+			$this->audit( $parsed, 'error:' . $result->get_error_code() );
+
 			return $this->error_response( $result );
 		}
 
 		if ( ! is_array( $result ) ) {
+			$this->audit( $parsed, 'error:provider_bad_response' );
+
 			return $this->error_response(
 				$errors->create(
 					'provider_bad_response',
@@ -358,7 +379,11 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 			);
 		}
 
-		return rest_ensure_response( Nvoos\Core\Application\OpenAi\OpenAiChatResponse::fromProviderResponse( $result, $parsed ) );
+		$body = Nvoos\Core\Application\OpenAi\OpenAiChatResponse::fromProviderResponse( $result, $parsed );
+
+		$this->audit( $parsed, 'ok', $this->usage_fields( $body['usage'] ?? array() ) );
+
+		return rest_ensure_response( $body );
 	}
 
 	/**
@@ -386,18 +411,26 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		$invalid = $dispatcher->validate( $parsed, $bound_assistant_id );
 
 		if ( is_wp_error( $invalid ) ) {
+			$this->audit( $parsed, 'refused:' . $invalid->get_error_code() );
+
 			return $this->error_response( $invalid );
 		}
 
 		if ( $parsed->stream ) {
+			$this->audit( $parsed, 'stream_opened' );
+
 			return $this->tools_ignored( $this->stream_descriptor( $parsed ), $parsed );
 		}
 
 		$result = $dispatcher->dispatch( $parsed, get_current_user_id(), $bound_assistant_id );
 
 		if ( is_wp_error( $result ) ) {
+			$this->audit( $parsed, 'error:' . $result->get_error_code() );
+
 			return $this->error_response( $result );
 		}
+
+		$this->audit( $parsed, 'ok', $this->usage_fields( $result['usage'] ?? array() ) );
 
 		return $this->tools_ignored( rest_ensure_response( $result ), $parsed );
 	}
@@ -428,6 +461,12 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function embeddings( $request ) {
+		$limited = $this->enforce_rate_limit();
+
+		if ( is_wp_error( $limited ) ) {
+			return $this->error_response( $limited );
+		}
+
 		$errors = $this->errors();
 		$parsed = Nvoos\Core\Application\OpenAi\OpenAiEmbeddingRequest::fromArray( $request->get_json_params(), $errors );
 
@@ -438,8 +477,12 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		$result = $this->embedding_dispatcher()->dispatch( $parsed );
 
 		if ( is_wp_error( $result ) ) {
+			$this->audit( $parsed, 'error:' . $result->get_error_code() );
+
 			return $this->error_response( $result );
 		}
+
+		$this->audit( $parsed, 'ok', $this->usage_fields( $result['usage'] ?? array() ) );
 
 		return rest_ensure_response( $result );
 	}
@@ -772,6 +815,143 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		);
 
 		return $this->embeddings;
+	}
+
+	/**
+	 * Resolve the rate limiter.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @return Nvoos\Core\Domain\Contract\RateLimiterInterface
+	 */
+	protected function rate_limiter() {
+		if ( $this->rate_limiter instanceof Nvoos\Core\Domain\Contract\RateLimiterInterface ) {
+			return $this->rate_limiter;
+		}
+
+		$this->rate_limiter = new Nvoos\WordPress\Adapter\RateLimiter();
+
+		return $this->rate_limiter;
+	}
+
+	/**
+	 * Apply the facade's per-caller rate limit.
+	 *
+	 * The facade spends provider budget on every call, so the limit is per
+	 * authenticated user (an assistant credential resolves to its creator).
+	 * A filter may disable it with a zero maximum.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @return WP_Error|null
+	 */
+	protected function enforce_rate_limit() {
+		/**
+		 * Filter the facade's rate limit.
+		 *
+		 * @since 3.4.0
+		 *
+		 * @param array{max: int, window: int} $limits Requests per window, and window length in seconds.
+		 */
+		$limits = apply_filters(
+			'wp_mcp_ai_openai_rate_limit',
+			array(
+				'max'    => 60,
+				'window' => 60,
+			)
+		);
+
+		$max    = isset( $limits['max'] ) ? (int) $limits['max'] : 60;
+		$window = isset( $limits['window'] ) ? (int) $limits['window'] : 60;
+
+		if ( $max <= 0 || $window <= 0 ) {
+			return null;
+		}
+
+		$key     = 'openai:' . get_current_user_id();
+		$limiter = $this->rate_limiter();
+
+		if ( ! $limiter->isAllowed( $key, $max, $window ) ) {
+			return new WP_Error(
+				'rate_limited',
+				__( 'Too many OpenAI facade requests. Retry shortly.', 'mcp-ai-wpoos' ),
+				array(
+					'status'      => 429,
+					'retry_after' => $window,
+				)
+			);
+		}
+
+		$limiter->record( $key, $window );
+
+		return null;
+	}
+
+	/**
+	 * Record one audit row for a dispatched facade request.
+	 *
+	 * The row carries identifiers and counts only: never message content, never
+	 * the credential. A caller's conversation is not this estate's log material.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @param Nvoos\Core\Application\OpenAi\OpenAiChatRequest|Nvoos\Core\Application\OpenAi\OpenAiEmbeddingRequest $parsed Parsed request.
+	 * @param string                                                                                               $status Terminal status.
+	 * @param array<string, mixed>                                                                                 $extra  Optional usage fields.
+	 * @return void
+	 */
+	protected function audit( $parsed, $status, $extra = array() ) {
+		$mode = $parsed instanceof Nvoos\Core\Application\OpenAi\OpenAiChatRequest ? $parsed->mode : 'embeddings';
+
+		$row = array_merge(
+			array(
+				'request_id' => 'oai_' . bin2hex( random_bytes( 8 ) ),
+				'mode'       => $mode,
+				'model'      => $parsed->model,
+				'status'     => $status,
+			),
+			$extra
+		);
+
+		if ( $parsed instanceof Nvoos\Core\Application\OpenAi\OpenAiChatRequest && null !== $parsed->assistantId ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core value object uses camelCase.
+			$row['assistant_id'] = (int) $parsed->assistantId; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core value object uses camelCase.
+		}
+
+		/**
+		 * Fires once per dispatched OpenAI facade request.
+		 *
+		 * The payload is identifiers and counts only (request id, mode, model,
+		 * status, assistant id, token counts) — never content and never a
+		 * credential.
+		 *
+		 * @since 3.4.0
+		 *
+		 * @param array<string, mixed> $row Audit row.
+		 */
+		do_action( 'wp_mcp_ai_openai_audit', $row );
+
+		if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
+			WP_MCP_AI_Logger::log_event( 'openai_facade_request', 'OpenAI facade request', $row );
+		}
+	}
+
+	/**
+	 * Normalise a usage block to the audit fields.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @param mixed $usage Usage block.
+	 * @return array<string, int>
+	 */
+	protected function usage_fields( $usage ) {
+		if ( ! is_array( $usage ) ) {
+			return array();
+		}
+
+		return array(
+			'prompt_tokens'     => isset( $usage['prompt_tokens'] ) && is_numeric( $usage['prompt_tokens'] ) ? (int) $usage['prompt_tokens'] : 0,
+			'completion_tokens' => isset( $usage['completion_tokens'] ) && is_numeric( $usage['completion_tokens'] ) ? (int) $usage['completion_tokens'] : 0,
+		);
 	}
 
 	/**
