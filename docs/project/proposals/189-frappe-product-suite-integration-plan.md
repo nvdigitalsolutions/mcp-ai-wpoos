@@ -1,7 +1,7 @@
 # Proposal 189 — Frappe Integration Implementation Plan
 
 **Date:** 2026-12-05
-**Status:** 🚧 In implementation — P0 started.
+**Status:** 🚧 In implementation — P0 shipped in #8718 (2026-12-05); P1 next.
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -16,6 +16,10 @@ green CI run and a merge.
 
 **P0 goal:** an assistant can answer "what is in my Frappe estate?" for any installed
 app on **both host runtimes** — WordPress and Laravel — over one read-only integration.
+
+**P0 shipped (#8718):** the shared `lib/core` client (MCP + REST), five read-only tools,
+the WordPress shells and the Laravel binding. The operator runbook is
+[`docs/frappe-mcp-connect.md`](../../frappe-mcp-connect.md).
 
 **Non-goals in P0:**
 

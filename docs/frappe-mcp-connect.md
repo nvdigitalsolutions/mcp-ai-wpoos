@@ -1,0 +1,239 @@
+# Frappe / ERPNext MCP Connection
+
+Connect NV oOS assistants to a Frappe site with **one shared client** that
+speaks the built-in **MCP server** on Frappe Framework v16 and falls back to
+**Frappe REST** on v15 (or for users whose role cannot use MCP). The same five
+read-only tools are registered on the WordPress plugin and the Laravel runtime.
+
+| Tool | What it does |
+|---|---|
+| `frappe_search_doctypes` | Find DocType names, optionally by text query. The discovery entry point. |
+| `frappe_describe_doctype` | Read a DocType schema: fields, options, and the connected user's permission booleans. |
+| `frappe_list_documents` | `frappe.get_list` semantics: flat equality filters, field projection, ordering, paging. |
+| `frappe_get_document` | Read one document by DocType and name. |
+| `frappe_count_documents` | Count documents matching the same flat filters. |
+
+All five require the WordPress capability `manage_options` and are flagged
+`external-api`, `network-dependent`, `read-only`, `requires-credentials`.
+Nothing in this release writes to the Frappe site.
+
+---
+
+## 1. Which transport?
+
+| Frappe version | Transport | Why |
+|---|---|---|
+| **v16 and later** | `mcp` (default) | `POST /api/v2/mcp` exposes 13 document tools. The client uses the legacy `initialize` handshake (protocol `2025-11-25`) and falls back to `server/discover` when the site rejects it. |
+| **v15 and earlier** | `rest` | v15 has no `frappe/mcp`; the client uses `/api/resource/*` and `frappe.client.get_count` instead. |
+
+The client tries MCP first and surfaces `frappe_protocol` if the endpoint is
+missing — that is expected on v15. Set `frappe_transport` to `rest` there.
+
+## 2. Prepare the Frappe site
+
+1. **Use a dedicated user, not Administrator.** The tools can never see more
+   than that user's DocPerms, so a read-only role is the safest ceiling.
+2. **Grant MCP access on v16.** A `System User` can use the MCP endpoint. A
+   website user needs a role listed in **System Settings → additional_mcp_roles**.
+   The method tools (`search_methods`, `call_method`, and friends) are
+   `System User`-only; the document tools used here are not.
+3. **Generate API keys.** In the Desk, open the user and click **API Access →
+   Generate Keys**. From a bench:
+
+   ```bash
+   bench --site erp.example.com execute \
+     frappe.core.doctype.user.user.generate_keys \
+     --args '["assistant@example.com"]'
+   ```
+
+   Copy `api_key` and `api_secret`; the secret is shown once.
+4. **Verify reachability** from the machine that will make the calls:
+
+   ```bash
+   curl -s -H 'Authorization: token KEY:SECRET' \
+     https://erp.example.com/api/method/frappe.auth.get_logged_user
+   ```
+
+   A `{"message":"assistant@example.com"}` response means the credential and
+   DocPerms are live. A `403` means the user exists but lacks permission; a
+   `401` means the key format is wrong.
+
+## 3. Configuration keys
+
+The keys are identical on both hosts. Non-secret values are read from the
+host settings store; the credential is read through `getApiKey('frappe')`.
+
+| Key | Default | Notes |
+|---|---|---|
+| `frappe_enabled` | `false` | Master switch. Tools return `frappe_not_configured` while off. |
+| `frappe_base_url` | — | Absolute `http(s)` origin, optionally with a sub-path. No credentials, query, or fragment. |
+| `frappe_transport` | `mcp` | `mcp` or `rest`. |
+| `frappe_auth_mode` | `token` | `token`, `bearer`, `basic`, `header`, or `none`. |
+| `frappe_api_key` | — | The credential in the shape the auth mode expects (see below). |
+| `frappe_header_name` | `Authorization` | Header used by `header` auth. |
+| `frappe_timeout` | `20` | Seconds, clamped to 3–120. |
+| `frappe_max_rows` | `100` | Hard cap on list limits, clamped to 1–500. |
+| `frappe_max_response_bytes` | `1048576` | Response body cap, clamped to 64 KiB–8 MiB. |
+| `frappe_site_label` | — | Cosmetic site name echoed in tool output. |
+
+### Credential formats
+
+| `frappe_auth_mode` | Header sent | `frappe_api_key` value |
+|---|---|---|
+| `token` | `Authorization: token <value>` | `api_key:api_secret` from the Frappe user |
+| `bearer` | `Authorization: Bearer <value>` | A bearer token, e.g. an OAuth access token with the `mcp` scope |
+| `basic` | `Authorization: Basic base64(<value>)` | `user:password` |
+| `header` | `<frappe_header_name>: <value>` | The raw header value |
+| `none` | — | Empty; only for a local bench behind another gate |
+
+The credential is never echoed in tool output, error envelopes, or logs.
+
+## 4. WordPress
+
+The keys live in the `wp_mcp_ai_settings` option. There is **no admin screen
+for them yet** (a follow-up slice); configure them with WP-CLI. Unknown keys
+survive a settings-page save because the dashboard merges existing settings.
+
+```bash
+# Master switch and site.
+wp option patch insert wp_mcp_ai_settings frappe_enabled true
+wp option patch insert wp_mcp_ai_settings frappe_base_url https://erp.example.com
+wp option patch insert wp_mcp_ai_settings frappe_site_label "ERP"
+
+# Transport: mcp on v16+, rest on v15.
+wp option patch insert wp_mcp_ai_settings frappe_transport mcp
+
+# Credential: token mode wants api_key:api_secret.
+wp option patch insert wp_mcp_ai_settings frappe_api_key 'KEY:SECRET'
+
+# Optional bounds.
+wp option patch insert wp_mcp_ai_settings frappe_timeout 20
+wp option patch insert wp_mcp_ai_settings frappe_max_rows 100
+
+wp option get wp_mcp_ai_settings --format=json
+```
+
+Use `wp option patch update` instead of `insert` when the key already exists.
+The tools are registered in the full build only (the shared `lib/` tree must be
+present) and require `manage_options`.
+
+## 5. Laravel
+
+Resolution order for every key: `nvoos_settings` rows → `config/oos.php` →
+package defaults. The credential resolves through
+`services.frappe.key` → `oos.api_keys.frappe` → `nvoos_settings.frappe_api_key`.
+
+```dotenv
+FRAPPE_ENABLED=true
+FRAPPE_BASE_URL=https://erp.example.com
+FRAPPE_TRANSPORT=mcp
+FRAPPE_API_KEY=KEY:SECRET
+```
+
+```php
+// config/services.php — the preferred home for the secret.
+'frappe' => array(
+    'key' => env( 'FRAPPE_API_KEY' ),
+),
+```
+
+```php
+// config/oos.php — merged under the `oos` key by the package provider.
+'frappe_enabled'            => (bool) env( 'FRAPPE_ENABLED', false ),
+'frappe_base_url'           => env( 'FRAPPE_BASE_URL' ),
+'frappe_transport'          => env( 'FRAPPE_TRANSPORT', 'mcp' ),
+'frappe_auth_mode'          => env( 'FRAPPE_AUTH_MODE', 'token' ),
+'frappe_timeout'            => (int) env( 'FRAPPE_TIMEOUT', 20 ),
+'frappe_max_rows'           => (int) env( 'FRAPPE_MAX_ROWS', 100 ),
+'frappe_max_response_bytes' => (int) env( 'FRAPPE_MAX_RESPONSE_BYTES', 1048576 ),
+'frappe_site_label'         => env( 'FRAPPE_SITE_LABEL' ),
+```
+
+Rows written to `nvoos_settings` win over the config file, so an estate can
+override the deployment default without a redeploy.
+
+## 6. Verify the connection
+
+Ask an assistant, in order:
+
+1. *"Search Frappe DocTypes for Sales."* → `frappe_search_doctypes`
+2. *"Describe the Sales Invoice DocType."* → `frappe_describe_doctype`
+3. *"List five Sales Invoices with name and grand_total."* → `frappe_list_documents`
+4. *"How many Sales Invoices are there?"* → `frappe_count_documents`
+
+The REST path is the same check without an assistant:
+
+```bash
+# List endpoint the client uses on the rest transport.
+curl -s -G -H 'Authorization: token KEY:SECRET' \
+  --data-urlencode 'fields=["name","grand_total"]' \
+  --data-urlencode 'limit_page_length=5' \
+  https://erp.example.com/api/resource/Sales%20Invoice
+```
+
+The readiness manifest records all five tools as `ready` with
+`parity => 'port'`. `php bin/audit-tool-readiness.php` reports zero violations
+when the rows match the classes.
+
+## 7. What the tools call
+
+| Tool | MCP (v16) | REST fallback |
+|---|---|---|
+| `frappe_search_doctypes` | `search_doctypes` | `GET /api/resource/DocType` |
+| `frappe_describe_doctype` | `get_doctype_schema` | `GET /api/resource/DocType/{name}` |
+| `frappe_list_documents` | `list_documents` | `GET /api/resource/{doctype}` with `fields`, `filters`, `order_by`, `limit_start`, `limit_page_length` |
+| `frappe_get_document` | `get_document` | `GET /api/resource/{doctype}/{name}` |
+| `frappe_count_documents` | `count_documents` | `GET /api/method/frappe.client.get_count` |
+
+Arguments are validated before any request: DocType names match
+`^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, filters must be a
+flat equality map, and `order_by` is `field asc|desc`.
+
+## 8. Error codes
+
+| Code | Meaning | First thing to check |
+|---|---|---|
+| `frappe_not_configured` | Disabled, missing URL, or missing credential | `frappe_enabled`, `frappe_base_url`, `frappe_api_key` |
+| `frappe_auth_failed` | HTTP 401 | Token mode needs `api_key:api_secret`, not just the key |
+| `frappe_forbidden` | HTTP 403 or MCP permission denial | The user's DocPerms; on v16, MCP access (System User or `additional_mcp_roles`) |
+| `frappe_not_found` | HTTP 404 or unknown DocType/name | DocType spelling; on v15 a 404 on `/api/v2/mcp` means "set `rest`" |
+| `frappe_rate_limited` | HTTP 429 | Respect `retry_after`; lower `frappe_max_rows` or concurrency |
+| `frappe_validation` | HTTP 4xx other than the above, or a rejected argument | The argument shape; filters must be flat equality |
+| `frappe_protocol` | MCP JSON-RPC error | The MCP endpoint and handshake; v15 always reports this on `mcp` |
+| `frappe_tool_error` | MCP result with `isError: true` | The message in the tool result; usually a Frappe validation error |
+| `frappe_upstream_error` | HTTP 5xx | The Frappe site and its worker logs |
+| `frappe_bad_response` | Non-JSON body | A proxy or login page intercepting the request |
+| `frappe_unreachable` | Transport failure | DNS, TLS, firewall, or a timeout below the real latency |
+| `frappe_response_too_large` | Body exceeded `frappe_max_response_bytes` | Project fewer fields or raise the cap (max 8 MiB) |
+
+## 9. Bounds, redaction, and permissions
+
+- **Permissions are the ceiling.** The client calls Frappe as the configured
+  user; it cannot read a DocType that user cannot read. Do not use an
+  Administrator account to "make it work" — grant the specific DocPerms.
+- **Redaction.** Secret-like keys are removed recursively before the envelope:
+  `password`, `passwd`, `secret`, `token`, `api_key`, `api_secret`,
+  `access_token`, `refresh_token`, `private_key`, `client_secret`, and keys
+  ending in `_password`, `_secret`, `_token`, `_private_key`, `_api_key`.
+- **Output cap.** Every tool envelope is capped at 1 MiB after redaction.
+- **HTTPS.** The base URL validator accepts `http` and `https`; use `https` for
+  anything reachable over a network.
+
+## 10. Limitations
+
+- **v15 has no MCP.** Set `frappe_transport` to `rest`.
+- **`fields` is ignored on REST `get_document`.** Frappe's single-document
+  endpoint returns the whole document; use `frappe_list_documents` with
+  `fields` when you need a projection, or use MCP on v16.
+- **Read-only.** P0 ships no `create_document`, `update_document`, or
+  `call_method` tool. Write tools and an approval flow are P1.
+- **One site per install.** The configuration is a single site; multi-site
+  routing is not part of this release.
+- **No admin screen yet.** WordPress configuration is WP-CLI; Laravel is
+  `config/*` or `nvoos_settings`.
+
+## 11. Related
+
+- [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
+- [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)
+- [Remote Sites MCP connections](quickbooks-mcp-connect.md) — the MCP Apps path for per-assistant connections
