@@ -22,6 +22,7 @@ import {
 	bookingDeepLink,
 	buildPlaceFacets,
 	buildProviderLinks,
+	encodePlaceHours,
 	filterPlaces,
 	formatHoursLine,
 	googleMapsUrl,
@@ -32,8 +33,14 @@ import {
 	osmEmbedUrl,
 	parseBusinessHours,
 	parseClock,
+	placeItemListLd,
 	placeLandings,
+	placeMapView,
+	placeOpenState,
+	placeOpenSummary,
 	placePriceRange,
+	placeRatingLabel,
+	placeReviewBars,
 	placeSchemaType,
 	placesHtmlDecode,
 	placesPlainText,
@@ -494,6 +501,139 @@ describe( 'formatHoursLine', () => {
 	} );
 } );
 
+describe( 'placeOpenState', () => {
+	const week = parseBusinessHours( {
+		Monday: '09:00 - 22:00',
+		Tuesday: '20:00 - 02:00',
+		Wednesday: 'closed',
+		Thursday: '24 hours',
+		Friday: '09:00 - 17:00',
+	} );
+	const at = ( iso: string ) => new Date( iso );
+
+	it( 'refuses to guess without a time zone or hours', () => {
+		expect( placeOpenState( week, at( '2026-01-05T17:00:00Z' ) ) ).toEqual( {
+			state: 'unknown',
+			closesAt: null,
+			opensAt: null,
+			opensInDays: null,
+		} );
+		expect( placeOpenState( week, at( '2026-01-05T17:00:00Z' ), 'Not/AZone' ).state ).toBe( 'unknown' );
+		expect( placeOpenState( [], at( '2026-01-05T17:00:00Z' ), 'America/Jamaica' ).state ).toBe( 'unknown' );
+	} );
+
+	it( 'reads the wall clock in the listing time zone', () => {
+		// 17:00 UTC is 12:00 in Kingston (UTC-5, no DST).
+		expect( placeOpenState( week, at( '2026-01-05T17:00:00Z' ), 'America/Jamaica' ) ).toEqual( {
+			state: 'open',
+			closesAt: '22:00',
+			opensAt: null,
+			opensInDays: null,
+		} );
+	} );
+
+	it( 'says when a closed place opens next', () => {
+		const before = placeOpenState( week, at( '2026-01-05T12:00:00Z' ), 'America/Jamaica' );
+		expect( before ).toMatchObject( { state: 'closed', opensAt: '09:00', opensInDays: 0 } );
+		const after = placeOpenState( week, at( '2026-01-06T04:00:00Z' ), 'America/Jamaica' );
+		expect( after ).toMatchObject( { state: 'closed', opensAt: '20:00', opensInDays: 1 } );
+	} );
+
+	it( 'carries an overnight session into the next morning', () => {
+		const overnight = parseBusinessHours( { Monday: '20:00 - 02:00', Tuesday: '20:00 - 02:00' } );
+		// Tuesday 01:00 in Kingston is still Monday's 20:00–02:00 session.
+		expect( placeOpenState( overnight, at( '2026-01-06T06:00:00Z' ), 'America/Jamaica' ) ).toEqual( {
+			state: 'open',
+			closesAt: '02:00',
+			opensAt: null,
+			opensInDays: null,
+		} );
+	} );
+
+	it( 'lets a 24-hour day override an overnight spill', () => {
+		const overlapping = parseBusinessHours( {
+			Monday: '20:00 - 03:00',
+			Tuesday: '00:00 - 23:59',
+		} );
+		// Tuesday 01:00: Monday spills to 03:00, but Tuesday never closes.
+		expect( placeOpenState( overlapping, at( '2026-01-06T06:00:00Z' ), 'America/Jamaica' ) ).toEqual( {
+			state: 'open',
+			closesAt: null,
+			opensAt: null,
+			opensInDays: null,
+		} );
+	} );
+
+	it( 'treats a closed day and 24 hours as facts', () => {
+		const closed = placeOpenState( week, at( '2026-01-07T17:00:00Z' ), 'America/Jamaica' );
+		expect( closed.state ).toBe( 'closed' );
+		expect( placeOpenState( week, at( '2026-01-08T17:00:00Z' ), 'America/Jamaica' ) ).toEqual( {
+			state: 'open',
+			closesAt: null,
+			opensAt: null,
+			opensInDays: null,
+		} );
+	} );
+
+	it( 'is unknown, not closed, when the week has no entry for today', () => {
+		const mondayOnly = parseBusinessHours( { Monday: '09:00 - 17:00' } );
+		expect( placeOpenState( mondayOnly, at( '2026-01-06T17:00:00Z' ), 'America/Jamaica' ).state ).toBe( 'unknown' );
+	} );
+} );
+
+describe( 'placeOpenSummary', () => {
+	const week = parseBusinessHours( {
+		Monday: '09:00 - 22:00',
+		Tuesday: '20:00 - 02:00',
+		Wednesday: 'closed',
+		Thursday: '24 hours',
+		Friday: '09:00 - 17:00',
+	} );
+	const at = ( iso: string ) => new Date( iso );
+
+	it( 'renders the open and next-opening states', () => {
+		expect( placeOpenSummary( placeOpenState( week, at( '2026-01-05T17:00:00Z' ), 'America/Jamaica' ) ) ).toBe(
+			'Open now · Closes 22:00',
+		);
+		expect( placeOpenSummary( placeOpenState( week, at( '2026-01-08T17:00:00Z' ), 'America/Jamaica' ) ) ).toBe(
+			'Open now · Open 24 hours',
+		);
+		expect( placeOpenSummary( placeOpenState( week, at( '2026-01-05T12:00:00Z' ), 'America/Jamaica' ) ) ).toBe(
+			'Closed · Opens 09:00',
+		);
+		expect( placeOpenSummary( placeOpenState( week, at( '2026-01-06T04:00:00Z' ), 'America/Jamaica' ) ) ).toBe(
+			'Closed · Opens tomorrow 20:00',
+		);
+	} );
+
+	it( 'counts further openings in days', () => {
+		const gap = parseBusinessHours( {
+			Monday: 'closed',
+			Tuesday: 'closed',
+			Wednesday: '09:00 - 17:00',
+		} );
+		expect( placeOpenSummary( placeOpenState( gap, at( '2026-01-05T17:00:00Z' ), 'America/Jamaica' ) ) ).toBe(
+			'Closed · Opens in 2 days 09:00',
+		);
+	} );
+
+	it( 'says nothing without a trustworthy state', () => {
+		expect( placeOpenSummary( placeOpenState( week, at( '2026-01-05T17:00:00Z' ) ) ) ).toBe( '' );
+	} );
+} );
+
+describe( 'encodePlaceHours', () => {
+	it( 'serialises a fixed seven-day slot list for the client', () => {
+		const hours = parseBusinessHours( {
+			Monday: '09:00 - 22:00',
+			Wednesday: 'closed',
+			Thursday: '24 hours',
+		} );
+		expect( encodePlaceHours( hours ) ).toBe( '09:00-22:00,,closed,00:00-23:59,,,' );
+		expect( encodePlaceHours( [] ) ).toBe( ',,,,,,' );
+	} );
+} );
+
 describe( 'openingHoursSpecification', () => {
 	it( "groups a shared window and uses Google's closed-day form", () => {
 		const spec = openingHoursSpecification(
@@ -530,6 +670,84 @@ describe( 'openingHoursSpecification', () => {
 		expect(
 			openingHoursSpecification( [ { day: 'Friday', open: null, close: null, closed: false, raw: '' } ] ),
 		).toEqual( [] );
+	} );
+} );
+
+describe( 'review distribution', () => {
+	it( 'normalises per-star counts and rejects ambiguous arrays', () => {
+		const record = normalizePlace(
+			{
+				...PLACES_POST,
+				meta: {
+					...PLACES_POST.meta,
+					_place_review_distribution: { 5: 8, 4: 2, 3: 0, 2: 1, 1: 1, 9: 99 },
+				},
+			},
+			CTX,
+		);
+		expect( record.details.reviewDistribution ).toEqual( { 1: 1, 2: 1, 3: 0, 4: 2, 5: 8 } );
+
+		const ambiguous = normalizePlace(
+			{ ...PLACES_POST, meta: { ...PLACES_POST.meta, _place_review_distribution: [ 1, 2, 3, 4, 5 ] } },
+			CTX,
+		);
+		expect( ambiguous.details.reviewDistribution ).toBeNull();
+	} );
+
+	it( 'renders 5→1 rows with percentages', () => {
+		expect( placeReviewBars( { 1: 1, 2: 1, 3: 0, 4: 2, 5: 8 } ) ).toEqual( [
+			{ stars: 5, count: 8, percent: 66.7 },
+			{ stars: 4, count: 2, percent: 16.7 },
+			{ stars: 3, count: 0, percent: 0 },
+			{ stars: 2, count: 1, percent: 8.3 },
+			{ stars: 1, count: 1, percent: 8.3 },
+		] );
+		expect( placeReviewBars( null ) ).toBeNull();
+		expect( placeReviewBars( { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } ) ).toBeNull();
+	} );
+} );
+
+describe( 'placeMapView', () => {
+	const at = ( title: string, lat: number, lng: number ) =>
+		minimal( { title, coordinates: { lat, lng } } );
+
+	it( 'projects records into a fixed tile grid with percentage markers', () => {
+		const map = placeMapView( [ at( 'A', 18.34, -78.35 ), at( 'B', 18.28, -78.34 ) ] );
+		expect( map ).not.toBeNull();
+		expect( map!.tiles.length ).toBe( 8 );
+		expect( map!.markers.length ).toBe( 2 );
+		for ( const marker of map!.markers ) {
+			expect( marker.left ).toBeGreaterThanOrEqual( 0 );
+			expect( marker.left ).toBeLessThanOrEqual( 100 );
+			expect( marker.top ).toBeGreaterThanOrEqual( 0 );
+			expect( marker.top ).toBeLessThanOrEqual( 100 );
+		}
+		expect( map!.attribution ).toContain( 'OpenStreetMap' );
+		expect( map!.tiles[ 0 ].url ).toContain( 'tile.openstreetmap.org' );
+	} );
+
+	it( 'returns null without usable coordinates', () => {
+		expect( placeMapView( [] ) ).toBeNull();
+		expect( placeMapView( [ minimal( {} ) ] ) ).toBeNull();
+		expect( placeMapView( [ at( 'Bad', 99, 0 ) ] ) ).toBeNull();
+	} );
+
+	it( 'honours a custom tile template and drops unsafe ones', () => {
+		const custom = placeMapView( [ at( 'A', 18.34, -78.35 ) ], {
+			tileUrl: 'https://tiles.example.test/{s}/{z}/{x}/{y}.png',
+			attribution: 'Example tiles',
+		} );
+		expect( custom!.tiles[ 0 ].url ).toContain( 'tiles.example.test' );
+		expect( custom!.attribution ).toBe( 'Example tiles' );
+
+		const unsafe = placeMapView( [ at( 'A', 18.34, -78.35 ) ], { tileUrl: 'javascript:alert(1)' } );
+		expect( unsafe!.tiles[ 0 ].url ).toContain( 'tile.openstreetmap.org' );
+		expect( unsafe!.attribution ).toContain( 'OpenStreetMap' );
+	} );
+
+	it( 'uses a street-level zoom for a single record', () => {
+		const map = placeMapView( [ at( 'A', 18.34, -78.35 ) ] );
+		expect( map!.zoom ).toBe( 14 );
 	} );
 } );
 
@@ -767,5 +985,54 @@ describe( 'partner deep links', () => {
 		);
 		expect( groups.ordering[ 0 ].rel ).toBe( 'nofollow noopener' );
 		expect( groups.ordering[ 0 ].disclosure ).toBeNull();
+	} );
+} );
+
+describe( 'placeRatingLabel', () => {
+	it( 'never labels an unrated listing', () => {
+		expect( placeRatingLabel( null ) ).toBeNull();
+		expect( placeRatingLabel( 0 ) ).toBeNull();
+	} );
+
+	it( 'uses the travel-directory bands', () => {
+		expect( placeRatingLabel( 5 ) ).toBe( 'Exceptional' );
+		expect( placeRatingLabel( 4.5 ) ).toBe( 'Exceptional' );
+		expect( placeRatingLabel( 4.4 ) ).toBe( 'Excellent' );
+		expect( placeRatingLabel( 3.5 ) ).toBe( 'Very good' );
+		expect( placeRatingLabel( 3.4 ) ).toBe( 'Average' );
+		expect( placeRatingLabel( 2 ) ).toBe( 'Poor' );
+		expect( placeRatingLabel( 1.2 ) ).toBe( 'Terrible' );
+	} );
+} );
+
+describe( 'placeItemListLd', () => {
+	it( 'carries the record count and the sample items', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const node = placeItemListLd( [ record ], {
+			name: 'Places',
+			site: 'https://jamaicasbest.test',
+			config: { schemaTypes: { restaurant: 'Restaurant' } },
+		} );
+
+		expect( node[ '@type' ] ).toBe( 'ItemList' );
+		expect( node.numberOfItems ).toBe( 1 );
+		const items = node.itemListElement as Array< Record< string, unknown > >;
+		expect( items ).toHaveLength( 1 );
+		const item = items[ 0 ].item as Record< string, unknown >;
+		expect( item.name ).toBe( record.title );
+		expect( item[ '@type' ] ).toBe( 'Restaurant' );
+		expect( String( item.url ) ).toContain( '/places/' );
+	} );
+
+	it( 'truncates the sample but keeps the real total', () => {
+		const record = normalizePlace( PLACES_POST, CTX );
+		const node = placeItemListLd( [ record, record, record ], {
+			name: 'Places',
+			site: 'https://jamaicasbest.test',
+			limit: 2,
+		} );
+
+		expect( node.numberOfItems ).toBe( 3 );
+		expect( node.itemListElement as unknown[] ).toHaveLength( 2 );
 	} );
 } );

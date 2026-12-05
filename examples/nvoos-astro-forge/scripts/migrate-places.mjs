@@ -119,6 +119,50 @@ function rating( meta ) {
 	return { value, reviewsCount: Math.trunc( reviews ) };
 }
 
+/**
+ * Per-star review counts, when the export carries a breakdown.
+ *
+ * The legacy theme stores a 0–100 aggregate, not a distribution. A breakdown
+ * only exists when an operator added one as a keyed object (or a JSON string
+ * holding one). Arrays are rejected: their direction is undocumented, and
+ * guessing 5→1 vs 1→5 would invert the graph.
+ */
+function reviewDistribution( meta ) {
+	const raw = meta.review_distribution ?? meta.rating_distribution;
+	const value = Array.isArray( raw ) ? raw[ 0 ] : raw;
+
+	if ( typeof value === 'string' ) {
+		if ( ! value.trim().startsWith( '{' ) ) return null;
+		try {
+			return normalizeDistribution( JSON.parse( value ) );
+		} catch {
+			return null;
+		}
+	}
+
+	return normalizeDistribution( value );
+}
+
+function normalizeDistribution( value ) {
+	if ( ! value || typeof value !== 'object' || Array.isArray( value ) ) return null;
+
+	const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+	let total = 0;
+
+	for ( const [ key, count ] of Object.entries( value ) ) {
+		const stars = Number( key );
+		const parsed = Number( count );
+
+		if ( ! Number.isInteger( stars ) || stars < 1 || stars > 5 ) continue;
+		if ( ! Number.isFinite( parsed ) || parsed < 0 ) continue;
+
+		counts[ stars ] = Math.floor( parsed );
+		total += counts[ stars ];
+	}
+
+	return total > 0 ? counts : null;
+}
+
 /** WGS-84, rejecting the placeholder pair and out-of-range values. */
 function coordinates( meta ) {
 	const latitude = number( meta.et_location_lat );
@@ -286,6 +330,9 @@ function migrateItem( record, opts ) {
 
 	const stars = rating( meta );
 	if ( stars ) Object.assign( item, { rating: stars.value, reviews_count: stars.reviewsCount } );
+
+	const distribution = reviewDistribution( meta );
+	if ( distribution ) item.review_distribution = distribution;
 
 	const views = number( meta.view_count );
 	if ( views !== null && views > 0 ) item.views = Math.trunc( views );

@@ -63,7 +63,7 @@ hotel, attraction, museum, park, shopping, entertainment, business, service.
 | Commerce | `_place_price_level` (1–4), `_place_rating` (0–5) |
 | Hours | `_place_business_hours` |
 | Media | `_place_gallery`, `_place_amenities` |
-| Listing | `_place_view_count`, `_place_reviews_count`, `_place_featured`, `_place_details` |
+| Listing | `_place_view_count`, `_place_reviews_count`, `_place_review_distribution`, `_place_featured`, `_place_details` |
 | Providers | `_place_tripadvisor`, `_place_tripadvisor_location_id`, `_place_booking`, `_place_booking_hotel_id`, `_place_ubereats`, `_place_ubereats_store_id`, `_place_provider_sync`, `_place_google_place_id` |
 
 Meta registration is gated on `enable_places_management` and runs on

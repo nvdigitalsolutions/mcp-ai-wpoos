@@ -44,6 +44,7 @@ const RECORDS: LegacyRecord[] = [
 			et_featured: [ '1' ],
 			rating_score: [ '85' ],
 			reviews_count: [ '12' ],
+			rating_distribution: [ '{"5":9,"4":2,"3":1,"2":0,"1":1}' ],
 			open_time: [ '9:00 am' ],
 			close_time: [ '5:00 pm' ],
 		},
@@ -146,6 +147,7 @@ describe( 'migrate-places', () => {
 		expect( full.longitude ).toBe( -77.8 );
 		expect( full.rating ).toBe( 4.25 );
 		expect( full.reviews_count ).toBe( 12 );
+		expect( full.review_distribution ).toEqual( { 1: 1, 2: 0, 3: 1, 4: 2, 5: 9 } );
 		expect( full.hours_text ).toBe( '9:00 am – 5:00 pm' );
 		expect( full.website ).toBe( 'https://www.example.com' );
 		expect( full.featured ).toBe( true );
