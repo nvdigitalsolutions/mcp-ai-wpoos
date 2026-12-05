@@ -229,10 +229,10 @@ class WP_MCP_AI_Analytics_Twitter_Adapter implements WP_MCP_AI_Analytics_Adapter
 			return $result;
 		}
 
-		$data          = isset( $result['data'] ) ? $result['data'] : array();
-		$normalizer    = WP_MCP_AI_Analytics_Metric_Normalizer::instance();
-		$raw_metrics   = isset( $data['public_metrics'] ) ? $data['public_metrics'] : array();
-		$norm_metrics  = $normalizer->normalize_payload( 'twitter', $raw_metrics );
+		$data         = isset( $result['data'] ) ? $result['data'] : array();
+		$normalizer   = WP_MCP_AI_Analytics_Metric_Normalizer::instance();
+		$raw_metrics  = isset( $data['public_metrics'] ) ? $data['public_metrics'] : array();
+		$norm_metrics = $normalizer->normalize_payload( 'twitter', $raw_metrics );
 
 		return WP_MCP_AI_Analytics_Post_DTO::from_array(
 			array(
@@ -313,7 +313,7 @@ class WP_MCP_AI_Analytics_Twitter_Adapter implements WP_MCP_AI_Analytics_Adapter
 			return $result;
 		}
 
-		$posts     = array();
+		$posts      = array();
 		$normalizer = WP_MCP_AI_Analytics_Metric_Normalizer::instance();
 
 		if ( isset( $result['data'] ) && is_array( $result['data'] ) ) {

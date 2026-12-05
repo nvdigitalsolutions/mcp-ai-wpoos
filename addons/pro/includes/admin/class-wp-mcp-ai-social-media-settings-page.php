@@ -26,9 +26,9 @@ class WP_MCP_AI_Social_Media_Settings_Page extends WP_MCP_AI_Toolkit_Settings_Ba
 	 */
 	protected function setting_schema() {
 		return array(
-			'default_schedule'         => 'select',
-			'auto_optimize_images'     => 'boolean',
-			'enable_social_listening'  => 'boolean',
+			'default_schedule'        => 'select',
+			'auto_optimize_images'    => 'boolean',
+			'enable_social_listening' => 'boolean',
 		);
 	}
 

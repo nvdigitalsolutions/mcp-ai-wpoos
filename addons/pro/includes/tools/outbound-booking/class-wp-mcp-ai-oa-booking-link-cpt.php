@@ -273,10 +273,10 @@ class WP_MCP_AI_OA_Booking_Link_CPT {
 	 */
 	public static function add_admin_columns( $columns ) {
 		unset( $columns['author'] );
-		$columns['oa_slug']    = __( 'Slug', 'mcp-ai-wpoos-pro' );
-		$columns['oa_mode']    = __( 'Mode', 'mcp-ai-wpoos-pro' );
-		$columns['oa_active']  = __( 'Active', 'mcp-ai-wpoos-pro' );
-		$columns['oa_booked']  = __( 'Booked Calls', 'mcp-ai-wpoos-pro' );
+		$columns['oa_slug']   = __( 'Slug', 'mcp-ai-wpoos-pro' );
+		$columns['oa_mode']   = __( 'Mode', 'mcp-ai-wpoos-pro' );
+		$columns['oa_active'] = __( 'Active', 'mcp-ai-wpoos-pro' );
+		$columns['oa_booked'] = __( 'Booked Calls', 'mcp-ai-wpoos-pro' );
 		return $columns;
 	}
 
@@ -343,10 +343,10 @@ class WP_MCP_AI_OA_Booking_Link_CPT {
 		if ( ! $post ) {
 			return '';
 		}
-		$slug  = get_post_meta( $booking_link_id, '_oa_booking_slug', true );
-		$page  = (int) WP_MCP_AI_OA_Settings::get_setting( 'booking_page_id', 0 );
-		$base  = $page ? get_permalink( $page ) : home_url( '/' );
-		$args  = array( 'link' => $slug );
+		$slug = get_post_meta( $booking_link_id, '_oa_booking_slug', true );
+		$page = (int) WP_MCP_AI_OA_Settings::get_setting( 'booking_page_id', 0 );
+		$base = $page ? get_permalink( $page ) : home_url( '/' );
+		$args = array( 'link' => $slug );
 		if ( $lead_id ) {
 			$args['lead'] = $lead_id;
 			$args['t']    = self::get_lead_token( $lead_id, $booking_link_id );

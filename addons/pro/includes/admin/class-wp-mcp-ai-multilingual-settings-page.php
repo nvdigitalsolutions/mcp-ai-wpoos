@@ -26,9 +26,9 @@ class WP_MCP_AI_Multilingual_Settings_Page extends WP_MCP_AI_Toolkit_Settings_Ba
 	 */
 	protected function setting_schema() {
 		return array(
-			'default_target_language'    => 'select',
-			'translation_provider'       => 'select',
-			'enable_translation_memory'  => 'boolean',
+			'default_target_language'   => 'select',
+			'translation_provider'      => 'select',
+			'enable_translation_memory' => 'boolean',
 		);
 	}
 

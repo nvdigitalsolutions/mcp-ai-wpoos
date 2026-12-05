@@ -273,8 +273,8 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Status_Dashboard_Page' ) ) {
 				return;
 			}
 
-			$sites_raw = isset( $summary['sites'] ) && is_array( $summary['sites'] ) ? $summary['sites'] : array();
-			$overall   = isset( $summary['overall_status'] ) ? sanitize_key( $summary['overall_status'] ) : 'unknown';
+			$sites_raw     = isset( $summary['sites'] ) && is_array( $summary['sites'] ) ? $summary['sites'] : array();
+			$overall       = isset( $summary['overall_status'] ) ? sanitize_key( $summary['overall_status'] ) : 'unknown';
 			$status_labels = array(
 				'operational'          => __( 'Operational', 'mcp-ai-wpoos-pro' ),
 				'under_maintenance'    => __( 'Maintenance', 'mcp-ai-wpoos-pro' ),
@@ -325,10 +325,10 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Status_Dashboard_Page' ) ) {
 								if ( ! is_array( $site ) || empty( $site['slug'] ) ) {
 									continue;
 								}
-								$status = isset( $site['status'] ) ? sanitize_key( $site['status'] ) : 'unknown';
-								$color  = isset( $status_colors[ $status ] ) ? $status_colors[ $status ] : $status_colors['unknown'];
-								$label  = isset( $status_labels[ $status ] ) ? $status_labels[ $status ] : $status;
-								$age    = isset( $site['heartbeat_age_s'] ) ? (int) $site['heartbeat_age_s'] : null;
+								$status   = isset( $site['status'] ) ? sanitize_key( $site['status'] ) : 'unknown';
+								$color    = isset( $status_colors[ $status ] ) ? $status_colors[ $status ] : $status_colors['unknown'];
+								$label    = isset( $status_labels[ $status ] ) ? $status_labels[ $status ] : $status;
+								$age      = isset( $site['heartbeat_age_s'] ) ? (int) $site['heartbeat_age_s'] : null;
 								$age_text = null === $age ? '—' : sprintf(
 									/* translators: %d: seconds since the last heartbeat */
 									_n( '%d second', '%d seconds', $age, 'mcp-ai-wpoos-pro' ),

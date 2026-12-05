@@ -137,8 +137,8 @@ class WP_MCP_AI_Analytics_GA4_Adapter implements WP_MCP_AI_Analytics_Adapter {
 			return $cached;
 		}
 
-		$now  = time();
-		$jwt  = $this->build_jwt( $credentials, $now );
+		$now      = time();
+		$jwt      = $this->build_jwt( $credentials, $now );
 		$response = wp_remote_post(
 			self::TOKEN_URI,
 			array(

@@ -315,7 +315,7 @@ class WP_MCP_AI_Analytics_Site_Health {
 	 */
 	private function get_debug_fields() {
 		$fields = array(
-			'service_loaded' => array(
+			'service_loaded'      => array(
 				'label' => __( 'Service loaded', 'mcp-ai-wpoos-pro' ),
 				'value' => class_exists( 'WP_MCP_AI_Analytics_Service' ) ? __( 'Yes', 'mcp-ai-wpoos-pro' ) : __( 'No', 'mcp-ai-wpoos-pro' ),
 			),
@@ -323,21 +323,21 @@ class WP_MCP_AI_Analytics_Site_Health {
 				'label' => __( 'Adapters registered', 'mcp-ai-wpoos-pro' ),
 				'value' => '—',
 			),
-			'cache_hit_rate' => array(
+			'cache_hit_rate'      => array(
 				'label' => __( 'Cache hit rate', 'mcp-ai-wpoos-pro' ),
 				'value' => '—',
 			),
 		);
 
 		if ( class_exists( 'WP_MCP_AI_Analytics_Service' ) ) {
-			$service  = WP_MCP_AI_Analytics_Service::instance();
-			$adapters = $service->get_connected_platforms();
+			$service                                = WP_MCP_AI_Analytics_Service::instance();
+			$adapters                               = $service->get_connected_platforms();
 			$fields['adapters_registered']['value'] = ! empty( $adapters ) ? implode( ', ', $adapters ) : __( 'None', 'mcp-ai-wpoos-pro' );
 		}
 
 		if ( class_exists( 'WP_MCP_AI_Analytics_Cache' ) ) {
-			$cache = WP_MCP_AI_Analytics_Cache::instance();
-			$stats = $cache->get_stats();
+			$cache                             = WP_MCP_AI_Analytics_Cache::instance();
+			$stats                             = $cache->get_stats();
 			$fields['cache_hit_rate']['value'] = sprintf(
 				'%s%% (%d hits, %d misses)',
 				isset( $stats['hit_rate'] ) ? $stats['hit_rate'] : 0,

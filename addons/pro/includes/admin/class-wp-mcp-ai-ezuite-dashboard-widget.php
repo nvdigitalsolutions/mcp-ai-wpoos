@@ -147,15 +147,15 @@ class WP_MCP_AI_EZuite_Dashboard_Widget {
 			return;
 		}
 
-		$in_stock     = $data['in_stock'];
-		$low_stock    = $data['low_stock'];
-		$out_of_stock = $data['out_of_stock'];
-		$row_count    = $data['total_items'];
-		$total_value  = $data['total_value'];
-		$last_sync    = $data['last_sync'];
-		$is_fresh     = $data['is_fresh'];
+		$in_stock      = $data['in_stock'];
+		$low_stock     = $data['low_stock'];
+		$out_of_stock  = $data['out_of_stock'];
+		$row_count     = $data['total_items'];
+		$total_value   = $data['total_value'];
+		$last_sync     = $data['last_sync'];
+		$is_fresh      = $data['is_fresh'];
 		$low_threshold = $data['low_threshold'];
-		$warehouses   = array();
+		$warehouses    = array();
 		foreach ( $data['warehouses'] as $row ) {
 			$warehouses[ $row['name'] ] = $row['count'];
 		}

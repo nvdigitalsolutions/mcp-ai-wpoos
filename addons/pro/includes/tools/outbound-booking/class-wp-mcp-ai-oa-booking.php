@@ -195,7 +195,7 @@ class WP_MCP_AI_OA_Booking {
 		if ( ! $slot_ts || $slot_ts < time() - HOUR_IN_SECONDS ) {
 			return new WP_Error( 'invalid_slot', __( 'Please pick a time in the future.', 'mcp-ai-wpoos-pro' ) );
 		}
-		$start = date_i18n( 'Y-m-d H:i', $slot_ts );
+		$start    = date_i18n( 'Y-m-d H:i', $slot_ts );
 		$duration = (int) get_post_meta( $booking_link_id, '_oa_booking_duration', true );
 		if ( ! $duration ) {
 			$duration = 30;
@@ -225,10 +225,10 @@ class WP_MCP_AI_OA_Booking {
 		);
 		if ( ! empty( $existing ) ) {
 			return array(
-				'success'       => true,
-				'duplicate'     => true,
+				'success'        => true,
+				'duplicate'      => true,
 				'appointment_id' => (int) $existing[0],
-				'lead_id'       => (int) get_post_meta( $existing[0], '_oa_lead_id', true ),
+				'lead_id'        => (int) get_post_meta( $existing[0], '_oa_lead_id', true ),
 			);
 		}
 
@@ -349,8 +349,8 @@ class WP_MCP_AI_OA_Booking {
 				return (int) $existing[0];
 			}
 
-			$parts     = explode( ' ', $name, 2 );
-			$lead_id   = wp_insert_post(
+			$parts   = explode( ' ', $name, 2 );
+			$lead_id = wp_insert_post(
 				array(
 					'post_type'   => 'mcp_ai_lead',
 					'post_title'  => $name,

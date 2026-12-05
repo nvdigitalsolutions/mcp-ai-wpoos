@@ -56,21 +56,21 @@ class WP_MCP_AI_Tool_Fnb_Export_Report extends WP_MCP_AI_Fnb_Tool_Base {
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'report_id' => array(
+				'report_id'  => array(
 					'type'        => 'string',
 					'enum'        => $report_ids,
 					'description' => __( 'Report ID (R-01…R-14) or client alias (client-r01 = monthly sales, client-r02 = waste & variance, client-r03 = monthly cost review).', 'mcp-ai-wpoos-pro' ),
 				),
-				'format'    => array(
+				'format'     => array(
 					'type'        => 'string',
 					'enum'        => array( 'csv', 'pdf' ),
 					'description' => __( 'Output format.', 'mcp-ai-wpoos-pro' ),
 				),
-				'month'     => array(
+				'month'      => array(
 					'type'        => 'string',
 					'description' => __( 'Month (Y-m) for monthly reports.', 'mcp-ai-wpoos-pro' ),
 				),
-				'date'      => array(
+				'date'       => array(
 					'type'        => 'string',
 					'description' => __( 'Reference date (Y-m-d).', 'mcp-ai-wpoos-pro' ),
 				),

@@ -316,7 +316,7 @@ class WP_MCP_AI_Place_Settings_Page extends WP_MCP_AI_CPT_Settings_Page_Base {
 			$sanitized['booking_currency'] = '';
 		}
 
-		$mode = isset( $input['tripadvisor_display_mode'] ) ? sanitize_key( $input['tripadvisor_display_mode'] ) : 'link_only';
+		$mode                                  = isset( $input['tripadvisor_display_mode'] ) ? sanitize_key( $input['tripadvisor_display_mode'] ) : 'link_only';
 		$sanitized['tripadvisor_display_mode'] = in_array( $mode, array( 'link_only', 'runtime' ), true ) ? $mode : 'link_only';
 
 		return $sanitized;

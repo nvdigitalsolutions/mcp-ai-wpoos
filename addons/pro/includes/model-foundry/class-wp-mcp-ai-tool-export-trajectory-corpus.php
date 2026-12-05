@@ -96,35 +96,35 @@ class WP_MCP_AI_Tool_Export_Trajectory_Corpus implements WP_MCP_AI_Tool_Interfac
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'assistant_id'     => array(
+				'assistant_id'   => array(
 					'type'        => 'integer',
 					'description' => __( 'Assistant CPT post ID whose trace runs are exported.', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => 1,
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 				),
-				'max_runs'         => array(
+				'max_runs'       => array(
 					'type'        => 'integer',
 					'description' => __( 'Maximum number of trace runs to walk (newest first; the trace store caps at 100). Default 100.', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => 1,
 					'maximum'     => 100,
 					'default'     => self::DEFAULT_MAX_RUNS,
 				),
-				'max_cases'        => array(
+				'max_cases'      => array(
 					'type'        => 'integer',
 					'description' => __( 'Cap on emitted rows. Hard ceiling 5000.', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => 1,
 					'maximum'     => self::HARD_MAX_CASES,
 				),
-				'system_prompt'    => array(
+				'system_prompt'  => array(
 					'type'        => 'string',
 					'description' => __( 'Optional system message for every row. Defaults to the assistant\'s system prompt.', 'mcp-ai-wpoos-pro' ),
 				),
-				'semantic_dedup'   => array(
+				'semantic_dedup' => array(
 					'type'        => 'boolean',
 					'description' => __( 'Enable the embedding-based semantic dedup tier (opt-in; bounded, uses the site embedding provider).', 'mcp-ai-wpoos-pro' ),
 					'default'     => false,
 				),
-				'dry_run'          => array(
+				'dry_run'        => array(
 					'type'        => 'boolean',
 					'description' => __( 'When true, returns counts and a preview of the first row without writing any file.', 'mcp-ai-wpoos-pro' ),
 					'default'     => false,
@@ -240,13 +240,13 @@ class WP_MCP_AI_Tool_Export_Trajectory_Corpus implements WP_MCP_AI_Tool_Interfac
 			);
 		}
 
-		$rows                 = array();
+		$rows                  = array();
 		$skipped_no_user_input = 0;
 		$skipped_no_tool_calls = 0;
-		$skipped_too_large    = 0;
-		$skipped_bad_artifact = 0;
-		$preview_row          = '';
-		$walked_runs          = 0;
+		$skipped_too_large     = 0;
+		$skipped_bad_artifact  = 0;
+		$preview_row           = '';
+		$walked_runs           = 0;
 
 		foreach ( $runs as $run ) {
 			if ( count( $rows ) >= $max_cases ) {
@@ -292,17 +292,17 @@ class WP_MCP_AI_Tool_Export_Trajectory_Corpus implements WP_MCP_AI_Tool_Interfac
 
 		if ( $dry_run ) {
 			return array(
-				'success'              => true,
-				'dry_run'              => true,
-				'assistant_id'         => $assistant_id,
-				'schema'               => 'trajectory_v1',
-				'walked_runs'          => $walked_runs,
-				'rows'                 => count( $rows ),
+				'success'               => true,
+				'dry_run'               => true,
+				'assistant_id'          => $assistant_id,
+				'schema'                => 'trajectory_v1',
+				'walked_runs'           => $walked_runs,
+				'rows'                  => count( $rows ),
 				'skipped_no_user_input' => $skipped_no_user_input,
 				'skipped_no_tool_calls' => $skipped_no_tool_calls,
-				'skipped_too_large'    => $skipped_too_large,
-				'skipped_bad_artifact' => $skipped_bad_artifact,
-				'preview'              => $preview_row,
+				'skipped_too_large'     => $skipped_too_large,
+				'skipped_bad_artifact'  => $skipped_bad_artifact,
+				'preview'               => $preview_row,
 			);
 		}
 
@@ -315,7 +315,7 @@ class WP_MCP_AI_Tool_Export_Trajectory_Corpus implements WP_MCP_AI_Tool_Interfac
 				'provenance_tool' => $this->get_slug(),
 				'sources'         => array(
 					array(
-						'kind'      => 'harness_trace_store',
+						'kind'        => 'harness_trace_store',
 						'runs_walked' => $walked_runs,
 					),
 				),
@@ -389,8 +389,8 @@ class WP_MCP_AI_Tool_Export_Trajectory_Corpus implements WP_MCP_AI_Tool_Interfac
 				),
 			);
 
-			$success = ! empty( $record['result_success'] );
-			$summary = isset( $record['result_summary'] ) ? (string) $record['result_summary'] : '';
+			$success     = ! empty( $record['result_success'] );
+			$summary     = isset( $record['result_summary'] ) ? (string) $record['result_summary'] : '';
 			$tool_msgs[] = array(
 				'role'         => 'tool',
 				'tool_call_id' => $call_id,
@@ -403,8 +403,8 @@ class WP_MCP_AI_Tool_Export_Trajectory_Corpus implements WP_MCP_AI_Tool_Interfac
 		}
 
 		$messages[] = array(
-			'role'      => 'assistant',
-			'content'   => null,
+			'role'       => 'assistant',
+			'content'    => null,
 			'tool_calls' => $tool_calls,
 		);
 		foreach ( $tool_msgs as $tool_msg ) {

@@ -37,10 +37,10 @@ class WP_MCP_AI_Financial_Planner_Settings_Page extends WP_MCP_AI_Toolkit_Settin
 	 */
 	protected function setting_schema() {
 		return array(
-			'default_currency'        => 'text',
-			'default_interest_rate'   => 'number',
-			'default_inflation_rate'  => 'number',
-			'enable_bank_sync'        => 'boolean',
+			'default_currency'       => 'text',
+			'default_interest_rate'  => 'number',
+			'default_inflation_rate' => 'number',
+			'enable_bank_sync'       => 'boolean',
 		);
 	}
 

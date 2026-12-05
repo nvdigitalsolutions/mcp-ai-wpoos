@@ -87,12 +87,12 @@ class WP_MCP_AI_Pro_Commerce_Sync_Runs_REST_Controller {
 				'callback'            => array( $this, 'get_runs' ),
 				'permission_callback' => array( $this, 'permissions_check' ),
 				'args'                => array(
-					'toolkit' => array(
+					'toolkit'     => array(
 						'required'          => false,
 						'type'              => 'string',
 						'sanitize_callback' => 'sanitize_key',
 					),
-					'limit'   => array(
+					'limit'       => array(
 						'required'          => false,
 						'type'              => 'integer',
 						'default'           => 20,
@@ -312,8 +312,8 @@ class WP_MCP_AI_Pro_Commerce_Sync_Runs_REST_Controller {
 
 		return rest_ensure_response(
 			array(
-				'success'     => true,
-				'data'        => array(
+				'success' => true,
+				'data'    => array(
 					'runs'        => $runs,
 					'remote_site' => sanitize_key( $remote_site ),
 				),

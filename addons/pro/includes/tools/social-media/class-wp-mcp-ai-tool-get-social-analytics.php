@@ -137,7 +137,7 @@ class WP_MCP_AI_Tool_Get_Social_Analytics implements WP_MCP_AI_Tool_Interface, W
 					'type'        => 'array',
 					'description' => __( 'Specific account IDs to filter by platform.', 'mcp-ai-wpoos-pro' ),
 					'items'       => array(
-						'type' => 'object',
+						'type'       => 'object',
 						'properties' => array(
 							'platform'   => array( 'type' => 'string' ),
 							'account_id' => array( 'type' => 'string' ),

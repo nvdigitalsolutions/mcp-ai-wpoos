@@ -30,8 +30,8 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_model_foundry_tools' ) ) {
 	 */
 	function wp_mcp_ai_pro_register_model_foundry_tools( $tools ) {
 		$base = WP_MCP_AI_PRO_PATH . 'includes/model-foundry/';
-		$tools['WP_MCP_AI_Tool_Export_Trajectory_Corpus'] = $base . 'class-wp-mcp-ai-tool-export-trajectory-corpus.php';
-		$tools['WP_MCP_AI_Tool_Export_Preference_Pairs']  = $base . 'class-wp-mcp-ai-tool-export-preference-pairs.php';
+		$tools['WP_MCP_AI_Tool_Export_Trajectory_Corpus']  = $base . 'class-wp-mcp-ai-tool-export-trajectory-corpus.php';
+		$tools['WP_MCP_AI_Tool_Export_Preference_Pairs']   = $base . 'class-wp-mcp-ai-tool-export-preference-pairs.php';
 		$tools['WP_MCP_AI_Tool_Export_Plugin_Docs_Corpus'] = $base . 'class-wp-mcp-ai-tool-export-plugin-docs-corpus.php';
 		return $tools;
 	}

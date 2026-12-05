@@ -235,9 +235,9 @@ class WP_MCP_AI_Tool_Record_CRM_Reply implements WP_MCP_AI_Tool_Interface, WP_MC
 		return $this->format_success_response(
 			__( 'Reply recorded.', 'mcp-ai-wpoos-pro' ),
 			array(
-				'lead_id'      => $lead_id,
-				'sentiment'    => $sentiment,
-				'received_at'  => $received_at,
+				'lead_id'       => $lead_id,
+				'sentiment'     => $sentiment,
+				'received_at'   => $received_at,
 				'deals_touched' => $result['deals_touched'],
 			)
 		);
