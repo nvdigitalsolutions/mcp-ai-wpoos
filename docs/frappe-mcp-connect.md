@@ -254,9 +254,13 @@ Three tools create drafts. They share one contract:
 |---|---|---|---|
 | `frappe_create_note` | Note | `title` | `content`, `public`, `notify_on_login` |
 | `frappe_create_todo` | ToDo | `description` | `status`, `priority`, `date`, `allocated_to`, `reference_type` + `reference_name` |
+| `frappe_create_helpdesk_ticket` | HD Ticket | `subject` | `description`, `priority`, `ticket_type`, `raised_by`, `agent_group` |
 | `frappe_add_comment` | Comment | `reference_doctype`, `reference_name`, `content` | — |
 
 `Note` and `ToDo` ship with Frappe itself, so they work without an extra app.
+`frappe_create_helpdesk_ticket` requires the Helpdesk app; it always creates the
+ticket with status Open, so a model cannot file an already-resolved ticket, and
+it validates priority and type against the vocabularies the site ships.
 `frappe_add_comment` is the reply primitive for every app: a Helpdesk ticket, a
 CRM record, an ERPNext document. It creates a normal `Comment`
 (`comment_type` Comment), never an Info or workflow entry.

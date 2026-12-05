@@ -54,15 +54,16 @@ add_filter(
 		}
 
 		$frappe_tools = array(
-			'WP_MCP_AI_Tool_Frappe_Search_Doctypes'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-search-doctypes.php',
-			'WP_MCP_AI_Tool_Frappe_Describe_Doctype' => 'includes/tools/class-wp-mcp-ai-tool-frappe-describe-doctype.php',
-			'WP_MCP_AI_Tool_Frappe_List_Documents'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-list-documents.php',
-			'WP_MCP_AI_Tool_Frappe_Get_Document'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-get-document.php',
-			'WP_MCP_AI_Tool_Frappe_Count_Documents'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-count-documents.php',
-			'WP_MCP_AI_Tool_Frappe_Create_Note'      => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-note.php',
-			'WP_MCP_AI_Tool_Frappe_Create_Todo'      => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-todo.php',
-			'WP_MCP_AI_Tool_Frappe_Add_Comment'      => 'includes/tools/class-wp-mcp-ai-tool-frappe-add-comment.php',
-			'WP_MCP_AI_Tool_Frappe_List_Comments'    => 'includes/tools/class-wp-mcp-ai-tool-frappe-list-comments.php',
+			'WP_MCP_AI_Tool_Frappe_Search_Doctypes'        => 'includes/tools/class-wp-mcp-ai-tool-frappe-search-doctypes.php',
+			'WP_MCP_AI_Tool_Frappe_Describe_Doctype'       => 'includes/tools/class-wp-mcp-ai-tool-frappe-describe-doctype.php',
+			'WP_MCP_AI_Tool_Frappe_List_Documents'         => 'includes/tools/class-wp-mcp-ai-tool-frappe-list-documents.php',
+			'WP_MCP_AI_Tool_Frappe_Get_Document'           => 'includes/tools/class-wp-mcp-ai-tool-frappe-get-document.php',
+			'WP_MCP_AI_Tool_Frappe_Count_Documents'        => 'includes/tools/class-wp-mcp-ai-tool-frappe-count-documents.php',
+			'WP_MCP_AI_Tool_Frappe_Create_Note'            => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-note.php',
+			'WP_MCP_AI_Tool_Frappe_Create_Helpdesk_Ticket' => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-helpdesk-ticket.php',
+			'WP_MCP_AI_Tool_Frappe_Create_Todo'            => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-todo.php',
+			'WP_MCP_AI_Tool_Frappe_Add_Comment'            => 'includes/tools/class-wp-mcp-ai-tool-frappe-add-comment.php',
+			'WP_MCP_AI_Tool_Frappe_List_Comments'          => 'includes/tools/class-wp-mcp-ai-tool-frappe-list-comments.php',
 		);
 
 		foreach ( $frappe_tools as $class => $file ) {
