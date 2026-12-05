@@ -456,6 +456,12 @@ class WP_MCP_AI_Pro_CPT_Meta_Schema {
 					'type'        => 'integer',
 					'description' => __( 'Number of reviews, used for directory ordering.', 'mcp-ai-wpoos-pro' ),
 				),
+				'_place_review_distribution' => array(
+					'meta_key'    => '_place_review_distribution',
+					'label'       => __( 'Review Distribution', 'mcp-ai-wpoos-pro' ),
+					'type'        => 'object',
+					'description' => __( 'Per-star review counts keyed 1–5 (5 = best); absent when the source has no breakdown.', 'mcp-ai-wpoos-pro' ),
+				),
 				'_place_details'            => array(
 					'meta_key'    => '_place_details',
 					'label'       => __( 'Details', 'mcp-ai-wpoos-pro' ),

@@ -69,11 +69,15 @@ export function placesRouteFiles( profile: SiteProfile ): ForgeFile[] {
 	const files: ForgeFile[] = [
 		{ path: 'src/lib/places-site.ts', content: siteLib( paths.slug ) },
 		{ path: 'src/styles/places.css', content: PLACES_CSS },
+		{ path: 'src/scripts/place-open.js', content: openStateClient() },
 		{ path: 'src/components/places/Rating.astro', content: ratingComponent() },
 		{ path: 'src/components/places/PlaceCard.astro', content: placeCard() },
 		{ path: 'src/components/places/PlaceFacts.astro', content: placeFacts() },
 		{ path: 'src/components/places/Gallery.astro', content: gallery() },
 		{ path: 'src/components/places/MapEmbed.astro', content: mapEmbed() },
+		{ path: 'src/components/places/PlaceAvailability.astro', content: placeAvailability() },
+		{ path: 'src/components/places/PlaceMap.astro', content: placeMap() },
+		{ path: 'src/components/places/PlaceReviews.astro', content: placeReviews() },
 		{ path: 'src/components/places/ProviderLinks.astro', content: providerLinks() },
 		{ path: 'src/components/places/Breadcrumbs.astro', content: breadcrumbs() },
 		{ path: 'src/components/places/Catalogue.astro', content: catalogue() },
@@ -193,6 +197,14 @@ export function loadPlaces(): Promise< PlacesRecord[] > {
 				const post: RawPlacePost = {
 					id: Number( data.id ),
 					slug: String( data.slug ?? entry.id ),
+					link: typeof data.link === 'string' ? data.link : undefined,
+					// Dates drive the \"Newest\" sort and the \"Listing updated\" line. The
+					// profile requests them; dropping them here made both silently
+					// fall back to title order and an empty line.
+					date: typeof data.date_gmt === 'string' ? data.date_gmt : undefined,
+					date_gmt: typeof data.date_gmt === 'string' ? data.date_gmt : undefined,
+					modified: typeof data.modified_gmt === 'string' ? data.modified_gmt : undefined,
+					modified_gmt: typeof data.modified_gmt === 'string' ? data.modified_gmt : undefined,
 					title: typeof data.title === 'string' ? data.title : '',
 					content: { rendered: sanitizeHtml( rawHtml( data.content ), { internalOrigins: [ placesSourceOrigin ] } ) },
 					excerpt: { rendered: rawHtml( data.excerpt ) },
@@ -290,19 +302,27 @@ function ratingComponent(): string {
  * A star rating with an explicit unknown state.
  *
  * The value is rendered as a number AND an aria-label; the stars are decorative.
+ * A qualitative band ("Exceptional", "Very good") rides beside the number —
+ * that word is how Booking.com and Tripadvisor make a score scannable.
  * \`null\` is a real state — a directory has unrated listings, and rendering
  * zero stars for "no rating yet" is a lie.
  */
+import { placeRatingLabel } from '../../forge/places.ts';
+
 interface Props {
 	value: number | null;
 	count?: number;
 }
 const { value, count = 0 } = Astro.props;
 const percent = value === null ? 0 : Math.max( 0, Math.min( 100, ( value / 5 ) * 100 ) );
+const band = placeRatingLabel( value );
 const label =
 	value === null
 		? 'Not yet rated'
-		: value.toFixed( 1 ) + ' out of 5' + ( count > 0 ? ', from ' + count + ' reviews' : '' );
+		: value.toFixed( 1 ) +
+		  ' out of 5' +
+		  ( band ? ', ' + band : '' ) +
+		  ( count > 0 ? ', from ' + count + ' reviews' : '' );
 ---
 <span class:list={[ 'place-rating', value === null && 'place-rating--empty' ]} role="img" aria-label={label}>
 	<span class="place-rating__stars" aria-hidden="true">
@@ -314,6 +334,7 @@ const label =
 	) : (
 		<>
 			<span class="place-rating__value">{value.toFixed( 1 )}</span>
+			{band && <span class="place-rating__label">{band}</span>}
 			{count > 0 && <span class="place-rating__count">({count})</span>}
 		</>
 	)}
@@ -325,6 +346,7 @@ function placeCard(): string {
 	return `---
 import Rating from './Rating.astro';
 import type { PlacesRecord } from '../../forge/places.ts';
+import { encodePlaceHours, placeOpenState, placePriceRange } from '../../forge/places.ts';
 
 interface Props {
 	record: PlacesRecord;
@@ -333,6 +355,10 @@ const { record } = Astro.props;
 const image = record.gallery[ 0 ] ?? null;
 const category = record.categories[ 0 ] ?? null;
 const location = record.locations[ 0 ] ?? null;
+const price = placePriceRange( record.priceLevel );
+const amenities = record.amenities.slice( 0, 3 );
+const open = placeOpenState( record.hours, new Date(), record.timezone );
+const hoursSpec = encodePlaceHours( record.hours );
 // The inline filter reads this attribute, so the haystack is built once here
 // rather than parsed from the rendered DOM at query time.
 const haystack = [
@@ -347,14 +373,34 @@ const haystack = [
 	.join( ' ' )
 	.toLowerCase();
 ---
-<article class="place-card" data-place-card data-search={haystack}>
+<article
+	class="place-card"
+	data-place-card
+	data-search={haystack}
+	data-rating={record.rating === null ? '' : String( record.rating )}
+	data-price={record.priceLevel === null ? '' : String( record.priceLevel )}
+	data-featured={record.details.featured ? '1' : '0'}
+	data-name={record.title.toLowerCase()}
+	data-latest={record.date ?? ''}
+	data-slug={record.slug}
+	data-open={open.state}
+	data-hours={hoursSpec}
+	data-tz={record.timezone ?? ''}
+>
 	<a class="place-card__media" href={record.url} tabindex="-1" aria-hidden="true">
 		{image ? (
 			<img src={image} alt="" loading="lazy" decoding="async" width="640" height="420" />
 		) : (
 			<span class="place-card__empty" aria-hidden="true"></span>
 		)}
-		{record.details.featured && <span class="place-card__badge">Featured</span>}
+		{( record.details.featured || record.claim.approved ) && (
+			<span class="place-card__badges">
+				{record.details.featured && <span class="place-card__badge">Featured</span>}
+				{record.claim.approved && (
+					<span class="place-card__badge place-card__badge--verified">Verified</span>
+				)}
+			</span>
+		)}
 	</a>
 	<div class="place-card__body">
 		{category && <p class="place-card__eyebrow">{category.name}</p>}
@@ -363,10 +409,560 @@ const haystack = [
 		{record.summary && <p class="place-card__summary">{record.summary}</p>}
 		<div class="place-card__meta">
 			<Rating value={record.rating} count={record.details.reviewsCount} />
+			<span
+				class="place-card__open"
+				data-open-badge
+				data-state={open.state}
+				hidden={open.state === 'unknown'}
+			>{open.state === 'open' ? 'Open now' : 'Closed'}</span>
+			{price && <span class="place-card__price" aria-label={'Price level ' + price}>{price}</span>}
 			{location && <span class="place-card__location">{location.name}</span>}
 		</div>
+		{amenities.length > 0 && (
+			<ul class="place-card__amenities" aria-label="Features">
+				{amenities.map( ( amenity ) => <li>{amenity}</li> )}
+			</ul>
+		)}
 	</div>
 </article>
+
+<script>
+	import '../../scripts/place-open.js';
+</script>
+`;
+}
+
+/**
+ * The client-side Open-now refresh, emitted once as `src/scripts/place-open.js`
+ * and imported by the card and detail components. Astro bundles a module import
+ * once per page, so a 20-card grid ships the algorithm once, not 20 times.
+ *
+ * Keep the algorithm in step with `placeOpenState()` in `forge/places.ts`.
+ */
+function openStateClient(): string {
+	return `// place-open.js — the places page's client behaviour.
+// Refreshes Open-now badges in each listing's own time zone (the build-time
+// state stays in the HTML as the no-JS fallback) and primes the Booking.com
+// date fields so a page built at dawn is not stale by lunchtime.
+(() => {
+	const DAYS = [ 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ];
+
+	const clock = ( value ) => {
+		const match = /^(\\d{1,2}):(\\d{2})$/.exec( String( value || '' ) );
+		if ( ! match ) return null;
+		const hours = Number( match[ 1 ] );
+		const minutes = Number( match[ 2 ] );
+		if ( hours > 24 || minutes > 59 || ( hours === 24 && minutes > 0 ) ) return null;
+		return hours * 60 + minutes;
+	};
+
+	const label = ( minutes ) => {
+		const wrapped = ( ( minutes % 1440 ) + 1440 ) % 1440;
+		return (
+			String( Math.floor( wrapped / 60 ) ).padStart( 2, '0' ) +
+			':' +
+			String( wrapped % 60 ).padStart( 2, '0' )
+		);
+	};
+
+	const parse = ( value ) =>
+		String( value || '' )
+			.split( ',' )
+			.map( ( slot ) => {
+				if ( slot === 'closed' ) return { closed: true };
+				const bits = slot.split( '-' );
+				if ( bits.length !== 2 ) return null;
+				const opens = clock( bits[ 0 ] );
+				const closes = clock( bits[ 1 ] );
+				return opens === null || closes === null ? null : { opens: opens, closes: closes };
+			} );
+
+	const session = ( entry ) => {
+		if ( ! entry || entry.closed ) return null;
+		if ( entry.opens === entry.closes ) {
+			return entry.opens === 0 ? { opens: 0, closes: 1440 } : null;
+		}
+		return entry.closes < entry.opens
+			? { opens: entry.opens, closes: entry.closes + 1440 }
+			: entry;
+	};
+
+	const localNow = ( zone ) => {
+		try {
+			const format = new Intl.DateTimeFormat( 'en-US', {
+				timeZone: zone,
+				weekday: 'short',
+				hour: '2-digit',
+				minute: '2-digit',
+				hourCycle: 'h23',
+			} );
+			const parts = format.formatToParts( new Date() );
+			const pick = ( type ) => {
+				for ( let i = 0; i < parts.length; i += 1 ) {
+					if ( parts[ i ].type === type ) return parts[ i ].value;
+				}
+				return '';
+			};
+			const day = DAYS.indexOf( pick( 'weekday' ).toLowerCase() );
+			const hour = Number( pick( 'hour' ) ) % 24;
+			const minute = Number( pick( 'minute' ) );
+			if ( day < 0 || ! isFinite( hour ) || ! isFinite( minute ) ) return null;
+			return { day: day, minutes: hour * 60 + minute };
+		} catch ( error ) {
+			return null;
+		}
+	};
+
+	const stateFor = ( value, zone ) => {
+		const slots = parse( value );
+		const now = localNow( zone );
+		const unknown = { state: 'unknown', closesAt: null, opensAt: null, opensInDays: null };
+		if ( ! now || slots.length !== 7 ) return unknown;
+		const at = ( day ) => slots[ ( ( day % 7 ) + 7 ) % 7 ];
+		const nextOpening = () => {
+			for ( let offset = 0; offset < 7; offset += 1 ) {
+				const range = session( at( now.day + offset ) );
+				if ( ! range ) continue;
+				if ( offset === 0 && range.opens <= now.minutes ) continue;
+				return { opensAt: label( range.opens ), opensInDays: offset };
+			}
+			return { opensAt: null, opensInDays: null };
+		};
+		let closesAt = null;
+		const yesterday = session( at( now.day - 1 ) );
+		if ( yesterday && yesterday.closes > 1440 && now.minutes + 1440 < yesterday.closes ) {
+			closesAt = yesterday.closes - 1440;
+		}
+		const today = at( now.day );
+		const range = session( today );
+		if ( range && range.opens <= now.minutes && now.minutes < range.closes ) {
+			if ( range.opens === 0 && range.closes >= 1439 ) {
+				return { state: 'open', closesAt: null, opensAt: null, opensInDays: null };
+			}
+			closesAt = closesAt === null ? range.closes : Math.max( closesAt, range.closes );
+		}
+		if ( closesAt !== null ) {
+			return { state: 'open', closesAt: label( closesAt ), opensAt: null, opensInDays: null };
+		}
+		if ( ! today || ( ! range && ! today.closed ) ) return unknown;
+		const next = nextOpening();
+		return { state: 'closed', closesAt: null, opensAt: next.opensAt, opensInDays: next.opensInDays };
+	};
+
+	const cards = document.querySelectorAll( '[data-place-card][data-hours]' );
+	for ( let i = 0; i < cards.length; i += 1 ) {
+		const card = cards[ i ];
+		const next = stateFor( card.getAttribute( 'data-hours' ), card.getAttribute( 'data-tz' ) );
+		card.setAttribute( 'data-open', next.state );
+		const badge = card.querySelector( '[data-open-badge]' );
+		if ( ! badge ) continue;
+		badge.hidden = next.state === 'unknown';
+		badge.setAttribute( 'data-state', next.state );
+		badge.textContent = next.state === 'open' ? 'Open now' : 'Closed';
+	}
+
+	const statuses = document.querySelectorAll( '[data-place-open-status][data-hours]' );
+	for ( let i = 0; i < statuses.length; i += 1 ) {
+		const status = statuses[ i ];
+		const next = stateFor( status.getAttribute( 'data-hours' ), status.getAttribute( 'data-tz' ) );
+		status.hidden = next.state === 'unknown';
+		status.setAttribute( 'data-state', next.state );
+		if ( next.state === 'open' ) {
+			status.textContent = next.closesAt
+				? 'Open now · Closes ' + next.closesAt
+				: 'Open now · Open 24 hours';
+		} else if ( next.state === 'closed' ) {
+			if ( ! next.opensAt ) {
+				status.textContent = 'Closed now';
+			} else {
+				const days = next.opensInDays || 0;
+				status.textContent =
+					days === 0
+						? 'Closed · Opens ' + next.opensAt
+						: days === 1
+							? 'Closed · Opens tomorrow ' + next.opensAt
+							: 'Closed · Opens in ' + days + ' days ' + next.opensAt;
+			}
+		}
+	}
+	// Booking.com date fields: today is the earliest check-in, and the checkout
+	// minimum follows the chosen check-in. Without this the native picker offers
+	// past dates that Booking.com rejects.
+	const checkin = document.querySelector( '[data-booking-checkin]' );
+	const checkout = document.querySelector( '[data-booking-checkout]' );
+	if ( checkin && checkout ) {
+		const iso = ( date ) =>
+			date.getFullYear() +
+			'-' +
+			String( date.getMonth() + 1 ).padStart( 2, '0' ) +
+			'-' +
+			String( date.getDate() ).padStart( 2, '0' );
+		const addDays = ( year, month, day, days ) => new Date( year, month, day + days );
+
+		const today = new Date();
+		checkin.min = iso( today );
+		checkout.min = iso( addDays( today.getFullYear(), today.getMonth(), today.getDate(), 1 ) );
+
+		checkin.addEventListener( 'change', () => {
+			if ( ! checkin.value ) return;
+			const parts = checkin.value.split( '-' ).map( Number );
+			if ( parts.length !== 3 || ! parts[ 0 ] || ! parts[ 1 ] || ! parts[ 2 ] ) return;
+			checkout.min = iso( addDays( parts[ 0 ], parts[ 1 ] - 1, parts[ 2 ], 1 ) );
+			if ( checkout.value && checkout.value < checkout.min ) checkout.value = '';
+		} );
+	}
+
+	// Review form: the same bridge envelope as the site's contact forms, sent as
+	// JSON so a reply never replaces the page. The native POST is the no-JS floor.
+	const reviewForm = document.querySelector( 'form[data-place-review]' );
+	if ( reviewForm ) {
+		reviewForm.addEventListener( 'submit', async ( event ) => {
+			if ( ! window.fetch ) return;
+			event.preventDefault();
+			const honeypot = reviewForm.elements.namedItem( 'honeypot' );
+			if ( honeypot && String( honeypot.value || '' ).trim() !== '' ) return;
+			const stamp = reviewForm.querySelector( '[data-place-review-timestamp]' );
+			if ( stamp ) stamp.value = String( Date.now() );
+			const fields = {};
+			for ( let i = 0; i < reviewForm.elements.length; i += 1 ) {
+				const element = reviewForm.elements[ i ];
+				if (
+					! element.name ||
+					[ 'form', 'honeypot', 'timestamp', '_redirect' ].indexOf( element.name ) !== -1
+				) {
+					continue;
+				}
+				if ( ( element.type === 'checkbox' || element.type === 'radio' ) && ! element.checked ) continue;
+				fields[ element.name ] = element.value;
+			}
+			const status = reviewForm.querySelector( '[data-place-review-status]' );
+			if ( status ) {
+				status.hidden = false;
+				status.textContent = 'Sending…';
+			}
+			const formField = reviewForm.elements.namedItem( 'form' );
+			try {
+				const response = await fetch( reviewForm.action, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+					body: JSON.stringify( {
+						form: formField ? formField.value : '',
+						fields: fields,
+						honeypot: '',
+						timestamp: Date.now(),
+						page: window.location.href,
+					} ),
+				} );
+				const data = await response.json().catch( () => ( {} ) );
+				if ( response.ok && data.ok ) {
+					if ( status ) {
+						status.textContent = data.message || 'Thank you — your review is awaiting moderation.';
+					}
+					const controls = reviewForm.querySelectorAll( 'input, textarea, select, button' );
+					for ( let i = 0; i < controls.length; i += 1 ) {
+						if ( controls[ i ].type === 'submit' ) controls[ i ].remove();
+						else if ( controls[ i ] !== status ) controls[ i ].disabled = true;
+					}
+				} else if ( status ) {
+					status.textContent = data.message || 'Something went wrong. Please try again.';
+				}
+			} catch ( error ) {
+				if ( status ) status.textContent = 'Something went wrong. Please try again.';
+			}
+		} );
+	}
+
+	// A no-JS submission returns with ?form=ok|error; show the outcome if the
+	// browser ran the native POST and then loaded this module on the way back.
+	const reviewStatus = document.querySelector( '[data-place-review-status]' );
+	if ( reviewStatus ) {
+		const outcome = new URLSearchParams( window.location.search ).get( 'form' );
+		if ( outcome === 'ok' || outcome === 'error' ) {
+			reviewStatus.hidden = false;
+			reviewStatus.textContent =
+				outcome === 'ok'
+					? 'Thank you — your review is awaiting moderation.'
+					: 'Something went wrong. Please try again.';
+		}
+	}
+})();
+`;
+}
+
+function placeAvailability(): string {
+	return `---
+// A date/occupancy handoff to Booking.com for lodging records. A plain GET
+// form: no partner API, no claimed live rates. The affiliate params already on
+// the provider link ride along as hidden fields, so attribution is unchanged.
+import type { PlacesProviderLink } from '../../forge/places.ts';
+
+interface Props {
+	booking: PlacesProviderLink;
+	schemaType: string;
+	title: string;
+}
+const { booking, schemaType, title } = Astro.props;
+
+const search = (() => {
+	if ( schemaType !== 'LodgingBusiness' ) return null;
+	let source: URL | null = null;
+	try {
+		source = new URL( booking.url );
+	} catch {
+		source = null;
+	}
+	const params: Array< [ string, string ] > = [];
+	for ( const key of [ 'aid', 'label', 'selected_currency', 'lang' ] ) {
+		const value = source?.searchParams.get( key );
+		if ( value ) params.push( [ key, value ] );
+	}
+	return {
+		query: source?.searchParams.get( 'ss' ) ?? title,
+		params,
+		monetised: booking.rel.includes( 'sponsored' ),
+	};
+})();
+---
+{search && (
+	<form
+		class="place-availability"
+		method="get"
+		action="https://www.booking.com/searchresults.html"
+		target="_blank"
+		aria-labelledby="place-availability-title"
+	>
+		<input type="hidden" name="ss" value={search.query} />
+		{search.params.map( ( [ name, value ] ) => (
+			<input type="hidden" name={name} value={value} />
+		) )}
+		<p class="place-availability__title" id="place-availability-title">
+			Check dates &amp; availability
+		</p>
+		<div class="place-availability__grid">
+			<label>
+				Check-in
+				<input type="date" name="checkin" data-booking-checkin autocomplete="off" />
+			</label>
+			<label>
+				Check-out
+				<input type="date" name="checkout" data-booking-checkout autocomplete="off" />
+			</label>
+			<label>
+				Adults
+				<select name="group_adults">
+					{[ 1, 2, 3, 4, 5, 6 ].map( ( n ) => (
+						<option value={n} selected={n === 2}>{n}</option>
+					) )}
+				</select>
+			</label>
+			<label>
+				Rooms
+				<select name="no_rooms">
+					{[ 1, 2, 3, 4 ].map( ( n ) => (
+						<option value={n} selected={n === 1}>{n}</option>
+					) )}
+				</select>
+			</label>
+		</div>
+		<button type="submit">Check availability</button>
+		<p class="place-availability__note">
+			Search opens on Booking.com in a new tab.
+			{search.monetised ? ' We may earn a commission on bookings.' : ''}
+		</p>
+	</form>
+)}
+`;
+}
+
+function placeMap(): string {
+	return `---
+import type { PlacesRecord } from '../../forge/places.ts';
+import { placeMapView } from '../../forge/places.ts';
+import { placesConfig } from '../../lib/places.generated.ts';
+
+interface Props {
+	records: PlacesRecord[];
+}
+const { records } = Astro.props;
+const map = placeMapView( records, {
+	tileUrl: placesConfig.mapTileUrl,
+	attribution: placesConfig.mapAttribution,
+	attributionUrl: placesConfig.mapAttributionUrl,
+} );
+---
+{map && (
+	<details class="place-map">
+		<summary>
+			Map of these places <span class="place-map__count" data-place-map-count>({map.markers.length})</span>
+		</summary>
+		<figure class="place-map__figure">
+			<div
+				class="place-map__canvas"
+				role="group"
+				aria-label="Map of the places in this list"
+				style={{ aspectRatio: map.width + ' / ' + map.height }}
+			>
+				{map.tiles.map( ( tile ) => (
+					<img
+						class="place-map__tile"
+						src={tile.url}
+						alt=""
+						loading="lazy"
+						decoding="async"
+						width="256"
+						height="256"
+						style={{
+							left: tile.left + '%',
+							top: tile.top + '%',
+							width: tile.width + '%',
+							height: tile.height + '%',
+						}}
+					/>
+				) )}
+				{map.markers.map( ( marker ) => (
+					<a
+						class="place-map__marker"
+						href={marker.record.url}
+						aria-label={marker.record.title}
+						title={marker.record.title}
+						data-place-map-marker={marker.record.slug}
+						style={{ left: marker.left + '%', top: marker.top + '%' }}
+					>
+						<span class="place-map__dot" aria-hidden="true"></span>
+					</a>
+				) )}
+			</div>
+			<figcaption class="place-map__caption">
+				<a href={map.link} rel="noopener" target="_blank">Open in OpenStreetMap</a>
+				{map.attribution && (
+					<span>
+						{' · '}
+						{map.attributionUrl ? (
+							<a href={map.attributionUrl} rel="noopener" target="_blank">{map.attribution}</a>
+						) : (
+							map.attribution
+						)}
+					</span>
+				)}
+			</figcaption>
+		</figure>
+	</details>
+)}
+`;
+}
+
+function placeReviews(): string {
+	return `---
+import type { PlacesRecord } from '../../forge/places.ts';
+import { placeReviewBars } from '../../forge/places.ts';
+
+interface Props {
+	record: PlacesRecord;
+	action?: string;
+	formId?: string;
+	policyUrl?: string;
+	turnstileKey?: string;
+	turnstileAction?: string;
+}
+const {
+	record,
+	action = '',
+	formId = '',
+	policyUrl = '',
+	turnstileKey = '',
+	turnstileAction = '',
+} = Astro.props;
+const bars = placeReviewBars( record.details.reviewDistribution );
+const total = bars ? bars.reduce( ( sum, bar ) => sum + bar.count, 0 ) : 0;
+---
+{bars && (
+	<section class="place-reviews" aria-labelledby="place-reviews-title">
+		<h2 id="place-reviews-title">Rating breakdown</h2>
+		<p class="place-reviews__summary">
+			Based on {total} rated review{total === 1 ? '' : 's'}.
+		</p>
+		<ul class="place-reviews__list">
+			{bars.map( ( bar ) => (
+				<li
+					class="place-reviews__row"
+					aria-label={bar.stars + ' star: ' + bar.count + ' reviews (' + bar.percent + '%)'}
+				>
+					<span class="place-reviews__stars" aria-hidden="true">{bar.stars}★</span>
+					<span class="place-reviews__track" aria-hidden="true">
+						<span class="place-reviews__bar" style={{ width: bar.percent + '%' }}></span>
+					</span>
+					<span class="place-reviews__value" aria-hidden="true">{bar.count} · {bar.percent}%</span>
+				</li>
+			) )}
+		</ul>
+	</section>
+)}
+
+{action && formId && (
+	<details class="place-review">
+		<summary>Write a review</summary>
+		<p class="place-review__intro">Reviews are moderated before publication.</p>
+		<form class="place-review__form" method="post" action={action} data-place-review>
+			<input type="hidden" name="form" value={formId} />
+			<input type="hidden" name="place_id" value={String( record.id )} />
+			<input type="hidden" name="place_slug" value={record.slug} />
+			<input type="hidden" name="place_name" value={record.title} />
+			<input
+				type="hidden"
+				name="honeypot"
+				class="place-review__honeypot"
+				value=""
+				tabindex="-1"
+				autocomplete="off"
+				aria-hidden="true"
+			/>
+			<input type="hidden" name="timestamp" value="" data-place-review-timestamp />
+			<input type="hidden" name="_redirect" value={record.url} />
+			<label>
+				Your rating
+				<select name="rating" required>
+					<option value="">Choose a rating…</option>
+					<option value="5">5 — Excellent</option>
+					<option value="4">4 — Very good</option>
+					<option value="3">3 — Average</option>
+					<option value="2">2 — Poor</option>
+					<option value="1">1 — Terrible</option>
+				</select>
+			</label>
+			<label>
+				Name
+				<input type="text" name="author_name" autocomplete="name" maxlength="120" required />
+			</label>
+			<label>
+				Email (not published)
+				<input type="email" name="author_email" autocomplete="email" maxlength="180" />
+			</label>
+			<label>
+				Title
+				<input type="text" name="title" maxlength="160" />
+			</label>
+			<label>
+				Your review
+				<textarea name="body" rows="5" minlength="20" maxlength="4000" required></textarea>
+			</label>
+			<label class="place-review__consent">
+				<input type="checkbox" name="consent" value="yes" required />
+				<span>
+					I agree that this review may be published.
+					{policyUrl && <a href={policyUrl}>Read the review policy</a>}
+				</span>
+			</label>
+			{turnstileKey && (
+				<>
+					<div class="cf-turnstile" data-sitekey={turnstileKey} data-action={turnstileAction || undefined}></div>
+					<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+				</>
+			)}
+			<button type="submit">Submit review</button>
+			<p class="place-review__status" data-place-review-status role="status" aria-live="polite" hidden></p>
+		</form>
+	</details>
+)}
 `;
 }
 
@@ -629,9 +1225,16 @@ const { trail } = Astro.props;
 
 function catalogue(): string {
 	return `---
+import Breadcrumbs from './Breadcrumbs.astro';
 import PlaceCard from './PlaceCard.astro';
+import PlaceMap from './PlaceMap.astro';
 import type { PlacesFacets, PlacesRecord } from '../../forge/places.ts';
+import { placePriceRange, placeRatingLabel } from '../../forge/places.ts';
 
+interface Crumb {
+	label: string;
+	href?: string;
+}
 interface Props {
 	title: string;
 	intro?: string;
@@ -646,6 +1249,7 @@ interface Props {
 	activeLocation?: string;
 	page?: number;
 	totalPages?: number;
+	trail?: Crumb[];
 }
 const {
 	title,
@@ -661,6 +1265,7 @@ const {
 	activeLocation,
 	page = 1,
 	totalPages = 1,
+	trail = [],
 } = Astro.props;
 
 const pageHref = ( n: number ) => ( n <= 1 ? basePath + '/' : basePath + '/page/' + n + '/' );
@@ -672,8 +1277,32 @@ const pageNumbers = (() => {
 	return [ ...set ].sort( ( a, b ) => a - b );
 })();
 const onLanding = Boolean( activeCategory || activeLocation );
+
+// Filters only appear when the list actually carries the data to filter on;
+// an empty price rail is worse than no price rail.
+const hasRatings = records.some( ( record ) => record.rating !== null );
+const hasPrices = records.some( ( record ) => record.priceLevel !== null );
+// "Open now" only makes sense when the profile declares a time zone AND at
+// least one record has structured hours. Otherwise every card is unknown.
+const hasOpenHours = records.some( ( record ) => record.timezone !== null && record.hours.length > 0 );
+const priceLevels = [
+	...new Set(
+		records
+			.map( ( record ) => record.priceLevel )
+			.filter( ( level ): level is number => level !== null ),
+	),
+].sort( ( a, b ) => a - b );
+const ratingOptions = [ 4.5, 4, 3.5 ].map( ( value ) => ( {
+	value,
+	label: value.toFixed( 1 ) + '+ ' + ( placeRatingLabel( value ) ?? '' ),
+} ) );
+const resultsLabel =
+	records.length +
+	( records.length === 1 ? ' place' : ' places' ) +
+	( total > records.length ? ' on this page' : ' in this view' );
 ---
 <section class="place-shell place-catalogue" aria-labelledby="place-catalogue-title">
+	{trail.length > 0 && <Breadcrumbs trail={trail} />}
 	<header class="place-catalogue__head">
 		<h1 id="place-catalogue-title">{title}</h1>
 		{intro && <p class="place-catalogue__intro">{intro}</p>}
@@ -692,8 +1321,54 @@ const onLanding = Boolean( activeCategory || activeLocation );
 					autocomplete="off"
 					data-place-search-input
 				/>
-				<p class="place-search__status" data-place-search-status aria-live="polite"></p>
+				<p class="place-search__status" data-place-search-status></p>
 			</form>
+
+			{ ( hasRatings || hasPrices || hasOpenHours ) && (
+				<form class="place-filters" data-place-tools data-place-filters aria-label="Refine this list">
+					{hasRatings && (
+						<fieldset>
+							<legend>Rating</legend>
+							<label>
+								<input type="radio" name="place-rating" value="" checked data-place-rating /> Any rating
+							</label>
+							{ratingOptions.map( ( option ) => (
+								<label>
+									<input
+										type="radio"
+										name="place-rating"
+										value={String( option.value )}
+										data-place-rating
+									/>{' '}
+									{option.label}
+								</label>
+							) )}
+						</fieldset>
+					)}
+					{hasPrices && (
+						<fieldset>
+							<legend>Price</legend>
+							{priceLevels.map( ( level ) => (
+								<label>
+									<input type="checkbox" value={String( level )} data-place-price />{' '}
+									{placePriceRange( level )}
+								</label>
+							) )}
+						</fieldset>
+					)}
+					{hasOpenHours && (
+						<fieldset>
+							<legend>Availability</legend>
+							<label>
+								<input type="checkbox" value="open" data-place-open-filter /> Open now
+							</label>
+						</fieldset>
+					)}
+					<p class="place-filters__actions">
+						<button type="button" data-place-clear>Clear filters</button>
+					</p>
+				</form>
+			)}
 
 			{facets.category.length > 0 && (
 				<nav aria-labelledby="place-cat-title">
@@ -749,6 +1424,28 @@ const onLanding = Boolean( activeCategory || activeLocation );
 		</aside>
 
 		<div class="place-catalogue__body">
+			<div class="place-toolbar" data-place-tools>
+				<p
+					class="place-toolbar__count"
+					data-place-count
+					data-place-label={resultsLabel}
+					aria-live="polite"
+				>{resultsLabel}</p>
+				<label class="place-toolbar__sort">
+					<span>Sort by</span>
+					<select data-place-sort>
+						<option value="featured">Featured</option>
+						<option value="rating">Top rated</option>
+						<option value="latest">Newest</option>
+						<option value="name">Name (A–Z)</option>
+						<option value="price">Price (low to high)</option>
+					</select>
+				</label>
+			</div>
+			<noscript><style>[data-place-tools]{display:none}</style></noscript>
+
+			<PlaceMap records={records} />
+
 			{records.length === 0 ? (
 				<p class="place-empty">No places match this view yet.</p>
 			) : (
@@ -759,7 +1456,7 @@ const onLanding = Boolean( activeCategory || activeLocation );
 				</ul>
 			)}
 			<p class="place-search__empty" data-place-empty hidden>
-				Nothing in this list matches that search. Clear the box to see all {records.length}.
+				Nothing in this view matches those filters. Clear them to see all {records.length}.
 			</p>
 
 			{totalPages > 1 && (
@@ -781,31 +1478,254 @@ const onLanding = Boolean( activeCategory || activeLocation );
 <script is:inline>
 	(() => {
 		const form = document.querySelector( '[data-place-search]' );
-		if ( ! form ) return;
-		const input = form.querySelector( '[data-place-search-input]' );
-		const status = form.querySelector( '[data-place-search-status]' );
+		const sortSelect = document.querySelector( '[data-place-sort]' );
+		const clear = document.querySelector( '[data-place-clear]' );
 		const grid = document.querySelector( '[data-place-grid]' );
+		const status = document.querySelector( '[data-place-search-status]' );
+		const count = document.querySelector( '[data-place-count]' );
 		const empty = document.querySelector( '[data-place-empty]' );
-		if ( ! input || ! grid ) return;
-		const cards = Array.from( grid.querySelectorAll( '[data-place-card]' ) );
+		const input = form ? form.querySelector( '[data-place-search-input]' ) : null;
+		const openInput = document.querySelector( '[data-place-open-filter]' );
+		if ( ! grid || ! input ) return;
+
+		const entries = Array.prototype.slice
+			.call( grid.querySelectorAll( '[data-place-card]' ) )
+			.map( ( card ) => ( { card: card, cell: card.closest( 'li' ) || card } ) );
+		if ( entries.length === 0 ) return;
+
+		const ratingInputs = Array.prototype.slice.call( document.querySelectorAll( '[data-place-rating]' ) );
+		const priceInputs = Array.prototype.slice.call( document.querySelectorAll( '[data-place-price]' ) );
+
+		const number = ( card, name ) => {
+			const value = Number( card.getAttribute( name ) || 0 );
+			return Number.isFinite( value ) ? value : 0;
+		};
+		const text = ( card, name ) => String( card.getAttribute( name ) || '' );
+
+		let collator = null;
+		try {
+			collator = new Intl.Collator( undefined, { sensitivity: 'base' } );
+		} catch ( error ) {}
+		const byName = ( a, b ) => {
+			const left = text( a.card, 'data-name' );
+			const right = text( b.card, 'data-name' );
+			if ( collator ) return collator.compare( left, right );
+			return left < right ? -1 : left > right ? 1 : 0;
+		};
+
+		const comparators = {
+			featured: ( a, b ) =>
+				number( b.card, 'data-featured' ) - number( a.card, 'data-featured' ) ||
+				number( b.card, 'data-rating' ) - number( a.card, 'data-rating' ) ||
+				byName( a, b ),
+			rating: ( a, b ) =>
+				number( b.card, 'data-rating' ) - number( a.card, 'data-rating' ) || byName( a, b ),
+			latest: ( a, b ) => {
+				const left = text( a.card, 'data-latest' );
+				const right = text( b.card, 'data-latest' );
+				if ( left === right ) return byName( a, b );
+				if ( ! left ) return 1;
+				if ( ! right ) return -1;
+				return left < right ? 1 : -1;
+			},
+			name: byName,
+			price: ( a, b ) =>
+				( number( a.card, 'data-price' ) || 99 ) - ( number( b.card, 'data-price' ) || 99 ) ||
+				number( b.card, 'data-rating' ) - number( a.card, 'data-rating' ) ||
+				byName( a, b ),
+		};
+
+		const sortBy = ( mode ) => {
+			const compare = comparators[ mode ] || comparators.featured;
+			entries.sort( compare );
+			entries.forEach( ( entry ) => grid.appendChild( entry.cell ) );
+		};
+
+		const activeRating = () => {
+			const checked = ratingInputs.find( ( field ) => field.checked );
+			return checked ? Number( checked.value || 0 ) : 0;
+		};
+		const activePrices = () =>
+			priceInputs
+				.filter( ( field ) => field.checked )
+				.map( ( field ) => Number( field.value ) );
+		const activeOpen = () => Boolean( openInput && openInput.checked );
+
 		const apply = () => {
 			const query = input.value.trim().toLowerCase();
+			const rating = activeRating();
+			const prices = activePrices();
+			const openOnly = activeOpen();
+			const filtering = Boolean( query ) || rating > 0 || prices.length > 0 || openOnly;
 			let visible = 0;
-			cards.forEach( ( card ) => {
-				const match = ! query || String( card.getAttribute( 'data-search' ) || '' ).includes( query );
-				// Hide the grid CELL, not the card: hiding the article leaves an
-				// empty grid track occupying space.
-				const cell = card.closest( 'li' ) || card;
-				cell.hidden = ! match;
-				if ( match ) visible += 1;
+			const visibleSlugs = {};
+
+			entries.forEach( ( entry ) => {
+				const card = entry.card;
+				const haystack = text( card, 'data-search' );
+				const cardRating = number( card, 'data-rating' );
+				const cardPrice = number( card, 'data-price' );
+				const matches =
+					( ! query || haystack.indexOf( query ) !== -1 ) &&
+					( ! rating || cardRating >= rating ) &&
+					( prices.length === 0 || prices.indexOf( cardPrice ) !== -1 ) &&
+					( ! openOnly || text( card, 'data-open' ) === 'open' );
+				entry.cell.hidden = ! matches;
+				if ( matches ) {
+					visible += 1;
+					visibleSlugs[ text( card, 'data-slug' ) ] = true;
+				}
 			} );
-			if ( status ) {
-				status.textContent = query ? visible + ' of ' + cards.length + ' shown' : '';
+
+			// The map is a view of the same records; a marker for a filtered-out
+			// card would contradict the list beside it.
+			const markers = document.querySelectorAll( '[data-place-map-marker]' );
+			let mapVisible = 0;
+			for ( let i = 0; i < markers.length; i += 1 ) {
+				const hidden = ! visibleSlugs[ text( markers[ i ], 'data-place-map-marker' ) ];
+				markers[ i ].hidden = hidden;
+				if ( ! hidden ) mapVisible += 1;
+			}
+			const mapCount = document.querySelector( '[data-place-map-count]' );
+			if ( mapCount ) mapCount.textContent = '(' + mapVisible + ')';
+
+			const message = filtering ? visible + ' of ' + entries.length + ' shown' : '';
+			if ( status ) status.textContent = message;
+			if ( count ) {
+				count.textContent = filtering ? message : count.getAttribute( 'data-place-label' ) || '';
 			}
 			if ( empty ) empty.hidden = visible > 0;
 		};
-		input.addEventListener( 'input', apply );
-		form.addEventListener( 'submit', ( event ) => event.preventDefault() );
+
+		// Facet state lives in the query string so a filtered view can be shared.
+		// replaceState, never pushState: these pages are static, and every
+		// facet combination must not become a crawlable URL.
+		const sortValues = sortSelect
+			? Array.prototype.map.call( sortSelect.options, ( option ) => option.value )
+			: [];
+
+		const readUrl = () => {
+			let params;
+			try {
+				params = new URLSearchParams( window.location.search );
+			} catch ( error ) {
+				return;
+			}
+			const query = params.get( 'q' );
+			if ( query ) input.value = query;
+			const rating = Number( params.get( 'rating' ) || 0 );
+			if ( rating > 0 && ratingInputs.length > 0 ) {
+				let matched = null;
+				ratingInputs.forEach( ( field ) => {
+					if ( Number( field.value ) === rating ) matched = field;
+				} );
+				if ( matched ) matched.checked = true;
+			}
+			const rawPrices = String( params.get( 'price' ) || '' );
+			const prices = rawPrices
+				? rawPrices
+						.split( ',' )
+						.map( Number )
+						.filter( ( value ) => Number.isFinite( value ) )
+				: [];
+			if ( prices.length > 0 ) {
+				priceInputs.forEach( ( field ) => {
+					field.checked = prices.indexOf( Number( field.value ) ) !== -1;
+				} );
+			}
+			const sort = params.get( 'sort' ) || '';
+			if ( sortSelect && sortValues.indexOf( sort ) !== -1 ) sortSelect.value = sort;
+			const openOnly = params.get( 'open' );
+			if ( openInput && ( openOnly === '1' || openOnly === 'true' ) ) openInput.checked = true;
+		};
+
+		let urlTimer = null;
+		const writeUrl = () => {
+			urlTimer = null;
+			let url;
+			try {
+				url = new URL( window.location.href );
+			} catch ( error ) {
+				return;
+			}
+			const set = ( key, value ) => {
+				if ( value ) url.searchParams.set( key, value );
+				else url.searchParams.delete( key );
+			};
+			set( 'q', input.value.trim() );
+			set( 'sort', sortSelect && sortSelect.value !== 'featured' ? sortSelect.value : '' );
+			const rating = activeRating();
+			set( 'rating', rating > 0 ? String( rating ) : '' );
+			const prices = activePrices();
+			set( 'price', prices.length > 0 ? prices.join( ',' ) : '' );
+			set( 'open', activeOpen() ? '1' : '' );
+			try {
+				history.replaceState( null, '', url.pathname + url.search + url.hash );
+			} catch ( error ) {}
+		};
+		const scheduleUrl = () => {
+			if ( urlTimer !== null ) clearTimeout( urlTimer );
+			urlTimer = setTimeout( writeUrl, 200 );
+		};
+
+		const init = () => {
+			readUrl();
+			if ( sortSelect ) sortBy( sortSelect.value );
+			apply();
+		};
+
+		input.addEventListener( 'input', () => {
+			apply();
+			scheduleUrl();
+		} );
+		if ( form ) form.addEventListener( 'submit', ( event ) => event.preventDefault() );
+		ratingInputs.forEach( ( field ) =>
+			field.addEventListener( 'change', () => {
+				apply();
+				writeUrl();
+			} ),
+		);
+		priceInputs.forEach( ( field ) =>
+			field.addEventListener( 'change', () => {
+				apply();
+				writeUrl();
+			} ),
+		);
+		if ( openInput ) {
+			openInput.addEventListener( 'change', () => {
+				apply();
+				writeUrl();
+			} );
+		}
+		if ( sortSelect ) {
+			sortSelect.addEventListener( 'change', () => {
+				sortBy( sortSelect.value );
+				apply();
+				writeUrl();
+			} );
+		}
+		if ( clear ) {
+			clear.addEventListener( 'click', () => {
+				input.value = '';
+				if ( ratingInputs.length > 0 ) ratingInputs[ 0 ].checked = true;
+				priceInputs.forEach( ( field ) => {
+					field.checked = false;
+				} );
+				if ( openInput ) openInput.checked = false;
+				apply();
+				writeUrl();
+				input.focus();
+			} );
+		}
+
+		// The card's module script refreshes data-open from each listing's own
+		// time zone. Module scripts run after parsing but before DOMContentLoaded,
+		// so initialise here to filter on the fresh state, not the build-time one.
+		if ( document.readyState === 'loading' ) {
+			document.addEventListener( 'DOMContentLoaded', init );
+		} else {
+			init();
+		}
 	})();
 </script>
 `;
@@ -827,6 +1747,10 @@ const { records, facets } = await catalogue();
 const featuredCount = ${ paths.featuredCount };
 const featured = records.filter( ( record ) => record.details.featured ).slice( 0, featuredCount );
 const hero = featured.length > 0 ? featured : records.slice( 0, featuredCount );
+const topRated = sortPlaces(
+	records.filter( ( record ) => ( record.rating ?? 0 ) > 0 ),
+	'rating',
+).slice( 0, featuredCount );
 const latest = sortPlaces( records, 'latest' ).slice( 0, 8 );
 const showLocations = ${ paths.hideLocations ? 'false' : 'facets.location.length > 0' };
 const siteName = ${ JSON.stringify( paths.siteName ) };
@@ -854,7 +1778,29 @@ const websiteLd = {
 			<p class="place-eyebrow">The local directory</p>
 			<h1>{siteName}</h1>
 			<p class="place-lede">{description}</p>
-			<p><a class="place-cta" href={basePath + '/'}>Browse all {records.length} places</a></p>
+			<form class="place-hero__search" role="search" action={basePath + '/'} method="get">
+				<label for="place-home-q">Search places</label>
+				<div class="place-hero__search-row">
+					<input
+						id="place-home-q"
+						type="search"
+						name="q"
+						placeholder="Restaurant, beach, duty-free…"
+						autocomplete="off"
+					/>
+					<button type="submit">Search</button>
+				</div>
+			</form>
+			<ul class="place-stats">
+				<li><strong>{records.length}</strong> places</li>
+				<li><strong>{facets.category.length}</strong> what-to-do categories</li>
+				{showLocations && <li><strong>{facets.location.length}</strong> areas</li>}
+			</ul>
+			{records.length > 0 && (
+				<p class="place-hero__cta">
+					<a class="place-cta" href={basePath + '/'}>Browse all {records.length} places</a>
+				</p>
+			)}
 		</section>
 
 		{hero.length > 0 && (
@@ -865,6 +1811,18 @@ const websiteLd = {
 				</div>
 				<ul class="place-grid">
 					{hero.map( ( record ) => <li><PlaceCard record={record} /></li> )}
+				</ul>
+			</section>
+		)}
+
+		{topRated.length > 0 && (
+			<section aria-labelledby="place-top-title">
+				<div class="place-section-head">
+					<h2 id="place-top-title">Top rated</h2>
+					<a href={basePath + '/'}>See all</a>
+				</div>
+				<ul class="place-grid">
+					{topRated.map( ( record ) => <li><PlaceCard record={record} /></li> )}
 				</ul>
 			</section>
 		)}
@@ -922,7 +1880,7 @@ import Base from '../../layouts/Base.astro';
 import '../../styles/places.css';
 import Catalogue from '../../components/places/Catalogue.astro';
 import { catalogue, PLACES_PER_PAGE } from '../../lib/places-site.ts';
-import { placeSchemaType } from '../../forge/places.ts';
+import { placeItemListLd } from '../../forge/places.ts';
 import { placesConfig } from '../../lib/places.generated.ts';
 
 const { records, facets } = await catalogue();
@@ -937,19 +1895,13 @@ const canonical = new URL( basePath + '/', Astro.site ?? Astro.url ).toString();
 // beyond ~50 items anyway, and the full set lives in /places-index.json.
 const itemList = {
 	'@context': 'https://schema.org',
-	'@type': 'ItemList',
-	name: 'Places',
-	numberOfItems: records.length,
-	itemListElement: records.slice( 0, 50 ).map( ( record, index ) => ( {
-		'@type': 'ListItem',
-		position: index + 1,
-		item: {
-			'@type': placeSchemaType( record.categories[ 0 ]?.slug ?? '', record.type, placesConfig ),
-			name: record.title,
-			url: new URL( record.url, Astro.site ?? Astro.url ).toString(),
-		},
-	} ) ),
+	...placeItemListLd( records, {
+		name: 'Places',
+		site: Astro.site ?? Astro.url,
+		config: placesConfig,
+	} ),
 };
+const trail = [ { label: 'Home', href: '/' }, { label: 'Places' } ];
 ---
 <Base title={'Places | ' + siteName} description={description} canonical={canonical}>
 	<Catalogue
@@ -964,6 +1916,7 @@ const itemList = {
 		hideLocations={${ paths.hideLocations ? 'true' : 'false' }}
 		page={1}
 		totalPages={totalPages}
+		trail={trail}
 	/>
 	<script type="application/ld+json" set:html={JSON.stringify( itemList )} />
 </Base>
@@ -999,6 +1952,11 @@ const basePath = ${ JSON.stringify( paths.base ) };
 const shown = records.slice( ( page - 1 ) * PLACES_PER_PAGE, page * PLACES_PER_PAGE );
 const description = 'Page ' + page + ' of ' + totalPages + ' — every place in ' + siteName + '.';
 const canonical = new URL( basePath + '/page/' + page + '/', Astro.site ?? Astro.url ).toString();
+const trail = [
+	{ label: 'Home', href: '/' },
+	{ label: 'Places', href: basePath + '/' },
+	{ label: 'Page ' + page },
+];
 ---
 <Base title={'Places — page ' + page + ' | ' + siteName} description={description} canonical={canonical}>
 	<Catalogue
@@ -1013,6 +1971,7 @@ const canonical = new URL( basePath + '/page/' + page + '/', Astro.site ?? Astro
 		hideLocations={${ paths.hideLocations ? 'true' : 'false' }}
 		page={page}
 		totalPages={totalPages}
+		trail={trail}
 	/>
 </Base>
 `;
@@ -1026,12 +1985,20 @@ import '../../styles/places.css';
 import Breadcrumbs from '../../components/places/Breadcrumbs.astro';
 import Gallery from '../../components/places/Gallery.astro';
 import MapEmbed from '../../components/places/MapEmbed.astro';
+import PlaceAvailability from '../../components/places/PlaceAvailability.astro';
 import PlaceFacts from '../../components/places/PlaceFacts.astro';
+import PlaceReviews from '../../components/places/PlaceReviews.astro';
 import ProviderLinks from '../../components/places/ProviderLinks.astro';
 import Rating from '../../components/places/Rating.astro';
 import { loadPlaces, providersFor, relatedTo } from '../../lib/places-site.ts';
+import { placesConfig } from '../../lib/places.generated.ts';
+import manifest from '../../../nvoos.json';
 import {
+	encodePlaceHours,
+	googleMapsUrl,
 	openingHoursSpecification,
+	placeOpenState,
+	placeOpenSummary,
 	placePriceRange,
 	placeSchemaType,
 } from '../../forge/places.ts';
@@ -1062,6 +2029,44 @@ const related = relatedTo( record, all );
 const providers = providersFor( record );
 const schemaType = placeSchemaType( category?.slug ?? '', record.type );
 const priceRange = placePriceRange( record.priceLevel );
+const openState = placeOpenState( record.hours, new Date(), record.timezone );
+const openLabel = placeOpenSummary( openState );
+const hoursSpec = encodePlaceHours( record.hours );
+const tel = record.phone ? record.phone.replace( /[^0-9+]/g, '' ) : null;
+const mapHref = googleMapsUrl(
+	record.coordinates,
+	[ record.title, record.address ].filter( Boolean ).join( ', ' ),
+);
+const booking = providers.booking[0] ?? null;
+const reviewFormId = placesConfig.reviews?.formId ?? '';
+const reviewPolicyUrl = placesConfig.reviews?.policyUrl ?? '';
+const formsBase = ( import.meta.env.NVOOS_FORGE_FORMS_ENDPOINT || manifest.forms?.endpoint || '' ).replace(
+	/\/+$/,
+	'',
+);
+const reviewAction =
+	reviewFormId && ( manifest.forms?.delivery === 'direct' || formsBase )
+		? manifest.forms?.delivery === 'direct'
+			? '/api/forms/submit'
+			: formsBase + '/forms/submit'
+		: '';
+const reviewTurnstileKey = manifest.forms?.turnstile?.siteKey ?? '';
+const reviewTurnstileAction = manifest.forms?.turnstile?.action ?? '';
+const criteriaEntries = Object.entries( record.details.criteria ).slice( 0, 6 );
+const criteriaScale = (() => {
+	if ( criteriaEntries.length === 0 ) return 5;
+	const max = Math.max( ...criteriaEntries.map( ( [ , value ] ) => value ) );
+	if ( max <= 5 ) return 5;
+	return max <= 10 ? 10 : 100;
+})();
+const updatedIso = record.modified;
+const updatedLabel = updatedIso
+	? new Date( updatedIso ).toLocaleDateString( 'en-GB', {
+			day: 'numeric',
+			month: 'short',
+			year: 'numeric',
+	  } )
+	: null;
 
 const trail = [
 	{ label: 'Home', href: '/' },
@@ -1111,6 +2116,7 @@ const placeLd: Record< string, unknown > = {
 				},
 		  }
 		: {} ),
+	...( record.coordinates ? { hasMap: googleMapsUrl( record.coordinates, record.title ) } : {} ),
 	...( record.phone ? { telephone: record.phone } : {} ),
 	...( priceRange ? { priceRange } : {} ),
 	...( record.hours.length > 0 ? { openingHoursSpecification: openingHoursSpecification( record.hours ) } : {} ),
@@ -1147,7 +2153,12 @@ const graph = {
 	],
 };
 ---
-<Base title={record.title + ' | ' + siteName} description={record.summary} canonical={canonical}>
+<Base
+	title={record.title + ' | ' + siteName}
+	description={record.summary}
+	canonical={canonical}
+	ogImage={record.gallery[ 0 ]}
+>
 	<article class="place-shell place-detail">
 		<Breadcrumbs trail={trail} />
 
@@ -1159,7 +2170,45 @@ const graph = {
 				<Rating value={record.rating} count={record.details.reviewsCount} />
 				{record.details.views > 0 && <span>{record.details.views} views</span>}
 			</div>
+			<p
+				class="place-open"
+				data-place-open-status
+				data-state={openState.state}
+				data-hours={hoursSpec}
+				data-tz={record.timezone ?? ''}
+				hidden={openState.state === 'unknown'}
+			>
+				{openLabel}
+			</p>
+			{record.claim.approved && <p class="place-badge place-badge--verified">Verified listing</p>}
 			{record.details.featured && <p class="place-badge">Featured listing</p>}
+
+			<div class="place-actions" aria-label="Quick actions">
+				{booking ? (
+					<a class="place-actions__primary" href={booking.url} rel={booking.rel} target="_blank">
+						Check availability
+					</a>
+				) : (
+					record.website && (
+						<a class="place-actions__primary" href={record.website} rel="nofollow noopener" target="_blank">
+							Visit website
+						</a>
+					)
+				)}
+				{tel && <a href={'tel:' + tel}>Call</a>}
+				{record.address && (
+					<a href={mapHref} rel="noopener" target="_blank">Directions</a>
+				)}
+			</div>
+			{booking?.disclosure && <p class="place-actions__disclosure">{booking.disclosure}</p>}
+			{booking && (
+				<PlaceAvailability booking={booking} schemaType={schemaType} title={record.title} />
+			)}
+			{updatedIso && updatedLabel && (
+				<p class="place-updated">
+					Listing updated <time datetime={updatedIso}>{updatedLabel}</time>
+				</p>
+			)}
 		</header>
 
 		{record.gallery.length > 0 && (
@@ -1168,6 +2217,7 @@ const graph = {
 					src={record.gallery[ 0 ]}
 					alt={record.title}
 					loading="eager"
+					fetchpriority="high"
 					decoding="async"
 					width="1200"
 					height="800"
@@ -1178,6 +2228,45 @@ const graph = {
 		<div class="place-detail__body">
 			<div class="place-detail__main">
 				<PlaceFacts record={record} />
+
+				{criteriaEntries.length > 0 && (
+					<section class="place-criteria" aria-labelledby="place-criteria-title">
+						<h2 id="place-criteria-title">Ratings breakdown</h2>
+						<dl>
+							{criteriaEntries.map( ( [ key, value ] ) => (
+								<div class="place-criteria__row">
+									<dt>
+										{key
+											.replace( /_/g, ' ' )
+											.replace( /\\b\\w/g, ( letter ) => letter.toUpperCase() )}
+									</dt>
+									<dd>
+										<span class="place-criteria__bar" aria-hidden="true">
+											<span
+												style={
+													'width:' +
+													Math.max( 0, Math.min( 100, ( value / criteriaScale ) * 100 ) ) +
+													'%'
+												}
+											/>
+										</span>
+										<span class="place-criteria__value">{value.toFixed( 1 )}</span>
+									</dd>
+								</div>
+							) )}
+						</dl>
+						<p class="place-note">Averages as supplied by the listing source.</p>
+					</section>
+				)}
+
+				<PlaceReviews
+					record={record}
+					action={reviewAction}
+					formId={reviewFormId}
+					policyUrl={reviewPolicyUrl}
+					turnstileKey={reviewTurnstileKey}
+					turnstileAction={reviewTurnstileAction}
+				/>
 
 				{record.descriptionHtml ? (
 					<div class="place-prose" set:html={record.descriptionHtml} />
@@ -1202,8 +2291,27 @@ const graph = {
 						<ul>
 							{related.map( ( other ) => (
 								<li>
-									<a href={other.url}>{other.title}</a>
-									<span>{other.categories[ 0 ]?.name ?? other.type ?? ''}</span>
+									<a class="place-related__link" href={other.url}>
+										{other.gallery[ 0 ] ? (
+											<img
+												src={other.gallery[ 0 ]}
+												alt=""
+												loading="lazy"
+												decoding="async"
+												width="64"
+												height="64"
+											/>
+										) : (
+											<span class="place-related__empty" aria-hidden="true"></span>
+										)}
+										<span class="place-related__body">
+											<span class="place-related__title">{other.title}</span>
+											<span class="place-related__meta">
+												{other.categories[ 0 ]?.name ?? other.type ?? ''}
+												{other.rating !== null ? ' · ' + other.rating.toFixed( 1 ) : ''}
+											</span>
+										</span>
+									</a>
 								</li>
 							) )}
 						</ul>
@@ -1216,7 +2324,22 @@ const graph = {
 				)}
 			</aside>
 		</div>
+
+		{( tel || record.address || record.website ) && (
+			<div class="place-mobile-actions" aria-label="Quick actions">
+				{tel && <a href={'tel:' + tel}>Call</a>}
+				{record.address && (
+					<a href={mapHref} rel="noopener" target="_blank">Directions</a>
+				)}
+				{record.website && (
+					<a href={record.website} rel="nofollow noopener" target="_blank">Website</a>
+				)}
+			</div>
+		)}
 	</article>
+	<script>
+		import '../../scripts/place-open.js';
+	</script>
 	<script type="application/ld+json" set:html={JSON.stringify( graph )} />
 </Base>
 `;
@@ -1228,7 +2351,7 @@ import Base from '../../layouts/Base.astro';
 import '../../styles/places.css';
 import Catalogue from '../../components/places/Catalogue.astro';
 import { catalogue, placesFor } from '../../lib/places-site.ts';
-import { placeLandings } from '../../forge/places.ts';
+import { placeItemListLd, placeLandings } from '../../forge/places.ts';
 import { placesConfig } from '../../lib/places.generated.ts';
 
 export async function getStaticPaths() {
@@ -1251,6 +2374,27 @@ const description =
 const canonical = new URL( landing.path, Astro.site ?? Astro.url ).toString();
 // A thin landing keeps its URL but must not be indexed (the preset's floor).
 const seo = landing.indexable === false ? { robots: 'noindex, follow' } : undefined;
+const origin = Astro.site ?? Astro.url;
+const trail: Array< { label: string; href?: string } > = [
+	{ label: 'Home', href: '/' },
+	{ label: 'Places', href: basePath + '/' },
+	{ label: landing.label },
+];
+const graph = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		placeItemListLd( records, { name: landing.label, site: origin, config: placesConfig } ),
+		{
+			'@type': 'BreadcrumbList',
+			itemListElement: trail.map( ( crumb, index ) => ( {
+				'@type': 'ListItem',
+				position: index + 1,
+				name: crumb.label,
+				...( crumb.href ? { item: new URL( crumb.href, origin ).toString() } : {} ),
+			} ) ),
+		},
+	],
+};
 ---
 <Base title={landing.label + ' | ' + siteName} description={description} canonical={canonical} seo={seo}>
 	<Catalogue
@@ -1266,7 +2410,9 @@ const seo = landing.indexable === false ? { robots: 'noindex, follow' } : undefi
 		activeCategory={landing.slug}
 		page={1}
 		totalPages={1}
+		trail={trail}
 	/>
+	<script type="application/ld+json" set:html={JSON.stringify( graph )} />
 </Base>
 `;
 }
@@ -1277,7 +2423,7 @@ import Base from '../../layouts/Base.astro';
 import '../../styles/places.css';
 import Catalogue from '../../components/places/Catalogue.astro';
 import { catalogue, placesFor } from '../../lib/places-site.ts';
-import { placeLandings } from '../../forge/places.ts';
+import { placeItemListLd, placeLandings } from '../../forge/places.ts';
 import { placesConfig } from '../../lib/places.generated.ts';
 
 export async function getStaticPaths() {
@@ -1298,6 +2444,27 @@ const description =
 const canonical = new URL( landing.path, Astro.site ?? Astro.url ).toString();
 // A thin landing keeps its URL but must not be indexed (the preset's floor).
 const seo = landing.indexable === false ? { robots: 'noindex, follow' } : undefined;
+const origin = Astro.site ?? Astro.url;
+const trail: Array< { label: string; href?: string } > = [
+	{ label: 'Home', href: '/' },
+	{ label: 'Places', href: basePath + '/' },
+	{ label: landing.label },
+];
+const graph = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		placeItemListLd( records, { name: landing.label, site: origin, config: placesConfig } ),
+		{
+			'@type': 'BreadcrumbList',
+			itemListElement: trail.map( ( crumb, index ) => ( {
+				'@type': 'ListItem',
+				position: index + 1,
+				name: crumb.label,
+				...( crumb.href ? { item: new URL( crumb.href, origin ).toString() } : {} ),
+			} ) ),
+		},
+	],
+};
 ---
 <Base title={landing.label + ' | ' + siteName} description={description} canonical={canonical} seo={seo}>
 	<Catalogue
@@ -1309,10 +2476,13 @@ const seo = landing.indexable === false ? { robots: 'noindex, follow' } : undefi
 		basePath={basePath}
 		categoryBasePath={categoryBase}
 		locationBasePath={locationBase}
+		hideLocations={${ paths.hideLocations ? 'true' : 'false' }}
 		activeLocation={landing.slug}
 		page={1}
 		totalPages={1}
+		trail={trail}
 	/>
+	<script type="application/ld+json" set:html={JSON.stringify( graph )} />
 </Base>
 `;
 }
@@ -1486,6 +2656,52 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 
 .place-cta:hover { filter: brightness(1.08); }
 
+.place-hero__search { max-width: 34rem; margin: 1.25rem auto 0; text-align: left; }
+.place-hero__search label {
+	display: block;
+	margin-bottom: 0.35rem;
+	font-weight: 600;
+	font-size: 0.85rem;
+}
+
+.place-hero__search-row { display: flex; gap: 0.5rem; }
+.place-hero__search input {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 0.7rem 0.85rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: var(--forge-radius, 6px);
+	font: inherit;
+	background: var(--forge-card, #fff);
+}
+
+.place-hero__search button {
+	padding: 0.7rem 1.1rem;
+	border: 0;
+	border-radius: var(--forge-radius, 6px);
+	background: var(--forge-cta, #1a6b5a);
+	color: var(--forge-cta-ink, #fff);
+	font: 600 0.9rem / 1 var(--forge-font-ui, system-ui);
+	cursor: pointer;
+}
+
+.place-hero__search button:hover { filter: brightness(1.08); }
+
+.place-stats {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.75rem 1.5rem;
+	margin: 1.25rem 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.85rem;
+	color: var(--forge-muted, #4b5563);
+}
+
+.place-stats strong { color: inherit; font-size: 1.05rem; }
+.place-hero__cta { margin-top: 1.5rem; }
+
 .place-section-head {
 	display: flex;
 	align-items: baseline;
@@ -1531,10 +2747,16 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 
 .place-card__empty { display: block; width: 100%; height: 100%; }
 
-.place-card__badge {
+.place-card__badges {
 	position: absolute;
 	top: 0.6rem;
 	left: 0.6rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.place-card__badge {
 	padding: 0.2rem 0.5rem;
 	border-radius: 999px;
 	background: var(--forge-accent, #1a6b5a);
@@ -1542,6 +2764,11 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 	font: 600 0.7rem / 1.4 var(--forge-font-ui, system-ui);
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
+}
+
+.place-card__badge--verified {
+	background: var(--forge-ink, #111827);
+	color: var(--forge-surface, #fff);
 }
 
 .place-card__body {
@@ -1595,6 +2822,40 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 	color: var(--forge-muted, #4b5563);
 }
 
+.place-card__price { font-weight: 700; letter-spacing: 0.04em; }
+
+.place-card__open {
+	padding: 0.15rem 0.5rem;
+	border-radius: 999px;
+	background: var(--forge-chip, #eef2f1);
+	color: var(--forge-muted, #4b5563);
+	font-weight: 600;
+	white-space: nowrap;
+}
+.place-card__open[data-state='open'] {
+	background: var(--forge-success-bg, #e6f4ea);
+	color: var(--forge-success, #146c43);
+}
+.place-card__open[data-state='closed'] { background: var(--forge-chip, #f3f4f6); color: #6b7280; }
+.place-card__open[hidden] { display: none; }
+
+.place-card__amenities {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+	margin: 0.35rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.place-card__amenities li {
+	padding: 0.1rem 0.45rem;
+	border-radius: 999px;
+	background: var(--forge-chip, #eef2f1);
+	font-size: 0.72rem;
+	color: var(--forge-muted, #4b5563);
+}
+
 .place-rating {
 	display: inline-flex;
 	align-items: center;
@@ -1614,6 +2875,7 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 }
 
 .place-rating__value { font-weight: 600; }
+.place-rating__label { font-weight: 600; }
 .place-rating__count { color: var(--forge-muted, #4b5563); }
 .place-rating--empty .place-rating__value { font-weight: 400; color: var(--forge-muted, #4b5563); }
 
@@ -1656,6 +2918,58 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 @media (max-width: 860px) {
 	.place-catalogue__layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+.place-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin: 0 0 1rem;
+	padding: 0.6rem 0.75rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: var(--forge-radius, 8px);
+	background: var(--forge-card, #fff);
+}
+
+.place-toolbar__count { margin: 0; font-size: 0.85rem; color: var(--forge-muted, #4b5563); }
+.place-toolbar__sort { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
+.place-toolbar__sort select {
+	padding: 0.35rem 0.5rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: var(--forge-radius, 6px);
+	background: var(--forge-card, #fff);
+	font: inherit;
+}
+
+.place-filters { display: grid; gap: 1rem; margin: 1.5rem 0 0; }
+.place-filters fieldset { margin: 0; padding: 0; border: 0; }
+.place-filters legend {
+	padding: 0;
+	font-size: 0.8rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--forge-muted, #4b5563);
+}
+.place-filters label {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	margin-top: 0.35rem;
+	font-size: 0.875rem;
+}
+.place-filters input { accent-color: var(--forge-accent, #1a6b5a); }
+.place-filters__actions { margin: 0; }
+.place-filters__actions button {
+	padding: 0.35rem 0.7rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: var(--forge-radius, 6px);
+	background: var(--forge-card, #fff);
+	font: 600 0.8rem / 1.2 var(--forge-font-ui, system-ui);
+	cursor: pointer;
+}
+.place-filters__actions button:hover { border-color: var(--forge-accent, #1a6b5a); }
 
 .place-facets h2 {
 	margin: 1.5rem 0 0.5rem;
@@ -1745,6 +3059,14 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 	font-size: 0.85rem;
 	color: var(--forge-muted, #4b5563);
 }
+.place-open {
+	margin: 0.45rem 0 0;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--forge-muted, #6b7280);
+}
+.place-open[data-state='open'] { color: var(--forge-success, #146c43); }
+.place-open[hidden] { display: none; }
 
 .place-badge {
 	display: inline-block;
@@ -1756,6 +3078,272 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
+}
+
+.place-badge--verified {
+	background: var(--forge-cta, #1a6b5a);
+	color: var(--forge-cta-ink, #fff);
+}
+
+.place-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.place-actions a {
+	padding: 0.5rem 0.9rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: var(--forge-radius, 6px);
+	background: var(--forge-card, #fff);
+	font-size: 0.9rem;
+	font-weight: 600;
+	text-decoration: none;
+	color: inherit;
+}
+.place-actions a:hover { border-color: var(--forge-accent, #1a6b5a); }
+.place-actions a.place-actions__primary {
+	background: var(--forge-cta, #1a6b5a);
+	border-color: var(--forge-cta, #1a6b5a);
+	color: var(--forge-cta-ink, #fff);
+}
+.place-actions__disclosure {
+	margin: 0.4rem 0 0;
+	font-size: 0.72rem;
+	color: var(--forge-muted, #4b5563);
+}
+.place-availability {
+	display: grid;
+	gap: 0.75rem;
+	margin-top: 1rem;
+	padding: 1rem 1.1rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: var(--forge-radius, 10px);
+	background: var(--forge-card, #fff);
+}
+.place-availability__title { margin: 0; font-size: 0.95rem; font-weight: 600; }
+.place-availability__grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.6rem 0.75rem;
+}
+.place-availability label {
+	display: grid;
+	gap: 0.25rem;
+	font-size: 0.78rem;
+	color: var(--forge-muted, #4b5563);
+}
+.place-availability input,
+.place-availability select {
+	width: 100%;
+	padding: 0.45rem 0.55rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: 8px;
+	background: var(--forge-surface, #fff);
+	color: inherit;
+	font: inherit;
+}
+.place-availability button {
+	justify-self: start;
+	padding: 0.55rem 1rem;
+	border: 1px solid var(--forge-cta, #1a6b5a);
+	border-radius: 999px;
+	background: var(--forge-cta, #1a6b5a);
+	color: var(--forge-cta-ink, #fff);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+.place-availability__note {
+	margin: 0;
+	font-size: 0.72rem;
+	color: var(--forge-muted, #6b7280);
+}
+@media (max-width: 520px) {
+	.place-availability__grid { grid-template-columns: 1fr; }
+}
+.place-map {
+	margin: 0 0 1.25rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: var(--forge-radius, 10px);
+	background: var(--forge-card, #fff);
+	overflow: hidden;
+}
+.place-map > summary {
+	padding: 0.7rem 1rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+.place-map__count { color: var(--forge-muted, #4b5563); font-weight: 400; }
+.place-map__figure { margin: 0; }
+.place-map__canvas {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	background: var(--forge-chip, #e8eef0);
+}
+.place-map__tile {
+	position: absolute;
+	display: block;
+	max-width: none;
+	user-select: none;
+}
+.place-map__marker {
+	position: absolute;
+	display: block;
+	width: 1.15rem;
+	height: 1.15rem;
+	border: 2px solid #fff;
+	border-radius: 50% 50% 50% 0;
+	background: var(--forge-cta, #1a6b5a);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+	transform: translate(-50%, -50%) rotate(-45deg);
+}
+.place-map__marker:hover,
+.place-map__marker:focus-visible {
+	z-index: 2;
+	background: var(--forge-accent, #0f4f43);
+}
+.place-map__marker[hidden] { display: none; }
+.place-map__dot { display: block; width: 100%; height: 100%; }
+.place-map__caption {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	padding: 0.5rem 1rem;
+	font-size: 0.72rem;
+	color: var(--forge-muted, #4b5563);
+}
+.place-reviews {
+	margin: 0 0 1.75rem;
+	padding: 1rem 1.1rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: var(--forge-radius, 10px);
+}
+.place-reviews h2 { margin: 0 0 0.35rem; font-size: 0.95rem; }
+.place-reviews__summary {
+	margin: 0 0 0.75rem;
+	font-size: 0.8rem;
+	color: var(--forge-muted, #4b5563);
+}
+.place-reviews__list { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.place-reviews__row {
+	display: grid;
+	grid-template-columns: 3rem minmax(0, 1fr) 5.5rem;
+	align-items: center;
+	gap: 0.6rem;
+	font-size: 0.8rem;
+}
+.place-reviews__stars { color: var(--forge-muted, #4b5563); white-space: nowrap; }
+.place-reviews__track {
+	height: 0.5rem;
+	border-radius: 999px;
+	background: var(--forge-chip, #eef2f1);
+	overflow: hidden;
+}
+.place-reviews__bar {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: var(--forge-accent, #1a6b5a);
+}
+.place-reviews__value { text-align: right; color: var(--forge-muted, #4b5563); }
+.place-review {
+	margin: 0 0 1.75rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: var(--forge-radius, 10px);
+	background: var(--forge-card, #fff);
+}
+.place-review > summary {
+	padding: 0.7rem 1rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+.place-review__intro {
+	margin: 0;
+	padding: 0 1rem;
+	font-size: 0.78rem;
+	color: var(--forge-muted, #4b5563);
+}
+.place-review__form { display: grid; gap: 0.75rem; padding: 1rem; }
+.place-review__form label {
+	display: grid;
+	gap: 0.25rem;
+	font-size: 0.78rem;
+	color: var(--forge-muted, #4b5563);
+}
+.place-review__form input,
+.place-review__form select,
+.place-review__form textarea {
+	width: 100%;
+	padding: 0.45rem 0.55rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: 8px;
+	background: var(--forge-surface, #fff);
+	color: inherit;
+	font: inherit;
+}
+.place-review__form button {
+	justify-self: start;
+	padding: 0.55rem 1rem;
+	border: 1px solid var(--forge-cta, #1a6b5a);
+	border-radius: 999px;
+	background: var(--forge-cta, #1a6b5a);
+	color: var(--forge-cta-ink, #fff);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+.place-review__consent {
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: start;
+	gap: 0.5rem;
+}
+.place-review__consent input { width: auto; }
+.place-review__honeypot {
+	position: absolute;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+.place-review__status { margin: 0; font-size: 0.8rem; font-weight: 600; }
+@media (max-width: 520px) {
+	.place-reviews__row { grid-template-columns: 2.6rem minmax(0, 1fr) 4.8rem; }
+}
+.place-updated { margin: 0.5rem 0 0; font-size: 0.75rem; color: var(--forge-muted, #4b5563); }
+
+.place-criteria {
+	margin: 0 0 1.75rem;
+	padding: 1rem 1.1rem;
+	border: 1px solid var(--forge-line, #e5e7eb);
+	border-radius: var(--forge-radius, 10px);
+}
+.place-criteria h2 { margin: 0 0 0.75rem; font-size: 0.95rem; }
+.place-criteria dl { display: grid; gap: 0.5rem; margin: 0; }
+.place-criteria__row {
+	display: grid;
+	grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+	align-items: center;
+	gap: 0.75rem;
+}
+.place-criteria dt { font-size: 0.85rem; }
+.place-criteria dd { display: flex; align-items: center; gap: 0.6rem; margin: 0; }
+.place-criteria__bar {
+	flex: 1 1 auto;
+	height: 0.45rem;
+	border-radius: 999px;
+	background: var(--forge-chip, #eef2f1);
+	overflow: hidden;
+}
+.place-criteria__bar span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--forge-accent, #1a6b5a);
+}
+.place-criteria__value {
+	min-width: 2.25rem;
+	text-align: right;
+	font-size: 0.85rem;
+	font-variant-numeric: tabular-nums;
 }
 
 .place-detail__hero {
@@ -1865,15 +3453,62 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 	font-size: 0.9rem;
 }
 
+/* ---- detail aside ---- */
+
+@media (min-width: 961px) {
+	.place-detail__aside { position: sticky; top: 1.5rem; align-self: start; }
+}
+
 .place-related h2 { margin: 0 0 0.6rem; font-size: 0.95rem; }
 .place-related ul { margin: 0; padding: 0; list-style: none; }
-.place-related li {
+.place-related li { border-bottom: 1px solid var(--forge-line, #f0f0f0); }
+.place-related li:last-child { border-bottom: 0; }
+.place-related__link {
 	display: flex;
-	justify-content: space-between;
-	gap: 0.5rem;
-	padding: 0.4rem 0;
-	border-bottom: 1px solid var(--forge-line, #f0f0f0);
-	font-size: 0.9rem;
+	align-items: center;
+	gap: 0.65rem;
+	padding: 0.5rem 0;
+	text-decoration: none;
+	color: inherit;
 }
-.place-related li span { color: var(--forge-muted, #4b5563); font-size: 0.8rem; }
+.place-related__link img,
+.place-related__empty {
+	width: 3.25rem;
+	height: 3.25rem;
+	flex: 0 0 auto;
+	border-radius: var(--forge-radius, 6px);
+	object-fit: cover;
+	background: var(--forge-card-shade, #eef2f1);
+}
+.place-related__body { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.place-related__title { font-size: 0.9rem; font-weight: 600; }
+.place-related__meta { font-size: 0.78rem; color: var(--forge-muted, #4b5563); }
+
+.place-mobile-actions { display: none; }
+
+@media (max-width: 767px) {
+	.place-detail { padding-bottom: 5.25rem; }
+	.place-mobile-actions {
+		position: fixed;
+		inset-inline: 0;
+		bottom: 0;
+		z-index: 40;
+		display: flex;
+		gap: 0.5rem;
+		padding: 0.6rem var(--forge-gutter, 1rem) calc(0.6rem + env(safe-area-inset-bottom));
+		background: var(--forge-card, #fff);
+		border-top: 1px solid var(--forge-line, #e5e7eb);
+	}
+	.place-mobile-actions a {
+		flex: 1 1 0;
+		padding: 0.55rem 0.5rem;
+		text-align: center;
+		border: 1px solid var(--forge-line, #e5e7eb);
+		border-radius: var(--forge-radius, 6px);
+		text-decoration: none;
+		color: inherit;
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+}
 `;

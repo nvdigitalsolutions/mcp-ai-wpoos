@@ -196,6 +196,14 @@ class WP_MCP_AI_Tool_Create_Place implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'Review count inherited from a migration.', 'mcp-ai-wpoos-pro' ),
 				),
+				'review_distribution' => array(
+					'type'                 => 'object',
+					'description'          => __( 'Per-star review counts keyed 1-5 (5 = best). Only an object has a documented direction; a list is rejected.', 'mcp-ai-wpoos-pro' ),
+					'additionalProperties' => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+					),
+				),
 				'criteria'          => array(
 					'type'        => 'object',
 					'description' => __( 'Review-criteria averages keyed by criterion slug (e.g. food:4.5, service:4.2).', 'mcp-ai-wpoos-pro' ),

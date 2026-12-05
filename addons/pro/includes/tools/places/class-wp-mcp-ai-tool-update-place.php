@@ -163,6 +163,14 @@ class WP_MCP_AI_Tool_Update_Place implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'Review count', 'mcp-ai-wpoos-pro' ),
 				),
+				'review_distribution' => array(
+					'type'                 => 'object',
+					'description'          => __( 'Per-star review counts keyed 1-5 (5 = best). Only an object has a documented direction; a list is rejected.', 'mcp-ai-wpoos-pro' ),
+					'additionalProperties' => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+					),
+				),
 				'criteria'       => array(
 					'type'        => 'object',
 					'description' => __( 'Review-criteria averages keyed by criterion slug.', 'mcp-ai-wpoos-pro' ),

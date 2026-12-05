@@ -84,6 +84,7 @@
 		"locationBasePath": "/where-to-go",
 		"siteName": "Jamaica's Best",
 		"country": "JM",
+		"timezone": "America/Jamaica",
 		"currency": "JMD",
 		"currencySymbol": "J$",
 		"featuredCount": 6,

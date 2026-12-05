@@ -239,11 +239,45 @@ describe( 'placesScaffoldWarnings', () => {
 		expect( warnings.join( '\n' ) ).toContain( 'without `affiliateParam`' );
 	} );
 
+	it( 'warns when the Open-now signal has no time zone to trust', () => {
+		const warnings = placesScaffoldWarnings( {
+			...profile( { collections: [ PLACES_COLLECTION ] } ),
+			places: { country: 'JM', basePath: '/places' },
+		} );
+		expect( warnings.join( '\n' ) ).toContain( 'no `places.timezone`' );
+	} );
+
+	it( 'warns when a review form has no forms endpoint', () => {
+		const warnings = placesScaffoldWarnings( {
+			...profile( { collections: [ PLACES_COLLECTION ] } ),
+			places: {
+				country: 'JM',
+				timezone: 'America/Jamaica',
+				basePath: '/places',
+				reviews: { formId: 'places-review' },
+			},
+		} );
+		expect( warnings.join( '\n' ) ).toContain( 'no forms endpoint' );
+	} );
+
+	it( 'warns when custom tiles have no attribution', () => {
+		const warnings = placesScaffoldWarnings( {
+			...profile( { collections: [ PLACES_COLLECTION ] } ),
+			places: {
+				country: 'JM',
+				timezone: 'America/Jamaica',
+				basePath: '/places',
+				mapTileUrl: 'https://tiles.example.test/{z}/{x}/{y}.png',
+			},
+		} );
+		expect( warnings.join( '\n' ) ).toContain( 'without `places.mapAttribution`' );
+	} );
+
 	it( 'is silent for a complete profile', () => {
 		expect(
 			placesScaffoldWarnings( {
 				...profile( { collections: [ PLACES_COLLECTION ] } ),
-				places: { country: 'JM', basePath: '/places' },
+				places: { country: 'JM', timezone: 'America/Jamaica', basePath: '/places' },
 			} ),
 		).toEqual( [] );
 	} );
@@ -301,5 +335,143 @@ describe( 'placesRouteFiles', () => {
 		// placesRouteFiles is only reached when the profile has a places block; a
 		// direct call still resolves the defaults rather than emitting "/undefined".
 		expect( files.get( 'src/pages/places/index.astro' ) ).toContain( '"/places"' );
+	} );
+
+	it( 'ships the discovery controls Booking-style directories need', () => {
+		const files = byPath( paths() );
+		const catalogue = files.get( 'src/components/places/Catalogue.astro' ) as string;
+		const card = files.get( 'src/components/places/PlaceCard.astro' ) as string;
+		const home = files.get( 'src/pages/index.astro' ) as string;
+
+		// Sorting and filtering are progressive enhancement: the data rides on the
+		// card, the control only hides/reorders existing DOM.
+		expect( catalogue ).toContain( 'data-place-sort' );
+		expect( catalogue ).toContain( 'data-place-filters' );
+		expect( catalogue ).toContain( 'data-place-rating' );
+		expect( catalogue ).toContain( 'data-place-price' );
+		expect( catalogue ).toContain( 'data-place-count' );
+
+		// The homepage is the search-first surface, with trust stats and top rated.
+		expect( home ).toContain( 'place-hero__search' );
+		expect( home ).toContain( 'place-stats' );
+		expect( home ).toContain( 'Top rated' );
+
+		expect( card ).toContain( 'data-rating=' );
+		expect( card ).toContain( 'data-price=' );
+		expect( card ).toContain( 'data-featured=' );
+		expect( card ).toContain( 'place-card__amenities' );
+	} );
+
+	it( 'makes the Open-now signal refreshable and the facet state shareable', () => {
+		const files = byPath( paths( { timezone: 'America/Jamaica' } ) );
+		const catalogue = files.get( 'src/components/places/Catalogue.astro' ) as string;
+		const card = files.get( 'src/components/places/PlaceCard.astro' ) as string;
+		const detail = files.get( 'src/pages/places/[...slug].astro' ) as string;
+		const client = files.get( 'src/scripts/place-open.js' ) as string;
+
+		// The filter reads a state the card refreshes on load, and the view is
+		// restorable from the query string without minting crawlable facet URLs.
+		expect( catalogue ).toContain( 'data-place-open-filter' );
+		expect( catalogue ).toContain( 'history.replaceState' );
+		expect( catalogue ).not.toContain( 'history.pushState' );
+		expect( card ).toContain( 'data-open=' );
+		expect( card ).toContain( 'data-hours=' );
+		expect( card ).toContain( 'data-tz=' );
+		expect( card ).toContain( 'data-open-badge' );
+		expect( card ).toContain( "import '../../scripts/place-open.js'" );
+		expect( detail ).toContain( 'data-place-open-status' );
+		expect( client ).toContain( 'Intl.DateTimeFormat' );
+		expect( client ).toContain( 'hourCycle' );
+	} );
+
+	it( 'offers a date-aware Booking.com handoff for lodging records', () => {
+		const files = byPath( paths( { timezone: 'America/Jamaica' } ) );
+		const detail = files.get( 'src/pages/places/[...slug].astro' ) as string;
+		const availability = files.get( 'src/components/places/PlaceAvailability.astro' ) as string;
+		const client = files.get( 'src/scripts/place-open.js' ) as string;
+
+		// A plain GET form: it works without JS, carries the affiliate params as
+		// hidden fields, and never claims live rates (a static build has no
+		// partner API). The detail page only renders it for lodging records.
+		expect( detail ).toContain( "import PlaceAvailability from '../../components/places/PlaceAvailability.astro'" );
+		expect( detail ).toContain( '<PlaceAvailability' );
+		expect( detail ).toContain( 'openLabel' );
+
+		expect( availability ).toContain( 'place-availability' );
+		expect( availability ).toContain( 'booking.com/searchresults.html' );
+		expect( availability ).toContain( 'name="checkin"' );
+		expect( availability ).toContain( 'name="group_adults"' );
+		expect( availability ).toContain( 'name="no_rooms"' );
+		expect( availability ).toContain( "schemaType !== 'LodgingBusiness'" );
+		expect( availability ).toContain( 'search.monetised' );
+
+		expect( client ).toContain( 'Opens tomorrow' );
+		expect( client ).toContain( '[data-booking-checkin]' );
+		expect( client ).toContain( 'checkout.min' );
+	} );
+
+	it( 'ships a static catalogue map and a bridge-backed review layer', () => {
+		const files = byPath( paths( { timezone: 'America/Jamaica' } ) );
+		const map = files.get( 'src/components/places/PlaceMap.astro' ) as string;
+		const reviews = files.get( 'src/components/places/PlaceReviews.astro' ) as string;
+		const card = files.get( 'src/components/places/PlaceCard.astro' ) as string;
+		const catalogue = files.get( 'src/components/places/Catalogue.astro' ) as string;
+		const detail = files.get( 'src/pages/places/[...slug].astro' ) as string;
+		const client = files.get( 'src/scripts/place-open.js' ) as string;
+
+		// The map is plain tile <img>s with OSM attribution — no API key and no
+		// third-party script. The review form reuses the site's forms bridge.
+		expect( catalogue ).toContain( "import PlaceMap from './PlaceMap.astro'" );
+		expect( catalogue ).toContain( '<PlaceMap records={records} />' );
+		expect( map ).toContain( 'placeMapView' );
+		expect( map ).toContain( 'place-map__tile' );
+		expect( map ).toContain( 'data-place-map-marker' );
+		expect( map ).toContain( 'data-place-map-count' );
+		expect( map ).toContain( 'OpenStreetMap' );
+		expect( card ).toContain( 'data-slug=' );
+		expect( catalogue ).toContain( 'data-place-map-marker' );
+		expect( catalogue ).toContain( 'data-place-map-count' );
+
+		expect( detail ).toContain( "import PlaceReviews from '../../components/places/PlaceReviews.astro'" );
+		expect( detail ).toContain( '<PlaceReviews' );
+		expect( detail ).toContain( 'reviewAction' );
+		expect( reviews ).toContain( 'placeReviewBars' );
+		expect( reviews ).toContain( 'place-reviews__bar' );
+		expect( reviews ).toContain( 'data-place-review' );
+		expect( reviews ).toContain( 'name="rating"' );
+		expect( reviews ).toContain( 'name="consent"' );
+		expect( reviews ).toContain( 'name="honeypot"' );
+		expect( reviews ).toContain( 'turnstileKey' );
+
+		expect( client ).toContain( '[data-place-review]' );
+		expect( client ).toContain( '[data-place-review-status]' );
+	} );
+
+	it( 'renders the ratings band and the detail action layer', () => {
+		const files = byPath( paths() );
+		const rating = files.get( 'src/components/places/Rating.astro' ) as string;
+		const detail = files.get( 'src/pages/places/[...slug].astro' ) as string;
+
+		expect( rating ).toContain( 'placeRatingLabel' );
+		expect( rating ).toContain( 'place-rating__label' );
+		expect( detail ).toContain( 'place-criteria' );
+		expect( detail ).toContain( 'place-actions__primary' );
+		expect( detail ).toContain( 'place-mobile-actions' );
+		expect( detail ).toContain( 'hasMap' );
+		expect( detail ).toContain( 'fetchpriority="high"' );
+		expect( detail ).toContain( 'ogImage=' );
+	} );
+
+	it( 'gives every catalogue surface an ItemList and a breadcrumb trail', () => {
+		const files = byPath( paths() );
+		for ( const path of [
+			'src/pages/places/index.astro',
+			'src/pages/what-to-do/[category].astro',
+			'src/pages/where-to-go/[location].astro',
+		] ) {
+			const page = files.get( path ) as string;
+			expect( page, path ).toContain( 'placeItemListLd' );
+			expect( page, path ).toContain( 'trail=' );
+		}
 	} );
 } );

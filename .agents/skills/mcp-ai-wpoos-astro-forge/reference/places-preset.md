@@ -29,22 +29,189 @@ and the probe cannot see intent.
 - `lib/places.ts` — `ForgePlaces` config type, `PLACES_DEFAULTS`, and
   normalisation.
 - `lib/places-scaffold.ts` — writes `src/lib/places.generated.ts` (base paths,
-  country, currency, schema types, partner ids) and names the vendored
+  country, time zone, currency, schema types, partner ids) and names the vendored
   `src/forge/places.ts` (`nvoos-places/v1`). The generated taxonomy reader
   resolves the three facet taxonomies' ID arrays to names once per build.
 - `lib/places-ui.ts` — plain-Astro catalogue: index, landings
-  (`/what-to-do/<category>/`, `/where-to-go/<location>/`), detail pages and the
-  related rail. Server-rendered; the inline script only hides cards for a typed
-  query. One JSON-LD `@graph` (most specific LocalBusiness subtype +
-  BreadcrumbList). Partner links stay separate groups — Tripadvisor reviews,
-  Booking.com booking, Uber Eats ordering — each with its own `rel` and
-  disclosure. A static build never embeds partner content.
+  (`/what-to-do/<category>/`, `/where-to-go/<location>/`), detail pages, the
+  related rail, a static catalogue map and the review block. Server-rendered;
+  the inline script only hides/reorders cards for a typed query, a rating band,
+  a price level, Open now or a sort mode. One JSON-LD `@graph` (most specific
+  LocalBusiness subtype + BreadcrumbList). Partner links stay separate groups —
+  Tripadvisor reviews, Booking.com booking, Uber Eats ordering — each with its
+  own `rel` and disclosure. A static build never embeds partner content. The
+  generated `places-site.ts` forwards `date_gmt`, `modified_gmt` and `link`
+  from the collection so “Newest” sorting and the “Listing updated” line are
+  real; dropping them silently fell back to title order.
+
+### Discovery parity (2026-12-05)
+
+The catalogue now carries the controls a travel directory is judged on, all as
+progressive enhancement over the server-rendered list (no faceted query URLs to
+noindex):
+
+- **Home** — a GET search form to the catalogue (`?q=` is hydrated by the
+  catalogue script), trust stats (places / categories / areas) and a **Top
+  rated** rail beside Featured and Latest.
+- **Catalogue** — `data-place-sort` (Featured · Top rated · Newest · A–Z ·
+  Price), rating radios (`data-place-rating`, 4.5+/4.0+/3.5+) and price
+  checkboxes (`data-place-price`), a live count, and a Clear-filters control.
+  Cards carry `data-rating`, `data-price`, `data-featured`, `data-name`,
+  `data-latest` and the existing `data-search` haystack. The toolbar is hidden
+  in `<noscript>` because it is inert without JS.
+- **Cards** — qualitative bands via `placeRatingLabel()` (Exceptional /
+  Excellent / Very good / Average / Poor / Terrible), price level, top three
+  amenity chips, and a **Verified** badge from `claim.approved`.
+- **Detail** — primary action row (booking link when configured, else website;
+  Call; Directions), a date/occupancy Booking.com search form for lodging
+  records, `place-criteria` breakdown bars from `details.criteria`
+  (scale inferred 5/10/100), “Listing updated” from `modified`, `og:image` from
+  the hero, `hasMap` in JSON-LD, a sticky aside on desktop and a fixed
+  Call/Directions/Website bar under 768px.
+- **Landings** get an `ItemList` + `BreadcrumbList` `@graph` via
+  `placeItemListLd()`; the main catalogue and pagination get breadcrumb trails.
 - **Verify:** a Places profile is a *greenfield* forge — it has no `design`
   block, so it has no design-parity baseline. `forge verify --minimal` (the
   fleet workflow's blocking step) runs the browser-free SEO-head and tracking
   gates and warns that language, token, band and geometry parity were skipped;
   it must not fail on the missing block. A site that SHOULD be a rebuild still
   needs `forge analyze <url> --design --write <profile>`.
+
+### Open now and shareable state (2026-12-05)
+
+An “Open now” badge is only credible when the site knows the listing's clock.
+The profile therefore declares an IANA zone:
+
+```json
+{ "places": { "timezone": "America/New_York" } }
+```
+
+- **No zone, no signal.** Without `places.timezone`, `placeOpenState()` returns
+  `unknown` and the badge, detail status and filter are omitted. The build
+  machine's local clock is never used as a fallback; `placesScaffoldWarnings()`
+  warns so the omission is a decision, not a surprise. The same warning covers
+  an invalid zone name (it throws inside `Intl.DateTimeFormat` → `unknown`).
+- **The contract.** `placeOpenState(hours, date, timeZone)` returns
+  `{ state: 'open' | 'closed' | 'unknown', closesAt, opensAt, opensInDays }`.
+  It handles:
+  - a normal window (`09:00–22:00`);
+  - an overnight window (`20:00–02:00`) — a session that began yesterday and is
+    still running wins before today's entry is read;
+  - `24 hours` / `00:00–00:00` (`closesAt: null`, rendered “Open 24 hours”);
+  - a closed day (`closed: true` is a fact; a missing day or an unreadable
+    entry is `unknown`, never `closed`).
+- **Static build, live truth.** Every card renders `data-open`, `data-hours`
+  and `data-tz`; every detail page renders a `data-place-open-status` line. The
+  build-time state is the no-JS fallback. `src/scripts/place-open.js` is emitted
+  once and imported by the card and detail components; Astro bundles a shared
+  module once per page, so a 20-card grid ships one copy. It recomputes both
+  surfaces on load in the listing's zone.
+- **`data-hours` wire shape.** Seven comma-separated slots in
+  `PLACES_DAY_ORDER` (Mon→Sun), each `closed`, `HH:MM-HH:MM`, or empty for “no
+  usable times”. `encodePlaceHours()` produces it; the client parser and the
+  client algorithm must be changed together with `placeOpenState()` (they are
+  regression-pinned by scaffold assertions).
+- **Detail wording.** `placeOpenSummary()` turns the state into “Open now ·
+  Closes 22:00”, “Open now · Open 24 hours”, “Closed · Opens 09:00”, “Closed ·
+  Opens tomorrow 20:00” or “Closed · Opens in 2 days 09:00”. The client refresh
+  produces the same strings; both are regression-pinned.
+- **Shareable facets.** The catalogue hydrates and persists
+  `?q=&sort=&rating=&price=&open=` through `history.replaceState` — never
+  `pushState`. A filtered view can be sent to a friend, but no facet
+  combination becomes a crawlable URL; the canonical/indexable surface stays
+  the server-rendered page.
+- **Ordering.** The catalogue initialises on `DOMContentLoaded`, because the
+  card's bundled module runs after parsing but before that event. The Open-now
+  filter therefore reads the refreshed `data-open`, not the build-time value.
+
+### Booking availability handoff (2026-12-05)
+
+A static build cannot read Booking.com rates or availability without a partner
+API credential, so the preset does not pretend to. For lodging records
+(`LodgingBusiness`) that already carry a Booking.com property link or hotel id,
+`PlaceAvailability.astro` adds a **plain GET form**:
+
+- `action="https://www.booking.com/searchresults.html"`, `target="_blank"` —
+  it works with no JavaScript.
+- Visible `checkin`, `checkout`, `group_adults`, `no_rooms`.
+- Hidden `ss` (the provider link's search term, else the place title) and the
+  provider link's `aid`, `label`, `selected_currency`, `lang`, so the search is
+  attributed exactly like the CTA.
+- “Search opens on Booking.com in a new tab”, plus the commission disclosure
+  only when the link is `sponsored`.
+- `src/scripts/place-open.js` primes `min` on both date fields (today, and
+  check-in + 1) and keeps checkout after check-in. Without JS the form still
+  submits; Booking.com validates the dates.
+
+No API, no live rates, no fabricated availability. The component renders
+nothing for non-lodging records, and the detail page only renders it when the
+provider produced a booking link.
+
+### Review distribution and submission (2026-12-05)
+
+The detail page can show a **rating breakdown** and a **review form**, both
+strictly data/config driven:
+
+- `_place_review_distribution` (or `details.reviewDistribution` /
+  `details.ratingDistribution`) must be an object keyed `1`–`5`, e.g.
+  `{ "5": 12, "4": 3, "3": 1, "2": 0, "1": 1 }`. Arrays are rejected: no
+  documented direction exists, and guessing would invert the graph.
+  `normalizeReviewDistribution()` keeps valid integer counts and drops other
+  keys; `placeReviewBars()` produces 5→1 rows with percentages.
+  `PlaceReviews.astro` renders the bars only when the sum is > 0, with the
+  count in an `aria-label` and the visual bar `aria-hidden`. No JSON-LD change:
+  Google review-snippet rules still apply (the aggregate rating is the site's
+  own).
+- The form is **opt-in** via `places.reviews.formId`. It posts to the site's
+  existing forms bridge (`forms.delivery: direct` → `/api/forms/submit`, else
+  `<forms.endpoint>/forms/submit`), reuses the manifest's Turnstile site key
+  when present, and renders nothing when no endpoint is reachable. Fields:
+  `form`, `place_id`, `place_slug`, `place_name`, `rating`, `author_name`,
+  `author_email`, `title`, `body`, `consent`, plus the honeypot, timestamp and
+  `_redirect` the bridge expects. The native POST is the no-JS floor; the
+  places client sends the same JSON envelope as the contact form for an inline
+  confirmation. The preset stores nothing — the operator moderates.
+- `places.reviews.policyUrl` links the consent checkbox to the review policy.
+  The WordPress side still needs a form with the configured id (for example
+  `places-review`); without it the bridge answers `nvoos_forge_form_not_found`.
+  When Turnstile is configured, the widget loads `challenges.cloudflare.com` —
+  a site CSP must allow it in `script-src` and `frame-src`.
+
+```json
+{ "places": { "reviews": { "formId": "places-review", "policyUrl": "/privacy/" } } }
+```
+
+- **Delivery without a WordPress form.** `forms.delivery: direct` on the
+  managed runtime with a `forms.mail` block sends the review through the
+  site's direct endpoint; no JetFormBuilder/Elementor form is needed. Bridge
+  delivery still needs the configured form id.
+- **Supplying the distribution.** `create_place`, `update_place` and
+  `import_places` accept `review_distribution` (an object keyed 1–5); the Pro
+  helper sanitises it into `_place_review_distribution`. `migrate-places.mjs`
+  preserves a legacy `rating_distribution` object/JSON string, so an export
+  that carries a breakdown flows into the feed and then into the graph.
+
+### Static catalogue map (2026-12-05)
+
+`PlaceMap.astro` adds a collapsed “Map of these places” to the catalogue,
+rendered only when at least one record has coordinates. It is dependency-free:
+
+- `placeMapView()` projects the records with Web Mercator into a 4×2 tile grid,
+  picks the highest zoom that fits the bounding box in 80% of the viewport, and
+  returns percentage positions for tiles and markers.
+- Tiles are plain `<img loading="lazy">` requests; markers are links to the
+  place pages. The `<details>` keeps the network cost at zero until opened.
+- Default tiles are OpenStreetMap's public tiles with the required
+  “© OpenStreetMap contributors” attribution. For production traffic, set
+  `places.mapTileUrl` (`{z}`, `{x}`, `{y}`, optional `{s}`) to your own tile
+  server (or a keyed provider) and `places.mapAttribution` /
+  `places.mapAttributionUrl` to that provider's required text/link; the
+  scaffold warns when custom tiles have no attribution.
+- “Open in OpenStreetMap” links the same viewport. No pan/zoom, no API key, no
+  third-party script — the map survives a no-JS visitor and a static deploy.
+- If the site sets a Content-Security-Policy, allow the tile host in
+  `img-src`. The map makes no `fetch` calls, so no `connect-src` entry is
+  needed for tiles.
 
 ## Partner links
 
@@ -109,7 +276,9 @@ wp post list --post_type=mcp_ai_place --post_status=publish --format=count   # 1
 
 The profile keeps the toolkit prefixes (`/places`, `/what-to-do`,
 `/where-to-go`), maps the nine legacy category slugs to schema.org types, and
-leaves partner ids blank until affiliate programmes are approved.
+leaves partner ids blank until affiliate programmes are approved. It also
+declares `"timezone": "America/Jamaica"`: the Open-now badge and filter read
+that zone, and the forge never substitutes the build server's clock.
 
 ## Tests
 
