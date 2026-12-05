@@ -62,6 +62,7 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Create_Note'            => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-note.php',
 			'WP_MCP_AI_Tool_Frappe_Create_Helpdesk_Ticket' => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-helpdesk-ticket.php',
 			'WP_MCP_AI_Tool_Frappe_Create_Lead'            => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-lead.php',
+			'WP_MCP_AI_Tool_Frappe_Create_Leave_Application' => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-leave-application.php',
 			'WP_MCP_AI_Tool_Frappe_Create_Todo'            => 'includes/tools/class-wp-mcp-ai-tool-frappe-create-todo.php',
 			'WP_MCP_AI_Tool_Frappe_Add_Comment'            => 'includes/tools/class-wp-mcp-ai-tool-frappe-add-comment.php',
 			'WP_MCP_AI_Tool_Frappe_List_Comments'          => 'includes/tools/class-wp-mcp-ai-tool-frappe-list-comments.php',

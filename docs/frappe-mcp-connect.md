@@ -256,6 +256,7 @@ Three tools create drafts. They share one contract:
 | `frappe_create_todo` | ToDo | `description` | `status`, `priority`, `date`, `allocated_to`, `reference_type` + `reference_name` |
 | `frappe_create_helpdesk_ticket` | HD Ticket | `subject` | `description`, `priority`, `ticket_type`, `raised_by`, `agent_group` |
 | `frappe_create_lead` | CRM Lead | `first_name` | `last_name`, `email`, `mobile_no`, `organization`, `job_title`, `website`, `source` |
+| `frappe_create_leave_application` | Leave Application | `employee`, `leave_type`, `from_date`, `to_date` | `description`, `half_day`, `half_day_date` |
 | `frappe_add_comment` | Comment | `reference_doctype`, `reference_name`, `content` | — |
 
 `Note` and `ToDo` ship with Frappe itself, so they work without an extra app.
@@ -267,6 +268,9 @@ with status New, validates email and phone, and takes `source` as an existing
 site record rather than a hard-coded list. Owner assignment is not exposed:
 CRM v1's assignment path is incompatible with this Frappe build, so assign the
 lead in the CRM instead.
+`frappe_create_leave_application` requires Frappe HR; it creates an Open draft
+(docstatus 0), orders the date range, and leaves the balance check to HRMS
+(`Leave Without Pay` needs no allocation).
 `frappe_add_comment` is the reply primitive for every app: a Helpdesk ticket, a
 CRM record, an ERPNext document. It creates a normal `Comment`
 (`comment_type` Comment), never an Info or workflow entry.

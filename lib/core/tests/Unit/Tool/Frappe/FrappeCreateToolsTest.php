@@ -24,6 +24,7 @@ use Nvoos\Core\Tests\Support\ArrayErrorFactory;
 use Nvoos\Core\Tool\Frappe\FrappeAddCommentTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateHelpdeskTicketTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateLeadTool;
+use Nvoos\Core\Tool\Frappe\FrappeCreateLeaveApplicationTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateNoteTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateTodoTool;
 use PHPUnit\Framework\TestCase;
@@ -376,6 +377,75 @@ final class FrappeCreateToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_leave_application_builds_an_open_draft(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateLeaveApplicationTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'employee'      => 'HR-EMP-00001',
+                'leave_type'    => 'Casual Leave',
+                'from_date'     => '2026-12-10',
+                'to_date'       => '2026-12-11',
+                'description'   => 'Family',
+                'half_day'      => true,
+                'half_day_date' => '2026-12-10',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('Leave Application', $client->calls[0]['doctype']);
+
+        $values = $client->calls[0]['values'];
+
+        $this->assertSame('HR-LAP-.YYYY.-', $values['naming_series']);
+        $this->assertSame('HR-EMP-00001', $values['employee']);
+        $this->assertSame('Casual Leave', $values['leave_type']);
+        $this->assertSame('2026-12-10', $values['from_date']);
+        $this->assertSame('2026-12-11', $values['to_date']);
+        $this->assertSame(1, $values['half_day']);
+        $this->assertSame('2026-12-10', $values['half_day_date']);
+        $this->assertSame('Open', $values['status']);
+    }
+
+    public function test_leave_application_rejects_an_inverted_range(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateLeaveApplicationTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'employee'   => 'HR-EMP-00001',
+                'leave_type' => 'Casual Leave',
+                'from_date'  => '2026-12-11',
+                'to_date'    => '2026-12-10',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_leave_application_half_day_needs_a_date(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeCreateLeaveApplicationTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'employee'   => 'HR-EMP-00001',
+                'leave_type' => 'Casual Leave',
+                'from_date'  => '2026-12-10',
+                'to_date'    => '2026-12-11',
+                'half_day'   => true,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * @return list<\Nvoos\Core\Tool\Frappe\FrappeCreateTool>
      */
@@ -389,6 +459,7 @@ final class FrappeCreateToolsTest extends TestCase
             new FrappeAddCommentTool($errors, $client),
             new FrappeCreateHelpdeskTicketTool($errors, $client),
             new FrappeCreateLeadTool($errors, $client),
+            new FrappeCreateLeaveApplicationTool($errors, $client),
         );
     }
 }

@@ -2308,6 +2308,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeCreateToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => true ),
 		),
+		'frappe_create_leave_application' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeCreateLeaveApplicationTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'dry_run',
+			'reason' => 'P1 of Proposal 189. Creates a draft Leave Application (docstatus 0, status Open) through POST /api/resource/Leave Application when Frappe HR is installed. employee, leave_type, from_date and to_date are required; the range is ordered, and half-day needs a date inside it. HRMS derives the company and checks leave balance; Leave Without Pay needs no allocation. dry_run returns the exact payload without a request.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeCreateToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => true ),
+		),
 		'frappe_create_note' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeCreateNoteTool',
 			'readiness' => 'ready',
