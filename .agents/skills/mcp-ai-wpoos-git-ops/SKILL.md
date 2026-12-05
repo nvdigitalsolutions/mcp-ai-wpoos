@@ -36,6 +36,11 @@ description: "Git/GitHub workflow for the mcp-ai-wpoos repo: PRs against alpha-w
   artifacts and local state (e.g. `.lighthouseci/`, `test-results/`). Use
   explicit paths, or pathspec exclusions:
   `git add examples/nvoos-astro-velocity ":(exclude)…/test-results"`.
+- **Never share a file with another open PR.** If an open PR already modifies
+  a file, keep that file out of yours and land your edit after the other PR
+  merges. Two open PRs touching the same hunks guarantee a conflict; this is
+  overlapping file ownership, not a stacked branch. (2026-12-05: a docs PR
+  left the 189 plan and the Frappe runbook to the open P2 PR for this reason.)
 - **A red check may be inherited, not yours.** Before debugging a failing job
   on your PR, check whether the base branch fails it on its own head:
 
