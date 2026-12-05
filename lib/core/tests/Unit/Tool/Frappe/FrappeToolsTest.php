@@ -24,6 +24,7 @@ use Nvoos\Core\Tests\Support\ArrayErrorFactory;
 use Nvoos\Core\Tool\Frappe\FrappeCountDocumentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeDescribeDoctypeTool;
 use Nvoos\Core\Tool\Frappe\FrappeGetDocumentTool;
+use Nvoos\Core\Tool\Frappe\FrappeListCommentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeListDocumentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
 use PHPUnit\Framework\TestCase;
@@ -40,6 +41,7 @@ final class FrappeToolsTest extends TestCase
             'frappe_list_documents',
             'frappe_get_document',
             'frappe_count_documents',
+            'frappe_list_comments',
         );
 
         $slugs = array();
@@ -212,6 +214,64 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(30, $result['error']['data']['retry_after']);
     }
 
+    public function test_list_comments_filters_by_reference_and_orders_oldest_first(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'         => 'c1',
+                'comment_type' => 'Comment',
+                'comment_by'   => 'agent@example.com',
+                'creation'     => '2026-12-01 10:00:00',
+                'content'      => 'First reply',
+                'api_secret'   => 'shh',
+            ),
+        );
+        $client->hasNext = true;
+
+        $result = ( new FrappeListCommentsTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'reference_doctype' => 'HD Ticket',
+                'reference_name'    => 'HD-1',
+                'limit'             => 25,
+                'start'             => 5,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $call = $client->calls[0];
+
+        $this->assertSame('Comment', $call['doctype']);
+        $this->assertSame(
+            array(
+                'reference_doctype' => 'HD Ticket',
+                'reference_name'    => 'HD-1',
+            ),
+            $call['filters']
+        );
+        $this->assertSame('creation asc', $call['order_by']);
+        $this->assertSame(25, $call['limit']);
+        $this->assertSame(5, $call['start']);
+        $this->assertSame(1, $result['data']['count']);
+        $this->assertTrue($result['data']['has_next_page']);
+        $this->assertArrayNotHasKey('api_secret', $result['data']['items'][0]);
+    }
+
+    public function test_list_comments_requires_a_document_reference(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeListCommentsTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'reference_doctype' => 'HD Ticket' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * @return list<\Nvoos\Core\Tool\Frappe\FrappeTool>
      */
@@ -225,6 +285,7 @@ final class FrappeToolsTest extends TestCase
             new FrappeListDocumentsTool($errors, $client),
             new FrappeGetDocumentTool($errors, $client),
             new FrappeCountDocumentsTool($errors, $client),
+            new FrappeListCommentsTool($errors, $client),
         );
     }
 }

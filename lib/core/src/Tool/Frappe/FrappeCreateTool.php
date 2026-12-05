@@ -202,27 +202,6 @@ abstract class FrappeCreateTool extends FrappeTool
     }
 
     /**
-     * A Frappe document name, or '' when unusable.
-     *
-     * Frappe names can contain spaces (a Customer is named after the company),
-     * so only control characters and an over-long value are refused.
-     */
-    protected function documentName(mixed $value): string
-    {
-        if (! is_string($value)) {
-            return '';
-        }
-
-        $value = trim($value);
-
-        if ('' === $value || strlen($value) > 140) {
-            return '';
-        }
-
-        return 1 === preg_match('/^[^\x00-\x1F\x7F]+$/u', $value) ? $value : '';
-    }
-
-    /**
      * A Frappe User name: an email address, or a login such as `Administrator`.
      *
      * @param array<string, mixed> $arguments Tool arguments.

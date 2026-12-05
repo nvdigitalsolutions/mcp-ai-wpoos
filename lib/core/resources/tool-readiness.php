@@ -2326,6 +2326,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'frappe_list_comments' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeListCommentsTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'P1 of Proposal 189. Reads the comment thread on an explicit DocType/name pair through list_documents or GET /api/resource/Comment, oldest first. The read half of frappe_add_comment: Comment ships with Frappe, so the same tool serves Helpdesk tickets, CRM records and ERPNext documents. Fixed projection (name, comment_type, comment_by, creation, content), the configured row cap and secret-like key redaction. Read-only.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
+		),
 		'frappe_list_documents' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeListDocumentsTool',
 			'readiness' => 'ready',
