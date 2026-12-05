@@ -20,7 +20,9 @@ namespace Nvoos\Core\Tests\Unit\Tool\Frappe;
 
 use Nvoos\Core\Domain\Contract\FrappeClientInterface;
 use Nvoos\Core\Domain\Error\FrappeApiException;
+use Nvoos\Core\Domain\ValueObject\FrappeSiteConfig;
 use Nvoos\Core\Tests\Support\ArrayErrorFactory;
+use Nvoos\Core\Tool\Frappe\FrappeAggregateTool;
 use Nvoos\Core\Tool\Frappe\FrappeCountDocumentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeDescribeDoctypeTool;
 use Nvoos\Core\Tool\Frappe\FrappeGetDocumentTool;
@@ -43,6 +45,7 @@ final class FrappeToolsTest extends TestCase
             'frappe_list_documents',
             'frappe_get_document',
             'frappe_count_documents',
+            'frappe_aggregate',
             'frappe_list_comments',
             'frappe_list_reports',
             'frappe_run_report',
@@ -346,6 +349,132 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_aggregate_count_needs_no_field_and_records_the_call(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->aggregate = 42;
+
+        $result = ( new FrappeAggregateTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'doctype'  => 'HD Ticket',
+                'function' => 'count',
+                'filters'  => array( 'status' => 'Open' ),
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(42, $result['data']['value']);
+        $this->assertNull($result['data']['field']);
+        $this->assertSame(
+            array( 'aggregate' => array( 'HD Ticket', 'count', '', array( 'status' => 'Open' ) ) ),
+            $client->calls[0]
+        );
+    }
+
+    public function test_aggregate_sum_unwraps_the_scalar(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->aggregate = 2000.5;
+
+        $result = ( new FrappeAggregateTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'doctype'  => 'CRM Lead',
+                'function' => 'sum',
+                'field'    => 'annual_revenue',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2000.5, $result['data']['value']);
+        $this->assertSame('annual_revenue', $result['data']['field']);
+        $this->assertSame(
+            array( 'aggregate' => array( 'CRM Lead', 'sum', 'annual_revenue', array() ) ),
+            $client->calls[0]
+        );
+    }
+
+    public function test_aggregate_refuses_a_sensitive_field_before_calling(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeAggregateTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'doctype'  => 'Salary Slip',
+                'function' => 'sum',
+                'field'    => 'gross_pay',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_aggregate_rejects_an_unknown_function_before_calling(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeAggregateTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'doctype'  => 'HD Ticket',
+                'function' => 'median',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_redaction_uses_the_configured_terms_as_tokens(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'        => 'EMP-1',
+                'gross_pay'   => 5000,
+                'salary_mode' => 'Bank',
+                'class_name'  => 'Grade A',
+            ),
+        );
+
+        $result = ( new FrappeListDocumentsTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'doctype' => 'Employee',
+                'fields'  => array( 'name', 'gross_pay', 'salary_mode', 'class_name' ),
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $row = $result['data']['items'][0];
+
+        $this->assertArrayNotHasKey('gross_pay', $row);
+        $this->assertArrayNotHasKey('salary_mode', $row);
+        $this->assertSame('Grade A', $row['class_name']);
+    }
+
+    public function test_redaction_can_be_disabled_with_none(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->sensitive = array();
+        $client->documents = array( array( 'name' => 'EMP-1', 'gross_pay' => 5000 ) );
+
+        $result = ( new FrappeListDocumentsTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'doctype' => 'Employee',
+                'fields'  => array( 'name', 'gross_pay' ),
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(5000, $result['data']['items'][0]['gross_pay']);
+    }
+
     /**
      * @return list<\Nvoos\Core\Tool\Frappe\FrappeTool>
      */
@@ -359,6 +488,7 @@ final class FrappeToolsTest extends TestCase
             new FrappeListDocumentsTool($errors, $client),
             new FrappeGetDocumentTool($errors, $client),
             new FrappeCountDocumentsTool($errors, $client),
+            new FrappeAggregateTool($errors, $client),
             new FrappeListCommentsTool($errors, $client),
             new FrappeListReportsTool($errors, $client),
             new FrappeRunReportTool($errors, $client),
@@ -389,6 +519,11 @@ final class FakeFrappeClient implements FrappeClientInterface
     public bool $hasNext = false;
 
     public int $count = 0;
+
+    public mixed $aggregate = 0;
+
+    /** @var list<string> */
+    public array $sensitive = FrappeSiteConfig::DEFAULT_SENSITIVE_FIELDS;
 
     /** @var array<string, mixed> */
     public array $created = array( 'name' => 'NOTE-0001' );
@@ -474,6 +609,23 @@ final class FakeFrappeClient implements FrappeClientInterface
         $this->calls[] = array( 'count' => array( $doctype, $filters ) );
 
         return $this->count;
+    }
+
+    public function aggregate(
+        string $doctype,
+        string $function,
+        string $field = '',
+        array $filters = array()
+    ): mixed {
+        $this->maybeThrow();
+        $this->calls[] = array( 'aggregate' => array( $doctype, $function, $field, $filters ) );
+
+        return $this->aggregate;
+    }
+
+    public function sensitiveFields(): array
+    {
+        return $this->sensitive;
     }
 
     public function createDocument(string $doctype, array $values): array

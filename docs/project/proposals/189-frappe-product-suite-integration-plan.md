@@ -1,7 +1,8 @@
 # Proposal 189 — Frappe Integration Implementation Plan
 
 **Date:** 2026-12-05
-**Status:** 🚧 In implementation — P0 and P1 shipped (2026-12-05); P2 started.
+**Status:** 🚧 In implementation — P0, P1 and the P2 read slice shipped
+(2026-12-05).
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -29,8 +30,10 @@ the WordPress shells and the Laravel binding. The operator runbook is
   ticket; a CRM lead. The shared write base forces `docstatus` 0, declares
   `write`/`state-changing`, and offers `dry_run` (plus `confirm_destructive`
   on WordPress).
-- **P2 (#8732):** `frappe_list_reports` and `frappe_run_report` over
-  `frappe.desk.query_report.run`.
+- **P2 (#8732, #8735):** `frappe_list_reports` and `frappe_run_report` over
+  `frappe.desk.query_report.run`, plus `frappe_aggregate` and the configured
+  business-sensitive field list (`frappe_sensitive_fields`). Reports, totals
+  and redaction share one read tool base.
 
 **Verified against a live bench:** the bench now runs Frappe 15.130 with
 Helpdesk, CRM v1, ERPNext and Frappe HR installed, so those tools were built
@@ -327,8 +330,9 @@ touches the WordPress plugin's registration surface.
 Each phase reuses S1's client and S2's conventions. No phase adds a second client or
 a second registration mechanism.
 
-**Status:** P1 is shipped in full. P2's report runner is shipped (#8732); the
-remaining P2 reads (aggregates and sensitive-data redaction) are next.
+**Status:** P1 is shipped in full. P2's report runner and its
+aggregate/redaction slice are shipped (#8732, #8735). Remaining P2 reads: DPD
+summaries and the ERPNext/Insights/Learning/Lending domain tools.
 
 ---
 

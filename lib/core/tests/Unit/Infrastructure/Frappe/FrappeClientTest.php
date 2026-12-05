@@ -23,6 +23,7 @@ use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\SettingsStoreInterface;
 use Nvoos\Core\Domain\Entity\HttpResponse;
 use Nvoos\Core\Domain\Error\FrappeApiException;
+use Nvoos\Core\Domain\ValueObject\FrappeSiteConfig;
 use Nvoos\Core\Infrastructure\Frappe\FrappeClient;
 use PHPUnit\Framework\TestCase;
 
@@ -408,6 +409,98 @@ final class FrappeClientTest extends TestCase
             $this->assertSame('frappe_validation', $error->errorCode);
             $this->assertSame('ValidationError', $error->apiCode);
         }
+    }
+
+    public function test_aggregate_builds_the_expression_and_unwraps(): void
+    {
+        $http        = new QueueHttp();
+        $http->queue = array(
+            new HttpResponse(
+                200,
+                '{"message":{"sum(annual_revenue)":2000.0}}',
+                array( 'Content-Type' => 'application/json' )
+            ),
+        );
+
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+        $value  = $client->aggregate('CRM Lead', 'sum', 'annual_revenue', array( 'status' => 'New' ));
+
+        $this->assertSame(2000.0, $value);
+
+        parse_str((string) parse_url($http->requests[0]['url'], PHP_URL_QUERY), $query);
+
+        $this->assertSame('CRM Lead', $query['doctype']);
+        $this->assertSame('sum(annual_revenue)', $query['fieldname']);
+        $this->assertSame(
+            array( array( 'status', '=', 'New' ) ),
+            json_decode((string) $query['filters'], true)
+        );
+    }
+
+    public function test_aggregate_rejects_an_unknown_function_without_a_request(): void
+    {
+        $http   = new QueueHttp();
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        $this->expectException(FrappeApiException::class);
+        $this->expectExceptionMessage('The aggregate function is not supported.');
+
+        try {
+            $client->aggregate('CRM Lead', 'median', 'annual_revenue');
+        } finally {
+            $this->assertSame(array(), $http->requests);
+        }
+    }
+
+    public function test_aggregate_requires_a_field_for_sum(): void
+    {
+        $http   = new QueueHttp();
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        $this->expectException(FrappeApiException::class);
+        $this->expectExceptionMessage('The aggregate field is invalid.');
+
+        try {
+            $client->aggregate('CRM Lead', 'sum');
+        } finally {
+            $this->assertSame(array(), $http->requests);
+        }
+    }
+
+    public function test_sensitive_fields_default_to_the_shipping_list(): void
+    {
+        $config = FrappeSiteConfig::fromSettings(self::settings());
+
+        $this->assertSame(FrappeSiteConfig::DEFAULT_SENSITIVE_FIELDS, $config->sensitiveFields);
+    }
+
+    public function test_sensitive_fields_parse_a_comma_list(): void
+    {
+        $config = FrappeSiteConfig::fromSettings(
+            self::settings(array('frappe_sensitive_fields' => 'Payroll_Code, iban ,,BANK_ACCOUNT, iban'))
+        );
+
+        $this->assertSame(array( 'payroll_code', 'iban', 'bank_account' ), $config->sensitiveFields);
+    }
+
+    public function test_sensitive_fields_none_disables_the_list(): void
+    {
+        $config = FrappeSiteConfig::fromSettings(self::settings(array('frappe_sensitive_fields' => ' NONE ')));
+
+        $this->assertSame(array(), $config->sensitiveFields);
+    }
+
+    public function test_sensitive_fields_drop_invalid_terms_and_keep_defaults_when_empty(): void
+    {
+        $mixed = FrappeSiteConfig::fromSettings(
+            self::settings(array('frappe_sensitive_fields' => 'payroll_code, !!!, <script>'))
+        );
+        $junk  = FrappeSiteConfig::fromSettings(
+            self::settings(array('frappe_sensitive_fields' => '!!!, <script>'))
+        );
+
+        $this->assertSame(array( 'payroll_code' ), $mixed->sensitiveFields);
+        $this->assertSame(FrappeSiteConfig::DEFAULT_SENSITIVE_FIELDS, $junk->sensitiveFields);
     }
 
     private static function settings(array $overrides = array()): SettingsStoreInterface

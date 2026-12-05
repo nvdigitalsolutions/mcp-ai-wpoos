@@ -49,6 +49,13 @@ abstract class FrappeTool extends AbstractTool implements ToolCapabilityFlagsInt
 
     private const SENSITIVE_SUFFIX = '/(_password|_secret|_token|_private_key|_api_key)$/i';
 
+    /**
+     * Configured business-sensitive terms, resolved once.
+     *
+     * @var list<string>|null
+     */
+    private ?array $sensitiveTerms = null;
+
     public function __construct(
         ErrorFactoryInterface $errors,
         protected readonly FrappeClientInterface $client,
@@ -344,9 +351,88 @@ abstract class FrappeTool extends AbstractTool implements ToolCapabilityFlagsInt
         );
     }
 
-    private function isSensitiveKey(string $key): bool
+    protected function isSensitiveKey(string $key): bool
     {
         return 1 === preg_match(self::SENSITIVE_KEY, $key)
-            || 1 === preg_match(self::SENSITIVE_SUFFIX, $key);
+            || 1 === preg_match(self::SENSITIVE_SUFFIX, $key)
+            || $this->matchesSensitiveTerm($key);
+    }
+
+    /**
+     * Whether a field name belongs to a configured sensitive family.
+     *
+     * Read tools use this through `redact()`; the aggregate tool uses it to
+     * refuse a summary of a payroll or bank column.
+     */
+    protected function isSensitiveField(string $field): bool
+    {
+        return $this->isSensitiveKey($field);
+    }
+
+    /**
+     * Whether a key contains a configured sensitive term as whole tokens.
+     *
+     * Matching is token-based, not a raw substring: `ssn` does not redact
+     * `class_name`, while `bank_account` redacts `bank_account_no` and
+     * `salary` redacts `salary_mode`. Over-redacting payroll metadata is the
+     * safer direction.
+     */
+    private function matchesSensitiveTerm(string $key): bool
+    {
+        $keyTokens = $this->tokens($key);
+
+        if (array() === $keyTokens) {
+            return false;
+        }
+
+        foreach ($this->sensitiveTerms() as $term) {
+            $termTokens = $this->tokens($term);
+            $width     = count($termTokens);
+
+            if (0 === $width) {
+                continue;
+            }
+
+            for ($offset = 0; $offset + $width <= count($keyTokens); $offset++) {
+                if (array_slice($keyTokens, $offset, $width) === $termTokens) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Lowercase alphanumeric tokens for a field name or term.
+     *
+     * @return list<string>
+     */
+    private function tokens(string $value): array
+    {
+        $parts = preg_split('/[^a-z0-9]+/', strtolower($value)) ?: array();
+        $tokens = array();
+
+        foreach ($parts as $part) {
+            if ('' !== $part) {
+                $tokens[] = $part;
+            }
+        }
+
+        return $tokens;
+    }
+
+    /**
+     * The configured sensitive terms, defaulting to the shipping list.
+     *
+     * @return list<string>
+     */
+    private function sensitiveTerms(): array
+    {
+        if (null === $this->sensitiveTerms) {
+            $this->sensitiveTerms = $this->client->sensitiveFields();
+        }
+
+        return $this->sensitiveTerms;
     }
 }

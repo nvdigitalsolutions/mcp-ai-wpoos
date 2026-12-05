@@ -52,6 +52,9 @@ final class FrappeClient implements FrappeClientInterface
     /** The most filters a report call may set. */
     private const MAX_REPORT_FILTERS = 30;
 
+    /** The aggregate functions a caller may use. */
+    private const AGGREGATES = array( 'count', 'sum', 'avg', 'min', 'max' );
+
     private ?string $protocolVersion = null;
 
     private int $rpcId = 0;
@@ -374,6 +377,75 @@ final class FrappeClient implements FrappeClientInterface
         $message = $decoded['message'] ?? null;
 
         return is_array($message) ? $message : $decoded;
+    }
+
+    /**
+     * Compute one aggregate through `frappe.client.get_value`.
+     *
+     * @param array<string, mixed> $filters Equality filters, field => value.
+     */
+    public function aggregate(string $doctype, string $function, string $field = '', array $filters = array()): mixed
+    {
+        $function = strtolower(trim($function));
+
+        if (! in_array($function, self::AGGREGATES, true)) {
+            throw new FrappeApiException('The aggregate function is not supported.', 'frappe_validation');
+        }
+
+        if (1 !== preg_match('/^[A-Za-z][A-Za-z0-9 _-]{0,99}$/', $doctype)) {
+            throw new FrappeApiException('The Frappe DocType name is invalid.', 'frappe_validation');
+        }
+
+        if ('count' === $function) {
+            $expression = 'count(name)';
+        } else {
+            if (1 !== preg_match('/^[A-Za-z_][A-Za-z0-9_]{0,63}$/', $field)) {
+                throw new FrappeApiException('The aggregate field is invalid.', 'frappe_validation');
+            }
+
+            $expression = $function . '(' . $field . ')';
+        }
+
+        foreach ($filters as $key => $value) {
+            if (! is_string($key) || 1 !== preg_match('/^[A-Za-z_][A-Za-z0-9_]{0,63}$/', $key)) {
+                throw new FrappeApiException('A filter field name is invalid.', 'frappe_validation');
+            }
+
+            if (! is_scalar($value) && null !== $value) {
+                throw new FrappeApiException(
+                    'A filter value must be a scalar or null.',
+                    'frappe_validation',
+                    0,
+                    '',
+                    0,
+                    array( 'filter' => $key )
+                );
+            }
+        }
+
+        $config = $this->ready();
+        $query  = array(
+            'doctype'   => $doctype,
+            'fieldname' => $expression,
+        );
+
+        if (array() !== $filters) {
+            $query['filters'] = json_encode($this->filterList($filters));
+        }
+
+        $response = $this->restGet($config, '/api/method/frappe.client.get_value', $query);
+        $message  = $response['message'] ?? null;
+
+        if (! is_array($message)) {
+            return null;
+        }
+
+        return $message[ $expression ] ?? null;
+    }
+
+    public function sensitiveFields(): array
+    {
+        return $this->config()->sensitiveFields;
     }
 
     // ─── MCP transport ────────────────────────────────────────────────
