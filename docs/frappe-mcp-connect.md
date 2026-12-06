@@ -26,7 +26,6 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_wiki_search` | Wiki pages matching a title or route, or one route prefix (§16). |
 | `frappe_wiki_read_page` | One Wiki page as Markdown, by name or route (§16). |
 | `frappe_wiki_stale_pages` | Wiki pages untouched for a number of days, oldest first (§16). |
-| `frappe_wiki_propose_edit` | Propose a page edit as a Wiki Page Patch for review (§16). |
 | `frappe_gameplan_project_digest` | Project header, task counts and recent discussions, or a project list (§17). |
 | `frappe_gameplan_create_task` | Create a Gameplan task with optional assignee and dates (§17). |
 | `frappe_gameplan_post_update` | Post a project update as a new discussion (§17). |
@@ -224,8 +223,7 @@ when the rows match the classes.
 | `frappe_erp_create_quotation` | — | `POST /api/resource/Quotation` |
 | `frappe_wiki_search` | `list_documents` ×2 | `GET /api/resource/Wiki Page` with `like` filters on `title` and `route` |
 | `frappe_wiki_read_page` | `list_documents` + `get_document` | `GET /api/resource/Wiki Page`, `GET /api/resource/Wiki Page/{name}` |
-| `frappe_wiki_stale_pages` | `list_documents` + `count_documents` | `GET /api/resource/Wiki Page`, `frappe.client.get_count` |
-| `frappe_wiki_propose_edit` | `get_document` | `GET /api/resource/Wiki Page`, `POST /api/resource/Wiki Page Patch` |
+| `frappe_wiki_stale_pages` | `list_documents` + `count_documents` | `GET /api/resource/Wiki Document`, `frappe.client.get_count` |
 | `frappe_gameplan_project_digest` | `get_document`, `list_documents` ×2, `count_documents` ×3 | `GET /api/resource/GP Project`, `GET /api/resource/GP Task`, `GET /api/resource/GP Discussion`, `frappe.client.get_count` |
 | `frappe_gameplan_create_task` | — | `POST /api/resource/GP Task` |
 | `frappe_gameplan_post_update` | — | `POST /api/resource/GP Discussion` |
@@ -515,22 +513,22 @@ write-draft tools remain.
 
 ## 16. Wiki reads (P3)
 
-Three read tools and one write cover the Wiki app. They are pinned to
-`frappe/wiki` **v3.6.0**, where the page document is `Wiki Page`. The newer
-`Wiki Document` / `Wiki Revision` model that ships in the same tag is not a
-target; these tools use the long-standing page model.
+Three read tools cover the Wiki app. They are pinned to `frappe/wiki`
+**v3.6.0**, where the current page model is **`Wiki Document`**. The older
+`Wiki Page` doctype still exists for legacy rows but is deprecated and refuses
+new inserts, so it is not a target.
 
-| Tool | Writes? | Source | What it returns |
-|---|---|---|---|
-| `frappe_wiki_search` | no | `Wiki Page` | Pages matching `title` or `route`, or one route prefix |
-| `frappe_wiki_read_page` | no | `Wiki Page` | One page as Markdown, by `page` or by `route` |
-| `frappe_wiki_stale_pages` | no | `Wiki Page` | Pages untouched for `days`, oldest first, with `days_stale` |
-| `frappe_wiki_propose_edit` | yes | `Wiki Page` + `Wiki Page Patch` | A reviewable patch: current body, proposed body, message |
+| Tool | Source | What it returns |
+|---|---|---|
+| `frappe_wiki_search` | `Wiki Document` | Pages matching `title` or `route`, or one route prefix |
+| `frappe_wiki_read_page` | `Wiki Document` | One page as Markdown, by `page` or by `route` |
+| `frappe_wiki_stale_pages` | `Wiki Document` | Pages untouched for `days`, oldest first, with `days_stale` |
 
-**Names are hashes.** A `Wiki Page` name is a random hash, so an assistant
-cannot guess one. Discovery scans `title` and `route` with `like` filters, merges
-the scans and deduplicates by name, then sorts by title. LIKE wildcards in the
-query are escaped, so `%` and `_` match literally.
+**Names are hashes.** A `Wiki Document` name is a hash, so an assistant
+cannot guess one. Discovery scans `title` and `route` with `like` filters,
+merges the scans and deduplicates by name, then sorts by title. Groups (tree
+scaffolding) are excluded. LIKE wildcards in the query are escaped, so `%` and
+`_` match literally.
 
 **A space is a route tree.** Wiki v3 has a separate Space DocType, but a page's
 public location is its `route`; `route_prefix` therefore doubles as the space or
@@ -547,20 +545,16 @@ it was cut.
 stale-page tool asks `frappe.client.get_count` for the real remainder, so
 `truncated` never guesses.
 
-**Proposals, not edits.** `frappe_wiki_propose_edit` creates a `Wiki Page
-Patch`, the same review artifact the Wiki UI's "suggest an edit" flow uses. It
-reads the current body first so the patch carries a real diff base, stores the
-proposed Markdown and the message, and starts in **Under Review**. Nothing on
-the page changes; a reviewer approves or rejects. A page larger than 100,000
-characters is refused rather than patched against a truncated original, and an
-identical body is refused.
+**No proposal write.** The v3.6 model replaced page patches with
+`Wiki Change Request` documents backed by `Wiki Revision` and `Wiki Content
+Blob` records. A change request needs a valid base revision and a head revision
+built by the app's own revision machinery, so creating one by hand would risk
+corrupting a space. A proposal tool is deferred until it can call that service
+safely.
 
-**Verification.** Neither validation bench has the Wiki app installed, so these
-tools are schema-verified against the released `frappe/wiki` tag and are not
-bench-exercised. Run them against a site with the app before relying on them in
-production. Permissions are still the ceiling: the client calls as the
-configured user, so unpublished pages and restricted spaces follow that user's
-DocPerms.
+**Verification.** Bench-exercised on Frappe 16.62.2 with `frappe/wiki` v3.6.0:
+search returned the seeded pages under `erp/`, the route read returned the
+Markdown body, and the stale report returned the back-dated page.
 
 ## 17. Gameplan (P3)
 
@@ -582,7 +576,9 @@ resolves "the platform project" to an id before the two writes.
 totals (and the overdue task count) from `frappe.client.get_count`, then fills a
 bounded row window. `truncated` says the window is short; the totals never are.
 A task is overdue when `due_date` is before today and `is_completed` is 0 —
-Gameplan's own completion flag, not the free-text status.
+Gameplan's own completion flag, not the free-text status. Because Frappe's `<`
+comparison also counts rows with a NULL due date, the tool subtracts a
+`due_date is not set` count so the overdue figure is real.
 
 **A discussion is open when `closed_at` is empty.** The digest reports
 `open_in_window` from the rows it saw, because "is not set" is not part of the
@@ -593,10 +589,10 @@ filter vocabulary the client supports.
 date. `frappe_gameplan_post_update` inserts one open `GP Discussion`; project
 members are notified the way a normal post notifies them. Both offer `dry_run`.
 
-**Verification.** Gameplan is not installed on either validation bench, so
-these tools are schema-verified against the released tag and are not
-bench-exercised. Run the digest against a site with the app before relying on
-it in production.
+**Verification.** Bench-exercised on Frappe 16.62.2 with `frappe/gameplan`
+v0.1.52: the digest listed the seeded projects and summarised one (3 tasks,
+1 overdue after the NULL fix, 1 discussion), and the task and discussion writes
+created real records.
 
 ## 18. Raven (P3)
 
@@ -625,8 +621,9 @@ both absent. Both are validated before the call.
 a channel member with create permission on `Raven Message`; the tools cannot
 widen that.
 
-**Verification.** Raven is not installed on either validation bench, so the
-tools are schema-verified against the released tag and are not bench-exercised.
+**Verification.** Bench-exercised on Frappe 16.62.2 with `frappe/raven` v3.2.0:
+the digest listed the seeded channel and its messages, and the send tool created
+a real `Raven Message` with Raven deriving the plain-text `content`.
 `frappe_raven_workflow_action` (message actions) is not shipped; it needs the
 `Raven Message Action` DocType and a button-payload contract that the reference
 UI owns.
@@ -655,10 +652,13 @@ bounded window ordered by tab and cell id — lexicographic, not row-major — a
 `tabs_seen` describes the window. `raw_value` is capped at 2,000 characters
 with `values_truncated` counting the cuts, and `total_cells` is exact.
 
-**Verification.** Suite is not installed on either validation bench, so both
-tools are schema-verified against the released tag and are not
-bench-exercised. Suite's Mail, Writer, Slides, Meet and Calendar tools are not
-shipped yet.
+**Verification.** Suite v0.1.0 cannot install on a stable Frappe v16 bench: its
+Python imports `frappe.storage.*`, a module that exists only on Frappe
+`develop`. The install fails at import time (`ModuleNotFoundError: No module
+named 'frappe.storage'`), so both tools remain schema-verified against the
+released tag. Suite also ships as a pnpm project with no lockfile, which the
+bench's yarn-only installer cannot build. Suite's Mail, Writer, Slides, Meet and
+Calendar tools are not shipped yet.
 
 ## 20. Related
 

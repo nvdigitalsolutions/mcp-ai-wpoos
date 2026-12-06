@@ -3,10 +3,14 @@
 /**
  * Search the Frappe Wiki by title and route.
  *
- * Wiki pages are named by a random hash, so discovery is by `title` or `route`.
+ * Wiki pages are named by a hash, so discovery is by `title` or `route`.
  * Both are matched with `like` filters; a route prefix doubles as the space or
  * path filter, because a Wiki v3 space is a route tree even though the space
  * itself is a separate DocType.
+ *
+ * The current v3.6 model is `Wiki Document`; the older `Wiki Page` doctype is
+ * deprecated and refuses inserts. Group documents carry the tree structure and
+ * are excluded from search.
  *
  * The two scans are capped at `limit + 1`, so `truncated` is a fact about the
  * result set rather than a guess.
@@ -31,7 +35,7 @@ final class FrappeWikiSearchTool extends FrappeTool
     private const MAX_ROUTE = 140;
 
     /**
-     * The Wiki Page projection.
+     * The Wiki Document projection.
      *
      * @var list<string>
      */
@@ -39,9 +43,11 @@ final class FrappeWikiSearchTool extends FrappeTool
         'name',
         'title',
         'route',
-        'published',
+        'slug',
+        'is_published',
+        'is_group',
+        'wiki_space',
         'modified',
-        'meta_description',
     );
 
     public function getSlug(): string
@@ -57,11 +63,12 @@ final class FrappeWikiSearchTool extends FrappeTool
     public function getDescription(): string
     {
         return 'Search Frappe Wiki pages by title and route, optionally restricted to a route prefix '
-            . '(a space or path). Returns the page name, title, route, published flag, last-modified '
-            . 'timestamp and meta description. Provide `query`, `route_prefix`, or both; with only a '
-            . 'prefix the tool browses that path. Published pages only unless `published_only` is '
-            . 'false. The tool scans a bounded window, so `truncated` means more matches exist. '
-            . 'Read-only; runs as the configured Frappe user, so DocPerms stay the ceiling.';
+            . '(a space or path). Returns the document name, title, route, slug, published flag, '
+            . 'space and last-modified timestamp. Provide `query`, `route_prefix`, or both; with '
+            . 'only a prefix the tool browses that path. Published pages only unless '
+            . '`published_only` is false; group documents are excluded. The tool scans a bounded '
+            . 'window, so `truncated` means more matches exist. Read-only; runs as the configured '
+            . 'Frappe user, so DocPerms stay the ceiling.';
     }
 
     public function getParametersSchema(): array
@@ -134,10 +141,10 @@ final class FrappeWikiSearchTool extends FrappeTool
         $limit         = $this->limitArg($arguments, 20, self::MAX_LIMIT);
         $scan          = min($limit + 1, self::MAX_LIMIT + 1);
 
-        $base = array();
+        $base = array( 'is_group' => 0 );
 
         if ($publishedOnly) {
-            $base['published'] = 1;
+            $base['is_published'] = 1;
         }
 
         $scans = array();
@@ -146,7 +153,7 @@ final class FrappeWikiSearchTool extends FrappeTool
             if ('' !== $query) {
                 $byTitle          = $base;
                 $byTitle['title'] = array( 'like', '%' . $this->escapeLike($query) . '%' );
-                $scans[]          = $this->client->listDocuments('Wiki Page', self::FIELDS, $byTitle, 'title asc', $scan);
+                $scans[]          = $this->client->listDocuments('Wiki Document', self::FIELDS, $byTitle, 'title asc', $scan);
 
                 $byRoute = $base;
 
@@ -156,11 +163,11 @@ final class FrappeWikiSearchTool extends FrappeTool
                     $byRoute['route'] = array( 'like', '%' . $this->escapeLike($query) . '%' );
                 }
 
-                $scans[] = $this->client->listDocuments('Wiki Page', self::FIELDS, $byRoute, 'route asc', $scan);
+                $scans[] = $this->client->listDocuments('Wiki Document', self::FIELDS, $byRoute, 'route asc', $scan);
             } else {
                 $byRoute          = $base;
                 $byRoute['route'] = array( 'like', $this->escapeLike($prefix) . '%' );
-                $scans[]          = $this->client->listDocuments('Wiki Page', self::FIELDS, $byRoute, 'route asc', $scan);
+                $scans[]          = $this->client->listDocuments('Wiki Document', self::FIELDS, $byRoute, 'route asc', $scan);
             }
         } catch (FrappeApiException $error) {
             return $this->failure($error);
@@ -228,7 +235,7 @@ final class FrappeWikiSearchTool extends FrappeTool
         $items = array_slice(array_values($items), 0, $limit);
 
         $payload = array(
-            'doctype'        => 'Wiki Page',
+            'doctype'        => 'Wiki Document',
             'site'           => $this->site(),
             'query'          => '' === $query ? null : $query,
             'route_prefix'   => '' === $prefix ? null : $prefix,

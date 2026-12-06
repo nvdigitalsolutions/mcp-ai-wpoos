@@ -8,6 +8,9 @@
  * signal the wiki itself stores; link-activity scoring would need a search
  * index this bridge does not read.
  *
+ * The document is `Wiki Document`, the current v3.6 model; group documents are
+ * excluded because they are tree scaffolding, not pages.
+ *
  * @package Nvoos\Core
  * @since   3.4.0
  * @license MIT
@@ -28,7 +31,7 @@ final class FrappeWikiStalePagesTool extends FrappeTool
     private const MAX_ROUTE = 140;
 
     /**
-     * The Wiki Page projection.
+     * The Wiki Document projection.
      *
      * @var list<string>
      */
@@ -36,9 +39,10 @@ final class FrappeWikiStalePagesTool extends FrappeTool
         'name',
         'title',
         'route',
-        'published',
+        'is_published',
+        'is_group',
+        'wiki_space',
         'modified',
-        'meta_description',
     );
 
     public function getSlug(): string
@@ -122,10 +126,13 @@ final class FrappeWikiStalePagesTool extends FrappeTool
 
         $cutoff = gmdate('Y-m-d', time() - $days * 86400) . ' 00:00:00';
 
-        $filters = array( 'modified' => array( '<', $cutoff ) );
+        $filters = array(
+            'modified' => array( '<', $cutoff ),
+            'is_group' => 0,
+        );
 
         if ($publishedOnly) {
-            $filters['published'] = 1;
+            $filters['is_published'] = 1;
         }
 
         if ('' !== $prefix) {
@@ -134,13 +141,13 @@ final class FrappeWikiStalePagesTool extends FrappeTool
 
         try {
             $result   = $this->client->listDocuments(
-                'Wiki Page',
+                'Wiki Document',
                 self::FIELDS,
                 $filters,
                 'modified asc',
                 $limit
             );
-            $matching = $this->client->countDocuments('Wiki Page', $filters);
+            $matching = $this->client->countDocuments('Wiki Document', $filters);
         } catch (FrappeApiException $error) {
             return $this->failure($error);
         }
@@ -165,7 +172,7 @@ final class FrappeWikiStalePagesTool extends FrappeTool
         }
 
         $payload = array(
-            'doctype'        => 'Wiki Page',
+            'doctype'        => 'Wiki Document',
             'site'           => $this->site(),
             'days'           => $days,
             'cutoff'         => $cutoff,

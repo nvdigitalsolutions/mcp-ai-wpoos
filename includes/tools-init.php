@@ -82,7 +82,6 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Wiki_Search'            => 'includes/tools/class-wp-mcp-ai-tool-frappe-wiki-search.php',
 			'WP_MCP_AI_Tool_Frappe_Wiki_Read_Page'         => 'includes/tools/class-wp-mcp-ai-tool-frappe-wiki-read-page.php',
 			'WP_MCP_AI_Tool_Frappe_Wiki_Stale_Pages'       => 'includes/tools/class-wp-mcp-ai-tool-frappe-wiki-stale-pages.php',
-			'WP_MCP_AI_Tool_Frappe_Wiki_Propose_Edit'      => 'includes/tools/class-wp-mcp-ai-tool-frappe-wiki-propose-edit.php',
 			'WP_MCP_AI_Tool_Frappe_Gameplan_Digest'        => 'includes/tools/class-wp-mcp-ai-tool-frappe-gameplan-digest.php',
 			'WP_MCP_AI_Tool_Frappe_Gameplan_Create_Task'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-gameplan-create-task.php',
 			'WP_MCP_AI_Tool_Frappe_Gameplan_Post_Update'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-gameplan-post-update.php',

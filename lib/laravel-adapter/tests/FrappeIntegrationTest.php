@@ -69,7 +69,6 @@ final class FrappeIntegrationTest extends TestCase {
 			'frappe_raven_send_message',
 			'frappe_suite_find_file',
 			'frappe_suite_read_sheet',
-			'frappe_wiki_propose_edit',
 		) as $slug ) {
 			$this->assertTrue( $registry->has( $slug ), $slug );
 		}

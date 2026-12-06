@@ -243,6 +243,8 @@ final class FrappeGameplanProjectDigestTool extends FrappeTool
         $today           = gmdate('Y-m-d');
 
         $taskFilters    = array( 'project' => $project );
+        $nullDueFilters = $taskFilters;
+        $nullDueFilters['due_date']     = array( 'is', 'not set' );
         $overdueFilters = $taskFilters;
         $overdueFilters['due_date']      = array( '<', $today );
         $overdueFilters['is_completed']  = 0;
@@ -259,7 +261,9 @@ final class FrappeGameplanProjectDigestTool extends FrappeTool
             );
 
             $taskTotal    = $this->client->countDocuments('GP Task', $taskFilters);
-            $overdueTotal = $this->client->countDocuments('GP Task', $overdueFilters);
+            $overdueCount = $this->client->countDocuments('GP Task', $overdueFilters);
+            $nullDueCount = $this->client->countDocuments('GP Task', $nullDueFilters);
+            $overdueTotal = max(0, $overdueCount - $nullDueCount);
 
             $discussions = $this->client->listDocuments(
                 'GP Discussion',

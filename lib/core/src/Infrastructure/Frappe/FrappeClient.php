@@ -1214,7 +1214,7 @@ final class FrappeClient implements FrappeClientInterface
                 && array_key_exists(0, $value)
                 && array_key_exists(1, $value)
                 && is_string($value[0])
-                && 1 === preg_match('/^(like|not like|in|not in|>|<|>=|<=|!=|=)$/i', $value[0])
+                && 1 === preg_match('/^(like|not like|in|not in|is not|is|>|<|>=|<=|!=|=)$/i', $value[0])
             ) {
                 $list[] = array( (string) $field, strtolower($value[0]), $value[1] );
                 continue;
