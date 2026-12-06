@@ -47,6 +47,7 @@ use Nvoos\Core\Tool\Frappe\FrappeRavenSendMessageTool;
 use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteFindFileTool;
+use Nvoos\Core\Tool\Frappe\FrappeSuiteMailSearchTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteMeetRoomDigestTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteReadSheetTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteReadPresentationTool;
@@ -93,6 +94,7 @@ final class FrappeToolsTest extends TestCase
             'frappe_suite_read_writer_doc',
             'frappe_suite_read_presentation',
             'frappe_suite_meet_room_digest',
+            'frappe_suite_mail_search',
             'frappe_builder_page_audit',
             'frappe_education_admissions_summary',
         );
@@ -2404,6 +2406,177 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(1, count($client->calls));
     }
 
+    public function test_suite_mail_search_projects_headers_and_filters(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'name'           => 'acct|m1',
+                    'subject'        => 'Invoice',
+                    'from_email'     => 'a@example.com',
+                    'received_at'    => '2026-12-01 10:00:00',
+                    'seen'           => 0,
+                    'has_attachment' => 1,
+                    'size'           => 1234,
+                ),
+                array(
+                    'name'       => 'acct|m2',
+                    'subject'    => 'Hello',
+                    'from_email' => 'b@example.com',
+                    'seen'       => 1,
+                ),
+            ),
+        );
+        $client->count = 5;
+
+        $result = ( new FrappeSuiteMailSearchTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'account'        => 'acct',
+                'query'          => 'Invoice',
+                'unread'         => true,
+                'has_attachment' => true,
+                'after'          => '2026-12-01T00:00:00Z',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['count']);
+        $this->assertSame(5, $result['data']['total']);
+        $this->assertTrue($result['data']['truncated']);
+        $this->assertFalse($result['data']['messages'][0]['seen']);
+        $this->assertTrue($result['data']['messages'][1]['seen']);
+        $this->assertSame(
+            array(
+                'account'        => 'acct',
+                'subject'        => 'Invoice',
+                'not_keyword'    => '$seen',
+                'has_attachment' => 1,
+                'after'          => '2026-12-01T00:00:00Z',
+            ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame('received_at desc', $client->calls[0]['order_by']);
+    }
+
+    public function test_suite_mail_search_resolves_a_single_account(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array( array( 'name' => 'acct' ) ),
+            array( array( 'name' => 'acct|m1', 'subject' => 'Hello' ) ),
+        );
+        $client->count = 1;
+
+        $result = ( new FrappeSuiteMailSearchTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('acct', $result['data']['account']);
+        $this->assertSame('JMAP Account', $client->calls[0]['doctype']);
+        $this->assertSame('Mail Message', $client->calls[1]['doctype']);
+        $this->assertSame(array( 'account' => 'acct' ), $client->calls[1]['filters']);
+    }
+
+    public function test_suite_mail_search_rejects_multiple_accounts(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array( 'name' => 'acct-a' ),
+                array( 'name' => 'acct-b' ),
+            ),
+        );
+
+        $result = ( new FrappeSuiteMailSearchTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(1, count($client->calls));
+    }
+
+    public function test_suite_mail_search_reads_one_message(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'        => 'acct|m1',
+                'subject'     => 'Invoice',
+                'from_email'  => 'a@example.com',
+                'text_body'   => str_repeat('x', 25),
+                'html_body'   => 'SECRET-HTML',
+                'recipients'  => array(
+                    array( 'type' => 'To', 'email' => 'to@example.com' ),
+                    array( 'type' => 'Cc', 'email' => 'cc@example.com' ),
+                    array( 'type' => 'Bcc', 'email' => 'bcc@secret.test' ),
+                ),
+                'attachments' => array(
+                    array(
+                        'filename' => 'a.pdf',
+                        'type'     => 'application/pdf',
+                        'size'     => 10,
+                        'blob_id'  => 'BLOB-ID',
+                        'file_url' => '/private/x',
+                    ),
+                ),
+            ),
+        );
+
+        $result = ( new FrappeSuiteMailSearchTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'message'   => 'acct|m1',
+                'max_chars' => 10,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(25, $result['data']['body_chars']);
+        $this->assertSame(10, $result['data']['returned_chars']);
+        $this->assertTrue($result['data']['truncated_content']);
+        $this->assertSame(1, $result['data']['recipients']['bcc_count']);
+        $this->assertCount(1, $result['data']['recipients']['to']);
+        $this->assertCount(1, $result['data']['recipients']['cc']);
+        $this->assertSame('a.pdf', $result['data']['attachments'][0]['filename']);
+        $this->assertArrayNotHasKey('blob_id', $result['data']['attachments'][0]);
+        $this->assertArrayNotHasKey('file_url', $result['data']['attachments'][0]);
+        $encoded = (string) json_encode($result['data']);
+        $this->assertStringNotContainsString('SECRET-HTML', $encoded);
+        $this->assertStringNotContainsString('bcc@secret.test', $encoded);
+        $this->assertStringNotContainsString('BLOB-ID', $encoded);
+    }
+
+    public function test_suite_mail_search_reports_a_missing_message(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteMailSearchTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'message' => 'acct|missing' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('frappe_not_found', $result['error']['code']);
+        $this->assertSame(1, count($client->calls));
+    }
+
+    public function test_suite_mail_search_rejects_a_long_query(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteMailSearchTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'query' => str_repeat('x', 201) ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     public function test_builder_page_audit_flags_metadata_gaps(): void
     {
         $client            = new FakeFrappeClient();
@@ -2591,6 +2764,7 @@ final class FrappeToolsTest extends TestCase
             new FrappeSuiteReadWriterDocTool($errors, $client),
             new FrappeSuiteReadPresentationTool($errors, $client),
             new FrappeSuiteMeetRoomDigestTool($errors, $client),
+            new FrappeSuiteMailSearchTool($errors, $client),
             new FrappeBuilderPageAuditTool($errors, $client),
             new FrappeEducationAdmissionsSummaryTool($errors, $client),
         );

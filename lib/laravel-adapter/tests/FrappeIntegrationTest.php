@@ -72,6 +72,7 @@ final class FrappeIntegrationTest extends TestCase {
 			'frappe_suite_read_writer_doc',
 			'frappe_suite_read_presentation',
 			'frappe_suite_meet_room_digest',
+			'frappe_suite_mail_search',
 			'frappe_builder_page_audit',
 			'frappe_education_admissions_summary',
 		) as $slug ) {
