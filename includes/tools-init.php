@@ -89,6 +89,7 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Raven_Send_Message'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-raven-send-message.php',
 			'WP_MCP_AI_Tool_Frappe_Suite_Find_File'        => 'includes/tools/class-wp-mcp-ai-tool-frappe-suite-find-file.php',
 			'WP_MCP_AI_Tool_Frappe_Suite_Read_Sheet'       => 'includes/tools/class-wp-mcp-ai-tool-frappe-suite-read-sheet.php',
+			'WP_MCP_AI_Tool_Frappe_Suite_Read_Writer_Doc'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-suite-read-writer-doc.php',
 			'WP_MCP_AI_Tool_Frappe_Builder_Audit'          => 'includes/tools/class-wp-mcp-ai-tool-frappe-builder-audit.php',
 			'WP_MCP_AI_Tool_Frappe_Education_Admissions'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-education-admissions.php',
 		);

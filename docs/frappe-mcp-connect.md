@@ -33,6 +33,7 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_raven_send_message` | Send a message to a Raven channel, optionally a reply or with a document link (§18). |
 | `frappe_suite_find_file` | Search Suite Drive for files and folders by title or kind (§19). |
 | `frappe_suite_read_sheet` | Read a Suite spreadsheet's cells and tab names, bounded (§19). |
+| `frappe_suite_read_writer_doc` | Read a Suite Writer document's rendered HTML, never its Yjs state (§19). |
 | `frappe_builder_page_audit` | Audit Builder pages for missing meta, staging and indexing flags (§20). |
 | `frappe_education_admissions_summary` | Education applicant counts by status, plus the newest applications (§21). |
 
@@ -233,6 +234,7 @@ when the rows match the classes.
 | `frappe_raven_send_message` | — | `POST /api/resource/Raven Message` |
 | `frappe_suite_find_file` | `list_documents` | `GET /api/resource/Drive Node` with `like` and equality filters |
 | `frappe_suite_read_sheet` | `get_document`, `list_documents`, `count_documents` | `GET /api/resource/Sheet`, `GET /api/resource/Sheet Cell`, `frappe.client.get_count` |
+| `frappe_suite_read_writer_doc` | `list_documents` ×2 | `GET /api/resource/Writer Document` with a `name` filter, then a `node` filter |
 | `frappe_builder_page_audit` | `list_documents` | `GET /api/resource/Builder Page` |
 | `frappe_education_admissions_summary` | `count_documents` ×5 + `list_documents` | `frappe.client.get_count`, `GET /api/resource/Student Applicant` |
 
@@ -632,15 +634,16 @@ a real `Raven Message` with Raven deriving the plain-text `content`.
 `Raven Message Action` DocType and a button-payload contract that the reference
 UI owns.
 
-## 19. Suite reads (P3)
+## 19. Suite reads (P3–P4)
 
-Two read tools cover the Suite knowledge apps, pinned to `frappe/suite`
-**v0.1.0**: Drive search and spreadsheet reads.
+Three read tools cover the Suite knowledge apps, pinned to `frappe/suite`
+**v0.1.0**: Drive search, spreadsheet reads and Writer document reads.
 
 | Tool | Source | What it returns |
 |---|---|---|
 | `frappe_suite_find_file` | `Drive Node` | Files and folders by title, kind and trash state |
 | `frappe_suite_read_sheet` | `Sheet` + `Sheet Cell` | Header, cells, tab names and the exact cell count |
+| `frappe_suite_read_writer_doc` | `Writer Document` | The rendered HTML body, or a not-ready status, plus document metadata |
 
 **A Drive node is a file, a folder or a document link.** `kind` is one of
 `root`, `folder`, `file`, `link` or `document`. Writer, Sheets and Slides files
@@ -656,12 +659,23 @@ bounded window ordered by tab and cell id — lexicographic, not row-major — a
 `tabs_seen` describes the window. `raw_value` is capped at 2,000 characters
 with `values_truncated` counting the cuts, and `total_cells` is exact.
 
+**A Writer body is a Yjs state, not text.** `Writer Document` is named by a
+hash and linked to a `Drive Node`. A collaborative document keeps its body as a
+base64 Yjs state in `content`; `html` is the readable copy the server renders
+from it. The tool reads `html` only — the state blob never crosses the wire —
+and resolves the document by its hash name or by its Drive node. When the copy
+has not been rendered yet (`html` empty while `collab` is set) the result
+carries `body_ready: false`, `reason: collab_body_not_rendered` and a null
+`body`; a non-collaborative document with an empty `html` is simply empty.
+`max_chars` (default 20,000) caps the body and `truncated_content` reports a
+cut.
+
 **Verification.** Suite v0.1.0 cannot install on a stable Frappe v16 bench: its
 Python imports `frappe.storage.*`, a module that exists only on Frappe
 `develop`. The install fails at import time (`ModuleNotFoundError: No module
-named 'frappe.storage'`), so both tools remain schema-verified against the
+named 'frappe.storage'`), so all three tools remain schema-verified against the
 released tag. Suite also ships as a pnpm project with no lockfile, which the
-bench's yarn-only installer cannot build. Suite's Mail, Writer, Slides, Meet and
+bench's yarn-only installer cannot build. Suite's Mail, Slides, Meet and
 Calendar tools are not shipped yet.
 
 ## 20. Builder reads (P4)

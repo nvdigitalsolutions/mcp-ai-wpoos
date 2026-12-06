@@ -2515,6 +2515,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'frappe_suite_read_writer_doc' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeSuiteReadWriterDocTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'P4 of Proposal 189. Reads a Writer Document as readable HTML. Writer keeps a collaborative body as a base64 Yjs state in content and the server-rendered copy in html; the tool projects html only, never the state blob, and resolves the document by its hash name or its Drive node. When a collaborative copy has not been rendered yet it returns body_ready=false with a reason instead of junk; a legacy document is empty when html is empty. The body is capped at max_chars (default 20,000). Schema-verified against frappe/suite v0.1.0 but not bench-exercised: v0.1.0 imports frappe.storage, which exists only on the Frappe develop branch. Read-only.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
+		),
 		'frappe_builder_page_audit' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeBuilderPageAuditTool',
 			'readiness' => 'ready',
