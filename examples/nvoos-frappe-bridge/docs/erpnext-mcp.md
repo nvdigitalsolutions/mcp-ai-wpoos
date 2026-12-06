@@ -15,7 +15,7 @@ stores no ERPNext data.
   only the DocTypes the assistant needs.
 - An ERPNext MCP server that speaks **Streamable HTTP** and accepts one of the
   auth shapes below. **Chosen for V5:** `@hvgllc/hvgerp-mcp` (MIT, 147 tools),
-  run over stdio behind [`examples/erpnext-mcp-readonly/`](../erpnext-mcp-readonly/README.md)
+  run over stdio behind [`examples/erpnext-mcp-readonly/`](../../erpnext-mcp-readonly/README.md)
   — the facade is what makes the surface read-only. The packages previously
   listed here are not installable: `erpnext-mcp-server` is unpublished (404)
   and `erpnext-mcp` was unpublished on 2026-02-04.
@@ -46,7 +46,7 @@ may expose its own bearer token while holding the ERPNext key server-side.
    MCP App. **The MCP app config has no per-tool allowlist**
    (`sanitize_app_config()` accepts label, URL, auth, token, timeout only), so
    this has to be a server-side gate — that is what
-   [`examples/erpnext-mcp-readonly/`](../erpnext-mcp-readonly/README.md) is for.
+   [`examples/erpnext-mcp-readonly/`](../../erpnext-mcp-readonly/README.md) is for.
 3. Attach the app to **one** dedicated assistant (the cap is 10 MCP apps per
    assistant).
 4. Verify `tools/list` and one read tool through a chat turn.
