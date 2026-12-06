@@ -2,7 +2,8 @@
 
 **Date:** 2026-12-05
 **Status:** 🚧 In implementation — P0, P1 and **P2** (reads and the two ERP
-transaction drafts) plus P5 (Flow) shipped (2026-12-06); P3–P4 remain.
+transaction drafts) plus P5 (Flow) shipped (2026-12-06); **P3 started with the
+Wiki reads**; P4 remains.
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -66,11 +67,15 @@ the WordPress shells and the Laravel binding. The operator runbook is
   100 rows per table and 200 per call). Both tools stay draft-only and offer
   `dry_run`.
 
-**Next:** **P3** (Suite, Wiki, Gameplan, Raven), then **P4** (Books, Builder,
-Education, Cloud/Press). P2 is complete: every read and both transaction
-drafts are shipped. Two P2 candidates are deferred rather than guessed:
-Insights needs an `Insights Query` execution path and is not installed on any
-bench; Learning batches and enrolments cannot be joined without the LMS app.
+**Next:** **P3** (Suite, Wiki, Gameplan, Raven). Wiki reads are shipped:
+`frappe_wiki_search`, `frappe_wiki_read_page` and `frappe_wiki_stale_pages`
+cover discovery, reading and staleness against `frappe/wiki` v3.6.0. Gameplan
+and Raven follow, then the remaining Suite tools and the Wiki
+`frappe_wiki_propose_edit` write. Then **P4** (Books, Builder, Education,
+Cloud/Press). P2 is complete: every read and both transaction drafts are
+shipped. Two P2 candidates are deferred rather than guessed: Insights needs an
+`Insights Query` execution path and is not installed on any bench; Learning
+batches and enrolments cannot be joined without the LMS app.
 **P5 (Flow) is shipped** through Proposal 190 (F0–F5): an OpenAI-compatible
 facade on both hosts with raw, assistant and embedding modes.
 
@@ -378,7 +383,12 @@ apps are not installed on the validation benches, so their DocTypes and joins
 cannot be verified. **P5 (Flow) is shipped** through
 [Proposal 190](./190-frappe-flow-provider-proposal.md) (`#8739`–`#8750`): raw,
 assistant and embedding modes on both hosts, plus the
-[operator runbook](../../frappe-flow-provider.md). P3 and P4 remain.
+[operator runbook](../../frappe-flow-provider.md). **P3 has started**: the Wiki
+reads (`frappe_wiki_search`, `frappe_wiki_read_page`,
+`frappe_wiki_stale_pages`) are shipped against `frappe/wiki` v3.6.0. The Wiki
+app is not installed on the validation benches, so those tools are
+schema-verified rather than bench-exercised. Gameplan, Raven, the remaining
+Suite tools and P4 remain.
 
 ---
 
