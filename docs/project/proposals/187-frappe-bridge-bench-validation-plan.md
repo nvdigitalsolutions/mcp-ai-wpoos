@@ -1,7 +1,7 @@
 # Bench & Live Validation Plan — Frappe Bridge (Proposal 187)
 
 **Date:** 2026-12-04
-**Status:** 📝 Ready to execute.
+**Status:** 🟡 V0 + V4 complete (live WordPress + Laravel). V1–V3 and V5–V6 open.
 **Target:** `examples/nvoos-frappe-bridge/` (`nvoos_bridge`)
 **Companions:** [Proposal 187](./187-frappe-bridge-proposal.md) · [Research](./187-frappe-bridge-research.md) · [Implementation plan](./187-frappe-bridge-implementation-plan.md) · [V7 surface scope](./187-frappe-bridge-v7-surface-scope.md) · [`docs/operations.md`](../../../examples/nvoos-frappe-bridge/docs/operations.md) · [`deploy-digitalocean-cloudflare.md`](../../../examples/nvoos-frappe-bridge/docs/deploy-digitalocean-cloudflare.md)
 
@@ -292,25 +292,118 @@ sweep attached.
 
 **WordPress base+pro** (closes G0's open flag)
 
-- [ ] Stand up the Complete bundle site (local `docker-compose.yml` or an existing
+- [x] Stand up the Complete bundle site (local `docker-compose.yml` or an existing
       test site); create an assistant; mint an assistant credential.
-- [ ] Record whether non-streaming chat is available; if only streaming exists,
+- [x] Record whether non-streaming chat is available; if only streaming exists,
       record the SSE fallback path as the supported mode and update the proposal.
-- [ ] Settings → **Test Connection** → Health `ok`; one chat turn with a tool call;
+- [x] Settings → **Test Connection** → Health `ok`; one chat turn with a tool call;
       audit row written.
-- [ ] Bad credential → Health `down`, error redacted (no credential, no upstream
+- [x] Bad credential → Health `down`, error redacted (no credential, no upstream
       body), audit records the failure.
+
+> **Release note.** The live console runs plugin **1.2.29**, whose `/features`
+> permission callback accepts cookie logins only — a credential-authenticated
+> fetch returns **401**, so Health reads `degraded` on that release. The bug is
+> fixed in this branch (`1.2.30`), and the bridge now degrades honestly instead
+> of reporting a working target as `down`.
 
 **Laravel estate**
 
-- [ ] Boot `docker/docker-compose.laravel.yml`, seed an estate + assistant
+- [x] Boot `docker/docker-compose.laravel.yml`, seed an estate + assistant
       credential; set Backend=`laravel` and the tenant id.
-- [ ] Test Connection → `ok`; one chat turn; audit row.
-- [ ] Confirm `endpoint_gaps` handling: a missing endpoint shows the mapped
+- [x] Test Connection → `ok`; one chat turn; audit row.
+- [x] Confirm `endpoint_gaps` handling: a missing endpoint shows the mapped
       "not available" state rather than a stack trace.
+
+> **Target note.** Validated against the live estate (`estate.nvoos.cloud`),
+> not the local compose file — those are the two systems this stack runs on.
+> The tenant id is mandatory on this account and the estate needed a provider
+> credential before any turn could run; both are recorded below.
 
 **Exit (V4):** a signed run note per target with status codes, the chat
 transcript, the audit row id, and the Health transition.
+
+#### V4 run note — 2026-12-06
+
+Bench: `nvoos-bridge-bench-1` (Frappe v15, site `localhost`, `http://localhost:8090`),
+app bind-mounted from `examples/nvoos-frappe-bridge`.
+
+**WordPress — `https://console.nvoos.cloud` (Complete bundle 1.2.29)**
+
+| Probe | Result |
+|---|---|
+| `GET /wp-json/mcp-ai/v1/features` (assistant credential) | **401** `rest_forbidden` — 1.2.29 gates on `is_user_logged_in()` |
+| `GET /wp-json/mcp-ai/v1/assistants` | **200** — `12534` "Kate" (`deepseek` / `deepseek-flash`, 33 tools) |
+| `POST /wp-json/mcp-ai/v1/chat` | **200**, reply text at `data.content` |
+| Tool calls | `["list_mcp_tools", "semantic_content_search"]` (top-level `tool_results[].name`) |
+| Test Connection | Health **`degraded`** — `capability_manifest_unavailable: credential_invalid` |
+| Chat through the bridge | **ok** — audit `ciacbb1qc2` (`action=chat`, `assistant_id=12534`, tool names recorded) |
+| Bad credential | Health **`down`** — `credential_invalid`, upstream body absent, token absent; audit `cl62tvpa6m` (HTTP 401) |
+
+Live `/chat` envelope (recorded, not inferred):
+
+```json
+{
+  "assistant_id": 12534,
+  "data": {
+    "content": "…",
+    "choices": [{ "finish_reason": "stop", "message": { "role": "assistant", "content": "…" } }],
+    "agentic_tool_messages": [{ "role": "assistant", "tool_calls": [{ "function": { "name": "…" } }] }],
+    "model": "…", "provider": "deepseek", "usage": {}
+  },
+  "tool_results": [{ "name": "semantic_content_search", "role": "tool", "tool_call_id": "…", "content": "…" }],
+  "cost": {}, "usage": {}, "sessionKey": "…"
+}
+```
+
+Non-streaming chat **is** available (`stream: false` → `application/json`), so
+G0 closes as accepted — the SSE reader stays as a fallback, not the supported
+mode.
+
+Defects found and fixed in this branch:
+
+1. **WP `/features` ignored assistant credentials.** `permissions_check()` only
+   called `is_user_logged_in()`. The plugin's authenticator is *not* wired to
+   `rest_authentication_errors`, so each route resolves its own caller;
+   `/chat` and `/assistants` did, `/features` did not. Fixed by running
+   `WP_MCP_AI_REST_Authenticator::authenticate()` and requiring `read` on the
+   resolved user, with three regression tests.
+2. **Bridge assumed a top-level `reply`.** `_wp_payload()` now reads
+   `data.content`, falls back to `choices[0].message.content`, and collects tool
+   names from `tool_results[].name` then `agentic_tool_messages[].tool_calls`.
+   Fixtures were updated from this recording.
+3. **No manifest degradation.** A target that authenticates but whose `/features`
+   is unreadable (401/403/404) now returns a two-endpoint fallback manifest with
+   `manifest_source: "fallback"` and a `manifest_error`; Health reports
+   `degraded` with the cause. 5xx/timeout still fail the probe, and a bad
+   credential still drives Health to `down` through the `/assistants` liveness
+   probe.
+
+**Laravel — `https://estate.nvoos.cloud` (Laravel 12.72.0, PHP 8.3.37, tenant `default`)**
+
+| Probe | Result |
+|---|---|
+| `GET /api/v1/features` | **200** — 46 endpoints, 39 `true`, 7 `false`, `endpoint_gaps: []`, contract v2 |
+| `GET /api/v1/assistants` | **200** — estate was empty; "Bridge Smoke" created via `POST /api/v1/assistants` (id `1`) |
+| Test Connection | **`ok`** — snapshot `ok`, 750 ms |
+| Chat through the bridge | **ok** — `"pong"` (636 ms direct) |
+| Audit | `kdjol46nsl` (`action=chat`, `outcome=ok`, `assistant_id=1`) |
+| `endpoint_gaps` handling | 7 keys reported `false` (`chatChannels`, `contentGraph`, `database`, `docsHub`, `documentEditor`, `mediaCc`, `mediaStudio`); no exception, no stack trace |
+
+Configuration requirements proven by the run:
+
+- **`X-Tenant-Id` is mandatory on this account** — it owns two estates and the
+  API answers **409** `tenant_required` otherwise. Set `tenant_id` in Settings.
+- **The estate had no AI provider credential.** `/assistants/{id}/test` answered
+  `success: true` with `reply: null` in 7 ms. Adding `DEEPSEEK_API_KEY` to
+  `repo/docker/laravel/app-skeleton/.env` and running `artisan optimize` made
+  the turn resolve `provider=deepseek model=deepseek-flash`. A fresh estate
+  needs a provider key before any chat gate can pass.
+- A first turn immediately after `artisan optimize` can exceed the bridge's
+  30 s timeout while caches warm; the same call completed in 636 ms afterwards.
+
+Signed: V4 executed 2026-12-06 against both live targets; the numbers above are
+from that run.
 
 ---
 
@@ -414,7 +507,7 @@ pin the image so a `latest` bump cannot silently change a release gate.
 | Risk | Likelihood | Mitigation |
 |---|---|---|
 | Frappe 15 vs 16 drift (`frappe/bench:latest` ships Python 3.14) | High | Pin branch + image digest in V0; run the acceptance script against both before release |
-| Fixture contract drifts from live NV oOS | Medium | V4 records live shapes; update fixtures from the recording, not from memory |
+| Fixture contract drifts from live NV oOS | Medium | V4 records live shapes; update fixtures from the recording, not from memory. **Materialised in V4** — `/chat` replies live at `data.content` with tool names in `tool_results[].name`, not a top-level `reply`; the client and fixtures were corrected from the recording |
 | Rate-limit semantics diverge from framework expectations | Medium | Document per-user choice; test two-user isolation (A12) |
 | Cloudflare/proxy hides client IP → audit gaps | Medium | `use_x_forwarded_for` + trusted proxy config; assert the audit IP is the client's |
 | `bench start` is a dev server | High | Production uses `bench setup production`; the runbook must not reuse the compose entrypoint |

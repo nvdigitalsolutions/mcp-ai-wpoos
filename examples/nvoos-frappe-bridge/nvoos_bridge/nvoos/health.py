@@ -54,8 +54,18 @@ def write_snapshot(
 		doc.assistants_count = int(assistants_count)
 
 	if error is None:
-		doc.status = "ok" if not gaps else "degraded"
-		doc.last_error = ""
+		source = str(manifest.get("manifest_source") or "manifest")
+		if source == "fallback":
+			# The target authenticated and answered, but its `/features` is not
+			# readable by a credential (a pre-1.2.30 WordPress release) or is
+			# absent. Chat works; the capability map is unverified.
+			cause = manifest.get("manifest_error")
+			code = cause.get("code") if isinstance(cause, dict) else None
+			doc.status = "degraded"
+			doc.last_error = f"capability_manifest_unavailable: {code or 'unknown'}"
+		else:
+			doc.status = "ok" if not gaps else "degraded"
+			doc.last_error = ""
 	else:
 		doc.status = "down"
 		doc.last_error = f"{error.code}: {error.message}"
