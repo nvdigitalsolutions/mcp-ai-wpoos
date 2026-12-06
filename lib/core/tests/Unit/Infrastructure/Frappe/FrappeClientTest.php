@@ -344,13 +344,51 @@ final class FrappeClientTest extends TestCase
         $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
 
         $this->expectException(FrappeApiException::class);
-        $this->expectExceptionMessage('A Frappe field value must be a scalar or null.');
+        $this->expectExceptionMessage('A Frappe child field value must be a scalar or null.');
 
         try {
-            $client->createDocument('Note', array( 'title' => 'x', 'items' => array( array( 'nested' => true ) ) ));
+            $client->createDocument(
+                'Purchase Order',
+                array(
+                    'supplier' => 'Acme',
+                    'items'    => array( array( 'item_code' => 'SKU-1', 'nested' => array( 'x' => 1 ) ) ),
+                )
+            );
         } finally {
             $this->assertSame(array(), $http->requests);
         }
+    }
+
+    public function test_create_document_carries_flat_child_rows(): void
+    {
+        $http        = new QueueHttp();
+        $http->queue = array(
+            new HttpResponse(
+                200,
+                '{"data":{"name":"PO-0001","docstatus":0}}',
+                array( 'Content-Type' => 'application/json' )
+            ),
+        );
+
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+
+        $client->createDocument(
+            'Purchase Order',
+            array(
+                'supplier' => 'Acme',
+                'items'    => array(
+                    array( 'item_code' => 'SKU-1', 'qty' => 2, 'schedule_date' => '2026-12-31' ),
+                    array( 'item_code' => 'SKU-2', 'qty' => 1.5, 'schedule_date' => '2026-12-31' ),
+                ),
+            )
+        );
+
+        $body = json_decode((string) $http->requests[0]['body'], true);
+
+        $this->assertSame(0, $body['docstatus']);
+        $this->assertCount(2, $body['items']);
+        $this->assertSame('SKU-1', $body['items'][0]['item_code']);
+        $this->assertSame(1.5, $body['items'][1]['qty']);
     }
 
     public function test_create_document_rejects_a_bad_field_name_without_a_request(): void

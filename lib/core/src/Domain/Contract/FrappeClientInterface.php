@@ -113,9 +113,12 @@ interface FrappeClientInterface
      * method cannot submit, cancel or delete a document.
      *
      * The caller owns the DocType and field allowlist; this method only refuses
-     * malformed input (bad names, nested values, an empty payload).
+     * malformed input (bad names, an empty payload, a child row that is not a
+     * flat object). A child table is a non-empty list of rows, each row an
+     * object of scalar values; nesting stops at one level.
      *
-     * @param array<string, scalar|null> $values Field values, excluding `doctype`.
+     * @param array<string, mixed> $values Field values, excluding `doctype`.
+     *                                    A child table is a list of flat rows.
      *
      * @return array<string, mixed> The created document as Frappe returns it.
      */
