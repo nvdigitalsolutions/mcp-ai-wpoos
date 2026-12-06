@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from urllib.parse import urlparse
 
 import frappe
@@ -58,10 +59,22 @@ class NvoosBridgeSettings(Document):
 
 		if self.backend not in ("wordpress", "laravel"):
 			frappe.throw(_("Backend must be wordpress or laravel."))
-		if not str(self.assistant_id or "").strip():
+
+		assistant = str(self.assistant_id or "").strip()
+		if not assistant:
 			frappe.throw(_("Assistant ID is required."))
-		if self.backend == "laravel" and not str(self.tenant_id or "").strip():
+		if not re.fullmatch(r"[0-9]{1,10}", assistant) or not 1 <= int(assistant) <= 2**31 - 1:
+			frappe.throw(_("Assistant ID must be a positive integer."))
+		self.assistant_id = str(int(assistant))
+
+		tenant = str(self.tenant_id or "").strip()
+		if self.backend == "laravel" and not tenant:
 			frappe.throw(_("Tenant ID is required for the Laravel backend."))
+		if tenant and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", tenant):
+			frappe.throw(
+				_("Tenant ID must be 1-64 letters, digits, hyphens or underscores, starting alphanumeric.")
+			)
+		self.tenant_id = tenant
 
 	def _validate_limits(self) -> None:
 		self.request_timeout = min(120, max(3, int(self.request_timeout or 30)))

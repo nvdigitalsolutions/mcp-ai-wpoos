@@ -148,7 +148,11 @@ async function readBody(req) {
 }
 
 export function createFixtureServer({ token = TOKEN } = {}) {
-	return http.createServer(async (req, res) => {
+	// Per-route hit counters. The bench cache check (Proposal 187, V1) needs to
+	// prove that a second discovery call does not reach the target; a counter is
+	// the only honest way to observe that from the client side.
+	const stats = { features: 0, assistants: 0, chat: 0 };
+	const server = http.createServer(async (req, res) => {
 		// Dev-only convenience: the harness calls this from a browser.
 		res.setHeader('Access-Control-Allow-Origin', '*');
 		res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Fixture-Scenario');
@@ -166,6 +170,22 @@ export function createFixtureServer({ token = TOKEN } = {}) {
 			return;
 		}
 
+		if (url.pathname === '/__stats' || url.pathname === '/__reset-stats') {
+			if (req.headers.authorization !== `Bearer ${token}`) {
+				json(res, 401, { error: 'unauthorized' });
+				return;
+			}
+			if (url.pathname === '/__reset-stats') {
+				for (const key of Object.keys(stats)) {
+					stats[key] = 0;
+				}
+				json(res, 200, { reset: true });
+				return;
+			}
+			json(res, 200, stats);
+			return;
+		}
+
 		if (req.headers.authorization !== `Bearer ${token}`) {
 			json(res, 401, { error: 'unauthorized' });
 			return;
@@ -177,16 +197,19 @@ export function createFixtureServer({ token = TOKEN } = {}) {
 		}
 
 		if (req.method === 'GET' && url.pathname === '/wp-json/mcp-ai/v1/features') {
+			stats.features += 1;
 			json(res, 200, WP_FEATURES);
 			return;
 		}
 
 		if (req.method === 'GET' && url.pathname === '/wp-json/mcp-ai/v1/assistants') {
+			stats.assistants += 1;
 			json(res, 200, { assistants: ASSISTANTS, total: ASSISTANTS.length });
 			return;
 		}
 
 		if (req.method === 'POST' && url.pathname === '/wp-json/mcp-ai/v1/chat') {
+			stats.chat += 1;
 			await readBody(req);
 			if (scenario === 'sse') {
 				sse(res, [
@@ -207,17 +230,20 @@ export function createFixtureServer({ token = TOKEN } = {}) {
 		}
 
 		if (req.method === 'GET' && url.pathname === '/api/v1/features') {
+			stats.features += 1;
 			json(res, 200, LARAVEL_FEATURES);
 			return;
 		}
 
 		if (req.method === 'GET' && url.pathname === '/api/v1/assistants') {
+			stats.assistants += 1;
 			json(res, 200, { success: true, data: ASSISTANTS });
 			return;
 		}
 
 		const testMatch = url.pathname.match(/^\/api\/v1\/assistants\/(\d+)\/test$/);
 		if (req.method === 'POST' && testMatch) {
+			stats.chat += 1;
 			await readBody(req);
 			json(res, 200, {
 				success: true,
@@ -235,6 +261,9 @@ export function createFixtureServer({ token = TOKEN } = {}) {
 
 		json(res, 404, { error: 'not_found', path: url.pathname });
 	});
+
+	server.stats = stats;
+	return server;
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];

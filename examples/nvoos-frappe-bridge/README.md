@@ -113,6 +113,50 @@ it starts inside the bench container. Secrets are generated into the gitignored
 volumes and re-runs `bench init`, so the first boot is slow; use
 `bench-reset.sh --keep-volume` for a restart.
 
+### Bench conformance checks (V1)
+
+`nvoos_bridge/verify.py` is an operator module — not whitelisted, unreachable
+over HTTP — for checks that need in-process Frappe state. Run it with
+`bench execute` (not `bench console`: the embedded shell does not expose a piped
+script's imports to its own functions):
+
+```sh
+docker compose -f docker/bench-compose.yml exec -T bench bash -lc \
+  "cd /home/frappe/frappe-bench && bench --site localhost execute nvoos_bridge.verify.v1_schema"
+
+docker compose -f docker/bench-compose.yml exec -T bench bash -lc \
+  "cd /home/frappe/frappe-bench && bench --site localhost execute nvoos_bridge.verify.v1_matrix"
+```
+
+- `v1_schema` — DocType metadata hash, row counts, roles (run twice; identical).
+- `v1_matrix` — permission matrix, Settings validation, credential-at-rest,
+  cache hit/miss, scheduler stability (prints `V1PERM`, `V1VALIDATION`,
+  `V1SECRET`, `V1CACHE`, `V1SCHED`).
+- `v1_cache` / `v1_chat` — rerun one check; `v1_chat` sends one live turn to the
+  configured target (use after restoring a live profile).
+
+The fixture also exposes bearer-protected `GET /__stats` and
+`POST /__reset-stats` so the cache check observes real upstream hits.
+
+### Browser parity (V3)
+
+`npm run test:e2e` runs the fast static harness. `npm run test:e2e:bench` runs
+the same flow plus CSRF, no-secret, transport-error, keyboard and axe specs
+against a real site:
+
+```sh
+cd frontend
+PLAYWRIGHT_BENCH_URL=http://localhost:8090 \
+PLAYWRIGHT_BENCH_USER=nvoos-user@example.test \
+PLAYWRIGHT_BENCH_PASS="$NVOOS_SEED_PASSWORD" \
+PLAYWRIGHT_BENCH_CREDENTIAL="$NVOOS_SEED_CREDENTIAL" \
+  npm run test:e2e:bench
+```
+
+The setup signs in once and writes `frontend/.auth/administrator.json`
+(gitignored). Specs run with one worker because the harness switchboard and the
+session's CSRF token are shared state.
+
 ## Licence check
 
 ```sh

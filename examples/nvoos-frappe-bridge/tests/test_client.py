@@ -21,7 +21,9 @@ class FakeCache:
 	def __init__(self):
 		self.store = {}
 
-	def get_value(self, key):
+	def get_value(self, key, expires=False):
+		# The bridge reads TTL keys with ``expires=True`` so Frappe does not
+		# memoise a miss; the stub accepts the kwarg and behaves the same.
 		return self.store.get(key)
 
 	def set_value(self, key, value, expires_in_sec=None):
