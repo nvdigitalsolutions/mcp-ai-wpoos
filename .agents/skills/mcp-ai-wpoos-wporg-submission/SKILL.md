@@ -858,6 +858,27 @@ Layout mirrors `plugins/nvoos-content-graph/.wordpress-org/`:
   skill. Assets-only SVN commits do NOT change plugin visibility — the
   plugin goes public on the first `trunk/` code commit.
 
+### What the directory actually reads (verified 2026-12-06)
+
+- **The live page's readme is the one in the stable tag, not `trunk`.** A
+  trunk-only readme edit (new FAQ entry, caption tweak) does not surface on
+  the plugin page until the next tagged release. Confirm by diffing the
+  page's last FAQ against `trunk/readme.txt` and `tags/<stable>/readme.txt`.
+- **Adding screenshots does not invalidate the plugin-info cache.** The
+  authoritative source is
+  `https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=<slug>`:
+  `screenshots` is an object keyed `1..N` with `caption` and
+  `src=...?rev=<svn rev>`, and `sections.screenshots` appears only once at
+  least one image is indexed. Observed lag for an assets-only commit was
+  ~20 min. The page HTML can flip between cached variants while it settles,
+  so poll the API rather than the page.
+- `https://ps.w.org/<slug>/assets/screenshot-N.png` serves as soon as the
+  file is committed (`image/png`, exact byte size). A 200 there proves the
+  asset landed, not that the listing shows it.
+- Images and captions pair by ordinal, so a gap (`screenshot-3` missing)
+  shifts every later caption; keep the numbering contiguous and matching
+  the `== Screenshots ==` line count 1:1.
+
 ### Screenshot capture (Playwright)
 
 Templates in `bin/`: `capture-nvoos-content-graph-screenshots.js` (origin),
