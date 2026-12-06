@@ -23,6 +23,53 @@ tools, a `tools/call` for `erpnext_customer_create` was refused with
 `-32602`, and a direct `POST /api/resource/Customer` with the same key answered
 **403**.
 
+## Audit — 2026-12-07
+
+Every file in this directory and the pinned upstream were checked.
+
+**Upstream `@hvgllc/hvgerp-mcp@3.10.0`** (`npm pack`, integrity checked):
+
+| Check | Result |
+|---|---|
+| Registry sha512 / sha1 | `sha512-hFbKJq8…gDcmfqW8msTgQ==` / `0ca4fdb…` — both match this README |
+| Package contents | 10 files: `hvgerp-mcp.mjs`, 7 `ui-dist/*/index.html`, `package.json`, `README.md` |
+| Install scripts | none (`package.json` has no `scripts`) |
+| The 13 allowed tools | all present, all `readOnlyHint: true` |
+| Their transport calls | `ctx.client.list()`/`.get()` → `GET /api/resource/…`; `doctype_fields` → `callMethodRaw(..., httpMethod: "GET")` |
+| Dangerous primitives | `spawn` only in the optional MCP inspector launcher; `new Function` only inside bundled ajv validator codegen |
+| Outbound hosts | no telemetry; URLs are schema/docs strings and React error links |
+| UI viewers | no external scripts/fetches; `dangerouslySetInnerHTML` hits are React internals |
+
+**This facade** — the audit found and fixed five gaps:
+
+1. **Unbounded request body.** The body was drained before auth with no cap, so an
+   unauthenticated `Content-Length: 10 GB` could exhaust memory. It is now
+   bounded by `MCP_READONLY_MAX_BODY` (1 MiB default); an oversized body gets
+   **413** without being read. The chunked parser is bounded per header, per
+   chunk and in total, rejects empty/truncated chunk headers, and bounds trailers.
+2. **The child inherited the whole environment**, including `MCP_AUTH_TOKEN` and
+   anything else in the parent. It now gets a deny-by-default set: the OS
+   variables node/npx need, the `ERPNEXT_*`/`LOG_*` passthrough, and
+   `npm_config_ignore_scripts=true`. Verified live: the stub child reported no
+   `MCP_AUTH_TOKEN` and no unrelated secret.
+3. **No upstream reply timeout.** A hung child held the lock forever and wedged
+   every later request. `ERP_MCP_TIMEOUT` (30 s) terminates the child; the call
+   returns `-32603` and the next request starts a fresh child (verified).
+4. **A refused write still spawned npx.** The allowlist is checked before the
+   child is created.
+5. **Verbose logging dumped body bytes.** It now logs lengths and headers only —
+   tool arguments can carry customer names or document content.
+
+Also: the client-creation path is lock-protected (two threads could previously
+spawn two children), and the socket has a read/write timeout so a trickling
+client cannot hold a thread.
+
+**Residual, by design:** `erpnext_doc_list`/`erpnext_doc_get` can read any
+DocType **the API user can read** — the facade limits *tools*, the ERPNext role
+limits *doctypes*. Non-tool JSON-RPC methods (resources, prompts) are forwarded
+unchanged; the upstream exposes only tools. `/health` is unauthenticated and
+returns only a boolean and the tool count.
+
 ## Run
 
 ```sh
@@ -45,6 +92,13 @@ smoke test. See "Provenance and pinning" below.
 | `ERPNEXT_API_KEY` / `ERPNEXT_API_SECRET` | yes | Read-only API user (`Authorization: token k:s`). |
 | `ERP_MCP_UPSTREAM` | no | Upstream command. |
 | `MCP_READONLY_HOST` / `MCP_READONLY_PORT` | no | Listen address (default `0.0.0.0:8790`). |
+| `MCP_READONLY_MAX_BODY` | no | Request-body cap in bytes (default 1 MiB, max 8 MiB). |
+| `MCP_READONLY_TIMEOUT` | no | Socket read/write timeout (default 30 s). |
+| `ERP_MCP_TIMEOUT` | no | Upstream reply timeout (default 30 s). |
+
+`ERPNEXT_MAX_UPLOAD_BYTES`, `ERPNEXT_METHOD_ALLOWLIST`, `MCP_LOG_LEVEL`,
+`LOG_STREAM` and `LOG_TOKENS` are passed to the upstream when set; nothing else
+from this process's environment is.
 
 ## Verify
 
@@ -65,6 +119,24 @@ curl -s -H "Authorization: Bearer $MCP_AUTH_TOKEN" -H 'Content-Type: application
 The transport is deliberately **not** a general-purpose MCP proxy: it forwards
 one request at a time and drops server-originated messages, which is sufficient
 for request/response tools and keeps the bridge small.
+
+Tests (no upstream, no network):
+
+```sh
+python -m unittest discover -s . -p 'test_*.py' -v
+```
+
+They cover the allowlist shape, exact-name matching, tool filtering, the bearer
+check (including an empty configured token), the body cap for both framings, the
+chunked parser's malformed cases, the child environment, and that a refused
+write never starts the upstream.
+
+`test_http.py` starts the real server on a free port with `stub_upstream.py` as
+the child and asserts the wire contract: 401 without a bearer, a filtered
+`tools/list`, a forwarded read and a refused write, a header-only oversized
+request answered **413 without reading the body**, chunked upload, the minimal
+child environment, and a hung upstream timing out and recovering (29 tests in
+total, ~2 s).
 
 ## Provenance and pinning
 

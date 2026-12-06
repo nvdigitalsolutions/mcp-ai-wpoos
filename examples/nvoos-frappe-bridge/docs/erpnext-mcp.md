@@ -73,7 +73,12 @@ call answers `-32602`) and the read-only API role (a direct write answers
 - Use an HTTPS MCP endpoint; do not point the bridge at ERPNext directly.
 - Do not give the MCP server Administrator credentials.
 - Do not log the ERPNext key or the MCP bearer token; both live in the
-  upstream configuration, not in the bridge.
+  upstream configuration, not in the bridge. The facade's verbose mode logs
+  request lengths and headers only, never body bytes.
+- The facade bounds request bodies (`MCP_READONLY_MAX_BODY`, 1 MiB), gives the
+  upstream child a deny-by-default environment (no `MCP_AUTH_TOKEN`), and kills
+  a hung upstream after `ERP_MCP_TIMEOUT` (30 s). A refused write never starts
+  the child. See the facade README's audit section for the tested behaviour.
 - If ERPNext is on a private network, use a documented allowlist exception or
   a public reverse proxy; never disable the SSRF guard globally.
 - Keep the MCP server's dependencies patched (the Frappe/ERPNext CVE stream is
