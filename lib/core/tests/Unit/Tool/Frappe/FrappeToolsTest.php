@@ -30,6 +30,7 @@ use Nvoos\Core\Tool\Frappe\FrappeErpArAgeingTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpFinancialSummaryTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpLookupItemTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpProjectHealthTool;
+use Nvoos\Core\Tool\Frappe\FrappeErpReorderSuggestionsTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpStockPositionTool;
 use Nvoos\Core\Tool\Frappe\FrappeGetDocumentTool;
 use Nvoos\Core\Tool\Frappe\FrappeLendingBookSummaryTool;
@@ -63,6 +64,7 @@ final class FrappeToolsTest extends TestCase
             'frappe_erp_stock_position',
             'frappe_erp_project_health',
             'frappe_erp_financial_summary',
+            'frappe_erp_reorder_suggestions',
         );
 
         $slugs = array();
@@ -1137,6 +1139,167 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame('C1', $result['data']['parties'][0]['party']);
     }
 
+    public function test_reorder_suggestions_join_bins_and_rank_by_shortfall(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'parent'                    => 'I1',
+                    'warehouse'                 => 'WH-1',
+                    'warehouse_reorder_level'   => 10,
+                    'warehouse_reorder_qty'     => 50,
+                ),
+                array(
+                    'parent'                    => 'I2',
+                    'warehouse'                 => 'WH-1',
+                    'warehouse_reorder_level'   => 5,
+                    'warehouse_reorder_qty'     => 0,
+                ),
+                array(
+                    'parent'                    => 'I3',
+                    'warehouse'                 => 'WH-2',
+                    'warehouse_reorder_level'   => 8,
+                    'warehouse_reorder_qty'     => 8,
+                ),
+                array(
+                    'parent'                    => 'I4',
+                    'warehouse'                 => 'WH-1',
+                    'warehouse_reorder_level'   => 0,
+                    'warehouse_reorder_qty'     => 20,
+                ),
+            ),
+            array(
+                array(
+                    'item_code'     => 'I1',
+                    'warehouse'     => 'WH-1',
+                    'actual_qty'    => 4,
+                    'ordered_qty'   => 0,
+                    'projected_qty' => 4,
+                    'stock_uom'     => 'Nos',
+                ),
+                array(
+                    'item_code'     => 'I2',
+                    'warehouse'     => 'WH-1',
+                    'actual_qty'    => 20,
+                    'ordered_qty'   => 0,
+                    'projected_qty' => 20,
+                    'stock_uom'     => 'Nos',
+                ),
+            ),
+        );
+        $client->countQueue = array( 4, 2 );
+
+        $result = ( new FrappeErpReorderSuggestionsTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $data = $result['data'];
+
+        $this->assertSame(2, $data['totals']['below_level']);
+        $this->assertSame(0, $data['totals']['unverified']);
+        $this->assertSame(14.0, $data['totals']['shortfall']);
+        $this->assertSame(54.0, $data['totals']['suggested_qty']);
+        $this->assertTrue($data['bin_scan_complete']);
+        $this->assertCount(2, $data['suggestions']);
+        $this->assertSame('I3', $data['suggestions'][0]['item_code']);
+        $this->assertSame(8.0, $data['suggestions'][0]['shortfall']);
+        $this->assertSame('I1', $data['suggestions'][1]['item_code']);
+        $this->assertSame(46.0, $data['suggestions'][1]['suggested_qty']);
+        $this->assertSame(
+            array( 'parenttype' => 'Item', 'warehouse' => array( '!=', '' ) ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame(
+            array(
+                'item_code' => array( 'in', array( 'I1', 'I2', 'I3', 'I4' ) ),
+                'warehouse' => array( 'in', array( 'WH-1', 'WH-2' ) ),
+            ),
+            $client->calls[2]['filters']
+        );
+    }
+
+    public function test_reorder_suggestions_mark_missing_bins_unverified_when_the_scan_is_capped(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'parent'                  => 'I1',
+                    'warehouse'               => 'WH-1',
+                    'warehouse_reorder_level' => 10,
+                    'warehouse_reorder_qty'   => 50,
+                ),
+                array(
+                    'parent'                  => 'I3',
+                    'warehouse'               => 'WH-2',
+                    'warehouse_reorder_level' => 8,
+                    'warehouse_reorder_qty'   => 8,
+                ),
+            ),
+            array(
+                array(
+                    'item_code'     => 'I1',
+                    'warehouse'     => 'WH-1',
+                    'actual_qty'    => 4,
+                    'ordered_qty'   => 0,
+                    'projected_qty' => 4,
+                    'stock_uom'     => 'Nos',
+                ),
+            ),
+        );
+        $client->countQueue = array( 2, 10 );
+
+        $result = ( new FrappeErpReorderSuggestionsTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+
+        $data = $result['data'];
+
+        $this->assertFalse($data['bin_scan_complete']);
+        $this->assertSame(1, $data['totals']['unverified']);
+        $this->assertSame(1, $data['totals']['below_level']);
+        $this->assertSame('I1', $data['suggestions'][0]['item_code']);
+        $this->assertStringContainsString('unverified', $result['message']);
+    }
+
+    public function test_reorder_suggestions_narrow_to_one_warehouse(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'parent'                  => 'I1',
+                    'warehouse'               => 'WH-2',
+                    'warehouse_reorder_level' => 5,
+                    'warehouse_reorder_qty'   => 5,
+                ),
+            ),
+            array(),
+        );
+        $client->countQueue = array( 1, 0 );
+
+        $result = ( new FrappeErpReorderSuggestionsTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'warehouse' => 'WH-2' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(
+            array( 'parenttype' => 'Item', 'warehouse' => 'WH-2' ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame('WH-2', $result['data']['suggestions'][0]['warehouse']);
+        $this->assertSame(5.0, $result['data']['suggestions'][0]['shortfall']);
+        $this->assertTrue($result['data']['bin_scan_complete']);
+    }
+
     /**
      * Bucket rows as bucket => [count, outstanding].
      *
@@ -1179,6 +1342,7 @@ final class FrappeToolsTest extends TestCase
             new FrappeErpStockPositionTool($errors, $client),
             new FrappeErpProjectHealthTool($errors, $client),
             new FrappeErpFinancialSummaryTool($errors, $client),
+            new FrappeErpReorderSuggestionsTool($errors, $client),
         );
     }
 }
@@ -1208,6 +1372,9 @@ final class FakeFrappeClient implements FrappeClientInterface
 
     /** @var list<mixed> */
     public array $aggregateQueue = array();
+
+    /** @var list<int> */
+    public array $countQueue = array();
 
     public bool $hasNext = false;
 
@@ -1307,6 +1474,12 @@ final class FakeFrappeClient implements FrappeClientInterface
     {
         $this->maybeThrow();
         $this->calls[] = array( 'count' => array( $doctype, $filters ) );
+
+        if (array() !== $this->countQueue) {
+            $next = array_shift($this->countQueue);
+
+            return is_int($next) ? $next : 0;
+        }
 
         return $this->count;
     }
