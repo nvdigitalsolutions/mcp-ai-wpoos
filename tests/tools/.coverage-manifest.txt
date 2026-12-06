@@ -103,6 +103,7 @@ wp-mcp-ai-tool-flowhub-manage-product
 wp-mcp-ai-tool-frappe-add-comment
 wp-mcp-ai-tool-frappe-aggregate
 wp-mcp-ai-tool-frappe-base
+wp-mcp-ai-tool-frappe-builder-audit
 wp-mcp-ai-tool-frappe-count-documents
 wp-mcp-ai-tool-frappe-create-helpdesk-ticket
 wp-mcp-ai-tool-frappe-create-lead
@@ -110,6 +111,7 @@ wp-mcp-ai-tool-frappe-create-leave-application
 wp-mcp-ai-tool-frappe-create-note
 wp-mcp-ai-tool-frappe-create-todo
 wp-mcp-ai-tool-frappe-describe-doctype
+wp-mcp-ai-tool-frappe-education-admissions
 wp-mcp-ai-tool-frappe-erp-ap-ageing
 wp-mcp-ai-tool-frappe-erp-ar-ageing
 wp-mcp-ai-tool-frappe-erp-create-quotation
@@ -133,7 +135,6 @@ wp-mcp-ai-tool-frappe-run-report
 wp-mcp-ai-tool-frappe-search-doctypes
 wp-mcp-ai-tool-frappe-suite-find-file
 wp-mcp-ai-tool-frappe-suite-read-sheet
-wp-mcp-ai-tool-frappe-wiki-propose-edit
 wp-mcp-ai-tool-frappe-wiki-read-page
 wp-mcp-ai-tool-frappe-wiki-search
 wp-mcp-ai-tool-frappe-wiki-stale-pages
