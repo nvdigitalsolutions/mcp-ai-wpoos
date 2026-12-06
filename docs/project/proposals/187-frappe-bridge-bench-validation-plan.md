@@ -1,7 +1,7 @@
 # Bench & Live Validation Plan — Frappe Bridge (Proposal 187)
 
 **Date:** 2026-12-04
-**Status:** 🟡 V0 + V4 complete (live WordPress + Laravel). V1–V3 and V5–V6 open.
+**Status:** 🟡 V0, V4 and V5 complete. V1–V3 and V6 open.
 **Target:** `examples/nvoos-frappe-bridge/` (`nvoos_bridge`)
 **Companions:** [Proposal 187](./187-frappe-bridge-proposal.md) · [Research](./187-frappe-bridge-research.md) · [Implementation plan](./187-frappe-bridge-implementation-plan.md) · [V7 surface scope](./187-frappe-bridge-v7-surface-scope.md) · [`docs/operations.md`](../../../examples/nvoos-frappe-bridge/docs/operations.md) · [`deploy-digitalocean-cloudflare.md`](../../../examples/nvoos-frappe-bridge/docs/deploy-digitalocean-cloudflare.md)
 
@@ -409,17 +409,96 @@ from that run.
 
 ### V5 — Multi-site, ERPNext coexistence, MCP (1–2 days)
 
-- [ ] **Multi-site.** Two sites on one bench, different Settings each; a turn on
+- [x] **Multi-site.** Two sites on one bench, different Settings each; a turn on
       site A never reads site B's credential or cache.
-- [ ] **ERPNext coexistence.** Install ERPNext on the bench (or a second bench)
+- [x] **ERPNext coexistence.** Install ERPNext on the bench (or a second bench)
       and repeat the V1 role/doctype checks; no doctype or role collision.
-- [ ] **ERPNext MCP (M5).** Deploy a **read-only** MCP server over HTTPS; register
+- [x] **ERPNext MCP (M5).** Deploy a **read-only** MCP server over HTTPS; register
       it in NV oOS (Remote Site / `mcp_server`); attach it to one assistant;
       `tools/list` shows the curated read set; one read tool returns real data
       through a bridge chat turn; **no write tool** is enabled; the bridge's own
       Settings are unchanged (proves the separation).
 
 **Exit (V5):** multi-site isolation demonstrated; MCP read turn recorded.
+
+#### V5 run note — 2026-12-06
+
+Bench: `nvoos-bridge-bench-1`. Site `localhost` (frappe 15.130, `nvoos_bridge`,
+`erpnext` 15.128, `hrms`, `crm`, `helpdesk`, `telephony`) and a new `site-b`
+(frappe + `nvoos_bridge` + `erpnext`).
+
+**Multi-site isolation**
+
+| | `localhost` (A) | `site-b` (B) |
+|---|---|---|
+| Backend / target | `laravel` · `https://estate.nvoos.cloud` | `wordpress` · `https://console.nvoos.cloud` |
+| Assistant / tenant | `1` / `default` | `12534` / — |
+| Credential fingerprint | `69d0bb4441d3` | `8ff123ec7009` |
+| Cache sentinel write → read | `A` → `A` | `B` → `B` |
+| Turn | `pong`, audit `qg4d263gta` (assistant 1) | `pong`, audit `qiplt1hm94` (assistant 12534) |
+| Rows for the other site's assistant | 0 new (the two `12534` rows are the V4 ids `ciacbb1qc2` / `b91245e1og`) | **0** |
+
+Redis shows the namespacing physically, not just at the API:
+
+```
+_372e269cf5ac8a9a|v5:isolation:sentinel = B
+_77f5e42251d79843|v5:isolation:sentinel = A
+```
+
+Gotcha: Frappe's `creation` clock and the database's `NOW()` disagreed by ~90
+minutes on this bench, so a `creation > NOW() - INTERVAL` isolation check is
+unreliable. Assert on row ids and `assistant_id`, not on a time window.
+
+**ERPNext coexistence** (`site-b`)
+
+- Apps: `frappe`, `nvoos_bridge`, `erpnext`; `bench --site site-b migrate` ran
+  clean afterwards (`after_migrate` hooks executed).
+- Roles exactly once: `Nvoos Bridge User` = 1, `Nvoos Bridge Manager` = 1.
+- DocTypes exactly once: Settings / Audit / Health = 1 each; the `tabDocType`
+  duplicate query returns none; ERPNext's `Sales Invoice`, `Customer`, `Item`,
+  `Employee`, `Company` all present.
+- The bridge turn in the isolation table above ran **after** ERPNext was
+  installed.
+
+**MCP (M5)**
+
+- **Upstream:** `@hvgllc/hvgerp-mcp` 3.10.0 (MIT, 147 tools) over stdio. The
+  npm packages named in `docs/erpnext-mcp.md`'s candidate list do not exist on
+  the registry (`erpnext-mcp-server` 404, `erpnext-mcp` unpublished
+  2026-02-04); this fork does.
+- **Read-only facade:** `examples/erpnext-mcp-readonly/server.py` — Streamable
+  HTTP with bearer auth, a 13-tool allowlist, and `-32602` for anything else.
+- **ERPNext side:** local site seeded with 2 customers + 2 items; API user
+  `mcp-reader@nvoos.local` with role `MCP Read Only` (read permissions only).
+  A direct `POST /api/resource/Customer` with that key answers **403**.
+- **HTTPS:** a cloudflared quick tunnel fronted the facade for the run.
+- **NV oOS:** live console, assistant `13871` “ERPNext Read Smoke”
+  (`deepseek` / `deepseek-flash`); the app was saved through
+  `WP_MCP_AI_MCP_App_Registry::save_apps()` and
+  `discover_tools()` returned exactly the 13 read tools.
+- **Bridge turn** (`site-b`, assistant `13871`): reply “V5 Customer Beta, V5
+  Customer Alpha”, tool call `mcp_app_erpnextread-only_erpnext_customer_list`,
+  audit `6aua9errb0`.
+- **Separation:** the Settings snapshot before and after the MCP setup is
+  identical in every field, including the credential fingerprint
+  (`2186da6211a1`).
+- **Cleanup:** app removed, assistant deleted, `mcp_app_allowed_hosts` restored
+  to `console.nvoos.cloud`, tunnel removed.
+
+Environment lessons worth keeping:
+
+1. **The MCP app config has no per-tool allowlist** (`sanitize_app_config()`
+   accepts label/url/auth/token/timeout only), so a read-only guarantee must
+   live in the server. Hence the facade.
+2. **A Cloudflare edge dropped POSTs carrying the first 48-hex token**
+   (`000`, on every HTTP version) while a truncated prefix or a `nv5_`-prefixed
+   token passed. Rotate the token; do not chase the client.
+3. The facade must **drain the body before a 401** (otherwise Windows resets the
+   connection) and speak **HTTP/1.1 with an explicit `Connection: close`** when
+   a proxying edge sits in front of it.
+4. An old cURL on a Cloudways host hit `PROTOCOL_ERROR` on HTTP/2 POST to the
+   tunnel; `wp_mcp_ai_mcp_app_request_args` can force `httpversion` per host if
+   this recurs.
 
 ---
 
