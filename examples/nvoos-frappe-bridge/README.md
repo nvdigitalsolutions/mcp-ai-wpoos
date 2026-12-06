@@ -8,7 +8,9 @@ rate limit, error envelope, audit, secret-at-rest, log scan) — all green on
 `console.nvoos.cloud` (WordPress) and `estate.nvoos.cloud` (Laravel): chat,
 tool calls, audit, Health transitions and the bad-credential path are recorded
 in the [bench validation plan](../../docs/project/proposals/187-frappe-bridge-bench-validation-plan.md).
-Release hardening (V5–V6) is still open.
+**V5 also ran on 2026-12-06**: two-site isolation, ERPNext coexistence, and a
+read-only ERPNext MCP turn through the bridge
+([facade](../erpnext-mcp-readonly/)). Release hardening (V6) remains.
 
 A proprietary Frappe app that gives NV oOS a Frappe-native chat and admin
 surface without mirroring NV oOS data. The browser talks to same-origin Frappe

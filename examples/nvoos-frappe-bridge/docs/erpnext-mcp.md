@@ -14,13 +14,11 @@ stores no ERPNext data.
 - A dedicated ERPNext API user, **not** Administrator, with read permission on
   only the DocTypes the assistant needs.
 - An ERPNext MCP server that speaks **Streamable HTTP** and accepts one of the
-  auth shapes below. Candidate projects (evaluated in M5, not endorsed):
-  - `yazelin/erpnext-mcp` — MCP server over the ERPNext REST API.
-  - `rakeshgangwar/erpnext-mcp-server` — TypeScript MCP server for ERPNext.
-  - A remote read-only server configured with `ERPNEXT_URL`,
-    `ERPNEXT_API_KEY`, `ERPNEXT_API_SECRET`, `MCP_AUTH_TOKEN`.
-  - The community "120 tools across 13 categories" server (Frappe forum,
-    2026-02-28).
+  auth shapes below. **Chosen for V5:** `@hvgllc/hvgerp-mcp` (MIT, 147 tools),
+  run over stdio behind [`examples/erpnext-mcp-readonly/`](../../erpnext-mcp-readonly/README.md)
+  — the facade is what makes the surface read-only. The packages previously
+  listed here are not installable: `erpnext-mcp-server` is unpublished (404)
+  and `erpnext-mcp` was unpublished on 2026-02-04.
 - A public HTTPS endpoint for the MCP server. The repository's SSRF guard
   refuses private/reserved ranges; a LAN-only ERPNext needs a documented
   exception, not a guard relaxation.
@@ -45,12 +43,19 @@ may expose its own bearer token while holding the ERPNext key server-side.
 
 1. Create the ERPNext API user with read-only DocType permissions.
 2. Expose only read tools from the MCP server, or curate the tool list in the
-   MCP App.
+   MCP App. **The MCP app config has no per-tool allowlist**
+   (`sanitize_app_config()` accepts label, URL, auth, token, timeout only), so
+   this has to be a server-side gate — that is what
+   [`examples/erpnext-mcp-readonly/`](../../erpnext-mcp-readonly/README.md) is for.
 3. Attach the app to **one** dedicated assistant (the cap is 10 MCP apps per
    assistant).
 4. Verify `tools/list` and one read tool through a chat turn.
 5. Keep write tools disabled until the read path, audit and approval flow are
    trusted.
+
+V5 proved two independent controls: the facade's 13-tool allowlist (a write
+call answers `-32602`) and the read-only API role (a direct write answers
+**403**).
 
 ## 4. Verify
 
@@ -73,6 +78,18 @@ may expose its own bearer token while holding the ERPNext key server-side.
   a public reverse proxy; never disable the SSRF guard globally.
 - Keep the MCP server's dependencies patched (the Frappe/ERPNext CVE stream is
   active; see Proposal 187's research §4).
+- **Host allowlist.** `WP_MCP_AI_MCP_App_Registry::is_url_allowed()` rejects a
+  host that is not in `mcp_app_allowed_hosts` (or the
+  `WP_MCP_AI_MCP_APP_ALLOWED_HOSTS` constant, which hard-overrides the
+  setting). Add the MCP host before saving the app; an empty allowlist is
+  permissive but logged as a warning.
+- **Token shape can matter at the edge.** A Cloudflare quick tunnel dropped
+  POSTs carrying one 48-hex token (`000` on every HTTP version) while a
+  prefixed `nv5_…` token passed. If a tunnel starts failing only for
+  authenticated requests, rotate the token before debugging the code.
+- **Old cURL + HTTP/2.** A Cloudways host hit `PROTOCOL_ERROR` on HTTP/2 POST
+  to a quick tunnel; the `wp_mcp_ai_mcp_app_request_args` filter can force
+  `httpversion => '1.1'` for that host.
 
 ## 6. Rollback
 
