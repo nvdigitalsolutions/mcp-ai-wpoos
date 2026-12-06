@@ -813,7 +813,45 @@ Books is **declined**: `frappe/books` is archived upstream, and it is a desktop
 application rather than a bench-installable HTTP site, so the proposed
 `frappe_books_*` tools have no supported target.
 
-## 23. Related
+## 23. Insights reads (P4 follow-on)
+
+Two read tools cover Frappe Insights, installed from `frappe/insights`
+**main** (its `pyproject` declares `frappe >=15.0.0,<18.0.0`, so it runs on
+the v16 bench).
+
+| Tool | Source | What it returns |
+|---|---|---|
+| `frappe_insights_query_list` | `Insights Query` + `Insights Query Result` | Saved queries with status, timing, cached row count, owner and kind |
+| `frappe_insights_query_result` | `Insights Query` + `Insights Query Result` | One query's metadata and cached row count, plus a bounded row window on request |
+
+**The SQL never leaves the site.** An `Insights Query` row carries `sql`,
+`script`, `filters` and `json`; the list selects none of them and the detail
+read projects an explicit metadata field list. `Insights Query Result.results`
+is a code field holding the cached result JSON; it is read only when
+`include_rows` is true, and the raw blob is never returned.
+
+**The cached result shape is a header row plus data rows.** Insights stores
+`results` as `[header, row, row, ...]`, where the header is a list of column
+objects and each data row is a positional list. The tool maps each data row to
+an object keyed by column label, serialises nested values, caps every cell at
+`max_cell_chars` (default 300), and passes each row through the shared
+sensitive-key redaction, so a column named `password` disappears before the
+envelope. `results_row_count` is the exact cached row total; `truncated`
+reports that the window is smaller.
+
+**Row counts are joined in PHP.** `Insights Query.results_row_count` is a
+Python property, not a database column, so it cannot be selected by
+`get_list`. The list reads the cached counts from `Insights Query Result` in
+one `in` lookup and maps them onto the page; a query that has never run has a
+null `row_count`, and the detail tool reports `has_result: false`.
+
+**Verification.** Bench-exercised on Frappe 16.62.2 with `frappe/insights`
+installed from `main` against a seeded query and a three-row cached result:
+the list returned the query with `row_count: 3`, the detail returned the
+metadata and count, and the row window returned two rows with their labels,
+redacted the `password` column and reported `truncated: true`.
+
+## 24. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)

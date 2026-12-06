@@ -38,6 +38,8 @@ use Nvoos\Core\Tool\Frappe\FrappeGameplanCreateTaskTool;
 use Nvoos\Core\Tool\Frappe\FrappeGameplanPostUpdateTool;
 use Nvoos\Core\Tool\Frappe\FrappeGameplanProjectDigestTool;
 use Nvoos\Core\Tool\Frappe\FrappeGetDocumentTool;
+use Nvoos\Core\Tool\Frappe\FrappeInsightsQueryListTool;
+use Nvoos\Core\Tool\Frappe\FrappeInsightsQueryResultTool;
 use Nvoos\Core\Tool\Frappe\FrappeLendingBookSummaryTool;
 use Nvoos\Core\Tool\Frappe\FrappeListCommentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeListDocumentsTool;
@@ -97,6 +99,8 @@ final class FrappeToolsTest extends TestCase
             'frappe_suite_meet_room_digest',
             'frappe_suite_mail_search',
             'frappe_suite_calendar_agenda',
+            'frappe_insights_query_list',
+            'frappe_insights_query_result',
             'frappe_builder_page_audit',
             'frappe_education_admissions_summary',
         );
@@ -2924,6 +2928,233 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_insights_query_list_projects_governance_fields(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->count     = 2;
+        $client->listQueue = array(
+            array(
+                array(
+                    'name'            => 'QRY-0001',
+                    'title'           => 'Revenue by month',
+                    'data_source'     => 'Site DB',
+                    'status'          => 'Execution Successful',
+                    'last_execution'  => '2026-12-01 10:00:00',
+                    'execution_time'  => 0.42,
+                    'is_native_query' => 1,
+                    'is_stored'       => 1,
+                    'chart'           => 'CHART-1',
+                    'owner'           => 'admin@example.com',
+                    'modified'        => '2026-12-01 10:00:00',
+                    'sql'             => 'select * from tabSalesInvoice',
+                    'script'          => 'return 1',
+                ),
+                array(
+                    'name'            => 'QRY-0002',
+                    'title'           => 'Churn',
+                    'data_source'     => 'Analytics',
+                    'status'          => 'Execution Failed',
+                    'is_script_query' => 1,
+                    'modified'        => '2026-11-30 09:00:00',
+                ),
+            ),
+            array(
+                array( 'query' => 'QRY-0001', 'results_row_count' => 12 ),
+            ),
+        );
+
+        $result = ( new FrappeInsightsQueryListTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'query' => 'revenue' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['total']);
+        $this->assertSame(2, $result['data']['count']);
+        $this->assertSame(
+            array( 'Execution Failed' => 1, 'Execution Successful' => 1 ),
+            $result['data']['by_status']
+        );
+
+        $first = $result['data']['queries'][0];
+        $this->assertSame('QRY-0001', $first['name']);
+        $this->assertSame('native', $first['kind']);
+        $this->assertSame(12, $first['row_count']);
+        $this->assertTrue($first['is_stored']);
+        $this->assertArrayNotHasKey('sql', $first);
+        $this->assertArrayNotHasKey('script', $first);
+
+        $second = $result['data']['queries'][1];
+        $this->assertSame('script', $second['kind']);
+        $this->assertNull($second['row_count']);
+
+        $this->assertNotContains('sql', $client->calls[0]['fields']);
+        $this->assertNotContains('script', $client->calls[0]['fields']);
+        $this->assertNotContains('filters', $client->calls[0]['fields']);
+        $this->assertSame(
+            array( 'title' => array( 'like', '%revenue%' ) ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame('Insights Query Result', $client->calls[2]['doctype']);
+        $this->assertSame(
+            array( 'query' => array( 'in', array( 'QRY-0001', 'QRY-0002' ) ) ),
+            $client->calls[2]['filters']
+        );
+    }
+
+    public function test_insights_query_result_reads_metadata_without_rows(): void
+    {
+        $client              = new FakeFrappeClient();
+        $client->documentMap = array(
+            'Insights Query' => array(
+                'name'           => 'QRY-0001',
+                'title'          => 'Revenue by month',
+                'data_source'    => 'Site DB',
+                'status'         => 'Execution Successful',
+                'last_execution' => '2026-12-01 10:00:00',
+                'execution_time' => 0.42,
+                'sql'            => 'select 1',
+            ),
+        );
+        $client->listQueue   = array(
+            array(
+                array(
+                    'name'              => 'RES-1',
+                    'query'             => 'QRY-0001',
+                    'results_row_count' => 5,
+                    'modified'          => '2026-12-01 10:00:00',
+                ),
+            ),
+        );
+
+        $result = ( new FrappeInsightsQueryResultTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'query' => 'QRY-0001' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['data']['has_result']);
+        $this->assertSame(5, $result['data']['result']['row_count']);
+        $this->assertSame(array(), $result['data']['rows']);
+        $this->assertSame(0, $result['data']['returned']);
+        $this->assertArrayNotHasKey('sql', $result['data']['query']);
+        $this->assertSame(
+            array(
+                'name',
+                'title',
+                'data_source',
+                'status',
+                'last_execution',
+                'execution_time',
+                'is_stored',
+                'is_native_query',
+                'is_assisted_query',
+                'is_script_query',
+                'chart',
+                'owner',
+                'modified',
+            ),
+            $client->calls[0]['get'][2]
+        );
+    }
+
+    public function test_insights_query_result_includes_a_bounded_row_window(): void
+    {
+        $header = array(
+            array( 'label' => 'Customer' ),
+            array( 'label' => 'Amount' ),
+            array( 'label' => 'password' ),
+            array( 'label' => 'Detail' ),
+            array( 'label' => 'Notes' ),
+        );
+
+        $client              = new FakeFrappeClient();
+        $client->documentMap = array(
+            'Insights Query'        => array( 'name' => 'QRY-0001', 'title' => 'Revenue by month' ),
+            'Insights Query Result' => array(
+                'results'           => (string) json_encode(
+                    array(
+                        $header,
+                        array( 'Acme', '1234.50', 'hunter2', array( 'a' => 1 ), 'A very long note that exceeds the twenty character cap' ),
+                        array( 'Beta', '20.00', 'swordfish', 'plain', 'ok' ),
+                        array( 'Gamma', '5.00', 'pass', 'plain', 'ok' ),
+                    )
+                ),
+                'results_row_count' => 3,
+            ),
+        );
+        $client->listQueue   = array(
+            array( array( 'name' => 'RES-1', 'query' => 'QRY-0001', 'results_row_count' => 3 ) ),
+        );
+
+        $result = ( new FrappeInsightsQueryResultTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'query'          => 'QRY-0001',
+                'include_rows'   => true,
+                'row_limit'      => 2,
+                'max_cell_chars' => 20,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(
+            array( 'Customer', 'Amount', 'password', 'Detail', 'Notes' ),
+            $result['data']['columns']
+        );
+        $this->assertSame(2, $result['data']['returned']);
+        $this->assertTrue($result['data']['truncated']);
+        $this->assertSame(1, $result['data']['cells_capped']);
+
+        $first = $result['data']['rows'][0];
+        $this->assertSame('Acme', $first['Customer']);
+        $this->assertSame('1234.50', $first['Amount']);
+        $this->assertArrayNotHasKey('password', $first);
+        $this->assertSame('{"a":1}', $first['Detail']);
+        $this->assertSame('A very long note tha', $first['Notes']);
+
+        $this->assertStringNotContainsString('hunter2', (string) json_encode($result['data']));
+        $this->assertArrayNotHasKey('results', $result['data']);
+    }
+
+    public function test_insights_query_result_reports_a_never_executed_query(): void
+    {
+        $client              = new FakeFrappeClient();
+        $client->documentMap = array(
+            'Insights Query' => array(
+                'name'   => 'QRY-0009',
+                'title'  => 'Draft query',
+                'status' => 'Pending',
+            ),
+        );
+        $client->listQueue   = array( array() );
+
+        $result = ( new FrappeInsightsQueryResultTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'query' => 'QRY-0009', 'include_rows' => true ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertFalse($result['data']['has_result']);
+        $this->assertNull($result['data']['result']);
+        $this->assertSame(array(), $result['data']['rows']);
+        $this->assertStringContainsString('never been executed', $result['message']);
+        $this->assertCount(2, $client->calls);
+    }
+
+    public function test_insights_query_result_requires_a_name(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeInsightsQueryResultTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * Bucket rows as bucket => [count, outstanding].
      *
@@ -2982,6 +3213,8 @@ final class FrappeToolsTest extends TestCase
             new FrappeSuiteMeetRoomDigestTool($errors, $client),
             new FrappeSuiteMailSearchTool($errors, $client),
             new FrappeSuiteCalendarAgendaTool($errors, $client),
+            new FrappeInsightsQueryListTool($errors, $client),
+            new FrappeInsightsQueryResultTool($errors, $client),
             new FrappeBuilderPageAuditTool($errors, $client),
             new FrappeEducationAdmissionsSummaryTool($errors, $client),
         );
@@ -3007,6 +3240,9 @@ final class FakeFrappeClient implements FrappeClientInterface
 
     /** @var list<array<string, mixed>> */
     public array $documents = array();
+
+    /** @var array<string, array<string, mixed>> */
+    public array $documentMap = array();
 
     /** @var list<list<array<string, mixed>>> */
     public array $listQueue = array();
@@ -3107,6 +3343,10 @@ final class FakeFrappeClient implements FrappeClientInterface
     {
         $this->maybeThrow();
         $this->calls[] = array( 'get' => array( $doctype, $name, $fields ) );
+
+        if (isset($this->documentMap[ $doctype ])) {
+            return $this->documentMap[ $doctype ];
+        }
 
         return $this->documents[0] ?? array();
     }

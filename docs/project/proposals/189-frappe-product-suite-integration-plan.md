@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-05
 **Status:** ✅ **P4 complete** (2026-12-06) — the plan's P0–P5 delivery is done
-except the deferred Insights and Learning reads. Shipped: the client and reads
+except the deferred Learning reads. Shipped: the client and reads
 (P0–P2, including the ERP drafts), Wiki/Gameplan/Raven and the seven Suite reads
 (P3), Builder, Education, the Cloud/Press runbook, Books declined and the Suite
-develop-bench verification (P4), and the Flow provider (P5). Remaining: Insights
-and Learning (P2 deferrals, next slices) and Education fee follow-ups pending a
-fixture.
+develop-bench verification (P4), the Insights reads (P4 follow-on), and the Flow
+provider (P5). Remaining: Learning (a P2 deferral, next slice) and Education fee
+follow-ups pending a fixture.
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -70,6 +70,15 @@ the WordPress shells and the Laravel binding. The operator runbook is
   carries child rows as a non-empty list of flat scalar objects (depth one,
   100 rows per table and 200 per call). Both tools stay draft-only and offer
   `dry_run`.
+- **P4 follow-on (Insights):** `frappe_insights_query_list` and
+  `frappe_insights_query_result` cover saved Insights queries. The list joins
+  cached row counts from `Insights Query Result` in PHP because the count is a
+  controller property, not a column. The detail read returns the query
+  metadata and, on request, a bounded window of the cached rows: header labels
+  become object keys, cells are capped and each row passes the shared
+  sensitive-key redaction. The SQL, script and raw result blob are never
+  returned. Bench-exercised on a Frappe 16.62 bench with `frappe/insights`
+  installed from `main`, against a seeded query and a three-row cached result.
 
 **Next:** **P3** (Suite, Wiki, Gameplan, Raven). Wiki reads are shipped:
 `frappe_wiki_search`, `frappe_wiki_read_page` and `frappe_wiki_stale_pages`
@@ -97,10 +106,10 @@ site. Education fee follow-ups are deferred until an accounting and enrolment
 fixture exists. The Suite read surface now covers Drive, Sheets, Writer,
 Slides, Meet, Mail and Calendar; Draw has no read tool. P2 is complete: every
 read and both
-transaction drafts are shipped. Two P2 candidates are deferred rather than
-guessed: Insights needs an `Insights Query` execution path and is not installed
-on any bench; Learning batches and enrolments cannot be joined without the LMS
-app.
+transaction drafts are shipped. Insights shipped as a P4 follow-on once an
+Insights-enabled bench existed; Learning remains deferred because the LMS app
+is not installed on the validation benches, so its batches and enrolments
+cannot be joined.
 **P5 (Flow) is shipped** through Proposal 190 (F0–F5): an OpenAI-compatible
 facade on both hosts with raw, assistant and embedding modes.
 
@@ -403,9 +412,10 @@ a second registration mechanism.
 **Status:** P1 and **P2 are shipped in full**: reports and aggregates, ERP
 ageing and Lending, the ERP item/stock/project/financial/reorder reads, and
 the Purchase Order and Quotation drafts (#8732, #8735, and the P2 tool
-slices). Insights and Learning are deferred with reasons: the
-apps are not installed on the validation benches, so their DocTypes and joins
-cannot be verified. **P5 (Flow) is shipped** through
+slices). Insights is shipped as a P4 follow-on: both reads were bench-exercised
+on a Frappe 16.62 bench with `frappe/insights` installed from `main`. Learning
+remains deferred with its reason: the LMS app is not installed on the
+validation benches, so its DocTypes and joins cannot be verified. **P5 (Flow) is shipped** through
 [Proposal 190](./190-frappe-flow-provider-proposal.md) (`#8739`–`#8750`): raw,
 assistant and embedding modes on both hosts, plus the
 [operator runbook](../../frappe-flow-provider.md). **P3 is complete**: the Wiki
@@ -438,8 +448,11 @@ and `frappe_education_admissions_summary` are shipped and bench-exercised, the
 [Cloud/Press runbook](../../frappe-cloud-press-runbook.md) is written, and Books
 is declined (archived upstream, desktop-only). The Suite reads cover Drive,
 Sheets, Writer, Slides, Meet, Mail and Calendar; Draw has no read tool. Education
-fee follow-ups are deferred pending an accounting fixture. The only remaining
-items in the plan are the deferred Insights and Learning reads.
+fee follow-ups are deferred pending an accounting fixture. **Insights is shipped**
+as a P4 follow-on: `frappe_insights_query_list` and
+`frappe_insights_query_result` were bench-exercised on Frappe 16.62 with
+`frappe/insights` from `main` against a seeded query and a three-row cached
+result. The only remaining item in the plan is the deferred Learning read.
 
 ---
 
@@ -501,4 +514,6 @@ P0 is done when, **on both hosts**:
 - [x] Readiness manifest distinguishes bench-exercised from dialect-exercised
   tools, with the evidence named in each reason.
 - [x] Education fee follow-ups deferred with the missing fixture named.
-- [ ] Insights and Learning reads — the deferred P2 items, next slices.
+- [x] Insights reads shipped and bench-exercised on an Insights-enabled bench:
+  `frappe_insights_query_list` and `frappe_insights_query_result`.
+- [ ] Learning reads — the last deferred P2 item, next slice.
