@@ -23,8 +23,10 @@ use Nvoos\Core\Domain\Error\FrappeApiException;
 use Nvoos\Core\Domain\ValueObject\FrappeSiteConfig;
 use Nvoos\Core\Tests\Support\ArrayErrorFactory;
 use Nvoos\Core\Tool\Frappe\FrappeAggregateTool;
+use Nvoos\Core\Tool\Frappe\FrappeBuilderPageAuditTool;
 use Nvoos\Core\Tool\Frappe\FrappeCountDocumentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeDescribeDoctypeTool;
+use Nvoos\Core\Tool\Frappe\FrappeEducationAdmissionsSummaryTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpApAgeingTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpArAgeingTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpFinancialSummaryTool;
@@ -85,6 +87,8 @@ final class FrappeToolsTest extends TestCase
             'frappe_raven_send_message',
             'frappe_suite_find_file',
             'frappe_suite_read_sheet',
+            'frappe_builder_page_audit',
+            'frappe_education_admissions_summary',
         );
 
         $slugs = array();
@@ -1913,6 +1917,137 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_builder_page_audit_flags_metadata_gaps(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'name'              => 'p1',
+                    'page_title'        => 'Home',
+                    'route'             => 'home',
+                    'published'         => 1,
+                    'meta_description'  => 'Welcome',
+                    'meta_image'        => '/files/h.png',
+                    'disable_indexing'  => 0,
+                    'staging'           => 0,
+                ),
+                array(
+                    'name'              => 'p2',
+                    'page_title'        => 'Pricing',
+                    'route'             => 'pricing',
+                    'published'         => 1,
+                    'meta_description'  => null,
+                    'meta_image'        => null,
+                    'disable_indexing'  => 0,
+                    'staging'           => 0,
+                ),
+                array(
+                    'name'              => 'p3',
+                    'page_title'        => 'Docs',
+                    'route'             => 'docs',
+                    'published'         => 1,
+                    'meta_description'  => 'Guides',
+                    'meta_image'        => '/files/d.png',
+                    'disable_indexing'  => 1,
+                    'staging'           => 0,
+                ),
+            ),
+        );
+
+        $result = ( new FrappeBuilderPageAuditTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(3, $result['data']['count']);
+        $this->assertSame(1, $result['data']['by_issue']['missing_meta_description']);
+        $this->assertSame(1, $result['data']['by_issue']['missing_meta_image']);
+        $this->assertSame(1, $result['data']['by_issue']['indexing_disabled']);
+        $this->assertTrue($result['data']['pages'][1]['flags']['missing_meta_description']);
+        $this->assertTrue($result['data']['pages'][1]['flags']['missing_meta_image']);
+        $this->assertSame(array( 'published' => 1 ), $client->calls[0]['filters']);
+        $this->assertSame('modified desc', $client->calls[0]['order_by']);
+    }
+
+    public function test_builder_page_audit_can_include_drafts(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array( array( 'name' => 'p4', 'page_title' => 'Launch', 'published' => 0 ) ),
+        );
+
+        $result = ( new FrappeBuilderPageAuditTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'published_only' => false ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(0, $result['data']['by_issue']['missing_meta_description']);
+        $this->assertSame(array(), $client->calls[0]['filters']);
+    }
+
+    public function test_education_admissions_counts_by_status(): void
+    {
+        $client             = new FakeFrappeClient();
+        $client->countQueue = array( 4, 2, 1, 1, 0 );
+        $client->listQueue  = array(
+            array(
+                array(
+                    'name'               => 'EDU-APP-1',
+                    'first_name'         => 'Alice',
+                    'application_status' => 'Applied',
+                    'application_date'   => '2026-07-01',
+                ),
+                array(
+                    'name'               => 'EDU-APP-2',
+                    'first_name'         => 'Bob',
+                    'application_status' => 'Applied',
+                    'application_date'   => '2026-07-03',
+                ),
+            ),
+        );
+
+        $result = ( new FrappeEducationAdmissionsSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'program' => 'BSc Computer Science' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(4, $result['data']['total']);
+        $this->assertSame(
+            array( 'Applied' => 2, 'Approved' => 1, 'Rejected' => 1, 'Admitted' => 0 ),
+            $result['data']['by_status']
+        );
+        $this->assertSame(2, $result['data']['count']);
+        $this->assertSame(
+            array( 'program' => 'BSc Computer Science' ),
+            $client->calls[0]['count'][1]
+        );
+        $this->assertSame(
+            array( 'program' => 'BSc Computer Science', 'application_status' => 'Applied' ),
+            $client->calls[1]['count'][1]
+        );
+        $this->assertSame(
+            array( 'program' => 'BSc Computer Science' ),
+            $client->calls[5]['filters']
+        );
+    }
+
+    public function test_education_admissions_rejects_an_invalid_program(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeEducationAdmissionsSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'program' => "bad\nname" ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * Bucket rows as bucket => [count, outstanding].
      *
@@ -1966,6 +2101,8 @@ final class FrappeToolsTest extends TestCase
             new FrappeRavenSendMessageTool($errors, $client),
             new FrappeSuiteFindFileTool($errors, $client),
             new FrappeSuiteReadSheetTool($errors, $client),
+            new FrappeBuilderPageAuditTool($errors, $client),
+            new FrappeEducationAdmissionsSummaryTool($errors, $client),
         );
     }
 }
