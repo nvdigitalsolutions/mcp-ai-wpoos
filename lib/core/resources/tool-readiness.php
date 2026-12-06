@@ -2452,6 +2452,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'frappe_wiki_propose_edit' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeWikiProposeEditTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'P3 of Proposal 189. Creates a Wiki Page Patch, the same review artifact the Wiki UI uses: it reads the current page body as the diff base and stores the proposed Markdown, the message and status Under Review. Nothing on the page changes. It refuses when the page exceeds 100,000 characters rather than propose against a truncated original, and refuses an identical body. dry_run previews the payload. Schema-verified against frappe/wiki v3.6.0; the Wiki app is not installed on the validation benches.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true ),
+		),
 		'frappe_gameplan_project_digest' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeGameplanProjectDigestTool',
 			'readiness' => 'ready',
