@@ -47,6 +47,7 @@ use Nvoos\Core\Tool\Frappe\FrappeRavenSendMessageTool;
 use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteFindFileTool;
+use Nvoos\Core\Tool\Frappe\FrappeSuiteCalendarAgendaTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteMailSearchTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteMeetRoomDigestTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteReadSheetTool;
@@ -95,6 +96,7 @@ final class FrappeToolsTest extends TestCase
             'frappe_suite_read_presentation',
             'frappe_suite_meet_room_digest',
             'frappe_suite_mail_search',
+            'frappe_suite_calendar_agenda',
             'frappe_builder_page_audit',
             'frappe_education_admissions_summary',
         );
@@ -2577,6 +2579,204 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_suite_calendar_agenda_lists_events(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'name'           => 'acct|e1',
+                    'title'          => 'Standup',
+                    'start'          => '2026-12-07T09:00:00Z',
+                    'duration'       => 'PT30M',
+                    'status'         => 'Confirmed',
+                    'organizer'      => 'owner@example.com',
+                    'calendars'      => array( array( 'calendar_name' => 'Work' ) ),
+                    'locations'      => array( array( '_name' => 'Room 1' ) ),
+                    'participants'   => array(
+                        array( 'participation_status' => 'ACCEPTED' ),
+                        array( 'participation_status' => 'DECLINED' ),
+                    ),
+                    'recurrence_rule' => '{"rrule":{"freq":"weekly"}}',
+                ),
+            ),
+        );
+        $client->count = 1;
+
+        $result = ( new FrappeSuiteCalendarAgendaTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'account' => 'acct',
+                'after'   => '2026-12-07T00:00:00Z',
+                'query'   => 'Standup',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['data']['count']);
+        $this->assertSame(1, $result['data']['total']);
+        $this->assertSame(array( 'Work' ), $result['data']['events'][0]['calendars']);
+        $this->assertSame(array( 'Room 1' ), $result['data']['events'][0]['locations']);
+        $this->assertSame(2, $result['data']['events'][0]['participant_count']);
+        $this->assertSame(
+            array( 'ACCEPTED' => 1, 'DECLINED' => 1 ),
+            $result['data']['events'][0]['participant_status_counts']
+        );
+        $this->assertTrue($result['data']['events'][0]['recurring']);
+        $this->assertSame(
+            array(
+                'account' => 'acct',
+                'after'   => '2026-12-07T00:00:00Z',
+                'title'   => 'Standup',
+            ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame('start asc', $client->calls[0]['order_by']);
+    }
+
+    public function test_suite_calendar_agenda_never_returns_participant_addresses(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'name'         => 'acct|e1',
+                    'title'        => 'Review',
+                    'participants' => array(
+                        array( 'participation_status' => 'ACCEPTED', 'email' => 'secret@example.com' ),
+                    ),
+                    'links'        => array( array( 'href' => 'https://secret.example.com' ) ),
+                    'alerts'       => array( array( 'action' => 'Email' ) ),
+                ),
+            ),
+        );
+        $client->count = 1;
+
+        $result = ( new FrappeSuiteCalendarAgendaTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'account' => 'acct' ),
+            self::CONTEXT
+        );
+
+        $encoded = (string) json_encode($result['data']);
+        $this->assertStringNotContainsString('secret@example.com', $encoded);
+        $this->assertStringNotContainsString('https://secret.example.com', $encoded);
+        $this->assertSame(1, $result['data']['events'][0]['participant_count']);
+    }
+
+    public function test_suite_calendar_agenda_hides_attendee_counts(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'name'           => 'acct|e1',
+                    'title'          => 'Private review',
+                    'hide_attendees' => 1,
+                    'participants'   => array(
+                        array( 'participation_status' => 'ACCEPTED' ),
+                        array( 'participation_status' => 'DECLINED' ),
+                    ),
+                ),
+            ),
+        );
+        $client->count = 1;
+
+        $result = ( new FrappeSuiteCalendarAgendaTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'account' => 'acct' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['data']['events'][0]['participants_hidden']);
+        $this->assertNull($result['data']['events'][0]['participant_count']);
+        $this->assertNull($result['data']['events'][0]['participant_status_counts']);
+    }
+
+    public function test_suite_calendar_agenda_resolves_a_single_account(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array( array( 'name' => 'acct' ) ),
+            array( array( 'name' => 'acct|e1', 'title' => 'Review' ) ),
+        );
+        $client->count = 1;
+
+        $result = ( new FrappeSuiteCalendarAgendaTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('JMAP Account', $client->calls[0]['doctype']);
+        $this->assertSame('Calendar Event', $client->calls[1]['doctype']);
+        $this->assertSame('acct', $client->calls[1]['filters']['account']);
+        $this->assertMatchesRegularExpression(
+            '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/',
+            $client->calls[1]['filters']['after']
+        );
+    }
+
+    public function test_suite_calendar_agenda_reads_one_event(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'        => 'acct|e1',
+                'account'     => 'acct',
+                'title'       => 'Review',
+                'start'       => '2026-12-07T09:00:00Z',
+                'duration'    => 'PT1H',
+                'status'      => 'Tentative',
+                'description' => str_repeat('x', 5000),
+            ),
+        );
+
+        $result = ( new FrappeSuiteCalendarAgendaTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'event'     => 'acct|e1',
+                'max_chars' => 100,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(5000, $result['data']['description_chars']);
+        $this->assertSame(100, strlen((string) $result['data']['description']));
+        $this->assertTrue($result['data']['truncated_content']);
+        $this->assertSame('Review', $result['data']['event']['title']);
+    }
+
+    public function test_suite_calendar_agenda_reports_a_missing_event(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteCalendarAgendaTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'event' => 'acct|missing' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('frappe_not_found', $result['error']['code']);
+        $this->assertSame(1, count($client->calls));
+    }
+
+    public function test_suite_calendar_agenda_rejects_multiple_accounts(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array( 'name' => 'acct-a' ),
+                array( 'name' => 'acct-b' ),
+            ),
+        );
+
+        $result = ( new FrappeSuiteCalendarAgendaTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(1, count($client->calls));
+    }
+
     public function test_builder_page_audit_flags_metadata_gaps(): void
     {
         $client            = new FakeFrappeClient();
@@ -2765,6 +2965,7 @@ final class FrappeToolsTest extends TestCase
             new FrappeSuiteReadPresentationTool($errors, $client),
             new FrappeSuiteMeetRoomDigestTool($errors, $client),
             new FrappeSuiteMailSearchTool($errors, $client),
+            new FrappeSuiteCalendarAgendaTool($errors, $client),
             new FrappeBuilderPageAuditTool($errors, $client),
             new FrappeEducationAdmissionsSummaryTool($errors, $client),
         );

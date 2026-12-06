@@ -2551,6 +2551,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'frappe_suite_calendar_agenda' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeSuiteCalendarAgendaTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'P4 of Proposal 189. Lists Calendar Event rows in a JMAP account within a window and reads one event. Calendar Event is virtual and JMAP-backed; get_list accepts an app-specific equality set (account, title, calendar, after, before) and the formatted rows carry every attendee address. The tool projects calendars, location names, a recurrence flag and participant counts by response status; addresses, links, alerts and the recurrence-rule JSON are never returned, and counts are withheld when the event sets hide_attendees. The detail description is capped at max_chars. The account is resolved from JMAP Account when omitted. Schema-verified against frappe/suite v0.1.0 but not bench-exercised: v0.1.0 imports frappe.storage, which exists only on the Frappe develop branch. Read-only.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
+		),
 		'frappe_builder_page_audit' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeBuilderPageAuditTool',
 			'readiness' => 'ready',
