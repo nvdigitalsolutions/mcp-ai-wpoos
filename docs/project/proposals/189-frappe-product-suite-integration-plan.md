@@ -3,7 +3,7 @@
 **Date:** 2026-12-05
 **Status:** 🚧 In implementation — P0, P1 and **P2** (reads and the two ERP
 transaction drafts) plus P5 (Flow) shipped (2026-12-06); **P3 started with the
-Wiki reads and the Gameplan tools**; P4 remains.
+Wiki, Gameplan and Raven tools**; P4 remains.
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -72,13 +72,15 @@ the WordPress shells and the Laravel binding. The operator runbook is
 cover discovery, reading and staleness against `frappe/wiki` v3.6.0. Gameplan
 is shipped as a project digest plus a task write and a discussion write
 (`frappe_gameplan_project_digest`, `frappe_gameplan_create_task`,
-`frappe_gameplan_post_update`) against `frappe/gameplan` v0.1.52. Raven comes
-next, then the remaining Suite tools and the Wiki `frappe_wiki_propose_edit`
-write. Then **P4** (Books, Builder, Education, Cloud/Press). P2 is complete:
-every read and both transaction drafts are shipped. Two P2 candidates are
-deferred rather than guessed: Insights needs an `Insights Query` execution path
-and is not installed on any bench; Learning batches and enrolments cannot be
-joined without the LMS app.
+`frappe_gameplan_post_update`) against `frappe/gameplan` v0.1.52. Raven is
+shipped as a channel digest and a message write
+(`frappe_raven_channel_digest`, `frappe_raven_send_message`) against
+`frappe/raven` v3.2.0. The remaining Suite tools and the Wiki
+`frappe_wiki_propose_edit` write come next. Then **P4** (Books, Builder,
+Education, Cloud/Press). P2 is complete: every read and both transaction drafts
+are shipped. Two P2 candidates are deferred rather than guessed: Insights needs
+an `Insights Query` execution path and is not installed on any bench; Learning
+batches and enrolments cannot be joined without the LMS app.
 **P5 (Flow) is shipped** through Proposal 190 (F0–F5): an OpenAI-compatible
 facade on both hosts with raw, assistant and embedding modes.
 
@@ -391,9 +393,11 @@ reads (`frappe_wiki_search`, `frappe_wiki_read_page`,
 `frappe_wiki_stale_pages`) are shipped against `frappe/wiki` v3.6.0, and the
 Gameplan tools (`frappe_gameplan_project_digest`,
 `frappe_gameplan_create_task`, `frappe_gameplan_post_update`) are shipped
-against `frappe/gameplan` v0.1.52. Neither app is installed on the validation
-benches, so those tools are schema-verified rather than bench-exercised. Raven,
-the remaining Suite tools and P4 remain.
+against `frappe/gameplan` v0.1.52, and the Raven tools
+(`frappe_raven_channel_digest`, `frappe_raven_send_message`) are shipped against
+`frappe/raven` v3.2.0. None of the three apps is installed on the validation
+benches, so those tools are schema-verified rather than bench-exercised. The
+remaining Suite tools and P4 remain.
 
 ---
 

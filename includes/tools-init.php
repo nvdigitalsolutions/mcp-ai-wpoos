@@ -85,6 +85,8 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Gameplan_Digest'        => 'includes/tools/class-wp-mcp-ai-tool-frappe-gameplan-digest.php',
 			'WP_MCP_AI_Tool_Frappe_Gameplan_Create_Task'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-gameplan-create-task.php',
 			'WP_MCP_AI_Tool_Frappe_Gameplan_Post_Update'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-gameplan-post-update.php',
+			'WP_MCP_AI_Tool_Frappe_Raven_Digest'           => 'includes/tools/class-wp-mcp-ai-tool-frappe-raven-digest.php',
+			'WP_MCP_AI_Tool_Frappe_Raven_Send_Message'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-raven-send-message.php',
 		);
 
 		foreach ( $frappe_tools as $class => $file ) {
