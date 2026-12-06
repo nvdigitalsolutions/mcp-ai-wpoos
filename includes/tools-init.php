@@ -87,6 +87,8 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Gameplan_Post_Update'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-gameplan-post-update.php',
 			'WP_MCP_AI_Tool_Frappe_Raven_Digest'           => 'includes/tools/class-wp-mcp-ai-tool-frappe-raven-digest.php',
 			'WP_MCP_AI_Tool_Frappe_Raven_Send_Message'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-raven-send-message.php',
+			'WP_MCP_AI_Tool_Frappe_Suite_Find_File'        => 'includes/tools/class-wp-mcp-ai-tool-frappe-suite-find-file.php',
+			'WP_MCP_AI_Tool_Frappe_Suite_Read_Sheet'       => 'includes/tools/class-wp-mcp-ai-tool-frappe-suite-read-sheet.php',
 		);
 
 		foreach ( $frappe_tools as $class => $file ) {

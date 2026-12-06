@@ -44,6 +44,8 @@ use Nvoos\Core\Tool\Frappe\FrappeRavenChannelDigestTool;
 use Nvoos\Core\Tool\Frappe\FrappeRavenSendMessageTool;
 use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
+use Nvoos\Core\Tool\Frappe\FrappeSuiteFindFileTool;
+use Nvoos\Core\Tool\Frappe\FrappeSuiteReadSheetTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiReadPageTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiSearchTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiStalePagesTool;
@@ -81,6 +83,8 @@ final class FrappeToolsTest extends TestCase
             'frappe_gameplan_post_update',
             'frappe_raven_channel_digest',
             'frappe_raven_send_message',
+            'frappe_suite_find_file',
+            'frappe_suite_read_sheet',
         );
 
         $slugs = array();
@@ -1801,6 +1805,106 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_suite_find_file_excludes_trash_and_filters_kind(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'name'            => 'n1',
+                    'title'           => 'Q4 plan',
+                    'kind'            => 'document',
+                    'content_doctype' => 'Sheet',
+                    'content_docname' => 's1',
+                ),
+            ),
+        );
+
+        $result = ( new FrappeSuiteFindFileTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'query' => 'Q4',
+                'kind'  => 'document',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['data']['count']);
+        $this->assertSame('s1', $result['data']['items'][0]['content_docname']);
+        $this->assertSame(
+            array(
+                'title' => array( 'like', '%Q4%' ),
+                'kind'  => 'document',
+                'state' => 'Active',
+            ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame('Drive Node', $client->calls[0]['doctype']);
+    }
+
+    public function test_suite_find_file_rejects_an_unknown_kind(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteFindFileTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'kind' => 'spreadsheet' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_suite_read_sheet_projects_cells_and_tabs(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array( 'name' => 's1', 'node' => 'n1', 'head_seq' => 12 ),
+        );
+        $client->listQueue = array(
+            array(
+                array( 'cell_id' => 'A1', 'sheet_name' => 'Data', 'raw_value' => 'Revenue' ),
+                array( 'cell_id' => 'B1', 'sheet_name' => 'Data', 'raw_value' => '40' ),
+                array(
+                    'cell_id'    => 'A1',
+                    'sheet_name' => 'Notes',
+                    'raw_value'  => str_repeat('x', 2500),
+                ),
+            ),
+        );
+        $client->count = 5;
+
+        $result = ( new FrappeSuiteReadSheetTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'sheet' => 's1' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(5, $result['data']['total_cells']);
+        $this->assertSame(array( 'Data', 'Notes' ), $result['data']['tabs_seen']);
+        $this->assertSame(1, $result['data']['values_truncated']);
+        $this->assertTrue($result['data']['cells'][2]['truncated']);
+        $this->assertSame(2000, strlen($result['data']['cells'][2]['raw_value']));
+        $this->assertSame(
+            array( 'parent_sheet' => 's1' ),
+            $client->calls[1]['filters']
+        );
+        $this->assertSame('sheet_name asc, cell_id asc', $client->calls[1]['order_by']);
+    }
+
+    public function test_suite_read_sheet_requires_a_sheet(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteReadSheetTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * Bucket rows as bucket => [count, outstanding].
      *
@@ -1852,6 +1956,8 @@ final class FrappeToolsTest extends TestCase
             new FrappeGameplanPostUpdateTool($errors, $client),
             new FrappeRavenChannelDigestTool($errors, $client),
             new FrappeRavenSendMessageTool($errors, $client),
+            new FrappeSuiteFindFileTool($errors, $client),
+            new FrappeSuiteReadSheetTool($errors, $client),
         );
     }
 }

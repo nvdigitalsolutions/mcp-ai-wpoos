@@ -31,6 +31,8 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_gameplan_post_update` | Post a project update as a new discussion (§17). |
 | `frappe_raven_channel_digest` | Raven channels by last activity, or one channel's recent messages (§18). |
 | `frappe_raven_send_message` | Send a message to a Raven channel, optionally a reply or with a document link (§18). |
+| `frappe_suite_find_file` | Search Suite Drive for files and folders by title or kind (§19). |
+| `frappe_suite_read_sheet` | Read a Suite spreadsheet's cells and tab names, bounded (§19). |
 
 Read halves added after P0: `frappe_list_comments` (§11),
 `frappe_list_reports` and `frappe_run_report` (§12).
@@ -227,6 +229,8 @@ when the rows match the classes.
 | `frappe_gameplan_post_update` | — | `POST /api/resource/GP Discussion` |
 | `frappe_raven_channel_digest` | `get_document`, `list_documents` ×2, `count_documents` | `GET /api/resource/Raven Channel`, `GET /api/resource/Raven Message`, `frappe.client.get_count` |
 | `frappe_raven_send_message` | — | `POST /api/resource/Raven Message` |
+| `frappe_suite_find_file` | `list_documents` | `GET /api/resource/Drive Node` with `like` and equality filters |
+| `frappe_suite_read_sheet` | `get_document`, `list_documents`, `count_documents` | `GET /api/resource/Sheet`, `GET /api/resource/Sheet Cell`, `frappe.client.get_count` |
 
 Arguments are validated before any request: DocType names match
 `^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, model-supplied
@@ -615,7 +619,36 @@ tools are schema-verified against the released tag and are not bench-exercised.
 `Raven Message Action` DocType and a button-payload contract that the reference
 UI owns.
 
-## 19. Related
+## 19. Suite reads (P3)
+
+Two read tools cover the Suite knowledge apps, pinned to `frappe/suite`
+**v0.1.0**: Drive search and spreadsheet reads.
+
+| Tool | Source | What it returns |
+|---|---|---|
+| `frappe_suite_find_file` | `Drive Node` | Files and folders by title, kind and trash state |
+| `frappe_suite_read_sheet` | `Sheet` + `Sheet Cell` | Header, cells, tab names and the exact cell count |
+
+**A Drive node is a file, a folder or a document link.** `kind` is one of
+`root`, `folder`, `file`, `link` or `document`. Writer, Sheets and Slides files
+appear as `document` nodes whose `content_doctype`/`content_docname` point at
+the real document, so the search returns those two fields and the spreadsheet
+tool consumes the name. Trashed nodes (`state = Trashed`) are hidden by
+default.
+
+**Sheet data lives one row per cell.** `Sheet.sheets_data` is an encoded JSON
+blob and is never returned; the tool reads `Sheet Cell` rows instead. Each row
+carries a `sheet_name` (the tab) and an A1 `cell_id`. The read is therefore a
+bounded window ordered by tab and cell id — lexicographic, not row-major — and
+`tabs_seen` describes the window. `raw_value` is capped at 2,000 characters
+with `values_truncated` counting the cuts, and `total_cells` is exact.
+
+**Verification.** Suite is not installed on either validation bench, so both
+tools are schema-verified against the released tag and are not
+bench-exercised. Suite's Mail, Writer, Slides, Meet and Calendar tools are not
+shipped yet.
+
+## 20. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)

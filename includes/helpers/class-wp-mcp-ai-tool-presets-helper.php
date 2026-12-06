@@ -231,6 +231,8 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'frappe_gameplan_post_update',
 					'frappe_raven_channel_digest',
 					'frappe_raven_send_message',
+					'frappe_suite_find_file',
+					'frappe_suite_read_sheet',
 				),
 			),
 
