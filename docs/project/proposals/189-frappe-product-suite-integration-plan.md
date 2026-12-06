@@ -1,10 +1,13 @@
 # Proposal 189 — Frappe Integration Implementation Plan
 
 **Date:** 2026-12-05
-**Status:** 🚧 In implementation — P0, P1 and **P2** (reads and the two ERP
-transaction drafts) plus P5 (Flow) shipped (2026-12-06); **P3 shipped (Wiki,
-Gameplan, Raven and Suite reads)**; **P4 started (Builder, Education, Writer,
-Slides, Meet, Mail and Calendar reads)**.
+**Status:** ✅ **P4 complete** (2026-12-06) — the plan's P0–P5 delivery is done
+except the deferred Insights and Learning reads. Shipped: the client and reads
+(P0–P2, including the ERP drafts), Wiki/Gameplan/Raven and the seven Suite reads
+(P3), Builder, Education, the Cloud/Press runbook, Books declined and the Suite
+develop-bench verification (P4), and the Flow provider (P5). Remaining: Insights
+and Learning (P2 deferrals, next slices) and Education fee follow-ups pending a
+fixture.
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -405,7 +408,7 @@ apps are not installed on the validation benches, so their DocTypes and joins
 cannot be verified. **P5 (Flow) is shipped** through
 [Proposal 190](./190-frappe-flow-provider-proposal.md) (`#8739`–`#8750`): raw,
 assistant and embedding modes on both hosts, plus the
-[operator runbook](../../frappe-flow-provider.md). **P3 has started**: the Wiki
+[operator runbook](../../frappe-flow-provider.md). **P3 is complete**: the Wiki
 reads (`frappe_wiki_search`, `frappe_wiki_read_page`,
 `frappe_wiki_stale_pages`) are shipped against `frappe/wiki` v3.6.0, and the
 Gameplan tools (`frappe_gameplan_project_digest`,
@@ -430,12 +433,13 @@ exercised against seeded rows (Drive, Sheet, Writer, Slides, Meet), and the run
 found two v0.1.0 defects — Mail Message has no count endpoint, and Calendar
 Event.get_list raises `TypeError` on the REST GET list path because
 `page_length` is not cast. Mail and Calendar remain dialect-exercised pending a
-JMAP server. **P4 is started:** `frappe_builder_page_audit`
-and `frappe_education_admissions_summary` are shipped and bench-exercised, and
-the [Cloud/Press runbook](../../frappe-cloud-press-runbook.md) is written.
-Books is declined (archived upstream, desktop-only); Education fee follow-ups
-are deferred pending an accounting fixture. The Suite reads cover Drive,
-Sheets, Writer, Slides, Meet, Mail and Calendar; Draw has no read tool.
+JMAP server. **P4 is complete:** `frappe_builder_page_audit`
+and `frappe_education_admissions_summary` are shipped and bench-exercised, the
+[Cloud/Press runbook](../../frappe-cloud-press-runbook.md) is written, and Books
+is declined (archived upstream, desktop-only). The Suite reads cover Drive,
+Sheets, Writer, Slides, Meet, Mail and Calendar; Draw has no read tool. Education
+fee follow-ups are deferred pending an accounting fixture. The only remaining
+items in the plan are the deferred Insights and Learning reads.
 
 ---
 
@@ -478,3 +482,23 @@ P0 is done when, **on both hosts**:
   table.
 - A live smoke against a Frappe v16 site and a v15 site (REST) is recorded in the PR.
 - Proposal 189's status points at this plan and records the delivered slice.
+
+### P4 exit (2026-12-06)
+
+- [x] Builder page audit shipped and bench-exercised
+  (`frappe_builder_page_audit`, builder v1.40.1).
+- [x] Education admissions summary shipped and bench-exercised
+  (`frappe_education_admissions_summary`, education v16.1.0 + ERPNext).
+- [x] Cloud/Press ops runbook written
+  ([`docs/frappe-cloud-press-runbook.md`](../../frappe-cloud-press-runbook.md)).
+- [x] Books assessed and declined (archived upstream, desktop-only).
+- [x] All seven Suite reads shipped: Drive, Sheets, Writer, Slides, Meet, Mail and
+  Calendar.
+- [x] Suite v0.1.0 verified on a dedicated Frappe **develop** bench: five tools
+  bench-exercised against seeded rows, two dialect-exercised, and the two upstream
+  defects recorded (Mail has no count endpoint; Calendar's REST list raises a
+  `page_length` TypeError).
+- [x] Readiness manifest distinguishes bench-exercised from dialect-exercised
+  tools, with the evidence named in each reason.
+- [x] Education fee follow-ups deferred with the missing fixture named.
+- [ ] Insights and Learning reads — the deferred P2 items, next slices.
