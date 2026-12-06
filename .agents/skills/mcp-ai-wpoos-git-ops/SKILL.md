@@ -1384,3 +1384,70 @@ count line when a run is clean.
 clears the whole class in one pass. When the change is spacing only, say so in
 the PR body — `git diff --ignore-all-space -- <file>` empty is the evidence
 (same rule as §5 above).
+
+## Repairing a corrupt object store (2026-12-06)
+
+`git fetch` failing with `fatal: pack has N unresolved deltas` /
+`fatal: fetch-pack: invalid index-pack output`, or a push failing with
+`unresolved deltas left after unpacking` / `unable to read <sha>`, is a **local
+object-store** fault, not a network one. The server builds a thin pack against
+objects it believes the client has; the client cannot resolve those bases.
+
+Diagnose first — do not re-clone:
+
+```bash
+git fsck --connectivity-only --no-dangling --no-progress
+```
+
+The usual shape is a short list of `missing blob <sha>` lines (this repo had
+nine, several 15 MB assets) plus commit-graph complaints about commits that a
+history rewrite pruned. Restore each missing blob from the GitHub blobs API,
+which serves any blob without a clone:
+
+```bash
+gh api repos/OWNER/REPO/git/blobs/<sha> --jq .content | base64 -d > /tmp/blob
+git hash-object -w /tmp/blob      # must print <sha>
+```
+
+Then drop the derived commit-graph cache (safe; git rebuilds it) and re-check:
+
+```bash
+rm -rf .git/objects/info/commit-graph .git/objects/info/commit-graphs
+git fsck --connectivity-only --no-dangling     # silent when clean
+git fetch --prune origin                       # now succeeds
+```
+
+After the fetch, move the local branch without checking it out (safe only when
+no worktree has it checked out — confirm with `git worktree list`):
+
+```bash
+git branch -f <branch> origin/<branch>
+git rev-list --left-right --count <branch>...origin/<branch>   # 0  0
+```
+
+If `git branch -f` warns `branch.<name>.merge has multiple values`, collapse the
+duplicates: `git config --unset-all branch.<name>.merge` then
+`git config --add branch.<name>.merge refs/heads/<name>`.
+
+**Sweep orphaned `tmp_pack_*` files.** A failed fetch leaves its partial pack in
+`.git/objects/pack/tmp_pack_*`; nothing indexes or prunes it. This repo carried
+29 of them from months of failures and a **71 GB** `.git`; deleting them freed
+~30 GB with no effect on reachable objects. Delete only files older than the
+newest in-flight fetch (`find … -name 'tmp_pack_*' -mtime +0 -delete`), and never
+delete indexed `pack-*.pack`.
+
+## Merging when the local worktree is dirty (2026-12-06)
+
+`gh pr merge` switches the local branch to clean up and aborts with
+`Please commit your changes or stash them before you switch branches.` when a
+worktree is dirty — including another agent's work in a shared worktree. Merge
+server-side and leave the local tree alone:
+
+```bash
+gh api -X PUT repos/OWNER/REPO/pulls/<n>/merge \
+  -f merge_method=squash -f commit_title='<title> (#<n>)'
+```
+
+The server deletes the head branch; a following
+`gh api -X DELETE repos/OWNER/REPO/git/refs/heads/<branch>` may answer 422
+because it is already gone.
