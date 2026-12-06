@@ -62,6 +62,9 @@ final class FrappeIntegrationTest extends TestCase {
 			'frappe_wiki_search',
 			'frappe_wiki_read_page',
 			'frappe_wiki_stale_pages',
+			'frappe_gameplan_project_digest',
+			'frappe_gameplan_create_task',
+			'frappe_gameplan_post_update',
 		) as $slug ) {
 			$this->assertTrue( $registry->has( $slug ), $slug );
 		}
