@@ -33,6 +33,8 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_raven_send_message` | Send a message to a Raven channel, optionally a reply or with a document link (§18). |
 | `frappe_suite_find_file` | Search Suite Drive for files and folders by title or kind (§19). |
 | `frappe_suite_read_sheet` | Read a Suite spreadsheet's cells and tab names, bounded (§19). |
+| `frappe_builder_page_audit` | Audit Builder pages for missing meta, staging and indexing flags (§20). |
+| `frappe_education_admissions_summary` | Education applicant counts by status, plus the newest applications (§21). |
 
 Read halves added after P0: `frappe_list_comments` (§11),
 `frappe_list_reports` and `frappe_run_report` (§12).
@@ -231,6 +233,8 @@ when the rows match the classes.
 | `frappe_raven_send_message` | — | `POST /api/resource/Raven Message` |
 | `frappe_suite_find_file` | `list_documents` | `GET /api/resource/Drive Node` with `like` and equality filters |
 | `frappe_suite_read_sheet` | `get_document`, `list_documents`, `count_documents` | `GET /api/resource/Sheet`, `GET /api/resource/Sheet Cell`, `frappe.client.get_count` |
+| `frappe_builder_page_audit` | `list_documents` | `GET /api/resource/Builder Page` |
+| `frappe_education_admissions_summary` | `count_documents` ×5 + `list_documents` | `frappe.client.get_count`, `GET /api/resource/Student Applicant` |
 
 Arguments are validated before any request: DocType names match
 `^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, model-supplied
@@ -660,7 +664,74 @@ released tag. Suite also ships as a pnpm project with no lockfile, which the
 bench's yarn-only installer cannot build. Suite's Mail, Writer, Slides, Meet and
 Calendar tools are not shipped yet.
 
-## 20. Related
+## 20. Builder reads (P4)
+
+One read tool covers Frappe Builder, pinned to `frappe/builder` **v1.40.1**.
+
+| Tool | Source | What it returns |
+|---|---|---|
+| `frappe_builder_page_audit` | `Builder Page` | Publication/staging state, meta fields and audit flags per page |
+
+**The blocks blob is never read.** A Builder page stores its layout as JSON in
+`blocks`; the payload can be large and is irrelevant to a hygiene audit. The
+tool projects the metadata surface only: title, route, publication and staging
+state, `meta_description`, `meta_image`, `disable_indexing`, language and the
+modified timestamp.
+
+**Four flags per page.** A published page missing a meta description, one
+missing a meta image, one published while `staging` is set, and one with
+indexing disabled. The response carries per-page `flags` plus `by_issue`
+counts, so an assistant can answer "what needs fixing before launch?" without
+reasoning over raw rows.
+
+**Builder as a chat surface.** A published Builder page can host the NV oOS chat
+embed: add a script tag pointing at the companion app and issue a public guest
+token for that assistant. Keep the token scoped to the assistant and the guest
+profile; do not reuse an administrator credential. Builder's own "Bob"
+assistant stays in place — NV oOS is the estate-aware assistant, not a page
+editor.
+
+**Verification.** Bench-exercised on Frappe 16.62.2 with `frappe/builder`
+v1.40.1 against four seeded pages (clean, missing meta, draft,
+indexing-disabled): the audit returned 3 published pages and exactly the
+expected flags.
+
+## 21. Education reads (P4)
+
+One read tool covers Frappe Education, pinned to `frappe/education` **v16.1.0**.
+Education requires ERPNext, so the site must have both.
+
+| Tool | Source | What it returns |
+|---|---|---|
+| `frappe_education_admissions_summary` | `Student Applicant` | Exact counts per `application_status`, plus the newest applications |
+
+**Counts are exact.** The pipeline is `Applied`, `Approved`, `Rejected`,
+`Admitted`. The tool asks `frappe.client.get_count` for the total and for each
+state, then fills a bounded newest-first list; a long list cannot change the
+pipeline figures. Optional `program` and `academic_year` filters narrow every
+count and the list together.
+
+**Fee follow-ups are deferred.** `Fees` links to a Company and a Program
+Enrollment, so a meaningful fee report needs a full accounting and enrolment
+fixture. Shipping an unexercised fee tool would repeat the mistake the live
+bench caught in P3; the follow-up is queued rather than guessed.
+
+**Verification.** Bench-exercised on Frappe 16.62.2 with `frappe/education`
+v16.1.0 and ERPNext 16.62.0 against a seeded program, academic year and four
+applicants: 2 Applied, 1 Approved, 1 Rejected, 0 Admitted.
+
+## 22. Cloud and Press (P4, ops-only)
+
+Frappe Cloud and Press are operational control planes, not conversational
+data. They stay **out of the toolkits**: no chat tool can read sites, plans,
+backups or billing. The integration is an operator runbook:
+[Frappe Cloud and Press runbook](frappe-cloud-press-runbook.md).
+
+Books is **declined**: `frappe/books` is archived upstream, and it is a desktop
+application rather than a bench-installable HTTP site, so the proposed
+`frappe_books_*` tools have no supported target.
+
+## 23. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)
