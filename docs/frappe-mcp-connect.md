@@ -20,6 +20,7 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_erp_stock_position` | Bin totals by warehouse plus the largest negative balances (§15). |
 | `frappe_erp_project_health` | Active portfolio totals, or one project with its task breakdown (§15). |
 | `frappe_erp_financial_summary` | Profit and Loss, Balance Sheet or Trial Balance for one company (§15). |
+| `frappe_erp_reorder_suggestions` | Item/warehouse pairs below their reorder level, ranked by shortfall (§15). |
 
 Read halves added after P0: `frappe_list_comments` (§11),
 `frappe_list_reports` and `frappe_run_report` (§12).
@@ -205,6 +206,7 @@ when the rows match the classes.
 | `frappe_erp_stock_position` | `list_documents` ×2 + `count_documents` | `GET /api/resource/Bin` + `frappe.client.get_count` |
 | `frappe_erp_project_health` | `get_document`, `list_documents`, `count_documents` | `GET /api/resource/Project`, `GET /api/resource/Task`, `frappe.client.get_count` |
 | `frappe_erp_financial_summary` | — | `POST /api/method/frappe.desk.query_report.run` |
+| `frappe_erp_reorder_suggestions` | `list_documents` ×2 + `count_documents` ×2 | `GET /api/resource/Item Reorder`, `GET /api/resource/Bin`, `frappe.client.get_count` |
 
 Arguments are validated before any request: DocType names match
 `^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, model-supplied
@@ -443,10 +445,18 @@ existing `fiscal_year`, derived from `to_date` when omitted. Positional
 figures come from `report_summary`. ERPNext raises a `ValidationError` for a
 missing fiscal year; the client classifies that as `frappe_validation`.
 
+**Reorder suggestions.** `frappe_erp_reorder_suggestions` joins the `Item
+Reorder` child table to Bin. Only explicit-warehouse levels are evaluated;
+group-level rows need the Warehouse tree. The comparison is against
+`projected_qty`, and the suggested order fills up to `warehouse_reorder_qty`
+when that is set, otherwise up to the level. When the Bin scan is capped,
+pairs without a retrieved Bin row are counted in `totals.unverified` instead
+of being treated as zero, so truncation cannot invent a shortage.
+
 **Verification.** The ERP benches carry master data (accounts, warehouses, one
 company) but no Items, Bins, Projects, Tasks or GL Entries, so these tools are
-schema- and empty-path-verified rather than data-exercised.
-`frappe_erp_reorder_suggestions` and the two write-draft tools remain in P2.
+schema- and empty-path-verified rather than data-exercised. The two P2
+write-draft tools remain.
 
 ## 16. Related
 

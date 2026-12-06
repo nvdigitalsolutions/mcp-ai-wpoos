@@ -76,6 +76,7 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Erp_Stock_Position'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-stock-position.php',
 			'WP_MCP_AI_Tool_Frappe_Erp_Project_Health'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-project-health.php',
 			'WP_MCP_AI_Tool_Frappe_Erp_Financial_Summary'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-financial-summary.php',
+			'WP_MCP_AI_Tool_Frappe_Erp_Reorder_Suggestions' => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-reorder-suggestions.php',
 		);
 
 		foreach ( $frappe_tools as $class => $file ) {

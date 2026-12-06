@@ -107,6 +107,7 @@ class WP_MCP_AI_Frappe_Tools_Test extends WP_UnitTestCase {
 		$this->assertSame( 'frappe_erp_stock_position', ( new WP_MCP_AI_Tool_Frappe_Erp_Stock_Position() )->get_slug() );
 		$this->assertSame( 'frappe_erp_project_health', ( new WP_MCP_AI_Tool_Frappe_Erp_Project_Health() )->get_slug() );
 		$this->assertSame( 'frappe_erp_financial_summary', ( new WP_MCP_AI_Tool_Frappe_Erp_Financial_Summary() )->get_slug() );
+		$this->assertSame( 'frappe_erp_reorder_suggestions', ( new WP_MCP_AI_Tool_Frappe_Erp_Reorder_Suggestions() )->get_slug() );
 	}
 
 	/**

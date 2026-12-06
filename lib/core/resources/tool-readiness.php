@@ -2398,6 +2398,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'frappe_erp_reorder_suggestions' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeErpReorderSuggestionsTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'P2 of Proposal 189. Joins the Item Reorder child table with Bin balances: for each explicit-warehouse reorder level it compares projected_qty with warehouse_reorder_level and returns the shortfall plus a suggested order quantity (up to warehouse_reorder_qty when set, otherwise up to the level). Group-level reorder rows are ignored because they require walking the Warehouse tree. When the Bin scan is capped, pairs without a retrieved Bin row are counted as unverified rather than assumed to be zero, so truncation cannot invent a shortage. Read-only.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
+		),
 		'frappe_erp_stock_position' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeErpStockPositionTool',
 			'readiness' => 'ready',
