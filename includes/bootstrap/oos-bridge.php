@@ -318,6 +318,7 @@ function wp_mcp_ai_oos_orchestrator() {
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeWikiSearchTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeWikiReadPageTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeWikiStalePagesTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeWikiProposeEditTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeGameplanProjectDigestTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeGameplanCreateTaskTool( $error_factory, $frappe_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeGameplanPostUpdateTool( $error_factory, $frappe_client ) );

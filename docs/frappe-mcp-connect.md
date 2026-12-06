@@ -26,6 +26,7 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_wiki_search` | Wiki pages matching a title or route, or one route prefix (§16). |
 | `frappe_wiki_read_page` | One Wiki page as Markdown, by name or route (§16). |
 | `frappe_wiki_stale_pages` | Wiki pages untouched for a number of days, oldest first (§16). |
+| `frappe_wiki_propose_edit` | Propose a page edit as a Wiki Page Patch for review (§16). |
 | `frappe_gameplan_project_digest` | Project header, task counts and recent discussions, or a project list (§17). |
 | `frappe_gameplan_create_task` | Create a Gameplan task with optional assignee and dates (§17). |
 | `frappe_gameplan_post_update` | Post a project update as a new discussion (§17). |
@@ -224,6 +225,7 @@ when the rows match the classes.
 | `frappe_wiki_search` | `list_documents` ×2 | `GET /api/resource/Wiki Page` with `like` filters on `title` and `route` |
 | `frappe_wiki_read_page` | `list_documents` + `get_document` | `GET /api/resource/Wiki Page`, `GET /api/resource/Wiki Page/{name}` |
 | `frappe_wiki_stale_pages` | `list_documents` + `count_documents` | `GET /api/resource/Wiki Page`, `frappe.client.get_count` |
+| `frappe_wiki_propose_edit` | `get_document` | `GET /api/resource/Wiki Page`, `POST /api/resource/Wiki Page Patch` |
 | `frappe_gameplan_project_digest` | `get_document`, `list_documents` ×2, `count_documents` ×3 | `GET /api/resource/GP Project`, `GET /api/resource/GP Task`, `GET /api/resource/GP Discussion`, `frappe.client.get_count` |
 | `frappe_gameplan_create_task` | — | `POST /api/resource/GP Task` |
 | `frappe_gameplan_post_update` | — | `POST /api/resource/GP Discussion` |
@@ -513,15 +515,17 @@ write-draft tools remain.
 
 ## 16. Wiki reads (P3)
 
-Three read tools cover the Wiki app. They are pinned to `frappe/wiki`
-**v3.6.0**, where the document is `Wiki Page`; `develop` is mid-rework to a
-`Wiki Document` / `Wiki Revision` model and is not a target.
+Three read tools and one write cover the Wiki app. They are pinned to
+`frappe/wiki` **v3.6.0**, where the page document is `Wiki Page`. The newer
+`Wiki Document` / `Wiki Revision` model that ships in the same tag is not a
+target; these tools use the long-standing page model.
 
-| Tool | Source | What it returns |
-|---|---|---|
-| `frappe_wiki_search` | `Wiki Page` | Pages matching `title` or `route`, or one route prefix |
-| `frappe_wiki_read_page` | `Wiki Page` | One page as Markdown, by `page` or by `route` |
-| `frappe_wiki_stale_pages` | `Wiki Page` | Pages untouched for `days`, oldest first, with `days_stale` |
+| Tool | Writes? | Source | What it returns |
+|---|---|---|---|
+| `frappe_wiki_search` | no | `Wiki Page` | Pages matching `title` or `route`, or one route prefix |
+| `frappe_wiki_read_page` | no | `Wiki Page` | One page as Markdown, by `page` or by `route` |
+| `frappe_wiki_stale_pages` | no | `Wiki Page` | Pages untouched for `days`, oldest first, with `days_stale` |
+| `frappe_wiki_propose_edit` | yes | `Wiki Page` + `Wiki Page Patch` | A reviewable patch: current body, proposed body, message |
 
 **Names are hashes.** A `Wiki Page` name is a random hash, so an assistant
 cannot guess one. Discovery scans `title` and `route` with `like` filters, merges
@@ -542,6 +546,14 @@ it was cut.
 **Truncation is measured.** Search scans are capped at `limit + 1`, and the
 stale-page tool asks `frappe.client.get_count` for the real remainder, so
 `truncated` never guesses.
+
+**Proposals, not edits.** `frappe_wiki_propose_edit` creates a `Wiki Page
+Patch`, the same review artifact the Wiki UI's "suggest an edit" flow uses. It
+reads the current body first so the patch carries a real diff base, stores the
+proposed Markdown and the message, and starts in **Under Review**. Nothing on
+the page changes; a reviewer approves or rejects. A page larger than 100,000
+characters is refused rather than patched against a truncated original, and an
+identical body is refused.
 
 **Verification.** Neither validation bench has the Wiki app installed, so these
 tools are schema-verified against the released `frappe/wiki` tag and are not

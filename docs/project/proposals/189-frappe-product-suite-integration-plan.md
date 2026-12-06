@@ -69,7 +69,9 @@ the WordPress shells and the Laravel binding. The operator runbook is
 
 **Next:** **P3** (Suite, Wiki, Gameplan, Raven). Wiki reads are shipped:
 `frappe_wiki_search`, `frappe_wiki_read_page` and `frappe_wiki_stale_pages`
-cover discovery, reading and staleness against `frappe/wiki` v3.6.0. Gameplan
+cover discovery, reading and staleness against `frappe/wiki` v3.6.0, and
+`frappe_wiki_propose_edit` creates the same Wiki Page Patch the UI's suggest
+flow uses. Gameplan
 is shipped as a project digest plus a task write and a discussion write
 (`frappe_gameplan_project_digest`, `frappe_gameplan_create_task`,
 `frappe_gameplan_post_update`) against `frappe/gameplan` v0.1.52. Raven is
@@ -78,7 +80,7 @@ shipped as a channel digest and a message write
 `frappe/raven` v3.2.0. Suite reads are shipped as Drive search and spreadsheet
 reads (`frappe_suite_find_file`, `frappe_suite_read_sheet`) against
 `frappe/suite` v0.1.0. The remaining Suite tools (Writer, Slides, Meet, Mail,
-Calendar) and the Wiki `frappe_wiki_propose_edit` write come next. Then **P4**
+Calendar) come next. Then **P4**
 (Books, Builder, Education, Cloud/Press). P2 is complete: every read and both
 transaction drafts are shipped. Two P2 candidates are deferred rather than
 guessed: Insights needs an `Insights Query` execution path and is not installed
@@ -399,7 +401,8 @@ Gameplan tools (`frappe_gameplan_project_digest`,
 against `frappe/gameplan` v0.1.52, and the Raven tools
 (`frappe_raven_channel_digest`, `frappe_raven_send_message`) are shipped against
 `frappe/raven` v3.2.0, and the Suite reads (`frappe_suite_find_file`,
-`frappe_suite_read_sheet`) are shipped against `frappe/suite` v0.1.0. None of
+`frappe/suite_read_sheet`) are shipped against `frappe/suite` v0.1.0, and the
+Wiki surface is complete with `frappe_wiki_propose_edit`. None of
 the apps is installed on the validation benches, so those tools are
 schema-verified rather than bench-exercised. The remaining Suite tools and P4
 remain.
