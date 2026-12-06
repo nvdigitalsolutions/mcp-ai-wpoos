@@ -237,6 +237,7 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'frappe_suite_read_presentation',
 					'frappe_suite_meet_room_digest',
 					'frappe_suite_mail_search',
+					'frappe_suite_calendar_agenda',
 					'frappe_builder_page_audit',
 					'frappe_education_admissions_summary',
 				),

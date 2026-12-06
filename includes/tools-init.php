@@ -93,6 +93,7 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Suite_Read_Presentation' => 'includes/tools/class-wp-mcp-ai-tool-frappe-suite-read-presentation.php',
 			'WP_MCP_AI_Tool_Frappe_Suite_Meet_Room_Digest' => 'includes/tools/class-wp-mcp-ai-tool-frappe-suite-meet-room-digest.php',
 			'WP_MCP_AI_Tool_Frappe_Suite_Mail_Search'      => 'includes/tools/class-wp-mcp-ai-tool-frappe-suite-mail-search.php',
+			'WP_MCP_AI_Tool_Frappe_Suite_Calendar_Agenda'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-suite-calendar-agenda.php',
 			'WP_MCP_AI_Tool_Frappe_Builder_Audit'          => 'includes/tools/class-wp-mcp-ai-tool-frappe-builder-audit.php',
 			'WP_MCP_AI_Tool_Frappe_Education_Admissions'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-education-admissions.php',
 		);
