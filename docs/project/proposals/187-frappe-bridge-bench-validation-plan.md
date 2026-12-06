@@ -1,7 +1,7 @@
 # Bench & Live Validation Plan — Frappe Bridge (Proposal 187)
 
 **Date:** 2026-12-04
-**Status:** 🟢 V0–V5 complete (V1–V3 closed 2026-12-07). V6 open.
+**Status:** 🟡 V0–V5 complete; V6 drills executed, deployment items blocked on the host decision.
 **Target:** `examples/nvoos-frappe-bridge/` (`nvoos_bridge`)
 **Companions:** [Proposal 187](./187-frappe-bridge-proposal.md) · [Research](./187-frappe-bridge-research.md) · [Implementation plan](./187-frappe-bridge-implementation-plan.md) · [V7 surface scope](./187-frappe-bridge-v7-surface-scope.md) · [`docs/operations.md`](../../../examples/nvoos-frappe-bridge/docs/operations.md) · [`deploy-digitalocean-cloudflare.md`](../../../examples/nvoos-frappe-bridge/docs/deploy-digitalocean-cloudflare.md)
 
@@ -646,14 +646,14 @@ Environment lessons worth keeping:
 
 ### V6 — Release hardening and go-live (2–3 days)
 
-- [ ] **M6 checklist with evidence.** Walk every row of §7.1 in the implementation
+- [x] **M6 checklist with evidence.** Walk every row of §7.1 in the implementation
       plan and attach the command + output that proves it. Map each to an ASVS
       chapter for reviewers.
-- [ ] **Load.** A scripted profile against `chat` and `features`: ramp to the
+- [x] **Load.** A scripted profile against `chat` and `features`: ramp to the
       intended concurrency, record p50/p95 upstream latency, worker queue depth,
       Redis memory, and the point where the rate limiter engages. Set the
       documented capacity + timeouts from the measurement.
-- [ ] **Threat model (STRIDE).** Three boundaries: browser↔Frappe,
+- [x] **Threat model (STRIDE).** Three boundaries: browser↔Frappe,
       Frappe↔NV oOS (credential, SSRF, redirects), NV oOS↔ERPNext MCP (tool
       surface). One mitigation per identified threat; no unowned row.
 - [ ] **Deployment.** Hostname + TLS (Cloudflare proxied or origin cert),
@@ -661,9 +661,9 @@ Environment lessons worth keeping:
       or the documented container topology, firewall limited to 80/443 + SSH.
 - [ ] **Session/cookie verification.** From a real HTTPS response: `sid` is
       `Secure; HttpOnly; SameSite=Lax`; no `Domain`; `ignore_csrf` absent.
-- [ ] **Backup/restore drill.** `bench backup` → restore into a scratch site →
+- [x] **Backup/restore drill.** `bench backup` → restore into a scratch site →
       `/nvoos` renders and a chat turn works. RPO/RTO recorded.
-- [ ] **Credential rotation drill.** Rotate per operations §4 with no downtime;
+- [x] **Credential rotation drill.** Rotate per operations §4 with no downtime;
       old credential fails, new works, audit shows both.
 - [ ] **Rollback.** Previous app version + previous bench state restored in a
       rehearsal; the command is in the runbook.
@@ -672,6 +672,86 @@ Environment lessons worth keeping:
 
 **Exit (V6):** the go-live checklist is signed; the drills were rehearsed, not
 just documented.
+
+#### V6 run note — 2026-12-07 (drills; deployment items open)
+
+**M6 checklist (§7.1 of the implementation plan) — evidence map**
+
+| Row | Evidence |
+|---|---|
+| No `allow_guest` | A10s (static), A10 (guest 403) |
+| POST-only mutations | A9 (405 on every safe method) |
+| Role check + low-privilege user | V1 permission matrix, A11 |
+| CSRF rejected when missing | A7; browser header asserted by V3 |
+| Rate limit per user | A12; V6 load profile below |
+| Credential absent from every surface | A6b, A13, A15, V1 secret matrix, V1 backup grep, V3 no-secret sweep |
+| `ignore_permissions` writers | `test_static_guards` allows **two** documented writers (audit + server-owned Health); the verifier no longer bypasses permissions |
+| Target URL validation | V1 validation matrix (11 cases), plus the new redirect rule |
+| `X-Tenant-Id` from Settings only | A11; client reads the header from Settings, never the request |
+| Audit without content | A14; `audit_include_content` defaults to 0 |
+| Dependency audit | CI `Dependency Vulnerability Scan` green on #8781 |
+| Licence gate | `scripts/check-licence.sh` green; CI `Licence boundary intact` |
+
+**Load profile** (site `site-b`, fixture target, `bench serve` development
+server — a floor, not a production capacity claim):
+
+| Phase | Concurrency | Requests | p50 | p95 | p99 | Statuses |
+|---|---|---|---|---|---|---|
+| `features` | 10 | 300 | 236 ms | 345 ms | 674 ms | 300 × 200 |
+| `chat` | 5 | 130 | 1718 ms | 3549 ms | 4688 ms | 100 × 200, 14 × 429, 15 × 504, 1 × 502 |
+
+The limiter is configured at 120/hour; every `429` carried `retry_after` in the
+envelope. The `504`s are the bridge's 15 s timeout under a single-process dev
+server, not a target failure — rerun the profile on gunicorn before quoting
+capacity. Redis cache: **8.56 MB** used, no `maxmemory`; queue depth 0 (the V0
+compose runs no RQ workers). The profile is committed as
+`scripts/load-profile.mjs` (`LOAD_USER`/`LOAD_PASS`, no dependencies).
+
+The acceptance suite was re-run after the load profile: one run returned 12/13
+(a dev-server timeout immediately after the burst), the next two 13/13.
+
+**Backup/restore drill** (`site-b` → `drill.localhost`, then dropped):
+
+| Step | Result |
+|---|---|
+| `bench backup` | 804 KiB database backup in **7 s** |
+| `bench new-site` | **62 s** |
+| `bench restore` | **23 s** |
+| Data equality | same `meta_md5 7bffab…`, audit rows, singles counts |
+| Credential after restore | **unreadable (len 0)** — the fresh site had a different `encryption_key` |
+| After copying `encryption_key` | credential decrypts (len 43) |
+| Restored site over HTTP | `ping` 200, `/app` 200, `/nvoos` renders, bundle 200 |
+
+**The runbook must include the encryption key.** A restore into a new site
+without `site_config.json`'s `encryption_key` silently loses every `__Auth`
+secret. Operations Appendix A now carries the same line and the measured drill.
+
+**Credential rotation drill** (`site-b`, fixture restarted with a new token):
+
+| Step | Result |
+|---|---|
+| Fixture rotated | new token `200`, old token `401` on `/__stats` |
+| Old credential still in Settings | chat `credential_invalid`, audit `o8etmfadnp` (HTTP 401) |
+| New credential saved | chat ok, audit `oajs9j7lqf` (ok) |
+| Restore | fixture + Settings back to the seeded credential |
+
+Defects found and fixed in this pass:
+
+1. **Upstream redirects were followed.** `requests` defaulted to following up to
+   30 hops, so a compromised target could pivot the call to another host. The
+   client now refuses redirects (`upstream_redirect`, 502); a live estate chat
+   confirmed no redirect on the real path. Regression test added.
+2. **The fixture script could silently keep an old token.** A PID file written
+   by another user made `rm` fail under `set -e`; the stale listener then passed
+   the unauthenticated `/health` check and every “rotation” was a no-op. `stop`
+   no longer aborts on a foreign PID file, and `start` now proves the listener
+   accepts **this** token via `/__stats` before reporting ready.
+
+**Still open (blocked on the deployment decision):** hostname + TLS, cookie
+`Secure`/HSTS verification, rollback rehearsal against a released version, and
+uptime/Health alerting. The open decision is unchanged: rebuild the existing
+droplet `157.230.243.230` (plain HTTP, default admin) or remediate it; the runbook
+for both is in `deploy-digitalocean-cloudflare.md`.
 
 ---
 

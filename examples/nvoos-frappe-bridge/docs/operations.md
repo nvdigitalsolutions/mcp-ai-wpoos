@@ -244,7 +244,9 @@ exiting so one run yields the whole table.
 - The fixture runs **inside** the bench container on `127.0.0.1:4319`, with the
   seeded credential as its bearer token, so a unique value can be grepped for in
   the logs. `bench-fixture.sh` finds a stale listener with `netstat` because the
-  image has no `fuser`/`lsof`.
+  image has no `fuser`/`lsof`, and it only reports ready when `/__stats` accepts
+  the token it was started with — a stale instance can no longer masquerade as a
+  fresh one.
 - The acceptance suite temporarily edits Settings (rate limit, credential, base
   URL) and restores them in `finally` blocks. If a run is killed mid-way, rerun
   `bench-seed.py` (or `bench-reset.sh --keep-volume`) to restore a known state.
@@ -253,3 +255,49 @@ exiting so one run yields the whole table.
   `NVOOS_SEED_CREDENTIAL` before `bench-reset.sh` (V4 live smoke).
 - A full reset re-runs `bench init` and `pip install -e`; the frontend bundle on
   the bind mount is reused, so a reset does not rebuild the UI.
+
+## Appendix A — Backup and restore (rehearsed 2026-12-07)
+
+```sh
+bench --site <site> backup
+ls sites/<site>/private/backups/          # <timestamp>-<site>-database.sql.gz
+
+bench new-site <scratch> --db-root-password "$DB_ROOT" --admin-password "$ADMIN"
+bench --site <scratch> restore "$PWD/sites/<site>/private/backups/<file>.sql.gz" \
+  --db-root-password "$DB_ROOT"
+```
+
+**Carry the encryption key.** A backup contains `__Auth` ciphertext but not
+`site_config.json`. Restoring into a fresh site gives it a new
+`encryption_key`, so every `__Auth` secret (including the bridge credential)
+reads as empty. Copy the key from the source site's `site_config.json` into the
+restored site's `site_config.json` before verifying:
+
+```sh
+python - <<'PY'
+import json
+base = "sites"
+src = json.load(open(f"{base}/<site>/site_config.json"))
+dst_path = f"{base}/<scratch>/site_config.json"
+dst = json.load(open(dst_path))
+dst["encryption_key"] = src["encryption_key"]
+json.dump(dst, open(dst_path, "w"), indent=1)
+PY
+```
+
+Then verify data and the UI:
+
+```sh
+bench --site <scratch> execute nvoos_bridge.verify.v1_schema   # counts + roles
+bench --site <scratch> set-admin-password <password>
+# serve on a spare port and fetch /nvoos with a session cookie
+```
+
+Measured on the V0 bench: 804 KiB backup in 7 s, new site 62 s, restore 23 s,
+identical metadata hash and row counts, `/nvoos` and the bundle both 200 after
+the key was copied. Drop the scratch site with
+`bench drop-site <scratch> --db-root-password "$DB_ROOT" --force`.
+
+Rotate a credential with §4; the fixture-backed drill (new token 200 / old 401,
+audit rows for the failed and successful turns) is recorded in the validation
+plan's V6 run note.
