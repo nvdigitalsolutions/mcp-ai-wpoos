@@ -47,6 +47,7 @@ use Nvoos\Core\Tool\Frappe\FrappeRavenSendMessageTool;
 use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteFindFileTool;
+use Nvoos\Core\Tool\Frappe\FrappeSuiteMeetRoomDigestTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteReadSheetTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteReadPresentationTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteReadWriterDocTool;
@@ -91,6 +92,7 @@ final class FrappeToolsTest extends TestCase
             'frappe_suite_read_sheet',
             'frappe_suite_read_writer_doc',
             'frappe_suite_read_presentation',
+            'frappe_suite_meet_room_digest',
             'frappe_builder_page_audit',
             'frappe_education_admissions_summary',
         );
@@ -2236,6 +2238,172 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_suite_meet_room_digest_lists_rooms(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array(
+                    'name'         => 'abcd-efgh-ijkl',
+                    'title'        => 'Standup',
+                    'meeting_type' => 'open',
+                    'owner'        => 'admin@example.com',
+                    'allow_guest'  => 1,
+                ),
+                array(
+                    'name'         => 'wxyz-1234-5678',
+                    'title'        => 'Board',
+                    'meeting_type' => 'restricted',
+                    'owner'        => 'admin@example.com',
+                ),
+            ),
+        );
+
+        $result = ( new FrappeSuiteMeetRoomDigestTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['count']);
+        $this->assertFalse($result['data']['truncated']);
+        $this->assertSame('Meet Room', $client->calls[0]['doctype']);
+        $this->assertSame('modified desc', $client->calls[0]['order_by']);
+        $this->assertSame(array(), $client->calls[0]['filters']);
+    }
+
+    public function test_suite_meet_room_digest_filters_by_title(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array( array( array( 'name' => 'abcd-efgh-ijkl', 'title' => 'Standup' ) ) );
+
+        $result = ( new FrappeSuiteMeetRoomDigestTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'query' => 'Standup' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(
+            array( 'title' => array( 'like', '%Standup%' ) ),
+            $client->calls[0]['filters']
+        );
+    }
+
+    public function test_suite_meet_room_digest_reads_one_room(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'           => 'abcd-efgh-ijkl',
+                'title'          => 'Standup',
+                'meeting_type'   => 'open',
+                'owner'          => 'admin@example.com',
+                'allow_guest'    => 1,
+                'host_only_chat' => 0,
+                'e2ee_enabled'   => 0,
+                'calendar_event' => '',
+                'creation'       => '2026-12-01 09:00:00',
+                'modified'       => '2026-12-01 09:30:00',
+                'members'        => array(
+                    array( 'user' => 'a@example.com', 'user_name' => 'A' ),
+                    array( 'user' => 'b@example.com', 'user_name' => 'B' ),
+                ),
+                'co_hosts'       => array( array( 'user' => 'c@example.com', 'user_name' => 'C' ) ),
+                'waiting_room'   => array(),
+                'banned_users'   => array( array( 'user' => 'd@example.com', 'user_name' => 'D' ) ),
+            ),
+        );
+        $client->listQueue = array(
+            array(
+                array( 'name' => 'rec1', 'status' => 'Ready', 'artifact' => 'file1' ),
+                array( 'name' => 'rec2', 'status' => 'Failed', 'failure_code' => 'capture_failed' ),
+            ),
+            array(
+                array( 'name' => 'job1', 'status' => 'Ready', 'room_title' => 'Standup' ),
+            ),
+        );
+        $client->countQueue = array( 2, 1 );
+
+        $result = ( new FrappeSuiteMeetRoomDigestTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'room' => 'abcd-efgh-ijkl' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['participants']['members']);
+        $this->assertSame(1, $result['data']['participants']['co_hosts']);
+        $this->assertSame(0, $result['data']['participants']['waiting_room']);
+        $this->assertSame(1, $result['data']['participants']['banned_users']);
+        $this->assertSame(2, $result['data']['recordings']['total']);
+        $this->assertSame(1, $result['data']['transcriptions']['total']);
+        $this->assertSame('Ready', $result['data']['recordings']['items'][0]['status']);
+        $this->assertTrue($result['data']['room']['allow_guest']);
+        $this->assertSame('Meet Recording', $client->calls[1]['doctype']);
+        $this->assertSame('Meet Transcription Job', $client->calls[3]['doctype']);
+    }
+
+    public function test_suite_meet_room_digest_reports_a_missing_room(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteMeetRoomDigestTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'room' => 'nope-nope-nope' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('frappe_not_found', $result['error']['code']);
+        $this->assertSame(1, count($client->calls));
+    }
+
+    public function test_suite_meet_room_digest_truncates_items(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'         => 'abcd-efgh-ijkl',
+                'title'        => 'Standup',
+                'members'      => array(),
+                'co_hosts'     => array(),
+                'waiting_room' => array(),
+                'banned_users' => array(),
+            ),
+        );
+        $client->listQueue = array(
+            array(
+                array( 'name' => 'rec1' ),
+                array( 'name' => 'rec2' ),
+            ),
+            array(),
+        );
+        $client->countQueue = array( 2, 0 );
+
+        $result = ( new FrappeSuiteMeetRoomDigestTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'room'       => 'abcd-efgh-ijkl',
+                'item_limit' => 1,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['recordings']['total']);
+        $this->assertCount(1, $result['data']['recordings']['items']);
+        $this->assertTrue($result['data']['recordings']['truncated']);
+    }
+
+    public function test_suite_meet_room_digest_lists_without_arguments(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteMeetRoomDigestTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, count($client->calls));
+    }
+
     public function test_builder_page_audit_flags_metadata_gaps(): void
     {
         $client            = new FakeFrappeClient();
@@ -2422,6 +2590,7 @@ final class FrappeToolsTest extends TestCase
             new FrappeSuiteReadSheetTool($errors, $client),
             new FrappeSuiteReadWriterDocTool($errors, $client),
             new FrappeSuiteReadPresentationTool($errors, $client),
+            new FrappeSuiteMeetRoomDigestTool($errors, $client),
             new FrappeBuilderPageAuditTool($errors, $client),
             new FrappeEducationAdmissionsSummaryTool($errors, $client),
         );

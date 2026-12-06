@@ -35,6 +35,7 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_suite_read_sheet` | Read a Suite spreadsheet's cells and tab names, bounded (§19). |
 | `frappe_suite_read_writer_doc` | Read a Suite Writer document's rendered HTML, never its Yjs state (§19). |
 | `frappe_suite_read_presentation` | Read a Suite Slides deck's header and ordered slide metadata (§19). |
+| `frappe_suite_meet_room_digest` | Summarise Meet rooms or one room's participants, recordings and transcriptions (§19). |
 | `frappe_builder_page_audit` | Audit Builder pages for missing meta, staging and indexing flags (§20). |
 | `frappe_education_admissions_summary` | Education applicant counts by status, plus the newest applications (§21). |
 
@@ -237,6 +238,7 @@ when the rows match the classes.
 | `frappe_suite_read_sheet` | `get_document`, `list_documents`, `count_documents` | `GET /api/resource/Sheet`, `GET /api/resource/Sheet Cell`, `frappe.client.get_count` |
 | `frappe_suite_read_writer_doc` | `list_documents` ×2 | `GET /api/resource/Writer Document` with a `name` filter, then a `node` filter |
 | `frappe_suite_read_presentation` | `get_document`, `list_documents` ×2 | `GET /api/resource/Presentation`, `GET /api/resource/Presentation/{name}`, `GET /api/resource/Drive Node` |
+| `frappe_suite_meet_room_digest` | `get_document`, `list_documents` ×2, `count_documents` ×2 | `GET /api/resource/Meet Room/{name}`, `GET /api/resource/Meet Recording`, `GET /api/resource/Meet Transcription Job`, `frappe.client.get_count` |
 | `frappe_builder_page_audit` | `list_documents` | `GET /api/resource/Builder Page` |
 | `frappe_education_admissions_summary` | `count_documents` ×5 + `list_documents` | `frappe.client.get_count`, `GET /api/resource/Student Applicant` |
 
@@ -638,9 +640,9 @@ UI owns.
 
 ## 19. Suite reads (P3–P4)
 
-Four read tools cover the Suite knowledge apps, pinned to `frappe/suite`
-**v0.1.0**: Drive search, spreadsheet reads, Writer document reads and
-presentation reads.
+Five read tools cover the Suite knowledge apps, pinned to `frappe/suite`
+**v0.1.0**: Drive search, spreadsheet reads, Writer document reads,
+presentation reads and Meet room digests.
 
 | Tool | Source | What it returns |
 |---|---|---|
@@ -648,6 +650,7 @@ presentation reads.
 | `frappe_suite_read_sheet` | `Sheet` + `Sheet Cell` | Header, cells, tab names and the exact cell count |
 | `frappe_suite_read_writer_doc` | `Writer Document` | The rendered HTML body, or a not-ready status, plus document metadata |
 | `frappe_suite_read_presentation` | `Presentation` + `Slide` | Deck header, ordered slide metadata and the exact slide total |
+| `frappe_suite_meet_room_digest` | `Meet Room`, `Meet Recording`, `Meet Transcription Job` | Room header, participant counts, recordings and transcription jobs |
 
 **A Drive node is a file, a folder or a document link.** `kind` is one of
 `root`, `folder`, `file`, `link` or `document`. Writer, Sheets and Slides files
@@ -683,13 +686,21 @@ image. The header's title and lifecycle come from the linked `Drive Node`. A
 converted deck hides its rows in `apply_fieldlevel_read_permissions`, so an
 empty list is reported as `slides_available: false`, not an error.
 
+**Meet keeps participants in child tables without DocPerms.** The room digest
+reads the room once through `get_document` to count `members`, `co_hosts`,
+`waiting_room` and `banned_users`, and never returns the addresses. Recordings
+and transcription jobs are standalone doctypes with their own read permission,
+so they are projected with explicit field lists: status, timestamps, artifact
+node/size/duration, end reason and failure code. Upload ids, grants, keys,
+transcription manifests and segment blobs are never selected.
+
 **Verification.** Suite v0.1.0 cannot install on a stable Frappe v16 bench: its
 Python imports `frappe.storage.*`, a module that exists only on Frappe
 `develop`. The install fails at import time (`ModuleNotFoundError: No module
-named 'frappe.storage'`), so all four tools remain schema-verified against the
+named 'frappe.storage'`), so all five tools remain schema-verified against the
 released tag. Suite also ships as a pnpm project with no lockfile, which the
-bench's yarn-only installer cannot build. Suite's Mail, Meet and Calendar tools
-are not shipped yet.
+bench's yarn-only installer cannot build. Suite's Mail and Calendar tools are
+not shipped yet.
 
 ## 20. Builder reads (P4)
 
