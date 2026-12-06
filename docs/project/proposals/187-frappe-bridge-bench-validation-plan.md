@@ -466,6 +466,10 @@ unreliable. Assert on row ids and `assistant_id`, not on a time window.
   npm packages named in `docs/erpnext-mcp.md`'s candidate list do not exist on
   the registry (`erpnext-mcp-server` 404, `erpnext-mcp` unpublished
   2026-02-04); this fork does.
+- **Pinned and mirrored:** version `3.10.0`, `gitHead d02abaa…`, sha512
+  `hFbKJq8…`, SLSA v1 attestation; an unmodified mirror lives at
+  `github.com/nvdigitalsolutions/hvgerp-mcp` and the facade defaults to the
+  pinned version, never `latest`.
 - **Read-only facade:** `examples/erpnext-mcp-readonly/server.py` — Streamable
   HTTP with bearer auth, a 13-tool allowlist, and `-32602` for anything else.
 - **ERPNext side:** local site seeded with 2 customers + 2 items; API user

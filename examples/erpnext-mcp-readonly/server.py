@@ -20,7 +20,7 @@ upstream code is copied into this file.
 
 Environment:
   MCP_AUTH_TOKEN        required bearer token NV oOS must present.
-  ERP_MCP_UPSTREAM      upstream command (default `npx -y @hvgllc/hvgerp-mcp`).
+  ERP_MCP_UPSTREAM      upstream command (default `npx -y @hvgllc/hvgerp-mcp@3.10.0`).
   ERPNEXT_URL           ERPNext base URL (forwarded to the upstream).
   ERPNEXT_API_KEY       read-only API key (forwarded).
   ERPNEXT_API_SECRET    read-only API secret (forwarded).
@@ -63,7 +63,9 @@ ALLOWED_TOOLS = frozenset(
     }
 )
 
-UPSTREAM = shlex.split(os.environ.get("ERP_MCP_UPSTREAM", "npx -y @hvgllc/hvgerp-mcp"))
+UPSTREAM = shlex.split(
+    os.environ.get("ERP_MCP_UPSTREAM", "npx -y @hvgllc/hvgerp-mcp@3.10.0")
+)
 AUTH_TOKEN = os.environ.get("MCP_AUTH_TOKEN", "")
 HOST = os.environ.get("MCP_READONLY_HOST", "0.0.0.0")
 PORT = int(os.environ.get("MCP_READONLY_PORT", "8790"))
