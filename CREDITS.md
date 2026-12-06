@@ -162,7 +162,7 @@ Bundled into the base plugin via esbuild (`esbuild.config.js`) or copied into
 | `@mlc-ai/web-llm` | ^0.2.80 | Apache-2.0 | <https://github.com/mlc-ai/web-llm> |
 | `@neplex/vectorizer` | ^0.0.5 | MIT | <https://github.com/neplextech/vectorizer> |
 | `chart.js` | ^4.4.7 | MIT | <https://github.com/chartjs/Chart.js> |
-| `dompurify` | ^3.4.17 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
+| `dompurify` | ^3.5.1 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
 | `ky` | ^1.14.0 | MIT | <https://github.com/sindresorhus/ky> |
 | `marked` | ^9.1.6 | MIT | <https://github.com/markedjs/marked> |
 | `react` | ^18.2.0 | MIT | <https://github.com/facebook/react> |
@@ -382,7 +382,7 @@ at `addons/pro/assets/spa-v2/assets/`.
 | `@xyflow/react` | ^12.12.0 | MIT | <https://github.com/xyflow/xyflow> |
 | `cytoscape` | ^3.33.1 | MIT | <https://github.com/cytoscape/cytoscape.js> |
 | `cytoscape-fcose` | ^2.2.0 | MIT | <https://github.com/iVis-at-Bilkent/cytoscape.js-fcose> |
-| `dompurify` | ^3.4.17 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
+| `dompurify` | ^3.5.1 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
 | `jquery` | ^3.7.1 | MIT | <https://github.com/jquery/jquery> |
 | `marked` | ^9.1.6 | MIT | <https://github.com/markedjs/marked> |
 | `react` | 19.1.0 | MIT | <https://github.com/facebook/react> |
@@ -504,7 +504,7 @@ Build-time-only dev dependencies (not redistributed in `assets/dist/`):
 | Package | Version (declared) | License | Upstream |
 |---------|--------------------|---------|----------|
 | `@ai-sdk/react` | 1.2.12 | Apache-2.0 | <https://github.com/vercel/ai> |
-| `dompurify` | ^3.4.17 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
+| `dompurify` | ^3.5.1 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
 | `marked` | ^9.1.6 | MIT | <https://github.com/markedjs/marked> |
 | `react` | 19.1.0 | MIT | <https://github.com/facebook/react> |
 | `react-dom` | 19.1.0 | MIT | <https://github.com/facebook/react> |
@@ -1073,7 +1073,7 @@ Bundles the Pro SPA v2 sources (GPLv3) and their runtime dependencies:
 | `@xyflow/react` | ^12.12.0 | MIT | <https://github.com/xyflow/xyflow> |
 | `cytoscape` | ^3.33.1 | MIT | <https://github.com/cytoscape/cytoscape.js> |
 | `cytoscape-fcose` | ^2.2.0 | MIT | <https://github.com/iVis-at-Bilkent/cytoscape.js-fcose> |
-| `dompurify` | ^3.4.17 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
+| `dompurify` | ^3.5.1 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
 | `jquery` | ^3.7.1 | MIT | <https://github.com/jquery/jquery> |
 | `marked` | ^9.1.6 | MIT | <https://github.com/markedjs/marked> |
 | `react` | 19.1.0 | MIT | <https://github.com/facebook/react> |
@@ -1120,7 +1120,7 @@ through a separate MCP server. See
 | `@xyflow/react` | ^12.12.0 | MIT | <https://github.com/xyflow/xyflow> |
 | `cytoscape` | ^3.33.1 | MIT | <https://github.com/cytoscape/cytoscape.js> |
 | `cytoscape-fcose` | ^2.2.0 | MIT | <https://github.com/iVis-at-Bilkent/cytoscape.js-fcose> |
-| `dompurify` | ^3.4.17 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
+| `dompurify` | ^3.5.1 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
 | `jquery` | ^3.7.1 | MIT | <https://github.com/jquery/jquery> |
 | `marked` | ^9.1.6 | MIT | <https://github.com/markedjs/marked> |
 | `react` | 19.1.0 | MIT | <https://github.com/facebook/react> |
@@ -1141,7 +1141,7 @@ through a separate MCP server. See
 | Package | Version (declared) | License | Upstream |
 |---------|--------------------|---------|----------|
 | `@microsoft/fetch-event-source` | ^2.0.1 | MIT | <https://github.com/Azure/fetch-event-source> |
-| `dompurify` | ^3.4.17 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
+| `dompurify` | ^3.5.1 | MPL-2.0 OR Apache-2.0 | <https://github.com/cure53/DOMPurify> |
 | `marked` | ^9.1.6 | MIT | <https://github.com/markedjs/marked> |
 
 ### `examples/qb-online-mcp/` — QuickBooks Online MCP (MIT)
