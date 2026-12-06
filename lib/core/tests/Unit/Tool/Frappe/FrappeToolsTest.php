@@ -46,7 +46,6 @@ use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteFindFileTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteReadSheetTool;
-use Nvoos\Core\Tool\Frappe\FrappeWikiProposeEditTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiReadPageTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiSearchTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiStalePagesTool;
@@ -86,7 +85,6 @@ final class FrappeToolsTest extends TestCase
             'frappe_raven_send_message',
             'frappe_suite_find_file',
             'frappe_suite_read_sheet',
-            'frappe_wiki_propose_edit',
         );
 
         $slugs = array();
@@ -1345,11 +1343,11 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame('p1', $result['data']['items'][0]['name']);
         $this->assertSame('p2', $result['data']['items'][1]['name']);
         $this->assertSame(
-            array( 'published' => 1, 'title' => array( 'like', '%start%' ) ),
+            array( 'is_group' => 0, 'is_published' => 1, 'title' => array( 'like', '%start%' ) ),
             $client->calls[0]['filters']
         );
         $this->assertSame(
-            array( 'published' => 1, 'route' => array( 'like', '%start%' ) ),
+            array( 'is_group' => 0, 'is_published' => 1, 'route' => array( 'like', '%start%' ) ),
             $client->calls[1]['filters']
         );
     }
@@ -1372,7 +1370,7 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(1, $result['data']['count']);
         $this->assertSame('erp/stock/warehouse', $result['data']['items'][0]['route']);
         $this->assertSame(
-            array( 'published' => 1, 'route' => array( 'like', 'erp/%' ) ),
+            array( 'is_group' => 0, 'is_published' => 1, 'route' => array( 'like', 'erp/%' ) ),
             $client->calls[0]['filters']
         );
         $this->assertCount(1, $client->calls);
@@ -1486,8 +1484,9 @@ final class FrappeToolsTest extends TestCase
         $this->assertTrue($result['success']);
         $this->assertSame(
             array(
-                'modified'  => array( '<', $cutoff ),
-                'published' => 1,
+                'modified'     => array( '<', $cutoff ),
+                'is_group'     => 0,
+                'is_published' => 1,
             ),
             $client->calls[0]['filters']
         );
@@ -1544,7 +1543,7 @@ final class FrappeToolsTest extends TestCase
                 ),
             ),
         );
-        $client->countQueue = array( 9, 1, 4 );
+        $client->countQueue = array( 9, 2, 1, 4 );
 
         $result = ( new FrappeGameplanProjectDigestTool(new ArrayErrorFactory(), $client) )->execute(
             array( 'project' => '7' ),
@@ -1571,6 +1570,13 @@ final class FrappeToolsTest extends TestCase
                 'is_completed' => 0,
             ),
             $client->calls[3]['count'][1]
+        );
+        $this->assertSame(
+            array(
+                'project'  => '7',
+                'due_date' => array( 'is', 'not set' ),
+            ),
+            $client->calls[4]['count'][1]
         );
     }
 
@@ -1907,89 +1913,6 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
-    public function test_wiki_propose_edit_creates_a_patch(): void
-    {
-        $client            = new FakeFrappeClient();
-        $client->documents = array(
-            array( 'name' => 'abc', 'title' => 'Warehouse', 'content' => '# Warehouse
-
-Old body.' ),
-        );
-        $client->created   = array( 'name' => 'patch-1', 'status' => 'Under Review', 'raised_by' => 'dev@example.com' );
-
-        $result = ( new FrappeWikiProposeEditTool(new ArrayErrorFactory(), $client) )->execute(
-            array(
-                'page'    => 'abc',
-                'content' => '# Warehouse
-
-New body.',
-                'message' => 'Clarify the intake step.',
-                'title'   => 'Warehouse and intake',
-            ),
-            self::CONTEXT
-        );
-
-        $this->assertTrue($result['success']);
-        $this->assertSame('patch-1', $result['data']['patch']['name']);
-        $this->assertSame('Under Review', $result['data']['patch']['status']);
-        $this->assertSame('Wiki Page Patch', $client->calls[1]['create'][0]);
-        $this->assertSame(
-            array(
-                'wiki_page'    => 'abc',
-                'new_code'     => "# Warehouse\n\nNew body.",
-                'orignal_code' => "# Warehouse\n\nOld body.",
-                'message'      => 'Clarify the intake step.',
-                'status'       => 'Under Review',
-                'new'          => 0,
-                'new_title'    => 'Warehouse and intake',
-            ),
-            $client->calls[1]['create'][1]
-        );
-    }
-
-    public function test_wiki_propose_edit_refuses_an_identical_body(): void
-    {
-        $client            = new FakeFrappeClient();
-        $client->documents = array(
-            array( 'name' => 'abc', 'title' => 'Warehouse', 'content' => '# Same' ),
-        );
-
-        $result = ( new FrappeWikiProposeEditTool(new ArrayErrorFactory(), $client) )->execute(
-            array(
-                'page'    => 'abc',
-                'content' => '# Same',
-                'message' => 'No change.',
-            ),
-            self::CONTEXT
-        );
-
-        $this->assertSame('validation_failed', $result['error']['code']);
-        $this->assertCount(1, $client->calls);
-    }
-
-    public function test_wiki_propose_edit_previews(): void
-    {
-        $client            = new FakeFrappeClient();
-        $client->documents = array(
-            array( 'name' => 'abc', 'title' => 'Warehouse', 'content' => '# Old' ),
-        );
-
-        $result = ( new FrappeWikiProposeEditTool(new ArrayErrorFactory(), $client) )->execute(
-            array(
-                'page'    => 'abc',
-                'content' => '# New',
-                'message' => 'Update.',
-                'dry_run' => true,
-            ),
-            self::CONTEXT
-        );
-
-        $this->assertTrue($result['success']);
-        $this->assertTrue($result['data']['dry_run']);
-        $this->assertSame(5, $result['data']['original_chars']);
-        $this->assertCount(1, $client->calls);
-    }
-
     /**
      * Bucket rows as bucket => [count, outstanding].
      *
@@ -2043,7 +1966,6 @@ New body.',
             new FrappeRavenSendMessageTool($errors, $client),
             new FrappeSuiteFindFileTool($errors, $client),
             new FrappeSuiteReadSheetTool($errors, $client),
-            new FrappeWikiProposeEditTool($errors, $client),
         );
     }
 }

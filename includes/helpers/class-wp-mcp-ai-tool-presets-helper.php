@@ -226,7 +226,6 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'frappe_wiki_search',
 					'frappe_wiki_read_page',
 					'frappe_wiki_stale_pages',
-					'frappe_wiki_propose_edit',
 					'frappe_gameplan_project_digest',
 					'frappe_gameplan_create_task',
 					'frappe_gameplan_post_update',

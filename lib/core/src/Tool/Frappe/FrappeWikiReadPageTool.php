@@ -3,9 +3,12 @@
 /**
  * Read one Frappe Wiki page as Markdown.
  *
- * A page can be addressed by its DocType name (a random hash) or by its unique
+ * A page can be addressed by its document name (a hash) or by its unique
  * `route`. The route lookup uses one list call, then the document read returns
  * the Markdown `content`, so a caller never has to know the hash.
+ *
+ * The document is `Wiki Document`, the current v3.6 model. The older
+ * `Wiki Page` doctype is deprecated and refuses inserts, so it is not a target.
  *
  * Content is truncated at `max_chars` and the payload says so; the default
  * (20,000 characters) is comfortably inside the response cap while still
@@ -31,7 +34,7 @@ final class FrappeWikiReadPageTool extends FrappeTool
     private const MAX_ROUTE = 200;
 
     /**
-     * The Wiki Page projection.
+     * The Wiki Document projection.
      *
      * @var list<string>
      */
@@ -39,11 +42,12 @@ final class FrappeWikiReadPageTool extends FrappeTool
         'name',
         'title',
         'route',
-        'published',
-        'allow_guest',
+        'slug',
+        'is_published',
+        'is_group',
+        'wiki_space',
+        'parent_wiki_document',
         'content',
-        'meta_description',
-        'meta_keywords',
         'modified',
     );
 
@@ -61,9 +65,9 @@ final class FrappeWikiReadPageTool extends FrappeTool
     {
         return 'Read one Frappe Wiki page as Markdown. Address it by `page` (the document name) or '
             . 'by `route` (the unique public path); provide exactly one. Returns the title, route, '
-            . 'published flag, guest access, meta description and the Markdown content, truncated '
-            . 'at `max_chars` (default 20,000) with `truncated_content` set when it is cut. '
-            . 'Read-only; runs as the configured Frappe user, so DocPerms stay the ceiling.';
+            . 'slug, published flag, space, parent document and the Markdown content, truncated at '
+            . '`max_chars` (default 20,000) with `truncated_content` set when it is cut. Read-only; '
+            . 'runs as the configured Frappe user, so DocPerms stay the ceiling.';
     }
 
     public function getParametersSchema(): array
@@ -131,7 +135,7 @@ final class FrappeWikiReadPageTool extends FrappeTool
         try {
             if ('' !== $route) {
                 $lookup = $this->client->listDocuments(
-                    'Wiki Page',
+                    'Wiki Document',
                     array( 'name' ),
                     array( 'route' => $route ),
                     '',
@@ -149,7 +153,7 @@ final class FrappeWikiReadPageTool extends FrappeTool
                 }
             }
 
-            $document = $this->client->getDocument('Wiki Page', $page, self::FIELDS);
+            $document = $this->client->getDocument('Wiki Document', $page, self::FIELDS);
         } catch (FrappeApiException $error) {
             return $this->failure($error);
         }
@@ -175,7 +179,7 @@ final class FrappeWikiReadPageTool extends FrappeTool
         $safe['content'] = $content;
 
         $payload = array(
-            'doctype'          => 'Wiki Page',
+            'doctype'          => 'Wiki Document',
             'site'             => $this->site(),
             'page'             => $safe,
             'content_length'   => $length,

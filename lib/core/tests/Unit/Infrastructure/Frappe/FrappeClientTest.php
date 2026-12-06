@@ -99,6 +99,7 @@ final class FrappeClientTest extends TestCase
             array(
                 'item_code' => array( 'like', '%glove%' ),
                 'disabled'  => 0,
+                'due_date'  => array( 'is', 'not set' ),
             ),
             'item_code asc',
             10
@@ -110,6 +111,7 @@ final class FrappeClientTest extends TestCase
             array(
                 array( 'item_code', 'like', '%glove%' ),
                 array( 'disabled', '=', 0 ),
+                array( 'due_date', 'is', 'not set' ),
             ),
             $call['params']['arguments']['filters']
         );

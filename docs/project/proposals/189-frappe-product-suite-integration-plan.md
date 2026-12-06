@@ -69,9 +69,10 @@ the WordPress shells and the Laravel binding. The operator runbook is
 
 **Next:** **P3** (Suite, Wiki, Gameplan, Raven). Wiki reads are shipped:
 `frappe_wiki_search`, `frappe_wiki_read_page` and `frappe_wiki_stale_pages`
-cover discovery, reading and staleness against `frappe/wiki` v3.6.0, and
-`frappe_wiki_propose_edit` creates the same Wiki Page Patch the UI's suggest
-flow uses. Gameplan
+cover discovery, reading and staleness against `frappe/wiki` v3.6.0 on the live
+bench (see below). The Wiki edit proposal was withdrawn: v3.6 replaced page
+patches with `Wiki Change Request` documents backed by revisions, and creating
+one safely needs the app's revision service. Gameplan
 is shipped as a project digest plus a task write and a discussion write
 (`frappe_gameplan_project_digest`, `frappe_gameplan_create_task`,
 `frappe_gameplan_post_update`) against `frappe/gameplan` v0.1.52. Raven is
@@ -401,11 +402,15 @@ Gameplan tools (`frappe_gameplan_project_digest`,
 against `frappe/gameplan` v0.1.52, and the Raven tools
 (`frappe_raven_channel_digest`, `frappe_raven_send_message`) are shipped against
 `frappe/raven` v3.2.0, and the Suite reads (`frappe_suite_find_file`,
-`frappe/suite_read_sheet`) are shipped against `frappe/suite` v0.1.0, and the
-Wiki surface is complete with `frappe_wiki_propose_edit`. None of
-the apps is installed on the validation benches, so those tools are
-schema-verified rather than bench-exercised. The remaining Suite tools and P4
-remain.
+`frappe/suite_read_sheet`) are shipped against `frappe/suite` v0.1.0. **Bench
+verification:** a local Frappe 16.62.2 site (`apps.localhost`, Python 3.14) now
+carries wiki v3.6.0, gameplan v0.1.52 and raven v3.2.0, and every tool in those
+three apps was exercised over REST against real seeded records. That run found
+and fixed two defects: the Wiki reads targeted the deprecated `Wiki Page` model
+(v3.6 uses `Wiki Document`), and the Gameplan overdue count included tasks with
+no due date. Suite could not be installed: v0.1.0 imports `frappe.storage`,
+which exists only on Frappe `develop`. Suite therefore stays schema-verified.
+The remaining Suite tools and P4 remain.
 
 ---
 
