@@ -134,7 +134,10 @@ wp-mcp-ai-tool-frappe-raven-send-message
 wp-mcp-ai-tool-frappe-run-report
 wp-mcp-ai-tool-frappe-search-doctypes
 wp-mcp-ai-tool-frappe-suite-find-file
+wp-mcp-ai-tool-frappe-suite-meet-room-digest
+wp-mcp-ai-tool-frappe-suite-read-presentation
 wp-mcp-ai-tool-frappe-suite-read-sheet
+wp-mcp-ai-tool-frappe-suite-read-writer-doc
 wp-mcp-ai-tool-frappe-wiki-read-page
 wp-mcp-ai-tool-frappe-wiki-search
 wp-mcp-ai-tool-frappe-wiki-stale-pages
