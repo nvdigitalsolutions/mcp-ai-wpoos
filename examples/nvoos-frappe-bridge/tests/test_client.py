@@ -158,6 +158,71 @@ class ClientTest(unittest.TestCase):
 		result = client.chat("hi")
 		self.assertEqual(result["reply"], "Fixture reply")
 
+	def test_wordpress_live_v4_envelope(self):
+		# Recorded from console.nvoos.cloud (1.2.29) during V4: the reply is
+		# `data.content` and tool names are `tool_results[].name`. The fixture
+		# this client was built against used a top-level `reply`.
+		client, _ = client_with(
+			"wordpress",
+			[
+				FakeResponse(
+					payload={
+						"assistant_id": 12534,
+						"data": {
+							"content": "The latest post is Hello.",
+							"choices": [
+								{
+									"finish_reason": "stop",
+									"message": {"role": "assistant", "content": "The latest post is Hello."},
+								}
+							],
+							"agentic_tool_messages": [
+								{
+									"role": "assistant",
+									"tool_calls": [{"function": {"name": "semantic_content_search"}}],
+								}
+							],
+							"finish_reason": "stop",
+							"model": "deepseek-flash",
+							"provider": "deepseek",
+							"usage": {},
+						},
+						"tool_results": [
+							{
+								"name": "semantic_content_search",
+								"role": "tool",
+								"tool_call_id": "call_1",
+								"content": "[]",
+							}
+						],
+						"cost": {"total": 0.002},
+						"sessionKey": "abc",
+					}
+				)
+			],
+		)
+		result = client.chat("hi")
+		self.assertEqual(result["reply"], "The latest post is Hello.")
+		self.assertEqual(result["tool_calls"], ["semantic_content_search"])
+		self.assertEqual(result["cost"], {"total": 0.002})
+
+	def test_wordpress_envelope_falls_back_to_choices(self):
+		client, _ = client_with(
+			"wordpress",
+			[
+				FakeResponse(
+					payload={
+						"data": {
+							"choices": [
+								{"message": {"role": "assistant", "content": "From choices."}}
+							]
+						}
+					}
+				)
+			],
+		)
+		self.assertEqual(client.chat("hi")["reply"], "From choices.")
+
 	def test_401_never_contains_the_token(self):
 		client, _ = client_with("laravel", [FakeResponse(status=401, payload={})])
 		with self.assertRaises(BridgeError) as raised:
@@ -215,6 +280,56 @@ class ClientTest(unittest.TestCase):
 			client.chat("x" * 101)
 		self.assertEqual(raised.exception.code, "message_too_long")
 		self.assertEqual(session.calls, [])
+
+	def test_features_falls_back_when_manifest_is_auth_gated(self):
+		# A pre-1.2.30 WordPress release: /features 401s on a credential while
+		# /assistants accepts the same token. V4 found this on console.nvoos.cloud.
+		client, session = client_with(
+			"wordpress",
+			[
+				FakeResponse(status=401, payload={}),
+				FakeResponse(payload={"assistants": [{"id": 12534, "name": "Kate"}]}),
+			],
+		)
+		health = client.health()
+		manifest = health["manifest"]
+
+		self.assertEqual(manifest["manifest_source"], "fallback")
+		self.assertTrue(manifest["endpoints"]["assistants"])
+		self.assertEqual(manifest["manifest_error"]["code"], "credential_invalid")
+		self.assertEqual(len(health["assistants"]), 1)
+		self.assertTrue(session.calls[1]["url"].endswith("/wp-json/mcp-ai/v1/assistants"))
+
+	def test_fallback_manifest_does_not_claim_unverified_capabilities(self):
+		client, _ = client_with("wordpress", [FakeResponse(status=404, payload={})])
+		manifest = client.features()
+
+		self.assertEqual(manifest["manifest_source"], "fallback")
+		self.assertEqual(sorted(manifest["endpoints"]), ["assistants", "chat"])
+		self.assertEqual(manifest["endpoint_gaps"], [])
+
+	def test_health_goes_down_when_fallback_probe_also_fails(self):
+		# A bad credential must still read `down`, not `degraded`.
+		client, _ = client_with(
+			"wordpress",
+			[FakeResponse(status=401, payload={}), FakeResponse(status=401, payload={})],
+		)
+		with self.assertRaises(BridgeError) as raised:
+			client.health()
+		self.assertEqual(raised.exception.code, "credential_invalid")
+
+	def test_features_does_not_swallow_a_server_error(self):
+		client, _ = client_with("wordpress", [FakeResponse(status=502, payload={})])
+		with self.assertRaises(BridgeError) as raised:
+			client.features()
+		self.assertEqual(raised.exception.code, "upstream_error")
+
+	def test_features_marks_a_served_manifest(self):
+		client, _ = client_with(
+			"wordpress",
+			[FakeResponse(payload={"endpoints": {"chat": True}})],
+		)
+		self.assertEqual(client.features()["manifest_source"], "manifest")
 
 
 if __name__ == "__main__":

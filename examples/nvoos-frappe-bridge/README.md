@@ -4,9 +4,11 @@
 harness (V0) runs on Docker: `bench-reset.sh` brings up a seeded bench and
 `bench-acceptance.sh` runs a 13-check L2 suite (CSRF, method gating, roles,
 rate limit, error envelope, audit, secret-at-rest, log scan) — all green on
-2026-12-04. Live WordPress/Laravel targets (V4) and release hardening (V5–V6)
-are still pending; see the
-[bench validation plan](../../docs/project/proposals/187-frappe-bridge-bench-validation-plan.md).
+2026-12-04. **Live targets (V4) ran on 2026-12-06** against
+`console.nvoos.cloud` (WordPress) and `estate.nvoos.cloud` (Laravel): chat,
+tool calls, audit, Health transitions and the bad-credential path are recorded
+in the [bench validation plan](../../docs/project/proposals/187-frappe-bridge-bench-validation-plan.md).
+Release hardening (V5–V6) is still open.
 
 A proprietary Frappe app that gives NV oOS a Frappe-native chat and admin
 surface without mirroring NV oOS data. The browser talks to same-origin Frappe

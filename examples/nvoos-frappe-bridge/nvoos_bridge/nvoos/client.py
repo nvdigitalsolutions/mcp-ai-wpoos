@@ -30,6 +30,18 @@ PREFIXES = {
 	"laravel": "/api/v1",
 }
 
+#: HTTP statuses that mean "this target cannot serve the capability manifest"
+#: rather than "the target is down". A WordPress release older than 1.2.30
+#: gates `/features` behind a cookie session, so a credential-authenticated
+#: bridge sees 401 there while `/assistants` and `/chat` succeed on the same
+#: token; a 404 means the route predates the manifest entirely.
+MANIFEST_UNAVAILABLE_STATUSES = frozenset({401, 403, 404})
+
+#: The endpoints a fallback manifest may claim. Only the two every NV oOS
+#: release has served: anything else would be a capability the bridge has not
+#: verified.
+FALLBACK_ENDPOINTS = ("assistants", "chat")
+
 
 def _int_header(value: str | None) -> int | None:
 	if not value:
@@ -52,6 +64,17 @@ def _text_from_content(content: Any) -> str:
 				parts.append(part["text"])
 		return "\n".join(parts)
 	return ""
+
+
+def _reply_from_choices(choices: Any) -> Any:
+	"""Extract the assistant text from an OpenAI-shaped `choices` list."""
+
+	if not isinstance(choices, list) or not choices:
+		return None
+	first = choices[0] if isinstance(choices[0], dict) else {}
+	message = first.get("message") if isinstance(first.get("message"), dict) else {}
+	delta = first.get("delta") if isinstance(first.get("delta"), dict) else {}
+	return message.get("content") or delta.get("content")
 
 
 def _tool_name(entry: Any) -> str | None:
@@ -116,7 +139,18 @@ class NvoosClient:
 			if isinstance(cached, dict):
 				return cached
 
-		payload = self._request("GET", "/features")
+		try:
+			payload = self._request("GET", "/features")
+		except BridgeError as error:
+			# Capability discovery is not the liveness probe: an older release
+			# that gates the route must not turn a working target into "down".
+			# 5xx/timeout/unreachable still propagate — those *are* health.
+			if error.status not in MANIFEST_UNAVAILABLE_STATUSES:
+				raise
+			manifest = self._fallback_manifest(error)
+			cache.set(cache.FEATURES_KEY, manifest, self.features_ttl)
+			return manifest
+
 		manifest = self._normalise_manifest(payload)
 		cache.set(cache.FEATURES_KEY, manifest, self.features_ttl)
 		return manifest
@@ -157,6 +191,13 @@ class NvoosClient:
 			try:
 				assistants = self.assistants(use_cache=False)
 			except BridgeError:
+				# With a served manifest the endpoint is known to exist, so a
+				# discovery failure degrades the assistant list only. In fallback
+				# the manifest proved nothing — `/assistants` *is* the liveness
+				# probe, so a failure there (e.g. a bad credential) must surface
+				# and drive Health to `down` instead of a false `degraded`.
+				if manifest.get("manifest_source") == "fallback":
+					raise
 				assistants = []
 
 		return {
@@ -250,26 +291,76 @@ class NvoosClient:
 				status=502,
 			)
 
-		if isinstance(payload.get("data"), dict) and (
-			"reply" in payload["data"] or "response" in payload["data"]
-		):
-			payload = payload["data"]
+		# Live WordPress shape (1.2.x, recorded in V4):
+		#   {assistant_id, data: {content, choices, agentic_tool_messages}, …
+		#    tool_results: [{name, content, role, tool_call_id}], cost, usage}
+		# Older fixtures used a top-level `reply`. Accept both.
+		data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
 
-		reply = payload.get("reply") or payload.get("response") or payload.get("message")
-		if not isinstance(reply, str) and isinstance(payload.get("choices"), list):
-			choices = payload["choices"]
-			choice = choices[0] if choices and isinstance(choices[0], dict) else {}
-			message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
-			reply = message.get("content")
+		reply = (
+			data.get("content")
+			or data.get("reply")
+			or data.get("response")
+			or payload.get("reply")
+			or payload.get("response")
+			or payload.get("message")
+		)
+		if not reply:
+			reply = _reply_from_choices(data.get("choices") or payload.get("choices"))
 
-		return self._result(payload, _text_from_content(reply))
+		normalised = dict(data)
+		normalised.update(
+			{
+				"reply": reply,
+				"tool_calls": self._wp_tool_calls(payload, data),
+				"iterations": data.get("iterations")
+				or payload.get("iterations")
+				or len(data.get("agentic_tool_messages") or []),
+				"latency_ms": data.get("latency_ms") or payload.get("latency_ms") or 0,
+				"cost": payload.get("cost") or data.get("cost"),
+			}
+		)
+		return self._result(normalised, _text_from_content(reply))
+
+	def _wp_tool_calls(self, payload: dict, data: dict) -> list:
+		"""Every tool name the target reports, from either envelope layer."""
+
+		names = []
+		for entry in payload.get("tool_results") or []:
+			name = _tool_name(entry)
+			if name:
+				names.append(name)
+
+		for entry in data.get("agentic_tool_messages") or []:
+			if not isinstance(entry, dict):
+				continue
+			for call in entry.get("tool_calls") or []:
+				name = _tool_name(call)
+				if not name and isinstance(call, dict):
+					name = _tool_name(call.get("function"))
+				if name:
+					names.append(name)
+
+		if not names:
+			names = data.get("tool_calls") or payload.get("tool_calls") or []
+
+		# Preserve first-seen order, drop repeats.
+		seen = set()
+		unique = []
+		for name in names:
+			if name in seen:
+				continue
+			seen.add(name)
+			unique.append(name)
+		return unique
 
 	def _result(self, data: dict, reply: str) -> dict:
 		text = (reply or "").strip()
 		if not text:
 			raise BridgeError(
 				"bad_upstream_response",
-				"The NV oOS target returned no reply text.",
+				"The NV oOS target completed the turn without reply text. Check the "
+				"assistant's provider credentials and model on the target.",
 				status=502,
 			)
 
@@ -389,6 +480,16 @@ class NvoosClient:
 					parts.append(reply)
 					consumed += len(reply)
 
+				# Live WordPress frames carry the assembled text at `content`
+				# (inside the envelope) rather than in a choices delta.
+				content = frame.get("content")
+				if not isinstance(content, str) or not content:
+					frame_data = frame.get("data") if isinstance(frame.get("data"), dict) else {}
+					content = frame_data.get("content")
+				if isinstance(content, str) and content:
+					parts.append(content)
+					consumed += len(content)
+
 				if consumed > MAX_SSE_CHARS:
 					raise BridgeError(
 						"response_too_large",
@@ -402,7 +503,7 @@ class NvoosClient:
 		if not text:
 			raise BridgeError(
 				"bad_upstream_response",
-				"The NV oOS stream returned no reply text.",
+				"The NV oOS stream completed without reply text.",
 				status=502,
 			)
 		return text
@@ -443,6 +544,30 @@ class NvoosClient:
 			"endpoint_reasons": payload.get("endpoint_reasons") or {},
 			"endpoint_gaps": payload.get("endpoint_gaps") or [],
 			"features": payload.get("features") or {},
+			"manifest_source": "manifest",
+		}
+
+	def _fallback_manifest(self, error: BridgeError) -> dict:
+		"""A conservative manifest for a target that cannot serve `/features`.
+
+		`manifest_source` is what the Health writer keys on to report
+		`degraded` rather than `ok`: the bridge must not claim a capability map
+		it never received.
+		"""
+
+		return {
+			"backend": self.backend,
+			"contract": "mcp-ai/v1",
+			"endpoint_contract_version": 0,
+			"endpoints": {key: True for key in FALLBACK_ENDPOINTS},
+			"endpoint_reasons": {key: "fallback" for key in FALLBACK_ENDPOINTS},
+			"endpoint_gaps": [],
+			"features": {},
+			"manifest_source": "fallback",
+			"manifest_error": {
+				"code": error.code,
+				"status": int(error.status or 0),
+			},
 		}
 
 	def _extract_list(self, payload: Any) -> list:

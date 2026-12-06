@@ -157,26 +157,26 @@ log; the rail is `hidden` below `md`.
 
 ### C0 — Contracts (0.5 day)
 
-- [ ] `present_assistants` + `tests/test_present.py` (key-set equality, `raw` absent).
-- [ ] `api.assistants()` returns the projection.
-- [ ] Fixture + harness gain `provider`/`model`.
+- [x] `present_assistants` + `tests/test_present.py` (key-set equality, `raw` absent).
+- [x] `api.assistants()` returns the projection.
+- [x] Fixture + harness gain `provider`/`model`.
 
 **Gate C0:** a unit test fails if a field is added to the projection without the
 expectation changing; the response contains no `raw`.
 
 ### C1 — Session store (0.5 day)
 
-- [ ] `sessions.ts` + `sessions.test.ts` (create, append, title, cap, corrupt JSON,
+- [x] `sessions.ts` + `sessions.test.ts` (create, append, title, cap, corrupt JSON,
       blocked storage, migration from v1).
-- [ ] `errors.ts` + `errors.test.ts` (every code mapped, unknown falls back).
+- [x] `errors.ts` + `errors.test.ts` (every code mapped, unknown falls back).
 
 **Gate C1:** 100 % of the store's branches covered by unit tests; no DOM needed.
 
 ### C2 — ChatView rewrite (1 day)
 
-- [ ] Rail + mobile select; New chat; delete; restore on reload.
-- [ ] `role="log"`, `role="status"`, error copy, provider/model readout.
-- [ ] `ChatView.test.tsx`: rail switches sessions, a message lands in the active
+- [x] Rail + mobile select; New chat; delete; restore on reload.
+- [x] `role="log"`, `role="status"`, error copy, provider/model readout.
+- [x] `ChatView.test.tsx`: rail switches sessions, a message lands in the active
       session, pending clears, error shows the sentence and keeps the code.
 
 **Gate C2:** component tests green; axe rules for the new markup satisfied by
@@ -184,18 +184,22 @@ construction (named log, labelled controls, no colour-only state).
 
 ### C3 — Browser verification (0.5 day)
 
-- [ ] Extend `frontend/e2e/smoke.spec.ts`: log role + accessible name, send,
+- [x] Extend `frontend/e2e/smoke.spec.ts`: log role + accessible name, send,
       tool badge, rail, new chat, reload restores, no secret in source.
-- [ ] Run against the harness, then against the bench (rendering only; the bench
+- [x] Run against the harness, then against the bench (rendering only; the bench
       has no NV oOS target).
 
 **Gate C3:** harness suite green; bench `/nvoos` renders the new layout.
 
 ### C4 — Docs (0.25 day)
 
-- [ ] `docs/operations.md` chat section: conversations are browser-local, what
+- [x] `docs/operations.md` chat section: conversations are browser-local, what
       clearing site data does, and that no transcript is stored server-side.
-- [ ] Implementation plan record updated.
+- [x] Implementation plan record updated.
+
+**Verified 2026-12-06:** `npm test` 33/33 (4 files), `npm run test:e2e` 2/2, and
+a live browser turn on the bench (`/nvoos` → "pong", 560 ms) against the
+Laravel profile.
 
 ---
 

@@ -37,6 +37,69 @@ class WP_MCP_AI_REST_Features_Controller_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A headless boot fetch authenticates with an assistant credential, not a
+	 * cookie. The route must resolve it the same way `/chat` and `/assistants`
+	 * do (V4 defect: the boot fetch 401'd while chat succeeded on one token).
+	 */
+	public function test_assistant_credential_bearer_is_accepted() {
+		$admin_id = $this->factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+
+		$assistant_id = $this->factory()->post->create(
+			array(
+				'post_type'   => WP_MCP_AI_Credentials::ASSISTANT_POST_TYPE,
+				'post_status' => 'publish',
+				'post_title'  => 'Features Credential Assistant',
+			)
+		);
+
+		$issued = WP_MCP_AI_Credentials::issue_credential( $assistant_id, $admin_id );
+		$this->assertIsArray( $issued );
+		$this->assertArrayHasKey( 'token', $issued );
+
+		// No cookie session — exactly how the bridge/console boots.
+		wp_set_current_user( 0 );
+
+		$request = new WP_REST_Request( 'GET', '/mcp-ai/v1/features' );
+		$request->set_header( 'Authorization', 'Bearer ' . $issued['token'] );
+
+		$this->assertTrue(
+			( new WP_MCP_AI_REST_Features_Controller() )->permissions_check( $request )
+		);
+		$this->assertSame( $admin_id, get_current_user_id(), 'The credential must establish its issuing user.' );
+	}
+
+	/**
+	 * A malformed or revoked credential must not authenticate the route.
+	 */
+	public function test_invalid_assistant_credential_is_refused() {
+		wp_set_current_user( 0 );
+
+		$request = new WP_REST_Request( 'GET', '/mcp-ai/v1/features' );
+		$request->set_header( 'Authorization', 'Bearer cred_bogus.deadbeefdeadbeef' );
+
+		$result = ( new WP_MCP_AI_REST_Features_Controller() )->permissions_check( $request );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 401, $result->get_error_data()['status'] );
+	}
+
+	/**
+	 * A request with no credentials at all stays forbidden, with the historical
+	 * error code (clients may key on it).
+	 */
+	public function test_request_without_credentials_is_forbidden() {
+		wp_set_current_user( 0 );
+
+		$request = new WP_REST_Request( 'GET', '/mcp-ai/v1/features' );
+		$result  = ( new WP_MCP_AI_REST_Features_Controller() )->permissions_check( $request );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'rest_forbidden', $result->get_error_code() );
+		$this->assertSame( 401, $result->get_error_data()['status'] );
+	}
+
+	/**
 	 * The response carries the canonical envelope with the boolean map.
 	 */
 	public function test_get_features_envelope() {
