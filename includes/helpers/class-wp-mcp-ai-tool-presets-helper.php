@@ -240,6 +240,8 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'frappe_suite_calendar_agenda',
 					'frappe_insights_query_list',
 					'frappe_insights_query_result',
+					'frappe_lms_batch_summary',
+					'frappe_lms_course_progress_summary',
 					'frappe_builder_page_audit',
 					'frappe_education_admissions_summary',
 				),

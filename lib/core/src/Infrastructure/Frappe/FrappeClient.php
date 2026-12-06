@@ -545,6 +545,34 @@ final class FrappeClient implements FrappeClientInterface
             $query['filters'] = json_encode($this->filterList($filters));
         }
 
+        try {
+            $response = $this->restGet($config, '/api/method/frappe.client.get_value', $query);
+            $message  = $response['message'] ?? null;
+
+            if (! is_array($message)) {
+                return null;
+            }
+
+            return $message[ $expression ] ?? null;
+        } catch (FrappeApiException $error) {
+            if ('frappe_validation' !== $error->errorCode) {
+                throw $error;
+            }
+        }
+
+        // Frappe 16 refuses a SQL function written as a string in SELECT and
+        // asks for a function dictionary instead. Frappe 15 does not accept
+        // that dictionary, so the legacy expression is tried first and this
+        // retry only runs when the site rejected it.
+        $dict = array(
+            array(
+                strtoupper($function) => 'count' === $function ? '*' : $field,
+                'as'                  => 'value',
+            ),
+        );
+
+        $query['fieldname'] = json_encode($dict);
+
         $response = $this->restGet($config, '/api/method/frappe.client.get_value', $query);
         $message  = $response['message'] ?? null;
 
@@ -552,7 +580,7 @@ final class FrappeClient implements FrappeClientInterface
             return null;
         }
 
-        return $message[ $expression ] ?? null;
+        return $message['value'] ?? null;
     }
 
     public function sensitiveFields(): array

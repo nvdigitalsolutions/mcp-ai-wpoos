@@ -44,6 +44,8 @@ use Nvoos\Core\Tool\Frappe\FrappeLendingBookSummaryTool;
 use Nvoos\Core\Tool\Frappe\FrappeListCommentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeListDocumentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeListReportsTool;
+use Nvoos\Core\Tool\Frappe\FrappeLmsBatchSummaryTool;
+use Nvoos\Core\Tool\Frappe\FrappeLmsCourseProgressSummaryTool;
 use Nvoos\Core\Tool\Frappe\FrappeRavenChannelDigestTool;
 use Nvoos\Core\Tool\Frappe\FrappeRavenSendMessageTool;
 use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
@@ -101,6 +103,8 @@ final class FrappeToolsTest extends TestCase
             'frappe_suite_calendar_agenda',
             'frappe_insights_query_list',
             'frappe_insights_query_result',
+            'frappe_lms_batch_summary',
+            'frappe_lms_course_progress_summary',
             'frappe_builder_page_audit',
             'frappe_education_admissions_summary',
         );
@@ -3155,6 +3159,234 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_lms_batch_list_projects_batches(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->count     = 2;
+        $client->listQueue = array(
+            array(
+                array(
+                    'name'                  => 'BATCH-0001',
+                    'title'                 => 'Leadership 2026',
+                    'start_date'            => '2026-12-01',
+                    'end_date'              => '2026-12-20',
+                    'seat_count'            => 30,
+                    'published'             => 1,
+                    'paid_batch'            => 1,
+                    'amount'                => 250,
+                    'currency'              => 'USD',
+                    'category'              => 'Leadership',
+                    'allow_self_enrollment' => 1,
+                    'show_live_class'       => 1,
+                ),
+                array(
+                    'name'       => 'BATCH-0002',
+                    'title'      => 'Onboarding',
+                    'seat_count' => 0,
+                    'published'  => 1,
+                ),
+            ),
+        );
+
+        $result = ( new FrappeLmsBatchSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'query' => 'leader' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['total']);
+        $this->assertSame(2, $result['data']['count']);
+
+        $first = $result['data']['batches'][0];
+        $this->assertSame('BATCH-0001', $first['name']);
+        $this->assertSame(30, $first['seats']);
+        $this->assertTrue($first['published']);
+        $this->assertTrue($first['paid_batch']);
+        $this->assertSame(250.0, $first['amount']);
+        $this->assertNull($result['data']['batches'][1]['seats']);
+
+        $this->assertSame(1, $client->calls[0]['filters']['published']);
+        $this->assertSame(
+            array( 'like', '%leader%' ),
+            $client->calls[0]['filters']['title']
+        );
+        $this->assertNotContains('batch_details', $client->calls[0]['fields']);
+        $this->assertSame('start_date desc', $client->calls[0]['order_by']);
+    }
+
+    public function test_lms_batch_detail_adds_enrolment_and_seats(): void
+    {
+        $client              = new FakeFrappeClient();
+        $client->documentMap = array(
+            'LMS Batch' => array(
+                'name'       => 'BATCH-0001',
+                'title'      => 'Leadership 2026',
+                'seat_count' => 10,
+                'published'  => 1,
+            ),
+        );
+        $client->countQueue  = array( 4 );
+        $client->listQueue   = array(
+            array(
+                array(
+                    'name'        => 'ENR-1',
+                    'member_name' => 'Alice',
+                    'source'      => 'Website',
+                    'payment'     => 'PAY-1',
+                    'creation'    => '2026-12-01 09:00:00',
+                ),
+                array(
+                    'name'        => 'ENR-2',
+                    'member_name' => 'Bob',
+                    'source'      => 'Website',
+                    'payment'     => null,
+                    'creation'    => '2026-12-02 09:00:00',
+                ),
+            ),
+        );
+
+        $result = ( new FrappeLmsBatchSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'batch' => 'BATCH-0001', 'limit' => 2 ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(10, $result['data']['seats']);
+        $this->assertSame(4, $result['data']['enrolled']);
+        $this->assertSame(6, $result['data']['seats_remaining']);
+        $this->assertSame(2, $result['data']['count']);
+
+        $first = $result['data']['members'][0];
+        $this->assertSame('Alice', $first['member_name']);
+        $this->assertTrue($first['has_payment']);
+        $this->assertFalse($result['data']['members'][1]['has_payment']);
+        $this->assertArrayNotHasKey('member', $first);
+
+        $this->assertSame('LMS Batch Enrollment', $client->calls[1]['doctype']);
+        $this->assertSame(array( 'batch' => 'BATCH-0001' ), $client->calls[1]['filters']);
+        $this->assertSame('LMS Batch Enrollment', $client->calls[2]['count'][0]);
+    }
+
+    public function test_lms_batch_detail_reports_uncapped_seats(): void
+    {
+        $client              = new FakeFrappeClient();
+        $client->documentMap = array(
+            'LMS Batch' => array( 'name' => 'BATCH-0002', 'title' => 'Onboarding', 'seat_count' => 0 ),
+        );
+        $client->countQueue  = array( 7 );
+        $client->listQueue   = array( array() );
+
+        $result = ( new FrappeLmsBatchSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'batch' => 'BATCH-0002' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertNull($result['data']['seats']);
+        $this->assertNull($result['data']['seats_remaining']);
+        $this->assertSame(7, $result['data']['enrolled']);
+    }
+
+    public function test_lms_course_progress_splits_the_cohort(): void
+    {
+        $client                = new FakeFrappeClient();
+        $client->documentMap   = array(
+            'LMS Course' => array(
+                'name'                 => 'Leadership 101',
+                'title'                => 'Leadership 101',
+                'published'            => 1,
+                'status'               => 'Approved',
+                'enrollments'          => 99,
+                'lessons'              => 8,
+                'enable_certification' => 1,
+            ),
+        );
+        $client->countQueue    = array( 10, 4, 3 );
+        $client->aggregateQueue = array( 62.5 );
+        $client->listQueue     = array(
+            array(
+                array(
+                    'member_name'          => 'Alice',
+                    'progress'             => 100,
+                    'current_lesson'       => 'L-8',
+                    'role'                 => 'Member',
+                    'enrollment_from_batch' => 'BATCH-0001',
+                    'certificate'          => 'CERT-1',
+                ),
+                array(
+                    'member_name' => 'Bob',
+                    'progress'    => 40,
+                    'role'        => 'Member',
+                ),
+            ),
+        );
+
+        $result = ( new FrappeLmsCourseProgressSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'course' => 'Leadership 101', 'limit' => 2 ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(10, $result['data']['total']);
+        $this->assertSame(4, $result['data']['completed']);
+        $this->assertSame(3, $result['data']['in_progress']);
+        $this->assertSame(3, $result['data']['not_started']);
+        $this->assertSame(0.4, $result['data']['completion_rate']);
+        $this->assertSame(62.5, $result['data']['average_progress']);
+        $this->assertSame(8, $result['data']['course']['lessons']);
+
+        $alice = $result['data']['members'][0];
+        $this->assertSame('Alice', $alice['member_name']);
+        $this->assertSame(100.0, $alice['progress']);
+        $this->assertTrue($alice['has_certificate']);
+        $this->assertArrayNotHasKey('member', $alice);
+
+        $this->assertSame(
+            array( 'course' => 'Leadership 101', 'progress' => array( '>=', 100 ) ),
+            $client->calls[2]['count'][1]
+        );
+        $this->assertSame(
+            array( 'course' => 'Leadership 101', 'progress' => array( '<=', 0 ) ),
+            $client->calls[3]['count'][1]
+        );
+        $this->assertSame('progress desc', $client->calls[4]['order_by']);
+    }
+
+    public function test_lms_course_progress_applies_a_batch_filter(): void
+    {
+        $client                 = new FakeFrappeClient();
+        $client->documentMap    = array( 'LMS Course' => array( 'name' => 'C1', 'title' => 'Course' ) );
+        $client->countQueue     = array( 3, 1, 1 );
+        $client->aggregateQueue = array( 50 );
+        $client->listQueue      = array( array() );
+
+        $result = ( new FrappeLmsCourseProgressSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'course' => 'C1', 'batch' => 'BATCH-0001' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('BATCH-0001', $result['data']['batch']);
+        $this->assertSame(3, $result['data']['total']);
+
+        foreach (array( 1, 2, 3 ) as $index) {
+            $this->assertSame('BATCH-0001', $client->calls[ $index ]['count'][1]['enrollment_from_batch']);
+        }
+    }
+
+    public function test_lms_course_progress_requires_a_name(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeLmsCourseProgressSummaryTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * Bucket rows as bucket => [count, outstanding].
      *
@@ -3215,6 +3447,8 @@ final class FrappeToolsTest extends TestCase
             new FrappeSuiteCalendarAgendaTool($errors, $client),
             new FrappeInsightsQueryListTool($errors, $client),
             new FrappeInsightsQueryResultTool($errors, $client),
+            new FrappeLmsBatchSummaryTool($errors, $client),
+            new FrappeLmsCourseProgressSummaryTool($errors, $client),
             new FrappeBuilderPageAuditTool($errors, $client),
             new FrappeEducationAdmissionsSummaryTool($errors, $client),
         );
