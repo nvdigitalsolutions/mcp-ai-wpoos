@@ -32,6 +32,9 @@ use Nvoos\Core\Tool\Frappe\FrappeErpLookupItemTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpProjectHealthTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpReorderSuggestionsTool;
 use Nvoos\Core\Tool\Frappe\FrappeErpStockPositionTool;
+use Nvoos\Core\Tool\Frappe\FrappeGameplanCreateTaskTool;
+use Nvoos\Core\Tool\Frappe\FrappeGameplanPostUpdateTool;
+use Nvoos\Core\Tool\Frappe\FrappeGameplanProjectDigestTool;
 use Nvoos\Core\Tool\Frappe\FrappeGetDocumentTool;
 use Nvoos\Core\Tool\Frappe\FrappeLendingBookSummaryTool;
 use Nvoos\Core\Tool\Frappe\FrappeListCommentsTool;
@@ -71,6 +74,9 @@ final class FrappeToolsTest extends TestCase
             'frappe_wiki_search',
             'frappe_wiki_read_page',
             'frappe_wiki_stale_pages',
+            'frappe_gameplan_project_digest',
+            'frappe_gameplan_create_task',
+            'frappe_gameplan_post_update',
         );
 
         $slugs = array();
@@ -1480,6 +1486,206 @@ final class FrappeToolsTest extends TestCase
         $this->assertTrue($result['data']['truncated']);
     }
 
+    public function test_gameplan_digest_summarises_a_project(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'              => '7',
+                'title'             => 'Platform',
+                'team'              => 'Engineering',
+                'tasks_count'       => 9,
+                'discussions_count' => 4,
+            ),
+        );
+        $client->listQueue = array(
+            array(
+                array(
+                    'name'         => '101',
+                    'title'        => 'Ship the bridge',
+                    'status'       => 'Todo',
+                    'priority'     => 'High',
+                    'due_date'     => '2020-01-01',
+                    'is_completed' => 0,
+                    'assigned_to'  => 'dev@example.com',
+                ),
+                array(
+                    'name'         => '102',
+                    'title'        => 'Triage the queue',
+                    'status'       => 'Todo',
+                    'is_completed' => 1,
+                    'due_date'     => '2020-01-02',
+                ),
+                array(
+                    'name'         => '103',
+                    'title'        => 'Write the docs',
+                    'status'       => 'Done',
+                    'is_completed' => 1,
+                    'assigned_to'  => 'writer@example.com',
+                ),
+            ),
+            array(
+                array( 'name' => '201', 'title' => 'Kickoff', 'closed_at' => '', 'comments_count' => 3 ),
+                array(
+                    'name'          => '202',
+                    'title'         => 'Old plan',
+                    'closed_at'     => '2026-01-01 00:00:00',
+                    'comments_count' => 0,
+                ),
+            ),
+        );
+        $client->countQueue = array( 9, 1, 4 );
+
+        $result = ( new FrappeGameplanProjectDigestTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'project' => '7' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('Platform', $result['data']['project']['title']);
+        $this->assertSame(9, $result['data']['tasks']['total']);
+        $this->assertSame(1, $result['data']['tasks']['overdue']);
+        $this->assertSame(1, $result['data']['tasks']['overdue_in_window']);
+        $this->assertSame(1, $result['data']['tasks']['unassigned']);
+        $this->assertSame(array( 'Done' => 1, 'Todo' => 2 ), $result['data']['tasks']['by_status']);
+        $this->assertSame(4, $result['data']['discussions']['total']);
+        $this->assertSame(1, $result['data']['discussions']['open_in_window']);
+        $this->assertSame(
+            array( 'project' => '7' ),
+            $client->calls[1]['filters']
+        );
+        $this->assertSame(
+            array(
+                'project'      => '7',
+                'due_date'     => array( '<', gmdate('Y-m-d') ),
+                'is_completed' => 0,
+            ),
+            $client->calls[3]['count'][1]
+        );
+    }
+
+    public function test_gameplan_digest_lists_projects_by_title(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array( 'name' => '7', 'title' => 'Platform' ),
+                array( 'name' => '8', 'title' => 'Platform v2' ),
+            ),
+        );
+
+        $result = ( new FrappeGameplanProjectDigestTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'query' => 'plat',
+                'limit' => 1,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['data']['count']);
+        $this->assertTrue($result['data']['truncated']);
+        $this->assertSame(
+            array( 'title' => array( 'like', '%plat%' ) ),
+            $client->calls[0]['filters']
+        );
+    }
+
+    public function test_gameplan_create_task_previews_and_validates(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeGameplanCreateTaskTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'title'    => 'Ship it',
+                'project'  => '7',
+                'status'   => 'In Progress',
+                'priority' => 'High',
+                'due_date' => '2026-12-31',
+                'dry_run'  => true,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['data']['dry_run']);
+        $this->assertSame('GP Task', $result['data']['doctype']);
+        $this->assertSame('In Progress', $result['data']['would_create']['status']);
+        $this->assertSame('2026-12-31', $result['data']['would_create']['due_date']);
+        $this->assertSame(array(), $client->calls);
+
+        $invalid = ( new FrappeGameplanCreateTaskTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'title'   => 'Ship it',
+                'project' => '7',
+                'status'  => 'Nope',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $invalid['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_gameplan_create_task_rejects_a_start_after_due(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeGameplanCreateTaskTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'title'      => 'Ship it',
+                'project'    => '7',
+                'start_date' => '2026-12-31',
+                'due_date'   => '2026-12-01',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_gameplan_post_update_creates_a_discussion(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeGameplanPostUpdateTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'project' => '7',
+                'title'   => 'Week 49 update',
+                'content' => 'Shipped the bridge.',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('GP Discussion', $client->calls[0]['create'][0]);
+        $this->assertSame(
+            array(
+                'project' => '7',
+                'title'   => 'Week 49 update',
+                'content' => 'Shipped the bridge.',
+            ),
+            $client->calls[0]['create'][1]
+        );
+    }
+
+    public function test_gameplan_post_update_requires_a_body(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeGameplanPostUpdateTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'project' => '7',
+                'title'   => 'Week 49 update',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * Bucket rows as bucket => [count, outstanding].
      *
@@ -1526,6 +1732,9 @@ final class FrappeToolsTest extends TestCase
             new FrappeWikiSearchTool($errors, $client),
             new FrappeWikiReadPageTool($errors, $client),
             new FrappeWikiStalePagesTool($errors, $client),
+            new FrappeGameplanProjectDigestTool($errors, $client),
+            new FrappeGameplanCreateTaskTool($errors, $client),
+            new FrappeGameplanPostUpdateTool($errors, $client),
         );
     }
 }

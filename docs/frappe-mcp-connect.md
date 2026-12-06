@@ -26,6 +26,9 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_wiki_search` | Wiki pages matching a title or route, or one route prefix (§16). |
 | `frappe_wiki_read_page` | One Wiki page as Markdown, by name or route (§16). |
 | `frappe_wiki_stale_pages` | Wiki pages untouched for a number of days, oldest first (§16). |
+| `frappe_gameplan_project_digest` | Project header, task counts and recent discussions, or a project list (§17). |
+| `frappe_gameplan_create_task` | Create a Gameplan task with optional assignee and dates (§17). |
+| `frappe_gameplan_post_update` | Post a project update as a new discussion (§17). |
 
 Read halves added after P0: `frappe_list_comments` (§11),
 `frappe_list_reports` and `frappe_run_report` (§12).
@@ -217,6 +220,9 @@ when the rows match the classes.
 | `frappe_wiki_search` | `list_documents` ×2 | `GET /api/resource/Wiki Page` with `like` filters on `title` and `route` |
 | `frappe_wiki_read_page` | `list_documents` + `get_document` | `GET /api/resource/Wiki Page`, `GET /api/resource/Wiki Page/{name}` |
 | `frappe_wiki_stale_pages` | `list_documents` + `count_documents` | `GET /api/resource/Wiki Page`, `frappe.client.get_count` |
+| `frappe_gameplan_project_digest` | `get_document`, `list_documents` ×2, `count_documents` ×3 | `GET /api/resource/GP Project`, `GET /api/resource/GP Task`, `GET /api/resource/GP Discussion`, `frappe.client.get_count` |
+| `frappe_gameplan_create_task` | — | `POST /api/resource/GP Task` |
+| `frappe_gameplan_post_update` | — | `POST /api/resource/GP Discussion` |
 
 Arguments are validated before any request: DocType names match
 `^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, model-supplied
@@ -536,7 +542,43 @@ production. Permissions are still the ceiling: the client calls as the
 configured user, so unpublished pages and restricted spaces follow that user's
 DocPerms.
 
-## 17. Related
+## 17. Gameplan (P3)
+
+Three tools cover Gameplan, pinned to `frappe/gameplan` **v0.1.52**. The
+DocTypes are `GP Project`, `GP Task`, `GP Discussion` and `GP Comment`.
+
+| Tool | Writes? | What it does |
+|---|---|---|
+| `frappe_gameplan_project_digest` | no | Lists projects, or summarises one project's tasks and discussions |
+| `frappe_gameplan_create_task` | yes | Creates a `GP Task` with dates, priority and assignee |
+| `frappe_gameplan_post_update` | yes | Creates a `GP Discussion` as an open project update |
+
+**Names are autoincrement ids.** A project, task or discussion is named `1`,
+`2`, … so a title means nothing to the API. The digest accepts a `query` that
+matches the project title and returns the names, which is how an assistant
+resolves "the platform project" to an id before the two writes.
+
+**Counts are exact, scans are bounded.** The digest reads task and discussion
+totals (and the overdue task count) from `frappe.client.get_count`, then fills a
+bounded row window. `truncated` says the window is short; the totals never are.
+A task is overdue when `due_date` is before today and `is_completed` is 0 —
+Gameplan's own completion flag, not the free-text status.
+
+**A discussion is open when `closed_at` is empty.** The digest reports
+`open_in_window` from the rows it saw, because "is not set" is not part of the
+filter vocabulary the client supports.
+
+**Writes never close or archive.** `frappe_gameplan_create_task` inserts one
+`GP Task` from a typed field allowlist and refuses a start date after the due
+date. `frappe_gameplan_post_update` inserts one open `GP Discussion`; project
+members are notified the way a normal post notifies them. Both offer `dry_run`.
+
+**Verification.** Gameplan is not installed on either validation bench, so
+these tools are schema-verified against the released tag and are not
+bench-exercised. Run the digest against a site with the app before relying on
+it in production.
+
+## 18. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)
