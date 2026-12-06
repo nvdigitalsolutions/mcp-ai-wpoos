@@ -22,7 +22,8 @@ never leaves the server. ERPNext MCP, when used, is attached to NV oOS.
 - [Proposal 187](../../docs/project/proposals/187-frappe-bridge-proposal.md)
 - [Research](../../docs/project/proposals/187-frappe-bridge-research.md)
 - [Implementation plan](../../docs/project/proposals/187-frappe-bridge-implementation-plan.md)
-- [Operations](docs/operations.md) — install, configure, rotate, troubleshoot
+- [Operations](docs/operations.md) — install, configure, rotate, backup/restore, troubleshoot
+- [Threat model](docs/threat-model.md) — STRIDE across the three trust boundaries
 - [ERPNext MCP](docs/erpnext-mcp.md) — attach it on the NV oOS side
 
 ## Proprietary notice

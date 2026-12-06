@@ -400,6 +400,10 @@ class NvoosClient:
 				json=body,
 				timeout=(3.05, self.timeout),
 				stream=True,
+				# A redirect is not followed: the base URL must be the final HTTPS
+				# origin. Following one would let a compromised or misconfigured
+				# target pivot the request to another host.
+				allow_redirects=False,
 			)
 		except requests.Timeout as exc:
 			raise BridgeError(
@@ -411,6 +415,14 @@ class NvoosClient:
 				"unreachable",
 				"The NV oOS target could not be reached.",
 			) from exc
+
+		if 300 <= response.status_code < 400:
+			response.close()
+			raise BridgeError(
+				"upstream_redirect",
+				"The NV oOS target redirected; set the final HTTPS URL.",
+				status=502,
+			)
 
 		if response.status_code >= 400:
 			retry_after = _int_header(response.headers.get("Retry-After"))

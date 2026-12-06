@@ -147,6 +147,44 @@ def v1_cache() -> None:
 	_emit("V1CACHE", _cache_matrix())
 
 
+def v6_audit(limit: int = 5) -> None:
+	"""The newest audit rows, without message content (V6 credential rotation)."""
+
+	rows = frappe.db.sql(
+		"""
+		SELECT name, creation, action, outcome, user, assistant_id, http_status
+		FROM `tabNvoos Bridge Audit`
+		ORDER BY creation DESC
+		LIMIT %s
+		""",
+		(int(limit),),
+		as_dict=True,
+	)
+	_emit("V6AUDIT", {"total": frappe.db.count("Nvoos Bridge Audit"), "rows": rows})
+
+
+def v6_chat(message: str = "rotation probe") -> None:
+	"""One turn through the whitelisted API path, so an audit row is written.
+	Used by the credential-rotation drill; unlike ``v1_chat`` (client-level),
+	this exercises the same code path the SPA uses."""
+
+	from nvoos_bridge import api
+
+	payload = api.chat(message=message)
+	payload = payload if isinstance(payload, dict) else {}
+	error = payload.get("error") if isinstance(payload.get("error"), dict) else {}
+	data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+	_emit(
+		"V6CHAT",
+		{
+			"success": bool(payload.get("success")),
+			"code": error.get("code"),
+			"has_reply": bool(data.get("reply")),
+		},
+	)
+	v6_audit(limit=3)
+
+
 def v1_chat(message: str = "pong") -> None:
 	"""One live chat turn against the configured target (use after restoring a
 	live profile). Never prints the credential; the reply is truncated."""

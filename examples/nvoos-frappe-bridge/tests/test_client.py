@@ -85,7 +85,7 @@ class FakeSession:
 		self.verify = True
 		self.calls = []
 
-	def request(self, method, url, json=None, timeout=None, stream=False):
+	def request(self, method, url, json=None, timeout=None, stream=False, allow_redirects=True):
 		self.calls.append(
 			{
 				"method": method,
@@ -93,6 +93,7 @@ class FakeSession:
 				"json": json,
 				"timeout": timeout,
 				"stream": stream,
+				"allow_redirects": allow_redirects,
 			}
 		)
 		return self.responses.pop(0)
@@ -282,6 +283,23 @@ class ClientTest(unittest.TestCase):
 			client.chat("x" * 101)
 		self.assertEqual(raised.exception.code, "message_too_long")
 		self.assertEqual(session.calls, [])
+
+	def test_redirect_is_not_followed(self):
+		client, session = client_with(
+			"laravel",
+			[
+				FakeResponse(
+					status=302,
+					payload={},
+					headers={"Location": "https://elsewhere.test/"},
+				)
+			],
+		)
+		with self.assertRaises(BridgeError) as raised:
+			client.features()
+		self.assertEqual(raised.exception.code, "upstream_redirect")
+		self.assertEqual(raised.exception.status, 502)
+		self.assertEqual(len(session.calls), 1)
 
 	def test_features_falls_back_when_manifest_is_auth_gated(self):
 		# A pre-1.2.30 WordPress release: /features 401s on a credential while
