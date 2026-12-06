@@ -21,6 +21,8 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_erp_project_health` | Active portfolio totals, or one project with its task breakdown (§15). |
 | `frappe_erp_financial_summary` | Profit and Loss, Balance Sheet or Trial Balance for one company (§15). |
 | `frappe_erp_reorder_suggestions` | Item/warehouse pairs below their reorder level, ranked by shortfall (§15). |
+| `frappe_erp_draft_purchase_order` | Draft Purchase Order with line items (§11). |
+| `frappe_erp_create_quotation` | Draft Quotation with item-coded or free-text lines (§11). |
 
 Read halves added after P0: `frappe_list_comments` (§11),
 `frappe_list_reports` and `frappe_run_report` (§12).
@@ -207,6 +209,8 @@ when the rows match the classes.
 | `frappe_erp_project_health` | `get_document`, `list_documents`, `count_documents` | `GET /api/resource/Project`, `GET /api/resource/Task`, `frappe.client.get_count` |
 | `frappe_erp_financial_summary` | — | `POST /api/method/frappe.desk.query_report.run` |
 | `frappe_erp_reorder_suggestions` | `list_documents` ×2 + `count_documents` ×2 | `GET /api/resource/Item Reorder`, `GET /api/resource/Bin`, `frappe.client.get_count` |
+| `frappe_erp_draft_purchase_order` | — | `POST /api/resource/Purchase Order` |
+| `frappe_erp_create_quotation` | — | `POST /api/resource/Quotation` |
 
 Arguments are validated before any request: DocType names match
 `^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, model-supplied
@@ -297,6 +301,8 @@ Three tools create drafts. They share one contract:
 | `frappe_create_lead` | CRM Lead | `first_name` | `last_name`, `email`, `mobile_no`, `organization`, `job_title`, `website`, `source` |
 | `frappe_create_leave_application` | Leave Application | `employee`, `leave_type`, `from_date`, `to_date` | `description`, `half_day`, `half_day_date` |
 | `frappe_add_comment` | Comment | `reference_doctype`, `reference_name`, `content` | — |
+| `frappe_erp_draft_purchase_order` | Purchase Order | `supplier`, `company`, `items` | `schedule_date`, `transaction_date`, `warehouse`, `buying_price_list`, `tc_name`, `terms`, `currency`, `conversion_rate` |
+| `frappe_erp_create_quotation` | Quotation | `party_name`, `company`, `items` | `quotation_to`, `order_type`, `transaction_date`, `valid_till`, `warehouse`, `selling_price_list`, `tc_name`, `terms`, `currency`, `conversion_rate` |
 
 `Note` and `ToDo` ship with Frappe itself, so they work without an extra app.
 `frappe_create_helpdesk_ticket` requires the Helpdesk app; it always creates the
@@ -322,6 +328,33 @@ that was already resolved two comments earlier.
 The tools still run as the configured Frappe user: `create` permission on the
 DocType is required, and Frappe validates required fields. A rejected write
 returns `frappe_forbidden` or `frappe_validation` with no partial record.
+
+### ERP transaction drafts (P2)
+
+Two tools create ERPNext transaction drafts. They share the write contract
+above — draft only, fixed allowlists, `dry_run`, and `confirm_destructive` on
+WordPress — and add the one thing the P1 tools did not need: a child table.
+
+| Tool | DocType | Required | Optional |
+|---|---|---|---|
+| `frappe_erp_draft_purchase_order` | Purchase Order | `supplier`, `company`, `items` | `schedule_date`, `transaction_date`, `warehouse`, `buying_price_list`, `tc_name`, `terms`, `currency`, `conversion_rate` |
+| `frappe_erp_create_quotation` | Quotation | `party_name`, `company`, `items` | `quotation_to`, `order_type`, `transaction_date`, `valid_till`, `warehouse`, `selling_price_list`, `tc_name`, `terms`, `currency`, `conversion_rate` |
+
+- **Purchase lines** need `item_code` and `qty`. `schedule_date` is required on
+  every row by the site, so a header value (default today) fills lines that
+  omit it. `rate`, `warehouse`, `uom`, `conversion_factor` and `description`
+  are optional.
+- **Quotation lines** need `qty` and either `item_code` or a free-text
+  `item_name`. A free-text line also needs `uom`; `conversion_factor` defaults
+  to 1 because there is no Item to copy it from. `quotation_to` is Customer
+  (default), Lead or Prospect, and `party_name` must match it.
+- **ERPNext fills the rest.** Item name, UOM, conversion factor, rates and
+  taxes come from the Item; currency and conversion rate come from the
+  company. The site validates that the supplier/party, items and warehouse
+  exist.
+- **Child rows are flat.** The client carries a child table as a non-empty list
+  of scalar objects, depth one, capped at 100 rows per table and 200 per call,
+  so a line cannot smuggle a nested document.
 
 ## 12. Reports (P2)
 

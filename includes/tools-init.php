@@ -77,6 +77,8 @@ add_filter(
 			'WP_MCP_AI_Tool_Frappe_Erp_Project_Health'     => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-project-health.php',
 			'WP_MCP_AI_Tool_Frappe_Erp_Financial_Summary'  => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-financial-summary.php',
 			'WP_MCP_AI_Tool_Frappe_Erp_Reorder_Suggestions' => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-reorder-suggestions.php',
+			'WP_MCP_AI_Tool_Frappe_Erp_Create_Quotation'   => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-create-quotation.php',
+			'WP_MCP_AI_Tool_Frappe_Erp_Draft_Purchase_Order' => 'includes/tools/class-wp-mcp-ai-tool-frappe-erp-draft-purchase-order.php',
 		);
 
 		foreach ( $frappe_tools as $class => $file ) {

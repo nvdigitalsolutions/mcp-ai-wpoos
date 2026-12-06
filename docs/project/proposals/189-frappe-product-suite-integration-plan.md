@@ -1,10 +1,8 @@
 # Proposal 189 — Frappe Integration Implementation Plan
 
 **Date:** 2026-12-05
-**Status:** 🚧 In implementation — P0, P1 and the P2 read tools (reports,
-aggregates, ageing, Lending, and the ERP item, stock, project, financial and
-reorder reads) plus P5 (Flow) shipped (2026-12-06); the remaining P2 write-draft
-tools and P3–P4 remain.
+**Status:** 🚧 In implementation — P0, P1 and **P2** (reads and the two ERP
+transaction drafts) plus P5 (Flow) shipped (2026-12-06); P3–P4 remain.
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -58,13 +56,21 @@ the WordPress shells and the Laravel binding. The operator runbook is
   child table to Bin, compares `projected_qty` with the reorder level, and
   reports unverified pairs rather than inventing a shortage when the Bin scan
   is capped.
+- **P2 (ERP transaction drafts):** `frappe_erp_draft_purchase_order` and
+  `frappe_erp_create_quotation` create draft Purchase Orders and Quotations
+  with line items. A shared line base enforces the child-table shape, a
+  per-tool field allowlist and header defaults (`schedule_date`, `warehouse`).
+  A purchase line needs `item_code`, `qty` and a schedule date; a quotation
+  line may be free text, which requires `item_name` and `uom`. The client now
+  carries child rows as a non-empty list of flat scalar objects (depth one,
+  100 rows per table and 200 per call). Both tools stay draft-only and offer
+  `dry_run`.
 
-**Next:** finish **P2** — the two write-draft tools (purchase order,
-quotation) — then **P3** (Suite, Wiki,
-Gameplan, Raven) and **P4** (Books, Builder, Education, Cloud/Press). Two P2
-candidates are deferred rather than guessed: Insights needs an
-`Insights Query` execution path and is not installed on any bench; Learning
-batches and enrolments cannot be joined without the LMS app.
+**Next:** **P3** (Suite, Wiki, Gameplan, Raven), then **P4** (Books, Builder,
+Education, Cloud/Press). P2 is complete: every read and both transaction
+drafts are shipped. Two P2 candidates are deferred rather than guessed:
+Insights needs an `Insights Query` execution path and is not installed on any
+bench; Learning batches and enrolments cannot be joined without the LMS app.
 **P5 (Flow) is shipped** through Proposal 190 (F0–F5): an OpenAI-compatible
 facade on both hosts with raw, assistant and embedding modes.
 
@@ -364,11 +370,10 @@ touches the WordPress plugin's registration surface.
 Each phase reuses S1's client and S2's conventions. No phase adds a second client or
 a second registration mechanism.
 
-**Status:** P1 is shipped in full. P2's report runner, its
-aggregate/redaction slice, the ERP ageing + Lending summaries and the ERP
-item, stock, project, financial and reorder reads are shipped (#8732, #8735,
-and the P2 tool slices). Remaining P2: the two write-draft tools. Insights and
-Learning are deferred with reasons: the
+**Status:** P1 and **P2 are shipped in full**: reports and aggregates, ERP
+ageing and Lending, the ERP item/stock/project/financial/reorder reads, and
+the Purchase Order and Quotation drafts (#8732, #8735, and the P2 tool
+slices). Insights and Learning are deferred with reasons: the
 apps are not installed on the validation benches, so their DocTypes and joins
 cannot be verified. **P5 (Flow) is shipped** through
 [Proposal 190](./190-frappe-flow-provider-proposal.md) (`#8739`–`#8750`): raw,

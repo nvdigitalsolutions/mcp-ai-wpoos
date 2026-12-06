@@ -49,6 +49,15 @@ final class FrappeClient implements FrappeClientInterface
     /** The most fields a single create call may set. */
     private const MAX_WRITE_FIELDS = 64;
 
+    /** The most rows a single child table may carry. */
+    private const MAX_CHILD_ROWS = 100;
+
+    /** The most fields a single child row may set. */
+    private const MAX_CHILD_FIELDS = 40;
+
+    /** The most child rows a create call may carry across every table. */
+    private const MAX_CHILD_TOTAL_ROWS = 200;
+
     /** The most filters a report call may set. */
     private const MAX_REPORT_FILTERS = 30;
 
@@ -256,6 +265,8 @@ final class FrappeClient implements FrappeClientInterface
             );
         }
 
+        $childRows = 0;
+
         foreach ($values as $field => $value) {
             if (! is_string($field) || 1 !== preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}$/', $field)) {
                 throw new FrappeApiException(
@@ -266,6 +277,24 @@ final class FrappeClient implements FrappeClientInterface
                     0,
                     array( 'field' => is_string($field) ? $field : '' )
                 );
+            }
+
+            if (is_array($value)) {
+                $this->assertChildRows($field, $value);
+                $childRows += count($value);
+
+                if ($childRows > self::MAX_CHILD_TOTAL_ROWS) {
+                    throw new FrappeApiException(
+                        'A Frappe document may carry at most ' . self::MAX_CHILD_TOTAL_ROWS . ' child rows.',
+                        'frappe_validation',
+                        0,
+                        '',
+                        0,
+                        array( 'field' => $field )
+                    );
+                }
+
+                continue;
             }
 
             if (! is_scalar($value) && null !== $value) {
@@ -306,6 +335,89 @@ final class FrappeClient implements FrappeClientInterface
         $document = $decoded['data'] ?? null;
 
         return is_array($document) ? $document : array();
+    }
+
+    /**
+     * Validate a child table: a list of flat rows of scalar values.
+     *
+     * The write tools build child rows from a fixed allowlist, but the client
+     * still enforces the shape so a caller cannot smuggle a nested document
+     * through a child table. Depth is exactly one: a row value that is an
+     * array is refused.
+     *
+     * @param array<mixed> $rows
+     */
+    private function assertChildRows(string $field, array $rows): void
+    {
+        if (! array_is_list($rows) || array() === $rows) {
+            throw new FrappeApiException(
+                'A Frappe child table must be a non-empty list of rows.',
+                'frappe_validation',
+                0,
+                '',
+                0,
+                array( 'field' => $field )
+            );
+        }
+
+        if (count($rows) > self::MAX_CHILD_ROWS) {
+            throw new FrappeApiException(
+                'A Frappe child table may carry at most ' . self::MAX_CHILD_ROWS . ' rows.',
+                'frappe_validation',
+                0,
+                '',
+                0,
+                array( 'field' => $field )
+            );
+        }
+
+        foreach ($rows as $row) {
+            if (! is_array($row) || array_is_list($row) || array() === $row) {
+                throw new FrappeApiException(
+                    'A Frappe child row must be a non-empty object.',
+                    'frappe_validation',
+                    0,
+                    '',
+                    0,
+                    array( 'field' => $field )
+                );
+            }
+
+            if (count($row) > self::MAX_CHILD_FIELDS) {
+                throw new FrappeApiException(
+                    'A Frappe child row may set at most ' . self::MAX_CHILD_FIELDS . ' fields.',
+                    'frappe_validation',
+                    0,
+                    '',
+                    0,
+                    array( 'field' => $field )
+                );
+            }
+
+            foreach ($row as $key => $value) {
+                if (! is_string($key) || 1 !== preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}$/', $key)) {
+                    throw new FrappeApiException(
+                        'A Frappe child field name is invalid.',
+                        'frappe_validation',
+                        0,
+                        '',
+                        0,
+                        array( 'field' => $field )
+                    );
+                }
+
+                if (! is_scalar($value) && null !== $value) {
+                    throw new FrappeApiException(
+                        'A Frappe child field value must be a scalar or null.',
+                        'frappe_validation',
+                        0,
+                        '',
+                        0,
+                        array( 'field' => $field )
+                    );
+                }
+            }
+        }
     }
 
     public function runReport(string $name, array $filters = array()): array

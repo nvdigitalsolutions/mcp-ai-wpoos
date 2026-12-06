@@ -1,7 +1,7 @@
 # Proposal 189 — Frappe Product Suite Integration
 
 **Date:** 2026-12-05
-**Status:** 🚧 In implementation — P0, P1, the P2 read tools (reports, aggregates, ERP ageing, Lending, and the ERP item, stock, project, financial and reorder reads) and P5 (Flow, via Proposal 190) shipped; the remaining P2 write-draft tools and P3–P4 remain.
+**Status:** 🚧 In implementation — P0, P1, **P2** (reads and the two ERP transaction drafts) and P5 (Flow, via Proposal 190) shipped; P3–P4 remain.
 **Target:** NV oOS Base + Pro toolkits (`includes/tools/`, `addons/pro/includes/tools/`) and the Frappe bridge (Proposal 187).
 **Companions:** [Proposal 187 — Frappe bridge](./187-frappe-bridge-proposal.md) · [Bridge validation plan](./187-frappe-bridge-bench-validation-plan.md) · [ERPNext MCP runbook](../../../examples/nvoos-frappe-bridge/docs/erpnext-mcp.md) · [Proposal 188 — Complete console](./188-complete-console-parity-plan.md) · skills `mcp-ai-wpoos-toolkit-creation`, `mcp-ai-sdk-v2-server-ops`, `design-elementor-mcp-connection`.
 
@@ -283,8 +283,9 @@ POS Invoice.
 
 Shipped from this table: `frappe_erp_lookup_item`, `frappe_erp_stock_position`,
 `frappe_erp_ar_ageing`, `frappe_erp_ap_ageing`, `frappe_erp_project_health`,
-`frappe_erp_financial_summary` and `frappe_erp_reorder_suggestions`. The two
-write-draft tools remain.
+`frappe_erp_financial_summary`, `frappe_erp_reorder_suggestions`,
+`frappe_erp_draft_purchase_order` and `frappe_erp_create_quotation`. P2 is
+complete.
 
 **Risks:** currency and company context; ERPNext's accounting invariants (never create
 a ledger entry directly); report method drift between v15/v16.

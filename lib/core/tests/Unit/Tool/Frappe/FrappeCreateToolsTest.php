@@ -27,6 +27,8 @@ use Nvoos\Core\Tool\Frappe\FrappeCreateLeadTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateLeaveApplicationTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateNoteTool;
 use Nvoos\Core\Tool\Frappe\FrappeCreateTodoTool;
+use Nvoos\Core\Tool\Frappe\FrappeErpCreateQuotationTool;
+use Nvoos\Core\Tool\Frappe\FrappeErpDraftPurchaseOrderTool;
 use PHPUnit\Framework\TestCase;
 
 final class FrappeCreateToolsTest extends TestCase
@@ -446,6 +448,199 @@ final class FrappeCreateToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_purchase_order_builds_a_draft_with_line_defaults(): void
+    {
+        $client          = new WriteFrappeClient();
+        $client->created = array( 'name' => 'PO-0001' );
+
+        $result = ( new FrappeErpDraftPurchaseOrderTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'supplier'      => 'Acme Supplies',
+                'company'       => 'NV Digital Solutions LLC',
+                'schedule_date' => '2026-12-20',
+                'warehouse'     => 'WH-1',
+                'items'         => array(
+                    array( 'item_code' => 'SKU-1', 'qty' => 2 ),
+                    array(
+                        'item_code'     => 'SKU-2',
+                        'qty'           => 1,
+                        'schedule_date' => '2026-12-31',
+                        'warehouse'     => 'WH-2',
+                        'rate'          => 9.5,
+                    ),
+                ),
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('Purchase Order', $client->calls[0]['doctype']);
+
+        $values = $client->calls[0]['values'];
+
+        $this->assertSame('Acme Supplies', $values['supplier']);
+        $this->assertSame('2026-12-20', $values['schedule_date']);
+
+        /** @var list<array<string, mixed>> $lines */
+        $lines = $values['items'];
+
+        $this->assertCount(2, $lines);
+        $this->assertSame('SKU-1', $lines[0]['item_code']);
+        $this->assertSame(2.0, $lines[0]['qty']);
+        $this->assertSame('2026-12-20', $lines[0]['schedule_date']);
+        $this->assertSame('WH-1', $lines[0]['warehouse']);
+        $this->assertSame('WH-2', $lines[1]['warehouse']);
+        $this->assertSame(9.5, $lines[1]['rate']);
+        $this->assertSame('2026-12-31', $lines[1]['schedule_date']);
+    }
+
+    public function test_purchase_order_rejects_a_line_without_qty_before_any_call(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeErpDraftPurchaseOrderTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'supplier' => 'Acme Supplies',
+                'company'  => 'NV Digital Solutions LLC',
+                'items'    => array( array( 'item_code' => 'SKU-1' ) ),
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertStringContainsString('Line 1', $result['error']['message']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_purchase_order_rejects_an_unknown_line_field(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeErpDraftPurchaseOrderTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'supplier' => 'Acme Supplies',
+                'company'  => 'NV Digital Solutions LLC',
+                'items'    => array(
+                    array(
+                        'item_code' => 'SKU-1',
+                        'qty'       => 1,
+                        'price'     => 5,
+                    ),
+                ),
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertStringContainsString('unsupported field', $result['error']['message']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_purchase_order_dry_run_carries_child_rows_without_a_call(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeErpDraftPurchaseOrderTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'supplier' => 'Acme Supplies',
+                'company'  => 'NV Digital Solutions LLC',
+                'items'    => array( array( 'item_code' => 'SKU-1', 'qty' => 2 ) ),
+                'dry_run'  => true,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(array(), $client->calls);
+
+        /** @var array<string, mixed> $data */
+        $data = $result['data'];
+
+        /** @var array<string, mixed> $would */
+        $would = $data['would_create'];
+
+        $this->assertSame('Acme Supplies', $would['supplier']);
+        $this->assertCount(1, $would['items']);
+    }
+
+    public function test_quotation_maps_party_name_and_allows_a_free_text_line(): void
+    {
+        $client          = new WriteFrappeClient();
+        $client->created = array( 'name' => 'QTN-0001' );
+
+        $result = ( new FrappeErpCreateQuotationTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'party_name' => 'Beta Customer',
+                'company'    => 'NV Digital Solutions LLC',
+                'items'      => array(
+                    array( 'item_code' => 'SKU-1', 'qty' => 2 ),
+                    array(
+                        'item_name' => 'Installation service',
+                        'qty'       => 1,
+                        'uom'       => 'Nos',
+                        'rate'      => 100,
+                    ),
+                ),
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('Quotation', $client->calls[0]['doctype']);
+
+        $values = $client->calls[0]['values'];
+
+        $this->assertSame('Customer', $values['quotation_to']);
+        $this->assertSame('Beta Customer', $values['party_name']);
+        $this->assertSame('Sales', $values['order_type']);
+
+        /** @var list<array<string, mixed>> $lines */
+        $lines = $values['items'];
+
+        $this->assertSame('SKU-1', $lines[0]['item_code']);
+        $this->assertArrayNotHasKey('uom', $lines[0]);
+        $this->assertSame('Installation service', $lines[1]['item_name']);
+        $this->assertSame('Nos', $lines[1]['uom']);
+        $this->assertSame(1.0, $lines[1]['conversion_factor']);
+    }
+
+    public function test_quotation_free_text_line_requires_a_uom(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeErpCreateQuotationTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'party_name' => 'Beta Customer',
+                'company'    => 'NV Digital Solutions LLC',
+                'items'      => array( array( 'item_name' => 'Installation service', 'qty' => 1 ) ),
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertStringContainsString('`uom` is required', $result['error']['message']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_quotation_rejects_expiry_before_the_quotation_date(): void
+    {
+        $client = new WriteFrappeClient();
+
+        $result = ( new FrappeErpCreateQuotationTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'party_name'       => 'Beta Customer',
+                'company'          => 'NV Digital Solutions LLC',
+                'transaction_date' => '2026-12-10',
+                'valid_till'       => '2026-12-01',
+                'items'            => array( array( 'item_code' => 'SKU-1', 'qty' => 1 ) ),
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * @return list<\Nvoos\Core\Tool\Frappe\FrappeCreateTool>
      */
@@ -460,6 +655,8 @@ final class FrappeCreateToolsTest extends TestCase
             new FrappeCreateHelpdeskTicketTool($errors, $client),
             new FrappeCreateLeadTool($errors, $client),
             new FrappeCreateLeaveApplicationTool($errors, $client),
+            new FrappeErpDraftPurchaseOrderTool($errors, $client),
+            new FrappeErpCreateQuotationTool($errors, $client),
         );
     }
 }

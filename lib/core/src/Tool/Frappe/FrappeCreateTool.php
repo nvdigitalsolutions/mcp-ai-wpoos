@@ -47,7 +47,8 @@ abstract class FrappeCreateTool extends FrappeTool
      * Create a draft, or preview the exact payload when `dry_run` is set.
      *
      * @param array<string, mixed>       $arguments Raw tool arguments.
-     * @param array<string, scalar|null> $values    Validated field values.
+     * @param array<string, mixed>       $values    Validated field values,
+     *                                               including child rows.
      */
     protected function createDraft(string $doctype, array $arguments, array $values): mixed
     {
