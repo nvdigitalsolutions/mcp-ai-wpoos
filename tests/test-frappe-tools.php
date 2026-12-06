@@ -125,6 +125,8 @@ class WP_MCP_AI_Frappe_Tools_Test extends WP_UnitTestCase {
 		$this->assertSame( 'frappe_suite_meet_room_digest', ( new WP_MCP_AI_Tool_Frappe_Suite_Meet_Room_Digest() )->get_slug() );
 		$this->assertSame( 'frappe_suite_mail_search', ( new WP_MCP_AI_Tool_Frappe_Suite_Mail_Search() )->get_slug() );
 		$this->assertSame( 'frappe_suite_calendar_agenda', ( new WP_MCP_AI_Tool_Frappe_Suite_Calendar_Agenda() )->get_slug() );
+		$this->assertSame( 'frappe_insights_query_list', ( new WP_MCP_AI_Tool_Frappe_Insights_Query_List() )->get_slug() );
+		$this->assertSame( 'frappe_insights_query_result', ( new WP_MCP_AI_Tool_Frappe_Insights_Query_Result() )->get_slug() );
 		$this->assertSame( 'frappe_builder_page_audit', ( new WP_MCP_AI_Tool_Frappe_Builder_Audit() )->get_slug() );
 		$this->assertSame( 'frappe_education_admissions_summary', ( new WP_MCP_AI_Tool_Frappe_Education_Admissions() )->get_slug() );
 	}
