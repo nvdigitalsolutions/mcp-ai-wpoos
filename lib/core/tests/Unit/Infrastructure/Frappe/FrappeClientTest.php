@@ -518,6 +518,42 @@ final class FrappeClientTest extends TestCase
         );
     }
 
+    public function test_aggregate_retries_with_a_function_dictionary_on_frappe_16(): void
+    {
+        $http        = new QueueHttp();
+        $http->queue = array(
+            new HttpResponse(
+                417,
+                '{"exc_type":"ValidationError","exception":"frappe.exceptions.ValidationError: SQL functions are not allowed as strings in SELECT: avg(progress)."}',
+                array( 'Content-Type' => 'application/json' )
+            ),
+            new HttpResponse(
+                200,
+                '{"message":{"value":50.0}}',
+                array( 'Content-Type' => 'application/json' )
+            ),
+        );
+
+        $client = new FrappeClient(self::settings(array( 'frappe_transport' => 'rest' )), $http);
+        $value  = $client->aggregate('LMS Enrollment', 'avg', 'progress', array( 'course' => 'C1' ));
+
+        $this->assertSame(50.0, $value);
+        $this->assertCount(2, $http->requests);
+
+        parse_str((string) parse_url($http->requests[0]['url'], PHP_URL_QUERY), $legacy);
+        parse_str((string) parse_url($http->requests[1]['url'], PHP_URL_QUERY), $retry);
+
+        $this->assertSame('avg(progress)', $legacy['fieldname']);
+        $this->assertSame(
+            array( array( 'AVG' => 'progress', 'as' => 'value' ) ),
+            json_decode((string) $retry['fieldname'], true)
+        );
+        $this->assertSame(
+            array( array( 'course', '=', 'C1' ) ),
+            json_decode((string) $retry['filters'], true)
+        );
+    }
+
     public function test_aggregate_rejects_an_unknown_function_without_a_request(): void
     {
         $http   = new QueueHttp();

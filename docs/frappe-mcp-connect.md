@@ -422,11 +422,14 @@ body still names `ValidationError`; the client classifies that as
 | `filters` | Flat equality map, up to 20 entries. |
 
 The call is `GET /api/method/frappe.client.get_value` with a computed
-`fieldname` (`count(name)` or `sum(annual_revenue)`), which works on v15 and
-v16. The envelope returns the scalar plus `doctype`, `site`, `function`,
-`field` and `filters`. An empty aggregate is `null`, not an error, so a model
-can say "no data" instead of retrying. A sensitive column is refused before a
-request is made.
+`fieldname` (`count(name)` or `sum(annual_revenue)`). Frappe 15 accepts that
+string; Frappe 16 rejects SQL functions written as strings and asks for a
+function dictionary. The client therefore tries the string first and, when the
+site answers with a validation error, retries once with
+`[{"AVG": "progress", "as": "value"}]`. The envelope returns the scalar plus
+`doctype`, `site`, `function`, `field` and `filters`. An empty aggregate is
+`null`, not an error, so a model can say "no data" instead of retrying. A
+sensitive column is refused before a request is made.
 
 ## 14. Ageing and lending (P2)
 
@@ -851,7 +854,42 @@ the list returned the query with `row_count: 3`, the detail returned the
 metadata and count, and the row window returned two rows with their labels,
 redacted the `password` column and reported `truncated: true`.
 
-## 24. Related
+## 24. Learning reads (P4 follow-on)
+
+Two read tools cover Frappe LMS, pinned to `frappe/lms` **v16.6.0** (the
+`develop` branch needs Frappe 17; the tag declares `frappe >=16.0.0,<17.0.0`).
+The app requires the `payments` app, so both must be installed.
+
+| Tool | Source | What it returns |
+|---|---|---|
+| `frappe_lms_batch_summary` | `LMS Batch`, `LMS Batch Enrollment` | Batches, or one batch with its exact enrolment, remaining seats and member list |
+| `frappe_lms_course_progress_summary` | `LMS Course`, `LMS Enrollment` | Exact cohort split, completion rate and average progress, plus a top-progress member window |
+
+**There is no enrolment status column.** `LMS Batch Enrollment` has `batch`,
+`member`, `source` and `payment` but no status, so "how full is this batch?"
+is an exact `count_documents` on the batch link, not a status breakdown. The
+list reports seats and publication state only; a single-batch read adds the
+count, the remaining seats when the batch is capped, and a bounded member
+list. `LMS Enrollment` carries a float `progress`, which is what the course
+tool splits: completed at `>= 100`, not started at `<= 0`, the remainder in
+progress. Each count is asked of Frappe directly, so the figures are exact
+rather than sampled.
+
+**Member addresses stay on the site.** Both tools project `member_name` and
+drop the `member` user link; the batch tool also reports whether a payment is
+attached rather than the payment id. The `batch_details` rich-text blob is
+never selected.
+
+**Verification.** Bench-exercised on Frappe 16.62 with `frappe/lms` v16.6.0 and
+`frappe/payments` v16 against a seeded course, two enrolments (100% and 0%), a
+capped batch and one batch enrolment: the batch list returned the batch with
+its seats, the detail returned `enrolled: 1` and 1 of 2 seats remaining, and
+the course summary returned 2 enrolments, 1 completed, 1 not started, a 50%
+completion rate and a 50% average. That run found a Frappe 16 defect in the
+shared aggregate path — `get_value` now rejects `avg(progress)` as a string —
+which the client now retries with the function-dictionary syntax.
+
+## 25. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)

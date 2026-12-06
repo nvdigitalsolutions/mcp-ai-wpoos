@@ -1,13 +1,13 @@
 # Proposal 189 — Frappe Integration Implementation Plan
 
 **Date:** 2026-12-05
-**Status:** ✅ **P4 complete** (2026-12-06) — the plan's P0–P5 delivery is done
-except the deferred Learning reads. Shipped: the client and reads
+**Status:** ✅ **P4 complete** (2026-12-06) — the plan's P0–P5 delivery is done,
+including the two P2 follow-ons. Shipped: the client and reads
 (P0–P2, including the ERP drafts), Wiki/Gameplan/Raven and the seven Suite reads
 (P3), Builder, Education, the Cloud/Press runbook, Books declined and the Suite
-develop-bench verification (P4), the Insights reads (P4 follow-on), and the Flow
-provider (P5). Remaining: Learning (a P2 deferral, next slice) and Education fee
-follow-ups pending a fixture.
+develop-bench verification (P4), the Insights and Learning reads (P4
+follow-ons), and the Flow provider (P5). Remaining: Education fee follow-ups
+pending a fixture.
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -79,6 +79,16 @@ the WordPress shells and the Laravel binding. The operator runbook is
   sensitive-key redaction. The SQL, script and raw result blob are never
   returned. Bench-exercised on a Frappe 16.62 bench with `frappe/insights`
   installed from `main`, against a seeded query and a three-row cached result.
+- **P4 follow-on (Learning):** `frappe_lms_batch_summary` and
+  `frappe_lms_course_progress_summary` cover Frappe LMS v16.6.0 (the tag that
+  supports Frappe 16; `develop` needs 17) and its required `payments` app.
+  `LMS Batch Enrollment` has no status column, so batch fill is an exact count
+  on the batch link; `LMS Enrollment.progress` is a float and the course
+  summary asks Frappe for each cohort count. Both tools drop the member
+  address. Bench-exercised on Frappe 16.62 against a seeded course, two
+  enrolments, a capped batch and one batch enrolment. The run found a Frappe
+  16 defect in the shared aggregate path — `get_value` rejects `avg(progress)`
+  as a string — which the client now retries with a function dictionary.
 
 **Next:** **P3** (Suite, Wiki, Gameplan, Raven). Wiki reads are shipped:
 `frappe_wiki_search`, `frappe_wiki_read_page` and `frappe_wiki_stale_pages`
@@ -412,10 +422,8 @@ a second registration mechanism.
 **Status:** P1 and **P2 are shipped in full**: reports and aggregates, ERP
 ageing and Lending, the ERP item/stock/project/financial/reorder reads, and
 the Purchase Order and Quotation drafts (#8732, #8735, and the P2 tool
-slices). Insights is shipped as a P4 follow-on: both reads were bench-exercised
-on a Frappe 16.62 bench with `frappe/insights` installed from `main`. Learning
-remains deferred with its reason: the LMS app is not installed on the
-validation benches, so its DocTypes and joins cannot be verified. **P5 (Flow) is shipped** through
+slices). Insights and Learning shipped as P4 follow-ons once
+Insights- and LMS-enabled benches existed. **P5 (Flow) is shipped** through
 [Proposal 190](./190-frappe-flow-provider-proposal.md) (`#8739`–`#8750`): raw,
 assistant and embedding modes on both hosts, plus the
 [operator runbook](../../frappe-flow-provider.md). **P3 is complete**: the Wiki
@@ -452,7 +460,11 @@ fee follow-ups are deferred pending an accounting fixture. **Insights is shipped
 as a P4 follow-on: `frappe_insights_query_list` and
 `frappe_insights_query_result` were bench-exercised on Frappe 16.62 with
 `frappe/insights` from `main` against a seeded query and a three-row cached
-result. The only remaining item in the plan is the deferred Learning read.
+result. **Learning is shipped too** as a P4 follow-on:
+`frappe_lms_batch_summary` and `frappe_lms_course_progress_summary` were
+bench-exercised on the same bench with lms v16.6.0 and payments v16. The plan
+is complete; the only open follow-ups are the Education fee items, deferred
+pending an accounting fixture.
 
 ---
 
@@ -516,4 +528,5 @@ P0 is done when, **on both hosts**:
 - [x] Education fee follow-ups deferred with the missing fixture named.
 - [x] Insights reads shipped and bench-exercised on an Insights-enabled bench:
   `frappe_insights_query_list` and `frappe_insights_query_result`.
-- [ ] Learning reads — the last deferred P2 item, next slice.
+- [x] Learning reads shipped and bench-exercised on an LMS-enabled bench:
+  `frappe_lms_batch_summary` and `frappe_lms_course_progress_summary`.
