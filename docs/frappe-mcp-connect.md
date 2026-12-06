@@ -36,6 +36,7 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_suite_read_writer_doc` | Read a Suite Writer document's rendered HTML, never its Yjs state (§19). |
 | `frappe_suite_read_presentation` | Read a Suite Slides deck's header and ordered slide metadata (§19). |
 | `frappe_suite_meet_room_digest` | Summarise Meet rooms or one room's participants, recordings and transcriptions (§19). |
+| `frappe_suite_mail_search` | Search Suite Mail headers or read one message's plain-text body (§19). |
 | `frappe_builder_page_audit` | Audit Builder pages for missing meta, staging and indexing flags (§20). |
 | `frappe_education_admissions_summary` | Education applicant counts by status, plus the newest applications (§21). |
 
@@ -239,6 +240,7 @@ when the rows match the classes.
 | `frappe_suite_read_writer_doc` | `list_documents` ×2 | `GET /api/resource/Writer Document` with a `name` filter, then a `node` filter |
 | `frappe_suite_read_presentation` | `get_document`, `list_documents` ×2 | `GET /api/resource/Presentation`, `GET /api/resource/Presentation/{name}`, `GET /api/resource/Drive Node` |
 | `frappe_suite_meet_room_digest` | `get_document`, `list_documents` ×2, `count_documents` ×2 | `GET /api/resource/Meet Room/{name}`, `GET /api/resource/Meet Recording`, `GET /api/resource/Meet Transcription Job`, `frappe.client.get_count` |
+| `frappe_suite_mail_search` | `list_documents` ×2, `count_documents`, `get_document` | `GET /api/resource/Mail Message` (virtual), `GET /api/resource/JMAP Account`, `frappe.client.get_count` |
 | `frappe_builder_page_audit` | `list_documents` | `GET /api/resource/Builder Page` |
 | `frappe_education_admissions_summary` | `count_documents` ×5 + `list_documents` | `frappe.client.get_count`, `GET /api/resource/Student Applicant` |
 
@@ -640,9 +642,9 @@ UI owns.
 
 ## 19. Suite reads (P3–P4)
 
-Five read tools cover the Suite knowledge apps, pinned to `frappe/suite`
+Six read tools cover the Suite knowledge apps, pinned to `frappe/suite`
 **v0.1.0**: Drive search, spreadsheet reads, Writer document reads,
-presentation reads and Meet room digests.
+presentation reads, Meet room digests and Mail search.
 
 | Tool | Source | What it returns |
 |---|---|---|
@@ -651,6 +653,7 @@ presentation reads and Meet room digests.
 | `frappe_suite_read_writer_doc` | `Writer Document` | The rendered HTML body, or a not-ready status, plus document metadata |
 | `frappe_suite_read_presentation` | `Presentation` + `Slide` | Deck header, ordered slide metadata and the exact slide total |
 | `frappe_suite_meet_room_digest` | `Meet Room`, `Meet Recording`, `Meet Transcription Job` | Room header, participant counts, recordings and transcription jobs |
+| `frappe_suite_mail_search` | `Mail Message` + `JMAP Account` | Message headers, or one message's To/Cc, attachment metadata and text body |
 
 **A Drive node is a file, a folder or a document link.** `kind` is one of
 `root`, `folder`, `file`, `link` or `document`. Writer, Sheets and Slides files
@@ -694,13 +697,23 @@ so they are projected with explicit field lists: status, timestamps, artifact
 node/size/duration, end reason and failure code. Upload ids, grants, keys,
 transcription manifests and segment blobs are never selected.
 
+**Mail is virtual and JMAP-backed.** `Mail Message.get_list` accepts only an
+app-specific equality set — `account`, `subject`, `from`, `in_mailbox`,
+`not_keyword`, `has_attachment`, `after`, `before` — and strips bodies,
+recipients, attachments and keywords from every list row. The search projects
+headers; the read fetches one document and returns To/Cc only, counts Bcc,
+projects attachment names/types/sizes, and returns the `text_body` capped at
+`max_chars`. The HTML body, blob ids and file URLs are never returned. When
+`account` is omitted the tool resolves it from `JMAP Account`, and asks for one
+if the user has several.
+
 **Verification.** Suite v0.1.0 cannot install on a stable Frappe v16 bench: its
 Python imports `frappe.storage.*`, a module that exists only on Frappe
 `develop`. The install fails at import time (`ModuleNotFoundError: No module
-named 'frappe.storage'`), so all five tools remain schema-verified against the
+named 'frappe.storage'`), so all six tools remain schema-verified against the
 released tag. Suite also ships as a pnpm project with no lockfile, which the
-bench's yarn-only installer cannot build. Suite's Mail and Calendar tools are
-not shipped yet.
+bench's yarn-only installer cannot build. Suite's Calendar tools are not
+shipped yet.
 
 ## 20. Builder reads (P4)
 

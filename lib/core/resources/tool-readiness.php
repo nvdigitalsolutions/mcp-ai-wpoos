@@ -2542,6 +2542,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'frappe_suite_mail_search' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeSuiteMailSearchTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'P4 of Proposal 189. Searches Mail Message headers in a JMAP account and reads one message\'s plain-text body. Mail Message is virtual and JMAP-backed; get_list accepts an app-specific equality filter set (account, subject, from, in_mailbox, not_keyword, has_attachment, after, before) and strips bodies, recipients, attachments and keywords from list rows. The read returns To/Cc only and counts Bcc; the HTML body, blob ids and file URLs are never returned; the text body is capped at max_chars. The account is resolved from the JMAP Account doctype when omitted. Schema-verified against frappe/suite v0.1.0 but not bench-exercised: v0.1.0 imports frappe.storage, which exists only on the Frappe develop branch. Read-only.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
+		),
 		'frappe_builder_page_audit' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeBuilderPageAuditTool',
 			'readiness' => 'ready',
