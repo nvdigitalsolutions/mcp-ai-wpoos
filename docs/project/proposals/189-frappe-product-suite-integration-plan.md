@@ -3,7 +3,8 @@
 **Date:** 2026-12-05
 **Status:** 🚧 In implementation — P0, P1 and **P2** (reads and the two ERP
 transaction drafts) plus P5 (Flow) shipped (2026-12-06); **P3 shipped (Wiki,
-Gameplan, Raven and Suite reads)**; **P4 started (Builder and Education reads)**.
+Gameplan, Raven and Suite reads)**; **P4 started (Builder, Education and Writer
+reads)**.
 **Implements:** [Proposal 189 — Frappe Product Suite Integration](./189-frappe-product-suite-integration.md)
 **Targets:** `lib/core` (shared engine), `lib/laravel-adapter`, `lib/wordpress-adapter`, `includes/` (WordPress plugin).
 **Companions:** Proposal 187 (bridge), skills `mcp-ai-sdk-v2-server-ops`, `mcp-ai-wpoos-toolkit-creation`, `wp-plugin-architecture`.
@@ -78,15 +79,16 @@ is shipped as a project digest plus a task write and a discussion write
 `frappe_gameplan_post_update`) against `frappe/gameplan` v0.1.52. Raven is
 shipped as a channel digest and a message write
 (`frappe_raven_channel_digest`, `frappe_raven_send_message`) against
-`frappe/raven` v3.2.0. Suite reads are shipped as Drive search and spreadsheet
-reads (`frappe_suite_find_file`, `frappe_suite_read_sheet`) against
+`frappe/raven` v3.2.0. Suite reads are shipped as Drive search, spreadsheet
+reads and Writer document reads (`frappe_suite_find_file`,
+`frappe_suite_read_sheet`, `frappe_suite_read_writer_doc`) against
 `frappe/suite` v0.1.0. **P4 is started:** `frappe_builder_page_audit` (Builder
 v1.40.1) and `frappe_education_admissions_summary` (Education v16.1.0, which
 requires ERPNext) are bench-exercised, and the ops-only
 [Cloud/Press runbook](../../frappe-cloud-press-runbook.md) is written. Books is
 declined: `frappe/books` is archived upstream and is a desktop app, not an HTTP
 site. Education fee follow-ups are deferred until an accounting and enrolment
-fixture exists. The remaining Suite tools (Writer, Slides, Meet, Mail, Calendar)
+fixture exists. The remaining Suite tools (Slides, Meet, Mail, Calendar)
 remain. P2 is complete: every read and both
 transaction drafts are shipped. Two P2 candidates are deferred rather than
 guessed: Insights needs an `Insights Query` execution path and is not installed
@@ -407,7 +409,8 @@ Gameplan tools (`frappe_gameplan_project_digest`,
 against `frappe/gameplan` v0.1.52, and the Raven tools
 (`frappe_raven_channel_digest`, `frappe_raven_send_message`) are shipped against
 `frappe/raven` v3.2.0, and the Suite reads (`frappe_suite_find_file`,
-`frappe_suite_read_sheet`) are shipped against `frappe/suite` v0.1.0. **Bench
+`frappe_suite_read_sheet`, `frappe_suite_read_writer_doc`) are shipped against
+`frappe/suite` v0.1.0. **Bench
 verification:** a local Frappe 16.62.2 site (`apps.localhost`, Python 3.14)
 carries wiki v3.6.0, gameplan v0.1.52, raven v3.2.0, builder v1.40.1 and
 education v16.1.0 (with ERPNext), and every tool in those apps was exercised
@@ -419,7 +422,8 @@ exists only on Frappe `develop`. **P4 is started:** `frappe_builder_page_audit`
 and `frappe_education_admissions_summary` are shipped and bench-exercised, and
 the [Cloud/Press runbook](../../frappe-cloud-press-runbook.md) is written.
 Books is declined (archived upstream, desktop-only); Education fee follow-ups
-are deferred pending an accounting fixture. The remaining Suite tools remain.
+are deferred pending an accounting fixture. The remaining Suite reads (Slides,
+Meet, Mail, Calendar) remain.
 
 ---
 

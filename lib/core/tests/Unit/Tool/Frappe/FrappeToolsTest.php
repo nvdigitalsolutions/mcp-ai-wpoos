@@ -48,6 +48,7 @@ use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteFindFileTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteReadSheetTool;
+use Nvoos\Core\Tool\Frappe\FrappeSuiteReadWriterDocTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiReadPageTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiSearchTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiStalePagesTool;
@@ -87,6 +88,7 @@ final class FrappeToolsTest extends TestCase
             'frappe_raven_send_message',
             'frappe_suite_find_file',
             'frappe_suite_read_sheet',
+            'frappe_suite_read_writer_doc',
             'frappe_builder_page_audit',
             'frappe_education_admissions_summary',
         );
@@ -1917,6 +1919,145 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_suite_read_writer_doc_projects_the_readable_html(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'     => 'w1',
+                'node'     => 'n1',
+                'collab'   => 0,
+                'settings' => '{"page":"A4"}',
+                'html'     => '<p>Quarterly plan</p>',
+            ),
+        );
+
+        $result = ( new FrappeSuiteReadWriterDocTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'document' => 'w1' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['data']['body_ready']);
+        $this->assertFalse($result['data']['empty']);
+        $this->assertSame('<p>Quarterly plan</p>', $result['data']['body']);
+        $this->assertSame(21, $result['data']['body_chars']);
+        $this->assertSame(21, $result['data']['returned_chars']);
+        $this->assertFalse($result['data']['truncated_content']);
+        $this->assertSame(13, $result['data']['document']['settings_bytes']);
+        $this->assertSame('n1', $result['data']['document']['node']);
+        $this->assertSame(
+            array( 'name' => 'w1' ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame('Writer Document', $client->calls[0]['doctype']);
+    }
+
+    public function test_suite_read_writer_doc_reports_an_unrendered_body(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'   => 'w1',
+                'node'   => 'n1',
+                'collab' => 1,
+                'html'   => null,
+            ),
+        );
+
+        $result = ( new FrappeSuiteReadWriterDocTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'document' => 'w1' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertFalse($result['data']['body_ready']);
+        $this->assertFalse($result['data']['empty']);
+        $this->assertNull($result['data']['body']);
+        $this->assertSame('collab_body_not_rendered', $result['data']['reason']);
+        $this->assertSame(0, $result['data']['returned_chars']);
+    }
+
+    public function test_suite_read_writer_doc_truncates_the_body(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'   => 'w1',
+                'node'   => 'n1',
+                'collab' => 0,
+                'html'   => str_repeat('a', 25),
+            ),
+        );
+
+        $result = ( new FrappeSuiteReadWriterDocTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'document'  => 'w1',
+                'max_chars' => 10,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['data']['truncated_content']);
+        $this->assertSame(25, $result['data']['body_chars']);
+        $this->assertSame(10, $result['data']['returned_chars']);
+        $this->assertSame(str_repeat('a', 10), $result['data']['body']);
+    }
+
+    public function test_suite_read_writer_doc_resolves_a_drive_node(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(),
+            array(
+                array(
+                    'name'   => 'w1',
+                    'node'   => 'n1',
+                    'collab' => 0,
+                    'html'   => '<p>From the node</p>',
+                ),
+            ),
+        );
+
+        $result = ( new FrappeSuiteReadWriterDocTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'document' => 'n1' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('w1', $result['data']['document']['name']);
+        $this->assertSame('<p>From the node</p>', $result['data']['body']);
+        $this->assertSame(array( 'name' => 'n1' ), $client->calls[0]['filters']);
+        $this->assertSame(array( 'node' => 'n1' ), $client->calls[1]['filters']);
+    }
+
+    public function test_suite_read_writer_doc_reports_a_missing_document(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteReadWriterDocTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'document' => 'w404' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('frappe_not_found', $result['error']['code']);
+        $this->assertSame(2, count($client->calls));
+    }
+
+    public function test_suite_read_writer_doc_requires_a_document(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteReadWriterDocTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     public function test_builder_page_audit_flags_metadata_gaps(): void
     {
         $client            = new FakeFrappeClient();
@@ -2101,6 +2242,7 @@ final class FrappeToolsTest extends TestCase
             new FrappeRavenSendMessageTool($errors, $client),
             new FrappeSuiteFindFileTool($errors, $client),
             new FrappeSuiteReadSheetTool($errors, $client),
+            new FrappeSuiteReadWriterDocTool($errors, $client),
             new FrappeBuilderPageAuditTool($errors, $client),
             new FrappeEducationAdmissionsSummaryTool($errors, $client),
         );
