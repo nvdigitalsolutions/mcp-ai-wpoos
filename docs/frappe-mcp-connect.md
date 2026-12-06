@@ -29,6 +29,8 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_gameplan_project_digest` | Project header, task counts and recent discussions, or a project list (§17). |
 | `frappe_gameplan_create_task` | Create a Gameplan task with optional assignee and dates (§17). |
 | `frappe_gameplan_post_update` | Post a project update as a new discussion (§17). |
+| `frappe_raven_channel_digest` | Raven channels by last activity, or one channel's recent messages (§18). |
+| `frappe_raven_send_message` | Send a message to a Raven channel, optionally a reply or with a document link (§18). |
 
 Read halves added after P0: `frappe_list_comments` (§11),
 `frappe_list_reports` and `frappe_run_report` (§12).
@@ -223,6 +225,8 @@ when the rows match the classes.
 | `frappe_gameplan_project_digest` | `get_document`, `list_documents` ×2, `count_documents` ×3 | `GET /api/resource/GP Project`, `GET /api/resource/GP Task`, `GET /api/resource/GP Discussion`, `frappe.client.get_count` |
 | `frappe_gameplan_create_task` | — | `POST /api/resource/GP Task` |
 | `frappe_gameplan_post_update` | — | `POST /api/resource/GP Discussion` |
+| `frappe_raven_channel_digest` | `get_document`, `list_documents` ×2, `count_documents` | `GET /api/resource/Raven Channel`, `GET /api/resource/Raven Message`, `frappe.client.get_count` |
+| `frappe_raven_send_message` | — | `POST /api/resource/Raven Message` |
 
 Arguments are validated before any request: DocType names match
 `^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, model-supplied
@@ -578,7 +582,40 @@ these tools are schema-verified against the released tag and are not
 bench-exercised. Run the digest against a site with the app before relying on
 it in production.
 
-## 18. Related
+## 18. Raven (P3)
+
+Two tools cover Raven, pinned to `frappe/raven` **v3.2.0**. The DocTypes are
+`Raven Channel` and `Raven Message`.
+
+| Tool | Writes? | What it does |
+|---|---|---|
+| `frappe_raven_channel_digest` | no | Lists channels by last activity, or reads one channel's recent messages |
+| `frappe_raven_send_message` | yes | Sends a `Raven Message` of type Text, optionally a reply or with a document link |
+
+**Channel names are slugs.** A non-DM channel is named
+`workspace-channel-name` (`raven-engineering`), built by the controller, so the
+digest's `query` matches `channel_name` to resolve a title to a name.
+
+**Two bodies per message.** Raven stores the HTML in `text` and derives a
+plain-text `content` on save. The digest projects `content`, because a reader
+wants the text and the HTML is large. `frappe_raven_send_message` accepts HTML
+or plain text and lets Raven derive the rest.
+
+**Replies and links are pairs.** `reply_to` sets `is_reply` and
+`linked_message`; `link_doctype` and `link_document` must both be present or
+both absent. Both are validated before the call.
+
+**Membership is the ceiling.** Sending requires the configured Frappe user to be
+a channel member with create permission on `Raven Message`; the tools cannot
+widen that.
+
+**Verification.** Raven is not installed on either validation bench, so the
+tools are schema-verified against the released tag and are not bench-exercised.
+`frappe_raven_workflow_action` (message actions) is not shipped; it needs the
+`Raven Message Action` DocType and a button-payload contract that the reference
+UI owns.
+
+## 19. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)

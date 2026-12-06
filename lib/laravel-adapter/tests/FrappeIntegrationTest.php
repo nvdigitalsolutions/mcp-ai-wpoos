@@ -65,6 +65,8 @@ final class FrappeIntegrationTest extends TestCase {
 			'frappe_gameplan_project_digest',
 			'frappe_gameplan_create_task',
 			'frappe_gameplan_post_update',
+			'frappe_raven_channel_digest',
+			'frappe_raven_send_message',
 		) as $slug ) {
 			$this->assertTrue( $registry->has( $slug ), $slug );
 		}

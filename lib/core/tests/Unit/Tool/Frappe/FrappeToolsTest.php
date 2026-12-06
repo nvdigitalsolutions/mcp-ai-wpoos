@@ -40,6 +40,8 @@ use Nvoos\Core\Tool\Frappe\FrappeLendingBookSummaryTool;
 use Nvoos\Core\Tool\Frappe\FrappeListCommentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeListDocumentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeListReportsTool;
+use Nvoos\Core\Tool\Frappe\FrappeRavenChannelDigestTool;
+use Nvoos\Core\Tool\Frappe\FrappeRavenSendMessageTool;
 use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiReadPageTool;
@@ -77,6 +79,8 @@ final class FrappeToolsTest extends TestCase
             'frappe_gameplan_project_digest',
             'frappe_gameplan_create_task',
             'frappe_gameplan_post_update',
+            'frappe_raven_channel_digest',
+            'frappe_raven_send_message',
         );
 
         $slugs = array();
@@ -1686,6 +1690,117 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_raven_channel_digest_lists_active_channels(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array( 'name' => 'raven-engineering', 'channel_name' => 'engineering', 'type' => 'Public' ),
+            ),
+        );
+
+        $result = ( new FrappeRavenChannelDigestTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'query' => 'eng' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('raven-engineering', $result['data']['channels'][0]['name']);
+        $this->assertSame(
+            array(
+                'channel_name' => array( 'like', '%eng%' ),
+                'is_archived'  => 0,
+            ),
+            $client->calls[0]['filters']
+        );
+    }
+
+    public function test_raven_channel_digest_reads_a_channel(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array( 'name' => 'raven-engineering', 'channel_name' => 'engineering', 'type' => 'Public' ),
+        );
+        $client->listQueue = array(
+            array(
+                array( 'name' => 'm1', 'content' => 'Deploy is green.', 'owner' => 'dev@example.com' ),
+                array( 'name' => 'm2', 'content' => 'Thanks.', 'owner' => 'ops@example.com' ),
+            ),
+        );
+        $client->count = 2;
+
+        $result = ( new FrappeRavenChannelDigestTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'channel' => 'raven-engineering' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('engineering', $result['data']['channel']['channel_name']);
+        $this->assertSame(2, $result['data']['messages']['total']);
+        $this->assertSame('Deploy is green.', $result['data']['messages']['items'][0]['content']);
+        $this->assertSame(
+            array( 'channel_id' => 'raven-engineering' ),
+            $client->calls[1]['filters']
+        );
+        $this->assertSame('creation desc', $client->calls[1]['order_by']);
+    }
+
+    public function test_raven_send_message_previews_a_reply_with_a_link(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeRavenSendMessageTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'channel'       => 'raven-engineering',
+                'text'          => 'See the ticket.',
+                'reply_to'      => 'abc123',
+                'link_doctype'  => 'HD Ticket',
+                'link_document' => 'HD-0001',
+                'dry_run'       => true,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['data']['dry_run']);
+        $this->assertSame('Raven Message', $result['data']['doctype']);
+        $this->assertSame(1, $result['data']['would_create']['is_reply']);
+        $this->assertSame('abc123', $result['data']['would_create']['linked_message']);
+        $this->assertSame('HD Ticket', $result['data']['would_create']['link_doctype']);
+        $this->assertSame('Text', $result['data']['would_create']['message_type']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_raven_send_message_requires_a_body(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeRavenSendMessageTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'channel' => 'raven-engineering' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_raven_send_message_rejects_a_half_link(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeRavenSendMessageTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'channel'      => 'raven-engineering',
+                'text'         => 'See the ticket.',
+                'link_doctype' => 'HD Ticket',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     /**
      * Bucket rows as bucket => [count, outstanding].
      *
@@ -1735,6 +1850,8 @@ final class FrappeToolsTest extends TestCase
             new FrappeGameplanProjectDigestTool($errors, $client),
             new FrappeGameplanCreateTaskTool($errors, $client),
             new FrappeGameplanPostUpdateTool($errors, $client),
+            new FrappeRavenChannelDigestTool($errors, $client),
+            new FrappeRavenSendMessageTool($errors, $client),
         );
     }
 }
