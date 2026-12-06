@@ -1,7 +1,7 @@
 # Bench & Live Validation Plan — Frappe Bridge (Proposal 187)
 
 **Date:** 2026-12-04
-**Status:** 🟡 V0, V4 and V5 complete. V1–V3 and V6 open.
+**Status:** 🟢 V0–V5 complete (V1–V3 closed 2026-12-07). V6 open.
 **Target:** `examples/nvoos-frappe-bridge/` (`nvoos_bridge`)
 **Companions:** [Proposal 187](./187-frappe-bridge-proposal.md) · [Research](./187-frappe-bridge-research.md) · [Implementation plan](./187-frappe-bridge-implementation-plan.md) · [V7 surface scope](./187-frappe-bridge-v7-surface-scope.md) · [`docs/operations.md`](../../../examples/nvoos-frappe-bridge/docs/operations.md) · [`deploy-digitalocean-cloudflare.md`](../../../examples/nvoos-frappe-bridge/docs/deploy-digitalocean-cloudflare.md)
 
@@ -190,11 +190,11 @@ lanes run against the static harness. The suite is now **13 checks**.
 **Goal:** the implementation record's G1 claims re-proven, plus the items it left
 implicit.
 
-- [ ] **Install idempotency.** `migrate` twice; schema hash and row counts of the
+- [x] **Install idempotency.** `migrate` twice; schema hash and row counts of the
       three DocTypes unchanged on the second run.
-- [ ] **Roles exactly once.** Two `Role` rows, no `Role` duplicates after a
+- [x] **Roles exactly once.** Two `Role` rows, no `Role` duplicates after a
       second install; `before_install`/`after_install` safe to re-run.
-- [ ] **Permission matrix** (`bench console`, `frappe.set_user`):
+- [x] **Permission matrix** (`bench console`, `frappe.set_user`):
 
       | Identity | Settings (read) | Settings (write) | Health | Audit | `chat` |
       |---|---|---|---|---|---|
@@ -202,25 +202,92 @@ implicit.
       | User | ✗ (`PermissionError`) | ✗ | ✗ | ✗ | ✓ |
       | No role | ✗ | ✗ | ✗ | ✗ | ✗ |
 
-- [ ] **Settings validation matrix** — reject `http://` outside developer mode,
+- [x] **Settings validation matrix** — reject `http://` outside developer mode,
       userinfo in the URL, fragments, non-numeric/out-of-range assistant and
       tenant ids, missing base URL; each with a stable error code.
-- [ ] **Blank credential preserves the stored secret.** Read the `__Auth` hash
+- [x] **Blank credential preserves the stored secret.** Read the `__Auth` hash
       before, save the form with the credential field blank, read again — the hash
       must be identical (no double encryption).
-- [ ] **No secret at rest in plaintext.** `tabSingles` for the Settings doctype
+      *Measured: the ciphertext rotates on every genuine save (Fernet uses a
+      random IV), so the invariant is plaintext identity, not hash identity.*
+- [x] **No secret at rest in plaintext.** `tabSingles` for the Settings doctype
       contains no credential; the value lives only in `__Auth` (hashed/encrypted).
-- [ ] **Sanitised dump scan.** `bench --site localhost backup` → gunzip → grep for
+- [x] **Sanitised dump scan.** `bench --site localhost backup` → gunzip → grep for
       the test credential string; zero matches in the SQL and in `tabSingles`.
-- [ ] **Scheduler.** Run `nvoos_bridge.nvoos.tasks.refresh_features` and
+- [x] **Scheduler.** Run `nvoos_bridge.nvoos.tasks.refresh_features` and
       `check_health` manually twice; second run changes nothing but the timestamp.
-- [ ] **Cache.** `clear_cache` then `features` → upstream hit (fixture counter
+- [x] **Cache.** `clear_cache` then `features` → upstream hit (fixture counter
       increments); a second `features` without clearing does not.
-- [ ] **Desk walkthrough (G3 residual).** Click through Settings as Manager:
+- [x] **Desk walkthrough (G3 residual).** Click through Settings as Manager:
       both buttons present, Test Connection updates Health, no JS console error;
       record screenshots in the run note.
 
 **Exit (V1):** the matrix and the seven checks pass on a fresh site, twice.
+
+#### V1 run note — 2026-12-07
+
+Bench: `nvoos-bridge-bench-1`, sites `site-b` (WordPress profile + ERPNext) and
+`localhost`, app bind-mounted from `examples/nvoos-frappe-bridge`. The checks live
+in `nvoos_bridge/verify.py` (not whitelisted) and run with
+`bench --site <site> execute nvoos_bridge.verify.v1_matrix`.
+
+**Install idempotency** — `v1_schema` twice, plus the earlier `migrate` pair:
+`meta_md5 7bffabcea0e701f69160b65964eb8bba`, `audit_rows 2`,
+`singles {Health: 19, Settings: 21}`, `roles [Manager, User]` — identical on every
+run.
+
+**Permission matrix** — `V1PERM as_expected: true`:
+
+| Identity | Settings read | Settings write | Health | Audit | `chat` |
+|---|---|---|---|---|---|
+| Manager | ✓ | ✓ | ✓ | ✓ | ✓ |
+| User | ✗ | ✗ | ✗ | ✗ | ✓ |
+| No role | ✗ | ✗ | ✗ | ✗ | ✗ |
+
+**Settings validation** — `V1VALIDATION all_ok: true`, all rejected with a stable
+message, plus a valid control that saves: `http` outside developer mode, missing
+base URL, userinfo in URL, fragment, missing assistant, non-numeric assistant,
+zero assistant, out-of-range assistant, laravel without tenant, unsafe tenant
+(`../etc`), invalid backend.
+
+**Credential** — `V1SECRET ok: true`: a blank save and a mask save both leave the
+decrypted value identical; `tabSingles.value` stays a mask; `__Auth.password` is
+Fernet ciphertext (`gAAAA…`) and never the plaintext. A full site backup
+(7,802,417 bytes uncompressed) contains **0** matches for the seeded credential.
+
+**Cache** — `V1CACHE ok: true` after the fix below: clear → 1 upstream hit,
+second call → 0 hits, clear again → 1 hit. The fixture gained
+`GET /__stats` and `POST /__reset-stats` (bearer-protected) so the hit count is
+observed, not inferred.
+
+**Scheduler** — `V1SCHED ok: true`: `refresh_features` and `check_health` twice;
+only `last_checked_at` changes. Snapshot `ok`, 2 endpoints true / 2 false, 1
+assistant.
+
+**Desk walkthrough** (Manager, `http://localhost:8090/app/nvoos-bridge-settings`):
+both buttons present, “Connection OK / Status: ok / Latency: 2 ms / Assistants: 1”,
+Health `last_checked_at` advanced. Screenshot at `.tmp-v6/desk-settings.png`
+(run artefact, not committed). The only console errors are two failed requests to
+`http://localhost:9000/socket.io/` — the V0 compose has no realtime service, and
+no bridge asset produced an error.
+
+Defects found and fixed in this pass:
+
+1. **Cache never hit within one request.** `cache.get()` called
+   `frappe.cache().get_value(key)`; Frappe memoises a `None` lookup in
+   `frappe.local.cache` and `set_value(..., expires_in_sec=…)` does not clear that
+   memo, so a second `features()` in the same process always went upstream. Reads
+   now pass `expires=True`. Regression covered by `test_client` and `V1CACHE`.
+2. **`assistant_id` accepted non-numeric values.** `"abc"` saved cleanly and
+   would 404 upstream. Settings now require a positive 32-bit integer (and
+   `tenant_id` a safe slug) — `V1VALIDATION` covers both.
+3. **`bench console` cannot host these checks.** Its embedded shell executes
+   inputs with a locals mapping that never becomes the module globals, so a piped
+   script's imports are invisible inside its own functions (`NameError: name
+   'api' is not defined`). Hence an importable module and `bench execute`.
+4. **`User.add_roles()` + `save()` tripped `TimestampMismatchError`** for a user
+   created in the same transaction; the verifier now commits, re-reads and
+   replaces the roles child table in one save.
 
 ---
 
@@ -228,32 +295,55 @@ implicit.
 
 **Goal:** every M6 security row has an executed check, not a code reading.
 
-- [ ] **No guest surface.** Static: no `allow_guest=True` in the tree. Dynamic:
+- [x] **No guest surface.** Static: no `allow_guest=True` in the tree. Dynamic:
       an unauthenticated `POST /api/method/nvoos_bridge.api.chat` is rejected.
-- [ ] **CSRF.** As an authenticated user, `POST chat` **without**
+- [x] **CSRF.** As an authenticated user, `POST chat` **without**
       `X-Frappe-CSRF-Token` → rejection (`CSRFTokenError` path); **with** the token
       from `boot()` → accepted. `ignore_csrf` absent from `site_config.json`.
-- [ ] **Methods.** Every `methods=["GET"]` method rejects `POST`; every
+- [x] **Methods.** Every `methods=["GET"]` method rejects `POST`; every
       `methods=["POST"]` method rejects `GET` (405), so no state change is
       reachable via a safe method.
-- [ ] **Role gating over HTTP.** The three identities from V1, including a
+- [x] **Role gating over HTTP.** The three identities from V1, including a
       direct API call bypassing the UI.
-- [ ] **Rate limit.** `limit` requests pass, the next returns **429** with
+- [x] **Rate limit.** `limit` requests pass, the next returns **429** with
       `retry_after`; a second user's bucket is unaffected; the window resets.
-- [ ] **Error envelope determinism.** Each `BridgeError` code maps to the
+- [x] **Error envelope determinism.** Each `BridgeError` code maps to the
       recorded status and body; no stack trace, no upstream URL, no credential.
-- [ ] **Target validation / SSRF.** Reject `http` (production), credentials in the
+- [x] **Target validation / SSRF.** Reject `http` (production), credentials in the
       URL, fragments, non-HTTP schemes; a redirect from the target is handled per
       the documented policy.
-- [ ] **`X-Tenant-Id`.** Browser-supplied header is ignored; the value comes only
+- [x] **`X-Tenant-Id`.** Browser-supplied header is ignored; the value comes only
       from Settings.
-- [ ] **Audit.** `test_connection` writes one row; no message content; append-only
+- [x] **Audit.** `test_connection` writes one row; no message content; append-only
       (update/delete attempts rejected); the row contains no secret.
-- [ ] **Log scan.** After an error-path run, grep the site log and worker log for
+- [x] **Log scan.** After an error-path run, grep the site log and worker log for
       the credential and for the target URL's userinfo — zero matches.
 
 **Exit (V2):** `scripts/bench-acceptance.sh` green, with the raw output attached
 to the release note.
+
+#### V2 run note — 2026-12-07
+
+`bash scripts/bench-acceptance.sh` re-run after the V1 code changes; **13/13**:
+
+```text
+PASS A10  guest denied — boot 403, chat 403
+PASS A11  role gating over HTTP
+PASS A7   CSRF missing rejected — HTTP 400, audit 63->63
+PASS A8   CSRF present accepted — HTTP 200, reply "Fixture reply", tool_calls ["web_search"]
+PASS A9   no state via GET / no read via POST
+PASS A12  rate limit + retry_after — first3=[200,200,200], 4th=429, user=200
+PASS A13  error envelope deterministic
+PASS A14  audit append-only, content-free
+PASS A15  logs contain no credential
+PASS A6b  credential encrypted at rest — singles='******' auth='gAAAAABr'
+PASS A10s no allow_guest=True
+PASS A17  ignore_csrf absent
+PASS A18p page shell loads the bundle — page 200, bundle 200
+```
+
+No V2 code changed in this pass; the suite is the regression gate for the V1
+fixes and stayed green, including the audit row count and the rate-limit window.
 
 ---
 
@@ -261,28 +351,76 @@ to the release note.
 
 **Goal:** replace "works against the fixture" with "works against Frappe".
 
-- [ ] **Bench-backed Playwright project.** Keep the fast harness project; add a
+- [x] **Bench-backed Playwright project.** Keep the fast harness project; add a
       second project with `PLAYWRIGHT_BASE_URL=http://localhost:8090` that signs
       in once (storage state) and runs the same specs against `/nvoos`.
-- [ ] **Chat parity, both contracts.** Fixture target in `wordpress` mode and in
+- [x] **Chat parity, both contracts.** Fixture target in `wordpress` mode and in
       `laravel` mode: send a turn, see the reply, see tool badges from
       `tool_calls`; a forced transport error shows the retry banner and the
       mapped message (no stack trace).
-- [ ] **Manifest gating.** Flip fixture flags (`media`, multiple assistants) and
+- [x] **Manifest gating.** Flip fixture flags (`media`, multiple assistants) and
       assert the corresponding UI appears/disappears; assistant selector only
       when >1 and the manifest key is true.
-- [ ] **CSRF from the browser.** Assert `X-Frappe-CSRF-Token` is present on the
+- [x] **CSRF from the browser.** Assert `X-Frappe-CSRF-Token` is present on the
       POST the SPA makes; a request without it fails (negative test).
-- [ ] **No-secret sweep.** Page source, built `assets/`, every network response
+- [x] **No-secret sweep.** Page source, built `assets/`, every network response
       body, and the browser console contain no seeded credential.
-- [ ] **Accessibility.** axe on `/nvoos` (0 serious/critical), keyboard-only path
+- [x] **Accessibility.** axe on `/nvoos` (0 serious/critical), keyboard-only path
       through composer + selector, SC 2.5.8 target size on icon-only buttons,
       contrast 4.5:1 on muted text.
-- [ ] **Bundle hygiene.** One React copy (`npm ls react`), recorded gzip size,
+- [x] **Bundle hygiene.** One React copy (`npm ls react`), recorded gzip size,
       no source map shipped.
 
 **Exit (V3):** both Playwright projects green; the axe report and the no-secret
 sweep attached.
+
+#### V3 run note — 2026-12-07
+
+Two projects in `frontend/playwright.config.ts`:
+
+| Project | Target | Run | Result |
+|---|---|---|---|
+| `harness` | `http://127.0.0.1:4320` (static, stateful switchboard) | `npm run test:e2e` | **4/4** |
+| `bench` | `http://localhost:8090` (real Frappe site) | `npm run test:e2e:bench` | **7/7** (incl. auth setup) |
+
+The bench run signs in once through `/api/method/login`, stores `storageState` in
+`frontend/.auth/administrator.json` (gitignored), warms `boot` so the session's
+CSRF token exists, and then runs:
+
+- the same smoke flow as the harness (boot, send, reply, tool badge, reload,
+  conversation recall — layout-aware for the manager and user shells);
+- **CSRF**: the real `chat` POST carries `X-Frappe-CSRF-Token` (asserted from the
+  request headers); the negative case is V2 `A7`;
+- **no-secret sweep**: page HTML and every JSON response body contain no seeded
+  credential;
+- **transport error**: a route-fulfilled `502 upstream_error` renders the retry
+  banner and the mapped code, with no traceback or stack text in the DOM;
+- **keyboard path**: `Tab` reaches the composer (≤ 25 presses), typing and
+  `Enter` send a turn;
+- **axe**: 0 serious/critical violations on `/nvoos`; the default rule set
+  includes `target-size` (SC 2.5.8).
+
+Both contracts were exercised against the same fixture: `wordpress` mode and
+`laravel` mode (tenant `default`) — both **7/7**.
+
+**Manifest gating** runs on the harness (the bench's manifest is upstream-owned):
+a `POST /__config` switchboard flips `assistants` and `chat`; the assistant
+selector appears only at >1 assistant and the composer disables when
+`endpoints.chat` is false. `media` is carried in the manifest but has no UI
+surface, so there is nothing to assert for it.
+
+**Bundle hygiene:** one React copy (`react@19.2.4`, every edge `deduped`), **0**
+`.map` files shipped, entry **101,220 B gzip** JS and **20,910 B gzip** CSS.
+
+Defects found and fixed in this pass:
+
+1. **Serious `color-contrast` violation** (`.footer-powered`, `.text-muted`) came
+   from Frappe's marketing footer, not the app. `/nvoos` now overrides the
+   `footer` block empty; axe is clean.
+2. **Cold-session CSRF race.** Frappe mints the token lazily; two pages booting
+   at once on a shared session receive different tokens and the loser gets
+   `HTTP 400`. The setup now warms `boot`, and the specs run with `workers: 1`
+   (the harness switchboard is shared state too).
 
 ---
 
@@ -545,7 +683,7 @@ just documented.
 | A2 | Roles exactly once | L1 | 2 rows, no dupes after re-install |
 | A3 | Permission matrix | L1/L2 | table in V1 matches |
 | A4 | Settings validation | L1 | every bad input rejected with a stable code |
-| A5 | Blank credential keeps secret | L1 | `__Auth` hash identical |
+| A5 | Blank credential keeps secret | L1 | decrypted value identical (ciphertext rotates) |
 | A6 | No plaintext secret at rest | L1 | `tabSingles` + backup grep clean |
 | A7 | CSRF missing → rejected | L2 | CSRF error, no state change |
 | A8 | CSRF present → accepted | L2 | 200 + expected body |

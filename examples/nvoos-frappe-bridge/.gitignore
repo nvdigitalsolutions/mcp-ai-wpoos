@@ -1,6 +1,7 @@
 # Build output
 node_modules/
 frontend/dist/
+frontend/.auth/
 frontend/test-results/
 frontend/playwright-report/
 frontend/blob-report/

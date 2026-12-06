@@ -19,6 +19,9 @@ const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const DIST = path.join(APP_ROOT, 'nvoos_bridge', 'public', 'nvoos_bridge');
 const PORT = Number(process.env.PORT || 4320);
 
+// Mutable surface for manifest-gating specs (see the /__config route).
+const state = { assistants: 1, media: false, chat: true };
+
 const CONTENT_TYPES = {
 	'.html': 'text/html; charset=utf-8',
 	'.js': 'text/javascript; charset=utf-8',
@@ -69,6 +72,19 @@ const server = http.createServer(async (req, res) => {
 		return;
 	}
 
+	// Test-only switchboard so a spec can exercise manifest gating without a
+	// rebuild. Not part of the bridge contract and never reachable from a site.
+	if (url.pathname === '/__config') {
+		if (req.method === 'POST') {
+			const body = JSON.parse((await readBody(req)) || '{}');
+			for (const key of ['assistants', 'media', 'chat']) {
+				if (key in body) state[key] = body[key];
+			}
+		}
+		sendJson(res, { ok: true, state });
+		return;
+	}
+
 	if (url.pathname.startsWith('/api/method/nvoos_bridge.api.')) {
 		const method = url.pathname.slice('/api/method/nvoos_bridge.api.'.length);
 		const body = req.method === 'POST' ? JSON.parse((await readBody(req)) || '{}') : {};
@@ -98,7 +114,7 @@ const server = http.createServer(async (req, res) => {
 					data: {
 						backend: 'laravel',
 						contract: 'mcp-ai/v1',
-						endpoints: { chat: true, assistants: true, media: false },
+						endpoints: { chat: state.chat, assistants: true, media: state.media },
 						endpoint_gaps: [],
 						endpoint_contract_version: 2,
 					},
@@ -108,17 +124,16 @@ const server = http.createServer(async (req, res) => {
 		}
 
 		if (method === 'assistants') {
+			const count = Math.max(0, Math.min(5, Number(state.assistants) || 0));
 			sendJson(res, {
 				message: {
 					success: true,
-					data: [
-						{
-							id: '1',
-							label: 'Fixture Assistant',
-							provider: 'openai',
-							model: 'gpt-4o-mini',
-						},
-					],
+					data: Array.from({ length: count }, (_, index) => ({
+						id: String(index + 1),
+						label: index === 0 ? 'Fixture Assistant' : `Fixture Assistant ${index + 1}`,
+						provider: 'openai',
+						model: 'gpt-4o-mini',
+					})),
 				},
 			});
 			return;

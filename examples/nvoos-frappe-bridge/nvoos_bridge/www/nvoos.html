@@ -27,3 +27,7 @@
 	<script type="module" src="{{ entry_js }}"></script>
 {% endif %}
 {% endblock %}
+
+{# The marketing footer (newsletter + "Powered by") is not part of the app and
+   is the only serious axe contrast violation on the page (V3). #}
+{%- block footer -%}{%- endblock -%}
