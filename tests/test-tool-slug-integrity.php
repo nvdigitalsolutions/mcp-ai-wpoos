@@ -81,6 +81,11 @@ class WP_MCP_AI_Tool_Slug_Integrity_Tests extends WP_UnitTestCase {
 		// The slug is `wifi_health_check` because it is the public tool name on
 		// both runtimes; the class name is internal.
 		'WP_MCP_AI_Tool_WiFi_Health_Check'                 => 'wifi_health_check',
+		// Frappe digest tools: the wrappers were named before their public slugs
+		// (the core classes are FrappeGameplanProjectDigestTool and
+		// FrappeRavenChannelDigestTool), so the slug carries the qualifier.
+		'WP_MCP_AI_Tool_Frappe_Gameplan_Digest'            => 'frappe_gameplan_project_digest',
+		'WP_MCP_AI_Tool_Frappe_Raven_Digest'               => 'frappe_raven_channel_digest',
 	);
 
 	/**
