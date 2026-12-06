@@ -23,6 +23,9 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_erp_reorder_suggestions` | Item/warehouse pairs below their reorder level, ranked by shortfall (§15). |
 | `frappe_erp_draft_purchase_order` | Draft Purchase Order with line items (§11). |
 | `frappe_erp_create_quotation` | Draft Quotation with item-coded or free-text lines (§11). |
+| `frappe_wiki_search` | Wiki pages matching a title or route, or one route prefix (§16). |
+| `frappe_wiki_read_page` | One Wiki page as Markdown, by name or route (§16). |
+| `frappe_wiki_stale_pages` | Wiki pages untouched for a number of days, oldest first (§16). |
 
 Read halves added after P0: `frappe_list_comments` (§11),
 `frappe_list_reports` and `frappe_run_report` (§12).
@@ -187,7 +190,7 @@ curl -s -G -H 'Authorization: token KEY:SECRET' \
   https://erp.example.com/api/resource/Sales%20Invoice
 ```
 
-The readiness manifest records all five tools as `ready` with
+The readiness manifest records every Frappe tool as `ready` with
 `parity => 'port'`. `php bin/audit-tool-readiness.php` reports zero violations
 when the rows match the classes.
 
@@ -211,6 +214,9 @@ when the rows match the classes.
 | `frappe_erp_reorder_suggestions` | `list_documents` ×2 + `count_documents` ×2 | `GET /api/resource/Item Reorder`, `GET /api/resource/Bin`, `frappe.client.get_count` |
 | `frappe_erp_draft_purchase_order` | — | `POST /api/resource/Purchase Order` |
 | `frappe_erp_create_quotation` | — | `POST /api/resource/Quotation` |
+| `frappe_wiki_search` | `list_documents` ×2 | `GET /api/resource/Wiki Page` with `like` filters on `title` and `route` |
+| `frappe_wiki_read_page` | `list_documents` + `get_document` | `GET /api/resource/Wiki Page`, `GET /api/resource/Wiki Page/{name}` |
+| `frappe_wiki_stale_pages` | `list_documents` + `count_documents` | `GET /api/resource/Wiki Page`, `frappe.client.get_count` |
 
 Arguments are validated before any request: DocType names match
 `^[A-Za-z][A-Za-z0-9 _-]{0,99}$`, fields are identifiers, model-supplied
@@ -491,7 +497,46 @@ company) but no Items, Bins, Projects, Tasks or GL Entries, so these tools are
 schema- and empty-path-verified rather than data-exercised. The two P2
 write-draft tools remain.
 
-## 16. Related
+## 16. Wiki reads (P3)
+
+Three read tools cover the Wiki app. They are pinned to `frappe/wiki`
+**v3.6.0**, where the document is `Wiki Page`; `develop` is mid-rework to a
+`Wiki Document` / `Wiki Revision` model and is not a target.
+
+| Tool | Source | What it returns |
+|---|---|---|
+| `frappe_wiki_search` | `Wiki Page` | Pages matching `title` or `route`, or one route prefix |
+| `frappe_wiki_read_page` | `Wiki Page` | One page as Markdown, by `page` or by `route` |
+| `frappe_wiki_stale_pages` | `Wiki Page` | Pages untouched for `days`, oldest first, with `days_stale` |
+
+**Names are hashes.** A `Wiki Page` name is a random hash, so an assistant
+cannot guess one. Discovery scans `title` and `route` with `like` filters, merges
+the scans and deduplicates by name, then sorts by title. LIKE wildcards in the
+query are escaped, so `%` and `_` match literally.
+
+**A space is a route tree.** Wiki v3 has a separate Space DocType, but a page's
+public location is its `route`; `route_prefix` therefore doubles as the space or
+path filter. With only a prefix, search browses that path instead of matching
+text.
+
+**One page, two selectors.** `frappe_wiki_read_page` takes exactly one of
+`page` (the document name) or `route`. A route is resolved with a bounded
+`list_documents` call before `get_document`. The Markdown `content` is cut at
+`max_chars` (default 20,000, hard cap 100,000) and `truncated_content` says when
+it was cut.
+
+**Truncation is measured.** Search scans are capped at `limit + 1`, and the
+stale-page tool asks `frappe.client.get_count` for the real remainder, so
+`truncated` never guesses.
+
+**Verification.** Neither validation bench has the Wiki app installed, so these
+tools are schema-verified against the released `frappe/wiki` tag and are not
+bench-exercised. Run them against a site with the app before relying on them in
+production. Permissions are still the ceiling: the client calls as the
+configured user, so unpublished pages and restricted spaces follow that user's
+DocPerms.
+
+## 17. Related
 
 - [Proposal 189 — Frappe Product Suite Integration](project/proposals/189-frappe-product-suite-integration.md)
 - [Proposal 189 — Implementation plan](project/proposals/189-frappe-product-suite-integration-plan.md)

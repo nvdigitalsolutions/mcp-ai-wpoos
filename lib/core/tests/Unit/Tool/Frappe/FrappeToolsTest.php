@@ -39,6 +39,9 @@ use Nvoos\Core\Tool\Frappe\FrappeListDocumentsTool;
 use Nvoos\Core\Tool\Frappe\FrappeListReportsTool;
 use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
+use Nvoos\Core\Tool\Frappe\FrappeWikiReadPageTool;
+use Nvoos\Core\Tool\Frappe\FrappeWikiSearchTool;
+use Nvoos\Core\Tool\Frappe\FrappeWikiStalePagesTool;
 use PHPUnit\Framework\TestCase;
 
 final class FrappeToolsTest extends TestCase
@@ -65,6 +68,9 @@ final class FrappeToolsTest extends TestCase
             'frappe_erp_project_health',
             'frappe_erp_financial_summary',
             'frappe_erp_reorder_suggestions',
+            'frappe_wiki_search',
+            'frappe_wiki_read_page',
+            'frappe_wiki_stale_pages',
         );
 
         $slugs = array();
@@ -1300,6 +1306,180 @@ final class FrappeToolsTest extends TestCase
         $this->assertTrue($result['data']['bin_scan_complete']);
     }
 
+    public function test_wiki_search_merges_title_and_route_and_deduplicates(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array( 'name' => 'p1', 'title' => 'Getting Started', 'route' => 'start', 'published' => 1 ),
+            ),
+            array(
+                array( 'name' => 'p1', 'title' => 'Getting Started', 'route' => 'start', 'published' => 1 ),
+                array( 'name' => 'p2', 'title' => 'Start here', 'route' => 'guide/start', 'published' => 1 ),
+            ),
+        );
+
+        $result = ( new FrappeWikiSearchTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'query' => 'start' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['count']);
+        $this->assertSame('p1', $result['data']['items'][0]['name']);
+        $this->assertSame('p2', $result['data']['items'][1]['name']);
+        $this->assertSame(
+            array( 'published' => 1, 'title' => array( 'like', '%start%' ) ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame(
+            array( 'published' => 1, 'route' => array( 'like', '%start%' ) ),
+            $client->calls[1]['filters']
+        );
+    }
+
+    public function test_wiki_search_browses_a_route_prefix(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(
+                array( 'name' => 'p3', 'title' => 'Warehouse', 'route' => 'erp/stock/warehouse', 'published' => 1 ),
+            ),
+        );
+
+        $result = ( new FrappeWikiSearchTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'route_prefix' => 'erp/' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['data']['count']);
+        $this->assertSame('erp/stock/warehouse', $result['data']['items'][0]['route']);
+        $this->assertSame(
+            array( 'published' => 1, 'route' => array( 'like', 'erp/%' ) ),
+            $client->calls[0]['filters']
+        );
+        $this->assertCount(1, $client->calls);
+    }
+
+    public function test_wiki_search_requires_a_query_or_prefix(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeWikiSearchTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_wiki_read_page_resolves_a_route(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array( array( array( 'name' => 'abc' ) ) );
+        $client->documents = array(
+            array(
+                'name'     => 'abc',
+                'title'    => 'Warehouse',
+                'route'    => 'erp/stock/warehouse',
+                'content'  => '# Warehouse',
+                'modified' => '2026-01-01 00:00:00',
+            ),
+        );
+
+        $result = ( new FrappeWikiReadPageTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'route' => 'erp/stock/warehouse' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('abc', $result['data']['page']['name']);
+        $this->assertSame('# Warehouse', $result['data']['page']['content']);
+        $this->assertSame(11, $result['data']['content_length']);
+        $this->assertFalse($result['data']['truncated_content']);
+        $this->assertSame(
+            array( 'route' => 'erp/stock/warehouse' ),
+            $client->calls[0]['filters']
+        );
+    }
+
+    public function test_wiki_read_page_truncates_content(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'    => 'abc',
+                'title'   => 'Long page',
+                'route'   => 'long',
+                'content' => 'abcdefgh',
+            ),
+        );
+
+        $result = ( new FrappeWikiReadPageTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'page'      => 'abc',
+                'max_chars' => 5,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('abcde', $result['data']['page']['content']);
+        $this->assertSame(8, $result['data']['content_length']);
+        $this->assertTrue($result['data']['truncated_content']);
+    }
+
+    public function test_wiki_read_page_requires_exactly_one_selector(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeWikiReadPageTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'page'  => 'abc',
+                'route' => 'erp/abc',
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
+    public function test_wiki_stale_pages_filters_by_cutoff_and_reports_days(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->documents = array(
+            array(
+                'name'     => 'old',
+                'title'    => 'Old page',
+                'route'    => 'erp/old',
+                'modified' => gmdate('Y-m-d H:i:s', time() - 400 * 86400),
+            ),
+        );
+        $client->count     = 3;
+
+        $result = ( new FrappeWikiStalePagesTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'days' => 30 ),
+            self::CONTEXT
+        );
+
+        $cutoff = gmdate('Y-m-d', time() - 30 * 86400) . ' 00:00:00';
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(
+            array(
+                'modified'  => array( '<', $cutoff ),
+                'published' => 1,
+            ),
+            $client->calls[0]['filters']
+        );
+        $this->assertSame(1, $result['data']['count']);
+        $this->assertTrue(empty($result['data']['items'][0]['days_stale']) || $result['data']['items'][0]['days_stale'] >= 399);
+        $this->assertTrue($result['data']['truncated']);
+    }
+
     /**
      * Bucket rows as bucket => [count, outstanding].
      *
@@ -1343,6 +1523,9 @@ final class FrappeToolsTest extends TestCase
             new FrappeErpProjectHealthTool($errors, $client),
             new FrappeErpFinancialSummaryTool($errors, $client),
             new FrappeErpReorderSuggestionsTool($errors, $client),
+            new FrappeWikiSearchTool($errors, $client),
+            new FrappeWikiReadPageTool($errors, $client),
+            new FrappeWikiStalePagesTool($errors, $client),
         );
     }
 }

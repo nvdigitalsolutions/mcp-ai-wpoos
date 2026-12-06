@@ -1,7 +1,7 @@
 # Proposal 189 — Frappe Product Suite Integration
 
 **Date:** 2026-12-05
-**Status:** 🚧 In implementation — P0, P1, **P2** (reads and the two ERP transaction drafts) and P5 (Flow, via Proposal 190) shipped; P3–P4 remain.
+**Status:** 🚧 In implementation — P0, P1, **P2** (reads and the two ERP transaction drafts) and P5 (Flow, via Proposal 190) shipped; **P3 started with the Wiki reads**; P4 remains.
 **Target:** NV oOS Base + Pro toolkits (`includes/tools/`, `addons/pro/includes/tools/`) and the Frappe bridge (Proposal 187).
 **Companions:** [Proposal 187 — Frappe bridge](./187-frappe-bridge-proposal.md) · [Bridge validation plan](./187-frappe-bridge-bench-validation-plan.md) · [ERPNext MCP runbook](../../../examples/nvoos-frappe-bridge/docs/erpnext-mcp.md) · [Proposal 188 — Complete console](./188-complete-console-parity-plan.md) · skills `mcp-ai-wpoos-toolkit-creation`, `mcp-ai-sdk-v2-server-ops`, `design-elementor-mcp-connection`.
 

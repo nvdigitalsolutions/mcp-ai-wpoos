@@ -223,6 +223,9 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'frappe_erp_reorder_suggestions',
 					'frappe_erp_draft_purchase_order',
 					'frappe_erp_create_quotation',
+					'frappe_wiki_search',
+					'frappe_wiki_read_page',
+					'frappe_wiki_stale_pages',
 				),
 			),
 
