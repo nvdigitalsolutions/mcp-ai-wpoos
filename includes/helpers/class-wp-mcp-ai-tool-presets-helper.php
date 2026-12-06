@@ -235,6 +235,7 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'frappe_suite_read_sheet',
 					'frappe_suite_read_writer_doc',
 					'frappe_suite_read_presentation',
+					'frappe_suite_meet_room_digest',
 					'frappe_builder_page_audit',
 					'frappe_education_admissions_summary',
 				),

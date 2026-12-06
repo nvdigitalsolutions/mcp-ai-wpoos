@@ -2533,6 +2533,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'frappe_suite_meet_room_digest' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeSuiteMeetRoomDigestTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'P4 of Proposal 189. Summarises Meet rooms, or reads one room\'s participant counts, recordings and transcription jobs. The four participant tables are child tables without DocPerms, so they cannot be counted with a bare list query; the room is read once through get_document and the rows are counted in PHP, never returned. Recording and job projections select status, timestamps, artifact metadata and failure codes only, never upload grants, keys, manifests or segment blobs. Bounded scans; exact totals. Schema-verified against frappe/suite v0.1.0 but not bench-exercised: v0.1.0 imports frappe.storage, which exists only on the Frappe develop branch. Read-only.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
+		),
 		'frappe_builder_page_audit' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeBuilderPageAuditTool',
 			'readiness' => 'ready',
