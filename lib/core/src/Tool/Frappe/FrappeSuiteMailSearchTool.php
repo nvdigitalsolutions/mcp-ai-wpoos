@@ -96,7 +96,9 @@ final class FrappeSuiteMailSearchTool extends FrappeTool
             . 'and exactly one account exists it is used. With `message` (the name from a search) '
             . 'it returns the header, the To/Cc recipients, attachment names/sizes and the '
             . 'plain-text body capped at `max_chars`. Bcc is counted but never disclosed; the '
-            . 'HTML body, blob ids and file URLs are never returned. Read-only; runs as the '
+            . 'HTML body, blob ids and file URLs are never returned. The window is bounded, so '
+            . '`total` is exact only when the window holds every match; the virtual Mail Message '
+            . 'doctype has no count endpoint. Read-only; runs as the '
             . 'configured Frappe user, so account access and DocPerms stay the ceiling.';
     }
 
@@ -286,13 +288,12 @@ final class FrappeSuiteMailSearchTool extends FrappeTool
                 'received_at desc',
                 $scan
             );
-
-            $total = $this->client->countDocuments('Mail Message', $filters);
         } catch (FrappeApiException $error) {
             return $this->failure($error);
         }
 
-        $rows = is_array($result['documents'] ?? null) ? $result['documents'] : array();
+        $rows      = is_array($result['documents'] ?? null) ? $result['documents'] : array();
+        $truncated = count($rows) >= $scan || ! empty($result['has_next_page']);
 
         $items = array();
 
@@ -310,10 +311,8 @@ final class FrappeSuiteMailSearchTool extends FrappeTool
             'from'      => '' === $from ? null : $from,
             'messages'  => $items,
             'count'     => count($items),
-            'total'     => $total,
-            'truncated' => $total > count($items)
-                || count($rows) >= $scan
-                || ! empty($result['has_next_page']),
+            'total'     => $truncated ? null : count($items),
+            'truncated' => $truncated,
         );
 
         $cap = $this->enforceOutputCap($payload);
@@ -323,13 +322,12 @@ final class FrappeSuiteMailSearchTool extends FrappeTool
         }
 
         $sentence = sprintf(
-            'Account %s matched %d Mail message%s%s; returning %d of %d.',
+            'Account %s matched %s Mail message%s%s; returning %d.',
             $account,
-            $total,
-            1 === $total ? '' : 's',
+            $truncated ? 'at least ' . $scan : (string) count($items),
+            1 === count($items) && ! $truncated ? '' : 's',
             '' === $query ? '' : ' for "' . $query . '"',
-            count($items),
-            $total
+            count($items)
         );
 
         return $this->success($sentence, $payload);

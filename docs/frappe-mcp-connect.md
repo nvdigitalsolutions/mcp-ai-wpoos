@@ -706,9 +706,10 @@ app-specific equality set — `account`, `subject`, `from`, `in_mailbox`,
 recipients, attachments and keywords from every list row. The search projects
 headers; the read fetches one document and returns To/Cc only, counts Bcc,
 projects attachment names/types/sizes, and returns the `text_body` capped at
-`max_chars`. The HTML body, blob ids and file URLs are never returned. When
-`account` is omitted the tool resolves it from `JMAP Account`, and asks for one
-if the user has several.
+`max_chars`. The HTML body, blob ids and file URLs are never returned. The
+window is bounded, so `total` is exact only when it holds every match:
+`Mail Message` has no count endpoint. When `account` is omitted the tool
+resolves it from `JMAP Account`, and asks for one if the user has several.
 
 **Calendar is virtual and JMAP-backed too.** `Calendar Event.get_list` accepts
 an equality set — `account` (required), `title`, `calendar`, `after`, `before`
@@ -717,15 +718,33 @@ attendee address. The agenda projects calendar and location names, a recurrence
 flag and participant counts by response status. Attendee addresses, links,
 alerts and the recurrence-rule JSON are never returned; when an event sets
 `hide_attendees`, its counts are withheld too. `after` defaults to now, so a
-bare call is the upcoming agenda.
+bare call is the upcoming agenda. Suite v0.1.0's `get_list` raises a
+`TypeError` on the REST GET list path because `page_length` is not cast; the
+filter dialect is accepted, but row replay needs an upstream fix or the MCP
+transport.
 
 **Verification.** Suite v0.1.0 cannot install on a stable Frappe v16 bench: its
 Python imports `frappe.storage.*`, a module that exists only on Frappe
-`develop`. The install fails at import time (`ModuleNotFoundError: No module
-named 'frappe.storage'`), so all seven tools remain schema-verified against the
-released tag. Suite also ships as a pnpm project with no lockfile, which the
-bench's yarn-only installer cannot build. Suite's Draw tools are not shipped
-yet.
+`develop`. A **Frappe develop** bench was therefore built for this suite
+(`bench init --frappe-branch develop --skip-assets`, `bench get-app` at the
+`v0.1.0` tag with the pnpm workspace installed by hand, `bench install-app`),
+and the five non-JMAP tools were exercised against seeded rows: Drive search
+returned five nodes, the sheet read returned three cells across two tabs and
+cut a 2,500-character value at 2,000, Writer returned a legacy HTML copy and
+reported a collaborative body as not rendered, Slides returned a two-slide
+deck, and Meet returned a room's participant counts, recording and
+transcription job.
+
+That run found two v0.1.0 defects. `Mail Message` has no count endpoint, so
+`frappe.client.get_count` raises `ValueError`; the Mail tool now reports an
+exact total only when its bounded window holds every match. `Calendar
+Event.get_list` raises `TypeError` on the REST GET list path because
+`page_length` arrives as a string; a JSON-body call reaches the account check,
+so the filter dialect is accepted but row replay needs an upstream fix. Mail
+and Calendar also need a JMAP server (Mailroom/Stalwart), which this bench
+does not provide. Suite also ships as a pnpm project with no lockfile, which
+the bench's yarn-only installer cannot build. Suite's Draw tools are not
+shipped yet.
 
 ## 20. Builder reads (P4)
 

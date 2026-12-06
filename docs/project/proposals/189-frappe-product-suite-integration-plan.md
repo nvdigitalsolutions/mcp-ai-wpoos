@@ -423,8 +423,14 @@ education v16.1.0 (with ERPNext), and every tool in those apps was exercised
 over REST against real seeded records. That run found and fixed two defects:
 the Wiki reads targeted the deprecated `Wiki Page` model (v3.6 uses
 `Wiki Document`), and the Gameplan overdue count included tasks with no due
-date. Suite could not be installed: v0.1.0 imports `frappe.storage`, which
-exists only on Frappe `develop`. **P4 is started:** `frappe_builder_page_audit`
+date. Suite could not be installed on the v16 bench: v0.1.0 imports
+`frappe.storage`, which exists only on Frappe `develop`. A second, Frappe
+**develop** bench was built for suite v0.1.0: the five non-JMAP tools were
+exercised against seeded rows (Drive, Sheet, Writer, Slides, Meet), and the run
+found two v0.1.0 defects — Mail Message has no count endpoint, and Calendar
+Event.get_list raises `TypeError` on the REST GET list path because
+`page_length` is not cast. Mail and Calendar remain dialect-exercised pending a
+JMAP server. **P4 is started:** `frappe_builder_page_audit`
 and `frappe_education_admissions_summary` are shipped and bench-exercised, and
 the [Cloud/Press runbook](../../frappe-cloud-press-runbook.md) is written.
 Books is declined (archived upstream, desktop-only); Education fee follow-ups

@@ -2445,8 +2445,8 @@ final class FrappeToolsTest extends TestCase
 
         $this->assertTrue($result['success']);
         $this->assertSame(2, $result['data']['count']);
-        $this->assertSame(5, $result['data']['total']);
-        $this->assertTrue($result['data']['truncated']);
+        $this->assertSame(2, $result['data']['total']);
+        $this->assertFalse($result['data']['truncated']);
         $this->assertFalse($result['data']['messages'][0]['seen']);
         $this->assertTrue($result['data']['messages'][1]['seen']);
         $this->assertSame(
@@ -2460,6 +2460,22 @@ final class FrappeToolsTest extends TestCase
             $client->calls[0]['filters']
         );
         $this->assertSame('received_at desc', $client->calls[0]['order_by']);
+    }
+
+    public function test_suite_mail_search_reports_a_truncated_window(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array( array( array( 'name' => 'acct|m1', 'subject' => 'Hello' ) ) );
+        $client->hasNext   = true;
+
+        $result = ( new FrappeSuiteMailSearchTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'account' => 'acct' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertNull($result['data']['total']);
+        $this->assertTrue($result['data']['truncated']);
     }
 
     public function test_suite_mail_search_resolves_a_single_account(): void
