@@ -2524,6 +2524,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'frappe_suite_read_presentation' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeSuiteReadPresentationTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'P4 of Proposal 189. Reads a Presentation header and its ordered slide metadata. A Slide is a child table with no DocPerm, so Frappe refuses a bare list query; the deck document is read once through get_document and projected, dropping the collaborative content Yjs state, each slide\'s elements layout JSON and its thumbnail image. A converted deck hides its rows, so an empty list is reported as slides_available=false. slide_limit bounds the rows returned. Schema-verified against frappe/suite v0.1.0 but not bench-exercised: v0.1.0 imports frappe.storage, which exists only on the Frappe develop branch. Read-only.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
+		),
 		'frappe_builder_page_audit' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Frappe\\FrappeBuilderPageAuditTool',
 			'readiness' => 'ready',

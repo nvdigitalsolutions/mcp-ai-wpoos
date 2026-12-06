@@ -48,6 +48,7 @@ use Nvoos\Core\Tool\Frappe\FrappeRunReportTool;
 use Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteFindFileTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteReadSheetTool;
+use Nvoos\Core\Tool\Frappe\FrappeSuiteReadPresentationTool;
 use Nvoos\Core\Tool\Frappe\FrappeSuiteReadWriterDocTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiReadPageTool;
 use Nvoos\Core\Tool\Frappe\FrappeWikiSearchTool;
@@ -89,6 +90,7 @@ final class FrappeToolsTest extends TestCase
             'frappe_suite_find_file',
             'frappe_suite_read_sheet',
             'frappe_suite_read_writer_doc',
+            'frappe_suite_read_presentation',
             'frappe_builder_page_audit',
             'frappe_education_admissions_summary',
         );
@@ -2058,6 +2060,182 @@ final class FrappeToolsTest extends TestCase
         $this->assertSame(array(), $client->calls);
     }
 
+    public function test_suite_read_presentation_projects_slide_metadata(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array( array( 'name' => 'deck1' ) ),
+            array(
+                array(
+                    'name'  => 'n1',
+                    'title' => 'Q4 deck',
+                    'state' => 'Active',
+                ),
+            ),
+        );
+        $client->documents = array(
+            array(
+                'name'         => 'deck1',
+                'node'         => 'n1',
+                'slug'         => 'q4',
+                'theme'        => 'dark',
+                'is_template'  => 0,
+                'is_composite' => 0,
+                'owner'        => 'admin@example.com',
+                'modified'     => '2026-12-01 10:00:00',
+                'content'      => base64_encode('yjs-state'),
+                'slides'       => array(
+                    array(
+                        'idx'                     => 2,
+                        'name'                    => 's2',
+                        'elements'                => '{"blocks":[]}',
+                        'thumbnail'               => 'data:image/png;base64,AAA',
+                        'transition'              => 'fade',
+                        'transition_duration'     => '0.5',
+                        'advance_after'           => '10',
+                        'background'              => '#fff',
+                        'fade_unmatched_elements' => 0,
+                    ),
+                    array(
+                        'idx'       => 1,
+                        'name'      => 's1',
+                        'elements'  => '{"blocks":[]}',
+                        'thumbnail' => 'data:image/png;base64,BBB',
+                    ),
+                ),
+            ),
+        );
+
+        $result = ( new FrappeSuiteReadPresentationTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'presentation' => 'deck1' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['slide_total']);
+        $this->assertSame(2, $result['data']['count']);
+        $this->assertTrue($result['data']['slides_available']);
+        $this->assertFalse($result['data']['truncated']);
+        $this->assertSame(1, $result['data']['slides'][0]['idx']);
+        $this->assertSame('fade', $result['data']['slides'][1]['transition']);
+        $this->assertArrayNotHasKey('elements', $result['data']['slides'][0]);
+        $this->assertArrayNotHasKey('thumbnail', $result['data']['slides'][0]);
+        $this->assertArrayNotHasKey('content', $result['data']['presentation']);
+        $this->assertSame('Q4 deck', $result['data']['drive_node']['title']);
+        $this->assertSame('Drive Node', $client->calls[2]['doctype']);
+        $this->assertArrayHasKey('get', $client->calls[1]);
+    }
+
+    public function test_suite_read_presentation_never_returns_the_yjs_state(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array( array( 'name' => 'deck1' ) ),
+            array(),
+        );
+        $client->documents = array(
+            array(
+                'name'    => 'deck1',
+                'node'    => 'n1',
+                'content' => 'THE-COLLAB-STATE',
+                'slides'  => array(),
+            ),
+        );
+
+        $result = ( new FrappeSuiteReadPresentationTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'presentation' => 'deck1' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertStringNotContainsString('THE-COLLAB-STATE', (string) json_encode($result['data']));
+        $this->assertFalse($result['data']['slides_available']);
+    }
+
+    public function test_suite_read_presentation_truncates_and_counts(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array( array( array( 'name' => 'deck1' ) ) );
+        $client->documents = array(
+            array(
+                'name'   => 'deck1',
+                'node'   => '',
+                'slides' => array(
+                    array( 'idx' => 1, 'name' => 's1' ),
+                    array( 'idx' => 2, 'name' => 's2' ),
+                    array( 'idx' => 3, 'name' => 's3' ),
+                ),
+            ),
+        );
+
+        $result = ( new FrappeSuiteReadPresentationTool(new ArrayErrorFactory(), $client) )->execute(
+            array(
+                'presentation' => 'deck1',
+                'slide_limit'  => 2,
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(3, $result['data']['slide_total']);
+        $this->assertSame(2, $result['data']['count']);
+        $this->assertTrue($result['data']['truncated']);
+    }
+
+    public function test_suite_read_presentation_resolves_a_drive_node(): void
+    {
+        $client            = new FakeFrappeClient();
+        $client->listQueue = array(
+            array(),
+            array( array( 'name' => 'deck1' ) ),
+            array(),
+        );
+        $client->documents = array(
+            array(
+                'name'   => 'deck1',
+                'node'   => 'n1',
+                'slides' => array(),
+            ),
+        );
+
+        $result = ( new FrappeSuiteReadPresentationTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'presentation' => 'n1' ),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(array( 'name' => 'n1' ), $client->calls[0]['filters']);
+        $this->assertSame(array( 'node' => 'n1' ), $client->calls[1]['filters']);
+        $this->assertArrayHasKey('get', $client->calls[2]);
+        $this->assertSame('Drive Node', $client->calls[3]['doctype']);
+    }
+
+    public function test_suite_read_presentation_reports_a_missing_deck(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteReadPresentationTool(new ArrayErrorFactory(), $client) )->execute(
+            array( 'presentation' => 'missing' ),
+            self::CONTEXT
+        );
+
+        $this->assertSame('frappe_not_found', $result['error']['code']);
+        $this->assertSame(2, count($client->calls));
+    }
+
+    public function test_suite_read_presentation_requires_a_presentation(): void
+    {
+        $client = new FakeFrappeClient();
+
+        $result = ( new FrappeSuiteReadPresentationTool(new ArrayErrorFactory(), $client) )->execute(
+            array(),
+            self::CONTEXT
+        );
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $client->calls);
+    }
+
     public function test_builder_page_audit_flags_metadata_gaps(): void
     {
         $client            = new FakeFrappeClient();
@@ -2243,6 +2421,7 @@ final class FrappeToolsTest extends TestCase
             new FrappeSuiteFindFileTool($errors, $client),
             new FrappeSuiteReadSheetTool($errors, $client),
             new FrappeSuiteReadWriterDocTool($errors, $client),
+            new FrappeSuiteReadPresentationTool($errors, $client),
             new FrappeBuilderPageAuditTool($errors, $client),
             new FrappeEducationAdmissionsSummaryTool($errors, $client),
         );

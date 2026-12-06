@@ -34,6 +34,7 @@ read-only toolkit is registered on the WordPress plugin and the Laravel runtime.
 | `frappe_suite_find_file` | Search Suite Drive for files and folders by title or kind (§19). |
 | `frappe_suite_read_sheet` | Read a Suite spreadsheet's cells and tab names, bounded (§19). |
 | `frappe_suite_read_writer_doc` | Read a Suite Writer document's rendered HTML, never its Yjs state (§19). |
+| `frappe_suite_read_presentation` | Read a Suite Slides deck's header and ordered slide metadata (§19). |
 | `frappe_builder_page_audit` | Audit Builder pages for missing meta, staging and indexing flags (§20). |
 | `frappe_education_admissions_summary` | Education applicant counts by status, plus the newest applications (§21). |
 
@@ -235,6 +236,7 @@ when the rows match the classes.
 | `frappe_suite_find_file` | `list_documents` | `GET /api/resource/Drive Node` with `like` and equality filters |
 | `frappe_suite_read_sheet` | `get_document`, `list_documents`, `count_documents` | `GET /api/resource/Sheet`, `GET /api/resource/Sheet Cell`, `frappe.client.get_count` |
 | `frappe_suite_read_writer_doc` | `list_documents` ×2 | `GET /api/resource/Writer Document` with a `name` filter, then a `node` filter |
+| `frappe_suite_read_presentation` | `get_document`, `list_documents` ×2 | `GET /api/resource/Presentation`, `GET /api/resource/Presentation/{name}`, `GET /api/resource/Drive Node` |
 | `frappe_builder_page_audit` | `list_documents` | `GET /api/resource/Builder Page` |
 | `frappe_education_admissions_summary` | `count_documents` ×5 + `list_documents` | `frappe.client.get_count`, `GET /api/resource/Student Applicant` |
 
@@ -636,14 +638,16 @@ UI owns.
 
 ## 19. Suite reads (P3–P4)
 
-Three read tools cover the Suite knowledge apps, pinned to `frappe/suite`
-**v0.1.0**: Drive search, spreadsheet reads and Writer document reads.
+Four read tools cover the Suite knowledge apps, pinned to `frappe/suite`
+**v0.1.0**: Drive search, spreadsheet reads, Writer document reads and
+presentation reads.
 
 | Tool | Source | What it returns |
 |---|---|---|
 | `frappe_suite_find_file` | `Drive Node` | Files and folders by title, kind and trash state |
 | `frappe_suite_read_sheet` | `Sheet` + `Sheet Cell` | Header, cells, tab names and the exact cell count |
 | `frappe_suite_read_writer_doc` | `Writer Document` | The rendered HTML body, or a not-ready status, plus document metadata |
+| `frappe_suite_read_presentation` | `Presentation` + `Slide` | Deck header, ordered slide metadata and the exact slide total |
 
 **A Drive node is a file, a folder or a document link.** `kind` is one of
 `root`, `folder`, `file`, `link` or `document`. Writer, Sheets and Slides files
@@ -670,13 +674,22 @@ carries `body_ready: false`, `reason: collab_body_not_rendered` and a null
 `max_chars` (default 20,000) caps the body and `truncated_content` reports a
 cut.
 
+**A Slide is a child table with no DocPerm.** Frappe resolves child-table
+permission through the parent and refuses a bare list query on `Slide`, so the
+presentation read goes through `get_document` once and projects the rows in
+PHP. Three fields are dropped before the payload: the deck's collaborative
+`content` Yjs state, each slide's `elements` layout JSON and its `thumbnail`
+image. The header's title and lifecycle come from the linked `Drive Node`. A
+converted deck hides its rows in `apply_fieldlevel_read_permissions`, so an
+empty list is reported as `slides_available: false`, not an error.
+
 **Verification.** Suite v0.1.0 cannot install on a stable Frappe v16 bench: its
 Python imports `frappe.storage.*`, a module that exists only on Frappe
 `develop`. The install fails at import time (`ModuleNotFoundError: No module
-named 'frappe.storage'`), so all three tools remain schema-verified against the
+named 'frappe.storage'`), so all four tools remain schema-verified against the
 released tag. Suite also ships as a pnpm project with no lockfile, which the
-bench's yarn-only installer cannot build. Suite's Mail, Slides, Meet and
-Calendar tools are not shipped yet.
+bench's yarn-only installer cannot build. Suite's Mail, Meet and Calendar tools
+are not shipped yet.
 
 ## 20. Builder reads (P4)
 
