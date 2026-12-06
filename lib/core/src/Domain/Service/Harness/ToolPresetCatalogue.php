@@ -153,7 +153,6 @@ final class ToolPresetCatalogue
                 'frappe_wiki_search',
                 'frappe_wiki_read_page',
                 'frappe_wiki_stale_pages',
-                'frappe_wiki_propose_edit',
                 'frappe_gameplan_project_digest',
                 'frappe_gameplan_create_task',
                 'frappe_gameplan_post_update',
@@ -161,6 +160,8 @@ final class ToolPresetCatalogue
                 'frappe_raven_send_message',
                 'frappe_suite_find_file',
                 'frappe_suite_read_sheet',
+                'frappe_builder_page_audit',
+                'frappe_education_admissions_summary',
             ),
         ),
         'agentic_workflow' => array(

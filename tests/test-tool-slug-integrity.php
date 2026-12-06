@@ -86,6 +86,9 @@ class WP_MCP_AI_Tool_Slug_Integrity_Tests extends WP_UnitTestCase {
 		// FrappeRavenChannelDigestTool), so the slug carries the qualifier.
 		'WP_MCP_AI_Tool_Frappe_Gameplan_Digest'            => 'frappe_gameplan_project_digest',
 		'WP_MCP_AI_Tool_Frappe_Raven_Digest'               => 'frappe_raven_channel_digest',
+		// P4 reads: the wrappers drop the qualifier their public slugs keep.
+		'WP_MCP_AI_Tool_Frappe_Builder_Audit'              => 'frappe_builder_page_audit',
+		'WP_MCP_AI_Tool_Frappe_Education_Admissions'       => 'frappe_education_admissions_summary',
 	);
 
 	/**
