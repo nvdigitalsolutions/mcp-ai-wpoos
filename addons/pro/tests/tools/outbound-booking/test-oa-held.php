@@ -51,6 +51,10 @@ class Test_OA_Held extends WP_UnitTestCase {
 		$this->lead_id = $this->factory->post->create( array( 'post_type' => 'mcp_ai_lead' ) );
 		update_post_meta( $this->lead_id, 'email', 'jane@acme.test' );
 
+		// Strict gate policy requires a decision anchor before cold email;
+		// this fixture represents an already-qualified lead.
+		update_post_meta( $this->lead_id, '_crm_last_qualified_at', time() );
+
 		add_filter( 'pre_wp_mail', '__return_true' );
 		delete_option( WP_MCP_AI_CRM_Pre_Send_Gate::OPTION );
 		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
