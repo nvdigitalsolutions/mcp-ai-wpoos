@@ -275,6 +275,24 @@
 
 ---
 
+### OI-19 · Follow-ups the 1.2.30 window PRs explicitly deferred (recorded 2026-12-07 by the v1.2.30 pass)
+
+- **Status:** 🟡 Open — recorded, not fixed. Each was named as a follow-up by its own PR body; none has a GitHub issue.
+- **CG Pro `export_calendar_ics` mirror drift (#8679).** The base tool now generates ICS through the media-worker sidecar or the `wp_mcp_ai_ics_generate_calendar` filter, while the Content Graph Pro mirror still checks for Node plus the vendor path. It deserves its own port pass.
+- **Reservations beyond the MVP (#8683).** Multi-venue tables/zones, deposits and no-show policy, and the Astro `AvailabilitySlots`/`ReservationForm` blocks fed by `nvoos-booking/v1` are explicitly out of the MVP.
+- **Console payload hardening (#8708/#8711).** Twelve pages are contained rather than fixed — `/`, `/operations`, `/pro-ops`, `/media-ops`, `/analytics`, `/diagnostics`, `/token-manager`, `/knowledge-graph`, `/docs`, `/media`, `/documents`, `/settings` — and `/tools` renders its inline error alert against the Laravel runtime (attached, not asserted). Proposal 188's Lighthouse CI runs, field CWV dashboards, `npm audit` policy and a live-site nav sweep remain.
+- **Bench CI wiring (#8714).** The bench job, V1 conformance and V3 bench-backed Playwright remain from the plan; V0/V4/V5/V6 ran as recorded evidence.
+- **Frappe operator surfaces (#8721/#8722).** There is no admin settings screen for the ten connection keys (explicit P0 non-goal); write support is **draft creates only** — submit/cancel/delete and generic document creation stay out of scope.
+- **Frappe writes and fees (#8763).** Builder draft/publish writes need an approval contract first; Education fee follow-ups need an accounting/enrolment fixture. Books is declined and Cloud/Press stay ops-only.
+- **V6 host decision (#8782).** Hostname + TLS, cookie `Secure`/HSTS verification, rollback rehearsal against a released version and uptime/Health alerting are blocked on the decision to rebuild droplet `157.230.243.230` or remediate it.
+- **Model-catalog boundary (#8788).** `lib/core`, `plugins/nvoos-content-graph-*` and the dictation-app engine defaults are flagged, not edited, per the track boundary; the GPT-5 family removal and migration entries are the January 2027 run; OpenAI's `gpt-realtime-2`/`gpt-live-1` deprecations are not catalog entries.
+- **Live facade checks (#8786/#8787).** The console's facade completion checks cannot pass until a provider API key is configured on `console.nvoos.cloud`; the tenant/`X-Tenant-Id` path is documented in contract v1.0.1.
+- **Forge mirror token (#8789, same as the OI-18 item).** The signed dispatch's Build stage is green; the mirror push is blocked on the missing `NVOOS_ASTRO_FORGE_REPO_TOKEN`.
+- **Release-tag hygiene (window verification).** `nvdigital-oos-v1.2.29` was published at `393d1c3d8b` (#8675) while its `targetCommitish` records `d01805388c`; the delta is docs-only. The release workflow should re-point future tags at the actual catch-up merge.
+- **First noted in:** v1.2.30 plan.
+
+---
+
 ## Doc-level open items → GitHub issues (verified 2026-08-26)
 
 Open items recorded in docs **outside** the catch-up plans (audits, TODO files, implementation plans, security posture, proposals) that had no GitHub issue. Each was re-verified against the current tree before filing; only genuinely-open items were filed.
