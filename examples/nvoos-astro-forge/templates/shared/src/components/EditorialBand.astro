@@ -1,0 +1,197 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview An editorial band: one curated lifestyle image plus a short
+ * story and an optional call to action.
+ *
+ * The band is the "always" half of the media-manifest stage. A forged site
+ * inherits real photography; a catalogue of studio mockups reads as a print
+ * shop, while one honest image per collection reads as a brand. Every page can
+ * drop this in with a role key and no image imports:
+ *
+ *   <EditorialBand
+ *     role="collection:art-deco"
+ *     eyebrow="Art Deco"
+ *     heading="Golden-age geometry, island heat."
+ *     body="Bold lines and brass-hour colour, printed on the tees you already live in."
+ *     ctaLabel="Shop Art Deco"
+ *     ctaHref="/collection/art-deco/"
+ *   />
+ *
+ * An unassigned role renders nothing — a half-curated site still builds.
+ */
+import SmartImage from './SmartImage.astro';
+import { imageFor, type ResolvedMedia } from '../lib/media-manifest.ts';
+import { mediaUrl } from '../lib/media.ts';
+
+interface Props {
+	/** Role key in `src/content/media-assignments.json`. */
+	role: string;
+	eyebrow?: string;
+	heading?: string;
+	body?: string;
+	ctaLabel?: string;
+	ctaHref?: string;
+	/** Image/copy order at >= 900px. */
+	layout?: 'split' | 'split-reverse' | 'full';
+	/** `dark` sits on the ink background; `light` on paper. */
+	tone?: 'dark' | 'light';
+	/** Above-the-fold bands should pass `priority`. */
+	priority?: boolean;
+	class?: string;
+}
+
+const {
+	role,
+	eyebrow,
+	heading,
+	body,
+	ctaLabel,
+	ctaHref,
+	layout = 'split',
+	tone = 'dark',
+	priority = false,
+	class: className,
+} = Astro.props;
+
+const curated: ResolvedMedia | undefined = imageFor(role);
+const src = mediaUrl(curated?.url);
+const hasCopy = Boolean(eyebrow || heading || body || (ctaLabel && ctaHref));
+---
+
+{
+	curated && src && (
+		<section
+			class:list={['editorial-band', `editorial-band--${layout}`, `editorial-band--${tone}`, className]}
+			data-media-role={role}
+		>
+			<figure class="editorial-band__media">
+				<SmartImage
+					src={src}
+					alt={curated.alt}
+					width={curated.width}
+					height={curated.height}
+					priority={priority}
+					sizes={layout === 'full' ? '100vw' : '(min-width: 900px) 56vw, 100vw'}
+					style={curated.focal ? `object-position:${curated.focal}` : undefined}
+				/>
+				{curated.credit && <figcaption>{curated.credit}</figcaption>}
+			</figure>
+			{hasCopy && (
+				<div class="editorial-band__copy">
+					{eyebrow && <span class="eyebrow">{eyebrow}</span>}
+					{heading && <h2>{heading}</h2>}
+					{body && <p>{body}</p>}
+					{ctaLabel && ctaHref && (
+						<a class="btn btn--gold" href={ctaHref}>
+							{ctaLabel}
+						</a>
+					)}
+				</div>
+			)}
+		</section>
+	)
+}
+
+<style>
+	.editorial-band {
+		display: grid;
+		gap: 0;
+		align-items: center;
+		background: #090c10;
+		color: #f4efe6;
+		overflow: hidden;
+	}
+
+	.editorial-band--light {
+		background: #f4efe6;
+		color: #101418;
+	}
+
+	.editorial-band__media {
+		margin: 0;
+		min-height: 320px;
+		position: relative;
+	}
+
+	.editorial-band__media :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	.editorial-band__media :global(figcaption) {
+		position: absolute;
+		inset: auto 0 0 0;
+		padding: 0.75rem 1rem;
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		background: linear-gradient(to top, rgba(0, 0, 0, 0.55), transparent);
+		color: rgba(255, 255, 255, 0.85);
+	}
+
+	.editorial-band__copy {
+		padding: clamp(28px, 5vw, 72px);
+		max-width: 46ch;
+	}
+
+	.editorial-band__copy h2 {
+		margin: 0.35rem 0 0.75rem;
+		font-size: clamp(30px, 4.4vw, 56px);
+		line-height: 1.02;
+		letter-spacing: -0.02em;
+	}
+
+	.editorial-band__copy p {
+		margin: 0 0 1.5rem;
+		font-size: clamp(1rem, 1.15vw, 1.15rem);
+		line-height: 1.6;
+		opacity: 0.86;
+	}
+
+	@media (min-width: 900px) {
+		.editorial-band--split,
+		.editorial-band--split-reverse {
+			grid-template-columns: 1.15fr 1fr;
+		}
+
+		.editorial-band--split-reverse .editorial-band__media {
+			order: 2;
+		}
+
+		.editorial-band--full {
+			position: relative;
+			min-height: clamp(360px, 52vw, 640px);
+		}
+
+		.editorial-band--full .editorial-band__media {
+			position: absolute;
+			inset: 0;
+		}
+
+		.editorial-band--full .editorial-band__copy {
+			position: relative;
+			z-index: 1;
+			max-width: 58ch;
+			padding-top: clamp(64px, 8vw, 128px);
+			padding-bottom: clamp(64px, 8vw, 128px);
+			background: linear-gradient(90deg, rgba(9, 12, 16, 0.86) 0%, rgba(9, 12, 16, 0.5) 55%, transparent 100%);
+		}
+
+		.editorial-band--full.editorial-band--light .editorial-band__copy {
+			background: linear-gradient(90deg, rgba(244, 239, 230, 0.94) 0%, rgba(244, 239, 230, 0.6) 55%, transparent 100%);
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.editorial-band__media :global(img) {
+			transition: transform 600ms ease;
+		}
+
+		.editorial-band:hover .editorial-band__media :global(img) {
+			transform: scale(1.02);
+		}
+	}
+</style>

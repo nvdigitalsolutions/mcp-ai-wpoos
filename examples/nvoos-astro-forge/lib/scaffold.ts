@@ -5254,6 +5254,41 @@ async function scaffoldProject(
 	//     generated-output rule (the customer owns the site).
 	await copyFile(path.join(FORGE_ROOT, 'NOTICE'), path.join(targetDir, 'NOTICE'));
 
+	// 2c. The media-manifest stage ships with EVERY forged site: the generated
+	//     inventory + curated assignments, the typed accessor, the editorial
+	//     band, and the sync/verify CLI. Editorial photography is the one asset
+	//     the source already paid for, and a catalogue of studio mockups reads
+	//     as a print shop without it. The skeleton JSON is written only when
+	//     absent, so a re-scaffold never destroys curation.
+	await cp(path.join(FORGE_ROOT, 'templates', 'shared', 'src'), path.join(targetDir, 'src'), {
+		recursive: true,
+	});
+	await mkdir(path.join(targetDir, 'src', 'content'), { recursive: true });
+	for (const file of ['media-manifest.json', 'media-assignments.json']) {
+		const destination = path.join(targetDir, 'src', 'content', file);
+		let present = true;
+		try {
+			await stat(destination);
+		} catch {
+			present = false;
+		}
+		if (!present) {
+			await copyFile(path.join(FORGE_ROOT, 'templates', 'shared', 'content', file), destination);
+		}
+	}
+	await mkdir(path.join(targetDir, 'scripts'), { recursive: true });
+	await copyFile(
+		path.join(FORGE_ROOT, 'scripts', 'media-manifest.mjs'),
+		path.join(targetDir, 'scripts', 'media-manifest.mjs')
+	);
+	await mutatePackageJson(targetDir, (pkg) => {
+		const scripts = (pkg.scripts ?? {}) as Record<string, string>;
+		scripts['media:sync'] = 'node scripts/media-manifest.mjs sync';
+		scripts['media:verify'] = 'node scripts/media-manifest.mjs verify';
+		scripts['media:plan'] = 'node scripts/media-manifest.mjs plan';
+		pkg.scripts = scripts;
+	});
+
 	// 3. Rewrite the content config for this profile.
 	const configPath = path.join(targetDir, 'src', 'content.config.ts');
 	const source = await readFile(configPath, 'utf8');

@@ -15,6 +15,11 @@ import {
 } from '../lib/image-layout.ts';
 
 interface Props {
+	/** Intrinsic dimensions for the plain-<img> fallback. A proxied CMS image
+	 *  is not optimized by Astro, so the browser needs the ratio up front or
+	 *  the band jumps as it loads. */
+	width?: number;
+	height?: number;
 	src?: string;
 	alt?: string;
 	class?: string;
@@ -32,7 +37,7 @@ interface Props {
 	style?: string;
 }
 
-const { src, alt = '', class: className, sizes, eager = false, priority = false, layout, style } = Astro.props;
+const { src, alt = '', class: className, sizes, width, height, eager = false, priority = false, layout, style } = Astro.props;
 const sizeProps = imageSizeProps({ layout });
 const { loading, fetchpriority } = imageLoadingProps(eager, priority);
 
@@ -65,5 +70,5 @@ const optimizedSrc = isAuthorizedImageUrl(resolvedSrc) ? resolvedSrc : undefined
 		style={style}
 	/>
 ) : (
-	<img src={resolvedSrc} alt={altText} class={className} loading={loading} fetchpriority={fetchpriority} decoding="async" style={style} />
+	<img src={resolvedSrc} alt={altText} width={width} height={height} class={className} loading={loading} fetchpriority={fetchpriority} decoding="async" style={style} />
 )}

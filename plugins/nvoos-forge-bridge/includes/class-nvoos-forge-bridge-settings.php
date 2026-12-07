@@ -87,6 +87,21 @@ final class Settings {
 	public const OPTION_REDIRECTS_TOKEN = 'nvoos_forge_bridge_redirects_token';
 
 	/**
+	 * Media inventory: publish the attachment list for forged frontends (1/0).
+	 * On by default — it exposes only metadata WordPress already publishes
+	 * beside every rendered image, and the forge cannot curate a library
+	 * without it.
+	 */
+	public const OPTION_MEDIA_ENABLED = 'nvoos_forge_bridge_media_enabled';
+
+	/**
+	 * Media inventory: optional shared token. Empty = public (the operator
+	 * opted in); non-empty = the caller must send X-Forge-Media-Token or a
+	 * Bearer token.
+	 */
+	public const OPTION_MEDIA_TOKEN = 'nvoos_forge_bridge_media_token';
+
+	/**
 	 * Default event type.
 	 */
 	public const DEFAULT_EVENT = 'nvoos-forge-content-changed';
@@ -112,6 +127,8 @@ final class Settings {
 			self::OPTION_FORMS_CAPTCHA_SITE_KEY,
 			self::OPTION_REDIRECTS_ENABLED,
 			self::OPTION_REDIRECTS_TOKEN,
+			self::OPTION_MEDIA_ENABLED,
+			self::OPTION_MEDIA_TOKEN,
 		);
 	}
 
@@ -303,6 +320,24 @@ final class Settings {
 	}
 
 	/**
+	 * Whether the media inventory route is enabled.
+	 *
+	 * @return bool
+	 */
+	public static function media_enabled(): bool {
+		return '1' === (string) get_option( self::OPTION_MEDIA_ENABLED, '1' );
+	}
+
+	/**
+	 * The optional shared token for the media inventory ('' = public).
+	 *
+	 * @return string
+	 */
+	public static function media_token(): string {
+		return (string) get_option( self::OPTION_MEDIA_TOKEN, '' );
+	}
+
+	/**
 	 * Whether the forms bridge is enabled AND has an origin allowlist.
 	 *
 	 * @return bool
@@ -434,6 +469,18 @@ final class Settings {
 		$redirects_token = isset( $_POST['redirects_token'] ) ? sanitize_text_field( wp_unslash( $_POST['redirects_token'] ) ) : '';
 		if ( '' !== $redirects_token ) {
 			update_option( self::OPTION_REDIRECTS_TOKEN, $redirects_token );
+		}
+
+		// Media inventory: on by default; the checkbox posts only when checked.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_admin_referer above.
+		$media_enabled = isset( $_POST['media_enabled'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['media_enabled'] ) ) ? '1' : '0';
+		update_option( self::OPTION_MEDIA_ENABLED, $media_enabled );
+
+		// The token is write-only: an empty field keeps the stored value.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_admin_referer above.
+		$media_token = isset( $_POST['media_token'] ) ? sanitize_text_field( wp_unslash( $_POST['media_token'] ) ) : '';
+		if ( '' !== $media_token ) {
+			update_option( self::OPTION_MEDIA_TOKEN, $media_token );
 		}
 
 		$fallback = admin_url( 'options-general.php?page=nvoos-forge-bridge' );
@@ -581,6 +628,26 @@ final class Settings {
 						<td>
 							<input type="password" class="regular-text" id="redirects_token" name="redirects_token" value="" autocomplete="new-password" placeholder="<?php echo esc_attr( '' !== self::redirects_token() ? '••••••••' : '' ); ?>" />
 							<p class="description"><?php esc_html_e( 'When set, callers must send the same value in the X-Forge-Redirects-Token header (or as a Bearer token). Leave blank to keep the stored value; set it to protect your URL structure from public discovery.', 'nvoos-forge-bridge' ); ?></p>
+						</td>
+					</tr>
+				</table>
+				<h2 class="title"><?php esc_html_e( 'Media inventory (forged frontends)', 'nvoos-forge-bridge' ); ?></h2>
+				<p>
+					<?php esc_html_e( 'Publishes GET /wp-json/nvoos-forge/v1/media — a bounded, cacheable inventory of the image library with dimensions, alt text and the product each image belongs to. A forged site uses it to build its media manifest, so editorial and lifestyle photography can be curated without WP-CLI access. Requesting ?attached=none lists the unattached shots that are usually the editorial set.', 'nvoos-forge-bridge' ); ?>
+				</p>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="media_enabled"><?php esc_html_e( 'Enable media inventory', 'nvoos-forge-bridge' ); ?></label></th>
+						<td>
+							<input type="checkbox" id="media_enabled" name="media_enabled" value="1" <?php checked( self::media_enabled() ); ?> />
+							<p class="description"><?php esc_html_e( 'Read-only and bounded to 2,000 images. Safe to leave on: attachment URLs, titles and alt text are already public wherever the image renders.', 'nvoos-forge-bridge' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="media_token"><?php esc_html_e( 'Inventory token (optional)', 'nvoos-forge-bridge' ); ?></label></th>
+						<td>
+							<input type="password" class="regular-text" id="media_token" name="media_token" value="" autocomplete="new-password" placeholder="<?php echo esc_attr( '' !== self::media_token() ? '••••••••' : '' ); ?>" />
+							<p class="description"><?php esc_html_e( 'When set, callers must send the same value in the X-Forge-Media-Token header (or as a Bearer token). Leave blank to keep the stored value.', 'nvoos-forge-bridge' ); ?></p>
 						</td>
 					</tr>
 				</table>
