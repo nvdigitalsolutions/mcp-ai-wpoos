@@ -82,6 +82,18 @@ Do not remove the inline script's no-JS fallback text and do not leave a form
 `action` pointing at the Woo cart URL. A form with no action reloads the PDP if
 JS is off; say that plainly in the `<noscript>` copy and offer a contact link.
 
+## Colour swatches
+
+A hardcoded Woo `pa_color` slug → hex map silently falls back to a grey
+placeholder when the catalog gains a term. When a palette changes:
+
+- `wp term list pa_color --fields=name,slug` and cover every slug in the map.
+- Use the garment maker's published hex chart for the new names; keep any
+  tuned values that already match the mockups.
+- Verify on a product that actually contains the new colours. A product whose
+  variations do not include the new term can look correct while the missing
+  slug is still grey elsewhere.
+
 ## Header badge
 
 - `<a href="/cart/">` plus an absolutely-positioned `<span data-cart-count>`.
