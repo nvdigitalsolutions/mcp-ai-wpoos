@@ -191,6 +191,32 @@
       }
     },
     {
+      "name": "usage-total-is-recomputed",
+      "kind": "completion",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Hello" }]
+      },
+      "provider": {
+        "id": "chatcmpl-contract-8",
+        "created": 1767225607,
+        "choices": [
+          {
+            "index": 0,
+            "message": { "role": "assistant", "content": "Hi" },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 999 }
+      },
+      "expect_response": {
+        "finish_reason": "stop",
+        "content": "Hi",
+        "usage": { "prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5 },
+        "usage_unavailable": false
+      }
+    },
+    {
       "name": "empty-choices-are-synthesised",
       "kind": "completion",
       "request": {
