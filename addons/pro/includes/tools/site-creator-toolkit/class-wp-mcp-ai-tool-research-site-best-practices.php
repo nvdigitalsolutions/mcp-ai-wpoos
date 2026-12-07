@@ -470,7 +470,7 @@ class WP_MCP_AI_Tool_Research_Site_Best_Practices implements WP_MCP_AI_Tool_Inte
 	 * @param int    $result_count Result count.
 	 */
 	private function log_research_activity( $user_id, $query, $focus_areas, $result_count ) {
-		if ( ! function_exists( 'wp_mcp_ai_log_activity' ) ) {
+		if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 			return;
 		}
 
@@ -482,7 +482,15 @@ class WP_MCP_AI_Tool_Research_Site_Best_Practices implements WP_MCP_AI_Tool_Inte
 			$user_id
 		);
 
-		wp_mcp_ai_log_activity( $message, 'info' );
+		WP_MCP_AI_Logger::log_event(
+			'site_creator_research',
+			$message,
+			array(
+				'user_id'      => $user_id,
+				'query'        => $query,
+				'result_count' => $result_count,
+			)
+		);
 	}
 
 	/**

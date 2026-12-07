@@ -552,7 +552,7 @@ class WP_MCP_AI_Tool_Create_Homepage_Layout implements WP_MCP_AI_Tool_Interface,
 	 * @param string $company_name Company name.
 	 */
 	private function log_generation_activity( $user_id, $company_name ) {
-		if ( ! function_exists( 'wp_mcp_ai_log_activity' ) ) {
+		if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 			return;
 		}
 
@@ -562,7 +562,14 @@ class WP_MCP_AI_Tool_Create_Homepage_Layout implements WP_MCP_AI_Tool_Interface,
 			$user_id
 		);
 
-		wp_mcp_ai_log_activity( $message, 'info' );
+		WP_MCP_AI_Logger::log_event(
+			'site_creator_generation',
+			$message,
+			array(
+				'user_id' => $user_id,
+				'company' => $company_name,
+			)
+		);
 	}
 
 	/**

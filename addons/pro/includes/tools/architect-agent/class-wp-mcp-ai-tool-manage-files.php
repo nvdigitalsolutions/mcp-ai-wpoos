@@ -530,19 +530,25 @@ class WP_MCP_AI_Tool_Manage_Files implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 	 * @param array  $context Execution context.
 	 */
 	protected function log_write_operation( $path, $context ) {
-		if ( ! function_exists( 'wp_mcp_ai_log_activity' ) ) {
+		if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 			return;
 		}
 
 		$user_id      = ! empty( $context['user_id'] ) ? absint( $context['user_id'] ) : get_current_user_id();
 		$assistant_id = isset( $context['assistant_id'] ) ? absint( $context['assistant_id'] ) : 0;
 
-		wp_mcp_ai_log_activity(
+		WP_MCP_AI_Logger::log_event(
+			'file_write',
 			sprintf(
 				'Architect Agent wrote file: %s (User: %d, Assistant: %d)',
 				$path,
 				$user_id,
 				$assistant_id
+			),
+			array(
+				'path'         => $path,
+				'user_id'      => $user_id,
+				'assistant_id' => $assistant_id,
 			)
 		);
 	}

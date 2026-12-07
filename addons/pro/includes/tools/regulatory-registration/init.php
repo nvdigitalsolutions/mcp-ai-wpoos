@@ -32,10 +32,11 @@ add_action(
 			$result = WP_MCP_AI_Migrate_Requirement_Post_Type::run();
 
 			// Log result.
-			if ( 'success' === $result['status'] && function_exists( 'wp_mcp_ai_log_activity' ) ) {
-				wp_mcp_ai_log_activity(
+			if ( 'success' === $result['status'] && class_exists( 'WP_MCP_AI_Logger' ) ) {
+				WP_MCP_AI_Logger::log_event(
 					'migration_requirement_post_type',
-					sprintf( 'Migrated %d requirements from mcp_ai_reg_requirement to mcp_ai_requirement', $result['migrated'] )
+					sprintf( 'Migrated %d requirements from mcp_ai_reg_requirement to mcp_ai_requirement', $result['migrated'] ),
+					array( 'migrated' => (int) $result['migrated'] )
 				);
 			}
 		}

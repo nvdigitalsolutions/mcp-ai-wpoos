@@ -440,13 +440,17 @@ class WP_MCP_AI_Tool_Create_Hero_Section implements WP_MCP_AI_Tool_Interface, WP
 	 * @param string $layout  Layout style.
 	 */
 	private function log_generation_activity( $user_id, $layout ) {
-		if ( ! function_exists( 'wp_mcp_ai_log_activity' ) ) {
+		if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 			return;
 		}
 
-		wp_mcp_ai_log_activity(
+		WP_MCP_AI_Logger::log_event(
+			'site_creator_generation',
 			sprintf( 'Site Creator: Generated hero section - Layout: %s (User: %d)', $layout, $user_id ),
-			'info'
+			array(
+				'user_id' => $user_id,
+				'layout'  => $layout,
+			)
 		);
 	}
 

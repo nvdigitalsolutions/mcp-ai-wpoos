@@ -180,9 +180,10 @@ class WP_MCP_AI_Tool_Suggest_Template_Patterns {
 		);
 
 		// Log activity.
-		if ( function_exists( 'wp_mcp_ai_log_activity' ) ) {
-			wp_mcp_ai_log_activity(
+		if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
+			WP_MCP_AI_Logger::log_event(
 				'suggest_template_patterns',
+				'Site Creator: suggested template patterns',
 				array(
 					'site_type' => $site_type,
 					'industry'  => $industry,
