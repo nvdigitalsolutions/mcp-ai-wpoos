@@ -31,10 +31,22 @@ class Test_CRM_Import_Gate extends WP_UnitTestCase {
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-crm-import-gate.php';
 
 		if ( ! post_type_exists( 'mcp_ai_lead' ) ) {
-			register_post_type( 'mcp_ai_lead', array( 'public' => false, 'show_ui' => false ) );
+			register_post_type(
+				'mcp_ai_lead',
+				array(
+					'public'  => false,
+					'show_ui' => false,
+				)
+			);
 		}
 		if ( ! post_type_exists( 'mcp_crm_contacts' ) ) {
-			register_post_type( 'mcp_crm_contacts', array( 'public' => false, 'show_ui' => false ) );
+			register_post_type(
+				'mcp_crm_contacts',
+				array(
+					'public'  => false,
+					'show_ui' => false,
+				)
+			);
 		}
 
 		delete_option( WP_MCP_AI_CRM_Business_Profile::OPTION );
@@ -45,18 +57,18 @@ class Test_CRM_Import_Gate extends WP_UnitTestCase {
 		WP_MCP_AI_CRM_Business_Profile::save(
 			'default',
 			array(
-				'business_name'          => 'Acme Studio',
-				'target_industries'      => array( 'dental' ),
-				'target_locations'       => array( 'london' ),
-				'target_roles'           => array( 'owner', 'marketing manager' ),
-				'company_size_min'       => 5,
-				'company_size_max'       => 200,
-				'competitors'            => array( 'Bright Smile' ),
-				'exclude_keywords'       => array( 'crypto' ),
-				'exclude_agencies'       => true,
-				'exclude_recruiters'     => true,
-				'exclude_junior_roles'   => true,
-				'sender_email'           => 'hello@acme.test',
+				'business_name'        => 'Acme Studio',
+				'target_industries'    => array( 'dental' ),
+				'target_locations'     => array( 'london' ),
+				'target_roles'         => array( 'owner', 'marketing manager' ),
+				'company_size_min'     => 5,
+				'company_size_max'     => 200,
+				'competitors'          => array( 'Bright Smile' ),
+				'exclude_keywords'     => array( 'crypto' ),
+				'exclude_agencies'     => true,
+				'exclude_recruiters'   => true,
+				'exclude_junior_roles' => true,
+				'sender_email'         => 'hello@acme.test',
 			)
 		);
 	}

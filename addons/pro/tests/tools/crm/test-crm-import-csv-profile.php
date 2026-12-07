@@ -40,10 +40,22 @@ class Test_CRM_Import_Csv_Profile extends WP_UnitTestCase {
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/compliance/class-wp-mcp-ai-tool-import-crm-csv.php';
 
 		if ( ! post_type_exists( 'mcp_ai_lead' ) ) {
-			register_post_type( 'mcp_ai_lead', array( 'public' => false, 'show_ui' => false ) );
+			register_post_type(
+				'mcp_ai_lead',
+				array(
+					'public'  => false,
+					'show_ui' => false,
+				)
+			);
 		}
 		if ( ! post_type_exists( 'mcp_crm_contacts' ) ) {
-			register_post_type( 'mcp_crm_contacts', array( 'public' => false, 'show_ui' => false ) );
+			register_post_type(
+				'mcp_crm_contacts',
+				array(
+					'public'  => false,
+					'show_ui' => false,
+				)
+			);
 		}
 
 		$this->admin_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
@@ -109,7 +121,13 @@ class Test_CRM_Import_Csv_Profile extends WP_UnitTestCase {
 
 		$tool = new WP_MCP_AI_Tool_Import_CRM_Csv();
 
-		$dry = $tool->execute( array( 'csv_data' => $this->csv(), 'dry_run' => true ), array( 'user_id' => $this->admin_id ) );
+		$dry = $tool->execute(
+			array(
+				'csv_data' => $this->csv(),
+				'dry_run'  => true,
+			),
+			array( 'user_id' => $this->admin_id )
+		);
 		$this->assertIsArray( $dry );
 		$this->assertSame( 1, $dry['would_create'] );
 		$this->assertSame( 2, $dry['skipped'] );
@@ -117,7 +135,13 @@ class Test_CRM_Import_Csv_Profile extends WP_UnitTestCase {
 		$this->assertSame( 1, $dry['report']['counts']['skip_excluded'] );
 		$this->assertSame( 1, $dry['report']['counts']['skip_duplicate'] );
 
-		$real = $tool->execute( array( 'csv_data' => $this->csv(), 'dry_run' => false ), array( 'user_id' => $this->admin_id ) );
+		$real = $tool->execute(
+			array(
+				'csv_data' => $this->csv(),
+				'dry_run'  => false,
+			),
+			array( 'user_id' => $this->admin_id )
+		);
 		$this->assertIsArray( $real );
 		$this->assertSame( 1, $real['created'] );
 		$this->assertSame( 2, $real['skipped'] );
@@ -128,6 +152,7 @@ class Test_CRM_Import_Csv_Profile extends WP_UnitTestCase {
 				'post_status'    => 'publish',
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Test fixture lookup by email.
 				'meta_query'     => array(
 					array(
 						'key'   => 'email',

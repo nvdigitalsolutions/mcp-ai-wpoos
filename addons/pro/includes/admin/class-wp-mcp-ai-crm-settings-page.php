@@ -225,12 +225,12 @@ class WP_MCP_AI_CRM_Settings_Page extends WP_MCP_AI_Toolkit_Settings_Base {
 		$health  = WP_MCP_AI_CRM_Business_Profile::profile_health( $profile );
 		$fields  = WP_MCP_AI_CRM_Business_Profile::fields();
 		$groups  = array(
-			__( 'Identity', 'mcp-ai-wpoos-pro' )              => array( 'business_name', 'description', 'services', 'website_url' ),
-			__( 'Target market', 'mcp-ai-wpoos-pro' )          => array( 'target_industries', 'target_locations', 'target_roles', 'company_size_min', 'company_size_max' ),
+			__( 'Identity', 'mcp-ai-wpoos-pro' )        => array( 'business_name', 'description', 'services', 'website_url' ),
+			__( 'Target market', 'mcp-ai-wpoos-pro' )   => array( 'target_industries', 'target_locations', 'target_roles', 'company_size_min', 'company_size_max' ),
 			__( 'Discovery & exclusions', 'mcp-ai-wpoos-pro' ) => array( 'include_keywords', 'exclude_keywords', 'competitors', 'exclude_agencies', 'exclude_tech_companies', 'exclude_recruiters', 'exclude_junior_roles' ),
-			__( 'Policy defaults', 'mcp-ai-wpoos-pro' )       => array( 'require_demand_signal', 'evidence_ttl_days' ),
-			__( 'Sender identity', 'mcp-ai-wpoos-pro' )       => array( 'sender_name', 'sender_email', 'reply_to', 'postal_address', 'booking_url' ),
-			__( 'Scoring linkage', 'mcp-ai-wpoos-pro' )       => array( 'icp_profile_slug' ),
+			__( 'Policy defaults', 'mcp-ai-wpoos-pro' ) => array( 'require_demand_signal', 'evidence_ttl_days' ),
+			__( 'Sender identity', 'mcp-ai-wpoos-pro' ) => array( 'sender_name', 'sender_email', 'reply_to', 'postal_address', 'booking_url' ),
+			__( 'Scoring linkage', 'mcp-ai-wpoos-pro' ) => array( 'icp_profile_slug' ),
 		);
 		?>
 		<h2><?php esc_html_e( 'Business Profile', 'mcp-ai-wpoos-pro' ); ?></h2>
@@ -374,7 +374,7 @@ class WP_MCP_AI_CRM_Settings_Page extends WP_MCP_AI_Toolkit_Settings_Base {
 			<tbody>
 				<?php foreach ( $keys as $key ) : ?>
 					<?php
-					$current     = array_key_exists( $key, $settings ) ? $settings[ $key ] : '';
+					$current      = array_key_exists( $key, $settings ) ? $settings[ $key ] : '';
 					$strict_value = $strict[ $key ];
 					$will_change  = ( $current !== $strict_value );
 					?>
@@ -428,7 +428,7 @@ class WP_MCP_AI_CRM_Settings_Page extends WP_MCP_AI_Toolkit_Settings_Base {
 	 * Render configuration tab
 	 */
 	protected function render_configuration_tab() {
-		$gate_adopted = isset( $_GET['gate_adopted'] ) ? sanitize_text_field( wp_unslash( $_GET['gate_adopted'] ) ) : '';
+		$gate_adopted = isset( $_GET['gate_adopted'] ) ? sanitize_text_field( wp_unslash( $_GET['gate_adopted'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only UI notice flag set by the adopt-strict handler redirect.
 
 		// Read current values from the real toolkit settings option.
 		$settings = array();

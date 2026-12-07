@@ -39,7 +39,10 @@ class Test_CRM_Lineage extends WP_UnitTestCase {
 	 * Hashes are stable.
 	 */
 	public function test_hash_stable() {
-		$row = array( 'email' => 'a@b.test', 'company' => 'Acme' );
+		$row = array(
+			'email'   => 'a@b.test',
+			'company' => 'Acme',
+		);
 
 		$this->assertSame( WP_MCP_AI_CRM_Lineage::hash_row( $row ), WP_MCP_AI_CRM_Lineage::hash_row( $row ) );
 		$this->assertNotSame( WP_MCP_AI_CRM_Lineage::hash_row( $row ), WP_MCP_AI_CRM_Lineage::hash_row( array( 'email' => 'c@d.test' ) ) );

@@ -329,7 +329,7 @@ class Test_CRM_Deliverability extends WP_UnitTestCase {
 	}
 
 	/**
-	 * record_send is idempotent per message ID.
+	 * Record_send is idempotent per message ID.
 	 */
 	public function test_record_send_idempotent() {
 		WP_MCP_AI_CRM_Deliverability::flush_cache();
@@ -362,5 +362,4 @@ class Test_CRM_Deliverability extends WP_UnitTestCase {
 		$this->assertWPError( $result );
 		$this->assertSame( 'wp_mcp_ai_daily_cap_reached', $result->get_error_code() );
 	}
-
 }

@@ -68,7 +68,14 @@ class Test_CRM_Business_Profile_Tools extends WP_UnitTestCase {
 	 * Get returns the saved profile, hints and health.
 	 */
 	public function test_get_returns_profile() {
-		WP_MCP_AI_CRM_Business_Profile::save( 'default', array( 'business_name' => 'Acme', 'services' => array( 'SEO' ), 'target_locations' => array( 'London' ) ) );
+		WP_MCP_AI_CRM_Business_Profile::save(
+			'default',
+			array(
+				'business_name'    => 'Acme',
+				'services'         => array( 'SEO' ),
+				'target_locations' => array( 'London' ),
+			)
+		);
 
 		$tool   = new WP_MCP_AI_Tool_Get_Business_Profile();
 		$result = $tool->execute( array(), array( 'user_id' => $this->admin_id ) );

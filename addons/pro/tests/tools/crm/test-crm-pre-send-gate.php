@@ -421,5 +421,4 @@ class Test_CRM_Pre_Send_Gate extends WP_UnitTestCase {
 
 		$this->assertBlockedWith( $this->payload(), WP_MCP_AI_CRM_Pre_Send_Gate::REASON_EVIDENCE_STALE );
 	}
-
 }
