@@ -7,7 +7,7 @@
 
 ## 1. What is this project? (TL;DR)
 
-NV oOS (Open Operator System) is a WordPress plugin that turns a WordPress site into an AI-powered assistant. It connects to 18 language-model providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, plus local WebLLM + embedded engines) and exposes ~1,769 tools the AI can use — everything from creating posts to managing WooCommerce products to running shell commands (gated behind an opt-in constant).
+NV oOS (Open Operator System) is a WordPress plugin that turns a WordPress site into an AI-powered assistant. It connects to 18 language-model providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, plus local WebLLM + embedded engines) and exposes ~1,817 tools the AI can use — everything from creating posts to managing WooCommerce products to running shell commands (gated behind an opt-in constant).
 
 Architecturally, the project has undergone a major framework extraction: the AI orchestration engine (`lib/core/`) is now a framework-agnostic Hexagonal Architecture package (`nvoos/core`) with 32 domain contracts, 21 WordPress adapters, and 109+ migrated tools. The plugin also includes the **OKF v0.1** (Open Knowledge Format) engine for curated deterministic knowledge, and the **Meta-Harness** trace optimization system.
 
@@ -19,11 +19,11 @@ The repo is a **monorepo** containing:
 - A **standalone Core plugin** (lightweight MCP server, v1.0.0) — `core/`
 - A **Cloudflare Worker** (SaaS backend, not a WP plugin) — `addons/cloud-worker/`
 
-**Current version:** 1.2.29 (December 2026)
-**Post-window (#8644–#8675):** the REST/DB policy gates, the WordPress audit chain (retention/export/CLI), eval intake/review/matrix/smoke runners, the Python OAuth token provider + W3C trace propagation, gateway claim/scope rules, the Cognition Builder Profile (Proposals 179/180) and the MongoDB PD-11 evidence pack land on the same 1.2.29 line; counts are unchanged (tools ~1,769, addons 34, model catalog v2026.11.03, security classes 12, base REST controllers 36) and the 36 `@since` tags that read 1.2.30–1.2.32 are corrected to 1.2.29.
+**Current version:** 1.2.30 (December 2026)
+**New in 1.2.30 (#8677–#8789):** the **Frappe product suite** (Proposal 189 — a shared `lib/core` client over Frappe 16's MCP server with a REST fallback and **46 new base tools**, all registered only when `lib/core` is present), the **OpenAI-compatible facade** (Proposal 190 — both hosts, live streaming, guest tokens rejected, a v1.0.1 contract) plus the Frappe Flow LiteLLM provider, the **native Frappe bridge + bench gate** (Proposal 187), Print-on-demand/Printful, server-rendered variant PDPs, the **F&B reservations MVP** (+2 Pro), managed-site `/mcp`/availability/invoices, **Complete Console** route/accessibility/budget gates, and the **December 2026 model catalog** (2026.12.07, 262 models / 18 providers). Counts: tools ~1,817 (~406 base + ~1,411 Pro), addons 34, security classes 12, base REST controllers 37, coding-time skills 98. The 15 in-window `@since 1.2.29` tags on the new OpenAI controller are corrected to 1.2.30.
 **Tested up to:** WordPress 6.10
 **Total PHP files:** ~5,000 (base + pro + addons + lib/core; excl. vendor/node_modules)
-**Total tools:** ~1,769 (~360 base + ~1,409 Pro; live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative)
+**Total tools:** ~1,817 (~406 base + ~1,411 Pro; live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative)
 
 ---
 
@@ -36,7 +36,7 @@ The repo is a **monorepo** containing:
 | Is it safe to run on production? | The base plugin passes all WP.org guidelines. The April 2026 security audit found 0 Critical, 5 High (3 Fixed, 2 Partially Fixed — both in addons). May–June 2026 hardening resolved 1 Critical + 5 Warnings. July–August 2026 Phase 3 hardening added 10 security classes, CORS posture, error-verbosity control, auth brute-force detection, and asset-fingerprinting prevention. See [Security Posture](../operations/security/SECURITY_POSTURE.md). |
 | What PHP version is required? | **Base: 8.1+** · **Pro addon: 8.1+** (due to npm packages like sharp/fluent-ffmpeg) · **lib/core: 8.1+** |
 | What WP version? | 6.0+, tested up to 6.10 |
-| Is there a Pro/freemium model? | Yes. Base is fully functional GPLv3. Pro addon adds ~1,409 advanced tools (commercial license). Base never gates features behind a license check. |
+| Is there a Pro/freemium model? | Yes. Base is fully functional GPLv3. Pro addon adds ~1,411 advanced tools (commercial license). Base never gates features behind a license check. |
 | Was it rejected from WordPress.org? | Yes — the 90-day window expired before all fixes were completed. All rejection reasons are now resolved. See [Compliance Traceability](../operations/compliance/TRACEABILITY.md). |
 | Can it be resubmitted to .org? | Possibly, but the window has closed. The author is seeking professional review before deciding next steps. |
 
@@ -46,12 +46,12 @@ The repo is a **monorepo** containing:
 
 ### Base plugin (critical path — this is what .org would review)
 ```
-mcp-ai-wpoos.php              ← Main entry point (v1.1.43)
+mcp-ai-wpoos.php              ← Main entry point (v1.2.30)
 includes/                     ← 1,060 PHP files
 ├── class-wp-mcp-ai-plugin.php ← Kernel / DI container / singleton
-├── class-wp-mcp-ai-rest.php   ← REST route registration (151 calls, 36 files)
+├── class-wp-mcp-ai-rest.php   ← REST route registration (151 calls, 37 files)
 ├── class-wp-mcp-ai-tool-registry.php ← Central tool registry
-├── tools/                     ← ~360 base tool classes (~1,762 total registered through the singleton registry)
+├── tools/                     ← ~406 base tool classes (~1,817 total registered through the singleton registry)
 ├── admin/                     ← Admin UI, settings, dashboards
 ├── rest/                      ← REST controllers (chat, MCP, webhooks)
 ├── assistants/                ← Assistant CPT & CCT management
