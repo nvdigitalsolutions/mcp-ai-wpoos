@@ -91,7 +91,11 @@ The constructor of `OpenAiRawDispatcher` takes an optional
 - Tool calls are normalised to the OpenAI shape (string `arguments`, stable
   `index`/`id`), including providers that return structured arguments.
 - Finish reasons are mapped onto `stop`, `length`, `tool_calls`,
-  `content_filter`; unknown values pass through unchanged.
+  `content_filter`; any other value becomes `stop`, so the response always stays
+  inside the OpenAI enum. A response with tool calls and a `stop` finish reason
+  is corrected to `tool_calls`.
+- Every choice carries `logprobs` (null unless the provider supplied it), because
+  the OpenAI OpenAPI response schema marks the field required.
 - SSE ordering is fixed: role frame → content frame (when present) → one
   aggregated `tool_calls` delta frame → finish reason → usage chunk (only when
   `stream_options.include_usage` is set) → `[DONE]`. An empty delta serialises
@@ -123,6 +127,26 @@ dispatch, response normalisation (text, tool calls, usage fallback, finish
 reasons), the `/models` envelope, error mapping and `Retry-After`, and every
 SSE frame. Request/response fixtures live in `tests/fixtures/openai/` and are
 shared vectors for the WordPress and Laravel parity suites.
+
+`tests/fixtures/openai/chat-contract-cases.json` is the normative contract
+vector file (`contract_version` 1.0.0) and
+`tests/Unit/Application/OpenAi/OpenAiContractVectorsTest.php` is the PHPUnit
+runner for it. The vectors assert message shapes, never model output:
+completion envelopes, raw/assistant selectors, rejections, error mapping and
+the SSE frame order. The written contract is
+[`docs/contracts/openai-chat-completions.md`](../../../../../docs/contracts/openai-chat-completions.md).
+
+To prove a live deployment before pointing Flow at it:
+
+```bash
+OPENAI_FACADE_BASE_URL=https://example.test/wp-json/mcp-ai/v1/openai/v1 \
+OPENAI_FACADE_TOKEN=cred_xxx.secret \
+node bin/openai-contract-smoke.mjs
+```
+
+`bin/openai-contract-smoke.mjs` needs Node 20+ and no packages. It checks
+`/models`, auth rejection, text and tool-call completions, streamed frame order
+and the `[DONE]` terminator, the unknown-model 404, and credential redaction.
 
 ## Also Load
 

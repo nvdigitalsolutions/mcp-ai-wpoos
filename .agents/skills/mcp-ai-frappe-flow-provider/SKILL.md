@@ -191,6 +191,22 @@ inside Flow and the `role: tool` result returns in the second turn. Repeat the
 same prompt through Path A (`custom_openai`) and Path B (`nvoos`) — content
 must match modulo sampling.
 
+The normative shape is
+[`docs/contracts/openai-chat-completions.md`](../../../docs/contracts/openai-chat-completions.md),
+with shared vectors in
+`lib/core/tests/fixtures/openai/chat-contract-cases.json`. Before pointing Flow
+at a deployment, run the zero-dependency live smoke:
+
+```bash
+OPENAI_FACADE_BASE_URL=https://<site>/wp-json/mcp-ai/v1/openai/v1 \
+OPENAI_FACADE_TOKEN=cred_<id>.<secret> \
+node bin/openai-contract-smoke.mjs
+```
+
+It fails on a wrong envelope, a missing `logprobs`, malformed tool-call
+arguments, a broken SSE order, a missing usage chunk, a non-404 unknown model,
+or a credential echoed in a body.
+
 ## 6. Pitfalls
 
 - **Provider validation is an enum check.** `FlowProvider` reads

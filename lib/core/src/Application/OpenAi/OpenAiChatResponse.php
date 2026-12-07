@@ -79,6 +79,9 @@ final class OpenAiChatResponse
                     $choice['finish_reason'] ?? null,
                     $hasToolCalls
                 );
+                // The OpenAI response schema marks `logprobs` required (nullable).
+                // Prompting it as null keeps generated clients strict-schema-clean.
+                $normalized['logprobs'] = $choice['logprobs'] ?? null;
 
                 $choices[] = $normalized;
                 $position++;
@@ -93,6 +96,7 @@ final class OpenAiChatResponse
                     'content' => null,
                 ),
                 'finish_reason' => 'stop',
+                'logprobs'      => null,
             );
         }
 
