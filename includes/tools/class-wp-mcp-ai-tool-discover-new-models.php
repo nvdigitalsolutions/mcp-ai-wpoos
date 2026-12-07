@@ -426,7 +426,8 @@ class WP_MCP_AI_Tool_Discover_New_Models implements WP_MCP_AI_Tool_Interface, WP
 		return array(
 			'claude-opus-5-5'            => array( 'name' => 'Claude Opus 5.5 (Sep 2026 - Flagship)' ),
 			'claude-opus-5'              => array( 'name' => 'Claude Opus 5 (Jul 2026)' ),
-			'claude-fable-5.1'           => array( 'name' => 'Claude Fable 5.1 (Sep 2026 - Top Tier)' ),
+			'claude-fable-5-2'           => array( 'name' => 'Claude Fable 5.2 (Dec 2026 - Top Tier)' ),
+			'claude-fable-5-1'           => array( 'name' => 'Claude Fable 5.1 (Sep 2026 - Top Tier)' ),
 			'claude-mythos-5-1'          => array( 'name' => 'Claude Mythos 5.1 (Invitation-only)' ),
 			'claude-mythos-5'            => array( 'name' => 'Claude Mythos 5 (Invitation-only)' ),
 			'claude-sonnet-5-5'          => array( 'name' => 'Claude Sonnet 5.5 (Sep 2026 - Recommended)' ),

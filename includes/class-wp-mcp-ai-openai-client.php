@@ -88,7 +88,7 @@ if ( ! class_exists( 'WP_MCP_AI_OpenAI_Client' ) ) {
 		/**
 		 * Determine whether a model identifier refers to a gpt-image family model.
 		 *
-		 * The gpt-image-1, gpt-image-1.5, and gpt-image-2 models use the
+		 * The gpt-image family (1, 1.5, 2, 2.5 and 2.6) uses the
 		 * Responses API endpoint (/v1/responses) rather than the classic
 		 * Images API (/v1/images/generations). This helper centralises that
 		 * check so payload construction, endpoint selection, and response
@@ -101,7 +101,7 @@ if ( ! class_exists( 'WP_MCP_AI_OpenAI_Client' ) ) {
 						$model       = sanitize_text_field( $model );
 						$model_lower = strtolower( $model );
 
-						$is_gpt = in_array( $model_lower, array( 'gpt-image', 'gpt-image-1', 'gpt-image-1-mini', 'gpt-image-1.5', 'gpt-image-2' ), true );
+						$is_gpt = ( 0 === strpos( $model_lower, 'gpt-image' ) );
 
 			/**
 			 * Filter whether the supplied model is a gpt-image family model.
@@ -143,7 +143,7 @@ if ( ! class_exists( 'WP_MCP_AI_OpenAI_Client' ) ) {
 		 */
 		public static function get_image_fallback_chat_model() {
 				$settings      = WP_MCP_AI_Admin_Settings::get_settings();
-				$default_model = isset( $settings['default_model'] ) ? sanitize_text_field( $settings['default_model'] ) : 'gpt-6.1-sol';
+				$default_model = isset( $settings['default_model'] ) ? sanitize_text_field( $settings['default_model'] ) : 'gpt-6.2-sol';
 
 				// Use the site's configured default chat model if it is a GPT
 				// family model that can use the image_generation tool.
@@ -153,7 +153,7 @@ if ( ! class_exists( 'WP_MCP_AI_OpenAI_Client' ) ) {
 				return $default_model;
 			}
 
-				return 'gpt-6.1-sol';
+				return 'gpt-6.2-sol';
 		}
 
 				/**

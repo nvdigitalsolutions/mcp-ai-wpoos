@@ -469,7 +469,7 @@ class WP_MCP_AI_Blueprint_Installer {
 		}
 
 		$fallbacks = array(
-			'openai'      => 'gpt-6.1-sol',
+			'openai'      => 'gpt-6.2-sol',
 			'anthropic'   => 'claude-sonnet-5-5',
 			'gemini'      => 'gemini-3.8-flash',
 			'ollama'      => 'llama4',
@@ -480,7 +480,7 @@ class WP_MCP_AI_Blueprint_Installer {
 			'embedded'    => 'Llama-3.2-1B-Instruct-q4f16_1-MLC',
 		);
 
-		return isset( $fallbacks[ $provider ] ) ? $fallbacks[ $provider ] : 'gpt-6.1-sol';
+		return isset( $fallbacks[ $provider ] ) ? $fallbacks[ $provider ] : 'gpt-6.2-sol';
 	}
 
 	/**

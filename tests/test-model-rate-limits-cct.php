@@ -332,15 +332,15 @@ class WP_MCP_AI_Model_Rate_Limits_CCT_Test extends WP_UnitTestCase {
 		$gemini_pro = array_filter(
 			$default_models,
 			function ( $model ) {
-				return 'gemini-3.1-pro' === $model['model_name'];
+				return 'gemini-3.1-pro-preview' === $model['model_name'];
 			}
 		);
 
 		$this->assertNotEmpty( $gemini_pro );
 
 		$model = reset( $gemini_pro );
-		// Gemini 3.1 Pro has a 2M context window.
-		$this->assertGreaterThan( 1000000, $model['context_window'] );
+		// Gemini 3.1 Pro Preview has a 1M context window.
+		$this->assertGreaterThanOrEqual( 1000000, $model['context_window'] );
 	}
 
 	/**
@@ -454,8 +454,8 @@ class WP_MCP_AI_Model_Rate_Limits_CCT_Test extends WP_UnitTestCase {
 		// Check that Gemini 3.1 Flash Image is included (latest).
 		$this->assertContains( 'gemini-3.1-flash-image', $model_names, 'Gemini 3.1 Flash Image should be in default models' );
 
-		// Check that the Gemini 3.1 Flash Image preview is included.
-		$this->assertContains( 'gemini-3.1-flash-image-preview', $model_names, 'Gemini 3.1 Flash Image preview should be in default models' );
+		// The Gemini 3.1 Flash Image preview shut down on 2026-06-25 and must be absent.
+		$this->assertNotContains( 'gemini-3.1-flash-image-preview', $model_names, 'Gemini 3.1 Flash Image preview shut down 2026-06-25 and should be absent from default models' );
 
 		// Check that the GA Gemini 3.8 Live audio model is included.
 		$this->assertContains( 'gemini-3.8-live', $model_names, 'Gemini 3.8 Live should be in default models' );

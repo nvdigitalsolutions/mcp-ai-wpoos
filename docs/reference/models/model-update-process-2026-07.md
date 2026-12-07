@@ -588,3 +588,119 @@ entries.
   after client tests whose `tearDown()` deletes `wp_mcp_ai_settings`; each passes
   in isolation.
 - `plugins/nvoos-content-graph-*` mirrors flagged, not edited.
+
+## This Month's Changes (December 2026)
+
+Full refresh as of 2026-12-07 (catalog version 2026.12.07, 262 models across 18
+providers — up from 251). Sources fetched 2026-12-07: OpenAI models, pricing and
+deprecations pages; Anthropic models overview + model deprecations page; Google
+Gemini API deprecations + pricing pages; DeepSeek pricing; Kimi model pricing;
+Z.AI pricing; NVIDIA NIM model catalog; Cloudflare Workers AI pricing; TypeSafe
+Jev model changelog.
+
+### New Models Added to Catalog
+| Model | Provider | Notes |
+|---|---|---|
+| `gpt-6.2-astra` | openai | $8/$40 per 1M, 1.05M ctx, 128K out. Flagship for the hardest reasoning/coding work. |
+| `gpt-6.2-sol` | openai | $2/$10 per 1M. New balanced default; documented replacement for gpt-5, gpt-5-pro, gpt-5.1 and gpt-5.3-codex. |
+| `gpt-image-2.6-sunburst`, `gpt-image-2.6-flare` | openai | Image input $8/1M, text $5/1M, output $30/1M; replace gpt-image-2. |
+| `claude-fable-5-2` | anthropic | $8/$40 per 1M, 1M ctx. Top tier for demanding reasoning and long-horizon agents. Retirement floor Nov 9, 2027. |
+| `claude-mythos-5-2` | anthropic | Invitation-gated Project Glasswing variant of Fable 5.2; $8/$40. |
+| `claude-opus-4-5-20251101` | anthropic | Added as deprecated (retires 2027-01-22 → claude-opus-5-5) so stored references can migrate. |
+| `gemini-4-carbon` | gemini | $4/$20 per 1M; the documented successor to gemini-4-argon. |
+| `gemini-4-neon` | gemini | $3/$15 per 1M; faster frontier alternative. |
+| `gemini-4-hydrogen` | gemini | $1.50/$7.50 per 1M; free tier available. |
+| `gemini-4-live` | gemini | Speech-to-speech; text $0.75/$4.50, audio $3/$12 per 1M. Replacement for gemini-3.8-live. |
+| `gemini-4-live-translate` | gemini | Speech-to-speech translation; $3.50/$21 per 1M audio. |
+| `gemini-omni-1.2-flash` | gemini | Up to 15s video with native audio; $1.50 input, $9 text / $12 video output per 1M (~$0.07/s 720p). |
+| `glm-5.4` | zai | $1.40/$4.40 per 1M (cached input $0.26); latest flagship. |
+
+### Status Changes / Removals
+| Model | Change | Reason |
+|---|---|---|
+| `gemini-4-argon` | Deprecated (sunset 2026-12-15) | Google deprecated it 2026-12-07; requests auto-route to gemini-4-carbon at Carbon rates from December 15. Pricing also moved to the standard $4/$20 on December 1. |
+| `gemini-omni-1.1-flash` | Removed | Google routed all requests to gemini-omni-1.2-flash on 2026-12-03. |
+| `gemini-3.1-flash-image-preview` | Removed | Preview endpoint shut down 2026-06-25; migration target is gemini-nano-banana-2.1. |
+| `claude-sonnet-4-5-20250929` | Removed | Anthropic retired it 2026-11-30. |
+| `claude-opus-4-5-20251101` | Deprecated | Anthropic notice 2026-11-23; retires 2027-01-22 → claude-opus-5-5. |
+| `gpt-image-2` | Deprecated (sunset 2027-02-10) | OpenAI notice 2026-11-10; replace with gpt-image-2.6-sunburst/-flare. |
+| `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro` | Stay deprecated; successors updated | Shutdown 2026-12-11. Fallbacks now point at gpt-6.2-sol / gpt-6.1-terra / gpt-6-luna per the OpenAI deprecations page. |
+| `gpt-5.1`, `gpt-5.3-codex` | Stay deprecated; successors updated | Shutdown 2027-04-01 → gpt-6.2-sol (was gpt-6-sol). |
+| `claude-fable-5.1` | ID corrected → `claude-fable-5-1` | Anthropic's documented API id is hyphenated; the dotted form was never callable. |
+| `claude-fable-5`, `claude-sonnet-5` | Context corrected 200K → 1M | Anthropic models overview (2026-12-07) lists 1M for both. |
+| `gemini-3.1-pro` | ID corrected → `gemini-3.1-pro-preview`; context 2M → 1M | The API id is `gemini-3.1-pro-preview`; the undocumented alias was never callable. |
+
+### Default Changes
+| Setting | Old | New |
+|---|---|---|
+| `default_model` + `get_default_model()` | `gpt-6.1-sol` | `gpt-6.2-sol` |
+| Model selector advanced default + OpenAI TPM fallback | `gpt-6.1-sol` | `gpt-6.2-sol` |
+| Router verification: openai | `gpt-6.1-sol` | `gpt-6.2-sol` |
+| Router verification: gemini | `gemini-4-argon` | `gemini-4-carbon` |
+| Router verification: zai | `glm-5.3` | `glm-5.4` |
+| `openai_image_model` + image choices/defaults + image tools | `gpt-image-2` | `gpt-image-2.6-sunburst` |
+| `gemini_live_model` + Gemini Live client `DEFAULT_MODEL` | `gemini-3.8-live` | `gemini-4-live` |
+| `gemini_video_model` + Omni service `OMNI_MODEL` + Veo tool fallback | `gemini-omni-1.1-flash` | `gemini-omni-1.2-flash` |
+| Gemini managed agent `DEFAULT_MODEL` | `gemini-3.6-flash` | `gemini-3.8-flash` |
+| Model-service lanes (openai stable/vision, image, anthropic latest/budget, gemini latest) | 6.1-sol / gpt-image-2 / opus-5-5 / haiku-4-5 / argon | 6.2-sol / gpt-image-2.6-sunburst / fable-5-2 / haiku-5-5 / carbon |
+| Swept OpenAI fallbacks (production base + Pro) | 40+ × `gpt-6.1-sol` | `gpt-6.2-sol` |
+
+### Pricing Fixes
+| Model | Old | New | Notes |
+|---|---|---|---|
+| `gemini-4-argon` | $2/$10 per 1M | $4/$20 per 1M | Launch promo ended 2026-11-30 (ai.google.dev pricing). |
+| `gpt-5.6-sol` | $4/$20 per 1M | $5/$30 per 1M | Promo ended 2026-11-21; catalog + cost calculator + usage tracker. |
+| `gemini-omni-1.2-flash` video | $0.04/s (1.1 rate) | $0.07/s | $12/1M video output at 5,792 tokens/s (ai.google.dev). |
+| DeepSeek, Kimi, Z.AI GLM-5.3, Cloudflare, NVIDIA | — | Verified, no change | Fetched pages match the catalog (DeepSeek peak/off-peak included). |
+
+### Migration Map Fixes
+| Legacy ID | Old Target | New Target |
+|---|---|---|
+| `gemini-omni-1.1-flash` / `gemini-omni-flash` | `gemini-omni-1.1-flash` | `gemini-omni-1.2-flash` |
+| `gemini-3.1-pro` | — | `gemini-3.1-pro-preview` |
+| `gemini-3.1-pro-preview` | `gemini-3.1-pro` (reverse entry) | Removed — the preview id is the live one. |
+| `gemini-3-pro-preview` | `gemini-3.1-pro` | `gemini-3.1-pro-preview` |
+| `gemini-3.1-flash-image-preview` | — | `gemini-nano-banana-2.1` |
+| `claude-fable-5.1` | — | `claude-fable-5-1` |
+| `claude-sonnet-4-5`, `claude-sonnet-4-5-20250929` | — | `claude-sonnet-5-5` |
+| `claude-opus-4-5`, `claude-opus-4-5-20251101` | — | `claude-opus-5-5` |
+
+### Deferred (still servable — no migration entries yet)
+`gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro` stay deprecated-with-sunset
+(2026-12-11); the January run removes them and adds their migration entries.
+`gpt-image-2` stays deprecated until its 2027-02-10 sunset. OpenAI also
+deprecated `gpt-realtime-2` and `gpt-live-1` on 2026-12-01 (shutdown
+2027-06-01) — neither is a catalog entry, so the defaults already point at
+`gpt-realtime-2.1`. The TTS retirement (`tts-1`, `tts-1-hd`,
+`gpt-4o-mini-tts`, 2027-01-06) is unchanged: the speech tools call
+`/audio/speech`, while OpenAI's replacement targets the Realtime API.
+
+### Industry-standard lifecycle rules applied
+- **OpenAI** publishes three states (Active / Deprecated / Shutdown) with
+  minimum notice of 6 months for GA models, 3 months for specialized and image
+  variants, and 2 weeks for previews. The catalog mirrors this with
+  `status` + `sunset_date` + `fallback_model`, and the migration routine never
+  rewrites an id without a documented successor.
+- **Anthropic** publishes Active / Legacy / Deprecated / Retired with at least
+  60 days' notice and a Models API `lifecycle` + `retires_at` contract. Catalog
+  entries carry the same retirement floors in `notes`.
+- **Google** publishes *earliest* shutdown dates and auto-routes deprecated
+  endpoints; the catalog records the routing target as `fallback_model` so
+  cost and capability lookups stay correct after the route flips.
+- **Single source of truth:** every derived file (router, selector, clients,
+  cost tables, admin dropdowns, Laravel mirror) was updated from the JSON in
+  this pass; discovery suggestions remain suggestion-only.
+
+### Notes
+- 262 models across 18 providers (anthropic 18, gemini 22, openai 36, zai 5).
+- Laravel mirror regenerated with `bin/generate-laravel-model-catalog.php`
+  (262 models written); run `php artisan nvoos:sync-models` on deploy.
+- Test drift fixed in `test-admin-settings`, `test-anthropic-model-service`,
+  `test-model-catalog`, `test-model-config`, `test-model-rate-limits-cct`,
+  `test-model-selector`, `test-onboarding-wizard`, `test-image-tool-settings`,
+  `test-openai-image-tool`, `test-veo-settings-defaults`,
+  `test-professional-selector-model-loading`, `test-default-assistants`,
+  `test-assistant-builder-assistant`, `test-architect-agent-assistant-creation`,
+  `test-enhanced-openai-client-stabilization`, `test-get-environment-status-tool`.
+- `lib/core/`, `plugins/nvoos-content-graph-*`, and the `examples/nvoos-dictate`
+  engine defaults were flagged, not edited, per the track boundary.
