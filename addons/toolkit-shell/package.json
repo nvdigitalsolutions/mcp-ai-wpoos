@@ -52,8 +52,9 @@
     "vitest": "^4.1.11"
   },
   "overrides": {
-    "minimatch@^10": ">=11.0.1 <12",
-    "minimatch@^9": ">=11.0.1 <12",
+    "minimatch@^11": ">=11.0.10 <12",
+    "minimatch@^10": ">=11.0.10 <12",
+    "minimatch@^9": ">=11.0.10 <12",
     "@dnd-kit/core": {
       "react": "$react",
       "react-dom": "$react-dom"
