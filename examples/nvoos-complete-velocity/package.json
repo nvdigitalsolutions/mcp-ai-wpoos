@@ -59,8 +59,9 @@
     "vitest": "^4.1.11"
   },
   "overrides": {
-    "minimatch@^10": ">=11.0.1 <12",
-    "minimatch@^9": ">=11.0.1 <12",
+    "minimatch@^11": ">=11.0.10 <12",
+    "minimatch@^10": ">=11.0.10 <12",
+    "minimatch@^9": ">=11.0.10 <12",
     "@vitest/mocker": ">=4.1.12 <5",
     "cross-spawn": ">=7.1.2 <8"
   },
