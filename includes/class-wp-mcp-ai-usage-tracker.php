@@ -483,6 +483,15 @@ class WP_MCP_AI_Usage_Tracker {
 				'input_cost_per_1k'  => 0.0001, // $0.10/1M.
 				'output_cost_per_1k' => 0.0005, // $0.50/1M.
 			),
+			// OpenAI GPT-6.2 Sol / Astra (December 2026 refresh).
+			'gpt-6.2-astra'                                => array(
+				'input_cost_per_1k'  => 0.008,  // $8.00/1M.
+				'output_cost_per_1k' => 0.04,   // $40.00/1M.
+			),
+			'gpt-6.2-sol'                                  => array(
+				'input_cost_per_1k'  => 0.002,  // $2.00/1M.
+				'output_cost_per_1k' => 0.01,   // $10.00/1M.
+			),
 			// OpenAI GPT-6.1 Sol / Terra (November 2026 refresh).
 			'gpt-6.1-sol'                                  => array(
 				'input_cost_per_1k'  => 0.002,  // $2.00/1M.
@@ -494,8 +503,8 @@ class WP_MCP_AI_Usage_Tracker {
 			),
 			// OpenAI GPT-5.6 series (July 2026). Sol/Terra/Luna tiers.
 			'gpt-5.6-sol'                                  => array(
-				'input_cost_per_1k'  => 0.004, // $4.00/1M (promo through Nov 21, 2026; standard $5).
-				'output_cost_per_1k' => 0.02,  // $20.00/1M (promo; standard $30).
+				'input_cost_per_1k'  => 0.005, // $5.00/1M (standard rate; promo ended 2026-11-21).
+				'output_cost_per_1k' => 0.03,  // $30.00/1M (standard rate).
 			),
 			'gpt-5.6-terra'                                => array(
 				'input_cost_per_1k'  => 0.002, // $2.00/1M.
@@ -583,6 +592,15 @@ class WP_MCP_AI_Usage_Tracker {
 				'input_cost_per_1k'  => 0.00015, // $0.15/1M.
 				'output_cost_per_1k' => 0.0006,  // $0.60/1M.
 			),
+			// OpenAI Realtime 2.1 family (December 2026).
+			'gpt-realtime-2.1'                             => array(
+				'input_cost_per_1k'  => 0.032, // $32.00/1M audio input.
+				'output_cost_per_1k' => 0.064, // $64.00/1M audio output.
+			),
+			'gpt-realtime-2.1-mini'                        => array(
+				'input_cost_per_1k'  => 0.01,  // $10.00/1M audio input.
+				'output_cost_per_1k' => 0.02,  // $20.00/1M audio output.
+			),
 			// OpenAI o-series reasoning.
 			'o3'                                           => array(
 				'input_cost_per_1k'  => 0.002,  // $2.00/1M.
@@ -666,18 +684,48 @@ class WP_MCP_AI_Usage_Tracker {
 				'input_cost_per_1k'  => 0.00075, // $0.75/1M intro through Dec 31, 2026.
 				'output_cost_per_1k' => 0.00375, // $3.75/1M intro through Dec 31, 2026.
 			),
-			// Gemini 4 Argon (October 13, 2026 GA — flagship).
+			// Gemini 4 Carbon / Neon / Hydrogen (November-December 2026).
+			'gemini-4-carbon'                              => array(
+				'input_cost_per_1k'  => 0.004,  // $4.00/1M.
+				'output_cost_per_1k' => 0.02,   // $20.00/1M.
+			),
+			'gemini-4-neon'                                => array(
+				'input_cost_per_1k'  => 0.003,  // $3.00/1M.
+				'output_cost_per_1k' => 0.015,  // $15.00/1M.
+			),
+			'gemini-4-hydrogen'                            => array(
+				'input_cost_per_1k'  => 0.0015, // $1.50/1M.
+				'output_cost_per_1k' => 0.0075, // $7.50/1M.
+			),
+			// Gemini 4 Argon (deprecated 2026-12-07; routes to Carbon from December 15).
 			'gemini-4-argon'                               => array(
-				'input_cost_per_1k'  => 0.002,  // $2.00/1M intro through Nov 30, 2026 (standard $4.00 from Dec 1).
-				'output_cost_per_1k' => 0.01,   // $10.00/1M intro (standard $20.00 from Dec 1).
+				'input_cost_per_1k'  => 0.004,  // $4.00/1M.
+				'output_cost_per_1k' => 0.02,   // $20.00/1M.
+			),
+			'gemini-4-live'                                => array(
+				'input_cost_per_1k'  => 0.00075, // $0.75/1M text; $3.00/1M audio.
+				'output_cost_per_1k' => 0.0045,  // $4.50/1M text; $12.00/1M audio.
+			),
+			'gemini-4-live-translate'                      => array(
+				'input_cost_per_1k'  => 0.0035, // $3.50/1M audio.
+				'output_cost_per_1k' => 0.021,  // $21.00/1M audio.
 			),
 			// Gemini Nano Banana 2.1 (October 6, 2026 GA).
 			'gemini-nano-banana-2.1'                       => array(
 				'input_cost_per_1k'  => 0.0015, // $1.50/1M (text/image/video).
 				'output_cost_per_1k' => 0.03,   // $30.00/1M images ($0.0336 per 1K image).
 			),
+			// Anthropic Claude Fable 5.2 / Mythos 5.2 (December 2026).
+			'claude-fable-5-2'                             => array(
+				'input_cost_per_1k'  => 0.008, // $8.00/1M.
+				'output_cost_per_1k' => 0.04,  // $40.00/1M.
+			),
+			'claude-mythos-5-2'                            => array(
+				'input_cost_per_1k'  => 0.008, // $8.00/1M.
+				'output_cost_per_1k' => 0.04,  // $40.00/1M.
+			),
 			// Anthropic Claude Fable 5.1 / Mythos 5 / Opus 5 (July-September 2026).
-			'claude-fable-5.1'                             => array(
+			'claude-fable-5-1'                             => array(
 				'input_cost_per_1k'  => 0.01,
 				'output_cost_per_1k' => 0.05,
 			),

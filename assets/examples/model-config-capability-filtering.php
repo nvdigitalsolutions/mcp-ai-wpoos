@@ -51,7 +51,7 @@ Array(
         'options' => Array(
             'gemini-3.8-flash' => 'Gemini 3.8 Flash',
             'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash-Lite',
-            'gemini-3.1-pro' => 'Gemini 3.1 Pro'
+            'gemini-3.1-pro-preview' => 'Gemini 3.1 Pro Preview'
             // Note: gemma models NOT included (text-only)
         )
     )
@@ -194,7 +194,7 @@ Array(
         'options' => Array(
             'gemini-3.8-flash' => 'Gemini 3.8 Flash',
             'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash-Lite',
-            'gemini-3.1-pro' => 'Gemini 3.1 Pro'
+            'gemini-3.1-pro-preview' => 'Gemini 3.1 Pro Preview'
         )
     )
 )

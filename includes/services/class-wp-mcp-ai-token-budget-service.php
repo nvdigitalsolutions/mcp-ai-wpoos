@@ -84,6 +84,9 @@ class WP_MCP_AI_Token_Budget_Manager {
 		'gpt-4-turbo'                    => 128000,
 		'gpt-4'                          => 8192,
 		'gpt-3.5-turbo'                  => 16385,
+		// OpenAI GPT-6.2 series (December 2026 refresh).
+		'gpt-6.2-astra'                  => 1050000,
+		'gpt-6.2-sol'                    => 1050000,
 		// OpenAI GPT-6.1 series (November 2026 refresh).
 		'gpt-6.1-sol'                    => 1050000,
 		'gpt-6.1-terra'                  => 1050000,
@@ -102,19 +105,27 @@ class WP_MCP_AI_Token_Budget_Manager {
 		'claude-mythos-5-1'              => 1000000,
 		'claude-opus-5-5'                => 1000000,
 		'claude-sonnet-5-5'              => 1000000,
-		'claude-fable-5.1'               => 1000000,
+		'claude-fable-5-1'               => 1000000,
+		'claude-fable-5-2'               => 1000000,
+		'claude-mythos-5-2'              => 1000000,
+		'claude-opus-4-5-20251101'       => 200000,
 		'claude-3-5-sonnet'              => 200000,
 		'claude-3-opus'                  => 200000,
 		'claude-3-haiku'                 => 200000,
-		// Google Gemini (September 2026).
+		// Google Gemini (December 2026).
 		'gemini-4-argon'                 => 1048576,
+		'gemini-4-carbon'                => 1048576,
+		'gemini-4-neon'                  => 1048576,
+		'gemini-4-hydrogen'              => 1048576,
+		'gemini-4-live'                  => 1048576,
+		'gemini-4-live-translate'        => 1048576,
 		'gemini-3.8-flash'               => 1048576,
 		'gemini-3.7-flash'               => 1048576,
 		'gemini-3.6-flash'               => 1048576,
 		'gemini-3.5-flash-lite'          => 1048576,
 		'gemini-3.5-flash'               => 1048576,
-		'gemini-3.1-pro'                 => 2000000,
-		'gemini-3.1-pro-preview'         => 1000000,
+		'gemini-3.1-pro'                 => 1048576,
+		'gemini-3.1-pro-preview'         => 1048576,
 		'gemini-3.1-flash-lite'          => 1000000,
 		'gemini-3-pro-preview'           => 1000000,
 		'gemini-3-flash-preview'         => 1000000,
@@ -178,7 +189,10 @@ class WP_MCP_AI_Token_Budget_Manager {
 	protected static $default_tpm_limits = array(
 		// Anthropic Claude models — Tier 1 defaults.
 		'claude-mythos-5-1' => 40000,
+		'claude-mythos-5-2' => 40000,
 		'claude-mythos-5'   => 40000,
+		'claude-fable-5-1'  => 50000,
+		'claude-fable-5-2'  => 50000,
 		'claude-opus-5-5'   => 40000,
 		'claude-opus-5'     => 40000,
 		'claude-sonnet-5-5' => 80000,
@@ -203,7 +217,10 @@ class WP_MCP_AI_Token_Budget_Manager {
 	 */
 	protected static $model_max_output_tokens = array(
 		'claude-mythos-5-1' => 128000,
+		'claude-mythos-5-2' => 128000,
 		'claude-mythos-5'   => 128000,
+		'claude-fable-5-1'  => 128000,
+		'claude-fable-5-2'  => 128000,
 		'claude-opus-5-5'   => 128000,
 		'claude-opus-5'     => 128000,
 		'claude-sonnet-5-5' => 128000,

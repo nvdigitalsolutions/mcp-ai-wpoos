@@ -792,7 +792,7 @@ class WP_MCP_AI_OCR_Service {
 		$response = $client->create_chat_completion(
 			$messages,
 			array(
-				'model'      => 'gpt-6.1-sol',
+				'model'      => 'gpt-6.2-sol',
 				'max_tokens' => 4096,
 			)
 		);

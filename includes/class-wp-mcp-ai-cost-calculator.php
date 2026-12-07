@@ -47,6 +47,17 @@ class WP_MCP_AI_Cost_Calculator {
 				'input'  => 0.10,  // $0.10 per 1M input tokens.
 				'output' => 0.50,  // $0.50 per 1M output tokens.
 			),
+			// GPT-6.2 Astra / Sol (December 2026 refresh — OpenAI pricing page, fetched 2026-12-07).
+			'gpt-6.2-astra'                => array(
+				'input'        => 8.00,  // $8 per 1M input tokens.
+				'output'       => 40.00, // $40 per 1M output tokens.
+				'cached_input' => 0.40,  // $0.40 per 1M cached input tokens.
+			),
+			'gpt-6.2-sol'                  => array(
+				'input'        => 2.00,  // $2 per 1M input tokens.
+				'output'       => 10.00, // $10 per 1M output tokens.
+				'cached_input' => 0.10,  // $0.10 per 1M cached input tokens.
+			),
 			// GPT-6.1 Sol / Terra (November 2026 refresh — OpenAI models page, fetched 2026-11-03).
 			'gpt-6.1-sol'                  => array(
 				'input'  => 2.00,  // $2 per 1M input tokens.
@@ -58,8 +69,8 @@ class WP_MCP_AI_Cost_Calculator {
 			),
 			// GPT-5.6 series (July 2026). Sol/Terra/Luna tiers.
 			'gpt-5.6-sol'                  => array(
-				'input'  => 4.00,  // $4 per 1M input tokens (promo through Nov 21, 2026; standard $5).
-				'output' => 20.00, // $20 per 1M output tokens (promo; standard $30).
+				'input'  => 5.00,  // $5 per 1M input tokens (standard rate; promo ended 2026-11-21).
+				'output' => 30.00, // $30 per 1M output tokens (standard rate).
 			),
 			'gpt-5.6-terra'                => array(
 				'input'  => 2.00,  // $2 per 1M input tokens.
@@ -170,6 +181,17 @@ class WP_MCP_AI_Cost_Calculator {
 				'output'       => 200.00, // Audio output: $200 per 1M tokens.
 				'cached_input' => 20.00,  // Cached audio input: $20 per 1M tokens.
 			),
+			// GPT Realtime 2.1 family (December 2026 — OpenAI pricing page).
+			'gpt-realtime-2.1'             => array(
+				'input'        => 32.00, // Audio input: $32 per 1M tokens.
+				'output'       => 64.00, // Audio output: $64 per 1M tokens.
+				'cached_input' => 0.40,  // Cached audio input: $0.40 per 1M tokens.
+			),
+			'gpt-realtime-2.1-mini'        => array(
+				'input'        => 10.00, // Audio input: $10 per 1M tokens.
+				'output'       => 20.00, // Audio output: $20 per 1M tokens.
+				'cached_input' => 0.30,  // Cached audio input: $0.30 per 1M tokens.
+			),
 			// GPT Realtime Mini (December 2025 - new naming convention).
 			'gpt-realtime-mini'            => array(
 				'input'        => 10.00, // Audio input: $10 per 1M tokens.
@@ -192,11 +214,27 @@ class WP_MCP_AI_Cost_Calculator {
 				'output'       => 3.75,   // $3.75 per 1M (intro; standard $7.50 from Jan 1, 2027).
 				'cached_input' => 0.075,  // $0.075 per 1M cached input.
 			),
-			// Gemini 4 Argon (October 13, 2026 GA — flagship).
+			// Gemini 4 Carbon / Neon / Hydrogen (November-December 2026).
+			'gemini-4-carbon'               => array(
+				'input'        => 4.00,   // $4.00 per 1M.
+				'output'       => 20.00,  // $20.00 per 1M (including thinking tokens).
+				'cached_input' => 0.20,   // $0.20 per 1M cached input (implicit caching only).
+			),
+			'gemini-4-neon'                 => array(
+				'input'        => 3.00,   // $3.00 per 1M.
+				'output'       => 15.00,  // $15.00 per 1M.
+				'cached_input' => 0.15,   // $0.15 per 1M cached input.
+			),
+			'gemini-4-hydrogen'             => array(
+				'input'        => 1.50,   // $1.50 per 1M.
+				'output'       => 7.50,   // $7.50 per 1M.
+				'cached_input' => 0.075,  // $0.075 per 1M cached input.
+			),
+			// Gemini 4 Argon (deprecated 2026-12-07; requests route to Carbon from December 15).
 			'gemini-4-argon'               => array(
-				'input'        => 2.00,   // $2.00 per 1M (intro through Nov 30, 2026; standard $4.00 from Dec 1, 2026).
-				'output'       => 10.00,  // $10.00 per 1M (intro; standard $20.00 from Dec 1, 2026).
-				'cached_input' => 0.10,   // $0.10 per 1M cached input (implicit caching only).
+				'input'        => 4.00,   // $4.00 per 1M (launch promo ended 2026-11-30).
+				'output'       => 20.00,  // $20.00 per 1M.
+				'cached_input' => 0.20,   // $0.20 per 1M cached input (implicit caching only).
 			),
 			'gemini-3.7-flash'              => array(
 				'input'        => 0.75,   // $0.75 per 1M (intro; standard $1.50 from Jan 1, 2027).
@@ -220,7 +258,7 @@ class WP_MCP_AI_Cost_Calculator {
 				'cached_input' => 0.15,   // $0.15 per 1M cached input (90% off).
 			),
 			// Gemini 3.1 series (May 2026).
-			'gemini-3.1-pro'                => array(
+			'gemini-3.1-pro-preview'        => array(
 				'input'  => 2.00,   // $2.00 per 1M (<=200K ctx).
 				'output' => 12.00,  // $12.00 per 1M (<=200K ctx).
 			),
@@ -236,6 +274,14 @@ class WP_MCP_AI_Cost_Calculator {
 			'gemini-3.1-flash-live-preview' => array(
 				'input'  => 0.75,   // $0.75 per 1M (text).
 				'output' => 4.50,   // $4.50 per 1M (text).
+			),
+			'gemini-4-live'                 => array(
+				'input'  => 0.75,   // $0.75 per 1M (text); $3.00 per 1M (audio).
+				'output' => 4.50,   // $4.50 per 1M (text); $12.00 per 1M (audio).
+			),
+			'gemini-4-live-translate'       => array(
+				'input'  => 3.50,   // $3.50 per 1M audio input.
+				'output' => 21.00,  // $21.00 per 1M audio output.
 			),
 			'gemini-3.8-live'               => array(
 				'input'  => 0.75,   // $0.75 per 1M (text); $3.00 per 1M (audio).
@@ -275,14 +321,27 @@ class WP_MCP_AI_Cost_Calculator {
 			'veo-2.0-generate-001'          => array(
 				'per_second' => 0.020,
 			),
-			// Gemini Omni 1.1 Flash video generation (GA August 2026; replaces Veo).
+			// Gemini Omni 1.2 Flash video generation (GA November 5, 2026; replaces Omni 1.1).
+			'gemini-omni-1.2-flash'         => array(
+				'per_second' => 0.070, // ~$0.07 per second of 720p video ($12/1M video tokens).
+			),
+			// Legacy id — routes to Omni 1.2 and bills at 1.2 rates since December 3, 2026.
 			'gemini-omni-1.1-flash'         => array(
-				'per_second' => 0.040,
+				'per_second' => 0.070,
 			),
 		),
 		'anthropic'    => array(
+			// Claude Fable 5.2 / Mythos 5.2 (December 2026 — $8/$40).
+			'claude-fable-5-2'           => array(
+				'input'  => 8.00,   // $8 per 1M input tokens.
+				'output' => 40.00,  // $40 per 1M output tokens.
+			),
+			'claude-mythos-5-2'          => array(
+				'input'  => 8.00,   // $8 per 1M input tokens.
+				'output' => 40.00,  // $40 per 1M output tokens.
+			),
 			// Claude Fable 5.1 (September 2026 - top tier, cache reads $0.25/1M).
-			'claude-fable-5.1'           => array(
+			'claude-fable-5-1'           => array(
 				'input'  => 10.00,  // $10 per 1M input tokens.
 				'output' => 50.00,  // $50 per 1M output tokens.
 			),

@@ -423,7 +423,7 @@ if ( ! class_exists( 'WP_MCP_AI_Anthropic_Client' ) ) {
 		 *
 		 * Anthropic does not expose a public REST endpoint to enumerate models, so a
 		 * curated static list is returned instead. The list mirrors the current
-		 * Claude lineup (Opus 5 / Fable 5.1 / Mythos 5 / Sonnet 5 / Haiku 4.5)
+		 * Claude lineup (Fable 5.2 / Mythos 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5)
 		 * plus retained legacy snapshots.
 		 *
 		 * @param array $options Unused; reserved for future API-based enumeration.
@@ -431,6 +431,16 @@ if ( ! class_exists( 'WP_MCP_AI_Anthropic_Client' ) ) {
 		 */
 		public function list_models( array $options = array() ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- $options reserved for future API-based enumeration.
 			return array(
+				array(
+					'id'             => 'claude-fable-5-2',
+					'name'           => __( 'Claude Fable 5.2 (December 2026 - top tier)', 'mcp-ai-wpoos' ),
+					'context_window' => 1000000,
+				),
+				array(
+					'id'             => 'claude-mythos-5-2',
+					'name'           => __( 'Claude Mythos 5.2 (invitation-only top tier)', 'mcp-ai-wpoos' ),
+					'context_window' => 1000000,
+				),
 				array(
 					'id'             => 'claude-opus-5-5',
 					'name'           => __( 'Claude Opus 5.5 (September 2026 - flagship)', 'mcp-ai-wpoos' ),
@@ -447,7 +457,7 @@ if ( ! class_exists( 'WP_MCP_AI_Anthropic_Client' ) ) {
 					'context_window' => 1000000,
 				),
 				array(
-					'id'             => 'claude-fable-5.1',
+					'id'             => 'claude-fable-5-1',
 					'name'           => __( 'Claude Fable 5.1 (September 2026 - top tier)', 'mcp-ai-wpoos' ),
 					'context_window' => 1000000,
 				),
@@ -464,7 +474,7 @@ if ( ! class_exists( 'WP_MCP_AI_Anthropic_Client' ) ) {
 				array(
 					'id'             => 'claude-sonnet-5',
 					'name'           => __( 'Claude Sonnet 5 (June 2026)', 'mcp-ai-wpoos' ),
-					'context_window' => 200000,
+					'context_window' => 1000000,
 				),
 				array(
 					'id'             => 'claude-opus-4-8',
@@ -494,11 +504,6 @@ if ( ! class_exists( 'WP_MCP_AI_Anthropic_Client' ) ) {
 				array(
 					'id'             => 'claude-haiku-4-5',
 					'name'           => __( 'Claude Haiku 4.5 (legacy)', 'mcp-ai-wpoos' ),
-					'context_window' => 200000,
-				),
-				array(
-					'id'             => 'claude-sonnet-4-5',
-					'name'           => __( 'Claude Sonnet 4.5 (legacy - retires 2026-11-30)', 'mcp-ai-wpoos' ),
 					'context_window' => 200000,
 				),
 			);

@@ -1,5 +1,15 @@
 # oOS – Changelog
 
+## [Unreleased]
+
+### Changed — December 2026 model catalog refresh
+
+- **Catalog version `2026.12.07`, 262 models across 18 providers** (up from 251): OpenAI adds the GPT-6.2 family (`gpt-6.2-astra`, `gpt-6.2-sol`) and the GPT Image 2.6 models (`gpt-image-2.6-sunburst`, `gpt-image-2.6-flare`); Anthropic adds Fable 5.2 / Mythos 5.2; Google adds Gemini 4 Carbon / Neon / Hydrogen / Live / Live Translate and Gemini Omni 1.2 Flash; Z.AI adds GLM-5.4.
+- **Deprecations and retirements:** Gemini 4 Argon is deprecated (routes to Carbon 2026-12-15) and Gemini Omni 1.1 Flash (routed 2026-12-03), Gemini 3.1 Flash Image Preview (shut down 2026-06-25) and Claude Sonnet 4.5 (retired 2026-11-30) are removed with migration entries. GPT Image 2 is deprecated (shuts down 2027-02-10) and Claude Opus 4.5 is recorded as deprecated (retires 2027-01-22).
+- **Defaults move to the current generation:** `default_model`, the model-selector advanced default and the OpenAI TPM fallback become `gpt-6.2-sol`; `openai_image_model` becomes `gpt-image-2.6-sunburst`; `gemini_live_model` becomes `gemini-4-live`; `gemini_video_model` becomes `gemini-omni-1.2-flash`; router verification moves to `gpt-6.2-sol` / `gemini-4-carbon` / `glm-5.4`.
+- **Correctness fixes:** Claude Fable 5.1's documented id is `claude-fable-5-1` (the dotted id was never callable) and Claude Fable 5 / Sonnet 5 context windows are corrected to 1M; Gemini 3.1 Pro's live id is `gemini-3.1-pro-preview` (1M context); expired promos removed (`gemini-4-argon` now $4/$20, `gpt-5.6-sol` now $5/$30) and Gemini Omni 1.2 video cost set to ~$0.07/s.
+- The Laravel mirror is regenerated (`bin/generate-laravel-model-catalog.php`, 262 models). Test drift fixed across 16 suites; docs updated in `docs/reference/models/`.
+
 ## [1.2.29] - 2026-12-03
 
 ### Added — Kitesurf render backend (Proposal 178)

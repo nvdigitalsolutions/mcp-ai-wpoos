@@ -30,7 +30,7 @@ class Test_WP_MCP_AI_Model_Selector extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that complex keywords trigger gpt-6.1-sol.
+	 * Test that complex keywords trigger gpt-6.2-sol.
 	 */
 	public function test_complex_keywords_route_to_sol() {
 		$complex_prompts = array(
@@ -51,12 +51,12 @@ class Test_WP_MCP_AI_Model_Selector extends WP_UnitTestCase {
 
 			$model = WP_MCP_AI_Model_Selector::select_model( $messages, array() );
 
-			$this->assertEquals( 'gpt-6.1-sol', $model, "Complex prompt should route to gpt-6.1-sol: {$prompt}" );
+			$this->assertEquals( 'gpt-6.2-sol', $model, "Complex prompt should route to gpt-6.2-sol: {$prompt}" );
 		}
 	}
 
 	/**
-	 * Test that long content triggers gpt-6.1-sol.
+	 * Test that long content triggers gpt-6.2-sol.
 	 */
 	public function test_long_content_routes_to_sol() {
 		// Generate a long message (over 4000 tokens = ~16000 chars).
@@ -71,7 +71,7 @@ class Test_WP_MCP_AI_Model_Selector extends WP_UnitTestCase {
 
 		$model = WP_MCP_AI_Model_Selector::select_model( $messages, array() );
 
-		$this->assertEquals( 'gpt-6.1-sol', $model, 'Long content should route to gpt-6.1-sol' );
+		$this->assertEquals( 'gpt-6.2-sol', $model, 'Long content should route to gpt-6.2-sol' );
 	}
 
 	/**
@@ -95,7 +95,7 @@ class Test_WP_MCP_AI_Model_Selector extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that use_advanced_model flag triggers gpt-6.1-sol.
+	 * Test that use_advanced_model flag triggers gpt-6.2-sol.
 	 */
 	public function test_advanced_flag_routes_to_sol() {
 		$messages = array(
@@ -111,11 +111,11 @@ class Test_WP_MCP_AI_Model_Selector extends WP_UnitTestCase {
 
 		$model = WP_MCP_AI_Model_Selector::select_model( $messages, $options );
 
-		$this->assertEquals( 'gpt-6.1-sol', $model, 'use_advanced_model flag should route to gpt-6.1-sol' );
+		$this->assertEquals( 'gpt-6.2-sol', $model, 'use_advanced_model flag should route to gpt-6.2-sol' );
 	}
 
 	/**
-	 * Test that multiple tools trigger gpt-6.1-sol.
+	 * Test that multiple tools trigger gpt-6.2-sol.
 	 */
 	public function test_multiple_tools_route_to_sol() {
 		$messages = array(
@@ -136,11 +136,11 @@ class Test_WP_MCP_AI_Model_Selector extends WP_UnitTestCase {
 
 		$model = WP_MCP_AI_Model_Selector::select_model( $messages, $options );
 
-		$this->assertEquals( 'gpt-6.1-sol', $model, 'Multiple tools should route to gpt-6.1-sol' );
+		$this->assertEquals( 'gpt-6.2-sol', $model, 'Multiple tools should route to gpt-6.2-sol' );
 	}
 
 	/**
-	 * Test that structured output triggers gpt-6.1-sol.
+	 * Test that structured output triggers gpt-6.2-sol.
 	 */
 	public function test_structured_output_routes_to_sol() {
 		$messages = array(
@@ -158,7 +158,7 @@ class Test_WP_MCP_AI_Model_Selector extends WP_UnitTestCase {
 
 		$model = WP_MCP_AI_Model_Selector::select_model( $messages, $options );
 
-		$this->assertEquals( 'gpt-6.1-sol', $model, 'Structured output should route to gpt-6.1-sol' );
+		$this->assertEquals( 'gpt-6.2-sol', $model, 'Structured output should route to gpt-6.2-sol' );
 	}
 
 	/**
@@ -206,7 +206,7 @@ class Test_WP_MCP_AI_Model_Selector extends WP_UnitTestCase {
 
 		$model = WP_MCP_AI_Model_Selector::select_model( $messages, array() );
 
-		$this->assertEquals( 'gpt-6.1-sol', $model, 'Should analyze latest user message for complexity' );
+		$this->assertEquals( 'gpt-6.2-sol', $model, 'Should analyze latest user message for complexity' );
 	}
 
 	/**
@@ -233,6 +233,6 @@ class Test_WP_MCP_AI_Model_Selector extends WP_UnitTestCase {
 
 		$model = WP_MCP_AI_Model_Selector::select_model( $messages, array() );
 
-		$this->assertEquals( 'gpt-6.1-sol', $model, 'Complex keywords in multipart message should route to gpt-6.1-sol' );
+		$this->assertEquals( 'gpt-6.2-sol', $model, 'Complex keywords in multipart message should route to gpt-6.2-sol' );
 	}
 }

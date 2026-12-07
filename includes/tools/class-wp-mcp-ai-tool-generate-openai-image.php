@@ -33,7 +33,7 @@ class WP_MCP_AI_Tool_Generate_OpenAI_Image implements WP_MCP_AI_Tool_Interface, 
 	use WP_MCP_AI_Tool_Chat_Response;
 	use WP_MCP_AI_Tool_Image_Response;
 
-	const DEFAULT_MODEL           = 'gpt-image-2';
+	const DEFAULT_MODEL           = 'gpt-image-2.6-sunburst';
 	const DEFAULT_SIZE            = '1024x1024';
 	const DEFAULT_QUALITY         = 'medium'; // gpt-image models default to 'medium'.
 	const DEFAULT_FORMAT          = 'png';
@@ -70,7 +70,7 @@ class WP_MCP_AI_Tool_Generate_OpenAI_Image implements WP_MCP_AI_Tool_Interface, 
 			'when_to_use'     => __( 'Creating a new image with OpenAI models and storing it in the Media Library.', 'mcp-ai-wpoos' ),
 			'when_not_to_use' => __( 'Editing an existing image; use edit_openai_image. For Gemini models, use generate_gemini_image.', 'mcp-ai-wpoos' ),
 			'related_tools'   => array( 'edit_openai_image', 'generate_gemini_image', 'create_image_variation' ),
-			'notes'           => __( 'Default model is gpt-image-2; output_format=svg vectorizes the raster. Requires an OpenAI API key.', 'mcp-ai-wpoos' ),
+			'notes'           => __( 'Default model is gpt-image-2.6-sunburst; output_format=svg vectorizes the raster. Requires an OpenAI API key.', 'mcp-ai-wpoos' ),
 		);
 	}
 
@@ -577,7 +577,7 @@ class WP_MCP_AI_Tool_Generate_OpenAI_Image implements WP_MCP_AI_Tool_Interface, 
 	/**
 	 * Determine whether the supplied identifier refers to an OpenAI gpt-image family model.
 	 *
-	 * Covers gpt-image-1, gpt-image-1.5, and gpt-image-2 (Images 2.0, April 2026).
+	 * Covers the whole gpt-image family (1, 1.5, 2, 2.5 and 2.6).
 	 *
 	 * @param string $model Model identifier.
 	 * @return bool
@@ -585,7 +585,7 @@ class WP_MCP_AI_Tool_Generate_OpenAI_Image implements WP_MCP_AI_Tool_Interface, 
 	protected function is_gpt_image_family_model( $model ) {
 		$model = strtolower( sanitize_text_field( $model ) );
 
-		return in_array( $model, array( 'gpt-image-1', 'gpt-image-1.5', 'gpt-image-2' ), true );
+		return ( 0 === strpos( $model, 'gpt-image' ) );
 	}
 
 	/**
@@ -1034,7 +1034,7 @@ class WP_MCP_AI_Tool_Generate_OpenAI_Image implements WP_MCP_AI_Tool_Interface, 
 		return array(
 			'model_requirements'    => array(
 				'providers' => array( 'openai' ),
-				'models'    => array( 'gpt-image-2', 'gpt-image-1.5', 'gpt-image-1', 'gpt-image-1-mini' ),
+				'models'    => array( 'gpt-image-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2' ),
 				'required'  => true,
 			),
 			'parameter_constraints' => array(
@@ -1043,7 +1043,7 @@ class WP_MCP_AI_Tool_Generate_OpenAI_Image implements WP_MCP_AI_Tool_Interface, 
 				'max_prompt_length' => 4000,
 				'style_support'     => array(
 					'supported_models' => array( 'dall-e-3' ),
-					'note'             => 'The style parameter (natural or vivid) is only supported by DALL-E 3. Other models (gpt-image-1, gpt-image-1.5, gpt-image-2, dall-e-2) will silently ignore this parameter.',
+					'note'             => 'The style parameter (natural or vivid) is only supported by DALL-E 3. Other models (gpt-image-1, gpt-image-1.5, gpt-image-2, gpt-image-2.5, gpt-image-2.6) will silently ignore this parameter.',
 				),
 			),
 			'rate_limits'           => array(
@@ -1154,6 +1154,29 @@ class WP_MCP_AI_Tool_Generate_OpenAI_Image implements WP_MCP_AI_Tool_Interface, 
 	 */
 	protected function estimate_image_cost( $model, $size, $quality ) {
 		$model = strtolower( $model );
+
+		// gpt-image-2.5 / 2.6 pricing (token-based, same $30/1M image output rate as 2.0).
+		if ( 0 === strpos( $model, 'gpt-image-2.5' ) || 0 === strpos( $model, 'gpt-image-2.6' ) ) {
+			$base_cost = 0.040; // Medium quality 1024x1024.
+
+			if ( 'low' === $quality ) {
+				$base_cost = 0.011;
+			} elseif ( 'high' === $quality ) {
+				$base_cost = 0.150;
+			} elseif ( 'auto' === $quality ) {
+				$base_cost = 0.040; // Assume medium.
+			}
+
+			if ( in_array( $size, array( '1024x1536', '1536x1024' ), true ) ) {
+				$base_cost *= 1.5;
+			}
+
+			if ( in_array( $size, array( '2048x2048', '2048x1152', '1152x2048' ), true ) ) {
+				$base_cost *= 2.0;
+			}
+
+			return $base_cost;
+		}
 
 		// gpt-image-2 ("OpenAI Images 2.0") pricing (token-based).
 		if ( 'gpt-image-2' === $model ) {

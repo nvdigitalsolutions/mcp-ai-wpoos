@@ -909,7 +909,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 		$size    = $this->aspect_ratio_to_size( $aspect_ratio );
 		$options = array(
 			'size'  => $size,
-			'model' => 'gpt-image-2',
+			'model' => 'gpt-image-2.6-sunburst',
 		);
 
 		$result = $client->edit_image( $product_path, $prompt, $options );

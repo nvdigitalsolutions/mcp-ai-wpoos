@@ -136,7 +136,7 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			}
 		}
 
-		$user_pinned_active = array( 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-6-sol', 'gpt-6-luna', 'gpt-6.1-sol', 'gpt-6.1-terra' );
+		$user_pinned_active = array( 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-6-sol', 'gpt-6-luna', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.2-astra' );
 		foreach ( $user_pinned_active as $id ) {
 			$this->assertArrayHasKey( $id, $status_by_name, "User-pinned id {$id} must exist in catalog." );
 			$this->assertSame( 'active', $status_by_name[ $id ], "User-pinned id {$id} must remain ACTIVE." );
@@ -177,6 +177,7 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			'gemini-pro',
 			'gemini-3-pro-preview',
 			'gemini-2.5-flash-image',
+			'gemini-3.1-flash-image-preview',
 			'gemini-live-2.5-flash-preview',
 			'gpt-4.1-nano',
 			'nvidia/nemotron-3-super-120b-a12b',
@@ -184,6 +185,7 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			'claude-mythos-preview',
 			'claude-3-5-sonnet-20241022',
 			'claude-3-5-haiku-20241022',
+			'claude-sonnet-4-5-20250929',
 			'deepseek-v4-flash',
 			'deepseek-v4-flash-vision-exp',
 			'kimi-k2',
@@ -304,6 +306,8 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 		// dropdown; they must still exist in the catalog.
 		$dropdown_keys = array(
 			// OpenAI fallback list.
+			'gpt-6.2-astra',
+			'gpt-6.2-sol',
 			'gpt-6-astra',
 			'gpt-6-sol',
 			'gpt-6-luna',
@@ -319,9 +323,11 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			'gpt-4.1-mini',
 			'gpt-4o-mini',
 			// Anthropic fallback list.
+			'claude-fable-5-2',
+			'claude-mythos-5-2',
 			'claude-opus-5-5',
 			'claude-opus-5',
-			'claude-fable-5.1',
+			'claude-fable-5-1',
 			'claude-sonnet-5-5',
 			'claude-sonnet-5',
 			'claude-opus-4-7',
@@ -330,13 +336,16 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			'claude-haiku-5-5',
 			'claude-haiku-4-5',
 			// Gemini fallback list.
+			'gemini-4-carbon',
+			'gemini-4-neon',
+			'gemini-4-hydrogen',
 			'gemini-4-argon',
 			'gemini-3.8-flash',
 			'gemini-3.7-flash',
 			'gemini-3.6-flash',
 			'gemini-3.5-flash',
 			'gemini-3.5-flash-lite',
-			'gemini-3.1-pro',
+			'gemini-3.1-pro-preview',
 			'gemini-2.5-pro',
 			'gemini-2.5-flash',
 			// DeepSeek fallback list.
@@ -347,6 +356,7 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			'kimi-k2.7-code',
 			'kimi-k2.6',
 			// Z.AI (GLM) catalog entries.
+			'glm-5.4',
 			'glm-5.3',
 			'glm-5.3-flash',
 			'glm-5.3-flashx',
@@ -359,6 +369,7 @@ class Test_Model_Catalog extends WP_UnitTestCase {
 			'gpt-4.1',
 			'gpt-4.1-mini',
 			'gpt-4o-mini',
+			'gemini-4-argon',
 			'gemini-3.7-flash',
 			'gemini-3.5-flash',
 			'gemini-2.5-pro',

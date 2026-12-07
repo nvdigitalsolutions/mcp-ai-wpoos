@@ -257,7 +257,7 @@ class WP_MCP_AI_Model_Selector {
 		if ( false !== strpos( $model_lower, 'gpt' ) || false !== strpos( $model_lower, 'o1' ) ) {
 			// If on a mini/nano model and request is too large, try gpt-4.1.
 			if ( false !== strpos( $model_lower, 'mini' ) && $total_tokens <= 30000 ) {
-				return 'gpt-6.1-sol';
+				return 'gpt-6.2-sol';
 			}
 
 			// For very large requests (> 30k tokens), fallback to configured high-capacity model or Gemini.
@@ -265,8 +265,8 @@ class WP_MCP_AI_Model_Selector {
 				return self::get_high_capacity_fallback_model( $model );
 			}
 
-			// Otherwise, fallback to gpt-4.1.
-			return 'gpt-6.1-sol';
+			// Otherwise, fallback to the current balanced GPT tier.
+			return 'gpt-6.2-sol';
 		}
 
 		// Gemini models already have high TPM limits (1M), unlikely to hit this.
@@ -658,6 +658,6 @@ class WP_MCP_AI_Model_Selector {
 		 *
 		 * @param string $model Default advanced model identifier.
 		 */
-		return apply_filters( 'wp_mcp_ai_default_advanced_model', 'gpt-6.1-sol' );
+		return apply_filters( 'wp_mcp_ai_default_advanced_model', 'gpt-6.2-sol' );
 	}
 }
