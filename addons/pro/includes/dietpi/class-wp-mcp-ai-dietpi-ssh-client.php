@@ -197,8 +197,8 @@ if ( ! class_exists( 'WP_MCP_AI_DietPi_SSH_Client' ) ) {
 			$start_time = microtime( true );
 
 			// Log the command (but not arguments) if logging is enabled.
-			if ( ! empty( $this->settings['log_ssh_commands'] ) && function_exists( 'wp_mcp_ai_log_activity' ) ) {
-				wp_mcp_ai_log_activity(
+			if ( ! empty( $this->settings['log_ssh_commands'] ) && class_exists( 'WP_MCP_AI_Logger' ) ) {
+				WP_MCP_AI_Logger::log_event(
 					'dietpi_ssh_command',
 					sprintf(
 						'SSH command executed: %s',

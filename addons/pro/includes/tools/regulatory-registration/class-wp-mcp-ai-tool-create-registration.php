@@ -252,8 +252,8 @@ class WP_MCP_AI_Tool_Create_Registration implements WP_MCP_AI_Tool_Interface, WP
 		}
 
 		// Log activity.
-		if ( function_exists( 'wp_mcp_ai_log_activity' ) ) {
-			wp_mcp_ai_log_activity(
+		if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
+			WP_MCP_AI_Logger::log_event(
 				'create_registration',
 				sprintf( 'Created registration: %s (ID: %d)', $registration_title, $registration_id ),
 				array(

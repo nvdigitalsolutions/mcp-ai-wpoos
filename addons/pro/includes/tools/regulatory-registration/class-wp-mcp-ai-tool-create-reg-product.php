@@ -289,8 +289,8 @@ class WP_MCP_AI_Tool_Create_Reg_Product implements WP_MCP_AI_Tool_Interface, WP_
 		}
 
 		// Log activity.
-		if ( function_exists( 'wp_mcp_ai_log_activity' ) ) {
-			wp_mcp_ai_log_activity(
+		if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
+			WP_MCP_AI_Logger::log_event(
 				'create_reg_product',
 				sprintf( 'Created product: %s (ID: %d)', $product_name, $product_id ),
 				array(

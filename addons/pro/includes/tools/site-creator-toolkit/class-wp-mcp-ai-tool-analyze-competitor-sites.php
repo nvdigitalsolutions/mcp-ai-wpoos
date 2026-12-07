@@ -534,7 +534,7 @@ class WP_MCP_AI_Tool_Analyze_Competitor_Sites implements WP_MCP_AI_Tool_Interfac
 	 * @param array $focus_areas Focus areas.
 	 */
 	private function log_analysis_activity( $user_id, $urls, $focus_areas ) {
-		if ( ! function_exists( 'wp_mcp_ai_log_activity' ) ) {
+		if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 			return;
 		}
 
@@ -545,7 +545,14 @@ class WP_MCP_AI_Tool_Analyze_Competitor_Sites implements WP_MCP_AI_Tool_Interfac
 			$user_id
 		);
 
-		wp_mcp_ai_log_activity( $message, 'info' );
+		WP_MCP_AI_Logger::log_event(
+			'site_creator_analysis',
+			$message,
+			array(
+				'user_id'   => $user_id,
+				'url_count' => count( $urls ),
+			)
+		);
 	}
 
 	/**

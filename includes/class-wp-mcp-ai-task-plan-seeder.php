@@ -86,11 +86,11 @@ class WP_MCP_AI_Task_Plan_Seeder {
 		update_option( self::SEEDED_OPTION, true, false );
 
 		// Log successful seeding.
-		if ( function_exists( 'wp_mcp_ai_log_activity' ) ) {
-			wp_mcp_ai_log_activity(
+		if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
+			WP_MCP_AI_Logger::log_event(
 				'task_plan_seeding',
 				sprintf( 'Seeded %d example task plans', $created_count ),
-				'system'
+				array( 'created' => $created_count )
 			);
 		}
 	}

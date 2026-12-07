@@ -216,13 +216,17 @@ abstract class WP_MCP_AI_Tool_Image_Base implements WP_MCP_AI_Tool_Interface, WP
 				}
 
 				// Log the URL correction for debugging.
-				if ( function_exists( 'wp_mcp_ai_log_activity' ) ) {
-					wp_mcp_ai_log_activity(
+				if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
+					WP_MCP_AI_Logger::log_event(
 						'image_url_corrected',
 						sprintf(
 							'Corrected incorrect image URL from %s to %s',
 							$target_url,
 							$fallback_image['url']
+						),
+						array(
+							'original_url' => $target_url,
+							'fallback_url' => $fallback_image['url'],
 						)
 					);
 				}
