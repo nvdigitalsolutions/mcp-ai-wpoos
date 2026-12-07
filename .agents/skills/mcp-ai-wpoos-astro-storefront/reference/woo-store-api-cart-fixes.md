@@ -115,3 +115,34 @@ proxy.
   its own key-gated confirmation page.
 - Never place a real order to test a live publishable key. Assert that the
   hosted Payment Element mounts, then stop.
+
+## Bridge settings on a cutover
+
+Two settings on the forge bridge point at different hosts; swapping them is the
+most common managed-storefront misconfiguration.
+
+- **Revalidate URL**: the public **frontend** `/api/revalidate`, not the CMS.
+  The CMS has no route and answers 404. Verify a signed `POST` returns `200 ok`.
+  The revalidate hop is independent of the GitHub dispatch and is what purges
+  the managed cache in seconds.
+- **Forms origins**: include the public frontend origin. The managed proxy
+  sends the frontend `Origin` to WordPress, so a CMS-only allowlist answers
+  `403 nvoos_forge_bad_origin` on every submission. Probe with a nonexistent
+  form id: an allowed origin reaches the form lookup (`404 form_not_found`); a
+  disallowed origin is rejected at the origin gate.
+- Health: `formsOriginsCount`, `formsConfigured`, `rebuildConfigured` (enable +
+  URL + token + secret). A configured URL with the flag off still reports
+  `false`.
+- **Do not enable the rebuild dispatch until the default branch contains the
+  storefront.** `repository_dispatch` runs from the default branch; if it
+  predates the checkout code, the rebuild force-pushes an older artifact over
+  the live one. Merge the feature branch first, then set a repo-scoped token
+  and enable.
+
+## Shipping-rate dependency
+
+On-site checkout needs at least one Woo shipping rate. A 401 from the
+fulfilment plugin, or a newly connected store with no synced variants, returns
+an empty package and leaves the customer at a dead end. Verify a real address
+in the Playwright address step before declaring the store live; see the forge
+reference `onsite-cart-and-checkout.md`.
