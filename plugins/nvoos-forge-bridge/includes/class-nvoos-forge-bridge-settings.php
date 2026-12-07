@@ -509,7 +509,7 @@ final class Settings {
 						<th scope="row"><label for="revalidate_url"><?php esc_html_e( 'Revalidate endpoint (managed sites)', 'nvoos-forge-bridge' ); ?></label></th>
 						<td>
 							<input type="url" class="regular-text" id="revalidate_url" name="revalidate_url" value="<?php echo esc_attr( self::revalidate_url() ); ?>" placeholder="https://www.example.com/api/revalidate" />
-							<p class="description"><?php esc_html_e( 'Purges the managed frontend cache by tag in seconds. Set this to the site\'s /api/revalidate URL and the shared NVOOS_REVALIDATE_TOKEN. Empty disables the hop; the GitHub dispatch still rebuilds.', 'nvoos-forge-bridge' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Purges the managed frontend cache by tag in seconds. This is the public frontend\'s /api/revalidate route, not the WordPress CMS — a CMS host answers 404. Set the shared NVOOS_REVALIDATE_TOKEN too. Empty disables the hop; the GitHub dispatch still rebuilds.', 'nvoos-forge-bridge' ); ?></p>
 						</td>
 					</tr>
 					<tr>
@@ -534,7 +534,7 @@ final class Settings {
 						<th scope="row"><label for="forms_origins"><?php esc_html_e( 'Static origins (allowlist)', 'nvoos-forge-bridge' ); ?></label></th>
 						<td>
 							<textarea class="large-text code" id="forms_origins" name="forms_origins" rows="3" placeholder="https://www.example.com"><?php echo esc_textarea( implode( "\n", self::forms_origins() ) ); ?></textarea>
-							<p class="description"><?php esc_html_e( 'The static site origin(s) allowed to submit — one full origin per line. Requests from any other origin are rejected.', 'nvoos-forge-bridge' ); ?></p>
+							<p class="description"><?php esc_html_e( 'The static frontend origin(s) allowed to submit — one full origin per line. Include the public frontend origin: the managed proxy sends that Origin, so a CMS-only allowlist rejects every visitor submission.', 'nvoos-forge-bridge' ); ?></p>
 						</td>
 					</tr>
 					<tr>
