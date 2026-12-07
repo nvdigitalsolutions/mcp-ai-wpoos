@@ -10,6 +10,17 @@ Operational content stays in SKILL.md; append new per-version sections here.
 
 ---
 
+## Frappe Product Suite, OpenAI-Compatible Facade, Frappe Bridge (v1.2.30)
+
+- **The Frappe product suite (Proposal 189) adds 46 base tools.** One MIT `lib/core` client speaks Frappe 16's built-in MCP server (`POST /api/v2/mcp`, `server/discover` fallback) with a REST fallback for v15/non-MCP roles; the WordPress shells register through `wp_mcp_ai_default_tools` only when `lib/core/src` exists, so a wp.org base build without `lib/` advertises none. Draft creates force `docstatus: 0`, use typed allowlists and expose `dry_run`; results redact salary/bank/tax-id/national-id/SSN shapes. Books is declined; Builder writes and Education fees are deferred.
+- **The estate is an OpenAI provider (Proposal 190).** `lib/core/src/Application/OpenAi/` serves `chat.completion`/`chunk` on WordPress (`/mcp-ai/v1/openai/v1/models|chat/completions`, guest tokens rejected, OpenAI error envelopes, live streaming) and Laravel (`auth:sanctum,auth0` + tenant, `throttle:openai`, budget pre-check). The contract is `docs/contracts/openai-chat-completions.md` v1.0.1 + 21 vectors + `bin/openai-contract-smoke.mjs`; `examples/nvoos-frappe-flow` is the LiteLLM provider. Provider keys now resolve through `WP_MCP_AI_Credential_Resolver`.
+- **The Frappe bridge (Proposal 187)** is `examples/nvoos-frappe-bridge` (Frappe app `nvoos_bridge`: same-origin whitelisted methods, server-side Python client, Settings/Health/Audit DocTypes, CSRF, React 19 + frappe-ui), gated by a deterministic bench (reset/seed, 13-check acceptance, harness+bench Playwright, multi-site/ERPNext, V6). The read-only ERPNext MCP facade is hardened (1 MiB pre-auth cap, deny-by-default child environment, 30 s upstream kill).
+- **Storefront:** Printful/POD, `ProductGroup` JSON-LD, server-rendered variant PDPs, ten static chart types, PDF/DOCX spec sheets; F&B reservations (**+2 Pro**: `create_reservation`, `get_table_availability`) with an atomic hold ledger and `nvoos-booking/v1`; managed-site `/mcp`, aggregate availability, key-gated invoices and a booking form.
+- **Console (Proposal 188):** `/org-teams` route, endpoint-axis `RequireGate`, route-parity test, build budgets, 43-route nav sweep + axe scans.
+- **Counts.** **~406 base + ~1,411 Pro (~1,817 total — +46 base / +2 Pro)**; model catalog **2026.12.07** (262/18); addons **34**; skills **96 → 98**; security classes **12**; base REST controllers **36 → 37**. The 15 in-window `@since 1.2.29` tags on the OpenAI controller are corrected to 1.2.30. Stale 1.2.28 build set (30 files) removed; 1.2.29 stays as the fallback.
+
+---
+
 ## Places Directory Toolkit, Pilot Readiness Phase 0, Kitesurf Render Backend (v1.2.29)
 
 - **The Places directory toolkit ships end to end.** `lib/core` (MIT) owns `Place`, `PlaceQuery`, `PlaceCollection`, `PlaceFacets`, the address/geo/hours/rating/socials/term/link value objects, `PlacesService`, `PlacesPaths`, `PlacesLandingPolicy` and `PlaceStoreInterface`/`PlaceProviderInterface`/`PlaceLinkAggregatorInterface`. `addons/pro` owns the `mcp_ai_place` storage, capability checks and partner credentials.

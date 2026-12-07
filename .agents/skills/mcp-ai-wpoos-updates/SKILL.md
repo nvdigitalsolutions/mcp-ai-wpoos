@@ -55,10 +55,10 @@ weekly (or on demand), independent of any release.
    every standing open item (OI-1 `@since` reconciliation, OI-2 Docker count
    re-derivation, OI-3 test-suite cross-ref, OI-4 wave residuals). Parked items
    stay parked; new finds get *recorded* there, never fixed in-pass.
-3. **Read the template plans** — the latest executed plan (`1.2.29-docs-catch-up.md`
-   plus `1.2.29-post-docs-catch-up.md`, the post-window precedent) and
-   `v1.1.83-post-docs-catch-up.md`; `1.2.28`/`1.2.27` are the prior passes and
-   `v1.1.58`/`v1.1.59` the original structure.
+3. **Read the template plans** — the latest executed plan (`1.2.30-docs-catch-up.md`,
+   which converted #8788's pre-staged `[Unreleased]` block) and the post-window
+   precedent `1.2.29-post-docs-catch-up.md`; `1.2.29`/`1.2.28` are the prior
+   passes and `v1.1.58`/`v1.1.59` the original structure.
 4. **Identify the PR window** — everything merged on `alpha-working` after the
    previous catch-up merge. Classify every PR: production-touching (file + change
    table), test-only, docs-only, build-only, closed-unmerged docs PRs.

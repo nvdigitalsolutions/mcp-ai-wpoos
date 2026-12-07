@@ -336,6 +336,16 @@ Reusable mechanics (all learned the hard way — do not rediscover):
   back to the server-resolved default assistant, then the full registry).
 	  New console pages register their gates in `nav-features.tsx` — never
 	  inline.
+- **Console parity gates (Proposal 188, v1.2.30):** `RequireGate` enforces the
+  **endpoint axis** through one `EndpointMapProvider` wrapper (an explicit
+  `endpoints` prop still wins), an unknown hash renders `NotFoundPage`, and
+  `route-parity.test.tsx` reads the shell source via Vite `?raw` to assert
+  every nav path has a route — the test whose absence let `/org-teams` fall
+  through the catch-all. `scripts/check-budgets.mjs` gates entry ≤ 150 KB gzip,
+  largest chunk ≤ 3,500 KB and total ≤ 9,000 KB, and the 43-route nav sweep +
+  five-route axe scans live in `e2e/tests/`. Fix tokens at the console shell
+  scope: the root is not `.nvoos-pro-spa-layout`, so spa-v2's `--nvoos-*`
+  palette does not apply unless `shell.css` sets it.
 - **spa-v2 theme tokens & dark mode (learned 2026-10-25, Connections PRs
   #7220/#7225/#7226).** The ONLY theme tokens are the block defined on
   `.nvoos-pro-spa-layout` (NOT `:root`) in `styles/main.css`: `--nvoos-bg`,
