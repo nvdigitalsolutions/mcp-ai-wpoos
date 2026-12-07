@@ -410,7 +410,7 @@ Knowledge configuration is verified against the target Flow build, because
 The shared row is normative, not illustrative:
 [`docs/contracts/openai-chat-completions.md`](../../contracts/openai-chat-completions.md)
 defines the contract, and
-`lib/core/tests/fixtures/openai/chat-contract-cases.json` (version 1.0.0) is its
+`lib/core/tests/fixtures/openai/chat-contract-cases.json` (version 1.0.1) is its
 machine-readable form. `OpenAiContractVectorsTest` runs those vectors; the
 WordPress and Laravel suites reuse the same fixtures. A live deployment is
 checked with `bin/openai-contract-smoke.mjs` before Flow is pointed at it.

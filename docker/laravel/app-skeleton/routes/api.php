@@ -148,7 +148,12 @@ Route::prefix('api/v1')->group(function (): void {
         // and returns tool_calls so LiteLLM-based runtimes (Frappe Flow) and
         // OpenAI SDKs can use the estate as a provider. Its own limiter: a
         // completion spends provider tokens, and a stream holds the connection.
-        Route::prefix('openai/v1')->middleware('throttle:openai')->group(function (): void {
+        // `scope:estate,assistant` is what makes a scoped machine token usable:
+        // the API group default-denies an unannotated route, so without a
+        // declaration the documented server-to-server credential would 403
+        // before the controller ran. Raw mode needs `estate`; assistant mode
+        // needs `assistant`. Personal tokens carry `*` and are unaffected.
+        Route::prefix('openai/v1')->middleware(['throttle:openai', 'scope:estate,assistant'])->group(function (): void {
             Route::get('/models', OpenAiModelsController::class);
             Route::post('/chat/completions', OpenAiChatCompletionsController::class);
             Route::post('/embeddings', OpenAiEmbeddingsController::class);

@@ -129,7 +129,7 @@ SSE frame. Request/response fixtures live in `tests/fixtures/openai/` and are
 shared vectors for the WordPress and Laravel parity suites.
 
 `tests/fixtures/openai/chat-contract-cases.json` is the normative contract
-vector file (`contract_version` 1.0.0) and
+vector file (`contract_version` 1.0.1) and
 `tests/Unit/Application/OpenAi/OpenAiContractVectorsTest.php` is the PHPUnit
 runner for it. The vectors assert message shapes, never model output:
 completion envelopes, raw/assistant selectors, rejections, error mapping and
@@ -146,7 +146,9 @@ node bin/openai-contract-smoke.mjs
 
 `bin/openai-contract-smoke.mjs` needs Node 20+ and no packages. It checks
 `/models`, auth rejection, text and tool-call completions, streamed frame order
-and the `[DONE]` terminator, the unknown-model 404, and credential redaction.
+and the `[DONE]` terminator, a structured unknown-model error (400 from the
+provider or 404 from the catalogue), and credential redaction. Set
+`OPENAI_FACADE_TENANT` for a Laravel token that belongs to more than one estate.
 
 ## Also Load
 

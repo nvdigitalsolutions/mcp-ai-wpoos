@@ -30,10 +30,33 @@ class OpenAiFacadeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_guest_is_refused(): void
+    public function test_a_guest_gets_the_openai_error_envelope(): void
     {
-        $this->getJson('/api/v1/openai/v1/models')->assertUnauthorized();
-        $this->postJson('/api/v1/openai/v1/chat/completions', $this->body())->assertUnauthorized();
+        $this->getJson('/api/v1/openai/v1/models')
+            ->assertUnauthorized()
+            ->assertJsonPath('error.type', 'authentication_error')
+            ->assertJsonPath('error.code', 'authentication_failed')
+            ->assertJsonStructure(array(
+                'error' => array('message', 'type', 'param', 'code'),
+            ));
+
+        $this->postJson('/api/v1/openai/v1/chat/completions', $this->body())
+            ->assertUnauthorized()
+            ->assertJsonPath('error.type', 'authentication_error');
+    }
+
+    public function test_a_scoped_machine_token_can_read_models(): void
+    {
+        $this->bindFacade($this->providerResponse());
+
+        $user = $this->administrator();
+        $token = $user->createToken('oos-machine:contract-smoke', array('estate:default'))->plainTextToken;
+
+        $this->withToken($token)
+            ->getJson('/api/v1/openai/v1/models')
+            ->assertOk()
+            ->assertJsonPath('object', 'list')
+            ->assertJsonPath('data.0.id', 'nvoos/openai/gpt-4.1');
     }
 
     public function test_models_lists_raw_models(): void

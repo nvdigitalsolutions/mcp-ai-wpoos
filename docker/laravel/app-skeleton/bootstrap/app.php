@@ -13,6 +13,7 @@ use App\Support\Security\RootKeyInvalid;
 use App\Support\Security\RootKeyRequired;
 use Cron\CronExpression;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -247,6 +248,30 @@ return Application::configure(basePath: dirname(__DIR__))
         // defined) instead of the 401 the contract promises.
         $exceptions->shouldRenderJsonWhen(
             static fn (Request $request): bool => $request->is('api/*') || $request->expectsJson()
+        );
+
+        // Proposal 190 — the OpenAI facade promises its own error envelope on
+        // every failure. Authentication runs before the controller, so the
+        // default `{"message":"Unauthenticated."}` would break strict OpenAI
+        // clients. Scope the mapping to the facade path; every other API route
+        // keeps the runtime's existing shape.
+        $exceptions->render(
+            static function (AuthenticationException $exception, Request $request): mixed {
+                unset($exception);
+
+                if (! $request->is('api/v1/openai/v1/*')) {
+                    return null;
+                }
+
+                return response()->json(array(
+                    'error' => array(
+                        'message' => 'Authentication is required.',
+                        'type' => 'authentication_error',
+                        'param' => null,
+                        'code' => 'authentication_failed',
+                    ),
+                ), 401);
+            }
         );
 
         // 149 §102 — a rejected Auth0 token answers with its reason.

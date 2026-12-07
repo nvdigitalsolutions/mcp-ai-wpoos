@@ -6,7 +6,7 @@ executable conformance suite; prose alone is not a contract.
 
 | Contract | Version | Hosts | Vectors | Runner |
 |---|---|---|---|---|
-| [OpenAI Chat Completions](openai-chat-completions.md) | 1.0.0 | WordPress, Laravel | `lib/core/tests/fixtures/openai/chat-contract-cases.json` | `lib/core/tests/Unit/Application/OpenAi/OpenAiContractVectorsTest.php` |
+| [OpenAI Chat Completions](openai-chat-completions.md) | 1.0.1 | WordPress, Laravel | `lib/core/tests/fixtures/openai/chat-contract-cases.json` | `lib/core/tests/Unit/Application/OpenAi/OpenAiContractVectorsTest.php` |
 
 ## Adding a contract
 

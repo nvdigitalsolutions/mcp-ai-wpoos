@@ -104,6 +104,13 @@ class Test_REST_OpenAI_Facade extends WP_UnitTestCase {
 		$response = rest_do_request( new WP_REST_Request( 'GET', '/mcp-ai/v1/openai/v1/models' ) );
 
 		$this->assertSame( 401, $response->get_status() );
+
+		$data = $response->get_data();
+
+		$this->assertArrayHasKey( 'error', $data );
+		$this->assertSame( 'authentication_error', $data['error']['type'] );
+		$this->assertSame( 'rest_not_authenticated', $data['error']['code'] );
+		$this->assertArrayHasKey( 'param', $data['error'] );
 	}
 
 	/**

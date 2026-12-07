@@ -16,6 +16,9 @@
  * Optional:
  *   OPENAI_FACADE_MODEL            Raw selector to exercise (default: first
  *                                  nvoos/<provider>/<model> in /models)
+ *   OPENAI_FACADE_TENANT           Estate id for Laravel's X-Tenant-Id header
+ *                                  (required when the token belongs to more
+ *                                  than one estate)
  *   OPENAI_FACADE_TIMEOUT_MS       Per-request timeout (default 30000)
  *
  * Exit code 0 means every check passed. Skips are reported but do not fail.
@@ -23,6 +26,7 @@
 
 const baseUrl = (process.env.OPENAI_FACADE_BASE_URL || '').replace(/\/+$/, '');
 const token = process.env.OPENAI_FACADE_TOKEN || '';
+const tenant = (process.env.OPENAI_FACADE_TENANT || '').trim();
 const timeoutMs = Number(process.env.OPENAI_FACADE_TIMEOUT_MS || 30000);
 const unknownModel = 'nvoos/openai/contract-smoke-missing';
 
@@ -68,6 +72,10 @@ async function call(path, { auth = true, body = null, method = 'GET' } = {}) {
 
 	if (auth) {
 		headers.Authorization = `Bearer ${token}`;
+	}
+
+	if (tenant) {
+		headers['X-Tenant-Id'] = tenant;
 	}
 
 	if (body !== null) {
@@ -254,7 +262,7 @@ await check('tool call normalisation', async () => {
 				},
 			],
 			tool_choice: 'required',
-			max_tokens: 64,
+			max_tokens: 256,
 		},
 	});
 
@@ -357,13 +365,17 @@ await check('stream frame order and usage chunk', async () => {
 	pass('stream frame order and usage chunk', kinds.join(' -> '));
 });
 
-await check('unknown model returns 404', async () => {
+await check('unknown model returns a structured error', async () => {
 	const { status, json } = await call('/chat/completions', {
 		method: 'POST',
 		body: { model: unknownModel, messages: [{ role: 'user', content: 'ping' }] },
 	});
 
-	assert(404 === status, `expected 404, got HTTP ${status}`);
+	// A catalogue that knows the id but does not serve it under this provider
+	// answers 404. An id the catalogue has never seen is deliberately forwarded
+	// (deployment names and fine-tunes are real), so the provider's own 400 is
+	// valid. Both must arrive in the OpenAI envelope.
+	assert([400, 404].includes(status), `expected 400 or 404, got HTTP ${status}`);
 	assertErrorEnvelope(json, 'unknown-model');
 });
 
