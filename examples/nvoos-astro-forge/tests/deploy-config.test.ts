@@ -12,7 +12,7 @@ import { promisify } from 'node:util';
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { DEFAULT_EVENT_TYPE, emitDeployConfig, requiredRuntime, resolveRuntime, resolveSiteUrl } from '../lib/deploy-config.ts';
+import { DEFAULT_EVENT_TYPE, emitDeployConfig, requiredRuntime, resolveBuildEnv, resolveRuntime, resolveSiteUrl } from '../lib/deploy-config.ts';
 import { rmTemp } from './helpers/tmp.ts';
 
 const execFileAsync = promisify( execFile );
@@ -146,6 +146,76 @@ describe( 'emitDeployConfig', () => {
 		const { deploy, rebuild } = await emitted();
 		expect( deploy ).toContain( 'ASTRO_SITE: https://store.example.com' );
 		expect( rebuild ).toContain( 'types: [custom-event]' );
+	} );
+
+	it( 'emits CMS build env values and repository-secret references into the Build step', async () => {
+		await emitDeployConfig( dir, {
+			mode: 'github-pages',
+			siteUrl: 'https://dapperjamaican.com',
+			buildEnv: [
+				{ name: 'WP_SITE_URL', value: 'https://dapperjamaican.com' },
+				{ name: 'WP_WC_CONSUMER_KEY', secret: 'WP_WC_CONSUMER_KEY' },
+				{ name: 'WP_WC_CONSUMER_SECRET', secret: 'WP_WC_CONSUMER_SECRET' },
+			],
+		} );
+		const { deploy } = await emitted();
+		// Scope the assertions to the Build step: the deploy step's job-level
+		// env must not be mistaken for the build's.
+		const build = deploy.slice( deploy.indexOf( '- name: Build' ), deploy.indexOf( '- name: Configure Pages' ) );
+		expect( build ).toContain( 'WP_SITE_URL: https://dapperjamaican.com' );
+		expect( build ).toContain( 'WP_WC_CONSUMER_KEY: ${{ secrets.WP_WC_CONSUMER_KEY }}' );
+		expect( build ).toContain( 'WP_WC_CONSUMER_SECRET: ${{ secrets.WP_WC_CONSUMER_SECRET }}' );
+	} );
+
+	it( 'rejects a malformed build env before writing anything', async () => {
+		await expect(
+			emitDeployConfig( dir, { mode: 'github-pages', buildEnv: [ { name: 'BAD NAME', value: 'x' } ] } )
+		).rejects.toThrow( /Invalid build env name/ );
+		await expect(
+			emitDeployConfig( dir, { mode: 'github-pages', buildEnv: [ { name: 'ASTRO_SITE', value: 'https://x' } ] } )
+		).rejects.toThrow( /Duplicate or reserved build env/ );
+		await expect(
+			emitDeployConfig( dir, { mode: 'github-pages', buildEnv: [ { name: 'WP_SITE_URL' } ] } )
+		).rejects.toThrow( /exactly one of value or secret/ );
+	} );
+
+	describe( 'resolveBuildEnv', () => {
+		it( 'derives the CMS origin and the WooCommerce consumer secrets', () => {
+			expect(
+				resolveBuildEnv( {
+					url: 'https://dapperjamaican.com/',
+					collections: [ {}, { authMode: 'wc-consumer' } ],
+				} )
+			).toEqual( [
+				{ name: 'WP_SITE_URL', value: 'https://dapperjamaican.com' },
+				{ name: 'WP_WC_CONSUMER_KEY', secret: 'WP_WC_CONSUMER_KEY' },
+				{ name: 'WP_WC_CONSUMER_SECRET', secret: 'WP_WC_CONSUMER_SECRET' },
+			] );
+		} );
+
+		it( 'adds no Woo secrets for a public-only profile', () => {
+			expect( resolveBuildEnv( { url: 'https://blog.example.com', collections: [ { authMode: 'application-password' } ] } ) ).toEqual( [
+				{ name: 'WP_SITE_URL', value: 'https://blog.example.com' },
+			] );
+		} );
+
+		it( 'lets deploy.buildEnv override a derived entry by name', () => {
+			const env = resolveBuildEnv( {
+				url: 'https://shop.example.com',
+				collections: [ { authMode: 'wc-consumer' } ],
+				deploy: {
+					buildEnv: [
+						{ name: 'WP_SITE_URL', value: 'https://cms.example.com' },
+						{ name: 'WP_WC_CONSUMER_KEY', secret: 'SHOP_WC_KEY' },
+					],
+				},
+			} );
+			expect( env ).toEqual( [
+				{ name: 'WP_SITE_URL', value: 'https://cms.example.com' },
+				{ name: 'WP_WC_CONSUMER_KEY', secret: 'SHOP_WC_KEY' },
+				{ name: 'WP_WC_CONSUMER_SECRET', secret: 'WP_WC_CONSUMER_SECRET' },
+			] );
+		} );
 	} );
 
 	it( 'emits no secrets by construction', async () => {
@@ -325,7 +395,9 @@ describe( 'emitted verify-dispatch.mjs (fail-closed contract)', () => {
 		const nonce = 'a1b2c3d4e5f6';
 		const signature = createHmac( 'sha256', SECRET ).update( `${ time }.${ nonce }` ).digest( 'hex' );
 		return JSON.stringify( {
-			type: DEFAULT_EVENT_TYPE,
+			// The bridge sends the CHANGE KIND here (content/option/term); the
+			// dispatch event name travels as github.event.action/DISPATCH_EVENT.
+			type: 'content',
 			time,
 			nonce,
 			signature,
@@ -333,14 +405,20 @@ describe( 'emitted verify-dispatch.mjs (fail-closed contract)', () => {
 		} );
 	}
 
-	async function run( payload: string, secret: string = SECRET, extra: string[] = [] ) {
+	async function run( payload: string, secret: string = SECRET, extra: string[] = [], extraEnv: Record<string, string> = {} ) {
 		const script = join( dir, 'scripts', 'verify-dispatch.mjs' );
 		return execFileAsync( 'node', [ script, ...extra ], {
-			env: { ...process.env, FORGE_WEBHOOK_SECRET: secret, DISPATCH_PAYLOAD: payload },
+			env: {
+				...process.env,
+				FORGE_WEBHOOK_SECRET: secret,
+				DISPATCH_PAYLOAD: payload,
+				DISPATCH_EVENT: DEFAULT_EVENT_TYPE,
+				...extraEnv,
+			},
 		} );
 	}
 
-	it( 'accepts a fresh, correctly signed dispatch', async () => {
+	it( 'accepts a fresh, correctly signed dispatch (the bridge shape)', async () => {
 		await emitDeployConfig( dir, { mode: 'github-pages' } );
 		const { stdout } = await run( signedPayload() );
 		expect( stdout ).toContain( 'verified' );
@@ -357,20 +435,21 @@ describe( 'emitted verify-dispatch.mjs (fail-closed contract)', () => {
 		const nonce = 'a1b2c3d4e5f6';
 		const signature = createHmac( 'sha256', SECRET ).update( `${ stale }.${ nonce }` ).digest( 'hex' );
 		await expect(
-			run( JSON.stringify( { type: DEFAULT_EVENT_TYPE, time: stale, nonce, signature } ) )
+			run( JSON.stringify( { type: 'content', time: stale, nonce, signature } ) )
 		).rejects.toThrow( /old/ );
 	} );
 
-	it( 'rejects an unexpected event type and a missing secret', async () => {
+	it( 'rejects a wrong or missing dispatch event and a missing secret', async () => {
 		await emitDeployConfig( dir, { mode: 'github-pages' } );
-		await expect( run( signedPayload( { type: 'something-else' } ) ) ).rejects.toThrow( /unexpected event type/ );
+		await expect( run( signedPayload(), SECRET, [], { DISPATCH_EVENT: 'something-else' } ) ).rejects.toThrow( /unexpected dispatch event/ );
+		await expect( run( signedPayload(), SECRET, [], { DISPATCH_EVENT: '' } ) ).rejects.toThrow( /DISPATCH_EVENT is not set/ );
 		await expect( run( signedPayload(), '' ) ).rejects.toThrow( /not set/ );
 	} );
 
 	it( 'rejects a payload with missing proof fields', async () => {
 		await emitDeployConfig( dir, { mode: 'github-pages' } );
-		await expect( run( '{}' ) ).rejects.toThrow( /unexpected event type/ );
-		await expect( run( JSON.stringify( { type: DEFAULT_EVENT_TYPE } ) ) ).rejects.toThrow( /missing/ );
+		await expect( run( '{}' ) ).rejects.toThrow( /missing time\/nonce\/signature/ );
+		await expect( run( JSON.stringify( { type: 'content' } ) ) ).rejects.toThrow( /missing/ );
 	} );
 
 	it( 'rejects non-JSON payloads', async () => {

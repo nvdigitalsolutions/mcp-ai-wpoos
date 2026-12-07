@@ -1443,8 +1443,11 @@ contracts, standards checklist, tests and rollout — is
 - Manage sign-in (hardened 2026-11-26):
   [`reference/manage-sign-in.md`](reference/manage-sign-in.md) — the three
   doors, five `?error=` codes, key provisioning and the proxy-Origin trap.
-- Split out verbatim on 2026-11-26 to keep this file under Zed's load limit:
-  [`reference/shared-mirror-deploy.md`](reference/shared-mirror-deploy.md) and
+- Shared-mirror deploy (branch per site), dispatch topology and the
+  2026-12-07 CI build-env fix — `repository_dispatch` runs only the default
+  branch, and the Build step needs `WP_SITE_URL` + the Woo consumer secrets:
+  [`reference/shared-mirror-deploy.md`](reference/shared-mirror-deploy.md);
+  measured band typography/sticky:
   [`reference/measured-band-typography-sticky.md`](reference/measured-band-typography-sticky.md).
 
 ## Email delivery

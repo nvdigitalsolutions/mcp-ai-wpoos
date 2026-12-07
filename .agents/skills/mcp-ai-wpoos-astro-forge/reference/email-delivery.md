@@ -361,3 +361,27 @@ Rules that keep it honest:
 
 Media is a separate dial: `media.mode: "local"` mirrors uploads into
 `dist/media`, so images do not depend on the CMS at request time.
+
+## Branded templates (bridge path)
+
+Delivery and branding are separate layers. The bridge hands the submission to
+the CMS's native handler (Elementor Pro / JetFormBuilder), so the email it
+sends is the CMS's email. Brand that at `wp_mail`, not in the Astro app:
+
+- The NV oOS Design System plugin ships a `wp_mail` wrapper and five built-in
+  templates (`letterhead`, `minimal`, `transactional`, `newsletter`,
+  `ecommerce-receipt`) under the `nvoos_nds_email` CPT.
+- It is opt-in: `nvoos_nds_wrap_mode` defaults to `off`; `fragments` wraps
+  HTML fragments (the Elementor case), `text_only` leaves HTML bodies alone,
+  and `all` is the broadest mode.
+- Set `nvoos_nds_active_email_template` to the slug. A built-in renders
+  without a seeded post, but per-template `logo_url`, `sub_brand`,
+  `confidential` and `admin_email` live in the
+  `_nvoos_nds_template_settings` post meta.
+- The wrapper resolves `var(--nds-email-*)` tokens from the design-system
+  email group (`nvoos_nds_settings`); set the palette there so emails match
+  the site. It skips full HTML documents (WooCommerce/Kadence), explicit
+  `text/plain` sends and already-wrapped messages.
+- Verify with a real bridge probe (`forge forms check --send`) and read
+  `nvoos_nds_email_log`: `{status:"wrapped", template:"letterhead"}` proves
+  the CMS mail, not just the site, is branded.
