@@ -736,8 +736,8 @@ class CheckoutController extends BaseController {
 				if ( ! is_array( $item ) ) {
 					continue;
 				}
-				$prices  = isset( $item['prices'] ) && is_array( $item['prices'] ) ? $item['prices'] : array();
-				$minor   = isset( $prices['currency_minor_unit'] ) ? (int) $prices['currency_minor_unit'] : 2;
+				$prices = isset( $item['prices'] ) && is_array( $item['prices'] ) ? $item['prices'] : array();
+				$minor  = isset( $prices['currency_minor_unit'] ) ? (int) $prices['currency_minor_unit'] : 2;
 				// The Store API carries the selected variation as
 				// { attribute, value } pairs. Without it two variants of one
 				// product render as two identical review lines.

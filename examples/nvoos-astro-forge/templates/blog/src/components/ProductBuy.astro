@@ -88,6 +88,7 @@ const buyData = {
 			<span
 				class:list={['product-buy-stock', initialAvailable ? 'is-in' : 'is-out']}
 				data-buy-stock
+				data-stock-status={initialStatus ?? ''}
 			>
 				{initialAvailable ? 'In stock' : 'Out of stock'}
 			</span>
