@@ -168,15 +168,12 @@ class TestCartController extends WP_Test_REST_TestCase {
 		);
 		$this->stub_store_api(
 			static function ( $method, $path ) use ( $cart_state ) {
-				if ( 'POST' === $method && '/cart' === $path ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
 					return array(
 						'status'  => 200,
 						'headers' => array( 'cart-token' => 'tok-123' ),
-						'body'    => '{}',
+						'body'    => wp_json_encode( $cart_state ),
 					);
-				}
-				if ( 'GET' === $method && '/cart' === $path ) {
-					return array( 'status' => 200, 'body' => wp_json_encode( $cart_state ) );
 				}
 				if ( '/cart/add-item' === $path || '/cart/apply-coupon' === $path ) {
 					return array( 'status' => 200, 'body' => wp_json_encode( $cart_state ) );
@@ -187,12 +184,12 @@ class TestCartController extends WP_Test_REST_TestCase {
 
 		add_filter(
 			'funiq_bridge_store_api_pre_response',
-			static function ( $pre, $method, $path ) use ( &$calls ) {
-				$calls[] = array( $method, $path );
+			static function ( $pre, $method, $path, $args ) use ( &$calls ) {
+				$calls[] = array( $method, $path, $args );
 				return $pre;
 			},
 			20,
-			3
+			4
 		);
 
 		$response = rest_get_server()->dispatch(
@@ -232,6 +229,8 @@ class TestCartController extends WP_Test_REST_TestCase {
 			}
 		}
 		$this->assertNotNull( $add_item_call );
+		$this->assertNotEmpty( $add_item_call[2]['headers']['Nonce'] ?? '' );
+		$this->assertNotEmpty( $add_item_call[2]['headers']['X-WC-Store-API-Nonce'] ?? '' );
 	}
 
 	/**
@@ -240,15 +239,12 @@ class TestCartController extends WP_Test_REST_TestCase {
 	public function test_add_item_error_becomes_notice(): void {
 		$this->stub_store_api(
 			static function ( $method, $path ) {
-				if ( 'POST' === $method && '/cart' === $path ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
 					return array(
 						'status'  => 200,
 						'headers' => array( 'cart-token' => 'tok-123' ),
-						'body'    => '{}',
+						'body'    => wp_json_encode( array( 'items' => array(), 'totals' => array() ) ),
 					);
-				}
-				if ( 'GET' === $method && '/cart' === $path ) {
-					return array( 'status' => 200, 'body' => wp_json_encode( array( 'items' => array(), 'totals' => array() ) ) );
 				}
 				if ( '/cart/add-item' === $path ) {
 					return array(

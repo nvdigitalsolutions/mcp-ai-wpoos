@@ -1,5 +1,18 @@
 # Changelog — NV oOS Astro Bridge (nvoos-astro-bridge)
 
+## 1.3.1 — 2026-12-07
+
+### Fixed
+
+- **WooCommerce 11.x Store API compatibility** for the embedded cart/checkout path. The client requests `/wc/store/v1` (not the `/wp-json`-prefixed form), bootstraps the cart with `GET /cart` (Woo 11 no longer accepts the old POST), and sends the Cart-Token and Store API nonce. `rest_do_request()` does not populate `$_SERVER['HTTP_CART_TOKEN']`, so the request layer sets and restores the server values around the internal dispatch.
+- **Money is converted from minor units.** Store API price fields are minor-unit strings; the cart and checkout mappers now divide by `10^currency_minor_unit`, so a `2250` item renders as `22.50` rather than `2250.00`.
+- **`totalItems` counts quantity**, not the subtotal.
+- **Variation resolution prefers `variantId`** over display-label attributes, with a `wc_get_product()` + `WC_Product_Variation` fallback for a stale id.
+
+### Changed
+
+- Cart mutations accept and forward the Store API nonce, minted once per sync.
+
 ## 1.3.0 — 2026-11-29
 
 ### Security

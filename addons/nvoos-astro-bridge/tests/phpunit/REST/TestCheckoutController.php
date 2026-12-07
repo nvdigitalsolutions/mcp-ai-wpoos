@@ -172,17 +172,11 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 		);
 
 		return static function ( $method, $path ) use ( $cart_state, $checkout_doc ) {
-			if ( 'POST' === $method && '/cart' === $path ) {
+			if ( 'GET' === $method && '/cart' === $path ) {
 				return array(
 					'status'  => 200,
 					'headers' => array( 'cart-token' => 'tok-123' ),
-					'body'    => '{}',
-				);
-			}
-			if ( 'GET' === $method && '/cart' === $path ) {
-				return array(
-					'status' => 200,
-					'body'   => wp_json_encode( $cart_state ),
+					'body'    => wp_json_encode( $cart_state ),
 				);
 			}
 			if ( 'GET' === $method && '/checkout' === $path ) {
@@ -248,7 +242,7 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 		// route must relay it as a typed 502, never destructure it.
 		$this->stub_store_api(
 			static function ( $method, $path ) {
-				if ( 'POST' === $method && '/cart' === $path ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
 					return array(
 						'status'  => 200,
 						'headers' => array(),
@@ -414,7 +408,7 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 		$calls = array();
 		$this->stub_store_api(
 			static function ( $method, $path ) {
-				if ( 'POST' === $method && '/cart' === $path ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
 					return array(
 						'status'  => 200,
 						'headers' => array( 'cart-token' => 'tok-123' ),
@@ -550,7 +544,7 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 	public function test_total_mismatch_preserves_refreshed_cart(): void {
 		$this->stub_store_api(
 			static function ( $method, $path ) {
-				if ( 'POST' === $method && '/cart' === $path ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
 					return array(
 						'status'  => 200,
 						'headers' => array( 'cart-token' => 'tok-123' ),
@@ -621,7 +615,7 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 	public function test_place_order_rate_limits(): void {
 		$this->stub_store_api(
 			static function ( $method, $path ) {
-				if ( 'POST' === $method && '/cart' === $path ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
 					return array(
 						'status'  => 200,
 						'headers' => array( 'cart-token' => 'tok-123' ),
