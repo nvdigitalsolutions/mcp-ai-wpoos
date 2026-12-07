@@ -220,7 +220,29 @@ must match modulo sampling.
   mode, model, status and token counts only — never the conversation and never
   the credential.
 
-## 7. References
+## 7. Validation and automation boundary
+
+Flow and the bench harness solve different problems; do not run one inside the
+other.
+
+- **Flow is runtime.** It runs inside a site and reacts to documents,
+  schedules, approvals and agent turns. It cannot create a bench, seed a site,
+  run migrations or launch Playwright.
+- **The harness is test-time.** A containerised bench + fixture + acceptance
+  suite proves the provider contract (`/v1/models`, `/v1/chat/completions`,
+  streaming usage, tool-call deltas) and the tool/MCP surface. Keep it in CI or
+  a CLI; see `frappe-bench-validation` for the generic bench recipes.
+- **The seam is the contract, not the code.** Flow calls the host's
+  OpenAI-compatible endpoint; the harness calls the same endpoint with the same
+  models and tools. If the harness passes, Flow's provider path is what was
+  tested.
+- **Business automation that needs a turn** belongs in a Flow action that POSTs
+  to the host's chat endpoint (provider/model from Flow, credential from site
+  config). Keep the model/tool loop on the host.
+- **Operational checks** may call an authenticated health probe the harness
+  already proves. That is monitoring; it is not a substitute for the harness.
+
+## 8. References
 
 - [Proposal 190 — Frappe Flow provider](../../../docs/project/proposals/190-frappe-flow-provider-proposal.md)
 - [Proposal 190 — Implementation plan](../../../docs/project/proposals/190-frappe-flow-provider-implementation-plan.md)
