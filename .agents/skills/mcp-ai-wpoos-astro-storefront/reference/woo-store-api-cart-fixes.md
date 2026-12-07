@@ -71,12 +71,20 @@ one place:
 |---|---|
 | `items[].id` | `productId` |
 | `items[].variation_id` | `variantId` |
+| `items[].variation[]` | `attributes` + `variant` |
 | `items[].name` | `name` |
 | `items[].quantity` | `qty` |
 | `items[].prices.price` (minor) | `price` (major) |
 | `totals.total_items` | `totals.totalItems` |
 | `payment_result.payment_status` | `paymentResult.paymentStatus` |
 | `payment_result.redirect_url` | `paymentResult.redirectUrl` |
+
+Carry the selected variation into the checkout document (`variant` as a display
+string, `attributes` as `{ name, value }[]`). Without it, two variants of one
+product render as two identical review lines — the shopper cannot tell which
+is which. **The storefront's zod schema strips unknown keys**: add the new
+fields to `checkoutDocSchema` too, or the component never sees them even when
+the bridge sends them.
 
 ## Verification sequence
 

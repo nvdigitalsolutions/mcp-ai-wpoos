@@ -613,7 +613,12 @@ export default function CheckoutView({ shop }: Props) {
 						<ul>
 							{doc.items.map((item) => (
 								<li key={item.key || String(item.productId)} data-checkout-line>
-									{item.name} × {item.qty} — {formatPrice(item.price * item.qty)}
+									<span>
+										{item.name}
+										{item.variant ? <span className="checkout__variant"> — {item.variant}</span> : null} ×{' '}
+										{item.qty}
+									</span>
+									<span>{formatPrice(item.price * item.qty)}</span>
 								</li>
 							))}
 						</ul>

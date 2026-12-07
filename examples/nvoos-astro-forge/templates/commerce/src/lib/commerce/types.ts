@@ -215,6 +215,10 @@ export interface CheckoutItem {
 	name: string;
 	qty: number;
 	price: number;
+	/** Selected variation label, e.g. "Ink / L" (bridge >= 1.3.2). */
+	variant?: string;
+	/** Selected variation attributes (bridge >= 1.3.2). */
+	attributes?: Array<{ name: string; value: string }>;
 }
 
 /** Checkout totals — totalPrice is Woo's minor-unit string. */

@@ -49,6 +49,8 @@ export const checkoutDocSchema = z.object({
 			name: z.string(),
 			qty: z.number().int().nonnegative(),
 			price: z.number(),
+			variant: z.string().optional(),
+			attributes: z.array(z.object({ name: z.string(), value: z.string() })).optional(),
 		})
 	),
 	totals: z.object({

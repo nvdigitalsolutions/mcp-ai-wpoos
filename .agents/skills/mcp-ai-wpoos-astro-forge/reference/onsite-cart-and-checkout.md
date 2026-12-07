@@ -31,6 +31,10 @@ requires three things before it writes anything: a `products` collection,
 copies `templates/commerce/src` over the project and adds React, Stripe and zod
 to `package.json` plus `react()` to the Astro integrations.
 
+The stack needs `nvoos-astro-bridge` >= 1.3.1 (the Woo 11 Store API fixes);
+>= 1.3.2 also returns the selected variation so the checkout review can label
+each line.
+
 The base template already ships the buy box (`ProductBuy.astro`) and the local
 cart store; the overlay only adds the routes, the React island and the styles.
 Extend `templates/commerce/`, never a forged site, so every storefront inherits
