@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// CheckoutView island — the embedded checkout (Proposal 110 Phase B).
-//
-// Every piece of checkout state is per-shopper and client-side: the Woo
-// session cart (Cart-Token) lives behind the bridge /checkout proxy, keyed
-// by the localStorage cart-session id. The island:
-//
-//   1. reads the merged checkout doc (items, totals, addresses, rates),
-//   2. validates addresses Woo-side (POST /checkout/customer),
-//   3. selects a shipping rate, applies coupons,
-//   4. collects payment through the gateway's HOSTED fields (Stripe
-//      Elements — INV-1: no raw card inputs in the app) and places the
-//      order (POST /checkout) with the confirmed total as expected_total,
-//   5. routes to the gateway redirect (PayPal et al) or the thanks page.
-//
-// Fail-open ladder: no session / fetch error / empty server cart → the
-// hosted WooCommerce checkout link (shop.checkoutUrl) stays available.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview CheckoutView island — the embedded checkout (Proposal 110 Phase B).
+ *
+ * Every piece of checkout state is per-shopper and client-side: the Woo
+ * session cart (Cart-Token) lives behind the bridge /checkout proxy, keyed
+ * by the localStorage cart-session id. The island:
+ *
+ *   1. reads the merged checkout doc (items, totals, addresses, rates),
+ *   2. validates addresses Woo-side (POST /checkout/customer),
+ *   3. selects a shipping rate, applies coupons,
+ *   4. collects payment through the gateway's HOSTED fields (Stripe
+ *      Elements — INV-1: no raw card inputs in the app) and places the
+ *      order (POST /checkout) with the confirmed total as expected_total,
+ *   5. routes to the gateway redirect (PayPal et al) or the thanks page.
+ *
+ * Fail-open ladder: no session / fetch error / empty server cart → the
+ * hosted WooCommerce checkout link (shop.checkoutUrl) stays available.
+ */
 
 import { useEffect, useRef, useState } from 'react';
 import type {
@@ -448,7 +448,11 @@ export default function CheckoutView({ shop }: Props) {
 	const totals = doc.totals;
 
 	return (
-		<div className="cart checkout" data-checkout-root data-checkout-phase="ready">
+		<div
+			className={"cart checkout" + (advanced ? " checkout--advanced" : " checkout--single")}
+			data-checkout-root
+			data-checkout-phase="ready"
+		>
 			{error !== '' && (
 				<p className="cart__note" data-checkout-notice>
 					{error}

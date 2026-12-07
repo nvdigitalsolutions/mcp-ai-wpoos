@@ -398,3 +398,12 @@
 .checkout__variant {
 	color: #6b6b6b;
 }
+
+/* Step one is a single centered column; the review/payment column only
+   exists after the address is validated. */
+@media (min-width: 901px) {
+	.checkout--single {
+		grid-template-columns: minmax(0, 760px);
+		justify-content: center;
+	}
+}

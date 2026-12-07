@@ -111,6 +111,10 @@ JS is off; say that plainly in the `<noscript>` copy and offer a contact link.
      and the advanced form appear.
   2. Review + Payment Element → `POST /api/checkout` with `stripe_source`
      payment data and `expectedTotal`.
+- The page grid is **single-column until `advanced`**: at step one the review /
+  payment column has no second child, so a fixed two-column grid leaves a dead
+  right column. Use a modifier class that switches to two columns only after
+  the address validates (and keep the mobile query at one column).
 - Only mount `@stripe/react-stripe-js` `<Elements mode="payment" amount=…>`
   when the shop doc names the embedded card gateway and carries a publishable
   key. Card data stays in Stripe's hosted fields.
