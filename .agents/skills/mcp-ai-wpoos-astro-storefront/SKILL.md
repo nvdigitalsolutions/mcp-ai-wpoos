@@ -1320,6 +1320,17 @@ legacy-identifier renames.
   sheet (price, description, variant matrix, size guide) and the document
   stamps its `language`. `@react-pdf/renderer` output is **untagged** — the
   HTML page stays the accessible version.
+- **Order invoices and the booking form (v1.2.30).** `GET
+  /orders/{id}/invoice.pdf|.docx` is gated by the Woo order key (identical 404s
+  for a bad id, bad key or unknown order, so ids cannot be enumerated;
+  `private, no-store` + `X-Robots-Tag: noindex`); `CheckoutController` serves
+  `GET /checkout/order/{id}?key=…` with an invoice-only payload (no payment
+  data, transaction id or customer id). `fees` and a pre-discount `unitPrice`
+  keep `subtotal − discount + fees + shipping + tax` reconciling with
+  `WC_Order::get_total()`. The velocity-only `booking` block server-renders
+  live slots (`?date=…&party_size=…`) from `NVOOS_AVAILABILITY_URL`, with three
+  honest states (slots / day full / request) and the shared `/forms/submit`
+  guard ladder; there is deliberately no direct-mail fallback.
 - **Block gallery is `/components/blocks/`, not `/components/`.**
   `/components/` is the Q6 *adoption* record (Incluud vs Zag, cites Proposal
   107 §10) — adding content fixtures there would corrupt an evaluation.

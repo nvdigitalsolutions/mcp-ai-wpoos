@@ -1358,3 +1358,21 @@ before the page, facets over the filtered set, unrated rows never dropped) and a
 `oos.places` factory bound with `bind`, not `singleton`. Detail + gotchas:
 [`reference/places-runtime.md`](reference/places-runtime.md).
 
+## 26. OpenAI-compatible facade (v1.2.30)
+
+`GET /api/v1/openai/v1/models` and `POST /api/v1/openai/v1/chat/completions`
+are mounted inside `auth:sanctum,auth0` + `ResolveApiTenant` with
+`throttle:openai` (60/min) and `scope:estate,assistant`. The controllers are
+thin — `lib/core/src/Application/OpenAi/` owns parsing, dispatch,
+normalisation, the catalogue and SSE framing, so WordPress and Laravel answer
+the same wire. `BudgetGuard::assertWithinBudget(0)` runs **before** the
+provider call, so a refusal is 429 (`rate_limited`, `Retry-After`) or 503,
+never an error frame inside a 200 stream. `stream=true` is live
+(`OpenAiLiveStreamer`); an unknown model is either a catalogue 404
+(`serves() === false`) or deferred to the router (`null`). An
+`AuthenticationException` renderable is scoped to `api/v1/openai/v1/*` so a
+guest sees the OpenAI 401 envelope rather than Laravel's `{"message":…}`.
+The same contract is served on WordPress at `/wp-json/mcp-ai/v1/openai/v1/*`;
+see `docs/contracts/openai-chat-completions.md` (v1.0.1) and
+`bin/openai-contract-smoke.mjs`.
+

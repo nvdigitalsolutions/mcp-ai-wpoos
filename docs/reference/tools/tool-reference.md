@@ -1,8 +1,25 @@
 # Built-in tool reference
 
-**Status:** ✅ UPDATED - December 2026 (v1.2.28)
-**Tool Count:** ~360 base tools + ~1,409 Pro tools = ~1,769 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **+1 Pro in v1.2.29** — **`place_providers`**. The base registry has a **zero diff**, and the capability-flag catalogue moves **1,485 → 1,486** tools. The window's Places domain/application/contracts and the Proposal 177 policy/eval/audit services live in `lib/core` and are dual-layer — **described, not counted**; the Places toolkit's 13 slugs are frozen by `PlaceToolCatalog` + `tests/test-places-tool-catalog-parity.php`. The v1.2.28 delta remains the reference point: **+5 Pro** for the ML tool set. The v1.2.25 delta remains **+14 Pro** — the **11 read `db_*` tools**, the two write-gated `db_propose_write`/`db_apply_write`, and `list_mailjet_connections`. The **317** `lib/core` classes added in that window (Cloudways 60/60, regulatory 50, chat channels 59, orchestration 39, calendar 37, ecommerce 28, GTmetrix 27, math 9, database 13) are served by the package's own registry and **described, not counted** (dual-layer rule). `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
-**Last Updated:** December 3, 2026 (v1.2.29 — **+1 Pro**: `place_providers`; ~360 base + ~1,409 Pro, ~1,769 total; post-window #8644–#8673: no count change — the DB policy guard is a pre-execution `execute_tool()` hook, not a registration, and the capability-flag catalogue stays **1,486**)
+**Status:** ✅ UPDATED - December 2026 (v1.2.30)
+**Tool Count:** ~406 base tools + ~1,411 Pro tools = ~1,817 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **+46 base / +2 Pro in v1.2.30** — the base gains the **46 Frappe tools** (`includes/tools/class-wp-mcp-ai-tool-frappe-*.php`, registered through `wp_mcp_ai_default_tools` only when `lib/core/src` exists) and Pro gains **`create_reservation`** and **`get_table_availability`**. The `lib/core` Frappe client, OpenAI facade and Pro reservation service are dual-layer/infrastructure — **described, not counted**; the capability-flag catalogue moves **1,486 → 1,488**. The v1.2.29 delta remains the reference point: **+1 Pro** for `place_providers`. `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
+**Last Updated:** December 7, 2026 (v1.2.30 — **+46 base / +2 Pro**: the Frappe suite + `create_reservation`/`get_table_availability`; ~406 base + ~1,411 Pro, ~1,817 total; capability-flag catalogue 1,488)
+
+## Frappe tools (v1.2.30, +46 base)
+
+Frappe 16 ships a built-in MCP server at `/api/v2/mcp`; the MIT `lib/core` `FrappeClient` speaks it (legacy `initialize` + `server/discover` fallback) and falls back to the REST resource API for v15 and non-MCP roles. The 46 WordPress shells register through `wp_mcp_ai_default_tools` only when `lib/core/src` exists, so a WordPress.org base build without `lib/` advertises none. Every result is schema-first (`frappe_describe_doctype`) and redacts salary/pay/bank/tax-id/national-id/SSN shapes; writes are **draft-only** and gated.
+
+| Group | Slugs |
+|---|---|
+| Discovery and reads | `frappe_search_doctypes`, `frappe_describe_doctype`, `frappe_list_documents`, `frappe_get_document`, `frappe_count_documents` |
+| Draft writes | `frappe_create_note`, `frappe_create_todo`, `frappe_create_lead`, `frappe_create_helpdesk_ticket`, `frappe_create_leave_application` |
+| Comments and aggregates | `frappe_add_comment`, `frappe_list_comments`, `frappe_aggregate`, `frappe_list_reports`, `frappe_run_report` |
+| ERP / Lending | `frappe_erp_ar_ageing`, `frappe_erp_ap_ageing`, `frappe_erp_lookup_item`, `frappe_erp_stock_position`, `frappe_erp_project_health`, `frappe_erp_financial_summary`, `frappe_erp_reorder_suggestions`, `frappe_erp_create_quotation`, `frappe_erp_draft_purchase_order`, `frappe_lending_book_summary` |
+| Wiki / Gameplan / Raven | `frappe_wiki_search`, `frappe_wiki_read_page`, `frappe_wiki_stale_pages`, `frappe_gameplan_digest`, `frappe_gameplan_create_task`, `frappe_gameplan_post_update`, `frappe_raven_digest`, `frappe_raven_send_message` |
+| Suite | `frappe_suite_find_file`, `frappe_suite_read_sheet`, `frappe_suite_read_writer_doc`, `frappe_suite_read_presentation`, `frappe_suite_meet_room_digest`, `frappe_suite_mail_search`, `frappe_suite_calendar_agenda` |
+| Insights / LMS / Builder / Education | `frappe_insights_query_list`, `frappe_insights_query_result`, `frappe_lms_batch_summary`, `frappe_lms_course_progress_summary`, `frappe_builder_audit`, `frappe_education_admissions` |
+
+Pro adds two calendar-booking tools in the same window: `get_table_availability` (read) and `create_reservation` (`edit_posts`), backed by the transactional hold ledger and the public `nvoos-booking/v1` contract.
+
 
 ## Data contracts (ID handoffs between tools)
 

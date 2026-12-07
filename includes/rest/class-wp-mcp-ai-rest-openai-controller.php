@@ -22,7 +22,7 @@
  *
  * @package WP_MCP_AI
  *
- * @since 1.2.29
+ * @since 1.2.30
  *
  * @license GPL-3.0-or-later
  *
@@ -36,7 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * OpenAI-compatible facade controller.
  *
- * @since 1.2.29
+ * @since 1.2.30
  */
 class WP_MCP_AI_REST_OpenAI_Controller {
 
@@ -143,7 +143,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	/**
 	 * Register the facade routes.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 * @return void
 	 */
 	public function register_routes() {
@@ -199,7 +199,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	 * serialises them in its own `{code,message,data}` shape. Scoped to the
 	 * facade routes so other REST surfaces are untouched.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 *
 	 * @param WP_HTTP_Response|WP_Error $response Response or error.
 	 * @param WP_REST_Server            $server   Server instance.
@@ -268,7 +268,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	 * password — the same set `/chat` accepts. Guest tokens are rejected: the
 	 * facade spends provider budget and must never be public.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 *
 	 * @param WP_REST_Request $request REST request.
 	 * @return bool|WP_Error True when authorised, WP_Error otherwise.
@@ -298,7 +298,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		 * capability gates ordinary WordPress users. Default `edit_posts`
 		 * (contributor and above).
 		 *
-		 * @since 1.2.29
+		 * @since 1.2.30
 		 *
 		 * @param string          $capability Required capability.
 		 * @param WP_REST_Request $request    Current request.
@@ -322,7 +322,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	 * Assistant rows use `nvoos/assistant/<id>` and are dispatchable because
 	 * assistant mode is enabled on this route.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 *
 	 * @param WP_REST_Request $request REST request.
 	 * @return WP_REST_Response|WP_Error
@@ -339,7 +339,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		 *
 		 * The callback receives one model row and returns true to keep it.
 		 *
-		 * @since 1.2.29
+		 * @since 1.2.30
 		 *
 		 * @param null|callable(array<string, mixed>): bool $filter Estate filter, or null for all.
 		 * @param WP_REST_Request                           $request Current request.
@@ -358,7 +358,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	/**
 	 * `POST /chat/completions` — raw or assistant mode, streamed or buffered.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 *
 	 * @param WP_REST_Request $request REST request.
 	 * @return WP_REST_Response|WP_Error
@@ -535,7 +535,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	 * recognises it, sends the SSE headers, and runs the shared live streamer.
 	 * Validation has already run, so a 400/404 is still a normal HTTP response.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 *
 	 * @param Nvoos\Core\Application\OpenAi\OpenAiChatRequest $parsed Parsed request.
 	 * @return WP_REST_Response
@@ -552,7 +552,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	/**
 	 * Run the live streamer, echoing one frame at a time.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 *
 	 * @param Nvoos\Core\Application\OpenAi\OpenAiChatRequest $parsed Parsed request.
 	 * @return void
@@ -674,7 +674,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	 * `rest_pre_serve_request` tells core the request is already served, so the
 	 * raw frame body reaches the client. Scoped to this controller's route.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 *
 	 * @param bool             $served  Whether the request has been served.
 	 * @param WP_HTTP_Response $result  Response object.
@@ -731,7 +731,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	/**
 	 * Map a host error to the OpenAI error envelope.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 *
 	 * @param WP_Error $error Host error.
 	 * @return WP_REST_Response
@@ -750,7 +750,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	/**
 	 * Resolve the shared provider router.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 *
 	 * @return Nvoos\Core\Application\Provider\ProviderRouter|WP_Error
 	 */
@@ -779,7 +779,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 	/**
 	 * Resolve the host error factory.
 	 *
-	 * @since 1.2.29
+	 * @since 1.2.30
 	 *
 	 * @return Nvoos\Core\Domain\Contract\ErrorFactoryInterface
 	 */

@@ -533,6 +533,22 @@ The console no longer guesses whether a backend serves a surface — it is told,
 - **Read the response shape from the client, not from the project convention.** The MCP-apps route answers **top-level** (`success`, `assistant_id`, `apps`, `app_count`); wrapping it in `{success, data}` renders an empty panel while unit tests stay green.
 - **Laravel parity work is per-key.** A surface is "done" when its key is route-backed, its envelope matches WordPress field-for-field, and a parity test asserts the wire — not when the controller exists.
 
+## The OpenAI facade is an additive REST surface (v1.2.30)
+
+- `GET /mcp-ai/v1/openai/v1/models` and `POST …/chat/completions` are
+  registered by `includes/rest/class-wp-mcp-ai-rest-openai-controller.php`.
+  They are **not** console endpoints: they answer OpenAI's `chat.completion` /
+  `{error:{…}}` envelope, not the console's, and they reject guest tokens. Do
+  not add them to `EndpointCapabilities::ROUTES`.
+- The permission layer is mapped by a `rest_pre_dispatch` hook scoped to
+  `/mcp-ai/v1/openai/v1`; WordPress's own `{code,message}` shape would
+  otherwise leak on a 401.
+- `/features` now accepts assistant-credential and bearer auth
+  (`@since 1.2.30`), so a discovery client without a cookie session works.
+- The facade routes spend provider budget: a cookie user also needs a
+  filterable capability (default `edit_posts`), and the Laravel host runs
+  `BudgetGuard` before dispatch.
+
 ## The manifest closes at `gaps=[]` (v1.2.22)
 
 The last two asymmetries between the runtimes are gone; the contract is now **complete**, and the working assumption for a new audit is that a mismatch is a bug, not a known gap.

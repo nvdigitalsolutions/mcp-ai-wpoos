@@ -5,7 +5,7 @@ Tags: ai assistant, openai, chatbot, mcp, automation
 Requires at least: 6.0
 Tested up to: 6.10
 Requires PHP: 8.1
-Stable tag: 1.2.29
+Stable tag: 1.2.30
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -306,6 +306,16 @@ For more details, see our [CONTRIBUTING.md](https://github.com/nvdigitalsolution
 6. **MCP Server** - Connect Claude Desktop, LM Studio, and other MCP clients
 
 == Changelog ==
+
+= 1.2.30 - December 7, 2026 =
+
+Bumped to 1.2.30 across the plugin header, WP_MCP_AI_VERSION, WP_MCP_AI_PRO_VERSION, package.json and readme.txt Stable tag (README.md, CHANGELOG.md, QUICK_REFERENCE.md and DOCUMENTATION_INDEX.md follow). The Frappe product suite lands (Proposal 189): a shared MIT lib/core client speaks Frappe 16's built-in MCP server (POST /api/v2/mcp, with a server/discover fallback) and the REST resource API for v15 and non-MCP roles, and 46 new base tools cover schema discovery, document reads and counts, draft-only creates (docstatus 0, typed allowlists, dry_run, write and state-changing flags), comments, aggregates, reports, ERP ageing/stock/project/finance, reorder suggestions, quotation and purchase-order drafts, Wiki, Gameplan, Raven, Suite, Insights, LMS, Builder and Education. The tools register through wp_mcp_ai_default_tools only when lib/core is present, so a WordPress.org base build without lib/ never advertises them; results redact salary, bank, tax-id, national-id and SSN shapes, and the set is bench-verified against live Frappe 16 sites.
+
+The OpenAI-compatible facade (Proposal 190) makes the estate a provider for LiteLLM/Frappe Flow and any OpenAI SDK: lib/core maps requests to chat.completion and chat.completion.chunk, WordPress serves /wp-json/mcp-ai/v1/openai/v1/models and /chat/completions behind the REST authenticator with guest tokens rejected and the OpenAI error envelope on every failure, and Laravel serves the same routes inside sanctum/auth0 plus tenant scoping with throttle:openai and a pre-dispatch budget check. stream=true is a live stream on both hosts, docs/contracts/openai-chat-completions.md v1.0.1 plus 21 shared vectors, a PHPUnit runner and bin/openai-contract-smoke.mjs make the contract executable, and examples/nvoos-frappe-flow ships the LiteLLM provider. Provider keys now resolve through WP_MCP_AI_Credential_Resolver.
+
+A native Frappe bridge (Proposal 187) lands as examples/nvoos-frappe-bridge: a Frappe app (nvoos_bridge) with same-origin whitelisted methods, a server-side Python client holding the credential, Settings/Health/Audit DocTypes, CSRF on every POST and a React 19 plus frappe-ui SPA, validated by a deterministic bench (reset, seed, 13-check acceptance, harness + bench Playwright lanes, multi-site and ERPNext coexistence, V6 drills). The storefront gains Print-on-demand and Printful fulfilment (webhook, idempotent queueing, mockups, size guides), ProductGroup JSON-LD, server-rendered variant PDPs, ten more static chart types and PDF/DOCX spec sheets; F&B reservations add an atomic slot-hold ledger and the public nvoos-booking/v1 contract with HMAC-signed cancellations; and get_table_availability and create_reservation are the two new Pro tools. Forged managed sites gain an opt-in /mcp surface with four credential modes, aggregate-only availability, key-gated invoices and a server-rendered booking form, and Places gains full directory parity. The Complete Console gains /org-teams routing, endpoint-axis gating, a route-parity test, build budgets and axe/nav sweeps that fixed real contrast, focus-trap and accessible-name defects. dompurify moves to 3.5.1 across seven npm trees (14 advisories) and CREDITS.md is rebuilt to 505 packages across 46 sections behind automated gates.
+
+The December 2026 model catalog moves to 2026.12.07 with 262 models across 18 providers: OpenAI adds gpt-6.2-astra, gpt-6.2-sol, gpt-image-2.6-sunburst and gpt-image-2.6-flare; Anthropic adds Fable 5.2 and Mythos 5.2; Google adds Gemini 4 Carbon/Neon/Hydrogen/Live/Live Translate and Gemini Omni 1.2 Flash; Z.AI adds GLM-5.4. Gemini 4 Argon is deprecated; Gemini Omni 1.1 Flash, Gemini 3.1 Flash Image Preview and Claude Sonnet 4.5 are removed with migration entries; GPT Image 2 and Claude Opus 4.5 are recorded as deprecated; defaults move to gpt-6.2-sol, gpt-image-2.6-sunburst, gemini-4-live and gemini-omni-1.2-flash. The Laravel mirror is regenerated. Tool count moves to ~406 base + ~1,411 Pro (~1,817 total, +46 base and +2 Pro); addons 34; coding-time skills 98.
 
 = 1.2.29 - December 3, 2026 =
 
