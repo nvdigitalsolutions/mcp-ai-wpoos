@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Live conformance smoke for the OpenAI-compatible facade.
+ * @fileoverview Live conformance smoke for the OpenAI-compatible facade.
  *
  * Applies the invariants in docs/contracts/openai-chat-completions.md and
  * lib/core/tests/fixtures/openai/chat-contract-cases.json to a running
