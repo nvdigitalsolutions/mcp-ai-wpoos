@@ -515,6 +515,70 @@ class NV_oOS_Graphify_Detector {
 	}
 
 	/**
+	 * Validate every SQL identifier in an external table descriptor.
+	 *
+	 * Table and column names cannot be parameterised through $wpdb->prepare(),
+	 * so a descriptor that reaches the external-row query must be constrained
+	 * to the characters WordPress itself permits in identifiers. Reject rather
+	 * than sanitise: silently rewriting a descriptor can point the query at a
+	 * different table or column.
+	 *
+	 * @since 0.8.x
+	 *
+	 * @param mixed $descriptor External table descriptor.
+	 * @return bool
+	 */
+	private static function is_valid_descriptor( $descriptor ) {
+		if ( ! is_array( $descriptor ) ) {
+			return false;
+		}
+
+		if (
+			! self::is_valid_identifier( $descriptor['table'] ?? null ) ||
+			! self::is_valid_identifier( $descriptor['primary_key'] ?? null )
+		) {
+			return false;
+		}
+
+		foreach ( array( 'label_field', 'content_field', 'modified_field' ) as $field_key ) {
+			$value = $descriptor[ $field_key ] ?? '';
+			if ( '' !== $value && ! self::is_valid_identifier( $value ) ) {
+				return false;
+			}
+		}
+
+		if ( isset( $descriptor['foreign_keys'] ) && is_array( $descriptor['foreign_keys'] ) ) {
+			foreach ( $descriptor['foreign_keys'] as $fk ) {
+				if ( ! is_array( $fk ) ) {
+					return false;
+				}
+
+				foreach ( array( 'local_column', 'foreign_column' ) as $fk_key ) {
+					$value = $fk[ $fk_key ] ?? '';
+					if ( '' !== $value && ! self::is_valid_identifier( $value ) ) {
+						return false;
+					}
+				}
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Validate a SQL identifier (table or column name).
+	 *
+	 * @param mixed $identifier Raw descriptor value.
+	 * @return bool
+	 */
+	private static function is_valid_identifier( $identifier ) {
+		return is_string( $identifier )
+			&& '' !== $identifier
+			&& strlen( $identifier ) <= 64
+			&& 1 === preg_match( '/^[A-Za-z0-9_]+$/', $identifier );
+	}
+
+	/**
 	 * Collect rows from NV oOS-owned custom $wpdb tables.
 	 *
 	 * Returns a flat array of row descriptors, each shaped:
@@ -584,7 +648,7 @@ class NV_oOS_Graphify_Detector {
 		$rows = array();
 
 		foreach ( $table_descriptors as $descriptor ) {
-			if ( empty( $descriptor['table'] ) || empty( $descriptor['primary_key'] ) ) {
+			if ( ! self::is_valid_descriptor( $descriptor ) ) {
 				continue;
 			}
 

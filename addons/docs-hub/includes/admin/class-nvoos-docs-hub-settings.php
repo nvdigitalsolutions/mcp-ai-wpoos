@@ -1062,14 +1062,17 @@ class NV_oOS_Docs_Hub_Settings {
 				<tbody>
 					<?php
 					foreach ( $broken_list as $i => $link ) :
-						$src       = isset( $link['source'] ) ? (string) $link['source'] : '';
-						$tgt       = isset( $link['target'] ) ? (string) $link['target'] : '';
-						$src_slug  = isset( $link['slug'] ) ? (string) $link['slug'] : '';
-						$src_type  = isset( $link['source_type'] ) ? (string) $link['source_type'] : '';
-						$is_remote = ( 'remote' === $src_type );
-						$suggs     = isset( $link['suggestions'] ) ? (array) $link['suggestions'] : array();
-						$best      = ! empty( $suggs ) ? $suggs[0] : null;
-						$has_fix   = null !== $best && isset( $best['target'] );
+						$src        = isset( $link['source'] ) ? (string) $link['source'] : '';
+						$tgt        = isset( $link['target'] ) ? (string) $link['target'] : '';
+						$src_slug   = isset( $link['slug'] ) ? (string) $link['slug'] : '';
+						$src_type   = isset( $link['source_type'] ) ? (string) $link['source_type'] : '';
+						$is_remote  = ( 'remote' === $src_type );
+						$suggs      = isset( $link['suggestions'] ) ? (array) $link['suggestions'] : array();
+						$best       = ! empty( $suggs ) && is_array( $suggs[0] ) ? $suggs[0] : null;
+						$has_fix    = null !== $best && isset( $best['target'] );
+						$confidence = ( is_array( $best ) && is_numeric( $best['confidence'] ?? null ) )
+							? (float) $best['confidence']
+							: null;
 						?>
 						<tr data-index="<?php echo esc_attr( $i ); ?>"
 							data-source="<?php echo esc_attr( $src ); ?>"
@@ -1087,8 +1090,8 @@ class NV_oOS_Docs_Hub_Settings {
 								<?php endif; ?>
 							</td>
 							<td>
-								<?php if ( $best ) : ?>
-									<?php echo esc_html( (int) round( (float) $best['confidence'] * 100 ) . '%' ); ?>
+								<?php if ( null !== $confidence ) : ?>
+									<?php echo esc_html( (int) round( $confidence * 100 ) . '%' ); ?>
 								<?php else : ?>
 									<span style="color: #999;">—</span>
 								<?php endif; ?>
