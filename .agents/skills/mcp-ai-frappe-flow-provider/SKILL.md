@@ -204,8 +204,10 @@ node bin/openai-contract-smoke.mjs
 ```
 
 It fails on a wrong envelope, a missing `logprobs`, malformed tool-call
-arguments, a broken SSE order, a missing usage chunk, a non-404 unknown model,
-or a credential echoed in a body.
+arguments, a broken SSE order, a missing usage chunk, an unknown model that
+does not answer with a structured 400/404 error, or a credential echoed in a
+body. Add `OPENAI_FACADE_TENANT=<estate>` when the Laravel token belongs to
+more than one estate.
 
 ## 6. Pitfalls
 

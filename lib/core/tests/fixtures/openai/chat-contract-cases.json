@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.0.0",
+  "contract_version": "1.0.1",
   "updated": "2026-12-07",
   "description": "Normative OpenAI chat-completions vectors for the facade. Shape and semantics only: no case asserts model-generated text. Run by OpenAiContractVectorsTest (lib/core) and mirrored by the WordPress and Laravel facade suites; bin/openai-contract-smoke.mjs applies the same invariants to a live deployment.",
   "sources": [

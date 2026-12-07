@@ -188,6 +188,7 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 
 		add_filter( 'rest_pre_serve_request', array( $this, 'serve_event_stream' ), 10, 4 );
 		add_filter( 'rest_post_dispatch', array( $this, 'map_dispatch_error' ), 10, 3 );
+		add_filter( 'rest_pre_dispatch', array( $this, 'authorize_before_dispatch' ), 10, 3 );
 	}
 
 	/**
@@ -217,6 +218,46 @@ class WP_MCP_AI_REST_OpenAI_Controller {
 		}
 
 		return $this->error_response( $response );
+	}
+
+	/**
+	 * Answer an unauthorised facade request in the OpenAI envelope.
+	 *
+	 * `rest_post_dispatch` never sees a failure raised by the authentication
+	 * layer: WordPress returns its own `{code,message,data}` shape before the
+	 * controller runs. The facade promises OpenAI's `{error:{…}}` on every
+	 * non-streamed failure, so the same permission check runs here and is
+	 * mapped before dispatch.
+	 *
+	 * @since 3.5.0
+	 *
+	 * @param mixed           $result  Pre-dispatch result (null to continue).
+	 * @param WP_REST_Server  $server  Server instance.
+	 * @param WP_REST_Request $request Request object.
+	 * @return mixed
+	 */
+	public function authorize_before_dispatch( $result, $server, $request ) {
+		unset( $server );
+
+		if ( null !== $result || ! $request instanceof WP_REST_Request ) {
+			return $result;
+		}
+
+		if ( 0 !== strpos( $request->get_route(), '/' . self::REST_NAMESPACE . '/openai/v1' ) ) {
+			return $result;
+		}
+
+		if ( 'OPTIONS' === $request->get_method() ) {
+			return $result;
+		}
+
+		$allowed = $this->permissions_check( $request );
+
+		if ( is_wp_error( $allowed ) ) {
+			return $this->error_response( $allowed );
+		}
+
+		return $result;
 	}
 
 	/**

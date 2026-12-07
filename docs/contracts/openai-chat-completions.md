@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Normative |
-| **Version** | 1.0.0 |
+| **Version** | 1.0.1 |
 | **Applies to** | WordPress host and Laravel host of the NV oOS OpenAI facade |
 | **Consumers** | Frappe Flow via LiteLLM custom provider, OpenAI SDKs, NV oOS validation harness |
 | **Owner** | `lib/core/src/Application/OpenAi` |
@@ -76,10 +76,16 @@ Cookie-authenticated users additionally need the capability configured by the
 `wp_mcp_ai_openai_facade_required_capability` filter (default `edit_posts`).
 Assistant credentials already prove an authorised assistant.
 
-**Laravel** accepts Sanctum personal tokens and Auth0 tokens
-(`auth:sanctum,auth0`), and resolves an estate from the token
+**Laravel** accepts Sanctum personal tokens, scoped machine tokens and Auth0
+tokens (`auth:sanctum,auth0`), and resolves an estate from the token
 (`ResolveApiTenant`). A Sanctum token named `oos-assistant-<id>` is bound to
 that assistant; any other token is unbound and relies on the estate scope.
+
+The facade route declares `scope:estate,assistant`, so a machine token scoped
+to `estate:<name>` or `assistant:<id>` can use it; an unscoped personal token
+(`abilities: ["*"]`) is unrestricted. When the owner belongs to more than one
+estate, every facade request MUST send `X-Tenant-Id: <estate>`; the live smoke
+reads `OPENAI_FACADE_TENANT` for this header.
 
 ### 2.2 Rate limits
 
@@ -595,6 +601,13 @@ host error's `param`, else `null`.
 | `authentication_failed`, `auth_failed`, `unauthorized`, `invalid_api_key` | 401 | `authentication_error` |
 | `forbidden`, `permission_denied`, `assistant_mismatch` | 403 | `permission_error` |
 | `not_found`, `model_not_found`, `assistant_not_found`, `provider_not_found` | 404 | `not_found_error` |
+
+`model_not_found` is returned when the provider is not configured, or when the
+catalogue knows the model id but has no servable row for that provider. An id
+the catalogue has never seen is deliberately forwarded to the provider
+(deployment names and fine-tunes are real); the provider's own error, typically
+HTTP 400, is returned in the envelope. A caller MUST therefore treat both 400
+and 404 as "this model cannot be used here" when it is probing an unknown id.
 | `rate_limited`, `rate_limit_exceeded` | 429 | `rate_limit_error` |
 | `provider_bad_response`, `invalid_response`, `bad_response`, `upstream_error` | 502 | `server_error` |
 | `provider_not_configured` | 503 | `server_error` |
@@ -624,7 +637,7 @@ on the facade to redact credentials they put in their own prompts.
 
 ## 8. Compatibility and versioning
 
-- This contract is versioned as `1.0.0`. The version is recorded in the vector
+- This contract is versioned as `1.0.1`. The version is recorded in the vector
   file's `contract_version` field.
 - Changes are **additive only** within a major version: new optional response
   fields, new accepted request fields, new normalisations that do not change a
@@ -690,6 +703,7 @@ Optional environment:
 | Variable | Meaning |
 |---|---|
 | `OPENAI_FACADE_MODEL` | raw selector to exercise; default is the first `nvoos/<provider>/<model>` in `/models` |
+| `OPENAI_FACADE_TENANT` | estate id sent as `X-Tenant-Id` (Laravel multi-estate tokens) |
 | `OPENAI_FACADE_TIMEOUT_MS` | per-request timeout, default 30000 |
 
 The script checks:
@@ -702,7 +716,7 @@ The script checks:
    `arguments` that parse;
 5. a stream returns the role/content/finish/usage order, the usage chunk with
    `choices: []`, a consistent id/model/created triple, and `[DONE]`;
-6. an unknown model returns 404 with the error envelope;
+6. an unknown model returns a structured error — the provider's 400 or a catalogue 404 — in the error envelope;
 7. no response body echoes the bearer token.
 
 It exits non-zero on any failure. It is a deployment check, not a substitute
