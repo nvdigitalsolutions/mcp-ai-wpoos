@@ -79,6 +79,9 @@ final class OpenAiChatResponse
                     $choice['finish_reason'] ?? null,
                     $hasToolCalls
                 );
+                // The OpenAI response schema marks `logprobs` required (nullable).
+                // Prompting it as null keeps generated clients strict-schema-clean.
+                $normalized['logprobs'] = $choice['logprobs'] ?? null;
 
                 $choices[] = $normalized;
                 $position++;
@@ -93,6 +96,7 @@ final class OpenAiChatResponse
                     'content' => null,
                 ),
                 'finish_reason' => 'stop',
+                'logprobs'      => null,
             );
         }
 
@@ -219,11 +223,12 @@ final class OpenAiChatResponse
 
         $prompt     = self::integerValue($usage['prompt_tokens'] ?? null);
         $completion = self::integerValue($usage['completion_tokens'] ?? null);
-        $hasTotal   = isset($usage['total_tokens']) && is_numeric($usage['total_tokens']);
 
         $usage['prompt_tokens']     = $prompt;
         $usage['completion_tokens'] = $completion;
-        $usage['total_tokens']      = $hasTotal ? (int) $usage['total_tokens'] : $prompt + $completion;
+        // OpenAI defines total_tokens as the sum; recompute so a sloppy
+        // provider cannot break the invariant clients rely on.
+        $usage['total_tokens'] = $prompt + $completion;
 
         return $usage;
     }
