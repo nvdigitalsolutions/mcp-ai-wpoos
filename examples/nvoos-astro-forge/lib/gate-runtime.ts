@@ -562,8 +562,18 @@ function cacheControl(pathname) {
 		// stale copy fail loudly, and revalidation makes it rare.
 		return 'no-cache';
 	}
+	// Prerendered account/cart/checkout/search pages are still private HTML.
+	if (/^\/(?:cart|checkout|account|search|preview|api|wp-|mcp|manage)(?:\/|$)/.test(pathname)) {
+		return 'no-store';
+	}
+	if (pathname === '/404.html' || pathname === '/500.html') {
+		return 'no-store';
+	}
 	if (pathname.endsWith('.html') || pathname.endsWith('/')) {
-		return 'no-cache';
+		// Storefront HTML is public: let the CDN hold it for five minutes and
+		// serve stale while the origin refreshes. The bridge revalidate hop
+		// purges a product page on change; static pages expire within the TTL.
+		return 'public, s-maxage=300, stale-while-revalidate=600';
 	}
 	return 'public, max-age=300, must-revalidate';
 }
