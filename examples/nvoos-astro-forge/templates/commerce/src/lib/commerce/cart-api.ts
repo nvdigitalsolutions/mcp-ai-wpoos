@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// cart-api.ts — the bridge cart proxy client (Proposal 108 Phase 2).
-//
-// In woo/both product modes the cart island reconciles the LOCAL cart into
-// the WooCommerce session cart through the bridge's Store API proxy
-// (`POST /nvoos-commerce/v1/cart/sync`, same-origin /api) and then hands
-// off to the HOSTED checkout with a clean URL — variants included. The
-// legacy `?add-to-cart=` URL form remains the native-mode path and the
-// fail-open fallback when the proxy errors.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The bridge cart proxy client (Proposal 108 Phase 2).
+ *
+ * In woo/both product modes the cart island reconciles the LOCAL cart into
+ * the WooCommerce session cart through the bridge's Store API proxy
+ * (`POST /nvoos-commerce/v1/cart/sync`, same-origin /api) and then hands
+ * off to the HOSTED checkout with a clean URL — variants included. The
+ * legacy `?add-to-cart=` URL form remains the native-mode path and the
+ * fail-open fallback when the proxy errors.
+ */
 
 import { z } from 'zod';
 import type { CartLine } from '../store/cart';

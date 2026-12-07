@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// Commerce contract types — Proposal 092 §3.
-//
-// These mirror the Payload-shaped envelope served under the
-// `nvoos-commerce/v1` namespace. The storefront binds to THIS contract only —
-// never to backend-specific endpoints or fields (D3 gate).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Commerce contract types — Proposal 092 §3.
+ *
+ * These mirror the Payload-shaped envelope served under the
+ * `nvoos-commerce/v1` namespace. The storefront binds to THIS contract only —
+ * never to backend-specific endpoints or fields (D3 gate).
+ */
 
 /** Portable Text block (Proposal 107) — structural stand-in; the forged
  *  storefront never renders CMS blocks directly. */

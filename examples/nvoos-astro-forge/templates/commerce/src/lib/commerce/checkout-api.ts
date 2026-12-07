@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// checkout-api.ts — the bridge checkout proxy client (Proposal 110 Phase B).
-//
-// The embedded checkout: addresses, shipping rates, coupons and payment all
-// ride the bridge's /checkout routes (same-origin /api, the contract
-// namespace) — the storefront never calls the Store API or wc/v3 directly.
-//
-// Payment boundary (INV-1 refined): card collection happens inside the
-// gateway's HOSTED fields (Stripe Elements), never in app-rendered inputs.
-// The app relays only the gateway's payment-method token in `payment_data`
-// — card data never touches the app, the BFF, or the bridge.
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview The bridge checkout proxy client (Proposal 110 Phase B).
+ *
+ * The embedded checkout: addresses, shipping rates, coupons and payment all
+ * ride the bridge's /checkout routes (same-origin /api, the contract
+ * namespace) — the storefront never calls the Store API or wc/v3 directly.
+ *
+ * Payment boundary (INV-1 refined): card collection happens inside the
+ * gateway's HOSTED fields (Stripe Elements), never in app-rendered inputs.
+ * The app relays only the gateway's payment-method token in `payment_data`
+ * — card data never touches the app, the BFF, or the bridge.
+ */
 
 import { z } from 'zod';
 import type {

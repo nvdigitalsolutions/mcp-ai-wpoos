@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
-// ---------------------------------------------------------------------------
-// Money formatting — Proposal 092 §3.4 / Q7 (currency: USD default, env-
-// overridable per deployment until the contract grows a currency field).
-// ---------------------------------------------------------------------------
+/**
+ * @fileoverview Money formatting — Proposal 092 §3.4 / Q7.
+ *
+ * The currency defaults to USD and is env-overridable per deployment until
+ * the contract grows a currency field.
+ */
 
 import { commerce } from '../commerce.generated.ts';
 
