@@ -743,6 +743,24 @@ export interface SiteProfile {
 	 * origin split. Absent = the static tier (backwards compatible).
 	 */
 	deploy?: ForgeDeploy;
+	/**
+	 * The commerce block (on-site checkout).
+	 *
+	 * Absent = Woo hand-off: the product buy box posts to the CMS cart, and the
+	 * generated `commerce.generated.ts` carries the absolute cart/checkout URLs.
+	 *
+	 * `onSite: true` emits the forged cart and checkout (local cart, bridge cart
+	 * sync, Stripe Payment Element, local confirmation page). It requires a
+	 * products collection, `render: 'ssr'` and the managed runtime — the
+	 * checkout island and its BFF proxy only exist on that tier.
+	 */
+	commerce?: {
+		onSite?: boolean;
+		/** ISO-4217 code for prices and the payment element. Default 'USD'. */
+		currency?: string;
+		/** Support link used by cart/checkout copy. Default '/contact/'. */
+		supportUrl?: string;
+	};
 	/** Page slug to render at `/` (the WordPress static front page). */
 	frontPage?: string;
 	/**

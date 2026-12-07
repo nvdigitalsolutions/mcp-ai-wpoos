@@ -1478,3 +1478,34 @@ Full plugin matrix, phases, standards and risks:
   **Proposal 107** (storefront content surface: gap analysis + implementation
   plan — the 8-tool content slice, Portable Text blocks, preview tokens,
   approval ladder; this skill's code companion).
+
+## Forged storefront PDP parity (2026-12-07)
+
+When a forged Astro frontend is the public storefront while this app remains
+the serving side, the Woo hand-off is the same contract:
+
+- `?add-to-cart=<product>&variation_id=<variant>&quantity=<n>`; keep a
+  server-selected purchasable variant so the form still works with no JS.
+- Default by first stocked colour + a mid size. Woo variation order is
+  arbitrary; `variants[0]` can be 2XL at the wrong price.
+- A 14-colour × 5-size matrix needs per-colour images and per-combination
+  availability; disabled sizes must not be selectable.
+- A horizontal thumbnail scroller can set a >1000px min-content width and
+  push the mobile PDP off-screen; use `minmax(0, 1fr)` and `min-width: 0` on
+  the PDP grid items.
+- Verify the rendered PDP with Playwright: click a swatch and a size, assert
+  the image + `variation_id` + price, and check
+  `document.body.scrollWidth === innerWidth` at 390px.
+
+Full pattern (full-bleed skin, SSR related products, source hero recovery):
+the `mcp-ai-wpoos-astro-forge` skill's
+`reference/storefront-skin-and-variant-pdp.md`.
+
+## Store API cart/checkout compatibility (Woo 11.x)
+
+The embedded cart's Store API client has four non-obvious requirements:
+`/wc/store/v1` without the `/wp-json` prefix, a `GET /cart` bootstrap, the
+Cart-Token read from `$_SERVER` around `rest_do_request()`, and minor-unit
+prices. Full notes, the response mapping and a curl verification sequence:
+[`reference/woo-store-api-cart-fixes.md`](reference/woo-store-api-cart-fixes.md).
+

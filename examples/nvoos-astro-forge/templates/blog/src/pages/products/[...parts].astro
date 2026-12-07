@@ -8,9 +8,11 @@
  */
 import Base from '../../layouts/Base.astro';
 import SmartImage from '../../components/SmartImage.astro';
+import ProductBuy from '../../components/ProductBuy.astro';
 import { getCollection, render } from 'astro:content';
 import { jsonLdFor, renderJsonLd } from '../../lib/seo.ts';
 import { buildGraph, homeCrumb } from '../../lib/seo-graph.ts';
+import { commerce } from '../../lib/commerce.generated.ts';
 
 export async function getStaticPaths() {
 	const products = await getCollection('products');
@@ -36,7 +38,7 @@ const onSale = product.data.salePrice && product.data.regularPrice
 const offers = product.data.price
 	? {
 			price: onSale ? product.data.salePrice : product.data.price,
-			priceCurrency: 'USD',
+			priceCurrency: commerce.currency,
 			availability:
 				product.data.stockStatus === 'instock'
 					? ('https://schema.org/InStock' as const)
@@ -72,21 +74,18 @@ const jsonLd = buildGraph(
 		{product.data.featuredImage && (
 			<SmartImage class="featured" src={product.data.featuredImage} sizes="(min-width: 48rem) 72ch, 100vw" />
 		)}
-		{product.data.price && (
-			<p class="product-price product-price-large">
-				{onSale ? (
-					<>
-						<s>{product.data.regularPrice}</s> {product.data.salePrice}
-					</>
-				) : (
-					product.data.price
-				)}
-				{product.data.stockStatus === 'instock' && <span class="product-stock">In stock</span>}
-				{product.data.stockStatus && product.data.stockStatus !== 'instock' && (
-					<span class="product-stock product-stock-muted">{product.data.stockStatus}</span>
-				)}
-			</p>
-		)}
+		<ProductBuy
+			id={Number(product.id)}
+			title={product.data.title}
+			href={`/products/${product.id}/${product.data.slug}/`}
+			price={product.data.price}
+			regularPrice={product.data.regularPrice}
+			salePrice={product.data.salePrice}
+			stockStatus={product.data.stockStatus}
+			productType={product.data.productType}
+			image={product.data.featuredImage}
+			sourceUrl={product.data.link}
+		/>
 		<div class="post-body">
 			<Content />
 		</div>

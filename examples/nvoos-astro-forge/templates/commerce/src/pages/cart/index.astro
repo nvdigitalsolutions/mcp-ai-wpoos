@@ -1,0 +1,31 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The on-site cart. The shell is static; the cart is local
+ * until "Continue to checkout" reconciles it into the WooCommerce session
+ * through the bridge.
+ */
+import Base from '../../layouts/Base.astro';
+import '../../styles/commerce.css';
+
+export const prerender = true;
+---
+
+<Base title="Cart" description="Review your cart and continue to secure checkout.">
+	<nav class="breadcrumb" aria-label="Breadcrumb">
+		<a href="/">Home</a>
+		<span>/</span>
+		<span aria-current="page">Cart</span>
+	</nav>
+	<header class="page-head">
+		<span class="eyebrow">Your selection</span>
+		<h1>Cart</h1>
+		<p>Review your pieces, then continue to secure checkout. Payment is handled by Stripe.</p>
+	</header>
+	<section class="cart-page" data-cart-root aria-live="polite">
+		<p class="cart-loading">Loading your cart…</p>
+	</section>
+	<script>
+		import '../../scripts/cart-page.ts';
+	</script>
+</Base>

@@ -1,0 +1,325 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The product buy box.
+ *
+ * Two modes, one component:
+ *  - `handoff` (default) — a plain GET to WooCommerce's cart. Works without JS,
+ *    and is the only sane option for a variable product whose variations the
+ *    build did not load.
+ *  - `on-site` — the submit is intercepted and the line lands in the local
+ *    cart (`src/lib/store/cart.ts`), which the forged `/cart/` reconciles into
+ *    the Woo session. No navigation, no second cart page.
+ *
+ * A variable product WITHOUT variant data degrades to a link to its source
+ * page instead of rendering an add-to-cart form Woo would reject.
+ */
+import { commerce } from '../lib/commerce.generated.ts';
+
+interface BuyVariant {
+	id: number;
+	price?: string;
+	regularPrice?: string;
+	stockStatus?: string;
+	attributes?: Array<{ name: string; value: string }>;
+}
+
+interface Props {
+	id: number;
+	title: string;
+	/** The PDP path this product is rendered at (the cart line's link). */
+	href: string;
+	price?: string;
+	regularPrice?: string;
+	salePrice?: string;
+	stockStatus?: string;
+	/** Woo product type — `simple`, `variable`, … */
+	productType?: string;
+	image?: string;
+	/** The source product URL, used only for the variable-without-data path. */
+	sourceUrl?: string;
+	variants?: BuyVariant[];
+}
+
+const { id, title, href, price, regularPrice, salePrice, stockStatus, productType, image, sourceUrl, variants = [] } =
+	Astro.props;
+
+const initialIndex = Math.max(
+	0,
+	variants.findIndex((variant) => (variant.stockStatus ?? '') !== 'outofstock')
+);
+const initial = variants[initialIndex];
+const initialPrice = initial?.price ?? salePrice ?? price ?? '';
+const initialCompare =
+	initial?.regularPrice ?? (salePrice && regularPrice && salePrice !== regularPrice ? regularPrice : '');
+const initialStatus = initial?.stockStatus ?? stockStatus;
+const initialAvailable = initialStatus !== 'outofstock';
+const variableWithoutOptions = (productType === 'variable' || variants.length > 0) && variants.length === 0;
+
+const buyData = {
+	productId: id,
+	title,
+	href,
+	image: image ?? '',
+	price: initialPrice,
+	mode: commerce.mode,
+	variants: variants.map((variant, index) => ({
+		id: variant.id,
+		price: variant.price ?? price ?? '',
+		compareAt: variant.regularPrice ?? '',
+		status: variant.stockStatus ?? '',
+		label:
+			(variant.attributes ?? [])
+				.map((attribute) => attribute.value)
+				.filter(Boolean)
+				.join(' / ') || `Option ${index + 1}`,
+		attributes: variant.attributes ?? [],
+	})),
+};
+---
+
+<div class="product-buy" data-product-buy>
+	<script type="application/json" data-buy-data set:html={JSON.stringify(buyData)}></script>
+
+	{price && (
+		<p class="product-buy-price">
+			<span data-buy-price>{initialPrice}</span>
+			<s data-buy-compare hidden={!initialCompare}>{initialCompare}</s>
+			<span
+				class:list={['product-buy-stock', initialAvailable ? 'is-in' : 'is-out']}
+				data-buy-stock
+				data-stock-status={initialStatus ?? ''}
+			>
+				{initialAvailable ? 'In stock' : 'Out of stock'}
+			</span>
+		</p>
+	)}
+
+	{variableWithoutOptions ? (
+		<p class="product-buy-note">
+			This piece has options.
+			<a href={sourceUrl ?? href}>Choose your options</a> to buy it.
+		</p>
+	) : (
+		<form method="get" action={commerce.cartUrl} data-buy-form>
+			<input type="hidden" name="add-to-cart" value={id} />
+			{variants.length > 0 && (
+				<label class="product-buy-option">
+					<span>Option</span>
+					<select name="variation_id" data-buy-variant>
+						{variants.map((variant, index) => (
+							<option
+								value={variant.id}
+								selected={index === initialIndex}
+								disabled={variant.stockStatus === 'outofstock'}
+							>
+								{(variant.attributes ?? [])
+									.map((attribute) => attribute.value)
+									.filter(Boolean)
+									.join(' / ') || `Option ${index + 1}`}
+								{variant.price ? ` — ${variant.price}` : ''}
+							</option>
+						))}
+					</select>
+				</label>
+			)}
+			<div class="product-buy-row">
+				<label class="product-buy-qty">
+					<span class="visually-hidden">Quantity</span>
+					<input type="number" name="quantity" min="1" max="99" value="1" data-buy-qty />
+				</label>
+				<button class="product-buy-add" type="submit" data-buy-add disabled={!initialAvailable}>
+					Add to cart
+				</button>
+			</div>
+			<p class="product-buy-note" data-buy-note role="status" aria-live="polite" hidden></p>
+		</form>
+	)}
+</div>
+
+<script>
+	import { addLine } from '../lib/store/cart.ts';
+
+	interface BuyVariantData {
+		id: number;
+		price: string;
+		compareAt: string;
+		status: string;
+		attributes: Array<{ name: string; value: string }>;
+	}
+	interface BuyData {
+		productId: number;
+		title: string;
+		href: string;
+		image: string;
+		price: string;
+		mode: string;
+		variants: BuyVariantData[];
+	}
+
+	const root = document.querySelector<HTMLElement>('[data-product-buy]');
+	const dataEl = root?.querySelector<HTMLElement>('[data-buy-data]');
+	const form = root?.querySelector<HTMLFormElement>('[data-buy-form]');
+	if (root && dataEl && form) {
+		let data: BuyData | null = null;
+		try {
+			data = JSON.parse(dataEl.textContent || '{}') as BuyData;
+		} catch {
+			data = null;
+		}
+		// Handoff builds keep the native GET to WooCommerce's cart.
+		if (data && data.mode === 'on-site') {
+			const note = root.querySelector<HTMLElement>('[data-buy-note]');
+			const select = root.querySelector<HTMLSelectElement>('[data-buy-variant]');
+			const priceEl = root.querySelector<HTMLElement>('[data-buy-price]');
+			const compareEl = root.querySelector<HTMLElement>('[data-buy-compare]');
+			const stockEl = root.querySelector<HTMLElement>('[data-buy-stock]');
+			const addEl = root.querySelector<HTMLButtonElement>('[data-buy-add]');
+			const qtyEl = root.querySelector<HTMLInputElement>('[data-buy-qty]');
+
+			const current = (): BuyVariantData | undefined =>
+				data!.variants.find((variant) => String(variant.id) === select?.value);
+
+			const render = (): void => {
+				const variant = current();
+				if (!variant) return;
+				if (priceEl && variant.price) priceEl.textContent = variant.price;
+				if (compareEl) {
+					const compare = Number(variant.compareAt);
+					const unit = Number(variant.price);
+					const show = Number.isFinite(compare) && compare > 0 && (!Number.isFinite(unit) || compare > unit);
+					compareEl.hidden = !show;
+					compareEl.textContent = show ? variant.compareAt : '';
+				}
+				const available = variant.status !== 'outofstock';
+				if (stockEl) {
+					stockEl.textContent = available ? 'In stock' : 'Out of stock';
+					stockEl.classList.toggle('is-in', available);
+					stockEl.classList.toggle('is-out', !available);
+				}
+				if (addEl) addEl.disabled = !available;
+			};
+
+			select?.addEventListener('change', render);
+
+			form.addEventListener('submit', (event) => {
+				event.preventDefault();
+				const variant = current();
+				const unit = Number(variant?.price ?? data!.price);
+				if (!Number.isFinite(unit) || unit <= 0) return;
+				if (variant && variant.status === 'outofstock') return;
+				addLine({
+					productId: Number(data!.productId),
+					...(variant ? { variantId: variant.id } : {}),
+					name: data!.title,
+					price: unit,
+					image: data!.image,
+					href: data!.href,
+					qty: Math.min(99, Math.max(1, Number(qtyEl?.value) || 1)),
+					attributes: variant?.attributes ?? [],
+				});
+				if (note) {
+					note.hidden = false;
+					note.textContent = 'Added to cart.';
+				}
+			});
+
+			if (data.variants.length > 0) render();
+		}
+	}
+</script>
+
+<style>
+	.product-buy {
+		margin: 1.5rem 0;
+	}
+	.product-buy-price {
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
+		margin: 0 0 1rem;
+		font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	.product-buy-price s {
+		color: #6b6b6b;
+		font-size: 0.75em;
+		font-weight: 400;
+	}
+	.product-buy-stock {
+		font-size: 0.72em;
+		font-weight: 500;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	.product-buy-stock.is-in {
+		color: #2f6b3a;
+	}
+	.product-buy-stock.is-out {
+		color: #a51d4d;
+	}
+	.product-buy-option {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		margin: 0 0 0.9rem;
+		font-size: 0.85rem;
+	}
+	.product-buy-option select {
+		padding: 0.65rem 0.75rem;
+		border: 1px solid #d6d6d6;
+		background: #ffffff;
+		color: #090c10;
+		font: inherit;
+		font-size: 1rem;
+	}
+	.product-buy-row {
+		display: flex;
+		align-items: stretch;
+		gap: 0.75rem;
+	}
+	.product-buy-qty input {
+		width: 4.5rem;
+		height: 100%;
+		min-height: 3rem;
+		padding: 0 0.5rem;
+		border: 1px solid #d6d6d6;
+		background: #ffffff;
+		color: #090c10;
+		font: inherit;
+		font-size: 1rem;
+		text-align: center;
+	}
+	.product-buy-add {
+		flex: 1;
+		min-height: 3rem;
+		padding: 0.9rem 1.2rem;
+		border: 1px solid #090c10;
+		background: #090c10;
+		color: #ffffff;
+		font: inherit;
+		font-size: 0.8rem;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		cursor: pointer;
+	}
+	.product-buy-add:hover:not([disabled]) {
+		background: var(--forge-cta, #ddad04);
+		border-color: var(--forge-cta, #ddad04);
+		color: #090c10;
+	}
+	.product-buy-add[disabled] {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+	.product-buy-note {
+		margin: 0.8rem 0 0;
+		padding: 0.6rem 0.75rem;
+		border-left: 2px solid var(--forge-cta, #ddad04);
+		background: #fbf7e8;
+		color: #3a3a3a;
+		font-size: 0.9rem;
+		line-height: 1.5;
+	}
+</style>

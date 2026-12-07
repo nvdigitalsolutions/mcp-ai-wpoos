@@ -101,6 +101,9 @@ describe( 'managed runtime — proxy helper', () => {
 		expect( src ).toContain( 'FORWARDED_HEADERS' );
 		expect( src ).not.toContain( 'new Headers(request.headers)' );
 		expect( src ).toContain( "headers.set('origin', PUBLIC_ORIGIN)" );
+		// The commerce bridge keys the server-side Woo cart by this header; a
+		// proxy that strips it turns every cart sync into a 400.
+		expect( src ).toContain( '"x-nvoos-cart-session"' );
 	} );
 
 	it( 'never embeds a credential', () => {

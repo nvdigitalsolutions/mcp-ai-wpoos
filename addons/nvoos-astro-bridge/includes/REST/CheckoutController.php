@@ -736,13 +736,40 @@ class CheckoutController extends BaseController {
 				if ( ! is_array( $item ) ) {
 					continue;
 				}
-				$prices  = isset( $item['prices'] ) && is_array( $item['prices'] ) ? $item['prices'] : array();
+				$prices = isset( $item['prices'] ) && is_array( $item['prices'] ) ? $item['prices'] : array();
+				$minor  = isset( $prices['currency_minor_unit'] ) ? (int) $prices['currency_minor_unit'] : 2;
+				// The Store API carries the selected variation as
+				// { attribute, value } pairs. Without it two variants of one
+				// product render as two identical review lines.
+				$variation  = isset( $item['variation'] ) && is_array( $item['variation'] ) ? $item['variation'] : array();
+				$attributes = array();
+				foreach ( $variation as $attribute ) {
+					if ( ! is_array( $attribute ) ) {
+						continue;
+					}
+					$attribute_name  = isset( $attribute['attribute'] ) ? sanitize_text_field( (string) $attribute['attribute'] ) : '';
+					$attribute_value = isset( $attribute['value'] ) ? sanitize_text_field( (string) $attribute['value'] ) : '';
+					if ( '' === $attribute_value ) {
+						continue;
+					}
+					$attributes[] = array(
+						'name'  => '' !== $attribute_name ? $attribute_name : 'Option',
+						'value' => $attribute_value,
+					);
+				}
+				$variation_labels = array();
+				foreach ( $attributes as $attribute ) {
+					$variation_labels[] = $attribute['value'];
+				}
 				$items[] = array(
-					'key'       => isset( $item['key'] ) ? sanitize_text_field( (string) $item['key'] ) : '',
-					'productId' => (int) ( $item['id'] ?? 0 ),
-					'name'      => sanitize_text_field( (string) ( $item['name'] ?? '' ) ),
-					'qty'       => (int) ( $item['quantity'] ?? 0 ),
-					'price'     => (float) ( $prices['price'] ?? 0 ),
+					'key'        => isset( $item['key'] ) ? sanitize_text_field( (string) $item['key'] ) : '',
+					'productId'  => (int) ( $item['id'] ?? 0 ),
+					'name'       => sanitize_text_field( (string) ( $item['name'] ?? '' ) ),
+					'qty'        => (int) ( $item['quantity'] ?? 0 ),
+					// Store API prices are minor units; the app contract is major.
+					'price'      => (float) ( $prices['price'] ?? 0 ) / ( 10 ** $minor ),
+					'variant'    => implode( ' / ', $variation_labels ),
+					'attributes' => $attributes,
 				);
 			}
 		}
@@ -792,13 +819,18 @@ class CheckoutController extends BaseController {
 		$billing  = isset( $checkout['billing_address'] ) && is_array( $checkout['billing_address'] ) ? $this->denormalize_address( $checkout['billing_address'] ) : null;
 		$shipping = isset( $checkout['shipping_address'] ) && is_array( $checkout['shipping_address'] ) ? $this->denormalize_address( $checkout['shipping_address'] ) : null;
 
+		$total_items = 0;
+		foreach ( $items as $item ) {
+			$total_items += (int) ( $item['qty'] ?? 0 );
+		}
+
 		return array(
 			'session'         => $session,
 			'orderId'         => isset( $checkout['order_id'] ) ? (int) $checkout['order_id'] : 0,
 			'orderStatus'     => isset( $checkout['status'] ) ? sanitize_text_field( (string) $checkout['status'] ) : 'checkout-draft',
 			'items'           => $items,
 			'totals'          => array(
-				'totalItems'    => (int) ( $totals['total_items'] ?? 0 ),
+				'totalItems'    => $total_items,
 				'totalPrice'    => (string) ( $totals['total_price'] ?? '0' ),
 				'shippingTotal' => (string) ( $totals['total_shipping'] ?? '' ),
 				'taxTotal'      => (string) ( $totals['total_tax'] ?? '' ),

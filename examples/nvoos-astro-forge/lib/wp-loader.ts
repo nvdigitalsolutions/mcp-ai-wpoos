@@ -166,6 +166,8 @@ export function contentSchemaFor( passthrough: readonly string[] = [] ) {
 		regularPrice: z.string().optional(),
 		salePrice: z.string().optional(),
 		stockStatus: z.string().optional(),
+		/** Woo product type — 'simple' | 'variable' | … (the wc/v3 type field). */
+		productType: z.string().optional(),
 		sku: z.string().optional(),
 		categories: z.array(z.string()).optional(),
 		images: z.array(z.string()).optional(),
@@ -198,6 +200,7 @@ export function contentSchemaFor( passthrough: readonly string[] = [] ) {
 			regularPrice: raw.regularPrice,
 			salePrice: raw.salePrice,
 			stockStatus: raw.stockStatus,
+			productType: raw.productType,
 			sku: raw.sku,
 			categories: raw.categories,
 			images: raw.images,
@@ -774,6 +777,7 @@ interface RawEntry {
 	regularPrice?: string;
 	salePrice?: string;
 	stockStatus?: string;
+	productType?: string;
 	sku?: string;
 	categories?: string[];
 	images?: string[];
@@ -842,6 +846,7 @@ export function extractRaw(entry: Record<string, unknown>): RawEntry {
 		regularPrice: extractCommerce(entry, ['regular_price']),
 		salePrice: extractCommerce(entry, ['sale_price']),
 		stockStatus: extractCommerce(entry, ['stock_status']),
+		productType: extractCommerce(entry, ['type']),
 		sku: extractCommerce(entry, ['sku']),
 		categories: wcCategories.length > 0 ? wcCategories : undefined,
 		images: wcImages.length > 0 ? wcImages : undefined,

@@ -133,12 +133,21 @@ class CartController extends BaseController {
 		}
 
 		$notices = array();
+		$nonce   = $this->client->mint_nonce();
 		foreach ( $body['lines'] as $line ) {
+			$variation = array();
+			if ( ! empty( $line['variantId'] ) ) {
+				$variation = $this->variation_from_id( (int) $line['variantId'] );
+			}
+			if ( empty( $variation ) ) {
+				$variation = $this->variation_from_attributes( $line['attributes'] ?? array() );
+			}
 			$added = $this->client->add_item(
 				$token,
 				(int) $line['productId'],
 				(int) $line['qty'],
-				$this->variation_from_attributes( $line['attributes'] ?? array() )
+				$variation,
+				$nonce
 			);
 			if ( is_wp_error( $added ) ) {
 				return $added;
@@ -148,7 +157,7 @@ class CartController extends BaseController {
 
 		$coupon = isset( $body['coupon'] ) ? sanitize_text_field( (string) $body['coupon'] ) : '';
 		if ( '' !== $coupon ) {
-			$applied = $this->client->apply_coupon( $token, $coupon );
+			$applied = $this->client->apply_coupon( $token, $coupon, $nonce );
 			if ( is_wp_error( $applied ) ) {
 				return $applied;
 			}
@@ -160,11 +169,13 @@ class CartController extends BaseController {
 			return $cart;
 		}
 
+		$items = $this->normalize_items( $cart['items'] ?? array() );
+
 		return rest_ensure_response(
 			array(
 				'session' => $session,
-				'items'   => $this->normalize_items( $cart['items'] ?? array() ),
-				'totals'  => $this->normalize_totals( $cart['totals'] ?? array() ),
+				'items'   => $items,
+				'totals'  => $this->normalize_totals( $cart['totals'] ?? array(), $items ),
 				'notices' => $notices,
 			)
 		);
@@ -246,6 +257,38 @@ class CartController extends BaseController {
 	}
 
 	/**
+	 * Resolve a Store API variation array from a Woo variation id.
+	 *
+	 * `wc_get_product_variation()` returns the canonical slug map
+	 * (`pa_color => ash`), which is exactly what the Store API's add-item
+	 * contract expects. This is more reliable than reconstructing attribute
+	 * slugs from display labels on the storefront.
+	 *
+	 * @param int $variant_id Woo variation id.
+	 * @return array<int, array{attribute: string, value: string}>
+	 */
+	private function variation_from_id( int $variant_id ): array {
+		if ( $variant_id < 1 || ! function_exists( 'wc_get_product' ) ) {
+			return array();
+		}
+		$variation = wc_get_product( $variant_id );
+		if ( ! $variation || ! is_a( $variation, 'WC_Product_Variation' ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $variation->get_attributes() as $attribute => $value ) {
+			if ( ! is_string( $attribute ) || '' === $attribute || ! is_string( $value ) || '' === $value ) {
+				continue;
+			}
+			$out[] = array(
+				'attribute' => $attribute,
+				'value'     => $value,
+			);
+		}
+		return $out;
+	}
+
+	/**
 	 * Normalize Store API items to the app cart-item shape.
 	 *
 	 * @param array<int, mixed> $items Store API items.
@@ -258,12 +301,14 @@ class CartController extends BaseController {
 				continue;
 			}
 			$prices       = isset( $item['prices'] ) && is_array( $item['prices'] ) ? $item['prices'] : array();
+			$minor_unit   = isset( $prices['currency_minor_unit'] ) ? (int) $prices['currency_minor_unit'] : 2;
 			$normalized[] = array(
 				'key'       => isset( $item['key'] ) ? sanitize_text_field( (string) $item['key'] ) : '',
 				'productId' => (int) ( $item['id'] ?? 0 ),
 				'name'      => sanitize_text_field( (string) ( $item['name'] ?? '' ) ),
 				'qty'       => (int) ( $item['quantity'] ?? 0 ),
-				'price'     => (float) ( $prices['price'] ?? 0 ),
+				// The Store API prices are minor units; the app contract is major.
+				'price'     => (float) ( $prices['price'] ?? 0 ) / ( 10 ** $minor_unit ),
 			);
 		}
 		return $normalized;
@@ -273,12 +318,17 @@ class CartController extends BaseController {
 	 * Normalize Store API totals (strings in Woo's minor-unit form — passed
 	 * through for display hints, never trusted for payment).
 	 *
-	 * @param array<string, mixed> $totals Store API totals.
+	 * @param array<string, mixed>             $totals Store API totals.
+	 * @param array<int, array<string, mixed>> $items  Normalized items.
 	 * @return array{totalItems: int, totalPrice: string}
 	 */
-	private function normalize_totals( array $totals ): array {
+	private function normalize_totals( array $totals, array $items = array() ): array {
+		$count = 0;
+		foreach ( $items as $item ) {
+			$count += (int) ( $item['qty'] ?? 0 );
+		}
 		return array(
-			'totalItems' => (int) ( $totals['total_items'] ?? 0 ),
+			'totalItems' => $count,
 			'totalPrice' => (string) ( $totals['total_price'] ?? '' ),
 		);
 	}
