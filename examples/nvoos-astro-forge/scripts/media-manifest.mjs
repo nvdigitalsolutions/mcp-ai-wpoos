@@ -116,13 +116,51 @@ function authHeaders(argv) {
 async function getJson(url, headers) {
 	const response = await fetch(url, { headers, redirect: 'follow' });
 	const text = await response.text();
-	let body;
+	let body = null;
 	try {
 		body = text ? JSON.parse(text) : null;
 	} catch {
-		throw new Error(`${response.status} ${url} returned non-JSON: ${text.slice(0, 200)}`);
+		// A page rendered by the frontend, not the CMS: the caller decides
+		// whether that means 'fall back' or 'fail'.
+		body = null;
 	}
-	return { response, body };
+	return { response, body, text };
+}
+
+/** Whether an origin actually exposes the WordPress REST API. */
+async function isWordPress(origin) {
+	const { response, body } = await getJson(`${origin}/wp-json/`, { Accept: 'application/json' });
+	return response.ok && body && Array.isArray(body.namespaces);
+}
+
+/**
+ * Load .env into process.env without overriding a real environment.
+ * `npm run media:sync` has no dotenv loader of its own; without this the
+ * script silently falls back to nvoos.json.url — the PUBLIC frontend — and
+ * asks Astro for /wp-json.
+ */
+async function loadDotEnv() {
+	try {
+		const raw = await readFile('.env', 'utf8');
+		for (const line of raw.split(/\r?\n/)) {
+			const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+			if (!match) {
+				continue;
+			}
+			let value = match[2].trim();
+			if (
+				(value.startsWith('"') && value.endsWith('"')) ||
+				(value.startsWith("'") && value.endsWith("'"))
+			) {
+				value = value.slice(1, -1);
+			}
+			if (process.env[match[1]] === undefined) {
+				process.env[match[1]] = value;
+			}
+		}
+	} catch {
+		// No .env — --url or an exported environment is next.
+	}
 }
 
 /** Normalise a bridge item (already close to the manifest shape). */
@@ -190,6 +228,12 @@ async function sync(argv) {
 		fail('No CMS origin. Pass --url or set WP_SITE_URL.');
 		return;
 	}
+	if (!(await isWordPress(origin))) {
+		fail(
+			`${origin} does not expose the WordPress REST API. Set WP_SITE_URL (or pass --url) to the CMS origin — nvoos.json.url is the public frontend.`
+		);
+		return;
+	}
 	const out = path.resolve(readArg(argv, '--out', MANIFEST_PATH));
 	const attached = readArg(argv, '--attached', 'any');
 	const headers = authHeaders(argv);
@@ -209,7 +253,10 @@ async function sync(argv) {
 			}
 			continue;
 		}
-		if (page === 1 && response.status === 403) {
+		// 403 = the route is disabled or the token is missing; 404 = the
+		// bridge predates 0.5.0 (the media route does not exist yet). Both
+		// mean 'use the core media endpoint', never 'fail the build'.
+		if (page === 1 && (response.status === 403 || response.status === 404 || !body)) {
 			source = 'core';
 			break;
 		}
@@ -217,7 +264,7 @@ async function sync(argv) {
 	}
 
 	if (source === 'core') {
-		console.warn('\u26a0 Bridge media route unavailable (disabled or unauthorised). Falling back to wp/v2/media — parent and product relationships will be blank.');
+		console.warn('\u26a0 Bridge media route unavailable (disabled, unauthorised, or the bridge predates 0.5.0). Falling back to wp/v2/media — parent and product relationships will be blank.');
 		items = [];
 		for (let page = 1; page < 60; page += 1) {
 			const url = `${origin}/wp-json/wp/v2/media?per_page=100&page=${page}&media_type=image`;
@@ -415,6 +462,7 @@ async function plan(argv) {
 }
 
 async function main() {
+	await loadDotEnv();
 	const [command, ...argv] = process.argv.slice(2);
 	switch (command) {
 		case 'sync':

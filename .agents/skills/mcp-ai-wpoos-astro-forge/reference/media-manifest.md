@@ -114,10 +114,14 @@ npm run media:plan
 Env: `WP_SITE_URL` (or `NVOOS_CMS_URL`), `NVOOS_FORGE_MEDIA_TOKEN`,
 `WP_APPLICATION_USER` / `WP_APPLICATION_PASSWORD`.
 
-The fallback matters: when the bridge is disabled the script uses
-`wp/v2/media`, warns, and leaves `parent`/`parentTitle` blank. That is a
-degraded manifest, not a failed build — say so rather than silently shipping
-a manifest with no product relationships.
+`media:sync` loads `.env` itself and probes `{origin}/wp-json/` before asking
+for media. `nvoos.json.url` is the **public frontend**, not the CMS, so
+without `WP_SITE_URL` the script refuses with an actionable error instead of
+asking Astro for `/wp-json` and dying on the HTML 404. A `403` (route
+disabled or token missing) **or** a `404` (bridge older than 0.5.0) falls back
+to `wp/v2/media`; the fallback warns and leaves `parent`/`parentTitle` blank.
+That is a degraded manifest, not a failed build — say so rather than silently
+shipping a manifest with no product relationships.
 
 ## Accessor and component
 
