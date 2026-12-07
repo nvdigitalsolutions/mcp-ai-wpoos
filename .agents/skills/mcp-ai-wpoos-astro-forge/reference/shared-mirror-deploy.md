@@ -35,6 +35,56 @@ the only committed artifact per site.
   `sites/<name>.json`, merge → the workflow mirrors on the next run. The
   mirror's `main` README lists the convention (update it via the
   `contents` API PUT — base64 content + the current file `sha`).
+
+### Dispatch topology (2026-12-07)
+
+`repository_dispatch` runs a workflow **only from the repository's default
+branch**. The mirror repo's `main` is a README-only clone anchor, so pointing
+the bridge at `…/nvoos-forge-sites/dispatches` matches nothing and the
+rebuild never fires. Two working topologies:
+
+- **Monorepo `forge-sites.yml`** (default branch of `mcp-ai-wpoos`): the
+  profile MUST be committed at `examples/nvoos-astro-forge/sites/<name>.json`.
+  The workflow scaffolds a fresh temp project, so a site with hand-patched
+  frontend files cannot use this path without re-applying them.
+- **Per-site source repo** (the generated `deploy.yml` + `rebuild.yml` on its
+  default branch): push the actual built frontend, emit the pipeline with
+  `--mirror-repo … --site-branch site/<name>`, and dispatch there. This is the
+  right choice when the frontend is hand-tuned — the build uses the checked-in
+  source, and the mirror branch still receives the artifact.
+
+The bridge sends `client_payload.site` as the WordPress **host**
+(`wp_parse_url(home_url())`, e.g. `dapperjamaican.com`), while the monorepo
+workflow treats it as a `<name>.json` stem — a `cms.` host never matches its
+profile (latent mismatch; per-site repos are unaffected).
+
+**Workflow build env (fixed 2026-12-07):** the generated Build step used to
+set only `ASTRO_SITE`, so a dispatched rebuild fetched protected WooCommerce
+routes with empty keys (HTTP 401). `resolveBuildEnv(profile)` now derives
+`WP_SITE_URL` (the CMS origin, not the public origin) plus
+`WP_WC_CONSUMER_KEY`/`_SECRET` for any `authMode: 'wc-consumer'` collection;
+`deploy.buildEnv` overrides or adds entries. Secret entries emit
+`${{ secrets.NAME }}`, never values. A profile may not shadow `ASTRO_SITE`
+or `FORGE_BUILD_ID`.
+
+**Token scope:** one fine-grained PAT with **Contents: write** on the
+dispatch-target repo and on the mirror repo serves both the bridge's
+`rebuild_token` and the source repo's `VELOCITY_MIRROR_TOKEN`. The gh keyring
+token is not read by `forge deploy` and should not be pasted into the WP DB.
+
+**Verifier contract (fixed 2026-12-07):** `client_payload.type` is the change
+kind (`content` / `option` / `term`), NOT the dispatch event name. The
+workflow passes `github.event.action` (the repository_dispatch event type) as
+`DISPATCH_EVENT`, and the emitted `verify-dispatch.mjs` requires it and fails
+closed when absent. Before the fix a genuine bridge dispatch was rejected
+with `unexpected event type "content"`; the unit test had put the event name
+in `type`, masking it. A signed live dispatch now reports
+`verify-dispatch: signature verified.`
+
+**Cutover artefacts:** the scaffold gitignore gate now requires `bridge/`
+and `verify-artifacts/` (added 2026-12-07); a project scaffolded earlier must
+add them by hand before its first commit, or the bridge zips and verification
+snapshots land in the source repo.
 - **Operational learnings (2026-11-06, first live mirror push):** the
   Windows self-hosted runner's `npm install` phase runs ~15 min — a quiet
   job is NOT a hang, check `gh run view <id> --log` before touching code.

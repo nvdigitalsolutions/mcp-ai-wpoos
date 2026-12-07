@@ -4560,7 +4560,7 @@ async function ensureGitignore(targetDir: string): Promise<void> {
 	} catch {
 		content = '';
 	}
-	const required = ['node_modules/', 'dist/', '.astro/', '.env'];
+	const required = ['node_modules/', 'dist/', '.astro/', '.env', 'bridge/', 'verify-artifacts/'];
 	const missing = required.filter((entry) => !content.split(/\r?\n/).includes(entry));
 	if (missing.length === 0) {
 		return;

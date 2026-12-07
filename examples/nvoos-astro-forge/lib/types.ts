@@ -438,6 +438,21 @@ export interface ForgeDeploy {
 	/** Managed only: serve the `nvoos-astro-bridge` `/manage` surface. */
 	manage?: boolean;
 	/**
+	 * Extra environment variables for the CI Build step (2026-12-07).
+	 *
+	 * The generated content layer reads the CMS at BUILD time, so a profile
+	 * with protected REST routes needs those values in the runner: a local
+	 * `.env` never reaches GitHub Actions, and the WooCommerce consumer
+	 * key/secret are not public. `secret` emits `${{ secrets.NAME }}` — the
+	 * value lives in repository secrets, never in the profile or the emitted
+	 * workflow.
+	 *
+	 * `WP_SITE_URL` and the WooCommerce consumer key/secret are derived from
+	 * `url` + the collections automatically; declare an entry here only to
+	 * override a derived value or to add a site-specific variable.
+	 */
+	buildEnv?: Array<{ name: string; value?: string; secret?: string }>;
+	/**
 	 * Managed + `manage` only: vendor the Astro CMS bundle into the project so
 	 * `/manage` embeds the editor instead of linking to wp-admin (Proposal 165
 	 * §7b). Requires the bridge checkout at scaffold time — the scaffold FAILS

@@ -110,9 +110,9 @@ describe('scaffold — built-in template fixture', () => {
 		expect(config).toContain('// FORGE:collections-end');
 		expect(config).not.toContain('Fixture Site'); // template default replaced
 
-		// The gitignore gate: built assets never ship.
+		// The gitignore gate: built artifacts and cutover payloads never ship.
 		const gitignore = await readFile(path.join(target, '.gitignore'), 'utf8');
-		for (const entry of ['node_modules/', 'dist/', '.astro/']) {
+		for (const entry of ['node_modules/', 'dist/', '.astro/', '.env', 'bridge/', 'verify-artifacts/']) {
 			expect(gitignore.split(/\r?\n/)).toContain(entry);
 		}
 

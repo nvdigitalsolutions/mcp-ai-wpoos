@@ -53,7 +53,7 @@ import { applyInkRepairs, planInkRepairs } from '../lib/ink-fix.ts';
 import { detectLocalModel, extractFromHtml, llmFindings, reviewContent, reviewWithLocalModel } from '../lib/content-review.ts';
 import { isMaterializedContent, resolveContentDir, resolveMediaDir } from '../lib/content-source.ts';
 import { computeLock, describeLock, isLocked, lockDrift, readLock, removeLock, writeLock } from '../lib/lock.ts';
-import { DEPLOY_RUNTIMES, emitDeployConfig, resolveRuntime, resolveSiteUrl } from '../lib/deploy-config.ts';
+import { DEPLOY_RUNTIMES, emitDeployConfig, resolveBuildEnv, resolveRuntime, resolveSiteUrl } from '../lib/deploy-config.ts';
 import { analyzeSite, mergeProfileDraft, profileFromDiscovery, renderReport } from '../lib/discovery.ts';
 import { openGate } from '../lib/gate.ts';
 import { offPublication, resolveLivePublication } from '../lib/gate-publish.ts';
@@ -1441,6 +1441,7 @@ async function runDeploy( profileRef, options ) {
 	//    The runtime is derived from the profile: a site that names a
 	//    managed-only feature must never be emitted as a static tree.
 	const runtime = resolveRuntime( profile, options.runtime );
+	const buildEnv = resolveBuildEnv( profile );
 	const emitted = await emitDeployConfig( options.target, {
 		mode,
 		siteUrl: resolveSiteUrl( profile, options.siteUrl ),
@@ -1448,6 +1449,7 @@ async function runDeploy( profileRef, options ) {
 		mirrorRepo: options.mirrorRepo,
 		siteBranch: options.siteBranch,
 		runtime,
+		buildEnv,
 	} );
 	for ( const file of emitted.files ) {
 		console.log( `  + ${ file }` );
@@ -1541,7 +1543,7 @@ async function runDeploy( profileRef, options ) {
 			message: 'Forge: generated site (Phase 3 deploy)',
 		} );
 		console.log( `\u2713 Pushed ${ pushed.files } files -> ${ pushed.owner }/${ pushed.repo }@${ pushed.branch } (${ pushed.commitSha.slice( 0, 8 ) })` );
-		console.log( `Next: configure repo secrets (FORGE_WEBHOOK_SECRET${ mode === 'velocity' ? ', VELOCITY_*' : '' }${ mode === 'cloudflare-pages' ? ', CLOUDFLARE_*' : '' }) and enable the Pages/mirror target.` );
+		console.log( `Next: configure repo secrets (FORGE_WEBHOOK_SECRET${ mode === 'velocity' ? ', VELOCITY_*' : '' }${ mode === 'cloudflare-pages' ? ', CLOUDFLARE_*' : '' }${ buildEnv.some( ( entry ) => entry.secret ) ? `, ${ buildEnv.filter( ( entry ) => entry.secret ).map( ( entry ) => entry.secret ).join( ', ' ) }` : '' }) and enable the Pages/mirror target.` );
 	} catch ( error ) {
 		console.error( error instanceof Error ? error.message : error );
 		process.exitCode = 1;
@@ -1757,11 +1759,13 @@ async function runDeployConfig( profileRef, options ) {
 	assertRuntime( options );
 	let siteUrl = options.siteUrl;
 	let runtime = options.runtime;
+	let buildEnv;
 	if ( profileRef ) {
 		const profile = await loadProfile( profileRef );
 		siteUrl = resolveSiteUrl( profile, options.siteUrl );
 		// Refuse a static tree for a profile that needs the managed runtime.
 		runtime = resolveRuntime( profile, options.runtime );
+		buildEnv = resolveBuildEnv( profile );
 	}
 	try {
 		const emitted = await emitDeployConfig( options.target, {
@@ -1771,12 +1775,13 @@ async function runDeployConfig( profileRef, options ) {
 			mirrorRepo: options.mirrorRepo,
 			siteBranch: options.siteBranch,
 			runtime,
+			buildEnv,
 		} );
 		console.log( `\u2713 Emitted the deploy pipeline into ${ options.target }:` );
 		for ( const file of emitted.files ) {
 			console.log( `  + ${ file }` );
 		}
-		console.log( 'Next: configure the repo secrets (FORGE_WEBHOOK_SECRET, target-specific) and push.' );
+		console.log( 'Next: configure the repo secrets (FORGE_WEBHOOK_SECRET, target-specific) and push.' + ( buildEnv?.some( ( entry ) => entry.secret ) ? ` Build env secrets: ${ buildEnv.filter( ( entry ) => entry.secret ).map( ( entry ) => entry.secret ).join( ', ' ) }.` : '' ) );
 	} catch ( error ) {
 		console.error( error instanceof Error ? error.message : error );
 		process.exitCode = 1;
