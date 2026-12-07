@@ -101,6 +101,18 @@ class SettingsStore implements SettingsStoreInterface {
 			return null;
 		}
 
+		// The plugin keeps provider keys in a separate credentials option and
+		// can also source them from the WP 7 connector, an environment variable
+		// or a PHP constant. Reading only `wp_mcp_ai_settings` misses all four,
+		// which made the facade report "no key" on a site whose key existed.
+		if ( class_exists( 'WP_MCP_AI_Credential_Resolver' ) ) {
+			$resolved = \WP_MCP_AI_Credential_Resolver::get_api_key( $provider );
+
+			if ( is_string( $resolved ) && '' !== $resolved ) {
+				return $resolved;
+			}
+		}
+
 		$keyMap = array(
 			'openai'             => 'openai_api_key',
 			'openai_huggingface' => 'huggingface_api_key',
