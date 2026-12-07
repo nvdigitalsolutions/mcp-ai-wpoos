@@ -33,6 +33,7 @@ class Test_CRM_Pre_Send_Gate extends WP_UnitTestCase {
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-codes.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-engine.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-audit.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-suppression.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-pre-send-gate.php';
 
 		$this->lead_id = $this->factory->post->create(
@@ -46,6 +47,9 @@ class Test_CRM_Pre_Send_Gate extends WP_UnitTestCase {
 
 		delete_option( WP_MCP_AI_CRM_Pre_Send_Gate::OPTION );
 		delete_option( 'wp_mcp_ai_crm_dnc_list' );
+		delete_option( WP_MCP_AI_CRM_Pre_Send_Gate::VERSION_OPTION );
+		delete_option( WP_MCP_AI_CRM_Suppression::INIT_OPTION );
+		update_option( WP_MCP_AI_CRM_Pre_Send_Gate::OPTION, array( 'settings_profile' => 'legacy' ), false );
 		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
 		WP_MCP_AI_CRM_Engine::flush_settings_cache();
 	}
@@ -56,6 +60,8 @@ class Test_CRM_Pre_Send_Gate extends WP_UnitTestCase {
 	public function tearDown(): void {
 		delete_option( WP_MCP_AI_CRM_Pre_Send_Gate::OPTION );
 		delete_option( 'wp_mcp_ai_crm_dnc_list' );
+		delete_option( WP_MCP_AI_CRM_Pre_Send_Gate::VERSION_OPTION );
+		delete_option( WP_MCP_AI_CRM_Suppression::INIT_OPTION );
 		delete_option( WP_MCP_AI_CRM_Engine::SETTINGS_OPTION );
 		delete_post_meta( $this->lead_id, '_crm_personalization_evidence' );
 		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
@@ -333,4 +339,87 @@ class Test_CRM_Pre_Send_Gate extends WP_UnitTestCase {
 		$this->assertNotEmpty( $preview['reasons'] );
 		$this->assertSame( 'jane@acme.test', $preview['normalized']['to'] );
 	}
+	/**
+	 * Strict mode blocks an unknown suppression status.
+	 */
+	public function test_strict_unknown_suppression_blocks() {
+		update_option(
+			WP_MCP_AI_CRM_Pre_Send_Gate::OPTION,
+			array(
+				'settings_profile' => 'strict',
+				'suppression_mode' => 'strict',
+			),
+			false
+		);
+		update_option( WP_MCP_AI_CRM_Pre_Send_Gate::VERSION_OPTION, 2, false );
+		update_option( WP_MCP_AI_CRM_Suppression::DNC_OPTION, 'corrupt', false );
+		update_option( WP_MCP_AI_CRM_Suppression::INIT_OPTION, 1, false );
+		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
+
+		$this->assertBlockedWith( $this->payload(), WP_MCP_AI_CRM_Pre_Send_Gate::REASON_SUPPRESSION_UNKNOWN );
+	}
+
+	/**
+	 * Lenient mode allows an unknown status with a warning.
+	 */
+	public function test_lenient_unknown_suppression_warns() {
+		update_option(
+			WP_MCP_AI_CRM_Pre_Send_Gate::OPTION,
+			array(
+				'settings_profile' => 'legacy',
+				'suppression_mode' => 'lenient',
+			),
+			false
+		);
+		update_option( WP_MCP_AI_CRM_Pre_Send_Gate::VERSION_OPTION, 1, false );
+		update_option( WP_MCP_AI_CRM_Suppression::DNC_OPTION, 'corrupt', false );
+		update_option( WP_MCP_AI_CRM_Suppression::INIT_OPTION, 1, false );
+		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
+
+		$preview = WP_MCP_AI_CRM_Pre_Send_Gate::preview( $this->payload() );
+		$this->assertTrue( $preview['ok'] );
+		$this->assertNotEmpty( wp_list_pluck( $preview['warnings'], 'code' ) );
+		$this->assertContains( WP_MCP_AI_CRM_Pre_Send_Gate::REASON_SUPPRESSION_UNVERIFIED, wp_list_pluck( $preview['warnings'], 'code' ) );
+	}
+
+	/**
+	 * A missing decision blocks when a demand signal is required.
+	 */
+	public function test_decision_missing_blocks() {
+		update_option( WP_MCP_AI_CRM_Pre_Send_Gate::VERSION_OPTION, 2, false );
+		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
+
+		$this->assertBlockedWith( $this->payload(), WP_MCP_AI_CRM_Pre_Send_Gate::REASON_DECISION_MISSING );
+	}
+
+	/**
+	 * A stale decision blocks.
+	 */
+	public function test_decision_stale_blocks() {
+		update_option( WP_MCP_AI_CRM_Pre_Send_Gate::VERSION_OPTION, 2, false );
+		update_post_meta( $this->lead_id, '_crm_profile_fit_at', gmdate( 'c', time() - ( 15 * DAY_IN_SECONDS ) ) );
+		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
+
+		$this->assertBlockedWith( $this->payload(), WP_MCP_AI_CRM_Pre_Send_Gate::REASON_DECISION_STALE );
+	}
+
+	/**
+	 * Stale evidence blocks.
+	 */
+	public function test_evidence_stale_blocks() {
+		update_option(
+			WP_MCP_AI_CRM_Pre_Send_Gate::OPTION,
+			array(
+				'settings_profile' => 'legacy',
+				'require_evidence' => true,
+			),
+			false
+		);
+		update_option( WP_MCP_AI_CRM_Pre_Send_Gate::VERSION_OPTION, 1, false );
+		update_post_meta( $this->lead_id, '_crm_personalization_evidence', gmdate( 'c', time() - ( 20 * DAY_IN_SECONDS ) ) );
+		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
+
+		$this->assertBlockedWith( $this->payload(), WP_MCP_AI_CRM_Pre_Send_Gate::REASON_EVIDENCE_STALE );
+	}
+
 }

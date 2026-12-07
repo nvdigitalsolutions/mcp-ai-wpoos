@@ -281,4 +281,86 @@ class Test_CRM_Deliverability extends WP_UnitTestCase {
 		$this->assertSame( '1', get_post_meta( $this->lead_id, '_sequence_paused', true ) );
 		$this->assertGreaterThan( 0, WP_MCP_AI_CRM_Deliverability::bounce_rate() );
 	}
+	/**
+	 * Tear down the send counters.
+	 */
+	public function tearDown(): void {
+		delete_option( WP_MCP_AI_CRM_Deliverability::OPTION );
+		delete_option( WP_MCP_AI_CRM_Deliverability::counter_key( '' ) );
+		delete_option( WP_MCP_AI_CRM_Deliverability::global_counter_key() );
+		delete_transient( 'wp_mcp_ai_crm_send_seen_' . md5( 'msg-x' ) );
+		WP_MCP_AI_CRM_Deliverability::flush_cache();
+		parent::tearDown();
+	}
+
+	/**
+	 * The kill switch blocks sends.
+	 */
+	public function test_kill_switch_blocks() {
+		update_option( WP_MCP_AI_CRM_Deliverability::OPTION, array( 'outbound_enabled' => false ), false );
+		WP_MCP_AI_CRM_Deliverability::flush_cache();
+
+		$result = WP_MCP_AI_CRM_Deliverability::can_send_now( '', 'email' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_outbound_disabled', $result->get_error_code() );
+	}
+
+	/**
+	 * The global cap blocks sends.
+	 */
+	public function test_global_cap_blocks() {
+		update_option(
+			WP_MCP_AI_CRM_Deliverability::OPTION,
+			array(
+				'outbound_enabled'        => true,
+				'global_daily_cap'        => 1,
+				'max_per_mailbox_per_day' => 50,
+			),
+			false
+		);
+		WP_MCP_AI_CRM_Deliverability::flush_cache();
+
+		WP_MCP_AI_CRM_Deliverability::record_send( '', 'msg-x', 'email' );
+		$result = WP_MCP_AI_CRM_Deliverability::can_send_now( '', 'email' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_daily_cap_reached', $result->get_error_code() );
+	}
+
+	/**
+	 * record_send is idempotent per message ID.
+	 */
+	public function test_record_send_idempotent() {
+		WP_MCP_AI_CRM_Deliverability::flush_cache();
+
+		$this->assertTrue( WP_MCP_AI_CRM_Deliverability::record_send( '', 'msg-x', 'email' ) );
+		$this->assertFalse( WP_MCP_AI_CRM_Deliverability::record_send( '', 'msg-x', 'email' ) );
+		$this->assertSame( 1, WP_MCP_AI_CRM_Deliverability::sent_today_global() );
+	}
+
+	/**
+	 * A zero warmup cap blocks the mailbox.
+	 */
+	public function test_warmup_zero_blocks() {
+		update_option(
+			WP_MCP_AI_CRM_Deliverability::OPTION,
+			array(
+				'outbound_enabled'        => true,
+				'warmup_start_date'       => gmdate( 'Y-m-d' ),
+				'warmup_min_days'         => 14,
+				'warmup_start_per_day'    => 10,
+				'warmup_paused'           => false,
+				'max_per_mailbox_per_day' => 50,
+			),
+			false
+		);
+		WP_MCP_AI_CRM_Deliverability::flush_cache();
+
+		$result = WP_MCP_AI_CRM_Deliverability::can_send_now( '', 'email' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_daily_cap_reached', $result->get_error_code() );
+	}
+
 }
