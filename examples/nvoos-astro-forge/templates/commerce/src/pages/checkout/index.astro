@@ -1,0 +1,47 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The on-site checkout. The bridge's checkout proxy runs
+ * addresses, shipping, tax and the Stripe gateway against the WooCommerce
+ * session cart; this page only carries the shop facts and the React island.
+ */
+import Base from '../../layouts/Base.astro';
+import CheckoutView from '../../components/CheckoutView';
+import { getShopDoc } from '../../lib/commerce/server.ts';
+import { commerce } from '../../lib/commerce.generated.ts';
+import '../../styles/commerce.css';
+
+export const prerender = false;
+
+const shop = await getShopDoc();
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<Base title="Checkout" description="Secure checkout.">
+	<nav class="breadcrumb" aria-label="Breadcrumb">
+		<a href="/">Home</a>
+		<span>/</span>
+		<a href="/cart/">Cart</a>
+		<span>/</span>
+		<span aria-current="page">Checkout</span>
+	</nav>
+	<header class="page-head">
+		<span class="eyebrow">Secure checkout</span>
+		<h1>Checkout</h1>
+		<p>Shipping, tax and payment are calculated by WooCommerce. Card details stay inside Stripe's hosted fields.</p>
+	</header>
+	<section class="checkout-page">
+		{shop ? (
+			<CheckoutView client:load shop={shop} />
+		) : (
+			<div class="cart-page-empty">
+				<p>Checkout is temporarily unavailable. Your cart is saved in this browser.</p>
+				<a class="btn" href="/cart/">Return to cart</a>
+				<a class="btn btn--ghost" href={commerce.supportUrl}>Contact us</a>
+			</div>
+		)}
+	</section>
+	<noscript>
+		<p class="cart-error">Checkout requires JavaScript. <a href="/cart/">Return to cart</a>.</p>
+	</noscript>
+</Base>

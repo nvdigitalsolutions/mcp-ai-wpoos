@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { AGENT_STUB_FILES, collectProjectFiles } from '../lib/project-files.ts';
 import { rmTemp } from './helpers/tmp.ts';
-import { auditTokenBlock, cardInkFor, readableBandType, mergeBandType, FORGE_LIB_FILES, FORGE_ROOT, mergeTokens, renderAstroConfig, renderChromeGenerated, renderDesignGenerated, renderPagesGenerated, renderSectionsGenerated, renderTokensDtcg, collectionTitle, rewriteOgTokens, scaffold, renderContentConfig, renderPolicyGenerated, resolveThemePolicy, renderTokenBlock, resolveTemplateDir, rewriteContentConfig, rewriteGlobalCss, tokenWarnings } from '../lib/scaffold.ts';
+import { auditTokenBlock, cardInkFor, readableBandType, mergeBandType, FORGE_LIB_FILES, FORGE_ROOT, mergeTokens, renderAstroConfig, renderChromeGenerated, renderCommerceGenerated, renderDesignGenerated, renderPagesGenerated, renderSectionsGenerated, renderTokensDtcg, collectionTitle, rewriteOgTokens, scaffold, renderContentConfig, renderPolicyGenerated, resolveThemePolicy, renderTokenBlock, resolveTemplateDir, rewriteContentConfig, rewriteGlobalCss, tokenWarnings } from '../lib/scaffold.ts';
 import type { ForgeDesign, SiteProfile } from '../lib/types.ts';
 import { createBuiltinTemplateFixture } from '../scripts/builtin-template.mjs';
 import { createWpLoader } from '../lib/wp-loader.ts';
@@ -2474,5 +2474,87 @@ describe( 'card ink — the band\'s own cards', () => {
 
 		const dark = renderSectionsGenerated( cardProfile( { id: 'bbb2222', bgColor: '#101010' } ) );
 		expect( dark ).not.toContain( 'cardInk:' );
+	} );
+} );
+
+describe( 'scaffold — on-site commerce', () => {
+	const COMMERCE_CONFIG = [
+		"import { defineConfig } from 'astro/config';",
+		"import mdx from '@astrojs/mdx';",
+		'// FORGE:adapter-import',
+		"import manifest from './nvoos.json';",
+		'',
+		'export default defineConfig({',
+		'	site,',
+		'	integrations: [mdx()],',
+		'	// FORGE:render-config',
+		'});',
+	].join('\n');
+
+	it( 'generates hand-off commerce globals by default', () => {
+		const source = renderCommerceGenerated( { ...PROFILE, url: 'https://shop.example.com' } );
+		expect( source ).toContain( 'mode: "handoff"' );
+		expect( source ).toContain( 'https://shop.example.com/cart/' );
+		expect( source ).toContain( 'https://shop.example.com/checkout/' );
+		expect( source ).toContain( 'currency: "USD"' );
+		expect( source ).toContain( 'supportUrl: "/contact/"' );
+	} );
+
+	it( 'generates on-site globals from the profile', () => {
+		const source = renderCommerceGenerated( {
+			...PROFILE,
+			commerce: { onSite: true, currency: 'eur', supportUrl: '/help/' },
+		} );
+		expect( source ).toContain( 'mode: "on-site"' );
+		expect( source ).toContain( 'cartUrl: "/cart/"' );
+		expect( source ).toContain( 'checkoutUrl: "/checkout/"' );
+		expect( source ).toContain( 'supportUrl: "/help/"' );
+		expect( source ).toContain( 'currency: "EUR"' );
+	} );
+
+	it( 'adds react() to the config when commerce is on-site', () => {
+		const rendered = renderAstroConfig( COMMERCE_CONFIG, 'ssr', true, true, false, true );
+		expect( rendered ).toContain( "import react from '@astrojs/react';" );
+		expect( rendered ).toContain( 'integrations: [mdx(), react()],' );
+
+		const withMcp = renderAstroConfig( COMMERCE_CONFIG, 'ssr', true, true, true, true );
+		expect( withMcp ).toContain( 'integrations: [mdx(), react(), siteMcpBuildIntegration()],' );
+	} );
+
+	it( 'refuses on-site commerce without the managed SSR tier', async () => {
+		const root = await tempDir();
+		await expect(
+			scaffold( {
+				profile: { ...PROFILE, commerce: { onSite: true } },
+				targetDir: path.join( root, 'commerce-static' ),
+				template: await createBuiltinTemplateFixture( root ),
+				render: 'static',
+			} )
+		).rejects.toThrow( /render ssr/ );
+	} );
+
+	it( 'writes the globals and the on-site stack for a managed SSR product site', async () => {
+		const root = await tempDir();
+		const target = path.join( root, 'commerce' );
+		await scaffold( {
+			profile: {
+				...PROFILE,
+				url: 'https://shop.example.com',
+				commerce: { onSite: true, currency: 'EUR', supportUrl: '/help/' },
+				deploy: { runtime: 'managed' },
+			},
+			 targetDir: target,
+			template: path.join( FORGE_ROOT, 'templates', 'blog' ),
+			render: 'ssr',
+		} );
+		const globals = await readFile( path.join( target, 'src', 'lib', 'commerce.generated.ts' ), 'utf8' );
+		expect( globals ).toContain( 'mode: "on-site"' );
+		expect( globals ).toContain( 'currency: "EUR"' );
+		await expect( stat( path.join( target, 'src', 'pages', 'cart', 'index.astro' ) ) ).resolves.toBeTruthy();
+		await expect( stat( path.join( target, 'src', 'pages', 'checkout', 'index.astro' ) ) ).resolves.toBeTruthy();
+		await expect( stat( path.join( target, 'src', 'styles', 'commerce.css' ) ) ).resolves.toBeTruthy();
+		const pkg = JSON.parse( await readFile( path.join( target, 'package.json' ), 'utf8' ) );
+		expect( pkg.dependencies[ '@astrojs/react' ] ).toBeTruthy();
+		expect( pkg.dependencies[ '@stripe/stripe-js' ] ).toBeTruthy();
 	} );
 } );

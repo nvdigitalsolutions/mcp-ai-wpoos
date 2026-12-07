@@ -4581,3 +4581,29 @@ span.forge-icon-missing::before {
 		display: none !important;
 	}
 }
+
+
+/* On-site commerce — the header cart link and its item badge. Harmless in
+   hand-off mode, where Base does not render the link. */
+.header-cart {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	text-decoration: none;
+}
+.header-cart-count {
+	position: absolute;
+	top: -0.55rem;
+	right: -0.7rem;
+	min-width: 1.1rem;
+	height: 1.1rem;
+	padding: 0 0.25rem;
+	border-radius: 0.55rem;
+	background: var(--forge-cta, #ddad04);
+	color: #090c10;
+	font-size: 0.65rem;
+	font-weight: 700;
+	line-height: 1.1rem;
+	text-align: center;
+}

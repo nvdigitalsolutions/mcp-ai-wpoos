@@ -1,0 +1,145 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The post-payment return page. The order key is the capability
+ * (the same secret Woo puts in its own order-received URL), so the page reads
+ * one invoice from the bridge and never caches it.
+ */
+import Base from '../../layouts/Base.astro';
+import manifest from '../../../nvoos.json';
+import { commerce } from '../../lib/commerce.generated.ts';
+import '../../styles/commerce.css';
+
+export const prerender = false;
+
+interface Invoice {
+	orderId: number;
+	number: string;
+	issuedAt: string;
+	status?: string;
+	currency: string;
+	customer?: { name?: string; email?: string; address?: string[] };
+	lines: Array<{ description: string; quantity: number; unitPrice: number; sku?: string }>;
+	discount?: number;
+	fees?: number;
+	shipping?: number;
+	tax?: number;
+}
+
+const idParam = Astro.url.searchParams.get('order_id') ?? '';
+const keyParam = Astro.url.searchParams.get('order_key') ?? '';
+const orderId = /^\d{1,12}$/.test(idParam) ? Number(idParam) : null;
+const orderKey = /^wc_order_[A-Za-z0-9]+$/.test(keyParam) ? keyParam : null;
+const base = (process.env.WP_SITE_URL ?? manifest.url ?? '').replace(/\/+$/, '');
+
+let invoice: Invoice | null = null;
+if (orderId && orderKey && base) {
+	try {
+		const response = await fetch(
+			`${base}/wp-json/nvoos-commerce/v1/checkout/order/${orderId}?key=${encodeURIComponent(orderKey)}`,
+			{ headers: { accept: 'application/json' } }
+		);
+		if (response.ok) {
+			const body = (await response.json()) as Invoice;
+			if (body && Array.isArray(body.lines)) invoice = body;
+		}
+	} catch {
+		// A receipt that cannot load still confirms the order number below.
+	}
+}
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const money = (currency: string, value: number): string =>
+	new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'USD' }).format(value);
+
+const subtotal = invoice
+	? invoice.lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0)
+	: 0;
+const total = invoice
+	? subtotal +
+	  (invoice.shipping ?? 0) +
+	  (invoice.tax ?? 0) +
+	  (invoice.fees ?? 0) -
+	  (invoice.discount ?? 0)
+	: 0;
+const issued = invoice?.issuedAt ? new Date(invoice.issuedAt) : null;
+const issuedLabel =
+	issued && !Number.isNaN(issued.valueOf())
+		? issued.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+		: '';
+---
+
+<Base title="Order confirmed" description="Your order confirmation.">
+	<nav class="breadcrumb" aria-label="Breadcrumb">
+		<a href="/">Home</a>
+		<span>/</span>
+		<a href="/cart/">Cart</a>
+		<span>/</span>
+		<span aria-current="page">Order confirmed</span>
+	</nav>
+	<header class="page-head">
+		<span class="eyebrow">Thank you</span>
+		<h1>Order confirmed</h1>
+		<p>
+			{invoice
+				? `Order ${invoice.number} is in. A confirmation has been sent to ${invoice.customer?.email || 'your email'}.`
+				: 'Your payment was received. Keep your order reference for any questions.'}
+		</p>
+	</header>
+
+	<section class="thanks-page">
+		{invoice ? (
+			<article class="thanks-card">
+				<div class="thanks-head">
+					<div>
+						<p class="thanks-label">Order</p>
+						<p class="thanks-number">#{invoice.number}</p>
+					</div>
+					<div>
+						<p class="thanks-label">Status</p>
+						<p class="thanks-status">{invoice.status ? invoice.status.replace(/-/g, ' ') : 'Processing'}</p>
+					</div>
+					{issuedLabel && (
+						<div>
+							<p class="thanks-label">Placed</p>
+							<p>{issuedLabel}</p>
+						</div>
+					)}
+				</div>
+
+				<ul class="thanks-lines">
+					{invoice.lines.map((line) => (
+						<li>
+							<span>{line.description} × {line.quantity}</span>
+							<strong>{money(invoice.currency, line.unitPrice * line.quantity)}</strong>
+						</li>
+					))}
+				</ul>
+
+				<div class="thanks-totals">
+					<p><span>Subtotal</span><span>{money(invoice.currency, subtotal)}</span></p>
+					{Boolean(invoice.shipping) && <p><span>Shipping</span><span>{money(invoice.currency, invoice.shipping ?? 0)}</span></p>}
+					{Boolean(invoice.tax) && <p><span>Tax</span><span>{money(invoice.currency, invoice.tax ?? 0)}</span></p>}
+					{Boolean(invoice.discount) && <p><span>Discount</span><span>−{money(invoice.currency, invoice.discount ?? 0)}</span></p>}
+					<p class="thanks-total"><span>Total</span><strong>{money(invoice.currency, total)}</strong></p>
+				</div>
+
+				<p class="thanks-note">
+					Questions? <a href={commerce.supportUrl}>Contact us</a> and quote order {invoice.number}.
+				</p>
+			</article>
+		) : (
+			<div class="cart-page-empty">
+				<p>
+					{orderId
+						? `We received order #${orderId}, but the detailed receipt could not be loaded.`
+						: 'We could not find an order reference on this page.'}
+				</p>
+				<p>If you have just paid, your confirmation email is the authoritative receipt.</p>
+				<a class="btn btn--gold" href="/products/">Continue shopping</a>
+				<a class="btn btn--ghost" href={commerce.supportUrl}>Contact us</a>
+			</div>
+		)}
+	</section>
+</Base>

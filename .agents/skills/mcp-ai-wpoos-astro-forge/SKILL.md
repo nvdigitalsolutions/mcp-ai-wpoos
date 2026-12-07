@@ -1537,10 +1537,10 @@ check `scrollWidth`).
 Do **not** run `forge --overwrite` on a hand-patched frontend; the checked-in
 frontend repo is the deploy source.
 
-For the **on-site cart and checkout** — a local cart with session rotation,
-`/cart/` and `/checkout/` routes, the header badge, the two-step
-address → Stripe flow, and the local confirmation page — read
+For the **on-site cart and checkout** — `profile.commerce.onSite` emits a local
+cart with session rotation, `/cart/` and `/checkout/` routes, the header badge,
+the two-step address → Stripe flow, and the local confirmation page — read
 [`reference/onsite-cart-and-checkout.md`](reference/onsite-cart-and-checkout.md).
-It carries the Playwright checklist and the post-payment redirect rule that keeps
-a successful order on the forged host.
+It carries the generated-file map, the Playwright checklist and the post-payment
+redirect rule that keeps a successful order on the forged host.
 

@@ -148,6 +148,8 @@ export function renderProxyHelperTs(): string {
 		'\t\t"cookie",',
 		'\t\t"referer",',
 		'\t\t"user-agent",',
+		'\t\t// The commerce bridge keys the server-side Woo cart by this header.',
+		'\t\t"x-nvoos-cart-session",',
 		'\t];',
 		'\tconst headers = new Headers();',
 		'\tfor (const name of FORWARDED_HEADERS) {',

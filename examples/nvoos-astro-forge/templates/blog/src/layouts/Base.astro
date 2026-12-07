@@ -12,6 +12,7 @@ import '../styles/global.css';
  * shim, exactly as the vendor stylesheet did on the source. */
 import '../styles/elements.generated.css';
 import manifest from '../../nvoos.json';
+import { commerce } from '../lib/commerce.generated.ts';
 import { Font } from 'astro:assets';
 import { useCopy } from '../copy/index.ts';
 import ThemeToggle from '../components/ThemeToggle.astro';
@@ -692,8 +693,14 @@ const forcedScheme =
 			{/* The actions cell is a FLEX SLOT: with `space-between`, an empty one
 			 * splits brand | nav | (nothing) and centres the nav instead of
 			 * right-aligning it. Render it only when it has something to show. */}
-			{(hasInfiniteMotion || chrome?.call || chrome?.themeToggle || headerActions.length > 0) && (
+			{(commerce.mode === 'on-site' || hasInfiniteMotion || chrome?.call || chrome?.themeToggle || headerActions.length > 0) && (
 			<div class="header-actions">
+				{commerce.mode === 'on-site' && (
+					<a class="header-cart" href="/cart/" aria-label="Shopping cart">
+						<span aria-hidden="true">Cart</span>
+						<span class="header-cart-count" data-cart-count hidden></span>
+					</a>
+				)}
 				{headerActions.map((action) =>
 					action.text ? (
 						/* A labelled pill: the source's own primary control. Its fill, ink
@@ -938,6 +945,30 @@ const forcedScheme =
 			document.addEventListener('astro:after-swap', initNav);
 		</script>
 		{/* Proposal 130 — the first-party consent banner (mode: forge only). */}
+		{commerce.mode === 'on-site' && (
+			<script>
+				import { cartCount } from '../lib/store/cart.ts';
+
+				const paintCartCount = (): void => {
+					const count = cartCount();
+					document.querySelectorAll<HTMLElement>('[data-cart-count]').forEach((badge) => {
+						badge.textContent = String(count);
+						badge.hidden = count === 0;
+						const link = badge.closest('a');
+						if (link) {
+							link.setAttribute(
+								'aria-label',
+								count === 0 ? 'Shopping cart' : 'Shopping cart, ' + count + ' item' + (count === 1 ? '' : 's')
+							);
+						}
+					});
+				};
+
+				paintCartCount();
+				window.addEventListener('nvoos:cart-updated', paintCartCount);
+				document.addEventListener('astro:after-swap', paintCartCount);
+			</script>
+		)}
 		<ConsentBanner />
 		{/* A font family the localizer could not ship renders a neutral marker
 		    instead of a blank box. The markup, classes and CSS selectors all

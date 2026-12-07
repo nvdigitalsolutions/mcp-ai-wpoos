@@ -59,7 +59,8 @@ divide by `10 ** currency_minor_unit`; skip it and the storefront renders
 - The proxy in front of the bridge must forward the session header
   (`x-nvoos-cart-session`). The bridge keys the server cart by it and returns
   400 when it is missing; a proxy that strips unknown headers turns every sync
-  into a silent no-op.
+  into a silent no-op. A forged site's generated `managed-proxy.ts` forwards it
+  by default.
 
 ## Response mapping
 

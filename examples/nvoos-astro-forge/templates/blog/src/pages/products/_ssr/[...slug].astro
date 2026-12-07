@@ -11,8 +11,10 @@
  */
 import Base from '../../../layouts/Base.astro';
 import SmartImage from '../../../components/SmartImage.astro';
+import ProductBuy from '../../../components/ProductBuy.astro';
 import { jsonLdFor, renderJsonLd } from '../../../lib/seo.ts';
 import { buildGraph, homeCrumb } from '../../../lib/seo-graph.ts';
+import { commerce } from '../../../lib/commerce.generated.ts';
 import { WpClient, WpClientError } from '../../../forge/wp-client.ts';
 import { sanitizeHtml } from '../../../forge/sanitize.ts';
 import { extractPayloadRaw, extractRaw, SEO_SIDECAR_FIELDS, slugify } from '../../../forge/wp-loader.ts';
@@ -95,7 +97,7 @@ const onSale = raw.salePrice && raw.regularPrice ? raw.salePrice !== raw.regular
 const offers = raw.price
 	? {
 			price: onSale ? String(raw.salePrice) : raw.price,
-			priceCurrency: 'USD',
+			priceCurrency: commerce.currency,
 			availability:
 				raw.stockStatus === 'instock'
 					? ('https://schema.org/InStock' as const)
@@ -135,21 +137,18 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
 		{raw.featuredImage && (
 			<SmartImage class="featured" src={raw.featuredImage} sizes="(min-width: 48rem) 72ch, 100vw" />
 		)}
-		{raw.price && (
-			<p class="product-price product-price-large">
-				{onSale ? (
-					<>
-						<s>{raw.regularPrice}</s> {raw.salePrice}
-					</>
-				) : (
-					raw.price
-				)}
-				{raw.stockStatus === 'instock' && <span class="product-stock">In stock</span>}
-				{raw.stockStatus && raw.stockStatus !== 'instock' && (
-					<span class="product-stock product-stock-muted">{raw.stockStatus}</span>
-				)}
-			</p>
-		)}
+		<ProductBuy
+			id={numericId}
+			title={raw.title}
+			href={`/products/${numericId}/${canonicalSlug}/`}
+			price={raw.price}
+			regularPrice={raw.regularPrice}
+			salePrice={raw.salePrice}
+			stockStatus={raw.stockStatus}
+			productType={raw.productType}
+			image={raw.featuredImage}
+			sourceUrl={raw.link}
+		/>
 		<div class="post-body" set:html={sanitizeHtml(raw.html)} />
 	</article>
 	<script type="application/ld+json" set:html={renderJsonLd(jsonLd)} />
