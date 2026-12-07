@@ -106,11 +106,21 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 		$cart_state   = array(
 			'items'          => array(
 				array(
-					'key'      => 'abc',
-					'id'       => 3,
-					'name'     => 'Halo Chair',
-					'quantity' => 2,
-					'prices'   => array( 'price' => '849' ),
+					'key'       => 'abc',
+					'id'        => 3,
+					'name'      => 'Halo Chair',
+					'quantity'  => 2,
+					'prices'    => array( 'price' => '849' ),
+					'variation' => array(
+						array(
+							'attribute' => 'Colour',
+							'value'     => 'Ink',
+						),
+						array(
+							'attribute' => 'Size',
+							'value'     => 'L',
+						),
+					),
 				),
 			),
 			'totals'         => array(
@@ -289,6 +299,9 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 		$this->assertSame( 'checkout-draft', $data['orderStatus'] );
 		$this->assertCount( 1, $data['items'] );
 		$this->assertSame( 'Halo Chair', $data['items'][0]['name'] );
+		$this->assertSame( 'Ink / L', $data['items'][0]['variant'] );
+		$this->assertSame( 'Colour', $data['items'][0]['attributes'][0]['name'] );
+		$this->assertSame( 'Ink', $data['items'][0]['attributes'][0]['value'] );
 		$this->assertSame( '169800', $data['totals']['totalPrice'] );
 		$this->assertSame( 'Jane', $data['billingAddress']['firstName'] );
 		$this->assertSame( '1 Astro Way', $data['shippingAddress']['address1'] );

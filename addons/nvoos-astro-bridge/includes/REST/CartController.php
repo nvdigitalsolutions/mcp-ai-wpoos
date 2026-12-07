@@ -318,7 +318,7 @@ class CartController extends BaseController {
 	 * Normalize Store API totals (strings in Woo's minor-unit form — passed
 	 * through for display hints, never trusted for payment).
 	 *
-	 * @param array<string, mixed>              $totals Store API totals.
+	 * @param array<string, mixed>             $totals Store API totals.
 	 * @param array<int, array<string, mixed>> $items  Normalized items.
 	 * @return array{totalItems: int, totalPrice: string}
 	 */

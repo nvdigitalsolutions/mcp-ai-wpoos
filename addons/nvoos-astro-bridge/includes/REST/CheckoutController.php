@@ -738,13 +738,38 @@ class CheckoutController extends BaseController {
 				}
 				$prices  = isset( $item['prices'] ) && is_array( $item['prices'] ) ? $item['prices'] : array();
 				$minor   = isset( $prices['currency_minor_unit'] ) ? (int) $prices['currency_minor_unit'] : 2;
+				// The Store API carries the selected variation as
+				// { attribute, value } pairs. Without it two variants of one
+				// product render as two identical review lines.
+				$variation  = isset( $item['variation'] ) && is_array( $item['variation'] ) ? $item['variation'] : array();
+				$attributes = array();
+				foreach ( $variation as $attribute ) {
+					if ( ! is_array( $attribute ) ) {
+						continue;
+					}
+					$attribute_name  = isset( $attribute['attribute'] ) ? sanitize_text_field( (string) $attribute['attribute'] ) : '';
+					$attribute_value = isset( $attribute['value'] ) ? sanitize_text_field( (string) $attribute['value'] ) : '';
+					if ( '' === $attribute_value ) {
+						continue;
+					}
+					$attributes[] = array(
+						'name'  => '' !== $attribute_name ? $attribute_name : 'Option',
+						'value' => $attribute_value,
+					);
+				}
+				$variation_labels = array();
+				foreach ( $attributes as $attribute ) {
+					$variation_labels[] = $attribute['value'];
+				}
 				$items[] = array(
-					'key'       => isset( $item['key'] ) ? sanitize_text_field( (string) $item['key'] ) : '',
-					'productId' => (int) ( $item['id'] ?? 0 ),
-					'name'      => sanitize_text_field( (string) ( $item['name'] ?? '' ) ),
-					'qty'       => (int) ( $item['quantity'] ?? 0 ),
+					'key'        => isset( $item['key'] ) ? sanitize_text_field( (string) $item['key'] ) : '',
+					'productId'  => (int) ( $item['id'] ?? 0 ),
+					'name'       => sanitize_text_field( (string) ( $item['name'] ?? '' ) ),
+					'qty'        => (int) ( $item['quantity'] ?? 0 ),
 					// Store API prices are minor units; the app contract is major.
-					'price'     => (float) ( $prices['price'] ?? 0 ) / ( 10 ** $minor ),
+					'price'      => (float) ( $prices['price'] ?? 0 ) / ( 10 ** $minor ),
+					'variant'    => implode( ' / ', $variation_labels ),
+					'attributes' => $attributes,
 				);
 			}
 		}

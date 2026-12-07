@@ -433,6 +433,7 @@ class StoreApiClient {
 		// the dispatch so the bridge request's own headers are untouched.
 		$server_backup = array();
 		foreach ( array( 'HTTP_CART_TOKEN', 'HTTP_NONCE', 'HTTP_X_WC_STORE_API_NONCE' ) as $server_key ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Snapshot/restore of the inbound superglobal; values must round-trip verbatim, never sanitized.
 			$server_backup[ $server_key ] = array_key_exists( $server_key, $_SERVER ) ? $_SERVER[ $server_key ] : null;
 		}
 		if ( '' !== $cart_token ) {

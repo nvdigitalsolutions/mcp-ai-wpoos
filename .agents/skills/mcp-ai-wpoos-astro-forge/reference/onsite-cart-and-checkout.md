@@ -33,7 +33,9 @@ to `package.json` plus `react()` to the Astro integrations.
 
 The stack needs `nvoos-astro-bridge` >= 1.3.1 (the Woo 11 Store API fixes);
 >= 1.3.2 also returns the selected variation so the checkout review can label
-each line.
+each line. The **forge bridge** (`nvoos-forge-bridge`) is not involved in the
+purchase path — it owns forms, preview tokens and the rebuild/revalidate
+webhook (which already tags product saves as `products` + `products:<id>`).
 
 The base template already ships the buy box (`ProductBuy.astro`) and the local
 cart store; the overlay only adds the routes, the React island and the styles.

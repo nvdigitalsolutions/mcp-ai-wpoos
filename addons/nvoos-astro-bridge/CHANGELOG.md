@@ -1,5 +1,15 @@
 # Changelog — NV oOS Astro Bridge (nvoos-astro-bridge)
 
+## 1.3.2 — 2026-12-07
+
+### Added
+
+- Checkout items now carry the selected variation as `variant` (a display
+  string, e.g. `Ink / L`) and `attributes` (`{ name, value }[]`). The Store
+  API's `variation` was previously dropped, so two variants of one product
+  rendered as two identical review lines. Both fields are optional — a
+  storefront built against 1.3.1 keeps working and simply omits the label.
+
 ## 1.3.1 — 2026-12-07
 
 ### Fixed
