@@ -148,6 +148,38 @@ class WP_MCP_AI_Tool_Explain_Prospect_Fit implements WP_MCP_AI_Tool_Interface, W
 
 		$card = WP_MCP_AI_CRM_Signals::evidence_card( $lead_id );
 
+		$confirmed = false;
+		foreach ( (array) $card['signals'] as $signal ) {
+			if ( isset( $signal['key'] ) && WP_MCP_AI_CRM_Signals::is_confirmed( $signal['key'] ) ) {
+				$confirmed = true;
+				break;
+			}
+		}
+
+		$qualified_at = '';
+		if ( $confirmed ) {
+			$qualified_at = gmdate( 'c' );
+			update_post_meta( $lead_id, '_crm_last_qualified_at', $qualified_at );
+		}
+
+		$run_id = 'fit-' . gmdate( 'Ymd\THis\Z' ) . '-' . wp_generate_password( 6, false, false );
+
+		if ( class_exists( 'WP_MCP_AI_CRM_Audit' ) ) {
+			WP_MCP_AI_CRM_Audit::record(
+				'prospect_fit_explained',
+				'lead',
+				$lead_id,
+				array(
+					'mode'           => 'heuristic',
+					'provider'       => '',
+					'model'          => '',
+					'prompt_version' => 'fit-explain-v1',
+					'run_id'         => $run_id,
+					'signals'        => count( (array) $card['signals'] ),
+				)
+			);
+		}
+
 		return array(
 			'success'          => true,
 			'message'          => $card['summary'] ? $card['summary'] : __( 'No confirmed signals recorded.', 'mcp-ai-wpoos-pro' ),
@@ -157,6 +189,12 @@ class WP_MCP_AI_Tool_Explain_Prospect_Fit implements WP_MCP_AI_Tool_Interface, W
 			'email_status'     => class_exists( 'WP_MCP_AI_CRM_Deliverability' ) ? WP_MCP_AI_CRM_Deliverability::get_status( $lead_id ) : array(),
 			'signals'          => $card['signals'],
 			'evidence_summary' => $card['summary'],
+			'qualified_at'     => $qualified_at,
+			'mode'             => 'heuristic',
+			'provider'         => '',
+			'model'            => '',
+			'prompt_version'   => 'fit-explain-v1',
+			'run_id'           => $run_id,
 		);
 	}
 }

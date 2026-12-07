@@ -99,6 +99,8 @@ class WP_MCP_AI_CRM_Deliverability {
 			'verify_ttl_days'         => 30,
 			'mailboxes'               => array(),
 			'require_verified'        => false,
+			'outbound_enabled'        => true,
+			'global_daily_cap'        => 0,
 		);
 	}
 
@@ -974,6 +976,102 @@ class WP_MCP_AI_CRM_Deliverability {
 		$count = absint( get_option( $key, 0 ) ) + 1;
 		update_option( $key, $count, false );
 		return $count;
+	}
+
+	/**
+	 * Global daily counter option key.
+	 *
+	 * @return string
+	 */
+	public static function global_counter_key() {
+		return 'wp_mcp_ai_crm_send_counter_global_' . gmdate( 'Ymd' );
+	}
+
+	/**
+	 * Today's global sent count.
+	 *
+	 * @return int
+	 */
+	public static function sent_today_global() {
+		return absint( get_option( self::global_counter_key(), 0 ) );
+	}
+
+	/**
+	 * Increment the global daily counter.
+	 *
+	 * @return int
+	 */
+	public static function increment_sent_today_global() {
+		$key   = self::global_counter_key();
+		$count = absint( get_option( $key, 0 ) ) + 1;
+		update_option( $key, $count, false );
+
+		return $count;
+	}
+
+	/**
+	 * Whether a send is allowed now.
+	 *
+	 * @param string $mailbox Mailbox (email only).
+	 * @param string $channel Channel slug.
+	 * @return true|WP_Error
+	 */
+	public static function can_send_now( $mailbox = '', $channel = 'email' ) {
+		$settings = self::get_settings();
+
+		if ( empty( $settings['outbound_enabled'] ) ) {
+			return new WP_Error(
+				'wp_mcp_ai_outbound_disabled',
+				__( 'Outbound sending is disabled.', 'mcp-ai-wpoos-pro' )
+			);
+		}
+
+		$global_cap = absint( $settings['global_daily_cap'] );
+		if ( $global_cap > 0 && self::sent_today_global() >= $global_cap ) {
+			return new WP_Error(
+				'wp_mcp_ai_daily_cap_reached',
+				__( 'The global daily send cap has been reached.', 'mcp-ai-wpoos-pro' )
+			);
+		}
+
+		if ( 'email' === $channel ) {
+			$cap = self::daily_cap_for_mailbox( $mailbox );
+			if ( $cap <= 0 || self::sent_today( $mailbox ) >= $cap ) {
+				return new WP_Error(
+					'wp_mcp_ai_daily_cap_reached',
+					__( 'The mailbox daily send cap has been reached or the mailbox is still warming up.', 'mcp-ai-wpoos-pro' )
+				);
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Record a successful send. Idempotent per message ID.
+	 *
+	 * @param string $mailbox    Mailbox (email only).
+	 * @param string $message_id Optional message ID.
+	 * @param string $channel    Channel slug.
+	 * @return bool Whether the counters moved.
+	 */
+	public static function record_send( $mailbox = '', $message_id = '', $channel = 'email' ) {
+		$message_id = sanitize_text_field( (string) $message_id );
+
+		if ( '' !== $message_id ) {
+			$seen_key = 'wp_mcp_ai_crm_send_seen_' . md5( $message_id );
+			if ( get_transient( $seen_key ) ) {
+				return false;
+			}
+			set_transient( $seen_key, 1, 7 * DAY_IN_SECONDS );
+		}
+
+		if ( 'email' === $channel ) {
+			self::increment_sent_today( $mailbox );
+		}
+		self::increment_sent_today_global();
+
+		return true;
 	}
 
 	/*

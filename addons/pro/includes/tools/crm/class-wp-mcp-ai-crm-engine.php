@@ -740,6 +740,10 @@ class WP_MCP_AI_CRM_Engine {
 	 * @return bool True if the identifier is suppressed for the given channel.
 	 */
 	public static function check_dnc( $identifier, $channel = 'all' ) {
+		if ( class_exists( 'WP_MCP_AI_CRM_Suppression' ) ) {
+			return WP_MCP_AI_CRM_Suppression::is_suppressed( $identifier, $channel );
+		}
+
 		$dnc_list = get_option( 'wp_mcp_ai_crm_dnc_list', array() );
 		if ( ! is_array( $dnc_list ) ) {
 			return false;

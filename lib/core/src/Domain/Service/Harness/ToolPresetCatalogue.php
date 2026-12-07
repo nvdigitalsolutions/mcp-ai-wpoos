@@ -1511,6 +1511,8 @@ final class ToolPresetCatalogue
                 'query_signal_cohort',
                 'export_outreach_csv',
                 'review_held_send',
+                'get_business_profile',
+                'update_business_profile',
                 'create_client_profile',
                 'client_communication_log',
                 'generate_invoice_pdf',

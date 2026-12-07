@@ -17,6 +17,7 @@ wp-mcp-ai-composio-tools
 wp-mcp-ai-cre-debt-calculator
 wp-mcp-ai-crm-agent-guard
 wp-mcp-ai-crm-audit
+wp-mcp-ai-crm-business-profile
 wp-mcp-ai-crm-capabilities
 wp-mcp-ai-crm-classifier
 wp-mcp-ai-crm-codes
@@ -30,6 +31,8 @@ wp-mcp-ai-crm-gmail-reply-poller
 wp-mcp-ai-crm-identity
 wp-mcp-ai-crm-imap-client
 wp-mcp-ai-crm-imap-listener
+wp-mcp-ai-crm-import-gate
+wp-mcp-ai-crm-lineage
 wp-mcp-ai-crm-link-tracker
 wp-mcp-ai-crm-message-log
 wp-mcp-ai-crm-optimization
@@ -43,6 +46,7 @@ wp-mcp-ai-crm-signals
 wp-mcp-ai-crm-signals-db
 wp-mcp-ai-crm-sms-webhook-listener
 wp-mcp-ai-crm-stage-history
+wp-mcp-ai-crm-suppression
 wp-mcp-ai-crm-ticket-automation
 wp-mcp-ai-crm-ticket-notifications
 wp-mcp-ai-crm-unsubscribe
@@ -874,6 +878,7 @@ wp-mcp-ai-tool-get-allergy
 wp-mcp-ai-tool-get-appointment-details
 wp-mcp-ai-tool-get-available-slots
 wp-mcp-ai-tool-get-burndown-chart
+wp-mcp-ai-tool-get-business-profile
 wp-mcp-ai-tool-get-calendar-view
 wp-mcp-ai-tool-get-checkup
 wp-mcp-ai-tool-get-companies
@@ -1392,6 +1397,7 @@ wp-mcp-ai-tool-translation-quality-check
 wp-mcp-ai-tool-trim-video
 wp-mcp-ai-tool-update-allergy
 wp-mcp-ai-tool-update-appointment
+wp-mcp-ai-tool-update-business-profile
 wp-mcp-ai-tool-update-checkup
 wp-mcp-ai-tool-update-classroom-course
 wp-mcp-ai-tool-update-customer

@@ -19,6 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-crm-import-gate.php';
+
 /**
  * Imports a LinkedIn profile into the CRM.
  *
@@ -239,6 +241,24 @@ class WP_MCP_AI_Tool_Import_LinkedIn_Profile implements WP_MCP_AI_Tool_Interface
 
 		if ( is_wp_error( $post_id ) ) {
 			return $post_id;
+		}
+
+		if ( 'lead' === $import_as && class_exists( 'WP_MCP_AI_CRM_Import_Gate' ) ) {
+			$gate_row = array(
+				'email'         => $email,
+				'company'       => $company,
+				'job_title'     => $title,
+				'source_url'    => ! empty( $arguments['linkedin_url'] ) ? esc_url_raw( $arguments['linkedin_url'] ) : '',
+				'source_row_id' => (string) $post_id,
+			);
+
+			$gate_context = array(
+				'source'       => 'linkedin',
+				'source_actor' => $user_id,
+				'profile_slug' => 'default',
+			);
+
+			WP_MCP_AI_CRM_Import_Gate::label_existing_lead( $post_id, $gate_row, $gate_context );
 		}
 
 		return array(

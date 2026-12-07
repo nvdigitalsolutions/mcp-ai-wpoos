@@ -1971,6 +1971,9 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'query_signal_cohort',
 					'export_outreach_csv',
 					'review_held_send',
+					// Business profile (Pro, Proposal 191).
+					'get_business_profile',
+					'update_business_profile',
 					// Client profile & communication (Pro).
 					'create_client_profile',
 					'client_communication_log',

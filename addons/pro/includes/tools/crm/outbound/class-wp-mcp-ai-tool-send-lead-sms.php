@@ -191,20 +191,41 @@ class WP_MCP_AI_Tool_Send_Lead_SMS implements WP_MCP_AI_Tool_Interface, WP_MCP_A
 		$message = sanitize_textarea_field( $arguments['message'] );
 
 		// Deterministic pre-send gate.
+		$gate_payload = array(
+			'lead_id' => $lead_id,
+			'channel' => 'sms',
+			'kind'    => $sequence_id ? 'sequence' : 'one_off',
+			'to'      => $phone,
+			'body'    => $message,
+			'step'    => $sequence_id ? $step_index : 0,
+			'context' => $context,
+		);
+
 		if ( class_exists( 'WP_MCP_AI_CRM_Pre_Send_Gate' ) ) {
-			$gate = WP_MCP_AI_CRM_Pre_Send_Gate::check(
-				array(
-					'lead_id' => $lead_id,
-					'channel' => 'sms',
-					'kind'    => $sequence_id ? 'sequence' : 'one_off',
-					'to'      => $phone,
-					'body'    => $message,
-					'step'    => $sequence_id ? $step_index : 0,
-					'context' => $context,
-				)
-			);
+			$gate = WP_MCP_AI_CRM_Pre_Send_Gate::check( $gate_payload );
 			if ( is_wp_error( $gate ) ) {
+				$gate_data  = $gate->get_error_data();
+				$gate_codes = is_array( $gate_data ) && isset( $gate_data['codes'] ) ? (array) $gate_data['codes'] : array();
+				WP_MCP_AI_CRM_Pre_Send_Gate::store_lead_result( $lead_id, $gate_payload, false, $gate_codes );
 				return $gate;
+			}
+
+			WP_MCP_AI_CRM_Pre_Send_Gate::store_lead_result(
+				$lead_id,
+				$gate_payload,
+				true,
+				wp_list_pluck( WP_MCP_AI_CRM_Pre_Send_Gate::get_last_warnings(), 'code' )
+			);
+		}
+
+		// Kill switch and global daily cap (no mailbox cap for SMS).
+		if ( class_exists( 'WP_MCP_AI_CRM_Deliverability' ) ) {
+			$can_send = WP_MCP_AI_CRM_Deliverability::can_send_now( '', 'sms' );
+			if ( is_wp_error( $can_send ) ) {
+				if ( class_exists( 'WP_MCP_AI_CRM_Pre_Send_Gate' ) ) {
+					WP_MCP_AI_CRM_Pre_Send_Gate::store_lead_result( $lead_id, $gate_payload, false, array( $can_send->get_error_code() ) );
+				}
+				return $can_send;
 			}
 		}
 
@@ -219,6 +240,10 @@ class WP_MCP_AI_Tool_Send_Lead_SMS implements WP_MCP_AI_Tool_Interface, WP_MCP_A
 			$send_result = $this->send_via_notifylk( $phone, $message, $settings );
 		} else {
 			$send_result = $this->send_via_twilio( $phone, $message, $settings );
+		}
+
+		if ( ! is_wp_error( $send_result ) && class_exists( 'WP_MCP_AI_CRM_Deliverability' ) ) {
+			WP_MCP_AI_CRM_Deliverability::record_send( '', is_string( $send_result ) ? $send_result : '', 'sms' );
 		}
 
 		// Log activity regardless of send outcome.

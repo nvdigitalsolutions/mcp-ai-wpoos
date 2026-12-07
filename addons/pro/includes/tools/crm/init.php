@@ -42,6 +42,8 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		// Since 3.2.0: JobNavigator-adoption shared helpers.
 		'class-wp-mcp-ai-crm-stage-history.php',
 		'class-wp-mcp-ai-crm-identity.php',
+		// Since 3.4.0: three-state suppression (Proposal 191).
+		'class-wp-mcp-ai-crm-suppression.php',
 		// Since 3.3.0: outreach admissibility layer (Proposal 129).
 		'class-wp-mcp-ai-crm-pre-send-gate.php',
 		'class-wp-mcp-ai-crm-deliverability.php',
@@ -59,6 +61,11 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		if ( file_exists( $_path ) ) {
 			require_once $_path;
 		}
+	}
+
+	// Ensure the DNC store exists without treating a fresh install as corrupt.
+	if ( class_exists( 'WP_MCP_AI_CRM_Suppression' ) ) {
+		WP_MCP_AI_CRM_Suppression::initialize();
 	}
 
 	// Register unsubscribe routes and inbound opt-out detection.
@@ -91,6 +98,21 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		$_icp_path = $_icp_dir . $_icp_file;
 		if ( file_exists( $_icp_path ) ) {
 			require_once $_icp_path;
+		}
+	}
+
+	// ---- Phase G: Business Profile Module (Proposal 191) ----
+	// The singular business context the import gate and pre-send gate read.
+	$_profile_dir   = $crm_engine_dir . 'profile/';
+	$_profile_files = array(
+		'class-wp-mcp-ai-crm-business-profile.php',
+		'class-wp-mcp-ai-crm-lineage.php',
+		'class-wp-mcp-ai-crm-import-gate.php',
+	);
+	foreach ( $_profile_files as $_profile_file ) {
+		$_profile_path = $_profile_dir . $_profile_file;
+		if ( file_exists( $_profile_path ) ) {
+			require_once $_profile_path;
 		}
 	}
 
