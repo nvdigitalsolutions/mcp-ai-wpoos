@@ -209,12 +209,50 @@ class WP_MCP_AI_CRM_REST_Controller {
 			'orderby'  => array(
 				'default'           => 'date',
 				'sanitize_callback' => 'sanitize_key',
+				'validate_callback' => array( $this, 'validate_orderby' ),
 			),
 			'order'    => array(
 				'default'           => 'desc',
 				'sanitize_callback' => 'sanitize_key',
+				'validate_callback' => array( $this, 'validate_order' ),
 			),
 		);
+	}
+
+	/**
+	 * Validate an orderby value against the supported allowlist.
+	 *
+	 * WP_Query would ignore an unknown value and fall back to the default, but
+	 * silently discarding a client's sort request hides the contract. Reject
+	 * unsupported values explicitly so callers get a 400 instead.
+	 *
+	 * @param mixed $value Requested orderby value.
+	 * @return bool
+	 */
+	public function validate_orderby( $value ) {
+		if ( ! is_string( $value ) ) {
+			return false;
+		}
+
+		return array_key_exists(
+			strtolower( $value ),
+			array(
+				'date'     => true,
+				'id'       => true,
+				'title'    => true,
+				'modified' => true,
+			)
+		);
+	}
+
+	/**
+	 * Validate an order value.
+	 *
+	 * @param mixed $value Requested order value.
+	 * @return bool
+	 */
+	public function validate_order( $value ) {
+		return is_string( $value ) && in_array( strtolower( $value ), array( 'asc', 'desc' ), true );
 	}
 
 	/**
