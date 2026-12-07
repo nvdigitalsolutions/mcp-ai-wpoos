@@ -1,6 +1,6 @@
 ---
 name: mcp-ai-wpoos-astro-forge
-description: "Operational guide for the NV oOS Astro Forge (Proposal 096): the WP→Astro frontend generator in examples/nvoos-astro-forge (wp-client, content-layer loader, versioned sanitizer, scaffold CLI, blog template, hermetic WP fixture, CI gate). Use when forging a customer frontend, adding a template or collection, debugging the e2e gate, continuing the wc/v3 Woo loader and MCP tool surface, running the design-rebuild loop (design block, contrast audit, forge verify), or working the forms bridge."
+description: "Ops guide for the NV oOS Astro Forge (Proposal 096): the WP→Astro frontend generator in examples/nvoos-astro-forge (wp-client, content-layer loader, versioned sanitizer, scaffold CLI, blog template, hermetic WP fixture, CI gate). Use when forging a customer frontend, adding a template or collection, debugging the e2e gate, continuing the wc/v3 Woo loader and MCP tool surface, running the design-rebuild loop (design block, contrast audit, forge verify), or working the forms bridge."
 ---
 
 # NV oOS Astro Forge — ops guide (Proposal 096 Phase 0)
@@ -1518,3 +1518,29 @@ Rules that matter:
 - **Arming:** `"enabled": true` and `"ids": { "token": "<site tag>" }`. A site
   tag is 32 lowercase hex; the extractor accepts 16–64 and reads both the
   `data-cf-beacon` attribute and the `?token=` query-string form.
+
+## Forged storefront skin + variant-matrix PDP (2026-12-07)
+
+When the frontend is hand-patched rather than re-scaffolded — an editorial
+home/shop/collection skin, or a PDP for a product with dozens of colour × size
+variations — read
+[`reference/storefront-skin-and-variant-pdp.md`](reference/storefront-skin-and-variant-pdp.md).
+
+It covers the full-bleed `.site-main` release (`:has()` scoped to storefront
+landmarks), variant normalisation and defaults (stocked colour + mid size, not
+`variants[0]`), the swatch/size matrix + no-JS Woo hand-off, SSR related
+products (`getCollection` then wc/v3 fallback), the mobile min-content trap
+(`minmax(0, 1fr)` + `min-width: 0`), source hero-asset recovery from Elementor
+CSS, and the Playwright checklist (force eager images, assert `variation_id`,
+check `scrollWidth`).
+
+Do **not** run `forge --overwrite` on a hand-patched frontend; the checked-in
+frontend repo is the deploy source.
+
+For the **on-site cart and checkout** — a local cart with session rotation,
+`/cart/` and `/checkout/` routes, the header badge, the two-step
+address → Stripe flow, and the local confirmation page — read
+[`reference/onsite-cart-and-checkout.md`](reference/onsite-cart-and-checkout.md).
+It carries the Playwright checklist and the post-payment redirect rule that keeps
+a successful order on the forged host.
+
