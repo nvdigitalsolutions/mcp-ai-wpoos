@@ -87,7 +87,7 @@
     "@mlc-ai/web-llm": "^0.2.80",
     "@neplex/vectorizer": "^0.0.5",
     "chart.js": "^4.4.7",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "ky": "^1.14.0",
     "marked": "^9.1.6",
     "react": "^18.2.0",
