@@ -333,4 +333,92 @@ class WP_MCP_AI_OKF_Phase_C_Tools_Test extends WP_UnitTestCase {
 		// A human verifier raises the trust tier.
 		$this->assertSame( 'human-reviewed', $reader->get_trust_tier( $fm ) );
 	}
+
+	/**
+	 * A markdown body must be stored faithfully: a bare ampersand stays a bare
+	 * ampersand, not an HTML entity, because the body is written to disk and
+	 * never echoed as HTML.
+	 */
+	public function test_write_concept_preserves_ampersands_in_body() {
+		$tool   = new WP_MCP_AI_Tool_OKF_Write_Concept();
+		$result = $tool->execute(
+			array(
+				'bundle'     => 'body-fidelity',
+				'concept_id' => 'events/fair',
+				'type'       => 'Event',
+				'title'      => 'Fair',
+				'body'       => 'Grosvenor Art & Craft Fair — https://example.com/?a=1&b=2',
+			),
+			array()
+		);
+
+		$this->assertNotWPError( $result );
+
+		$manager = new WP_MCP_AI_OKF_Bundle_Manager();
+		$reader  = new WP_MCP_AI_OKF_Reader( $manager->resolve_bundle_root( 'body-fidelity' ) );
+		$concept = $reader->get_concept( 'events/fair' );
+
+		$this->assertNotWPError( $concept );
+		$this->assertStringContainsString( 'Grosvenor Art & Craft Fair', $concept['body'] );
+		$this->assertStringContainsString( '?a=1&b=2', $concept['body'] );
+		$this->assertStringNotContainsString( '&amp;', $concept['body'] );
+	}
+
+	/**
+	 * Rewriting a concept must not compound entities. This is the actual bug
+	 * that reached production: `&` became `&amp;`, and the next write turned
+	 * that into `&amp;amp;`.
+	 */
+	public function test_write_concept_is_idempotent_for_ampersands() {
+		$tool = new WP_MCP_AI_Tool_OKF_Write_Concept();
+		$args = array(
+			'bundle'     => 'body-fidelity',
+			'concept_id' => 'events/idempotent',
+			'type'       => 'Event',
+			'title'      => 'Idempotent',
+			'body'       => 'Sorrel & gungo & Grand Market',
+		);
+
+		$this->assertNotWPError( $tool->execute( $args, array() ) );
+		$this->assertNotWPError( $tool->execute( $args, array() ) );
+		$this->assertNotWPError( $tool->execute( $args, array() ) );
+
+		$manager = new WP_MCP_AI_OKF_Bundle_Manager();
+		$reader  = new WP_MCP_AI_OKF_Reader( $manager->resolve_bundle_root( 'body-fidelity' ) );
+		$concept = $reader->get_concept( 'events/idempotent' );
+
+		$this->assertNotWPError( $concept );
+		$this->assertSame( 'Sorrel & gungo & Grand Market', trim( $concept['body'] ) );
+		$this->assertStringNotContainsString( '&amp;', $concept['body'] );
+	}
+
+	/**
+	 * Decoding the entities kses introduces must not reopen the XSS hole that
+	 * kses exists to close. Disallowed tags are removed outright, so there is
+	 * nothing left for the decode to turn back into a live tag.
+	 */
+	public function test_write_concept_still_strips_dangerous_markup() {
+		$tool   = new WP_MCP_AI_Tool_OKF_Write_Concept();
+		$result = $tool->execute(
+			array(
+				'bundle'     => 'body-fidelity',
+				'concept_id' => 'events/markup',
+				'type'       => 'Event',
+				'title'      => 'Markup',
+				'body'       => '<script>alert(1)</script>Safe & sound <a href="#" onclick="alert(2)">link</a>',
+			),
+			array()
+		);
+
+		$this->assertNotWPError( $result );
+
+		$manager = new WP_MCP_AI_OKF_Bundle_Manager();
+		$reader  = new WP_MCP_AI_OKF_Reader( $manager->resolve_bundle_root( 'body-fidelity' ) );
+		$concept = $reader->get_concept( 'events/markup' );
+
+		$this->assertNotWPError( $concept );
+		$this->assertStringNotContainsString( '<script', $concept['body'] );
+		$this->assertStringNotContainsString( 'onclick', $concept['body'] );
+		$this->assertStringContainsString( 'Safe & sound', $concept['body'] );
+	}
 }
