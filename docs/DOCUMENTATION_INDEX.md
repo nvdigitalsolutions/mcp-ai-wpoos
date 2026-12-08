@@ -1,10 +1,12 @@
 # NV oOS Documentation Index
 
-**Last Updated:** December 7, 2026
-**Plugin Version:** 1.2.30
+**Last Updated:** December 8, 2026
+**Plugin Version:** 1.2.31
 **MCP Version:** 2026-07-28
 
 This document provides a comprehensive index of all documentation available for the Open Operator System (NV oOS) plugin.
+
+> **DECEMBER 8, 2026 UPDATE (v1.2.31):** default-data seeding is one-shot, locked and idempotent — `WP_MCP_AI_Seed_Guard` (atomic lock, versioned gate, `notoptions` re-read, registry ceiling) replaces the `admin_init` inserts in the team and task-plan seeders, and `includes/knowledge-base/seed-registry.json` is the new expected-count authority (mirrored in the Content Graph AI Platform). Proposal 191 adds the CRM business profile and import gate (**+2 Pro**); the Astro Bridge maps WooCommerce 11 cart/checkout (1.3.2); the Astro Forge adds cache/prewarm hardening and a media-manifest stage; dead activity logging routes through the logger; minimatch 11.0.10; and 56 accidentally committed temporary bridge-package files are removed. Counts: tools ~406 base + ~1,413 Pro (~1,819), addons 34, security classes 12, base REST controllers 37, coding-time skills 98, catalog 2026.12.07 unchanged. Plan: `docs/project/plans/1.2.31-docs-catch-up.md`.
 
 > **DECEMBER 3, 2026 UPDATE (v1.2.29 post-window, #8644–#8675):** the pilot-readiness enforcement stack lands on the same 1.2.29 line — the REST policy gate (`rest_pre_dispatch`; 401 + Bearer challenge, 403, 428, 403 `policy_core_missing`), the `db_*` resource plane and tenant-column write refusal, the twelve-case negative matrix, the WordPress audit chain (`{prefix}mcp_ai_audit_chain`, HTTPS external writer, 6-year/180-day retention, `wp mcp-ai audit verify|export|retain|tail`), LangSmith/JSONL eval import with PII scrubbing, the review queue + rubric v1, the provider matrix with Wilson intervals, local-mode manifests + smoke repeats, the host-free `ClaimNormalizer`, and the Python `TokenProvider` (PKCE/RFC 8707) + W3C trace propagation. The gateway matches policy on namespaced claims/scopes and a signature-valid token with no `aud` is a hard 401. Cognition ships the Builder Profile (Proposals 179/180) and the MongoDB PD-11 evidence pack lands. Counts are unchanged (tools ~1,769, addons 34, catalog v2026.11.03, security classes 12, base REST controllers 36); 36 `@since` tags reading 1.2.30–1.2.32 are corrected to 1.2.29; no stale build ZIPs. Plans: `docs/project/plans/1.2.29-docs-catch-up.md` and `docs/project/plans/1.2.29-post-docs-catch-up.md`.
 

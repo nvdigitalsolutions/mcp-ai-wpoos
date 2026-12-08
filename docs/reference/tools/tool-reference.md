@@ -1,8 +1,12 @@
 # Built-in tool reference
 
-**Status:** ✅ UPDATED - December 2026 (v1.2.30)
-**Tool Count:** ~406 base tools + ~1,411 Pro tools = ~1,817 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **+46 base / +2 Pro in v1.2.30** — the base gains the **46 Frappe tools** (`includes/tools/class-wp-mcp-ai-tool-frappe-*.php`, registered through `wp_mcp_ai_default_tools` only when `lib/core/src` exists) and Pro gains **`create_reservation`** and **`get_table_availability`**. The `lib/core` Frappe client, OpenAI facade and Pro reservation service are dual-layer/infrastructure — **described, not counted**; the capability-flag catalogue moves **1,486 → 1,488**. The v1.2.29 delta remains the reference point: **+1 Pro** for `place_providers`. `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
-**Last Updated:** December 7, 2026 (v1.2.30 — **+46 base / +2 Pro**: the Frappe suite + `create_reservation`/`get_table_availability`; ~406 base + ~1,411 Pro, ~1,817 total; capability-flag catalogue 1,488)
+**Status:** ✅ UPDATED - December 2026 (v1.2.31)
+**Tool Count:** ~406 base tools + ~1,413 Pro tools = ~1,819 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **+2 Pro in v1.2.31** — `get_business_profile` and `update_business_profile` from Proposal 191. The v1.2.30 delta remains the reference point: **+46 base** for the Frappe suite and **+2 Pro** for `create_reservation`/`get_table_availability`. `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
+**Last Updated:** December 8, 2026 (v1.2.31 — **+2 Pro**: `get_business_profile`/`update_business_profile`; ~406 base + ~1,413 Pro, ~1,819 total)
+
+## CRM business profile tools (v1.2.31, +2 Pro)
+
+`get_business_profile` reads the schema-versioned CRM business profile (positioning, ICP, offers, proof points, tone) and `update_business_profile` writes it behind the CRM toolkit toggle and the import gate; `WP_MCP_AI_CRM_Lineage` records field provenance. Both are Pro and appear only when the CRM toolkit is enabled.
 
 ## Frappe tools (v1.2.30, +46 base)
 
