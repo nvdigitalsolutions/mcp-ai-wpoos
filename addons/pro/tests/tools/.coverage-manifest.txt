@@ -262,6 +262,8 @@ wp-mcp-ai-pro-tool-post-google-business-update
 wp-mcp-ai-pro-tool-post-linkedin-update
 wp-mcp-ai-pro-tool-post-tiktok-video
 wp-mcp-ai-pro-tool-printful
+wp-mcp-ai-pro-tool-print-master-preflight
+wp-mcp-ai-pro-tool-print-product-match
 wp-mcp-ai-pro-tool-product-actualization
 wp-mcp-ai-pro-tool-quick-add-google-calendar-event
 wp-mcp-ai-pro-tool-quickbooks-desktop-sync

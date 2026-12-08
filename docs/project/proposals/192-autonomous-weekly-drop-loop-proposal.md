@@ -235,6 +235,29 @@ The graphic reaches the shirt through **one** path, and it is not `product_actua
 
 Never assume the returned asset is transparent, the requested size, or the requested format. Record the actual bytes/dimensions with each proof so drift is visible.
 
+### 3.4 Product matching and the print preflight (tooling)
+
+Two defects in the original pipeline made product selection guesswork, and a third made the print gate fiction:
+
+- **8. `front` is deprecated.** Since **2025-05-17** Printful requires **`front_large`** (15 × 18 in) for new DTG products. The early briefs said "front chest, 11 × 14 in", which is neither the legacy 12 × 16 nor the current 15 × 18.
+- **9. The print policy conflated style with technique.** It required a "three-colour screen print", but Printful prints apparel by **DTG or DTF**, not screen print. Three flat inks is a brand *style*; it is not a manufacturing *technique*.
+- **10. `validate_image_for_product` is not a print gate.** It is a virtual try-on validator: its product enum is `watch|bracelet|ring|earring|necklace|glasses|hat|bag|general` and it asks the model whether the relevant body part is visible. It cannot inspect DPI, alpha or print area. The original policy named it as the print-master gate.
+
+**Fix — a registry plus two deterministic tools**, shipped in the Pro ecommerce toolkit:
+
+| Artefact | What it does |
+|---|---|
+| `addons/pro/includes/tools/ecommerce/data/pod-product-registry.json` | 8 product families (tee adult/youth, hoodie, tote, mug, poster, sticker, cap), each with its **real** placement set, technique, conflicts and provenance-tagged print areas. Built from a live `GET /v2/catalog-products/{id}` query, not from blog dimensions. |
+| `print_product_match` | Ranks (family, placement, technique) for a described graphic and **rejects** combinations that violate a technique minimum (ink ceiling, min line, min text, alpha, pattern routing). |
+| `print_master_preflight` | Checks a finished file: format, pixel dimensions at target DPI, aspect tolerance, alpha channel, safe-margin bounding box and colour-band count. Pure file inspection, no model. |
+
+Two findings the live run produced:
+
+- **Placement sets are not symmetric.** Product 71 (adult 3001) exposes `front_large`; product 307 (youth 3001Y) does not; product 1412 (hoodie 4161) exposes `back_large` but **no** `front_large`. A hardcoded placement assumption breaks on the second product.
+- **The ladder has no cut-and-sew family**, so a repeating pattern currently routes only to the mug. An AOP tee or tote must be added before a pattern-led drop.
+
+Live verification (2026-12-09): a flat 3-ink 5:6 graphic routes to `tee_adult/front_large/dtg`; photographic routes to `poster/digital` with embroidery excluded; a pattern routes only to `sublimation`; 4 mm text excludes embroidery. Preflight on the Grosvenor proof correctly fails on alpha, dimensions (896 × 1200 vs 4500 × 5400) and aspect (10.4% off), with colour bands at the ceiling of 5.
+
 ---
 
 ## 4. Assistant fleet and separation of duties
