@@ -145,6 +145,20 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 						'default'     => 0.02,
 						'description' => __( 'Relative tolerance when comparing the file aspect to the placement aspect. 0.02 is two percent.', 'mcp-ai-wpoos-pro' ),
 					),
+					'max_file_mb'      => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'maximum'     => 500,
+						'default'     => 200,
+						'description' => __( 'Maximum accepted file size in megabytes. Printful caps print files at 200 MB.', 'mcp-ai-wpoos-pro' ),
+					),
+					'min_bbox_px'      => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'maximum'     => 500,
+						'default'     => 10,
+						'description' => __( 'Smallest acceptable width and height of the printable area. Printful treats a design smaller than 10 px as a blank product that never fulfils.', 'mcp-ai-wpoos-pro' ),
+					),
 				),
 				'required'             => array( 'attachment_id' ),
 				'additionalProperties' => false,
@@ -201,6 +215,8 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 			$safe_margin        = isset( $arguments['safe_margin_in'] ) ? max( 0.0, min( 3.0, (float) $arguments['safe_margin_in'] ) ) : 1.5;
 			$max_colours        = isset( $arguments['max_colours'] ) ? max( 1, min( 16, absint( $arguments['max_colours'] ) ) ) : 5;
 			$aspect_tolerance   = isset( $arguments['aspect_tolerance'] ) ? max( 0.0, min( 0.2, (float) $arguments['aspect_tolerance'] ) ) : 0.02;
+			$max_file_mb        = isset( $arguments['max_file_mb'] ) ? max( 1, min( 500, absint( $arguments['max_file_mb'] ) ) ) : 200;
+			$min_bbox_px        = isset( $arguments['min_bbox_px'] ) ? max( 1, min( 500, absint( $arguments['min_bbox_px'] ) ) ) : 10;
 
 			$resolution = $this->resolve_placement( $arguments );
 			$placement  = $resolution['placement'];
@@ -375,6 +391,51 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 					__( 'Colour bands', 'mcp-ai-wpoos-pro' ),
 					'skip',
 					__( 'Pixel analysis requires the GD extension.', 'mcp-ai-wpoos-pro' )
+				);
+			}
+
+			$file_bytes = file_exists( $file ) ? (int) filesize( $file ) : 0;
+			$size_limit = $max_file_mb * MB_IN_BYTES;
+
+			$checks[] = $this->make_check(
+				'file_size',
+				__( 'File size', 'mcp-ai-wpoos-pro' ),
+				( $file_bytes > 0 && $file_bytes <= $size_limit ) ? 'pass' : 'fail',
+				sprintf(
+					/* translators: 1: actual megabytes, 2: limit in megabytes */
+					__( 'File is %1$.1f MB; the limit is %2$d MB.', 'mcp-ai-wpoos-pro' ),
+					$file_bytes / MB_IN_BYTES,
+					$max_file_mb
+				)
+			);
+
+			if ( is_array( $pixels ) && $has_alpha ) {
+				$bbox  = $pixels['bbox'];
+				$blank = ( null === $bbox || $bbox['w'] < $min_bbox_px || $bbox['h'] < $min_bbox_px || 0.0 === (float) $pixels['coverage'] );
+
+				$checks[] = $this->make_check(
+					'not_blank',
+					__( 'Not a blank product', 'mcp-ai-wpoos-pro' ),
+					$blank ? 'fail' : 'pass',
+					$blank
+						? sprintf(
+							/* translators: %d: minimum pixels */
+							__( 'The printable area is empty or smaller than %d px, which Printful treats as a blank product that never fulfils.', 'mcp-ai-wpoos-pro' ),
+							$min_bbox_px
+						)
+						: sprintf(
+							/* translators: 1: width, 2: height */
+							__( 'Printable area is %1$d x %2$d px.', 'mcp-ai-wpoos-pro' ),
+							$bbox['w'],
+							$bbox['h']
+						)
+				);
+			} else {
+				$checks[] = $this->make_check(
+					'not_blank',
+					__( 'Not a blank product', 'mcp-ai-wpoos-pro' ),
+					'skip',
+					__( 'The blank-product rule needs transparency to measure the printable area.', 'mcp-ai-wpoos-pro' )
 				);
 			}
 

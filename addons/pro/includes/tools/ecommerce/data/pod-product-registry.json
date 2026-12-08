@@ -11,9 +11,23 @@
   },
   "global_rules": {
     "colour_profile": "sRGB IEC61966-2.1",
+    "accepted_formats": ["png", "jpeg"],
+    "rejected_formats": ["pdf", "svg"],
+    "format_rule": "PNG and JPEG only. PDF is rejected because hidden layers, blend modes and embedded fonts make output unpredictable. SVG is not an accepted print file at all - a vector is an authoring intermediate, never the upload.",
+    "dpi_range": [150, 600],
+    "dpi_rule": "At least 150 DPI for apparel and large format; 300 DPI for paper prints and small detailed items. Below 150 is rejected; above 600 brings no benefit.",
     "max_file_mb": 200,
     "max_pixels": [20000, 20000],
     "filename": "no double dot before the extension",
+    "blank_product_rule": "A design that reads as empty is treated as a blank product and never fulfils: white artwork on white fabric, artwork placed outside the print area, or any design smaller than 10 px. Embroidery thinner than 0.3 in counts as blank too.",
+    "avoid": [
+      "semi-transparent effects - the white underbase speckles through on non-white garments",
+      "black artwork on black garments",
+      "neon or out-of-sRGB colour",
+      "solid full-bleed backgrounds on DTG",
+      "intricate designs with tiny details, especially on thick fabric or embroidery",
+      "precise placement on all-over print and sublimation products"
+    ],
     "mockup_placement": "mockup is not a production placement",
     "conflict_rule": "never place artwork in two placements listed as conflicting on the same item",
     "dimension_rule": "artwork must be authored at the placement aspect ratio; never stretch one composition across differing ratios"
@@ -21,14 +35,14 @@
   "techniques": {
     "dtg": {
       "label": "Direct-to-garment",
-      "accepts": ["png", "jpg"],
+      "accepts": ["png", "jpeg"],
       "prefer": "png",
       "alpha_expected": true,
-      "semi_transparency": "avoid — the white underbase speckles through on dark garments",
+      "semi_transparency": "avoid - the white underbase speckles through on dark garments",
       "dpi_min": 150,
       "dpi_ideal": 300,
       "min_line_mm": 2,
-      "notes": "Small text and fine detail blur into fabric texture. Thicker cotton absorbs more ink; tri-blend reads washed-out and vintage."
+      "notes": "PNG is the go-to format for DTG because the technique needs a transparent background, which JPEG cannot carry. Small text and fine detail blur into fabric texture. Thicker cotton absorbs more ink; tri-blend reads washed-out and vintage."
     },
     "dtfilm": {
       "label": "DTF film",
@@ -43,12 +57,13 @@
     },
     "sublimation": {
       "label": "Sublimation",
-      "accepts": ["png", "jpg"],
+      "accepts": ["jpeg", "png"],
+      "prefer": "jpeg",
       "alpha_expected": false,
-      "semi_transparency": "acceptable — no underbase",
+      "semi_transparency": "acceptable - no underbase",
       "dpi_min": 300,
       "bleed": "fill the bleed area; expect curvature and seam wrap",
-      "notes": "Mugs, towels, all-over poly. Colour is dyed into the substrate, so light artwork on a dark substrate is impossible."
+      "notes": "AOP, sublimation and paper printing handle JPEG more efficiently at large dimensions, which is why Printful prefers it there. Colour is dyed into the substrate, so light artwork on a dark substrate is impossible. Do not rely on precise placement."
     },
     "digital": {
       "label": "Digital print",
@@ -61,13 +76,16 @@
       "label": "Embroidery",
       "accepts": ["png"],
       "alpha_expected": true,
-      "dpi": "not applicable — the file is digitised",
+      "dpi": "not applicable - the file is digitised",
       "min_text_mm": 6.35,
       "min_line_mm": 1.27,
+      "min_feature_in": 0.3,
       "gradients": false,
       "photographic": false,
-      "colour_limit": "reduce to 3 thread colours or fewer; the full palette is about 17",
-      "notes": "Below about 5 mm cap height counters close and letters read as blobs. Hat artwork is authored around 4 x 2 in."
+      "colour_limit": "6 thread colours per design maximum, including any colour used to fill empty areas; 15 colours available in standard embroidery",
+      "house_rule": "3 thread colours or fewer, stricter than Printful's 6",
+      "negative_space": "avoid - unfilled gaps embroider patchy and the design puckers; fill empty areas with colour",
+      "notes": "Below about 5 mm cap height counters close and letters read as blobs. Hat artwork is authored around 4 x 2 in. Digitisation may adjust the file; the approval-sheet preview is more accurate than the mockup."
     },
     "cut-sew": {
       "label": "Cut and sew / all-over print",
