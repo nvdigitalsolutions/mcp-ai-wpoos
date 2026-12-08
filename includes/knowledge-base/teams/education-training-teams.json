@@ -1,6 +1,20 @@
 {
   "teams": [
-
+    {
+      "title": "IGCSE Academic Support Team",
+      "slug": "igcse_academic_support_team",
+      "description": "Comprehensive IGCSE tutoring team covering all major subjects.",
+      "members": [
+        "igcse_mathematics_tutor",
+        "igcse_sciences_tutor",
+        "igcse_english_tutor",
+        "igcse_computer_science_tutor",
+        "igcse_business_studies_tutor"
+      ],
+      "default_provider": "openai",
+      "default_model": "gpt-4",
+      "default_temperature": 0.4
+    },
     {
       "title": "K-12 Education Team",
       "slug": "k12_education_team",

@@ -10,7 +10,7 @@
 			"source": "includes/knowledge-base/teams",
 			"source_type": "json_directory",
 			"key": "slug",
-			"expected_count": 102,
+			"expected_count": 103,
 			"ceiling_ratio": 1.1,
 			"gate_option": "wp_mcp_ai_teams_seeded",
 			"version_option": "wp_mcp_ai_teams_seed_version",

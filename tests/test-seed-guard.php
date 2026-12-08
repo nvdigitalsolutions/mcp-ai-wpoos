@@ -74,7 +74,7 @@ class Test_Seed_Guard extends WP_UnitTestCase {
 		$teams = WP_MCP_AI_Seed_Guard::dataset( 'teams' );
 
 		$this->assertIsArray( $teams, 'The teams dataset is missing from the seed registry.' );
-		$this->assertSame( 102, WP_MCP_AI_Seed_Guard::expected_count( 'teams' ) );
+		$this->assertSame( 103, WP_MCP_AI_Seed_Guard::expected_count( 'teams' ) );
 		$this->assertSame( 'mcp_ai_team', $teams['post_type'] );
 
 		$task_plans = WP_MCP_AI_Seed_Guard::dataset( 'task_plans' );
@@ -89,8 +89,8 @@ class Test_Seed_Guard extends WP_UnitTestCase {
 	 * The ceiling is the expected count plus the declared headroom.
 	 */
 	public function test_ceiling_is_expected_count_plus_headroom() {
-		// 102 * 1.1 = 112.2, rounded up.
-		$this->assertSame( 113, WP_MCP_AI_Seed_Guard::ceiling( 'teams' ) );
+		// 103 * 1.1 = 113.3, rounded up.
+		$this->assertSame( 114, WP_MCP_AI_Seed_Guard::ceiling( 'teams' ) );
 		// 8 * 1.1 = 8.8, rounded up.
 		$this->assertSame( 9, WP_MCP_AI_Seed_Guard::ceiling( 'task_plans' ) );
 		// Datasets that do not enforce a ceiling return null.
