@@ -155,16 +155,19 @@ final class Frontend_Redirect {
 	 * @return string
 	 */
 	private static function relative_path(): string {
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
-		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
-		$path = trim( $path, '/' );
-		$home = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+		$uri      = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+		$request  = (string) wp_parse_url( $uri, PHP_URL_PATH );
+		$trailing = ( '' === $request || '/' === substr( $request, -1 ) );
+		$path     = trim( $request, '/' );
+		$home     = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
 
 		if ( '' !== $home && ( $path === $home || 0 === strpos( $path, $home . '/' ) ) ) {
 			$path = ltrim( substr( $path, strlen( $home ) ), '/' );
 		}
 
-		return $path;
+		// Keep the public URL's trailing slash: '/shop/' and '/shop' are two
+		// different URLs to a crawler, and the source's canonical form wins.
+		return ( $trailing && '' !== $path ) ? $path . '/' : $path;
 	}
 
 	/**
