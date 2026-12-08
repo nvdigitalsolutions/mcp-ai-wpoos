@@ -4,7 +4,7 @@ Tags: headless, rebuild, webhook, forms, redirects
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -88,6 +88,10 @@ The uncompiled source of this plugin lives in the public repository at https://g
 4. Optional revalidation for managed frontends — a revalidate endpoint and its write-only bearer token; the hop is disabled until both are saved.
 
 == Changelog ==
+
+= 0.6.0 =
+* New: CMS front-end redirect. When a forged frontend owns the public domain, enable "Public site (CMS front-end redirect)" and set the public origin; every front-end request 301s there with its path and query string preserved. `/wp-admin`, `wp-login.php`, `wp-json`, `wp-cron.php`, `admin-ajax.php`, previews and (by default) signed-in editors stay on the CMS.
+* New: a `NVOOS_FORGE_PUBLIC_ORIGIN` constant in wp-config overrides the stored origin for fleet-wide provisioning.
 
 = 0.5.0 =
 * New: `GET /wp-json/nvoos-forge/v1/media` publishes a bounded (2,000-image), cacheable inventory of the media library — dimensions, alt text, parent product and orientation — so a forged frontend can build its media manifest without WP-CLI. Optional `X-Forge-Media-Token`; invalidated on attachment and product-category changes.
