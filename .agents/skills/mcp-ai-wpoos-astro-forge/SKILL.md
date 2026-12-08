@@ -1436,6 +1436,10 @@ contracts, standards checklist, tests and rollout — is
   inventory vs curated assignments, the bridge `/media` route and alt
   write-back, `imageFor`/`productMedia`, `EditorialBand`, and the build-env
   and duplicate-upload traps.
+- CMS front-end redirect (2026-12-08):
+  [`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md) —
+  the public-origin 301, the bypass list, and the Breeze/Varnish purge that
+  has to happen before the redirect is believable.
 - Builder-4 parity gotchas (a gated Elementor 4 rebuild, 2026-11-24):
   [`reference/builder-4-parity-gotchas.md`](reference/builder-4-parity-gotchas.md)
   — hash ids are not CSS identifiers, `--ds-measure` is the content column,
@@ -1575,3 +1579,17 @@ the attachment's `post_parent`, which is how a PDP gets a worn-in image with
 zero curation. Full contract, page patterns and traps:
 [`reference/media-manifest.md`](reference/media-manifest.md).
 
+## CMS front-end redirect (2026-12-08)
+
+The CMS host is a content store, not a second public site. The bridge now
+301s its front end to the public origin, preserving path, query and trailing
+slash, while `wp-admin`, `wp-login.php`, `wp-json`, cron, AJAX, previews and
+(by default) signed-in editors stay. Configure it in
+Settings → Forge Bridge → Public site, or pin it fleet-wide with
+`NVOOS_FORGE_PUBLIC_ORIGIN`.
+
+**Purge Breeze and Varnish before judging it**: a full-page cache answers
+before `template_redirect`, so a cached `200` looks like a broken redirect.
+Clearing `wp-content/cache/breeze` is not enough — `curl -X PURGE` the path
+against Varnish. Full matrix and traps:
+[`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md).
