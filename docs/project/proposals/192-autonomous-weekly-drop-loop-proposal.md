@@ -95,6 +95,8 @@ These are recorded here and should be filed; none blocks this loop, but each is 
 11. **`required_settings` is an AND list, but tools used it as an OR.** `product_actualization` declared `gemini_api_key` and `openai_api_key` under `required_settings` with the comment "at least one of these API keys must be present". `validate_dependencies()` iterates every key and fails on the first empty one, so the tool refused to run on a Gemini-only site. **Fixed** by adding an `any_settings` dependency group with OR semantics (plus a `is_setting_configured()` helper shared with the AND path) and moving the two keys onto it.
 12. **`product_actualization` failed when the uploads temp directory was unwritable.** `wp-content/uploads/wp-mcp-ai-temp` is created by whichever process runs first. Under WP-CLI as a different user than PHP-FPM it exists but is `750`, so `copy()` and `file_put_contents()` failed with permission warnings at four call sites. **Fixed** by falling back to `get_temp_dir()` when `wp_is_writable()` is false.
 13. **`provider=auto` still requires a model at the registry gate.** `get_model_requirements()` returns `required` for `product_actualization`, and `validate_model_requirements()` errors with "This tool requires a model to be specified" before the tool's own `detect_preferred_provider()` can choose Gemini. **Open** — worked around by supplying `context['model'] = 'gemini:gemini-nano-banana-2.1'`; the real fix is for `required` to accept a configured capable provider.
+14. **`vectorize_image` ships without its native binary.** The tool requires `@neplex/vectorizer`, and `bin/vectorize-image.js` looks for `assets/js/vendor/neplex-vectorizer/vectorizer/index.js` in production. The packaged plugin contains that directory but **no `vectorizer.linux-x64-gnu.node`**, so every call exits with code 5 (`MISSING_DEPENDENCY`). The repo's own `npm run install:vectorizer:fix` exists to copy the `.node` into place; the build does not run it. **Worked around live** by installing the package and copying the binary into the vendor directory; the durable fix is to run `install:vectorizer` + `install:vectorizer:fix` in the release build and ship the binary.
+15. **`print_master_preflight` over-counted colour bands (my own tool).** The analysis downscaled with `imagecopyresampled`, which interpolates and invents blend colours along every edge; a genuinely 3-ink master reported 13 bands. **Fixed** by downscaling with `imagecopyresized` (nearest-neighbour) so a flat spot-colour check only ever picks existing pixels.
 
 **Correct creation pattern** (used here):
 
@@ -263,6 +265,21 @@ Two findings the live run produced:
 - **The ladder has no cut-and-sew family**, so a repeating pattern currently routes only to the mug. An AOP tee or tote must be added before a pattern-led drop.
 
 Live verification (2026-12-09): a flat 3-ink 5:6 graphic routes to `tee_adult/front_large/dtg`; photographic routes to `poster/digital` with embroidery excluded; a pattern routes only to `sublimation`; 4 mm text excludes embroidery. Preflight on the Grosvenor proof correctly fails on alpha, dimensions (896 × 1200 vs 4500 × 5400) and aspect (10.4% off), with colour bands at the ceiling of 5.
+
+### 3.5 Building a true print master from a concept render
+
+A generated render is not a print master. `bin/dj-print-master.php` closes the gap in four deterministic steps:
+
+1. **Palette-snap.** Map every pixel to one of the design's inks, or to white. This removes JPEG compression noise and antialiasing *before* tracing, which is what lets a hard colour cap actually hold.
+2. **Vectorise.** Trace the flattened raster with `vectorize_image` (`color_precision=8`, `filter_speckle=4`, `hierarchical=cutout`).
+3. **Rasterise.** Render the SVG at the inset artwork size with `bin/render-svg.js` (`@resvg/resvg-js`). ImageMagick's SVG coder is routinely disabled by security policy (`MVG` `IsCoderAuthorized`), so it cannot be relied on.
+4. **Re-quantise.** `convert -dither None -remap <palette>` snaps the render back onto the exact inks, `-extent` centres it on the full print area, and `-transparent white` produces real alpha.
+
+**The background must stay opaque until step 4.** VTracer traces a transparent region as a *filled* path, so flattening the background to alpha before tracing yields an opaque background layer and a zero safe margin. Keeping white through the trace and keying it at the raster stage is the only reliable order.
+
+**The artwork is rendered into the safe box, not the full area.** A 15 × 18 print area includes a 1.5 in margin, so the artwork is rendered at 3600 × 4319 and centred on the 4500 × 5400 canvas. Rendering full-bleed fails `safe_margin` by design.
+
+Spindle City result: concept render (896 × 1200 JPEG, no alpha, 13 bands) → master `101830` (4500 × 5400 PNG, RGBA, **3 colour bands**, 567 px clear margin, 393 KB). All six preflight checks pass. The trade-off is that tracing an 896 px source roughens the finest speaker-grille detail; a source generated at higher resolution, or hand-authored SVG, would keep it.
 
 ---
 

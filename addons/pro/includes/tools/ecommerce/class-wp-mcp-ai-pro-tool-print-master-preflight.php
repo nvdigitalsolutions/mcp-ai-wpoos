@@ -538,7 +538,10 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 
 			imagealphablending( $sample, false );
 			imagesavealpha( $sample, true );
-			imagecopyresampled( $sample, $image, 0, 0, 0, 0, $sample_w, $sample_h, $width, $height );
+			// Nearest-neighbour, not resampled: interpolation invents blend colours
+			// along every edge, which then read as extra "inks" in the band count.
+			// For a flat spot-colour check the downscale must only pick pixels.
+			imagecopyresized( $sample, $image, 0, 0, 0, 0, $sample_w, $sample_h, $width, $height );
 
 			$bands = array();
 			$total = 0;
