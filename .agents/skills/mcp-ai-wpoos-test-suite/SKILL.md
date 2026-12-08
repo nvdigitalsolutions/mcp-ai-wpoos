@@ -372,3 +372,26 @@ Moved to `reference/cluster-state-board.md` (the merged-cluster PR ledger).
   manifest is the single source of truth — new tool annotations land in the
   same PR as their manifest entry (rollout complete via #6729–#6738; docs
   closure #6739).
+
+## Pattern: test the rule, not the command class
+
+WP-CLI command classes begin with a guard such as
+`if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) { return; }`, so the class cannot be
+loaded under PHPUnit at all. A behavioural test aimed at the command will
+never run.
+
+When a bug lives in a command's decision logic, extract that logic into a
+dependency-free class and test the class:
+
+- Keep the rule pure: no `WP_CLI`, no `WP_CLI::log()`, no `WP_CLI::error()`.
+- WordPress helper functions (`sanitize_key`, `absint`, …) are safe to use —
+  they exist under `WP_UnitTestCase`.
+- Assert the precedence ladder explicitly: every rung, plus the empty and
+  null cases, plus sanitisation.
+- Ship a `tests/manual/*.php` offline harness with stubs for the same
+  assertions, so the behaviour can be proven when `vendor/` autoload is
+  unavailable.
+
+Precedent: a chat-command precedence rule living in its own resolver class,
+with a unit test and a 15-assertion offline harness, while the command class
+itself stayed untestable by design.

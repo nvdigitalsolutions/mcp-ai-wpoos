@@ -1100,3 +1100,33 @@ proposed in
 When a toolkit audit surfaces tools that block for tens of seconds (OCR,
 document generation, video), the chat-stream impact of those tools is the
 same class of production risk — keep the two loops linked.
+
+## Security posture: recompute before you believe the score
+
+`WP_MCP_AI_Security_Posture::get_report()` caches its report in a transient
+and evaluates the **stored** settings option, while the runtime merges section
+defaults. A site can therefore report a failing posture for controls that are
+live, and a low score is not evidence that protection is absent.
+
+- Bust the cache with `invalidate_cache()`, then call `get_report( true )`.
+- Evaluate in a context where `is_ssl()` is true, or every HTTPS and cookie
+  signal false-fails: set `$_SERVER['HTTPS'] = 'on'` and
+  `$_SERVER['SERVER_PORT'] = 443` first.
+- Cross-check individual signals. `provider_keys`, `secure_cookies` and `csrf`
+  commonly false-fail under CLI even when the provider works and the session
+  cookie is `Secure; HttpOnly` — confirm with a real header capture.
+- Persist intended values explicitly instead of relying on defaults, so the
+  posture report, the CLI gates and the runtime agree.
+
+## Agentic runs need an explicit research budget
+
+An unconstrained research prompt will spend every iteration on `web_search`
+and return **empty content with HTTP 200**. The run reports `success`;
+nothing was produced. Symptom: tens of tool calls in `tool_results`, large
+`prompt_tokens`, `content` length zero.
+
+Put a hard budget in both the system prompt and the scheduled message
+("at most one deep-research call and twelve searches, then write"), state that
+an empty reply is a failure, and allow an honest `editorial` source label so
+the model can finish from what it has instead of searching again. Judge a run
+by its output length, not its status field.

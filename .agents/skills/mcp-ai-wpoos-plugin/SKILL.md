@@ -1441,3 +1441,30 @@ read the legacy keys too, so treat their model column as unreliable.
 - Seeder safety (one-shot, locked, idempotent): `reference/seeder-safety.md`
 - Seed data canon: `includes/knowledge-base/teams/`, `includes/professions/`, `includes/class-wp-mcp-ai-task-plan-seeder.php`
 - Implementation plans: `docs/developer/implementation-plan-mcp-agent-compat.md`, `docs/developer/legacy-sse-transport-plan.md`
+
+## CLI gotchas (verified on 1.2.31)
+
+- **`wp mcp-ai schedule list|get|run` is gated behind the
+  `enable_cron_orchestration` setting**, not the `toolkit list`. The cron event
+  `wp_mcp_ai_pro_schedule_exec` can be armed and firing while the CLI still
+  refuses with "The Cron-Based Task Orchestration toolkit is not enabled."
+  Persist the setting (`wp mcp-ai settings set enable_cron_orchestration 1`) so
+  the runtime, the CLI gate and the settings UI all read the same state.
+- **There is no `schedule create` subcommand.** Create schedules through
+  `WP_MCP_AI_Pro_Schedule_Manager::create_schedule()` via `wp eval-file`.
+  `assistant_run` needs `assistant_config.assistant_id` and `.message`; a
+  recurring cadence starts one full interval from creation.
+- **`wp mcp-ai schedule run` prompts for confirmation** and hangs a
+  non-interactive shell. Pass `--yes`, and run long agentic schedules under
+  `nohup` with output redirected rather than holding an SSH session open.
+- **`scp` is jailed to the home directory even when the SSH shell is not.**
+  Upload to the home directory, then `cp` into `wp-content/` over SSH.
+- **`wp mcp-ai chat --assistant=<id>` honours the assistant's provider and
+  model from 1.2.32** (precedence: explicit flag, then assistant config, then
+  router default). On older builds it used only the system prompt and fell
+  through to `provider_priority_list`, while still *printing* the assistant's
+  provider — so the reported model can be wrong. Re-verify the reported model
+  against a provider-specific marker on older builds.
+- **Assistant tool assignments are a PHP array**, not a JSON string. Writing a
+  JSON string silently sanitises to an empty array, and the assistant then has
+  no tools at all.

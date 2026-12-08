@@ -286,3 +286,28 @@ Date: <YYYY-MM-DD>
 - Real-world snippets with the fix applied: `examples/`
 - WordPress core: [Plugin Security Handbook](https://developer.wordpress.org/plugins/security/)
 - Capability map: [Roles and Capabilities](https://wordpress.org/documentation/article/roles-and-capabilities/)
+
+## Settings that must never be blanket-enabled
+
+A plugin security settings page invites "turn everything on". Several controls
+invert behaviour or lock users out:
+
+- **Sandbox / dry-run mode** — every tool silently becomes a no-op.
+- **HITL approval for write tools** — blocks all unattended automation.
+- **An empty IP allowlist** — locks out every visitor the moment it is
+  enabled. Only enable it with real addresses present.
+- **Require-login / minimum-capability gates** — break public chat and
+  storefront surfaces.
+- **HSTS** — a one-way browser commitment. Confirm every subdomain is HTTPS
+  first, and note that code gated on `is_ssl()` will not emit the header
+  behind a reverse proxy; set it at the edge instead.
+- **CSP `frame-ancestors 'none'`** — blocks same-origin framing too and breaks
+  page-builder previews. Prefer `'self'`.
+
+After enabling, verify in this order: front end, `wp-login.php`, the REST
+index, and one authenticated API call. Keep a settings snapshot so rollback is
+a restore, not a memory exercise.
+
+Also check whether the plugin audits its own provider keys: a key-store report
+may cover only a fixed subset, leaving working credentials unaudited. Treat
+database access as key access unless encryption at rest is proven.
