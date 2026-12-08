@@ -55,7 +55,7 @@ class Test_Profession_Seeder_CLI_Guard extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The filter receives the detected CLI state (false outside WP-CLI).
+	 * The filter receives the detected CLI state.
 	 */
 	public function test_cli_filter_receives_detected_state() {
 		$captured = null;
@@ -71,6 +71,11 @@ class Test_Profession_Seeder_CLI_Guard extends WP_UnitTestCase {
 		remove_all_actions( 'admin_init' );
 		WP_MCP_AI_Profession_Seeder::init();
 
-		$this->assertFalse( $captured, 'WP_CLI is not defined in the PHPUnit process, so the filter should receive false.' );
+		// Constants are process-global and another test file defines WP_CLI, so
+		// assert against the detected value rather than assuming it is undefined.
+		$expected = defined( 'WP_CLI' ) && WP_CLI;
+
+		$this->assertIsBool( $captured, 'The filter should receive a boolean CLI state.' );
+		$this->assertSame( $expected, $captured, 'The filter should receive the detected WP-CLI state.' );
 	}
 }
