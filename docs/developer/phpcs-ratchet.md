@@ -70,10 +70,10 @@ Order matters — specific prefixes come before general ones.
 | Scope | Paths | Errors | Warnings |
 |---|---|---|---|
 | `includes` | `includes/` | 120 | 698 |
-| `addons-pro` | `addons/pro/` | 444 | 2198 |
-| `addons-other` | `addons/` | 270 | 841 |
-| `tests` | `tests/` | 1843 | 1757 |
-| `plugins` | `plugins/` | 106 | 13 |
+| `addons-pro` | `addons/pro/` | 443 | 1643 |
+| `addons-other` | `addons/` | 133 | 767 |
+| `tests` | `tests/` | 357 | 1630 |
+| `plugins` | `plugins/` | 0 | 0 |
 | `core-trees` | `core/`, `shared/`, `.agents/`, `blueprints/` | 198 | 12 |
 | `misc` | `examples/`, `.github/`, `mcp-ai-wpoos.php`, `mcp-ai-wpoos-base.php` | 28 | 31 |
 | `uncovered` | *(catch-all)* | 0 | 0 |
@@ -82,7 +82,10 @@ Order matters — specific prefixes come before general ones.
 `tests/helpers/`, `tests/fixtures/`, the `nvoos-content-graph*` plugins and the
 `nvoos-astro-bridge` / `nvoos-wifi` addons are excluded by `phpcs.xml.dist`
 itself and therefore produce no messages to budget. They are enforced by their
-own rulesets in the same workflow.
+own rulesets in the same workflow. Standalone plugins under `plugins/` are still
+scanned for the base ruleset's other sniffs, but its text-domain, WP file-name
+and heredoc gates are scoped away from them: each plugin ships its own text
+domain, PSR-4 file naming and ruleset.
 
 ## Everyday use
 
