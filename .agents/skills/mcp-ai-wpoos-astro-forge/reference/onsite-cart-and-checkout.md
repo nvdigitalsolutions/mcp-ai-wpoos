@@ -82,6 +82,18 @@ Do not remove the inline script's no-JS fallback text and do not leave a form
 `action` pointing at the Woo cart URL. A form with no action reloads the PDP if
 JS is off; say that plainly in the `<noscript>` copy and offer a contact link.
 
+## Colour swatches
+
+A hardcoded Woo `pa_color` slug → hex map silently falls back to a grey
+placeholder when the catalog gains a term. When a palette changes:
+
+- `wp term list pa_color --fields=name,slug` and cover every slug in the map.
+- Use the garment maker's published hex chart for the new names; keep any
+  tuned values that already match the mockups.
+- Verify on a product that actually contains the new colours. A product whose
+  variations do not include the new term can look correct while the missing
+  slug is still grey elsewhere.
+
 ## Header badge
 
 - `<a href="/cart/">` plus an absolutely-positioned `<span data-cart-count>`.
@@ -170,3 +182,63 @@ A kit lifted from another example may import modules that only exist there
 (`../report/invoice`, `../content/portable-text`). Type-check immediately after
 copying and delete or retype unused imports. Keep `src/lib/commerce/types.ts`
 as the contract; never bind the UI to backend-specific field names.
+
+## Cold render: fetch the product reads in parallel
+
+The SSR product route needs the product body plus (often) an SEO sidecar and a
+variation matrix. Awaiting them in sequence pays the sum of three CMS
+round-trips; on a slow Woo install that is ~10s per cold page.
+
+- Start the optional reads before awaiting the product body, then merge the
+  results. The product body is the only hard dependency; SEO and variations
+  are fail-soft.
+- Do **not** send `_embed=1` unless the template actually reads `_embedded`
+  (author, featured media, terms). On a 30 KB product it can add ~2s, and the
+  flat Woo response already carries `images` and `categories`.
+- Measure with `curl -w 'ttfb=%{time_starttransfer}'`. A cache-buster query is
+  a new cache key; compare a plain second request.
+
+## Cache the page and warm it after boot
+
+- `memoryCache()` is per process. `Astro.cache.set({ maxAge, swr, tags })` plus
+  the response `Cache-Control` is what makes a repeat render fast. SWR serves
+  the stale copy while the origin refreshes, so a cold render only follows a
+  restart or a purge.
+- Prerendered HTML is served by the deploy static handler, not Astro
+  middleware. Give public `.html` a public `s-maxage`/`swr` policy there, and
+  keep `cart`, `checkout`, `account`, `search`, `preview`, `api`, `wp-`, `mcp`
+  and `manage` on `no-store`.
+- Warm on boot: read `dist/client/sitemap.xml` and fetch up to N URLs through
+  the site's **own public origin** (not `127.0.0.1`), with small concurrency.
+  A localhost warm can land on a different cache key when the proxy's public
+  host is not pinned at runtime. Log `[prewarm] warmed N/M`.
+- Verify with the origin cache header (`X-Astro-Cache: HIT`) on a URL you have
+  never opened.
+- Cloudflare does not cache HTML by default and bypasses an SSR media proxy
+  that sets a cookie. Origin headers alone are not enough: add a Cache Rule
+  (needs `cache-settings.write`) or a media Page Rule, then check
+  `cf-cache-status: HIT`. The boot warm goes through the public origin, so it
+  also fills the edge once the rule exists.
+- The media proxy should send `public, max-age=3600, s-maxage=86400,
+  stale-while-revalidate=604800`, delete `set-cookie`, and `vary:
+  accept-encoding`. A CMS upload URL is not content-hashed, so keep the build
+  `?v=` token and let the edge TTL expire.
+
+## Go-live pre-flight: a shipping rate must exist
+
+A checkout that reaches the address step is not finished. Assert that the
+checkout document contains a non-empty rate for a real destination:
+
+```json
+"shippingRates": [{ "packageId": "0", "rates": [] }]
+```
+
+An empty `rates` array means Woo has no zone/method for that address, or the
+fulfilment plugin returned nothing. Printful returns an empty package when its
+token is rejected (`401`) or when the connected store has no synced variants
+for the Woo variation IDs. Check the plugin's `wc-logs/printful-*` log,
+`GET /sync/variants?external_ids=<woo-variation-id>` and
+`POST /shipping/rates`. A reconnect can create a new empty store, so re-sync
+the catalog or add a Woo flat-rate fallback before launch. Drive the address
+step in Playwright and wait for `[data-shipping-rate]`; stop before Place order
+with a live key.

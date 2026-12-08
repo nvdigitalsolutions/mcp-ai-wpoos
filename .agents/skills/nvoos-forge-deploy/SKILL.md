@@ -627,4 +627,6 @@ flood, the token/provenance checks stop a single crafted request.
   contract that a server build depends on (2026-11-26 to 2026-11-30).
 - The bridge plugin side (`nvoos-forge-bridge`, cache tags, preview tokens,
   the shared `lib/forms-core` gate ladder) → `mcp-ai-wpoos-astro-storefront`.
+- Cache policy, boot warm and edge verification →
+  `reference/cache-and-prewarm.md`.
 - PR/merge discipline for this repo → `mcp-ai-wpoos-git-ops`.

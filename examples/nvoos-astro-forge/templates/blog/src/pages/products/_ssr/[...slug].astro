@@ -46,11 +46,19 @@ const auth = productsRef.source === 'payload' ? undefined : productsRef.authMode
 const siteUrl = (import.meta.env.WP_SITE_URL ?? manifest.url ?? '').replace(/\/+$/, '');
 const client = new WpClient({ baseUrl: siteUrl, auth });
 
+// The product body is required; the SEO sidecar is independent and fail-soft.
+// Start both together: sequential awaits pay the sum of two CMS round-trips.
+const seoPromise = productsRef.seoFrom
+	? client
+			.get<Record<string, unknown>>(`${productsRef.seoFrom}/${numericId}`, {
+				_fields: SEO_SIDECAR_FIELDS.join(','),
+			})
+			.catch(() => null)
+	: Promise.resolve(null);
+
 let entry: Record<string, unknown>;
 try {
-	const { body } = await client.get<Record<string, unknown>>(`${productsRef.restBase}/${numericId}`, {
-		_embed: '1',
-	});
+	const { body } = await client.get<Record<string, unknown>>(`${productsRef.restBase}/${numericId}`);
 	entry = body ?? {};
 } catch (error) {
 	if (error instanceof WpClientError && (error.code === 'wp_not_found' || error.code === 'wp_auth_required')) {
@@ -59,27 +67,15 @@ try {
 	return new Response('Upstream error', { status: 502 });
 }
 
-// Proposal 135 / 2b — tag this response so POST /api/revalidate can purge
-// exactly this product (or the whole collection) in seconds, no rebuild.
-// Guarded by the generated MANAGED flag: an ssr-without-managed build has no
-// cache provider, so it must never touch the cache API.
+// Cache the rendered product; the bridge webhook invalidates on change.
 if (MANAGED) {
-	Astro.cache.set({ maxAge: 300, swr: 600, tags: ['products', `products:${numericId}`] });
+	Astro.cache.set({ maxAge: 600, swr: 1200, tags: ['products', `products:${numericId}`] });
 }
 
 // Proposal 131 — merge the product CPT's SEO fields (wc/v3 carries none).
-// One extra request, fail-soft: a missing SEO surface never 500s the PDP.
-if (productsRef.seoFrom) {
-	try {
-		const { body: seoBody } = await client.get<Record<string, unknown>>(`${productsRef.seoFrom}/${numericId}`, {
-			_fields: SEO_SIDECAR_FIELDS.join(','),
-		});
-		if (seoBody && typeof seoBody === 'object') {
-			entry = { ...entry, ...seoBody };
-		}
-	} catch {
-		// Bonus facts — the PDP renders with the commerce fields alone.
-	}
+const seo = await seoPromise;
+if (seo?.body && typeof seo.body === 'object') {
+	entry = { ...entry, ...seo.body };
 }
 
 const raw = productsRef.source === 'payload' ? extractPayloadRaw(entry) : extractRaw(entry);
@@ -125,7 +121,7 @@ const jsonLd = buildGraph(
 );
 
 // Cache the rendered product — the bridge webhook invalidates on change.
-Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1200');
 ---
 
 <Base title={seoTitle} description={seoDescription} canonical={pageUrl} seo={raw.seo}>
