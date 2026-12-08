@@ -87,6 +87,8 @@ These are recorded here and should be filed; none blocks this loop, but each is 
 3. `WP_MCP_AI_Printful_Client::get_stores()` returns the **envelope** (`items` / `paging`); `test_printful_connection()` does `count( $response )`, so it reports "2 stores authorized" for a single store.
 4. `create_sync_product()` hard-codes `store/products` and has no `platform` switch, so it cannot reach the ecommerce `sync/products` resource at all.
 5. **`wp mcp-ai chat --assistant=<id>` ignores the assistant's provider and model.** It injects the system prompt into the messages but never puts `provider` or `model` into the router options, so the router walks its provider priority list and reports whichever provider actually answered. An assistant pinned to Gemini can silently answer from DeepSeek. **Fixed in 1.2.32** (see `CHANGELOG.md`): precedence is now flag > assistant config > router default, resolved in `WP_MCP_AI_CLI_Chat_Options::resolve()`.
+6. **`okf_write_concept` corrupted ampersands in stored markdown.** The tool ran `wp_kses_post()` on the body, and `OkfWriter::append_log()` ran it on log entries. Kses entity-encodes `& < > " '` in text nodes — correct for HTML output, wrong for markdown written to disk verbatim. A bare `&` was stored as `&amp;`, and rewriting the same concept turned that into `&amp;amp;`. **Fixed (1.2.30):** a shared `WP_MCP_AI_OKF_Writer::decode_kses_entities()` reverses exactly the five entities in one non-recursive `strtr` pass, so kses still strips tags. Verified live: three sequential writes keep a bare `&`, while `<script>` and `onclick` are still removed.
+7. **The Content Graph mirror still carries defect 6.** `plugins/nvoos-content-graph-ai/src/Engine/Okf/OkfWriter.php::append_log()` still runs `\wp_kses_post( $entry )`. **Open** — port `decode_kses_entities()` and route the log line through it. The CG `write_concept()` body path is clean; do not add kses there.
 
 **Correct creation pattern** (used here):
 
@@ -224,6 +226,14 @@ The graphic reaches the shirt through **one** path, and it is not `product_actua
 | Marketing images | `product_actualization` (Pro) | **lifestyle/scene shots for ads and social — never used for printing** |
 
 `product_actualization` is explicitly a marketing tool ("lifestyle marketing shots, social ads, and product visualization"). It composites a product image into a generated scene; it does not apply artwork to a garment and Printful never sees it. Use it *after* the mockups exist, to make the social and email imagery for stage 6.
+
+**Output-fidelity caveat (verified 2026-12-09).** `generate_gemini_image` treats `mime_type` and `aspect_ratio` as *preferences*. With `mime_type=image/png` and `aspect_ratio=3:4` it returned a **JPEG at 896 × 1200 with no alpha**. The print brief asks for a 4500 × 5400 transparent PNG, so the pipeline needs an explicit **key + upscale** step between generation and `POST /files`:
+
+1. key the flat white field to alpha (the brief specifies a pure-white background precisely so this is deterministic);
+2. upscale to 4500 × 5400 (≈ 5×) with a resampler that preserves hard edges — a vector trace (`vectorize_image`) then re-render is the safer route for a three-spot-ink separation than a photographic upscaler;
+3. re-assert the three ink values after upscaling, since resampling drifts flat fills by a few levels.
+
+Never assume the returned asset is transparent, the requested size, or the requested format. Record the actual bytes/dimensions with each proof so drift is visible.
 
 ---
 

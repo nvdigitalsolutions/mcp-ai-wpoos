@@ -147,6 +147,50 @@ Escape **at the point of output**, in the right context:
 `echo $foo;` where `$foo` came from input or DB without escaping → XSS.
 This is the most common finding in plugin audits.
 
+### 4a. Choose the sanitiser by the *sink*, not only the data type
+
+`wp_kses_post()` is an **HTML output escaper**. It is the wrong tool when the
+destination is a file, a markdown document, a plain-text store, a CSV cell or an
+email *header*, because kses entity-encodes `& < > " '` in text nodes and that
+encoding is then persisted:
+
+| Sink | Correct sanitiser |
+|---|---|
+| HTML rendered to a browser | `wp_kses_post()` / `esc_html()` |
+| Markdown written to disk | strip tags, then restore `& < > " '` |
+| Plain text / CSV cell | `sanitize_text_field()` (no entity encoding) |
+| HTML email body | `wp_kses_post()` — correct here |
+
+The failure mode is silent and compounding. A bare `&` is stored as `&amp;`; the
+next write of the same content turns that into `&amp;amp;`. Reading the value
+back through a browser *looks* correct, so it survives review — the bug is only
+visible in the stored file.
+
+If you must run kses before storing verbatim text, invert **exactly** the five
+entities it introduces, in a single non-recursive pass:
+
+```php
+$clean  = wp_kses_post( (string) $raw );
+$stored = strtr(
+    $clean,
+    array(
+        '&amp;'  => '&',
+        '&lt;'   => '<',
+        '&gt;'   => '>',
+        '&quot;' => '"',
+        '&#039;' => "'",
+        '&#39;'  => "'",
+    )
+);
+```
+
+Never use recursive `html_entity_decode()` here: a recursive decode turns a
+stored `&amp;lt;script&amp;gt;` back into a live tag. `strtr()` with an array
+does **not** re-scan its own replacements, which is exactly what makes it the
+correct inverse of the encode. Add an **idempotency test** — write the same
+payload two or three times and assert the stored value is byte-identical each
+time. That test is the only thing that catches the compounding case.
+
 ### 5. SQL: always prepare
 
 ```php

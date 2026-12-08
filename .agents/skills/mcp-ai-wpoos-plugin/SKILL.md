@@ -1468,6 +1468,51 @@ read the legacy keys too, so treat their model column as unreliable.
 - **Assistant tool assignments are a PHP array**, not a JSON string. Writing a
   JSON string silently sanitises to an empty array, and the assistant then has
   no tools at all.
+- **The subcommand is `wp mcp-ai tool call <slug> --args='{…}'`**; there is no
+  `tool execute`. For scripts, skip JSON quoting entirely and call
+  `WP_MCP_AI_Tool_Registry::get_instance()->execute_tool( $slug, $args, $context )`
+  from `wp eval-file`. Note that `$tool->get_definition()` returns only
+  name/description — the JSON schema lives in **`get_parameters_schema()`** — and
+  the registry aliases slugs (`generate_gemini_image` resolves to the
+  `_validated` variant).
+- **Image tools treat `mime_type` and `aspect_ratio` as preferences, not
+  contracts.** On 1.2.31 `generate_gemini_image` with `mime_type=image/png` and
+  `aspect_ratio=3:4` returned a **JPEG at 896 × 1200** with no alpha channel.
+  Plan a keying + upscale step for any print-bound asset; never assume the
+  returned file is transparent, the requested size, or the requested format.
+
+## Deploying a single patched file to the Complete distro
+
+The `nvdigital-open-operator-system-oos-complete` build **rewrites the text
+domain**: the repo says `'mcp-ai-wpoos'`, the shipped plugin says
+`'nvdigital-open-operator-system-oos'`. Copying a repo file straight over the
+live one silently reverts any live-only change to that file and reintroduces the
+wrong domain.
+
+Safe loop (verified against 1.2.31):
+
+1. **Prove the live file matches your base** before patching:
+   `git show <base>:path | md5sum` vs `ssh … md5sum <live path>`. If they differ,
+   pull the live file down with `ssh … 'cat <live path>' > /tmp/live.php`
+   (an `scp` *download* from a `wp-content/` path fails — the jail is
+   home-relative) and `diff -u` it against the repo base. On 1.2.31 the only
+   difference is usually the text domain.
+2. **Build the live candidate**: `sed 's/mcp-ai-wpoos/nvdigital-open-operator-system-oos/g'`
+   over your patched file.
+3. **Diff the candidate against the live file.** The diff must contain *only*
+   your intended change. Anything else means you are about to regress a shipped
+   fix — stop and re-derive the patch.
+4. **Back up, upload to the home directory, `cp` into place, then verify** with
+   `php -l` on the live path and an `md5sum` match against the candidate.
+5. Keep the fix on the **PR worktree**, not the shared main worktree. Compare
+   `git rev-parse <main HEAD>:path` with `git rev-parse <pr HEAD>:path` first;
+   when they match, `cp` the file into the worktree and `git checkout --` the
+   shared tree so other agents do not inherit a stray uncommitted edit.
+
+`scp` to an absolute `/home/<user>/…` destination can fail intermittently with
+`stat remote: No such file or directory`; a **relative** destination
+(`user@host:file.php`) succeeds. Confirm with `md5sum` on both ends rather than
+trusting the exit status.
 
 ## Building an assistant fleet (verified pattern)
 
