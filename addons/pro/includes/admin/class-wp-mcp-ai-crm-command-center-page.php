@@ -443,6 +443,78 @@ class WP_MCP_AI_CRM_Command_Center_Page {
 	/**
 	 * Render the Overview tab with CRM KPIs and quick links.
 	 */
+	/**
+	 * Read-only import-run history panel.
+	 *
+	 * @return void
+	 */
+	private static function render_import_runs_section() {
+		if ( ! class_exists( 'WP_MCP_AI_CRM_Import_Gate' ) ) {
+			return;
+		}
+
+		$history = WP_MCP_AI_CRM_Import_Gate::get_history();
+		?>
+		<div class="crm-cc-section">
+			<h2><?php esc_html_e( 'Import Runs', 'mcp-ai-wpoos-pro' ); ?></h2>
+			<?php if ( empty( $history ) ) : ?>
+				<p><?php esc_html_e( 'No import runs recorded yet. Run import_crm_csv with a business profile to populate this panel.', 'mcp-ai-wpoos-pro' ); ?></p>
+			<?php else : ?>
+				<table class="widefat striped" style="border: none;">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Finished', 'mcp-ai-wpoos-pro' ); ?></th>
+							<th><?php esc_html_e( 'Source', 'mcp-ai-wpoos-pro' ); ?></th>
+							<th><?php esc_html_e( 'Profile', 'mcp-ai-wpoos-pro' ); ?></th>
+							<th><?php esc_html_e( 'Counts', 'mcp-ai-wpoos-pro' ); ?></th>
+							<th><?php esc_html_e( 'Top codes', 'mcp-ai-wpoos-pro' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( array_slice( $history, 0, 20 ) as $run ) : ?>
+							<tr>
+								<td><?php echo esc_html( isset( $run['finished_at'] ) ? $run['finished_at'] : '' ); ?></td>
+								<td><?php echo esc_html( isset( $run['source'] ) ? $run['source'] : '' ); ?></td>
+								<td><?php echo esc_html( isset( $run['profile'] ) ? $run['profile'] : '' ); ?></td>
+								<td>
+									<?php
+									$counts = isset( $run['counts'] ) && is_array( $run['counts'] ) ? $run['counts'] : array();
+									$parts  = array();
+									foreach ( $counts as $key => $count ) {
+										$parts[] = sanitize_key( (string) $key ) . ': ' . absint( $count );
+									}
+									echo esc_html( implode( ', ', $parts ) );
+									?>
+								</td>
+								<td>
+									<?php
+									$codes = isset( $run['top_codes'] ) && is_array( $run['top_codes'] ) ? $run['top_codes'] : array();
+									$parts = array();
+									foreach ( array_slice( $codes, 0, 5, true ) as $code => $count ) {
+										$parts[] = sanitize_key( (string) $code ) . ' (' . absint( $count ) . ')';
+									}
+									echo esc_html( implode( ', ', $parts ) );
+									?>
+								</td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+				<p style="margin-top: 12px;">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-mcp-ai-crm-toolkit-settings' ) ); ?>">
+						<?php esc_html_e( 'Manage the business profile and gate policy →', 'mcp-ai-wpoos-pro' ); ?>
+					</a>
+				</p>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render the overview tab.
+	 *
+	 * @return void
+	 */
 	private static function render_overview_tab() {
 			$leads_count       = self::get_cpt_count( 'mcp_ai_lead', 'publish' );
 			$deals_count       = self::get_cpt_count( 'mcp_ai_deal', 'publish' );
@@ -747,6 +819,8 @@ class WP_MCP_AI_CRM_Command_Center_Page {
 				<?php endif; ?>
 			</div>
 		</div>
+
+		<?php self::render_import_runs_section(); ?>
 
 		<div class="crm-cc-section">
 			<h2><?php esc_html_e( 'Quick Actions', 'mcp-ai-wpoos-pro' ); ?></h2>

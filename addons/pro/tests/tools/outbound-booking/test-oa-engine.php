@@ -88,6 +88,8 @@ class Test_OA_Engine extends WP_UnitTestCase {
 		update_post_meta( $this->lead_id, 'email', 'jane@example.test' );
 		update_post_meta( $this->lead_id, 'first_name', 'Jane' );
 		update_post_meta( $this->lead_id, '_oa_email_consent', '1' );
+		// Strict gate policy requires a decision anchor before cold email.
+		update_post_meta( $this->lead_id, '_crm_last_qualified_at', time() );
 
 		$this->angle_id = wp_insert_post(
 			array(
@@ -142,6 +144,8 @@ class Test_OA_Engine extends WP_UnitTestCase {
 		update_post_meta( $this->lead_id, '_active_sequence_id', $this->sequence_id );
 		update_post_meta( $this->lead_id, '_sequence_step', 0 );
 		update_post_meta( $this->lead_id, '_oa_email_consent', '1' );
+		// Strict gate policy requires a decision anchor before cold email.
+		update_post_meta( $this->lead_id, '_crm_last_qualified_at', time() );
 	}
 
 	/**
@@ -160,6 +164,8 @@ class Test_OA_Engine extends WP_UnitTestCase {
 		update_post_meta( $lead_id, 'email', 'john@example.test' );
 		update_post_meta( $lead_id, 'first_name', 'John' );
 		update_post_meta( $lead_id, '_oa_email_consent', '1' );
+		// Strict gate policy requires a decision anchor before cold email.
+		update_post_meta( $lead_id, '_crm_last_qualified_at', time() );
 		update_post_meta( $lead_id, '_active_sequence_id', $this->sequence_id );
 		update_post_meta( $lead_id, '_sequence_step', 0 );
 		return $lead_id;

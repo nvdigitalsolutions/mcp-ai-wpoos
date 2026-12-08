@@ -43,24 +43,46 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 	 *
 	 * @var string
 	 */
-	const REASON_MISSING_FIELD   = 'missing_field';
-	const REASON_UNKNOWN_CHANNEL = 'unknown_channel';
-	const REASON_RECIPIENT       = 'recipient_invalid';
-	const REASON_RECIPIENT_MATCH = 'recipient_mismatch';
-	const REASON_NOT_DELIVERABLE = 'address_not_deliverable';
-	const REASON_DNC             = 'do_not_contact';
-	const REASON_SUBJECT_EMPTY   = 'subject_empty';
-	const REASON_SUBJECT_LENGTH  = 'subject_too_long';
-	const REASON_BODY_EMPTY      = 'body_empty';
-	const REASON_BODY_LENGTH     = 'body_too_long';
-	const REASON_CHANNEL_LENGTH  = 'channel_message_too_long';
-	const REASON_MERGE_TAG       = 'merge_tag_unrendered';
-	const REASON_BANNED_PHRASE   = 'banned_phrase';
-	const REASON_LINK_BUDGET     = 'too_many_links';
-	const REASON_HTML_BODY       = 'html_body';
-	const REASON_TRACKING_PIXEL  = 'tracking_pixel';
-	const REASON_POSTAL          = 'postal_address_missing';
-	const REASON_EVIDENCE        = 'evidence_missing';
+	const REASON_MISSING_FIELD          = 'missing_field';
+	const REASON_UNKNOWN_CHANNEL        = 'unknown_channel';
+	const REASON_RECIPIENT              = 'recipient_invalid';
+	const REASON_RECIPIENT_MATCH        = 'recipient_mismatch';
+	const REASON_NOT_DELIVERABLE        = 'address_not_deliverable';
+	const REASON_DNC                    = 'do_not_contact';
+	const REASON_SUBJECT_EMPTY          = 'subject_empty';
+	const REASON_SUBJECT_LENGTH         = 'subject_too_long';
+	const REASON_BODY_EMPTY             = 'body_empty';
+	const REASON_BODY_LENGTH            = 'body_too_long';
+	const REASON_CHANNEL_LENGTH         = 'channel_message_too_long';
+	const REASON_MERGE_TAG              = 'merge_tag_unrendered';
+	const REASON_BANNED_PHRASE          = 'banned_phrase';
+	const REASON_LINK_BUDGET            = 'too_many_links';
+	const REASON_HTML_BODY              = 'html_body';
+	const REASON_TRACKING_PIXEL         = 'tracking_pixel';
+	const REASON_POSTAL                 = 'postal_address_missing';
+	const REASON_EVIDENCE               = 'evidence_missing';
+	const REASON_SUPPRESSION_UNKNOWN    = 'suppression_unknown';
+	const REASON_SUPPRESSION_UNVERIFIED = 'suppression_unverified';
+	const REASON_DECISION_MISSING       = 'decision_missing';
+	const REASON_DECISION_STALE         = 'decision_stale';
+	const REASON_DECISION_GATE          = 'decision_gate';
+	const REASON_EVIDENCE_STALE         = 'evidence_stale';
+	const REASON_OUTBOUND_DISABLED      = 'outbound_disabled';
+	const REASON_DAILY_CAP              = 'daily_cap_reached';
+
+	/**
+	 * Settings migration marker.
+	 *
+	 * @var string
+	 */
+	const VERSION_OPTION = 'wp_mcp_ai_crm_gate_settings_version';
+
+	/**
+	 * Pre-adoption settings backup.
+	 *
+	 * @var string
+	 */
+	const BACKUP_OPTION = 'wp_mcp_ai_crm_gate_settings_backup';
 
 	/**
 	 * Channels that carry an email address.
@@ -84,11 +106,18 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 	private static $settings_cache = null;
 
 	/**
-	 * Default gate settings.
+	 * Last non-blocking warnings from evaluate().
+	 *
+	 * @var array
+	 */
+	private static $last_warnings = array();
+
+	/**
+	 * Base (channel/content) defaults shared by both profiles.
 	 *
 	 * @return array
 	 */
-	public static function defaults() {
+	private static function base_defaults() {
 		return array(
 			'enabled'                => true,
 			'max_subject_chars'      => 90,
@@ -155,6 +184,144 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 	}
 
 	/**
+	 * Defaults for a settings profile.
+	 *
+	 * @param string $profile `strict` or `legacy`.
+	 * @return array
+	 */
+	public static function defaults_for_profile( $profile = 'legacy' ) {
+		$profile  = ( 'strict' === $profile ) ? 'strict' : 'legacy';
+		$defaults = self::base_defaults();
+
+		$defaults['settings_profile']      = $profile;
+		$defaults['require_demand_signal'] = ( 'strict' === $profile );
+		$defaults['decision_ttl_days']     = 14;
+		$defaults['evidence_ttl_days']     = 14;
+		$defaults['suppression_mode']      = ( 'strict' === $profile ) ? 'strict' : 'lenient';
+		$defaults['outbound_enabled']      = true;
+		$defaults['global_daily_cap']      = ( 'strict' === $profile ) ? 200 : 0;
+
+		return $defaults;
+	}
+
+	/**
+	 * Backwards-compatible defaults (legacy profile).
+	 *
+	 * @return array
+	 */
+	public static function defaults() {
+		return self::defaults_for_profile( 'legacy' );
+	}
+
+	/**
+	 * Resolve the settings profile from the stored option and version.
+	 *
+	 * @param array $stored  Stored settings.
+	 * @param int   $version Stored version.
+	 * @return string
+	 */
+	private static function resolve_profile( $stored, $version ) {
+		if ( $version >= 2 ) {
+			return 'strict';
+		}
+
+		if ( 1 === $version ) {
+			return 'legacy';
+		}
+
+		return empty( $stored ) ? 'strict' : 'legacy';
+	}
+
+	/**
+	 * One-time settings migration. Never flips an existing site silently.
+	 *
+	 * @param array $stored  Stored settings.
+	 * @param int   $version Stored version.
+	 * @return array
+	 */
+	private static function maybe_migrate( $stored, $version ) {
+		if ( $version > 0 ) {
+			return $stored;
+		}
+
+		if ( empty( $stored ) ) {
+			update_option( self::OPTION, self::defaults_for_profile( 'strict' ), false );
+			update_option( self::VERSION_OPTION, 2, false );
+			return self::defaults_for_profile( 'strict' );
+		}
+
+		if ( ! isset( $stored['settings_profile'] ) ) {
+			$stored['settings_profile'] = 'legacy';
+		}
+		update_option( self::OPTION, $stored, false );
+		update_option( self::VERSION_OPTION, 1, false );
+
+		return $stored;
+	}
+
+	/**
+	 * Adopt the strict profile. Backs up the previous settings and only fills
+	 * keys that are absent or still equal the legacy default.
+	 *
+	 * @return array
+	 */
+	public static function adopt_strict() {
+		$stored = get_option( self::OPTION, array() );
+		if ( ! is_array( $stored ) ) {
+			$stored = array();
+		}
+
+		update_option( self::BACKUP_OPTION, $stored, false );
+
+		$legacy = self::defaults_for_profile( 'legacy' );
+		$strict = self::defaults_for_profile( 'strict' );
+
+		foreach ( $strict as $key => $value ) {
+			if ( ! array_key_exists( $key, $stored ) || ( isset( $legacy[ $key ] ) && $stored[ $key ] === $legacy[ $key ] ) ) {
+				$stored[ $key ] = $value;
+			}
+		}
+
+		$stored['settings_profile'] = 'strict';
+		update_option( self::OPTION, $stored, false );
+		update_option( self::VERSION_OPTION, 2, false );
+		self::flush_cache();
+
+		return $stored;
+	}
+
+	/**
+	 * Migration version.
+	 *
+	 * @return int
+	 */
+	public static function get_version() {
+		return (int) get_option( self::VERSION_OPTION, 0 );
+	}
+
+	/**
+	 * Pre-adoption backup.
+	 *
+	 * @return array
+	 */
+	public static function get_backup() {
+		$backup = get_option( self::BACKUP_OPTION, array() );
+
+		return is_array( $backup ) ? $backup : array();
+	}
+
+	/**
+	 * Current settings profile.
+	 *
+	 * @return string
+	 */
+	public static function current_profile() {
+		$settings = self::get_settings();
+
+		return isset( $settings['settings_profile'] ) ? $settings['settings_profile'] : 'legacy';
+	}
+
+	/**
 	 * Resolved gate settings.
 	 *
 	 * @return array
@@ -169,7 +336,12 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 			$stored = array();
 		}
 
-		$settings = wp_parse_args( $stored, self::defaults() );
+		$version  = self::get_version();
+		$profile  = self::resolve_profile( $stored, $version );
+		$stored   = self::maybe_migrate( $stored, $version );
+		$defaults = self::defaults_for_profile( $profile );
+
+		$settings = wp_parse_args( $stored, $defaults );
 
 		// Normalise list values that may arrive as newline-separated strings.
 		foreach ( array( 'banned_phrases', 'merge_tokens', 'allowed_link_domains' ) as $key ) {
@@ -181,7 +353,7 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 				);
 			}
 			if ( ! is_array( $settings[ $key ] ) ) {
-				$settings[ $key ] = self::defaults()[ $key ];
+				$settings[ $key ] = $defaults[ $key ];
 			}
 		}
 
@@ -220,6 +392,16 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 	 */
 	public static function flush_cache() {
 		self::$settings_cache = null;
+		self::$last_warnings  = array();
+	}
+
+	/**
+	 * Last non-blocking warnings from the most recent evaluate().
+	 *
+	 * @return array
+	 */
+	public static function get_last_warnings() {
+		return self::$last_warnings;
 	}
 
 	/**
@@ -382,15 +564,58 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 			}
 		}
 
-		// 6. DNC / suppression.
-		if ( '' !== $to && 'email' === $channel && class_exists( 'WP_MCP_AI_CRM_Engine' ) && WP_MCP_AI_CRM_Engine::check_dnc( $to, 'email' ) ) {
-			$add( self::REASON_DNC, __( 'Recipient is on the Do Not Contact list.', 'mcp-ai-wpoos-pro' ) );
-		}
-		if ( '' !== $to && in_array( $channel, array( 'sms', 'whatsapp', 'phone_call' ), true ) && class_exists( 'WP_MCP_AI_CRM_Engine' ) && WP_MCP_AI_CRM_Engine::check_dnc( $to, $channel ) ) {
-			$add( self::REASON_DNC, __( 'Recipient is on the Do Not Contact list.', 'mcp-ai-wpoos-pro' ) );
+		// 6. Suppression status: clear, suppressed or unknown.
+		if ( '' !== $to ) {
+			$suppression = 'clear';
+
+			if ( class_exists( 'WP_MCP_AI_CRM_Suppression' ) ) {
+				$suppression = WP_MCP_AI_CRM_Suppression::status( $to, $channel, $lead_id );
+			} elseif ( class_exists( 'WP_MCP_AI_CRM_Engine' ) && WP_MCP_AI_CRM_Engine::check_dnc( $to, $channel ) ) {
+				$suppression = 'suppressed';
+			}
+
+			if ( 'suppressed' === $suppression ) {
+				$add( self::REASON_DNC, __( 'Recipient is on the Do Not Contact list.', 'mcp-ai-wpoos-pro' ) );
+			} elseif ( 'unknown' === $suppression ) {
+				$mode = isset( $settings['suppression_mode'] ) ? sanitize_key( (string) $settings['suppression_mode'] ) : 'lenient';
+				if ( 'strict' === $mode ) {
+					$add( self::REASON_SUPPRESSION_UNKNOWN, __( 'Suppression could not be verified.', 'mcp-ai-wpoos-pro' ) );
+				} else {
+					$warnings[] = array(
+						'code'   => self::REASON_SUPPRESSION_UNVERIFIED,
+						'detail' => __( 'Suppression could not be verified; lenient mode allowed the send.', 'mcp-ai-wpoos-pro' ),
+					);
+				}
+			}
 		}
 
-		// 7–8. Email content.
+		// 7. Demand signal and decision freshness (cold outreach only).
+		if ( ! empty( $settings['require_demand_signal'] ) && 'email' === $channel && in_array( $kind, array( 'sequence', 'marketing', 'one_off' ), true ) && $lead_id ) {
+			$anchor = self::newest_decision_anchor( $lead_id );
+
+			if ( ! $anchor ) {
+				$add( self::REASON_DECISION_MISSING, __( 'No qualification decision or confirmed signal is recorded for this lead.', 'mcp-ai-wpoos-pro' ) );
+			} else {
+				$ttl_days = max( 1, absint( $settings['decision_ttl_days'] ) );
+				if ( ( time() - $anchor ) > ( $ttl_days * DAY_IN_SECONDS ) ) {
+					$add(
+						self::REASON_DECISION_STALE,
+						sprintf(
+							/* translators: %d: decision TTL in days */
+							__( 'The qualification decision is older than %d days.', 'mcp-ai-wpoos-pro' ),
+							$ttl_days
+						)
+					);
+				}
+			}
+
+			$decision = sanitize_key( (string) get_post_meta( $lead_id, '_crm_outreach_decision', true ) );
+			if ( in_array( $decision, array( 'hold', 'reject' ), true ) ) {
+				$add( self::REASON_DECISION_GATE, __( 'The outreach decision is hold or reject.', 'mcp-ai-wpoos-pro' ) );
+			}
+		}
+
+		// 8–9. Email content.
 		if ( 'email' === $channel ) {
 			if ( '' === $subject ) {
 				$add( self::REASON_SUBJECT_EMPTY, __( 'Subject is empty.', 'mcp-ai-wpoos-pro' ) );
@@ -540,12 +765,31 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 		}
 
 		// 15. Evidence for AI-written personalisation.
-		if ( ! empty( $settings['require_evidence'] ) && 'email' === $channel && 'sequence' === $kind && $lead_id ) {
+		if ( ( ! empty( $settings['require_evidence'] ) || ! empty( $settings['require_demand_signal'] ) ) && 'email' === $channel && in_array( $kind, array( 'sequence', 'marketing', 'one_off' ), true ) && $lead_id ) {
 			$evidence = get_post_meta( $lead_id, '_crm_personalization_evidence', true );
+
 			if ( empty( $evidence ) ) {
-				$add( self::REASON_EVIDENCE, __( 'No personalisation evidence is recorded for this lead.', 'mcp-ai-wpoos-pro' ) );
+				if ( ! empty( $settings['require_evidence'] ) ) {
+					$add( self::REASON_EVIDENCE, __( 'No personalisation evidence is recorded for this lead.', 'mcp-ai-wpoos-pro' ) );
+				}
+			} else {
+				$ts       = self::evidence_timestamp( $evidence );
+				$ttl_days = max( 1, absint( $settings['evidence_ttl_days'] ) );
+
+				if ( $ts && ( time() - $ts ) > ( $ttl_days * DAY_IN_SECONDS ) ) {
+					$add(
+						self::REASON_EVIDENCE_STALE,
+						sprintf(
+							/* translators: %d: evidence TTL in days */
+							__( 'Personalisation evidence is older than %d days.', 'mcp-ai-wpoos-pro' ),
+							$ttl_days
+						)
+					);
+				}
 			}
 		}
+
+		self::$last_warnings = $warnings;
 
 		/**
 		 * Filter the gate result before it is returned.
@@ -573,6 +817,135 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 				'normalized' => $normalized,
 			)
 		);
+	}
+
+	/**
+	 * Newest decision anchor for freshness.
+	 *
+	 * @param int $lead_id Lead ID.
+	 * @return int Unix timestamp, or 0 when no anchor exists.
+	 */
+	private static function newest_decision_anchor( $lead_id ) {
+		$lead_id = absint( $lead_id );
+		if ( ! $lead_id ) {
+			return 0;
+		}
+
+		$max = 0;
+		foreach ( array( '_crm_profile_fit_at', '_crm_last_qualified_at' ) as $key ) {
+			$ts = self::parse_timestamp( get_post_meta( $lead_id, $key, true ) );
+			if ( $ts > $max ) {
+				$max = $ts;
+			}
+		}
+
+		if ( class_exists( 'WP_MCP_AI_CRM_Signals' ) ) {
+			$card = WP_MCP_AI_CRM_Signals::evidence_card( $lead_id );
+			foreach ( (array) ( $card['signals'] ?? array() ) as $signal ) {
+				$key = isset( $signal['key'] ) ? sanitize_key( (string) $signal['key'] ) : '';
+				if ( '' === $key || ! WP_MCP_AI_CRM_Signals::is_confirmed( $key ) ) {
+					continue;
+				}
+
+				$ts = self::parse_timestamp( $signal['observed_at'] ?? '' );
+				if ( $ts > $max ) {
+					$max = $ts;
+				}
+			}
+		}
+
+		return $max;
+	}
+
+	/**
+	 * Parse a stored timestamp.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return int
+	 */
+	private static function parse_timestamp( $value ) {
+		if ( is_numeric( $value ) ) {
+			return absint( $value );
+		}
+
+		$ts = strtotime( (string) $value );
+
+		return $ts ? absint( $ts ) : 0;
+	}
+
+	/**
+	 * Extract a timestamp from evidence metadata.
+	 *
+	 * @param mixed $evidence Evidence value.
+	 * @return int
+	 */
+	private static function evidence_timestamp( $evidence ) {
+		if ( is_array( $evidence ) ) {
+			foreach ( array( 'observed_at', 'recorded_at', 'at', 'date' ) as $key ) {
+				if ( ! empty( $evidence[ $key ] ) ) {
+					$ts = self::parse_timestamp( $evidence[ $key ] );
+					if ( $ts ) {
+						return $ts;
+					}
+				}
+			}
+
+			return 0;
+		}
+
+		if ( is_string( $evidence ) ) {
+			$decoded = json_decode( $evidence, true );
+			if ( is_array( $decoded ) ) {
+				return self::evidence_timestamp( $decoded );
+			}
+
+			$ts = self::parse_timestamp( $evidence );
+			if ( $ts > 1000000 ) {
+				return $ts;
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Store the last gate result on the lead (bounded to five entries).
+	 *
+	 * @param int   $lead_id Lead ID.
+	 * @param array $payload Gate payload.
+	 * @param bool  $allowed Whether the gate allowed the send.
+	 * @param array $codes   Reason codes (strings or {code, detail} arrays).
+	 * @return void
+	 */
+	public static function store_lead_result( $lead_id, array $payload, $allowed, array $codes ) {
+		$lead_id = absint( $lead_id );
+		if ( ! $lead_id ) {
+			return;
+		}
+
+		$clean = array();
+		foreach ( $codes as $code ) {
+			if ( is_array( $code ) ) {
+				$code = isset( $code['code'] ) ? $code['code'] : '';
+			}
+			$code = sanitize_key( (string) $code );
+			if ( '' !== $code ) {
+				$clean[] = $code;
+			}
+		}
+
+		$entry = array(
+			'at'      => gmdate( 'c' ),
+			'kind'    => isset( $payload['kind'] ) ? sanitize_key( (string) $payload['kind'] ) : 'one_off',
+			'channel' => isset( $payload['channel'] ) ? sanitize_key( (string) $payload['channel'] ) : '',
+			'allowed' => (bool) $allowed,
+			'codes'   => array_values( array_unique( $clean ) ),
+		);
+
+		$history = get_post_meta( $lead_id, '_crm_last_gate_result', true );
+		$history = is_array( $history ) ? $history : array();
+		array_unshift( $history, $entry );
+		update_post_meta( $lead_id, '_crm_last_gate_result', array_slice( $history, 0, 5 ) );
 	}
 
 	/**

@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-crm-import-gate.php';
+
 /**
  * Provides functionality to create leads in the CRM system.
  *
@@ -449,6 +451,26 @@ class WP_MCP_AI_Tool_Create_Lead implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 					'action' => 'create',
 				)
 			);
+		}
+
+		// Label the new lead with the business-profile fit and lineage. This
+		// never skips a manually created lead; it only records the decision.
+		if ( class_exists( 'WP_MCP_AI_CRM_Import_Gate' ) ) {
+			$gate_row = array(
+				'email'         => $email,
+				'phone'         => isset( $lead_data['phone'] ) ? $lead_data['phone'] : '',
+				'company'       => isset( $lead_data['company_name'] ) ? $lead_data['company_name'] : '',
+				'job_title'     => isset( $lead_data['job_title'] ) ? $lead_data['job_title'] : '',
+				'source_row_id' => (string) $lead_id,
+			);
+
+			$gate_context = array(
+				'source'       => ! empty( $lead_data['source'] ) ? $lead_data['source'] : 'manual',
+				'source_actor' => get_current_user_id(),
+				'profile_slug' => 'default',
+			);
+
+			WP_MCP_AI_CRM_Import_Gate::label_existing_lead( $lead_id, $gate_row, $gate_context );
 		}
 
 		// --- Gate 2: Escape at exit ---

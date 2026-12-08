@@ -137,6 +137,8 @@ class WP_MCP_AI_Lead_CPT {
 		$columns['lead_status']   = __( 'Status', 'mcp-ai-wpoos-pro' );
 		$columns['lifecycle']     = __( 'Lifecycle', 'mcp-ai-wpoos-pro' );
 		$columns['lead_score']    = __( 'Score', 'mcp-ai-wpoos-pro' );
+		$columns['profile_fit']   = __( 'Profile fit', 'mcp-ai-wpoos-pro' );
+		$columns['last_gate']     = __( 'Last gate', 'mcp-ai-wpoos-pro' );
 		$columns['contact_owner'] = __( 'Owner', 'mcp-ai-wpoos-pro' );
 		$columns['source']        = __( 'Source', 'mcp-ai-wpoos-pro' );
 		$columns['channel_link']  = __( 'Channel', 'mcp-ai-wpoos-pro' );
@@ -186,6 +188,29 @@ class WP_MCP_AI_Lead_CPT {
 			case 'lead_score':
 				$score = get_post_meta( $post_id, 'lead_score', true );
 				echo esc_html( is_numeric( $score ) ? (int) $score : '0' );
+				break;
+			case 'profile_fit':
+				$fit   = get_post_meta( $post_id, '_crm_profile_fit_status', true );
+				$score = get_post_meta( $post_id, '_crm_profile_fit_score', true );
+				if ( ! $fit ) {
+					echo '—';
+					break;
+				}
+				echo esc_html( $fit );
+				if ( is_numeric( $score ) ) {
+					echo ' (' . esc_html( (int) $score ) . ')';
+				}
+				break;
+			case 'last_gate':
+				$history = get_post_meta( $post_id, '_crm_last_gate_result', true );
+				if ( ! is_array( $history ) || empty( $history[0] ) ) {
+					echo '—';
+					break;
+				}
+				$entry   = $history[0];
+				$allowed = ! empty( $entry['allowed'] ) ? __( 'allowed', 'mcp-ai-wpoos-pro' ) : __( 'blocked', 'mcp-ai-wpoos-pro' );
+				$codes   = isset( $entry['codes'] ) && is_array( $entry['codes'] ) ? implode( ', ', array_map( 'sanitize_key', $entry['codes'] ) ) : '';
+				echo esc_html( $allowed . ( $codes ? ': ' . $codes : '' ) );
 				break;
 			case 'contact_owner':
 				$owner = get_post_meta( $post_id, 'contact_owner', true );
@@ -358,6 +383,27 @@ class WP_MCP_AI_Lead_CPT {
 		echo '<option value="active" ' . selected( $selected_merged, 'active', false ) . '>' . esc_html__( 'Active Only', 'mcp-ai-wpoos-pro' ) . '</option>';
 		echo '<option value="merged" ' . selected( $selected_merged, 'merged', false ) . '>' . esc_html__( 'Merged Only', 'mcp-ai-wpoos-pro' ) . '</option>';
 		echo '</select>';
+
+		// Business-profile fit filter.
+		$fit_statuses = array(
+			'fit'      => __( 'Fit', 'mcp-ai-wpoos-pro' ),
+			'marginal' => __( 'Marginal', 'mcp-ai-wpoos-pro' ),
+			'unfit'    => __( 'Unfit', 'mcp-ai-wpoos-pro' ),
+			'unknown'  => __( 'Unknown', 'mcp-ai-wpoos-pro' ),
+		);
+		$selected_fit = isset( $_GET['lead_profile_fit'] ) ? sanitize_key( $_GET['lead_profile_fit'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		echo '<select name="lead_profile_fit">';
+		echo '<option value="">' . esc_html__( 'All Profile Fits', 'mcp-ai-wpoos-pro' ) . '</option>';
+		foreach ( $fit_statuses as $value => $label ) {
+			printf(
+				'<option value="%s" %s>%s</option>',
+				esc_attr( $value ),
+				selected( $selected_fit, $value, false ),
+				esc_html( $label )
+			);
+		}
+		echo '</select>';
 	}
 
 	/**
@@ -390,6 +436,13 @@ class WP_MCP_AI_Lead_CPT {
 			$meta_query[] = array(
 				'key'   => 'lead_status',
 				'value' => sanitize_key( $_GET['lead_status_filter'] ),
+			);
+		}
+
+		if ( ! empty( $_GET['lead_profile_fit'] ) ) {
+			$meta_query[] = array(
+				'key'   => '_crm_profile_fit_status',
+				'value' => sanitize_key( $_GET['lead_profile_fit'] ),
 			);
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended

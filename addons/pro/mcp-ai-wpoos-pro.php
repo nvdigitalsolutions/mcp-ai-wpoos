@@ -1123,6 +1123,10 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				'WP_MCP_AI_Tool_Export_Outreach_Csv'       => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/leads/class-wp-mcp-ai-tool-export-outreach-csv.php',
 				'WP_MCP_AI_Tool_Preview_Pre_Send_Gate'     => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/outbound/class-wp-mcp-ai-tool-preview-pre-send-gate.php',
 				'WP_MCP_AI_Tool_Review_Held_Send'          => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/outbound/class-wp-mcp-ai-tool-review-held-send.php',
+
+				// ── Phase G: Business profile (Proposal 191) — v3.4.0 ──
+				'WP_MCP_AI_Tool_Get_Business_Profile'      => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-tool-get-business-profile.php',
+				'WP_MCP_AI_Tool_Update_Business_Profile'   => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-tool-update-business-profile.php',
 			);
 				$pro_tools = array_merge( $pro_tools, $crm_tools );
 		}

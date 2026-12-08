@@ -31,3 +31,16 @@ ICP profiles stored in `wp_mcp_ai_icp_profiles` option (autoload=no).
 ## Also Load
 - [`.context/conventions.md`](../../../../../.context/conventions.md)
 - [`../README.md`](../README.md) — parent CRM toolkit index
+
+## Layer ownership (Proposal 191)
+
+| Layer | Owns | Must not own |
+|---|---|---|
+| Business Profile (`../profile/`) | Business identity, sender identity, discovery hints, exclusion policy | Scores, consent, sends |
+| ICP module (this folder) | Fit/intent scores, weights, decay | Sender identity, gate decisions |
+| Import gate | Import disposition, coarse fit label, lineage | Sending, consent, deep scoring |
+| Pre-send gate | Admissibility verdict + reason codes | Profile editing, scores, delivery |
+
+The ICP profile stays the only **deep** fit/intent scorer. The Business
+Profile is a separate, singular store; it links to an ICP profile through
+`icp_profile_slug` but does not replace or duplicate the scoring contract.
