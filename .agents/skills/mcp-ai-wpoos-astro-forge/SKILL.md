@@ -1,6 +1,6 @@
 ---
 name: mcp-ai-wpoos-astro-forge
-description: "Ops guide for the NV oOS Astro Forge (Proposal 096): the WP→Astro frontend generator in examples/nvoos-astro-forge (wp-client, content-layer loader, versioned sanitizer, scaffold CLI, blog template, hermetic WP fixture, CI gate). Use when forging a customer frontend, adding a template or collection, debugging the e2e gate, continuing the wc/v3 Woo loader and MCP tool surface, running the design-rebuild loop (design block, contrast audit, forge verify), or working the forms bridge."
+description: "Ops guide for the NV oOS Astro Forge (Proposal 096): the WP→Astro frontend generator in examples/nvoos-astro-forge (scaffold CLI, templates, loaders, sanitizer, CI gate). Use when forging a customer frontend, adding a template or collection, debugging the e2e gate, continuing the wc/v3 Woo loader and MCP tool surface, running the design-rebuild loop (design block, contrast audit, forge verify), working the forms bridge, or curating CMS editorial media (media manifest, EditorialBand, lifestyle imagery)."
 ---
 
 # NV oOS Astro Forge — ops guide (Proposal 096 Phase 0)
@@ -1431,6 +1431,11 @@ contracts, standards checklist, tests and rollout — is
   [`reference/media-localization.md`](reference/media-localization.md) —
   localizing everything `<Image>` cannot see (body `<img>`, chrome
   logos/favicon).
+- Media manifest + editorial bands (2026-12-08):
+  [`reference/media-manifest.md`](reference/media-manifest.md) — the generated
+  inventory vs curated assignments, the bridge `/media` route and alt
+  write-back, `imageFor`/`productMedia`, `EditorialBand`, and the build-env
+  and duplicate-upload traps.
 - Builder-4 parity gotchas (a gated Elementor 4 rebuild, 2026-11-24):
   [`reference/builder-4-parity-gotchas.md`](reference/builder-4-parity-gotchas.md)
   — hash ids are not CSS identifiers, `--ds-measure` is the content column,
@@ -1546,4 +1551,27 @@ the two-step address → Stripe flow, and the local confirmation page — read
 [`reference/onsite-cart-and-checkout.md`](reference/onsite-cart-and-checkout.md).
 It carries the generated-file map, the Playwright checklist and the post-payment
 redirect rule that keeps a successful order on the forged host.
+
+## Media manifest + editorial bands (2026-12-08)
+
+Every forged project now ships the media-manifest stage, because a catalogue
+of studio mockups reads as a print shop while one honest lifestyle image per
+collection reads as a brand. The scaffold writes:
+
+- `src/content/media-manifest.json` — generated inventory (id, url, dimensions,
+  alt, parent product, orientation). Overwritten by `media:sync`.
+- `src/content/media-assignments.json` — curated roles + alt text. Never
+  overwritten; written only when absent.
+- `src/lib/media-manifest.ts` — `imageFor`, `imagesFor`, `productMedia`,
+  `hasRole`.
+- `src/components/EditorialBand.astro` — one image + short story + CTA.
+- `scripts/media-manifest.mjs` + `npm run media:sync|verify|plan`.
+
+The bridge publishes `GET /wp-json/nvoos-forge/v1/media` (bounded, cached,
+optional token) and a capability-gated `POST /media/alt`, so a build can
+inventory and caption the library with no WP-CLI. **An unassigned role renders
+nothing** — curation never blocks a build. `productMedia(id)` is derived from
+the attachment's `post_parent`, which is how a PDP gets a worn-in image with
+zero curation. Full contract, page patterns and traps:
+[`reference/media-manifest.md`](reference/media-manifest.md).
 

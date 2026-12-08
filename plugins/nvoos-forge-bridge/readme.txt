@@ -4,7 +4,7 @@ Tags: headless, rebuild, webhook, forms, redirects
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -88,6 +88,11 @@ The uncompiled source of this plugin lives in the public repository at https://g
 4. Optional revalidation for managed frontends — a revalidate endpoint and its write-only bearer token; the hop is disabled until both are saved.
 
 == Changelog ==
+
+= 0.5.0 =
+* New: `GET /wp-json/nvoos-forge/v1/media` publishes a bounded (2,000-image), cacheable inventory of the media library — dimensions, alt text, parent product and orientation — so a forged frontend can build its media manifest without WP-CLI. Optional `X-Forge-Media-Token`; invalidated on attachment and product-category changes.
+* New: `POST /wp-json/nvoos-forge/v1/media/alt` writes alt text for up to 200 attachments per request (requires `upload_files`). The build never touches files.
+* New: Settings → Forge Bridge gains a Media inventory section (enabled by default, optional token).
 
 = 0.4.0 =
 * New: idempotent retries. A submission may carry an `Idempotency-Key` header (quoted or bare) or an `idempotency_key` field; a retry within ten minutes replays the first outcome instead of dispatching to the native handler a second time. A key reused with a different payload is a `422`, a concurrent retry while the first is still in flight is a `409`, and a malformed key or a header/field disagreement is a `400`.
