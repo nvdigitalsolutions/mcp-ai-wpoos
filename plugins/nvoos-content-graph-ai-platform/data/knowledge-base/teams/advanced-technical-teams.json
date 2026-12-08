@@ -48,9 +48,8 @@
       "description": "Mathematical and statistical analysis professionals.",
       "members": [
         "mathematician",
-        "applied_statistician",
-        "data_scientist",
-        "statistician"
+        "statistician",
+        "data_scientist"
       ],
       "default_provider": "openai",
       "default_model": "gpt-4",

@@ -164,4 +164,63 @@ class Test_Task_Plan_Seeder extends WP_UnitTestCase {
 		// Check for priority tags.
 		$this->assertMatchesRegularExpression( '/\(Priority: (High|Medium|Low)\)/', $content, 'Task plan should contain priority tags' );
 	}
+
+	/**
+	 * A second pass is skipped by the gate and adds nothing.
+	 */
+	public function test_second_pass_without_gate_reset_is_skipped() {
+		delete_option( WP_MCP_AI_Task_Plan_Seeder::SEEDED_OPTION );
+		WP_MCP_AI_Seed_Guard::reset_runtime_state();
+
+		require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-task-plan-seeder.php';
+
+		WP_MCP_AI_Task_Plan_Seeder::seed_task_plans();
+		$before = WP_MCP_AI_Seed_Guard::count_posts( 'mcp_task_plan' );
+
+		$result = WP_MCP_AI_Task_Plan_Seeder::seed_task_plans();
+		$after  = WP_MCP_AI_Seed_Guard::count_posts( 'mcp_task_plan' );
+
+		$this->assertSame( 'skipped', $result['status'] );
+		$this->assertSame( $before, $after, 'A skipped pass must not insert rows.' );
+	}
+
+	/**
+	 * A pre-existing plan with the same slug is reused, not duplicated.
+	 *
+	 * The slug is derived from the plan title, which is exactly how WordPress
+	 * generated the post_name for plans seeded by earlier versions.
+	 */
+	public function test_existing_plan_is_reused() {
+		delete_option( WP_MCP_AI_Task_Plan_Seeder::SEEDED_OPTION );
+		WP_MCP_AI_Seed_Guard::reset_runtime_state();
+
+		require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-task-plan-seeder.php';
+
+		$existing_id = wp_insert_post(
+			array(
+				'post_type'   => 'mcp_task_plan',
+				'post_status' => 'publish',
+				'post_title'  => 'E-commerce Store Launch',
+				'post_name'   => 'e-commerce-store-launch',
+			),
+			true
+		);
+
+		$this->assertIsInt( $existing_id );
+
+		WP_MCP_AI_Task_Plan_Seeder::seed_task_plans();
+
+		$matches = get_posts(
+			array(
+				'post_type'      => 'mcp_task_plan',
+				'post_status'    => 'any',
+				'name'           => 'e-commerce-store-launch',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+			)
+		);
+
+		$this->assertCount( 1, $matches, 'The pre-existing task plan was duplicated.' );
+		$this->assertSame( (int) $existing_id, (int) $matches[0] );
+	}
 }

@@ -22,33 +22,124 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WP_MCP_AI_Team_Seeder {
 	/**
 	 * Option key to track if teams have been seeded.
+	 *
+	 * Kept for backwards compatibility. The authoritative gate now lives in
+	 * the seed registry and is read through WP_MCP_AI_Seed_Guard.
 	 */
 	const SEEDED_OPTION = 'wp_mcp_ai_teams_seeded';
 
 	/**
+	 * Registry dataset key.
+	 */
+	const DATASET = 'teams';
+
+	/**
+	 * Action Scheduler / WP-Cron hook that performs the seed.
+	 */
+	const SEED_HOOK = 'wp_mcp_ai_seed_teams';
+
+	/**
+	 * Action Scheduler group.
+	 */
+	const AS_GROUP = 'wp-mcp-ai-seed';
+
+	/**
 	 * Initialize the seeder.
-	 * Runs once on plugin activation or update.
+	 *
+	 * The seeder never writes on the request that discovers it is missing.
+	 * It queues one background job instead, so a re-entrant admin-ajax purge
+	 * loop cannot re-enter the seeder.
 	 */
 	public static function init() {
-		// Check if already seeded.
-		if ( get_option( self::SEEDED_OPTION, false ) ) {
+		if ( ! self::ensure_guard() ) {
 			return;
 		}
 
-		// Seed teams.
-		add_action( 'admin_init', array( __CLASS__, 'seed_teams' ), 20 );
+		add_action( self::SEED_HOOK, array( __CLASS__, 'seed_teams' ) );
+
+		if ( WP_MCP_AI_Seed_Guard::is_seeded( self::DATASET ) ) {
+			return;
+		}
+
+		add_action( 'admin_init', array( __CLASS__, 'maybe_schedule_seed' ), 20 );
 	}
 
 	/**
-	 * Seed default teams.
+	 * Queue the seed job when the gate is still unset.
+	 *
+	 * @return void
 	 */
-	public static function seed_teams() {
-		// Double-check to prevent duplicate seeding.
-		if ( get_option( self::SEEDED_OPTION, false ) ) {
+	public static function maybe_schedule_seed() {
+		if ( WP_MCP_AI_Seed_Guard::is_seeded( self::DATASET ) ) {
 			return;
 		}
 
-		// Load required classes.
+		self::schedule_seed();
+	}
+
+	/**
+	 * Queue a single background seeding pass.
+	 *
+	 * Action Scheduler's unique flag is atomic at insert time, so repeated
+	 * calls collapse to one pending action. Without Action Scheduler the
+	 * WP-Cron guard does the same for the single event.
+	 *
+	 * @return bool True when a job is queued or already pending.
+	 */
+	public static function schedule_seed() {
+		if ( ! self::ensure_guard() ) {
+			return false;
+		}
+
+		if ( WP_MCP_AI_Seed_Guard::is_seeded( self::DATASET ) ) {
+			return false;
+		}
+
+		if ( function_exists( 'as_enqueue_async_action' ) ) {
+			as_enqueue_async_action( self::SEED_HOOK, array(), self::AS_GROUP, true );
+			return true;
+		}
+
+		if ( ! wp_next_scheduled( self::SEED_HOOK ) ) {
+			wp_schedule_single_event( time() + 5, self::SEED_HOOK );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Seed default teams under the guard.
+	 *
+	 * @return array Guard result: skipped, locked, seeded, or failed.
+	 */
+	public static function seed_teams() {
+		if ( ! self::ensure_guard() ) {
+			return array(
+				'status' => 'failed',
+				'error'  => 'WP_MCP_AI_Seed_Guard is unavailable.',
+			);
+		}
+
+		$result = WP_MCP_AI_Seed_Guard::run(
+			self::DATASET,
+			static function () {
+				return self::do_seed_teams();
+			}
+		);
+
+		return $result;
+	}
+
+	/**
+	 * Create any missing teams.
+	 *
+	 * Existing teams are left untouched: seeding creates, it never overwrites
+	 * an operator's edits. The insert budget is capped by the registry's
+	 * expected count so an unreadable gate cannot fill the table.
+	 *
+	 * @return true|WP_Error
+	 */
+	protected static function do_seed_teams() {
 		if ( ! class_exists( 'WP_MCP_AI_Team_Repository' ) ) {
 			require_once WP_MCP_AI_PATH . 'includes/repositories/class-wp-mcp-ai-team-repository.php';
 		}
@@ -58,26 +149,99 @@ class WP_MCP_AI_Team_Seeder {
 		}
 
 		$repository = new WP_MCP_AI_Team_Repository();
+		$loader     = new WP_MCP_AI_Team_Knowledge_Base_Loader();
+		$teams      = $loader->load_all();
 
-		// Try to load from JSON files first.
-		$loader = new WP_MCP_AI_Team_Knowledge_Base_Loader();
-		$teams  = $loader->load_all();
-
-		// Fallback to hard-coded teams if JSON loading fails.
 		if ( is_wp_error( $teams ) || empty( $teams ) ) {
-			WP_MCP_AI_Logger::log_event(
+			self::log(
 				'warning',
 				'JSON loading failed for teams, using hard-coded teams. Error: ' . ( is_wp_error( $teams ) ? $teams->get_error_message() : 'Empty result' )
 			);
 			$teams = self::get_default_teams();
 		}
 
+		$budget  = WP_MCP_AI_Seed_Guard::remaining_budget( self::DATASET );
+		$created = 0;
+		$skipped = 0;
+		$failed  = 0;
+
 		foreach ( $teams as $team_data ) {
-			$repository->save( $team_data );
+			if ( empty( $team_data['slug'] ) ) {
+				++$failed;
+				self::log( 'warning', 'Team seed entry has no slug; skipped.' );
+				continue;
+			}
+
+			if ( $repository->exists_by_slug( $team_data['slug'] ) ) {
+				++$skipped;
+				continue;
+			}
+
+			if ( $budget <= 0 ) {
+				return new WP_Error(
+					'wp_mcp_ai_seed_ceiling',
+					sprintf(
+						'Team seeding stopped at the registry ceiling of %d rows. Existing rows were not touched.',
+						(int) WP_MCP_AI_Seed_Guard::ceiling( self::DATASET )
+					)
+				);
+			}
+
+			$result = $repository->save( $team_data );
+
+			if ( is_wp_error( $result ) ) {
+				++$failed;
+				self::log( 'warning', sprintf( 'Team "%1$s" could not be seeded: %2$s', $team_data['slug'], $result->get_error_message() ) );
+				continue;
+			}
+
+			++$created;
+			--$budget;
 		}
 
-		// Mark as seeded.
-		update_option( self::SEEDED_OPTION, true, false );
+		if ( $failed > 0 ) {
+			self::log( 'warning', sprintf( 'Team seeding finished with %d failure(s).', $failed ) );
+		}
+
+		// A total failure is an environment problem (usually an unregistered
+		// post type or a missing table). Do not mark the dataset complete,
+		// or the gate would hide the fault on every later request.
+		if ( 0 === $created && 0 === $skipped && $failed > 0 ) {
+			return new WP_Error(
+				'wp_mcp_ai_seed_failed',
+				sprintf( 'Team seeding failed for all %d entries. Check that the %s post type is registered.', $failed, 'mcp_ai_team' )
+			);
+		}
+
+		self::log( 'info', sprintf( 'Team seeding: %1$d created, %2$d already present, %3$d failed.', $created, $skipped, $failed ) );
+
+		return true;
+	}
+
+	/**
+	 * Load the seed guard on demand (direct includes, tests, admin-ajax).
+	 *
+	 * @return bool True when the guard class is available.
+	 */
+	protected static function ensure_guard() {
+		if ( ! class_exists( 'WP_MCP_AI_Seed_Guard' ) && defined( 'WP_MCP_AI_PATH' ) ) {
+			require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-seed-guard.php';
+		}
+
+		return class_exists( 'WP_MCP_AI_Seed_Guard' );
+	}
+
+	/**
+	 * Log through the plugin logger when available.
+	 *
+	 * @param string $level   Log level.
+	 * @param string $message Message.
+	 * @return void
+	 */
+	protected static function log( $level, $message ) {
+		if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
+			WP_MCP_AI_Logger::log_event( $level, $message );
+		}
 	}
 
 	/**

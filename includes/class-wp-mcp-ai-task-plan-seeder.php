@@ -24,75 +24,277 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WP_MCP_AI_Task_Plan_Seeder {
 	/**
 	 * Option key to track if task plans have been seeded.
+	 *
+	 * Kept for backwards compatibility. The authoritative gate now lives in
+	 * the seed registry and is read through WP_MCP_AI_Seed_Guard.
 	 */
 	const SEEDED_OPTION = 'wp_mcp_ai_task_plans_seeded';
 
 	/**
+	 * Registry dataset key.
+	 */
+	const DATASET = 'task_plans';
+
+	/**
+	 * Action Scheduler / WP-Cron hook that performs the seed.
+	 */
+	const SEED_HOOK = 'wp_mcp_ai_seed_task_plans';
+
+	/**
+	 * Action Scheduler group.
+	 */
+	const AS_GROUP = 'wp-mcp-ai-seed';
+
+	/**
 	 * Initialize the seeder.
-	 * Runs once on plugin activation or update.
+	 *
+	 * Seeding is queued as one background job rather than executed inline on
+	 * the request that discovers it is missing.
 	 */
 	public static function init() {
-		// Check if already seeded.
-		if ( get_option( self::SEEDED_OPTION, false ) ) {
+		if ( ! self::ensure_guard() ) {
 			return;
 		}
 
-		// Seed task plans on admin_init with high priority (after orchestration-init.php).
-		add_action( 'admin_init', array( __CLASS__, 'seed_task_plans' ), 30 );
+		add_action( self::SEED_HOOK, array( __CLASS__, 'seed_task_plans' ) );
+
+		if ( WP_MCP_AI_Seed_Guard::is_seeded( self::DATASET ) ) {
+			return;
+		}
+
+		add_action( 'admin_init', array( __CLASS__, 'maybe_schedule_seed' ), 30 );
 	}
 
 	/**
-	 * Seed example task plans.
+	 * Queue the seed job when the gate is still unset.
+	 *
+	 * @return void
 	 */
-	public static function seed_task_plans() {
-		// Verify we haven't seeded yet.
-		if ( get_option( self::SEEDED_OPTION, false ) ) {
+	public static function maybe_schedule_seed() {
+		if ( WP_MCP_AI_Seed_Guard::is_seeded( self::DATASET ) ) {
 			return;
 		}
 
-		// Get example task plans.
-		$task_plans = self::get_example_task_plans();
+		self::schedule_seed();
+	}
 
-		$created_count = 0;
+	/**
+	 * Queue a single background seeding pass.
+	 *
+	 * @return bool True when a job is queued or already pending.
+	 */
+	public static function schedule_seed() {
+		if ( ! self::ensure_guard() ) {
+			return false;
+		}
+
+		if ( WP_MCP_AI_Seed_Guard::is_seeded( self::DATASET ) ) {
+			return false;
+		}
+
+		if ( function_exists( 'as_enqueue_async_action' ) ) {
+			as_enqueue_async_action( self::SEED_HOOK, array(), self::AS_GROUP, true );
+			return true;
+		}
+
+		if ( ! wp_next_scheduled( self::SEED_HOOK ) ) {
+			wp_schedule_single_event( time() + 5, self::SEED_HOOK );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Seed example task plans under the guard.
+	 *
+	 * @return array Guard result: skipped, locked, seeded, or failed.
+	 */
+	public static function seed_task_plans() {
+		if ( ! self::ensure_guard() ) {
+			return array(
+				'status' => 'failed',
+				'error'  => 'WP_MCP_AI_Seed_Guard is unavailable.',
+			);
+		}
+
+		return WP_MCP_AI_Seed_Guard::run(
+			self::DATASET,
+			static function () {
+				return self::do_seed_task_plans();
+			}
+		);
+	}
+
+	/**
+	 * Create any missing example task plans.
+	 *
+	 * Existing plans are skipped, never overwritten: an operator's checklist
+	 * progress must survive a re-seed. The slug is derived from the plan title
+	 * so it matches the post_name WordPress generated for plans seeded by
+	 * earlier versions, which keeps upgrades duplicate-free.
+	 *
+	 * @return true|WP_Error
+	 */
+	protected static function do_seed_task_plans() {
+		$task_plans = self::get_example_task_plans();
+		$budget     = WP_MCP_AI_Seed_Guard::remaining_budget( self::DATASET );
+		$author_id  = self::resolve_author_id();
+		$created    = 0;
+		$skipped    = 0;
+		$failed     = 0;
 
 		foreach ( $task_plans as $plan_data ) {
-			// Create task plan using CPT.
-			$post_id = wp_insert_post(
-				array(
-					'post_title'   => $plan_data['plan_name'],
-					'post_content' => $plan_data['markdown'],
-					'post_type'    => 'mcp_task_plan',
-					'post_status'  => 'publish',
-					'post_author'  => 1, // Admin user.
-					'meta_input'   => array(
-						'_goal'            => $plan_data['goal'],
-						'_task_count'      => $plan_data['task_count'],
-						'_completed_count' => 0,
-						'_progress'        => 0,
-						'_status'          => 'draft',
-						'_project_id'      => 0,
-						'_template_id'     => 0,
-					),
+			if ( empty( $plan_data['plan_name'] ) ) {
+				++$failed;
+				continue;
+			}
+
+			$slug = sanitize_title( $plan_data['plan_name'] );
+
+			if ( '' === $slug ) {
+				++$failed;
+				continue;
+			}
+
+			if ( self::find_id_by_slug( $slug ) ) {
+				++$skipped;
+				continue;
+			}
+
+			if ( $budget <= 0 ) {
+				return new WP_Error(
+					'wp_mcp_ai_seed_ceiling',
+					sprintf(
+						'Task plan seeding stopped at the registry ceiling of %d rows. Existing rows were not touched.',
+						(int) WP_MCP_AI_Seed_Guard::ceiling( self::DATASET )
+					)
+				);
+			}
+
+			$postarr = array(
+				'post_title'   => $plan_data['plan_name'],
+				'post_content' => $plan_data['markdown'],
+				'post_type'    => 'mcp_task_plan',
+				'post_status'  => 'publish',
+				'post_name'    => $slug,
+				'meta_input'   => array(
+					'_goal'               => $plan_data['goal'],
+					'_task_count'         => $plan_data['task_count'],
+					'_completed_count'    => 0,
+					'_progress'           => 0,
+					'_status'             => 'draft',
+					'_project_id'         => 0,
+					'_template_id'        => 0,
+					'_wp_mcp_ai_seed_key' => 'task_plans:' . $slug,
 				),
-				true
 			);
 
-			if ( ! is_wp_error( $post_id ) ) {
-				++$created_count;
+			if ( $author_id > 0 ) {
+				$postarr['post_author'] = $author_id;
 			}
+
+			$post_id = wp_insert_post( $postarr, true );
+
+			if ( is_wp_error( $post_id ) ) {
+				++$failed;
+				continue;
+			}
+
+			++$created;
+			--$budget;
 		}
 
-		// Mark as seeded.
-		update_option( self::SEEDED_OPTION, true, false );
+		if ( $failed > 0 && class_exists( 'WP_MCP_AI_Logger' ) ) {
+			WP_MCP_AI_Logger::log_event( 'warning', sprintf( 'Task plan seeding finished with %d failure(s).', $failed ) );
+		}
+
+		// A total failure is an environment problem (usually an unregistered
+		// post type or a missing table). Do not mark the dataset complete.
+		if ( 0 === $created && 0 === $skipped && $failed > 0 ) {
+			return new WP_Error(
+				'wp_mcp_ai_seed_failed',
+				sprintf( 'Task plan seeding failed for all %d entries. Check that the %s post type is registered.', $failed, 'mcp_task_plan' )
+			);
+		}
 
 		// Log successful seeding.
-		if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
-			WP_MCP_AI_Logger::log_event(
+		if ( function_exists( 'wp_mcp_ai_log_activity' ) ) {
+			wp_mcp_ai_log_activity(
 				'task_plan_seeding',
-				sprintf( 'Seeded %d example task plans', $created_count ),
-				array( 'created' => $created_count )
+				sprintf( 'Seeded %1$d example task plans (%2$d already present)', $created, $skipped ),
+				'system'
 			);
 		}
+
+		return true;
+	}
+
+	/**
+	 * Find a task plan post ID by slug, excluding trashed posts.
+	 *
+	 * @param string $slug Task plan slug.
+	 * @return int Post ID, or 0 when not found.
+	 */
+	protected static function find_id_by_slug( $slug ) {
+		$query = new WP_Query(
+			array(
+				'post_type'              => 'mcp_task_plan',
+				'post_status'            => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'name'                   => sanitize_title( $slug ),
+				'posts_per_page'         => 1,
+				'fields'                 => 'ids',
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+
+		if ( empty( $query->posts ) ) {
+			return 0;
+		}
+
+		return (int) $query->posts[0];
+	}
+
+	/**
+	 * Resolve an author for seeded plans.
+	 *
+	 * Prefers the current user, then the lowest-ID administrator. Returns 0
+	 * when neither exists, in which case WordPress assigns the current user.
+	 *
+	 * @return int
+	 */
+	protected static function resolve_author_id() {
+		$author_id = (int) get_current_user_id();
+
+		if ( $author_id > 0 ) {
+			return $author_id;
+		}
+
+		$admins = get_users(
+			array(
+				'role'    => 'administrator',
+				'number'  => 1,
+				'fields'  => 'ID',
+				'orderby' => 'ID',
+				'order'   => 'ASC',
+			)
+		);
+
+		return ! empty( $admins ) ? (int) $admins[0] : 0;
+	}
+
+	/**
+	 * Load the seed guard on demand (direct includes, tests, admin-ajax).
+	 *
+	 * @return bool True when the guard class is available.
+	 */
+	protected static function ensure_guard() {
+		if ( ! class_exists( 'WP_MCP_AI_Seed_Guard' ) && defined( 'WP_MCP_AI_PATH' ) ) {
+			require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-seed-guard.php';
+		}
+
+		return class_exists( 'WP_MCP_AI_Seed_Guard' );
 	}
 
 	/**
