@@ -306,7 +306,34 @@ class WP_MCP_AI_Enhanced_Team_Loading_Test extends WP_UnitTestCase {
 		}
 
 		$unique_profession_count = count( $used_professions );
-		$this->assertEquals( 249, $unique_profession_count, 'Teams should reference 249 unique professions' );
+		// 245 as of 1.2.31. The previous 249 counted four member slugs that no
+		// profession defines (cosmetics_regulatory_specialist,
+		// compliance_documentation_manager, nmra_registration_officer and a
+		// repeat). They were replaced with real professions, so the dangling
+		// reference assertion below now pins the invariant that matters.
+		$this->assertEquals( 245, $unique_profession_count, 'Teams should reference 245 unique professions' );
+
+		// Every referenced member must resolve to a profession; a dangling slug
+		// cannot be assembled on a fresh install.
+		$profession_loader = new WP_MCP_AI_Profession_Knowledge_Base_Loader();
+		$professions       = $profession_loader->load_all();
+		$this->assertNotWPError( $professions, 'Professions should load without errors' );
+
+		$known_professions = array();
+		foreach ( $professions as $profession ) {
+			if ( isset( $profession['slug'] ) ) {
+				$known_professions[ $profession['slug'] ] = true;
+			}
+		}
+
+		$this->assertNotEmpty( $known_professions, 'The profession catalogue should not be empty.' );
+
+		$dangling = array_keys( array_diff_key( $used_professions, $known_professions ) );
+		$this->assertSame(
+			array(),
+			$dangling,
+			'Every team member must resolve to a profession: ' . implode( ', ', $dangling )
+		);
 	}
 
 	/**

@@ -339,3 +339,6 @@ __pycache__/
 .pytest_cache/
 .venv/
 packages/nvoos-mcp-client-py/uv.lock
+
+# Scratch/temp build packages (e.g. .tmp-bridge-package-*/) — never commit.
+.tmp-*/

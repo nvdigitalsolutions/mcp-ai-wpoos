@@ -1,12 +1,54 @@
 # oOS – Changelog
 
-## [Unreleased]
+## [1.2.31] - 2026-12-08
 
-### Fixed — WP-CLI 3.0 admin-context compatibility (#8807)
+### Fixed — seeders are one-shot, locked, and idempotent
+
+- **Runaway seeding cannot recur.** `WP_MCP_AI_Team_Seeder` and `WP_MCP_AI_Task_Plan_Seeder` no longer insert on `admin_init`. They schedule one unique Action Scheduler job (WP-Cron fallback) when the completion gate is unset; the job runs under the new `WP_MCP_AI_Seed_Guard` lock and marks a versioned gate only on success. The guard re-reads through the `notoptions` negative cache, so a completed seed cannot look unfinished and re-run.
+- **Seeding is create-if-absent and capped.** Both seeders skip any slug that already exists in a non-trash status (including drafts, which are never published by a seed) and refuse to insert past `expected_count + 10%`. `WP_MCP_AI_Team_Repository::save()` resolves an existing team by slug when no ID is supplied (filter `wp_mcp_ai_team_repository_upsert_by_slug`), so a seeder retry or a double-clicked reseed cannot duplicate rows.
+- **One registry for expected counts.** `includes/knowledge-base/seed-registry.json` declares each dataset's post type, source, expected count, ceiling ratio, gate option, and version. The Content Graph AI Platform ships a mirror (`src/Support/SeedGuard.php`, `data/knowledge-base/seed-registry.json`) that shares the gate option names on purpose, so a monolith install running both plugins never seeds twice.
+- **Admin reseed hardened.** The team reseed AJAX handler takes the lock (released on shutdown, including the `wp_send_json_*` die path), refuses a bulk replace when the catalogue is already above the ceiling, and marks the dataset seeded only when every save succeeded.
+- **Tests.** `tests/test-seed-guard.php` (lock, gate, ceiling, negative-cache recovery), `tests/test-team-seeder-idempotent.php` (second pass skipped, slug upsert, held lock), and two new cases in `tests/test-task-plan-seeder.php`.
+
+### Fixed — WP-CLI 3.0 admin-context compatibility (#8808)
 
 - **No implicit profession seeding under WP-CLI.** WP-CLI 3.0 runs `wp plugin *` / `wp theme *` commands in an admin context, which fires `admin_init`; the profession seeder writes posts there, so read-only commands mutated content and could fatal inside a cache plugin's post-save `WP_Filesystem()` purge. The seeder now registers its admin hooks only outside WP-CLI. Run seeding deliberately with the new `wp mcp-ai profession seed` (plus `status`, `resync-defaults`, `resync-datasets`), or let the first real admin request do it.
 - **Renamed `--user` to `--user-id`** on `mcp-ai slash execute`, `mcp-ai slash list`, `mcp-ai credential issue`, `mcp-ai credential revoke`, `mcp-ai thread list`, `mcp-ai transcript mine`, `mcp-ai transcript list` and `mcp-ai restrictions list`. `--user` is a WP-CLI global argument and takes precedence; WP-CLI 3.0 warns about the collision. **Breaking:** scripts using `--user=<id>` with these commands must switch to `--user-id=<id>`.
 - **Per-profession save failures no longer abort seeding.** A failing post-save side effect is logged and the remaining professions still seed.
+
+### Added — CRM business profile and import gate (Proposal 191)
+
+- **A business profile the CRM can reason from.** `WP_MCP_AI_CRM_Business_Profile` (schema version 1) stores positioning, ideal-customer profile, offers, proof points, and tone as one validated record; `WP_MCP_AI_CRM_Lineage` records where every imported field came from. Two new Pro tools — `get_business_profile` and `update_business_profile` — expose it, and the CRM settings page plus the lead CPT additions give operators a place to edit it.
+- **Outreach is gated before it sends.** A suppression list, a deliverability check, and a pre-send gate block an address that is suppressed, malformed, or missing the profile facts the message depends on. The CSV importer gains a profile-aware import gate (905 lines of validation and provenance) so a bulk import cannot silently overwrite a confirmed profile field.
+- **Proposal 191 is documented in the same window** (`docs/project/proposals/`), including the admissibility model for outreach.
+
+### Fixed — Woo 11 cart mapping and on-site commerce (#8791)
+
+- **The storefront cart works on WooCommerce 11.** `StoreApiClient`, `CartController`, and `CheckoutController` in `addons/nvoos-astro-bridge` map the renamed cart/checkout payload fields, emit on-site commerce events, and keep the storefront skin and variant PDP paths consistent. The bridge moves to **1.3.2**.
+
+### Fixed — Forge caching, prewarm, and media manifest (#8797, #8799)
+
+- **Forged pages cache and prewarm safely.** `examples/nvoos-astro-forge/lib/gate-runtime.ts` and `managed-runtime.ts` harden the gate/managed cache boundaries, add a prewarm step, and document the cutover traps in the astro-forge and forge-deploy skills.
+- **A media manifest stage lands.** The forge gains a shared `media-manifest` loader plus `EditorialBand`, and the commerce template ships cart, checkout, and thank-you pages against the same manifest.
+
+### Fixed — Page-agent header and Schedule Anything dist sync (#8795)
+
+### Changed — Activity logs route through the logger (#8796)
+
+- Dead `error_log()` calls across the DietPi client, architect file tools, regulatory-registration tools, and the site-builder tools now emit through the plugin logger, so they respect the logging gate instead of writing straight to the PHP error log.
+
+### Security — minimatch overrides to 11.0.10 (#8794)
+
+- `minimatch` moves to **11.0.10** across the npm trees, closing the advisory chain in the build tooling.
+
+### Build — phpcs scope for standalone plugins (#8809)
+
+- The root ruleset stops applying base-plugin conventions to `plugins/*`, and the phpcs budget records the change.
+
+### Housekeeping
+
+- **Removed 56 accidentally committed temporary bridge-package files** (`.tmp-bridge-package-131/`, `.tmp-bridge-package-132/`). They were byte-identical copies of `lib/forms-core/src`; `.tmp-*/` is now gitignored so a package build cannot re-add them.
+- **Versioning** — bumped to **1.2.31** across the plugin header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, and the readme.txt Stable tag. Tool count: **~406 base + ~1,413 Pro (~1,819 total — +2 Pro)**; live registry authoritative. Addon count: **34** (Astro Bridge **1.3.0 → 1.3.2**; no new addon). Model catalog: **2026.12.07** unchanged (262 models, 18 providers). Coding-time skills: **98** (unchanged). Knowledge-base facts refreshed to 1.2.31 with the new tool counts.
 
 ## [1.2.30] - 2026-12-07
 

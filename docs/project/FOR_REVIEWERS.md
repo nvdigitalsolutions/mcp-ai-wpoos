@@ -7,7 +7,7 @@
 
 ## 1. What is this project? (TL;DR)
 
-NV oOS (Open Operator System) is a WordPress plugin that turns a WordPress site into an AI-powered assistant. It connects to 18 language-model providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, plus local WebLLM + embedded engines) and exposes ~1,817 tools the AI can use — everything from creating posts to managing WooCommerce products to running shell commands (gated behind an opt-in constant).
+NV oOS (Open Operator System) is a WordPress plugin that turns a WordPress site into an AI-powered assistant. It connects to 18 language-model providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, plus local WebLLM + embedded engines) and exposes ~1,819 tools the AI can use — everything from creating posts to managing WooCommerce products to running shell commands (gated behind an opt-in constant).
 
 Architecturally, the project has undergone a major framework extraction: the AI orchestration engine (`lib/core/`) is now a framework-agnostic Hexagonal Architecture package (`nvoos/core`) with 32 domain contracts, 21 WordPress adapters, and 109+ migrated tools. The plugin also includes the **OKF v0.1** (Open Knowledge Format) engine for curated deterministic knowledge, and the **Meta-Harness** trace optimization system.
 
@@ -19,11 +19,12 @@ The repo is a **monorepo** containing:
 - A **standalone Core plugin** (lightweight MCP server, v1.0.0) — `core/`
 - A **Cloudflare Worker** (SaaS backend, not a WP plugin) — `addons/cloud-worker/`
 
-**Current version:** 1.2.30 (December 2026)
-**New in 1.2.30 (#8677–#8789):** the **Frappe product suite** (Proposal 189 — a shared `lib/core` client over Frappe 16's MCP server with a REST fallback and **46 new base tools**, all registered only when `lib/core` is present), the **OpenAI-compatible facade** (Proposal 190 — both hosts, live streaming, guest tokens rejected, a v1.0.1 contract) plus the Frappe Flow LiteLLM provider, the **native Frappe bridge + bench gate** (Proposal 187), Print-on-demand/Printful, server-rendered variant PDPs, the **F&B reservations MVP** (+2 Pro), managed-site `/mcp`/availability/invoices, **Complete Console** route/accessibility/budget gates, and the **December 2026 model catalog** (2026.12.07, 262 models / 18 providers). Counts: tools ~1,817 (~406 base + ~1,411 Pro), addons 34, security classes 12, base REST controllers 37, coding-time skills 98. The 15 in-window `@since 1.2.29` tags on the new OpenAI controller are corrected to 1.2.30.
+**Current version:** 1.2.31 (December 2026)
+**New in 1.2.31 (#8791–#8809 + the seeder hardening):** default-data seeding is now **one-shot, locked and idempotent** — `WP_MCP_AI_Seed_Guard` takes an atomic lock, re-reads through the `notoptions` cache, marks a versioned gate, caps inserts at `expected_count + 10%`, and `Team_Repository::save()` upserts by slug, so a retry cannot duplicate rows. **Proposal 191** adds the CRM business profile and import gate (**+2 Pro**: `get_business_profile`, `update_business_profile`), the Astro Bridge maps WooCommerce 11 cart/checkout (1.3.2), the Astro Forge adds cache/prewarm hardening and a media-manifest stage, dead activity logging routes through the logger, minimatch moves to 11.0.10, and 56 accidentally committed temporary bridge-package files are removed. Counts: tools ~1,819 (~406 base + ~1,413 Pro), addons 34, security classes 12, base REST controllers 37, coding-time skills 98; catalog 2026.12.07 unchanged.
+**In 1.2.30 (#8677–#8789):** the **Frappe product suite** (Proposal 189 — a shared `lib/core` client over Frappe 16's MCP server with a REST fallback and **46 new base tools**, all registered only when `lib/core` is present), the **OpenAI-compatible facade** (Proposal 190 — both hosts, live streaming, guest tokens rejected, a v1.0.1 contract) plus the Frappe Flow LiteLLM provider, the **native Frappe bridge + bench gate** (Proposal 187), Print-on-demand/Printful, server-rendered variant PDPs, the **F&B reservations MVP** (+2 Pro), managed-site `/mcp`/availability/invoices, **Complete Console** route/accessibility/budget gates, and the **December 2026 model catalog** (2026.12.07, 262 models / 18 providers).
 **Tested up to:** WordPress 6.10
-**Total PHP files:** ~5,000 (base + pro + addons + lib/core; excl. vendor/node_modules)
-**Total tools:** ~1,817 (~406 base + ~1,411 Pro; live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative)
+**Total PHP files:** ~8,200 (base + pro + addons + lib/core; excl. vendor/node_modules)
+**Total tools:** ~1,819 (~406 base + ~1,413 Pro; live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative)
 
 ---
 
@@ -46,12 +47,12 @@ The repo is a **monorepo** containing:
 
 ### Base plugin (critical path — this is what .org would review)
 ```
-mcp-ai-wpoos.php              ← Main entry point (v1.2.30)
+mcp-ai-wpoos.php              ← Main entry point (v1.2.31)
 includes/                     ← 1,060 PHP files
 ├── class-wp-mcp-ai-plugin.php ← Kernel / DI container / singleton
 ├── class-wp-mcp-ai-rest.php   ← REST route registration (151 calls, 37 files)
 ├── class-wp-mcp-ai-tool-registry.php ← Central tool registry
-├── tools/                     ← ~406 base tool classes (~1,817 total registered through the singleton registry)
+├── tools/                     ← ~406 base tool classes (~1,819 total registered through the singleton registry)
 ├── admin/                     ← Admin UI, settings, dashboards
 ├── rest/                      ← REST controllers (chat, MCP, webhooks)
 ├── assistants/                ← Assistant CPT & CCT management

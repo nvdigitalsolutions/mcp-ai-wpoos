@@ -5,7 +5,7 @@ Tags: ai assistant, openai, chatbot, mcp, automation
 Requires at least: 6.0
 Tested up to: 6.10
 Requires PHP: 8.1
-Stable tag: 1.2.30
+Stable tag: 1.2.31
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -306,6 +306,14 @@ For more details, see our [CONTRIBUTING.md](https://github.com/nvdigitalsolution
 6. **MCP Server** - Connect Claude Desktop, LM Studio, and other MCP clients
 
 == Changelog ==
+
+= 1.2.31 - December 8, 2026 =
+
+Bumped to 1.2.31 across the plugin header, WP_MCP_AI_VERSION, WP_MCP_AI_PRO_VERSION, package.json and readme.txt Stable tag (README.md, CHANGELOG.md, QUICK_REFERENCE.md and DOCUMENTATION_INDEX.md follow). Default-data seeding is now one-shot, locked and idempotent. The team and task-plan seeders no longer insert on admin_init; they queue a single unique Action Scheduler job (WP-Cron fallback) when the completion gate is unset, run it under the new WP_MCP_AI_Seed_Guard lock, and mark a versioned gate only on success. The guard re-reads through the notoptions negative cache, so a finished seed cannot look unfinished and re-run. Seeding is create-if-absent: an existing slug in any non-trash status is skipped (a draft is never published by a seed), inserts stop at expected_count plus 10 percent, and WP_MCP_AI_Team_Repository::save() resolves an existing team by slug when no ID is supplied, so a retry or a double-clicked reseed cannot duplicate rows. Expected counts, gates and versions now live in includes/knowledge-base/seed-registry.json; the Content Graph AI Platform ships a mirror with the same gate names. The team reseed AJAX handler takes the lock, refuses a bulk replace above the ceiling, and marks the dataset seeded only when every save succeeded.
+
+Proposal 191 lands the CRM business profile and import gate: one validated profile record (schema version 1) with lineage, a suppression list, a deliverability check and a pre-send gate, a profile-aware CSV import gate, and the get_business_profile and update_business_profile tools. The Astro Bridge maps the WooCommerce 11 cart and checkout payloads and emits on-site commerce events (bridge 1.3.2); the Astro Forge hardens the gate/managed cache boundaries, adds a prewarm step and ships a shared media-manifest stage with EditorialBand and commerce cart/checkout templates; the page-agent header and Schedule Anything dist are re-synced; dead error_log calls across the DietPi, architect, regulatory-registration and site-builder tools route through the plugin logger; minimatch moves to 11.0.10; and the root phpcs ruleset stops applying base-plugin conventions to plugins/*. The 56 accidentally committed temporary bridge-package files are removed and .tmp-*/ is gitignored.
+
+Tool count moves to ~406 base + ~1,413 Pro (~1,819 total, +2 Pro); addons 34 (Astro Bridge 1.3.0 to 1.3.2); model catalog 2026.12.07 unchanged (262 models, 18 providers); coding-time skills 98; the knowledge-base facts are refreshed to 1.2.31.
 
 = 1.2.30 - December 7, 2026 =
 

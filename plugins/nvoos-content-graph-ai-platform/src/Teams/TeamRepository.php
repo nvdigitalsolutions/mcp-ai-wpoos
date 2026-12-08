@@ -127,11 +127,29 @@ class TeamRepository {
 	/**
 	 * Save a team.
 	 *
+	 * When no ID is supplied the repository resolves an existing team by its
+	 * slug before inserting, so seeding cannot duplicate a team that is
+	 * already present even if a caller forgets to look it up first.
+	 *
 	 * @param array $data Team data.
 	 * @return int|\WP_Error Team ID on success, WP_Error on failure.
 	 */
 	public function save( $data ) {
 		$team_id = isset( $data['id'] ) ? absint( $data['id'] ) : 0;
+
+		/**
+		 * Filters whether an insert resolves an existing team by slug first.
+		 *
+		 * @since 2.0.0
+		 *
+		 * @param bool  $upsert Whether to resolve by slug before inserting.
+		 * @param array $data   Team data being saved.
+		 */
+		$upsert_by_slug = (bool) apply_filters( 'nvoos_content_graph_ai_platform_team_repository_upsert_by_slug', true, $data );
+
+		if ( ! $team_id && $upsert_by_slug && ! empty( $data['slug'] ) ) {
+			$team_id = $this->find_id_by_slug( $data['slug'] );
+		}
 
 		// Prepare post data.
 		$post_data = array(
@@ -224,9 +242,58 @@ class TeamRepository {
 		}
 
 		// Clear cache.
-		$this->clear_cache();
+		$this->clear_cache( $team_id );
 
 		return $team_id;
+	}
+
+	/**
+	 * Find a team post ID by slug, excluding trashed posts.
+	 *
+	 * Uses WP_Query rather than get_page_by_path() so every non-trash status
+	 * participates and a draft team is not silently shadowed by an insert.
+	 *
+	 * @param string $slug Team slug.
+	 * @return int Team ID, or 0 when not found.
+	 */
+	protected function find_id_by_slug( $slug ) {
+		$slug = sanitize_title( $slug );
+
+		if ( '' === $slug ) {
+			return 0;
+		}
+
+		$query = new \WP_Query(
+			array(
+				'post_type'              => TeamCpt::POST_TYPE,
+				'post_status'            => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'name'                   => $slug,
+				'posts_per_page'         => 1,
+				'fields'                 => 'ids',
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+
+		if ( empty( $query->posts ) ) {
+			return 0;
+		}
+
+		return (int) $query->posts[0];
+	}
+
+	/**
+	 * Whether a team exists for a slug in any non-trash status.
+	 *
+	 * Unlike find_one(), this includes drafts and pending posts, so a seeder
+	 * does not resurrect (or duplicate) a team an operator parked in draft.
+	 *
+	 * @param string $slug Team slug.
+	 * @return bool
+	 */
+	public function exists_by_slug( $slug ): bool {
+		return $this->find_id_by_slug( $slug ) > 0;
 	}
 
 	/**

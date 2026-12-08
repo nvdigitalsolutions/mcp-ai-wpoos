@@ -16,7 +16,7 @@ This document provides a high-level architectural overview of the Open Operator 
 
 ## System Overview
 
-NV oOS is a WordPress plugin that provides an AI Assistant framework integrating with **13 language-model providers** and implementing the Model Context Protocol (MCP) for tool-based AI interactions. The plugin ships **~815 tool classes** (231 base + 584 pro) across 34 REST controllers.
+NV oOS is a WordPress plugin that provides an AI Assistant framework integrating with **18 language-model providers** and implementing the Model Context Protocol (MCP) for tool-based AI interactions. The plugin ships **~1,819 tool classes** (~406 base + ~1,413 pro) across 37 REST controllers.
 
 ### Component Diagram
 
@@ -145,10 +145,10 @@ graph LR
                                │
                                ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│                     Tool Layer (837 tool classes)                     │
+│                     Tool Layer (~1,819 tool classes)                 │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐   │
 │  │ Base Tools   │  │  Pro Tools   │  │  Custom / Third-Party    │   │
-│  │    (227)     │  │    (610)     │  │     (Extensible)         │   │
+│  │    (~406)    │  │   (~1,413)   │  │     (Extensible)         │   │
 │  └──────────────┘  └──────────────┘  └──────────────────────────┘   │
 └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -177,7 +177,7 @@ graph LR
 - `WP_MCP_AI_Tool_Registry` — Singleton registry (hook: `wp_mcp_ai_register_tools`)
 - `WP_MCP_AI_Tool_Interface` — Interface all tools must implement
 - `WP_MCP_AI_Tool_Capability_Flags_Interface` — Optional capability flags (read-only, write, async, etc.)
-- **837 tool classes** total (227 base + 610 pro)
+- **~1,819 tool classes** total (~406 base + ~1,413 pro)
 
 **Tool Categories (highlights):**
 | Category | Base | Pro | Examples |
@@ -222,7 +222,7 @@ graph LR
 
 **Purpose:** Expose AI functionality via REST endpoints.
 
-**34 REST controllers** (16 base + 18 pro):
+**37 REST controllers** (17 base + 20 pro):
 
 | Controller (Base) | Route(s) | Purpose |
 |-------------------|----------|---------|

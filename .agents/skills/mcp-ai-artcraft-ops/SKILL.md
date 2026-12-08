@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-artcraft-ops
-description: "Operational guide for the ArtCraft MCP integration: the community Python rebuild (%USERPROFILE%/artcraft-mcp-py/artcraft_mcp_server.py), the live api.storyteller.ai/v1 API map, the reverse-engineering playbook (browser capture, cookie injection, schema fishing, handshake replay), and the generic MCP debugging playbook (snake_case servers, the shim pattern, missing protocolVersion). Use when working on ArtCraft MCP tools, debugging an artcraft connection, extending the rebuild, or diagnosing a third-party MCP handshake failure."
+description: "Operational guide for the ArtCraft MCP integration: the community Python rebuild (%USERPROFILE%/artcraft-mcp-py), the api.storyteller.ai/v1 API map, reverse-engineering playbook (browser capture, cookie injection, schema fishing, handshake replay), and generic MCP debugging (snake_case servers, the shim pattern, missing protocolVersion). Use on ArtCraft MCP tools, connection failures, or third-party MCP handshake debugging."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos

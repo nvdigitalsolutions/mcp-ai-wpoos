@@ -10,6 +10,16 @@ Operational content stays in SKILL.md; append new per-version sections here.
 
 ---
 
+## One-Shot Locked Seeding, CRM Business Profile & Forge Media Manifest (v1.2.31)
+
+- **Default-data seeding is one-shot, locked, and idempotent.** `WP_MCP_AI_Team_Seeder` and `WP_MCP_AI_Task_Plan_Seeder` no longer insert on `admin_init`; they queue one unique Action Scheduler job (WP-Cron fallback) when the gate is unset. `WP_MCP_AI_Seed_Guard` (`includes/class-wp-mcp-ai-seed-guard.php`) takes an atomic `add_option()` lock with an owner token and TTL, re-reads through the `notoptions` negative cache, caps inserts at `expected_count + 10%`, and marks a versioned gate only on success. Seeding is create-if-absent (a draft is never published), and `WP_MCP_AI_Team_Repository::save()` upserts by slug when no ID is supplied. Expected counts live in `includes/knowledge-base/seed-registry.json`; the Content Graph AI Platform mirrors the guard and registry, sharing the gate option names on purpose.
+- **CRM business profile and import gate (Proposal 191, +2 Pro).** `WP_MCP_AI_CRM_Business_Profile` (schema 1), lineage, suppression, deliverability, a pre-send gate and a profile-aware CSV import gate; `get_business_profile` and `update_business_profile` are the two new Pro tools.
+- **Storefront and forge.** The Astro Bridge maps WooCommerce 11 cart/checkout payloads and emits on-site commerce events (**1.3.0 → 1.3.2**); the Astro Forge hardens the gate/managed cache boundaries, adds prewarm, and ships a shared media-manifest stage with `EditorialBand` plus commerce cart/checkout templates.
+- **Hygiene.** Dead `error_log()` calls route through the plugin logger; `minimatch` moves to 11.0.10; WP-CLI 3.0 no longer triggers implicit profession seeding and `--user` becomes `--user-id` on eight commands; the root phpcs ruleset stops linting `plugins/*`; 56 accidentally committed temporary bridge-package files are removed and `.tmp-*/` is gitignored.
+- **Counts.** **~406 base + ~1,413 Pro (~1,819 total — +2 Pro)**; addons **34** (Astro Bridge 1.3.0 → 1.3.2); skills **98**; model catalog **2026.12.07** unchanged. Stale 1.2.29 build set (30 files) removed; 1.2.30 stays as the fallback.
+
+---
+
 ## Frappe Product Suite, OpenAI-Compatible Facade, Frappe Bridge (v1.2.30)
 
 - **The Frappe product suite (Proposal 189) adds 46 base tools.** One MIT `lib/core` client speaks Frappe 16's built-in MCP server (`POST /api/v2/mcp`, `server/discover` fallback) with a REST fallback for v15/non-MCP roles; the WordPress shells register through `wp_mcp_ai_default_tools` only when `lib/core/src` exists, so a wp.org base build without `lib/` advertises none. Draft creates force `docstatus: 0`, use typed allowlists and expose `dry_run`; results redact salary/bank/tax-id/national-id/SSN shapes. Books is declined; Builder writes and Education fees are deferred.

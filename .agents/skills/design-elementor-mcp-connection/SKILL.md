@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: design-elementor-mcp-connection
-description: "Connect and manage Elementor MCP servers as MCP Apps on NV oOS assistants: official Elementor MCP (application passwords, enable/revoke), the Pro MCP Apps metabox and /mcp-app surfaces, the Remote Sites MCP Server connection type, auth-type mapping (basic vs header vs oauth), the host allowlist, and troubleshooting (403s, restricted hosts, protocol fallback, missing connection_ref). Use when connecting an assistant to Elementor MCP, creating a Remote Sites MCP connection, or fixing Test Connection / Discover Tools failures."
+description: "Connect and manage Elementor MCP servers as MCP Apps on NV oOS assistants: official Elementor MCP (application passwords), the Pro MCP Apps metabox and /mcp-app surfaces, the Remote Sites MCP Server connection type, auth-type mapping (basic/header/oauth), the host allowlist, and troubleshooting (403s, restricted hosts, missing connection_ref). Use when connecting an assistant to Elementor MCP or fixing Test Connection / Discover Tools failures."
 license: Proprietary. See LICENSE.txt
 metadata:
   type: Skill

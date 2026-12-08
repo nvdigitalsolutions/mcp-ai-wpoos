@@ -1,0 +1,98 @@
+{
+	"$schema": "seed-registry/v1",
+	"description": "Canonical inventory of data sets the plugin seeds into the database. Every seeder must read its expected count, gate option, and post type from this file instead of hard-coding them. Keep expected_count in sync with the source files; the admin-jax handlers, the seed guard, and the Site Health check all read this registry.",
+	"version": "1.0.0",
+	"datasets": {
+		"teams": {
+			"label": "Teams",
+			"description": "Cross-functional teams assembled from profession posts.",
+			"post_type": "mcp_ai_team",
+			"source": "includes/knowledge-base/teams",
+			"source_type": "json_directory",
+			"key": "slug",
+			"expected_count": 103,
+			"ceiling_ratio": 1.1,
+			"gate_option": "wp_mcp_ai_teams_seeded",
+			"version_option": "wp_mcp_ai_teams_seed_version",
+			"version": "1.0.0",
+			"enforce": true,
+			"seed_hook": "wp_mcp_ai_seed_teams",
+			"shared_with": [
+				"plugins/nvoos-content-graph-ai-platform/src/Teams/TeamSeeder.php"
+			]
+		},
+		"professions": {
+			"label": "Professions",
+			"description": "Professional roles referenced by teams, task plans, and toolkits.",
+			"post_type": "mcp_ai_profession",
+			"source": "includes/knowledge-base/professions",
+			"source_type": "json_directory",
+			"key": "slug",
+			"expected_count": 311,
+			"ceiling_ratio": 1.1,
+			"gate_option": "wp_mcp_ai_professions_seeded",
+			"version_option": "wp_mcp_ai_professions_seed_version",
+			"version": "1.0.0",
+			"enforce": false,
+			"seed_hook": "wp_mcp_ai_seed_professions",
+			"shared_with": [
+				"plugins/nvoos-content-graph-ai-platform/src/Professions/ProfessionSeeder.php"
+			],
+			"notes": "Advisory only until the profession seeder adopts the registry; the profession seeder is already idempotent by slug."
+		},
+		"task_plans": {
+			"label": "Task plans",
+			"description": "Example task plans that demonstrate Pro toolkit workflows.",
+			"post_type": "mcp_task_plan",
+			"source": "includes/class-wp-mcp-ai-task-plan-seeder.php",
+			"source_type": "php",
+			"key": "post_name",
+			"expected_count": 8,
+			"ceiling_ratio": 1.1,
+			"gate_option": "wp_mcp_ai_task_plans_seeded",
+			"version_option": "wp_mcp_ai_task_plans_seed_version",
+			"version": "1.0.0",
+			"enforce": true,
+			"seed_hook": "wp_mcp_ai_seed_task_plans",
+			"shared_with": []
+		},
+		"playbooks": {
+			"label": "Profession playbooks",
+			"description": "Playbook attachments synced per profession, processed in batches.",
+			"post_type": "attachment",
+			"source": "includes/knowledge-base/profession-playbooks",
+			"source_type": "file_directory",
+			"key": "profession_slug",
+			"expected_count": 311,
+			"ceiling_ratio": 1.1,
+			"gate_option": "wp_mcp_ai_playbooks_seeded",
+			"version_option": "wp_mcp_ai_playbooks_seed_version",
+			"version": "1.0.0",
+			"enforce": false,
+			"seed_hook": "",
+			"shared_with": [
+				"plugins/nvoos-content-graph-ai-platform/src/Professions/ProfessionPlaybookSeeder.php"
+			],
+			"notes": "Batch/incremental by design; the completion gate is the count that matters, not a per-run ceiling."
+		},
+		"profession_base_knowledge": {
+			"label": "Profession base knowledge",
+			"description": "Base knowledge documents copied onto each profession post.",
+			"post_type": "mcp_ai_profession",
+			"source": "includes/knowledge-base/profession-documents",
+			"source_type": "file_directory",
+			"key": "profession_slug",
+			"expected_count": 311,
+			"ceiling_ratio": 1.0,
+			"gate_option": "wp_mcp_ai_profession_base_knowledge_seeded",
+			"version_option": "wp_mcp_ai_profession_base_knowledge_seed_version",
+			"version": "1.0.0",
+			"enforce": false,
+			"seed_hook": "",
+			"shared_with": [
+				"plugins/nvoos-content-graph-ai-platform/src/Professions/ProfessionBaseKnowledgeSeeder.php"
+			],
+			"notes": "Writes post meta only; never creates posts, so the ceiling is the profession count itself."
+		}
+	}
+}

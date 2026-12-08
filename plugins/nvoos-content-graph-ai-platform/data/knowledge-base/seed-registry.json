@@ -1,0 +1,99 @@
+{
+	"$schema": "seed-registry/v1",
+	"description": "Canonical inventory of data sets the plugin seeds into the database. Every seeder must read its expected count, gate option, and post type from this file instead of hard-coding them. Gate option names are intentionally identical to the base NV oOS plugin's registry so a site running both plugins shares completion state and never seeds twice.",
+	"version": "1.0.0",
+	"mirror_of": "includes/knowledge-base/seed-registry.json",
+	"datasets": {
+		"teams": {
+			"label": "Teams",
+			"description": "Cross-functional teams assembled from profession posts.",
+			"post_type": "mcp_ai_team",
+			"source_standalone": "data/knowledge-base/teams",
+			"source_monolith": "includes/knowledge-base/teams",
+			"key": "slug",
+			"expected_count": 103,
+			"ceiling_ratio": 1.1,
+			"gate_option": "wp_mcp_ai_teams_seeded",
+			"version_option": "wp_mcp_ai_teams_seed_version",
+			"version": "1.0.0",
+			"enforce": true,
+			"seed_hook": "wp_mcp_ai_seed_teams",
+			"shared_with": [
+				"includes/teams/class-wp-mcp-ai-team-seeder.php"
+			]
+		},
+		"professions": {
+			"label": "Professions",
+			"description": "Professional roles referenced by teams, task plans, and toolkits.",
+			"post_type": "mcp_ai_profession",
+			"source_standalone": "data/knowledge-base/professions",
+			"source_monolith": "includes/knowledge-base/professions",
+			"key": "slug",
+			"expected_count": 311,
+			"ceiling_ratio": 1.1,
+			"gate_option": "wp_mcp_ai_professions_seeded",
+			"version_option": "wp_mcp_ai_professions_seed_version",
+			"version": "1.0.0",
+			"enforce": false,
+			"seed_hook": "wp_mcp_ai_seed_professions",
+			"shared_with": [
+				"includes/professions/class-wp-mcp-ai-profession-seeder.php"
+			],
+			"notes": "Advisory only; the profession seeder is already idempotent by slug."
+		},
+		"task_plans": {
+			"label": "Task plans",
+			"description": "Example task plans that demonstrate Pro toolkit workflows.",
+			"post_type": "mcp_task_plan",
+			"source_standalone": "includes/class-wp-mcp-ai-task-plan-seeder.php",
+			"source_monolith": "includes/class-wp-mcp-ai-task-plan-seeder.php",
+			"key": "post_name",
+			"expected_count": 8,
+			"ceiling_ratio": 1.1,
+			"gate_option": "wp_mcp_ai_task_plans_seeded",
+			"version_option": "wp_mcp_ai_task_plans_seed_version",
+			"version": "1.0.0",
+			"enforce": true,
+			"seed_hook": "wp_mcp_ai_seed_task_plans",
+			"shared_with": []
+		},
+		"playbooks": {
+			"label": "Profession playbooks",
+			"description": "Playbook attachments synced per profession, processed in batches.",
+			"post_type": "attachment",
+			"source_standalone": "data/knowledge-base/profession-playbooks",
+			"source_monolith": "includes/knowledge-base/profession-playbooks",
+			"key": "profession_slug",
+			"expected_count": 311,
+			"ceiling_ratio": 1.1,
+			"gate_option": "wp_mcp_ai_playbooks_seeded",
+			"version_option": "wp_mcp_ai_playbooks_seed_version",
+			"version": "1.0.0",
+			"enforce": false,
+			"seed_hook": "",
+			"shared_with": [
+				"includes/professions/class-wp-mcp-ai-profession-playbook-seeder.php"
+			],
+			"notes": "Batch/incremental by design; the completion gate is the count that matters, not a per-run ceiling."
+		},
+		"profession_base_knowledge": {
+			"label": "Profession base knowledge",
+			"description": "Base knowledge documents copied onto each profession post.",
+			"post_type": "mcp_ai_profession",
+			"source_standalone": "data/knowledge-base/profession-documents",
+			"source_monolith": "includes/knowledge-base/profession-documents",
+			"key": "profession_slug",
+			"expected_count": 311,
+			"ceiling_ratio": 1.0,
+			"gate_option": "wp_mcp_ai_profession_base_knowledge_seeded",
+			"version_option": "wp_mcp_ai_profession_base_knowledge_seed_version",
+			"version": "1.0.0",
+			"enforce": false,
+			"seed_hook": "",
+			"shared_with": [
+				"includes/professions/class-wp-mcp-ai-profession-base-knowledge-seeder.php"
+			],
+			"notes": "Writes post meta only; never creates posts, so the ceiling is the profession count itself."
+		}
+	}
+}

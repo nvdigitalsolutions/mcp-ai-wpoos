@@ -37,6 +37,7 @@ Provides the plugin's data-access layer — one repository per persisted entity 
 
 - One file = one repository class = one entity. New entities get a new file; do not collapse multiple entities into one repository.
 - Method shape is CRUD-centric: `find_by_id`, `find_all`, `save`, `update`, `delete`, `clear_cache`. Business logic lives in `services/`, not here.
+- `save()` must be safe to call twice with the same payload. `WP_MCP_AI_Team_Repository::save()` resolves an existing record by slug when no `ID` is supplied (filter `wp_mcp_ai_team_repository_upsert_by_slug`), so a seeder retry cannot insert a duplicate. Any new repository with a natural key should follow the same pattern.
 - Direct `$wpdb` queries on the transcripts table are permitted (and necessary — `WP_Query` cannot target it). They must use `$wpdb->prepare()` for any user-supplied value and stay annotated with the `WordPress.DB.*` PHPCS justifications already present in the codebase.
 - Repositories should accept WordPress / DB types and return plain PHP arrays or `WP_Error`. Don't leak `WP_Post` objects to callers when a normalized array works.
 - Repositories are construction-free of optional plugins. When JetEngine is unavailable, the transcript repo falls back to its base table; never hard-require an optional dependency from this folder.

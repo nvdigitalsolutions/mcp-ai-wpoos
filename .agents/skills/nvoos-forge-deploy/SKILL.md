@@ -1,6 +1,6 @@
 ---
 name: nvoos-forge-deploy
-description: Deploy and operate forged Astro sites on Cloudways Velocity — the mirror-branch contract (site/<name>, artifact at the repo root, force-pushed), the static vs managed tiers and their deploy.json, Velocity app settings (Output Directory, build command, Entry server.js), the pull-after-mirror-push step, and the WAF / shell-safe build traps. Use when a forge deploy fails or a site serves a stale artifact, when wiring a new Velocity app to a mirror branch, or when debugging mirror-push, site/<name> branches or managed deploy trees.
+description: Deploy forged Astro sites on Cloudways Velocity — mirror-branch contract (site/<name>, artifact at repo root, force-pushed), static vs managed tiers and deploy.json, app settings (output dir, build command, Entry server.js), pull-after-mirror-push, and WAF/shell-safe build traps. Use when a forge deploy fails, a site serves a stale artifact, or you are wiring a Velocity app to a mirror branch.
 ---
 
 # NV oOS Forge — deploy operations (Cloudways Velocity)

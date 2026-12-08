@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace NvoosContentGraphAiPlatform\Tests;
 
 use NvoosContentGraphAiPlatform\Schema\Sanitize;
+use NvoosContentGraphAiPlatform\Support\SeedGuard;
 use NvoosContentGraphAiPlatform\Teams\TeamCpt;
 use NvoosContentGraphAiPlatform\Teams\TeamKnowledgeBaseLoader;
 use NvoosContentGraphAiPlatform\Teams\TeamRepository;
@@ -128,6 +129,56 @@ class Test_Platform_Teams extends \WP_UnitTestCase {
 	public function test_repository_find_one_returns_null_for_missing(): void {
 		$repository = new TeamRepository();
 		$this->assertNull( $repository->find_one( 'no_such_team_slug' ) );
+	}
+
+	public function test_repository_upserts_by_slug_without_id(): void {
+		$repository = new TeamRepository();
+		$data       = array(
+			'title'       => 'Seeded Team',
+			'slug'        => 'seeded_team',
+			'description' => 'First pass.',
+			'members'     => array(),
+		);
+
+		$first  = $repository->save( $data );
+		$second = $repository->save( $data );
+
+		$this->assertNotWPError( $first );
+		$this->assertSame( $first, $second, 'A second save must update the first row, not insert.' );
+
+		$matches = get_posts(
+			array(
+				'post_type'      => TeamCpt::POST_TYPE,
+				'post_status'    => 'any',
+				'name'           => 'seeded_team',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+			)
+		);
+
+		$this->assertCount( 1, $matches );
+	}
+
+	public function test_seeder_is_idempotent_and_respects_the_gate(): void {
+		SeedGuard::reset_runtime_state();
+		SeedGuard::clear_gate( 'teams' );
+		delete_option( SeedGuard::LOCK_PREFIX . 'teams' );
+
+		$first = TeamSeeder::seed_teams();
+
+		$this->assertSame( 'seeded', $first['status'], isset( $first['error'] ) ? $first['error'] : '' );
+
+		$before = SeedGuard::count_posts( TeamCpt::POST_TYPE );
+
+		$this->assertGreaterThan( 0, $before, 'The seeder created no teams.' );
+		$this->assertLessThanOrEqual( SeedGuard::ceiling( 'teams' ), $before, 'The seeder exceeded the registry ceiling.' );
+
+		$second = TeamSeeder::seed_teams();
+
+		$this->assertSame( 'skipped', $second['status'] );
+		$this->assertSame( $before, SeedGuard::count_posts( TeamCpt::POST_TYPE ), 'A skipped pass must not insert rows.' );
+
+		SeedGuard::clear_gate( 'teams' );
 	}
 
 	public function test_seeder_default_teams_shape(): void {

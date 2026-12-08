@@ -940,6 +940,10 @@ if ( ! defined( 'WP_MCP_AI_PRO_VERSION' ) ) {
 // Orchestration, tools, validators, and repositories
 // ---------------------------------------------------------------------------
 
+// Seed guard: registry, atomic lock, versioned gate, and per-dataset ceiling
+// shared by every default-data seeder. Loaded before orchestration-init and
+// teams-init so their `init` callbacks can resolve it.
+wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-seed-guard.php' );
 wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/orchestration-init.php' );
 wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/slash-commands/slash-commands-init.php' );
 wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/markup-init.php' );

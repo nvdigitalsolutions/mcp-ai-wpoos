@@ -3499,6 +3499,10 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_AJAX_Handlers' ) ) {
 			}
 
 			// Load team seeder.
+			if ( ! class_exists( 'WP_MCP_AI_Seed_Guard' ) ) {
+				require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-seed-guard.php';
+			}
+
 			if ( ! class_exists( 'WP_MCP_AI_Team_Seeder' ) ) {
 				require_once WP_MCP_AI_PATH . 'includes/teams/class-wp-mcp-ai-team-seeder.php';
 			}
@@ -3528,8 +3532,45 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_AJAX_Handlers' ) ) {
 				return;
 			}
 
+			// Serialise reseeds and release the lock on shutdown, including the
+			// wp_die() path taken by wp_send_json_*(). Two concurrent Replace
+			// All clicks can otherwise delete rows the other request is saving.
+			$team_seed_lock = WP_MCP_AI_Seed_Guard::acquire( 'teams' );
+
+			if ( false === $team_seed_lock ) {
+				wp_send_json_error(
+					array(
+						'message' => __( 'A team reseed is already running. Wait for it to finish and try again.', 'mcp-ai-wpoos' ),
+					)
+				);
+				return;
+			}
+
+			add_action(
+				'shutdown',
+				static function () use ( $team_seed_lock ) {
+					WP_MCP_AI_Seed_Guard::release( 'teams', $team_seed_lock );
+				}
+			);
+
 			// If replace action, delete all existing teams.
 			if ( 'replace' === $action ) {
+				$ceiling = WP_MCP_AI_Seed_Guard::ceiling( 'teams' );
+
+				if ( null !== $ceiling && WP_MCP_AI_Seed_Guard::count_posts( 'mcp_ai_team' ) > $ceiling ) {
+					wp_send_json_error(
+						array(
+							'message' => sprintf(
+								/* translators: 1: current row count, 2: expected ceiling */
+								__( 'The team catalogue holds %1$d rows, above the expected ceiling of %2$d. Refusing to bulk-replace. Remove the duplicate rows first, then retry.', 'mcp-ai-wpoos' ),
+								WP_MCP_AI_Seed_Guard::count_posts( 'mcp_ai_team' ),
+								$ceiling
+							),
+						)
+					);
+					return;
+				}
+
 				$existing_teams = get_posts(
 					array(
 						'post_type'      => 'mcp_ai_team',
@@ -3543,9 +3584,6 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_AJAX_Handlers' ) ) {
 					wp_delete_post( $post_id, true );
 				}
 			}
-
-			// Clear the seeded option to allow re-seeding.
-			delete_option( WP_MCP_AI_Team_Seeder::SEEDED_OPTION );
 
 			// Load teams from JSON files.
 			$loader = new WP_MCP_AI_Team_Knowledge_Base_Loader();
@@ -3618,8 +3656,12 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_AJAX_Handlers' ) ) {
 				}
 			}
 
-			// Mark as seeded.
-			update_option( WP_MCP_AI_Team_Seeder::SEEDED_OPTION, true, false );
+			// Mark as seeded only when every save succeeded. A partial pass
+			// leaves the gate unset so the scheduled seeder can finish the job
+			// idempotently instead of the admin retrying by hand.
+			if ( empty( $errors ) ) {
+				WP_MCP_AI_Seed_Guard::mark_seeded( 'teams' );
+			}
 
 			// Clear cache.
 			$repository->clear_cache();
