@@ -1468,3 +1468,75 @@ read the legacy keys too, so treat their model column as unreliable.
 - **Assistant tool assignments are a PHP array**, not a JSON string. Writing a
   JSON string silently sanitises to an empty array, and the assistant then has
   no tools at all.
+
+## Building an assistant fleet (verified pattern)
+
+Assistant configuration lives in post meta on the `mcp_ai_assistant` post:
+
+| Meta key | Type | Notes |
+|---|---|---|
+| `_wp_mcp_ai_system_prompt` | string | Role, output contract, failure rules |
+| `_wp_mcp_ai_provider` | string | `gemini`, `deepseek`, `openai`, … |
+| `_wp_mcp_ai_model` | string | Model id valid for that provider |
+| `_wp_mcp_ai_temperature` | float | Absent means "let the router decide" |
+| `_wp_mcp_ai_tools` | **array** | PHP array of slugs — never a JSON string |
+| `_wp_mcp_ai_primary_roles` | array of int | Profession post IDs; feeds prompt construction |
+| `mcp_ai_required_capability` | string | e.g. `edit_posts` |
+
+Rules that prevent silent breakage:
+
+- **Write `_wp_mcp_ai_tools` as an array.** A JSON string sanitises to an empty
+  array, so the assistant ends up with no tools at all. The symptom is a capable
+  model that can only talk.
+- **Filter every tool slug against the live registry** before assigning it.
+  Unregistered slugs are accepted silently and never appear at runtime. Read the
+  registry as a numerically indexed array of objects and build a slug map.
+- **Create idempotently.** Look the assistant up by title before inserting, and
+  make the writer create-or-repair so a re-run cannot duplicate a fleet. This is
+  the same failure class as runaway seeders.
+- **Split providers by job, not by agent.** A cheap text model as the default for
+  chat and tool calling, a multimodal model for image and vision work. Image
+  tools call their provider API directly, so they keep working even when the
+  chat provider belongs to another vendor.
+- **Keep the fleet flat.** One orchestrator plus specialists, no recursive
+  subagents. Exactly one assistant should hold publish and product-creation
+  tools; everyone else is read-only or draft-only.
+- **Put durable policy in OKF, not in prompts.** System prompts carry role,
+  output contract and failure rules; mutable business rules live in a knowledge
+  bundle the agent reads with `okf_search` and `okf_read_concept`.
+- **Give agentic runs a budget** and state that an empty reply is a failure
+  (see the toolkit-audit skill).
+
+Prefer `wp mcp-ai assistant create --title=… --status=publish --provider=… --model=… --porcelain`
+for the record, then set the meta above with `wp eval`. Read back and assert
+`count( get_post_meta( $id, '_wp_mcp_ai_tools', true ) )` before trusting it.
+
+## Configuration that actually takes effect
+
+Several settings look applied but are not:
+
+- **`wp_mcp_ai_settings` is the store, but defaults are merged at runtime.**
+  The posture report and some CLI gates read the *stored* option, so a value that
+  exists only as a default reads as "off" there while the feature is live.
+  Persist intended values explicitly.
+- **`provider_priority_list` decides who answers** when a call passes no
+  provider. Setting `active_provider` alone does not change chat routing. Order
+  it deliberately: cheapest capable provider first, fallback second.
+- **Toolkits gate tools, not commands.** Enable with
+  `wp mcp-ai toolkit enable <key> --user=1 --yes`. Without `--user` the CLI has
+  no capability and every enable fails with
+  "Required capability: manage_options". Expect the tool count to jump; record
+  it before and after.
+- **`enable_cron_orchestration` gates the schedule CLI** even when the cron
+  event is armed (see the CLI gotchas section).
+- **The settings dashboard can silently discard a subtabbed section's fields**
+  when the POST carries no subtab: the section's sanitiser returns an empty
+  array and every field in it is dropped. Verify any dashboard change with
+  `wp mcp-ai settings get <key>`, and fall back to
+  `wp mcp-ai settings set <key> <value>` — the CLI writes the same store.
+- **OKF bundles** live under `uploads/mcp-ai-wpoos/knowledge/<bundle>`. Write
+  with `WP_MCP_AI_OKF_Writer::write_concept( $id, $frontmatter, $body )`, then
+  `regenerate_index()` and `validate_bundle()`. Trust tier is derived, not
+  declared: any `verified[]` entry whose `by` starts with `human:` yields
+  `human-reviewed`, otherwise `machine-confirmed`. Search excludes `draft`
+  unless explicitly asked, so publish policy concepts with `status: stable`.
