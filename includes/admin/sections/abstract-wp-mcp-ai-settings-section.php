@@ -128,6 +128,35 @@ if ( ! class_exists( 'WP_MCP_AI_Settings_Section' ) ) {
 			$active_subtab = $this->get_active_subtab();
 			$subtab_groups = $this->get_subtab_groups();
 
+			// admin-post.php carries no query string, so a subtabbed section cannot
+			// rely on GET to resolve its subtab on save. Prefer an explicitly
+			// submitted subtab, then infer it from the posted field keys: the group
+			// that owns a posted key is the group being saved. get_active_subtab()
+			// falls back to a default group, so a "valid but wrong" answer is the
+			// normal case here — inference must not be conditional on the resolved
+			// value being invalid.
+			$submitted_subtab = '';
+
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by caller (handle_save_settings).
+			$subtab_field_name = 'subtab_' . $this->get_id();
+			if ( isset( $_POST[ $subtab_field_name ] ) ) {
+				$submitted_subtab = sanitize_key( wp_unslash( $_POST[ $subtab_field_name ] ) );
+			} elseif ( isset( $_POST['subtab'] ) ) {
+				$submitted_subtab = sanitize_key( wp_unslash( $_POST['subtab'] ) );
+			}
+			// phpcs:enable
+
+			if ( '' !== $submitted_subtab && isset( $subtab_groups[ $submitted_subtab ] ) ) {
+				$active_subtab = $submitted_subtab;
+			} elseif ( is_array( $input ) && ! empty( $input ) ) {
+				foreach ( $subtab_groups as $group_key => $group ) {
+					if ( ! empty( $group['fields'] ) && array_intersect( (array) $group['fields'], array_keys( $input ) ) ) {
+						$active_subtab = $group_key;
+						break;
+					}
+				}
+			}
+
 			// Get fields that belong to the active sub-tab.
 			if ( ! isset( $subtab_groups[ $active_subtab ] ) ) {
 				return array();
