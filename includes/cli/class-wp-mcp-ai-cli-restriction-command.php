@@ -43,7 +43,7 @@ class WP_MCP_AI_CLI_Restriction_Command extends WP_MCP_AI_CLI_Base_Command {
 	 * [--type=<type>]
 	 * : Filter by restriction type (rate_limit, token_overage, session_limit, manual).
 	 *
-	 * [--user=<id>]
+	 * [--user-id=<id>]
 	 * : Filter by user ID.
 	 *
 	 * [--format=<format>]
@@ -56,6 +56,7 @@ class WP_MCP_AI_CLI_Restriction_Command extends WP_MCP_AI_CLI_Base_Command {
 	 *
 	 *     $ wp mcp-ai restrictions list
 	 *     $ wp mcp-ai restrictions list --type=token_overage --format=json
+	 *     $ wp mcp-ai restrictions list --user-id=42
 	 *
 	 * @subcommand list
 	 * @when after_wp_load
@@ -73,8 +74,8 @@ class WP_MCP_AI_CLI_Restriction_Command extends WP_MCP_AI_CLI_Base_Command {
 		if ( isset( $assoc_args['type'] ) ) {
 			$query['type'] = sanitize_key( $assoc_args['type'] );
 		}
-		if ( isset( $assoc_args['user'] ) ) {
-			$query['user_id'] = absint( $assoc_args['user'] );
+		if ( isset( $assoc_args['user-id'] ) ) {
+			$query['user_id'] = absint( $assoc_args['user-id'] );
 		}
 
 		$data = WP_MCP_AI_Restriction_Registry::get_active( $query );
