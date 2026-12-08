@@ -37,6 +37,9 @@ final class Plugin {
 		// Media-inventory cache invalidation (attachment + product-category edits).
 		Rest\Media::init();
 
+		// CMS front end → public origin (wp-admin / REST / cron / previews stay).
+		Frontend_Redirect::init();
+
 		// REST surface.
 		add_action( 'rest_api_init', array( __CLASS__, 'register_rest' ) );
 		if ( did_action( 'rest_api_init' ) ) {

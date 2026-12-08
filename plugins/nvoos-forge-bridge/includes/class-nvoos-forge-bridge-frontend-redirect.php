@@ -1,0 +1,210 @@
+<?php
+/**
+ * Front-end redirect: the CMS is a content store, not a second public site.
+ *
+ * When a forged frontend owns the public origin (the two-tier topology —
+ * Proposal 135), the CMS lives on its own host (`cms.example.com`). Visitors
+ * who reach that host should land on the public site, not on a half-themed
+ * WordPress install with a different header, cart and URL structure. Editors
+ * still need `/wp-admin`, the REST API, cron, AJAX and previews.
+ *
+ * The redirect runs on `template_redirect`, which WordPress fires for
+ * front-end template requests only — `wp-admin`, `wp-login.php`, `wp-json`,
+ * `wp-cron.php` and `admin-ajax.php` never reach it. The path guard is a
+ * belt-and-braces check for a site installed in a subdirectory, and previews
+ * and signed-in editors pass through so content review still works.
+ *
+ * @package NvoosForgeBridge
+ */
+
+namespace NvoosForgeBridge;
+
+/**
+ * Public-origin redirect for the CMS host.
+ */
+final class Frontend_Redirect {
+
+	/**
+	 * Whether init() has run in this request.
+	 *
+	 * @var bool
+	 */
+	private static $hooked = false;
+
+	/**
+	 * Register hooks. Safe to call more than once.
+	 *
+	 * @return void
+	 */
+	public static function init(): void {
+		if ( self::$hooked ) {
+			return;
+		}
+		self::$hooked = true;
+
+		add_action( 'template_redirect', array( __CLASS__, 'maybe_redirect' ), 1 );
+		// `wp_safe_redirect()` refuses a host it does not know; the public
+		// origin is deliberately a different host.
+		add_filter( 'allowed_redirect_hosts', array( __CLASS__, 'allow_public_host' ) );
+	}
+
+	/**
+	 * Allow the configured public origin through `wp_safe_redirect()`.
+	 *
+	 * @param string[] $hosts Allowed hostnames.
+	 * @return string[]
+	 */
+	public static function allow_public_host( $hosts ) {
+		$host = wp_parse_url( Settings::public_origin(), PHP_URL_HOST );
+		if ( is_string( $host ) && '' !== $host ) {
+			$hosts[] = $host;
+		}
+		return $hosts;
+	}
+
+	/**
+	 * Redirect a front-end request to the public origin.
+	 *
+	 * @return void
+	 */
+	public static function maybe_redirect(): void {
+		if ( ! Settings::frontend_redirect_enabled() ) {
+			return;
+		}
+
+		$origin = Settings::public_origin();
+		if ( '' === $origin || self::is_same_host( $origin ) ) {
+			return;
+		}
+
+		if ( ! self::should_redirect() ) {
+			return;
+		}
+
+		$target = self::target_url( $origin );
+		if ( '' === $target ) {
+			return;
+		}
+
+		/**
+		 * Filter the redirect target. Return an empty string to let the CMS
+		 * render instead (an escape hatch for a per-request exception).
+		 *
+		 * @param string $target Absolute URL on the public origin.
+		 * @param string $origin Configured public origin.
+		 */
+		$target = (string) apply_filters( 'nvoos_forge_bridge_frontend_redirect_target', $target, $origin );
+		if ( '' === $target ) {
+			return;
+		}
+
+		// A test (or another plugin) can veto the redirect by returning false
+		// from the `wp_redirect` filter; only exit when the header was sent.
+		if ( wp_safe_redirect( $target, 301, 'nvoos-forge-bridge' ) ) {
+			exit;
+		}
+	}
+
+	/**
+	 * Whether this request should be redirected.
+	 *
+	 * @return bool
+	 */
+	private static function should_redirect(): bool {
+		if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
+			return false;
+		}
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return false;
+		}
+		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+			return false;
+		}
+		if ( function_exists( 'wp_is_json_request' ) && wp_is_json_request() ) {
+			return false;
+		}
+		if ( function_exists( 'is_customize_preview' ) && is_customize_preview() ) {
+			return false;
+		}
+		global $wp_query;
+		if ( $wp_query instanceof \WP_Query && $wp_query->is_preview() ) {
+			return false;
+		}
+		if (
+			Settings::frontend_redirect_allow_editors()
+			&& is_user_logged_in()
+			&& current_user_can( 'edit_posts' )
+		) {
+			return false;
+		}
+
+		$path = self::relative_path();
+		if ( preg_match( '#^(?:wp-admin|wp-login\.php|wp-json|wp-cron\.php|admin-ajax\.php|wp-signup\.php|wp-activate\.php|xmlrpc\.php)(?:/|$)#i', $path ) ) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * The request path relative to the WordPress home path.
+	 *
+	 * A CMS installed at `/blog` must not produce `/blog/blog/...` on the
+	 * public origin.
+	 *
+	 * @return string
+	 */
+	private static function relative_path(): string {
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+		$path = trim( $path, '/' );
+		$home = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+
+		if ( '' !== $home && ( $path === $home || 0 === strpos( $path, $home . '/' ) ) ) {
+			$path = ltrim( substr( $path, strlen( $home ) ), '/' );
+		}
+
+		return $path;
+	}
+
+	/**
+	 * Build the absolute public URL for this request.
+	 *
+	 * @param string $origin Public origin.
+	 * @return string
+	 */
+	private static function target_url( string $origin ): string {
+		$origin = untrailingslashit( $origin );
+		$path   = self::relative_path();
+		$query  = isset( $_SERVER['QUERY_STRING'] ) ? sanitize_text_field( wp_unslash( $_SERVER['QUERY_STRING'] ) ) : '';
+
+		$target = $origin . '/' . $path;
+		if ( '' !== $query ) {
+			$target .= '?' . $query;
+		}
+
+		/**
+		 * Filter the sanitized target before the redirect. Mirrors
+		 * `nvoos_forge_bridge_frontend_redirect_target`; kept separate so a
+		 * caller can adjust the URL without re-deriving it.
+		 *
+		 * @param string $target Absolute URL.
+		 */
+		return (string) apply_filters( 'nvoos_forge_bridge_frontend_redirect_url', esc_url_raw( $target ) );
+	}
+
+	/**
+	 * Whether the public origin is this same host (redirect-loop guard).
+	 *
+	 * @param string $origin Public origin.
+	 * @return bool
+	 */
+	private static function is_same_host( string $origin ): bool {
+		$origin_host = wp_parse_url( $origin, PHP_URL_HOST );
+		$home_host   = wp_parse_url( home_url( '/' ), PHP_URL_HOST );
+		if ( ! is_string( $origin_host ) || ! is_string( $home_host ) ) {
+			return false;
+		}
+		return strtolower( $origin_host ) === strtolower( $home_host );
+	}
+}
