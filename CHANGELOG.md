@@ -1,5 +1,13 @@
 # oOS – Changelog
 
+## [Unreleased]
+
+### Fixed — WP-CLI 3.0 admin-context compatibility (#8807)
+
+- **No implicit profession seeding under WP-CLI.** WP-CLI 3.0 runs `wp plugin *` / `wp theme *` commands in an admin context, which fires `admin_init`; the profession seeder writes posts there, so read-only commands mutated content and could fatal inside a cache plugin's post-save `WP_Filesystem()` purge. The seeder now registers its admin hooks only outside WP-CLI. Run seeding deliberately with the new `wp mcp-ai profession seed` (plus `status`, `resync-defaults`, `resync-datasets`), or let the first real admin request do it.
+- **Renamed `--user` to `--user-id`** on `mcp-ai slash execute`, `mcp-ai slash list`, `mcp-ai credential issue`, `mcp-ai credential revoke`, `mcp-ai thread list`, `mcp-ai transcript mine`, `mcp-ai transcript list` and `mcp-ai restrictions list`. `--user` is a WP-CLI global argument and takes precedence; WP-CLI 3.0 warns about the collision. **Breaking:** scripts using `--user=<id>` with these commands must switch to `--user-id=<id>`.
+- **Per-profession save failures no longer abort seeding.** A failing post-save side effect is logged and the remaining professions still seed.
+
 ## [1.2.30] - 2026-12-07
 
 ### Added — Frappe product suite (Proposal 189)

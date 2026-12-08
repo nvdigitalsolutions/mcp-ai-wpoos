@@ -36,6 +36,27 @@ class WP_MCP_AI_Profession_Seeder {
 	 * Runs once on plugin activation or update.
 	 */
 	public static function init() {
+		/**
+		 * Filters whether the profession seeder may register its admin hooks.
+		 *
+		 * WP-CLI 3.0 runs `wp plugin *` / `wp theme *` commands in an admin
+		 * context, which fires `admin_init`. Registering the write-side
+		 * seeding there means a read-only CLI command mutates content, and a
+		 * third-party post-save purge that falls back to the FTP filesystem
+		 * transport can fatal the process. Seeding therefore stays off under
+		 * WP-CLI and runs on the first real admin request, or explicitly via
+		 * `wp mcp-ai profession seed`.
+		 *
+		 * @since 1.2.31
+		 *
+		 * @param bool $is_cli Whether the current request is WP-CLI.
+		 */
+		$is_cli = defined( 'WP_CLI' ) && WP_CLI;
+
+		if ( apply_filters( 'wp_mcp_ai_profession_seeder_is_cli', $is_cli ) ) {
+			return;
+		}
+
 		// Check if already seeded.
 		if ( get_option( self::SEEDED_OPTION, false ) ) {
 			// Run resync to update default model settings on existing professions.
@@ -212,6 +233,8 @@ class WP_MCP_AI_Profession_Seeder {
 			$professions = self::get_default_professions();
 		}
 
+		$failures = 0;
+
 		foreach ( $professions as $profession_data ) {
 			// Add default AI settings if not present.
 			if ( ! isset( $profession_data['default_provider'] ) ) {
@@ -239,11 +262,37 @@ class WP_MCP_AI_Profession_Seeder {
 				$profession_data['id'] = $existing_by_slug[ $slug ];
 			}
 
-			$repository->save( $profession_data );
+			try {
+				$result = $repository->save( $profession_data );
+			} catch ( \Throwable $error ) {
+				$result = new WP_Error( 'profession_save_failed', $error->getMessage() );
+			}
+
+			if ( is_wp_error( $result ) ) {
+				++$failures;
+				WP_MCP_AI_Logger::log_event(
+					'warning',
+					sprintf(
+						'Profession seeding could not save "%1$s": %2$s',
+						'' !== $slug ? $slug : (string) ( $profession_data['title'] ?? '' ),
+						$result->get_error_message()
+					)
+				);
+			}
 		}
 
-		// Mark as seeded.
+		// Mark as seeded even when a save-side failure was logged. The post
+		// write happens before post-save hooks run, so a failure here is
+		// normally a cache/index side effect; leaving the option unset would
+		// retry the whole catalogue on every admin request.
 		update_option( self::SEEDED_OPTION, true, false );
+
+		if ( $failures > 0 ) {
+			WP_MCP_AI_Logger::log_event(
+				'warning',
+				sprintf( 'Profession seeding completed with %d save-side failure(s).', $failures )
+			);
+		}
 	}
 
 	/**

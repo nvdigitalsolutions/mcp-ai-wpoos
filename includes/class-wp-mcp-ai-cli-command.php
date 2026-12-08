@@ -46,6 +46,12 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		require_once WP_MCP_AI_PATH . 'includes/professions/class-wp-mcp-ai-profession-orchestration-cli.php';
 	}
 
+	// Load Profession seeding CLI commands (issue #8807: seeding is no longer
+	// implicit on admin_init under WP-CLI).
+	if ( ! class_exists( 'WP_MCP_AI_CLI_Profession_Command' ) && file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-profession-command.php' ) ) {
+		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-profession-command.php';
+	}
+
 	// Load Slash Command CLI commands.
 	if ( file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-slash-command.php' ) ) {
 		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-slash-command.php';
@@ -158,6 +164,14 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		WP_CLI::add_command( 'mcp-ai profession orchestration-stats', array( 'WP_MCP_AI_Profession_Orchestration_CLI', 'orchestration_stats' ) );
 		WP_CLI::add_command( 'profession seed-orchestration', array( 'WP_MCP_AI_Profession_Orchestration_CLI', 'seed_orchestration' ) );
 		WP_CLI::add_command( 'profession orchestration-stats', array( 'WP_MCP_AI_Profession_Orchestration_CLI', 'orchestration_stats' ) );
+	}
+
+	// Register Profession seeding commands.
+	if ( class_exists( 'WP_MCP_AI_CLI_Profession_Command' ) ) {
+		WP_CLI::add_command( 'mcp-ai profession seed', array( 'WP_MCP_AI_CLI_Profession_Command', 'seed' ) );
+		WP_CLI::add_command( 'mcp-ai profession status', array( 'WP_MCP_AI_CLI_Profession_Command', 'status' ) );
+		WP_CLI::add_command( 'mcp-ai profession resync-defaults', array( 'WP_MCP_AI_CLI_Profession_Command', 'resync_defaults' ) );
+		WP_CLI::add_command( 'mcp-ai profession resync-datasets', array( 'WP_MCP_AI_CLI_Profession_Command', 'resync_datasets' ) );
 	}
 
 	// Register harness search command.
