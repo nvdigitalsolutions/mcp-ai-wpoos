@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-model-foundry
-description: "Operational guide for the NV oOS Model Foundry (Proposal 067). Phase 1 shipped the Corpus Foundry (addons/pro/includes/model-foundry/): consent-gated, deduplicated, PII-scrubbed exporters (trajectory_v1, preference_v1, docs_v1), the governance contract, row schemas, filter seams, tool-slice registration, adding an exporter, and the test/validation gates. Use when extending the Corpus Foundry, debugging exports, wiring a data source, or continuing Phases 2-6 (train-worker, registry/serving, eval gate, fleet sharing)."
+description: "Operational guide for the NV oOS Model Foundry (Proposal 067): the Phase 1 Corpus Foundry (addons/pro/includes/model-foundry/) with consent-gated, deduplicated, PII-scrubbed exporters (trajectory_v1, preference_v1, docs_v1), the governance contract, row schemas, filter seams, tool-slice registration, and the test/validation gates. Use when extending the Corpus Foundry, debugging exports, wiring a data source, or continuing Phases 2-6."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos

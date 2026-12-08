@@ -135,6 +135,33 @@ register_activation_hook( __FILE__, static function ( bool $network_wide = false
 
 The same pattern applies to `register_deactivation_hook`, which receives `$network_deactivating`.
 
+## Seeding default data — one-shot, locked, idempotent
+
+Default data (CPTs, sample plans, catalog rows) must be seeded **once** on
+activation or upgrade — not on `admin_init`, `init`, or every admin request.
+`admin_init` also fires on admin-ajax (Heartbeat and Action Scheduler queue
+runners), so a read-then-write gate there can re-seed on every heartbeat.
+
+- Gate with a **versioned** option (`myplugin_seeded` = dataset version/hash),
+  not a bare boolean.
+- Acquire an **atomic lock** before seeding: `add_option( 'myplugin_seed_lock',
+  time(), '', false )` (the unique option name is the lock) or
+  `wp_cache_add( 'myplugin_seed_lock', 1, 'myplugin', 300 )`. Release it in a
+  `finally` block.
+- **Upsert by slug**: `get_page_by_path( $slug, OBJECT, $post_type )`; if found,
+  set `ID` and update; otherwise insert. Never blind `wp_insert_post()`.
+- Set the gate only after a successful pass, then
+  `wp_cache_delete( 'notoptions', 'options' )`. A small one-shot gate can be
+  autoloaded.
+- Batch large seeds and hard-cap inserts at `expected_count + 10%` so a runaway
+  fails loudly instead of filling the table.
+- Suspend cache-purge side effects during bulk seeding, then clear the purge
+  queue once.
+- Tests: run the seeder twice (count unchanged), hold the lock (no inserts),
+  and mismatch the expected count (refuse).
+
+See `wp-plugin-options-storage` for the `notoptions` and atomic-lock details.
+
 ## Deactivation — reversible cleanup
 
 ```php
