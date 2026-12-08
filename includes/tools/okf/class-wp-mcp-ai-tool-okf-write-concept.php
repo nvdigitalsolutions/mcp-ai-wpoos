@@ -312,12 +312,10 @@ class WP_MCP_AI_Tool_OKF_Write_Concept implements WP_MCP_AI_Tool_Interface, WP_M
 	 * rewrite that `&amp;` becomes `&amp;amp;` — the double-encoding bug.
 	 *
 	 * This method therefore runs kses first (preserving the security guarantee)
-	 * and then reverses *exactly* the five entities kses introduces. The decode
-	 * is a single non-recursive pass via `strtr()`, which is the precise inverse
-	 * of the encode: `&` -> `&amp;` -> `&`, and a deliberate `&amp;` in the source
-	 * round-trips back to `&amp;`. It cannot be used to smuggle a live tag,
-	 * because kses removes disallowed tags outright rather than encoding them,
-	 * and a recursive decode is deliberately avoided.
+	 * and then defers to `WP_MCP_AI_OKF_Writer::decode_kses_entities()`, which
+	 * reverses exactly the five entities kses introduces in one non-recursive
+	 * pass. The decode cannot smuggle a live tag: kses removes disallowed tags
+	 * outright rather than encoding them.
 	 *
 	 * @since 1.2.30
 	 *
@@ -325,20 +323,7 @@ class WP_MCP_AI_Tool_OKF_Write_Concept implements WP_MCP_AI_Tool_Interface, WP_M
 	 * @return string Sanitised markdown body with faithful character content.
 	 */
 	private function sanitize_markdown_body( $body ) {
-		$clean = wp_kses_post( (string) $body );
-
-		// Single pass: strtr() does not re-scan its own replacements.
-		return strtr(
-			$clean,
-			array(
-				'&amp;'  => '&',
-				'&lt;'   => '<',
-				'&gt;'   => '>',
-				'&quot;' => '"',
-				'&#039;' => "'",
-				'&#39;'  => "'",
-			)
-		);
+		return WP_MCP_AI_OKF_Writer::decode_kses_entities( wp_kses_post( (string) $body ) );
 	}
 
 	/**

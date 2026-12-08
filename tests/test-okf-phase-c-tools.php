@@ -421,4 +421,25 @@ class WP_MCP_AI_OKF_Phase_C_Tools_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'onclick', $concept['body'] );
 		$this->assertStringContainsString( 'Safe & sound', $concept['body'] );
 	}
+
+	/**
+	 * The directory log is markdown written to disk, so its entries must not be
+	 * entity-encoded either.
+	 */
+	public function test_append_log_preserves_ampersands() {
+		$manager = new WP_MCP_AI_OKF_Bundle_Manager();
+		$root    = $manager->resolve_bundle_root( 'body-fidelity', true );
+
+		$log_dir = $root . '/logs';
+		if ( ! is_dir( $log_dir ) ) {
+			mkdir( $log_dir, 0755, true );
+		}
+
+		$result = $manager->append_log( 'body-fidelity', 'logs', 'Sorrel & gungo at Grand Market', 'Update' );
+		$this->assertNotWPError( $result );
+
+		$contents = file_get_contents( $log_dir . '/log.md' );
+		$this->assertStringContainsString( 'Sorrel & gungo at Grand Market', $contents );
+		$this->assertStringNotContainsString( '&amp;', $contents );
+	}
 }
