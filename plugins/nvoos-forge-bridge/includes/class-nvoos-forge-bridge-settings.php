@@ -102,6 +102,22 @@ final class Settings {
 	public const OPTION_MEDIA_TOKEN = 'nvoos_forge_bridge_media_token';
 
 	/**
+	 * The public frontend origin the CMS front end redirects to. Empty = off.
+	 */
+	public const OPTION_PUBLIC_ORIGIN = 'nvoos_forge_bridge_public_origin';
+
+	/**
+	 * Whether front-end requests redirect to the public origin (1/0).
+	 */
+	public const OPTION_FRONTEND_REDIRECT_ENABLED = 'nvoos_forge_bridge_frontend_redirect_enabled';
+
+	/**
+	 * Whether signed-in editors may browse the CMS front end (1/0). On by
+	 * default so previews and theme checks keep working.
+	 */
+	public const OPTION_FRONTEND_REDIRECT_ALLOW_EDITORS = 'nvoos_forge_bridge_frontend_redirect_allow_editors';
+
+	/**
 	 * Default event type.
 	 */
 	public const DEFAULT_EVENT = 'nvoos-forge-content-changed';
@@ -129,6 +145,9 @@ final class Settings {
 			self::OPTION_REDIRECTS_TOKEN,
 			self::OPTION_MEDIA_ENABLED,
 			self::OPTION_MEDIA_TOKEN,
+			self::OPTION_PUBLIC_ORIGIN,
+			self::OPTION_FRONTEND_REDIRECT_ENABLED,
+			self::OPTION_FRONTEND_REDIRECT_ALLOW_EDITORS,
 		);
 	}
 
@@ -338,6 +357,37 @@ final class Settings {
 	}
 
 	/**
+	 * The public frontend origin (no trailing slash). A `NVOOS_FORGE_PUBLIC_ORIGIN`
+	 * constant in wp-config wins, so a fleet can pin it without database state.
+	 *
+	 * @return string
+	 */
+	public static function public_origin(): string {
+		$origin = defined( 'NVOOS_FORGE_PUBLIC_ORIGIN' )
+			? (string) NVOOS_FORGE_PUBLIC_ORIGIN
+			: (string) get_option( self::OPTION_PUBLIC_ORIGIN, '' );
+		return untrailingslashit( trim( $origin ) );
+	}
+
+	/**
+	 * Whether front-end requests redirect to the public origin.
+	 *
+	 * @return bool
+	 */
+	public static function frontend_redirect_enabled(): bool {
+		return '1' === (string) get_option( self::OPTION_FRONTEND_REDIRECT_ENABLED, '0' );
+	}
+
+	/**
+	 * Whether signed-in editors may browse the CMS front end.
+	 *
+	 * @return bool
+	 */
+	public static function frontend_redirect_allow_editors(): bool {
+		return '1' === (string) get_option( self::OPTION_FRONTEND_REDIRECT_ALLOW_EDITORS, '1' );
+	}
+
+	/**
 	 * Whether the forms bridge is enabled AND has an origin allowlist.
 	 *
 	 * @return bool
@@ -482,6 +532,19 @@ final class Settings {
 		if ( '' !== $media_token ) {
 			update_option( self::OPTION_MEDIA_TOKEN, $media_token );
 		}
+
+		// Front-end redirect: the CMS is a content store, not a public site.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_admin_referer above.
+		$public_origin = isset( $_POST['public_origin'] ) ? esc_url_raw( sanitize_text_field( wp_unslash( $_POST['public_origin'] ) ), array( 'http', 'https' ) ) : '';
+		update_option( self::OPTION_PUBLIC_ORIGIN, untrailingslashit( $public_origin ) );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_admin_referer above.
+		$frontend_redirect = isset( $_POST['frontend_redirect_enabled'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['frontend_redirect_enabled'] ) ) ? '1' : '0';
+		update_option( self::OPTION_FRONTEND_REDIRECT_ENABLED, $frontend_redirect );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_admin_referer above.
+		$allow_editors = isset( $_POST['frontend_redirect_allow_editors'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['frontend_redirect_allow_editors'] ) ) ? '1' : '0';
+		update_option( self::OPTION_FRONTEND_REDIRECT_ALLOW_EDITORS, $allow_editors );
 
 		$fallback = admin_url( 'options-general.php?page=nvoos-forge-bridge' );
 		wp_safe_redirect( add_query_arg( 'updated', '1', wp_get_referer() ? wp_get_referer() : $fallback ) );
@@ -660,6 +723,33 @@ final class Settings {
 						<td>
 							<input type="password" class="regular-text" id="media_token" name="media_token" value="" autocomplete="new-password" placeholder="<?php echo esc_attr( '' !== self::media_token() ? '••••••••' : '' ); ?>" />
 							<p class="description"><?php esc_html_e( 'When set, callers must send the same value in the X-Forge-Media-Token header (or as a Bearer token). Leave blank to keep the stored value.', 'nvoos-forge-bridge' ); ?></p>
+						</td>
+					</tr>
+				</table>
+				<h2 class="title"><?php esc_html_e( 'Public site (CMS front-end redirect)', 'nvoos-forge-bridge' ); ?></h2>
+				<p>
+					<?php esc_html_e( 'When a forged frontend owns the public domain, the CMS is a content store. Enable this to send front-end visitors to the public site while leaving /wp-admin, the REST API, cron, AJAX and previews on the CMS.', 'nvoos-forge-bridge' ); ?>
+				</p>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="frontend_redirect_enabled"><?php esc_html_e( 'Redirect the CMS front end', 'nvoos-forge-bridge' ); ?></label></th>
+						<td>
+							<input type="checkbox" id="frontend_redirect_enabled" name="frontend_redirect_enabled" value="1" <?php checked( self::frontend_redirect_enabled() ); ?> />
+							<p class="description"><?php esc_html_e( '301s every front-end request to the public origin, preserving the path and query string.', 'nvoos-forge-bridge' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="public_origin"><?php esc_html_e( 'Public origin', 'nvoos-forge-bridge' ); ?></label></th>
+						<td>
+							<input type="url" class="regular-text" id="public_origin" name="public_origin" value="<?php echo esc_attr( self::public_origin() ); ?>" placeholder="https://www.example.com" />
+							<p class="description"><?php esc_html_e( 'The forged frontend origin, e.g. https://www.example.com. Empty disables the redirect. A NVOOS_FORGE_PUBLIC_ORIGIN constant in wp-config overrides this.', 'nvoos-forge-bridge' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="frontend_redirect_allow_editors"><?php esc_html_e( 'Let editors through', 'nvoos-forge-bridge' ); ?></label></th>
+						<td>
+							<input type="checkbox" id="frontend_redirect_allow_editors" name="frontend_redirect_allow_editors" value="1" <?php checked( self::frontend_redirect_allow_editors() ); ?> />
+							<p class="description"><?php esc_html_e( 'Signed-in users who can edit posts keep browsing the CMS front end, so the admin-bar "Visit Site" link and post previews still work.', 'nvoos-forge-bridge' ); ?></p>
 						</td>
 					</tr>
 				</table>
