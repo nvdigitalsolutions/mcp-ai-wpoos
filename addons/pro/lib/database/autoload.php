@@ -16,7 +16,9 @@
  *
  * @package Nvoos\Database
  * @since   1.0.0
- * @license proprietary
+ * @license Proprietary
+ *
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

@@ -21,9 +21,9 @@
  * @since   3.1.0
  * @author    NV Digital Solutions
  * @copyright Copyright (c) 2025-2026 NV Digital Solutions
- * @license   MIT
+ * @license   Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 declare(strict_types=1);

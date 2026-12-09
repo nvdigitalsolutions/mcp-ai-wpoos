@@ -86,8 +86,17 @@ check_tree() {
 	local tree="$1" bad_pattern="$2" label="$3"
 	[ -d "$tree" ] || { pass "$tree absent, skipped"; return; }
 
+	# Two declaration forms carry equal weight: the WPCS-style `@license` tag
+	# and the SPDX `SPDX-License-Identifier` tag that REUSE.toml and the docs
+	# contract treat as authoritative. Scanning only `@license` let 19 files in
+	# addons/pro/includes declare GPL in SPDX while passing this gate.
 	local offenders
-	offenders=$(grep -rlE "${PRUNE_DIRS[@]}" "@license.*${bad_pattern}" --include="*.php" "$tree" 2>/dev/null || true)
+	offenders=$(
+		{
+			grep -rlE "${PRUNE_DIRS[@]}" "@license.*${bad_pattern}" --include="*.php" "$tree" 2>/dev/null || true
+			grep -rlE "${PRUNE_DIRS[@]}" "SPDX-License-Identifier:.*${bad_pattern}" --include="*.php" "$tree" 2>/dev/null || true
+		} | sort -u
+	)
 
 	if [ -z "$offenders" ]; then
 		pass "$tree — no files declare ${label}"
@@ -153,18 +162,66 @@ check_tree "lib/laravel-adapter" "MIT" "MIT (package is Proprietary)"
 check_tree "addons/pro/includes" "MIT" "MIT (package is Proprietary)"
 check_tree "addons/canvas" "MIT" "MIT (package is Proprietary)"
 
+# The database kernel is part of the Pro product (Proposal 167): proprietary,
+# not the MIT shared kernel it was originally scaffolded as.
+check_tree "addons/pro/lib/database" "GPL" "GPL (package is Proprietary)"
+check_tree "addons/pro/lib/database" "MIT" "MIT (package is Proprietary)"
+
 # The engine must positively declare MIT, not merely avoid declaring GPL.
 require_tree() {
 	local tree="$1" want_pattern="$2" label="$3"
 	[ -d "$tree" ] || { pass "$tree absent, skipped"; return; }
 
-	local offenders
-	offenders=$(grep -rLE "${PRUNE_DIRS[@]}" "@license.*${want_pattern}" --include="*.php" "$tree" 2>/dev/null || true)
+	# Either declaration form satisfies the requirement, matching check_tree.
+	local with_tag offenders
+	with_tag=$(
+		{
+			grep -rlE "${PRUNE_DIRS[@]}" "@license.*${want_pattern}" --include="*.php" "$tree" 2>/dev/null || true
+			grep -rlE "${PRUNE_DIRS[@]}" "SPDX-License-Identifier:.*${want_pattern}" --include="*.php" "$tree" 2>/dev/null || true
+		} | sort -u
+	)
+
+	offenders=$(
+		comm -23 \
+			<(
+				find "$tree" -type d \( -name vendor -o -name node_modules \) -prune -o \
+					-name "*.php" -type f -print 2>/dev/null | sort
+			) \
+			<(printf '%s\n' "$with_tag" | grep -v '^$' | sort)
+	)
 
 	if [ -z "$offenders" ]; then
 		pass "$tree — every file declares ${label}"
 	else
 		fail "$tree contains files NOT declaring ${label}"
+		show_offenders "$offenders"
+	fi
+}
+
+# check_single_spdx — no file may carry more than one SPDX licence tag.
+#
+# REUSE reads multiple `SPDX-License-Identifier` tags as a conjunction, not a
+# choice: a file tagged both LicenseRef-Proprietary and GPL-3.0-or-later grants
+# GPL rights a proprietary tree does not intend. The old header normaliser
+# appended a tag without removing the existing one and then skipped the file
+# forever, so the defect was invisible to a gate that only read `@license`.
+check_single_spdx() {
+	local tree="$1"
+	[ -d "$tree" ] || { pass "$tree absent, skipped"; return; }
+
+	# One grep pass: `-c` emits `path:count`, and `$NF` stays the count even if a
+	# path contains a colon, so the trailing `:N` is all that needs stripping.
+	local offenders
+	offenders=$(
+		grep -rcE "${PRUNE_DIRS[@]}" "SPDX-License-Identifier:[[:space:]]*[^[:space:]]" \
+			--include="*.php" "$tree" 2>/dev/null \
+			| awk -F: '$NF+0 > 1 { sub(/:[0-9]+$/, ""); print }'
+	)
+
+	if [ -z "$offenders" ]; then
+		pass "$tree — every file declares at most one SPDX licence"
+	else
+		fail "$tree contains files declaring more than one SPDX licence (a conjunction, not a choice)"
 		show_offenders "$offenders"
 	fi
 }
@@ -192,6 +249,12 @@ require_tree "lib/forms-core/src" "MIT" "MIT (package is MIT)"
 # noticing. Neither consumer may declare MIT for first-party code.
 check_tree "plugins/nvoos-forge-bridge" "MIT" "MIT (package is GPL)"
 check_tree "addons/nvoos-astro-bridge/includes" "MIT" "MIT (package is Proprietary)"
+
+# A stale second tag is how a GPL grant survives inside a proprietary tree.
+# Assert one tag per file across every tree the licence map covers.
+for tree in "includes" "lib/core/src" "addons/pro/includes" "addons/pro/lib/database" "addons/canvas" "lib/forms-core/src" "lib/laravel-adapter"; do
+	check_single_spdx "$tree"
+done
 
 # ---------------------------------------------------------------------------
 # 2b. The Laravel admin application is COMMERCIAL (Proposal 149 D-1).

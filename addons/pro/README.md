@@ -481,6 +481,11 @@ This is **proprietary commercial software** and requires a valid license for use
 - **Copyright**: © 2025 NV Digital Solutions - All Rights Reserved
 - **No Redistribution**: Unauthorized copying, distribution, or modification is prohibited
 
+**Licence documents:** the scope statement for this add-on is [`LICENSE`](LICENSE)
+(SPDX: `LicenseRef-Proprietary`), and the repository-wide map — including the GPL
+base plugin and the MIT shared kernels — is [`../../LICENSING.md`](../../LICENSING.md).
+Per-file `SPDX-License-Identifier` headers are authoritative.
+
 ### License Types
 
 1. **Single Site License** - For individual WordPress installations

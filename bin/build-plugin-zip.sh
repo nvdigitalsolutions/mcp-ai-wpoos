@@ -319,6 +319,8 @@ if [ "$BUILD_BASE" = true ]; then
         --exclude '/*.html' \
         --exclude '/.playwright-mcp' \
         --exclude '/.phpunit.result.cache' \
+        --exclude '/LICENSES' \
+        --exclude '/REUSE.toml' \
         --exclude '/.phpunit.cache' \
         --exclude '/phpunit*.xml*' \
         --exclude '/.??*/' \
@@ -842,6 +844,8 @@ if [ "$BUILD_COMBINED" = true ]; then
         --exclude '/*.html' \
         --exclude '/.playwright-mcp' \
         --exclude '/.phpunit.result.cache' \
+        --exclude '/LICENSES' \
+        --exclude '/REUSE.toml' \
         --exclude '/.phpunit.cache' \
         --exclude '/phpunit*.xml*' \
         --exclude '/.??*/' \

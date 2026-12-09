@@ -1,0 +1,39 @@
+NV oOS Pro add-on — proprietary licence
+=======================================
+
+Copyright (c) 2025-2026 NV Digital Solutions (https://nvdigitalsolutions.com)
+All rights reserved.
+
+This directory and the files in it are part of the NV oOS Pro add-on. They are
+licensed under the terms recorded in `LICENSES/LicenseRef-Proprietary.txt` at
+the root of the repository, i.e. SPDX identifier `LicenseRef-Proprietary`.
+
+Scope
+-----
+
+Covers the first-party files under `addons/pro/` whose SPDX header reads
+`LicenseRef-Proprietary`, and the products that ship them.
+
+Does not cover:
+
+* a file that carries a different SPDX identifier — that file's own licence
+  governs. (There are currently no such files under `addons/pro/`.)
+* any third-party or vendored component, each of which keeps its own licence.
+
+The base plugin in `includes/` is GPL-3.0-or-later and is distributed separately
+through WordPress.org. The MIT-licensed shared kernels in `lib/core/` and
+`lib/forms-core/` are consumed by this add-on under their MIT terms and are not
+relicensed by it.
+
+Terms
+-----
+
+This software is PROPRIETARY and CONFIDENTIAL. Unauthorized copying,
+distribution, modification, or use of this software, via any medium, is
+strictly prohibited.
+
+Use is governed by the commercial licence agreement between you and NV Digital
+Solutions. If you have not purchased a licence, you are not authorized to use
+this software.
+
+Licensing inquiries: https://nvdigitalsolutions.com/wpoos/license

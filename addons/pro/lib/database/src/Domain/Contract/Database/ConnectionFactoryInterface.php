@@ -14,9 +14,9 @@
  *
  * @package Nvoos\Database
  * @since   3.1.0
- * @license MIT
+ * @license Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 declare(strict_types=1);
