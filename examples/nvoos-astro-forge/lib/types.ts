@@ -646,6 +646,23 @@ export interface GatePublication {
 
 export interface SiteProfile {
 	/**
+	 * Page-header typography (opt-in).
+	 *
+	 * A `[slug].astro` page title used to fall back to the browser default
+	 * while the band beneath it rendered `.ds-title` (max 1.75rem), so the
+	 * page title could read SMALLER than a band title on pages that carry a
+	 * `ds-title` heading — an inverted hierarchy for screen readers and
+	 * sighted readers alike.
+	 *
+	 * `display` — 2.5rem → 6rem, for editorial pages with few headers.
+	 * `compact` — 1.75rem → 3rem, for content-heavy sites.
+	 *
+	 * Both are rem-based clamps, so they honour the visitor font-size
+	 * (WCAG 1.4.4 resize-text); a px clamp does not. Absent = emit nothing,
+	 * which leaves an existing forged site byte-identical.
+	 */
+	pageHeader?: 'display' | 'compact';
+	/**
 	 * The publication block (Proposal 165) — how the BUILT site behaves while
 	 * the CMS is gated. Distinct from `gate` (how the forge gets IN).
 	 * Absent = honour a bridge verdict with the defaults below.

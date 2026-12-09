@@ -5378,7 +5378,12 @@ async function scaffoldProject(
 	const mergedTokens = mergeTokens( profile.design, profile.tokens, profile.colors, accentFamilyOf( profile ) );
 	const cssPath = path.join( targetDir, 'src', 'styles', 'global.css' );
 	const css = await readFile( cssPath, 'utf8' );
-	await writeFile( cssPath, rewriteGlobalCss( css, mergedTokens ), 'utf8' );
+	const rewrittenCss = rewriteGlobalCss( css, mergedTokens );
+	/**
+	 * Page-header typography is OPT-IN: with no `profile.pageHeader` this is
+	 * the empty string, so the stylesheet stays exactly as it was.
+	 */
+	await writeFile( cssPath, rewrittenCss + renderPageHeaderCss( profile.pageHeader ), 'utf8' );
 	// The source builder's PER-ELEMENT rules (`lib/element-css.ts`), already
 	// gated + scoped to a band. The layout imports this after global.css, so a
 	// recovered `#text-box-x{width:20%}` out-ranks the class-convention shim the
@@ -6457,4 +6462,38 @@ export async function regenGenerated(
 		}
 	}
 	return result;
+}
+
+/**
+ * Emit the opt-in page-header scale.
+ *
+ * One scale for `.page-head h1` and `.page-head-title` so the page title can
+ * never sit below a band title. The clamp is rem-based (zoom-safe, WCAG
+ * 1.4.4) with a rem part that grows with the viewport; the max stays under
+ * ~2.5x the min, so the heading at most doubles.
+ *
+ * @param mode `display`, `compact`, or absent.
+ * @return CSS to append, or an empty string when not opted in.
+ */
+export function renderPageHeaderCss( mode?: 'display' | 'compact' ): string {
+	if ( mode !== 'display' && mode !== 'compact' ) {
+		return '';
+	}
+	const size = mode === 'display' ? 'clamp(2.5rem, 1.25rem + 4.5vw, 6rem)' : 'clamp(1.75rem, 1rem + 2.2vw, 3rem)';
+	const leading = mode === 'display' ? '1.05' : '1.1';
+
+	return [
+		'',
+		'/* Page-header typography (profile.pageHeader). */',
+		'.page-head h1,',
+		'.page-head-title {',
+		`	font-size: ${ size };`,
+		`	line-height: ${ leading };`,
+		'	letter-spacing: -0.02em;',
+		'	font-weight: 400;',
+		'	margin: 0 0 0.4em;',
+		'	text-wrap: balance;',
+		'}',
+		'',
+	].join( String.fromCharCode( 10 ) );
 }
