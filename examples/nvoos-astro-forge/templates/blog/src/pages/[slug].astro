@@ -77,7 +77,7 @@ const jsonLd = buildGraph(
 
 <Base title={seoTitle} description={seoDescription} canonical={pageUrl} seo={page.data.seo} markdownHref={`/${page.data.slug}/index.md`}>
 	<article class="post">
-		{showTitle && <h1>{page.data.title}</h1>}
+		{showTitle && <h1 class="page-head-title">{page.data.title}</h1>}
 		{srTitle && <h1 class="visually-hidden">{page.data.title}</h1>}
 		{body ? (
 			<DesignRenderer html={body} bandThemes={pageBands[page.data.slug]} />
