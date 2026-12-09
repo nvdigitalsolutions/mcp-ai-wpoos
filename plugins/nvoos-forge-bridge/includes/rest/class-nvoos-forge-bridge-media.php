@@ -34,8 +34,14 @@ class Media extends \WP_REST_Controller {
 	/**
 	 * Hard cap on the inventory. A media library larger than this is reported
 	 * as truncated rather than silently paged forever.
+	 *
+	 * The inventory is ordered by ID ascending, so the cap keeps the *oldest*
+	 * attachments. At 2000 a working store passes the limit quietly and every
+	 * later upload — the mockups and lifestyle shots a forge actually needs —
+	 * falls off the end without an error. 5000 leaves headroom over a typical
+	 * catalogue; a library past that needs real pagination, not a bigger cap.
 	 */
-	private const MAX_ITEMS = 2000;
+	private const MAX_ITEMS = 5000;
 
 	/**
 	 * Hard cap on alt-text updates in one request.
