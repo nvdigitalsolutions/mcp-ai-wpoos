@@ -526,6 +526,8 @@ class WP_MCP_AI_Tool_Presets_Helper {
 				'tools'       => array(
 					// Print-on-demand & remote commerce (Pro).
 					'printful',
+					'print_product_match',
+					'print_master_preflight',
 					'remote_shopify_connection',
 					// Product/vehicle image validation (Pro).
 					'validate_image_for_product',

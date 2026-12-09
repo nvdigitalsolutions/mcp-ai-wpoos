@@ -125,6 +125,8 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Product_Match' ) ) {
 							),
 							'ink_count'    => array(
 								'type'        => 'integer',
+								'minimum'     => 0,
+								'maximum'     => 64,
 								'description' => __( 'Number of inks or thread colours in the design.', 'mcp-ai-wpoos-pro' ),
 							),
 							'min_line_mm'  => array(

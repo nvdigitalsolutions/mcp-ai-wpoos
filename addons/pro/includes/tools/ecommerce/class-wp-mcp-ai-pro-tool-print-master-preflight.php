@@ -107,6 +107,8 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 				'properties'           => array(
 					'attachment_id'    => array(
 						'type'        => 'integer',
+						'minimum'     => 1,
+						'maximum'     => 9007199254740991,
 						'description' => __( 'WordPress attachment ID of the print master.', 'mcp-ai-wpoos-pro' ),
 					),
 					'family'           => array(
@@ -211,12 +213,12 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 				return new WP_Error( 'print_master_preflight_unreadable', __( 'The attachment file could not be read.', 'mcp-ai-wpoos-pro' ) );
 			}
 
-			$dpi                = isset( $arguments['dpi'] ) ? max( 72, min( 600, absint( $arguments['dpi'] ) ) ) : 300;
-			$safe_margin        = isset( $arguments['safe_margin_in'] ) ? max( 0.0, min( 3.0, (float) $arguments['safe_margin_in'] ) ) : 1.5;
-			$max_colours        = isset( $arguments['max_colours'] ) ? max( 1, min( 16, absint( $arguments['max_colours'] ) ) ) : 5;
-			$aspect_tolerance   = isset( $arguments['aspect_tolerance'] ) ? max( 0.0, min( 0.2, (float) $arguments['aspect_tolerance'] ) ) : 0.02;
-			$max_file_mb        = isset( $arguments['max_file_mb'] ) ? max( 1, min( 500, absint( $arguments['max_file_mb'] ) ) ) : 200;
-			$min_bbox_px        = isset( $arguments['min_bbox_px'] ) ? max( 1, min( 500, absint( $arguments['min_bbox_px'] ) ) ) : 10;
+			$dpi              = isset( $arguments['dpi'] ) ? max( 72, min( 600, absint( $arguments['dpi'] ) ) ) : 300;
+			$safe_margin      = isset( $arguments['safe_margin_in'] ) ? max( 0.0, min( 3.0, (float) $arguments['safe_margin_in'] ) ) : 1.5;
+			$max_colours      = isset( $arguments['max_colours'] ) ? max( 1, min( 16, absint( $arguments['max_colours'] ) ) ) : 5;
+			$aspect_tolerance = isset( $arguments['aspect_tolerance'] ) ? max( 0.0, min( 0.2, (float) $arguments['aspect_tolerance'] ) ) : 0.02;
+			$max_file_mb      = isset( $arguments['max_file_mb'] ) ? max( 1, min( 500, absint( $arguments['max_file_mb'] ) ) ) : 200;
+			$min_bbox_px      = isset( $arguments['min_bbox_px'] ) ? max( 1, min( 500, absint( $arguments['min_bbox_px'] ) ) ) : 10;
 
 			$resolution = $this->resolve_placement( $arguments );
 			$placement  = $resolution['placement'];
@@ -337,10 +339,10 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 			if ( $has_alpha && is_array( $pixels ) && null !== $pixels['bbox'] ) {
 				$bbox = $pixels['bbox'];
 
-				$left   = $bbox['x'];
-				$top    = $bbox['y'];
-				$right  = $width - ( $bbox['x'] + $bbox['w'] );
-				$bottom = $height - ( $bbox['y'] + $bbox['h'] );
+				$left          = $bbox['x'];
+				$top           = $bbox['y'];
+				$right         = $width - ( $bbox['x'] + $bbox['w'] );
+				$bottom        = $height - ( $bbox['y'] + $bbox['h'] );
 				$smallest_edge = min( $left, $top, $right, $bottom );
 
 				$margin_px = 0;
@@ -452,22 +454,22 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 					? __( 'Print master passed preflight.', 'mcp-ai-wpoos-pro' )
 					: __( 'Print master failed preflight.', 'mcp-ai-wpoos-pro' ),
 				array(
-					'passed'       => $passed,
+					'passed'        => $passed,
 					'attachment_id' => $attachment_id,
-					'family'       => $resolution['family'],
-					'placement'    => $resolution['placement_key'],
-					'checks'       => $checks,
-					'measurements' => array(
-						'width'            => $width,
-						'height'           => $height,
-						'mime'             => $mime,
-						'aspect'           => round( $aspect, 4 ),
-						'has_alpha'        => $has_alpha,
-						'required_px'      => $required_px,
-						'target_dpi'       => $dpi,
-						'colour_count'     => is_array( $pixels ) ? $pixels['colour_count'] : null,
-						'opaque_coverage'  => is_array( $pixels ) ? $pixels['coverage'] : null,
-						'bbox'             => is_array( $pixels ) ? $pixels['bbox'] : null,
+					'family'        => $resolution['family'],
+					'placement'     => $resolution['placement_key'],
+					'checks'        => $checks,
+					'measurements'  => array(
+						'width'           => $width,
+						'height'          => $height,
+						'mime'            => $mime,
+						'aspect'          => round( $aspect, 4 ),
+						'has_alpha'       => $has_alpha,
+						'required_px'     => $required_px,
+						'target_dpi'      => $dpi,
+						'colour_count'    => is_array( $pixels ) ? $pixels['colour_count'] : null,
+						'opaque_coverage' => is_array( $pixels ) ? $pixels['coverage'] : null,
+						'bbox'            => is_array( $pixels ) ? $pixels['bbox'] : null,
 					),
 				)
 			);
@@ -592,10 +594,10 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 				return null;
 			}
 
-			$scale     = min( 1.0, self::SAMPLE_EDGE / max( $width, $height ) );
-			$sample_w  = max( 1, (int) round( $width * $scale ) );
-			$sample_h  = max( 1, (int) round( $height * $scale ) );
-			$sample    = imagecreatetruecolor( $sample_w, $sample_h );
+			$scale    = min( 1.0, self::SAMPLE_EDGE / max( $width, $height ) );
+			$sample_w = max( 1, (int) round( $width * $scale ) );
+			$sample_h = max( 1, (int) round( $height * $scale ) );
+			$sample   = imagecreatetruecolor( $sample_w, $sample_h );
 
 			imagealphablending( $sample, false );
 			imagesavealpha( $sample, true );
@@ -615,7 +617,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 
 			for ( $y = 0; $y < $sample_h; $y++ ) {
 				for ( $x = 0; $x < $sample_w; $x++ ) {
-					$total++;
+					++$total;
 					$rgba = imagecolorat( $sample, $x, $y );
 
 					$alpha = ( $rgba >> 24 ) & 0x7F;
@@ -624,7 +626,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 						continue;
 					}
 
-					$drawn++;
+					++$drawn;
 
 					if ( $x < $min_x ) {
 						$min_x = $x;
@@ -656,7 +658,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 
 				foreach ( $bands as $count ) {
 					if ( $count >= $floor ) {
-						$colour_count++;
+						++$colour_count;
 					}
 				}
 			}

@@ -12,7 +12,6 @@
  * @group pro
  * @group ecommerce
  */
-
 class Test_Print_Product_Fit extends WP_UnitTestCase {
 
 	/**

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Render an SVG to a PNG at an exact pixel size with transparency.
  *
