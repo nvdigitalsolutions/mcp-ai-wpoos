@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Render an SVG to a PNG at an exact pixel size with transparency.
+ * @fileoverview Render an SVG to a PNG at an exact pixel size with transparency.
  *
  * Used by the print-master pipeline because ImageMagick's built-in SVG
  * renderer (MVG) is commonly disabled by security policy, and librsvg is not
