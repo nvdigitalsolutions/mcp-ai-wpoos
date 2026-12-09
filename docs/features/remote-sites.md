@@ -174,6 +174,15 @@ The `remote_wp_connection` tool supports:
 | `get_jetengine_cct_items` / `get_jetengine_cct_item` | Read CCT records |
 | `create_jetengine_cct_item` / `update_jetengine_cct_item` / `delete_jetengine_cct_item` | CCT write operations |
 
+### Product publish guard
+
+Product writes are draft-first:
+
+- `create_wc_product` always creates a **draft**. A `status=publish` request is downgraded to draft and the response carries a `warning`.
+- `update_wc_product` refuses `status=publish` unless the remote product is complete — SKU, price (simple products; `0` is allowed), product category and featured image — **and** the caller passes `confirm_publish=true` after the owner has confirmed. Otherwise it returns `wp_mcp_ai_pro_publish_not_confirmed` or `wp_mcp_ai_pro_product_incomplete` without touching the remote site.
+
+This stops assistants from publishing incomplete catalogue records: complete the product first, confirm with the owner, then publish.
+
 ### Remote-Aware Tools
 
 Several other tool families accept an optional `connection_id` to operate on remote sites:
