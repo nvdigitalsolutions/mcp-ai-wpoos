@@ -365,3 +365,27 @@ printed — indistinguishable from real drift, and it cost a debugging cycle.
   after it build. Specs live in `compare/<site>.json`. The workflow now skips a
   file that merely lacks the profile shape (with a warning) but still fails on
   malformed JSON.
+
+## A rebuilt page can be empty because its content lived in the builder (2026-12-09)
+
+`post_content` is not the page. A page built with Elementor (or WPBakery) keeps
+its layout in `_elementor_data` / `_wpb_vc_js_status`, and REST
+`content.rendered` for such a page can legitimately be **`""`**. The forge then
+renders the hero and nothing else, which reads exactly like a renderer bug.
+
+Check the source before debugging the renderer:
+
+```bash
+wp post list --post_type=page --fields=ID,post_name --format=csv | head
+wp db query "SELECT ID, post_title, LENGTH(post_content) AS n FROM wp_posts
+  WHERE post_type='page' AND post_status='publish' ORDER BY n ASC LIMIT 5"
+```
+
+An empty page needs **content**, not CSS. Either author it in Gutenberg so
+`post_content` carries real markup, or render a forge component for that route
+(the `Contact` band exists for exactly this case — it posts through the bridge
+when the CMS page has no form of its own).
+
+Corollary: do not conclude "the CMS returned nothing, so the loader is broken"
+from one empty page. Check the length first; the loader faithfully shipped an
+empty string.
