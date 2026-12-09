@@ -136,6 +136,7 @@ wp-mcp-ai-pm-codes
 wp-mcp-ai-pm-engine
 wp-mcp-ai-pm-pipeline-stages
 wp-mcp-ai-pm-workflow-engine
+wp-mcp-ai-pod-resolution
 wp-mcp-ai-pro-capture-tool-base
 wp-mcp-ai-pro-gmail-client
 wp-mcp-ai-pro-google-drive-client
