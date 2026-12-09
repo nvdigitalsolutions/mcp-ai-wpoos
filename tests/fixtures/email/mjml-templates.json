@@ -140,11 +140,11 @@
         "components_sanitised": [
             {
                 "type": "text",
-                "content": "Safe alert(1)<em>em</em>"
+                "content": "Safe <em>em</em>"
             }
         ],
         "options": [],
-        "expected": "<mjml><mj-head><mj-attributes><mj-all font-family=\"Arial, sans-serif\" /><mj-body background-color=\"#f4f4f4\" /><mj-container background-color=\"#ffffff\" width=\"600px\" /></mj-attributes></mj-head><mj-body><mj-section><mj-column><mj-text>Safe alert(1)<em>em</em></mj-text></mj-column></mj-section></mj-body></mjml>"
+        "expected": "<mjml><mj-head><mj-attributes><mj-all font-family=\"Arial, sans-serif\" /><mj-body background-color=\"#f4f4f4\" /><mj-container background-color=\"#ffffff\" width=\"600px\" /></mj-attributes></mj-head><mj-body><mj-section><mj-column><mj-text>Safe <em>em</em></mj-text></mj-column></mj-section></mj-body></mjml>"
     },
     "empty-components": {
         "components": [],
