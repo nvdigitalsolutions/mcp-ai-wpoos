@@ -482,7 +482,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Product_Match' ) ) {
 				return null;
 			}
 
-			if ( ! empty( $graphic['pattern'] ) && ! in_array( $technique, array( 'cut-sew', 'sublimation' ), true ) ) {
+			if ( ! empty( $graphic['pattern'] ) && empty( $rules['panel'] ) ) {
 				return null;
 			}
 
