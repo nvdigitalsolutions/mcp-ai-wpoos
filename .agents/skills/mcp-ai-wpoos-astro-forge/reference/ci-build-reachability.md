@@ -42,21 +42,52 @@ even when the request carries a Chrome User-Agent. The forge's
 and names the rule that fixes it. Before 2026-12-09 it said "check the site
 credentials", which sent operators hunting for a key that was never wrong.
 
-## Fix — allowlist the REST path at the edge
+## Fix — stop challenging the REST path at the edge
 
-Cloudflare → Security → WAF → Custom rules:
+**Check the plan and the bot setting first; they decide the fix.**
+
+On a **Pro or higher** zone, a WAF custom rule can skip the challenge:
 
 ```
 (http.host eq "cms.client.com" and starts_with(http.request.uri.path, "/wp-json/"))
 → Skip: Managed Challenge, Bot Fight Mode, Security Level, WAF, Rate limiting
 ```
 
-Scope it to `/wp-json/` on the CMS host only. `wp-admin` and `wp-login.php`
-keep the challenge, and the REST routes are credential-gated anyway.
+**On a Free-plan zone that rule cannot work.** Bot Fight Mode runs before the
+custom-rules phase and is not skippable by any WAF rule. Verified 2026-12-09: the
+zone had no custom ruleset at all
+(`GET /zones/{id}/rulesets/phases/http_request_firewall_custom/entrypoint` →
+404), `bot_management.fight_mode` was `true`, and every runner request was
+challenged. Disabling Bot Fight Mode was the only fix:
+
+```bash
+curl -s -X PUT "https://api.cloudflare.com/client/v4/zones/$ZONE/bot_management" \
+  -H "Authorization: Bearer $CF_API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data '{"fight_mode":false,"enable_js":true}'
+```
+
+Confirm the write landed (`fight_mode:false`) — the PUT can time out on the MCP
+connection *after* Cloudflare applied it, so a timeout is not a failure. Then
+re-dispatch and wait for a green run **before** enabling `rebuild_enabled`.
+After the change, a signed `Rebuild_Webhook::send()` → Forge Rebuild run
+completed green in 1m21s.
+
+State the trade-off plainly: disabling Bot Fight Mode removes automated-bot
+scoring for the **whole zone**. That is defensible when the zone only fronts a
+CMS whose admin is password-gated and whose public surface is a separate Astro
+site; it is not defensible for a public storefront on the same zone. Upgrade the
+plan if you need path-scoped protection.
+
+When the plan allows it, scope the rule to `/wp-json/` on the CMS host only.
+`wp-admin` and `wp-login.php` keep the challenge, and the REST routes are
+credential-gated anyway.
 
 The Cloudways Cloudflare toolset is read-only for security settings, and a
 Cloudflare API token without `account-waf.write` / `cache-settings.write` cannot
-create the ruleset (`10000 Authentication error`). Plan for a dashboard step.
+create the ruleset (`10000 Authentication error`). The Cloudflare MCP
+`execute` tool *can* reach `bot_management`, which is why the Free-plan fix is
+automatable even when the ruleset path is not.
 
 ## Fix the profile model at the same time
 
@@ -112,6 +143,26 @@ Therefore:
 - Keep the revalidate hop configured either way — it is independent of the
   dispatch and fail-soft by design.
 
+## A dispatch is only valid if it is signed
+
+The workflow's `verify-dispatch.mjs` fails closed on any `client_payload` without
+`time` + `nonce` + `signature`:
+
+```
+verify-dispatch: payload is missing time/nonce/signature — refusing to build.
+```
+
+That is the gate working, not a bug. A hand-rolled `curl` or a `repository_dispatch`
+triggered from the GitHub UI therefore produces a **red** run. Test the path by
+calling the bridge instead, which computes the HMAC:
+
+```bash
+wp eval 'echo wp_remote_retrieve_response_code( \NvoosForgeBridge\Rebuild_Webhook::send( "content_changed" ) );'
+```
+
+Expect `204`, then watch the run. Read the failing *step*, not the run summary —
+a rejected dispatch and a failed Build both show as a red run.
+
 ## Verifying the revalidate hop
 
 ```bash
@@ -124,6 +175,8 @@ curl -s -o /dev/null -w 'noauth=%{http_code}\n' -X POST \
 
 ## Pitfalls
 
+- **Bot Fight Mode is not a WAF component on a Free-plan zone.** Do not spend
+  time writing a skip rule that cannot match; disable `fight_mode` or upgrade.
 - **Do not lower the whole zone's Security Level** to let CI through; it
   weakens the admin surface too. Skip the path.
 - **Do not point CI at the `*.cloudwaysapps.com` origin host** to dodge the

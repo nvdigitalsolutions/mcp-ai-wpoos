@@ -775,6 +775,45 @@ Import external AI conversation exports into the JetEngine
 - Guide: `docs/features/okf-integration.md`; roadmap:
   `docs/project/plans/OKF-BUNDLE-MANAGEMENT-IMPLEMENTATION-PLAN.md`.
 
+## Large OKF concepts: patch, do not rewrite (1.2.33+)
+
+A manifest or ledger that carries one entry per item runs to tens of kilobytes.
+`okf_read_concept` returns the whole body, but the **tool result** truncates in
+transit — the tool has no cap of its own, so the cut happens at the transport
+boundary and moves with the surrounding conversation size. An agent that reads
+and then calls `okf_write_concept` writes back only the part it saw and deletes
+the rest. Observed on a 46 KB drop manifest: the read stopped mid-design 6, and
+the model — correctly — refused to write and created a companion ledger instead.
+
+Two defences (this adds one base tool, so the OKF surface is 11):
+
+- **`okf_patch_concept`** (`edit_posts`) — merges a small JSON patch into the
+  fenced JSON block **server-side**. `design_index` targets one entry of a
+  `designs` array; omit it to patch the root. Objects merge recursively, arrays
+  and scalars replace, `null` deletes the key. Use it for every state write on a
+  large concept and never re-send the body.
+- **Shrink guard** in `WP_MCP_AI_OKF_Writer::write_concept()` — for
+  `drops/YYYY-Wnn` concepts, a write whose `"index":` count is lower than the
+  stored file returns `okf_drop_manifest_shrink` instead of deleting entries.
+  It is a backstop, not a licence to rewrite: it only catches the case where the
+  missing entries happened to be whole designs.
+
+Derive what you can. State that is observable elsewhere — a Woo product exists
+with this title and this week's meta — should be recorded by a CLI script, not
+by the model. `bin/dj-product-record.php` reads the manifest from disk, matches
+products by normalised title, and merges `woo_product_id` / `product_status` /
+`product_variant_count` / `created_at`; it is idempotent and safe to cron.
+
+Entity handling: `decode_kses_entities()` is a **single** non-recursive pass
+applied after `wp_kses_post()`, so `&` → `&amp;` → `&` and `&amp;amp;` stays
+inert. A body that already contains `&amp;` therefore round-trips to `&`; it does
+not accumulate.
+
+Prompt-writing trap: `update_schedule()` runs the message through
+`sanitize_textarea_field()`, which strips anything shaped like a tag. `concept_id
+"drops/<the week>"` is silently reduced to `"drops/"`. Use `[week]` brackets in
+agent prompts, never `<week>`.
+
 ---
 
 ## Artifact Evolution, Addons Page & Storage Worker (v1.1.63+)

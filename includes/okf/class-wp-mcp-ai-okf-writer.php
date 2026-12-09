@@ -140,6 +140,34 @@ class WP_MCP_AI_OKF_Writer {
 		$yaml    = $this->parser->serialize( $frontmatter );
 		$content = $yaml . "\n" . trim( $body ) . "\n";
 
+		/*
+		 * Guard: a drop manifest is the single source of truth for a week, and it is
+		 * large enough that it does not survive a round-trip through an agent's tool
+		 * result — the body truncates partway through. An agent that rewrites the
+		 * concept from a truncated read silently deletes the designs it never saw.
+		 * Refuse a write that reduces the design count so the failure is loud rather
+		 * than destructive.
+		 */
+		if ( preg_match( '#^drops/\d{4}-W\d{2}$#', $concept_id ) && file_exists( $file_path ) ) {
+			$existing = file_get_contents( $file_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- OKF bundle is a local filesystem read.
+			if ( false !== $existing ) {
+				$old_count = preg_match_all( '/"index"\s*:/', $existing );
+				$new_count = preg_match_all( '/"index"\s*:/', $content );
+				if ( false !== $old_count && false !== $new_count && $new_count < $old_count ) {
+					return new WP_Error(
+						'okf_drop_manifest_shrink',
+						sprintf(
+							/* translators: 1: concept ID, 2: design entries in the incoming body, 3: design entries in the stored manifest. */
+							__( 'Refusing to write drop manifest %1$s: the incoming body has %2$d design entries but the stored manifest has %3$d. A truncated read must not delete designs.', 'mcp-ai-wpoos' ),
+							$concept_id,
+							(int) $new_count,
+							(int) $old_count
+						)
+					);
+				}
+			}
+		}
+
 		// Atomic write.
 		if ( $this->fs ) {
 			$result = $this->fs->write_file( $file_path, $content );
