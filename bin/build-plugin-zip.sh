@@ -222,10 +222,24 @@ if [ "$SKIP_NPM_BUILD" = true ]; then
     echo "✅ Using pre-built frontend assets from repository"
 else
     echo "Step 1: Building frontend assets..."
-    npm ci --silent 2>/dev/null || npm install --silent
+    npm ci --include=optional --silent 2>/dev/null || npm install --include=optional --silent
     npm run build:full
     echo "✅ Frontend assets built"
 fi
+echo ""
+
+# Step 1b: The vectorizer binary comes from a per-platform optional package and
+# is copied into the vendored directory by the postinstall scripts. A missing
+# binary fails every vectorise call at runtime with exit code 5, and the
+# postinstall chain ends in `|| true`, so a fresh package can ship broken
+# without any build error. Assert it before packaging instead.
+echo "Step 1b: Verifying the native vectorizer binary..."
+if ! npm run --silent verify:vectorizer; then
+    echo "❌ The vectorizer native binary is missing or unloadable; refusing to package."
+    echo "   Fix: npm ci (without --omit=optional), then npm run install:vectorizer:fix"
+    exit 1
+fi
+echo "✅ Vectorizer binary verified"
 echo ""
 
 # Step 2: Install production Composer dependencies
@@ -305,6 +319,8 @@ if [ "$BUILD_BASE" = true ]; then
         --exclude '/*.html' \
         --exclude '/.playwright-mcp' \
         --exclude '/.phpunit.result.cache' \
+        --exclude '/LICENSES' \
+        --exclude '/REUSE.toml' \
         --exclude '/.phpunit.cache' \
         --exclude '/phpunit*.xml*' \
         --exclude '/.??*/' \
@@ -828,6 +844,8 @@ if [ "$BUILD_COMBINED" = true ]; then
         --exclude '/*.html' \
         --exclude '/.playwright-mcp' \
         --exclude '/.phpunit.result.cache' \
+        --exclude '/LICENSES' \
+        --exclude '/REUSE.toml' \
         --exclude '/.phpunit.cache' \
         --exclude '/phpunit*.xml*' \
         --exclude '/.??*/' \

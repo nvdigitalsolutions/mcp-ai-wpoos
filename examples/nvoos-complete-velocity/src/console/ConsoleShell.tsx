@@ -19,8 +19,8 @@
  *     transport and stream state survive navigation and dock toggles.
  */
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type JSX } from 'react';
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import { readProSpaConfig } from '@nvoos/pro-spa-v2/api/config';
 import { useBootstrap } from '@nvoos/pro-spa-v2/hooks/useBootstrap';
@@ -33,10 +33,18 @@ import { StatusBar } from '@nvoos/pro-spa-v2/components/layout/StatusBar';
 import { ToastContainer } from '@nvoos/pro-spa-v2/components/shared/Toast';
 
 import { ConsoleSidebar } from './ConsoleSidebar';
+import { RouteErrorBoundary } from './RouteErrorBoundary';
 import { DashboardPage } from './DashboardPage';
 import { ChatDock } from './ChatDock';
-import { RequireGate, gateForPath } from './nav-features';
+import { EndpointMapProvider, RequireGate, gateForPath, labelForPath } from './nav-features';
+import { NotFoundPage } from './NotFoundPage';
 import type { ConsoleRuntimeConfig } from '../runtime-config';
+
+const OrgTeamsPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/org-teams/OrgTeamsPage').then((m) => ({
+    default: m.OrgTeamsPage,
+  })),
+);
 
 // Route-based code splitting, same recipe as spa-v2's router. Each addon is
 // its own page in the SA-format content area.
@@ -239,6 +247,23 @@ function ConsoleApp({ onSignOut }: ConsoleShellProps): JSX.Element {
   const location = useLocation();
   const isChatRoute = location.pathname === '/chat';
 
+  // A hash-router SPA does not move focus on navigation: keyboard and screen
+  // reader users stay parked on the sidebar link they clicked. Focus the main
+  // landmark and announce the destination label on every route change. The
+  // first render is skipped so a fresh load keeps the browser's own focus.
+  const mainRef = useRef<HTMLElement>(null);
+  const firstRender = useRef(true);
+  const [routeAnnouncement, setRouteAnnouncement] = useState('');
+
+  useEffect(() => {
+    setRouteAnnouncement(labelForPath(location.pathname));
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    mainRef.current?.focus();
+  }, [location.pathname]);
+
   const runtime = useMemo(
     () => readProSpaConfig() as ConsoleRuntimeConfig | null,
     [],
@@ -321,6 +346,9 @@ function ConsoleApp({ onSignOut }: ConsoleShellProps): JSX.Element {
 
   return (
     <div className={shellClasses} data-theme={theme}>
+      <a className="nvoos-console-skip-link" href="#nvoos-console-main-content">
+        Skip to content
+      </a>
       <ConsoleSidebar
         dockOpen={dockOpen}
         onToggleDock={toggleDock}
@@ -333,10 +361,24 @@ function ConsoleApp({ onSignOut }: ConsoleShellProps): JSX.Element {
         onSignOut={onSignOut}
       />
 
-      <main className="nvoos-console-content" id="nvoos-console-main-content">
+      <main
+        ref={mainRef}
+        className="nvoos-console-content"
+        id="nvoos-console-main-content"
+        tabIndex={-1}
+        aria-label="Console content"
+      >
         <div className="nvoos-console-page">
           <Suspense fallback={<PageSkeleton />}>
-            <Routes>
+            {/*
+              * A page that throws must degrade on its own — without this the
+              * whole console unmounts and the operator loses every route. The
+              * `key` remounts the boundary on navigation so a caught error does
+              * not stick to the next route.
+              */}
+            <RouteErrorBoundary key={location.pathname}>
+              <EndpointMapProvider value={runtime.endpoints}>
+                <Routes>
               <Route
                 path="/"
                 element={
@@ -828,8 +870,22 @@ function ConsoleApp({ onSignOut }: ConsoleShellProps): JSX.Element {
               />
               {/* /chat renders through ChatDock's full-page mode. */}
               <Route path="/chat" element={null} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route
+                path="/org-teams"
+                element={
+                  <RequireGate
+                    gate={gateForPath('/org-teams')}
+                    features={features}
+                    capabilities={runtime.user.capabilities}
+                  >
+                    <OrgTeamsPage />
+                  </RequireGate>
+                }
+              />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
+              </EndpointMapProvider>
+            </RouteErrorBoundary>
           </Suspense>
         </div>
       </main>
@@ -846,6 +902,9 @@ function ConsoleApp({ onSignOut }: ConsoleShellProps): JSX.Element {
       />
 
       <StatusBar transcriptsEndpoint={transcriptsEndpoint} nonce={nonce} />
+      <div className="nvoos-console-sr-only" aria-live="polite" aria-atomic="true">
+        {routeAnnouncement}
+      </div>
       <ToastContainer />
       <CommandPaletteGate />
     </div>

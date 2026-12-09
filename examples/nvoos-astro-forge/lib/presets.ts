@@ -512,6 +512,10 @@ export const PLACES_REQUIRED_FIELDS = [
 	'title',
 	'slug',
 	'link',
+	// The "Newest" sort and the "Listing updated" line read these; without
+	// them every date silently falls back to title order / an empty line.
+	'date_gmt',
+	'modified_gmt',
 	'content',
 	'featured_media',
 ];

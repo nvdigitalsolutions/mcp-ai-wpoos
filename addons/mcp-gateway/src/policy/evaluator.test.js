@@ -178,3 +178,68 @@ test( 'geo: CF-IPCountry trusted only behind the proxy, GEO_MAP fallback', () =>
 		'FR'
 	);
 } );
+
+test( 'evaluatePolicy: claim conditions require every named claim', () => {
+	const tenant = 'https://nvoos.example/tenant_id';
+	const roles = 'https://nvoos.example/roles';
+	const policy = parsePolicy(
+		JSON.stringify( {
+			rules: [
+				{ id: 'tenant-writes', effect: 'deny', tool: { match: 'write_*' }, claims: { [ tenant ]: [ 'acme' ] } },
+				{ id: 'admin-only', effect: 'require_approval', claims: { [ roles ]: [ 'admin' ] } },
+			],
+		} ),
+		[]
+	);
+	const base = { tool: 'write_page', site: 's', key: 'k', time: new Date(), country: null };
+
+	assert.deepStrictEqual(evaluatePolicy( policy, { ...base, claims: { [ tenant ]: 'acme' } } ), {
+		effect: 'deny',
+		ruleId: 'tenant-writes',
+	} );
+	assert.deepStrictEqual(evaluatePolicy( policy, { ...base, claims: { [ tenant ]: 'other' } } ), {
+		effect: 'allow',
+		ruleId: null,
+	} );
+	// A missing claim never matches, and an absent claims object fails closed.
+	assert.deepStrictEqual( evaluatePolicy( policy, { ...base, claims: {} } ), { effect: 'allow', ruleId: null } );
+	assert.deepStrictEqual( evaluatePolicy( policy, base ), { effect: 'allow', ruleId: null } );
+	// Array claims match any member.
+	assert.deepStrictEqual(
+		evaluatePolicy( policy, { ...base, tool: 'read_page', claims: { [ roles ]: [ 'viewer', 'admin' ] } } ),
+		{ effect: 'require_approval', ruleId: 'admin-only' }
+	);
+} );
+
+test( 'evaluatePolicy: scope conditions require every listed scope', () => {
+	const policy = parsePolicy(
+		JSON.stringify( {
+			rules: [
+				{ id: 'demo-writes', effect: 'deny', tool: { match: 'write_*' }, scopes: [ 'site:demo', 'write' ] },
+			],
+		} ),
+		[]
+	);
+	const base = { tool: 'write_page', site: 's', key: 'k', time: new Date(), country: null };
+
+	assert.deepStrictEqual(evaluatePolicy( policy, { ...base, scopes: [ 'site:demo', 'write', 'read' ] } ), {
+		effect: 'deny',
+		ruleId: 'demo-writes',
+	} );
+	assert.deepStrictEqual( evaluatePolicy( policy, { ...base, scopes: [ 'site:demo' ] } ), {
+		effect: 'allow',
+		ruleId: null,
+	} );
+	assert.deepStrictEqual( evaluatePolicy( policy, base ), { effect: 'allow', ruleId: null } );
+} );
+
+test( 'validateRule rejects malformed claim and scope conditions', () => {
+	assert.ok( validateRule( { id: 'r1', effect: 'deny', claims: [] } ).length > 0, 'claims not an object' );
+	assert.ok( validateRule( { id: 'r1', effect: 'deny', claims: { tenant: 'acme' } } ).length > 0, 'claim value not an array' );
+	assert.ok( validateRule( { id: 'r1', effect: 'deny', claims: { tenant: [] } } ).length > 0, 'empty claim values' );
+	assert.ok( validateRule( { id: 'r1', effect: 'deny', scopes: 'site:demo' } ).length > 0, 'scopes not an array' );
+	assert.deepStrictEqual(
+		validateRule( { id: 'r1', effect: 'deny', claims: { tenant: [ 'acme' ] }, scopes: [ 'site:demo' ] } ),
+		[]
+	);
+} );

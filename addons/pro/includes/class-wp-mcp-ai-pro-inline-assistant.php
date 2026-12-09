@@ -125,7 +125,7 @@ class WP_MCP_AI_Pro_Inline_Assistant {
 					'model'    => array(
 						'type'              => 'string',
 						'sanitize_callback' => 'sanitize_text_field',
-						'default'           => 'gpt-6.1-sol',
+						'default'           => 'gpt-6.2-sol',
 					),
 					'provider' => array(
 						'type'              => 'string',

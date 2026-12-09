@@ -21,7 +21,7 @@
     "@nvdigitalsolutions/nvoos-markdown": "^0.1.0-alpha.3",
     "@nvdigitalsolutions/nvoos-slash-commands": "^0.1.0-alpha.3",
     "@nvdigitalsolutions/nvoos-storage": "^0.1.0-alpha.3",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "marked": "^9.1.6"
   },
   "devDependencies": {

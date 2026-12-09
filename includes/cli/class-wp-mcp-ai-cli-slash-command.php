@@ -39,7 +39,7 @@ class WP_MCP_AI_CLI_Slash_Command extends WP_MCP_AI_CLI_Base_Command {
 	 * <command>
 	 * : The slash command to execute (with or without leading slash)
 	 *
-	 * [--user=<id>]
+	 * [--user-id=<id>]
 	 * : User ID to execute command as (default: 1)
 	 *
 	 * [--format=<format>]
@@ -51,7 +51,7 @@ class WP_MCP_AI_CLI_Slash_Command extends WP_MCP_AI_CLI_Base_Command {
 	 *     wp mcp-ai slash execute /help
 	 *
 	 *     # Execute command as specific user
-	 *     wp mcp-ai slash execute "/help --detailed" --user=2
+	 *     wp mcp-ai slash execute "/help --detailed" --user-id=2
 	 *
 	 *     # Get output as JSON
 	 *     wp mcp-ai slash execute /help --format=json
@@ -63,7 +63,7 @@ class WP_MCP_AI_CLI_Slash_Command extends WP_MCP_AI_CLI_Base_Command {
 	 */
 	public function execute( $args, $assoc_args ) {
 		$command = $args[0];
-		$user_id = isset( $assoc_args['user'] ) ? absint( $assoc_args['user'] ) : 1;
+		$user_id = isset( $assoc_args['user-id'] ) ? absint( $assoc_args['user-id'] ) : 1;
 		$format  = isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'text';
 
 		// Add leading slash if missing.
@@ -103,7 +103,7 @@ class WP_MCP_AI_CLI_Slash_Command extends WP_MCP_AI_CLI_Base_Command {
 	 * [--format=<format>]
 	 * : Output format: table, json, yaml, csv (default: table)
 	 *
-	 * [--user=<id>]
+	 * [--user-id=<id>]
 	 * : Filter commands by user capability (default: current user)
 	 *
 	 * ## EXAMPLES
@@ -121,7 +121,7 @@ class WP_MCP_AI_CLI_Slash_Command extends WP_MCP_AI_CLI_Base_Command {
 	 */
 	public function list( $args, $assoc_args ) {
 		$format  = isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'table';
-		$user_id = isset( $assoc_args['user'] ) ? absint( $assoc_args['user'] ) : get_current_user_id();
+		$user_id = isset( $assoc_args['user-id'] ) ? absint( $assoc_args['user-id'] ) : get_current_user_id();
 
 		// Get handler.
 		$handler = wp_mcp_ai_get_slash_command_handler();

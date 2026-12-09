@@ -1167,6 +1167,23 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Module_Registry' ) ) {
 				}
 			);
 
+			// JetFormBuilder integration. The engine and the hook bootstrap load
+			// unconditionally; the action class is required lazily from the
+			// `jet-form-builder/actions/register` callback, so plugin activation
+			// order cannot disable it before JFB's autoloader is ready.
+			$this->add_module(
+				'jetformbuilder_integration',
+				'JetFormBuilder Integration',
+				array(),
+				array(),
+				function () use ( $p ) {
+					$dir = $p . 'integrations/jetformbuilder/';
+					require_once $dir . 'class-wp-mcp-ai-jfb-sync-engine.php';
+					require_once $dir . 'class-wp-mcp-ai-jfb-integration.php';
+					WP_MCP_AI_JFB_Integration::init();
+				}
+			);
+
 			// ── Conditional toolkits (gated by enable_* settings) ─────
 			$conditional_toolkits = array(
 				'ecommerce'               => 'E-commerce',

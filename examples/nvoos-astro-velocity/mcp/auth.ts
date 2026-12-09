@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Shared site-MCP authorization helpers: Host and Origin
+ * validation plus bearer-token parsing.
+ */
 // ---------------------------------------------------------------------------
 // auth.ts — nvoos-astro-mcp authorization (Proposal 095 §3.3).
 //

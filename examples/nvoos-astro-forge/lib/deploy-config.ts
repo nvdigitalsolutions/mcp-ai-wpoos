@@ -174,6 +174,93 @@ export const DEFAULT_EVENT_TYPE = 'nvoos-forge-content-changed';
 /** Dispatch freshness window (seconds) — matches the bridge's 10-min debounce. */
 export const DEFAULT_REFRESH_WINDOW_SECONDS = 600;
 
+/**
+ * One extra Build-step environment variable. Set exactly one of `value`
+ * (written to the workflow) or `secret` (emits `${{ secrets.NAME }}`, so the
+ * value stays in repository secrets).
+ */
+export interface DeployBuildEnv {
+	name: string;
+	value?: string;
+	secret?: string;
+}
+
+/** Env names GitHub Actions accepts (and the shape our YAML emitter can write). */
+const BUILD_ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** Env vars the build job sets itself — a buildEnv entry may not shadow them. */
+const RESERVED_BUILD_ENV = new Set( [ 'ASTRO_SITE', 'FORGE_BUILD_ID' ] );
+
+/**
+ * Resolve the CMS build environment a profile needs in CI. The generated
+ * content layer reads these at build time; a dispatched rebuild runs on a
+ * clean runner where a local `.env` does not exist.
+ *
+ * - `WP_SITE_URL` is the CMS origin (`profile.url`), NOT the public origin:
+ *   the build fetches REST from the CMS even when the site is served from a
+ *   different host.
+ * - A `wc-consumer` collection means the catalogue is behind WooCommerce keys;
+ *   they are emitted as repository secrets under their conventional names.
+ * - `deploy.buildEnv` entries override a derived entry by name (or add one),
+ *   which is how a site pins a non-default env name or value.
+ */
+export function resolveBuildEnv( profile: {
+	url?: string;
+	collections?: Array< { authMode?: string } >;
+	deploy?: { buildEnv?: DeployBuildEnv[] };
+} ): DeployBuildEnv[] {
+	const entries: DeployBuildEnv[] = [];
+	const url = String( profile.url ?? '' ).replace( /\/+$/, '' );
+	if ( url ) {
+		entries.push( { name: 'WP_SITE_URL', value: url } );
+	}
+	if ( ( profile.collections ?? [] ).some( ( collection ) => collection?.authMode === 'wc-consumer' ) ) {
+		entries.push( { name: 'WP_WC_CONSUMER_KEY', secret: 'WP_WC_CONSUMER_KEY' } );
+		entries.push( { name: 'WP_WC_CONSUMER_SECRET', secret: 'WP_WC_CONSUMER_SECRET' } );
+	}
+	for ( const entry of profile.deploy?.buildEnv ?? [] ) {
+		const at = entries.findIndex( ( candidate ) => candidate.name === entry.name );
+		if ( at >= 0 ) {
+			entries[ at ] = entry;
+		} else {
+			entries.push( entry );
+		}
+	}
+	return entries;
+}
+
+/** Render one YAML scalar: bare for URL-ish tokens, JSON-quoted otherwise. */
+function yamlScalar( value: string ): string {
+	return /^[A-Za-z0-9_./:@%+~-]+$/.test( value ) ? value : JSON.stringify( value );
+}
+
+/** The Build-step env lines, validated before anything is written. */
+function buildEnvLines( entries: DeployBuildEnv[] | undefined ): string[] {
+	const lines: string[] = [];
+	const seen = new Set( RESERVED_BUILD_ENV );
+	for ( const entry of entries ?? [] ) {
+		const name = String( entry?.name ?? '' );
+		if ( ! BUILD_ENV_NAME.test( name ) ) {
+			throw new Error( `Invalid build env name "${ name }" — use [A-Za-z_][A-Za-z0-9_]*.` );
+		}
+		if ( seen.has( name ) ) {
+			throw new Error( `Duplicate or reserved build env "${ name }" — the build job sets it already.` );
+		}
+		const hasValue = typeof entry.value === 'string' && entry.value !== '';
+		const hasSecret = typeof entry.secret === 'string' && entry.secret !== '';
+		if ( hasValue === hasSecret ) {
+			throw new Error( `build env "${ name }" must set exactly one of value or secret.` );
+		}
+		seen.add( name );
+		lines.push(
+			hasSecret
+				? `          ${ name }: \${{ secrets.${ entry.secret } }}`
+				: `          ${ name }: ${ yamlScalar( entry.value as string ) }`
+		);
+	}
+	return lines;
+}
+
 export interface DeployConfig {
 	/** Deploy target. */
 	mode: DeployMode;
@@ -199,6 +286,12 @@ export interface DeployConfig {
 	 * has no `server.js` (a managed branch that cannot boot is never pushed).
 	 */
 	runtime?: DeployRuntime;
+	/**
+	 * Extra Build-step env (2026-12-07). A CMS-backed site needs its REST
+	 * origin and any protected-route credentials on the runner; see
+	 * `resolveBuildEnv` for the profile-derived defaults.
+	 */
+	buildEnv?: DeployBuildEnv[];
 }
 
 /** The mode-specific deploy steps appended to the shared build job. */
@@ -318,12 +411,14 @@ function buildJob( config: DeployConfig ): string {
 		'        env:',
 		'          FORGE_WEBHOOK_SECRET: ${{ secrets.FORGE_WEBHOOK_SECRET }}',
 		'          DISPATCH_PAYLOAD: ${{ toJSON(github.event.client_payload) }}',
+		'          DISPATCH_EVENT: ${{ github.event.action }}',
 		`        run: node scripts/verify-dispatch.mjs --event-type ${ eventType } --max-age ${ windowSeconds }`,
 		'',
 		'      - name: Build',
 		'        run: npm run build',
 		'        env:',
 		'          FORGE_BUILD_ID: ${{ github.sha }}-${{ github.run_id }}',
+		...buildEnvLines( config.buildEnv ),
 	];
 	if ( siteEnv ) {
 		lines.push( siteEnv );
@@ -392,8 +487,11 @@ function verifyScript(): string {
 	return [
 		'#!/usr/bin/env node',
 		'// verify-dispatch.mjs — fail-closed dispatch verification (Forge Phase 3.3).',
-		'// Contract with nvoos-forge-bridge: client_payload carries time (unix',
-		'// seconds), nonce, and signature = HMAC-SHA256(secret, "<time>.<nonce>").',
+		'// Contract with nvoos-forge-bridge: the dispatch event name arrives as',
+		'// github.event.action (DISPATCH_EVENT) — client_payload.type is the CHANGE',
+		'// KIND (content/option/term), not the event name. The payload carries',
+		'// time (unix seconds), nonce, and',
+		'// signature = HMAC-SHA256(secret, "<time>.<nonce>").',
 		'// Anything stale (> max-age) or mismatched exits non-zero: no build.',
 		'',
 		"import { createHmac, timingSafeEqual } from 'node:crypto';",
@@ -419,9 +517,13 @@ function verifyScript(): string {
 		'\tfail( "DISPATCH_PAYLOAD is not valid JSON — refusing to build." );',
 		'}',
 		'',
-		'const { time, nonce, signature, type } = payload ?? {};',
-		'if ( type !== eventType ) {',
-		'\tfail( `unexpected event type "${ type }" (wanted ${ eventType }) — refusing to build.` );',
+		'const { time, nonce, signature } = payload ?? {};',
+		'const dispatchEvent = process.env.DISPATCH_EVENT ?? "";',
+		'if ( ! dispatchEvent ) {',
+		'\tfail( "DISPATCH_EVENT is not set — refusing to build." );',
+		'}',
+		'if ( dispatchEvent !== eventType ) {',
+		'\tfail( `unexpected dispatch event "${ dispatchEvent }" (wanted ${ eventType }) — refusing to build.` );',
 		'}',
 		'if ( ! secret ) {',
 		'\tfail( "FORGE_WEBHOOK_SECRET is not set — refusing to build." );',

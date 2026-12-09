@@ -1,0 +1,436 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"version": 1,
+	"creditFile": "CREDITS.md",
+	"_comment": [
+		"Canonical scope for CREDITS.md verification. Every entry below is a",
+		"shipped artifact surface (Tiers 1-5 in CREDITS.md). Development-only",
+		"and generated surfaces are listed under `exclude` so the omission is",
+		"intentional and reviewable. Manifests under `pointers` are too large",
+		"to enumerate here; CREDITS.md names the artifact and links the lock.",
+		"Run: node bin/verify-credits.mjs [--versions] [--warn] [--json]"
+	],
+	"sections": [
+		{
+			"id": "base-php",
+			"label": "composer/base",
+			"type": "composer-lock",
+			"manifest": "composer.lock"
+		},
+		{
+			"id": "pro-php",
+			"label": "composer/pro",
+			"type": "composer-lock",
+			"manifest": "addons/pro/composer.lock"
+		},
+		{
+			"id": "base-npm",
+			"label": "npm/base",
+			"type": "npm",
+			"manifest": "package.json",
+			"fields": [ "dependencies", "optionalDependencies" ]
+		},
+		{
+			"id": "pro-npm",
+			"label": "npm/pro",
+			"type": "npm",
+			"manifest": "addons/pro/package.json",
+			"fields": [ "dependencies", "optionalDependencies" ]
+		},
+		{
+			"id": "pro-vendor",
+			"label": "vendor/pro",
+			"type": "vendor-manifest",
+			"manifest": "addons/pro/assets/vendor/manifest.json"
+		},
+		{
+			"id": "pro-spa-v2",
+			"label": "npm/pro-spa-v2",
+			"type": "npm",
+			"manifest": "addons/pro/assets/spa-v2/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "pro-spa-legacy",
+			"label": "npm/pro-spa-legacy",
+			"type": "npm",
+			"manifest": "addons/pro/assets/spa/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "pro-dietpi-proxy",
+			"label": "npm/pro-dietpi-proxy",
+			"type": "npm",
+			"manifest": "addons/pro/services/dietpi-proxy/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "pro-yfinance",
+			"label": "python/pro-yfinance",
+			"type": "requirements",
+			"manifest": "addons/pro/services/yfinance/requirements.txt"
+		},
+		{
+			"id": "addon-algorave",
+			"label": "npm/algorave",
+			"type": "npm",
+			"manifest": "addons/algorave/package.json",
+			"fields": [ "dependencies", "optionalDependencies" ]
+		},
+		{
+			"id": "addon-canvas",
+			"label": "npm/canvas",
+			"type": "npm",
+			"manifest": "addons/canvas/package.json",
+			"fields": [ "dependencies", "optionalDependencies" ]
+		},
+		{
+			"id": "addon-canvas-toolkit",
+			"label": "npm/canvas-toolkit",
+			"type": "npm",
+			"manifest": "addons/canvas-toolkit/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-chat-spa",
+			"label": "npm/chat-spa",
+			"type": "npm",
+			"manifest": "addons/chat-spa/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-cloudways-dashboard",
+			"label": "npm/cloudways-dashboard",
+			"type": "npm",
+			"manifest": "addons/cloudways-dashboard/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-cloud-worker",
+			"label": "npm/cloud-worker",
+			"type": "npm",
+			"manifest": "addons/cloud-worker/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-comic-reader",
+			"label": "npm/comic-reader",
+			"type": "npm",
+			"manifest": "addons/comic-reader/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-docs-hub",
+			"label": "npm/docs-hub",
+			"type": "npm",
+			"manifest": "addons/docs-hub/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-document-editor",
+			"label": "npm/document-editor",
+			"type": "npm",
+			"manifest": "addons/document-editor/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-librechat",
+			"label": "npm/librechat",
+			"type": "npm",
+			"manifest": "addons/librechat/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-mcp-gateway",
+			"label": "npm/mcp-gateway",
+			"type": "npm",
+			"manifest": "addons/mcp-gateway/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-mcp-wordpress-gateway",
+			"label": "npm/mcp-wordpress-gateway",
+			"type": "npm",
+			"manifest": "addons/mcp-wordpress-gateway/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-media-studio",
+			"label": "npm/media-studio",
+			"type": "npm",
+			"manifest": "addons/media-studio/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-media-worker",
+			"label": "npm/media-worker",
+			"type": "npm",
+			"manifest": "addons/media-worker/package.json",
+			"fields": [ "dependencies", "optionalDependencies" ]
+		},
+		{
+			"id": "addon-nvoos-astro-bridge",
+			"label": "npm/nvoos-astro-bridge",
+			"type": "npm",
+			"manifest": "addons/nvoos-astro-bridge/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-page-agent",
+			"label": "npm/page-agent",
+			"type": "npm",
+			"manifest": "addons/page-agent/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-saas-controller",
+			"label": "npm/saas-controller",
+			"type": "npm",
+			"manifest": "addons/saas-controller/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-schedule-anything-spa",
+			"label": "npm/schedule-anything-spa",
+			"type": "npm",
+			"manifest": "addons/schedule-anything-spa/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-tenant-router",
+			"label": "npm/tenant-router",
+			"type": "npm",
+			"manifest": "addons/tenant-router/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "addon-toolkit-shell",
+			"label": "npm/toolkit-shell",
+			"type": "npm",
+			"manifest": "addons/toolkit-shell/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "plugin-content-graph",
+			"label": "npm/content-graph",
+			"type": "npm",
+			"manifest": "plugins/nvoos-content-graph/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "packages-peer",
+			"label": "npm/packages-peer",
+			"type": "npm",
+			"manifest": "packages/*/package.json",
+			"fields": [ "peerDependencies" ]
+		},
+		{
+			"id": "lib-composer",
+			"label": "composer/lib",
+			"type": "composer-json",
+			"manifest": "lib/*/composer.json"
+		},
+		{
+			"id": "example-astro-forge",
+			"label": "npm/astro-forge",
+			"type": "npm",
+			"manifest": "examples/nvoos-astro-forge/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "example-astro-velocity",
+			"label": "npm/astro-velocity",
+			"type": "npm",
+			"manifest": "examples/nvoos-astro-velocity/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "example-complete-velocity",
+			"label": "npm/complete-velocity",
+			"type": "npm",
+			"manifest": "examples/nvoos-complete-velocity/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "example-dictate",
+			"label": "npm/dictate",
+			"type": "npm",
+			"manifest": "examples/nvoos-dictate/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "example-frappe-bridge",
+			"label": "npm/frappe-bridge",
+			"type": "npm",
+			"manifest": "examples/nvoos-frappe-bridge/frontend/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "example-pro-spa-vite",
+			"label": "npm/pro-spa-vite",
+			"type": "npm",
+			"manifest": "examples/nvoos-pro-spa-vite/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "example-service-exchange",
+			"label": "npm/service-exchange",
+			"type": "npm",
+			"manifest": "examples/nvoos-service-exchange/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "example-vite-demo",
+			"label": "npm/vite-demo",
+			"type": "npm",
+			"manifest": "examples/nvoos-vite-demo/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "example-qb-online",
+			"label": "npm/qb-online-mcp",
+			"type": "npm",
+			"manifest": "examples/qb-online-mcp/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "example-mailjet-bridge",
+			"label": "npm/mailjet-mcp-http-bridge",
+			"type": "npm",
+			"manifest": "examples/mailjet-mcp-http-bridge/package.json",
+			"fields": [ "dependencies" ]
+		},
+		{
+			"id": "example-qb-desktop",
+			"label": "python/qb-desktop-mcp",
+			"type": "pyproject",
+			"manifest": "examples/qb-desktop-mcp/pyproject.toml"
+		},
+		{
+			"id": "package-mcp-client-py",
+			"label": "python/nvoos-mcp-client",
+			"type": "pyproject",
+			"manifest": "packages/nvoos-mcp-client-py/pyproject.toml"
+		},
+		{
+			"id": "packages-self",
+			"label": "first-party/packages",
+			"type": "package-name",
+			"manifest": "packages/*/package.json"
+		},
+		{
+			"id": "lib-self",
+			"label": "first-party/lib",
+			"type": "package-name",
+			"manifest": "lib/*/composer.json"
+		}
+	],
+	"products": [
+		{ "name": "Algorave", "path": "addons/algorave/", "mention": "addons/algorave/" },
+		{ "name": "Canvas", "path": "addons/canvas/", "mention": "addons/canvas/" },
+		{ "name": "Canvas Toolkit", "path": "addons/canvas-toolkit/", "mention": "addons/canvas-toolkit/" },
+		{ "name": "ChatGPT Gateway plugin", "path": "addons/chatgpt-gateway-plugin/", "mention": "addons/chatgpt-gateway-plugin/" },
+		{ "name": "ChatGPT plugin", "path": "addons/chatgpt-plugin/", "mention": "addons/chatgpt-plugin/" },
+		{ "name": "Chat SPA", "path": "addons/chat-spa/", "mention": "addons/chat-spa/" },
+		{ "name": "Checkout API", "path": "addons/checkout-api/", "mention": "addons/checkout-api/" },
+		{ "name": "Claude Gateway plugin", "path": "addons/claude-gateway-plugin/", "mention": "addons/claude-gateway-plugin/" },
+		{ "name": "Cloudways Dashboard", "path": "addons/cloudways-dashboard/", "mention": "addons/cloudways-dashboard/" },
+		{ "name": "Cloud Worker", "path": "addons/cloud-worker/", "mention": "addons/cloud-worker/" },
+		{ "name": "Comic Reader", "path": "addons/comic-reader/", "mention": "addons/comic-reader/" },
+		{ "name": "Cornerstone3D", "path": "addons/cornerstone3d/", "mention": "addons/cornerstone3d/" },
+		{ "name": "Docs Hub", "path": "addons/docs-hub/", "mention": "addons/docs-hub/" },
+		{ "name": "Document Editor", "path": "addons/document-editor/", "mention": "addons/document-editor/" },
+		{ "name": "Embedded runtime", "path": "addons/embedded/", "mention": "addons/embedded/" },
+		{ "name": "Fantasy Football", "path": "addons/fantasy-football/", "mention": "addons/fantasy-football/" },
+		{ "name": "Fleet Operator", "path": "addons/fleet-operator/", "mention": "addons/fleet-operator/" },
+		{ "name": "Graphify", "path": "addons/graphify/", "mention": "addons/graphify/" },
+		{ "name": "LibreChat", "path": "addons/librechat/", "mention": "addons/librechat/" },
+		{ "name": "MCP Gateway", "path": "addons/mcp-gateway/", "mention": "addons/mcp-gateway/" },
+		{ "name": "mcp-wordpress Gateway", "path": "addons/mcp-wordpress-gateway/", "mention": "addons/mcp-wordpress-gateway/" },
+		{ "name": "Media Studio", "path": "addons/media-studio/", "mention": "addons/media-studio/" },
+		{ "name": "Media Worker", "path": "addons/media-worker/", "mention": "addons/media-worker/" },
+		{ "name": "Astro Bridge", "path": "addons/nvoos-astro-bridge/", "mention": "addons/nvoos-astro-bridge/" },
+		{ "name": "Design System", "path": "addons/nvoos-design-system/", "mention": "addons/nvoos-design-system/" },
+		{ "name": "MCP Tool Pack", "path": "addons/nvoos-mcp-tool-pack/", "mention": "addons/nvoos-mcp-tool-pack/" },
+		{ "name": "WiFi", "path": "addons/nvoos-wifi/", "mention": "addons/nvoos-wifi/" },
+		{ "name": "Page Agent", "path": "addons/page-agent/", "mention": "addons/page-agent/" },
+		{ "name": "Pro addon", "path": "addons/pro/", "mention": "addons/pro/" },
+		{ "name": "SaaS Controller", "path": "addons/saas-controller/", "mention": "addons/saas-controller/" },
+		{ "name": "Schedule Anything Platform", "path": "addons/schedule-anything-platform/", "mention": "addons/schedule-anything-platform/" },
+		{ "name": "Schedule Anything SPA", "path": "addons/schedule-anything-spa/", "mention": "addons/schedule-anything-spa/" },
+		{ "name": "Tenant Router", "path": "addons/tenant-router/", "mention": "addons/tenant-router/" },
+		{ "name": "Toolkit Shell", "path": "addons/toolkit-shell/", "mention": "addons/toolkit-shell/" },
+		{ "name": "Content Graph", "path": "plugins/nvoos-content-graph/", "mention": "plugins/nvoos-content-graph/" },
+		{ "name": "Content Graph AI", "path": "plugins/nvoos-content-graph-ai/", "mention": "plugins/nvoos-content-graph-ai/" },
+		{ "name": "Content Graph AI Platform", "path": "plugins/nvoos-content-graph-ai-platform/", "mention": "plugins/nvoos-content-graph-ai-platform/" },
+		{ "name": "Content Graph Pro", "path": "plugins/nvoos-content-graph-pro/", "mention": "plugins/nvoos-content-graph-pro/" },
+		{ "name": "Forge Bridge", "path": "plugins/nvoos-forge-bridge/", "mention": "plugins/nvoos-forge-bridge/" }
+	],
+	"pointers": [
+		{
+			"mention": "docker/laravel/app-skeleton/composer.lock",
+			"manifest": "docker/laravel/app-skeleton/composer.lock",
+			"reason": "122-package Laravel/Filament framework tree. CREDITS.md lists the headline frameworks and links this lockfile as the authoritative inventory."
+		},
+		{
+			"mention": "examples/nvoos-dictate/src-tauri/Cargo.lock",
+			"manifest": "examples/nvoos-dictate/src-tauri/Cargo.lock",
+			"reason": "846-crate Rust tree for the desktop app. CREDITS.md links the app NOTICE.md and the lockfile rather than inlining every transitive crate."
+		},
+		{
+			"mention": "examples/nvoos-dictate/NOTICE.md",
+			"manifest": "examples/nvoos-dictate/NOTICE.md",
+			"reason": "Runtime-downloaded model weights and the proprietary boundary notice."
+		},
+		{
+			"mention": "plugins/nvoos-content-graph-ai/assets/js/vendor/konva",
+			"manifest": "plugins/nvoos-content-graph-ai/assets/js/vendor/konva/konva-9.3.16.min.js",
+			"reason": "Konva 9.3.16 is vendored without a package.json; CREDITS.md records the version and license manually."
+		},
+		{
+			"mention": "plugins/nvoos-content-graph-pro/assets/vendor/ics",
+			"manifest": "plugins/nvoos-content-graph-pro/assets/vendor/ics/index.js",
+			"reason": "ics is vendored as a single bundle; CREDITS.md records ics 3.12.0 (ISC) from the declaring manifest."
+		}
+	],
+	"exclude": [
+		{
+			"glob": "examples/nvoos-astro-forge/*-frontend/package.json",
+			"reason": "Generated Forge scaffold fixtures. Their dependency set is the Forge template's, documented once in the Astro Forge section."
+		},
+		{
+			"glob": "examples/nvoos-astro-forge/scratch-frontend/package.json",
+			"reason": "Generated Forge scratch fixture."
+		},
+		{
+			"glob": "tests/qa/playwright/package.json",
+			"reason": "Test-only tooling; not distributed."
+		},
+		{
+			"glob": "docker/laravel/app-skeleton/composer.lock",
+			"reason": "Covered by the docker-laravel pointer and the headline-framework table."
+		},
+		{
+			"glob": "examples/nvoos-dictate/src-tauri/Cargo.lock",
+			"reason": "Covered by the Dictate NOTICE.md pointer."
+		}
+	],
+	"ignoredPackages": [
+		{ "pattern": "php", "reason": "Platform requirement." },
+		{ "pattern": "ext-*", "reason": "PHP extension requirement." },
+		{ "pattern": "nvoos/*", "reason": "First-party package." },
+		{ "pattern": "@nvdigitalsolutions/*", "reason": "First-party package." },
+		{ "pattern": "@nvoos/*", "reason": "First-party package." },
+		{ "pattern": "laravel/pail", "reason": "Dev-only Laravel tooling." },
+		{ "pattern": "laravel/pint", "reason": "Dev-only Laravel tooling." },
+		{ "pattern": "laravel/sail", "reason": "Dev-only Laravel tooling." },
+		{ "pattern": "nunomaduro/collision", "reason": "Dev-only Laravel tooling." },
+		{ "pattern": "fakerphp/faker", "reason": "Dev-only Laravel tooling." },
+		{ "pattern": "mockery/mockery", "reason": "Dev-only test tooling." },
+		{ "pattern": "phpunit/phpunit", "reason": "Dev-only test tooling." },
+		{ "pattern": "pytest", "reason": "Dev-only Python test tooling." },
+		{ "pattern": "pytest-cov", "reason": "Dev-only Python test tooling." },
+		{ "pattern": "pytest-mock", "reason": "Dev-only Python test tooling." },
+		{ "pattern": "requests-mock", "reason": "Dev-only Python test tooling." }
+	]
+}

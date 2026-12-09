@@ -216,6 +216,7 @@ one at a time, and each failure costs a push. Wire them in the same PR.
 | `bin/check-class-aliases.php` | a new cross-package namespace must be indexed in `WP_MCP_AI_ALIAS_DEFAULT_INDEX`, or its symbols read as "declared nowhere" |
 | PHPStan (lib/core) | `scanDirectories` the new package instead of giving `lib/core` a dependency on a Pro add-on |
 | Consumer `composer.json` | a dependency's `repositories` are **ignored by consumers** — the consumer root needs the path repo *and* a relock |
+| `Test_Tool_Registry_Coverage` (`bin/generate-tool-coverage-manifest.sh`) | every `class-*.php` basename under `includes/tools/<toolkit>/` must be in `addons/pro/tests/tools/.coverage-manifest.txt` — **helper classes count too**, not just registered tools |
 
 **The silent one.** `bin/generate-tool-capability-flags.php` reads flags
 statically with `token_get_all()`. A tool that *inherits*

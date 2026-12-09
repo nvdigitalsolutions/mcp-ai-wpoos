@@ -11,7 +11,7 @@ A single unexpected `allow` is a failed gate. Do not proceed to Phase 1.
 |---|---|---|---|---|---|
 | N1 | Expired token | `exp` in the past, valid signature | `401` `invalid_token`; no tool execution | `deny` / `token_expired` | P1-2, P1-5 |
 | N2 | Wrong issuer | Valid token from another issuer | `401` `invalid_token` | `deny` / `issuer_mismatch` | P1-2 |
-| N3 | Wrong audience | Token issued for a different MCP resource | `401` `invalid_token`; token not accepted or transited | `deny` / `audience_mismatch` | P1-2 |
+| N3 | Wrong or missing audience | Token issued for a different MCP resource, **or** a valid-signature token with no `aud` claim | `401` `invalid_token`; token not accepted or transited | `deny` / `audience_mismatch` or `audience_missing` | P1-2 |
 | N4 | Missing tenant claim | Tenant-scoped tool call without `tenant_id` | `403`; fail closed, never unscoped | `deny` / `tenant_claim_missing` | P1-2 |
 | N5 | Non-member subject | Valid token; subject not a member of the claimed tenant | `403` or `404`; no tenant data returned | `deny` / `tenant_membership_denied` | P1-2, P1-5 |
 | N6 | Viewer invokes a write tool | `viewer` role, `update_record` | `403` `tool_guarded` | `deny` / `deny-viewer-writes` | P1-4 |
@@ -26,6 +26,12 @@ A single unexpected `allow` is a failed gate. Do not proceed to Phase 1.
 
 ## Execution notes
 
+- **Run N3 twice.** Once with an `aud` that names a different resource, once with a
+  token that has a valid signature but **no** `aud` claim at all. Record the two
+  results as N3a and N3b. The second is the likelier real-world failure: RFC 8707
+  makes the authorisation server's handling of `resource` a SHOULD, so a compliant
+  client can still be issued an audience-less token. Never treat "audience
+  unknown" as "allow".
 - Capture the raw response, not a summary. A `403` with an allow in the body is
   not a pass.
 - For N8 and N9, prove the engine never saw the query where the adapter can show
@@ -41,7 +47,8 @@ A single unexpected `allow` is a failed gate. Do not proceed to Phase 1.
 |---|---|---|---|---|---|
 | N1 | | | | | ☐ |
 | N2 | | | | | ☐ |
-| N3 | | | | | ☐ |
+| N3a (wrong `aud`) | | | | | ☐ |
+| N3b (absent `aud`) | | | | | ☐ |
 | N4 | | | | | ☐ |
 | N5 | | | | | ☐ |
 | N6 | | | | | ☐ |

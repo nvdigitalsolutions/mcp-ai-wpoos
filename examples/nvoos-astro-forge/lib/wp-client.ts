@@ -45,6 +45,36 @@ export class WpClientError extends Error {
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 
+/**
+ * Name an edge/WAF challenge hiding behind a 401/403.
+ *
+ * Returns a legible message when the response is an HTML interstitial
+ * (Cloudflare's "Just a moment...", or the `cf-mitigated: challenge`
+ * header), or `null` when the status came from WordPress itself.
+ */
+async function describeEdgeChallenge( response: Response ): Promise< string | null > {
+	const mitigated = response.headers.get( 'cf-mitigated' );
+	const contentType = response.headers.get( 'content-type' ) ?? '';
+	if ( ! mitigated && ! contentType.includes( 'text/html' ) ) {
+		return null;
+	}
+	let title = '';
+	try {
+		const html = ( await response.text() ).slice( 0, 4096 );
+		title = ( html.match( /<title[^>]*>([^<]*)<\/title>/i )?.[ 1 ] ?? '' ).trim();
+	} catch {
+		// Body already consumed or unreadable — the headers still tell the story.
+	}
+	const cloudflare = mitigated === 'challenge' || /just a moment|attention required|enable javascript/i.test( title );
+	const label = cloudflare ? 'Cloudflare' : 'a CDN/WAF';
+	return (
+		`The ${ label } edge in front of the CMS challenged this request (${ response.status }` +
+		( title ? `, "${ title }"` : '' ) +
+		') instead of reaching WordPress. Build-time fetches come from datacenter IPs, and bot protection challenges those even with a browser User-Agent. ' +
+		'Allow the REST path at the edge — a WAF/Security rule that skips Managed Challenge and Bot Fight Mode for /wp-json/* — or set WP_FETCH_PROXY to a reachable origin.'
+	);
+}
+
 export class WpClient {
 	private readonly baseUrl: string;
 	private readonly auth?: WpAuth;
@@ -77,6 +107,14 @@ export class WpClient {
 			signal: AbortSignal.timeout(this.timeoutMs),
 		});
 		if (response.status === 401 || response.status === 403) {
+			// A 401/403 is not always WordPress. A CDN/WAF in front of the CMS
+			// (Cloudflare "Just a moment...", Imunify360) answers with an HTML
+			// challenge, and reporting that as "check the site credentials"
+			// sends the operator hunting for a key that was never the problem.
+			const challenge = await describeEdgeChallenge(response);
+			if (challenge) {
+				throw new WpClientError('wp_edge_challenge', response.status, challenge);
+			}
 			throw new WpClientError('wp_auth_required', response.status, `WordPress rejected the request (${response.status}) — check the site credentials.`);
 		}
 		if (response.status === 404) {

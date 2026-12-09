@@ -62,143 +62,151 @@ class WP_MCP_AI_Tool_Update_Place implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 		return array(
 			'type'                 => 'object',
 			'properties'           => array(
-				'place_id'       => array(
+				'place_id'            => array(
 					'type'        => 'integer',
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'Place ID to update (required)', 'mcp-ai-wpoos-pro' ),
 				),
-				'name'           => array(
+				'name'                => array(
 					'type'        => 'string',
 					'description' => __( 'New place name', 'mcp-ai-wpoos-pro' ),
 				),
-				'description'    => array(
+				'description'         => array(
 					'type'        => 'string',
 					'description' => __( 'New description', 'mcp-ai-wpoos-pro' ),
 				),
-				'slug'           => array(
+				'slug'                => array(
 					'type'        => 'string',
 					'description' => __( 'New URL slug (changes the /places/<slug>/ URL)', 'mcp-ai-wpoos-pro' ),
 				),
-				'place_type'     => array(
+				'place_type'          => array(
 					'type'        => 'string',
 					'description' => __( 'New place type', 'mcp-ai-wpoos-pro' ),
 				),
-				'address'        => array(
+				'address'             => array(
 					'type'        => 'string',
 					'description' => __( 'New address', 'mcp-ai-wpoos-pro' ),
 				),
-				'latitude'       => array(
+				'latitude'            => array(
 					'type'        => 'number',
 					'description' => __( 'New latitude', 'mcp-ai-wpoos-pro' ),
 				),
-				'longitude'      => array(
+				'longitude'           => array(
 					'type'        => 'number',
 					'description' => __( 'New longitude', 'mcp-ai-wpoos-pro' ),
 				),
-				'phone'          => array(
+				'phone'               => array(
 					'type'        => 'string',
 					'description' => __( 'New phone number', 'mcp-ai-wpoos-pro' ),
 				),
-				'email'          => array(
+				'email'               => array(
 					'type'        => 'string',
 					'description' => __( 'New email', 'mcp-ai-wpoos-pro' ),
 				),
-				'website'        => array(
+				'website'             => array(
 					'type'        => 'string',
 					'description' => __( 'New website', 'mcp-ai-wpoos-pro' ),
 				),
-				'rating'         => array(
+				'rating'              => array(
 					'type'        => 'number',
 					'description' => __( 'New rating', 'mcp-ai-wpoos-pro' ),
 				),
-				'price_level'    => array(
+				'price_level'         => array(
 					'type'        => 'integer',
 					'description' => __( 'New price level', 'mcp-ai-wpoos-pro' ),
 				),
-				'business_hours' => array(
+				'business_hours'      => array(
 					'type'        => 'object',
 					'description' => __( 'New business hours', 'mcp-ai-wpoos-pro' ),
 				),
-				'amenities'      => array(
+				'amenities'           => array(
 					'type'        => 'array',
 					'description' => __( 'New amenities list', 'mcp-ai-wpoos-pro' ),
 					'items'       => array( 'type' => 'string' ),
 				),
-				'tags'           => array(
+				'tags'                => array(
 					'type'        => 'array',
 					'description' => __( 'New tags', 'mcp-ai-wpoos-pro' ),
 					'items'       => array( 'type' => 'string' ),
 				),
-				'location'       => array(
+				'location'            => array(
 					'type'        => array( 'string', 'array' ),
 					'description' => __( 'New place location term(s) — slug or name, comma-separated or an array.', 'mcp-ai-wpoos-pro' ),
 					'items'       => array( 'type' => 'string' ),
 				),
-				'twitter'        => array(
+				'twitter'             => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'New Twitter/X profile URL', 'mcp-ai-wpoos-pro' ),
 				),
-				'youtube'        => array(
+				'youtube'             => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'New YouTube channel or video URL', 'mcp-ai-wpoos-pro' ),
 				),
-				'gallery'        => array(
+				'gallery'             => array(
 					'type'        => 'array',
 					'description' => __( 'New gallery image URLs', 'mcp-ai-wpoos-pro' ),
 					'items'       => array( 'type' => 'string' ),
 				),
-				'featured'       => array(
+				'featured'            => array(
 					'type'        => 'boolean',
 					'description' => __( 'Featured/paid placement flag', 'mcp-ai-wpoos-pro' ),
 				),
-				'views'          => array(
+				'views'               => array(
 					'type'        => 'integer',
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'View counter', 'mcp-ai-wpoos-pro' ),
 				),
-				'reviews_count'  => array(
+				'reviews_count'       => array(
 					'type'        => 'integer',
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'Review count', 'mcp-ai-wpoos-pro' ),
 				),
-				'criteria'       => array(
+				'review_distribution' => array(
+					'type'                 => 'object',
+					'description'          => __( 'Per-star review counts keyed 1-5 (5 = best). Only an object has a documented direction; a list is rejected.', 'mcp-ai-wpoos-pro' ),
+					'additionalProperties' => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+					),
+				),
+				'criteria'            => array(
 					'type'        => 'object',
 					'description' => __( 'Review-criteria averages keyed by criterion slug.', 'mcp-ai-wpoos-pro' ),
 				),
-				'claimable'      => array(
+				'claimable'           => array(
 					'type'        => 'boolean',
 					'description' => __( 'Whether the listing advertises a claim flow.', 'mcp-ai-wpoos-pro' ),
 				),
-				'claim_approved' => array(
+				'claim_approved'      => array(
 					'type'        => 'boolean',
 					'description' => __( 'Whether a claim was approved.', 'mcp-ai-wpoos-pro' ),
 				),
-				'google_url'     => array(
+				'google_url'          => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'Google Maps / business profile URL.', 'mcp-ai-wpoos-pro' ),
 				),
-				'video'          => array(
+				'video'               => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'Video URL for the listing.', 'mcp-ai-wpoos-pro' ),
 				),
-				'legacy_id'      => array(
+				'legacy_id'           => array(
 					'type'        => 'integer',
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'Source CMS id, for migration traceability.', 'mcp-ai-wpoos-pro' ),
 				),
-				'hours_text'     => array(
+				'hours_text'          => array(
 					'type'        => 'string',
 					'description' => __( 'A human hours line when structured hours are unavailable.', 'mcp-ai-wpoos-pro' ),
 				),
-				'serve_days'     => array(
+				'serve_days'          => array(
 					'type'        => 'string',
 					'description' => __( 'Legacy open-days shorthand.', 'mcp-ai-wpoos-pro' ),
 				),
-				'details'        => array(
+				'details'             => array(
 					'type'        => 'object',
 					'description' => __( 'Catch-all details object; merged into _place_details.', 'mcp-ai-wpoos-pro' ),
 				),

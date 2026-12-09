@@ -20,6 +20,9 @@ use App\Http\Controllers\OkfController;
 use App\Http\Controllers\OkfWriteController;
 use App\Http\Controllers\OperationsController;
 use App\Http\Controllers\OpsController;
+use App\Http\Controllers\OpenAiChatCompletionsController;
+use App\Http\Controllers\OpenAiEmbeddingsController;
+use App\Http\Controllers\OpenAiModelsController;
 use App\Http\Controllers\OrchestrationStatsController;
 use App\Http\Controllers\PaperStoreController;
 use App\Http\Controllers\Pro\DashboardsController;
@@ -139,6 +142,21 @@ Route::prefix('api/v1')->group(function (): void {
         Route::middleware('throttle:chat')->group(function (): void {
             Route::post('/chat/stream', ChatStreamController::class);
             Route::post('/chat-client', ChatStreamController::class);
+        });
+
+        // OpenAI-compatible facade (Proposal 190, F1). Raw mode forwards tools
+        // and returns tool_calls so LiteLLM-based runtimes (Frappe Flow) and
+        // OpenAI SDKs can use the estate as a provider. Its own limiter: a
+        // completion spends provider tokens, and a stream holds the connection.
+        // `scope:estate,assistant` is what makes a scoped machine token usable:
+        // the API group default-denies an unannotated route, so without a
+        // declaration the documented server-to-server credential would 403
+        // before the controller ran. Raw mode needs `estate`; assistant mode
+        // needs `assistant`. Personal tokens carry `*` and are unaffected.
+        Route::prefix('openai/v1')->middleware(['throttle:openai', 'scope:estate,assistant'])->group(function (): void {
+            Route::get('/models', OpenAiModelsController::class);
+            Route::post('/chat/completions', OpenAiChatCompletionsController::class);
+            Route::post('/embeddings', OpenAiEmbeddingsController::class);
         });
 
         // ── Available to any authenticated user ──────────────────────────

@@ -299,6 +299,27 @@ wp action-scheduler fix-schema
 Use WP-CLI for deterministic local/dev runs and for production debugging when
 the web runner is too slow or loopback requests are blocked.
 
+## Runaway queue and re-entrant `admin_init`
+
+A very large pending backlog of one hook (for example a cache-purge hook) can
+keep the async queue runner firing `admin-ajax` continuously. Every runner
+request fires `admin_init`; a data seeder hooked there can re-enter, insert more
+rows, queue more purge actions, and grow the backlog. The queue is a symptom of
+the seeder, not the root cause.
+
+Diagnose:
+
+- `wp action-scheduler action list --status=pending --per_page=5`
+- `SELECT hook, COUNT(*) FROM wp_actionscheduler_actions WHERE status='pending' GROUP BY hook ORDER BY 2 DESC`
+- Check `scheduled_date` for zero dates and `wp_actionscheduler_claims` for
+  stale claims.
+- Correlate long FPM workers and slow `admin-ajax.php` with the backlog.
+
+Fix the producer (idempotent seeder plus a lock), then clear only the stale hook
+backlog (`as_unschedule_all_actions()` or a SQL batch after a backup). Use
+`as_has_scheduled_action()` / the `$unique` argument for new enqueues. Do not
+delete unrelated pending actions.
+
 ## Critical rules
 
 - Use `action_scheduler_init` as the safe runtime scheduling point.

@@ -2089,7 +2089,7 @@ class WP_MCP_AI_OpenAI_Client_Test extends WP_UnitTestCase {
 		$this->assertSame( 'image/png', $response['mime_type'] );
 		$this->assertSame( 'gpt-image-test', $response['model'] );
 		$this->assertSame( '1024x1536', $response['size'] );
-		$this->assertSame( 'hd', $response['quality'] );
+		$this->assertSame( 'high', $response['quality'] );
 		$this->assertSame( 123, $response['created'] );
 		$this->assertSame( 'A revised scenic landscape', $response['revised_prompt'] );
 
@@ -2104,7 +2104,8 @@ class WP_MCP_AI_OpenAI_Client_Test extends WP_UnitTestCase {
 		$this->assertSame( 'gpt-image-test', $payload['model'] );
 		$this->assertSame( 'A scenic landscape at sunrise', $payload['prompt'] );
 		$this->assertSame( '1024x1536', $payload['size'] );
-		$this->assertSame( 'hd', $payload['quality'] );
+		// gpt-image family models map the legacy 'hd' value to 'high'.
+		$this->assertSame( 'high', $payload['quality'] );
 		$this->assertArrayNotHasKey( 'format', $payload );
 		// The Images API rejects response_format for all models as of mid-2026,
 		// so the client omits it unless the model explicitly supports it.
@@ -2347,7 +2348,7 @@ class WP_MCP_AI_OpenAI_Client_Test extends WP_UnitTestCase {
 		$this->assertSame( $png_binary, $response['image'] );
 		$this->assertSame( 'png', $response['format'] );
 		$this->assertSame( 'image/png', $response['mime_type'] );
-		$this->assertSame( 'gpt-image-2', $response['model'] );
+		$this->assertSame( 'gpt-image-2.6-sunburst', $response['model'] );
 		$this->assertSame( 'Binary payload', $response['prompt'] );
 		$this->assertSame( 0, $response['created'] );
 		$this->assertSame( '', $response['revised_prompt'] );

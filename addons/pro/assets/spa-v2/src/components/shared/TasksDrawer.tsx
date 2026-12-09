@@ -152,6 +152,11 @@ export function TasksDrawer( {
 				}` }
 				aria-label={ __( 'Tasks', 'nvoos-pro-spa' ) }
 				aria-hidden={ ! isOpen }
+				// A closed drawer is only moved off-screen, so its close button and
+				// filter tabs stay in the tab order behind `aria-hidden` — an
+				// `aria-hidden-focus` violation, and a keyboard trap in practice.
+				// `inert` removes the subtree from focus and the a11y tree together.
+				inert={ ! isOpen }
 			>
 				<div className="nvoos-pro-spa-tasks-drawer-header">
 					<h2 className="nvoos-pro-spa-tasks-drawer-title">

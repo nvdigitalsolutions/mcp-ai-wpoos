@@ -93,6 +93,10 @@ repo root for the full design).
 - **Local MCP server** (feature `mcp`) — stdio for desktop AI clients;
   streamable HTTP planned for the plugin's Remote Sites (see
   `docs/remote-sites-recipe.md`).
+- **Local builder profile** (feature `builder`, example binary) — a one-shot,
+  read-only report over your own Zed / Codex CLI / Claude Code session stores:
+  aggregate facts, no scores, no upload. See
+  [`docs/builder-profile.md`](./docs/builder-profile.md).
 
 ## Build & run
 

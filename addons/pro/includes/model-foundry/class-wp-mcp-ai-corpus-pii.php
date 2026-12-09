@@ -94,9 +94,9 @@ class WP_MCP_AI_Corpus_Pii {
 	 */
 	private function scrub_row( $value, &$redactions, $extra = null ) {
 		if ( is_string( $value ) ) {
-			$result = WP_MCP_AI_Pii_Filter::scrub( $value );
+			$result      = WP_MCP_AI_Pii_Filter::scrub( $value );
 			$redactions += (int) $result['redactions'];
-			$text = $result['text'];
+			$text        = $result['text'];
 			if ( null !== $extra ) {
 				$extra_result = call_user_func( $extra, $text );
 				if ( is_string( $extra_result ) ) {

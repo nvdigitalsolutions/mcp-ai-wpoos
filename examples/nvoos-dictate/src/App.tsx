@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
+/**
+ * @fileoverview Tab shell for the dictation desktop app.
+ *
+ * Routes the top-level views and owns the transient tab state; all capture,
+ * transcription and meeting state lives in Rust behind `lib/ipc`. It performs
+ * no transcription or persistence of its own.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { api, onDictateEvent, windowKind, type DictateEvent, type StatusInfo } from './lib/ipc';
 import Home from './views/Home';
@@ -6,17 +13,26 @@ import AssistantView from './views/Assistant';
 import SettingsView from './views/Settings';
 import HistoryView from './views/History';
 import MeetingsView from './views/Meetings';
+import BuilderView from './views/Builder';
 import OverlayView from './views/Overlay';
 import SnippetView from './views/Snippet';
 import DiagnosticsView from './views/Diagnostics';
 
-type Tab = 'home' | 'assistant' | 'history' | 'meetings' | 'diagnostics' | 'settings';
+type Tab =
+  | 'home'
+  | 'assistant'
+  | 'history'
+  | 'meetings'
+  | 'builder'
+  | 'diagnostics'
+  | 'settings';
 
 export default function App() {
   const kind = windowKind();
   const [tab, setTab] = useState<Tab>('home');
   const [status, setStatus] = useState<StatusInfo | null>(null);
   const [dictate, setDictate] = useState<DictateEvent>({ state: 'idle' });
+  const [builderAvailable, setBuilderAvailable] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -36,6 +52,14 @@ export default function App() {
       void unlisten.then((fn) => fn());
     };
   }, [refresh, kind]);
+
+  useEffect(() => {
+    if (kind !== 'main') return;
+    void api
+      .builderAvailable()
+      .then(setBuilderAvailable)
+      .catch(() => setBuilderAvailable(false));
+  }, [kind]);
 
   if (kind === 'overlay') {
     return <OverlayView event={dictate} />;
@@ -77,6 +101,14 @@ export default function App() {
           >
             Meetings
           </button>
+          {builderAvailable && (
+            <button
+              className={tab === 'builder' ? 'tab active' : 'tab'}
+              onClick={() => setTab('builder')}
+            >
+              Builder
+            </button>
+          )}
           <button
             className={tab === 'diagnostics' ? 'tab active' : 'tab'}
             onClick={() => setTab('diagnostics')}
@@ -98,6 +130,7 @@ export default function App() {
         {tab === 'meetings' && (
           <MeetingsView onChanged={refresh} meetingRecording={!!status?.meeting_recording} />
         )}
+        {tab === 'builder' && <BuilderView />}
         {tab === 'diagnostics' && <DiagnosticsView />}
         {tab === 'settings' && <SettingsView onChanged={refresh} status={status} />}
       </main>

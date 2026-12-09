@@ -595,8 +595,8 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 		 */
 		public function get_verification_model_for_provider( string $provider ): array {
 			$verification_models = array(
-				'openai'       => 'gpt-6.1-sol',
-				'gemini'       => 'gemini-4-argon',
+				'openai'       => 'gpt-6.2-sol',
+				'gemini'       => 'gemini-4-carbon',
 				'anthropic'    => 'claude-opus-5-5',
 				'deepseek'     => 'deepseek-flash',
 				'ollama'       => 'qwen2.5:72b',
@@ -607,7 +607,7 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 				'baseten'      => 'llama-3.3-70b-instruct',
 				'digitalocean' => 'llama-3.3-70b-instruct',
 				'kimi'         => 'kimi-k3.1-pro',
-				'zai'          => 'glm-5.3',
+				'zai'          => 'glm-5.4',
 				'openrouter'   => 'anthropic/claude-sonnet-5',
 				'embedded'     => 'qwen2.5-72b-instruct',
 			);
@@ -624,7 +624,7 @@ if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
 			 */
 			$verification_models = apply_filters( 'wp_mcp_ai_verification_models', $verification_models, $provider );
 
-			$model = isset( $verification_models[ $provider ] ) ? $verification_models[ $provider ] : 'gpt-6.1-sol';
+			$model = isset( $verification_models[ $provider ] ) ? $verification_models[ $provider ] : 'gpt-6.2-sol';
 
 			return array(
 				'model'    => $model,

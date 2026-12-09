@@ -68,78 +68,78 @@ class WP_MCP_AI_Tool_Create_Place implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 		$schema = array(
 			'type'                 => 'object',
 			'properties'           => array(
-				'place_id'          => array(
+				'place_id'            => array(
 					'type'        => 'integer',
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'Optional place ID. If provided, updates the existing place instead of creating a new one.', 'mcp-ai-wpoos-pro' ),
 				),
-				'name'              => array(
+				'name'                => array(
 					'type'        => 'string',
 					'description' => __( 'Place name (required)', 'mcp-ai-wpoos-pro' ),
 					'minLength'   => 1,
 					'maxLength'   => 200,
 				),
-				'description'       => array(
+				'description'         => array(
 					'type'        => 'string',
 					'description' => __( 'Place description (optional)', 'mcp-ai-wpoos-pro' ),
 					'maxLength'   => 5000,
 				),
-				'slug'              => array(
+				'slug'                => array(
 					'type'        => 'string',
 					'description' => __( 'URL slug. Set it to preserve a migrated URL (/places/<slug>/); omitted, WordPress derives one from the name.', 'mcp-ai-wpoos-pro' ),
 				),
-				'place_type'        => array(
+				'place_type'          => array(
 					'type'        => 'string',
 					'description' => __( 'Type of place (e.g., restaurant, hotel, attraction, museum, park, business)', 'mcp-ai-wpoos-pro' ),
 				),
-				'address'           => array(
+				'address'             => array(
 					'type'        => 'string',
 					'description' => __( 'Full street address', 'mcp-ai-wpoos-pro' ),
 				),
-				'latitude'          => array(
+				'latitude'            => array(
 					'type'        => 'number',
 					'description' => __( 'Latitude coordinate (-90 to 90)', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => -90,
 					'maximum'     => 90,
 				),
-				'longitude'         => array(
+				'longitude'           => array(
 					'type'        => 'number',
 					'description' => __( 'Longitude coordinate (-180 to 180)', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => -180,
 					'maximum'     => 180,
 				),
-				'auto_geocode'      => array(
+				'auto_geocode'        => array(
 					'type'        => 'boolean',
 					'description' => __( 'If true and latitude/longitude not provided, automatically geocode the address', 'mcp-ai-wpoos-pro' ),
 					'default'     => true,
 				),
-				'phone'             => array(
+				'phone'               => array(
 					'type'        => 'string',
 					'description' => __( 'Phone number', 'mcp-ai-wpoos-pro' ),
 				),
-				'email'             => array(
+				'email'               => array(
 					'type'        => 'string',
 					'description' => __( 'Email address', 'mcp-ai-wpoos-pro' ),
 					'format'      => 'email',
 				),
-				'website'           => array(
+				'website'             => array(
 					'type'        => 'string',
 					'description' => __( 'Website URL', 'mcp-ai-wpoos-pro' ),
 					'format'      => 'uri',
 				),
-				'rating'            => array(
+				'rating'              => array(
 					'type'        => 'number',
 					'description' => __( 'Rating (0-5)', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => 0,
 					'maximum'     => 5,
 				),
-				'price_level'       => array(
+				'price_level'         => array(
 					'type'        => 'integer',
 					'description' => __( 'Price level (1-4, where 1 is least expensive)', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => 1,
 					'maximum'     => 4,
 				),
-				'business_hours'    => array(
+				'business_hours'      => array(
 					'type'        => 'object',
 					'description' => __( 'Business hours by day of week', 'mcp-ai-wpoos-pro' ),
 					'properties'  => array(
@@ -152,145 +152,153 @@ class WP_MCP_AI_Tool_Create_Place implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 						'sunday'    => array( 'type' => 'string' ),
 					),
 				),
-				'amenities'         => array(
+				'amenities'           => array(
 					'type'        => 'array',
 					'description' => __( 'List of amenities/features (e.g., "wifi", "parking", "wheelchair_accessible")', 'mcp-ai-wpoos-pro' ),
 					'items'       => array( 'type' => 'string' ),
 				),
-				'tags'              => array(
+				'tags'                => array(
 					'type'        => 'array',
 					'description' => __( 'Custom tags for categorization', 'mcp-ai-wpoos-pro' ),
 					'items'       => array( 'type' => 'string' ),
 				),
-				'location'          => array(
+				'location'            => array(
 					'type'        => array( 'string', 'array' ),
 					'description' => __( 'Place Location term(s) — the directory\'s where-to-go facet (slug or name; comma-separated or an array).', 'mcp-ai-wpoos-pro' ),
 					'items'       => array( 'type' => 'string' ),
 				),
-				'twitter'           => array(
+				'twitter'             => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'Twitter/X profile URL', 'mcp-ai-wpoos-pro' ),
 				),
-				'youtube'           => array(
+				'youtube'             => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'YouTube channel or video URL', 'mcp-ai-wpoos-pro' ),
 				),
-				'gallery'           => array(
+				'gallery'             => array(
 					'type'        => 'array',
 					'description' => __( 'Gallery image URLs', 'mcp-ai-wpoos-pro' ),
 					'items'       => array( 'type' => 'string' ),
 				),
-				'featured'          => array(
+				'featured'            => array(
 					'type'        => 'boolean',
 					'description' => __( 'Featured/paid placement flag (directory ordering).', 'mcp-ai-wpoos-pro' ),
 				),
-				'views'             => array(
+				'views'               => array(
 					'type'        => 'integer',
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'View counter inherited from a migration; used for popularity ordering.', 'mcp-ai-wpoos-pro' ),
 				),
-				'reviews_count'     => array(
+				'reviews_count'       => array(
 					'type'        => 'integer',
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'Review count inherited from a migration.', 'mcp-ai-wpoos-pro' ),
 				),
-				'criteria'          => array(
+				'review_distribution' => array(
+					'type'                 => 'object',
+					'description'          => __( 'Per-star review counts keyed 1-5 (5 = best). Only an object has a documented direction; a list is rejected.', 'mcp-ai-wpoos-pro' ),
+					'additionalProperties' => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+					),
+				),
+				'criteria'            => array(
 					'type'        => 'object',
 					'description' => __( 'Review-criteria averages keyed by criterion slug (e.g. food:4.5, service:4.2).', 'mcp-ai-wpoos-pro' ),
 				),
-				'claimable'         => array(
+				'claimable'           => array(
 					'type'        => 'boolean',
 					'description' => __( 'Whether the listing advertises a claim flow.', 'mcp-ai-wpoos-pro' ),
 				),
-				'claim_approved'    => array(
+				'claim_approved'      => array(
 					'type'        => 'boolean',
 					'description' => __( 'Whether a claim was approved.', 'mcp-ai-wpoos-pro' ),
 				),
-				'google_url'        => array(
+				'google_url'          => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'Google Maps / business profile URL.', 'mcp-ai-wpoos-pro' ),
 				),
-				'video'             => array(
+				'video'               => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'Video URL for the listing.', 'mcp-ai-wpoos-pro' ),
 				),
-				'legacy_id'         => array(
+				'legacy_id'           => array(
 					'type'        => 'integer',
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'Source CMS id, for migration traceability.', 'mcp-ai-wpoos-pro' ),
 				),
-				'hours_text'        => array(
+				'hours_text'          => array(
 					'type'        => 'string',
 					'description' => __( 'A human hours line when the source has no structured hours.', 'mcp-ai-wpoos-pro' ),
 				),
-				'serve_days'        => array(
+				'serve_days'          => array(
 					'type'        => 'string',
 					'description' => __( 'Legacy open-days shorthand (e.g. mon,tue,wed).', 'mcp-ai-wpoos-pro' ),
 				),
-				'details'           => array(
+				'details'             => array(
 					'type'        => 'object',
 					'description' => __( 'Catch-all details object; merged into _place_details.', 'mcp-ai-wpoos-pro' ),
 				),
-				'google_place_id'   => array(
+				'google_place_id'     => array(
 					'type'        => 'string',
 					'description' => __( 'Google Place ID for API integration', 'mcp-ai-wpoos-pro' ),
 				),
-				'street'            => array(
+				'street'              => array(
 					'type'        => 'string',
 					'description' => __( 'Street address component', 'mcp-ai-wpoos-pro' ),
 				),
-				'city'              => array(
+				'city'                => array(
 					'type'        => 'string',
 					'description' => __( 'City', 'mcp-ai-wpoos-pro' ),
 				),
-				'state'             => array(
+				'state'               => array(
 					'type'        => 'string',
 					'description' => __( 'State/Province', 'mcp-ai-wpoos-pro' ),
 				),
-				'country'           => array(
+				'country'             => array(
 					'type'        => 'string',
 					'description' => __( 'Country', 'mcp-ai-wpoos-pro' ),
 				),
-				'postal_code'       => array(
+				'postal_code'         => array(
 					'type'        => 'string',
 					'description' => __( 'Postal/ZIP code', 'mcp-ai-wpoos-pro' ),
 				),
-				'parent_place_id'   => array(
+				'parent_place_id'     => array(
 					'type'        => 'integer',
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 					'description' => __( 'Parent place ID for hierarchical organisation (e.g., an attraction under a city)', 'mcp-ai-wpoos-pro' ),
 				),
-				'relationship_type' => array(
+				'relationship_type'   => array(
 					'type'        => 'string',
 					'description' => __( 'Relationship to parent place', 'mcp-ai-wpoos-pro' ),
 					'enum'        => array( 'contains', 'near', 'part_of', 'recommended_for' ),
 					'default'     => 'contains',
 				),
-				'source_url'        => array(
+				'source_url'          => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'Source URL for import deduplication tracking', 'mcp-ai-wpoos-pro' ),
 				),
-				'facebook'          => array(
+				'facebook'            => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'Facebook page URL', 'mcp-ai-wpoos-pro' ),
 				),
-				'instagram'         => array(
+				'instagram'           => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'Instagram profile URL', 'mcp-ai-wpoos-pro' ),
 				),
-				'tripadvisor'       => array(
+				'tripadvisor'         => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'TripAdvisor listing URL', 'mcp-ai-wpoos-pro' ),
 				),
-				'booking'           => array(
+				'booking'             => array(
 					'type'        => 'string',
 					'format'      => 'uri',
 					'description' => __( 'Booking.com listing URL', 'mcp-ai-wpoos-pro' ),

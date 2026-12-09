@@ -244,18 +244,19 @@ const degradeToCta = Boolean(form) && !isSearch && !isSubmit;
 		// every submit answer "the form is invalid" (the widget is still found by
 		// the bridge's existence check, which searches all posts).
 		const postIdEl = formEl.elements.namedItem('post_id') as HTMLInputElement | null;
-		const payload: { form: string; post_id?: number; fields: Record<string, string>; honeypot: string; timestamp: number; page: string } = {
+		const payload: { form: string; post_id?: number; fields: Record<string, string>; honeypot: string; timestamp: number; page: string; token: string } = {
 			form: (formEl.elements.namedItem('form') as HTMLInputElement).value,
 			...(postIdEl && postIdEl.value ? { post_id: Number(postIdEl.value) || 0 } : {}),
 			fields: {},
 			honeypot: '',
 			timestamp: Date.now(),
 			page: window.location.href,
+			token: (formEl.querySelector('[name="cf-turnstile-response"]') as HTMLInputElement | null)?.value ?? '',
 		};
 		for (const raw of Array.from(formEl.elements)) {
 			const element = raw as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 			if (!('name' in element) || !element.name) continue;
-			if (['form', 'post_id', 'honeypot', 'timestamp', '_redirect'].includes(element.name)) continue;
+			if (['form', 'post_id', 'honeypot', 'timestamp', '_redirect', 'cf-turnstile-response'].includes(element.name)) continue;
 			if ((element.type === 'checkbox' || element.type === 'radio') && !(element as HTMLInputElement).checked) continue;
 			payload.fields[element.name] = element.value;
 		}
@@ -281,9 +282,11 @@ const degradeToCta = Boolean(form) && !isSearch && !isSubmit;
 					else if (element !== status) element.disabled = true;
 				});
 			} else if (status) {
+				(window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
 				status.textContent = data.message || 'Something went wrong. Please try again.';
 			}
 		} catch {
+			(window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
 			if (status) status.textContent = 'Something went wrong. Please try again.';
 		}
 	});

@@ -145,6 +145,44 @@ export function placesScaffoldWarnings( profile: SiteProfile ): string[] {
 		);
 	}
 
+	// The Open-now signal is deliberately withheld without a zone: the build
+	// machine's clock is not the listing's clock.
+	if ( ! places.timezone ) {
+		warnings.push(
+			'Places: no `places.timezone` — the Open-now badge and filter are omitted rather than guessed from the build machine. Set an IANA zone such as America/Jamaica.',
+		);
+	}
+
+	// A review form without a reachable bridge is a dead submit button.
+	const reviews = places.reviews;
+	if ( reviews?.formId ) {
+		const reachable = profile.forms?.delivery === 'direct' || Boolean( profile.forms?.endpoint );
+		if ( ! reachable ) {
+			warnings.push(
+				'Places: `places.reviews.formId` is set but the site has no forms endpoint — the review form will not render. Configure forms.delivery: "direct" or forms.endpoint.',
+			);
+		}
+	}
+	if (
+		reviews?.policyUrl &&
+		! /^https?:\/\//i.test( reviews.policyUrl ) &&
+		! reviews.policyUrl.startsWith( '/' )
+	) {
+		warnings.push(
+			'Places: `places.reviews.policyUrl` must be an http(s) URL or a site-relative path — the consent link would otherwise be dead.',
+		);
+	}
+	if ( places.mapTileUrl && ! /^(?:https?:\/\/|\/)/i.test( places.mapTileUrl ) ) {
+		warnings.push(
+			'Places: `places.mapTileUrl` must be an http(s) URL template or a site-relative path — the catalogue map falls back to OpenStreetMap.',
+		);
+	}
+	if ( places.mapTileUrl && ! places.mapAttribution ) {
+		warnings.push(
+			'Places: `places.mapTileUrl` is set without `places.mapAttribution` — most tile providers require visible attribution. Set the attribution text the provider requires.',
+		);
+	}
+
 	// A tracking id with no param name is silently dropped by design.
 	const ubereats = places.providers?.ubereats;
 	if ( ubereats?.affiliateId && ! ubereats?.affiliateParam ) {

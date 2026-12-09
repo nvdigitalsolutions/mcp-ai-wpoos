@@ -13,11 +13,12 @@ Provides MCP tools for interacting with **Open Knowledge Format (OKF v0.1)** bun
 | **Loaded by** | `includes/okf/okf-init.php` |
 | **Optional dependencies** | None |
 
-## MCP Tools (10)
+## MCP Tools (11)
 
 | Tool slug | File | Capability |
 |---|---|---|
 | `okf_read_concept` | `class-wp-mcp-ai-tool-okf-read-concept.php` | `read` |
+| `okf_read_concepts` | `class-wp-mcp-ai-tool-okf-read-concepts.php` | `read` |
 | `okf_browse` | `class-wp-mcp-ai-tool-okf-browse.php` | `read` |
 | `okf_traverse` | `class-wp-mcp-ai-tool-okf-traverse.php` | `read` |
 | `okf_search` | `class-wp-mcp-ai-tool-okf-search.php` | `read` |

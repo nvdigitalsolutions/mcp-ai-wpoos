@@ -39,9 +39,9 @@
  * @since   3.1.0
  * @author    NV Digital Solutions
  * @copyright Copyright (c) 2025-2026 NV Digital Solutions
- * @license   MIT
+ * @license   Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 declare(strict_types=1);
@@ -698,7 +698,7 @@ class PdoExecutor implements DatabaseQueryInterface, ScopeAwareInterface {
 
 		try {
 			$this->assert_servable( $descriptor, $resolved );
-			$this->assert_tenant_supported( $descriptor, $resolved );
+			$this->assert_tenant_supported( $descriptor, $resolved, false );
 
 			// Raw SQL is the one path where the statement is caller-authored, so
 			// admission is the primary lexical control rather than a backstop.
@@ -1078,12 +1078,19 @@ class PdoExecutor implements DatabaseQueryInterface, ScopeAwareInterface {
 	 * @param ConnectionDescriptor $connection Connection.
 	 * @param ScopeDescriptor      $scope      Scope.
 	 */
-	private function assert_tenant_supported( ConnectionDescriptor $connection, ScopeDescriptor $scope ): void {
+	private function assert_tenant_supported( ConnectionDescriptor $connection, ScopeDescriptor $scope, bool $structured = true ): void {
 		if ( ! $this->scope_uses_tenant( $scope ) ) {
 			return;
 		}
 
 		if ( ConnectionDescriptor::PGSQL === $connection->engine ) {
+			return;
+		}
+
+		// MySQL and MariaDB have no row-level security. For a structured read the
+		// grammar compiles the tenant predicate, and the database role is the
+		// second boundary. Raw SQL cannot be rewritten, so it stays refused.
+		if ( $structured && in_array( $connection->engine, array( ConnectionDescriptor::MYSQL, ConnectionDescriptor::MARIADB ), true ) ) {
 			return;
 		}
 
@@ -1099,6 +1106,10 @@ class PdoExecutor implements DatabaseQueryInterface, ScopeAwareInterface {
 	 * @param ScopeDescriptor $scope Scope.
 	 */
 	private function scope_uses_tenant( ScopeDescriptor $scope ): bool {
+		if ( null !== $scope->tenantColumn && '' !== trim( $scope->tenantColumn ) ) {
+			return true;
+		}
+
 		foreach ( $scope->rowFilter as $rule ) {
 			if ( $rule instanceof RowFilterRule && RowFilterRule::FROM_TENANT === $rule->valueFrom ) {
 				return true;

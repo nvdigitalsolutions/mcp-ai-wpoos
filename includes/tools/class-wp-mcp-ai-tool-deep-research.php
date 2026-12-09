@@ -1533,7 +1533,7 @@ class WP_MCP_AI_Tool_Deep_Research implements WP_MCP_AI_Tool_Interface, WP_MCP_A
 		if ( ! in_array( 'openai', $exclude_providers, true ) && ! empty( $settings['openai_api_key'] ) && class_exists( 'WP_MCP_AI_OpenAI_Client' ) ) {
 			$client = new WP_MCP_AI_OpenAI_Client();
 			// Prefer the configured default, else the current flagship research-grade model (1M context).
-			$model = ! empty( $settings['openai_default_model'] ) ? $settings['openai_default_model'] : 'gpt-6.1-sol';
+			$model = ! empty( $settings['openai_default_model'] ) ? $settings['openai_default_model'] : 'gpt-6.2-sol';
 			return array(
 				'client'   => $client,
 				'provider' => 'openai',
@@ -1543,8 +1543,8 @@ class WP_MCP_AI_Tool_Deep_Research implements WP_MCP_AI_Tool_Interface, WP_MCP_A
 
 		if ( ! in_array( 'gemini', $exclude_providers, true ) && ! empty( $settings['gemini_api_key'] ) && class_exists( 'WP_MCP_AI_Gemini_Client' ) ) {
 			$client = new WP_MCP_AI_Gemini_Client();
-			// Prefer gemini-4-argon for deep research (flagship reasoning, 1M context) or fall back to configured default.
-			$model = ! empty( $settings['gemini_default_model'] ) ? $settings['gemini_default_model'] : 'gemini-4-argon';
+			// Prefer gemini-4-carbon for deep research (flagship reasoning, 1M context) or fall back to configured default.
+			$model = ! empty( $settings['gemini_default_model'] ) ? $settings['gemini_default_model'] : 'gemini-4-carbon';
 			return array(
 				'client'   => $client,
 				'provider' => 'gemini',

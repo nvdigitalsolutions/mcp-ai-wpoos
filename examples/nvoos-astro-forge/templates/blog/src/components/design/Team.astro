@@ -35,9 +35,10 @@ const headingId = section.id ? `ds-team-${ section.id }` : undefined;
 					<figure class="ds-person__figure">
 						{person.photo && (
 							<SmartImage
-								src={person.photo}
-								alt={person.name}
-								sizes="(min-width: 1025px) 25vw, (min-width: 768px) 50vw, 100vw"
+							src={person.photo}
+							alt={person.name}
+							sizes="(min-width: 1025px) 25vw, (min-width: 768px) 50vw, 100vw"
+							layout="constrained"
 							/>
 						)}
 						<figcaption class="ds-person__caption">

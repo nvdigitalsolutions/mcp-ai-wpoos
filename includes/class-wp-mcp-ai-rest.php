@@ -22,6 +22,9 @@ require_once WP_MCP_AI_PATH . 'includes/interfaces/interface-wp-mcp-ai-tool-llm-
 require_once WP_MCP_AI_PATH . 'includes/interfaces/interface-wp-mcp-ai-tool-async-metadata.php';
 require_once WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-controller-base.php';
 require_once WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-chat-controller.php';
+require_once WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-policy-gate.php';
+
+WP_MCP_AI_REST_Policy_Gate::init();
 require_once WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-mcp-controller.php';
 require_once WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-tools-controller.php';
 require_once WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-chat-memory-controller.php';
@@ -4787,6 +4790,14 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 				$this->append_loop_budget_notice( $response, $iteration, $max_iterations, $loop_time_budget );
 			}
 
+			// The same rule applies to the step budget. A run that used every
+			// iteration without finishing reads as complete to the scheduler
+			// unless the answer says otherwise.
+			$iterations_exhausted = ( $iteration >= $max_iterations );
+			if ( $iterations_exhausted && ! is_wp_error( $response ) ) {
+				$this->append_iteration_cap_notice( $response, $iteration, $max_iterations );
+			}
+
 			// Update response completion timestamp after agentic loop.
 				$transcript_context['response_completed_at'] = microtime( true );
 
@@ -4913,6 +4924,14 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 				$payload['loop_time_exhausted'] = true;
 				$payload['loop_time_budget']    = $loop_time_budget;
 				$payload['agentic_iterations']  = $iteration;
+			}
+
+			if ( ! empty( $iterations_exhausted ) ) {
+				// Same contract for the step budget: a scheduled run that never
+				// reached its goal is `partial`, not `success`.
+				$payload['partial']              = true;
+				$payload['iterations_exhausted'] = true;
+				$payload['agentic_iterations']   = $iteration;
 			}
 
 			// Attach intermediate agentic assistant messages (with tool_calls) to the
@@ -13214,6 +13233,58 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			);
 
 			$notice = (string) apply_filters( 'wp_mcp_ai_agentic_loop_budget_notice', $notice, $iteration, $max_iterations, $budget );
+			$notice = trim( $notice );
+
+			if ( '' === $notice ) {
+				return;
+			}
+
+			$existing = '';
+			if ( isset( $response['choices'][0]['message']['content'] ) ) {
+				$existing = $this->normalise_message_content( $response['choices'][0]['message']['content'] );
+			} elseif ( isset( $response['content'] ) ) {
+				$existing = $this->normalise_message_content( $response['content'] );
+			}
+
+			$existing = is_string( $existing ) ? trim( $existing ) : '';
+			$combined = '' === $existing ? $notice : $existing . "\n\n" . $notice;
+
+			if ( ! isset( $response['choices'][0] ) || ! is_array( $response['choices'][0] ) ) {
+				$response['choices'][0] = array();
+			}
+			if ( ! isset( $response['choices'][0]['message'] ) || ! is_array( $response['choices'][0]['message'] ) ) {
+				$response['choices'][0]['message'] = array();
+			}
+			if ( empty( $response['choices'][0]['message']['role'] ) ) {
+				$response['choices'][0]['message']['role'] = 'assistant';
+			}
+
+			$response['choices'][0]['message']['content'] = $combined;
+		}
+
+		/**
+		 * Tell the caller an answer stopped at the agentic step cap.
+		 *
+		 * Mirrors {@see append_loop_budget_notice()} for the iteration budget:
+		 * a digest that used every step without finishing must say so, or the
+		 * scheduler records an indistinguishable success.
+		 *
+		 * @since 1.2.32
+		 *
+		 * @param array $response       Chat response, modified by reference.
+		 * @param int   $iteration      Steps completed.
+		 * @param int   $max_iterations Step budget.
+		 * @return void
+		 */
+		protected function append_iteration_cap_notice( array &$response, $iteration, $max_iterations ) {
+			$notice = sprintf(
+				/* translators: 1: steps completed, 2: step budget. */
+				__( 'Stopped after %1$d of %2$d steps without finishing. This answer covers the work completed so far; continue from here rather than starting over.', 'mcp-ai-wpoos' ),
+				(int) $iteration,
+				(int) $max_iterations
+			);
+
+			$notice = (string) apply_filters( 'wp_mcp_ai_agentic_loop_iteration_notice', $notice, $iteration, $max_iterations );
 			$notice = trim( $notice );
 
 			if ( '' === $notice ) {

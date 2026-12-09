@@ -31,11 +31,13 @@ require_once __DIR__ . '/class-wp-mcp-ai-okf-skill-knowledge-generator.php';
 
 // Load tool classes.
 require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-read-concept.php';
+require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-read-concepts.php';
 require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-browse.php';
 require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-traverse.php';
 require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-search.php';
 require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-list-bundles.php';
 require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-write-concept.php';
+require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-patch-concept.php';
 require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-delete-concept.php';
 require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-validate-attestation.php';
 require_once WP_MCP_AI_PATH . 'includes/tools/okf/class-wp-mcp-ai-tool-okf-validate-bundle.php';
@@ -57,6 +59,7 @@ add_action(
 
 		// Read tools.
 		$registry->register_tool( 'WP_MCP_AI_Tool_OKF_Read_Concept' );
+		$registry->register_tool( 'WP_MCP_AI_Tool_OKF_Read_Concepts' );
 		$registry->register_tool( 'WP_MCP_AI_Tool_OKF_Browse' );
 		$registry->register_tool( 'WP_MCP_AI_Tool_OKF_Traverse' );
 		$registry->register_tool( 'WP_MCP_AI_Tool_OKF_Search' );
@@ -64,6 +67,7 @@ add_action(
 
 		// Write tools.
 		$registry->register_tool( 'WP_MCP_AI_Tool_OKF_Write_Concept' );
+		$registry->register_tool( 'WP_MCP_AI_Tool_OKF_Patch_Concept' );
 		$registry->register_tool( 'WP_MCP_AI_Tool_OKF_Delete_Concept' );
 
 		// Validate tools (OKF v0.2).

@@ -246,11 +246,11 @@ class WP_MCP_AI_Pro_REST_Okf_Docs {
 			);
 		}
 
-		$fm        = isset( $concept_data['frontmatter'] ) && is_array( $concept_data['frontmatter'] ) ? $concept_data['frontmatter'] : array();
-		$title     = isset( $fm['title'] ) ? (string) $fm['title'] : $concept;
-		$body      = isset( $concept_data['body'] ) ? (string) $concept_data['body'] : '';
+		$fm         = isset( $concept_data['frontmatter'] ) && is_array( $concept_data['frontmatter'] ) ? $concept_data['frontmatter'] : array();
+		$title      = isset( $fm['title'] ) ? (string) $fm['title'] : $concept;
+		$body       = isset( $concept_data['body'] ) ? (string) $concept_data['body'] : '';
 		$neighbours = self::neighbours( $slug );
-		$last_mod  = self::bundle_modified( $bundle );
+		$last_mod   = self::bundle_modified( $bundle );
 
 		return new \WP_REST_Response(
 			array(

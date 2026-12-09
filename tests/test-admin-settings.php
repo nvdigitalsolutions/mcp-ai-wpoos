@@ -25,13 +25,13 @@ class WP_MCP_AI_Admin_Settings_Test extends WP_UnitTestCase {
 		$defaults = WP_MCP_AI_Admin_Settings::get_default_settings();
 
 		$this->assertArrayHasKey( 'default_model', $defaults );
-		$this->assertSame( 'gpt-6.1-sol', $defaults['default_model'] );
+		$this->assertSame( 'gpt-6.2-sol', $defaults['default_model'] );
 		$this->assertArrayHasKey( 'default_gemini_model', $defaults );
 		$this->assertSame( 'gemini-3.8-flash', $defaults['default_gemini_model'] );
 		$this->assertArrayHasKey( 'default_provider', $defaults );
 		$this->assertSame( 'openai', $defaults['default_provider'] );
 		$this->assertArrayHasKey( 'openai_image_model', $defaults );
-			$this->assertSame( 'gpt-image-2', $defaults['openai_image_model'] );
+			$this->assertSame( 'gpt-image-2.6-sunburst', $defaults['openai_image_model'] );
 		$this->assertArrayHasKey( 'openai_image_size', $defaults );
 		$this->assertSame( '1024x1024', $defaults['openai_image_size'] );
 		$this->assertArrayHasKey( 'openai_image_quality', $defaults );
@@ -294,14 +294,14 @@ class WP_MCP_AI_Admin_Settings_Test extends WP_UnitTestCase {
 
 		$sanitized = $admin_settings->sanitize_settings(
 			array(
-				'openai_image_model'           => 'gpt-image-1',
+				'openai_image_model'           => 'gpt-image-2.5-sunburst',
 				'openai_image_size'            => '1536x1024',
 				'openai_image_quality'         => 'hd',
 				'openai_image_response_format' => 'b64_json',
 			)
 		);
 
-		$this->assertSame( 'gpt-image-1', $sanitized['openai_image_model'] );
+		$this->assertSame( 'gpt-image-2.5-sunburst', $sanitized['openai_image_model'] );
 		$this->assertSame( '1536x1024', $sanitized['openai_image_size'] );
 		$this->assertSame( 'hd', $sanitized['openai_image_quality'] );
 		$this->assertSame( 'b64_json', $sanitized['openai_image_response_format'] );

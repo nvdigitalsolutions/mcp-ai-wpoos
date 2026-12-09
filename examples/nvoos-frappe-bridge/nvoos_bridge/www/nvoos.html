@@ -1,0 +1,33 @@
+{% extends "templates/web.html" %}
+
+{% block style %}
+{{ super() }}
+{% if entry_js %}
+	{% for href in entry_css %}
+	<link rel="stylesheet" href="{{ href }}">
+	{% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block page_content %}
+<div id="nvoos-root"></div>
+
+{% if not entry_js %}
+<div class="nvoos-bridge-missing" role="status">
+	<p>NV oOS is not built yet.</p>
+	<p>Run <code>npm install &amp;&amp; npm run build</code> in
+	<code>frontend/</code>, then <code>bench build --app nvoos_bridge</code>.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+{% if entry_js %}
+	<script type="module" src="{{ entry_js }}"></script>
+{% endif %}
+{% endblock %}
+
+{# The marketing footer (newsletter + "Powered by") is not part of the app and
+   is the only serious axe contrast violation on the page (V3). #}
+{%- block footer -%}{%- endblock -%}

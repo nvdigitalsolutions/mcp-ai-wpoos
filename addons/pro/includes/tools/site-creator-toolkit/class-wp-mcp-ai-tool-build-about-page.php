@@ -471,13 +471,17 @@ class WP_MCP_AI_Tool_Build_About_Page implements WP_MCP_AI_Tool_Interface, WP_MC
 	 * @param string $company_name Company name.
 	 */
 	private function log_generation_activity( $user_id, $company_name ) {
-		if ( ! function_exists( 'wp_mcp_ai_log_activity' ) ) {
+		if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 			return;
 		}
 
-		wp_mcp_ai_log_activity(
+		WP_MCP_AI_Logger::log_event(
+			'site_creator_generation',
 			sprintf( 'Site Creator: Generated about page - Company: %s (User: %d)', $company_name, $user_id ),
-			'info'
+			array(
+				'user_id' => $user_id,
+				'company' => $company_name,
+			)
 		);
 	}
 

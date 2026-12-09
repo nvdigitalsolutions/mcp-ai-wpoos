@@ -39,9 +39,57 @@ class NV_oOS_Media_Studio_Plugin {
 	public static function init() {
 		add_action( 'init', array( 'NV_oOS_Media_Studio_Shortcode', 'register' ), 12 );
 		add_action( 'init', array( 'NV_oOS_Media_Studio_Block', 'register' ), 12 );
+		add_action( 'init', array( 'NV_oOS_Media_Studio_Canvas_Document', 'register_post_type' ), 11 );
 		add_action( 'rest_api_init', array( 'NV_oOS_Media_Studio_REST', 'register_routes' ) );
+		add_action( 'rest_api_init', array( 'NV_oOS_Media_Studio_Canvas_REST', 'register_routes' ) );
+		add_action( 'wp_mcp_ai_register_tools', array( __CLASS__, 'register_tools' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_render_missing_bundle_notice' ) );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_provision_embed_page' ) );
+
+		if ( did_action( 'wp_mcp_ai_register_tools' ) && class_exists( 'WP_MCP_AI_Tool_Registry' ) && method_exists( 'WP_MCP_AI_Tool_Registry', 'get_instance' ) ) {
+			self::register_tools( WP_MCP_AI_Tool_Registry::get_instance() );
+		}
+
+		NV_oOS_Media_Studio_Canvas_Jobs::init();
+	}
+
+	/**
+	 * Register the Canvas Studio agent tools.
+	 *
+	 * Guarded so the addon stays loadable without the base plugin: the tools
+	 * implement interfaces that only exist when NV oOS is active.
+	 *
+	 * @param object $registry Tool registry instance.
+	 * @return void
+	 */
+	public static function register_tools( $registry ) {
+		if ( ! is_object( $registry ) || ! method_exists( $registry, 'register_tool' ) || ! interface_exists( 'WP_MCP_AI_Tool_Interface' ) ) {
+			return;
+		}
+
+		if ( class_exists( 'NV_oOS_Media_Studio_Canvas_Document' ) && ! NV_oOS_Media_Studio_Canvas_Document::is_enabled() ) {
+			return;
+		}
+
+		$tools = array(
+			'NV_oOS_Media_Studio_Tool_Canvas_Get_State'    => 'includes/tools/class-nvoos-media-studio-tool-canvas-get-state.php',
+			'NV_oOS_Media_Studio_Tool_Canvas_Apply_Recipe' => 'includes/tools/class-nvoos-media-studio-tool-canvas-apply-recipe.php',
+			'NV_oOS_Media_Studio_Tool_Canvas_Create_Mask'  => 'includes/tools/class-nvoos-media-studio-tool-canvas-create-mask.php',
+			'NV_oOS_Media_Studio_Tool_Canvas_Decompose'    => 'includes/tools/class-nvoos-media-studio-tool-canvas-decompose.php',
+			'NV_oOS_Media_Studio_Tool_Canvas_Export'       => 'includes/tools/class-nvoos-media-studio-tool-canvas-export.php',
+		);
+
+		foreach ( $tools as $class => $relative ) {
+			$file = NVOOS_MEDIA_STUDIO_PATH . $relative;
+
+			if ( file_exists( $file ) ) {
+				require_once $file;
+			}
+
+			if ( class_exists( $class ) ) {
+				$registry->register_tool( new $class() );
+			}
+		}
 	}
 
 	/**

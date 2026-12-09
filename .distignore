@@ -15,6 +15,13 @@
 # WordPress.org assets (deployed separately)
 .wordpress-org
 
+# Licensing metadata (repo tooling only). What ships is GPL-3.0-or-later, declared
+# in the plugin header and readme.txt; carrying the repo's proprietary licence
+# reference inside the GPL package would misstate the licence of every file.
+/LICENSES
+/REUSE.toml
+/LICENSING.md
+
 # Development configuration
 .agents
 .bmad

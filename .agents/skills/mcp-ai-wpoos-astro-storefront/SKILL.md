@@ -293,7 +293,13 @@ npm run lhci:ci                                        # CHROME_PATH → Playwri
   (`NVOOS_MCP_HOSTS` **must** include the public hostname — default is
   localhost-only), audit line per write call. `screenshot` is opt-in
   (`NVOOS_MCP_SCREENSHOT=1`) and path-only input (SSRF-safe by construction,
-  per MCP Security Best Practices). `design_analyze` target URLs go through
+  per MCP Security Best Practices). **Remote rendering (Proposal 178):** set
+  `NVOOS_RENDER_CDP_ENDPOINT` to use a Kitesurf engine instead of a local
+  browser; `NVOOS_RENDER_CDP_CLIENT_ID`/`_SECRET` add the Cloudflare Access
+  service-token headers. The production client is `playwright-core` (no
+  browser install); the Docker tier is **trusted targets only**, the
+  Access-protected Cloudflare tier is the public-target tier. Unset the
+  endpoint to keep `chromium.launch()`. `design_analyze` target URLs go through
   the `src/lib/design-import/fetcher.ts` SSRF guard (scheme allowlist, no
   credential URLs, DNS-resolved private/reserved rejection per redirect hop,
   caps + timeouts); private hosts (e.g. a local dev site) require
@@ -800,7 +806,14 @@ route cache; it does not delete a file.
   `WooProductSource` hydrates `WC_Product_Variable` children); listings flat.
   PDP `VariantSelector` island (radio semantics, sold-out disabled, price +
   JSON-LD `Offer[]` follow selection); cart lines carry `variantId` +
-  `attributes`.
+  `attributes`. **`?variant=<id>` is server-rendered (2026-12-04)**: the PDP
+  resolves `variantById()` before render, so the initial HTML carries that
+  variant's price, sale price, leading gallery image and OG card
+  (`/og/product/<id>.png?variant=<id>`), and the page is SELF-canonical on the
+  variant URL (Google's product-variant contract). An unknown id 404s; the
+  canonical-slug 301 preserves the query. The island preselects from
+  `initialVariantId`, seeds the cart atom, and only falls back to a persisted
+  selection when no valid `?variant=` is present.
 - **Checkout handoff (106) → embedded checkout (110)**: `GET/PATCH
   /globals/shop` (`checkoutUrl` from `home_url('/checkout/')`, display
   currency; `s-maxage=60`); `buildCheckoutUrl()` (pure) → comma-form
@@ -1266,12 +1279,12 @@ legacy-identifier renames.
   `lib/content/portable-text.ts`, the `CUSTOM_BLOCK_TYPES` allowlist, a
   component in `components/blocks/`, and the `TYPE_COMPONENTS` map in
   `components.ts`. `tests/unit/agent-surfaces.test.ts` pins accept + reject.
-- **`data-section` on block roots**: ALL twelve block types now emit it.
-  The three new blocks (comparison/steps/team) plus hero, image, testimonial,
-  `stat` (which emits `data-section="stats"` — the KIND name — while its
-  Portable Text type keeps the name `stat`), and — as of the follow-up pass —
-  `faq`, `tabs`, `productGrid` (`product-grid`), `promotion`, and `model3d`
-  (`model-3d`, 2026-11-17).
+- **`data-section` on block roots**: ALL seventeen block types emit it
+  (2026-12-04 count). hero, image, gallery, diagram, model3d (`model-3d`),
+  testimonial, faq, `stat` (emits `data-section="stats"` — the KIND name —
+  while its Portable Text type keeps `stat`), comparison, steps, team, tabs,
+  productGrid (`product-grid`), promotion, chart, calendar and sizeGuide
+  (`size-guide`). `tests/unit/section-kinds.test.ts` keeps this list honest.
 - **The `ui/` primitives already forward attributes.** `UiAccordion`,
   `UiTabs`, `UiTabsList`, `UiTabsPanel`, `UiTabsTab`, `UiAccordionItem` all
   end with `{...rest}` on their root, so passing `data-section` from the block
@@ -1280,18 +1293,44 @@ legacy-identifier renames.
   missing tags were a one-line edit on the block, not the primitive.
 - **Vocabulary lives in `src/lib/content/section-kinds.ts`**
   (`SECTION_KINDS`, `isSectionKind`, `BLOCK_TYPE_TO_KIND`). It is
-  storefront-local: the forge has no `faq`/`tabs`/`product-grid`/`promotion`
-  kinds because it does not generate those bands. **`model-3d` is the one
-  exception** (2026-11-17): the forge's `product-3d` variant emits the same
-  `data-section`, so it is the sole SHARED entry in the parity gate's
-  vocabulary — adding a kind that both apps can emit means editing BOTH trees
-  plus `bin/check-astro-app-parity.mjs`'s `SHARED` array. Two gates:
+  storefront-local: the forge has no `faq`/`tabs`/`product-grid`/`promotion`/
+  `chart`/`calendar`/`diagram` kinds because it does not generate those bands.
+  **`model-3d` and `gallery` are the SHARED entries** (2026-11-17 / 2026-12-04):
+  the forge emits the same `data-section` for both, so adding a kind that both
+  apps can emit means editing BOTH trees plus
+  `bin/check-astro-app-parity.mjs`'s `SHARED` array. `size-guide` is declared
+  velocity-only until the forge grows a size-chart band. Two gates:
   `tests/unit/section-kinds.test.ts` (source grep — every
   `src/components/blocks/*.astro` declares exactly ONE in-vocabulary
   `data-section`, every kind has a block; `Blocks.astro` is the dispatcher and
   `LinkMark` an inline mark, both excluded) and an e2e vocabulary assertion.
   The unit regex MUST anchor on `data-section="` — `data-section-id="` only
   matches if you forget the quote.
+- **Report/export surface (2026-12-04).** `chart`, `calendar` and `sizeGuide`
+  are static, zero-JS blocks (`src/lib/charts/`, `src/lib/calendar/`,
+  `src/lib/size-guide/`). The chart renderer covers **17 of the 29** nvoos-chart
+  v2 types (bar, column, line, area, pie, donut, sparkline + histogram,
+  lollipop, diverging, dumbbell, slope, waterfall, bullet, heatmap, waffle,
+  dial) and returns `null` for structurally invalid input so the block shows
+  its visible fallback. `size-guide/printful.ts` maps Printful's v2
+  `size_tables` body (plus the legacy `{ result }` wrapper and a bare body)
+  into the block; the bridge carries a `sizeGuide` product field from
+  `_nvoos_bridge_size_guide` post meta (JSON, 20 KB cap). PDFs are sibling
+  `index.pdf.ts` routes for pages, products and posts; products render a spec
+  sheet (price, description, variant matrix, size guide) and the document
+  stamps its `language`. `@react-pdf/renderer` output is **untagged** — the
+  HTML page stays the accessible version.
+- **Order invoices and the booking form (v1.2.30).** `GET
+  /orders/{id}/invoice.pdf|.docx` is gated by the Woo order key (identical 404s
+  for a bad id, bad key or unknown order, so ids cannot be enumerated;
+  `private, no-store` + `X-Robots-Tag: noindex`); `CheckoutController` serves
+  `GET /checkout/order/{id}?key=…` with an invoice-only payload (no payment
+  data, transaction id or customer id). `fees` and a pre-discount `unitPrice`
+  keep `subtotal − discount + fees + shipping + tax` reconciling with
+  `WC_Order::get_total()`. The velocity-only `booking` block server-renders
+  live slots (`?date=…&party_size=…`) from `NVOOS_AVAILABILITY_URL`, with three
+  honest states (slots / day full / request) and the shared `/forms/submit`
+  guard ladder; there is deliberately no direct-mail fallback.
 - **Block gallery is `/components/blocks/`, not `/components/`.**
   `/components/` is the Q6 *adoption* record (Incluud vs Zag, cites Proposal
   107 §10) — adding content fixtures there would corrupt an evaluation.
@@ -1319,6 +1358,115 @@ legacy-identifier renames.
   passes: run `npm run lint`, or `npx eslint src --fix`. A `switch` at 2 tabs
   puts `case` at 2 and its body at 3.
 
+## External-source vetting gate (2026-12-04)
+
+Same gate as the forge: run `node bin/vet-npm-package.mjs <pkg>` (or
+`--package-json examples/nvoos-astro-velocity/package.json`) before adopting a
+new package, CDN/script, font host or embed source. `PASS` → adopt; `REVIEW` →
+owner sign-off in the proposal; `FAIL` → never. The 2026-12-04 pass bumped the
+dev-only `@lhci/cli` to `^0.16.1` (cleared 9 high advisories — `npm audit` is
+now 0) and added the `ws@^7` override (`>=7.5.14 <8`); keep both. The same pass
+added the `chart` content block (static SVG, nvoos-chart v2 subset, data table)
+with `tests/unit/charts.test.ts` and the `calendar` block (ECA/booking agenda +
+month grid, Proposal 163 Phase 4 subset) with `tests/unit/calendar.test.ts`.
+Evaluation and chart/diagram/report
+candidates: `docs/project/proposals/181-astro-components-and-dependency-vetting-research.md`.
+
+Second 2026-12-04 pass — gallery, diagram and report export:
+
+- **`gallery`** — server-rendered grid, zero-JS `:target` viewer (thumbnail
+  fragment links → labelled overlay; Back closes). 24-item cap,
+  root-relative/https sources only, stable `_key`/hash anchors. The kind is
+  **SHARED** with the forge's existing `gallery` band, so it lives in the
+  parity gate's `SHARED` array, not `VELOCITY_ONLY`.
+- **`diagram`** — Mermaid source is server-rendered in a `<details>`; a
+  `client:load` island dynamically imports `mermaid` (12.4.1, vetting PASS) and
+  draws the SVG. `securityLevel: 'strict'`, `htmlLabels: false`, re-render on
+  `data-theme`. Never use `client:visible`/`idle` for it — the CSP rule applies.
+  The kind is velocity-only.
+- **Report PDF** — `/pages/<id>/<slug>/index.pdf` (sibling of `index.md`) via
+  `@react-pdf/renderer` 4.9.2 (vetting PASS). Portable Text → flat report model
+  (`src/lib/report/model.ts`), charts/calendars become tables. Published docs
+  only; the page shows a `Download PDF` link and a PDF `rel="alternate"`.
+  Multilingual: set `NVOOS_PDF_FONT_PATH` to a covering TTF (default Helvetica
+  is Latin-1); react-pdf output is untagged, so the HTML page stays the
+  accessible artifact.
+- **Toolchain** — `@playwright/test` is pinned to `^1.65.2` so `playwright` and
+  the top-level `playwright-core` dedupe. A split (1.64.1 nested under
+  1.65.2) makes `astro check` fail with 9 e2e type errors.
+- App version is **0.5.0**; the e2e block vocabulary in
+  `tests/e2e/component-library.spec.ts` now includes chart, calendar, gallery,
+  diagram and size-guide.
+
+Third 2026-12-04 pass — print-on-demand / ecommerce (Proposal 185):
+
+- **`sizeGuide`** — a real `<table>` in a plain `<section>`, scoped headers,
+  `sr-only` `<caption>`, row labels carry the unit (`Chest (cm)`) because a
+  unit toggle needs script. New `data-section="size-guide"`, declared in
+  `VELOCITY_ONLY` (the forge has no size-chart band yet). The spec
+  (`src/lib/size-guide/spec.ts`) forces the table rectangular — a short row
+  silently associates a cell with the wrong size — and caps 12 columns ×
+  30 rows. It projects to a table in the PDF report.
+- **`gallery` `srcset`/`sizes`** — optional per item. Every candidate is
+  re-validated (root-relative/https), descriptors must be `NNw`/`N.Nx`, and
+  `sizes` refuses markup delimiters/quotes. With a `srcset` and no `sizes`,
+  the block derives `(max-width: 640px) 50vw, calc(100vw / N)` so the grid
+  does not fetch the largest candidate for every thumbnail. Do **not** add a
+  separate product-gallery component (Proposal 181 §6.9).
+- **Variant JSON-LD** — `jsonLdFor()` routes variable products to
+  `productGroupJsonLd()`: `ProductGroup` + `productGroupID` + `variesBy`
+  (only Google's six terms) + nested variant `Product`s with their own
+  `Offer` and `?variant=<id>` URL. Unmapped attributes ride
+  `additionalProperty`. Cap: 512 variants. `productJsonLd()` keeps its
+  pinned `Product`/`Offer[]` shape for simple products and direct callers.
+- **Availability** — `stock: null` means Woo is not managing stock (the POD
+  default) and is now `InStock`; only `0` is `OutOfStock`.
+
+## Booking modes (Proposal 183, proposed 2026-12-04)
+
+Two domains, not one:
+
+- **Appointments** reuse the existing `calendar-booking` toolkit
+  (`get_available_slots` is date + duration; `create_appointment` takes
+  provider/service or JetBooking instance/unit). No new engine.
+- **F&B table reservations** are new: party size, service periods, table
+  inventory, turn time + buffer, smallest-fit/combinable allocation, waitlist.
+  Do not overload `create_appointment`; JetBooking is a date-range inventory
+  model, not a turn-time one. The proposed `restaurant-reservations` toolkit
+  exposes the same `nvoos-booking/v1` contract with `mode: reservation`.
+- The shipped `Calendar.astro` renders the agenda/month view; the booking form
+  is native inputs + server-rendered slot radios (no calendar library).
+- Reservation writes stay off the site MCP (Proposal 182).
+
+Full model, allocation algorithm, security and the Ayuwanna phases:
+`docs/project/proposals/183-appointments-and-fnb-reservations-proposal.md`.
+
+### Crocoblock integration (Proposal 184)
+
+Ayuwanna runs JetAppointment. The repo already has the foundation: the
+JetAppointment/JetBooking adapters (`addons/pro/includes/adapters/`), the
+calendar-booking tools, the JetEngine compat/CCT layer, the `jfb-*` action
+skills, and the forge bridge's **JetFormBuilder-first** form dispatch.
+
+Rules:
+
+- **Crocoblock owns bookings and forms**; NV oOS reads, orchestrates and
+  enriches. Never dual-write.
+- **JetAppointment** keeps its native booking form; headless reads use the
+  adapter (`/jet-engine/v2/appointment-refresh-date`, `.../appointment-add-appointment`).
+  Add a `NV oOS Sync` JFB action for CRM/notifications — do not replace JFB's
+  native storage/mail actions.
+- **JetBooking is date-range inventory** (rooms, private dining, cabanas), never
+  turn-time tables. Tables use the Proposal 183 engine.
+- **Activate only the plugins in use**; the lifetime licence is an update
+  entitlement, not a reason to load the whole suite.
+- Assert the REST namespaces (`jet-engine/v2`, `jet-booking/v2`) and JFB 3.x;
+  feature-detect and degrade. Application Password stays in the vault.
+- No `AggregateRating` JSON-LD for self-serving JetReviews.
+
+Full plugin matrix, phases, standards and risks:
+`docs/project/proposals/184-crocoblock-suite-integration-plan.md`.
+
 ## References
 
 - Proposal 092 (design, phases, owner decisions) · Proposal 095 (ADS + nvoos-astro-mcp, PR #7301) · Proposal 096 (Astro Forge — the WP→Astro **generator** in `examples/nvoos-astro-forge/`; ops in the `mcp-ai-wpoos-astro-forge` skill) · Proposal 097 (cross-surface token sharing) · Proposal 098 (design language import — `design_analyze`, `src/lib/design-import/`) · **Proposal 104** (runtime hardening: `-proposal.md`, `-research.md`, `-implementation-plan.md`, `-ecosystem-repo-analysis.md`) · **Proposal 112** (native→Woo catalog migration, Woo-owned catalog — implementation PR #7442) · `docs/operations/deployment/nvoos-astro-velocity-setup.md`
@@ -1330,3 +1478,34 @@ legacy-identifier renames.
   **Proposal 107** (storefront content surface: gap analysis + implementation
   plan — the 8-tool content slice, Portable Text blocks, preview tokens,
   approval ladder; this skill's code companion).
+
+## Forged storefront PDP parity (2026-12-07)
+
+When a forged Astro frontend is the public storefront while this app remains
+the serving side, the Woo hand-off is the same contract:
+
+- `?add-to-cart=<product>&variation_id=<variant>&quantity=<n>`; keep a
+  server-selected purchasable variant so the form still works with no JS.
+- Default by first stocked colour + a mid size. Woo variation order is
+  arbitrary; `variants[0]` can be 2XL at the wrong price.
+- A 14-colour × 5-size matrix needs per-colour images and per-combination
+  availability; disabled sizes must not be selectable.
+- A horizontal thumbnail scroller can set a >1000px min-content width and
+  push the mobile PDP off-screen; use `minmax(0, 1fr)` and `min-width: 0` on
+  the PDP grid items.
+- Verify the rendered PDP with Playwright: click a swatch and a size, assert
+  the image + `variation_id` + price, and check
+  `document.body.scrollWidth === innerWidth` at 390px.
+
+Full pattern (full-bleed skin, SSR related products, source hero recovery):
+the `mcp-ai-wpoos-astro-forge` skill's
+`reference/storefront-skin-and-variant-pdp.md`.
+
+## Store API cart/checkout compatibility (Woo 11.x)
+
+The embedded cart's Store API client has four non-obvious requirements:
+`/wc/store/v1` without the `/wp-json` prefix, a `GET /cart` bootstrap, the
+Cart-Token read from `$_SERVER` around `rest_do_request()`, and minor-unit
+prices. Full notes, the response mapping and a curl verification sequence:
+[`reference/woo-store-api-cart-fixes.md`](reference/woo-store-api-cart-fixes.md).
+

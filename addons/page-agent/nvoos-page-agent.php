@@ -7,7 +7,6 @@
  * Requires at least: 6.0
  * Requires PHP: 8.1
  * Tested up to: 6.9
- * Requires Plugins: mcp-ai-wpoos
  * Author: NV Digital Solutions
  * Author URI:  https://nvdigitalsolutions.com
  * License: GPL-3.0-or-later
@@ -20,6 +19,15 @@
  * See https://github.com/alibaba/page-agent for license and attribution.
  *
  * © 2025-2026 NV Digital Solutions - All Rights Reserved
+ */
+
+/*
+ * Intentionally no `Requires Plugins` header here. WordPress matches
+ * dependency slugs against the installed plugin folder, which differs between
+ * the dev checkout (`mcp-ai-wpoos`), the wp.org base build
+ * (`nvdigital-open-operator-system-oos`) and the complete bundle
+ * (`nvdigital-open-operator-system-oos-complete`), so the header blocks
+ * activation alongside the bundle. The runtime guard below is slug-agnostic.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

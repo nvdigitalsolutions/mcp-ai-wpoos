@@ -12,6 +12,8 @@
 
 import HeroBlock from './HeroBlock.astro';
 import ImageBlock from './ImageBlock.astro';
+import GalleryBlock from './GalleryBlock.astro';
+import DiagramBlock from './DiagramBlock.astro';
 import Model3DBlock from './Model3DBlock.astro';
 import ProductGridBlock from './ProductGridBlock.astro';
 import PromotionBlock from './PromotionBlock.astro';
@@ -22,11 +24,17 @@ import ComparisonBlock from './ComparisonBlock.astro';
 import StepsBlock from './StepsBlock.astro';
 import TeamBlock from './TeamBlock.astro';
 import TabsBlock from './TabsBlock.astro';
+import ChartBlock from './ChartBlock.astro';
+import CalendarBlock from './CalendarBlock.astro';
+import SizeGuideBlock from './SizeGuideBlock.astro';
+import BookingBlock from './BookingBlock.astro';
 import LinkMark from './LinkMark.astro';
 
 export const TYPE_COMPONENTS = {
 	hero: HeroBlock,
 	image: ImageBlock,
+	gallery: GalleryBlock,
+	diagram: DiagramBlock,
 	// 3D product viewer — a custom element, so it hydrates nothing.
 	model3d: Model3DBlock,
 	productGrid: ProductGridBlock,
@@ -38,6 +46,10 @@ export const TYPE_COMPONENTS = {
 	steps: StepsBlock,
 	team: TeamBlock,
 	tabs: TabsBlock,
+	chart: ChartBlock,
+	calendar: CalendarBlock,
+	sizeGuide: SizeGuideBlock,
+	booking: BookingBlock,
 };
 
 export const MARK_COMPONENTS = {

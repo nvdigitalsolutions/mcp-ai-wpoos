@@ -288,175 +288,181 @@ class WP_MCP_AI_Pro_CPT_Meta_Schema {
 
 			// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Schema declarations for get/update_post_meta(), not query arguments.
 			'mcp_ai_place'        => array(
-				'_place_type'               => array(
+				'_place_type'                => array(
 					'meta_key'    => '_place_type',
 					'label'       => __( 'Place Type', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Category of the place (e.g. restaurant, hotel, museum, park).', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_address'            => array(
+				'_place_address'             => array(
 					'meta_key'    => '_place_address',
 					'label'       => __( 'Full Address', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Full street address as a single string.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_latitude'           => array(
+				'_place_latitude'            => array(
 					'meta_key'    => '_place_latitude',
 					'label'       => __( 'Latitude', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'number',
 					'description' => __( 'Latitude coordinate (−90 to 90).', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_longitude'          => array(
+				'_place_longitude'           => array(
 					'meta_key'    => '_place_longitude',
 					'label'       => __( 'Longitude', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'number',
 					'description' => __( 'Longitude coordinate (−180 to 180).', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_address_components' => array(
+				'_place_address_components'  => array(
 					'meta_key'    => '_place_address_components',
 					'label'       => __( 'Address Components', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'object',
 					'description' => __( 'Structured address parts (street, city, state, country, postal_code).', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_phone'              => array(
+				'_place_phone'               => array(
 					'meta_key'    => '_place_phone',
 					'label'       => __( 'Phone', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Contact phone number.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_email'              => array(
+				'_place_email'               => array(
 					'meta_key'    => '_place_email',
 					'label'       => __( 'Email', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Contact email address.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_website'            => array(
+				'_place_website'             => array(
 					'meta_key'    => '_place_website',
 					'label'       => __( 'Website', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Website URL.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_rating'             => array(
+				'_place_rating'              => array(
 					'meta_key'    => '_place_rating',
 					'label'       => __( 'Rating', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'number',
 					'description' => __( 'Overall rating from 0 to 5.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_price_level'        => array(
+				'_place_price_level'         => array(
 					'meta_key'    => '_place_price_level',
 					'label'       => __( 'Price Level', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'integer',
 					'description' => __( 'Price tier from 1 (cheapest) to 4 (most expensive).', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_business_hours'     => array(
+				'_place_business_hours'      => array(
 					'meta_key'    => '_place_business_hours',
 					'label'       => __( 'Business Hours', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'object',
 					'description' => __( 'Serialized object of hours by weekday (monday, tuesday, … sunday).', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_amenities'          => array(
+				'_place_amenities'           => array(
 					'meta_key'    => '_place_amenities',
 					'label'       => __( 'Amenities', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'array',
 					'description' => __( 'Serialized array of amenity slugs (e.g. "wifi", "parking").', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_google_place_id'    => array(
+				'_place_google_place_id'     => array(
 					'meta_key'    => '_place_google_place_id',
 					'label'       => __( 'Google Place ID', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Google Places API identifier for this location.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_city'               => array(
+				'_place_city'                => array(
 					'meta_key'    => '_place_city',
 					'label'       => __( 'City', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'City, mirrored from the address components for filtering.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_state'              => array(
+				'_place_state'               => array(
 					'meta_key'    => '_place_state',
 					'label'       => __( 'State / Province', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'State or province, mirrored from the address components.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_country'            => array(
+				'_place_country'             => array(
 					'meta_key'    => '_place_country',
 					'label'       => __( 'Country', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Country, mirrored from the address components.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_postal_code'        => array(
+				'_place_postal_code'         => array(
 					'meta_key'    => '_place_postal_code',
 					'label'       => __( 'Postal Code', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Postal or ZIP code, mirrored from the address components.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_source_url'         => array(
+				'_place_source_url'          => array(
 					'meta_key'    => '_place_source_url',
 					'label'       => __( 'Source URL', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Original listing URL, used for import deduplication.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_facebook'           => array(
+				'_place_facebook'            => array(
 					'meta_key'    => '_place_facebook',
 					'label'       => __( 'Facebook', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Facebook page URL.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_instagram'          => array(
+				'_place_instagram'           => array(
 					'meta_key'    => '_place_instagram',
 					'label'       => __( 'Instagram', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Instagram profile URL.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_twitter'            => array(
+				'_place_twitter'             => array(
 					'meta_key'    => '_place_twitter',
 					'label'       => __( 'Twitter / X', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'Twitter/X profile URL.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_youtube'            => array(
+				'_place_youtube'             => array(
 					'meta_key'    => '_place_youtube',
 					'label'       => __( 'YouTube', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'YouTube channel or video URL.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_tripadvisor'        => array(
+				'_place_tripadvisor'         => array(
 					'meta_key'    => '_place_tripadvisor',
 					'label'       => __( 'TripAdvisor', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'TripAdvisor listing URL.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_booking'            => array(
+				'_place_booking'             => array(
 					'meta_key'    => '_place_booking',
 					'label'       => __( 'Booking URL', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'string',
 					'description' => __( 'External booking URL.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_gallery'            => array(
+				'_place_gallery'             => array(
 					'meta_key'    => '_place_gallery',
 					'label'       => __( 'Gallery', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'array',
 					'description' => __( 'Serialized array of gallery image URLs.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_featured'           => array(
+				'_place_featured'            => array(
 					'meta_key'    => '_place_featured',
 					'label'       => __( 'Featured', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'boolean',
 					'description' => __( 'Featured/paid placement flag, used for directory ordering.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_view_count'         => array(
+				'_place_view_count'          => array(
 					'meta_key'    => '_place_view_count',
 					'label'       => __( 'View Count', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'integer',
 					'description' => __( 'View counter, used for popularity ordering.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_reviews_count'      => array(
+				'_place_reviews_count'       => array(
 					'meta_key'    => '_place_reviews_count',
 					'label'       => __( 'Review Count', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'integer',
 					'description' => __( 'Number of reviews, used for directory ordering.', 'mcp-ai-wpoos-pro' ),
 				),
-				'_place_details'            => array(
+				'_place_review_distribution' => array(
+					'meta_key'    => '_place_review_distribution',
+					'label'       => __( 'Review Distribution', 'mcp-ai-wpoos-pro' ),
+					'type'        => 'object',
+					'description' => __( 'Per-star review counts keyed 1–5 (5 = best); absent when the source has no breakdown.', 'mcp-ai-wpoos-pro' ),
+				),
+				'_place_details'             => array(
 					'meta_key'    => '_place_details',
 					'label'       => __( 'Details', 'mcp-ai-wpoos-pro' ),
 					'type'        => 'object',

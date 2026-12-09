@@ -18,9 +18,9 @@
  *
  * @package Nvoos\Database
  * @since   3.1.0
- * @license MIT
+ * @license Proprietary
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 declare(strict_types=1);
@@ -43,47 +43,72 @@ final readonly class ScopeDescriptor
      * @param list<RowFilterRule>             $rowFilter  Mandatory predicates.
      * @param list<GrantTier>                 $tiers      Granted capability tiers.
      * @param array<string, mixed>            $limits     Raw limit overrides, applied over toolkit defaults.
-     * @param list<PrincipalRef>              $principals Who may use it; empty means nobody.
-     * @param int                             $version    Bumped on every change; recorded in the audit row.
-     */
-    public function __construct(
-        public string $id,
-        public string $label,
-        public string $connection,
-        public array $schemas,
-        public array $tables,
-        public array $columns = array(),
-        public array $rowFilter = array(),
-        public array $tiers = array(),
-        public array $limits = array(),
-        public array $principals = array(),
-        public int $version = 1,
-    ) {
-        if (! preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/', $id)) {
-            throw DatabaseRefusal::of(RefusalCode::SCOPE_NOT_ALLOWED, 'Invalid scope id.');
-        }
+    	 * @param list<PrincipalRef>              $principals Who may use it; empty means nobody.
+    	 * @param int                             $version    Bumped on every change; recorded in the audit row.
+    	 * @param string|null                     $tenantColumn Column that carries the tenant, or null. When set,
+    	 *                                                     every structured read of a relation in scope gets
+    	 *                                                     `<column> = <resolved tenant>` ANDed in.
+    	 */
+    	public function __construct(
+    		public string $id,
+    		public string $label,
+    		public string $connection,
+    		public array $schemas,
+    		public array $tables,
+    		public array $columns = array(),
+    		public array $rowFilter = array(),
+    		public array $tiers = array(),
+    		public array $limits = array(),
+    		public array $principals = array(),
+    		public int $version = 1,
+    		?string $tenantColumn = null,
+    	) {
+    		if (! preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/', $id)) {
+    			throw DatabaseRefusal::of(RefusalCode::SCOPE_NOT_ALLOWED, 'Invalid scope id.');
+    		}
 
-        if ('' === trim($connection)) {
-            throw DatabaseRefusal::of(RefusalCode::SCOPE_NOT_ALLOWED, 'Scope has no connection.');
-        }
+    		if ('' === trim($connection)) {
+    			throw DatabaseRefusal::of(RefusalCode::SCOPE_NOT_ALLOWED, 'Scope has no connection.');
+    		}
 
-        if (array() === $schemas) {
-            throw DatabaseRefusal::of(RefusalCode::SCOPE_NOT_ALLOWED, 'Scope has no allowed schema.');
-        }
+    		if (array() === $schemas) {
+    			throw DatabaseRefusal::of(RefusalCode::SCOPE_NOT_ALLOWED, 'Scope has no allowed schema.');
+    		}
 
-        foreach ($schemas as $schema) {
-            if ('*' === $schema || '' === trim($schema)) {
-                throw DatabaseRefusal::of(
-                    RefusalCode::SCOPE_NOT_ALLOWED,
-                    'A wildcard or empty schema is not permitted; name the schemas.'
-                );
-            }
-        }
+    		foreach ($schemas as $schema) {
+    			if ('*' === $schema || '' === trim($schema)) {
+    				throw DatabaseRefusal::of(
+    					RefusalCode::SCOPE_NOT_ALLOWED,
+    					'A wildcard or empty schema is not permitted; name the schemas.'
+    				);
+    			}
+    		}
 
-        if ($version < 1) {
-            throw DatabaseRefusal::of(RefusalCode::SCOPE_NOT_ALLOWED, 'Scope version must be at least 1.');
-        }
-    }
+    		if ($version < 1) {
+    			throw DatabaseRefusal::of(RefusalCode::SCOPE_NOT_ALLOWED, 'Scope version must be at least 1.');
+    		}
+
+    		if (null !== $tenantColumn && '' !== trim($tenantColumn)) {
+    			$tenantColumn = strtolower(trim($tenantColumn));
+
+    			if (! preg_match('/^[a-z_][a-z0-9_]{0,63}$/', $tenantColumn)) {
+    				throw DatabaseRefusal::of(RefusalCode::SCOPE_NOT_ALLOWED, 'Invalid tenant column name.');
+    			}
+
+    			$this->tenantColumn = $tenantColumn;
+    		} else {
+    			$this->tenantColumn = null;
+    		}
+    	}
+
+    	/**
+    	 * Column that carries the tenant for this scope, or null.
+    	 *
+    	 * A shorthand for the common case. It is equivalent to a row-filter rule on
+    	 * this column with `value_from = scope_tenant` applying to every relation,
+    	 * except that an explicit rule on the same column wins.
+    	 */
+    	public ?string $tenantColumn;
 
     /**
      * Hydrate from a stored record.
@@ -128,19 +153,20 @@ final readonly class ScopeDescriptor
             }
         }
 
-        return new self(
-            id: strtolower(trim((string) ($record['id'] ?? ''))),
-            label: (string) ($record['label'] ?? $record['name'] ?? ($record['id'] ?? '')),
-            connection: strtolower(trim((string) ($record['connection'] ?? ''))),
-            schemas: $schemas,
-            tables: $tables,
-            columns: is_array($record['columns'] ?? null) ? self::normaliseColumns($record['columns']) : array(),
-            rowFilter: $rowFilter,
-            tiers: $tiers,
-            limits: is_array($record['limits'] ?? null) ? $record['limits'] : array(),
-            principals: $principals,
-            version: isset($record['version']) ? max(1, (int) $record['version']) : 1,
-        );
+        		return new self(
+        			id: strtolower(trim((string) ($record['id'] ?? ''))),
+        			label: (string) ($record['label'] ?? $record['name'] ?? ($record['id'] ?? '')),
+        			connection: strtolower(trim((string) ($record['connection'] ?? ''))),
+        			schemas: $schemas,
+        			tables: $tables,
+        			columns: is_array($record['columns'] ?? null) ? self::normaliseColumns($record['columns']) : array(),
+        			rowFilter: $rowFilter,
+        			tiers: $tiers,
+        			limits: is_array($record['limits'] ?? null) ? $record['limits'] : array(),
+        			principals: $principals,
+        			version: isset($record['version']) ? max(1, (int) $record['version']) : 1,
+        			tenantColumn: isset($record['tenant_column']) && is_string($record['tenant_column']) ? $record['tenant_column'] : null,
+        		);
     }
 
     public function hasTier(GrantTier $tier): bool
@@ -314,10 +340,11 @@ final readonly class ScopeDescriptor
                 $this->rowFilter
             ),
             'tiers' => array_map(static fn (GrantTier $tier): string => $tier->value, $this->tiers),
-            'limits' => $this->limits,
-            'principals' => array_map(static fn (PrincipalRef $p): string => $p->key(), $this->principals),
-            'version' => $this->version,
-        );
+            			'limits' => $this->limits,
+            			'principals' => array_map(static fn (PrincipalRef $p): string => $p->key(), $this->principals),
+            			'version' => $this->version,
+            			'tenant_column' => $this->tenantColumn,
+            		);
     }
 
     /**

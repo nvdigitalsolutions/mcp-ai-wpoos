@@ -16,6 +16,7 @@
 # Profiles:
 #   default  — WordPress + MySQL + plugin seed (full dev env)
 #   tools    — on-demand WP-CLI container
+#   render   — opt-in Kitesurf renderer (Proposal 178)
 #
 # Windows/WSL2: Docker Desktop runs inside the WSL2 VM.
 # Volume mounts use relative paths (.) which Docker Desktop
@@ -148,17 +149,22 @@ services:
     # listen on 8000 inside the container.  The chown step normalises file
     # ownership (skipping the Windows bind mount) so core/plugin updates
     # use the direct filesystem method instead of FTP.
-    command:
+    # The image's docker-entrypoint.sh only copies WordPress core and creates
+    # wp-config.php when its first argument is apache2*/php-fpm. Keep the dev
+    # prep here, then hand off to that script with apache2-foreground so a
+    # fresh wp_core volume bootstraps on a plain `docker compose up`.
+    entrypoint:
       - sh
       - -c
       - |
+        set -eu
         printf 'Listen 8000\n' > /etc/apache2/conf-enabled/loopback-ports.conf
         find /var/www/html -path /var/www/html/wp-content/plugins/mcp-ai-wpoos -prune -o -exec chown www-data:www-data {} +
         # System cron: with DISABLE_WP_CRON set, page hits no longer spawn
         # wp-cron; this loop keeps scheduled events (Action Scheduler,
         # NV oOS schedules, WooCommerce) running on time.
         ( while true; do curl -s -o /dev/null http://localhost:8000/wp-cron.php; sleep 60; done ) &
-        exec apache2-foreground
+        exec /usr/local/bin/docker-entrypoint.sh apache2-foreground
     environment:
       WORDPRESS_DB_HOST: db:3306
       WORDPRESS_DB_NAME: wordpress
@@ -279,6 +285,32 @@ services:
       PORT: "3100"
     volumes:
       - ./addons/media-worker/src:/app/src:ro
+
+  # ── Kitesurf renderer (opt-in; Proposal 178) ───────────
+  #
+  # A trusted-target render engine for local dev and CI. It is NOT a hardened
+  # sandbox: never point it at an untrusted public URL. Public targets belong
+  # on the Access-protected Cloudflare tier.
+  #
+  # Pinned to the released 2026.11.15 multi-arch index. Override only to
+  # move to a newer reviewed release:
+  #   KITESURF_IMAGE='ghcr.io/cloudflare/kitesurf@sha256:<digest>' \
+  #     docker compose --profile render up -d kitesurf
+  kitesurf:
+    image: "${KITESURF_IMAGE:-ghcr.io/cloudflare/kitesurf@sha256:357fbf22e4f56fb7dc7fabb6ea40f11f748adc5ef22645109d3f5402a45460c0}"
+    container_name: oos-kitesurf
+    profiles:
+      - render
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      KITESURF_NATIVE_EVAL: "1"
+      # Fixture runs only. Never set this on a shared or public deployment.
+      KITESURF_ALLOW_PRIVATE_NETWORK: "${KITESURF_ALLOW_PRIVATE_NETWORK:-}"
+    mem_limit: 2g
 
   # ── WP-CLI (on-demand only, not auto-started) ──────────
   wp-cli:

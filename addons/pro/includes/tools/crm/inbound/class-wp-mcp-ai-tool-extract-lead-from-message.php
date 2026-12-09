@@ -157,7 +157,14 @@ class WP_MCP_AI_Tool_Extract_Lead_From_Message implements WP_MCP_AI_Tool_Interfa
 		}
 
 		$uid = ! empty( $context['user_id'] ) ? absint( $context['user_id'] ) : get_current_user_id();
-		if ( ! $uid || ! user_can( $uid, 'edit_posts' ) ) {
+
+		// Runtime ingestion paths (web-form listeners, the JetFormBuilder
+		// action) process anonymous submissions and set 'system' => true.
+		// MCP callers cannot set execution context, so this is not an
+		// escalation path.
+		$is_system_call = ! empty( $context['system'] );
+
+		if ( ! $is_system_call && ( ! $uid || ! user_can( $uid, 'edit_posts' ) ) ) {
 			return new WP_Error( 'forbidden', __( 'Permission denied.', 'mcp-ai-wpoos-pro' ) );
 		}
 

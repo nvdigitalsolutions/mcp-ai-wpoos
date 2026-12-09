@@ -147,6 +147,37 @@ class CheckoutController extends BaseController {
 			)
 		);
 
+		/*
+		 * GET /checkout/order/{id}?key=wc_order_… — the order-scoped invoice read.
+		 *
+		 * A read, so no write-route review applies, but it returns customer PII:
+		 * the order key IS the authorization, exactly as it is on Woo's own
+		 * order-received and order-pay pages. A wrong key and a missing order
+		 * answer the same 404, so the route cannot be used to enumerate ids.
+		 */
+		register_rest_route(
+			$this->namespace,
+			'/' . $this->rest_base . '/order/(?P<id>\d+)',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_order_invoice' ),
+					'permission_callback' => '__return_true',
+					'args'                => array(
+						'id'  => array(
+							'required' => true,
+							'type'     => 'integer',
+						),
+						'key' => array(
+							'required'          => true,
+							'type'              => 'string',
+							'sanitize_callback' => 'sanitize_text_field',
+						),
+					),
+				),
+			)
+		);
+
 		// Per-session surfaces must never be marked public-cacheable — the B1
 		// filter (priority 10) is excluded for /checkout (see BaseController),
 		// and this filter (priority 30) pins the private/no-store headers.
@@ -472,6 +503,176 @@ class CheckoutController extends BaseController {
 	}
 
 	/**
+	 * GET /checkout/order/{id}?key=wc_order_… — the invoice read for one order.
+	 *
+	 * The order key is the capability (Woo's own order-received/order-pay
+	 * pattern): it is unguessable, per-order, and compared in constant time.
+	 * Every failure — bad id, bad key shape, unknown order, wrong key, draft/
+	 * trashed order — answers the SAME 404, so the route cannot be used to
+	 * enumerate orders or to distinguish "exists" from "not yours".
+	 *
+	 * The payload is invoice-only: no customer id, no payment data, no
+	 * gateway transaction id, no notes beyond the customer's own. Amounts are
+	 * MAJOR units (Woo's getters already are), and the line `unitPrice` is the
+	 * pre-discount subtotal per unit so `sum(lines) - discount + fees +
+	 * shipping + tax` reconciles with the order total.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_order_invoice( $request ) {
+		$id  = absint( $request->get_param( 'id' ) );
+		$key = (string) $request->get_param( 'key' );
+
+		if ( $id <= 0 || ! preg_match( '/^wc_order_[A-Za-z0-9]+$/', $key ) ) {
+			return $this->order_not_found();
+		}
+
+		if ( ! function_exists( 'wc_get_order' ) ) {
+			return new WP_Error(
+				'astro_invoice_woo_missing',
+				'The invoice surface requires WooCommerce.',
+				array( 'status' => 501 )
+			);
+		}
+
+		$order = wc_get_order( $id );
+		if ( ! $order instanceof \WC_Order ) {
+			return $this->order_not_found();
+		}
+
+		// hash_equals, never `===`: the key is a secret and a timing oracle on a
+		// public route is free entropy for an attacker.
+		if ( ! hash_equals( (string) $order->get_order_key(), $key ) ) {
+			return $this->order_not_found();
+		}
+
+		$status = (string) $order->get_status();
+		if ( in_array( $status, array( 'checkout-draft', 'auto-draft', 'trash' ), true ) ) {
+			return $this->order_not_found();
+		}
+
+		return rest_ensure_response( $this->invoice_doc( $order ) );
+	}
+
+	/**
+	 * The shared 404 for every invoice failure.
+	 *
+	 * @return WP_Error
+	 */
+	private function order_not_found() {
+		return new WP_Error(
+			'astro_invoice_not_found',
+			__( 'Order not found.', 'nvoos-astro-bridge' ),
+			array( 'status' => 404 )
+		);
+	}
+
+	/**
+	 * Shape one order into the invoice document the storefront renders.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return array<string, mixed>
+	 */
+	private function invoice_doc( $order ) {
+		$currency = (string) $order->get_currency();
+
+		$lines = array();
+		foreach ( $order->get_items() as $item ) {
+			if ( ! $item instanceof \WC_Order_Item_Product ) {
+				continue;
+			}
+			$quantity = (int) $item->get_quantity();
+			if ( $quantity <= 0 ) {
+				continue;
+			}
+			$subtotal = (float) $item->get_subtotal();
+			$line     = array(
+				'description' => sanitize_text_field( (string) $item->get_name() ),
+				'quantity'    => $quantity,
+				'unitPrice'   => round( $subtotal / $quantity, 2 ),
+			);
+			$sku      = (string) $item->get_product_sku();
+			if ( '' !== $sku ) {
+				$line['sku'] = sanitize_text_field( $sku );
+			}
+			$lines[] = $line;
+		}
+
+		$created = $order->get_date_created();
+
+		return array(
+			'orderId'  => (int) $order->get_id(),
+			'number'   => sanitize_text_field( (string) $order->get_order_number() ),
+			'issuedAt' => $created ? $created->date( 'c' ) : gmdate( 'c' ),
+			'status'   => sanitize_text_field( (string) $order->get_status() ),
+			'currency' => sanitize_text_field( $currency ),
+			'seller'   => $this->store_party(),
+			'customer' => array(
+				'name'    => sanitize_text_field( trim( $order->get_formatted_billing_full_name() ) ),
+				'email'   => sanitize_email( (string) $order->get_billing_email() ),
+				'address' => $this->address_lines( $order, 'billing' ),
+			),
+			'lines'    => $lines,
+			'discount' => round( (float) $order->get_discount_total(), 2 ),
+			'fees'     => round( (float) $order->get_fee_total(), 2 ),
+			'shipping' => round( (float) $order->get_shipping_total(), 2 ),
+			'tax'      => round( (float) $order->get_total_tax(), 2 ),
+			'notes'    => sanitize_textarea_field( (string) $order->get_customer_note() ),
+		);
+	}
+
+	/**
+	 * The store's own party block (name + address) for the invoice header.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function store_party() {
+		$address = array_filter(
+			array(
+				(string) get_option( 'woocommerce_store_address', '' ),
+				(string) get_option( 'woocommerce_store_address_2', '' ),
+				(string) get_option( 'woocommerce_store_city', '' ),
+				(string) get_option( 'woocommerce_store_postcode', '' ),
+			)
+		);
+
+		$country = (string) get_option( 'woocommerce_default_country', '' );
+		if ( '' !== $country ) {
+			// The setting is `CC` or `CC:STATE`; the invoice wants the readable pair.
+			$parts     = explode( ':', $country, 2 );
+			$address[] = isset( $parts[1] ) && '' !== $parts[1] ? $parts[1] . ', ' . $parts[0] : $parts[0];
+		}
+
+		return array(
+			'name'    => sanitize_text_field( (string) get_bloginfo( 'name' ) ),
+			'address' => array_values( array_map( 'sanitize_text_field', $address ) ),
+		);
+	}
+
+	/**
+	 * Billing/shipping address as readable lines.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @param string    $type  `billing` or `shipping`.
+	 * @return array<int, string>
+	 */
+	private function address_lines( $order, $type ) {
+		$getter = 'billing' === $type ? 'get_billing_' : 'get_shipping_';
+		$lines  = array_filter(
+			array(
+				(string) $order->{$getter . 'company'}(),
+				(string) $order->{$getter . 'address_1'}(),
+				(string) $order->{$getter . 'address_2'}(),
+				trim( $order->{$getter . 'city'}() . ' ' . $order->{$getter . 'postcode'}() ),
+				(string) $order->{$getter . 'country'}(),
+			)
+		);
+
+		return array_values( array_map( 'sanitize_text_field', $lines ) );
+	}
+
+	/**
 	 * The fail-closed gates shared by every checkout route (the cart-sync
 	 * gates, Proposal 108 Phase 2).
 	 *
@@ -535,13 +736,40 @@ class CheckoutController extends BaseController {
 				if ( ! is_array( $item ) ) {
 					continue;
 				}
-				$prices  = isset( $item['prices'] ) && is_array( $item['prices'] ) ? $item['prices'] : array();
+				$prices = isset( $item['prices'] ) && is_array( $item['prices'] ) ? $item['prices'] : array();
+				$minor  = isset( $prices['currency_minor_unit'] ) ? (int) $prices['currency_minor_unit'] : 2;
+				// The Store API carries the selected variation as
+				// { attribute, value } pairs. Without it two variants of one
+				// product render as two identical review lines.
+				$variation  = isset( $item['variation'] ) && is_array( $item['variation'] ) ? $item['variation'] : array();
+				$attributes = array();
+				foreach ( $variation as $attribute ) {
+					if ( ! is_array( $attribute ) ) {
+						continue;
+					}
+					$attribute_name  = isset( $attribute['attribute'] ) ? sanitize_text_field( (string) $attribute['attribute'] ) : '';
+					$attribute_value = isset( $attribute['value'] ) ? sanitize_text_field( (string) $attribute['value'] ) : '';
+					if ( '' === $attribute_value ) {
+						continue;
+					}
+					$attributes[] = array(
+						'name'  => '' !== $attribute_name ? $attribute_name : 'Option',
+						'value' => $attribute_value,
+					);
+				}
+				$variation_labels = array();
+				foreach ( $attributes as $attribute ) {
+					$variation_labels[] = $attribute['value'];
+				}
 				$items[] = array(
-					'key'       => isset( $item['key'] ) ? sanitize_text_field( (string) $item['key'] ) : '',
-					'productId' => (int) ( $item['id'] ?? 0 ),
-					'name'      => sanitize_text_field( (string) ( $item['name'] ?? '' ) ),
-					'qty'       => (int) ( $item['quantity'] ?? 0 ),
-					'price'     => (float) ( $prices['price'] ?? 0 ),
+					'key'        => isset( $item['key'] ) ? sanitize_text_field( (string) $item['key'] ) : '',
+					'productId'  => (int) ( $item['id'] ?? 0 ),
+					'name'       => sanitize_text_field( (string) ( $item['name'] ?? '' ) ),
+					'qty'        => (int) ( $item['quantity'] ?? 0 ),
+					// Store API prices are minor units; the app contract is major.
+					'price'      => (float) ( $prices['price'] ?? 0 ) / ( 10 ** $minor ),
+					'variant'    => implode( ' / ', $variation_labels ),
+					'attributes' => $attributes,
 				);
 			}
 		}
@@ -591,13 +819,18 @@ class CheckoutController extends BaseController {
 		$billing  = isset( $checkout['billing_address'] ) && is_array( $checkout['billing_address'] ) ? $this->denormalize_address( $checkout['billing_address'] ) : null;
 		$shipping = isset( $checkout['shipping_address'] ) && is_array( $checkout['shipping_address'] ) ? $this->denormalize_address( $checkout['shipping_address'] ) : null;
 
+		$total_items = 0;
+		foreach ( $items as $item ) {
+			$total_items += (int) ( $item['qty'] ?? 0 );
+		}
+
 		return array(
 			'session'         => $session,
 			'orderId'         => isset( $checkout['order_id'] ) ? (int) $checkout['order_id'] : 0,
 			'orderStatus'     => isset( $checkout['status'] ) ? sanitize_text_field( (string) $checkout['status'] ) : 'checkout-draft',
 			'items'           => $items,
 			'totals'          => array(
-				'totalItems'    => (int) ( $totals['total_items'] ?? 0 ),
+				'totalItems'    => $total_items,
 				'totalPrice'    => (string) ( $totals['total_price'] ?? '0' ),
 				'shippingTotal' => (string) ( $totals['total_shipping'] ?? '' ),
 				'taxTotal'      => (string) ( $totals['total_tax'] ?? '' ),

@@ -319,6 +319,49 @@ first poll must allow several minutes.
 
 ---
 
+## Credits and Attribution Tooling
+
+### `verify-credits.mjs` / `verify-credits.sh`
+
+Walks every shipped manifest declared in [`credits.scope.json`](../credits.scope.json)
+and checks that each package (and, with `--versions`, each locked/declared
+version) appears in [`CREDITS.md`](../CREDITS.md).
+
+```bash
+node bin/verify-credits.mjs                 # strict
+node bin/verify-credits.mjs --versions      # also check versions
+node bin/verify-credits.mjs --verbose       # per-section inventory
+node bin/verify-credits.mjs --json          # machine-readable report
+```
+
+`bin/verify-credits.sh` is a compatibility wrapper around the Node script.
+
+### `generate-credits.mjs`
+
+Emits a merge-ready Markdown table per scope section. The output is a starting
+point; `CREDITS.md` keeps the curated prose and license boundaries.
+
+```bash
+node bin/generate-credits.mjs            # writes CREDITS.draft.md (gitignored)
+node bin/generate-credits.mjs --stdout   # print instead
+node bin/generate-credits.mjs --json     # raw inventory
+```
+
+### `check-credits-licenses.mjs`
+
+Fails when a strong-copyleft (GPL/AGPL) package appears in a proprietary
+bundle without an explicit entry in the “Attribution Exceptions & License
+Constraints” section of `CREDITS.md`. LGPL is allowed; AGPL inside the
+AGPL-licensed algorave addon is allowed.
+
+### `generate-vendor-manifest.mjs`
+
+Regenerates `addons/pro/assets/vendor/manifest.json` (the resolved Pro vendor
+tree) and verifies it with `--check`. `check-vendor-integrity.mjs` consumes
+the same manifest to catch truncated copies.
+
+---
+
 ## Other Utility Scripts
 
 For information about screenshot capture tools, see [README-SCREENSHOT-TOOLS.md](README-SCREENSHOT-TOOLS.md).
@@ -392,3 +435,79 @@ Final pass for type corrections and known metadata (ratings, websites, Google Pl
 ```bash
 wp --user=1 eval-file bin/enhance_final.php
 ```
+
+## Astro App Tooling
+
+### `vet-npm-package.mjs` — external-source vetting gate
+
+Evidence-based adoption gate for any npm package, GitHub repository, runtime
+CDN/script, font host or embed provider proposed for the Astro apps
+(`examples/nvoos-astro-forge`, `examples/nvoos-astro-velocity`). Checks OSV
+advisories at the resolved version, npm provenance, install scripts, licence,
+release cadence, maintainers, weekly downloads and GitHub repository health.
+
+- `PASS` → adopt.
+- `REVIEW` → adopt only with an owner-approved reason in the proposal.
+- `FAIL` → never adopt (advisory, deprecated, archived, install script,
+copyleft in an MIT app, unlicensed, abandoned > 24 months).
+
+```bash
+node bin/vet-npm-package.mjs astro-icon astro-embed
+node bin/vet-npm-package.mjs --package-json examples/nvoos-astro-velocity/package.json
+node bin/vet-npm-package.mjs --strict --json <pkg>   # CI: REVIEW also fails
+node bin/vet-npm-package.mjs --self-test            # offline policy fixtures
+```
+
+Optional `GITHUB_TOKEN` raises the GitHub API rate limit. Full policy and the
+2026-12-04 candidate evaluation live in
+`docs/project/proposals/181-astro-components-and-dependency-vetting-research.md`.
+
+### `vet-composer-package.mjs` — Composer vetting gate
+
+The PHP sibling of the npm gate (Proposal 186 W5). Evidence-based adoption gate
+for any Composer package proposed for the plugin, a Pro toolkit or the Laravel
+runtime. It evaluates Packagist advisory **ranges against the resolved
+version**, so a historical advisory fixed in the latest release is not a
+failure. It also checks abandoned status, install-time code
+(`composer-plugin`), licence, release cadence, maintainers, monthly downloads
+and GitHub repository health.
+
+- `PASS` → adopt.
+- `REVIEW` → adopt only with an owner-approved reason in the proposal.
+- `FAIL` → never adopt (advisory affecting the resolved version, abandoned,
+  archived, GPL in an MIT component, unlicensed, no release in > 24 months).
+
+```bash
+node bin/vet-composer-package.mjs guzzlehttp/guzzle
+node bin/vet-composer-package.mjs --composer-json composer.json
+node bin/vet-composer-package.mjs --strict --json <vendor/pkg>   # CI
+node bin/vet-composer-package.mjs --self-test                    # offline fixtures
+```
+
+Packagist publishes monthly downloads, so the adoption thresholds are
+200k/400k per month (equivalent to the npm gate's 50k/100k per week).
+
+## Printful / ecommerce tooling
+
+### `printful-verify.php` — read-only integration check
+
+Run under WP-CLI with the plugin active. Never writes: no order is created, no
+webhook is registered and no token is changed.
+
+```bash
+wp eval-file bin/printful-verify.php
+wp eval-file bin/printful-verify.php -- --connection=conn_abc123
+```
+
+Checks the client class, the official Printful WooCommerce plugin, Remote Sites
+connections, token presence (redacted), `GET /stores` (and that the configured
+store id appears), `GET /webhooks`, `GET /orders` (order scope),
+`GET /sync/products` on the **ecommerce** endpoint, WooCommerce shipping zones,
+duplicate published SKUs and variations without a SKU. Prints one
+`PASS` / `WARN` / `FAIL` line per check and exits `1` on any failure. It is the
+Phase 0 definition of done in
+`docs/project/proposals/185-print-on-demand-storefront-and-printful-integration-plan.md`.
+
+The webhook receiver (`POST /wp-json/mcp-ai/v1/printful/webhook`) is registered
+by the plugin itself; the tool action `register_webhook` points Printful at it,
+secret included.

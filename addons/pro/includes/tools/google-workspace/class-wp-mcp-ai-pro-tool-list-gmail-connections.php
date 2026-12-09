@@ -156,7 +156,7 @@ class WP_MCP_AI_Pro_Tool_List_Gmail_Connections implements WP_MCP_AI_Tool_Interf
 		// Restricted assistants only see it when the assistant editor granted the
 		// "settings" row; unrestricted assistants always see it.
 		$settings_fallback_allowed = ( null === $allowed_ids || in_array( 'settings', $allowed_ids, true ) );
-		$settings = WP_MCP_AI_Admin_Settings::get_settings();
+		$settings                  = WP_MCP_AI_Admin_Settings::get_settings();
 		if ( $settings_fallback_allowed && ! empty( $settings['gmail_client_id'] ) && ! empty( $settings['gmail_refresh_token'] ) ) {
 			$connections[] = array(
 				'id'              => 'settings',

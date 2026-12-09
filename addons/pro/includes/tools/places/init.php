@@ -279,6 +279,7 @@ function wp_mcp_ai_register_place_meta() {
 		'_place_price_level'             => array( 'type' => 'integer' ),
 		'_place_view_count'              => array( 'type' => 'integer' ),
 		'_place_reviews_count'           => array( 'type' => 'integer' ),
+		'_place_review_distribution'     => array( 'type' => 'object' ),
 		'_place_featured'                => array( 'type' => 'boolean' ),
 		'_place_address_components'      => array( 'type' => 'object' ),
 		'_place_business_hours'          => array( 'type' => 'object' ),

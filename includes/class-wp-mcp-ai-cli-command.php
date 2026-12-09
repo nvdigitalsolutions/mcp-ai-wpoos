@@ -46,6 +46,12 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		require_once WP_MCP_AI_PATH . 'includes/professions/class-wp-mcp-ai-profession-orchestration-cli.php';
 	}
 
+	// Load Profession seeding CLI commands (issue #8807: seeding is no longer
+	// implicit on admin_init under WP-CLI).
+	if ( ! class_exists( 'WP_MCP_AI_CLI_Profession_Command' ) && file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-profession-command.php' ) ) {
+		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-profession-command.php';
+	}
+
 	// Load Slash Command CLI commands.
 	if ( file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-slash-command.php' ) ) {
 		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-slash-command.php';
@@ -119,6 +125,14 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-harness-search-command.php';
 	}
 
+	if ( ! class_exists( 'WP_MCP_AI_CLI_Eval_Command' ) && file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-eval-command.php' ) ) {
+		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-eval-command.php';
+	}
+
+	if ( ! class_exists( 'WP_MCP_AI_CLI_Audit_Command' ) && file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-audit-command.php' ) ) {
+		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-audit-command.php';
+	}
+
 	// Load OOS parity CLI commands (Proposal 029, Phase 4).
 	if ( ! class_exists( 'WP_MCP_AI_CLI_OOS_Parity_Command' ) && file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-oos-parity-command.php' ) ) {
 		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-oos-parity-command.php';
@@ -152,10 +166,28 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		WP_CLI::add_command( 'profession orchestration-stats', array( 'WP_MCP_AI_Profession_Orchestration_CLI', 'orchestration_stats' ) );
 	}
 
+	// Register Profession seeding commands.
+	if ( class_exists( 'WP_MCP_AI_CLI_Profession_Command' ) ) {
+		WP_CLI::add_command( 'mcp-ai profession seed', array( 'WP_MCP_AI_CLI_Profession_Command', 'seed' ) );
+		WP_CLI::add_command( 'mcp-ai profession status', array( 'WP_MCP_AI_CLI_Profession_Command', 'status' ) );
+		WP_CLI::add_command( 'mcp-ai profession resync-defaults', array( 'WP_MCP_AI_CLI_Profession_Command', 'resync_defaults' ) );
+		WP_CLI::add_command( 'mcp-ai profession resync-datasets', array( 'WP_MCP_AI_CLI_Profession_Command', 'resync_datasets' ) );
+	}
+
 	// Register harness search command.
 	if ( class_exists( 'WP_MCP_AI_CLI_Harness_Search_Command' ) ) {
 		WP_CLI::add_command( 'mcp-ai harness search', 'WP_MCP_AI_CLI_Harness_Search_Command' );
 		WP_CLI::add_command( 'mcp-ai harness population', 'WP_MCP_AI_CLI_Harness_Search_Command' );
 		WP_CLI::add_command( 'mcp-ai harness trace', 'WP_MCP_AI_CLI_Harness_Search_Command' );
+	}
+
+	// Register eval dataset commands (Proposal 177, E2-3).
+	if ( class_exists( 'WP_MCP_AI_CLI_Eval_Command' ) ) {
+		WP_CLI::add_command( 'mcp-ai eval', 'WP_MCP_AI_CLI_Eval_Command' );
+	}
+
+	// Register audit chain commands (Proposal 177, A4-4).
+	if ( class_exists( 'WP_MCP_AI_CLI_Audit_Command' ) ) {
+		WP_CLI::add_command( 'mcp-ai audit', 'WP_MCP_AI_CLI_Audit_Command' );
 	}
 }

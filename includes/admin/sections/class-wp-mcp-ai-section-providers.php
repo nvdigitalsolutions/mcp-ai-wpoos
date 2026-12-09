@@ -105,8 +105,10 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 			// Fallback to minimal list if Model Config unavailable.
 			if ( empty( $openai_models ) ) {
 				$openai_models = array(
+					'gpt-6.2-astra' => 'GPT-6.2 Astra (Flagship)',
+					'gpt-6.2-sol'   => 'GPT-6.2 Sol (Recommended)',
 					'gpt-6-astra'   => 'GPT-6 Astra (Limited Preview)',
-					'gpt-6.1-sol'   => 'GPT-6.1 Sol (Recommended)',
+					'gpt-6.1-sol'   => 'GPT-6.1 Sol',
 					'gpt-6.1-terra' => 'GPT-6.1 Terra (Visual/Computer Use)',
 					'gpt-6-luna'    => 'GPT-6 Luna (Lowest Cost)',
 					'gpt-5.6-sol'   => 'GPT-5.6 Sol',
@@ -137,16 +139,18 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 			// Fallback to minimal list.
 			if ( empty( $anthropic_models ) ) {
 				$anthropic_models = array(
-					'claude-opus-5-5'  => 'Claude Opus 5.5 (Flagship)',
-					'claude-fable-5.1' => 'Claude Fable 5.1 (Top Tier)',
+					'claude-fable-5-2'  => 'Claude Fable 5.2 (Top Tier)',
+					'claude-mythos-5-2' => 'Claude Mythos 5.2 (Invitation-only)',
+					'claude-opus-5-5'   => 'Claude Opus 5.5 (Flagship)',
+					'claude-fable-5-1'  => 'Claude Fable 5.1 (Top Tier)',
 					'claude-sonnet-5-5' => 'Claude Sonnet 5.5 (Recommended)',
-					'claude-sonnet-5'  => 'Claude Sonnet 5',
-					'claude-opus-4-8'  => 'Claude Opus 4.8',
-					'claude-opus-4-7'  => 'Claude Opus 4.7',
-					'claude-opus-4-6'  => 'Claude Opus 4.6',
+					'claude-sonnet-5'   => 'Claude Sonnet 5',
+					'claude-opus-4-8'   => 'Claude Opus 4.8',
+					'claude-opus-4-7'   => 'Claude Opus 4.7',
+					'claude-opus-4-6'   => 'Claude Opus 4.6',
 					'claude-sonnet-4-6' => 'Claude Sonnet 4.6',
-					'claude-haiku-5-5' => 'Claude Haiku 5.5 (Fastest)',
-					'claude-haiku-4-5' => 'Claude Haiku 4.5',
+					'claude-haiku-5-5'  => 'Claude Haiku 5.5 (Fastest)',
+					'claude-haiku-4-5'  => 'Claude Haiku 4.5',
 				);
 			}
 
@@ -159,16 +163,19 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 			// Fallback to minimal list.
 			if ( empty( $gemini_models ) ) {
 				$gemini_models = array(
-					'gemini-4-argon'       => 'Gemini 4 Argon (Flagship)',
-					'gemini-3.8-flash'     => 'Gemini 3.8 Flash (Recommended)',
-					'gemini-3.7-flash'     => 'Gemini 3.7 Flash (Deprecated)',
-					'gemini-3.6-flash'     => 'Gemini 3.6 Flash',
-					'gemini-3.5-flash'     => 'Gemini 3.5 Flash (Deprecated)',
-					'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash Lite (Budget)',
-					'gemini-3.1-pro'       => 'Gemini 3.1 Pro',
-					'gemini-3.1-flash-lite' => 'Gemini 3.1 Flash Lite',
-					'gemini-2.5-pro'       => 'Gemini 2.5 Pro (Deprecated)',
-					'gemini-2.5-flash'     => 'Gemini 2.5 Flash (Deprecated)',
+					'gemini-4-carbon'        => 'Gemini 4 Carbon (Most Capable)',
+					'gemini-4-neon'          => 'Gemini 4 Neon (Fast Frontier)',
+					'gemini-4-hydrogen'      => 'Gemini 4 Hydrogen (Efficient)',
+					'gemini-4-argon'         => 'Gemini 4 Argon (Deprecated — routes to Carbon Dec 15)',
+					'gemini-3.8-flash'       => 'Gemini 3.8 Flash (Recommended)',
+					'gemini-3.7-flash'       => 'Gemini 3.7 Flash (Deprecated)',
+					'gemini-3.6-flash'       => 'Gemini 3.6 Flash',
+					'gemini-3.5-flash'       => 'Gemini 3.5 Flash (Deprecated)',
+					'gemini-3.5-flash-lite'  => 'Gemini 3.5 Flash Lite (Budget)',
+					'gemini-3.1-pro-preview' => 'Gemini 3.1 Pro Preview',
+					'gemini-3.1-flash-lite'  => 'Gemini 3.1 Flash Lite',
+					'gemini-2.5-pro'         => 'Gemini 2.5 Pro (Deprecated)',
+					'gemini-2.5-flash'       => 'Gemini 2.5 Flash (Deprecated)',
 				);
 			}
 
@@ -262,10 +269,10 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 			// Fallback to curated list when catalog is not available.
 			if ( empty( $kimi_models ) ) {
 				$kimi_models = array(
-					'kimi-k3.1-pro'   => 'Kimi K3.1 Pro (3T MoE, 1M Context, Recommended)',
-					'kimi-k3'         => 'Kimi K3 (2.8T MoE, 1M Context)',
-					'kimi-k2.7-code'  => 'Kimi K2.7 Code (256K, Deprecated)',
-					'kimi-k2.6'       => 'Kimi K2.6 (256K, Deprecated)',
+					'kimi-k3.1-pro'  => 'Kimi K3.1 Pro (3T MoE, 1M Context, Recommended)',
+					'kimi-k3'        => 'Kimi K3 (2.8T MoE, 1M Context)',
+					'kimi-k2.7-code' => 'Kimi K2.7 Code (256K, Deprecated)',
+					'kimi-k2.6'      => 'Kimi K2.6 (256K, Deprecated)',
 				);
 			}
 
@@ -366,9 +373,9 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 				'default_model'                      => array(
 					'type'        => 'select',
 					'label'       => __( 'Default OpenAI Model', 'mcp-ai-wpoos' ),
-					'description' => __( 'The default model to use for OpenAI requests. GPT-5.4 is the current recommended default. GPT-4.1 remains available as a proven stable option. GPT-5.4 Mini offers a budget-friendly alternative.', 'mcp-ai-wpoos' ),
+					'description' => __( 'The default model to use for OpenAI requests. GPT-6.2 Sol is the current recommended default (December 2026). GPT-6.2 Astra handles the hardest reasoning and coding work; GPT-6 Luna offers a budget-friendly alternative.', 'mcp-ai-wpoos' ),
 					'options'     => $openai_models,
-					'default'     => 'gpt-6.1-sol',
+					'default'     => 'gpt-6.2-sol',
 				),
 				'openai_embedding_model'             => array(
 					'type'        => 'select',
@@ -404,19 +411,20 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 				'openai_image_model'                 => array(
 					'type'        => 'select',
 					'label'       => __( 'OpenAI Image Model', 'mcp-ai-wpoos' ),
-					'description' => __( 'Default model for image generation via OpenAI. gpt-image-2 (Images 2.0, April 2026) is the current state-of-the-art with native 2K resolution, multi-image coherency, and near-flawless multilingual text rendering. gpt-image-1.5, gpt-image-1, and gpt-image-1-mini are previous generations. DALL-E 2 and DALL-E 3 were deprecated and removed from the API on May 12, 2026.', 'mcp-ai-wpoos' ),
+					'description' => __( 'Default model for image generation via OpenAI. gpt-image-2.6-sunburst and gpt-image-2.6-flare (December 2026) are the current generation, with native 2K resolution, multi-image coherency, and near-flawless multilingual text rendering. gpt-image-2.5 models remain available; gpt-image-2 is deprecated and shuts down February 10, 2027.', 'mcp-ai-wpoos' ),
 					'options'     => array(
-						'gpt-image-2'      => 'gpt-image-2 — Images 2.0 (Latest)',
-						'gpt-image-1.5'    => 'gpt-image-1.5',
-						'gpt-image-1'      => 'gpt-image-1',
-						'gpt-image-1-mini' => 'gpt-image-1-mini',
+						'gpt-image-2.6-sunburst' => 'gpt-image-2.6-sunburst — detailed work (Recommended)',
+						'gpt-image-2.6-flare'    => 'gpt-image-2.6-flare — fast iteration',
+						'gpt-image-2.5-sunburst' => 'gpt-image-2.5-sunburst',
+						'gpt-image-2.5-flare'    => 'gpt-image-2.5-flare',
+						'gpt-image-2'            => 'gpt-image-2 (Deprecated — shuts down 2027-02-10)',
 					),
-					'default'     => 'gpt-image-2',
+					'default'     => 'gpt-image-2.6-sunburst',
 				),
 				'openai_image_size'                  => array(
 					'type'        => 'select',
 					'label'       => __( 'OpenAI Image Size', 'mcp-ai-wpoos' ),
-					'description' => __( 'Default size for generated images. 1024x1024 works for all models. 2048-pixel sizes (2K) require gpt-image-2.', 'mcp-ai-wpoos' ),
+					'description' => __( 'Default size for generated images. 1024x1024 works for all models. 2048-pixel sizes (2K) require gpt-image-2.5 or 2.6.', 'mcp-ai-wpoos' ),
 					'options'     => array(
 						'1024x1024' => '1024x1024 (Square)',
 						'1024x1536' => '1024x1536 (Portrait 2:3)',
@@ -755,7 +763,7 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 				'gemini_thinking_budget_tokens'      => array(
 					'type'        => 'number',
 					'label'       => __( 'Gemini Thinking Budget (tokens)', 'mcp-ai-wpoos' ),
-					'description' => __( 'Maximum thinking tokens for Gemini 3.x extended reasoning (thinkingConfig). Set to 0 to disable. Recommended: 1024–8192 for most tasks, up to 24576 for complex reasoning. Only affects models that support extended thinking (e.g. gemini-3.5-flash-lite, gemini-4-argon).', 'mcp-ai-wpoos' ),
+					'description' => __( 'Maximum thinking tokens for Gemini extended reasoning (thinkingConfig). Set to 0 to disable. Recommended: 1024–8192 for most tasks, up to 24576 for complex reasoning. Only affects models that support extended thinking (e.g. gemini-3.5-flash-lite, gemini-4-carbon).', 'mcp-ai-wpoos' ),
 					'default'     => '0',
 					'min'         => '0',
 					'max'         => '24576',
@@ -764,9 +772,10 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 				'gemini_image_model'                 => array(
 					'type'        => 'select',
 					'label'       => __( 'Gemini Image Model', 'mcp-ai-wpoos' ),
-					'description' => __( 'Default model for image generation via Gemini. gemini-nano-banana-2.1 (Nano Banana 2.1, October 2026 GA) is the latest specialized image generation model with improved visual quality, multi-turn character consistency, text rendering, and wide/panoramic ratios (1:4/4:1/1:8/8:1). gemini-3.1-flash-image (Nano Banana 2) was deprecated on October 6, 2026 (no shutdown date announced).', 'mcp-ai-wpoos' ),
+					'description' => __( 'Default model for image generation via Gemini. gemini-nano-banana-3 (Nano Banana 3, December 2026 GA) adds hard-mask editing, native alpha transparency, 3–6-layer decomposition, object segmentation, depth/normal maps, 2K/4K/8K upscaling, editable layered SVG, and 14 reference images. gemini-nano-banana-2.1 remains the conservative default; gemini-3.1-flash-image (Nano Banana 2) was deprecated on October 6, 2026 (no shutdown date announced).', 'mcp-ai-wpoos' ),
 					'options'     => array(
-						'gemini-nano-banana-2.1' => 'Gemini Nano Banana 2.1 (Latest)',
+						'gemini-nano-banana-3'   => 'Gemini Nano Banana 3 (Latest)',
+						'gemini-nano-banana-2.1' => 'Gemini Nano Banana 2.1',
 						'gemini-3.1-flash-image' => 'Gemini 3.1 Flash Image — Nano Banana 2 (Deprecated)',
 						'gemini-exp-1206'        => 'Gemini Exp 1206 (Experimental)',
 					),
@@ -800,13 +809,14 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 				'gemini_video_model'                 => array(
 					'type'        => 'select',
 					'label'       => __( 'Gemini Video Model', 'mcp-ai-wpoos' ),
-					'description' => __( 'Default model for video generation via Gemini. gemini-omni-1.1-flash (August 2026) is the current any-to-any multimodal model replacing Veo — supports text/images/audio/video → video, 10s duration, native audio, multi-turn conversational editing. Veo 3.1 previews shut down October 22, 2026.', 'mcp-ai-wpoos' ),
+					'description' => __( 'Default model for video generation via Gemini. gemini-omni-1.2-flash (November 2026) is the current any-to-any multimodal model replacing Veo — supports text/images/audio/video → video, up to 15s duration, native audio, multi-turn conversational editing. gemini-omni-1.1-flash routed to 1.2 from December 3, 2026.', 'mcp-ai-wpoos' ),
 					'options'     => array(
-						'gemini-omni-1.1-flash'    => 'Gemini Omni 1.1 Flash (Recommended — 10s, Audio, Editing)',
+						'gemini-omni-1.2-flash'    => 'Gemini Omni 1.2 Flash (Recommended — 15s, Audio, Editing)',
+						'gemini-omni-1.1-flash'    => 'Gemini Omni 1.1 Flash (Legacy — routes to 1.2)',
 						'veo-3.1-generate-preview' => 'Veo 3.1 Generate Preview (Legacy — Audio, 1080p)',
 						'veo-2.0-generate-001'     => 'Veo 2.0 Generate (Deprecated — No longer available)',
 					),
-					'default'     => 'gemini-omni-1.1-flash',
+					'default'     => 'gemini-omni-1.2-flash',
 				),
 				'gemini_video_resolution'            => array(
 					'type'        => 'select',

@@ -246,6 +246,42 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measureme
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-run-store.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-run-store.php';
 }
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-matrix-runner.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-matrix-runner.php';
+}
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-dataset-schema.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-dataset-schema.php';
+}
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-dataset-repository.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-dataset-repository.php';
+}
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-pii-scrubber.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-pii-scrubber.php';
+}
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-langsmith-client.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-langsmith-client.php';
+}
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-item-importer.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-item-importer.php';
+}
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-review-queue.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-review-queue.php';
+}
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-run-manifest.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-run-manifest.php';
+}
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-smoke-repeats.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/measurement/eval/class-wp-mcp-ai-eval-smoke-repeats.php';
+}
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/measurement/class-wp-mcp-ai-stock-metrics.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/measurement/class-wp-mcp-ai-stock-metrics.php';
 }
@@ -279,6 +315,15 @@ if ( is_admin() ) {
 	}
 }
 wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/measurement/class-wp-mcp-ai-measurement-bootstrap.php' );
+
+// Claim-policy profile provider (Proposal 177, P1-7). Shared by the REST gate
+// and the database-tool guard so both planes parse the same document.
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-policy-profile-provider.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-policy-profile-provider.php';
+}
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-db-policy-guard.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-db-policy-guard.php';
+}
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/integrations/class-wp-mcp-ai-oauth-manager.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/integrations/class-wp-mcp-ai-oauth-manager.php';
 }
@@ -813,6 +858,7 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/crawler/c
 	require_once WP_MCP_AI_PATH . 'includes/crawler/class-wp-mcp-ai-crawler.php';
 }
 wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/job-notifier-init.php' );
+wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/printful-webhook-init.php' );
 
 // ---------------------------------------------------------------------------
 // Async chat continuation — durable correlation between async jobs and the
@@ -894,6 +940,10 @@ if ( ! defined( 'WP_MCP_AI_PRO_VERSION' ) ) {
 // Orchestration, tools, validators, and repositories
 // ---------------------------------------------------------------------------
 
+// Seed guard: registry, atomic lock, versioned gate, and per-dataset ceiling
+// shared by every default-data seeder. Loaded before orchestration-init and
+// teams-init so their `init` callbacks can resolve it.
+wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-seed-guard.php' );
 wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/orchestration-init.php' );
 wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/slash-commands/slash-commands-init.php' );
 wp_mcp_ai_require_if_exists( WP_MCP_AI_PATH . 'includes/markup-init.php' );
@@ -1758,6 +1808,19 @@ add_action(
 	'rest_api_init',
 	function () {
 		$controller = new WP_MCP_AI_REST_Features_Controller();
+		$controller->register_routes();
+	}
+);
+// OpenAI-compatible facade (Proposal 190, F0b): the estate as an OpenAI
+// provider so LiteLLM-based runtimes (Frappe Flow) and OpenAI SDKs can call
+// it. Raw mode forwards tools; assistant mode lands in F3.
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-openai-controller.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/rest/class-wp-mcp-ai-rest-openai-controller.php';
+}
+add_action(
+	'rest_api_init',
+	function () {
+		$controller = new WP_MCP_AI_REST_OpenAI_Controller();
 		$controller->register_routes();
 	}
 );

@@ -20,6 +20,7 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 }
 
 require_once __DIR__ . '/class-wp-mcp-ai-cli-base-command.php';
+require_once __DIR__ . '/class-wp-mcp-ai-cli-chat-options.php';
 
 /**
  * Send a one-shot chat message to an assistant via the language model router.
@@ -43,13 +44,15 @@ class WP_MCP_AI_CLI_Chat_Command extends WP_MCP_AI_CLI_Base_Command {
 	 * : Alias for --assistant.
 	 *
 	 * [--model=<model>]
-	 * : Override the assistant's model.
+	 * : Model to use. Takes precedence over the assistant's configured model.
 	 *
 	 * [--provider=<provider>]
-	 * : Override the AI provider (openai, gemini, anthropic, etc.).
+	 * : AI provider (openai, gemini, deepseek, etc.). Takes precedence over the
+	 * assistant's configured provider.
 	 *
 	 * [--temperature=<float>]
-	 * : Model temperature (0.0–2.0).
+	 * : Model temperature (0.0–2.0). Takes precedence over the assistant's
+	 * configured temperature.
 	 *
 	 * [--max-tokens=<number>]
 	 * : Maximum output tokens.
@@ -83,10 +86,6 @@ class WP_MCP_AI_CLI_Chat_Command extends WP_MCP_AI_CLI_Base_Command {
 			$assistant_id = absint( $assoc_args['assistant-id'] );
 		}
 
-		$model       = sanitize_text_field( (string) ( $assoc_args['model'] ?? '' ) );
-		$provider    = sanitize_key( (string) ( $assoc_args['provider'] ?? '' ) );
-		$temperature = isset( $assoc_args['temperature'] ) ? (float) $assoc_args['temperature'] : null;
-		$max_tokens  = isset( $assoc_args['max-tokens'] ) ? absint( $assoc_args['max-tokens'] ) : null;
 		$stream      = WP_CLI\Utils\get_flag_value( $assoc_args, 'stream', false );
 		$format      = $assoc_args['format'] ?? 'text';
 
@@ -112,20 +111,12 @@ class WP_MCP_AI_CLI_Chat_Command extends WP_MCP_AI_CLI_Base_Command {
 			),
 		);
 
-		// Build options.
-		$options = array();
-		if ( null !== $temperature ) {
-			$options['temperature'] = $temperature;
-		}
-		if ( null !== $max_tokens ) {
-			$options['max_completion_tokens'] = $max_tokens;
-		}
-		if ( '' !== $model ) {
-			$options['model'] = $model;
-		}
-		if ( '' !== $provider ) {
-			$options['provider'] = $provider;
-		}
+		// Resolve router options. Precedence, highest first: an explicit CLI
+		// flag, then the assistant's stored configuration, then the router
+		// default. Without the middle tier the router receives neither
+		// provider nor model and walks its provider priority list, so an
+		// assistant pinned to one provider can silently answer from another.
+		$options = WP_MCP_AI_CLI_Chat_Options::resolve( $assoc_args, $assistant );
 
 		// Get the model router.
 		if ( ! class_exists( 'WP_MCP_AI_Language_Model_Router' ) ) {
@@ -406,6 +397,7 @@ class WP_MCP_AI_CLI_Chat_Command extends WP_MCP_AI_CLI_Base_Command {
 				'system_prompt' => __( 'You are a helpful AI assistant.', 'mcp-ai-wpoos' ),
 				'provider'      => '',
 				'model'         => '',
+				'temperature'   => null,
 			);
 		}
 
@@ -421,11 +413,16 @@ class WP_MCP_AI_CLI_Chat_Command extends WP_MCP_AI_CLI_Base_Command {
 			);
 		}
 
+		// A missing temperature stays null so the router's own default applies;
+		// casting an absent value to a float would pin every assistant to 1.0.
+		$raw_temperature = get_post_meta( $assistant_id, '_wp_mcp_ai_temperature', true );
+		$temperature     = ( '' === $raw_temperature || null === $raw_temperature ) ? null : (float) $raw_temperature;
+
 		return array(
 			'system_prompt' => get_post_meta( $assistant_id, '_wp_mcp_ai_system_prompt', true ) ? get_post_meta( $assistant_id, '_wp_mcp_ai_system_prompt', true ) : '',
 			'provider'      => get_post_meta( $assistant_id, '_wp_mcp_ai_provider', true ) ? get_post_meta( $assistant_id, '_wp_mcp_ai_provider', true ) : '',
 			'model'         => get_post_meta( $assistant_id, '_wp_mcp_ai_model', true ) ? get_post_meta( $assistant_id, '_wp_mcp_ai_model', true ) : '',
-			'temperature'   => (float) ( get_post_meta( $assistant_id, '_wp_mcp_ai_temperature', true ) ? get_post_meta( $assistant_id, '_wp_mcp_ai_temperature', true ) : 1.0 ),
+			'temperature'   => $temperature,
 		);
 	}
 

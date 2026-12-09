@@ -83,6 +83,41 @@ class Test_Crm_Rest_Controller extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Unsupported orderby and order values must be rejected with a 400.
+	 */
+	public function test_collections_reject_unsupported_sort_params(): void {
+		$controller = WP_MCP_AI_CRM_REST_Controller::get_instance();
+		$controller->init();
+		do_action( 'rest_api_init' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+
+		$bad_orderby = new WP_REST_Request( 'GET', '/mcp-ai-pro/v1/crm/contacts' );
+		$bad_orderby->set_param( 'orderby', 'post_password' );
+		$this->assertSame( 400, rest_get_server()->dispatch( $bad_orderby )->get_status() );
+
+		$bad_order = new WP_REST_Request( 'GET', '/mcp-ai-pro/v1/crm/deals' );
+		$bad_order->set_param( 'order', 'sideways' );
+		$this->assertSame( 400, rest_get_server()->dispatch( $bad_order )->get_status() );
+	}
+
+	/**
+	 * Supported sort values and uppercase order must still be accepted.
+	 */
+	public function test_collections_accept_supported_sort_params(): void {
+		$controller = WP_MCP_AI_CRM_REST_Controller::get_instance();
+		$controller->init();
+		do_action( 'rest_api_init' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+
+		$request = new WP_REST_Request( 'GET', '/mcp-ai-pro/v1/crm/contacts' );
+		$request->set_param( 'orderby', 'title' );
+		$request->set_param( 'order', 'ASC' );
+		$this->assertSame( 200, rest_get_server()->dispatch( $request )->get_status() );
+	}
+
+	/**
 	 * The contacts collection must expose the byte-identical field shape.
 	 */
 	public function test_contacts_collection_and_single(): void {

@@ -178,6 +178,10 @@ class WP_MCP_AI_Model_Service {
 		// GPT-6 Astra (flagship - Sep 2026) - limited preview, computer use.
 		$models['gpt-6-astra'] = 'GPT-6 Astra (Limited Preview)';
 
+		// GPT-6.2 series (December 2026 refresh).
+		$models['gpt-6.2-astra'] = 'GPT-6.2 Astra (Flagship)';
+		$models['gpt-6.2-sol']   = 'GPT-6.2 Sol (Recommended)';
+
 		// GPT-6.1 series (November 2026 refresh).
 		$models['gpt-6.1-sol']   = 'GPT-6.1 Sol (Recommended)';
 		$models['gpt-6.1-terra'] = 'GPT-6.1 Terra (Visual/Computer Use)';
@@ -302,43 +306,29 @@ class WP_MCP_AI_Model_Service {
 		// The models are static and don't require API access to list.
 		$models = array();
 
-		// Claude Mythos 5 / Fable 5.1 / Opus 5 (Jul-Sep 2026).
-		$models['claude-mythos-5']   = 'Claude Mythos 5 (Invitation-only) - Most Capable';
-		$models['claude-fable-5.1']  = 'Claude Fable 5.1 (Sep 2026) - Top Tier';
+		// Claude Fable 5.2 / Mythos 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 (December 2026).
+		$models['claude-fable-5-2']  = 'Claude Fable 5.2 (Dec 2026) - Top Tier';
+		$models['claude-mythos-5-2'] = 'Claude Mythos 5.2 (Dec 2026) - Invitation-only';
+		$models['claude-mythos-5-1'] = 'Claude Mythos 5.1 (Sep 2026) - Invitation-only';
+		$models['claude-fable-5-1']  = 'Claude Fable 5.1 (Sep 2026) - Top Tier';
+		$models['claude-mythos-5']   = 'Claude Mythos 5 (Jul 2026) - Invitation-only';
+		$models['claude-fable-5']    = 'Claude Fable 5 (Jun 2026) - Top Tier';
 		$models['claude-opus-5-5']   = 'Claude Opus 5.5 (Sep 2026) - Flagship';
 		$models['claude-sonnet-5-5'] = 'Claude Sonnet 5.5 (Sep 2026) - Recommended';
 		$models['claude-haiku-5-5']  = 'Claude Haiku 5.5 - Fastest';
 		$models['claude-opus-5']     = 'Claude Opus 5 (Jul 2026)';
 		$models['claude-sonnet-5']   = 'Claude Sonnet 5 (Jun 2026)';
 
-		// Claude 4.7 series (multimodal - vision capable) - Latest flagship (Apr 2026).
-		$models['claude-opus-4-7'] = 'Claude Opus 4.7 (Apr 2026) - Flagship';
-
-		// Claude 4.6 series (multimodal - vision capable) - Latest (Feb 2026).
+		// Claude 4.8/4.7/4.6 series (multimodal - vision capable).
+		$models['claude-opus-4-8']   = 'Claude Opus 4.8 (May 2026)';
+		$models['claude-opus-4-7']   = 'Claude Opus 4.7 (Apr 2026) - Flagship';
 		$models['claude-opus-4-6']   = 'Claude Opus 4.6 (Feb 2026) - Flagship';
 		$models['claude-sonnet-4-6'] = 'Claude Sonnet 4.6 (Feb 2026) - Recommended';
 
-		// Claude 4.5 series (multimodal - vision capable) - Recent (2025).
-		$models['claude-haiku-4-5']           = 'Claude Haiku 4.5 - Fastest';
-		$models['claude-sonnet-4-5-20250929'] = 'Claude Sonnet 4.5 (Sep 2025)';
-		$models['claude-haiku-4-5-20251001']  = 'Claude Haiku 4.5 (Oct 2025) - Fastest';
-		$models['claude-opus-4-5-20251101']   = 'Claude Opus 4.5 (Nov 2025)';
-
-		// Claude 4.1 series (multimodal - vision capable).
-		$models['claude-opus-4-1-20250805'] = 'Claude Opus 4.1 (Aug 2025)';
-
-		// Claude 4 series (multimodal - vision capable).
-		$models['claude-sonnet-4-20250514'] = 'Claude Sonnet 4 (May 2025)';
-		$models['claude-opus-4-20250514']   = 'Claude Opus 4 (May 2025)';
-
-		// Claude 3.7 series (multimodal - vision capable).
-		$models['claude-3-7-sonnet-20250219'] = 'Claude 3.7 Sonnet (Feb 2025)';
-
-		// Claude 3.5 series (legacy - for backward compatibility).
-		$models['claude-3-5-haiku-20241022'] = 'Claude 3.5 Haiku (Legacy)';
-
-		// Claude 3 series (legacy).
-		$models['claude-haiku-4-5'] = 'Claude 3 Haiku (Legacy)';
+		// Claude 4.5 series (multimodal - vision capable).
+		$models['claude-haiku-4-5']          = 'Claude Haiku 4.5 - Fastest';
+		$models['claude-haiku-4-5-20251001'] = 'Claude Haiku 4.5 (Oct 2025) - Fastest';
+		$models['claude-opus-4-5-20251101']  = 'Claude Opus 4.5 (Deprecated - retires 2027-01-22)';
 
 		return $models;
 	}
@@ -360,8 +350,11 @@ class WP_MCP_AI_Model_Service {
 		$models             = array();
 		$requires_image_gen = isset( $args['requires_image_gen'] ) ? $args['requires_image_gen'] : false;
 
-		// Gemini 4 Argon (October 13, 2026 GA - flagship).
-		$models['gemini-4-argon'] = 'Gemini 4 Argon (Flagship)';
+		// Gemini 4 Carbon / Neon / Hydrogen (November-December 2026 GA).
+		$models['gemini-4-carbon']   = 'Gemini 4 Carbon (Most Capable)';
+		$models['gemini-4-neon']     = 'Gemini 4 Neon (Fast Frontier)';
+		$models['gemini-4-hydrogen'] = 'Gemini 4 Hydrogen (Efficient)';
+		$models['gemini-4-argon']    = 'Gemini 4 Argon (Deprecated - routes to Carbon Dec 15)';
 
 		// Gemini 3.8/3.7/3.6 Flash (Jul-Sep 2026 - latest GA workhorses).
 		$models['gemini-3.8-flash']      = 'Gemini 3.8 Flash (Recommended)';
@@ -373,8 +366,8 @@ class WP_MCP_AI_Model_Service {
 		$models['gemini-3.5-flash'] = 'Gemini 3.5 Flash (Deprecated)';
 
 		// Gemini 3.1 series (April 2026 GA).
-		$models['gemini-3.1-pro']        = 'Gemini 3.1 Pro';
-		$models['gemini-3.1-flash-lite'] = 'Gemini 3.1 Flash Lite (Budget)';
+		$models['gemini-3.1-pro-preview'] = 'Gemini 3.1 Pro Preview';
+		$models['gemini-3.1-flash-lite']  = 'Gemini 3.1 Flash Lite (Budget)';
 
 		// Gemini 2.5 series (multimodal - text, image, video) - deprecated November 2026.
 		$models['gemini-2.5-pro']                   = 'Gemini 2.5 Pro (Deprecated)';
@@ -382,7 +375,9 @@ class WP_MCP_AI_Model_Service {
 		$models['gemini-2.5-flash-lite']            = 'Gemini 2.5 Flash Lite';
 		$models['gemini-2.5-flash-preview-09-2025'] = 'Gemini 2.5 Flash (Sep 2025 Preview)';
 
-		// Gemini 2.5 specialized models.
+		// Gemini 4 / 3.8 specialized models.
+		$models['gemini-4-live']                                = 'Gemini 4 Live (Voice/Multimodal, GA December 2026)';
+		$models['gemini-4-live-translate']                      = 'Gemini 4 Live Translate (Speech-to-speech)';
 		$models['gemini-3.8-live']                              = 'Gemini 3.8 Live (Voice/Multimodal, GA September 2026)';
 		$models['gemini-2.5-flash-preview-native-audio-dialog'] = 'Gemini 2.5 Native Audio Dialog';
 		$models['gemini-2.5-flash-preview-tts']                 = 'Gemini 2.5 Flash TTS';
@@ -1180,23 +1175,23 @@ class WP_MCP_AI_Model_Service {
 	public function get_provider_default_models_by_lane( $provider ) {
 		$provider_lanes = array(
 			'openai'       => array(
-				'stable'    => 'gpt-6.1-sol',
-				'latest'    => 'gpt-6-sol',
+				'stable'    => 'gpt-6.2-sol',
+				'latest'    => 'gpt-6.2-astra',
 				'budget'    => 'gpt-6-luna',
-				'vision'    => 'gpt-6.1-sol',
-				'image'     => 'gpt-image-2',
+				'vision'    => 'gpt-6.2-sol',
+				'image'     => 'gpt-image-2.6-sunburst',
 				'audio_in'  => 'gpt-transcribe',
 				'audio_out' => 'gpt-4o-mini-tts',
 			),
 			'anthropic'    => array(
 				'stable' => 'claude-sonnet-5-5',
-				'latest' => 'claude-opus-5-5',
-				'budget' => 'claude-haiku-4-5',
+				'latest' => 'claude-fable-5-2',
+				'budget' => 'claude-haiku-5-5',
 				'vision' => 'claude-sonnet-5-5',
 			),
 			'gemini'       => array(
 				'stable' => 'gemini-3.8-flash',
-				'latest' => 'gemini-4-argon',
+				'latest' => 'gemini-4-carbon',
 				'budget' => 'gemini-3.5-flash-lite',
 				'vision' => 'gemini-3.8-flash',
 				'image'  => 'gemini-nano-banana-2.1',

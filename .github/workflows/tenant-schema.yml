@@ -1,0 +1,59 @@
+# Tenant Schema Classification (Proposal 177, D3-2)
+#
+# Every relation the pilot can reach must be classified as tenant, shared, or
+# system. A tenant relation must declare a tenant column and that column must
+# lead an index. The checker fails on an unclassified table, a missing tenant
+# column, or a non-leading index.
+#
+# The job runs the checker's built-in self-test and then validates the checked-in
+# pilot fixture. When PD-3 supplies the partner's real DDL, add its manifest and
+# dump here (or run the checker in the deployment pipeline) with the same flags.
+name: Tenant Schema Classification
+
+on:
+  pull_request:
+    paths:
+      - 'bin/check-tenant-schema.php'
+      - 'docs/project/proposals/177-pilot-readiness/fixtures/**'
+      - 'addons/pro/lib/database/**'
+      - '.github/workflows/tenant-schema.yml'
+  push:
+    branches:
+      - alpha-working
+      - main
+    paths:
+      - 'bin/check-tenant-schema.php'
+      - 'docs/project/proposals/177-pilot-readiness/fixtures/**'
+      - 'addons/pro/lib/database/**'
+      - '.github/workflows/tenant-schema.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tenant-schema-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Classification check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+
+      - name: Self-test the checker
+        run: php bin/check-tenant-schema.php --self-test
+
+      - name: Check the pilot fixture
+        run: >-
+          php bin/check-tenant-schema.php
+          --manifest=docs/project/proposals/177-pilot-readiness/fixtures/tenant-schema.json
+          --ddl=docs/project/proposals/177-pilot-readiness/fixtures/tenant-schema.sql
+          --default-schema=app

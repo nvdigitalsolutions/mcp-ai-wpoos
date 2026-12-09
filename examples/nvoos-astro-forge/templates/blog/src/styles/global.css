@@ -1073,6 +1073,23 @@ body:has(.motion-toggle input:checked) .design-sections [data-section-id] * {
 	padding-bottom: var(--ds-pad-y, var(--forge-space-3, 1.25rem));
 }
 
+/* -------------------------------------------------------------------------
+ * Content visibility (Proposal 186 W3) — opt-in per site via
+ * `perf.contentVisibility`. `contain-intrinsic-size: auto 60rem` keeps the
+ * scrollbar stable: `auto` remembers the last rendered size, and the 60rem
+ * placeholder is only used before a band has ever been painted.
+ *
+ * Default OFF: `content-visibility` creates containment that interacts with
+ * the scroll-driven animation timeline (`animation-timeline: scroll(root)`), so
+ * a site with parallax must opt in deliberately.
+ * ------------------------------------------------------------------------- */
+@supports (content-visibility: auto) {
+	html[data-cv='on'] .ds-section-wrap {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 60rem;
+	}
+}
+
 /* Full-bleed bands (120 §5): the source band backgrounds span the
  * viewport edge-to-edge (jayainc's hero photo was trapped inside the
  * --forge-measure container). The `.site-main` measure is released for
@@ -4563,4 +4580,30 @@ span.forge-icon-missing::before {
 	.elementor-hidden-desktop {
 		display: none !important;
 	}
+}
+
+
+/* On-site commerce — the header cart link and its item badge. Harmless in
+   hand-off mode, where Base does not render the link. */
+.header-cart {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	text-decoration: none;
+}
+.header-cart-count {
+	position: absolute;
+	top: -0.55rem;
+	right: -0.7rem;
+	min-width: 1.1rem;
+	height: 1.1rem;
+	padding: 0 0.25rem;
+	border-radius: 0.55rem;
+	background: var(--forge-cta, #ddad04);
+	color: #090c10;
+	font-size: 0.65rem;
+	font-weight: 700;
+	line-height: 1.1rem;
+	text-align: center;
 }

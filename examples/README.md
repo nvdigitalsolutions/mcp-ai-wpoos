@@ -12,9 +12,14 @@ GPL-3.0 `LICENSE`:
 - [`nvoos-pro-spa-vite/`](./nvoos-pro-spa-vite/) — see [`nvoos-pro-spa-vite/LICENSE.txt`](./nvoos-pro-spa-vite/LICENSE.txt)
 - [`nvoos-vite-demo/`](./nvoos-vite-demo/) — see [`nvoos-vite-demo/LICENSE.txt`](./nvoos-vite-demo/LICENSE.txt)
 
-SPDX identifier for these files: `LicenseRef-Proprietary`. Other example
-files (PHP snippets, agent templates) remain part of the plugin and follow the
-repo's GPL-3.0 license.
+SPDX identifier for the proprietary applications above:
+`LicenseRef-Proprietary`. Other example files (PHP snippets, agent templates)
+remain part of the plugin and follow the repo's GPL-3.0 license.
+
+The **`nvoos-helpdesk-velocity/`** example is licensed under **MIT** (see
+[`nvoos-helpdesk-velocity/LICENSE`](./nvoos-helpdesk-velocity/LICENSE)). MIT is
+compatible with this repository's GPL-3.0 license; the plugin and Pro toolkit
+are not relicensed by the example.
 
 ## Subdirectories
 
@@ -23,6 +28,7 @@ repo's GPL-3.0 license.
 - **[`nvoos-dictate/`](./nvoos-dictate/)** — the NV oOS Dictation desktop companion (Tauri v2 + Rust): local-first push-to-talk dictation and meeting transcription with the NV oOS plugin as optional AI enrichment backend. Design: [Proposal 067](../docs/project/proposals/067-tauri-dictation-companion-app-proposal.md) + [implementation plan](../docs/project/proposals/067-tauri-dictation-companion-app-implementation-plan.md).
 - **`nvoos-pro-spa-vite/`** — the standalone Pro SPA Vite app (pattern D in the `mcp-ai-wpoos-spa-ui` skill).
 - **`nvoos-vite-demo/`** — the npm-package sample app.
+- **[`nvoos-helpdesk-velocity/`](./nvoos-helpdesk-velocity/)** — the NV oOS Helpdesk: a zero-dependency, Cloudways Velocity deployable support desk (agent inbox, customer portal, business-hours SLAs, assignment rules, knowledge base, saved replies, CSAT and reports) inspired by Frappe Helpdesk. Runbook: [`README.md`](./nvoos-helpdesk-velocity/README.md) and [`docs/velocity-setup.md`](./nvoos-helpdesk-velocity/docs/velocity-setup.md).
 
 ## Assistant Packs
 

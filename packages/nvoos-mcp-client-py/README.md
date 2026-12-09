@@ -48,6 +48,81 @@ Every request carries the `2026-07-28` obligations the server will enforce:
 `io.modelcontextprotocol/protocolVersion` and
 `io.modelcontextprotocol/clientCapabilities`. A fresh id is generated per call.
 
+## Authentication
+
+OAuth is optional and stays dependency-free. `TokenProvider` performs the
+client-credentials grant with the RFC 8707 `resource` indicator, caches the token
+keyed by issuer, and hands back a header the client already knows how to use:
+
+```python
+import os
+
+from nvoos_mcp_client import TokenProvider, create_mcp_client
+
+tokens = TokenProvider(
+    issuer="https://idp.example.test/",
+    token_endpoint="https://idp.example.test/oauth/token",
+    client_id="pilot-agent",
+    client_secret=os.environ["MCP_CLIENT_SECRET"],
+    resource="https://client.example.test/wp-json/mcp-ai/v1/mcp",
+    scope="db:read",
+)
+
+client = create_mcp_client(
+    endpoint="https://client.example.test/wp-json/mcp-ai/v1/mcp",
+    headers=tokens.headers(),
+)
+```
+
+Three `2026-07-28` obligations are implemented rather than assumed:
+
+- **PKCE S256.** `PkcePair` derives the challenge; the RFC 7636 Appendix B vector
+  is asserted in the tests.
+- **Resource indicators.** `resource` is sent on both the authorization and the
+  token request, so the token is minted for this MCP resource.
+- **Issuer-bound credentials.** The cache key is `(issuer, resource, client_id)`;
+  a token from one authorization server is never replayed against another.
+
+For a user-delegated flow, build the redirect with `authorization_url(...)`,
+keep `pair.verifier` for the callback, and check the returned `iss` with
+`validate_issuer(...)` before redeeming the code (RFC 9207).
+
+`Token.__repr__` and `TokenError` are redacted: the access token never appears in
+a repr, a log line, or an error message.
+
+A 401 from the resource server raises `McpAuthError`. The token may simply have
+been revoked, so the recovery is one line:
+
+```python
+from nvoos_mcp_client import McpAuthError
+
+try:
+    value = client.call_tool("db_select", args)
+except McpAuthError:
+    tokens.invalidate()
+    client = create_mcp_client(endpoint=endpoint, headers=tokens.headers())
+    value = client.call_tool("db_select", args)
+```
+
+## Tracing
+
+Pass a trace id and every request carries a W3C `traceparent`. The NV oOS audit
+recorder stores the **32-hex trace-id component**, so the audit row matches what
+an OpenTelemetry backend calls a trace id:
+
+```python
+from nvoos_mcp_client import create_mcp_client, new_trace_id
+
+trace_id = new_trace_id()          # 32 lowercase hex, never all zero
+client = create_mcp_client(endpoint=..., trace_id=trace_id)
+client.call_tool("tokens_get", {})
+print(trace_id)                     # the same value the audit row carries
+```
+
+A fresh parent id is generated per request, because each call is its own span.
+`format_traceparent()` is exported for callers that already hold a trace id from
+their own instrumentation.
+
 ## Errors
 
 Branch on the type, not the message. The split is the information:

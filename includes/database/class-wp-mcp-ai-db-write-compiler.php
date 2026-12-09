@@ -42,6 +42,7 @@ use Nvoos\Database\Domain\Service\Database\StatementGrammar;
 use Nvoos\Database\Domain\ValueObject\Database\CatalogueDescriptor;
 use Nvoos\Database\Domain\ValueObject\Database\CompiledStatement;
 use Nvoos\Database\Domain\ValueObject\Database\FilterClause;
+use Nvoos\Database\Domain\ValueObject\Database\RowFilterRule;
 use Nvoos\Database\Domain\ValueObject\Database\ScopeDescriptor;
 use Nvoos\Database\Domain\ValueObject\Database\TableDescriptor;
 
@@ -132,9 +133,21 @@ final class WP_MCP_AI_Db_Write_Compiler {
 		$assignments = array();
 		$bindings    = array();
 		$index       = 0;
+		$tenant_col  = $this->tenant_column( $scope );
 
 		foreach ( $set as $column => $value ) {
 			$resolved = $this->policy->assertColumn( $scope, $table, (string) $column );
+
+			if ( null !== $tenant_col && strtolower( $resolved ) === $tenant_col ) {
+				// Reassigning a row's tenant is a cross-tenant write. The scope's
+				// predicate already restricts which rows are touched; it cannot stop
+				// a caller from moving them into another tenant, so the column is
+				// immutable through this compiler.
+				throw DatabaseRefusal::of(
+					RefusalCode::COLUMN_NOT_ALLOWED,
+					'A write cannot change the tenant column (' . $tenant_col . ').'
+				);
+			}
 
 			if ( in_array( strtolower( $resolved ), $scope->excludedColumns( $table ), true ) ) {
 				throw DatabaseRefusal::of(
@@ -157,5 +170,29 @@ final class WP_MCP_AI_Db_Write_Compiler {
 			'count' => $count,
 			'table' => $table,
 		);
+	}
+
+	/**
+	 * The tenant column for a scope, or null.
+	 *
+	 * Reads the scope-level shorthand first, then a row-filter rule that sources
+	 * its value from the tenant. The write path uses it to keep the tenant column
+	 * immutable.
+	 *
+	 * @param ScopeDescriptor $scope Scope.
+	 * @return string|null
+	 */
+	private function tenant_column( ScopeDescriptor $scope ): ?string {
+		if ( null !== $scope->tenantColumn && '' !== trim( $scope->tenantColumn ) ) {
+			return strtolower( trim( $scope->tenantColumn ) );
+		}
+
+		foreach ( $scope->rowFilter as $rule ) {
+			if ( $rule instanceof RowFilterRule && RowFilterRule::FROM_TENANT === $rule->valueFrom ) {
+				return strtolower( trim( $rule->column ) );
+			}
+		}
+
+		return null;
 	}
 }

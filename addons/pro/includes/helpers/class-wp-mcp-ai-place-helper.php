@@ -466,6 +466,12 @@ class WP_MCP_AI_Place_Helper {
 		if ( isset( $arguments['reviews_count'] ) ) {
 			update_post_meta( $place_id, '_place_reviews_count', absint( $arguments['reviews_count'] ) );
 		}
+		if ( isset( $arguments['review_distribution'] ) ) {
+			$distribution = self::sanitize_review_distribution( $arguments['review_distribution'] );
+			if ( null !== $distribution ) {
+				update_post_meta( $place_id, '_place_review_distribution', $distribution );
+			}
+		}
 
 		// Google Place ID.
 		if ( isset( $arguments['google_place_id'] ) ) {
@@ -547,6 +553,53 @@ class WP_MCP_AI_Place_Helper {
 			return sanitize_text_field( $value );
 		}
 		return null;
+	}
+
+	/**
+	 * Normalise a per-star review distribution keyed 1–5.
+	 *
+	 * A JSON string is accepted (the migration feed stores it that way). A list
+	 * array is rejected: its direction is undocumented, and guessing 5→1 vs 1→5
+	 * would invert the graph. Returns null when there is nothing valid to store.
+	 *
+	 * @param mixed $value Raw distribution.
+	 * @return array<int,int>|null
+	 */
+	private static function sanitize_review_distribution( $value ) {
+		if ( is_string( $value ) ) {
+			$trimmed = trim( $value );
+			if ( '' === $trimmed || '{' !== substr( $trimmed, 0, 1 ) ) {
+				return null;
+			}
+			$decoded = json_decode( $trimmed, true );
+			if ( ! is_array( $decoded ) ) {
+				return null;
+			}
+			$value = $decoded;
+		}
+		if ( ! is_array( $value ) || array_is_list( $value ) ) {
+			return null;
+		}
+
+		$counts = array(
+			1 => 0,
+			2 => 0,
+			3 => 0,
+			4 => 0,
+			5 => 0,
+		);
+		$total  = 0;
+
+		foreach ( $value as $stars => $count ) {
+			$stars = (int) $stars;
+			if ( $stars < 1 || $stars > 5 || ! is_numeric( $count ) ) {
+				continue;
+			}
+			$counts[ $stars ] = max( 0, (int) $count );
+			$total           += $counts[ $stars ];
+		}
+
+		return $total > 0 ? $counts : null;
 	}
 
 	// -------------------------------------------------------------------------

@@ -102,6 +102,10 @@ Tools are tagged with:
 - **Tools**: 20 (15 original + 4 no-show/unconfirmed + 1 calendar orchestration)
 - **Since**: 2.6.0
 - **v2.9.0 additions**: `get_no_show_appointments`, `get_unconfirmed_bookings`, `send_booking_confirmations`, `send_reschedule_invitation`
+- **v1.0.0 reservation MVP (Proposal 183)**: `get_table_availability`, `create_reservation`. The public
+  `nvoos-booking/v1` contract (availability, request intake, token cancellation) is served by
+  `includes/rest/class-wp-mcp-ai-booking-rest-controller.php` over the request-first ledger in
+  `includes/tools/calendar-booking/class-wp-mcp-ai-reservation-service.php`.
 
 ## Support
 

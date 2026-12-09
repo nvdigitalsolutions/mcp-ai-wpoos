@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Kitesurf probe — slow</title>
+	</head>
+	<body>
+		<h1 id="title">Slow fixture</h1>
+		<p id="result">waiting</p>
+		<img id="slow" src="/slow.png" alt="" />
+		<script>
+			document.getElementById('slow').addEventListener('load', function () {
+				document.getElementById('result').textContent = 'loaded';
+			});
+		</script>
+	</body>
+</html>

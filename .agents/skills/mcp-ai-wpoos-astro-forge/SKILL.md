@@ -1,6 +1,6 @@
 ---
 name: mcp-ai-wpoos-astro-forge
-description: "Operational guide for the NV oOS Astro Forge (Proposal 096): the WP→Astro frontend generator in examples/nvoos-astro-forge (wp-client, content-layer loader, versioned sanitizer, scaffold CLI, blog template, hermetic WP fixture, CI gate). Use when forging a customer frontend, adding a template or collection, debugging the e2e gate, continuing the wc/v3 Woo loader and MCP tool surface, running the design-rebuild loop (design block, contrast audit, forge verify), or working the forms bridge."
+description: "Ops guide for the NV oOS Astro Forge (Proposal 096): the WP→Astro frontend generator in examples/nvoos-astro-forge (scaffold CLI, templates, loaders, sanitizer, CI gate). Use when forging a customer frontend, adding a template or collection, debugging the e2e gate, continuing the wc/v3 Woo loader and MCP tool surface, running the design-rebuild loop (design block, contrast audit, forge verify), working the forms bridge, or curating CMS editorial media (media manifest, EditorialBand, lifestyle imagery)."
 ---
 
 # NV oOS Astro Forge — ops guide (Proposal 096 Phase 0)
@@ -34,7 +34,7 @@ notes below). Full context: `docs/project/proposals/096-astro-forge-wp-generator
 | `lib/wp-loader.ts` | Astro 7 content-layer loader (`createWpLoader`) |
 | `lib/sanitize.ts` | `SANITIZE_VERSION` + allowlist + `sanitizeHtml()` |
 | `lib/scaffold.ts` | Template copy, FORGE-marker rewrite, manifest, gates, preset surfaces, agent stubs |
-| `lib/presets.ts` | 104 §4.3 presets (8) — descriptors, `suggestPreset()`, `applyPresetToProfile()`; Places + migration: `reference/places-preset.md` |
+| `lib/presets.ts` | 104 §4.3 presets (8) — descriptors, `suggestPreset()`, `applyPresetToProfile()`; Places + migration: `reference/places-preset.md`; generated-UI editing/harnesses: `reference/places-ui-editing.md` |
 | `lib/vault.ts` | Phase 3.1 credential store — AES-256-GCM per-entry (`~/.nvoos-forge/vault.json`), `NVOOS_FORGE_VAULT_KEY` passphrase, plaintext opt-in, `maskSecret` |
 | `lib/sites.ts` | Phase 3.4 multi-site registry (`sites.json`) — named profile refs + default flag |
 | `lib/github.ts` | Phase 3.2 octokit deploy — private-by-default repo create, git-data commit/push, sanitized errors |
@@ -294,90 +294,13 @@ From the 098 pipeline for the pilot customer (a WooCommerce storefront):
   design tokens alone are the deliverable (the 098 recreation loop is
   concept-adaptation, never cloning).
 
+
 ## Proposal 114 — design rebuild (shipped 2026-11-05)
 
-The forge never replicates a source's markup: it extracts the design
-LANGUAGE (098-style) and rebuilds the presentation with the ADS — semantic
-content model → design components → full token theme → verified parity.
-Proposal: `docs/project/proposals/114-forge-design-rebuild-proposal.md`
-(+ `-research.md` — DTCG 2025.10, Style Dictionary theming, CI contrast
-gates, visual-regression practice).
-
-- **`lib/design.ts`** — the forge design-import module: `fetchDesignInput`
-  (homepage + ≤6 same-origin stylesheets, bounded, SSRF-guarded by the
-  caller), `analyzeDesignInput` (deterministic: Elementor/theme CSS-var
-  roles with confidence + unassigned pool, type pairing + px scales, spacing,
-  radii, shadows, component vocabulary, adaptation brief),
-  `analyzeBuiltCss` (the verify-side extraction), `designToTokens` (role→
-  `--forge-*` map; accent-ink by contrast, not threshold), `suggestContrastFixes`
-  (one-token fixes from the source's own pool), `scoreParity` (role distance,
-  family/scale/spacing overlap, order-independent concept signature — never
-  pixel parity).
-- **`lib/semantic.ts`** (vendored into generated projects) — the builder-
-  structure classifier: Elementor widget sections + `wp-block-*`/`vc_*`
-  markers → typed sections (hero/feature-grid/icon-list/testimonial/
-  logo-cloud/cta/gallery/text/raw) with text/media slots. Only splits
-  ALREADY-SANITIZED HTML; emits substrings + escaped text, never new markup.
-  Elementor-widget-less documents stay on the post-body raw path.
-- **Profile `design` block (v2)** — `types.ts` `ForgeDesign`; written by
-  `forge analyze --design` (CLI) or the MCP `design_apply`; scaffold merges
-  defaults ← design-derived ← explicit `tokens` (`mergeTokens`), writes
-  `src/lib/design.generated.ts` (deterministic), and audits WCAG pairs via
-  the shared `contrastAudit` (light + dark + high; `line-strong` is the
-  3:1-audited border token, the ADS additive). `--strict-contrast` →
-  manifest `designAudit: strict` → the build-time `/design-audit.json`
-  endpoint THROWS on failures (contrast cannot creep back).
-- **Template:** `src/components/design/` (DesignRenderer + Hero/FeatureGrid/
-  IconList/Testimonial/LogoCloud/Cta/Gallery/TextBlock/SectionLinks), wired into
-  `[slug].astro` / `posts/[...parts].astro` / `index.astro` via the
-  sanitized body — **the body string must be extracted in getStaticPaths**
-  (props are serialized; the store's `rendered` object does not survive the
-  trip; `entry.body` is never populated). Plain Gutenberg prose and
-  non-builder content render identically to before (the e2e XSS/embed/rich-
-  content gates pin this).
-  **Band-level CTAs:** `slots.links` is a superset that also carries card
-  links, so a component rendering only `items` drops the band's own button
-  (jayainc's products band shipped without its "ALL SERVICES" CTA). Every
-  grid/list component mounts `SectionLinks`, which renders the leftovers as
-  `.ds-section-links > .ds-button`; it filters against links already visible
-  inside `items`, so a card CTA never renders twice.
-- **`forge verify <profile> --target <dir>`** — re-extracts the built CSS
-  bundle and scores parity (default threshold 0.6). Parity is LANGUAGE parity
-  (roles/scale/spacing), never pixels; three gates now cover what it cannot
-  see:
-  - `verify` (always) — **fact consumption** via `lib/fact-audit.ts`: every
-    fact a band declares must leave its marker in that band's built HTML.
-    This is what catches a component that never received the section theme
-    (Found by the audit: `FeatureGrid` and `IconList` both silently dropped
-    `titleStyle`/`titleDivider`/`titleAlign`.) `--strict-facts` makes it fail.
-  - `analyze --geometry` + `verify --geometry` — **box geometry** via
-    `lib/geometry.ts`: measures each band at 1440/834/390 into
-    `profile.geometry`, then diffs the build against it (warn at tolerance,
-    fail at 2×; `--geometry-limit` caps output). Box metrics survive font and
-    anti-aliasing differences, so no pixel thresholds or Docker font pinning.
-    A 903px card from a missing `height: auto` is invisible to CSS review and
-    obvious here. It also measures each COLUMN's height, `attachment` and
-    `size` — a 700px fixed photo beside 946px of copy is a fact the sanitized
-    markup cannot carry — and each CAROUSEL's slides-per-view, gutter and dot
-    count (a slider's `items` lives in its JS options). See
-    `reference/band-geometry.md` §11–§12.
-  - Extraction now reads `@media` bodies (`rulesInMedia`) for `margin-top`/
-    `margin-bottom`: a band flush on desktop but pulled on tablet/mobile is
-    captured as `{ desktop, tablet, mobile }`, not flattened. An inline margin
-    outranks the media queries, so a device map is emitted as CSS only.
-  MCP: `design_apply` (write, open-world policy like site_analyze) +
-  `design_verify` (read). Wizard: `--design` + the `confirmDesign` clack
-  hook (TTY-gated; non-TTY applies deterministically).
-- **Gotchas (each cost a fix 2026-11-05):** htmlparser2's `handler.root` is
-  the DOCUMENT — its `.children` are the top-level nodes; the analyzer must
-  skip generic families (`ui-monospace` etc.) or the built bundle's
-  `font-family:ui-monospace,…` code rule wins the pairing rank; scale/spacing
-  px signals live in `--forge-scale-*`/`--forge-space-*` VAR VALUES, not in
-  `font-size:` declarations — harvest both forms; `.ts` endpoint files have
-  NO frontmatter fences (a leading `---` is a syntax error); `fetchDesignInput`
-  is polite — a throttled source (jayainc served 14.8s responses after
-  repeated analyzes) is a slow BUILD, not a bug (WpClient already times out
-  at 15s).
+Moved to [`reference/proposal-114-design-rebuild.md`](reference/proposal-114-design-rebuild.md)
+— the design-language extraction, wireframes, section plan, build order and
+gotchas for a measured-source rebuild. Read it before rebuilding a site; the
+§3.9 form-bridge note follows.
 
 ## Proposal 114 §3.9 — form bridge P7 (shipped 2026-11-05)
 
@@ -437,6 +360,37 @@ a deploy — `push` builds previews only
 Moved to [`reference/shared-mirror-deploy.md`](reference/shared-mirror-deploy.md)
 (content unchanged; split out 2026-11-26 to keep this file under Zed
 load limit).
+
+## CI cannot reach the CMS behind a bot-protection edge (2026-12-09)
+
+GitHub runners egress from datacenter ranges, and Cloudflare Managed
+Challenge / Bot Fight Mode answers `/wp-json/*` with an HTML interstitial and
+**403** — even with the browser User-Agent `wp-client` sends. `wp-client` now
+raises `wp_edge_challenge` for that instead of blaming the credentials. Two
+related traps: `WP_SITE_URL` must be the **CMS** origin (a profile whose `url`
+is the public host builds against a host with no `/wp-json`), and
+`VELOCITY_MIRROR_TOKEN` is the secret that is usually missing from the repo.
+
+[`reference/ci-build-reachability.md`](reference/ci-build-reachability.md)
+
+## Build-time load discipline (2026-12-09)
+
+A build is a burst of authenticated REST calls, and `AbortSignal.timeout()`
+cancels the **client**, not the PHP request. Two builds aborted at 15 s left
+~300 s `variations` requests running, exhausted the FPM pool and MySQL
+connections, and took a CMS to load 100. Diagnose before retrying; raise
+`WP_FETCH_TIMEOUT_MS` instead of accepting a short default; one build at a time.
+A managed (SSR) site does not need a rebuild for content at all.
+
+[`reference/build-load-discipline.md`](reference/build-load-discipline.md)
+
+## PDP media, thumbnails and swatches (2026-12-09)
+
+Gallery = media inventory (parented to the product, ≥1200 px, non-square);
+thumbs = per-colour variation images; swatch hex = a hardcoded map where an
+unknown colour renders grey.
+
+[`reference/pdp-media-and-swatches.md`](reference/pdp-media-and-swatches.md)
 
 ## Proposal 135 — two-tier deploy + domain topology (2026-11-09)
 
@@ -849,65 +803,7 @@ analyzer + template + profile:
 
 ## Proposal 126 — cross-pollination with astro-velocity (2026-11-07)
 
-Research-backed (web.dev responsive images, MDN animation-timeline, DTCG
-2025.10, axe-core, WCAG 2.2 — full citations in
-`docs/project/proposals/126-forge-velocity-cross-pollination.md`):
-
-- **Image pipeline:** the design-band components (Hero media grid,
-  FeatureGrid, IconList, Gallery, TextBlock) render through the existing
-  `SmartImage` (Astro Image, same-host-only, `inferSize`, WebP + srcset;
-  `eager` prop → `fetchpriority="high"` for the LCP image). The collage
-  photos + logo marks stay plain `<img>` (absolute offsets / exact SVG
-  sizing beat optimization). The fixture's About media URLs are ABSOLUTE
-  now — relative paths would silently skip the processed-image e2e pin
-  (SmartImage's same-host gate).
-- **DTCG interchange doc:** `renderTokensDtcg` emits
-  `public/tokens.dtcg.json` (2025.10 core→semantic groups, typed tokens,
-  `{ref}` aliases) beside the flat CSS vars — NDS importer / ADS tooling
-  readable. Only hex colors are DTCG-safe; non-hex token values stay
-  CSS-only.
-- **Mobile overflow (125 §8):** the body's `overflow-x: clip` guard
-  CLIPS instead of scrolling — the single-row header lost its right side
-  on phones. Header wraps under 767px (nav full row, tagline hides under
-  480px); horizontal reveals degrade to plain fade on phones; the collage
-  photos return to static flow below 1152px (the measured band fit).
-  **Those static tracks are RESPONSIVE** (`repeat(auto-fit, minmax(9rem, 1fr))`,
-  shape spans the row): the source keeps its photos out of flow, so stacking
-  them full width made the collage taller than the source's whole media column
-  (jayainc about: 1286 vs 1207 at tablet, 1760 vs 1394 at mobile). Sharing a
-  row drops the collage under the band's measured `minHeight`, which then pins
-  the band to the source box exactly.
-- **Hero headline width (125 §8):** the photo-hero title runs the full
-  band measure; the source keeps the 72px headline in a ~66% column.
-  `.ds-section-wrap--hero .ds-title { max-width:
-  var(--ds-hero-title-max, 66%) }` above 767px — the var is the per-site
-  seam (e2e-pinned).
-- **Cluster B — axe e2e gate:** `playwright` + `axe-core` as forge
-  devDeps; the vitest e2e serves `dist/` on a loopback static server and
-  runs `axe.run` in real Chromium (`axe.default.source` injected via
-  `addScriptTag`). axe's own docs: `color-contrast` does NOT work in
-  JSDOM — the browser route is the sanctioned integration. CI adds
-  `npx playwright install --with-deps chromium` before the e2e step.
-- **Cluster B — content blocks:** `FaqAccordion.astro` (native
-  `<details name>` exclusive accordion) + `Tabs.astro` (radio-input
-  technique, deterministic ids from `src/lib/blocks.ts` djb2) ship in the
-  template for local MDX content. Two traps: MDX imports must sit at the
-  TOP of the file (after frontmatter — mid-file imports silently don't
-  render), and Astro scopes component elements with `data-astro-cid`, so
-  e2e assertions must be attribute-agnostic (`toContain('<summary')`, not
-  exact tags).
-- **Cluster B — drift gate:** the scaffold writes `nvoos.generated.json`
-  (sha256 of every generated/rewritten file); the template's
-  `scripts/check-generated.mjs` re-hashes on `npm run check` and fails on
-  hand-edits or stale scaffolds (unit-pinned clean/tamper/restore).
-- **Cluster D/D2 — shared core:** `packages/nvoos-design-import` holds
-  the canonical `contrast.ts`, `webfonts.ts` and `color.ts`; forge keeps
-  byte-identical copies (`lib/contrast.ts`, `lib/color.ts`) pinned by
-  `tests/shared-libs.test.ts` — edit the package first, never the consumer
-  copy. The color-conversion core is the ONLY provably-shared analyzer
-  slice: `lightnessOf` (WCAG luminance in forge vs HSL lightness in
-  velocity) and the hue/saturation formulas deliberately differ — forcing
-  either would change tuned classification thresholds.
+Moved to [`reference/proposal-126-cross-pollination.md`](reference/proposal-126-cross-pollination.md): the image pipeline (`SmartImage` in the design-band components, plain `<img>` for collages/logos, absolute fixture URLs), the DTCG interchange doc (`public/tokens.dtcg.json`, hex-only), and the mobile-overflow fix (header wrap under 767px, stacked-then-responsive collage tracks below 1152px).
 
 ## Capture surfaces — tracking, SEO head, stored redirects (130 / 131 / 132)
 
@@ -1151,6 +1047,10 @@ Rules that came out of it:
   actually applied (`render.css-not-applied`, error — and it SHORT-CIRCUITS the
   other checks, because a default-styled page fails everything and buries the
   cause), live dead space (`render.unbalanced-band`, warn) and element-surface
+  checks. **Fidelity gates stay on Chromium (Proposal 178):** do not point
+  `compose --rendered`, `verify --geometry`, the tracker probe, the axe e2e or
+  pixel baselines at Kitesurf. The Kitesurf render backend is for screenshots
+  and post-JS DOM capture only; it is not a fidelity oracle.
   contrast (`render.contrast`, error). A sample over a `background-image` is
   INDETERMINATE and skipped — treating the contact band's photo as near-white
   produced two false 1.05:1 failures on legible white copy.
@@ -1409,6 +1309,53 @@ threshold with the reason, rather than dropping the gate.
 coverage — a raw band keeps the vendor's class names without restating its
 stylesheet, which is the point of the path.
 
+## External-source vetting gate (2026-12-04)
+
+No new npm package, GitHub repository, runtime CDN/script, font host, embed
+provider or other external source enters the forge package, the template or a
+generated project without a recorded vetting verdict:
+
+```sh
+node bin/vet-npm-package.mjs astro-icon astro-embed
+node bin/vet-npm-package.mjs --package-json examples/nvoos-astro-forge/templates/blog/package.json
+node bin/vet-npm-package.mjs --self-test   # offline policy test
+```
+
+- `PASS` → adopt; record the output in the PR.
+- `REVIEW` → adopt only with an owner-approved reason in the proposal
+  (single maintainer, low adoption, unknown licence, slow cadence).
+- `FAIL` → never adopt (OSV advisory at the resolved version, deprecated,
+  archived, install script, copyleft in the MIT template, unlicensed,
+  abandoned > 24 months).
+
+The gate also reports npm provenance, dependency surface, maintainers, weekly
+downloads and GitHub repo health. Prefer an Astro built-in or first-party
+`@astrojs/*` package whenever the capability is equivalent — the forge template
+must stay lean and distributable. The 2026-12-04 evaluation (30+ candidates,
+including the chart/diagram/report candidates) and the adopt/reject decisions
+live in
+`docs/project/proposals/181-astro-components-and-dependency-vetting-research.md`.
+
+## Forged-site MCP (Proposal 182 — proposed 2026-12-04)
+
+A forged **static** site ships no `/mcp` — the parity gate asserts it, and the
+public template must stay lean and free of a write-capable surface. A **managed**
+site (`deploy.runtime: 'managed'`) may opt in with
+`deploy.mcp: 'read' | 'write'` (default `read`): the scaffold emits a port of the
+velocity runtime and mounts `/mcp` in the front controller (read/ops first).
+The ECA toolkit remains the system of record — enrolment, attendance, finance and
+booking writes never move to the site MCP; `eca_list`/`eca_get`/`eca_availability`
+are reads. Do not add a second MCP implementation: port
+`examples/nvoos-astro-velocity/mcp/` and move every copied tool into
+`SHARED_MCP_TOOLS` in `bin/check-astro-app-parity.mjs` in the same PR.
+Full scope, auth model, phases and acceptance:
+`docs/project/proposals/182-forged-site-mcp-surface-proposal.md`. The
+implementation plan — forge seams (`deploy.mcp`, scaffold emission, front
+controller, parity-gate third copy), multi-mode auth (public reads, site
+tokens, manager session, audience-bound OAuth JWTs with RFC 9728 PRM), tool
+contracts, standards checklist, tests and rollout — is
+`docs/project/proposals/182-forged-site-mcp-surface-implementation-plan.md`.
+
 ## Repo conventions
 
 - **Public mirror:** `examples/nvoos-astro-forge/` is subtree-mirrored to
@@ -1457,6 +1404,15 @@ stylesheet, which is the point of the path.
   [`reference/media-localization.md`](reference/media-localization.md) —
   localizing everything `<Image>` cannot see (body `<img>`, chrome
   logos/favicon).
+- Media manifest + editorial bands (2026-12-08):
+  [`reference/media-manifest.md`](reference/media-manifest.md) — the generated
+  inventory vs curated assignments, the bridge `/media` route and alt
+  write-back, `imageFor`/`productMedia`, `EditorialBand`, and the build-env
+  and duplicate-upload traps.
+- CMS front-end redirect (2026-12-08):
+  [`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md) —
+  the public-origin 301, the bypass list, and the Breeze/Varnish purge that
+  has to happen before the redirect is believable.
 - Builder-4 parity gotchas (a gated Elementor 4 rebuild, 2026-11-24):
   [`reference/builder-4-parity-gotchas.md`](reference/builder-4-parity-gotchas.md)
   — hash ids are not CSS identifiers, `--ds-measure` is the content column,
@@ -1469,8 +1425,11 @@ stylesheet, which is the point of the path.
 - Manage sign-in (hardened 2026-11-26):
   [`reference/manage-sign-in.md`](reference/manage-sign-in.md) — the three
   doors, five `?error=` codes, key provisioning and the proxy-Origin trap.
-- Split out verbatim on 2026-11-26 to keep this file under Zed's load limit:
-  [`reference/shared-mirror-deploy.md`](reference/shared-mirror-deploy.md) and
+- Shared-mirror deploy (branch per site), dispatch topology and the
+  2026-12-07 CI build-env fix — `repository_dispatch` runs only the default
+  branch, and the Build step needs `WP_SITE_URL` + the Woo consumer secrets:
+  [`reference/shared-mirror-deploy.md`](reference/shared-mirror-deploy.md);
+  measured band typography/sticky:
   [`reference/measured-band-typography-sticky.md`](reference/measured-band-typography-sticky.md).
 
 ## Email delivery
@@ -1544,3 +1503,66 @@ Rules that matter:
 - **Arming:** `"enabled": true` and `"ids": { "token": "<site tag>" }`. A site
   tag is 32 lowercase hex; the extractor accepts 16–64 and reads both the
   `data-cf-beacon` attribute and the `?token=` query-string form.
+
+## Forged storefront skin + variant-matrix PDP (2026-12-07)
+
+When the frontend is hand-patched rather than re-scaffolded — an editorial
+home/shop/collection skin, or a PDP for a product with dozens of colour × size
+variations — read
+[`reference/storefront-skin-and-variant-pdp.md`](reference/storefront-skin-and-variant-pdp.md).
+
+It covers the full-bleed `.site-main` release (`:has()` scoped to storefront
+landmarks), variant normalisation and defaults (stocked colour + mid size, not
+`variants[0]`), the swatch/size matrix + no-JS Woo hand-off, SSR related
+products (`getCollection` then wc/v3 fallback), the mobile min-content trap
+(`minmax(0, 1fr)` + `min-width: 0`), source hero-asset recovery from Elementor
+CSS, and the Playwright checklist (force eager images, assert `variation_id`,
+check `scrollWidth`).
+
+Do **not** run `forge --overwrite` on a hand-patched frontend; the checked-in
+frontend repo is the deploy source.
+
+For the **on-site cart and checkout** — `profile.commerce.onSite` emits a local
+cart with session rotation, `/cart/` and `/checkout/` routes, the header badge,
+the two-step address → Stripe flow, and the local confirmation page — read
+[`reference/onsite-cart-and-checkout.md`](reference/onsite-cart-and-checkout.md).
+It carries the generated-file map, the Playwright checklist and the post-payment
+redirect rule that keeps a successful order on the forged host.
+
+## Media manifest + editorial bands (2026-12-08)
+
+Every forged project now ships the media-manifest stage, because a catalogue
+of studio mockups reads as a print shop while one honest lifestyle image per
+collection reads as a brand. The scaffold writes:
+
+- `src/content/media-manifest.json` — generated inventory (id, url, dimensions,
+  alt, parent product, orientation). Overwritten by `media:sync`.
+- `src/content/media-assignments.json` — curated roles + alt text. Never
+  overwritten; written only when absent.
+- `src/lib/media-manifest.ts` — `imageFor`, `imagesFor`, `productMedia`,
+  `hasRole`.
+- `src/components/EditorialBand.astro` — one image + short story + CTA.
+- `scripts/media-manifest.mjs` + `npm run media:sync|verify|plan`.
+
+The bridge publishes `GET /wp-json/nvoos-forge/v1/media` (bounded, cached,
+optional token) and a capability-gated `POST /media/alt`, so a build can
+inventory and caption the library with no WP-CLI. **An unassigned role renders
+nothing** — curation never blocks a build. `productMedia(id)` is derived from
+the attachment's `post_parent`, which is how a PDP gets a worn-in image with
+zero curation. Full contract, page patterns and traps:
+[`reference/media-manifest.md`](reference/media-manifest.md).
+
+## CMS front-end redirect (2026-12-08)
+
+The CMS host is a content store, not a second public site. The bridge now
+301s its front end to the public origin, preserving path, query and trailing
+slash, while `wp-admin`, `wp-login.php`, `wp-json`, cron, AJAX, previews and
+(by default) signed-in editors stay. Configure it in
+Settings → Forge Bridge → Public site, or pin it fleet-wide with
+`NVOOS_FORGE_PUBLIC_ORIGIN`.
+
+**Purge Breeze and Varnish before judging it**: a full-page cache answers
+before `template_redirect`, so a cached `200` looks like a broken redirect.
+Clearing `wp-content/cache/breeze` is not enough — `curl -X PURGE` the path
+against Varnish. Full matrix and traps:
+[`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md).

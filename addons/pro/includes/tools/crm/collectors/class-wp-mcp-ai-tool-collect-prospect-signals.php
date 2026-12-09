@@ -152,12 +152,35 @@ class WP_MCP_AI_Tool_Collect_Prospect_Signals implements WP_MCP_AI_Tool_Interfac
 			array( 'url' => $url )
 		);
 
+		$run_id = 'signals-' . gmdate( 'Ymd\THis\Z' ) . '-' . wp_generate_password( 6, false, false );
+
+		if ( class_exists( 'WP_MCP_AI_CRM_Audit' ) ) {
+			WP_MCP_AI_CRM_Audit::record(
+				'signals_collected',
+				'lead',
+				$lead_id,
+				array(
+					'mode'           => 'heuristic',
+					'provider'       => '',
+					'model'          => '',
+					'prompt_version' => 'signal-eval-v1',
+					'run_id'         => $run_id,
+					'count'          => count( $collected ),
+				)
+			);
+		}
+
 		return array(
-			'success'   => true,
-			'message'   => __( 'Signal collection complete.', 'mcp-ai-wpoos-pro' ),
-			'lead_id'   => $lead_id,
-			'collected' => $collected,
-			'count'     => count( $collected ),
+			'success'        => true,
+			'message'        => __( 'Signal collection complete.', 'mcp-ai-wpoos-pro' ),
+			'lead_id'        => $lead_id,
+			'collected'      => $collected,
+			'count'          => count( $collected ),
+			'mode'           => 'heuristic',
+			'provider'       => '',
+			'model'          => '',
+			'prompt_version' => 'signal-eval-v1',
+			'run_id'         => $run_id,
 		);
 	}
 }

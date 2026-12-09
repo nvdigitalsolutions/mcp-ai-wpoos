@@ -30,6 +30,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-crm-import-gate.php';
+
 /**
  * Gmail → CRM pipeline bridge tool.
  *
@@ -404,6 +406,22 @@ class WP_MCP_AI_Tool_Import_Gmail_To_CRM implements WP_MCP_AI_Tool_Interface, WP
 			// Link message log to contact.
 			if ( $message_log_id && $contact_id && class_exists( 'WP_MCP_AI_CRM_Message_Log' ) ) {
 				WP_MCP_AI_CRM_Message_Log::link_to_contact( $message_log_id, $contact_id );
+			}
+
+			if ( $contact_id && class_exists( 'WP_MCP_AI_CRM_Import_Gate' ) ) {
+				$gate_row = array(
+					'email'         => $sender_email,
+					'first_name'    => $sender_name,
+					'source_row_id' => $gmail_id,
+				);
+
+				$gate_context = array(
+					'source'       => 'gmail',
+					'source_actor' => get_current_user_id(),
+					'profile_slug' => 'default',
+				);
+
+				WP_MCP_AI_CRM_Import_Gate::label_existing_lead( $contact_id, $gate_row, $gate_context );
 			}
 
 			$results[] = array(

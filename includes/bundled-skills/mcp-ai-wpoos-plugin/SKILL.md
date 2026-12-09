@@ -5,13 +5,13 @@ description: Complete operational guide for the NV oOS (Open Operator System) Wo
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.28"
-  plugin-version-tested: "1.2.28"
-  last-updated: "2026-12-02"
+  plugin-version: "1.2.31"
+  plugin-version-tested: "1.2.31"
+  last-updated: "2026-12-08"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.28** (last verified 2026-12-02). The console
+> **Spec current as of v1.2.31** (last verified 2026-12-08). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -41,6 +41,10 @@ auto-detection, and tool assignment.
   screenshots, packaging exclusions, and the compliance checklist are covered
   by the `.agents/skills/mcp-ai-wpoos-wporg-submission` skill instead of this
   one (see that skill for Docker PCP recipes and the CI gate anatomy)
+- Seeded data (teams, professions, task plans, playbooks) is duplicating,
+  counts ballooning, or `admin_init` re-running a seeder — see
+  [reference/seeder-safety.md](reference/seeder-safety.md) for the detection
+  signature, the one-shot/locked/idempotent contract, and the recovery runbook
 
 ## Architecture
 
@@ -1434,4 +1438,6 @@ read the legacy keys too, so treat their model column as unreliable.
 - Legacy SSE session store: `includes/rest/class-wp-mcp-ai-sse-session-store.php`
 - JSON-RPC dispatch & error mapping: `includes/class-wp-mcp-ai-rest-mcp-methods.php`
 - Rate limiters: `check_rate_limit()` / `check_tool_rate_limit()` in `includes/class-wp-mcp-ai-rest.php`
+- Seeder safety (one-shot, locked, idempotent): `reference/seeder-safety.md`
+- Seed data canon: `includes/knowledge-base/teams/`, `includes/professions/`, `includes/class-wp-mcp-ai-task-plan-seeder.php`
 - Implementation plans: `docs/developer/implementation-plan-mcp-agent-compat.md`, `docs/developer/legacy-sse-transport-plan.md`

@@ -14,7 +14,8 @@
 		"revalidate": true,
 		"manage": true,
 		"manageBundle": true,
-		"forms": "bff-proxied"
+		"forms": "bff-proxied",
+		"mcp": "read"
 	},
 	"gatePublish": {
 		"honor": "auto",
@@ -27,6 +28,10 @@
 		"gates": {
 			"page structure": "gate"
 		}
+	},
+	"perf": {
+		"contentVisibility": true,
+		"fonts": "provider"
 	},
 	"redirects": [
 		{

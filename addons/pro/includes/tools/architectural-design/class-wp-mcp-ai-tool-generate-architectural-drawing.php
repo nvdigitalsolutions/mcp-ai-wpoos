@@ -34,7 +34,7 @@ class WP_MCP_AI_Tool_Generate_Architectural_Drawing implements WP_MCP_AI_Tool_In
 	use WP_MCP_AI_Media_Worker_Client;
 	use WP_MCP_AI_Tool_Image_Response;
 
-	const DEFAULT_MODEL         = 'gpt-image-2';
+	const DEFAULT_MODEL         = 'gpt-image-2.6-sunburst';
 	const DEFAULT_PROVIDER      = 'openai';
 	const DEFAULT_DRAWING_TYPE  = 'floor_plan';
 	const DEFAULT_STYLE         = 'technical';
@@ -74,7 +74,7 @@ class WP_MCP_AI_Tool_Generate_Architectural_Drawing implements WP_MCP_AI_Tool_In
 			'when_to_use'     => __( 'Generating presentation drawings from a prompt: floor plans, elevations, sections, or details via DALL-E or Gemini Imagen as PNG or SVG.', 'mcp-ai-wpoos-pro' ),
 			'when_not_to_use' => __( 'For structured blueprint sets or CAD exports - use generate_construction_drawings or export_architectural_documents.', 'mcp-ai-wpoos-pro' ),
 			'related_tools'   => array( 'generate_floor_plan', 'generate_construction_drawings' ),
-			'notes'           => __( 'Provider defaults to openai (gpt-image-2); set output_format=svg for vectorized output. Generation consumes tokens and is non-deterministic.', 'mcp-ai-wpoos-pro' ),
+			'notes'           => __( 'Provider defaults to openai (gpt-image-2.6-sunburst); set output_format=svg for vectorized output. Generation consumes tokens and is non-deterministic.', 'mcp-ai-wpoos-pro' ),
 		);
 	}
 
@@ -159,7 +159,7 @@ class WP_MCP_AI_Tool_Generate_Architectural_Drawing implements WP_MCP_AI_Tool_In
 				),
 				'model'              => array(
 					'type'        => 'string',
-					'description' => __( 'AI model to use. For OpenAI: gpt-image-2 (Images 2.0, recommended), gpt-image-2.5-sunburst, gpt-image-1.5, gpt-image-1, dall-e-3. For Gemini: gemini-nano-banana-2.1 (Nano Banana 2.1, recommended).', 'mcp-ai-wpoos-pro' ),
+					'description' => __( 'AI model to use. For OpenAI: gpt-image-2.6-sunburst (recommended), gpt-image-2.6-flare, gpt-image-2.5-sunburst, gpt-image-2 (deprecated). For Gemini: gemini-nano-banana-2.1 (Nano Banana 2.1, recommended).', 'mcp-ai-wpoos-pro' ),
 					'default'     => self::DEFAULT_MODEL,
 				),
 				'size'               => array(
@@ -1139,7 +1139,7 @@ class WP_MCP_AI_Tool_Generate_Architectural_Drawing implements WP_MCP_AI_Tool_In
 		return array(
 			'model_requirements'    => array(
 				'providers' => array( 'openai', 'gemini' ),
-				'models'    => array( 'gpt-image-2', 'gpt-image-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-1.5', 'gpt-image-1', 'dall-e-3', 'gemini-nano-banana-2.1' ),
+				'models'    => array( 'gpt-image-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2', 'gemini-nano-banana-2.1' ),
 				'required'  => true,
 			),
 			'parameter_constraints' => array(

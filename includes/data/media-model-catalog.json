@@ -1,7 +1,7 @@
 {
   "$schema": "https://nvoos.pro/schemas/media-model-catalog-1.json",
-  "version": "1.1.0",
-  "updated_at": "2026-11-11",
+  "version": "1.2.0",
+  "updated_at": "2026-12-09",
   "description": "Declarative capability registry for generative-media models exposed by NV oOS tools. Every value is transcribed from a constraint already declared in the corresponding tool (VIDEO_MODELS const, get_parameters_schema(), or IMAGE_MODELS const) and is kept in sync by tests/test-media-model-catalog.php. This file is authoritative for model SELECTION and PRE-FLIGHT VALIDATION only; each tool remains authoritative for the payload it submits.",
   "field_notes": {
     "empty_array": "An empty aspect_ratios / resolutions / batch_sizes array means the model exposes no such parameter. Validation drops the argument instead of forwarding it.",
@@ -274,6 +274,31 @@
       "tier": "premium",
       "styles": ["cinematic", "realistic", "ugc", "product"],
       "notes": "Higher-fidelity Sora tier with the same interface and limits as sora-2."
+    },
+    {
+      "id": "gemini-nano-banana-3",
+      "provider": "gemini",
+      "tool": "generate_gemini_image",
+      "tools": ["generate_gemini_image", "edit_gemini_image"],
+      "kind": "image",
+      "label": "Gemini Nano Banana 3",
+      "modes": ["text_to_image", "image_edit", "mask_edit", "layer_decomposition", "svg_layering", "upscale", "segmentation", "depth_map"],
+      "aspect_ratios": ["1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"],
+      "resolutions": ["1K", "2K", "4K", "8K"],
+      "batch_sizes": [],
+      "defaults": { "aspect_ratio": "1:1", "resolution": "1K" },
+      "max_reference_images": 14,
+      "max_reference_videos": 0,
+      "max_reference_audio": 0,
+      "audio": "none",
+      "supports_seed": false,
+      "tier": "standard",
+      "styles": ["photorealistic", "illustration", "product", "text", "cinematic"],
+      "image_sizes": ["1K", "2K", "4K", "8K"],
+      "thinking_levels": ["minimal", "medium", "high"],
+      "tasks": ["upscale", "svg_layering"],
+      "backgrounds": ["auto", "transparent", "opaque"],
+      "notes": "Hard-mask edits are capped at the 2K patch budget with a 512px minimum and 8:1 aspect ceiling. 8K upscaling requires a 2K-tier input. imageSize also accepts <width>x<height> dimensions. SVG layering is single-turn. Pricing: $0.0336/$0.0504/$0.113/$0.3402 per 1K/2K/4K/8K."
     }
   ]
 }

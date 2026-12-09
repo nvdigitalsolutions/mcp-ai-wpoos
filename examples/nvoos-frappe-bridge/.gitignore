@@ -1,0 +1,19 @@
+# Build output
+node_modules/
+frontend/dist/
+frontend/.auth/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+nvoos_bridge/public/nvoos_bridge/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+
+# Local benches and OS noise
+.bench-seed.env
+.DS_Store
+Thumbs.db

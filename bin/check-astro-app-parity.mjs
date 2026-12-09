@@ -169,6 +169,10 @@ const SHARED = [
 	// cross-product decision rather than an app-local extra — and both spell it
 	// `model-3d` (the forge's SECTION_KINDS and velocity's section-kinds.ts).
 	'model-3d',
+	// The image grid (2026-12-04). The forge's design renderer emits `gallery`
+	// bands and velocity's GalleryBlock renders the same kind, so this is a
+	// cross-product value, not an app-local extra.
+	'gallery',
 ];
 
 const FORGE_ONLY = [
@@ -176,7 +180,6 @@ const FORGE_ONLY = [
 	'icon-list',
 	'logo-cloud',
 	'cta',
-	'gallery',
 	'text',
 	'form',
 	'raw',
@@ -189,7 +192,24 @@ const FORGE_ONLY = [
 	'accordion',
 ];
 
-const VELOCITY_ONLY = ['image', 'faq', 'tabs', 'product-grid', 'promotion'];
+const VELOCITY_ONLY = [
+	'image',
+	'faq',
+	'tabs',
+	'product-grid',
+	'promotion',
+	'chart',
+	'calendar',
+	'diagram',
+	// Apparel/POD measurement table. Velocity renders it from an authored
+	// `sizeGuide` block; the forge has no size-chart band to rebuild yet, so it
+	// stays velocity-only until a forge renderer exists.
+	'size-guide',
+	// Reservations. Velocity renders a server-rendered form that consumes the
+	// public availability route; a forged static site has no reservation
+	// service binding, so the kind stays velocity-only.
+	'booking',
+];
 
 const sameSet = (a, b) => {
 	const as = [...a].sort();
@@ -408,6 +428,26 @@ const FORGE_MCP_UTIL = 'examples/nvoos-astro-forge/mcp/util.ts';
 const VELOCITY_MCP_UTIL = 'examples/nvoos-astro-velocity/mcp/tools/util.ts';
 const FORGE_MCP_BFF = 'examples/nvoos-astro-forge/mcp/bff.ts';
 const VELOCITY_MCP_BFF = 'examples/nvoos-astro-velocity/mcp/bff.ts';
+const SITE_MCP_DIR = 'examples/nvoos-astro-forge/templates/site-mcp';
+const SITE_MCP_UTIL = `${ SITE_MCP_DIR }/tools/util.ts`;
+const SITE_MCP_BFF = `${ SITE_MCP_DIR }/bff.ts`;
+
+/** Tools the site template copies from velocity with identical semantics. */
+const SITE_MCP_SHARED = [
+	'site_status',
+	'preview_url',
+	'content_list',
+	'content_get',
+	'content_create',
+	'content_update',
+	'content_delete',
+	'rebuild_trigger',
+	'tokens_get',
+	'contrast_check',
+];
+
+/** Site-only tools (no velocity equivalent). */
+const SITE_ONLY_MCP_TOOLS = [ 'eca_list', 'eca_get', 'eca_availability' ];
 
 console.log( 'MCP annotation presets' );
 {
@@ -485,34 +525,110 @@ console.log( 'MCP tool inventory (shared ∪ declared collisions)' );
 	}
 }
 
-// The ASYMMETRY is the decision: velocity serves /mcp from its own Node
-// process; a forged site does not ship an assistant surface at all. Static
-// output cannot host one, and giving the managed tier one is a cross-product
-// decision — so it is declared here rather than appearing silently. Flip these
-// three checks (and move the copied tools into SHARED_MCP_TOOLS) when the
-// managed tier ports the design/ops slices.
-console.log( 'MCP surface asymmetry (declared)' );
+console.log( 'Site MCP template (velocity port)' );
+{
+	const sitePresets = parseAnnotationPresets( readFileSync( new URL( `../${ SITE_MCP_UTIL }`, import.meta.url ), 'utf8' ) );
+	const velocityPresets = parseAnnotationPresets( readFileSync( new URL( `../${ VELOCITY_MCP_UTIL }`, import.meta.url ), 'utf8' ) );
+	check( sitePresets.size > 0, 'the site template defines annotation presets' );
+	check( sameSet( [ ...sitePresets.keys() ], [ ...velocityPresets.keys() ] ), 'the site template preset set matches velocity', `site=[${[ ...sitePresets.keys() ].sort()}] velocity=[${[ ...velocityPresets.keys() ].sort()}]` );
+	for ( const [ name, hints ] of sitePresets ) {
+		const other = velocityPresets.get( name );
+		check( Boolean( other ), `${ name } exists on both sides` );
+		if ( ! other ) continue;
+		const same = [ 'readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint' ].every( ( key ) => hints[ key ] === other[ key ] );
+		check( same, `${ name } carries the same hints`, `site=${JSON.stringify( hints )} velocity=${JSON.stringify( other )}` );
+	}
+
+	// The request pipeline keeps the same fail-closed ORDER and codes.
+	const siteBff = readFileSync( new URL( `../${ SITE_MCP_BFF }`, import.meta.url ), 'utf8' );
+	const ORDER = [
+		[ /preAuthLimiter\.allow\(/, 'per-IP rate limit' ],
+		[ /validateHost\(/, 'Host validation' ],
+		[ /validateOrigin\(/, 'Origin validation' ],
+		[ /resolvePrincipal\(/, 'credential resolution' ],
+	];
+	let previous = -1;
+	let ordered = true;
+	for ( const [ pattern, gate ] of ORDER ) {
+		const index = siteBff.search( pattern );
+		check( index >= 0, `the site template keeps the ${ gate }`, `${ SITE_MCP_BFF } no longer matches ${ pattern }` );
+		if ( index <= previous ) ordered = false;
+		previous = index;
+	}
+	check( ordered, 'the site template runs the gates in order (rate → Host → Origin → credentials)' );
+	check( siteBff.includes( '-32029' ), 'the site template returns -32029 for rate limiting' );
+	check( siteBff.includes( '-32001' ), 'the site template returns -32001 for auth failures' );
+	check( siteBff.includes( 'www-authenticate' ), 'the site template emits a WWW-Authenticate challenge' );
+
+	// Byte-identical shared runtime files (context.ts is site-specific: principal).
+	for ( const file of [ 'ratelimit.ts', 'auth.ts' ] ) {
+		const site = readFileSync( new URL( `../${ SITE_MCP_DIR }/${ file }`, import.meta.url ) );
+		const velocity = readFileSync( new URL( `../examples/nvoos-astro-velocity/mcp/${ file }`, import.meta.url ) );
+		check( site.equals( velocity ), `${ file } is byte-identical to velocity's copy`, 'edit one, copy it to the other' );
+	}
+
+	// Tool registry: every overlap is declared shared; the rest is site-only.
+	const siteTools = parseVelocityMcpTools( readSources( `${ SITE_MCP_DIR }/tools` ) );
+	const velocityTools = parseVelocityMcpTools( readSources( 'examples/nvoos-astro-velocity/mcp/tools' ) );
+	check( siteTools.size > 0, `site tools parsed (${ siteTools.size })`, 'the registerTool calls no longer match the extractor' );
+	const overlap = [ ...siteTools.keys() ].filter( ( name ) => velocityTools.has( name ) ).sort();
+	check( sameSet( overlap, [ ...SITE_MCP_SHARED ].sort() ), 'every site tool velocity also exposes is declared shared', `undeclared: ${ overlap.filter( ( name ) => ! SITE_MCP_SHARED.includes( name ) ).join( ', ' ) || 'none' }` );
+	for ( const name of SITE_MCP_SHARED ) {
+		const site = siteTools.get( name );
+		const velocity = velocityTools.get( name );
+		check( Boolean( site && velocity ), `${ name } is exposed on both site and velocity` );
+		if ( ! site || ! velocity ) continue;
+		check( site.title === velocity.title, `${ name } keeps the same title`, `site=${JSON.stringify( site.title )} velocity=${JSON.stringify( velocity.title )}` );
+		check( site.annotations === velocity.annotations, `${ name } keeps the same annotation preset`, `site=${site.annotations} velocity=${velocity.annotations}` );
+	}
+	for ( const name of SITE_ONLY_MCP_TOOLS ) {
+		check( siteTools.has( name ), `${ name } is registered by the site template` );
+		check( ! velocityTools.has( name ), `${ name } is site-only` );
+	}
+	const unclassified = [ ...siteTools.keys() ].filter( ( name ) => ! SITE_MCP_SHARED.includes( name ) && ! SITE_ONLY_MCP_TOOLS.includes( name ) );
+	check( unclassified.length === 0, 'every site tool is declared shared or site-only', unclassified.join( ', ' ) );
+
+	// Every registered tool carries a scope entry (the authorization map).
+	const scopesSource = readFileSync( new URL( `../${ SITE_MCP_DIR }/tools/scopes.ts`, import.meta.url ), 'utf8' );
+	const missingScopes = [ ...siteTools.keys() ].filter( ( name ) => ! new RegExp( `\\b${ name }\\s*:` ).test( scopesSource ) );
+	check( missingScopes.length === 0, 'every site tool declares a required scope', missingScopes.join( ', ' ) );
+}
+
+// The site MCP is an OPT-IN managed-tier surface (Proposal 182): the public
+// template ships nothing, the scaffold emits it only for `deploy.mcp`, and the
+// front controller mounts it fail-soft. These checks pin that shape so a future
+// edit cannot quietly give every forged site an assistant endpoint.
+console.log( 'MCP surface (opt-in, managed only)' );
 {
 	const velocityMcp = existsSync( new URL( '../examples/nvoos-astro-velocity/mcp/', import.meta.url ) );
-	const forgeTemplateMcp = existsSync( new URL( '../examples/nvoos-astro-forge/templates/blog/src/pages/mcp/', import.meta.url ) );
-	const managedRuntime = readFileSync( new URL( '../examples/nvoos-astro-forge/lib/managed-runtime.ts', import.meta.url ), 'utf8' );
+	const blogMcpDir = existsSync( new URL( '../examples/nvoos-astro-forge/templates/blog/mcp/', import.meta.url ) );
+	const blogPkg = readFileSync( new URL( '../examples/nvoos-astro-forge/templates/blog/package.json', import.meta.url ), 'utf8' );
+	const scaffold = readFileSync( new URL( '../examples/nvoos-astro-forge/lib/scaffold.ts', import.meta.url ), 'utf8' );
+	const gateRuntime = readFileSync( new URL( '../examples/nvoos-astro-forge/lib/gate-runtime.ts', import.meta.url ), 'utf8' );
 	check( velocityMcp, 'velocity ships an MCP server' );
-	check( ! forgeTemplateMcp, 'a forged site does not ship a /mcp route (yet — port it deliberately)' );
-	// Match EMITTED code only (block + line comments stripped) so prose can
-	// mention MCP freely without tripping the gate.
-	const emitsMcp = /\bMcpServer\b|@modelcontextprotocol|src\/pages\/mcp|createMcpHandler/.test(
-		managedRuntime.replace( /\/\*[\s\S]*?\*\//g, '' ).replace( /\/\/.*$/gm, '' )
-	);
-	check(
-		! emitsMcp,
-		'the managed runtime emits no MCP route (flip this when the port lands)',
-		'lib/managed-runtime.ts gained an MCP route without updating this declaration'
-	);
+	check( ! blogMcpDir, 'the public forge template ships no mcp/ directory' );
+	check( ! blogPkg.includes( '@modelcontextprotocol' ), 'the public forge template declares no MCP dependency' );
+	check( scaffold.includes( 'normalizeSiteMcp( profile.deploy?.mcp' ), 'the scaffold validates deploy.mcp before writing' );
+	check( scaffold.includes( "templates', 'site-mcp'" ), 'the scaffold copies the site-MCP template only for an opted-in project' );
+	check( gateRuntime.includes( 'mod.createSiteMcp(mcpEnv)' ), 'the front controller mounts the site MCP fail-soft' );
+	check( gateRuntime.includes( 'oauth-protected-resource' ), 'the front controller serves the PRM route' );
 }
 
 // ---------------------------------------------------------------------------
 
-console.log('');
+// The font-provider allowlist is shared by both apps (Proposal 186 W9). A
+// family on the list may be self-hosted through the Astro Fonts API; an
+// unknown family must keep the <link> path, so the two copies must not drift.
+console.log( 'Font provider allowlist (byte identity)' );
+{
+	const velocityFonts = readFileSync( new URL( '../examples/nvoos-astro-velocity/src/lib/font-providers.ts', import.meta.url ) );
+	const forgeFonts = readFileSync( new URL( '../examples/nvoos-astro-forge/templates/blog/src/lib/font-providers.ts', import.meta.url ) );
+	check( velocityFonts.equals( forgeFonts ), 'font-providers.ts is byte-identical in both apps', 'edit one, copy it to the other' );
+}
+
+// ---------------------------------------------------------------------------
+
+console.log( '' );
 if (failures.length > 0) {
 	console.error(`astro app parity: ${failures.length} drift(s) — ${failures.join('; ')}`);
 	process.exit(1);

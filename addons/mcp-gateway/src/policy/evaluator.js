@@ -22,14 +22,19 @@
  *         "time":  { "window": { "tz": "Europe/London",
  *                                "days": [1,2,3,4,5],
  *                                "start": "09:00", "end": "17:00" } },
- *         "geo":   { "country": [ "GB", "US" ] }
+ *         "geo":    { "country": [ "GB", "US" ] },
+ *         "claims": { "https://nvoos.example/tenant_id": [ "acme" ],
+ *                     "https://nvoos.example/roles": [ "admin" ] },
+ *         "scopes": [ "site:demo" ]
  *       }
  *     ]
  *   }
  *
  * All conditions in a rule must match (AND); omitted conditions are
  * unconditional. `days` is ISO weekday (1=Mon … 7=Sun); windows may cross
- * midnight (start > end wraps).
+ * midnight (start > end wraps). `claims` requires every named claim to
+ * match at least one listed value; a missing claim never matches. `scopes`
+ * requires every listed scope to be present.
  */
 
 import { compileToolPattern } from '../quota/config.js';
@@ -94,6 +99,20 @@ export function validateRule( rule ) {
 	if ( undefined !== rule.geo && ( ! Array.isArray( rule.geo?.country ) || rule.geo.country.some( ( c ) => 'string' !== typeof c || ! /^[A-Z]{2}$/.test( c ) ) ) ) {
 		problems.push( `rule "${ rule.id || '?' }" geo.country must be ISO 3166-1 alpha-2 codes` );
 	}
+	if ( undefined !== rule.claims ) {
+		if ( ! rule.claims || 'object' !== typeof rule.claims || Array.isArray( rule.claims ) ) {
+			problems.push( `rule "${ rule.id || '?' }" claims must be an object of claim name to string array` );
+		} else {
+			for ( const [ name, values ] of Object.entries( rule.claims ) ) {
+				if ( ! name || ! Array.isArray( values ) || 0 === values.length || values.some( ( v ) => 'string' !== typeof v ) ) {
+					problems.push( `rule "${ rule.id || '?' }" claim "${ name || '?' }" must be a non-empty array of strings` );
+				}
+			}
+		}
+	}
+	if ( undefined !== rule.scopes && ( ! Array.isArray( rule.scopes ) || 0 === rule.scopes.length || rule.scopes.some( ( s ) => 'string' !== typeof s || ! s ) ) ) {
+		problems.push( `rule "${ rule.id || '?' }" scopes must be a non-empty array of strings` );
+	}
 	return problems;
 }
 
@@ -143,6 +162,10 @@ export function parsePolicy( raw, errors = [] ) {
 				  }
 				: null,
 			geo: rawRule.geo ? new Set( rawRule.geo.country ) : null,
+			claims: rawRule.claims
+				? new Map( Object.entries( rawRule.claims ).map( ( [ name, values ] ) => [ name, new Set( values ) ] ) )
+				: null,
+			scopes: rawRule.scopes ? new Set( rawRule.scopes ) : null,
 		};
 		rules.push( rule );
 	}
@@ -203,11 +226,59 @@ export function inWindow( minute, start, end ) {
 }
 
 /**
+ * Whether every required claim matches at least one allowed value.
+ *
+ * A claim may be a scalar or an array in the token. A missing claim, or a
+ * non-scalar value, never matches: claim conditions fail closed.
+ *
+ * @param {Map<string, Set<string>>} required Claim name to allowed values.
+ * @param {object}                   actual   Token claims.
+ * @return {boolean} All claims matched.
+ */
+function claimsMatch( required, actual ) {
+	if ( ! actual || 'object' !== typeof actual ) {
+		return false;
+	}
+	for ( const [ name, allowed ] of required ) {
+		if ( ! Object.prototype.hasOwnProperty.call( actual, name ) ) {
+			return false;
+		}
+		const value = actual[ name ];
+		const values = Array.isArray( value ) ? value : [ value ];
+		const matched = values.some( ( candidate ) => {
+			const type = typeof candidate;
+			return ( 'string' === type || 'number' === type || 'boolean' === type ) && allowed.has( String( candidate ) );
+		} );
+		if ( ! matched ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * Whether every required scope is present.
+ *
+ * @param {Set<string>} required Scopes the rule requires.
+ * @param {string[]}    actual   Scopes granted to the token.
+ * @return {boolean} All scopes present.
+ */
+function scopesMatch( required, actual ) {
+	const have = new Set( ( Array.isArray( actual ) ? actual : [] ).filter( ( scope ) => 'string' === typeof scope ) );
+	for ( const scope of required ) {
+		if ( ! have.has( scope ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
  * Evaluate a compiled policy against an input. First match wins; no match
  * yields `allow`.
  *
  * @param {object} policy Compiled policy from parsePolicy().
- * @param {object} input  `{ tool, site, key, time: Date, country }`.
+ * @param {object} input  `{ tool, site, key, time: Date, country, claims, scopes }`.
  * @return {{effect: string, ruleId: string|null}} Decision.
  */
 export function evaluatePolicy( policy, input ) {
@@ -236,6 +307,12 @@ export function evaluatePolicy( policy, input ) {
 			}
 		}
 		if ( rule.geo && ( ! input.country || ! rule.geo.has( String( input.country ).toUpperCase() ) ) ) {
+			continue;
+		}
+		if ( rule.claims && ! claimsMatch( rule.claims, input.claims ) ) {
+			continue;
+		}
+		if ( rule.scopes && ! scopesMatch( rule.scopes, input.scopes ) ) {
 			continue;
 		}
 		return { effect: rule.effect, ruleId: rule.id };

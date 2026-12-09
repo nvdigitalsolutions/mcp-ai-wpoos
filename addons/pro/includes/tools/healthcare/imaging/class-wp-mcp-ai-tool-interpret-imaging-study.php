@@ -140,7 +140,7 @@ class WP_MCP_AI_Tool_Interpret_Imaging_Study implements WP_MCP_AI_Tool_Interface
 				),
 				'include_pixel_preview' => array(
 					'type'        => 'boolean',
-					'description' => __( 'When true, extract a single representative grayscale frame from the DICOM file and include it in the AI vision request. Requires a vision-capable model (e.g. gpt-6.1-sol, gemini-3.8-flash). Default: false.', 'mcp-ai-wpoos-pro' ),
+					'description' => __( 'When true, extract a single representative grayscale frame from the DICOM file and include it in the AI vision request. Requires a vision-capable model (e.g. gpt-6.2-sol, gemini-3.8-flash). Default: false.', 'mcp-ai-wpoos-pro' ),
 					'default'     => false,
 				),
 				'instance_uid'          => array(
@@ -441,7 +441,7 @@ class WP_MCP_AI_Tool_Interpret_Imaging_Study implements WP_MCP_AI_Tool_Interface
 				if ( ! empty( $settings['openai_default_model'] ) ) {
 					return $settings['openai_default_model'];
 				}
-				return 'gpt-6.1-sol';
+				return 'gpt-6.2-sol';
 
 			case 'gemini':
 				if ( ! empty( $settings['gemini_default_model'] ) ) {

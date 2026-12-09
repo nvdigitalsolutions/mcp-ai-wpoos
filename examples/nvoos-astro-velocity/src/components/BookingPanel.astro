@@ -1,0 +1,353 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The reservation form itself — shared by the `booking` Portable
+ * Text block and the standalone `/bookings/` surface.
+ *
+ * Three honest states, decided by the caller's availability read:
+ *   slots   — a real radio group of that day's bookable times.
+ *   empty   — availability answered, and nothing is left: offer another date.
+ *   request — availability is unknown/unreachable: take a preferred time and
+ *             say plainly that it will be confirmed, rather than implying the
+ *             day is full.
+ *
+ * Zero client JS: the date/party chooser is a GET back to the same path, and
+ * the reservation is a native POST to /bookings/submit. Consent is a required
+ * checkbox because the WordPress-side reservation action rejects a submission
+ * without it.
+ */
+import {
+	formatSlotLabel,
+	partySizes,
+	todayIso,
+	type Availability,
+	type BookingSpec,
+} from '../lib/booking/spec';
+
+interface Props {
+	spec: BookingSpec;
+	/** `null` means "we could not ask" — never "no tables". */
+	availability: Availability | null;
+	date: string;
+	partySize: number;
+	/** The page the GET chooser returns to (this page's own path). */
+	chooserAction: string;
+	/** POST target. */
+	submitAction?: string;
+	/** `sent` / `error` from the redirect after a submission. */
+	notice?: 'sent' | 'error';
+}
+
+const {
+	spec,
+	availability,
+	date,
+	partySize,
+	chooserAction,
+	submitAction = '/bookings/submit',
+	notice,
+} = Astro.props;
+
+const today = todayIso();
+const sizes = partySizes(spec.maxPartySize);
+const state: 'slots' | 'empty' | 'request' = !availability
+	? 'request'
+	: availability.slots.length > 0
+		? 'slots'
+		: 'empty';
+const slotCount = availability?.slots.length ?? 0;
+---
+
+<section class="booking" id="booking">
+	<h2 class="booking__title">{spec.title}</h2>
+	{spec.intro && <p class="booking__intro">{spec.intro}</p>}
+
+	{
+		notice === 'sent' && (
+			<p class="booking__notice booking__notice--ok" role="status">
+				Thank you — we have your request and will confirm by email.
+			</p>
+		)
+	}
+	{
+		notice === 'error' && (
+			<p class="booking__notice booking__notice--error" role="alert">
+				We could not take that request. Please try again, or contact us directly.
+			</p>
+		)
+	}
+
+	<form class="booking__chooser" method="get" action={chooserAction}>
+		<fieldset>
+			<legend class="sr-only">Choose a date and party size</legend>
+
+			<label class="booking__field">
+				<span>Date</span>
+				<input type="date" name="date" value={date} min={today} required />
+			</label>
+
+			<label class="booking__field">
+				<span>Guests</span>
+				<select name="party_size">
+					{sizes.map((size) => (
+						<option value={size} selected={size === partySize}>
+							{size} {size === 1 ? 'guest' : 'guests'}
+						</option>
+					))}
+				</select>
+			</label>
+
+			<button class="booking__secondary" type="submit">Show times</button>
+		</fieldset>
+	</form>
+
+	{
+		state === 'empty' && (
+			<p class="booking__empty" role="status">
+				No tables are left for {date}. Please try another date, or contact us and we
+				will do our best.
+			</p>
+		)
+	}
+
+	{
+		(state === 'slots' || state === 'request') && (
+			<form class="booking__form" method="post" action={submitAction}>
+				{spec.formId && <input type="hidden" name="form" value={spec.formId} />}
+				<input type="hidden" name="date" value={date} />
+				<input type="hidden" name="party_size" value={String(partySize)} />
+				<input type="hidden" name="_redirect" value={chooserAction} />
+				{spec.venue && <input type="hidden" name="venue" value={spec.venue} />}
+
+				{/* Anti-spam carriers: a filled honeypot or an impossible timestamp
+				    is accepted silently by the route. Kept out of the visual flow
+				    but present in the DOM, which is what a naive bot fills. */}
+				<div class="booking__hp" aria-hidden="true">
+					<label>
+						Leave this field empty
+						<input type="text" name="honeypot" tabindex="-1" autocomplete="off" />
+					</label>
+				</div>
+				<input type="hidden" name="timestamp" value={String(Date.now())} />
+
+				{state === 'slots' ? (
+					<fieldset class="booking__slots">
+						<legend>
+							Time — {slotCount} {slotCount === 1 ? 'sitting' : 'sittings'} on {date}
+						</legend>
+						{availability?.slots.map((slot, index) => (
+							<label class="booking__slot">
+								<input
+									type="radio"
+									name="slot"
+									value={slot}
+									id={`booking-slot-${index}`}
+									required
+								/>
+								<span>{formatSlotLabel(slot)}</span>
+							</label>
+						))}
+					</fieldset>
+				) : (
+					<label class="booking__field">
+						<span>Preferred time</span>
+						<input type="time" name="slot" required />
+						<small>
+							Live availability is unavailable right now, so we will confirm this
+							time by email.
+						</small>
+					</label>
+				)}
+
+				<label class="booking__field">
+					<span>Name</span>
+					<input type="text" name="name" autocomplete="name" maxlength="120" required />
+				</label>
+
+				<label class="booking__field">
+					<span>Email</span>
+					<input type="email" name="email" autocomplete="email" maxlength="254" required />
+				</label>
+
+				<label class="booking__field">
+					<span>Phone <small>(optional)</small></span>
+					<input type="tel" name="phone" autocomplete="tel" maxlength="40" />
+				</label>
+
+				<label class="booking__field">
+					<span>Anything we should know? <small>(optional)</small></span>
+					<textarea name="notes" rows="3" maxlength="1000"></textarea>
+				</label>
+
+				<label class="booking__consent">
+					<input type="checkbox" name="consent" value="1" required />
+					<span>
+						I agree to be contacted about this booking. We store the details you
+						provide only to handle the reservation.
+					</span>
+				</label>
+
+				<button class="booking__submit" type="submit">Request booking</button>
+			</form>
+		)
+	}
+</section>
+
+<style>
+	.booking {
+		margin: 1.5rem 0;
+		max-width: 40rem;
+	}
+
+	.booking__title {
+		margin: 0 0 0.5rem;
+	}
+
+	.booking__intro {
+		color: var(--nv-muted);
+		margin: 0 0 1rem;
+	}
+
+	.booking__notice {
+		border-radius: var(--nv-radius);
+		margin: 0 0 1rem;
+		padding: 0.75rem 1rem;
+	}
+
+	.booking__notice--ok {
+		background: color-mix(in srgb, var(--nv-accent) 12%, transparent);
+		border: 1px solid var(--nv-accent);
+	}
+
+	.booking__notice--error {
+		border: 1px solid currentcolor;
+		color: #a4231b;
+	}
+
+	.booking__chooser {
+		margin: 0 0 1.25rem;
+	}
+
+	.booking__chooser fieldset {
+		align-items: end;
+		border: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0;
+	}
+
+	.booking__field {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		margin: 0 0 0.85rem;
+	}
+
+	.booking__field > span {
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	.booking__field input,
+	.booking__field select,
+	.booking__field textarea {
+		background: var(--nv-surface, transparent);
+		border: 1px solid var(--nv-line);
+		border-radius: var(--nv-radius);
+		color: inherit;
+		font: inherit;
+		max-width: 100%;
+		padding: 0.5rem 0.65rem;
+	}
+
+	.booking__field small {
+		color: var(--nv-muted);
+		font-size: 0.8rem;
+	}
+
+	.booking__slots {
+		border: 1px solid var(--nv-line);
+		border-radius: var(--nv-radius);
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 0 0 1rem;
+		max-height: 15rem;
+		overflow-y: auto;
+		padding: 0.75rem;
+	}
+
+	.booking__slots legend {
+		font-size: 0.875rem;
+		font-weight: 600;
+		padding: 0 0.35rem;
+	}
+
+	.booking__slot {
+		align-items: center;
+		border: 1px solid var(--nv-line);
+		border-radius: var(--nv-radius);
+		cursor: pointer;
+		display: inline-flex;
+		gap: 0.4rem;
+		padding: 0.4rem 0.6rem;
+	}
+
+	.booking__slot:has(input:checked) {
+		border-color: var(--nv-accent);
+	}
+
+	.booking__slot:has(input:focus-visible) {
+		outline: 2px solid var(--nv-accent);
+		outline-offset: 2px;
+	}
+
+	.booking__consent {
+		align-items: start;
+		display: flex;
+		font-size: 0.875rem;
+		gap: 0.5rem;
+		margin: 0 0 1rem;
+	}
+
+	.booking__hp {
+		left: -9999px;
+		position: absolute;
+	}
+
+	.booking__submit,
+	.booking__secondary {
+		border-radius: var(--nv-radius);
+		cursor: pointer;
+		font: inherit;
+		padding: 0.6rem 1.1rem;
+	}
+
+	.booking__submit {
+		background: var(--nv-accent);
+		border: 1px solid var(--nv-accent);
+		color: var(--nv-accent-ink, #fff);
+		font-weight: 600;
+	}
+
+	.booking__secondary {
+		background: transparent;
+		border: 1px solid var(--nv-line);
+	}
+
+	.booking__submit:focus-visible,
+	.booking__secondary:focus-visible {
+		outline: 2px solid var(--nv-accent);
+		outline-offset: 2px;
+	}
+
+	.booking__empty {
+		background: var(--nv-surface, transparent);
+		border: 1px solid var(--nv-line);
+		border-radius: var(--nv-radius);
+		margin: 0;
+		padding: 0.75rem 1rem;
+	}
+</style>

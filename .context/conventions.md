@@ -291,6 +291,25 @@ $results = $wpdb->get_results(
 );
 ```
 
+**Table identifiers on the 6.0 floor.** `%i` is WordPress 6.2+. This plugin
+supports 6.0, so when the table is a class constant plus `$wpdb->prefix`,
+concatenate it and put the ignore on the SQL string line:
+
+```php
+$rows = $wpdb->get_results(
+    $wpdb->prepare(
+        'SELECT * FROM ' . $table . ' WHERE id = %d', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name from a class constant plus the wpdb prefix.
+        $id
+    ),
+    ARRAY_A
+);
+```
+
+A separate `$sql = "… {$table} …";` carrying
+`// phpcs:ignore …InterpolatedNotPrepared` on the assignment does **not**
+satisfy `WordPress.DB.PreparedSQL.NotPrepared`; the sniff fires on the
+`prepare()` call. Use `%i` only when the minimum WP version is raised to 6.2.
+
 ## Tool Implementation Pattern
 
 ```php

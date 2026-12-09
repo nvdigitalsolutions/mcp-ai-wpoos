@@ -36,6 +36,11 @@ description: "Git/GitHub workflow for the mcp-ai-wpoos repo: PRs against alpha-w
   artifacts and local state (e.g. `.lighthouseci/`, `test-results/`). Use
   explicit paths, or pathspec exclusions:
   `git add examples/nvoos-astro-velocity ":(exclude)…/test-results"`.
+- **Never share a file with another open PR.** If an open PR already modifies
+  a file, keep that file out of yours and land your edit after the other PR
+  merges. Two open PRs touching the same hunks guarantee a conflict; this is
+  overlapping file ownership, not a stacked branch. (2026-12-05: a docs PR
+  left the 189 plan and the Frappe runbook to the open P2 PR for this reason.)
 - **A red check may be inherited, not yours.** Before debugging a failing job
   on your PR, check whether the base branch fails it on its own head:
 
@@ -322,6 +327,19 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   commit to a `fix/` branch + PR; a direct mainline hotfix (e.g. `cb9158501f`,
   the #7400 fixture-sync crash fix) should still be recorded by a small
 	  follow-up PR for the audit trail.
+
+- **The branch was DELETED under you (post-merge commits, 2026-12-04).**
+  Symptom: `git push origin <branch>` prints `* [new branch]` for a branch you
+  pushed minutes ago, and `gh pr view <n>` reports `state: MERGED` with the
+  head branch gone. Cause: the squash merge deleted the branch and your later
+  commits descend from the OLD head, which is not an ancestor of
+  `alpha-working` (a squash rewrites history) — so they belong to no open PR.
+  Reopening is impossible. Fix: `git fetch origin alpha-working`,
+  `git switch -c <new-branch> origin/alpha-working`, cherry-pick the
+  post-merge commits (they apply cleanly because the squashed tree matches
+  their parent), push, and open a NEW PR. Verify the result with
+  `gh pr diff <new> --name-only`: a diff showing the whole original PR means
+  the cherry-pick base was wrong. Delete the recreated old branch afterwards.
 - **Recovering work that landed on a foreign base (2026-11-24).** When your
   uncommitted work sits on another agent's branch and their commit must not ride
   along: `switch -c my-branch` (uncommitted changes carry over) → stage your
@@ -482,6 +500,28 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   the copy with `diff -q` per file (byte-identical), commit/push there, then
   `rm -rf .wt-<old>` + `git worktree prune`. `git worktree remove` cannot
   clean the stale dir — it is no longer registered.
+- **Bulk worktree GC: prove content via the object DB, not `git status`
+  (2026-12-04).** Dead shells whose admin dir is gone (`fatal: not a git
+  repository: (NULL)`) can still be removed safely if every file's bytes are
+  recoverable: run `git hash-object --no-filters --stdin-paths` from a valid
+  repo with absolute paths, then `git cat-file --batch-check` and treat only
+  `missing` blobs as unique work. **`--no-filters` is required** — without it
+  `hash-object` applies `.gitattributes` clean filters and reports CRLF files
+  as missing even when they are byte-identical to `HEAD` (a 97-file false
+  positive on this repo before the flag was added).
+- **A copied worktree can share another worktree's admin dir (2026-12-04).**
+  If a directory's `.git` file points at an *existing*
+  `.git/worktrees/<id>` that belongs to a different checkout, git runs fine
+  there but reports thousands of phantom `M`/`D` entries (the shared index
+  describes the other tree) and `git worktree list` omits the copy entirely.
+  Read `cat .git` and compare with the registered worktree before trusting
+  `git status` or deleting: the copy holds no independent git state.
+- **Junctions in `node_modules/.bin` are FILE reparse points (2026-12-04).**
+  Directory junctions unlink with `os.rmdir`, but `.bin/<tool>` symlinks fail
+  with `WinError 267` and need `os.unlink`; branch on
+  `stat.S_ISDIR(os.lstat(p).st_mode)` before unlinking, then remove the tree.
+  A tree with 47 such links (`.wt-toolkit-parity`) aborted the first pass on
+  exactly one file link.
 - **Uncommitted changes + shared tree → copy your paths into the fresh
   worktree (2026-11-07, dictate memory-layer PR):** the worktree starts at
   the base commit with none of your uncommitted work, so first confirm
@@ -492,8 +532,15 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   destinations** — multi-source `cp a.txt b.txt dest/` flattens both into
   `dest/`, not their relative subpaths (a `scripts/*.ps1` landed at the
   app root that way; caught by diffing the worktree's `git status --short`
-  against the main tree's expected change list before staging). For
-  Tauri/Rust apps junction `src-tauri/target` exactly like node_modules
+  against the main tree's expected change list before staging). For a known
+  path list, `cp --parents <paths> .wt-<task>/` preserves every subpath in
+  one call (verified 2026-12-05); compare `git -C .wt-<task> status --short`
+  with the expected list before staging. Write the commit message and PR
+  body inside the worktree (`.commit-msg.txt`, `.pr-body.md`), use
+  `git commit -F` / `gh pr create --body-file`, and delete both before
+  reaping. A repo-relative scratch path avoids any doubt about how a native
+  `gh` resolves MSYS `/tmp`. For Tauri/Rust apps junction
+  `src-tauri/target` exactly like node_modules
   (`fs.symlinkSync(...,'junction')`) — cargo validation is then
   near-instant instead of recompiling ort; both dirs are gitignored, so
   the worktree removal stays clean.
@@ -710,11 +757,15 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   `git worktree remove <path>`, require *both*
   `git -C <path> status --porcelain` empty **and**
   `git -C <path> rev-list --count '@{u}..HEAD'` = 0. A detached HEAD has no
-  upstream, so it can never pass — report it and leave it. Removing a clean,
-  pushed worktree loses nothing (the branch survives on `origin`); removing a
-  dirty one destroys work that exists nowhere else. Use `--force` only to get
-  past genuinely ignored files such as `.env`, never to override a dirty status
-  — and **not** for `vendor/`, which is tracked here (see the next bullet).
+  upstream, so it can never pass — report it and leave it. A branch pushed
+  with an explicit refspec (`git push origin <branch>:refs/heads/<branch>`,
+  no `-u`) also has no `@{u}` even when the remote ref is current; substitute
+  `git ls-remote origin refs/heads/<branch>` == `git rev-parse HEAD`. Removing
+  a clean, pushed worktree loses nothing (the branch survives on `origin`);
+  removing a dirty one destroys work that exists nowhere else. Use `--force`
+  only to get past genuinely ignored files such as `.env`, never to override a
+  dirty status — and **not** for `vendor/`, which is tracked here (see the
+  next bullet).
 - **`git worktree remove` can deregister then fail to delete (Windows,
   2026-12-02).** A `Permission denied` while deleting leaves the tree
   half-removed: the worktree is no longer registered (a retry answers
@@ -866,6 +917,12 @@ can appear in the repo root. Two failure modes follow:
   `git checkout -- <file>` on a healthy file is harmless, so the recovery
   habit is fine; the *diagnosis* is what needs the cheap check first.
 
+- **Executable bits are not set by `chmod` on this Windows checkout
+  (2026-12-03).** `chmod +x gate.sh` still staged as `100644` because
+  `core.filemode` is false. Set it in the index:
+  `git update-index --chmod=+x <path>`, amend (or commit), and confirm
+  `git ls-files --stage <path>` shows `100755`.
+
 ## Pathspec commits, shared-index races, workflow YAML (learned 2026-11-02, Cognition rebrand session)
 
 - **`git commit -- <paths>` traps:** options (`-m`) must come BEFORE the
@@ -1016,6 +1073,25 @@ no real account.
   `git archive --format=tar HEAD | tar -t | grep -c '^dir/'` (0 = excluded). Use
   `dir/` to drop the directory entry itself, `dir/**` to keep an empty entry.
 
+## A shallow worktree reports enormous pushes (2026-12-03)
+
+`git push` from a shallow `wt-*` checkout can print
+`Writing objects: 100% (900/900), 209.41 MiB` for a one-line commit. The clone
+is shallow (`git rev-parse --is-shallow-repository`), so negotiation sends
+objects the remote may already have; it is bandwidth noise, not content.
+
+Prove the real footprint with the range, not the push summary:
+
+```bash
+git rev-list --objects <base>..HEAD | wc -l
+git rev-list --objects <base>..HEAD \
+  | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' \
+  | sort -k2 -nr | head -5
+```
+
+A handful of objects means the push is fine — GitHub dedupes by SHA. Do not
+deepen the clone mid-task to "fix" it.
+
 ## gh CLI gotchas
 
 - **`git archive` strips `package.json` and `bin/` repo-wide** — the root
@@ -1082,6 +1158,14 @@ no real account.
   only need "did my jobs pass":
   `gh run view <id> --json jobs --jq '.jobs[] | [.name,.status,(.conclusion//"-")] | @tsv'`.
   A blank poll is not a failure — do not cancel and retry the workflow.
+- **A merged PR cancels its in-flight checks; `gh pr checks` renders that as
+  `fail` (2026-12-03).** `gh run view <id>` shows "The run was canceled by
+  @…". Read the annotation before chasing a code failure: the code was never
+  tested, and the merge already happened.
+- **`gh pr view --json headRefOid` can lag a just-pushed commit
+  (2026-12-03).** The PR page reported the previous head for a minute after a
+  successful push. Confirm the remote tip with
+  `git ls-remote origin refs/heads/<branch>` before concluding the push failed.
 - After a forced push, GitHub recomputes conflict status automatically;
   re-check `mergeable` before reporting done.
 
@@ -1099,10 +1183,30 @@ no real account.
   bin/check-license-boundary.sh` enforces per-tree licence headers: `lib/core/src`
   must be **MIT** (a GPL `SPDX-License-Identifier` there fails with
   `lib/core/src contains files declaring GPL (package is MIT)`), `includes/`
-  GPL-only, `addons/pro/includes` + `addons/canvas` Proprietary-only. The
-  `Licence boundary intact` check fails in ~20 s, so this is the cheapest
-  CI failure to prevent — and the easiest to misdiagnose as a code problem
-  when the diff is only a docblock.
+  GPL-only, `addons/pro/includes` + `addons/pro/lib/database` + `addons/canvas`
+  Proprietary-only. The gate reads **both** the WPCS `@license` tag and
+  `SPDX-License-Identifier`, and fails any file carrying **more than one SPDX
+  tag** — under REUSE/SPDX multiple tags are a conjunction, not a choice, so a
+  stale `GPL-3.0-or-later` left beside `LicenseRef-Proprietary` grants GPL
+  rights on that file. `bin/add-spdx-headers.php` replaces the SPDX paragraph
+  instead of appending a second one; run it on a new tree, then re-run the gate.
+  The map is [`LICENSING.md`](../../../LICENSING.md). The `Licence boundary
+  intact` check fails in ~20 s, so this is the cheapest CI failure to prevent —
+  and the easiest to misdiagnose as a code problem when the diff is only a
+  docblock.
+- **`git diff --cached` on a temp index compares against HEAD, not the commit's
+  parent (2026-12-09).** After
+  `GIT_INDEX_FILE=… git read-tree origin/alpha-working` the temp index holds the
+  base tree, so `--cached` lists the whole gap between the *local* HEAD and that
+  base — 268 files on this repo — even when the tree holds only your paths.
+  Verify the commit with
+  `git --no-pager diff-tree -r --name-status origin/alpha-working <commit>`
+  (88 files was the real delta: header-only PHP plus docs).
+- **Check the PR is still open before re-cutting it (2026-12-09).** The owner
+  merges quickly; `gh pr view <n> --json state` answered `MERGED` minutes after
+  a PR opened. Never open a duplicate branch and PR for work that already
+  landed — verify by content (`git ls-tree origin/alpha-working -- <path>`)
+  and fix any post-merge check failure forward on a fresh one-line PR.
 - **The docs contract gate is the second-cheapest failure.** `php
   bin/check-file-docs.php --new-files-only --strict --base=origin/alpha-working`
   checks every new TS/JS/Astro/Rust file for an SPDX line and a purpose header
@@ -1300,3 +1404,70 @@ count line when a run is clean.
 clears the whole class in one pass. When the change is spacing only, say so in
 the PR body — `git diff --ignore-all-space -- <file>` empty is the evidence
 (same rule as §5 above).
+
+## Repairing a corrupt object store (2026-12-06)
+
+`git fetch` failing with `fatal: pack has N unresolved deltas` /
+`fatal: fetch-pack: invalid index-pack output`, or a push failing with
+`unresolved deltas left after unpacking` / `unable to read <sha>`, is a **local
+object-store** fault, not a network one. The server builds a thin pack against
+objects it believes the client has; the client cannot resolve those bases.
+
+Diagnose first — do not re-clone:
+
+```bash
+git fsck --connectivity-only --no-dangling --no-progress
+```
+
+The usual shape is a short list of `missing blob <sha>` lines (this repo had
+nine, several 15 MB assets) plus commit-graph complaints about commits that a
+history rewrite pruned. Restore each missing blob from the GitHub blobs API,
+which serves any blob without a clone:
+
+```bash
+gh api repos/OWNER/REPO/git/blobs/<sha> --jq .content | base64 -d > /tmp/blob
+git hash-object -w /tmp/blob      # must print <sha>
+```
+
+Then drop the derived commit-graph cache (safe; git rebuilds it) and re-check:
+
+```bash
+rm -rf .git/objects/info/commit-graph .git/objects/info/commit-graphs
+git fsck --connectivity-only --no-dangling     # silent when clean
+git fetch --prune origin                       # now succeeds
+```
+
+After the fetch, move the local branch without checking it out (safe only when
+no worktree has it checked out — confirm with `git worktree list`):
+
+```bash
+git branch -f <branch> origin/<branch>
+git rev-list --left-right --count <branch>...origin/<branch>   # 0  0
+```
+
+If `git branch -f` warns `branch.<name>.merge has multiple values`, collapse the
+duplicates: `git config --unset-all branch.<name>.merge` then
+`git config --add branch.<name>.merge refs/heads/<name>`.
+
+**Sweep orphaned `tmp_pack_*` files.** A failed fetch leaves its partial pack in
+`.git/objects/pack/tmp_pack_*`; nothing indexes or prunes it. This repo carried
+29 of them from months of failures and a **71 GB** `.git`; deleting them freed
+~30 GB with no effect on reachable objects. Delete only files older than the
+newest in-flight fetch (`find … -name 'tmp_pack_*' -mtime +0 -delete`), and never
+delete indexed `pack-*.pack`.
+
+## Merging when the local worktree is dirty (2026-12-06)
+
+`gh pr merge` switches the local branch to clean up and aborts with
+`Please commit your changes or stash them before you switch branches.` when a
+worktree is dirty — including another agent's work in a shared worktree. Merge
+server-side and leave the local tree alone:
+
+```bash
+gh api -X PUT repos/OWNER/REPO/pulls/<n>/merge \
+  -f merge_method=squash -f commit_title='<title> (#<n>)'
+```
+
+The server deletes the head branch; a following
+`gh api -X DELETE repos/OWNER/REPO/git/refs/heads/<branch>` may answer 422
+because it is already gone.

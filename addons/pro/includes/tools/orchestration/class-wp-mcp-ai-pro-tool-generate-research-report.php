@@ -1109,7 +1109,7 @@ class WP_MCP_AI_Pro_Tool_Generate_Research_Report {
 		switch ( $provider ) {
 			case 'openai':
 				// Prefer GPT-4 for research if available.
-				return isset( $settings['openai_model'] ) ? $settings['openai_model'] : 'gpt-6.1-sol';
+				return isset( $settings['openai_model'] ) ? $settings['openai_model'] : 'gpt-6.2-sol';
 
 			case 'gemini':
 				return isset( $settings['default_gemini_model'] ) ? $settings['default_gemini_model'] : 'gemini-3.5-flash-lite';

@@ -29,6 +29,7 @@ Concrete implementations of the domain interfaces from `nvoos/core`, backed by W
 | `MlArtifactCache` | `ModelStoreInterface` | Request-scoped memoisation over a model store |
 | `MlMetricSink` | `MetricSinkInterface` | `WP_MCP_AI_Metric_Event_Store::insert_batch` |
 | `MlJobDispatcher` | queue handler | `nvoos.ml.train` action + `WP_MCP_AI_Job_Store` |
+| `AssistantDirectory` | `AssistantDirectoryInterface` | `get_post`, `get_posts`, `WP_MCP_AI_Assistant_CPT::get_assistant_configuration` |
 
 ## Inputs / Outputs / Neighbors
 

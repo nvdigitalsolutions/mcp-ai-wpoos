@@ -76,7 +76,7 @@ pub struct StatusInfo {
 /// Reject commands invoked from any window other than the main one.
 /// The overlay webview ships the same JS bundle, so this is defense in
 /// depth: capabilities alone cannot gate custom commands.
-fn main_window_only(window: &tauri::Window) -> AppResult<()> {
+pub(crate) fn main_window_only(window: &tauri::Window) -> AppResult<()> {
     if window.label() != "main" {
         return Err(AppError::Auth(
             "this command is only available from the main window".into(),

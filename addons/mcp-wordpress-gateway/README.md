@@ -136,3 +136,6 @@ because the version is pinned and CI-gated (`check:pins`).
 - [docdyhr/mcp-wordpress](https://github.com/docdyhr/mcp-wordpress) — MIT, © 2025 Aionda GmbH
 - [Model Context Protocol TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) — MIT
 - [Express](https://expressjs.com/) — MIT
+
+Full license texts: [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+Repo-wide index: [`CREDITS.md`](../../CREDITS.md).

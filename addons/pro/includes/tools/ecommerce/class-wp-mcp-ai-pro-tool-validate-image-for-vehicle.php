@@ -704,7 +704,7 @@ class WP_MCP_AI_Pro_Tool_Validate_Image_For_Vehicle implements WP_MCP_AI_Tool_In
 		$response = $client->create_chat_completion(
 			$messages,
 			array(
-				'model'                 => 'gpt-6.1-sol',
+				'model'                 => 'gpt-6.2-sol',
 				'max_completion_tokens' => 1500,
 				'response_format'       => array( 'type' => 'json_object' ),
 			)

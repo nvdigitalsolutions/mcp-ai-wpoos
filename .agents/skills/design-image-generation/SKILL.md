@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: design-image-generation
-description: Generate images using AI models — Gemini, DALL·E, Stable Diffusion, Midjourney, Flux, Leonardo, Ideogram, and more. MCP bridge tools are primary; the Design Stack media worker is the fallback for advanced providers. Covers prompt engineering, model selection, size/aspect ratios, style parameters, batch generation, multi-site awareness, and WordPress integration. Use when you need to create hero images, social graphics, product mockups, brand illustrations, or any visual asset for marketing, social media, or e-commerce.
+description: "Generate images using AI models — Gemini, DALL·E, Stable Diffusion, Midjourney, Flux, Leonardo, Ideogram. MCP bridge tools are primary; the Design Stack media worker is the fallback for advanced providers. Covers prompt engineering, model/size selection, style parameters, batch generation, multi-site awareness, and WordPress integration. Use for hero images, social graphics, product mockups, brand illustrations, or any marketing/social/e-commerce visual."
 license: Proprietary. See LICENSE.txt
 metadata:
   type: Skill
@@ -306,6 +306,50 @@ set_post_thumbnail( $post_id, $attachment_id );
 update_post_meta( $attachment_id, '_ai_prompt', $prompt );
 update_post_meta( $attachment_id, '_ai_model', $model );
 ```
+
+## Print masters (DTG / POD)
+
+Generation resolution decides whether a design can be printed at all. A
+raster trace or upscale cannot add detail, so measure before calling anything
+"print-ready".
+
+**Resolution budget.** `effective DPI = source pixels ÷ art width in inches`
+and `upscale = target pixels ÷ source pixels`.
+
+| Art width | Source | Effective DPI | Verdict |
+|---|---|---|---|
+| 12 in | 896 px | 74.7 | Refuse (4.0× upscale) |
+| 5.9 in | 896 px | 151.9 | Pass (2.0×) |
+
+- Apparel floor **150 DPI**, ideal **300 DPI**. Refuse rather than upscale
+  past ~3–4× — regenerate larger at source instead.
+- Size the art to the **placement's** print area, not the garment: Printful
+  `front_large` is 15 × 18 in.
+
+**Printful file rules (verified against the live v2 API).**
+
+- **SVG is not an accepted print file.** PDF is accepted *if flattened*;
+  PNG/JPG are the practical deliverables.
+- AOP cotton crew-neck tee = catalog product **1414**, type
+  `DIRECT-TO-FABRIC`, placements `front_dtfabric`, `back_dtfabric`,
+  `sleeve_left_dtfabric`, `sleeve_right_dtfabric`. No published print-area
+  dimensions for DTFABRIC — derive them from the mockup.
+- The `front` placement was deprecated 2025-05-17; use `front_large`.
+
+**Vectorisation discipline.**
+
+- **Palette-snap before tracing, never after.** A trace is faithful to its
+  source; post-trace recolouring produces muddy edge pixels.
+- **Never count flat-colour bands with `imagecopyresampled`** — it invents
+  intermediate colours. Sample the original pixels.
+- `generate_gemini_image` with `output_format:svg` traces its **own raster**;
+  it is not native vector authoring. Inspect `requested_format`, `vectorized`
+  and `warnings` in the result before calling a master vector.
+
+**WordPress upload cap.** WP downscales uploads above 2560 px. Add
+`add_filter( 'big_image_size_threshold', '__return_false' )` before
+sideloading a print master, or the master silently shrinks and fails the DPI
+gate.
 
 ## Common Mistakes
 

@@ -94,7 +94,7 @@ logger, and fires the `wp_mcp_ai_restriction_lifted` action.
 ### WP-CLI
 
 ```bash
-wp mcp-ai restrictions list [--type=rate_limit] [--user=42] [--format=json]
+wp mcp-ai restrictions list [--type=rate_limit] [--user-id=42] [--format=json]
 wp mcp-ai restrictions lift 42 [--type=all]
 wp mcp-ai restrictions add 42 --reason="Manual review" [--expires-in=86400]
 ```

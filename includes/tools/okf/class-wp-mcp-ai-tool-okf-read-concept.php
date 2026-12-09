@@ -146,9 +146,14 @@ class WP_MCP_AI_Tool_OKF_Read_Concept implements WP_MCP_AI_Tool_Interface, WP_MC
 	}
 
 	/**
-	 * Escape frontmatter values for safe output.
+	 * Escape frontmatter values for safe output, recursively.
+	 *
+	 * Frontmatter may nest: OKF v0.2 provenance records are lists of objects,
+	 * so a one-level array_map() both warns ("Array to string conversion")
+	 * and replaces the record with the literal string "Array".
 	 *
 	 * @since 2.1.0
+	 * @since 1.2.32 Recursive.
 	 *
 	 * @param array $frontmatter Raw frontmatter.
 	 * @return array
@@ -156,12 +161,32 @@ class WP_MCP_AI_Tool_OKF_Read_Concept implements WP_MCP_AI_Tool_Interface, WP_MC
 	private function escape_frontmatter( $frontmatter ) {
 		$escaped = array();
 		foreach ( $frontmatter as $key => $value ) {
-			if ( is_array( $value ) ) {
-				$escaped[ esc_html( $key ) ] = array_map( 'esc_html', $value );
-			} else {
-				$escaped[ esc_html( $key ) ] = esc_html( (string) $value );
-			}
+			$escaped[ esc_html( (string) $key ) ] = $this->escape_frontmatter_value( $value );
 		}
 		return $escaped;
+	}
+
+	/**
+	 * Escape one frontmatter value, preserving scalars and nesting.
+	 *
+	 * @since 1.2.32
+	 *
+	 * @param mixed $value Raw value.
+	 * @return mixed
+	 */
+	private function escape_frontmatter_value( $value ) {
+		if ( is_array( $value ) ) {
+			$escaped = array();
+			foreach ( $value as $key => $item ) {
+				$escaped[ is_int( $key ) ? $key : esc_html( (string) $key ) ] = $this->escape_frontmatter_value( $item );
+			}
+			return $escaped;
+		}
+
+		if ( null === $value || is_bool( $value ) || is_int( $value ) || is_float( $value ) ) {
+			return $value;
+		}
+
+		return esc_html( (string) $value );
 	}
 }

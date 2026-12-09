@@ -106,11 +106,21 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 		$cart_state   = array(
 			'items'          => array(
 				array(
-					'key'      => 'abc',
-					'id'       => 3,
-					'name'     => 'Halo Chair',
-					'quantity' => 2,
-					'prices'   => array( 'price' => '849' ),
+					'key'       => 'abc',
+					'id'        => 3,
+					'name'      => 'Halo Chair',
+					'quantity'  => 2,
+					'prices'    => array( 'price' => '849' ),
+					'variation' => array(
+						array(
+							'attribute' => 'Colour',
+							'value'     => 'Ink',
+						),
+						array(
+							'attribute' => 'Size',
+							'value'     => 'L',
+						),
+					),
 				),
 			),
 			'totals'         => array(
@@ -172,17 +182,11 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 		);
 
 		return static function ( $method, $path ) use ( $cart_state, $checkout_doc ) {
-			if ( 'POST' === $method && '/cart' === $path ) {
+			if ( 'GET' === $method && '/cart' === $path ) {
 				return array(
 					'status'  => 200,
 					'headers' => array( 'cart-token' => 'tok-123' ),
-					'body'    => '{}',
-				);
-			}
-			if ( 'GET' === $method && '/cart' === $path ) {
-				return array(
-					'status' => 200,
-					'body'   => wp_json_encode( $cart_state ),
+					'body'    => wp_json_encode( $cart_state ),
 				);
 			}
 			if ( 'GET' === $method && '/checkout' === $path ) {
@@ -248,7 +252,7 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 		// route must relay it as a typed 502, never destructure it.
 		$this->stub_store_api(
 			static function ( $method, $path ) {
-				if ( 'POST' === $method && '/cart' === $path ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
 					return array(
 						'status'  => 200,
 						'headers' => array(),
@@ -295,6 +299,9 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 		$this->assertSame( 'checkout-draft', $data['orderStatus'] );
 		$this->assertCount( 1, $data['items'] );
 		$this->assertSame( 'Halo Chair', $data['items'][0]['name'] );
+		$this->assertSame( 'Ink / L', $data['items'][0]['variant'] );
+		$this->assertSame( 'Colour', $data['items'][0]['attributes'][0]['name'] );
+		$this->assertSame( 'Ink', $data['items'][0]['attributes'][0]['value'] );
 		$this->assertSame( '169800', $data['totals']['totalPrice'] );
 		$this->assertSame( 'Jane', $data['billingAddress']['firstName'] );
 		$this->assertSame( '1 Astro Way', $data['shippingAddress']['address1'] );
@@ -414,7 +421,7 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 		$calls = array();
 		$this->stub_store_api(
 			static function ( $method, $path ) {
-				if ( 'POST' === $method && '/cart' === $path ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
 					return array(
 						'status'  => 200,
 						'headers' => array( 'cart-token' => 'tok-123' ),
@@ -550,7 +557,7 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 	public function test_total_mismatch_preserves_refreshed_cart(): void {
 		$this->stub_store_api(
 			static function ( $method, $path ) {
-				if ( 'POST' === $method && '/cart' === $path ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
 					return array(
 						'status'  => 200,
 						'headers' => array( 'cart-token' => 'tok-123' ),
@@ -621,7 +628,7 @@ class TestCheckoutController extends WP_Test_REST_TestCase {
 	public function test_place_order_rate_limits(): void {
 		$this->stub_store_api(
 			static function ( $method, $path ) {
-				if ( 'POST' === $method && '/cart' === $path ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
 					return array(
 						'status'  => 200,
 						'headers' => array( 'cart-token' => 'tok-123' ),

@@ -6,6 +6,25 @@ site-side AI assistants through retrieval (RAG): base knowledge documents
 (`profession-playbooks/`), profession metadata (`professions/`), and team
 definitions (`teams/`).
 
+## Seed registry
+
+`seed-registry.json` is the canonical inventory of what the plugin seeds from
+this tree: dataset key, post type, source path, expected count, ceiling ratio,
+completion gate, and dataset version. Every seeder reads its expected count and
+gate from this file through `WP_MCP_AI_Seed_Guard`
+(`includes/class-wp-mcp-ai-seed-guard.php`), which also takes an atomic lock and
+refuses inserts above `expected_count × ceiling_ratio`.
+
+1. When a dataset's source files change count, update `expected_count` here in
+the same change. A stale count either blocks a legitimate seed or lets a
+runaway through.
+2. Bump `version` when an existing site should re-run the seed. The gate records
+the version it completed.
+3. Keep the Content Graph mirror
+   (`plugins/nvoos-content-graph-ai-platform/data/knowledge-base/seed-registry.json`)
+   aligned. Gate option names are shared between the two plugins on purpose, so
+   a site running both never seeds twice.
+
 ## Fact freshness contract (sync rule)
 
 The `wpoos_developer.txt` files and the `technology.json` entry carry product

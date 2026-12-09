@@ -33,7 +33,7 @@ class WP_MCP_AI_CLI_Thread_Command extends WP_MCP_AI_CLI_Base_Command {
 	 *
 	 * ## OPTIONS
 	 *
-	 * [--user=<id>]
+	 * [--user-id=<id>]
 	 * : Filter by user ID.
 	 *
 	 * [--assistant=<id>]
@@ -73,7 +73,7 @@ class WP_MCP_AI_CLI_Thread_Command extends WP_MCP_AI_CLI_Base_Command {
 		$table        = $manager->get_threads_table();
 		$limit        = min( 100, absint( $assoc_args['limit'] ?? 20 ) );
 		$status       = sanitize_key( $assoc_args['status'] ?? 'active' );
-		$user_id      = isset( $assoc_args['user'] ) ? absint( $assoc_args['user'] ) : 0;
+		$user_id      = isset( $assoc_args['user-id'] ) ? absint( $assoc_args['user-id'] ) : 0;
 		$assistant_id = isset( $assoc_args['assistant'] ) ? absint( $assoc_args['assistant'] ) : 0;
 		$format       = $assoc_args['format'] ?? 'table';
 

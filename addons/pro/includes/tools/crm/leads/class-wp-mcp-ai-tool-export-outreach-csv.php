@@ -197,6 +197,15 @@ class WP_MCP_AI_Tool_Export_Outreach_Csv implements WP_MCP_AI_Tool_Interface, WP
 			'booking_url',
 			'source',
 			'observed_at',
+			'profile_fit_status',
+			'profile_fit_score',
+			'profile_fit_confidence',
+			'profile_fit_reason',
+			'import_disposition',
+			'source_url',
+			'source_run_id',
+			'last_gate_codes',
+			'last_gate_at',
 		);
 		fputcsv( $handle, $columns );
 
@@ -271,6 +280,15 @@ class WP_MCP_AI_Tool_Export_Outreach_Csv implements WP_MCP_AI_Tool_Interface, WP
 				get_post_meta( $lead_id, '_oa_booking_url', true ),
 				get_post_meta( $lead_id, '_crm_source', true ),
 				$observed,
+				get_post_meta( $lead_id, '_crm_profile_fit_status', true ),
+				get_post_meta( $lead_id, '_crm_profile_fit_score', true ),
+				get_post_meta( $lead_id, '_crm_profile_fit_confidence', true ),
+				get_post_meta( $lead_id, '_crm_profile_fit_reason', true ),
+				get_post_meta( $lead_id, '_crm_import_disposition', true ),
+				get_post_meta( $lead_id, '_crm_source_url', true ),
+				get_post_meta( $lead_id, '_crm_source_run_id', true ),
+				self::gate_codes( $lead_id ),
+				self::gate_at( $lead_id ),
 			);
 
 			$row = array_map( array( __CLASS__, 'csv_safe' ), $row );
@@ -299,6 +317,36 @@ class WP_MCP_AI_Tool_Export_Outreach_Csv implements WP_MCP_AI_Tool_Interface, WP
 			'columns'  => $columns,
 			'preview'  => $preview,
 		);
+	}
+
+	/**
+	 * Codes from the most recent gate attempt.
+	 *
+	 * @param int $lead_id Lead ID.
+	 * @return string
+	 */
+	private static function gate_codes( $lead_id ) {
+		$history = get_post_meta( absint( $lead_id ), '_crm_last_gate_result', true );
+		if ( ! is_array( $history ) || empty( $history[0]['codes'] ) ) {
+			return '';
+		}
+
+		return implode( ',', array_map( 'sanitize_key', (array) $history[0]['codes'] ) );
+	}
+
+	/**
+	 * Timestamp of the most recent gate attempt.
+	 *
+	 * @param int $lead_id Lead ID.
+	 * @return string
+	 */
+	private static function gate_at( $lead_id ) {
+		$history = get_post_meta( absint( $lead_id ), '_crm_last_gate_result', true );
+		if ( ! is_array( $history ) || empty( $history[0]['at'] ) ) {
+			return '';
+		}
+
+		return sanitize_text_field( (string) $history[0]['at'] );
 	}
 
 	/**

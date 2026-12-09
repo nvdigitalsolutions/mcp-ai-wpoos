@@ -58,6 +58,7 @@ function wp_mcp_ai_analytics_init() {
 	require_once __DIR__ . '/adapters/class-wp-mcp-ai-analytics-cloudways-adapter.php';
 
 	// Phase 3: Core service singleton.
+	require_once __DIR__ . '/class-wp-mcp-ai-chart-block-builder.php';
 	require_once __DIR__ . '/class-wp-mcp-ai-analytics-service.php';
 
 	// Register adapters immediately (they have no external dependencies).

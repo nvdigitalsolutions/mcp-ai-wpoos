@@ -473,6 +473,53 @@ Rendered behavior:
   scaffold time (`{ "accent": "#720eec", ... }`); the scaffold warns when
   rendered pairs fail WCAG AA (SC 1.4.3) — warnings, never blocks.
 
+### On-site commerce (cart, checkout, payment)
+
+By default a product build is **Woo hand-off**: the PDP buy box posts to the
+CMS cart and every cart/checkout URL stays on the source origin. A profile can
+move the whole purchase path onto the forged site:
+
+```jsonc
+{
+  "commerce": {
+    "onSite": true,            // emit the forged cart + checkout
+    "currency": "USD",         // ISO-4217, drives prices + the payment element
+    "supportUrl": "/contact/"  // support link in cart/checkout copy
+  },
+  "deploy": { "runtime": "managed" }
+}
+```
+
+Requirements, enforced before any write:
+
+- a `products` collection (there is nothing to sell otherwise);
+- `--render ssr` — the checkout island and the cart sync run at request time;
+- `deploy.runtime: "managed"` — the `/api/*` BFF is what reaches the CMS.
+
+What lands in the generated project:
+
+| Surface | Hand-off | On-site |
+| --- | --- | --- |
+| `src/lib/commerce.generated.ts` | absolute cart/checkout URLs on the source origin | `/cart/`, `/checkout/` + currency/support |
+| `src/components/ProductBuy.astro` | GET to WooCommerce (no JS required) | intercepted → local cart |
+| `src/lib/store/cart.ts` | shipped (inert) | local cart + session rotation |
+| `src/pages/cart/`, `src/pages/checkout/` | — | cart sync, address → review, Stripe Payment Element, local confirmation |
+| `package.json` | — | `@astrojs/react`, React 19, Stripe.js + Elements, zod |
+| `astro.config.mjs` | — | `react()` added to `integrations` |
+
+The buy box is deliberately simple: it handles a **simple** product, and a
+variant `select` when the caller supplies variants. A `variable` product with
+no variant data renders a link to its source page instead of an add-to-cart form
+Woo would reject — a colour × size matrix is a site-specific PDP (see the
+`mcp-ai-wpoos-astro-forge` skill reference).
+
+The managed proxy always forwards `x-nvoos-cart-session`, the header the
+bridge keys the server-side Woo cart by.
+
+Verification (hermetic): scaffold against `scripts/wp-fixture-server.mjs`, then
+`npx astro check` and `npm run build`. The forge tests cover the globals, the
+react wiring and the emitted stack.
+
 ### SEO surfaces (generated per site)
 
 - `/feed.xml` (RSS 2.0), `/404.html`, `/sitemap.xml`, `/robots.txt`.

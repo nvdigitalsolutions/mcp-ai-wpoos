@@ -411,6 +411,7 @@ class WP_MCP_AI_Appointment_CPT {
 				if ( $status ) {
 					$status_classes = array(
 						'scheduled'   => 'scheduled',
+						'pending'     => 'scheduled',
 						'confirmed'   => 'confirmed',
 						'completed'   => 'completed',
 						'cancelled'   => 'cancelled',

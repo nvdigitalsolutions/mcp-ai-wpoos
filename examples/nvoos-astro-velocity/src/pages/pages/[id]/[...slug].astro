@@ -106,6 +106,16 @@ const body = envelope
 	? contentBody(envelope)
 	: { blocks: null, html: local?.rendered?.html ?? '' };
 const draftPreview = previewActive && envelope !== null && envelope.status !== undefined && envelope.status !== 'publish';
+// PDF/Word exports exist for published API documents only; local content has
+// no server-side document to render (and a draft must never be downloadable).
+const pdfHref =
+	envelope && !draftPreview
+		? `${canonical.replace(/\/+$/, '')}/index.pdf`
+		: undefined;
+const docxHref =
+	envelope && !draftPreview
+		? `${canonical.replace(/\/+$/, '')}/index.docx`
+		: undefined;
 const jsonld = [
 	webPageJsonLd({
 		name: envelope ? envelope.title : (local?.data.title ?? ''),
@@ -124,6 +134,8 @@ const jsonld = [
 	description={description}
 	canonical={canonical}
 	markdownHref={canonical ? `${canonical.replace(/\/+$/, '')}/index.md` : undefined}
+	pdfHref={pdfHref}
+	docxHref={docxHref}
 	jsonld={jsonld}
 >
 	<nav class="breadcrumbs" aria-label="Breadcrumb">
@@ -131,6 +143,12 @@ const jsonld = [
 	</nav>
 	<article>
 		<h1>{envelope ? envelope.title : local?.data.title}</h1>
+		{(pdfHref || docxHref) && (
+			<p class="page-actions">
+				{pdfHref && <a href={pdfHref}>Download PDF</a>}
+				{docxHref && <a href={docxHref}>Download Word</a>}
+			</p>
+		)}
 		{
 			draftPreview && (
 				<div class="preview-banner" role="status">
@@ -143,6 +161,11 @@ const jsonld = [
 </BaseLayout>
 
 <style>
+	.page-actions {
+		margin-block: -0.5rem 1rem;
+		font-size: 0.9rem;
+	}
+
 	.preview-banner {
 		display: inline-block;
 		margin-block-end: 1rem;

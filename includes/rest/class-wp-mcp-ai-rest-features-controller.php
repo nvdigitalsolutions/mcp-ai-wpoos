@@ -63,18 +63,52 @@ class WP_MCP_AI_REST_Features_Controller {
 	 * Permission check — feature presence is not secret, but the console is
 	 * an authenticated surface: any logged-in user may read the map.
 	 *
+	 * Headless clients (the Complete Console BFF, the standalone Pro SPA, the
+	 * Frappe bridge) have no cookie session: they present an assistant
+	 * credential or bearer token instead. The plugin's authenticator is not
+	 * wired to `rest_authentication_errors`, so every route resolves its own
+	 * caller; without the branch below a credential-authenticated boot fetch
+	 * fails 401 while `/assistants` and `/chat` succeed on the same token.
+	 *
 	 * @since 2.4.0
+	 * @since 1.2.30 Accepts assistant-credential and bearer authentication.
+	 *
+	 * @param WP_REST_Request|null $request Current REST request.
 	 * @return bool|WP_Error
 	 */
-	public function permissions_check() {
-		if ( ! is_user_logged_in() ) {
-			return new WP_Error(
-				'rest_forbidden',
-				__( 'You must be logged in to read feature availability.', 'mcp-ai-wpoos' ),
-				array( 'status' => 401 )
-			);
+	public function permissions_check( $request = null ) {
+		if ( is_user_logged_in() && current_user_can( 'read' ) ) {
+			return true;
 		}
-		return true;
+
+		if ( $request instanceof WP_REST_Request && class_exists( 'WP_MCP_AI_REST_Authenticator' ) ) {
+			$authenticator = new WP_MCP_AI_REST_Authenticator();
+			$context       = $authenticator->authenticate( $request );
+
+			if ( is_wp_error( $context ) ) {
+				// Keep the historical `rest_forbidden` for callers that sent no
+				// credentials at all; surface a credential-specific failure
+				// (invalid/revoked token, wrong scheme) so headless clients can
+				// report a redacted, actionable error.
+				if ( 'rest_not_authenticated' !== $context->get_error_code() ) {
+					return $context;
+				}
+			} else {
+				$user_id = isset( $context['user_id'] ) ? absint( $context['user_id'] ) : 0;
+
+				// Guest tokens authenticate but carry no WordPress identity; the
+				// manifest stays behind a real user, matching the cookie path.
+				if ( $user_id > 0 && user_can( $user_id, 'read' ) ) {
+					return true;
+				}
+			}
+		}
+
+		return new WP_Error(
+			'rest_forbidden',
+			__( 'You must be logged in to read feature availability.', 'mcp-ai-wpoos' ),
+			array( 'status' => 401 )
+		);
 	}
 
 	/**

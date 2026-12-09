@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { SANITIZE_VERSION, SANITIZE_OPTIONS, relativizeInternalUrl, sanitizeHtml } from '../lib/sanitize.ts';
+import { SANITIZE_VERSION, SANITIZE_OPTIONS, privacyEmbedUrl, relativizeInternalUrl, sanitizeHtml } from '../lib/sanitize.ts';
 
 describe('sanitizeHtml — content passes', () => {
 	it('keeps Gutenberg block markup', () => {
@@ -35,6 +35,18 @@ describe('sanitizeHtml — content passes', () => {
 			'<iframe src="https://www.youtube-nocookie.com/embed/abc" title="Video" width="560" height="315" frameborder="0" allowfullscreen></iframe>'
 		);
 		expect(out).toContain('youtube-nocookie.com/embed/abc');
+		// v6: an embed loads lazily (inert above the fold) and never leaks the
+		// full referrer to a third-party player.
+		expect(out).toContain('loading="lazy"');
+		expect(out).toContain('referrerpolicy="strict-origin-when-cross-origin"');
+	});
+
+	it('keeps an explicit iframe loading policy', () => {
+		const out = sanitizeHtml(
+			'<iframe src="https://player.vimeo.com/video/1" title="V" loading="eager" referrerpolicy="no-referrer"></iframe>'
+		);
+		expect(out).toContain('loading="eager"');
+		expect(out).toContain('referrerpolicy="no-referrer"');
 	});
 
 	it('adds noopener noreferrer to target=_blank links', () => {
@@ -193,11 +205,49 @@ describe('sanitizeHtml — forms survive, attack surface stays closed (114 §3.9
 
 describe('sanitize contract', () => {
 	it('exposes a versioned allowlist for stale-copy detection', () => {
-		expect(SANITIZE_VERSION).toBe(5); // v5 keeps <model-viewer> (3D product viewer).
+		expect(SANITIZE_VERSION).toBe(7); // v7 adds privacy-enhanced embeds; v6 added lazy/referrer-safe iframes.
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('figure');
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('form');
 		expect(SANITIZE_OPTIONS.allowedTags).toContain('model-viewer');
 		expect(SANITIZE_OPTIONS.allowedTags).not.toContain('script');
+	});
+});
+
+describe('sanitizeHtml — privacy embeds (v7)', () => {
+	it('rewrites YouTube embeds to the nocookie host', () => {
+		const out = sanitizeHtml(
+			'<iframe src="https://www.youtube.com/embed/abc123" title="Video"></iframe>'
+		);
+		expect(out).toContain('https://www.youtube-nocookie.com/embed/abc123');
+		expect(out).not.toContain('www.youtube.com/embed');
+	});
+
+	it('rewrites the bare youtube.com host too', () => {
+		expect(privacyEmbedUrl('https://youtube.com/embed/x')).toBe(
+			'https://www.youtube-nocookie.com/embed/x'
+		);
+	});
+
+	it('adds dnt=1 to a Vimeo player and keeps existing params', () => {
+		expect(privacyEmbedUrl('https://player.vimeo.com/video/123?h=abc')).toBe(
+			'https://player.vimeo.com/video/123?h=abc&dnt=1'
+		);
+	});
+
+	it('does not duplicate an existing dnt', () => {
+		expect(privacyEmbedUrl('https://player.vimeo.com/video/123?dnt=1')).toBe(
+			'https://player.vimeo.com/video/123?dnt=1'
+		);
+	});
+
+	it('leaves other allowlisted hosts alone', () => {
+		expect(privacyEmbedUrl('https://open.spotify.com/embed/track/x')).toBe(
+			'https://open.spotify.com/embed/track/x'
+		);
+	});
+
+	it('leaves non-absolute URLs alone', () => {
+		expect(privacyEmbedUrl('/embed/x')).toBe('/embed/x');
 	});
 });
 

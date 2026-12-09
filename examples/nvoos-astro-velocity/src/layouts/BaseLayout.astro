@@ -16,6 +16,7 @@
 // ---------------------------------------------------------------------------
 
 import { ClientRouter } from 'astro:transitions';
+import { Font } from 'astro:assets';
 import CartBadge from '../islands/CartBadge';
 import ManageLink from '../islands/ManageLink';
 import ThemeToggle from '../components/ThemeToggle.astro';
@@ -27,6 +28,8 @@ import { ALL_THEMES } from '../lib/theme/registry';
 import { defaultTokenService } from '../lib/tokens/service';
 import { APP_VERSION } from '../lib/version';
 import { googleFontsUrl, webfontFamilies } from '../lib/webfonts';
+import { fontCssVariable, linkFamilies, providerFonts } from '../lib/font-providers';
+import { DOCX_CONTENT_TYPE } from '../lib/report/mime';
 import { semantic } from '../lib/tokens.generated';
 import '../styles/generated/tokens.css';
 import '../styles/global.css';
@@ -43,6 +46,10 @@ interface Props {
 	 * a link to a missing file is worse than no link.
 	 */
 	markdownHref?: string;
+	/** PDF export of the same document (report pages), when one exists. */
+	pdfHref?: string;
+	/** Word export of the same document (report pages), when one exists. */
+	docxHref?: string;
 }
 
 const {
@@ -52,6 +59,8 @@ const {
 	image,
 	jsonld = [],
 	markdownHref,
+	pdfHref,
+	docxHref,
 } = Astro.props;
 
 // Live policy for SSR renders (getThemePolicy falls back to the build-baked
@@ -75,9 +84,19 @@ for (const name of defaultTokenService.listThemes()) {
 	themeVersions[name] = typeof descriptor?.version === 'string' ? descriptor.version : null;
 }
 
-// The harvested webfonts (126 §webfonts): the default theme's font tokens —
-// a named family loads from Google Fonts, a system stack loads nothing.
-const webfontUrl = googleFontsUrl(webfontFamilies([semantic.font]));
+// The harvested webfonts (126 §webfonts, 186 W1): a family the Astro Fonts
+// API owns is self-hosted + preloaded and removed from the Google <link>; any
+// other named family keeps the link; a system stack loads nothing.
+const harvestedFamilies = webfontFamilies([semantic.font]);
+const providerFamilies = providerFonts(harvestedFamilies);
+const webfontUrl = googleFontsUrl(linkFamilies(harvestedFamilies));
+// The Fonts API registers --nv-font-<slug>; the design system reads
+// --ads-semantic-font. `html:root` beats the generated :root declaration
+// regardless of stylesheet order, while a theme's [data-theme] override still
+// wins (a runtime theme font is not known at build time).
+const fontOverride = providerFamilies
+	.map((family) => `html:root{--ads-semantic-font: var(${fontCssVariable(family)});}`)
+	.join('');
 ---
 
 <!doctype html>
@@ -98,6 +117,8 @@ const webfontUrl = googleFontsUrl(webfontFamilies([semantic.font]));
 			signal (Google gives llms.txt no ranking effect). */}
 		<link rel="describedby" href="/llms.txt" />
 		{markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
+		{pdfHref && <link rel="alternate" type="application/pdf" href={pdfHref} />}
+		{docxHref && <link rel="alternate" type={DOCX_CONTENT_TYPE} href={docxHref} />}
 		{image && <meta property="og:image" content={image} />}
 		{
 			jsonld.map((block) => (
@@ -105,6 +126,13 @@ const webfontUrl = googleFontsUrl(webfontFamilies([semantic.font]));
 			))
 		}
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		{providerFamilies.map((family) => (
+			/* `astro:assets` narrows CssVariable to the configured families; the
+			   hermetic system-stack default configures none, so the virtual type is
+			   `never`. This branch only renders when a provider family EXISTS. */
+			<Font cssVariable={fontCssVariable(family) as never} preload />
+		))}
+		{fontOverride && <style set:html={fontOverride} />}
 		{webfontUrl && (
 			<>
 				<link rel="preconnect" href="https://fonts.googleapis.com" />

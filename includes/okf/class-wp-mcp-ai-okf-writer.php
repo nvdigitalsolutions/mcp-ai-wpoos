@@ -140,6 +140,34 @@ class WP_MCP_AI_OKF_Writer {
 		$yaml    = $this->parser->serialize( $frontmatter );
 		$content = $yaml . "\n" . trim( $body ) . "\n";
 
+		/*
+		 * Guard: a drop manifest is the single source of truth for a week, and it is
+		 * large enough that it does not survive a round-trip through an agent's tool
+		 * result — the body truncates partway through. An agent that rewrites the
+		 * concept from a truncated read silently deletes the designs it never saw.
+		 * Refuse a write that reduces the design count so the failure is loud rather
+		 * than destructive.
+		 */
+		if ( preg_match( '#^drops/\d{4}-W\d{2}$#', $concept_id ) && file_exists( $file_path ) ) {
+			$existing = file_get_contents( $file_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- OKF bundle is a local filesystem read.
+			if ( false !== $existing ) {
+				$old_count = preg_match_all( '/"index"\s*:/', $existing );
+				$new_count = preg_match_all( '/"index"\s*:/', $content );
+				if ( false !== $old_count && false !== $new_count && $new_count < $old_count ) {
+					return new WP_Error(
+						'okf_drop_manifest_shrink',
+						sprintf(
+							/* translators: 1: concept ID, 2: design entries in the incoming body, 3: design entries in the stored manifest. */
+							__( 'Refusing to write drop manifest %1$s: the incoming body has %2$d design entries but the stored manifest has %3$d. A truncated read must not delete designs.', 'mcp-ai-wpoos' ),
+							$concept_id,
+							(int) $new_count,
+							(int) $old_count
+						)
+					);
+				}
+			}
+		}
+
 		// Atomic write.
 		if ( $this->fs ) {
 			$result = $this->fs->write_file( $file_path, $content );
@@ -449,6 +477,41 @@ class WP_MCP_AI_OKF_Writer {
 	}
 
 	/**
+	 * Reverse the HTML entities that `wp_kses_post()` introduces.
+	 *
+	 * `wp_kses_post()` is the correct sanitiser for untrusted markup, but it
+	 * entity-encodes `& < > " '` in text nodes. OKF concepts and log entries are
+	 * markdown written to disk verbatim and never echoed as HTML, so that
+	 * encoding is corruption: a bare `&` is stored as `&amp;`, and rewriting the
+	 * same content turns it into `&amp;amp;`.
+	 *
+	 * Run kses first, then call this to restore the characters. The decode is a
+	 * single non-recursive pass, which is the exact inverse of the encode. It
+	 * cannot reintroduce a live tag: kses removes disallowed tags outright
+	 * rather than encoding them, and a recursive decode is deliberately avoided
+	 * so `&amp;lt;script&amp;gt;` stays inert.
+	 *
+	 * @since 1.2.30
+	 *
+	 * @param string $text Kses-sanitised text.
+	 * @return string Text with the kses-introduced entities decoded once.
+	 */
+	public static function decode_kses_entities( $text ) {
+		// Single pass: strtr() does not re-scan its own replacements.
+		return strtr(
+			(string) $text,
+			array(
+				'&amp;'  => '&',
+				'&lt;'   => '<',
+				'&gt;'   => '>',
+				'&quot;' => '"',
+				'&#039;' => "'",
+				'&#39;'  => "'",
+			)
+		);
+	}
+
+	/**
 	 * Append an entry to the nearest log.md in the bundle.
 	 *
 	 * Creates log.md if it does not exist at the given path.
@@ -475,7 +538,7 @@ class WP_MCP_AI_OKF_Writer {
 
 		$log_path = $dir_path . '/log.md';
 		$today    = gmdate( 'Y-m-d' );
-		$log_line = '* **' . sanitize_text_field( $action ) . '**: ' . wp_kses_post( $entry );
+		$log_line = '* **' . sanitize_text_field( $action ) . '**: ' . self::decode_kses_entities( wp_kses_post( $entry ) );
 
 		if ( ! file_exists( $log_path ) ) {
 			// Create new log file.

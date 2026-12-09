@@ -1,0 +1,470 @@
+{
+  "contract_version": "1.0.1",
+  "updated": "2026-12-07",
+  "description": "Normative OpenAI chat-completions vectors for the facade. Shape and semantics only: no case asserts model-generated text. Run by OpenAiContractVectorsTest (lib/core) and mirrored by the WordPress and Laravel facade suites; bin/openai-contract-smoke.mjs applies the same invariants to a live deployment.",
+  "sources": [
+    "https://github.com/openai/openai-openapi/blob/master/openapi.yaml (CreateChatCompletionRequest, CreateChatCompletionResponse, ChatCompletionMessageToolCall, ChatCompletionMessageToolCallChunk, ChatCompletionStreamOptions, CompletionUsage, Error)",
+    "https://docs.litellm.ai/docs/providers/custom_llm_server (Flow's provider path)",
+    "https://html.spec.whatwg.org/multipage/server-sent-events.html",
+    "https://www.rfc-editor.org/rfc/rfc9110#name-429-too-many-requests (Retry-After)",
+    "https://json-schema.org/draft/2020-12/json-schema-core",
+    "https://docs.pact.io/getting_started/how_pact_works (assert messages, not behaviour; data-independent)"
+  ],
+  "cases": [
+    {
+      "name": "text-completion",
+      "kind": "completion",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Hello" }]
+      },
+      "expect_request": {
+        "mode": "raw",
+        "provider": "openai",
+        "provider_model": "gpt-4.1",
+        "stream": false,
+        "include_usage": false
+      },
+      "provider": {
+        "id": "chatcmpl-contract-1",
+        "created": 1767225600,
+        "system_fingerprint": "fp_contract",
+        "choices": [
+          {
+            "index": 0,
+            "message": { "role": "assistant", "content": "Hello from the contract." },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 7, "completion_tokens": 5, "total_tokens": 12 }
+      },
+      "expect_response": {
+        "object": "chat.completion",
+        "id": "chatcmpl-contract-1",
+        "created": 1767225600,
+        "model": "nvoos/openai/gpt-4.1",
+        "system_fingerprint": "fp_contract",
+        "choice_count": 1,
+        "finish_reason": "stop",
+        "content": "Hello from the contract.",
+        "tool_call_count": 0,
+        "usage": { "prompt_tokens": 7, "completion_tokens": 5, "total_tokens": 12 },
+        "usage_unavailable": false
+      }
+    },
+    {
+      "name": "tool-call-string-arguments",
+      "kind": "completion",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Weather in Kingston?" }],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Current weather for a city",
+              "parameters": {
+                "type": "object",
+                "properties": { "city": { "type": "string" } },
+                "required": ["city"]
+              }
+            }
+          }
+        ],
+        "tool_choice": "auto"
+      },
+      "provider": {
+        "id": "chatcmpl-contract-2",
+        "created": 1767225601,
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_weather_1",
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather",
+                    "arguments": "{\"city\":\"Kingston\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": { "prompt_tokens": 30, "completion_tokens": 9, "total_tokens": 39 }
+      },
+      "expect_response": {
+        "choice_count": 1,
+        "finish_reason": "tool_calls",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_weather_1",
+            "type": "function",
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Kingston\"}"
+          }
+        ],
+        "usage": { "prompt_tokens": 30, "completion_tokens": 9, "total_tokens": 39 },
+        "usage_unavailable": false
+      }
+    },
+    {
+      "name": "tool-call-structured-arguments",
+      "kind": "completion",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Weather in Kingston?" }],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "parameters": { "type": "object" }
+            }
+          }
+        ],
+        "tool_choice": { "type": "function", "function": { "name": "get_weather" } }
+      },
+      "provider": {
+        "id": "chatcmpl-contract-3",
+        "created": 1767225602,
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather",
+                    "arguments": { "city": "Kingston" }
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_use"
+          }
+        ]
+      },
+      "expect_response": {
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          { "type": "function", "name": "get_weather", "arguments": "{\"city\":\"Kingston\"}" }
+        ],
+        "usage": { "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0 },
+        "usage_unavailable": true
+      }
+    },
+    {
+      "name": "unknown-finish-reason-falls-back-to-stop",
+      "kind": "completion",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Hello" }]
+      },
+      "provider": {
+        "id": "chatcmpl-contract-4",
+        "created": 1767225603,
+        "choices": [
+          {
+            "index": 0,
+            "message": { "role": "assistant", "content": "Done" },
+            "finish_reason": "provider_specific_eos"
+          }
+        ],
+        "usage": { "prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2 }
+      },
+      "expect_response": {
+        "finish_reason": "stop",
+        "content": "Done",
+        "usage": { "prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2 },
+        "usage_unavailable": false
+      }
+    },
+    {
+      "name": "usage-total-is-recomputed",
+      "kind": "completion",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Hello" }]
+      },
+      "provider": {
+        "id": "chatcmpl-contract-8",
+        "created": 1767225607,
+        "choices": [
+          {
+            "index": 0,
+            "message": { "role": "assistant", "content": "Hi" },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 999 }
+      },
+      "expect_response": {
+        "finish_reason": "stop",
+        "content": "Hi",
+        "usage": { "prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5 },
+        "usage_unavailable": false
+      }
+    },
+    {
+      "name": "empty-choices-are-synthesised",
+      "kind": "completion",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Hello" }]
+      },
+      "provider": { "id": "chatcmpl-contract-5", "created": 1767225604, "choices": [] },
+      "expect_response": {
+        "choice_count": 1,
+        "finish_reason": "stop",
+        "content": null,
+        "tool_call_count": 0,
+        "usage": { "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0 },
+        "usage_unavailable": true
+      }
+    },
+    {
+      "name": "stream-text-with-usage",
+      "kind": "completion",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Hello" }],
+        "stream": true,
+        "stream_options": { "include_usage": true }
+      },
+      "expect_request": { "stream": true, "include_usage": true },
+      "provider": {
+        "id": "chatcmpl-contract-6",
+        "created": 1767225605,
+        "choices": [
+          {
+            "index": 0,
+            "message": { "role": "assistant", "content": "Streamed answer" },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5 }
+      },
+      "expect_frames": {
+        "sequence": ["role", "content", "finish", "usage"],
+        "content": "Streamed answer",
+        "finish_reason": "stop",
+        "usage": { "prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5 }
+      }
+    },
+    {
+      "name": "stream-tool-calls-without-usage",
+      "kind": "completion",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Weather in Kingston?" }],
+        "tools": [
+          {
+            "type": "function",
+            "function": { "name": "get_weather", "parameters": { "type": "object" } }
+          }
+        ],
+        "stream": true
+      },
+      "expect_request": { "stream": true, "include_usage": false },
+      "provider": {
+        "id": "chatcmpl-contract-7",
+        "created": 1767225606,
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_contract_7",
+                  "type": "function",
+                  "function": { "name": "get_weather", "arguments": "{\"city\":\"Kingston\"}" }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": { "prompt_tokens": 20, "completion_tokens": 7, "total_tokens": 27 }
+      },
+      "expect_response": {
+        "finish_reason": "tool_calls",
+        "content": null,
+        "tool_call_count": 1,
+        "tool_calls": [
+          {
+            "id": "call_contract_7",
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Kingston\"}"
+          }
+        ],
+        "usage": { "prompt_tokens": 20, "completion_tokens": 7, "total_tokens": 27 }
+      },
+      "expect_frames": {
+        "sequence": ["role", "tool_calls", "finish"],
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "index": 0,
+            "id": "call_contract_7",
+            "type": "function",
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Kingston\"}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-assistant-selector",
+      "kind": "request",
+      "request": {
+        "model": "nvoos/assistant/42",
+        "messages": [{ "role": "user", "content": "Hello" }]
+      },
+      "expect_request": { "mode": "assistant", "assistant_id": 42 }
+    },
+    {
+      "name": "request-token-limit-precedence",
+      "kind": "request",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Hello" }],
+        "max_tokens": 400,
+        "max_completion_tokens": 200
+      },
+      "expect_request": { "provider_options": { "max_tokens": 200 } }
+    },
+    {
+      "name": "request-text-parts-are-flattened",
+      "kind": "request",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              { "type": "text", "text": "Hello " },
+              { "type": "text", "text": "world" }
+            ]
+          }
+        ]
+      },
+      "expect_request": { "first_message_content": "Hello \nworld" }
+    },
+    {
+      "name": "reject-n-greater-than-one",
+      "kind": "invalid-request",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Hello" }],
+        "n": 2
+      },
+      "expect_error": { "code": "validation_failed", "param": "n" }
+    },
+    {
+      "name": "reject-non-text-content-part",
+      "kind": "invalid-request",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [
+          {
+            "role": "user",
+            "content": [{ "type": "image_url", "image_url": { "url": "https://example.com/a.png" } }]
+          }
+        ]
+      },
+      "expect_error": { "code": "validation_failed", "param": "messages" }
+    },
+    {
+      "name": "reject-tool-choice-for-absent-tool",
+      "kind": "invalid-request",
+      "request": {
+        "model": "nvoos/openai/gpt-4.1",
+        "messages": [{ "role": "user", "content": "Hello" }],
+        "tools": [
+          {
+            "type": "function",
+            "function": { "name": "get_weather", "parameters": { "type": "object" } }
+          }
+        ],
+        "tool_choice": { "type": "function", "function": { "name": "get_time" } }
+      },
+      "expect_error": { "code": "validation_failed", "param": "tool_choice" }
+    },
+    {
+      "name": "reject-missing-model",
+      "kind": "invalid-request",
+      "request": { "messages": [{ "role": "user", "content": "Hello" }] },
+      "expect_error": { "code": "validation_failed", "param": "model" }
+    },
+    {
+      "name": "reject-malformed-selector",
+      "kind": "invalid-request",
+      "request": {
+        "model": "not-a-selector",
+        "messages": [{ "role": "user", "content": "Hello" }]
+      },
+      "expect_error": { "code": "validation_failed", "param": "model" }
+    },
+    {
+      "name": "error-rate-limited",
+      "kind": "error",
+      "error": { "code": "rate_limited", "message": "Slow down.", "data": { "retry_after": 30 } },
+      "expect_error": { "status": 429, "type": "rate_limit_error", "code": "rate_limited", "header": "30" }
+    },
+    {
+      "name": "error-model-not-found",
+      "kind": "error",
+      "error": { "code": "model_not_found", "message": "No such model." },
+      "expect_error": { "status": 404, "type": "not_found_error", "code": "model_not_found" }
+    },
+    {
+      "name": "error-authentication",
+      "kind": "error",
+      "error": { "code": "auth_failed", "message": "Bad credential." },
+      "expect_error": { "status": 401, "type": "authentication_error", "code": "auth_failed" }
+    },
+    {
+      "name": "error-validation",
+      "kind": "error",
+      "error": {
+        "code": "validation_failed",
+        "message": "The model field is required.",
+        "data": { "errors": { "model": ["The model field is required."] } }
+      },
+      "expect_error": {
+        "status": 400,
+        "type": "invalid_request_error",
+        "code": "validation_failed",
+        "param": "model"
+      }
+    },
+    {
+      "name": "error-redacts-credentials",
+      "kind": "error",
+      "error": {
+        "code": "upstream_error",
+        "message": "Upstream rejected key sk-abcdef1234567890 and cred_abc.def-123.",
+        "data": { "status": 502 }
+      },
+      "expect_error": {
+        "status": 502,
+        "type": "server_error",
+        "code": "upstream_error",
+        "message_absent": ["sk-abcdef1234567890", "cred_abc.def-123"]
+      }
+    }
+  ]
+}

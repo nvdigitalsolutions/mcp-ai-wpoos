@@ -1,6 +1,6 @@
 ---
 name: mcp-ai-sdk-v2-server-ops
-description: "Operational playbook for MCP HTTP servers on the @modelcontextprotocol/server v2 SDK: the dual-era wire model (2026-07-28 modern dialect vs the 2025-era stateless fallback), the modern request shape (params._meta envelope keys, SEP-2243 headers, server/discover replacing initialize), the createMcpHandler + toNodeHandler contract, and the node:http conformance-test recipe. Use when serving MCP over Streamable HTTP with SDK v2, debugging 400/-32020/-32602/500 responses, or upgrading an initialize-only server to dual-era serving."
+description: "Operational playbook for MCP HTTP servers on the @modelcontextprotocol/server v2 SDK: dual-era wire model (2026-07-28 modern dialect vs the 2025-era stateless fallback), modern request shape (params._meta envelope, SEP-2243 headers, server/discover), createMcpHandler + toNodeHandler, and the node:http conformance recipe. Use when serving MCP over Streamable HTTP with SDK v2 or debugging 400/-32020/-32602/500."
 ---
 
 # MCP SDK v2 Server Ops — dual-era wire playbook

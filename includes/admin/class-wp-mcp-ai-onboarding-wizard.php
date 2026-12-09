@@ -1849,7 +1849,7 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 
 			// Provider-specific fallbacks (November 2026 refresh).
 			$fallbacks = array(
-				'openai'      => 'gpt-6.1-sol',
+				'openai'      => 'gpt-6.2-sol',
 				'anthropic'   => 'claude-sonnet-5-5',
 				'gemini'      => 'gemini-3.8-flash',
 				'ollama'      => 'llama4',
@@ -1858,7 +1858,7 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 				'huggingface' => 'meta-llama/Llama-4-8B-Instruct',
 			);
 
-			return isset( $fallbacks[ $default_provider ] ) ? $fallbacks[ $default_provider ] : 'gpt-6.1-sol';
+			return isset( $fallbacks[ $default_provider ] ) ? $fallbacks[ $default_provider ] : 'gpt-6.2-sol';
 		}
 
 		// -------------------------------------------------------------------------

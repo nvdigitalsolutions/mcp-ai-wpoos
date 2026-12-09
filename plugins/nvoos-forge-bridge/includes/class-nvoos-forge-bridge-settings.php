@@ -87,6 +87,37 @@ final class Settings {
 	public const OPTION_REDIRECTS_TOKEN = 'nvoos_forge_bridge_redirects_token';
 
 	/**
+	 * Media inventory: publish the attachment list for forged frontends (1/0).
+	 * On by default — it exposes only metadata WordPress already publishes
+	 * beside every rendered image, and the forge cannot curate a library
+	 * without it.
+	 */
+	public const OPTION_MEDIA_ENABLED = 'nvoos_forge_bridge_media_enabled';
+
+	/**
+	 * Media inventory: optional shared token. Empty = public (the operator
+	 * opted in); non-empty = the caller must send X-Forge-Media-Token or a
+	 * Bearer token.
+	 */
+	public const OPTION_MEDIA_TOKEN = 'nvoos_forge_bridge_media_token';
+
+	/**
+	 * The public frontend origin the CMS front end redirects to. Empty = off.
+	 */
+	public const OPTION_PUBLIC_ORIGIN = 'nvoos_forge_bridge_public_origin';
+
+	/**
+	 * Whether front-end requests redirect to the public origin (1/0).
+	 */
+	public const OPTION_FRONTEND_REDIRECT_ENABLED = 'nvoos_forge_bridge_frontend_redirect_enabled';
+
+	/**
+	 * Whether signed-in editors may browse the CMS front end (1/0). On by
+	 * default so previews and theme checks keep working.
+	 */
+	public const OPTION_FRONTEND_REDIRECT_ALLOW_EDITORS = 'nvoos_forge_bridge_frontend_redirect_allow_editors';
+
+	/**
 	 * Default event type.
 	 */
 	public const DEFAULT_EVENT = 'nvoos-forge-content-changed';
@@ -112,6 +143,11 @@ final class Settings {
 			self::OPTION_FORMS_CAPTCHA_SITE_KEY,
 			self::OPTION_REDIRECTS_ENABLED,
 			self::OPTION_REDIRECTS_TOKEN,
+			self::OPTION_MEDIA_ENABLED,
+			self::OPTION_MEDIA_TOKEN,
+			self::OPTION_PUBLIC_ORIGIN,
+			self::OPTION_FRONTEND_REDIRECT_ENABLED,
+			self::OPTION_FRONTEND_REDIRECT_ALLOW_EDITORS,
 		);
 	}
 
@@ -303,6 +339,55 @@ final class Settings {
 	}
 
 	/**
+	 * Whether the media inventory route is enabled.
+	 *
+	 * @return bool
+	 */
+	public static function media_enabled(): bool {
+		return '1' === (string) get_option( self::OPTION_MEDIA_ENABLED, '1' );
+	}
+
+	/**
+	 * The optional shared token for the media inventory ('' = public).
+	 *
+	 * @return string
+	 */
+	public static function media_token(): string {
+		return (string) get_option( self::OPTION_MEDIA_TOKEN, '' );
+	}
+
+	/**
+	 * The public frontend origin (no trailing slash). A `NVOOS_FORGE_PUBLIC_ORIGIN`
+	 * constant in wp-config wins, so a fleet can pin it without database state.
+	 *
+	 * @return string
+	 */
+	public static function public_origin(): string {
+		$origin = defined( 'NVOOS_FORGE_PUBLIC_ORIGIN' )
+			? (string) NVOOS_FORGE_PUBLIC_ORIGIN
+			: (string) get_option( self::OPTION_PUBLIC_ORIGIN, '' );
+		return untrailingslashit( trim( $origin ) );
+	}
+
+	/**
+	 * Whether front-end requests redirect to the public origin.
+	 *
+	 * @return bool
+	 */
+	public static function frontend_redirect_enabled(): bool {
+		return '1' === (string) get_option( self::OPTION_FRONTEND_REDIRECT_ENABLED, '0' );
+	}
+
+	/**
+	 * Whether signed-in editors may browse the CMS front end.
+	 *
+	 * @return bool
+	 */
+	public static function frontend_redirect_allow_editors(): bool {
+		return '1' === (string) get_option( self::OPTION_FRONTEND_REDIRECT_ALLOW_EDITORS, '1' );
+	}
+
+	/**
 	 * Whether the forms bridge is enabled AND has an origin allowlist.
 	 *
 	 * @return bool
@@ -436,6 +521,31 @@ final class Settings {
 			update_option( self::OPTION_REDIRECTS_TOKEN, $redirects_token );
 		}
 
+		// Media inventory: on by default; the checkbox posts only when checked.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_admin_referer above.
+		$media_enabled = isset( $_POST['media_enabled'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['media_enabled'] ) ) ? '1' : '0';
+		update_option( self::OPTION_MEDIA_ENABLED, $media_enabled );
+
+		// The token is write-only: an empty field keeps the stored value.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_admin_referer above.
+		$media_token = isset( $_POST['media_token'] ) ? sanitize_text_field( wp_unslash( $_POST['media_token'] ) ) : '';
+		if ( '' !== $media_token ) {
+			update_option( self::OPTION_MEDIA_TOKEN, $media_token );
+		}
+
+		// Front-end redirect: the CMS is a content store, not a public site.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_admin_referer above.
+		$public_origin = isset( $_POST['public_origin'] ) ? esc_url_raw( sanitize_text_field( wp_unslash( $_POST['public_origin'] ) ), array( 'http', 'https' ) ) : '';
+		update_option( self::OPTION_PUBLIC_ORIGIN, untrailingslashit( $public_origin ) );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_admin_referer above.
+		$frontend_redirect = isset( $_POST['frontend_redirect_enabled'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['frontend_redirect_enabled'] ) ) ? '1' : '0';
+		update_option( self::OPTION_FRONTEND_REDIRECT_ENABLED, $frontend_redirect );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_admin_referer above.
+		$allow_editors = isset( $_POST['frontend_redirect_allow_editors'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['frontend_redirect_allow_editors'] ) ) ? '1' : '0';
+		update_option( self::OPTION_FRONTEND_REDIRECT_ALLOW_EDITORS, $allow_editors );
+
 		$fallback = admin_url( 'options-general.php?page=nvoos-forge-bridge' );
 		wp_safe_redirect( add_query_arg( 'updated', '1', wp_get_referer() ? wp_get_referer() : $fallback ) );
 		exit;
@@ -453,6 +563,12 @@ final class Settings {
 		$configured         = self::rebuild_configured();
 		$forms_configured   = self::forms_configured();
 		$redirect_providers = \NvoosForgeBridge\Rest\Redirects::active_providers();
+		$cms_origin         = self::normalize_origin( home_url() );
+		$revalidate_host    = strtolower( (string) wp_parse_url( self::revalidate_url(), PHP_URL_HOST ) );
+		$cms_host           = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$revalidate_on_cms  = '' !== self::revalidate_url() && '' !== $revalidate_host && $revalidate_host === $cms_host;
+		$origins            = self::forms_origins();
+		$origins_only_cms   = array() !== $origins && array() === array_diff( $origins, array( $cms_origin ) );
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Forge Bridge', 'nvoos-forge-bridge' ); ?></h1>
@@ -470,6 +586,12 @@ final class Settings {
 			<?php endif; ?>
 			<?php if ( self::redirects_enabled() && array() === $redirect_providers ) : ?>
 				<div class="notice notice-warning"><p><?php esc_html_e( 'Redirect export is enabled but no supported redirect plugin (Redirection or Rank Math) was detected — the endpoint will return an empty list.', 'nvoos-forge-bridge' ); ?></p></div>
+			<?php endif; ?>
+			<?php if ( $revalidate_on_cms ) : ?>
+				<div class="notice notice-warning"><p><?php esc_html_e( 'The revalidate endpoint points at this WordPress host. The /api/revalidate route lives on the public Astro frontend; a CMS URL answers 404.', 'nvoos-forge-bridge' ); ?></p></div>
+			<?php endif; ?>
+			<?php if ( $origins_only_cms ) : ?>
+				<div class="notice notice-warning"><p><?php esc_html_e( 'The forms allowlist contains only this WordPress host. The managed frontend submits its own Origin; add the public frontend origin or every submission is rejected.', 'nvoos-forge-bridge' ); ?></p></div>
 			<?php endif; ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="nvoos_forge_bridge_save" />
@@ -581,6 +703,53 @@ final class Settings {
 						<td>
 							<input type="password" class="regular-text" id="redirects_token" name="redirects_token" value="" autocomplete="new-password" placeholder="<?php echo esc_attr( '' !== self::redirects_token() ? '••••••••' : '' ); ?>" />
 							<p class="description"><?php esc_html_e( 'When set, callers must send the same value in the X-Forge-Redirects-Token header (or as a Bearer token). Leave blank to keep the stored value; set it to protect your URL structure from public discovery.', 'nvoos-forge-bridge' ); ?></p>
+						</td>
+					</tr>
+				</table>
+				<h2 class="title"><?php esc_html_e( 'Media inventory (forged frontends)', 'nvoos-forge-bridge' ); ?></h2>
+				<p>
+					<?php esc_html_e( 'Publishes GET /wp-json/nvoos-forge/v1/media — a bounded, cacheable inventory of the image library with dimensions, alt text and the product each image belongs to. A forged site uses it to build its media manifest, so editorial and lifestyle photography can be curated without WP-CLI access. Requesting ?attached=none lists the unattached shots that are usually the editorial set.', 'nvoos-forge-bridge' ); ?>
+				</p>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="media_enabled"><?php esc_html_e( 'Enable media inventory', 'nvoos-forge-bridge' ); ?></label></th>
+						<td>
+							<input type="checkbox" id="media_enabled" name="media_enabled" value="1" <?php checked( self::media_enabled() ); ?> />
+							<p class="description"><?php esc_html_e( 'Read-only and bounded to 2,000 images. Safe to leave on: attachment URLs, titles and alt text are already public wherever the image renders.', 'nvoos-forge-bridge' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="media_token"><?php esc_html_e( 'Inventory token (optional)', 'nvoos-forge-bridge' ); ?></label></th>
+						<td>
+							<input type="password" class="regular-text" id="media_token" name="media_token" value="" autocomplete="new-password" placeholder="<?php echo esc_attr( '' !== self::media_token() ? '••••••••' : '' ); ?>" />
+							<p class="description"><?php esc_html_e( 'When set, callers must send the same value in the X-Forge-Media-Token header (or as a Bearer token). Leave blank to keep the stored value.', 'nvoos-forge-bridge' ); ?></p>
+						</td>
+					</tr>
+				</table>
+				<h2 class="title"><?php esc_html_e( 'Public site (CMS front-end redirect)', 'nvoos-forge-bridge' ); ?></h2>
+				<p>
+					<?php esc_html_e( 'When a forged frontend owns the public domain, the CMS is a content store. Enable this to send front-end visitors to the public site while leaving /wp-admin, the REST API, cron, AJAX and previews on the CMS.', 'nvoos-forge-bridge' ); ?>
+				</p>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="frontend_redirect_enabled"><?php esc_html_e( 'Redirect the CMS front end', 'nvoos-forge-bridge' ); ?></label></th>
+						<td>
+							<input type="checkbox" id="frontend_redirect_enabled" name="frontend_redirect_enabled" value="1" <?php checked( self::frontend_redirect_enabled() ); ?> />
+							<p class="description"><?php esc_html_e( '301s every front-end request to the public origin, preserving the path and query string.', 'nvoos-forge-bridge' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="public_origin"><?php esc_html_e( 'Public origin', 'nvoos-forge-bridge' ); ?></label></th>
+						<td>
+							<input type="url" class="regular-text" id="public_origin" name="public_origin" value="<?php echo esc_attr( self::public_origin() ); ?>" placeholder="https://www.example.com" />
+							<p class="description"><?php esc_html_e( 'The forged frontend origin, e.g. https://www.example.com. Empty disables the redirect. A NVOOS_FORGE_PUBLIC_ORIGIN constant in wp-config overrides this.', 'nvoos-forge-bridge' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="frontend_redirect_allow_editors"><?php esc_html_e( 'Let editors through', 'nvoos-forge-bridge' ); ?></label></th>
+						<td>
+							<input type="checkbox" id="frontend_redirect_allow_editors" name="frontend_redirect_allow_editors" value="1" <?php checked( self::frontend_redirect_allow_editors() ); ?> />
+							<p class="description"><?php esc_html_e( 'Signed-in users who can edit posts keep browsing the CMS front end, so the admin-bar "Visit Site" link and post previews still work.', 'nvoos-forge-bridge' ); ?></p>
 						</td>
 					</tr>
 				</table>

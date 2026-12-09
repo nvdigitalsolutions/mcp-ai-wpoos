@@ -71,13 +71,12 @@ class Test_Anthropic_Model_Service extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that Anthropic models include Claude 4.5 series.
+	 * Test that Anthropic models include the current 4.5 series.
 	 */
 	public function test_anthropic_models_include_claude_45() {
 		$models = $this->model_service->get_models_for_provider( 'anthropic' );
 
-		// Check for Claude 4.5 models.
-		$this->assertArrayHasKey( 'claude-sonnet-4-5-20250929', $models );
+		// Check for the remaining (servable) Claude 4.5 models.
 		$this->assertArrayHasKey( 'claude-haiku-4-5-20251001', $models );
 		$this->assertArrayHasKey( 'claude-opus-4-5-20251101', $models );
 	}
@@ -92,12 +91,12 @@ class Test_Anthropic_Model_Service extends WP_UnitTestCase {
 		// Find positions of 4.6 and 4.5 models.
 		$opus_46_pos   = array_search( 'claude-opus-4-6', $model_keys, true );
 		$sonnet_46_pos = array_search( 'claude-sonnet-4-6', $model_keys, true );
-		$sonnet_45_pos = array_search( 'claude-sonnet-4-5-20250929', $model_keys, true );
+		$sonnet_45_pos = array_search( 'claude-opus-4-5-20251101', $model_keys, true );
 
 		// 4.6 models should appear before 4.5 models.
 		$this->assertNotFalse( $opus_46_pos, 'Claude Opus 4.6 should be in the list' );
 		$this->assertNotFalse( $sonnet_46_pos, 'Claude Sonnet 4.6 should be in the list' );
-		$this->assertNotFalse( $sonnet_45_pos, 'Claude Sonnet 4.5 should be in the list' );
+		$this->assertNotFalse( $sonnet_45_pos, 'Claude Opus 4.5 should be in the list' );
 		$this->assertLessThan( $sonnet_45_pos, $opus_46_pos, 'Claude 4.6 models should appear before 4.5 models' );
 		$this->assertLessThan( $sonnet_45_pos, $sonnet_46_pos, 'Claude 4.6 models should appear before 4.5 models' );
 	}

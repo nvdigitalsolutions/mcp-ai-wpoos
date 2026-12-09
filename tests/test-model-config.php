@@ -57,9 +57,9 @@ class Test_Model_Config extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'gpt-4o', $configs );
 		$this->assertArrayHasKey( 'claude-opus-4-6', $configs );
 		$this->assertArrayHasKey( 'claude-sonnet-4-6', $configs );
-		$this->assertArrayHasKey( 'claude-sonnet-4-5-20250929', $configs );
+		$this->assertArrayHasKey( 'claude-fable-5-2', $configs );
 		$this->assertArrayHasKey( 'claude-sonnet-5-5', $configs );
-		$this->assertArrayHasKey( 'gemini-3.1-pro', $configs );
+		$this->assertArrayHasKey( 'gemini-3.1-pro-preview', $configs );
 		$this->assertArrayHasKey( 'gemini-2.5-flash', $configs );
 		$this->assertArrayHasKey( 'qwen/qwen3-coder-30b', $configs );
 	}

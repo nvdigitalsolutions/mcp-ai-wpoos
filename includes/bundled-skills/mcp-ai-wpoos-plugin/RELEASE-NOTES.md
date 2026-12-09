@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.28)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.29)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -7,6 +7,43 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > `<vendor>`, `<sales-entity>`, `<test-site-domain>`, and
 > `<client-site-domain>` stand in for deployment-specific identifiers.
 > Substitute the real values from the project settings when running commands.
+
+---
+
+## One-Shot Locked Seeding, CRM Business Profile & Forge Media Manifest (v1.2.31)
+
+- **Default-data seeding is one-shot, locked, and idempotent.** `WP_MCP_AI_Team_Seeder` and `WP_MCP_AI_Task_Plan_Seeder` no longer insert on `admin_init`; they queue one unique Action Scheduler job (WP-Cron fallback) when the gate is unset. `WP_MCP_AI_Seed_Guard` (`includes/class-wp-mcp-ai-seed-guard.php`) takes an atomic `add_option()` lock with an owner token and TTL, re-reads through the `notoptions` negative cache, caps inserts at `expected_count + 10%`, and marks a versioned gate only on success. Seeding is create-if-absent (a draft is never published), and `WP_MCP_AI_Team_Repository::save()` upserts by slug when no ID is supplied. Expected counts live in `includes/knowledge-base/seed-registry.json`; the Content Graph AI Platform mirrors the guard and registry, sharing the gate option names on purpose.
+- **CRM business profile and import gate (Proposal 191, +2 Pro).** `WP_MCP_AI_CRM_Business_Profile` (schema 1), lineage, suppression, deliverability, a pre-send gate and a profile-aware CSV import gate; `get_business_profile` and `update_business_profile` are the two new Pro tools.
+- **Storefront and forge.** The Astro Bridge maps WooCommerce 11 cart/checkout payloads and emits on-site commerce events (**1.3.0 → 1.3.2**); the Astro Forge hardens the gate/managed cache boundaries, adds prewarm, and ships a shared media-manifest stage with `EditorialBand` plus commerce cart/checkout templates.
+- **Hygiene.** Dead `error_log()` calls route through the plugin logger; `minimatch` moves to 11.0.10; WP-CLI 3.0 no longer triggers implicit profession seeding and `--user` becomes `--user-id` on eight commands; the root phpcs ruleset stops linting `plugins/*`; 56 accidentally committed temporary bridge-package files are removed and `.tmp-*/` is gitignored.
+- **Counts.** **~406 base + ~1,413 Pro (~1,819 total — +2 Pro)**; addons **34** (Astro Bridge 1.3.0 → 1.3.2); skills **98**; model catalog **2026.12.07** unchanged. Stale 1.2.29 build set (30 files) removed; 1.2.30 stays as the fallback.
+
+---
+
+## Frappe Product Suite, OpenAI-Compatible Facade, Frappe Bridge (v1.2.30)
+
+- **The Frappe product suite (Proposal 189) adds 46 base tools.** One MIT `lib/core` client speaks Frappe 16's built-in MCP server (`POST /api/v2/mcp`, `server/discover` fallback) with a REST fallback for v15/non-MCP roles; the WordPress shells register through `wp_mcp_ai_default_tools` only when `lib/core/src` exists, so a wp.org base build without `lib/` advertises none. Draft creates force `docstatus: 0`, use typed allowlists and expose `dry_run`; results redact salary/bank/tax-id/national-id/SSN shapes. Books is declined; Builder writes and Education fees are deferred.
+- **The estate is an OpenAI provider (Proposal 190).** `lib/core/src/Application/OpenAi/` serves `chat.completion`/`chunk` on WordPress (`/mcp-ai/v1/openai/v1/models|chat/completions`, guest tokens rejected, OpenAI error envelopes, live streaming) and Laravel (`auth:sanctum,auth0` + tenant, `throttle:openai`, budget pre-check). The contract is `docs/contracts/openai-chat-completions.md` v1.0.1 + 21 vectors + `bin/openai-contract-smoke.mjs`; `examples/nvoos-frappe-flow` is the LiteLLM provider. Provider keys now resolve through `WP_MCP_AI_Credential_Resolver`.
+- **The Frappe bridge (Proposal 187)** is `examples/nvoos-frappe-bridge` (Frappe app `nvoos_bridge`: same-origin whitelisted methods, server-side Python client, Settings/Health/Audit DocTypes, CSRF, React 19 + frappe-ui), gated by a deterministic bench (reset/seed, 13-check acceptance, harness+bench Playwright, multi-site/ERPNext, V6). The read-only ERPNext MCP facade is hardened (1 MiB pre-auth cap, deny-by-default child environment, 30 s upstream kill).
+- **Storefront:** Printful/POD, `ProductGroup` JSON-LD, server-rendered variant PDPs, ten static chart types, PDF/DOCX spec sheets; F&B reservations (**+2 Pro**: `create_reservation`, `get_table_availability`) with an atomic hold ledger and `nvoos-booking/v1`; managed-site `/mcp`, aggregate availability, key-gated invoices and a booking form.
+- **Console (Proposal 188):** `/org-teams` route, endpoint-axis `RequireGate`, route-parity test, build budgets, 43-route nav sweep + axe scans.
+- **Counts.** **~406 base + ~1,411 Pro (~1,817 total — +46 base / +2 Pro)**; model catalog **2026.12.07** (262/18); addons **34**; skills **96 → 98**; security classes **12**; base REST controllers **36 → 37**. The 15 in-window `@since 1.2.29` tags on the OpenAI controller are corrected to 1.2.30. Stale 1.2.28 build set (30 files) removed; 1.2.29 stays as the fallback.
+
+---
+
+## Places Directory Toolkit, Pilot Readiness Phase 0, Kitesurf Render Backend (v1.2.29)
+
+- **The Places directory toolkit ships end to end.** `lib/core` (MIT) owns `Place`, `PlaceQuery`, `PlaceCollection`, `PlaceFacets`, the address/geo/hours/rating/socials/term/link value objects, `PlacesService`, `PlacesPaths`, `PlacesLandingPolicy` and `PlaceStoreInterface`/`PlaceProviderInterface`/`PlaceLinkAggregatorInterface`. `addons/pro` owns the `mcp_ai_place` storage, capability checks and partner credentials.
+- **One Pro tool is new: `place_providers` (+1 Pro).** `links` returns grouped `{provider,label,url,kind,rel,disclosure,attribution}` descriptors plus a `groups` object, `sync` persists a parsed identifier through `PlacesService::syncProvider()` (offline, deterministic, `dry_run` preview), and `lookup` is an **admin-only** Tripadvisor preview carrying `display_rules` (`indexable: false`, `cache_hours: 24`). Never return licensed partner content to a non-administrator.
+- **Ordering cannot drop a place.** A `meta_key` sort INNER JOINs and removes unrated records; the store joins a grouped subquery and orders on `COALESCE(value, 0)`, and facets tally the filtered set. Every `_place_*` fact is REST-readable with a schema (`edit_posts` on write); `orderby=rating|views|reviews|featured` is exposed through `rest_mcp_ai_place_query`.
+- **Partner terms are invariants.** Tripadvisor/Booking/Uber Eats persist identifiers + canonical URLs only (no review text, rating, photo, availability or menu), a sync performs no network I/O, `sponsored` appears only when a commission is earnable (Booking needs `aid`; Uber Eats needs a network tracking URL), and a malformed tracking URL is ignored.
+- **The Laravel runtime hosts the same contracts** over `nvoos_places` / `nvoos_place_terms` / the pivot with `PlaceStore`; `oos.places` reads the WordPress option names verbatim and binds non-singleton.
+- **jamaicas.best** imports 123 places (all legacy prose and scraped images discarded) and forges 166 pages / 10 indexable landings / 123 redirects.
+- **Pilot readiness Phase 0 (Proposal 177).** Policy plane (`PolicyProfileLoader`, `PolicyEvaluator`, deny-only `ClaimPolicyGuard`), eval plane (`EvalItemValidator`, `EvalDatasetCompiler` with sealed holdout, `DatasetVersioner`, `EvalRunRecord` pins), audit plane (`AuditEvent`, `CanonicalJson` with floats rejected, HMAC chain + verifier, `AuditExportBundle` refuses a broken chain) and three versioned `dbDelta` eval tables. WordPress adapters and retention (PD-6) remain open.
+- **Kitesurf (Proposal 178) is an opt-in CDP render backend.** Canonical `/api/browser/screenshot|pdf` + an action dispatcher, `RENDER_BACKEND=chromium|kitesurf|auto` (default Chromium), engine-native settle + a 500 ms quiet window, fail-closed egress, raw-CDP PDF bridge, breaker, and `/api/browser/health`. **Fidelity/geometry/tracker/axe/pixel gates stay on Chromium.**
+- **Forge ops.** Per-site subshell isolation keeps forging after a failure (the run still exits 1), design-less profiles run `verify --minimal`, and an actionlint gate lints changed workflows.
+- **Design System 1.0.2** + a full-severity Plugin Check workflow; **all 58 Dependabot alerts close** (react-router 7.18.7, tar removed via canvas 3.2.3); npm 10 `npm ci` validates after the `glob@14` floor; `CancellationToken::withDeadline(0.0)` reports `deadline_exceeded`.
+- **Counts.** **~360 base + ~1,409 Pro (~1,769 total — +1 Pro)**; model catalog **v2026.11.03** unchanged (251/18); addons **34** (Design System 1.0.2); skills **96** (payload 45,456 B / 46,000); security classes **12**. Stale 1.2.27 build set (30 files) + `nvoos-design-system-v1.0.1.zip` removed; 1.2.28 stays as the fallback.
 
 ---
 

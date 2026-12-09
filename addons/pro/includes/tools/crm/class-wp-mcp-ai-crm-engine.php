@@ -93,9 +93,9 @@ class WP_MCP_AI_CRM_Engine {
 			// Identity & deduplication (since 3.2.0).
 			'identity'                => array(
 				'dedupe_leads'                    => true,
-				'canonical_company_names'          => true,
-				'auto_create_company'              => true,
-				'auto_create_company_from_domain'  => false,
+				'canonical_company_names'         => true,
+				'auto_create_company'             => true,
+				'auto_create_company_from_domain' => false,
 			),
 			// Auto-disqualification rules (since 3.2.0).
 			'auto_disqualify'         => array(
@@ -106,9 +106,9 @@ class WP_MCP_AI_CRM_Engine {
 			),
 			// Gmail reply poll (since 3.2.0).
 			'gmail_reply_poll'        => array(
-				'enabled'             => false,
-				'advance_on_positive' => false,
-				'max_per_poll'        => 10,
+				'enabled'              => false,
+				'advance_on_positive'  => false,
+				'max_per_poll'         => 10,
 				'min_interval_minutes' => 15,
 			),
 			// Stalled-deal threshold in days for digest/reporting (since 3.2.0).
@@ -740,6 +740,10 @@ class WP_MCP_AI_CRM_Engine {
 	 * @return bool True if the identifier is suppressed for the given channel.
 	 */
 	public static function check_dnc( $identifier, $channel = 'all' ) {
+		if ( class_exists( 'WP_MCP_AI_CRM_Suppression' ) ) {
+			return WP_MCP_AI_CRM_Suppression::is_suppressed( $identifier, $channel );
+		}
+
 		$dnc_list = get_option( 'wp_mcp_ai_crm_dnc_list', array() );
 		if ( ! is_array( $dnc_list ) ) {
 			return false;

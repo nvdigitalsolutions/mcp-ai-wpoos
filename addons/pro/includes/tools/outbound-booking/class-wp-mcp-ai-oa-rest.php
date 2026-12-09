@@ -217,8 +217,8 @@ class WP_MCP_AI_OA_REST {
 	 * @return bool True when allowed.
 	 */
 	private static function check_rate_limit() {
-		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
-		$key = 'oa_booking_rate_' . md5( $ip );
+		$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
+		$key  = 'oa_booking_rate_' . md5( $ip );
 		$hits = (int) get_transient( $key );
 		if ( $hits >= 5 ) {
 			return false;

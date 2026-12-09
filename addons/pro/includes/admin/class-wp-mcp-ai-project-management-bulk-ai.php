@@ -181,7 +181,7 @@ class WP_MCP_AI_Project_Management_Bulk_AI {
 				wp_update_post(
 					array(
 						'ID'           => $post->ID,
-						'post_content' => $description,
+						'post_content' => wp_kses_post( $description ),
 					)
 				);
 			}
@@ -315,7 +315,7 @@ class WP_MCP_AI_Project_Management_Bulk_AI {
 			}
 
 			if ( ! empty( $improved_description ) ) {
-				$update_data['post_content'] = $improved_description;
+				$update_data['post_content'] = wp_kses_post( $improved_description );
 			}
 
 			if ( count( $update_data ) > 1 ) {

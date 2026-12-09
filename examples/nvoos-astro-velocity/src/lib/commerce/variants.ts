@@ -86,6 +86,39 @@ export function defaultSelection(variants: ProductVariant[]): VariantSelection {
 	return selection;
 }
 
+/** Resolve a variant by its numeric id (the `?variant=` URL contract).
+ *
+ * Guards non-integers and non-positive values so a junk query string resolves
+ * to "no variant" rather than accidentally matching the first entry.
+ */
+export function variantById(
+	variants: ProductVariant[],
+	id: number | null | undefined
+): ProductVariant | null {
+	if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) {
+		return null;
+	}
+	return variants.find((variant) => variant.id === id) ?? null;
+}
+
+/** The attribute selection that identifies exactly ONE variant.
+ *
+ * This is the inverse of `resolveVariant`: used to preselect the server-
+ * rendered `?variant=` choice and to seed the cart atom on hydration.
+ */
+export function selectionForVariant(variant: ProductVariant): VariantSelection {
+	const selection: VariantSelection = {};
+	for (const attribute of variant.attributes) {
+		selection[attribute.name] = attribute.value;
+	}
+	return selection;
+}
+
+/** Human label for a variant (`Standard / Oak`), used in titles and cards. */
+export function variantLabel(variant: ProductVariant): string {
+	return variant.attributes.map((attribute) => attribute.value).join(' / ');
+}
+
 /** Serialize the attributes for the cart line-item shape (106 §1.1). */
 export function variantAttributes(variant: ProductVariant): ProductVariantAttribute[] {
 	return variant.attributes.map((attribute) => ({ ...attribute }));

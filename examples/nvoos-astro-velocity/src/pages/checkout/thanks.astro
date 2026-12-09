@@ -39,6 +39,24 @@ const description = 'Your order is confirmed — keep shopping on the NV Store.'
 				</p>
 			)
 		}
+		{
+			/* The order key is the capability: with it we can offer the invoice,
+			   and without it we say nothing. Query values are validated above. */
+			orderId !== null && orderKey !== null && (
+				<p class="invoice" data-thanks-invoice>
+					<a
+						href={`/orders/${orderId}/invoice.pdf?key=${encodeURIComponent(orderKey)}`}
+					>
+						Download your invoice (PDF)
+					</a>{' '}
+					<a
+						href={`/orders/${orderId}/invoice.docx?key=${encodeURIComponent(orderKey)}`}
+					>
+						Word
+					</a>
+				</p>
+			)
+		}
 		<p>
 			<a class="btn" href="/products/">
 				Continue shopping
@@ -63,5 +81,11 @@ const description = 'Your order is confirmed — keep shopping on the NV Store.'
 
 	.ref__key {
 		color: var(--nv-muted);
+	}
+
+	.invoice {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
 	}
 </style>

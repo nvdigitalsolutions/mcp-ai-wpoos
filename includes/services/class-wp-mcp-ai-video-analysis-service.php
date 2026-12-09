@@ -362,7 +362,7 @@ class WP_MCP_AI_Video_Analysis_Service {
 
 		// Use GPT-4o or specified model (vision-capable model required).
 		if ( empty( $model ) ) {
-			$model = 'gpt-6.1-sol';
+			$model = 'gpt-6.2-sol';
 		}
 
 		// Send request to OpenAI.

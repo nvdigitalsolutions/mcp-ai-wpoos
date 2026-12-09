@@ -273,3 +273,43 @@ vendor/bin/phpunit tests/pro/tools/crm/
 - [`../README.md`](../README.md) — parent Pro tools index
 - [`../../../docs/CRM_TOOLKIT_ENHANCEMENT_PLAN.md`](../../../docs/CRM_TOOLKIT_ENHANCEMENT_PLAN.md) — Phases A→E enhancement roadmap
 - [`../healthcare/README.md`](../healthcare/README.md) — Healthcare toolkit architecture (reference pattern)
+
+---
+
+## Layer ownership (Proposal 191)
+
+| Layer | Owns | Must not own |
+|---|---|---|
+| Business Profile (`profile/`) | Business identity, sender identity, discovery hints, exclusion policy | Scores, consent, sends |
+| ICP module (`icp/`) | Fit/intent scores, weights, decay | Sender identity, gate decisions |
+| Import gate (`profile/class-wp-mcp-ai-crm-import-gate.php`) | Import disposition, coarse fit label, lineage | Sending, consent, deep scoring |
+| Pre-send gate (`class-wp-mcp-ai-crm-pre-send-gate.php`) | Admissibility verdict + reason codes | Profile editing, scores, delivery |
+| Send tools (`outbound/`) | Channel delivery + counters | Policy, evidence, suppression |
+| Audit (`class-wp-mcp-ai-crm-audit.php`) | Append-only record of what happened | Business rules |
+
+**Precedence:** the import gate produces a coarse `profile_fit_*` label; the
+ICP scorer produces the deep two-axis `fit_score` / `intent_score`; the
+pre-send gate consumes both. Gate settings are authoritative for enforcement;
+the Business Profile's `require_demand_signal` and `evidence_ttl_days` are
+advisory defaults.
+
+## Business profile and import gate (v3.4.0)
+
+- **Store:** `wp_mcp_ai_crm_business_profiles` (autoload `no`, keyed by slug).
+- **Tools:** `get_business_profile`, `update_business_profile`.
+- **Import gate:** `import_crm_csv` labels every row with a disposition
+  (`store`, `review`, `skip_non_buyer`, `skip_excluded`, `skip_duplicate`,
+  `skip_suppressed`), a fit status (`fit`, `marginal`, `unfit`, `unknown`),
+  a 0–100 score, a confidence and stable codes. Skipped rows are reported but
+  not created. Dedupe and suppression run even when `apply_profile_gate=false`.
+- **Lead meta:** `_crm_profile_fit_status`, `_crm_profile_fit_score`,
+  `_crm_profile_fit_confidence`, `_crm_profile_fit_reason`, `_crm_profile_fit_at`,
+  `_crm_import_disposition`, `_crm_source`, `_crm_source_url`,
+  `_crm_source_run_id`, `_crm_source_row_id`, `_crm_duplicate_of`.
+- **Gate policy:** `settings_profile` (`legacy` or `strict`), versioned by
+  `wp_mcp_ai_crm_gate_settings_version`; existing sites stay legacy until the
+  strict defaults are adopted in the CRM settings page.
+- **Suppression:** `WP_MCP_AI_CRM_Suppression::status()` returns
+  `clear`, `suppressed` or `unknown`; strict mode blocks `unknown`.
+- **Export:** `export_outreach_csv` appends the fit, import and last-gate
+  columns.

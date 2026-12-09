@@ -101,29 +101,29 @@ class WP_MCP_AI_Tool_Export_Plugin_Docs_Corpus implements WP_MCP_AI_Tool_Interfa
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'assistant_id'     => array(
+				'assistant_id'   => array(
 					'type'        => 'integer',
 					'description' => __( 'Assistant CPT post ID the corpus is exported for (consent + output namespace).', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => 1,
 					'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 				),
-				'dir'              => array(
+				'dir'            => array(
 					'type'        => 'string',
 					'description' => __( 'Optional absolute directory to scan. Defaults to the docs-hub content folder. Must resolve inside the uploads basedir.', 'mcp-ai-wpoos-pro' ),
 				),
-				'max_files'        => array(
+				'max_files'      => array(
 					'type'        => 'integer',
 					'description' => __( 'Maximum number of documents to walk. Default 500, hard ceiling 1000.', 'mcp-ai-wpoos-pro' ),
 					'minimum'     => 1,
 					'maximum'     => self::HARD_MAX_FILES,
 					'default'     => self::DEFAULT_MAX_FILES,
 				),
-				'semantic_dedup'   => array(
+				'semantic_dedup' => array(
 					'type'        => 'boolean',
 					'description' => __( 'Enable the embedding-based semantic dedup tier (opt-in; bounded, uses the site embedding provider).', 'mcp-ai-wpoos-pro' ),
 					'default'     => false,
 				),
-				'dry_run'          => array(
+				'dry_run'        => array(
 					'type'        => 'boolean',
 					'description' => __( 'When true, returns counts and a preview of the first row without writing any file.', 'mcp-ai-wpoos-pro' ),
 					'default'     => false,
@@ -235,7 +235,7 @@ class WP_MCP_AI_Tool_Export_Plugin_Docs_Corpus implements WP_MCP_AI_Tool_Interfa
 				continue;
 			}
 
-			$row = array(
+			$row    = array(
 				'text' => $body,
 				'meta' => array(
 					'source' => 'docs-hub',

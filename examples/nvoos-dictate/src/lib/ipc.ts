@@ -1,9 +1,19 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
-// Typed IPC surface mirroring src-tauri/src/ipc.rs and the serialized DTOs.
-// The webview is thin: all state lives in Rust; these wrappers only marshal.
+/**
+ * @fileoverview Typed IPC surface mirroring `src-tauri/src/ipc.rs`.
+ *
+ * The webview is thin: all state lives in Rust, and these wrappers only marshal
+ * calls and events. They never cache, apply business rules, or mutate state on
+ * their own.
+ */
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import type {
+  BuilderRunRequest,
+  BuilderRunSummary,
+  BuilderSourceInfo,
+} from './builderModel';
 
 export type AppCategory =
   | 'Default'
@@ -165,6 +175,17 @@ export interface Settings {
     semantic_weight: number;
     top_k: number;
     ask_provider_enabled: boolean;
+  };
+  builder: {
+    sources: string[];
+    include_subagents: boolean;
+    narrative_enabled: boolean;
+    provider: string;
+    model: string;
+    allow_remote: boolean;
+    out_dir: string | null;
+    /** Out dir of the most recent successful run, if any. */
+    last_report: string | null;
   };
 }
 
@@ -806,6 +827,16 @@ export const api = {
   getDictionary: () => invoke<[string, string][]>('get_dictionary'),
   setDictionary: (entries: [string, string][]) => invoke<void>('set_dictionary', { entries }),
 
+  builderAvailable: () => invoke<boolean>('builder_available'),
+  builderSources: () => invoke<BuilderSourceInfo[]>('builder_sources'),
+  builderRun: (request: BuilderRunRequest) =>
+    invoke<BuilderRunSummary>('builder_run', { req: request }),
+  builderCancel: () => invoke<boolean>('builder_cancel'),
+  builderLoad: (outDir: string) => invoke<BuilderRunSummary>('builder_load', { outDir }),
+  builderOpen: (outDir: string, kind: 'html' | 'folder' | 'stats') =>
+    invoke<void>('builder_open', { outDir, kind }),
+  builderPurge: (outDir: string) => invoke<number>('builder_purge', { outDir }),
+
   startMeeting: () => invoke<void>('start_meeting'),
   stopMeeting: (title: string) => invoke<MeetingSummary>('stop_meeting', { title }),
   listMeetings: () => invoke<MeetingRow[]>('list_meetings'),
@@ -865,6 +896,19 @@ export const api = {
 
 export function onDictateEvent(handler: (event: DictateEvent) => void): Promise<UnlistenFn> {
   return listen<DictateEvent>('dictate://state', (e) => handler(e.payload));
+}
+
+export interface BuilderProgress {
+  phase: 'discover' | 'probe' | 'read' | 'metrics' | 'narrative' | 'write' | 'done';
+  source: string | null;
+  done: number;
+  total: number | null;
+}
+
+export function onBuilderProgress(
+  handler: (progress: BuilderProgress) => void,
+): Promise<UnlistenFn> {
+  return listen<BuilderProgress>('builder://progress', (e) => handler(e.payload));
 }
 
 export function onSnippetEvent(handler: (event: SnippetEvent) => void): Promise<UnlistenFn> {

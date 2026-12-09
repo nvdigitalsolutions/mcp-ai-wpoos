@@ -385,14 +385,14 @@ class WP_MCP_AI_Design_Extractor_Service {
 						$provenance_key = $section . '.' . $key . '.' . $sk;
 						if ( $this->weight_allows_overwrite( $provenance, $provenance_key, $new_weight, $overwrite ) ) {
 							$tokens[ $section ][ $key ][ $sk ] = $sv;
-							$provenance[ $provenance_key ]      = $source;
+							$provenance[ $provenance_key ]     = $source;
 						}
 					}
 					continue;
 				}
 				$provenance_key = $section . '.' . $key;
 				if ( $this->weight_allows_overwrite( $provenance, $provenance_key, $new_weight, $overwrite ) ) {
-					$tokens[ $section ][ $key ]   = $value;
+					$tokens[ $section ][ $key ]    = $value;
 					$provenance[ $provenance_key ] = $source;
 				}
 			}

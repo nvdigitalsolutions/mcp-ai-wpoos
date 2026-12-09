@@ -93,6 +93,10 @@
 <exclude-pattern>*/tests/test-*</exclude-pattern>
 	<!-- Addons intentionally use the NVOOS_* class/file naming scheme. -->
 	<exclude-pattern>*/addons/*</exclude-pattern>
+	<!-- Standalone plugins under plugins/ own their PSR-4 layout, so the base
+	     plugin's class-*.php convention does not apply; each plugin's own
+	     ruleset enforces its file naming. -->
+	<exclude-pattern>*/plugins/*</exclude-pattern>
 	<!-- Test files that intentionally contain multiple stub/test classes -->
 	<exclude-pattern>test-provider-client-adapters\.php$</exclude-pattern>
 	<exclude-pattern>test-chat-profile-gate\.php$</exclude-pattern>
@@ -217,13 +221,18 @@
 	R-T-06 compliance gate: enforce the base-plugin text domain on every
 	gettext call. Any domain other than "mcp-ai-wpoos" is a lint error.
 	Foreign domains (nvoos-*, nvdigital-open-operator-system-oos-pro, etc.)
-	only exist in addons/ which is excluded from the WordPress.org submission;
-	if any creep into includes/ this rule will catch them.
+	only exist in addons/ and the standalone plugins under plugins/, which are
+	outside the WordPress.org submission; if any creep into includes/ this rule
+	will catch them.
 	See: docs/compliance/WORDPRESS_ORG_COMPLIANCE_2026_04_15.md B6.
 -->
 <rule ref="WordPress.WP.I18n">
 	<exclude-pattern>*/addons/docs-hub/includes/*</exclude-pattern>
 	<exclude-pattern>*/addons/*</exclude-pattern>
+	<!-- Standalone plugins under plugins/ ship their own text domain and are
+	     not part of the base plugin's wp.org submission; their own ruleset
+	     checks their gettext calls. -->
+	<exclude-pattern>*/plugins/*</exclude-pattern>
 	<properties>
 		<property name="text_domain" type="array">
 			<element value="mcp-ai-wpoos"/>
@@ -243,7 +252,12 @@
 	WPCS already pulls in transitively, so referencing it here keeps the
 	compliance gate in place.
 -->
-<rule ref="Squiz.PHP.Heredoc"/>
+<rule ref="Squiz.PHP.Heredoc">
+	<!-- The standalone plugins under plugins/ are not part of the base
+	     plugin's wp.org submission; a demo blueprint embeds its CSS/JS as
+	     nowdocs. Each plugin lints itself. -->
+	<exclude-pattern>*/plugins/*</exclude-pattern>
+</rule>
 
 <!--
 	Phase P1 of the Unix Theory Compliance Enhancement Proposal: warn when a

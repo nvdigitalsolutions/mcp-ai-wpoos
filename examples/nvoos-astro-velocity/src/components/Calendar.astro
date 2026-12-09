@@ -1,0 +1,398 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Server-rendered calendar for ECA/booking content.
+ *
+ * Proposal 163 Phase 4 contract: an accessible AGENDA first, a month grid
+ * second, both rendered from data with no calendar library and no client
+ * bootstrap. A month grid is a real table (caption + column headers + `<time>`),
+ * so it is keyboard-scrollable and screen-reader navigable without JS. Arrow-key
+ * grid navigation and view switching are a later island enhancement.
+ */
+import { normalizeCalendarSpec } from '../lib/calendar/spec.ts';
+import CalendarNav from '../islands/CalendarNav';
+
+interface Props {
+	/** Raw calendar spec (events + optional month/view/weekStart/icsHref). */
+	spec: unknown;
+	class?: string;
+	/** Opt-in roving-focus island (Proposal 186 W8). Default: zero JS. */
+	interactive?: boolean;
+}
+
+const { spec: raw, class: className, interactive = false } = Astro.props;
+const calendar = normalizeCalendarSpec(raw);
+
+const WEEKDAY_LABELS = {
+	mon: [
+		['Mon', 'Monday'],
+		['Tue', 'Tuesday'],
+		['Wed', 'Wednesday'],
+		['Thu', 'Thursday'],
+		['Fri', 'Friday'],
+		['Sat', 'Saturday'],
+		['Sun', 'Sunday'],
+	],
+	sun: [
+		['Sun', 'Sunday'],
+		['Mon', 'Monday'],
+		['Tue', 'Tuesday'],
+		['Wed', 'Wednesday'],
+		['Thu', 'Thursday'],
+		['Fri', 'Friday'],
+		['Sat', 'Saturday'],
+	],
+} as const;
+
+const weekdays = WEEKDAY_LABELS[calendar?.weekStart ?? 'mon'];
+const MAX_CHIPS = 3;
+
+const timeRange = (start?: string, end?: string): string =>
+	[start, end].filter(Boolean).join('–');
+---
+
+{
+	calendar ? (
+		<section class:list={['calendar', className]} data-calendar-view={calendar.view} data-calendar-interactive={interactive ? 'on' : undefined}>
+			<header class="calendar__header">
+				{calendar.title && <h2 class="calendar__title">{calendar.title}</h2>}
+				{calendar.icsHref && (
+					<a class="calendar__ics" href={calendar.icsHref}>
+						Add to calendar (.ics)
+					</a>
+				)}
+			</header>
+
+			{calendar.view !== 'agenda' && (
+				<div
+					class="calendar__grid-wrap"
+					tabindex="0"
+					role="region"
+					aria-label={`${calendar.monthLabel} calendar`}
+				>
+					<table class="calendar__grid">
+						<caption class="calendar__caption">{calendar.monthLabel}</caption>
+						<thead>
+							<tr>
+								{weekdays.map(([short, long]) => (
+									<th scope="col" abbr={long}>
+										{short}
+									</th>
+								))}
+							</tr>
+						</thead>
+						<tbody>
+							{calendar.weeks.map((week) => (
+								<tr>
+									{week.map((day) => (
+										<td
+											class:list={[
+												'calendar__day',
+												!day.inMonth && 'calendar__day--outside',
+												day.events.length > 0 && 'calendar__day--has-events',
+											]}
+										>
+											<time class="calendar__daynum" datetime={day.iso}>
+												{day.day}
+											</time>
+											{day.events.length > 0 && (
+												<ul class="calendar__events">
+													{day.events.slice(0, MAX_CHIPS).map((event) => (
+														<li>
+															{event.href ? (
+																<a
+																	class:list={[
+																		'calendar__event',
+																		event.status && `calendar__event--${event.status}`,
+																	]}
+																	href={event.href}
+																	title={event.title}
+																>
+																	{event.title}
+																</a>
+															) : (
+																<span
+																	class:list={[
+																		'calendar__event',
+																		event.status && `calendar__event--${event.status}`,
+																	]}
+																	title={event.title}
+																>
+																	{event.title}
+																</span>
+															)}
+														</li>
+													))}
+													{day.events.length > MAX_CHIPS && (
+														<li class="calendar__more">
+															+{day.events.length - MAX_CHIPS} more
+														</li>
+													)}
+												</ul>
+											)}
+										</td>
+									))}
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
+
+			{calendar.view !== 'month' && (
+				<div class="calendar__agenda-wrap">
+					{calendar.view === 'both' && <h3 class="calendar__subhead">Agenda</h3>}
+					{calendar.agenda.length > 0 ? (
+						<ol class="calendar__agenda">
+							{calendar.agenda.map((day) => (
+								<li class="calendar__agenda-day">
+									<time class="calendar__agenda-date" datetime={day.iso}>
+										{day.label}
+									</time>
+									<ul class="calendar__agenda-events">
+										{day.events.map((event) => (
+											<li
+												class:list={[
+													'calendar__agenda-event',
+													event.status && `calendar__event--${event.status}`,
+												]}
+											>
+												<span class="calendar__agenda-time">
+													{timeRange(event.start, event.end) || 'All day'}
+												</span>
+												{event.href ? (
+													<a class="calendar__agenda-title" href={event.href}>
+														{event.title}
+													</a>
+												) : (
+													<span class="calendar__agenda-title">{event.title}</span>
+												)}
+												{event.location && (
+													<span class="calendar__agenda-meta">{event.location}</span>
+												)}
+												{event.status && (
+													<span class="calendar__badge">{event.status.replace(/-/g, ' ')}</span>
+												)}
+											</li>
+										))}
+									</ul>
+								</li>
+							))}
+						</ol>
+					) : (
+						<p class="calendar__empty">No events scheduled for {calendar.monthLabel}.</p>
+					)}
+				</div>
+			)}
+			{interactive && <CalendarNav client:load />}
+		</section>
+	) : (
+		<p class:list={['calendar__fallback', className]}>Calendar data unavailable.</p>
+	)
+}
+
+<style>
+	.calendar {
+		margin: 1.5rem 0;
+	}
+
+	.calendar__header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin-bottom: 0.75rem;
+	}
+
+	.calendar__title {
+		margin: 0;
+		font-size: 1.15rem;
+	}
+
+	.calendar__ics {
+		font-size: 0.875rem;
+		color: var(--nv-accent);
+	}
+
+	.calendar__grid-wrap {
+		overflow-x: auto;
+	}
+
+	.calendar__grid {
+		width: 100%;
+		min-width: 40rem;
+		border-collapse: collapse;
+		table-layout: fixed;
+	}
+
+	.calendar__caption {
+		caption-side: top;
+		padding-bottom: 0.4rem;
+		color: var(--nv-muted);
+		font-size: 0.875rem;
+		text-align: left;
+	}
+
+	.calendar__grid th {
+		padding: 0.35rem 0.4rem;
+		border-bottom: 1px solid var(--nv-line);
+		color: var(--nv-muted);
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.03em;
+		text-align: left;
+		text-transform: uppercase;
+	}
+
+	.calendar__day {
+		height: 6.5rem;
+		padding: 0.3rem 0.4rem;
+		border-bottom: 1px solid var(--nv-line);
+		border-right: 1px solid var(--nv-line);
+		vertical-align: top;
+	}
+
+	.calendar__day:last-child {
+		border-right: 0;
+	}
+
+	.calendar__day--outside {
+		color: var(--nv-muted);
+		/* Tint, not opacity: 55% opacity composited #6b6b6b to #aeaeae (2.21:1).
+		   The muted token on the alt surface is 5.1:1 at the same size. */
+		background: var(--nv-surface-alt);
+	}
+
+	.calendar__daynum {
+		display: block;
+		margin-bottom: 0.25rem;
+		font-size: 0.8rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.calendar__events {
+		display: grid;
+		gap: 0.2rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.calendar__event {
+		display: block;
+		overflow: hidden;
+		padding: 0.1rem 0.3rem;
+		border-left: 3px solid var(--nv-accent);
+		border-radius: 0.2rem;
+		background: var(--nv-surface-alt);
+		color: var(--nv-ink);
+		font-size: 0.72rem;
+		line-height: 1.35;
+		text-decoration: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.calendar__event:hover,
+	.calendar__event:focus-visible {
+		text-decoration: underline;
+	}
+
+	.calendar__more {
+		color: var(--nv-muted);
+		font-size: 0.72rem;
+	}
+
+	.calendar__event--full {
+		border-left-color: #b45309;
+	}
+
+	.calendar__event--waitlist {
+		border-left-style: dashed;
+	}
+
+	.calendar__event--cancelled {
+		color: var(--nv-muted);
+		text-decoration: line-through;
+	}
+
+	.calendar__subhead {
+		margin: 1.25rem 0 0.5rem;
+		font-size: 1rem;
+	}
+
+	.calendar__agenda {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.calendar__agenda-day {
+		display: grid;
+		grid-template-columns: 10rem 1fr;
+		gap: 0.75rem;
+		padding: 0.6rem 0;
+		border-bottom: 1px solid var(--nv-line);
+	}
+
+	.calendar__agenda-date {
+		color: var(--nv-muted);
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+
+	.calendar__agenda-events {
+		display: grid;
+		gap: 0.4rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.calendar__agenda-event {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 0.6rem;
+	}
+
+	.calendar__agenda-time {
+		min-width: 6.5rem;
+		color: var(--nv-muted);
+		font-size: 0.85rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.calendar__agenda-title {
+		color: var(--nv-ink);
+		font-weight: 600;
+	}
+
+	.calendar__agenda-meta {
+		color: var(--nv-muted);
+		font-size: 0.85rem;
+	}
+
+	.calendar__badge {
+		padding: 0 0.4rem;
+		border: 1px solid var(--nv-line);
+		border-radius: 999px;
+		color: var(--nv-muted);
+		font-size: 0.72rem;
+		text-transform: capitalize;
+	}
+
+	.calendar__empty,
+	.calendar__fallback {
+		color: var(--nv-muted);
+		font-style: italic;
+	}
+
+	@media (max-width: 640px) {
+		.calendar__agenda-day {
+			grid-template-columns: 1fr;
+			gap: 0.25rem;
+		}
+	}
+</style>

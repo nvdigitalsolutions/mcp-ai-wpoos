@@ -210,4 +210,67 @@ final class AnthropicClientTest extends TestCase
 
         $this->assertSame($expectedError, $result);
     }
+
+    public function testStreamAssemblesToolUseAndUsage(): void
+    {
+        $events = array(
+            array(
+                'type' => 'message_start',
+                'message' => array(
+                    'id' => 'msg_1',
+                    'usage' => array( 'input_tokens' => 40 ),
+                ),
+            ),
+            array(
+                'type' => 'content_block_start',
+                'index' => 0,
+                'content_block' => array(
+                    'type' => 'tool_use',
+                    'id' => 'toolu_1',
+                    'name' => 'get_weather',
+                ),
+            ),
+            array(
+                'type' => 'content_block_delta',
+                'index' => 0,
+                'delta' => array(
+                    'type' => 'input_json_delta',
+                    'partial_json' => '{"city":',
+                ),
+            ),
+            array(
+                'type' => 'content_block_delta',
+                'index' => 0,
+                'delta' => array(
+                    'type' => 'input_json_delta',
+                    'partial_json' => '"Kingston"}',
+                ),
+            ),
+            array(
+                'type' => 'message_delta',
+                'delta' => array( 'stop_reason' => 'tool_use' ),
+                'usage' => array( 'output_tokens' => 12 ),
+            ),
+        );
+
+        $body = '';
+        foreach ($events as $event) {
+            $body .= 'data: ' . json_encode($event) . "\n\n";
+        }
+
+        $this->httpClient->method('send')->willReturn(new HttpResponse(200, $body));
+
+        $result = $this->client->stream(
+            array( array( 'role' => 'user', 'content' => 'Weather?' ) ),
+            array( 'model' => 'claude-sonnet-4-6' ),
+        );
+
+        $this->assertIsArray($result);
+        $this->assertSame('msg_1', $result['id']);
+        $this->assertSame('tool_calls', $result['choices'][0]['finish_reason']);
+        $this->assertSame('get_weather', $result['choices'][0]['message']['tool_calls'][0]['function']['name']);
+        $this->assertSame('{"city":"Kingston"}', $result['choices'][0]['message']['tool_calls'][0]['function']['arguments']);
+        $this->assertSame(40, $result['usage']['prompt_tokens']);
+        $this->assertSame(12, $result['usage']['completion_tokens']);
+    }
 }

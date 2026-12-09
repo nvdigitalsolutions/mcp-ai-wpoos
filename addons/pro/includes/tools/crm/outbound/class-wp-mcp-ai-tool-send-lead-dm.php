@@ -176,6 +176,14 @@ class WP_MCP_AI_Tool_Send_Lead_Dm implements WP_MCP_AI_Tool_Interface, WP_MCP_AI
 			return $block;
 		}
 
+		// Kill switch and global daily cap (no mailbox cap for DMs).
+		if ( class_exists( 'WP_MCP_AI_CRM_Deliverability' ) ) {
+			$can_send = WP_MCP_AI_CRM_Deliverability::can_send_now( '', 'dm' );
+			if ( is_wp_error( $can_send ) ) {
+				return $can_send;
+			}
+		}
+
 		$activity_id = wp_insert_post(
 			array(
 				'post_type'   => 'mcp_ai_crm_activity',

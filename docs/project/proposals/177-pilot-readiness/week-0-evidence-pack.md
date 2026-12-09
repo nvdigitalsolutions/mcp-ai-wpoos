@@ -72,7 +72,7 @@ a redacted sample is the evidence.
 |---|---|
 | **Artefacts** | Rubric v1 with examples; double-label sample size; Cohen's κ or Krippendorff's α; adjudication log; written hours-per-week commitment; sealed holdout hash |
 | **Source** | Partner domain lead; annotation queue |
-| **Acceptance** | κ/α ≥ 0.6 on a 10–15% double-label; a named labeler with committed hours; the 20% holdout is sealed and hashed |
+| **Acceptance** | κ/α ≥ 0.667 on a 10–15% double-label (0.800 target); a named labeler with committed hours; the 20% holdout is sealed and hashed |
 | **Owner** | Partner domain lead + NV oOS eval lead |
 | **Due** | Week 0, Day 4 |
 
@@ -80,7 +80,7 @@ a redacted sample is the evidence.
 
 | Field | Detail |
 |---|---|
-| **Artefacts** | Named approvers and hours; ticket schema including `args_hash` and expiry; replay test output; dual-control test output; approve/deny audit entries; SQL-preview screenshot |
+| **Artefacts** | Named approvers and hours; ticket schema including `compiled_statement_hash` and expiry; replay test output; dual-control test output; approve/deny audit entries; SQL-preview screenshot with the affected-row estimate |
 | **Source** | Product; partner operations |
 | **Acceptance** | A ticket cannot be replayed or retargeted; destructive operations need two approvers; timeout denies; every decision is audited |
 | **Owner** | Product lead + partner operations lead |

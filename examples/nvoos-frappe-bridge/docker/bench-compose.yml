@@ -1,0 +1,79 @@
+# SPDX-FileCopyrightText: 2026 NV Digital Solutions
+# SPDX-License-Identifier: LicenseRef-Proprietary
+#
+# Local Frappe bench for the NV oOS bridge app — Proposal 187, bench/live
+# validation. Not a production topology; see
+# docs/deploy-digitalocean-cloudflare.md for that.
+#
+# Start:  docker compose -f examples/nvoos-frappe-bridge/docker/bench-compose.yml up -d
+# Logs:   docker compose -f examples/nvoos-frappe-bridge/docker/bench-compose.yml logs -f bench
+# Stop:   docker compose -f examples/nvoos-frappe-bridge/docker/bench-compose.yml down
+# Reset:  ... down -v   (drops the bench volume and the database)
+#
+# The bench is created on first start inside the `bench` volume: bench init
+# (frappe v15) → site `localhost` → install nvoos_bridge → migrate → bench
+# start. The repository is bind-mounted at /workspace so the app directory is
+# the one on disk, not a copy.
+#
+# Browse http://localhost:8090/nvoos and sign in as Administrator / admin.
+
+name: nvoos-bridge
+
+services:
+  mariadb:
+    image: mariadb:11.8
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --skip-character-set-client-handshake
+    environment:
+      MARIADB_ROOT_PASSWORD: admin
+    volumes:
+      - mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  redis-cache:
+    image: redis:8.6-alpine
+
+  redis-queue:
+    image: redis:8.6-alpine
+
+  bench:
+    # Pinned by digest so a `latest` drift cannot change the result of a
+    # release gate (validation plan V0). Bump deliberately:
+    #   docker image inspect frappe/bench:latest --format '{{index .RepoDigests 0}}'
+    image: frappe/bench@sha256:19a8ba39322d52ab62dde69a42a74b32316562856743b88a2c8f9210517a34b2
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis-cache:
+        condition: service_started
+      redis-queue:
+        condition: service_started
+    # The bench volume is created empty by Docker (root-owned), so the first
+    # boot has to be able to write to it. Everything below runs as root inside
+    # this throwaway container; HOME is pointed at the image's frappe user so
+    # pyenv/nvm keep working.
+    user: "0:0"
+    environment:
+      HOME: /home/frappe
+      REPO: /workspace
+      SITE: localhost
+      ADMIN_PASSWORD: admin
+      DB_ROOT_PASSWORD: admin
+    ports:
+      - "8090:8000"
+    volumes:
+      - bench:/home/frappe/frappe-bench
+      - ../../..:/workspace
+    entrypoint:
+      - bash
+      - /workspace/examples/nvoos-frappe-bridge/docker/bench-entrypoint.sh
+
+volumes:
+  mariadb:
+  bench:

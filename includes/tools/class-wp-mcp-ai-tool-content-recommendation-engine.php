@@ -1211,7 +1211,7 @@ class WP_MCP_AI_Tool_Content_Recommendation_Engine {
 		);
 
 		$options = array(
-			'model'           => 'gpt-6.1-sol',
+			'model'           => 'gpt-6.2-sol',
 			'temperature'     => 0.3, // Low temperature for factual analysis.
 			'max_tokens'      => 1500,
 			'response_format' => array( 'type' => 'json_object' ),

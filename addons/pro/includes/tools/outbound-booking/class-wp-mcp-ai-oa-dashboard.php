@@ -101,7 +101,7 @@ class WP_MCP_AI_OA_Dashboard {
 		if ( ! current_user_can( self::CAP ) ) {
 			wp_die( esc_html__( 'You are not allowed to view this page.', 'mcp-ai-wpoos-pro' ) );
 		}
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'pipeline'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab switch.
+		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'pipeline'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab switch.
 		$tabs = array(
 			'pipeline' => __( 'Pipeline', 'mcp-ai-wpoos-pro' ),
 			'tests'    => __( 'Angles & Tests', 'mcp-ai-wpoos-pro' ),
@@ -197,14 +197,14 @@ class WP_MCP_AI_OA_Dashboard {
 		<div class="oa-funnel">
 			<?php
 			$steps = array(
-				__( 'Prospects', 'mcp-ai-wpoos-pro' )  => $stats['prospects'],
-				__( 'Messaged', 'mcp-ai-wpoos-pro' )   => $stats['messaged'],
-				__( 'Replied', 'mcp-ai-wpoos-pro' )    => $stats['replied'],
-				__( 'Positive', 'mcp-ai-wpoos-pro' )   => $stats['positive'],
-				__( 'Booked', 'mcp-ai-wpoos-pro' )     => $stats['booked'],
-				__( 'Shown up', 'mcp-ai-wpoos-pro' )   => $stats['shown'],
+				__( 'Prospects', 'mcp-ai-wpoos-pro' ) => $stats['prospects'],
+				__( 'Messaged', 'mcp-ai-wpoos-pro' )  => $stats['messaged'],
+				__( 'Replied', 'mcp-ai-wpoos-pro' )   => $stats['replied'],
+				__( 'Positive', 'mcp-ai-wpoos-pro' )  => $stats['positive'],
+				__( 'Booked', 'mcp-ai-wpoos-pro' )    => $stats['booked'],
+				__( 'Shown up', 'mcp-ai-wpoos-pro' )  => $stats['shown'],
 			);
-			$max = max( 1, $stats['prospects'] );
+			$max   = max( 1, $stats['prospects'] );
 			foreach ( $steps as $label => $value ) {
 				$width = round( $value / $max * 100 );
 				echo '<div class="oa-funnel-row"><div class="oa-funnel-label">' . esc_html( $label ) . '</div><div class="oa-funnel-bar"><div class="oa-funnel-fill" style="width:' . esc_attr( $width ) . '%"></div></div><div class="oa-funnel-value">' . esc_html( $value ) . '</div></div>';
@@ -257,7 +257,7 @@ class WP_MCP_AI_OA_Dashboard {
 	 * @since 2.12.0
 	 */
 	private static function render_tests_tab() {
-		$rows  = WP_MCP_AI_OA_Angle_CPT::get_leaderboard();
+		$rows    = WP_MCP_AI_OA_Angle_CPT::get_leaderboard();
 		$history = get_option( WP_MCP_AI_OA_Engine::HISTORY_OPTION, array() );
 		if ( ! is_array( $history ) ) {
 			$history = array();
@@ -371,8 +371,8 @@ class WP_MCP_AI_OA_Dashboard {
 	 * @since 2.12.0
 	 */
 	private static function render_settings_tab() {
-		$s       = WP_MCP_AI_OA_Settings::get();
-		$links   = get_posts(
+		$s     = WP_MCP_AI_OA_Settings::get();
+		$links = get_posts(
 			array(
 				'post_type'      => WP_MCP_AI_OA_Booking_Link_CPT::POST_TYPE,
 				'post_status'    => 'any',
@@ -382,7 +382,7 @@ class WP_MCP_AI_OA_Dashboard {
 				'no_found_rows'  => true,
 			)
 		);
-		$pages   = get_posts(
+		$pages = get_posts(
 			array(
 				'post_type'      => 'page',
 				'post_status'    => 'publish',

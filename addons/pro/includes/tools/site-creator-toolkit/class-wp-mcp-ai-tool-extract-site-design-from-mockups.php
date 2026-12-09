@@ -347,9 +347,10 @@ class WP_MCP_AI_Tool_Extract_Site_Design_From_Mockups implements WP_MCP_AI_Tool_
 		}
 
 		// 7. Activity log (no brief text, only counts).
-		if ( function_exists( 'wp_mcp_ai_log_activity' ) ) {
-			wp_mcp_ai_log_activity(
+		if ( class_exists( 'WP_MCP_AI_Logger' ) ) {
+			WP_MCP_AI_Logger::log_event(
 				'extract_site_design_from_mockups',
+				'Site Creator: extracted a design system from mockups',
 				array(
 					'images'      => count( isset( $inputs['images'] ) ? $inputs['images'] : array() ),
 					'html_files'  => count( isset( $inputs['html_files'] ) ? $inputs['html_files'] : array() ),

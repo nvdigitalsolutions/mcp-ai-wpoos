@@ -191,8 +191,9 @@ without throughput.
 
 ## 3. Workstreams and slices
 
-Thirty slices across four workstreams. Estimates are engineering days for one
-engineer, including tests; they exclude partner waiting time.
+Thirty-seven slices across five workstreams — four on the critical path, plus W5
+(MongoDB) which attaches only if PD-11 lands. Estimates are engineering days for
+one engineer, including tests; they exclude partner waiting time.
 
 ### 3.1 W1 — Policy plane (G1)
 
@@ -204,8 +205,8 @@ engineer, including tests; they exclude partner waiting time.
 | P1-4 | `ClaimPolicyGuard` (deny-only) wired via `addGuard()` | `lib/core/src/Application/Tool/ClaimPolicyGuard.php`, `ToolRegistry` | P1-3 | Unit: deny wins; `require_approval` without ticket denies `approval_required` | 2 |
 | P1-5 | REST route enforcement + error envelope | `includes/rest/` | P1-4 | Integration: 401/403/428 shapes; no existence leak | 2 |
 | P1-6 | Gateway claim-aware input (subject claims/scopes) | `addons/mcp-gateway/src/policy/` | P1-2 | JS unit: policy match on claims; existing rules unchanged | 2 |
-| P1-7 | Database toolkit scope enforcement | `addons/pro/lib/database/...`, `WP_MCP_AI_Database_Tool_Base` | P1-4, D3-3 | Integration: `db` resource denied/allow by scope + tier | 2 |
-| P1-8 | Negative-path matrix + decision audit | tests + audit sink | P1-5…P1-7 | 12-case matrix all fail closed; every decision audited | 2 |
+| P1-7 | Database toolkit scope enforcement | `includes/class-wp-mcp-ai-db-policy-guard.php`, `WP_MCP_AI_Database_Tool_Base` | P1-4, D3-3 | Integration: `db` resource denied/allow by scope + tier | 2 |
+| P1-8 | Negative-path matrix + decision audit | `tests/security/test-policy-negative-matrix.php` | P1-5…P1-7 | 12-case matrix all fail closed; every decision audited | 2 |
 
 **Workstream total:** ~17 days.
 
@@ -232,7 +233,7 @@ engineer, including tests; they exclude partner waiting time.
 | D3-1 | Tenant column + indexes + migration | `includes/database/`, client schema | PD-3 | DDL diff; `EXPLAIN` uses composite index | 2 |
 | D3-2 | Schema classification + CI check | `bin/`, CI workflow | D3-1 | Unclassified table fails; classified passes | 2 |
 | D3-3 | Compiled predicate + raw-SQL refusal | `addons/pro/lib/database/src/.../PdoExecutor.php` | D3-1 | Raw SQL refused; structured read gets predicate | 3 |
-| D3-4 | Negative tests through the request role | tests | D3-3 | Cross-tenant read/write → 404 / zero rows | 2 |
+| D3-4 | Negative tests through the request role | `tests/database/postgres/TenantNegativeTest.php` | D3-3 | Cross-tenant read/write → 404 / zero rows | 2 |
 | D3-5 | PostgreSQL/MySQL parity fixture | tests | D3-3 | Identical results on the same fixture | 2 |
 | D3-6 | Performance check (index + row estimates) | tests/bench | D3-1 | p95 within SLO on seeded volume | 1 |
 
@@ -244,13 +245,37 @@ engineer, including tests; they exclude partner waiting time.
 |---|---|---|---|---|---|
 | A4-1 | Audit envelope + canonical serializer | `lib/core/.../Audit/` | — | Golden JSON fixture; field order stable | 2 |
 | A4-2 | Hash chain + per-producer chain store | `lib/core/.../Audit/`, storage | A4-1 | Tamper test breaks verification at the right index | 3 |
-| A4-3 | WordPress adapter (`AuditSinkInterface`) + reader | `includes/adapters/` | A4-2 | Site event lands; reader joins by `trace_id` | 2 |
+| A4-3 | WordPress adapter (chain store, composite sink, reader) + recorder | `includes/audit/` | A4-2 | Site event lands; reader joins by `trace_id` | 2 |
 | A4-4 | Retention/export bundle | audit package, CLI | A4-3, PD-6 | Export verifies; retention config applied | 2 |
 | A4-5 | Python MCP client (MIT) + token provider | `packages/nvoos-mcp-client-python/` | PD-2 | Unit: auth header, resource param, retry, no token logging | 3 |
 | A4-6 | LangGraph example + trace propagation | `examples/python-langgraph-agent/` | A4-5 | Example calls one tool; `trace_id` matches audit | 2 |
 | A4-7 | End-to-end demo script | `docs/` + scripts | A4-3, A4-6, P1-5, D3-3 | Script runs clean from a fresh checkout | 2 |
 
 **Workstream total:** ~16 days.
+
+### 3.5 W5 — MongoDB read-only (G9, pilot-adjacent)
+
+W5 runs only if **PD-11** lands. It is not on the critical path and does not
+start before the SQL path passes P3. Two routes; choose one at PD-11.
+
+**G9-A — official MongoDB MCP server behind the MCP App client (default).**
+
+| ID | Slice | Key surfaces | Depends | Gate | Est |
+|---|---|---|---|---|---|
+| M5-1 | Hardened server unit/container (`--readOnly`, no server-side JS, `--indexCheck`, `--timeoutMs`, `--maxDocumentsPerQuery`, telemetry off, stderr logging, disabled `export`/`mongodb-logs`/`connect`) | deployment unit + docs | PD-11 | `--dryRun` shows no write tools; health check passes | 1 |
+| M5-2 | Tenant view + per-tenant read-only user | client DB migration | M5-1 | User can `find` the view; `find` on the source collection is denied; cross-tenant probe 0 docs | 1 |
+| M5-3 | MCP App registration + discover + tool bridge | `addons/pro/includes/mcp-apps/`, connection registry | M5-1, PD-2 | `discover` and `list_tools` show read tools only; bridge call returns rows | 1 |
+| M5-4 | Negative matrix + audit redaction | tests | M5-2, M5-3 | `$where` refused; `$out` denied; no write tool; filter value absent from audit | 1 |
+
+**G9-B — native sibling family (only if PD-11 requires per-claim injection).**
+
+| ID | Slice | Key surfaces | Depends | Gate | Est |
+|---|---|---|---|---|---|
+| M5-5 | `MongoClientInterface` + sidecar adapter (mocked in tests) | `addons/pro/lib/mongo/` | PD-11 | Driver abstraction; no connection string in a log | 2 |
+| M5-6 | `MongoScope` + admission classifier + tenant injection | mongo package | M5-5 | Unknown operator refused 100%; missing tenant field refuses; cross-tenant 0 docs | 2 |
+| M5-7 | `mongo_find`, `mongo_describe`, `mongo_explain`, `mongo_aggregate` | Pro tools | M5-6 | Tools registered; capability flags set; stage cap enforced | 2 |
+
+**Workstream total:** 4 days (G9-A) or 10 days (G9-B), excluding partner waiting.
 
 **Grand total:** ~66 engineering days before contingency. At 20–33% contingency
 for integration and partner waiting: **79–88 days**, inside the parent
@@ -271,6 +296,11 @@ not merely merged.
 | **P2 — Measure** | W3–W5 | E2-1…E2-7, P1-6…P1-8 | Dataset v1.0 frozen with rubric; provider matrix report with CIs; gateway claims enforced |
 | **P3 — Prove** | W5–W6 | E2-8, E2-9, A4-1…A4-7 | Local mode reproduces a run; audit chain verifies; Python example calls a tool end-to-end |
 | **P4 — Pilot** | W7–W8 | Fixes only; run the pilot | Scorecard computed on the pinned holdout; Go / Extend / No-go recorded |
+
+**G9 placement.** W5 attaches to P3 (or P4 if PD-11 lands late) and runs in
+parallel. It is excluded from the P3 exit gate unless PD-11 is accepted; when
+accepted, the P3 gate adds "no MongoDB write tools; `$where` refused;
+cross-tenant probe 0 documents".
 
 ### 4.1 Weekly shape
 
@@ -299,7 +329,7 @@ it does not substitute. Write the gate as a claim that can fail:
 |---|---|
 | P0 | The Week-0 checklist is signed; two schema fixtures load; a synthetic import returns a counted, hashed result. |
 | P1 | A cross-tenant read through the request role returns 404; the policy matrix passes 12/12; every decision has an audit entry. |
-| P2 | Dataset v1.0 has a tag and hash; κ ≥ 0.6 on the double-label; the two-provider report includes intervals. |
+| P2 | Dataset v1.0 has a tag and hash; κ/α ≥ 0.667 on the double-label; the two-provider report includes intervals. |
 | P3 | A local run reproduces the pass rate within 2 pp; a tamper test breaks verification at the modified index; the Python example's `trace_id` matches the audit entry. |
 | P4 | The scorecard is computed on the pinned holdout with intervals; all four guardrails pass; the decision ADR is filed. |
 
@@ -322,6 +352,7 @@ lint run can look clean).
 | **JS lint** | `npm run lint:js` | WordPress ESLint | Every JS slice |
 | **Python** | `pytest packages/nvoos-mcp-client-python` | Client auth, retry, redaction | Every Python slice |
 | **Security negative matrix** | dedicated test file per workstream | Fail-closed behaviour: wrong `aud`, missing tenant, cross-tenant read/write, ticket replay, raw SQL | Every security-relevant slice |
+| **MongoDB negative matrix** | the MCP App contract test (G9-A) or `vendor/bin/phpunit tests/measurement/test-mongo-*.php` (G9-B) | No write tools; `$where`/`$function`/`$out` refused; tenant view isolates; audit redacts values | Every G9 slice |
 | **Docs contract** | `php bin/check-file-docs.php --new-files-only --strict --base=origin/alpha-working` | SPDX + purpose headers on new code files | After the commit exists (the gate reads committed history) |
 | **Licence boundary** | `bash bin/check-license-boundary.sh` | MIT in `lib/core/src`; GPL in `includes/`; proprietary in Pro | Before a PR touching those trees |
 | **Manual demo** | §11 demo script | The slice is observable end-to-end | Phase exits |
@@ -493,6 +524,9 @@ closed only when the proof is reproducible from a clean checkout.
 - Production rollout, pricing, or multi-tenant onboarding beyond the pilot.
 - A Python runtime, a second policy engine, or a second approval system.
 - Fine-tuning, model training, or a Model Foundry track.
+- MongoDB writes, change streams, or Atlas administration.
+- NoSQL engines other than MongoDB.
+- A native MongoDB adapter when the official server already satisfies PD-11.
 - Any claim of HIPAA certification. The pilot produces evidence; certification
   is a separate programme.
 

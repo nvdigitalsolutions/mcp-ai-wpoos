@@ -160,6 +160,12 @@ DEV_PATHS=(
 	".codecov.yml"
 	".npmrc"
 
+	# Licensing metadata (repo-only; the deployed plugin declares GPL-3.0-or-later
+	# in its header and readme.txt)
+	"LICENSES"
+	"REUSE.toml"
+	"LICENSING.md"
+
 	# Code-style / lint configs
 	"phpcs"
 	"phpcs.xml.dist"

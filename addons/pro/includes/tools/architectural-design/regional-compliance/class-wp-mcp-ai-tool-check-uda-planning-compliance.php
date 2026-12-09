@@ -227,7 +227,7 @@ class WP_MCP_AI_Tool_Check_UDA_Planning_Compliance implements WP_MCP_AI_Tool_Int
 			$lot_perches = WP_MCP_AI_Architectural_Engine::sqm_to_perches( $lot_area_m2 );
 			$pass        = ( $lot_perches + 1e-6 >= $min_perch );
 			/* translators: 1: minimum perches per lot, 2: provided perches */
-			$checks[]    = $this->mk( 'zoning', sprintf( __( 'Minimum %.1f perches per residential lot.', 'mcp-ai-wpoos-pro' ), $min_perch ), $pass ? 'pass' : 'fail', sprintf( __( 'Provided: %.2f perches.', 'mcp-ai-wpoos-pro' ), $lot_perches ) );
+			$checks[] = $this->mk( 'zoning', sprintf( __( 'Minimum %.1f perches per residential lot.', 'mcp-ai-wpoos-pro' ), $min_perch ), $pass ? 'pass' : 'fail', sprintf( __( 'Provided: %.2f perches.', 'mcp-ai-wpoos-pro' ), $lot_perches ) );
 		}
 
 		// FAR.
@@ -240,7 +240,7 @@ class WP_MCP_AI_Tool_Check_UDA_Planning_Compliance implements WP_MCP_AI_Tool_Int
 			}
 			$far_actual = WP_MCP_AI_Architectural_Engine::calculate_far( $built_up_m2, $lot_area_m2 );
 			if ( $far_max > 0 ) {
-				$pass     = ( $far_actual <= $far_max + 1e-6 );
+				$pass = ( $far_actual <= $far_max + 1e-6 );
 				/* translators: %1$.2f: maximum FAR value, %2$s: building type */
 				$checks[] = $this->mk( 'zoning', sprintf( __( 'Maximum FAR %1$.2f for %2$s.', 'mcp-ai-wpoos-pro' ), $far_max, $building_type ), $pass ? 'pass' : 'fail', sprintf( __( 'Calculated: %.2f.', 'mcp-ai-wpoos-pro' ), $far_actual ) );
 			}
@@ -253,7 +253,7 @@ class WP_MCP_AI_Tool_Check_UDA_Planning_Compliance implements WP_MCP_AI_Tool_Int
 				$cov_actual = WP_MCP_AI_Architectural_Engine::calculate_site_coverage( $footprint_m2, $lot_area_m2 );
 				$pass       = ( $cov_actual <= $cov_max + 1e-6 );
 				/* translators: 1: maximum site coverage, 2: calculated site coverage */
-				$checks[]   = $this->mk( 'zoning', sprintf( __( 'Maximum site coverage %.0f%%.', 'mcp-ai-wpoos-pro' ), $cov_max ), $pass ? 'pass' : 'fail', sprintf( __( 'Calculated: %.1f%%.', 'mcp-ai-wpoos-pro' ), $cov_actual ) );
+				$checks[] = $this->mk( 'zoning', sprintf( __( 'Maximum site coverage %.0f%%.', 'mcp-ai-wpoos-pro' ), $cov_max ), $pass ? 'pass' : 'fail', sprintf( __( 'Calculated: %.1f%%.', 'mcp-ai-wpoos-pro' ), $cov_actual ) );
 			}
 		}
 
@@ -281,7 +281,7 @@ class WP_MCP_AI_Tool_Check_UDA_Planning_Compliance implements WP_MCP_AI_Tool_Int
 		if ( $eia_threshold > 0 && $units > 0 ) {
 			$triggered = ( $units > $eia_threshold );
 			/* translators: 1: EIA threshold units, 2: project dwelling units, 3: project dwelling units */
-			$checks[]  = $this->mk( 'planning', sprintf( __( 'EIA review required for housing projects > %d units.', 'mcp-ai-wpoos-pro' ), $eia_threshold ), $triggered ? 'fail' : 'pass', $triggered ? sprintf( __( 'Project has %d units — EIA submission required.', 'mcp-ai-wpoos-pro' ), $units ) : sprintf( __( 'Project has %d units — below EIA threshold.', 'mcp-ai-wpoos-pro' ), $units ) );
+			$checks[] = $this->mk( 'planning', sprintf( __( 'EIA review required for housing projects > %d units.', 'mcp-ai-wpoos-pro' ), $eia_threshold ), $triggered ? 'fail' : 'pass', $triggered ? sprintf( __( 'Project has %d units — EIA submission required.', 'mcp-ai-wpoos-pro' ), $units ) : sprintf( __( 'Project has %d units — below EIA threshold.', 'mcp-ai-wpoos-pro' ), $units ) );
 		}
 
 		// NBRO landslide.

@@ -230,13 +230,18 @@ class WP_MCP_AI_Tool_Generate_Gemini_Image implements WP_MCP_AI_Tool_Interface, 
 
 		// Check if SVG output is requested.
 		$output_format = isset( $arguments['output_format'] ) ? sanitize_text_field( $arguments['output_format'] ) : 'default';
+		$svg_failure   = null;
 
 		if ( 'svg' === $output_format ) {
 			// Convert the generated raster image to SVG.
 			$svg_storage = $this->convert_to_svg( $storage, $arguments );
 
 			if ( is_wp_error( $svg_storage ) ) {
-				// If SVG conversion fails, return the original raster image.
+				// Keep the raster, but remember the failure so the result can say
+				// that the requested format was not delivered. A silent fallback
+				// makes output_format=svg look honoured when it was not.
+				$svg_failure = $svg_storage;
+
 				WP_MCP_AI_Logger::log_error(
 					'gemini_svg_conversion_failed',
 					'Failed to convert Gemini-generated image to SVG',
@@ -275,6 +280,14 @@ class WP_MCP_AI_Tool_Generate_Gemini_Image implements WP_MCP_AI_Tool_Interface, 
 			strtoupper( isset( $image['format'] ) ? $image['format'] : $this->map_mime_type_to_format( $storage['mime_type'] ) )
 		);
 
+		if ( $svg_failure ) {
+			$text_parts[] = sprintf(
+				/* translators: %s: error message */
+				__( 'Warning: SVG conversion failed, so the raster image was kept. %s', 'mcp-ai-wpoos' ),
+				$svg_failure->get_error_message()
+			);
+		}
+
 		$text    = implode( ' ', $text_parts );
 		$message = $text;
 
@@ -304,6 +317,24 @@ class WP_MCP_AI_Tool_Generate_Gemini_Image implements WP_MCP_AI_Tool_Interface, 
 
 		// Add vectorization metadata if SVG output was used.
 		$result = $this->add_vectorization_metadata( $result, $storage, $output_format );
+
+		// State what was requested and what was actually delivered. On a
+		// conversion failure the raster is kept and the failure is reported
+		// here, in `warnings`, and in the human-readable text.
+		$result['requested_format'] = $output_format;
+
+		if ( 'svg' === $output_format ) {
+			$result['vectorized'] = ( null === $svg_failure && ! empty( $storage['vectorized'] ) );
+		}
+
+		if ( $svg_failure ) {
+			$result['warnings'] = array(
+				array(
+					'code'    => $svg_failure->get_error_code(),
+					'message' => $svg_failure->get_error_message(),
+				),
+			);
+		}
 
 		// Note: Inline content payload (base64 encoded image data) is intentionally NOT
 		// included in the default response to prevent bloating tool results sent to chat
@@ -812,7 +843,7 @@ class WP_MCP_AI_Tool_Generate_Gemini_Image implements WP_MCP_AI_Tool_Interface, 
 		return array(
 			'model_requirements'    => array(
 				'providers' => array( 'gemini' ),
-				'models'    => array( 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-exp-1206' ),
+				'models'    => array( 'gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-exp-1206' ),
 				'required'  => true,
 			),
 			'parameter_constraints' => array(

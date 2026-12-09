@@ -1,0 +1,133 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview Static chart surface for reports and content blocks.
+ *
+ * Renders the normalized `nvoos-chart` v2 shape as inline SVG at build/SSR
+ * time — no chart dependency, no client island, no canvas. The visible
+ * `<figcaption>` carries the title, and the collapsed data table is the
+ * screen-reader / copy-paste alternative (WCAG SC 1.1.1). A malformed payload
+ * renders a visible fallback instead of an empty box.
+ */
+import { normalizeChartSpec } from '../lib/charts/spec.ts';
+import { renderChartSvg } from '../lib/charts/svg.ts';
+
+interface Props {
+	/** Raw chart spec (nvoos-chart v2 shape); normalized here. */
+	spec: unknown;
+	class?: string;
+}
+
+const { spec: raw, class: className } = Astro.props;
+const spec = normalizeChartSpec(raw);
+const svg = spec ? renderChartSvg(spec) : '';
+const unit = spec?.unit ?? '';
+const format = (value: number): string =>
+	new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(value);
+---
+
+{
+	spec ? (
+		<figure class:list={['chart', className]} data-chart-type={spec.type}>
+			<figcaption class="chart__caption">
+				{spec.title && <span class="chart__title">{spec.title}</span>}
+				{spec.caption && <span class="chart__note">{spec.caption}</span>}
+			</figcaption>
+			<div class="chart__canvas" set:html={svg} />
+			{spec.table && (
+				<details class="chart__data">
+					<summary>Data table</summary>
+					<table>
+						<thead>
+							<tr>
+								<th scope="col">Label</th>
+								{spec.series.map((series) => (
+									<th scope="col">{series.name}</th>
+								))}
+							</tr>
+						</thead>
+						<tbody>
+							{spec.labels.map((label, index) => (
+								<tr>
+									<th scope="row">{label}</th>
+									{spec.series.map((series) => (
+										<td>
+											{format(series.values[index])}
+											{unit}
+										</td>
+									))}
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</details>
+			)}
+		</figure>
+	) : (
+		<p class:list={['chart__fallback', className]}>Chart data unavailable.</p>
+	)
+}
+
+<style>
+	.chart {
+		margin: 1.5rem 0;
+	}
+
+	.chart__canvas {
+		max-width: 100%;
+	}
+
+	.chart__canvas :global(svg) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.chart__caption {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		margin-bottom: 0.5rem;
+		color: var(--nv-muted);
+		font-size: 0.9rem;
+	}
+
+	.chart__title {
+		color: var(--nv-ink);
+		font-size: 1rem;
+		font-weight: 600;
+	}
+
+	.chart__data {
+		margin-top: 0.5rem;
+		font-size: 0.875rem;
+	}
+
+	.chart__data summary {
+		cursor: pointer;
+		color: var(--nv-muted);
+	}
+
+	.chart__data table {
+		width: 100%;
+		margin-top: 0.5rem;
+		border-collapse: collapse;
+	}
+
+	.chart__data th,
+	.chart__data td {
+		padding: 0.35rem 0.5rem;
+		border-bottom: 1px solid var(--nv-line);
+		text-align: left;
+	}
+
+	.chart__data td {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.chart__fallback {
+		color: var(--nv-muted);
+		font-style: italic;
+	}
+</style>

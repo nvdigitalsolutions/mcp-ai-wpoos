@@ -91,3 +91,11 @@ src/
 | `/analytics` | Required | Usage metrics + charts |
 | `/settings` | Required | Toolkit toggles + AI provider config |
 | `/book/:tenant` | None | Public booking portal |
+
+## Credits
+
+The SPA bundles React, Radix UI, TanStack Query, React Hook Form, Recharts,
+Zod, XYFlow, Sonner, and related MIT/Apache-2.0 packages, plus
+`@wordpress/api-fetch` and `@wordpress/i18n` (GPL-2.0-or-later). Full
+per-package attribution is in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md);
+the repo-wide index is [`CREDITS.md`](../../CREDITS.md).

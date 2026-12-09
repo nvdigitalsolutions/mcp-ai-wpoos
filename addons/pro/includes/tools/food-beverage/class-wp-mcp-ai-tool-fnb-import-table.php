@@ -319,17 +319,17 @@ class WP_MCP_AI_Tool_Fnb_Import_Table extends WP_MCP_AI_Fnb_Tool_Base {
 		if ( $dry_run ) {
 			return array_merge(
 				array(
-					'success'        => true,
-					'dry_run'        => true,
-					'table_id'       => $table_id,
-					'post_type'      => $post_type,
-					'preview'        => $preview,
-					'summary'        => $summary,
-					'format'         => $format,
-					'mapping'        => $mapping,
-					'flags'          => $flags,
-					'extra_columns'  => $extra_columns,
-					'source'         => $table['source'],
+					'success'       => true,
+					'dry_run'       => true,
+					'table_id'      => $table_id,
+					'post_type'     => $post_type,
+					'preview'       => $preview,
+					'summary'       => $summary,
+					'format'        => $format,
+					'mapping'       => $mapping,
+					'flags'         => $flags,
+					'extra_columns' => $extra_columns,
+					'source'        => $table['source'],
 				),
 				$batch
 			);
@@ -367,16 +367,16 @@ class WP_MCP_AI_Tool_Fnb_Import_Table extends WP_MCP_AI_Fnb_Tool_Base {
 
 		return array_merge(
 			array(
-				'success'        => true,
-				'dry_run'        => false,
-				'table_id'       => $table_id,
-				'post_type'      => $post_type,
-				'summary'        => $summary,
-				'error_samples'  => $error_samples,
-				'flags'          => $flags,
-				'extra_columns'  => $extra_columns,
-				'source'         => $table['source'],
-				'native_count'   => $native_count,
+				'success'       => true,
+				'dry_run'       => false,
+				'table_id'      => $table_id,
+				'post_type'     => $post_type,
+				'summary'       => $summary,
+				'error_samples' => $error_samples,
+				'flags'         => $flags,
+				'extra_columns' => $extra_columns,
+				'source'        => $table['source'],
+				'native_count'  => $native_count,
 			),
 			$batch
 		);

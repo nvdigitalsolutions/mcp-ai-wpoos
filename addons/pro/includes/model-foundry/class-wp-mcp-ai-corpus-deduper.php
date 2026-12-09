@@ -64,8 +64,8 @@ class WP_MCP_AI_Corpus_Deduper {
 	 * @return array{rows:array<int,array<string,mixed>>,removed:int,by_tier:array{exact:int,fuzzy:int,semantic:int},semantic_skipped_reason:string}
 	 */
 	public function dedup( array $rows, array $options = array() ) {
-		$semantic          = ! empty( $options['semantic'] );
-		$semantic_max      = isset( $options['semantic_max_rows'] ) ? max( 1, (int) $options['semantic_max_rows'] ) : self::DEFAULT_SEMANTIC_MAX_ROWS;
+		$semantic           = ! empty( $options['semantic'] );
+		$semantic_max       = isset( $options['semantic_max_rows'] ) ? max( 1, (int) $options['semantic_max_rows'] ) : self::DEFAULT_SEMANTIC_MAX_ROWS;
 		$semantic_threshold = isset( $options['semantic_threshold'] ) ? (float) $options['semantic_threshold'] : self::DEFAULT_SEMANTIC_THRESHOLD;
 		if ( $semantic_threshold < 0.0 || $semantic_threshold > 1.0 ) {
 			$semantic_threshold = self::DEFAULT_SEMANTIC_THRESHOLD;

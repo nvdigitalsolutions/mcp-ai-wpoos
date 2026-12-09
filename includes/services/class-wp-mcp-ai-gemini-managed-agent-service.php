@@ -51,7 +51,7 @@ class WP_MCP_AI_Gemini_Managed_Agent_Service {
 	 *
 	 * @var string
 	 */
-	const DEFAULT_MODEL = 'gemini-3.6-flash';
+	const DEFAULT_MODEL = 'gemini-3.8-flash';
 
 	/**
 	 * API endpoint for managed agent operations.

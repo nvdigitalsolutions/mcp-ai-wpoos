@@ -296,11 +296,22 @@ MSYS_NO_PATHCONV=1 docker run --rm --entrypoint php \
   adopt `wordpress_test`.
 - **`WordPress.DB.PreparedSQL.NotPrepared` fires on a `$sql` VARIABLE**
   passed to `$wpdb->prepare()` (even when it contains `%d`). Inline the query
-  literal into the call and keep the `InterpolatedNotPrepared` disable for
-  `{$wpdb->prefix}`. A `phpcs:ignore` on the line ABOVE a multi-line
-  statement does not cover sniffs reported on its inner lines — use
-  `phpcs:disable <Sniff>` / `phpcs:enable <Sniff>` around it (the plugin's
-  `composer run lint` fails on warnings, so exit code 1 is not "clean").
+  literal into the call and put the ignore at the end of the SQL string line:
+
+  ```php
+  $wpdb->prepare(
+      'SELECT * FROM ' . $table . ' WHERE id = %d', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name from a trusted constant.
+      $id
+  );
+  ```
+
+  A `phpcs:ignore` on the line ABOVE a multi-line statement does not cover
+  sniffs reported on its inner lines; the end-of-string-line form does. If the
+  table is interpolated (`{$wpdb->prefix}`) rather than concatenated, also
+  suppress `WordPress.DB.PreparedSQL.InterpolatedNotPrepared`. If a line is
+  still multi-line for other reasons, use `phpcs:disable <Sniff>` /
+  `phpcs:enable <Sniff>` around it. The plugin's `composer run lint` fails on
+  warnings, so exit code 1 is not "clean".
 - **Self-guarding addon tests bootstrap (#7134, SA platform):**
   `addons/schedule-anything-platform/tests/bootstrap.php` guards each test
   class with `class_exists()` on the addon's plugin class and marks the suite

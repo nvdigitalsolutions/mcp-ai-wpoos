@@ -40,7 +40,7 @@ Chosen option (recommended): **A pre-registered scorecard: 95% CI lower bound â‰
 
 ### Confirmation
 
-Scorecard v1 is signed before the baseline; the power calculation and N are recorded; the Week-8 decision minute names one of Go, Extend, or No-go.
+Scorecard v1 is signed and committed before the baseline, and the commit id is recorded as the pre-registration anchor alongside the dataset and manifest hashes; the power calculation and N are recorded; post-hoc analysis is logged as a deviation; the Week-8 decision minute names one of Go, Extend, or No-go.
 
 ## Pros and Cons of the Options
 

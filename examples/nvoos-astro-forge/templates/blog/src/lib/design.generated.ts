@@ -72,3 +72,6 @@ export const resolvedDesign: ResolvedDesign = {
 // The source webfonts (125 §2) — Base.astro loads them from Google Fonts
 // when the harvested family is not a system stack (jayainc: Rubik).
 export const webFonts: Array<{ family: string; weights: number[] }> = [];
+// The scaffold fills this with the allowlisted subset when a profile opts into
+// the Astro Fonts API (Proposal 186 W9); the template default stays on the link.
+export const fontProviderFamilies: string[] = [];

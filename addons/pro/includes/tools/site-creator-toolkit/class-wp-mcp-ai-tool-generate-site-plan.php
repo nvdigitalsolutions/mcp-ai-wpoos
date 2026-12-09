@@ -611,7 +611,7 @@ class WP_MCP_AI_Tool_Generate_Site_Plan implements WP_MCP_AI_Tool_Interface, WP_
 	 * @param string $site_type Site type.
 	 */
 	private function log_planning_activity( $user_id, $site_type ) {
-		if ( ! function_exists( 'wp_mcp_ai_log_activity' ) ) {
+		if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 			return;
 		}
 
@@ -621,7 +621,14 @@ class WP_MCP_AI_Tool_Generate_Site_Plan implements WP_MCP_AI_Tool_Interface, WP_
 			$user_id
 		);
 
-		wp_mcp_ai_log_activity( $message, 'info' );
+		WP_MCP_AI_Logger::log_event(
+			'site_creator_generation',
+			$message,
+			array(
+				'user_id'   => $user_id,
+				'site_type' => $site_type,
+			)
+		);
 	}
 
 	/**

@@ -100,6 +100,34 @@ Symptom: `tools/list` → `_meta.gateway.errors.<slug>: "upstream error (401)"`
 - **Env edit pitfall**: paste-append, never replace the whole env set — the
   replace dropped three site-var groups in one session (2026-11-01).
 
+## Policy rules: claims, scopes and the audience contract (P1-6, 2026-12-03)
+
+The policy evaluator (`src/policy/evaluator.js`) can match on the **validated
+token claims**, not just tool/site/key/time/country:
+
+- `claims`: every named claim must match at least one listed value. A claim
+  may be a scalar or an array in the token; a missing claim, `null` or a
+  non-scalar value **never matches** (absence is never a wildcard).
+- `scopes`: every listed scope must be present.
+- Both compile to sets like `site`/`key` and validate at boot. Rules without
+  the new conditions are unchanged.
+- Auth middleware attaches `req.gatewayClaims` / `req.gatewayScopes`; API-key
+  requests get empty defaults, so a claim-conditional rule fails closed for
+  static-key traffic unless that is intended.
+
+```json
+{ "id": "tenant-writes", "effect": "deny", "tool": { "match": "write_*" },
+  "claims": { "https://nvoos.example/tenant_id": ["acme"] },
+  "scopes": ["site:demo"] }
+```
+
+**Audience:** a signature-valid token with **no `aud` is a hard 401**
+(`invalid_audience`), pinned by `audienceMatches()` and an end-to-end
+`validateAccessToken()` case (`undefined`, `null`, `''` all fail). Accepted
+forms are the resource URI, its trailing-slash form and the `/mcp` or parent
+form; a bare host never satisfies an endpoint resource. This is PD-2 rule 4
+(`docs/project/proposals/decisions/177-PD-2-identity-and-claims.md`).
+
 ## OAuth 2.1 / ChatGPT connector (Proposal 099, Phases 0–3 shipped 2026-11-01)
 
 Live state: the gateway is **OAuth-configured** — Auth0 tenant
@@ -126,6 +154,22 @@ Phase 4 walkthrough completed (see the connector notes below).
   when on (Auth0 issues a client_secret even for `none` auth — harmless).
   API alternative `flags.enable_dynamic_client_registration` unverified —
   a tenant-flags PATCH 400'd live for another flag; use the dashboard.
+- **Both API identifiers must exist at all times** (verified failure
+  2026-12-04, issue #8692): the root RFC 9728 doc
+  (`/.well-known/oauth-protected-resource`) advertises
+  `resource: https://mcp.nvoos.pro`, so a client that reads it requests
+  that audience and dies at authorize with
+  `access_denied : Service not found: https://mcp.nvoos.pro` if the root
+  API is missing — while the `/mcp` variant keeps working and masks the
+  gap (a directory's daily tool scan was the only visible victim).
+  **Third-party (DCR) clients need explicit grants even under `Allow all
+  apps allowed`** (Auth0 “API Access Policies for Applications”):
+  configure **Settings → Default Permissions for Third Party
+  Applications → User-Delegated Access = Authorized** with the `site:*`
+  scopes on **every** API; per-app grants do not scale because
+  directories DCR a fresh client each scan. Symptom when missing:
+  `invalid_request : Client "tpc_…" is not authorized to access
+  resource server "…"`.
 - **DCR’d clients get NO connections** → authorize fails with
   `invalid_request : no connections enabled for the client`. Fix (verified
   live 2026-11-01): promote the DB connection to a domain connection via
@@ -208,9 +252,11 @@ this is the directory discoverability layer). Plan doc:
   `tools/call demo_get_environment_status` (live WP/PHP/plugin report).
   Upstream annotations verified: `readOnlyHint: true` both; `openWorldHint`
   true only for `deep_research` (matches plan E.5 expectations).
-- **Registry listing is stale at 0.2.0** (`io.github.nvdigitalsolutions/nvoos-mcp-gateway`,
-  verified 2026-11-03) — re-run `mcp-publisher publish` at 0.3.0 before/at
-  submission so directory imports reflect the deployed version.
+- **Registry listing** — ✅ republished **0.3.2** 2026-12-04
+  (`io.github.nvdigitalsolutions/nvoos-mcp-gateway`, `isLatest=true`,
+  `status=active`; was stale at 0.3.1 since 2026-11-04). Re-run
+  `mcp-publisher login github` (the JWT expires) + `publish` from
+  `addons/mcp-gateway/` on every future version bump.
 - **Walkthrough recording (D.2)**: gateway-side demo recorded
   `C:\Users\%USERNAME%\Videos\nvoos-gateway-walkthrough.mp4` (H.264, ~47 s: demo
   page live calls → `/health` → OAuth well-known → Pages listing). Recording

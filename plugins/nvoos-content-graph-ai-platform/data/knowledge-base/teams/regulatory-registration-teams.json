@@ -5,9 +5,8 @@
       "slug": "regulatory_registration_core_team",
       "description": "Complete regulatory registration team for multi-country cosmetics and perfume product registration. Handles strategy, documentation, submissions, and compliance.",
       "members": [
-        "cosmetics_regulatory_specialist",
-        "compliance_documentation_manager",
-        "regulatory_affairs_specialist"
+        "regulatory_affairs_specialist",
+        "regulatory_documentation_specialist"
       ],
       "default_provider": "openai",
       "default_model": "gpt-4",
@@ -18,13 +17,13 @@
         "steps": [
           {
             "step": 1,
-            "agent": "cosmetics_regulatory_specialist",
+            "agent": "regulatory_affairs_specialist",
             "task": "Initial product assessment and country requirements mapping",
             "dependencies": []
           },
           {
             "step": 2,
-            "agent": "compliance_documentation_manager",
+            "agent": "regulatory_documentation_specialist",
             "task": "Document collection, validation, and expiry tracking",
             "dependencies": [1]
           },
@@ -42,8 +41,8 @@
       "slug": "nmra_sri_lanka_registration_team",
       "description": "Specialized team for Sri Lanka NMRA cosmetics and perfume registration. Combines NMRA-specific expertise with documentation management.",
       "members": [
-        "nmra_registration_officer",
-        "compliance_documentation_manager"
+        "pro_regulatory_affairs_manager",
+        "regulatory_documentation_specialist"
       ],
       "default_provider": "openai",
       "default_model": "gpt-4",
@@ -54,13 +53,13 @@
         "steps": [
           {
             "step": 1,
-            "agent": "nmra_registration_officer",
+            "agent": "pro_regulatory_affairs_manager",
             "task": "NMRA-specific process guidance and submission preparation",
             "dependencies": []
           },
           {
             "step": 1,
-            "agent": "compliance_documentation_manager",
+            "agent": "regulatory_documentation_specialist",
             "task": "Document management and expiry tracking",
             "dependencies": []
           }
@@ -72,10 +71,9 @@
       "slug": "multi_country_registration_team",
       "description": "Comprehensive team for simultaneous multi-country cosmetics registration campaigns. Handles strategy, documentation, and country-specific compliance.",
       "members": [
-        "cosmetics_regulatory_specialist",
-        "nmra_registration_officer",
-        "compliance_documentation_manager",
-        "regulatory_affairs_specialist"
+        "regulatory_affairs_specialist",
+        "pro_regulatory_affairs_manager",
+        "regulatory_documentation_specialist"
       ],
       "default_provider": "openai",
       "default_model": "gpt-4",
@@ -86,19 +84,19 @@
         "steps": [
           {
             "step": 1,
-            "agent": "cosmetics_regulatory_specialist",
+            "agent": "regulatory_affairs_specialist",
             "task": "Multi-country regulatory requirements assessment",
             "dependencies": []
           },
           {
             "step": 1,
-            "agent": "nmra_registration_officer",
+            "agent": "pro_regulatory_affairs_manager",
             "task": "Sri Lanka NMRA-specific requirements (parallel)",
             "dependencies": []
           },
           {
             "step": 2,
-            "agent": "compliance_documentation_manager",
+            "agent": "regulatory_documentation_specialist",
             "task": "Centralized document management and tracking",
             "dependencies": [1]
           },
@@ -116,8 +114,8 @@
       "slug": "document_compliance_audit_team",
       "description": "Specialized team for regulatory document audits, expiry management, and compliance verification before submissions or inspections.",
       "members": [
-        "compliance_documentation_manager",
-        "cosmetics_regulatory_specialist"
+        "regulatory_documentation_specialist",
+        "regulatory_affairs_specialist"
       ],
       "default_provider": "openai",
       "default_model": "gpt-4",
@@ -128,13 +126,13 @@
         "steps": [
           {
             "step": 1,
-            "agent": "compliance_documentation_manager",
+            "agent": "regulatory_documentation_specialist",
             "task": "Document inventory, expiry check, and completeness verification",
             "dependencies": []
           },
           {
             "step": 2,
-            "agent": "cosmetics_regulatory_specialist",
+            "agent": "regulatory_affairs_specialist",
             "task": "Regulatory compliance review and gap analysis",
             "dependencies": [1]
           }
@@ -146,9 +144,9 @@
       "slug": "fast_track_registration_team",
       "description": "Agile team for urgent or fast-track cosmetics registration. Optimized for speed with parallel workflows and close coordination.",
       "members": [
-        "cosmetics_regulatory_specialist",
-        "nmra_registration_officer",
-        "compliance_documentation_manager"
+        "regulatory_affairs_specialist",
+        "pro_regulatory_affairs_manager",
+        "regulatory_documentation_specialist"
       ],
       "default_provider": "openai",
       "default_model": "gpt-4o",
@@ -172,8 +170,8 @@
       "slug": "renewal_management_team",
       "description": "Specialized team for managing product registration renewals across multiple countries. Focuses on proactive expiry monitoring and renewal coordination.",
       "members": [
-        "compliance_documentation_manager",
-        "cosmetics_regulatory_specialist"
+        "regulatory_documentation_specialist",
+        "regulatory_affairs_specialist"
       ],
       "default_provider": "openai",
       "default_model": "gpt-4",
@@ -184,13 +182,13 @@
         "steps": [
           {
             "step": 1,
-            "agent": "compliance_documentation_manager",
+            "agent": "regulatory_documentation_specialist",
             "task": "Identify expiring registrations and required renewal documents",
             "dependencies": []
           },
           {
             "step": 2,
-            "agent": "cosmetics_regulatory_specialist",
+            "agent": "regulatory_affairs_specialist",
             "task": "Prepare renewal submissions and coordinate with authorities",
             "dependencies": [1]
           }
@@ -202,8 +200,8 @@
       "slug": "gcc_registration_harmonization_team",
       "description": "Specialized team for GCC (Gulf Cooperation Council) countries registration. Leverages GCC mutual recognition and harmonization.",
       "members": [
-        "cosmetics_regulatory_specialist",
-        "compliance_documentation_manager"
+        "regulatory_affairs_specialist",
+        "regulatory_documentation_specialist"
       ],
       "default_provider": "openai",
       "default_model": "gpt-4",
@@ -214,13 +212,13 @@
         "steps": [
           {
             "step": 1,
-            "agent": "cosmetics_regulatory_specialist",
+            "agent": "regulatory_affairs_specialist",
             "task": "GCC harmonization strategy and simultaneous country submissions",
             "dependencies": []
           },
           {
             "step": 1,
-            "agent": "compliance_documentation_manager",
+            "agent": "regulatory_documentation_specialist",
             "task": "Centralized document management with GCC-wide reuse",
             "dependencies": []
           }
@@ -232,8 +230,8 @@
       "slug": "migration_onboarding_team",
       "description": "Team for migrating existing product portfolios from Excel to the regulatory registration system. Handles data validation and normalization.",
       "members": [
-        "compliance_documentation_manager",
-        "cosmetics_regulatory_specialist"
+        "regulatory_documentation_specialist",
+        "regulatory_affairs_specialist"
       ],
       "default_provider": "openai",
       "default_model": "gpt-4",
@@ -244,13 +242,13 @@
         "steps": [
           {
             "step": 1,
-            "agent": "compliance_documentation_manager",
+            "agent": "regulatory_documentation_specialist",
             "task": "Data extraction, validation, and document inventory",
             "dependencies": []
           },
           {
             "step": 2,
-            "agent": "cosmetics_regulatory_specialist",
+            "agent": "regulatory_affairs_specialist",
             "task": "Regulatory data verification and gap analysis",
             "dependencies": [1]
           }

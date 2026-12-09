@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { AGENT_STUB_FILES, collectProjectFiles } from '../lib/project-files.ts';
 import { rmTemp } from './helpers/tmp.ts';
-import { auditTokenBlock, cardInkFor, readableBandType, mergeBandType, FORGE_LIB_FILES, FORGE_ROOT, mergeTokens, renderAstroConfig, renderChromeGenerated, renderDesignGenerated, renderPagesGenerated, renderSectionsGenerated, renderTokensDtcg, collectionTitle, rewriteOgTokens, scaffold, renderContentConfig, renderPolicyGenerated, resolveThemePolicy, renderTokenBlock, resolveTemplateDir, rewriteContentConfig, rewriteGlobalCss, tokenWarnings } from '../lib/scaffold.ts';
+import { auditTokenBlock, cardInkFor, readableBandType, mergeBandType, FORGE_LIB_FILES, FORGE_ROOT, mergeTokens, renderAstroConfig, renderChromeGenerated, renderCommerceGenerated, renderDesignGenerated, renderPagesGenerated, renderSectionsGenerated, renderTokensDtcg, collectionTitle, rewriteOgTokens, scaffold, renderContentConfig, renderPolicyGenerated, resolveThemePolicy, renderTokenBlock, resolveTemplateDir, rewriteContentConfig, rewriteGlobalCss, tokenWarnings } from '../lib/scaffold.ts';
 import type { ForgeDesign, SiteProfile } from '../lib/types.ts';
 import { createBuiltinTemplateFixture } from '../scripts/builtin-template.mjs';
 import { createWpLoader } from '../lib/wp-loader.ts';
@@ -110,9 +110,9 @@ describe('scaffold — built-in template fixture', () => {
 		expect(config).toContain('// FORGE:collections-end');
 		expect(config).not.toContain('Fixture Site'); // template default replaced
 
-		// The gitignore gate: built assets never ship.
+		// The gitignore gate: built artifacts and cutover payloads never ship.
 		const gitignore = await readFile(path.join(target, '.gitignore'), 'utf8');
-		for (const entry of ['node_modules/', 'dist/', '.astro/']) {
+		for (const entry of ['node_modules/', 'dist/', '.astro/', '.env', 'bridge/', 'verify-artifacts/']) {
 			expect(gitignore.split(/\r?\n/)).toContain(entry);
 		}
 
@@ -1102,6 +1102,44 @@ describe( 'renderAstroConfig (Proposal 104 Q4)', () => {
 	it( 'fails loudly when the markers are missing', () => {
 		expect(() => renderAstroConfig('export default defineConfig({});', 'static')).toThrow(/FORGE:adapter-import/);
 	} );
+
+	// The template import grew `fontProviders` (Proposal 186). The rewrite used
+	// to match the old one-name line exactly, so the managed tier emitted
+	// `cache: { provider: memoryCache() }` with no import and every managed
+	// build died at config load (virtuallyjamaica/virtuallysrilanka/eca,
+	// 2026-12-04).
+	const FONT_TEMPLATE_CONFIG = TEMPLATE_CONFIG.replace(
+		"import { defineConfig } from 'astro/config';",
+		"import { defineConfig, fontProviders } from 'astro/config';"
+	);
+
+	it( 'merges memoryCache into the template astro/config import for the managed tier', () => {
+		const out = renderAstroConfig(FONT_TEMPLATE_CONFIG, 'ssr', true);
+		expect(out).toContain("import { defineConfig, fontProviders, memoryCache } from 'astro/config';");
+		expect(out).toContain('cache: { provider: memoryCache() }');
+	} );
+
+	it( 'does not duplicate memoryCache when the template already imports it', () => {
+		const out = renderAstroConfig(
+			TEMPLATE_CONFIG.replace(
+				"import { defineConfig } from 'astro/config';",
+				"import { defineConfig, memoryCache } from 'astro/config';"
+			),
+			'ssr',
+			true
+		);
+		expect(out.match(/memoryCache/g)?.length).toBe(2); // import + provider call
+	} );
+
+	it( 'fails loudly when the managed tier finds no astro/config import', () => {
+		expect(() =>
+			renderAstroConfig(
+				TEMPLATE_CONFIG.replace("import { defineConfig } from 'astro/config';", ''),
+				'ssr',
+				true
+			)
+		).toThrow(/astro\/config import/);
+	} );
 } );
 
 describe( 'scaffold — render variant (Proposal 104 Q4)', () => {
@@ -1836,7 +1874,10 @@ describe( 'scaffold — forms bridge block (Proposal 114 §3.9)', () => {
 			expect( verifyTree ).toContain( "method: 'POST'" );
 
 			const config = await readFile( path.join( target, 'astro.config.mjs' ), 'utf8' );
-			expect( config ).toContain( 'memoryCache' );
+			// The import must actually exist: asserting the provider call alone
+			// passed while the import rewrite was silently skipped (2026-12-04).
+			expect( config ).toContain( "import { defineConfig, fontProviders, memoryCache } from 'astro/config';" );
+			expect( config ).toContain( 'cache: { provider: memoryCache() }' );
 			expect( config ).toContain( "output: 'server'" );
 			expect( config ).toContain( "'/products/**': { maxAge: 300, swr: 600 }" );
 			expect( config ).toContain( "'/api/**': { maxAge: 0 }" );
@@ -2433,5 +2474,87 @@ describe( 'card ink — the band\'s own cards', () => {
 
 		const dark = renderSectionsGenerated( cardProfile( { id: 'bbb2222', bgColor: '#101010' } ) );
 		expect( dark ).not.toContain( 'cardInk:' );
+	} );
+} );
+
+describe( 'scaffold — on-site commerce', () => {
+	const COMMERCE_CONFIG = [
+		"import { defineConfig } from 'astro/config';",
+		"import mdx from '@astrojs/mdx';",
+		'// FORGE:adapter-import',
+		"import manifest from './nvoos.json';",
+		'',
+		'export default defineConfig({',
+		'	site,',
+		'	integrations: [mdx()],',
+		'	// FORGE:render-config',
+		'});',
+	].join('\n');
+
+	it( 'generates hand-off commerce globals by default', () => {
+		const source = renderCommerceGenerated( { ...PROFILE, url: 'https://shop.example.com' } );
+		expect( source ).toContain( 'mode: "handoff"' );
+		expect( source ).toContain( 'https://shop.example.com/cart/' );
+		expect( source ).toContain( 'https://shop.example.com/checkout/' );
+		expect( source ).toContain( 'currency: "USD"' );
+		expect( source ).toContain( 'supportUrl: "/contact/"' );
+	} );
+
+	it( 'generates on-site globals from the profile', () => {
+		const source = renderCommerceGenerated( {
+			...PROFILE,
+			commerce: { onSite: true, currency: 'eur', supportUrl: '/help/' },
+		} );
+		expect( source ).toContain( 'mode: "on-site"' );
+		expect( source ).toContain( 'cartUrl: "/cart/"' );
+		expect( source ).toContain( 'checkoutUrl: "/checkout/"' );
+		expect( source ).toContain( 'supportUrl: "/help/"' );
+		expect( source ).toContain( 'currency: "EUR"' );
+	} );
+
+	it( 'adds react() to the config when commerce is on-site', () => {
+		const rendered = renderAstroConfig( COMMERCE_CONFIG, 'ssr', true, true, false, true );
+		expect( rendered ).toContain( "import react from '@astrojs/react';" );
+		expect( rendered ).toContain( 'integrations: [mdx(), react()],' );
+
+		const withMcp = renderAstroConfig( COMMERCE_CONFIG, 'ssr', true, true, true, true );
+		expect( withMcp ).toContain( 'integrations: [mdx(), react(), siteMcpBuildIntegration()],' );
+	} );
+
+	it( 'refuses on-site commerce without the managed SSR tier', async () => {
+		const root = await tempDir();
+		await expect(
+			scaffold( {
+				profile: { ...PROFILE, commerce: { onSite: true } },
+				targetDir: path.join( root, 'commerce-static' ),
+				template: await createBuiltinTemplateFixture( root ),
+				render: 'static',
+			} )
+		).rejects.toThrow( /render ssr/ );
+	} );
+
+	it( 'writes the globals and the on-site stack for a managed SSR product site', async () => {
+		const root = await tempDir();
+		const target = path.join( root, 'commerce' );
+		await scaffold( {
+			profile: {
+				...PROFILE,
+				url: 'https://shop.example.com',
+				commerce: { onSite: true, currency: 'EUR', supportUrl: '/help/' },
+				deploy: { runtime: 'managed' },
+			},
+			 targetDir: target,
+			template: path.join( FORGE_ROOT, 'templates', 'blog' ),
+			render: 'ssr',
+		} );
+		const globals = await readFile( path.join( target, 'src', 'lib', 'commerce.generated.ts' ), 'utf8' );
+		expect( globals ).toContain( 'mode: "on-site"' );
+		expect( globals ).toContain( 'currency: "EUR"' );
+		await expect( stat( path.join( target, 'src', 'pages', 'cart', 'index.astro' ) ) ).resolves.toBeTruthy();
+		await expect( stat( path.join( target, 'src', 'pages', 'checkout', 'index.astro' ) ) ).resolves.toBeTruthy();
+		await expect( stat( path.join( target, 'src', 'styles', 'commerce.css' ) ) ).resolves.toBeTruthy();
+		const pkg = JSON.parse( await readFile( path.join( target, 'package.json' ), 'utf8' ) );
+		expect( pkg.dependencies[ '@astrojs/react' ] ).toBeTruthy();
+		expect( pkg.dependencies[ '@stripe/stripe-js' ] ).toBeTruthy();
 	} );
 } );

@@ -15,6 +15,7 @@ use App\Observers\TenantObserver;
 use App\Policies\AssistantPolicy;
 use App\Policies\TeamPolicy;
 use App\Policies\TenantPolicy;
+use App\Services\LaravelAssistantDirectory;
 use App\Services\LaravelAssistantService;
 use App\Services\LaravelTeamService;
 use App\Support\AdminThemeGenerator;
@@ -63,6 +64,7 @@ use Nvoos\Core\Application\Provider\ProviderRouter;
 use Nvoos\Core\Application\Tool\ToolRegistry;
 use Nvoos\Core\Domain\Contract\AgentRunnerInterface;
 use Nvoos\Core\Domain\Contract\ApprovalTicketInterface;
+use Nvoos\Core\Domain\Contract\AssistantDirectoryInterface;
 use Nvoos\Core\Domain\Contract\AssistantServiceInterface;
 use Nvoos\Core\Domain\Contract\AssistantExportInterface;
 use Nvoos\Core\Domain\Contract\AssistantImportInterface;
@@ -150,6 +152,7 @@ class AppServiceProvider extends ServiceProvider
         // The assistant and team contracts are host-specific (Eloquent
         // models), so they are bound here rather than in the package provider.
         $this->app->bind(AssistantServiceInterface::class, LaravelAssistantService::class);
+        $this->app->bind(AssistantDirectoryInterface::class, LaravelAssistantDirectory::class);
         $this->app->bind(TeamServiceInterface::class, LaravelTeamService::class);
 
         // The profession catalogue's tenant tier (Proposal 149 §170). The
@@ -568,6 +571,10 @@ class AppServiceProvider extends ServiceProvider
             : (int) config('oos.console_rate_limit', 600);
 
         RateLimiter::for('chat', fn (Request $request) => Limit::perMinute($chatLimit)->by($request->user()?->id ?: $request->ip()));
+        // OpenAI-compatible facade (Proposal 190): a completion spends provider
+        // tokens and a stream holds the connection, so it gets its own budget.
+        $openaiLimit = app()->environment(['local', 'testing']) ? 60000 : 60;
+        RateLimiter::for('openai', fn (Request $request) => Limit::perMinute($openaiLimit)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('tools', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('console', fn (Request $request) => Limit::perMinute($consoleLimit)->by($request->user()?->id ?: $request->ip()));

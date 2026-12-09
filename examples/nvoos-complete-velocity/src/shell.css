@@ -58,6 +58,45 @@ body {
 }
 
 /*
+ * Contrast-safe text tokens (Proposal 188, gate G3).
+ *
+ * spa-v2 declares its palette on `.nvoos-pro-spa-layout`, which the console
+ * shell is not, so every `var(--nvoos-…)` in this file and in the spa-v2
+ * styles fell back to the light defaults. Measured (axe, WCAG 1.4.3 needs
+ * 4.5:1 for body text):
+ *
+ *   #787c82 on the #f0f0f1 sidebar   3.70:1  ✗
+ *   #787c82 on white                 4.20:1  ✗
+ *   #2271b1 on #e5e5ff (active nav)  4.17:1  ✗
+ *
+ * The replacements are WordPress' own darker greys/blues, not new colours:
+ *
+ *   #5f6368 on #f0f0f1 / white       5.34:1 / 6.05:1  ✓
+ *   #5f6368 on #e5e5ff (active row)  4.89:1           ✓
+ *   #135e96 on #e5e5ff / white       5.53:1 / 6.84:1  ✓
+ *   #a0a0a0 on #1e1e1e (dark)        7.14:1           ✓
+ *   #72aee6 on #2a2a4a (dark)        5.73:1           ✓
+ */
+.nvoos-console-shell {
+  --nvoos-text-secondary: #5f6368;
+  --nvoos-primary: #135e96;
+}
+
+.nvoos-console-shell[data-theme='dark'] {
+  --nvoos-text-secondary: #a0a0a0;
+  --nvoos-primary: #72aee6;
+  --nvoos-selected-bg: #2a2a4a;
+}
+
+@media (prefers-color-scheme: dark) {
+  .nvoos-console-shell[data-theme='auto'] {
+    --nvoos-text-secondary: #a0a0a0;
+    --nvoos-primary: #72aee6;
+    --nvoos-selected-bg: #2a2a4a;
+  }
+}
+
+/*
  * Full-screen height chain.
  *
  * The spa-v2 styles assume the WordPress admin height chain
@@ -1317,4 +1356,122 @@ body,
 }
 .nvoos-console-unavailable__reason {
 	color: var(--nvoos-line);
+}
+
+/* --- Accessibility scaffolding (Proposal 188 P3) ---------------------- */
+
+/* Skip link: off-screen until keyboard focus, then a normal control. */
+.nvoos-console-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+  padding: 0.5rem 0.75rem;
+  background: #111827;
+  color: #fff;
+  font-size: 0.875rem;
+  border-radius: 0 0 0.375rem 0;
+}
+
+.nvoos-console-skip-link:focus-visible {
+  left: 0;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The main landmark receives focus on route change; do not paint a ring for
+   a programmatic focus that the user did not ask for. */
+.nvoos-console-content:focus {
+  outline: none;
+}
+
+/* Announcer: present for assistive tech, absent visually. */
+.nvoos-console-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Unknown hash route. */
+.nvoos-console-notfound {
+  max-width: 32rem;
+  margin: 3rem auto;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.nvoos-console-notfound__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.nvoos-console-notfound__body {
+  font-size: 0.875rem;
+  color: var(--nvoos-text-secondary, #4b5563);
+  margin: 0 0 1rem;
+}
+
+.nvoos-console-notfound__link {
+  font-size: 0.875rem;
+  text-decoration: underline;
+  color: var(--nvoos-primary, #2563eb);
+}
+
+/*
+ * Route error boundary (Proposal 188 P1).
+ *
+ * A page that throws renders this instead of unmounting the console, so the
+ * sidebar, dock and every other route survive. The navigation sweep fails on
+ * the `data-page-crash` marker: containment is not a pass.
+ */
+.nvoos-console-crash {
+  max-width: 40rem;
+  margin: 2rem auto;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--nvoos-danger, #d63638);
+  border-radius: 6px;
+  background: var(--nvoos-bg-secondary, #fff);
+}
+
+.nvoos-console-crash__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.nvoos-console-crash__message {
+  font-size: 0.875rem;
+  color: var(--nvoos-text-secondary, #646970);
+  margin: 0 0 0.5rem;
+}
+
+.nvoos-console-crash__detail {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  color: var(--nvoos-text, #1e1e1e);
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+
+.nvoos-console-crash__retry {
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--nvoos-border, #dcdcde);
+  border-radius: 6px;
+  background: var(--nvoos-bg, #f0f0f1);
+  color: var(--nvoos-text, #1e1e1e);
+  cursor: pointer;
+  min-height: 32px;
+}
+
+.nvoos-console-crash__retry:hover {
+  background: var(--nvoos-selected-bg, #e5e5ff);
 }

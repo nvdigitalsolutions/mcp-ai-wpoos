@@ -152,7 +152,18 @@ regex), returns the normalised fence plus a pipe-table fallback, and fails with
 a `WP_Error` instead of guessing. In standalone PHP contexts, the tool is at
 `includes/tools/class-wp-mcp-ai-tool-create-chart-fence.php`; the client rules
 live in `assets/js/chat-chart-recipes.js`, `addons/chat-spa/src/api/chartRecipes.ts`
-and `addons/pro/assets/spa-v2/src/components/shared/chartRecipes.ts` (keep all four in sync).
+and `addons/pro/assets/spa-v2/src/components/shared/chartRecipes.ts` (keep all
+four in sync).
+
+The Astro storefront adds a **fifth, static** implementation:
+`examples/nvoos-astro-velocity/src/lib/charts/spec.ts` (normalizer + caps) and
+`lib/charts/svg.ts` (inline SVG, no DOM, no client JS). It covers **17 of the
+29 types** — the seven original plus histogram, lollipop, diverging, dumbbell,
+slope, waterfall, bullet, heatmap, waffle and dial. Its Portable Text whitelist
+is `src/lib/content/portable-text.ts` (`chartSchema`): add a type there and in
+the normalizer together, or the block rejects the fence. Types that need new
+data shapes or animation (box, strip/dot, stem, violin, unit, race,
+candlestick, gantt, pyramid, radial, grid) remain chat-only by design.
 
 ## Test fixtures
 

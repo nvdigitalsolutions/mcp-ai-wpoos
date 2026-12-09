@@ -172,6 +172,9 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
         if (isset($options['top_p'])) {
             $payload['top_p'] = (float) $options['top_p'];
         }
+        if (! empty($options['stream_options']) && \is_array($options['stream_options'])) {
+            $payload['stream_options'] = $options['stream_options'];
+        }
 
         // Model-specific parameter constraints (o-series / gpt-5 family).
         $payload = $this->applyModelConstraints($payload, $model);
@@ -194,9 +197,11 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
                 $payload,
                 function (string $streamBody) use ($model, $onChunk): mixed {
                     // Parse SSE stream.
-                    $assembled = '';
-                    $finish    = 'stop';
-                    $toolCalls = array();
+                    $assembled  = '';
+                    $finish     = 'stop';
+                    $toolCalls  = array();
+                    $responseId = '';
+                    $usage      = array();
 
                     foreach (( \preg_split("/\r?\n/", $streamBody) ?: array() ) as $line) {
                         $line = \trim($line);
@@ -217,9 +222,18 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
                                 continue;
                             }
 
-                            $delta  = $chunk['choices'][0]['delta'] ?? array();
-                            $token  = $delta['content'] ?? '';
-                            $finish = $chunk['choices'][0]['finish_reason'] ?? null;
+                            $delta      = $chunk['choices'][0]['delta'] ?? array();
+                            $token      = $delta['content'] ?? '';
+                            $reason     = $chunk['choices'][0]['finish_reason'] ?? null;
+                            $responseId = \is_string($chunk['id'] ?? null) ? $chunk['id'] : $responseId;
+
+                            if (null !== $reason) {
+                                $finish = (string) $reason;
+                            }
+
+                            if (isset($chunk['usage']) && \is_array($chunk['usage'])) {
+                                $usage = $chunk['usage'];
+                            }
 
                             if ('' !== $token) {
                                 $assembled .= $token;
@@ -269,11 +283,10 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
                         $message['tool_calls'] = $toolCalls;
                     }
 
-                    $finish = $finish ?? 'stop';
-
-                    return array(
-                        'id'      => '',
+                    $result = array(
+                        'id'      => '' !== $responseId ? $responseId : 'chatcmpl-stream',
                         'object'  => 'chat.completion',
+                        'created' => \time(),
                         'model'   => $model,
                         'choices' => array(
                             array(
@@ -283,6 +296,12 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
                             ),
                         ),
                     );
+
+                    if (array() !== $usage) {
+                        $result['usage'] = $usage;
+                    }
+
+                    return $result;
                 }
             );
         } catch (\Exception $e) {

@@ -28,7 +28,7 @@ Labels are the ground truth the scorecard depends on. If the vendor owns them, t
 
 ## Decision Outcome
 
-Chosen option (recommended): **Partner expert as labeler of record and adjudicator; NV oOS owns queue, rubric, and QA**, because it keeps ground truth independent while giving the pilot a measured quality gate (κ ≥ 0.6 on a 10–15% double-label).
+Chosen option (recommended): **Partner expert as labeler of record and adjudicator; NV oOS owns queue, rubric, and QA**, because it keeps ground truth independent while giving the pilot a measured quality gate (κ/α ≥ 0.667, target 0.800, on a 10–15% double-label). If model-assisted labels are used for volume, the agreement statistic is computed on human labels only and the labelling model must not be the model under test.
 
 > This is a stub. Replace `proposed` with `accepted` only after the evidence
 > in "More Information" is attached and the confirmation below has passed.
@@ -41,7 +41,7 @@ Chosen option (recommended): **Partner expert as labeler of record and adjudicat
 
 ### Confirmation
 
-Double-labeling 10–15% yields Cohen’s κ (or Krippendorff’s α) ≥ 0.6; adjudication reasons are recorded; the 20% holdout is sealed and hashed.
+Double-labeling 10–15% yields Cohen’s κ (or Krippendorff’s α) ≥ 0.667, with 0.800 as the target; adjudication reasons are recorded; the 20% holdout is sealed and hashed.
 
 ## Pros and Cons of the Options
 

@@ -197,10 +197,15 @@ Every 30s (max 60 attempts):
 
 - **Velzon** by Themesbrand — design inspiration for the dashboard UI
 - **React** — Facebook/Meta (MIT)
+- **React DOM** — Facebook/Meta (MIT)
 - **React Router** — Remix Software (MIT)
 - **esbuild** — Evan Wallace (MIT)
 - **Action Scheduler** — Automattic (GPLv2+)
 
+The dashboard bundles React, React DOM, and React Router (all MIT). See
+[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for the license text and
+[`CREDITS.md`](../../CREDITS.md) for the repo-wide index.
+
 ## License
 
-GPLv3 or later — see [LICENSE](../LICENSE).
+GPLv3 or later — see [LICENSE](../../LICENSE).

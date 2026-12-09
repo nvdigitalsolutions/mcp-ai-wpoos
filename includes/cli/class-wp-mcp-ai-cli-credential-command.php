@@ -167,7 +167,7 @@ class WP_MCP_AI_CLI_Credential_Command extends WP_MCP_AI_CLI_Base_Command {
 	 * <assistant-id>
 	 * : The assistant post ID.
 	 *
-	 * [--user=<id>]
+	 * [--user-id=<id>]
 	 * : WordPress user ID to associate with the credential (default: 1).
 	 *
 	 * [--porcelain]
@@ -187,7 +187,7 @@ class WP_MCP_AI_CLI_Credential_Command extends WP_MCP_AI_CLI_Base_Command {
 	 */
 	public function issue( $args, $assoc_args ) {
 		$assistant_id = isset( $args[0] ) ? absint( $args[0] ) : 0;
-		$user_id      = absint( \WP_CLI\Utils\get_flag_value( $assoc_args, 'user', 1 ) );
+		$user_id      = absint( \WP_CLI\Utils\get_flag_value( $assoc_args, 'user-id', 1 ) );
 		$porcelain    = \WP_CLI\Utils\get_flag_value( $assoc_args, 'porcelain', false );
 
 		if ( ! $assistant_id ) {
@@ -238,7 +238,7 @@ class WP_MCP_AI_CLI_Credential_Command extends WP_MCP_AI_CLI_Base_Command {
 	 * <credential-id>
 	 * : The credential identifier (e.g. cred_abc123).
 	 *
-	 * [--user=<id>]
+	 * [--user-id=<id>]
 	 * : WordPress user ID authorising the revocation (default: 1).
 	 *
 	 * [--yes]
@@ -259,7 +259,7 @@ class WP_MCP_AI_CLI_Credential_Command extends WP_MCP_AI_CLI_Base_Command {
 	public function revoke( $args, $assoc_args ) {
 		$assistant_id  = isset( $args[0] ) ? absint( $args[0] ) : 0;
 		$credential_id = isset( $args[1] ) ? sanitize_key( $args[1] ) : '';
-		$user_id       = absint( \WP_CLI\Utils\get_flag_value( $assoc_args, 'user', 1 ) );
+		$user_id       = absint( \WP_CLI\Utils\get_flag_value( $assoc_args, 'user-id', 1 ) );
 		$yes           = \WP_CLI\Utils\get_flag_value( $assoc_args, 'yes', false );
 
 		if ( ! $assistant_id ) {

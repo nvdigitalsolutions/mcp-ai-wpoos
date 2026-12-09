@@ -381,7 +381,7 @@ then move to the next toolkit.
 - [ ] architect-agent (known shell allowlist, R-S-02 migration in flight — treat separately)
 - [ ] architectural-design
 - [ ] automotive
-- [ ] calendar-booking
+- [x] calendar-booking — 2026-12-04 (case study below; CG Pro mirror ported)
 - [ ] capture
 - [ ] chat-channels
 - [ ] cloudways
@@ -1044,6 +1044,40 @@ Tests landed: `addons/pro/tests/test-ocr-service.php` (+6),
 `tests/test-gemini-client.php` (+1). Validation: 126 tests / 532 assertions
 green in the 9-suite cluster; phpcs 0 errors on both standards; UTF-8 clean.
 
+## Case study — calendar-booking
+
+Audited against a live JetAppointment 2.5.3 install (Ayuwanna, 2026-12-04).
+The toolkit passed the four failure-class scans (no shell calls, no AI
+response parsing, no enum drift, no metric drift), but the **adapter** was
+inert — every booking call degraded silently. Four detection defects:
+
+1. Table name singular (`wp_jet_appointment`) vs the live plural
+   `wp_jet_appointments`.
+2. Settings option `jet_appointment_settings` vs the live `jet-apb-settings`
+   (legacy name kept as a fallback).
+3. CPT keys `provider_post_type`/`service_post_type` vs `providers_cpt`/
+   `services_cpt`.
+4. REST routes asserted a blanket `appointment-` prefix. The real contract is
+   `get-appointment/{id}` (GET), `update-appointment/{id}` (POST),
+   `delete-appointment` (POST `items[]`), `appointment-add-appointment` (POST)
+   and `appointment-refresh-date` (GET).
+
+The slot engine was rewritten around the real settings shape: `working_hours`,
+`default_slot`/`max_duration`/`step_duration`, per-slot buffers, the site
+timezone, and zero-length `excluded` rows (`start === end`, 6,463 of them on
+the live site) compared by **date**, not timestamp. The
+`get_available_slots` schema now advertises `provider_id`, `service_id`,
+`instance_id` and `check_external_systems`.
+
+Tests landed: `addons/pro/tests/adapters/test-jetappointment-adapter.php`
+(new, 11 tests / 30 assertions — including the zero-length exclusion case).
+Validation: phpcs 0 errors on both production files. The CG Pro mirror
+(`src/adapters/`, `src/tools/calendar-booking/`) was re-ported byte-identically
+and its calendar-extras + jet-sync suites stayed green (2 expected skips each).
+
+Lesson: a REST/DB adapter can pass every static scan and still be dead. Audit
+adapters against a **live** schema and route listing, not the plugin docs.
+
 ## References
 
 - Test environment + cluster workflow: `mcp-ai-wpoos-test-suite` skill
@@ -1066,3 +1100,33 @@ proposed in
 When a toolkit audit surfaces tools that block for tens of seconds (OCR,
 document generation, video), the chat-stream impact of those tools is the
 same class of production risk — keep the two loops linked.
+
+## Security posture: recompute before you believe the score
+
+`WP_MCP_AI_Security_Posture::get_report()` caches its report in a transient
+and evaluates the **stored** settings option, while the runtime merges section
+defaults. A site can therefore report a failing posture for controls that are
+live, and a low score is not evidence that protection is absent.
+
+- Bust the cache with `invalidate_cache()`, then call `get_report( true )`.
+- Evaluate in a context where `is_ssl()` is true, or every HTTPS and cookie
+  signal false-fails: set `$_SERVER['HTTPS'] = 'on'` and
+  `$_SERVER['SERVER_PORT'] = 443` first.
+- Cross-check individual signals. `provider_keys`, `secure_cookies` and `csrf`
+  commonly false-fail under CLI even when the provider works and the session
+  cookie is `Secure; HttpOnly` — confirm with a real header capture.
+- Persist intended values explicitly instead of relying on defaults, so the
+  posture report, the CLI gates and the runtime agree.
+
+## Agentic runs need an explicit research budget
+
+An unconstrained research prompt will spend every iteration on `web_search`
+and return **empty content with HTTP 200**. The run reports `success`;
+nothing was produced. Symptom: tens of tool calls in `tool_results`, large
+`prompt_tokens`, `content` length zero.
+
+Put a hard budget in both the system prompt and the scheduled message
+("at most one deep-research call and twelve searches, then write"), state that
+an empty reply is a failure, and allow an honest `editorial` source label so
+the model can finish from what it has instead of searching again. Judge a run
+by its output length, not its status field.

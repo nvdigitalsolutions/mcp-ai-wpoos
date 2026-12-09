@@ -34,6 +34,13 @@ final class Plugin {
 		// Content-change → rebuild webhook (no-ops until configured).
 		Rebuild_Webhook::init();
 
+		// Media-inventory cache invalidation (attachment + product-category edits).
+		Rest\Media::init();
+		Rest\Colours::init();
+
+		// CMS front end → public origin (wp-admin / REST / cron / previews stay).
+		Frontend_Redirect::init();
+
 		// REST surface.
 		add_action( 'rest_api_init', array( __CLASS__, 'register_rest' ) );
 		if ( did_action( 'rest_api_init' ) ) {
@@ -66,6 +73,10 @@ final class Plugin {
 		$redirects->register_routes();
 		$gate = new Rest\Gate();
 		$gate->register_routes();
+		$media = new Rest\Media();
+		$media->register_routes();
+		$colours = new Rest\Colours();
+		$colours->register_routes();
 	}
 
 	/**

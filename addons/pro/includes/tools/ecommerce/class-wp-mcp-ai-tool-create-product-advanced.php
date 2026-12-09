@@ -35,6 +35,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_Tool_Capability_Flags_Interface, WP_MCP_AI_Tool_Usage_Guidance_Interface {
 
 	/**
+	 * Result of the last variation build.
+	 *
+	 * @var array
+	 */
+	protected $variation_result = array(
+		'created' => 0,
+		'errors'  => array(),
+	);
+
+	/**
 	 * {@inheritdoc}
 	 */
 	public function get_required_capability() {
@@ -241,6 +251,47 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 						'required'   => array( 'name', 'options' ),
 					),
 				),
+				'variations'        => array(
+					'type'        => 'array',
+					'description' => __( 'Variation rows for a variable product. Each row sets one combination of the parent attributes, with its own price, SKU, image and meta.', 'mcp-ai-wpoos-pro' ),
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'attributes'    => array(
+								'type'                 => 'object',
+								'description'          => __( 'Attribute values keyed by attribute name or taxonomy, e.g. { "pa_color": "ash", "pa_size": "m" }.', 'mcp-ai-wpoos-pro' ),
+								'additionalProperties' => array( 'type' => 'string' ),
+							),
+							'regular_price' => array(
+								'type'    => 'number',
+								'minimum' => 0,
+							),
+							'sale_price'    => array(
+								'type'    => 'number',
+								'minimum' => 0,
+							),
+							'sku'           => array( 'type' => 'string' ),
+							'image_id'      => array(
+								'type'    => 'integer',
+								'minimum' => 0,
+							),
+							'stock_status'  => array(
+								'type' => 'string',
+								'enum' => array( 'instock', 'outofstock', 'onbackorder' ),
+							),
+							'meta'          => array(
+								'type'                 => 'object',
+								'additionalProperties' => true,
+							),
+						),
+						'required'   => array( 'attributes' ),
+					),
+				),
+				'meta'              => array(
+					'type'                 => 'object',
+					'description'          => __( 'Product meta key/value pairs, for example the drop quota fields _dapper_drop_quota, _dapper_drop_sold and _dapper_drop_week.', 'mcp-ai-wpoos-pro' ),
+					'additionalProperties' => true,
+				),
 				'weight'            => array(
 					'type'        => 'number',
 					'description' => __( 'Product weight', 'mcp-ai-wpoos-pro' ),
@@ -370,6 +421,10 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 				'permalink' => $product->get_permalink(),
 				'edit_url'  => admin_url( 'post.php?post=' . $product_id . '&action=edit' ),
 			),
+			'variations' => array(
+				'created' => (int) $this->variation_result['created'],
+				'errors'  => $this->variation_result['errors'],
+			),
 			'message'    => sprintf(
 				/* translators: %s: Product name */
 				__( 'Product "%s" created successfully.', 'mcp-ai-wpoos-pro' ),
@@ -414,6 +469,12 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 		// Attributes.
 		$data['attributes'] = isset( $arguments['attributes'] ) ? (array) $arguments['attributes'] : array();
 
+		// Variations.
+		$data['variations'] = isset( $arguments['variations'] ) ? (array) $arguments['variations'] : array();
+
+		// Product meta.
+		$data['meta'] = isset( $arguments['meta'] ) && is_array( $arguments['meta'] ) ? $arguments['meta'] : array();
+
 		// Physical properties.
 		$data['weight']     = isset( $arguments['weight'] ) ? floatval( $arguments['weight'] ) : 0;
 		$data['dimensions'] = isset( $arguments['dimensions'] ) ? (array) $arguments['dimensions'] : array();
@@ -435,6 +496,11 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 	 * @return int|WP_Error Product ID or error.
 	 */
 	protected function create_woocommerce_product( $data, $user_id ) {
+		$this->variation_result = array(
+			'created' => 0,
+			'errors'  => array(),
+		);
+
 		// Create product object based on type.
 		$product_class = 'WC_Product_' . ucfirst( $data['type'] );
 
@@ -518,6 +584,21 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 			)
 		);
 
+		// Set product meta (quota, drop markers, Printful blank).
+		if ( ! empty( $data['meta'] ) ) {
+			foreach ( $data['meta'] as $meta_key => $meta_value ) {
+				if ( ! is_string( $meta_key ) || '' === $meta_key ) {
+					continue;
+				}
+
+				update_post_meta(
+					$product_id,
+					sanitize_key( $meta_key ),
+					is_scalar( $meta_value ) ? sanitize_text_field( (string) $meta_value ) : $meta_value
+				);
+			}
+		}
+
 		// Set categories.
 		if ( ! empty( $data['categories'] ) ) {
 			$category_ids = $this->process_categories( $data['categories'] );
@@ -536,9 +617,15 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 			$this->process_images( $product_id, $data['images'] );
 		}
 
-		// Set attributes for variable products.
-		if ( 'variable' === $data['type'] && ! empty( $data['attributes'] ) ) {
-			$this->process_attributes( $product_id, $data['attributes'] );
+		// Set attributes and variations for variable products.
+		if ( 'variable' === $data['type'] ) {
+			if ( ! empty( $data['attributes'] ) ) {
+				$this->process_attributes( $product_id, $data['attributes'] );
+			}
+
+			if ( ! empty( $data['variations'] ) ) {
+				$this->variation_result = $this->process_variations( $product_id, $data['variations'] );
+			}
 		}
 
 		return $product_id;
@@ -638,6 +725,10 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 	/**
 	 * Process product attributes.
 	 *
+	 * Taxonomy attributes store term IDs; custom attributes store names. Names
+	 * were previously passed for both, which leaves a variable product with no
+	 * usable taxonomy options and therefore no variations.
+	 *
 	 * @param int   $product_id Product ID.
 	 * @param array $attributes Attributes data.
 	 * @return void
@@ -651,9 +742,17 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 				continue;
 			}
 
+			$name        = sanitize_text_field( $attribute_data['name'] );
+			$is_taxonomy = taxonomy_exists( $name );
+			$options     = array_map( 'sanitize_text_field', (array) $attribute_data['options'] );
+
+			if ( $is_taxonomy ) {
+				$options = $this->ensure_attribute_terms( $name, $options );
+			}
+
 			$attribute = new WC_Product_Attribute();
-			$attribute->set_name( sanitize_text_field( $attribute_data['name'] ) );
-			$attribute->set_options( array_map( 'sanitize_text_field', $attribute_data['options'] ) );
+			$attribute->set_name( $name );
+			$attribute->set_options( $options );
 			$attribute->set_visible( isset( $attribute_data['visible'] ) ? (bool) $attribute_data['visible'] : true );
 			$attribute->set_variation( isset( $attribute_data['variation'] ) ? (bool) $attribute_data['variation'] : false );
 			$attribute->set_position( $position++ );
@@ -666,5 +765,257 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 			$product->set_attributes( $product_attributes );
 			$product->save();
 		}
+	}
+
+	/**
+	 * Ensure every option exists as a term and return the term IDs.
+	 *
+	 * @param string $taxonomy Attribute taxonomy.
+	 * @param array  $options  Option names.
+	 * @return array Term IDs.
+	 */
+	protected function ensure_attribute_terms( $taxonomy, $options ) {
+		$term_ids = array();
+
+		foreach ( $options as $option ) {
+			$term = get_term_by( 'slug', sanitize_title( $option ), $taxonomy );
+
+			if ( ! $term ) {
+				$term = get_term_by( 'name', $option, $taxonomy );
+			}
+
+			if ( ! $term ) {
+				$created = wp_insert_term( $option, $taxonomy );
+
+				if ( ! is_wp_error( $created ) ) {
+					$term_ids[] = (int) $created['term_id'];
+				}
+
+				continue;
+			}
+
+			$term_ids[] = (int) $term->term_id;
+		}
+
+		return $term_ids;
+	}
+
+	/**
+	 * Map colour slugs to attachment IDs using the product's own images.
+	 *
+	 * A POD mockup is named for the colour it shows
+	 * (`unisex-staple-t-shirt-heather-clay-front-…`), so the parent product's
+	 * featured and gallery images are enough to give every variation the image
+	 * of its own colourway. Without this a variation carries no image and the
+	 * storefront falls back to the featured image for every thumbnail.
+	 *
+	 * Matching is against the product's own `pa_color` slugs, longest first, so
+	 * a short slug such as `black` cannot claim a `vintage-black` image.
+	 *
+	 * @since 1.2.33
+	 *
+	 * @param int $product_id Product ID.
+	 * @return array<string,int> Colour slug => attachment ID.
+	 */
+	protected function derive_variation_images( $product_id ) {
+		$terms = get_the_terms( $product_id, 'pa_color' );
+
+		if ( ! is_array( $terms ) || empty( $terms ) ) {
+			return array();
+		}
+
+		$slugs = array();
+
+		foreach ( $terms as $term ) {
+			if ( isset( $term->slug ) && '' !== $term->slug ) {
+				$slugs[] = (string) $term->slug;
+			}
+		}
+
+		if ( empty( $slugs ) ) {
+			return array();
+		}
+
+		usort(
+			$slugs,
+			static function ( $a, $b ) {
+				return strlen( $b ) <=> strlen( $a );
+			}
+		);
+
+		$ids = array( (int) get_post_meta( $product_id, '_thumbnail_id', true ) );
+
+		foreach ( explode( ',', (string) get_post_meta( $product_id, '_product_image_gallery', true ) ) as $id ) {
+			$ids[] = (int) $id;
+		}
+
+		$map = array();
+
+		foreach ( array_unique( array_filter( $ids ) ) as $id ) {
+			$url = wp_get_attachment_url( $id );
+
+			if ( ! $url ) {
+				continue;
+			}
+
+			$url = strtolower( $url );
+
+			foreach ( $slugs as $slug ) {
+				if ( false !== strpos( $url, '-' . $slug . '-' ) ) {
+					$map[ $slug ] = $id;
+					break;
+				}
+			}
+		}
+
+		return $map;
+	}
+
+	/**
+	 * Create the variation rows for a variable product.
+	 *
+	 * @param int   $product_id Product ID.
+	 * @param array $variations Variation rows.
+	 * @return array { created, errors }
+	 */
+	protected function process_variations( $product_id, $variations ) {
+		$result = array(
+			'created' => 0,
+			'errors'  => array(),
+		);
+
+		$product = wc_get_product( $product_id );
+
+		if ( ! $product || ! $product->is_type( 'variable' ) ) {
+			$result['errors'][] = __( 'Variations require a variable product.', 'mcp-ai-wpoos-pro' );
+			return $result;
+		}
+
+		$colour_images = $this->derive_variation_images( $product_id );
+
+		foreach ( $variations as $row ) {
+			if ( ! is_array( $row ) || empty( $row['attributes'] ) || ! is_array( $row['attributes'] ) ) {
+				$result['errors'][] = __( 'Skipped a variation without attributes.', 'mcp-ai-wpoos-pro' );
+				continue;
+			}
+
+			$attributes = array();
+
+			foreach ( $row['attributes'] as $key => $value ) {
+				$resolved = $this->resolve_variation_attribute( $key, $value );
+
+				if ( '' !== $resolved['key'] ) {
+					$attributes[ $resolved['key'] ] = $resolved['value'];
+				}
+			}
+
+			if ( empty( $attributes ) ) {
+				$result['errors'][] = __( 'Skipped a variation with no resolvable attributes.', 'mcp-ai-wpoos-pro' );
+				continue;
+			}
+
+			try {
+				$variation = new WC_Product_Variation();
+				$variation->set_parent_id( $product_id );
+				$variation->set_attributes( $attributes );
+
+				if ( isset( $row['regular_price'] ) && '' !== $row['regular_price'] ) {
+					$variation->set_regular_price( wc_format_decimal( $row['regular_price'] ) );
+				}
+
+				if ( isset( $row['sale_price'] ) && '' !== $row['sale_price'] ) {
+					$variation->set_sale_price( wc_format_decimal( $row['sale_price'] ) );
+				}
+
+				if ( ! empty( $row['sku'] ) ) {
+					$variation->set_sku( sanitize_text_field( $row['sku'] ) );
+				}
+
+				$image_id = ! empty( $row['image_id'] ) ? absint( $row['image_id'] ) : 0;
+
+				if ( ! $image_id && isset( $attributes['pa_color'], $colour_images[ $attributes['pa_color'] ] ) ) {
+					$image_id = (int) $colour_images[ $attributes['pa_color'] ];
+				}
+
+				if ( $image_id ) {
+					$variation->set_image_id( $image_id );
+				}
+
+				$status = isset( $row['stock_status'] ) ? sanitize_key( $row['stock_status'] ) : 'instock';
+
+				if ( ! in_array( $status, array( 'instock', 'outofstock', 'onbackorder' ), true ) ) {
+					$status = 'instock';
+				}
+
+				$variation->set_stock_status( $status );
+
+				if ( ! empty( $row['meta'] ) && is_array( $row['meta'] ) ) {
+					foreach ( $row['meta'] as $meta_key => $meta_value ) {
+						$variation->update_meta_data(
+							sanitize_key( $meta_key ),
+							is_scalar( $meta_value ) ? sanitize_text_field( (string) $meta_value ) : $meta_value
+						);
+					}
+				}
+
+				$variation_id = $variation->save();
+
+				if ( $variation_id ) {
+					++$result['created'];
+				}
+			} catch ( Exception $e ) {
+				$result['errors'][] = $e->getMessage();
+			}
+		}
+
+		WC_Product_Variable::sync( $product_id );
+		WC_Product_Variable::sync_stock_status( $product_id );
+		wc_delete_product_transients( $product_id );
+
+		return $result;
+	}
+
+	/**
+	 * Normalise one variation attribute to Woo's meta key and value form.
+	 *
+	 * @param string $key   Attribute name or taxonomy.
+	 * @param string $value Option name or slug.
+	 * @return array { key, value }
+	 */
+	protected function resolve_variation_attribute( $key, $value ) {
+		$name  = sanitize_text_field( preg_replace( '/^attribute_/', '', (string) $key ) );
+		$value = sanitize_text_field( (string) $value );
+
+		if ( taxonomy_exists( $name ) ) {
+			$term = get_term_by( 'slug', sanitize_title( $value ), $name );
+
+			if ( ! $term ) {
+				$term = get_term_by( 'name', $value, $name );
+			}
+
+			if ( ! $term ) {
+				$created = wp_insert_term( $value, $name );
+
+				if ( is_wp_error( $created ) ) {
+					return array( 'key' => '', 'value' => '' );
+				}
+
+				$term = get_term( (int) $created['term_id'], $name );
+			}
+
+			if ( ! $term || is_wp_error( $term ) ) {
+				return array( 'key' => '', 'value' => '' );
+			}
+
+			return array(
+				'key'   => 'attribute_' . $name,
+				'value' => $term->slug,
+			);
+		}
+
+		return array(
+			'key'   => 'attribute_' . sanitize_title( $name ),
+			'value' => sanitize_title( $value ),
+		);
 	}
 }

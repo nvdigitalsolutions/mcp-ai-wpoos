@@ -10,10 +10,13 @@
 //   - persists { variantId, attributes } via the cart store's selection atom
 //     (the AddToCart island picks it up), so the selection survives
 //     client-side navigation (Proposal 104 Defect A class),
-//   - narrows the Product JSON-LD `offers` to the selected variant.
+//   - narrows the legacy `Product` JSON-LD `offers` to the selected variant.
+//     A `ProductGroup` block is deliberately NOT rewritten: Google's single-page
+//     variant contract expects the group markup to stay complete and static as
+//     the visitor selects variants.
 //
 // Nothing is pre-selected: the server HTML shows the base price and the full
-// variant Offer[] in JSON-LD until the visitor picks a variant.
+// variant set in JSON-LD until the visitor picks a variant.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useState } from 'react';
@@ -21,6 +24,8 @@ import type { ProductVariant } from '../lib/commerce/types';
 import {
 	isVariantValueSoldOut,
 	resolveVariant,
+	selectionForVariant,
+	variantById,
 	variantGroups,
 	variantAttributes,
 	type VariantSelection,
@@ -36,11 +41,20 @@ interface Props {
 	productId: number;
 	basePrice: number;
 	baseOldPrice: number | null;
+	/** Server-rendered `?variant=` choice; null for the base product URL. */
+	initialVariantId: number | null;
 	variants: ProductVariant[];
 }
 
-/** Serialize the JSON-LD block for one variant (the server emits the full
- *  Offer[]; the selector narrows it to the selection). */
+/** Narrow the legacy simple-product JSON-LD block to the selected offer.
+ *
+ * Variable products emit `ProductGroup` (with `hasVariant`), and its markup is
+ * left untouched — the group already describes every variant, and Google's
+ * documented single-page behaviour is that selecting a variant does not change
+ * the markup. The type check is exact on purpose: an
+ * `includes('"@type":"Product"')` test also matches `"@type":"ProductGroup"`,
+ * which would mutate the group into an invalid `ProductGroup.offers` shape.
+ */
 function applyJsonLdOffer(productId: number, variant: ProductVariant | null): void {
 	if (!variant) {
 		return;
@@ -48,27 +62,36 @@ function applyJsonLdOffer(productId: number, variant: ProductVariant | null): vo
 	const blocks = Array.from(
 		document.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')
 	);
-	const productBlock = blocks.find((script) =>
-		(script.textContent ?? '').includes('"@type":"Product"')
-	);
-	if (!productBlock) {
-		return;
-	}
-	try {
-		const parsed = JSON.parse(productBlock.textContent ?? '{}') as Record<string, unknown>;
+
+	for (const block of blocks) {
+		let parsed: Record<string, unknown>;
+		try {
+			parsed = JSON.parse(block.textContent ?? '{}') as Record<string, unknown>;
+		} catch {
+			// Malformed JSON-LD block — leave it as rendered.
+			continue;
+		}
+
+		if (parsed['@type'] === 'ProductGroup') {
+			return;
+		}
+		if (parsed['@type'] !== 'Product') {
+			continue;
+		}
+
+		const availability = variant.stock === null || variant.stock > 0 ? 'InStock' : 'OutOfStock';
 		parsed.offers = [
 			{
 				'@type': 'Offer',
 				price: String(variant.price),
 				priceCurrency: resolveCurrency(),
 				sku: variant.sku,
-				availability: `https://schema.org/${(variant.stock ?? 0) > 0 ? 'InStock' : 'OutOfStock'}`,
+				availability: `https://schema.org/${availability}`,
 				url: new URL(`/products/${productId}/?variant=${variant.id}`, window.location.origin).toString(),
 			},
 		];
-		productBlock.textContent = JSON.stringify(parsed);
-	} catch {
-		// Malformed JSON-LD block — leave it as rendered.
+		block.textContent = JSON.stringify(parsed);
+		return;
 	}
 }
 
@@ -99,30 +122,46 @@ export default function VariantSelector({
 	productId,
 	basePrice,
 	baseOldPrice,
+	initialVariantId,
 	variants,
 }: Props) {
-	const [selection, setSelection] = useState<VariantSelection>({});
+	// The URL choice is known before hydration, so the first client render
+	// matches the server HTML (checked radio + variant price, no flash).
+	const initialVariant = variantById(variants, initialVariantId);
+	const [selection, setSelection] = useState<VariantSelection>(() =>
+		initialVariant ? selectionForVariant(initialVariant) : {}
+	);
 
 	const resolved = resolveVariant(variants, selection);
 
 	// Restore the persisted selection on mount (client-side navigation back to
-	// the PDP keeps the pick — Defect A discipline).
+	// the PDP keeps the pick — Defect A discipline). An explicit `?variant=`
+	// wins over storage and seeds the cart atom, so AddToCart references the
+	// variant the server rendered.
 	useEffect(() => {
 		loadSelectedVariantsFromStorage();
-		const restored = selectedVariants.get()[productId];
-		if (restored) {
-			const restoredSelection: VariantSelection = {};
-			for (const attribute of restored.attributes) {
-				restoredSelection[attribute.name] = attribute.value;
+		if (initialVariant) {
+			selectVariant(productId, {
+				variantId: initialVariant.id,
+				price: initialVariant.price,
+				attributes: variantAttributes(initialVariant),
+			});
+		} else {
+			const restored = selectedVariants.get()[productId];
+			if (restored) {
+				const restoredSelection: VariantSelection = {};
+				for (const attribute of restored.attributes) {
+					restoredSelection[attribute.name] = attribute.value;
+				}
+				setSelection(restoredSelection);
 			}
-			setSelection(restoredSelection);
 		}
 		// Hydration signal for e2e (the PromoCodeField pattern) — under
 		// parallel load a click before hydration toggles the radio natively
 		// but never reaches the React handler.
 		const root = document.querySelector(`[data-variant-root="${productId}"]`);
 		root?.setAttribute('data-hydrated', 'true');
-	}, [productId]);
+	}, [productId, initialVariant]);
 
 	// Keep the DOM (price + JSON-LD) in sync with the state.
 	useEffect(() => {

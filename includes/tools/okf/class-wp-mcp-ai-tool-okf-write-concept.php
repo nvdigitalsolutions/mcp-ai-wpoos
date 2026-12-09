@@ -172,7 +172,7 @@ class WP_MCP_AI_Tool_OKF_Write_Concept implements WP_MCP_AI_Tool_Interface, WP_M
 		$type         = sanitize_text_field( $arguments['type'] );
 		$title        = isset( $arguments['title'] ) ? sanitize_text_field( $arguments['title'] ) : '';
 		$description  = isset( $arguments['description'] ) ? sanitize_text_field( $arguments['description'] ) : '';
-		$body         = wp_kses_post( $arguments['body'] );
+		$body         = $this->sanitize_markdown_body( $arguments['body'] );
 		$tags         = isset( $arguments['tags'] ) ? array_map( 'sanitize_text_field', (array) $arguments['tags'] ) : array();
 		$status       = isset( $arguments['status'] ) ? sanitize_text_field( $arguments['status'] ) : '';
 		$stale_after  = isset( $arguments['stale_after'] ) ? sanitize_text_field( $arguments['stale_after'] ) : '';
@@ -299,6 +299,31 @@ class WP_MCP_AI_Tool_OKF_Write_Concept implements WP_MCP_AI_Tool_Interface, WP_M
 				'index_regenerated' => $index_regenerated,
 			)
 		);
+	}
+
+	/**
+	 * Sanitize a markdown body for storage on disk.
+	 *
+	 * `wp_kses_post()` is required so that disallowed tags and event handlers
+	 * are stripped before the content is ever rendered. However, kses also
+	 * entity-encodes the characters `& < > " '` in text nodes, which corrupts
+	 * a markdown document that is written to disk verbatim and never echoed as
+	 * HTML. A bare `&` becomes `&amp;` in the stored file, and on a subsequent
+	 * rewrite that `&amp;` becomes `&amp;amp;` — the double-encoding bug.
+	 *
+	 * This method therefore runs kses first (preserving the security guarantee)
+	 * and then defers to `WP_MCP_AI_OKF_Writer::decode_kses_entities()`, which
+	 * reverses exactly the five entities kses introduces in one non-recursive
+	 * pass. The decode cannot smuggle a live tag: kses removes disallowed tags
+	 * outright rather than encoding them.
+	 *
+	 * @since 1.2.30
+	 *
+	 * @param string $body Raw markdown body.
+	 * @return string Sanitised markdown body with faithful character content.
+	 */
+	private function sanitize_markdown_body( $body ) {
+		return WP_MCP_AI_OKF_Writer::decode_kses_entities( wp_kses_post( (string) $body ) );
 	}
 
 	/**

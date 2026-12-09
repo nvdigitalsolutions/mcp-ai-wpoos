@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
-import { defineConfig, memoryCache } from 'astro/config';
+import { defineConfig, fontProviders, memoryCache } from 'astro/config';
 import node from '@astrojs/node';
 import react from '@astrojs/react';
 import mcpBuildIntegration from './scripts/lib/mcp-build-integration.mjs';
+import { fontCssVariable, providerFonts } from './src/lib/font-providers';
+import { webfontFamilies } from './src/lib/webfonts';
+import { semantic } from './src/lib/tokens.generated';
 
 // ---------------------------------------------------------------------------
 // Proposal 092 — NV-authored headless storefront.
@@ -20,6 +23,11 @@ import mcpBuildIntegration from './scripts/lib/mcp-build-integration.mjs';
 // Neither this file nor src/ may mention backend-specific URLs — the CI
 // grep gate (tests/unit/contract-grep.test.ts) enforces it.
 // ---------------------------------------------------------------------------
+
+// The Astro Fonts API (6+): only families on the provider allowlist are
+// resolved at build time, so an unknown brand face falls back to the
+// webfonts.ts <link> instead of failing the build (Proposal 186 W1).
+const fontFamilies = providerFonts(webfontFamilies([semantic.font]));
 
 export default defineConfig({
 	// Canonical host for sitemap.xml.ts, robots.txt.ts and canonical tags.
@@ -48,6 +56,19 @@ export default defineConfig({
 			new URL(process.env.ASTRO_SITE || 'https://store.nvoos.cloud').hostname,
 		],
 	},
+
+	// Self-hosted, preloaded fonts for allowlisted families. The family is
+	// removed from the Google <link> in BaseLayout only when the provider owns
+	// it, so there is exactly one source of truth per family.
+	fonts: fontFamilies.map((name) => ({
+		provider: fontProviders.google(),
+		name,
+		cssVariable: fontCssVariable(name),
+		weights: [300, 400, 500, 600, 700],
+		styles: ['normal', 'italic'],
+		subsets: ['latin'],
+		fallbacks: ['sans-serif'],
+	})),
 
 	// Scroll-driven reveals (Proposal 126 cross-pollination) declare
 	// `animation-timeline` as a SEPARATE longhand — lightningcss (Vite 8's

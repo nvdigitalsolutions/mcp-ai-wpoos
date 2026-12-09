@@ -147,6 +147,50 @@ Escape **at the point of output**, in the right context:
 `echo $foo;` where `$foo` came from input or DB without escaping → XSS.
 This is the most common finding in plugin audits.
 
+### 4a. Choose the sanitiser by the *sink*, not only the data type
+
+`wp_kses_post()` is an **HTML output escaper**. It is the wrong tool when the
+destination is a file, a markdown document, a plain-text store, a CSV cell or an
+email *header*, because kses entity-encodes `& < > " '` in text nodes and that
+encoding is then persisted:
+
+| Sink | Correct sanitiser |
+|---|---|
+| HTML rendered to a browser | `wp_kses_post()` / `esc_html()` |
+| Markdown written to disk | strip tags, then restore `& < > " '` |
+| Plain text / CSV cell | `sanitize_text_field()` (no entity encoding) |
+| HTML email body | `wp_kses_post()` — correct here |
+
+The failure mode is silent and compounding. A bare `&` is stored as `&amp;`; the
+next write of the same content turns that into `&amp;amp;`. Reading the value
+back through a browser *looks* correct, so it survives review — the bug is only
+visible in the stored file.
+
+If you must run kses before storing verbatim text, invert **exactly** the five
+entities it introduces, in a single non-recursive pass:
+
+```php
+$clean  = wp_kses_post( (string) $raw );
+$stored = strtr(
+    $clean,
+    array(
+        '&amp;'  => '&',
+        '&lt;'   => '<',
+        '&gt;'   => '>',
+        '&quot;' => '"',
+        '&#039;' => "'",
+        '&#39;'  => "'",
+    )
+);
+```
+
+Never use recursive `html_entity_decode()` here: a recursive decode turns a
+stored `&amp;lt;script&amp;gt;` back into a live tag. `strtr()` with an array
+does **not** re-scan its own replacements, which is exactly what makes it the
+correct inverse of the encode. Add an **idempotency test** — write the same
+payload two or three times and assert the stored value is byte-identical each
+time. That test is the only thing that catches the compounding case.
+
 ### 5. SQL: always prepare
 
 ```php
@@ -286,3 +330,28 @@ Date: <YYYY-MM-DD>
 - Real-world snippets with the fix applied: `examples/`
 - WordPress core: [Plugin Security Handbook](https://developer.wordpress.org/plugins/security/)
 - Capability map: [Roles and Capabilities](https://wordpress.org/documentation/article/roles-and-capabilities/)
+
+## Settings that must never be blanket-enabled
+
+A plugin security settings page invites "turn everything on". Several controls
+invert behaviour or lock users out:
+
+- **Sandbox / dry-run mode** — every tool silently becomes a no-op.
+- **HITL approval for write tools** — blocks all unattended automation.
+- **An empty IP allowlist** — locks out every visitor the moment it is
+  enabled. Only enable it with real addresses present.
+- **Require-login / minimum-capability gates** — break public chat and
+  storefront surfaces.
+- **HSTS** — a one-way browser commitment. Confirm every subdomain is HTTPS
+  first, and note that code gated on `is_ssl()` will not emit the header
+  behind a reverse proxy; set it at the edge instead.
+- **CSP `frame-ancestors 'none'`** — blocks same-origin framing too and breaks
+  page-builder previews. Prefer `'self'`.
+
+After enabling, verify in this order: front end, `wp-login.php`, the REST
+index, and one authenticated API call. Keep a settings snapshot so rollback is
+a restore, not a memory exercise.
+
+Also check whether the plugin audits its own provider keys: a key-store report
+may cover only a fixed subset, leaving working credentials unaudited. Treat
+database access as key access unless encryption at rest is proven.

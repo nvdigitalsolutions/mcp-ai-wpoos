@@ -131,14 +131,14 @@ class WP_MCP_AI_OA_Angle_CPT {
 	 */
 	public static function render_meta_box( $post ) {
 		wp_nonce_field( 'wp_mcp_ai_oa_angle_save', 'wp_mcp_ai_oa_angle_nonce' );
-		$kind         = get_post_meta( $post->ID, '_oa_angle_kind', true );
-		$channel      = get_post_meta( $post->ID, '_oa_angle_channel', true );
-		$subject      = get_post_meta( $post->ID, '_oa_angle_subject', true );
-		$first_line   = get_post_meta( $post->ID, '_oa_angle_first_line', true );
-		$objection    = get_post_meta( $post->ID, '_oa_angle_objection', true );
-		$response     = get_post_meta( $post->ID, '_oa_angle_response', true );
-		$variant_of   = (int) get_post_meta( $post->ID, '_oa_angle_variant_of', true );
-		$test_status  = get_post_meta( $post->ID, '_oa_angle_test_status', true );
+		$kind        = get_post_meta( $post->ID, '_oa_angle_kind', true );
+		$channel     = get_post_meta( $post->ID, '_oa_angle_channel', true );
+		$subject     = get_post_meta( $post->ID, '_oa_angle_subject', true );
+		$first_line  = get_post_meta( $post->ID, '_oa_angle_first_line', true );
+		$objection   = get_post_meta( $post->ID, '_oa_angle_objection', true );
+		$response    = get_post_meta( $post->ID, '_oa_angle_response', true );
+		$variant_of  = (int) get_post_meta( $post->ID, '_oa_angle_variant_of', true );
+		$test_status = get_post_meta( $post->ID, '_oa_angle_test_status', true );
 		if ( ! $kind ) {
 			$kind = 'angle';
 		}
@@ -345,7 +345,7 @@ class WP_MCP_AI_OA_Angle_CPT {
 		$root = (int) get_post_meta( $angle_id, '_oa_angle_variant_of', true );
 		$root = $root ? $root : $angle_id;
 
-		$children = get_posts(
+		$children  = get_posts(
 			array(
 				'post_type'      => self::POST_TYPE,
 				'post_status'    => 'any',
@@ -355,7 +355,7 @@ class WP_MCP_AI_OA_Angle_CPT {
 				'no_found_rows'  => true,
 			)
 		);
-		$group = array();
+		$group     = array();
 		$root_post = get_post( $root );
 		if ( $root_post && self::POST_TYPE === $root_post->post_type ) {
 			$group[ $root ] = $root_post;
@@ -383,7 +383,7 @@ class WP_MCP_AI_OA_Angle_CPT {
 			return (int) $only[0];
 		}
 
-		$settings  = WP_MCP_AI_OA_Settings::get();
+		$settings   = WP_MCP_AI_OA_Settings::get();
 		$allocation = (int) $settings['champion_allocation'];
 
 		$champion = 0;
@@ -421,12 +421,12 @@ class WP_MCP_AI_OA_Angle_CPT {
 		if ( ! $angle_id ) {
 			return;
 		}
-		$plural = array(
+		$plural  = array(
 			'send'    => 'sends',
 			'reply'   => 'replies',
 			'booking' => 'bookings',
 		);
-		$key = '_oa_angle_' . ( isset( $plural[ $event ] ) ? $plural[ $event ] : $event . 's' );
+		$key     = '_oa_angle_' . ( isset( $plural[ $event ] ) ? $plural[ $event ] : $event . 's' );
 		$current = (int) get_post_meta( $angle_id, $key, true );
 		update_post_meta( $angle_id, $key, $current + 1 );
 	}
@@ -446,19 +446,19 @@ class WP_MCP_AI_OA_Angle_CPT {
 				'no_found_rows'  => true,
 			)
 		);
-		$rows = array();
+		$rows   = array();
 		foreach ( $angles as $angle ) {
 			$sends   = (int) get_post_meta( $angle->ID, '_oa_angle_sends', true );
 			$replies = (int) get_post_meta( $angle->ID, '_oa_angle_replies', true );
 			$booked  = (int) get_post_meta( $angle->ID, '_oa_angle_bookings', true );
 			$rows[]  = array(
-				'id'      => (int) $angle->ID,
-				'title'   => $angle->post_title,
-				'status'  => (string) get_post_meta( $angle->ID, '_oa_angle_test_status', true ),
+				'id'         => (int) $angle->ID,
+				'title'      => $angle->post_title,
+				'status'     => (string) get_post_meta( $angle->ID, '_oa_angle_test_status', true ),
 				'variant_of' => (int) get_post_meta( $angle->ID, '_oa_angle_variant_of', true ),
-				'sends'   => $sends,
-				'replies' => $replies,
-				'booked'  => $booked,
+				'sends'      => $sends,
+				'replies'    => $replies,
+				'booked'     => $booked,
 				'reply_rate' => $sends > 0 ? round( $replies / $sends * 100, 1 ) : 0,
 			);
 		}

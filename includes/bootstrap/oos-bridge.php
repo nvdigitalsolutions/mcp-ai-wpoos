@@ -82,6 +82,24 @@ if ( ! class_exists( 'Nvoos\Core\Domain\Contract\ErrorFactoryInterface' ) ) {
 	);
 }
 
+// ─── Audit Chain (Proposal 177, A4) ──────────────────────────────────
+//
+// These files implement `Nvoos\Core\Domain\Contract\AuditChainStoreInterface`,
+// so they can only be declared after the PSR-4 autoloader above is registered.
+// On a PHP 8.1 host the bridge returns before this point and the audit chain is
+// simply unavailable, matching the rest of the engine.
+//
+// The policy-decision seam is attached from the audit bootstrap on
+// `plugins_loaded` priority 55, after the measurement bootstrap.
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-chain-schema.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-chain-store.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-recorder.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-external-writer.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-composite-sink.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-retention.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-export.php';
+require_once WP_MCP_AI_PATH . 'includes/audit/class-wp-mcp-ai-audit-bootstrap.php';
+
 // ─── Adapter Wiring ───────────────────────────────────────────────────
 
 /**
@@ -265,6 +283,59 @@ function wp_mcp_ai_oos_orchestrator() {
 	$tool_registry->register( new Nvoos\Core\Tool\ProbeRemoteMcpTool( $error_factory, $http_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\RunCrawl4AiJobTool( $error_factory, $settings, $http_client ) );
 	$tool_registry->register( new Nvoos\Core\Tool\Crawl4AiPriceLookupTool( $error_factory, $settings, $http_client ) );
+
+	// Frappe integration (Proposal 189): one client, two transports. The read
+	// path prefers MCP and falls back to REST; writes always use REST so a
+	// draft create never depends on an unexercised MCP argument shape. The same
+	// tools are registered in the WordPress default engine and served by the
+	// Laravel runtime from the shared readiness manifest.
+	$frappe_client = new Nvoos\Core\Infrastructure\Frappe\FrappeClient( $settings, $http_client );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeSearchDoctypesTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeDescribeDoctypeTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeListDocumentsTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeGetDocumentTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCountDocumentsTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateNoteTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateHelpdeskTicketTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateLeadTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateLeaveApplicationTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeListReportsTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeRunReportTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeAggregateTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeCreateTodoTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeAddCommentTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeListCommentsTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpArAgeingTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpApAgeingTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeLendingBookSummaryTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpLookupItemTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpStockPositionTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpProjectHealthTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpFinancialSummaryTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpReorderSuggestionsTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpDraftPurchaseOrderTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeErpCreateQuotationTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeWikiSearchTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeWikiReadPageTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeWikiStalePagesTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeGameplanProjectDigestTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeGameplanCreateTaskTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeGameplanPostUpdateTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeRavenChannelDigestTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeRavenSendMessageTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeSuiteFindFileTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeSuiteReadSheetTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeSuiteReadWriterDocTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeSuiteReadPresentationTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeSuiteMeetRoomDigestTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeSuiteMailSearchTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeSuiteCalendarAgendaTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeInsightsQueryListTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeInsightsQueryResultTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeLmsBatchSummaryTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeLmsCourseProgressSummaryTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeBuilderPageAuditTool( $error_factory, $frappe_client ) );
+	$tool_registry->register( new Nvoos\Core\Tool\Frappe\FrappeEducationAdmissionsSummaryTool( $error_factory, $frappe_client ) );
 
 	// HuggingFace dataset tools.
 	$tool_registry->register( new Nvoos\Core\Tool\HuggingFaceDatasetSearchTool( $error_factory, $settings, $http_client ) );

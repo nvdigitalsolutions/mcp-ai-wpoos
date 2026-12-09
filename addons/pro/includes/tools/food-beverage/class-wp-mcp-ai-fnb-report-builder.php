@@ -817,9 +817,9 @@ class WP_MCP_AI_Fnb_Report_Builder {
 				if ( WP_MCP_AI_Fnb_Data_Source::month_of( WP_MCP_AI_Fnb_Data_Source::cell( '6.0', $sales['header_index'], $row, 'date' ) ) !== $month ) {
 					continue;
 				}
-				$qty   = WP_MCP_AI_Fnb_Data_Source::float_cell( WP_MCP_AI_Fnb_Data_Source::cell( '6.0', $sales['header_index'], $row, 'qty_sold' ) );
-				$price = WP_MCP_AI_Fnb_Data_Source::float_cell( WP_MCP_AI_Fnb_Data_Source::cell( '6.0', $sales['header_index'], $row, 'price' ) );
-				$item  = (string) WP_MCP_AI_Fnb_Data_Source::cell( '6.0', $sales['header_index'], $row, 'item_id' );
+				$qty              = WP_MCP_AI_Fnb_Data_Source::float_cell( WP_MCP_AI_Fnb_Data_Source::cell( '6.0', $sales['header_index'], $row, 'qty_sold' ) );
+				$price            = WP_MCP_AI_Fnb_Data_Source::float_cell( WP_MCP_AI_Fnb_Data_Source::cell( '6.0', $sales['header_index'], $row, 'price' ) );
+				$item             = (string) WP_MCP_AI_Fnb_Data_Source::cell( '6.0', $sales['header_index'], $row, 'item_id' );
 				$by_item[ $item ] = isset( $by_item[ $item ] ) ? $by_item[ $item ] + $qty * $price : $qty * $price;
 			}
 		}

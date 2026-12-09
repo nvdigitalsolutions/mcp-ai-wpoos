@@ -79,6 +79,7 @@ final class WP_MCP_AI_Db_Scope_Registry extends WP_MCP_AI_Db_Registry implements
 			limits: is_array( $record['limits'] ?? null ) ? $record['limits'] : array(),
 			principals: $this->principals( $record['principals'] ?? array() ),
 			version: max( 1, $version ),
+			tenantColumn: isset( $record['tenant_column'] ) && is_string( $record['tenant_column'] ) ? $record['tenant_column'] : null,
 		);
 
 		$document = $next->toArray();

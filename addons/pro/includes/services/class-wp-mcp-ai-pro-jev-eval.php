@@ -88,10 +88,10 @@ class WP_MCP_AI_Pro_Jev_Eval {
 		$buckets = array();
 		foreach ( self::CONFIDENCE_BUCKETS as $range ) {
 			$buckets[] = array(
-				'low'     => $range[0],
-				'high'    => $range[1],
-				'total'   => 0,
-				'correct' => 0,
+				'low'      => $range[0],
+				'high'     => $range[1],
+				'total'    => 0,
+				'correct'  => 0,
 				'accuracy' => 0.0,
 			);
 		}
@@ -114,7 +114,7 @@ class WP_MCP_AI_Pro_Jev_Eval {
 				continue;
 			}
 
-			$graded = array();
+			$graded       = array();
 			$bucket_index = null;
 
 			foreach ( $example['expected'] as $name => $expected ) {
@@ -146,9 +146,9 @@ class WP_MCP_AI_Pro_Jev_Eval {
 				$is_correct = self::grade( $answer, $predicted, $expected );
 
 				$graded[ $name ] = array(
-					'predicted' => $predicted,
-					'expected'  => $expected,
-					'correct'   => $is_correct,
+					'predicted'  => $predicted,
+					'expected'   => $expected,
+					'correct'    => $is_correct,
 					'confidence' => $confidence,
 				);
 
@@ -196,11 +196,11 @@ class WP_MCP_AI_Pro_Jev_Eval {
 		unset( $bucket );
 
 		return array(
-			'total'      => $total,
-			'correct'    => $correct,
-			'accuracy'   => $total > 0 ? round( $correct / $total, 4 ) : 0.0,
-			'buckets'    => $buckets,
-			'examples'   => $per_example,
+			'total'    => $total,
+			'correct'  => $correct,
+			'accuracy' => $total > 0 ? round( $correct / $total, 4 ) : 0.0,
+			'buckets'  => $buckets,
+			'examples' => $per_example,
 		);
 	}
 

@@ -8,6 +8,7 @@
  * the enforcement (Proposal 084 Phase 0).
  */
 
+import { createContext, useContext } from 'react';
 import { Navigate } from 'react-router-dom';
 import type { JSX, ReactNode } from 'react';
 import type { ProSpaEndpoints } from '@nvoos/pro-spa-v2/api/config';
@@ -36,6 +37,25 @@ export interface NavGate {
  * rather than cast at every call site.
  */
 export type EndpointMap = Partial<Record<keyof ProSpaEndpoints, string>>;
+
+/**
+ * Endpoint map supplied once by the shell so route guards inherit it.
+ *
+ * Passing the map to all ~44 `RequireGate` call sites is error-prone; the
+ * provider keeps the guard honest by default and an explicit prop still wins.
+ */
+const EndpointMapContext = createContext<EndpointMap | undefined>(undefined);
+
+export interface EndpointMapProviderProps {
+  value: EndpointMap;
+  children: ReactNode;
+}
+
+export function EndpointMapProvider({ value, children }: EndpointMapProviderProps): JSX.Element {
+  return (
+    <EndpointMapContext.Provider value={value}>{children}</EndpointMapContext.Provider>
+  );
+}
 
 /** A console nav entry — path/label/icon shared by sidebar and guards. */
 export interface ConsoleNavItem extends NavGate {
@@ -305,10 +325,17 @@ export function gateForPath(path: string): NavGate {
   return CONSOLE_NAV_ITEMS.find((item) => item.path === path) ?? {};
 }
 
+/** Human label for a route path, used by the route-change announcer. */
+export function labelForPath(path: string): string {
+  return CONSOLE_NAV_ITEMS.find((item) => item.path === path)?.label ?? 'NV oOS';
+}
+
 export interface RequireGateProps {
   gate: NavGate;
   features?: Record<string, boolean>;
   capabilities?: string[];
+  /** Explicit endpoint map; falls back to the shell's `EndpointMapProvider`. */
+  endpoints?: EndpointMap;
   children: ReactNode;
 }
 
@@ -316,14 +343,20 @@ export interface RequireGateProps {
  * Route guard — redirects a directly-visited gated route to the dashboard
  * when the session is not entitled to it (nav hiding is UX; this covers
  * bookmarks and hand-edited URLs).
+ *
+ * Checks all three axes: capability, server feature, and endpoint. The
+ * endpoint gate is what stops a bookmarked URL opening a surface this
+ * runtime cannot serve.
  */
 export function RequireGate({
   gate,
   features,
   capabilities,
+  endpoints,
   children,
 }: RequireGateProps): JSX.Element {
-  if (!isNavItemVisible(gate, features, capabilities)) {
+  const provided = useContext(EndpointMapContext);
+  if (!isNavItemVisible(gate, features, capabilities, endpoints ?? provided)) {
     return <Navigate to="/" replace />;
   }
   return <>{children}</>;

@@ -1,11 +1,13 @@
 # Pilot decisions (Proposal 177)
 
-This folder holds the ten decision records defined in
+This folder holds the eleven decision records defined in
 [`177-pilot-readiness-decision-checklist.md`](../177-pilot-readiness-decision-checklist.md).
 
-Each record is a **stub**: `status: proposed` until the evidence listed under
-"More Information" is attached and the confirmation has passed. Silence past
-the due date applies the recommendation as `accepted (default)`.
+PD-2 and PD-3 are drafted in full, with a filled evidence checklist and a failure-mode
+acceptance test, because they are the only two decisions that change code. The rest are
+**stubs**: `status: proposed` until the evidence listed under "More Information" is
+attached and the confirmation has passed. Silence past the due date applies the
+recommendation as `accepted (default)`.
 
 | Decision | Scope | Decision-makers |
 |---|---|---|
@@ -19,14 +21,20 @@ the due date applies the recommendation as `accepted (default)`.
 | [PD-8 — Approval flow ownership](177-PD-8-approval-flow.md) | pilot | Product lead; partner operations lead |
 | [PD-9 — Go/no-go thresholds](177-PD-9-go-no-go-thresholds.md) | pilot | Product lead; partner executive sponsor |
 | [PD-10 — Pilot start gate](177-PD-10-pilot-start-gate.md) | pilot | Program lead |
+| [PD-11 — MongoDB read access](177-PD-11-mongodb-read-access.md) | pilot-adjacent | Data/platform lead; partner DBA |
 
 ## Recording a decision
 
-1. Attach the evidence (key role, redacted claim sample, DDL, export hash,
-   rubric, signed scorecard) to the ADR's "More Information" section.
-2. Run the confirmation test named in the ADR.
-3. Change `Status` from `proposed` to `accepted`, or to
-   `accepted (default)` if the due date passed without a decision.
+Each record has **two gates**, so a decision is never blocked by code it unblocks:
+
+1. **Decision evidence → `accepted`.** Attach the facts the partner must supply (key
+   role, redacted claim sample, DDL, export hash, rubric, signed scorecard) to the
+   "Decision evidence" table and tick each row.
+2. Change `Status` to `accepted`, or `accepted (default)` if the due date passed
+   without a decision.
+3. **Confirmation evidence → `verified`.** When the blocked slices land, run the
+   runtime tests named under "Confirmation evidence", tick them, and set
+   `Verified: yes`. This never reopens the decision.
 4. If the outcome changes later, write a new ADR and mark this one
    `superseded by ADR-…`; never edit history.
 

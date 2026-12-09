@@ -150,6 +150,10 @@ class GeminiClient extends AbstractProviderClient
             $payload['generationConfig'] = $generationConfig;
         }
 
+        if (! empty($options['tools'])) {
+            $payload['tools'] = $this->convertToolsToGemini($options['tools']);
+        }
+
         $url = $baseUrl . '/models/' . \urlencode($model) . ':streamGenerateContent?alt=sse&key=' . \urlencode($apiKey);
 
         try {
@@ -168,7 +172,11 @@ class GeminiClient extends AbstractProviderClient
             }
 
             // Parse Gemini SSE stream.
-            $assembled = '';
+            $assembled    = '';
+            $functionParts = array();
+            $usage        = array();
+            $finishReason = 'STOP';
+
             foreach (( \preg_split("/\r?\n/", $respBody) ?: array() ) as $line) {
                 $line = \trim($line);
                 if ('' === $line || 0 !== \strpos($line, 'data: ')) {
@@ -179,6 +187,15 @@ class GeminiClient extends AbstractProviderClient
                 if (! is_array($chunk)) {
                     continue;
                 }
+
+                if (isset($chunk['usageMetadata']) && \is_array($chunk['usageMetadata'])) {
+                    $usage = $chunk['usageMetadata'];
+                }
+
+                if (isset($chunk['candidates'][0]['finishReason'])) {
+                    $finishReason = (string) $chunk['candidates'][0]['finishReason'];
+                }
+
                 if (isset($chunk['candidates'][0]['content']['parts'])) {
                     foreach ($chunk['candidates'][0]['content']['parts'] as $part) {
                         if (isset($part['text'])) {
@@ -187,8 +204,20 @@ class GeminiClient extends AbstractProviderClient
                                 $onChunk($part['text']);
                             }
                         }
+
+                        if (isset($part['functionCall'])) {
+                            $functionParts[] = array( 'functionCall' => $part['functionCall'] );
+                        }
                     }
                 }
+            }
+
+            $parts = array();
+            if ('' !== $assembled) {
+                $parts[] = array( 'text' => $assembled );
+            }
+            foreach ($functionParts as $part) {
+                $parts[] = $part;
             }
 
             return $this->normalizeResponse(
@@ -196,11 +225,12 @@ class GeminiClient extends AbstractProviderClient
                     'candidates' => array(
                         array(
                             'content' => array(
-                                'parts' => array( array( 'text' => $assembled ) ),
+                                'parts' => $parts,
                             ),
-                            'finishReason' => 'STOP',
+                            'finishReason' => $finishReason,
                         ),
                     ),
+                    'usageMetadata' => $usage,
                 ),
                 $model,
             );
@@ -415,12 +445,27 @@ class GeminiClient extends AbstractProviderClient
      */
     private function normalizeResponse(array $data, string $model): array
     {
-        $text = '';
+        $text      = '';
+        $toolCalls = array();
 
         if (isset($data['candidates'][0]['content']['parts'])) {
             foreach ($data['candidates'][0]['content']['parts'] as $part) {
                 if (isset($part['text'])) {
                     $text .= $part['text'];
+                }
+
+                if (isset($part['functionCall']) && \is_array($part['functionCall'])) {
+                    $function = $part['functionCall'];
+                    $args     = $function['args'] ?? array();
+
+                    $toolCalls[] = array(
+                        'id'       => 'call_' . \count($toolCalls),
+                        'type'     => 'function',
+                        'function' => array(
+                            'name'      => (string) ( $function['name'] ?? '' ),
+                            'arguments' => (string) \json_encode(\is_array($args) ? $args : array()),
+                        ),
+                    );
                 }
             }
         }
@@ -445,6 +490,19 @@ class GeminiClient extends AbstractProviderClient
             );
         }
 
+        $finish = $reasonMap[ $finishReason ] ?? 'stop';
+        if (array() !== $toolCalls) {
+            $finish = 'tool_calls';
+        }
+
+        $message = array(
+            'role'    => 'assistant',
+            'content' => $text,
+        );
+        if (array() !== $toolCalls) {
+            $message['tool_calls'] = $toolCalls;
+        }
+
         return array(
             'id'      => $data['candidates'][0]['content']['parts'][0]['text'] ?? '',
             'object'  => 'chat.completion',
@@ -452,11 +510,8 @@ class GeminiClient extends AbstractProviderClient
             'choices' => array(
                 array(
                     'index'         => 0,
-                    'message'       => array(
-                        'role'    => 'assistant',
-                        'content' => $text,
-                    ),
-                    'finish_reason' => $reasonMap[ $finishReason ] ?? 'stop',
+                    'message'       => $message,
+                    'finish_reason' => $finish,
                 ),
             ),
             'usage'   => $usage,

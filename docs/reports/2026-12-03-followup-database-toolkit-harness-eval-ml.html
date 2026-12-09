@@ -1237,16 +1237,29 @@
     <p class="small">The meeting reference is an automatically transcribed recording. Quotations in this document are paraphrases, not verbatim transcript. The ~3,000 requests/minute stress figure and the 128 GB local-machine figure come from the meeting and have not been independently re-run for this document. All product claims are grounded in the repository artifacts listed in Appendix A; where a capability is partial, the limitation is stated in the same row rather than deferred to a footnote.</p>
 
     <h3>F. Document control</h3>
+    <h3 id="addendum-mongodb">Addendum — 3 December 2026: MongoDB read-only path</h3>
+    <div class="card">
+      <p class="small"><strong>What changed since this report was written.</strong> The partner confirmed that MongoDB is the database they use. The tables above remain accurate for the SQL toolkit as built; this addendum records the scoped MongoDB decision and does not move the eight-week critical path.</p>
+      <ul class="tight small">
+        <li><strong>Read-only, not an engine.</strong> MongoDB stays out of <code>DatabaseEngineInterface</code>; that contract is a SQL session (<code>begin_statement</code>, <code>session_statements</code>, <code>explain_statement</code>, <code>:pN</code> bindings). G9 is either an upstream MCP App or a sibling tool family.</li>
+        <li><strong>Default route: MongoDB's official MCP server.</strong> It is Apache-2.0 and ships <code>--readOnly</code>, <code>--disableServerSideJs</code> (on by default), <code>--indexCheck</code>, <code>--timeoutMs</code>, and a 100-document cap. Two defaults must be changed: telemetry is on, and logs go to disk. It has no inbound auth, so the MCP gateway or a reverse proxy must authenticate and must not pass tokens through.</li>
+        <li><strong>Read-only mode is not write-proof.</strong> <code>aggregate</code> is a read tool, so <code>$out</code>/<code>$merge</code> can be attempted. A read-only database role is the control; read preference is not, because write stages go to the primary.</li>
+        <li><strong>Tenant boundary: a view, not a prompt.</strong> A MongoDB view is read-only, and a user needs <code>find</code> on the view but not on the source collection. One tenant view plus one read-only user per tenant gives a database-enforced boundary for one to three pilot tenants.</li>
+        <li><strong>Effort:</strong> 1–2 days for the official-server route; 4–6 days only if per-claim filter injection is contractually required. Both are pilot-adjacent and gated by PD-11.</li>
+      </ul>
+      <p class="small muted">Sources: OWASP NoSQL Security Cheat Sheet; MongoDB Read Preference, Explain Results, Views, and MongoDB MCP Server security guidance (retrieved 3 December 2026). Full detail in Proposal 177 §177.4.11 and §177.5.6; decision record PD-11.</p>
+    </div>
+
     <div class="table-wrap">
       <table>
         <caption>Revision and ownership</caption>
         <thead><tr><th>Field</th><th>Value</th></tr></thead>
         <tbody>
-          <tr><td>Version</td><td>1.0 — working draft</td></tr>
+          <tr><td>Version</td><td>1.1 — amended 3 December 2026 (MongoDB addendum)</td></tr>
           <tr><td>Prepared</td><td>3 December 2026</td></tr>
           <tr><td>Meeting reference</td><td>27 November recording</td></tr>
           <tr><td>Scope</td><td>Database Toolkit (Proposal 167), Harness/Eval (Layers A–J plus Meta-Harness), ML layer (Proposal 176)</td></tr>
-          <tr><td>Status</td><td>Review draft. Roadmap sizes are estimates, not delivery commitments.</td></tr>
+          <tr><td>Status</td><td>Review draft. Roadmap sizes are estimates, not delivery commitments. The historical sections are unchanged; the MongoDB addendum records the later read-only decision.</td></tr>
           <tr><td>Next review</td><td>After the next working session, once the pilot use cases and claim list are agreed.</td></tr>
         </tbody>
       </table>

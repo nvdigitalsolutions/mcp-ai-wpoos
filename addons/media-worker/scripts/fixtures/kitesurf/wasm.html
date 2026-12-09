@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Kitesurf probe — WebAssembly</title>
+	</head>
+	<body>
+		<h1 id="title">WASM fixture</h1>
+		<p id="result">pending</p>
+		<script>
+			// A minimal module: (module (func (result i32) i32.const 42) (export "answer" (func 0)))
+			var bytes = Uint8Array.from(atob('AGFzbQEAAAABBwFgAn9/AX8DAgEABwcBA2FucwAA'), function (c) {
+				return c.charCodeAt(0);
+			});
+			WebAssembly.instantiate(bytes)
+				.then(function (module) {
+					document.getElementById('result').textContent = 'wasm:' + module.instance.exports.answer();
+				})
+				.catch(function (error) {
+					document.getElementById('result').textContent = 'blocked: ' + error.message;
+				});
+		</script>
+	</body>
+</html>

@@ -109,7 +109,7 @@ trait WP_MCP_AI_Provider_Image_Edit {
 
 		if ( 'openai' === $provider && class_exists( 'WP_MCP_AI_OpenAI_Client' ) ) {
 			$client = new WP_MCP_AI_OpenAI_Client();
-			$result = $client->edit_image( $path, $prompt, array( 'model' => 'gpt-image-2' ) );
+			$result = $client->edit_image( $path, $prompt, array( 'model' => 'gpt-image-2.6-sunburst' ) );
 			if ( is_wp_error( $result ) ) {
 				return $result;
 			}

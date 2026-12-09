@@ -36,7 +36,7 @@ class WP_MCP_AI_CLI_Transcript_Command extends WP_MCP_AI_CLI_Base_Command {
 	 * [--assistant=<id>]
 	 * : Filter transcripts by assistant post ID.
 	 *
-	 * [--user=<id>]
+	 * [--user-id=<id>]
 	 * : Filter transcripts by user ID.
 	 *
 	 * [--since=<date>]
@@ -67,7 +67,7 @@ class WP_MCP_AI_CLI_Transcript_Command extends WP_MCP_AI_CLI_Base_Command {
 		$this->ensure_transcript_mining_loaded();
 
 		$assistant_id = isset( $assoc_args['assistant'] ) ? absint( $assoc_args['assistant'] ) : 0;
-		$user_id      = isset( $assoc_args['user'] ) ? absint( $assoc_args['user'] ) : 0;
+		$user_id      = isset( $assoc_args['user-id'] ) ? absint( $assoc_args['user-id'] ) : 0;
 		$since        = sanitize_text_field( (string) ( $assoc_args['since'] ?? '' ) );
 		$min_messages = absint( $assoc_args['min-messages'] ?? 3 );
 		$batch_size   = min( 50, absint( $assoc_args['batch-size'] ?? 10 ) );
@@ -258,7 +258,7 @@ class WP_MCP_AI_CLI_Transcript_Command extends WP_MCP_AI_CLI_Base_Command {
 	 * [--assistant-id=<id>]
 	 * : Alias for --assistant.
 	 *
-	 * [--user=<id>]
+	 * [--user-id=<id>]
 	 * : Filter transcripts by user ID.
 	 *
 	 * [--since=<date>]

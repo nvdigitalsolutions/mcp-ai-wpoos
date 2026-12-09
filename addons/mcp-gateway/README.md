@@ -111,7 +111,9 @@ cannot exhaust another's budget.
       "id": "no-night-deletes",
       "effect": "deny",
       "tool": { "match": "delete_*" },
-      "time": { "window": { "tz": "Europe/London", "days": [1,2,3,4,5], "start": "09:00", "end": "17:00" } }
+      "time": { "window": { "tz": "Europe/London", "days": [1,2,3,4,5], "start": "09:00", "end": "17:00" } },
+      "claims": { "https://nvoos.example/tenant_id": [ "acme" ] },
+      "scopes": [ "site:demo" ]
     }
   ]
 }
@@ -120,8 +122,10 @@ cannot exhaust another's budget.
 First match wins. Effects: `deny` (403 + `-32001`), `require_approval`
 (428 + `-32002` with a redacted preview). Conditions: `tool.match` (glob),
 `site`, `key`, `time.window` (IANA tz, ISO weekdays 1–7, midnight-crossing
-windows), `geo.country` (ISO alpha-2). Denied tools are filtered out of
-`tools/list` entirely (kept out of model context).
+windows), `geo.country` (ISO alpha-2), `claims` (every named claim must match
+at least one listed value; a missing claim never matches), and `scopes` (every
+listed scope must be present). Denied tools are filtered out of `tools/list`
+entirely (kept out of model context).
 
 ### Inspection
 
@@ -257,6 +261,13 @@ with a required `Authorization` header. The registry metadata lives in
 CLI. Community directories (mcpservers.org, mcp.directory, PulseMCP, Glama)
 carry entries that point back here; the `GET /` landing page is the
 directory-reviewer surface.
+
+## Credits
+
+The gateway bundles four MIT-licensed runtime packages: `cors`, `express`,
+`express-rate-limit`, and `helmet`. Full per-package attribution and license
+texts are in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md); the
+repo-wide index is [`CREDITS.md`](../../CREDITS.md).
 
 ## License
 

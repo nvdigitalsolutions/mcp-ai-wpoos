@@ -27,9 +27,11 @@ use WP_REST_Response;
 class StoreApiClient {
 
 	/**
-	 * Store API base path under the site's wp-json.
+	 * Store API route base — the in-process REST route path (NO `/wp-json`
+	 * prefix: `rest_do_request()` matches registered routes, and a full
+	 * `/wp-json/...` path answers 404).
 	 */
-	private const BASE_PATH = '/wp-json/wc/store/v1';
+	private const BASE_PATH = '/wc/store/v1';
 
 	/**
 	 * Woo session transient prefix for cart tokens.
@@ -86,16 +88,24 @@ class StoreApiClient {
 	}
 
 	/**
-	 * Bootstrap a Woo cart session — POST /cart returns the cart state and
-	 * issues the guest `Cart-Token` response header.
+	 * Bootstrap a Woo cart session — GET /cart issues the guest `Cart-Token`
+	 * and `Nonce` response headers. Woo 11.x registers `/cart` for GET only;
+	 * a POST bootstrap returns 404 (verified against Woo 11.3.1).
 	 *
 	 * @return array{token: string, cart: array<string, mixed>}|WP_Error
 	 */
 	public function bootstrap_cart() {
-		$response = $this->request( 'POST', '/cart' );
+		$response = $this->request( 'GET', '/cart' );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
+		}
+		if ( $response['status'] >= 400 ) {
+			return new WP_Error(
+				'astro_cart_bootstrap_failed',
+				$this->error_message( $response['body'] ),
+				array( 'status' => $response['status'] >= 500 ? 502 : $response['status'] )
+			);
 		}
 
 		$headers = $response['headers'];
@@ -125,9 +135,10 @@ class StoreApiClient {
 	 * @param int                                                 $product_id Product id.
 	 * @param int                                                 $quantity   Quantity.
 	 * @param array<int, array{attribute: string, value: string}> $variation Ordered variation attributes.
+	 * @param string                                              $nonce      Store API nonce (Woo requires it on cart mutations).
 	 * @return array{ok: bool, cart: array<string, mixed>, notices: array<int, array{type: string, text: string}>}|WP_Error
 	 */
-	public function add_item( string $token, int $product_id, int $quantity, array $variation = array() ) {
+	public function add_item( string $token, int $product_id, int $quantity, array $variation = array(), string $nonce = '' ) {
 		$body = array(
 			'id'       => $product_id,
 			'quantity' => $quantity,
@@ -136,7 +147,40 @@ class StoreApiClient {
 			$body['variation'] = $variation;
 		}
 
-		return $this->cart_mutation( '/cart/add-item', $token, $body );
+		return $this->cart_mutation( '/cart/add-item', $token, $body, $nonce );
+	}
+
+	/**
+	 * Remove one line from the Woo cart by its server key.
+	 *
+	 * @param string $token Cart token.
+	 * @param string $key   Store API cart item key.
+	 * @param string $nonce Store API nonce.
+	 * @return array{ok: bool, cart: array<string, mixed>, notices: array<int, array{type: string, text: string}>}|WP_Error
+	 */
+	public function remove_item( string $token, string $key, string $nonce = '' ) {
+		return $this->cart_mutation( '/cart/remove-item', $token, array( 'key' => $key ), $nonce );
+	}
+
+	/**
+	 * Set the quantity of an existing cart line.
+	 *
+	 * @param string $token    Cart token.
+	 * @param string $key      Store API cart item key.
+	 * @param int    $quantity New quantity.
+	 * @param string $nonce    Store API nonce.
+	 * @return array{ok: bool, cart: array<string, mixed>, notices: array<int, array{type: string, text: string}>}|WP_Error
+	 */
+	public function update_item( string $token, string $key, int $quantity, string $nonce = '' ) {
+		return $this->cart_mutation(
+			'/cart/update-item',
+			$token,
+			array(
+				'key'      => $key,
+				'quantity' => $quantity,
+			),
+			$nonce
+		);
 	}
 
 	/**
@@ -144,10 +188,11 @@ class StoreApiClient {
 	 *
 	 * @param string $token Cart token.
 	 * @param string $code  Coupon code.
+	 * @param string $nonce Store API nonce.
 	 * @return array{ok: bool, cart: array<string, mixed>, notices: array<int, array{type: string, text: string}>}|WP_Error
 	 */
-	public function apply_coupon( string $token, string $code ) {
-		return $this->cart_mutation( '/cart/apply-coupon', $token, array( 'code' => $code ) );
+	public function apply_coupon( string $token, string $code, string $nonce = '' ) {
+		return $this->cart_mutation( '/cart/apply-coupon', $token, array( 'code' => $code ), $nonce );
 	}
 
 	/**
@@ -319,10 +364,11 @@ class StoreApiClient {
 	 * @param string               $path  Store API path.
 	 * @param string               $token Cart token.
 	 * @param array<string, mixed> $body  Request body.
+	 * @param string               $nonce Store API nonce (required by Woo 11.x cart mutations).
 	 * @return array{ok: bool, cart: array<string, mixed>, notices: array<int, array{type: string, text: string}>}|WP_Error
 	 */
-	private function cart_mutation( string $path, string $token, array $body ) {
-		$response = $this->request( 'POST', $path, $body, $token );
+	private function cart_mutation( string $path, string $token, array $body, string $nonce = '' ) {
+		$response = $this->request( 'POST', $path, $body, $token, $nonce );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
@@ -413,7 +459,35 @@ class StoreApiClient {
 			$request->set_body( (string) $args['body'] );
 		}
 
-		$response = rest_do_request( $request );
+		// Woo's Store API reads the cart token from `$_SERVER['HTTP_CART_TOKEN']`
+		// (CartTokenUtils::get_request_cart_token()), NOT from the synthetic
+		// WP_REST_Request header. In-process dispatch must mirror the HTTP
+		// server vars or every call loses the guest cart. Restore them after
+		// the dispatch so the bridge request's own headers are untouched.
+		$server_backup = array();
+		foreach ( array( 'HTTP_CART_TOKEN', 'HTTP_NONCE', 'HTTP_X_WC_STORE_API_NONCE' ) as $server_key ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Snapshot/restore of the inbound superglobal; values must round-trip verbatim, never sanitized.
+			$server_backup[ $server_key ] = array_key_exists( $server_key, $_SERVER ) ? $_SERVER[ $server_key ] : null;
+		}
+		if ( '' !== $cart_token ) {
+			$_SERVER['HTTP_CART_TOKEN'] = $cart_token;
+		}
+		if ( '' !== $nonce ) {
+			$_SERVER['HTTP_NONCE']                = $nonce;
+			$_SERVER['HTTP_X_WC_STORE_API_NONCE'] = $nonce;
+		}
+
+		try {
+			$response = rest_do_request( $request );
+		} finally {
+			foreach ( $server_backup as $server_key => $server_value ) {
+				if ( null === $server_value ) {
+					unset( $_SERVER[ $server_key ] );
+				} else {
+					$_SERVER[ $server_key ] = $server_value;
+				}
+			}
+		}
 
 		if ( is_wp_error( $response ) ) {
 			return $response;

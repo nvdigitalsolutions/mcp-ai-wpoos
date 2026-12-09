@@ -110,6 +110,9 @@ const PROFILE: SiteProfile = {
 	frontPage: 'about',
 	// tokens_apply: the 098 design language lands over the --forge-* defaults.
 	tokens: { accent: '#0b5f4e' },
+	// Keep the e2e hermetic: the fixture exercises the <link> path, not a
+	// build-time font download (Proposal 186 W9).
+	perf: { fonts: 'link' },
 	// The design block (125): the fixture's About page carries a split-hero
 	// section whose facts ride design.sections — the rebuilt home must
 	// render the copy/divider/collage layout, and the harvested webfont
@@ -1481,7 +1484,9 @@ describe('forge e2e — SSR render variant (Proposal 104 Q4 + Q5)', () => {
 			expect(html).toContain('"Product"');
 			expect(html).toContain('Fjord Merino Sweater');
 			expect(html).toContain('120.00');
-			expect(ok.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
+			// The managed public-page policy is 600/1200 (#8797); the PDP template
+			// and the generated middleware both set it, so the e2e must track it.
+			expect(ok.headers.get('cache-control')).toBe('public, s-maxage=600, stale-while-revalidate=1200');
 
 			// 301 slug convergence.
 			const moved = await fetch(`http://127.0.0.1:${port}/products/101/old-slug/`, { redirect: 'manual' });

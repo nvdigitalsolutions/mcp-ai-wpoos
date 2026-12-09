@@ -16,6 +16,7 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { getProduct } from '../../../lib/commerce/client';
 import { isPublished } from '../../../lib/commerce/publish';
+import { variantById, variantLabel } from '../../../lib/commerce/variants';
 import { ogCardElement, ogCardTokens } from '../../../lib/seo/og';
 
 const require = createRequire(import.meta.url);
@@ -44,8 +45,25 @@ export const GET: APIRoute = async ({ params, url, cache, redirect }) => {
 		cache.set({ maxAge: 86400, swr: 86400, tags: ['products', `product-${id}`] });
 	}
 
+	// `?variant=<id>` mirrors the PDP contract: the card shows the variant's
+	// price and label. An unknown id 404s rather than silently rendering the
+	// base card for a URL the page itself rejects.
+	const variantParam = url.searchParams.get('variant');
+	const variant = variantParam ? variantById(raw.variants ?? [], Number(variantParam)) : null;
+	if (variantParam && !variant) {
+		return new Response('Variant not found', { status: 404 });
+	}
+	const cardProduct = variant
+		? {
+			...raw,
+			name: `${raw.name} — ${variantLabel(variant)}`,
+			price: variant.price,
+			oldPrice: variant.oldPrice,
+		}
+		: raw;
+
 	try {
-		const svg = await satori(ogCardElement(raw, ogCardTokens()), {
+		const svg = await satori(ogCardElement(cardProduct, ogCardTokens()), {
 			width: 1200,
 			height: 630,
 			fonts: [
@@ -66,7 +84,7 @@ export const GET: APIRoute = async ({ params, url, cache, redirect }) => {
 	} catch (error) {
 		console.error(`[og] card render failed for product ${id}:`, error);
 		// Fallback: the product's own image (through the /_image endpoint).
-		const image = raw.image;
+		const image = variant?.image ?? raw.image;
 		if (image) {
 			return redirect(image, 302);
 		}

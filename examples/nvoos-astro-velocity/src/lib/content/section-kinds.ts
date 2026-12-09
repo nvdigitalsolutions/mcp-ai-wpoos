@@ -26,6 +26,10 @@ export const SECTION_KINDS = [
 	'hero',
 	/** image — a single figure. */
 	'image',
+	/** gallery — a server-rendered image grid with a zero-JS `:target` viewer. */
+	'gallery',
+	/** diagram — a Mermaid source block; SVG loads lazily via an island. */
+	'diagram',
 	/** model-3d — a poster-first 3D product viewer (the `model3d` type). */
 	'model-3d',
 	/** testimonial — quote + attribution. */
@@ -46,6 +50,14 @@ export const SECTION_KINDS = [
 	'product-grid',
 	/** promotion — an active promotion card by id. */
 	'promotion',
+	/** chart — a static SVG report chart (nvoos-chart v2 subset). */
+	'chart',
+	/** calendar — an ECA/booking agenda + month grid (no calendar library). */
+	'calendar',
+	/** size-guide — an apparel/POD measurement table (scoped headers, zero JS). */
+	'size-guide',
+	/** booking — a server-rendered reservation form (availability-driven). */
+	'booking',
 ] as const;
 
 export type SectionKind = (typeof SECTION_KINDS)[number];
@@ -64,6 +76,8 @@ export function isSectionKind(value: unknown): value is SectionKind {
 export const BLOCK_TYPE_TO_KIND = {
 	hero: 'hero',
 	image: 'image',
+	gallery: 'gallery',
+	diagram: 'diagram',
 	model3d: 'model-3d',
 	testimonial: 'testimonial',
 	faq: 'faq',
@@ -74,4 +88,8 @@ export const BLOCK_TYPE_TO_KIND = {
 	tabs: 'tabs',
 	productGrid: 'product-grid',
 	promotion: 'promotion',
+	chart: 'chart',
+	calendar: 'calendar',
+	sizeGuide: 'size-guide',
+	booking: 'booking',
 } as const satisfies Record<string, SectionKind>;

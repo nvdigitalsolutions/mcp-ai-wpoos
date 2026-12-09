@@ -1303,6 +1303,42 @@ capture path and **no FFmpeg in the app** (Proposal 071).
 - **Headless recorder:** `cargo run --features capture --example
   capture_session -- --out <dir> --seconds 180 --fps 12 --width 1920`.
 
+## Builder Profile — local session report + in-app panel (Proposals 179/180, 2026-12-03)
+
+A one-shot, read-only profile of local AI coding-agent sessions, shipped as the
+`builder` feature (not in `scripts/feature-union.txt`; joining the release
+union was a separate, measured decision).
+
+- **Three sources:** Zed (`threads.db`, zstd + Rust-enum payload), Codex CLI
+  (`~/.codex/sessions`), Claude Code (`~/.claude/projects`, tolerant reader —
+  fixture-tested only, not live-verified). Sources are opened read-only.
+- **One model, capability-gated:** timestamp/plan-mode metrics are suppressed
+  per source, never defaulted; 34 metrics per source and for a labelled
+  union, with minimum-N suppression and observations that state their own N.
+- **Providers:** Ollama, LM Studio, OpenAI, Anthropic behind a
+  `json_schema` → `json_object` → `prompt_only` ladder; the model receives the
+  computed facts block only; remote providers require `--allow-remote`; keys
+  are env-only with a redacted `Debug`.
+- **Artifacts:** `report.md`, `stats.json` (`nvoos.builder.stats/1`),
+  `profile.html` (static, CSP-restricted, no JS), `run.json`, and the
+  published schema under `schemas/`.
+- **The in-app Builder tab (Proposal 180)** is a pure consumer of
+  `nvoos.builder.stats/1` — seven `main_window_only` IPC commands in
+  `builder_ipc.rs`, no new Tauri capability, and **no `include_quotes` field
+  anywhere** (the GUI cannot produce an artifact containing transcript text).
+  Runs are off-thread; cancel is cooperative and returns before
+  `write_artifacts`.
+- **Performance contract:** `builder_sources` uses `SourceAdapter::count()`
+  (`COUNT(*)`/file count, not the full provenance probe) on `spawn_blocking`
+  — 43.2 s → 448 ms on the reference store. Keep it off the main thread.
+- **Scripts:** `npm run test:model` (view-model tests, Node type stripping)
+  and `npm run check:builder-types`; `tests/builderModel.test.ts` lives outside
+  `src` so `tsc --noEmit` does not need `@types/node`, and
+  `npm run test:ui` points Playwright at `e2e/playwright.config.ts`.
+- **Gate:** binary delta **1.28 MiB** against a 2 MiB budget; the Playwright
+  spec needs a loopback-capable Chromium (the reference machine blocks
+  `:1420`/`:8000`), and the screen-reader pass is still manual.
+
 ## Stage-2 polish providers (local LLM cleanup)
 
 Stage-2 is the optional LLM polish that runs **after** Stage-1 deterministic

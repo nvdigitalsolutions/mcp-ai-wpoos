@@ -724,6 +724,17 @@ if ( ! class_exists( 'WP_MCP_AI_Tool_Registry' ) ) {
 				}
 			}
 
+			// Claim policy for database tools (Proposal 177, P1-7). The guard reads
+			// the profile through the shared provider and records its decision on
+			// the same audit seam as the REST gate. Non-`db_` calls are untouched.
+			if ( class_exists( 'WP_MCP_AI_Db_Policy_Guard' ) ) {
+				$db_policy_error = WP_MCP_AI_Db_Policy_Guard::maybe_enforce( $slug, $arguments, $context, $tool );
+
+				if ( is_wp_error( $db_policy_error ) ) {
+					return $db_policy_error;
+				}
+			}
+
 			// Auto-async dispatch (Phase 2): if the tool implements the
 			// bulk-operation interface and the estimated workload exceeds
 			// `wp_mcp_ai_bulk_async_threshold`, queue the call via the async
@@ -2055,45 +2066,90 @@ if ( ! class_exists( 'WP_MCP_AI_Tool_Registry' ) ) {
 				}
 			}
 
-			// Check required settings.
+			// Check required settings (AND semantics).
 			if ( ! empty( $dependencies['required_settings'] ) ) {
 				$settings = class_exists( 'WP_MCP_AI_Admin_Settings' ) ? WP_MCP_AI_Admin_Settings::get_settings() : array();
 				foreach ( $dependencies['required_settings'] as $setting => $setting_key ) {
-					// Support both old option names (for backward compatibility) and new settings array keys.
-					$value = '';
-					if ( strpos( $setting_key, 'wp_mcp_ai_' ) === 0 ) {
-						// Old format: wp_mcp_ai_openai_api_key -> check get_option first, then settings array.
-						$value = get_option( $setting_key );
-						if ( empty( $value ) ) {
-							// Try to map old option name to new settings key.
-							$mapped_key = str_replace( 'wp_mcp_ai_', '', $setting_key );
-							$value      = isset( $settings[ $mapped_key ] ) ? $settings[ $mapped_key ] : '';
-						}
-					} else {
-						// New format: just the key name (e.g., 'openai_api_key').
-						$value = isset( $settings[ $setting_key ] ) ? $settings[ $setting_key ] : '';
-					}
-
-					// Fall back to the credential resolver so keys configured via
-					// WP 7.0 Connectors, environment variables, or PHP constants
-					// (which the provider clients honour) also satisfy the gate.
-					if ( empty( $value ) && class_exists( 'WP_MCP_AI_Credential_Resolver' ) ) {
-						$provider = str_replace( array( 'wp_mcp_ai_', '_api_key' ), '', $setting_key );
-						if ( '' !== $provider ) {
-							$resolved = WP_MCP_AI_Credential_Resolver::get_api_key( $provider );
-							if ( ! empty( $resolved ) ) {
-								$value = $resolved;
-							}
-						}
-					}
-
-					if ( empty( $value ) ) {
+					if ( ! $this->is_setting_configured( $setting_key, $settings ) ) {
 						return new WP_Error( 'missing_setting', "Required setting '{$setting}' is not configured" );
 					}
 				}
 			}
 
+			// Check "any of" setting groups (OR semantics).
+			//
+			// `required_settings` is an AND list, so a tool that can run on either
+			// of two providers cannot express its real dependency with it. Listing
+			// both keys there made product_actualization refuse to run on a
+			// Gemini-only site because no OpenAI key existed.
+			if ( ! empty( $dependencies['any_settings'] ) ) {
+				$settings  = class_exists( 'WP_MCP_AI_Admin_Settings' ) ? WP_MCP_AI_Admin_Settings::get_settings() : array();
+				$satisfied = false;
+
+				foreach ( $dependencies['any_settings'] as $setting => $setting_key ) {
+					if ( $this->is_setting_configured( $setting_key, $settings ) ) {
+						$satisfied = true;
+						break;
+					}
+				}
+
+				if ( ! $satisfied ) {
+					return new WP_Error(
+						'missing_setting',
+						sprintf(
+							/* translators: %s: comma-separated setting names */
+							__( 'At least one of these settings must be configured: %s', 'mcp-ai-wpoos' ),
+							implode( ', ', array_keys( $dependencies['any_settings'] ) )
+						)
+					);
+				}
+			}
+
 			return true;
+		}
+
+		/**
+		 * Resolve whether a dependency setting has a usable value.
+		 *
+		 * Checks the settings array, the legacy wp_mcp_ai_* option, and the
+		 * credential resolver, so keys configured via WP 7.0 Connectors,
+		 * environment variables or PHP constants also satisfy the gate.
+		 *
+		 * @since 1.2.30
+		 *
+		 * @param string $setting_key Setting key: a settings-array key, or a legacy wp_mcp_ai_* option name.
+		 * @param array  $settings    Current settings array.
+		 * @return bool True when a non-empty value resolves.
+		 */
+		protected function is_setting_configured( $setting_key, $settings ) {
+			$value = '';
+
+			if ( 0 === strpos( $setting_key, 'wp_mcp_ai_' ) ) {
+				// Old format: wp_mcp_ai_openai_api_key -> check the option, then the settings array.
+				$value = get_option( $setting_key );
+
+				if ( empty( $value ) ) {
+					$mapped_key = str_replace( 'wp_mcp_ai_', '', $setting_key );
+					$value      = isset( $settings[ $mapped_key ] ) ? $settings[ $mapped_key ] : '';
+				}
+			} else {
+				// New format: just the key name (e.g., 'openai_api_key').
+				$value = isset( $settings[ $setting_key ] ) ? $settings[ $setting_key ] : '';
+			}
+
+			if ( empty( $value ) && class_exists( 'WP_MCP_AI_Credential_Resolver' ) ) {
+				$provider = str_replace( array( 'wp_mcp_ai_', '_api_key' ), '', $setting_key );
+
+				if ( '' !== $provider ) {
+					$resolved = WP_MCP_AI_Credential_Resolver::get_api_key( $provider );
+
+					if ( ! empty( $resolved ) ) {
+						$value = $resolved;
+					}
+				}
+			}
+
+			return ! empty( $value );
 		}
 
 		/**
@@ -2355,6 +2411,12 @@ if ( ! class_exists( 'WP_MCP_AI_Tool_Registry' ) ) {
 				'WP_MCP_AI_Tool_Gemini_Geospatial_Query'   => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-gemini-geospatial-query.php',
 				// Gemini image editing tool.
 				'WP_MCP_AI_Tool_Edit_Gemini_Image'         => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-edit-gemini-image.php',
+				// Nano Banana 3 layer, SVG, upscale, and perception tools.
+				'WP_MCP_AI_Tool_Decompose_Image_Layers'    => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-decompose-image-layers.php',
+				'WP_MCP_AI_Tool_Vectorize_Image_Layers'    => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-vectorize-image-layers.php',
+				'WP_MCP_AI_Tool_Upscale_Image_Nano_Banana' => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-upscale-image-nano-banana.php',
+				'WP_MCP_AI_Tool_Segment_Image_Objects'     => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-segment-image-objects.php',
+				'WP_MCP_AI_Tool_Generate_Depth_Map'        => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-generate-depth-map.php',
 				// Product scraping tool.
 				'WP_MCP_AI_Tool_Scrape_Product'            => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-scrape-product.php',
 				// Image manipulation tools (Graphic Editor Suite).

@@ -383,6 +383,43 @@ export interface ForgeWireframe {
 export type ForgeRuntime = 'static' | 'managed';
 
 /**
+ * OAuth resource-server configuration for a site-level MCP (Proposal 182).
+ * The site only advertises OAuth when it is configured with its own
+ * audience (`<publicOrigin>/mcp`); gateway-fronted sites leave this off.
+ */
+export interface ForgeMcpOAuth {
+	/** Authorization server issuer (https). */
+	issuer: string;
+	/** JWKS URI (https). */
+	jwksUri: string;
+	/** Resource identifier; defaults to `<publicOrigin>/mcp`. */
+	audience?: string;
+	/** JWT algorithm allowlist (default RS256, ES256). `none`/HS* are refused. */
+	algorithms?: string[];
+}
+
+/** The site-level MCP capability envelope and credential providers. */
+export interface ForgeMcpOptions {
+	/** `read` registers no write tools; `write` adds the gated write tools. */
+	access?: 'read' | 'write';
+	/** Whether anonymous callers get read access (default `public`). */
+	reads?: 'public' | 'auth';
+	/** Require `mcp:publish` explicitly for publishing (default false). */
+	splitPublish?: boolean;
+	auth?: {
+		/** Operator bearer tokens (default true). */
+		siteToken?: boolean;
+		/** The `/manage` cookie provider (default true when `deploy.manage` is on). */
+		managerSession?: boolean;
+		/** Direct OAuth resource-server mode (default off). */
+		oauth?: ForgeMcpOAuth | false;
+	};
+}
+
+/** `true`/`"read"`/`"write"` are shorthands for the full options object. */
+export type ForgeMcp = boolean | 'read' | 'write' | ForgeMcpOptions;
+
+/**
  * The deploy block (Proposal 135 §4) — how the forged site is hosted and how
  * it reaches WordPress at runtime. Every field is optional; an absent block
  * means the historical static tier.
@@ -401,6 +438,21 @@ export interface ForgeDeploy {
 	/** Managed only: serve the `nvoos-astro-bridge` `/manage` surface. */
 	manage?: boolean;
 	/**
+	 * Extra environment variables for the CI Build step (2026-12-07).
+	 *
+	 * The generated content layer reads the CMS at BUILD time, so a profile
+	 * with protected REST routes needs those values in the runner: a local
+	 * `.env` never reaches GitHub Actions, and the WooCommerce consumer
+	 * key/secret are not public. `secret` emits `${{ secrets.NAME }}` — the
+	 * value lives in repository secrets, never in the profile or the emitted
+	 * workflow.
+	 *
+	 * `WP_SITE_URL` and the WooCommerce consumer key/secret are derived from
+	 * `url` + the collections automatically; declare an entry here only to
+	 * override a derived value or to add a site-specific variable.
+	 */
+	buildEnv?: Array<{ name: string; value?: string; secret?: string }>;
+	/**
 	 * Managed + `manage` only: vendor the Astro CMS bundle into the project so
 	 * `/manage` embeds the editor instead of linking to wp-admin (Proposal 165
 	 * §7b). Requires the bridge checkout at scaffold time — the scaffold FAILS
@@ -413,6 +465,13 @@ export interface ForgeDeploy {
 	 * managed site's BFF (keeps the CMS private). Default `bridge-direct`.
 	 */
 	forms?: 'bridge-direct' | 'bff-proxied';
+	/**
+	 * Managed only: opt into the site-level MCP surface (Proposal 182).
+	 * `true`/`"read"` = read-only, `"write"` = read + gated writes, or an
+	 * object for the full envelope and credential-provider configuration.
+	 * Refused on a static profile — a static build has no server process.
+	 */
+	mcp?: ForgeMcp;
 }
 
 /**
@@ -684,6 +743,24 @@ export interface SiteProfile {
 	 * origin split. Absent = the static tier (backwards compatible).
 	 */
 	deploy?: ForgeDeploy;
+	/**
+	 * The commerce block (on-site checkout).
+	 *
+	 * Absent = Woo hand-off: the product buy box posts to the CMS cart, and the
+	 * generated `commerce.generated.ts` carries the absolute cart/checkout URLs.
+	 *
+	 * `onSite: true` emits the forged cart and checkout (local cart, bridge cart
+	 * sync, Stripe Payment Element, local confirmation page). It requires a
+	 * products collection, `render: 'ssr'` and the managed runtime — the
+	 * checkout island and its BFF proxy only exist on that tier.
+	 */
+	commerce?: {
+		onSite?: boolean;
+		/** ISO-4217 code for prices and the payment element. Default 'USD'. */
+		currency?: string;
+		/** Support link used by cart/checkout copy. Default '/contact/'. */
+		supportUrl?: string;
+	};
 	/** Page slug to render at `/` (the WordPress static front page). */
 	frontPage?: string;
 	/**
@@ -702,6 +779,25 @@ export interface SiteProfile {
 		 * parents) as a failed build on the next deploy.
 		 */
 		strictRoutes?: boolean;
+	};
+	/**
+	 * Performance opt-ins (Proposal 186 W3). Absent keeps every template
+	 * default, which is the pre-existing output.
+	 */
+	perf?: {
+		/**
+		 * Apply `content-visibility: auto` to the band wrappers at the first
+		 * paint. Off by default: the property interacts with the scroll-driven
+		 * animation timeline, so a site with parallax must opt in deliberately.
+		 */
+		contentVisibility?: boolean;
+		/**
+		 * Webfont delivery (Proposal 186 W9). `link` (default) keeps the
+		 * Google Fonts <link> for every family; `provider` self-hosts the
+		 * allowlisted families through the Astro Fonts API (a build-time
+		 * provider fetch, so opt in deliberately).
+		 */
+		fonts?: 'provider' | 'link';
 	};
 	/**
 	 * How the site navigates — an OPERATOR SETTING, not an inference.

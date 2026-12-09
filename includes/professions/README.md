@@ -18,7 +18,7 @@ Defines the `mcp_ai_profession` Custom Post Type and the seeding pipeline that s
 | Symbol | File | Used by |
 |---|---|---|
 | `WP_MCP_AI_Profession_CPT` (`POST_TYPE` constant) | `class-wp-mcp-ai-profession-cpt.php` | REST teams controller, admin AJAX handlers, tests |
-| `WP_MCP_AI_Profession_Seeder::init()` / `::seed_professions()` | `class-wp-mcp-ai-profession-seeder.php` | `professions-init.php`, admin "reseed" AJAX |
+| `WP_MCP_AI_Profession_Seeder::init()` / `::seed_professions()` | `class-wp-mcp-ai-profession-seeder.php` | `professions-init.php`, admin "reseed" AJAX, `wp mcp-ai profession seed` |
 | `WP_MCP_AI_Profession_Base_Knowledge_Seeder::init()` | `class-wp-mcp-ai-profession-base-knowledge-seeder.php` | `professions-init.php`, reseed AJAX |
 | `WP_MCP_AI_Profession_Playbook_Seeder` | `class-wp-mcp-ai-profession-playbook-seeder.php` | `professions-init.php`, advanced settings playbook statistics, regenerate/sync AJAX |
 | `WP_MCP_AI_Profession_Orchestration_Seeder` | `class-wp-mcp-ai-profession-orchestration-seeder.php` | Orchestration dashboard AJAX, CLI |
@@ -41,6 +41,7 @@ Defines the `mcp_ai_profession` Custom Post Type and the seeding pipeline that s
 - The CPT post type slug is held by `WP_MCP_AI_Profession_CPT::POST_TYPE` — always reference the constant, never the string literal.
 - Seeders MUST be idempotent: each one short-circuits on its own `_synced` / `_seeded` option flag so that activation, upgrade, and reseed AJAX paths are safe to run repeatedly.
 - Seeders run lazy — `require_once` their fixtures inside the method, never at file load — so that callers who only need the CPT don't pull in the full dataset.
+- **Seeding never runs implicitly under WP-CLI.** `WP_MCP_AI_Profession_Seeder::init()` skips its `admin_init` hooks when `WP_CLI` is defined (WP-CLI 3.0's admin context fires `admin_init` for `wp plugin *` / `wp theme *`), so a read-only command cannot write profession posts. Operators seed deliberately with `wp mcp-ai profession seed`; the `wp_mcp_ai_profession_seeder_is_cli` filter is the test/host seam.
 - Metabox classes live in `metaboxes/` and extend `WP_MCP_AI_Profession_Metabox_Base`; new metaboxes must be registered through `metaboxes-loader.php`, not directly from the CPT.
 - The data tables (mappings, playbook fixtures, knowledge-base markdown) belong outside this folder; this folder is the orchestration layer over them.
 
@@ -50,7 +51,7 @@ Defines the `mcp_ai_profession` Custom Post Type and the seeding pipeline that s
 vendor/bin/phpunit --filter '/^Test_Profession_/' tests/
 ```
 
-Key suites: `test-profession-integration.php`, `test-profession-base-knowledge-seeder.php`, `test-profession-playbook-seeder.php`, `test-profession-dataset-mappings.php`, `test-profession-reseeding.php`, `test-profession-knowledge-base-loader.php`, `test-profession-model-merge.php`, `test-profession-tools-registration.php`.
+Key suites: `test-profession-integration.php`, `test-profession-base-knowledge-seeder.php`, `test-profession-playbook-seeder.php`, `test-profession-dataset-mappings.php`, `test-profession-reseeding.php`, `test-profession-knowledge-base-loader.php`, `test-profession-model-merge.php`, `test-profession-tools-registration.php`, `test-profession-seeder-cli-guard.php`.
 
 ## Also Load
 

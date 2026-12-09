@@ -5,13 +5,13 @@ description: Complete operational guide for the NV oOS (Open Operator System) Wo
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.28"
-  plugin-version-tested: "1.2.28"
-  last-updated: "2026-12-02"
+  plugin-version: "1.2.31"
+  plugin-version-tested: "1.2.31"
+  last-updated: "2026-12-08"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.28** (last verified 2026-12-02). The console
+> **Spec current as of v1.2.31** (last verified 2026-12-08). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -41,6 +41,10 @@ auto-detection, and tool assignment.
   screenshots, packaging exclusions, and the compliance checklist are covered
   by the `.agents/skills/mcp-ai-wpoos-wporg-submission` skill instead of this
   one (see that skill for Docker PCP recipes and the CI gate anatomy)
+- Seeded data (teams, professions, task plans, playbooks) is duplicating,
+  counts ballooning, or `admin_init` re-running a seeder — see
+  [reference/seeder-safety.md](reference/seeder-safety.md) for the detection
+  signature, the one-shot/locked/idempotent contract, and the recovery runbook
 
 ## Architecture
 
@@ -771,6 +775,45 @@ Import external AI conversation exports into the JetEngine
 - Guide: `docs/features/okf-integration.md`; roadmap:
   `docs/project/plans/OKF-BUNDLE-MANAGEMENT-IMPLEMENTATION-PLAN.md`.
 
+## Large OKF concepts: patch, do not rewrite (1.2.33+)
+
+A manifest or ledger that carries one entry per item runs to tens of kilobytes.
+`okf_read_concept` returns the whole body, but the **tool result** truncates in
+transit — the tool has no cap of its own, so the cut happens at the transport
+boundary and moves with the surrounding conversation size. An agent that reads
+and then calls `okf_write_concept` writes back only the part it saw and deletes
+the rest. Observed on a 46 KB drop manifest: the read stopped mid-design 6, and
+the model — correctly — refused to write and created a companion ledger instead.
+
+Two defences (this adds one base tool, so the OKF surface is 11):
+
+- **`okf_patch_concept`** (`edit_posts`) — merges a small JSON patch into the
+  fenced JSON block **server-side**. `design_index` targets one entry of a
+  `designs` array; omit it to patch the root. Objects merge recursively, arrays
+  and scalars replace, `null` deletes the key. Use it for every state write on a
+  large concept and never re-send the body.
+- **Shrink guard** in `WP_MCP_AI_OKF_Writer::write_concept()` — for
+  `drops/YYYY-Wnn` concepts, a write whose `"index":` count is lower than the
+  stored file returns `okf_drop_manifest_shrink` instead of deleting entries.
+  It is a backstop, not a licence to rewrite: it only catches the case where the
+  missing entries happened to be whole designs.
+
+Derive what you can. State that is observable elsewhere — a Woo product exists
+with this title and this week's meta — should be recorded by a CLI script, not
+by the model. `bin/dj-product-record.php` reads the manifest from disk, matches
+products by normalised title, and merges `woo_product_id` / `product_status` /
+`product_variant_count` / `created_at`; it is idempotent and safe to cron.
+
+Entity handling: `decode_kses_entities()` is a **single** non-recursive pass
+applied after `wp_kses_post()`, so `&` → `&amp;` → `&` and `&amp;amp;` stays
+inert. A body that already contains `&amp;` therefore round-trips to `&`; it does
+not accumulate.
+
+Prompt-writing trap: `update_schedule()` runs the message through
+`sanitize_textarea_field()`, which strips anything shaped like a tag. `concept_id
+"drops/<the week>"` is silently reduced to `"drops/"`. Use `[week]` brackets in
+agent prompts, never `<week>`.
+
 ---
 
 ## Artifact Evolution, Addons Page & Storage Worker (v1.1.63+)
@@ -1070,7 +1113,7 @@ refreshes defaults (`gemini-3.8-flash`, `gemini-3.8-live`, `gpt-realtime-2.1`).
 
 | Class | File | Purpose |
 |-------|------|---------|
-| `WP_MCP_AI_Tool_Registry` | `includes/class-wp-mcp-ai-tool-registry.php` | Singleton, `get_instance()->get_tools()` |
+| `WP_MCP_AI_Tool_Registry` | `includes/class-wp-mcp-ai-tool-registry.php` | Singleton; `get_instance()->get_tools()` returns an **indexed array of tool objects** (slug via `$tool->get_slug()`), not a slug-keyed map |
 | `WP_MCP_AI_Credentials` | `includes/class-wp-mcp-ai-credentials.php` | Token issue/validate/revoke (`issue_credential()`, `validate_token()`, `parse_token()`) |
 | `WP_MCP_AI_Admin_Settings_Base` | `includes/admin/class-wp-mcp-ai-admin-settings-base.php` | Settings defaults, sensitive field list, `OPTION_NAME = 'wp_mcp_ai_settings'` |
 | `WP_MCP_AI_Api_Key_Store` | `includes/security/class-wp-mcp-ai-api-key-store.php` | Encrypted API key storage (AES-256-GCM), transparent plaintext migration |
@@ -1434,4 +1477,184 @@ read the legacy keys too, so treat their model column as unreliable.
 - Legacy SSE session store: `includes/rest/class-wp-mcp-ai-sse-session-store.php`
 - JSON-RPC dispatch & error mapping: `includes/class-wp-mcp-ai-rest-mcp-methods.php`
 - Rate limiters: `check_rate_limit()` / `check_tool_rate_limit()` in `includes/class-wp-mcp-ai-rest.php`
+- Seeder safety (one-shot, locked, idempotent): `reference/seeder-safety.md`
+- Seed data canon: `includes/knowledge-base/teams/`, `includes/professions/`, `includes/class-wp-mcp-ai-task-plan-seeder.php`
 - Implementation plans: `docs/developer/implementation-plan-mcp-agent-compat.md`, `docs/developer/legacy-sse-transport-plan.md`
+
+## CLI gotchas (verified on 1.2.31)
+
+- **`wp mcp-ai schedule list|get|run` is gated behind the
+  `enable_cron_orchestration` setting**, not the `toolkit list`. The cron event
+  `wp_mcp_ai_pro_schedule_exec` can be armed and firing while the CLI still
+  refuses with "The Cron-Based Task Orchestration toolkit is not enabled."
+  Persist the setting (`wp mcp-ai settings set enable_cron_orchestration 1`) so
+  the runtime, the CLI gate and the settings UI all read the same state.
+- **There is no `schedule create` subcommand.** Create schedules through
+  `WP_MCP_AI_Pro_Schedule_Manager::create_schedule()` via `wp eval-file`.
+  `assistant_run` needs `assistant_config.assistant_id` and `.message`; a
+  recurring cadence starts one full interval from creation.
+- **`wp mcp-ai schedule run` prompts for confirmation** and hangs a
+  non-interactive shell. Pass `--yes`, and run long agentic schedules under
+  `nohup` with output redirected rather than holding an SSH session open.
+- **`scp` is jailed to the home directory even when the SSH shell is not.**
+  Upload to the home directory, then `cp` into `wp-content/` over SSH.
+- **`wp mcp-ai chat --assistant=<id>` honours the assistant's provider and
+  model from 1.2.32** (precedence: explicit flag, then assistant config, then
+  router default). On older builds it used only the system prompt and fell
+  through to `provider_priority_list`, while still *printing* the assistant's
+  provider — so the reported model can be wrong. Re-verify the reported model
+  against a provider-specific marker on older builds.
+- **Assistant tool assignments are a PHP array**, not a JSON string. Writing a
+  JSON string silently sanitises to an empty array, and the assistant then has
+  no tools at all.
+- **The subcommand is `wp mcp-ai tool call <slug> --args='{…}'`**; there is no
+  `tool execute`. For scripts, skip JSON quoting entirely and call
+  `WP_MCP_AI_Tool_Registry::get_instance()->execute_tool( $slug, $args, $context )`
+  from `wp eval-file`. Note that `$tool->get_definition()` returns only
+  name/description — the JSON schema lives in **`get_parameters_schema()`** — and
+  the registry aliases slugs (`generate_gemini_image` resolves to the
+  `_validated` variant).
+- **Image tools treat `mime_type` and `aspect_ratio` as preferences, not
+  contracts.** On 1.2.31 `generate_gemini_image` with `mime_type=image/png` and
+  `aspect_ratio=3:4` returned a **JPEG at 896 × 1200** with no alpha channel.
+  Plan a keying + upscale step for any print-bound asset; never assume the
+  returned file is transparent, the requested size, or the requested format.
+
+## Deploying a single patched file to the Complete distro
+
+The `nvdigital-open-operator-system-oos-complete` build **rewrites the text
+domain**: the repo says `'mcp-ai-wpoos'`, the shipped plugin says
+`'nvdigital-open-operator-system-oos'`. Copying a repo file straight over the
+live one silently reverts any live-only change to that file and reintroduces the
+wrong domain.
+
+Safe loop (verified against 1.2.31):
+
+1. **Prove the live file matches your base** before patching:
+   `git show <base>:path | md5sum` vs `ssh … md5sum <live path>`. If they differ,
+   pull the live file down with `ssh … 'cat <live path>' > /tmp/live.php`
+   (an `scp` *download* from a `wp-content/` path fails — the jail is
+   home-relative) and `diff -u` it against the repo base. On 1.2.31 the only
+   difference is usually the text domain.
+2. **Build the live candidate**: `sed 's/mcp-ai-wpoos/nvdigital-open-operator-system-oos/g'`
+   over your patched file.
+3. **Diff the candidate against the live file.** The diff must contain *only*
+   your intended change. Anything else means you are about to regress a shipped
+   fix — stop and re-derive the patch.
+4. **Back up, upload to the home directory, `cp` into place, then verify** with
+   `php -l` on the live path and an `md5sum` match against the candidate.
+5. Keep the fix on the **PR worktree**, not the shared main worktree. Compare
+   `git rev-parse <main HEAD>:path` with `git rev-parse <pr HEAD>:path` first;
+   when they match, `cp` the file into the worktree and `git checkout --` the
+   shared tree so other agents do not inherit a stray uncommitted edit.
+
+`scp` to an absolute `/home/<user>/…` destination can fail intermittently with
+`stat remote: No such file or directory`; a **relative** destination
+(`user@host:file.php`) succeeds. Confirm with `md5sum` on both ends rather than
+trusting the exit status.
+
+### `vectorize_image` fails with exit code 5 (MISSING_DEPENDENCY)
+
+**Symptom:** every `vectorize_image` call fails with exit code 5 while the
+rest of the plugin is healthy — typically on a fresh install, a fresh
+worktree, or a freshly packaged ZIP.
+
+**Cause:** `@neplex/vectorizer` is only a JS wrapper. The Rust `.node` ships
+in a **per-platform optional npm package**
+(`@neplex/vectorizer-linux-x64-gnu`, `-darwin-arm64`, `-win32-x64-msvc`, …).
+Root `.npmrc` used to set `omit=optional`, so `npm ci` installed the wrapper
+and silently skipped the binary; the postinstall chain ends in `|| true`, so
+the package shipped broken.
+
+**Diagnose:**
+
+```bash
+ls assets/js/vendor/neplex-vectorizer/vectorizer/*.node
+node bin/verify-vectorizer.js
+```
+
+**Fix:**
+
+```bash
+npm ci --include=optional
+npm run install:vectorizer && npm run install:vectorizer:fix
+```
+
+`.npmrc` must not set `omit=optional`, and `bin/build-plugin-zip.sh` gates
+packaging on `npm run verify:vectorizer` (Step 1b) so a broken ZIP cannot
+ship. `npm ci` installs strictly from the lockfile: if the
+`@neplex/vectorizer-<platform>` entry is absent, `--include=optional` cannot
+resurrect it — regenerate the lock with `npm install --package-lock-only`
+first.
+
+## Building an assistant fleet (verified pattern)
+
+Assistant configuration lives in post meta on the `mcp_ai_assistant` post:
+
+| Meta key | Type | Notes |
+|---|---|---|
+| `_wp_mcp_ai_system_prompt` | string | Role, output contract, failure rules |
+| `_wp_mcp_ai_provider` | string | `gemini`, `deepseek`, `openai`, … |
+| `_wp_mcp_ai_model` | string | Model id valid for that provider |
+| `_wp_mcp_ai_temperature` | float | Absent means "let the router decide" |
+| `_wp_mcp_ai_tools` | **array** | PHP array of slugs — never a JSON string |
+| `_wp_mcp_ai_primary_roles` | array of int | Profession post IDs; feeds prompt construction |
+| `mcp_ai_required_capability` | string | e.g. `edit_posts` |
+
+Rules that prevent silent breakage:
+
+- **Write `_wp_mcp_ai_tools` as an array.** A JSON string sanitises to an empty
+  array, so the assistant ends up with no tools at all. The symptom is a capable
+  model that can only talk.
+- **Filter every tool slug against the live registry** before assigning it.
+  Unregistered slugs are accepted silently and never appear at runtime. Read the
+  registry as a numerically indexed array of objects and build a slug map.
+- **Create idempotently.** Look the assistant up by title before inserting, and
+  make the writer create-or-repair so a re-run cannot duplicate a fleet. This is
+  the same failure class as runaway seeders.
+- **Split providers by job, not by agent.** A cheap text model as the default for
+  chat and tool calling, a multimodal model for image and vision work. Image
+  tools call their provider API directly, so they keep working even when the
+  chat provider belongs to another vendor.
+- **Keep the fleet flat.** One orchestrator plus specialists, no recursive
+  subagents. Exactly one assistant should hold publish and product-creation
+  tools; everyone else is read-only or draft-only.
+- **Put durable policy in OKF, not in prompts.** System prompts carry role,
+  output contract and failure rules; mutable business rules live in a knowledge
+  bundle the agent reads with `okf_search` and `okf_read_concept`.
+- **Give agentic runs a budget** and state that an empty reply is a failure
+  (see the toolkit-audit skill).
+
+Prefer `wp mcp-ai assistant create --title=… --status=publish --provider=… --model=… --porcelain`
+for the record, then set the meta above with `wp eval`. Read back and assert
+`count( get_post_meta( $id, '_wp_mcp_ai_tools', true ) )` before trusting it.
+
+## Configuration that actually takes effect
+
+Several settings look applied but are not:
+
+- **`wp_mcp_ai_settings` is the store, but defaults are merged at runtime.**
+  The posture report and some CLI gates read the *stored* option, so a value that
+  exists only as a default reads as "off" there while the feature is live.
+  Persist intended values explicitly.
+- **`provider_priority_list` decides who answers** when a call passes no
+  provider. Setting `active_provider` alone does not change chat routing. Order
+  it deliberately: cheapest capable provider first, fallback second.
+- **Toolkits gate tools, not commands.** Enable with
+  `wp mcp-ai toolkit enable <key> --user=1 --yes`. Without `--user` the CLI has
+  no capability and every enable fails with
+  "Required capability: manage_options". Expect the tool count to jump; record
+  it before and after.
+- **`enable_cron_orchestration` gates the schedule CLI** even when the cron
+  event is armed (see the CLI gotchas section).
+- **The settings dashboard can silently discard a subtabbed section's fields**
+  when the POST carries no subtab: the section's sanitiser returns an empty
+  array and every field in it is dropped. Verify any dashboard change with
+  `wp mcp-ai settings get <key>`, and fall back to
+  `wp mcp-ai settings set <key> <value>` — the CLI writes the same store.
+- **OKF bundles** live under `uploads/mcp-ai-wpoos/knowledge/<bundle>`. Write
+  with `WP_MCP_AI_OKF_Writer::write_concept( $id, $frontmatter, $body )`, then
+  `regenerate_index()` and `validate_bundle()`. Trust tier is derived, not
+  declared: any `verified[]` entry whose `by` starts with `human:` yields
+  `human-reviewed`, otherwise `machine-confirmed`. Search excludes `draft`
+  unless explicitly asked, so publish policy concepts with `status: stable`.

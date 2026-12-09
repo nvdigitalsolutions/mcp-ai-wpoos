@@ -452,6 +452,21 @@ export function ChatSidebar( props: ChatSidebarProps ): JSX.Element {
 					{ displaySessions.map( ( s ) => {
 						const isActive = s.session_key === activeSessionKey;
 						const isSaved = safeSessions.some( ( saved ) => saved.session_key === s.session_key );
+						const title = ! isSaved
+							? __( 'New Conversation', 'nvoos-pro-spa' )
+							: buildConversationTitle( s );
+						const turnLabel =
+							s.turn_count !== undefined
+								? sprintf(
+										/* translators: %d: number of turns */
+										__( '%d turns', 'nvoos-pro-spa' ),
+										s.turn_count
+								  )
+								: '';
+						// WCAG 2.5.3 (label in name): the accessible name must contain
+						// the visible text. Both are built from the same values so they
+						// cannot drift.
+						const visibleLabel = turnLabel ? `${ title } ${ turnLabel }` : title;
 						return (
 							<li
 								key={ s.session_key }
@@ -473,31 +488,25 @@ export function ChatSidebar( props: ChatSidebarProps ): JSX.Element {
 									aria-current={
 										isActive ? 'true' : undefined
 									}
-									aria-label={
+									aria-label={ sprintf(
+										/* translators: %s: conversation title and turn count */
 										isActive
-											? __(
-													'Active conversation',
-													'nvoos-pro-spa'
-											  )
-											: __(
-													'Open conversation',
-													'nvoos-pro-spa'
-											  )
-									}
+											? __( 'Active conversation: %s', 'nvoos-pro-spa' )
+											: __( 'Open conversation: %s', 'nvoos-pro-spa' ),
+										visibleLabel
+									) }
 								>
 									<span className="nvoos-pro-spa-sidebar__item-title">
-									{ ! isSaved
-										? __( 'New Conversation', 'nvoos-pro-spa' )
-										: buildConversationTitle( s ) }
+									{ title }
 									</span>
+									{ /* The space is load-bearing: without it the button's text
+									     content is "Title0 turns", which the accessible name
+									     (WCAG 2.5.3) cannot contain. */ }
+									{ ' ' }
 									{ s.turn_count !== undefined && (
-										<span className="nvoos-pro-spa-sidebar__item-meta">
-											{ sprintf(
-												/* translators: %d: number of turns */
-												__( '%d turns', 'nvoos-pro-spa' ),
-												s.turn_count
-											) }
-										</span>
+									<span className="nvoos-pro-spa-sidebar__item-meta">
+									{ turnLabel }
+									</span>
 									) }
 								</button>
 								{ isSaved && (

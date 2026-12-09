@@ -40,6 +40,33 @@ class WP_MCP_AI_CRM_Settings_Page extends WP_MCP_AI_Toolkit_Settings_Base {
 		$this->icon             = 'dashicons-email';
 
 		parent::__construct();
+
+		add_action( 'admin_post_wp_mcp_ai_crm_adopt_strict_gate', array( __CLASS__, 'handle_adopt_strict_gate' ) );
+	}
+
+	/**
+	 * Handle the strict-gate adoption action.
+	 *
+	 * @return void
+	 */
+	public static function handle_adopt_strict_gate() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to change the gate policy.', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		check_admin_referer( 'wp_mcp_ai_crm_adopt_strict_gate', 'wp_mcp_ai_crm_gate_nonce' );
+
+		if ( class_exists( 'WP_MCP_AI_CRM_Pre_Send_Gate' ) ) {
+			WP_MCP_AI_CRM_Pre_Send_Gate::adopt_strict();
+		}
+
+		$redirect = wp_get_referer();
+		if ( ! $redirect ) {
+			$redirect = admin_url( 'admin.php?page=wp-mcp-ai-crm-toolkit-settings' );
+		}
+
+		wp_safe_redirect( add_query_arg( 'gate_adopted', '1', $redirect ) );
+		exit;
 	}
 
 	/**
@@ -180,9 +207,229 @@ class WP_MCP_AI_CRM_Settings_Page extends WP_MCP_AI_Toolkit_Settings_Base {
 	}
 
 	/**
+	 * Render the business-profile fields inside the configuration form.
+	 *
+	 * The fields post as `wp_mcp_ai_crm_toolkit_settings[business_profile][...]`
+	 * and are intercepted by sanitize_settings(), which saves them to the
+	 * separate business-profile option. This avoids nesting a second form and
+	 * keeps the profile out of the toolkit option.
+	 *
+	 * @return void
+	 */
+	protected function render_business_profile_fields() {
+		if ( ! class_exists( 'WP_MCP_AI_CRM_Business_Profile' ) ) {
+			return;
+		}
+
+		$profile = WP_MCP_AI_CRM_Business_Profile::get_default();
+		$health  = WP_MCP_AI_CRM_Business_Profile::profile_health( $profile );
+		$fields  = WP_MCP_AI_CRM_Business_Profile::fields();
+		$groups  = array(
+			__( 'Identity', 'mcp-ai-wpoos-pro' )        => array( 'business_name', 'description', 'services', 'website_url' ),
+			__( 'Target market', 'mcp-ai-wpoos-pro' )   => array( 'target_industries', 'target_locations', 'target_roles', 'company_size_min', 'company_size_max' ),
+			__( 'Discovery & exclusions', 'mcp-ai-wpoos-pro' ) => array( 'include_keywords', 'exclude_keywords', 'competitors', 'exclude_agencies', 'exclude_tech_companies', 'exclude_recruiters', 'exclude_junior_roles' ),
+			__( 'Policy defaults', 'mcp-ai-wpoos-pro' ) => array( 'require_demand_signal', 'evidence_ttl_days' ),
+			__( 'Sender identity', 'mcp-ai-wpoos-pro' ) => array( 'sender_name', 'sender_email', 'reply_to', 'postal_address', 'booking_url' ),
+			__( 'Scoring linkage', 'mcp-ai-wpoos-pro' ) => array( 'icp_profile_slug' ),
+		);
+		?>
+		<h2><?php esc_html_e( 'Business Profile', 'mcp-ai-wpoos-pro' ); ?></h2>
+		<p class="description">
+			<?php esc_html_e( 'The singular business context the import gate and pre-send gate read. ICP scoring profiles stay separate; policy values here are advisory defaults, while enforcement lives in the gate settings.', 'mcp-ai-wpoos-pro' ); ?>
+		</p>
+
+		<div class="notice notice-info inline" style="margin: 10px 0;">
+			<p>
+				<?php
+				printf(
+					/* translators: 1: completeness percent, 2: sender domain status, 3: postal status, 4: booking status */
+					esc_html__( 'Completeness: %1$d%%. Sender domain: %2$s. Postal address: %3$s. Booking URL: %4$s.', 'mcp-ai-wpoos-pro' ),
+					(int) $health['completeness'],
+					$health['sender_domain_matches_site'] ? esc_html__( 'matches site', 'mcp-ai-wpoos-pro' ) : esc_html__( 'not set or mismatched', 'mcp-ai-wpoos-pro' ),
+					$health['postal_address_present'] ? esc_html__( 'present', 'mcp-ai-wpoos-pro' ) : esc_html__( 'missing', 'mcp-ai-wpoos-pro' ),
+					$health['booking_url_valid'] ? esc_html__( 'valid', 'mcp-ai-wpoos-pro' ) : esc_html__( 'invalid', 'mcp-ai-wpoos-pro' )
+				);
+				?>
+			</p>
+			<?php if ( ! empty( $health['warnings'] ) ) : ?>
+				<ul style="list-style: disc; margin-left: 20px;">
+					<?php foreach ( $health['warnings'] as $warning ) : ?>
+						<li><?php echo esc_html( $warning ); ?></li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+		</div>
+
+		<table class="form-table">
+			<?php
+			foreach ( $groups as $group_label => $keys ) :
+				?>
+				<tr><td colspan="2"><h3><?php echo esc_html( $group_label ); ?></h3></td></tr>
+				<?php
+				foreach ( $keys as $key ) :
+					if ( ! isset( $fields[ $key ] ) ) {
+						continue;
+					}
+					$spec  = $fields[ $key ];
+					$value = isset( $profile[ $key ] ) ? $profile[ $key ] : $spec['default'];
+					$id    = 'wp_mcp_ai_crm_profile_' . $key;
+					$name  = $this->option_name . '[business_profile][' . $key . ']';
+					$label = ucfirst( str_replace( '_', ' ', $key ) );
+					?>
+					<tr>
+						<th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label></th>
+						<td>
+							<?php
+							switch ( $spec['type'] ) {
+								case 'bool':
+									?>
+									<input type="checkbox" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( ! empty( $value ) ); ?> />
+									<?php
+									break;
+
+								case 'int':
+									?>
+									<input type="number" class="small-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( (string) $value ); ?>" min="<?php echo esc_attr( (string) ( $spec['min'] ?? 0 ) ); ?>" max="<?php echo esc_attr( (string) ( $spec['max'] ?? 365 ) ); ?>" />
+									<?php
+									break;
+
+								case 'textarea':
+									?>
+									<textarea id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" rows="3" class="large-text"><?php echo esc_textarea( (string) $value ); ?></textarea>
+									<?php
+									break;
+
+								case 'list':
+									?>
+									<textarea id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" rows="3" class="large-text"><?php echo esc_textarea( implode( "\n", (array) $value ) ); ?></textarea>
+									<p class="description"><?php esc_html_e( 'One item per line.', 'mcp-ai-wpoos-pro' ); ?></p>
+									<?php
+									break;
+
+								case 'email':
+									?>
+									<input type="email" class="regular-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( (string) $value ); ?>" />
+									<?php
+									break;
+
+								case 'url':
+									?>
+									<input type="url" class="regular-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( (string) $value ); ?>" />
+									<?php
+									break;
+
+								default:
+									?>
+									<input type="text" class="regular-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( (string) $value ); ?>" />
+									<?php
+									break;
+							}
+							?>
+						</td>
+					</tr>
+					<?php
+				endforeach;
+			endforeach;
+			?>
+		</table>
+		<hr />
+		<?php
+	}
+
+	/**
+	 * Render the outreach gate policy and the strict-defaults adoption preview.
+	 *
+	 * @return void
+	 */
+	protected function render_gate_policy_fields() {
+		if ( ! class_exists( 'WP_MCP_AI_CRM_Pre_Send_Gate' ) ) {
+			return;
+		}
+
+		$settings = WP_MCP_AI_CRM_Pre_Send_Gate::get_settings();
+		$profile  = WP_MCP_AI_CRM_Pre_Send_Gate::current_profile();
+		$strict   = WP_MCP_AI_CRM_Pre_Send_Gate::defaults_for_profile( 'strict' );
+		$keys     = array( 'require_demand_signal', 'decision_ttl_days', 'evidence_ttl_days', 'suppression_mode', 'outbound_enabled', 'global_daily_cap' );
+		?>
+		<h2><?php esc_html_e( 'Outreach Gate Policy', 'mcp-ai-wpoos-pro' ); ?></h2>
+		<p class="description">
+			<?php
+			printf(
+				/* translators: %s: current profile name */
+				esc_html__( 'Current profile: %s. Existing sites stay on the legacy profile until strict defaults are adopted. The adoption previews the change and backs up the previous settings.', 'mcp-ai-wpoos-pro' ),
+				'<strong>' . esc_html( $profile ) . '</strong>'
+			);
+			?>
+		</p>
+
+		<table class="widefat striped" style="max-width: 900px; margin: 10px 0;">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'Setting', 'mcp-ai-wpoos-pro' ); ?></th>
+					<th><?php esc_html_e( 'Current', 'mcp-ai-wpoos-pro' ); ?></th>
+					<th><?php esc_html_e( 'Strict', 'mcp-ai-wpoos-pro' ); ?></th>
+					<th><?php esc_html_e( 'Will change', 'mcp-ai-wpoos-pro' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php foreach ( $keys as $key ) : ?>
+					<?php
+					$current      = array_key_exists( $key, $settings ) ? $settings[ $key ] : '';
+					$strict_value = $strict[ $key ];
+					$will_change  = ( $current !== $strict_value );
+					?>
+					<tr>
+						<td><code><?php echo esc_html( $key ); ?></code></td>
+						<td><?php echo esc_html( self::format_policy_value( $current ) ); ?></td>
+						<td><?php echo esc_html( self::format_policy_value( $strict_value ) ); ?></td>
+						<td><?php echo $will_change ? esc_html__( 'Yes', 'mcp-ai-wpoos-pro' ) : esc_html__( 'No', 'mcp-ai-wpoos-pro' ); ?></td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+
+		<?php if ( 'legacy' === $profile ) : ?>
+			<p>
+				<button
+					type="submit"
+					class="button button-secondary"
+					formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+					formmethod="post"
+					name="action"
+					value="wp_mcp_ai_crm_adopt_strict_gate"
+				>
+					<?php esc_html_e( 'Adopt strict defaults', 'mcp-ai-wpoos-pro' ); ?>
+				</button>
+				<?php wp_nonce_field( 'wp_mcp_ai_crm_adopt_strict_gate', 'wp_mcp_ai_crm_gate_nonce' ); ?>
+			</p>
+		<?php else : ?>
+			<p class="description"><?php esc_html_e( 'Strict defaults are active. The previous settings are kept in a backup option.', 'mcp-ai-wpoos-pro' ); ?></p>
+		<?php endif; ?>
+
+		<hr />
+		<?php
+	}
+
+	/**
+	 * Format a policy value for display.
+	 *
+	 * @param mixed $value Value.
+	 * @return string
+	 */
+	private static function format_policy_value( $value ) {
+		if ( is_bool( $value ) ) {
+			return $value ? 'true' : 'false';
+		}
+
+		return (string) $value;
+	}
+
+	/**
 	 * Render configuration tab
 	 */
 	protected function render_configuration_tab() {
+		$gate_adopted = isset( $_GET['gate_adopted'] ) ? sanitize_text_field( wp_unslash( $_GET['gate_adopted'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only UI notice flag set by the adopt-strict handler redirect.
+
 		// Read current values from the real toolkit settings option.
 		$settings = array();
 		if ( class_exists( 'WP_MCP_AI_CRM_Engine' ) ) {
@@ -215,6 +462,15 @@ class WP_MCP_AI_CRM_Settings_Page extends WP_MCP_AI_Toolkit_Settings_Base {
 			<p class="description">
 				<?php esc_html_e( 'These settings control the shared CRM engine used by all CRM tools.  Changes apply immediately to all lead scoring, routing, pipeline, and consent decisions.', 'mcp-ai-wpoos-pro' ); ?>
 			</p>
+
+			<?php if ( '1' === $gate_adopted ) : ?>
+				<div class="notice notice-success is-dismissible">
+					<p><?php esc_html_e( 'Strict gate defaults adopted. The previous settings were backed up.', 'mcp-ai-wpoos-pro' ); ?></p>
+				</div>
+			<?php endif; ?>
+
+			<?php $this->render_business_profile_fields(); ?>
+			<?php $this->render_gate_policy_fields(); ?>
 
 			<table class="form-table">
 				<!-- Lead Scoring -->
@@ -1224,6 +1480,41 @@ class WP_MCP_AI_CRM_Settings_Page extends WP_MCP_AI_Toolkit_Settings_Base {
 	 * @return array Sanitized settings array.
 	 */
 	public function sanitize_settings( $input ) {
+		if ( ! is_array( $input ) ) {
+			return array();
+		}
+
+		// The business profile is a separate option; intercept its fields before
+		// the toolkit-option merge so it is never stored in the toolkit option.
+		if ( isset( $input['business_profile'] ) && is_array( $input['business_profile'] ) ) {
+			$profile_fields = $input['business_profile'];
+			unset( $input['business_profile'] );
+
+			if ( ! class_exists( 'WP_MCP_AI_CRM_Business_Profile' ) ) {
+				$profile_file = WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-crm-business-profile.php';
+				if ( file_exists( $profile_file ) ) {
+					require_once $profile_file;
+				}
+			}
+
+			if ( class_exists( 'WP_MCP_AI_CRM_Business_Profile' ) ) {
+				$profile_result = WP_MCP_AI_CRM_Business_Profile::save(
+					'default',
+					$profile_fields,
+					array( 'user_id' => get_current_user_id() )
+				);
+
+				if ( is_wp_error( $profile_result ) ) {
+					add_settings_error(
+						$this->option_name . '_messages',
+						'wp_mcp_ai_crm_business_profile',
+						$profile_result->get_error_message(),
+						'error'
+					);
+				}
+			}
+		}
+
 		// Start from the existing full options array to preserve nested defaults.
 		$existing = get_option( $this->option_name, array() );
 		if ( ! is_array( $existing ) ) {

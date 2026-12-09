@@ -176,6 +176,12 @@ export interface PlacesDetails {
 	legacyId: number | null;
 	/** A human "Mon - Sun: 09:00 - 22:00" line when the source only had prose. */
 	hoursText: string | null;
+	/**
+	 * Per-star counts (`{ 5: 12, 4: 3, … }`) when the source provides them.
+	 * Null when absent — the detail page renders no graph rather than inventing
+	 * a shape for the aggregate rating.
+	 */
+	reviewDistribution: Record< number, number > | null;
 	/** Legacy open-days shorthand (`mon,tue,wed`). */
 	serveDays: string | null;
 	/** Booking.com hotel id (`_place_booking_hotel_id`), when only an id is known. */
@@ -215,6 +221,8 @@ export interface PlacesRecord {
 	/** 1–4, or null. */
 	priceLevel: number | null;
 	hours: PlacesHours[];
+	/** IANA zone copied from the profile; null when the site declares none. */
+	timezone: string | null;
 	amenities: string[];
 	/** Absolute image URLs; the first is the card/hero image. */
 	gallery: string[];
@@ -326,6 +334,12 @@ export interface ForgePlaces {
 	siteName?: string;
 	/** ISO 3166-1 alpha-2 country, for JSON-LD addresses. */
 	country?: string;
+	/**
+	 * IANA time zone the listing's hours are written in (`America/Jamaica`).
+	 * Absent → no Open-now badge and no Open-now filter: a wrong guess is worse
+	 * than no signal. Never fall back to the build machine's clock.
+	 */
+	timezone?: string;
 	/** ISO 4217 currency, when prices are rendered. */
 	currency?: string;
 	/** `$` / `Rs.` / `€`. */
@@ -355,6 +369,27 @@ export interface ForgePlaces {
 	schemaTypes?: Record< string, string >;
 	/** Partner deep-link configuration (never a content feed). */
 	providers?: PlacesProviderConfig;
+	/**
+	 * On-site reviews. The form is opt-in: without `formId` it never renders.
+	 * Submissions go to the site's existing forms bridge (direct or WordPress),
+	 * so the preset stores nothing and the operator moderates.
+	 */
+	reviews?: {
+		/** Bridge form id/name the submission is dispatched to. */
+		formId?: string;
+		/** Privacy/review-policy URL linked from the consent checkbox. */
+		policyUrl?: string;
+	};
+	/**
+	 * Tile template for the catalogue map: `{z}`, `{x}`, `{y}` and an optional
+	 * `{s}` subdomain. Default OpenStreetMap's public tiles. Set your own for a
+	 * production directory; OSM's policy asks heavy users to move off it.
+	 */
+	mapTileUrl?: string;
+	/** Attribution text for the tile provider. Default OpenStreetMap's. */
+	mapAttribution?: string;
+	/** Attribution link. Default OpenStreetMap's copyright page. */
+	mapAttributionUrl?: string;
 	/** Programme photography committed beside the profile (`sites/<name>.assets/`). */
 	photos?: {
 		hero?: string;
@@ -506,6 +541,240 @@ function asStringArray( value: unknown ): string[] {
 		.split( /[,;|]/ )
 		.map( ( entry ) => entry.trim() )
 		.filter( Boolean );
+}
+
+/**
+ * Normalise a per-star distribution: `{ 5: 12, 4: 3, … }`, keys 1–5.
+ *
+ * Arrays are rejected on purpose: `[12, 3, 0, 0, 1]` has no documented
+ * direction, and guessing 5→1 vs 1→5 would silently invert the graph.
+ */
+function normalizeReviewDistribution( value: unknown ): Record< number, number > | null {
+	let raw = value;
+	if ( typeof raw === 'string' ) {
+		if ( ! raw.trim().startsWith( '{' ) ) return null;
+		try {
+			raw = JSON.parse( raw );
+		} catch {
+			return null;
+		}
+	}
+	if ( ! raw || typeof raw !== 'object' || Array.isArray( raw ) ) return null;
+	const counts: Record< number, number > = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+	let total = 0;
+	for ( const [ key, count ] of Object.entries( raw as Record< string, unknown > ) ) {
+		const stars = Number( key );
+		const value = Number( count );
+		if ( ! Number.isInteger( stars ) || stars < 1 || stars > 5 ) continue;
+		if ( ! Number.isFinite( value ) || value < 0 ) continue;
+		counts[ stars ] = Math.floor( value );
+		total += counts[ stars ];
+	}
+	return total > 0 ? counts : null;
+}
+
+/** One row of the rating-distribution graph. */
+export interface PlaceReviewBar {
+	stars: number;
+	count: number;
+	percent: number;
+}
+
+/**
+ * Turn a normalised distribution into 5→1 rows with percentages, or null when
+ * there is nothing honest to draw.
+ */
+export function placeReviewBars( distribution: Record< number, number > | null ): PlaceReviewBar[] | null {
+	if ( ! distribution ) return null;
+	const total = [ 1, 2, 3, 4, 5 ].reduce( ( sum, stars ) => sum + ( Number( distribution[ stars ] ) || 0 ), 0 );
+	if ( total <= 0 ) return null;
+	return [ 5, 4, 3, 2, 1 ].map( ( stars ) => {
+		const count = Number( distribution[ stars ] ) || 0;
+		return { stars, count, percent: Math.round( ( count / total ) * 1000 ) / 10 };
+	} );
+}
+
+/** One map tile, positioned as a percentage of the map viewport. */
+export interface PlacesMapTile {
+	url: string;
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+}
+
+/** One place marker, positioned as a percentage of the map viewport. */
+export interface PlacesMapMarker {
+	record: PlacesRecord;
+	left: number;
+	top: number;
+}
+
+/** A static, dependency-free map of the records on one catalogue page. */
+export interface PlacesMapView {
+	zoom: number;
+	width: number;
+	height: number;
+	tiles: PlacesMapTile[];
+	markers: PlacesMapMarker[];
+	attribution: string;
+	attributionUrl: string;
+	/** OpenStreetMap deep link for the same viewport. */
+	link: string;
+}
+
+/** Map build options, mostly for tests and operator tile providers. */
+export interface PlacesMapOptions {
+	tileUrl?: string;
+	attribution?: string;
+	attributionUrl?: string;
+	/** Tiles across and down. Default 4 × 2. */
+	columns?: number;
+	rows?: number;
+	tileSize?: number;
+}
+
+const PLACES_DEFAULT_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const PLACES_DEFAULT_ATTRIBUTION = '© OpenStreetMap contributors';
+const PLACES_DEFAULT_ATTRIBUTION_URL = 'https://www.openstreetmap.org/copyright';
+
+/** Reject a tile template that is not http(s) or site-relative and complete. */
+function safeTileTemplate( value: string | undefined ): string {
+	const template = ( value ?? '' ).trim();
+	if ( ! template ) return PLACES_DEFAULT_TILE_URL;
+	if ( ! /^(?:https?:\/\/|\/)/i.test( template ) ) return PLACES_DEFAULT_TILE_URL;
+	if ( ! template.includes( '{z}' ) || ! template.includes( '{x}' ) || ! template.includes( '{y}' ) ) {
+		return PLACES_DEFAULT_TILE_URL;
+	}
+	return template;
+}
+
+/** Longitude → Web Mercator world x, in tile units. */
+function lngToWorldX( lng: number, zoom: number ): number {
+	return ( ( lng + 180 ) / 360 ) * Math.pow( 2, zoom );
+}
+
+/** Latitude → Web Mercator world y, in tile units. */
+function latToWorldY( lat: number, zoom: number ): number {
+	const clamped = Math.max( -85.05112878, Math.min( 85.05112878, lat ) );
+	const radians = ( clamped * Math.PI ) / 180;
+	return (
+		( ( 1 - Math.log( Math.tan( radians ) + 1 / Math.cos( radians ) ) / Math.PI ) / 2 ) *
+		Math.pow( 2, zoom )
+	);
+}
+
+/**
+ * Build a static map for a catalogue page from the records' coordinates.
+ *
+ * Tiles are plain `<img>` requests with attribution — no third-party script, no
+ * API key. The viewport is chosen once at build time; there is no pan/zoom, so
+ * the component can stay dependency-free and the map works without JS.
+ *
+ * Returns null when no record has usable coordinates.
+ */
+export function placeMapView( records: PlacesRecord[], options: PlacesMapOptions = {} ): PlacesMapView | null {
+	const points = records
+		.filter( ( record ): record is PlacesRecord & { coordinates: NonNullable< PlacesRecord[ 'coordinates' ] > } =>
+			Boolean( record.coordinates ),
+		)
+		.map( ( record ) => ( { record, lat: record.coordinates.lat, lng: record.coordinates.lng } ) )
+		.filter(
+			( point ) =>
+				Number.isFinite( point.lat ) &&
+				Number.isFinite( point.lng ) &&
+				Math.abs( point.lat ) <= 85.05112878 &&
+				Math.abs( point.lng ) <= 180,
+		);
+	if ( points.length === 0 ) return null;
+
+	const columns = Math.max( 1, Math.min( 8, Math.floor( options.columns ?? 4 ) ) );
+	const rows = Math.max( 1, Math.min( 4, Math.floor( options.rows ?? 2 ) ) );
+	const tileSize = Math.max( 64, Math.min( 512, Math.floor( options.tileSize ?? 256 ) ) );
+	const width = columns * tileSize;
+	const height = rows * tileSize;
+
+	const lats = points.map( ( point ) => point.lat );
+	const lngs = points.map( ( point ) => point.lng );
+	const minLat = Math.min( ...lats );
+	const maxLat = Math.max( ...lats );
+	const minLng = Math.min( ...lngs );
+	const maxLng = Math.max( ...lngs );
+
+	// The highest zoom where the bounding box still fits inside 80% of the
+	// viewport. A single point gets a street-level view instead of zoom 15.
+	let zoom = 1;
+	if ( points.length === 1 ) {
+		zoom = 14;
+	} else {
+		for ( let candidate = 15; candidate >= 1; candidate -= 1 ) {
+			const spanX =
+				Math.abs( lngToWorldX( maxLng, candidate ) - lngToWorldX( minLng, candidate ) ) * tileSize;
+			const spanY =
+				Math.abs( latToWorldY( minLat, candidate ) - latToWorldY( maxLat, candidate ) ) * tileSize;
+			if ( spanX <= width * 0.8 && spanY <= height * 0.8 ) {
+				zoom = candidate;
+				break;
+			}
+		}
+	}
+
+	const centerLng = ( minLng + maxLng ) / 2;
+	const centerLat = ( minLat + maxLat ) / 2;
+	const centerX = lngToWorldX( centerLng, zoom ) * tileSize;
+	const centerY = latToWorldY( centerLat, zoom ) * tileSize;
+	const originX = centerX - width / 2;
+	const originY = centerY - height / 2;
+	const scale = Math.pow( 2, zoom );
+
+	const template = safeTileTemplate( options.tileUrl );
+	const customTiles = template !== PLACES_DEFAULT_TILE_URL;
+	const subdomains = [ 'a', 'b', 'c' ];
+	const tiles: PlacesMapTile[] = [];
+	for ( let column = 0; column < columns; column += 1 ) {
+		for ( let row = 0; row < rows; row += 1 ) {
+			const tileX = Math.floor( originX / tileSize ) + column;
+			const tileY = Math.floor( originY / tileSize ) + row;
+			if ( tileY < 0 || tileY >= scale ) continue;
+			const wrappedX = ( ( tileX % scale ) + scale ) % scale;
+			const url = template
+				.replace( /\{z\}/g, String( zoom ) )
+				.replace( /\{x\}/g, String( wrappedX ) )
+				.replace( /\{y\}/g, String( tileY ) )
+				.replace( /\{s\}/g, subdomains[ ( wrappedX + tileY ) % subdomains.length ] );
+			tiles.push( {
+				url,
+				left: Math.round( ( ( tileX * tileSize - originX ) / width ) * 100000 ) / 1000,
+				top: Math.round( ( ( tileY * tileSize - originY ) / height ) * 100000 ) / 1000,
+				width: Math.round( ( tileSize / width ) * 100000 ) / 1000,
+				height: Math.round( ( tileSize / height ) * 100000 ) / 1000,
+			} );
+		}
+	}
+
+	const clamp = ( value: number ) => Math.max( 0.5, Math.min( 99.5, value ) );
+	const markers: PlacesMapMarker[] = points.map( ( point ) => ( {
+		record: point.record,
+		left: clamp( Math.round( ( ( lngToWorldX( point.lng, zoom ) * tileSize - originX ) / width ) * 100000 ) / 1000 ),
+		top: clamp( Math.round( ( ( latToWorldY( point.lat, zoom ) * tileSize - originY ) / height ) * 100000 ) / 1000 ),
+	} ) );
+
+	const lat = centerLat.toFixed( 5 );
+	const lng = centerLng.toFixed( 5 );
+	const attribution = options.attribution ?? ( customTiles ? '' : PLACES_DEFAULT_ATTRIBUTION );
+	const attributionUrl =
+		options.attributionUrl ?? ( customTiles ? '' : PLACES_DEFAULT_ATTRIBUTION_URL );
+
+	return {
+		zoom,
+		width,
+		height,
+		tiles,
+		markers,
+		attribution,
+		attributionUrl: /^https?:\/\//i.test( attributionUrl ) ? attributionUrl : '',
+		link: 'https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lng + '#map=' + zoom + '/' + lat + '/' + lng,
+	};
 }
 
 /** Normalise a term list from REST ids + a term map. */
@@ -795,6 +1064,7 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 		rating,
 		priceLevel: asInt( meta._place_price_level ?? details.priceLevel ),
 		hours,
+		timezone: asString( config.timezone ),
 		amenities: asStringArray( meta._place_amenities ?? details.amenities ),
 		gallery,
 		featuredMedia: asInt( post.featured_media ) ?? null,
@@ -811,6 +1081,9 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 			video: absoluteUrl( details.video ?? details.et_video, origin ),
 			legacyId: asInt( details.legacyId ?? details.legacy_id ),
 			hoursText: asString( details.hoursText ?? details.serve_time ),
+			reviewDistribution: normalizeReviewDistribution(
+				meta._place_review_distribution ?? details.reviewDistribution ?? details.ratingDistribution,
+			),
 			serveDays: asString( details.serveDays ?? details.serve_day ),
 			bookingId: asString( meta._place_booking_hotel_id ?? details.bookingId ?? details.booking_hotel_id ),
 			ubereatsId: asString( meta._place_ubereats_store_id ?? details.ubereatsId ?? details.ubereats_store_id ),
@@ -978,6 +1251,180 @@ export function formatHoursLine( hours: PlacesHours[] ): string {
 	return usable.map( ( entry ) => entry.day.slice( 0, 3 ) + ' ' + ( entry.open ?? '?' ) + '–' + ( entry.close ?? '?' ) ).join( ', ' );
 }
 
+/** The verdict the Open-now badge, detail status and catalogue filter share. */
+export interface PlaceOpenState {
+	state: 'open' | 'closed' | 'unknown';
+	/** `HH:MM` when the active session ends; null when unknown or open 24 hours. */
+	closesAt: string | null;
+	/** `HH:MM` of the next opening when closed; null otherwise. */
+	opensAt: string | null;
+	/** Days from today for `opensAt` (0 = later today, 1 = tomorrow). */
+	opensInDays: number | null;
+}
+
+const PLACES_UNKNOWN_OPEN: PlaceOpenState = {
+	state: 'unknown',
+	closesAt: null,
+	opensAt: null,
+	opensInDays: null,
+};
+
+/** `HH:MM` → minutes since midnight; `24:00` is allowed as a closing time. */
+function clockMinutes( value: string | null ): number | null {
+	if ( ! value ) return null;
+	const match = /^(\d{1,2}):(\d{2})$/.exec( value.trim() );
+	if ( ! match ) return null;
+	const hours = Number( match[ 1 ] );
+	const minutes = Number( match[ 2 ] );
+	if ( ! Number.isInteger( hours ) || ! Number.isInteger( minutes ) ) return null;
+	if ( hours > 24 || minutes > 59 || ( hours === 24 && minutes > 0 ) ) return null;
+	return hours * 60 + minutes;
+}
+
+/** Minutes since midnight → `HH:MM`, wrapping past midnight. */
+function clockLabel( minutes: number ): string {
+	const wrapped = ( ( minutes % ( 24 * 60 ) ) + 24 * 60 ) % ( 24 * 60 );
+	return String( Math.floor( wrapped / 60 ) ).padStart( 2, '0' ) + ':' + String( wrapped % 60 ).padStart( 2, '0' );
+}
+
+/** The wall clock in `timeZone`; null when the zone is not a valid IANA name. */
+function localClock( date: Date, timeZone: string ): { day: number; minutes: number } | null {
+	try {
+		const format = new Intl.DateTimeFormat( 'en-US', {
+			timeZone,
+			weekday: 'short',
+			hour: '2-digit',
+			minute: '2-digit',
+			hourCycle: 'h23',
+		} );
+		const parts = format.formatToParts( date );
+		const pick = ( type: string ) => parts.find( ( part ) => part.type === type )?.value ?? '';
+		const weekday = pick( 'weekday' ).toLowerCase();
+		const day = PLACES_DAY_ORDER.findIndex( ( entry ) => entry.slice( 0, 3 ).toLowerCase() === weekday );
+		const hour = Number( pick( 'hour' ) );
+		const minute = Number( pick( 'minute' ) );
+		if ( day < 0 || ! Number.isFinite( hour ) || ! Number.isFinite( minute ) ) return null;
+		// Some engines emit `24` for midnight even with h23; normalise it.
+		return { day, minutes: ( hour % 24 ) * 60 + minute };
+	} catch {
+		return null;
+	}
+}
+
+/** One day's usable window, with an overnight close pushed past midnight. */
+function placeSession( entry: PlacesHours | null ): { opens: number; closes: number } | null {
+	if ( ! entry || entry.closed ) return null;
+	const opens = clockMinutes( entry.open );
+	const closes = clockMinutes( entry.close );
+	if ( opens === null || closes === null ) return null;
+	if ( opens === closes ) {
+		// `00:00 – 00:00` conventionally means 24 hours. Any other zero-length
+		// window is unusable data, not something to guess around.
+		return opens === 0 ? { opens: 0, closes: 24 * 60 } : null;
+	}
+	return closes < opens ? { opens, closes: closes + 24 * 60 } : { opens, closes };
+}
+
+/**
+ * Decide whether a place is open at `date`, in the listing's own time zone.
+ *
+ * The profile must declare `timezone`; without one this is `unknown` rather
+ * than the build machine's local clock. A day with no hours entry is `unknown`
+ * too — absence of data is not a closing time.
+ */
+export function placeOpenState( hours: PlacesHours[], date: Date, timeZone?: string | null ): PlaceOpenState {
+	const zone = ( timeZone ?? '' ).trim();
+	if ( ! zone || hours.length === 0 ) return PLACES_UNKNOWN_OPEN;
+
+	const now = localClock( date, zone );
+	if ( ! now ) return PLACES_UNKNOWN_OPEN;
+
+	const byDay = new Map< string, PlacesHours >();
+	for ( const entry of hours ) byDay.set( entry.day.toLowerCase(), entry );
+	const at = ( day: number ) =>
+		byDay.get( PLACES_DAY_ORDER[ ( ( day % 7 ) + 7 ) % 7 ].toLowerCase() ) ?? null;
+
+	const nextOpening = () => {
+		for ( let offset = 0; offset < 7; offset += 1 ) {
+			const range = placeSession( at( now.day + offset ) );
+			if ( ! range ) continue;
+			if ( offset === 0 && range.opens <= now.minutes ) continue;
+			return { opensAt: clockLabel( range.opens ), opensInDays: offset };
+		}
+		return { opensAt: null, opensInDays: null };
+	};
+
+	// Sessions still running right now: yesterday's spill and today's window.
+	// When both apply, the one that keeps the place open longest wins; a 24-hour
+	// day has no closing time at all.
+	let closesAt: number | null = null;
+	const yesterday = placeSession( at( now.day - 1 ) );
+	if ( yesterday && yesterday.closes > 24 * 60 && now.minutes + 24 * 60 < yesterday.closes ) {
+		closesAt = yesterday.closes - 24 * 60;
+	}
+
+	const today = at( now.day );
+	const session = placeSession( today );
+	const todayCovers = Boolean(
+		session && session.opens <= now.minutes && now.minutes < session.closes,
+	);
+
+	if ( todayCovers && session ) {
+		// `00:00 – 23:59` and `00:00 – 00:00` are both "open all day".
+		if ( session.opens === 0 && session.closes >= 24 * 60 - 1 ) {
+			return { state: 'open', closesAt: null, opensAt: null, opensInDays: null };
+		}
+		closesAt = closesAt === null ? session.closes : Math.max( closesAt, session.closes );
+	}
+
+	if ( closesAt !== null ) {
+		return { state: 'open', closesAt: clockLabel( closesAt ), opensAt: null, opensInDays: null };
+	}
+
+	// A missing day is missing data, not a closed day. An entry with unreadable
+	// times is unknown too; only `closed: true` is a fact.
+	if ( ! today || ( ! session && ! today.closed ) ) return PLACES_UNKNOWN_OPEN;
+
+	return { state: 'closed', closesAt: null, ...nextOpening() };
+}
+
+/**
+ * The one-line status the detail header shows.
+ *
+ * The client bundle in `scripts/place-open.js` keeps the same wording; change
+ * both together. Unknown states render nothing — the caller hides the line.
+ */
+export function placeOpenSummary( state: PlaceOpenState ): string {
+	if ( state.state === 'unknown' ) return '';
+	if ( state.state === 'open' ) {
+		return state.closesAt ? 'Open now · Closes ' + state.closesAt : 'Open now · Open 24 hours';
+	}
+	if ( ! state.opensAt ) return 'Closed now';
+	const days = state.opensInDays ?? 0;
+	if ( days === 0 ) return 'Closed · Opens ' + state.opensAt;
+	if ( days === 1 ) return 'Closed · Opens tomorrow ' + state.opensAt;
+	return 'Closed · Opens in ' + days + ' days ' + state.opensAt;
+}
+
+/**
+ * Serialise the week for the client-side Open-now refresh.
+ *
+ * Seven comma-separated slots in `PLACES_DAY_ORDER`; each is `closed`,
+ * `HH:MM-HH:MM`, or empty when the source had no usable times. The generated
+ * places bundle parses this exact shape — change both together.
+ */
+export function encodePlaceHours( hours: PlacesHours[] ): string {
+	const byDay = new Map< string, PlacesHours >();
+	for ( const entry of hours ) byDay.set( entry.day.toLowerCase(), entry );
+	return PLACES_DAY_ORDER.map( ( day ) => {
+		const entry = byDay.get( day.toLowerCase() );
+		if ( ! entry ) return '';
+		if ( entry.closed ) return 'closed';
+		if ( ! entry.open && ! entry.close ) return '';
+		return ( entry.open ?? entry.close ) + '-' + ( entry.close ?? entry.open );
+	} ).join( ',' );
+}
+
 /** One schema.org opening-hours node. */
 export interface PlacesHoursSpecification {
 	'@type': 'OpeningHoursSpecification';
@@ -1033,6 +1480,25 @@ export function placePriceRange( level: number | null ): string | null {
 	return clamped === 0 ? null : '$'.repeat( clamped );
 }
 
+/**
+ * A qualitative rating band, the way travel directories display a score.
+ *
+ * Booking.com labels 9+/10 "Exceptional" and Tripadvisor ranks 5 "Excellent";
+ * a numeric score alone makes a visitor compare decimals. The words are the
+ * competitive part, so every card and detail page renders both.
+ *
+ * `null` stays null — an unrated listing is a real state, not a 0.
+ */
+export function placeRatingLabel( rating: number | null ): string | null {
+	if ( rating === null || ! Number.isFinite( rating ) || rating <= 0 ) return null;
+	if ( rating >= 4.5 ) return 'Exceptional';
+	if ( rating >= 4.0 ) return 'Excellent';
+	if ( rating >= 3.5 ) return 'Very good';
+	if ( rating >= 3.0 ) return 'Average';
+	if ( rating >= 2.0 ) return 'Poor';
+	return 'Terrible';
+}
+
 /** Build an OpenStreetMap embed URL (no API key, no third-party script). */
 export function osmEmbedUrl( coordinates: PlacesCoordinates, zoom = 15 ): string {
 	const delta = 0.012;
@@ -1055,6 +1521,35 @@ export function googleMapsUrl( coordinates: PlacesCoordinates | null, query: str
 		return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent( coordinates.lat + ',' + coordinates.lng );
 	}
 	return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent( query );
+}
+
+/**
+ * The `ItemList` node for a catalogue surface.
+ *
+ * Google truncates a list carousel beyond ~50 items anyway, so the node names
+ * the real `numberOfItems` and samples the first `limit`. The full catalogue
+ * stays available in `/places-index.json`.
+ */
+export function placeItemListLd(
+	records: PlacesRecord[],
+	options: { name: string; site: string | URL; config?: ForgePlaces; limit?: number },
+): Record< string, unknown > {
+	const limit = options.limit ?? 50;
+	const site = String( options.site );
+	return {
+		'@type': 'ItemList',
+		name: options.name,
+		numberOfItems: records.length,
+		itemListElement: records.slice( 0, limit ).map( ( record, index ) => ( {
+			'@type': 'ListItem',
+			position: index + 1,
+			item: {
+				'@type': placeSchemaType( record.categories[ 0 ]?.slug ?? '', record.type, options.config ),
+				name: record.title,
+				url: new URL( record.url, site ).toString(),
+			},
+		} ) ),
+	};
 }
 
 // ---------------------------------------------------------------------------

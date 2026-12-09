@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-crm-import-gate.php';
+
 /**
  * Provides functionality to create leads in the CRM system.
  *
@@ -109,56 +111,56 @@ class WP_MCP_AI_Tool_Create_Lead implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 		return array(
 			'type'                 => 'object',
 			'properties'           => array(
-				'email'           => array(
+				'email'                 => array(
 					'type'        => 'string',
 					'description' => __( 'Email address of the lead (required).', 'mcp-ai-wpoos-pro' ),
 				),
-				'first_name'      => array(
+				'first_name'            => array(
 					'type'        => 'string',
 					'description' => __( 'First name of the lead.', 'mcp-ai-wpoos-pro' ),
 				),
-				'last_name'       => array(
+				'last_name'             => array(
 					'type'        => 'string',
 					'description' => __( 'Last name of the lead.', 'mcp-ai-wpoos-pro' ),
 				),
-				'phone'           => array(
+				'phone'                 => array(
 					'type'        => 'string',
 					'description' => __( 'Phone number in E.164 format.', 'mcp-ai-wpoos-pro' ),
 				),
-				'company_name'    => array(
+				'company_name'          => array(
 					'type'        => 'string',
 					'description' => __( 'Company or organisation name.', 'mcp-ai-wpoos-pro' ),
 				),
-				'job_title'       => array(
+				'job_title'             => array(
 					'type'        => 'string',
 					'description' => __( 'Job title of the lead.', 'mcp-ai-wpoos-pro' ),
 				),
-				'source'          => array(
+				'source'                => array(
 					'type'        => 'string',
 					'description' => __( 'Lead source (e.g. website, referral, event, cold_outreach).', 'mcp-ai-wpoos-pro' ),
 				),
-				'lifecycle_stage' => array(
+				'lifecycle_stage'       => array(
 					'type'        => 'string',
 					'description' => __( 'Lifecycle stage. Defaults to the value configured in toolkit settings if omitted.', 'mcp-ai-wpoos-pro' ),
 				),
-				'contact_owner'   => array(
+				'contact_owner'         => array(
 					'type'        => 'integer',
 					'description' => __( 'WordPress user ID for the contact owner. If omitted, auto-assigned via the active routing strategy.', 'mcp-ai-wpoos-pro' ),
 				),
-				'notes'           => array(
+				'notes'                 => array(
 					'type'        => 'string',
 					'description' => __( 'General notes about the lead.', 'mcp-ai-wpoos-pro' ),
 				),
-				'tags'            => array(
+				'tags'                  => array(
 					'type'        => 'array',
 					'items'       => array( 'type' => 'string' ),
 					'description' => __( 'Tags for categorisation.', 'mcp-ai-wpoos-pro' ),
 				),
-				'allow_duplicate' => array(
+				'allow_duplicate'       => array(
 					'type'        => 'boolean',
 					'description' => __( 'When true, create the lead even if another lead with the same email already exists. Defaults to false (duplicates are refused with a pointer to the existing lead).', 'mcp-ai-wpoos-pro' ),
 				),
-				'source_message_id' => array(
+				'source_message_id'     => array(
 					'type'        => 'string',
 					'description' => __( 'Identifier of the source email/message this lead originated from (e.g. Gmail message ID).', 'mcp-ai-wpoos-pro' ),
 				),
@@ -360,8 +362,8 @@ class WP_MCP_AI_Tool_Create_Lead implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 						esc_html( $email )
 					),
 					array(
-						'status'            => 409,
-						'existing_lead_id'  => $existing_lead_id,
+						'status'           => 409,
+						'existing_lead_id' => $existing_lead_id,
 					)
 				);
 			}
@@ -369,19 +371,19 @@ class WP_MCP_AI_Tool_Create_Lead implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 
 		// Build lead data payload.
 		$lead_data = array(
-			'email'           => $email,
-			'first_name'      => isset( $arguments['first_name'] ) ? sanitize_text_field( $arguments['first_name'] ) : '',
-			'last_name'       => isset( $arguments['last_name'] ) ? sanitize_text_field( $arguments['last_name'] ) : '',
-			'phone'           => isset( $arguments['phone'] ) ? sanitize_text_field( $arguments['phone'] ) : '',
-			'company_name'    => isset( $arguments['company_name'] ) ? sanitize_text_field( $arguments['company_name'] ) : '',
-			'job_title'       => isset( $arguments['job_title'] ) ? sanitize_text_field( $arguments['job_title'] ) : '',
-			'source'          => isset( $arguments['source'] ) ? sanitize_text_field( $arguments['source'] ) : '',
-			'lifecycle_stage' => $lifecycle_stage,
-			'lead_score'      => 0,
-			'contact_owner'   => $contact_owner,
-			'notes'           => isset( $arguments['notes'] ) ? wp_kses_post( $arguments['notes'] ) : '',
-			'tags'            => isset( $arguments['tags'] ) ? array_map( 'sanitize_text_field', (array) $arguments['tags'] ) : array(),
-			'source_message_id' => isset( $arguments['source_message_id'] ) ? sanitize_text_field( $arguments['source_message_id'] ) : '',
+			'email'                 => $email,
+			'first_name'            => isset( $arguments['first_name'] ) ? sanitize_text_field( $arguments['first_name'] ) : '',
+			'last_name'             => isset( $arguments['last_name'] ) ? sanitize_text_field( $arguments['last_name'] ) : '',
+			'phone'                 => isset( $arguments['phone'] ) ? sanitize_text_field( $arguments['phone'] ) : '',
+			'company_name'          => isset( $arguments['company_name'] ) ? sanitize_text_field( $arguments['company_name'] ) : '',
+			'job_title'             => isset( $arguments['job_title'] ) ? sanitize_text_field( $arguments['job_title'] ) : '',
+			'source'                => isset( $arguments['source'] ) ? sanitize_text_field( $arguments['source'] ) : '',
+			'lifecycle_stage'       => $lifecycle_stage,
+			'lead_score'            => 0,
+			'contact_owner'         => $contact_owner,
+			'notes'                 => isset( $arguments['notes'] ) ? wp_kses_post( $arguments['notes'] ) : '',
+			'tags'                  => isset( $arguments['tags'] ) ? array_map( 'sanitize_text_field', (array) $arguments['tags'] ) : array(),
+			'source_message_id'     => isset( $arguments['source_message_id'] ) ? sanitize_text_field( $arguments['source_message_id'] ) : '',
 			'source_email_snapshot' => isset( $arguments['source_email_snapshot'] )
 				? substr( sanitize_textarea_field( $arguments['source_email_snapshot'] ), 0, 5000 )
 				: '',
@@ -451,6 +453,26 @@ class WP_MCP_AI_Tool_Create_Lead implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 			);
 		}
 
+		// Label the new lead with the business-profile fit and lineage. This
+		// never skips a manually created lead; it only records the decision.
+		if ( class_exists( 'WP_MCP_AI_CRM_Import_Gate' ) ) {
+			$gate_row = array(
+				'email'         => $email,
+				'phone'         => isset( $lead_data['phone'] ) ? $lead_data['phone'] : '',
+				'company'       => isset( $lead_data['company_name'] ) ? $lead_data['company_name'] : '',
+				'job_title'     => isset( $lead_data['job_title'] ) ? $lead_data['job_title'] : '',
+				'source_row_id' => (string) $lead_id,
+			);
+
+			$gate_context = array(
+				'source'       => ! empty( $lead_data['source'] ) ? $lead_data['source'] : 'manual',
+				'source_actor' => get_current_user_id(),
+				'profile_slug' => 'default',
+			);
+
+			WP_MCP_AI_CRM_Import_Gate::label_existing_lead( $lead_id, $gate_row, $gate_context );
+		}
+
 		// --- Gate 2: Escape at exit ---
 		return $this->format_success_response(
 			sprintf(
@@ -459,14 +481,14 @@ class WP_MCP_AI_Tool_Create_Lead implements WP_MCP_AI_Tool_Interface, WP_MCP_AI_
 				esc_html( $email )
 			),
 			array(
-				'lead_id'            => $lead_id,
-				'email'              => esc_html( $email ),
-				'lifecycle_stage'    => esc_html( $lifecycle_stage ),
-				'lead_score'         => 0,
-				'contact_owner'      => $contact_owner,
-				'company_id'         => $company_id,
-				'auto_disqualified'  => $auto_disqualified,
-				'storage_type'       => $this->data_store->get_storage_type(),
+				'lead_id'           => $lead_id,
+				'email'             => esc_html( $email ),
+				'lifecycle_stage'   => esc_html( $lifecycle_stage ),
+				'lead_score'        => 0,
+				'contact_owner'     => $contact_owner,
+				'company_id'        => $company_id,
+				'auto_disqualified' => $auto_disqualified,
+				'storage_type'      => $this->data_store->get_storage_type(),
 			)
 		);
 	}

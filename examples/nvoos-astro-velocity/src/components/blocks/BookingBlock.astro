@@ -1,0 +1,99 @@
+---
+// SPDX-License-Identifier: MIT
+/**
+ * @fileoverview The `booking` Portable Text block — a server-rendered
+ * reservation form that consumes the public availability route (Proposal 163
+ * P1 / 186 §7).
+ *
+ * Rendered per request (the storefront runs `output: 'server'`), so the slot
+ * list is live. The GET chooser returns to THIS page with `?date=…&party_size=…`
+ * and the block asks the availability endpoint for that day again. When the
+ * endpoint is unset, slow, or malformed the panel degrades to a "request a
+ * time" form with an explicit note — never a form with no times that reads as
+ * "fully booked".
+ *
+ * Server-side fetch only: the endpoint URL stays on the server, no CORS, no
+ * client JS, and the hash-CSP needs no allowance.
+ */
+import BookingPanel from '../BookingPanel.astro';
+import {
+	MAX_PARTY,
+	MIN_PARTY,
+	bookingSpecFromNode,
+	buildAvailabilityUrl,
+	isIsoDate,
+	normalizeAvailability,
+	readAvailabilityBase,
+	todayIso,
+	type Availability,
+} from '../../lib/booking/spec';
+
+interface Props {
+	node: unknown;
+}
+
+const { node } = Astro.props;
+const spec = bookingSpecFromNode(node);
+
+const search = Astro.url.searchParams;
+const requestedDate = search.get('date');
+const date = isIsoDate(requestedDate) ? requestedDate : todayIso();
+
+const requestedParty = Number(search.get('party_size'));
+const partySize =
+	Number.isFinite(requestedParty) && requestedParty >= MIN_PARTY
+		? Math.min(MAX_PARTY, Math.trunc(requestedParty))
+		: 2;
+
+const base = readAvailabilityBase(process.env);
+
+let availability: Availability | null = null;
+if (spec && base) {
+	try {
+		const response = await fetch(
+			buildAvailabilityUrl(base, { date, partySize, venue: spec.venue }),
+			{
+				headers: { accept: 'application/json' },
+				signal: AbortSignal.timeout(2500),
+			}
+		);
+		if (response.ok) {
+			availability = normalizeAvailability(await response.json()) ?? null;
+		}
+	} catch {
+		// Unreachable or slow: the panel renders the request-a-time state with a
+		// visible note. Logged so an operator can see the upstream failure.
+		console.error('[booking] availability read failed; serving the request form');
+	}
+}
+
+const notice = search.get('sent') === '1' ? 'sent' : search.get('error') === '1' ? 'error' : undefined;
+---
+
+<div class="block block-booking" data-section="booking">
+	{
+		spec ? (
+			<BookingPanel
+				spec={spec}
+				availability={availability}
+				date={date}
+				partySize={partySize}
+				chooserAction={Astro.url.pathname}
+				notice={notice}
+			/>
+		) : (
+			<p class="block-booking__disabled">
+				Reservations are not available on this page. Please contact us to book.
+			</p>
+		)
+	}
+</div>
+
+<style>
+	.block-booking__disabled {
+		border: 1px solid var(--nv-line);
+		border-radius: var(--nv-radius);
+		color: var(--nv-muted);
+		padding: 0.75rem 1rem;
+	}
+</style>

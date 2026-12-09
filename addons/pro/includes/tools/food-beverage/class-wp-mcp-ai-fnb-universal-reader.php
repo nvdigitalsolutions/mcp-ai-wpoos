@@ -30,8 +30,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class WP_MCP_AI_Fnb_Universal_Reader implements WP_MCP_AI_Fnb_Table_Reader {
 
-	const CACHE_GROUP = 'wp_mcp_ai_fnb_tables';
-	const CACHE_TTL   = 300; // 5 minutes.
+	const CACHE_GROUP  = 'wp_mcp_ai_fnb_tables';
+	const CACHE_TTL    = 300; // 5 minutes.
 	const MANIFEST_KEY = 'wp_mcp_ai_fnb_ingest_manifest';
 
 	/**
@@ -365,8 +365,8 @@ class WP_MCP_AI_Fnb_Universal_Reader implements WP_MCP_AI_Fnb_Table_Reader {
 		foreach ( $records as $record ) {
 			$row = array();
 			foreach ( $columns as $col ) {
-				$value    = isset( $record[ $col ] ) ? $record[ $col ] : '';
-				$row[]    = is_scalar( $value ) || null === $value ? (string) $value : '';
+				$value = isset( $record[ $col ] ) ? $record[ $col ] : '';
+				$row[] = is_scalar( $value ) || null === $value ? (string) $value : '';
 			}
 			$rows[] = $row;
 		}
@@ -447,7 +447,7 @@ class WP_MCP_AI_Fnb_Universal_Reader implements WP_MCP_AI_Fnb_Table_Reader {
 		$mapped = $this->table_map_role( $file );
 		if ( '' !== $mapped ) {
 			return array(
-				'table_id'  => $mapped,
+				'table_id'   => $mapped,
 				'confidence' => 1.0,
 			);
 		}
@@ -495,7 +495,7 @@ class WP_MCP_AI_Fnb_Universal_Reader implements WP_MCP_AI_Fnb_Table_Reader {
 		}
 
 		return array(
-			'table_id'  => $best,
+			'table_id'   => $best,
 			'confidence' => $best_score,
 		);
 	}
@@ -603,7 +603,7 @@ class WP_MCP_AI_Fnb_Universal_Reader implements WP_MCP_AI_Fnb_Table_Reader {
 				);
 				continue;
 			}
-			$assigned = $this->assign_role( $file, $result['columns'] );
+			$assigned   = $this->assign_role( $file, $result['columns'] );
 			$manifest[] = array(
 				'file'        => isset( $file['name'] ) ? (string) $file['name'] : '',
 				'role'        => $assigned['table_id'],
@@ -699,8 +699,8 @@ class WP_MCP_AI_Fnb_Universal_Reader implements WP_MCP_AI_Fnb_Table_Reader {
 			return $auth;
 		}
 
-		$columns = array();
-		$rows    = array();
+		$columns    = array();
+		$rows       = array();
 		$provenance = array();
 
 		foreach ( $this->list_candidates( $auth, $source['folder_id'] ) as $file ) {
@@ -722,7 +722,7 @@ class WP_MCP_AI_Fnb_Universal_Reader implements WP_MCP_AI_Fnb_Table_Reader {
 
 			$file_name = isset( $file['name'] ) ? (string) $file['name'] : '';
 			foreach ( $result['rows'] as $row ) {
-				$rows[] = $row;
+				$rows[]                           = $row;
 				$provenance[ count( $rows ) - 1 ] = $file_name;
 			}
 		}

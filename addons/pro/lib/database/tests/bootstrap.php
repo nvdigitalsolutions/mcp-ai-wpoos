@@ -9,7 +9,9 @@
  *
  * @package Nvoos\Database\Tests
  * @since   1.0.0
- * @license proprietary
+ * @license Proprietary
+ *
+ * SPDX-License-Identifier: LicenseRef-Proprietary
  */
 
 declare(strict_types=1);

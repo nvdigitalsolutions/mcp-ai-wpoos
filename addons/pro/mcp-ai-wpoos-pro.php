@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Pro plugin constants.
 if ( ! defined( 'WP_MCP_AI_PRO_VERSION' ) ) {
-	define( 'WP_MCP_AI_PRO_VERSION', '1.2.28' );
+	define( 'WP_MCP_AI_PRO_VERSION', '1.2.32' );
 }
 if ( ! defined( 'WP_MCP_AI_PRO_FILE' ) ) {
 	define( 'WP_MCP_AI_PRO_FILE', __FILE__ );
@@ -711,6 +711,9 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 			'WP_MCP_AI_Tool_Remote_WP_Connection'          => WP_MCP_AI_PRO_PATH . 'includes/tools/remote-connections/class-wp-mcp-ai-tool-remote-wp-connection.php',
 			// Printful Print-on-Demand tool.
 			'WP_MCP_AI_Pro_Tool_Printful'                  => WP_MCP_AI_PRO_PATH . 'includes/tools/ecommerce/class-wp-mcp-ai-pro-tool-printful.php',
+			// POD product matching and deterministic print-master preflight.
+			'WP_MCP_AI_Pro_Tool_Print_Product_Match'       => WP_MCP_AI_PRO_PATH . 'includes/tools/ecommerce/class-wp-mcp-ai-pro-tool-print-product-match.php',
+			'WP_MCP_AI_Pro_Tool_Print_Master_Preflight'    => WP_MCP_AI_PRO_PATH . 'includes/tools/ecommerce/class-wp-mcp-ai-pro-tool-print-master-preflight.php',
 			// Generic REST API Connection tool.
 			'WP_MCP_AI_Tool_Generic_REST_API'              => WP_MCP_AI_PRO_PATH . 'includes/tools/developer/class-wp-mcp-ai-tool-generic-rest-api.php',
 			// NPM Package Enhanced Tools (new in 1.1.0).
@@ -801,6 +804,9 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 			'WP_MCP_AI_Tool_Get_JetAppointment_Services'   => WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-tool-get-jetappointment-services.php',
 			'WP_MCP_AI_Tool_Get_JetBooking_Units'          => WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-tool-get-jetbooking-units.php',
 			'WP_MCP_AI_Tool_Get_JetBooking_Instances'      => WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-tool-get-jetbooking-instances.php',
+			// F&B reservation request MVP (Proposal 183).
+			'WP_MCP_AI_Tool_Get_Table_Availability'        => WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-tool-get-table-availability.php',
+			'WP_MCP_AI_Tool_Create_Reservation'            => WP_MCP_AI_PRO_PATH . 'includes/tools/calendar-booking/class-wp-mcp-ai-tool-create-reservation.php',
 			// Places Toolkit — find bookable places (Pro feature - v1.5.0).
 			'WP_MCP_AI_Tool_Find_Bookable_Places'          => WP_MCP_AI_PRO_PATH . 'includes/tools/places/class-wp-mcp-ai-tool-find-bookable-places.php',
 			// PARA Methodology tools (Pro feature - v1.2.0).
@@ -1120,6 +1126,10 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				'WP_MCP_AI_Tool_Export_Outreach_Csv'       => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/leads/class-wp-mcp-ai-tool-export-outreach-csv.php',
 				'WP_MCP_AI_Tool_Preview_Pre_Send_Gate'     => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/outbound/class-wp-mcp-ai-tool-preview-pre-send-gate.php',
 				'WP_MCP_AI_Tool_Review_Held_Send'          => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/outbound/class-wp-mcp-ai-tool-review-held-send.php',
+
+				// ── Phase G: Business profile (Proposal 191) — v3.4.0 ──
+				'WP_MCP_AI_Tool_Get_Business_Profile'      => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-tool-get-business-profile.php',
+				'WP_MCP_AI_Tool_Update_Business_Profile'   => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-tool-update-business-profile.php',
 			);
 				$pro_tools = array_merge( $pro_tools, $crm_tools );
 		}
