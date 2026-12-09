@@ -34,6 +34,12 @@ jobs:
         run: npm ci --no-audit --no-fund
         working-directory: examples/nvoos-astro-forge
 
+      # The unit and e2e gates include browser-backed tests; without the
+      # browser bundle they fail at launch rather than skip.
+      - name: Playwright browsers
+        run: npx playwright install --with-deps chromium
+        working-directory: examples/nvoos-astro-forge
+
       - name: Typecheck
         run: npm run typecheck
         working-directory: examples/nvoos-astro-forge
