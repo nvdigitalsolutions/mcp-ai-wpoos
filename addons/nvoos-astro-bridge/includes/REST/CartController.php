@@ -151,7 +151,7 @@ class CartController extends BaseController {
 			if ( ! is_array( $item ) || empty( $item['key'] ) ) {
 				continue;
 			}
-			$signature = $this->line_signature(
+			$signature              = $this->line_signature(
 				(int) ( $item['id'] ?? 0 ),
 				(array) ( $item['variation'] ?? array() )
 			);
