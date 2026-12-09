@@ -262,4 +262,49 @@ class Test_Print_Product_Fit extends WP_UnitTestCase {
 		$checks = wp_list_pluck( $result['checks'], 'status', 'id' );
 		$this->assertSame( 'fail', $checks['alpha'] );
 	}
+
+	/**
+	 * A panel JPEG is not band-counted: compression noise is not an ink.
+	 */
+	public function test_preflight_skips_band_count_for_panel_jpeg() {
+		if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+			$this->markTestSkipped( 'GD is required for the pixel analysis checks.' );
+		}
+
+		$image = imagecreatetruecolor( 2550, 900 );
+		$dark  = imagecolorallocate( $image, 25, 25, 25 );
+		$warm  = imagecolorallocate( $image, 227, 82, 43 );
+
+		imagefilledrectangle( $image, 0, 0, 2550, 900, $dark );
+		imagefilledrectangle( $image, 300, 200, 2250, 700, $warm );
+
+		ob_start();
+		imagejpeg( $image, null, 95 );
+		$jpeg = ob_get_clean();
+		imagedestroy( $image );
+
+		$upload = wp_upload_bits( 'panel-preflight-test.jpg', null, $jpeg );
+		$this->assertFalse( $upload['error'] );
+
+		$attachment_id = self::factory()->attachment->create_upload_object( $upload['file'] );
+		$this->assertGreaterThan( 0, $attachment_id );
+
+		$tool   = new WP_MCP_AI_Pro_Tool_Print_Master_Preflight();
+		$result = $tool->execute(
+			array(
+				'attachment_id' => $attachment_id,
+				'family'        => 'mug',
+				'placement'     => 'default',
+			),
+			array()
+		);
+
+		$this->assertNotWPError( $result );
+
+		$checks = wp_list_pluck( $result['checks'], 'status', 'id' );
+		$this->assertSame( 'pass', $checks['format'] );
+		$this->assertSame( 'skip', $checks['alpha'] );
+		$this->assertSame( 'skip', $checks['colour_count'] );
+		$this->assertSame( 'pass', $checks['dimensions'] );
+	}
 }

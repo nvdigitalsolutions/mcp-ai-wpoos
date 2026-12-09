@@ -83,7 +83,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 		 * {@inheritdoc}
 		 */
 		public function get_description() {
-			return __( 'Deterministically checks a finished print master against a product placement: file format, pixel dimensions at the target DPI, aspect ratio, alpha channel, non-transparent bounding box against the safe margin, and the number of distinct colour bands. Returns per-check pass, fail or skip plus the measured values. Use this after generating a print master and before uploading it to Printful. It does not use a vision model and does not modify the file.', 'mcp-ai-wpoos-pro' );
+			return __( 'Deterministically checks a finished print master against a product placement: file format, pixel dimensions at the target DPI, aspect ratio, alpha channel, non-transparent bounding box against the safe margin, and the number of distinct colour bands. Band counting is skipped for JPEG, where lossy compression makes an exact ink count meaningless. Returns per-check pass, fail or skip plus the measured values. Use this after generating a print master and before uploading it to Printful. It does not use a vision model and does not modify the file.', 'mcp-ai-wpoos-pro' );
 		}
 
 		/**
@@ -373,21 +373,19 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 				);
 			}
 
-			if ( is_array( $pixels ) ) {
-				$ok = ( $pixels['colour_count'] <= $max_colours );
-
+			if ( is_array( $pixels ) && 'image/jpeg' === $mime ) {
 				$checks[] = $this->make_check(
 					'colour_count',
 					__( 'Colour bands', 'mcp-ai-wpoos-pro' ),
-					$ok ? 'pass' : 'fail',
+					'skip',
 					sprintf(
-						/* translators: 1: detected bands, 2: maximum allowed */
-						__( '%1$d distinct colour bands detected; the ceiling is %2$d.', 'mcp-ai-wpoos-pro' ),
+						/* translators: 1: detected bands, 2: ceiling that applies to a lossless file */
+						__( 'JPEG compression is lossy, so the %1$d sampled bands are not an exact ink count. Check the inks on the source or vector against the %2$d-colour ceiling.', 'mcp-ai-wpoos-pro' ),
 						$pixels['colour_count'],
 						$max_colours
 					)
 				);
-			} else {
+			} elseif ( is_array( $pixels ) ) {
 				$checks[] = $this->make_check(
 					'colour_count',
 					__( 'Colour bands', 'mcp-ai-wpoos-pro' ),
