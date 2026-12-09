@@ -361,6 +361,18 @@ Moved to [`reference/shared-mirror-deploy.md`](reference/shared-mirror-deploy.md
 (content unchanged; split out 2026-11-26 to keep this file under Zed
 load limit).
 
+## CI cannot reach the CMS behind a bot-protection edge (2026-12-09)
+
+GitHub runners egress from datacenter ranges, and Cloudflare Managed
+Challenge / Bot Fight Mode answers `/wp-json/*` with an HTML interstitial and
+**403** — even with the browser User-Agent `wp-client` sends. `wp-client` now
+raises `wp_edge_challenge` for that instead of blaming the credentials. Two
+related traps: `WP_SITE_URL` must be the **CMS** origin (a profile whose `url`
+is the public host builds against a host with no `/wp-json`), and
+`VELOCITY_MIRROR_TOKEN` is the secret that is usually missing from the repo.
+
+[`reference/ci-build-reachability.md`](reference/ci-build-reachability.md)
+
 ## Proposal 135 — two-tier deploy + domain topology (2026-11-09)
 
 Full notes: `reference/proposal-135-managed-tier.md`.
