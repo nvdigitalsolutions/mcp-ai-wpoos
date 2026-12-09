@@ -131,6 +131,36 @@ return array(
 		'profession_tags'       => array( 'graphic_designer', 'photographer' ),
 		'risk_level'            => 'standard',
 	),
+	'decompose_image_layers'             => array(
+		'toolkit'               => 'content_publishing',
+		'pattern_compatibility' => array( 'sequential' ),
+		'profession_tags'       => array( 'graphic_designer', 'photographer' ),
+		'risk_level'            => 'standard',
+	),
+	'vectorize_image_layers'             => array(
+		'toolkit'               => 'content_publishing',
+		'pattern_compatibility' => array( 'sequential' ),
+		'profession_tags'       => array( 'graphic_designer', 'photographer' ),
+		'risk_level'            => 'standard',
+	),
+	'upscale_image_nano_banana'          => array(
+		'toolkit'               => 'content_publishing',
+		'pattern_compatibility' => array( 'sequential' ),
+		'profession_tags'       => array( 'graphic_designer', 'photographer' ),
+		'risk_level'            => 'standard',
+	),
+	'segment_image_objects'              => array(
+		'toolkit'               => 'content_publishing',
+		'pattern_compatibility' => array( 'sequential' ),
+		'profession_tags'       => array( 'graphic_designer', 'photographer' ),
+		'risk_level'            => 'standard',
+	),
+	'generate_depth_map'                 => array(
+		'toolkit'               => 'content_publishing',
+		'pattern_compatibility' => array( 'sequential' ),
+		'profession_tags'       => array( 'graphic_designer', 'photographer' ),
+		'risk_level'            => 'info',
+	),
 	'edit_openai_image'                  => array(
 		'toolkit'               => 'content_publishing',
 		'pattern_compatibility' => array( 'sequential' ),

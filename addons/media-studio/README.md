@@ -3,7 +3,7 @@
 React SPA addon for NV oOS, scaffolded from the
 [Toolkit SPA Blueprint](../../docs/addons/toolkit-spa-blueprint.md). This is
 the **Tier D** specialist surface serving the `image-production` and `media`
-toolkits with three production-ready modes.
+toolkits with five production-ready modes.
 
 ## Modes
 
@@ -14,8 +14,18 @@ toolkits with three production-ready modes.
 | `audio-waveform` | `mode="audio-waveform"` | ✅ shipped | wavesurfer.js 7 waveform + zoom + playback speed |
 | `drawing` | `mode="drawing"` | ✅ shipped (v0.3.0) | Integrated into image-editor mode — Konva canvas drawing tools with brush, eraser, shapes, text, undo/redo |
 | `fashion-studio` | `mode="fashion-studio"` | ✅ shipped (v0.6.0) | AI fashion production suite: on-model, model-swap, face-swap, background, recolor, packshot, detail-repair, try-on, and fashion-video transforms with cost-review gates, consent/acknowledgment flows, disclosure watermark on face outputs, Pro identities + batch/review queue, 8 `fashion_*` assistant tools + Workflow Builder preset, the marketplace output pipeline (Amazon/WooCommerce/social/web profiles), and IPTC 2025.1 XMP provenance + best-effort C2PA signing with compliance chips (see `docs/project/plans/media-studio-fashion-photography-enhancement-plan.md`) |
+| `canvas-studio` | `mode="canvas-studio" document_id="123"` | ✅ shipped (v0.8.0) | Layer-based, mask-first Nano Banana 3 canvas: document CRUD, Konva stage with zoom/pan and undo/redo, layer inspector, rectangle/brush/lasso masks, 9 foundational + 14 capability recipes (decompose, layered SVG, upscale, segment, depth, live text, relight, localisation, game kit, map-to-3D, stickers, sketch-to-render), edit graph with masters/compare/branch, Brand Lock tokens + WCAG contrast, reference-image slots, async ops with polling, proof view, composite export with IPTC + C2PA signing attempt, and five canvas agent tools (Proposal 193) |
 
 Unknown values fall back to `image-editor`.
+
+Canvas Studio can be hidden without removing the addon:
+
+```php
+add_filter( 'nvoos_media_studio_canvas_enabled', '__return_false' );
+```
+
+This removes the `canvas-studio` mode, the `nvoos_canvas` CPT, its REST
+routes, and the five canvas agent tools.
 
 ## Quick start
 
@@ -32,6 +42,7 @@ Add the shortcode:
 [nvoos_media_studio_app mode="media-player" src="https://www.youtube.com/watch?v=dQw4w9WgXcQ"]
 [nvoos_media_studio_app mode="audio-waveform" src="https://example.com/podcast.mp3" toolkit="media"]
 [nvoos_media_studio_app mode="fashion-studio"]
+[nvoos_media_studio_app mode="canvas-studio" document_id="123"]
 ```
 
 Or use the matching Gutenberg block (`nvoos/media-studio`).
@@ -40,6 +51,8 @@ Or use the matching Gutenberg block (`nvoos/media-studio`).
 
 Tier D specialist addons have no hard gzip budget — they are separate addons
 that are never loaded unless the matching shortcode/block is on the page.
+The CI bundle-size workflow still enforces a 900 KB gzip ceiling; the current
+build (canvas-studio included) is ~835 KB gzip.
 
 | Mode bundle | Approx. gzip contribution |
 |------------|--------------------------|
@@ -48,7 +61,7 @@ that are never loaded unless the matching shortcode/block is on the page.
 | react-konva + konva | ~120 KB |
 | react-image-crop | ~15 KB |
 
-Total: **~826 KB gzip**. If only specific modes are needed in production,
+Total: **~835 KB gzip**. If only specific modes are needed in production,
 consider building a mode-scoped bundle via dynamic `import()` in a future PR.
 
 ## REST namespace
@@ -70,6 +83,27 @@ buttons):
 | `/ai/jobs` (Pro) | POST / GET | `upload_files` / `edit_posts` | create / list batch jobs |
 | `/ai/jobs/<id>` (Pro) | GET | `edit_posts` | job detail + variants |
 | `/ai/jobs/<id>/review` (Pro) | POST | `upload_files` | approve / reject / re-roll a variant |
+
+Canvas Studio (v0.8.0) adds:
+
+| Route | Method | Permission | Purpose |
+|-------|--------|-----------|---------|
+| `/canvas/documents` | POST / GET | `upload_files` / `edit_posts` | create / list canvas documents |
+| `/canvas/documents/<id>` | GET / PATCH / DELETE | `edit_posts` / `upload_files` | load / save / delete (`If-Match` via `updated_at`) |
+| `/canvas/documents/<id>/ops` | POST | `upload_files` | validate, estimate, queue or run a recipe; returns the operation node and `queued` |
+| `/canvas/documents/<id>/ops/<op>` | GET | `edit_posts` | poll an operation (`poll_after_ms`) |
+| `/canvas/documents/<id>/provenance` | GET | `edit_posts` | composite manifest, masters, and Brand Lock audit for the proof view |
+| `/canvas/masks` | POST | `upload_files` | store a PNG data-URL mask, optionally validated against a base attachment |
+| `/canvas/documents/<id>/export` | POST | `upload_files` | composite, run the contrast gate, write IPTC, sign the exact bytes, store the PNG |
+| `/canvas/svg/<attachment>` | GET | `edit_posts` | sanitised SVG with `nosniff` and sandbox CSP |
+| `/canvas/brand` | GET | `edit_posts` | Design System palette/fonts (degrades gracefully) |
+| `/canvas/recipes` | GET | `edit_posts` | server-side recipe mirror shared with the assistant |
+
+Long operations (decompose, SVG layering, segmentation, 4K/8K work) use
+Action Scheduler group `nvoos-canvas` with a single-event cron fallback. Five
+agent tools are registered when the base plugin is active: `canvas_get_state`,
+`canvas_apply_recipe` (proposal-first), `canvas_create_mask`, `canvas_decompose`,
+and `canvas_export`.
 
 The Pro addon registers the `/ai/jobs*` routes (plus the identity library via
 `/ai/models` and fashion presets via `/ai/presets`) — see

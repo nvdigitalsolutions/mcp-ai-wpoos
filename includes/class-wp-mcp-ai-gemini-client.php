@@ -19,15 +19,17 @@ if ( ! class_exists( 'WP_MCP_AI_Gemini_Client' ) ) {
 	 * Provides a wrapper around Gemini's generateContent endpoint.
 	 */
 	class WP_MCP_AI_Gemini_Client {
-		const API_ENDPOINT            = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
-		const API_STREAM_ENDPOINT     = 'https://generativelanguage.googleapis.com/v1beta/models/%s:streamGenerateContent';
-		const API_LIST_MODELS         = 'https://generativelanguage.googleapis.com/v1beta/models';
-		const API_COUNT_TOKENS        = 'https://generativelanguage.googleapis.com/v1beta/models/%s:countTokens';
-		const API_EMBED_CONTENT       = 'https://generativelanguage.googleapis.com/v1beta/models/%s:embedContent';
-		const API_BATCH_EMBED_CONTENT = 'https://generativelanguage.googleapis.com/v1beta/models/%s:batchEmbedContent';
-		const API_CORPORA_ENDPOINT    = 'https://generativelanguage.googleapis.com/v1beta/corpora';
-		const API_BASE_URL            = 'https://generativelanguage.googleapis.com/v1beta/';
-		const DEFAULT_BASE_URL        = 'https://generativelanguage.googleapis.com/v1beta';
+		const API_ENDPOINT              = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
+		const API_STREAM_ENDPOINT       = 'https://generativelanguage.googleapis.com/v1beta/models/%s:streamGenerateContent';
+		const API_LIST_MODELS           = 'https://generativelanguage.googleapis.com/v1beta/models';
+		const API_COUNT_TOKENS          = 'https://generativelanguage.googleapis.com/v1beta/models/%s:countTokens';
+		const API_EMBED_CONTENT         = 'https://generativelanguage.googleapis.com/v1beta/models/%s:embedContent';
+		const API_BATCH_EMBED_CONTENT   = 'https://generativelanguage.googleapis.com/v1beta/models/%s:batchEmbedContent';
+		const API_CORPORA_ENDPOINT      = 'https://generativelanguage.googleapis.com/v1beta/corpora';
+		const API_BASE_URL              = 'https://generativelanguage.googleapis.com/v1beta/';
+		const API_INTERACTIONS_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+		const API_REVISION              = '2026-05-20';
+		const DEFAULT_BASE_URL          = 'https://generativelanguage.googleapis.com/v1beta';
 
 			/**
 			 * In-memory API key override. Set via set_api_key().
@@ -5265,6 +5267,293 @@ if ( ! class_exists( 'WP_MCP_AI_Gemini_Client' ) ) {
 			}
 
 			return $decoded;
+		}
+
+		/**
+		 * Whether the Interactions API transport is enabled for this site.
+		 *
+		 * The transport is opt-in until the W0 spike has verified the live
+		 * endpoint, headers, and response shape on the target host.
+		 *
+		 * @since 2026.12
+		 * @return bool
+		 */
+		public function is_interactions_enabled() {
+			/**
+			 * Filter whether the Gemini Interactions API transport is enabled.
+			 *
+			 * @since 2026.12
+			 * @param bool $enabled Default false until verified.
+			 */
+			return (bool) apply_filters( 'wp_mcp_ai_gemini_interactions_enabled', false );
+		}
+
+		/**
+		 * Create an interaction with the Gemini Interactions API.
+		 *
+		 * This is the transport used by Nano Banana 3 operations that are not
+		 * expressible through generateContent: hard masks, layer decomposition,
+		 * layered SVG, direct upscaling, segmentation, and dense perception maps.
+		 *
+		 * @since 2026.12
+		 * @param array $args { Arguments for the interaction request.
+		 *     @type string       $model                   Model id. Default gemini-nano-banana-3.
+		 *     @type string|array $input                   Text string or content-block array.
+		 *     @type array        $response_format         Response format object or array.
+		 *     @type array        $generation_config       generation_config (thinking_level, image_config).
+		 *     @type array        $tools                   Tool definitions (e.g. google_search).
+		 *     @type string       $previous_interaction_id Server-side conversation id.
+		 *     @type array        $response_modalities     e.g. array( 'text', 'image' ).
+		 *     @type bool         $store                   Whether to retain the interaction.
+		 *     @type int          $timeout                 Request timeout in seconds (30-600).
+		 * }.
+		 * @return array|WP_Error Normalised interaction result or error.
+		 */
+		public function interaction_create( array $args ) {
+			$api_key = $this->get_api_key();
+
+			if ( empty( $api_key ) ) {
+				return new WP_Error(
+					'wp_mcp_ai_missing_gemini_api_key',
+					__( 'No Gemini API key has been configured.', 'mcp-ai-wpoos' ),
+					array(
+						'status'  => 400,
+						'actions' => array(
+							'configure_gemini_api_key' => __( 'Add a Gemini API key in the NV oOS settings.', 'mcp-ai-wpoos' ),
+						),
+					)
+				);
+			}
+
+			$model = isset( $args['model'] ) ? sanitize_text_field( $args['model'] ) : 'gemini-nano-banana-3';
+
+			if ( '' === $model ) {
+				return new WP_Error( 'wp_mcp_ai_missing_gemini_model', __( 'A Gemini model must be supplied.', 'mcp-ai-wpoos' ), array( 'status' => 400 ) );
+			}
+
+			if ( ! isset( $args['input'] ) || ( is_string( $args['input'] ) && '' === trim( $args['input'] ) ) || ( is_array( $args['input'] ) && empty( $args['input'] ) ) ) {
+				return new WP_Error( 'wp_mcp_ai_missing_gemini_input', __( 'An input prompt or content block is required.', 'mcp-ai-wpoos' ), array( 'status' => 400 ) );
+			}
+
+			$payload = array(
+				'model' => $model,
+				'input' => $args['input'],
+			);
+
+			foreach ( array( 'response_format', 'generation_config', 'tools', 'response_modalities' ) as $key ) {
+				if ( ! empty( $args[ $key ] ) ) {
+					$payload[ $key ] = $args[ $key ];
+				}
+			}
+
+			if ( ! empty( $args['previous_interaction_id'] ) ) {
+				$payload['previous_interaction_id'] = sanitize_text_field( $args['previous_interaction_id'] );
+			}
+
+			if ( array_key_exists( 'store', $args ) ) {
+				$payload['store'] = (bool) $args['store'];
+			}
+
+			/**
+			 * Filter the Interactions API payload before dispatch.
+			 *
+			 * @since 2026.12
+			 * @param array $payload Prepared payload.
+			 * @param array $args    Original method arguments.
+			 */
+			$payload = apply_filters( 'wp_mcp_ai_gemini_interaction_payload', $payload, $args );
+
+			$encoded_payload = wp_json_encode( $payload );
+
+			if ( false === $encoded_payload ) {
+				return new WP_Error( 'wp_mcp_ai_encoding_error', __( 'Failed to encode the Gemini interaction payload.', 'mcp-ai-wpoos' ) );
+			}
+
+			$timeout = isset( $args['timeout'] ) ? absint( $args['timeout'] ) : 300;
+			$timeout = max( 30, min( 600, $timeout ) );
+
+			$headers                 = $this->build_request_headers( $api_key );
+			$headers['Api-Revision'] = self::API_REVISION;
+
+			$endpoint = $this->resolve_endpoint( self::API_INTERACTIONS_ENDPOINT );
+
+			WP_MCP_AI_Logger::log_event(
+				'gemini_interaction_request',
+				'Sending interaction request to Gemini.',
+				array(
+					'model'      => $model,
+					'task'       => isset( $args['generation_config']['image_config']['task'] ) ? $args['generation_config']['image_config']['task'] : '',
+					'image_size' => isset( $args['response_format']['image_size'] ) ? $args['response_format']['image_size'] : '',
+				)
+			);
+
+			$response = wp_remote_post(
+				$endpoint,
+				array(
+					'headers' => $headers,
+					'timeout' => $timeout,
+					'body'    => $encoded_payload,
+				)
+			);
+
+			if ( is_wp_error( $response ) ) {
+				WP_MCP_AI_Logger::log_error( 'Gemini interaction request failed.', array( 'error' => $response->get_error_message() ) );
+
+				return WP_MCP_AI_HTTP::prepare_transport_error(
+					$response,
+					'wp_mcp_ai_http_error',
+					__( 'The Gemini API request failed to complete.', 'mcp-ai-wpoos' ),
+					__( 'Gemini', 'mcp-ai-wpoos' )
+				);
+			}
+
+			$code     = wp_remote_retrieve_response_code( $response );
+			$body     = wp_remote_retrieve_body( $response );
+			$decoded  = json_decode( $body, true );
+			$json_err = json_last_error();
+
+			if ( JSON_ERROR_NONE !== $json_err || ! is_array( $decoded ) ) {
+				WP_MCP_AI_Logger::log_error( 'Failed to decode Gemini interaction response.', array( 'body' => $body ) );
+
+				return new WP_Error( 'wp_mcp_ai_invalid_response', __( 'The Gemini API returned malformed JSON.', 'mcp-ai-wpoos' ), array( 'status' => $code ) );
+			}
+
+			if ( $code < 200 || $code >= 300 ) {
+				$error_message = isset( $decoded['error']['message'] ) ? sanitize_text_field( $decoded['error']['message'] ) : __( 'Unexpected response from Gemini.', 'mcp-ai-wpoos' );
+
+				WP_MCP_AI_Logger::log_error(
+					'Gemini returned an error response for an interaction.',
+					array(
+						'code' => $code,
+						'body' => $decoded,
+					)
+				);
+
+				return new WP_Error(
+					'wp_mcp_ai_gemini_interaction_error',
+					$error_message,
+					array(
+						'status' => $code,
+						'body'   => $decoded,
+						'code'   => isset( $decoded['error']['status'] ) ? sanitize_text_field( $decoded['error']['status'] ) : '',
+					)
+				);
+			}
+
+			if ( isset( $decoded['status'] ) && in_array( $decoded['status'], array( 'failed', 'cancelled' ), true ) ) {
+				$message = isset( $decoded['error']['message'] ) ? sanitize_text_field( $decoded['error']['message'] ) : __( 'The Gemini interaction did not complete.', 'mcp-ai-wpoos' );
+
+				return new WP_Error(
+					'wp_mcp_ai_gemini_interaction_incomplete',
+					$message,
+					array(
+						'status' => 502,
+						'body'   => $decoded,
+					)
+				);
+			}
+
+			$result = $this->normalise_interaction_response( $decoded, $args );
+
+			WP_MCP_AI_Logger::log_event(
+				'gemini_interaction_response',
+				'Gemini interaction completed.',
+				array(
+					'model'  => $model,
+					'images' => count( $result['images'] ),
+					'id'     => $result['id'],
+				)
+			);
+
+			return $result;
+		}
+
+		/**
+		 * Normalise an Interactions API response into a stable result shape.
+		 *
+		 * Multi-output operations (layer decomposition, segmentation) must
+		 * preserve the order of image blocks. Convenience properties such as
+		 * output_image return only the last image and are deliberately not used.
+		 *
+		 * @since 2026.12
+		 * @param array $response Decoded API response.
+		 * @param array $args     Original method arguments.
+		 * @return array
+		 */
+		protected function normalise_interaction_response( array $response, array $args ) {
+			$images    = array();
+			$texts     = array();
+			$thoughts  = array();
+			$grounding = array();
+
+			$steps = isset( $response['steps'] ) && is_array( $response['steps'] ) ? $response['steps'] : array();
+
+			foreach ( $steps as $step ) {
+				$type = isset( $step['type'] ) ? $step['type'] : '';
+
+				if ( 'model_output' === $type ) {
+					$content = isset( $step['content'] ) && is_array( $step['content'] ) ? $step['content'] : array();
+
+					foreach ( $content as $block ) {
+						$block_type = isset( $block['type'] ) ? $block['type'] : '';
+
+						if ( 'image' === $block_type && ! empty( $block['data'] ) ) {
+							$images[] = array(
+								'data'      => $block['data'],
+								'mime_type' => isset( $block['mime_type'] ) ? sanitize_text_field( $block['mime_type'] ) : 'image/png',
+							);
+						} elseif ( 'text' === $block_type && isset( $block['text'] ) ) {
+							$texts[] = $block['text'];
+						}
+					}
+				} elseif ( 'thought' === $type && isset( $step['summary'] ) && is_array( $step['summary'] ) ) {
+					foreach ( $step['summary'] as $summary ) {
+						if ( isset( $summary['type'] ) && 'text' === $summary['type'] && isset( $summary['text'] ) ) {
+							$thoughts[] = $summary['text'];
+						}
+					}
+				} elseif ( in_array( $type, array( 'google_search_call', 'google_search_result' ), true ) ) {
+					$grounding[] = $step;
+				}
+			}
+
+			$id = '';
+			if ( isset( $response['id'] ) ) {
+				$id = sanitize_text_field( $response['id'] );
+			} elseif ( isset( $response['interaction_id'] ) ) {
+				$id = sanitize_text_field( $response['interaction_id'] );
+			}
+
+			$result = array(
+				'id'        => $id,
+				'model'     => isset( $args['model'] ) ? sanitize_text_field( $args['model'] ) : '',
+				'images'    => $images,
+				'text'      => implode( "\n", $texts ),
+				'thoughts'  => $thoughts,
+				'grounding' => $grounding,
+				'raw'       => $response,
+			);
+
+			if ( ! empty( $images ) ) {
+				$result['image']     = $images[0]['data'];
+				$result['mime_type'] = $images[0]['mime_type'];
+			}
+
+			if ( isset( $response['usage'] ) && is_array( $response['usage'] ) ) {
+				$result['usage'] = $response['usage'];
+			} elseif ( isset( $response['usage_metadata'] ) && is_array( $response['usage_metadata'] ) ) {
+				$result['usage'] = $response['usage_metadata'];
+			}
+
+			/**
+			 * Filter the normalised interaction result.
+			 *
+			 * @since 2026.12
+			 * @param array $result   Normalised result.
+			 * @param array $response Raw decoded response.
+			 * @param array $args     Original method arguments.
+			 */
+			return apply_filters( 'wp_mcp_ai_gemini_interaction_result', $result, $response, $args );
 		}
 	}
 }

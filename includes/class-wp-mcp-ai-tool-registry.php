@@ -2411,6 +2411,12 @@ if ( ! class_exists( 'WP_MCP_AI_Tool_Registry' ) ) {
 				'WP_MCP_AI_Tool_Gemini_Geospatial_Query'   => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-gemini-geospatial-query.php',
 				// Gemini image editing tool.
 				'WP_MCP_AI_Tool_Edit_Gemini_Image'         => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-edit-gemini-image.php',
+				// Nano Banana 3 layer, SVG, upscale, and perception tools.
+				'WP_MCP_AI_Tool_Decompose_Image_Layers'    => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-decompose-image-layers.php',
+				'WP_MCP_AI_Tool_Vectorize_Image_Layers'    => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-vectorize-image-layers.php',
+				'WP_MCP_AI_Tool_Upscale_Image_Nano_Banana' => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-upscale-image-nano-banana.php',
+				'WP_MCP_AI_Tool_Segment_Image_Objects'     => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-segment-image-objects.php',
+				'WP_MCP_AI_Tool_Generate_Depth_Map'        => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-generate-depth-map.php',
 				// Product scraping tool.
 				'WP_MCP_AI_Tool_Scrape_Product'            => WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-scrape-product.php',
 				// Image manipulation tools (Graphic Editor Suite).

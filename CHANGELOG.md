@@ -1,5 +1,19 @@
 # oOS – Changelog
 
+## [Unreleased] - 2026-12-09
+
+### Added — Canvas Studio and Nano Banana 3 layer tools (Proposal 193)
+
+- **Canvas Studio** (`addons/media-studio`, v0.8.0, `mode="canvas-studio"`): a layer-based, mask-first editing surface with document CRUD, a Konva stage (zoom/pan, undo/redo), a layer inspector, rectangle/brush/lasso masks, 9 foundational + 14 capability recipes, an edit graph with masters/compare/branch, Brand Lock tokens and WCAG contrast, reference-image slots, async operations with polling, a proof view, and composite export. The private `nvoos_canvas` CPT stores `nvoos-canvas-doc/v1` JSON. REST routes live under `/nvoos-media-studio/v1/canvas/*`.
+- **Async canvas operations**: decompose, SVG layering, segmentation, depth, and 4K/8K work queue through Action Scheduler group `nvoos-canvas` with a single-event cron fallback; the SPA polls `ops/<op>` and resumes on completion.
+- **Canvas provenance**: `/canvas/documents/<id>/export` renders the composite, runs the Brand Lock contrast gate (with a recorded override reason), writes IPTC 2025.1 XMP, builds the `nvoos-canvas-c2pa/v1` composite manifest, hashes the final bytes, and signs them through the configured `c2pa_sign_url` seam. The proof view exposes the manifest, masters, spend, and contrast results.
+- **Brand Lock**: `NV_oOS_Media_Studio_Canvas_Brand` reads Design System colour/font tokens and brand-kit identity, degrades gracefully without the addon, and audits text layers at WCAG AA in both the SPA and at export.
+- **Canvas agent tools**: `canvas_get_state`, `canvas_apply_recipe` (proposal-first; locked layers rejected), `canvas_create_mask`, `canvas_decompose`, and `canvas_export`. Registered through `wp_mcp_ai_register_tools`; no tool bypasses the model or cost gates.
+- **Nano Banana 3 transport**: `WP_MCP_AI_Gemini_Client::interaction_create()` sends `Api-Revision: 2026-05-20` to the Interactions API and normalises ordered `steps[]` image blocks. The transport is opt-in via `wp_mcp_ai_gemini_interactions_enabled` until the W0 live-key verification lands.
+- **Five new tools**: `decompose_image_layers`, `vectorize_image_layers`, `upscale_image_nano_banana`, `segment_image_objects`, and `generate_depth_map`. `edit_gemini_image` gains `image_size`, `background`, `thinking_level`, `mask_attachment_id`, `reference_attachment_ids` (up to 14), and `previous_interaction_id`. The Nano Banana upscaler is named separately from the existing Pro Sharp-based `upscale_image_ai` to avoid a class/slug collision.
+- **Hard-mask validation**: `WP_MCP_AI_Image_Mask_Validator` enforces lossless PNG, EXIF-oriented dimensions, opaque base, 512 px–2K area, ≤8:1 aspect, and at least one white pixel before dispatch.
+- **Model surface**: `gemini-nano-banana-3` is in both Gemini image tool allowlists, the admin image-model selector, and `media-model-catalog.json` (v1.2.0), with a catalog drift test.
+
 ## [1.2.31] - 2026-12-08
 
 ### Fixed — seeders are one-shot, locked, and idempotent

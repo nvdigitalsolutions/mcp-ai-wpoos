@@ -128,6 +128,34 @@ class Test_Media_Model_Catalog extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The Gemini image entries must match both tool allowlists.
+	 *
+	 * The allowlist is duplicated in the generate and edit tools, so a model
+	 * added to one and not the other would be selectable on only half the
+	 * surface. The media catalog must carry the same model.
+	 */
+	public function test_gemini_image_entries_match_tool_allowlists() {
+		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-generate-gemini-image.php';
+		require_once WP_MCP_AI_PATH . 'includes/tools/class-wp-mcp-ai-tool-edit-gemini-image.php';
+
+		$generate_rules = ( new WP_MCP_AI_Tool_Generate_Gemini_Image() )->get_tool_rules();
+		$edit_rules     = ( new WP_MCP_AI_Tool_Edit_Gemini_Image() )->get_tool_rules();
+
+		$generate_models = $generate_rules['model_requirements']['models'];
+		$edit_models     = $edit_rules['model_requirements']['models'];
+
+		$this->assertContains( 'gemini-nano-banana-3', $generate_models, 'Generate tool allowlist is missing Nano Banana 3' );
+		$this->assertContains( 'gemini-nano-banana-3', $edit_models, 'Edit tool allowlist is missing Nano Banana 3' );
+
+		$model = WP_MCP_AI_Media_Model_Catalog::get_model( 'gemini-nano-banana-3' );
+		$this->assertNotNull( $model, 'Media catalog is missing gemini-nano-banana-3' );
+		$this->assertSame( 'gemini', $model['provider'] );
+		$this->assertSame( 'image', $model['kind'] );
+		$this->assertSame( 'generate_gemini_image', $model['tool'] );
+		$this->assertContains( 'edit_gemini_image', $model['tools'] );
+	}
+
+	/**
 	 * Every declared tool slug is a real string and kind is inferable.
 	 */
 	public function test_tool_slugs_are_sane() {
