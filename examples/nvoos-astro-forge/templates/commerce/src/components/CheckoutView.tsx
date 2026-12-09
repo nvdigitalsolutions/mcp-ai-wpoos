@@ -42,7 +42,8 @@ import {
 	updateCheckoutCustomer,
 } from '../lib/commerce/checkout-api';
 import type { CheckoutAddress, CheckoutDoc, ShopDoc } from '../lib/commerce/types';
-import { clearCart, getCartSessionId } from '../lib/store/cart';
+import { clearCart, getCartSessionId, readCart } from '../lib/store/cart';
+import { syncServerCart } from '../lib/commerce/cart-api';
 import { commerce } from '../lib/commerce.generated';
 
 // ---------------------------------------------------------------------------
@@ -225,6 +226,21 @@ export default function CheckoutView({ shop }: Props) {
 				return;
 			}
 			sessionRef.current = session;
+
+			/*
+			 * The cart page syncs on "Continue to checkout", but a shopper can
+			 * reach this route directly (back/forward, bookmark, or a reload after
+			 * editing the cart). The local cart is the source of truth until the
+			 * order is placed, so reconcile it before reading the checkout. The
+			 * bridge's sync is idempotent, so this is a no-op when the server
+			 * already matches; a failure here is deliberately ignored and left to
+			 * the checkout read below, which reports the real cart state.
+			 */
+			const localLines = readCart();
+			if (localLines.length > 0) {
+				await syncServerCart(session, localLines);
+			}
+
 			const result = await getCheckout(session);
 			if (cancelled) {
 				return;
