@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-image-mask-validator.php';
+
 require_once WP_MCP_AI_PATH . 'includes/interfaces/interface-wp-mcp-ai-tool.php';
 require_once WP_MCP_AI_PATH . 'includes/interfaces/interface-wp-mcp-ai-tool-llm-sanitizer.php';
 require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-gemini-client.php';
@@ -109,57 +111,91 @@ class WP_MCP_AI_Tool_Edit_Gemini_Image implements WP_MCP_AI_Tool_Interface, WP_M
 			'type'                 => 'object',
 			'properties'           => array_merge(
 				array(
-					'prompt'              => array(
+					'prompt'                   => array(
 						'type'        => 'string',
 						'description' => __( 'Text instruction describing the desired edits (e.g., "remove background", "change sky to sunset", "make brighter").', 'mcp-ai-wpoos' ),
 					),
-					'attachment_id'       => array(
+					'attachment_id'            => array(
 						'type'        => 'integer',
 						'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 						'description' => __( 'WordPress attachment ID of the image to edit.', 'mcp-ai-wpoos' ),
 					),
-					'file_id'             => $this->get_file_id_parameter_schema( __( 'OpenAI or Gemini file identifier. Use this when the image was uploaded via the files endpoint.', 'mcp-ai-wpoos' ) ),
-					'url'                 => $this->get_url_parameter_schema( 'image', __( 'URL of the image to edit. REQUIRED when user attaches an image in chat - extract the "url" field from the message content segment (look for segments with type:"input_image" that contain a url field). Can be a WordPress media URL or external URL.', 'mcp-ai-wpoos' ) ),
-					'image_url'           => array(
+					'file_id'                  => $this->get_file_id_parameter_schema( __( 'OpenAI or Gemini file identifier. Use this when the image was uploaded via the files endpoint.', 'mcp-ai-wpoos' ) ),
+					'url'                      => $this->get_url_parameter_schema( 'image', __( 'URL of the image to edit. REQUIRED when user attaches an image in chat - extract the "url" field from the message content segment (look for segments with type:"input_image" that contain a url field). Can be a WordPress media URL or external URL.', 'mcp-ai-wpoos' ) ),
+					'image_url'                => array(
 						'type'        => 'string',
 						'description' => __( 'URL of the image to edit (legacy parameter, use "url" instead).', 'mcp-ai-wpoos' ),
 					),
-					'image_data'          => array(
+					'image_data'               => array(
 						'type'        => 'string',
 						'description' => __( 'Base64-encoded image data to edit (alternative to attachment_id, url, or file_id). Useful for editing images created in the chat.', 'mcp-ai-wpoos' ),
 					),
-					'source_mime_type'    => array(
+					'source_mime_type'         => array(
 						'type'        => 'string',
 						'description' => __( 'MIME type of the source image data (required when using image_data).', 'mcp-ai-wpoos' ),
 					),
-					'model'               => array(
+					'model'                    => array(
 						'type'        => 'string',
 						'description' => __( 'Gemini image model to use.', 'mcp-ai-wpoos' ),
 						'default'     => $defaults['model'],
 					),
-					'aspect_ratio'        => array(
+					'aspect_ratio'             => array(
 						'type'        => 'string',
 						'description' => __( 'Aspect ratio for the edited image.', 'mcp-ai-wpoos' ),
 						'enum'        => $aspect_choices,
 						'default'     => $defaults['aspect_ratio'],
 					),
-					'mime_type'           => array(
+					'mime_type'                => array(
 						'type'        => 'string',
 						'description' => __( 'Preferred MIME type for the saved image.', 'mcp-ai-wpoos' ),
 						'enum'        => $mime_choices,
 						'default'     => $defaults['mime_type'],
 					),
-					'file_name'           => array(
+					'image_size'               => array(
+						'type'        => 'string',
+						'description' => __( 'Output resolution tier. Hard-mask edits are capped at 2K; upscale afterwards for 4K/8K.', 'mcp-ai-wpoos' ),
+						'enum'        => array( '1K', '2K', '4K', '8K' ),
+						'default'     => '2K',
+					),
+					'background'               => array(
+						'type'        => 'string',
+						'description' => __( 'Background policy. Use transparent for RGBA PNG output (forces PNG).', 'mcp-ai-wpoos' ),
+						'enum'        => array( 'auto', 'transparent', 'opaque' ),
+					),
+					'thinking_level'           => array(
+						'type'        => 'string',
+						'description' => __( 'Reasoning depth. High is recommended for dense text, layered edits, and precise masks.', 'mcp-ai-wpoos' ),
+						'enum'        => array( 'minimal', 'medium', 'high' ),
+					),
+					'mask_attachment_id'       => array(
+						'type'        => 'integer',
+						'maximum'     => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+						'description' => __( 'Lossless PNG mask attachment. White pixels are editable; black pixels are preserved. The mask must match the base image dimensions exactly.', 'mcp-ai-wpoos' ),
+					),
+					'reference_attachment_ids' => array(
+						'type'        => 'array',
+						'description' => __( 'Up to 14 reference images (character, product, or style) for Nano Banana 3 subject consistency. References are sent as additional image blocks on the Interactions transport.', 'mcp-ai-wpoos' ),
+						'items'       => array(
+							'type'    => 'integer',
+							'maximum' => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
+						),
+						'maxItems'    => 14,
+					),
+					'previous_interaction_id'  => array(
+						'type'        => 'string',
+						'description' => __( 'Optional Interactions API id for a stateful follow-up edit. Ignored when the transport is generateContent.', 'mcp-ai-wpoos' ),
+					),
+					'file_name'                => array(
 						'type'        => 'string',
 						'description' => __( 'Optional base file name for the saved image attachment.', 'mcp-ai-wpoos' ),
 					),
-					'timeout'             => array(
+					'timeout'                  => array(
 						'type'        => 'integer',
 						'description' => __( 'Override the Gemini request timeout in seconds.', 'mcp-ai-wpoos' ),
 						'minimum'     => 5,
 						'maximum'     => 300,
 					),
-					'request_user_region' => array(
+					'request_user_region'      => array(
 						'type'        => 'boolean',
 						'description' => __( 'When true, pause execution and ask the user to draw a rectangle on the source image marking the region to edit. Because Gemini has no native mask channel, the rectangle is converted to an explicit prompt directive ("Apply changes only within the region x=…, y=…, width=…, height=…") so the model focuses its edit on that area.', 'mcp-ai-wpoos' ),
 						'default'     => false,
@@ -248,6 +284,55 @@ class WP_MCP_AI_Tool_Edit_Gemini_Image implements WP_MCP_AI_Tool_Interface, WP_M
 			return $source_image;
 		}
 
+		$mask = null;
+		if ( ! empty( $arguments['mask_attachment_id'] ) ) {
+			$mask = WP_MCP_AI_Image_Mask_Validator::validate_attachment( absint( $arguments['mask_attachment_id'] ), $source_image['data'], $user_id );
+
+			if ( is_wp_error( $mask ) ) {
+				return $mask;
+			}
+		}
+
+		$references = array();
+
+		if ( ! empty( $arguments['reference_attachment_ids'] ) && is_array( $arguments['reference_attachment_ids'] ) ) {
+			$reference_ids = array_slice( array_values( array_unique( array_map( 'absint', $arguments['reference_attachment_ids'] ) ) ), 0, 14 );
+
+			foreach ( $reference_ids as $reference_id ) {
+				if ( ! $reference_id ) {
+					continue;
+				}
+
+				if ( $user_id && ! current_user_can( 'read_post', $reference_id ) ) {
+					return new WP_Error( 'wp_mcp_ai_forbidden', __( 'You do not have permission to use one of the reference images.', 'mcp-ai-wpoos' ), array( 'status' => 403 ) );
+				}
+
+				$reference_mime = (string) get_post_mime_type( $reference_id );
+				$reference_file = get_attached_file( $reference_id );
+
+				if ( ! $reference_file || ! file_exists( $reference_file ) || ! in_array( $reference_mime, array( 'image/png', 'image/jpeg', 'image/webp' ), true ) ) {
+					return new WP_Error( 'wp_mcp_ai_invalid_reference', __( 'A reference image must be a PNG, JPEG, or WebP attachment.', 'mcp-ai-wpoos' ), array( 'status' => 400 ) );
+				}
+
+				if ( filesize( $reference_file ) > 20971520 ) {
+					return new WP_Error( 'wp_mcp_ai_reference_too_large', __( 'A reference image exceeds the 20 MB limit.', 'mcp-ai-wpoos' ), array( 'status' => 400 ) );
+				}
+
+				$reference_bytes = file_get_contents( $reference_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local attachment read.
+
+				if ( false === $reference_bytes || '' === $reference_bytes ) {
+					return new WP_Error( 'wp_mcp_ai_read_error', __( 'A reference image could not be read.', 'mcp-ai-wpoos' ), array( 'status' => 500 ) );
+				}
+
+				$references[] = array(
+					'attachment_id' => $reference_id,
+					'mime_type'     => $reference_mime,
+					// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encoding reference bytes for the API.
+					'data'          => base64_encode( $reference_bytes ),
+				);
+			}
+		}
+
 		// Ensure image data is base64-encoded for Gemini API.
 		// All sources return raw binary data, so we need to encode it.
 		if ( isset( $source_image['data'] ) && ! empty( $source_image['data'] ) ) {
@@ -270,23 +355,191 @@ class WP_MCP_AI_Tool_Edit_Gemini_Image implements WP_MCP_AI_Tool_Interface, WP_M
 		$model = isset( $arguments['model'] ) ? sanitize_text_field( $arguments['model'] ) : $defaults['model'];
 		$model = '' === $model ? $defaults['model'] : $model;
 
+		if ( ! empty( $references ) && 'gemini-nano-banana-3' !== $model ) {
+			return new WP_Error( 'wp_mcp_ai_references_require_nano_banana_3', __( 'Reference images require the gemini-nano-banana-3 model.', 'mcp-ai-wpoos' ), array( 'status' => 400 ) );
+		}
+
 		$file_name = isset( $arguments['file_name'] ) ? sanitize_file_name( $arguments['file_name'] ) : '';
 		$timeout   = isset( $arguments['timeout'] ) ? absint( $arguments['timeout'] ) : 0;
 
+		$image_size = isset( $arguments['image_size'] ) ? strtoupper( sanitize_text_field( $arguments['image_size'] ) ) : '2K';
+		if ( ! in_array( $image_size, array( '1K', '2K', '4K', '8K' ), true ) ) {
+			$image_size = '2K';
+		}
+
+		$background = isset( $arguments['background'] ) ? sanitize_key( $arguments['background'] ) : '';
+		if ( ! in_array( $background, array( 'auto', 'transparent', 'opaque' ), true ) ) {
+			$background = '';
+		}
+
+		$thinking_level = isset( $arguments['thinking_level'] ) ? sanitize_key( $arguments['thinking_level'] ) : '';
+		if ( ! in_array( $thinking_level, array( 'minimal', 'medium', 'high' ), true ) ) {
+			$thinking_level = '';
+		}
+
+		$previous_interaction_id = isset( $arguments['previous_interaction_id'] ) ? sanitize_text_field( $arguments['previous_interaction_id'] ) : '';
+
+		if ( $mask && in_array( $image_size, array( '4K', '8K' ), true ) ) {
+			return new WP_Error( 'wp_mcp_ai_mask_size_invalid', __( 'Hard-mask edits are capped at 2K. Upscale the edited result afterwards.', 'mcp-ai-wpoos' ), array( 'status' => 400 ) );
+		}
+
+		$has_explicit_aspect = isset( $arguments['aspect_ratio'] ) && '' !== $arguments['aspect_ratio'];
+		if ( $mask && ! $has_explicit_aspect ) {
+			$aspect_ratio = ''; // Preserve the base image aspect for mask edits.
+		}
+
+		if ( 'transparent' === $background ) {
+			$mime_type = 'image/png';
+		}
+
 		$client  = new WP_MCP_AI_Gemini_Client();
 		$options = array(
-			'model'        => $model,
-			'aspect_ratio' => $aspect_ratio,
-			'mime_type'    => $mime_type,
-			'source_image' => $source_image,
+			'model'                   => $model,
+			'aspect_ratio'            => $aspect_ratio,
+			'mime_type'               => $mime_type,
+			'source_image'            => $source_image,
+			'image_size'              => $image_size,
+			'background'              => $background,
+			'thinking_level'          => $thinking_level,
+			'previous_interaction_id' => $previous_interaction_id,
+			'mask'                    => $mask,
+			'references'              => $references,
 		);
 
 		if ( $timeout ) {
 			$options['timeout'] = max( 5, min( 300, $timeout ) );
 		}
 
-		// Use edit_image method (we'll need to add this to the Gemini client).
-		$image = $client->edit_image( $prompt, $options );
+		$use_interactions = $client->is_interactions_enabled()
+			&& ( 'gemini-nano-banana-3' === $model || null !== $mask || '' !== $background || '' !== $thinking_level || '' !== $previous_interaction_id || ! empty( $references ) );
+
+		if ( $mask && ! $client->is_interactions_enabled() ) {
+			return new WP_Error(
+				'wp_mcp_ai_gemini_interactions_required',
+				__( 'Hard-mask edits require the Gemini Interactions transport. Enable the wp_mcp_ai_gemini_interactions_enabled filter after verifying it with a live key.', 'mcp-ai-wpoos' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		if ( ! empty( $references ) && ! $client->is_interactions_enabled() ) {
+			return new WP_Error(
+				'wp_mcp_ai_gemini_interactions_required',
+				__( 'Reference images require the Gemini Interactions transport. Enable the wp_mcp_ai_gemini_interactions_enabled filter after verifying it with a live key.', 'mcp-ai-wpoos' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		if ( $use_interactions ) {
+			$base_block = array(
+				'type'      => 'image',
+				'mime_type' => $source_image['mime_type'],
+				'data'      => $source_image['data'],
+			);
+
+			if ( $mask ) {
+				$base_block['annotations'] = array(
+					array(
+						'type'           => 'image_metadata',
+						'reference_type' => 'base_image',
+					),
+				);
+			}
+
+			$input = array( $base_block );
+
+			if ( $mask ) {
+				$input[] = array(
+					'type'        => 'image',
+					'mime_type'   => 'image/png',
+					// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- base64_encode used to encode binary mask data for API transmission, not for obfuscation.
+					'data'        => base64_encode( $mask['data'] ),
+					'annotations' => array(
+						array(
+							'type'           => 'image_metadata',
+							'reference_type' => 'mask',
+						),
+					),
+				);
+			}
+
+			foreach ( $references as $reference ) {
+				$input[] = array(
+					'type'      => 'image',
+					'mime_type' => $reference['mime_type'],
+					'data'      => $reference['data'],
+				);
+			}
+
+			$input[] = array(
+				'type' => 'text',
+				'text' => $prompt,
+			);
+
+			$response_format = array(
+				'type'       => 'image',
+				'mime_type'  => $mime_type,
+				'image_size' => $image_size,
+			);
+
+			if ( '' !== $aspect_ratio ) {
+				$response_format['aspect_ratio'] = $aspect_ratio;
+			}
+
+			if ( '' !== $background ) {
+				$response_format['background'] = $background;
+			}
+
+			$generation_config = array();
+			if ( '' !== $thinking_level ) {
+				$generation_config['thinking_level'] = $thinking_level;
+			}
+
+			$interaction_args = array(
+				'model'             => $model,
+				'input'             => $input,
+				'response_format'   => $response_format,
+				'generation_config' => $generation_config,
+				'timeout'           => $timeout ? max( 30, min( 300, $timeout ) ) : 120,
+			);
+
+			if ( '' !== $previous_interaction_id ) {
+				$interaction_args['previous_interaction_id'] = $previous_interaction_id;
+			}
+
+			$interaction = $client->interaction_create( $interaction_args );
+
+			if ( is_wp_error( $interaction ) ) {
+				if ( $mask ) {
+					return $interaction;
+				}
+
+				WP_MCP_AI_Logger::log_error(
+					'gemini_edit_interaction_fallback',
+					'Interactions API failed; falling back to generateContent.',
+					array( 'error' => $interaction->get_error_message() )
+				);
+
+				$image = $client->edit_image( $prompt, $options );
+			} else {
+				if ( empty( $interaction['images'] ) ) {
+					return new WP_Error( 'wp_mcp_ai_image_storage_error', __( 'Gemini returned no images for the interaction.', 'mcp-ai-wpoos' ) );
+				}
+
+				$first = $interaction['images'][0];
+
+				$image = array(
+					'image'          => $first['data'],
+					'mime_type'      => $first['mime_type'],
+					'format'         => $this->map_mime_type_to_format( $first['mime_type'] ),
+					'model'          => $model,
+					'aspect_ratio'   => $aspect_ratio,
+					'usage'          => isset( $interaction['usage'] ) ? $interaction['usage'] : array(),
+					'interaction_id' => isset( $interaction['id'] ) ? $interaction['id'] : '',
+				);
+			}
+		} else {
+			$image = $client->edit_image( $prompt, $options );
+		}
 
 		if ( is_wp_error( $image ) ) {
 			return $image;
@@ -337,22 +590,27 @@ class WP_MCP_AI_Tool_Edit_Gemini_Image implements WP_MCP_AI_Tool_Interface, WP_M
 		$message = $text;
 
 		$result = array(
-			'attachment_id'     => $storage['attachment_id'],
-			'url'               => $storage['url'],
-			'download_url'      => isset( $storage['download_url'] ) && '' !== $storage['download_url'] ? $storage['download_url'] : $storage['url'],
-			'file_name'         => $storage['file_name'],
-			'mime_type'         => $storage['mime_type'],
-			'bytes'             => $storage['bytes'],
-			'title'             => $storage['title'],
-			'model'             => isset( $image['model'] ) ? $image['model'] : $model,
-			'aspect_ratio'      => isset( $image['aspect_ratio'] ) ? $image['aspect_ratio'] : $aspect_ratio,
-			'format'            => isset( $image['format'] ) ? $image['format'] : $this->map_mime_type_to_format( $storage['mime_type'] ),
-			'edit_instruction'  => $prompt,
-			'source_attachment' => isset( $arguments['attachment_id'] ) ? absint( $arguments['attachment_id'] ) : null,
-			'provider'          => 'gemini', // Track provider for accurate cost attribution.
-			'output_format'     => $output_format,
-			'text'              => $text, // Descriptive message for LLM and chat UI.
-			'message'           => $message,
+			'attachment_id'            => $storage['attachment_id'],
+			'url'                      => $storage['url'],
+			'download_url'             => isset( $storage['download_url'] ) && '' !== $storage['download_url'] ? $storage['download_url'] : $storage['url'],
+			'file_name'                => $storage['file_name'],
+			'mime_type'                => $storage['mime_type'],
+			'bytes'                    => $storage['bytes'],
+			'title'                    => $storage['title'],
+			'model'                    => isset( $image['model'] ) ? $image['model'] : $model,
+			'image_size'               => $image_size,
+			'interaction_id'           => isset( $image['interaction_id'] ) ? $image['interaction_id'] : '',
+			'cost_usd'                 => $this->estimate_image_cost( $image_size ),
+			'mask_attachment_id'       => $mask ? $mask['attachment_id'] : null,
+			'reference_attachment_ids' => array_values( wp_list_pluck( $references, 'attachment_id' ) ),
+			'aspect_ratio'             => isset( $image['aspect_ratio'] ) ? $image['aspect_ratio'] : $aspect_ratio,
+			'format'                   => isset( $image['format'] ) ? $image['format'] : $this->map_mime_type_to_format( $storage['mime_type'] ),
+			'edit_instruction'         => $prompt,
+			'source_attachment'        => isset( $arguments['attachment_id'] ) ? absint( $arguments['attachment_id'] ) : null,
+			'provider'                 => 'gemini', // Track provider for accurate cost attribution.
+			'output_format'            => $output_format,
+			'text'                     => $text, // Descriptive message for LLM and chat UI.
+			'message'                  => $message,
 		);
 
 		// Add vectorization metadata if SVG output was used.
@@ -385,6 +643,26 @@ class WP_MCP_AI_Tool_Edit_Gemini_Image implements WP_MCP_AI_Tool_Interface, WP_M
 		$result = $this->add_image_html_to_response( $result );
 
 		return $result;
+	}
+
+	/**
+	 * Estimate the USD cost of one image at a resolution tier.
+	 *
+	 * Derived from the published image-output token rate ($30 / 1M tokens)
+	 * and the per-tier output token counts (1,120 / 1,680 / 3,780 / 11,340).
+	 *
+	 * @param string $image_size 1K, 2K, 4K, or 8K.
+	 * @return float|null Cost in USD, or null for an unknown tier.
+	 */
+	protected function estimate_image_cost( $image_size ) {
+		$costs = array(
+			'1K' => 0.0336,
+			'2K' => 0.0504,
+			'4K' => 0.113,
+			'8K' => 0.3402,
+		);
+
+		return isset( $costs[ $image_size ] ) ? $costs[ $image_size ] : null;
 	}
 
 	/**
@@ -710,7 +988,7 @@ class WP_MCP_AI_Tool_Edit_Gemini_Image implements WP_MCP_AI_Tool_Interface, WP_M
 		} elseif ( '' !== $image_data ) {
 			// Use base64-encoded image data (blob) directly.
 			// This is useful for editing images that were just created in the chat.
-			$decoded_data = base64_decode( $image_data, true );
+			$decoded_data = base64_decode( $image_data, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Decoding user-supplied image data, not obfuscated code.
 
 			if ( false === $decoded_data ) {
 				return new WP_Error( 'wp_mcp_ai_invalid_image_data', __( 'The provided image data is not valid base64.', 'mcp-ai-wpoos' ), array( 'status' => 400 ) );
@@ -1244,7 +1522,7 @@ class WP_MCP_AI_Tool_Edit_Gemini_Image implements WP_MCP_AI_Tool_Interface, WP_M
 			return array();
 		}
 
-		$encoded = base64_encode( $file_contents );
+		$encoded = base64_encode( $file_contents ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encoding a local image file for API transmission, not obfuscation.
 
 		if ( '' === $encoded ) {
 			return array();
@@ -1353,12 +1631,12 @@ class WP_MCP_AI_Tool_Edit_Gemini_Image implements WP_MCP_AI_Tool_Interface, WP_M
 		return array(
 			'model_requirements'    => array(
 				'providers' => array( 'gemini' ),
-				'models'    => array( 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-exp-1206' ),
+				'models'    => array( 'gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-exp-1206' ),
 				'required'  => true,
 			),
 			'parameter_constraints' => array(
 				'required_fields'   => array( 'prompt' ),
-				'optional_fields'   => array( 'attachment_id', 'file_id', 'url', 'image_url', 'image_data', 'source_mime_type', 'model', 'aspect_ratio', 'mime_type', 'file_name', 'timeout' ),
+				'optional_fields'   => array( 'attachment_id', 'file_id', 'url', 'image_url', 'image_data', 'source_mime_type', 'model', 'aspect_ratio', 'mime_type', 'image_size', 'background', 'thinking_level', 'mask_attachment_id', 'reference_attachment_ids', 'previous_interaction_id', 'file_name', 'timeout' ),
 				'max_prompt_length' => 4000,
 			),
 			'rate_limits'           => array(

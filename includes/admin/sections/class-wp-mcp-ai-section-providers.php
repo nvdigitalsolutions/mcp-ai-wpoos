@@ -144,13 +144,13 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 					'claude-opus-5-5'   => 'Claude Opus 5.5 (Flagship)',
 					'claude-fable-5-1'  => 'Claude Fable 5.1 (Top Tier)',
 					'claude-sonnet-5-5' => 'Claude Sonnet 5.5 (Recommended)',
-					'claude-sonnet-5'  => 'Claude Sonnet 5',
-					'claude-opus-4-8'  => 'Claude Opus 4.8',
-					'claude-opus-4-7'  => 'Claude Opus 4.7',
-					'claude-opus-4-6'  => 'Claude Opus 4.6',
+					'claude-sonnet-5'   => 'Claude Sonnet 5',
+					'claude-opus-4-8'   => 'Claude Opus 4.8',
+					'claude-opus-4-7'   => 'Claude Opus 4.7',
+					'claude-opus-4-6'   => 'Claude Opus 4.6',
 					'claude-sonnet-4-6' => 'Claude Sonnet 4.6',
-					'claude-haiku-5-5' => 'Claude Haiku 5.5 (Fastest)',
-					'claude-haiku-4-5' => 'Claude Haiku 4.5',
+					'claude-haiku-5-5'  => 'Claude Haiku 5.5 (Fastest)',
+					'claude-haiku-4-5'  => 'Claude Haiku 4.5',
 				);
 			}
 
@@ -163,19 +163,19 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 			// Fallback to minimal list.
 			if ( empty( $gemini_models ) ) {
 				$gemini_models = array(
-					'gemini-4-carbon'       => 'Gemini 4 Carbon (Most Capable)',
-					'gemini-4-neon'         => 'Gemini 4 Neon (Fast Frontier)',
-					'gemini-4-hydrogen'     => 'Gemini 4 Hydrogen (Efficient)',
-					'gemini-4-argon'        => 'Gemini 4 Argon (Deprecated — routes to Carbon Dec 15)',
-					'gemini-3.8-flash'      => 'Gemini 3.8 Flash (Recommended)',
-					'gemini-3.7-flash'     => 'Gemini 3.7 Flash (Deprecated)',
-					'gemini-3.6-flash'     => 'Gemini 3.6 Flash',
-					'gemini-3.5-flash'     => 'Gemini 3.5 Flash (Deprecated)',
-					'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash Lite (Budget)',
+					'gemini-4-carbon'        => 'Gemini 4 Carbon (Most Capable)',
+					'gemini-4-neon'          => 'Gemini 4 Neon (Fast Frontier)',
+					'gemini-4-hydrogen'      => 'Gemini 4 Hydrogen (Efficient)',
+					'gemini-4-argon'         => 'Gemini 4 Argon (Deprecated — routes to Carbon Dec 15)',
+					'gemini-3.8-flash'       => 'Gemini 3.8 Flash (Recommended)',
+					'gemini-3.7-flash'       => 'Gemini 3.7 Flash (Deprecated)',
+					'gemini-3.6-flash'       => 'Gemini 3.6 Flash',
+					'gemini-3.5-flash'       => 'Gemini 3.5 Flash (Deprecated)',
+					'gemini-3.5-flash-lite'  => 'Gemini 3.5 Flash Lite (Budget)',
 					'gemini-3.1-pro-preview' => 'Gemini 3.1 Pro Preview',
-					'gemini-3.1-flash-lite' => 'Gemini 3.1 Flash Lite',
-					'gemini-2.5-pro'       => 'Gemini 2.5 Pro (Deprecated)',
-					'gemini-2.5-flash'     => 'Gemini 2.5 Flash (Deprecated)',
+					'gemini-3.1-flash-lite'  => 'Gemini 3.1 Flash Lite',
+					'gemini-2.5-pro'         => 'Gemini 2.5 Pro (Deprecated)',
+					'gemini-2.5-flash'       => 'Gemini 2.5 Flash (Deprecated)',
 				);
 			}
 
@@ -269,10 +269,10 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 			// Fallback to curated list when catalog is not available.
 			if ( empty( $kimi_models ) ) {
 				$kimi_models = array(
-					'kimi-k3.1-pro'   => 'Kimi K3.1 Pro (3T MoE, 1M Context, Recommended)',
-					'kimi-k3'         => 'Kimi K3 (2.8T MoE, 1M Context)',
-					'kimi-k2.7-code'  => 'Kimi K2.7 Code (256K, Deprecated)',
-					'kimi-k2.6'       => 'Kimi K2.6 (256K, Deprecated)',
+					'kimi-k3.1-pro'  => 'Kimi K3.1 Pro (3T MoE, 1M Context, Recommended)',
+					'kimi-k3'        => 'Kimi K3 (2.8T MoE, 1M Context)',
+					'kimi-k2.7-code' => 'Kimi K2.7 Code (256K, Deprecated)',
+					'kimi-k2.6'      => 'Kimi K2.6 (256K, Deprecated)',
 				);
 			}
 
@@ -772,9 +772,10 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Providers' ) ) {
 				'gemini_image_model'                 => array(
 					'type'        => 'select',
 					'label'       => __( 'Gemini Image Model', 'mcp-ai-wpoos' ),
-					'description' => __( 'Default model for image generation via Gemini. gemini-nano-banana-2.1 (Nano Banana 2.1, October 2026 GA) is the latest specialized image generation model with improved visual quality, multi-turn character consistency, text rendering, and wide/panoramic ratios (1:4/4:1/1:8/8:1). gemini-3.1-flash-image (Nano Banana 2) was deprecated on October 6, 2026 (no shutdown date announced).', 'mcp-ai-wpoos' ),
+					'description' => __( 'Default model for image generation via Gemini. gemini-nano-banana-3 (Nano Banana 3, December 2026 GA) adds hard-mask editing, native alpha transparency, 3–6-layer decomposition, object segmentation, depth/normal maps, 2K/4K/8K upscaling, editable layered SVG, and 14 reference images. gemini-nano-banana-2.1 remains the conservative default; gemini-3.1-flash-image (Nano Banana 2) was deprecated on October 6, 2026 (no shutdown date announced).', 'mcp-ai-wpoos' ),
 					'options'     => array(
-						'gemini-nano-banana-2.1' => 'Gemini Nano Banana 2.1 (Latest)',
+						'gemini-nano-banana-3'   => 'Gemini Nano Banana 3 (Latest)',
+						'gemini-nano-banana-2.1' => 'Gemini Nano Banana 2.1',
 						'gemini-3.1-flash-image' => 'Gemini 3.1 Flash Image — Nano Banana 2 (Deprecated)',
 						'gemini-exp-1206'        => 'Gemini Exp 1206 (Experimental)',
 					),

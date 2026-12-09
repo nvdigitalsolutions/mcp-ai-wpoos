@@ -690,6 +690,9 @@ Autonomous AI development loops with intelligent exit detection.
 - [CHAT_PRELOAD_CONNECTIONS_ENHANCEMENT.md](CHAT_PRELOAD_CONNECTIONS_ENHANCEMENT.md) - 🔮 Performance enhancement
 
 ### Technical Implementation
+- [193-canvas-studio-proposal.md](193-canvas-studio-proposal.md) - 🎨 Canvas Studio: layer-based, mask-first, provenance-native AI image editor on Nano Banana 3 (`gemini-nano-banana-3`), hosted as a `canvas-studio` mode in media-studio
+- [193-canvas-studio-research.md](193-canvas-studio-research.md) - 🎨 Research: verified Interactions API contract, Nano Banana 3 capability/limits/pricing, C2PA/EU AI Act, competitive scan, and Excalidraw/Frappe/Penpot/ComfyUI/SAM evaluation
+- [193-canvas-studio-implementation-plan.md](../plans/193-canvas-studio-implementation-plan.md) - 🎨 Implementation plan: W0–W8, 15-PR sequence, mask/upscale validation matrix, feature flags, and definition of done
 - [179-cognition-local-builder-profile-proposal.md](179-cognition-local-builder-profile-proposal.md) - 🪞 Local builder profile for agent sessions: three sources (Zed, Claude Code, Codex CLI), four providers (Ollama, LM Studio, OpenAI, Anthropic), one-shot aggregate report with no scores
 - [179-cognition-local-builder-profile-research.md](179-cognition-local-builder-profile-research.md) - 🪞 Research: SPACE/DORA/DX measurement limits, GDPR and local-first privacy, OWASP LLM safety, provider contracts, and the Zed store evidence
 - [179-cognition-local-builder-profile-implementation-plan.md](179-cognition-local-builder-profile-implementation-plan.md) - 🪞 Implementation plan: M0–M5, adapter trait, per-source suppression, provider negotiation ladder, 18–25 dev-days

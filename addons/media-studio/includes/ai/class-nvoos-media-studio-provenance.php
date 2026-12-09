@@ -223,15 +223,185 @@ class NV_oOS_Media_Studio_Provenance {
 	}
 
 	/**
+	 * Build the composite manifest for a Canvas Studio export.
+	 *
+	 * The manifest is deterministic: it lists every visible layer, the
+	 * operation graph, reference images, mask hashes, and the AI disclosure.
+	 * The C2PA signer receives it alongside the exported file, so the durable
+	 * record survives compositing (SynthID is provider-applied and may not).
+	 *
+	 * @param array $document Canvas document.
+	 * @param array $ledger   Layer ledger rows (attachment_id, layer_id, operation_id).
+	 * @param array $args     Optional brand audit and override metadata.
+	 * @return array
+	 */
+	public static function build_canvas_manifest( array $document, array $ledger, array $args = array() ) {
+		$layers = array();
+
+		foreach ( $ledger as $entry ) {
+			$attachment_id = isset( $entry['attachment_id'] ) ? absint( $entry['attachment_id'] ) : 0;
+			$file          = $attachment_id ? get_attached_file( $attachment_id ) : '';
+
+			$layers[] = array(
+				'layer_id'      => isset( $entry['layer_id'] ) ? sanitize_text_field( (string) $entry['layer_id'] ) : '',
+				'attachment_id' => $attachment_id,
+				'operation_id'  => isset( $entry['operation_id'] ) ? sanitize_text_field( (string) $entry['operation_id'] ) : '',
+				'mime_type'     => $attachment_id ? (string) get_post_mime_type( $attachment_id ) : '',
+				'sha256'        => $file && file_exists( $file ) ? (string) hash_file( 'sha256', $file ) : '',
+			);
+		}
+
+		$references = array();
+
+		foreach ( (array) ( isset( $document['references'] ) ? $document['references'] : array() ) as $reference ) {
+			$attachment_id = isset( $reference['attachment_id'] ) ? absint( $reference['attachment_id'] ) : 0;
+			$file          = $attachment_id ? get_attached_file( $attachment_id ) : '';
+
+			$references[] = array(
+				'attachment_id' => $attachment_id,
+				'sha256'        => $file && file_exists( $file ) ? (string) hash_file( 'sha256', $file ) : '',
+			);
+		}
+
+		$actions = array();
+		$nodes   = isset( $document['graph']['nodes'] ) ? (array) $document['graph']['nodes'] : array();
+		$models  = array();
+
+		foreach ( $nodes as $node ) {
+			if ( ! is_array( $node ) || empty( $node['id'] ) ) {
+				continue;
+			}
+
+			if ( isset( $node['result']['model'] ) && '' !== $node['result']['model'] ) {
+				$models[] = sanitize_text_field( (string) $node['result']['model'] );
+			}
+
+			$created_types = array( 'decompose', 'vectorize', 'segment', 'depth', 'cutout', 'sticker', 'upscale', 'quality-upscale', 'game-kit', 'map-to-3d', 'svg-layering' );
+			$type          = isset( $node['type'] ) ? sanitize_key( (string) $node['type'] ) : '';
+
+			$actions[] = array(
+				'action'       => in_array( $type, $created_types, true ) ? 'c2pa.created' : 'c2pa.edited',
+				'operation_id' => sanitize_text_field( (string) $node['id'] ),
+				'recipe'       => $type,
+				'status'       => isset( $node['status'] ) ? sanitize_key( (string) $node['status'] ) : '',
+				'cost_usd'     => isset( $node['cost_usd'] ) ? (float) $node['cost_usd'] : null,
+			);
+		}
+
+		$models = array_values( array_unique( array_filter( $models ) ) );
+
+		return array(
+			'schema'          => 'nvoos-canvas-c2pa/v1',
+			'claim_generator' => 'NV oOS Media Studio Canvas Studio/' . ( defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ? NVOOS_MEDIA_STUDIO_VERSION : '0.8.0' ),
+			'generated_at'    => gmdate( 'c' ),
+			'canvas'          => array(
+				'width'      => isset( $document['canvas']['width'] ) ? absint( $document['canvas']['width'] ) : 0,
+				'height'     => isset( $document['canvas']['height'] ) ? absint( $document['canvas']['height'] ) : 0,
+				'background' => isset( $document['canvas']['background'] ) ? sanitize_text_field( (string) $document['canvas']['background'] ) : 'transparent',
+				'title'      => isset( $document['title'] ) ? sanitize_text_field( (string) $document['title'] ) : '',
+			),
+			'layers'          => $layers,
+			'references'      => $references,
+			'assertions'      => array(
+				array(
+					'label' => 'c2pa.actions',
+					'data'  => array( 'actions' => $actions ),
+				),
+				array(
+					'label' => 'com.nvoos.ai.disclosure',
+					'data'  => array(
+						'provider' => 'Google Gemini',
+						'models'   => $models,
+						'synthid'  => 'provider-applied',
+						'notice'   => __( 'Generated or edited with AI. Provider watermarking may not survive compositing; this manifest is the durable disclosure.', 'nvoos-media-studio' ),
+					),
+				),
+			),
+			'brand'           => isset( $args['brand_audit'] ) ? $args['brand_audit'] : null,
+			'override'        => isset( $args['override'] ) ? $args['override'] : null,
+		);
+	}
+
+	/**
+	 * Record provenance for a Canvas Studio composite export.
+	 *
+	 * Order matters: XMP is embedded first (it rewrites file bytes), the SHA-256
+	 * of the final bytes is computed next, and only then is the file signed.
+	 * Any re-encode after signing would invalidate the credential.
+	 *
+	 * @param int   $attachment_id Exported attachment ID.
+	 * @param array $document      Canvas document.
+	 * @param array $ledger        Layer ledger.
+	 * @param int   $user_id       Acting user ID.
+	 * @param array $args          Brand audit and override metadata.
+	 * @return array
+	 */
+	public static function record_canvas_export( $attachment_id, array $document, array $ledger, $user_id = 0, array $args = array() ) {
+		$attachment_id = absint( $attachment_id );
+		$manifest      = self::build_canvas_manifest( $document, $ledger, $args );
+		$fields        = array(
+			'DigitalSourceType'   => NV_oOS_Media_Studio_XMP_Writer::DST_COMPOSITE_SYNTHETIC,
+			'AISystemUsed'        => 'NV oOS Canvas Studio (Google Gemini)',
+			'AISystemVersionUsed' => 'gemini-nano-banana-3',
+			'AIPromptWriterName'  => self::actor_name( $user_id ),
+			'photoshop:Credit'    => __( 'Composited with NV oOS Canvas Studio', 'nvoos-media-studio' ),
+			'photoshop:Source'    => 'canvas-studio',
+			'xmpRights:Marked'    => 'True',
+		);
+
+		$xmp_embedded = false;
+
+		if ( class_exists( 'NV_oOS_Media_Studio_XMP_Writer' ) && NV_oOS_Media_Studio_XMP_Writer::supports_mime( get_post_mime_type( $attachment_id ) ) ) {
+			$embedded     = NV_oOS_Media_Studio_XMP_Writer::embed( $attachment_id, $fields );
+			$xmp_embedded = true === $embedded;
+		}
+
+		$file                      = get_attached_file( $attachment_id );
+		$export_sha                = $file && file_exists( $file ) ? (string) hash_file( 'sha256', $file ) : '';
+		$manifest['export_sha256'] = $export_sha;
+
+		$signed = self::maybe_sign_c2pa(
+			$attachment_id,
+			array(
+				'manifest' => $manifest,
+				'sha256'   => $export_sha,
+				'format'   => 'nvoos-canvas-c2pa/v1',
+			)
+		);
+
+		return array(
+			'manifest'     => $manifest,
+			'sha256'       => $export_sha,
+			'xmp_embedded' => $xmp_embedded,
+			'c2pa_signed'  => ! empty( $signed['signed'] ),
+			'c2pa_reason'  => isset( $signed['reason'] ) ? sanitize_text_field( (string) $signed['reason'] ) : '',
+		);
+	}
+
+	/**
+	 * Human-readable actor name.
+	 *
+	 * @param int $user_id User ID.
+	 * @return string
+	 */
+	protected static function actor_name( $user_id ) {
+		$user_id = absint( $user_id );
+		$user    = $user_id ? get_userdata( $user_id ) : null;
+
+		return $user ? (string) $user->display_name : __( 'NV oOS Media Studio', 'nvoos-media-studio' );
+	}
+
+	/**
 	 * Best-effort C2PA signing round-trip against the configured service.
 	 *
 	 * Never fatal: without a configured (https) endpoint the file simply
 	 * carries the IPTC fields above, documented as a known limitation.
 	 *
-	 * @param int $attachment_id Attachment ID.
+	 * @param int   $attachment_id Attachment ID.
+	 * @param array $context       Optional manifest/hash context for the signer.
 	 * @return array{signed:bool,reason:string}
 	 */
-	public static function maybe_sign_c2pa( $attachment_id ) {
+	public static function maybe_sign_c2pa( $attachment_id, array $context = array() ) {
 		$attachment_id = absint( $attachment_id );
 
 		if ( ! self::is_c2pa_configured() ) {
@@ -247,18 +417,22 @@ class NV_oOS_Media_Studio_Provenance {
 		}
 		$url = esc_url_raw( trim( (string) $settings['c2pa_sign_url'] ) );
 
+		$payload = array(
+			'attachment_id' => $attachment_id,
+			'url'           => wp_get_attachment_url( $attachment_id ),
+			'mime_type'     => get_post_mime_type( $attachment_id ),
+		);
+
+		if ( ! empty( $context ) ) {
+			$payload = array_merge( $payload, $context );
+		}
+
 		$response = wp_remote_post(
 			$url,
 			array(
 				'timeout' => 30,
 				'headers' => array( 'Content-Type' => 'application/json' ),
-				'body'    => wp_json_encode(
-					array(
-						'attachment_id' => $attachment_id,
-						'url'           => wp_get_attachment_url( $attachment_id ),
-						'mime_type'     => get_post_mime_type( $attachment_id ),
-					)
-				),
+				'body'    => wp_json_encode( $payload ),
 			)
 		);
 

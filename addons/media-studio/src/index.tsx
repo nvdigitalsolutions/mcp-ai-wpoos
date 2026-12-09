@@ -32,6 +32,7 @@ interface BootstrapConfig {
 	height?: string;
 	mode?: MediaMode;
 	src?: string;
+	document_id?: number | string;
 	/**
 	 * Host islands (the Pro SPA) set this so the entry point's auto-mount
 	 * scan skips; the host mounts explicitly via mountMediaStudio().

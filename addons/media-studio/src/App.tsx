@@ -26,7 +26,11 @@ const FashionStudio = lazy( () =>
 	import( './components/FashionStudio' ).then( ( module ) => ( { default: module.FashionStudio } ) )
 );
 
-export type MediaMode = 'image-editor' | 'media-player' | 'audio-waveform' | 'fashion-studio';
+const CanvasStudio = lazy( () =>
+	import( './canvas/CanvasStudio' ).then( ( module ) => ( { default: module.CanvasStudio } ) )
+);
+
+export type MediaMode = 'image-editor' | 'media-player' | 'audio-waveform' | 'fashion-studio' | 'canvas-studio';
 
 interface AppProps {
 	config: {
@@ -36,10 +40,12 @@ interface AppProps {
 		mode?: MediaMode;
 		/** URL of the media file to load (image / video / audio). */
 		src?: string;
+		/** Canvas document id for `canvas-studio`. */
+		document_id?: number | string;
 	};
 }
 
-const ALLOWED_MODES: MediaMode[] = [ 'image-editor', 'media-player', 'audio-waveform', 'fashion-studio' ];
+const ALLOWED_MODES: MediaMode[] = [ 'image-editor', 'media-player', 'audio-waveform', 'fashion-studio', 'canvas-studio' ];
 
 export function App( { config }: AppProps ) {
 	const mode: MediaMode =
@@ -69,6 +75,19 @@ export function App( { config }: AppProps ) {
 				</Suspense>
 			);
 			break;
+			case 'canvas-studio':
+				surface = (
+					<Suspense
+						fallback={
+							<div className="nvoos-ms-loading" role="status">
+								{ __( 'Loading Canvas Studio…', 'nvoos-media-studio' ) }
+							</div>
+						}
+					>
+						<CanvasStudio documentId={ config.document_id } src={ config.src } toolkit={ config.toolkit } />
+					</Suspense>
+				);
+				break;
 		case 'image-editor':
 		default:
 			surface = <ImageEditor src={ config.src } toolkit={ config.toolkit } />;
