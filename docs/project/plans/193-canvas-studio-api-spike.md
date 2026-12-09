@@ -1,6 +1,6 @@
 # W0 spike — Gemini Interactions transport (Proposal 193)
 
-> **Status:** harness + fixtures defined · **live-key verification pending**
+> **Status:** harness + fixtures defined · **live verification partial** — the generate path, both error envelopes, and `generateContent` `imageConfig` were confirmed against a live key on 2026-12-10 (see below)
 > **Companion:** [`193-canvas-studio-implementation-plan.md`](193-canvas-studio-implementation-plan.md) §2
 > **Research:** [`../proposals/193-canvas-studio-research.md`](../proposals/193-canvas-studio-research.md) §2
 
@@ -17,6 +17,57 @@ unit-tested against mocked responses. The remaining risk is WordPress-specific:
 5. Whether `generateContent` accepts `imageConfig.imageSize`, `imageConfig.task`,
    and `background` (the fallback envelope).
 6. The practical PHP memory ceiling for 4K/8K base64 bodies.
+
+## Live verification results (2026-12-10)
+
+Run through `wp_remote_post()` from the `oos-wp` container against `models/gemini-nano-banana-3`
+(one paid 1K image; every other probe returned a `400` and cost nothing).
+
+| Probe | Result |
+|---|---|
+| `GET /v1beta/models` | Key is valid. `models/gemini-nano-banana-3` exists, advertising `generateContent`, `countTokens`, `batchGenerateContent`. **No model advertises an `interactions` method.** |
+| `POST /v1beta/interactions` (empty body) | Route exists (`400`, not `404`). Envelope: `{error:{message, code:"invalid_request"}}`. |
+| Same call without `Api-Revision` | Byte-identical response — the header is **not yet enforced**. |
+| `interactions` 1K text→image | `200`. `object: "interaction"`, `service_tier: "standard"`, `usage.total_output_tokens: 1120`, `output_tokens_by_modality: [{modality:"image", tokens:1120}]`, `total_thought_tokens: 792`. |
+| `steps[]` order | `[0] {type:"thought", signature:"<4.7 MB string>"}`, `[1] {type:"model_output", content:[{type:"image", mime_type, data}]}`. `model_output` is last; the thought step carries no `summary`. |
+| `generateContent` `imageConfig` | Accepted and validated. `imageSize: "BOGUS-SIZE"` → `400 INVALID_ARGUMENT`: *“Supported values are: 1K, 2K, 4K, 8K, or '<width>x<height>' with positive integer dimensions.”* |
+| `task:"upscale"` + `aspectRatio` | `400 INVALID_ARGUMENT`: *“aspect_ratio is not supported for upsampling; the output keeps the input image's aspect ratio.”* — confirms the research constraint. |
+
+### Confirmed
+
+- `normalise_interaction_response()`'s parser matches the live shape: it filters `model_output`,
+  then reads `content[].type === 'image'` with `data` / `mime_type`, and skips the `thought` step
+  because it has no `summary`.
+- The response decodes cleanly through `wp_remote_retrieve_body()` + `json_decode()`.
+- `generationConfig.imageConfig` works on `generateContent` too, so the fallback envelope is viable
+  for generate/edit and the resolution ladder is not Interactions-only.
+- **New capability:** `imageSize` also accepts arbitrary `'<width>x<height>'` dimensions, which the
+  catalog and research do not currently record.
+
+### Discrepancies against the implementation
+
+1. **Error `code` is dropped on interactions failures.** `interaction_create()` reads
+   `$decoded['error']['status']`, but the interactions endpoint returns `error.code` as a *string*
+   (`"invalid_request"`) with no `status`. `error.message` is fine; the `WP_Error` data `code`
+   arrives empty. `generateContent` uses the other envelope
+   (`{error:{code:400, message, status:"INVALID_ARGUMENT"}}`), so both shapes now exist in the wild.
+2. **`raw` retains the thought signature.** `normalise_interaction_response()` returns
+   `'raw' => $response`, which keeps a ~4.7 MB signature string (observed at 1K) plus the base64
+   image. Acceptable at 1K; at 4K/8K this is the PHP memory ceiling from item 6.
+3. **`Api-Revision` is sent but unenforced**, so it cannot be relied on to pin the contract yet.
+
+### Still unverified
+
+Mask edit at 2K, layer decomposition, object segmentation, `svg_layering`, 8K upscale, and an
+expired `previous_interaction_id`. Run the fixture table below before changing any defaults.
+
+### Decision
+
+Keep `wp_mcp_ai_gemini_interactions_enabled` **opt-in**. The generate path is proven, but the
+multi-output operations that justify the transport (layers, segmentation, SVG, 8K) have not been
+exercised, so the default must not flip yet.
+
+---
 
 ## How to run the spike
 

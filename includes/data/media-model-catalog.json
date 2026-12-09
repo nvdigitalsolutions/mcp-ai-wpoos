@@ -298,7 +298,7 @@
       "thinking_levels": ["minimal", "medium", "high"],
       "tasks": ["upscale", "svg_layering"],
       "backgrounds": ["auto", "transparent", "opaque"],
-      "notes": "Hard-mask edits are capped at the 2K patch budget with a 512px minimum and 8:1 aspect ceiling. 8K upscaling requires a 2K-tier input. SVG layering is single-turn. Pricing: $0.0336/$0.0504/$0.113/$0.3402 per 1K/2K/4K/8K."
+      "notes": "Hard-mask edits are capped at the 2K patch budget with a 512px minimum and 8:1 aspect ceiling. 8K upscaling requires a 2K-tier input. imageSize also accepts <width>x<height> dimensions. SVG layering is single-turn. Pricing: $0.0336/$0.0504/$0.113/$0.3402 per 1K/2K/4K/8K."
     }
   ]
 }

@@ -5421,6 +5421,16 @@ if ( ! class_exists( 'WP_MCP_AI_Gemini_Client' ) ) {
 			if ( $code < 200 || $code >= 300 ) {
 				$error_message = isset( $decoded['error']['message'] ) ? sanitize_text_field( $decoded['error']['message'] ) : __( 'Unexpected response from Gemini.', 'mcp-ai-wpoos' );
 
+				// The Interactions endpoint reports a machine-readable string code
+				// (`invalid_request`) instead of `status`; `generateContent` uses
+				// `status` plus a numeric `code`. Accept either (verified 2026-12-10).
+				$error_code = '';
+				if ( isset( $decoded['error']['status'] ) ) {
+					$error_code = sanitize_text_field( (string) $decoded['error']['status'] );
+				} elseif ( isset( $decoded['error']['code'] ) ) {
+					$error_code = sanitize_text_field( (string) $decoded['error']['code'] );
+				}
+
 				WP_MCP_AI_Logger::log_error(
 					'Gemini returned an error response for an interaction.',
 					array(
@@ -5435,7 +5445,7 @@ if ( ! class_exists( 'WP_MCP_AI_Gemini_Client' ) ) {
 					array(
 						'status' => $code,
 						'body'   => $decoded,
-						'code'   => isset( $decoded['error']['status'] ) ? sanitize_text_field( $decoded['error']['status'] ) : '',
+						'code'   => $error_code,
 					)
 				);
 			}

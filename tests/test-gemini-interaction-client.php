@@ -136,6 +136,50 @@ class Test_Gemini_Interaction_Client extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The Interactions endpoint reports `error.code`, not `error.status`.
+	 *
+	 * Verified live on 2026-12-10: an invalid body returns
+	 * `{error:{message:"…", code:"invalid_request"}}`.
+	 */
+	public function test_interaction_create_reads_interactions_error_code() {
+		add_filter(
+			'pre_http_request',
+			static function ( $preempt, $args, $url ) {
+				if ( false === strpos( $url, '/interactions' ) ) {
+					return $preempt;
+				}
+
+				return array(
+					'response' => array( 'code' => 400 ),
+					'body'     => wp_json_encode(
+						array(
+							'error' => array(
+								'message' => 'Invalid JSON payload: syntax error in request body.',
+								'code'    => 'invalid_request',
+							),
+						)
+					),
+				);
+			},
+			10,
+			3
+		);
+
+		$client = new WP_MCP_AI_Gemini_Client();
+		$result = $client->interaction_create(
+			array(
+				'model' => 'gemini-nano-banana-3',
+				'input' => 'test',
+			)
+		);
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_gemini_interaction_error', $result->get_error_code() );
+		$this->assertSame( 400, $result->get_error_data()['status'] );
+		$this->assertSame( 'invalid_request', $result->get_error_data()['code'] );
+	}
+
+	/**
 	 * Empty input is rejected before dispatch.
 	 */
 	public function test_interaction_create_rejects_empty_input() {
