@@ -456,6 +456,15 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 			wp_mkdir_p( $temp_dir );
 		}
 
+		// The uploads temp directory is created by whichever process got there
+		// first. When WP-CLI runs as a different user than PHP-FPM the directory
+		// can exist but be unwritable, and copy() then fails with a permission
+		// warning. Fall back to the system temp directory in that case rather
+		// than failing the whole render.
+		if ( ! wp_is_writable( $temp_dir ) ) {
+			$temp_dir = get_temp_dir();
+		}
+
 		$file_info = pathinfo( $file_path );
 		$extension = isset( $file_info['extension'] ) ? $file_info['extension'] : 'png';
 		$temp_name = 'product-' . $attachment_id . '-' . wp_generate_password( 12, false ) . '.' . $extension;
@@ -579,6 +588,12 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 
 		if ( ! file_exists( $temp_dir ) ) {
 			wp_mkdir_p( $temp_dir );
+		}
+
+		// See duplicate_attachment_file(): the uploads temp directory may exist
+		// but be unwritable when the CLI user differs from PHP-FPM.
+		if ( ! wp_is_writable( $temp_dir ) ) {
+			$temp_dir = get_temp_dir();
 		}
 
 		$file_name = 'product-url-' . wp_generate_password( 12, false ) . '.' . $extension;
@@ -1010,6 +1025,12 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 			wp_mkdir_p( $temp_dir );
 		}
 
+		// See duplicate_attachment_file(): the uploads temp directory may exist
+		// but be unwritable when the CLI user differs from PHP-FPM.
+		if ( ! wp_is_writable( $temp_dir ) ) {
+			$temp_dir = get_temp_dir();
+		}
+
 		$file_name = 'ai-integrated-' . wp_generate_password( 12, false ) . '.' . $format;
 		$file_path = trailingslashit( $temp_dir ) . $file_name;
 
@@ -1366,6 +1387,12 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 
 			$upload_dir  = wp_upload_dir();
 			$temp_dir    = trailingslashit( $upload_dir['basedir'] ) . 'wp-mcp-ai-temp';
+
+			// Fall back to the system temp directory when uploads is unwritable.
+			if ( ! wp_is_writable( $temp_dir ) ) {
+				$temp_dir = get_temp_dir();
+			}
+
 			$output_name = 'composited-' . wp_generate_password( 12, false ) . '.png';
 			$output_path = trailingslashit( $temp_dir ) . $output_name;
 
@@ -1460,6 +1487,12 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 		// Save result.
 		$upload_dir  = wp_upload_dir();
 		$temp_dir    = trailingslashit( $upload_dir['basedir'] ) . 'wp-mcp-ai-temp';
+
+		// Fall back to the system temp directory when uploads is unwritable.
+		if ( ! wp_is_writable( $temp_dir ) ) {
+			$temp_dir = get_temp_dir();
+		}
+
 		$output_name = 'composited-' . wp_generate_password( 12, false ) . '.png';
 		$output_path = trailingslashit( $temp_dir ) . $output_name;
 
@@ -1747,10 +1780,11 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 				'max_execution_time'  => 300, // Video mode can take up to 5 minutes.
 			),
 			'dependencies'          => array(
-				'required_settings'   => array(
-					// At least one of these API keys must be present.
-					'gemini_api_key' => 'gemini_api_key', // Preferred for AI integration.
-					'openai_api_key' => 'openai_api_key', // Fallback for AI integration and composite mode.
+				// Either key is enough: Gemini is preferred for AI integration,
+				// OpenAI is the fallback and is also used by composite mode.
+				'any_settings'        => array(
+					'gemini_api_key' => 'gemini_api_key',
+					'openai_api_key' => 'openai_api_key',
 				),
 				'required_extensions' => array( 'imagick', 'gd' ), // At least one required for composite mode.
 				'optional_tools'      => array( 'generate_veo_video' ), // Required for video mode.

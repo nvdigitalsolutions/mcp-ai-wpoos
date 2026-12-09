@@ -449,6 +449,41 @@ class WP_MCP_AI_OKF_Writer {
 	}
 
 	/**
+	 * Reverse the HTML entities that `wp_kses_post()` introduces.
+	 *
+	 * `wp_kses_post()` is the correct sanitiser for untrusted markup, but it
+	 * entity-encodes `& < > " '` in text nodes. OKF concepts and log entries are
+	 * markdown written to disk verbatim and never echoed as HTML, so that
+	 * encoding is corruption: a bare `&` is stored as `&amp;`, and rewriting the
+	 * same content turns it into `&amp;amp;`.
+	 *
+	 * Run kses first, then call this to restore the characters. The decode is a
+	 * single non-recursive pass, which is the exact inverse of the encode. It
+	 * cannot reintroduce a live tag: kses removes disallowed tags outright
+	 * rather than encoding them, and a recursive decode is deliberately avoided
+	 * so `&amp;lt;script&amp;gt;` stays inert.
+	 *
+	 * @since 1.2.30
+	 *
+	 * @param string $text Kses-sanitised text.
+	 * @return string Text with the kses-introduced entities decoded once.
+	 */
+	public static function decode_kses_entities( $text ) {
+		// Single pass: strtr() does not re-scan its own replacements.
+		return strtr(
+			(string) $text,
+			array(
+				'&amp;'  => '&',
+				'&lt;'   => '<',
+				'&gt;'   => '>',
+				'&quot;' => '"',
+				'&#039;' => "'",
+				'&#39;'  => "'",
+			)
+		);
+	}
+
+	/**
 	 * Append an entry to the nearest log.md in the bundle.
 	 *
 	 * Creates log.md if it does not exist at the given path.
@@ -475,7 +510,7 @@ class WP_MCP_AI_OKF_Writer {
 
 		$log_path = $dir_path . '/log.md';
 		$today    = gmdate( 'Y-m-d' );
-		$log_line = '* **' . sanitize_text_field( $action ) . '**: ' . wp_kses_post( $entry );
+		$log_line = '* **' . sanitize_text_field( $action ) . '**: ' . self::decode_kses_entities( wp_kses_post( $entry ) );
 
 		if ( ! file_exists( $log_path ) ) {
 			// Create new log file.

@@ -157,6 +157,31 @@ one a CG test asserted. A port-parity guard (fail when a ported file's failure
 envelope diverges from its base counterpart) is the durable fix; per-commit
 sweeps are not.
 
+### Engine files outside `src/tools/`
+
+Not every base fix lands in a toolkit. The WP-layer **engines** are mirrored too
+and take a different transform: CG keeps the same class body but prefixes global
+functions with `\` (`\wp_kses_post`, `\gmdate`, `\file_exists`).
+
+| Base | CG (`nvoos-content-graph-ai`) |
+|---|---|
+| `includes/okf/class-wp-mcp-ai-okf-writer.php` | `src/Engine/Okf/OkfWriter.php` |
+| `includes/okf/class-wp-mcp-ai-okf-parser.php` | `src/Engine/Okf/…` |
+| `includes/tools/okf/class-wp-mcp-ai-tool-okf-write-concept.php` | *no equivalent — the OKF tool surface is not mirrored* |
+
+So a base fix to the write-concept **tool** has no port target, while a fix to
+the **writer** does. Check both before concluding "nothing to port".
+
+**Open port (2026-12-09).** `OkfWriter::append_log()` still runs
+`\wp_kses_post( $entry )` on the markdown log line, so a log entry containing a
+bare `&` is written as `&amp;` and compounds to `&amp;amp;` on the next write to
+the same day section. The base fixed this in 1.2.30 by adding
+`WP_MCP_AI_OKF_Writer::decode_kses_entities()` — a single non-recursive `strtr`
+over the five entities kses introduces — and routing both
+`write_concept()`'s body and `append_log()` through it. Port the helper, then
+route `append_log()`. The CG `write_concept()` body path is already clean; do
+not add kses there.
+
 ## Byte-identity verifier
 
 Write a one-shot `bin/verify-<cluster>.php` that RECONSTRUCTS the expected

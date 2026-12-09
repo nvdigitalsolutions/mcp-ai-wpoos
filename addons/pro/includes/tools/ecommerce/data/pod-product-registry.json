@@ -1,0 +1,250 @@
+{
+  "$schema_version": "1.0",
+  "generated": "2026-12-09",
+  "generator": "dj-pf-catalog.php against Printful API v2 catalog-products",
+  "purpose": "Machine registry for matching a planned graphic to a printable product, technique and placement before the artwork is authored. Enforced by bin/dj-print-preflight.php and referenced by reference/product-placement-matrix.md.",
+  "authority": {
+    "placement_names_and_techniques": "Printful API v2 GET /v2/catalog-products/{id} -> data.placements[]",
+    "print_dimensions": "Printful product page > File guidelines. The API does NOT return reliable print-area dimensions; treat any dimension here as advisory and the product template as authoritative.",
+    "file_rules": "https://help.printful.com/hc/en-us/articles/50264019148177",
+    "placement_change": "https://help.printful.com/hc/en-us/articles/19074453565852 (front deprecated for new products since 2025-05-17; use front_large)"
+  },
+  "global_rules": {
+    "colour_profile": "sRGB IEC61966-2.1",
+    "accepted_formats": ["png", "jpeg"],
+    "rejected_formats": ["pdf", "svg"],
+    "format_rule": "PNG and JPEG only. PDF is rejected because hidden layers, blend modes and embedded fonts make output unpredictable. SVG is not an accepted print file at all - a vector is an authoring intermediate, never the upload.",
+    "dpi_range": [150, 600],
+    "dpi_rule": "At least 150 DPI for apparel and large format; 300 DPI for paper prints and small detailed items. Below 150 is rejected; above 600 brings no benefit.",
+    "max_file_mb": 200,
+    "max_pixels": [20000, 20000],
+    "filename": "no double dot before the extension",
+    "blank_product_rule": "A design that reads as empty is treated as a blank product and never fulfils: white artwork on white fabric, artwork placed outside the print area, or any design smaller than 10 px. Embroidery thinner than 0.3 in counts as blank too.",
+    "avoid": [
+      "semi-transparent effects - the white underbase speckles through on non-white garments",
+      "black artwork on black garments",
+      "neon or out-of-sRGB colour",
+      "solid full-bleed backgrounds on DTG",
+      "intricate designs with tiny details, especially on thick fabric or embroidery",
+      "precise placement on all-over print and sublimation products"
+    ],
+    "mockup_placement": "mockup is not a production placement",
+    "conflict_rule": "never place artwork in two placements listed as conflicting on the same item",
+    "dimension_rule": "artwork must be authored at the placement aspect ratio; never stretch one composition across differing ratios"
+  },
+  "techniques": {
+    "dtg": {
+      "label": "Direct-to-garment",
+      "accepts": ["png", "jpeg"],
+      "prefer": "png",
+      "alpha_expected": true,
+      "semi_transparency": "avoid - the white underbase speckles through on dark garments",
+      "dpi_min": 150,
+      "dpi_ideal": 300,
+      "min_line_mm": 2,
+      "notes": "PNG is the go-to format for DTG because the technique needs a transparent background, which JPEG cannot carry. Small text and fine detail blur into fabric texture. Thicker cotton absorbs more ink; tri-blend reads washed-out and vintage."
+    },
+    "dtfilm": {
+      "label": "DTF film",
+      "accepts": ["png", "jpg"],
+      "prefer": "png",
+      "alpha_expected": true,
+      "semi_transparency": "avoid — very thin elements may peel or crack",
+      "dpi_min": 150,
+      "dpi_ideal": 300,
+      "min_line_mm": 2,
+      "notes": "Same artwork family as DTG. Placement names end in _dtf."
+    },
+    "sublimation": {
+      "label": "Sublimation",
+      "accepts": ["jpeg", "png"],
+      "prefer": "jpeg",
+      "alpha_expected": false,
+      "semi_transparency": "acceptable - no underbase",
+      "dpi_min": 300,
+      "bleed": "fill the bleed area; expect curvature and seam wrap",
+      "notes": "AOP, sublimation and paper printing handle JPEG more efficiently at large dimensions, which is why Printful prefers it there. Colour is dyed into the substrate, so light artwork on a dark substrate is impossible. Do not rely on precise placement."
+    },
+    "digital": {
+      "label": "Digital print",
+      "accepts": ["png", "jpg"],
+      "alpha_expected": true,
+      "dpi_min": 300,
+      "notes": "Paper, posters, stickers. Die-cut needs a clean silhouette with no stray pixels outside the cut line."
+    },
+    "embroidery": {
+      "label": "Embroidery",
+      "accepts": ["png"],
+      "alpha_expected": true,
+      "dpi": "not applicable - the file is digitised",
+      "min_text_mm": 6.35,
+      "min_line_mm": 1.27,
+      "min_feature_in": 0.3,
+      "gradients": false,
+      "photographic": false,
+      "colour_limit": "6 thread colours per design maximum, including any colour used to fill empty areas; 15 colours available in standard embroidery",
+      "house_rule": "3 thread colours or fewer, stricter than Printful's 6",
+      "negative_space": "avoid - unfilled gaps embroider patchy and the design puckers; fill empty areas with colour",
+      "notes": "Below about 5 mm cap height counters close and letters read as blobs. Hat artwork is authored around 4 x 2 in. Digitisation may adjust the file; the approval-sheet preview is more accurate than the mockup."
+    },
+    "cut-sew": {
+      "label": "Cut and sew / all-over print",
+      "accepts": ["png", "jpg"],
+      "alpha_expected": false,
+      "bleed": "fill every panel",
+      "notes": "For patterns and all-over graphics only. Seams cut through the artwork."
+    }
+  },
+  "families": [
+    {
+      "family": "tee_adult",
+      "label": "Unisex Staple T-Shirt",
+      "catalog_product_id": 71,
+      "brand_model": "Bella + Canvas 3001",
+      "default_placement": "front_large",
+      "placements": {
+        "front_large": { "technique": "dtg", "print_area_in": [15, 18], "area_source": "printful_standard_2025", "aspect": "5:6" },
+        "front": { "technique": "dtg", "print_area_in": [12, 16], "area_source": "legacy", "legacy": true },
+        "front_dtf": { "technique": "dtfilm", "print_area_in": null, "area_source": "verify" },
+        "back": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "sleeve_left": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "sleeve_right": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "embroidery_chest_left": { "technique": "embroidery", "print_area_in": null, "area_source": "verify" },
+        "embroidery_chest_center": { "technique": "embroidery", "print_area_in": null, "area_source": "verify" }
+      },
+      "conflicts": [["front", "front_large"], ["front", "front_dtf"], ["front_large", "front_dtf"]],
+      "best_for": ["single focal graphic", "typographic", "character row", "still life", "circular badge"],
+      "avoid": ["full-bleed pattern"],
+      "notes": "The workhorse. front_large is the only placement cleared for a 5:6 print master."
+    },
+    {
+      "family": "tee_youth",
+      "label": "Youth Staple Tee",
+      "catalog_product_id": 307,
+      "brand_model": "Bella + Canvas 3001Y",
+      "default_placement": "front",
+      "placements": {
+        "front": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "front_dtf": { "technique": "dtfilm", "print_area_in": null, "area_source": "verify" },
+        "back": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "embroidery_chest_left": { "technique": "embroidery", "print_area_in": null, "area_source": "verify" },
+        "embroidery_chest_center": { "technique": "embroidery", "print_area_in": null, "area_source": "verify" }
+      },
+      "conflicts": [["front", "front_dtf"]],
+      "best_for": ["simple shapes", "character row", "high-contrast"],
+      "avoid": ["fine linework"],
+      "notes": "No front_large on this product - do not assume the adult placement set."
+    },
+    {
+      "family": "hoodie_adult",
+      "label": "Women's Relax Hoodie",
+      "catalog_product_id": 1412,
+      "brand_model": "AS Colour 4161",
+      "default_placement": "front",
+      "placements": {
+        "front": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "back": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "back_large": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "sleeve_left": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "sleeve_right": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "embroidery_chest_left": { "technique": "embroidery", "print_area_in": null, "area_source": "verify" },
+        "embroidery_chest_center": { "technique": "embroidery", "print_area_in": null, "area_source": "verify" },
+        "embroidery_wrist_left": { "technique": "embroidery", "print_area_in": null, "area_source": "verify" },
+        "embroidery_wrist_right": { "technique": "embroidery", "print_area_in": null, "area_source": "verify" }
+      },
+      "conflicts": [],
+      "best_for": ["the same focal graphic as the tee", "small chest mark"],
+      "avoid": ["fine detail on fleece — the pile swallows hairlines"],
+      "notes": "This product has back_large but NO front_large. Placement sets are not symmetric across products."
+    },
+    {
+      "family": "mug",
+      "label": "White Glossy Mug",
+      "catalog_product_id": 19,
+      "brand_model": "Printful",
+      "default_placement": "default",
+      "placements": {
+        "default": { "technique": "sublimation", "print_area_in": [8.5, 3], "area_source": "secondary_verify" }
+      },
+      "conflicts": [],
+      "best_for": ["wrap-around pattern", "typographic", "single wide illustration"],
+      "avoid": ["precise square compositions — the cylinder distorts them"],
+      "notes": "One printable area. Artwork is authored wide, not tall. Keep critical elements away from the handle seam."
+    },
+    {
+      "family": "tote",
+      "label": "Cotton Tote Bag",
+      "catalog_product_id": 641,
+      "brand_model": "AS Colour 1001",
+      "default_placement": "front",
+      "placements": {
+        "front": { "technique": "dtg", "print_area_in": null, "area_source": "verify" },
+        "back": { "technique": "dtg", "print_area_in": null, "area_source": "verify" }
+      },
+      "conflicts": [],
+      "best_for": ["typographic", "single focal graphic", "badge"],
+      "avoid": ["very fine linework on heavy canvas"],
+      "notes": "DTG, not cut-sew. Takes the same artwork family as the tee at a smaller area."
+    },
+    {
+      "family": "poster",
+      "label": "Enhanced Matte Paper Poster (in)",
+      "catalog_product_id": 1,
+      "brand_model": "Printful",
+      "default_placement": "default",
+      "placements": {
+        "default": { "technique": "digital", "print_area_in": "variant_driven", "area_source": "verify", "aspects": ["2:3", "3:4", "4:5", "1:1"] }
+      },
+      "conflicts": [],
+      "best_for": ["full-bleed illustration", "landscape", "photographic", "typographic poster"],
+      "avoid": ["forcing one composition across every size without checking crop"],
+      "notes": "Size is chosen per variant. Author per aspect ratio or choose one and stock only that."
+    },
+    {
+      "family": "sticker",
+      "label": "Die-Cut Stickers",
+      "catalog_product_id": 957,
+      "brand_model": "Printful",
+      "default_placement": "front",
+      "placements": {
+        "front": { "technique": "digital", "print_area_in": null, "area_source": "verify" }
+      },
+      "conflicts": [],
+      "best_for": ["simple bold shape", "high contrast", "character", "badge"],
+      "avoid": ["fine detail — it vanishes at sticker size", "stray pixels outside the silhouette"],
+      "notes": "Die-cut follows the artwork silhouette, so the alpha shape is the product."
+    },
+    {
+      "family": "cap",
+      "label": "Sunwashed Trucker Cap",
+      "catalog_product_id": 1678,
+      "brand_model": "Comfort Colors CCST0",
+      "default_placement": "embroidery_front",
+      "placements": {
+        "embroidery_front": { "technique": "embroidery", "print_area_in": [4, 2], "area_source": "secondary_verify" },
+        "front_dtf_hat": { "technique": "dtfilm", "print_area_in": null, "area_source": "verify" }
+      },
+      "conflicts": [],
+      "best_for": ["bold minimal mark", "3 thread colours or fewer", "text at 6.35 mm or larger"],
+      "avoid": ["gradients", "photographic", "hairlines", "small text"],
+      "notes": "The hardest product in the ladder. Author a separate mark; do not shrink a tee graphic into it."
+    }
+  ],
+  "gaps": [
+    {
+      "id": "no_aop_product",
+      "status": "open",
+      "affects": ["sublimation", "cut-sew"],
+      "detail": "The verified ladder has no all-over-print or cut-sew apparel product, so pattern and full-bleed graphics currently route only to the mug (sublimation, one 8.5 x 3 in area). bin/dj-print-master.php supports the panel branch (opaque palette, cover fit, JPEG) ahead of the product, but print_product_match cannot select a family until one is added here.",
+      "resolution": "Confirm a catalog_product_id and its placements against GET /v2/catalog-products, then add a family with technique cut-sew and print_area_in from the product template. Do not guess the id."
+    }
+  ],
+  "selection_heuristics": [
+    { "graphic_trait": "repeating pattern or all-over", "route_to": ["cut-sew", "sublimation"] },
+    { "graphic_trait": "photographic or continuous tone", "route_to": ["digital (poster)"] },
+    { "graphic_trait": "text-led with clean fonts", "route_to": ["dtg", "embroidery"] },
+    { "graphic_trait": "single focal illustration with negative space", "route_to": ["dtg front_large"] },
+    { "graphic_trait": "simple high-contrast silhouette", "route_to": ["sticker", "embroidery"] },
+    { "graphic_trait": "very fine linework", "route_to": ["dtg at 300 dpi", "digital"], "never": ["embroidery", "sticker"] }
+  ]
+}

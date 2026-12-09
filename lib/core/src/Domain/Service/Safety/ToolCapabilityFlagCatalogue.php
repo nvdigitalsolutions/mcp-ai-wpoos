@@ -1179,6 +1179,8 @@ final class ToolCapabilityFlagCatalogue
         'prepare_file_for_vector_store' => array('local-processing', 'modifies-state', 'pro', 'requires-capability'),
         'preview_pre_send_gate' => array('pii-access', 'pro', 'requires-capability'),
         'price_alerts' => array('computation', 'database-read', 'database-write', 'external-api', 'pro'),
+        'print_master_preflight' => array('idempotent', 'local-only', 'pro', 'read-only'),
+        'print_product_match' => array('cacheable', 'idempotent', 'local-only', 'pro', 'read-only'),
         'prioritize_context' => array('cacheable', 'idempotent', 'local-only', 'read-only', 'requires-capability'),
         'pro_batch_ocr' => array('async', 'cacheable', 'external-api', 'local-only', 'model-dependent', 'pro'),
         'pro_document_ocr' => array('async', 'cacheable', 'consumes-tokens', 'external-api', 'model-dependent', 'network-dependent', 'pro', 'rate-limited', 'read-only', 'requires-capability', 'requires-credentials', 'requires-vision-model'),
