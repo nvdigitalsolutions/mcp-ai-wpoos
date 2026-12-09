@@ -696,14 +696,17 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 			$scale    = min( 1.0, self::SAMPLE_EDGE / max( $width, $height ) );
 			$sample_w = max( 1, (int) round( $width * $scale ) );
 			$sample_h = max( 1, (int) round( $height * $scale ) );
-			$sample   = imagecreatetruecolor( $sample_w, $sample_h );
 
-			imagealphablending( $sample, false );
-			imagesavealpha( $sample, true );
-			// Nearest-neighbour, not resampled: interpolation invents blend colours
-			// along every edge, which then read as extra "inks" in the band count.
-			// For a flat spot-colour check the downscale must only pick pixels.
-			imagecopyresized( $sample, $image, 0, 0, 0, 0, $sample_w, $sample_h, $width, $height );
+			/*
+			 * Point-sample the source directly instead of copying into an
+			 * intermediate truecolor canvas. imagecopyresized() is not
+			 * alpha-aware in GD: it writes every sampled pixel as opaque, so a
+			 * transparent master measured as a full-canvas bbox and its
+			 * background counted as an extra ink. Reading the source at scaled
+			 * coordinates keeps the alpha exact and skips a full copy.
+			 */
+			$step_x = $width / $sample_w;
+			$step_y = $height / $sample_h;
 
 			$bands = array();
 			$total = 0;
@@ -715,9 +718,13 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 			$max_y = -1;
 
 			for ( $y = 0; $y < $sample_h; $y++ ) {
+				$source_y = (int) floor( $y * $step_y );
+
 				for ( $x = 0; $x < $sample_w; $x++ ) {
 					++$total;
-					$rgba = imagecolorat( $sample, $x, $y );
+
+					$source_x = (int) floor( $x * $step_x );
+					$rgba     = imagecolorat( $image, $source_x, $source_y );
 
 					$alpha = ( $rgba >> 24 ) & 0x7F;
 
@@ -747,7 +754,6 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 				}
 			}
 
-			imagedestroy( $sample );
 			imagedestroy( $image );
 
 			$colour_count = 0;
