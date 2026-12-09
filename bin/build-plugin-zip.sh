@@ -228,6 +228,20 @@ else
 fi
 echo ""
 
+# Step 1b: The vectorizer binary comes from a per-platform optional package and
+# is copied into the vendored directory by the postinstall scripts. A missing
+# binary fails every vectorise call at runtime with exit code 5, and the
+# postinstall chain ends in `|| true`, so a fresh package can ship broken
+# without any build error. Assert it before packaging instead.
+echo "Step 1b: Verifying the native vectorizer binary..."
+if ! npm run --silent verify:vectorizer; then
+    echo "❌ The vectorizer native binary is missing or unloadable; refusing to package."
+    echo "   Fix: npm ci (without --omit=optional), then npm run install:vectorizer:fix"
+    exit 1
+fi
+echo "✅ Vectorizer binary verified"
+echo ""
+
 # Step 2: Install production Composer dependencies
 if [ "$SKIP_COMPOSER" = true ]; then
     echo "Step 2: Skipping composer install (--skip-composer flag set — vendor/ already production)..."
