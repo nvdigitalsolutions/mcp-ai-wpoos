@@ -160,3 +160,52 @@ describe( 'footer ink', () => {
 		expect( css ).toMatch( /\.site-footer-sub\s*\{[^}]*var\(--forge-footer-ink,\s*var\(--forge-ink\)\)/s );
 	} );
 } );
+
+describe( 'turnstile ingress', () => {
+	const TURNSTILE = { siteKey: '1x00000000000000000000AA', action: 'contact' };
+
+	it( 'carries the widget config into the manifest', async () => {
+		const target = await tempDir();
+		await scaffold( {
+			profile: { ...PROFILE, forms: { delivery: 'bridge', form: '11199', turnstile: TURNSTILE } },
+			targetDir: target,
+			template: 'blog',
+		} );
+
+		const manifest = JSON.parse( await readFile( path.join( target, 'nvoos.json' ), 'utf8' ) ) as {
+			forms?: { turnstile?: { siteKey?: string; action?: string } };
+		};
+		expect( manifest.forms?.turnstile ).toEqual( TURNSTILE );
+	} );
+
+	it( 'renders the widget and sends the token on both transports', async () => {
+		const target = await tempDir();
+		await scaffold( {
+			profile: { ...PROFILE, forms: { delivery: 'bridge', form: '11199', turnstile: TURNSTILE } },
+			targetDir: target,
+			template: 'blog',
+		} );
+
+		const contact = await readFile( path.join( target, 'src', 'components', 'design', 'Contact.astro' ), 'utf8' );
+		expect( contact ).toContain( 'class="cf-turnstile"' );
+		expect( contact ).toContain( 'data-sitekey={turnstileKey}' );
+		// The enhanced path must be JSON: multipart is only the no-JS carrier,
+		// and the bridge parses a JSON `fields` object.
+		expect( contact ).toContain( 'JSON.stringify(payload)' );
+		expect( contact ).not.toContain( 'body: new FormData(formEl)' );
+		// The token travels beside the fields, read at submit time.
+		expect( contact ).toContain( '[name="cf-turnstile-response"]' );
+		expect( contact ).toContain( 'token: tokenEl ? tokenEl.value' );
+		// `0` is numeric-but-stale, which the bridge spam ladder silently discards.
+		expect( contact ).not.toContain( 'name="timestamp" value="0"' );
+
+		const form = await readFile( path.join( target, 'src', 'components', 'design', 'Form.astro' ), 'utf8' );
+		expect( form ).toContain( '[name="cf-turnstile-response"]' );
+		expect( form ).toContain( "'cf-turnstile-response'].includes" );
+		expect( form ).toContain( 'token:' );
+
+		// Tokens are single-use and expire after 300 s: a retry needs a fresh one.
+		expect( contact ).toContain( 'turnstile?.reset()' );
+		expect( form ).toContain( 'turnstile?.reset()' );
+	} );
+} );
