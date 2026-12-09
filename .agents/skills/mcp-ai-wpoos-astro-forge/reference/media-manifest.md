@@ -194,3 +194,11 @@ finishes and lets a new collection deploy without blocking on photography.
 - **Colour swatches are a different manifest.** `pa_color` slugs without a
   `COLOR_HEX` entry render grey — re-run `wp term list pa_color` when adding
   products (see `storefront-skin-and-variant-pdp.md`).
+
+## Bounded inventory and recency
+
+`/media` is bounded (`MAX_ITEMS`, 2000) and reports `truncated: true` once the
+attachment table is larger. The inventory reads **newest-first**, so the cap
+drops the oldest attachments rather than the image an editor uploaded today. A sync that prints `, truncated` is usable; compare
+`/media?per_page=1`'s `total` with `wp post list --post_type=attachment
+--post_status=inherit --format=count` before assuming the manifest is complete.

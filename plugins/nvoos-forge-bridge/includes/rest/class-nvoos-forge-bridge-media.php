@@ -279,8 +279,12 @@ class Media extends \WP_REST_Controller {
 				'post_type'              => 'attachment',
 				'post_status'            => 'inherit',
 				'posts_per_page'         => self::MAX_ITEMS + 1,
+				// Newest-first: when the library outgrows MAX_ITEMS the cap must
+				// drop the OLDEST attachments, never the images an editor uploaded
+				// today. A manifest that hides new work is worse than one that
+				// omits a 2021 product shot.
 				'orderby'                => 'ID',
-				'order'                  => 'ASC',
+				'order'                  => 'DESC',
 				'no_found_rows'          => true,
 				'update_post_meta_cache' => true,
 				'update_post_term_cache' => true,
