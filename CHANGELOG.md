@@ -1,6 +1,6 @@
 # oOS – Changelog
 
-## [Unreleased] - 2026-12-09
+## [1.2.32] - 2026-12-10
 
 ### Added — Canvas Studio and Nano Banana 3 layer tools (Proposal 193)
 
@@ -13,6 +13,52 @@
 - **Five new tools**: `decompose_image_layers`, `vectorize_image_layers`, `upscale_image_nano_banana`, `segment_image_objects`, and `generate_depth_map`. `edit_gemini_image` gains `image_size`, `background`, `thinking_level`, `mask_attachment_id`, `reference_attachment_ids` (up to 14), and `previous_interaction_id`. The Nano Banana upscaler is named separately from the existing Pro Sharp-based `upscale_image_ai` to avoid a class/slug collision.
 - **Hard-mask validation**: `WP_MCP_AI_Image_Mask_Validator` enforces lossless PNG, EXIF-oriented dimensions, opaque base, 512 px–2K area, ≤8:1 aspect, and at least one white pixel before dispatch.
 - **Model surface**: `gemini-nano-banana-3` is in both Gemini image tool allowlists, the admin image-model selector, and `media-model-catalog.json` (v1.2.0), with a catalog drift test.
+
+### Changed — window #8813–#8850
+
+- **Cart and storefront correctness.** The bridge reconciles cart sync instead of
+  appending (#8843), isolates the cart cookie in forged proxies (#8844) and
+  aligns the cart signature assignment (#8845); remote product publishing is
+  guarded (#8842), variation images are derived and swatch colour hexes
+  published (#8840), and the advanced product tool can create variations
+  (#8832).
+- **Print-on-demand pipeline.** A POD resolution gate and the print-master build
+  queue (#8817/#8833) plus a resumable Printful mockup queue (#8834) add two Pro
+  tools — `print_master_preflight` and `print_product_match` — and the media
+  inventory now keeps the newest attachments when capped (#8821/#8836).
+- **OKF.** A rule set reads in one step (#8829), nested frontmatter survives
+  escaping (#8830), the patch tool ships with a drop-manifest shrink guard
+  (#8835), and preset coverage plus read tests are repaired (#8839) — two new
+  base tools, `okf_read_concepts` and `okf_patch_concept`.
+- **Interactions, CLI and forms.** The Interactions API error envelope is handled
+  (#8841), the chat CLI honours the assistant's provider and model (#8814),
+  Turnstile is wired into the emitted forms (#8850), Playwright is installed in
+  the forge publish gate (#8846), and the CMS front end redirects to the public
+  site (#8813).
+- **Licence boundary.** Contradictory SPDX headers are removed and the boundary
+  gate now reads `SPDX-License-Identifier` and rejects two tags on one file
+  (#8847); the canonical GPL-3.0 text lands (#8815); the README licensing anchor
+  is fixed (#8849).
+
+### Versioning — 1.2.32
+
+- Bumped to **1.2.32** across the plugin header, `WP_MCP_AI_VERSION`,
+  `WP_MCP_AI_PRO_VERSION`, `package.json` and the readme.txt Stable tag. Pro
+  addon: **1.2.32**.
+- Tool count: **~413 base + ~1,415 Pro (~1,828 total — +7 base, +2 Pro)**. Base
+  gains the five Nano Banana 3 layer tools (`decompose_image_layers`,
+  `vectorize_image_layers`, `upscale_image_nano_banana`,
+  `segment_image_objects`, `generate_depth_map`) plus `okf_read_concepts` and
+  `okf_patch_concept`; Pro gains `print_master_preflight` and
+  `print_product_match`.
+- Model catalog: **v2026.12.07** unchanged (262 models, 18 providers);
+  `media-model-catalog.json` **v1.2.0** adds `gemini-nano-banana-3`.
+- Addons: **34** (media-studio **0.8.0** — Canvas Studio). Coding-time skills:
+  **98** (unchanged). Security classes: **12**.
+- Stale build ZIPs removed: the **1.2.30** oOS set (**30 files** — 9 root + 2
+  optional-components + 19 toolkit-addons); the 1.2.31 set stays as the fallback.
+- **@since:** the new files carry the shipping version; no historical
+  reconciliation is reopened.
 
 ## [1.2.31] - 2026-12-08
 

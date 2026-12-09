@@ -1183,10 +1183,30 @@ deepen the clone mid-task to "fix" it.
   bin/check-license-boundary.sh` enforces per-tree licence headers: `lib/core/src`
   must be **MIT** (a GPL `SPDX-License-Identifier` there fails with
   `lib/core/src contains files declaring GPL (package is MIT)`), `includes/`
-  GPL-only, `addons/pro/includes` + `addons/canvas` Proprietary-only. The
-  `Licence boundary intact` check fails in ~20 s, so this is the cheapest
-  CI failure to prevent — and the easiest to misdiagnose as a code problem
-  when the diff is only a docblock.
+  GPL-only, `addons/pro/includes` + `addons/pro/lib/database` + `addons/canvas`
+  Proprietary-only. The gate reads **both** the WPCS `@license` tag and
+  `SPDX-License-Identifier`, and fails any file carrying **more than one SPDX
+  tag** — under REUSE/SPDX multiple tags are a conjunction, not a choice, so a
+  stale `GPL-3.0-or-later` left beside `LicenseRef-Proprietary` grants GPL
+  rights on that file. `bin/add-spdx-headers.php` replaces the SPDX paragraph
+  instead of appending a second one; run it on a new tree, then re-run the gate.
+  The map is [`LICENSING.md`](../../../LICENSING.md). The `Licence boundary
+  intact` check fails in ~20 s, so this is the cheapest CI failure to prevent —
+  and the easiest to misdiagnose as a code problem when the diff is only a
+  docblock.
+- **`git diff --cached` on a temp index compares against HEAD, not the commit's
+  parent (2026-12-09).** After
+  `GIT_INDEX_FILE=… git read-tree origin/alpha-working` the temp index holds the
+  base tree, so `--cached` lists the whole gap between the *local* HEAD and that
+  base — 268 files on this repo — even when the tree holds only your paths.
+  Verify the commit with
+  `git --no-pager diff-tree -r --name-status origin/alpha-working <commit>`
+  (88 files was the real delta: header-only PHP plus docs).
+- **Check the PR is still open before re-cutting it (2026-12-09).** The owner
+  merges quickly; `gh pr view <n> --json state` answered `MERGED` minutes after
+  a PR opened. Never open a duplicate branch and PR for work that already
+  landed — verify by content (`git ls-tree origin/alpha-working -- <path>`)
+  and fix any post-merge check failure forward on a fresh one-line PR.
 - **The docs contract gate is the second-cheapest failure.** `php
   bin/check-file-docs.php --new-files-only --strict --base=origin/alpha-working`
   checks every new TS/JS/Astro/Rust file for an SPDX line and a purpose header

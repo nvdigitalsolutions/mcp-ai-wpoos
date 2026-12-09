@@ -5,7 +5,7 @@ Tags: ai assistant, openai, chatbot, mcp, automation
 Requires at least: 6.0
 Tested up to: 6.10
 Requires PHP: 8.1
-Stable tag: 1.2.31
+Stable tag: 1.2.32
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -306,6 +306,9 @@ For more details, see our [CONTRIBUTING.md](https://github.com/nvdigitalsolution
 6. **MCP Server** - Connect Claude Desktop, LM Studio, and other MCP clients
 
 == Changelog ==
+
+= 1.2.32 - December 10, 2026 =
+Canvas Studio and Nano Banana 3 layer tools land. addons/media-studio reaches 0.8.0 with a layer-based, mask-first editing surface (document CRUD, Konva stage with zoom/pan/undo, layer inspector, rectangle/brush/lasso masks, 9 foundational + 14 capability recipes, an edit graph with masters/compare/branch, Brand Lock tokens and WCAG contrast, reference-image slots, async operations with polling, a proof view and composite export) behind a private nvoos_canvas CPT and /nvoos-media-studio/v1/canvas/* routes. Async canvas operations queue through Action Scheduler group nvoos-canvas. Canvas provenance renders the composite, runs the Brand Lock contrast gate, writes IPTC XMP, builds the nvoos-canvas-c2pa/v1 manifest, hashes and signs the final bytes through the c2pa_sign_url seam. Canvas agent tools: canvas_get_state, canvas_apply_recipe, canvas_create_mask, canvas_decompose and canvas_export. Five new base image tools (decompose_image_layers, vectorize_image_layers, upscale_image_nano_banana, segment_image_objects, generate_depth_map) and two OKF tools (okf_read_concepts, okf_patch_concept); edit_gemini_image gains image_size, background, thinking_level, mask_attachment_id, reference_attachment_ids and previous_interaction_id. gemini-nano-banana-3 is in both Gemini image allowlists, the admin image-model selector and media-model-catalog.json (v1.2.0). The window also reconciles bridge cart sync (#8843), isolates the cart cookie (#8844), guards remote product publishing (#8842), adds the POD resolution gate and print-master/mockup queues (#8817/#8833/#8834, +2 Pro), preserves nested OKF frontmatter (#8830), honours the assistant provider in the chat CLI (#8814), wires Turnstile into the emitted forms (#8850), and fixes the contradictory SPDX licence headers with a hardened boundary gate (#8847). Tool count: about 413 base + 1,415 Pro (about 1,828 total). Addons 34 (media-studio 0.8.0). Coding-time skills 98.
 
 = 1.2.31 - December 8, 2026 =
 
