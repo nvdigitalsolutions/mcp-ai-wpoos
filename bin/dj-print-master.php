@@ -120,7 +120,7 @@ if ( '' === $technique ) {
 
 // Panel techniques print the whole substrate: no transparent background and
 // no clear margin to protect.
-$fill_panel = in_array( $technique, array( 'sublimation', 'cut-sew' ), true );
+$fill_panel = in_array( $technique, array( 'sublimation', 'cut-sew', 'direct-to-fabric' ), true );
 
 echo 'family:     ' . $family . ' / ' . ( '' !== $placement ? $placement : 'default' ) . "\n";
 echo 'technique:  ' . $technique . ' (' . ( $fill_panel ? 'panel fill, JPEG' : 'keyed alpha, PNG' ) . ")\n";

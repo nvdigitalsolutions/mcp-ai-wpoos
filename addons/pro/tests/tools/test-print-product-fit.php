@@ -43,10 +43,11 @@ class Test_Print_Product_Fit extends WP_UnitTestCase {
 
 		$this->assertNotWPError( $result );
 		$this->assertTrue( $result['success'] );
-		$this->assertCount( 8, $result['families'] );
+		$this->assertCount( 9, $result['families'] );
 
 		$slugs = wp_list_pluck( $result['families'], 'family' );
 		$this->assertContains( 'tee_adult', $slugs );
+		$this->assertContains( 'tee_aop', $slugs );
 		$this->assertContains( 'cap', $slugs );
 	}
 
@@ -120,8 +121,40 @@ class Test_Print_Product_Fit extends WP_UnitTestCase {
 		$this->assertNotEmpty( $result['candidates'] );
 
 		foreach ( $result['candidates'] as $candidate ) {
-			$this->assertContains( $candidate['technique'], array( 'cut-sew', 'sublimation' ) );
+			$this->assertContains( $candidate['technique'], array( 'cut-sew', 'sublimation', 'direct-to-fabric' ) );
 		}
+	}
+
+	/**
+	 * A pattern must route to the verified all-over tee, not only the mug.
+	 */
+	public function test_pattern_routes_to_the_aop_tee() {
+		$tool   = new WP_MCP_AI_Pro_Tool_Print_Product_Match();
+		$result = $tool->execute(
+			array(
+				'graphic' => array(
+					'medium'  => 'repeating all-over pattern',
+					'pattern' => true,
+				),
+				'limit'   => 50,
+			),
+			array()
+		);
+
+		$this->assertNotWPError( $result );
+
+		$families = wp_list_pluck( $result['candidates'], 'family' );
+		$this->assertContains( 'tee_aop', $families );
+
+		foreach ( $result['candidates'] as $candidate ) {
+			if ( 'tee_aop' === $candidate['family'] ) {
+				$this->assertSame( 'direct-to-fabric', $candidate['technique'] );
+
+				return;
+			}
+		}
+
+		$this->fail( 'tee_aop was not among the pattern candidates.' );
 	}
 
 	/**
