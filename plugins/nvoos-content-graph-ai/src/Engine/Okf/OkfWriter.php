@@ -471,7 +471,7 @@ class OkfWriter {
 
 		$log_path = $dir_path . '/log.md';
 		$today    = \gmdate( 'Y-m-d' );
-		$log_line = '* **' . \sanitize_text_field( $action ) . '**: ' . \wp_kses_post( $entry );
+		$log_line = '* **' . \sanitize_text_field( $action ) . '**: ' . self::decode_kses_entities( \wp_kses_post( $entry ) );
 
 		if ( ! \file_exists( $log_path ) ) {
 			// Create new log file.
@@ -560,6 +560,34 @@ class OkfWriter {
 	// -------------------------------------------------------------------------
 	// Internal helpers
 	// -------------------------------------------------------------------------
+
+	/**
+	 * Reverse the entities kses introduces in text nodes.
+	 *
+	 * `wp_kses_post()` sanitises HTML post content; it is used here only to
+	 * strip tags. It also entity-encodes `& < > " '` in text, which is correct
+	 * for HTML output and wrong for markdown written to disk: CommonMark parses
+	 * an entity reference back to the character, so a stored `&amp;` renders as
+	 * `&` and a later rewrite turns it into `&amp;amp;`.
+	 *
+	 * Single pass with `strtr()` so replacements are not re-scanned.
+	 *
+	 * @param string $text Kses-filtered text.
+	 * @return string Text with the five kses entities decoded.
+	 */
+	private static function decode_kses_entities( $text ) {
+		return \strtr(
+			(string) $text,
+			array(
+				'&amp;'  => '&',
+				'&lt;'   => '<',
+				'&gt;'   => '>',
+				'&quot;' => '"',
+				'&#039;' => "'",
+				'&#39;'  => "'",
+			)
+		);
+	}
 
 	/**
 	 * Find all .md concept files recursively, skipping reserved names.
