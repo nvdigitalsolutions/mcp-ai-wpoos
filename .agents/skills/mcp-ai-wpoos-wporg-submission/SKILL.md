@@ -775,6 +775,18 @@ The base/complete plugin has its own three lists, and they diverged in
 it already had the correct anchored patterns. When the four disagree, the
 build script is usually the reference implementation.
 
+**Licence metadata is repo-only, not plugin content (2026-12-09).** The base
+distribution is GPL-3.0-or-later, but the repo also carries a proprietary
+licence reference (`LICENSES/LicenseRef-Proprietary.txt`), the REUSE map
+(`REUSE.toml`) and the scope document (`LICENSING.md`). Shipping
+`LICENSES/LicenseRef-Proprietary.txt` inside a GPL plugin is a review risk: the
+file reads "PROPRIETARY AND CONFIDENTIAL … strictly prohibited" and describes a
+product the zip does not contain. All three are excluded in the four lists —
+`.distignore` (`/LICENSES`, `/REUSE.toml`, `/LICENSING.md`),
+`bin/build-plugin-zip.sh` (both dot-root rsync blocks) and
+`bin/strip-dev-files.sh` (`DEV_PATHS`). The plugin header and `readme.txt`
+remain the authoritative licence declarations for what ships.
+
 **The anchor rule.** Every one of those matchers is depth-independent unless
 anchored with a leading `/`:
 

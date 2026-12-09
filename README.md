@@ -13,12 +13,12 @@
 
 [![Demo NV oOS Complete](https://img.shields.io/badge/Demo_NV_oOS_Complete-Playground-blueviolet?style=for-the-badge&logo=wordpress&logoColor=white)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/nvdigitalsolutions/mcp-ai-wpoos/alpha-working/blueprints/ollama-demo.json)
 
-**Version:** 1.2.31
-**Release Date:** 2026-12-08
+**Version:** 1.2.32
+**Release Date:** 2026-12-10
 
 **See [§ Release History](#-release-history) for the 12 most recent releases; every older release is in the [Previous Releases table](#-previous-releases). Full detail: [CHANGELOG.md](CHANGELOG.md).**
 
-**🆕 v1.2.31 Highlights:** default-data seeding becomes **one-shot, locked and idempotent** — a versioned gate, an atomic lock, a registry-derived ceiling and create-if-absent semantics end the team/task-plan runaway for good. **Proposal 191** lands the CRM business profile and import gate (**+2 Pro** tools) with lineage, suppression, deliverability and a pre-send gate; the **Astro Bridge** maps WooCommerce 11 cart/checkout; the **Astro Forge** gains cache/prewarm hardening and a shared **media-manifest** stage; dead activity logging moves to the plugin logger; and **minimatch 11.0.10** closes the build-tooling advisory. Tool count: ~406 base + ~1,413 Pro (~1,819 — +2 Pro); addons 34; skills 98.
+**🆕 v1.2.32 Highlights:** **Canvas Studio** lands in `addons/media-studio` **0.8.0** — a layer-based, mask-first editing surface with a Konva stage, an edit graph (masters/compare/branch), Brand Lock contrast, async operations and signed composite export. **Nano Banana 3** adds five base image tools (`decompose_image_layers`, `vectorize_image_layers`, `upscale_image_nano_banana`, `segment_image_objects`, `generate_depth_map`) and hard-mask validation; two OKF tools join the base registry; the POD pipeline gains `print_master_preflight` and `print_product_match`; and the licence boundary gate now reads SPDX tags and rejects two licences on one file. Tool count: ~413 base + ~1,415 Pro (~1,828 — +7 base, +2 Pro); addons 34; skills 98.
 
 **MCP Specification:** 2026-07-28 (Stateless Core, Full Compliance)  
 **Maintained by [NV Digital](https://nvdigitalsolutions.com/wpoos)**  
@@ -377,6 +377,46 @@ The Process Service (`WP_MCP_AI_Process_Service`) provides WordPress-friendly wr
 
 > The 12 most recent releases are documented in full below. Every older release has a one-line summary in the [Previous Releases](#-previous-releases) table, and complete per-release detail lives in **[CHANGELOG.md](CHANGELOG.md)**.
 
+### v1.2.32 — December 10, 2026
+
+#### Canvas Studio, Nano Banana 3 Layer Tools & a Hardened Licence Boundary
+
+- 🎨 **Canvas Studio (Proposal 193, media-studio 0.8.0).** A layer-based,
+  mask-first editing surface with document CRUD, a Konva stage (zoom/pan,
+  undo/redo), a layer inspector, rectangle/brush/lasso masks, 9 foundational +
+  14 capability recipes, an edit graph with masters/compare/branch, Brand Lock
+  tokens and WCAG contrast, reference-image slots, async operations with
+  polling, a proof view and composite export. The private `nvoos_canvas` CPT
+  stores `nvoos-canvas-doc/v1` JSON; REST routes live under
+  `/nvoos-media-studio/v1/canvas/*`.
+- 🧪 **Nano Banana 3 transport and five new base tools.** `interaction_create()`
+  sends `Api-Revision: 2026-05-20` and normalises ordered `steps[]` image
+  blocks; `decompose_image_layers`, `vectorize_image_layers`,
+  `upscale_image_nano_banana`, `segment_image_objects` and
+  `generate_depth_map` join the registry, `edit_gemini_image` gains
+  `image_size`, `background`, `thinking_level` and mask/reference attachments,
+  and `WP_MCP_AI_Image_Mask_Validator` enforces lossless PNG, orientation,
+  opaque base and an 8:1 aspect ceiling before dispatch.
+- 🛒 **Storefront and POD correctness.** Cart sync reconciles instead of
+  appending, the cart cookie is isolated in forged proxies, remote product
+  publishing is guarded, variation images and swatch colour hexes are derived,
+  and the POD resolution gate adds `print_master_preflight` and
+  `print_product_match` with print-master and Printful mockup queues.
+- 📚 **OKF.** A rule set reads in one step, nested frontmatter survives escaping,
+  and `okf_patch_concept` ships with a drop-manifest shrink guard.
+- ⚖️ **Licence boundary.** The 19 files that declared both
+  `LicenseRef-Proprietary` and `GPL-3.0-or-later` are corrected, the database
+  kernel is normalised to proprietary, and the boundary gate now reads
+  `SPDX-License-Identifier` and fails any file with more than one tag. New
+  `LICENSING.md`, `addons/pro/LICENSE` and the GPL/MIT licence texts document
+  the scope.
+- 📦 **Versioning** — bumped to **1.2.32**. Tool count: **~413 base + ~1,415 Pro
+  (~1,828 total — +7 base, +2 Pro)**. Model catalog **2026.12.07** unchanged
+  (262 models, 18 providers); `media-model-catalog.json` **1.2.0**. Addons
+  **34** (media-studio **0.8.0**). Coding-time skills **98** (unchanged).
+  Stale build ZIPs removed: the **1.2.30** set (**30 files**); the 1.2.31 set
+  stays as the fallback.
+
 ### v1.2.31 — December 08, 2026
 
 #### One-Shot Locked Seeding, CRM Business Profile & Forge Media Manifest
@@ -549,24 +589,11 @@ The Process Service (`WP_MCP_AI_Process_Service`) provides WordPress-friendly wr
 - 🏗 **Astro Forge: materialize, outage nets and fidelity.** `forge materialize` recovers content from the store Astro baked into the artifact after a site outlives its CMS (Virtually Jamaica), `forge <profile> --content` scaffolds with no CMS, and `content.snapshot` keeps a fallback copy while the WordPress loader stays first (a reachable-but-erroring CMS still fails the build). The managed proxy gains a 10 s timeout and RFC 9110-typed **504 `upstream_timeout`** / **502 `upstream_unreachable`**, with `forms.fallback: "direct"` (Turnstile, clock tolerance, proxy-aware throttle key). Fidelity: host-relative internal links, fill-image geometry, explicit band `minHeight`, the jayainc hero/logo-cloud wave, hybrid-local rendered bodies, MDX source bodies, font sheets, Virtually Sri Lanka. Docs: cutover/materialize/deploy traps and the forge CSS traps.
 - 📦 **Versioning** — bumped to **1.2.21** across all version-bearing files (plugin header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag). Pro addon: 1.2.21. Model catalog: **v2026.11.03** (unchanged — 251 models, 18 providers). Addon count: **32** (unchanged — no `addons/` version moves). Sub-projects: Cognition **0.4.0** (zero in-window diff; mirror verified in sync), astro-forge 0.2.0, astro-velocity 0.4.2, Service Exchange 0.1.0. Media Worker: **3.4.0**. Bundled skills: **77** base + **41** Pro (unchanged). Coding-time agent skills: **85** (in-place updates only). Tool count: **~360 base + ~1,388 Pro (~1,747 total — unchanged; zero plugin-registry registrations)**; live registry authoritative. Security classes: **12** (unchanged). Stale build ZIPs removed: the 1.2.19 oOS set (30 files); the 1.2.20 set stays as the fallback. Distribution: the three drifted npm packages could not be republished — `npm-publish.yml` returned `E404` (the token lacks publish rights for the `@nvdigitalsolutions` scope); recorded as OI-11.
 
-### v1.2.20 — November 13, 2026
-
-#### Generative-Media Registry, Toolkit Manifests, Laravel Parity
-
-- 🎛 **Generative-media capability registry (Proposal 141, #7598/#7615).** `includes/data/media-model-catalog.json` (**v1.1.0**, 12 models) is now the single source for aspect ratios, resolutions, batch sizes, durations, reference-image limits and feature flags; `WP_MCP_AI_Media_Model_Catalog` validates it and derives the schema enums used by `generate_sora_video`, `generate_veo_video`, `generate_omni_video`, `generate_higgsfield_image` and `generate_higgsfield_video`. Two new base tools join the registry — `media_model_capabilities` and `enhance_media_prompt` (deterministic camera/lens/aperture/lighting/composition craft) — and the aperture enum is string-cast so whole-stop values survive schema validation and prompt composition.
-- 🧰 **Pro toolkit manifest engine (Proposal 090-B Phases 4.1–4.7, #7619–#7663).** A toolkit family is a JSON manifest (`commerce`, `documents`) validated by one `lib/core` class and rendered by one console shell: catalogue/detail pages, settings, entity workbench, dashboard cards, research, consolidation and bulk import. WordPress and Laravel serve the same `mcp-ai-pro/v1/toolkit-manifests` envelope (the parity probe found and fixed `settings.slug` + `entities/{entity}.entity`), `nvoos_toolkit_records` stores every family, settings bind to dashboard cards (`low_stock_threshold`), consolidation groups server-side, import previews before writing, and the Schedule Anything `GET mcp-ai-pro/v1/toolkits` collision is resolved.
-- 🔐 **Commercial entitlement + a read-only profile (Proposal 090-b Phases 5.1–5.4, #7664/#7665/#7666).** `ProPlanCatalog` owns the plan → feature table for WordPress and Laravel, and `LicensedProEntitlement` reuses the licence HTTP contract (`site_url = instance_id`) behind the new `license` driver. The `X-WP-Nonce` translation shim (`AcceptWpNonce`) is deleted — the console mirrors the fetched nonce into `X-CSRF-TOKEN`, and a bare `X-WP-Nonce` now gets a typed `419`. `ReadOnlyToolGuard` registers as a monotonic deny-only guard after every `tools/pre_execute` listener (`NVOOS_READ_ONLY`), denying `write`/`state_changing`/`mutating`/`destructive`/`external_side_effect` **and**, by default, undeclared tools.
-- 🧱 **Laravel runtime parity stack (090-b/090-f/090-g, #7610–#7679).** Admin Phases 0–3b, the assistant studio and the org-teams page; tenant-scoped assistants; the WP role → capability map enforced with `can:` gates on every route (editor vs author via `delete_others_posts`); a profession catalogue with a version-keyed `CachedProfessionRepository`; team storage + catalogue parity; a content store that honours meta/tax queries with a content-type schema source; the project-management read/write stack (`create/update/delete project/task`, bulk import dry-run); and **eight `nvoos_*` tables that existed only in the dev database now ship as migrations**, so a fresh `php artisan migrate` no longer boots an app with broken Paper Store, schedule, trigger, approval, media, content and toolkit surfaces. The Paper Store becomes one shared atomic JSON contract (`PaperStoreInterface` + `JsonPaperStore`, traversal rejected, stamps owned), replacing the dead `nvoos_paper_records` backend.
-- 🧠 **Core tool fixes.** `save_profession` reported success and wrote nothing — the new optional `ProfessionWriteInterface` lets the WordPress adapter delegate to `WP_MCP_AI_Profession_Repository`, the schema/result envelope matches WordPress, absent optional fields are omitted, and Laravel stays read-only (#7645). `verify_information` and `validate_tool_schema` now run natively in `lib/core` (#7634), and the cluster-1 dependency map was corrected by measurement (#7690).
-- 📚 **OKF engine hardening (Proposal 145, #7677–#7687).** A 19-case parser corpus and a 36-case reader corpus were written against WordPress first; the MIT `lib/core` parser then ran green on its first execution, with a differential test asserting parity. `concept_links($body, $concept_id)` replaces the `traverse()`/`find_broken_links()` disagreement (concept-relative links, external URIs dropped, `./` collapsed), the Pro REST duplicate is deleted, and a leading UTF-8 BOM is stripped before frontmatter detection.
-- 🩹 **CCT sync + ICS (#7590/#7592, #7582).** EZuite, FlowHub and Shopify Sync now re-check duplicate CCT definitions on a throttle, use the highest-ID record as canonical, and rebuild the JetEngine Factory after `ensure_columns()` — new columns populate instead of silently staying empty (schema 1.10.0 → 1.10.1). ICS availability gates on the sidecar or the `wp_mcp_ai_ics_generate_calendar` filter and no longer tells operators to install Node; the Pro settings matrix stops claiming `installed` when the worker is unreachable.
-- 🏗 **App-side + skills.** New **Service Exchange** (`examples/nvoos-service-exchange`, Proposal 143 — Vite wizard + zero-dependency control plane for Cloudways estate deployment) with its own skill; **Cognition v0.4.0** (tag `nvoos-dictate-v0.4.0` — document OCR, memory layer, release flow, all five version files moved together); the Astro Forge gains interaction-state/chrome/colour gates, gradient + parallax surfaces, the animation inventory, band-column/fixed-photo and carousel measurement, and accordion/CTA/uppercase fixes; two new coding-time skills (`mcp-ai-wpoos-laravel-runtime`, `mcp-ai-wpoos-service-exchange`) take the catalog to **85**, and `npm run validate:skills` reports 92 skills / 47,759 B against the ~50 KB description cap.
-- 📦 **Versioning** — bumped to **1.2.20** across all version-bearing files (plugin header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag). Pro addon: 1.2.20. Model catalog: **v2026.11.03** (unchanged — 251 models, 18 providers; the new media-model catalog is a separate generative-media registry). Addon count: **32** (unchanged — no `addons/` version moves in-window). Sub-projects: Cognition **0.4.0**, new Service Exchange **0.1.0**; astro-forge 0.2.0 unchanged. Media Worker: **3.4.0** (unchanged). Bundled skills: **77** base + **41** Pro (unchanged). Coding-time agent skills: **85** (83 → 85 in-window; count surfaces already correct). Tool count: **~360 base + ~1,388 Pro (~1,747 total — +2 base)**; live registry authoritative. Security classes: **12** (unchanged). Stale build ZIPs removed: the 1.2.18 oOS set (30 files); the 1.2.19 set stays as the current fallback.
-
 ### 📋 Previous Releases
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| **v1.2.20** | Nov 2026 | Generative-media capability registry (`media-model-catalog` v1.1.0, `media_model_capabilities`, `enhance_media_prompt`); Pro toolkit manifest engine (Proposal 090-B 4.1–4.7); commercial entitlement + read-only profile; Laravel parity stack incl. eight `nvoos_*` migrations; OKF engine hardening; CCT sync + ICS fixes; Service Exchange addon; Cognition 0.4.0; coding-time skills 85 |
 | **v1.2.19** | Nov 2026 | Client-IP trust (one canonical resolver, proxy allowlist, right-to-left XFF) + public write-route target authorization; SPDX licence headers and the licence-boundary gate; Astro Forge managed tier, band extraction and the bootable deploy-tree gate; EZuite inventory columns; AJAX coverage audit; new `nvoos-forge-deploy` skill; coding-time skills 83 |
 | **v1.2.18** | Nov 2026 | PHP 8.1 baseline + typed engine (PHPStan 8); packaging parity (`lib/core` in the combined ZIP, Download-ZIP matches); Proposal 129 CRM admissibility (+10 Pro); Astro Forge design rebuild + forge-bridge 0.3.0; QuickBooks Desktop MCP; Cognition memory layer; nvoos-design-import 0.1.0; gateway 0.3.2; KB-facts CI gate; coding-time skills 82 |
 | **v1.2.17** | Nov 2026 | Astro storefront content & checkout wave (Proposals 104–108 — theme re-apply on swap, SSR PDPs, CSP, theme/shop globals, variant islands, `content_*` MCP slice, Pages/Posts workbench, Zag.js a11y components, checkout hardening) + embedded Store API checkout with Stripe Payment Elements (110) + native→Woo catalog migration (112); document OCR pipeline + DeepSeek-OCR tier (109/111); November model catalog **v2026.11.03** (251 models, 18 providers); MCP Gateway 0.3.1 + the new Claude Code gateway plugin (addons **31 → 32**); Pro Schedule Manager runs/reports + fleet card; coding-time skills 81 |
