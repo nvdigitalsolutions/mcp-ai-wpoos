@@ -13,8 +13,6 @@
  * @license   Proprietary
  *
  * SPDX-License-Identifier: LicenseRef-Proprietary
- *
- * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

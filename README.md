@@ -5,7 +5,7 @@
 [![JavaScript Tests](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/actions/workflows/javascript-tests.yml/badge.svg?branch=alpha-working)](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/actions/workflows/javascript-tests.yml?query=branch%3Aalpha-working)
 [![PHP Linting](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/actions/workflows/php-linting.yml/badge.svg?branch=alpha-working)](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/actions/workflows/php-linting.yml?query=branch%3Aalpha-working)
 [![Security Checks](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/actions/workflows/security.yml/badge.svg?branch=alpha-working)](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/actions/workflows/security.yml?query=branch%3Aalpha-working)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![License: GPL v3 (base plugin)](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSING.md)
 [![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-blue)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-purple)](https://www.php.net/)
 [![Patent Pending](https://img.shields.io/badge/Patent-Pending-orange.svg)](https://github.com/nvdigitalsolutions/mcp-ai-wpoos#patent-pending)
@@ -22,10 +22,28 @@
 
 **MCP Specification:** 2026-07-28 (Stateless Core, Full Compliance)  
 **Maintained by [NV Digital](https://nvdigitalsolutions.com/wpoos)**  
-**License:** GPLv3 or later  
+**License:** GPL-3.0-or-later for the base plugin; this is a multi-licence monorepo — see [Licensing](#️-licensing)  
 **Requires:** WordPress 6.0+, PHP 8.1+  
 **Patent Status:** Patent Pending (Application #19/410,504)  
 **Documentation:** [Grade A (95/100)](docs/history/2026/implementations/DOCUMENTATION_REVIEW_SUMMARY.md) — 1,617 files across 12 directories, 108 admin screenshots, 100% feature coverage
+
+## ⚖️ Licensing
+
+This is a **multi-licence monorepo**, not a single GPL project. The GitHub licence
+badge reflects only the root [`LICENSE`](LICENSE) — GitHub reads one file at the
+repository root and cannot see per-directory licensing. **Per-file
+`SPDX-License-Identifier` headers are authoritative.**
+
+| Path | Licence | Ships to WordPress.org |
+| --- | --- | --- |
+| `includes/`, `assets/`, `mcp-ai-wpoos.php` | GPL-3.0-or-later | Yes |
+| `addons/pro/` | Proprietary (`LicenseRef-Proprietary`) | No |
+| `lib/core/`, `lib/forms-core/` | MIT (shared kernels) | No |
+| `lib/laravel-adapter/`, `docker/laravel/` | Proprietary | No |
+| other `addons/*` | per manifest and file headers | No |
+
+See [`LICENSING.md`](LICENSING.md) for the full map, the authority order, and the
+four boundary rules. `bash bin/check-license-boundary.sh` enforces them in CI.
 
 ## 🔍 For Reviewers & Auditors
 

@@ -64,6 +64,7 @@ $LICENCE_MAP = array(
 	'includes'            => array( 'GPL-3.0-or-later', 'GPL-3.0-or-later' ),
 	'lib/core/src'        => array( 'MIT', 'MIT' ),
 	'addons/pro/includes' => array( 'Proprietary', 'LicenseRef-Proprietary' ),
+	'addons/pro/lib/database' => array( 'Proprietary', 'LicenseRef-Proprietary' ),
 	'addons/canvas'       => array( 'Proprietary', 'LicenseRef-Proprietary' ),
 );
 
@@ -114,9 +115,22 @@ function process_php_file( string $path, string $licence, string $spdx, bool $ap
 		return 'error';
 	}
 
-	// Already annotated — idempotent no-op.
-	if ( false !== strpos( $code, 'SPDX-License-Identifier' ) ) {
-		return 'skipped';
+	// Idempotent no-op only when the file already declares exactly the licence
+	// this tree requires. A stale or duplicated tag must be corrected, not
+	// skipped: REUSE reads multiple SPDX tags as a conjunction, so a leftover
+	// GPL tag in a proprietary tree grants GPL rights on that file.
+	$declared_spdx = array();
+	if ( preg_match_all( '/^[ \t]*\*[ \t]*SPDX-License-Identifier:[ \t]*([^\r\n*]+?)[ \t]*$/m', $code, $m_spdx ) ) {
+		$declared_spdx = array_map( 'trim', $m_spdx[1] );
+	}
+
+	$declared_licence = '';
+	if ( preg_match( '/^[ \t]*\*[ \t]*@license[ \t]+([^\r\n*]+?)[ \t]*$/m', $code, $m_license ) ) {
+		$declared_licence = trim( $m_license[1] );
+	}
+
+	if ( array( $spdx ) === $declared_spdx && $declared_licence === $licence ) {
+		return 'unchanged';
 	}
 
 	// Only transform real PHP files that open with <?php (allow a UTF-8 BOM).
@@ -180,7 +194,19 @@ function process_php_file( string $path, string $licence, string $spdx, bool $ap
 			. $eol . ' *' . $eol . ' * @license ' . $licence;
 	}
 
-	// 2. Append the SPDX identifier as its own docblock paragraph.
+	// 2. Drop every SPDX tag already in the file-level docblock. Two tags are
+	// not a choice — REUSE reads them as a conjunction, so a stale tag grants a
+	// licence the tree does not intend.
+	$docblock = preg_replace(
+		array(
+			'/\n[ \t]*\*[ \t]*\n[ \t]*\*[ \t]*SPDX-License-Identifier:[^\r\n]*/',
+			'/\n[ \t]*\*[ \t]*SPDX-License-Identifier:[^\r\n]*/',
+		),
+		'',
+		$docblock
+	);
+
+	// 3. Append the SPDX identifier as its own docblock paragraph.
 	$docblock = rtrim( $docblock, " \t\r\n" )
 		. $eol . ' *' . $eol . ' * SPDX-License-Identifier: ' . $spdx . $eol . ' ';
 
