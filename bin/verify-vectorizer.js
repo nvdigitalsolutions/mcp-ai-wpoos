@@ -83,7 +83,7 @@ function fail( message ) {
 	console.error( `❌ ${ message }` );
 	console.error( '' );
 	console.error( 'Remediation:' );
-	console.error( '  npm ci                              # do not pass --omit=optional / --no-optional' );
+	console.error( '  npm ci --include=optional           # the binary ships as an optional platform package' );
 	console.error( '  npm run install:vectorizer' );
 	console.error( '  npm run install:vectorizer:fix' );
 	process.exit( 1 );

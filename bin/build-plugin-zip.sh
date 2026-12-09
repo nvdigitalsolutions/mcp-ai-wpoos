@@ -222,7 +222,7 @@ if [ "$SKIP_NPM_BUILD" = true ]; then
     echo "✅ Using pre-built frontend assets from repository"
 else
     echo "Step 1: Building frontend assets..."
-    npm ci --silent 2>/dev/null || npm install --silent
+    npm ci --include=optional --silent 2>/dev/null || npm install --include=optional --silent
     npm run build:full
     echo "✅ Frontend assets built"
 fi
