@@ -169,6 +169,28 @@ describe('WpClient errors', () => {
 		});
 	});
 
+	it('names an edge challenge behind a 403 instead of blaming credentials', async () => {
+		const html = '<!DOCTYPE html><html><head><title>Just a moment...</title></head><body>cf</body></html>';
+		const client = new WpClient({
+			baseUrl: 'https://fixture.test',
+			fetchImpl: async () =>
+				new Response(html, {
+					status: 403,
+					headers: { 'content-type': 'text/html; charset=UTF-8', 'cf-mitigated': 'challenge' },
+				}),
+		});
+
+		await expect(client.fetchAll('wp/v2/pages')).rejects.toMatchObject({
+			name: 'WpClientError',
+			code: 'wp_edge_challenge',
+			status: 403,
+		});
+
+		const error = await client.fetchAll('wp/v2/pages').catch((e: Error) => e);
+		expect((error as Error).message).toContain('Cloudflare');
+		expect((error as Error).message).toContain('/wp-json/*');
+	});
+
 	it('maps 404 to wp_not_found', async () => {
 		const client = new WpClient({
 			baseUrl: 'https://fixture.test',
