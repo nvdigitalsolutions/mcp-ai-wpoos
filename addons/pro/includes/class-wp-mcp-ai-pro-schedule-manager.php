@@ -2724,7 +2724,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Manager' ) ) {
 					// The truncated version remains for the action-log UI.
 					// A partial answer is still a successful run, but the log must say
 					// so: a budget-stopped digest is not the same as a complete one.
-					$is_partial = ! empty( $data['partial'] ) || ! empty( $data['data']['loop_time_exhausted'] );
+					$is_partial = ! empty( $data['partial'] ) || ! empty( $data['data']['loop_time_exhausted'] ) || ! empty( $data['iterations_exhausted'] ) || ! empty( $data['data']['iterations_exhausted'] );
 
 					$result_log['full_response'] = (string) $reply;
 					$result_log['response']      = wp_trim_words( (string) $reply, 120, '…' );
