@@ -1118,10 +1118,12 @@ shared worktree. Before rebuilding, check whether drift touches the bundle
 chains (`npm ls <pkg>` vs the lockfile entries) — a rebuild with drifted
 `node_modules` bakes non-lockfile versions into committed bundles. Bare
 `npm ci` in a shared worktree is risky: npm 12 blocks install scripts by
-default (esbuild postinstall among them) and `.npmrc` sets `omit=optional`;
-if an addon build then fails for a missing esbuild binary, remove the
-addon's `node_modules/esbuild` so resolution falls back to the working
-root copy.
+default (esbuild postinstall among them). Root `.npmrc` deliberately does
+**not** set `omit=optional` — the vectorizer's native binary is an optional
+per-platform package (see `mcp-ai-wpoos-plugin` → Troubleshooting); only the
+`addons/pro` install omits optional deps. If an addon build fails for a
+missing esbuild binary, remove the addon's `node_modules/esbuild` so
+resolution falls back to the working root copy.
 
 **Standalone addon deps are not hoisted (no workspaces).** `chat-spa`'s
 `@ai-sdk/react@1.2.12` exists only in its own committed

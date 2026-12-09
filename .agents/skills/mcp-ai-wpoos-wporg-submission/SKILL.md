@@ -672,6 +672,25 @@ esbuild/eslint/tsconfig/vitest configs, `docs/`, `.wordpress-org/`,
 `.gitignore`, `.distignore`, `.DS_Store`. Any new dev-only path must be added
 to all three.
 
+### Native binaries ship in optional npm packages — assert them
+
+A per-platform npm package (`@neplex/vectorizer-linux-x64-gnu`, `sharp`,
+`canvas`) is marked `optional` in the lockfile and filtered by `os`/`cpu`.
+Two silent failures follow: `npm ci` with optional deps omitted installs only
+the JS wrapper, and a postinstall copier that ends in `|| true` never turns
+the missing binary into a build error. The ZIP builds, installs and activates
+cleanly, then fails only at runtime (exit code 5 / MISSING_DEPENDENCY) — the
+worst submission failure class, because activation testing passes.
+
+Gate it at packaging time:
+
+- root `.npmrc` must not set `omit=optional`; pass `--include=optional` on
+  explicit `npm ci` calls;
+- confirm `package-lock.json` carries the platform entry (`optional: true`
+  with `os`/`cpu`) — `npm ci` cannot install what the lock omits;
+- the packaging script must **assert** the binary and exit non-zero (this
+  repo: `bin/build-plugin-zip.sh` Step 1b → `npm run verify:vectorizer`).
+
 ### Public source repo mirror + version discipline
 
 Every standalone plugin gets a public mirror built by **subtree split**, not a
