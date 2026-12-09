@@ -276,7 +276,9 @@ wp-mcp-ai-tool-okf-browse
 wp-mcp-ai-tool-okf-delete-concept
 wp-mcp-ai-tool-okf-import-bundle
 wp-mcp-ai-tool-okf-list-bundles
+wp-mcp-ai-tool-okf-patch-concept
 wp-mcp-ai-tool-okf-read-concept
+wp-mcp-ai-tool-okf-read-concepts
 wp-mcp-ai-tool-okf-search
 wp-mcp-ai-tool-okf-traverse
 wp-mcp-ai-tool-okf-validate-attestation

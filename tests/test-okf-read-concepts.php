@@ -58,7 +58,7 @@ class WP_MCP_AI_OKF_Read_Concepts_Tool_Test extends WP_UnitTestCase {
 	 */
 	private function seed_bundle() {
 		$manager = new WP_MCP_AI_OKF_Bundle_Manager();
-		$writer  = new WP_MCP_AI_OKF_Writer( $manager->resolve_bundle_root( 'batch-read-test' ) );
+		$writer  = new WP_MCP_AI_OKF_Writer( $manager->resolve_bundle_root( 'batch-read-test', true ) );
 
 		$writer->write_concept(
 			'policies/alpha',
@@ -134,13 +134,13 @@ class WP_MCP_AI_OKF_Read_Concepts_Tool_Test extends WP_UnitTestCase {
 			array(
 				'bundle'         => 'batch-read-test',
 				'concept_ids'    => array( 'policies/beta' ),
-				'body_max_chars' => 100,
+				'body_max_chars' => 500,
 			)
 		);
 
 		$concept = $result['concepts'][0];
 		$this->assertTrue( $concept['body_truncated'] );
-		$this->assertLessThan( 200, strlen( $concept['body'] ) );
+		$this->assertLessThan( 600, strlen( $concept['body'] ) );
 	}
 
 	/**
