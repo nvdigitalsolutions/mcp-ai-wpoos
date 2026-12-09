@@ -52,8 +52,13 @@ jobs:
         run: npm run test:e2e
         working-directory: examples/nvoos-astro-forge
 
+      # Trusted Publishing: npm exchanges this workflow's OIDC token for a
+      # short-lived publish credential. There is no long-lived NPM_TOKEN to rotate
+      # or leak, and the provenance statement is still signed. The package must
+      # list this repository + workflow as a trusted publisher at
+      # npmjs.com -> Packages -> <package> -> Settings -> Trusted Publisher.
+      # Supplying NODE_AUTH_TOKEN here would take precedence over OIDC, so it is
+      # deliberately absent. See docs.npmjs.com/trusted-publishers.
       - name: Publish to npm
         run: npm publish --provenance --access public
         working-directory: examples/nvoos-astro-forge
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
