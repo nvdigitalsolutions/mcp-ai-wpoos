@@ -134,6 +134,34 @@ class CartController extends BaseController {
 
 		$notices = array();
 		$nonce   = $this->client->mint_nonce();
+
+		/*
+		 * The local cart is authoritative, so this endpoint must RECONCILE, not
+		 * append. Add-only syncing duplicates every line on each call (Woo
+		 * increments the quantity of a matching line) and can never propagate a
+		 * removal, which shows up as a checkout that only ever grows.
+		 */
+		$current = $this->client->get_cart( $token );
+		if ( is_wp_error( $current ) ) {
+			return $current;
+		}
+
+		$existing = array();
+		foreach ( (array) ( $current['items'] ?? array() ) as $item ) {
+			if ( ! is_array( $item ) || empty( $item['key'] ) ) {
+				continue;
+			}
+			$signature = $this->line_signature(
+				(int) ( $item['id'] ?? 0 ),
+				(array) ( $item['variation'] ?? array() )
+			);
+			$existing[ $signature ] = array(
+				'key' => sanitize_text_field( (string) $item['key'] ),
+				'qty' => (int) ( $item['quantity'] ?? 0 ),
+			);
+		}
+
+		$desired = array();
 		foreach ( $body['lines'] as $line ) {
 			$variation = array();
 			if ( ! empty( $line['variantId'] ) ) {
@@ -142,11 +170,60 @@ class CartController extends BaseController {
 			if ( empty( $variation ) ) {
 				$variation = $this->variation_from_attributes( $line['attributes'] ?? array() );
 			}
+
+			$product_id = (int) $line['productId'];
+			$qty        = max( 1, (int) $line['qty'] );
+			$signature  = $this->line_signature( $product_id, $variation );
+
+			// Two local lines can collapse onto one server line.
+			if ( isset( $desired[ $signature ] ) ) {
+				$desired[ $signature ]['qty'] += $qty;
+				continue;
+			}
+			$desired[ $signature ] = array(
+				'productId' => $product_id,
+				'qty'       => $qty,
+				'variation' => $variation,
+			);
+		}
+
+		// 1. Drop server lines the local cart no longer has.
+		foreach ( $existing as $signature => $entry ) {
+			if ( isset( $desired[ $signature ] ) ) {
+				continue;
+			}
+			$removed = $this->client->remove_item( $token, $entry['key'], $nonce );
+			if ( is_wp_error( $removed ) ) {
+				continue;
+			}
+			$notices = array_merge( $notices, $removed['notices'] );
+		}
+
+		foreach ( $desired as $signature => $entry ) {
+			// 2. Align an existing line's quantity instead of adding a second one.
+			if ( isset( $existing[ $signature ] ) ) {
+				if ( (int) $existing[ $signature ]['qty'] === (int) $entry['qty'] ) {
+					continue;
+				}
+				$updated = $this->client->update_item(
+					$token,
+					$existing[ $signature ]['key'],
+					(int) $entry['qty'],
+					$nonce
+				);
+				if ( is_wp_error( $updated ) ) {
+					continue;
+				}
+				$notices = array_merge( $notices, $updated['notices'] );
+				continue;
+			}
+
+			// 3. Add what is genuinely missing.
 			$added = $this->client->add_item(
 				$token,
-				(int) $line['productId'],
-				(int) $line['qty'],
-				$variation,
+				(int) $entry['productId'],
+				(int) $entry['qty'],
+				$entry['variation'],
 				$nonce
 			);
 			if ( is_wp_error( $added ) ) {
@@ -286,6 +363,40 @@ class CartController extends BaseController {
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * Build a stable signature for a cart line.
+	 *
+	 * Server items and local lines carry the same variation pairs in
+	 * different orders, so both sides are reduced to a sorted
+	 * `productId|attribute=value&…` string before they are compared.
+	 *
+	 * @param int   $product_id Product id.
+	 * @param array $variation  Store API variation pairs.
+	 * @return string
+	 */
+	private function line_signature( int $product_id, array $variation ): string {
+		$pairs = array();
+		foreach ( $variation as $pair ) {
+			if ( ! is_array( $pair ) ) {
+				continue;
+			}
+			if ( isset( $pair['attribute'] ) ) {
+				$attribute = (string) $pair['attribute'];
+			} elseif ( isset( $pair['name'] ) ) {
+				$attribute = (string) $pair['name'];
+			} else {
+				$attribute = '';
+			}
+			$value = isset( $pair['value'] ) ? (string) $pair['value'] : '';
+			if ( '' === $attribute ) {
+				continue;
+			}
+			$pairs[] = $attribute . '=' . $value;
+		}
+		sort( $pairs );
+		return $product_id . '|' . implode( '&', $pairs );
 	}
 
 	/**

@@ -175,7 +175,7 @@ class TestCartController extends WP_Test_REST_TestCase {
 						'body'    => wp_json_encode( $cart_state ),
 					);
 				}
-				if ( '/cart/add-item' === $path || '/cart/apply-coupon' === $path ) {
+				if ( in_array( $path, array( '/cart/add-item', '/cart/apply-coupon', '/cart/remove-item', '/cart/update-item' ), true ) ) {
 					return array( 'status' => 200, 'body' => wp_json_encode( $cart_state ) );
 				}
 				return null;
@@ -231,6 +231,98 @@ class TestCartController extends WP_Test_REST_TestCase {
 		$this->assertNotNull( $add_item_call );
 		$this->assertNotEmpty( $add_item_call[2]['headers']['Nonce'] ?? '' );
 		$this->assertNotEmpty( $add_item_call[2]['headers']['X-WC-Store-API-Nonce'] ?? '' );
+	}
+
+	/**
+	 * A repeat sync must reconcile, not append.
+	 *
+	 * Regression: add-only syncing duplicated every line on each call (Woo
+	 * increments a matching line) and never propagated a removal, so the
+	 * checkout only ever grew.
+	 */
+	public function test_sync_reconciles_instead_of_appending(): void {
+		$calls      = array();
+		$cart_state = array(
+			'items'  => array(
+				array(
+					'key'       => 'stale-key',
+					'id'        => 3,
+					'name'      => 'Halo Chair',
+					'quantity'  => 5,
+					'prices'    => array( 'price' => '849' ),
+					'variation' => array(),
+				),
+				array(
+					'key'       => 'gone-key',
+					'id'        => 7,
+					'name'      => 'Loom Stool',
+					'quantity'  => 1,
+					'prices'    => array( 'price' => '500' ),
+					'variation' => array(),
+				),
+			),
+			'totals' => array( 'total_items' => '6', 'total_price' => '4745' ),
+		);
+
+		$this->stub_store_api(
+			static function ( $method, $path ) use ( $cart_state ) {
+				if ( 'GET' === $method && '/cart' === $path ) {
+					return array(
+						'status'  => 200,
+						'headers' => array( 'cart-token' => 'tok-reconcile' ),
+						'body'    => wp_json_encode( $cart_state ),
+					);
+				}
+				if ( in_array( $path, array( '/cart/add-item', '/cart/remove-item', '/cart/update-item' ), true ) ) {
+					return array( 'status' => 200, 'body' => wp_json_encode( $cart_state ) );
+				}
+				return null;
+			}
+		);
+
+		add_filter(
+			'funiq_bridge_store_api_pre_response',
+			static function ( $pre, $method, $path, $args ) use ( &$calls ) {
+				$calls[] = array( $method, $path, $args );
+				return $pre;
+			},
+			20,
+			4
+		);
+
+		$response = rest_get_server()->dispatch(
+			$this->sync_request(
+				array(
+					'lines' => array(
+						array( 'productId' => 3, 'qty' => 2 ),
+					),
+				),
+				'c3a2f1e0-1111-4b22-9c33-000000000099'
+			)
+		);
+
+		$this->assertEquals( 200, $response->get_status() );
+
+		$paths = wp_list_pluck( $calls, 1 );
+		$this->assertContains( '/cart/remove-item', $paths, 'The stale line was never removed.' );
+		$this->assertContains( '/cart/update-item', $paths, 'The existing line was never quantity-aligned.' );
+		$this->assertNotContains( '/cart/add-item', $paths, 'An existing line was added again instead of updated.' );
+
+		foreach ( $calls as $call ) {
+			$sent = $call[2]['body'] ?? array();
+			if ( is_string( $sent ) ) {
+				$sent = json_decode( $sent, true );
+			}
+			$sent = is_array( $sent ) ? $sent : array();
+
+			if ( '/cart/remove-item' === $call[1] ) {
+				$this->assertSame( 'gone-key', $sent['key'] ?? null );
+			}
+			if ( '/cart/update-item' === $call[1] ) {
+				$this->assertSame( 'stale-key', $sent['key'] ?? null );
+				$this->assertSame( 2, $sent['quantity'] ?? null );
+			}
+		}
 	}
 
 	/**

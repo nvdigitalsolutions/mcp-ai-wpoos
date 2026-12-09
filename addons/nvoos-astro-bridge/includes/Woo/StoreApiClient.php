@@ -151,6 +151,39 @@ class StoreApiClient {
 	}
 
 	/**
+	 * Remove one line from the Woo cart by its server key.
+	 *
+	 * @param string $token Cart token.
+	 * @param string $key   Store API cart item key.
+	 * @param string $nonce Store API nonce.
+	 * @return array{ok: bool, cart: array<string, mixed>, notices: array<int, array{type: string, text: string}>}|WP_Error
+	 */
+	public function remove_item( string $token, string $key, string $nonce = '' ) {
+		return $this->cart_mutation( '/cart/remove-item', $token, array( 'key' => $key ), $nonce );
+	}
+
+	/**
+	 * Set the quantity of an existing cart line.
+	 *
+	 * @param string $token    Cart token.
+	 * @param string $key      Store API cart item key.
+	 * @param int    $quantity New quantity.
+	 * @param string $nonce    Store API nonce.
+	 * @return array{ok: bool, cart: array<string, mixed>, notices: array<int, array{type: string, text: string}>}|WP_Error
+	 */
+	public function update_item( string $token, string $key, int $quantity, string $nonce = '' ) {
+		return $this->cart_mutation(
+			'/cart/update-item',
+			$token,
+			array(
+				'key'      => $key,
+				'quantity' => $quantity,
+			),
+			$nonce
+		);
+	}
+
+	/**
 	 * Apply a coupon code to the Woo cart.
 	 *
 	 * @param string $token Cart token.
