@@ -384,6 +384,14 @@ A managed (SSR) site does not need a rebuild for content at all.
 
 [`reference/build-load-discipline.md`](reference/build-load-discipline.md)
 
+## PDP media, thumbnails and swatches (2026-12-09)
+
+Gallery = media inventory (parented to the product, ≥1200 px, non-square);
+thumbs = per-colour variation images; swatch hex = a hardcoded map where an
+unknown colour renders grey.
+
+[`reference/pdp-media-and-swatches.md`](reference/pdp-media-and-swatches.md)
+
 ## Proposal 135 — two-tier deploy + domain topology (2026-11-09)
 
 Full notes: `reference/proposal-135-managed-tier.md`.
