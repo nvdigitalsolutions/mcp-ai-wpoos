@@ -74,6 +74,45 @@ if ( ! $source_id ) {
 	return;
 }
 
+if ( ! function_exists( 'dj_register_file' ) ) {
+function dj_register_file( $path, $filename, $mime ) {
+	if ( ! file_exists( $path ) ) {
+		return new WP_Error( 'dj_missing_file', 'File not found: ' . $path );
+	}
+
+	$contents = file_get_contents( $path );
+
+	if ( false === $contents ) {
+		return new WP_Error( 'dj_unreadable_file', 'File unreadable: ' . $path );
+	}
+
+	$upload = wp_upload_bits( $filename, null, $contents );
+
+	if ( ! empty( $upload['error'] ) ) {
+		return new WP_Error( 'dj_upload_failed', $upload['error'] );
+	}
+
+	$attachment_id = wp_insert_attachment(
+		array(
+			'post_mime_type' => $mime,
+			'post_title'     => sanitize_file_name( pathinfo( $filename, PATHINFO_FILENAME ) ),
+			'post_status'    => 'inherit',
+		),
+		$upload['file']
+	);
+
+	if ( is_wp_error( $attachment_id ) ) {
+		return $attachment_id;
+	}
+
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+
+	wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $upload['file'] ) );
+
+	return (int) $attachment_id;
+}
+}
+
 require_once __DIR__ . '/../addons/pro/includes/tools/ecommerce/class-wp-mcp-ai-pod-resolution.php';
 
 $family         = isset( $options['family'] ) ? sanitize_key( $options['family'] ) : 'tee_adult';
@@ -532,39 +571,3 @@ echo 'EFFECTIVE_DPI=' . $resolution['effective_dpi'] . "\n";
  * @param string $mime     MIME type.
  * @return int|WP_Error Attachment ID or error.
  */
-function dj_register_file( $path, $filename, $mime ) {
-	if ( ! file_exists( $path ) ) {
-		return new WP_Error( 'dj_missing_file', 'File not found: ' . $path );
-	}
-
-	$contents = file_get_contents( $path );
-
-	if ( false === $contents ) {
-		return new WP_Error( 'dj_unreadable_file', 'File unreadable: ' . $path );
-	}
-
-	$upload = wp_upload_bits( $filename, null, $contents );
-
-	if ( ! empty( $upload['error'] ) ) {
-		return new WP_Error( 'dj_upload_failed', $upload['error'] );
-	}
-
-	$attachment_id = wp_insert_attachment(
-		array(
-			'post_mime_type' => $mime,
-			'post_title'     => sanitize_file_name( pathinfo( $filename, PATHINFO_FILENAME ) ),
-			'post_status'    => 'inherit',
-		),
-		$upload['file']
-	);
-
-	if ( is_wp_error( $attachment_id ) ) {
-		return $attachment_id;
-	}
-
-	require_once ABSPATH . 'wp-admin/includes/image.php';
-
-	wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $upload['file'] ) );
-
-	return (int) $attachment_id;
-}
