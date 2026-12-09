@@ -388,6 +388,8 @@ final class ToolPresetCatalogue
             'label' => '🛒 E-commerce',
             'tools' => array(
                 'printful',
+                'print_product_match',
+                'print_master_preflight',
                 'remote_shopify_connection',
                 'validate_image_for_product',
                 'validate_image_for_vehicle',
