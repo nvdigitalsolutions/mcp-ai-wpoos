@@ -801,6 +801,77 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 	}
 
 	/**
+	 * Map colour slugs to attachment IDs using the product's own images.
+	 *
+	 * A POD mockup is named for the colour it shows
+	 * (`unisex-staple-t-shirt-heather-clay-front-…`), so the parent product's
+	 * featured and gallery images are enough to give every variation the image
+	 * of its own colourway. Without this a variation carries no image and the
+	 * storefront falls back to the featured image for every thumbnail.
+	 *
+	 * Matching is against the product's own `pa_color` slugs, longest first, so
+	 * a short slug such as `black` cannot claim a `vintage-black` image.
+	 *
+	 * @since 1.2.33
+	 *
+	 * @param int $product_id Product ID.
+	 * @return array<string,int> Colour slug => attachment ID.
+	 */
+	protected function derive_variation_images( $product_id ) {
+		$terms = get_the_terms( $product_id, 'pa_color' );
+
+		if ( ! is_array( $terms ) || empty( $terms ) ) {
+			return array();
+		}
+
+		$slugs = array();
+
+		foreach ( $terms as $term ) {
+			if ( isset( $term->slug ) && '' !== $term->slug ) {
+				$slugs[] = (string) $term->slug;
+			}
+		}
+
+		if ( empty( $slugs ) ) {
+			return array();
+		}
+
+		usort(
+			$slugs,
+			static function ( $a, $b ) {
+				return strlen( $b ) <=> strlen( $a );
+			}
+		);
+
+		$ids = array( (int) get_post_meta( $product_id, '_thumbnail_id', true ) );
+
+		foreach ( explode( ',', (string) get_post_meta( $product_id, '_product_image_gallery', true ) ) as $id ) {
+			$ids[] = (int) $id;
+		}
+
+		$map = array();
+
+		foreach ( array_unique( array_filter( $ids ) ) as $id ) {
+			$url = wp_get_attachment_url( $id );
+
+			if ( ! $url ) {
+				continue;
+			}
+
+			$url = strtolower( $url );
+
+			foreach ( $slugs as $slug ) {
+				if ( false !== strpos( $url, '-' . $slug . '-' ) ) {
+					$map[ $slug ] = $id;
+					break;
+				}
+			}
+		}
+
+		return $map;
+	}
+
+	/**
 	 * Create the variation rows for a variable product.
 	 *
 	 * @param int   $product_id Product ID.
@@ -819,6 +890,8 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 			$result['errors'][] = __( 'Variations require a variable product.', 'mcp-ai-wpoos-pro' );
 			return $result;
 		}
+
+		$colour_images = $this->derive_variation_images( $product_id );
 
 		foreach ( $variations as $row ) {
 			if ( ! is_array( $row ) || empty( $row['attributes'] ) || ! is_array( $row['attributes'] ) ) {
@@ -858,8 +931,14 @@ class WP_MCP_AI_Tool_Create_Product_Advanced implements WP_MCP_AI_Tool_Interface
 					$variation->set_sku( sanitize_text_field( $row['sku'] ) );
 				}
 
-				if ( ! empty( $row['image_id'] ) ) {
-					$variation->set_image_id( absint( $row['image_id'] ) );
+				$image_id = ! empty( $row['image_id'] ) ? absint( $row['image_id'] ) : 0;
+
+				if ( ! $image_id && isset( $attributes['pa_color'], $colour_images[ $attributes['pa_color'] ] ) ) {
+					$image_id = (int) $colour_images[ $attributes['pa_color'] ];
+				}
+
+				if ( $image_id ) {
+					$variation->set_image_id( $image_id );
 				}
 
 				$status = isset( $row['stock_status'] ) ? sanitize_key( $row['stock_status'] ) : 'instock';

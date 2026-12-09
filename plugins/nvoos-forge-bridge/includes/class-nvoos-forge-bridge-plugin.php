@@ -36,6 +36,7 @@ final class Plugin {
 
 		// Media-inventory cache invalidation (attachment + product-category edits).
 		Rest\Media::init();
+		Rest\Colours::init();
 
 		// CMS front end → public origin (wp-admin / REST / cron / previews stay).
 		Frontend_Redirect::init();
@@ -74,6 +75,8 @@ final class Plugin {
 		$gate->register_routes();
 		$media = new Rest\Media();
 		$media->register_routes();
+		$colours = new Rest\Colours();
+		$colours->register_routes();
 	}
 
 	/**
