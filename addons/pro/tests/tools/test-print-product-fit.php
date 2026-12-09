@@ -254,6 +254,7 @@ class Test_Print_Product_Fit extends WP_UnitTestCase {
 		$this->assertSame( 'fail', $checks['dimensions'] );
 		$this->assertSame( 'pass', $checks['alpha'] );
 		$this->assertSame( 'pass', $checks['format'] );
+		$this->assertSame( 'pass', $checks['colour_count'] );
 	}
 
 	/**
@@ -339,5 +340,57 @@ class Test_Print_Product_Fit extends WP_UnitTestCase {
 		$this->assertSame( 'skip', $checks['alpha'] );
 		$this->assertSame( 'skip', $checks['colour_count'] );
 		$this->assertSame( 'pass', $checks['dimensions'] );
+	}
+
+	/**
+	 * Recorded source resolution is reported, and a soft build is not double-failed.
+	 */
+	public function test_preflight_reports_recorded_source_resolution() {
+		if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+			$this->markTestSkipped( 'GD is required for the pixel analysis checks.' );
+		}
+
+		$image = imagecreatetruecolor( 450, 540 );
+		$ink   = imagecolorallocate( $image, 25, 25, 25 );
+		imagefilledrectangle( $image, 30, 30, 420, 510, $ink );
+
+		ob_start();
+		imagepng( $image );
+		$png = ob_get_clean();
+		imagedestroy( $image );
+
+		$upload = wp_upload_bits( 'source-dpi-test.png', null, $png );
+		$this->assertFalse( $upload['error'] );
+
+		$attachment_id = self::factory()->attachment->create_upload_object( $upload['file'] );
+		$this->assertGreaterThan( 0, $attachment_id );
+
+		$args = array(
+			'attachment_id' => $attachment_id,
+			'family'        => 'tee_adult',
+			'placement'     => 'front_large',
+		);
+		$tool = new WP_MCP_AI_Pro_Tool_Print_Master_Preflight();
+
+		$result = $tool->execute( $args, array() );
+		$checks = wp_list_pluck( $result['checks'], 'status', 'id' );
+		$this->assertSame( 'skip', $checks['source_resolution'] );
+
+		update_post_meta( $attachment_id, '_wp_mcp_ai_effective_dpi', 75 );
+		$result = $tool->execute( $args, array() );
+		$checks = wp_list_pluck( $result['checks'], 'status', 'id' );
+		$this->assertSame( 'fail', $checks['source_resolution'] );
+
+		update_post_meta( $attachment_id, '_wp_mcp_ai_allow_soft', 1 );
+		$result = $tool->execute( $args, array() );
+		$checks = wp_list_pluck( $result['checks'], 'status', 'id' );
+		$this->assertSame( 'skip', $checks['source_resolution'] );
+
+		delete_post_meta( $attachment_id, '_wp_mcp_ai_allow_soft' );
+		update_post_meta( $attachment_id, '_wp_mcp_ai_effective_dpi', 300 );
+		$result = $tool->execute( $args, array() );
+		$checks = wp_list_pluck( $result['checks'], 'status', 'id' );
+		$this->assertSame( 'pass', $checks['source_resolution'] );
+		$this->assertSame( 300.0, $result['measurements']['effective_source_dpi'] );
 	}
 }

@@ -161,6 +161,13 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 						'default'     => 10,
 						'description' => __( 'Smallest acceptable width and height of the printable area. Printful treats a design smaller than 10 px as a blank product that never fulfils.', 'mcp-ai-wpoos-pro' ),
 					),
+					'min_source_dpi'   => array(
+						'type'        => 'integer',
+						'minimum'     => 72,
+						'maximum'     => 600,
+						'default'     => 150,
+						'description' => __( 'Minimum effective source DPI recorded on the master. Printful asks for at least 150 DPI at print size for apparel. Applies only when the master carries a recorded source resolution.', 'mcp-ai-wpoos-pro' ),
+					),
 				),
 				'required'             => array( 'attachment_id' ),
 				'additionalProperties' => false,
@@ -219,6 +226,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 			$aspect_tolerance = isset( $arguments['aspect_tolerance'] ) ? max( 0.0, min( 0.2, (float) $arguments['aspect_tolerance'] ) ) : 0.02;
 			$max_file_mb      = isset( $arguments['max_file_mb'] ) ? max( 1, min( 500, absint( $arguments['max_file_mb'] ) ) ) : 200;
 			$min_bbox_px      = isset( $arguments['min_bbox_px'] ) ? max( 1, min( 500, absint( $arguments['min_bbox_px'] ) ) ) : 10;
+			$min_source_dpi   = isset( $arguments['min_source_dpi'] ) ? max( 72, min( 600, absint( $arguments['min_source_dpi'] ) ) ) : 150;
 
 			$resolution = $this->resolve_placement( $arguments );
 			$placement  = $resolution['placement'];
@@ -364,12 +372,19 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 						$margin_px
 					)
 				);
-			} else {
+			} elseif ( ! $has_alpha ) {
 				$checks[] = $this->make_check(
 					'safe_margin',
 					__( 'Safe margin', 'mcp-ai-wpoos-pro' ),
 					'skip',
 					__( 'Margin can only be measured on an image with transparency.', 'mcp-ai-wpoos-pro' )
+				);
+			} else {
+				$checks[] = $this->make_check(
+					'safe_margin',
+					__( 'Safe margin', 'mcp-ai-wpoos-pro' ),
+					'skip',
+					$this->pixel_skip_reason()
 				);
 			}
 
@@ -386,11 +401,25 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 					)
 				);
 			} elseif ( is_array( $pixels ) ) {
+				$ok = ( $pixels['colour_count'] <= $max_colours );
+
+				$checks[] = $this->make_check(
+					'colour_count',
+					__( 'Colour bands', 'mcp-ai-wpoos-pro' ),
+					$ok ? 'pass' : 'fail',
+					sprintf(
+						/* translators: 1: detected bands, 2: maximum allowed */
+						__( '%1$d distinct colour bands detected; the ceiling is %2$d.', 'mcp-ai-wpoos-pro' ),
+						$pixels['colour_count'],
+						$max_colours
+					)
+				);
+			} else {
 				$checks[] = $this->make_check(
 					'colour_count',
 					__( 'Colour bands', 'mcp-ai-wpoos-pro' ),
 					'skip',
-					__( 'Pixel analysis requires the GD extension.', 'mcp-ai-wpoos-pro' )
+					$this->pixel_skip_reason()
 				);
 			}
 
@@ -430,12 +459,66 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 							$bbox['h']
 						)
 				);
-			} else {
+			} elseif ( ! $has_alpha ) {
 				$checks[] = $this->make_check(
 					'not_blank',
 					__( 'Not a blank product', 'mcp-ai-wpoos-pro' ),
 					'skip',
 					__( 'The blank-product rule needs transparency to measure the printable area.', 'mcp-ai-wpoos-pro' )
+				);
+			} else {
+				$checks[] = $this->make_check(
+					'not_blank',
+					__( 'Not a blank product', 'mcp-ai-wpoos-pro' ),
+					'skip',
+					$this->pixel_skip_reason()
+				);
+			}
+
+			$recorded_source_dpi = get_post_meta( $attachment_id, '_wp_mcp_ai_effective_dpi', true );
+			$recorded_allow_soft = (bool) get_post_meta( $attachment_id, '_wp_mcp_ai_allow_soft', true );
+
+			if ( '' === $recorded_source_dpi || ! is_numeric( $recorded_source_dpi ) ) {
+				$checks[] = $this->make_check(
+					'source_resolution',
+					__( 'Source resolution', 'mcp-ai-wpoos-pro' ),
+					'skip',
+					__( 'No effective source DPI is recorded on this attachment. Build the master with dj-print-master.php to measure it.', 'mcp-ai-wpoos-pro' )
+				);
+			} else {
+				$recorded_source_dpi = (float) $recorded_source_dpi;
+
+				if ( $recorded_source_dpi >= $min_source_dpi ) {
+					$status = 'pass';
+					$detail = sprintf(
+						/* translators: 1: effective DPI, 2: minimum DPI */
+						__( 'Source yields %1$.1f DPI at print size; the floor is %2$d DPI.', 'mcp-ai-wpoos-pro' ),
+						$recorded_source_dpi,
+						$min_source_dpi
+					);
+				} elseif ( $recorded_allow_soft ) {
+					$status = 'skip';
+					$detail = sprintf(
+						/* translators: 1: effective DPI, 2: minimum DPI */
+						__( 'Built with allow_soft at %1$.1f DPI, below the %2$d DPI floor.', 'mcp-ai-wpoos-pro' ),
+						$recorded_source_dpi,
+						$min_source_dpi
+					);
+				} else {
+					$status = 'fail';
+					$detail = sprintf(
+						/* translators: 1: effective DPI, 2: minimum DPI */
+						__( 'Source yields only %1$.1f DPI at print size; the floor is %2$d DPI.', 'mcp-ai-wpoos-pro' ),
+						$recorded_source_dpi,
+						$min_source_dpi
+					);
+				}
+
+				$checks[] = $this->make_check(
+					'source_resolution',
+					__( 'Source resolution', 'mcp-ai-wpoos-pro' ),
+					$status,
+					$detail
 				);
 			}
 
@@ -458,16 +541,17 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 					'placement'     => $resolution['placement_key'],
 					'checks'        => $checks,
 					'measurements'  => array(
-						'width'           => $width,
-						'height'          => $height,
-						'mime'            => $mime,
-						'aspect'          => round( $aspect, 4 ),
-						'has_alpha'       => $has_alpha,
-						'required_px'     => $required_px,
-						'target_dpi'      => $dpi,
-						'colour_count'    => is_array( $pixels ) ? $pixels['colour_count'] : null,
-						'opaque_coverage' => is_array( $pixels ) ? $pixels['coverage'] : null,
-						'bbox'            => is_array( $pixels ) ? $pixels['bbox'] : null,
+						'width'                => $width,
+						'height'               => $height,
+						'mime'                 => $mime,
+						'aspect'               => round( $aspect, 4 ),
+						'has_alpha'            => $has_alpha,
+						'required_px'          => $required_px,
+						'target_dpi'           => $dpi,
+						'colour_count'         => is_array( $pixels ) ? $pixels['colour_count'] : null,
+						'opaque_coverage'      => is_array( $pixels ) ? $pixels['coverage'] : null,
+						'bbox'                 => is_array( $pixels ) ? $pixels['bbox'] : null,
+						'effective_source_dpi' => ( '' !== $recorded_source_dpi && is_numeric( $recorded_source_dpi ) ) ? (float) $recorded_source_dpi : null,
 					),
 				)
 			);
@@ -562,6 +646,23 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Tool_Print_Master_Preflight' ) ) {
 
 			// 4 = greyscale + alpha, 6 = truecolour + alpha, 3 = palette (may carry tRNS).
 			return in_array( $colour_type, array( 4, 6, 3 ), true );
+		}
+
+		/**
+		 * Explain why pixel analysis was unavailable.
+		 *
+		 * Distinguishes a missing GD extension from a file that GD could not
+		 * decode, so a diagnostic never claims transparency is absent when the
+		 * real cause is the image itself.
+		 *
+		 * @return string Human-readable reason.
+		 */
+		private function pixel_skip_reason() {
+			if ( ! function_exists( 'imagecreatefrompng' ) || ! function_exists( 'imagecreatetruecolor' ) ) {
+				return __( 'Pixel analysis requires the GD extension.', 'mcp-ai-wpoos-pro' );
+			}
+
+			return __( 'The image could not be decoded for pixel analysis.', 'mcp-ai-wpoos-pro' );
 		}
 
 		/**
