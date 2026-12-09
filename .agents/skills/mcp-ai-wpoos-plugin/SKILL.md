@@ -1514,6 +1514,40 @@ Safe loop (verified against 1.2.31):
 (`user@host:file.php`) succeeds. Confirm with `md5sum` on both ends rather than
 trusting the exit status.
 
+### `vectorize_image` fails with exit code 5 (MISSING_DEPENDENCY)
+
+**Symptom:** every `vectorize_image` call fails with exit code 5 while the
+rest of the plugin is healthy — typically on a fresh install, a fresh
+worktree, or a freshly packaged ZIP.
+
+**Cause:** `@neplex/vectorizer` is only a JS wrapper. The Rust `.node` ships
+in a **per-platform optional npm package**
+(`@neplex/vectorizer-linux-x64-gnu`, `-darwin-arm64`, `-win32-x64-msvc`, …).
+Root `.npmrc` used to set `omit=optional`, so `npm ci` installed the wrapper
+and silently skipped the binary; the postinstall chain ends in `|| true`, so
+the package shipped broken.
+
+**Diagnose:**
+
+```bash
+ls assets/js/vendor/neplex-vectorizer/vectorizer/*.node
+node bin/verify-vectorizer.js
+```
+
+**Fix:**
+
+```bash
+npm ci --include=optional
+npm run install:vectorizer && npm run install:vectorizer:fix
+```
+
+`.npmrc` must not set `omit=optional`, and `bin/build-plugin-zip.sh` gates
+packaging on `npm run verify:vectorizer` (Step 1b) so a broken ZIP cannot
+ship. `npm ci` installs strictly from the lockfile: if the
+`@neplex/vectorizer-<platform>` entry is absent, `--include=optional` cannot
+resurrect it — regenerate the lock with `npm install --package-lock-only`
+first.
+
 ## Building an assistant fleet (verified pattern)
 
 Assistant configuration lives in post meta on the `mcp_ai_assistant` post:
