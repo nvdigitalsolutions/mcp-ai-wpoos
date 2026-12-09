@@ -264,3 +264,97 @@ is **`lib/forms-core`** (MIT, `Nvoos\FormsCore`): `IngressConfig`,
 - **Security is never the paid difference** (D-7): the ladder is byte-identical
   in both products, and `check-wporg-compliance.php` keeps licence machinery out
   of the free artifact.
+
+## Wiring a JetFormBuilder form (2026-12-09)
+
+The bridge resolves `forms.form` as a **numeric post ID** or a **form title**
+(`resolve_jfb_form_id()`), then runs JetFormBuilder's native handler so the
+form's own actions — email, redirect, webhook — fire exactly as they do on
+WordPress. Two things must be true or the dispatch fails in ways the error
+message does not explain.
+
+1. **The form must exist and be published** (`jet-form-builder`, status
+   `publish`). A `forms.form` copied from an earlier profile can name a form
+   that was never created — check `wp post list --post_type=jet-form-builder`
+   before blaming the bridge.
+2. **JFB ≥ 3.6 verifies a WP nonce** (`modules/security/wp-nonce`), and the
+   bridge issues its request server-side, so it has no nonce to send. The
+   failure is a **200 with `ok:false` and `"Invalid nonce"`**, not a 4xx — read
+   the body, not the status. Set the form's `_jf_args` meta to hide the nonce
+   for that form only:
+
+   ```bash
+   wp post meta update <form_id> _jf_args '{"load_nonce":"hide"}'
+   ```
+
+   `is_use_nonce()` is `load_nonce === 'render'`, so `hide` skips the check.
+   This does not weaken the surface: the bridged form is never rendered on the
+   CMS, and the bridge still enforces the origin allowlist, the per-IP rate
+   limit and the honeypot/timestamp ladder. Never disable it site-wide.
+
+Actions live in the `_jf_actions` **JSON string** meta, one entry per action:
+
+```php
+array( array(
+  'type'       => 'send_email',
+  'is_execute' => true,
+  'settings'   => array( 'send_email' => array(
+     'mail_to'          => 'custom',          // or admin | form
+     'custom_email'     => 'inbox@example.com',
+     'reply_to'         => 'form',
+     'reply_from_field' => 'email',           // so replies reach the customer
+     'subject'          => 'New enquiry',
+     'content_type'     => 'text/html',
+     'content'          => '<p>%name%</p><p>%email%</p><p>%message%</p>',
+  ) ),
+) );
+```
+
+Macros are **`%field_name%`** (not `{field}`). Field blocks are prefixed
+`jet-forms/` (`jet-forms/form-block`, `jet-forms/text-field` with
+`"field_type":"email"`, `jet-forms/textarea-field`, `jet-forms/submit-field`).
+
+**Prove both transports, not just one.** The enhanced path posts JSON and
+returns `{"ok":true}`; the no-JS path posts multipart and answers `302` to
+`_redirect` with `?form=ok`. `fetch()` follows that redirect by default, so a
+"200 with an HTML body" is a success wearing the page as a costume — re-run
+with `redirect: 'manual'` before concluding anything.
+
+One live form submission costs one real email. Test once, then stop.
+
+### Creating the form without the editor
+
+The wp.org slug is **`jetformbuilder`** — `wp plugin install jet-form-builder`
+reports "Plugin not found". Install with `wp plugin install jetformbuilder
+--activate`.
+
+A form is a `jet-form-builder` post plus two meta records. Idempotent recipe:
+
+```php
+$form_id = wp_insert_post( array(
+	'post_type'    => 'jet-form-builder',
+	'post_status'  => 'publish',
+	'post_title'   => 'Contact',
+	'post_content' => '<!-- wp:jet-forms/form-block -->'
+		. '<!-- wp:jet-forms/text-field {"name":"name","label":"Name","required":true} /-->'
+		. '<!-- wp:jet-forms/text-field {"name":"email","label":"Email","required":true,"field_type":"email"} /-->'
+		. '<!-- wp:jet-forms/textarea-field {"name":"message","label":"Message","required":true} /-->'
+		. '<!-- wp:jet-forms/submit-field {"label":"Send"} /-->'
+		. '<!-- /wp:jet-forms/form-block -->',
+) );
+
+update_post_meta( $form_id, '_jf_actions', wp_json_encode( $actions ) );
+update_post_meta( $form_id, '_jf_args', wp_json_encode( array( 'load_nonce' => 'hide' ) ) );
+```
+
+Verify the write, do not assume it:
+
+```bash
+wp post list --post_type=jet-form-builder --fields=ID,post_title,post_status
+wp post meta get <id> _jf_actions
+wp post meta get <id> _jf_args
+```
+
+`jet_form_builder()->post_type->get_actions( $id )` is the reader the handler
+uses; if it returns a non-empty array with the expected `type`, the association
+is real rather than merely present in the database.
