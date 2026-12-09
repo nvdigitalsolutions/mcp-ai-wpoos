@@ -321,3 +321,40 @@ returns `{"ok":true}`; the no-JS path posts multipart and answers `302` to
 with `redirect: 'manual'` before concluding anything.
 
 One live form submission costs one real email. Test once, then stop.
+
+### Creating the form without the editor
+
+The wp.org slug is **`jetformbuilder`** — `wp plugin install jet-form-builder`
+reports "Plugin not found". Install with `wp plugin install jetformbuilder
+--activate`.
+
+A form is a `jet-form-builder` post plus two meta records. Idempotent recipe:
+
+```php
+$form_id = wp_insert_post( array(
+	'post_type'    => 'jet-form-builder',
+	'post_status'  => 'publish',
+	'post_title'   => 'Contact',
+	'post_content' => '<!-- wp:jet-forms/form-block -->'
+		. '<!-- wp:jet-forms/text-field {"name":"name","label":"Name","required":true} /-->'
+		. '<!-- wp:jet-forms/text-field {"name":"email","label":"Email","required":true,"field_type":"email"} /-->'
+		. '<!-- wp:jet-forms/textarea-field {"name":"message","label":"Message","required":true} /-->'
+		. '<!-- wp:jet-forms/submit-field {"label":"Send"} /-->'
+		. '<!-- /wp:jet-forms/form-block -->',
+) );
+
+update_post_meta( $form_id, '_jf_actions', wp_json_encode( $actions ) );
+update_post_meta( $form_id, '_jf_args', wp_json_encode( array( 'load_nonce' => 'hide' ) ) );
+```
+
+Verify the write, do not assume it:
+
+```bash
+wp post list --post_type=jet-form-builder --fields=ID,post_title,post_status
+wp post meta get <id> _jf_actions
+wp post meta get <id> _jf_args
+```
+
+`jet_form_builder()->post_type->get_actions( $id )` is the reader the handler
+uses; if it returns a non-empty array with the expected `type`, the association
+is real rather than merely present in the database.
