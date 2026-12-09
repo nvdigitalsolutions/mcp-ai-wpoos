@@ -5738,6 +5738,17 @@ async function scaffoldProject(
 			`forms.turnstile.siteKey "${ shown }" is not a Turnstile site key — Cloudflare keys start "0x" (test keys "1x") and are 24 characters. Copy it from Cloudflare → Turnstile → the widget whose hostnames include this site.`
 		);
 	}
+
+	// The bridge pins the action: it rejects any token whose action is
+	// not `nvoos_forge_form`. A different action is not a preference — it
+	// is a form that solves the challenge and still answers "Captcha
+	// verification failed" (found on dapperjamaican.com, 2026-12-09).
+	const declaredTurnstileAction = ( profile.forms?.turnstile?.action ?? '' ).trim();
+	if ( declaredTurnstileAction !== '' && 'nvoos_forge_form' !== declaredTurnstileAction ) {
+		throw new Error(
+			`forms.turnstile.action "${ declaredTurnstileAction }" is not accepted by the bridge — it requires "nvoos_forge_form". Omit the field to use the default.`
+		);
+	}
 	// `forms.fallback` is the bridge-mode companion: the provider key still has
 	// to live on a server, and the fallback cannot name a sender without `mail`.
 	const directFallback = profile.forms?.fallback === 'direct';
@@ -5958,7 +5969,12 @@ async function scaffoldProject(
 				form: profile.forms.form,
 				postId: profile.forms.postId,
 				mail: profile.forms.mail,
-				turnstile: profile.forms.turnstile,
+				turnstile: profile.forms.turnstile
+					? {
+						...profile.forms.turnstile,
+						action: profile.forms.turnstile.action ?? 'nvoos_forge_form',
+					}
+				: undefined,
 		  }
 		: undefined;
 	const contactBlock = resolveContactBlock( profile );
