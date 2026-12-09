@@ -54,7 +54,7 @@ rebuild never fires. Two working topologies:
   source, and the mirror branch still receives the artifact.
 
 The bridge sends `client_payload.site` as the WordPress **host**
-(`wp_parse_url(home_url())`, e.g. `dapperjamaican.com`), while the monorepo
+(`wp_parse_url(home_url())`, e.g. `client.com`), while the monorepo
 workflow treats it as a `<name>.json` stem — a `cms.` host never matches its
 profile (latent mismatch; per-site repos are unaffected).
 
