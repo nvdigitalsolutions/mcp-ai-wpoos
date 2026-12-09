@@ -22,7 +22,7 @@
 
 **MCP Specification:** 2026-07-28 (Stateless Core, Full Compliance)  
 **Maintained by [NV Digital](https://nvdigitalsolutions.com/wpoos)**  
-**License:** GPL-3.0-or-later for the base plugin; this is a multi-licence monorepo — see [Licensing](#️-licensing)  
+**License:** GPL-3.0-or-later for the base plugin; this is a multi-licence monorepo — see [Licensing](#-licensing)  
 **Requires:** WordPress 6.0+, PHP 8.1+  
 **Patent Status:** Patent Pending (Application #19/410,504)  
 **Documentation:** [Grade A (95/100)](docs/history/2026/implementations/DOCUMENTATION_REVIEW_SUMMARY.md) — 1,617 files across 12 directories, 108 admin screenshots, 100% feature coverage
