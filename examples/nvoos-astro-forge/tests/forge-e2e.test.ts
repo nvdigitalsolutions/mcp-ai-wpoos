@@ -1484,7 +1484,9 @@ describe('forge e2e — SSR render variant (Proposal 104 Q4 + Q5)', () => {
 			expect(html).toContain('"Product"');
 			expect(html).toContain('Fjord Merino Sweater');
 			expect(html).toContain('120.00');
-			expect(ok.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
+			// The managed public-page policy is 600/1200 (#8797); the PDP template
+			// and the generated middleware both set it, so the e2e must track it.
+			expect(ok.headers.get('cache-control')).toBe('public, s-maxage=600, stale-while-revalidate=1200');
 
 			// 301 slug convergence.
 			const moved = await fetch(`http://127.0.0.1:${port}/products/101/old-slug/`, { redirect: 'manual' });
