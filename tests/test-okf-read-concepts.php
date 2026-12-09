@@ -167,6 +167,47 @@ class WP_MCP_AI_OKF_Read_Concepts_Tool_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Nested frontmatter survives escaping.
+	 *
+	 * OKF v0.2 provenance records are lists of objects. A one-level
+	 * array_map( 'strval' ) both raises "Array to string conversion" and
+	 * replaces the record with the literal string "Array".
+	 */
+	public function test_nested_frontmatter_is_preserved() {
+		$this->seed_bundle();
+
+		$manager = new WP_MCP_AI_OKF_Bundle_Manager();
+		$root    = $manager->resolve_bundle_root( 'batch-read-test' );
+
+		$concept = "---\n"
+			. "type: Policy\n"
+			. "title: Nested\n"
+			. "status: stable\n"
+			. "verified:\n"
+			. "  - by: 'machine:test'\n"
+			. "    at: '2026-12-09'\n"
+			. "---\n"
+			. "\n"
+			. "Nested body.\n";
+
+		file_put_contents( $root . '/policies/nested.md', $concept );
+
+		$tool   = new WP_MCP_AI_Tool_OKF_Read_Concepts();
+		$result = $tool->execute(
+			array(
+				'bundle'      => 'batch-read-test',
+				'concept_ids' => array( 'policies/nested' ),
+			)
+		);
+
+		$this->assertTrue( $result['success'] );
+		$verified = $result['concepts'][0]['frontmatter']['verified'];
+		$this->assertIsArray( $verified );
+		$this->assertSame( 'machine:test', $verified[0]['by'] );
+		$this->assertSame( '2026-12-09', $verified[0]['at'] );
+	}
+
+	/**
 	 * Remove a directory tree.
 	 *
 	 * @param string $dir Directory.
