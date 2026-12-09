@@ -275,6 +275,45 @@ Use this when:
 The tool analyzes the workflow structure and produces one or more schedule
 records, each mapped to a workflow step that benefits from scheduled execution.
 
+## Assistant-run schedules — step budget and tool gate
+
+`schedule_type: 'assistant_run'` schedules wrap an assistant conversation
+rather than a hook. They are created through the PHP manager (the MCP
+`create_pro_schedule` tool covers task/workflow schedules):
+
+```php
+WP_MCP_AI_Pro_Schedule_Manager::create_schedule( array(
+    'name'               => 'Nightly digest',
+    'schedule_type'      => 'assistant_run',   // TYPE_ASSISTANT_RUN
+    'schedule'           => 'wp_mcp_ai_every_12_hours',
+    'enabled'            => false,
+    'assistant_config'   => array(
+        'assistant_id'           => 123,
+        'message'                => '...',
+        'context'                => array(),
+        'max_agentic_iterations' => 8,
+    ),
+), $user_id );
+```
+
+Three rules decide whether the run finishes or dies at step one:
+
+1. **Every tool call costs one iteration.** A message that loads a rule set
+   one concept per call can spend the whole budget before the real work
+   starts. Use a batch reader (`okf_read_concepts` reads up to 10) and set
+   `max_agentic_iterations` deliberately; do not leave the default.
+2. **The assistant can only call slugs in its `_wp_mcp_ai_tools` meta.**
+   Editing a schedule message to use a new tool without adding that slug to
+   the assistant is a guaranteed first-step failure. Merge and save the list
+   before enabling the schedule.
+3. **A capped run is `partial`, not success.** The loop appends a step-cap
+   notice and the payload carries `iterations_exhausted`; the manager records
+   `partial` (since 1.2.32). Check `last_run_status` and the run history, not
+   just the reply.
+
+`update_schedule()` merges `assistant_config` with the stored value, so a
+message-only update preserves `assistant_id` and `max_agentic_iterations`.
+
 ## Common workflows
 
 ### Creating a new scheduled task
@@ -431,6 +470,7 @@ on the schedule's characteristics (recurrence, expected load, need for retries).
 - **Check run history after the first real execution** — don't assume it worked.
 - **Keep args JSON-serializable and small** — same constraint as Action Scheduler.
 - **The hook must be registered before the schedule fires** — otherwise the event is silently ignored.
+- **An assistant-run schedule can only use the assistant's enabled tools.** Adding a tool name to the prompt is not enough; merge the slug into `_wp_mcp_ai_tools` first.
 - **Deleting a Pro Schedule may not clean up the underlying cron/Action Scheduler event** — verify and clean up manually if needed.
 - **Workflow-planned schedules are derived, not linked** — updating the source workflow does not auto-update derived schedules.
 
