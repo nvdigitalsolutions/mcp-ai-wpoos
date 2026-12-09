@@ -149,17 +149,22 @@ services:
     # listen on 8000 inside the container.  The chown step normalises file
     # ownership (skipping the Windows bind mount) so core/plugin updates
     # use the direct filesystem method instead of FTP.
-    command:
+    # The image's docker-entrypoint.sh only copies WordPress core and creates
+    # wp-config.php when its first argument is apache2*/php-fpm. Keep the dev
+    # prep here, then hand off to that script with apache2-foreground so a
+    # fresh wp_core volume bootstraps on a plain `docker compose up`.
+    entrypoint:
       - sh
       - -c
       - |
+        set -eu
         printf 'Listen 8000\n' > /etc/apache2/conf-enabled/loopback-ports.conf
         find /var/www/html -path /var/www/html/wp-content/plugins/mcp-ai-wpoos -prune -o -exec chown www-data:www-data {} +
         # System cron: with DISABLE_WP_CRON set, page hits no longer spawn
         # wp-cron; this loop keeps scheduled events (Action Scheduler,
         # NV oOS schedules, WooCommerce) running on time.
         ( while true; do curl -s -o /dev/null http://localhost:8000/wp-cron.php; sleep 60; done ) &
-        exec apache2-foreground
+        exec /usr/local/bin/docker-entrypoint.sh apache2-foreground
     environment:
       WORDPRESS_DB_HOST: db:3306
       WORDPRESS_DB_NAME: wordpress
