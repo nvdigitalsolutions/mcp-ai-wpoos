@@ -30,7 +30,12 @@ interface ProxyResult {
 }
 
 /** Run the emitted helper in a child process and report what it returned. */
-async function callProxy( target: string, timeoutMs?: number, headers?: Record< string, string > ): Promise< ProxyResult > {
+async function callProxy(
+	target: string,
+	timeoutMs?: number,
+	headers?: Record< string, string >,
+	targetPath = '/wp-json/x'
+): Promise< ProxyResult > {
 	const dir = await mkdtemp( path.join( os.tmpdir(), 'forge-proxy-' ) );
 	await writeFile( path.join( dir, 'managed-proxy.ts' ), renderProxyHelperTs(), 'utf8' );
 	await writeFile(
@@ -38,7 +43,7 @@ async function callProxy( target: string, timeoutMs?: number, headers?: Record< 
 		[
 			"import { proxyToWordPress } from './managed-proxy.ts';",
 			`const request = new Request('https://public.example.com/api/x', { headers: ${ JSON.stringify( headers ?? {} ) } });`,
-			"const response = await proxyToWordPress(request, '/wp-json/x');",
+			"const response = await proxyToWordPress(request, " + JSON.stringify( targetPath ) + ");",
 			'process.stdout.write(JSON.stringify({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() }));',
 		].join( '\n' ),
 		'utf8'
@@ -219,6 +224,51 @@ describe( 'emitted proxy helper — runtime failure modes', () => {
 			for ( const socket of sockets ) {
 				socket.destroy();
 			}
+			await new Promise< void >( ( resolve ) => server.close( () => resolve() ) );
+		}
+	} );
+} );
+
+describe( 'emitted proxy helper - cart identity isolation', () => {
+	it( 'drops Woo cart cookies on commerce routes and keeps auth cookies', async () => {
+		let seen: http.IncomingHttpHeaders = {};
+		const server = http.createServer( ( request, response ) => {
+			seen = request.headers;
+			response.writeHead( 200, { 'content-type': 'application/json' } );
+			response.end( '{}' );
+		} );
+		await new Promise< void >( ( resolve ) => server.listen( 0, '127.0.0.1', resolve ) );
+		const address = server.address();
+		if ( ! address || typeof address === 'string' ) {
+			throw new Error( 'fixture server failed to bind' );
+		}
+
+		try {
+			const cookie = 'cart_key=abc; wp_woocommerce_session_deadbeef=1; wordpress_logged_in_xyz=keep';
+
+			const commerce = await callProxy(
+				`http://127.0.0.1:${ address.port }`,
+				undefined,
+				{ cookie },
+				'/wp-json/nvoos-commerce/v1/cart/sync'
+			);
+
+			// The Store API resolves the cart from these cookies in preference to the
+			// Cart-Token the bridge mints, so forwarding them lets a stale cookie
+			// resurrect an old cart and makes session rotation useless.
+			expect( seen.cookie ).not.toContain( 'cart_key=' );
+			expect( seen.cookie ).not.toContain( 'wp_woocommerce_session_deadbeef' );
+			// A signed-in customer keeps their own cart, so auth cookies survive.
+			expect( seen.cookie ).toContain( 'wordpress_logged_in_xyz=keep' );
+			// A per-shopper answer must never be held by a shared cache.
+			expect( commerce.headers['cache-control'] ).toBe( 'no-store, private, max-age=0' );
+
+			const plain = await callProxy( `http://127.0.0.1:${ address.port }`, undefined, { cookie } );
+			expect( plain.status ).toBe( 200 );
+			// Non-commerce routes are untouched: a media or product call may rely on
+			// the CMS's own cookies.
+			expect( seen.cookie ).toContain( 'cart_key=abc' );
+		} finally {
 			await new Promise< void >( ( resolve ) => server.close( () => resolve() ) );
 		}
 	} );
