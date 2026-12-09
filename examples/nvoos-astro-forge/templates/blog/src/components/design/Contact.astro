@@ -16,7 +16,7 @@ import manifestJson from '../../../nvoos.json';
 
 const manifest = manifestJson as {
 	contact?: { heading?: string; blurb?: string; email?: string };
-	forms?: { endpoint?: string; delivery?: 'bridge' | 'direct' };
+	forms?: { endpoint?: string; delivery?: 'bridge' | 'direct'; form?: string | number; postId?: number; turnstile?: { siteKey?: string; action?: string } };
 };
 
 const contact = manifest.contact;
@@ -27,6 +27,8 @@ const configured = (
 ).replace(/\/+$/, '');
 const action =
 	manifest.forms?.delivery === 'direct' ? '/api/forms/submit' : configured ? `${configured}/forms/submit` : '';
+const turnstileKey = manifest.forms?.turnstile?.siteKey ?? '';
+const turnstileAction = manifest.forms?.turnstile?.action ?? '';
 const email = (contact?.email ?? '').trim();
 const pagePath = Astro.url?.pathname || '/';
 ---
@@ -57,8 +59,14 @@ const pagePath = Astro.url?.pathname || '/';
 				</div>
 				<input type="hidden" name="form" value="contact" />
 				<input type="hidden" name="honeypot" class="ds-honeypot" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
-				<input type="hidden" name="timestamp" value="0" data-ds-timestamp />
+				<input type="hidden" name="timestamp" value="" data-ds-timestamp />
 				<input type="hidden" name="_redirect" value={pagePath} />
+				{turnstileKey && (
+					<>
+						<div class="cf-turnstile" data-sitekey={turnstileKey} data-action={turnstileAction || undefined} />
+						<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
+					</>
+				)}
 				<button class="ds-button" type="submit">Send</button>
 				<p class="ds-form-status" role="status" aria-live="polite" hidden></p>
 			</form>
@@ -92,11 +100,30 @@ const pagePath = Astro.url?.pathname || '/';
 			status.hidden = false;
 			status.textContent = 'Sending…';
 		}
+		// The bridge parses a JSON body for the enhanced path; multipart is only
+		// a no-JS carrier, and the Turnstile token has to travel beside the fields.
+		const tokenEl = formEl.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]');
+		const payload: { form: string; fields: Record<string, string>; honeypot: string; timestamp: number; page: string; token: string } = {
+			form: (formEl.elements.namedItem('form') as HTMLInputElement).value,
+			fields: {},
+			honeypot: '',
+			timestamp: Date.now(),
+			page: window.location.href,
+			token: tokenEl ? tokenEl.value : '',
+		};
+		for (const raw of Array.from(formEl.elements)) {
+			const element = raw as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+			if (!('name' in element) || !element.name) continue;
+			if (['form', 'post_id', 'honeypot', 'timestamp', '_redirect', 'cf-turnstile-response'].includes(element.name)) continue;
+			if ((element.type === 'checkbox' || element.type === 'radio') && !(element as HTMLInputElement).checked) continue;
+			payload.fields[element.name] = element.value;
+		}
+
 		try {
 			const response = await fetch(formEl.action, {
 				method: 'POST',
-				body: new FormData(formEl),
-				headers: { Accept: 'application/json' },
+				headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+				body: JSON.stringify(payload),
 			});
 			const data = (await response.json().catch(() => ({}))) as { ok?: boolean; message?: string };
 			if (response.ok && data.ok) {
@@ -105,9 +132,11 @@ const pagePath = Astro.url?.pathname || '/';
 				const button = formEl.querySelector('button[type="submit"]') as HTMLButtonElement | null;
 				if (button) button.disabled = true;
 			} else if (status) {
+				(window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
 				status.textContent = data.message || 'Something went wrong. Please try again.';
 			}
 		} catch {
+			(window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
 			if (status) status.textContent = 'Something went wrong. Please try again.';
 		}
 	});

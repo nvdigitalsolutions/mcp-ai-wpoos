@@ -1,6 +1,6 @@
 {
 	"name": "@nvdigitalsolutions/nvoos-astro-forge",
-	"version": "0.5.0",
+	"version": "0.5.1",
 	"license": "MIT",
 	"description": "Proposal 096 — WP→Astro generation: REST client, content-layer loader, sanitizer, blog template, scaffold CLI, deploy pipeline",
 	"type": "module",
