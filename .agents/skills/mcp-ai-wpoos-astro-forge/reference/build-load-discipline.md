@@ -80,6 +80,6 @@ few minutes, bounded entry count — turns a ~5 s PDP into ~50 ms on the second
 view and removes the build-storm failure mode for readers.
 
 Check whether the function even lives in the shared lib before planning the
-change: in the Dapper Jamaican build it existed only in the scaffolded project's
+change: in one hosted build it existed only in the scaffolded project's
 `src/forge/`, not in `lib/`. A site-local feature cannot be fixed upstream until
 it is promoted.
