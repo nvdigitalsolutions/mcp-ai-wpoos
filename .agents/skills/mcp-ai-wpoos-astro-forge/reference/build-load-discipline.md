@@ -1,0 +1,85 @@
+# Build-time load discipline
+
+A forge build is a burst of authenticated REST calls against the CMS. On a
+healthy site that is a couple of minutes. On a struggling one it is the thing
+that tips it over — and the way a failed build is retried makes it worse.
+
+## The failure this rule exists for (2026-12-09)
+
+A client build timed out at the default 15 s. It was retried 30 s later. The
+server did not recover for ten minutes: **load average 100**, PHP-FPM workers
+pinned, `wp-cron.log` reporting `Error establishing a database connection`.
+
+The access log explained it:
+
+```
+GET /index.php?per_page=100&page=1&_fields=…  "…/products/3950/variations?…"  304.942
+GET /index.php?per_page=100&page=1&_fields=…  "…/products/3122/variations?…"  307.286
+```
+
+Those are **seconds**, not milliseconds. Each aborted build left its variation
+requests running server-side, holding a worker and a DB connection, and the
+retry doubled the queue until MySQL refused new connections.
+
+Three facts follow:
+
+1. **`AbortSignal.timeout()` cancels the client, not the server.** The PHP
+   request runs to completion regardless.
+2. **A retry multiplies the in-flight work.** Two attempts are not one attempt
+   try-twice; they are two full request storms overlapping.
+3. **`wc/v3/products/<id>/variations` is per-product and expensive.** ~3 s each
+   on an idle CMS, hundreds of seconds once the DB is saturated.
+
+## Rules
+
+- **Diagnose before retrying.** Never re-run a failed build on reflex.
+- **Raise the timeout instead of accepting a short one.** A build that waits
+  90 s is cheap; a build that aborts at 15 s and is retried is expensive.
+  `WP_FETCH_TIMEOUT_MS=90000` (the loader reads it), or raise the client default.
+- **Wait for recovery.** Orphaned requests drain on their own (~5 min). Watch
+  the 1-minute load average fall; only restart php-fpm if it does not.
+- **One build at a time per site.** Two developers, or CI plus a local run, is
+  the same storm.
+- **A managed (SSR) site does not need a rebuild for content.** The bridge's
+  `/api/revalidate` tag purge is the content path; reserve builds for code.
+
+## Diagnose from the server
+
+```bash
+uptime
+tail -n 20  <app-root>/logs/php-app.slow.log
+tail -n 12  <app-root>/logs/wp-cron.log
+tail -n 5   <app-root>/logs/php-app.access.log
+wp db query "SHOW FULL PROCESSLIST"
+```
+
+Signature of this failure:
+
+| Signal | Value |
+|---|---|
+| `uptime` | 1-min load far above the 15-min average, still climbing |
+| `wp-cron.log` | `Error establishing a database connection` |
+| `php-app.slow.log` | many `script_filename = …/index.php` entries, no useful frame |
+| `php-app.access.log` | `variations?per_page=100` lines with `t=300+` |
+
+Do not read the slow-log stack as the cause. It usually points at bootstrap
+(`create_initial_post_types`, a plugin `file_exists`), because that is where the
+worker was when it was sampled — the *wait* is in the database.
+
+## Recovery
+
+Orphaned requests finish. Load falls on its own. Restarting php-fpm is the last
+resort: it kills every in-flight request, including other apps' traffic in a
+shared pool, and it does not fix the tabling by itself.
+
+## The upstream fix: cache the variant matrix
+
+PDP is SSR and hydrates variants on every cache miss, so a product page costs
+the full variation round-trip. A per-process map — product id → matrix, TTL a
+few minutes, bounded entry count — turns a ~5 s PDP into ~50 ms on the second
+view and removes the build-storm failure mode for readers.
+
+Check whether the function even lives in the shared lib before planning the
+change: in the Dapper Jamaican build it existed only in the scaffolded project's
+`src/forge/`, not in `lib/`. A site-local feature cannot be fixed upstream until
+it is promoted.

@@ -373,6 +373,17 @@ is the public host builds against a host with no `/wp-json`), and
 
 [`reference/ci-build-reachability.md`](reference/ci-build-reachability.md)
 
+## Build-time load discipline (2026-12-09)
+
+A build is a burst of authenticated REST calls, and `AbortSignal.timeout()`
+cancels the **client**, not the PHP request. Two builds aborted at 15 s left
+~300 s `variations` requests running, exhausted the FPM pool and MySQL
+connections, and took a CMS to load 100. Diagnose before retrying; raise
+`WP_FETCH_TIMEOUT_MS` instead of accepting a short default; one build at a time.
+A managed (SSR) site does not need a rebuild for content at all.
+
+[`reference/build-load-discipline.md`](reference/build-load-discipline.md)
+
 ## Proposal 135 — two-tier deploy + domain topology (2026-11-09)
 
 Full notes: `reference/proposal-135-managed-tier.md`.
