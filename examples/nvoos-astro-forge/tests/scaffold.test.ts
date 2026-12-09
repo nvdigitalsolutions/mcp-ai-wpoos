@@ -2055,7 +2055,7 @@ describe( 'scaffold — form delivery mode (direct vs bridge)', () => {
 					forms: {
 						delivery: 'direct',
 						mail: { provider: 'brevo', from: 'a@b.c', to: 'd@e.f' },
-						turnstile: { siteKey, action: 'contact', onProviderError: 'allow' },
+						turnstile: { siteKey, action: 'nvoos_forge_form', onProviderError: 'allow' },
 					},
 				},
 				targetDir: target,
