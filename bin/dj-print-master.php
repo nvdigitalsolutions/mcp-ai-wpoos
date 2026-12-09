@@ -70,16 +70,21 @@ foreach ( array_slice( $args, 4 ) as $extra ) {
 }
 
 if ( ! $source_id ) {
-	echo "usage: wp eval-file dj-print-master.php <attachment_id> <width> <height> <hex,hex,hex> [svg_attachment_id] [family=tee_adult] [placement=front_large] [technique=dtg] [background=#RRGGBB] [quality=95] [slug=name] [max_colours=5]\n";
+	echo "usage: wp eval-file dj-print-master.php <attachment_id> <width> <height> <hex,hex,hex> [svg_attachment_id] [family=tee_adult] [placement=front_large] [technique=dtg] [background=#RRGGBB] [quality=95] [slug=name] [max_colours=5] [min_source_dpi=150] [art_width_in=12] [allow_soft=1]\n";
 	return;
 }
 
-$family      = isset( $options['family'] ) ? sanitize_key( $options['family'] ) : 'tee_adult';
-$placement   = isset( $options['placement'] ) ? sanitize_key( $options['placement'] ) : '';
-$technique   = isset( $options['technique'] ) ? sanitize_key( $options['technique'] ) : '';
-$quality     = isset( $options['quality'] ) ? max( 70, min( 100, absint( $options['quality'] ) ) ) : 95;
-$slug        = isset( $options['slug'] ) ? sanitize_title( $options['slug'] ) : 'print-master';
-$max_colours = isset( $options['max_colours'] ) ? max( 1, min( 16, absint( $options['max_colours'] ) ) ) : 5;
+require_once __DIR__ . '/../addons/pro/includes/tools/ecommerce/class-wp-mcp-ai-pod-resolution.php';
+
+$family         = isset( $options['family'] ) ? sanitize_key( $options['family'] ) : 'tee_adult';
+$placement      = isset( $options['placement'] ) ? sanitize_key( $options['placement'] ) : '';
+$technique      = isset( $options['technique'] ) ? sanitize_key( $options['technique'] ) : '';
+$quality        = isset( $options['quality'] ) ? max( 70, min( 100, absint( $options['quality'] ) ) ) : 95;
+$slug           = isset( $options['slug'] ) ? sanitize_title( $options['slug'] ) : 'print-master';
+$max_colours    = isset( $options['max_colours'] ) ? max( 1, min( 16, absint( $options['max_colours'] ) ) ) : 5;
+$min_source_dpi = isset( $options['min_source_dpi'] ) ? max( 72, min( 600, absint( $options['min_source_dpi'] ) ) ) : WP_MCP_AI_POD_Resolution::MIN_DPI;
+$art_width_in   = isset( $options['art_width_in'] ) ? max( 0.5, min( 20.0, (float) $options['art_width_in'] ) ) : 0.0;
+$allow_soft     = isset( $options['allow_soft'] ) && ! in_array( strtolower( trim( (string) $options['allow_soft'] ) ), array( '', '0', 'false', 'no' ), true );
 
 // Resolve the placement and technique from the same registry the preflight
 // gate uses, so the two can never disagree about what a placement prints.
@@ -120,7 +125,7 @@ if ( '' === $technique ) {
 
 // Panel techniques print the whole substrate: no transparent background and
 // no clear margin to protect.
-$fill_panel = in_array( $technique, array( 'sublimation', 'cut-sew' ), true );
+$fill_panel = in_array( $technique, array( 'sublimation', 'cut-sew', 'direct-to-fabric' ), true );
 
 echo 'family:     ' . $family . ' / ' . ( '' !== $placement ? $placement : 'default' ) . "\n";
 echo 'technique:  ' . $technique . ' (' . ( $fill_panel ? 'panel fill, JPEG' : 'keyed alpha, PNG' ) . ")\n";
@@ -131,6 +136,8 @@ add_filter( 'big_image_size_threshold', '__return_false' );
 
 $registry = WP_MCP_AI_Tool_Registry::get_instance();
 $svg      = '';
+$source_w = 0;
+$source_h = 0;
 
 if ( $svg_arg ) {
 	$svg = (string) get_attached_file( $svg_arg );
@@ -141,6 +148,19 @@ if ( $svg_arg ) {
 	if ( ! $svg || ! file_exists( $svg ) ) {
 		echo "ERROR: SVG file not found.\n";
 		return;
+	}
+
+	// A resumed SVG declares the source size. If it was authored at print
+	// size this is the real resolution; if it is a trace, it is the traced
+	// raster size and the gate below treats it accordingly.
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local SVG header read.
+	$svg_head = (string) file_get_contents( $svg, false, null, 0, 800 );
+
+	if ( preg_match( '/width="([0-9.]+)"/', $svg_head, $mw ) ) {
+		$source_w = (int) round( (float) $mw[1] );
+	}
+	if ( preg_match( '/height="([0-9.]+)"/', $svg_head, $mh ) ) {
+		$source_h = (int) round( (float) $mh[1] );
 	}
 }
 
@@ -201,6 +221,13 @@ if ( '' === $svg ) {
 	if ( ! $source_file || ! file_exists( $source_file ) ) {
 		echo "ERROR: source file not found for attachment {$source_id}\n";
 		return;
+	}
+
+	$source_size = getimagesize( $source_file );
+
+	if ( $source_size ) {
+		$source_w = (int) $source_size[0];
+		$source_h = (int) $source_size[1];
 	}
 
 	// ----------------------------------------------------------- 1. SNAP.
@@ -330,17 +357,28 @@ $margin_px = $fill_panel ? 0 : (int) round( 1.5 * 300 );
 $art_w     = max( 1, $out_w - 2 * $margin_px );
 $art_h     = max( 1, $out_h - 2 * $margin_px );
 
-// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local SVG header read.
-$svg_head = (string) file_get_contents( $svg, false, null, 0, 400 );
-$svg_w    = 1.0;
-$svg_h    = 1.0;
+// An optional smaller print area: the canvas stays the full placement so the
+// master still fits the product, but the artwork occupies fewer inches and
+// therefore carries more effective DPI. Panel techniques always bleed.
+if ( ! $fill_panel && $art_width_in > 0 ) {
+	$art_w = min( $art_w, max( 1, (int) round( $art_width_in * 300 ) ) );
+}
 
-if ( preg_match( '/width="([0-9.]+)"/', $svg_head, $mw ) ) {
-	$svg_w = (float) $mw[1];
+// Fall back to the SVG header when a resumed file did not declare a size.
+if ( $source_w < 1 && '' !== $svg ) {
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local SVG header read.
+	$svg_head = (string) file_get_contents( $svg, false, null, 0, 800 );
+
+	if ( preg_match( '/width="([0-9.]+)"/', $svg_head, $mw ) ) {
+		$source_w = (int) round( (float) $mw[1] );
+	}
+	if ( preg_match( '/height="([0-9.]+)"/', $svg_head, $mh ) ) {
+		$source_h = (int) round( (float) $mh[1] );
+	}
 }
-if ( preg_match( '/height="([0-9.]+)"/', $svg_head, $mh ) ) {
-	$svg_h = (float) $mh[1];
-}
+
+$svg_w = $source_w > 0 ? (float) $source_w : 1.0;
+$svg_h = $source_h > 0 ? (float) $source_h : 1.0;
 
 $scale    = $fill_panel
 	? max( $art_w / $svg_w, $art_h / $svg_h )
@@ -351,6 +389,35 @@ $render_h = max( 1, (int) floor( $svg_h * $scale ) );
 echo 'art box:    ' . $art_w . ' x ' . $art_h . ' (margin ' . $margin_px . " px)\n";
 echo 'fit:        ' . ( $fill_panel ? 'cover' : 'contain' ) . "\n";
 echo 'render at:  ' . $render_w . ' x ' . $render_h . "\n";
+
+// ------------------------------------------------------- 2b. RESOLUTION GATE.
+// Printful asks for at least 150 DPI at print size for apparel. A trace cannot
+// add detail, so the ceiling is the source width over the printed width.
+$resolution = WP_MCP_AI_POD_Resolution::assess( $source_w, $render_w, 300, $min_source_dpi );
+
+echo "\n=== resolution ===\n";
+echo 'source:      ' . $source_w . ' x ' . $source_h . " px\n";
+echo 'art width:   ' . $resolution['art_in'] . " in\n";
+echo 'effective:   ' . $resolution['effective_dpi'] . ' DPI (minimum ' . $min_source_dpi . ")\n";
+echo 'upscale:     ' . $resolution['upscale'] . "x\n";
+echo 'status:      ' . strtoupper( $resolution['status'] ) . "\n";
+
+if ( ! $resolution['passes'] && ! $allow_soft ) {
+	echo "\nERROR: the source is below the resolution floor.\n";
+	echo 'At ' . $min_source_dpi . ' DPI this source can print at most ' . $resolution['max_art_in'] . " in wide.\n";
+	echo "Fix one of:\n";
+	$min_source_px   = (int) ceil( $resolution['art_in'] * $min_source_dpi );
+	$ideal_source_px = (int) ceil( $resolution['art_in'] * WP_MCP_AI_POD_Resolution::IDEAL_DPI );
+	echo '  - regenerate the artwork larger: source width >= ' . $min_source_px . ' px for ' . $resolution['art_in'] . ' in at ' . $min_source_dpi . ' DPI (' . $ideal_source_px . " px for 300 DPI)\n";
+	echo '  - pass art_width_in=' . $resolution['max_art_in'] . " (or smaller)\n";
+	echo "  - author the artwork as SVG at print size and resume from it\n";
+	echo "  - pass allow_soft=1 to accept a deliberately soft master\n";
+	return;
+}
+
+if ( ! $resolution['passes'] ) {
+	echo "WARNING: allow_soft=1 - building below the resolution floor.\n";
+}
 
 exec( 'node ' . escapeshellarg( $render_js ) . ' ' . escapeshellarg( $svg ) . ' ' . escapeshellarg( $render_path ) . ' ' . (int) $render_w . ' ' . (int) $render_h . ' 2>&1', $render_out, $render_code ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- Local Node renderer, escaped arguments.
 
@@ -410,15 +477,28 @@ if ( is_wp_error( $master_id ) ) {
 	return;
 }
 
+// Record the resolution budget on the attachment so the preflight can report
+// it later without knowing the source. `allow_soft` is recorded explicitly so
+// a deliberately soft master is reported, not silently failed.
+update_post_meta( $master_id, '_wp_mcp_ai_effective_dpi', $resolution['effective_dpi'] );
+update_post_meta( $master_id, '_wp_mcp_ai_source_px', $source_w . 'x' . $source_h );
+update_post_meta( $master_id, '_wp_mcp_ai_upscale', $resolution['upscale'] );
+
+if ( ! $resolution['passes'] ) {
+	update_post_meta( $master_id, '_wp_mcp_ai_allow_soft', 1 );
+}
+
 echo 'master_attachment: ' . $master_id . "\n";
 echo 'master_url:        ' . wp_get_attachment_url( $master_id ) . "\n";
+echo 'effective_dpi:     ' . $resolution['effective_dpi'] . "\n";
 
 // ------------------------------------------------------------ 5. PREFLIGHT.
 $pre_args = array(
-	'attachment_id' => $master_id,
-	'family'        => $family,
-	'dpi'           => 300,
-	'max_colours'   => $max_colours,
+	'attachment_id'  => $master_id,
+	'family'         => $family,
+	'dpi'            => 300,
+	'max_colours'    => $max_colours,
+	'min_source_dpi' => $min_source_dpi,
 );
 
 if ( '' !== $placement ) {
@@ -442,6 +522,7 @@ foreach ( $pre['checks'] as $c ) {
 
 echo "\nMASTER_ATTACHMENT=" . $master_id . "\n";
 echo 'MASTER_URL=' . wp_get_attachment_url( $master_id ) . "\n";
+echo 'EFFECTIVE_DPI=' . $resolution['effective_dpi'] . "\n";
 
 /**
  * Register a local file as a media attachment.

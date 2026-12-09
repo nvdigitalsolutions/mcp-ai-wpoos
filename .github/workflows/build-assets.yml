@@ -150,7 +150,7 @@ jobs:
           # retry, so purge the cache before each retry.
           for i in 1 2 3; do
             echo "📦 npm ci attempt $i/3..."
-            if npm ci --no-audit --no-fund; then
+            if npm ci --include=optional --no-audit --no-fund; then
               echo "✅ Node dependencies installed"
               exit 0
             fi

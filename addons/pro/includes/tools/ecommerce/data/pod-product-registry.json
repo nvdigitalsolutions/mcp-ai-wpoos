@@ -1,8 +1,8 @@
 {
-  "$schema_version": "1.0",
+  "$schema_version": "1.1",
   "generated": "2026-12-09",
   "generator": "dj-pf-catalog.php against Printful API v2 catalog-products",
-  "purpose": "Machine registry for matching a planned graphic to a printable product, technique and placement before the artwork is authored. Enforced by bin/dj-print-preflight.php and referenced by reference/product-placement-matrix.md.",
+  "purpose": "Machine registry for matching a planned graphic to a printable product, technique and placement before the artwork is authored. Consumed by print_product_match, gated by print_master_preflight, and rendered by bin/dj-print-master.php.",
   "authority": {
     "placement_names_and_techniques": "Printful API v2 GET /v2/catalog-products/{id} -> data.placements[]",
     "print_dimensions": "Printful product page > File guidelines. The API does NOT return reliable print-area dimensions; treat any dimension here as advisory and the product template as authoritative.",
@@ -16,6 +16,10 @@
     "format_rule": "PNG and JPEG only. PDF is rejected because hidden layers, blend modes and embedded fonts make output unpredictable. SVG is not an accepted print file at all - a vector is an authoring intermediate, never the upload.",
     "dpi_range": [150, 600],
     "dpi_rule": "At least 150 DPI for apparel and large format; 300 DPI for paper prints and small detailed items. Below 150 is rejected; above 600 brings no benefit.",
+    "min_effective_dpi": 150,
+    "ideal_effective_dpi": 300,
+    "max_upscale": 2,
+    "resolution_rule": "Effective DPI is the source width in pixels divided by the printed width in inches. A master can be 300 DPI by pixel count and still be below the floor if the source was enlarged, and vectorising adds no detail. bin/dj-print-master.php measures this and refuses below the floor unless allow_soft=1; print_master_preflight reports the recorded value.",
     "max_file_mb": 200,
     "max_pixels": [20000, 20000],
     "filename": "no double dot before the extension",
@@ -60,6 +64,7 @@
       "accepts": ["jpeg", "png"],
       "prefer": "jpeg",
       "alpha_expected": false,
+      "panel": true,
       "semi_transparency": "acceptable - no underbase",
       "dpi_min": 300,
       "bleed": "fill the bleed area; expect curvature and seam wrap",
@@ -91,8 +96,20 @@
       "label": "Cut and sew / all-over print",
       "accepts": ["png", "jpg"],
       "alpha_expected": false,
+      "panel": true,
       "bleed": "fill every panel",
       "notes": "For patterns and all-over graphics only. Seams cut through the artwork."
+    },
+    "direct-to-fabric": {
+      "label": "Direct-to-fabric (all-over)",
+      "accepts": ["jpeg", "png"],
+      "prefer": "jpeg",
+      "alpha_expected": false,
+      "panel": true,
+      "dpi_min": 150,
+      "dpi_ideal": 300,
+      "bleed": "fill every panel",
+      "notes": "Printful reports this type as DIRECT-TO-FABRIC. The whole garment panel is printed by DTF, so the file covers the full placement: no transparent background, no safe margin, and the panel aspect. Seams cut through the artwork."
     }
   },
   "families": [
@@ -134,6 +151,23 @@
       "best_for": ["simple shapes", "character row", "high-contrast"],
       "avoid": ["fine linework"],
       "notes": "No front_large on this product - do not assume the adult placement set."
+    },
+    {
+      "family": "tee_aop",
+      "label": "All-Over Print Cotton Crew Neck T-Shirt",
+      "catalog_product_id": 1414,
+      "brand_model": "Printful all-over print",
+      "default_placement": "front_dtfabric",
+      "placements": {
+        "front_dtfabric": { "technique": "direct-to-fabric", "print_area_in": null, "area_source": "verify" },
+        "back_dtfabric": { "technique": "direct-to-fabric", "print_area_in": null, "area_source": "verify" },
+        "sleeve_left_dtfabric": { "technique": "direct-to-fabric", "print_area_in": null, "area_source": "verify" },
+        "sleeve_right_dtfabric": { "technique": "direct-to-fabric", "print_area_in": null, "area_source": "verify" }
+      },
+      "conflicts": [],
+      "best_for": ["repeating pattern", "all-over graphic", "full-bleed illustration"],
+      "avoid": ["precise placement", "small chest mark", "semi-transparent fades"],
+      "notes": "Verified against GET /v2/catalog-products/1414 on 2026-12-09: type DIRECT-TO-FABRIC with front/back/sleeve _dtfabric placements. Author at the panel aspect and expect seams to cut through the artwork. Printful does not publish print-area dimensions for this product."
     },
     {
       "family": "hoodie_adult",
@@ -233,18 +267,20 @@
   "gaps": [
     {
       "id": "no_aop_product",
-      "status": "open",
-      "affects": ["sublimation", "cut-sew"],
-      "detail": "The verified ladder has no all-over-print or cut-sew apparel product, so pattern and full-bleed graphics currently route only to the mug (sublimation, one 8.5 x 3 in area). bin/dj-print-master.php supports the panel branch (opaque palette, cover fit, JPEG) ahead of the product, but print_product_match cannot select a family until one is added here.",
-      "resolution": "Confirm a catalog_product_id and its placements against GET /v2/catalog-products, then add a family with technique cut-sew and print_area_in from the product template. Do not guess the id."
+      "status": "resolved",
+      "affects": ["sublimation", "cut-sew", "direct-to-fabric"],
+      "detail": "Resolved 2026-12-09: family tee_aop (catalog product 1414, type DIRECT-TO-FABRIC) carries pattern and full-bleed graphics. bin/dj-print-master.php handles it as a panel (opaque palette, cover fit, JPEG).",
+      "resolution": "Add a sewn family such as 919 only if a cut-and-sew product is needed; confirm its catalog id and placements first."
     }
   ],
   "selection_heuristics": [
-    { "graphic_trait": "repeating pattern or all-over", "route_to": ["cut-sew", "sublimation"] },
+    { "graphic_trait": "repeating pattern or all-over", "route_to": ["direct-to-fabric", "cut-sew", "sublimation"] },
     { "graphic_trait": "photographic or continuous tone", "route_to": ["digital (poster)"] },
     { "graphic_trait": "text-led with clean fonts", "route_to": ["dtg", "embroidery"] },
     { "graphic_trait": "single focal illustration with negative space", "route_to": ["dtg front_large"] },
     { "graphic_trait": "simple high-contrast silhouette", "route_to": ["sticker", "embroidery"] },
-    { "graphic_trait": "very fine linework", "route_to": ["dtg at 300 dpi", "digital"], "never": ["embroidery", "sticker"] }
+    { "graphic_trait": "very fine linework", "route_to": ["dtg at 300 dpi", "digital"], "never": ["embroidery", "sticker"] },
+    { "graphic_trait": "type-led or geometric badge", "route_to": ["native svg authored at print size"] },
+    { "graphic_trait": "illustrative raster below 150 effective DPI", "route_to": ["regenerate larger", "reduce art_width_in", "native svg"], "never": ["upscale beyond 2x"] }
   ]
 }

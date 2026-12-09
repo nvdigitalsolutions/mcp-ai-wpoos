@@ -160,7 +160,14 @@ class Test_Message_Attachments extends \WP_UnitTestCase {
 		$prepared = $this->helper->prepare_input_text_segment( '  <b>Hello</b> <script>bad()</script>  ' );
 
 		$this->assertSame( 'text', $prepared['type'] );
-		$this->assertSame( '<b>Hello</b> bad()', $prepared['text'] );
+		$this->assertSame( trim( $prepared['text'] ), $prepared['text'], 'Leading and trailing whitespace is trimmed.' );
+
+		// Allowed tags survive; the script element does not. Whether the
+		// script *contents* remain as inert text is platform-specific:
+		// WordPress 6.6 left them, 6.7+ (HTML API) strips them too, so the
+		// assertion pins the security property rather than the residue.
+		$this->assertStringStartsWith( '<b>Hello</b>', $prepared['text'] );
+		$this->assertStringNotContainsString( '<script', $prepared['text'] );
 	}
 
 	public function test_prepare_image_segment_from_url(): void {
