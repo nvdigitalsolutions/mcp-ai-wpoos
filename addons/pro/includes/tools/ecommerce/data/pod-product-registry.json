@@ -230,6 +230,15 @@
       "notes": "The hardest product in the ladder. Author a separate mark; do not shrink a tee graphic into it."
     }
   ],
+  "gaps": [
+    {
+      "id": "no_aop_product",
+      "status": "open",
+      "affects": ["sublimation", "cut-sew"],
+      "detail": "The verified ladder has no all-over-print or cut-sew apparel product, so pattern and full-bleed graphics currently route only to the mug (sublimation, one 8.5 x 3 in area). bin/dj-print-master.php supports the panel branch (opaque palette, cover fit, JPEG) ahead of the product, but print_product_match cannot select a family until one is added here.",
+      "resolution": "Confirm a catalog_product_id and its placements against GET /v2/catalog-products, then add a family with technique cut-sew and print_area_in from the product template. Do not guess the id."
+    }
+  ],
   "selection_heuristics": [
     { "graphic_trait": "repeating pattern or all-over", "route_to": ["cut-sew", "sublimation"] },
     { "graphic_trait": "photographic or continuous tone", "route_to": ["digital (poster)"] },
