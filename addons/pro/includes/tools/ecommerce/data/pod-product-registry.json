@@ -16,6 +16,10 @@
     "format_rule": "PNG and JPEG only. PDF is rejected because hidden layers, blend modes and embedded fonts make output unpredictable. SVG is not an accepted print file at all - a vector is an authoring intermediate, never the upload.",
     "dpi_range": [150, 600],
     "dpi_rule": "At least 150 DPI for apparel and large format; 300 DPI for paper prints and small detailed items. Below 150 is rejected; above 600 brings no benefit.",
+    "min_effective_dpi": 150,
+    "ideal_effective_dpi": 300,
+    "max_upscale": 2,
+    "resolution_rule": "Effective DPI is the source width in pixels divided by the printed width in inches. A master can be 300 DPI by pixel count and still be below the floor if the source was enlarged, and vectorising adds no detail. bin/dj-print-master.php measures this and refuses below the floor unless allow_soft=1; print_master_preflight reports the recorded value.",
     "max_file_mb": 200,
     "max_pixels": [20000, 20000],
     "filename": "no double dot before the extension",
@@ -275,6 +279,8 @@
     { "graphic_trait": "text-led with clean fonts", "route_to": ["dtg", "embroidery"] },
     { "graphic_trait": "single focal illustration with negative space", "route_to": ["dtg front_large"] },
     { "graphic_trait": "simple high-contrast silhouette", "route_to": ["sticker", "embroidery"] },
-    { "graphic_trait": "very fine linework", "route_to": ["dtg at 300 dpi", "digital"], "never": ["embroidery", "sticker"] }
+    { "graphic_trait": "very fine linework", "route_to": ["dtg at 300 dpi", "digital"], "never": ["embroidery", "sticker"] },
+    { "graphic_trait": "type-led or geometric badge", "route_to": ["native svg authored at print size"] },
+    { "graphic_trait": "illustrative raster below 150 effective DPI", "route_to": ["regenerate larger", "reduce art_width_in", "native svg"], "never": ["upscale beyond 2x"] }
   ]
 }

@@ -100,6 +100,7 @@ These are recorded here and should be filed; none blocks this loop, but each is 
 16. **`generate_gemini_image` silently degraded `output_format="svg"`.** The schema advertises a `svg` option, but the SVG branch calls `convert_to_svg()` and, on any failure, fell back to the raster with only a log line — a caller saw a JPEG and no warning. **Fixed:** the fallback is now reported. The result carries `requested_format`, `vectorized: false` when conversion failed, and a `warnings[]` entry with the error code and message, and the human-readable `text` appends the failure. The raster is still kept (the image was generated), but it can no longer be mistaken for a delivered SVG.
 17. **The colour-band check is meaningless on a JPEG (my own tool).** `print_master_preflight` counted bands on any image, but JPEG edge noise reads as extra inks: a live panel master built from a 3-ink palette (mug, 2550 × 900, q95, 4:4:4) sampled as **6 bands** and failed a 5-colour ceiling. The ceiling is a design rule, not a property of a lossy deliverable. **Fixed:** band counting now returns `skip` for `image/jpeg` with the sampled count still in `measurements`; PNG masters are counted exactly as before.
 18. **The verified ladder had no AOP / cut-sew product.** Pattern and full-bleed graphics could only route to the mug. **Fixed:** verified live `GET /v2/catalog-products/1414` — All-Over Print Cotton Crew Neck T-Shirt, type `DIRECT-TO-FABRIC`, placements `front_dtfabric`, `back_dtfabric`, `sleeve_left_dtfabric`, `sleeve_right_dtfabric`. Added family `tee_aop` and technique `direct-to-fabric`; panel routing is now data-driven (`panel: true`) in `print_product_match`, and `bin/dj-print-master.php` treats the technique as a panel (opaque palette, cover fit, JPEG). The `no_aop_product` registry gap is marked resolved. Printful publishes no print-area dimensions for this product, so the placement records `null` and the dimension check skips until a template is measured.
+19. **Generated image resolution is below the DTG floor.** `generate_gemini_image` returned **896 × 1200** for a 3:4 request. In a 12 × 14.4 in art box that is **74.7 effective DPI** at **4.0×** enlargement — half Printful's 150 DPI minimum — and a trace cannot recover the missing detail. **Mitigated:** `bin/dj-print-master.php` now measures effective DPI from the source width and refuses to build below 150 DPI unless `allow_soft=1`; it prints the budget and records `effective_dpi`, `source_px` and `allow_soft` on the master. `print_master_preflight` reports the recorded value as a `source_resolution` check. `art_width_in` and native SVG authoring are the documented routes to a compliant master. **Open:** raise the generation resolution at source (model-dependent) or route type-led designs to native SVG.
 
 **Correct creation pattern** (used here):
 
@@ -282,11 +283,35 @@ A generated render is not a print master. `bin/dj-print-master.php` closes the g
 
 **The artwork is rendered into the safe box, not the full area.** A 15 × 18 print area includes a 1.5 in margin, so the artwork is rendered at 3600 × 4319 and centred on the 4500 × 5400 canvas. Rendering full-bleed fails `safe_margin` by design.
 
-Spindle City result: concept render (896 × 1200 JPEG, no alpha, 13 bands) → master `101830` (4500 × 5400 PNG, RGBA, **3 colour bands**, 567 px clear margin, 393 KB). All six preflight checks pass. The trade-off is that tracing an 896 px source roughens the finest speaker-grille detail; a source generated at higher resolution, or hand-authored SVG, would keep it.
+Spindle City result: concept render (896 × 1200 JPEG, no alpha, 13 bands) → master `101830` (4500 × 5400 PNG, RGBA, **3 colour bands**, 567 px clear margin, 393 KB). All six preflight checks pass. The trade-off is that tracing an 896 px source roughens the finest speaker-grille detail; a source generated at higher resolution, or hand-authored SVG, would keep it. Measured under the resolution budget below, that source is **74.7 effective DPI** at **4.0×** — half Printful's 150 DPI floor — so `101830` is a soft master that predates the gate.
 
 **Pre-snap vs direct trace (measured 2026-12-09).** Tracing the un-snapped render produced 5,469 paths and 4,828 distinct fill colours against 2,612 paths for the pre-snapped trace — 2.1× the geometry, almost all of it JPEG noise. The direct-trace master passes preflight but its edges are visibly dirtier and stray specks appear along the ring, so fine detail does **not** survive better; it survives as noise. Palette-snap before tracing is the correct order, and `output_format="svg"` is not a shortcut because it is ignored (defect 16).
 
 **The panel branch inverts four of those steps.** `sublimation` and `cut-sew` print the whole substrate, so for those techniques the script (`technique=` or the registry default) snaps to the supplied palette only — **no implicit white** — fits the artwork `cover` instead of `contain`, keys nothing to alpha, and writes a **JPEG** at q95 with 4:4:4 chroma. The palette is ordered background first and the first ink is also the extent fill, so the caller must supply the intended panel colour. A live mug run (2550 × 900, 3 inks, SVG resume `101828`) produced `101834`: 2550 × 900 JPEG, 674 KB, `cover` render 2550 × 3059 cropped to the panel, format and dimensions pass, alpha / safe-margin / not-blank skip by technique, and band counting skipped as lossy (defect 17). This proves the branch mechanics. With `tee_aop` verified (defect 18), the branch has a real garment target; what remains is to author a pattern at the panel aspect and measure the print area from Printful's template, because the API does not publish it.
+
+#### Resolution budget (added 2026-12-09)
+
+Printful's file guideline is **at least 150 DPI at print size** for apparel, 300 for paper and fine detail, and it explicitly warns against enlarging a small image. A trace cannot change that: VTracer converts a raster to curves; it does not recover detail the raster never had. The measurable ceiling is:
+
+```
+effective DPI = source width in px / printed width in inches
+upscale       = target art width in px / source width in px
+```
+
+Spindle City is the worked example: **896 px** in a **12 in** art box is **74.7 effective DPI** at **4.0×**. The master is 4500 × 5400 — 300 DPI by pixel count — but its information ceiling is half Printful's minimum. That is why the grille reads soft, and no tracing setting fixes it.
+
+`bin/dj-print-master.php` measures this before rasterising and **refuses to build below 150 DPI** unless `allow_soft=1` is passed. It prints the source size, art width, effective DPI, upscale and status, and records `effective_dpi`, `source_px` and `allow_soft` on the attachment. `print_master_preflight` reads the record as a `source_resolution` check: pass at or above the floor, fail below it, skip when the master predates the record or was deliberately soft.
+
+| Art width from an 896 px source | Effective DPI | Use |
+|---|---|---|
+| 12 in | 75 | too soft for DTG |
+| 8 in | 112 | below floor |
+| 5.97 in | 150 | floor |
+| 3 in | 299 | ideal, small mark |
+
+`art_width_in=<inches>` shrinks the artwork inside the full placement canvas, raising effective DPI without changing the product or the master dimensions. For type-led and geometric marks, the honest route is to author the SVG at print size and resume from it (`dj-print-master.php … <svg_id>`); the gate then measures the SVG's declared width and passes with no enlargement.
+
+Routing rule: **type-led or geometric** → native SVG; **illustrative raster** → generate at the model's native maximum, or reduce `art_width_in`; **photographic** → poster or canvas, where soft edges are acceptable. These routes are encoded in `selection_heuristics` and `global_rules` in `pod-product-registry.json`.
 
 ---
 
