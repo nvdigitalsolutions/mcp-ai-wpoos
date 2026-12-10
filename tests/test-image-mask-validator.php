@@ -83,15 +83,15 @@ class Test_Image_Mask_Validator extends WP_UnitTestCase {
 	 * A matching mask with a white region passes.
 	 */
 	public function test_valid_mask_passes() {
-		$base = $this->png( 640, 480 );
-		$mask = $this->png( 640, 480, true, array( 10, 10, 200, 200 ) );
+		$base = $this->png( 640, 640 );
+		$mask = $this->png( 640, 640, true, array( 10, 10, 200, 200 ) );
 		$id   = $this->attachment( $mask, 'mask-valid.png' );
 
 		$result = WP_MCP_AI_Image_Mask_Validator::validate_attachment( $id, $base );
 
 		$this->assertIsArray( $result );
 		$this->assertSame( 640, $result['width'] );
-		$this->assertSame( 480, $result['height'] );
+		$this->assertSame( 640, $result['height'] );
 		$this->assertSame( 'image/png', $result['mime_type'] );
 		$this->assertNotEmpty( $result['hash'] );
 	}
@@ -100,7 +100,7 @@ class Test_Image_Mask_Validator extends WP_UnitTestCase {
 	 * A dimension mismatch is rejected.
 	 */
 	public function test_dimension_mismatch_is_rejected() {
-		$base = $this->png( 640, 480 );
+		$base = $this->png( 640, 640 );
 		$mask = $this->png( 320, 240, true, array( 10, 10, 100, 100 ) );
 		$id   = $this->attachment( $mask, 'mask-mismatch.png' );
 
@@ -114,8 +114,8 @@ class Test_Image_Mask_Validator extends WP_UnitTestCase {
 	 * A transparent base is rejected.
 	 */
 	public function test_transparent_base_is_rejected() {
-		$base = $this->png( 640, 480, false );
-		$mask = $this->png( 640, 480, true, array( 10, 10, 100, 100 ) );
+		$base = $this->png( 640, 640, false );
+		$mask = $this->png( 640, 640, true, array( 10, 10, 100, 100 ) );
 		$id   = $this->attachment( $mask, 'mask-for-transparent-base.png' );
 
 		$result = WP_MCP_AI_Image_Mask_Validator::validate_attachment( $id, $base );
@@ -128,8 +128,8 @@ class Test_Image_Mask_Validator extends WP_UnitTestCase {
 	 * A mask with no white pixels is rejected.
 	 */
 	public function test_mask_without_white_pixels_is_rejected() {
-		$base = $this->png( 640, 480 );
-		$mask = $this->png( 640, 480 );
+		$base = $this->png( 640, 640 );
+		$mask = $this->png( 640, 640 );
 		$id   = $this->attachment( $mask, 'mask-empty.png' );
 
 		$result = WP_MCP_AI_Image_Mask_Validator::validate_attachment( $id, $base );
@@ -142,8 +142,8 @@ class Test_Image_Mask_Validator extends WP_UnitTestCase {
 	 * A JPEG mask is rejected.
 	 */
 	public function test_jpeg_mask_is_rejected() {
-		$base  = $this->png( 640, 480 );
-		$image = imagecreatetruecolor( 640, 480 );
+		$base  = $this->png( 640, 640 );
+		$image = imagecreatetruecolor( 640, 640 );
 		ob_start();
 		imagejpeg( $image );
 		$jpeg = ob_get_clean();

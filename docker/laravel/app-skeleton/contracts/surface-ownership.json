@@ -495,6 +495,18 @@
       "notes": "Shipped on `/admin` 2026-11-17 (§52). **Deliberately NOT estate-scoped, and that is a decision rather than an omission.** Unlike §47 (toolkit records), §49 (shortcuts) and §51 (security snapshots), the Paper Store holds curated shared knowledge — research records, prompts, workflows, brand kits — and has no owner column on either runtime; the contract's promise is that 'a record written by WordPress is readable here and vice versa'. Adding `tenant_id` would break that cross-runtime property and split a shared library. The page states the sharing instead of implying the list is the tenant's own. The panel is read-only because the console owns CRUD and the row is slated for the Wave 3 manifest engine, which will render records from a schema rather than from a second hand-written form; `writer` moved from `shared` to `console` to match. Building it moved the four-entity records catalogue from `RecordsController` to `App\\Support\\RecordsSchema` so the API and the page cannot advertise different entities. The page's search loop deliberately mirrors the controller rather than extracting a service: that glue is what the manifest engine replaces. Every row button on this page was dead until §53 — both the `<x-filament::…>` attributes (`@js()` never compiles there) and the plain `<button>` in search results (single-quoted attribute colliding with `Js::from()`'s single quotes). They now use `{{ Js::from(...) }}` echoes in double-quoted attributes; `AdminPanelBladeTest` fails the build on either variant."
     },
     {
+      "id": "crm",
+      "title": "CRM workspace",
+      "audience": "tenant-user",
+      "ops": null,
+      "admin": null,
+      "console": { "state": "full", "keys": ["crm"] },
+      "writer": "console",
+      "plan_gate": "feature:crm",
+      "projection": "The SPA's `#/crm` workspace (Proposal 195) over six read families: overview counters; contacts with timeline, attribution and deals; companies; deals plus the pipeline board; conversations with messages and unread counts; segments with a preview pass; campaigns with capabilities and performance. Six writes only — deal stage move, segment save, campaign save, campaign transition, inbox reply and inbox seen. No contact or company create/edit/delete: the CRM toolkit manifest declares a settings screen and no entities, so the entity workbench does not render for it and record CRUD has no second route.",
+      "notes": "Shipped 2026-12-10 (Proposal 195). `audience: tenant-user` rather than admin because the nav gate is `edit_posts`, not `manage_options` — a CRM only an estate admin may open is a CRM nobody uses. `writer: console` because every mutation travels the SPA's API: the controller's six write methods are the only ones with side effects. The row is `full` because the response shapes mirror the WordPress `mcp-ai-pro/v1/crm` controller (bare page envelopes for lists, bare rows for singles, tool envelopes for segments and campaigns); the SPA was written against WordPress first and is the contract. Entitlement fails closed: `EnsureProEntitlement` answers 402 with `pro_entitlement_required` for an estate without the `crm` feature, and `EndpointCapabilities` reports the key as `route`, so the console disables the workspace rather than 404ing it. The toolkit manifest (`resources/pro-toolkits/crm.json`) still owns the settings screen; that path belongs to the `toolkits` row."
+    },
+    {
       "id": "dashboards",
       "title": "Dashboard schemas",
       "audience": "tenant-admin",

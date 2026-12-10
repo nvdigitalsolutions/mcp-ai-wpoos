@@ -64,6 +64,7 @@ wp-mcp-ai-tool-create-vector-store
 wp-mcp-ai-tool-create-woo-product
 wp-mcp-ai-tool-create-woo-product-validated
 wp-mcp-ai-tool-crop-image
+wp-mcp-ai-tool-decompose-image-layers
 wp-mcp-ai-tool-deep-research
 wp-mcp-ai-tool-delegate-to-a2a-agent
 wp-mcp-ai-tool-delegate-to-agent
@@ -148,9 +149,11 @@ wp-mcp-ai-tool-frappe-wiki-read-page
 wp-mcp-ai-tool-frappe-wiki-search
 wp-mcp-ai-tool-frappe-wiki-stale-pages
 wp-mcp-ai-tool-gemini-geospatial-query
+wp-mcp-ai-tool-gemini-interaction-base
 wp-mcp-ai-tool-generate-auth0-token
 wp-mcp-ai-tool-generate-chart
 wp-mcp-ai-tool-generate-cloudflareai-image
+wp-mcp-ai-tool-generate-depth-map
 wp-mcp-ai-tool-generate-gemini-image
 wp-mcp-ai-tool-generate-gemini-image-validated
 wp-mcp-ai-tool-generate-higgsfield-image
@@ -336,6 +339,7 @@ wp-mcp-ai-tool-search-content-validated
 wp-mcp-ai-tool-search-drive
 wp-mcp-ai-tool-search-gmail
 wp-mcp-ai-tool-search-places
+wp-mcp-ai-tool-segment-image-objects
 wp-mcp-ai-tool-select-prompt-cue
 wp-mcp-ai-tool-self-consistency-vote
 wp-mcp-ai-tool-semantic-content-search
@@ -374,10 +378,12 @@ wp-mcp-ai-tool-update-task-plan
 wp-mcp-ai-tool-update-term
 wp-mcp-ai-tool-update-user
 wp-mcp-ai-tool-upload-media
+wp-mcp-ai-tool-upscale-image-nano-banana
 wp-mcp-ai-tool-user-activity-auditor
 wp-mcp-ai-tool-validate-reasoning-chain
 wp-mcp-ai-tool-validate-workflow
 wp-mcp-ai-tool-vectorize-image
+wp-mcp-ai-tool-vectorize-image-layers
 wp-mcp-ai-tool-vision-object-localization
 wp-mcp-ai-tool-vision-product-search
 wp-mcp-ai-tool-visualize-workflow-metrics
