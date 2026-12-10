@@ -425,6 +425,7 @@
         ],
         "places": [],
         "project-management": [
+            "add_task_dependency",
             "create_project",
             "create_task",
             "delete_project",
@@ -432,6 +433,15 @@
             "get_task_dependencies",
             "list_projects",
             "list_tasks",
+            "para_classify_item",
+            "para_create_area",
+            "para_list_areas",
+            "para_move_to_archives",
+            "para_promote_resource_to_project",
+            "para_update_area",
+            "para_weekly_review",
+            "pm_capture_decision",
+            "remove_task_dependency",
             "update_project",
             "update_task"
         ],
