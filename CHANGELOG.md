@@ -14,6 +14,20 @@
 - **Hard-mask validation**: `WP_MCP_AI_Image_Mask_Validator` enforces lossless PNG, EXIF-oriented dimensions, opaque base, 512 px–2K area, ≤8:1 aspect, and at least one white pixel before dispatch.
 - **Model surface**: `gemini-nano-banana-3` is in both Gemini image tool allowlists, the admin image-model selector, and `media-model-catalog.json` (v1.2.0), with a catalog drift test.
 
+### Added — CRM workspace surfaces (Proposal 195 loops 1–8)
+
+- **CRM console workspace.** The Pro SPA's `#/crm` becomes a tabbed workspace — Contacts, Companies, Deals, Inbox, Segments, Campaigns and the existing Records browser — gated on the `crm` endpoint with a shared unavailable-state panel. Contacts and companies list with search and server-side pagination; Contact 360 adds Timeline, Details, Deals, Campaigns, Attribution and Notes tabs, with cursor paging and type/channel/direction filters.
+- **Deal pipeline board.** Columns per stage with drag and a keyboard "Move to" select (WCAG 2.5.7), text stage labels, optimistic moves with rollback. The board's only write is `POST /crm/deals/{id}/stage`, which delegates to `move_deal_stage` so history, probability, the closed-won lead upgrade, the before/after hooks and the audit log keep one path; the endpoint also heals the three historical meta key families.
+- **Inbox with gated replies.** `GET /crm/conversations` groups the message log by contact and channel; replies delegate to `send_lead_email`/`send_lead_sms`/`send_lead_whatsapp`, so consent, DNC, the pre-send gate, the WhatsApp 24-hour window and deliverability caps all apply. A closed window returns the gate codes and the UI offers the approved-template retry. Unread state is per user and feeds both the list and the workspace tab.
+- **Segments and campaigns.** A rule builder over the closed field/operator vocabulary, a bounded preview that always reports `scanned` and `truncated`, a campaign wizard that saves drafts, and a detail page with the legal state transitions and delivery counters. Scheduling is disabled with the server's reason when the campaign runner is absent.
+- **CRM support-layer loading.** `wp_mcp_ai_pro_init()` now requires the CRM support classes (gate, consent, message log, send window, deliverability, stage history, attribution, segment/campaign stores and runner) before `init`, so the `class_exists()` guards no longer silently skip them on a production install.
+
+### Fixed — CRM rule and meta drift
+
+- **Empty segment rules.** An empty flat `conditions` list was wrapped into one empty group, letting a match-everyone segment save; the rule now stays empty and the tool counts conditions rather than groups.
+- **Deal stage key drift.** Hydration reads `deal_stage`, `_deal_stage` and the toolkit's `pipeline_stage`; the stage endpoint backfills `pipeline_stage` from the legacy value before a move and mirrors the result back.
+- **Serialised meta on the all-meta read path.** `get_post_meta()` without a key returns serialised values; the CRM hydration helpers now `maybe_unserialize()` them, so array-shaped tags and company contacts render.
+
 ### Changed — window #8813–#8850
 
 - **Cart and storefront correctness.** The bridge reconciles cart sync instead of

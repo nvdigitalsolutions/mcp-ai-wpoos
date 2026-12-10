@@ -161,6 +161,35 @@ All tools respect the `enable_crm_toolkit` setting gate.
 | `WP_MCP_AI_CRM_Stage_History` | `class-wp-mcp-ai-crm-stage-history.php` | Deal stage transition ledger (`stage_history`/`stage_changed_at` meta), undo, next-open-stage (v3.2.0) |
 | `WP_MCP_AI_CRM_Identity` | `class-wp-mcp-ai-crm-identity.php` | Email normalization, lead dedup lookup, canonical company names, company auto-link/create (v3.2.0) |
 | `WP_MCP_AI_CRM_Link_Tracker` | `class-wp-mcp-ai-crm-link-tracker.php` | Front-end resolver for tracked proposal links (`?nvoos_track=<token>`) (v3.2.0) |
+| `WP_MCP_AI_CRM_Message_Log` | `class-wp-mcp-ai-crm-message-log.php` | Inbound message log (`mcp_crm_message`): dedupe, thread/contact queries, WhatsApp window input (v3.5.0) |
+| `WP_MCP_AI_CRM_Inbox` | `class-wp-mcp-ai-crm-inbox.php` | Conversations grouped by contact + channel, per-user seen state and the one unread count (v3.5.0, Proposal 195) |
+| `WP_MCP_AI_CRM_Pre_Send_Gate` | `class-wp-mcp-ai-crm-pre-send-gate.php` | Deterministic admissibility gate with reason codes and profile defaults (v3.5.0) |
+| `WP_MCP_AI_CRM_Send_Window` | `class-wp-mcp-ai-crm-send-window.php` | Per-lead send windows and next-open calculation (v3.5.0) |
+| `WP_MCP_AI_CRM_Deliverability` | `class-wp-mcp-ai-crm-deliverability.php` | Kill switch, daily caps and per-mailbox throttles (v3.5.0) |
+| `WP_MCP_AI_CRM_Attribution` | `attribution/class-wp-mcp-ai-crm-attribution.php` | First/last-touch capture and read, over the core touch DTO (v3.5.0) |
+| `WP_MCP_AI_CRM_Segment_Store` | `campaigns/class-wp-mcp-ai-crm-segment-store.php` | Saved segment rules and bounded audience snapshots (v3.5.0) |
+| `WP_MCP_AI_CRM_Campaign_Store` | `campaigns/class-wp-mcp-ai-crm-campaign-store.php` | Campaign records, counters and the frozen audience (v3.5.0) |
+| `WP_MCP_AI_CRM_Campaign_Runner` | `campaigns/class-wp-mcp-ai-crm-campaign-runner.php` | Cron runner that executes scheduled campaigns through the channel send tools (v3.5.0) |
+
+These classes are required once by `wp_mcp_ai_pro_init()` when the CRM
+Toolkit is enabled, before `init`, so the `class_exists()` guards in the tools
+see them on a production install.
+
+## Console surfaces (Proposal 195)
+
+The Pro SPA mounts a CRM workspace at `#/crm` with tabs for Contacts,
+Companies, Deals (board + list), Inbox, Segments, Campaigns and the generic
+Records browser. Everything reads the `crm` endpoint key
+(`mcp-ai-pro/v1/crm`):
+
+| Endpoint | Purpose |
+|---|---|
+| `GET/POST /crm/contacts`, `/crm/companies`, `/crm/deals` | Hydrated lists and single records, including drafts |
+| `POST /crm/deals/{id}/stage` | The board's only write; delegates to `move_deal_stage` and heals the legacy meta keys |
+| `GET /crm/contacts/{id}/timeline`, `/attribution`, `/deals` | Contact 360 tabs |
+| `GET /crm/conversations`, `/{id}/messages`, `/{id}/reply`, `/{id}/seen`, `/crm/inbox/unread` | Inbox list, gated replies and one unread source |
+| `GET/POST /crm/segments`, `/{id}/preview` | Segment list, builder save and audience preview (`scanned` + `truncated`) |
+| `GET/POST /crm/campaigns`, `/{id}`, `/{id}/transition`, `/{id}/performance`, `/capabilities` | Campaign wizard, state machine and results; scheduling gated on the runner |
 
 ---
 

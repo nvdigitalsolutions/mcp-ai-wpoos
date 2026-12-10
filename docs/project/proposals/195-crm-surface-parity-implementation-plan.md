@@ -278,11 +278,43 @@ S3/S4 once S0 lands.
 
 ## 8. Start-here checklist
 
-1. [ ] Merge the 194 campaign runner.
-2. [ ] S0: regroup navigation and add the `crm` key in all five wiring points.
-3. [ ] S1: Contacts/Companies/Deals pages; board writes stage via the deal tool.
-4. [ ] S2: Contact 360 tabs fed by the existing timeline and attribution tools.
-5. [ ] S3: Inbox thread list and gated reply.
-6. [ ] S4: Segment builder + campaign wizard + results.
+1. [x] Merge the 194 campaign runner. (`2e401cd17d`)
+2. [x] S0: regroup navigation and add the `crm` key in all five wiring points. (`c65fefb4a9`, `cff156232b`)
+3. [x] S1: Contacts/Companies/Deals pages; board writes stage via the deal tool. (`77c1ce9a81`, `445d2a2a12`, `e5e4e9c5a1`)
+4. [x] S2: Contact 360 tabs fed by the existing timeline and attribution tools. (`870688bae4`)
+5. [x] S3: Inbox thread list and gated reply. (`e9011d0382`)
+6. [x] S4: Segment builder + campaign wizard + results. (`d84da3a6f2`)
 7. [ ] S5: Laravel models/controllers/adapters; flip readiness.
 8. [ ] S6: Home queue and CRM insights.
+
+### Progress log
+
+S1–S4 shipped on `alpha-working` with green validation at each step:
+
+| Loop | Merge | Validation |
+|---|---|---|
+| 1 — runner | `2e401cd17d` | campaign suite 16/16; WP send tools emit `kind=marketing` |
+| 2 — endpoint key | `c65fefb4a9` | WP console contract 21/21; Complete Console 41/41 |
+| 3 — workspace nav | `cff156232b` | palette grouping; `crm` behind `edit_posts` |
+| 4 — CRM read shapes | `77c1ce9a81` | CRM REST 9/9; phpcs 0 errors |
+| 4b — stage via tool | `445d2a2a12` | stage move delegates to `move_deal_stage`; 9/9 |
+| 5 — console surfaces | `e5e4e9c5a1` | SPA 565/565; build; eslint 0; board a11y tests |
+| 6 — Contact 360 | `870688bae4` | WP 5/5 contact 360; SPA 574/574; build |
+| 7 — Inbox | `e9011d0382` | WP 10/10 inbox (incl. closed-window template path); SPA 581/581 |
+| 8 — Segments/campaigns | `d84da3a6f2` | WP 7/7 campaign wrappers; core 5,599/5,599; SPA 591/591 |
+
+Known deviations recorded during S1–S4:
+
+- S1 registers `/crm/*` sub-routes under the existing CRM shell; the S0 route
+  regrouping into `/marketing/*` is deferred so bookmarks stay valid. The
+  workspace taxonomy already groups the palette entries.
+- Deal stage hydration reads three meta key families (`deal_stage`,
+  `_deal_stage`, `pipeline_stage`) because the admin, the CPT and the toolkit
+  tools each wrote a different one; the stage endpoint heals the legacy keys.
+- S3 unread state is per user (`_wp_mcp_ai_crm_inbox_seen`), so the list, the
+  workspace badge and any future Home card read one source.
+- The CRM support layer (gate, consent, message log, stores) now loads at
+  `plugins_loaded`; before S3 the `class_exists()` guards hid that it was only
+  loaded by tests on a production install.
+- S4 fixed a core rule gap: an empty flat condition list was wrapped into one
+  empty group, which let a match-everyone segment save.
