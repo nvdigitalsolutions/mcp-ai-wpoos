@@ -55,6 +55,7 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		'collectors/class-wp-mcp-ai-crm-signal-collector.php',
 		'class-wp-mcp-ai-crm-agent-guard.php',
 		'class-wp-mcp-ai-crm-sequence-presets.php',
+		'attribution/class-wp-mcp-ai-crm-attribution.php',
 	);
 	foreach ( $_crm_files as $_file ) {
 		$_path = $crm_engine_dir . $_file;
@@ -113,6 +114,53 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		$_profile_path = $_profile_dir . $_profile_file;
 		if ( file_exists( $_profile_path ) ) {
 			require_once $_profile_path;
+		}
+	}
+
+	// ---- Phase H: Unified contact timeline (Proposal 194, P0-A) ----
+	// The shared aggregator lives in lib/core; the WordPress sources and the
+	// tool are loaded only when the core interface exists.
+	$_timeline_dir   = $crm_engine_dir . 'timeline/';
+	$_timeline_files = array(
+		'class-wp-mcp-ai-crm-timeline-sources.php',
+		'class-wp-mcp-ai-tool-get-contact-timeline.php',
+	);
+	if ( interface_exists( '\\Nvoos\\Core\\Domain\\Contract\\TimelineSourceInterface' ) ) {
+		foreach ( $_timeline_files as $_timeline_file ) {
+			$_timeline_path = $_timeline_dir . $_timeline_file;
+			if ( file_exists( $_timeline_path ) ) {
+				require_once $_timeline_path;
+			}
+		}
+	}
+
+	// ---- Phase I: Attribution (Proposal 194, P0-D) ----
+	$_attribution_tool = $crm_engine_dir . 'attribution/class-wp-mcp-ai-tool-get-crm-attribution.php';
+	if ( file_exists( $_attribution_tool ) ) {
+		require_once $_attribution_tool;
+	}
+
+	// ---- Phase J: Segments and campaigns (Proposal 194, P0-C) ----
+	// Requires both core contracts: the stores implement them at load time.
+	$_campaigns_dir   = $crm_engine_dir . 'campaigns/';
+	$_campaigns_files = array(
+		'class-wp-mcp-ai-crm-segment-store.php',
+		'class-wp-mcp-ai-crm-campaign-store.php',
+		'class-wp-mcp-ai-tool-manage-crm-segment.php',
+		'class-wp-mcp-ai-tool-manage-crm-campaign.php',
+		'class-wp-mcp-ai-tool-get-crm-campaign-performance.php',
+		'class-wp-mcp-ai-crm-campaign-runner.php',
+	);
+	if ( interface_exists( '\\Nvoos\\Core\\Domain\\Contract\\SegmentStoreInterface' ) && interface_exists( '\\Nvoos\\Core\\Domain\\Contract\\CampaignStoreInterface' ) ) {
+		foreach ( $_campaigns_files as $_campaigns_file ) {
+			$_campaigns_path = $_campaigns_dir . $_campaigns_file;
+			if ( file_exists( $_campaigns_path ) ) {
+				require_once $_campaigns_path;
+			}
+		}
+
+		if ( class_exists( 'WP_MCP_AI_CRM_Campaign_Store' ) ) {
+			WP_MCP_AI_CRM_Campaign_Store::init();
 		}
 	}
 

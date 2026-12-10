@@ -8,7 +8,7 @@ import { readProSpaConfig, type ProSpaRuntime } from '../api/config';
 import { useCommandStore, type Command } from '../stores/commandStore';
 import { useModelStore } from '../stores/modelStore';
 import { useUIStore } from '../stores/uiStore';
-import { SPA_V2_NAV_ROUTES, isRouteVisible } from '../utils/navGates';
+import { SPA_V2_NAV_ROUTES, isRouteVisible, workspaceLabel } from '../utils/navGates';
 
 export interface BootstrapResult {
 	loading: boolean;
@@ -113,7 +113,7 @@ export function useBootstrap(): BootstrapResult {
 			id: route.id,
 			label: route.label,
 			description: route.description,
-			category: 'navigation',
+			category: workspaceLabel( route.workspace ),
 			handler: () => {
 				window.location.hash = route.hash;
 			},

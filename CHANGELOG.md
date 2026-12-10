@@ -14,6 +14,59 @@
 - **Hard-mask validation**: `WP_MCP_AI_Image_Mask_Validator` enforces lossless PNG, EXIF-oriented dimensions, opaque base, 512 px–2K area, ≤8:1 aspect, and at least one white pixel before dispatch.
 - **Model surface**: `gemini-nano-banana-3` is in both Gemini image tool allowlists, the admin image-model selector, and `media-model-catalog.json` (v1.2.0), with a catalog drift test.
 
+### Added — CRM workspace surfaces (Proposal 195 loops 1–8)
+
+- **CRM console workspace.** The Pro SPA's `#/crm` becomes a tabbed workspace — Contacts, Companies, Deals, Inbox, Segments, Campaigns and the existing Records browser — gated on the `crm` endpoint with a shared unavailable-state panel. Contacts and companies list with search and server-side pagination; Contact 360 adds Timeline, Details, Deals, Campaigns, Attribution and Notes tabs, with cursor paging and type/channel/direction filters.
+- **Deal pipeline board.** Columns per stage with drag and a keyboard "Move to" select (WCAG 2.5.7), text stage labels, optimistic moves with rollback. The board's only write is `POST /crm/deals/{id}/stage`, which delegates to `move_deal_stage` so history, probability, the closed-won lead upgrade, the before/after hooks and the audit log keep one path; the endpoint also heals the three historical meta key families.
+- **Inbox with gated replies.** `GET /crm/conversations` groups the message log by contact and channel; replies delegate to `send_lead_email`/`send_lead_sms`/`send_lead_whatsapp`, so consent, DNC, the pre-send gate, the WhatsApp 24-hour window and deliverability caps all apply. A closed window returns the gate codes and the UI offers the approved-template retry. Unread state is per user and feeds both the list and the workspace tab.
+- **Segments and campaigns.** A rule builder over the closed field/operator vocabulary, a bounded preview that always reports `scanned` and `truncated`, a campaign wizard that saves drafts, and a detail page with the legal state transitions and delivery counters. Scheduling is disabled with the server's reason when the campaign runner is absent.
+- **CRM support-layer loading.** `wp_mcp_ai_pro_init()` now requires the CRM support classes (gate, consent, message log, send window, deliverability, stage history, attribution, segment/campaign stores and runner) before `init`, so the `class_exists()` guards no longer silently skip them on a production install.
+
+### Fixed — CRM rule and meta drift
+
+- **Empty segment rules.** An empty flat `conditions` list was wrapped into one empty group, letting a match-everyone segment save; the rule now stays empty and the tool counts conditions rather than groups.
+- **Deal stage key drift.** Hydration reads `deal_stage`, `_deal_stage` and the toolkit's `pipeline_stage`; the stage endpoint backfills `pipeline_stage` from the legacy value before a move and mirrors the result back.
+- **Serialised meta on the all-meta read path.** `get_post_meta()` without a key returns serialised values; the CRM hydration helpers now `maybe_unserialize()` them, so array-shaped tags and company contacts render.
+
+### Added — CRM Laravel parity (Proposal 195 S5)
+
+- **The CRM surface now serves on the Laravel runtime.** `/api/v1/crm/*` serves contacts, companies, deals (with the stage ledger and stage moves), the merged contact timeline, attribution, the pipeline summary, the inbox read model, and segments and campaigns with previews, transitions and results. Response shapes mirror the WordPress controller because the Pro SPA is the contract.
+- **Two contract stores and a composed timeline.** `CrmSegmentStore` and `CrmCampaignStore` implement the shared `SegmentStoreInterface`/`CampaignStoreInterface` over `nvoos_crm_segments`/`nvoos_crm_campaigns`; `ContactTimeline` is composed from `CrmActivityTimelineSource` and `CrmMessageTimelineSource`. `CrmContactDirectory` is the one reader, shared by the controller and the segment store, so a listed contact and an evaluated contact cannot disagree.
+- **Readiness flipped.** `manage_crm_segment`, `manage_crm_campaign`, `get_crm_campaign_performance` and `get_contact_timeline` are `ready`, with the Laravel feature test as evidence. The adapter suite's `ToolReadinessRegistrationTest` builds every servable tool.
+- **Per-estate isolation.** The new tables carry `tenant_id`; package models scope every read through a host-registered `TenantScope` resolver, so the same slug can exist in two estates with different definitions and results.
+- **Honest limits.** The Laravel inbox reads ingested messages but cannot reply — `POST /crm/conversations/{id}/reply` answers `channel_transport_unavailable` (501 with a gate payload) because no channel transport exists here. Campaign records, transitions and counters are served, but scheduling reports `runner:false` until a transport exists. Content rows (`nvoos_posts`) remain estate-agnostic, a runtime-wide limitation rather than a CRM choice.
+
+### Added — CRM home and insights (Proposal 195 S6)
+
+- **CRM Home cockpit.** `/crm` now opens on a six-metric overview — unread
+  conversations, tasks due (with overdue), campaigns to run, failed sends,
+  stalled deals, and open/weighted pipeline value — from one `GET /crm/overview`
+  request served by both runtimes. Each card deep-links to the filtered list
+  that produced its number, and the overview and the list run the same
+  predicate, so a count and its destination cannot drift.
+- **Filtered views behind the cards.** `GET /crm/deals?view=open|stale` runs
+  before pagination over a bounded scan, with `stale_days` (1–365) and
+  `window_days` (1–30) arguments; the deal list shows the active filter as a
+  dismissible banner. Campaigns render `attention=ready|failed` from the
+  per-campaign counters and add a Failures column.
+- **Insights.** Pipeline by stage, weighted forecast and recent activity read
+  the same aggregates. Amounts are summed as stored and the page says so, so a
+  multi-currency estate is not shown a false total.
+
+### Fixed — CRM pipeline double counting
+
+- **`get_pipeline` counted a deal once per matching legacy stage meta family**
+  (`deal_stage`, `_deal_stage`, `pipeline_stage`), inflating counts and totals.
+  A deal now counts once and carries its per-row `weighted` value; hydration
+  also reads the `amount` third-family fallback and `stage_changed_at` on both
+  hosts.
+
+### Fixed — CRM contract classification and cache staleness
+
+- **CRM endpoint classification.** The shared endpoint contract listed `crm` for both runtimes but the Laravel capability `REASONS` map omitted it, so the key reported as an unexplained gap (hidden by a stale container copy of the app). It is now classified `route`, the contract's canonical reason matches, and the WordPress override stays `toolkit-shaped`.
+- **Campaign id cache staleness.** A cached campaign post id was trusted through the object cache, so a stale in-memory post could vouch for a deleted row or a reused id. The lookup now reads through the cache and verifies the post type; a regression test pins the failure mode.
+- **CRM merge-conflict cleanup.** The upstream PSR-12 reformat left committed conflict markers in the CRM segment/campaign stores and the campaign tests; the markers are resolved with the local semantic changes retained (empty-rule guard, owner backfill, runner tests) and the files pass the style gate.
+
 ### Changed — window #8813–#8850
 
 - **Cart and storefront correctness.** The bridge reconciles cart sync instead of
@@ -57,7 +110,7 @@
   **98** (unchanged). Security classes: **12**.
 - Stale build ZIPs removed: the **1.2.30** oOS set (**30 files** — 9 root + 2
   optional-components + 19 toolkit-addons); the 1.2.31 set stays as the fallback.
-- **@since:** the new files carry the shipping version; no historical
+- **`@since`:** the new files carry the shipping version; no historical
   reconciliation is reopened.
 
 ## [1.2.31] - 2026-12-08

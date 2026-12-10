@@ -235,6 +235,22 @@ final class AnalyzeImageVisionToolTest extends TestCase
         $this->assertSame('validation_failed', $result['error']['code']);
     }
 
+    public function test_an_oversized_data_uri_is_refused_before_it_is_decoded(): void
+    {
+        // 8.4M encoded characters estimate to 6.3M decoded bytes. The refusal
+        // is reported from the encoded length, before any decode allocation.
+        $this->errors->expects($this->once())
+            ->method('validationFailed')
+            ->with($this->stringContains('is about 6300000 bytes, over the 6000000-byte limit'))
+            ->willReturn(array( 'success' => false, 'error' => array( 'code' => 'validation_failed' ) ));
+
+        $result = $this->tool($this->routerWith($this->client()))->execute(array(
+            'image_data' => 'data:image/png;base64,' . \str_repeat('A', 8400000),
+        ));
+
+        $this->assertSame('validation_failed', $result['error']['code']);
+    }
+
     public function test_an_unknown_provider_is_named_alongside_the_registered_ones(): void
     {
         $this->errors->expects($this->once())

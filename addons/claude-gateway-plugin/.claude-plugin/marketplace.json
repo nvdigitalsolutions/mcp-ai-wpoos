@@ -9,7 +9,7 @@
 		{
 			"name": "nvoos-gateway",
 			"source": "./",
-			"description": "Connect Claude Code to the NV oOS MCP Gateway — namespaced site tools, deep research, content workflows, and store tools over streamable HTTP.",
+			"description": "Connect Claude Code to the NV oOS MCP Gateway — namespaced WordPress and Laravel site tools, deep research, content workflows, and store tools over streamable HTTP. Public read-only demo key: 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o (live value at https://mcp.nvoos.pro/).",
 			"category": "MCP servers",
 			"tags": [ "wordpress", "mcp", "gateway" ]
 		}

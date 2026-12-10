@@ -289,6 +289,9 @@ class WP_MCP_AI_Pro_SPA_Config {
 				'cost'                => $is_admin && ! $guest
 					? esc_url_raw( rest_url( 'mcp-ai/v1/cost' ) )
 					: '',
+				'crm'                 => $is_admin && ! $guest && defined( 'WP_MCP_AI_PRO_FILE' )
+					? esc_url_raw( rest_url( 'mcp-ai-pro/v1/crm' ) )
+					: '',
 				'approvals'           => $is_admin && ! $guest
 					? esc_url_raw( rest_url( 'mcp-ai/v1/approvals' ) )
 					: '',

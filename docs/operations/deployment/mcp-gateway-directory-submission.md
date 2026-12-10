@@ -6,18 +6,26 @@ MCP directories. Verify the live endpoint before submitting:
 
 ## One-line description
 
-> Fleet-scoped MCP server for NV oOS WordPress sites — one API key, every
-> bound site; tools namespaced as `<site-slug>.<tool>` over streamable HTTP.
+> Fleet-scoped MCP server for NV oOS WordPress and Laravel sites — one API
+> key, every bound site; tools namespaced as `<site-slug>_<tool>` over
+> streamable HTTP. Read-only demo key:
+> `4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o`.
 
 ## Longer description (listing body)
 
 > **NV oOS Gateway** is a public, fleet-scoped MCP server for the NV oOS
-> (Open Operator System) WordPress platform. It speaks streamable HTTP
-> (MCP 2026-07-28 with protocol negotiation back to 2024-11-05) and
-> aggregates the native MCP bridges of every bound WordPress site behind one
-> endpoint: authenticate once with a public API key and the whole fleet's
-> tools appear namespaced as `<site-slug>.<tool>`.
+> (Open Operator System) platform — **WordPress and Laravel** sites. It speaks
+> streamable HTTP (MCP 2026-07-28 with protocol negotiation back to
+> 2024-11-05) and aggregates the native MCP bridges of every bound site behind
+> one endpoint: authenticate once with a public API key and the whole fleet's
+> tools appear namespaced as `<site-slug>_<tool>`.
 >
+> - **Try it now** — the public, read-only demo key is
+>   `4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o`. It is bound to the public
+>   `demo` site and exposes exactly two tools:
+>   `demo_get_environment_status` and `demo_deep_research`. No account
+>   needed; the live value is always rendered at
+>   `https://mcp.nvoos.pro/` under "Try it now".
 > - Per-key rate limits and key rotation (two-step, no downtime)
 > - Server-side scoping: each site's Fleet Operator allowlist decides what a
 >   key can see and call; read-only demo keys available
@@ -33,10 +41,12 @@ MCP directories. Verify the live endpoint before submitting:
 | Name | NV oOS Gateway |
 | Website / landing | `https://mcp.nvoos.pro/` |
 | Source | `https://github.com/nvdigitalsolutions/nvoos-mcp-gateway` (GPL-3.0-or-later) |
+| License | GPL-3.0-or-later (gateway); upstream NV oOS sites keep their own licence — GPL-3.0-or-later on WordPress, proprietary on Laravel |
+| Runtimes | NV oOS WordPress 6.0+ or Laravel 12 / Octane |
 | Category | Developer Tools / Web & CMS |
 | Transport | Streamable HTTP (`POST https://mcp.nvoos.pro/mcp`) |
 | Auth | Bearer API key in the `Authorization` header (required) |
-| Demo key | `<DEMO_KEY>` — read-only, bound to the `demo` site. **Insert the real key at submission time; never commit it to this repo.** |
+| Demo key | `4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o` — public, read-only, bound to the `demo` site. The landing page at `https://mcp.nvoos.pro/` is the live source; refresh this row, the README, and `server.json` together on rotation. |
 | Health | `https://mcp.nvoos.pro/health` (public, no auth) |
 | Logo | `https://mcp.nvoos.pro/assets/nvoos-logo.png` (512×512, NV oOS branding) |
 
@@ -48,7 +58,7 @@ MCP directories. Verify the live endpoint before submitting:
     "nvoos": {
       "type": "http",
       "url": "https://mcp.nvoos.pro/mcp",
-      "headers": { "Authorization": "Bearer <DEMO_KEY>" }
+      "headers": { "Authorization": "Bearer 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o" }
     }
   }
 }
@@ -57,7 +67,7 @@ MCP directories. Verify the live endpoint before submitting:
 Claude Code CLI:
 
 ```
-claude mcp add --transport http nvoos https://mcp.nvoos.pro/mcp --header "Authorization: Bearer <DEMO_KEY>"
+claude mcp add --transport http nvoos https://mcp.nvoos.pro/mcp --header "Authorization: Bearer 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o"
 ```
 
 ## Install config — Zed / VS Code / Cursor (stdio relay)
@@ -65,7 +75,7 @@ claude mcp add --transport http nvoos https://mcp.nvoos.pro/mcp --header "Author
 ```
 npx -y @nvdigitalsolutions/nvoos-mcp-bridge
 # env: MCP_AI_BASE_URL=https://mcp.nvoos.pro/mcp
-# env: MCP_AI_TOKEN=<DEMO_KEY>
+# env: MCP_AI_TOKEN=4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o
 ```
 
 ## Per-directory notes
@@ -91,6 +101,21 @@ npx -y @nvdigitalsolutions/nvoos-mcp-bridge
   Phase 4 “Add custom MCP server” walkthrough completed 2026-11-01 —
   ChatGPT connects via Auth0 and tools surface namespaced (`demo_*`).
   `addons/chatgpt-plugin` remains the legacy per-site bridge.
+
+## Demo key rotation
+
+The demo key is public-by-design (read-only, bound to `demo`, rate-limited),
+but it is mirrored in several places. On rotation:
+
+1. Update `PUBLIC_DEMO_KEY` in the Velocity env — the landing page and its
+   copy-paste configs update automatically.
+2. Update the README, `addons/mcp-gateway/server.json` (description +
+   `Authorization` header help), the Claude and ChatGPT plugin descriptions,
+   and this pack.
+3. Bump and republish the registry entry — published versions are
+   immutable, so a description change needs a new version.
+4. Refresh any directory listing that caches the description (Glama,
+   publicmcps, clauderules, mcp.directory) after the registry re-import.
 
 ## Open items before submitting
 

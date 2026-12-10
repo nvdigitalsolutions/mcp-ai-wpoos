@@ -89,6 +89,9 @@ class EndpointCapabilitiesTest extends TestCase
             'slashCommands',
             // 090-i — remote sites: catalogue, CRUD and real verification.
             'remoteSites',
+            // 195 S5 — the CRM surface: contacts, companies, deals, the inbox
+            // read model, segments and campaigns.
+            'crm',
         ] as $key) {
             $this->assertTrue($endpoints[$key] ?? false, $key.' should be available.');
         }

@@ -1,7 +1,8 @@
 {
 	"name": "design-mcp-gateway",
-	"version": "0.3.2",
-	"description": "NV oOS MCP Gateway — public, fleet-scoped MCP endpoint (streamable HTTP) proxying NV oOS sites (self-mutating REST APIs) with API-key auth, per-tool quotas, policy rules, W3C trace propagation, and a fleet audit sink",
+	"version": "0.3.4",
+	"description": "NV oOS MCP Gateway — public, fleet-scoped MCP endpoint (streamable HTTP) proxying NV oOS WordPress and Laravel sites (self-mutating REST APIs) with API-key auth, per-tool quotas, policy rules, W3C trace propagation, and a fleet audit sink",
+	"keywords": [ "mcp", "model-context-protocol", "wordpress", "laravel", "gateway" ],
 	"license": "GPL-3.0-or-later",
 	"type": "module",
 	"main": "src/index.js",

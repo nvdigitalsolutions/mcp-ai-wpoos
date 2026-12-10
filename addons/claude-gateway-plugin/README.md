@@ -1,11 +1,11 @@
 # NV oOS Gateway — Claude Code plugin
 
 Connect Claude Code to the **NV oOS MCP Gateway**, the public, fleet-scoped
-endpoint for [NV oOS](https://nvoos.pro) (Open Operator System) WordPress
-sites. After a one-time configuration, Claude works with namespaced
-`<site-slug>_<tool>` tools — on the public demo site these are the `demo_*`
-tools: environment status, deep research with citations, content workflows,
-and store tools over streamable HTTP.
+endpoint for [NV oOS](https://nvoos.pro) (Open Operator System) **WordPress
+and Laravel** sites. After a one-time configuration, Claude works with
+namespaced `<site-slug>_<tool>` tools — on the public demo site these are the
+`demo_*` tools: environment status, deep research with citations, content
+workflows, and store tools over streamable HTTP.
 
 This plugin bundles **no executable code**: it ships a skill and a
 `/connect` command (context only) plus one remote MCP server definition.
@@ -26,7 +26,11 @@ or the repository) and substituted into the MCP server's `Authorization`
 header. Keys are issued by the gateway operator, are site-scoped, and each
 site's Fleet Operator allowlist decides which tools a key may call.
 
-**No key?** Use the gateway's OAuth 2.1 flow instead — see `/connect`.
+**No key?** Use the public read-only demo key for a quick test:
+`4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o` — bound to the public
+`demo` site (`demo_get_environment_status`, `demo_deep_research`).
+`https://mcp.nvoos.pro/` always renders the current value under
+"Try it now". Or use the gateway's OAuth 2.1 flow instead — see `/connect`.
 
 ## What this plugin does
 
@@ -42,7 +46,9 @@ server process — nothing runs on your machine.
 ## Authentication options
 
 1. **Gateway API key** (default): prompted on install, stored in the
-   platform credential store, sent only to `https://mcp.nvoos.pro`.
+   platform credential store, sent only to `https://mcp.nvoos.pro`. The
+   public read-only demo key (`4lwX…`, bound to the `demo` site) works for
+   a quick test — the live value is always at `https://mcp.nvoos.pro/`.
 2. **OAuth 2.1**: `claude mcp add --transport http nvoos
    https://mcp.nvoos.pro/mcp`, then sign in from `/mcp`. The gateway serves
    RFC 9728 protected-resource metadata; the Auth0 tenant supports dynamic

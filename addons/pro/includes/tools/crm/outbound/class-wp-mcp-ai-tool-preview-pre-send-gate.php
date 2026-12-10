@@ -90,24 +90,29 @@ class WP_MCP_AI_Tool_Preview_Pre_Send_Gate implements WP_MCP_AI_Tool_Interface, 
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'lead_id' => array(
+				'lead_id'     => array(
 					'type'    => 'integer',
 					'maximum' => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 				),
-				'channel' => array(
+				'channel'     => array(
 					'type'    => 'string',
 					'default' => 'email',
 				),
-				'kind'    => array(
+				'kind'        => array(
 					'type'    => 'string',
 					'default' => 'sequence',
 					'enum'    => array( 'sequence', 'one_off', 'reply', 'transactional', 'marketing' ),
 				),
-				'subject' => array( 'type' => 'string' ),
-				'body'    => array( 'type' => 'string' ),
-				'step'    => array(
+				'subject'     => array( 'type' => 'string' ),
+				'body'        => array( 'type' => 'string' ),
+				'step'        => array(
 					'type'    => 'integer',
 					'default' => 0,
+				),
+				'is_template' => array(
+					'type'        => 'boolean',
+					'default'     => false,
+					'description' => __( 'Whether the draft is a pre-approved WhatsApp template.', 'mcp-ai-wpoos-pro' ),
 				),
 			),
 			'required'   => array( 'lead_id', 'body' ),
@@ -158,16 +163,19 @@ class WP_MCP_AI_Tool_Preview_Pre_Send_Gate implements WP_MCP_AI_Tool_Interface, 
 
 		$lead_id = absint( $arguments['lead_id'] ?? 0 );
 		$email   = $lead_id ? (string) get_post_meta( $lead_id, 'email', true ) : '';
+		$phone   = $lead_id ? (string) get_post_meta( $lead_id, 'phone', true ) : '';
+		$channel = sanitize_key( $arguments['channel'] ?? 'email' );
 
 		$preview = WP_MCP_AI_CRM_Pre_Send_Gate::preview(
 			array(
-				'lead_id' => $lead_id,
-				'channel' => sanitize_key( $arguments['channel'] ?? 'email' ),
-				'kind'    => sanitize_key( $arguments['kind'] ?? 'sequence' ),
-				'to'      => $email,
-				'subject' => sanitize_text_field( $arguments['subject'] ?? '' ),
-				'body'    => wp_kses_post( $arguments['body'] ?? '' ),
-				'step'    => absint( $arguments['step'] ?? 0 ),
+				'lead_id'     => $lead_id,
+				'channel'     => $channel,
+				'kind'        => sanitize_key( $arguments['kind'] ?? 'sequence' ),
+				'to'          => 'email' === $channel ? $email : $phone,
+				'subject'     => sanitize_text_field( $arguments['subject'] ?? '' ),
+				'body'        => wp_kses_post( $arguments['body'] ?? '' ),
+				'step'        => absint( $arguments['step'] ?? 0 ),
+				'is_template' => ! empty( $arguments['is_template'] ),
 			)
 		);
 

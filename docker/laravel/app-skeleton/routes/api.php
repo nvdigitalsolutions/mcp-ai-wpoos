@@ -25,6 +25,7 @@ use App\Http\Controllers\OpenAiEmbeddingsController;
 use App\Http\Controllers\OpenAiModelsController;
 use App\Http\Controllers\OrchestrationStatsController;
 use App\Http\Controllers\PaperStoreController;
+use App\Http\Controllers\Pro\CrmController;
 use App\Http\Controllers\Pro\DashboardsController;
 use App\Http\Controllers\Pro\MediaCcController;
 use App\Http\Controllers\Pro\PresetsController;
@@ -542,7 +543,47 @@ Route::prefix('api/v1')->group(function (): void {
                 Route::post('/{entity}/research', [RecordsController::class, 'research']);
             });
 
-            // Proposal 084 — repeating dashboards. The console points
+            // Proposal 195 S5 — the console's `#/crm` surface. Response shapes
+            // mirror the WordPress `mcp-ai-pro/v1/crm` controller because the SPA
+            // is the contract: lists are bare page envelopes, single records are
+            // bare rows, and segment/campaign endpoints are tool envelopes.
+            Route::middleware('pro.entitlement:crm')->prefix('crm')->group(function (): void {
+                Route::get('/overview', [CrmController::class, 'overview']);
+                Route::get('/contacts', [CrmController::class, 'contacts']);
+                Route::get('/contacts/{id}', [CrmController::class, 'contact'])->whereNumber('id');
+                Route::get('/contacts/{id}/timeline', [CrmController::class, 'contactTimeline'])->whereNumber('id');
+                Route::get('/contacts/{id}/attribution', [CrmController::class, 'contactAttribution'])->whereNumber('id');
+                Route::get('/contacts/{id}/deals', [CrmController::class, 'contactDeals'])->whereNumber('id');
+
+                Route::get('/companies', [CrmController::class, 'companies']);
+                Route::get('/companies/{id}', [CrmController::class, 'company'])->whereNumber('id');
+
+                Route::get('/deals', [CrmController::class, 'deals']);
+                Route::get('/deals/{id}', [CrmController::class, 'deal'])->whereNumber('id');
+                Route::post('/deals/{id}/stage', [CrmController::class, 'moveStage'])->whereNumber('id');
+                Route::get('/pipeline', [CrmController::class, 'pipeline']);
+
+                Route::get('/conversations', [CrmController::class, 'conversations']);
+                Route::get('/conversations/{id}/messages', [CrmController::class, 'messages'])->whereNumber('id');
+                Route::post('/conversations/{id}/reply', [CrmController::class, 'reply'])->whereNumber('id');
+                Route::post('/conversations/{id}/seen', [CrmController::class, 'seen'])->whereNumber('id');
+                Route::get('/inbox/unread', [CrmController::class, 'unread']);
+
+                Route::get('/segments', [CrmController::class, 'segments']);
+                Route::post('/segments', [CrmController::class, 'saveSegment']);
+                Route::get('/segments/{id}', [CrmController::class, 'segment'])->where('id', '[A-Za-z0-9_\-]+');
+                Route::get('/segments/{id}/preview', [CrmController::class, 'previewSegment'])->where('id', '[A-Za-z0-9_\-]+');
+
+                // Literal before `{id}` so the capability read wins the match.
+                Route::get('/campaigns/capabilities', [CrmController::class, 'campaignCapabilities']);
+                Route::get('/campaigns', [CrmController::class, 'campaigns']);
+                Route::post('/campaigns', [CrmController::class, 'saveCampaign']);
+                Route::get('/campaigns/{id}', [CrmController::class, 'campaign'])->where('id', '[A-Za-z0-9_\-]+');
+                Route::post('/campaigns/{id}/transition', [CrmController::class, 'transitionCampaign'])->where('id', '[A-Za-z0-9_\-]+');
+                Route::get('/campaigns/{id}/performance', [CrmController::class, 'campaignPerformance'])->where('id', '[A-Za-z0-9_\-]+');
+            });
+
+            			// Proposal 084 — repeating dashboards. The console points
             // `dashboardsSchema` at `${pro}/dashboards/schema`; `DashboardsClient`
             // strips the trailing `/schema` and appends `/{id}/data`, so both
             // routes hang off this prefix. Responses are unwrapped to match

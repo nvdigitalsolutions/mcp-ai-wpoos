@@ -109,6 +109,7 @@ class WP_MCP_AI_Endpoint_Capabilities {
 		'assistants'         => 'mcp-ai/v1/assistants',
 		'settings'           => 'mcp-ai/v1/settings',
 		'cost'               => 'mcp-ai/v1/cost',
+		'crm'                => 'mcp-ai-pro/v1/crm',
 		'approvals'          => 'mcp-ai/v1/approvals',
 		'triggers'           => 'mcp-ai/v1/orchestration/triggers',
 		'teams'              => 'mcp-ai/v1/teams',
@@ -163,6 +164,10 @@ class WP_MCP_AI_Endpoint_Capabilities {
 	 * - `chatChannels` stays `toolkit-shaped`: the admin page points at
 	 *   `mcp-ai-pro/v1/chat-channels`, but no controller registers that route.
 	 *   That is the deferred communications-toolkit family, not a broken route.
+	 * - `crm` is `toolkit-shaped` for the same reason: its controller is loaded
+	 *   only when the CRM toolkit is enabled, so a disabled toolkit is an
+	 *   expected absence rather than a gap. When enabled, the route exists and
+	 *   the endpoint map reports true.
 	 *
 	 * `not-installed` is applied at runtime for Pro-supplied keys when the Pro
 	 * addon is inactive, so a Base install reports a reason instead of a gap.
@@ -179,6 +184,7 @@ class WP_MCP_AI_Endpoint_Capabilities {
 		'commandCenter'      => self::ROUTE,
 		'contentGraph'       => self::EXTERNAL_PRODUCT,
 		'cost'               => self::ROUTE,
+		'crm'                => self::TOOLKIT_SHAPED,
 		'dashboardsSchema'   => self::ROUTE,
 		'database'           => self::ROUTE,
 		'diagnostics'        => self::ROUTE,
@@ -231,6 +237,7 @@ class WP_MCP_AI_Endpoint_Capabilities {
 	const PRO_ONLY = array(
 		'blueprints',
 		'commandCenter',
+		'crm',
 		'dashboardsSchema',
 		'database',
 		'mcpApps',

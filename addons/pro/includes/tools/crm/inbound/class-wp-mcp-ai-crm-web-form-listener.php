@@ -58,7 +58,7 @@ class WP_MCP_AI_CRM_Web_Form_Listener {
 	 * @param array $entry GF entry.
 	 * @param array $form  GF form config.
 	 */
-	public static function handle_gravity_forms( $entry, $form ) {
+	public static function handle_gravity_forms( $entry, $form ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Hook callback signature.
 		$lead_data = self::extract_fields_from_entry( $entry );
 		if ( empty( $lead_data['email'] ) ) {
 			return;
@@ -71,7 +71,7 @@ class WP_MCP_AI_CRM_Web_Form_Listener {
 	 *
 	 * @param WPCF7_ContactForm $contact_form CF7 form object.
 	 */
-	public static function handle_cf7( $contact_form ) {
+	public static function handle_cf7( $contact_form ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Hook callback signature.
 		$submission = WPCF7_Submission::get_instance();
 		if ( ! $submission ) {
 			return;
@@ -92,7 +92,7 @@ class WP_MCP_AI_CRM_Web_Form_Listener {
 	 * @param array $form_data Form config.
 	 * @param int   $entry_id  Entry ID.
 	 */
-	public static function handle_wpforms( $fields, $entry, $form_data, $entry_id ) {
+	public static function handle_wpforms( $fields, $entry, $form_data, $entry_id ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Hook callback signature.
 		$lead_data = self::extract_fields_from_entry( $entry );
 		if ( empty( $lead_data['email'] ) ) {
 			return;
@@ -212,6 +212,12 @@ class WP_MCP_AI_CRM_Web_Form_Listener {
 			'system'  => true,
 		);
 
-		return $tool->execute( $arguments, $context );
+		$result = $tool->execute( $arguments, $context );
+
+		if ( is_array( $result ) && ! empty( $result['contact_id'] ) && class_exists( 'WP_MCP_AI_CRM_Attribution' ) ) {
+			WP_MCP_AI_CRM_Attribution::capture_from_request( absint( $result['contact_id'] ) );
+		}
+
+		return $result;
 	}
 }
