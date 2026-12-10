@@ -22,7 +22,7 @@
 
 **See [§ Release History](#-release-history) for the 12 most recent releases; every older release is in the [Previous Releases table](#-previous-releases). Full detail: [CHANGELOG.md](CHANGELOG.md).**
 
-**🆕 v1.2.33 Highlights:** The **CRM workspace** lands on both runtimes — tabbed Contacts/Companies/Deals/Inbox/Segments/Campaigns/Insights, Contact 360, a drag/keyboard pipeline board and a six-metric cockpit — with **five Pro CRM tools** and a support layer that loads before `init`. **Laravel toolkit parity** closes `email-marketing` 7/7, `project-management` 19/19 and `places` 11/13. **Media Studio 0.8.0** ships standalone WordPress.org packaging; the **MCP Gateway** moves to 0.3.4 with a published demo key; and the image-mask opacity, CRM attribution/cache and pipeline double-count fixes land. Tool count: ~413 base + ~1,420 Pro (~1,833 — +5 Pro); addons 34; skills 98.
+**🆕 v1.2.33 Highlights:** The **CRM workspace** lands on both runtimes — tabbed Contacts/Companies/Deals/Inbox/Segments/Campaigns/Insights, Contact 360, a drag/keyboard pipeline board and a six-metric cockpit — with **five Pro CRM tools** and a support layer that loads before `init`. **Laravel toolkit parity** closes `email-marketing` 7/7, `project-management` 19/19 and `places` 11/13. **Media Studio 1.0.0** ships standalone WordPress.org packaging; the **MCP Gateway** moves to 0.3.4 with a published demo key; and the image-mask opacity, CRM attribution/cache and pipeline double-count fixes land. Tool count: ~413 base + ~1,420 Pro (~1,833 — +5 Pro); addons 34; skills 98.
 
 **MCP Specification:** 2026-07-28 (Stateless Core, Full Compliance)  
 **Maintained by [NV Digital](https://nvdigitalsolutions.com/wpoos)**  
@@ -419,7 +419,7 @@ The Process Service (`WP_MCP_AI_Process_Service`) provides WordPress-friendly wr
   review distribution. `import_places_from_html` and `find_bookable_places`
   are deferred with named prerequisites, as are the two calendar-booking
   reservation tools.
-- 🎨 **Media Studio is WordPress.org-packageable (0.8.0).** `readme.txt`,
+- 🎨 **Media Studio is WordPress.org-packageable (1.0.0).** `readme.txt`,
   `LICENSE`, `.distignore`, icon/banner/screenshot assets and a Plugin Check
   runner ship with the addon; the free artifact needs no base plugin and no AI
   provider, externalises React to WordPress's 18.3.1 runtime and passes Plugin
@@ -439,7 +439,8 @@ The Process Service (`WP_MCP_AI_Process_Service`) provides WordPress-friendly wr
   18 providers). Addons **34** (MCP Gateway **0.3.2 → 0.3.4**). Coding-time
   skills **98** (unchanged). Stale build ZIPs removed: the **1.2.31** set
   (**30 files**) plus the superseded `nvoos-astro-bridge-v1.3.0.zip` and
-  `nvoos-media-studio-v0.6.1.zip`; the 1.2.32 set stays as the fallback.
+  `nvoos-astro-bridge-v1.3.0.zip`, `nvoos-media-studio-v0.6.1.zip` and
+  `nvoos-media-studio-v0.8.0.zip`; the 1.2.32 set stays as the fallback.
 
 ### v1.2.32 — December 10, 2026
 

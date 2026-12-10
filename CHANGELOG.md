@@ -39,7 +39,7 @@
 
 ### Added — Media Studio is WordPress.org-packageable
 
-- **`addons/media-studio` 0.8.0 ships the standalone WordPress.org packaging** —
+- **`addons/media-studio` **1.0.0** ships the standalone WordPress.org packaging** —
   `readme.txt`, `LICENSE`, `.distignore`, icon/banner/screenshot assets, a
   Plugin Check runner and the compliance script path argument. The free
   artifact works with no base plugin and no AI provider, hides recipes when no
@@ -173,12 +173,13 @@
   described, not counted.
 - Model catalog: **v2026.12.07** unchanged (262 models, 18 providers);
   `media-model-catalog.json` unchanged.
-- Addons: **34** (MCP Gateway **0.3.2 → 0.3.4**; Media Studio stays 0.8.0 and
-  ships its WordPress.org packaging). Coding-time skills: **98** (unchanged;
+- Addons: **34** (MCP Gateway **0.3.2 → 0.3.4**; Media Studio
+  **0.8.0 → 1.0.0** for its WordPress.org packaging). Coding-time skills: **98** (unchanged;
   updated in place). Security classes: **12**. Base REST controllers: **37**.
 - Stale build ZIPs removed: the **1.2.31** oOS set (**30 files** — 9 root + 2
   optional-components + 19 toolkit-addons) plus the superseded
-  `nvoos-astro-bridge-v1.3.0.zip` and `nvoos-media-studio-v0.6.1.zip`; the
+  `nvoos-astro-bridge-v1.3.0.zip`, `nvoos-media-studio-v0.6.1.zip` and
+  `nvoos-media-studio-v0.8.0.zip`; the
   1.2.32 set stays as the fallback.
 - **`@since`:** the Pro CRM files carry the module's `3.2.0`/`3.3.0`/`3.5.0`
   line, `lib/core` its `3.x` package line and `lib/laravel-adapter` its `1.8.0`
