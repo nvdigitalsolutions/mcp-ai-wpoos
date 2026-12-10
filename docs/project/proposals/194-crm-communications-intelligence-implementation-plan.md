@@ -1,7 +1,7 @@
 # Proposal 194 — Implementation Plan (CRM Communications Intelligence)
 
 **Date:** 2026-12-10
-**Status:** 🚧 In progress — P0-A, P0-B, P0-C, P0-D, P1-D and P2-B are shipped; P1-A, P1-B, P1-C, P1-E and P2-A/P2-C remain (the P2-B console panel is still open). Slice records: [194.1 — DND v2](./194.1-dnd-v2.md) · [194.2 — typed associations](./194.2-typed-associations.md).
+**Status:** 🚧 In progress — P0-A..D, P1-D, P2-B and the P1-C core are shipped; P1-D/P2-B are merged. Remaining: P1-A, P1-B, the P1-C host layers/tools, P1-E, P2-A, P2-C, and the P2-B console panel. Slice records: [194.1](./194.1-dnd-v2.md) · [194.2](./194.2-typed-associations.md) · [194.3](./194.3-sending-identities-core.md).
 **Implements:** [Proposal 194 — CRM Communications Intelligence](./194-crm-communications-intelligence-proposal.md)
 **Companions:** [Research notes](./194-crm-communications-intelligence-research.md) · [Proposal 129 plan](./129-outreach-crm-sellbird-hardening-implementation-plan.md) · [Proposal 191 plan](./191-business-profile-and-outreach-admissibility-implementation-plan.md) · [CRM toolkit README](../../../addons/pro/includes/tools/crm/README.md) · [Chat channels README](../../../addons/pro/includes/tools/chat-channels/README.md) · skills `mcp-ai-wpoos-toolkit-creation`, `mcp-ai-wpoos-toolkit-audit`, `mcp-ai-wpoos-laravel-runtime`, `mcp-ai-wpoos-spa-ui`, `mcp-ai-wpoos-spa-rest-contract`, `mcp-ai-wpoos-ecosystem-port`, `wp-rest-api`, `wp-security-audit`.
 
