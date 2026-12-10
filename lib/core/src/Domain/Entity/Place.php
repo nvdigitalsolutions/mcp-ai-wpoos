@@ -65,6 +65,7 @@ final readonly class Place implements \JsonSerializable
      * @param array<string, float>      $criteria               Per-criterion averages ("food" => 4.5).
      * @param bool                      $claimable              The listing advertises a claim flow.
      * @param bool                      $claimApproved          A claim was approved.
+     * @param string|null               $googlePlaceId          Google Places id (the reference's dedupe key).
      * @param string|null               $tripadvisorLocationId  Tripadvisor location id.
      * @param string|null               $bookingHotelId         Booking.com hotel id.
      * @param string|null               $ubereatsStoreId        Uber Eats store UUID.
@@ -100,6 +101,7 @@ final readonly class Place implements \JsonSerializable
         public array $criteria = array(),
         public bool $claimable = false,
         public bool $claimApproved = false,
+        public ?string $googlePlaceId = null,
         public ?string $tripadvisorLocationId = null,
         public ?string $bookingHotelId = null,
         public ?string $ubereatsStoreId = null,
@@ -159,6 +161,7 @@ final readonly class Place implements \JsonSerializable
         ?string $tripadvisorLocationId = null,
         ?string $bookingHotelId = null,
         ?string $ubereatsStoreId = null,
+        ?string $googlePlaceId = null,
     ): self {
         return new self(
             $this->id,
@@ -186,6 +189,7 @@ final readonly class Place implements \JsonSerializable
             $this->criteria,
             $this->claimable,
             $this->claimApproved,
+            $googlePlaceId ?? $this->googlePlaceId,
             $tripadvisorLocationId ?? $this->tripadvisorLocationId,
             $bookingHotelId ?? $this->bookingHotelId,
             $ubereatsStoreId ?? $this->ubereatsStoreId,
@@ -232,6 +236,7 @@ final readonly class Place implements \JsonSerializable
     			$this->criteria,
     			$this->claimable,
     			$this->claimApproved,
+    			$this->googlePlaceId,
     			$this->tripadvisorLocationId,
     			$this->bookingHotelId,
     			$this->ubereatsStoreId,
@@ -241,9 +246,113 @@ final readonly class Place implements \JsonSerializable
     		);
     	}
 
-    	/**
-    	 * Whether the place can be mapped.
-    	 */
+    /**
+     * A copy carrying coordinates.
+     *
+     * Geocoding resolves exactly one fact, so the method resolves exactly one:
+     * an enrichment run that could also move the title would be able to make
+     * Google's spelling authoritative over the operator's.
+     */
+    public function withCoordinates(GeoPoint $coordinates): self
+    {
+        return new self(
+            $this->id,
+            $this->title,
+            $this->description,
+            $this->slug,
+            $this->address,
+            $coordinates,
+            $this->phone,
+            $this->email,
+            $this->website,
+            $this->socials,
+            $this->rating,
+            $this->priceLevel,
+            $this->hours,
+            $this->amenities,
+            $this->gallery,
+            $this->categories,
+            $this->locations,
+            $this->tags,
+            $this->type,
+            $this->featured,
+            $this->views,
+            $this->reviewsCount,
+            $this->criteria,
+            $this->claimable,
+            $this->claimApproved,
+            $this->googlePlaceId,
+            $this->tripadvisorLocationId,
+            $this->bookingHotelId,
+            $this->ubereatsStoreId,
+            $this->legacyId,
+            $this->createdAt,
+            $this->updatedAt,
+        );
+    }
+
+    /**
+     * A copy carrying Google Places facts, filling only the arguments given.
+     *
+     * Enrichment fills gaps; it never clears a fact. A null argument therefore
+     * means "leave what is stored", not "erase it" — which is what lets a
+     * batch run over a partially enriched directory without wiping a phone
+     * number Google has stopped returning.
+     *
+     * The method is named for the source rather than the fields because only a
+     * Places lookup produces this combination, and a caller reading
+     * `withGoogleFacts()` knows which authority the values came from.
+     */
+    public function withGoogleFacts(
+        ?string $googlePlaceId = null,
+        ?PlaceRating $rating = null,
+        ?string $phone = null,
+        ?string $website = null,
+        ?int $priceLevel = null,
+    ): self {
+        if (null !== $priceLevel && ($priceLevel < 1 || $priceLevel > 4)) {
+            throw new \InvalidArgumentException('A price level must be between 1 and 4.');
+        }
+
+        return new self(
+            $this->id,
+            $this->title,
+            $this->description,
+            $this->slug,
+            $this->address,
+            $this->coordinates,
+            null !== $phone && '' !== trim($phone) ? $phone : $this->phone,
+            $this->email,
+            null !== $website && '' !== trim($website) ? $website : $this->website,
+            $this->socials,
+            $rating ?? $this->rating,
+            $priceLevel ?? $this->priceLevel,
+            $this->hours,
+            $this->amenities,
+            $this->gallery,
+            $this->categories,
+            $this->locations,
+            $this->tags,
+            $this->type,
+            $this->featured,
+            $this->views,
+            $this->reviewsCount,
+            $this->criteria,
+            $this->claimable,
+            $this->claimApproved,
+            null !== $googlePlaceId && '' !== trim($googlePlaceId) ? $googlePlaceId : $this->googlePlaceId,
+            $this->tripadvisorLocationId,
+            $this->bookingHotelId,
+            $this->ubereatsStoreId,
+            $this->legacyId,
+            $this->createdAt,
+            $this->updatedAt,
+        );
+    }
+
+    /**
+     * Whether the place can be mapped.
+     */
     public function hasCoordinates(): bool
     {
         return null !== $this->coordinates && !$this->coordinates->isNullIsland();
@@ -288,6 +397,7 @@ final readonly class Place implements \JsonSerializable
             'criteria'              => $this->criteria,
             'claimable'             => $this->claimable,
             'claimApproved'         => $this->claimApproved,
+            'googlePlaceId'         => $this->googlePlaceId,
             'tripadvisorLocationId' => $this->tripadvisorLocationId,
             'bookingHotelId'        => $this->bookingHotelId,
             'ubereatsStoreId'       => $this->ubereatsStoreId,

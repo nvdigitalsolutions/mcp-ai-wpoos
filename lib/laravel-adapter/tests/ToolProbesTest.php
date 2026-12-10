@@ -128,11 +128,15 @@ final class ToolProbesTest extends TestCase {
 			array( 'list_projects', array(), 'success', array( 'projects' ), array( 'user_id' => 1 ) ),
 			array( 'list_students', array(), 'success', array( 'students', 'pagination' ), array( 'user_id' => 1 ) ),
 			array( 'list_tasks', array(), 'success', array( 'tasks', 'total' ), array( 'user_id' => 1 ) ),
-
 			// §164.190 — the project-management gap. Only the two reads declare
 			// probe: call; the writes are dry-run rows proven by unit tests.
 			array( 'para_list_areas', array(), 'success', array( 'count', 'areas' ), array( 'user_id' => 1 ) ),
 			array( 'para_weekly_review', array(), 'success', array( 'summary' ), array( 'user_id' => 1 ) ),
+
+			// §164.191 — the Place reads. The delete and provider rows are
+			// dry-run rows proven by unit tests.
+			array( 'get_place', array( 'place_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'list_places', array(), 'success', array( 'places', 'total' ), array( 'user_id' => 1 ) ),
 			array( 'profession_stats', array(), 'success', array( 'total_professions' ) ),
 			array( 'scope_memory', array( 'assistant_id' => 7, 'task_class' => 'math', 'wing' => 'test-wing' ), 'success', array( 'tags' ) ),
 			array( 'validate_tool_schema', array( 'schema' => array( 'type' => 'object', 'properties' => array() ) ), 'success', array( '*' ) ),
@@ -524,6 +528,10 @@ Probe Club,club
 			array( 'shopify_orders', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'list' ), 'error', array(), array( 'user_id' => 1 ) ),
 			array( 'shopify_customers', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'list' ), 'error', array(), array( 'user_id' => 1 ) ),
 			array( 'shopify_inventory', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'get_shop_info' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.192 — the probe host configures no Google Places key, so the
+			// tool answers the credential refusal by name before any search.
+			array( 'search_and_save_places', array( 'query' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
 		);
 	}
 

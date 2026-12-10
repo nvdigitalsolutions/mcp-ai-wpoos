@@ -68,6 +68,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Nvoos\Core\Domain\Contract\PlaceEnrichmentStoreInterface;
 use Nvoos\Core\Domain\Contract\PlaceStoreInterface;
 use Nvoos\Core\Domain\Entity\Place;
 use Nvoos\Core\Domain\Entity\PlaceCollection;
@@ -84,7 +85,7 @@ use Nvoos\Core\Domain\ValueObject\PlaceTerm;
 use Nvoos\Laravel\Models\NvoosPlace;
 use Nvoos\Laravel\Models\NvoosPlaceTerm;
 
-class PlaceStore implements PlaceStoreInterface {
+class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface {
 
 	/**
 	 * The category axis ("what to do").
@@ -120,6 +121,82 @@ class PlaceStore implements PlaceStoreInterface {
 		$row = NvoosPlace::query()->with( 'terms' )->where( 'slug', $slug )->first();
 
 		return null === $row ? null : $this->hydrate( $row );
+	}
+
+	/**
+	 * One place by its Google Places id.
+	 *
+	 * The id lives in the `data` JSON beside the other composite facts, so the
+	 * query is a JSON path rather than a column. `whereNull` on a JSON path is
+	 * true for a missing key as well as a null one, which is exactly the two
+	 * states a never-enriched row can be in.
+	 */
+	public function findByGooglePlaceId( string $googlePlaceId ): ?Place {
+		$googlePlaceId = trim( $googlePlaceId );
+
+		if ( '' === $googlePlaceId ) {
+			return null;
+		}
+
+		$row = NvoosPlace::query()
+			->with( 'terms' )
+			->where( 'data->googlePlaceId', $googlePlaceId )
+			->first();
+
+		return null === $row ? null : $this->hydrate( $row );
+	}
+
+	/**
+	 * Places with no coordinates, oldest first.
+	 */
+	public function missingCoordinates( int $limit ): array {
+		return $this->missing( 'data->coordinates', $limit );
+	}
+
+	/**
+	 * Places missing a Google place id OR a rating, oldest first.
+	 */
+	public function missingDetails( int $limit ): array {
+		$rows = NvoosPlace::query()
+			->with( 'terms' )
+			->where(
+				static function ( Builder $query ): void {
+					$query->whereNull( 'data->googlePlaceId' )->orWhereNull( 'rating' );
+				}
+			)
+			->orderBy( 'id' )
+			->limit( max( 1, $limit ) )
+			->get();
+
+		$items = array();
+
+		foreach ( $rows as $row ) {
+			$items[] = $this->hydrate( $row );
+		}
+
+		return $items;
+	}
+
+	/**
+	 * The shared half of a "missing" read.
+	 *
+	 * @param string $jsonPath JSON column path that must be null.
+	 */
+	private function missing( string $jsonPath, int $limit ): array {
+		$rows = NvoosPlace::query()
+			->with( 'terms' )
+			->whereNull( $jsonPath )
+			->orderBy( 'id' )
+			->limit( max( 1, $limit ) )
+			->get();
+
+		$items = array();
+
+		foreach ( $rows as $row ) {
+			$items[] = $this->hydrate( $row );
+		}
+
+		return $items;
 	}
 
 	/**
@@ -551,6 +628,7 @@ class PlaceStore implements PlaceStoreInterface {
 			is_array( $data['criteria'] ?? null ) ? $data['criteria'] : array(),
 			(bool) $row->claimable,
 			(bool) $row->claim_approved,
+			isset( $data['googlePlaceId'] ) && is_string( $data['googlePlaceId'] ) ? $data['googlePlaceId'] : null,
 			isset( $data['tripadvisorLocationId'] ) && is_string( $data['tripadvisorLocationId'] ) ? $data['tripadvisorLocationId'] : null,
 			isset( $data['bookingHotelId'] ) && is_string( $data['bookingHotelId'] ) ? $data['bookingHotelId'] : null,
 			isset( $data['ubereatsStoreId'] ) && is_string( $data['ubereatsStoreId'] ) ? $data['ubereatsStoreId'] : null,
@@ -641,6 +719,7 @@ class PlaceStore implements PlaceStoreInterface {
 			'amenities'             => array_values( $place->amenities ),
 			'gallery'               => array_values( $place->gallery ),
 			'criteria'              => $place->criteria,
+			'googlePlaceId'         => $place->googlePlaceId,
 			'tripadvisorLocationId' => $place->tripadvisorLocationId,
 			'bookingHotelId'        => $place->bookingHotelId,
 			'ubereatsStoreId'       => $place->ubereatsStoreId,
