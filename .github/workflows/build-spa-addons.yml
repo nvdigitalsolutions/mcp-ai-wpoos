@@ -69,11 +69,12 @@ on:
   workflow_dispatch:
     inputs:
       addon:
-        description: 'Build a single addon (leave blank for all)'
+        description: 'Build one addon, or all addons when "all" is selected'
         required: false
         type: choice
+        default: all
         options:
-          - ''
+          - all
           - chat-spa
           - canvas-toolkit
           - document-editor
@@ -105,7 +106,7 @@ jobs:
         id: set-matrix
         run: |
           # If a specific addon was requested via workflow_dispatch
-          if [ -n "${{ inputs.addon }}" ]; then
+          if [ -n "${{ inputs.addon }}" ] && [ "${{ inputs.addon }}" != "all" ]; then
             echo 'addons=[{"slug":"${{ inputs.addon }}"}]' >> "$GITHUB_OUTPUT"
             exit 0
           fi
