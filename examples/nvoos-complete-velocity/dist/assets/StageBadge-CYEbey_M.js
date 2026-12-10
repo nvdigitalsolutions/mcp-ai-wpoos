@@ -1,0 +1,2 @@
+import{r as e}from"./index-Bbj5GXCn.js";import{i as t,n,r}from"./stages-B49f86Ml.js";var i=e();function a({stage:e,className:a}){let o=t(e)?`✓`:r(e)?`✕`:`●`;return(0,i.jsxs)(`span`,{className:[`nvoos-pro-spa-tools-list__badge`,`nvoos-pro-spa-crm-stage`,a].filter(Boolean).join(` `),"data-stage":e,children:[(0,i.jsx)(`span`,{className:`nvoos-pro-spa-crm-stage__glyph`,"aria-hidden":`true`,children:o}),n(e)]})}export{a as t};
+//# sourceMappingURL=StageBadge-CYEbey_M.js.map

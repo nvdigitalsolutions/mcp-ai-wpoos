@@ -36,6 +36,19 @@
 - **Per-estate isolation.** The new tables carry `tenant_id`; package models scope every read through a host-registered `TenantScope` resolver, so the same slug can exist in two estates with different definitions and results.
 - **Honest limits.** The Laravel inbox reads ingested messages but cannot reply — `POST /crm/conversations/{id}/reply` answers `channel_transport_unavailable` (501 with a gate payload) because no channel transport exists here. Campaign records, transitions and counters are served, but scheduling reports `runner:false` until a transport exists. Content rows (`nvoos_posts`) remain estate-agnostic, a runtime-wide limitation rather than a CRM choice.
 
+### Added — Console CRM workspace parity (Proposal 196)
+
+- **The Complete Console's `/crm` now mounts the CRM workspace** — Home,
+  Contacts, Companies, Deals (board and detail), Inbox (list and thread),
+  Segments, Campaigns (wizard and detail), Insights and Records — as a layout
+  route with the same nested URLs as the WP admin SPA. Deep links survive
+  reload and the back button; the global sidebar keeps its single CRM entry.
+- **Records moved to `/crm/records`** and keeps the console's remote-estate
+  picker. `/crm` still resolves — it now opens the cockpit.
+- **Parity gates.** Route tests assert every CRM child route is mounted and
+  every `CrmShell` tab target resolves to a route, so a workspace tab cannot
+  become a console dead end (the `/org-teams` failure mode).
+
 ### Added — CRM home and insights (Proposal 195 S6)
 
 - **CRM Home cockpit.** `/crm` now opens on a six-metric overview — unread

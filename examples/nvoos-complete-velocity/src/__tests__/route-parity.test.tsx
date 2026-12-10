@@ -10,6 +10,7 @@
  */
 
 import shellSource from '../console/ConsoleShell.tsx?raw';
+import crmShellSource from '../../../../addons/pro/assets/spa-v2/src/features/crm/pages/CrmShell.tsx?raw';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -46,9 +47,49 @@ describe('console route parity', () => {
   });
 
   it('routes every spa-v2 surface the console mounts', () => {
-    for (const path of ['/chat', '/tools', '/assistants', '/settings', '/toolkits/:slug']) {
+    for (const path of ['/chat', '/tools', '/assistants', '/settings', '/crm', '/toolkits/:slug']) {
       expect(declaredRoutes.has(path), path).toBe(true);
     }
+  });
+
+  it('mounts the CRM workspace with every spa-v2 child route', () => {
+    // Mirrors addons/pro/assets/spa-v2/src/router.tsx. A surface that exists in
+    // the WP admin SPA but not here is a console-only dead end.
+    const crmRoutes = [
+      '/crm',
+      'contacts',
+      'companies',
+      'contacts/:id',
+      'deals',
+      'deals/:id',
+      'inbox',
+      'inbox/:id',
+      'segments',
+      'campaigns',
+      'campaigns/:id',
+      'insights',
+      'records',
+    ];
+
+    const missing = crmRoutes.filter((path) => !declaredRoutes.has(path));
+    expect(missing).toEqual([]);
+  });
+
+  it('gives every CRM workspace tab a mounted route', () => {
+    // The tab strip is the workspace's own navigation; a tab pointing at an
+    // unmounted path renders the console catch-all (the /org-teams failure).
+    const tabTargets = Array.from(
+      crmShellSource.matchAll(/to:\s*'([^']+)'/g),
+      (match) => match[1],
+    );
+
+    expect(tabTargets.length).toBeGreaterThanOrEqual(9);
+
+    const relative = (target: string) =>
+      target === '/crm' ? '/crm' : target.replace('/crm/', '');
+    const missing = tabTargets.filter((target) => !declaredRoutes.has(relative(target)));
+
+    expect(missing).toEqual([]);
   });
 });
 
