@@ -162,7 +162,7 @@ describe( 'footer ink', () => {
 } );
 
 describe( 'turnstile ingress', () => {
-	const TURNSTILE = { siteKey: '1x00000000000000000000AA', action: 'contact' };
+	const TURNSTILE = { siteKey: '1x00000000000000000000AA' };
 
 	it( 'carries the widget config into the manifest', async () => {
 		const target = await tempDir();
@@ -175,9 +175,19 @@ describe( 'turnstile ingress', () => {
 		const manifest = JSON.parse( await readFile( path.join( target, 'nvoos.json' ), 'utf8' ) ) as {
 			forms?: { turnstile?: { siteKey?: string; action?: string } };
 		};
-		expect( manifest.forms?.turnstile ).toEqual( TURNSTILE );
+		expect( manifest.forms?.turnstile ).toEqual( { ...TURNSTILE, action: 'nvoos_forge_form' } );
 	} );
 
+	it( 'refuses a turnstile action the bridge would reject', async () => {
+		const target = await tempDir();
+		await expect(
+			scaffold( {
+				profile: { ...PROFILE, forms: { delivery: 'bridge', form: '11199', turnstile: { ...TURNSTILE, action: 'contact' } } },
+				targetDir: target,
+				template: 'blog',
+			} )
+		).rejects.toThrow( /nvoos_forge_form/ );
+	} );
 	it( 'renders the widget and sends the token on both transports', async () => {
 		const target = await tempDir();
 		await scaffold( {
