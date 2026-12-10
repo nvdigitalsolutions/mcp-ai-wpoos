@@ -53,6 +53,10 @@
             "decision": "deferred",
             "reason": "Renders React/Remotion compositions by running node against a pre-built addons/pro/bin/remotion-render.bundle.js shipped with the Pro plugin. Neither that bundle nor a Node subprocess path exists on this runtime; the media worker is Node but exposes no Remotion endpoint. Standing one up is a service and a product decision, not a tool to port. Prerequisite: a Remotion render route on the media worker."
         },
+        "create_reservation": {
+            "decision": "deferred",
+            "reason": "It creates a request-first F&B reservation: validate the slot against the venue's seating grid, guard duplicate submissions (an idempotency key plus a natural email/date/slot/venue lookup), acquire an atomic hold, store a pending record, and return a signed cancellation token. The ledger it depends on is WordPress-only: WP_MCP_AI_Reservation_DB writes two custom tables (mcp_ai_reservation_holds, mcp_ai_reservation_locks) with hold/confirm/release transitions, an hourly cleanup cron, and a status sync on updated_post_meta. ContentStoreInterface can store the record but cannot acquire a hold atomically, so two concurrent requests would both pass the capacity check and double-book - the failure the ledger exists to prevent. Prerequisite: a reservation hold store contract (per venue/date/slot capacity, atomic hold with expiry, confirm/release, idempotency lookup) plus a signing secret for the cancellation token."
+        },
         "crypto_market_data": {
             "decision": "deferred",
             "reason": "Fetches crypto boards, quotes and OHLC history from keyless public endpoints through WP_MCP_AI_Market_Data_Providers (CoinGecko with a Binance fallback), cached in transients. Prerequisite: a market-data client over HttpClientInterface with a cache and a written provider decision, since the terms, rate limits and field shapes belong to whoever supplies the data. Serving it without one ships a wrapper whose only behaviour is an error."
@@ -148,6 +152,10 @@
         "get_queued_videos": {
             "decision": "deferred",
             "reason": "Lists media-library attachments filtered by _mcp_video_status and _mcp_video_target_platform. Nothing on this runtime writes either: the only writer in WordPress is upload_video_batch, which is itself unported. A port today could only answer with an empty list, and an empty list reads as a finding rather than as a missing model. Prerequisite: a video processing and upload job model. Deferred, not declined, because the query is sound once something writes the status."
+        },
+        "get_table_availability": {
+            "decision": "deferred",
+            "reason": "It lists the bookable seating times for a date and party size by intersecting the settings-derived slot grid with WP_MCP_AI_Reservation_DB::covers(venue, date, slot) - the sum of active holds and confirmed reservations for that venue and slot - against slot_capacity(). The grid half (service windows, slot_minutes, lead_minutes, venue buckets, timezone) is portable onto SettingsStoreInterface, but the capacity half is not: without the hold ledger the tool would report every slot as free while the venue was fully booked, which is worse than not answering. Prerequisite: the same reservation hold store contract as create_reservation, including a covers(venue, date, slot) read."
         },
         "get_unwatermarked_images": {
             "decision": "deferred",
