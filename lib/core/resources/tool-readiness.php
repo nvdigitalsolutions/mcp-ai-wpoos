@@ -4340,7 +4340,7 @@ return array(
 			'readiness' => 'ready',
 			'parity' => 'port',
 			'probe' => 'call',
-			'reason' => 'Ports the directory listing over PlaceQuery (Proposal 164 section 164.191): free-text search, category slug, tag slugs and minimum rating, ordered latest, with total describing the whole selection because the store filters before it pages. The reference also filters by radius, price band, amenity and open-now; PlaceQuery carries none of them, and applying them after the page would make page two disagree with page one, so those four are refused by name (unsupported_filter, 422) rather than silently ignored. Prerequisite recorded in the proposal: extend PlaceQuery and both store adapters.',
+			'reason' => 'Ports the directory listing over PlaceQuery and PlaceFilter (Proposal 164 sections 164.191 and 164.194): free-text search, category slug, tag slugs, minimum rating, an exact price tier, one amenity, a proximity radius and an open-now test, ordered latest (or by distance when a centre is given), with total describing the whole selection because both the query and the filter are applied before the page is taken. Corrections: a radius needs both coordinates; a place with no coordinates is excluded from a proximity result rather than sorted last; an unknown day of hours is never treated as closed; and an overnight window belongs to the day it opened on.',
 			'evidence' => 'lib/core/tests/Unit/Tool/PlacesToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false ),
 		),

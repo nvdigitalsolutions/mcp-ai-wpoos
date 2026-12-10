@@ -25,6 +25,9 @@ use Nvoos\Core\Application\Places\PlaceLinkAggregator;
 use Nvoos\Core\Application\Places\PlacesService;
 use Nvoos\Core\Domain\Contract\ErrorFactoryInterface;
 use Nvoos\Core\Domain\Entity\Place;
+use Nvoos\Core\Domain\ValueObject\DayOfWeek;
+use Nvoos\Core\Domain\ValueObject\GeoPoint;
+use Nvoos\Core\Domain\ValueObject\OpeningHours;
 use Nvoos\Core\Domain\ValueObject\PlaceProviderConfig;
 use Nvoos\Core\Domain\ValueObject\PlaceSocials;
 use Nvoos\Core\Domain\ValueObject\PlaceTerm;
@@ -130,6 +133,7 @@ final class PlacesToolsTest extends TestCase
         $this->assertSame(2, $result['data']['total']);
         $this->assertSame(2, $result['data']['count']);
         $this->assertSame('Alpha Cafe', $result['data']['places'][0]['name']);
+        $this->assertArrayNotHasKey('distance_km', $result['data']['places'][0]);
     }
 
     public function test_list_places_filters_by_type_and_rating_before_paging(): void
@@ -151,20 +155,100 @@ final class PlacesToolsTest extends TestCase
         $this->assertSame('Alpha Cafe', $result['data']['places'][0]['name']);
     }
 
-    public function test_list_places_refuses_a_filter_the_contract_cannot_carry(): void
+    public function test_list_places_filters_by_price_tier_and_amenity(): void
+    {
+        $store = new InMemoryPlaceStore(array(
+            $this->place(1, 'Alpha Cafe', 'cafe', 4.5, array('priceLevel' => 2, 'amenities' => array('Ocean view'))),
+            $this->place(2, 'Beta Cafe', 'cafe', 4.5, array('priceLevel' => 4, 'amenities' => array('Ocean view'))),
+            $this->place(3, 'Gamma Cafe', 'cafe', 4.5, array('priceLevel' => 2, 'amenities' => array('Wi-Fi'))),
+        ));
+        $tool = new ListPlacesTool($this->errors, $this->service($store));
+
+        $result = $tool->execute(array('price_level' => 2, 'has_amenity' => 'ocean view'), self::CONTEXT);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['data']['total']);
+        $this->assertSame('Alpha Cafe', $result['data']['places'][0]['name']);
+    }
+
+    public function test_list_places_filters_by_radius_and_reports_distance(): void
+    {
+        $store = new InMemoryPlaceStore(array(
+            $this->place(1, 'Near Cafe', 'cafe', 4.5, array('coordinates' => new GeoPoint(18.41, -77.9))),
+            $this->place(2, 'Far Cafe', 'cafe', 4.5, array('coordinates' => new GeoPoint(18.6, -77.9))),
+            $this->place(3, 'Unplaced Cafe', 'cafe', 4.5, array('coordinates' => null)),
+        ));
+        $tool = new ListPlacesTool($this->errors, $this->service($store));
+
+        $result = $tool->execute(
+            array('latitude' => 18.4, 'longitude' => -77.9, 'radius' => 5),
+            self::CONTEXT
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['data']['total']);
+        $this->assertSame('Near Cafe', $result['data']['places'][0]['name']);
+        $this->assertArrayHasKey('distance_km', $result['data']['places'][0]);
+        $this->assertLessThan(5.0, $result['data']['places'][0]['distance_km']);
+    }
+
+    public function test_list_places_hides_places_known_closed_unless_asked(): void
+    {
+        $closed = array();
+
+        foreach (DayOfWeek::cases() as $day) {
+            $closed[] = OpeningHours::closed($day);
+        }
+
+        $store = new InMemoryPlaceStore(array(
+            $this->place(1, 'Closed Cafe', 'cafe', 4.5, array('hours' => $closed)),
+            $this->place(2, 'Unknown Cafe'),
+        ));
+        $tool = new ListPlacesTool($this->errors, $this->service($store));
+
+        $hidden = $tool->execute(array(), self::CONTEXT);
+        $kept   = $tool->execute(array('include_closed' => true), self::CONTEXT);
+
+        $this->assertTrue($hidden['success']);
+        $this->assertSame(1, $hidden['data']['total']);
+        $this->assertSame('Unknown Cafe', $hidden['data']['places'][0]['name']);
+        $this->assertSame(2, $kept['data']['total']);
+    }
+
+    public function test_list_places_requires_both_coordinates(): void
+    {
+        $tool = new ListPlacesTool($this->errors, $this->service(new InMemoryPlaceStore()));
+
+        $result = $tool->execute(array('latitude' => 18.4), self::CONTEXT);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertArrayHasKey('latitude', $result['error']['data']);
+    }
+
+    public function test_list_places_refuses_a_radius_without_a_centre(): void
+    {
+        $tool = new ListPlacesTool($this->errors, $this->service(new InMemoryPlaceStore()));
+
+        $result = $tool->execute(array('radius' => 5), self::CONTEXT);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertArrayHasKey('radius', $result['error']['data']);
+    }
+
+    public function test_list_places_refuses_a_radius_outside_its_bounds(): void
     {
         $tool = new ListPlacesTool($this->errors, $this->service(new InMemoryPlaceStore()));
 
         $result = $tool->execute(
-            array('has_amenity' => 'wifi', 'price_level' => 2),
+            array('latitude' => 18.4, 'longitude' => -77.9, 'radius' => 250),
             self::CONTEXT
         );
 
         $this->assertFalse($result['success']);
-        $this->assertSame('unsupported_filter', $result['error']['code']);
-        $this->assertSame(422, $result['error']['data']['status']);
-        $this->assertContains('has_amenity', $result['error']['data']['unsupported']);
-        $this->assertContains('price_level', $result['error']['data']['unsupported']);
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertArrayHasKey('radius', $result['error']['data']);
     }
 
     public function test_delete_removes_the_place(): void
@@ -287,8 +371,20 @@ final class PlacesToolsTest extends TestCase
         );
     }
 
-    private function place(int $id, string $title, string $category = 'cafe', float $rating = 4.5): Place
-    {
+    /**
+     * @param array<string, mixed> $spec Field overrides: coordinates, priceLevel, hours, amenities.
+     */
+    private function place(
+        int $id,
+        string $title,
+        string $category = 'cafe',
+        float $rating = 4.5,
+        array $spec = array(),
+    ): Place {
+        $coordinates = array_key_exists('coordinates', $spec)
+            ? $spec['coordinates']
+            : new GeoPoint(18.4, -77.9);
+
         return new Place(
             id: $id,
             title: $title,
@@ -297,10 +393,11 @@ final class PlacesToolsTest extends TestCase
             address: \Nvoos\Core\Domain\ValueObject\PlaceAddress::fromArray(
                 array('street' => '1 Main', 'city' => 'Grace Bay', 'country' => 'TC')
             ),
-            coordinates: new \Nvoos\Core\Domain\ValueObject\GeoPoint(18.4, -77.9),
+            coordinates: $coordinates,
             rating: new \Nvoos\Core\Domain\ValueObject\PlaceRating($rating, 12),
-            priceLevel: 2,
-            amenities: array('Ocean view'),
+            priceLevel: $spec['priceLevel'] ?? 2,
+            hours: $spec['hours'] ?? array(),
+            amenities: $spec['amenities'] ?? array('Ocean view'),
             categories: array(new PlaceTerm(1, 'Cafe', $category)),
             tags: array(new PlaceTerm(2, 'Tripadvisor', 'tripadvisor')),
             type: $category,

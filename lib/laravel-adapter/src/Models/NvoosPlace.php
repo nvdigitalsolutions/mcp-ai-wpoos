@@ -24,6 +24,7 @@ namespace Nvoos\Laravel\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class NvoosPlace extends Model {
 
@@ -44,6 +45,8 @@ class NvoosPlace extends Model {
 		'slug',
 		'description',
 		'address_text',
+		'latitude',
+		'longitude',
 		'featured',
 		'rating',
 		'views',
@@ -67,6 +70,8 @@ class NvoosPlace extends Model {
 		'claimable'      => 'boolean',
 		'claim_approved' => 'boolean',
 		'rating'         => 'float',
+		'latitude'       => 'float',
+		'longitude'      => 'float',
 		'views'          => 'integer',
 		'reviews_count'  => 'integer',
 		'price_level'    => 'integer',
@@ -80,5 +85,12 @@ class NvoosPlace extends Model {
 	 */
 	public function terms(): BelongsToMany {
 		return $this->belongsToMany( NvoosPlaceTerm::class, 'nvoos_place_term', 'place_id', 'term_id' );
+	}
+
+	/**
+	 * The amenity index, one row per label.
+	 */
+	public function amenities(): HasMany {
+		return $this->hasMany( NvoosPlaceAmenity::class, 'place_id' );
 	}
 }

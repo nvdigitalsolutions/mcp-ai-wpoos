@@ -98,6 +98,44 @@ final readonly class OpeningHours implements \JsonSerializable
     }
 
     /**
+     * Whether a wall-clock time falls inside this day's window.
+     *
+     * The opening time is inclusive and the closing time is exclusive: a
+     * `09:00`–`17:00` day covers `09:00` and not `17:00`. A window whose close
+     * is not after its open crosses midnight, so `22:00`–`02:00` covers `23:30`
+     * and `01:00` but not `12:00`. `00:00`–`00:00` is the schema.org spelling
+     * for a closed day and covers nothing.
+     *
+     * @param string $clock Wall-clock time, `HH:MM`.
+     *
+     * @throws \InvalidArgumentException When the time is not `HH:MM`.
+     */
+    public function covers(string $clock): bool
+    {
+        if (1 !== preg_match(self::CLOCK, $clock)) {
+            throw new \InvalidArgumentException('A clock value must use the 24-hour HH:MM format.');
+        }
+
+        if ($this->closed || null === $this->opens || null === $this->closes) {
+            return false;
+        }
+
+        if ($this->opens === $this->closes) {
+            return false;
+        }
+
+        if ($this->isAllDay()) {
+            return true;
+        }
+
+        if ($this->crossesMidnight()) {
+            return $clock >= $this->opens || $clock < $this->closes;
+        }
+
+        return $clock >= $this->opens && $clock < $this->closes;
+    }
+
+    /**
      * The schema.org form: a closed day is `00:00`/`00:00`.
      *
      * @return array{day: string, opens: string, closes: string}

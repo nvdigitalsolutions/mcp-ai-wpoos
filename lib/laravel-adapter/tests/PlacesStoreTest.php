@@ -20,8 +20,10 @@ declare(strict_types=1);
 namespace Nvoos\Laravel\Tests;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Nvoos\Core\Application\Places\PlacesService;
 use Nvoos\Core\Domain\Contract\PlaceEnrichmentStoreInterface;
+use Nvoos\Core\Domain\Contract\PlaceFilterStoreInterface;
 use Nvoos\Core\Domain\Contract\PlaceStoreInterface;
 use Nvoos\Core\Domain\Entity\Place;
 use Nvoos\Core\Domain\Entity\PlaceQuery;
@@ -29,6 +31,7 @@ use Nvoos\Core\Domain\ValueObject\DayOfWeek;
 use Nvoos\Core\Domain\ValueObject\GeoPoint;
 use Nvoos\Core\Domain\ValueObject\OpeningHours;
 use Nvoos\Core\Domain\ValueObject\PlaceAddress;
+use Nvoos\Core\Domain\ValueObject\PlaceFilter;
 use Nvoos\Core\Domain\ValueObject\PlaceRating;
 use Nvoos\Core\Domain\ValueObject\PlaceSocials;
 use Nvoos\Core\Domain\ValueObject\PlaceTerm;
@@ -390,6 +393,136 @@ final class PlacesStoreTest extends TestCase {
 		$this->assertSame( $stored->id, $enrichment->findByGooglePlaceId( 'ChIJ-1' )->id );
 		$this->assertNull( $enrichment->findByGooglePlaceId( 'ChIJ-nope' ) );
 		$this->assertNull( $enrichment->findByGooglePlaceId( '   ' ) );
+	}
+
+	public function test_a_place_writes_the_coordinate_columns_and_the_amenity_index(): void {
+		$stored = $this->store->save(
+			$this->place(
+				'Sugar Mill',
+				array(
+					'coordinates' => new GeoPoint( 18.520758, -77.8359 ),
+					'amenities'   => array( 'Ocean view', 'Pool', 'ocean view' ),
+				)
+			)
+		);
+
+		$row = DB::table( 'nvoos_places' )->where( 'id', $stored->id )->first();
+
+		$this->assertNotNull( $row );
+		$this->assertSame( 18.520758, round( (float) $row->latitude, 6 ) );
+		$this->assertSame( -77.8359, round( (float) $row->longitude, 6 ) );
+
+		$amenities = DB::table( 'nvoos_place_amenities' )
+			->where( 'place_id', $stored->id )
+			->pluck( 'amenity' )
+			->all();
+
+		sort( $amenities );
+
+		$this->assertSame( array( 'Ocean view', 'Pool' ), $amenities );
+	}
+
+	public function test_saving_a_place_replaces_its_amenity_index(): void {
+		$stored  = $this->store->save( $this->place( 'One', array( 'amenities' => array( 'Pool', 'Spa' ) ) ) );
+		$updated = $this->store->save( $this->copyPlace( $stored, array( 'amenities' => array( 'Spa' ) ) ) );
+
+		$amenities = DB::table( 'nvoos_place_amenities' )
+			->where( 'place_id', $updated->id )
+			->pluck( 'amenity' )
+			->all();
+
+		$this->assertSame( array( 'Spa' ), $amenities );
+	}
+
+	public function test_delete_removes_the_amenity_index(): void {
+		$stored = $this->store->save( $this->place( 'One', array( 'amenities' => array( 'Pool' ) ) ) );
+
+		$this->assertTrue( $this->store->delete( $stored->id ) );
+		$this->assertSame( 0, DB::table( 'nvoos_place_amenities' )->where( 'place_id', $stored->id )->count() );
+	}
+
+	public function test_price_and_amenity_filter_before_the_page(): void {
+		for ( $i = 1; $i <= 4; $i++ ) {
+			$this->store->save(
+				$this->place(
+					sprintf( 'Place %02d', $i ),
+					array(
+						'priceLevel' => $i <= 3 ? 2 : 4,
+						'amenities'  => $i <= 2 ? array( 'Ocean view' ) : array( 'Wi-Fi' ),
+					)
+				)
+			);
+		}
+
+		$collection = $this->filteredStore()->queryWithFilter(
+			new PlaceQuery( perPage: 1, page: 2, orderBy: PlaceQuery::ORDER_NAME ),
+			new PlaceFilter( priceLevel: 2, amenity: 'ocean view' )
+		);
+
+		$this->assertSame( 2, $collection->total );
+		$this->assertCount( 1, $collection->items );
+		$this->assertSame( 'Place 02', $collection->items[0]->title );
+	}
+
+	public function test_a_radius_orders_by_distance_and_excludes_unplaced_places(): void {
+		$this->store->save( $this->place( 'Far Cafe', array( 'coordinates' => new GeoPoint( 18.6, -77.9 ) ) ) );
+		$this->store->save( $this->place( 'Near Cafe', array( 'coordinates' => new GeoPoint( 18.41, -77.9 ) ) ) );
+		$this->store->save( $this->place( 'Unplaced Cafe' ) );
+		$this->store->save( $this->place( 'Mid Cafe', array( 'coordinates' => new GeoPoint( 18.42, -77.9 ) ) ) );
+
+		$wide = $this->filteredStore()->queryWithFilter(
+			new PlaceQuery( perPage: 10, orderBy: PlaceQuery::ORDER_NAME ),
+			new PlaceFilter( near: new GeoPoint( 18.4, -77.9 ), radiusKm: 100.0 )
+		);
+
+		$this->assertSame( 3, $wide->total );
+		$this->assertSame(
+			array( 'Near Cafe', 'Mid Cafe', 'Far Cafe' ),
+			array_map( static fn ( Place $place ): string => $place->title, $wide->items )
+		);
+
+		$tight = $this->filteredStore()->queryWithFilter(
+			new PlaceQuery( perPage: 10, orderBy: PlaceQuery::ORDER_NAME ),
+			new PlaceFilter( near: new GeoPoint( 18.4, -77.9 ), radiusKm: 5.0 )
+		);
+
+		$this->assertSame( 2, $tight->total );
+	}
+
+	public function test_closed_places_are_hidden_and_unknown_hours_are_kept(): void {
+		$this->store->save(
+			$this->place( 'Closed Cafe', array( 'hours' => array( OpeningHours::closed( DayOfWeek::Monday ) ) ) )
+		);
+		$this->store->save( $this->place( 'Unknown Cafe' ) );
+
+		$collection = $this->filteredStore()->queryWithFilter(
+			new PlaceQuery( orderBy: PlaceQuery::ORDER_NAME ),
+			new PlaceFilter( excludeClosed: true, at: new \DateTimeImmutable( '2026-12-14 12:00:00' ) )
+		);
+
+		$this->assertSame( 1, $collection->total );
+		$this->assertSame( 'Unknown Cafe', $collection->items[0]->title );
+	}
+
+	public function test_an_empty_filter_matches_the_browse_query(): void {
+		for ( $i = 1; $i <= 3; $i++ ) {
+			$this->store->save( $this->place( sprintf( 'Place %02d', $i ) ) );
+		}
+
+		$query    = new PlaceQuery( perPage: 2, page: 2, orderBy: PlaceQuery::ORDER_NAME );
+		$browse   = $this->store->query( $query );
+		$filtered = $this->filteredStore()->queryWithFilter( $query, new PlaceFilter() );
+
+		$this->assertSame( $browse->toArray(), $filtered->toArray() );
+	}
+
+	/**
+	 * The store under its filter contract.
+	 */
+	private function filteredStore(): PlaceFilterStoreInterface {
+		$this->assertInstanceOf( PlaceFilterStoreInterface::class, $this->store );
+
+		return $this->store;
 	}
 
 	private function place( string $title, array $spec = array() ): Place {

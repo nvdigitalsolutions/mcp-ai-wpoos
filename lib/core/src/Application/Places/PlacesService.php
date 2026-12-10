@@ -38,6 +38,7 @@ declare(strict_types=1);
 namespace Nvoos\Core\Application\Places;
 
 use InvalidArgumentException;
+use Nvoos\Core\Domain\Contract\PlaceFilterStoreInterface;
 use Nvoos\Core\Domain\Contract\PlaceLinkAggregatorInterface;
 use Nvoos\Core\Domain\Contract\PlaceProviderInterface;
 use Nvoos\Core\Domain\Contract\PlaceStoreInterface;
@@ -46,9 +47,11 @@ use Nvoos\Core\Domain\Entity\PlaceCollection;
 use Nvoos\Core\Domain\Entity\PlaceFacets;
 use Nvoos\Core\Domain\Entity\PlaceQuery;
 use Nvoos\Core\Domain\ValueObject\PlaceFacetBucket;
+use Nvoos\Core\Domain\ValueObject\PlaceFilter;
 use Nvoos\Core\Domain\ValueObject\PlaceLanding;
 use Nvoos\Core\Domain\ValueObject\PlaceLandingKind;
 use Nvoos\Core\Domain\ValueObject\PlaceLinks;
+use Nvoos\Core\Infrastructure\Place\ScanningPlaceFilterStore;
 
 final class PlacesService
 {
@@ -56,6 +59,11 @@ final class PlacesService
      * @var array<string, PlaceProviderInterface>
      */
     private array $providers;
+
+    /**
+     * The scanning fallback, built once for a store that cannot filter natively.
+     */
+    private ?PlaceFilterStoreInterface $filterStore = null;
 
     /**
      * @param PlaceStoreInterface              $store          Persistence.
@@ -114,6 +122,25 @@ final class PlacesService
     public function list(PlaceQuery $query): PlaceCollection
     {
         return $this->store->query($query);
+    }
+
+    /**
+     * One page of places matching the query and the directory filters.
+     *
+     * A store that implements `PlaceFilterStoreInterface` answers it directly;
+     * one that only implements the browse contract is served by
+     * `ScanningPlaceFilterStore`, which pages the directory and filters in
+     * memory. Both apply the filter before the page is taken, so `total`
+     * describes the whole filtered selection.
+     */
+    public function search(PlaceQuery $query, PlaceFilter $filter): PlaceCollection
+    {
+        if ($this->store instanceof PlaceFilterStoreInterface) {
+            return $this->store->queryWithFilter($query, $filter);
+        }
+
+        return ( $this->filterStore ??= new ScanningPlaceFilterStore($this->store) )
+            ->queryWithFilter($query, $filter);
     }
 
     /**

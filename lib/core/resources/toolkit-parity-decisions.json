@@ -93,6 +93,10 @@
             "decision": "deferred",
             "reason": "Scrapes HTML from five sites: SEC EDGAR full-text search, Yahoo lookup, Google Finance, Investopedia and Finviz. Prerequisite: a provider decision and a terms review. HTML scraping breaks without notice and rate-limits by IP, so a port would carry an unowned dependency into a commercial admin - and the SEC endpoint it uses is the one that would be worth doing properly, as a documented JSON client."
         },
+        "find_bookable_places": {
+            "decision": "deferred",
+            "reason": "Reads live bookable slots for a place from JetAppointment and JetBooking and filters them by date, party size and availability. The runtime binds no availability or booking contract: the reservation family is already deferred for the same reason (create_reservation), and a port would have to reach into the WordPress booking tables directly or invent a stub that always reports \"no availability\", which reads as a data answer rather than as a missing capability. Prerequisite: an availability contract over a booking store (slots for a place and date range, capacity, timezone) plus an adapter for each booking plugin."
+        },
         "fnb_import_table": {
             "decision": "deferred",
             "reason": "It imports transactional rows from the Drive/CSV source into five WordPress native-storage CPTs, and this runtime has one table backend by decision (Proposal 164 section 164.71 deliberately dropped the native-storage hint and the CPT-backed tables). A port today would write rows that nothing reads: fnb_read_table and all twenty-one metric tools read FnbTableSource, so the import would be a write with no reader and the probe gate would be right to refuse it. The import itself is sound once something reads the store, which is why this is deferred rather than declined. Prerequisite: a native-table store plus a read fallback in FnbTableSource, which changes the storage contract for the whole toolkit and belongs in its own proposal."
