@@ -40,6 +40,7 @@ final class FakeGooglePlacesClient implements GooglePlacesClientInterface
         private array $rows = array(),
         private array $details = array(),
         private bool $configured = true,
+        private ?\Throwable $searchError = null,
     ) {
     }
 
@@ -63,6 +64,10 @@ final class FakeGooglePlacesClient implements GooglePlacesClientInterface
             'type'   => $type,
             'limit'  => $limit,
         );
+
+        if (null !== $this->searchError) {
+            throw $this->searchError;
+        }
 
         return $this->rows;
     }

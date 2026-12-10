@@ -137,6 +137,10 @@ final class ToolProbesTest extends TestCase {
 			// dry-run rows proven by unit tests.
 			array( 'get_place', array( 'place_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
 			array( 'list_places', array(), 'success', array( 'places', 'total' ), array( 'user_id' => 1 ) ),
+
+			// §164.193 — the research tool refuses a missing query before any
+			// provider or Places call.
+			array( 'research_place', array(), 'error', array(), array( 'user_id' => 1 ) ),
 			array( 'profession_stats', array(), 'success', array( 'total_professions' ) ),
 			array( 'scope_memory', array( 'assistant_id' => 7, 'task_class' => 'math', 'wing' => 'test-wing' ), 'success', array( 'tags' ) ),
 			array( 'validate_tool_schema', array( 'schema' => array( 'type' => 'object', 'properties' => array() ) ), 'success', array( '*' ) ),

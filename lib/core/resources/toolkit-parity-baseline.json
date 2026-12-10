@@ -428,8 +428,10 @@
             "enrich_place_coordinates",
             "enrich_place_details",
             "get_place",
+            "import_places",
             "list_places",
             "place_providers",
+            "research_place",
             "search_and_save_places"
         ],
         "project-management": [
