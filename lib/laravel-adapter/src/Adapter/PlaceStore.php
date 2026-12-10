@@ -2,9 +2,11 @@
 /**
  * Laravel adapter: PlaceStoreInterface over Eloquent.
  *
- * The Laravel host for the Places contracts. Six methods, and the whole of the
- * directory's read policy lives in two of them: `query()` applies every filter
- * before it takes the page, and `facets()` counts the same filtered selection.
+ * The Laravel host for the Places contracts. Seven reads, and the whole of the
+ * directory's read policy lives in three of them: `query()` applies every
+ * browse filter before it takes the page, `queryWithFilter()` does the same for
+ * the four filters `PlaceQuery` cannot carry, and `facets()` counts the same
+ * browse selection.
  *
  * ## The query contract, implemented literally
  *
@@ -69,6 +71,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Nvoos\Core\Domain\Contract\PlaceEnrichmentStoreInterface;
+use Nvoos\Core\Domain\Contract\PlaceFilterStoreInterface;
 use Nvoos\Core\Domain\Contract\PlaceStoreInterface;
 use Nvoos\Core\Domain\Entity\Place;
 use Nvoos\Core\Domain\Entity\PlaceCollection;
@@ -79,13 +82,14 @@ use Nvoos\Core\Domain\ValueObject\GeoPoint;
 use Nvoos\Core\Domain\ValueObject\OpeningHours;
 use Nvoos\Core\Domain\ValueObject\PlaceAddress;
 use Nvoos\Core\Domain\ValueObject\PlaceFacetBucket;
+use Nvoos\Core\Domain\ValueObject\PlaceFilter;
 use Nvoos\Core\Domain\ValueObject\PlaceRating;
 use Nvoos\Core\Domain\ValueObject\PlaceSocials;
 use Nvoos\Core\Domain\ValueObject\PlaceTerm;
 use Nvoos\Laravel\Models\NvoosPlace;
 use Nvoos\Laravel\Models\NvoosPlaceTerm;
 
-class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface {
+class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface, PlaceFilterStoreInterface {
 
 	/**
 	 * The category axis ("what to do").
@@ -225,6 +229,74 @@ class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface {
 	}
 
 	/**
+	 * One page matching the browse query and the directory filter.
+	 *
+	 * Price and amenity are SQL predicates: both have a column or a pivot. A
+	 * radius narrows by a bounding box through the coordinate index and is then
+	 * tested exactly in PHP, because haversine has no portable SQL spelling.
+	 * "Not closed now" has no SQL spelling at all, so the candidates are
+	 * hydrated and the filter decides — which is why this path reads every row
+	 * the SQL predicates admit rather than one page of them. The native filter
+	 * is still strictly better than the scanning fallback: it replaces n/200
+	 * queries with one, and the radius box is what keeps a proximity query's
+	 * candidate set small.
+	 */
+	public function queryWithFilter( PlaceQuery $query, PlaceFilter $filter ): PlaceCollection {
+		if ( $filter->isEmpty() ) {
+			return $this->query( $query );
+		}
+
+		$builder = $this->filtered( $query );
+
+		if ( null !== $filter->priceLevel ) {
+			$builder->where( 'price_level', $filter->priceLevel );
+		}
+
+		if ( null !== $filter->amenity ) {
+			$builder->whereHas(
+				'amenities',
+				static function ( Builder $amenities ) use ( $filter ): void {
+					$amenities->where( 'amenity_key', strtolower( (string) $filter->amenity ) );
+				}
+			);
+		}
+
+		$this->applyBoundingBox( $builder, $filter );
+
+		if ( ! $filter->ordersByDistance() ) {
+			$this->applyOrder( $builder, $query->orderBy );
+		}
+
+		$rows    = $builder->with( 'terms' )->get();
+		$matches = array();
+		$now     = $filter->excludeClosed ? $filter->resolveInstant() : null;
+
+		foreach ( $rows as $row ) {
+			$place = $this->hydrate( $row );
+
+			if ( $filter->admits( $place, $now ) ) {
+				$matches[] = $place;
+			}
+		}
+
+		if ( $filter->ordersByDistance() ) {
+			usort(
+				$matches,
+				static function ( Place $left, Place $right ) use ( $filter ): int {
+					return ( $filter->distanceKm( $left ) ?? INF ) <=> ( $filter->distanceKm( $right ) ?? INF );
+				}
+			);
+		}
+
+		return new PlaceCollection(
+			array_values( array_slice( $matches, $query->offset(), $query->perPage ) ),
+			count( $matches ),
+			$query->page,
+			$query->perPage
+		);
+	}
+
+	/**
 	 * Facet counts for the whole filtered selection.
 	 */
 	public function facets( PlaceQuery $query ): PlaceFacets {
@@ -254,6 +326,8 @@ class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface {
 						'slug'           => $this->uniqueSlug( $place, null === $place->id ? null : (int) $place->id ),
 						'description'    => $place->description,
 						'address_text'   => null === $place->address ? null : trim( $place->address->formatted() ),
+						'latitude'       => null === $place->coordinates ? null : $place->coordinates->latitude,
+						'longitude'      => null === $place->coordinates ? null : $place->coordinates->longitude,
 						'featured'       => $place->featured,
 						'rating'         => null === $place->rating ? null : $place->rating->value,
 						'views'          => $place->views,
@@ -272,6 +346,7 @@ class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface {
 				$this->writeTerms( $model, self::TAXONOMY_CATEGORY, $place->categories );
 				$this->writeTerms( $model, self::TAXONOMY_LOCATION, $place->locations );
 				$this->writeTerms( $model, self::TAXONOMY_TAG, $place->tags );
+				$this->writeAmenities( $model, $place->amenities );
 
 				return $this->hydrate( $model->fresh( 'terms' ) );
 			}
@@ -291,6 +366,7 @@ class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface {
 				}
 
 				DB::table( 'nvoos_place_term' )->where( 'place_id', $id )->delete();
+				DB::table( 'nvoos_place_amenities' )->where( 'place_id', $id )->delete();
 				$model->delete();
 
 				return true;
@@ -356,6 +432,45 @@ class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface {
 		}
 
 		return $builder;
+	}
+
+	/**
+	 * Narrow a radius query to a latitude/longitude box.
+	 *
+	 * One degree of latitude is ~111.32 km everywhere; a degree of longitude
+	 * shrinks with the cosine of the latitude. The box is a superset of the
+	 * circle, and `PlaceFilter::admits()` applies the exact great-circle test
+	 * afterwards. Near a pole the longitude term is unbounded and is omitted
+	 * (the latitude band still bounds the read); across the antimeridian the box
+	 * would wrap, so the longitude constraint is dropped for the same reason.
+	 */
+	private function applyBoundingBox( Builder $builder, PlaceFilter $filter ): void {
+		if ( null === $filter->near || null === $filter->radiusKm ) {
+			return;
+		}
+
+		$latitude = $filter->near->latitude;
+		$latDelta = $filter->radiusKm / 111.32;
+
+		$builder->whereNotNull( 'latitude' )
+			->whereNotNull( 'longitude' )
+			->whereBetween( 'latitude', array( $latitude - $latDelta, $latitude + $latDelta ) );
+
+		$cosine = cos( deg2rad( $latitude ) );
+
+		if ( $cosine <= 0.00001 ) {
+			return;
+		}
+
+		$lngDelta = $filter->radiusKm / ( 111.32 * $cosine );
+		$minLng   = $filter->near->longitude - $lngDelta;
+		$maxLng   = $filter->near->longitude + $lngDelta;
+
+		if ( $minLng < -180.0 || $maxLng > 180.0 ) {
+			return;
+		}
+
+		$builder->whereBetween( 'longitude', array( $minLng, $maxLng ) );
 	}
 
 	/**
@@ -532,6 +647,51 @@ class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface {
 		}
 
 		DB::table( 'nvoos_place_term' )->insertOrIgnore( $rows );
+	}
+
+	/**
+	 * Replace the amenity index for a place with exactly the given labels.
+	 *
+	 * `data.amenities` remains the canonical read; this pivot exists so an
+	 * amenity filter can use an index instead of a JSON extraction. Case is
+	 * folded for dedupe only — the first spelling is the one stored.
+	 *
+	 * @param list<string> $amenities Amenity labels.
+	 */
+	private function writeAmenities( NvoosPlace $model, array $amenities ): void {
+		$values = array();
+
+		foreach ( $amenities as $amenity ) {
+			$value = trim( (string) $amenity );
+
+			if ( '' === $value ) {
+				continue;
+			}
+
+			$fold = strtolower( $value );
+
+			if ( ! isset( $values[ $fold ] ) ) {
+				$values[ $fold ] = $value;
+			}
+		}
+
+		DB::table( 'nvoos_place_amenities' )->where( 'place_id', $model->id )->delete();
+
+		if ( array() === $values ) {
+			return;
+		}
+
+		$rows = array();
+
+		foreach ( $values as $value ) {
+			$rows[] = array(
+				'place_id'    => (int) $model->id,
+				'amenity'     => (string) $value,
+				'amenity_key' => strtolower( (string) $value ),
+			);
+		}
+
+		DB::table( 'nvoos_place_amenities' )->insertOrIgnore( $rows );
 	}
 
 	/**

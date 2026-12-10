@@ -11,6 +11,10 @@
  * Empty scalars are rendered as `''` and empty numbers as `0`, matching the
  * reference: a caller that reads `place.phone` unconditionally keeps working.
  *
+ * `distance_km` is added only when the caller supplies a distance, because the
+ * reference adds it only to a proximity result (rounded to two decimals) and a
+ * browse row has no distance to report.
+ *
  * @package Nvoos\Core
  * @since   3.3.0
  * @license MIT
@@ -29,9 +33,11 @@ use Nvoos\Core\Domain\ValueObject\PlaceTerm;
 final class PlaceRow
 {
     /**
+     * @param float|null $distanceKm Distance from the query centre, when there is one.
+     *
      * @return array<string, mixed>
      */
-    public static function from(Place $place): array
+    public static function from(Place $place, ?float $distanceKm = null): array
     {
         $types = array_map(static fn (PlaceTerm $term): string => $term->slug, $place->categories);
         $tags  = array_map(static fn (PlaceTerm $term): string => $term->name, $place->tags);
@@ -44,7 +50,7 @@ final class PlaceRow
 
         $address = null === $place->address ? null : $place->address->toArray();
 
-        return array(
+        $row = array(
             'id'                 => $place->id,
             'name'               => $place->title,
             'description'        => $place->description,
@@ -69,6 +75,12 @@ final class PlaceRow
             'created_at'         => null === $place->createdAt ? '' : $place->createdAt->format(\DATE_ATOM),
             'updated_at'         => null === $place->updatedAt ? '' : $place->updatedAt->format(\DATE_ATOM),
         );
+
+        if (null !== $distanceKm) {
+            $row['distance_km'] = round($distanceKm, 2);
+        }
+
+        return $row;
     }
 
     private static function hours(OpeningHours $entry): string

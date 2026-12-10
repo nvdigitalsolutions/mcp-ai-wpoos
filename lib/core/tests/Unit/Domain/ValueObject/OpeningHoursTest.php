@@ -7,6 +7,10 @@
  * The failure this prevents is a directory that renders "closed" for a day it
  * simply does not know about.
  *
+ * `covers()` is the "open now" primitive, so its cases are the rule: open
+ * inclusive, close exclusive, an overnight window on both sides of midnight,
+ * and the schema.org `00:00`/`00:00` spelling covering nothing.
+ *
  * @package Nvoos\Core\Tests
  * @since   3.1.0
  * @license MIT
@@ -86,5 +90,66 @@ final class OpeningHoursTest extends TestCase
         $this->assertSame(6, DayOfWeek::Sunday->index());
         $this->assertSame('Wednesday', DayOfWeek::Wednesday->label());
         $this->assertCount(7, DayOfWeek::sequence());
+    }
+
+    public function test_a_normal_window_covers_its_open_and_not_its_close(): void
+    {
+        $hours = new OpeningHours(DayOfWeek::Monday, '09:00', '17:00');
+
+        $this->assertFalse($hours->covers('08:59'));
+        $this->assertTrue($hours->covers('09:00'));
+        $this->assertTrue($hours->covers('16:59'));
+        $this->assertFalse($hours->covers('17:00'));
+        $this->assertFalse($hours->covers('23:00'));
+    }
+
+    public function test_an_overnight_window_covers_both_sides_of_midnight(): void
+    {
+        $hours = new OpeningHours(DayOfWeek::Friday, '22:00', '02:00');
+
+        $this->assertFalse($hours->covers('21:59'));
+        $this->assertTrue($hours->covers('22:00'));
+        $this->assertTrue($hours->covers('23:59'));
+        $this->assertTrue($hours->covers('00:00'));
+        $this->assertTrue($hours->covers('01:59'));
+        $this->assertFalse($hours->covers('02:00'));
+        $this->assertFalse($hours->covers('12:00'));
+    }
+
+    public function test_a_closed_day_covers_nothing(): void
+    {
+        $hours = OpeningHours::closed(DayOfWeek::Tuesday);
+
+        $this->assertFalse($hours->covers('00:00'));
+        $this->assertFalse($hours->covers('12:00'));
+        $this->assertFalse($hours->covers('23:59'));
+    }
+
+    public function test_an_all_day_window_covers_every_time(): void
+    {
+        $hours = OpeningHours::allDay(DayOfWeek::Saturday);
+
+        $this->assertTrue($hours->covers('00:00'));
+        $this->assertTrue($hours->covers('12:00'));
+        $this->assertTrue($hours->covers('23:59'));
+    }
+
+    public function test_equal_open_and_close_cover_nothing(): void
+    {
+        // The schema.org spelling for a closed day, when it reaches the value
+        // object without the `closed` flag set.
+        $hours = new OpeningHours(DayOfWeek::Wednesday, '00:00', '00:00');
+
+        $this->assertFalse($hours->covers('00:00'));
+        $this->assertFalse($hours->covers('12:00'));
+    }
+
+    public function test_an_invalid_clock_is_rejected(): void
+    {
+        $hours = new OpeningHours(DayOfWeek::Monday, '09:00', '17:00');
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $hours->covers('9am');
     }
 }
