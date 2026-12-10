@@ -93,16 +93,26 @@ export class CrmHttp {
 		} );
 		if ( ! response.ok ) {
 			let detail = '';
+			let code = '';
+			let data: unknown;
 			try {
-				const err = ( await response.json() ) as { message?: string };
+				const err = ( await response.json() ) as {
+					message?: string;
+					code?: string;
+					data?: unknown;
+				};
 				detail = err?.message ?? '';
+				code = typeof err?.code === 'string' ? err.code : '';
+				data = err?.data;
 			} catch {
 				// Not JSON — keep the generic message.
 			}
 			const error = new Error(
 				detail || __( 'CRM request failed.', 'nvoos-pro-spa' )
-			) as Error & { status?: number };
+			) as Error & { status?: number; code?: string; data?: unknown };
 			error.status = response.status;
+			error.code = code;
+			error.data = data;
 			throw error;
 		}
 		try {

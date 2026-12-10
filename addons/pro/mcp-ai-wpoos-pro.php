@@ -585,6 +585,45 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 		// Register text domain loading on init hook.
 		add_action( 'init', 'wp_mcp_ai_pro_load_textdomain', 1 );
 
+		// CRM support layer.
+		//
+		// The CRM tools and REST surfaces guard every optional collaborator
+		// with class_exists(), so a support class that is never required
+		// silently disables the pre-send gate, consent checks, the message log
+		// and the timeline sources. Load the layer once, before `init` fires,
+		// so the message log can register its CPT and the tools find their
+		// collaborators on every install (not just under PHPUnit).
+		$crm_settings = get_option( 'wp_mcp_ai_settings', array() );
+
+		if ( ! empty( $crm_settings['enable_crm_toolkit'] ) ) {
+			$crm_support_files = array(
+				'includes/tools/crm/class-wp-mcp-ai-crm-audit.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-capabilities.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-consent.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-suppression.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-deliverability.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-engine.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-message-log.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-pipeline-stages.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-send-window.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-pre-send-gate.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-stage-history.php',
+				'includes/tools/crm/class-wp-mcp-ai-crm-inbox.php',
+				'includes/tools/crm/attribution/class-wp-mcp-ai-crm-attribution.php',
+				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-store.php',
+				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-segment-store.php',
+				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-runner.php',
+			);
+
+			foreach ( $crm_support_files as $crm_support_file ) {
+				$crm_support_path = WP_MCP_AI_PRO_PATH . $crm_support_file;
+
+				if ( file_exists( $crm_support_path ) ) {
+					require_once $crm_support_path;
+				}
+			}
+		}
+
 		// Delegate all Pro subsystem loading to the module registry.
 		// The registry file is version-coupled and loaded unconditionally;
 		// if a partial deploy left it missing, requiring it blindly would
