@@ -89,6 +89,9 @@ class EndpointCapabilitiesTest extends TestCase
             'slashCommands',
             // 090-i — remote sites: catalogue, CRUD and real verification.
             'remoteSites',
+            // 195 S5 — the CRM surface: contacts, companies, deals, the inbox
+            // read model, segments and campaigns.
+            'crm',
         ] as $key) {
             $this->assertTrue($endpoints[$key] ?? false, $key.' should be available.');
         }
@@ -101,9 +104,6 @@ class EndpointCapabilitiesTest extends TestCase
         foreach ([
             // WordPress-only concepts.
             'chatChannels',
-            // CRM is WordPress-only until the Laravel data model lands
-            // (Proposal 195 S5); the key is runtime-adaptable, not a gap.
-            'crm',
             'contentGraph',
             'docsHub',
             'mediaStudio',
