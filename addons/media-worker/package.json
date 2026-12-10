@@ -71,6 +71,7 @@
 		"rate-limit-redis": "^4.2.0"
 	},
 	"overrides": {
+		"unzipper": ">=0.12.4",
 		"minimatch@^11": ">=11.0.10 <12",
 		"minimatch@^10": ">=11.0.10 <12",
 		"minimatch@^9": ">=11.0.10 <12",
