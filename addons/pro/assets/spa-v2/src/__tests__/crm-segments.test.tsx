@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Segment builder and preview render tests (Proposal 195 S4).
+ * @fileoverview Segment builder and preview render tests (Proposal 195 S4).
  *
  * Pins the rule shape the builder emits and the always-visible
  * scanned/truncated signals on the preview.

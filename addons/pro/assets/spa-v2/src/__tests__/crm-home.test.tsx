@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * CRM home cards (Proposal 195 S6).
+ * @fileoverview CRM home cards (Proposal 195 S6).
  *
  * Pins the six metric cards, the deep links they own and the attention-view
  * predicate the campaigns page uses.

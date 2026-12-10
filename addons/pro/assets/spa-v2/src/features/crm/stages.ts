@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM pipeline stage catalogue.
+ * @fileoverview Pro SPA v2 — CRM pipeline stage catalogue.
  *
  * Mirrors the server's `WP_MCP_AI_CRM_Pipeline_Stages` order and labels.
  * The REST controller exposes the ordered stage list in `GET /crm/pipeline`;

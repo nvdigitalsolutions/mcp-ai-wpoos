@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * SegmentBuilder — build a CRM segment rule (Proposal 195 S4).
+ * @fileoverview SegmentBuilder — build a CRM segment rule (Proposal 195 S4).
  *
  * The field and operator lists mirror the core `SegmentCondition` vocabulary;
  * the builder never invents a rule the server would reject. Values for

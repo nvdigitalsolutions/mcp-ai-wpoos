@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM campaigns client (Proposal 195 S4).
+ * @fileoverview Pro SPA v2 — CRM campaigns client (Proposal 195 S4).
  *
  * Thin client over the campaign tools:
  *   GET  /crm/campaigns                 GET /crm/campaigns/{id}

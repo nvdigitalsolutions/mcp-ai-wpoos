@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * ThreadPage — a deep-linked inbox conversation (Proposal 195 S3).
+ * @fileoverview ThreadPage — a deep-linked inbox conversation (Proposal 195 S3).
  *
  * `/crm/inbox/:id?channel=whatsapp` renders the same ConversationThread used
  * by the inbox, so a link from a notification or the timeline opens the exact

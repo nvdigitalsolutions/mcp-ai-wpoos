@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * HomePage — the CRM cockpit (Proposal 195 S6).
+ * @fileoverview HomePage — the CRM cockpit (Proposal 195 S6).
  *
  * Opens on what needs attention: unread conversations, tasks due, campaigns to
  * run, failed sends, stalled deals and open pipeline, then the detail lists

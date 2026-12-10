@@ -172,6 +172,73 @@ const RecordsPage = lazy(() =>
     default: m.RecordsPage,
   })),
 );
+// CRM workspace (Proposal 195). The shell mounts the same nested route tree as
+// the WP admin SPA, so a console deep link is the spa-v2 deep link.
+const CrmShell = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/CrmShell').then((m) => ({
+    default: m.CrmShell,
+  })),
+);
+const CrmHomePage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/HomePage').then((m) => ({
+    default: m.HomePage,
+  })),
+);
+const CrmContactsPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/ContactsPage').then((m) => ({
+    default: m.ContactsPage,
+  })),
+);
+const CrmCompaniesPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/CompaniesPage').then((m) => ({
+    default: m.CompaniesPage,
+  })),
+);
+const CrmContactPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/ContactPage').then((m) => ({
+    default: m.ContactPage,
+  })),
+);
+const CrmDealsPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/DealsPage').then((m) => ({
+    default: m.DealsPage,
+  })),
+);
+const CrmDealDetail = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/DealDetail').then((m) => ({
+    default: m.DealDetail,
+  })),
+);
+const CrmInboxPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/InboxPage').then((m) => ({
+    default: m.InboxPage,
+  })),
+);
+const CrmThreadPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/ThreadPage').then((m) => ({
+    default: m.ThreadPage,
+  })),
+);
+const CrmSegmentsPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/SegmentsPage').then((m) => ({
+    default: m.SegmentsPage,
+  })),
+);
+const CrmCampaignsPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/CampaignsPage').then((m) => ({
+    default: m.CampaignsPage,
+  })),
+);
+const CrmCampaignDetailPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/CampaignDetailPage').then((m) => ({
+    default: m.CampaignDetailPage,
+  })),
+);
+const CrmInsightsPage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/InsightsPage').then((m) => ({
+    default: m.InsightsPage,
+  })),
+);
 const DashboardsPage = lazy(() =>
   import('@nvoos/pro-spa-v2/features/dashboards/DashboardsPage').then((m) => ({
     default: m.DashboardsPage,
@@ -537,10 +604,24 @@ function ConsoleApp({ onSignOut }: ConsoleShellProps): JSX.Element {
                     features={features}
                     capabilities={runtime.user.capabilities}
                   >
-                    <RecordsPage group="crm" allowRemote />
+                    <CrmShell />
                   </RequireGate>
                 }
-              />
+              >
+                <Route index element={<CrmHomePage />} />
+                <Route path="contacts" element={<CrmContactsPage />} />
+                <Route path="companies" element={<CrmCompaniesPage />} />
+                <Route path="contacts/:id" element={<CrmContactPage />} />
+                <Route path="deals" element={<CrmDealsPage />} />
+                <Route path="deals/:id" element={<CrmDealDetail />} />
+                <Route path="inbox" element={<CrmInboxPage />} />
+                <Route path="inbox/:id" element={<CrmThreadPage />} />
+                <Route path="segments" element={<CrmSegmentsPage />} />
+                <Route path="campaigns" element={<CrmCampaignsPage />} />
+                <Route path="campaigns/:id" element={<CrmCampaignDetailPage />} />
+                <Route path="insights" element={<CrmInsightsPage />} />
+                <Route path="records" element={<RecordsPage group="crm" allowRemote />} />
+              </Route>
               <Route
                 path="/pm"
                 element={

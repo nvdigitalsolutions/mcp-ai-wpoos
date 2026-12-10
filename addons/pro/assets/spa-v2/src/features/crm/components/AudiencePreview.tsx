@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * AudiencePreview — a segment's cached count and sample (S4).
+ * @fileoverview AudiencePreview — a segment's cached count and sample (S4).
  *
  * `scanned` and `truncated` are always rendered: a capped scan reports a
  * lower-bound count, and the operator must be able to tell the difference.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * CampaignDetailPage — one campaign, its legal transitions and its results
+ * @fileoverview CampaignDetailPage — one campaign, its legal transitions and its results
  * (Proposal 195 S4).
  *
  * Scheduling is disabled with the server's reason when the campaign runner is

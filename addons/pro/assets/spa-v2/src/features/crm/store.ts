@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * CRM store — shared console state for the CRM workspace.
+ * @fileoverview CRM store — shared console state for the CRM workspace.
  *
  * The unread count is written by the inbox surfaces after a seen write or a
  * reply and read by the workspace tab badge, so the list, the badge and Home

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * CapabilityNotice — shared "surface unavailable" panel.
+ * @fileoverview CapabilityNotice — shared "surface unavailable" panel.
  *
  * Every console page that depends on a server capability or feature flag
  * renders one of these instead of firing requests at an endpoint that does

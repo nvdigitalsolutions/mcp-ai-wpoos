@@ -1,0 +1,2 @@
+function e(e){if(!e)return`—`;let t=new Date(e.replace(` `,`T`)+(e.includes(`T`)?``:`Z`));return Number.isNaN(t.getTime())?e:t.toLocaleString()}function t(e){return Number.isFinite(e)?new Intl.NumberFormat(void 0,{maximumFractionDigits:2}).format(e):`—`}function n(e){return`${Math.round(Math.max(0,Math.min(1,e))*100)}%`}export{t as n,n as r,e as t};
+//# sourceMappingURL=format-Dsbgm8Sk.js.map

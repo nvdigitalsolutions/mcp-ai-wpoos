@@ -13,6 +13,7 @@ request belongs to.
 | **Distribution** | `nvoos/laravel-adapter` Composer package |
 | **PHP target** | 8.2+ |
 | **Dependencies** | `nvoos/core`, `illuminate/support` |
+| **Loaded by** | `Nvoos\Laravel\ServiceProvider`; the host registers a resolver at boot |
 | **Optional dependencies** | none |
 
 ## Public Surface
@@ -28,6 +29,7 @@ request belongs to.
 - **Writes to:** nothing. This class holds one static callable and no state of its own.
 - **Upstream callers:** `Models\Concerns\BelongsToTenant` — the global scope reads `current()` on every query and the `creating` hook stamps `tenant_id` with it.
 - **Downstream collaborators:** the host's `TenantContext` (in `docker/laravel/app-skeleton`), which owns the request lifecycle and the reset behaviour.
+- **Events fired / listened to:** none.
 
 ## Conventions
 
@@ -48,6 +50,7 @@ feature tests in the host application; the package suite covers the
 
 ## Also Load
 
+- [`../Adapter/README.md`](../Adapter/README.md) — the stores that consume the scope
 - [`../Models/README.md`](../Models/README.md)
 - [`../ServiceProvider/README.md`](../ServiceProvider/README.md)
 - [`../../../core/src/Domain/Contract/README.md`](../../../core/src/Domain/Contract/README.md)
