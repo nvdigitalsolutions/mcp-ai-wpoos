@@ -16,8 +16,10 @@ wp-mcp-ai-chat-channels-optimization
 wp-mcp-ai-composio-tools
 wp-mcp-ai-cre-debt-calculator
 wp-mcp-ai-crm-agent-guard
+wp-mcp-ai-crm-attribution
 wp-mcp-ai-crm-audit
 wp-mcp-ai-crm-business-profile
+wp-mcp-ai-crm-campaign-store
 wp-mcp-ai-crm-capabilities
 wp-mcp-ai-crm-classifier
 wp-mcp-ai-crm-codes
@@ -39,6 +41,7 @@ wp-mcp-ai-crm-optimization
 wp-mcp-ai-crm-opt-out-detector
 wp-mcp-ai-crm-pipeline-stages
 wp-mcp-ai-crm-pre-send-gate
+wp-mcp-ai-crm-segment-store
 wp-mcp-ai-crm-send-window
 wp-mcp-ai-crm-sequence-presets
 wp-mcp-ai-crm-signal-collector
@@ -49,6 +52,10 @@ wp-mcp-ai-crm-stage-history
 wp-mcp-ai-crm-suppression
 wp-mcp-ai-crm-ticket-automation
 wp-mcp-ai-crm-ticket-notifications
+wp-mcp-ai-crm-timeline-activity-source
+wp-mcp-ai-crm-timeline-message-source
+wp-mcp-ai-crm-timeline-sources
+wp-mcp-ai-crm-timeline-stage-source
 wp-mcp-ai-crm-unsubscribe
 wp-mcp-ai-crm-web-form-listener
 wp-mcp-ai-crm-whatsapp-webhook-listener
@@ -887,9 +894,12 @@ wp-mcp-ai-tool-get-checkup
 wp-mcp-ai-tool-get-companies
 wp-mcp-ai-tool-get-consent-audit
 wp-mcp-ai-tool-get-contact-interactions
+wp-mcp-ai-tool-get-contact-timeline
 wp-mcp-ai-tool-get-content-calendar
 wp-mcp-ai-tool-get-conversion-funnel
 wp-mcp-ai-tool-get-crm-activity
+wp-mcp-ai-tool-get-crm-attribution
+wp-mcp-ai-tool-get-crm-campaign-performance
 wp-mcp-ai-tool-get-crm-handover
 wp-mcp-ai-tool-get-cross-platform-analytics
 wp-mcp-ai-tool-get-customer
@@ -1162,7 +1172,9 @@ wp-mcp-ai-tool-macro-data-fetcher
 wp-mcp-ai-tool-manage-architectural-precedents
 wp-mcp-ai-tool-manage-care-plan
 wp-mcp-ai-tool-manage-classroom-push-watch
+wp-mcp-ai-tool-manage-crm-campaign
 wp-mcp-ai-tool-manage-crm-contact
+wp-mcp-ai-tool-manage-crm-segment
 wp-mcp-ai-tool-manage-eca-term
 wp-mcp-ai-tool-manage-eca-waitlist
 wp-mcp-ai-tool-manage-email-hygiene
