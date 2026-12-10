@@ -88,15 +88,16 @@ class Test_Remote_Product_Publish_Guard extends WP_UnitTestCase {
 	/**
 	 * Invoke the pure publish-state validator.
 	 *
-	 * @param mixed $product Remote product payload.
-	 * @param array $changes Pending changes.
+	 * @param mixed      $product    Remote product payload.
+	 * @param array      $changes    Pending changes.
+	 * @param array|null $variations Variation payloads.
 	 * @return true|WP_Error
 	 */
-	protected function validate( $product, $changes = array() ) {
+	protected function validate( $product, $changes = array(), $variations = null ) {
 		$reflection = new ReflectionMethod( WP_MCP_AI_Tool_Remote_WP_Connection::class, 'validate_product_publish_state' );
 		$reflection->setAccessible( true );
 
-		return $reflection->invoke( $this->tool, $product, $changes );
+		return $reflection->invoke( $this->tool, $product, $changes, $variations );
 	}
 
 	/**
@@ -118,6 +119,49 @@ class Test_Remote_Product_Publish_Guard extends WP_UnitTestCase {
 				return array(
 					'headers'  => array(),
 					'body'     => wp_json_encode( $payload ),
+					'response' => array(
+						'code'    => 200,
+						'message' => 'OK',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			},
+			10,
+			3
+		);
+	}
+
+	/**
+	 * Fake a sequence of remote responses, one per request.
+	 *
+	 * A WP_Error entry short-circuits the request with that error, which is how
+	 * an unreadable variations endpoint is simulated.
+	 *
+	 * @param array $responses Response bodies (or WP_Error) in request order.
+	 * @return void
+	 */
+	protected function fake_http_sequence( $responses ) {
+		$queue = $responses;
+
+		add_filter(
+			'pre_http_request',
+			function ( $pre, $args, $url ) use ( &$queue ) {
+				$this->requests[] = array(
+					'method' => isset( $args['method'] ) ? $args['method'] : 'GET',
+					'url'    => $url,
+					'args'   => $args,
+				);
+
+				$next = array_shift( $queue );
+
+				if ( $next instanceof WP_Error ) {
+					return $next;
+				}
+
+				return array(
+					'headers'  => array(),
+					'body'     => wp_json_encode( $next ),
 					'response' => array(
 						'code'    => 200,
 						'message' => 'OK',
@@ -234,6 +278,133 @@ class Test_Remote_Product_Publish_Guard extends WP_UnitTestCase {
 		$product['price']         = '';
 
 		$this->assertTrue( $this->validate( $product ) );
+	}
+
+	/**
+	 * A complete variable product passes when its variations are supplied.
+	 */
+	public function test_variable_product_with_complete_variations_is_publishable() {
+		$product               = $this->complete_product();
+		$product['type']       = 'variable';
+		$product['sku']        = '';
+		$product['variations'] = array( 601, 602 );
+
+		$variations = array(
+			array(
+				'id'            => 601,
+				'sku'           => 'NN-601A',
+				'regular_price' => '15840',
+			),
+			array(
+				'id'            => 602,
+				'sku'           => 'NN-602A',
+				'regular_price' => '12000',
+			),
+		);
+
+		$this->assertTrue( $this->validate( $product, array(), $variations ) );
+	}
+
+	/**
+	 * A variable product with no variations cannot be published.
+	 */
+	public function test_variable_product_without_variations_is_blocked() {
+		$product               = $this->complete_product();
+		$product['type']       = 'variable';
+		$product['sku']        = '';
+		$product['variations'] = array();
+
+		$result = $this->validate( $product, array(), array() );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_pro_product_incomplete', $result->get_error_code() );
+		$this->assertStringContainsString( 'at least one variation', $result->get_error_message() );
+	}
+
+	/**
+	 * An explicitly empty variation list blocks publish even without variation rows.
+	 */
+	public function test_variable_product_payload_with_empty_variations_is_blocked() {
+		$product               = $this->complete_product();
+		$product['type']       = 'variable';
+		$product['sku']        = '';
+		$product['variations'] = array();
+
+		$result = $this->validate( $product );
+
+		$this->assertWPError( $result );
+		$this->assertStringContainsString( 'at least one variation', $result->get_error_message() );
+	}
+
+	/**
+	 * A variation without a SKU blocks the parent from publishing.
+	 */
+	public function test_variation_missing_sku_is_blocked() {
+		$product               = $this->complete_product();
+		$product['type']       = 'variable';
+		$product['sku']        = '';
+		$product['variations'] = array( 601 );
+
+		$result = $this->validate(
+			$product,
+			array(),
+			array(
+				array(
+					'id'            => 601,
+					'sku'           => '',
+					'regular_price' => '15840',
+				),
+			)
+		);
+
+		$this->assertWPError( $result );
+		$this->assertStringContainsString( 'a SKU on variation #601', $result->get_error_message() );
+	}
+
+	/**
+	 * A variation without a price blocks the parent from publishing.
+	 */
+	public function test_variation_missing_price_is_blocked() {
+		$product               = $this->complete_product();
+		$product['type']       = 'variable';
+		$product['sku']        = '';
+		$product['variations'] = array( 602 );
+
+		$result = $this->validate(
+			$product,
+			array(),
+			array(
+				array(
+					'id'            => 602,
+					'sku'           => 'NN-602A',
+					'regular_price' => '',
+				),
+			)
+		);
+
+		$this->assertWPError( $result );
+		$this->assertStringContainsString( 'a price on variation #602', $result->get_error_message() );
+	}
+
+	/**
+	 * Variation payloads may arrive as objects from the remote site.
+	 */
+	public function test_variation_objects_are_validated() {
+		$product               = $this->complete_product();
+		$product['type']       = 'variable';
+		$product['sku']        = '';
+		$product['variations'] = array( 601 );
+
+		$variation        = new stdClass();
+		$variation->id    = 601;
+		$variation->sku   = '';
+		$variation->price = '15840';
+
+		$result = $this->validate( $product, array(), array( $variation ) );
+
+		$this->assertWPError( $result );
+		$this->assertStringContainsString( 'a SKU on variation #601', $result->get_error_message() );
+		$this->assertStringNotContainsString( 'a price on variation #601', $result->get_error_message() );
 	}
 
 	/**
@@ -357,5 +528,135 @@ class Test_Remote_Product_Publish_Guard extends WP_UnitTestCase {
 
 		$body = json_decode( $this->requests[1]['args']['body'], true );
 		$this->assertSame( 'publish', $body['status'] );
+	}
+
+	/**
+	 * Variable products are verified against their variations before publishing.
+	 */
+	public function test_update_wc_product_validates_variations_before_publishing() {
+		$product               = $this->complete_product();
+		$product['type']       = 'variable';
+		$product['sku']        = '';
+		$product['variations'] = array( 601, 602 );
+
+		$published           = $product;
+		$published['status'] = 'publish';
+
+		$this->fake_http_sequence(
+			array(
+				$product,
+				array(
+					array(
+						'id'            => 601,
+						'sku'           => 'NN-601A',
+						'regular_price' => '15840',
+					),
+					array(
+						'id'            => 602,
+						'sku'           => 'NN-602A',
+						'regular_price' => '12000',
+					),
+				),
+				$published,
+			)
+		);
+
+		$result = $this->invoke(
+			'update_wc_product',
+			$this->connection( '-variable-ok' ),
+			array(
+				'post_id'         => 501,
+				'status'          => 'publish',
+				'confirm_publish' => true,
+			)
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertCount( 3, $this->requests );
+		$this->assertStringContainsString( 'variations', $this->requests[1]['url'] );
+		$this->assertSame( 'PUT', $this->requests[2]['method'] );
+	}
+
+	/**
+	 * An incomplete variation blocks the publish and skips the PUT.
+	 */
+	public function test_update_wc_product_blocks_variable_publish_with_incomplete_variation() {
+		$product               = $this->complete_product();
+		$product['type']       = 'variable';
+		$product['sku']        = '';
+		$product['variations'] = array( 601, 602 );
+
+		$this->fake_http_sequence(
+			array(
+				$product,
+				array(
+					array(
+						'id'            => 601,
+						'sku'           => 'NN-601A',
+						'regular_price' => '15840',
+					),
+					array(
+						'id'            => 602,
+						'sku'           => 'NN-602A',
+						'regular_price' => '',
+					),
+				),
+			)
+		);
+
+		$result = $this->invoke(
+			'update_wc_product',
+			$this->connection( '-variable-incomplete' ),
+			array(
+				'post_id'         => 501,
+				'status'          => 'publish',
+				'confirm_publish' => true,
+			)
+		);
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_pro_product_incomplete', $result->get_error_code() );
+		$this->assertStringContainsString( 'a price on variation #602', $result->get_error_message() );
+
+		// Verification GETs only; the PUT was never sent.
+		$this->assertCount( 2, $this->requests );
+		$this->assertSame( 'GET', $this->requests[1]['method'] );
+	}
+
+	/**
+	 * An unreadable variations endpoint fails closed rather than publishing blind.
+	 */
+	public function test_update_wc_product_refuses_publish_when_variations_unreadable() {
+		$product               = $this->complete_product();
+		$product['type']       = 'variable';
+		$product['sku']        = '';
+		$product['variations'] = array( 601 );
+
+		$this->fake_http_sequence(
+			array(
+				$product,
+				new WP_Error( 'http_request_failed', 'Variations endpoint unavailable.' ),
+				new WP_Error( 'http_request_failed', 'Variations endpoint unavailable.' ),
+				new WP_Error( 'http_request_failed', 'Variations endpoint unavailable.' ),
+				new WP_Error( 'http_request_failed', 'Variations endpoint unavailable.' ),
+			)
+		);
+
+		$result = $this->invoke(
+			'update_wc_product',
+			$this->connection( '-variable-unreadable' ),
+			array(
+				'post_id'         => 501,
+				'status'          => 'publish',
+				'confirm_publish' => true,
+			)
+		);
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_pro_publish_check_failed', $result->get_error_code() );
+
+		foreach ( $this->requests as $request ) {
+			$this->assertSame( 'GET', $request['method'] );
+		}
 	}
 }

@@ -28,6 +28,10 @@ When two declarations disagree, use this order:
 Licence texts live in [`LICENSES/`](LICENSES/), named by SPDX identifier, as the
 [REUSE specification](https://reuse.software/spec/) requires.
 
+The root [`LICENSE`](LICENSE) file carries a short scope preface above the
+verbatim GPL-3.0 text; [`LICENSES/GPL-3.0-or-later.txt`](LICENSES/GPL-3.0-or-later.txt)
+remains the canonical copy used by the REUSE tooling.
+
 ## Scope
 
 | Path | Licence | Ships to WordPress.org |
