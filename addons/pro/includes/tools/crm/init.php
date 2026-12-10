@@ -140,6 +140,29 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		require_once $_attribution_tool;
 	}
 
+	// ---- Phase J: Segments and campaigns (Proposal 194, P0-C) ----
+	// Requires both core contracts: the stores implement them at load time.
+	$_campaigns_dir   = $crm_engine_dir . 'campaigns/';
+	$_campaigns_files = array(
+		'class-wp-mcp-ai-crm-segment-store.php',
+		'class-wp-mcp-ai-crm-campaign-store.php',
+		'class-wp-mcp-ai-tool-manage-crm-segment.php',
+		'class-wp-mcp-ai-tool-manage-crm-campaign.php',
+		'class-wp-mcp-ai-tool-get-crm-campaign-performance.php',
+	);
+	if ( interface_exists( '\\Nvoos\\Core\\Domain\\Contract\\SegmentStoreInterface' ) && interface_exists( '\\Nvoos\\Core\\Domain\\Contract\\CampaignStoreInterface' ) ) {
+		foreach ( $_campaigns_files as $_campaigns_file ) {
+			$_campaigns_path = $_campaigns_dir . $_campaigns_file;
+			if ( file_exists( $_campaigns_path ) ) {
+				require_once $_campaigns_path;
+			}
+		}
+
+		if ( class_exists( 'WP_MCP_AI_CRM_Campaign_Store' ) ) {
+			WP_MCP_AI_CRM_Campaign_Store::init();
+		}
+	}
+
 	// Load Company CPT.
 	require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-company-cpt.php';
 	WP_MCP_AI_Company_CPT::init();

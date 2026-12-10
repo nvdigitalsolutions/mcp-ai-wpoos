@@ -26,6 +26,7 @@ This directory mirrors the [Healthcare Toolkit](../healthcare/README.md) layout:
 | Stage history, identity/dedup, tracked-link resolver | `.` (flat) | Shared infrastructure | v3.2.0 (JobNavigator adoption) |
 | Contact & Company CRUD | `.` (flat) | Core | Pre-Phase A (existing) |
 | Unified contact timeline | `timeline/` | Core | v3.5.0 (Proposal 194, P0-A) |
+| Segments & campaigns | `campaigns/` | Core | v3.5.0 (Proposal 194, P0-C) |
 | Email search (leads, accounting, correspondence) | `.` (flat) | Core | Pre-Phase A (existing) |
 | MemPalace capture | `.` (flat) | Core | Pre-Phase A (existing) |
 | Upwork (proposals, scoring, search) | `upwork/` | Core (relocated Phase A) | Pre-Phase A |

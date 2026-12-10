@@ -996,6 +996,10 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				'WP_MCP_AI_Tool_Manage_CRM_Contact'        => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-manage-crm-contact.php',
 				'WP_MCP_AI_Tool_Get_Contact_Timeline'      => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/timeline/class-wp-mcp-ai-tool-get-contact-timeline.php',
 				'WP_MCP_AI_Tool_Get_Crm_Attribution'       => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/attribution/class-wp-mcp-ai-tool-get-crm-attribution.php',
+				// ── Segments and campaigns (Proposal 194, P0-C) ──
+				'WP_MCP_AI_Tool_Manage_Crm_Segment'         => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-manage-crm-segment.php',
+				'WP_MCP_AI_Tool_Manage_Crm_Campaign'        => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-manage-crm-campaign.php',
+				'WP_MCP_AI_Tool_Get_Crm_Campaign_Performance' => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-get-crm-campaign-performance.php',
 				'WP_MCP_AI_Tool_Create_Company'            => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-create-company.php',
 				'WP_MCP_AI_Tool_Get_Companies'             => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-get-companies.php',
 				'WP_MCP_AI_Tool_Research_Company'          => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-research-company.php',
