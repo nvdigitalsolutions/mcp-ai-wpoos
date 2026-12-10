@@ -172,6 +172,33 @@ product_actualization {
 
 This naturally embeds the product with matching lighting, shadows, and reflections — far better than manual compositing.
 
+### Single-Item Fidelity — AI fusion can duplicate the product
+
+AI scene generation rebuilds the scene around the product, and a single item can
+come back as **two**. A one-piece silver chain bracelet has come back as two
+concentric loops; the same failure turns one bottle into a pair.
+
+Before generating:
+
+- **Name the count in the prompt.** "a single silver figaro-chain bracelet,
+  coiled into one loose circle … exactly one bracelet — not two, no duplicate
+  chains". Negative phrasing is worth adding when a first attempt duplicates.
+- **Describe the fastenings.** Clasp, logo tag, extension chain, cap, pump,
+  tassel — the parts a model is most likely to invent or drop. On a chain
+  bracelet the clasp and the dangling tag are the identifying features, not the
+  chain itself.
+
+After generating, compare the result against the official product shot:
+
+| Check | Failure mode seen |
+|---|---|
+| Item count | one bracelet rendered as two loops |
+| Fastening / dangling parts | clasp, logo tag or extension chain dropped or doubled |
+| Colour and finish | plated silver rendered as steel or chrome |
+
+Never publish an actualization you have not compared to the source photo. The
+scene can be beautiful and the product still wrong.
+
 ### Prompt Structure for Fragrance Photography
 
 ```
