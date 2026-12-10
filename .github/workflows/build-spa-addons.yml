@@ -271,6 +271,12 @@ jobs:
             EXCLUDES+=(--exclude='*.md')
           fi
 
+          # media-studio keeps THIRD_PARTY_NOTICES.md (licence obligation) but
+          # drops the development README.md.
+          if [ "${ADDON}" = "media-studio" ]; then
+            EXCLUDES+=(--exclude='README.md' --exclude='*.gitkeep')
+          fi
+
           # Pattern-B Vite SPA: drop the dev entry + Vite configs. The '/'
           # anchors the index.html pattern to the transfer root so the built
           # assets/dist/index.html (under assets/) is kept.

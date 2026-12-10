@@ -391,21 +391,11 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_REST' ) ) {
 				return $attachment_id;
 			}
 
-			if ( $base_attachment_id && class_exists( 'WP_MCP_AI_Image_Mask_Validator' ) ) {
-				$base_file = get_attached_file( $base_attachment_id );
-				$base_data = $base_file && file_exists( $base_file ) ? file_get_contents( $base_file ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local attachment read.
+			$validated = self::validate_mask( (int) $attachment_id, $upload['file'], $bytes, $base_attachment_id );
 
-				if ( false === $base_data || '' === $base_data ) {
-					wp_delete_attachment( (int) $attachment_id, true );
-					return new WP_Error( 'nvoos_canvas_invalid_mask', __( 'The base image could not be read for mask validation.', 'nvoos-media-studio' ), array( 'status' => 400 ) );
-				}
-
-				$validated = WP_MCP_AI_Image_Mask_Validator::validate_attachment( (int) $attachment_id, $base_data, get_current_user_id() );
-
-				if ( is_wp_error( $validated ) ) {
-					wp_delete_attachment( (int) $attachment_id, true );
-					return $validated;
-				}
+			if ( is_wp_error( $validated ) ) {
+				wp_delete_attachment( (int) $attachment_id, true );
+				return $validated;
 			}
 
 			$size = @getimagesize( $upload['file'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Best-effort metadata read.
@@ -418,9 +408,98 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_REST' ) ) {
 					'bytes'         => strlen( $bytes ),
 					'width'         => is_array( $size ) ? (int) $size[0] : 0,
 					'height'        => is_array( $size ) ? (int) $size[1] : 0,
-					'validated'     => $base_attachment_id > 0 && class_exists( 'WP_MCP_AI_Image_Mask_Validator' ),
+					'validated'     => true,
+					'validator'     => isset( $validated['validator'] ) ? sanitize_key( (string) $validated['validator'] ) : 'local',
+					'coverage'      => isset( $validated['coverage'] ) ? (float) $validated['coverage'] : null,
 				)
 			);
+		}
+
+		/**
+		 * Validate an uploaded mask before it is linked to a document.
+		 *
+		 * Resolution order:
+		 *  1. `nvoos_media_studio_mask_validator` — return WP_Error to reject, an
+		 *     array (or true) to accept, null to fall through.
+		 *  2. The NV oOS validator when both the base image and the class exist.
+		 *  3. A local structural check that never accepts an empty mask.
+		 *
+		 * @param int    $attachment_id Mask attachment ID.
+		 * @param string $file          Absolute path to the stored mask.
+		 * @param string $bytes         Raw PNG bytes.
+		 * @param int    $base_id       Base image attachment ID (0 when unknown).
+		 * @return array|WP_Error Array{validator:string,coverage?:float|null} on success.
+		 */
+		protected static function validate_mask( $attachment_id, $file, $bytes, $base_id ) {
+			$base_id = absint( $base_id );
+
+			/**
+			 * Filter the mask validation result.
+			 *
+			 * @param array|true|WP_Error|null $result        Validation result. Null falls through to the built-in checks.
+			 * @param int                      $attachment_id Mask attachment ID.
+			 * @param string                   $file          Absolute mask path.
+			 * @param int                      $base_id       Base image attachment ID.
+			 */
+			$result = apply_filters( 'nvoos_media_studio_mask_validator', null, (int) $attachment_id, $file, $base_id );
+
+			if ( $result instanceof WP_Error ) {
+				return $result;
+			}
+
+			if ( true === $result ) {
+				return array( 'validator' => 'filter' );
+			}
+
+			if ( is_array( $result ) ) {
+				return array_merge( array( 'validator' => 'filter' ), $result );
+			}
+
+			if ( $base_id > 0 && class_exists( 'WP_MCP_AI_Image_Mask_Validator' ) ) {
+				$base_file = get_attached_file( $base_id );
+				$base_data = $base_file && file_exists( $base_file ) ? file_get_contents( $base_file ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local attachment read.
+
+				if ( false === $base_data || '' === $base_data ) {
+					return new WP_Error( 'nvoos_canvas_invalid_mask', __( 'The base image could not be read for mask validation.', 'nvoos-media-studio' ), array( 'status' => 400 ) );
+				}
+
+				$nv_oos_validated = WP_MCP_AI_Image_Mask_Validator::validate_attachment( (int) $attachment_id, $base_data, get_current_user_id() );
+
+				if ( is_wp_error( $nv_oos_validated ) ) {
+					return $nv_oos_validated;
+				}
+
+				return array( 'validator' => 'nv-oos' );
+			}
+
+			return self::validate_mask_locally( $file, $bytes, $base_id );
+		}
+
+		/**
+		 * Structural mask validation used when the NV oOS validator is absent.
+		 *
+		 * @param string $file    Absolute mask path.
+		 * @param string $bytes   Raw PNG bytes.
+		 * @param int    $base_id Base image attachment ID (0 when unknown).
+		 * @return array|WP_Error
+		 */
+		protected static function validate_mask_locally( $file, $bytes, $base_id ) {
+			return NV_oOS_Media_Studio_Mask_Validator::validate( $file, $bytes, $base_id );
+		}
+
+		/**
+		 * Resolve the SVG sanitiser class, if one is available.
+		 *
+		 * @return string|null
+		 */
+		protected static function get_svg_sanitizer() {
+			foreach ( array( 'WP_MCP_AI_SVG_Sanitizer', 'NV_oOS_Media_Studio_SVG_Sanitizer' ) as $class ) {
+				if ( class_exists( $class ) && method_exists( $class, 'sanitize' ) ) {
+					return $class;
+				}
+			}
+
+			return null;
 		}
 
 		/**
@@ -497,7 +576,13 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_REST' ) ) {
 		 * @return WP_REST_Response
 		 */
 		public static function get_recipes() {
-			return rest_ensure_response( array( 'recipes' => NV_oOS_Media_Studio_Canvas_Recipes::all() ) );
+			$recipes = NV_oOS_Media_Studio_Canvas_Recipes::all();
+
+			foreach ( $recipes as $id => $row ) {
+				$recipes[ $id ]['available'] = NV_oOS_Media_Studio_Canvas_Operations::is_available( $id );
+			}
+
+			return rest_ensure_response( array( 'recipes' => $recipes ) );
 		}
 
 		/**
@@ -521,8 +606,14 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_REST' ) ) {
 				return new WP_Error( 'nvoos_canvas_svg_invalid_mime', __( 'This attachment is not an SVG.', 'nvoos-media-studio' ), array( 'status' => 400 ) );
 			}
 
-			if ( ! class_exists( 'WP_MCP_AI_SVG_Sanitizer' ) ) {
-				return new WP_Error( 'nvoos_canvas_svg_unavailable', __( 'The SVG sanitiser is not loaded.', 'nvoos-media-studio' ), array( 'status' => 500 ) );
+			$sanitizer = self::get_svg_sanitizer();
+
+			if ( null === $sanitizer ) {
+				return new WP_Error(
+					'nvoos_canvas_svg_unsupported',
+					__( 'SVG layers are not available on this site because no SVG sanitiser is installed.', 'nvoos-media-studio' ),
+					array( 'status' => 415 )
+				);
 			}
 
 			$file = get_attached_file( $attachment_id );
@@ -532,7 +623,7 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_REST' ) ) {
 				return new WP_Error( 'nvoos_canvas_svg_not_found', __( 'The SVG file could not be read.', 'nvoos-media-studio' ), array( 'status' => 404 ) );
 			}
 
-			$sanitized = WP_MCP_AI_SVG_Sanitizer::sanitize( $svg );
+			$sanitized = $sanitizer::sanitize( $svg );
 
 			if ( is_wp_error( $sanitized ) ) {
 				return $sanitized;

@@ -208,12 +208,12 @@ class NV_oOS_Media_Studio_AI_Service {
 		}
 
 		return array(
-			'version'    => defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ? NVOOS_MEDIA_STUDIO_VERSION : 'unknown',
-			'providers'  => $providers,
-			'transforms' => $transforms,
-			'profiles'   => class_exists( 'NV_oOS_Media_Studio_Output_Pipeline' ) ? NV_oOS_Media_Studio_Output_Pipeline::get_profiles() : array(),
-			'compliance' => class_exists( 'NV_oOS_Media_Studio_Provenance' ) ? NV_oOS_Media_Studio_Provenance::get_compliance_block() : array(),
-			'settings'   => array(
+			'version'         => defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ? NVOOS_MEDIA_STUDIO_VERSION : 'unknown',
+			'providers'       => $providers,
+			'transforms'      => $transforms,
+			'profiles'        => class_exists( 'NV_oOS_Media_Studio_Output_Pipeline' ) ? NV_oOS_Media_Studio_Output_Pipeline::get_profiles() : array(),
+			'compliance'      => class_exists( 'NV_oOS_Media_Studio_Provenance' ) ? NV_oOS_Media_Studio_Provenance::get_compliance_block() : array(),
+			'settings'        => array(
 				'ai_disclosure'     => $settings['ai_disclosure'],
 				'watermark_face'    => $settings['watermark_face'],
 				'require_ack'       => $settings['require_ack'],
@@ -221,11 +221,15 @@ class NV_oOS_Media_Studio_AI_Service {
 				'per_job_ceiling'   => $settings['per_job_ceiling'],
 				'hard_cap'          => $settings['hard_cap'],
 			),
-			'sidecar'    => self::is_sidecar_available(),
-			'wc_active'  => class_exists( 'WooCommerce' ),
-			'pro_active' => defined( 'WP_MCP_AI_PRO_PATH' ),
+			'sidecar'         => self::is_sidecar_available(),
+			'wc_active'       => class_exists( 'WooCommerce' ),
+			'pro_active'      => defined( 'WP_MCP_AI_PRO_PATH' ),
 			// Pro registers the batch surface (identities, jobs) into this namespace.
-			'batch'      => class_exists( 'WP_MCP_AI_Fashion_Batch' ),
+			'batch'           => class_exists( 'WP_MCP_AI_Fashion_Batch' ),
+			// SVG layers are only served when a sanitiser is present.
+			'svg'             => class_exists( 'WP_MCP_AI_SVG_Sanitizer' ) || class_exists( 'NV_oOS_Media_Studio_SVG_Sanitizer' ),
+			// `nv-oos` when the base validator is loaded, `local` otherwise.
+			'mask_validation' => class_exists( 'WP_MCP_AI_Image_Mask_Validator' ) ? 'nv-oos' : 'local',
 		);
 	}
 

@@ -20,28 +20,103 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Operations' ) ) {
 	class NV_oOS_Media_Studio_Canvas_Operations {
 
 		/**
-		 * Backend → tool class.
+		 * Cached backend map for the current request.
 		 *
-		 * @var array
+		 * @var array|null
 		 */
-		const BACKENDS = array(
-			'precise-edit'  => 'WP_MCP_AI_Tool_Edit_Gemini_Image',
-			'cutout'        => 'WP_MCP_AI_Tool_Edit_Gemini_Image',
-			'recolor'       => 'WP_MCP_AI_Tool_Edit_Gemini_Image',
-			'remove-object' => 'WP_MCP_AI_Tool_Edit_Gemini_Image',
-			'decompose'     => 'WP_MCP_AI_Tool_Decompose_Image_Layers',
-			'vectorize'     => 'WP_MCP_AI_Tool_Vectorize_Image_Layers',
-			'upscale'       => 'WP_MCP_AI_Tool_Upscale_Image_Nano_Banana',
-			'segment'       => 'WP_MCP_AI_Tool_Segment_Image_Objects',
-			'depth'         => 'WP_MCP_AI_Tool_Generate_Depth_Map',
-		);
+		protected static $backends_cache = null;
 
 		/**
-		 * Legacy recipe → tool map retained for callers that read it.
+		 * Available operation backends.
 		 *
-		 * @var array
+		 * Core AI Client backends handle single-output edits; the NV oOS tool
+		 * classes take precedence when the base plugin is active.
+		 *
+		 * @return array Backend descriptors keyed by backend slug.
 		 */
-		const RECIPES = self::BACKENDS;
+		public static function get_backends() {
+			if ( null !== self::$backends_cache ) {
+				return self::$backends_cache;
+			}
+
+			$backends = array();
+
+			if ( class_exists( 'NV_oOS_Media_Studio_Core_AI_Provider' ) && NV_oOS_Media_Studio_Core_AI_Provider::is_available() ) {
+				$handler = array( 'NV_oOS_Media_Studio_Core_AI_Provider', 'execute' );
+				$single  = array( 'precise-edit', 'cutout', 'recolor' );
+
+				if ( NV_oOS_Media_Studio_Core_AI_Provider::supports_mask_edit() ) {
+					$single[] = 'remove-object';
+				}
+
+				foreach ( $single as $backend ) {
+					$backends[ $backend ] = array(
+						'handler' => $handler,
+						'source'  => 'core-ai',
+					);
+				}
+			}
+
+			if ( class_exists( 'WP_MCP_AI_Tool_Registry' ) ) {
+				$nv_oos = array(
+					'precise-edit'  => 'WP_MCP_AI_Tool_Edit_Gemini_Image',
+					'cutout'        => 'WP_MCP_AI_Tool_Edit_Gemini_Image',
+					'recolor'       => 'WP_MCP_AI_Tool_Edit_Gemini_Image',
+					'remove-object' => 'WP_MCP_AI_Tool_Edit_Gemini_Image',
+					'decompose'     => 'WP_MCP_AI_Tool_Decompose_Image_Layers',
+					'vectorize'     => 'WP_MCP_AI_Tool_Vectorize_Image_Layers',
+					'upscale'       => 'WP_MCP_AI_Tool_Upscale_Image_Nano_Banana',
+					'segment'       => 'WP_MCP_AI_Tool_Segment_Image_Objects',
+					'depth'         => 'WP_MCP_AI_Tool_Generate_Depth_Map',
+				);
+
+				foreach ( $nv_oos as $backend => $class ) {
+					$backends[ $backend ] = array(
+						'class'  => $class,
+						'source' => 'nv-oos',
+					);
+				}
+			}
+
+			/**
+			 * Filter the canvas operation backends.
+			 *
+			 * Descriptors use either `handler` (callable) or `class` (tool class
+			 * implementing execute()).
+			 *
+			 * @param array $backends Backend descriptors keyed by backend slug.
+			 */
+			self::$backends_cache = apply_filters( 'nvoos_media_studio_operation_backends', $backends );
+
+			return self::$backends_cache;
+		}
+
+		/**
+		 * Reset the backend cache (tests, late filters).
+		 *
+		 * @return void
+		 */
+		public static function reset_backends_cache() {
+			self::$backends_cache = null;
+		}
+
+		/**
+		 * Whether a recipe has an available backend.
+		 *
+		 * @param string $recipe Recipe id.
+		 * @return bool
+		 */
+		public static function is_available( $recipe ) {
+			$backend = NV_oOS_Media_Studio_Canvas_Recipes::backend_for( $recipe );
+
+			if ( '' === $backend ) {
+				return false;
+			}
+
+			$backends = self::get_backends();
+
+			return isset( $backends[ $backend ] );
+		}
 
 		/**
 		 * Estimate the cost of an operation.
@@ -128,15 +203,17 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Operations' ) ) {
 			$recipe  = isset( $node['type'] ) ? sanitize_key( (string) $node['type'] ) : '';
 			$backend = NV_oOS_Media_Studio_Canvas_Recipes::backend_for( $recipe );
 
-			if ( '' === $backend || ! isset( self::BACKENDS[ $backend ] ) ) {
-				return new WP_Error( 'nvoos_canvas_unknown_recipe', __( 'Unknown canvas recipe.', 'nvoos-media-studio' ), array( 'status' => 400 ) );
+			$backends = self::get_backends();
+
+			if ( '' === $backend || ! isset( $backends[ $backend ] ) ) {
+				return new WP_Error(
+					'nvoos_canvas_backend_unavailable',
+					__( 'This operation needs an AI provider. Configure one under Settings → Connectors, or connect the NV oOS plugin for advanced recipes.', 'nvoos-media-studio' ),
+					array( 'status' => 501 )
+				);
 			}
 
-			$tool_class = self::BACKENDS[ $backend ];
-
-			if ( ! class_exists( $tool_class ) ) {
-				return new WP_Error( 'nvoos_canvas_tool_missing', __( 'The required Nano Banana 3 tool is not loaded.', 'nvoos-media-studio' ), array( 'status' => 500 ) );
-			}
+			$descriptor = $backends[ $backend ];
 
 			$document['graph']['nodes'][ $index ]['status']     = 'running';
 			$document['graph']['nodes'][ $index ]['started_at'] = gmdate( 'c' );
@@ -152,8 +229,21 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Operations' ) ) {
 				@set_time_limit( 300 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Best-effort for long model calls.
 			}
 
-			$tool   = new $tool_class();
-			$result = $tool->execute( $args, array( 'user_id' => $user_id ) );
+			$context = array( 'user_id' => $user_id );
+
+			if ( isset( $descriptor['handler'] ) && is_callable( $descriptor['handler'] ) ) {
+				$result = call_user_func( $descriptor['handler'], $args, $context );
+			} elseif ( isset( $descriptor['class'] ) && class_exists( $descriptor['class'] ) ) {
+				$tool   = new $descriptor['class']();
+				$result = $tool->execute( $args, $context );
+			} else {
+				return self::fail_node(
+					$document_id,
+					$user_id,
+					$node_id,
+					new WP_Error( 'nvoos_canvas_tool_missing', __( 'The required AI backend is not available.', 'nvoos-media-studio' ), array( 'status' => 501 ) )
+				);
+			}
 
 			$loaded = NV_oOS_Media_Studio_Canvas_Document::get( $document_id, $user_id );
 

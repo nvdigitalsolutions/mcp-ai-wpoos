@@ -186,6 +186,34 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Export' ) ) {
 		protected static function render( array $document ) {
 			$width  = absint( $document['canvas']['width'] );
 			$height = absint( $document['canvas']['height'] );
+
+			if ( $width < 1 || $height < 1 ) {
+				return new WP_Error( 'nvoos_canvas_invalid_size', __( 'The canvas has no usable dimensions.', 'nvoos-media-studio' ), array( 'status' => 400 ) );
+			}
+
+			/**
+			 * Filter the maximum number of pixels an export may allocate.
+			 *
+			 * Default 34 MP covers 8K (7680×4320 = 33.2 MP) with headroom.
+			 *
+			 * @param int $max_pixels Maximum width × height.
+			 */
+			$max_pixels = (int) apply_filters( 'nvoos_media_studio_max_pixels', 34000000 );
+
+			if ( $max_pixels > 0 && ( $width * $height ) > $max_pixels ) {
+				return new WP_Error(
+					'nvoos_canvas_export_too_large',
+					sprintf(
+						/* translators: 1: width, 2: height, 3: maximum pixels */
+						__( 'A %1$d×%2$d canvas exceeds the export limit of %3$s pixels. Reduce the canvas size or raise the limit with the nvoos_media_studio_max_pixels filter.', 'nvoos-media-studio' ),
+						$width,
+						$height,
+						number_format_i18n( $max_pixels )
+					),
+					array( 'status' => 400 )
+				);
+			}
+
 			$canvas = imagecreatetruecolor( $width, $height );
 
 			if ( false === $canvas ) {

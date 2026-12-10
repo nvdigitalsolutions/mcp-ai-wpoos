@@ -93,17 +93,29 @@ class NV_oOS_Media_Studio_Plugin {
 	}
 
 	/**
-	 * Ensure a published page embedding [nvoos_media_studio_app] exists.
+	 * Optionally create a draft page embedding [nvoos_media_studio_app].
 	 *
 	 * The Pro SPA Surfaces controller resolves a shortcode surface to the first
-	 * published page rendering its shortcode. Without an embed page it falls back
-	 * to the home URL (a broken iframe). Idempotent: it only creates a page when
-	 * none exists, and it never modifies user-authored pages.
+	 * published page rendering its shortcode. Rather than create front-end
+	 * content silently, provisioning is opt-in and creates a draft the site
+	 * owner can review and publish.
 	 *
 	 * @return void
 	 */
 	public static function maybe_provision_embed_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		/**
+		 * Whether Media Studio may create an embed page automatically.
+		 *
+		 * Off by default: the shortcode and block can be placed anywhere, and
+		 * creating front-end content is the site owner's decision.
+		 *
+		 * @param bool $enabled Default false.
+		 */
+		if ( ! apply_filters( 'nvoos_media_studio_provision_embed_page', false ) ) {
 			return;
 		}
 
@@ -115,7 +127,7 @@ class NV_oOS_Media_Studio_Plugin {
 
 		if ( $stored > 0 ) {
 			$page = get_post( $stored );
-			if ( $page && 'publish' === $page->post_status && false !== strpos( (string) $page->post_content, '[nvoos_media_studio_app' ) ) {
+			if ( $page && in_array( $page->post_status, array( 'publish', 'draft' ), true ) && false !== strpos( (string) $page->post_content, '[nvoos_media_studio_app' ) ) {
 				return;
 			}
 			delete_option( self::EMBED_PAGE_OPTION );
@@ -133,7 +145,7 @@ class NV_oOS_Media_Studio_Plugin {
 		$page_id = wp_insert_post(
 			array(
 				'post_type'    => 'page',
-				'post_status'  => 'publish',
+				'post_status'  => 'draft',
 				'post_title'   => __( 'NV oOS Media Studio', 'nvoos-media-studio' ),
 				'post_content' => '[nvoos_media_studio_app mode="image-editor"]',
 			),
@@ -193,6 +205,14 @@ class NV_oOS_Media_Studio_Plugin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		// Contextual only: never render a site-wide admin notice (guideline 11).
+		if ( ! $screen || false === strpos( (string) $screen->id, 'media-studio' ) ) {
+			return;
+		}
+
 		$bundle = NVOOS_MEDIA_STUDIO_PATH . 'assets/dist/media-studio.js';
 		if ( file_exists( $bundle ) ) {
 			return;

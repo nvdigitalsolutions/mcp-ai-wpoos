@@ -179,7 +179,7 @@ This addon bundles:
 
 When adding upstream packages, update:
 
-- [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+- [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)
 - The root [`CREDITS.md`](../../CREDITS.md)
 - This Credits section
 

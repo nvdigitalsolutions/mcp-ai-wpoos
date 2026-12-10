@@ -7,7 +7,7 @@ metadata:
   plugin: mcp-ai-wpoos
   plugin-version: "1.2.11"
   plugin-version-tested: "1.2.11"
-  last-updated: "2026-11-28"
+  last-updated: "2026-12-11"
 ---
 
 # NV oOS WordPress.org Submission — Readiness Playbook
@@ -932,6 +932,27 @@ Templates in `bin/`: `capture-nvoos-content-graph-screenshots.js` (origin),
 4. Verify with a pixel-level QA pass (sub-agent can decode text/layout
    without vision) before committing.
 
+### Asset sizes and the scripted icon/banner pipeline (verified 2026-12-11)
+
+| Asset | Exact names | Limit |
+|---|---|---|
+| Icon | `icon-128x128.png`, `icon-256x256.png` | 1 MB |
+| Banner | `banner-772x250.png`, `banner-1544x500.png` | 4 MB |
+| Screenshots | `screenshot-{1..N}.png` | 10 MB |
+
+- Screenshots are 4:3; **1680×1260** is a good target (the directory renders
+  at 772×579). Capture the 1680×1260 viewport at `deviceScaleFactor: 2`, then
+  downscale to 1680×1260 with GD (`imagecopyresampled`, `imagepng` level 9) →
+  crisp text in ~250–300 KB PNGs.
+- The icon and banner can be **scripted**, not hand-drawn: render an HTML/SVG
+  page in Playwright at DPR 2 (icon 512×512 CSS → 1024 master; banner
+  1544×500 CSS → 3088×1000), then downscale with the same GD pass to 256/128
+  and 1544/772. This keeps icon, banner and screenshots on one palette and
+  makes a re-run deterministic. Keep masters in `.wordpress-org/source/` (or
+  outside the repo); never in the ZIP.
+- Captions in `readme.txt` pair with the file ordinals — no gaps, no extra
+  lines (see the contract above).
+
 ### Clean one-off capture environment (don't mutate the shared QA site)
 
 For a standalone plugin, spin up a throwaway WordPress instead of activating
@@ -991,8 +1012,24 @@ Capture pitfalls (all hit in practice):
   with viewport-relative `clip` from `locator.boundingBox()`.
 - **Red error rows in listing shots** — clip admin captures to exclude
   broken-link tables (they read negatively at thumbnail size).
-- **Icon/banner artwork is manual** — screenshots are scripted; icons and
-  banners still need design work (documented in the `.wordpress-org/README.md`).
+- **Icon/banner artwork can be scripted** — render HTML/SVG at DPR 2 and
+  downscale with GD (see "Asset sizes and the scripted icon/banner
+  pipeline"). Hand-drawn masters still work; a scripted render keeps the
+  palette consistent and the re-run deterministic.
+- **Clean shots without fighting the theme: a QA-only mu-plugin shell.**
+  Instead of `!important` overrides for theme width, mount a mu-plugin that
+  intercepts `template_redirect` only when `?ms_shot=1` is present, filters
+  `show_admin_bar` off, and prints a minimal document: render
+  `do_shortcode( get_queried_object()->post_content )` **before** `wp_head()`
+  (so enqueued styles land in the head), then `wp_footer()`. The capture is
+  the real app at full viewport width with no theme chrome, and normal page
+  loads are untouched. This also hides the admin bar for logged-in captures
+  without changing the site.
+- **Standalone shots double as Guideline 16 evidence.** Run the capture stack
+  with only the plugin under test (plus an optional companion such as Design
+  System) and **no base plugin and no AI provider**. Seed a document through
+  the plugin's own public APIs, run a real export, then record that setup in
+  `.wordpress-org/README.md`.
 - **The QA site's plugin dir can be a SYMLINK into the mounted worktree.**
   On the QA stack, `wp-content/plugins/nvoos-docs-hub` symlinks to
   `mcp-ai-wpoos/addons/docs-hub` of the bind-mounted worktree — `docker cp`

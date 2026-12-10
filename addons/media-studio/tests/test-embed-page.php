@@ -2,6 +2,9 @@
 /**
  * Embed-page provisioning tests.
  *
+ * Provisioning is opt-in and creates a draft: creating front-end content is
+ * the site owner's decision (Proposal 196, guideline 11).
+ *
  * @package NV_oOS_Media_Studio
  */
 class Test_Media_Studio_Embed_Page extends WP_UnitTestCase {
@@ -12,7 +15,7 @@ class Test_Media_Studio_Embed_Page extends WP_UnitTestCase {
 	public function setUp(): void {
 		parent::setUp();
 		if ( ! defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ) {
-			define( 'NVOOS_MEDIA_STUDIO_VERSION', '0.6.1' );
+			define( 'NVOOS_MEDIA_STUDIO_VERSION', '1.0.0' );
 		}
 		if ( ! defined( 'NVOOS_MEDIA_STUDIO_PATH' ) ) {
 			define( 'NVOOS_MEDIA_STUDIO_PATH', dirname( __DIR__ ) . '/' );
@@ -27,18 +30,39 @@ class Test_Media_Studio_Embed_Page extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Clean up the auto-provisioned page + option between tests.
+	 * Clean up between tests.
 	 */
 	public function tearDown(): void {
 		delete_option( NV_oOS_Media_Studio_Plugin::EMBED_PAGE_OPTION );
+		remove_all_filters( 'nvoos_media_studio_provision_embed_page' );
 		wp_set_current_user( 0 );
 		parent::tearDown();
 	}
 
 	/**
-	 * Provisioning creates one published page embedding the shortcode.
+	 * Opt in to provisioning for one test.
+	 *
+	 * @return void
 	 */
-	public function test_provision_creates_embed_page() {
+	private function enable_provisioning() {
+		add_filter( 'nvoos_media_studio_provision_embed_page', '__return_true' );
+	}
+
+	/**
+	 * Nothing is created without the explicit opt-in.
+	 */
+	public function test_provisioning_is_off_by_default() {
+		NV_oOS_Media_Studio_Plugin::maybe_provision_embed_page();
+
+		$this->assertSame( 0, (int) get_option( NV_oOS_Media_Studio_Plugin::EMBED_PAGE_OPTION, 0 ) );
+	}
+
+	/**
+	 * Opted-in provisioning creates a draft page embedding the shortcode.
+	 */
+	public function test_provision_creates_a_draft_embed_page() {
+		$this->enable_provisioning();
+
 		NV_oOS_Media_Studio_Plugin::maybe_provision_embed_page();
 
 		$page_id = (int) get_option( NV_oOS_Media_Studio_Plugin::EMBED_PAGE_OPTION, 0 );
@@ -46,7 +70,7 @@ class Test_Media_Studio_Embed_Page extends WP_UnitTestCase {
 
 		$page = get_post( $page_id );
 		$this->assertNotNull( $page );
-		$this->assertSame( 'publish', $page->post_status );
+		$this->assertSame( 'draft', $page->post_status );
 		$this->assertSame( 'page', $page->post_type );
 		$this->assertStringContainsString( '[nvoos_media_studio_app', $page->post_content );
 	}
@@ -55,6 +79,8 @@ class Test_Media_Studio_Embed_Page extends WP_UnitTestCase {
 	 * Provisioning is idempotent — a second run reuses the same page.
 	 */
 	public function test_provision_is_idempotent() {
+		$this->enable_provisioning();
+
 		NV_oOS_Media_Studio_Plugin::maybe_provision_embed_page();
 		$first = (int) get_option( NV_oOS_Media_Studio_Plugin::EMBED_PAGE_OPTION, 0 );
 
@@ -65,10 +91,11 @@ class Test_Media_Studio_Embed_Page extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Provisioning does not overwrite an existing page that already renders the
-	 * shortcode (guards against creating a duplicate).
+	 * Provisioning reuses an existing published page rendering the shortcode.
 	 */
 	public function test_provision_reuses_existing_shortcode_page() {
+		$this->enable_provisioning();
+
 		$existing = self::factory()->post->create(
 			array(
 				'post_type'    => 'page',

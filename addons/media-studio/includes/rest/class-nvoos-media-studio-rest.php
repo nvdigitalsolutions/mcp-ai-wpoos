@@ -295,7 +295,7 @@ class NV_oOS_Media_Studio_REST {
 	 *
 	 * @since 0.2.0
 	 *
-	 * @param string[]          $capabilities Capabilities the issuing user must hold.
+	 * @param string[]             $capabilities Capabilities the issuing user must hold.
 	 * @param WP_REST_Request|null $request   REST request (for the Authorization header).
 	 * @return bool|WP_Error
 	 */
