@@ -12,10 +12,13 @@
  */
 
 import type { JSX } from 'react';
+import { useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { __ } from '@wordpress/i18n';
 import { useBootstrap } from '../../../hooks/useBootstrap';
 import { CapabilityNotice } from '../../../components/shared/CapabilityNotice';
+import { ConversationsClient } from '../api/conversations';
+import { useCrmStore } from '../store';
 
 interface CrmTab {
 	to: string;
@@ -27,6 +30,7 @@ const CRM_TABS: CrmTab[] = [
 	{ to: '/crm', label: __( 'Contacts', 'nvoos-pro-spa' ), end: true },
 	{ to: '/crm/companies', label: __( 'Companies', 'nvoos-pro-spa' ) },
 	{ to: '/crm/deals', label: __( 'Deals', 'nvoos-pro-spa' ) },
+	{ to: '/crm/inbox', label: __( 'Inbox', 'nvoos-pro-spa' ) },
 	{ to: '/crm/records', label: __( 'Records', 'nvoos-pro-spa' ) },
 ];
 
@@ -35,6 +39,26 @@ const CRM_TABS: CrmTab[] = [
  */
 export function CrmShell(): JSX.Element {
 	const { runtime, loading } = useBootstrap();
+	const unread = useCrmStore( ( store ) => store.unread );
+	const setUnread = useCrmStore( ( store ) => store.setUnread );
+
+	const endpoint = runtime?.endpoints.crm ?? '';
+
+	// Seed the Inbox tab badge from the one unread source (S3).
+	useEffect( () => {
+		if ( ! endpoint ) {
+			return;
+		}
+		const controller = new AbortController();
+		new ConversationsClient( { endpoint, nonce: runtime?.nonce ?? '' } )
+			.unread( controller.signal )
+			.then( setUnread )
+			.catch( () => {
+				// The badge is decorative; a failure must not block the shell.
+			} );
+
+		return () => controller.abort();
+	}, [ endpoint, runtime?.nonce, setUnread ] );
 
 	if ( loading ) {
 		return (
@@ -58,8 +82,6 @@ export function CrmShell(): JSX.Element {
 			</div>
 		);
 	}
-
-	const endpoint = runtime.endpoints.crm;
 
 	return (
 		<div className="nvoos-pro-spa-page nvoos-pro-spa-tools-page">
@@ -85,6 +107,9 @@ export function CrmShell(): JSX.Element {
 								}
 							>
 								{ tab.label }
+								{ '/crm/inbox' === tab.to && unread > 0 ? (
+									<span className="nvoos-pro-spa-tools-list__badge">{ unread }</span>
+								) : null }
 							</NavLink>
 						) ) }
 					</nav>

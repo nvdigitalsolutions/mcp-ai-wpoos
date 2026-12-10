@@ -10,6 +10,10 @@ import { CompaniesClient } from '../features/crm/api/companies';
 import { DealsClient } from '../features/crm/api/deals';
 import { TimelineClient } from '../features/crm/api/timeline';
 import { AttributionClient } from '../features/crm/api/attribution';
+import {
+	ConversationsClient,
+	replyGate,
+} from '../features/crm/api/conversations';
 
 const CRM = 'https://example.com/wp-json/mcp-ai-pro/v1/crm';
 
@@ -304,5 +308,126 @@ describe( 'AttributionClient', () => {
 
 		expect( attribution.first ).toBeNull();
 		expect( attribution.last ).toBeNull();
+	} );
+} );
+
+describe( 'ConversationsClient', () => {
+	it( 'lists conversations with filters and the unread count', async () => {
+		const calls: string[] = [];
+		global.fetch = vi.fn( ( input: RequestInfo | URL ) => {
+			calls.push( String( input ) );
+			return Promise.resolve( {
+				ok: true,
+				status: 200,
+				json: () =>
+					Promise.resolve( {
+						items: [
+							{
+								id: '4:whatsapp',
+								contact_id: 4,
+								contact_name: 'Amina',
+								channel: 'whatsapp',
+								last_message: 'Hello',
+								message_count: 2,
+								unread: true,
+							},
+						],
+						total: 1,
+						unread: 1,
+					} ),
+			} as Response );
+		} ) as unknown as typeof fetch;
+
+		const client = new ConversationsClient( { endpoint: CRM, nonce: 'n' } );
+		const data = await client.list( { channel: 'whatsapp', search: 'amina' } );
+
+		expect( calls[ 0 ] ).toContain( '/crm/conversations' );
+		expect( calls[ 0 ] ).toContain( 'channel=whatsapp' );
+		expect( calls[ 0 ] ).toContain( 'search=amina' );
+		expect( data.total ).toBe( 1 );
+		expect( data.unread ).toBe( 1 );
+		expect( data.items[ 0 ] ).toMatchObject( {
+			id: '4:whatsapp',
+			contact_name: 'Amina',
+			unread: true,
+			message_count: 2,
+		} );
+	} );
+
+	it( 'fetches a thread oldest first', async () => {
+		mockFetch( {
+			items: [ { id: 7, body: 'Hello', channel: 'whatsapp', logged_at: '2026-01-01T00:00:00Z' } ],
+		} );
+
+		const client = new ConversationsClient( { endpoint: CRM, nonce: 'n' } );
+		const messages = await client.messages( 4, { channel: 'whatsapp' } );
+
+		expect( messages ).toHaveLength( 1 );
+		expect( messages[ 0 ].body ).toBe( 'Hello' );
+	} );
+
+	it( 'POSTs a reply and surfaces the gate payload on a blocked send', async () => {
+		const calls: { url: string; body: Record< string, unknown > }[] = [];
+		global.fetch = vi.fn( ( input: RequestInfo | URL, init?: RequestInit ) => {
+			calls.push( { url: String( input ), body: JSON.parse( String( init?.body ?? '{}' ) ) } );
+			return Promise.resolve( {
+				ok: false,
+				status: 409,
+				json: () =>
+					Promise.resolve( {
+						code: 'wp_mcp_ai_crm_gate_blocked',
+						message: 'This message did not pass the pre-send gate.',
+						data: {
+							status: 409,
+							channel: 'whatsapp',
+							gate: {
+								code: 'wp_mcp_ai_crm_gate_blocked',
+								codes: [ 'whatsapp_window_closed' ],
+								reasons: [ { code: 'whatsapp_window_closed', detail: 'Window closed.' } ],
+								template_available: true,
+							},
+						},
+					} ),
+			} as Response );
+		} ) as unknown as typeof fetch;
+
+		const client = new ConversationsClient( { endpoint: CRM, nonce: 'n' } );
+
+		let caught: unknown = null;
+		try {
+			await client.reply( 4, { channel: 'whatsapp', message: 'Hello' } );
+		} catch ( err ) {
+			caught = err;
+		}
+
+		expect( calls[ 0 ].url ).toContain( '/crm/conversations/4/reply' );
+		expect( calls[ 0 ].body ).toEqual( { channel: 'whatsapp', message: 'Hello' } );
+
+		const gate = replyGate( caught );
+		expect( gate ).not.toBeNull();
+		expect( gate?.template_available ).toBe( true );
+		expect( gate?.codes ).toContain( 'whatsapp_window_closed' );
+	} );
+
+	it( 'marks a conversation seen and reads the badge count', async () => {
+		const calls: string[] = [];
+		global.fetch = vi.fn( ( input: RequestInfo | URL ) => {
+			const url = String( input );
+			calls.push( url );
+
+			return Promise.resolve( {
+				ok: true,
+				status: 200,
+				json: () =>
+					Promise.resolve( url.includes( '/inbox/unread' ) ? { unread: 3 } : { success: true, unread: 2 } ),
+			} as Response );
+		} ) as unknown as typeof fetch;
+
+		const client = new ConversationsClient( { endpoint: CRM, nonce: 'n' } );
+
+		expect( await client.markSeen( 4, 'sms' ) ).toBe( 2 );
+		expect( await client.unread() ).toBe( 3 );
+		expect( calls[ 0 ] ).toContain( '/crm/conversations/4/seen' );
+		expect( calls[ 1 ] ).toContain( '/crm/inbox/unread' );
 	} );
 } );

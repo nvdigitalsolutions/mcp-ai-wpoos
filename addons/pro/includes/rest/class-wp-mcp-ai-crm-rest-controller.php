@@ -177,6 +177,133 @@ class WP_MCP_AI_CRM_REST_Controller {
 			)
 		);
 
+		// Inbox — grouped conversations, threads, gated replies and seen state.
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/conversations',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_conversations' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'search'   => array( 'sanitize_callback' => 'sanitize_text_field' ),
+						'channel'  => array( 'sanitize_callback' => 'sanitize_key' ),
+						'page'     => array(
+							'default'           => 1,
+							'sanitize_callback' => 'absint',
+						),
+						'per_page' => array(
+							'default'           => 50,
+							'sanitize_callback' => 'absint',
+						),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/conversations/(?P<id>\d+)/messages',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_conversation_messages' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'id'      => array(
+							'required'          => true,
+							'validate_callback' => function ( $param ) {
+								return is_numeric( $param ) && (int) $param > 0;
+							},
+							'sanitize_callback' => 'absint',
+						),
+						'channel' => array( 'sanitize_callback' => 'sanitize_key' ),
+						'limit'   => array(
+							'default'           => 50,
+							'sanitize_callback' => 'absint',
+						),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/conversations/(?P<id>\d+)/reply',
+			array(
+				array(
+					'methods'             => WP_REST_Server::EDITABLE,
+					'callback'            => array( $this, 'reply_to_conversation' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'id'             => array(
+							'required'          => true,
+							'validate_callback' => function ( $param ) {
+								return is_numeric( $param ) && (int) $param > 0;
+							},
+							'sanitize_callback' => 'absint',
+						),
+						'channel'        => array(
+							'required'          => true,
+							'sanitize_callback' => 'sanitize_key',
+							'validate_callback' => function ( $param ) {
+								return is_string( $param ) && '' !== $param;
+							},
+						),
+						'message'        => array(
+							'required'          => true,
+							'validate_callback' => function ( $param ) {
+								return is_string( $param ) && '' !== trim( $param );
+							},
+						),
+						'subject'        => array( 'sanitize_callback' => 'sanitize_text_field' ),
+						'allow_template' => array( 'sanitize_callback' => 'rest_sanitize_boolean' ),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/conversations/(?P<id>\d+)/seen',
+			array(
+				array(
+					'methods'             => WP_REST_Server::EDITABLE,
+					'callback'            => array( $this, 'mark_conversation_seen' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'id'      => array(
+							'required'          => true,
+							'validate_callback' => function ( $param ) {
+								return is_numeric( $param ) && (int) $param > 0;
+							},
+							'sanitize_callback' => 'absint',
+						),
+						'channel' => array(
+							'required'          => true,
+							'sanitize_callback' => 'sanitize_key',
+							'validate_callback' => function ( $param ) {
+								return is_string( $param ) && '' !== $param;
+							},
+						),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/inbox/unread',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_inbox_unread' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+				),
+			)
+		);
+
 		// Deals — collection & single.
 		register_rest_route(
 			self::REST_NAMESPACE,
@@ -657,6 +784,253 @@ class WP_MCP_AI_CRM_REST_Controller {
 		}
 
 		return new WP_Error( $code, $error->get_error_message(), array( 'status' => $status ) );
+	}
+
+	/**
+	 * GET /crm/conversations — grouped inbox list.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_conversations( $request ) {
+		if ( ! class_exists( 'WP_MCP_AI_CRM_Inbox' ) ) {
+			return new WP_Error(
+				'inbox_unavailable',
+				__( 'The inbox read model is not available.', 'mcp-ai-wpoos-pro' ),
+				array( 'status' => 503 )
+			);
+		}
+
+		return rest_ensure_response(
+			WP_MCP_AI_CRM_Inbox::conversations(
+				array(
+					'search'   => (string) $request->get_param( 'search' ),
+					'channel'  => (string) $request->get_param( 'channel' ),
+					'page'     => absint( $request->get_param( 'page' ) ),
+					'per_page' => absint( $request->get_param( 'per_page' ) ),
+				)
+			)
+		);
+	}
+
+	/**
+	 * GET /crm/conversations/{id}/messages — one thread, oldest first.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_conversation_messages( $request ) {
+		$contact = $this->resolve_contact( $request );
+
+		if ( is_wp_error( $contact ) ) {
+			return $contact;
+		}
+
+		if ( ! class_exists( 'WP_MCP_AI_CRM_Inbox' ) ) {
+			return new WP_Error(
+				'inbox_unavailable',
+				__( 'The inbox read model is not available.', 'mcp-ai-wpoos-pro' ),
+				array( 'status' => 503 )
+			);
+		}
+
+		$rows = WP_MCP_AI_CRM_Inbox::messages(
+			$contact->ID,
+			(string) $request->get_param( 'channel' ),
+			absint( $request->get_param( 'limit' ) )
+		);
+
+		return rest_ensure_response(
+			array(
+				'contact_id' => $contact->ID,
+				'items'      => $rows,
+				'total'      => count( $rows ),
+			)
+		);
+	}
+
+	/**
+	 * POST /crm/conversations/{id}/reply — reply through the gated send path.
+	 *
+	 * The endpoint never constructs a transport: it delegates to the channel's
+	 * send tool, so consent, DNC, the pre-send gate, the WhatsApp window and
+	 * deliverability caps all apply exactly as they do to an agent send. A
+	 * blocked send returns the gate's codes and, for a closed WhatsApp window,
+	 * advertises the template path.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function reply_to_conversation( $request ) {
+		$contact = $this->resolve_contact( $request );
+
+		if ( is_wp_error( $contact ) ) {
+			return $contact;
+		}
+
+		$channel = sanitize_key( (string) $request->get_param( 'channel' ) );
+
+		$tools = array(
+			'email'    => 'WP_MCP_AI_Tool_Send_Lead_Email',
+			'sms'      => 'WP_MCP_AI_Tool_Send_Lead_SMS',
+			'whatsapp' => 'WP_MCP_AI_Tool_Send_Lead_Whatsapp',
+		);
+
+		if ( ! isset( $tools[ $channel ] ) ) {
+			return new WP_Error(
+				'unsupported_channel',
+				__( 'This conversation channel cannot be replied to from the inbox.', 'mcp-ai-wpoos-pro' ),
+				array( 'status' => 422 )
+			);
+		}
+
+		if ( ! class_exists( $tools[ $channel ] ) ) {
+			return new WP_Error(
+				'tool_unavailable',
+				__( 'The selected channel tool is not available.', 'mcp-ai-wpoos-pro' ),
+				array( 'status' => 503 )
+			);
+		}
+
+		$raw_message = (string) $request->get_param( 'message' );
+		$args        = array( 'lead_id' => $contact->ID );
+
+		if ( 'email' === $channel ) {
+			$subject = sanitize_text_field( (string) $request->get_param( 'subject' ) );
+
+			if ( '' === $subject ) {
+				return new WP_Error(
+					'subject_required',
+					__( 'An email reply needs a subject.', 'mcp-ai-wpoos-pro' ),
+					array( 'status' => 422 )
+				);
+			}
+
+			$args['subject'] = $subject;
+			$args['body']    = wp_kses_post( $raw_message );
+		} else {
+			$args['message'] = sanitize_textarea_field( $raw_message );
+
+			if ( 'whatsapp' === $channel ) {
+				$args['allow_template_message'] = rest_sanitize_boolean( $request->get_param( 'allow_template' ) );
+			}
+		}
+
+		$class  = $tools[ $channel ];
+		$tool   = new $class();
+		$result = $tool->execute(
+			$args,
+			array(
+				'user_id' => get_current_user_id(),
+				'source'  => 'inbox',
+			)
+		);
+
+		if ( is_wp_error( $result ) ) {
+			return $this->reply_error( $result, $channel );
+		}
+
+		return rest_ensure_response(
+			array(
+				'success' => true,
+				'channel' => $channel,
+				'data'    => isset( $result['data'] ) ? $result['data'] : array(),
+			)
+		);
+	}
+
+	/**
+	 * POST /crm/conversations/{id}/seen — clear a conversation for this user.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function mark_conversation_seen( $request ) {
+		$contact = $this->resolve_contact( $request );
+
+		if ( is_wp_error( $contact ) ) {
+			return $contact;
+		}
+
+		if ( ! class_exists( 'WP_MCP_AI_CRM_Inbox' ) ) {
+			return new WP_Error(
+				'inbox_unavailable',
+				__( 'The inbox read model is not available.', 'mcp-ai-wpoos-pro' ),
+				array( 'status' => 503 )
+			);
+		}
+
+		$channel = sanitize_key( (string) $request->get_param( 'channel' ) );
+
+		if ( '' === $channel ) {
+			return new WP_Error( 'missing_channel', __( 'A channel is required.', 'mcp-ai-wpoos-pro' ), array( 'status' => 422 ) );
+		}
+
+		WP_MCP_AI_CRM_Inbox::mark_seen( $contact->ID, $channel );
+
+		return rest_ensure_response(
+			array(
+				'success' => true,
+				'unread'  => WP_MCP_AI_CRM_Inbox::unread_total(),
+			)
+		);
+	}
+
+	/**
+	 * GET /crm/inbox/unread — unread conversation count for the current user.
+	 *
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_inbox_unread() {
+		if ( ! class_exists( 'WP_MCP_AI_CRM_Inbox' ) ) {
+			return new WP_Error(
+				'inbox_unavailable',
+				__( 'The inbox read model is not available.', 'mcp-ai-wpoos-pro' ),
+				array( 'status' => 503 )
+			);
+		}
+
+		return rest_ensure_response( array( 'unread' => WP_MCP_AI_CRM_Inbox::unread_total() ) );
+	}
+
+	/**
+	 * Map a send-tool failure onto an HTTP status plus the gate payload.
+	 *
+	 * @param WP_Error $error   Tool error.
+	 * @param string   $channel Channel slug.
+	 * @return WP_Error
+	 */
+	private function reply_error( $error, $channel ) {
+		$code  = $error->get_error_code();
+		$data  = $error->get_error_data();
+		$codes = is_array( $data ) && isset( $data['codes'] ) ? array_values( array_map( 'strval', (array) $data['codes'] ) ) : array();
+
+		if ( 'forbidden' === $code ) {
+			$status = 403;
+		} elseif ( 'not_found' === $code || 'item_not_found' === $code ) {
+			$status = 404;
+		} elseif ( 'unavailable' === $code || 'whatsapp_not_configured' === $code ) {
+			$status = 503;
+		} elseif ( 'consent_required' === $code || 'dnc_blocked' === $code || 'wp_mcp_ai_crm_gate_blocked' === $code ) {
+			$status = 409;
+		} else {
+			$status = 422;
+		}
+
+		return new WP_Error(
+			$code,
+			$error->get_error_message(),
+			array(
+				'status'  => $status,
+				'channel' => $channel,
+				'gate'    => array(
+					'code'               => $code,
+					'codes'              => $codes,
+					'reasons'            => is_array( $data ) && isset( $data['reasons'] ) ? $data['reasons'] : array(),
+					'template_available' => 'whatsapp' === $channel && in_array( 'whatsapp_window_closed', $codes, true ),
+				),
+			)
+		);
 	}
 
 	/**
