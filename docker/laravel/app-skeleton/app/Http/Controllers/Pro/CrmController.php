@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pro;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Nvoos\Core\Application\Crm\ContactTimeline;
 use Nvoos\Core\Domain\Contract\CampaignStoreInterface;
@@ -41,7 +42,43 @@ class CrmController
     ) {
     }
 
-    // ── Contacts ──────────────────────────────────────────────────────────
+    	// ── Contacts ──────────────────────────────────────────────────────────
+
+    	/**
+    	 * `GET /crm/overview` — the CRM home aggregate.
+    	 *
+    	 * One request backs the cockpit: unread conversations, tasks due, deal
+    	 * value and stalled deals, campaign attention, the stage breakdown and a
+    	 * short activity feed. The card numbers and the lists they deep-link to
+    	 * share the directory's predicates, so they reconcile by construction.
+    	 */
+    	public function overview(Request $request): JsonResponse
+    	{
+    		$staleDays = min(365, max(1, (int) $request->query('stale_days', 14)));
+    		$windowDays = min(30, max(1, (int) $request->query('window_days', 7)));
+
+    		$deals = $this->directory->dealMetrics($staleDays);
+
+    		return response()->json(
+    			array(
+    				'generated_at' => Carbon::now()->toIso8601ZuluString(),
+    				'stale_days' => $staleDays,
+    				'window_days' => $windowDays,
+    				'unread' => $this->directory->unreadCount($this->userId($request)),
+    				'tasks' => $this->directory->taskMetrics($windowDays),
+    				'deals' => array(
+    					'open' => $deals['open'],
+    					'pipeline_value' => $deals['pipeline_value'],
+    					'weighted_value' => $deals['weighted_value'],
+    					'stale' => $deals['stale_count'],
+    					'stale_items' => $deals['stale'],
+    				),
+    				'campaigns' => $this->campaignMetrics(),
+    				'pipeline' => $this->directory->pipeline(),
+    				'recent' => $this->directory->recentActivity(8),
+    			)
+    		);
+    	}
 
     /**
      * `GET /crm/contacts`.
@@ -147,10 +184,20 @@ class CrmController
     /**
      * `GET /crm/deals`.
      */
-    public function deals(Request $request): JsonResponse
-    {
-        return response()->json($this->directory->listing('deal', $this->listArgs($request)));
-    }
+    	public function deals(Request $request): JsonResponse
+    	{
+    		$view = (string) $request->query('view', '');
+
+    		if (in_array($view, array('open', 'stale'), true)) {
+    			$staleDays = min(365, max(1, (int) $request->query('stale_days', 14)));
+
+    			return response()->json(
+    				$this->directory->dealListing($this->listArgs($request), $view, $staleDays)
+    			);
+    		}
+
+    		return response()->json($this->directory->listing('deal', $this->listArgs($request)));
+    	}
 
     /**
      * `GET /crm/deals/{id}`.
@@ -590,7 +637,66 @@ class CrmController
         );
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────
+    	// ── Helpers ───────────────────────────────────────────────────────────
+
+    	/**
+    	 * Campaign attention counts.
+    	 *
+    	 * The state machine has no approval state, so "ready to run" is draft,
+    	 * scheduled and paused plus the per-campaign failed-send totals.
+    	 *
+    	 * @return array<string, mixed>
+    	 */
+    	private function campaignMetrics(): array
+    	{
+    		$items = $this->campaigns->listCampaigns(200, 0);
+
+    		$counts = array_fill_keys(array('draft', 'scheduled', 'running', 'paused', 'completed', 'cancelled'), 0);
+    		$failed = 0;
+    		$attention = array();
+
+    		foreach ($items as $campaign) {
+    			$status = (string) ($campaign['status'] ?? 'draft');
+    			$status = '' === $status ? 'draft' : $status;
+
+    			if (isset($counts[$status])) {
+    				++$counts[$status];
+    			}
+
+    			$counters = is_array($campaign['counters'] ?? null) ? $campaign['counters'] : array();
+    			$campaignFailed = (int) ($counters['failed'] ?? 0);
+
+    			$failed += $campaignFailed;
+
+    			if ($campaignFailed > 0) {
+    				$attention[] = array(
+    					'id' => (string) ($campaign['id'] ?? ''),
+    					'name' => (string) ($campaign['name'] ?? ''),
+    					'status' => $status,
+    					'failed' => $campaignFailed,
+    				);
+    			}
+    		}
+
+    		usort(
+    			$attention,
+    			static function (array $a, array $b): int {
+    				return $b['failed'] <=> $a['failed'];
+    			}
+    		);
+
+    		return array(
+    			'draft' => $counts['draft'],
+    			'scheduled' => $counts['scheduled'],
+    			'running' => $counts['running'],
+    			'paused' => $counts['paused'],
+    			'completed' => $counts['completed'],
+    			'cancelled' => $counts['cancelled'],
+    			'failed_sends' => $failed,
+    			'attention' => array_slice($attention, 0, 5),
+    			'attention_count' => count($attention),
+    		);
+    	}
 
     /**
      * Shared list arguments.

@@ -357,7 +357,167 @@ class CrmApiTest extends TestCase
         }
     }
 
-    // ── Fixtures ──────────────────────────────────────────────────────────
+    	// ── Overview ─────────────────────────────────────────────────────────
+
+    	public function test_the_overview_aggregates_every_card(): void
+    	{
+    		$old = now()->subDays(20);
+
+    		DB::table('nvoos_posts')->insert(array(
+    			'title' => 'Stale renewal',
+    			'content' => '',
+    			'status' => 'publish',
+    			'type' => 'deal',
+    			'slug' => 'stale-renewal',
+    			'meta' => json_encode(array(
+    				'lead_id' => $this->contactId,
+    				'pipeline_stage' => 'proposal',
+    				'deal_amount' => 5000,
+    				'deal_probability' => 0.6,
+    			)),
+    			'created_at' => $old,
+    			'updated_at' => $old,
+    		));
+
+    		DB::table('nvoos_posts')->insert(array(
+    			'title' => 'Closed deal',
+    			'content' => '',
+    			'status' => 'publish',
+    			'type' => 'deal',
+    			'slug' => 'closed-deal',
+    			'meta' => json_encode(array(
+    				'pipeline_stage' => 'closed_won',
+    				'deal_amount' => 9000,
+    				'deal_probability' => 1,
+    			)),
+    			'created_at' => now(),
+    			'updated_at' => now(),
+    		));
+
+    		$this->task('Call Ada back', now()->subDay()->toDateString(), '');
+    		$this->task('Send the quote', now()->addDays(2)->toDateString(), '');
+    		$this->task('Quarterly review', now()->addDays(30)->toDateString(), '');
+    		$this->task('Done already', now()->subDays(3)->toDateString(), '1');
+
+    		$this->postJson('/api/v1/crm/campaigns', array(
+    			'name' => 'Spring',
+    			'channels' => array( 'email' ),
+    		))->assertOk();
+
+    		app(CampaignStoreInterface::class)->recordResult(
+    			'spring',
+    			array( 'outcome' => 'failed', 'channel' => 'email', 'recipient_id' => $this->contactId )
+    		);
+
+    		$data = $this->getJson('/api/v1/crm/overview?stale_days=14&window_days=7')->assertOk()->json();
+
+    		$this->assertSame(1, $data['unread']);
+    		$this->assertSame(2, $data['tasks']['due']);
+    		$this->assertSame(1, $data['tasks']['overdue']);
+    		$this->assertSame(1, $data['tasks']['due_soon']);
+    		$this->assertSame('Call Ada back', $data['tasks']['items'][0]['title']);
+
+    		$this->assertSame(2, $data['deals']['open']);
+    		$this->assertEqualsWithDelta(10000.0, $data['deals']['pipeline_value'], 0.01);
+    		// 5000 * 0.65 (seed) + 5000 * 0.6 (stale).
+    		$this->assertEqualsWithDelta(6250.0, $data['deals']['weighted_value'], 0.01);
+    		$this->assertSame(1, $data['deals']['stale']);
+    		$this->assertSame('Stale renewal', $data['deals']['stale_items'][0]['title']);
+    		$this->assertGreaterThanOrEqual(19, $data['deals']['stale_items'][0]['unchanged_for_days']);
+
+    		$this->assertSame(1, $data['campaigns']['draft']);
+    		$this->assertSame(1, $data['campaigns']['failed_sends']);
+    		$this->assertSame(1, $data['campaigns']['attention_count']);
+    		$this->assertSame('spring', $data['campaigns']['attention'][0]['id']);
+
+    		$this->assertNotEmpty($data['recent']);
+    		$this->assertMatchesRegularExpression('/^(activity|message):\d+$/', (string) $data['recent'][0]['id']);
+    	}
+
+    	public function test_the_deal_views_reconcile_with_the_overview(): void
+    	{
+    		$old = now()->subDays(20);
+
+    		DB::table('nvoos_posts')->insert(array(
+    			'title' => 'Stale renewal',
+    			'content' => '',
+    			'status' => 'publish',
+    			'type' => 'deal',
+    			'slug' => 'stale-renewal',
+    			'meta' => json_encode(array(
+    				'lead_id' => $this->contactId,
+    				'pipeline_stage' => 'proposal',
+    				'deal_amount' => 5000,
+    			)),
+    			'created_at' => $old,
+    			'updated_at' => $old,
+    		));
+
+    		$overview = $this->getJson('/api/v1/crm/overview?stale_days=14')->assertOk()->json();
+
+    		$open = $this->getJson('/api/v1/crm/deals?view=open')->assertOk()->json();
+    		$this->assertSame($overview['deals']['open'], $open['total']);
+
+    		$stale = $this->getJson('/api/v1/crm/deals?view=stale&stale_days=14')->assertOk()->json();
+    		$this->assertSame($overview['deals']['stale'], $stale['total']);
+    		$this->assertSame('Stale renewal', $stale['items'][0]['title']);
+    		$this->assertArrayHasKey('unchanged_for_days', $stale['items'][0]);
+    	}
+
+    	public function test_the_pipeline_counts_each_deal_once_and_reports_weight(): void
+    	{
+    		DB::table('nvoos_posts')->insert(array(
+    			'title' => 'Conflicted',
+    			'content' => '',
+    			'status' => 'publish',
+    			'type' => 'deal',
+    			'slug' => 'conflicted',
+    			'meta' => json_encode(array(
+    				'deal_stage' => 'negotiation',
+    				'pipeline_stage' => 'proposal',
+    				'deal_amount' => 2000,
+    			)),
+    			'created_at' => now(),
+    			'updated_at' => now(),
+    		));
+
+    		$rows = $this->getJson('/api/v1/crm/pipeline')->assertOk()->json();
+
+    		$byStage = array();
+    		foreach ( $rows as $row ) {
+    			$byStage[ $row['stage'] ] = $row;
+    		}
+
+    		$this->assertSame(1, $byStage['negotiation']['count']);
+    		$this->assertSame(1, $byStage['proposal']['count']);
+    		$this->assertEqualsWithDelta(2000.0 * 0.8, $byStage['negotiation']['weighted'], 0.01);
+
+    		$this->assertSame(2, array_sum(array_column($rows, 'count')));
+    	}
+
+    	// ── Fixtures ──────────────────────────────────────────────────────────
+
+    	/**
+    	 * Seed one CRM task.
+    	 */
+    	private function task(string $title, string $due, string $completed): int
+    	{
+    		return DB::table('nvoos_posts')->insertGetId(array(
+    			'title' => $title,
+    			'content' => '',
+    			'status' => 'publish',
+    			'type' => 'crm_activity',
+    			'slug' => 'task-' . md5($title),
+    			'meta' => json_encode(array(
+    				'activity_type' => 'task',
+    				'contact_id' => $this->contactId,
+    				'due_date' => $due,
+    				'completed' => $completed,
+    			)),
+    			'created_at' => now(),
+    			'updated_at' => now(),
+    		));
+    	}
 
     private function seedContent(): void
     {

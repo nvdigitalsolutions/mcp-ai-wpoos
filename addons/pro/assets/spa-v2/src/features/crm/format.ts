@@ -25,6 +25,23 @@ export function formatDate( iso: string ): string {
 }
 
 /**
+ * Format a plain amount with thousands separators and up to two decimals.
+ *
+ * CRM aggregates sum deal amounts as stored; the estate may hold more than one
+ * currency, so the overview deliberately does not stamp a symbol on a total.
+ *
+ * @param value Amount.
+ * @return Display string.
+ */
+export function formatNumber( value: number ): string {
+	if ( ! Number.isFinite( value ) ) {
+		return '\u2014';
+	}
+
+	return new Intl.NumberFormat( undefined, { maximumFractionDigits: 2 } ).format( value );
+}
+
+/**
  * Format a 0–1 probability as a whole percentage.
  *
  * @param probability 0–1 win probability.

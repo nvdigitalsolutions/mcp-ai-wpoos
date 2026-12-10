@@ -36,6 +36,31 @@
 - **Per-estate isolation.** The new tables carry `tenant_id`; package models scope every read through a host-registered `TenantScope` resolver, so the same slug can exist in two estates with different definitions and results.
 - **Honest limits.** The Laravel inbox reads ingested messages but cannot reply — `POST /crm/conversations/{id}/reply` answers `channel_transport_unavailable` (501 with a gate payload) because no channel transport exists here. Campaign records, transitions and counters are served, but scheduling reports `runner:false` until a transport exists. Content rows (`nvoos_posts`) remain estate-agnostic, a runtime-wide limitation rather than a CRM choice.
 
+### Added — CRM home and insights (Proposal 195 S6)
+
+- **CRM Home cockpit.** `/crm` now opens on a six-metric overview — unread
+  conversations, tasks due (with overdue), campaigns to run, failed sends,
+  stalled deals, and open/weighted pipeline value — from one `GET /crm/overview`
+  request served by both runtimes. Each card deep-links to the filtered list
+  that produced its number, and the overview and the list run the same
+  predicate, so a count and its destination cannot drift.
+- **Filtered views behind the cards.** `GET /crm/deals?view=open|stale` runs
+  before pagination over a bounded scan, with `stale_days` (1–365) and
+  `window_days` (1–30) arguments; the deal list shows the active filter as a
+  dismissible banner. Campaigns render `attention=ready|failed` from the
+  per-campaign counters and add a Failures column.
+- **Insights.** Pipeline by stage, weighted forecast and recent activity read
+  the same aggregates. Amounts are summed as stored and the page says so, so a
+  multi-currency estate is not shown a false total.
+
+### Fixed — CRM pipeline double counting
+
+- **`get_pipeline` counted a deal once per matching legacy stage meta family**
+  (`deal_stage`, `_deal_stage`, `pipeline_stage`), inflating counts and totals.
+  A deal now counts once and carries its per-row `weighted` value; hydration
+  also reads the `amount` third-family fallback and `stage_changed_at` on both
+  hosts.
+
 ### Fixed — CRM contract classification and cache staleness
 
 - **CRM endpoint classification.** The shared endpoint contract listed `crm` for both runtimes but the Laravel capability `REASONS` map omitted it, so the key reported as an unexplained gap (hidden by a stale container copy of the app). It is now classified `route`, the contract's canonical reason matches, and the WordPress override stays `toolkit-shaped`.

@@ -213,48 +213,408 @@ class CrmContactDirectory {
 	 * @return list<array{stage: string, count: int, value: float}>
 	 */
 	public function pipeline(): array {
-		$rows = DB::table( self::TABLE )
-			->where( 'type', 'deal' )
-			->whereIn( 'status', array( 'publish', 'draft', 'pending', 'private' ) )
-			->whereNull( 'deleted_at' )
-			->get( array( 'id', 'meta' ) );
+		return $this->pipelineRows( $this->dealMetrics( 14 )['stages'] );
+	}
 
-		$by_stage = array();
+	/**
+	 * Aggregate deal metrics over a bounded scan.
+	 *
+	 * The definitions mirror the WordPress digest: a deal is open when its
+	 * stage is neither won nor lost, and stalled when its stage anchor
+	 * (`stage_changed_at`, falling back to `updated_at`) is at least
+	 * `stale_days` old. The overview cards and the filtered deal views share
+	 * this method, so their numbers cannot disagree.
+	 *
+	 * @param int $staleDays Stalled threshold in days.
+	 * @return array{stages: array<string, array{count: int, value: float, weighted: float}>, open: int, pipeline_value: float, weighted_value: float, stale: list<array<string, mixed>>, stale_count: int}
+	 */
+	public function dealMetrics( int $staleDays ): array {
+		$rows = $this->dealRows();
+		$now  = Carbon::now()->getTimestamp();
+
+		$stages         = array();
+		$open           = 0;
+		$pipelineValue  = 0.0;
+		$weightedValue  = 0.0;
+		$stale          = array();
+		$staleCount     = 0;
 
 		foreach ( $rows as $row ) {
 			$deal  = $this->dealFields( $this->meta( $row->meta ) );
 			$stage = (string) $deal['stage'];
+			$value = (float) $deal['amount'];
+			$odds  = max( 0.0, min( 1.0, (float) $deal['probability'] ) );
 
-			if ( ! isset( $by_stage[ $stage ] ) ) {
-				$by_stage[ $stage ] = array(
-					'stage' => $stage,
-					'count' => 0,
-					'value' => 0.0,
+			if ( ! isset( $stages[ $stage ] ) ) {
+				$stages[ $stage ] = array(
+					'count'    => 0,
+					'value'    => 0.0,
+					'weighted' => 0.0,
 				);
 			}
 
-			++$by_stage[ $stage ]['count'];
-			$by_stage[ $stage ]['value'] += (float) $deal['amount'];
+			++$stages[ $stage ]['count'];
+			$stages[ $stage ]['value']    += $value;
+			$stages[ $stage ]['weighted'] += $value * $odds;
+
+			if ( $this->isClosedStage( $stage ) ) {
+				continue;
+			}
+
+			++$open;
+			$pipelineValue += $value;
+			$weightedValue += $value * $odds;
+
+			$days = $this->unchangedDays( $deal, $now, $row->updated_at );
+
+			if ( null !== $days && $days >= $staleDays ) {
+				++$staleCount;
+				$stale[] = array(
+					'id'                 => (int) $row->id,
+					'title'              => (string) $row->title,
+					'stage'              => $stage,
+					'amount'             => $value,
+					'unchanged_for_days' => $days,
+				);
+			}
 		}
 
-		$pipeline = array();
+		usort(
+			$stale,
+			static function ( array $a, array $b ): int {
+				return $b['unchanged_for_days'] <=> $a['unchanged_for_days'];
+			}
+		);
 
-		foreach ( array_keys( self::STAGES ) as $stage ) {
-			$pipeline[] = $by_stage[ $stage ] ?? array(
-				'stage' => $stage,
-				'count' => 0,
-				'value' => 0.0,
+		return array(
+			'stages'         => $stages,
+			'open'           => $open,
+			'pipeline_value' => $pipelineValue,
+			'weighted_value' => $weightedValue,
+			'stale'          => array_slice( $stale, 0, 5 ),
+			'stale_count'    => $staleCount,
+		);
+	}
+
+	/**
+	 * A filtered deal page (`view=open|stale`).
+	 *
+	 * The filter runs before pagination over a bounded scan so `total` matches
+	 * the overview card that links here.
+	 *
+	 * @param array<string, mixed> $args      search, page, per_page, orderby, order.
+	 * @param string               $view      open|stale.
+	 * @param int                  $staleDays Stalled threshold in days.
+	 * @return array{items: list<array<string, mixed>>, total: int, page: int, per_page: int}
+	 */
+	public function dealListing( array $args, string $view, int $staleDays ): array {
+		$page     = max( 1, (int) ( $args['page'] ?? 1 ) );
+		$perPage  = min( 100, max( 1, (int) ( $args['per_page'] ?? 25 ) ) );
+		$search   = strtolower( trim( (string) ( $args['search'] ?? '' ) ) );
+		$rows     = $this->dealRows();
+		$now      = Carbon::now()->getTimestamp();
+		$items    = array();
+
+		foreach ( $rows as $row ) {
+			if ( '' !== $search && false === strpos( strtolower( (string) $row->title ), $search ) ) {
+				continue;
+			}
+
+			$deal = $this->dealFields( $this->meta( $row->meta ) );
+
+			if ( $this->isClosedStage( (string) $deal['stage'] ) ) {
+				continue;
+			}
+
+			if ( 'stale' === $view ) {
+				$days = $this->unchangedDays( $deal, $now, $row->updated_at );
+
+				if ( null === $days || $days < $staleDays ) {
+					continue;
+				}
+
+				$deal['unchanged_for_days'] = $days;
+			}
+
+			$deal['id']         = (int) $row->id;
+			$deal['title']      = (string) $row->title;
+			$deal['notes']      = (string) ( $row->content ?? '' );
+			$deal['created_at'] = $this->iso( $row->created_at );
+			$deal['updated_at'] = $this->iso( $row->updated_at );
+
+			$items[] = $deal;
+		}
+
+		return array(
+			'items'    => array_slice( $items, ( $page - 1 ) * $perPage, $perPage ),
+			'total'    => count( $items ),
+			'page'     => $page,
+			'per_page' => $perPage,
+		);
+	}
+
+	/**
+	 * Tasks due within the window, overdue first.
+	 *
+	 * A CRM task is an activity with `activity_type=task` that is not
+	 * completed. A date-only due value covers the whole day, so a task due
+	 * today is not overdue until the day ends.
+	 *
+	 * @param int $windowDays Look-ahead window in days.
+	 * @return array{due: int, overdue: int, due_soon: int, items: list<array<string, mixed>>}
+	 */
+	public function taskMetrics( int $windowDays ): array {
+		$rows = DB::table( self::TABLE )
+			->where( 'type', 'crm_activity' )
+			->whereIn( 'status', array( 'publish', 'draft', 'pending', 'private' ) )
+			->whereNull( 'deleted_at' )
+			->orderBy( 'created_at', 'desc' )
+			->limit( 500 )
+			->get( array( 'id', 'title', 'meta', 'created_at' ) );
+
+		$now      = Carbon::now();
+		$overdue  = 0;
+		$upcoming = 0;
+		$items    = array();
+
+		foreach ( $rows as $row ) {
+			$meta = $this->meta( $row->meta );
+
+			if ( 'task' !== ( $meta['activity_type'] ?? '' ) ) {
+				continue;
+			}
+
+			if ( '' !== (string) ( $meta['completed'] ?? '' ) ) {
+				continue;
+			}
+
+			$due = (string) ( $meta['due_date'] ?? $meta['due_at'] ?? '' );
+
+			if ( '' === $due ) {
+				continue;
+			}
+
+			$start = 10 === strlen( $due )
+				? Carbon::parse( $due, (string) config( 'app.timezone', 'UTC' ) )->startOfDay()
+				: Carbon::parse( $due );
+
+			$end = 10 === strlen( $due ) ? $start->copy()->endOfDay() : $start->copy();
+
+			if ( $end->lessThan( $now ) ) {
+				++$overdue;
+			} elseif ( $start->lessThanOrEqualTo( $now->copy()->addDays( $windowDays ) ) ) {
+				++$upcoming;
+			} else {
+				continue;
+			}
+
+			$items[] = array(
+				'id'         => (int) $row->id,
+				'title'      => (string) $row->title,
+				'due'        => $due,
+				'overdue'    => $end->lessThan( $now ),
+				'contact_id' => $this->activityContactId( $meta ),
+			);
+		}
+
+		usort(
+			$items,
+			static function ( array $a, array $b ): int {
+				return strcmp( (string) $a['due'], (string) $b['due'] );
+			}
+		);
+
+		return array(
+			'due'      => $overdue + $upcoming,
+			'overdue'  => $overdue,
+			'due_soon' => $upcoming,
+			'items'    => array_slice( $items, 0, 5 ),
+		);
+	}
+
+	/**
+	 * The newest CRM activity and message rows.
+	 *
+	 * @param int $limit Maximum entries.
+	 * @return list<array<string, mixed>>
+	 */
+	public function recentActivity( int $limit = 8 ): array {
+		$rows = DB::table( self::TABLE )
+			->whereIn( 'type', array( 'crm_activity', 'crm_message' ) )
+			->whereIn( 'status', array( 'publish', 'draft', 'pending', 'private' ) )
+			->whereNull( 'deleted_at' )
+			->orderBy( 'created_at', 'desc' )
+			->orderBy( 'id', 'desc' )
+			->limit( 40 )
+			->get( array( 'id', 'type', 'title', 'meta', 'created_at' ) );
+
+		$entries = array();
+		$names   = array();
+
+		foreach ( $rows as $row ) {
+			$meta = $this->meta( $row->meta );
+
+			if ( 'crm_activity' === $row->type ) {
+				$type    = (string) ( $meta['activity_type'] ?? 'note' );
+				$channel = '';
+			} else {
+				$channel = $this->slug( (string) ( $meta['channel'] ?? $meta['_channel'] ?? '' ) );
+				$type    = '' === $channel ? 'note' : $channel;
+			}
+
+			$contactId = 'crm_activity' === $row->type
+				? $this->activityContactId( $meta )
+				: (int) ( $meta['contact_id'] ?? $meta['_contact_id'] ?? 0 );
+
+			$entries[] = array(
+				'id'           => ( 'crm_activity' === $row->type ? 'activity:' : 'message:' ) . (int) $row->id,
+				'type'         => $type,
+				'contact_id'   => $contactId,
+				'contact_name' => '',
+				'summary'      => (string) $row->title,
+				'channel'      => $channel,
+				'occurred_at'  => $this->iso( $row->created_at ),
 			);
 
-			unset( $by_stage[ $stage ] );
+			if ( $contactId > 0 ) {
+				$names[ $contactId ] = true;
+			}
+		}
+
+		if ( array() !== $names ) {
+			$leads = DB::table( self::TABLE )
+				->whereIn( 'id', array_keys( $names ) )
+				->get( array( 'id', 'title' ) );
+
+			$titles = array();
+
+			foreach ( $leads as $lead ) {
+				$titles[ (int) $lead->id ] = (string) $lead->title;
+			}
+
+			foreach ( $entries as $index => $entry ) {
+				$entries[ $index ]['contact_name'] = $titles[ (int) $entry['contact_id'] ] ?? '';
+			}
+		}
+
+		usort(
+			$entries,
+			static function ( array $a, array $b ): int {
+				return strcmp( (string) $b['occurred_at'], (string) $a['occurred_at'] );
+			}
+		);
+
+		return array_slice( $entries, 0, $limit );
+	}
+
+	/**
+	 * Stage rows in pipeline order, including unknown stages.
+	 *
+	 * @param array<string, array{count: int, value: float, weighted: float}> $stages Stage totals.
+	 * @return list<array{stage: string, count: int, value: float, weighted: float}>
+	 */
+	private function pipelineRows( array $stages ): array {
+		$rows = array();
+
+		foreach ( array_keys( self::STAGES ) as $stage ) {
+			$totals = $stages[ $stage ] ?? array(
+				'count'    => 0,
+				'value'    => 0.0,
+				'weighted' => 0.0,
+			);
+
+			$rows[] = array(
+				'stage'    => $stage,
+				'count'    => (int) $totals['count'],
+				'value'    => (float) $totals['value'],
+				'weighted' => (float) $totals['weighted'],
+			);
+
+			unset( $stages[ $stage ] );
 		}
 
 		// Unknown stages keep their rows visible instead of vanishing.
-		foreach ( $by_stage as $row ) {
-			$pipeline[] = $row;
+		foreach ( $stages as $stage => $totals ) {
+			$rows[] = array(
+				'stage'    => (string) $stage,
+				'count'    => (int) $totals['count'],
+				'value'    => (float) $totals['value'],
+				'weighted' => (float) $totals['weighted'],
+			);
 		}
 
-		return $pipeline;
+		return $rows;
+	}
+
+	/**
+	 * All deal rows for a dashboard scan.
+	 *
+	 * @return \Illuminate\Support\Collection<int, object>
+	 */
+	private function dealRows() {
+		return DB::table( self::TABLE )
+			->where( 'type', 'deal' )
+			->whereIn( 'status', array( 'publish', 'draft', 'pending', 'private' ) )
+			->whereNull( 'deleted_at' )
+			->orderBy( 'id', 'desc' )
+			->limit( 500 )
+			->get( array( 'id', 'title', 'content', 'meta', 'created_at', 'updated_at' ) );
+	}
+
+	/**
+	 * Whether a stage is won or lost.
+	 */
+	private function isClosedStage( string $stage ): bool {
+		return in_array( $stage, array( 'closed_won', 'closed_lost' ), true );
+	}
+
+	/**
+	 * Days a deal has held its current stage.
+	 *
+	 * The anchor is `stage_changed_at`, falling back to the row's modified
+	 * time — the same precedence the WordPress digest uses, so the stale card
+	 * counts the same deals on both hosts.
+	 *
+	 * @param array<string, mixed> $deal     Deal fields.
+	 * @param int                  $now      Current UTC timestamp.
+	 * @param mixed                $fallback Modified timestamp when no anchor exists.
+	 */
+	private function unchangedDays( array $deal, int $now, mixed $fallback = null ): ?int {
+		$anchor = (string) ( $deal['stage_changed_at'] ?? '' );
+
+		if ( '' === $anchor ) {
+			$anchor = (string) ( $fallback ?? '' );
+		}
+
+		if ( '' === $anchor ) {
+			return null;
+		}
+
+		// Stored timestamps are UTC; an ISO value carries its own offset.
+		$parsed = preg_match( '/Z$|[+-]\d{2}:\d{2}$/', $anchor )
+			? Carbon::parse( $anchor )
+			: Carbon::parse( $anchor, 'UTC' );
+
+		return (int) floor( ( $now - $parsed->getTimestamp() ) / 86400 );
+	}
+
+	/**
+	 * Resolve the contact id an activity is attached to.
+	 *
+	 * @param array<string, mixed> $meta Row meta.
+	 */
+	private function activityContactId( array $meta ): int {
+		$contactId = (int) ( $meta['_activity_contact_id'] ?? $meta['contact_id'] ?? 0 );
+
+		if ( $contactId > 0 ) {
+			return $contactId;
+		}
+
+		$relatedType = (string) ( $meta['related_type'] ?? '' );
+
+		return in_array( $relatedType, array( 'lead', 'contact' ), true )
+			? (int) ( $meta['related_id'] ?? 0 )
+			: 0;
 	}
 
 	/**
@@ -835,15 +1195,16 @@ class CrmContactDirectory {
 		$lead_id     = (int) $this->first( $meta, array( 'lead_id', '_lead_id', 'contact_id' ), 0 );
 
 		return array(
-			'amount'      => (float) $this->first( $meta, array( 'deal_amount', '_deal_amount' ), 0 ),
-			'currency'    => (string) $this->first( $meta, array( 'deal_currency', '_deal_currency' ), 'USD' ),
-			'stage'       => $stage,
-			'probability' => null === $probability ? ( self::STAGES[ $stage ] ?? 0.0 ) : (float) $probability,
-			'lead_id'     => $lead_id,
-			'contact_id'  => $lead_id,
-			'owner_id'    => (int) $this->first( $meta, array( 'owner_id', '_deal_owner' ), 0 ),
-			'close_date'  => (string) $this->first( $meta, array( 'close_date', '_deal_close_date' ), '' ),
-			'lost_reason' => (string) $this->first( $meta, array( 'lost_reason', '_deal_lost_reason' ), '' ),
+			'amount'           => (float) $this->first( $meta, array( 'deal_amount', '_deal_amount', 'amount' ), 0 ),
+			'currency'         => (string) $this->first( $meta, array( 'deal_currency', '_deal_currency' ), 'USD' ),
+			'stage'            => $stage,
+			'probability'      => null === $probability ? ( self::STAGES[ $stage ] ?? 0.0 ) : (float) $probability,
+			'lead_id'          => $lead_id,
+			'contact_id'       => $lead_id,
+			'owner_id'         => (int) $this->first( $meta, array( 'owner_id', '_deal_owner' ), 0 ),
+			'close_date'       => (string) $this->first( $meta, array( 'close_date', '_deal_close_date' ), '' ),
+			'lost_reason'      => (string) $this->first( $meta, array( 'lost_reason', '_deal_lost_reason' ), '' ),
+			'stage_changed_at' => (string) $this->first( $meta, array( 'stage_changed_at' ), '' ),
 		);
 	}
 

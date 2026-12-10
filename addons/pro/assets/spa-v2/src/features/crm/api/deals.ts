@@ -96,11 +96,23 @@ export function toDeal( raw: unknown ): CrmDeal {
 }
 
 export class DealsClient extends CrmHttp {
-	/** List deals (server-side pagination + search). */
-	async list( options: CrmListOptions = {} ): Promise< CrmListEnvelope< CrmDeal > > {
+	/** List deals (server-side pagination + search + open/stale views). */
+	async list(
+		options: CrmListOptions & { view?: string; staleDays?: number } = {}
+	): Promise< CrmListEnvelope< CrmDeal > > {
 		const page = Math.max( 1, Math.floor( options.page ?? 1 ) );
 		const perPage = clampPerPage( options.perPage );
-		const raw = await this.getJson< unknown >( '/deals', listParams( options ), options.signal );
+		const params = listParams( options );
+
+		if ( options.view ) {
+			params.set( 'view', options.view );
+		}
+
+		if ( options.staleDays ) {
+			params.set( 'stale_days', String( options.staleDays ) );
+		}
+
+		const raw = await this.getJson< unknown >( '/deals', params, options.signal );
 		const envelope = asEnvelope< unknown >( raw, page, perPage );
 
 		return {

@@ -548,6 +548,7 @@ Route::prefix('api/v1')->group(function (): void {
             // is the contract: lists are bare page envelopes, single records are
             // bare rows, and segment/campaign endpoints are tool envelopes.
             Route::middleware('pro.entitlement:crm')->prefix('crm')->group(function (): void {
+                Route::get('/overview', [CrmController::class, 'overview']);
                 Route::get('/contacts', [CrmController::class, 'contacts']);
                 Route::get('/contacts/{id}', [CrmController::class, 'contact'])->whereNumber('id');
                 Route::get('/contacts/{id}/timeline', [CrmController::class, 'contactTimeline'])->whereNumber('id');
