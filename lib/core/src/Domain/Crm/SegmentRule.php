@@ -54,8 +54,9 @@ final class SegmentRule
             $groups = array();
         }
 
-        // Convenience: a flat conditions list is one all-group.
-        if (array() === $groups && isset( $row['conditions'] ) && is_array( $row['conditions'] )) {
+        		// Convenience: a flat conditions list is one all-group. An empty list
+        		// stays empty so a rule with no conditions is refused by the caller.
+        		if (array() === $groups && isset( $row['conditions'] ) && is_array( $row['conditions'] ) && array() !== $row['conditions']) {
             $groups = array(
                 array(
                     'match'      => SegmentGroup::MATCH_ALL,

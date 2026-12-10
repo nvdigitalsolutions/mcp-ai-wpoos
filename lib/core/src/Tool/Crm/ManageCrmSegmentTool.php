@@ -240,12 +240,12 @@ final class ManageCrmSegmentTool extends AbstractTool
             );
         }
 
-        if (array() === $rule->groups) {
-            return $this->errors->validationFailed(
-                'A segment needs at least one condition.',
-                array('conditions' => array('Add a condition so the segment does not match everyone.'))
-            );
-        }
+        		if (0 === $rule->conditionCount()) {
+        			return $this->errors->validationFailed(
+        				'A segment needs at least one condition.',
+        				array('conditions' => array('Add a condition so the segment does not match everyone.'))
+        			);
+        		}
 
         $id = $this->segmentId(trim($this->stringParam($arguments, 'id')), $name);
 

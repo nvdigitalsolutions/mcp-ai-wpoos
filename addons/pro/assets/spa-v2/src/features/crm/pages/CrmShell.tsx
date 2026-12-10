@@ -31,6 +31,8 @@ const CRM_TABS: CrmTab[] = [
 	{ to: '/crm/companies', label: __( 'Companies', 'nvoos-pro-spa' ) },
 	{ to: '/crm/deals', label: __( 'Deals', 'nvoos-pro-spa' ) },
 	{ to: '/crm/inbox', label: __( 'Inbox', 'nvoos-pro-spa' ) },
+	{ to: '/crm/segments', label: __( 'Segments', 'nvoos-pro-spa' ) },
+	{ to: '/crm/campaigns', label: __( 'Campaigns', 'nvoos-pro-spa' ) },
 	{ to: '/crm/records', label: __( 'Records', 'nvoos-pro-spa' ) },
 ];
 
