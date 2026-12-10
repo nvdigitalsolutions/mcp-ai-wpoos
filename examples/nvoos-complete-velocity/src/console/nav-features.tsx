@@ -124,7 +124,7 @@ export const CONSOLE_NAV_GROUPS: ConsoleNavGroup[] = [
   		id: 'command-centers',
   		label: 'Command Centers',
   		items: [
-  			{ path: '/crm', label: 'CRM', icon: '🏢', capability: 'manage_options', feature: 'crm' },
+  			{ path: '/crm', label: 'CRM', icon: '🏢', capability: 'manage_options', feature: 'crm', endpoint: 'crm' },
   			{ path: '/pm', label: 'Projects', icon: '📁', capability: 'manage_options', feature: 'project_management' },
 	  		{ path: '/professions', label: 'Professions', icon: '👔', capability: 'manage_options', endpoint: 'professions' },
 	  		{ path: '/teams', label: 'Teams', icon: '👥', capability: 'manage_options' },
