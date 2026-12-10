@@ -1,7 +1,7 @@
 # Proposal 191 — Implementation Plan (Business Profile & Outreach Admissibility)
 
 **Date:** 2026-12-07
-**Status:** 📝 Planned — no code started.
+**Status:** ✅ Shipped — P0–P3 landed in #8798 (`70ac35cc17`): business profile, import gate, lineage, suppression, deliverability and export. The unchecked boxes in §9 are the historical merge checklist, not open work.
 **Implements:** [Proposal 191 — Business Profile, Import Admissibility & Outreach Context](./191-business-profile-and-outreach-admissibility-proposal.md)
 **Companions:** [Proposal 129 plan](./129-outreach-crm-sellbird-hardening-implementation-plan.md) · [CRM toolkit README](../../../addons/pro/includes/tools/crm/README.md) · [ICP README](../../../addons/pro/includes/tools/crm/icp/README.md) · skills `mcp-ai-wpoos-toolkit-creation`, `mcp-ai-wpoos-toolkit-audit`, `wp-plugin-options-storage`, `wp-security-audit`.
 
