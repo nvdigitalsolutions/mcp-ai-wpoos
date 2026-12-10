@@ -60,20 +60,20 @@ final class Campaign
     {
         $channels = $row['channels'] ?? array();
 
-        if (! is_array( $channels )) {
+        if (! is_array($channels)) {
             $channels = array();
         }
 
         return new self(
             id: (string) ( $row['id'] ?? '' ),
             name: (string) ( $row['name'] ?? '' ),
-            segmentId: isset( $row['segment_id'] ) && '' !== (string) $row['segment_id'] ? (string) $row['segment_id'] : null,
-            channels: array_values( array_map( 'strval', $channels ) ),
-            status: CampaignStateMachine::normalise( (string) ( $row['status'] ?? CampaignStateMachine::DRAFT ) ),
-            scheduledAt: self::date( $row['scheduled_at'] ?? null ),
+            segmentId: isset($row['segment_id']) && '' !== (string) $row['segment_id'] ? (string) $row['segment_id'] : null,
+            channels: array_values(array_map('strval', $channels)),
+            status: CampaignStateMachine::normalise((string) ( $row['status'] ?? CampaignStateMachine::DRAFT )),
+            scheduledAt: self::date($row['scheduled_at'] ?? null),
             audienceCount: (int) ( $row['audience_count'] ?? 0 ),
-            counters: is_array( $row['counters'] ?? null ) ? $row['counters'] : array(),
-            meta: is_array( $row['meta'] ?? null ) ? $row['meta'] : array(),
+            counters: is_array($row['counters'] ?? null) ? $row['counters'] : array(),
+            meta: is_array($row['meta'] ?? null) ? $row['meta'] : array(),
         );
     }
 
@@ -89,7 +89,7 @@ final class Campaign
             'channels'       => $this->channels,
             'status'         => $this->status,
             'scheduled_at'   => null !== $this->scheduledAt
-                ? $this->scheduledAt->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d\TH:i:s\Z' )
+                ? $this->scheduledAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')
                 : null,
             'audience_count' => $this->audienceCount,
             'counters'       => $this->counters,
@@ -99,14 +99,14 @@ final class Campaign
 
     private static function date(mixed $value): ?DateTimeImmutable
     {
-        if ( $value instanceof DateTimeImmutable ) {
+        if ($value instanceof DateTimeImmutable) {
             return $value;
         }
 
-        if ( is_string( $value ) && '' !== trim( $value ) ) {
+        if (is_string($value) && '' !== trim($value)) {
             try {
-                return new DateTimeImmutable( $value );
-            } catch ( Exception ) {
+                return new DateTimeImmutable($value);
+            } catch (Exception) {
                 return null;
             }
         }

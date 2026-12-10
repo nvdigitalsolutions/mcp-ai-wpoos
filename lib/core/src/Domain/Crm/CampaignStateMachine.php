@@ -57,17 +57,17 @@ final class CampaignStateMachine
 
     public static function normalise(string $state): string
     {
-        $state = strtolower( trim( $state ) );
+        $state = strtolower(trim($state));
 
-        return in_array( $state, self::STATES, true ) ? $state : self::DRAFT;
+        return in_array($state, self::STATES, true) ? $state : self::DRAFT;
     }
 
     public function canTransition(string $from, string $to): bool
     {
-        $from = self::normalise( $from );
-        $to   = self::normalise( $to );
+        $from = self::normalise($from);
+        $to   = self::normalise($to);
 
-        return in_array( $to, self::TRANSITIONS[ $from ] ?? array(), true );
+        return in_array($to, self::TRANSITIONS[ $from ] ?? array(), true);
     }
 
     /**
@@ -75,9 +75,9 @@ final class CampaignStateMachine
      */
     public function assertTransition(string $from, string $to): void
     {
-        if (! $this->canTransition( $from, $to )) {
+        if (! $this->canTransition($from, $to)) {
             throw new InvalidArgumentException(
-                sprintf( 'A campaign cannot move from %s to %s.', self::normalise( $from ), self::normalise( $to ) )
+                sprintf('A campaign cannot move from %s to %s.', self::normalise($from), self::normalise($to))
             );
         }
     }
@@ -87,13 +87,13 @@ final class CampaignStateMachine
      */
     public function nextStates(string $from): array
     {
-        $from = self::normalise( $from );
+        $from = self::normalise($from);
 
         return self::TRANSITIONS[ $from ] ?? array();
     }
 
     public function isTerminal(string $state): bool
     {
-        return in_array( self::normalise( $state ), array( self::COMPLETED, self::CANCELLED ), true );
+        return in_array(self::normalise($state), array( self::COMPLETED, self::CANCELLED ), true);
     }
 }

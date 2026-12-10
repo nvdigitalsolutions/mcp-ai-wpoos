@@ -57,7 +57,7 @@ final class ManageCrmCampaignToolTest extends TestCase
 
     private function tool(): ManageCrmCampaignTool
     {
-        return new ManageCrmCampaignTool( $this->errors, $this->campaigns );
+        return new ManageCrmCampaignTool($this->errors, $this->campaigns);
     }
 
     /**
@@ -73,18 +73,18 @@ final class ManageCrmCampaignToolTest extends TestCase
         $tool   = $this->tool();
         $schema = $tool->getParametersSchema();
 
-        $this->assertSame( 'manage_crm_campaign', $tool->getSlug() );
-        $this->assertSame( 'edit_posts', $tool->getRequiredCapability() );
-        $this->assertSame( ManageCrmCampaignTool::ACTIONS, $schema['properties']['action']['enum'] );
-        $this->assertContains( 'email', $schema['properties']['channels']['items']['enum'] );
-        $this->assertSame( CampaignStateMachine::STATES, $schema['properties']['to']['enum'] );
+        $this->assertSame('manage_crm_campaign', $tool->getSlug());
+        $this->assertSame('edit_posts', $tool->getRequiredCapability());
+        $this->assertSame(ManageCrmCampaignTool::ACTIONS, $schema['properties']['action']['enum']);
+        $this->assertContains('email', $schema['properties']['channels']['items']['enum']);
+        $this->assertSame(CampaignStateMachine::STATES, $schema['properties']['to']['enum']);
     }
 
     public function test_it_requires_a_logged_in_user(): void
     {
-        $this->expectException( AccessDeniedException::class );
+        $this->expectException(AccessDeniedException::class);
 
-        $this->tool()->execute( array( 'action' => 'list' ), array() );
+        $this->tool()->execute(array( 'action' => 'list' ), array());
     }
 
     public function test_it_lists_and_reads_campaigns(): void
@@ -93,31 +93,31 @@ final class ManageCrmCampaignToolTest extends TestCase
             'spring' => array( 'id' => 'spring', 'name' => 'Spring', 'status' => 'draft' ),
         );
 
-        $list = $this->tool()->execute( array( 'action' => 'list' ), $this->context() );
+        $list = $this->tool()->execute(array( 'action' => 'list' ), $this->context());
 
-        $this->assertSame( 1, $list['data']['total'] );
-        $this->assertSame( 'spring', $list['data']['items'][0]['id'] );
+        $this->assertSame(1, $list['data']['total']);
+        $this->assertSame('spring', $list['data']['items'][0]['id']);
 
-        $get = $this->tool()->execute( array( 'action' => 'get', 'id' => 'spring' ), $this->context() );
+        $get = $this->tool()->execute(array( 'action' => 'get', 'id' => 'spring' ), $this->context());
 
-        $this->assertTrue( $get['success'] );
-        $this->assertSame( 'Spring', $get['data']['campaign']['name'] );
+        $this->assertTrue($get['success']);
+        $this->assertSame('Spring', $get['data']['campaign']['name']);
     }
 
     public function test_a_missing_campaign_is_not_found(): void
     {
-        $result = $this->tool()->execute( array( 'action' => 'get', 'id' => 'nope' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'get', 'id' => 'nope' ), $this->context());
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'not_found', $result['error']['code'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('not_found', $result['error']['code']);
     }
 
     public function test_save_requires_a_name(): void
     {
-        $result = $this->tool()->execute( array( 'action' => 'save' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'save' ), $this->context());
 
-        $this->assertFalse( $result['success'] );
-        $this->assertArrayHasKey( 'name', $result['error']['data'] );
+        $this->assertFalse($result['success']);
+        $this->assertArrayHasKey('name', $result['error']['data']);
     }
 
     public function test_save_normalises_channels_and_id(): void
@@ -131,10 +131,10 @@ final class ManageCrmCampaignToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertTrue( $result['success'] );
-        $this->assertArrayHasKey( 'spring-launch', $this->campaigns->campaigns );
-        $this->assertSame( array( 'email', 'sms' ), $this->campaigns->campaigns['spring-launch']['channels'] );
-        $this->assertSame( 'draft', $this->campaigns->campaigns['spring-launch']['status'] );
+        $this->assertTrue($result['success']);
+        $this->assertArrayHasKey('spring-launch', $this->campaigns->campaigns);
+        $this->assertSame(array( 'email', 'sms' ), $this->campaigns->campaigns['spring-launch']['channels']);
+        $this->assertSame('draft', $this->campaigns->campaigns['spring-launch']['status']);
     }
 
     public function test_save_refuses_channels_that_are_all_unknown(): void
@@ -148,9 +148,9 @@ final class ManageCrmCampaignToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'validation_failed', $result['error']['code'] );
-        $this->assertSame( array(), $this->campaigns->campaigns );
+        $this->assertFalse($result['success']);
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $this->campaigns->campaigns);
     }
 
     public function test_save_keeps_the_scheduled_time_in_utc(): void
@@ -165,7 +165,7 @@ final class ManageCrmCampaignToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertSame( '2026-03-01T09:00:00Z', $this->campaigns->campaigns['timed']['scheduled_at'] );
+        $this->assertSame('2026-03-01T09:00:00Z', $this->campaigns->campaigns['timed']['scheduled_at']);
     }
 
     public function test_save_refuses_an_invalid_scheduled_time(): void
@@ -180,8 +180,8 @@ final class ManageCrmCampaignToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertFalse( $result['success'] );
-        $this->assertArrayHasKey( 'scheduled_at', $result['error']['data'] );
+        $this->assertFalse($result['success']);
+        $this->assertArrayHasKey('scheduled_at', $result['error']['data']);
     }
 
     public function test_save_dry_run_writes_nothing(): void
@@ -196,10 +196,10 @@ final class ManageCrmCampaignToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertTrue( $result['success'] );
-        $this->assertTrue( $result['data']['dry_run'] );
-        $this->assertSame( 'create', $result['data']['action'] );
-        $this->assertSame( array(), $this->campaigns->campaigns );
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['data']['dry_run']);
+        $this->assertSame('create', $result['data']['action']);
+        $this->assertSame(array(), $this->campaigns->campaigns);
     }
 
     public function test_a_legal_transition_is_applied(): void
@@ -213,8 +213,8 @@ final class ManageCrmCampaignToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertTrue( $result['success'] );
-        $this->assertSame( 'scheduled', $this->campaigns->campaigns['spring']['status'] );
+        $this->assertTrue($result['success']);
+        $this->assertSame('scheduled', $this->campaigns->campaigns['spring']['status']);
     }
 
     public function test_an_illegal_transition_is_refused(): void
@@ -228,9 +228,9 @@ final class ManageCrmCampaignToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'validation_failed', $result['error']['code'] );
-        $this->assertSame( 'completed', $this->campaigns->campaigns['done']['status'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame('completed', $this->campaigns->campaigns['done']['status']);
     }
 
     public function test_an_illegal_dry_run_transition_is_refused_too(): void
@@ -244,8 +244,8 @@ final class ManageCrmCampaignToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'validation_failed', $result['error']['code'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('validation_failed', $result['error']['code']);
     }
 
     public function test_a_transition_needs_a_known_state(): void
@@ -255,8 +255,8 @@ final class ManageCrmCampaignToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertFalse( $result['success'] );
-        $this->assertArrayHasKey( 'to', $result['error']['data'] );
+        $this->assertFalse($result['success']);
+        $this->assertArrayHasKey('to', $result['error']['data']);
     }
 
     public function test_delete_removes_the_campaign(): void
@@ -265,9 +265,9 @@ final class ManageCrmCampaignToolTest extends TestCase
             'spring' => array( 'id' => 'spring', 'name' => 'Spring', 'status' => 'draft' ),
         );
 
-        $result = $this->tool()->execute( array( 'action' => 'delete', 'id' => 'spring' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'delete', 'id' => 'spring' ), $this->context());
 
-        $this->assertTrue( $result['success'] );
-        $this->assertArrayNotHasKey( 'spring', $this->campaigns->campaigns );
+        $this->assertTrue($result['success']);
+        $this->assertArrayNotHasKey('spring', $this->campaigns->campaigns);
     }
 }

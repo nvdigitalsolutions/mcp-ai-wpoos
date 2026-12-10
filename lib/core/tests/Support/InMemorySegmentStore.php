@@ -41,7 +41,7 @@ final class InMemorySegmentStore implements SegmentStoreInterface
      */
     public function listSegments(int $limit = 50, int $offset = 0): array
     {
-        return array_slice( array_values( $this->segments ), $offset, $limit );
+        return array_slice(array_values($this->segments), $offset, $limit);
     }
 
     /**
@@ -58,13 +58,13 @@ final class InMemorySegmentStore implements SegmentStoreInterface
      */
     public function saveSegment(array $segment): ?array
     {
-        if ( $this->refuse ) {
+        if ($this->refuse) {
             return null;
         }
 
         $id = (string) ( $segment['id'] ?? '' );
 
-        if ( '' === $id ) {
+        if ('' === $id) {
             return null;
         }
 
@@ -75,11 +75,11 @@ final class InMemorySegmentStore implements SegmentStoreInterface
 
     public function deleteSegment(string $id): bool
     {
-        if (! isset( $this->segments[ $id ] ) ) {
+        if (! isset($this->segments[ $id ])) {
             return false;
         }
 
-        unset( $this->segments[ $id ] );
+        unset($this->segments[ $id ]);
 
         return true;
     }
@@ -89,13 +89,13 @@ final class InMemorySegmentStore implements SegmentStoreInterface
      */
     public function previewSegment(string $id, int $limit = 10, int $maxScan = 2000): ?array
     {
-        if (! isset( $this->segments[ $id ] ) ) {
+        if (! isset($this->segments[ $id ])) {
             return null;
         }
 
         return array(
             'count'     => $this->preview['count'],
-            'sample'    => array_slice( $this->preview['sample'], 0, max( 0, $limit ) ),
+            'sample'    => array_slice($this->preview['sample'], 0, max(0, $limit)),
             'scanned'   => $this->preview['scanned'],
             'truncated' => $this->preview['truncated'],
         );
@@ -103,14 +103,14 @@ final class InMemorySegmentStore implements SegmentStoreInterface
 
     public function snapshotSegment(string $id, int $limit = 10, int $maxScan = 2000): ?AudienceSnapshot
     {
-        $preview = $this->previewSegment( $id, $limit, $maxScan );
+        $preview = $this->previewSegment($id, $limit, $maxScan);
 
-        if ( null === $preview ) {
+        if (null === $preview) {
             return null;
         }
 
-        $rule = SegmentRule::fromArray( $this->segments[ $id ]['rule'] ?? array() );
+        $rule = SegmentRule::fromArray($this->segments[ $id ]['rule'] ?? array());
 
-        return AudienceSnapshot::fromRule( $id, $rule, $preview, $this->takenAt );
+        return AudienceSnapshot::fromRule($id, $rule, $preview, $this->takenAt);
     }
 }

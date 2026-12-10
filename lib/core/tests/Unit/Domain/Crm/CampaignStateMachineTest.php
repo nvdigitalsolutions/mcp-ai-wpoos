@@ -58,25 +58,25 @@ final class CampaignStateMachineTest extends TestCase
         );
     }
 
-    #[DataProvider( 'legalTransitions' )]
+    #[DataProvider('legalTransitions')]
     public function test_legal_transitions_are_accepted(string $from, string $to): void
     {
         $machine = new CampaignStateMachine();
 
-        $this->assertTrue( $machine->canTransition( $from, $to ) );
-        $machine->assertTransition( $from, $to );
-        $this->addToAssertionCount( 1 );
+        $this->assertTrue($machine->canTransition($from, $to));
+        $machine->assertTransition($from, $to);
+        $this->addToAssertionCount(1);
     }
 
-    #[DataProvider( 'illegalTransitions' )]
+    #[DataProvider('illegalTransitions')]
     public function test_illegal_transitions_are_refused(string $from, string $to): void
     {
         $machine = new CampaignStateMachine();
 
-        $this->assertFalse( $machine->canTransition( $from, $to ) );
+        $this->assertFalse($machine->canTransition($from, $to));
 
-        $this->expectException( InvalidArgumentException::class );
-        $machine->assertTransition( $from, $to );
+        $this->expectException(InvalidArgumentException::class);
+        $machine->assertTransition($from, $to);
     }
 
     public function test_a_failed_transition_names_both_states(): void
@@ -84,31 +84,31 @@ final class CampaignStateMachineTest extends TestCase
         $machine = new CampaignStateMachine();
 
         try {
-            $machine->assertTransition( CampaignStateMachine::COMPLETED, CampaignStateMachine::RUNNING );
+            $machine->assertTransition(CampaignStateMachine::COMPLETED, CampaignStateMachine::RUNNING);
         } catch (InvalidArgumentException $exception) {
-            $this->assertStringContainsString( 'completed', $exception->getMessage() );
-            $this->assertStringContainsString( 'running', $exception->getMessage() );
+            $this->assertStringContainsString('completed', $exception->getMessage());
+            $this->assertStringContainsString('running', $exception->getMessage());
             return;
         }
 
-        $this->fail( 'A completed campaign must not resume.' );
+        $this->fail('A completed campaign must not resume.');
     }
 
     public function test_terminal_states_have_no_exits(): void
     {
         $machine = new CampaignStateMachine();
 
-        $this->assertTrue( $machine->isTerminal( CampaignStateMachine::COMPLETED ) );
-        $this->assertTrue( $machine->isTerminal( CampaignStateMachine::CANCELLED ) );
-        $this->assertFalse( $machine->isTerminal( CampaignStateMachine::RUNNING ) );
-        $this->assertSame( array(), $machine->nextStates( CampaignStateMachine::COMPLETED ) );
-        $this->assertSame( array(), $machine->nextStates( CampaignStateMachine::CANCELLED ) );
+        $this->assertTrue($machine->isTerminal(CampaignStateMachine::COMPLETED));
+        $this->assertTrue($machine->isTerminal(CampaignStateMachine::CANCELLED));
+        $this->assertFalse($machine->isTerminal(CampaignStateMachine::RUNNING));
+        $this->assertSame(array(), $machine->nextStates(CampaignStateMachine::COMPLETED));
+        $this->assertSame(array(), $machine->nextStates(CampaignStateMachine::CANCELLED));
     }
 
     public function test_unknown_states_normalise_to_draft(): void
     {
-        $this->assertSame( CampaignStateMachine::DRAFT, CampaignStateMachine::normalise( 'bogus' ) );
-        $this->assertSame( CampaignStateMachine::RUNNING, CampaignStateMachine::normalise( '  RUNNING ' ) );
+        $this->assertSame(CampaignStateMachine::DRAFT, CampaignStateMachine::normalise('bogus'));
+        $this->assertSame(CampaignStateMachine::RUNNING, CampaignStateMachine::normalise('  RUNNING '));
     }
 
     public function test_next_states_are_declared_in_order(): void
@@ -121,7 +121,7 @@ final class CampaignStateMachineTest extends TestCase
                 CampaignStateMachine::PAUSED,
                 CampaignStateMachine::CANCELLED,
             ),
-            $machine->nextStates( CampaignStateMachine::RUNNING )
+            $machine->nextStates(CampaignStateMachine::RUNNING)
         );
     }
 
@@ -141,12 +141,12 @@ final class CampaignStateMachineTest extends TestCase
             )
         );
 
-        $this->assertSame( 'cmp_1', $campaign->id );
-        $this->assertSame( 'seg_vip', $campaign->segmentId );
-        $this->assertSame( array( 'email', 'whatsapp' ), $campaign->channels );
-        $this->assertSame( CampaignStateMachine::SCHEDULED, $campaign->status );
-        $this->assertSame( 240, $campaign->audienceCount );
-        $this->assertSame( '2026-03-01T09:00:00Z', $campaign->toArray()['scheduled_at'] );
+        $this->assertSame('cmp_1', $campaign->id);
+        $this->assertSame('seg_vip', $campaign->segmentId);
+        $this->assertSame(array( 'email', 'whatsapp' ), $campaign->channels);
+        $this->assertSame(CampaignStateMachine::SCHEDULED, $campaign->status);
+        $this->assertSame(240, $campaign->audienceCount);
+        $this->assertSame('2026-03-01T09:00:00Z', $campaign->toArray()['scheduled_at']);
     }
 
     public function test_an_unknown_status_hydrates_as_draft(): void
@@ -158,10 +158,10 @@ final class CampaignStateMachineTest extends TestCase
             )
         );
 
-        $this->assertSame( CampaignStateMachine::DRAFT, $campaign->status );
-        $this->assertNull( $campaign->segmentId );
-        $this->assertNull( $campaign->scheduledAt );
-        $this->assertSame( array(), $campaign->channels );
+        $this->assertSame(CampaignStateMachine::DRAFT, $campaign->status);
+        $this->assertNull($campaign->segmentId);
+        $this->assertNull($campaign->scheduledAt);
+        $this->assertSame(array(), $campaign->channels);
     }
 
     public function test_a_bad_date_is_ignored(): void
@@ -173,8 +173,8 @@ final class CampaignStateMachineTest extends TestCase
             )
         );
 
-        $this->assertNull( $campaign->scheduledAt );
-        $this->assertNull( $campaign->toArray()['scheduled_at'] );
+        $this->assertNull($campaign->scheduledAt);
+        $this->assertNull($campaign->toArray()['scheduled_at']);
     }
 
     public function test_a_scheduled_campaign_serialises_utc(): void
@@ -186,6 +186,6 @@ final class CampaignStateMachineTest extends TestCase
             )
         );
 
-        $this->assertSame( '2026-03-01T09:00:00Z', $campaign->toArray()['scheduled_at'] );
+        $this->assertSame('2026-03-01T09:00:00Z', $campaign->toArray()['scheduled_at']);
     }
 }

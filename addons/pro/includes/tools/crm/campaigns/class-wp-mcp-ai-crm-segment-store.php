@@ -351,7 +351,7 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 				'orderby'        => 'modified',
 				'order'          => 'DESC',
 				'no_found_rows'  => true,
-				'meta_query'     => array(
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded ID-IN lookup on an indexed meta key.
 					'relation' => 'OR',
 					array(
 						'key'     => 'lead_id',
@@ -414,7 +414,7 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 				'orderby'        => 'date',
 				'order'          => 'DESC',
 				'no_found_rows'  => true,
-				'meta_query'     => array(
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded ID-IN lookup on an indexed meta key.
 					'relation' => 'OR',
 					array(
 						'key'     => '_activity_contact_id',
@@ -452,9 +452,9 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	/**
 	 * Build the segment row for one lead.
 	 *
-	 * @param int                $lead_id      Lead id.
-	 * @param array<int, string> $deal_stages  Lead id → deal stage.
-	 * @param array<int, int>    $last_active  Lead id → last activity timestamp.
+	 * @param int                $lead_id     Lead id.
+	 * @param array<int, string> $deal_stages Lead id → deal stage.
+	 * @param array<int, int>    $last_active Lead id → last activity timestamp.
 	 * @return array<string, mixed>
 	 */
 	private function contact_row( int $lead_id, array $deal_stages, array $last_active ) {

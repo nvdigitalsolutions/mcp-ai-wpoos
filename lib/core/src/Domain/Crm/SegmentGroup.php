@@ -28,8 +28,8 @@ final class SegmentGroup
         public readonly string $match,
         public readonly array $conditions,
     ) {
-        if (! in_array( $match, array( self::MATCH_ALL, self::MATCH_ANY ), true )) {
-            throw new InvalidArgumentException( 'A segment group match must be all or any.' );
+        if (! in_array($match, array( self::MATCH_ALL, self::MATCH_ANY ), true)) {
+            throw new InvalidArgumentException('A segment group match must be all or any.');
         }
     }
 
@@ -45,13 +45,13 @@ final class SegmentGroup
         }
 
         $results = array_map(
-            static fn ( SegmentCondition $condition ): bool => $condition->matches( $contact ),
+            static fn (SegmentCondition $condition): bool => $condition->matches($contact),
             $this->conditions
         );
 
         return self::MATCH_ANY === $this->match
-            ? in_array( true, $results, true )
-            : ! in_array( false, $results, true );
+            ? in_array(true, $results, true)
+            : ! in_array(false, $results, true);
     }
 
     /**
@@ -62,7 +62,7 @@ final class SegmentGroup
         return array(
             'match'      => $this->match,
             'conditions' => array_map(
-                static fn ( SegmentCondition $condition ): array => $condition->toArray(),
+                static fn (SegmentCondition $condition): array => $condition->toArray(),
                 $this->conditions
             ),
         );

@@ -91,6 +91,8 @@
 		<exclude-pattern>*/lib/core/tests/Unit/Tool/LegacyToolAdapterTest.php</exclude-pattern>
 		<exclude-pattern>*/lib/core/tests/Unit/Tool/PortedClusterOneToolsTest.php</exclude-pattern>
 		<exclude-pattern>*/lib/core/tests/Unit/Infrastructure/Frappe/FrappeClientTest.php</exclude-pattern>
+		<exclude-pattern>*/lib/core/tests/Unit/Application/Crm/ContactTimelineTest.php</exclude-pattern>
+		<exclude-pattern>*/lib/core/tests/Unit/Tool/Crm/GetContactTimelineToolTest.php</exclude-pattern>
 		<exclude-pattern>*/lib/core/tests/Unit/Tool/Frappe/FrappeToolsTest.php</exclude-pattern>
 		<exclude-pattern>*/lib/core/tests/Unit/Tool/Frappe/FrappeCreateToolsTest.php</exclude-pattern>
 	</rule>

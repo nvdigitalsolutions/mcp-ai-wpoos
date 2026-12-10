@@ -417,9 +417,15 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 			$cached = self::$post_ids[ $id ];
 
 			// A cached id can outlive the post (trash, rollback, another
-			// request on a persistent worker); never trust it blindly.
-			if ( $cached > 0 && get_post( $cached ) instanceof WP_Post ) {
-				return $cached;
+			// request on a persistent worker). Read through the object cache:
+			// a stale in-memory object must not vouch for a reused id.
+			if ( $cached > 0 ) {
+				wp_cache_delete( $cached, 'posts' );
+				$post = get_post( $cached );
+
+				if ( $post instanceof WP_Post && self::POST_TYPE === $post->post_type ) {
+					return $cached;
+				}
 			}
 
 			unset( self::$post_ids[ $id ] );

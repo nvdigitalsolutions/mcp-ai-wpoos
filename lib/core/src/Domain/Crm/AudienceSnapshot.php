@@ -108,21 +108,21 @@ final class AudienceSnapshot
             'scanned'    => $this->scanned,
             'truncated'  => $this->truncated,
             'taken_at'   => null !== $this->takenAt
-                ? $this->takenAt->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d\TH:i:s\Z' )
+                ? $this->takenAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')
                 : null,
         );
     }
 
     private static function date(mixed $value): ?DateTimeImmutable
     {
-        if ( $value instanceof DateTimeImmutable ) {
+        if ($value instanceof DateTimeImmutable) {
             return $value;
         }
 
-        if ( is_string( $value ) && '' !== trim( $value ) ) {
+        if (is_string($value) && '' !== trim($value)) {
             try {
-                return new DateTimeImmutable( $value );
-            } catch ( Exception ) {
+                return new DateTimeImmutable($value);
+            } catch (Exception) {
                 return null;
             }
         }
