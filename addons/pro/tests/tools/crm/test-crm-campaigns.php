@@ -1,0 +1,443 @@
+<?php
+/**
+ * Tests for CRM segments and campaigns (Proposal 194, P0-C).
+ *
+ * @package WP_MCP_AI_Pro
+ * @subpackage Tests
+ * @group crm
+ * @group pro
+ */
+
+/**
+ * Segment store, campaign store and tool wrapper tests.
+ */
+class Test_CRM_Campaigns extends WP_UnitTestCase {
+
+	/**
+	 * Admin user id.
+	 *
+	 * @var int
+	 */
+	private $admin_id;
+
+	/**
+	 * Subscriber user id.
+	 *
+	 * @var int
+	 */
+	private $subscriber_id;
+
+	/**
+	 * Set up.
+	 */
+	public function setUp(): void {
+		parent::setUp();
+
+		if ( ! defined( 'WP_MCP_AI_PRO_PATH' ) ) {
+			$this->markTestSkipped( 'Pro addon is not loaded.' );
+		}
+
+		if ( ! interface_exists( '\Nvoos\Core\Domain\Contract\SegmentStoreInterface' ) ) {
+			$this->markTestSkipped( 'The shared lib/core segment contract is not loaded.' );
+		}
+
+		if ( ! interface_exists( '\Nvoos\Core\Domain\Contract\CampaignStoreInterface' ) ) {
+			$this->markTestSkipped( 'The shared lib/core campaign contract is not loaded.' );
+		}
+
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-segment-store.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-store.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-manage-crm-segment.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-manage-crm-campaign.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-get-crm-campaign-performance.php';
+
+		update_option( 'wp_mcp_ai_settings', array( 'enable_crm_toolkit' => true ) );
+		delete_option( WP_MCP_AI_CRM_Segment_Store::OPTION );
+
+		if ( ! post_type_exists( 'mcp_ai_lead' ) ) {
+			register_post_type( 'mcp_ai_lead', array( 'public' => false ) );
+		}
+
+		if ( ! post_type_exists( 'mcp_ai_deal' ) ) {
+			register_post_type( 'mcp_ai_deal', array( 'public' => false ) );
+		}
+
+		if ( ! post_type_exists( 'mcp_ai_crm_activity' ) ) {
+			register_post_type( 'mcp_ai_crm_activity', array( 'public' => false ) );
+		}
+
+		WP_MCP_AI_CRM_Campaign_Store::register_post_type();
+
+		$this->admin_id      = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		$this->subscriber_id = $this->factory->user->create( array( 'role' => 'subscriber' ) );
+	}
+
+	/**
+	 * Create a lead.
+	 *
+	 * @param array $meta Lead meta.
+	 * @return int
+	 */
+	private function lead( array $meta = array() ) {
+		$id = $this->factory->post->create(
+			array(
+				'post_type'   => 'mcp_ai_lead',
+				'post_status' => 'publish',
+				'post_title'  => 'Lead ' . wp_rand(),
+			)
+		);
+
+		foreach ( $meta as $key => $value ) {
+			update_post_meta( $id, $key, $value );
+		}
+
+		return $id;
+	}
+
+	/**
+	 * A valid high-score rule.
+	 *
+	 * @return array
+	 */
+	private function high_score_rule() {
+		return array(
+			'match'  => 'all',
+			'groups' => array(
+				array(
+					'match'      => 'all',
+					'conditions' => array(
+						array(
+							'field'    => 'lead_score',
+							'operator' => 'gte',
+							'value'    => 50,
+						),
+					),
+				),
+			),
+		);
+	}
+
+	public function test_segment_save_get_list_delete() {
+		$store = new WP_MCP_AI_CRM_Segment_Store();
+
+		$saved = $store->saveSegment(
+			array(
+				'id'   => 'hot-leads',
+				'name' => 'Hot leads',
+				'rule' => $this->high_score_rule(),
+			)
+		);
+
+		$this->assertIsArray( $saved );
+		$this->assertSame( 'hot-leads', $saved['id'] );
+		$this->assertSame( 'all', $saved['rule']['match'] );
+
+		$this->assertSame( 'hot-leads', $store->getSegment( 'hot-leads' )['id'] );
+		$this->assertCount( 1, $store->listSegments() );
+
+		$this->assertTrue( $store->deleteSegment( 'hot-leads' ) );
+		$this->assertNull( $store->getSegment( 'hot-leads' ) );
+		$this->assertFalse( $store->deleteSegment( 'hot-leads' ) );
+	}
+
+	public function test_segment_refuses_an_empty_rule() {
+		$store = new WP_MCP_AI_CRM_Segment_Store();
+
+		$this->assertNull(
+			$store->saveSegment(
+				array(
+					'id'   => 'everyone',
+					'name' => 'Everyone',
+					'rule' => array( 'match' => 'all', 'groups' => array() ),
+				)
+			)
+		);
+	}
+
+	public function test_preview_counts_matching_leads() {
+		$this->lead( array( 'lead_score' => 80, 'lifecycle_stage' => 'lead' ) );
+		$this->lead( array( 'lead_score' => 20, 'lifecycle_stage' => 'lead' ) );
+		$this->lead( array( 'lead_score' => 90, 'lifecycle_stage' => 'customer' ) );
+
+		$store = new WP_MCP_AI_CRM_Segment_Store();
+		$store->saveSegment(
+			array(
+				'id'   => 'hot',
+				'name' => 'Hot',
+				'rule' => $this->high_score_rule(),
+			)
+		);
+
+		$preview = $store->previewSegment( 'hot', 5, 50 );
+
+		$this->assertSame( 2, $preview['count'] );
+		$this->assertSame( 3, $preview['scanned'] );
+		$this->assertFalse( $preview['truncated'] );
+		$this->assertCount( 2, $preview['sample'] );
+	}
+
+	public function test_preview_reports_a_truncated_scan() {
+		$this->lead( array( 'lead_score' => 80 ) );
+		$this->lead( array( 'lead_score' => 80 ) );
+		$this->lead( array( 'lead_score' => 80 ) );
+
+		$store = new WP_MCP_AI_CRM_Segment_Store();
+		$store->saveSegment(
+			array(
+				'id'   => 'hot',
+				'name' => 'Hot',
+				'rule' => $this->high_score_rule(),
+			)
+		);
+
+		$preview = $store->previewSegment( 'hot', 5, 2 );
+
+		$this->assertSame( 2, $preview['scanned'] );
+		$this->assertTrue( $preview['truncated'] );
+	}
+
+	public function test_deal_stage_and_recency_fields() {
+		$lead_id = $this->lead( array( 'lead_score' => 80, 'timezone' => 'Europe/Rome' ) );
+
+		$deal_id = $this->factory->post->create(
+			array(
+				'post_type'   => 'mcp_ai_deal',
+				'post_status' => 'publish',
+				'post_title'  => 'Deal',
+			)
+		);
+		update_post_meta( $deal_id, 'lead_id', $lead_id );
+		update_post_meta( $deal_id, 'deal_stage', 'proposal' );
+
+		$store = new WP_MCP_AI_CRM_Segment_Store();
+		$store->saveSegment(
+			array(
+				'id'   => 'proposal',
+				'name' => 'Proposal',
+				'rule' => array(
+					'match'  => 'all',
+					'groups' => array(
+						array(
+							'match'      => 'all',
+							'conditions' => array(
+								array(
+									'field'    => 'pipeline_stage',
+									'operator' => 'equals',
+									'value'    => 'proposal',
+								),
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$preview = $store->previewSegment( 'proposal', 1, 50 );
+
+		$this->assertSame( 1, $preview['count'] );
+		$this->assertSame( 'proposal', $preview['sample'][0]['pipeline_stage'] );
+		$this->assertSame( 'Europe/Rome', $preview['sample'][0]['timezone'] );
+	}
+
+	public function test_snapshot_records_the_rule_hash() {
+		$this->lead( array( 'lead_score' => 80 ) );
+
+		$store = new WP_MCP_AI_CRM_Segment_Store();
+		$store->saveSegment(
+			array(
+				'id'   => 'hot',
+				'name' => 'Hot',
+				'rule' => $this->high_score_rule(),
+			)
+		);
+
+		$snapshot = $store->snapshotSegment( 'hot', 5, 50 );
+
+		$this->assertNotNull( $snapshot );
+		$this->assertSame( 'hot', $snapshot->segmentId );
+		$this->assertSame( 1, $snapshot->count );
+		$this->assertSame( 64, strlen( $snapshot->ruleHash ) );
+
+		$ids = $store->matching_ids( 'hot', 50 );
+		$this->assertCount( 1, $ids );
+		$this->assertSame( $snapshot->count, count( $ids ) );
+	}
+
+	public function test_campaign_save_and_lifecycle() {
+		$store = new WP_MCP_AI_CRM_Campaign_Store();
+
+		$saved = $store->saveCampaign(
+			array(
+				'id'       => 'spring',
+				'name'     => 'Spring launch',
+				'channels' => array( 'email' ),
+			)
+		);
+
+		$this->assertIsArray( $saved );
+		$this->assertSame( 'draft', $saved['status'] );
+
+		$scheduled = $store->transitionCampaign( 'spring', 'scheduled' );
+		$this->assertSame( 'scheduled', $scheduled['status'] );
+
+		$running = $store->transitionCampaign( 'spring', 'running' );
+		$this->assertSame( 'running', $running['status'] );
+
+		$done = $store->transitionCampaign( 'spring', 'completed' );
+		$this->assertSame( 'completed', $done['status'] );
+	}
+
+	public function test_campaign_refuses_an_illegal_transition() {
+		$store = new WP_MCP_AI_CRM_Campaign_Store();
+
+		$store->saveCampaign(
+			array(
+				'id'       => 'done',
+				'name'     => 'Done',
+				'channels' => array( 'email' ),
+			)
+		);
+		$store->transitionCampaign( 'done', 'cancelled' );
+
+		$this->expectException( InvalidArgumentException::class );
+		$store->transitionCampaign( 'done', 'running' );
+	}
+
+	public function test_campaign_snapshot_and_counters() {
+		$store = new WP_MCP_AI_CRM_Campaign_Store();
+
+		$store->saveCampaign(
+			array(
+				'id'       => 'spring',
+				'name'     => 'Spring',
+				'channels' => array( 'email', 'sms' ),
+			)
+		);
+
+		$rule = \Nvoos\Core\Domain\Crm\SegmentRule::fromArray( $this->high_score_rule() );
+		$snap = \Nvoos\Core\Domain\Crm\AudienceSnapshot::fromRule(
+			'hot',
+			$rule,
+			array( 'count' => 2, 'sample' => array(), 'scanned' => 2, 'truncated' => false )
+		);
+
+		$this->assertTrue( $store->storeSnapshot( 'spring', $snap, array( 101, 102 ) ) );
+		$this->assertSame( 2, $store->performance( 'spring' )['audience_count'] );
+
+		$store->recordResult( 'spring', array( 'recipient_id' => 101, 'channel' => 'email', 'outcome' => 'sent' ) );
+		$store->recordResult( 'spring', array( 'recipient_id' => 102, 'channel' => 'email', 'outcome' => 'skipped', 'reason' => 'do_not_contact' ) );
+
+		$performance = $store->performance( 'spring' );
+
+		$this->assertSame( 1, $performance['sent'] );
+		$this->assertSame( 1, $performance['skipped'] );
+		$this->assertSame( 1, $performance['by_channel']['email']['sent'] );
+		$this->assertNotEmpty( $performance['last_run_at'] );
+	}
+
+	public function test_segment_tool_requires_edit_posts() {
+		$tool = new WP_MCP_AI_Tool_Manage_Crm_Segment();
+
+		wp_set_current_user( $this->subscriber_id );
+
+		$result = $tool->execute( array( 'action' => 'list' ), array( 'user_id' => $this->subscriber_id ) );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'forbidden', $result->get_error_code() );
+	}
+
+	public function test_segment_tool_saves_and_previews() {
+		$this->lead( array( 'lead_score' => 80 ) );
+
+		wp_set_current_user( $this->admin_id );
+
+		$tool = new WP_MCP_AI_Tool_Manage_Crm_Segment();
+
+		$saved = $tool->execute(
+			array(
+				'action'     => 'save',
+				'id'         => 'hot',
+				'name'       => 'Hot',
+				'conditions' => array(
+					array(
+						'field'    => 'lead_score',
+						'operator' => 'gte',
+						'value'    => 50,
+					),
+				),
+			),
+			array( 'user_id' => $this->admin_id )
+		);
+
+		$this->assertIsArray( $saved );
+		$this->assertTrue( $saved['success'] );
+
+		$preview = $tool->execute(
+			array( 'action' => 'preview', 'id' => 'hot' ),
+			array( 'user_id' => $this->admin_id )
+		);
+
+		$this->assertIsArray( $preview );
+		$this->assertSame( 1, $preview['data']['count'] );
+	}
+
+	public function test_campaign_tool_records_transitions() {
+		wp_set_current_user( $this->admin_id );
+
+		$tool = new WP_MCP_AI_Tool_Manage_Crm_Campaign();
+
+		$saved = $tool->execute(
+			array(
+				'action'   => 'save',
+				'id'       => 'spring',
+				'name'     => 'Spring',
+				'channels' => array( 'email' ),
+			),
+			array( 'user_id' => $this->admin_id )
+		);
+
+		$this->assertIsArray( $saved );
+		$this->assertTrue( $saved['success'] );
+
+		$moved = $tool->execute(
+			array( 'action' => 'transition', 'id' => 'spring', 'to' => 'scheduled' ),
+			array( 'user_id' => $this->admin_id )
+		);
+
+		$this->assertIsArray( $moved );
+		$this->assertSame( 'scheduled', $moved['data']['campaign']['status'] );
+	}
+
+	public function test_performance_tool_reads_the_snapshot() {
+		$store = new WP_MCP_AI_CRM_Campaign_Store();
+		$store->saveCampaign(
+			array(
+				'id'       => 'spring',
+				'name'     => 'Spring',
+				'channels' => array( 'email' ),
+			)
+		);
+
+		$rule = \Nvoos\Core\Domain\Crm\SegmentRule::fromArray( $this->high_score_rule() );
+		$snap = \Nvoos\Core\Domain\Crm\AudienceSnapshot::fromRule(
+			'hot',
+			$rule,
+			array( 'count' => 1, 'sample' => array(), 'scanned' => 1, 'truncated' => false )
+		);
+		$store->storeSnapshot( 'spring', $snap, array( 101 ) );
+
+		wp_set_current_user( $this->admin_id );
+
+		$tool = new WP_MCP_AI_Tool_Get_Crm_Campaign_Performance();
+
+		$result = $tool->execute(
+			array( 'campaign_id' => 'spring' ),
+			array( 'user_id' => $this->admin_id )
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertTrue( $result['success'] );
+		$this->assertSame( 1, $result['data']['snapshot']['count'] );
+		$this->assertSame( 1, $result['data']['performance']['audience_count'] );
+	}
+}

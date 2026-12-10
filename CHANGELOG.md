@@ -57,7 +57,7 @@
   **98** (unchanged). Security classes: **12**.
 - Stale build ZIPs removed: the **1.2.30** oOS set (**30 files** — 9 root + 2
   optional-components + 19 toolkit-addons); the 1.2.31 set stays as the fallback.
-- **@since:** the new files carry the shipping version; no historical
+- **`@since`:** the new files carry the shipping version; no historical
   reconciliation is reopened.
 
 ## [1.2.31] - 2026-12-08

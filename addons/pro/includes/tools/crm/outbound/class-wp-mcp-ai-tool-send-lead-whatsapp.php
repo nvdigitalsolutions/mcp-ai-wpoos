@@ -189,15 +189,18 @@ class WP_MCP_AI_Tool_Send_Lead_Whatsapp implements WP_MCP_AI_Tool_Interface, WP_
 
 		$message = sanitize_textarea_field( $arguments['message'] );
 
+		$is_template = ! empty( $arguments['allow_template_message'] );
+
 		// Deterministic pre-send gate.
 		$gate_payload = array(
-			'lead_id' => $lead_id,
-			'channel' => 'whatsapp',
-			'kind'    => $sequence_id ? 'sequence' : 'one_off',
-			'to'      => $phone,
-			'body'    => $message,
-			'step'    => $sequence_id ? $step_index : 0,
-			'context' => $context,
+			'lead_id'     => $lead_id,
+			'channel'     => 'whatsapp',
+			'kind'        => $sequence_id ? 'sequence' : 'one_off',
+			'to'          => $phone,
+			'body'        => $message,
+			'step'        => $sequence_id ? $step_index : 0,
+			'is_template' => $is_template,
+			'context'     => $context,
 		);
 
 		if ( class_exists( 'WP_MCP_AI_CRM_Pre_Send_Gate' ) ) {

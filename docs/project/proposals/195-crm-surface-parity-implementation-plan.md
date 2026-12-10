@@ -1,0 +1,274 @@
+# Implementation Plan — CRM Surface Parity (Proposal 195)
+
+> Phased, testable delivery of the 7-workspace CRM cockpit on top of Proposal
+> 194. Every phase ends with a green gate and a shippable slice.
+
+- **Status:** Proposed
+- **Date:** 2026-12-10
+- **Proposal:** [195](195-crm-surface-parity-proposal.md)
+- **Research:** [195 research](195-crm-surface-parity-research.md)
+
+## 0. Ground rules
+
+1. **One endpoint key.** The console talks to `crm` only; hosts resolve it. No
+   feature talks to `wp/v2` directly.
+2. **No new send path.** Inbox replies and campaign sends call the existing
+   channel tools.
+3. **No surface without a host answer.** A page is "done" when WordPress *and*
+   Laravel return data, or the page visibly reports "not available on this
+   runtime" from capability metadata — never an empty list that looks like zero.
+4. **No red merges.** A phase that fails its gate is fixed before the next
+   starts. WordPress tests require Docker; if Docker is down, the phase is
+   reported as unverified, not green.
+5. **Small loops.** One phase = one branch = one reviewable commit series.
+
+## 1. Prerequisites from Proposal 194
+
+| Prerequisite | State | Blocks |
+|---|---|---|
+| P0-A timeline core + WP sources | ✅ merged | S2 |
+| P0-A Laravel timeline source + `NvoosCrmMessage` | ⏳ pending | S2 on Laravel |
+| P0-C segment/campaign core + WP stores/tools | ✅ merged | S4 |
+| P0-C campaign runner (`WP_MCP_AI_CRM_Campaign_Runner`) | ⏳ next loop | S4 send |
+| P0-C Laravel segment/campaign adapters | ⏳ pending | S5 |
+| P0-D attribution core + WP capture | ✅ merged | S2 |
+| P1-E lost reasons, followers, speed-to-lead | ⏳ pending | S1 board detail, S6 |
+
+Do not start S4 before the runner exists; the wizard can create and preview a
+campaign, but "schedule" must be disabled with a reason until sends record
+outcomes.
+
+## 2. Phases
+
+### S0 — IA shell and `crm` contract (0.5–1 day)
+
+**Goal:** the console has the seven workspaces and one `crm` endpoint; no CRM
+page changes yet.
+
+Files:
+
+- `addons/pro/assets/spa-v2/src/components/` — workspace navigation and group
+  config (reuse the existing layout).
+- `addons/pro/assets/spa-v2/src/router.tsx` — regroup routes under
+  `/crm/*`, `/marketing/*`, `/automation/*`, `/content/*`, `/insights/*`,
+  `/settings/*`; keep legacy paths as redirects.
+- `addons/pro/assets/spa-v2/src/api/config.ts`,
+  `docker/laravel/app-skeleton/contracts/console-endpoints.json`,
+  `EndpointCapabilities` + WP twin,
+  `class-wp-mcp-ai-pro-spa-config.php`, both `runtime-config.ts` files — add the
+  `crm` key.
+- `surface-ownership.json` — one row for the `crm` key.
+
+Exit gate:
+
+- `npm run build` (both bundles) passes.
+- Vitest: a route test asserts every legacy path redirects and every new
+  workspace resolves.
+- Contract test: `crm` is declared in all five wiring points; unknown keys still
+  fail closed.
+
+### S1 — CRM list surfaces and pipeline board (3–4 days)
+
+**Goal:** Contacts, Companies and Deals are first-class pages, not a generic
+entity table.
+
+Files:
+
+- `spa-v2/src/features/crm/pages/ContactsPage.tsx`, `CompaniesPage.tsx`,
+  `DealsPage.tsx`, `DealBoard.tsx`, `DealDetail.tsx`.
+- `spa-v2/src/features/crm/api/contacts.ts`, `deals.ts`.
+- `spa-v2/src/features/crm/components/` — table, filters, stage badge, owner
+  cell.
+- WordPress: reuse the `records` schema endpoint for columns; add a small
+  `crm/deals/{id}/stage` write endpoint that calls the existing deal tool, not
+  `update_post_meta` directly.
+- Laravel: `Pro/Crm/DealsController` + `NvoosCrmDeal` model + migration; mark
+  the surface unavailable in capability metadata until it lands.
+
+Exit gate:
+
+- Board drag writes stage and appends stage history; a tool-level test asserts
+  the same hook fires.
+- Empty/loading/error states and keyboard move actions are tested.
+- WP PHPUnit (Docker) for the stage endpoint; Laravel feature test for
+  `/crm/deals`.
+
+### S2 — Contact 360 (2–3 days)
+
+**Goal:** one page answers origin, history and open work.
+
+Files:
+
+- `spa-v2/src/features/crm/pages/ContactPage.tsx` with tabs
+  `Timeline`, `Details`, `Deals`, `Campaigns`, `Attribution`, `Notes`.
+- `spa-v2/src/features/crm/components/TimelineList.tsx` — render the 194
+  `TimelineEntry` types, cursor paging, type/channel filters.
+- `spa-v2/src/features/crm/api/timeline.ts`, `attribution.ts`.
+- WordPress: `get_contact_timeline` and `get_crm_attribution` already exist;
+  expose them through `crm/contacts/{id}/timeline` and `crm/attribution/{id}`
+  rather than letting the SPA call tools.
+- Laravel: `CrmTimelineSource` adapter and `NvoosCrmMessage` model (194 P0-A).
+
+Exit gate:
+
+- Timeline renders every type with correct icons and UTC→local times.
+- Attribution shows "not captured" distinctly from "unknown source".
+- Capability test: a read-only profile sees the page without write affordances.
+
+### S3 — Inbox (3–4 days)
+
+**Goal:** a human operator queue that replies through the gated send path.
+
+Files:
+
+- `spa-v2/src/features/crm/pages/InboxPage.tsx`, `ThreadPage.tsx`.
+- `spa-v2/src/features/crm/api/conversations.ts`.
+- WordPress: conversation list built from `WP_MCP_AI_CRM_Message_Log` and the
+  channel threads; reply endpoint calls `send_lead_email` / `send_lead_sms` /
+  `send_lead_whatsapp` with the thread's channel.
+- Laravel: `NvoosCrmConversation` read model + `CrmConversationsController`.
+
+Exit gate:
+
+- Replying on a closed WhatsApp window returns the gate error in the UI, not a
+  generic failure; the template path is offered.
+- Unread counts are consistent between the list, the workspace badge and Home.
+- A contract test fails if the reply path constructs a transport directly.
+
+### S4 — Segments and campaign wizard (3–4 days)
+
+**Goal:** build, preview, schedule and read a one-off campaign without tools.
+
+Files:
+
+- `spa-v2/src/features/crm/pages/SegmentsPage.tsx`, `CampaignsPage.tsx`,
+  `CampaignDetailPage.tsx`.
+- `spa-v2/src/features/crm/components/SegmentBuilder.tsx`,
+  `AudiencePreview.tsx`, `CampaignWizard.tsx`, `CampaignResults.tsx`.
+- `spa-v2/src/features/crm/api/segments.ts`, `campaigns.ts`.
+- WordPress: thin REST wrappers over the existing `manage_crm_segment`,
+  `manage_crm_campaign`, `get_crm_campaign_performance` behaviour; the runner
+  from 194 P0-C is triggered by a schedule, not by the browser.
+- Laravel: `NvoosCrmSegment`, `NvoosCrmCampaign` + migrations + controllers.
+
+Exit gate:
+
+- Segment preview always shows `scanned` and `truncated`.
+- Campaign schedule is disabled with a reason when the runner is absent.
+- Campaign detail reconciles: audience count = snapshot count; outcomes sum to
+  planned + deferred.
+- WP PHPUnit + Laravel feature tests + vitest component tests.
+
+### S5 — Laravel parity and readiness flips (3–4 days)
+
+**Goal:** remove "not available on this runtime" from the CRM surfaces.
+
+Files:
+
+- `docker/laravel/app-skeleton/app/Models/NvoosCrm*.php`, migrations,
+  `Pro/Crm/*` controllers, `routes/api.php` entries.
+- `lib/laravel-adapter/src/Adapter/CrmSegmentStore.php`,
+  `CrmCampaignStore.php`, `CrmTimelineSource.php`.
+- `lib/core/resources/tool-readiness.php` — flip `get_contact_timeline`,
+  `manage_crm_segment`, `manage_crm_campaign`,
+  `get_crm_campaign_performance` to `ready` with evidence paths.
+
+Exit gate:
+
+- The same Playwright scenario passes against WordPress and Laravel.
+- Tenant isolation test: two tenants, same segment/campaign id slug, no
+  cross-read.
+- Readiness audit: no CRM tool `unavailable`.
+
+### S6 — Home and Insights (2–3 days)
+
+**Goal:** the cockpit opens on what needs attention, and results are visible.
+
+Files:
+
+- `spa-v2/src/features/crm/pages/HomePage.tsx`, `CrmInsightsPage.tsx`.
+- `spa-v2/src/features/crm/api/overview.ts`.
+- WordPress/Laravel: one `crm/overview` aggregate (unread, tasks due, campaigns
+  awaiting approval, failed sends, deals without activity, pipeline value).
+
+Exit gate:
+
+- Home loads in one request; each card deep-links to its filtered surface.
+- Insights numbers reconcile with the underlying list endpoints (assert in a
+  contract test, not by eye).
+
+## 3. Sequencing
+
+```text
+194 runner ─┐
+            ├─► S4 (wizard + results)
+S0 ─► S1 ─► S2 ─► S3 ─► S5 ─► S6
+                 │
+194 Laravel ─────┘ (S5 needs P0-A/P0-C Laravel adapters)
+```
+
+S0 can start immediately. S1/S2/S3 need only merged 194 work. S4 waits for the
+runner. S5 waits for the Laravel adapters. S6 is last because it aggregates
+everything.
+
+## 4. Validation matrix
+
+| Gate | Command / check | Applies |
+|---|---|---|
+| Core unit + contracts | `php -d memory_limit=512M lib/core/vendor/bin/phpunit -c lib/core/phpunit.xml.dist --no-coverage` | every phase touching `lib/core` |
+| Core static analysis | `cd lib/core && vendor/bin/phpstan analyse --no-progress --memory-limit=1G` | every phase touching `lib/core` |
+| WordPress tests | `composer run test` (Docker required) | S1–S4 endpoints |
+| Laravel tests | `php artisan test` in `docker/laravel/app-skeleton` | S5 |
+| SPA unit | `npm run test` / vitest in the SPA package | S0–S6 |
+| SPA build | `npm run build` for the standalone and Complete Console bundles | S0–S6 |
+| Contract drift | console endpoint manifest + `EndpointCapabilities` tests | S0, S4, S5 |
+| E2E | Playwright: inbox reply, contact 360, segment preview, campaign schedule | S2–S5 |
+| A11y | keyboard board movement, tab order, focus after drawer open | S1–S3 |
+| Readiness audit | `php bin/audit-tool-readiness.php` | S5 |
+
+## 5. Definition of done (per surface)
+
+- Empty, loading, error and "not available on this runtime" states designed.
+- Capability-gated: read-only profiles see no write controls.
+- i18n: no hard-coded English in the SPA; PHP strings translatable.
+- Audit: every write records an audit event.
+- Deep link: the surface is addressable and survives reload.
+- Data reconciliation: counts on the page equal the list endpoint's total.
+- Both hosts: WordPress and Laravel, or an explicit capability flag.
+
+## 6. Risk register
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Laravel adapters slip, console ships WordPress-only | High | High | Host matrix in every phase gate; capability flag defaults to unavailable |
+| Campaign runner lands late, wizard is a dead end | High | Medium | Schedule disabled with reason; draft/preview still useful |
+| IA regrouping breaks bookmarks | Medium | Medium | Legacy routes redirect; route test |
+| Inbox becomes a second messaging stack | Medium | High | Replies call existing tools; contract test forbids new transports |
+| Segment vocabulary and contact form drift | Medium | Medium | One source: the rule fields the segment store reads; details form uses the same list |
+| Surface sprawl returns | Medium | Medium | 7-workspace cap; new routes require a review note |
+
+## 7. Effort and order
+
+| Phase | Effort | Can start |
+|---|---|---|
+| S0 | 0.5–1 day | now |
+| S1 | 3–4 days | after S0 |
+| S2 | 2–3 days | after S1; Laravel tab after 194 P0-A Laravel |
+| S3 | 3–4 days | after S2 |
+| S4 | 3–4 days | after 194 campaign runner |
+| S5 | 3–4 days | after 194 Laravel adapters |
+| S6 | 2–3 days | last |
+
+Total: roughly 17–23 engineering days, parallelisable across S1/S2 and
+S3/S4 once S0 lands.
+
+## 8. Start-here checklist
+
+1. [ ] Merge the 194 campaign runner.
+2. [ ] S0: regroup navigation and add the `crm` key in all five wiring points.
+3. [ ] S1: Contacts/Companies/Deals pages; board writes stage via the deal tool.
+4. [ ] S2: Contact 360 tabs fed by the existing timeline and attribution tools.
+5. [ ] S3: Inbox thread list and gated reply.
+6. [ ] S4: Segment builder + campaign wizard + results.
+7. [ ] S5: Laravel models/controllers/adapters; flip readiness.
+8. [ ] S6: Home queue and CRM insights.

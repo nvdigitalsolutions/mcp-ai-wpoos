@@ -212,6 +212,12 @@ class WP_MCP_AI_CRM_Web_Form_Listener {
 			'system'  => true,
 		);
 
-		return $tool->execute( $arguments, $context );
+		$result = $tool->execute( $arguments, $context );
+
+		if ( is_array( $result ) && ! empty( $result['contact_id'] ) && class_exists( 'WP_MCP_AI_CRM_Attribution' ) ) {
+			WP_MCP_AI_CRM_Attribution::capture_from_request( absint( $result['contact_id'] ) );
+		}
+
+		return $result;
 	}
 }

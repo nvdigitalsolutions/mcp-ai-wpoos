@@ -34,6 +34,7 @@ class Test_CRM_Pre_Send_Gate extends WP_UnitTestCase {
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-engine.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-audit.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-suppression.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-message-log.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-pre-send-gate.php';
 
 		$this->lead_id = $this->factory->post->create(
@@ -420,5 +421,147 @@ class Test_CRM_Pre_Send_Gate extends WP_UnitTestCase {
 		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
 
 		$this->assertBlockedWith( $this->payload(), WP_MCP_AI_CRM_Pre_Send_Gate::REASON_EVIDENCE_STALE );
+	}
+
+	/**
+	 * Log an inbound WhatsApp message and backdate it.
+	 *
+	 * @param int $age_seconds Age in seconds.
+	 * @return int Message post ID.
+	 */
+	private function log_whatsapp_inbound( $age_seconds ) {
+		update_option( 'wp_mcp_ai_settings', array( 'enable_crm_toolkit' => true ) );
+		WP_MCP_AI_CRM_Message_Log::register_post_type();
+
+		$post_id = WP_MCP_AI_CRM_Message_Log::log(
+			array(
+				'message_id' => 'wa-test-' . $age_seconds . '-' . wp_rand(),
+				'channel'    => 'whatsapp',
+				'contact_id' => $this->lead_id,
+				'body'       => 'Inbound WhatsApp message.',
+				'source'     => 'test',
+			)
+		);
+
+		$when = gmdate( 'Y-m-d H:i:s', time() - $age_seconds );
+
+		wp_update_post(
+			array(
+				'ID'            => $post_id,
+				'post_date'     => $when,
+				'post_date_gmt' => $when,
+			)
+		);
+
+		update_post_meta( $post_id, '_logged_at', $when );
+
+		return $post_id;
+	}
+
+	/**
+	 * A free-form WhatsApp message inside the 24-hour window passes.
+	 */
+	public function test_whatsapp_free_form_inside_window_passes() {
+		$this->log_whatsapp_inbound( HOUR_IN_SECONDS );
+
+		$this->assertTrue(
+			WP_MCP_AI_CRM_Pre_Send_Gate::check(
+				$this->payload(
+					array(
+						'channel' => 'whatsapp',
+						'to'      => '+15555550100',
+						'subject' => '',
+						'body'    => 'Jane, quick question about the booking page.',
+					)
+				)
+			)
+		);
+	}
+
+	/**
+	 * A free-form WhatsApp message outside the window blocks.
+	 */
+	public function test_whatsapp_free_form_outside_window_blocks() {
+		$this->log_whatsapp_inbound( 25 * HOUR_IN_SECONDS );
+
+		$this->assertBlockedWith(
+			$this->payload(
+				array(
+					'channel' => 'whatsapp',
+					'to'      => '+15555550100',
+					'subject' => '',
+					'body'    => 'Jane, quick question about the booking page.',
+				)
+			),
+			WP_MCP_AI_CRM_Pre_Send_Gate::REASON_WHATSAPP_WINDOW_CLOSED
+		);
+	}
+
+	/**
+	 * A template is allowed outside the window.
+	 */
+	public function test_whatsapp_template_outside_window_passes() {
+		$this->log_whatsapp_inbound( 25 * HOUR_IN_SECONDS );
+
+		$this->assertTrue(
+			WP_MCP_AI_CRM_Pre_Send_Gate::check(
+				$this->payload(
+					array(
+						'channel'     => 'whatsapp',
+						'to'          => '+15555550100',
+						'subject'     => '',
+						'body'        => 'Jane, quick question about the booking page.',
+						'is_template' => true,
+					)
+				)
+			)
+		);
+	}
+
+	/**
+	 * An unknown window blocks in strict mode.
+	 */
+	public function test_whatsapp_unknown_window_strict_blocks() {
+		update_option(
+			WP_MCP_AI_CRM_Pre_Send_Gate::OPTION,
+			array( 'settings_profile' => 'strict' ),
+			false
+		);
+		update_option( WP_MCP_AI_CRM_Pre_Send_Gate::VERSION_OPTION, 2, false );
+		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
+
+		$this->assertBlockedWith(
+			$this->payload(
+				array(
+					'channel' => 'whatsapp',
+					'to'      => '+15555550100',
+					'subject' => '',
+					'body'    => 'Jane, quick question about the booking page.',
+				)
+			),
+			WP_MCP_AI_CRM_Pre_Send_Gate::REASON_WHATSAPP_WINDOW_UNKNOWN
+		);
+	}
+
+	/**
+	 * An unknown window warns in legacy mode.
+	 */
+	public function test_whatsapp_unknown_window_legacy_warns() {
+		$preview = WP_MCP_AI_CRM_Pre_Send_Gate::preview(
+			$this->payload(
+				array(
+					'channel' => 'whatsapp',
+					'to'      => '+15555550100',
+					'subject' => '',
+					'body'    => 'Jane, quick question about the booking page.',
+				)
+			)
+		);
+
+		$this->assertTrue( $preview['ok'] );
+		$this->assertContains(
+			WP_MCP_AI_CRM_Pre_Send_Gate::REASON_WHATSAPP_WINDOW_UNKNOWN,
+			wp_list_pluck( $preview['warnings'], 'code' )
+		);
 	}
 }
