@@ -600,9 +600,9 @@ class WP_MCP_AI_Places_Store_Test extends WP_UnitTestCase {
 				array(),
 				false,
 				false,
-				'1234567',
-				'partner',
-				'abc123def4567890'
+				tripadvisorLocationId: '1234567',
+				bookingHotelId: 'partner',
+				ubereatsStoreId: 'abc123def4567890'
 			)
 		);
 
