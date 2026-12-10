@@ -92,11 +92,11 @@ class Test_CRM_Contact_360 extends WP_UnitTestCase {
 	private function make_activity( $lead_id, $title, $type, $date ) {
 		$id = $this->factory->post->create(
 			array(
-				'post_type'   => 'mcp_ai_crm_activity',
-				'post_status' => 'publish',
-				'post_title'  => $title,
+				'post_type'    => 'mcp_ai_crm_activity',
+				'post_status'  => 'publish',
+				'post_title'   => $title,
 				'post_content' => 'Notes about the interaction.',
-				'post_date'   => $date,
+				'post_date'    => $date,
 			)
 		);
 
@@ -150,6 +150,9 @@ class Test_CRM_Contact_360 extends WP_UnitTestCase {
 		return $request;
 	}
 
+	/**
+	 * The timeline merges activity and stage entries newest first.
+	 */
 	public function test_timeline_merges_activity_and_stage_entries_newest_first() {
 		$lead = $this->make_lead();
 
@@ -178,6 +181,9 @@ class Test_CRM_Contact_360 extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'next_cursor', $data );
 	}
 
+	/**
+	 * The timeline filters entries by type.
+	 */
 	public function test_timeline_filters_by_type() {
 		$lead = $this->make_lead();
 
@@ -205,6 +211,9 @@ class Test_CRM_Contact_360 extends WP_UnitTestCase {
 		$this->assertSame( 'stage', $data['entries'][0]['type'] );
 	}
 
+	/**
+	 * Attribution returns the first and last touch.
+	 */
 	public function test_attribution_returns_first_and_last_touch() {
 		$lead = $this->make_lead();
 
@@ -228,10 +237,13 @@ class Test_CRM_Contact_360 extends WP_UnitTestCase {
 		$this->assertSame( 'spring', $data['last']['utm_campaign'] );
 	}
 
+	/**
+	 * Deals lists only the deals linked to the contact.
+	 */
 	public function test_contact_deals_lists_only_linked_deals() {
-		$lead      = $this->make_lead();
-		$other     = $this->make_lead();
-		$direct    = $this->make_deal( $lead );
+		$lead       = $this->make_lead();
+		$other      = $this->make_lead();
+		$direct     = $this->make_deal( $lead );
 		$underscore = $this->factory->post->create(
 			array(
 				'post_type'   => 'mcp_ai_deal',
@@ -255,6 +267,9 @@ class Test_CRM_Contact_360 extends WP_UnitTestCase {
 		$this->assertNotContains( $unrelated, $ids );
 	}
 
+	/**
+	 * An unknown contact returns not_found.
+	 */
 	public function test_missing_contact_is_not_found() {
 		$result = $this->controller->get_contact_timeline( $this->contact_request( 999 ) );
 
