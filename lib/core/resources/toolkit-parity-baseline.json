@@ -278,7 +278,15 @@
             "woo_orders",
             "woo_products"
         ],
-        "email-marketing": [],
+        "email-marketing": [
+            "get_brevo_statistics",
+            "get_mailjet_statistics",
+            "manage_brevo_contacts",
+            "manage_mailjet_contacts",
+            "send_brevo_email",
+            "send_mailgun_email",
+            "send_mailjet_email"
+        ],
         "erp-ezuite": [],
         "extended-cognition": [],
         "fashion": [],
