@@ -24,6 +24,18 @@ use Exception;
 final class Campaign
 {
     /**
+     * Channels a campaign can target. Delivery support is the host's call.
+     */
+    public const CHANNELS = array(
+        'email',
+        'sms',
+        'whatsapp',
+        'linkedin_dm',
+        'instagram_dm',
+        'phone_call',
+    );
+
+    /**
      * @param list<string>         $channels
      * @param array<string, mixed> $counters
      * @param array<string, mixed> $meta

@@ -3248,6 +3248,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/Crm/GetContactTimelineToolTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'idempotentHint' => true, 'openWorldHint' => false ),
 		),
+		'get_crm_campaign_performance' => array(
+			'class' => 'Nvoos\Core\Tool\Crm\\GetCrmCampaignPerformanceTool',
+			'readiness' => 'unavailable',
+			'parity' => 'new',
+			'probe' => 'call',
+			'reason' => 'Reads a campaign record, its aggregated counters and the audience snapshot it planned against (Proposal 194 P0-C). The tool and the CampaignStoreInterface contract are implemented and unit-tested in lib/core, but no host binds a campaign store yet: the WordPress Pro adapter and the Laravel NvoosCrmCampaign adapter land in the P0-C host slices. Marked unavailable so the shared registry does not advertise a tool whose constructor cannot be resolved.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Crm/GetCrmCampaignPerformanceToolTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'idempotentHint' => true, 'openWorldHint' => false ),
+		),
 		'get_crm_handover' => array(
 			'class' => 'Nvoos\Core\Tool\Crm\\GetCrmHandoverTool',
 			'readiness' => 'ready',
@@ -4409,6 +4418,15 @@ return array(
 			'evidence' => 'docker/laravel/app-skeleton/tests/Feature/MemorySettingsAndEventToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false ),
 		),
+		'manage_crm_campaign' => array(
+			'class' => 'Nvoos\Core\Tool\Crm\\ManageCrmCampaignTool',
+			'readiness' => 'unavailable',
+			'parity' => 'new',
+			'probe' => 'call',
+			'reason' => 'Manages campaign records and lifecycle transitions over CampaignStoreInterface (Proposal 194 P0-C). Campaigns are one-off sends to a frozen audience, not sequences, and every move is checked by CampaignStateMachine so a completed campaign cannot restart. Saving converts a scheduled time to UTC before formatting, which a test pins. No host binds a campaign store yet; the WordPress and Laravel adapters land in the P0-C host slices, so this row stays unavailable until one does.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Crm/ManageCrmCampaignToolTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false ),
+		),
 		'manage_crm_contact' => array(
 			'class' => 'Nvoos\Core\Tool\Crm\\ManageCrmContactTool',
 			'readiness' => 'ready',
@@ -4416,6 +4434,15 @@ return array(
 			'probe' => 'call',
 			'reason' => 'Ports the six-action contact manager over ContentStoreInterface (Proposal 164 section 164.65): create, read, update, delete, list and search against mcp_crm_contacts, with the unprefixed contact meta family and the store markers so an export round-trips. Measured correction: the WordPress tool holds one store and does not dispatch across mcp_ai_lead; the dual store lives in the CPT store slug map, and a lead id is not a contact id. Two quirks are pinned: a created contact has no title unless contact_data carries one, and an update through first_name / last_name leaves the title unchanged. Phone validation uses the toolkit heuristic (seven digits) because the core has no libphonenumber.',
 			'evidence' => 'lib/core/tests/Unit/Tool/CrmContactToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false ),
+		),
+		'manage_crm_segment' => array(
+			'class' => 'Nvoos\Core\Tool\Crm\\ManageCrmSegmentTool',
+			'readiness' => 'unavailable',
+			'parity' => 'new',
+			'probe' => 'call',
+			'reason' => 'Creates, reads, lists, deletes and previews saved segments over SegmentStoreInterface (Proposal 194 P0-C). Saving validates the closed field/operator vocabulary and refuses an empty rule, so a segment that would match everyone cannot be created by accident; previews return an AudienceSnapshot with the rule hash and a bounded scan. No host binds a segment store yet; the WordPress and Laravel adapters land in the P0-C host slices, so this row stays unavailable until one does.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Crm/ManageCrmSegmentToolTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false ),
 		),
 		'manage_eca_term' => array(
