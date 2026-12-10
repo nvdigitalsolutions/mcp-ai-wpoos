@@ -152,6 +152,9 @@ abstract class TaskDependencyTool extends AbstractTool
         );
     }
 
+    /**
+     * @param ToolContext $context Execution context.
+     */
     protected function userId(array $context): int
     {
         return isset($context['user_id']) ? (int) $context['user_id'] : 0;

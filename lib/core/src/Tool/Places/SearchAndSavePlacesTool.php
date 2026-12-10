@@ -361,6 +361,8 @@ final class SearchAndSavePlacesTool extends AbstractTool
 
     /**
      * A float argument when present and numeric, otherwise null.
+     *
+     * @param ToolArgs $arguments Tool arguments.
      */
     private function optionalFloat(array $arguments, string $key): ?float
     {

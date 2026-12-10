@@ -190,6 +190,8 @@ final class EnrichPlaceDetailsTool extends AbstractTool
      * means the caller is confused and is refused rather than silently given
      * all five (which would also bill for all five).
      *
+     * @param ToolArgs $arguments Tool arguments.
+     *
      * @return list<string>
      */
     private function requestedFields(array $arguments): array
@@ -455,6 +457,8 @@ final class EnrichPlaceDetailsTool extends AbstractTool
 
     /**
      * @param array<string, mixed> $tally Counts and items.
+     *
+     * @return array<string, mixed>
      */
     private function reply(?int $placeId, bool $dryRun, array $tally, string $message): array
     {

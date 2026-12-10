@@ -101,7 +101,7 @@ final class GooglePlacesClient implements GooglePlacesClientInterface
     /**
      * HTTP status and Google `error.status` → core code and default message.
      *
-     * @var array<string, array{0: string, 1: string}>
+     * @var array<int|string, array{0: string, 1: string}>
      */
     public const ERRORS = array(
         '400'                          => array('google_places_invalid_request', 'Google Places rejected the request.'),

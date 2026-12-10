@@ -300,6 +300,8 @@ final class EnrichPlaceCoordinatesTool extends AbstractTool
 
     /**
      * @param array<string, mixed> $tally Counts and items.
+     *
+     * @return array<string, mixed>
      */
     private function reply(?int $placeId, string $provider, bool $dryRun, array $tally, string $message): array
     {

@@ -129,6 +129,9 @@ final class GetBrevoStatisticsTool extends EmailMarketingStatisticsTool
         }
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function campaigns(array $arguments): mixed
     {
         $payload = $this->brevo->listCampaigns(
@@ -162,6 +165,9 @@ final class GetBrevoStatisticsTool extends EmailMarketingStatisticsTool
         );
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function transactional(array $arguments): mixed
     {
         $bounds = array('start_date' => '', 'end_date' => '');

@@ -308,6 +308,8 @@ final class ImportPlacesTool extends AbstractTool
     /**
      * Parse the requested source into a list of item maps.
      *
+     * @param ToolArgs $arguments Tool arguments.
+     *
      * @return list<array<string, mixed>>
      *
      * @throws InvalidArgumentException When the payload is missing or malformed.

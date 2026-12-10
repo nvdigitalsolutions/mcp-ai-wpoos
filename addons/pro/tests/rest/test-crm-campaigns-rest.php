@@ -94,10 +94,10 @@ class Test_CRM_Campaigns_REST extends WP_UnitTestCase {
 				'POST',
 				'/crm/segments',
 				array(
-					'name'       => 'VIP customers',
+					'name'        => 'VIP customers',
 					'description' => 'Everyone with customer lifecycle.',
-					'match'      => 'all',
-					'conditions' => array(
+					'match'       => 'all',
+					'conditions'  => array(
 						array(
 							'field'    => 'lifecycle_stage',
 							'operator' => 'equals',
@@ -117,6 +117,9 @@ class Test_CRM_Campaigns_REST extends WP_UnitTestCase {
 		return $data['data']['segment']['id'];
 	}
 
+	/**
+	 * A saved segment round-trips through get and list.
+	 */
 	public function test_saving_a_segment_round_trips_through_get_and_list() {
 		$id = $this->save_segment();
 
@@ -128,13 +131,23 @@ class Test_CRM_Campaigns_REST extends WP_UnitTestCase {
 		$this->assertSame( 'VIP customers', $get['data']['segment']['name'] );
 
 		$list = $this->controller->get_segments(
-			$this->request( 'GET', '/crm/segments', array( 'limit' => 50, 'offset' => 0 ) )
+			$this->request(
+				'GET',
+				'/crm/segments',
+				array(
+					'limit'  => 50,
+					'offset' => 0,
+				)
+			)
 		)->get_data();
 
 		$this->assertTrue( $list['success'] );
 		$this->assertNotEmpty( $list['data']['items'] );
 	}
 
+	/**
+	 * A segment without conditions is refused.
+	 */
 	public function test_a_segment_without_conditions_is_refused() {
 		$result = $this->controller->save_segment(
 			$this->request(
@@ -151,6 +164,9 @@ class Test_CRM_Campaigns_REST extends WP_UnitTestCase {
 		$this->assertSame( 'validation_failed', $result->get_error_code() );
 	}
 
+	/**
+	 * A preview always reports scanned, truncated and count.
+	 */
 	public function test_preview_always_reports_scanned_and_truncated() {
 		$id = $this->save_segment();
 
@@ -171,6 +187,9 @@ class Test_CRM_Campaigns_REST extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'count', $data['data'] );
 	}
 
+	/**
+	 * A saved campaign can be scheduled.
+	 */
 	public function test_saving_a_campaign_and_scheduling_it() {
 		$segment_id = $this->save_segment();
 
@@ -210,6 +229,9 @@ class Test_CRM_Campaigns_REST extends WP_UnitTestCase {
 		$this->assertSame( 'scheduled', $transition['data']['campaign']['status'] );
 	}
 
+	/**
+	 * A transition to a non-adjacent state is refused.
+	 */
 	public function test_an_illegal_transition_is_refused() {
 		$segment_id = $this->save_segment();
 
@@ -243,6 +265,9 @@ class Test_CRM_Campaigns_REST extends WP_UnitTestCase {
 		$this->assertSame( 422, $result->get_error_data()['status'] );
 	}
 
+	/**
+	 * Capabilities report the runner and scheduling.
+	 */
 	public function test_capabilities_report_the_runner() {
 		$data = $this->controller->get_campaign_capabilities()->get_data();
 
@@ -251,6 +276,9 @@ class Test_CRM_Campaigns_REST extends WP_UnitTestCase {
 		$this->assertSame( '', $data['reason'] );
 	}
 
+	/**
+	 * Performance returns the campaign and a success envelope.
+	 */
 	public function test_performance_returns_a_success_envelope() {
 		$segment_id = $this->save_segment();
 
