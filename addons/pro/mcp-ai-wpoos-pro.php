@@ -1040,7 +1040,9 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				'WP_MCP_AI_Tool_Manage_Crm_Campaign'       => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-manage-crm-campaign.php',
 				'WP_MCP_AI_Tool_Get_Crm_Campaign_Performance' => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-get-crm-campaign-performance.php',
 				// ── Do not disturb v2 (Proposal 194, P1-D) ──
-				'WP_MCP_AI_Tool_Manage_Crm_Dnd' => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/compliance/class-wp-mcp-ai-tool-manage-crm-dnd.php',
+				'WP_MCP_AI_Tool_Manage_Crm_Dnd'            => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/compliance/class-wp-mcp-ai-tool-manage-crm-dnd.php',
+				// ── Typed associations (Proposal 194, P2-B) ──
+				'WP_MCP_AI_Tool_Manage_Crm_Association'    => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/associations/class-wp-mcp-ai-tool-manage-crm-association.php',
 				'WP_MCP_AI_Tool_Create_Company'            => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-create-company.php',
 				'WP_MCP_AI_Tool_Get_Companies'             => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-get-companies.php',
 				'WP_MCP_AI_Tool_Research_Company'          => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-research-company.php',

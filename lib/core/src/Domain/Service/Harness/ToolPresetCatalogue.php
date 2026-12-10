@@ -1486,6 +1486,7 @@ final class ToolPresetCatalogue
             'tools' => array(
                 'manage_crm_contact',
                 'manage_crm_dnd',
+                'manage_crm_association',
                 'get_contact_timeline',
                 'get_crm_attribution',
                 'manage_crm_segment',
