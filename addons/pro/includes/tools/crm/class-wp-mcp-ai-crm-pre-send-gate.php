@@ -43,33 +43,33 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 	 *
 	 * @var string
 	 */
-	const REASON_MISSING_FIELD          = 'missing_field';
-	const REASON_UNKNOWN_CHANNEL        = 'unknown_channel';
-	const REASON_RECIPIENT              = 'recipient_invalid';
-	const REASON_RECIPIENT_MATCH        = 'recipient_mismatch';
-	const REASON_NOT_DELIVERABLE        = 'address_not_deliverable';
-	const REASON_DNC                    = 'do_not_contact';
-	const REASON_SUBJECT_EMPTY          = 'subject_empty';
-	const REASON_SUBJECT_LENGTH         = 'subject_too_long';
-	const REASON_BODY_EMPTY             = 'body_empty';
-	const REASON_BODY_LENGTH            = 'body_too_long';
-	const REASON_CHANNEL_LENGTH         = 'channel_message_too_long';
-	const REASON_MERGE_TAG              = 'merge_tag_unrendered';
-	const REASON_BANNED_PHRASE          = 'banned_phrase';
-	const REASON_LINK_BUDGET            = 'too_many_links';
-	const REASON_HTML_BODY              = 'html_body';
-	const REASON_TRACKING_PIXEL         = 'tracking_pixel';
-	const REASON_POSTAL                 = 'postal_address_missing';
-	const REASON_EVIDENCE               = 'evidence_missing';
-	const REASON_SUPPRESSION_UNKNOWN    = 'suppression_unknown';
-	const REASON_SUPPRESSION_UNVERIFIED = 'suppression_unverified';
-	const REASON_DECISION_MISSING       = 'decision_missing';
-	const REASON_DECISION_STALE         = 'decision_stale';
-	const REASON_DECISION_GATE          = 'decision_gate';
-	const REASON_EVIDENCE_STALE         = 'evidence_stale';
-	const REASON_OUTBOUND_DISABLED      = 'outbound_disabled';
-	const REASON_DAILY_CAP              = 'daily_cap_reached';
-	const REASON_WHATSAPP_WINDOW_CLOSED = 'whatsapp_window_closed';
+	const REASON_MISSING_FIELD           = 'missing_field';
+	const REASON_UNKNOWN_CHANNEL         = 'unknown_channel';
+	const REASON_RECIPIENT               = 'recipient_invalid';
+	const REASON_RECIPIENT_MATCH         = 'recipient_mismatch';
+	const REASON_NOT_DELIVERABLE         = 'address_not_deliverable';
+	const REASON_DNC                     = 'do_not_contact';
+	const REASON_SUBJECT_EMPTY           = 'subject_empty';
+	const REASON_SUBJECT_LENGTH          = 'subject_too_long';
+	const REASON_BODY_EMPTY              = 'body_empty';
+	const REASON_BODY_LENGTH             = 'body_too_long';
+	const REASON_CHANNEL_LENGTH          = 'channel_message_too_long';
+	const REASON_MERGE_TAG               = 'merge_tag_unrendered';
+	const REASON_BANNED_PHRASE           = 'banned_phrase';
+	const REASON_LINK_BUDGET             = 'too_many_links';
+	const REASON_HTML_BODY               = 'html_body';
+	const REASON_TRACKING_PIXEL          = 'tracking_pixel';
+	const REASON_POSTAL                  = 'postal_address_missing';
+	const REASON_EVIDENCE                = 'evidence_missing';
+	const REASON_SUPPRESSION_UNKNOWN     = 'suppression_unknown';
+	const REASON_SUPPRESSION_UNVERIFIED  = 'suppression_unverified';
+	const REASON_DECISION_MISSING        = 'decision_missing';
+	const REASON_DECISION_STALE          = 'decision_stale';
+	const REASON_DECISION_GATE           = 'decision_gate';
+	const REASON_EVIDENCE_STALE          = 'evidence_stale';
+	const REASON_OUTBOUND_DISABLED       = 'outbound_disabled';
+	const REASON_DAILY_CAP               = 'daily_cap_reached';
+	const REASON_WHATSAPP_WINDOW_CLOSED  = 'whatsapp_window_closed';
 	const REASON_WHATSAPP_WINDOW_UNKNOWN = 'whatsapp_window_unknown';
 
 	/**

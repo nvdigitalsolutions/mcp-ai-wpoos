@@ -179,11 +179,11 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	 *
 	 * @param string $id      Segment id.
 	 * @param int    $limit   Sample size.
-	 * @param int    $maxScan Scan bound.
+	 * @param int    $max_scan Scan bound.
 	 * @return array{count: int, sample: array<int, array<string, mixed>>, scanned: int, truncated: bool}|null
 	 */
-	public function previewSegment( string $id, int $limit = 10, int $maxScan = 2000 ): ?array {
-		$scan = $this->scan( $id, $limit, $maxScan );
+	public function previewSegment( string $id, int $limit = 10, int $max_scan = 2000 ): ?array {
+		$scan = $this->scan( $id, $limit, $max_scan );
 
 		if ( null === $scan ) {
 			return null;
@@ -197,15 +197,15 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	 *
 	 * @param string $id      Segment id.
 	 * @param int    $limit   Sample size.
-	 * @param int    $maxScan Scan bound.
+	 * @param int    $max_scan Scan bound.
 	 * @return AudienceSnapshot|null
 	 */
-	public function snapshotSegment( string $id, int $limit = 10, int $maxScan = 2000 ): ?AudienceSnapshot {
+	public function snapshotSegment( string $id, int $limit = 10, int $max_scan = 2000 ): ?AudienceSnapshot {
 		if ( ! self::is_available() ) {
 			return null;
 		}
 
-		$scan = $this->scan( $id, $limit, $maxScan );
+		$scan = $this->scan( $id, $limit, $max_scan );
 
 		if ( null === $scan ) {
 			return null;
@@ -221,11 +221,11 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	 * may send to, so this extra method returns the bounded list.
 	 *
 	 * @param string $id      Segment id.
-	 * @param int    $maxScan Scan bound.
+	 * @param int    $max_scan Scan bound.
 	 * @return array<int, int>|null Null when the segment is missing.
 	 */
-	public function matching_ids( string $id, int $maxScan = 2000 ) {
-		$scan = $this->scan( $id, 0, $maxScan );
+	public function matching_ids( string $id, int $max_scan = 2000 ) {
+		$scan = $this->scan( $id, 0, $max_scan );
 
 		return null === $scan ? null : $scan['ids'];
 	}
@@ -235,10 +235,10 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	 *
 	 * @param string $id      Segment id.
 	 * @param int    $limit   Sample size (0 for none).
-	 * @param int    $maxScan Scan bound.
+	 * @param int    $max_scan Scan bound.
 	 * @return array{rule: SegmentRule, preview: array{count: int, sample: array<int, array<string, mixed>>, scanned: int, truncated: bool}, ids: array<int, int>}|null
 	 */
-	private function scan( string $id, int $limit, int $maxScan ) {
+	private function scan( string $id, int $limit, int $max_scan ) {
 		if ( ! self::is_available() ) {
 			return null;
 		}
@@ -251,28 +251,28 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 
 		$rule = SegmentRule::fromArray( is_array( $segment['rule'] ?? null ) ? $segment['rule'] : array() );
 
-		$maxScan = min( max( 1, $maxScan ), self::MAX_SCAN );
-		$limit   = max( 0, $limit );
+		$max_scan = min( max( 1, $max_scan ), self::MAX_SCAN );
+		$limit    = max( 0, $limit );
 
-		$leads  = $this->lead_ids( $maxScan );
+		$leads   = $this->lead_ids( $max_scan );
 		$scanned = count( $leads );
 
-		$dealStages   = $this->deal_stages( $leads );
-		$lastActivity = $this->last_activity( $leads );
+		$deal_stages   = $this->deal_stages( $leads );
+		$last_activity = $this->last_activity( $leads );
 
 		$ids     = array();
 		$sample  = array();
 		$matched = 0;
 
-		foreach ( $leads as $leadId ) {
-			$row = $this->contact_row( $leadId, $dealStages, $lastActivity );
+		foreach ( $leads as $lead_id ) {
+			$row = $this->contact_row( $lead_id, $deal_stages, $last_activity );
 
 			if ( ! $rule->matches( $row ) ) {
 				continue;
 			}
 
 			++$matched;
-			$ids[] = $leadId;
+			$ids[] = $lead_id;
 
 			if ( $limit > 0 && count( $sample ) < $limit ) {
 				$sample[] = $row;
@@ -294,15 +294,15 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	/**
 	 * Bounded lead ids, oldest first.
 	 *
-	 * @param int $maxScan Scan bound.
+	 * @param int $max_scan Scan bound.
 	 * @return array<int, int>
 	 */
-	private function lead_ids( int $maxScan ) {
+	private function lead_ids( int $max_scan ) {
 		$ids = get_posts(
 			array(
 				'post_type'        => 'mcp_ai_lead',
 				'post_status'      => array( 'publish', 'draft', 'pending', 'private' ),
-				'posts_per_page'   => $maxScan,
+				'posts_per_page'   => $max_scan,
 				'fields'           => 'ids',
 				'orderby'          => 'ID',
 				'order'            => 'ASC',
@@ -334,11 +334,11 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	/**
 	 * Map each lead to its (first found) deal stage in one query.
 	 *
-	 * @param array<int, int> $leadIds Scanned lead ids.
+	 * @param array<int, int> $lead_ids Scanned lead ids.
 	 * @return array<int, string>
 	 */
-	private function deal_stages( array $leadIds ) {
-		if ( array() === $leadIds ) {
+	private function deal_stages( array $lead_ids ) {
+		if ( array() === $lead_ids ) {
 			return array();
 		}
 
@@ -351,16 +351,16 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 				'orderby'        => 'modified',
 				'order'          => 'DESC',
 				'no_found_rows'  => true,
-				'meta_query'     => array(
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded ID-IN lookup on an indexed meta key.
 					'relation' => 'OR',
 					array(
 						'key'     => 'lead_id',
-						'value'   => $leadIds,
+						'value'   => $lead_ids,
 						'compare' => 'IN',
 					),
 					array(
 						'key'     => '_lead_id',
-						'value'   => $leadIds,
+						'value'   => $lead_ids,
 						'compare' => 'IN',
 					),
 				),
@@ -369,25 +369,25 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 
 		$stages = array();
 
-		foreach ( is_array( $deals ) ? $deals : array() as $dealId ) {
-			$leadId = absint( get_post_meta( $dealId, 'lead_id', true ) );
+		foreach ( is_array( $deals ) ? $deals : array() as $deal_id ) {
+			$lead_id = absint( get_post_meta( $deal_id, 'lead_id', true ) );
 
-			if ( ! $leadId ) {
-				$leadId = absint( get_post_meta( $dealId, '_lead_id', true ) );
+			if ( ! $lead_id ) {
+				$lead_id = absint( get_post_meta( $deal_id, '_lead_id', true ) );
 			}
 
-			if ( ! $leadId || isset( $stages[ $leadId ] ) ) {
+			if ( ! $lead_id || isset( $stages[ $lead_id ] ) ) {
 				continue;
 			}
 
-			$stage = (string) get_post_meta( $dealId, 'deal_stage', true );
+			$stage = (string) get_post_meta( $deal_id, 'deal_stage', true );
 
 			if ( '' === $stage ) {
-				$stage = (string) get_post_meta( $dealId, '_deal_stage', true );
+				$stage = (string) get_post_meta( $deal_id, '_deal_stage', true );
 			}
 
 			if ( '' !== $stage ) {
-				$stages[ $leadId ] = $stage;
+				$stages[ $lead_id ] = $stage;
 			}
 		}
 
@@ -397,11 +397,11 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	/**
 	 * Map each lead to the timestamp of its latest activity in one query.
 	 *
-	 * @param array<int, int> $leadIds Scanned lead ids.
+	 * @param array<int, int> $lead_ids Scanned lead ids.
 	 * @return array<int, int> Unix timestamps.
 	 */
-	private function last_activity( array $leadIds ) {
-		if ( array() === $leadIds ) {
+	private function last_activity( array $lead_ids ) {
+		if ( array() === $lead_ids ) {
 			return array();
 		}
 
@@ -414,16 +414,16 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 				'orderby'        => 'date',
 				'order'          => 'DESC',
 				'no_found_rows'  => true,
-				'meta_query'     => array(
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded ID-IN lookup on an indexed meta key.
 					'relation' => 'OR',
 					array(
 						'key'     => '_activity_contact_id',
-						'value'   => $leadIds,
+						'value'   => $lead_ids,
 						'compare' => 'IN',
 					),
 					array(
 						'key'     => 'related_id',
-						'value'   => $leadIds,
+						'value'   => $lead_ids,
 						'compare' => 'IN',
 					),
 				),
@@ -432,18 +432,18 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 
 		$latest = array();
 
-		foreach ( is_array( $activities ) ? $activities : array() as $activityId ) {
-			$leadId = absint( get_post_meta( $activityId, '_activity_contact_id', true ) );
+		foreach ( is_array( $activities ) ? $activities : array() as $activity_id ) {
+			$lead_id = absint( get_post_meta( $activity_id, '_activity_contact_id', true ) );
 
-			if ( ! $leadId ) {
-				$leadId = absint( get_post_meta( $activityId, 'related_id', true ) );
+			if ( ! $lead_id ) {
+				$lead_id = absint( get_post_meta( $activity_id, 'related_id', true ) );
 			}
 
-			if ( ! $leadId || isset( $latest[ $leadId ] ) ) {
+			if ( ! $lead_id || isset( $latest[ $lead_id ] ) ) {
 				continue;
 			}
 
-			$latest[ $leadId ] = (int) get_post_time( 'U', true, $activityId );
+			$latest[ $lead_id ] = (int) get_post_time( 'U', true, $activity_id );
 		}
 
 		return $latest;
@@ -452,40 +452,40 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	/**
 	 * Build the segment row for one lead.
 	 *
-	 * @param int                $leadId     Lead id.
-	 * @param array<int, string> $dealStages Lead id → deal stage.
-	 * @param array<int, int>    $lastActive Lead id → last activity timestamp.
+	 * @param int                $lead_id     Lead id.
+	 * @param array<int, string> $deal_stages Lead id → deal stage.
+	 * @param array<int, int>    $last_active Lead id → last activity timestamp.
 	 * @return array<string, mixed>
 	 */
-	private function contact_row( int $leadId, array $dealStages, array $lastActive ) {
-		$created = (int) get_post_time( 'U', true, $leadId );
+	private function contact_row( int $lead_id, array $deal_stages, array $last_active ) {
+		$created = (int) get_post_time( 'U', true, $lead_id );
 		$now     = time();
 
-		$lastActivityAt = $lastActive[ $leadId ] ?? $created;
-		$timezone       = (string) get_post_meta( $leadId, 'timezone', true );
+		$last_activity_at = $last_active[ $lead_id ] ?? $created;
+		$timezone         = (string) get_post_meta( $lead_id, 'timezone', true );
 
 		if ( '' === $timezone ) {
 			$timezone = wp_timezone_string();
 		}
 
 		$row = array(
-			'id'                  => $leadId,
-			'lifecycle_stage'     => (string) get_post_meta( $leadId, 'lifecycle_stage', true ),
-			'lead_status'         => (string) get_post_meta( $leadId, 'lead_status', true ),
-			'pipeline_stage'      => $dealStages[ $leadId ] ?? (string) get_post_meta( $leadId, 'pipeline_stage', true ),
-			'tags'                => $this->tags( $leadId ),
-			'lead_score'          => (float) get_post_meta( $leadId, 'lead_score', true ),
-			'fit_score'           => $this->first_meta( $leadId, array( '_crm_profile_fit_score', '_icp_fit_score', 'fit_score' ) ),
-			'intent_score'        => $this->first_meta( $leadId, array( '_icp_intent_score', 'intent_score' ) ),
-			'engagement_score'    => (float) get_post_meta( $leadId, '_engagement_score', true ),
-			'consent_email'       => $this->consent( $leadId, 'email' ),
-			'consent_sms'         => $this->consent( $leadId, 'sms' ),
-			'consent_whatsapp'    => $this->consent( $leadId, 'whatsapp' ),
-			'source'              => (string) get_post_meta( $leadId, 'source', true ),
-			'timezone'            => $timezone,
-			'last_activity_days'  => max( 0, (int) floor( ( $now - $lastActivityAt ) / DAY_IN_SECONDS ) ),
-			'created_days'        => max( 0, (int) floor( ( $now - $created ) / DAY_IN_SECONDS ) ),
-			'profile_fit_status'  => (string) get_post_meta( $leadId, '_crm_profile_fit_status', true ),
+			'id'                 => $lead_id,
+			'lifecycle_stage'    => (string) get_post_meta( $lead_id, 'lifecycle_stage', true ),
+			'lead_status'        => (string) get_post_meta( $lead_id, 'lead_status', true ),
+			'pipeline_stage'     => $deal_stages[ $lead_id ] ?? (string) get_post_meta( $lead_id, 'pipeline_stage', true ),
+			'tags'               => $this->tags( $lead_id ),
+			'lead_score'         => (float) get_post_meta( $lead_id, 'lead_score', true ),
+			'fit_score'          => $this->first_meta( $lead_id, array( '_crm_profile_fit_score', '_icp_fit_score', 'fit_score' ) ),
+			'intent_score'       => $this->first_meta( $lead_id, array( '_icp_intent_score', 'intent_score' ) ),
+			'engagement_score'   => (float) get_post_meta( $lead_id, '_engagement_score', true ),
+			'consent_email'      => $this->consent( $lead_id, 'email' ),
+			'consent_sms'        => $this->consent( $lead_id, 'sms' ),
+			'consent_whatsapp'   => $this->consent( $lead_id, 'whatsapp' ),
+			'source'             => (string) get_post_meta( $lead_id, 'source', true ),
+			'timezone'           => $timezone,
+			'last_activity_days' => max( 0, (int) floor( ( $now - $last_activity_at ) / DAY_IN_SECONDS ) ),
+			'created_days'       => max( 0, (int) floor( ( $now - $created ) / DAY_IN_SECONDS ) ),
+			'profile_fit_status' => (string) get_post_meta( $lead_id, '_crm_profile_fit_status', true ),
 		);
 
 		/**
@@ -497,21 +497,21 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 		 * @since 3.5.0
 		 *
 		 * @param array<string, mixed> $row    Contact row.
-		 * @param int                  $leadId Lead id.
+		 * @param int                  $lead_id Lead id.
 		 */
-		return apply_filters( 'wp_mcp_ai_crm_segment_contact_row', $row, $leadId );
+		return apply_filters( 'wp_mcp_ai_crm_segment_contact_row', $row, $lead_id );
 	}
 
 	/**
 	 * Read the first non-empty numeric meta value.
 	 *
-	 * @param int              $leadId Lead id.
+	 * @param int                $lead_id Lead id.
 	 * @param array<int, string> $keys Meta keys.
 	 * @return float
 	 */
-	private function first_meta( int $leadId, array $keys ) {
+	private function first_meta( int $lead_id, array $keys ) {
 		foreach ( $keys as $key ) {
-			$value = get_post_meta( $leadId, $key, true );
+			$value = get_post_meta( $lead_id, $key, true );
 
 			if ( '' !== $value && null !== $value ) {
 				return (float) $value;
@@ -524,11 +524,11 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	/**
 	 * Tags for a contact.
 	 *
-	 * @param int $leadId Lead id.
+	 * @param int $lead_id Lead id.
 	 * @return array<int, string>
 	 */
-	private function tags( int $leadId ) {
-		$tags = get_post_meta( $leadId, 'tags', true );
+	private function tags( int $lead_id ) {
+		$tags = get_post_meta( $lead_id, 'tags', true );
 
 		if ( is_string( $tags ) ) {
 			$tags = array_filter( array_map( 'trim', explode( ',', $tags ) ) );
@@ -544,9 +544,9 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 		 * @since 3.5.0
 		 *
 		 * @param array<int, string> $tags   Tag list.
-		 * @param int                $leadId Lead id.
+		 * @param int                $lead_id Lead id.
 		 */
-		$tags = apply_filters( 'wp_mcp_ai_crm_segment_tags', $tags, $leadId );
+		$tags = apply_filters( 'wp_mcp_ai_crm_segment_tags', $tags, $lead_id );
 
 		return array_values( array_map( 'strval', is_array( $tags ) ? $tags : array() ) );
 	}
@@ -554,15 +554,15 @@ final class WP_MCP_AI_CRM_Segment_Store implements SegmentStoreInterface {
 	/**
 	 * Consent state for a channel.
 	 *
-	 * @param int    $leadId  Lead id.
+	 * @param int    $lead_id  Lead id.
 	 * @param string $channel Channel.
 	 * @return bool
 	 */
-	private function consent( int $leadId, string $channel ) {
+	private function consent( int $lead_id, string $channel ) {
 		if ( ! class_exists( 'WP_MCP_AI_CRM_Consent' ) ) {
 			return false;
 		}
 
-		return (bool) WP_MCP_AI_CRM_Consent::is_permitted( $leadId, $channel );
+		return (bool) WP_MCP_AI_CRM_Consent::is_permitted( $lead_id, $channel );
 	}
 }
