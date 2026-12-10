@@ -292,7 +292,7 @@ class NV_oOS_Media_Studio_Provenance {
 
 		return array(
 			'schema'          => 'nvoos-canvas-c2pa/v1',
-			'claim_generator' => 'NV oOS Media Studio Canvas Studio/' . ( defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ? NVOOS_MEDIA_STUDIO_VERSION : '0.8.0' ),
+			'claim_generator' => 'NV oOS Media Studio Canvas Studio/' . ( defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ? NVOOS_MEDIA_STUDIO_VERSION : '1.0.0' ),
 			'generated_at'    => gmdate( 'c' ),
 			'canvas'          => array(
 				'width'      => isset( $document['canvas']['width'] ) ? absint( $document['canvas']['width'] ) : 0,

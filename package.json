@@ -1,6 +1,6 @@
 {
   "name": "mcp-ai-wpoos",
-  "version": "1.2.32",
+  "version": "1.2.33",
   "description": "NV oOS — AI assistant and MCP server framework for WordPress (GPL-3.0-or-later) and Laravel (proprietary runtime), with OpenAI, Gemini, Anthropic, DeepSeek, Hugging Face, Cloudflare, OpenRouter and Ollama integrations",
   "private": true,
   "scripts": {

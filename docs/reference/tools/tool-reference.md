@@ -1,8 +1,12 @@
 # Built-in tool reference
 
-**Status:** ✅ UPDATED - December 2026 (v1.2.31)
-**Tool Count:** ~406 base tools + ~1,413 Pro tools = ~1,819 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **+2 Pro in v1.2.31** — `get_business_profile` and `update_business_profile` from Proposal 191. The v1.2.30 delta remains the reference point: **+46 base** for the Frappe suite and **+2 Pro** for `create_reservation`/`get_table_availability`. `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
-**Last Updated:** December 8, 2026 (v1.2.31 — **+2 Pro**: `get_business_profile`/`update_business_profile`; ~406 base + ~1,413 Pro, ~1,819 total)
+**Status:** ✅ UPDATED - December 2026 (v1.2.33)
+**Tool Count:** ~413 base tools + ~1,420 Pro tools = ~1,833 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **+5 Pro in v1.2.33** — `get_contact_timeline`, `get_crm_attribution`, `manage_crm_segment`, `manage_crm_campaign` and `get_crm_campaign_performance`. The v1.2.32 delta remains the reference point: **+7 base** (five Nano Banana 3 layer tools, `okf_read_concepts`, `okf_patch_concept`) and **+2 Pro** (`print_master_preflight`, `print_product_match`). `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
+**Last Updated:** December 11, 2026 (v1.2.33 — **+5 Pro**: the CRM timeline, attribution, segment and campaign tools; ~413 base + ~1,420 Pro, ~1,833 total)
+
+## CRM timeline, attribution and campaign tools (v1.2.33, +5 Pro)
+
+`get_contact_timeline` merges CRM activity and message-log entries into one cursor-paged timeline with type/channel/direction filters; `get_crm_attribution` reports first- and last-touch attribution over the touch ledger; `manage_crm_segment` owns the rule CRUD over the closed field/operator vocabulary; `manage_crm_campaign` handles drafts, transitions and detail; and `get_crm_campaign_performance` returns the delivery counters. All five are Pro, gated by the CRM toolkit, and registered in `addons/pro/mcp-ai-wpoos-pro.php`; the CRM support layer is required before `init`.
 
 ## CRM business profile tools (v1.2.31, +2 Pro)
 

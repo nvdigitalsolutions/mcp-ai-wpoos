@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.29)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.33)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -7,6 +7,21 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > `<vendor>`, `<sales-entity>`, `<test-site-domain>`, and
 > `<client-site-domain>` stand in for deployment-specific identifiers.
 > Substitute the real values from the project settings when running commands.
+
+---
+
+## CRM Workspace, Laravel Toolkit Parity & Gateway 0.3.4 (v1.2.33)
+
+- **CRM workspace on both runtimes (Proposal 195 loops 1–10, Proposal 196).** The WP admin SPA and Complete Console mount a tabbed CRM workspace (Contacts, Companies, Deals, Inbox, Segments, Campaigns, Insights, Records), Contact 360, a six-metric home cockpit and a drag/keyboard pipeline board. The Laravel runtime serves `/api/v1/crm/*` with the stage ledger, timeline, attribution, pipeline summary, inbox read model and per-estate tenant scoping; replies delegate to the gated send tools.
+- **+5 Pro CRM tools.** `get_contact_timeline`, `get_crm_attribution`, `manage_crm_segment`, `manage_crm_campaign` and `get_crm_campaign_performance` join the registry; the CRM support layer loads before `init` so a `class_exists()` guard cannot disable the gate, message log or timeline sources.
+- **Laravel toolkit parity (Proposal 164).** `email-marketing` 7/7, `project-management` 19/19, `places` 11/13 (reads, Places API New enrichment/search with field masks, import/research, proximity/price/amenity/open-now filters, aggregate/write). `import_places_from_html` and `find_bookable_places` are deferred with prerequisites, as are the two calendar-booking reservation tools.
+- **Media Studio 1.0.0 ships standalone WordPress.org packaging** (readme, LICENSE, listing assets, Plugin Check 0 errors, no React bundled); **MCP Gateway 0.3.4** publishes a read-only demo key; WordPress/Laravel/licence metadata and JSON-LD land; the licence scope preface is restored in `LICENSE`.
+- **Fixes and gates.** Inverted image-mask opacity check; CRM empty-touch attribution and stale campaign-id caching; CRM pipeline double counting and stage-meta drift; PHPStan iterable types; PSR-12/WPCS; inherited PHPUnit drift; npm 10.8.2 `npm ci`; docs budget.
+- **Counts.** **~413 base + ~1,420 Pro (~1,833 total — +5 Pro)**; addons **34** (MCP Gateway 0.3.2 → 0.3.4); skills **98**; model catalog **2026.12.07** unchanged. Stale 1.2.31 build set (30 files) + the superseded `nvoos-astro-bridge-v1.3.0.zip` and `nvoos-media-studio-v0.6.1.zip` removed; 1.2.32 stays as the fallback.
+
+## Canvas Studio, Nano Banana 3 & a Hardened Licence Boundary (v1.2.32)
+
+- Canvas Studio in `addons/media-studio` 0.8.0; five base Nano Banana 3 image tools; `okf_read_concepts` + `okf_patch_concept`; `print_master_preflight` + `print_product_match`; the SPDX boundary gate. The post-catch-up window (#8852–#8870) pins the Turnstile action, adds an opt-in page-header type scale, validates variations in the publish guard, bumps unzipper/css-select/Carbon, and records the product-photography/duplication guidance. Counts: **~413 base + ~1,415 Pro (~1,828 total — +7 base, +2 Pro)**; addons 34; skills 98; catalog 2026.12.07 unchanged.
 
 ---
 
