@@ -38,6 +38,7 @@
     "vitest": "^4.1.10"
   },
   "overrides": {
+    "postcss-selector-parser@^6": ">=6.1.5 <7",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   }
