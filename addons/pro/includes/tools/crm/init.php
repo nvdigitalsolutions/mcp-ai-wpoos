@@ -149,6 +149,7 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		'class-wp-mcp-ai-tool-manage-crm-segment.php',
 		'class-wp-mcp-ai-tool-manage-crm-campaign.php',
 		'class-wp-mcp-ai-tool-get-crm-campaign-performance.php',
+		'class-wp-mcp-ai-crm-campaign-runner.php',
 	);
 	if ( interface_exists( '\\Nvoos\\Core\\Domain\\Contract\\SegmentStoreInterface' ) && interface_exists( '\\Nvoos\\Core\\Domain\\Contract\\CampaignStoreInterface' ) ) {
 		foreach ( $_campaigns_files as $_campaigns_file ) {

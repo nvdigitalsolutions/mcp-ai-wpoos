@@ -50,6 +50,7 @@ class Test_CRM_Campaigns extends WP_UnitTestCase {
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-manage-crm-segment.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-manage-crm-campaign.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-get-crm-campaign-performance.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-runner.php';
 
 		update_option( 'wp_mcp_ai_settings', array( 'enable_crm_toolkit' => true ) );
 		delete_option( WP_MCP_AI_CRM_Segment_Store::OPTION );
@@ -115,6 +116,27 @@ class Test_CRM_Campaigns extends WP_UnitTestCase {
 				),
 			),
 		);
+	}
+
+	/**
+	 * Load the engine files the consent check needs.
+	 *
+	 * @return void
+	 */
+	private function require_engine() {
+		$files = array(
+			'class-wp-mcp-ai-crm-engine.php',
+			'class-wp-mcp-ai-crm-codes.php',
+			'class-wp-mcp-ai-crm-consent.php',
+		);
+
+		foreach ( $files as $file ) {
+			$path = WP_MCP_AI_PRO_PATH . 'includes/tools/crm/' . $file;
+
+			if ( file_exists( $path ) ) {
+				require_once $path;
+			}
+		}
 	}
 
 	public function test_segment_save_get_list_delete() {
@@ -285,6 +307,129 @@ class Test_CRM_Campaigns extends WP_UnitTestCase {
 
 		$done = $store->transitionCampaign( 'spring', 'completed' );
 		$this->assertSame( 'completed', $done['status'] );
+	}
+
+	public function test_runner_sends_to_the_frozen_audience() {
+		$this->require_engine();
+
+		$lead_a = $this->lead( array( 'lead_score' => 80, 'email' => 'a@example.test' ) );
+		$lead_b = $this->lead( array( 'lead_score' => 90, 'email' => 'b@example.test' ) );
+
+		WP_MCP_AI_CRM_Consent::record( $lead_a, 'email' );
+		WP_MCP_AI_CRM_Consent::record( $lead_b, 'email' );
+
+		$segments = new WP_MCP_AI_CRM_Segment_Store();
+		$segments->saveSegment(
+			array(
+				'id'   => 'hot',
+				'name' => 'Hot',
+				'rule' => $this->high_score_rule(),
+			)
+		);
+
+		$campaigns = new WP_MCP_AI_CRM_Campaign_Store();
+		$campaigns->saveCampaign(
+			array(
+				'id'         => 'spring',
+				'name'       => 'Spring',
+				'segment_id' => 'hot',
+				'channels'   => array( 'email' ),
+				'subject'    => 'Hello',
+				'body'       => 'Body',
+			)
+		);
+		$campaigns->transitionCampaign( 'spring', 'scheduled' );
+
+		$calls = array();
+		add_filter(
+			'wp_mcp_ai_crm_campaign_dispatch',
+			static function ( $pre, $channel, $arguments ) use ( &$calls ) {
+				$calls[] = array( $channel, $arguments['lead_id'] );
+
+				return array( 'success' => true );
+			},
+			10,
+			3
+		);
+
+		$summary = ( new WP_MCP_AI_CRM_Campaign_Runner( $campaigns, $segments ) )->run( 'spring' );
+
+		remove_all_filters( 'wp_mcp_ai_crm_campaign_dispatch' );
+
+		$this->assertIsArray( $summary );
+		$this->assertSame( 2, $summary['sent'], wp_json_encode( $summary ) );
+		$this->assertCount( 2, $calls );
+		$this->assertSame( 'completed', $campaigns->getCampaign( 'spring' )['status'] );
+		$this->assertSame( 2, $campaigns->performance( 'spring' )['sent'] );
+		$this->assertContains( $lead_a, array_column( $calls, 1 ) );
+		$this->assertContains( $lead_b, array_column( $calls, 1 ) );
+	}
+
+	public function test_runner_skips_recipients_without_consent() {
+		$this->require_engine();
+
+		$this->lead( array( 'lead_score' => 80, 'phone' => '+15550001111' ) );
+
+		$segments = new WP_MCP_AI_CRM_Segment_Store();
+		$segments->saveSegment(
+			array(
+				'id'   => 'hot',
+				'name' => 'Hot',
+				'rule' => $this->high_score_rule(),
+			)
+		);
+
+		$campaigns = new WP_MCP_AI_CRM_Campaign_Store();
+		$campaigns->saveCampaign(
+			array(
+				'id'         => 'sms-campaign',
+				'name'       => 'SMS',
+				'segment_id' => 'hot',
+				'channels'   => array( 'sms' ),
+				'body'       => 'Body',
+			)
+		);
+		$campaigns->transitionCampaign( 'sms-campaign', 'scheduled' );
+
+		$sent = false;
+		add_filter(
+			'wp_mcp_ai_crm_campaign_dispatch',
+			static function () use ( &$sent ) {
+				$sent = true;
+
+				return array( 'success' => true );
+			}
+		);
+
+		$summary = ( new WP_MCP_AI_CRM_Campaign_Runner( $campaigns, $segments ) )->run( 'sms-campaign' );
+
+		remove_all_filters( 'wp_mcp_ai_crm_campaign_dispatch' );
+
+		$this->assertIsArray( $summary );
+		$this->assertSame( 0, $summary['sent'] );
+		$this->assertSame( 1, $summary['skipped'] );
+		$this->assertArrayHasKey( 'consent_required', $summary['skip_reasons'] );
+		$this->assertFalse( $sent );
+	}
+
+	public function test_runner_refuses_a_draft() {
+		$this->require_engine();
+
+		$campaigns = new WP_MCP_AI_CRM_Campaign_Store();
+		$campaigns->saveCampaign(
+			array(
+				'id'       => 'draft',
+				'name'     => 'Draft',
+				'channels' => array( 'email' ),
+				'subject'  => 'Hi',
+				'body'     => 'Body',
+			)
+		);
+
+		$result = ( new WP_MCP_AI_CRM_Campaign_Runner( $campaigns, new WP_MCP_AI_CRM_Segment_Store() ) )->run( 'draft' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'campaign_not_runnable', $result->get_error_code() );
 	}
 
 	public function test_campaign_refuses_an_illegal_transition() {

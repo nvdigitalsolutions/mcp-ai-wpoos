@@ -13,7 +13,8 @@ sequence never grow two send paths.
 | Class | File | Used by |
 | --- | --- | --- |
 | `WP_MCP_AI_CRM_Segment_Store` | `class-wp-mcp-ai-crm-segment-store.php` | segment tool |
-| `WP_MCP_AI_CRM_Campaign_Store` | `class-wp-mcp-ai-crm-campaign-store.php` | campaign tools |
+| `WP_MCP_AI_CRM_Campaign_Store` | `class-wp-mcp-ai-crm-campaign-store.php` | campaign tools, runner |
+| `WP_MCP_AI_CRM_Campaign_Runner` | `class-wp-mcp-ai-crm-campaign-runner.php` | schedule job / manual run |
 | `WP_MCP_AI_Tool_Manage_Crm_Segment` | `class-wp-mcp-ai-tool-manage-crm-segment.php` | tool registry |
 | `WP_MCP_AI_Tool_Manage_Crm_Campaign` | `class-wp-mcp-ai-tool-manage-crm-campaign.php` | tool registry |
 | `WP_MCP_AI_Tool_Get_Crm_Campaign_Performance` | `class-wp-mcp-ai-tool-get-crm-campaign-performance.php` | tool registry |
@@ -54,7 +55,21 @@ clause would fatal, and the three tools report themselves unavailable.
   send window per recipient at send time, because the snapshot is a plan, not
   a permission.
 
-## Not in this folder
+## Runner
 
-The batch runner and the Laravel adapter are the next P0-C slice. Until one
-exists, the three tools manage records and previews; they do not send.
+`WP_MCP_AI_CRM_Campaign_Runner::run( $id )`:
+
+1. Moves a `scheduled` campaign to `running` (any other non-running state is
+   refused).
+2. Uses the frozen audience, or freezes one from the campaign segment
+   (`matching_ids` + `snapshotSegment` + `storeSnapshot`).
+3. Asks `CampaignPlanner` for recipient×channel units, with consent, DND,
+   suppression, the send window and deliverability checked per unit.
+4. Dispatches through `send_lead_email`, `send_lead_sms` and
+   `send_lead_whatsapp` with `campaign_id`, so the pre-send gate records
+   `kind = marketing` and every existing block applies unchanged.
+5. Records each outcome, then completes the campaign, or pauses it when the
+   plan deferred units for a later run.
+
+The `wp_mcp_ai_crm_campaign_dispatch` filter can short-circuit one dispatch
+(tests and host overrides); it is not a second transport.
