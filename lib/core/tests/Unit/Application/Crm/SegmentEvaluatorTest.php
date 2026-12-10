@@ -48,62 +48,62 @@ final class SegmentEvaluatorTest extends TestCase
     {
         $evaluator = new SegmentEvaluator();
 
-        $this->assertSame( 3, $evaluator->count( $this->contacts(), $this->rule() ) );
+        $this->assertSame(3, $evaluator->count($this->contacts(), $this->rule()));
     }
 
     public function test_preview_caps_the_sample(): void
     {
-        $result = ( new SegmentEvaluator() )->preview( $this->contacts(), $this->rule(), 2 );
+        $result = ( new SegmentEvaluator() )->preview($this->contacts(), $this->rule(), 2);
 
-        $this->assertSame( 3, $result['count'] );
-        $this->assertCount( 2, $result['sample'] );
-        $this->assertSame( 1, $result['sample'][0]['id'] );
-        $this->assertSame( 3, $result['sample'][1]['id'] );
-        $this->assertSame( 4, $result['scanned'] );
-        $this->assertFalse( $result['truncated'] );
+        $this->assertSame(3, $result['count']);
+        $this->assertCount(2, $result['sample']);
+        $this->assertSame(1, $result['sample'][0]['id']);
+        $this->assertSame(3, $result['sample'][1]['id']);
+        $this->assertSame(4, $result['scanned']);
+        $this->assertFalse($result['truncated']);
     }
 
     public function test_a_zero_limit_returns_no_sample(): void
     {
-        $result = ( new SegmentEvaluator() )->preview( $this->contacts(), $this->rule(), 0 );
+        $result = ( new SegmentEvaluator() )->preview($this->contacts(), $this->rule(), 0);
 
-        $this->assertSame( 3, $result['count'] );
-        $this->assertSame( array(), $result['sample'] );
+        $this->assertSame(3, $result['count']);
+        $this->assertSame(array(), $result['sample']);
     }
 
     public function test_a_bounded_scan_reports_truncation(): void
     {
-        $result = ( new SegmentEvaluator() )->preview( $this->contacts(), $this->rule(), 10, 2 );
+        $result = ( new SegmentEvaluator() )->preview($this->contacts(), $this->rule(), 10, 2);
 
-        $this->assertSame( 2, $result['scanned'] );
-        $this->assertSame( 1, $result['count'] );
-        $this->assertTrue( $result['truncated'] );
+        $this->assertSame(2, $result['scanned']);
+        $this->assertSame(1, $result['count']);
+        $this->assertTrue($result['truncated']);
     }
 
     public function test_an_exactly_consumed_scan_is_not_truncated(): void
     {
-        $result = ( new SegmentEvaluator() )->preview( $this->contacts(), $this->rule(), 10, 4 );
+        $result = ( new SegmentEvaluator() )->preview($this->contacts(), $this->rule(), 10, 4);
 
-        $this->assertSame( 4, $result['scanned'] );
-        $this->assertFalse( $result['truncated'] );
+        $this->assertSame(4, $result['scanned']);
+        $this->assertFalse($result['truncated']);
     }
 
     public function test_non_array_rows_are_scanned_but_never_matched(): void
     {
-        $contacts = array_merge( array( 'nope' ), $this->contacts() );
+        $contacts = array_merge(array( 'nope' ), $this->contacts());
 
-        $result = ( new SegmentEvaluator() )->preview( $contacts, $this->rule(), 10 );
+        $result = ( new SegmentEvaluator() )->preview($contacts, $this->rule(), 10);
 
-        $this->assertSame( 5, $result['scanned'] );
-        $this->assertSame( 3, $result['count'] );
+        $this->assertSame(5, $result['scanned']);
+        $this->assertSame(3, $result['count']);
     }
 
     public function test_an_empty_list_matches_nothing(): void
     {
-        $result = ( new SegmentEvaluator() )->preview( array(), $this->rule() );
+        $result = ( new SegmentEvaluator() )->preview(array(), $this->rule());
 
-        $this->assertSame( 0, $result['count'] );
-        $this->assertSame( 0, $result['scanned'] );
-        $this->assertFalse( $result['truncated'] );
+        $this->assertSame(0, $result['count']);
+        $this->assertSame(0, $result['scanned']);
+        $this->assertFalse($result['truncated']);
     }
 }

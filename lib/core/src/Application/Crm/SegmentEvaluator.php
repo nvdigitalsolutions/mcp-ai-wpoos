@@ -30,7 +30,7 @@ final class SegmentEvaluator
      */
     public function count(array $contacts, SegmentRule $rule): int
     {
-        return $this->preview( $contacts, $rule, 0 )['count'];
+        return $this->preview($contacts, $rule, 0)['count'];
     }
 
     /**
@@ -43,8 +43,8 @@ final class SegmentEvaluator
         int $limit = self::DEFAULT_SAMPLE,
         int $maxScan = self::DEFAULT_SCAN,
     ): array {
-        $limit   = max( 0, $limit );
-        $maxScan = max( 1, $maxScan );
+        $limit   = max(0, $limit);
+        $maxScan = max(1, $maxScan);
         $scanned = 0;
         $matched = array();
 
@@ -55,16 +55,16 @@ final class SegmentEvaluator
 
             ++$scanned;
 
-            if (is_array( $contact ) && $rule->matches( $contact )) {
+            if (is_array($contact) && $rule->matches($contact)) {
                 $matched[] = $contact;
             }
         }
 
         return array(
-            'count'     => count( $matched ),
-            'sample'    => $limit > 0 ? array_slice( $matched, 0, $limit ) : array(),
+            'count'     => count($matched),
+            'sample'    => $limit > 0 ? array_slice($matched, 0, $limit) : array(),
             'scanned'   => $scanned,
-            'truncated' => count( $contacts ) > $scanned,
+            'truncated' => count($contacts) > $scanned,
         );
     }
 }

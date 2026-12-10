@@ -248,7 +248,7 @@ final class ManageCrmCampaignTool extends AbstractTool
             'subject'      => trim($this->stringParam($arguments, 'subject')),
             'body'         => trim($this->stringParam($arguments, 'body')),
             'scheduled_at' => null !== $scheduledAt
-                ? $scheduledAt->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d\TH:i:s\Z' )
+                ? $scheduledAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')
                 : null,
         );
 

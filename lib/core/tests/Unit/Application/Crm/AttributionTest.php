@@ -36,13 +36,13 @@ final class AttributionTest extends TestCase
             )
         );
 
-        $this->assertInstanceOf( AttributionTouch::class, $touch );
-        $this->assertSame( 'first', $touch->touch );
-        $this->assertSame( 'https://acme.test/pricing?utm_source=linkedin', $touch->landingUrl );
-        $this->assertSame( 'https://www.linkedin.com/feed/', $touch->referrer );
-        $this->assertSame( 'LinkedIn', $touch->utmSource );
-        $this->assertSame( 'q1', $touch->utmCampaign );
-        $this->assertSame( 'abc123', $touch->gclid );
+        $this->assertInstanceOf(AttributionTouch::class, $touch);
+        $this->assertSame('first', $touch->touch);
+        $this->assertSame('https://acme.test/pricing?utm_source=linkedin', $touch->landingUrl);
+        $this->assertSame('https://www.linkedin.com/feed/', $touch->referrer);
+        $this->assertSame('LinkedIn', $touch->utmSource);
+        $this->assertSame('q1', $touch->utmCampaign);
+        $this->assertSame('abc123', $touch->gclid);
     }
 
     public function test_it_rejects_a_non_http_url(): void
@@ -54,18 +54,18 @@ final class AttributionTest extends TestCase
             )
         );
 
-        $this->assertInstanceOf( AttributionTouch::class, $touch );
-        $this->assertNull( $touch->landingUrl );
-        $this->assertSame( 'linkedin', $touch->utmSource );
+        $this->assertInstanceOf(AttributionTouch::class, $touch);
+        $this->assertNull($touch->landingUrl);
+        $this->assertSame('linkedin', $touch->utmSource);
     }
 
     public function test_it_returns_null_without_evidence(): void
     {
         $normalizer = new AttributionNormalizer();
 
-        $this->assertNull( $normalizer->normalize( array() ) );
-        $this->assertNull( $normalizer->normalize( array( 'utm_source' => '' ) ) );
-        $this->assertNull( $normalizer->normalize( array( 'landing_url' => 'not a url' ) ) );
+        $this->assertNull($normalizer->normalize(array()));
+        $this->assertNull($normalizer->normalize(array( 'utm_source' => '' )));
+        $this->assertNull($normalizer->normalize(array( 'landing_url' => 'not a url' )));
     }
 
     public function test_it_normalises_a_query_and_referrer(): void
@@ -81,12 +81,12 @@ final class AttributionTest extends TestCase
             'last'
         );
 
-        $this->assertInstanceOf( AttributionTouch::class, $touch );
-        $this->assertSame( 'last', $touch->touch );
-        $this->assertSame( 'google', $touch->utmSource );
-        $this->assertSame( 'brand', $touch->utmCampaign );
-        $this->assertSame( 'xyz', $touch->gclid );
-        $this->assertSame( 'https://www.google.com/', $touch->referrer );
+        $this->assertInstanceOf(AttributionTouch::class, $touch);
+        $this->assertSame('last', $touch->touch);
+        $this->assertSame('google', $touch->utmSource);
+        $this->assertSame('brand', $touch->utmCampaign);
+        $this->assertSame('xyz', $touch->gclid);
+        $this->assertSame('https://www.google.com/', $touch->referrer);
     }
 
     public function test_the_first_touch_is_immutable(): void
@@ -109,10 +109,10 @@ final class AttributionTest extends TestCase
             )
         );
 
-        $merged = $merger->merge( $first, null, $later );
+        $merged = $merger->merge($first, null, $later);
 
-        $this->assertSame( $first, $merged['first'] );
-        $this->assertSame( 'linkedin', $merged['first']->utmSource );
+        $this->assertSame($first, $merged['first']);
+        $this->assertSame('linkedin', $merged['first']->utmSource);
     }
 
     public function test_the_last_touch_is_replaced_only_by_a_newer_touch(): void
@@ -143,8 +143,8 @@ final class AttributionTest extends TestCase
             )
         );
 
-        $this->assertSame( $last, $merger->merge( null, $last, $older )['last'] );
-        $this->assertSame( $newer, $merger->merge( null, $last, $newer )['last'] );
+        $this->assertSame($last, $merger->merge(null, $last, $older)['last']);
+        $this->assertSame($newer, $merger->merge(null, $last, $newer)['last']);
     }
 
     public function test_it_serialises_to_iso_8601(): void
@@ -158,20 +158,20 @@ final class AttributionTest extends TestCase
 
         $array = $touch->toArray();
 
-        $this->assertSame( '2026-12-10T10:00:00Z', $array['captured_at'] );
-        $this->assertSame( 'linkedin', $array['utm_source'] );
-        $this->assertArrayHasKey( 'landing_url', $array );
-        $this->assertArrayHasKey( 'fbclid', $array );
+        $this->assertSame('2026-12-10T10:00:00Z', $array['captured_at']);
+        $this->assertSame('linkedin', $array['utm_source']);
+        $this->assertArrayHasKey('landing_url', $array);
+        $this->assertArrayHasKey('fbclid', $array);
     }
 
     public function test_it_caps_a_long_value(): void
     {
         $touch = AttributionTouch::fromArray(
             array(
-                'utm_source' => str_repeat( 'a', 200 ),
+                'utm_source' => str_repeat('a', 200),
             )
         );
 
-        $this->assertSame( 100, strlen( (string) $touch->utmSource ) );
+        $this->assertSame(100, strlen((string) $touch->utmSource));
     }
 }

@@ -51,11 +51,11 @@ class Test_CRM_Attribution extends WP_UnitTestCase {
 			)
 		);
 
-		$_SERVER['HTTP_HOST']       = 'example.test';
-		$_SERVER['REQUEST_URI']     = '/pricing?utm_source=linkedin';
-		$_SERVER['HTTP_REFERER']    = 'https://www.linkedin.com/feed/';
-		$_GET['utm_source']         = 'linkedin';
-		$_GET['utm_campaign']       = 'q1';
+		$_SERVER['HTTP_HOST']    = 'example.test';
+		$_SERVER['REQUEST_URI']  = '/pricing?utm_source=linkedin';
+		$_SERVER['HTTP_REFERER'] = 'https://www.linkedin.com/feed/';
+		$_GET['utm_source']      = 'linkedin';
+		$_GET['utm_campaign']    = 'q1';
 	}
 
 	/**
@@ -104,7 +104,7 @@ class Test_CRM_Attribution extends WP_UnitTestCase {
 	 * An empty request is not stored as attribution.
 	 */
 	public function test_it_does_not_store_an_empty_touch() {
-		$_GET     = array();
+		$_GET                    = array();
 		$_SERVER['HTTP_REFERER'] = '';
 
 		$this->assertFalse( WP_MCP_AI_CRM_Attribution::capture_from_request( $this->lead_id ) );

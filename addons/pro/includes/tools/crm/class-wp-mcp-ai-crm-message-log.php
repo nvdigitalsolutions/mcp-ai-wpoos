@@ -453,6 +453,8 @@ class WP_MCP_AI_CRM_Message_Log {
 	 * @since 3.5.0
 	 *
 	 * @param array $args {
+	 *     Query arguments.
+	 *
 	 *     @type int    $contact_id Contact/lead id.
 	 *     @type string $channel    Channel slug.
 	 *     @type string $after      Inclusive lower date bound.

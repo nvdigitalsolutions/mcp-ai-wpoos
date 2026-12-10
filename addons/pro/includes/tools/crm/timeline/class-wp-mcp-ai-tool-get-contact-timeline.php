@@ -223,7 +223,10 @@ class WP_MCP_AI_Tool_Get_Contact_Timeline implements WP_MCP_AI_Tool_Interface, W
 		$date_from = trim( (string) ( $arguments['date_from'] ?? '' ) );
 		$date_to   = trim( (string) ( $arguments['date_to'] ?? '' ) );
 
-		foreach ( array( 'date_from' => $date_from, 'date_to' => $date_to ) as $field => $value ) {
+		foreach ( array(
+			'date_from' => $date_from,
+			'date_to'   => $date_to,
+		) as $field => $value ) {
 			if ( '' !== $value && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) ) {
 				return new WP_Error(
 					'invalid_date',

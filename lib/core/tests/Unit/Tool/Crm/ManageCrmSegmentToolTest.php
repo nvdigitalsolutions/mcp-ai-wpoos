@@ -57,7 +57,7 @@ final class ManageCrmSegmentToolTest extends TestCase
 
     private function tool(): ManageCrmSegmentTool
     {
-        return new ManageCrmSegmentTool( $this->errors, $this->segments );
+        return new ManageCrmSegmentTool($this->errors, $this->segments);
     }
 
     /**
@@ -72,29 +72,29 @@ final class ManageCrmSegmentToolTest extends TestCase
     {
         $tool = $this->tool();
 
-        $this->assertSame( 'manage_crm_segment', $tool->getSlug() );
-        $this->assertSame( 'edit_posts', $tool->getRequiredCapability() );
+        $this->assertSame('manage_crm_segment', $tool->getSlug());
+        $this->assertSame('edit_posts', $tool->getRequiredCapability());
 
         $schema = $tool->getParametersSchema();
 
-        $this->assertSame( array( 'action' ), $schema['required'] );
-        $this->assertSame( ManageCrmSegmentTool::ACTIONS, $schema['properties']['action']['enum'] );
-        $this->assertSame( 'all', $schema['properties']['match']['default'] );
+        $this->assertSame(array( 'action' ), $schema['required']);
+        $this->assertSame(ManageCrmSegmentTool::ACTIONS, $schema['properties']['action']['enum']);
+        $this->assertSame('all', $schema['properties']['match']['default']);
     }
 
     public function test_it_requires_a_logged_in_user(): void
     {
-        $this->expectException( AccessDeniedException::class );
+        $this->expectException(AccessDeniedException::class);
 
-        $this->tool()->execute( array( 'action' => 'list' ), array() );
+        $this->tool()->execute(array( 'action' => 'list' ), array());
     }
 
     public function test_it_rejects_an_unknown_action(): void
     {
-        $result = $this->tool()->execute( array( 'action' => 'explode' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'explode' ), $this->context());
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'validation_failed', $result['error']['code'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('validation_failed', $result['error']['code']);
     }
 
     public function test_it_lists_segments(): void
@@ -103,38 +103,38 @@ final class ManageCrmSegmentToolTest extends TestCase
             'vip' => array( 'id' => 'vip', 'name' => 'VIP' ),
         );
 
-        $result = $this->tool()->execute( array( 'action' => 'list' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'list' ), $this->context());
 
-        $this->assertTrue( $result['success'] );
-        $this->assertSame( 1, $result['data']['total'] );
-        $this->assertSame( 'vip', $result['data']['items'][0]['id'] );
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['data']['total']);
+        $this->assertSame('vip', $result['data']['items'][0]['id']);
     }
 
     public function test_it_reads_one_segment(): void
     {
         $this->segments->segments = array( 'vip' => array( 'id' => 'vip', 'name' => 'VIP' ) );
 
-        $result = $this->tool()->execute( array( 'action' => 'get', 'id' => 'vip' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'get', 'id' => 'vip' ), $this->context());
 
-        $this->assertTrue( $result['success'] );
-        $this->assertSame( 'vip', $result['data']['segment']['id'] );
+        $this->assertTrue($result['success']);
+        $this->assertSame('vip', $result['data']['segment']['id']);
     }
 
     public function test_a_missing_segment_is_not_found(): void
     {
-        $result = $this->tool()->execute( array( 'action' => 'get', 'id' => 'nope' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'get', 'id' => 'nope' ), $this->context());
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'not_found', $result['error']['code'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('not_found', $result['error']['code']);
     }
 
     public function test_get_requires_an_id(): void
     {
-        $result = $this->tool()->execute( array( 'action' => 'get' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'get' ), $this->context());
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'validation_failed', $result['error']['code'] );
-        $this->assertArrayHasKey( 'id', $result['error']['data'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertArrayHasKey('id', $result['error']['data']);
     }
 
     public function test_save_normalises_the_id_and_rule(): void
@@ -150,13 +150,13 @@ final class ManageCrmSegmentToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertTrue( $result['success'] );
-        $this->assertArrayHasKey( 'vip-buyers', $this->segments->segments );
+        $this->assertTrue($result['success']);
+        $this->assertArrayHasKey('vip-buyers', $this->segments->segments);
 
         $stored = $this->segments->segments['vip-buyers'];
-        $this->assertSame( 'all', $stored['rule']['match'] );
-        $this->assertSame( 'lead_score', $stored['rule']['groups'][0]['conditions'][0]['field'] );
-        $this->assertSame( 80.0, $stored['rule']['groups'][0]['conditions'][0]['value'] );
+        $this->assertSame('all', $stored['rule']['match']);
+        $this->assertSame('lead_score', $stored['rule']['groups'][0]['conditions'][0]['field']);
+        $this->assertSame(80.0, $stored['rule']['groups'][0]['conditions'][0]['value']);
     }
 
     public function test_save_uses_an_explicit_id(): void
@@ -173,7 +173,7 @@ final class ManageCrmSegmentToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertArrayHasKey( 'custom-id', $this->segments->segments );
+        $this->assertArrayHasKey('custom-id', $this->segments->segments);
     }
 
     public function test_save_refuses_an_unknown_field(): void
@@ -189,9 +189,9 @@ final class ManageCrmSegmentToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'validation_failed', $result['error']['code'] );
-        $this->assertSame( array(), $this->segments->segments );
+        $this->assertFalse($result['success']);
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $this->segments->segments);
     }
 
     public function test_save_refuses_an_empty_rule(): void
@@ -201,17 +201,17 @@ final class ManageCrmSegmentToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'validation_failed', $result['error']['code'] );
-        $this->assertSame( array(), $this->segments->segments );
+        $this->assertFalse($result['success']);
+        $this->assertSame('validation_failed', $result['error']['code']);
+        $this->assertSame(array(), $this->segments->segments);
     }
 
     public function test_save_requires_a_name(): void
     {
-        $result = $this->tool()->execute( array( 'action' => 'save' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'save' ), $this->context());
 
-        $this->assertFalse( $result['success'] );
-        $this->assertArrayHasKey( 'name', $result['error']['data'] );
+        $this->assertFalse($result['success']);
+        $this->assertArrayHasKey('name', $result['error']['data']);
     }
 
     public function test_save_dry_run_writes_nothing(): void
@@ -228,11 +228,11 @@ final class ManageCrmSegmentToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertTrue( $result['success'] );
-        $this->assertTrue( $result['data']['dry_run'] );
-        $this->assertFalse( $result['data']['writes'] );
-        $this->assertSame( 'create', $result['data']['action'] );
-        $this->assertSame( array(), $this->segments->segments );
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['data']['dry_run']);
+        $this->assertFalse($result['data']['writes']);
+        $this->assertSame('create', $result['data']['action']);
+        $this->assertSame(array(), $this->segments->segments);
     }
 
     public function test_a_store_refusal_is_reported(): void
@@ -250,16 +250,16 @@ final class ManageCrmSegmentToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'segment_rejected', $result['error']['code'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('segment_rejected', $result['error']['code']);
     }
 
     public function test_delete_needs_an_existing_segment(): void
     {
-        $result = $this->tool()->execute( array( 'action' => 'delete', 'id' => 'nope' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'delete', 'id' => 'nope' ), $this->context());
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'not_found', $result['error']['code'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('not_found', $result['error']['code']);
     }
 
     public function test_delete_dry_run_writes_nothing(): void
@@ -271,19 +271,19 @@ final class ManageCrmSegmentToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertTrue( $result['success'] );
-        $this->assertSame( 'delete', $result['data']['action'] );
-        $this->assertArrayHasKey( 'vip', $this->segments->segments );
+        $this->assertTrue($result['success']);
+        $this->assertSame('delete', $result['data']['action']);
+        $this->assertArrayHasKey('vip', $this->segments->segments);
     }
 
     public function test_delete_removes_the_segment(): void
     {
         $this->segments->segments = array( 'vip' => array( 'id' => 'vip', 'name' => 'VIP' ) );
 
-        $result = $this->tool()->execute( array( 'action' => 'delete', 'id' => 'vip' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'delete', 'id' => 'vip' ), $this->context());
 
-        $this->assertTrue( $result['success'] );
-        $this->assertArrayNotHasKey( 'vip', $this->segments->segments );
+        $this->assertTrue($result['success']);
+        $this->assertArrayNotHasKey('vip', $this->segments->segments);
     }
 
     public function test_preview_returns_a_snapshot(): void
@@ -313,25 +313,25 @@ final class ManageCrmSegmentToolTest extends TestCase
             'truncated' => false,
         );
 
-        $this->segments->takenAt = new DateTimeImmutable( '2026-12-10T10:00:00Z' );
+        $this->segments->takenAt = new DateTimeImmutable('2026-12-10T10:00:00Z');
 
         $result = $this->tool()->execute(
             array( 'action' => 'preview', 'id' => 'vip', 'limit' => 1 ),
             $this->context()
         );
 
-        $this->assertTrue( $result['success'] );
-        $this->assertSame( 12, $result['data']['count'] );
-        $this->assertSame( 64, strlen( $result['data']['rule_hash'] ) );
-        $this->assertSame( '2026-12-10T10:00:00Z', $result['data']['taken_at'] );
-        $this->assertCount( 1, $result['data']['sample'] );
+        $this->assertTrue($result['success']);
+        $this->assertSame(12, $result['data']['count']);
+        $this->assertSame(64, strlen($result['data']['rule_hash']));
+        $this->assertSame('2026-12-10T10:00:00Z', $result['data']['taken_at']);
+        $this->assertCount(1, $result['data']['sample']);
     }
 
     public function test_preview_of_a_missing_segment_is_not_found(): void
     {
-        $result = $this->tool()->execute( array( 'action' => 'preview', 'id' => 'nope' ), $this->context() );
+        $result = $this->tool()->execute(array( 'action' => 'preview', 'id' => 'nope' ), $this->context());
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'not_found', $result['error']['code'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('not_found', $result['error']['code']);
     }
 }

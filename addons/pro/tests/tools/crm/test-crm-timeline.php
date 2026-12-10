@@ -169,7 +169,10 @@ class Test_CRM_Timeline extends WP_UnitTestCase {
 
 		$tool   = new WP_MCP_AI_Tool_Get_Contact_Timeline();
 		$result = $tool->execute(
-			array( 'contact_id' => $this->lead_id, 'limit' => 50 ),
+			array(
+				'contact_id' => $this->lead_id,
+				'limit'      => 50,
+			),
 			array( 'user_id' => $this->admin_id )
 		);
 
@@ -200,7 +203,10 @@ class Test_CRM_Timeline extends WP_UnitTestCase {
 
 		$tool   = new WP_MCP_AI_Tool_Get_Contact_Timeline();
 		$result = $tool->execute(
-			array( 'contact_id' => $this->lead_id, 'types' => array( 'stage' ) ),
+			array(
+				'contact_id' => $this->lead_id,
+				'types'      => array( 'stage' ),
+			),
 			array( 'user_id' => $this->admin_id )
 		);
 
@@ -226,7 +232,10 @@ class Test_CRM_Timeline extends WP_UnitTestCase {
 		$tool = new WP_MCP_AI_Tool_Get_Contact_Timeline();
 
 		$first = $tool->execute(
-			array( 'contact_id' => $this->lead_id, 'limit' => 1 ),
+			array(
+				'contact_id' => $this->lead_id,
+				'limit'      => 1,
+			),
 			array( 'user_id' => $this->admin_id )
 		);
 

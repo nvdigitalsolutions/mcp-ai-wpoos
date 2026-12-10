@@ -153,9 +153,9 @@ class WP_MCP_AI_CRM_Attribution {
 
 		foreach ( self::QUERY_KEYS as $key ) {
 			if ( isset( $_GET[ $key ] ) && is_scalar( $_GET[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Attribution metadata on an already-authorised submission.
-				$raw[ $key ] = sanitize_text_field( wp_unslash( (string) $_GET[ $key ] ) );
+				$raw[ $key ] = sanitize_text_field( wp_unslash( (string) $_GET[ $key ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Attribution metadata on an already-authorised submission.
 			} elseif ( isset( $_POST[ $key ] ) && is_scalar( $_POST[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Attribution metadata on an already-authorised submission.
-				$raw[ $key ] = sanitize_text_field( wp_unslash( (string) $_POST[ $key ] ) );
+				$raw[ $key ] = sanitize_text_field( wp_unslash( (string) $_POST[ $key ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Attribution metadata on an already-authorised submission.
 			}
 		}
 

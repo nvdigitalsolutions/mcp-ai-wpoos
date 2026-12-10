@@ -90,21 +90,21 @@ class WP_MCP_AI_Tool_Preview_Pre_Send_Gate implements WP_MCP_AI_Tool_Interface, 
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'lead_id' => array(
+				'lead_id'     => array(
 					'type'    => 'integer',
 					'maximum' => WP_MCP_AI_Tool_Schema_Helper::MAX_SAFE_INTEGER,
 				),
-				'channel' => array(
+				'channel'     => array(
 					'type'    => 'string',
 					'default' => 'email',
 				),
-				'kind'    => array(
+				'kind'        => array(
 					'type'    => 'string',
 					'default' => 'sequence',
 					'enum'    => array( 'sequence', 'one_off', 'reply', 'transactional', 'marketing' ),
 				),
-				'subject' => array( 'type' => 'string' ),
-				'body'    => array( 'type' => 'string' ),
+				'subject'     => array( 'type' => 'string' ),
+				'body'        => array( 'type' => 'string' ),
 				'step'        => array(
 					'type'    => 'integer',
 					'default' => 0,
