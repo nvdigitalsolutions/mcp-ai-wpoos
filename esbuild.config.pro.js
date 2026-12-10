@@ -25,7 +25,16 @@ const nodeScriptOptions = {
 	format: 'cjs', // CommonJS format for Node.js
 	// Only exclude Node.js built-ins — vendor packages (pdfkit, cheerio, docx, exceljs) are bundled.
 	// Use builtinModules to get the complete, version-accurate list (includes both 'fs' and 'node:fs' forms).
-	external: [...builtinModules, ...builtinModules.map((m) => `node:${m}`)],
+	//
+	// @aws-sdk/* is also external: unzipper (an exceljs transitive dependency) lazily
+	// requires @aws-sdk/client-s3 inside its s3_v3() helper. The SDK is an optional
+	// peer that is never installed, and ExcelJS only uses unzipper's buffer path, so
+	// leave the require untouched in the bundle instead of failing the build on it.
+	external: [
+		...builtinModules,
+		...builtinModules.map((m) => `node:${m}`),
+		'@aws-sdk/*',
+	],
 	minify: false, // Keep readable for debugging
 	sourcemap: true,
 	logLevel: 'info',
