@@ -40,6 +40,8 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		require_once WP_MCP_AI_PRO_PATH . 'includes/rest/class-wp-mcp-ai-crm-rest-controller.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-pipeline-stages.php';
 		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-crm-stage-history.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-toolkit-data-store-factory.php';
+		require_once WP_MCP_AI_PRO_PATH . 'includes/tools/crm/deals/class-wp-mcp-ai-tool-move-deal-stage.php';
 
 		foreach ( array( 'mcp_ai_lead', 'mcp_ai_deal', 'mcp_ai_company' ) as $post_type ) {
 			if ( ! post_type_exists( $post_type ) ) {
@@ -205,6 +207,7 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		$data     = $response->get_data();
 
 		$this->assertSame( 'proposal', $data['stage'] );
+		$this->assertSame( 'proposal', get_post_meta( $deal_id, 'pipeline_stage', true ) );
 		$this->assertSame( 'proposal', get_post_meta( $deal_id, 'deal_stage', true ) );
 		$this->assertSame( 'proposal', get_post_meta( $deal_id, '_deal_stage', true ) );
 
@@ -214,6 +217,26 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		$this->assertSame( 'prospecting', $last['from'] );
 		$this->assertSame( 'proposal', $last['to'] );
 		$this->assertSame( 'manual', $last['source'] );
+	}
+
+	public function test_moving_to_the_current_stage_is_an_idempotent_success() {
+		$deal_id = $this->make(
+			'mcp_ai_deal',
+			'Stay put',
+			array(
+				'pipeline_stage' => 'proposal',
+				'deal_stage'     => 'proposal',
+			)
+		);
+
+		$request = new WP_REST_Request( 'POST', '/mcp-ai-pro/v1/crm/deals/' . $deal_id . '/stage' );
+		$request->set_param( 'id', $deal_id );
+		$request->set_param( 'stage', 'proposal' );
+
+		$response = $this->controller->update_deal_stage( $request );
+
+		$this->assertSame( 'proposal', $response->get_data()['stage'] );
+		$this->assertCount( 0, WP_MCP_AI_CRM_Stage_History::get_history( $deal_id ) );
 	}
 
 	public function test_an_invalid_stage_is_rejected() {
