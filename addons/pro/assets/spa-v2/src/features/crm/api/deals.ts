@@ -116,6 +116,18 @@ export class DealsClient extends CrmHttp {
 		return raw && typeof raw === 'object' ? toDeal( raw ) : null;
 	}
 
+	/** List the deals linked to one contact (Contact 360 Deals tab). */
+	async listForContact( contactId: number, signal?: AbortSignal ): Promise< CrmDeal[] > {
+		const raw = await this.getJson< unknown >(
+			`/contacts/${ contactId }/deals`,
+			undefined,
+			signal
+		);
+		const data = ( raw ?? {} ) as { items?: unknown[] };
+
+		return Array.isArray( data.items ) ? data.items.map( toDeal ) : [];
+	}
+
 	/**
 	 * Move one deal to a stage.
 	 *

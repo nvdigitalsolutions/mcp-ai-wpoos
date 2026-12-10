@@ -8,6 +8,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { ContactsClient } from '../features/crm/api/contacts';
 import { CompaniesClient } from '../features/crm/api/companies';
 import { DealsClient } from '../features/crm/api/deals';
+import { TimelineClient } from '../features/crm/api/timeline';
+import { AttributionClient } from '../features/crm/api/attribution';
 
 const CRM = 'https://example.com/wp-json/mcp-ai-pro/v1/crm';
 
@@ -201,5 +203,106 @@ describe( 'DealsClient', () => {
 
 		const client = new DealsClient( { endpoint: CRM, nonce: 'n' } );
 		await expect( client.moveStage( 12, 'teleported' ) ).rejects.toThrow( 'Unknown pipeline stage.' );
+	} );
+
+	it( 'lists the deals linked to one contact', async () => {
+		const calls: string[] = [];
+		global.fetch = vi.fn( ( input: RequestInfo | URL ) => {
+			calls.push( String( input ) );
+			return Promise.resolve( {
+				ok: true,
+				status: 200,
+				json: () =>
+					Promise.resolve( {
+						items: [ { id: 7, title: 'Linked deal', stage: 'proposal', amount: 500 } ],
+						total: 1,
+					} ),
+			} as Response );
+		} ) as unknown as typeof fetch;
+
+		const client = new DealsClient( { endpoint: CRM, nonce: 'n' } );
+		const deals = await client.listForContact( 4 );
+
+		expect( calls[ 0 ] ).toContain( '/crm/contacts/4/deals' );
+		expect( deals ).toHaveLength( 1 );
+		expect( deals[ 0 ] ).toMatchObject( { id: 7, title: 'Linked deal', stage: 'proposal' } );
+	} );
+} );
+
+describe( 'TimelineClient', () => {
+	it( 'sends the filters and maps the timeline page', async () => {
+		const calls: string[] = [];
+		global.fetch = vi.fn( ( input: RequestInfo | URL ) => {
+			calls.push( String( input ) );
+			return Promise.resolve( {
+				ok: true,
+				status: 200,
+				json: () =>
+					Promise.resolve( {
+						contact_id: 4,
+						entries: [
+							{
+								id: '12:0',
+								contact_id: 4,
+								occurred_at: '2026-01-02T00:00:00Z',
+								type: 'stage',
+								direction: 'internal',
+								summary: 'Big deal: prospecting → proposal',
+								source: 'stage',
+							},
+						],
+						next_cursor: 'abc',
+						source_errors: { message: 'boom' },
+					} ),
+			} as Response );
+		} ) as unknown as typeof fetch;
+
+		const client = new TimelineClient( { endpoint: CRM, nonce: 'n' } );
+		const page = await client.get( 4, { types: 'stage', direction: 'internal', limit: 10 } );
+
+		expect( calls[ 0 ] ).toContain( '/crm/contacts/4/timeline' );
+		expect( calls[ 0 ] ).toContain( 'types=stage' );
+		expect( calls[ 0 ] ).toContain( 'direction=internal' );
+		expect( calls[ 0 ] ).toContain( 'limit=10' );
+		expect( page.entries ).toHaveLength( 1 );
+		expect( page.entries[ 0 ] ).toMatchObject( { type: 'stage', source: 'stage' } );
+		expect( page.next_cursor ).toBe( 'abc' );
+		expect( page.source_errors.message ).toBe( 'boom' );
+	} );
+
+	it( 'defaults a bare payload to an empty page', async () => {
+		mockFetch( {} );
+		const client = new TimelineClient( { endpoint: CRM, nonce: 'n' } );
+		const page = await client.get( 4 );
+
+		expect( page.entries ).toEqual( [] );
+		expect( page.next_cursor ).toBeNull();
+		expect( page.source_errors ).toEqual( {} );
+	} );
+} );
+
+describe( 'AttributionClient', () => {
+	it( 'maps the first and last touch', async () => {
+		mockFetch( {
+			contact_id: 4,
+			first: { touch: 'first', captured_at: '2026-01-01T00:00:00Z', utm_source: 'newsletter' },
+			last: { touch: 'last', captured_at: '2026-01-02T00:00:00Z', utm_source: 'google' },
+		} );
+
+		const client = new AttributionClient( { endpoint: CRM, nonce: 'n' } );
+		const attribution = await client.get( 4 );
+
+		expect( attribution.contact_id ).toBe( 4 );
+		expect( attribution.first?.utm_source ).toBe( 'newsletter' );
+		expect( attribution.last?.utm_source ).toBe( 'google' );
+	} );
+
+	it( 'returns null touches for an empty payload', async () => {
+		mockFetch( {} );
+		const client = new AttributionClient( { endpoint: CRM, nonce: 'n' } );
+		const attribution = await client.get( 4 );
+
+		expect( attribution.first ).toBeNull();
+		expect( attribution.last ).toBeNull();
 	} );
 } );

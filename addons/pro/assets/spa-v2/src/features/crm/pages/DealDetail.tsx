@@ -165,7 +165,13 @@ export function DealDetail(): JSX.Element {
 						<dt>{ __( 'Expected close', 'nvoos-pro-spa' ) }</dt>
 						<dd>{ formatDate( deal.close_date ) }</dd>
 						<dt>{ __( 'Contact', 'nvoos-pro-spa' ) }</dt>
-						<dd>{ deal.lead_id > 0 ? `#${ deal.lead_id }` : '—' }</dd>
+						<dd>
+							{ deal.lead_id > 0 ? (
+								<Link to={ `/crm/contacts/${ deal.lead_id }` }>#{ deal.lead_id }</Link>
+							) : (
+								'—'
+							) }
+						</dd>
 						<dt>{ __( 'Owner', 'nvoos-pro-spa' ) }</dt>
 						<dd>{ deal.owner_id > 0 ? `#${ deal.owner_id }` : '—' }</dd>
 						<dt>{ __( 'Loss reason', 'nvoos-pro-spa' ) }</dt>
