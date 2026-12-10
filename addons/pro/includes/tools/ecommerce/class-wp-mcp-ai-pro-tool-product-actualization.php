@@ -84,7 +84,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 	 * @return string
 	 */
 	public function get_description() {
-		return __( 'Integrate a product image into a generated scene or short video using AI-powered scene fusion. In AI integration mode (default), the product is naturally embedded into the generated environment using AI image editing — matching lighting, shadows, reflections, and depth — rather than being mechanically layered on top. Works with Gemini (preferred) or OpenAI. Image mode creates static integrated images; video mode uses Google Gemini VEO to animate the scene around the product. Perfect for lifestyle marketing shots, social ads, and product visualization.', 'mcp-ai-wpoos-pro' );
+		return __( 'Integrate a product image into a generated scene or short video using AI-powered scene fusion. In AI integration mode (default), the product is naturally embedded into the generated environment using AI image editing — matching lighting, shadows, reflections, and depth — rather than being mechanically layered on top. Works with Gemini (preferred) or OpenAI. Image mode creates static integrated images; video mode uses Google Gemini VEO to animate the scene around the product. Perfect for lifestyle marketing shots, social ads, and product visualization. FIDELITY: AI scene fusion rebuilds the scene around the product and can duplicate or alter it — a single bracelet can come back as two. State the item count in scene_prompt ("a single bracelet", "exactly one … not two") and name the fastenings (clasp, logo tag, extension chain, cap). Always compare the returned image with the official product shot for item count, fastenings, and colour before publishing it.', 'mcp-ai-wpoos-pro' );
 	}
 
 	/**
@@ -95,7 +95,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 			'when_to_use'     => __( 'Compositing a product image into an AI-generated scene or short video for lifestyle marketing shots.', 'mcp-ai-wpoos-pro' ),
 			'when_not_to_use' => __( 'Checking whether a photo will work for placement; use validate_image_for_product before actualizing.', 'mcp-ai-wpoos-pro' ),
 			'related_tools'   => array( 'validate_image_for_product', 'validate_image_for_vehicle' ),
-			'notes'           => __( 'Requires Imagick or GD. Mode image uses Gemini or OpenAI; mode video uses Google Veo.', 'mcp-ai-wpoos-pro' ),
+			'notes'           => __( 'Requires Imagick or GD. Mode image uses Gemini or OpenAI; mode video uses Google Veo. AI mode can duplicate a single product (one bracelet becoming two loops) — name the item count in scene_prompt and verify the output against the official product shot before use.', 'mcp-ai-wpoos-pro' ),
 		);
 	}
 
@@ -120,7 +120,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 				),
 				'scene_prompt'          => array(
 					'type'        => 'string',
-					'description' => __( 'High-level description of the desired scene/background (e.g., "bright kitchen counter, morning light, shallow depth of field").', 'mcp-ai-wpoos-pro' ),
+					'description' => __( 'High-level description of the desired scene/background (e.g., "bright kitchen counter, morning light, shallow depth of field"). State how many of the product appear (e.g., "a single bracelet", "exactly one bottle — not two") and name its fastenings: AI scene fusion can duplicate or alter the item.', 'mcp-ai-wpoos-pro' ),
 				),
 				'aspect_ratio'          => array(
 					'type'        => 'string',
