@@ -65,6 +65,7 @@ final readonly class Place implements \JsonSerializable
      * @param array<string, float>      $criteria               Per-criterion averages ("food" => 4.5).
      * @param bool                      $claimable              The listing advertises a claim flow.
      * @param bool                      $claimApproved          A claim was approved.
+     * @param string|null               $googlePlaceId          Google Places id (the reference's dedupe key).
      * @param string|null               $tripadvisorLocationId  Tripadvisor location id.
      * @param string|null               $bookingHotelId         Booking.com hotel id.
      * @param string|null               $ubereatsStoreId        Uber Eats store UUID.
@@ -100,6 +101,7 @@ final readonly class Place implements \JsonSerializable
         public array $criteria = array(),
         public bool $claimable = false,
         public bool $claimApproved = false,
+        public ?string $googlePlaceId = null,
         public ?string $tripadvisorLocationId = null,
         public ?string $bookingHotelId = null,
         public ?string $ubereatsStoreId = null,
@@ -159,6 +161,7 @@ final readonly class Place implements \JsonSerializable
         ?string $tripadvisorLocationId = null,
         ?string $bookingHotelId = null,
         ?string $ubereatsStoreId = null,
+        ?string $googlePlaceId = null,
     ): self {
         return new self(
             $this->id,
@@ -186,6 +189,7 @@ final readonly class Place implements \JsonSerializable
             $this->criteria,
             $this->claimable,
             $this->claimApproved,
+            $googlePlaceId ?? $this->googlePlaceId,
             $tripadvisorLocationId ?? $this->tripadvisorLocationId,
             $bookingHotelId ?? $this->bookingHotelId,
             $ubereatsStoreId ?? $this->ubereatsStoreId,
@@ -232,6 +236,7 @@ final readonly class Place implements \JsonSerializable
     			$this->criteria,
     			$this->claimable,
     			$this->claimApproved,
+    			$this->googlePlaceId,
     			$this->tripadvisorLocationId,
     			$this->bookingHotelId,
     			$this->ubereatsStoreId,
@@ -288,6 +293,7 @@ final readonly class Place implements \JsonSerializable
             'criteria'              => $this->criteria,
             'claimable'             => $this->claimable,
             'claimApproved'         => $this->claimApproved,
+            'googlePlaceId'         => $this->googlePlaceId,
             'tripadvisorLocationId' => $this->tripadvisorLocationId,
             'bookingHotelId'        => $this->bookingHotelId,
             'ubereatsStoreId'       => $this->ubereatsStoreId,

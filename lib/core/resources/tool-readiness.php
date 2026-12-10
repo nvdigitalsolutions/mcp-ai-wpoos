@@ -1690,6 +1690,15 @@ return array(
 			'evidence' => 'docker/laravel/app-skeleton/tests/Feature/ImageAndFileToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'openWorldHint' => false ),
 		),
+		'delete_place' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Places\\DeletePlaceTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'dry_run',
+			'reason' => 'Ports the place deleter over PlacesService (Proposal 164 section 164.191). The reference declares edit_posts but every execute() checks delete_posts; the port enforces delete_posts, which is stricter than PlaceToolCatalog\'s declared value. A missing place is a not-found refusal, as in the reference, not a silent success. dry_run returns the 090-M plan without deleting.',
+			'evidence' => 'lib/core/tests/Unit/Tool/PlacesToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false ),
+		),
 		'delete_post' => array(
 			'class' => 'Nvoos\\Core\\Tool\\DeletePostTool',
 			'readiness' => 'ready',
@@ -3478,6 +3487,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/ChatChannelGraphToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'get_place' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Places\\GetPlaceTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'Ports the single-place read over PlacesService (Proposal 164 section 164.191), projected through PlaceRow so the payload matches the WordPress get_place keys: name, description, type, tags, address and components, coordinates, contact details, rating, price level, hours, amenities, google_place_id and social links. The Google place id is the one field the aggregate did not carry; it was added for this toolkit because the reference uses it as the dedupe and enrichment key.',
+			'evidence' => 'lib/core/tests/Unit/Tool/PlacesToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false ),
+		),
 		'get_post' => array(
 			'class' => 'Nvoos\\Core\\Tool\\GetPostTool',
 			'readiness' => 'ready',
@@ -4290,6 +4308,15 @@ return array(
 			'evidence' => 'docker/laravel/app-skeleton/tests/Feature/ImageAndFileToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
 		),
+		'list_places' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Places\\ListPlacesTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'Ports the directory listing over PlaceQuery (Proposal 164 section 164.191): free-text search, category slug, tag slugs and minimum rating, ordered latest, with total describing the whole selection because the store filters before it pages. The reference also filters by radius, price band, amenity and open-now; PlaceQuery carries none of them, and applying them after the page would make page two disagree with page one, so those four are refused by name (unsupported_filter, 422) rather than silently ignored. Prerequisite recorded in the proposal: extend PlaceQuery and both store adapters.',
+			'evidence' => 'lib/core/tests/Unit/Tool/PlacesToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false ),
+		),
 		'list_pro_schedules' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Orchestration\\ListProSchedulesTool',
 			'readiness' => 'ready',
@@ -4731,6 +4758,15 @@ return array(
 			'readiness' => 'pure',
 			'probe' => 'call',
 			'annotations' => array( 'readOnlyHint' => true, 'idempotentHint' => true, 'openWorldHint' => false ),
+		),
+		'place_providers' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Places\\PlaceProvidersTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'dry_run',
+			'reason' => 'Ports the partner surface over PlacesService (Proposal 164 section 164.191). links returns the flat list plus the kind grouping the Tripadvisor terms require, with attribution_required reported; sync parses a provider URL or id and persists it, using previewProviderSync for a dry run because a provider\'s own dry-run flag returns the place unchanged. lookup is refused by name (lookup_unsupported, 501): it needs a Tripadvisor Content API credential and client this runtime does not bind, and a preview invented from the link alone would be fiction.',
+			'evidence' => 'lib/core/tests/Unit/Tool/PlacesToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false ),
 		),
 		'plan_schedules_from_workflow' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Orchestration\\PlanSchedulesFromWorkflowTool',

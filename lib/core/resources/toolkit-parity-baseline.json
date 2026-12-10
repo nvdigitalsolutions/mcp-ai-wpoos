@@ -423,7 +423,12 @@
             "paper_store_export",
             "paper_store_import"
         ],
-        "places": [],
+        "places": [
+            "delete_place",
+            "get_place",
+            "list_places",
+            "place_providers"
+        ],
         "project-management": [
             "add_task_dependency",
             "create_project",
