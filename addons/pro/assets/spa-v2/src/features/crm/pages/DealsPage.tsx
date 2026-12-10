@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useMemo, useState, type JSX } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { __, sprintf } from '@wordpress/i18n';
 import { useBootstrap } from '../../../hooks/useBootstrap';
 import { useUIStore } from '../../../stores/uiStore';
@@ -44,6 +44,9 @@ export function DealsPage(): JSX.Element {
 	const client = useMemo( () => new DealsClient( { endpoint, nonce } ), [ endpoint, nonce ] );
 
 	const [ view, setView ] = useState< ViewMode >( 'board' );
+	const [ params, setParams ] = useSearchParams();
+	const dealFilter = params.get( 'view' ) ?? '';
+	const staleDays = Math.max( 1, Number( params.get( 'stale_days' ) ?? 14 ) || 14 );
 	const [ search, setSearch ] = useState( '' );
 	const [ appliedSearch, setAppliedSearch ] = useState( '' );
 	const [ page, setPage ] = useState( 1 );
@@ -60,6 +63,11 @@ export function DealsPage(): JSX.Element {
 	const effectivePerPage = view === 'board' ? BOARD_LIMIT : perPage;
 	const effectivePage = view === 'board' ? 1 : page;
 
+	// A filtered view is a new list; never keep the old page number.
+	useEffect( () => {
+		setPage( 1 );
+	}, [ dealFilter, staleDays ] );
+
 	useEffect( () => {
 		if ( ! endpoint ) {
 			return;
@@ -72,6 +80,8 @@ export function DealsPage(): JSX.Element {
 				search: appliedSearch,
 				page: effectivePage,
 				perPage: effectivePerPage,
+				view: 'open' === dealFilter || 'stale' === dealFilter ? dealFilter : undefined,
+				staleDays: 'stale' === dealFilter ? staleDays : undefined,
 				signal: controller.signal,
 			} )
 			.then( ( envelope ) => {
@@ -88,7 +98,7 @@ export function DealsPage(): JSX.Element {
 			} );
 
 		return () => controller.abort();
-	}, [ client, endpoint, appliedSearch, effectivePage, effectivePerPage, reloadToken ] );
+	}, [ client, endpoint, appliedSearch, effectivePage, effectivePerPage, reloadToken, dealFilter, staleDays ] );
 
 	// The server owns the stage catalogue; the static table is the fallback
 	// so the board labels never wait on a second request.
@@ -221,6 +231,32 @@ export function DealsPage(): JSX.Element {
 
 	return (
 		<section aria-label={ __( 'Deals', 'nvoos-pro-spa' ) }>
+			{ 'open' === dealFilter || 'stale' === dealFilter ? (
+				<div className="nvoos-pro-spa-crm-banner" role="status">
+					<span>
+						{ 'open' === dealFilter
+							? __( 'Showing open deals only.', 'nvoos-pro-spa' )
+							: sprintf(
+									/* translators: %d: days without a stage change. */
+									__( 'Showing deals unchanged for %d+ days.', 'nvoos-pro-spa' ),
+									staleDays
+							  ) }
+					</span>
+					<button
+						type="button"
+						className="nvoos-pro-spa-page__retry"
+						onClick={ () => {
+							const next = new URLSearchParams( params );
+							next.delete( 'view' );
+							next.delete( 'stale_days' );
+							setParams( next );
+						} }
+					>
+						{ __( 'Show all deals', 'nvoos-pro-spa' ) }
+					</button>
+				</div>
+			) : null }
+
 			<div className="nvoos-pro-spa-crm-toolbar">
 				<form
 					className="nvoos-pro-spa-records-search"

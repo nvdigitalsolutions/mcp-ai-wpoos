@@ -216,7 +216,7 @@ export function ContactPage(): JSX.Element {
 	return (
 		<section aria-label={ __( 'Contact detail', 'nvoos-pro-spa' ) }>
 			<p>
-				<Link to="/crm">{ __( '← Back to contacts', 'nvoos-pro-spa' ) }</Link>
+				<Link to="/crm/contacts">{ __( '← Back to contacts', 'nvoos-pro-spa' ) }</Link>
 			</p>
 
 			{ error ? (

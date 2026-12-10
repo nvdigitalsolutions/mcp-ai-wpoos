@@ -55,6 +55,8 @@ const ToolkitsPage = lazy( () => import( './features/toolkits/ToolkitsPage' ).th
 const ToolkitPage = lazy( () => import( './features/toolkits/ToolkitPage' ).then( ( m ) => ( { default: m.ToolkitPage } ) ) );
 const CrmShell = lazy( () => import( './features/crm/pages/CrmShell' ).then( ( m ) => ( { default: m.CrmShell } ) ) );
 const CrmContactsPage = lazy( () => import( './features/crm/pages/ContactsPage' ).then( ( m ) => ( { default: m.ContactsPage } ) ) );
+const CrmHomePage = lazy( () => import( './features/crm/pages/HomePage' ).then( ( m ) => ( { default: m.HomePage } ) ) );
+const CrmInsightsPage = lazy( () => import( './features/crm/pages/InsightsPage' ).then( ( m ) => ( { default: m.InsightsPage } ) ) );
 const CrmCompaniesPage = lazy( () => import( './features/crm/pages/CompaniesPage' ).then( ( m ) => ( { default: m.CompaniesPage } ) ) );
 const CrmDealsPage = lazy( () => import( './features/crm/pages/DealsPage' ).then( ( m ) => ( { default: m.DealsPage } ) ) );
 const CrmDealDetail = lazy( () => import( './features/crm/pages/DealDetail' ).then( ( m ) => ( { default: m.DealDetail } ) ) );
@@ -102,7 +104,8 @@ export function AppRouter( { transcripts }: AppRouterProps ): JSX.Element {
 				<Route path="/teams" element={ <TeamsPage /> } />
 				<Route path="/org-teams" element={ <OrgTeamsPage /> } />
 				<Route path="/crm" element={ <CrmShell /> }>
-					<Route index element={ <CrmContactsPage /> } />
+					<Route index element={ <CrmHomePage /> } />
+					<Route path="contacts" element={ <CrmContactsPage /> } />
 					<Route path="companies" element={ <CrmCompaniesPage /> } />
 					<Route path="contacts/:id" element={ <CrmContactPage /> } />
 					<Route path="deals" element={ <CrmDealsPage /> } />
@@ -112,6 +115,7 @@ export function AppRouter( { transcripts }: AppRouterProps ): JSX.Element {
 					<Route path="segments" element={ <CrmSegmentsPage /> } />
 					<Route path="campaigns" element={ <CrmCampaignsPage /> } />
 					<Route path="campaigns/:id" element={ <CrmCampaignDetailPage /> } />
+					<Route path="insights" element={ <CrmInsightsPage /> } />
 					<Route path="records" element={ <RecordsPage group="crm" /> } />
 				</Route>
 				<Route path="/pm" element={ <RecordsPage group="pm" /> } />

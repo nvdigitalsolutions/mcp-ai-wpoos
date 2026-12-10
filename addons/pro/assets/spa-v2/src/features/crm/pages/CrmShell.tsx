@@ -27,12 +27,14 @@ interface CrmTab {
 }
 
 const CRM_TABS: CrmTab[] = [
-	{ to: '/crm', label: __( 'Contacts', 'nvoos-pro-spa' ), end: true },
+	{ to: '/crm', label: __( 'Home', 'nvoos-pro-spa' ), end: true },
+	{ to: '/crm/contacts', label: __( 'Contacts', 'nvoos-pro-spa' ) },
 	{ to: '/crm/companies', label: __( 'Companies', 'nvoos-pro-spa' ) },
 	{ to: '/crm/deals', label: __( 'Deals', 'nvoos-pro-spa' ) },
 	{ to: '/crm/inbox', label: __( 'Inbox', 'nvoos-pro-spa' ) },
 	{ to: '/crm/segments', label: __( 'Segments', 'nvoos-pro-spa' ) },
 	{ to: '/crm/campaigns', label: __( 'Campaigns', 'nvoos-pro-spa' ) },
+	{ to: '/crm/insights', label: __( 'Insights', 'nvoos-pro-spa' ) },
 	{ to: '/crm/records', label: __( 'Records', 'nvoos-pro-spa' ) },
 ];
 
@@ -90,7 +92,7 @@ export function CrmShell(): JSX.Element {
 			<header className="nvoos-pro-spa-tools-page__header">
 				<h2 className="nvoos-pro-spa-page__title">{ __( 'CRM', 'nvoos-pro-spa' ) }</h2>
 				<p className="nvoos-pro-spa-page__subtitle">
-					{ __( 'Contacts, companies and the deal pipeline.', 'nvoos-pro-spa' ) }
+					{ __( 'The cockpit, contacts, companies, deals, campaigns and insights.', 'nvoos-pro-spa' ) }
 				</p>
 			</header>
 

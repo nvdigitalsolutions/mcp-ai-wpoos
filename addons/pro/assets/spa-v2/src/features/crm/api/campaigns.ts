@@ -34,7 +34,7 @@ export const CAMPAIGN_CHANNELS = [
 	'phone_call',
 ] as const;
 
-export interface CrmCampaign {
+	export interface CrmCampaign {
 	id: string;
 	name: string;
 	segment_id: string;
@@ -45,6 +45,10 @@ export interface CrmCampaign {
 	status: string;
 	created_at: string;
 	updated_at: string;
+	/** Frozen audience size (0 before scheduling). */
+	audience_count: number;
+	/** Delivery counters: sent/failed/skipped/deferred and by_channel. */
+	counters: Record< string, unknown >;
 }
 
 export interface CrmCampaignPerformance {
@@ -113,7 +117,42 @@ function toCampaign( raw: unknown ): CrmCampaign {
 		status: asString( row.status, 'draft' ),
 		created_at: asString( row.created_at ),
 		updated_at: asString( row.updated_at ),
+		audience_count: asNumber( row.audience_count ),
+		counters:
+			row.counters && typeof row.counters === 'object' && ! Array.isArray( row.counters )
+				? ( row.counters as Record< string, unknown > )
+				: {},
 	};
+}
+
+/** One numeric counter from a campaign record. */
+export function campaignCounter( campaign: CrmCampaign, key: string ): number {
+	const value = campaign.counters[ key ];
+
+	return typeof value === 'number' && Number.isFinite( value ) ? value : 0;
+}
+
+/** Failed sends recorded against a campaign. */
+export function campaignFailed( campaign: CrmCampaign ): number {
+	return campaignCounter( campaign, 'failed' );
+}
+
+/**
+ * Whether a campaign belongs to an attention view.
+ *
+ * `ready` is draft/scheduled/paused — the state machine has no approval
+ * state. `failed` is any campaign with a recorded failed send.
+ */
+export function campaignMatchesAttention( campaign: CrmCampaign, attention: string ): boolean {
+	if ( 'ready' === attention ) {
+		return [ 'draft', 'scheduled', 'paused' ].includes( campaign.status );
+	}
+
+	if ( 'failed' === attention ) {
+		return campaignFailed( campaign ) > 0;
+	}
+
+	return true;
 }
 
 function toPerformance( raw: unknown ): CrmCampaignPerformance {

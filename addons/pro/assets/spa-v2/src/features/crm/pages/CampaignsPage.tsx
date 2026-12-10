@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useMemo, useState, type JSX } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { __ } from '@wordpress/i18n';
 import { useBootstrap } from '../../../hooks/useBootstrap';
 import { useUIStore } from '../../../stores/uiStore';
@@ -19,6 +19,8 @@ import {
 import { CapabilityNotice } from '../../../components/shared/CapabilityNotice';
 import {
 	CampaignsClient,
+	campaignFailed,
+	campaignMatchesAttention,
 	type CrmCampaign,
 	type CrmCampaignSavePayload,
 } from '../api/campaigns';
@@ -36,6 +38,12 @@ export function CampaignsPage(): JSX.Element {
 	const segmentsClient = useMemo( () => new SegmentsClient( { endpoint, nonce } ), [ endpoint, nonce ] );
 
 	const [ campaigns, setCampaigns ] = useState< CrmCampaign[] >( [] );
+	const [ params, setParams ] = useSearchParams();
+	const attention = params.get( 'attention' ) ?? '';
+	const visible = useMemo(
+		() => campaigns.filter( ( campaign ) => campaignMatchesAttention( campaign, attention ) ),
+		[ campaigns, attention ]
+	);
 	const [ segments, setSegments ] = useState< CrmSegment[] >( [] );
 	const [ loading, setLoading ] = useState( false );
 	const [ error, setError ] = useState< string | null >( null );
@@ -99,13 +107,14 @@ export function CampaignsPage(): JSX.Element {
 			{ key: 'segment', label: __( 'Segment', 'nvoos-pro-spa' ), width: '160px' },
 			{ key: 'channels', label: __( 'Channels', 'nvoos-pro-spa' ), width: '160px' },
 			{ key: 'scheduled', label: __( 'Scheduled', 'nvoos-pro-spa' ), width: '160px' },
+			{ key: 'failed', label: __( 'Failures', 'nvoos-pro-spa' ), className: 'nvoos-pro-spa-tools-list__cell--num', width: '100px' },
 		],
 		[]
 	);
 
 	const rows = useMemo< DataTableRow[] >(
 		() =>
-			campaigns.map( ( campaign ) => ( {
+			visible.map( ( campaign ) => ( {
 				id: campaign.id,
 				cells: [
 					<Link className="nvoos-pro-spa-tools-list__name" to={ `/crm/campaigns/${ campaign.id }` }>
@@ -115,9 +124,14 @@ export function CampaignsPage(): JSX.Element {
 					campaign.segment_id || '—',
 					campaign.channels.join( ', ' ) || '—',
 					campaign.scheduled_at ? formatDate( campaign.scheduled_at ) : '—',
+					campaignFailed( campaign ) > 0 ? (
+						<span className="nvoos-pro-spa-tools-list__badge">{ campaignFailed( campaign ) }</span>
+					) : (
+						'—'
+					),
 				],
 			} ) ),
-		[ campaigns ]
+		[ visible ]
 	);
 
 	if ( bootstrapLoading ) {
@@ -139,6 +153,27 @@ export function CampaignsPage(): JSX.Element {
 
 	return (
 		<section aria-label={ __( 'Campaigns', 'nvoos-pro-spa' ) }>
+			{ 'ready' === attention || 'failed' === attention ? (
+				<div className="nvoos-pro-spa-crm-banner" role="status">
+					<span>
+						{ 'failed' === attention
+							? __( 'Showing campaigns with failed sends.', 'nvoos-pro-spa' )
+							: __( 'Showing campaigns ready to run.', 'nvoos-pro-spa' ) }
+					</span>
+					<button
+						type="button"
+						className="nvoos-pro-spa-page__retry"
+						onClick={ () => {
+							const next = new URLSearchParams( params );
+							next.delete( 'attention' );
+							setParams( next );
+						} }
+					>
+						{ __( 'Show all campaigns', 'nvoos-pro-spa' ) }
+					</button>
+				</div>
+			) : null }
+
 			<div className="nvoos-pro-spa-crm-toolbar">
 				<p className="nvoos-pro-spa-page__subtitle">
 					{ __( 'One-off sends to a frozen audience. Scheduling runs server-side.', 'nvoos-pro-spa' ) }
@@ -178,7 +213,11 @@ export function CampaignsPage(): JSX.Element {
 				rows={ rows }
 				caption={ __( 'Campaigns', 'nvoos-pro-spa' ) }
 				busy={ loading }
-				empty={ __( 'No campaigns yet.', 'nvoos-pro-spa' ) }
+				empty={
+					'' === attention
+						? __( 'No campaigns yet.', 'nvoos-pro-spa' )
+						: __( 'No campaigns match this view.', 'nvoos-pro-spa' )
+				}
 			/>
 
 			{ creating ? (

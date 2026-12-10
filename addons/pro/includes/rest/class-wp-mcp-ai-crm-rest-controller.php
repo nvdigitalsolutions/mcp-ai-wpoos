@@ -550,6 +550,23 @@ class WP_MCP_AI_CRM_REST_Controller {
 			)
 		);
 
+		// Home cockpit — one request backs the CRM workspace landing page.
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/overview',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_overview' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'stale_days'  => array( 'sanitize_callback' => 'absint' ),
+						'window_days' => array( 'sanitize_callback' => 'absint' ),
+					),
+				),
+			)
+		);
+
 		// Pipeline — aggregated view.
 		register_rest_route(
 			self::REST_NAMESPACE,
@@ -1453,6 +1470,12 @@ class WP_MCP_AI_CRM_REST_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function get_deals( $request ) {
+		$view = sanitize_key( (string) $request->get_param( 'view' ) );
+
+		if ( in_array( $view, array( 'open', 'stale' ), true ) ) {
+			return $this->get_deals_view( $request, $view );
+		}
+
 		$args = array(
 			'post_type'      => 'mcp_ai_deal',
 			'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
@@ -1495,6 +1518,80 @@ class WP_MCP_AI_CRM_REST_Controller {
 	}
 
 	/**
+	 * A filtered deal view (`view=open|stale`).
+	 *
+	 * The two home cards need a list whose `total` matches the card's number,
+	 * so the filter runs before pagination over a bounded scan. The predicates
+	 * are the overview's own — `is_closed_stage()` and
+	 * `deal_unchanged_days()` — so the card and the list cannot disagree.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @param string          $view    open|stale.
+	 * @return WP_REST_Response
+	 */
+	private function get_deals_view( $request, $view ) {
+		$per_page   = min( 100, max( 1, absint( $request->get_param( 'per_page' ) ? $request->get_param( 'per_page' ) : 25 ) ) );
+		$page       = max( 1, absint( $request->get_param( 'page' ) ? $request->get_param( 'page' ) : 1 ) );
+		$search     = trim( (string) $request->get_param( 'search' ) );
+		$stale_days = $this->stale_days( $request->get_param( 'stale_days' ) );
+		$now        = time();
+
+		$args = array(
+			'post_type'        => 'mcp_ai_deal',
+			'post_status'      => array( 'publish', 'draft', 'pending', 'private' ),
+			'posts_per_page'   => 500,
+			'fields'           => 'ids',
+			'orderby'          => 'date',
+			'order'            => 'DESC',
+			'no_found_rows'    => true,
+			'suppress_filters' => true,
+		);
+
+		if ( '' !== $search ) {
+			$args['s'] = $search;
+		}
+
+		$items = array();
+
+		foreach ( get_posts( $args ) as $deal_id ) {
+			$post = get_post( $deal_id );
+
+			if ( ! $post ) {
+				continue;
+			}
+
+			$deal = $this->hydrate_deal( $post, false, get_post_meta( $deal_id ) );
+
+			if ( $this->is_closed_stage( (string) ( $deal['stage'] ?? '' ) ) ) {
+				continue;
+			}
+
+			if ( 'stale' === $view ) {
+				$days = $this->deal_unchanged_days( $deal, $now );
+
+				if ( null === $days || $days < $stale_days ) {
+					continue;
+				}
+
+				$deal['unchanged_for_days'] = $days;
+			}
+
+			$items[] = $deal;
+		}
+
+		$total = count( $items );
+
+		return rest_ensure_response(
+			array(
+				'items'    => array_slice( $items, ( $page - 1 ) * $per_page, $per_page ),
+				'total'    => $total,
+				'page'     => $page,
+				'per_page' => $per_page,
+			)
+		);
+	}
+
+	/**
 	 * GET /crm/deals/{id} — single deal.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -1519,62 +1616,507 @@ class WP_MCP_AI_CRM_REST_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function get_pipeline( $request ) {
-		$stages = class_exists( 'WP_MCP_AI_CRM_Pipeline_Stages' )
-			? array_keys( WP_MCP_AI_CRM_Pipeline_Stages::get_stages() )
-			: array(
-				'prospecting',
-				'qualification',
-				'needs_analysis',
-				'value_proposition',
-				'decision_makers',
-				'perception_analysis',
-				'proposal',
-				'negotiation',
-				'closed_won',
-				'closed_lost',
-			);
+		$metrics = $this->deal_metrics( $this->stale_days( null ), time() );
 
-		$result = array();
+		return rest_ensure_response( $this->pipeline_rows( $metrics['stages'] ) );
+	}
 
-		foreach ( $stages as $stage ) {
-			$posts = get_posts(
-				array(
-					'post_type'      => 'mcp_ai_deal',
-					'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
-					'posts_per_page' => -1,
-					'fields'         => 'ids',
-					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Deals write three meta key families; any may carry the stage.
-					'meta_query'     => array(
-						'relation' => 'OR',
-						array(
-							'key'   => 'deal_stage',
-							'value' => $stage,
-						),
-						array(
-							'key'   => '_deal_stage',
-							'value' => $stage,
-						),
-						array(
-							'key'   => 'pipeline_stage',
-							'value' => $stage,
-						),
-					),
-				)
-			);
+	/**
+	 * GET /crm/overview — the CRM home aggregate.
+	 *
+	 * One request backs the cockpit: unread conversations, tasks due, deal
+	 * value and stalled deals, campaign attention, the stage breakdown and a
+	 * short activity feed. Every card deep-links to the list that produced its
+	 * number, so the aggregate has to reconcile with those endpoints — the
+	 * stage rows and the `view=open|stale` deal filters share this method's
+	 * predicates rather than re-deriving them.
+	 *
+	 * Definitions follow `get_pipeline_digest`: a deal is open when its stage
+	 * is neither won nor lost, and stalled when its stage anchor
+	 * (`stage_changed_at`, falling back to the modified date) is at least
+	 * `stale_deal_days` old. Tasks are CRM activities with `activity_type=task`
+	 * that are not completed; a task due today is not overdue until the day
+	 * ends.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function get_overview( $request ) {
+		$now         = time();
+		$stale_days  = $this->stale_days( $request->get_param( 'stale_days' ) );
+		$window_days = min( 30, max( 1, absint( $request->get_param( 'window_days' ) ? $request->get_param( 'window_days' ) : 7 ) ) );
 
-			$total_value = 0;
-			foreach ( $posts as $post_id ) {
-				$total_value += (float) $this->first_meta( get_post_meta( $post_id ), array( 'deal_amount', '_deal_amount' ), 0 );
+		$deals     = $this->deal_metrics( $stale_days, $now );
+		$tasks     = $this->task_metrics( $window_days, $now );
+		$campaigns = $this->campaign_metrics();
+
+		$unread = 0;
+
+		if ( class_exists( 'WP_MCP_AI_CRM_Inbox' ) ) {
+			$inbox  = WP_MCP_AI_CRM_Inbox::conversations( array( 'per_page' => 1 ) );
+			$unread = (int) ( $inbox['unread'] ?? 0 );
+		}
+
+		return rest_ensure_response(
+			array(
+				'generated_at' => gmdate( 'Y-m-d\TH:i:s\Z' ),
+				'stale_days'   => $stale_days,
+				'window_days'  => $window_days,
+				'unread'       => $unread,
+				'tasks'        => $tasks,
+				'deals'        => array(
+					'open'           => $deals['open'],
+					'pipeline_value' => $deals['pipeline_value'],
+					'weighted_value' => $deals['weighted_value'],
+					'stale'          => $deals['stale_count'],
+					'stale_items'    => $deals['stale'],
+				),
+				'campaigns'    => $campaigns,
+				'pipeline'     => $this->pipeline_rows( $deals['stages'] ),
+				'recent'       => $this->recent_feed( 8 ),
+			)
+		);
+	}
+
+	/**
+	 * Aggregate deal metrics over a bounded scan.
+	 *
+	 * @param int $stale_days Stalled threshold in days.
+	 * @param int $now        Current UTC timestamp.
+	 * @return array<string, mixed>
+	 */
+	private function deal_metrics( $stale_days, $now ) {
+		$ids = $this->bounded_ids( 'mcp_ai_deal', 500 );
+
+		$stages         = array();
+		$open           = 0;
+		$pipeline_value = 0.0;
+		$weighted_value = 0.0;
+		$stale          = array();
+		$stale_count    = 0;
+
+		foreach ( $ids as $deal_id ) {
+			$post = get_post( $deal_id );
+
+			if ( ! $post ) {
+				continue;
 			}
 
-			$result[] = array(
-				'stage' => $stage,
-				'count' => count( $posts ),
-				'value' => $total_value,
+			$deal = $this->hydrate_deal( $post, false, get_post_meta( $deal_id ) );
+			$stage = (string) ( $deal['stage'] ?? 'prospecting' );
+
+			if ( ! isset( $stages[ $stage ] ) ) {
+				$stages[ $stage ] = array(
+					'count'    => 0,
+					'value'    => 0.0,
+					'weighted' => 0.0,
+				);
+			}
+
+			$amount = (float) ( $deal['amount'] ?? 0 );
+			$odds   = max( 0, min( 1, (float) ( $deal['probability'] ?? 0 ) ) );
+
+			++$stages[ $stage ]['count'];
+			$stages[ $stage ]['value']    += $amount;
+			$stages[ $stage ]['weighted'] += $amount * $odds;
+
+			if ( $this->is_closed_stage( $stage ) ) {
+				continue;
+			}
+
+			++$open;
+			$pipeline_value += $amount;
+			$weighted_value += $amount * $odds;
+
+			$days = $this->deal_unchanged_days( $deal, $now );
+
+			if ( null !== $days && $days >= $stale_days ) {
+				++$stale_count;
+				$stale[] = array(
+					'id'                 => (int) $deal_id,
+					'title'              => (string) ( $deal['title'] ?? '' ),
+					'stage'              => $stage,
+					'amount'             => $amount,
+					'unchanged_for_days' => $days,
+				);
+			}
+		}
+
+		usort(
+			$stale,
+			static function ( $a, $b ) {
+				return $b['unchanged_for_days'] <=> $a['unchanged_for_days'];
+			}
+		);
+
+		return array(
+			'stages'         => $stages,
+			'open'           => $open,
+			'pipeline_value' => $pipeline_value,
+			'weighted_value' => $weighted_value,
+			'stale'          => array_slice( $stale, 0, 5 ),
+			'stale_count'    => $stale_count,
+		);
+	}
+
+	/**
+	 * Stage rows in pipeline order, including unknown stages.
+	 *
+	 * @param array<string, array<string, float|int>> $stages Stage totals.
+	 * @return array<int, array<string, float|int|string>>
+	 */
+	private function pipeline_rows( array $stages ) {
+		$order = class_exists( 'WP_MCP_AI_CRM_Pipeline_Stages' )
+			? array_keys( WP_MCP_AI_CRM_Pipeline_Stages::get_stages() )
+			: array( 'prospecting', 'qualification', 'needs_analysis', 'value_prop', 'id_decision_makers', 'perception_analysis', 'proposal', 'negotiation', 'closed_won', 'closed_lost' );
+
+		if ( array() === $order ) {
+			$order = array( 'prospecting', 'qualification', 'needs_analysis', 'value_prop', 'id_decision_makers', 'perception_analysis', 'proposal', 'negotiation', 'closed_won', 'closed_lost' );
+		}
+
+		$rows = array();
+
+		foreach ( $order as $stage ) {
+			$totals = $stages[ $stage ] ?? array(
+				'count'    => 0,
+				'value'    => 0.0,
+				'weighted' => 0.0,
+			);
+
+			$rows[] = array(
+				'stage'    => $stage,
+				'count'    => (int) $totals['count'],
+				'value'    => (float) $totals['value'],
+				'weighted' => (float) $totals['weighted'],
+			);
+
+			unset( $stages[ $stage ] );
+		}
+
+		foreach ( $stages as $stage => $totals ) {
+			$rows[] = array(
+				'stage'    => (string) $stage,
+				'count'    => (int) $totals['count'],
+				'value'    => (float) $totals['value'],
+				'weighted' => (float) $totals['weighted'],
 			);
 		}
 
-		return rest_ensure_response( $result );
+		return $rows;
+	}
+
+	/**
+	 * Tasks due within the window, overdue first.
+	 *
+	 * @param int $window_days Look-ahead window in days.
+	 * @param int $now         Current UTC timestamp.
+	 * @return array<string, mixed>
+	 */
+	private function task_metrics( $window_days, $now ) {
+		$ids = $this->bounded_ids( 'mcp_ai_crm_activity', 500 );
+
+		$overdue  = 0;
+		$upcoming = 0;
+		$items    = array();
+
+		foreach ( $ids as $task_id ) {
+			if ( 'task' !== get_post_meta( $task_id, 'activity_type', true ) ) {
+				continue;
+			}
+
+			if ( '' !== (string) get_post_meta( $task_id, 'completed', true ) ) {
+				continue;
+			}
+
+			$due = (string) get_post_meta( $task_id, 'due_date', true );
+
+			if ( '' === $due ) {
+				continue;
+			}
+
+			$start = $this->overview_timestamp( $due );
+
+			if ( false === $start ) {
+				continue;
+			}
+
+			// A date-only due value means the whole day: it is overdue after
+			// the day ends, not at midnight that starts it.
+			$end = 10 === strlen( $due ) ? $start + 86399 : $start;
+
+			if ( $end < $now ) {
+				++$overdue;
+			} elseif ( $start <= $now + $window_days * DAY_IN_SECONDS ) {
+				++$upcoming;
+			} else {
+				continue;
+			}
+
+			$items[] = array(
+				'id'         => (int) $task_id,
+				'title'      => get_the_title( $task_id ),
+				'due'        => $due,
+				'overdue'    => $end < $now,
+				'contact_id' => $this->activity_contact_id( $task_id ),
+			);
+		}
+
+		usort(
+			$items,
+			static function ( $a, $b ) {
+				return strcmp( (string) $a['due'], (string) $b['due'] );
+			}
+		);
+
+		return array(
+			'due'      => $overdue + $upcoming,
+			'overdue'  => $overdue,
+			'due_soon' => $upcoming,
+			'items'    => array_slice( $items, 0, 5 ),
+		);
+	}
+
+	/**
+	 * Campaign attention counts.
+	 *
+	 * The 194 state machine has no approval state, so "awaiting approval" is
+	 * reported as "ready to run" (draft, scheduled, paused) plus the per-
+	 * campaign failed-send totals, which is the actionable subset.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function campaign_metrics() {
+		$ids = $this->bounded_ids( 'mcp_ai_crm_campaign', 200 );
+
+		$counts    = array_fill_keys( array( 'draft', 'scheduled', 'running', 'paused', 'completed', 'cancelled' ), 0 );
+		$failed    = 0;
+		$attention = array();
+
+		foreach ( $ids as $campaign_id ) {
+			$status = sanitize_key( (string) get_post_meta( $campaign_id, '_crm_campaign_status', true ) );
+			$status = '' === $status ? 'draft' : $status;
+
+			if ( isset( $counts[ $status ] ) ) {
+				++$counts[ $status ];
+			}
+
+			$counters = get_post_meta( $campaign_id, '_crm_campaign_counters', true );
+			$counters = is_array( $counters ) ? $counters : array();
+			$campaign_failed = (int) ( $counters['failed'] ?? 0 );
+
+			$failed += $campaign_failed;
+
+			if ( $campaign_failed > 0 ) {
+				$attention[] = array(
+					'id'     => (string) get_post_field( 'post_name', $campaign_id ),
+					'name'   => get_the_title( $campaign_id ),
+					'status' => $status,
+					'failed' => $campaign_failed,
+				);
+			}
+		}
+
+		usort(
+			$attention,
+			static function ( $a, $b ) {
+				return $b['failed'] <=> $a['failed'];
+			}
+		);
+
+		return array(
+			'draft'           => $counts['draft'],
+			'scheduled'       => $counts['scheduled'],
+			'running'         => $counts['running'],
+			'paused'          => $counts['paused'],
+			'completed'       => $counts['completed'],
+			'cancelled'       => $counts['cancelled'],
+			'failed_sends'    => $failed,
+			'attention'       => array_slice( $attention, 0, 5 ),
+			'attention_count' => count( $attention ),
+		);
+	}
+
+	/**
+	 * The newest CRM activity and message rows.
+	 *
+	 * @param int $limit Maximum entries.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function recent_feed( $limit ) {
+		$entries = array();
+
+		foreach ( $this->bounded_ids( 'mcp_ai_crm_activity', 20 ) as $activity_id ) {
+			$post = get_post( $activity_id );
+
+			if ( ! $post ) {
+				continue;
+			}
+
+			$contact_id = $this->activity_contact_id( $activity_id );
+			$type       = sanitize_key( (string) get_post_meta( $activity_id, 'activity_type', true ) );
+
+			$entries[] = array(
+				'id'           => 'activity:' . (int) $activity_id,
+				'type'         => '' === $type ? 'note' : $type,
+				'contact_id'   => $contact_id,
+				'contact_name' => $contact_id > 0 ? get_the_title( $contact_id ) : '',
+				'summary'      => (string) $post->post_title,
+				'channel'      => '',
+				'occurred_at'  => (string) $post->post_date_gmt,
+			);
+		}
+
+		if ( post_type_exists( 'mcp_crm_message' ) ) {
+			foreach ( $this->bounded_ids( 'mcp_crm_message', 20 ) as $message_id ) {
+				$post = get_post( $message_id );
+
+				if ( ! $post ) {
+					continue;
+				}
+
+				$channel    = sanitize_key( (string) get_post_meta( $message_id, '_channel', true ) );
+				$contact_id = absint( get_post_meta( $message_id, '_contact_id', true ) );
+				$occurred   = (string) get_post_meta( $message_id, '_logged_at', true );
+
+				$entries[] = array(
+					'id'           => 'message:' . (int) $message_id,
+					'type'         => '' === $channel ? 'note' : $channel,
+					'contact_id'   => $contact_id,
+					'contact_name' => $contact_id > 0 ? get_the_title( $contact_id ) : '',
+					'summary'      => (string) get_post_meta( $message_id, '_subject', true ) ?: (string) $post->post_title,
+					'channel'      => $channel,
+					'occurred_at'  => '' === $occurred ? (string) $post->post_date_gmt : $occurred,
+				);
+			}
+		}
+
+		usort(
+			$entries,
+			static function ( $a, $b ) {
+				return strcmp( (string) $b['occurred_at'], (string) $a['occurred_at'] );
+			}
+		);
+
+		return array_slice( $entries, 0, $limit );
+	}
+
+	/**
+	 * Bounded ids for a dashboard scan.
+	 *
+	 * @param string $post_type Post type.
+	 * @param int    $limit     Scan bound.
+	 * @return array<int, int>
+	 */
+	private function bounded_ids( $post_type, $limit ) {
+		$ids = get_posts(
+			array(
+				'post_type'        => $post_type,
+				'post_status'      => array( 'publish', 'draft', 'pending', 'private' ),
+				'posts_per_page'   => $limit,
+				'fields'           => 'ids',
+				'orderby'          => 'date',
+				'order'            => 'DESC',
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+			)
+		);
+
+		return array_map( 'absint', is_array( $ids ) ? $ids : array() );
+	}
+
+	/**
+	 * Resolve the contact id an activity is attached to.
+	 *
+	 * @param int $activity_id Activity id.
+	 * @return int Zero when unattached.
+	 */
+	private function activity_contact_id( $activity_id ) {
+		$contact_id = absint( get_post_meta( $activity_id, '_activity_contact_id', true ) );
+
+		if ( $contact_id <= 0 ) {
+			$contact_id = absint( get_post_meta( $activity_id, 'contact_id', true ) );
+		}
+
+		if ( $contact_id <= 0 ) {
+			$related_type = sanitize_key( (string) get_post_meta( $activity_id, 'related_type', true ) );
+
+			if ( in_array( $related_type, array( 'lead', 'contact' ), true ) ) {
+				$contact_id = absint( get_post_meta( $activity_id, 'related_id', true ) );
+			}
+		}
+
+		return $contact_id;
+	}
+
+	/**
+	 * Whether a stage is won or lost.
+	 *
+	 * @param string $stage Stage slug.
+	 * @return bool
+	 */
+	private function is_closed_stage( $stage ) {
+		if ( class_exists( 'WP_MCP_AI_CRM_Pipeline_Stages' ) ) {
+			return WP_MCP_AI_CRM_Pipeline_Stages::is_won( $stage ) || WP_MCP_AI_CRM_Pipeline_Stages::is_lost( $stage );
+		}
+
+		return in_array( $stage, array( 'closed_won', 'closed_lost' ), true );
+	}
+
+	/**
+	 * Days a deal has held its current stage.
+	 *
+	 * @param array $deal Hydrated deal.
+	 * @param int   $now  Current UTC timestamp.
+	 * @return int|null Null when no anchor parses.
+	 */
+	private function deal_unchanged_days( array $deal, $now ) {
+		$anchor = (string) ( ! empty( $deal['stage_changed_at'] ) ? $deal['stage_changed_at'] : ( $deal['updated_at'] ?? '' ) );
+		$ts     = $this->overview_timestamp( $anchor );
+
+		if ( false === $ts ) {
+			return null;
+		}
+
+		return (int) floor( ( $now - $ts ) / DAY_IN_SECONDS );
+	}
+
+	/**
+	 * Parse a stored timestamp, treating a bare value as UTC.
+	 *
+	 * `post_modified_gmt` and the stage anchor are both UTC; `strtotime()`
+	 * would otherwise read a bare value in the site timezone.
+	 *
+	 * @param string $value Timestamp.
+	 * @return int|false
+	 */
+	private function overview_timestamp( $value ) {
+		$value = trim( (string) $value );
+
+		if ( '' === $value ) {
+			return false;
+		}
+
+		if ( preg_match( '/Z$|[+-]\d{2}:\d{2}$/', $value ) ) {
+			return strtotime( $value );
+		}
+
+		return strtotime( $value . ' UTC' );
+	}
+
+	/**
+	 * Stalled-deal threshold in days.
+	 *
+	 * @param mixed $requested Caller override.
+	 * @return int
+	 */
+	private function stale_days( $requested ) {
+		if ( null !== $requested && '' !== $requested ) {
+			return min( 365, max( 1, absint( $requested ) ) );
+		}
+
+		$settings = class_exists( 'WP_MCP_AI_CRM_Engine' ) ? WP_MCP_AI_CRM_Engine::get_toolkit_settings() : array();
+
+		return isset( $settings['stale_deal_days'] ) ? min( 365, max( 1, (int) $settings['stale_deal_days'] ) ) : 14;
 	}
 
 	/**
@@ -1864,7 +2406,7 @@ class WP_MCP_AI_CRM_REST_Controller {
 		$row = array(
 			'id'          => $post->ID,
 			'title'       => $post->post_title,
-			'amount'      => (float) $this->first_meta( $meta, array( 'deal_amount', '_deal_amount' ), 0 ),
+			'amount'      => (float) $this->first_meta( $meta, array( 'deal_amount', '_deal_amount', 'amount' ), 0 ),
 			'currency'    => (string) $this->first_meta( $meta, array( 'deal_currency', '_deal_currency' ), 'USD' ),
 			'stage'       => $stage,
 			'probability' => (float) $probability,
@@ -1873,9 +2415,10 @@ class WP_MCP_AI_CRM_REST_Controller {
 			'owner_id'    => (int) $this->first_meta( $meta, array( 'owner_id', '_deal_owner' ), 0 ),
 			'close_date'  => (string) $this->first_meta( $meta, array( 'close_date', '_deal_close_date' ), '' ),
 			'lost_reason' => (string) $this->first_meta( $meta, array( 'lost_reason', '_deal_lost_reason' ), '' ),
-			'notes'       => (string) $post->post_content,
-			'created_at'  => $post->post_date_gmt,
-			'updated_at'  => $post->post_modified_gmt,
+			'notes'            => (string) $post->post_content,
+			'stage_changed_at' => (string) $this->first_meta( $meta, array( 'stage_changed_at' ), '' ),
+			'created_at'       => $post->post_date_gmt,
+			'updated_at'       => $post->post_modified_gmt,
 		);
 
 		if ( $with_history && class_exists( 'WP_MCP_AI_CRM_Stage_History' ) ) {

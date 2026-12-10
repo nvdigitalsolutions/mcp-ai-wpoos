@@ -1,0 +1,144 @@
+/* SPDX-License-Identifier: LicenseRef-Proprietary */
+/**
+ * CRM home and insights — Proposal 195 S6.
+ *
+ * Tokens only: the palette flips with the host theme, so there are no
+ * hardcoded colours beyond the fallbacks the rest of the SPA also uses.
+ */
+
+.nvoos-pro-spa-crm-home__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+	gap: 12px;
+	margin-bottom: 28px;
+}
+
+.nvoos-pro-spa-crm-card {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 14px 16px;
+	border: 1px solid var(--nvoos-border, #dcdcde);
+	border-radius: 8px;
+	background: var(--nvoos-bg-secondary, #fff);
+	color: var(--nvoos-text, #1e1e1e);
+	text-align: left;
+	text-decoration: none;
+	font: inherit;
+	cursor: pointer;
+}
+
+.nvoos-pro-spa-crm-card:hover {
+	border-color: var(--nvoos-primary, #2271b1);
+}
+
+.nvoos-pro-spa-crm-card:focus-visible {
+	outline: 2px solid var(--nvoos-primary, #2271b1);
+	outline-offset: 2px;
+}
+
+.nvoos-pro-spa-crm-card__label {
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--nvoos-text-secondary, #787c82);
+}
+
+.nvoos-pro-spa-crm-card__value {
+	font-size: 26px;
+	font-weight: 600;
+	line-height: 1.1;
+}
+
+.nvoos-pro-spa-crm-card__hint {
+	font-size: 12px;
+	color: var(--nvoos-text-secondary, #787c82);
+}
+
+.nvoos-pro-spa-crm-card--alert .nvoos-pro-spa-crm-card__value {
+	color: var(--nvoos-danger, #d63638);
+}
+
+.nvoos-pro-spa-crm-section {
+	margin-bottom: 26px;
+}
+
+.nvoos-pro-spa-crm-section__title {
+	margin: 0 0 8px;
+	font-size: 15px;
+}
+
+.nvoos-pro-spa-crm-section__empty {
+	margin: 0;
+	color: var(--nvoos-text-secondary, #787c82);
+	font-size: 13px;
+}
+
+.nvoos-pro-spa-crm-list {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nvoos-pro-spa-crm-list__item {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 8px 10px;
+	border: 1px solid var(--nvoos-border, #dcdcde);
+	border-radius: 6px;
+}
+
+.nvoos-pro-spa-crm-list__meta {
+	flex-shrink: 0;
+	color: var(--nvoos-text-secondary, #787c82);
+	font-size: 12px;
+}
+
+.nvoos-pro-spa-crm-banner {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 12px;
+	padding: 8px 12px;
+	border: 1px solid var(--nvoos-border, #dcdcde);
+	border-radius: 6px;
+	background: var(--nvoos-bg-secondary, #fff);
+	font-size: 13px;
+}
+
+.nvoos-pro-spa-crm-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+}
+
+.nvoos-pro-spa-crm-table caption {
+	margin-bottom: 6px;
+	color: var(--nvoos-text-secondary, #787c82);
+	text-align: left;
+	font-size: 12px;
+}
+
+.nvoos-pro-spa-crm-table th,
+.nvoos-pro-spa-crm-table td {
+	padding: 7px 10px;
+	border-bottom: 1px solid var(--nvoos-border, #dcdcde);
+	text-align: left;
+}
+
+.nvoos-pro-spa-crm-table th {
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.nvoos-pro-spa-crm-table td.nvoos-pro-spa-crm-table__num,
+.nvoos-pro-spa-crm-table th.nvoos-pro-spa-crm-table__num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
