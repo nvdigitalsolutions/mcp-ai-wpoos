@@ -279,6 +279,8 @@
             "woo_products"
         ],
         "email-marketing": [
+            "manage_brevo_contacts",
+            "manage_mailjet_contacts",
             "send_brevo_email",
             "send_mailgun_email",
             "send_mailjet_email"

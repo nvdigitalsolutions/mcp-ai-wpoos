@@ -75,7 +75,7 @@ abstract class AbstractEmailClient
     {
         $message = '';
 
-        foreach (array('message', 'error', 'detail') as $key) {
+        foreach (array('message', 'error', 'detail', 'ErrorMessage') as $key) {
             if (isset($decoded[$key]) && is_scalar($decoded[$key]) && '' !== trim((string) $decoded[$key])) {
                 $message = trim((string) $decoded[$key]);
                 break;

@@ -78,8 +78,10 @@ use Nvoos\Core\Domain\Contract\CloudwaysClientInterface;
 use Nvoos\Core\Domain\Contract\FrappeClientInterface;
 use Nvoos\Core\Domain\Contract\GtmetrixClientInterface;
 use Nvoos\Core\Domain\Contract\BrevoClientInterface;
+use Nvoos\Core\Domain\Contract\BrevoContactsClientInterface;
 use Nvoos\Core\Domain\Contract\MailgunClientInterface;
 use Nvoos\Core\Domain\Contract\MailjetClientInterface;
+use Nvoos\Core\Domain\Contract\MailjetContactsClientInterface;
 use Nvoos\Core\Domain\Contract\GoogleCalendarClientInterface;
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\HtmlToPdfInterface;
@@ -795,6 +797,17 @@ class NvoosServiceProvider extends ServiceProvider {
 					$app->make( HttpClientInterface::class ),
 				);
 			}
+		);
+		// The contact seams resolve to the send singletons: one client instance
+		// per provider, so a contact write and a send in one turn share the
+		// credentials and the endpoint override.
+		$this->app->singleton(
+			BrevoContactsClientInterface::class,
+			static fn ( $app ) => $app->make( BrevoClientInterface::class )
+		);
+		$this->app->singleton(
+			MailjetContactsClientInterface::class,
+			static fn ( $app ) => $app->make( MailjetClientInterface::class )
 		);
 		// GTmetrix needs no token exchange: the API key is the credential, read
 		// from the settings store on every call, so the singleton exists only to

@@ -157,34 +157,34 @@ abstract class EmailMarketingTool extends AbstractTool
             return $preflight;
         }
 
-        		$sender = null;
-        		$fromEmail = trim($this->stringParam($arguments, 'from_email'));
+        $sender = null;
+        $fromEmail = trim($this->stringParam($arguments, 'from_email'));
 
-        		if ('' !== $fromEmail) {
-        			$sender = EmailAddress::fromValue(
-        				array(
-        					'email' => $fromEmail,
-        					'name'  => $this->stringParam($arguments, 'from_name'),
-        				)
-        			);
+        if ('' !== $fromEmail) {
+            $sender = EmailAddress::fromValue(
+                array(
+                    'email' => $fromEmail,
+                    'name'  => $this->stringParam($arguments, 'from_name'),
+                )
+            );
 
-        			if (null === $sender) {
-        				return $this->errors->validationFailed(
-        					'The from email address is not valid.',
-        					array('from_email' => array('Enter a valid email address.'))
-        				);
-        			}
-        		} else {
-        			$sender = $this->client()->defaultSender();
+            if (null === $sender) {
+                return $this->errors->validationFailed(
+                    'The from email address is not valid.',
+                    array('from_email' => array('Enter a valid email address.'))
+                );
+            }
+        } else {
+            $sender = $this->client()->defaultSender();
 
-        			if (null === $sender) {
-        				return $this->errors->create(
-        					$this->provider() . '_missing_sender',
-        					'A from email address must be configured before sending.',
-        					array('status' => 400)
-        				);
-        			}
-        		}
+            if (null === $sender) {
+                return $this->errors->create(
+                    $this->provider() . '_missing_sender',
+                    'A from email address must be configured before sending.',
+                    array('status' => 400)
+                );
+            }
+        }
 
         $to = $this->addresses($arguments['to'] ?? array());
 
@@ -292,8 +292,8 @@ abstract class EmailMarketingTool extends AbstractTool
      */
     abstract protected function deliver(TransactionalEmail $email, array $arguments): EmailSendResult;
 
-    	/**
-    	 * Parse an address list and name the entries that are not addresses.
+    /**
+     * Parse an address list and name the entries that are not addresses.
      *
      * @return array{list: list<EmailAddress>, invalid: list<string>}
      */

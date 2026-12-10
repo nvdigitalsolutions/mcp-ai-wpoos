@@ -1,16 +1,21 @@
 <?php
 
 /**
- * Mailjet transactional email over `POST /v3.1/send`.
+ * Mailjet transactional email and contact operations.
  *
- * Basic authentication carries the key pair. The response is per message and,
- * inside it, per recipient: Mailjet can accept a request and still refuse one
- * address, so the result separates `accepted` from `rejected` instead of
+ * Basic authentication carries the key pair. A send response is per message
+ * and, inside it, per recipient: Mailjet can accept a request and still refuse
+ * one address, so the result separates `accepted` from `rejected` instead of
  * reporting the whole call as a success.
  *
- * The payload keys are capitalised (`Email`, `Name`, `From`, `To`) — that is
- * Mailjet's wire shape, not a style choice. Brevo's is lowercase, which is why
- * the two clients map the shared message themselves.
+ * The payload keys are capitalised (`Email`, `Name`, `From`, `To`, `Limit`,
+ * `Data`) — that is Mailjet's wire shape, not a style choice. Brevo's is
+ * lowercase, which is why the two clients map the shared message themselves.
+ *
+ * **Region.** Mailjet runs a second, EU-resident API host. The reference
+ * resolves a region per named connection and defaults to `us`; this runtime has
+ * no connection store, so the region comes from an optional `mailjet_region`
+ * setting and falls back to `us` exactly as the reference does.
  *
  * @package Nvoos\Core
  * @since   3.2.0
@@ -25,15 +30,20 @@ namespace Nvoos\Core\Infrastructure\EmailMarketing;
 
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\MailjetClientInterface;
+use Nvoos\Core\Domain\Contract\MailjetContactsClientInterface;
 use Nvoos\Core\Domain\Contract\SettingsStoreInterface;
 use Nvoos\Core\Domain\Entity\EmailAddress;
 use Nvoos\Core\Domain\Entity\EmailSendResult;
 use Nvoos\Core\Domain\Entity\TransactionalEmail;
 use Nvoos\Core\Domain\Error\EmailMarketingApiException;
 
-final class MailjetClient extends AbstractEmailClient implements MailjetClientInterface
+final class MailjetClient extends AbstractEmailClient implements MailjetClientInterface, MailjetContactsClientInterface
 {
     public const API_ENDPOINT = 'https://api.mailjet.com/v3.1/send';
+
+    public const API_BASE_REST = 'https://api.mailjet.com/v3/REST';
+
+    public const API_BASE_REST_EU = 'https://api.eu.mailjet.com/v3/REST';
 
     public const API_KEY = 'mailjet_api_key';
 
@@ -42,6 +52,8 @@ final class MailjetClient extends AbstractEmailClient implements MailjetClientIn
     public const FROM_EMAIL = 'mailjet_from_email';
 
     public const FROM_NAME = 'mailjet_from_name';
+
+    public const REGION = 'mailjet_region';
 
     public function __construct(
         SettingsStoreInterface $settings,
@@ -180,6 +192,84 @@ final class MailjetClient extends AbstractEmailClient implements MailjetClientIn
         return new EmailSendResult('mailjet', $messageId, $accepted, $rejected, $decoded);
     }
 
+    public function listContacts(int $limit): array
+    {
+        return $this->restRequest(
+            'GET',
+            '/contact?' . http_build_query(array('Limit' => max(1, min(1000, $limit))))
+        );
+    }
+
+    /**
+     * Create the contact, then enrol it in `$listId` when one is named.
+     *
+     * The enrolment is a second call because Mailjet models it as a join row
+     * rather than a field on the contact. A refusal there is propagated: a
+     * contact created but not enrolled is not the result the caller asked for.
+     */
+    public function createContact(string $email, string $name, bool $isExcluded, ?int $listId): array
+    {
+        $payload = array(
+            'Email'      => $email,
+            'IsExcluded' => $isExcluded,
+        );
+
+        if ('' !== trim($name)) {
+            $payload['Name'] = trim($name);
+        }
+
+        $decoded = $this->restRequest('POST', '/contact', $payload);
+
+        $contactId = isset($decoded['Data'][0]['ID']) ? (int) $decoded['Data'][0]['ID'] : 0;
+
+        if (null !== $listId && $listId > 0 && $contactId > 0) {
+            $this->restRequest(
+                'POST',
+                '/contactslist/' . $listId . '/managecontact',
+                array(
+                    'ContactID' => $contactId,
+                    'ListID'    => $listId,
+                    'IsActive'  => true,
+                )
+            );
+        }
+
+        return $decoded;
+    }
+
+    public function deleteContactByEmail(string $email): array
+    {
+        $lookup = $this->restRequest(
+            'GET',
+            '/contact?' . http_build_query(array('Email' => $email))
+        );
+
+        $contactId = isset($lookup['Data'][0]['ID']) ? (int) $lookup['Data'][0]['ID'] : 0;
+
+        if ($contactId <= 0) {
+            throw new EmailMarketingApiException(
+                'Mailjet has no contact with that email address.',
+                'mailjet_contact_not_found',
+                404
+            );
+        }
+
+        $this->restRequest('DELETE', '/contact/' . $contactId);
+
+        return array(
+            'contact_id' => $contactId,
+            'message'    => 'Contact removed successfully.',
+        );
+    }
+
+    public function listContactLists(int $limit): array
+    {
+        return $this->restRequest(
+            'GET',
+            '/contactslist?' . http_build_query(array('Limit' => max(1, min(1000, $limit))))
+        );
+    }
+
     /**
      * The `Email` / `Name` identity Mailjet expects.
      *
@@ -194,5 +284,48 @@ final class MailjetClient extends AbstractEmailClient implements MailjetClientIn
         }
 
         return $row;
+    }
+
+    /**
+     * The REST host for the configured region.
+     */
+    private function restBase(): string
+    {
+        return 'eu' === strtolower($this->setting(self::REGION, 'us'))
+            ? self::API_BASE_REST_EU
+            : self::API_BASE_REST;
+    }
+
+    /**
+     * @param array<string, mixed>|null $payload
+     *
+     * @return array<string, mixed>
+     */
+    private function restRequest(string $method, string $path, ?array $payload = null): array
+    {
+        $key    = $this->setting(self::API_KEY);
+        $secret = $this->setting(self::API_SECRET);
+
+        if ('' === $key || '' === $secret) {
+            throw $this->missingCredential('mailjet', 'API key and secret');
+        }
+
+        $headers = $this->jsonHeaders() + array(
+            'authorization' => 'Basic ' . base64_encode($key . ':' . $secret),
+        );
+
+        $response = $this->http->send(
+            $method,
+            rtrim($this->restBase(), '/') . $path,
+            $headers,
+            null === $payload ? null : $this->jsonBody($payload)
+        );
+        $decoded = $this->decode($response);
+
+        if ($response->statusCode < 200 || $response->statusCode >= 300) {
+            throw $this->refusal('mailjet', $response, $decoded);
+        }
+
+        return $decoded;
     }
 }

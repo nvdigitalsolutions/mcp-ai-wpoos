@@ -16540,3 +16540,89 @@ Five slugs remain: the contacts pair (`manage_brevo_contacts`,
 `manage_mailjet_contacts`), the statistics pair (`get_brevo_statistics`,
 `get_mailjet_statistics`), and the deferred `list_mailjet_connections`. Slice 2
 ports the contacts pair; slice 3 the statistics pair.
+
+---
+
+### 164.188 — `email-marketing`, slice 2 — the contacts pair
+
+The contact actions of §164.186: two contracts, two tools, one shared base, the
+bindings and the readiness rows.
+
+#### What shipped
+
+- **Contracts**: `BrevoContactsClientInterface` (eight methods) and
+  `MailjetContactsClientInterface` (four). They are segregated from the send
+  seams so a send tool cannot reach a contact write and the slice-1 send fakes
+  stay narrow; the same singleton instance implements the send and contacts
+  interface for each provider, so one turn shares credentials and the endpoint
+  override. This supersedes the single `EmailMarketingClientInterface` sketched
+  in §164.186, which would have forced every tool to depend on the union of both
+  surfaces.
+- **Brevo** (`api-key` header, `https://api.brevo.com/v3`): `GET /contacts`,
+  `GET|PUT|DELETE /contacts/{email}` (email `rawurlencode`d), `POST /contacts`,
+  `GET /contacts/lists`, `POST /contacts/lists/{id}/contacts/{add|remove}`.
+  Attribute keys are upper-cased and stripped to `[A-Z0-9_]`; `listIds` carries
+  the positive ids only.
+- **Mailjet** (Basic `key:secret`, `https://api.mailjet.com/v3/REST`):
+  `GET /contact?Limit`, `POST /contact`, `POST /contactslist/{id}/managecontact`,
+  `DELETE /contact/{id}`, `GET /contactslist?Limit`. Wire keys stay capitalised
+  (`Email`, `Name`, `IsExcluded`, `Data`). `deleteContactByEmail()` resolves the
+  numeric id from `GET /contact?Email=` before deleting — the reference's path,
+  because the delete route takes no address. A miss is
+  `mailjet_contact_not_found` (404), not a silent success.
+- **Tools**: `manage_brevo_contacts` (the reference's eight actions) and
+  `manage_mailjet_contacts` (four). `EmailMarketingContactsTool` owns the
+  capability gate, action normalisation, email validation and the provider-error
+  envelope.
+- **Wiring**: the two contacts interfaces bound to the existing send singletons;
+  two `ready` manifest rows with `parity: port`; the baseline regenerated.
+- **A latent error path fixed**: `AbstractEmailClient::refusal()` now reads
+  Mailjet's own `ErrorMessage` field. Without it a Mailjet contact refusal
+  surfaced as the generic “Mailjet refused the request with HTTP 400.” and the
+  provider's sentence was discarded.
+
+#### Deliberate deviations from WordPress
+
+- **Capability.** Same as slice 1: `edit_posts` declared, `manage_options`
+  enforced, and the port enforces the enforced gate.
+- **Mailjet named connections.** `connection_id` is the same named refusal
+  (`mailjet_connections_unsupported`, 501) before any request, never a fallback to
+  the site-wide account.
+- **Argument errors.** The reference returns `wp_mcp_ai_brevo_*` /
+  `wp_mcp_ai_mailjet_*` string codes. The port reports the same refusals through
+  the canonical validation envelope, which names the offending field
+  (`action`, `email`, `list_ids`) as well as the message. A missing and an
+  invalid email are distinguished; the reference collapses both into
+  `missing_email`.
+- **List ids.** The reference runs `absint()` over `list_ids`, which turns a
+  negative id into a positive one and a non-numeric string into `0`, then calls
+  the API with it. The port drops non-positive entries and de-duplicates, so it
+  never requests a list the caller did not name and never calls one list twice.
+- **All-lists failure.** A membership change over several lists still succeeds
+  when at least one list accepts and fails only when every list refuses. The
+  reference's error carries no status; the port carries the last provider
+  status and the per-list reasons.
+- **Mailjet region.** The reference resolves a region per connection and
+  defaults to `us`; this runtime has no connection store, so the region comes
+  from an optional `mailjet_region` setting with the same `us` default. `eu`
+  selects `https://api.eu.mailjet.com/v3/REST`.
+- **Update membership.** `update_contact` sends `listIds` on `PUT /contacts/{email}`,
+  which replaces the contact's list membership in Brevo. That is the reference's
+  behaviour and is kept as parity, not a defect.
+
+#### Gates
+
+| Gate | Result |
+| --- | --- |
+| `lib/core` unit (`EmailMarketingContactsToolsTest`) | 22 / 22 (whole `EmailMarketing` filter 34 / 34, 115 assertions) |
+| adapter clients (`EmailMarketingClientsTest`) | 19 / 19, 69 assertions |
+| probes + readiness registration | 297 / 297, 2,585 assertions |
+| readiness audit | 710 rows, 691 servable, no violations |
+| parity | `email-marketing` 5 / 8; total 439 ported / 431 remaining |
+| phpcs (`phpcs-laravel.xml.dist`) | clean (2,608 files) |
+
+#### After this
+
+One portable slice remains: the statistics pair (`get_brevo_statistics`,
+`get_mailjet_statistics`), after which `email-marketing` closes at 7 / 8 with
+only the deferred `list_mailjet_connections` outstanding.
