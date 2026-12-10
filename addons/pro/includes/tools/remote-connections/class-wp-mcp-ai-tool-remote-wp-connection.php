@@ -120,7 +120,7 @@ class WP_MCP_AI_Tool_Remote_WP_Connection implements WP_MCP_AI_Tool_Interface, W
 	 * {@inheritdoc}
 	 */
 	public function get_description() {
-		return __( 'Access and manage remote WordPress, WooCommerce, JetEngine Custom Content Type (CCT), and Paper Store sites. Supports reading posts, pages, media, products, orders, JetEngine CCT records, Paper Store collections and records, and other data, plus creating, updating, and deleting content when the connection allows it. IMPORTANT: When using get_wc_products with include_variations enabled (default), variable products are represented ONLY by their variations (not the parent product) to provide accurate stock quantities. Products are automatically sorted with in-stock items first and return only essential fields to optimize token usage. Each variation includes parent_id and parent_name for reference. You do NOT need to make a separate call to get_wc_product_variations unless you want variations for a specific product only (it accepts post_id, product_id, or sku and resolves the parent product). WORKFLOW: Always call with action="list_connections" FIRST to discover available connection IDs, then use those IDs in subsequent calls. Never attempt get_posts, get_media, etc. without first calling list_connections. NOTE: Write operations (create/update/delete) require the connection to have those operations explicitly enabled by the site administrator. PUBLISH GUARD: product writes are draft-first — create_wc_product always creates drafts, and update_wc_product refuses status=publish unless the product is complete (SKU, price, category, featured image) and confirm_publish=true is passed after owner confirmation. NOTE: Paper Store operations (list_paper_store_collections, search_paper_store) allow you to browse and search the remote site\'s Paper Store knowledge base through the same WordPress connections.', 'mcp-ai-wpoos-pro' );
+		return __( 'Access and manage remote WordPress, WooCommerce, JetEngine Custom Content Type (CCT), and Paper Store sites. Supports reading posts, pages, media, products, orders, JetEngine CCT records, Paper Store collections and records, and other data, plus creating, updating, and deleting content when the connection allows it. IMPORTANT: When using get_wc_products with include_variations enabled (default), variable products are represented ONLY by their variations (not the parent product) to provide accurate stock quantities. Products are automatically sorted with in-stock items first and return only essential fields to optimize token usage. Each variation includes parent_id and parent_name for reference. You do NOT need to make a separate call to get_wc_product_variations unless you want variations for a specific product only (it accepts post_id, product_id, or sku and resolves the parent product). WORKFLOW: Always call with action="list_connections" FIRST to discover available connection IDs, then use those IDs in subsequent calls. Never attempt get_posts, get_media, etc. without first calling list_connections. NOTE: Write operations (create/update/delete) require the connection to have those operations explicitly enabled by the site administrator. PUBLISH GUARD: product writes are draft-first — create_wc_product always creates drafts, and update_wc_product refuses status=publish unless the product is complete (SKU, price, category, featured image; variable products need a SKU and a price on every variation) and confirm_publish=true is passed after owner confirmation. NOTE: Paper Store operations (list_paper_store_collections, search_paper_store) allow you to browse and search the remote site\'s Paper Store knowledge base through the same WordPress connections.', 'mcp-ai-wpoos-pro' );
 	}
 
 	/**
@@ -131,7 +131,7 @@ class WP_MCP_AI_Tool_Remote_WP_Connection implements WP_MCP_AI_Tool_Interface, W
 			'when_to_use'     => __( 'Querying or managing content on connected remote WordPress or WooCommerce sites through a known connection.', 'mcp-ai-wpoos-pro' ),
 			'when_not_to_use' => __( 'Working with the local site only; use get_post, get_recent_posts, or search_content for local content.', 'mcp-ai-wpoos-pro' ),
 			'related_tools'   => array( 'remote_shopify_connection', 'paper_store_search', 'paper_store_list' ),
-			'notes'           => __( 'Call action=list_connections first to discover connection IDs; write actions require explicit enablement. Products are draft-first: publishing via update_wc_product needs a complete product (SKU, price, category, featured image) plus confirm_publish=true after owner confirmation.', 'mcp-ai-wpoos-pro' ),
+			'notes'           => __( 'Call action=list_connections first to discover connection IDs; write actions require explicit enablement. Products are draft-first: publishing via update_wc_product needs a complete product (SKU, price, category, featured image; every variation needs a SKU and a price for variable products) plus confirm_publish=true after owner confirmation.', 'mcp-ai-wpoos-pro' ),
 		);
 	}
 
@@ -220,7 +220,7 @@ class WP_MCP_AI_Tool_Remote_WP_Connection implements WP_MCP_AI_Tool_Interface, W
 				),
 				'status'             => array(
 					'type'        => 'string',
-					'description' => __( 'Filter by status (publish, draft, etc. for posts; completed, processing, etc. for orders). For products, status=publish is refused on update_wc_product unless the product is complete (SKU, price, category, featured image) and confirm_publish=true; create_wc_product always creates drafts.', 'mcp-ai-wpoos-pro' ),
+					'description' => __( 'Filter by status (publish, draft, etc. for posts; completed, processing, etc. for orders). For products, status=publish is refused on update_wc_product unless the product is complete (SKU, price, category, featured image; variable products need a SKU and a price on every variation) and confirm_publish=true; create_wc_product always creates drafts.', 'mcp-ai-wpoos-pro' ),
 				),
 				'sku'                => array(
 					'type'        => 'string',
@@ -261,7 +261,7 @@ class WP_MCP_AI_Tool_Remote_WP_Connection implements WP_MCP_AI_Tool_Interface, W
 				),
 				'confirm_publish'    => array(
 					'type'        => 'boolean',
-					'description' => __( 'Explicit publish confirmation for update_wc_product. Set true only after the product is complete (SKU, price, category, featured image) and the owner has confirmed it may go live; status=publish is refused otherwise. create_wc_product always creates drafts.', 'mcp-ai-wpoos-pro' ),
+					'description' => __( 'Explicit publish confirmation for update_wc_product. Set true only after the product is complete (SKU, price, category, featured image; variable products need a SKU and a price on every variation) and the owner has confirmed it may go live; status=publish is refused otherwise. create_wc_product always creates drafts.', 'mcp-ai-wpoos-pro' ),
 					'default'     => false,
 				),
 				'force'              => array(
@@ -2385,7 +2385,30 @@ class WP_MCP_AI_Tool_Remote_WP_Connection implements WP_MCP_AI_Tool_Interface, W
 				);
 			}
 
-			$publishable = $this->validate_product_publish_state( $remote_product, $body );
+			$variations = null;
+
+			if ( is_array( $remote_product ) && isset( $remote_product['type'] ) && 'variable' === $remote_product['type'] ) {
+				$variation_ids = isset( $remote_product['variations'] ) && is_array( $remote_product['variations'] )
+					? array_filter( array_map( 'absint', $remote_product['variations'] ) )
+					: array();
+
+				if ( empty( $variation_ids ) ) {
+					// Nothing to fetch; the validator reports the missing variations.
+					$variations = array();
+				} else {
+					$batch      = $this->fetch_all_product_variations_batch( $connection, array( $product_id ) );
+					$variations = isset( $batch[ $product_id ] ) && is_array( $batch[ $product_id ] ) ? $batch[ $product_id ] : array();
+
+					if ( empty( $variations ) ) {
+						return new WP_Error(
+							'wp_mcp_ai_pro_publish_check_failed',
+							__( 'Refusing to publish because the product variations could not be read from the remote site. Verify the connection and try again.', 'mcp-ai-wpoos-pro' )
+						);
+					}
+				}
+			}
+
+			$publishable = $this->validate_product_publish_state( $remote_product, $body, $variations );
 
 			if ( is_wp_error( $publishable ) ) {
 				return $publishable;
@@ -2409,16 +2432,21 @@ class WP_MCP_AI_Tool_Remote_WP_Connection implements WP_MCP_AI_Tool_Interface, W
 	 *
 	 * Enforces the catalogue publish rule: a product may only go live when it
 	 * is complete (SKU, price for simple products, product category, featured
-	 * image). Combined with the explicit `confirm_publish` argument, this stops
-	 * assistants from publishing unfinished catalogue records.
+	 * image). Variable products carry their SKUs and prices on their
+	 * variations, so every variation must be complete as well. Combined with
+	 * the explicit `confirm_publish` argument, this stops assistants from
+	 * publishing unfinished catalogue records.
 	 *
 	 * @since 1.0.0
+	 * @since 1.2.33 Variable products are validated per variation.
 	 *
-	 * @param mixed $product Remote product payload (wc/v3 product response).
-	 * @param array $changes Pending changes that will be applied with the update.
+	 * @param mixed      $product    Remote product payload (wc/v3 product response).
+	 * @param array      $changes    Pending changes that will be applied with the update.
+	 * @param array|null $variations Variation payloads for a variable product. Null skips
+	 *                               the per-variation checks.
 	 * @return true|WP_Error True when publishable, WP_Error listing what is missing.
 	 */
-	protected function validate_product_publish_state( $product, $changes = array() ) {
+	protected function validate_product_publish_state( $product, $changes = array(), $variations = null ) {
 		if ( ! is_array( $product ) ) {
 			return new WP_Error(
 				'wp_mcp_ai_pro_publish_check_failed',
@@ -2429,21 +2457,26 @@ class WP_MCP_AI_Tool_Remote_WP_Connection implements WP_MCP_AI_Tool_Interface, W
 		$state   = array_merge( $product, is_array( $changes ) ? $changes : array() );
 		$missing = array();
 
-		$sku = isset( $state['sku'] ) ? trim( (string) $state['sku'] ) : '';
-		if ( '' === $sku ) {
-			$missing[] = __( 'a SKU', 'mcp-ai-wpoos-pro' );
-		}
-
 		$type = isset( $state['type'] ) ? (string) $state['type'] : 'simple';
-		if ( 'simple' === $type ) {
-			$price = '';
-			if ( isset( $state['regular_price'] ) && '' !== trim( (string) $state['regular_price'] ) ) {
-				$price = trim( (string) $state['regular_price'] );
-			} elseif ( isset( $state['price'] ) ) {
-				$price = trim( (string) $state['price'] );
+
+		if ( 'variable' === $type ) {
+			$missing = array_merge( $missing, $this->collect_variation_problems( $state, $variations ) );
+		} else {
+			$sku = isset( $state['sku'] ) ? trim( (string) $state['sku'] ) : '';
+			if ( '' === $sku ) {
+				$missing[] = __( 'a SKU', 'mcp-ai-wpoos-pro' );
 			}
-			if ( '' === $price ) {
-				$missing[] = __( 'a price', 'mcp-ai-wpoos-pro' );
+
+			if ( 'simple' === $type ) {
+				$price = '';
+				if ( isset( $state['regular_price'] ) && '' !== trim( (string) $state['regular_price'] ) ) {
+					$price = trim( (string) $state['regular_price'] );
+				} elseif ( isset( $state['price'] ) ) {
+					$price = trim( (string) $state['price'] );
+				}
+				if ( '' === $price ) {
+					$missing[] = __( 'a price', 'mcp-ai-wpoos-pro' );
+				}
 			}
 		}
 
@@ -2467,6 +2500,87 @@ class WP_MCP_AI_Tool_Remote_WP_Connection implements WP_MCP_AI_Tool_Interface, W
 		}
 
 		return true;
+	}
+
+	/**
+	 * Collect completeness problems for a variable product's variations.
+	 *
+	 * @since 1.2.33
+	 *
+	 * @param array      $state      Parent product state.
+	 * @param array|null $variations Variation payloads, or null to skip the checks.
+	 * @return string[] Human-readable problems.
+	 */
+	protected function collect_variation_problems( $state, $variations ) {
+		if ( null === $variations ) {
+			// No variation payloads supplied: only flag an explicitly empty list.
+			if ( isset( $state['variations'] ) && is_array( $state['variations'] ) && empty( $state['variations'] ) ) {
+				return array( __( 'at least one variation', 'mcp-ai-wpoos-pro' ) );
+			}
+			return array();
+		}
+
+		if ( empty( $variations ) ) {
+			return array( __( 'at least one variation', 'mcp-ai-wpoos-pro' ) );
+		}
+
+		$problems = array();
+
+		foreach ( $variations as $variation ) {
+			$id = (int) $this->read_remote_field( $variation, 'id' );
+
+			$sku = $this->read_remote_field( $variation, 'sku' );
+			if ( '' === trim( (string) $sku ) ) {
+				if ( $id ) {
+					$problems[] = sprintf(
+						/* translators: %d: WooCommerce variation ID. */
+						__( 'a SKU on variation #%d', 'mcp-ai-wpoos-pro' ),
+						$id
+					);
+				} else {
+					$problems[] = __( 'a SKU on every variation', 'mcp-ai-wpoos-pro' );
+				}
+			}
+
+			$price = $this->read_remote_field( $variation, 'regular_price' );
+			if ( '' === trim( (string) $price ) ) {
+				$price = $this->read_remote_field( $variation, 'price' );
+			}
+			if ( '' === trim( (string) $price ) ) {
+				if ( $id ) {
+					$problems[] = sprintf(
+						/* translators: %d: WooCommerce variation ID. */
+						__( 'a price on variation #%d', 'mcp-ai-wpoos-pro' ),
+						$id
+					);
+				} else {
+					$problems[] = __( 'a price on every variation', 'mcp-ai-wpoos-pro' );
+				}
+			}
+		}
+
+		return $problems;
+	}
+
+	/**
+	 * Read a field from a remote payload that may be an array or an object.
+	 *
+	 * @since 1.2.33
+	 *
+	 * @param mixed  $row Remote row payload.
+	 * @param string $key Field name.
+	 * @return mixed|null Field value, or null when absent.
+	 */
+	protected function read_remote_field( $row, $key ) {
+		if ( is_array( $row ) ) {
+			return isset( $row[ $key ] ) ? $row[ $key ] : null;
+		}
+
+		if ( is_object( $row ) ) {
+			return isset( $row->$key ) ? $row->$key : null;
+		}
+
+		return null;
 	}
 
 	/**
