@@ -78,6 +78,8 @@
 		"vitest": "^5.0.5"
 	},
 	"overrides": {
+		"css-what@^7": "8.1.0",
+		"css-select@^6": ">=7.0.0 <8",
 		"hono": ">=4.13.16 <5",
 		"@hono/node-server": ">=2.1.6 <3"
 	}

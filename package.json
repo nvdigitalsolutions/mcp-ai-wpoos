@@ -149,6 +149,8 @@
     "uglify-js": "^3.17.4"
   },
   "overrides": {
+    "css-what@^7": "8.1.0",
+    "css-select@^6": ">=7.0.0 <8",
     "glob@^10": "14.0.6",
     "qs": ">=6.16.1 <7",
     "follow-redirects": ">=1.16.2 <2",
