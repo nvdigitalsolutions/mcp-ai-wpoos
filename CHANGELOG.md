@@ -1,18 +1,99 @@
 # oOS – Changelog
 
-## [1.2.32] - 2026-12-10
+## [1.2.33] - 2026-12-11
 
-### Added — Canvas Studio and Nano Banana 3 layer tools (Proposal 193)
+### Added — Five Pro CRM tools
 
-- **Canvas Studio** (`addons/media-studio`, v0.8.0, `mode="canvas-studio"`): a layer-based, mask-first editing surface with document CRUD, a Konva stage (zoom/pan, undo/redo), a layer inspector, rectangle/brush/lasso masks, 9 foundational + 14 capability recipes, an edit graph with masters/compare/branch, Brand Lock tokens and WCAG contrast, reference-image slots, async operations with polling, a proof view, and composite export. The private `nvoos_canvas` CPT stores `nvoos-canvas-doc/v1` JSON. REST routes live under `/nvoos-media-studio/v1/canvas/*`.
-- **Async canvas operations**: decompose, SVG layering, segmentation, depth, and 4K/8K work queue through Action Scheduler group `nvoos-canvas` with a single-event cron fallback; the SPA polls `ops/<op>` and resumes on completion.
-- **Canvas provenance**: `/canvas/documents/<id>/export` renders the composite, runs the Brand Lock contrast gate (with a recorded override reason), writes IPTC 2025.1 XMP, builds the `nvoos-canvas-c2pa/v1` composite manifest, hashes the final bytes, and signs them through the configured `c2pa_sign_url` seam. The proof view exposes the manifest, masters, spend, and contrast results.
-- **Brand Lock**: `NV_oOS_Media_Studio_Canvas_Brand` reads Design System colour/font tokens and brand-kit identity, degrades gracefully without the addon, and audits text layers at WCAG AA in both the SPA and at export.
-- **Canvas agent tools**: `canvas_get_state`, `canvas_apply_recipe` (proposal-first; locked layers rejected), `canvas_create_mask`, `canvas_decompose`, and `canvas_export`. Registered through `wp_mcp_ai_register_tools`; no tool bypasses the model or cost gates.
-- **Nano Banana 3 transport**: `WP_MCP_AI_Gemini_Client::interaction_create()` sends `Api-Revision: 2026-05-20` to the Interactions API and normalises ordered `steps[]` image blocks. The transport is opt-in via `wp_mcp_ai_gemini_interactions_enabled` until the W0 live-key verification lands.
-- **Five new tools**: `decompose_image_layers`, `vectorize_image_layers`, `upscale_image_nano_banana`, `segment_image_objects`, and `generate_depth_map`. `edit_gemini_image` gains `image_size`, `background`, `thinking_level`, `mask_attachment_id`, `reference_attachment_ids` (up to 14), and `previous_interaction_id`. The Nano Banana upscaler is named separately from the existing Pro Sharp-based `upscale_image_ai` to avoid a class/slug collision.
-- **Hard-mask validation**: `WP_MCP_AI_Image_Mask_Validator` enforces lossless PNG, EXIF-oriented dimensions, opaque base, 512 px–2K area, ≤8:1 aspect, and at least one white pixel before dispatch.
-- **Model surface**: `gemini-nano-banana-3` is in both Gemini image tool allowlists, the admin image-model selector, and `media-model-catalog.json` (v1.2.0), with a catalog drift test.
+- **Five Pro tools join the registry:** `get_contact_timeline` (merged
+  activity/message timeline with cursor paging and type/channel/direction
+  filters), `get_crm_attribution` (first- and last-touch attribution over the
+  touch ledger), `manage_crm_segment` (rule CRUD over the closed
+  field/operator vocabulary), `manage_crm_campaign` (draft, transition and
+  detail) and `get_crm_campaign_performance` (delivery counters). **+5 Pro.**
+
+### Added — Laravel toolkit parity (Proposal 164)
+
+- **`email-marketing` reaches full parity (7/7).** The three send tools, the
+  two contact managers and the two statistics tools are served through
+  `TransactionalEmailClientInterface`, provider-specific Brevo/Mailjet/Mailgun
+  clients, `EmailAddress`/`TransactionalEmail`/`EmailSendResult` and a typed API
+  exception carrying the provider code and HTTP status separately (#8880).
+- **`project-management` closes at 19/19.** The ten missing tools were the
+  dependency writers (two-sided `_task_depends_on`/`_task_blocks` edges with
+  cycle detection), the seven PARA tools and decision capture; the store,
+  content types and meta vocabulary were reused rather than reinvented (#8882).
+- **`places` reaches 11/13.** Slice A serves the reads and the provider
+  surface; slice B ports the Google-backed tools onto Places API (New) with
+  `X-Goog-FieldMask` billing discipline; slice C adds `import_places`
+  (JSON/CSV, dedupe strategies, dry-run classification, per-item errors,
+  optional geocoding) and `research_place`; slice D serves `price_level`,
+  `has_amenity`, proximity (haversine, distance-ordered) and `include_closed`;
+  slice E closes `create_place`/`update_place` with `parent_place_id`,
+  `relationship_type`, `source_url`, `review_distribution` and residual
+  `details` (#8883/#8888/#8889/#8891). `import_places_from_html` and
+  `find_bookable_places` are deferred with their prerequisites recorded.
+- **`calendar-booking` deferrals are measured, not guessed.**
+  `create_reservation` and `get_table_availability` are blocked on the
+  WordPress reservation hold ledger; they are recorded as `deferred` with the
+  prerequisite rather than counted as free work (#8881).
+
+### Added — Media Studio is WordPress.org-packageable
+
+- **`addons/media-studio` 0.8.0 ships the standalone WordPress.org packaging** —
+  `readme.txt`, `LICENSE`, `.distignore`, icon/banner/screenshot assets, a
+  Plugin Check runner and the compliance script path argument. The free
+  artifact works with no base plugin and no AI provider, hides recipes when no
+  image-capable provider is available, externalises React to WordPress's
+  bundled 18.3.1 runtime and passes Plugin Check at full severity with 0 errors
+  (#8893).
+
+### Added — Gateway 0.3.4 and public metadata
+
+- **The MCP Gateway moves 0.3.2 → 0.3.4.** The read-only `demo` key is
+  published in the registry description, the gateway/ChatGPT/Claude READMEs,
+  plugin descriptions and `/connect` commands — verified live with `tools/list`
+  returning exactly `demo_get_environment_status` and `demo_deep_research`
+  (#8876).
+- **WordPress, Laravel and licence metadata** now appear on the root README
+  (intro, badges, Runtimes & Licences, Overview), `composer.json`,
+  `package.json`, `readme.txt`, the registry description, the gateway landing
+  page and all plugin listings, with meta descriptions and JSON-LD on both
+  public pages (#8876).
+- **The multi-licence scope preface is restored in `LICENSE`**; `LICENSING.md`
+  keeps the badge note that GitHub reports "Other" because the scope statement
+  sits above the GPL text (#8878).
+
+### Fixed — Image masks, CRM cache and contract classification
+
+- **`WP_MCP_AI_Image_Mask_Validator` no longer rejects every valid base** — the
+  base-opacity check was inverted, so a mask that cleared the 512 px floor then
+  failed on opacity; the validator and its fixtures are corrected.
+- **CRM empty-touch attribution and campaign id caching** —
+  `capture_from_request()` no longer stores a landing-url-only touch, and the
+  campaign lookup reads through the object cache and verifies the post type, so
+  a deleted or reused id cannot be vouched for by a stale in-memory post.
+
+### Changed — Quality gates and tooling
+
+- **lib/core PHPStan iterable-type findings are annotated, not baselined** — 31
+  findings across the email-marketing, places and project-management tools plus
+  `GooglePlacesClient::ERRORS`; the ratchet baseline is unchanged
+  (#8890/#8894).
+- **Inherited PHPUnit drift is repaired** — the knowledge base, tool-preset
+  catalogue, both tool-coverage manifests, the image-mask fixtures, the CRM
+  touch/campaign cache tests and the Laravel surface-ownership contract are
+  brought back in line (#8874).
+- **The CRM code passes PSR-12 and the tree-wide WPCS ratchet**, which had been
+  failing every PR (#8873); **`npm ci` works on npm 10.8.2 again** after
+  range-keyed overrides were replaced and the lockfiles regenerated, with CI's
+  own npm as the validator (#8871).
+- **Docs and skills:** the docs budget is ratcheted to the current tree
+  (#8887); Proposal 191 is marked shipped (#8886); the git-ops,
+  laravel-runtime, test-suite, spa-ui, wporg-submission and dependabot-loop
+  skills record the CI install/rebase traps, merge-conflict/replay lessons, the
+  places family and the standalone-plugin packaging rules
+  (#8872/#8884/#8885/#8892/#8893); the surface-ownership contract records the
+  CRM console and the tenancy seam folder is documented.
 
 ### Added — CRM workspace surfaces (Proposal 195 loops 1–8)
 
@@ -80,6 +161,43 @@
 - **Campaign id cache staleness.** A cached campaign post id was trusted through the object cache, so a stale in-memory post could vouch for a deleted row or a reused id. The lookup now reads through the cache and verifies the post type; a regression test pins the failure mode.
 - **CRM merge-conflict cleanup.** The upstream PSR-12 reformat left committed conflict markers in the CRM segment/campaign stores and the campaign tests; the markers are resolved with the local semantic changes retained (empty-rule guard, owner backfill, runner tests) and the files pass the style gate.
 
+### Versioning — 1.2.33
+
+- Bumped to **1.2.33** across the plugin header, `WP_MCP_AI_VERSION`,
+  `WP_MCP_AI_PRO_VERSION`, `package.json` and the readme.txt Stable tag. Pro
+  addon: **1.2.33**.
+- Tool count: **~413 base + ~1,420 Pro (~1,833 total — +5 Pro)**. Pro gains
+  `get_contact_timeline`, `get_crm_attribution`, `manage_crm_segment`,
+  `manage_crm_campaign` and `get_crm_campaign_performance`; the base registry
+  is unchanged. The `lib/core`/`lib/laravel-adapter` ports are dual-layer and
+  described, not counted.
+- Model catalog: **v2026.12.07** unchanged (262 models, 18 providers);
+  `media-model-catalog.json` unchanged.
+- Addons: **34** (MCP Gateway **0.3.2 → 0.3.4**; Media Studio stays 0.8.0 and
+  ships its WordPress.org packaging). Coding-time skills: **98** (unchanged;
+  updated in place). Security classes: **12**. Base REST controllers: **37**.
+- Stale build ZIPs removed: the **1.2.31** oOS set (**30 files** — 9 root + 2
+  optional-components + 19 toolkit-addons) plus the superseded
+  `nvoos-astro-bridge-v1.3.0.zip` and `nvoos-media-studio-v0.6.1.zip`; the
+  1.2.32 set stays as the fallback.
+- **`@since`:** the Pro CRM files carry the module's `3.2.0`/`3.3.0`/`3.5.0`
+  line, `lib/core` its `3.x` package line and `lib/laravel-adapter` its `1.8.0`
+  package line; no historical reconciliation is reopened.
+
+## [1.2.32] - 2026-12-10
+
+### Added — Canvas Studio and Nano Banana 3 layer tools (Proposal 193)
+
+- **Canvas Studio** (`addons/media-studio`, v0.8.0, `mode="canvas-studio"`): a layer-based, mask-first editing surface with document CRUD, a Konva stage (zoom/pan, undo/redo), a layer inspector, rectangle/brush/lasso masks, 9 foundational + 14 capability recipes, an edit graph with masters/compare/branch, Brand Lock tokens and WCAG contrast, reference-image slots, async operations with polling, a proof view, and composite export. The private `nvoos_canvas` CPT stores `nvoos-canvas-doc/v1` JSON. REST routes live under `/nvoos-media-studio/v1/canvas/*`.
+- **Async canvas operations**: decompose, SVG layering, segmentation, depth, and 4K/8K work queue through Action Scheduler group `nvoos-canvas` with a single-event cron fallback; the SPA polls `ops/<op>` and resumes on completion.
+- **Canvas provenance**: `/canvas/documents/<id>/export` renders the composite, runs the Brand Lock contrast gate (with a recorded override reason), writes IPTC 2025.1 XMP, builds the `nvoos-canvas-c2pa/v1` composite manifest, hashes the final bytes, and signs them through the configured `c2pa_sign_url` seam. The proof view exposes the manifest, masters, spend, and contrast results.
+- **Brand Lock**: `NV_oOS_Media_Studio_Canvas_Brand` reads Design System colour/font tokens and brand-kit identity, degrades gracefully without the addon, and audits text layers at WCAG AA in both the SPA and at export.
+- **Canvas agent tools**: `canvas_get_state`, `canvas_apply_recipe` (proposal-first; locked layers rejected), `canvas_create_mask`, `canvas_decompose`, and `canvas_export`. Registered through `wp_mcp_ai_register_tools`; no tool bypasses the model or cost gates.
+- **Nano Banana 3 transport**: `WP_MCP_AI_Gemini_Client::interaction_create()` sends `Api-Revision: 2026-05-20` to the Interactions API and normalises ordered `steps[]` image blocks. The transport is opt-in via `wp_mcp_ai_gemini_interactions_enabled` until the W0 live-key verification lands.
+- **Five new tools**: `decompose_image_layers`, `vectorize_image_layers`, `upscale_image_nano_banana`, `segment_image_objects`, and `generate_depth_map`. `edit_gemini_image` gains `image_size`, `background`, `thinking_level`, `mask_attachment_id`, `reference_attachment_ids` (up to 14), and `previous_interaction_id`. The Nano Banana upscaler is named separately from the existing Pro Sharp-based `upscale_image_ai` to avoid a class/slug collision.
+- **Hard-mask validation**: `WP_MCP_AI_Image_Mask_Validator` enforces lossless PNG, EXIF-oriented dimensions, opaque base, 512 px–2K area, ≤8:1 aspect, and at least one white pixel before dispatch.
+- **Model surface**: `gemini-nano-banana-3` is in both Gemini image tool allowlists, the admin image-model selector, and `media-model-catalog.json` (v1.2.0), with a catalog drift test.
+
 ### Changed — window #8813–#8850
 
 - **Cart and storefront correctness.** The bridge reconciles cart sync instead of
@@ -105,6 +223,24 @@
   gate now reads `SPDX-License-Identifier` and rejects two tags on one file
   (#8847); the canonical GPL-3.0 text lands (#8815); the README licensing anchor
   is fixed (#8849).
+
+### Changed — post-catch-up window #8852–#8870
+
+- **Storefront and forge.** The forge bridge pins the Turnstile action it
+  accepts (#8852); the Design System gains an opt-in page-header type scale
+  (#8854); and the remote product publish guard validates variations before a
+  product goes live (#8858).
+- **Dependencies and packaging.** unzipper, postcss-selector-parser and Carbon
+  bump (#8863), css-select moves to 7 for css-what 8 across five trees
+  (#8869), the Pro JS build externalises unzipper's lazy S3 require (#8870),
+  56 accidentally committed temporary packages are removed (#8864), and the
+  forge publishes through npm Trusted Publishing (#8855).
+- **Licence.** The root `LICENSE` gains the multi-licence scope preface
+  (#8865).
+- **Skills.** Banner-crop guidance for product photography (#8857),
+  product-duplication warnings for actualization/scene fusion (#8859/#8860),
+  payload-safe image-verification guidance (#8867) and the `gh --body` backtick
+  gotcha (#8868) are recorded.
 
 ### Versioning — 1.2.32
 

@@ -17,12 +17,12 @@
 
 **NV oOS** is an AI assistant and **MCP server** framework with two runtimes: a **WordPress** plugin (GPL-3.0-or-later) and a **Laravel 12 / Octane** runtime (proprietary), both built on the shared MIT-licensed `lib/core` engine. It connects 18 model providers — OpenAI, Gemini, Anthropic, DeepSeek, Hugging Face, Cloudflare, OpenRouter, local Ollama and more — and exposes sites and apps as a Model Context Protocol JSON-RPC 2.0 endpoint (streamable HTTP + SSE).
 
-**Version:** 1.2.32
-**Release Date:** 2026-12-10
+**Version:** 1.2.33
+**Release Date:** 2026-12-11
 
 **See [§ Release History](#-release-history) for the 12 most recent releases; every older release is in the [Previous Releases table](#-previous-releases). Full detail: [CHANGELOG.md](CHANGELOG.md).**
 
-**🆕 v1.2.32 Highlights:** **Canvas Studio** lands in `addons/media-studio` **0.8.0** — a layer-based, mask-first editing surface with a Konva stage, an edit graph (masters/compare/branch), Brand Lock contrast, async operations and signed composite export. **Nano Banana 3** adds five base image tools (`decompose_image_layers`, `vectorize_image_layers`, `upscale_image_nano_banana`, `segment_image_objects`, `generate_depth_map`) and hard-mask validation; two OKF tools join the base registry; the POD pipeline gains `print_master_preflight` and `print_product_match`; and the licence boundary gate now reads SPDX tags and rejects two licences on one file. Tool count: ~413 base + ~1,415 Pro (~1,828 — +7 base, +2 Pro); addons 34; skills 98.
+**🆕 v1.2.33 Highlights:** The **CRM workspace** lands on both runtimes — tabbed Contacts/Companies/Deals/Inbox/Segments/Campaigns/Insights, Contact 360, a drag/keyboard pipeline board and a six-metric cockpit — with **five Pro CRM tools** and a support layer that loads before `init`. **Laravel toolkit parity** closes `email-marketing` 7/7, `project-management` 19/19 and `places` 11/13. **Media Studio 0.8.0** ships standalone WordPress.org packaging; the **MCP Gateway** moves to 0.3.4 with a published demo key; and the image-mask opacity, CRM attribution/cache and pipeline double-count fixes land. Tool count: ~413 base + ~1,420 Pro (~1,833 — +5 Pro); addons 34; skills 98.
 
 **MCP Specification:** 2026-07-28 (Stateless Core, Full Compliance)  
 **Maintained by [NV Digital](https://nvdigitalsolutions.com/wpoos)**  
@@ -265,7 +265,7 @@ The orchestration layer makes NV oOS unique in the WordPress ecosystem by solvin
 NV oOS implements a comprehensive orchestration layer for managing AI operations during real-time streaming events. The system architecture comprises:
 
 - **18 language-model providers** — OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi (Moonshot), Z.AI (GLM), DigitalOcean, NVIDIA NIM, Cloudflare Worker AI, Azure, Ollama, LM Studio, Hugging Face, TypeSafe Jev (decision-only), plus local WebLLM + embedded engines
-- **~1,819 tool classes** (~406 base + ~1,413 Pro; live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative) registered through a singleton Tool Registry
+- **~1,833 tool classes** (~413 base + ~1,420 Pro; live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative) registered through a singleton Tool Registry
 - **37 REST controllers** (17 base + 20 pro) under the `mcp-ai/v1` namespace
 - **64 service classes** powering orchestration, budgets, and workflows
 - **5 authentication methods** — WordPress nonce, assistant credentials, mesh keys, Auth0 JWT, guest tokens
@@ -392,6 +392,54 @@ The Process Service (`WP_MCP_AI_Process_Service`) provides WordPress-friendly wr
 <!-- Maintenance rule: this section keeps the 12 most recent releases in full. When a new release lands, add it here, demote the oldest entry into a one-line row of the Previous Releases table, and let CHANGELOG.md remain the complete per-release record. -->
 
 > The 12 most recent releases are documented in full below. Every older release has a one-line summary in the [Previous Releases](#-previous-releases) table, and complete per-release detail lives in **[CHANGELOG.md](CHANGELOG.md)**.
+
+### v1.2.33 — December 11, 2026
+
+#### CRM Workspace Across Both Runtimes, Toolkit Parity & Gateway 0.3.4
+
+- 🗂 **CRM workspace on both runtimes (Proposal 195 loops 1–10, Proposal 196).**
+  The Pro SPA's `#/crm` becomes a tabbed workspace — Contacts, Companies,
+  Deals (board and detail), Inbox, Segments, Campaigns, Insights and Records —
+  with Contact 360, a six-metric home cockpit, a drag/keyboard pipeline board
+  and a campaign wizard. The Laravel runtime serves `/api/v1/crm/*` with the
+  stage ledger, timeline, attribution, pipeline summary, inbox read model and
+  per-estate tenant scoping; replies delegate to the gated
+  `send_lead_email`/`send_lead_sms`/`send_lead_whatsapp` tools, so consent,
+  DNC, the pre-send gate, the WhatsApp window and deliverability caps all
+  apply.
+- 🧰 **Five Pro CRM tools.** `get_contact_timeline`, `get_crm_attribution`,
+  `manage_crm_segment`, `manage_crm_campaign` and
+  `get_crm_campaign_performance` join the registry (+5 Pro) and the CRM
+  support layer loads before `init`, so a `class_exists()` guard can no longer
+  silently disable the gate, message log or timeline sources on production.
+- 🔁 **Laravel toolkit parity (Proposal 164).** `email-marketing` closes 7/7,
+  `project-management` 19/19 and `places` 11/13 — reads, Places API (New)
+  enrichment/search with field masks, import/research, proximity/price/
+  amenity/open-now filters, and aggregate/write with hierarchy, provenance and
+  review distribution. `import_places_from_html` and `find_bookable_places`
+  are deferred with named prerequisites, as are the two calendar-booking
+  reservation tools.
+- 🎨 **Media Studio is WordPress.org-packageable (0.8.0).** `readme.txt`,
+  `LICENSE`, `.distignore`, icon/banner/screenshot assets and a Plugin Check
+  runner ship with the addon; the free artifact needs no base plugin and no AI
+  provider, externalises React to WordPress's 18.3.1 runtime and passes Plugin
+  Check at full severity with 0 errors.
+- 🌐 **Gateway 0.3.4 and public metadata.** The read-only `demo` key is
+  published in the registry and `/connect` docs; WordPress, Laravel and
+  licence metadata plus JSON-LD land across the README, manifests, registry
+  and listings; the multi-licence scope preface is restored in `LICENSE`.
+- 🩹 **Fixes and gates.** The inverted image-mask base-opacity check is
+  corrected; CRM empty-touch attribution and stale campaign-id caching are
+  fixed; CRM pipeline double counting and the three stage-meta families are
+  healed. PHPStan iterable-type findings are annotated (not baselined),
+  PSR-12/WPCS are clean, inherited PHPUnit drift is repaired and `npm ci`
+  works on npm 10.8.2 again.
+- 📦 **Versioning** — bumped to **1.2.33**. Tool count: **~413 base + ~1,420 Pro
+  (~1,833 total — +5 Pro)**. Model catalog **2026.12.07** unchanged (262 models,
+  18 providers). Addons **34** (MCP Gateway **0.3.2 → 0.3.4**). Coding-time
+  skills **98** (unchanged). Stale build ZIPs removed: the **1.2.31** set
+  (**30 files**) plus the superseded `nvoos-astro-bridge-v1.3.0.zip` and
+  `nvoos-media-studio-v0.6.1.zip`; the 1.2.32 set stays as the fallback.
 
 ### v1.2.32 — December 10, 2026
 
@@ -592,23 +640,11 @@ The Process Service (`WP_MCP_AI_Process_Service`) provides WordPress-friendly wr
 - 📚 **Skills (#7827 + ten in-window updates).** 32 descriptions trimmed to a **44,375 B** payload against a now-**enforced 46,000 B** budget (the 48,279 B state had silently dropped three skills from the Zed catalogue; `npm run validate:skills` exits 1 above the cap). Updated in place: `astro-forge` (four new references), `nvoos-forge-deploy`, `git-ops` (stacked-PR live base, allowlist from the call graph), `laravel-runtime` (synced `/app` copy, 128 MB CLI default, two-layer settings, Filament 5) and `test-suite` (patterns 96–98).
 - 📦 **Versioning** — bumped to **1.2.22** across all version-bearing files (plugin header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag). Pro addon: 1.2.22. Model catalog: **v2026.11.03** (unchanged — 251 models, 18 providers; the Laravel `nvoos_model_configs` table is a generated mirror of the same JSON). Addon count: **32 → 33** (new `addons/nvoos-wifi` 0.1.0; no other addon version moved). Sub-projects: content-graph **1.0.12**, content-graph-ai **1.0.4**, content-graph-ai-platform **2.0.0** (ZIP built in-window), forge-bridge **0.3.1**, Cognition **0.4.0**, astro-forge 0.2.0, astro-velocity 0.4.2. Media Worker: **3.4.0**. Bundled skills: **77** base + **41** Pro. Coding-time agent skills: **85** (in-place updates only). Tool count: **~360 base + ~1,388 Pro (~1,747 total — unchanged; zero plugin-registry registrations)** — the WiFi addon's `wifi_health_check` is addon-registered and described, not counted; live registry authoritative. Security classes: **12** (unchanged). Stale build ZIPs removed: the **1.2.20** oOS set (30 files — 9 + 2 + 19); the 1.2.21 set stays as the fallback. Fourteen in-window `@since` tags corrected from 1.2.23/1.2.24 to the shipping 1.2.22.
 
-### v1.2.21 — November 15, 2026
-
-#### AI-Safety Harness Port, Tool Readiness, Laravel Surfaces, Forge Materialize
-
-- 🧠 **AI-safety harness in `lib/core` (Proposal 090-K, #7781–#7791, #7797–#7799, #7813, #7815, #7816).** Measured before the work: **3 of 30** harness classes and **2 of 7** tools existed on the Laravel runtime. `docs/project/plans/090-k-harness-port-plan.md` fixes the dependency order and the rule every cluster follows (logic to `lib/core`, the WordPress class delegates behind `class_exists`, the runtime supplies only storage/IO, subtle behaviour proven equivalent, no WordPress change except a reviewed fix). Shipped: `RetrievalHarness`, `CitationVerifier`, `ReasoningTrace` (schema/sanitiser/self-consistency vote, 50-item cap), `SelfRefineLoop` + `SelfRefineException` + `TraceStoreInterface` + `TracePolicy` (10–200 run retention) + `DatabaseTraceStore` on `nvoos_harness_trace_records`, `ToolRouterHarness` (scoring, ranking, `fuseWithRrf()` with `RRF_K = 60`, preset index, ±5 weight clamp), `OutputGuardrail` (structured findings + `blocked`), `GuardrailPrompt`/`GuardrailPolicy`, `PiiFilter`, `PromptInjectionDetector`, `NecessityGate` and `ActionSafetyProfile`. **Four live defects fixed:** `output_guard` never survived `HarnessProfile::sanitize()` on either runtime (so it read raw post meta and bypassed the site default), `NecessityGuard` had no WordPress delegate, preset weights had no sanitiser, and the guardrail prompt was never composed into a request. The chat path now runs the output guard on every REST response (`wp_mcp_ai_pre_response_render`, priority 10), injects the guardrail prompt, captures runs (`TraceCapture`) and routes through the scored harness. Preset weights are generated by `ToolPresetCatalogue` instead of hand-maintained.
-- 🧭 **Tool registration from a readiness manifest (Proposal 090-M, #7821).** `lib/core/resources/tool-readiness.php` declares **223** classes with a closed vocabulary; `Application\Tool\ToolReadiness` classifies/validates, `ManifestToolRegistrar` registers only servable tools, `bin/audit-tool-readiness.php` checks completeness/integrity/shadowing/probe tiers, and a new `Tool Readiness` CI job runs it. Closes an allowlist that had reached only **55 of ~223** bound classes and **nineteen prompt-builder stand-ins** that shared a real WordPress tool's slug while returning a `success` envelope with a "prepared" string.
-- 🛡 **AI-safety defaults, a shared posture catalogue and a server-side prompt (#7817/#7775/#7778/#7812).** `pii_filter` is on (redacts user turns in the session log; the provider payload is untouched) and `prompt_injection_detector` is on in **log** mode (records a verdict, never blocks); `output_guard` (buffering vs streaming), `necessity_gate` (changes what the model may do) and `tools.router: scored` stay off by decision. `lib/core` now owns **27** security signals (`SecuritySignalCatalogue`, `SecuritySignalDefinition`, `PostureSignal`); `PostureEvaluator` builds the applicable set per runtime and `PostureScorer` grades only applicable signals — five signals stay WordPress-only because they are genuine wp-admin primitives. `ChatOrchestrator` applies the assistant's `system_prompt` server-side on both the streaming and non-streaming paths, composed with the guardrail block.
-- 🧱 **Laravel runtime surfaces (090-b/i/h/j).** `WorkflowExecutor` walks the saved graph in **Kahn topological order** (fail-fast; `tool`/`condition`/`agent`/`delay` + pass-throughs) with run history (`source` + `trigger_id`, replay-safe migration) and trigger execution through the same code path (`POST /api/v1/orchestration/triggers/{id}/fire`, `php artisan nvoos:fire-triggers` every minute). `McpHandshakePolicy`/`OAuthDiscoveryCandidates`/`WwwAuthenticateChallenge`/`McpRequestEnvelope` are shared, then consumed by a real Laravel client (`server/discover` first, hinted `initialize` first, no retry on 401/429/timeout/500) and by assistant MCP Apps. Remote sites store sealed credentials in `nvoos_remote_sites` (per-field `Crypt`, uniform mask, `credentialsFor()` the only opener, `config` cannot hold a secret) and expose exactly two verifiable types; a **QuickBooks Online MCP** connection type adds the hosted Intuit endpoint or a self-hosted wrapper with pre-registered confidential clients (HTTP Basic per RFC 6749 §2.3.1, case-preserving IDs, no DCR). Also: command-centre telemetry stores, token manager (including the undefined `manage_oos` gate that had made credential issuance permanently forbidden), slash commands, the read-only agent-skills catalogue (and the core frontmatter parser fix), the OKF drawer, media health/optimise/sweep, the assistant test endpoint, blueprints, advanced assistant-editor fields, dashboards, the chat-client route, harness-profile storage, and endpoint availability as part of the contract (45 keys, reasons, nav gating, CI guard) with the adapter migrations proven in-app.
-- 🎓 **Classroom/ECA and tool parity ports (090-D/E).** Thirteen classroom tools in `lib/core` (ECA list/get/create/update, student list/get/create/update, enrol/withdraw, attendance, waitlist, bulk enrol) plus `generate_email_template`, `scope_memory`, `list_prompt_cues`, `enable_reasoning_mode`, the schedule presets/tick and the PM read/write fixtures. `per_page` resets rather than clamps, matching WordPress. The ECA family exposed a real parity bug: `WP_Meta_Query` wraps `LIKE` operands and the Laravel content store passed them through raw — `ContentStore::likePattern()` now wraps them for every future list tool.
-- 🧹 **`lib/core` quality gates (#7805/#7808) and dependencies (#7708).** A mechanical PSR-12 reformat (**533 files**, no logic touched) and the style gate switched on at **799 files / 0 errors / 0 warnings**; six private methods renamed to camelCase with call sites. Test plumbing: `tests/support` out of PHPUnit discovery, an explicit local file-list runner, per-install `create_assistant` slug assertion, Simple JWT Login 4.x pinned, stale adapter tests corrected. hono **4.13.16**, basic-ftp **6.2.6**, astro **7.4.7**, `fast-xml-parser >=5.12.0`.
-- 🏗 **Astro Forge: materialize, outage nets and fidelity.** `forge materialize` recovers content from the store Astro baked into the artifact after a site outlives its CMS (Virtually Jamaica), `forge <profile> --content` scaffolds with no CMS, and `content.snapshot` keeps a fallback copy while the WordPress loader stays first (a reachable-but-erroring CMS still fails the build). The managed proxy gains a 10 s timeout and RFC 9110-typed **504 `upstream_timeout`** / **502 `upstream_unreachable`**, with `forms.fallback: "direct"` (Turnstile, clock tolerance, proxy-aware throttle key). Fidelity: host-relative internal links, fill-image geometry, explicit band `minHeight`, the jayainc hero/logo-cloud wave, hybrid-local rendered bodies, MDX source bodies, font sheets, Virtually Sri Lanka. Docs: cutover/materialize/deploy traps and the forge CSS traps.
-- 📦 **Versioning** — bumped to **1.2.21** across all version-bearing files (plugin header, `WP_MCP_AI_VERSION`, `WP_MCP_AI_PRO_VERSION`, `package.json`, readme.txt Stable tag). Pro addon: 1.2.21. Model catalog: **v2026.11.03** (unchanged — 251 models, 18 providers). Addon count: **32** (unchanged — no `addons/` version moves). Sub-projects: Cognition **0.4.0** (zero in-window diff; mirror verified in sync), astro-forge 0.2.0, astro-velocity 0.4.2, Service Exchange 0.1.0. Media Worker: **3.4.0**. Bundled skills: **77** base + **41** Pro (unchanged). Coding-time agent skills: **85** (in-place updates only). Tool count: **~360 base + ~1,388 Pro (~1,747 total — unchanged; zero plugin-registry registrations)**; live registry authoritative. Security classes: **12** (unchanged). Stale build ZIPs removed: the 1.2.19 oOS set (30 files); the 1.2.20 set stays as the fallback. Distribution: the three drifted npm packages could not be republished — `npm-publish.yml` returned `E404` (the token lacks publish rights for the `@nvdigitalsolutions` scope); recorded as OI-11.
-
 ### 📋 Previous Releases
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| **v1.2.21** | Nov 2026 | AI-safety harness port (Proposal 090-K — 27 classes/tools, four live defects fixed), readiness-manifest tool registration (223 classes), server-side safety defaults + posture catalogue, Laravel workflow/remote-site/QBO-MCP surfaces, classroom/ECA ports, `lib/core` PSR-12 (533 files), Astro Forge materialize/outage nets; coding-time skills 85 |
 | **v1.2.20** | Nov 2026 | Generative-media capability registry (`media-model-catalog` v1.1.0, `media_model_capabilities`, `enhance_media_prompt`); Pro toolkit manifest engine (Proposal 090-B 4.1–4.7); commercial entitlement + read-only profile; Laravel parity stack incl. eight `nvoos_*` migrations; OKF engine hardening; CCT sync + ICS fixes; Service Exchange addon; Cognition 0.4.0; coding-time skills 85 |
 | **v1.2.19** | Nov 2026 | Client-IP trust (one canonical resolver, proxy allowlist, right-to-left XFF) + public write-route target authorization; SPDX licence headers and the licence-boundary gate; Astro Forge managed tier, band extraction and the bootable deploy-tree gate; EZuite inventory columns; AJAX coverage audit; new `nvoos-forge-deploy` skill; coding-time skills 83 |
 | **v1.2.18** | Nov 2026 | PHP 8.1 baseline + typed engine (PHPStan 8); packaging parity (`lib/core` in the combined ZIP, Download-ZIP matches); Proposal 129 CRM admissibility (+10 Pro); Astro Forge design rebuild + forge-bridge 0.3.0; QuickBooks Desktop MCP; Cognition memory layer; nvoos-design-import 0.1.0; gateway 0.3.2; KB-facts CI gate; coding-time skills 82 |
@@ -1515,7 +1551,7 @@ NV oOS includes comprehensive documentation covering all aspects of the plugin. 
 ### 📖 Documentation Hub
 - **[Documentation Hub](docs/README.md)** ⭐ **Start here** - Central navigation with organized categories
 - **[Documentation Index](docs/DOCUMENTATION_INDEX.md)** - Complete map of all 1,600+ documentation files
-- **[Architecture Overview](docs/developer/architecture/ARCHITECTURE.md)** - System architecture (18 providers, ~1,819 tool classes, 37 REST controllers)
+- **[Architecture Overview](docs/developer/architecture/ARCHITECTURE.md)** - System architecture (18 providers, ~1,833 tool classes, 37 REST controllers)
 - **[Request Flow Walkthrough](docs/developer/architecture/REQUEST-FLOW-WALKTHROUGH.md)** - End-to-end chat request lifecycle trace
 - **[Quick Reference Guide](docs/QUICK_REFERENCE.md)** - Fast access to common tasks and commands
 
