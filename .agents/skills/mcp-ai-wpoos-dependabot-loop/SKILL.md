@@ -7,7 +7,7 @@ metadata:
   plugin: mcp-ai-wpoos
   plugin-version: "1.2.16"
   plugin-version-tested: "1.2.16"
-  last-updated: "2026-11-02"
+  last-updated: "2026-12-10"
 ---
 
 # NV oOS Dependabot Loop — Alert Triage, Safe Bumps & Dismissal
@@ -188,6 +188,23 @@ up to 8.x. Scope it instead, matching the repo's existing `minimatch@^3` style:
 Only use a plain key when the tree has a single copy (e.g.
 `addons/pro/assets/spa`).
 
+**Range-keyed keys can break `npm ci` on Node 20 (2026-12-10, #8871).**
+npm 10.8.2 (bundled with Node 20 — the JS-test matrix and the packaging
+workflow) applies a range-keyed override in `npm install` but **not** in
+`npm ci` validation. When the override target lies outside the original
+range (`"css-select@^6": ">=7.0.0 <8"`, `"css-what@^7": "8.1.0"`,
+`"glob@^10": "14.0.6"`), the lockfile holds only the override-resolved
+node, npm 10 `ci` cannot match the raw edge to it, and every PR dies with
+`EUSAGE ... Missing: css-select@6.0.0 from lock file`. npm 12 `ci` passes,
+so a local check hides it. Keys whose target stays inside the range are
+fine under both npm versions (the `minimatch@^3` family). When a security
+fix must cross a major and the tree has no other consumer of that package,
+use the plain key (`"css-select": ">=7.0.0 <8"`) and validate both npm
+versions (Step 6). Do **not** "fix" the lock by regenerating it with the
+failing npm: npm 10 `install --package-lock-only` resolves the raw range
+again instead of the override target, producing a lock that npm 12 then
+rejects.
+
 ### C. Major / API-breaking bumps — prove it, then defer to an issue
 
 When the patched version is a different major (or the fixed range excludes the
@@ -290,7 +307,11 @@ npm install --package-lock-only --ignore-scripts --no-audit --no-fund
   repo's own history has "regenerate lock file with full dependency tree"
   commits.
 - Validate each tree: `npm ci --dry-run --ignore-scripts --no-audit --no-fund`
-  must pass in all 13 directories before pushing.
+  must pass in all 13 directories before pushing. Run it with the npm the
+  CI matrix uses, not just your local npm: `npx -y npm@10.8.2 ci --dry-run`
+  for the Node-20 jobs (`test (20.x)` and the packaging workflow) plus the
+  local npm for everything else. A range-keyed override can pass npm 12 and
+  fail npm 10 on every PR (2026-12-10, Step 4B).
 - Verify the final state with the Step 2A scanner — every previously
   vulnerable copy must be at/above `first_patched_version`.
 
@@ -316,6 +337,17 @@ lines with zero source changes.
   `@ai-sdk/react@1.2.12`) need `npm ci` inside the addon dir first —
   "Could not resolve <pkg>" means the addon's `node_modules` is missing,
   not the root's (no npm workspaces here).
+- **A dependency bump can break the bundler itself (2026-12-10,
+  unzipper 0.12.5).** `npm run build:js:pro` failed with
+  `Could not resolve "@aws-sdk/client-s3"`: unzipper (an exceljs
+  dependency) lazily requires the S3 SDK inside an unused `s3_v3()` helper,
+  and esbuild resolves static `require()` calls at bundle time even inside
+  function bodies. Mark optional provider SDKs external in
+  `esbuild.config.pro.js` (`external: [..., '@aws-sdk/*']`) — the require
+  stays in the bundle and never runs — then rebuild the bundle against the
+  new lockfile version. The Node-20 `test` jobs never run this bundler; the
+  WP.org workflow does (`build-plugin-zip.sh --all` -> `npm run build:full`),
+  so a green PR does not prove the bundle builds.
 - **Commit discipline:** stage only the rebuilt artifacts. Never commit
   `vendor/composer/*` regen (`vendor/` is tracked in production state;
   local composer output is dev-only dirt) and never foreign WIP in a
@@ -376,6 +408,11 @@ vulnerable until alpha-working merges — call that out and recommend the merge.
   p-retry@8 want node ≥ 22 while the matrix runs 18/20) — warnings only, the
   job passes `--ignore-engines`. Pre-existing; a Node 22/24 matrix bump is a
   separate change.
+- **`npm error EUSAGE ... Missing: <pkg>@<old-version> from lock file`** —
+  the lock carries the override-resolved node but the npm running `ci` does
+  not apply a range-keyed override. See Step 4B: switch the override key to
+  the plain form; regenerating the lock with the failing npm makes npm 12
+  fail instead.
 
 ## Gotchas (this repo, Windows git-bash)
 

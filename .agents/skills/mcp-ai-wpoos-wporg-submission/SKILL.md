@@ -291,6 +291,13 @@ Two workflows carry the gate:
   time). The legacy gate will report the TextDomainMismatch backlog below —
   that's the point of the gate; see R-T-04.
 
+- **Validating the packaging workflow from a branch (2026-12-10).** Dispatch
+  `build-nvdigital-oos-wporg.yml` on the PR branch with
+  `-f create_release=false`: the build job runs the real gate
+  (`build-plugin-zip.sh --all`), publish is skipped on non-release refs, and
+  no tag/release is created. Re-trigger on `alpha-working` after merge for
+  the real publish.
+
 ### The trialware gate — `check-wporg-compliance.php`
 
 A plugin that ships **free** on the directory may not carry licence machinery. Since
