@@ -10,7 +10,8 @@
  * @since   3.5.0
  */
 
-import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
+import { Link } from 'react-router-dom';
 import { __, sprintf } from '@wordpress/i18n';
 import { useBootstrap } from '../../../hooks/useBootstrap';
 import {
@@ -124,6 +125,12 @@ export function ContactsPage(): JSX.Element {
 												</span>
 										  ) )
 										: '—' }
+								</dd>
+								<dt>{ __( '360° view', 'nvoos-pro-spa' ) }</dt>
+								<dd>
+									<Link to={ `/crm/contacts/${ contact.id }` }>
+										{ __( 'Open contact 360 →', 'nvoos-pro-spa' ) }
+									</Link>
 								</dd>
 							</dl>
 						</div>

@@ -100,6 +100,83 @@ class WP_MCP_AI_CRM_REST_Controller {
 			)
 		);
 
+		// Contact 360 — merged timeline, attribution and the contact's deals.
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/contacts/(?P<id>\d+)/timeline',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_contact_timeline' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'id'        => array(
+							'required'          => true,
+							'validate_callback' => function ( $param ) {
+								return is_numeric( $param ) && (int) $param > 0;
+							},
+							'sanitize_callback' => 'absint',
+						),
+						'types'     => array( 'sanitize_callback' => 'sanitize_text_field' ),
+						'channels'  => array( 'sanitize_callback' => 'sanitize_text_field' ),
+						'direction' => array(
+							'default'           => 'all',
+							'sanitize_callback' => 'sanitize_key',
+						),
+						'date_from' => array( 'sanitize_callback' => 'sanitize_text_field' ),
+						'date_to'   => array( 'sanitize_callback' => 'sanitize_text_field' ),
+						'cursor'    => array( 'sanitize_callback' => 'sanitize_text_field' ),
+						'limit'     => array(
+							'default'           => 50,
+							'sanitize_callback' => 'absint',
+						),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/contacts/(?P<id>\d+)/attribution',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_contact_attribution' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'id' => array(
+							'required'          => true,
+							'validate_callback' => function ( $param ) {
+								return is_numeric( $param ) && (int) $param > 0;
+							},
+							'sanitize_callback' => 'absint',
+						),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/contacts/(?P<id>\d+)/deals',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_contact_deals' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'id' => array(
+							'required'          => true,
+							'validate_callback' => function ( $param ) {
+								return is_numeric( $param ) && (int) $param > 0;
+							},
+							'sanitize_callback' => 'absint',
+						),
+					),
+				),
+			)
+		);
+
 		// Deals — collection & single.
 		register_rest_route(
 			self::REST_NAMESPACE,
@@ -374,6 +451,212 @@ class WP_MCP_AI_CRM_REST_Controller {
 		$meta = get_post_meta( $post->ID );
 
 		return rest_ensure_response( $this->hydrate_contact( $post, $meta ) );
+	}
+
+	/**
+	 * GET /crm/contacts/{id}/timeline — merged, paginated contact history.
+	 *
+	 * Delegates to the canonical Get Contact Timeline tool, which supplies the
+	 * WordPress sources to the shared lib/core aggregator. A failing source is
+	 * reported in `source_errors`, not thrown.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_contact_timeline( $request ) {
+		$contact = $this->resolve_contact( $request );
+
+		if ( is_wp_error( $contact ) ) {
+			return $contact;
+		}
+
+		if ( ! class_exists( 'WP_MCP_AI_Tool_Get_Contact_Timeline' ) ) {
+			return new WP_Error(
+				'tool_unavailable',
+				__( 'The contact timeline engine is not available.', 'mcp-ai-wpoos-pro' ),
+				array( 'status' => 503 )
+			);
+		}
+
+		$direction = sanitize_key( (string) $request->get_param( 'direction' ) );
+
+		$tool   = new WP_MCP_AI_Tool_Get_Contact_Timeline();
+		$result = $tool->execute(
+			array(
+				'contact_id' => $contact->ID,
+				'types'      => $this->csv_list( $request->get_param( 'types' ) ),
+				'channels'   => $this->csv_list( $request->get_param( 'channels' ) ),
+				'direction'  => '' !== $direction ? $direction : 'all',
+				'date_from'  => (string) $request->get_param( 'date_from' ),
+				'date_to'    => (string) $request->get_param( 'date_to' ),
+				'cursor'     => (string) $request->get_param( 'cursor' ),
+				'limit'      => absint( $request->get_param( 'limit' ) ),
+			),
+			array( 'user_id' => get_current_user_id() )
+		);
+
+		if ( is_wp_error( $result ) ) {
+			return $this->tool_error( $result );
+		}
+
+		return rest_ensure_response( $result['data'] ?? array() );
+	}
+
+	/**
+	 * GET /crm/contacts/{id}/attribution — first and last touch.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_contact_attribution( $request ) {
+		$contact = $this->resolve_contact( $request );
+
+		if ( is_wp_error( $contact ) ) {
+			return $contact;
+		}
+
+		if ( ! class_exists( 'WP_MCP_AI_Tool_Get_Crm_Attribution' ) ) {
+			return new WP_Error(
+				'tool_unavailable',
+				__( 'The CRM attribution engine is not available.', 'mcp-ai-wpoos-pro' ),
+				array( 'status' => 503 )
+			);
+		}
+
+		$tool   = new WP_MCP_AI_Tool_Get_Crm_Attribution();
+		$result = $tool->execute(
+			array( 'contact_id' => $contact->ID ),
+			array( 'user_id' => get_current_user_id() )
+		);
+
+		if ( is_wp_error( $result ) ) {
+			return $this->tool_error( $result );
+		}
+
+		return rest_ensure_response( $result['data'] ?? array() );
+	}
+
+	/**
+	 * GET /crm/contacts/{id}/deals — deals linked to one contact.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_contact_deals( $request ) {
+		$contact = $this->resolve_contact( $request );
+
+		if ( is_wp_error( $contact ) ) {
+			return $contact;
+		}
+
+		$deal_ids = get_posts(
+			array(
+				'post_type'      => 'mcp_ai_deal',
+				'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
+				'posts_per_page' => 100,
+				'fields'         => 'ids',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Deals link through three key families; any may carry the contact.
+				'meta_query'     => array(
+					'relation' => 'OR',
+					array(
+						'key'   => 'lead_id',
+						'value' => $contact->ID,
+						'type'  => 'NUMERIC',
+					),
+					array(
+						'key'   => '_lead_id',
+						'value' => $contact->ID,
+						'type'  => 'NUMERIC',
+					),
+					array(
+						'key'   => 'contact_id',
+						'value' => $contact->ID,
+						'type'  => 'NUMERIC',
+					),
+				),
+			)
+		);
+
+		$items = array();
+		foreach ( $deal_ids as $deal_id ) {
+			$deal = get_post( $deal_id );
+			if ( $deal ) {
+				$items[] = $this->hydrate_deal( $deal, false );
+			}
+		}
+
+		return rest_ensure_response(
+			array(
+				'items' => $items,
+				'total' => count( $items ),
+			)
+		);
+	}
+
+	/**
+	 * Resolve the `id` parameter to a contact post or a 404.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_Post|WP_Error
+	 */
+	private function resolve_contact( $request ) {
+		$post = get_post( absint( $request->get_param( 'id' ) ) );
+
+		if ( ! $post || 'mcp_ai_lead' !== $post->post_type ) {
+			return new WP_Error( 'not_found', __( 'Contact not found.', 'mcp-ai-wpoos-pro' ), array( 'status' => 404 ) );
+		}
+
+		return $post;
+	}
+
+	/**
+	 * Normalise a comma-separated or array query argument to a slug list.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string[]
+	 */
+	private function csv_list( $value ) {
+		if ( is_string( $value ) ) {
+			$value = explode( ',', $value );
+		}
+
+		if ( ! is_array( $value ) ) {
+			return array();
+		}
+
+		$list = array();
+		foreach ( $value as $item ) {
+			if ( is_scalar( $item ) ) {
+				$clean = sanitize_key( (string) $item );
+				if ( '' !== $clean ) {
+					$list[] = $clean;
+				}
+			}
+		}
+
+		return array_values( array_unique( $list ) );
+	}
+
+	/**
+	 * Map a tool WP_Error onto an HTTP status.
+	 *
+	 * @param WP_Error $error Tool error.
+	 * @return WP_Error
+	 */
+	private function tool_error( $error ) {
+		$code = $error->get_error_code();
+
+		if ( 'forbidden' === $code ) {
+			$status = 403;
+		} elseif ( 'item_not_found' === $code || 'not_found' === $code ) {
+			$status = 404;
+		} elseif ( 'unavailable' === $code || 'timeline_unavailable' === $code ) {
+			$status = 503;
+		} else {
+			$status = 422;
+		}
+
+		return new WP_Error( $code, $error->get_error_message(), array( 'status' => $status ) );
 	}
 
 	/**

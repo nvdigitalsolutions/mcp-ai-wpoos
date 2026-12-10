@@ -58,6 +58,7 @@ const CrmContactsPage = lazy( () => import( './features/crm/pages/ContactsPage' 
 const CrmCompaniesPage = lazy( () => import( './features/crm/pages/CompaniesPage' ).then( ( m ) => ( { default: m.CompaniesPage } ) ) );
 const CrmDealsPage = lazy( () => import( './features/crm/pages/DealsPage' ).then( ( m ) => ( { default: m.DealsPage } ) ) );
 const CrmDealDetail = lazy( () => import( './features/crm/pages/DealDetail' ).then( ( m ) => ( { default: m.DealDetail } ) ) );
+const CrmContactPage = lazy( () => import( './features/crm/pages/ContactPage' ).then( ( m ) => ( { default: m.ContactPage } ) ) );
 
 export interface AppRouterProps {
 	/** Shared transcript hook result from Layout. */
@@ -98,6 +99,7 @@ export function AppRouter( { transcripts }: AppRouterProps ): JSX.Element {
 				<Route path="/crm" element={ <CrmShell /> }>
 					<Route index element={ <CrmContactsPage /> } />
 					<Route path="companies" element={ <CrmCompaniesPage /> } />
+					<Route path="contacts/:id" element={ <CrmContactPage /> } />
 					<Route path="deals" element={ <CrmDealsPage /> } />
 					<Route path="deals/:id" element={ <CrmDealDetail /> } />
 					<Route path="records" element={ <RecordsPage group="crm" /> } />
