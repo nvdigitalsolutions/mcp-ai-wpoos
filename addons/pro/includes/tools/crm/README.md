@@ -25,6 +25,7 @@ This directory mirrors the [Healthcare Toolkit](../healthcare/README.md) layout:
 | Shared engine, codes, audit, capabilities, consent, pipeline stages, classifier | `.` (flat) | Shared infrastructure | Phase A |
 | Stage history, identity/dedup, tracked-link resolver | `.` (flat) | Shared infrastructure | v3.2.0 (JobNavigator adoption) |
 | Contact & Company CRUD | `.` (flat) | Core | Pre-Phase A (existing) |
+| Unified contact timeline | `timeline/` | Core | v3.5.0 (Proposal 194, P0-A) |
 | Email search (leads, accounting, correspondence) | `.` (flat) | Core | Pre-Phase A (existing) |
 | MemPalace capture | `.` (flat) | Core | Pre-Phase A (existing) |
 | Upwork (proposals, scoring, search) | `upwork/` | Core (relocated Phase A) | Pre-Phase A |
@@ -75,6 +76,7 @@ This directory mirrors the [Healthcare Toolkit](../healthcare/README.md) layout:
 | `WP_MCP_AI_Tool_Manage_Email_Hygiene` | `compliance/class-wp-mcp-ai-tool-manage-email-hygiene.php` | tool registry |
 | `WP_MCP_AI_Tool_Prune_CRM_Messages` | `compliance/class-wp-mcp-ai-tool-prune-crm-messages.php` | tool registry |
 | `WP_MCP_AI_Tool_Get_Contact_Interactions` | `class-wp-mcp-ai-tool-get-contact-interactions.php` | tool registry |
+| `WP_MCP_AI_Tool_Get_Contact_Timeline` | `timeline/class-wp-mcp-ai-tool-get-contact-timeline.php` | tool registry (v3.5.0) |
 | `WP_MCP_AI_Tool_Archive_Stale_Contacts` | `class-wp-mcp-ai-tool-archive-stale-contacts.php` | tool registry |
 | `WP_MCP_AI_Tool_Recalculate_Engagement_Scores` | `class-wp-mcp-ai-tool-recalculate-engagement-scores.php` | tool registry |
 | `WP_MCP_AI_Tool_Scan_Duplicate_Contacts` | `class-wp-mcp-ai-tool-scan-duplicate-contacts.php` | tool registry |

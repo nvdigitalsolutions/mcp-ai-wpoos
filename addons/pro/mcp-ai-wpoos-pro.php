@@ -994,6 +994,7 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 			$crm_tools     = array(
 				// ── CRM core CRUD (11 pre-Phase A) ──
 				'WP_MCP_AI_Tool_Manage_CRM_Contact'        => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-manage-crm-contact.php',
+				'WP_MCP_AI_Tool_Get_Contact_Timeline'      => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/timeline/class-wp-mcp-ai-tool-get-contact-timeline.php',
 				'WP_MCP_AI_Tool_Create_Company'            => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-create-company.php',
 				'WP_MCP_AI_Tool_Get_Companies'             => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-get-companies.php',
 				'WP_MCP_AI_Tool_Research_Company'          => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-research-company.php',

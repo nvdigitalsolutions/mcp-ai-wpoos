@@ -116,6 +116,23 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		}
 	}
 
+	// ---- Phase H: Unified contact timeline (Proposal 194, P0-A) ----
+	// The shared aggregator lives in lib/core; the WordPress sources and the
+	// tool are loaded only when the core interface exists.
+	$_timeline_dir   = $crm_engine_dir . 'timeline/';
+	$_timeline_files = array(
+		'class-wp-mcp-ai-crm-timeline-sources.php',
+		'class-wp-mcp-ai-tool-get-contact-timeline.php',
+	);
+	if ( interface_exists( '\\Nvoos\\Core\\Domain\\Contract\\TimelineSourceInterface' ) ) {
+		foreach ( $_timeline_files as $_timeline_file ) {
+			$_timeline_path = $_timeline_dir . $_timeline_file;
+			if ( file_exists( $_timeline_path ) ) {
+				require_once $_timeline_path;
+			}
+		}
+	}
+
 	// Load Company CPT.
 	require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-company-cpt.php';
 	WP_MCP_AI_Company_CPT::init();
