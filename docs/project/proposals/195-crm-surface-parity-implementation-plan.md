@@ -218,18 +218,26 @@ Exit gate (evidence):
 
 **Goal:** the cockpit opens on what needs attention, and results are visible.
 
+Shipped in `771efb3401`.
+
 Files:
 
-- `spa-v2/src/features/crm/pages/HomePage.tsx`, `CrmInsightsPage.tsx`.
-- `spa-v2/src/features/crm/api/overview.ts`.
+- `spa-v2/src/features/crm/pages/HomePage.tsx`, `InsightsPage.tsx`,
+  `components/OverviewCards.tsx`, `api/overview.ts`, `crm.css`.
 - WordPress/Laravel: one `crm/overview` aggregate (unread, tasks due, campaigns
-  awaiting approval, failed sends, deals without activity, pipeline value).
+  to run, failed sends, stalled deals, open and weighted pipeline value;
+  `stale_days` 1–365, `window_days` 1–30).
+- Filtered views: `GET /crm/deals?view=open|stale` on both hosts; the campaigns
+  list renders `attention=ready|failed` from the per-campaign counters and adds
+  a Failures column.
 
-Exit gate:
+Exit gate (evidence):
 
-- Home loads in one request; each card deep-links to its filtered surface.
-- Insights numbers reconcile with the underlying list endpoints (assert in a
-  contract test, not by eye).
+- Home loads in one request; each card deep-links to its filtered surface, and
+  the overview and the list run the same predicate, so a count and its
+  destination cannot drift (`test-crm-overview.php`, `CrmApiTest`).
+- Insights numbers reconcile with the underlying list endpoints (asserted in
+  `test-crm-overview.php`, not by eye).
 
 ## 3. Sequencing
 
@@ -316,7 +324,7 @@ S3/S4 once S0 lands.
 5. [x] S3: Inbox thread list and gated reply. (`e9011d0382`)
 6. [x] S4: Segment builder + campaign wizard + results. (`d84da3a6f2`)
 7. [x] S5: Laravel models/stores/controller; flip readiness. (`080c33101a`)
-8. [ ] S6: Home queue and CRM insights.
+8. [x] S6: Home queue and CRM insights. (`771efb3401`)
 
 ### Progress log
 
@@ -334,6 +342,7 @@ S1–S4 shipped on `alpha-working` with green validation at each step:
 | 7 — Inbox | `e9011d0382` | WP 10/10 inbox (incl. closed-window template path); SPA 581/581 |
 | 8 — Segments/campaigns | `d84da3a6f2` | WP 7/7 campaign wrappers; core 5,599/5,599; SPA 591/591 |
 | 9 — Laravel CRM | `080c33101a` | Laravel app 61/61 targeted (CRM 18, capabilities 18, entitlement 10, tenancy 6, catalogue 9); adapter 806/806; core 5,599/5,599; phpcs 0 |
+| 10 — Home/insights | `771efb3401` | WP 3/3 overview (12/12 with the controller suite, 64 assertions); Laravel `CrmApiTest` 18/18 (153 assertions); SPA 601/601; console 254/254 + budgets; phpcs 0 |
 
 Known deviations recorded during S1–S4:
 
@@ -371,3 +380,25 @@ Known deviations recorded during S5:
   (Filament admin tests at roughly half a minute each). The targeted CRM,
   capability, entitlement, tenancy and tool-catalogue set ran green; CI's
   `App suite (SQLite)` job remains the full-suite gate.
+
+Known deviations recorded during S6:
+
+- "Campaigns awaiting approval" from this plan does not exist in the 194
+  campaign state machine, so the card is **Campaigns to run** (draft +
+  scheduled + paused) and failed sends are counted separately.
+- Six metrics, not a larger grid: dashboard guidance is 5–7 per screen. Totals
+  are currency-neutral — amounts are summed as stored and the Insights caption
+  says so, because one estate may hold several currencies.
+- The deal view is `open|stale` (the stalled predicate the card counts), not a
+  separate "stalled" list, and a date-only task due covers the whole day: it is
+  overdue only after that day ends.
+- The console's `/crm` route remains its Records browser and does not mount the
+  CRM workspace, so Home and Insights ship via the WP admin SPA bundle and the
+  standalone app. `check:dist` confirms the console bundle is unaffected; a
+  rebuild produced 177 rehashed chunks from an already-stale baseline and was
+  discarded.
+- `get_pipeline` counted a deal once per matching legacy meta family
+  (`deal_stage`, `_deal_stage`, `pipeline_stage`), inflating pipeline counts;
+  a deal now counts once and carries its per-row `weighted` value. Deal
+  hydration also reads the `amount` third-family fallback and
+  `stage_changed_at` on both hosts.
