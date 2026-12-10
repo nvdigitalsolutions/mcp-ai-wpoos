@@ -49,6 +49,8 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 	const REASON_RECIPIENT_MATCH         = 'recipient_mismatch';
 	const REASON_NOT_DELIVERABLE         = 'address_not_deliverable';
 	const REASON_DNC                     = 'do_not_contact';
+	const REASON_DND_BLOCKED              = 'dnd_blocked';
+	const REASON_DND_UNKNOWN              = 'dnd_unknown';
 	const REASON_SUBJECT_EMPTY           = 'subject_empty';
 	const REASON_SUBJECT_LENGTH          = 'subject_too_long';
 	const REASON_BODY_EMPTY              = 'body_empty';
@@ -570,6 +572,36 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 						$state
 					),
 				);
+			}
+		}
+
+		// 5b. Do-not-disturb: a per-contact block covering every channel or the
+		// named ones, and outbound, inbound or both. Unknown fails closed under
+		// the strict profile and warns under legacy, matching suppression and
+		// the WhatsApp window.
+		if ( '' !== $channel && $lead_id && class_exists( 'WP_MCP_AI_CRM_DND' ) ) {
+			$dnd = WP_MCP_AI_CRM_DND::status_for( $lead_id );
+
+			if ( $dnd->blocksOutbound( $channel ) ) {
+				$add(
+					self::REASON_DND_BLOCKED,
+					sprintf(
+						/* translators: %s: channel slug */
+						__( 'The contact has a do-not-disturb block covering the %s channel.', 'mcp-ai-wpoos-pro' ),
+						$channel
+					)
+				);
+			} elseif ( $dnd->isUnknown() ) {
+				$profile = isset( $settings['settings_profile'] ) ? sanitize_key( (string) $settings['settings_profile'] ) : 'legacy';
+
+				if ( 'strict' === $profile ) {
+					$add( self::REASON_DND_UNKNOWN, __( 'The do-not-disturb state could not be verified.', 'mcp-ai-wpoos-pro' ) );
+				} else {
+					$warnings[] = array(
+						'code'   => self::REASON_DND_UNKNOWN,
+						'detail' => __( 'The do-not-disturb state could not be verified; legacy mode allowed the send.', 'mcp-ai-wpoos-pro' ),
+					);
+				}
 			}
 		}
 

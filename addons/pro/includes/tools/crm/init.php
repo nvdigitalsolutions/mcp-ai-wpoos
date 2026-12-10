@@ -44,6 +44,8 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		'class-wp-mcp-ai-crm-identity.php',
 		// Since 3.4.0: three-state suppression (Proposal 191).
 		'class-wp-mcp-ai-crm-suppression.php',
+		// Since 3.5.0: do-not-disturb v2 (Proposal 194, P1-D).
+		'compliance/class-wp-mcp-ai-crm-dnd.php',
 		// Since 3.3.0: outreach admissibility layer (Proposal 129).
 		'class-wp-mcp-ai-crm-pre-send-gate.php',
 		'class-wp-mcp-ai-crm-deliverability.php',

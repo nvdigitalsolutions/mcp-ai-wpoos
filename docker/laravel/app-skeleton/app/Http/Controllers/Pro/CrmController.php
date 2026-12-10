@@ -8,8 +8,10 @@ use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Nvoos\Core\Application\Crm\ContactTimeline;
 use Nvoos\Core\Domain\Contract\CampaignStoreInterface;
+use Nvoos\Core\Domain\Contract\DndStoreInterface;
 use Nvoos\Core\Domain\Contract\SegmentStoreInterface;
 use Nvoos\Core\Domain\Crm\Campaign;
+use Nvoos\Core\Domain\Crm\DndState;
 use Nvoos\Core\Domain\Crm\SegmentRule;
 use Nvoos\Laravel\Adapter\CrmContactDirectory;
 
@@ -39,6 +41,7 @@ class CrmController
         private readonly SegmentStoreInterface $segments,
         private readonly CampaignStoreInterface $campaigns,
         private readonly ContactTimeline $timeline,
+        private readonly DndStoreInterface $dnd,
     ) {
     }
 
@@ -159,6 +162,64 @@ class CrmController
         );
     }
 
+    // ── Do not disturb ───────────────────────────────────────────────────
+
+    /**
+     * `GET /crm/contacts/{id}/dnd`.
+     */
+    public function contactDnd(int $id): JsonResponse
+    {
+        if (null === $this->directory->find('lead', $id)) {
+            return $this->notFound('Contact not found.');
+        }
+
+        $state = $this->dnd->get($id) ?? DndState::unknown('no_record');
+
+        return response()->json(array_merge(array('contact_id' => $id), $state->toArray()));
+    }
+
+    /**
+     * `PUT /crm/contacts/{id}/dnd`.
+     */
+    public function setContactDnd(Request $request, int $id): JsonResponse
+    {
+        if (null === $this->directory->find('lead', $id)) {
+            return $this->notFound('Contact not found.');
+        }
+
+        $channels = $request->input('channels', array());
+
+        try {
+            $state = DndState::blocked(
+                (string) $request->input('scope', DndState::SCOPE_GLOBAL),
+                (string) $request->input('direction', DndState::DIRECTION_BOTH),
+                is_array($channels) ? $channels : array(),
+                (string) $request->input('reason_code', ''),
+                (string) $request->input('note', ''),
+                (int) ( $request->user()?->getAuthIdentifier() ?? 0 )
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return $this->invalid('validation_failed', $exception->getMessage());
+        }
+
+        $stored = $this->dnd->save($id, $state);
+
+        return response()->json(array_merge(array('contact_id' => $id), $stored->toArray()));
+    }
+
+    /**
+     * `DELETE /crm/contacts/{id}/dnd`.
+     */
+    public function clearContactDnd(Request $request, int $id): JsonResponse
+    {
+        if (null === $this->directory->find('lead', $id)) {
+            return $this->notFound('Contact not found.');
+        }
+
+        $state = $this->dnd->save($id, DndState::clear((int) ( $request->user()?->getAuthIdentifier() ?? 0 )));
+
+        return response()->json(array_merge(array('contact_id' => $id), $state->toArray()));
+    }
     // ── Companies ─────────────────────────────────────────────────────────
 
     /**

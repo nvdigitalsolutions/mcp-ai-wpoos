@@ -1485,6 +1485,7 @@ final class ToolPresetCatalogue
             'label' => '💼 Sales & CRM Professional',
             'tools' => array(
                 'manage_crm_contact',
+                'manage_crm_dnd',
                 'get_contact_timeline',
                 'get_crm_attribution',
                 'manage_crm_segment',
