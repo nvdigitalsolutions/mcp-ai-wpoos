@@ -3,22 +3,22 @@
     "tolerance": 25,
     "scopes": {
         "rust:dictate": {
-            "files": 153,
+            "files": 178,
             "missing_spdx": 0,
             "wrong_spdx": 0,
             "missing_overview": 0
         },
         "ts:addons": {
-            "files": 865,
+            "files": 984,
             "missing_spdx": 0,
             "wrong_spdx": 0,
-            "missing_overview": 898
+            "missing_overview": 855
         },
         "ts:bin": {
-            "files": 45,
+            "files": 59,
             "missing_spdx": 0,
             "wrong_spdx": 0,
-            "missing_overview": 45
+            "missing_overview": 43
         },
         "ts:docker": {
             "files": 3,
@@ -27,16 +27,16 @@
             "missing_overview": 3
         },
         "ts:docs": {
-            "files": 1,
+            "files": 2,
             "missing_spdx": 0,
             "wrong_spdx": 0,
             "missing_overview": 1
         },
         "ts:examples": {
-            "files": 784,
+            "files": 974,
             "missing_spdx": 0,
             "wrong_spdx": 0,
-            "missing_overview": 393
+            "missing_overview": 392
         },
         "ts:extensions": {
             "files": 3,
@@ -51,7 +51,7 @@
             "missing_overview": 1
         },
         "ts:packages": {
-            "files": 61,
+            "files": 68,
             "missing_spdx": 0,
             "wrong_spdx": 0,
             "missing_overview": 59
