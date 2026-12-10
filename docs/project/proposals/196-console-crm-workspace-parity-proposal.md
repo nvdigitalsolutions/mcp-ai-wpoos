@@ -137,7 +137,7 @@ server reports no CRM endpoint. No new disabled nav item is invented.
 | D4 | Apply `RequireGate` to the layout route only | Children inherit the gate; no gate surface can drift per tab |
 | D5 | One `React.lazy` import per page | Route-level chunks, same pattern as every other console page; budgets still gate total size |
 | D6 | `/crm` remains valid and lands on **Home**; the old landing moves to `/crm/records` | The cockpit is the intended landing (Proposal 195 goal). `/crm` is not redirected — a redirect would defeat the change — and the Records tab is one click away |
-| D7 | No spa-v2 source edits | The console aliases spa-v2; the workspace already exists. This keeps the plugin `pro-spa.js` bundle untouched, so the two-bundle rule applies to the **console** bundle only |
+| D7 | No **behavioural** spa-v2 edits | The console aliases spa-v2; the workspace already exists. The only spa-v2 edits are purpose-header comments required by the docs contract, and the plugin `pro-spa.js` rebuilds byte-identically, so the two-bundle rule applies to the **console** bundle only |
 | D8 | Parity is enforced in tests, not by review | The `/org-teams` dead link is the precedent: a source-reading test asserts the mounted routes, and a second test asserts every `CrmShell` tab target has a route |
 
 ## 4. Implementation
@@ -171,6 +171,7 @@ Docs: console README route note, this proposal, `CHANGELOG.md`.
 | A11y lint | `npm run lint:a11y` | zero warnings |
 | Build + budgets | `npm run build` | `tsc`, Vite, `check-budgets.mjs` satisfied |
 | Dist freshness | `npm run check:dist` | committed `dist/` newer than `src/` + spa-v2 |
+| Docs contract | `php bin/check-file-docs.php --strict` | `ts:addons` within budget (855 ≤ 856) |
 | Bundle contents | grep the built CRM chunk for a stable UI literal | present |
 | Browser | Playwright/console e2e | local/pre-release gate; not run here |
 
@@ -186,6 +187,7 @@ Docs: console README route note, this proposal, `CHANGELOG.md`.
 
 ## 7. Deliberately not changed
 
-- The spa-v2 CRM pages, router, or styles — no plugin bundle rebuild.
+- The spa-v2 CRM pages, router, or styles — only purpose-header comments
+  were added, and the plugin bundle rebuilds byte-identically.
 - The console nav catalogue, command palette, or gate matrix.
 - The WP admin SPA behaviour; this proposal only brings the console up to it.
