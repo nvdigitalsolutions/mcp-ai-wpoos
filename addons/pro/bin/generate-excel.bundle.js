@@ -48885,1041 +48885,4824 @@ var require_workbook_writer = __commonJS({
   }
 });
 
-// addons/pro/node_modules/listenercount/index.js
-var require_listenercount = __commonJS({
-  "addons/pro/node_modules/listenercount/index.js"(exports2, module2) {
-    "use strict";
-    var listenerCount = require("events").listenerCount;
-    listenerCount = listenerCount || function(ee, event) {
-      var listeners = ee && ee._events && ee._events[event];
-      if (Array.isArray(listeners)) {
-        return listeners.length;
-      } else if (typeof listeners === "function") {
-        return 1;
-      } else {
-        return 0;
-      }
+// addons/pro/node_modules/unzipper/lib/PullStream.js
+var require_PullStream = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/PullStream.js"(exports2, module2) {
+    var Stream = require("stream");
+    var util = require("util");
+    var strFunction = "function";
+    function PullStream() {
+      if (!(this instanceof PullStream))
+        return new PullStream();
+      Stream.Duplex.call(this, { decodeStrings: false, objectMode: true });
+      this.buffer = Buffer.from("");
+      const self2 = this;
+      self2.on("finish", function() {
+        self2.finished = true;
+        self2.emit("chunk", false);
+      });
+    }
+    util.inherits(PullStream, Stream.Duplex);
+    PullStream.prototype._write = function(chunk, e, cb) {
+      this.buffer = Buffer.concat([this.buffer, chunk]);
+      this.cb = cb;
+      this.emit("chunk");
     };
-    module2.exports = listenerCount;
-  }
-});
-
-// addons/pro/node_modules/buffer-indexof-polyfill/init-buffer.js
-var require_init_buffer = __commonJS({
-  "addons/pro/node_modules/buffer-indexof-polyfill/init-buffer.js"(exports2, module2) {
-    module2.exports = function initBuffer(val) {
-      var nodeVersion = process && process.version ? process.version : "v5.0.0";
-      var major = nodeVersion.split(".")[0].replace("v", "");
-      return major < 6 ? new Buffer(val) : Buffer.from(val);
-    };
-  }
-});
-
-// addons/pro/node_modules/buffer-indexof-polyfill/index.js
-var require_buffer_indexof_polyfill = __commonJS({
-  "addons/pro/node_modules/buffer-indexof-polyfill/index.js"() {
-    "use strict";
-    var initBuffer = require_init_buffer();
-    if (!Buffer.prototype.indexOf) {
-      Buffer.prototype.indexOf = function(value, offset) {
-        offset = offset || 0;
-        if (typeof value === "string" || value instanceof String) {
-          value = initBuffer(value);
-        } else if (typeof value === "number" || value instanceof Number) {
-          value = initBuffer([value]);
+    PullStream.prototype.stream = function(eof, includeEof) {
+      const p = Stream.PassThrough();
+      let done;
+      const self2 = this;
+      function cb() {
+        if (typeof self2.cb === strFunction) {
+          const callback = self2.cb;
+          self2.cb = void 0;
+          return callback();
         }
-        var len = value.length;
-        for (var i = offset; i <= this.length - len; i++) {
-          var mismatch = false;
-          for (var j = 0; j < len; j++) {
-            if (this[i + j] != value[j]) {
-              mismatch = true;
-              break;
+      }
+      function pull() {
+        let packet;
+        if (self2.buffer && self2.buffer.length) {
+          if (typeof eof === "number") {
+            packet = self2.buffer.slice(0, eof);
+            self2.buffer = self2.buffer.slice(eof);
+            eof -= packet.length;
+            done = done || !eof;
+          } else {
+            let match = self2.buffer.indexOf(eof);
+            if (match !== -1) {
+              self2.match = match;
+              if (includeEof) match = match + eof.length;
+              packet = self2.buffer.slice(0, match);
+              self2.buffer = self2.buffer.slice(match);
+              done = true;
+            } else {
+              const len = self2.buffer.length - eof.length;
+              if (len <= 0) {
+                cb();
+              } else {
+                packet = self2.buffer.slice(0, len);
+                self2.buffer = self2.buffer.slice(len);
+              }
             }
           }
-          if (!mismatch) {
-            return i;
-          }
+          if (packet) p.write(packet, function() {
+            if (self2.buffer.length === 0 || eof.length && self2.buffer.length <= eof.length) cb();
+          });
         }
-        return -1;
+        if (!done) {
+          if (self2.finished) {
+            self2.removeListener("chunk", pull);
+            self2.emit("error", new Error("FILE_ENDED"));
+            return;
+          }
+        } else {
+          self2.removeListener("chunk", pull);
+          p.end();
+        }
+      }
+      self2.on("chunk", pull);
+      pull();
+      return p;
+    };
+    PullStream.prototype.pull = function(eof, includeEof) {
+      if (eof === 0) return Promise.resolve("");
+      if (!isNaN(eof) && this.buffer.length > eof) {
+        const data = this.buffer.slice(0, eof);
+        this.buffer = this.buffer.slice(eof);
+        return Promise.resolve(data);
+      }
+      let buffer = Buffer.from("");
+      const self2 = this;
+      const concatStream = new Stream.Transform();
+      concatStream._transform = function(d, e, cb) {
+        buffer = Buffer.concat([buffer, d]);
+        cb();
+      };
+      let rejectHandler;
+      let pullStreamRejectHandler;
+      return new Promise(function(resolve, reject) {
+        rejectHandler = reject;
+        pullStreamRejectHandler = function(e) {
+          self2.__emittedError = e;
+          reject(e);
+        };
+        if (self2.finished)
+          return reject(new Error("FILE_ENDED"));
+        self2.once("error", pullStreamRejectHandler);
+        self2.stream(eof, includeEof).on("error", reject).pipe(concatStream).on("finish", function() {
+          resolve(buffer);
+        }).on("error", reject);
+      }).finally(function() {
+        self2.removeListener("error", rejectHandler);
+        self2.removeListener("error", pullStreamRejectHandler);
+      });
+    };
+    PullStream.prototype._read = function() {
+    };
+    module2.exports = PullStream;
+  }
+});
+
+// addons/pro/node_modules/unzipper/lib/NoopStream.js
+var require_NoopStream = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/NoopStream.js"(exports2, module2) {
+    var Stream = require("stream");
+    var util = require("util");
+    function NoopStream() {
+      if (!(this instanceof NoopStream)) {
+        return new NoopStream();
+      }
+      Stream.Transform.call(this);
+    }
+    util.inherits(NoopStream, Stream.Transform);
+    NoopStream.prototype._transform = function(d, e, cb) {
+      cb();
+    };
+    module2.exports = NoopStream;
+  }
+});
+
+// addons/pro/node_modules/unzipper/lib/BufferStream.js
+var require_BufferStream = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/BufferStream.js"(exports2, module2) {
+    var Stream = require("stream");
+    module2.exports = function(entry) {
+      return new Promise(function(resolve, reject) {
+        const chunks = [];
+        const bufferStream = Stream.Transform().on("finish", function() {
+          resolve(Buffer.concat(chunks));
+        }).on("error", reject);
+        bufferStream._transform = function(d, e, cb) {
+          chunks.push(d);
+          cb();
+        };
+        entry.on("error", reject).pipe(bufferStream);
+      });
+    };
+  }
+});
+
+// addons/pro/node_modules/unzipper/lib/parseBuffer.js
+var require_parseBuffer = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/parseBuffer.js"(exports2, module2) {
+    var parseUIntLE = function(buffer, offset, size) {
+      let result;
+      switch (size) {
+        case 1:
+          result = buffer.readUInt8(offset);
+          break;
+        case 2:
+          result = buffer.readUInt16LE(offset);
+          break;
+        case 4:
+          result = buffer.readUInt32LE(offset);
+          break;
+        case 8:
+          result = Number(buffer.readBigUInt64LE(offset));
+          break;
+        default:
+          throw new Error("Unsupported UInt LE size!");
+      }
+      return result;
+    };
+    var parse2 = function(buffer, format) {
+      const result = {};
+      let offset = 0;
+      for (const [key, size] of format) {
+        if (buffer.length >= offset + size) {
+          result[key] = parseUIntLE(buffer, offset, size);
+        } else {
+          result[key] = null;
+        }
+        offset += size;
+      }
+      return result;
+    };
+    module2.exports = {
+      parse: parse2
+    };
+  }
+});
+
+// addons/pro/node_modules/unzipper/lib/parseExtraField.js
+var require_parseExtraField = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/parseExtraField.js"(exports2, module2) {
+    var parseBuffer = require_parseBuffer();
+    module2.exports = function(extraField, vars) {
+      let extra;
+      while (!extra && extraField && extraField.length) {
+        const candidateExtra = parseBuffer.parse(extraField, [
+          ["signature", 2],
+          ["partSize", 2]
+        ]);
+        if (candidateExtra.signature === 1) {
+          const fieldsToExpect = [];
+          if (vars.uncompressedSize === 4294967295) fieldsToExpect.push(["uncompressedSize", 8]);
+          if (vars.compressedSize === 4294967295) fieldsToExpect.push(["compressedSize", 8]);
+          if (vars.offsetToLocalFileHeader === 4294967295) fieldsToExpect.push(["offsetToLocalFileHeader", 8]);
+          extra = parseBuffer.parse(extraField.slice(4), fieldsToExpect);
+        } else {
+          extraField = extraField.slice(candidateExtra.partSize + 4);
+        }
+      }
+      extra = extra || {};
+      if (vars.compressedSize === 4294967295)
+        vars.compressedSize = extra.compressedSize;
+      if (vars.uncompressedSize === 4294967295)
+        vars.uncompressedSize = extra.uncompressedSize;
+      if (vars.offsetToLocalFileHeader === 4294967295)
+        vars.offsetToLocalFileHeader = extra.offsetToLocalFileHeader;
+      return extra;
+    };
+  }
+});
+
+// addons/pro/node_modules/unzipper/lib/parseDateTime.js
+var require_parseDateTime = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/parseDateTime.js"(exports2, module2) {
+    module2.exports = function parseDateTime(date, time) {
+      const day = date & 31;
+      const month = date >> 5 & 15;
+      const year = (date >> 9 & 127) + 1980;
+      const seconds = time ? (time & 31) * 2 : 0;
+      const minutes = time ? time >> 5 & 63 : 0;
+      const hours = time ? time >> 11 : 0;
+      return new Date(Date.UTC(year, month - 1, day, hours, minutes, seconds));
+    };
+  }
+});
+
+// addons/pro/node_modules/unzipper/lib/parse.js
+var require_parse = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/parse.js"(exports2, module2) {
+    var util = require("util");
+    var zlib = require("zlib");
+    var Stream = require("stream");
+    var PullStream = require_PullStream();
+    var NoopStream = require_NoopStream();
+    var BufferStream = require_BufferStream();
+    var parseExtraField = require_parseExtraField();
+    var parseDateTime = require_parseDateTime();
+    var pipeline = Stream.pipeline;
+    var parseBuffer = require_parseBuffer();
+    var endDirectorySignature = Buffer.alloc(4);
+    endDirectorySignature.writeUInt32LE(101010256, 0);
+    function Parse(opts) {
+      if (!(this instanceof Parse)) {
+        return new Parse(opts);
+      }
+      const self2 = this;
+      self2._opts = opts || { verbose: false };
+      PullStream.call(self2, self2._opts);
+      self2.on("finish", function() {
+        self2.emit("end");
+        self2.emit("close");
+      });
+      self2._readRecord().catch(function(e) {
+        if (!self2.__emittedError || self2.__emittedError !== e)
+          self2.emit("error", e);
+      });
+    }
+    util.inherits(Parse, PullStream);
+    Parse.prototype._readRecord = function() {
+      const self2 = this;
+      return self2.pull(4).then(function(data) {
+        if (data.length === 0)
+          return;
+        const signature = data.readUInt32LE(0);
+        if (signature === 875721283) {
+          return self2._readCrxHeader();
+        }
+        if (signature === 67324752) {
+          return self2._readFile();
+        } else if (signature === 33639248) {
+          self2.reachedCD = true;
+          return self2._readCentralDirectoryFileHeader();
+        } else if (signature === 101010256) {
+          return self2._readEndOfCentralDirectoryRecord();
+        } else if (self2.reachedCD) {
+          const includeEof = true;
+          return self2.pull(endDirectorySignature, includeEof).then(function() {
+            return self2._readEndOfCentralDirectoryRecord();
+          });
+        } else
+          self2.emit("error", new Error("invalid signature: 0x" + signature.toString(16)));
+      }).then((function(loop) {
+        if (loop) {
+          return self2._readRecord();
+        }
+      }));
+    };
+    Parse.prototype._readCrxHeader = function() {
+      const self2 = this;
+      return self2.pull(12).then(function(data) {
+        self2.crxHeader = parseBuffer.parse(data, [
+          ["version", 4],
+          ["pubKeyLength", 4],
+          ["signatureLength", 4]
+        ]);
+        return self2.pull(self2.crxHeader.pubKeyLength + self2.crxHeader.signatureLength);
+      }).then(function(data) {
+        self2.crxHeader.publicKey = data.slice(0, self2.crxHeader.pubKeyLength);
+        self2.crxHeader.signature = data.slice(self2.crxHeader.pubKeyLength);
+        self2.emit("crx-header", self2.crxHeader);
+        return true;
+      });
+    };
+    Parse.prototype._readFile = function() {
+      const self2 = this;
+      return self2.pull(26).then(function(data) {
+        const vars = parseBuffer.parse(data, [
+          ["versionsNeededToExtract", 2],
+          ["flags", 2],
+          ["compressionMethod", 2],
+          ["lastModifiedTime", 2],
+          ["lastModifiedDate", 2],
+          ["crc32", 4],
+          ["compressedSize", 4],
+          ["uncompressedSize", 4],
+          ["fileNameLength", 2],
+          ["extraFieldLength", 2]
+        ]);
+        vars.lastModifiedDateTime = parseDateTime(vars.lastModifiedDate, vars.lastModifiedTime);
+        if (self2.crxHeader) vars.crxHeader = self2.crxHeader;
+        return self2.pull(vars.fileNameLength).then(function(fileNameBuffer) {
+          const fileName = fileNameBuffer.toString("utf8");
+          const entry = Stream.PassThrough();
+          let __autodraining = false;
+          entry.autodrain = function() {
+            __autodraining = true;
+            const draining = entry.pipe(NoopStream());
+            draining.promise = function() {
+              return new Promise(function(resolve, reject) {
+                draining.on("finish", resolve);
+                draining.on("error", reject);
+              });
+            };
+            return draining;
+          };
+          entry.buffer = function() {
+            return BufferStream(entry);
+          };
+          entry.path = fileName;
+          entry.props = {};
+          entry.props.path = fileName;
+          entry.props.pathBuffer = fileNameBuffer;
+          entry.props.flags = {
+            "isUnicode": (vars.flags & 2048) != 0
+          };
+          entry.type = vars.uncompressedSize === 0 && /[/\\]$/.test(fileName) ? "Directory" : "File";
+          if (self2._opts.verbose) {
+            if (entry.type === "Directory") {
+              console.log("   creating:", fileName);
+            } else if (entry.type === "File") {
+              if (vars.compressionMethod === 0) {
+                console.log(" extracting:", fileName);
+              } else {
+                console.log("  inflating:", fileName);
+              }
+            }
+          }
+          return self2.pull(vars.extraFieldLength).then(function(extraField) {
+            const extra = parseExtraField(extraField, vars);
+            entry.vars = vars;
+            entry.extra = extra;
+            if (self2._opts.forceStream) {
+              self2.push(entry);
+            } else {
+              self2.emit("entry", entry);
+              if (self2._readableState.pipesCount || self2._readableState.pipes && self2._readableState.pipes.length)
+                self2.push(entry);
+            }
+            if (self2._opts.verbose)
+              console.log({
+                filename: fileName,
+                vars,
+                extra
+              });
+            const fileSizeKnown = !(vars.flags & 8) || vars.compressedSize > 0;
+            let eof;
+            entry.__autodraining = __autodraining;
+            const inflater = vars.compressionMethod && !__autodraining ? zlib.createInflateRaw() : Stream.PassThrough();
+            if (fileSizeKnown) {
+              entry.size = vars.uncompressedSize;
+              eof = vars.compressedSize;
+            } else {
+              eof = Buffer.alloc(4);
+              eof.writeUInt32LE(134695760, 0);
+            }
+            return new Promise(function(resolve, reject) {
+              pipeline(
+                self2.stream(eof),
+                inflater,
+                entry,
+                function(err) {
+                  if (err) {
+                    return reject(err);
+                  }
+                  return fileSizeKnown ? resolve(fileSizeKnown) : self2._processDataDescriptor(entry).then(resolve).catch(reject);
+                }
+              );
+            });
+          });
+        });
+      });
+    };
+    Parse.prototype._processDataDescriptor = function(entry) {
+      const self2 = this;
+      return self2.pull(16).then(function(data) {
+        const vars = parseBuffer.parse(data, [
+          ["dataDescriptorSignature", 4],
+          ["crc32", 4],
+          ["compressedSize", 4],
+          ["uncompressedSize", 4]
+        ]);
+        entry.size = vars.uncompressedSize;
+        return true;
+      });
+    };
+    Parse.prototype._readCentralDirectoryFileHeader = function() {
+      const self2 = this;
+      return self2.pull(42).then(function(data) {
+        const vars = parseBuffer.parse(data, [
+          ["versionMadeBy", 2],
+          ["versionsNeededToExtract", 2],
+          ["flags", 2],
+          ["compressionMethod", 2],
+          ["lastModifiedTime", 2],
+          ["lastModifiedDate", 2],
+          ["crc32", 4],
+          ["compressedSize", 4],
+          ["uncompressedSize", 4],
+          ["fileNameLength", 2],
+          ["extraFieldLength", 2],
+          ["fileCommentLength", 2],
+          ["diskNumber", 2],
+          ["internalFileAttributes", 2],
+          ["externalFileAttributes", 4],
+          ["offsetToLocalFileHeader", 4]
+        ]);
+        return self2.pull(vars.fileNameLength).then(function(fileName) {
+          vars.fileName = fileName.toString("utf8");
+          return self2.pull(vars.extraFieldLength);
+        }).then(function() {
+          return self2.pull(vars.fileCommentLength);
+        }).then(function() {
+          return true;
+        });
+      });
+    };
+    Parse.prototype._readEndOfCentralDirectoryRecord = function() {
+      const self2 = this;
+      return self2.pull(18).then(function(data) {
+        const vars = parseBuffer.parse(data, [
+          ["diskNumber", 2],
+          ["diskStart", 2],
+          ["numberOfRecordsOnDisk", 2],
+          ["numberOfRecords", 2],
+          ["sizeOfCentralDirectory", 4],
+          ["offsetToStartOfCentralDirectory", 4],
+          ["commentLength", 2]
+        ]);
+        return self2.pull(vars.commentLength).then(function() {
+          self2.end();
+          self2.push(null);
+        });
+      });
+    };
+    Parse.prototype.promise = function() {
+      const self2 = this;
+      return new Promise(function(resolve, reject) {
+        self2.on("finish", resolve);
+        self2.on("error", reject);
+      });
+    };
+    module2.exports = Parse;
+  }
+});
+
+// addons/pro/node_modules/duplexer2/node_modules/isarray/index.js
+var require_isarray4 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/isarray/index.js"(exports2, module2) {
+    var toString = {}.toString;
+    module2.exports = Array.isArray || function(arr) {
+      return toString.call(arr) == "[object Array]";
+    };
+  }
+});
+
+// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/stream.js
+var require_stream5 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/stream.js"(exports2, module2) {
+    module2.exports = require("stream");
+  }
+});
+
+// addons/pro/node_modules/duplexer2/node_modules/safe-buffer/index.js
+var require_safe_buffer4 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/safe-buffer/index.js"(exports2, module2) {
+    var buffer = require("buffer");
+    var Buffer2 = buffer.Buffer;
+    function copyProps(src, dst) {
+      for (var key in src) {
+        dst[key] = src[key];
+      }
+    }
+    if (Buffer2.from && Buffer2.alloc && Buffer2.allocUnsafe && Buffer2.allocUnsafeSlow) {
+      module2.exports = buffer;
+    } else {
+      copyProps(buffer, exports2);
+      exports2.Buffer = SafeBuffer;
+    }
+    function SafeBuffer(arg, encodingOrOffset, length) {
+      return Buffer2(arg, encodingOrOffset, length);
+    }
+    copyProps(Buffer2, SafeBuffer);
+    SafeBuffer.from = function(arg, encodingOrOffset, length) {
+      if (typeof arg === "number") {
+        throw new TypeError("Argument must not be a number");
+      }
+      return Buffer2(arg, encodingOrOffset, length);
+    };
+    SafeBuffer.alloc = function(size, fill, encoding) {
+      if (typeof size !== "number") {
+        throw new TypeError("Argument must be a number");
+      }
+      var buf = Buffer2(size);
+      if (fill !== void 0) {
+        if (typeof encoding === "string") {
+          buf.fill(fill, encoding);
+        } else {
+          buf.fill(fill);
+        }
+      } else {
+        buf.fill(0);
+      }
+      return buf;
+    };
+    SafeBuffer.allocUnsafe = function(size) {
+      if (typeof size !== "number") {
+        throw new TypeError("Argument must be a number");
+      }
+      return Buffer2(size);
+    };
+    SafeBuffer.allocUnsafeSlow = function(size) {
+      if (typeof size !== "number") {
+        throw new TypeError("Argument must be a number");
+      }
+      return buffer.SlowBuffer(size);
+    };
+  }
+});
+
+// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/BufferList.js
+var require_BufferList5 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/BufferList.js"(exports2, module2) {
+    "use strict";
+    function _classCallCheck(instance, Constructor) {
+      if (!(instance instanceof Constructor)) {
+        throw new TypeError("Cannot call a class as a function");
+      }
+    }
+    var Buffer2 = require_safe_buffer4().Buffer;
+    var util = require("util");
+    function copyBuffer(src, target, offset) {
+      src.copy(target, offset);
+    }
+    module2.exports = (function() {
+      function BufferList() {
+        _classCallCheck(this, BufferList);
+        this.head = null;
+        this.tail = null;
+        this.length = 0;
+      }
+      BufferList.prototype.push = function push(v) {
+        var entry = { data: v, next: null };
+        if (this.length > 0) this.tail.next = entry;
+        else this.head = entry;
+        this.tail = entry;
+        ++this.length;
+      };
+      BufferList.prototype.unshift = function unshift(v) {
+        var entry = { data: v, next: this.head };
+        if (this.length === 0) this.tail = entry;
+        this.head = entry;
+        ++this.length;
+      };
+      BufferList.prototype.shift = function shift() {
+        if (this.length === 0) return;
+        var ret2 = this.head.data;
+        if (this.length === 1) this.head = this.tail = null;
+        else this.head = this.head.next;
+        --this.length;
+        return ret2;
+      };
+      BufferList.prototype.clear = function clear() {
+        this.head = this.tail = null;
+        this.length = 0;
+      };
+      BufferList.prototype.join = function join(s) {
+        if (this.length === 0) return "";
+        var p = this.head;
+        var ret2 = "" + p.data;
+        while (p = p.next) {
+          ret2 += s + p.data;
+        }
+        return ret2;
+      };
+      BufferList.prototype.concat = function concat(n) {
+        if (this.length === 0) return Buffer2.alloc(0);
+        var ret2 = Buffer2.allocUnsafe(n >>> 0);
+        var p = this.head;
+        var i = 0;
+        while (p) {
+          copyBuffer(p.data, ret2, i);
+          i += p.data.length;
+          p = p.next;
+        }
+        return ret2;
+      };
+      return BufferList;
+    })();
+    if (util && util.inspect && util.inspect.custom) {
+      module2.exports.prototype[util.inspect.custom] = function() {
+        var obj2 = util.inspect({ length: this.length });
+        return this.constructor.name + " " + obj2;
       };
     }
-    function bufferLastIndexOf(value, offset) {
-      if (typeof value === "string" || value instanceof String) {
-        value = initBuffer(value);
-      } else if (typeof value === "number" || value instanceof Number) {
-        value = initBuffer([value]);
+  }
+});
+
+// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/destroy.js
+var require_destroy5 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/destroy.js"(exports2, module2) {
+    "use strict";
+    var pna = require_process_nextick_args();
+    function destroy(err, cb) {
+      var _this = this;
+      var readableDestroyed = this._readableState && this._readableState.destroyed;
+      var writableDestroyed = this._writableState && this._writableState.destroyed;
+      if (readableDestroyed || writableDestroyed) {
+        if (cb) {
+          cb(err);
+        } else if (err) {
+          if (!this._writableState) {
+            pna.nextTick(emitErrorNT, this, err);
+          } else if (!this._writableState.errorEmitted) {
+            this._writableState.errorEmitted = true;
+            pna.nextTick(emitErrorNT, this, err);
+          }
+        }
+        return this;
       }
-      var len = value.length;
-      offset = offset || this.length - len;
-      for (var i = offset; i >= 0; i--) {
-        var mismatch = false;
-        for (var j = 0; j < len; j++) {
-          if (this[i + j] != value[j]) {
-            mismatch = true;
+      if (this._readableState) {
+        this._readableState.destroyed = true;
+      }
+      if (this._writableState) {
+        this._writableState.destroyed = true;
+      }
+      this._destroy(err || null, function(err2) {
+        if (!cb && err2) {
+          if (!_this._writableState) {
+            pna.nextTick(emitErrorNT, _this, err2);
+          } else if (!_this._writableState.errorEmitted) {
+            _this._writableState.errorEmitted = true;
+            pna.nextTick(emitErrorNT, _this, err2);
+          }
+        } else if (cb) {
+          cb(err2);
+        }
+      });
+      return this;
+    }
+    function undestroy() {
+      if (this._readableState) {
+        this._readableState.destroyed = false;
+        this._readableState.reading = false;
+        this._readableState.ended = false;
+        this._readableState.endEmitted = false;
+      }
+      if (this._writableState) {
+        this._writableState.destroyed = false;
+        this._writableState.ended = false;
+        this._writableState.ending = false;
+        this._writableState.finalCalled = false;
+        this._writableState.prefinished = false;
+        this._writableState.finished = false;
+        this._writableState.errorEmitted = false;
+      }
+    }
+    function emitErrorNT(self2, err) {
+      self2.emit("error", err);
+    }
+    module2.exports = {
+      destroy,
+      undestroy
+    };
+  }
+});
+
+// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_writable.js
+var require_stream_writable5 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_writable.js"(exports2, module2) {
+    "use strict";
+    var pna = require_process_nextick_args();
+    module2.exports = Writable;
+    function CorkedRequest(state) {
+      var _this = this;
+      this.next = null;
+      this.entry = null;
+      this.finish = function() {
+        onCorkedFinish(_this, state);
+      };
+    }
+    var asyncWrite = !process.browser && ["v0.10", "v0.9."].indexOf(process.version.slice(0, 5)) > -1 ? setImmediate : pna.nextTick;
+    var Duplex;
+    Writable.WritableState = WritableState;
+    var util = Object.create(require_util());
+    util.inherits = require_inherits();
+    var internalUtil = {
+      deprecate: require_node()
+    };
+    var Stream = require_stream5();
+    var Buffer2 = require_safe_buffer4().Buffer;
+    var OurUint8Array = (typeof global !== "undefined" ? global : typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : {}).Uint8Array || function() {
+    };
+    function _uint8ArrayToBuffer(chunk) {
+      return Buffer2.from(chunk);
+    }
+    function _isUint8Array(obj2) {
+      return Buffer2.isBuffer(obj2) || obj2 instanceof OurUint8Array;
+    }
+    var destroyImpl = require_destroy5();
+    util.inherits(Writable, Stream);
+    function nop() {
+    }
+    function WritableState(options, stream) {
+      Duplex = Duplex || require_stream_duplex5();
+      options = options || {};
+      var isDuplex = stream instanceof Duplex;
+      this.objectMode = !!options.objectMode;
+      if (isDuplex) this.objectMode = this.objectMode || !!options.writableObjectMode;
+      var hwm = options.highWaterMark;
+      var writableHwm = options.writableHighWaterMark;
+      var defaultHwm = this.objectMode ? 16 : 16 * 1024;
+      if (hwm || hwm === 0) this.highWaterMark = hwm;
+      else if (isDuplex && (writableHwm || writableHwm === 0)) this.highWaterMark = writableHwm;
+      else this.highWaterMark = defaultHwm;
+      this.highWaterMark = Math.floor(this.highWaterMark);
+      this.finalCalled = false;
+      this.needDrain = false;
+      this.ending = false;
+      this.ended = false;
+      this.finished = false;
+      this.destroyed = false;
+      var noDecode = options.decodeStrings === false;
+      this.decodeStrings = !noDecode;
+      this.defaultEncoding = options.defaultEncoding || "utf8";
+      this.length = 0;
+      this.writing = false;
+      this.corked = 0;
+      this.sync = true;
+      this.bufferProcessing = false;
+      this.onwrite = function(er) {
+        onwrite(stream, er);
+      };
+      this.writecb = null;
+      this.writelen = 0;
+      this.bufferedRequest = null;
+      this.lastBufferedRequest = null;
+      this.pendingcb = 0;
+      this.prefinished = false;
+      this.errorEmitted = false;
+      this.bufferedRequestCount = 0;
+      this.corkedRequestsFree = new CorkedRequest(this);
+    }
+    WritableState.prototype.getBuffer = function getBuffer() {
+      var current = this.bufferedRequest;
+      var out = [];
+      while (current) {
+        out.push(current);
+        current = current.next;
+      }
+      return out;
+    };
+    (function() {
+      try {
+        Object.defineProperty(WritableState.prototype, "buffer", {
+          get: internalUtil.deprecate(function() {
+            return this.getBuffer();
+          }, "_writableState.buffer is deprecated. Use _writableState.getBuffer instead.", "DEP0003")
+        });
+      } catch (_2) {
+      }
+    })();
+    var realHasInstance;
+    if (typeof Symbol === "function" && Symbol.hasInstance && typeof Function.prototype[Symbol.hasInstance] === "function") {
+      realHasInstance = Function.prototype[Symbol.hasInstance];
+      Object.defineProperty(Writable, Symbol.hasInstance, {
+        value: function(object) {
+          if (realHasInstance.call(this, object)) return true;
+          if (this !== Writable) return false;
+          return object && object._writableState instanceof WritableState;
+        }
+      });
+    } else {
+      realHasInstance = function(object) {
+        return object instanceof this;
+      };
+    }
+    function Writable(options) {
+      Duplex = Duplex || require_stream_duplex5();
+      if (!realHasInstance.call(Writable, this) && !(this instanceof Duplex)) {
+        return new Writable(options);
+      }
+      this._writableState = new WritableState(options, this);
+      this.writable = true;
+      if (options) {
+        if (typeof options.write === "function") this._write = options.write;
+        if (typeof options.writev === "function") this._writev = options.writev;
+        if (typeof options.destroy === "function") this._destroy = options.destroy;
+        if (typeof options.final === "function") this._final = options.final;
+      }
+      Stream.call(this);
+    }
+    Writable.prototype.pipe = function() {
+      this.emit("error", new Error("Cannot pipe, not readable"));
+    };
+    function writeAfterEnd(stream, cb) {
+      var er = new Error("write after end");
+      stream.emit("error", er);
+      pna.nextTick(cb, er);
+    }
+    function validChunk(stream, state, chunk, cb) {
+      var valid = true;
+      var er = false;
+      if (chunk === null) {
+        er = new TypeError("May not write null values to stream");
+      } else if (typeof chunk !== "string" && chunk !== void 0 && !state.objectMode) {
+        er = new TypeError("Invalid non-string/buffer chunk");
+      }
+      if (er) {
+        stream.emit("error", er);
+        pna.nextTick(cb, er);
+        valid = false;
+      }
+      return valid;
+    }
+    Writable.prototype.write = function(chunk, encoding, cb) {
+      var state = this._writableState;
+      var ret2 = false;
+      var isBuf = !state.objectMode && _isUint8Array(chunk);
+      if (isBuf && !Buffer2.isBuffer(chunk)) {
+        chunk = _uint8ArrayToBuffer(chunk);
+      }
+      if (typeof encoding === "function") {
+        cb = encoding;
+        encoding = null;
+      }
+      if (isBuf) encoding = "buffer";
+      else if (!encoding) encoding = state.defaultEncoding;
+      if (typeof cb !== "function") cb = nop;
+      if (state.ended) writeAfterEnd(this, cb);
+      else if (isBuf || validChunk(this, state, chunk, cb)) {
+        state.pendingcb++;
+        ret2 = writeOrBuffer(this, state, isBuf, chunk, encoding, cb);
+      }
+      return ret2;
+    };
+    Writable.prototype.cork = function() {
+      var state = this._writableState;
+      state.corked++;
+    };
+    Writable.prototype.uncork = function() {
+      var state = this._writableState;
+      if (state.corked) {
+        state.corked--;
+        if (!state.writing && !state.corked && !state.bufferProcessing && state.bufferedRequest) clearBuffer(this, state);
+      }
+    };
+    Writable.prototype.setDefaultEncoding = function setDefaultEncoding(encoding) {
+      if (typeof encoding === "string") encoding = encoding.toLowerCase();
+      if (!(["hex", "utf8", "utf-8", "ascii", "binary", "base64", "ucs2", "ucs-2", "utf16le", "utf-16le", "raw"].indexOf((encoding + "").toLowerCase()) > -1)) throw new TypeError("Unknown encoding: " + encoding);
+      this._writableState.defaultEncoding = encoding;
+      return this;
+    };
+    function decodeChunk(state, chunk, encoding) {
+      if (!state.objectMode && state.decodeStrings !== false && typeof chunk === "string") {
+        chunk = Buffer2.from(chunk, encoding);
+      }
+      return chunk;
+    }
+    Object.defineProperty(Writable.prototype, "writableHighWaterMark", {
+      // making it explicit this property is not enumerable
+      // because otherwise some prototype manipulation in
+      // userland will fail
+      enumerable: false,
+      get: function() {
+        return this._writableState.highWaterMark;
+      }
+    });
+    function writeOrBuffer(stream, state, isBuf, chunk, encoding, cb) {
+      if (!isBuf) {
+        var newChunk = decodeChunk(state, chunk, encoding);
+        if (chunk !== newChunk) {
+          isBuf = true;
+          encoding = "buffer";
+          chunk = newChunk;
+        }
+      }
+      var len = state.objectMode ? 1 : chunk.length;
+      state.length += len;
+      var ret2 = state.length < state.highWaterMark;
+      if (!ret2) state.needDrain = true;
+      if (state.writing || state.corked) {
+        var last = state.lastBufferedRequest;
+        state.lastBufferedRequest = {
+          chunk,
+          encoding,
+          isBuf,
+          callback: cb,
+          next: null
+        };
+        if (last) {
+          last.next = state.lastBufferedRequest;
+        } else {
+          state.bufferedRequest = state.lastBufferedRequest;
+        }
+        state.bufferedRequestCount += 1;
+      } else {
+        doWrite(stream, state, false, len, chunk, encoding, cb);
+      }
+      return ret2;
+    }
+    function doWrite(stream, state, writev, len, chunk, encoding, cb) {
+      state.writelen = len;
+      state.writecb = cb;
+      state.writing = true;
+      state.sync = true;
+      if (writev) stream._writev(chunk, state.onwrite);
+      else stream._write(chunk, encoding, state.onwrite);
+      state.sync = false;
+    }
+    function onwriteError(stream, state, sync, er, cb) {
+      --state.pendingcb;
+      if (sync) {
+        pna.nextTick(cb, er);
+        pna.nextTick(finishMaybe, stream, state);
+        stream._writableState.errorEmitted = true;
+        stream.emit("error", er);
+      } else {
+        cb(er);
+        stream._writableState.errorEmitted = true;
+        stream.emit("error", er);
+        finishMaybe(stream, state);
+      }
+    }
+    function onwriteStateUpdate(state) {
+      state.writing = false;
+      state.writecb = null;
+      state.length -= state.writelen;
+      state.writelen = 0;
+    }
+    function onwrite(stream, er) {
+      var state = stream._writableState;
+      var sync = state.sync;
+      var cb = state.writecb;
+      onwriteStateUpdate(state);
+      if (er) onwriteError(stream, state, sync, er, cb);
+      else {
+        var finished = needFinish(state);
+        if (!finished && !state.corked && !state.bufferProcessing && state.bufferedRequest) {
+          clearBuffer(stream, state);
+        }
+        if (sync) {
+          asyncWrite(afterWrite, stream, state, finished, cb);
+        } else {
+          afterWrite(stream, state, finished, cb);
+        }
+      }
+    }
+    function afterWrite(stream, state, finished, cb) {
+      if (!finished) onwriteDrain(stream, state);
+      state.pendingcb--;
+      cb();
+      finishMaybe(stream, state);
+    }
+    function onwriteDrain(stream, state) {
+      if (state.length === 0 && state.needDrain) {
+        state.needDrain = false;
+        stream.emit("drain");
+      }
+    }
+    function clearBuffer(stream, state) {
+      state.bufferProcessing = true;
+      var entry = state.bufferedRequest;
+      if (stream._writev && entry && entry.next) {
+        var l2 = state.bufferedRequestCount;
+        var buffer = new Array(l2);
+        var holder = state.corkedRequestsFree;
+        holder.entry = entry;
+        var count = 0;
+        var allBuffers = true;
+        while (entry) {
+          buffer[count] = entry;
+          if (!entry.isBuf) allBuffers = false;
+          entry = entry.next;
+          count += 1;
+        }
+        buffer.allBuffers = allBuffers;
+        doWrite(stream, state, true, state.length, buffer, "", holder.finish);
+        state.pendingcb++;
+        state.lastBufferedRequest = null;
+        if (holder.next) {
+          state.corkedRequestsFree = holder.next;
+          holder.next = null;
+        } else {
+          state.corkedRequestsFree = new CorkedRequest(state);
+        }
+        state.bufferedRequestCount = 0;
+      } else {
+        while (entry) {
+          var chunk = entry.chunk;
+          var encoding = entry.encoding;
+          var cb = entry.callback;
+          var len = state.objectMode ? 1 : chunk.length;
+          doWrite(stream, state, false, len, chunk, encoding, cb);
+          entry = entry.next;
+          state.bufferedRequestCount--;
+          if (state.writing) {
             break;
           }
         }
-        if (!mismatch) {
-          return i;
+        if (entry === null) state.lastBufferedRequest = null;
+      }
+      state.bufferedRequest = entry;
+      state.bufferProcessing = false;
+    }
+    Writable.prototype._write = function(chunk, encoding, cb) {
+      cb(new Error("_write() is not implemented"));
+    };
+    Writable.prototype._writev = null;
+    Writable.prototype.end = function(chunk, encoding, cb) {
+      var state = this._writableState;
+      if (typeof chunk === "function") {
+        cb = chunk;
+        chunk = null;
+        encoding = null;
+      } else if (typeof encoding === "function") {
+        cb = encoding;
+        encoding = null;
+      }
+      if (chunk !== null && chunk !== void 0) this.write(chunk, encoding);
+      if (state.corked) {
+        state.corked = 1;
+        this.uncork();
+      }
+      if (!state.ending) endWritable(this, state, cb);
+    };
+    function needFinish(state) {
+      return state.ending && state.length === 0 && state.bufferedRequest === null && !state.finished && !state.writing;
+    }
+    function callFinal(stream, state) {
+      stream._final(function(err) {
+        state.pendingcb--;
+        if (err) {
+          stream.emit("error", err);
         }
+        state.prefinished = true;
+        stream.emit("prefinish");
+        finishMaybe(stream, state);
+      });
+    }
+    function prefinish(stream, state) {
+      if (!state.prefinished && !state.finalCalled) {
+        if (typeof stream._final === "function") {
+          state.pendingcb++;
+          state.finalCalled = true;
+          pna.nextTick(callFinal, stream, state);
+        } else {
+          state.prefinished = true;
+          stream.emit("prefinish");
+        }
+      }
+    }
+    function finishMaybe(stream, state) {
+      var need = needFinish(state);
+      if (need) {
+        prefinish(stream, state);
+        if (state.pendingcb === 0) {
+          state.finished = true;
+          stream.emit("finish");
+        }
+      }
+      return need;
+    }
+    function endWritable(stream, state, cb) {
+      state.ending = true;
+      finishMaybe(stream, state);
+      if (cb) {
+        if (state.finished) pna.nextTick(cb);
+        else stream.once("finish", cb);
+      }
+      state.ended = true;
+      stream.writable = false;
+    }
+    function onCorkedFinish(corkReq, state, err) {
+      var entry = corkReq.entry;
+      corkReq.entry = null;
+      while (entry) {
+        var cb = entry.callback;
+        state.pendingcb--;
+        cb(err);
+        entry = entry.next;
+      }
+      state.corkedRequestsFree.next = corkReq;
+    }
+    Object.defineProperty(Writable.prototype, "destroyed", {
+      get: function() {
+        if (this._writableState === void 0) {
+          return false;
+        }
+        return this._writableState.destroyed;
+      },
+      set: function(value) {
+        if (!this._writableState) {
+          return;
+        }
+        this._writableState.destroyed = value;
+      }
+    });
+    Writable.prototype.destroy = destroyImpl.destroy;
+    Writable.prototype._undestroy = destroyImpl.undestroy;
+    Writable.prototype._destroy = function(err, cb) {
+      this.end();
+      cb(err);
+    };
+  }
+});
+
+// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_duplex.js
+var require_stream_duplex5 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_duplex.js"(exports2, module2) {
+    "use strict";
+    var pna = require_process_nextick_args();
+    var objectKeys = Object.keys || function(obj2) {
+      var keys2 = [];
+      for (var key in obj2) {
+        keys2.push(key);
+      }
+      return keys2;
+    };
+    module2.exports = Duplex;
+    var util = Object.create(require_util());
+    util.inherits = require_inherits();
+    var Readable = require_stream_readable5();
+    var Writable = require_stream_writable5();
+    util.inherits(Duplex, Readable);
+    {
+      keys = objectKeys(Writable.prototype);
+      for (v = 0; v < keys.length; v++) {
+        method = keys[v];
+        if (!Duplex.prototype[method]) Duplex.prototype[method] = Writable.prototype[method];
+      }
+    }
+    var keys;
+    var method;
+    var v;
+    function Duplex(options) {
+      if (!(this instanceof Duplex)) return new Duplex(options);
+      Readable.call(this, options);
+      Writable.call(this, options);
+      if (options && options.readable === false) this.readable = false;
+      if (options && options.writable === false) this.writable = false;
+      this.allowHalfOpen = true;
+      if (options && options.allowHalfOpen === false) this.allowHalfOpen = false;
+      this.once("end", onend);
+    }
+    Object.defineProperty(Duplex.prototype, "writableHighWaterMark", {
+      // making it explicit this property is not enumerable
+      // because otherwise some prototype manipulation in
+      // userland will fail
+      enumerable: false,
+      get: function() {
+        return this._writableState.highWaterMark;
+      }
+    });
+    function onend() {
+      if (this.allowHalfOpen || this._writableState.ended) return;
+      pna.nextTick(onEndNT, this);
+    }
+    function onEndNT(self2) {
+      self2.end();
+    }
+    Object.defineProperty(Duplex.prototype, "destroyed", {
+      get: function() {
+        if (this._readableState === void 0 || this._writableState === void 0) {
+          return false;
+        }
+        return this._readableState.destroyed && this._writableState.destroyed;
+      },
+      set: function(value) {
+        if (this._readableState === void 0 || this._writableState === void 0) {
+          return;
+        }
+        this._readableState.destroyed = value;
+        this._writableState.destroyed = value;
+      }
+    });
+    Duplex.prototype._destroy = function(err, cb) {
+      this.push(null);
+      this.end();
+      pna.nextTick(cb, err);
+    };
+  }
+});
+
+// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_readable.js
+var require_stream_readable5 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_readable.js"(exports2, module2) {
+    "use strict";
+    var pna = require_process_nextick_args();
+    module2.exports = Readable;
+    var isArray = require_isarray4();
+    var Duplex;
+    Readable.ReadableState = ReadableState;
+    var EE = require("events").EventEmitter;
+    var EElistenerCount = function(emitter, type) {
+      return emitter.listeners(type).length;
+    };
+    var Stream = require_stream5();
+    var Buffer2 = require_safe_buffer4().Buffer;
+    var OurUint8Array = (typeof global !== "undefined" ? global : typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : {}).Uint8Array || function() {
+    };
+    function _uint8ArrayToBuffer(chunk) {
+      return Buffer2.from(chunk);
+    }
+    function _isUint8Array(obj2) {
+      return Buffer2.isBuffer(obj2) || obj2 instanceof OurUint8Array;
+    }
+    var util = Object.create(require_util());
+    util.inherits = require_inherits();
+    var debugUtil = require("util");
+    var debug = void 0;
+    if (debugUtil && debugUtil.debuglog) {
+      debug = debugUtil.debuglog("stream");
+    } else {
+      debug = function() {
+      };
+    }
+    var BufferList = require_BufferList5();
+    var destroyImpl = require_destroy5();
+    var StringDecoder;
+    util.inherits(Readable, Stream);
+    var kProxyEvents = ["error", "close", "destroy", "pause", "resume"];
+    function prependListener(emitter, event, fn) {
+      if (typeof emitter.prependListener === "function") return emitter.prependListener(event, fn);
+      if (!emitter._events || !emitter._events[event]) emitter.on(event, fn);
+      else if (isArray(emitter._events[event])) emitter._events[event].unshift(fn);
+      else emitter._events[event] = [fn, emitter._events[event]];
+    }
+    function ReadableState(options, stream) {
+      Duplex = Duplex || require_stream_duplex5();
+      options = options || {};
+      var isDuplex = stream instanceof Duplex;
+      this.objectMode = !!options.objectMode;
+      if (isDuplex) this.objectMode = this.objectMode || !!options.readableObjectMode;
+      var hwm = options.highWaterMark;
+      var readableHwm = options.readableHighWaterMark;
+      var defaultHwm = this.objectMode ? 16 : 16 * 1024;
+      if (hwm || hwm === 0) this.highWaterMark = hwm;
+      else if (isDuplex && (readableHwm || readableHwm === 0)) this.highWaterMark = readableHwm;
+      else this.highWaterMark = defaultHwm;
+      this.highWaterMark = Math.floor(this.highWaterMark);
+      this.buffer = new BufferList();
+      this.length = 0;
+      this.pipes = null;
+      this.pipesCount = 0;
+      this.flowing = null;
+      this.ended = false;
+      this.endEmitted = false;
+      this.reading = false;
+      this.sync = true;
+      this.needReadable = false;
+      this.emittedReadable = false;
+      this.readableListening = false;
+      this.resumeScheduled = false;
+      this.destroyed = false;
+      this.defaultEncoding = options.defaultEncoding || "utf8";
+      this.awaitDrain = 0;
+      this.readingMore = false;
+      this.decoder = null;
+      this.encoding = null;
+      if (options.encoding) {
+        if (!StringDecoder) StringDecoder = require("string_decoder/").StringDecoder;
+        this.decoder = new StringDecoder(options.encoding);
+        this.encoding = options.encoding;
+      }
+    }
+    function Readable(options) {
+      Duplex = Duplex || require_stream_duplex5();
+      if (!(this instanceof Readable)) return new Readable(options);
+      this._readableState = new ReadableState(options, this);
+      this.readable = true;
+      if (options) {
+        if (typeof options.read === "function") this._read = options.read;
+        if (typeof options.destroy === "function") this._destroy = options.destroy;
+      }
+      Stream.call(this);
+    }
+    Object.defineProperty(Readable.prototype, "destroyed", {
+      get: function() {
+        if (this._readableState === void 0) {
+          return false;
+        }
+        return this._readableState.destroyed;
+      },
+      set: function(value) {
+        if (!this._readableState) {
+          return;
+        }
+        this._readableState.destroyed = value;
+      }
+    });
+    Readable.prototype.destroy = destroyImpl.destroy;
+    Readable.prototype._undestroy = destroyImpl.undestroy;
+    Readable.prototype._destroy = function(err, cb) {
+      this.push(null);
+      cb(err);
+    };
+    Readable.prototype.push = function(chunk, encoding) {
+      var state = this._readableState;
+      var skipChunkCheck;
+      if (!state.objectMode) {
+        if (typeof chunk === "string") {
+          encoding = encoding || state.defaultEncoding;
+          if (encoding !== state.encoding) {
+            chunk = Buffer2.from(chunk, encoding);
+            encoding = "";
+          }
+          skipChunkCheck = true;
+        }
+      } else {
+        skipChunkCheck = true;
+      }
+      return readableAddChunk(this, chunk, encoding, false, skipChunkCheck);
+    };
+    Readable.prototype.unshift = function(chunk) {
+      return readableAddChunk(this, chunk, null, true, false);
+    };
+    function readableAddChunk(stream, chunk, encoding, addToFront, skipChunkCheck) {
+      var state = stream._readableState;
+      if (chunk === null) {
+        state.reading = false;
+        onEofChunk(stream, state);
+      } else {
+        var er;
+        if (!skipChunkCheck) er = chunkInvalid(state, chunk);
+        if (er) {
+          stream.emit("error", er);
+        } else if (state.objectMode || chunk && chunk.length > 0) {
+          if (typeof chunk !== "string" && !state.objectMode && Object.getPrototypeOf(chunk) !== Buffer2.prototype) {
+            chunk = _uint8ArrayToBuffer(chunk);
+          }
+          if (addToFront) {
+            if (state.endEmitted) stream.emit("error", new Error("stream.unshift() after end event"));
+            else addChunk(stream, state, chunk, true);
+          } else if (state.ended) {
+            stream.emit("error", new Error("stream.push() after EOF"));
+          } else {
+            state.reading = false;
+            if (state.decoder && !encoding) {
+              chunk = state.decoder.write(chunk);
+              if (state.objectMode || chunk.length !== 0) addChunk(stream, state, chunk, false);
+              else maybeReadMore(stream, state);
+            } else {
+              addChunk(stream, state, chunk, false);
+            }
+          }
+        } else if (!addToFront) {
+          state.reading = false;
+        }
+      }
+      return needMoreData(state);
+    }
+    function addChunk(stream, state, chunk, addToFront) {
+      if (state.flowing && state.length === 0 && !state.sync) {
+        stream.emit("data", chunk);
+        stream.read(0);
+      } else {
+        state.length += state.objectMode ? 1 : chunk.length;
+        if (addToFront) state.buffer.unshift(chunk);
+        else state.buffer.push(chunk);
+        if (state.needReadable) emitReadable(stream);
+      }
+      maybeReadMore(stream, state);
+    }
+    function chunkInvalid(state, chunk) {
+      var er;
+      if (!_isUint8Array(chunk) && typeof chunk !== "string" && chunk !== void 0 && !state.objectMode) {
+        er = new TypeError("Invalid non-string/buffer chunk");
+      }
+      return er;
+    }
+    function needMoreData(state) {
+      return !state.ended && (state.needReadable || state.length < state.highWaterMark || state.length === 0);
+    }
+    Readable.prototype.isPaused = function() {
+      return this._readableState.flowing === false;
+    };
+    Readable.prototype.setEncoding = function(enc) {
+      if (!StringDecoder) StringDecoder = require("string_decoder/").StringDecoder;
+      this._readableState.decoder = new StringDecoder(enc);
+      this._readableState.encoding = enc;
+      return this;
+    };
+    var MAX_HWM = 8388608;
+    function computeNewHighWaterMark(n) {
+      if (n >= MAX_HWM) {
+        n = MAX_HWM;
+      } else {
+        n--;
+        n |= n >>> 1;
+        n |= n >>> 2;
+        n |= n >>> 4;
+        n |= n >>> 8;
+        n |= n >>> 16;
+        n++;
+      }
+      return n;
+    }
+    function howMuchToRead(n, state) {
+      if (n <= 0 || state.length === 0 && state.ended) return 0;
+      if (state.objectMode) return 1;
+      if (n !== n) {
+        if (state.flowing && state.length) return state.buffer.head.data.length;
+        else return state.length;
+      }
+      if (n > state.highWaterMark) state.highWaterMark = computeNewHighWaterMark(n);
+      if (n <= state.length) return n;
+      if (!state.ended) {
+        state.needReadable = true;
+        return 0;
+      }
+      return state.length;
+    }
+    Readable.prototype.read = function(n) {
+      debug("read", n);
+      n = parseInt(n, 10);
+      var state = this._readableState;
+      var nOrig = n;
+      if (n !== 0) state.emittedReadable = false;
+      if (n === 0 && state.needReadable && (state.length >= state.highWaterMark || state.ended)) {
+        debug("read: emitReadable", state.length, state.ended);
+        if (state.length === 0 && state.ended) endReadable(this);
+        else emitReadable(this);
+        return null;
+      }
+      n = howMuchToRead(n, state);
+      if (n === 0 && state.ended) {
+        if (state.length === 0) endReadable(this);
+        return null;
+      }
+      var doRead = state.needReadable;
+      debug("need readable", doRead);
+      if (state.length === 0 || state.length - n < state.highWaterMark) {
+        doRead = true;
+        debug("length less than watermark", doRead);
+      }
+      if (state.ended || state.reading) {
+        doRead = false;
+        debug("reading or ended", doRead);
+      } else if (doRead) {
+        debug("do read");
+        state.reading = true;
+        state.sync = true;
+        if (state.length === 0) state.needReadable = true;
+        this._read(state.highWaterMark);
+        state.sync = false;
+        if (!state.reading) n = howMuchToRead(nOrig, state);
+      }
+      var ret2;
+      if (n > 0) ret2 = fromList(n, state);
+      else ret2 = null;
+      if (ret2 === null) {
+        state.needReadable = true;
+        n = 0;
+      } else {
+        state.length -= n;
+      }
+      if (state.length === 0) {
+        if (!state.ended) state.needReadable = true;
+        if (nOrig !== n && state.ended) endReadable(this);
+      }
+      if (ret2 !== null) this.emit("data", ret2);
+      return ret2;
+    };
+    function onEofChunk(stream, state) {
+      if (state.ended) return;
+      if (state.decoder) {
+        var chunk = state.decoder.end();
+        if (chunk && chunk.length) {
+          state.buffer.push(chunk);
+          state.length += state.objectMode ? 1 : chunk.length;
+        }
+      }
+      state.ended = true;
+      emitReadable(stream);
+    }
+    function emitReadable(stream) {
+      var state = stream._readableState;
+      state.needReadable = false;
+      if (!state.emittedReadable) {
+        debug("emitReadable", state.flowing);
+        state.emittedReadable = true;
+        if (state.sync) pna.nextTick(emitReadable_, stream);
+        else emitReadable_(stream);
+      }
+    }
+    function emitReadable_(stream) {
+      debug("emit readable");
+      stream.emit("readable");
+      flow(stream);
+    }
+    function maybeReadMore(stream, state) {
+      if (!state.readingMore) {
+        state.readingMore = true;
+        pna.nextTick(maybeReadMore_, stream, state);
+      }
+    }
+    function maybeReadMore_(stream, state) {
+      var len = state.length;
+      while (!state.reading && !state.flowing && !state.ended && state.length < state.highWaterMark) {
+        debug("maybeReadMore read 0");
+        stream.read(0);
+        if (len === state.length)
+          break;
+        else len = state.length;
+      }
+      state.readingMore = false;
+    }
+    Readable.prototype._read = function(n) {
+      this.emit("error", new Error("_read() is not implemented"));
+    };
+    Readable.prototype.pipe = function(dest, pipeOpts) {
+      var src = this;
+      var state = this._readableState;
+      switch (state.pipesCount) {
+        case 0:
+          state.pipes = dest;
+          break;
+        case 1:
+          state.pipes = [state.pipes, dest];
+          break;
+        default:
+          state.pipes.push(dest);
+          break;
+      }
+      state.pipesCount += 1;
+      debug("pipe count=%d opts=%j", state.pipesCount, pipeOpts);
+      var doEnd = (!pipeOpts || pipeOpts.end !== false) && dest !== process.stdout && dest !== process.stderr;
+      var endFn = doEnd ? onend : unpipe;
+      if (state.endEmitted) pna.nextTick(endFn);
+      else src.once("end", endFn);
+      dest.on("unpipe", onunpipe);
+      function onunpipe(readable, unpipeInfo) {
+        debug("onunpipe");
+        if (readable === src) {
+          if (unpipeInfo && unpipeInfo.hasUnpiped === false) {
+            unpipeInfo.hasUnpiped = true;
+            cleanup();
+          }
+        }
+      }
+      function onend() {
+        debug("onend");
+        dest.end();
+      }
+      var ondrain = pipeOnDrain(src);
+      dest.on("drain", ondrain);
+      var cleanedUp = false;
+      function cleanup() {
+        debug("cleanup");
+        dest.removeListener("close", onclose);
+        dest.removeListener("finish", onfinish);
+        dest.removeListener("drain", ondrain);
+        dest.removeListener("error", onerror);
+        dest.removeListener("unpipe", onunpipe);
+        src.removeListener("end", onend);
+        src.removeListener("end", unpipe);
+        src.removeListener("data", ondata);
+        cleanedUp = true;
+        if (state.awaitDrain && (!dest._writableState || dest._writableState.needDrain)) ondrain();
+      }
+      var increasedAwaitDrain = false;
+      src.on("data", ondata);
+      function ondata(chunk) {
+        debug("ondata");
+        increasedAwaitDrain = false;
+        var ret2 = dest.write(chunk);
+        if (false === ret2 && !increasedAwaitDrain) {
+          if ((state.pipesCount === 1 && state.pipes === dest || state.pipesCount > 1 && indexOf(state.pipes, dest) !== -1) && !cleanedUp) {
+            debug("false write response, pause", state.awaitDrain);
+            state.awaitDrain++;
+            increasedAwaitDrain = true;
+          }
+          src.pause();
+        }
+      }
+      function onerror(er) {
+        debug("onerror", er);
+        unpipe();
+        dest.removeListener("error", onerror);
+        if (EElistenerCount(dest, "error") === 0) dest.emit("error", er);
+      }
+      prependListener(dest, "error", onerror);
+      function onclose() {
+        dest.removeListener("finish", onfinish);
+        unpipe();
+      }
+      dest.once("close", onclose);
+      function onfinish() {
+        debug("onfinish");
+        dest.removeListener("close", onclose);
+        unpipe();
+      }
+      dest.once("finish", onfinish);
+      function unpipe() {
+        debug("unpipe");
+        src.unpipe(dest);
+      }
+      dest.emit("pipe", src);
+      if (!state.flowing) {
+        debug("pipe resume");
+        src.resume();
+      }
+      return dest;
+    };
+    function pipeOnDrain(src) {
+      return function() {
+        var state = src._readableState;
+        debug("pipeOnDrain", state.awaitDrain);
+        if (state.awaitDrain) state.awaitDrain--;
+        if (state.awaitDrain === 0 && EElistenerCount(src, "data")) {
+          state.flowing = true;
+          flow(src);
+        }
+      };
+    }
+    Readable.prototype.unpipe = function(dest) {
+      var state = this._readableState;
+      var unpipeInfo = { hasUnpiped: false };
+      if (state.pipesCount === 0) return this;
+      if (state.pipesCount === 1) {
+        if (dest && dest !== state.pipes) return this;
+        if (!dest) dest = state.pipes;
+        state.pipes = null;
+        state.pipesCount = 0;
+        state.flowing = false;
+        if (dest) dest.emit("unpipe", this, unpipeInfo);
+        return this;
+      }
+      if (!dest) {
+        var dests = state.pipes;
+        var len = state.pipesCount;
+        state.pipes = null;
+        state.pipesCount = 0;
+        state.flowing = false;
+        for (var i = 0; i < len; i++) {
+          dests[i].emit("unpipe", this, { hasUnpiped: false });
+        }
+        return this;
+      }
+      var index = indexOf(state.pipes, dest);
+      if (index === -1) return this;
+      state.pipes.splice(index, 1);
+      state.pipesCount -= 1;
+      if (state.pipesCount === 1) state.pipes = state.pipes[0];
+      dest.emit("unpipe", this, unpipeInfo);
+      return this;
+    };
+    Readable.prototype.on = function(ev, fn) {
+      var res = Stream.prototype.on.call(this, ev, fn);
+      if (ev === "data") {
+        if (this._readableState.flowing !== false) this.resume();
+      } else if (ev === "readable") {
+        var state = this._readableState;
+        if (!state.endEmitted && !state.readableListening) {
+          state.readableListening = state.needReadable = true;
+          state.emittedReadable = false;
+          if (!state.reading) {
+            pna.nextTick(nReadingNextTick, this);
+          } else if (state.length) {
+            emitReadable(this);
+          }
+        }
+      }
+      return res;
+    };
+    Readable.prototype.addListener = Readable.prototype.on;
+    function nReadingNextTick(self2) {
+      debug("readable nexttick read 0");
+      self2.read(0);
+    }
+    Readable.prototype.resume = function() {
+      var state = this._readableState;
+      if (!state.flowing) {
+        debug("resume");
+        state.flowing = true;
+        resume(this, state);
+      }
+      return this;
+    };
+    function resume(stream, state) {
+      if (!state.resumeScheduled) {
+        state.resumeScheduled = true;
+        pna.nextTick(resume_, stream, state);
+      }
+    }
+    function resume_(stream, state) {
+      if (!state.reading) {
+        debug("resume read 0");
+        stream.read(0);
+      }
+      state.resumeScheduled = false;
+      state.awaitDrain = 0;
+      stream.emit("resume");
+      flow(stream);
+      if (state.flowing && !state.reading) stream.read(0);
+    }
+    Readable.prototype.pause = function() {
+      debug("call pause flowing=%j", this._readableState.flowing);
+      if (false !== this._readableState.flowing) {
+        debug("pause");
+        this._readableState.flowing = false;
+        this.emit("pause");
+      }
+      return this;
+    };
+    function flow(stream) {
+      var state = stream._readableState;
+      debug("flow", state.flowing);
+      while (state.flowing && stream.read() !== null) {
+      }
+    }
+    Readable.prototype.wrap = function(stream) {
+      var _this = this;
+      var state = this._readableState;
+      var paused = false;
+      stream.on("end", function() {
+        debug("wrapped end");
+        if (state.decoder && !state.ended) {
+          var chunk = state.decoder.end();
+          if (chunk && chunk.length) _this.push(chunk);
+        }
+        _this.push(null);
+      });
+      stream.on("data", function(chunk) {
+        debug("wrapped data");
+        if (state.decoder) chunk = state.decoder.write(chunk);
+        if (state.objectMode && (chunk === null || chunk === void 0)) return;
+        else if (!state.objectMode && (!chunk || !chunk.length)) return;
+        var ret2 = _this.push(chunk);
+        if (!ret2) {
+          paused = true;
+          stream.pause();
+        }
+      });
+      for (var i in stream) {
+        if (this[i] === void 0 && typeof stream[i] === "function") {
+          this[i] = /* @__PURE__ */ (function(method) {
+            return function() {
+              return stream[method].apply(stream, arguments);
+            };
+          })(i);
+        }
+      }
+      for (var n = 0; n < kProxyEvents.length; n++) {
+        stream.on(kProxyEvents[n], this.emit.bind(this, kProxyEvents[n]));
+      }
+      this._read = function(n2) {
+        debug("wrapped _read", n2);
+        if (paused) {
+          paused = false;
+          stream.resume();
+        }
+      };
+      return this;
+    };
+    Object.defineProperty(Readable.prototype, "readableHighWaterMark", {
+      // making it explicit this property is not enumerable
+      // because otherwise some prototype manipulation in
+      // userland will fail
+      enumerable: false,
+      get: function() {
+        return this._readableState.highWaterMark;
+      }
+    });
+    Readable._fromList = fromList;
+    function fromList(n, state) {
+      if (state.length === 0) return null;
+      var ret2;
+      if (state.objectMode) ret2 = state.buffer.shift();
+      else if (!n || n >= state.length) {
+        if (state.decoder) ret2 = state.buffer.join("");
+        else if (state.buffer.length === 1) ret2 = state.buffer.head.data;
+        else ret2 = state.buffer.concat(state.length);
+        state.buffer.clear();
+      } else {
+        ret2 = fromListPartial(n, state.buffer, state.decoder);
+      }
+      return ret2;
+    }
+    function fromListPartial(n, list, hasStrings) {
+      var ret2;
+      if (n < list.head.data.length) {
+        ret2 = list.head.data.slice(0, n);
+        list.head.data = list.head.data.slice(n);
+      } else if (n === list.head.data.length) {
+        ret2 = list.shift();
+      } else {
+        ret2 = hasStrings ? copyFromBufferString(n, list) : copyFromBuffer(n, list);
+      }
+      return ret2;
+    }
+    function copyFromBufferString(n, list) {
+      var p = list.head;
+      var c = 1;
+      var ret2 = p.data;
+      n -= ret2.length;
+      while (p = p.next) {
+        var str = p.data;
+        var nb = n > str.length ? str.length : n;
+        if (nb === str.length) ret2 += str;
+        else ret2 += str.slice(0, n);
+        n -= nb;
+        if (n === 0) {
+          if (nb === str.length) {
+            ++c;
+            if (p.next) list.head = p.next;
+            else list.head = list.tail = null;
+          } else {
+            list.head = p;
+            p.data = str.slice(nb);
+          }
+          break;
+        }
+        ++c;
+      }
+      list.length -= c;
+      return ret2;
+    }
+    function copyFromBuffer(n, list) {
+      var ret2 = Buffer2.allocUnsafe(n);
+      var p = list.head;
+      var c = 1;
+      p.data.copy(ret2);
+      n -= p.data.length;
+      while (p = p.next) {
+        var buf = p.data;
+        var nb = n > buf.length ? buf.length : n;
+        buf.copy(ret2, ret2.length - n, 0, nb);
+        n -= nb;
+        if (n === 0) {
+          if (nb === buf.length) {
+            ++c;
+            if (p.next) list.head = p.next;
+            else list.head = list.tail = null;
+          } else {
+            list.head = p;
+            p.data = buf.slice(nb);
+          }
+          break;
+        }
+        ++c;
+      }
+      list.length -= c;
+      return ret2;
+    }
+    function endReadable(stream) {
+      var state = stream._readableState;
+      if (state.length > 0) throw new Error('"endReadable()" called on non-empty stream');
+      if (!state.endEmitted) {
+        state.ended = true;
+        pna.nextTick(endReadableNT, state, stream);
+      }
+    }
+    function endReadableNT(state, stream) {
+      if (!state.endEmitted && state.length === 0) {
+        state.endEmitted = true;
+        stream.readable = false;
+        stream.emit("end");
+      }
+    }
+    function indexOf(xs, x) {
+      for (var i = 0, l2 = xs.length; i < l2; i++) {
+        if (xs[i] === x) return i;
       }
       return -1;
     }
-    if (Buffer.prototype.lastIndexOf) {
-      if (initBuffer("ABC").lastIndexOf("ABC") === -1)
-        Buffer.prototype.lastIndexOf = bufferLastIndexOf;
-    } else {
-      Buffer.prototype.lastIndexOf = bufferLastIndexOf;
-    }
   }
 });
 
-// addons/pro/node_modules/traverse/index.js
-var require_traverse = __commonJS({
-  "addons/pro/node_modules/traverse/index.js"(exports2, module2) {
-    module2.exports = Traverse;
-    function Traverse(obj2) {
-      if (!(this instanceof Traverse)) return new Traverse(obj2);
-      this.value = obj2;
+// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_transform.js
+var require_stream_transform5 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_transform.js"(exports2, module2) {
+    "use strict";
+    module2.exports = Transform;
+    var Duplex = require_stream_duplex5();
+    var util = Object.create(require_util());
+    util.inherits = require_inherits();
+    util.inherits(Transform, Duplex);
+    function afterTransform(er, data) {
+      var ts = this._transformState;
+      ts.transforming = false;
+      var cb = ts.writecb;
+      if (!cb) {
+        return this.emit("error", new Error("write callback called multiple times"));
+      }
+      ts.writechunk = null;
+      ts.writecb = null;
+      if (data != null)
+        this.push(data);
+      cb(er);
+      var rs = this._readableState;
+      rs.reading = false;
+      if (rs.needReadable || rs.length < rs.highWaterMark) {
+        this._read(rs.highWaterMark);
+      }
     }
-    Traverse.prototype.get = function(ps) {
-      var node = this.value;
-      for (var i = 0; i < ps.length; i++) {
-        var key = ps[i];
-        if (!Object.hasOwnProperty.call(node, key)) {
-          node = void 0;
-          break;
-        }
-        node = node[key];
-      }
-      return node;
-    };
-    Traverse.prototype.set = function(ps, value) {
-      var node = this.value;
-      for (var i = 0; i < ps.length - 1; i++) {
-        var key = ps[i];
-        if (!Object.hasOwnProperty.call(node, key)) node[key] = {};
-        node = node[key];
-      }
-      node[ps[i]] = value;
-      return value;
-    };
-    Traverse.prototype.map = function(cb) {
-      return walk(this.value, cb, true);
-    };
-    Traverse.prototype.forEach = function(cb) {
-      this.value = walk(this.value, cb, false);
-      return this.value;
-    };
-    Traverse.prototype.reduce = function(cb, init) {
-      var skip = arguments.length === 1;
-      var acc = skip ? this.value : init;
-      this.forEach(function(x) {
-        if (!this.isRoot || !skip) {
-          acc = cb.call(this, acc, x);
-        }
-      });
-      return acc;
-    };
-    Traverse.prototype.deepEqual = function(obj2) {
-      if (arguments.length !== 1) {
-        throw new Error(
-          "deepEqual requires exactly one object to compare against"
-        );
-      }
-      var equal = true;
-      var node = obj2;
-      this.forEach(function(y) {
-        var notEqual = (function() {
-          equal = false;
-          return void 0;
-        }).bind(this);
-        if (!this.isRoot) {
-          if (typeof node !== "object") return notEqual();
-          node = node[this.key];
-        }
-        var x = node;
-        this.post(function() {
-          node = x;
-        });
-        var toS = function(o) {
-          return Object.prototype.toString.call(o);
-        };
-        if (this.circular) {
-          if (Traverse(obj2).get(this.circular.path) !== x) notEqual();
-        } else if (typeof x !== typeof y) {
-          notEqual();
-        } else if (x === null || y === null || x === void 0 || y === void 0) {
-          if (x !== y) notEqual();
-        } else if (x.__proto__ !== y.__proto__) {
-          notEqual();
-        } else if (x === y) {
-        } else if (typeof x === "function") {
-          if (x instanceof RegExp) {
-            if (x.toString() != y.toString()) notEqual();
-          } else if (x !== y) notEqual();
-        } else if (typeof x === "object") {
-          if (toS(y) === "[object Arguments]" || toS(x) === "[object Arguments]") {
-            if (toS(x) !== toS(y)) {
-              notEqual();
-            }
-          } else if (x instanceof Date || y instanceof Date) {
-            if (!(x instanceof Date) || !(y instanceof Date) || x.getTime() !== y.getTime()) {
-              notEqual();
-            }
-          } else {
-            var kx = Object.keys(x);
-            var ky = Object.keys(y);
-            if (kx.length !== ky.length) return notEqual();
-            for (var i = 0; i < kx.length; i++) {
-              var k = kx[i];
-              if (!Object.hasOwnProperty.call(y, k)) {
-                notEqual();
-              }
-            }
-          }
-        }
-      });
-      return equal;
-    };
-    Traverse.prototype.paths = function() {
-      var acc = [];
-      this.forEach(function(x) {
-        acc.push(this.path);
-      });
-      return acc;
-    };
-    Traverse.prototype.nodes = function() {
-      var acc = [];
-      this.forEach(function(x) {
-        acc.push(this.node);
-      });
-      return acc;
-    };
-    Traverse.prototype.clone = function() {
-      var parents = [], nodes = [];
-      return (function clone(src) {
-        for (var i = 0; i < parents.length; i++) {
-          if (parents[i] === src) {
-            return nodes[i];
-          }
-        }
-        if (typeof src === "object" && src !== null) {
-          var dst = copy(src);
-          parents.push(src);
-          nodes.push(dst);
-          Object.keys(src).forEach(function(key) {
-            dst[key] = clone(src[key]);
-          });
-          parents.pop();
-          nodes.pop();
-          return dst;
-        } else {
-          return src;
-        }
-      })(this.value);
-    };
-    function walk(root, cb, immutable) {
-      var path = [];
-      var parents = [];
-      var alive = true;
-      return (function walker(node_) {
-        var node = immutable ? copy(node_) : node_;
-        var modifiers = {};
-        var state = {
-          node,
-          node_,
-          path: [].concat(path),
-          parent: parents.slice(-1)[0],
-          key: path.slice(-1)[0],
-          isRoot: path.length === 0,
-          level: path.length,
-          circular: null,
-          update: function(x) {
-            if (!state.isRoot) {
-              state.parent.node[state.key] = x;
-            }
-            state.node = x;
-          },
-          "delete": function() {
-            delete state.parent.node[state.key];
-          },
-          remove: function() {
-            if (Array.isArray(state.parent.node)) {
-              state.parent.node.splice(state.key, 1);
-            } else {
-              delete state.parent.node[state.key];
-            }
-          },
-          before: function(f) {
-            modifiers.before = f;
-          },
-          after: function(f) {
-            modifiers.after = f;
-          },
-          pre: function(f) {
-            modifiers.pre = f;
-          },
-          post: function(f) {
-            modifiers.post = f;
-          },
-          stop: function() {
-            alive = false;
-          }
-        };
-        if (!alive) return state;
-        if (typeof node === "object" && node !== null) {
-          state.isLeaf = Object.keys(node).length == 0;
-          for (var i = 0; i < parents.length; i++) {
-            if (parents[i].node_ === node_) {
-              state.circular = parents[i];
-              break;
-            }
-          }
-        } else {
-          state.isLeaf = true;
-        }
-        state.notLeaf = !state.isLeaf;
-        state.notRoot = !state.isRoot;
-        var ret2 = cb.call(state, state.node);
-        if (ret2 !== void 0 && state.update) state.update(ret2);
-        if (modifiers.before) modifiers.before.call(state, state.node);
-        if (typeof state.node == "object" && state.node !== null && !state.circular) {
-          parents.push(state);
-          var keys = Object.keys(state.node);
-          keys.forEach(function(key, i2) {
-            path.push(key);
-            if (modifiers.pre) modifiers.pre.call(state, state.node[key], key);
-            var child = walker(state.node[key]);
-            if (immutable && Object.hasOwnProperty.call(state.node, key)) {
-              state.node[key] = child.node;
-            }
-            child.isLast = i2 == keys.length - 1;
-            child.isFirst = i2 == 0;
-            if (modifiers.post) modifiers.post.call(state, child);
-            path.pop();
-          });
-          parents.pop();
-        }
-        if (modifiers.after) modifiers.after.call(state, state.node);
-        return state;
-      })(root).node;
-    }
-    Object.keys(Traverse.prototype).forEach(function(key) {
-      Traverse[key] = function(obj2) {
-        var args = [].slice.call(arguments, 1);
-        var t = Traverse(obj2);
-        return t[key].apply(t, args);
+    function Transform(options) {
+      if (!(this instanceof Transform)) return new Transform(options);
+      Duplex.call(this, options);
+      this._transformState = {
+        afterTransform: afterTransform.bind(this),
+        needTransform: false,
+        transforming: false,
+        writecb: null,
+        writechunk: null,
+        writeencoding: null
       };
-    });
-    function copy(src) {
-      if (typeof src === "object" && src !== null) {
-        var dst;
-        if (Array.isArray(src)) {
-          dst = [];
-        } else if (src instanceof Date) {
-          dst = new Date(src);
-        } else if (src instanceof Boolean) {
-          dst = new Boolean(src);
-        } else if (src instanceof Number) {
-          dst = new Number(src);
-        } else if (src instanceof String) {
-          dst = new String(src);
-        } else {
-          dst = Object.create(Object.getPrototypeOf(src));
-        }
-        Object.keys(src).forEach(function(key) {
-          dst[key] = src[key];
+      this._readableState.needReadable = true;
+      this._readableState.sync = false;
+      if (options) {
+        if (typeof options.transform === "function") this._transform = options.transform;
+        if (typeof options.flush === "function") this._flush = options.flush;
+      }
+      this.on("prefinish", prefinish);
+    }
+    function prefinish() {
+      var _this = this;
+      if (typeof this._flush === "function") {
+        this._flush(function(er, data) {
+          done(_this, er, data);
         });
-        return dst;
-      } else return src;
+      } else {
+        done(this, null, null);
+      }
+    }
+    Transform.prototype.push = function(chunk, encoding) {
+      this._transformState.needTransform = false;
+      return Duplex.prototype.push.call(this, chunk, encoding);
+    };
+    Transform.prototype._transform = function(chunk, encoding, cb) {
+      throw new Error("_transform() is not implemented");
+    };
+    Transform.prototype._write = function(chunk, encoding, cb) {
+      var ts = this._transformState;
+      ts.writecb = cb;
+      ts.writechunk = chunk;
+      ts.writeencoding = encoding;
+      if (!ts.transforming) {
+        var rs = this._readableState;
+        if (ts.needTransform || rs.needReadable || rs.length < rs.highWaterMark) this._read(rs.highWaterMark);
+      }
+    };
+    Transform.prototype._read = function(n) {
+      var ts = this._transformState;
+      if (ts.writechunk !== null && ts.writecb && !ts.transforming) {
+        ts.transforming = true;
+        this._transform(ts.writechunk, ts.writeencoding, ts.afterTransform);
+      } else {
+        ts.needTransform = true;
+      }
+    };
+    Transform.prototype._destroy = function(err, cb) {
+      var _this2 = this;
+      Duplex.prototype._destroy.call(this, err, function(err2) {
+        cb(err2);
+        _this2.emit("close");
+      });
+    };
+    function done(stream, er, data) {
+      if (er) return stream.emit("error", er);
+      if (data != null)
+        stream.push(data);
+      if (stream._writableState.length) throw new Error("Calling transform done when ws.length != 0");
+      if (stream._transformState.transforming) throw new Error("Calling transform done when still transforming");
+      return stream.push(null);
     }
   }
 });
 
-// addons/pro/node_modules/chainsaw/index.js
-var require_chainsaw = __commonJS({
-  "addons/pro/node_modules/chainsaw/index.js"(exports2, module2) {
-    var Traverse = require_traverse();
-    var EventEmitter = require("events").EventEmitter;
-    module2.exports = Chainsaw;
-    function Chainsaw(builder) {
-      var saw = Chainsaw.saw(builder, {});
-      var r = builder.call(saw.handlers, saw);
-      if (r !== void 0) saw.handlers = r;
-      saw.record();
-      return saw.chain();
+// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_passthrough.js
+var require_stream_passthrough5 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_passthrough.js"(exports2, module2) {
+    "use strict";
+    module2.exports = PassThrough;
+    var Transform = require_stream_transform5();
+    var util = Object.create(require_util());
+    util.inherits = require_inherits();
+    util.inherits(PassThrough, Transform);
+    function PassThrough(options) {
+      if (!(this instanceof PassThrough)) return new PassThrough(options);
+      Transform.call(this, options);
     }
-    Chainsaw.light = function ChainsawLight(builder) {
-      var saw = Chainsaw.saw(builder, {});
-      var r = builder.call(saw.handlers, saw);
-      if (r !== void 0) saw.handlers = r;
-      return saw.chain();
+    PassThrough.prototype._transform = function(chunk, encoding, cb) {
+      cb(null, chunk);
     };
-    Chainsaw.saw = function(builder, handlers) {
-      var saw = new EventEmitter();
-      saw.handlers = handlers;
-      saw.actions = [];
-      saw.chain = function() {
-        var ch = Traverse(saw.handlers).map(function(node) {
-          if (this.isRoot) return node;
-          var ps = this.path;
-          if (typeof node === "function") {
-            this.update(function() {
-              saw.actions.push({
-                path: ps,
-                args: [].slice.call(arguments)
-              });
-              return ch;
+  }
+});
+
+// addons/pro/node_modules/duplexer2/node_modules/readable-stream/readable.js
+var require_readable5 = __commonJS({
+  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/readable.js"(exports2, module2) {
+    var Stream = require("stream");
+    if (process.env.READABLE_STREAM === "disable" && Stream) {
+      module2.exports = Stream;
+      exports2 = module2.exports = Stream.Readable;
+      exports2.Readable = Stream.Readable;
+      exports2.Writable = Stream.Writable;
+      exports2.Duplex = Stream.Duplex;
+      exports2.Transform = Stream.Transform;
+      exports2.PassThrough = Stream.PassThrough;
+      exports2.Stream = Stream;
+    } else {
+      exports2 = module2.exports = require_stream_readable5();
+      exports2.Stream = Stream || exports2;
+      exports2.Readable = exports2;
+      exports2.Writable = require_stream_writable5();
+      exports2.Duplex = require_stream_duplex5();
+      exports2.Transform = require_stream_transform5();
+      exports2.PassThrough = require_stream_passthrough5();
+    }
+  }
+});
+
+// addons/pro/node_modules/duplexer2/index.js
+var require_duplexer2 = __commonJS({
+  "addons/pro/node_modules/duplexer2/index.js"(exports2, module2) {
+    "use strict";
+    var stream = require_readable5();
+    function DuplexWrapper(options, writable, readable) {
+      if (typeof readable === "undefined") {
+        readable = writable;
+        writable = options;
+        options = null;
+      }
+      stream.Duplex.call(this, options);
+      if (typeof readable.read !== "function") {
+        readable = new stream.Readable(options).wrap(readable);
+      }
+      this._writable = writable;
+      this._readable = readable;
+      this._waiting = false;
+      var self2 = this;
+      writable.once("finish", function() {
+        self2.end();
+      });
+      this.once("finish", function() {
+        writable.end();
+      });
+      readable.on("readable", function() {
+        if (self2._waiting) {
+          self2._waiting = false;
+          self2._read();
+        }
+      });
+      readable.once("end", function() {
+        self2.push(null);
+      });
+      if (!options || typeof options.bubbleErrors === "undefined" || options.bubbleErrors) {
+        writable.on("error", function(err) {
+          self2.emit("error", err);
+        });
+        readable.on("error", function(err) {
+          self2.emit("error", err);
+        });
+      }
+    }
+    DuplexWrapper.prototype = Object.create(stream.Duplex.prototype, { constructor: { value: DuplexWrapper } });
+    DuplexWrapper.prototype._write = function _write(input, encoding, done) {
+      this._writable.write(input, encoding, done);
+    };
+    DuplexWrapper.prototype._read = function _read() {
+      var buf;
+      var reads = 0;
+      while ((buf = this._readable.read()) !== null) {
+        this.push(buf);
+        reads++;
+      }
+      if (reads === 0) {
+        this._waiting = true;
+      }
+    };
+    module2.exports = function duplex2(options, writable, readable) {
+      return new DuplexWrapper(options, writable, readable);
+    };
+    module2.exports.DuplexWrapper = DuplexWrapper;
+  }
+});
+
+// addons/pro/node_modules/unzipper/lib/parseOne.js
+var require_parseOne = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/parseOne.js"(exports2, module2) {
+    var Stream = require("stream");
+    var Parse = require_parse();
+    var duplexer2 = require_duplexer2();
+    var BufferStream = require_BufferStream();
+    function parseOne(match, opts) {
+      const inStream = Stream.PassThrough({ objectMode: true });
+      const outStream = Stream.PassThrough();
+      const transform = Stream.Transform({ objectMode: true });
+      const re = match instanceof RegExp ? match : match && new RegExp(match);
+      let found;
+      transform._transform = function(entry, e, cb) {
+        if (found || re && !re.exec(entry.path)) {
+          entry.autodrain();
+          return cb();
+        } else {
+          found = true;
+          out.emit("entry", entry);
+          entry.on("error", function(e2) {
+            outStream.emit("error", e2);
+          });
+          entry.pipe(outStream).on("error", function(err) {
+            cb(err);
+          }).on("finish", function(d) {
+            cb(null, d);
+          });
+        }
+      };
+      inStream.pipe(Parse(opts)).on("error", function(err) {
+        outStream.emit("error", err);
+      }).pipe(transform).on("error", Object).on("finish", function() {
+        if (!found)
+          outStream.emit("error", new Error("PATTERN_NOT_FOUND"));
+        else
+          outStream.end();
+      });
+      const out = duplexer2(inStream, outStream);
+      out.buffer = function() {
+        return BufferStream(outStream);
+      };
+      return out;
+    }
+    module2.exports = parseOne;
+  }
+});
+
+// node_modules/universalify/index.js
+var require_universalify = __commonJS({
+  "node_modules/universalify/index.js"(exports2) {
+    "use strict";
+    exports2.fromCallback = function(fn) {
+      return Object.defineProperty(function(...args) {
+        if (typeof args[args.length - 1] === "function") fn.apply(this, args);
+        else {
+          return new Promise((resolve, reject) => {
+            args.push((err, res) => err != null ? reject(err) : resolve(res));
+            fn.apply(this, args);
+          });
+        }
+      }, "name", { value: fn.name });
+    };
+    exports2.fromPromise = function(fn) {
+      return Object.defineProperty(function(...args) {
+        const cb = args[args.length - 1];
+        if (typeof cb !== "function") return fn.apply(this, args);
+        else {
+          args.pop();
+          fn.apply(this, args).then((r) => cb(null, r), cb);
+        }
+      }, "name", { value: fn.name });
+    };
+  }
+});
+
+// node_modules/graceful-fs/polyfills.js
+var require_polyfills2 = __commonJS({
+  "node_modules/graceful-fs/polyfills.js"(exports2, module2) {
+    var constants = require("constants");
+    var origCwd = process.cwd;
+    var cwd = null;
+    var platform = process.env.GRACEFUL_FS_PLATFORM || process.platform;
+    process.cwd = function() {
+      if (!cwd)
+        cwd = origCwd.call(process);
+      return cwd;
+    };
+    try {
+      process.cwd();
+    } catch (er) {
+    }
+    if (typeof process.chdir === "function") {
+      chdir = process.chdir;
+      process.chdir = function(d) {
+        cwd = null;
+        chdir.call(process, d);
+      };
+      if (Object.setPrototypeOf) Object.setPrototypeOf(process.chdir, chdir);
+    }
+    var chdir;
+    module2.exports = patch;
+    function patch(fs2) {
+      if (constants.hasOwnProperty("O_SYMLINK") && process.version.match(/^v0\.6\.[0-2]|^v0\.5\./)) {
+        patchLchmod(fs2);
+      }
+      if (!fs2.lutimes) {
+        patchLutimes(fs2);
+      }
+      fs2.chown = chownFix(fs2.chown);
+      fs2.fchown = chownFix(fs2.fchown);
+      fs2.lchown = chownFix(fs2.lchown);
+      fs2.chmod = chmodFix(fs2.chmod);
+      fs2.fchmod = chmodFix(fs2.fchmod);
+      fs2.lchmod = chmodFix(fs2.lchmod);
+      fs2.chownSync = chownFixSync(fs2.chownSync);
+      fs2.fchownSync = chownFixSync(fs2.fchownSync);
+      fs2.lchownSync = chownFixSync(fs2.lchownSync);
+      fs2.chmodSync = chmodFixSync(fs2.chmodSync);
+      fs2.fchmodSync = chmodFixSync(fs2.fchmodSync);
+      fs2.lchmodSync = chmodFixSync(fs2.lchmodSync);
+      fs2.stat = statFix(fs2.stat);
+      fs2.fstat = statFix(fs2.fstat);
+      fs2.lstat = statFix(fs2.lstat);
+      fs2.statSync = statFixSync(fs2.statSync);
+      fs2.fstatSync = statFixSync(fs2.fstatSync);
+      fs2.lstatSync = statFixSync(fs2.lstatSync);
+      if (fs2.chmod && !fs2.lchmod) {
+        fs2.lchmod = function(path, mode, cb) {
+          if (cb) process.nextTick(cb);
+        };
+        fs2.lchmodSync = function() {
+        };
+      }
+      if (fs2.chown && !fs2.lchown) {
+        fs2.lchown = function(path, uid, gid, cb) {
+          if (cb) process.nextTick(cb);
+        };
+        fs2.lchownSync = function() {
+        };
+      }
+      if (platform === "win32") {
+        fs2.rename = typeof fs2.rename !== "function" ? fs2.rename : (function(fs$rename) {
+          function rename(from, to, cb) {
+            var start = Date.now();
+            var backoff = 0;
+            fs$rename(from, to, function CB(er) {
+              if (er && (er.code === "EACCES" || er.code === "EPERM" || er.code === "EBUSY") && Date.now() - start < 6e4) {
+                setTimeout(function() {
+                  fs2.stat(to, function(stater, st) {
+                    if (stater && stater.code === "ENOENT")
+                      fs$rename(from, to, CB);
+                    else
+                      cb(er);
+                  });
+                }, backoff);
+                if (backoff < 100)
+                  backoff += 10;
+                return;
+              }
+              if (cb) cb(er);
             });
           }
-        });
-        process.nextTick(function() {
-          saw.emit("begin");
-          saw.next();
-        });
-        return ch;
-      };
-      saw.pop = function() {
-        return saw.actions.shift();
-      };
-      saw.next = function() {
-        var action = saw.pop();
-        if (!action) {
-          saw.emit("end");
-        } else if (!action.trap) {
-          var node = saw.handlers;
-          action.path.forEach(function(key) {
-            node = node[key];
-          });
-          node.apply(saw.handlers, action.args);
-        }
-      };
-      saw.nest = function(cb) {
-        var args = [].slice.call(arguments, 1);
-        var autonext = true;
-        if (typeof cb === "boolean") {
-          var autonext = cb;
-          cb = args.shift();
-        }
-        var s = Chainsaw.saw(builder, {});
-        var r = builder.call(s.handlers, s);
-        if (r !== void 0) s.handlers = r;
-        if ("undefined" !== typeof saw.step) {
-          s.record();
-        }
-        cb.apply(s.chain(), args);
-        if (autonext !== false) s.on("end", saw.next);
-      };
-      saw.record = function() {
-        upgradeChainsaw(saw);
-      };
-      ["trap", "down", "jump"].forEach(function(method) {
-        saw[method] = function() {
-          throw new Error("To use the trap, down and jump features, please call record() first to start recording actions.");
-        };
-      });
-      return saw;
-    };
-    function upgradeChainsaw(saw) {
-      saw.step = 0;
-      saw.pop = function() {
-        return saw.actions[saw.step++];
-      };
-      saw.trap = function(name, cb) {
-        var ps = Array.isArray(name) ? name : [name];
-        saw.actions.push({
-          path: ps,
-          step: saw.step,
-          cb,
-          trap: true
-        });
-      };
-      saw.down = function(name) {
-        var ps = (Array.isArray(name) ? name : [name]).join("/");
-        var i = saw.actions.slice(saw.step).map(function(x) {
-          if (x.trap && x.step <= saw.step) return false;
-          return x.path.join("/") == ps;
-        }).indexOf(true);
-        if (i >= 0) saw.step += i;
-        else saw.step = saw.actions.length;
-        var act = saw.actions[saw.step - 1];
-        if (act && act.trap) {
-          saw.step = act.step;
-          act.cb();
-        } else saw.next();
-      };
-      saw.jump = function(step) {
-        saw.step = step;
-        saw.next();
-      };
-    }
-  }
-});
-
-// addons/pro/node_modules/buffers/index.js
-var require_buffers = __commonJS({
-  "addons/pro/node_modules/buffers/index.js"(exports2, module2) {
-    module2.exports = Buffers;
-    function Buffers(bufs) {
-      if (!(this instanceof Buffers)) return new Buffers(bufs);
-      this.buffers = bufs || [];
-      this.length = this.buffers.reduce(function(size, buf) {
-        return size + buf.length;
-      }, 0);
-    }
-    Buffers.prototype.push = function() {
-      for (var i = 0; i < arguments.length; i++) {
-        if (!Buffer.isBuffer(arguments[i])) {
-          throw new TypeError("Tried to push a non-buffer");
-        }
+          if (Object.setPrototypeOf) Object.setPrototypeOf(rename, fs$rename);
+          return rename;
+        })(fs2.rename);
       }
-      for (var i = 0; i < arguments.length; i++) {
-        var buf = arguments[i];
-        this.buffers.push(buf);
-        this.length += buf.length;
-      }
-      return this.length;
-    };
-    Buffers.prototype.unshift = function() {
-      for (var i = 0; i < arguments.length; i++) {
-        if (!Buffer.isBuffer(arguments[i])) {
-          throw new TypeError("Tried to unshift a non-buffer");
-        }
-      }
-      for (var i = 0; i < arguments.length; i++) {
-        var buf = arguments[i];
-        this.buffers.unshift(buf);
-        this.length += buf.length;
-      }
-      return this.length;
-    };
-    Buffers.prototype.copy = function(dst, dStart, start, end) {
-      return this.slice(start, end).copy(dst, dStart, 0, end - start);
-    };
-    Buffers.prototype.splice = function(i, howMany) {
-      var buffers = this.buffers;
-      var index = i >= 0 ? i : this.length - i;
-      var reps = [].slice.call(arguments, 2);
-      if (howMany === void 0) {
-        howMany = this.length - index;
-      } else if (howMany > this.length - index) {
-        howMany = this.length - index;
-      }
-      for (var i = 0; i < reps.length; i++) {
-        this.length += reps[i].length;
-      }
-      var removed = new Buffers();
-      var bytes = 0;
-      var startBytes = 0;
-      for (var ii = 0; ii < buffers.length && startBytes + buffers[ii].length < index; ii++) {
-        startBytes += buffers[ii].length;
-      }
-      if (index - startBytes > 0) {
-        var start = index - startBytes;
-        if (start + howMany < buffers[ii].length) {
-          removed.push(buffers[ii].slice(start, start + howMany));
-          var orig = buffers[ii];
-          var buf0 = new Buffer(start);
-          for (var i = 0; i < start; i++) {
-            buf0[i] = orig[i];
-          }
-          var buf1 = new Buffer(orig.length - start - howMany);
-          for (var i = start + howMany; i < orig.length; i++) {
-            buf1[i - howMany - start] = orig[i];
-          }
-          if (reps.length > 0) {
-            var reps_ = reps.slice();
-            reps_.unshift(buf0);
-            reps_.push(buf1);
-            buffers.splice.apply(buffers, [ii, 1].concat(reps_));
-            ii += reps_.length;
-            reps = [];
-          } else {
-            buffers.splice(ii, 1, buf0, buf1);
-            ii += 2;
-          }
-        } else {
-          removed.push(buffers[ii].slice(start));
-          buffers[ii] = buffers[ii].slice(0, start);
-          ii++;
-        }
-      }
-      if (reps.length > 0) {
-        buffers.splice.apply(buffers, [ii, 0].concat(reps));
-        ii += reps.length;
-      }
-      while (removed.length < howMany) {
-        var buf = buffers[ii];
-        var len = buf.length;
-        var take = Math.min(len, howMany - removed.length);
-        if (take === len) {
-          removed.push(buf);
-          buffers.splice(ii, 1);
-        } else {
-          removed.push(buf.slice(0, take));
-          buffers[ii] = buffers[ii].slice(take);
-        }
-      }
-      this.length -= removed.length;
-      return removed;
-    };
-    Buffers.prototype.slice = function(i, j) {
-      var buffers = this.buffers;
-      if (j === void 0) j = this.length;
-      if (i === void 0) i = 0;
-      if (j > this.length) j = this.length;
-      var startBytes = 0;
-      for (var si = 0; si < buffers.length && startBytes + buffers[si].length <= i; si++) {
-        startBytes += buffers[si].length;
-      }
-      var target = new Buffer(j - i);
-      var ti = 0;
-      for (var ii = si; ti < j - i && ii < buffers.length; ii++) {
-        var len = buffers[ii].length;
-        var start = ti === 0 ? i - startBytes : 0;
-        var end = ti + len >= j - i ? Math.min(start + (j - i) - ti, len) : len;
-        buffers[ii].copy(target, ti, start, end);
-        ti += end - start;
-      }
-      return target;
-    };
-    Buffers.prototype.pos = function(i) {
-      if (i < 0 || i >= this.length) throw new Error("oob");
-      var l2 = i, bi = 0, bu = null;
-      for (; ; ) {
-        bu = this.buffers[bi];
-        if (l2 < bu.length) {
-          return { buf: bi, offset: l2 };
-        } else {
-          l2 -= bu.length;
-        }
-        bi++;
-      }
-    };
-    Buffers.prototype.get = function get(i) {
-      var pos = this.pos(i);
-      return this.buffers[pos.buf].get(pos.offset);
-    };
-    Buffers.prototype.set = function set(i, b) {
-      var pos = this.pos(i);
-      return this.buffers[pos.buf].set(pos.offset, b);
-    };
-    Buffers.prototype.indexOf = function(needle, offset) {
-      if ("string" === typeof needle) {
-        needle = new Buffer(needle);
-      } else if (needle instanceof Buffer) {
-      } else {
-        throw new Error("Invalid type for a search string");
-      }
-      if (!needle.length) {
-        return 0;
-      }
-      if (!this.length) {
-        return -1;
-      }
-      var i = 0, j = 0, match = 0, mstart, pos = 0;
-      if (offset) {
-        var p = this.pos(offset);
-        i = p.buf;
-        j = p.offset;
-        pos = offset;
-      }
-      for (; ; ) {
-        while (j >= this.buffers[i].length) {
-          j = 0;
-          i++;
-          if (i >= this.buffers.length) {
-            return -1;
-          }
-        }
-        var char = this.buffers[i][j];
-        if (char == needle[match]) {
-          if (match == 0) {
-            mstart = {
-              i,
-              j,
-              pos
+      fs2.read = typeof fs2.read !== "function" ? fs2.read : (function(fs$read) {
+        function read(fd, buffer, offset, length, position, callback_) {
+          var callback;
+          if (callback_ && typeof callback_ === "function") {
+            var eagCounter = 0;
+            callback = function(er, _2, __) {
+              if (er && er.code === "EAGAIN" && eagCounter < 10) {
+                eagCounter++;
+                return fs$read.call(fs2, fd, buffer, offset, length, position, callback);
+              }
+              callback_.apply(this, arguments);
             };
           }
-          match++;
-          if (match == needle.length) {
-            return mstart.pos;
-          }
-        } else if (match != 0) {
-          i = mstart.i;
-          j = mstart.j;
-          pos = mstart.pos;
-          match = 0;
+          return fs$read.call(fs2, fd, buffer, offset, length, position, callback);
         }
-        j++;
-        pos++;
-      }
-    };
-    Buffers.prototype.toBuffer = function() {
-      return this.slice();
-    };
-    Buffers.prototype.toString = function(encoding, start, end) {
-      return this.slice(start, end).toString(encoding);
-    };
-  }
-});
-
-// addons/pro/node_modules/binary/lib/vars.js
-var require_vars = __commonJS({
-  "addons/pro/node_modules/binary/lib/vars.js"(exports2, module2) {
-    module2.exports = function(store) {
-      function getset(name, value) {
-        var node = vars.store;
-        var keys = name.split(".");
-        keys.slice(0, -1).forEach(function(k) {
-          if (node[k] === void 0) node[k] = {};
-          node = node[k];
-        });
-        var key = keys[keys.length - 1];
-        if (arguments.length == 1) {
-          return node[key];
-        } else {
-          return node[key] = value;
-        }
-      }
-      var vars = {
-        get: function(name) {
-          return getset(name);
-        },
-        set: function(name, value) {
-          return getset(name, value);
-        },
-        store: store || {}
-      };
-      return vars;
-    };
-  }
-});
-
-// addons/pro/node_modules/binary/index.js
-var require_binary = __commonJS({
-  "addons/pro/node_modules/binary/index.js"(exports2, module2) {
-    var Chainsaw = require_chainsaw();
-    var EventEmitter = require("events").EventEmitter;
-    var Buffers = require_buffers();
-    var Vars = require_vars();
-    var Stream = require("stream").Stream;
-    exports2 = module2.exports = function(bufOrEm, eventName) {
-      if (Buffer.isBuffer(bufOrEm)) {
-        return exports2.parse(bufOrEm);
-      }
-      var s = exports2.stream();
-      if (bufOrEm && bufOrEm.pipe) {
-        bufOrEm.pipe(s);
-      } else if (bufOrEm) {
-        bufOrEm.on(eventName || "data", function(buf) {
-          s.write(buf);
-        });
-        bufOrEm.on("end", function() {
-          s.end();
-        });
-      }
-      return s;
-    };
-    exports2.stream = function(input) {
-      if (input) return exports2.apply(null, arguments);
-      var pending = null;
-      function getBytes(bytes, cb, skip) {
-        pending = {
-          bytes,
-          skip,
-          cb: function(buf) {
-            pending = null;
-            cb(buf);
+        if (Object.setPrototypeOf) Object.setPrototypeOf(read, fs$read);
+        return read;
+      })(fs2.read);
+      fs2.readSync = typeof fs2.readSync !== "function" ? fs2.readSync : /* @__PURE__ */ (function(fs$readSync) {
+        return function(fd, buffer, offset, length, position) {
+          var eagCounter = 0;
+          while (true) {
+            try {
+              return fs$readSync.call(fs2, fd, buffer, offset, length, position);
+            } catch (er) {
+              if (er.code === "EAGAIN" && eagCounter < 10) {
+                eagCounter++;
+                continue;
+              }
+              throw er;
+            }
           }
         };
-        dispatch();
+      })(fs2.readSync);
+      function patchLchmod(fs3) {
+        fs3.lchmod = function(path, mode, callback) {
+          fs3.open(
+            path,
+            constants.O_WRONLY | constants.O_SYMLINK,
+            mode,
+            function(err, fd) {
+              if (err) {
+                if (callback) callback(err);
+                return;
+              }
+              fs3.fchmod(fd, mode, function(err2) {
+                fs3.close(fd, function(err22) {
+                  if (callback) callback(err2 || err22);
+                });
+              });
+            }
+          );
+        };
+        fs3.lchmodSync = function(path, mode) {
+          var fd = fs3.openSync(path, constants.O_WRONLY | constants.O_SYMLINK, mode);
+          var threw = true;
+          var ret2;
+          try {
+            ret2 = fs3.fchmodSync(fd, mode);
+            threw = false;
+          } finally {
+            if (threw) {
+              try {
+                fs3.closeSync(fd);
+              } catch (er) {
+              }
+            } else {
+              fs3.closeSync(fd);
+            }
+          }
+          return ret2;
+        };
       }
-      var offset = null;
-      function dispatch() {
-        if (!pending) {
-          if (caughtEnd) done = true;
+      function patchLutimes(fs3) {
+        if (constants.hasOwnProperty("O_SYMLINK") && fs3.futimes) {
+          fs3.lutimes = function(path, at, mt, cb) {
+            fs3.open(path, constants.O_SYMLINK, function(er, fd) {
+              if (er) {
+                if (cb) cb(er);
+                return;
+              }
+              fs3.futimes(fd, at, mt, function(er2) {
+                fs3.close(fd, function(er22) {
+                  if (cb) cb(er2 || er22);
+                });
+              });
+            });
+          };
+          fs3.lutimesSync = function(path, at, mt) {
+            var fd = fs3.openSync(path, constants.O_SYMLINK);
+            var ret2;
+            var threw = true;
+            try {
+              ret2 = fs3.futimesSync(fd, at, mt);
+              threw = false;
+            } finally {
+              if (threw) {
+                try {
+                  fs3.closeSync(fd);
+                } catch (er) {
+                }
+              } else {
+                fs3.closeSync(fd);
+              }
+            }
+            return ret2;
+          };
+        } else if (fs3.futimes) {
+          fs3.lutimes = function(_a, _b, _c, cb) {
+            if (cb) process.nextTick(cb);
+          };
+          fs3.lutimesSync = function() {
+          };
+        }
+      }
+      function chmodFix(orig) {
+        if (!orig) return orig;
+        return function(target, mode, cb) {
+          return orig.call(fs2, target, mode, function(er) {
+            if (chownErOk(er)) er = null;
+            if (cb) cb.apply(this, arguments);
+          });
+        };
+      }
+      function chmodFixSync(orig) {
+        if (!orig) return orig;
+        return function(target, mode) {
+          try {
+            return orig.call(fs2, target, mode);
+          } catch (er) {
+            if (!chownErOk(er)) throw er;
+          }
+        };
+      }
+      function chownFix(orig) {
+        if (!orig) return orig;
+        return function(target, uid, gid, cb) {
+          return orig.call(fs2, target, uid, gid, function(er) {
+            if (chownErOk(er)) er = null;
+            if (cb) cb.apply(this, arguments);
+          });
+        };
+      }
+      function chownFixSync(orig) {
+        if (!orig) return orig;
+        return function(target, uid, gid) {
+          try {
+            return orig.call(fs2, target, uid, gid);
+          } catch (er) {
+            if (!chownErOk(er)) throw er;
+          }
+        };
+      }
+      function statFix(orig) {
+        if (!orig) return orig;
+        return function(target, options, cb) {
+          if (typeof options === "function") {
+            cb = options;
+            options = null;
+          }
+          function callback(er, stats) {
+            if (stats) {
+              if (stats.uid < 0) stats.uid += 4294967296;
+              if (stats.gid < 0) stats.gid += 4294967296;
+            }
+            if (cb) cb.apply(this, arguments);
+          }
+          return options ? orig.call(fs2, target, options, callback) : orig.call(fs2, target, callback);
+        };
+      }
+      function statFixSync(orig) {
+        if (!orig) return orig;
+        return function(target, options) {
+          var stats = options ? orig.call(fs2, target, options) : orig.call(fs2, target);
+          if (stats) {
+            if (stats.uid < 0) stats.uid += 4294967296;
+            if (stats.gid < 0) stats.gid += 4294967296;
+          }
+          return stats;
+        };
+      }
+      function chownErOk(er) {
+        if (!er)
+          return true;
+        if (er.code === "ENOSYS")
+          return true;
+        var nonroot = !process.getuid || process.getuid() !== 0;
+        if (nonroot) {
+          if (er.code === "EINVAL" || er.code === "EPERM")
+            return true;
+        }
+        return false;
+      }
+    }
+  }
+});
+
+// node_modules/graceful-fs/legacy-streams.js
+var require_legacy_streams2 = __commonJS({
+  "node_modules/graceful-fs/legacy-streams.js"(exports2, module2) {
+    var Stream = require("stream").Stream;
+    module2.exports = legacy;
+    function legacy(fs2) {
+      return {
+        ReadStream,
+        WriteStream
+      };
+      function ReadStream(path, options) {
+        if (!(this instanceof ReadStream)) return new ReadStream(path, options);
+        Stream.call(this);
+        var self2 = this;
+        this.path = path;
+        this.fd = null;
+        this.readable = true;
+        this.paused = false;
+        this.flags = "r";
+        this.mode = 438;
+        this.bufferSize = 64 * 1024;
+        options = options || {};
+        var keys = Object.keys(options);
+        for (var index = 0, length = keys.length; index < length; index++) {
+          var key = keys[index];
+          this[key] = options[key];
+        }
+        if (this.encoding) this.setEncoding(this.encoding);
+        if (this.start !== void 0) {
+          if ("number" !== typeof this.start) {
+            throw TypeError("start must be a Number");
+          }
+          if (this.end === void 0) {
+            this.end = Infinity;
+          } else if ("number" !== typeof this.end) {
+            throw TypeError("end must be a Number");
+          }
+          if (this.start > this.end) {
+            throw new Error("start must be <= end");
+          }
+          this.pos = this.start;
+        }
+        if (this.fd !== null) {
+          process.nextTick(function() {
+            self2._read();
+          });
           return;
         }
-        if (typeof pending === "function") {
-          pending();
-        } else {
-          var bytes = offset + pending.bytes;
-          if (buffers.length >= bytes) {
-            var buf;
-            if (offset == null) {
-              buf = buffers.splice(0, bytes);
-              if (!pending.skip) {
-                buf = buf.slice();
-              }
-            } else {
-              if (!pending.skip) {
-                buf = buffers.slice(offset, bytes);
-              }
-              offset = bytes;
-            }
-            if (pending.skip) {
-              pending.cb();
-            } else {
-              pending.cb(buf);
-            }
+        fs2.open(this.path, this.flags, this.mode, function(err, fd) {
+          if (err) {
+            self2.emit("error", err);
+            self2.readable = false;
+            return;
           }
-        }
-      }
-      function builder(saw) {
-        function next() {
-          if (!done) saw.next();
-        }
-        var self2 = words(function(bytes, cb) {
-          return function(name) {
-            getBytes(bytes, function(buf) {
-              vars.set(name, cb(buf));
-              next();
-            });
-          };
+          self2.fd = fd;
+          self2.emit("open", fd);
+          self2._read();
         });
-        self2.tap = function(cb) {
-          saw.nest(cb, vars.store);
-        };
-        self2.into = function(key, cb) {
-          if (!vars.get(key)) vars.set(key, {});
-          var parent = vars;
-          vars = Vars(parent.get(key));
-          saw.nest(function() {
-            cb.apply(this, arguments);
-            this.tap(function() {
-              vars = parent;
-            });
-          }, vars.store);
-        };
-        self2.flush = function() {
-          vars.store = {};
-          next();
-        };
-        self2.loop = function(cb) {
-          var end = false;
-          saw.nest(false, function loop() {
-            this.vars = vars.store;
-            cb.call(this, function() {
-              end = true;
-              next();
-            }, vars.store);
-            this.tap(function() {
-              if (end) saw.next();
-              else loop.call(this);
-            }.bind(this));
-          }, vars.store);
-        };
-        self2.buffer = function(name, bytes) {
-          if (typeof bytes === "string") {
-            bytes = vars.get(bytes);
-          }
-          getBytes(bytes, function(buf) {
-            vars.set(name, buf);
-            next();
-          });
-        };
-        self2.skip = function(bytes) {
-          if (typeof bytes === "string") {
-            bytes = vars.get(bytes);
-          }
-          getBytes(bytes, function() {
-            next();
-          });
-        };
-        self2.scan = function find(name, search) {
-          if (typeof search === "string") {
-            search = new Buffer(search);
-          } else if (!Buffer.isBuffer(search)) {
-            throw new Error("search must be a Buffer or a string");
-          }
-          var taken = 0;
-          pending = function() {
-            var pos = buffers.indexOf(search, offset + taken);
-            var i = pos - offset - taken;
-            if (pos !== -1) {
-              pending = null;
-              if (offset != null) {
-                vars.set(
-                  name,
-                  buffers.slice(offset, offset + taken + i)
-                );
-                offset += taken + i + search.length;
-              } else {
-                vars.set(
-                  name,
-                  buffers.slice(0, taken + i)
-                );
-                buffers.splice(0, taken + i + search.length);
-              }
-              next();
-              dispatch();
-            } else {
-              i = Math.max(buffers.length - search.length - offset - taken, 0);
-            }
-            taken += i;
-          };
-          dispatch();
-        };
-        self2.peek = function(cb) {
-          offset = 0;
-          saw.nest(function() {
-            cb.call(this, vars.store);
-            this.tap(function() {
-              offset = null;
-            });
-          });
-        };
-        return self2;
       }
-      ;
-      var stream = Chainsaw.light(builder);
-      stream.writable = true;
-      var buffers = Buffers();
-      stream.write = function(buf) {
-        buffers.push(buf);
-        dispatch();
-      };
-      var vars = Vars();
-      var done = false, caughtEnd = false;
-      stream.end = function() {
-        caughtEnd = true;
-      };
-      stream.pipe = Stream.prototype.pipe;
-      Object.getOwnPropertyNames(EventEmitter.prototype).forEach(function(name) {
-        stream[name] = EventEmitter.prototype[name];
+      function WriteStream(path, options) {
+        if (!(this instanceof WriteStream)) return new WriteStream(path, options);
+        Stream.call(this);
+        this.path = path;
+        this.fd = null;
+        this.writable = true;
+        this.flags = "w";
+        this.encoding = "binary";
+        this.mode = 438;
+        this.bytesWritten = 0;
+        options = options || {};
+        var keys = Object.keys(options);
+        for (var index = 0, length = keys.length; index < length; index++) {
+          var key = keys[index];
+          this[key] = options[key];
+        }
+        if (this.start !== void 0) {
+          if ("number" !== typeof this.start) {
+            throw TypeError("start must be a Number");
+          }
+          if (this.start < 0) {
+            throw new Error("start must be >= zero");
+          }
+          this.pos = this.start;
+        }
+        this.busy = false;
+        this._queue = [];
+        if (this.fd === null) {
+          this._open = fs2.open;
+          this._queue.push([this._open, this.path, this.flags, this.mode, void 0]);
+          this.flush();
+        }
+      }
+    }
+  }
+});
+
+// node_modules/graceful-fs/clone.js
+var require_clone2 = __commonJS({
+  "node_modules/graceful-fs/clone.js"(exports2, module2) {
+    "use strict";
+    module2.exports = clone;
+    var getPrototypeOf = Object.getPrototypeOf || function(obj2) {
+      return obj2.__proto__;
+    };
+    function clone(obj2) {
+      if (obj2 === null || typeof obj2 !== "object")
+        return obj2;
+      if (obj2 instanceof Object)
+        var copy = { __proto__: getPrototypeOf(obj2) };
+      else
+        var copy = /* @__PURE__ */ Object.create(null);
+      Object.getOwnPropertyNames(obj2).forEach(function(key) {
+        Object.defineProperty(copy, key, Object.getOwnPropertyDescriptor(obj2, key));
       });
+      return copy;
+    }
+  }
+});
+
+// node_modules/graceful-fs/graceful-fs.js
+var require_graceful_fs2 = __commonJS({
+  "node_modules/graceful-fs/graceful-fs.js"(exports2, module2) {
+    var fs2 = require("fs");
+    var polyfills = require_polyfills2();
+    var legacy = require_legacy_streams2();
+    var clone = require_clone2();
+    var util = require("util");
+    var gracefulQueue;
+    var previousSymbol;
+    if (typeof Symbol === "function" && typeof Symbol.for === "function") {
+      gracefulQueue = /* @__PURE__ */ Symbol.for("graceful-fs.queue");
+      previousSymbol = /* @__PURE__ */ Symbol.for("graceful-fs.previous");
+    } else {
+      gracefulQueue = "___graceful-fs.queue";
+      previousSymbol = "___graceful-fs.previous";
+    }
+    function noop() {
+    }
+    function publishQueue(context, queue2) {
+      Object.defineProperty(context, gracefulQueue, {
+        get: function() {
+          return queue2;
+        }
+      });
+    }
+    var debug = noop;
+    if (util.debuglog)
+      debug = util.debuglog("gfs4");
+    else if (/\bgfs4\b/i.test(process.env.NODE_DEBUG || ""))
+      debug = function() {
+        var m = util.format.apply(util, arguments);
+        m = "GFS4: " + m.split(/\n/).join("\nGFS4: ");
+        console.error(m);
+      };
+    if (!fs2[gracefulQueue]) {
+      queue = global[gracefulQueue] || [];
+      publishQueue(fs2, queue);
+      fs2.close = (function(fs$close) {
+        function close(fd, cb) {
+          return fs$close.call(fs2, fd, function(err) {
+            if (!err) {
+              resetQueue();
+            }
+            if (typeof cb === "function")
+              cb.apply(this, arguments);
+          });
+        }
+        Object.defineProperty(close, previousSymbol, {
+          value: fs$close
+        });
+        return close;
+      })(fs2.close);
+      fs2.closeSync = (function(fs$closeSync) {
+        function closeSync(fd) {
+          fs$closeSync.apply(fs2, arguments);
+          resetQueue();
+        }
+        Object.defineProperty(closeSync, previousSymbol, {
+          value: fs$closeSync
+        });
+        return closeSync;
+      })(fs2.closeSync);
+      if (/\bgfs4\b/i.test(process.env.NODE_DEBUG || "")) {
+        process.on("exit", function() {
+          debug(fs2[gracefulQueue]);
+          require("assert").equal(fs2[gracefulQueue].length, 0);
+        });
+      }
+    }
+    var queue;
+    if (!global[gracefulQueue]) {
+      publishQueue(global, fs2[gracefulQueue]);
+    }
+    module2.exports = patch(clone(fs2));
+    if (process.env.TEST_GRACEFUL_FS_GLOBAL_PATCH && !fs2.__patched) {
+      module2.exports = patch(fs2);
+      fs2.__patched = true;
+    }
+    function patch(fs3) {
+      polyfills(fs3);
+      fs3.gracefulify = patch;
+      fs3.createReadStream = createReadStream;
+      fs3.createWriteStream = createWriteStream;
+      var fs$readFile = fs3.readFile;
+      fs3.readFile = readFile;
+      function readFile(path, options, cb) {
+        if (typeof options === "function")
+          cb = options, options = null;
+        return go$readFile(path, options, cb);
+        function go$readFile(path2, options2, cb2, startTime) {
+          return fs$readFile(path2, options2, function(err) {
+            if (err && (err.code === "EMFILE" || err.code === "ENFILE"))
+              enqueue([go$readFile, [path2, options2, cb2], err, startTime || Date.now(), Date.now()]);
+            else {
+              if (typeof cb2 === "function")
+                cb2.apply(this, arguments);
+            }
+          });
+        }
+      }
+      var fs$writeFile = fs3.writeFile;
+      fs3.writeFile = writeFile;
+      function writeFile(path, data, options, cb) {
+        if (typeof options === "function")
+          cb = options, options = null;
+        return go$writeFile(path, data, options, cb);
+        function go$writeFile(path2, data2, options2, cb2, startTime) {
+          return fs$writeFile(path2, data2, options2, function(err) {
+            if (err && (err.code === "EMFILE" || err.code === "ENFILE"))
+              enqueue([go$writeFile, [path2, data2, options2, cb2], err, startTime || Date.now(), Date.now()]);
+            else {
+              if (typeof cb2 === "function")
+                cb2.apply(this, arguments);
+            }
+          });
+        }
+      }
+      var fs$appendFile = fs3.appendFile;
+      if (fs$appendFile)
+        fs3.appendFile = appendFile;
+      function appendFile(path, data, options, cb) {
+        if (typeof options === "function")
+          cb = options, options = null;
+        return go$appendFile(path, data, options, cb);
+        function go$appendFile(path2, data2, options2, cb2, startTime) {
+          return fs$appendFile(path2, data2, options2, function(err) {
+            if (err && (err.code === "EMFILE" || err.code === "ENFILE"))
+              enqueue([go$appendFile, [path2, data2, options2, cb2], err, startTime || Date.now(), Date.now()]);
+            else {
+              if (typeof cb2 === "function")
+                cb2.apply(this, arguments);
+            }
+          });
+        }
+      }
+      var fs$copyFile = fs3.copyFile;
+      if (fs$copyFile)
+        fs3.copyFile = copyFile;
+      function copyFile(src, dest, flags, cb) {
+        if (typeof flags === "function") {
+          cb = flags;
+          flags = 0;
+        }
+        return go$copyFile(src, dest, flags, cb);
+        function go$copyFile(src2, dest2, flags2, cb2, startTime) {
+          return fs$copyFile(src2, dest2, flags2, function(err) {
+            if (err && (err.code === "EMFILE" || err.code === "ENFILE"))
+              enqueue([go$copyFile, [src2, dest2, flags2, cb2], err, startTime || Date.now(), Date.now()]);
+            else {
+              if (typeof cb2 === "function")
+                cb2.apply(this, arguments);
+            }
+          });
+        }
+      }
+      var fs$readdir = fs3.readdir;
+      fs3.readdir = readdir;
+      var noReaddirOptionVersions = /^v[0-5]\./;
+      function readdir(path, options, cb) {
+        if (typeof options === "function")
+          cb = options, options = null;
+        var go$readdir = noReaddirOptionVersions.test(process.version) ? function go$readdir2(path2, options2, cb2, startTime) {
+          return fs$readdir(path2, fs$readdirCallback(
+            path2,
+            options2,
+            cb2,
+            startTime
+          ));
+        } : function go$readdir2(path2, options2, cb2, startTime) {
+          return fs$readdir(path2, options2, fs$readdirCallback(
+            path2,
+            options2,
+            cb2,
+            startTime
+          ));
+        };
+        return go$readdir(path, options, cb);
+        function fs$readdirCallback(path2, options2, cb2, startTime) {
+          return function(err, files) {
+            if (err && (err.code === "EMFILE" || err.code === "ENFILE"))
+              enqueue([
+                go$readdir,
+                [path2, options2, cb2],
+                err,
+                startTime || Date.now(),
+                Date.now()
+              ]);
+            else {
+              if (files && files.sort)
+                files.sort();
+              if (typeof cb2 === "function")
+                cb2.call(this, err, files);
+            }
+          };
+        }
+      }
+      if (process.version.substr(0, 4) === "v0.8") {
+        var legStreams = legacy(fs3);
+        ReadStream = legStreams.ReadStream;
+        WriteStream = legStreams.WriteStream;
+      }
+      var fs$ReadStream = fs3.ReadStream;
+      if (fs$ReadStream) {
+        ReadStream.prototype = Object.create(fs$ReadStream.prototype);
+        ReadStream.prototype.open = ReadStream$open;
+      }
+      var fs$WriteStream = fs3.WriteStream;
+      if (fs$WriteStream) {
+        WriteStream.prototype = Object.create(fs$WriteStream.prototype);
+        WriteStream.prototype.open = WriteStream$open;
+      }
+      Object.defineProperty(fs3, "ReadStream", {
+        get: function() {
+          return ReadStream;
+        },
+        set: function(val) {
+          ReadStream = val;
+        },
+        enumerable: true,
+        configurable: true
+      });
+      Object.defineProperty(fs3, "WriteStream", {
+        get: function() {
+          return WriteStream;
+        },
+        set: function(val) {
+          WriteStream = val;
+        },
+        enumerable: true,
+        configurable: true
+      });
+      var FileReadStream = ReadStream;
+      Object.defineProperty(fs3, "FileReadStream", {
+        get: function() {
+          return FileReadStream;
+        },
+        set: function(val) {
+          FileReadStream = val;
+        },
+        enumerable: true,
+        configurable: true
+      });
+      var FileWriteStream = WriteStream;
+      Object.defineProperty(fs3, "FileWriteStream", {
+        get: function() {
+          return FileWriteStream;
+        },
+        set: function(val) {
+          FileWriteStream = val;
+        },
+        enumerable: true,
+        configurable: true
+      });
+      function ReadStream(path, options) {
+        if (this instanceof ReadStream)
+          return fs$ReadStream.apply(this, arguments), this;
+        else
+          return ReadStream.apply(Object.create(ReadStream.prototype), arguments);
+      }
+      function ReadStream$open() {
+        var that = this;
+        open(that.path, that.flags, that.mode, function(err, fd) {
+          if (err) {
+            if (that.autoClose)
+              that.destroy();
+            that.emit("error", err);
+          } else {
+            that.fd = fd;
+            that.emit("open", fd);
+            that.read();
+          }
+        });
+      }
+      function WriteStream(path, options) {
+        if (this instanceof WriteStream)
+          return fs$WriteStream.apply(this, arguments), this;
+        else
+          return WriteStream.apply(Object.create(WriteStream.prototype), arguments);
+      }
+      function WriteStream$open() {
+        var that = this;
+        open(that.path, that.flags, that.mode, function(err, fd) {
+          if (err) {
+            that.destroy();
+            that.emit("error", err);
+          } else {
+            that.fd = fd;
+            that.emit("open", fd);
+          }
+        });
+      }
+      function createReadStream(path, options) {
+        return new fs3.ReadStream(path, options);
+      }
+      function createWriteStream(path, options) {
+        return new fs3.WriteStream(path, options);
+      }
+      var fs$open = fs3.open;
+      fs3.open = open;
+      function open(path, flags, mode, cb) {
+        if (typeof mode === "function")
+          cb = mode, mode = null;
+        return go$open(path, flags, mode, cb);
+        function go$open(path2, flags2, mode2, cb2, startTime) {
+          return fs$open(path2, flags2, mode2, function(err, fd) {
+            if (err && (err.code === "EMFILE" || err.code === "ENFILE"))
+              enqueue([go$open, [path2, flags2, mode2, cb2], err, startTime || Date.now(), Date.now()]);
+            else {
+              if (typeof cb2 === "function")
+                cb2.apply(this, arguments);
+            }
+          });
+        }
+      }
+      return fs3;
+    }
+    function enqueue(elem) {
+      debug("ENQUEUE", elem[0].name, elem[1]);
+      fs2[gracefulQueue].push(elem);
+      retry();
+    }
+    var retryTimer;
+    function resetQueue() {
+      var now = Date.now();
+      for (var i = 0; i < fs2[gracefulQueue].length; ++i) {
+        if (fs2[gracefulQueue][i].length > 2) {
+          fs2[gracefulQueue][i][3] = now;
+          fs2[gracefulQueue][i][4] = now;
+        }
+      }
+      retry();
+    }
+    function retry() {
+      clearTimeout(retryTimer);
+      retryTimer = void 0;
+      if (fs2[gracefulQueue].length === 0)
+        return;
+      var elem = fs2[gracefulQueue].shift();
+      var fn = elem[0];
+      var args = elem[1];
+      var err = elem[2];
+      var startTime = elem[3];
+      var lastTime = elem[4];
+      if (startTime === void 0) {
+        debug("RETRY", fn.name, args);
+        fn.apply(null, args);
+      } else if (Date.now() - startTime >= 6e4) {
+        debug("TIMEOUT", fn.name, args);
+        var cb = args.pop();
+        if (typeof cb === "function")
+          cb.call(null, err);
+      } else {
+        var sinceAttempt = Date.now() - lastTime;
+        var sinceStart = Math.max(lastTime - startTime, 1);
+        var desiredDelay = Math.min(sinceStart * 1.2, 100);
+        if (sinceAttempt >= desiredDelay) {
+          debug("RETRY", fn.name, args);
+          fn.apply(null, args.concat([startTime]));
+        } else {
+          fs2[gracefulQueue].push(elem);
+        }
+      }
+      if (retryTimer === void 0) {
+        retryTimer = setTimeout(retry, 0);
+      }
+    }
+  }
+});
+
+// node_modules/fs-extra/lib/fs/index.js
+var require_fs2 = __commonJS({
+  "node_modules/fs-extra/lib/fs/index.js"(exports2) {
+    "use strict";
+    var u = require_universalify().fromCallback;
+    var fs2 = require_graceful_fs2();
+    var api = [
+      "access",
+      "appendFile",
+      "chmod",
+      "chown",
+      "close",
+      "copyFile",
+      "fchmod",
+      "fchown",
+      "fdatasync",
+      "fstat",
+      "fsync",
+      "ftruncate",
+      "futimes",
+      "lchmod",
+      "lchown",
+      "link",
+      "lstat",
+      "mkdir",
+      "mkdtemp",
+      "open",
+      "opendir",
+      "readdir",
+      "readFile",
+      "readlink",
+      "realpath",
+      "rename",
+      "rm",
+      "rmdir",
+      "stat",
+      "symlink",
+      "truncate",
+      "unlink",
+      "utimes",
+      "writeFile"
+    ].filter((key) => {
+      return typeof fs2[key] === "function";
+    });
+    Object.assign(exports2, fs2);
+    api.forEach((method) => {
+      exports2[method] = u(fs2[method]);
+    });
+    exports2.exists = function(filename, callback) {
+      if (typeof callback === "function") {
+        return fs2.exists(filename, callback);
+      }
+      return new Promise((resolve) => {
+        return fs2.exists(filename, resolve);
+      });
+    };
+    exports2.read = function(fd, buffer, offset, length, position, callback) {
+      if (typeof callback === "function") {
+        return fs2.read(fd, buffer, offset, length, position, callback);
+      }
+      return new Promise((resolve, reject) => {
+        fs2.read(fd, buffer, offset, length, position, (err, bytesRead, buffer2) => {
+          if (err) return reject(err);
+          resolve({ bytesRead, buffer: buffer2 });
+        });
+      });
+    };
+    exports2.write = function(fd, buffer, ...args) {
+      if (typeof args[args.length - 1] === "function") {
+        return fs2.write(fd, buffer, ...args);
+      }
+      return new Promise((resolve, reject) => {
+        fs2.write(fd, buffer, ...args, (err, bytesWritten, buffer2) => {
+          if (err) return reject(err);
+          resolve({ bytesWritten, buffer: buffer2 });
+        });
+      });
+    };
+    exports2.readv = function(fd, buffers, ...args) {
+      if (typeof args[args.length - 1] === "function") {
+        return fs2.readv(fd, buffers, ...args);
+      }
+      return new Promise((resolve, reject) => {
+        fs2.readv(fd, buffers, ...args, (err, bytesRead, buffers2) => {
+          if (err) return reject(err);
+          resolve({ bytesRead, buffers: buffers2 });
+        });
+      });
+    };
+    exports2.writev = function(fd, buffers, ...args) {
+      if (typeof args[args.length - 1] === "function") {
+        return fs2.writev(fd, buffers, ...args);
+      }
+      return new Promise((resolve, reject) => {
+        fs2.writev(fd, buffers, ...args, (err, bytesWritten, buffers2) => {
+          if (err) return reject(err);
+          resolve({ bytesWritten, buffers: buffers2 });
+        });
+      });
+    };
+    if (typeof fs2.realpath.native === "function") {
+      exports2.realpath.native = u(fs2.realpath.native);
+    } else {
+      process.emitWarning(
+        "fs.realpath.native is not a function. Is fs being monkey-patched?",
+        "Warning",
+        "fs-extra-WARN0003"
+      );
+    }
+  }
+});
+
+// node_modules/fs-extra/lib/mkdirs/utils.js
+var require_utils3 = __commonJS({
+  "node_modules/fs-extra/lib/mkdirs/utils.js"(exports2, module2) {
+    "use strict";
+    var path = require("path");
+    module2.exports.checkPath = function checkPath(pth) {
+      if (process.platform === "win32") {
+        const pathHasInvalidWinCharacters = /[<>:"|?*]/.test(pth.replace(path.parse(pth).root, ""));
+        if (pathHasInvalidWinCharacters) {
+          const error = new Error(`Path contains invalid characters: ${pth}`);
+          error.code = "EINVAL";
+          throw error;
+        }
+      }
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/mkdirs/make-dir.js
+var require_make_dir = __commonJS({
+  "node_modules/fs-extra/lib/mkdirs/make-dir.js"(exports2, module2) {
+    "use strict";
+    var fs2 = require_fs2();
+    var { checkPath } = require_utils3();
+    var getMode = (options) => {
+      const defaults = { mode: 511 };
+      if (typeof options === "number") return options;
+      return { ...defaults, ...options }.mode;
+    };
+    module2.exports.makeDir = async (dir, options) => {
+      checkPath(dir);
+      return fs2.mkdir(dir, {
+        mode: getMode(options),
+        recursive: true
+      });
+    };
+    module2.exports.makeDirSync = (dir, options) => {
+      checkPath(dir);
+      return fs2.mkdirSync(dir, {
+        mode: getMode(options),
+        recursive: true
+      });
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/mkdirs/index.js
+var require_mkdirs = __commonJS({
+  "node_modules/fs-extra/lib/mkdirs/index.js"(exports2, module2) {
+    "use strict";
+    var u = require_universalify().fromPromise;
+    var { makeDir: _makeDir, makeDirSync } = require_make_dir();
+    var makeDir = u(_makeDir);
+    module2.exports = {
+      mkdirs: makeDir,
+      mkdirsSync: makeDirSync,
+      // alias
+      mkdirp: makeDir,
+      mkdirpSync: makeDirSync,
+      ensureDir: makeDir,
+      ensureDirSync: makeDirSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/path-exists/index.js
+var require_path_exists = __commonJS({
+  "node_modules/fs-extra/lib/path-exists/index.js"(exports2, module2) {
+    "use strict";
+    var u = require_universalify().fromPromise;
+    var fs2 = require_fs2();
+    function pathExists(path) {
+      return fs2.access(path).then(() => true).catch(() => false);
+    }
+    module2.exports = {
+      pathExists: u(pathExists),
+      pathExistsSync: fs2.existsSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/util/utimes.js
+var require_utimes = __commonJS({
+  "node_modules/fs-extra/lib/util/utimes.js"(exports2, module2) {
+    "use strict";
+    var fs2 = require_graceful_fs2();
+    function utimesMillis(path, atime, mtime, callback) {
+      fs2.open(path, "r+", (err, fd) => {
+        if (err) return callback(err);
+        fs2.futimes(fd, atime, mtime, (futimesErr) => {
+          fs2.close(fd, (closeErr) => {
+            if (callback) callback(futimesErr || closeErr);
+          });
+        });
+      });
+    }
+    function utimesMillisSync(path, atime, mtime) {
+      const fd = fs2.openSync(path, "r+");
+      fs2.futimesSync(fd, atime, mtime);
+      return fs2.closeSync(fd);
+    }
+    module2.exports = {
+      utimesMillis,
+      utimesMillisSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/util/stat.js
+var require_stat = __commonJS({
+  "node_modules/fs-extra/lib/util/stat.js"(exports2, module2) {
+    "use strict";
+    var fs2 = require_fs2();
+    var path = require("path");
+    var util = require("util");
+    function getStats(src, dest, opts) {
+      const statFunc = opts.dereference ? (file) => fs2.stat(file, { bigint: true }) : (file) => fs2.lstat(file, { bigint: true });
+      return Promise.all([
+        statFunc(src),
+        statFunc(dest).catch((err) => {
+          if (err.code === "ENOENT") return null;
+          throw err;
+        })
+      ]).then(([srcStat, destStat]) => ({ srcStat, destStat }));
+    }
+    function getStatsSync(src, dest, opts) {
+      let destStat;
+      const statFunc = opts.dereference ? (file) => fs2.statSync(file, { bigint: true }) : (file) => fs2.lstatSync(file, { bigint: true });
+      const srcStat = statFunc(src);
+      try {
+        destStat = statFunc(dest);
+      } catch (err) {
+        if (err.code === "ENOENT") return { srcStat, destStat: null };
+        throw err;
+      }
+      return { srcStat, destStat };
+    }
+    function checkPaths(src, dest, funcName, opts, cb) {
+      util.callbackify(getStats)(src, dest, opts, (err, stats) => {
+        if (err) return cb(err);
+        const { srcStat, destStat } = stats;
+        if (destStat) {
+          if (areIdentical(srcStat, destStat)) {
+            const srcBaseName = path.basename(src);
+            const destBaseName = path.basename(dest);
+            if (funcName === "move" && srcBaseName !== destBaseName && srcBaseName.toLowerCase() === destBaseName.toLowerCase()) {
+              return cb(null, { srcStat, destStat, isChangingCase: true });
+            }
+            return cb(new Error("Source and destination must not be the same."));
+          }
+          if (srcStat.isDirectory() && !destStat.isDirectory()) {
+            return cb(new Error(`Cannot overwrite non-directory '${dest}' with directory '${src}'.`));
+          }
+          if (!srcStat.isDirectory() && destStat.isDirectory()) {
+            return cb(new Error(`Cannot overwrite directory '${dest}' with non-directory '${src}'.`));
+          }
+        }
+        if (srcStat.isDirectory() && isSrcSubdir(src, dest)) {
+          return cb(new Error(errMsg(src, dest, funcName)));
+        }
+        return cb(null, { srcStat, destStat });
+      });
+    }
+    function checkPathsSync(src, dest, funcName, opts) {
+      const { srcStat, destStat } = getStatsSync(src, dest, opts);
+      if (destStat) {
+        if (areIdentical(srcStat, destStat)) {
+          const srcBaseName = path.basename(src);
+          const destBaseName = path.basename(dest);
+          if (funcName === "move" && srcBaseName !== destBaseName && srcBaseName.toLowerCase() === destBaseName.toLowerCase()) {
+            return { srcStat, destStat, isChangingCase: true };
+          }
+          throw new Error("Source and destination must not be the same.");
+        }
+        if (srcStat.isDirectory() && !destStat.isDirectory()) {
+          throw new Error(`Cannot overwrite non-directory '${dest}' with directory '${src}'.`);
+        }
+        if (!srcStat.isDirectory() && destStat.isDirectory()) {
+          throw new Error(`Cannot overwrite directory '${dest}' with non-directory '${src}'.`);
+        }
+      }
+      if (srcStat.isDirectory() && isSrcSubdir(src, dest)) {
+        throw new Error(errMsg(src, dest, funcName));
+      }
+      return { srcStat, destStat };
+    }
+    function checkParentPaths(src, srcStat, dest, funcName, cb) {
+      const srcParent = path.resolve(path.dirname(src));
+      const destParent = path.resolve(path.dirname(dest));
+      if (destParent === srcParent || destParent === path.parse(destParent).root) return cb();
+      fs2.stat(destParent, { bigint: true }, (err, destStat) => {
+        if (err) {
+          if (err.code === "ENOENT") return cb();
+          return cb(err);
+        }
+        if (areIdentical(srcStat, destStat)) {
+          return cb(new Error(errMsg(src, dest, funcName)));
+        }
+        return checkParentPaths(src, srcStat, destParent, funcName, cb);
+      });
+    }
+    function checkParentPathsSync(src, srcStat, dest, funcName) {
+      const srcParent = path.resolve(path.dirname(src));
+      const destParent = path.resolve(path.dirname(dest));
+      if (destParent === srcParent || destParent === path.parse(destParent).root) return;
+      let destStat;
+      try {
+        destStat = fs2.statSync(destParent, { bigint: true });
+      } catch (err) {
+        if (err.code === "ENOENT") return;
+        throw err;
+      }
+      if (areIdentical(srcStat, destStat)) {
+        throw new Error(errMsg(src, dest, funcName));
+      }
+      return checkParentPathsSync(src, srcStat, destParent, funcName);
+    }
+    function areIdentical(srcStat, destStat) {
+      return destStat.ino && destStat.dev && destStat.ino === srcStat.ino && destStat.dev === srcStat.dev;
+    }
+    function isSrcSubdir(src, dest) {
+      const srcArr = path.resolve(src).split(path.sep).filter((i) => i);
+      const destArr = path.resolve(dest).split(path.sep).filter((i) => i);
+      return srcArr.reduce((acc, cur, i) => acc && destArr[i] === cur, true);
+    }
+    function errMsg(src, dest, funcName) {
+      return `Cannot ${funcName} '${src}' to a subdirectory of itself, '${dest}'.`;
+    }
+    module2.exports = {
+      checkPaths,
+      checkPathsSync,
+      checkParentPaths,
+      checkParentPathsSync,
+      isSrcSubdir,
+      areIdentical
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/copy/copy.js
+var require_copy = __commonJS({
+  "node_modules/fs-extra/lib/copy/copy.js"(exports2, module2) {
+    "use strict";
+    var fs2 = require_graceful_fs2();
+    var path = require("path");
+    var mkdirs = require_mkdirs().mkdirs;
+    var pathExists = require_path_exists().pathExists;
+    var utimesMillis = require_utimes().utimesMillis;
+    var stat = require_stat();
+    function copy(src, dest, opts, cb) {
+      if (typeof opts === "function" && !cb) {
+        cb = opts;
+        opts = {};
+      } else if (typeof opts === "function") {
+        opts = { filter: opts };
+      }
+      cb = cb || function() {
+      };
+      opts = opts || {};
+      opts.clobber = "clobber" in opts ? !!opts.clobber : true;
+      opts.overwrite = "overwrite" in opts ? !!opts.overwrite : opts.clobber;
+      if (opts.preserveTimestamps && process.arch === "ia32") {
+        process.emitWarning(
+          "Using the preserveTimestamps option in 32-bit node is not recommended;\n\n	see https://github.com/jprichardson/node-fs-extra/issues/269",
+          "Warning",
+          "fs-extra-WARN0001"
+        );
+      }
+      stat.checkPaths(src, dest, "copy", opts, (err, stats) => {
+        if (err) return cb(err);
+        const { srcStat, destStat } = stats;
+        stat.checkParentPaths(src, srcStat, dest, "copy", (err2) => {
+          if (err2) return cb(err2);
+          runFilter(src, dest, opts, (err3, include) => {
+            if (err3) return cb(err3);
+            if (!include) return cb();
+            checkParentDir(destStat, src, dest, opts, cb);
+          });
+        });
+      });
+    }
+    function checkParentDir(destStat, src, dest, opts, cb) {
+      const destParent = path.dirname(dest);
+      pathExists(destParent, (err, dirExists) => {
+        if (err) return cb(err);
+        if (dirExists) return getStats(destStat, src, dest, opts, cb);
+        mkdirs(destParent, (err2) => {
+          if (err2) return cb(err2);
+          return getStats(destStat, src, dest, opts, cb);
+        });
+      });
+    }
+    function runFilter(src, dest, opts, cb) {
+      if (!opts.filter) return cb(null, true);
+      Promise.resolve(opts.filter(src, dest)).then((include) => cb(null, include), (error) => cb(error));
+    }
+    function getStats(destStat, src, dest, opts, cb) {
+      const stat2 = opts.dereference ? fs2.stat : fs2.lstat;
+      stat2(src, (err, srcStat) => {
+        if (err) return cb(err);
+        if (srcStat.isDirectory()) return onDir(srcStat, destStat, src, dest, opts, cb);
+        else if (srcStat.isFile() || srcStat.isCharacterDevice() || srcStat.isBlockDevice()) return onFile(srcStat, destStat, src, dest, opts, cb);
+        else if (srcStat.isSymbolicLink()) return onLink(destStat, src, dest, opts, cb);
+        else if (srcStat.isSocket()) return cb(new Error(`Cannot copy a socket file: ${src}`));
+        else if (srcStat.isFIFO()) return cb(new Error(`Cannot copy a FIFO pipe: ${src}`));
+        return cb(new Error(`Unknown file: ${src}`));
+      });
+    }
+    function onFile(srcStat, destStat, src, dest, opts, cb) {
+      if (!destStat) return copyFile(srcStat, src, dest, opts, cb);
+      return mayCopyFile(srcStat, src, dest, opts, cb);
+    }
+    function mayCopyFile(srcStat, src, dest, opts, cb) {
+      if (opts.overwrite) {
+        fs2.unlink(dest, (err) => {
+          if (err) return cb(err);
+          return copyFile(srcStat, src, dest, opts, cb);
+        });
+      } else if (opts.errorOnExist) {
+        return cb(new Error(`'${dest}' already exists`));
+      } else return cb();
+    }
+    function copyFile(srcStat, src, dest, opts, cb) {
+      fs2.copyFile(src, dest, (err) => {
+        if (err) return cb(err);
+        if (opts.preserveTimestamps) return handleTimestampsAndMode(srcStat.mode, src, dest, cb);
+        return setDestMode(dest, srcStat.mode, cb);
+      });
+    }
+    function handleTimestampsAndMode(srcMode, src, dest, cb) {
+      if (fileIsNotWritable(srcMode)) {
+        return makeFileWritable(dest, srcMode, (err) => {
+          if (err) return cb(err);
+          return setDestTimestampsAndMode(srcMode, src, dest, cb);
+        });
+      }
+      return setDestTimestampsAndMode(srcMode, src, dest, cb);
+    }
+    function fileIsNotWritable(srcMode) {
+      return (srcMode & 128) === 0;
+    }
+    function makeFileWritable(dest, srcMode, cb) {
+      return setDestMode(dest, srcMode | 128, cb);
+    }
+    function setDestTimestampsAndMode(srcMode, src, dest, cb) {
+      setDestTimestamps(src, dest, (err) => {
+        if (err) return cb(err);
+        return setDestMode(dest, srcMode, cb);
+      });
+    }
+    function setDestMode(dest, srcMode, cb) {
+      return fs2.chmod(dest, srcMode, cb);
+    }
+    function setDestTimestamps(src, dest, cb) {
+      fs2.stat(src, (err, updatedSrcStat) => {
+        if (err) return cb(err);
+        return utimesMillis(dest, updatedSrcStat.atime, updatedSrcStat.mtime, cb);
+      });
+    }
+    function onDir(srcStat, destStat, src, dest, opts, cb) {
+      if (!destStat) return mkDirAndCopy(srcStat.mode, src, dest, opts, cb);
+      return copyDir(src, dest, opts, cb);
+    }
+    function mkDirAndCopy(srcMode, src, dest, opts, cb) {
+      fs2.mkdir(dest, (err) => {
+        if (err) return cb(err);
+        copyDir(src, dest, opts, (err2) => {
+          if (err2) return cb(err2);
+          return setDestMode(dest, srcMode, cb);
+        });
+      });
+    }
+    function copyDir(src, dest, opts, cb) {
+      fs2.readdir(src, (err, items) => {
+        if (err) return cb(err);
+        return copyDirItems(items, src, dest, opts, cb);
+      });
+    }
+    function copyDirItems(items, src, dest, opts, cb) {
+      const item = items.pop();
+      if (!item) return cb();
+      return copyDirItem(items, item, src, dest, opts, cb);
+    }
+    function copyDirItem(items, item, src, dest, opts, cb) {
+      const srcItem = path.join(src, item);
+      const destItem = path.join(dest, item);
+      runFilter(srcItem, destItem, opts, (err, include) => {
+        if (err) return cb(err);
+        if (!include) return copyDirItems(items, src, dest, opts, cb);
+        stat.checkPaths(srcItem, destItem, "copy", opts, (err2, stats) => {
+          if (err2) return cb(err2);
+          const { destStat } = stats;
+          getStats(destStat, srcItem, destItem, opts, (err3) => {
+            if (err3) return cb(err3);
+            return copyDirItems(items, src, dest, opts, cb);
+          });
+        });
+      });
+    }
+    function onLink(destStat, src, dest, opts, cb) {
+      fs2.readlink(src, (err, resolvedSrc) => {
+        if (err) return cb(err);
+        if (opts.dereference) {
+          resolvedSrc = path.resolve(process.cwd(), resolvedSrc);
+        }
+        if (!destStat) {
+          return fs2.symlink(resolvedSrc, dest, cb);
+        } else {
+          fs2.readlink(dest, (err2, resolvedDest) => {
+            if (err2) {
+              if (err2.code === "EINVAL" || err2.code === "UNKNOWN") return fs2.symlink(resolvedSrc, dest, cb);
+              return cb(err2);
+            }
+            if (opts.dereference) {
+              resolvedDest = path.resolve(process.cwd(), resolvedDest);
+            }
+            if (stat.isSrcSubdir(resolvedSrc, resolvedDest)) {
+              return cb(new Error(`Cannot copy '${resolvedSrc}' to a subdirectory of itself, '${resolvedDest}'.`));
+            }
+            if (stat.isSrcSubdir(resolvedDest, resolvedSrc)) {
+              return cb(new Error(`Cannot overwrite '${resolvedDest}' with '${resolvedSrc}'.`));
+            }
+            return copyLink(resolvedSrc, dest, cb);
+          });
+        }
+      });
+    }
+    function copyLink(resolvedSrc, dest, cb) {
+      fs2.unlink(dest, (err) => {
+        if (err) return cb(err);
+        return fs2.symlink(resolvedSrc, dest, cb);
+      });
+    }
+    module2.exports = copy;
+  }
+});
+
+// node_modules/fs-extra/lib/copy/copy-sync.js
+var require_copy_sync = __commonJS({
+  "node_modules/fs-extra/lib/copy/copy-sync.js"(exports2, module2) {
+    "use strict";
+    var fs2 = require_graceful_fs2();
+    var path = require("path");
+    var mkdirsSync = require_mkdirs().mkdirsSync;
+    var utimesMillisSync = require_utimes().utimesMillisSync;
+    var stat = require_stat();
+    function copySync(src, dest, opts) {
+      if (typeof opts === "function") {
+        opts = { filter: opts };
+      }
+      opts = opts || {};
+      opts.clobber = "clobber" in opts ? !!opts.clobber : true;
+      opts.overwrite = "overwrite" in opts ? !!opts.overwrite : opts.clobber;
+      if (opts.preserveTimestamps && process.arch === "ia32") {
+        process.emitWarning(
+          "Using the preserveTimestamps option in 32-bit node is not recommended;\n\n	see https://github.com/jprichardson/node-fs-extra/issues/269",
+          "Warning",
+          "fs-extra-WARN0002"
+        );
+      }
+      const { srcStat, destStat } = stat.checkPathsSync(src, dest, "copy", opts);
+      stat.checkParentPathsSync(src, srcStat, dest, "copy");
+      if (opts.filter && !opts.filter(src, dest)) return;
+      const destParent = path.dirname(dest);
+      if (!fs2.existsSync(destParent)) mkdirsSync(destParent);
+      return getStats(destStat, src, dest, opts);
+    }
+    function getStats(destStat, src, dest, opts) {
+      const statSync = opts.dereference ? fs2.statSync : fs2.lstatSync;
+      const srcStat = statSync(src);
+      if (srcStat.isDirectory()) return onDir(srcStat, destStat, src, dest, opts);
+      else if (srcStat.isFile() || srcStat.isCharacterDevice() || srcStat.isBlockDevice()) return onFile(srcStat, destStat, src, dest, opts);
+      else if (srcStat.isSymbolicLink()) return onLink(destStat, src, dest, opts);
+      else if (srcStat.isSocket()) throw new Error(`Cannot copy a socket file: ${src}`);
+      else if (srcStat.isFIFO()) throw new Error(`Cannot copy a FIFO pipe: ${src}`);
+      throw new Error(`Unknown file: ${src}`);
+    }
+    function onFile(srcStat, destStat, src, dest, opts) {
+      if (!destStat) return copyFile(srcStat, src, dest, opts);
+      return mayCopyFile(srcStat, src, dest, opts);
+    }
+    function mayCopyFile(srcStat, src, dest, opts) {
+      if (opts.overwrite) {
+        fs2.unlinkSync(dest);
+        return copyFile(srcStat, src, dest, opts);
+      } else if (opts.errorOnExist) {
+        throw new Error(`'${dest}' already exists`);
+      }
+    }
+    function copyFile(srcStat, src, dest, opts) {
+      fs2.copyFileSync(src, dest);
+      if (opts.preserveTimestamps) handleTimestamps(srcStat.mode, src, dest);
+      return setDestMode(dest, srcStat.mode);
+    }
+    function handleTimestamps(srcMode, src, dest) {
+      if (fileIsNotWritable(srcMode)) makeFileWritable(dest, srcMode);
+      return setDestTimestamps(src, dest);
+    }
+    function fileIsNotWritable(srcMode) {
+      return (srcMode & 128) === 0;
+    }
+    function makeFileWritable(dest, srcMode) {
+      return setDestMode(dest, srcMode | 128);
+    }
+    function setDestMode(dest, srcMode) {
+      return fs2.chmodSync(dest, srcMode);
+    }
+    function setDestTimestamps(src, dest) {
+      const updatedSrcStat = fs2.statSync(src);
+      return utimesMillisSync(dest, updatedSrcStat.atime, updatedSrcStat.mtime);
+    }
+    function onDir(srcStat, destStat, src, dest, opts) {
+      if (!destStat) return mkDirAndCopy(srcStat.mode, src, dest, opts);
+      return copyDir(src, dest, opts);
+    }
+    function mkDirAndCopy(srcMode, src, dest, opts) {
+      fs2.mkdirSync(dest);
+      copyDir(src, dest, opts);
+      return setDestMode(dest, srcMode);
+    }
+    function copyDir(src, dest, opts) {
+      fs2.readdirSync(src).forEach((item) => copyDirItem(item, src, dest, opts));
+    }
+    function copyDirItem(item, src, dest, opts) {
+      const srcItem = path.join(src, item);
+      const destItem = path.join(dest, item);
+      if (opts.filter && !opts.filter(srcItem, destItem)) return;
+      const { destStat } = stat.checkPathsSync(srcItem, destItem, "copy", opts);
+      return getStats(destStat, srcItem, destItem, opts);
+    }
+    function onLink(destStat, src, dest, opts) {
+      let resolvedSrc = fs2.readlinkSync(src);
+      if (opts.dereference) {
+        resolvedSrc = path.resolve(process.cwd(), resolvedSrc);
+      }
+      if (!destStat) {
+        return fs2.symlinkSync(resolvedSrc, dest);
+      } else {
+        let resolvedDest;
+        try {
+          resolvedDest = fs2.readlinkSync(dest);
+        } catch (err) {
+          if (err.code === "EINVAL" || err.code === "UNKNOWN") return fs2.symlinkSync(resolvedSrc, dest);
+          throw err;
+        }
+        if (opts.dereference) {
+          resolvedDest = path.resolve(process.cwd(), resolvedDest);
+        }
+        if (stat.isSrcSubdir(resolvedSrc, resolvedDest)) {
+          throw new Error(`Cannot copy '${resolvedSrc}' to a subdirectory of itself, '${resolvedDest}'.`);
+        }
+        if (stat.isSrcSubdir(resolvedDest, resolvedSrc)) {
+          throw new Error(`Cannot overwrite '${resolvedDest}' with '${resolvedSrc}'.`);
+        }
+        return copyLink(resolvedSrc, dest);
+      }
+    }
+    function copyLink(resolvedSrc, dest) {
+      fs2.unlinkSync(dest);
+      return fs2.symlinkSync(resolvedSrc, dest);
+    }
+    module2.exports = copySync;
+  }
+});
+
+// node_modules/fs-extra/lib/copy/index.js
+var require_copy2 = __commonJS({
+  "node_modules/fs-extra/lib/copy/index.js"(exports2, module2) {
+    "use strict";
+    var u = require_universalify().fromCallback;
+    module2.exports = {
+      copy: u(require_copy()),
+      copySync: require_copy_sync()
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/remove/index.js
+var require_remove = __commonJS({
+  "node_modules/fs-extra/lib/remove/index.js"(exports2, module2) {
+    "use strict";
+    var fs2 = require_graceful_fs2();
+    var u = require_universalify().fromCallback;
+    function remove(path, callback) {
+      fs2.rm(path, { recursive: true, force: true }, callback);
+    }
+    function removeSync(path) {
+      fs2.rmSync(path, { recursive: true, force: true });
+    }
+    module2.exports = {
+      remove: u(remove),
+      removeSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/empty/index.js
+var require_empty = __commonJS({
+  "node_modules/fs-extra/lib/empty/index.js"(exports2, module2) {
+    "use strict";
+    var u = require_universalify().fromPromise;
+    var fs2 = require_fs2();
+    var path = require("path");
+    var mkdir = require_mkdirs();
+    var remove = require_remove();
+    var emptyDir = u(async function emptyDir2(dir) {
+      let items;
+      try {
+        items = await fs2.readdir(dir);
+      } catch {
+        return mkdir.mkdirs(dir);
+      }
+      return Promise.all(items.map((item) => remove.remove(path.join(dir, item))));
+    });
+    function emptyDirSync(dir) {
+      let items;
+      try {
+        items = fs2.readdirSync(dir);
+      } catch {
+        return mkdir.mkdirsSync(dir);
+      }
+      items.forEach((item) => {
+        item = path.join(dir, item);
+        remove.removeSync(item);
+      });
+    }
+    module2.exports = {
+      emptyDirSync,
+      emptydirSync: emptyDirSync,
+      emptyDir,
+      emptydir: emptyDir
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/ensure/file.js
+var require_file3 = __commonJS({
+  "node_modules/fs-extra/lib/ensure/file.js"(exports2, module2) {
+    "use strict";
+    var u = require_universalify().fromCallback;
+    var path = require("path");
+    var fs2 = require_graceful_fs2();
+    var mkdir = require_mkdirs();
+    function createFile(file, callback) {
+      function makeFile() {
+        fs2.writeFile(file, "", (err) => {
+          if (err) return callback(err);
+          callback();
+        });
+      }
+      fs2.stat(file, (err, stats) => {
+        if (!err && stats.isFile()) return callback();
+        const dir = path.dirname(file);
+        fs2.stat(dir, (err2, stats2) => {
+          if (err2) {
+            if (err2.code === "ENOENT") {
+              return mkdir.mkdirs(dir, (err3) => {
+                if (err3) return callback(err3);
+                makeFile();
+              });
+            }
+            return callback(err2);
+          }
+          if (stats2.isDirectory()) makeFile();
+          else {
+            fs2.readdir(dir, (err3) => {
+              if (err3) return callback(err3);
+            });
+          }
+        });
+      });
+    }
+    function createFileSync(file) {
+      let stats;
+      try {
+        stats = fs2.statSync(file);
+      } catch {
+      }
+      if (stats && stats.isFile()) return;
+      const dir = path.dirname(file);
+      try {
+        if (!fs2.statSync(dir).isDirectory()) {
+          fs2.readdirSync(dir);
+        }
+      } catch (err) {
+        if (err && err.code === "ENOENT") mkdir.mkdirsSync(dir);
+        else throw err;
+      }
+      fs2.writeFileSync(file, "");
+    }
+    module2.exports = {
+      createFile: u(createFile),
+      createFileSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/ensure/link.js
+var require_link = __commonJS({
+  "node_modules/fs-extra/lib/ensure/link.js"(exports2, module2) {
+    "use strict";
+    var u = require_universalify().fromCallback;
+    var path = require("path");
+    var fs2 = require_graceful_fs2();
+    var mkdir = require_mkdirs();
+    var pathExists = require_path_exists().pathExists;
+    var { areIdentical } = require_stat();
+    function createLink(srcpath, dstpath, callback) {
+      function makeLink(srcpath2, dstpath2) {
+        fs2.link(srcpath2, dstpath2, (err) => {
+          if (err) return callback(err);
+          callback(null);
+        });
+      }
+      fs2.lstat(dstpath, (_2, dstStat) => {
+        fs2.lstat(srcpath, (err, srcStat) => {
+          if (err) {
+            err.message = err.message.replace("lstat", "ensureLink");
+            return callback(err);
+          }
+          if (dstStat && areIdentical(srcStat, dstStat)) return callback(null);
+          const dir = path.dirname(dstpath);
+          pathExists(dir, (err2, dirExists) => {
+            if (err2) return callback(err2);
+            if (dirExists) return makeLink(srcpath, dstpath);
+            mkdir.mkdirs(dir, (err3) => {
+              if (err3) return callback(err3);
+              makeLink(srcpath, dstpath);
+            });
+          });
+        });
+      });
+    }
+    function createLinkSync(srcpath, dstpath) {
+      let dstStat;
+      try {
+        dstStat = fs2.lstatSync(dstpath);
+      } catch {
+      }
+      try {
+        const srcStat = fs2.lstatSync(srcpath);
+        if (dstStat && areIdentical(srcStat, dstStat)) return;
+      } catch (err) {
+        err.message = err.message.replace("lstat", "ensureLink");
+        throw err;
+      }
+      const dir = path.dirname(dstpath);
+      const dirExists = fs2.existsSync(dir);
+      if (dirExists) return fs2.linkSync(srcpath, dstpath);
+      mkdir.mkdirsSync(dir);
+      return fs2.linkSync(srcpath, dstpath);
+    }
+    module2.exports = {
+      createLink: u(createLink),
+      createLinkSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/ensure/symlink-paths.js
+var require_symlink_paths = __commonJS({
+  "node_modules/fs-extra/lib/ensure/symlink-paths.js"(exports2, module2) {
+    "use strict";
+    var path = require("path");
+    var fs2 = require_graceful_fs2();
+    var pathExists = require_path_exists().pathExists;
+    function symlinkPaths(srcpath, dstpath, callback) {
+      if (path.isAbsolute(srcpath)) {
+        return fs2.lstat(srcpath, (err) => {
+          if (err) {
+            err.message = err.message.replace("lstat", "ensureSymlink");
+            return callback(err);
+          }
+          return callback(null, {
+            toCwd: srcpath,
+            toDst: srcpath
+          });
+        });
+      } else {
+        const dstdir = path.dirname(dstpath);
+        const relativeToDst = path.join(dstdir, srcpath);
+        return pathExists(relativeToDst, (err, exists) => {
+          if (err) return callback(err);
+          if (exists) {
+            return callback(null, {
+              toCwd: relativeToDst,
+              toDst: srcpath
+            });
+          } else {
+            return fs2.lstat(srcpath, (err2) => {
+              if (err2) {
+                err2.message = err2.message.replace("lstat", "ensureSymlink");
+                return callback(err2);
+              }
+              return callback(null, {
+                toCwd: srcpath,
+                toDst: path.relative(dstdir, srcpath)
+              });
+            });
+          }
+        });
+      }
+    }
+    function symlinkPathsSync(srcpath, dstpath) {
+      let exists;
+      if (path.isAbsolute(srcpath)) {
+        exists = fs2.existsSync(srcpath);
+        if (!exists) throw new Error("absolute srcpath does not exist");
+        return {
+          toCwd: srcpath,
+          toDst: srcpath
+        };
+      } else {
+        const dstdir = path.dirname(dstpath);
+        const relativeToDst = path.join(dstdir, srcpath);
+        exists = fs2.existsSync(relativeToDst);
+        if (exists) {
+          return {
+            toCwd: relativeToDst,
+            toDst: srcpath
+          };
+        } else {
+          exists = fs2.existsSync(srcpath);
+          if (!exists) throw new Error("relative srcpath does not exist");
+          return {
+            toCwd: srcpath,
+            toDst: path.relative(dstdir, srcpath)
+          };
+        }
+      }
+    }
+    module2.exports = {
+      symlinkPaths,
+      symlinkPathsSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/ensure/symlink-type.js
+var require_symlink_type = __commonJS({
+  "node_modules/fs-extra/lib/ensure/symlink-type.js"(exports2, module2) {
+    "use strict";
+    var fs2 = require_graceful_fs2();
+    function symlinkType(srcpath, type, callback) {
+      callback = typeof type === "function" ? type : callback;
+      type = typeof type === "function" ? false : type;
+      if (type) return callback(null, type);
+      fs2.lstat(srcpath, (err, stats) => {
+        if (err) return callback(null, "file");
+        type = stats && stats.isDirectory() ? "dir" : "file";
+        callback(null, type);
+      });
+    }
+    function symlinkTypeSync(srcpath, type) {
+      let stats;
+      if (type) return type;
+      try {
+        stats = fs2.lstatSync(srcpath);
+      } catch {
+        return "file";
+      }
+      return stats && stats.isDirectory() ? "dir" : "file";
+    }
+    module2.exports = {
+      symlinkType,
+      symlinkTypeSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/ensure/symlink.js
+var require_symlink = __commonJS({
+  "node_modules/fs-extra/lib/ensure/symlink.js"(exports2, module2) {
+    "use strict";
+    var u = require_universalify().fromCallback;
+    var path = require("path");
+    var fs2 = require_fs2();
+    var _mkdirs = require_mkdirs();
+    var mkdirs = _mkdirs.mkdirs;
+    var mkdirsSync = _mkdirs.mkdirsSync;
+    var _symlinkPaths = require_symlink_paths();
+    var symlinkPaths = _symlinkPaths.symlinkPaths;
+    var symlinkPathsSync = _symlinkPaths.symlinkPathsSync;
+    var _symlinkType = require_symlink_type();
+    var symlinkType = _symlinkType.symlinkType;
+    var symlinkTypeSync = _symlinkType.symlinkTypeSync;
+    var pathExists = require_path_exists().pathExists;
+    var { areIdentical } = require_stat();
+    function createSymlink(srcpath, dstpath, type, callback) {
+      callback = typeof type === "function" ? type : callback;
+      type = typeof type === "function" ? false : type;
+      fs2.lstat(dstpath, (err, stats) => {
+        if (!err && stats.isSymbolicLink()) {
+          Promise.all([
+            fs2.stat(srcpath),
+            fs2.stat(dstpath)
+          ]).then(([srcStat, dstStat]) => {
+            if (areIdentical(srcStat, dstStat)) return callback(null);
+            _createSymlink(srcpath, dstpath, type, callback);
+          });
+        } else _createSymlink(srcpath, dstpath, type, callback);
+      });
+    }
+    function _createSymlink(srcpath, dstpath, type, callback) {
+      symlinkPaths(srcpath, dstpath, (err, relative) => {
+        if (err) return callback(err);
+        srcpath = relative.toDst;
+        symlinkType(relative.toCwd, type, (err2, type2) => {
+          if (err2) return callback(err2);
+          const dir = path.dirname(dstpath);
+          pathExists(dir, (err3, dirExists) => {
+            if (err3) return callback(err3);
+            if (dirExists) return fs2.symlink(srcpath, dstpath, type2, callback);
+            mkdirs(dir, (err4) => {
+              if (err4) return callback(err4);
+              fs2.symlink(srcpath, dstpath, type2, callback);
+            });
+          });
+        });
+      });
+    }
+    function createSymlinkSync(srcpath, dstpath, type) {
+      let stats;
+      try {
+        stats = fs2.lstatSync(dstpath);
+      } catch {
+      }
+      if (stats && stats.isSymbolicLink()) {
+        const srcStat = fs2.statSync(srcpath);
+        const dstStat = fs2.statSync(dstpath);
+        if (areIdentical(srcStat, dstStat)) return;
+      }
+      const relative = symlinkPathsSync(srcpath, dstpath);
+      srcpath = relative.toDst;
+      type = symlinkTypeSync(relative.toCwd, type);
+      const dir = path.dirname(dstpath);
+      const exists = fs2.existsSync(dir);
+      if (exists) return fs2.symlinkSync(srcpath, dstpath, type);
+      mkdirsSync(dir);
+      return fs2.symlinkSync(srcpath, dstpath, type);
+    }
+    module2.exports = {
+      createSymlink: u(createSymlink),
+      createSymlinkSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/ensure/index.js
+var require_ensure = __commonJS({
+  "node_modules/fs-extra/lib/ensure/index.js"(exports2, module2) {
+    "use strict";
+    var { createFile, createFileSync } = require_file3();
+    var { createLink, createLinkSync } = require_link();
+    var { createSymlink, createSymlinkSync } = require_symlink();
+    module2.exports = {
+      // file
+      createFile,
+      createFileSync,
+      ensureFile: createFile,
+      ensureFileSync: createFileSync,
+      // link
+      createLink,
+      createLinkSync,
+      ensureLink: createLink,
+      ensureLinkSync: createLinkSync,
+      // symlink
+      createSymlink,
+      createSymlinkSync,
+      ensureSymlink: createSymlink,
+      ensureSymlinkSync: createSymlinkSync
+    };
+  }
+});
+
+// node_modules/jsonfile/utils.js
+var require_utils4 = __commonJS({
+  "node_modules/jsonfile/utils.js"(exports2, module2) {
+    function stringify2(obj2, { EOL = "\n", finalEOL = true, replacer = null, spaces } = {}) {
+      const EOF = finalEOL ? EOL : "";
+      const str = JSON.stringify(obj2, replacer, spaces);
+      if (str === void 0) {
+        throw new TypeError(`Converting ${typeof obj2} value to JSON is not supported`);
+      }
+      return str.replace(/\n/g, EOL) + EOF;
+    }
+    function stripBom(content) {
+      if (Buffer.isBuffer(content)) content = content.toString("utf8");
+      return content.replace(/^\uFEFF/, "");
+    }
+    module2.exports = { stringify: stringify2, stripBom };
+  }
+});
+
+// node_modules/jsonfile/index.js
+var require_jsonfile = __commonJS({
+  "node_modules/jsonfile/index.js"(exports2, module2) {
+    var _fs;
+    try {
+      _fs = require_graceful_fs2();
+    } catch (_2) {
+      _fs = require("fs");
+    }
+    var universalify = require_universalify();
+    var { stringify: stringify2, stripBom } = require_utils4();
+    async function _readFile(file, options = {}) {
+      if (typeof options === "string") {
+        options = { encoding: options };
+      }
+      const fs2 = options.fs || _fs;
+      const shouldThrow = "throws" in options ? options.throws : true;
+      let data = await universalify.fromCallback(fs2.readFile)(file, options);
+      data = stripBom(data);
+      let obj2;
+      try {
+        obj2 = JSON.parse(data, options ? options.reviver : null);
+      } catch (err) {
+        if (shouldThrow) {
+          err.message = `${file}: ${err.message}`;
+          throw err;
+        } else {
+          return null;
+        }
+      }
+      return obj2;
+    }
+    var readFile = universalify.fromPromise(_readFile);
+    function readFileSync(file, options = {}) {
+      if (typeof options === "string") {
+        options = { encoding: options };
+      }
+      const fs2 = options.fs || _fs;
+      const shouldThrow = "throws" in options ? options.throws : true;
+      try {
+        let content = fs2.readFileSync(file, options);
+        content = stripBom(content);
+        return JSON.parse(content, options.reviver);
+      } catch (err) {
+        if (shouldThrow) {
+          err.message = `${file}: ${err.message}`;
+          throw err;
+        } else {
+          return null;
+        }
+      }
+    }
+    async function _writeFile(file, obj2, options = {}) {
+      const fs2 = options.fs || _fs;
+      const str = stringify2(obj2, options);
+      await universalify.fromCallback(fs2.writeFile)(file, str, options);
+    }
+    var writeFile = universalify.fromPromise(_writeFile);
+    function writeFileSync(file, obj2, options = {}) {
+      const fs2 = options.fs || _fs;
+      const str = stringify2(obj2, options);
+      return fs2.writeFileSync(file, str, options);
+    }
+    module2.exports = {
+      readFile,
+      readFileSync,
+      writeFile,
+      writeFileSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/json/jsonfile.js
+var require_jsonfile2 = __commonJS({
+  "node_modules/fs-extra/lib/json/jsonfile.js"(exports2, module2) {
+    "use strict";
+    var jsonFile2 = require_jsonfile();
+    module2.exports = {
+      // jsonfile exports
+      readJson: jsonFile2.readFile,
+      readJsonSync: jsonFile2.readFileSync,
+      writeJson: jsonFile2.writeFile,
+      writeJsonSync: jsonFile2.writeFileSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/output-file/index.js
+var require_output_file = __commonJS({
+  "node_modules/fs-extra/lib/output-file/index.js"(exports2, module2) {
+    "use strict";
+    var u = require_universalify().fromCallback;
+    var fs2 = require_graceful_fs2();
+    var path = require("path");
+    var mkdir = require_mkdirs();
+    var pathExists = require_path_exists().pathExists;
+    function outputFile2(file, data, encoding, callback) {
+      if (typeof encoding === "function") {
+        callback = encoding;
+        encoding = "utf8";
+      }
+      const dir = path.dirname(file);
+      pathExists(dir, (err, itDoes) => {
+        if (err) return callback(err);
+        if (itDoes) return fs2.writeFile(file, data, encoding, callback);
+        mkdir.mkdirs(dir, (err2) => {
+          if (err2) return callback(err2);
+          fs2.writeFile(file, data, encoding, callback);
+        });
+      });
+    }
+    function outputFileSync(file, ...args) {
+      const dir = path.dirname(file);
+      if (fs2.existsSync(dir)) {
+        return fs2.writeFileSync(file, ...args);
+      }
+      mkdir.mkdirsSync(dir);
+      fs2.writeFileSync(file, ...args);
+    }
+    module2.exports = {
+      outputFile: u(outputFile2),
+      outputFileSync
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/json/output-json.js
+var require_output_json = __commonJS({
+  "node_modules/fs-extra/lib/json/output-json.js"(exports2, module2) {
+    "use strict";
+    var { stringify: stringify2 } = require_utils4();
+    var { outputFile: outputFile2 } = require_output_file();
+    async function outputJson(file, data, options = {}) {
+      const str = stringify2(data, options);
+      await outputFile2(file, str, options);
+    }
+    module2.exports = outputJson;
+  }
+});
+
+// node_modules/fs-extra/lib/json/output-json-sync.js
+var require_output_json_sync = __commonJS({
+  "node_modules/fs-extra/lib/json/output-json-sync.js"(exports2, module2) {
+    "use strict";
+    var { stringify: stringify2 } = require_utils4();
+    var { outputFileSync } = require_output_file();
+    function outputJsonSync(file, data, options) {
+      const str = stringify2(data, options);
+      outputFileSync(file, str, options);
+    }
+    module2.exports = outputJsonSync;
+  }
+});
+
+// node_modules/fs-extra/lib/json/index.js
+var require_json2 = __commonJS({
+  "node_modules/fs-extra/lib/json/index.js"(exports2, module2) {
+    "use strict";
+    var u = require_universalify().fromPromise;
+    var jsonFile2 = require_jsonfile2();
+    jsonFile2.outputJson = u(require_output_json());
+    jsonFile2.outputJsonSync = require_output_json_sync();
+    jsonFile2.outputJSON = jsonFile2.outputJson;
+    jsonFile2.outputJSONSync = jsonFile2.outputJsonSync;
+    jsonFile2.writeJSON = jsonFile2.writeJson;
+    jsonFile2.writeJSONSync = jsonFile2.writeJsonSync;
+    jsonFile2.readJSON = jsonFile2.readJson;
+    jsonFile2.readJSONSync = jsonFile2.readJsonSync;
+    module2.exports = jsonFile2;
+  }
+});
+
+// node_modules/fs-extra/lib/move/move.js
+var require_move = __commonJS({
+  "node_modules/fs-extra/lib/move/move.js"(exports2, module2) {
+    "use strict";
+    var fs2 = require_graceful_fs2();
+    var path = require("path");
+    var copy = require_copy2().copy;
+    var remove = require_remove().remove;
+    var mkdirp = require_mkdirs().mkdirp;
+    var pathExists = require_path_exists().pathExists;
+    var stat = require_stat();
+    function move(src, dest, opts, cb) {
+      if (typeof opts === "function") {
+        cb = opts;
+        opts = {};
+      }
+      opts = opts || {};
+      const overwrite = opts.overwrite || opts.clobber || false;
+      stat.checkPaths(src, dest, "move", opts, (err, stats) => {
+        if (err) return cb(err);
+        const { srcStat, isChangingCase = false } = stats;
+        stat.checkParentPaths(src, srcStat, dest, "move", (err2) => {
+          if (err2) return cb(err2);
+          if (isParentRoot(dest)) return doRename(src, dest, overwrite, isChangingCase, cb);
+          mkdirp(path.dirname(dest), (err3) => {
+            if (err3) return cb(err3);
+            return doRename(src, dest, overwrite, isChangingCase, cb);
+          });
+        });
+      });
+    }
+    function isParentRoot(dest) {
+      const parent = path.dirname(dest);
+      const parsedPath = path.parse(parent);
+      return parsedPath.root === parent;
+    }
+    function doRename(src, dest, overwrite, isChangingCase, cb) {
+      if (isChangingCase) return rename(src, dest, overwrite, cb);
+      if (overwrite) {
+        return remove(dest, (err) => {
+          if (err) return cb(err);
+          return rename(src, dest, overwrite, cb);
+        });
+      }
+      pathExists(dest, (err, destExists) => {
+        if (err) return cb(err);
+        if (destExists) return cb(new Error("dest already exists."));
+        return rename(src, dest, overwrite, cb);
+      });
+    }
+    function rename(src, dest, overwrite, cb) {
+      fs2.rename(src, dest, (err) => {
+        if (!err) return cb();
+        if (err.code !== "EXDEV") return cb(err);
+        return moveAcrossDevice(src, dest, overwrite, cb);
+      });
+    }
+    function moveAcrossDevice(src, dest, overwrite, cb) {
+      const opts = {
+        overwrite,
+        errorOnExist: true,
+        preserveTimestamps: true
+      };
+      copy(src, dest, opts, (err) => {
+        if (err) return cb(err);
+        return remove(src, cb);
+      });
+    }
+    module2.exports = move;
+  }
+});
+
+// node_modules/fs-extra/lib/move/move-sync.js
+var require_move_sync = __commonJS({
+  "node_modules/fs-extra/lib/move/move-sync.js"(exports2, module2) {
+    "use strict";
+    var fs2 = require_graceful_fs2();
+    var path = require("path");
+    var copySync = require_copy2().copySync;
+    var removeSync = require_remove().removeSync;
+    var mkdirpSync = require_mkdirs().mkdirpSync;
+    var stat = require_stat();
+    function moveSync(src, dest, opts) {
+      opts = opts || {};
+      const overwrite = opts.overwrite || opts.clobber || false;
+      const { srcStat, isChangingCase = false } = stat.checkPathsSync(src, dest, "move", opts);
+      stat.checkParentPathsSync(src, srcStat, dest, "move");
+      if (!isParentRoot(dest)) mkdirpSync(path.dirname(dest));
+      return doRename(src, dest, overwrite, isChangingCase);
+    }
+    function isParentRoot(dest) {
+      const parent = path.dirname(dest);
+      const parsedPath = path.parse(parent);
+      return parsedPath.root === parent;
+    }
+    function doRename(src, dest, overwrite, isChangingCase) {
+      if (isChangingCase) return rename(src, dest, overwrite);
+      if (overwrite) {
+        removeSync(dest);
+        return rename(src, dest, overwrite);
+      }
+      if (fs2.existsSync(dest)) throw new Error("dest already exists.");
+      return rename(src, dest, overwrite);
+    }
+    function rename(src, dest, overwrite) {
+      try {
+        fs2.renameSync(src, dest);
+      } catch (err) {
+        if (err.code !== "EXDEV") throw err;
+        return moveAcrossDevice(src, dest, overwrite);
+      }
+    }
+    function moveAcrossDevice(src, dest, overwrite) {
+      const opts = {
+        overwrite,
+        errorOnExist: true,
+        preserveTimestamps: true
+      };
+      copySync(src, dest, opts);
+      return removeSync(src);
+    }
+    module2.exports = moveSync;
+  }
+});
+
+// node_modules/fs-extra/lib/move/index.js
+var require_move2 = __commonJS({
+  "node_modules/fs-extra/lib/move/index.js"(exports2, module2) {
+    "use strict";
+    var u = require_universalify().fromCallback;
+    module2.exports = {
+      move: u(require_move()),
+      moveSync: require_move_sync()
+    };
+  }
+});
+
+// node_modules/fs-extra/lib/index.js
+var require_lib5 = __commonJS({
+  "node_modules/fs-extra/lib/index.js"(exports2, module2) {
+    "use strict";
+    module2.exports = {
+      // Export promiseified graceful-fs:
+      ...require_fs2(),
+      // Export extra methods:
+      ...require_copy2(),
+      ...require_empty(),
+      ...require_ensure(),
+      ...require_json2(),
+      ...require_mkdirs(),
+      ...require_move2(),
+      ...require_output_file(),
+      ...require_path_exists(),
+      ...require_remove()
+    };
+  }
+});
+
+// addons/pro/node_modules/unzipper/lib/extract.js
+var require_extract2 = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/extract.js"(exports2, module2) {
+    module2.exports = Extract;
+    var Parse = require_parse();
+    var fs2 = require_lib5();
+    var path = require("path");
+    var stream = require("stream");
+    var duplexer2 = require_duplexer2();
+    function Extract(opts) {
+      opts.path = path.resolve(path.normalize(opts.path));
+      const parser = new Parse(opts);
+      const outStream = new stream.Writable({ objectMode: true });
+      outStream._write = async function(entry, encoding, cb) {
+        const extractPath = path.join(opts.path, entry.path.replace(/\\/g, "/"));
+        const rel = path.relative(opts.path, extractPath);
+        if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) {
+          return cb();
+        }
+        if (entry.type == "Directory") {
+          await fs2.ensureDir(extractPath);
+          return cb();
+        }
+        await fs2.ensureDir(path.dirname(extractPath));
+        const writer = opts.getWriter ? opts.getWriter({ path: extractPath }) : fs2.createWriteStream(extractPath);
+        entry.pipe(writer).on("error", cb).on("close", cb);
+      };
+      const extract = duplexer2(parser, outStream);
+      parser.once("crx-header", function(crxHeader) {
+        extract.crxHeader = crxHeader;
+      });
+      parser.pipe(outStream).on("finish", function() {
+        extract.emit("close");
+      });
+      extract.promise = function() {
+        return new Promise(function(resolve, reject) {
+          extract.on("close", resolve);
+          extract.on("error", reject);
+        });
+      };
+      return extract;
+    }
+  }
+});
+
+// node_modules/node-int64/Int64.js
+var require_Int64 = __commonJS({
+  "node_modules/node-int64/Int64.js"(exports2, module2) {
+    var VAL32 = 4294967296;
+    var _HEX = [];
+    for (i = 0; i < 256; i++) {
+      _HEX[i] = (i > 15 ? "" : "0") + i.toString(16);
+    }
+    var i;
+    var Int64 = module2.exports = function(a1, a2) {
+      if (a1 instanceof Buffer) {
+        this.buffer = a1;
+        this.offset = a2 || 0;
+      } else if (Object.prototype.toString.call(a1) == "[object Uint8Array]") {
+        this.buffer = new Buffer(a1);
+        this.offset = a2 || 0;
+      } else {
+        this.buffer = this.buffer || new Buffer(8);
+        this.offset = 0;
+        this.setValue.apply(this, arguments);
+      }
+    };
+    Int64.MAX_INT = Math.pow(2, 53);
+    Int64.MIN_INT = -Math.pow(2, 53);
+    Int64.prototype = {
+      constructor: Int64,
+      /**
+       * Do in-place 2's compliment.  See
+       * http://en.wikipedia.org/wiki/Two's_complement
+       */
+      _2scomp: function() {
+        var b = this.buffer, o = this.offset, carry = 1;
+        for (var i2 = o + 7; i2 >= o; i2--) {
+          var v = (b[i2] ^ 255) + carry;
+          b[i2] = v & 255;
+          carry = v >> 8;
+        }
+      },
+      /**
+       * Set the value. Takes any of the following arguments:
+       *
+       * setValue(string) - A hexidecimal string
+       * setValue(number) - Number (throws if n is outside int64 range)
+       * setValue(hi, lo) - Raw bits as two 32-bit values
+       */
+      setValue: function(hi, lo) {
+        var negate = false;
+        if (arguments.length == 1) {
+          if (typeof hi == "number") {
+            negate = hi < 0;
+            hi = Math.abs(hi);
+            lo = hi % VAL32;
+            hi = hi / VAL32;
+            if (hi > VAL32) throw new RangeError(hi + " is outside Int64 range");
+            hi = hi | 0;
+          } else if (typeof hi == "string") {
+            hi = (hi + "").replace(/^0x/, "");
+            lo = hi.substr(-8);
+            hi = hi.length > 8 ? hi.substr(0, hi.length - 8) : "";
+            hi = parseInt(hi, 16);
+            lo = parseInt(lo, 16);
+          } else {
+            throw new Error(hi + " must be a Number or String");
+          }
+        }
+        var b = this.buffer, o = this.offset;
+        for (var i2 = 7; i2 >= 0; i2--) {
+          b[o + i2] = lo & 255;
+          lo = i2 == 4 ? hi : lo >>> 8;
+        }
+        if (negate) this._2scomp();
+      },
+      /**
+       * Convert to a native JS number.
+       *
+       * WARNING: Do not expect this value to be accurate to integer precision for
+       * large (positive or negative) numbers!
+       *
+       * @param allowImprecise If true, no check is performed to verify the
+       * returned value is accurate to integer precision.  If false, imprecise
+       * numbers (very large positive or negative numbers) will be forced to +/-
+       * Infinity.
+       */
+      toNumber: function(allowImprecise) {
+        var b = this.buffer, o = this.offset;
+        var negate = b[o] & 128, x = 0, carry = 1;
+        for (var i2 = 7, m = 1; i2 >= 0; i2--, m *= 256) {
+          var v = b[o + i2];
+          if (negate) {
+            v = (v ^ 255) + carry;
+            carry = v >> 8;
+            v = v & 255;
+          }
+          x += v * m;
+        }
+        if (!allowImprecise && x >= Int64.MAX_INT) {
+          return negate ? -Infinity : Infinity;
+        }
+        return negate ? -x : x;
+      },
+      /**
+       * Convert to a JS Number. Returns +/-Infinity for values that can't be
+       * represented to integer precision.
+       */
+      valueOf: function() {
+        return this.toNumber(false);
+      },
+      /**
+       * Return string value
+       *
+       * @param radix Just like Number#toString()'s radix
+       */
+      toString: function(radix) {
+        return this.valueOf().toString(radix || 10);
+      },
+      /**
+       * Return a string showing the buffer octets, with MSB on the left.
+       *
+       * @param sep separator string. default is '' (empty string)
+       */
+      toOctetString: function(sep) {
+        var out = new Array(8);
+        var b = this.buffer, o = this.offset;
+        for (var i2 = 0; i2 < 8; i2++) {
+          out[i2] = _HEX[b[o + i2]];
+        }
+        return out.join(sep || "");
+      },
+      /**
+       * Returns the int64's 8 bytes in a buffer.
+       *
+       * @param {bool} [rawBuffer=false]  If no offset and this is true, return the internal buffer.  Should only be used if
+       *                                  you're discarding the Int64 afterwards, as it breaks encapsulation.
+       */
+      toBuffer: function(rawBuffer) {
+        if (rawBuffer && this.offset === 0) return this.buffer;
+        var out = new Buffer(8);
+        this.buffer.copy(out, 0, this.offset, this.offset + 8);
+        return out;
+      },
+      /**
+       * Copy 8 bytes of int64 into target buffer at target offset.
+       *
+       * @param {Buffer} targetBuffer       Buffer to copy into.
+       * @param {number} [targetOffset=0]   Offset into target buffer.
+       */
+      copy: function(targetBuffer, targetOffset) {
+        this.buffer.copy(targetBuffer, targetOffset || 0, this.offset, this.offset + 8);
+      },
+      /**
+       * Returns a number indicating whether this comes before or after or is the
+       * same as the other in sort order.
+       *
+       * @param {Int64} other  Other Int64 to compare.
+       */
+      compare: function(other) {
+        if ((this.buffer[this.offset] & 128) != (other.buffer[other.offset] & 128)) {
+          return other.buffer[other.offset] - this.buffer[this.offset];
+        }
+        for (var i2 = 0; i2 < 8; i2++) {
+          if (this.buffer[this.offset + i2] !== other.buffer[other.offset + i2]) {
+            return this.buffer[this.offset + i2] - other.buffer[other.offset + i2];
+          }
+        }
+        return 0;
+      },
+      /**
+       * Returns a boolean indicating if this integer is equal to other.
+       *
+       * @param {Int64} other  Other Int64 to compare.
+       */
+      equals: function(other) {
+        return this.compare(other) === 0;
+      },
+      /**
+       * Pretty output in console.log
+       */
+      inspect: function() {
+        return "[Int64 value:" + this + " octets:" + this.toOctetString(" ") + "]";
+      }
+    };
+  }
+});
+
+// addons/pro/node_modules/unzipper/lib/Decrypt.js
+var require_Decrypt = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/Decrypt.js"(exports2, module2) {
+    var Int64 = require_Int64();
+    var Stream = require("stream");
+    if (!Stream.Writable || !Stream.Writable.prototype.destroy)
+      Stream = require_readable2();
+    var table;
+    function generateTable() {
+      const poly = 3988292384;
+      let c, n, k;
+      table = [];
+      for (n = 0; n < 256; n++) {
+        c = n;
+        for (k = 0; k < 8; k++) c = c & 1 ? poly ^ c >>> 1 : c = c >>> 1;
+        table[n] = c >>> 0;
+      }
+    }
+    function crc(ch, crc2) {
+      if (!table) generateTable();
+      if (ch.charCodeAt) ch = ch.charCodeAt(0);
+      const l2 = crc2.readUInt32BE() >> 8 & 16777215;
+      const r = table[(crc2.readUInt32BE() ^ ch >>> 0) & 255];
+      return (l2 ^ r) >>> 0;
+    }
+    function multiply(a, b) {
+      const ah = a >> 16 & 65535;
+      const al = a & 65535;
+      const bh = b >> 16 & 65535;
+      const bl = b & 65535;
+      const high = ah * bl + al * bh & 65535;
+      return (high << 16 >>> 0) + al * bl;
+    }
+    function Decrypt() {
+      if (!(this instanceof Decrypt)) return new Decrypt();
+      this.key0 = Buffer.allocUnsafe(4);
+      this.key1 = Buffer.allocUnsafe(4);
+      this.key2 = Buffer.allocUnsafe(4);
+      this.key0.writeUInt32BE(305419896, 0);
+      this.key1.writeUInt32BE(591751049, 0);
+      this.key2.writeUInt32BE(878082192, 0);
+    }
+    Decrypt.prototype.update = function(h) {
+      this.key0.writeUInt32BE(crc(h, this.key0));
+      this.key1.writeUInt32BE(
+        (this.key0.readUInt32BE() & 255 & 4294967295) + this.key1.readUInt32BE() >>> 0
+      );
+      const x = new Int64(
+        multiply(this.key1.readUInt32BE(), 134775813) + 1 & 4294967295
+      );
+      const b = Buffer.alloc(8);
+      x.copy(b, 0);
+      b.copy(this.key1, 0, 4, 8);
+      this.key2.writeUInt32BE(
+        crc((this.key1.readUInt32BE() >> 24 & 255) >>> 0, this.key2)
+      );
+    };
+    Decrypt.prototype.decryptByte = function(c) {
+      const k = (this.key2.readUInt32BE() | 2) >>> 0;
+      c = c ^ multiply(k, k ^ 1 >>> 0) >> 8 & 255;
+      this.update(c);
+      return c;
+    };
+    Decrypt.prototype.stream = function() {
+      const stream = Stream.Transform(), self2 = this;
+      stream._transform = function(d, e, cb) {
+        for (let i = 0; i < d.length; i++) {
+          d[i] = self2.decryptByte(d[i]);
+        }
+        this.push(d);
+        cb();
+      };
       return stream;
     };
-    exports2.parse = function parse2(buffer) {
-      var self2 = words(function(bytes, cb) {
-        return function(name) {
-          if (offset + bytes <= buffer.length) {
-            var buf = buffer.slice(offset, offset + bytes);
-            offset += bytes;
-            vars.set(name, cb(buf));
-          } else {
-            vars.set(name, null);
-          }
-          return self2;
-        };
+    module2.exports = Decrypt;
+  }
+});
+
+// addons/pro/node_modules/unzipper/lib/Open/unzip.js
+var require_unzip = __commonJS({
+  "addons/pro/node_modules/unzipper/lib/Open/unzip.js"(exports2, module2) {
+    var Decrypt = require_Decrypt();
+    var PullStream = require_PullStream();
+    var Stream = require("stream");
+    var zlib = require("zlib");
+    var parseExtraField = require_parseExtraField();
+    var parseDateTime = require_parseDateTime();
+    var parseBuffer = require_parseBuffer();
+    module2.exports = function unzip(source, offset, _password, directoryVars, length) {
+      const file = PullStream(), entry = Stream.PassThrough();
+      const req = source.stream(offset, length);
+      req.pipe(file).on("error", function(e) {
+        entry.emit("error", e);
       });
-      var offset = 0;
-      var vars = Vars();
-      self2.vars = vars.store;
-      self2.tap = function(cb) {
-        cb.call(self2, vars.store);
-        return self2;
-      };
-      self2.into = function(key, cb) {
-        if (!vars.get(key)) {
-          vars.set(key, {});
+      entry.vars = file.pull(30).then(function(data) {
+        let vars = parseBuffer.parse(data, [
+          ["signature", 4],
+          ["versionsNeededToExtract", 2],
+          ["flags", 2],
+          ["compressionMethod", 2],
+          ["lastModifiedTime", 2],
+          ["lastModifiedDate", 2],
+          ["crc32", 4],
+          ["compressedSize", 4],
+          ["uncompressedSize", 4],
+          ["fileNameLength", 2],
+          ["extraFieldLength", 2]
+        ]);
+        vars.lastModifiedDateTime = parseDateTime(vars.lastModifiedDate, vars.lastModifiedTime);
+        return file.pull(vars.fileNameLength).then(function(fileName) {
+          vars.fileName = fileName.toString("utf8");
+          return file.pull(vars.extraFieldLength);
+        }).then(function(extraField) {
+          let checkEncryption;
+          vars.extra = parseExtraField(extraField, vars);
+          if (directoryVars && directoryVars.compressedSize) vars = directoryVars;
+          if (vars.flags & 1) checkEncryption = file.pull(12).then(function(header) {
+            if (!_password)
+              throw new Error("MISSING_PASSWORD");
+            const decrypt = Decrypt();
+            String(_password).split("").forEach(function(d) {
+              decrypt.update(d);
+            });
+            for (let i = 0; i < header.length; i++)
+              header[i] = decrypt.decryptByte(header[i]);
+            vars.decrypt = decrypt;
+            vars.compressedSize -= 12;
+            const check = vars.flags & 8 ? vars.lastModifiedTime >> 8 & 255 : vars.crc32 >> 24 & 255;
+            if (header[11] !== check)
+              throw new Error("BAD_PASSWORD");
+            return vars;
+          });
+          return Promise.resolve(checkEncryption).then(function() {
+            entry.emit("vars", vars);
+            return vars;
+          });
+        });
+      });
+      entry.vars.then(function(vars) {
+        const fileSizeKnown = !(vars.flags & 8) || vars.compressedSize > 0;
+        let eof;
+        const inflater = vars.compressionMethod ? zlib.createInflateRaw() : Stream.PassThrough();
+        if (fileSizeKnown) {
+          entry.size = vars.uncompressedSize;
+          eof = vars.compressedSize;
+        } else {
+          eof = Buffer.alloc(4);
+          eof.writeUInt32LE(134695760, 0);
         }
-        var parent = vars;
-        vars = Vars(parent.get(key));
-        cb.call(self2, vars.store);
-        vars = parent;
-        return self2;
-      };
-      self2.loop = function(cb) {
-        var end = false;
-        var ender = function() {
-          end = true;
-        };
-        while (end === false) {
-          cb.call(self2, ender, vars.store);
-        }
-        return self2;
-      };
-      self2.buffer = function(name, size) {
-        if (typeof size === "string") {
-          size = vars.get(size);
-        }
-        var buf = buffer.slice(offset, Math.min(buffer.length, offset + size));
-        offset += size;
-        vars.set(name, buf);
-        return self2;
-      };
-      self2.skip = function(bytes) {
-        if (typeof bytes === "string") {
-          bytes = vars.get(bytes);
-        }
-        offset += bytes;
-        return self2;
-      };
-      self2.scan = function(name, search) {
-        if (typeof search === "string") {
-          search = new Buffer(search);
-        } else if (!Buffer.isBuffer(search)) {
-          throw new Error("search must be a Buffer or a string");
-        }
-        vars.set(name, null);
-        for (var i = 0; i + offset <= buffer.length - search.length + 1; i++) {
-          for (var j = 0; j < search.length && buffer[offset + i + j] === search[j]; j++) ;
-          if (j === search.length) break;
-        }
-        vars.set(name, buffer.slice(offset, offset + i));
-        offset += i + search.length;
-        return self2;
-      };
-      self2.peek = function(cb) {
-        var was = offset;
-        cb.call(self2, vars.store);
-        offset = was;
-        return self2;
-      };
-      self2.flush = function() {
-        vars.store = {};
-        return self2;
-      };
-      self2.eof = function() {
-        return offset >= buffer.length;
-      };
-      return self2;
+        let stream = file.stream(eof);
+        if (vars.decrypt)
+          stream = stream.pipe(vars.decrypt.stream());
+        stream.pipe(inflater).on("error", function(err) {
+          entry.emit("error", err);
+        }).pipe(entry).on("finish", function() {
+          if (req.destroy)
+            req.destroy();
+          else if (req.abort)
+            req.abort();
+          else if (req.close)
+            req.close();
+          else if (req.push)
+            req.push();
+          else
+            console.log("warning - unable to close stream");
+        });
+      }).catch(function(e) {
+        entry.emit("error", e);
+      });
+      return entry;
     };
-    function decodeLEu(bytes) {
-      var acc = 0;
-      for (var i = 0; i < bytes.length; i++) {
-        acc += Math.pow(256, i) * bytes[i];
-      }
-      return acc;
-    }
-    function decodeBEu(bytes) {
-      var acc = 0;
-      for (var i = 0; i < bytes.length; i++) {
-        acc += Math.pow(256, bytes.length - i - 1) * bytes[i];
-      }
-      return acc;
-    }
-    function decodeBEs(bytes) {
-      var val = decodeBEu(bytes);
-      if ((bytes[0] & 128) == 128) {
-        val -= Math.pow(256, bytes.length);
-      }
-      return val;
-    }
-    function decodeLEs(bytes) {
-      var val = decodeLEu(bytes);
-      if ((bytes[bytes.length - 1] & 128) == 128) {
-        val -= Math.pow(256, bytes.length);
-      }
-      return val;
-    }
-    function words(decode) {
-      var self2 = {};
-      [1, 2, 4, 8].forEach(function(bytes) {
-        var bits = bytes * 8;
-        self2["word" + bits + "le"] = self2["word" + bits + "lu"] = decode(bytes, decodeLEu);
-        self2["word" + bits + "ls"] = decode(bytes, decodeLEs);
-        self2["word" + bits + "be"] = self2["word" + bits + "bu"] = decode(bytes, decodeBEu);
-        self2["word" + bits + "bs"] = decode(bytes, decodeBEs);
-      });
-      self2.word8 = self2.word8u = self2.word8be;
-      self2.word8s = self2.word8bs;
-      return self2;
-    }
   }
 });
 
@@ -55008,6975 +58791,32 @@ var require_bluebird = __commonJS({
   }
 });
 
-// addons/pro/node_modules/unzipper/lib/Buffer.js
-var require_Buffer = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/Buffer.js"(exports2, module2) {
-    var Buffer2 = require("buffer").Buffer;
-    if (Buffer2.from === void 0) {
-      Buffer2.from = function(a, b, c) {
-        return new Buffer2(a, b, c);
-      };
-      Buffer2.alloc = Buffer2.from;
-    }
-    module2.exports = Buffer2;
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/isarray/index.js
-var require_isarray4 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/isarray/index.js"(exports2, module2) {
-    var toString = {}.toString;
-    module2.exports = Array.isArray || function(arr) {
-      return toString.call(arr) == "[object Array]";
-    };
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/internal/streams/stream.js
-var require_stream5 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/internal/streams/stream.js"(exports2, module2) {
-    module2.exports = require("stream");
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/safe-buffer/index.js
-var require_safe_buffer4 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/safe-buffer/index.js"(exports2, module2) {
-    var buffer = require("buffer");
-    var Buffer2 = buffer.Buffer;
-    function copyProps(src, dst) {
-      for (var key in src) {
-        dst[key] = src[key];
-      }
-    }
-    if (Buffer2.from && Buffer2.alloc && Buffer2.allocUnsafe && Buffer2.allocUnsafeSlow) {
-      module2.exports = buffer;
-    } else {
-      copyProps(buffer, exports2);
-      exports2.Buffer = SafeBuffer;
-    }
-    function SafeBuffer(arg, encodingOrOffset, length) {
-      return Buffer2(arg, encodingOrOffset, length);
-    }
-    copyProps(Buffer2, SafeBuffer);
-    SafeBuffer.from = function(arg, encodingOrOffset, length) {
-      if (typeof arg === "number") {
-        throw new TypeError("Argument must not be a number");
-      }
-      return Buffer2(arg, encodingOrOffset, length);
-    };
-    SafeBuffer.alloc = function(size, fill, encoding) {
-      if (typeof size !== "number") {
-        throw new TypeError("Argument must be a number");
-      }
-      var buf = Buffer2(size);
-      if (fill !== void 0) {
-        if (typeof encoding === "string") {
-          buf.fill(fill, encoding);
-        } else {
-          buf.fill(fill);
-        }
-      } else {
-        buf.fill(0);
-      }
-      return buf;
-    };
-    SafeBuffer.allocUnsafe = function(size) {
-      if (typeof size !== "number") {
-        throw new TypeError("Argument must be a number");
-      }
-      return Buffer2(size);
-    };
-    SafeBuffer.allocUnsafeSlow = function(size) {
-      if (typeof size !== "number") {
-        throw new TypeError("Argument must be a number");
-      }
-      return buffer.SlowBuffer(size);
-    };
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/internal/streams/BufferList.js
-var require_BufferList5 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/internal/streams/BufferList.js"(exports2, module2) {
-    "use strict";
-    function _classCallCheck(instance, Constructor) {
-      if (!(instance instanceof Constructor)) {
-        throw new TypeError("Cannot call a class as a function");
-      }
-    }
-    var Buffer2 = require_safe_buffer4().Buffer;
-    var util = require("util");
-    function copyBuffer(src, target, offset) {
-      src.copy(target, offset);
-    }
-    module2.exports = (function() {
-      function BufferList() {
-        _classCallCheck(this, BufferList);
-        this.head = null;
-        this.tail = null;
-        this.length = 0;
-      }
-      BufferList.prototype.push = function push(v) {
-        var entry = { data: v, next: null };
-        if (this.length > 0) this.tail.next = entry;
-        else this.head = entry;
-        this.tail = entry;
-        ++this.length;
-      };
-      BufferList.prototype.unshift = function unshift(v) {
-        var entry = { data: v, next: this.head };
-        if (this.length === 0) this.tail = entry;
-        this.head = entry;
-        ++this.length;
-      };
-      BufferList.prototype.shift = function shift() {
-        if (this.length === 0) return;
-        var ret2 = this.head.data;
-        if (this.length === 1) this.head = this.tail = null;
-        else this.head = this.head.next;
-        --this.length;
-        return ret2;
-      };
-      BufferList.prototype.clear = function clear() {
-        this.head = this.tail = null;
-        this.length = 0;
-      };
-      BufferList.prototype.join = function join(s) {
-        if (this.length === 0) return "";
-        var p = this.head;
-        var ret2 = "" + p.data;
-        while (p = p.next) {
-          ret2 += s + p.data;
-        }
-        return ret2;
-      };
-      BufferList.prototype.concat = function concat(n) {
-        if (this.length === 0) return Buffer2.alloc(0);
-        var ret2 = Buffer2.allocUnsafe(n >>> 0);
-        var p = this.head;
-        var i = 0;
-        while (p) {
-          copyBuffer(p.data, ret2, i);
-          i += p.data.length;
-          p = p.next;
-        }
-        return ret2;
-      };
-      return BufferList;
-    })();
-    if (util && util.inspect && util.inspect.custom) {
-      module2.exports.prototype[util.inspect.custom] = function() {
-        var obj2 = util.inspect({ length: this.length });
-        return this.constructor.name + " " + obj2;
-      };
-    }
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/internal/streams/destroy.js
-var require_destroy5 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/internal/streams/destroy.js"(exports2, module2) {
-    "use strict";
-    var pna = require_process_nextick_args();
-    function destroy(err, cb) {
-      var _this = this;
-      var readableDestroyed = this._readableState && this._readableState.destroyed;
-      var writableDestroyed = this._writableState && this._writableState.destroyed;
-      if (readableDestroyed || writableDestroyed) {
-        if (cb) {
-          cb(err);
-        } else if (err) {
-          if (!this._writableState) {
-            pna.nextTick(emitErrorNT, this, err);
-          } else if (!this._writableState.errorEmitted) {
-            this._writableState.errorEmitted = true;
-            pna.nextTick(emitErrorNT, this, err);
-          }
-        }
-        return this;
-      }
-      if (this._readableState) {
-        this._readableState.destroyed = true;
-      }
-      if (this._writableState) {
-        this._writableState.destroyed = true;
-      }
-      this._destroy(err || null, function(err2) {
-        if (!cb && err2) {
-          if (!_this._writableState) {
-            pna.nextTick(emitErrorNT, _this, err2);
-          } else if (!_this._writableState.errorEmitted) {
-            _this._writableState.errorEmitted = true;
-            pna.nextTick(emitErrorNT, _this, err2);
-          }
-        } else if (cb) {
-          cb(err2);
-        }
-      });
-      return this;
-    }
-    function undestroy() {
-      if (this._readableState) {
-        this._readableState.destroyed = false;
-        this._readableState.reading = false;
-        this._readableState.ended = false;
-        this._readableState.endEmitted = false;
-      }
-      if (this._writableState) {
-        this._writableState.destroyed = false;
-        this._writableState.ended = false;
-        this._writableState.ending = false;
-        this._writableState.finalCalled = false;
-        this._writableState.prefinished = false;
-        this._writableState.finished = false;
-        this._writableState.errorEmitted = false;
-      }
-    }
-    function emitErrorNT(self2, err) {
-      self2.emit("error", err);
-    }
-    module2.exports = {
-      destroy,
-      undestroy
-    };
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/_stream_writable.js
-var require_stream_writable5 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/_stream_writable.js"(exports2, module2) {
-    "use strict";
-    var pna = require_process_nextick_args();
-    module2.exports = Writable;
-    function CorkedRequest(state) {
-      var _this = this;
-      this.next = null;
-      this.entry = null;
-      this.finish = function() {
-        onCorkedFinish(_this, state);
-      };
-    }
-    var asyncWrite = !process.browser && ["v0.10", "v0.9."].indexOf(process.version.slice(0, 5)) > -1 ? setImmediate : pna.nextTick;
-    var Duplex;
-    Writable.WritableState = WritableState;
-    var util = Object.create(require_util());
-    util.inherits = require_inherits();
-    var internalUtil = {
-      deprecate: require_node()
-    };
-    var Stream = require_stream5();
-    var Buffer2 = require_safe_buffer4().Buffer;
-    var OurUint8Array = (typeof global !== "undefined" ? global : typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : {}).Uint8Array || function() {
-    };
-    function _uint8ArrayToBuffer(chunk) {
-      return Buffer2.from(chunk);
-    }
-    function _isUint8Array(obj2) {
-      return Buffer2.isBuffer(obj2) || obj2 instanceof OurUint8Array;
-    }
-    var destroyImpl = require_destroy5();
-    util.inherits(Writable, Stream);
-    function nop() {
-    }
-    function WritableState(options, stream) {
-      Duplex = Duplex || require_stream_duplex5();
-      options = options || {};
-      var isDuplex = stream instanceof Duplex;
-      this.objectMode = !!options.objectMode;
-      if (isDuplex) this.objectMode = this.objectMode || !!options.writableObjectMode;
-      var hwm = options.highWaterMark;
-      var writableHwm = options.writableHighWaterMark;
-      var defaultHwm = this.objectMode ? 16 : 16 * 1024;
-      if (hwm || hwm === 0) this.highWaterMark = hwm;
-      else if (isDuplex && (writableHwm || writableHwm === 0)) this.highWaterMark = writableHwm;
-      else this.highWaterMark = defaultHwm;
-      this.highWaterMark = Math.floor(this.highWaterMark);
-      this.finalCalled = false;
-      this.needDrain = false;
-      this.ending = false;
-      this.ended = false;
-      this.finished = false;
-      this.destroyed = false;
-      var noDecode = options.decodeStrings === false;
-      this.decodeStrings = !noDecode;
-      this.defaultEncoding = options.defaultEncoding || "utf8";
-      this.length = 0;
-      this.writing = false;
-      this.corked = 0;
-      this.sync = true;
-      this.bufferProcessing = false;
-      this.onwrite = function(er) {
-        onwrite(stream, er);
-      };
-      this.writecb = null;
-      this.writelen = 0;
-      this.bufferedRequest = null;
-      this.lastBufferedRequest = null;
-      this.pendingcb = 0;
-      this.prefinished = false;
-      this.errorEmitted = false;
-      this.bufferedRequestCount = 0;
-      this.corkedRequestsFree = new CorkedRequest(this);
-    }
-    WritableState.prototype.getBuffer = function getBuffer() {
-      var current = this.bufferedRequest;
-      var out = [];
-      while (current) {
-        out.push(current);
-        current = current.next;
-      }
-      return out;
-    };
-    (function() {
-      try {
-        Object.defineProperty(WritableState.prototype, "buffer", {
-          get: internalUtil.deprecate(function() {
-            return this.getBuffer();
-          }, "_writableState.buffer is deprecated. Use _writableState.getBuffer instead.", "DEP0003")
-        });
-      } catch (_2) {
-      }
-    })();
-    var realHasInstance;
-    if (typeof Symbol === "function" && Symbol.hasInstance && typeof Function.prototype[Symbol.hasInstance] === "function") {
-      realHasInstance = Function.prototype[Symbol.hasInstance];
-      Object.defineProperty(Writable, Symbol.hasInstance, {
-        value: function(object) {
-          if (realHasInstance.call(this, object)) return true;
-          if (this !== Writable) return false;
-          return object && object._writableState instanceof WritableState;
-        }
-      });
-    } else {
-      realHasInstance = function(object) {
-        return object instanceof this;
-      };
-    }
-    function Writable(options) {
-      Duplex = Duplex || require_stream_duplex5();
-      if (!realHasInstance.call(Writable, this) && !(this instanceof Duplex)) {
-        return new Writable(options);
-      }
-      this._writableState = new WritableState(options, this);
-      this.writable = true;
-      if (options) {
-        if (typeof options.write === "function") this._write = options.write;
-        if (typeof options.writev === "function") this._writev = options.writev;
-        if (typeof options.destroy === "function") this._destroy = options.destroy;
-        if (typeof options.final === "function") this._final = options.final;
-      }
-      Stream.call(this);
-    }
-    Writable.prototype.pipe = function() {
-      this.emit("error", new Error("Cannot pipe, not readable"));
-    };
-    function writeAfterEnd(stream, cb) {
-      var er = new Error("write after end");
-      stream.emit("error", er);
-      pna.nextTick(cb, er);
-    }
-    function validChunk(stream, state, chunk, cb) {
-      var valid = true;
-      var er = false;
-      if (chunk === null) {
-        er = new TypeError("May not write null values to stream");
-      } else if (typeof chunk !== "string" && chunk !== void 0 && !state.objectMode) {
-        er = new TypeError("Invalid non-string/buffer chunk");
-      }
-      if (er) {
-        stream.emit("error", er);
-        pna.nextTick(cb, er);
-        valid = false;
-      }
-      return valid;
-    }
-    Writable.prototype.write = function(chunk, encoding, cb) {
-      var state = this._writableState;
-      var ret2 = false;
-      var isBuf = !state.objectMode && _isUint8Array(chunk);
-      if (isBuf && !Buffer2.isBuffer(chunk)) {
-        chunk = _uint8ArrayToBuffer(chunk);
-      }
-      if (typeof encoding === "function") {
-        cb = encoding;
-        encoding = null;
-      }
-      if (isBuf) encoding = "buffer";
-      else if (!encoding) encoding = state.defaultEncoding;
-      if (typeof cb !== "function") cb = nop;
-      if (state.ended) writeAfterEnd(this, cb);
-      else if (isBuf || validChunk(this, state, chunk, cb)) {
-        state.pendingcb++;
-        ret2 = writeOrBuffer(this, state, isBuf, chunk, encoding, cb);
-      }
-      return ret2;
-    };
-    Writable.prototype.cork = function() {
-      var state = this._writableState;
-      state.corked++;
-    };
-    Writable.prototype.uncork = function() {
-      var state = this._writableState;
-      if (state.corked) {
-        state.corked--;
-        if (!state.writing && !state.corked && !state.bufferProcessing && state.bufferedRequest) clearBuffer(this, state);
-      }
-    };
-    Writable.prototype.setDefaultEncoding = function setDefaultEncoding(encoding) {
-      if (typeof encoding === "string") encoding = encoding.toLowerCase();
-      if (!(["hex", "utf8", "utf-8", "ascii", "binary", "base64", "ucs2", "ucs-2", "utf16le", "utf-16le", "raw"].indexOf((encoding + "").toLowerCase()) > -1)) throw new TypeError("Unknown encoding: " + encoding);
-      this._writableState.defaultEncoding = encoding;
-      return this;
-    };
-    function decodeChunk(state, chunk, encoding) {
-      if (!state.objectMode && state.decodeStrings !== false && typeof chunk === "string") {
-        chunk = Buffer2.from(chunk, encoding);
-      }
-      return chunk;
-    }
-    Object.defineProperty(Writable.prototype, "writableHighWaterMark", {
-      // making it explicit this property is not enumerable
-      // because otherwise some prototype manipulation in
-      // userland will fail
-      enumerable: false,
-      get: function() {
-        return this._writableState.highWaterMark;
-      }
-    });
-    function writeOrBuffer(stream, state, isBuf, chunk, encoding, cb) {
-      if (!isBuf) {
-        var newChunk = decodeChunk(state, chunk, encoding);
-        if (chunk !== newChunk) {
-          isBuf = true;
-          encoding = "buffer";
-          chunk = newChunk;
-        }
-      }
-      var len = state.objectMode ? 1 : chunk.length;
-      state.length += len;
-      var ret2 = state.length < state.highWaterMark;
-      if (!ret2) state.needDrain = true;
-      if (state.writing || state.corked) {
-        var last = state.lastBufferedRequest;
-        state.lastBufferedRequest = {
-          chunk,
-          encoding,
-          isBuf,
-          callback: cb,
-          next: null
-        };
-        if (last) {
-          last.next = state.lastBufferedRequest;
-        } else {
-          state.bufferedRequest = state.lastBufferedRequest;
-        }
-        state.bufferedRequestCount += 1;
-      } else {
-        doWrite(stream, state, false, len, chunk, encoding, cb);
-      }
-      return ret2;
-    }
-    function doWrite(stream, state, writev, len, chunk, encoding, cb) {
-      state.writelen = len;
-      state.writecb = cb;
-      state.writing = true;
-      state.sync = true;
-      if (writev) stream._writev(chunk, state.onwrite);
-      else stream._write(chunk, encoding, state.onwrite);
-      state.sync = false;
-    }
-    function onwriteError(stream, state, sync, er, cb) {
-      --state.pendingcb;
-      if (sync) {
-        pna.nextTick(cb, er);
-        pna.nextTick(finishMaybe, stream, state);
-        stream._writableState.errorEmitted = true;
-        stream.emit("error", er);
-      } else {
-        cb(er);
-        stream._writableState.errorEmitted = true;
-        stream.emit("error", er);
-        finishMaybe(stream, state);
-      }
-    }
-    function onwriteStateUpdate(state) {
-      state.writing = false;
-      state.writecb = null;
-      state.length -= state.writelen;
-      state.writelen = 0;
-    }
-    function onwrite(stream, er) {
-      var state = stream._writableState;
-      var sync = state.sync;
-      var cb = state.writecb;
-      onwriteStateUpdate(state);
-      if (er) onwriteError(stream, state, sync, er, cb);
-      else {
-        var finished = needFinish(state);
-        if (!finished && !state.corked && !state.bufferProcessing && state.bufferedRequest) {
-          clearBuffer(stream, state);
-        }
-        if (sync) {
-          asyncWrite(afterWrite, stream, state, finished, cb);
-        } else {
-          afterWrite(stream, state, finished, cb);
-        }
-      }
-    }
-    function afterWrite(stream, state, finished, cb) {
-      if (!finished) onwriteDrain(stream, state);
-      state.pendingcb--;
-      cb();
-      finishMaybe(stream, state);
-    }
-    function onwriteDrain(stream, state) {
-      if (state.length === 0 && state.needDrain) {
-        state.needDrain = false;
-        stream.emit("drain");
-      }
-    }
-    function clearBuffer(stream, state) {
-      state.bufferProcessing = true;
-      var entry = state.bufferedRequest;
-      if (stream._writev && entry && entry.next) {
-        var l2 = state.bufferedRequestCount;
-        var buffer = new Array(l2);
-        var holder = state.corkedRequestsFree;
-        holder.entry = entry;
-        var count = 0;
-        var allBuffers = true;
-        while (entry) {
-          buffer[count] = entry;
-          if (!entry.isBuf) allBuffers = false;
-          entry = entry.next;
-          count += 1;
-        }
-        buffer.allBuffers = allBuffers;
-        doWrite(stream, state, true, state.length, buffer, "", holder.finish);
-        state.pendingcb++;
-        state.lastBufferedRequest = null;
-        if (holder.next) {
-          state.corkedRequestsFree = holder.next;
-          holder.next = null;
-        } else {
-          state.corkedRequestsFree = new CorkedRequest(state);
-        }
-        state.bufferedRequestCount = 0;
-      } else {
-        while (entry) {
-          var chunk = entry.chunk;
-          var encoding = entry.encoding;
-          var cb = entry.callback;
-          var len = state.objectMode ? 1 : chunk.length;
-          doWrite(stream, state, false, len, chunk, encoding, cb);
-          entry = entry.next;
-          state.bufferedRequestCount--;
-          if (state.writing) {
-            break;
-          }
-        }
-        if (entry === null) state.lastBufferedRequest = null;
-      }
-      state.bufferedRequest = entry;
-      state.bufferProcessing = false;
-    }
-    Writable.prototype._write = function(chunk, encoding, cb) {
-      cb(new Error("_write() is not implemented"));
-    };
-    Writable.prototype._writev = null;
-    Writable.prototype.end = function(chunk, encoding, cb) {
-      var state = this._writableState;
-      if (typeof chunk === "function") {
-        cb = chunk;
-        chunk = null;
-        encoding = null;
-      } else if (typeof encoding === "function") {
-        cb = encoding;
-        encoding = null;
-      }
-      if (chunk !== null && chunk !== void 0) this.write(chunk, encoding);
-      if (state.corked) {
-        state.corked = 1;
-        this.uncork();
-      }
-      if (!state.ending) endWritable(this, state, cb);
-    };
-    function needFinish(state) {
-      return state.ending && state.length === 0 && state.bufferedRequest === null && !state.finished && !state.writing;
-    }
-    function callFinal(stream, state) {
-      stream._final(function(err) {
-        state.pendingcb--;
-        if (err) {
-          stream.emit("error", err);
-        }
-        state.prefinished = true;
-        stream.emit("prefinish");
-        finishMaybe(stream, state);
-      });
-    }
-    function prefinish(stream, state) {
-      if (!state.prefinished && !state.finalCalled) {
-        if (typeof stream._final === "function") {
-          state.pendingcb++;
-          state.finalCalled = true;
-          pna.nextTick(callFinal, stream, state);
-        } else {
-          state.prefinished = true;
-          stream.emit("prefinish");
-        }
-      }
-    }
-    function finishMaybe(stream, state) {
-      var need = needFinish(state);
-      if (need) {
-        prefinish(stream, state);
-        if (state.pendingcb === 0) {
-          state.finished = true;
-          stream.emit("finish");
-        }
-      }
-      return need;
-    }
-    function endWritable(stream, state, cb) {
-      state.ending = true;
-      finishMaybe(stream, state);
-      if (cb) {
-        if (state.finished) pna.nextTick(cb);
-        else stream.once("finish", cb);
-      }
-      state.ended = true;
-      stream.writable = false;
-    }
-    function onCorkedFinish(corkReq, state, err) {
-      var entry = corkReq.entry;
-      corkReq.entry = null;
-      while (entry) {
-        var cb = entry.callback;
-        state.pendingcb--;
-        cb(err);
-        entry = entry.next;
-      }
-      state.corkedRequestsFree.next = corkReq;
-    }
-    Object.defineProperty(Writable.prototype, "destroyed", {
-      get: function() {
-        if (this._writableState === void 0) {
-          return false;
-        }
-        return this._writableState.destroyed;
-      },
-      set: function(value) {
-        if (!this._writableState) {
-          return;
-        }
-        this._writableState.destroyed = value;
-      }
-    });
-    Writable.prototype.destroy = destroyImpl.destroy;
-    Writable.prototype._undestroy = destroyImpl.undestroy;
-    Writable.prototype._destroy = function(err, cb) {
-      this.end();
-      cb(err);
-    };
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/_stream_duplex.js
-var require_stream_duplex5 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/_stream_duplex.js"(exports2, module2) {
-    "use strict";
-    var pna = require_process_nextick_args();
-    var objectKeys = Object.keys || function(obj2) {
-      var keys2 = [];
-      for (var key in obj2) {
-        keys2.push(key);
-      }
-      return keys2;
-    };
-    module2.exports = Duplex;
-    var util = Object.create(require_util());
-    util.inherits = require_inherits();
-    var Readable = require_stream_readable5();
-    var Writable = require_stream_writable5();
-    util.inherits(Duplex, Readable);
-    {
-      keys = objectKeys(Writable.prototype);
-      for (v = 0; v < keys.length; v++) {
-        method = keys[v];
-        if (!Duplex.prototype[method]) Duplex.prototype[method] = Writable.prototype[method];
-      }
-    }
-    var keys;
-    var method;
-    var v;
-    function Duplex(options) {
-      if (!(this instanceof Duplex)) return new Duplex(options);
-      Readable.call(this, options);
-      Writable.call(this, options);
-      if (options && options.readable === false) this.readable = false;
-      if (options && options.writable === false) this.writable = false;
-      this.allowHalfOpen = true;
-      if (options && options.allowHalfOpen === false) this.allowHalfOpen = false;
-      this.once("end", onend);
-    }
-    Object.defineProperty(Duplex.prototype, "writableHighWaterMark", {
-      // making it explicit this property is not enumerable
-      // because otherwise some prototype manipulation in
-      // userland will fail
-      enumerable: false,
-      get: function() {
-        return this._writableState.highWaterMark;
-      }
-    });
-    function onend() {
-      if (this.allowHalfOpen || this._writableState.ended) return;
-      pna.nextTick(onEndNT, this);
-    }
-    function onEndNT(self2) {
-      self2.end();
-    }
-    Object.defineProperty(Duplex.prototype, "destroyed", {
-      get: function() {
-        if (this._readableState === void 0 || this._writableState === void 0) {
-          return false;
-        }
-        return this._readableState.destroyed && this._writableState.destroyed;
-      },
-      set: function(value) {
-        if (this._readableState === void 0 || this._writableState === void 0) {
-          return;
-        }
-        this._readableState.destroyed = value;
-        this._writableState.destroyed = value;
-      }
-    });
-    Duplex.prototype._destroy = function(err, cb) {
-      this.push(null);
-      this.end();
-      pna.nextTick(cb, err);
-    };
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/_stream_readable.js
-var require_stream_readable5 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/_stream_readable.js"(exports2, module2) {
-    "use strict";
-    var pna = require_process_nextick_args();
-    module2.exports = Readable;
-    var isArray = require_isarray4();
-    var Duplex;
-    Readable.ReadableState = ReadableState;
-    var EE = require("events").EventEmitter;
-    var EElistenerCount = function(emitter, type) {
-      return emitter.listeners(type).length;
-    };
-    var Stream = require_stream5();
-    var Buffer2 = require_safe_buffer4().Buffer;
-    var OurUint8Array = (typeof global !== "undefined" ? global : typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : {}).Uint8Array || function() {
-    };
-    function _uint8ArrayToBuffer(chunk) {
-      return Buffer2.from(chunk);
-    }
-    function _isUint8Array(obj2) {
-      return Buffer2.isBuffer(obj2) || obj2 instanceof OurUint8Array;
-    }
-    var util = Object.create(require_util());
-    util.inherits = require_inherits();
-    var debugUtil = require("util");
-    var debug = void 0;
-    if (debugUtil && debugUtil.debuglog) {
-      debug = debugUtil.debuglog("stream");
-    } else {
-      debug = function() {
-      };
-    }
-    var BufferList = require_BufferList5();
-    var destroyImpl = require_destroy5();
-    var StringDecoder;
-    util.inherits(Readable, Stream);
-    var kProxyEvents = ["error", "close", "destroy", "pause", "resume"];
-    function prependListener(emitter, event, fn) {
-      if (typeof emitter.prependListener === "function") return emitter.prependListener(event, fn);
-      if (!emitter._events || !emitter._events[event]) emitter.on(event, fn);
-      else if (isArray(emitter._events[event])) emitter._events[event].unshift(fn);
-      else emitter._events[event] = [fn, emitter._events[event]];
-    }
-    function ReadableState(options, stream) {
-      Duplex = Duplex || require_stream_duplex5();
-      options = options || {};
-      var isDuplex = stream instanceof Duplex;
-      this.objectMode = !!options.objectMode;
-      if (isDuplex) this.objectMode = this.objectMode || !!options.readableObjectMode;
-      var hwm = options.highWaterMark;
-      var readableHwm = options.readableHighWaterMark;
-      var defaultHwm = this.objectMode ? 16 : 16 * 1024;
-      if (hwm || hwm === 0) this.highWaterMark = hwm;
-      else if (isDuplex && (readableHwm || readableHwm === 0)) this.highWaterMark = readableHwm;
-      else this.highWaterMark = defaultHwm;
-      this.highWaterMark = Math.floor(this.highWaterMark);
-      this.buffer = new BufferList();
-      this.length = 0;
-      this.pipes = null;
-      this.pipesCount = 0;
-      this.flowing = null;
-      this.ended = false;
-      this.endEmitted = false;
-      this.reading = false;
-      this.sync = true;
-      this.needReadable = false;
-      this.emittedReadable = false;
-      this.readableListening = false;
-      this.resumeScheduled = false;
-      this.destroyed = false;
-      this.defaultEncoding = options.defaultEncoding || "utf8";
-      this.awaitDrain = 0;
-      this.readingMore = false;
-      this.decoder = null;
-      this.encoding = null;
-      if (options.encoding) {
-        if (!StringDecoder) StringDecoder = require("string_decoder/").StringDecoder;
-        this.decoder = new StringDecoder(options.encoding);
-        this.encoding = options.encoding;
-      }
-    }
-    function Readable(options) {
-      Duplex = Duplex || require_stream_duplex5();
-      if (!(this instanceof Readable)) return new Readable(options);
-      this._readableState = new ReadableState(options, this);
-      this.readable = true;
-      if (options) {
-        if (typeof options.read === "function") this._read = options.read;
-        if (typeof options.destroy === "function") this._destroy = options.destroy;
-      }
-      Stream.call(this);
-    }
-    Object.defineProperty(Readable.prototype, "destroyed", {
-      get: function() {
-        if (this._readableState === void 0) {
-          return false;
-        }
-        return this._readableState.destroyed;
-      },
-      set: function(value) {
-        if (!this._readableState) {
-          return;
-        }
-        this._readableState.destroyed = value;
-      }
-    });
-    Readable.prototype.destroy = destroyImpl.destroy;
-    Readable.prototype._undestroy = destroyImpl.undestroy;
-    Readable.prototype._destroy = function(err, cb) {
-      this.push(null);
-      cb(err);
-    };
-    Readable.prototype.push = function(chunk, encoding) {
-      var state = this._readableState;
-      var skipChunkCheck;
-      if (!state.objectMode) {
-        if (typeof chunk === "string") {
-          encoding = encoding || state.defaultEncoding;
-          if (encoding !== state.encoding) {
-            chunk = Buffer2.from(chunk, encoding);
-            encoding = "";
-          }
-          skipChunkCheck = true;
-        }
-      } else {
-        skipChunkCheck = true;
-      }
-      return readableAddChunk(this, chunk, encoding, false, skipChunkCheck);
-    };
-    Readable.prototype.unshift = function(chunk) {
-      return readableAddChunk(this, chunk, null, true, false);
-    };
-    function readableAddChunk(stream, chunk, encoding, addToFront, skipChunkCheck) {
-      var state = stream._readableState;
-      if (chunk === null) {
-        state.reading = false;
-        onEofChunk(stream, state);
-      } else {
-        var er;
-        if (!skipChunkCheck) er = chunkInvalid(state, chunk);
-        if (er) {
-          stream.emit("error", er);
-        } else if (state.objectMode || chunk && chunk.length > 0) {
-          if (typeof chunk !== "string" && !state.objectMode && Object.getPrototypeOf(chunk) !== Buffer2.prototype) {
-            chunk = _uint8ArrayToBuffer(chunk);
-          }
-          if (addToFront) {
-            if (state.endEmitted) stream.emit("error", new Error("stream.unshift() after end event"));
-            else addChunk(stream, state, chunk, true);
-          } else if (state.ended) {
-            stream.emit("error", new Error("stream.push() after EOF"));
-          } else {
-            state.reading = false;
-            if (state.decoder && !encoding) {
-              chunk = state.decoder.write(chunk);
-              if (state.objectMode || chunk.length !== 0) addChunk(stream, state, chunk, false);
-              else maybeReadMore(stream, state);
-            } else {
-              addChunk(stream, state, chunk, false);
-            }
-          }
-        } else if (!addToFront) {
-          state.reading = false;
-        }
-      }
-      return needMoreData(state);
-    }
-    function addChunk(stream, state, chunk, addToFront) {
-      if (state.flowing && state.length === 0 && !state.sync) {
-        stream.emit("data", chunk);
-        stream.read(0);
-      } else {
-        state.length += state.objectMode ? 1 : chunk.length;
-        if (addToFront) state.buffer.unshift(chunk);
-        else state.buffer.push(chunk);
-        if (state.needReadable) emitReadable(stream);
-      }
-      maybeReadMore(stream, state);
-    }
-    function chunkInvalid(state, chunk) {
-      var er;
-      if (!_isUint8Array(chunk) && typeof chunk !== "string" && chunk !== void 0 && !state.objectMode) {
-        er = new TypeError("Invalid non-string/buffer chunk");
-      }
-      return er;
-    }
-    function needMoreData(state) {
-      return !state.ended && (state.needReadable || state.length < state.highWaterMark || state.length === 0);
-    }
-    Readable.prototype.isPaused = function() {
-      return this._readableState.flowing === false;
-    };
-    Readable.prototype.setEncoding = function(enc) {
-      if (!StringDecoder) StringDecoder = require("string_decoder/").StringDecoder;
-      this._readableState.decoder = new StringDecoder(enc);
-      this._readableState.encoding = enc;
-      return this;
-    };
-    var MAX_HWM = 8388608;
-    function computeNewHighWaterMark(n) {
-      if (n >= MAX_HWM) {
-        n = MAX_HWM;
-      } else {
-        n--;
-        n |= n >>> 1;
-        n |= n >>> 2;
-        n |= n >>> 4;
-        n |= n >>> 8;
-        n |= n >>> 16;
-        n++;
-      }
-      return n;
-    }
-    function howMuchToRead(n, state) {
-      if (n <= 0 || state.length === 0 && state.ended) return 0;
-      if (state.objectMode) return 1;
-      if (n !== n) {
-        if (state.flowing && state.length) return state.buffer.head.data.length;
-        else return state.length;
-      }
-      if (n > state.highWaterMark) state.highWaterMark = computeNewHighWaterMark(n);
-      if (n <= state.length) return n;
-      if (!state.ended) {
-        state.needReadable = true;
-        return 0;
-      }
-      return state.length;
-    }
-    Readable.prototype.read = function(n) {
-      debug("read", n);
-      n = parseInt(n, 10);
-      var state = this._readableState;
-      var nOrig = n;
-      if (n !== 0) state.emittedReadable = false;
-      if (n === 0 && state.needReadable && (state.length >= state.highWaterMark || state.ended)) {
-        debug("read: emitReadable", state.length, state.ended);
-        if (state.length === 0 && state.ended) endReadable(this);
-        else emitReadable(this);
-        return null;
-      }
-      n = howMuchToRead(n, state);
-      if (n === 0 && state.ended) {
-        if (state.length === 0) endReadable(this);
-        return null;
-      }
-      var doRead = state.needReadable;
-      debug("need readable", doRead);
-      if (state.length === 0 || state.length - n < state.highWaterMark) {
-        doRead = true;
-        debug("length less than watermark", doRead);
-      }
-      if (state.ended || state.reading) {
-        doRead = false;
-        debug("reading or ended", doRead);
-      } else if (doRead) {
-        debug("do read");
-        state.reading = true;
-        state.sync = true;
-        if (state.length === 0) state.needReadable = true;
-        this._read(state.highWaterMark);
-        state.sync = false;
-        if (!state.reading) n = howMuchToRead(nOrig, state);
-      }
-      var ret2;
-      if (n > 0) ret2 = fromList(n, state);
-      else ret2 = null;
-      if (ret2 === null) {
-        state.needReadable = true;
-        n = 0;
-      } else {
-        state.length -= n;
-      }
-      if (state.length === 0) {
-        if (!state.ended) state.needReadable = true;
-        if (nOrig !== n && state.ended) endReadable(this);
-      }
-      if (ret2 !== null) this.emit("data", ret2);
-      return ret2;
-    };
-    function onEofChunk(stream, state) {
-      if (state.ended) return;
-      if (state.decoder) {
-        var chunk = state.decoder.end();
-        if (chunk && chunk.length) {
-          state.buffer.push(chunk);
-          state.length += state.objectMode ? 1 : chunk.length;
-        }
-      }
-      state.ended = true;
-      emitReadable(stream);
-    }
-    function emitReadable(stream) {
-      var state = stream._readableState;
-      state.needReadable = false;
-      if (!state.emittedReadable) {
-        debug("emitReadable", state.flowing);
-        state.emittedReadable = true;
-        if (state.sync) pna.nextTick(emitReadable_, stream);
-        else emitReadable_(stream);
-      }
-    }
-    function emitReadable_(stream) {
-      debug("emit readable");
-      stream.emit("readable");
-      flow(stream);
-    }
-    function maybeReadMore(stream, state) {
-      if (!state.readingMore) {
-        state.readingMore = true;
-        pna.nextTick(maybeReadMore_, stream, state);
-      }
-    }
-    function maybeReadMore_(stream, state) {
-      var len = state.length;
-      while (!state.reading && !state.flowing && !state.ended && state.length < state.highWaterMark) {
-        debug("maybeReadMore read 0");
-        stream.read(0);
-        if (len === state.length)
-          break;
-        else len = state.length;
-      }
-      state.readingMore = false;
-    }
-    Readable.prototype._read = function(n) {
-      this.emit("error", new Error("_read() is not implemented"));
-    };
-    Readable.prototype.pipe = function(dest, pipeOpts) {
-      var src = this;
-      var state = this._readableState;
-      switch (state.pipesCount) {
-        case 0:
-          state.pipes = dest;
-          break;
-        case 1:
-          state.pipes = [state.pipes, dest];
-          break;
-        default:
-          state.pipes.push(dest);
-          break;
-      }
-      state.pipesCount += 1;
-      debug("pipe count=%d opts=%j", state.pipesCount, pipeOpts);
-      var doEnd = (!pipeOpts || pipeOpts.end !== false) && dest !== process.stdout && dest !== process.stderr;
-      var endFn = doEnd ? onend : unpipe;
-      if (state.endEmitted) pna.nextTick(endFn);
-      else src.once("end", endFn);
-      dest.on("unpipe", onunpipe);
-      function onunpipe(readable, unpipeInfo) {
-        debug("onunpipe");
-        if (readable === src) {
-          if (unpipeInfo && unpipeInfo.hasUnpiped === false) {
-            unpipeInfo.hasUnpiped = true;
-            cleanup();
-          }
-        }
-      }
-      function onend() {
-        debug("onend");
-        dest.end();
-      }
-      var ondrain = pipeOnDrain(src);
-      dest.on("drain", ondrain);
-      var cleanedUp = false;
-      function cleanup() {
-        debug("cleanup");
-        dest.removeListener("close", onclose);
-        dest.removeListener("finish", onfinish);
-        dest.removeListener("drain", ondrain);
-        dest.removeListener("error", onerror);
-        dest.removeListener("unpipe", onunpipe);
-        src.removeListener("end", onend);
-        src.removeListener("end", unpipe);
-        src.removeListener("data", ondata);
-        cleanedUp = true;
-        if (state.awaitDrain && (!dest._writableState || dest._writableState.needDrain)) ondrain();
-      }
-      var increasedAwaitDrain = false;
-      src.on("data", ondata);
-      function ondata(chunk) {
-        debug("ondata");
-        increasedAwaitDrain = false;
-        var ret2 = dest.write(chunk);
-        if (false === ret2 && !increasedAwaitDrain) {
-          if ((state.pipesCount === 1 && state.pipes === dest || state.pipesCount > 1 && indexOf(state.pipes, dest) !== -1) && !cleanedUp) {
-            debug("false write response, pause", state.awaitDrain);
-            state.awaitDrain++;
-            increasedAwaitDrain = true;
-          }
-          src.pause();
-        }
-      }
-      function onerror(er) {
-        debug("onerror", er);
-        unpipe();
-        dest.removeListener("error", onerror);
-        if (EElistenerCount(dest, "error") === 0) dest.emit("error", er);
-      }
-      prependListener(dest, "error", onerror);
-      function onclose() {
-        dest.removeListener("finish", onfinish);
-        unpipe();
-      }
-      dest.once("close", onclose);
-      function onfinish() {
-        debug("onfinish");
-        dest.removeListener("close", onclose);
-        unpipe();
-      }
-      dest.once("finish", onfinish);
-      function unpipe() {
-        debug("unpipe");
-        src.unpipe(dest);
-      }
-      dest.emit("pipe", src);
-      if (!state.flowing) {
-        debug("pipe resume");
-        src.resume();
-      }
-      return dest;
-    };
-    function pipeOnDrain(src) {
-      return function() {
-        var state = src._readableState;
-        debug("pipeOnDrain", state.awaitDrain);
-        if (state.awaitDrain) state.awaitDrain--;
-        if (state.awaitDrain === 0 && EElistenerCount(src, "data")) {
-          state.flowing = true;
-          flow(src);
-        }
-      };
-    }
-    Readable.prototype.unpipe = function(dest) {
-      var state = this._readableState;
-      var unpipeInfo = { hasUnpiped: false };
-      if (state.pipesCount === 0) return this;
-      if (state.pipesCount === 1) {
-        if (dest && dest !== state.pipes) return this;
-        if (!dest) dest = state.pipes;
-        state.pipes = null;
-        state.pipesCount = 0;
-        state.flowing = false;
-        if (dest) dest.emit("unpipe", this, unpipeInfo);
-        return this;
-      }
-      if (!dest) {
-        var dests = state.pipes;
-        var len = state.pipesCount;
-        state.pipes = null;
-        state.pipesCount = 0;
-        state.flowing = false;
-        for (var i = 0; i < len; i++) {
-          dests[i].emit("unpipe", this, { hasUnpiped: false });
-        }
-        return this;
-      }
-      var index = indexOf(state.pipes, dest);
-      if (index === -1) return this;
-      state.pipes.splice(index, 1);
-      state.pipesCount -= 1;
-      if (state.pipesCount === 1) state.pipes = state.pipes[0];
-      dest.emit("unpipe", this, unpipeInfo);
-      return this;
-    };
-    Readable.prototype.on = function(ev, fn) {
-      var res = Stream.prototype.on.call(this, ev, fn);
-      if (ev === "data") {
-        if (this._readableState.flowing !== false) this.resume();
-      } else if (ev === "readable") {
-        var state = this._readableState;
-        if (!state.endEmitted && !state.readableListening) {
-          state.readableListening = state.needReadable = true;
-          state.emittedReadable = false;
-          if (!state.reading) {
-            pna.nextTick(nReadingNextTick, this);
-          } else if (state.length) {
-            emitReadable(this);
-          }
-        }
-      }
-      return res;
-    };
-    Readable.prototype.addListener = Readable.prototype.on;
-    function nReadingNextTick(self2) {
-      debug("readable nexttick read 0");
-      self2.read(0);
-    }
-    Readable.prototype.resume = function() {
-      var state = this._readableState;
-      if (!state.flowing) {
-        debug("resume");
-        state.flowing = true;
-        resume(this, state);
-      }
-      return this;
-    };
-    function resume(stream, state) {
-      if (!state.resumeScheduled) {
-        state.resumeScheduled = true;
-        pna.nextTick(resume_, stream, state);
-      }
-    }
-    function resume_(stream, state) {
-      if (!state.reading) {
-        debug("resume read 0");
-        stream.read(0);
-      }
-      state.resumeScheduled = false;
-      state.awaitDrain = 0;
-      stream.emit("resume");
-      flow(stream);
-      if (state.flowing && !state.reading) stream.read(0);
-    }
-    Readable.prototype.pause = function() {
-      debug("call pause flowing=%j", this._readableState.flowing);
-      if (false !== this._readableState.flowing) {
-        debug("pause");
-        this._readableState.flowing = false;
-        this.emit("pause");
-      }
-      return this;
-    };
-    function flow(stream) {
-      var state = stream._readableState;
-      debug("flow", state.flowing);
-      while (state.flowing && stream.read() !== null) {
-      }
-    }
-    Readable.prototype.wrap = function(stream) {
-      var _this = this;
-      var state = this._readableState;
-      var paused = false;
-      stream.on("end", function() {
-        debug("wrapped end");
-        if (state.decoder && !state.ended) {
-          var chunk = state.decoder.end();
-          if (chunk && chunk.length) _this.push(chunk);
-        }
-        _this.push(null);
-      });
-      stream.on("data", function(chunk) {
-        debug("wrapped data");
-        if (state.decoder) chunk = state.decoder.write(chunk);
-        if (state.objectMode && (chunk === null || chunk === void 0)) return;
-        else if (!state.objectMode && (!chunk || !chunk.length)) return;
-        var ret2 = _this.push(chunk);
-        if (!ret2) {
-          paused = true;
-          stream.pause();
-        }
-      });
-      for (var i in stream) {
-        if (this[i] === void 0 && typeof stream[i] === "function") {
-          this[i] = /* @__PURE__ */ (function(method) {
-            return function() {
-              return stream[method].apply(stream, arguments);
-            };
-          })(i);
-        }
-      }
-      for (var n = 0; n < kProxyEvents.length; n++) {
-        stream.on(kProxyEvents[n], this.emit.bind(this, kProxyEvents[n]));
-      }
-      this._read = function(n2) {
-        debug("wrapped _read", n2);
-        if (paused) {
-          paused = false;
-          stream.resume();
-        }
-      };
-      return this;
-    };
-    Object.defineProperty(Readable.prototype, "readableHighWaterMark", {
-      // making it explicit this property is not enumerable
-      // because otherwise some prototype manipulation in
-      // userland will fail
-      enumerable: false,
-      get: function() {
-        return this._readableState.highWaterMark;
-      }
-    });
-    Readable._fromList = fromList;
-    function fromList(n, state) {
-      if (state.length === 0) return null;
-      var ret2;
-      if (state.objectMode) ret2 = state.buffer.shift();
-      else if (!n || n >= state.length) {
-        if (state.decoder) ret2 = state.buffer.join("");
-        else if (state.buffer.length === 1) ret2 = state.buffer.head.data;
-        else ret2 = state.buffer.concat(state.length);
-        state.buffer.clear();
-      } else {
-        ret2 = fromListPartial(n, state.buffer, state.decoder);
-      }
-      return ret2;
-    }
-    function fromListPartial(n, list, hasStrings) {
-      var ret2;
-      if (n < list.head.data.length) {
-        ret2 = list.head.data.slice(0, n);
-        list.head.data = list.head.data.slice(n);
-      } else if (n === list.head.data.length) {
-        ret2 = list.shift();
-      } else {
-        ret2 = hasStrings ? copyFromBufferString(n, list) : copyFromBuffer(n, list);
-      }
-      return ret2;
-    }
-    function copyFromBufferString(n, list) {
-      var p = list.head;
-      var c = 1;
-      var ret2 = p.data;
-      n -= ret2.length;
-      while (p = p.next) {
-        var str = p.data;
-        var nb = n > str.length ? str.length : n;
-        if (nb === str.length) ret2 += str;
-        else ret2 += str.slice(0, n);
-        n -= nb;
-        if (n === 0) {
-          if (nb === str.length) {
-            ++c;
-            if (p.next) list.head = p.next;
-            else list.head = list.tail = null;
-          } else {
-            list.head = p;
-            p.data = str.slice(nb);
-          }
-          break;
-        }
-        ++c;
-      }
-      list.length -= c;
-      return ret2;
-    }
-    function copyFromBuffer(n, list) {
-      var ret2 = Buffer2.allocUnsafe(n);
-      var p = list.head;
-      var c = 1;
-      p.data.copy(ret2);
-      n -= p.data.length;
-      while (p = p.next) {
-        var buf = p.data;
-        var nb = n > buf.length ? buf.length : n;
-        buf.copy(ret2, ret2.length - n, 0, nb);
-        n -= nb;
-        if (n === 0) {
-          if (nb === buf.length) {
-            ++c;
-            if (p.next) list.head = p.next;
-            else list.head = list.tail = null;
-          } else {
-            list.head = p;
-            p.data = buf.slice(nb);
-          }
-          break;
-        }
-        ++c;
-      }
-      list.length -= c;
-      return ret2;
-    }
-    function endReadable(stream) {
-      var state = stream._readableState;
-      if (state.length > 0) throw new Error('"endReadable()" called on non-empty stream');
-      if (!state.endEmitted) {
-        state.ended = true;
-        pna.nextTick(endReadableNT, state, stream);
-      }
-    }
-    function endReadableNT(state, stream) {
-      if (!state.endEmitted && state.length === 0) {
-        state.endEmitted = true;
-        stream.readable = false;
-        stream.emit("end");
-      }
-    }
-    function indexOf(xs, x) {
-      for (var i = 0, l2 = xs.length; i < l2; i++) {
-        if (xs[i] === x) return i;
-      }
-      return -1;
-    }
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/_stream_transform.js
-var require_stream_transform5 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/_stream_transform.js"(exports2, module2) {
-    "use strict";
-    module2.exports = Transform;
-    var Duplex = require_stream_duplex5();
-    var util = Object.create(require_util());
-    util.inherits = require_inherits();
-    util.inherits(Transform, Duplex);
-    function afterTransform(er, data) {
-      var ts = this._transformState;
-      ts.transforming = false;
-      var cb = ts.writecb;
-      if (!cb) {
-        return this.emit("error", new Error("write callback called multiple times"));
-      }
-      ts.writechunk = null;
-      ts.writecb = null;
-      if (data != null)
-        this.push(data);
-      cb(er);
-      var rs = this._readableState;
-      rs.reading = false;
-      if (rs.needReadable || rs.length < rs.highWaterMark) {
-        this._read(rs.highWaterMark);
-      }
-    }
-    function Transform(options) {
-      if (!(this instanceof Transform)) return new Transform(options);
-      Duplex.call(this, options);
-      this._transformState = {
-        afterTransform: afterTransform.bind(this),
-        needTransform: false,
-        transforming: false,
-        writecb: null,
-        writechunk: null,
-        writeencoding: null
-      };
-      this._readableState.needReadable = true;
-      this._readableState.sync = false;
-      if (options) {
-        if (typeof options.transform === "function") this._transform = options.transform;
-        if (typeof options.flush === "function") this._flush = options.flush;
-      }
-      this.on("prefinish", prefinish);
-    }
-    function prefinish() {
-      var _this = this;
-      if (typeof this._flush === "function") {
-        this._flush(function(er, data) {
-          done(_this, er, data);
-        });
-      } else {
-        done(this, null, null);
-      }
-    }
-    Transform.prototype.push = function(chunk, encoding) {
-      this._transformState.needTransform = false;
-      return Duplex.prototype.push.call(this, chunk, encoding);
-    };
-    Transform.prototype._transform = function(chunk, encoding, cb) {
-      throw new Error("_transform() is not implemented");
-    };
-    Transform.prototype._write = function(chunk, encoding, cb) {
-      var ts = this._transformState;
-      ts.writecb = cb;
-      ts.writechunk = chunk;
-      ts.writeencoding = encoding;
-      if (!ts.transforming) {
-        var rs = this._readableState;
-        if (ts.needTransform || rs.needReadable || rs.length < rs.highWaterMark) this._read(rs.highWaterMark);
-      }
-    };
-    Transform.prototype._read = function(n) {
-      var ts = this._transformState;
-      if (ts.writechunk !== null && ts.writecb && !ts.transforming) {
-        ts.transforming = true;
-        this._transform(ts.writechunk, ts.writeencoding, ts.afterTransform);
-      } else {
-        ts.needTransform = true;
-      }
-    };
-    Transform.prototype._destroy = function(err, cb) {
-      var _this2 = this;
-      Duplex.prototype._destroy.call(this, err, function(err2) {
-        cb(err2);
-        _this2.emit("close");
-      });
-    };
-    function done(stream, er, data) {
-      if (er) return stream.emit("error", er);
-      if (data != null)
-        stream.push(data);
-      if (stream._writableState.length) throw new Error("Calling transform done when ws.length != 0");
-      if (stream._transformState.transforming) throw new Error("Calling transform done when still transforming");
-      return stream.push(null);
-    }
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/_stream_passthrough.js
-var require_stream_passthrough5 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/readable-stream/lib/_stream_passthrough.js"(exports2, module2) {
-    "use strict";
-    module2.exports = PassThrough;
-    var Transform = require_stream_transform5();
-    var util = Object.create(require_util());
-    util.inherits = require_inherits();
-    util.inherits(PassThrough, Transform);
-    function PassThrough(options) {
-      if (!(this instanceof PassThrough)) return new PassThrough(options);
-      Transform.call(this, options);
-    }
-    PassThrough.prototype._transform = function(chunk, encoding, cb) {
-      cb(null, chunk);
-    };
-  }
-});
-
-// addons/pro/node_modules/unzipper/node_modules/readable-stream/readable.js
-var require_readable5 = __commonJS({
-  "addons/pro/node_modules/unzipper/node_modules/readable-stream/readable.js"(exports2, module2) {
-    var Stream = require("stream");
-    if (process.env.READABLE_STREAM === "disable" && Stream) {
-      module2.exports = Stream;
-      exports2 = module2.exports = Stream.Readable;
-      exports2.Readable = Stream.Readable;
-      exports2.Writable = Stream.Writable;
-      exports2.Duplex = Stream.Duplex;
-      exports2.Transform = Stream.Transform;
-      exports2.PassThrough = Stream.PassThrough;
-      exports2.Stream = Stream;
-    } else {
-      exports2 = module2.exports = require_stream_readable5();
-      exports2.Stream = Stream || exports2;
-      exports2.Readable = exports2;
-      exports2.Writable = require_stream_writable5();
-      exports2.Duplex = require_stream_duplex5();
-      exports2.Transform = require_stream_transform5();
-      exports2.PassThrough = require_stream_passthrough5();
-    }
-  }
-});
-
-// addons/pro/node_modules/unzipper/lib/PullStream.js
-var require_PullStream = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/PullStream.js"(exports2, module2) {
-    var Stream = require("stream");
-    var Promise2 = require_bluebird();
-    var util = require("util");
-    var Buffer2 = require_Buffer();
-    var strFunction = "function";
-    if (!Stream.Writable || !Stream.Writable.prototype.destroy)
-      Stream = require_readable5();
-    function PullStream() {
-      if (!(this instanceof PullStream))
-        return new PullStream();
-      Stream.Duplex.call(this, { decodeStrings: false, objectMode: true });
-      this.buffer = Buffer2.from("");
-      var self2 = this;
-      self2.on("finish", function() {
-        self2.finished = true;
-        self2.emit("chunk", false);
-      });
-    }
-    util.inherits(PullStream, Stream.Duplex);
-    PullStream.prototype._write = function(chunk, e, cb) {
-      this.buffer = Buffer2.concat([this.buffer, chunk]);
-      this.cb = cb;
-      this.emit("chunk");
-    };
-    PullStream.prototype.stream = function(eof, includeEof) {
-      var p = Stream.PassThrough();
-      var done, self2 = this;
-      function cb() {
-        if (typeof self2.cb === strFunction) {
-          var callback = self2.cb;
-          self2.cb = void 0;
-          return callback();
-        }
-      }
-      function pull() {
-        var packet;
-        if (self2.buffer && self2.buffer.length) {
-          if (typeof eof === "number") {
-            packet = self2.buffer.slice(0, eof);
-            self2.buffer = self2.buffer.slice(eof);
-            eof -= packet.length;
-            done = !eof;
-          } else {
-            var match = self2.buffer.indexOf(eof);
-            if (match !== -1) {
-              self2.match = match;
-              if (includeEof) match = match + eof.length;
-              packet = self2.buffer.slice(0, match);
-              self2.buffer = self2.buffer.slice(match);
-              done = true;
-            } else {
-              var len = self2.buffer.length - eof.length;
-              if (len <= 0) {
-                cb();
-              } else {
-                packet = self2.buffer.slice(0, len);
-                self2.buffer = self2.buffer.slice(len);
-              }
-            }
-          }
-          if (packet) p.write(packet, function() {
-            if (self2.buffer.length === 0 || eof.length && self2.buffer.length <= eof.length) cb();
-          });
-        }
-        if (!done) {
-          if (self2.finished) {
-            self2.removeListener("chunk", pull);
-            self2.emit("error", new Error("FILE_ENDED"));
-            return;
-          }
-        } else {
-          self2.removeListener("chunk", pull);
-          p.end();
-        }
-      }
-      self2.on("chunk", pull);
-      pull();
-      return p;
-    };
-    PullStream.prototype.pull = function(eof, includeEof) {
-      if (eof === 0) return Promise2.resolve("");
-      if (!isNaN(eof) && this.buffer.length > eof) {
-        var data = this.buffer.slice(0, eof);
-        this.buffer = this.buffer.slice(eof);
-        return Promise2.resolve(data);
-      }
-      var buffer = Buffer2.from(""), self2 = this;
-      var concatStream = Stream.Transform();
-      concatStream._transform = function(d, e, cb) {
-        buffer = Buffer2.concat([buffer, d]);
-        cb();
-      };
-      var rejectHandler;
-      var pullStreamRejectHandler;
-      return new Promise2(function(resolve, reject) {
-        rejectHandler = reject;
-        pullStreamRejectHandler = function(e) {
-          self2.__emittedError = e;
-          reject(e);
-        };
-        if (self2.finished)
-          return reject(new Error("FILE_ENDED"));
-        self2.once("error", pullStreamRejectHandler);
-        self2.stream(eof, includeEof).on("error", reject).pipe(concatStream).on("finish", function() {
-          resolve(buffer);
-        }).on("error", reject);
-      }).finally(function() {
-        self2.removeListener("error", rejectHandler);
-        self2.removeListener("error", pullStreamRejectHandler);
-      });
-    };
-    PullStream.prototype._read = function() {
-    };
-    module2.exports = PullStream;
-  }
-});
-
-// addons/pro/node_modules/unzipper/lib/NoopStream.js
-var require_NoopStream = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/NoopStream.js"(exports2, module2) {
-    var Stream = require("stream");
-    var util = require("util");
-    if (!Stream.Writable || !Stream.Writable.prototype.destroy)
-      Stream = require_readable5();
-    function NoopStream() {
-      if (!(this instanceof NoopStream)) {
-        return new NoopStream();
-      }
-      Stream.Transform.call(this);
-    }
-    util.inherits(NoopStream, Stream.Transform);
-    NoopStream.prototype._transform = function(d, e, cb) {
-      cb();
-    };
-    module2.exports = NoopStream;
-  }
-});
-
-// addons/pro/node_modules/unzipper/lib/BufferStream.js
-var require_BufferStream = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/BufferStream.js"(exports2, module2) {
-    var Promise2 = require_bluebird();
-    var Stream = require("stream");
-    var Buffer2 = require_Buffer();
-    if (!Stream.Writable || !Stream.Writable.prototype.destroy)
-      Stream = require_readable5();
-    module2.exports = function(entry) {
-      return new Promise2(function(resolve, reject) {
-        var chunks = [];
-        var bufferStream = Stream.Transform().on("finish", function() {
-          resolve(Buffer2.concat(chunks));
-        }).on("error", reject);
-        bufferStream._transform = function(d, e, cb) {
-          chunks.push(d);
-          cb();
-        };
-        entry.on("error", reject).pipe(bufferStream);
-      });
-    };
-  }
-});
-
-// addons/pro/node_modules/unzipper/lib/parseExtraField.js
-var require_parseExtraField = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/parseExtraField.js"(exports2, module2) {
-    var binary = require_binary();
-    module2.exports = function(extraField, vars) {
-      var extra;
-      while (!extra && extraField && extraField.length) {
-        var candidateExtra = binary.parse(extraField).word16lu("signature").word16lu("partsize").word64lu("uncompressedSize").word64lu("compressedSize").word64lu("offset").word64lu("disknum").vars;
-        if (candidateExtra.signature === 1) {
-          extra = candidateExtra;
-        } else {
-          extraField = extraField.slice(candidateExtra.partsize + 4);
-        }
-      }
-      extra = extra || {};
-      if (vars.compressedSize === 4294967295)
-        vars.compressedSize = extra.compressedSize;
-      if (vars.uncompressedSize === 4294967295)
-        vars.uncompressedSize = extra.uncompressedSize;
-      if (vars.offsetToLocalFileHeader === 4294967295)
-        vars.offsetToLocalFileHeader = extra.offset;
-      return extra;
-    };
-  }
-});
-
-// addons/pro/node_modules/unzipper/lib/parseDateTime.js
-var require_parseDateTime = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/parseDateTime.js"(exports2, module2) {
-    module2.exports = function parseDateTime(date, time) {
-      const day = date & 31;
-      const month = date >> 5 & 15;
-      const year = (date >> 9 & 127) + 1980;
-      const seconds = time ? (time & 31) * 2 : 0;
-      const minutes = time ? time >> 5 & 63 : 0;
-      const hours = time ? time >> 11 : 0;
-      return new Date(Date.UTC(year, month - 1, day, hours, minutes, seconds));
-    };
-  }
-});
-
-// addons/pro/node_modules/unzipper/lib/parse.js
-var require_parse = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/parse.js"(exports2, module2) {
-    var util = require("util");
-    var zlib = require("zlib");
-    var Stream = require("stream");
-    var binary = require_binary();
-    var Promise2 = require_bluebird();
-    var PullStream = require_PullStream();
-    var NoopStream = require_NoopStream();
-    var BufferStream = require_BufferStream();
-    var parseExtraField = require_parseExtraField();
-    var Buffer2 = require_Buffer();
-    var parseDateTime = require_parseDateTime();
-    if (!Stream.Writable || !Stream.Writable.prototype.destroy)
-      Stream = require_readable5();
-    var endDirectorySignature = Buffer2.alloc(4);
-    endDirectorySignature.writeUInt32LE(101010256, 0);
-    function Parse(opts) {
-      if (!(this instanceof Parse)) {
-        return new Parse(opts);
-      }
-      var self2 = this;
-      self2._opts = opts || { verbose: false };
-      PullStream.call(self2, self2._opts);
-      self2.on("finish", function() {
-        self2.emit("end");
-        self2.emit("close");
-      });
-      self2._readRecord().catch(function(e) {
-        if (!self2.__emittedError || self2.__emittedError !== e)
-          self2.emit("error", e);
-      });
-    }
-    util.inherits(Parse, PullStream);
-    Parse.prototype._readRecord = function() {
-      var self2 = this;
-      return self2.pull(4).then(function(data) {
-        if (data.length === 0)
-          return;
-        var signature = data.readUInt32LE(0);
-        if (signature === 875721283) {
-          return self2._readCrxHeader();
-        }
-        if (signature === 67324752) {
-          return self2._readFile();
-        } else if (signature === 33639248) {
-          self2.reachedCD = true;
-          return self2._readCentralDirectoryFileHeader();
-        } else if (signature === 101010256) {
-          return self2._readEndOfCentralDirectoryRecord();
-        } else if (self2.reachedCD) {
-          var includeEof = true;
-          return self2.pull(endDirectorySignature, includeEof).then(function() {
-            return self2._readEndOfCentralDirectoryRecord();
-          });
-        } else
-          self2.emit("error", new Error("invalid signature: 0x" + signature.toString(16)));
-      });
-    };
-    Parse.prototype._readCrxHeader = function() {
-      var self2 = this;
-      return self2.pull(12).then(function(data) {
-        self2.crxHeader = binary.parse(data).word32lu("version").word32lu("pubKeyLength").word32lu("signatureLength").vars;
-        return self2.pull(self2.crxHeader.pubKeyLength + self2.crxHeader.signatureLength);
-      }).then(function(data) {
-        self2.crxHeader.publicKey = data.slice(0, self2.crxHeader.pubKeyLength);
-        self2.crxHeader.signature = data.slice(self2.crxHeader.pubKeyLength);
-        self2.emit("crx-header", self2.crxHeader);
-        return self2._readRecord();
-      });
-    };
-    Parse.prototype._readFile = function() {
-      var self2 = this;
-      return self2.pull(26).then(function(data) {
-        var vars = binary.parse(data).word16lu("versionsNeededToExtract").word16lu("flags").word16lu("compressionMethod").word16lu("lastModifiedTime").word16lu("lastModifiedDate").word32lu("crc32").word32lu("compressedSize").word32lu("uncompressedSize").word16lu("fileNameLength").word16lu("extraFieldLength").vars;
-        vars.lastModifiedDateTime = parseDateTime(vars.lastModifiedDate, vars.lastModifiedTime);
-        if (self2.crxHeader) vars.crxHeader = self2.crxHeader;
-        return self2.pull(vars.fileNameLength).then(function(fileNameBuffer) {
-          var fileName = fileNameBuffer.toString("utf8");
-          var entry = Stream.PassThrough();
-          var __autodraining = false;
-          entry.autodrain = function() {
-            __autodraining = true;
-            var draining = entry.pipe(NoopStream());
-            draining.promise = function() {
-              return new Promise2(function(resolve, reject) {
-                draining.on("finish", resolve);
-                draining.on("error", reject);
-              });
-            };
-            return draining;
-          };
-          entry.buffer = function() {
-            return BufferStream(entry);
-          };
-          entry.path = fileName;
-          entry.props = {};
-          entry.props.path = fileName;
-          entry.props.pathBuffer = fileNameBuffer;
-          entry.props.flags = {
-            "isUnicode": (vars.flags & 2048) != 0
-          };
-          entry.type = vars.uncompressedSize === 0 && /[\/\\]$/.test(fileName) ? "Directory" : "File";
-          if (self2._opts.verbose) {
-            if (entry.type === "Directory") {
-              console.log("   creating:", fileName);
-            } else if (entry.type === "File") {
-              if (vars.compressionMethod === 0) {
-                console.log(" extracting:", fileName);
-              } else {
-                console.log("  inflating:", fileName);
-              }
-            }
-          }
-          return self2.pull(vars.extraFieldLength).then(function(extraField) {
-            var extra = parseExtraField(extraField, vars);
-            entry.vars = vars;
-            entry.extra = extra;
-            if (self2._opts.forceStream) {
-              self2.push(entry);
-            } else {
-              self2.emit("entry", entry);
-              if (self2._readableState.pipesCount || self2._readableState.pipes && self2._readableState.pipes.length)
-                self2.push(entry);
-            }
-            if (self2._opts.verbose)
-              console.log({
-                filename: fileName,
-                vars,
-                extra
-              });
-            var fileSizeKnown = !(vars.flags & 8) || vars.compressedSize > 0, eof;
-            entry.__autodraining = __autodraining;
-            var inflater = vars.compressionMethod && !__autodraining ? zlib.createInflateRaw() : Stream.PassThrough();
-            if (fileSizeKnown) {
-              entry.size = vars.uncompressedSize;
-              eof = vars.compressedSize;
-            } else {
-              eof = Buffer2.alloc(4);
-              eof.writeUInt32LE(134695760, 0);
-            }
-            return new Promise2(function(resolve, reject) {
-              self2.stream(eof).pipe(inflater).on("error", function(err) {
-                self2.emit("error", err);
-              }).pipe(entry).on("finish", function() {
-                return fileSizeKnown ? self2._readRecord().then(resolve).catch(reject) : self2._processDataDescriptor(entry).then(resolve).catch(reject);
-              });
-            });
-          });
-        });
-      });
-    };
-    Parse.prototype._processDataDescriptor = function(entry) {
-      var self2 = this;
-      return self2.pull(16).then(function(data) {
-        var vars = binary.parse(data).word32lu("dataDescriptorSignature").word32lu("crc32").word32lu("compressedSize").word32lu("uncompressedSize").vars;
-        entry.size = vars.uncompressedSize;
-        return self2._readRecord();
-      });
-    };
-    Parse.prototype._readCentralDirectoryFileHeader = function() {
-      var self2 = this;
-      return self2.pull(42).then(function(data) {
-        var vars = binary.parse(data).word16lu("versionMadeBy").word16lu("versionsNeededToExtract").word16lu("flags").word16lu("compressionMethod").word16lu("lastModifiedTime").word16lu("lastModifiedDate").word32lu("crc32").word32lu("compressedSize").word32lu("uncompressedSize").word16lu("fileNameLength").word16lu("extraFieldLength").word16lu("fileCommentLength").word16lu("diskNumber").word16lu("internalFileAttributes").word32lu("externalFileAttributes").word32lu("offsetToLocalFileHeader").vars;
-        return self2.pull(vars.fileNameLength).then(function(fileName) {
-          vars.fileName = fileName.toString("utf8");
-          return self2.pull(vars.extraFieldLength);
-        }).then(function(extraField) {
-          return self2.pull(vars.fileCommentLength);
-        }).then(function(fileComment) {
-          return self2._readRecord();
-        });
-      });
-    };
-    Parse.prototype._readEndOfCentralDirectoryRecord = function() {
-      var self2 = this;
-      return self2.pull(18).then(function(data) {
-        var vars = binary.parse(data).word16lu("diskNumber").word16lu("diskStart").word16lu("numberOfRecordsOnDisk").word16lu("numberOfRecords").word32lu("sizeOfCentralDirectory").word32lu("offsetToStartOfCentralDirectory").word16lu("commentLength").vars;
-        return self2.pull(vars.commentLength).then(function(comment) {
-          comment = comment.toString("utf8");
-          self2.end();
-          self2.push(null);
-        });
-      });
-    };
-    Parse.prototype.promise = function() {
-      var self2 = this;
-      return new Promise2(function(resolve, reject) {
-        self2.on("finish", resolve);
-        self2.on("error", reject);
-      });
-    };
-    module2.exports = Parse;
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/isarray/index.js
-var require_isarray5 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/isarray/index.js"(exports2, module2) {
-    var toString = {}.toString;
-    module2.exports = Array.isArray || function(arr) {
-      return toString.call(arr) == "[object Array]";
-    };
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/stream.js
-var require_stream6 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/stream.js"(exports2, module2) {
-    module2.exports = require("stream");
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/safe-buffer/index.js
-var require_safe_buffer5 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/safe-buffer/index.js"(exports2, module2) {
-    var buffer = require("buffer");
-    var Buffer2 = buffer.Buffer;
-    function copyProps(src, dst) {
-      for (var key in src) {
-        dst[key] = src[key];
-      }
-    }
-    if (Buffer2.from && Buffer2.alloc && Buffer2.allocUnsafe && Buffer2.allocUnsafeSlow) {
-      module2.exports = buffer;
-    } else {
-      copyProps(buffer, exports2);
-      exports2.Buffer = SafeBuffer;
-    }
-    function SafeBuffer(arg, encodingOrOffset, length) {
-      return Buffer2(arg, encodingOrOffset, length);
-    }
-    copyProps(Buffer2, SafeBuffer);
-    SafeBuffer.from = function(arg, encodingOrOffset, length) {
-      if (typeof arg === "number") {
-        throw new TypeError("Argument must not be a number");
-      }
-      return Buffer2(arg, encodingOrOffset, length);
-    };
-    SafeBuffer.alloc = function(size, fill, encoding) {
-      if (typeof size !== "number") {
-        throw new TypeError("Argument must be a number");
-      }
-      var buf = Buffer2(size);
-      if (fill !== void 0) {
-        if (typeof encoding === "string") {
-          buf.fill(fill, encoding);
-        } else {
-          buf.fill(fill);
-        }
-      } else {
-        buf.fill(0);
-      }
-      return buf;
-    };
-    SafeBuffer.allocUnsafe = function(size) {
-      if (typeof size !== "number") {
-        throw new TypeError("Argument must be a number");
-      }
-      return Buffer2(size);
-    };
-    SafeBuffer.allocUnsafeSlow = function(size) {
-      if (typeof size !== "number") {
-        throw new TypeError("Argument must be a number");
-      }
-      return buffer.SlowBuffer(size);
-    };
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/BufferList.js
-var require_BufferList6 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/BufferList.js"(exports2, module2) {
-    "use strict";
-    function _classCallCheck(instance, Constructor) {
-      if (!(instance instanceof Constructor)) {
-        throw new TypeError("Cannot call a class as a function");
-      }
-    }
-    var Buffer2 = require_safe_buffer5().Buffer;
-    var util = require("util");
-    function copyBuffer(src, target, offset) {
-      src.copy(target, offset);
-    }
-    module2.exports = (function() {
-      function BufferList() {
-        _classCallCheck(this, BufferList);
-        this.head = null;
-        this.tail = null;
-        this.length = 0;
-      }
-      BufferList.prototype.push = function push(v) {
-        var entry = { data: v, next: null };
-        if (this.length > 0) this.tail.next = entry;
-        else this.head = entry;
-        this.tail = entry;
-        ++this.length;
-      };
-      BufferList.prototype.unshift = function unshift(v) {
-        var entry = { data: v, next: this.head };
-        if (this.length === 0) this.tail = entry;
-        this.head = entry;
-        ++this.length;
-      };
-      BufferList.prototype.shift = function shift() {
-        if (this.length === 0) return;
-        var ret2 = this.head.data;
-        if (this.length === 1) this.head = this.tail = null;
-        else this.head = this.head.next;
-        --this.length;
-        return ret2;
-      };
-      BufferList.prototype.clear = function clear() {
-        this.head = this.tail = null;
-        this.length = 0;
-      };
-      BufferList.prototype.join = function join(s) {
-        if (this.length === 0) return "";
-        var p = this.head;
-        var ret2 = "" + p.data;
-        while (p = p.next) {
-          ret2 += s + p.data;
-        }
-        return ret2;
-      };
-      BufferList.prototype.concat = function concat(n) {
-        if (this.length === 0) return Buffer2.alloc(0);
-        var ret2 = Buffer2.allocUnsafe(n >>> 0);
-        var p = this.head;
-        var i = 0;
-        while (p) {
-          copyBuffer(p.data, ret2, i);
-          i += p.data.length;
-          p = p.next;
-        }
-        return ret2;
-      };
-      return BufferList;
-    })();
-    if (util && util.inspect && util.inspect.custom) {
-      module2.exports.prototype[util.inspect.custom] = function() {
-        var obj2 = util.inspect({ length: this.length });
-        return this.constructor.name + " " + obj2;
-      };
-    }
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/destroy.js
-var require_destroy6 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/destroy.js"(exports2, module2) {
-    "use strict";
-    var pna = require_process_nextick_args();
-    function destroy(err, cb) {
-      var _this = this;
-      var readableDestroyed = this._readableState && this._readableState.destroyed;
-      var writableDestroyed = this._writableState && this._writableState.destroyed;
-      if (readableDestroyed || writableDestroyed) {
-        if (cb) {
-          cb(err);
-        } else if (err) {
-          if (!this._writableState) {
-            pna.nextTick(emitErrorNT, this, err);
-          } else if (!this._writableState.errorEmitted) {
-            this._writableState.errorEmitted = true;
-            pna.nextTick(emitErrorNT, this, err);
-          }
-        }
-        return this;
-      }
-      if (this._readableState) {
-        this._readableState.destroyed = true;
-      }
-      if (this._writableState) {
-        this._writableState.destroyed = true;
-      }
-      this._destroy(err || null, function(err2) {
-        if (!cb && err2) {
-          if (!_this._writableState) {
-            pna.nextTick(emitErrorNT, _this, err2);
-          } else if (!_this._writableState.errorEmitted) {
-            _this._writableState.errorEmitted = true;
-            pna.nextTick(emitErrorNT, _this, err2);
-          }
-        } else if (cb) {
-          cb(err2);
-        }
-      });
-      return this;
-    }
-    function undestroy() {
-      if (this._readableState) {
-        this._readableState.destroyed = false;
-        this._readableState.reading = false;
-        this._readableState.ended = false;
-        this._readableState.endEmitted = false;
-      }
-      if (this._writableState) {
-        this._writableState.destroyed = false;
-        this._writableState.ended = false;
-        this._writableState.ending = false;
-        this._writableState.finalCalled = false;
-        this._writableState.prefinished = false;
-        this._writableState.finished = false;
-        this._writableState.errorEmitted = false;
-      }
-    }
-    function emitErrorNT(self2, err) {
-      self2.emit("error", err);
-    }
-    module2.exports = {
-      destroy,
-      undestroy
-    };
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_writable.js
-var require_stream_writable6 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_writable.js"(exports2, module2) {
-    "use strict";
-    var pna = require_process_nextick_args();
-    module2.exports = Writable;
-    function CorkedRequest(state) {
-      var _this = this;
-      this.next = null;
-      this.entry = null;
-      this.finish = function() {
-        onCorkedFinish(_this, state);
-      };
-    }
-    var asyncWrite = !process.browser && ["v0.10", "v0.9."].indexOf(process.version.slice(0, 5)) > -1 ? setImmediate : pna.nextTick;
-    var Duplex;
-    Writable.WritableState = WritableState;
-    var util = Object.create(require_util());
-    util.inherits = require_inherits();
-    var internalUtil = {
-      deprecate: require_node()
-    };
-    var Stream = require_stream6();
-    var Buffer2 = require_safe_buffer5().Buffer;
-    var OurUint8Array = (typeof global !== "undefined" ? global : typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : {}).Uint8Array || function() {
-    };
-    function _uint8ArrayToBuffer(chunk) {
-      return Buffer2.from(chunk);
-    }
-    function _isUint8Array(obj2) {
-      return Buffer2.isBuffer(obj2) || obj2 instanceof OurUint8Array;
-    }
-    var destroyImpl = require_destroy6();
-    util.inherits(Writable, Stream);
-    function nop() {
-    }
-    function WritableState(options, stream) {
-      Duplex = Duplex || require_stream_duplex6();
-      options = options || {};
-      var isDuplex = stream instanceof Duplex;
-      this.objectMode = !!options.objectMode;
-      if (isDuplex) this.objectMode = this.objectMode || !!options.writableObjectMode;
-      var hwm = options.highWaterMark;
-      var writableHwm = options.writableHighWaterMark;
-      var defaultHwm = this.objectMode ? 16 : 16 * 1024;
-      if (hwm || hwm === 0) this.highWaterMark = hwm;
-      else if (isDuplex && (writableHwm || writableHwm === 0)) this.highWaterMark = writableHwm;
-      else this.highWaterMark = defaultHwm;
-      this.highWaterMark = Math.floor(this.highWaterMark);
-      this.finalCalled = false;
-      this.needDrain = false;
-      this.ending = false;
-      this.ended = false;
-      this.finished = false;
-      this.destroyed = false;
-      var noDecode = options.decodeStrings === false;
-      this.decodeStrings = !noDecode;
-      this.defaultEncoding = options.defaultEncoding || "utf8";
-      this.length = 0;
-      this.writing = false;
-      this.corked = 0;
-      this.sync = true;
-      this.bufferProcessing = false;
-      this.onwrite = function(er) {
-        onwrite(stream, er);
-      };
-      this.writecb = null;
-      this.writelen = 0;
-      this.bufferedRequest = null;
-      this.lastBufferedRequest = null;
-      this.pendingcb = 0;
-      this.prefinished = false;
-      this.errorEmitted = false;
-      this.bufferedRequestCount = 0;
-      this.corkedRequestsFree = new CorkedRequest(this);
-    }
-    WritableState.prototype.getBuffer = function getBuffer() {
-      var current = this.bufferedRequest;
-      var out = [];
-      while (current) {
-        out.push(current);
-        current = current.next;
-      }
-      return out;
-    };
-    (function() {
-      try {
-        Object.defineProperty(WritableState.prototype, "buffer", {
-          get: internalUtil.deprecate(function() {
-            return this.getBuffer();
-          }, "_writableState.buffer is deprecated. Use _writableState.getBuffer instead.", "DEP0003")
-        });
-      } catch (_2) {
-      }
-    })();
-    var realHasInstance;
-    if (typeof Symbol === "function" && Symbol.hasInstance && typeof Function.prototype[Symbol.hasInstance] === "function") {
-      realHasInstance = Function.prototype[Symbol.hasInstance];
-      Object.defineProperty(Writable, Symbol.hasInstance, {
-        value: function(object) {
-          if (realHasInstance.call(this, object)) return true;
-          if (this !== Writable) return false;
-          return object && object._writableState instanceof WritableState;
-        }
-      });
-    } else {
-      realHasInstance = function(object) {
-        return object instanceof this;
-      };
-    }
-    function Writable(options) {
-      Duplex = Duplex || require_stream_duplex6();
-      if (!realHasInstance.call(Writable, this) && !(this instanceof Duplex)) {
-        return new Writable(options);
-      }
-      this._writableState = new WritableState(options, this);
-      this.writable = true;
-      if (options) {
-        if (typeof options.write === "function") this._write = options.write;
-        if (typeof options.writev === "function") this._writev = options.writev;
-        if (typeof options.destroy === "function") this._destroy = options.destroy;
-        if (typeof options.final === "function") this._final = options.final;
-      }
-      Stream.call(this);
-    }
-    Writable.prototype.pipe = function() {
-      this.emit("error", new Error("Cannot pipe, not readable"));
-    };
-    function writeAfterEnd(stream, cb) {
-      var er = new Error("write after end");
-      stream.emit("error", er);
-      pna.nextTick(cb, er);
-    }
-    function validChunk(stream, state, chunk, cb) {
-      var valid = true;
-      var er = false;
-      if (chunk === null) {
-        er = new TypeError("May not write null values to stream");
-      } else if (typeof chunk !== "string" && chunk !== void 0 && !state.objectMode) {
-        er = new TypeError("Invalid non-string/buffer chunk");
-      }
-      if (er) {
-        stream.emit("error", er);
-        pna.nextTick(cb, er);
-        valid = false;
-      }
-      return valid;
-    }
-    Writable.prototype.write = function(chunk, encoding, cb) {
-      var state = this._writableState;
-      var ret2 = false;
-      var isBuf = !state.objectMode && _isUint8Array(chunk);
-      if (isBuf && !Buffer2.isBuffer(chunk)) {
-        chunk = _uint8ArrayToBuffer(chunk);
-      }
-      if (typeof encoding === "function") {
-        cb = encoding;
-        encoding = null;
-      }
-      if (isBuf) encoding = "buffer";
-      else if (!encoding) encoding = state.defaultEncoding;
-      if (typeof cb !== "function") cb = nop;
-      if (state.ended) writeAfterEnd(this, cb);
-      else if (isBuf || validChunk(this, state, chunk, cb)) {
-        state.pendingcb++;
-        ret2 = writeOrBuffer(this, state, isBuf, chunk, encoding, cb);
-      }
-      return ret2;
-    };
-    Writable.prototype.cork = function() {
-      var state = this._writableState;
-      state.corked++;
-    };
-    Writable.prototype.uncork = function() {
-      var state = this._writableState;
-      if (state.corked) {
-        state.corked--;
-        if (!state.writing && !state.corked && !state.bufferProcessing && state.bufferedRequest) clearBuffer(this, state);
-      }
-    };
-    Writable.prototype.setDefaultEncoding = function setDefaultEncoding(encoding) {
-      if (typeof encoding === "string") encoding = encoding.toLowerCase();
-      if (!(["hex", "utf8", "utf-8", "ascii", "binary", "base64", "ucs2", "ucs-2", "utf16le", "utf-16le", "raw"].indexOf((encoding + "").toLowerCase()) > -1)) throw new TypeError("Unknown encoding: " + encoding);
-      this._writableState.defaultEncoding = encoding;
-      return this;
-    };
-    function decodeChunk(state, chunk, encoding) {
-      if (!state.objectMode && state.decodeStrings !== false && typeof chunk === "string") {
-        chunk = Buffer2.from(chunk, encoding);
-      }
-      return chunk;
-    }
-    Object.defineProperty(Writable.prototype, "writableHighWaterMark", {
-      // making it explicit this property is not enumerable
-      // because otherwise some prototype manipulation in
-      // userland will fail
-      enumerable: false,
-      get: function() {
-        return this._writableState.highWaterMark;
-      }
-    });
-    function writeOrBuffer(stream, state, isBuf, chunk, encoding, cb) {
-      if (!isBuf) {
-        var newChunk = decodeChunk(state, chunk, encoding);
-        if (chunk !== newChunk) {
-          isBuf = true;
-          encoding = "buffer";
-          chunk = newChunk;
-        }
-      }
-      var len = state.objectMode ? 1 : chunk.length;
-      state.length += len;
-      var ret2 = state.length < state.highWaterMark;
-      if (!ret2) state.needDrain = true;
-      if (state.writing || state.corked) {
-        var last = state.lastBufferedRequest;
-        state.lastBufferedRequest = {
-          chunk,
-          encoding,
-          isBuf,
-          callback: cb,
-          next: null
-        };
-        if (last) {
-          last.next = state.lastBufferedRequest;
-        } else {
-          state.bufferedRequest = state.lastBufferedRequest;
-        }
-        state.bufferedRequestCount += 1;
-      } else {
-        doWrite(stream, state, false, len, chunk, encoding, cb);
-      }
-      return ret2;
-    }
-    function doWrite(stream, state, writev, len, chunk, encoding, cb) {
-      state.writelen = len;
-      state.writecb = cb;
-      state.writing = true;
-      state.sync = true;
-      if (writev) stream._writev(chunk, state.onwrite);
-      else stream._write(chunk, encoding, state.onwrite);
-      state.sync = false;
-    }
-    function onwriteError(stream, state, sync, er, cb) {
-      --state.pendingcb;
-      if (sync) {
-        pna.nextTick(cb, er);
-        pna.nextTick(finishMaybe, stream, state);
-        stream._writableState.errorEmitted = true;
-        stream.emit("error", er);
-      } else {
-        cb(er);
-        stream._writableState.errorEmitted = true;
-        stream.emit("error", er);
-        finishMaybe(stream, state);
-      }
-    }
-    function onwriteStateUpdate(state) {
-      state.writing = false;
-      state.writecb = null;
-      state.length -= state.writelen;
-      state.writelen = 0;
-    }
-    function onwrite(stream, er) {
-      var state = stream._writableState;
-      var sync = state.sync;
-      var cb = state.writecb;
-      onwriteStateUpdate(state);
-      if (er) onwriteError(stream, state, sync, er, cb);
-      else {
-        var finished = needFinish(state);
-        if (!finished && !state.corked && !state.bufferProcessing && state.bufferedRequest) {
-          clearBuffer(stream, state);
-        }
-        if (sync) {
-          asyncWrite(afterWrite, stream, state, finished, cb);
-        } else {
-          afterWrite(stream, state, finished, cb);
-        }
-      }
-    }
-    function afterWrite(stream, state, finished, cb) {
-      if (!finished) onwriteDrain(stream, state);
-      state.pendingcb--;
-      cb();
-      finishMaybe(stream, state);
-    }
-    function onwriteDrain(stream, state) {
-      if (state.length === 0 && state.needDrain) {
-        state.needDrain = false;
-        stream.emit("drain");
-      }
-    }
-    function clearBuffer(stream, state) {
-      state.bufferProcessing = true;
-      var entry = state.bufferedRequest;
-      if (stream._writev && entry && entry.next) {
-        var l2 = state.bufferedRequestCount;
-        var buffer = new Array(l2);
-        var holder = state.corkedRequestsFree;
-        holder.entry = entry;
-        var count = 0;
-        var allBuffers = true;
-        while (entry) {
-          buffer[count] = entry;
-          if (!entry.isBuf) allBuffers = false;
-          entry = entry.next;
-          count += 1;
-        }
-        buffer.allBuffers = allBuffers;
-        doWrite(stream, state, true, state.length, buffer, "", holder.finish);
-        state.pendingcb++;
-        state.lastBufferedRequest = null;
-        if (holder.next) {
-          state.corkedRequestsFree = holder.next;
-          holder.next = null;
-        } else {
-          state.corkedRequestsFree = new CorkedRequest(state);
-        }
-        state.bufferedRequestCount = 0;
-      } else {
-        while (entry) {
-          var chunk = entry.chunk;
-          var encoding = entry.encoding;
-          var cb = entry.callback;
-          var len = state.objectMode ? 1 : chunk.length;
-          doWrite(stream, state, false, len, chunk, encoding, cb);
-          entry = entry.next;
-          state.bufferedRequestCount--;
-          if (state.writing) {
-            break;
-          }
-        }
-        if (entry === null) state.lastBufferedRequest = null;
-      }
-      state.bufferedRequest = entry;
-      state.bufferProcessing = false;
-    }
-    Writable.prototype._write = function(chunk, encoding, cb) {
-      cb(new Error("_write() is not implemented"));
-    };
-    Writable.prototype._writev = null;
-    Writable.prototype.end = function(chunk, encoding, cb) {
-      var state = this._writableState;
-      if (typeof chunk === "function") {
-        cb = chunk;
-        chunk = null;
-        encoding = null;
-      } else if (typeof encoding === "function") {
-        cb = encoding;
-        encoding = null;
-      }
-      if (chunk !== null && chunk !== void 0) this.write(chunk, encoding);
-      if (state.corked) {
-        state.corked = 1;
-        this.uncork();
-      }
-      if (!state.ending) endWritable(this, state, cb);
-    };
-    function needFinish(state) {
-      return state.ending && state.length === 0 && state.bufferedRequest === null && !state.finished && !state.writing;
-    }
-    function callFinal(stream, state) {
-      stream._final(function(err) {
-        state.pendingcb--;
-        if (err) {
-          stream.emit("error", err);
-        }
-        state.prefinished = true;
-        stream.emit("prefinish");
-        finishMaybe(stream, state);
-      });
-    }
-    function prefinish(stream, state) {
-      if (!state.prefinished && !state.finalCalled) {
-        if (typeof stream._final === "function") {
-          state.pendingcb++;
-          state.finalCalled = true;
-          pna.nextTick(callFinal, stream, state);
-        } else {
-          state.prefinished = true;
-          stream.emit("prefinish");
-        }
-      }
-    }
-    function finishMaybe(stream, state) {
-      var need = needFinish(state);
-      if (need) {
-        prefinish(stream, state);
-        if (state.pendingcb === 0) {
-          state.finished = true;
-          stream.emit("finish");
-        }
-      }
-      return need;
-    }
-    function endWritable(stream, state, cb) {
-      state.ending = true;
-      finishMaybe(stream, state);
-      if (cb) {
-        if (state.finished) pna.nextTick(cb);
-        else stream.once("finish", cb);
-      }
-      state.ended = true;
-      stream.writable = false;
-    }
-    function onCorkedFinish(corkReq, state, err) {
-      var entry = corkReq.entry;
-      corkReq.entry = null;
-      while (entry) {
-        var cb = entry.callback;
-        state.pendingcb--;
-        cb(err);
-        entry = entry.next;
-      }
-      state.corkedRequestsFree.next = corkReq;
-    }
-    Object.defineProperty(Writable.prototype, "destroyed", {
-      get: function() {
-        if (this._writableState === void 0) {
-          return false;
-        }
-        return this._writableState.destroyed;
-      },
-      set: function(value) {
-        if (!this._writableState) {
-          return;
-        }
-        this._writableState.destroyed = value;
-      }
-    });
-    Writable.prototype.destroy = destroyImpl.destroy;
-    Writable.prototype._undestroy = destroyImpl.undestroy;
-    Writable.prototype._destroy = function(err, cb) {
-      this.end();
-      cb(err);
-    };
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_duplex.js
-var require_stream_duplex6 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_duplex.js"(exports2, module2) {
-    "use strict";
-    var pna = require_process_nextick_args();
-    var objectKeys = Object.keys || function(obj2) {
-      var keys2 = [];
-      for (var key in obj2) {
-        keys2.push(key);
-      }
-      return keys2;
-    };
-    module2.exports = Duplex;
-    var util = Object.create(require_util());
-    util.inherits = require_inherits();
-    var Readable = require_stream_readable6();
-    var Writable = require_stream_writable6();
-    util.inherits(Duplex, Readable);
-    {
-      keys = objectKeys(Writable.prototype);
-      for (v = 0; v < keys.length; v++) {
-        method = keys[v];
-        if (!Duplex.prototype[method]) Duplex.prototype[method] = Writable.prototype[method];
-      }
-    }
-    var keys;
-    var method;
-    var v;
-    function Duplex(options) {
-      if (!(this instanceof Duplex)) return new Duplex(options);
-      Readable.call(this, options);
-      Writable.call(this, options);
-      if (options && options.readable === false) this.readable = false;
-      if (options && options.writable === false) this.writable = false;
-      this.allowHalfOpen = true;
-      if (options && options.allowHalfOpen === false) this.allowHalfOpen = false;
-      this.once("end", onend);
-    }
-    Object.defineProperty(Duplex.prototype, "writableHighWaterMark", {
-      // making it explicit this property is not enumerable
-      // because otherwise some prototype manipulation in
-      // userland will fail
-      enumerable: false,
-      get: function() {
-        return this._writableState.highWaterMark;
-      }
-    });
-    function onend() {
-      if (this.allowHalfOpen || this._writableState.ended) return;
-      pna.nextTick(onEndNT, this);
-    }
-    function onEndNT(self2) {
-      self2.end();
-    }
-    Object.defineProperty(Duplex.prototype, "destroyed", {
-      get: function() {
-        if (this._readableState === void 0 || this._writableState === void 0) {
-          return false;
-        }
-        return this._readableState.destroyed && this._writableState.destroyed;
-      },
-      set: function(value) {
-        if (this._readableState === void 0 || this._writableState === void 0) {
-          return;
-        }
-        this._readableState.destroyed = value;
-        this._writableState.destroyed = value;
-      }
-    });
-    Duplex.prototype._destroy = function(err, cb) {
-      this.push(null);
-      this.end();
-      pna.nextTick(cb, err);
-    };
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_readable.js
-var require_stream_readable6 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_readable.js"(exports2, module2) {
-    "use strict";
-    var pna = require_process_nextick_args();
-    module2.exports = Readable;
-    var isArray = require_isarray5();
-    var Duplex;
-    Readable.ReadableState = ReadableState;
-    var EE = require("events").EventEmitter;
-    var EElistenerCount = function(emitter, type) {
-      return emitter.listeners(type).length;
-    };
-    var Stream = require_stream6();
-    var Buffer2 = require_safe_buffer5().Buffer;
-    var OurUint8Array = (typeof global !== "undefined" ? global : typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : {}).Uint8Array || function() {
-    };
-    function _uint8ArrayToBuffer(chunk) {
-      return Buffer2.from(chunk);
-    }
-    function _isUint8Array(obj2) {
-      return Buffer2.isBuffer(obj2) || obj2 instanceof OurUint8Array;
-    }
-    var util = Object.create(require_util());
-    util.inherits = require_inherits();
-    var debugUtil = require("util");
-    var debug = void 0;
-    if (debugUtil && debugUtil.debuglog) {
-      debug = debugUtil.debuglog("stream");
-    } else {
-      debug = function() {
-      };
-    }
-    var BufferList = require_BufferList6();
-    var destroyImpl = require_destroy6();
-    var StringDecoder;
-    util.inherits(Readable, Stream);
-    var kProxyEvents = ["error", "close", "destroy", "pause", "resume"];
-    function prependListener(emitter, event, fn) {
-      if (typeof emitter.prependListener === "function") return emitter.prependListener(event, fn);
-      if (!emitter._events || !emitter._events[event]) emitter.on(event, fn);
-      else if (isArray(emitter._events[event])) emitter._events[event].unshift(fn);
-      else emitter._events[event] = [fn, emitter._events[event]];
-    }
-    function ReadableState(options, stream) {
-      Duplex = Duplex || require_stream_duplex6();
-      options = options || {};
-      var isDuplex = stream instanceof Duplex;
-      this.objectMode = !!options.objectMode;
-      if (isDuplex) this.objectMode = this.objectMode || !!options.readableObjectMode;
-      var hwm = options.highWaterMark;
-      var readableHwm = options.readableHighWaterMark;
-      var defaultHwm = this.objectMode ? 16 : 16 * 1024;
-      if (hwm || hwm === 0) this.highWaterMark = hwm;
-      else if (isDuplex && (readableHwm || readableHwm === 0)) this.highWaterMark = readableHwm;
-      else this.highWaterMark = defaultHwm;
-      this.highWaterMark = Math.floor(this.highWaterMark);
-      this.buffer = new BufferList();
-      this.length = 0;
-      this.pipes = null;
-      this.pipesCount = 0;
-      this.flowing = null;
-      this.ended = false;
-      this.endEmitted = false;
-      this.reading = false;
-      this.sync = true;
-      this.needReadable = false;
-      this.emittedReadable = false;
-      this.readableListening = false;
-      this.resumeScheduled = false;
-      this.destroyed = false;
-      this.defaultEncoding = options.defaultEncoding || "utf8";
-      this.awaitDrain = 0;
-      this.readingMore = false;
-      this.decoder = null;
-      this.encoding = null;
-      if (options.encoding) {
-        if (!StringDecoder) StringDecoder = require("string_decoder/").StringDecoder;
-        this.decoder = new StringDecoder(options.encoding);
-        this.encoding = options.encoding;
-      }
-    }
-    function Readable(options) {
-      Duplex = Duplex || require_stream_duplex6();
-      if (!(this instanceof Readable)) return new Readable(options);
-      this._readableState = new ReadableState(options, this);
-      this.readable = true;
-      if (options) {
-        if (typeof options.read === "function") this._read = options.read;
-        if (typeof options.destroy === "function") this._destroy = options.destroy;
-      }
-      Stream.call(this);
-    }
-    Object.defineProperty(Readable.prototype, "destroyed", {
-      get: function() {
-        if (this._readableState === void 0) {
-          return false;
-        }
-        return this._readableState.destroyed;
-      },
-      set: function(value) {
-        if (!this._readableState) {
-          return;
-        }
-        this._readableState.destroyed = value;
-      }
-    });
-    Readable.prototype.destroy = destroyImpl.destroy;
-    Readable.prototype._undestroy = destroyImpl.undestroy;
-    Readable.prototype._destroy = function(err, cb) {
-      this.push(null);
-      cb(err);
-    };
-    Readable.prototype.push = function(chunk, encoding) {
-      var state = this._readableState;
-      var skipChunkCheck;
-      if (!state.objectMode) {
-        if (typeof chunk === "string") {
-          encoding = encoding || state.defaultEncoding;
-          if (encoding !== state.encoding) {
-            chunk = Buffer2.from(chunk, encoding);
-            encoding = "";
-          }
-          skipChunkCheck = true;
-        }
-      } else {
-        skipChunkCheck = true;
-      }
-      return readableAddChunk(this, chunk, encoding, false, skipChunkCheck);
-    };
-    Readable.prototype.unshift = function(chunk) {
-      return readableAddChunk(this, chunk, null, true, false);
-    };
-    function readableAddChunk(stream, chunk, encoding, addToFront, skipChunkCheck) {
-      var state = stream._readableState;
-      if (chunk === null) {
-        state.reading = false;
-        onEofChunk(stream, state);
-      } else {
-        var er;
-        if (!skipChunkCheck) er = chunkInvalid(state, chunk);
-        if (er) {
-          stream.emit("error", er);
-        } else if (state.objectMode || chunk && chunk.length > 0) {
-          if (typeof chunk !== "string" && !state.objectMode && Object.getPrototypeOf(chunk) !== Buffer2.prototype) {
-            chunk = _uint8ArrayToBuffer(chunk);
-          }
-          if (addToFront) {
-            if (state.endEmitted) stream.emit("error", new Error("stream.unshift() after end event"));
-            else addChunk(stream, state, chunk, true);
-          } else if (state.ended) {
-            stream.emit("error", new Error("stream.push() after EOF"));
-          } else {
-            state.reading = false;
-            if (state.decoder && !encoding) {
-              chunk = state.decoder.write(chunk);
-              if (state.objectMode || chunk.length !== 0) addChunk(stream, state, chunk, false);
-              else maybeReadMore(stream, state);
-            } else {
-              addChunk(stream, state, chunk, false);
-            }
-          }
-        } else if (!addToFront) {
-          state.reading = false;
-        }
-      }
-      return needMoreData(state);
-    }
-    function addChunk(stream, state, chunk, addToFront) {
-      if (state.flowing && state.length === 0 && !state.sync) {
-        stream.emit("data", chunk);
-        stream.read(0);
-      } else {
-        state.length += state.objectMode ? 1 : chunk.length;
-        if (addToFront) state.buffer.unshift(chunk);
-        else state.buffer.push(chunk);
-        if (state.needReadable) emitReadable(stream);
-      }
-      maybeReadMore(stream, state);
-    }
-    function chunkInvalid(state, chunk) {
-      var er;
-      if (!_isUint8Array(chunk) && typeof chunk !== "string" && chunk !== void 0 && !state.objectMode) {
-        er = new TypeError("Invalid non-string/buffer chunk");
-      }
-      return er;
-    }
-    function needMoreData(state) {
-      return !state.ended && (state.needReadable || state.length < state.highWaterMark || state.length === 0);
-    }
-    Readable.prototype.isPaused = function() {
-      return this._readableState.flowing === false;
-    };
-    Readable.prototype.setEncoding = function(enc) {
-      if (!StringDecoder) StringDecoder = require("string_decoder/").StringDecoder;
-      this._readableState.decoder = new StringDecoder(enc);
-      this._readableState.encoding = enc;
-      return this;
-    };
-    var MAX_HWM = 8388608;
-    function computeNewHighWaterMark(n) {
-      if (n >= MAX_HWM) {
-        n = MAX_HWM;
-      } else {
-        n--;
-        n |= n >>> 1;
-        n |= n >>> 2;
-        n |= n >>> 4;
-        n |= n >>> 8;
-        n |= n >>> 16;
-        n++;
-      }
-      return n;
-    }
-    function howMuchToRead(n, state) {
-      if (n <= 0 || state.length === 0 && state.ended) return 0;
-      if (state.objectMode) return 1;
-      if (n !== n) {
-        if (state.flowing && state.length) return state.buffer.head.data.length;
-        else return state.length;
-      }
-      if (n > state.highWaterMark) state.highWaterMark = computeNewHighWaterMark(n);
-      if (n <= state.length) return n;
-      if (!state.ended) {
-        state.needReadable = true;
-        return 0;
-      }
-      return state.length;
-    }
-    Readable.prototype.read = function(n) {
-      debug("read", n);
-      n = parseInt(n, 10);
-      var state = this._readableState;
-      var nOrig = n;
-      if (n !== 0) state.emittedReadable = false;
-      if (n === 0 && state.needReadable && (state.length >= state.highWaterMark || state.ended)) {
-        debug("read: emitReadable", state.length, state.ended);
-        if (state.length === 0 && state.ended) endReadable(this);
-        else emitReadable(this);
-        return null;
-      }
-      n = howMuchToRead(n, state);
-      if (n === 0 && state.ended) {
-        if (state.length === 0) endReadable(this);
-        return null;
-      }
-      var doRead = state.needReadable;
-      debug("need readable", doRead);
-      if (state.length === 0 || state.length - n < state.highWaterMark) {
-        doRead = true;
-        debug("length less than watermark", doRead);
-      }
-      if (state.ended || state.reading) {
-        doRead = false;
-        debug("reading or ended", doRead);
-      } else if (doRead) {
-        debug("do read");
-        state.reading = true;
-        state.sync = true;
-        if (state.length === 0) state.needReadable = true;
-        this._read(state.highWaterMark);
-        state.sync = false;
-        if (!state.reading) n = howMuchToRead(nOrig, state);
-      }
-      var ret2;
-      if (n > 0) ret2 = fromList(n, state);
-      else ret2 = null;
-      if (ret2 === null) {
-        state.needReadable = true;
-        n = 0;
-      } else {
-        state.length -= n;
-      }
-      if (state.length === 0) {
-        if (!state.ended) state.needReadable = true;
-        if (nOrig !== n && state.ended) endReadable(this);
-      }
-      if (ret2 !== null) this.emit("data", ret2);
-      return ret2;
-    };
-    function onEofChunk(stream, state) {
-      if (state.ended) return;
-      if (state.decoder) {
-        var chunk = state.decoder.end();
-        if (chunk && chunk.length) {
-          state.buffer.push(chunk);
-          state.length += state.objectMode ? 1 : chunk.length;
-        }
-      }
-      state.ended = true;
-      emitReadable(stream);
-    }
-    function emitReadable(stream) {
-      var state = stream._readableState;
-      state.needReadable = false;
-      if (!state.emittedReadable) {
-        debug("emitReadable", state.flowing);
-        state.emittedReadable = true;
-        if (state.sync) pna.nextTick(emitReadable_, stream);
-        else emitReadable_(stream);
-      }
-    }
-    function emitReadable_(stream) {
-      debug("emit readable");
-      stream.emit("readable");
-      flow(stream);
-    }
-    function maybeReadMore(stream, state) {
-      if (!state.readingMore) {
-        state.readingMore = true;
-        pna.nextTick(maybeReadMore_, stream, state);
-      }
-    }
-    function maybeReadMore_(stream, state) {
-      var len = state.length;
-      while (!state.reading && !state.flowing && !state.ended && state.length < state.highWaterMark) {
-        debug("maybeReadMore read 0");
-        stream.read(0);
-        if (len === state.length)
-          break;
-        else len = state.length;
-      }
-      state.readingMore = false;
-    }
-    Readable.prototype._read = function(n) {
-      this.emit("error", new Error("_read() is not implemented"));
-    };
-    Readable.prototype.pipe = function(dest, pipeOpts) {
-      var src = this;
-      var state = this._readableState;
-      switch (state.pipesCount) {
-        case 0:
-          state.pipes = dest;
-          break;
-        case 1:
-          state.pipes = [state.pipes, dest];
-          break;
-        default:
-          state.pipes.push(dest);
-          break;
-      }
-      state.pipesCount += 1;
-      debug("pipe count=%d opts=%j", state.pipesCount, pipeOpts);
-      var doEnd = (!pipeOpts || pipeOpts.end !== false) && dest !== process.stdout && dest !== process.stderr;
-      var endFn = doEnd ? onend : unpipe;
-      if (state.endEmitted) pna.nextTick(endFn);
-      else src.once("end", endFn);
-      dest.on("unpipe", onunpipe);
-      function onunpipe(readable, unpipeInfo) {
-        debug("onunpipe");
-        if (readable === src) {
-          if (unpipeInfo && unpipeInfo.hasUnpiped === false) {
-            unpipeInfo.hasUnpiped = true;
-            cleanup();
-          }
-        }
-      }
-      function onend() {
-        debug("onend");
-        dest.end();
-      }
-      var ondrain = pipeOnDrain(src);
-      dest.on("drain", ondrain);
-      var cleanedUp = false;
-      function cleanup() {
-        debug("cleanup");
-        dest.removeListener("close", onclose);
-        dest.removeListener("finish", onfinish);
-        dest.removeListener("drain", ondrain);
-        dest.removeListener("error", onerror);
-        dest.removeListener("unpipe", onunpipe);
-        src.removeListener("end", onend);
-        src.removeListener("end", unpipe);
-        src.removeListener("data", ondata);
-        cleanedUp = true;
-        if (state.awaitDrain && (!dest._writableState || dest._writableState.needDrain)) ondrain();
-      }
-      var increasedAwaitDrain = false;
-      src.on("data", ondata);
-      function ondata(chunk) {
-        debug("ondata");
-        increasedAwaitDrain = false;
-        var ret2 = dest.write(chunk);
-        if (false === ret2 && !increasedAwaitDrain) {
-          if ((state.pipesCount === 1 && state.pipes === dest || state.pipesCount > 1 && indexOf(state.pipes, dest) !== -1) && !cleanedUp) {
-            debug("false write response, pause", state.awaitDrain);
-            state.awaitDrain++;
-            increasedAwaitDrain = true;
-          }
-          src.pause();
-        }
-      }
-      function onerror(er) {
-        debug("onerror", er);
-        unpipe();
-        dest.removeListener("error", onerror);
-        if (EElistenerCount(dest, "error") === 0) dest.emit("error", er);
-      }
-      prependListener(dest, "error", onerror);
-      function onclose() {
-        dest.removeListener("finish", onfinish);
-        unpipe();
-      }
-      dest.once("close", onclose);
-      function onfinish() {
-        debug("onfinish");
-        dest.removeListener("close", onclose);
-        unpipe();
-      }
-      dest.once("finish", onfinish);
-      function unpipe() {
-        debug("unpipe");
-        src.unpipe(dest);
-      }
-      dest.emit("pipe", src);
-      if (!state.flowing) {
-        debug("pipe resume");
-        src.resume();
-      }
-      return dest;
-    };
-    function pipeOnDrain(src) {
-      return function() {
-        var state = src._readableState;
-        debug("pipeOnDrain", state.awaitDrain);
-        if (state.awaitDrain) state.awaitDrain--;
-        if (state.awaitDrain === 0 && EElistenerCount(src, "data")) {
-          state.flowing = true;
-          flow(src);
-        }
-      };
-    }
-    Readable.prototype.unpipe = function(dest) {
-      var state = this._readableState;
-      var unpipeInfo = { hasUnpiped: false };
-      if (state.pipesCount === 0) return this;
-      if (state.pipesCount === 1) {
-        if (dest && dest !== state.pipes) return this;
-        if (!dest) dest = state.pipes;
-        state.pipes = null;
-        state.pipesCount = 0;
-        state.flowing = false;
-        if (dest) dest.emit("unpipe", this, unpipeInfo);
-        return this;
-      }
-      if (!dest) {
-        var dests = state.pipes;
-        var len = state.pipesCount;
-        state.pipes = null;
-        state.pipesCount = 0;
-        state.flowing = false;
-        for (var i = 0; i < len; i++) {
-          dests[i].emit("unpipe", this, { hasUnpiped: false });
-        }
-        return this;
-      }
-      var index = indexOf(state.pipes, dest);
-      if (index === -1) return this;
-      state.pipes.splice(index, 1);
-      state.pipesCount -= 1;
-      if (state.pipesCount === 1) state.pipes = state.pipes[0];
-      dest.emit("unpipe", this, unpipeInfo);
-      return this;
-    };
-    Readable.prototype.on = function(ev, fn) {
-      var res = Stream.prototype.on.call(this, ev, fn);
-      if (ev === "data") {
-        if (this._readableState.flowing !== false) this.resume();
-      } else if (ev === "readable") {
-        var state = this._readableState;
-        if (!state.endEmitted && !state.readableListening) {
-          state.readableListening = state.needReadable = true;
-          state.emittedReadable = false;
-          if (!state.reading) {
-            pna.nextTick(nReadingNextTick, this);
-          } else if (state.length) {
-            emitReadable(this);
-          }
-        }
-      }
-      return res;
-    };
-    Readable.prototype.addListener = Readable.prototype.on;
-    function nReadingNextTick(self2) {
-      debug("readable nexttick read 0");
-      self2.read(0);
-    }
-    Readable.prototype.resume = function() {
-      var state = this._readableState;
-      if (!state.flowing) {
-        debug("resume");
-        state.flowing = true;
-        resume(this, state);
-      }
-      return this;
-    };
-    function resume(stream, state) {
-      if (!state.resumeScheduled) {
-        state.resumeScheduled = true;
-        pna.nextTick(resume_, stream, state);
-      }
-    }
-    function resume_(stream, state) {
-      if (!state.reading) {
-        debug("resume read 0");
-        stream.read(0);
-      }
-      state.resumeScheduled = false;
-      state.awaitDrain = 0;
-      stream.emit("resume");
-      flow(stream);
-      if (state.flowing && !state.reading) stream.read(0);
-    }
-    Readable.prototype.pause = function() {
-      debug("call pause flowing=%j", this._readableState.flowing);
-      if (false !== this._readableState.flowing) {
-        debug("pause");
-        this._readableState.flowing = false;
-        this.emit("pause");
-      }
-      return this;
-    };
-    function flow(stream) {
-      var state = stream._readableState;
-      debug("flow", state.flowing);
-      while (state.flowing && stream.read() !== null) {
-      }
-    }
-    Readable.prototype.wrap = function(stream) {
-      var _this = this;
-      var state = this._readableState;
-      var paused = false;
-      stream.on("end", function() {
-        debug("wrapped end");
-        if (state.decoder && !state.ended) {
-          var chunk = state.decoder.end();
-          if (chunk && chunk.length) _this.push(chunk);
-        }
-        _this.push(null);
-      });
-      stream.on("data", function(chunk) {
-        debug("wrapped data");
-        if (state.decoder) chunk = state.decoder.write(chunk);
-        if (state.objectMode && (chunk === null || chunk === void 0)) return;
-        else if (!state.objectMode && (!chunk || !chunk.length)) return;
-        var ret2 = _this.push(chunk);
-        if (!ret2) {
-          paused = true;
-          stream.pause();
-        }
-      });
-      for (var i in stream) {
-        if (this[i] === void 0 && typeof stream[i] === "function") {
-          this[i] = /* @__PURE__ */ (function(method) {
-            return function() {
-              return stream[method].apply(stream, arguments);
-            };
-          })(i);
-        }
-      }
-      for (var n = 0; n < kProxyEvents.length; n++) {
-        stream.on(kProxyEvents[n], this.emit.bind(this, kProxyEvents[n]));
-      }
-      this._read = function(n2) {
-        debug("wrapped _read", n2);
-        if (paused) {
-          paused = false;
-          stream.resume();
-        }
-      };
-      return this;
-    };
-    Object.defineProperty(Readable.prototype, "readableHighWaterMark", {
-      // making it explicit this property is not enumerable
-      // because otherwise some prototype manipulation in
-      // userland will fail
-      enumerable: false,
-      get: function() {
-        return this._readableState.highWaterMark;
-      }
-    });
-    Readable._fromList = fromList;
-    function fromList(n, state) {
-      if (state.length === 0) return null;
-      var ret2;
-      if (state.objectMode) ret2 = state.buffer.shift();
-      else if (!n || n >= state.length) {
-        if (state.decoder) ret2 = state.buffer.join("");
-        else if (state.buffer.length === 1) ret2 = state.buffer.head.data;
-        else ret2 = state.buffer.concat(state.length);
-        state.buffer.clear();
-      } else {
-        ret2 = fromListPartial(n, state.buffer, state.decoder);
-      }
-      return ret2;
-    }
-    function fromListPartial(n, list, hasStrings) {
-      var ret2;
-      if (n < list.head.data.length) {
-        ret2 = list.head.data.slice(0, n);
-        list.head.data = list.head.data.slice(n);
-      } else if (n === list.head.data.length) {
-        ret2 = list.shift();
-      } else {
-        ret2 = hasStrings ? copyFromBufferString(n, list) : copyFromBuffer(n, list);
-      }
-      return ret2;
-    }
-    function copyFromBufferString(n, list) {
-      var p = list.head;
-      var c = 1;
-      var ret2 = p.data;
-      n -= ret2.length;
-      while (p = p.next) {
-        var str = p.data;
-        var nb = n > str.length ? str.length : n;
-        if (nb === str.length) ret2 += str;
-        else ret2 += str.slice(0, n);
-        n -= nb;
-        if (n === 0) {
-          if (nb === str.length) {
-            ++c;
-            if (p.next) list.head = p.next;
-            else list.head = list.tail = null;
-          } else {
-            list.head = p;
-            p.data = str.slice(nb);
-          }
-          break;
-        }
-        ++c;
-      }
-      list.length -= c;
-      return ret2;
-    }
-    function copyFromBuffer(n, list) {
-      var ret2 = Buffer2.allocUnsafe(n);
-      var p = list.head;
-      var c = 1;
-      p.data.copy(ret2);
-      n -= p.data.length;
-      while (p = p.next) {
-        var buf = p.data;
-        var nb = n > buf.length ? buf.length : n;
-        buf.copy(ret2, ret2.length - n, 0, nb);
-        n -= nb;
-        if (n === 0) {
-          if (nb === buf.length) {
-            ++c;
-            if (p.next) list.head = p.next;
-            else list.head = list.tail = null;
-          } else {
-            list.head = p;
-            p.data = buf.slice(nb);
-          }
-          break;
-        }
-        ++c;
-      }
-      list.length -= c;
-      return ret2;
-    }
-    function endReadable(stream) {
-      var state = stream._readableState;
-      if (state.length > 0) throw new Error('"endReadable()" called on non-empty stream');
-      if (!state.endEmitted) {
-        state.ended = true;
-        pna.nextTick(endReadableNT, state, stream);
-      }
-    }
-    function endReadableNT(state, stream) {
-      if (!state.endEmitted && state.length === 0) {
-        state.endEmitted = true;
-        stream.readable = false;
-        stream.emit("end");
-      }
-    }
-    function indexOf(xs, x) {
-      for (var i = 0, l2 = xs.length; i < l2; i++) {
-        if (xs[i] === x) return i;
-      }
-      return -1;
-    }
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_transform.js
-var require_stream_transform6 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_transform.js"(exports2, module2) {
-    "use strict";
-    module2.exports = Transform;
-    var Duplex = require_stream_duplex6();
-    var util = Object.create(require_util());
-    util.inherits = require_inherits();
-    util.inherits(Transform, Duplex);
-    function afterTransform(er, data) {
-      var ts = this._transformState;
-      ts.transforming = false;
-      var cb = ts.writecb;
-      if (!cb) {
-        return this.emit("error", new Error("write callback called multiple times"));
-      }
-      ts.writechunk = null;
-      ts.writecb = null;
-      if (data != null)
-        this.push(data);
-      cb(er);
-      var rs = this._readableState;
-      rs.reading = false;
-      if (rs.needReadable || rs.length < rs.highWaterMark) {
-        this._read(rs.highWaterMark);
-      }
-    }
-    function Transform(options) {
-      if (!(this instanceof Transform)) return new Transform(options);
-      Duplex.call(this, options);
-      this._transformState = {
-        afterTransform: afterTransform.bind(this),
-        needTransform: false,
-        transforming: false,
-        writecb: null,
-        writechunk: null,
-        writeencoding: null
-      };
-      this._readableState.needReadable = true;
-      this._readableState.sync = false;
-      if (options) {
-        if (typeof options.transform === "function") this._transform = options.transform;
-        if (typeof options.flush === "function") this._flush = options.flush;
-      }
-      this.on("prefinish", prefinish);
-    }
-    function prefinish() {
-      var _this = this;
-      if (typeof this._flush === "function") {
-        this._flush(function(er, data) {
-          done(_this, er, data);
-        });
-      } else {
-        done(this, null, null);
-      }
-    }
-    Transform.prototype.push = function(chunk, encoding) {
-      this._transformState.needTransform = false;
-      return Duplex.prototype.push.call(this, chunk, encoding);
-    };
-    Transform.prototype._transform = function(chunk, encoding, cb) {
-      throw new Error("_transform() is not implemented");
-    };
-    Transform.prototype._write = function(chunk, encoding, cb) {
-      var ts = this._transformState;
-      ts.writecb = cb;
-      ts.writechunk = chunk;
-      ts.writeencoding = encoding;
-      if (!ts.transforming) {
-        var rs = this._readableState;
-        if (ts.needTransform || rs.needReadable || rs.length < rs.highWaterMark) this._read(rs.highWaterMark);
-      }
-    };
-    Transform.prototype._read = function(n) {
-      var ts = this._transformState;
-      if (ts.writechunk !== null && ts.writecb && !ts.transforming) {
-        ts.transforming = true;
-        this._transform(ts.writechunk, ts.writeencoding, ts.afterTransform);
-      } else {
-        ts.needTransform = true;
-      }
-    };
-    Transform.prototype._destroy = function(err, cb) {
-      var _this2 = this;
-      Duplex.prototype._destroy.call(this, err, function(err2) {
-        cb(err2);
-        _this2.emit("close");
-      });
-    };
-    function done(stream, er, data) {
-      if (er) return stream.emit("error", er);
-      if (data != null)
-        stream.push(data);
-      if (stream._writableState.length) throw new Error("Calling transform done when ws.length != 0");
-      if (stream._transformState.transforming) throw new Error("Calling transform done when still transforming");
-      return stream.push(null);
-    }
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_passthrough.js
-var require_stream_passthrough6 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/lib/_stream_passthrough.js"(exports2, module2) {
-    "use strict";
-    module2.exports = PassThrough;
-    var Transform = require_stream_transform6();
-    var util = Object.create(require_util());
-    util.inherits = require_inherits();
-    util.inherits(PassThrough, Transform);
-    function PassThrough(options) {
-      if (!(this instanceof PassThrough)) return new PassThrough(options);
-      Transform.call(this, options);
-    }
-    PassThrough.prototype._transform = function(chunk, encoding, cb) {
-      cb(null, chunk);
-    };
-  }
-});
-
-// addons/pro/node_modules/duplexer2/node_modules/readable-stream/readable.js
-var require_readable6 = __commonJS({
-  "addons/pro/node_modules/duplexer2/node_modules/readable-stream/readable.js"(exports2, module2) {
-    var Stream = require("stream");
-    if (process.env.READABLE_STREAM === "disable" && Stream) {
-      module2.exports = Stream;
-      exports2 = module2.exports = Stream.Readable;
-      exports2.Readable = Stream.Readable;
-      exports2.Writable = Stream.Writable;
-      exports2.Duplex = Stream.Duplex;
-      exports2.Transform = Stream.Transform;
-      exports2.PassThrough = Stream.PassThrough;
-      exports2.Stream = Stream;
-    } else {
-      exports2 = module2.exports = require_stream_readable6();
-      exports2.Stream = Stream || exports2;
-      exports2.Readable = exports2;
-      exports2.Writable = require_stream_writable6();
-      exports2.Duplex = require_stream_duplex6();
-      exports2.Transform = require_stream_transform6();
-      exports2.PassThrough = require_stream_passthrough6();
-    }
-  }
-});
-
-// addons/pro/node_modules/duplexer2/index.js
-var require_duplexer2 = __commonJS({
-  "addons/pro/node_modules/duplexer2/index.js"(exports2, module2) {
-    "use strict";
-    var stream = require_readable6();
-    function DuplexWrapper(options, writable, readable) {
-      if (typeof readable === "undefined") {
-        readable = writable;
-        writable = options;
-        options = null;
-      }
-      stream.Duplex.call(this, options);
-      if (typeof readable.read !== "function") {
-        readable = new stream.Readable(options).wrap(readable);
-      }
-      this._writable = writable;
-      this._readable = readable;
-      this._waiting = false;
-      var self2 = this;
-      writable.once("finish", function() {
-        self2.end();
-      });
-      this.once("finish", function() {
-        writable.end();
-      });
-      readable.on("readable", function() {
-        if (self2._waiting) {
-          self2._waiting = false;
-          self2._read();
-        }
-      });
-      readable.once("end", function() {
-        self2.push(null);
-      });
-      if (!options || typeof options.bubbleErrors === "undefined" || options.bubbleErrors) {
-        writable.on("error", function(err) {
-          self2.emit("error", err);
-        });
-        readable.on("error", function(err) {
-          self2.emit("error", err);
-        });
-      }
-    }
-    DuplexWrapper.prototype = Object.create(stream.Duplex.prototype, { constructor: { value: DuplexWrapper } });
-    DuplexWrapper.prototype._write = function _write(input, encoding, done) {
-      this._writable.write(input, encoding, done);
-    };
-    DuplexWrapper.prototype._read = function _read() {
-      var buf;
-      var reads = 0;
-      while ((buf = this._readable.read()) !== null) {
-        this.push(buf);
-        reads++;
-      }
-      if (reads === 0) {
-        this._waiting = true;
-      }
-    };
-    module2.exports = function duplex2(options, writable, readable) {
-      return new DuplexWrapper(options, writable, readable);
-    };
-    module2.exports.DuplexWrapper = DuplexWrapper;
-  }
-});
-
-// addons/pro/node_modules/unzipper/lib/parseOne.js
-var require_parseOne = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/parseOne.js"(exports2, module2) {
-    var Stream = require("stream");
-    var Parse = require_parse();
-    var duplexer2 = require_duplexer2();
-    var BufferStream = require_BufferStream();
-    if (!Stream.Writable || !Stream.Writable.prototype.destroy)
-      Stream = require_readable5();
-    function parseOne(match, opts) {
-      var inStream = Stream.PassThrough({ objectMode: true });
-      var outStream = Stream.PassThrough();
-      var transform = Stream.Transform({ objectMode: true });
-      var re = match instanceof RegExp ? match : match && new RegExp(match);
-      var found;
-      transform._transform = function(entry, e, cb) {
-        if (found || re && !re.exec(entry.path)) {
-          entry.autodrain();
-          return cb();
-        } else {
-          found = true;
-          out.emit("entry", entry);
-          entry.on("error", function(e2) {
-            outStream.emit("error", e2);
-          });
-          entry.pipe(outStream).on("error", function(err) {
-            cb(err);
-          }).on("finish", function(d) {
-            cb(null, d);
-          });
-        }
-      };
-      inStream.pipe(Parse(opts)).on("error", function(err) {
-        outStream.emit("error", err);
-      }).pipe(transform).on("error", Object).on("finish", function() {
-        if (!found)
-          outStream.emit("error", new Error("PATTERN_NOT_FOUND"));
-        else
-          outStream.end();
-      });
-      var out = duplexer2(inStream, outStream);
-      out.buffer = function() {
-        return BufferStream(outStream);
-      };
-      return out;
-    }
-    module2.exports = parseOne;
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/abstract.js
-var require_abstract = __commonJS({
-  "addons/pro/node_modules/fstream/lib/abstract.js"(exports2, module2) {
-    module2.exports = Abstract;
-    var Stream = require("stream").Stream;
-    var inherits2 = require_inherits();
-    function Abstract() {
-      Stream.call(this);
-    }
-    inherits2(Abstract, Stream);
-    Abstract.prototype.on = function(ev, fn) {
-      if (ev === "ready" && this.ready) {
-        process.nextTick(fn.bind(this));
-      } else {
-        Stream.prototype.on.call(this, ev, fn);
-      }
-      return this;
-    };
-    Abstract.prototype.abort = function() {
-      this._aborted = true;
-      this.emit("abort");
-    };
-    Abstract.prototype.destroy = function() {
-    };
-    Abstract.prototype.warn = function(msg, code) {
-      var self2 = this;
-      var er = decorate(msg, code, self2);
-      if (!self2.listeners("warn")) {
-        console.error(
-          "%s %s\npath = %s\nsyscall = %s\nfstream_type = %s\nfstream_path = %s\nfstream_unc_path = %s\nfstream_class = %s\nfstream_stack =\n%s\n",
-          code || "UNKNOWN",
-          er.stack,
-          er.path,
-          er.syscall,
-          er.fstream_type,
-          er.fstream_path,
-          er.fstream_unc_path,
-          er.fstream_class,
-          er.fstream_stack.join("\n")
-        );
-      } else {
-        self2.emit("warn", er);
-      }
-    };
-    Abstract.prototype.info = function(msg, code) {
-      this.emit("info", msg, code);
-    };
-    Abstract.prototype.error = function(msg, code, th) {
-      var er = decorate(msg, code, this);
-      if (th) throw er;
-      else this.emit("error", er);
-    };
-    function decorate(er, code, self2) {
-      if (!(er instanceof Error)) er = new Error(er);
-      er.code = er.code || code;
-      er.path = er.path || self2.path;
-      er.fstream_type = er.fstream_type || self2.type;
-      er.fstream_path = er.fstream_path || self2.path;
-      if (self2._path !== self2.path) {
-        er.fstream_unc_path = er.fstream_unc_path || self2._path;
-      }
-      if (self2.linkpath) {
-        er.fstream_linkpath = er.fstream_linkpath || self2.linkpath;
-      }
-      er.fstream_class = er.fstream_class || self2.constructor.name;
-      er.fstream_stack = er.fstream_stack || new Error().stack.split(/\n/).slice(3).map(function(s) {
-        return s.replace(/^ {4}at /, "");
-      });
-      return er;
-    }
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/get-type.js
-var require_get_type = __commonJS({
-  "addons/pro/node_modules/fstream/lib/get-type.js"(exports2, module2) {
-    module2.exports = getType;
-    function getType(st) {
-      var types = [
-        "Directory",
-        "File",
-        "SymbolicLink",
-        "Link",
-        // special for hardlinks from tarballs
-        "BlockDevice",
-        "CharacterDevice",
-        "FIFO",
-        "Socket"
-      ];
-      var type;
-      if (st.type && types.indexOf(st.type) !== -1) {
-        st[st.type] = true;
-        return st.type;
-      }
-      for (var i = 0, l2 = types.length; i < l2; i++) {
-        type = types[i];
-        var is = st[type] || st["is" + type];
-        if (typeof is === "function") is = is.call(st);
-        if (is) {
-          st[type] = true;
-          st.type = type;
-          return type;
-        }
-      }
-      return null;
-    }
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/link-reader.js
-var require_link_reader = __commonJS({
-  "addons/pro/node_modules/fstream/lib/link-reader.js"(exports2, module2) {
-    module2.exports = LinkReader;
-    var fs2 = require_graceful_fs();
-    var inherits2 = require_inherits();
-    var Reader = require_reader();
-    inherits2(LinkReader, Reader);
-    function LinkReader(props) {
-      var self2 = this;
-      if (!(self2 instanceof LinkReader)) {
-        throw new Error("LinkReader must be called as constructor.");
-      }
-      if (!(props.type === "Link" && props.Link || props.type === "SymbolicLink" && props.SymbolicLink)) {
-        throw new Error("Non-link type " + props.type);
-      }
-      Reader.call(self2, props);
-    }
-    LinkReader.prototype._stat = function(currentStat) {
-      var self2 = this;
-      fs2.readlink(self2._path, function(er, linkpath) {
-        if (er) return self2.error(er);
-        self2.linkpath = self2.props.linkpath = linkpath;
-        self2.emit("linkpath", linkpath);
-        Reader.prototype._stat.call(self2, currentStat);
-      });
-    };
-    LinkReader.prototype._read = function() {
-      var self2 = this;
-      if (self2._paused) return;
-      if (!self2._ended) {
-        self2.emit("end");
-        self2.emit("close");
-        self2._ended = true;
-      }
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/dir-reader.js
-var require_dir_reader = __commonJS({
-  "addons/pro/node_modules/fstream/lib/dir-reader.js"(exports2, module2) {
-    module2.exports = DirReader;
-    var fs2 = require_graceful_fs();
-    var inherits2 = require_inherits();
-    var path = require("path");
-    var Reader = require_reader();
-    var assert = require("assert").ok;
-    inherits2(DirReader, Reader);
-    function DirReader(props) {
-      var self2 = this;
-      if (!(self2 instanceof DirReader)) {
-        throw new Error("DirReader must be called as constructor.");
-      }
-      if (props.type !== "Directory" || !props.Directory) {
-        throw new Error("Non-directory type " + props.type);
-      }
-      self2.entries = null;
-      self2._index = -1;
-      self2._paused = false;
-      self2._length = -1;
-      if (props.sort) {
-        this.sort = props.sort;
-      }
-      Reader.call(this, props);
-    }
-    DirReader.prototype._getEntries = function() {
-      var self2 = this;
-      if (self2._gotEntries) return;
-      self2._gotEntries = true;
-      fs2.readdir(self2._path, function(er, entries) {
-        if (er) return self2.error(er);
-        self2.entries = entries;
-        self2.emit("entries", entries);
-        if (self2._paused) self2.once("resume", processEntries);
-        else processEntries();
-        function processEntries() {
-          self2._length = self2.entries.length;
-          if (typeof self2.sort === "function") {
-            self2.entries = self2.entries.sort(self2.sort.bind(self2));
-          }
-          self2._read();
-        }
-      });
-    };
-    DirReader.prototype._read = function() {
-      var self2 = this;
-      if (!self2.entries) return self2._getEntries();
-      if (self2._paused || self2._currentEntry || self2._aborted) {
-        return;
-      }
-      self2._index++;
-      if (self2._index >= self2.entries.length) {
-        if (!self2._ended) {
-          self2._ended = true;
-          self2.emit("end");
-          self2.emit("close");
-        }
-        return;
-      }
-      var p = path.resolve(self2._path, self2.entries[self2._index]);
-      assert(p !== self2._path);
-      assert(self2.entries[self2._index]);
-      self2._currentEntry = p;
-      fs2[self2.props.follow ? "stat" : "lstat"](p, function(er, stat) {
-        if (er) return self2.error(er);
-        var who = self2._proxy || self2;
-        stat.path = p;
-        stat.basename = path.basename(p);
-        stat.dirname = path.dirname(p);
-        var childProps = self2.getChildProps.call(who, stat);
-        childProps.path = p;
-        childProps.basename = path.basename(p);
-        childProps.dirname = path.dirname(p);
-        var entry = Reader(childProps, stat);
-        self2._currentEntry = entry;
-        entry.on("pause", function(who2) {
-          if (!self2._paused && !entry._disowned) {
-            self2.pause(who2);
-          }
-        });
-        entry.on("resume", function(who2) {
-          if (self2._paused && !entry._disowned) {
-            self2.resume(who2);
-          }
-        });
-        entry.on("stat", function(props) {
-          self2.emit("_entryStat", entry, props);
-          if (entry._aborted) return;
-          if (entry._paused) {
-            entry.once("resume", function() {
-              self2.emit("entryStat", entry, props);
-            });
-          } else self2.emit("entryStat", entry, props);
-        });
-        entry.on("ready", function EMITCHILD() {
-          if (self2._paused) {
-            entry.pause(self2);
-            return self2.once("resume", EMITCHILD);
-          }
-          if (entry.type === "Socket") {
-            self2.emit("socket", entry);
-          } else {
-            self2.emitEntry(entry);
-          }
-        });
-        var ended = false;
-        entry.on("close", onend);
-        entry.on("disown", onend);
-        function onend() {
-          if (ended) return;
-          ended = true;
-          self2.emit("childEnd", entry);
-          self2.emit("entryEnd", entry);
-          self2._currentEntry = null;
-          if (!self2._paused) {
-            self2._read();
-          }
-        }
-        entry.on("error", function(er2) {
-          if (entry._swallowErrors) {
-            self2.warn(er2);
-            entry.emit("end");
-            entry.emit("close");
-          } else {
-            self2.emit("error", er2);
-          }
-        });
-        [
-          "child",
-          "childEnd",
-          "warn"
-        ].forEach(function(ev) {
-          entry.on(ev, self2.emit.bind(self2, ev));
-        });
-      });
-    };
-    DirReader.prototype.disown = function(entry) {
-      entry.emit("beforeDisown");
-      entry._disowned = true;
-      entry.parent = entry.root = null;
-      if (entry === this._currentEntry) {
-        this._currentEntry = null;
-      }
-      entry.emit("disown");
-    };
-    DirReader.prototype.getChildProps = function() {
-      return {
-        depth: this.depth + 1,
-        root: this.root || this,
-        parent: this,
-        follow: this.follow,
-        filter: this.filter,
-        sort: this.props.sort,
-        hardlinks: this.props.hardlinks
-      };
-    };
-    DirReader.prototype.pause = function(who) {
-      var self2 = this;
-      if (self2._paused) return;
-      who = who || self2;
-      self2._paused = true;
-      if (self2._currentEntry && self2._currentEntry.pause) {
-        self2._currentEntry.pause(who);
-      }
-      self2.emit("pause", who);
-    };
-    DirReader.prototype.resume = function(who) {
-      var self2 = this;
-      if (!self2._paused) return;
-      who = who || self2;
-      self2._paused = false;
-      self2.emit("resume", who);
-      if (self2._paused) {
-        return;
-      }
-      if (self2._currentEntry) {
-        if (self2._currentEntry.resume) self2._currentEntry.resume(who);
-      } else self2._read();
-    };
-    DirReader.prototype.emitEntry = function(entry) {
-      this.emit("entry", entry);
-      this.emit("child", entry);
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/file-reader.js
-var require_file_reader = __commonJS({
-  "addons/pro/node_modules/fstream/lib/file-reader.js"(exports2, module2) {
-    module2.exports = FileReader2;
-    var fs2 = require_graceful_fs();
-    var inherits2 = require_inherits();
-    var Reader = require_reader();
-    var EOF = { EOF: true };
-    var CLOSE = { CLOSE: true };
-    inherits2(FileReader2, Reader);
-    function FileReader2(props) {
-      var self2 = this;
-      if (!(self2 instanceof FileReader2)) {
-        throw new Error("FileReader must be called as constructor.");
-      }
-      if (!(props.type === "Link" && props.Link || props.type === "File" && props.File)) {
-        throw new Error("Non-file type " + props.type);
-      }
-      self2._buffer = [];
-      self2._bytesEmitted = 0;
-      Reader.call(self2, props);
-    }
-    FileReader2.prototype._getStream = function() {
-      var self2 = this;
-      var stream = self2._stream = fs2.createReadStream(self2._path, self2.props);
-      if (self2.props.blksize) {
-        stream.bufferSize = self2.props.blksize;
-      }
-      stream.on("open", self2.emit.bind(self2, "open"));
-      stream.on("data", function(c) {
-        self2._bytesEmitted += c.length;
-        if (!c.length) {
-          return;
-        } else if (self2._paused || self2._buffer.length) {
-          self2._buffer.push(c);
-          self2._read();
-        } else self2.emit("data", c);
-      });
-      stream.on("end", function() {
-        if (self2._paused || self2._buffer.length) {
-          self2._buffer.push(EOF);
-          self2._read();
-        } else {
-          self2.emit("end");
-        }
-        if (self2._bytesEmitted !== self2.props.size) {
-          self2.error("Didn't get expected byte count\nexpect: " + self2.props.size + "\nactual: " + self2._bytesEmitted);
-        }
-      });
-      stream.on("close", function() {
-        if (self2._paused || self2._buffer.length) {
-          self2._buffer.push(CLOSE);
-          self2._read();
-        } else {
-          self2.emit("close");
-        }
-      });
-      stream.on("error", function(e) {
-        self2.emit("error", e);
-      });
-      self2._read();
-    };
-    FileReader2.prototype._read = function() {
-      var self2 = this;
-      if (self2._paused) {
-        return;
-      }
-      if (!self2._stream) {
-        return self2._getStream();
-      }
-      if (self2._buffer.length) {
-        var buf = self2._buffer;
-        for (var i = 0, l2 = buf.length; i < l2; i++) {
-          var c = buf[i];
-          if (c === EOF) {
-            self2.emit("end");
-          } else if (c === CLOSE) {
-            self2.emit("close");
-          } else {
-            self2.emit("data", c);
-          }
-          if (self2._paused) {
-            self2._buffer = buf.slice(i);
-            return;
-          }
-        }
-        self2._buffer.length = 0;
-      }
-    };
-    FileReader2.prototype.pause = function(who) {
-      var self2 = this;
-      if (self2._paused) return;
-      who = who || self2;
-      self2._paused = true;
-      if (self2._stream) self2._stream.pause();
-      self2.emit("pause", who);
-    };
-    FileReader2.prototype.resume = function(who) {
-      var self2 = this;
-      if (!self2._paused) return;
-      who = who || self2;
-      self2.emit("resume", who);
-      self2._paused = false;
-      if (self2._stream) self2._stream.resume();
-      self2._read();
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/socket-reader.js
-var require_socket_reader = __commonJS({
-  "addons/pro/node_modules/fstream/lib/socket-reader.js"(exports2, module2) {
-    module2.exports = SocketReader;
-    var inherits2 = require_inherits();
-    var Reader = require_reader();
-    inherits2(SocketReader, Reader);
-    function SocketReader(props) {
-      var self2 = this;
-      if (!(self2 instanceof SocketReader)) {
-        throw new Error("SocketReader must be called as constructor.");
-      }
-      if (!(props.type === "Socket" && props.Socket)) {
-        throw new Error("Non-socket type " + props.type);
-      }
-      Reader.call(self2, props);
-    }
-    SocketReader.prototype._read = function() {
-      var self2 = this;
-      if (self2._paused) return;
-      if (!self2._ended) {
-        self2.emit("end");
-        self2.emit("close");
-        self2._ended = true;
-      }
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/proxy-reader.js
-var require_proxy_reader = __commonJS({
-  "addons/pro/node_modules/fstream/lib/proxy-reader.js"(exports2, module2) {
-    module2.exports = ProxyReader;
-    var Reader = require_reader();
-    var getType = require_get_type();
-    var inherits2 = require_inherits();
-    var fs2 = require_graceful_fs();
-    inherits2(ProxyReader, Reader);
-    function ProxyReader(props) {
-      var self2 = this;
-      if (!(self2 instanceof ProxyReader)) {
-        throw new Error("ProxyReader must be called as constructor.");
-      }
-      self2.props = props;
-      self2._buffer = [];
-      self2.ready = false;
-      Reader.call(self2, props);
-    }
-    ProxyReader.prototype._stat = function() {
-      var self2 = this;
-      var props = self2.props;
-      var stat = props.follow ? "stat" : "lstat";
-      fs2[stat](props.path, function(er, current) {
-        var type;
-        if (er || !current) {
-          type = "File";
-        } else {
-          type = getType(current);
-        }
-        props[type] = true;
-        props.type = self2.type = type;
-        self2._old = current;
-        self2._addProxy(Reader(props, current));
-      });
-    };
-    ProxyReader.prototype._addProxy = function(proxy) {
-      var self2 = this;
-      if (self2._proxyTarget) {
-        return self2.error("proxy already set");
-      }
-      self2._proxyTarget = proxy;
-      proxy._proxy = self2;
-      [
-        "error",
-        "data",
-        "end",
-        "close",
-        "linkpath",
-        "entry",
-        "entryEnd",
-        "child",
-        "childEnd",
-        "warn",
-        "stat"
-      ].forEach(function(ev) {
-        proxy.on(ev, self2.emit.bind(self2, ev));
-      });
-      self2.emit("proxy", proxy);
-      proxy.on("ready", function() {
-        self2.ready = true;
-        self2.emit("ready");
-      });
-      var calls = self2._buffer;
-      self2._buffer.length = 0;
-      calls.forEach(function(c) {
-        proxy[c[0]].apply(proxy, c[1]);
-      });
-    };
-    ProxyReader.prototype.pause = function() {
-      return this._proxyTarget ? this._proxyTarget.pause() : false;
-    };
-    ProxyReader.prototype.resume = function() {
-      return this._proxyTarget ? this._proxyTarget.resume() : false;
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/reader.js
-var require_reader = __commonJS({
-  "addons/pro/node_modules/fstream/lib/reader.js"(exports2, module2) {
-    module2.exports = Reader;
-    var fs2 = require_graceful_fs();
-    var Stream = require("stream").Stream;
-    var inherits2 = require_inherits();
-    var path = require("path");
-    var getType = require_get_type();
-    var hardLinks = Reader.hardLinks = {};
-    var Abstract = require_abstract();
-    inherits2(Reader, Abstract);
-    var LinkReader = require_link_reader();
-    function Reader(props, currentStat) {
-      var self2 = this;
-      if (!(self2 instanceof Reader)) return new Reader(props, currentStat);
-      if (typeof props === "string") {
-        props = { path: props };
-      }
-      var type;
-      var ClassType;
-      if (props.type && typeof props.type === "function") {
-        type = props.type;
-        ClassType = type;
-      } else {
-        type = getType(props);
-        ClassType = Reader;
-      }
-      if (currentStat && !type) {
-        type = getType(currentStat);
-        props[type] = true;
-        props.type = type;
-      }
-      switch (type) {
-        case "Directory":
-          ClassType = require_dir_reader();
-          break;
-        case "Link":
-        // XXX hard links are just files.
-        // However, it would be good to keep track of files' dev+inode
-        // and nlink values, and create a HardLinkReader that emits
-        // a linkpath value of the original copy, so that the tar
-        // writer can preserve them.
-        // ClassType = HardLinkReader
-        // break
-        case "File":
-          ClassType = require_file_reader();
-          break;
-        case "SymbolicLink":
-          ClassType = LinkReader;
-          break;
-        case "Socket":
-          ClassType = require_socket_reader();
-          break;
-        case null:
-          ClassType = require_proxy_reader();
-          break;
-      }
-      if (!(self2 instanceof ClassType)) {
-        return new ClassType(props);
-      }
-      Abstract.call(self2);
-      if (!props.path) {
-        self2.error("Must provide a path", null, true);
-      }
-      self2.readable = true;
-      self2.writable = false;
-      self2.type = type;
-      self2.props = props;
-      self2.depth = props.depth = props.depth || 0;
-      self2.parent = props.parent || null;
-      self2.root = props.root || props.parent && props.parent.root || self2;
-      self2._path = self2.path = path.resolve(props.path);
-      if (process.platform === "win32") {
-        self2.path = self2._path = self2.path.replace(/\?/g, "_");
-        if (self2._path.length >= 260) {
-          self2._swallowErrors = true;
-          self2._path = "\\\\?\\" + self2.path.replace(/\//g, "\\");
-        }
-      }
-      self2.basename = props.basename = path.basename(self2.path);
-      self2.dirname = props.dirname = path.dirname(self2.path);
-      props.parent = props.root = null;
-      self2.size = props.size;
-      self2.filter = typeof props.filter === "function" ? props.filter : null;
-      if (props.sort === "alpha") props.sort = alphasort;
-      self2._stat(currentStat);
-    }
-    function alphasort(a, b) {
-      return a === b ? 0 : a.toLowerCase() > b.toLowerCase() ? 1 : a.toLowerCase() < b.toLowerCase() ? -1 : a > b ? 1 : -1;
-    }
-    Reader.prototype._stat = function(currentStat) {
-      var self2 = this;
-      var props = self2.props;
-      var stat = props.follow ? "stat" : "lstat";
-      if (currentStat) process.nextTick(statCb.bind(null, null, currentStat));
-      else fs2[stat](self2._path, statCb);
-      function statCb(er, props_) {
-        if (er) return self2.error(er);
-        Object.keys(props_).forEach(function(k2) {
-          props[k2] = props_[k2];
-        });
-        if (void 0 !== self2.size && props.size !== self2.size) {
-          return self2.error("incorrect size");
-        }
-        self2.size = props.size;
-        var type = getType(props);
-        var handleHardlinks = props.hardlinks !== false;
-        if (handleHardlinks && type !== "Directory" && props.nlink && props.nlink > 1) {
-          var k = props.dev + ":" + props.ino;
-          if (hardLinks[k] === self2._path || !hardLinks[k]) {
-            hardLinks[k] = self2._path;
-          } else {
-            type = self2.type = self2.props.type = "Link";
-            self2.Link = self2.props.Link = true;
-            self2.linkpath = self2.props.linkpath = hardLinks[k];
-            self2._stat = self2._read = LinkReader.prototype._read;
-          }
-        }
-        if (self2.type && self2.type !== type) {
-          self2.error("Unexpected type: " + type);
-        }
-        if (self2.filter) {
-          var who = self2._proxy || self2;
-          if (!self2.filter.call(who, who, props)) {
-            if (!self2._disowned) {
-              self2.abort();
-              self2.emit("end");
-              self2.emit("close");
-            }
-            return;
-          }
-        }
-        var events = ["_stat", "stat", "ready"];
-        var e = 0;
-        (function go() {
-          if (self2._aborted) {
-            self2.emit("end");
-            self2.emit("close");
-            return;
-          }
-          if (self2._paused && self2.type !== "Directory") {
-            self2.once("resume", go);
-            return;
-          }
-          var ev = events[e++];
-          if (!ev) {
-            return self2._read();
-          }
-          self2.emit(ev, props);
-          go();
-        })();
-      }
-    };
-    Reader.prototype.pipe = function(dest) {
-      var self2 = this;
-      if (typeof dest.add === "function") {
-        self2.on("entry", function(entry) {
-          var ret2 = dest.add(entry);
-          if (ret2 === false) {
-            self2.pause();
-          }
-        });
-      }
-      return Stream.prototype.pipe.apply(this, arguments);
-    };
-    Reader.prototype.pause = function(who) {
-      this._paused = true;
-      who = who || this;
-      this.emit("pause", who);
-      if (this._stream) this._stream.pause(who);
-    };
-    Reader.prototype.resume = function(who) {
-      this._paused = false;
-      who = who || this;
-      this.emit("resume", who);
-      if (this._stream) this._stream.resume(who);
-      this._read();
-    };
-    Reader.prototype._read = function() {
-      this.error("Cannot read unknown type: " + this.type);
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/node_modules/rimraf/rimraf.js
-var require_rimraf = __commonJS({
-  "addons/pro/node_modules/fstream/node_modules/rimraf/rimraf.js"(exports2, module2) {
-    module2.exports = rimraf;
-    rimraf.sync = rimrafSync;
-    var assert = require("assert");
-    var path = require("path");
-    var fs2 = require("fs");
-    var glob = void 0;
-    try {
-      glob = require_glob();
-    } catch (_err) {
-    }
-    var _0666 = parseInt("666", 8);
-    var defaultGlobOpts = {
-      nosort: true,
-      silent: true
-    };
-    var timeout = 0;
-    var isWindows = process.platform === "win32";
-    function defaults(options) {
-      var methods = [
-        "unlink",
-        "chmod",
-        "stat",
-        "lstat",
-        "rmdir",
-        "readdir"
-      ];
-      methods.forEach(function(m) {
-        options[m] = options[m] || fs2[m];
-        m = m + "Sync";
-        options[m] = options[m] || fs2[m];
-      });
-      options.maxBusyTries = options.maxBusyTries || 3;
-      options.emfileWait = options.emfileWait || 1e3;
-      if (options.glob === false) {
-        options.disableGlob = true;
-      }
-      if (options.disableGlob !== true && glob === void 0) {
-        throw Error("glob dependency not found, set `options.disableGlob = true` if intentional");
-      }
-      options.disableGlob = options.disableGlob || false;
-      options.glob = options.glob || defaultGlobOpts;
-    }
-    function rimraf(p, options, cb) {
-      if (typeof options === "function") {
-        cb = options;
-        options = {};
-      }
-      assert(p, "rimraf: missing path");
-      assert.equal(typeof p, "string", "rimraf: path should be a string");
-      assert.equal(typeof cb, "function", "rimraf: callback function required");
-      assert(options, "rimraf: invalid options argument provided");
-      assert.equal(typeof options, "object", "rimraf: options should be object");
-      defaults(options);
-      var busyTries = 0;
-      var errState = null;
-      var n = 0;
-      if (options.disableGlob || !glob.hasMagic(p))
-        return afterGlob(null, [p]);
-      options.lstat(p, function(er, stat) {
-        if (!er)
-          return afterGlob(null, [p]);
-        glob(p, options.glob, afterGlob);
-      });
-      function next(er) {
-        errState = errState || er;
-        if (--n === 0)
-          cb(errState);
-      }
-      function afterGlob(er, results) {
-        if (er)
-          return cb(er);
-        n = results.length;
-        if (n === 0)
-          return cb();
-        results.forEach(function(p2) {
-          rimraf_(p2, options, function CB(er2) {
-            if (er2) {
-              if ((er2.code === "EBUSY" || er2.code === "ENOTEMPTY" || er2.code === "EPERM") && busyTries < options.maxBusyTries) {
-                busyTries++;
-                var time = busyTries * 100;
-                return setTimeout(function() {
-                  rimraf_(p2, options, CB);
-                }, time);
-              }
-              if (er2.code === "EMFILE" && timeout < options.emfileWait) {
-                return setTimeout(function() {
-                  rimraf_(p2, options, CB);
-                }, timeout++);
-              }
-              if (er2.code === "ENOENT") er2 = null;
-            }
-            timeout = 0;
-            next(er2);
-          });
-        });
-      }
-    }
-    function rimraf_(p, options, cb) {
-      assert(p);
-      assert(options);
-      assert(typeof cb === "function");
-      options.lstat(p, function(er, st) {
-        if (er && er.code === "ENOENT")
-          return cb(null);
-        if (er && er.code === "EPERM" && isWindows)
-          fixWinEPERM(p, options, er, cb);
-        if (st && st.isDirectory())
-          return rmdir(p, options, er, cb);
-        options.unlink(p, function(er2) {
-          if (er2) {
-            if (er2.code === "ENOENT")
-              return cb(null);
-            if (er2.code === "EPERM")
-              return isWindows ? fixWinEPERM(p, options, er2, cb) : rmdir(p, options, er2, cb);
-            if (er2.code === "EISDIR")
-              return rmdir(p, options, er2, cb);
-          }
-          return cb(er2);
-        });
-      });
-    }
-    function fixWinEPERM(p, options, er, cb) {
-      assert(p);
-      assert(options);
-      assert(typeof cb === "function");
-      if (er)
-        assert(er instanceof Error);
-      options.chmod(p, _0666, function(er2) {
-        if (er2)
-          cb(er2.code === "ENOENT" ? null : er);
-        else
-          options.stat(p, function(er3, stats) {
-            if (er3)
-              cb(er3.code === "ENOENT" ? null : er);
-            else if (stats.isDirectory())
-              rmdir(p, options, er, cb);
-            else
-              options.unlink(p, cb);
-          });
-      });
-    }
-    function fixWinEPERMSync(p, options, er) {
-      assert(p);
-      assert(options);
-      if (er)
-        assert(er instanceof Error);
-      try {
-        options.chmodSync(p, _0666);
-      } catch (er2) {
-        if (er2.code === "ENOENT")
-          return;
-        else
-          throw er;
-      }
-      try {
-        var stats = options.statSync(p);
-      } catch (er3) {
-        if (er3.code === "ENOENT")
-          return;
-        else
-          throw er;
-      }
-      if (stats.isDirectory())
-        rmdirSync(p, options, er);
-      else
-        options.unlinkSync(p);
-    }
-    function rmdir(p, options, originalEr, cb) {
-      assert(p);
-      assert(options);
-      if (originalEr)
-        assert(originalEr instanceof Error);
-      assert(typeof cb === "function");
-      options.rmdir(p, function(er) {
-        if (er && (er.code === "ENOTEMPTY" || er.code === "EEXIST" || er.code === "EPERM"))
-          rmkids(p, options, cb);
-        else if (er && er.code === "ENOTDIR")
-          cb(originalEr);
-        else
-          cb(er);
-      });
-    }
-    function rmkids(p, options, cb) {
-      assert(p);
-      assert(options);
-      assert(typeof cb === "function");
-      options.readdir(p, function(er, files) {
-        if (er)
-          return cb(er);
-        var n = files.length;
-        if (n === 0)
-          return options.rmdir(p, cb);
-        var errState;
-        files.forEach(function(f) {
-          rimraf(path.join(p, f), options, function(er2) {
-            if (errState)
-              return;
-            if (er2)
-              return cb(errState = er2);
-            if (--n === 0)
-              options.rmdir(p, cb);
-          });
-        });
-      });
-    }
-    function rimrafSync(p, options) {
-      options = options || {};
-      defaults(options);
-      assert(p, "rimraf: missing path");
-      assert.equal(typeof p, "string", "rimraf: path should be a string");
-      assert(options, "rimraf: missing options");
-      assert.equal(typeof options, "object", "rimraf: options should be object");
-      var results;
-      if (options.disableGlob || !glob.hasMagic(p)) {
-        results = [p];
-      } else {
-        try {
-          options.lstatSync(p);
-          results = [p];
-        } catch (er) {
-          results = glob.sync(p, options.glob);
-        }
-      }
-      if (!results.length)
-        return;
-      for (var i = 0; i < results.length; i++) {
-        var p = results[i];
-        try {
-          var st = options.lstatSync(p);
-        } catch (er) {
-          if (er.code === "ENOENT")
-            return;
-          if (er.code === "EPERM" && isWindows)
-            fixWinEPERMSync(p, options, er);
-        }
-        try {
-          if (st && st.isDirectory())
-            rmdirSync(p, options, null);
-          else
-            options.unlinkSync(p);
-        } catch (er) {
-          if (er.code === "ENOENT")
-            return;
-          if (er.code === "EPERM")
-            return isWindows ? fixWinEPERMSync(p, options, er) : rmdirSync(p, options, er);
-          if (er.code !== "EISDIR")
-            throw er;
-          rmdirSync(p, options, er);
-        }
-      }
-    }
-    function rmdirSync(p, options, originalEr) {
-      assert(p);
-      assert(options);
-      if (originalEr)
-        assert(originalEr instanceof Error);
-      try {
-        options.rmdirSync(p);
-      } catch (er) {
-        if (er.code === "ENOENT")
-          return;
-        if (er.code === "ENOTDIR")
-          throw originalEr;
-        if (er.code === "ENOTEMPTY" || er.code === "EEXIST" || er.code === "EPERM")
-          rmkidsSync(p, options);
-      }
-    }
-    function rmkidsSync(p, options) {
-      assert(p);
-      assert(options);
-      options.readdirSync(p).forEach(function(f) {
-        rimrafSync(path.join(p, f), options);
-      });
-      var retries = isWindows ? 100 : 1;
-      var i = 0;
-      do {
-        var threw = true;
-        try {
-          var ret2 = options.rmdirSync(p, options);
-          threw = false;
-          return ret2;
-        } finally {
-          if (++i < retries && threw)
-            continue;
-        }
-      } while (true);
-    }
-  }
-});
-
-// addons/pro/node_modules/mkdirp/index.js
-var require_mkdirp = __commonJS({
-  "addons/pro/node_modules/mkdirp/index.js"(exports2, module2) {
-    var path = require("path");
-    var fs2 = require("fs");
-    var _0777 = parseInt("0777", 8);
-    module2.exports = mkdirP.mkdirp = mkdirP.mkdirP = mkdirP;
-    function mkdirP(p, opts, f, made) {
-      if (typeof opts === "function") {
-        f = opts;
-        opts = {};
-      } else if (!opts || typeof opts !== "object") {
-        opts = { mode: opts };
-      }
-      var mode = opts.mode;
-      var xfs = opts.fs || fs2;
-      if (mode === void 0) {
-        mode = _0777;
-      }
-      if (!made) made = null;
-      var cb = f || /* istanbul ignore next */
-      function() {
-      };
-      p = path.resolve(p);
-      xfs.mkdir(p, mode, function(er) {
-        if (!er) {
-          made = made || p;
-          return cb(null, made);
-        }
-        switch (er.code) {
-          case "ENOENT":
-            if (path.dirname(p) === p) return cb(er);
-            mkdirP(path.dirname(p), opts, function(er2, made2) {
-              if (er2) cb(er2, made2);
-              else mkdirP(p, opts, cb, made2);
-            });
-            break;
-          // In the case of any other error, just see if there's a dir
-          // there already.  If so, then hooray!  If not, then something
-          // is borked.
-          default:
-            xfs.stat(p, function(er2, stat) {
-              if (er2 || !stat.isDirectory()) cb(er, made);
-              else cb(null, made);
-            });
-            break;
-        }
-      });
-    }
-    mkdirP.sync = function sync(p, opts, made) {
-      if (!opts || typeof opts !== "object") {
-        opts = { mode: opts };
-      }
-      var mode = opts.mode;
-      var xfs = opts.fs || fs2;
-      if (mode === void 0) {
-        mode = _0777;
-      }
-      if (!made) made = null;
-      p = path.resolve(p);
-      try {
-        xfs.mkdirSync(p, mode);
-        made = made || p;
-      } catch (err0) {
-        switch (err0.code) {
-          case "ENOENT":
-            made = sync(path.dirname(p), opts, made);
-            sync(p, opts, made);
-            break;
-          // In the case of any other error, just see if there's a dir
-          // there already.  If so, then hooray!  If not, then something
-          // is borked.
-          default:
-            var stat;
-            try {
-              stat = xfs.statSync(p);
-            } catch (err1) {
-              throw err0;
-            }
-            if (!stat.isDirectory()) throw err0;
-            break;
-        }
-      }
-      return made;
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/collect.js
-var require_collect = __commonJS({
-  "addons/pro/node_modules/fstream/lib/collect.js"(exports2, module2) {
-    module2.exports = collect;
-    function collect(stream) {
-      if (stream._collected) return;
-      if (stream._paused) return stream.on("resume", collect.bind(null, stream));
-      stream._collected = true;
-      stream.pause();
-      stream.on("data", save);
-      stream.on("end", save);
-      var buf = [];
-      function save(b) {
-        if (typeof b === "string") b = new Buffer(b);
-        if (Buffer.isBuffer(b) && !b.length) return;
-        buf.push(b);
-      }
-      stream.on("entry", saveEntry);
-      var entryBuffer = [];
-      function saveEntry(e) {
-        collect(e);
-        entryBuffer.push(e);
-      }
-      stream.on("proxy", proxyPause);
-      function proxyPause(p) {
-        p.pause();
-      }
-      stream.pipe = /* @__PURE__ */ (function(orig) {
-        return function(dest) {
-          var e = 0;
-          (function unblockEntry() {
-            var entry = entryBuffer[e++];
-            if (!entry) return resume();
-            entry.on("end", unblockEntry);
-            if (dest) dest.add(entry);
-            else stream.emit("entry", entry);
-          })();
-          function resume() {
-            stream.removeListener("entry", saveEntry);
-            stream.removeListener("data", save);
-            stream.removeListener("end", save);
-            stream.pipe = orig;
-            if (dest) stream.pipe(dest);
-            buf.forEach(function(b) {
-              if (b) stream.emit("data", b);
-              else stream.emit("end");
-            });
-            stream.resume();
-          }
-          return dest;
-        };
-      })(stream.pipe);
-    }
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/dir-writer.js
-var require_dir_writer = __commonJS({
-  "addons/pro/node_modules/fstream/lib/dir-writer.js"(exports2, module2) {
-    module2.exports = DirWriter;
-    var Writer = require_writer();
-    var inherits2 = require_inherits();
-    var mkdir = require_mkdirp();
-    var path = require("path");
-    var collect = require_collect();
-    inherits2(DirWriter, Writer);
-    function DirWriter(props) {
-      var self2 = this;
-      if (!(self2 instanceof DirWriter)) {
-        self2.error("DirWriter must be called as constructor.", null, true);
-      }
-      if (props.type !== "Directory" || !props.Directory) {
-        self2.error("Non-directory type " + props.type + " " + JSON.stringify(props), null, true);
-      }
-      Writer.call(this, props);
-    }
-    DirWriter.prototype._create = function() {
-      var self2 = this;
-      mkdir(self2._path, Writer.dirmode, function(er) {
-        if (er) return self2.error(er);
-        self2.ready = true;
-        self2.emit("ready");
-        self2._process();
-      });
-    };
-    DirWriter.prototype.write = function() {
-      return true;
-    };
-    DirWriter.prototype.end = function() {
-      this._ended = true;
-      this._process();
-    };
-    DirWriter.prototype.add = function(entry) {
-      var self2 = this;
-      collect(entry);
-      if (!self2.ready || self2._currentEntry) {
-        self2._buffer.push(entry);
-        return false;
-      }
-      if (self2._ended) {
-        return self2.error("add after end");
-      }
-      self2._buffer.push(entry);
-      self2._process();
-      return this._buffer.length === 0;
-    };
-    DirWriter.prototype._process = function() {
-      var self2 = this;
-      if (self2._processing) return;
-      var entry = self2._buffer.shift();
-      if (!entry) {
-        self2.emit("drain");
-        if (self2._ended) self2._finish();
-        return;
-      }
-      self2._processing = true;
-      self2.emit("entry", entry);
-      var p = entry;
-      var pp;
-      do {
-        pp = p._path || p.path;
-        if (pp === self2.root._path || pp === self2._path || pp && pp.indexOf(self2._path) === 0) {
-          self2._processing = false;
-          if (entry._collected) entry.pipe();
-          return self2._process();
-        }
-        p = p.parent;
-      } while (p);
-      var props = {
-        parent: self2,
-        root: self2.root || self2,
-        type: entry.type,
-        depth: self2.depth + 1
-      };
-      pp = entry._path || entry.path || entry.props.path;
-      if (entry.parent) {
-        pp = pp.substr(entry.parent._path.length + 1);
-      }
-      props.path = path.join(self2.path, path.join("/", pp));
-      props.filter = self2.filter;
-      Object.keys(entry.props).forEach(function(k) {
-        if (!props.hasOwnProperty(k)) {
-          props[k] = entry.props[k];
-        }
-      });
-      var child = self2._currentChild = new Writer(props);
-      child.on("ready", function() {
-        entry.pipe(child);
-        entry.resume();
-      });
-      child.on("error", function(er) {
-        if (child._swallowErrors) {
-          self2.warn(er);
-          child.emit("end");
-          child.emit("close");
-        } else {
-          self2.emit("error", er);
-        }
-      });
-      child.on("close", onend);
-      var ended = false;
-      function onend() {
-        if (ended) return;
-        ended = true;
-        self2._currentChild = null;
-        self2._processing = false;
-        self2._process();
-      }
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/link-writer.js
-var require_link_writer = __commonJS({
-  "addons/pro/node_modules/fstream/lib/link-writer.js"(exports2, module2) {
-    module2.exports = LinkWriter;
-    var fs2 = require_graceful_fs();
-    var Writer = require_writer();
-    var inherits2 = require_inherits();
-    var path = require("path");
-    var rimraf = require_rimraf();
-    inherits2(LinkWriter, Writer);
-    function LinkWriter(props) {
-      var self2 = this;
-      if (!(self2 instanceof LinkWriter)) {
-        throw new Error("LinkWriter must be called as constructor.");
-      }
-      if (!(props.type === "Link" && props.Link || props.type === "SymbolicLink" && props.SymbolicLink)) {
-        throw new Error("Non-link type " + props.type);
-      }
-      if (props.linkpath === "") props.linkpath = ".";
-      if (!props.linkpath) {
-        self2.error("Need linkpath property to create " + props.type);
-      }
-      Writer.call(this, props);
-    }
-    LinkWriter.prototype._create = function() {
-      var self2 = this;
-      var hard = self2.type === "Link" || process.platform === "win32";
-      var link = hard ? "link" : "symlink";
-      var lp = hard ? path.resolve(self2.dirname, self2.linkpath) : self2.linkpath;
-      if (hard) return clobber(self2, lp, link);
-      fs2.readlink(self2._path, function(er, p) {
-        if (p && p === lp) return finish(self2);
-        clobber(self2, lp, link);
-      });
-    };
-    function clobber(self2, lp, link) {
-      rimraf(self2._path, function(er) {
-        if (er) return self2.error(er);
-        create(self2, lp, link);
-      });
-    }
-    function create(self2, lp, link) {
-      fs2[link](lp, self2._path, function(er) {
-        if (er) {
-          if ((er.code === "ENOENT" || er.code === "EACCES" || er.code === "EPERM") && process.platform === "win32") {
-            self2.ready = true;
-            self2.emit("ready");
-            self2.emit("end");
-            self2.emit("close");
-            self2.end = self2._finish = function() {
-            };
-          } else return self2.error(er);
-        }
-        finish(self2);
-      });
-    }
-    function finish(self2) {
-      self2.ready = true;
-      self2.emit("ready");
-      if (self2._ended && !self2._finished) self2._finish();
-    }
-    LinkWriter.prototype.end = function() {
-      this._ended = true;
-      if (this.ready) {
-        this._finished = true;
-        this._finish();
-      }
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/file-writer.js
-var require_file_writer = __commonJS({
-  "addons/pro/node_modules/fstream/lib/file-writer.js"(exports2, module2) {
-    module2.exports = FileWriter;
-    var fs2 = require_graceful_fs();
-    var Writer = require_writer();
-    var inherits2 = require_inherits();
-    var EOF = {};
-    inherits2(FileWriter, Writer);
-    function FileWriter(props) {
-      var self2 = this;
-      if (!(self2 instanceof FileWriter)) {
-        throw new Error("FileWriter must be called as constructor.");
-      }
-      if (props.type !== "File" || !props.File) {
-        throw new Error("Non-file type " + props.type);
-      }
-      self2._buffer = [];
-      self2._bytesWritten = 0;
-      Writer.call(this, props);
-    }
-    FileWriter.prototype._create = function() {
-      var self2 = this;
-      if (self2._stream) return;
-      var so = {};
-      if (self2.props.flags) so.flags = self2.props.flags;
-      so.mode = Writer.filemode;
-      if (self2._old && self2._old.blksize) so.bufferSize = self2._old.blksize;
-      self2._stream = fs2.createWriteStream(self2._path, so);
-      self2._stream.on("open", function() {
-        self2.ready = true;
-        self2._buffer.forEach(function(c) {
-          if (c === EOF) self2._stream.end();
-          else self2._stream.write(c);
-        });
-        self2.emit("ready");
-        self2.emit("drain");
-      });
-      self2._stream.on("error", function(er) {
-        self2.emit("error", er);
-      });
-      self2._stream.on("drain", function() {
-        self2.emit("drain");
-      });
-      self2._stream.on("close", function() {
-        self2._finish();
-      });
-    };
-    FileWriter.prototype.write = function(c) {
-      var self2 = this;
-      self2._bytesWritten += c.length;
-      if (!self2.ready) {
-        if (!Buffer.isBuffer(c) && typeof c !== "string") {
-          throw new Error("invalid write data");
-        }
-        self2._buffer.push(c);
-        return false;
-      }
-      var ret2 = self2._stream.write(c);
-      if (ret2 === false && self2._stream._queue) {
-        return self2._stream._queue.length <= 2;
-      } else {
-        return ret2;
-      }
-    };
-    FileWriter.prototype.end = function(c) {
-      var self2 = this;
-      if (c) self2.write(c);
-      if (!self2.ready) {
-        self2._buffer.push(EOF);
-        return false;
-      }
-      return self2._stream.end();
-    };
-    FileWriter.prototype._finish = function() {
-      var self2 = this;
-      if (typeof self2.size === "number" && self2._bytesWritten !== self2.size) {
-        self2.error(
-          "Did not get expected byte count.\nexpect: " + self2.size + "\nactual: " + self2._bytesWritten
-        );
-      }
-      Writer.prototype._finish.call(self2);
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/proxy-writer.js
-var require_proxy_writer = __commonJS({
-  "addons/pro/node_modules/fstream/lib/proxy-writer.js"(exports2, module2) {
-    module2.exports = ProxyWriter;
-    var Writer = require_writer();
-    var getType = require_get_type();
-    var inherits2 = require_inherits();
-    var collect = require_collect();
-    var fs2 = require("fs");
-    inherits2(ProxyWriter, Writer);
-    function ProxyWriter(props) {
-      var self2 = this;
-      if (!(self2 instanceof ProxyWriter)) {
-        throw new Error("ProxyWriter must be called as constructor.");
-      }
-      self2.props = props;
-      self2._needDrain = false;
-      Writer.call(self2, props);
-    }
-    ProxyWriter.prototype._stat = function() {
-      var self2 = this;
-      var props = self2.props;
-      var stat = props.follow ? "stat" : "lstat";
-      fs2[stat](props.path, function(er, current) {
-        var type;
-        if (er || !current) {
-          type = "File";
-        } else {
-          type = getType(current);
-        }
-        props[type] = true;
-        props.type = self2.type = type;
-        self2._old = current;
-        self2._addProxy(Writer(props, current));
-      });
-    };
-    ProxyWriter.prototype._addProxy = function(proxy) {
-      var self2 = this;
-      if (self2._proxy) {
-        return self2.error("proxy already set");
-      }
-      self2._proxy = proxy;
-      [
-        "ready",
-        "error",
-        "close",
-        "pipe",
-        "drain",
-        "warn"
-      ].forEach(function(ev) {
-        proxy.on(ev, self2.emit.bind(self2, ev));
-      });
-      self2.emit("proxy", proxy);
-      var calls = self2._buffer;
-      calls.forEach(function(c) {
-        proxy[c[0]].apply(proxy, c[1]);
-      });
-      self2._buffer.length = 0;
-      if (self2._needsDrain) self2.emit("drain");
-    };
-    ProxyWriter.prototype.add = function(entry) {
-      collect(entry);
-      if (!this._proxy) {
-        this._buffer.push(["add", [entry]]);
-        this._needDrain = true;
-        return false;
-      }
-      return this._proxy.add(entry);
-    };
-    ProxyWriter.prototype.write = function(c) {
-      if (!this._proxy) {
-        this._buffer.push(["write", [c]]);
-        this._needDrain = true;
-        return false;
-      }
-      return this._proxy.write(c);
-    };
-    ProxyWriter.prototype.end = function(c) {
-      if (!this._proxy) {
-        this._buffer.push(["end", [c]]);
-        return false;
-      }
-      return this._proxy.end(c);
-    };
-  }
-});
-
-// addons/pro/node_modules/fstream/lib/writer.js
-var require_writer = __commonJS({
-  "addons/pro/node_modules/fstream/lib/writer.js"(exports2, module2) {
-    module2.exports = Writer;
-    var fs2 = require_graceful_fs();
-    var inherits2 = require_inherits();
-    var rimraf = require_rimraf();
-    var mkdir = require_mkdirp();
-    var path = require("path");
-    var umask = process.platform === "win32" ? 0 : process.umask();
-    var getType = require_get_type();
-    var Abstract = require_abstract();
-    inherits2(Writer, Abstract);
-    Writer.dirmode = parseInt("0777", 8) & ~umask;
-    Writer.filemode = parseInt("0666", 8) & ~umask;
-    var DirWriter = require_dir_writer();
-    var LinkWriter = require_link_writer();
-    var FileWriter = require_file_writer();
-    var ProxyWriter = require_proxy_writer();
-    function Writer(props, current) {
-      var self2 = this;
-      if (typeof props === "string") {
-        props = { path: props };
-      }
-      var type = getType(props);
-      var ClassType = Writer;
-      switch (type) {
-        case "Directory":
-          ClassType = DirWriter;
-          break;
-        case "File":
-          ClassType = FileWriter;
-          break;
-        case "Link":
-        case "SymbolicLink":
-          ClassType = LinkWriter;
-          break;
-        case null:
-        default:
-          ClassType = ProxyWriter;
-          break;
-      }
-      if (!(self2 instanceof ClassType)) return new ClassType(props);
-      Abstract.call(self2);
-      if (!props.path) self2.error("Must provide a path", null, true);
-      self2.type = props.type;
-      self2.props = props;
-      self2.depth = props.depth || 0;
-      self2.clobber = props.clobber === false ? props.clobber : true;
-      self2.parent = props.parent || null;
-      self2.root = props.root || props.parent && props.parent.root || self2;
-      self2._path = self2.path = path.resolve(props.path);
-      if (process.platform === "win32") {
-        self2.path = self2._path = self2.path.replace(/\?/g, "_");
-        if (self2._path.length >= 260) {
-          self2._swallowErrors = true;
-          self2._path = "\\\\?\\" + self2.path.replace(/\//g, "\\");
-        }
-      }
-      self2.basename = path.basename(props.path);
-      self2.dirname = path.dirname(props.path);
-      self2.linkpath = props.linkpath || null;
-      props.parent = props.root = null;
-      self2.size = props.size;
-      if (typeof props.mode === "string") {
-        props.mode = parseInt(props.mode, 8);
-      }
-      self2.readable = false;
-      self2.writable = true;
-      self2._buffer = [];
-      self2.ready = false;
-      self2.filter = typeof props.filter === "function" ? props.filter : null;
-      self2._stat(current);
-    }
-    Writer.prototype._create = function() {
-      var self2 = this;
-      fs2[self2.props.follow ? "stat" : "lstat"](self2._path, function(er) {
-        if (er) {
-          return self2.warn("Cannot create " + self2._path + "\nUnsupported type: " + self2.type, "ENOTSUP");
-        }
-        self2._finish();
-      });
-    };
-    Writer.prototype._stat = function(current) {
-      var self2 = this;
-      var props = self2.props;
-      var stat = props.follow ? "stat" : "lstat";
-      var who = self2._proxy || self2;
-      if (current) statCb(null, current);
-      else fs2[stat](self2._path, statCb);
-      function statCb(er, current2) {
-        if (self2.filter && !self2.filter.call(who, who, current2)) {
-          self2._aborted = true;
-          self2.emit("end");
-          self2.emit("close");
-          return;
-        }
-        if (er || !current2) {
-          return create(self2);
-        }
-        self2._old = current2;
-        var currentType = getType(current2);
-        if (currentType !== self2.type || self2.type === "File" && current2.nlink > 1) {
-          return rimraf(self2._path, function(er2) {
-            if (er2) return self2.error(er2);
-            self2._old = null;
-            create(self2);
-          });
-        }
-        create(self2);
-      }
-    };
-    function create(self2) {
-      mkdir(path.dirname(self2._path), Writer.dirmode, function(er, made) {
-        if (er) return self2.error(er);
-        self2._madeDir = made;
-        return self2._create();
-      });
-    }
-    function endChmod(self2, want, current, path2, cb) {
-      var wantMode = want.mode;
-      var chmod = want.follow || self2.type !== "SymbolicLink" ? "chmod" : "lchmod";
-      if (!fs2[chmod]) return cb();
-      if (typeof wantMode !== "number") return cb();
-      var curMode = current.mode & parseInt("0777", 8);
-      wantMode = wantMode & parseInt("0777", 8);
-      if (wantMode === curMode) return cb();
-      fs2[chmod](path2, wantMode, cb);
-    }
-    function endChown(self2, want, current, path2, cb) {
-      if (process.platform === "win32") return cb();
-      if (!process.getuid || process.getuid() !== 0) return cb();
-      if (typeof want.uid !== "number" && typeof want.gid !== "number") return cb();
-      if (current.uid === want.uid && current.gid === want.gid) return cb();
-      var chown = self2.props.follow || self2.type !== "SymbolicLink" ? "chown" : "lchown";
-      if (!fs2[chown]) return cb();
-      if (typeof want.uid !== "number") want.uid = current.uid;
-      if (typeof want.gid !== "number") want.gid = current.gid;
-      fs2[chown](path2, want.uid, want.gid, cb);
-    }
-    function endUtimes(self2, want, current, path2, cb) {
-      if (!fs2.utimes || process.platform === "win32") return cb();
-      var utimes = want.follow || self2.type !== "SymbolicLink" ? "utimes" : "lutimes";
-      if (utimes === "lutimes" && !fs2[utimes]) {
-        utimes = "utimes";
-      }
-      if (!fs2[utimes]) return cb();
-      var curA = current.atime;
-      var curM = current.mtime;
-      var meA = want.atime;
-      var meM = want.mtime;
-      if (meA === void 0) meA = curA;
-      if (meM === void 0) meM = curM;
-      if (!isDate(meA)) meA = new Date(meA);
-      if (!isDate(meM)) meA = new Date(meM);
-      if (meA.getTime() === curA.getTime() && meM.getTime() === curM.getTime()) return cb();
-      fs2[utimes](path2, meA, meM, cb);
-    }
-    Writer.prototype._finish = function() {
-      var self2 = this;
-      if (self2._finishing) return;
-      self2._finishing = true;
-      var todo = 0;
-      var errState = null;
-      var done = false;
-      if (self2._old) {
-        self2._old.atime = /* @__PURE__ */ new Date(0);
-        self2._old.mtime = /* @__PURE__ */ new Date(0);
-        setProps(self2._old);
-      } else {
-        var stat = self2.props.follow ? "stat" : "lstat";
-        fs2[stat](self2._path, function(er, current) {
-          if (er) {
-            if (er.code === "ENOENT" && (self2.type === "Link" || self2.type === "SymbolicLink") && process.platform === "win32") {
-              self2.ready = true;
-              self2.emit("ready");
-              self2.emit("end");
-              self2.emit("close");
-              self2.end = self2._finish = function() {
-              };
-              return;
-            } else return self2.error(er);
-          }
-          setProps(self2._old = current);
-        });
-      }
-      return;
-      function setProps(current) {
-        todo += 3;
-        endChmod(self2, self2.props, current, self2._path, next("chmod"));
-        endChown(self2, self2.props, current, self2._path, next("chown"));
-        endUtimes(self2, self2.props, current, self2._path, next("utimes"));
-      }
-      function next(what) {
-        return function(er) {
-          if (errState) return;
-          if (er) {
-            er.fstream_finish_call = what;
-            return self2.error(errState = er);
-          }
-          if (--todo > 0) return;
-          if (done) return;
-          done = true;
-          if (!self2._madeDir) return end();
-          else endMadeDir(self2, self2._path, end);
-          function end(er2) {
-            if (er2) {
-              er2.fstream_finish_call = "setupMadeDir";
-              return self2.error(er2);
-            }
-            self2.emit("end");
-            self2.emit("close");
-          }
-        };
-      }
-    };
-    function endMadeDir(self2, p, cb) {
-      var made = self2._madeDir;
-      var d = path.dirname(p);
-      endMadeDir_(self2, d, function(er) {
-        if (er) return cb(er);
-        if (d === made) {
-          return cb();
-        }
-        endMadeDir(self2, d, cb);
-      });
-    }
-    function endMadeDir_(self2, p, cb) {
-      var dirProps = {};
-      Object.keys(self2.props).forEach(function(k) {
-        dirProps[k] = self2.props[k];
-        if (k === "mode" && self2.type !== "Directory") {
-          dirProps[k] = dirProps[k] | parseInt("0111", 8);
-        }
-      });
-      var todo = 3;
-      var errState = null;
-      fs2.stat(p, function(er, current) {
-        if (er) return cb(errState = er);
-        endChmod(self2, dirProps, current, p, next);
-        endChown(self2, dirProps, current, p, next);
-        endUtimes(self2, dirProps, current, p, next);
-      });
-      function next(er) {
-        if (errState) return;
-        if (er) return cb(errState = er);
-        if (--todo === 0) return cb();
-      }
-    }
-    Writer.prototype.pipe = function() {
-      this.error("Can't pipe from writable stream");
-    };
-    Writer.prototype.add = function() {
-      this.error("Can't add to non-Directory type");
-    };
-    Writer.prototype.write = function() {
-      return true;
-    };
-    function objectToString(d) {
-      return Object.prototype.toString.call(d);
-    }
-    function isDate(d) {
-      return typeof d === "object" && objectToString(d) === "[object Date]";
-    }
-  }
-});
-
-// addons/pro/node_modules/fstream/fstream.js
-var require_fstream = __commonJS({
-  "addons/pro/node_modules/fstream/fstream.js"(exports2) {
-    exports2.Abstract = require_abstract();
-    exports2.Reader = require_reader();
-    exports2.Writer = require_writer();
-    exports2.File = {
-      Reader: require_file_reader(),
-      Writer: require_file_writer()
-    };
-    exports2.Dir = {
-      Reader: require_dir_reader(),
-      Writer: require_dir_writer()
-    };
-    exports2.Link = {
-      Reader: require_link_reader(),
-      Writer: require_link_writer()
-    };
-    exports2.Proxy = {
-      Reader: require_proxy_reader(),
-      Writer: require_proxy_writer()
-    };
-    exports2.Reader.Dir = exports2.DirReader = exports2.Dir.Reader;
-    exports2.Reader.File = exports2.FileReader = exports2.File.Reader;
-    exports2.Reader.Link = exports2.LinkReader = exports2.Link.Reader;
-    exports2.Reader.Proxy = exports2.ProxyReader = exports2.Proxy.Reader;
-    exports2.Writer.Dir = exports2.DirWriter = exports2.Dir.Writer;
-    exports2.Writer.File = exports2.FileWriter = exports2.File.Writer;
-    exports2.Writer.Link = exports2.LinkWriter = exports2.Link.Writer;
-    exports2.Writer.Proxy = exports2.ProxyWriter = exports2.Proxy.Writer;
-    exports2.collect = require_collect();
-  }
-});
-
-// addons/pro/node_modules/unzipper/lib/extract.js
-var require_extract2 = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/extract.js"(exports2, module2) {
-    module2.exports = Extract;
-    var Parse = require_parse();
-    var Writer = require_fstream().Writer;
-    var path = require("path");
-    var stream = require("stream");
-    var duplexer2 = require_duplexer2();
-    var Promise2 = require_bluebird();
-    function Extract(opts) {
-      opts.path = path.resolve(path.normalize(opts.path));
-      var parser = new Parse(opts);
-      var outStream = new stream.Writable({ objectMode: true });
-      outStream._write = function(entry, encoding, cb) {
-        if (entry.type == "Directory") return cb();
-        var extractPath = path.join(opts.path, entry.path);
-        if (extractPath.indexOf(opts.path) != 0) {
-          return cb();
-        }
-        const writer = opts.getWriter ? opts.getWriter({ path: extractPath }) : Writer({ path: extractPath });
-        entry.pipe(writer).on("error", cb).on("close", cb);
-      };
-      var extract = duplexer2(parser, outStream);
-      parser.once("crx-header", function(crxHeader) {
-        extract.crxHeader = crxHeader;
-      });
-      parser.pipe(outStream).on("finish", function() {
-        extract.emit("close");
-      });
-      extract.promise = function() {
-        return new Promise2(function(resolve, reject) {
-          extract.on("close", resolve);
-          extract.on("error", reject);
-        });
-      };
-      return extract;
-    }
-  }
-});
-
-// addons/pro/node_modules/big-integer/BigInteger.js
-var require_BigInteger = __commonJS({
-  "addons/pro/node_modules/big-integer/BigInteger.js"(exports2, module2) {
-    var bigInt = (function(undefined2) {
-      "use strict";
-      var BASE = 1e7, LOG_BASE = 7, MAX_INT = 9007199254740992, MAX_INT_ARR = smallToArray(MAX_INT), DEFAULT_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
-      var supportsNativeBigInt = typeof BigInt === "function";
-      function Integer(v, radix, alphabet, caseSensitive) {
-        if (typeof v === "undefined") return Integer[0];
-        if (typeof radix !== "undefined") return +radix === 10 && !alphabet ? parseValue(v) : parseBase(v, radix, alphabet, caseSensitive);
-        return parseValue(v);
-      }
-      function BigInteger(value, sign) {
-        this.value = value;
-        this.sign = sign;
-        this.isSmall = false;
-      }
-      BigInteger.prototype = Object.create(Integer.prototype);
-      function SmallInteger(value) {
-        this.value = value;
-        this.sign = value < 0;
-        this.isSmall = true;
-      }
-      SmallInteger.prototype = Object.create(Integer.prototype);
-      function NativeBigInt(value) {
-        this.value = value;
-      }
-      NativeBigInt.prototype = Object.create(Integer.prototype);
-      function isPrecise(n) {
-        return -MAX_INT < n && n < MAX_INT;
-      }
-      function smallToArray(n) {
-        if (n < 1e7)
-          return [n];
-        if (n < 1e14)
-          return [n % 1e7, Math.floor(n / 1e7)];
-        return [n % 1e7, Math.floor(n / 1e7) % 1e7, Math.floor(n / 1e14)];
-      }
-      function arrayToSmall(arr) {
-        trim(arr);
-        var length = arr.length;
-        if (length < 4 && compareAbs(arr, MAX_INT_ARR) < 0) {
-          switch (length) {
-            case 0:
-              return 0;
-            case 1:
-              return arr[0];
-            case 2:
-              return arr[0] + arr[1] * BASE;
-            default:
-              return arr[0] + (arr[1] + arr[2] * BASE) * BASE;
-          }
-        }
-        return arr;
-      }
-      function trim(v) {
-        var i2 = v.length;
-        while (v[--i2] === 0) ;
-        v.length = i2 + 1;
-      }
-      function createArray(length) {
-        var x = new Array(length);
-        var i2 = -1;
-        while (++i2 < length) {
-          x[i2] = 0;
-        }
-        return x;
-      }
-      function truncate(n) {
-        if (n > 0) return Math.floor(n);
-        return Math.ceil(n);
-      }
-      function add(a, b) {
-        var l_a = a.length, l_b = b.length, r = new Array(l_a), carry = 0, base = BASE, sum, i2;
-        for (i2 = 0; i2 < l_b; i2++) {
-          sum = a[i2] + b[i2] + carry;
-          carry = sum >= base ? 1 : 0;
-          r[i2] = sum - carry * base;
-        }
-        while (i2 < l_a) {
-          sum = a[i2] + carry;
-          carry = sum === base ? 1 : 0;
-          r[i2++] = sum - carry * base;
-        }
-        if (carry > 0) r.push(carry);
-        return r;
-      }
-      function addAny(a, b) {
-        if (a.length >= b.length) return add(a, b);
-        return add(b, a);
-      }
-      function addSmall(a, carry) {
-        var l2 = a.length, r = new Array(l2), base = BASE, sum, i2;
-        for (i2 = 0; i2 < l2; i2++) {
-          sum = a[i2] - base + carry;
-          carry = Math.floor(sum / base);
-          r[i2] = sum - carry * base;
-          carry += 1;
-        }
-        while (carry > 0) {
-          r[i2++] = carry % base;
-          carry = Math.floor(carry / base);
-        }
-        return r;
-      }
-      BigInteger.prototype.add = function(v) {
-        var n = parseValue(v);
-        if (this.sign !== n.sign) {
-          return this.subtract(n.negate());
-        }
-        var a = this.value, b = n.value;
-        if (n.isSmall) {
-          return new BigInteger(addSmall(a, Math.abs(b)), this.sign);
-        }
-        return new BigInteger(addAny(a, b), this.sign);
-      };
-      BigInteger.prototype.plus = BigInteger.prototype.add;
-      SmallInteger.prototype.add = function(v) {
-        var n = parseValue(v);
-        var a = this.value;
-        if (a < 0 !== n.sign) {
-          return this.subtract(n.negate());
-        }
-        var b = n.value;
-        if (n.isSmall) {
-          if (isPrecise(a + b)) return new SmallInteger(a + b);
-          b = smallToArray(Math.abs(b));
-        }
-        return new BigInteger(addSmall(b, Math.abs(a)), a < 0);
-      };
-      SmallInteger.prototype.plus = SmallInteger.prototype.add;
-      NativeBigInt.prototype.add = function(v) {
-        return new NativeBigInt(this.value + parseValue(v).value);
-      };
-      NativeBigInt.prototype.plus = NativeBigInt.prototype.add;
-      function subtract(a, b) {
-        var a_l = a.length, b_l = b.length, r = new Array(a_l), borrow = 0, base = BASE, i2, difference;
-        for (i2 = 0; i2 < b_l; i2++) {
-          difference = a[i2] - borrow - b[i2];
-          if (difference < 0) {
-            difference += base;
-            borrow = 1;
-          } else borrow = 0;
-          r[i2] = difference;
-        }
-        for (i2 = b_l; i2 < a_l; i2++) {
-          difference = a[i2] - borrow;
-          if (difference < 0) difference += base;
-          else {
-            r[i2++] = difference;
-            break;
-          }
-          r[i2] = difference;
-        }
-        for (; i2 < a_l; i2++) {
-          r[i2] = a[i2];
-        }
-        trim(r);
-        return r;
-      }
-      function subtractAny(a, b, sign) {
-        var value;
-        if (compareAbs(a, b) >= 0) {
-          value = subtract(a, b);
-        } else {
-          value = subtract(b, a);
-          sign = !sign;
-        }
-        value = arrayToSmall(value);
-        if (typeof value === "number") {
-          if (sign) value = -value;
-          return new SmallInteger(value);
-        }
-        return new BigInteger(value, sign);
-      }
-      function subtractSmall(a, b, sign) {
-        var l2 = a.length, r = new Array(l2), carry = -b, base = BASE, i2, difference;
-        for (i2 = 0; i2 < l2; i2++) {
-          difference = a[i2] + carry;
-          carry = Math.floor(difference / base);
-          difference %= base;
-          r[i2] = difference < 0 ? difference + base : difference;
-        }
-        r = arrayToSmall(r);
-        if (typeof r === "number") {
-          if (sign) r = -r;
-          return new SmallInteger(r);
-        }
-        return new BigInteger(r, sign);
-      }
-      BigInteger.prototype.subtract = function(v) {
-        var n = parseValue(v);
-        if (this.sign !== n.sign) {
-          return this.add(n.negate());
-        }
-        var a = this.value, b = n.value;
-        if (n.isSmall)
-          return subtractSmall(a, Math.abs(b), this.sign);
-        return subtractAny(a, b, this.sign);
-      };
-      BigInteger.prototype.minus = BigInteger.prototype.subtract;
-      SmallInteger.prototype.subtract = function(v) {
-        var n = parseValue(v);
-        var a = this.value;
-        if (a < 0 !== n.sign) {
-          return this.add(n.negate());
-        }
-        var b = n.value;
-        if (n.isSmall) {
-          return new SmallInteger(a - b);
-        }
-        return subtractSmall(b, Math.abs(a), a >= 0);
-      };
-      SmallInteger.prototype.minus = SmallInteger.prototype.subtract;
-      NativeBigInt.prototype.subtract = function(v) {
-        return new NativeBigInt(this.value - parseValue(v).value);
-      };
-      NativeBigInt.prototype.minus = NativeBigInt.prototype.subtract;
-      BigInteger.prototype.negate = function() {
-        return new BigInteger(this.value, !this.sign);
-      };
-      SmallInteger.prototype.negate = function() {
-        var sign = this.sign;
-        var small = new SmallInteger(-this.value);
-        small.sign = !sign;
-        return small;
-      };
-      NativeBigInt.prototype.negate = function() {
-        return new NativeBigInt(-this.value);
-      };
-      BigInteger.prototype.abs = function() {
-        return new BigInteger(this.value, false);
-      };
-      SmallInteger.prototype.abs = function() {
-        return new SmallInteger(Math.abs(this.value));
-      };
-      NativeBigInt.prototype.abs = function() {
-        return new NativeBigInt(this.value >= 0 ? this.value : -this.value);
-      };
-      function multiplyLong(a, b) {
-        var a_l = a.length, b_l = b.length, l2 = a_l + b_l, r = createArray(l2), base = BASE, product, carry, i2, a_i, b_j;
-        for (i2 = 0; i2 < a_l; ++i2) {
-          a_i = a[i2];
-          for (var j = 0; j < b_l; ++j) {
-            b_j = b[j];
-            product = a_i * b_j + r[i2 + j];
-            carry = Math.floor(product / base);
-            r[i2 + j] = product - carry * base;
-            r[i2 + j + 1] += carry;
-          }
-        }
-        trim(r);
-        return r;
-      }
-      function multiplySmall(a, b) {
-        var l2 = a.length, r = new Array(l2), base = BASE, carry = 0, product, i2;
-        for (i2 = 0; i2 < l2; i2++) {
-          product = a[i2] * b + carry;
-          carry = Math.floor(product / base);
-          r[i2] = product - carry * base;
-        }
-        while (carry > 0) {
-          r[i2++] = carry % base;
-          carry = Math.floor(carry / base);
-        }
-        return r;
-      }
-      function shiftLeft(x, n) {
-        var r = [];
-        while (n-- > 0) r.push(0);
-        return r.concat(x);
-      }
-      function multiplyKaratsuba(x, y) {
-        var n = Math.max(x.length, y.length);
-        if (n <= 30) return multiplyLong(x, y);
-        n = Math.ceil(n / 2);
-        var b = x.slice(n), a = x.slice(0, n), d = y.slice(n), c = y.slice(0, n);
-        var ac = multiplyKaratsuba(a, c), bd = multiplyKaratsuba(b, d), abcd = multiplyKaratsuba(addAny(a, b), addAny(c, d));
-        var product = addAny(addAny(ac, shiftLeft(subtract(subtract(abcd, ac), bd), n)), shiftLeft(bd, 2 * n));
-        trim(product);
-        return product;
-      }
-      function useKaratsuba(l1, l2) {
-        return -0.012 * l1 - 0.012 * l2 + 15e-6 * l1 * l2 > 0;
-      }
-      BigInteger.prototype.multiply = function(v) {
-        var n = parseValue(v), a = this.value, b = n.value, sign = this.sign !== n.sign, abs;
-        if (n.isSmall) {
-          if (b === 0) return Integer[0];
-          if (b === 1) return this;
-          if (b === -1) return this.negate();
-          abs = Math.abs(b);
-          if (abs < BASE) {
-            return new BigInteger(multiplySmall(a, abs), sign);
-          }
-          b = smallToArray(abs);
-        }
-        if (useKaratsuba(a.length, b.length))
-          return new BigInteger(multiplyKaratsuba(a, b), sign);
-        return new BigInteger(multiplyLong(a, b), sign);
-      };
-      BigInteger.prototype.times = BigInteger.prototype.multiply;
-      function multiplySmallAndArray(a, b, sign) {
-        if (a < BASE) {
-          return new BigInteger(multiplySmall(b, a), sign);
-        }
-        return new BigInteger(multiplyLong(b, smallToArray(a)), sign);
-      }
-      SmallInteger.prototype._multiplyBySmall = function(a) {
-        if (isPrecise(a.value * this.value)) {
-          return new SmallInteger(a.value * this.value);
-        }
-        return multiplySmallAndArray(Math.abs(a.value), smallToArray(Math.abs(this.value)), this.sign !== a.sign);
-      };
-      BigInteger.prototype._multiplyBySmall = function(a) {
-        if (a.value === 0) return Integer[0];
-        if (a.value === 1) return this;
-        if (a.value === -1) return this.negate();
-        return multiplySmallAndArray(Math.abs(a.value), this.value, this.sign !== a.sign);
-      };
-      SmallInteger.prototype.multiply = function(v) {
-        return parseValue(v)._multiplyBySmall(this);
-      };
-      SmallInteger.prototype.times = SmallInteger.prototype.multiply;
-      NativeBigInt.prototype.multiply = function(v) {
-        return new NativeBigInt(this.value * parseValue(v).value);
-      };
-      NativeBigInt.prototype.times = NativeBigInt.prototype.multiply;
-      function square(a) {
-        var l2 = a.length, r = createArray(l2 + l2), base = BASE, product, carry, i2, a_i, a_j;
-        for (i2 = 0; i2 < l2; i2++) {
-          a_i = a[i2];
-          carry = 0 - a_i * a_i;
-          for (var j = i2; j < l2; j++) {
-            a_j = a[j];
-            product = 2 * (a_i * a_j) + r[i2 + j] + carry;
-            carry = Math.floor(product / base);
-            r[i2 + j] = product - carry * base;
-          }
-          r[i2 + l2] = carry;
-        }
-        trim(r);
-        return r;
-      }
-      BigInteger.prototype.square = function() {
-        return new BigInteger(square(this.value), false);
-      };
-      SmallInteger.prototype.square = function() {
-        var value = this.value * this.value;
-        if (isPrecise(value)) return new SmallInteger(value);
-        return new BigInteger(square(smallToArray(Math.abs(this.value))), false);
-      };
-      NativeBigInt.prototype.square = function(v) {
-        return new NativeBigInt(this.value * this.value);
-      };
-      function divMod1(a, b) {
-        var a_l = a.length, b_l = b.length, base = BASE, result = createArray(b.length), divisorMostSignificantDigit = b[b_l - 1], lambda = Math.ceil(base / (2 * divisorMostSignificantDigit)), remainder = multiplySmall(a, lambda), divisor = multiplySmall(b, lambda), quotientDigit, shift, carry, borrow, i2, l2, q;
-        if (remainder.length <= a_l) remainder.push(0);
-        divisor.push(0);
-        divisorMostSignificantDigit = divisor[b_l - 1];
-        for (shift = a_l - b_l; shift >= 0; shift--) {
-          quotientDigit = base - 1;
-          if (remainder[shift + b_l] !== divisorMostSignificantDigit) {
-            quotientDigit = Math.floor((remainder[shift + b_l] * base + remainder[shift + b_l - 1]) / divisorMostSignificantDigit);
-          }
-          carry = 0;
-          borrow = 0;
-          l2 = divisor.length;
-          for (i2 = 0; i2 < l2; i2++) {
-            carry += quotientDigit * divisor[i2];
-            q = Math.floor(carry / base);
-            borrow += remainder[shift + i2] - (carry - q * base);
-            carry = q;
-            if (borrow < 0) {
-              remainder[shift + i2] = borrow + base;
-              borrow = -1;
-            } else {
-              remainder[shift + i2] = borrow;
-              borrow = 0;
-            }
-          }
-          while (borrow !== 0) {
-            quotientDigit -= 1;
-            carry = 0;
-            for (i2 = 0; i2 < l2; i2++) {
-              carry += remainder[shift + i2] - base + divisor[i2];
-              if (carry < 0) {
-                remainder[shift + i2] = carry + base;
-                carry = 0;
-              } else {
-                remainder[shift + i2] = carry;
-                carry = 1;
-              }
-            }
-            borrow += carry;
-          }
-          result[shift] = quotientDigit;
-        }
-        remainder = divModSmall(remainder, lambda)[0];
-        return [arrayToSmall(result), arrayToSmall(remainder)];
-      }
-      function divMod2(a, b) {
-        var a_l = a.length, b_l = b.length, result = [], part = [], base = BASE, guess, xlen, highx, highy, check;
-        while (a_l) {
-          part.unshift(a[--a_l]);
-          trim(part);
-          if (compareAbs(part, b) < 0) {
-            result.push(0);
-            continue;
-          }
-          xlen = part.length;
-          highx = part[xlen - 1] * base + part[xlen - 2];
-          highy = b[b_l - 1] * base + b[b_l - 2];
-          if (xlen > b_l) {
-            highx = (highx + 1) * base;
-          }
-          guess = Math.ceil(highx / highy);
-          do {
-            check = multiplySmall(b, guess);
-            if (compareAbs(check, part) <= 0) break;
-            guess--;
-          } while (guess);
-          result.push(guess);
-          part = subtract(part, check);
-        }
-        result.reverse();
-        return [arrayToSmall(result), arrayToSmall(part)];
-      }
-      function divModSmall(value, lambda) {
-        var length = value.length, quotient = createArray(length), base = BASE, i2, q, remainder, divisor;
-        remainder = 0;
-        for (i2 = length - 1; i2 >= 0; --i2) {
-          divisor = remainder * base + value[i2];
-          q = truncate(divisor / lambda);
-          remainder = divisor - q * lambda;
-          quotient[i2] = q | 0;
-        }
-        return [quotient, remainder | 0];
-      }
-      function divModAny(self2, v) {
-        var value, n = parseValue(v);
-        if (supportsNativeBigInt) {
-          return [new NativeBigInt(self2.value / n.value), new NativeBigInt(self2.value % n.value)];
-        }
-        var a = self2.value, b = n.value;
-        var quotient;
-        if (b === 0) throw new Error("Cannot divide by zero");
-        if (self2.isSmall) {
-          if (n.isSmall) {
-            return [new SmallInteger(truncate(a / b)), new SmallInteger(a % b)];
-          }
-          return [Integer[0], self2];
-        }
-        if (n.isSmall) {
-          if (b === 1) return [self2, Integer[0]];
-          if (b == -1) return [self2.negate(), Integer[0]];
-          var abs = Math.abs(b);
-          if (abs < BASE) {
-            value = divModSmall(a, abs);
-            quotient = arrayToSmall(value[0]);
-            var remainder = value[1];
-            if (self2.sign) remainder = -remainder;
-            if (typeof quotient === "number") {
-              if (self2.sign !== n.sign) quotient = -quotient;
-              return [new SmallInteger(quotient), new SmallInteger(remainder)];
-            }
-            return [new BigInteger(quotient, self2.sign !== n.sign), new SmallInteger(remainder)];
-          }
-          b = smallToArray(abs);
-        }
-        var comparison = compareAbs(a, b);
-        if (comparison === -1) return [Integer[0], self2];
-        if (comparison === 0) return [Integer[self2.sign === n.sign ? 1 : -1], Integer[0]];
-        if (a.length + b.length <= 200)
-          value = divMod1(a, b);
-        else value = divMod2(a, b);
-        quotient = value[0];
-        var qSign = self2.sign !== n.sign, mod = value[1], mSign = self2.sign;
-        if (typeof quotient === "number") {
-          if (qSign) quotient = -quotient;
-          quotient = new SmallInteger(quotient);
-        } else quotient = new BigInteger(quotient, qSign);
-        if (typeof mod === "number") {
-          if (mSign) mod = -mod;
-          mod = new SmallInteger(mod);
-        } else mod = new BigInteger(mod, mSign);
-        return [quotient, mod];
-      }
-      BigInteger.prototype.divmod = function(v) {
-        var result = divModAny(this, v);
-        return {
-          quotient: result[0],
-          remainder: result[1]
-        };
-      };
-      NativeBigInt.prototype.divmod = SmallInteger.prototype.divmod = BigInteger.prototype.divmod;
-      BigInteger.prototype.divide = function(v) {
-        return divModAny(this, v)[0];
-      };
-      NativeBigInt.prototype.over = NativeBigInt.prototype.divide = function(v) {
-        return new NativeBigInt(this.value / parseValue(v).value);
-      };
-      SmallInteger.prototype.over = SmallInteger.prototype.divide = BigInteger.prototype.over = BigInteger.prototype.divide;
-      BigInteger.prototype.mod = function(v) {
-        return divModAny(this, v)[1];
-      };
-      NativeBigInt.prototype.mod = NativeBigInt.prototype.remainder = function(v) {
-        return new NativeBigInt(this.value % parseValue(v).value);
-      };
-      SmallInteger.prototype.remainder = SmallInteger.prototype.mod = BigInteger.prototype.remainder = BigInteger.prototype.mod;
-      BigInteger.prototype.pow = function(v) {
-        var n = parseValue(v), a = this.value, b = n.value, value, x, y;
-        if (b === 0) return Integer[1];
-        if (a === 0) return Integer[0];
-        if (a === 1) return Integer[1];
-        if (a === -1) return n.isEven() ? Integer[1] : Integer[-1];
-        if (n.sign) {
-          return Integer[0];
-        }
-        if (!n.isSmall) throw new Error("The exponent " + n.toString() + " is too large.");
-        if (this.isSmall) {
-          if (isPrecise(value = Math.pow(a, b)))
-            return new SmallInteger(truncate(value));
-        }
-        x = this;
-        y = Integer[1];
-        while (true) {
-          if (b & true) {
-            y = y.times(x);
-            --b;
-          }
-          if (b === 0) break;
-          b /= 2;
-          x = x.square();
-        }
-        return y;
-      };
-      SmallInteger.prototype.pow = BigInteger.prototype.pow;
-      NativeBigInt.prototype.pow = function(v) {
-        var n = parseValue(v);
-        var a = this.value, b = n.value;
-        var _0 = BigInt(0), _1 = BigInt(1), _2 = BigInt(2);
-        if (b === _0) return Integer[1];
-        if (a === _0) return Integer[0];
-        if (a === _1) return Integer[1];
-        if (a === BigInt(-1)) return n.isEven() ? Integer[1] : Integer[-1];
-        if (n.isNegative()) return new NativeBigInt(_0);
-        var x = this;
-        var y = Integer[1];
-        while (true) {
-          if ((b & _1) === _1) {
-            y = y.times(x);
-            --b;
-          }
-          if (b === _0) break;
-          b /= _2;
-          x = x.square();
-        }
-        return y;
-      };
-      BigInteger.prototype.modPow = function(exp, mod) {
-        exp = parseValue(exp);
-        mod = parseValue(mod);
-        if (mod.isZero()) throw new Error("Cannot take modPow with modulus 0");
-        var r = Integer[1], base = this.mod(mod);
-        if (exp.isNegative()) {
-          exp = exp.multiply(Integer[-1]);
-          base = base.modInv(mod);
-        }
-        while (exp.isPositive()) {
-          if (base.isZero()) return Integer[0];
-          if (exp.isOdd()) r = r.multiply(base).mod(mod);
-          exp = exp.divide(2);
-          base = base.square().mod(mod);
-        }
-        return r;
-      };
-      NativeBigInt.prototype.modPow = SmallInteger.prototype.modPow = BigInteger.prototype.modPow;
-      function compareAbs(a, b) {
-        if (a.length !== b.length) {
-          return a.length > b.length ? 1 : -1;
-        }
-        for (var i2 = a.length - 1; i2 >= 0; i2--) {
-          if (a[i2] !== b[i2]) return a[i2] > b[i2] ? 1 : -1;
-        }
-        return 0;
-      }
-      BigInteger.prototype.compareAbs = function(v) {
-        var n = parseValue(v), a = this.value, b = n.value;
-        if (n.isSmall) return 1;
-        return compareAbs(a, b);
-      };
-      SmallInteger.prototype.compareAbs = function(v) {
-        var n = parseValue(v), a = Math.abs(this.value), b = n.value;
-        if (n.isSmall) {
-          b = Math.abs(b);
-          return a === b ? 0 : a > b ? 1 : -1;
-        }
-        return -1;
-      };
-      NativeBigInt.prototype.compareAbs = function(v) {
-        var a = this.value;
-        var b = parseValue(v).value;
-        a = a >= 0 ? a : -a;
-        b = b >= 0 ? b : -b;
-        return a === b ? 0 : a > b ? 1 : -1;
-      };
-      BigInteger.prototype.compare = function(v) {
-        if (v === Infinity) {
-          return -1;
-        }
-        if (v === -Infinity) {
-          return 1;
-        }
-        var n = parseValue(v), a = this.value, b = n.value;
-        if (this.sign !== n.sign) {
-          return n.sign ? 1 : -1;
-        }
-        if (n.isSmall) {
-          return this.sign ? -1 : 1;
-        }
-        return compareAbs(a, b) * (this.sign ? -1 : 1);
-      };
-      BigInteger.prototype.compareTo = BigInteger.prototype.compare;
-      SmallInteger.prototype.compare = function(v) {
-        if (v === Infinity) {
-          return -1;
-        }
-        if (v === -Infinity) {
-          return 1;
-        }
-        var n = parseValue(v), a = this.value, b = n.value;
-        if (n.isSmall) {
-          return a == b ? 0 : a > b ? 1 : -1;
-        }
-        if (a < 0 !== n.sign) {
-          return a < 0 ? -1 : 1;
-        }
-        return a < 0 ? 1 : -1;
-      };
-      SmallInteger.prototype.compareTo = SmallInteger.prototype.compare;
-      NativeBigInt.prototype.compare = function(v) {
-        if (v === Infinity) {
-          return -1;
-        }
-        if (v === -Infinity) {
-          return 1;
-        }
-        var a = this.value;
-        var b = parseValue(v).value;
-        return a === b ? 0 : a > b ? 1 : -1;
-      };
-      NativeBigInt.prototype.compareTo = NativeBigInt.prototype.compare;
-      BigInteger.prototype.equals = function(v) {
-        return this.compare(v) === 0;
-      };
-      NativeBigInt.prototype.eq = NativeBigInt.prototype.equals = SmallInteger.prototype.eq = SmallInteger.prototype.equals = BigInteger.prototype.eq = BigInteger.prototype.equals;
-      BigInteger.prototype.notEquals = function(v) {
-        return this.compare(v) !== 0;
-      };
-      NativeBigInt.prototype.neq = NativeBigInt.prototype.notEquals = SmallInteger.prototype.neq = SmallInteger.prototype.notEquals = BigInteger.prototype.neq = BigInteger.prototype.notEquals;
-      BigInteger.prototype.greater = function(v) {
-        return this.compare(v) > 0;
-      };
-      NativeBigInt.prototype.gt = NativeBigInt.prototype.greater = SmallInteger.prototype.gt = SmallInteger.prototype.greater = BigInteger.prototype.gt = BigInteger.prototype.greater;
-      BigInteger.prototype.lesser = function(v) {
-        return this.compare(v) < 0;
-      };
-      NativeBigInt.prototype.lt = NativeBigInt.prototype.lesser = SmallInteger.prototype.lt = SmallInteger.prototype.lesser = BigInteger.prototype.lt = BigInteger.prototype.lesser;
-      BigInteger.prototype.greaterOrEquals = function(v) {
-        return this.compare(v) >= 0;
-      };
-      NativeBigInt.prototype.geq = NativeBigInt.prototype.greaterOrEquals = SmallInteger.prototype.geq = SmallInteger.prototype.greaterOrEquals = BigInteger.prototype.geq = BigInteger.prototype.greaterOrEquals;
-      BigInteger.prototype.lesserOrEquals = function(v) {
-        return this.compare(v) <= 0;
-      };
-      NativeBigInt.prototype.leq = NativeBigInt.prototype.lesserOrEquals = SmallInteger.prototype.leq = SmallInteger.prototype.lesserOrEquals = BigInteger.prototype.leq = BigInteger.prototype.lesserOrEquals;
-      BigInteger.prototype.isEven = function() {
-        return (this.value[0] & 1) === 0;
-      };
-      SmallInteger.prototype.isEven = function() {
-        return (this.value & 1) === 0;
-      };
-      NativeBigInt.prototype.isEven = function() {
-        return (this.value & BigInt(1)) === BigInt(0);
-      };
-      BigInteger.prototype.isOdd = function() {
-        return (this.value[0] & 1) === 1;
-      };
-      SmallInteger.prototype.isOdd = function() {
-        return (this.value & 1) === 1;
-      };
-      NativeBigInt.prototype.isOdd = function() {
-        return (this.value & BigInt(1)) === BigInt(1);
-      };
-      BigInteger.prototype.isPositive = function() {
-        return !this.sign;
-      };
-      SmallInteger.prototype.isPositive = function() {
-        return this.value > 0;
-      };
-      NativeBigInt.prototype.isPositive = SmallInteger.prototype.isPositive;
-      BigInteger.prototype.isNegative = function() {
-        return this.sign;
-      };
-      SmallInteger.prototype.isNegative = function() {
-        return this.value < 0;
-      };
-      NativeBigInt.prototype.isNegative = SmallInteger.prototype.isNegative;
-      BigInteger.prototype.isUnit = function() {
-        return false;
-      };
-      SmallInteger.prototype.isUnit = function() {
-        return Math.abs(this.value) === 1;
-      };
-      NativeBigInt.prototype.isUnit = function() {
-        return this.abs().value === BigInt(1);
-      };
-      BigInteger.prototype.isZero = function() {
-        return false;
-      };
-      SmallInteger.prototype.isZero = function() {
-        return this.value === 0;
-      };
-      NativeBigInt.prototype.isZero = function() {
-        return this.value === BigInt(0);
-      };
-      BigInteger.prototype.isDivisibleBy = function(v) {
-        var n = parseValue(v);
-        if (n.isZero()) return false;
-        if (n.isUnit()) return true;
-        if (n.compareAbs(2) === 0) return this.isEven();
-        return this.mod(n).isZero();
-      };
-      NativeBigInt.prototype.isDivisibleBy = SmallInteger.prototype.isDivisibleBy = BigInteger.prototype.isDivisibleBy;
-      function isBasicPrime(v) {
-        var n = v.abs();
-        if (n.isUnit()) return false;
-        if (n.equals(2) || n.equals(3) || n.equals(5)) return true;
-        if (n.isEven() || n.isDivisibleBy(3) || n.isDivisibleBy(5)) return false;
-        if (n.lesser(49)) return true;
-      }
-      function millerRabinTest(n, a) {
-        var nPrev = n.prev(), b = nPrev, r = 0, d, t, i2, x;
-        while (b.isEven()) b = b.divide(2), r++;
-        next: for (i2 = 0; i2 < a.length; i2++) {
-          if (n.lesser(a[i2])) continue;
-          x = bigInt(a[i2]).modPow(b, n);
-          if (x.isUnit() || x.equals(nPrev)) continue;
-          for (d = r - 1; d != 0; d--) {
-            x = x.square().mod(n);
-            if (x.isUnit()) return false;
-            if (x.equals(nPrev)) continue next;
-          }
-          return false;
-        }
-        return true;
-      }
-      BigInteger.prototype.isPrime = function(strict) {
-        var isPrime = isBasicPrime(this);
-        if (isPrime !== undefined2) return isPrime;
-        var n = this.abs();
-        var bits = n.bitLength();
-        if (bits <= 64)
-          return millerRabinTest(n, [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]);
-        var logN = Math.log(2) * bits.toJSNumber();
-        var t = Math.ceil(strict === true ? 2 * Math.pow(logN, 2) : logN);
-        for (var a = [], i2 = 0; i2 < t; i2++) {
-          a.push(bigInt(i2 + 2));
-        }
-        return millerRabinTest(n, a);
-      };
-      NativeBigInt.prototype.isPrime = SmallInteger.prototype.isPrime = BigInteger.prototype.isPrime;
-      BigInteger.prototype.isProbablePrime = function(iterations, rng2) {
-        var isPrime = isBasicPrime(this);
-        if (isPrime !== undefined2) return isPrime;
-        var n = this.abs();
-        var t = iterations === undefined2 ? 5 : iterations;
-        for (var a = [], i2 = 0; i2 < t; i2++) {
-          a.push(bigInt.randBetween(2, n.minus(2), rng2));
-        }
-        return millerRabinTest(n, a);
-      };
-      NativeBigInt.prototype.isProbablePrime = SmallInteger.prototype.isProbablePrime = BigInteger.prototype.isProbablePrime;
-      BigInteger.prototype.modInv = function(n) {
-        var t = bigInt.zero, newT = bigInt.one, r = parseValue(n), newR = this.abs(), q, lastT, lastR;
-        while (!newR.isZero()) {
-          q = r.divide(newR);
-          lastT = t;
-          lastR = r;
-          t = newT;
-          r = newR;
-          newT = lastT.subtract(q.multiply(newT));
-          newR = lastR.subtract(q.multiply(newR));
-        }
-        if (!r.isUnit()) throw new Error(this.toString() + " and " + n.toString() + " are not co-prime");
-        if (t.compare(0) === -1) {
-          t = t.add(n);
-        }
-        if (this.isNegative()) {
-          return t.negate();
-        }
-        return t;
-      };
-      NativeBigInt.prototype.modInv = SmallInteger.prototype.modInv = BigInteger.prototype.modInv;
-      BigInteger.prototype.next = function() {
-        var value = this.value;
-        if (this.sign) {
-          return subtractSmall(value, 1, this.sign);
-        }
-        return new BigInteger(addSmall(value, 1), this.sign);
-      };
-      SmallInteger.prototype.next = function() {
-        var value = this.value;
-        if (value + 1 < MAX_INT) return new SmallInteger(value + 1);
-        return new BigInteger(MAX_INT_ARR, false);
-      };
-      NativeBigInt.prototype.next = function() {
-        return new NativeBigInt(this.value + BigInt(1));
-      };
-      BigInteger.prototype.prev = function() {
-        var value = this.value;
-        if (this.sign) {
-          return new BigInteger(addSmall(value, 1), true);
-        }
-        return subtractSmall(value, 1, this.sign);
-      };
-      SmallInteger.prototype.prev = function() {
-        var value = this.value;
-        if (value - 1 > -MAX_INT) return new SmallInteger(value - 1);
-        return new BigInteger(MAX_INT_ARR, true);
-      };
-      NativeBigInt.prototype.prev = function() {
-        return new NativeBigInt(this.value - BigInt(1));
-      };
-      var powersOfTwo = [1];
-      while (2 * powersOfTwo[powersOfTwo.length - 1] <= BASE) powersOfTwo.push(2 * powersOfTwo[powersOfTwo.length - 1]);
-      var powers2Length = powersOfTwo.length, highestPower2 = powersOfTwo[powers2Length - 1];
-      function shift_isSmall(n) {
-        return Math.abs(n) <= BASE;
-      }
-      BigInteger.prototype.shiftLeft = function(v) {
-        var n = parseValue(v).toJSNumber();
-        if (!shift_isSmall(n)) {
-          throw new Error(String(n) + " is too large for shifting.");
-        }
-        if (n < 0) return this.shiftRight(-n);
-        var result = this;
-        if (result.isZero()) return result;
-        while (n >= powers2Length) {
-          result = result.multiply(highestPower2);
-          n -= powers2Length - 1;
-        }
-        return result.multiply(powersOfTwo[n]);
-      };
-      NativeBigInt.prototype.shiftLeft = SmallInteger.prototype.shiftLeft = BigInteger.prototype.shiftLeft;
-      BigInteger.prototype.shiftRight = function(v) {
-        var remQuo;
-        var n = parseValue(v).toJSNumber();
-        if (!shift_isSmall(n)) {
-          throw new Error(String(n) + " is too large for shifting.");
-        }
-        if (n < 0) return this.shiftLeft(-n);
-        var result = this;
-        while (n >= powers2Length) {
-          if (result.isZero() || result.isNegative() && result.isUnit()) return result;
-          remQuo = divModAny(result, highestPower2);
-          result = remQuo[1].isNegative() ? remQuo[0].prev() : remQuo[0];
-          n -= powers2Length - 1;
-        }
-        remQuo = divModAny(result, powersOfTwo[n]);
-        return remQuo[1].isNegative() ? remQuo[0].prev() : remQuo[0];
-      };
-      NativeBigInt.prototype.shiftRight = SmallInteger.prototype.shiftRight = BigInteger.prototype.shiftRight;
-      function bitwise(x, y, fn) {
-        y = parseValue(y);
-        var xSign = x.isNegative(), ySign = y.isNegative();
-        var xRem = xSign ? x.not() : x, yRem = ySign ? y.not() : y;
-        var xDigit = 0, yDigit = 0;
-        var xDivMod = null, yDivMod = null;
-        var result = [];
-        while (!xRem.isZero() || !yRem.isZero()) {
-          xDivMod = divModAny(xRem, highestPower2);
-          xDigit = xDivMod[1].toJSNumber();
-          if (xSign) {
-            xDigit = highestPower2 - 1 - xDigit;
-          }
-          yDivMod = divModAny(yRem, highestPower2);
-          yDigit = yDivMod[1].toJSNumber();
-          if (ySign) {
-            yDigit = highestPower2 - 1 - yDigit;
-          }
-          xRem = xDivMod[0];
-          yRem = yDivMod[0];
-          result.push(fn(xDigit, yDigit));
-        }
-        var sum = fn(xSign ? 1 : 0, ySign ? 1 : 0) !== 0 ? bigInt(-1) : bigInt(0);
-        for (var i2 = result.length - 1; i2 >= 0; i2 -= 1) {
-          sum = sum.multiply(highestPower2).add(bigInt(result[i2]));
-        }
-        return sum;
-      }
-      BigInteger.prototype.not = function() {
-        return this.negate().prev();
-      };
-      NativeBigInt.prototype.not = SmallInteger.prototype.not = BigInteger.prototype.not;
-      BigInteger.prototype.and = function(n) {
-        return bitwise(this, n, function(a, b) {
-          return a & b;
-        });
-      };
-      NativeBigInt.prototype.and = SmallInteger.prototype.and = BigInteger.prototype.and;
-      BigInteger.prototype.or = function(n) {
-        return bitwise(this, n, function(a, b) {
-          return a | b;
-        });
-      };
-      NativeBigInt.prototype.or = SmallInteger.prototype.or = BigInteger.prototype.or;
-      BigInteger.prototype.xor = function(n) {
-        return bitwise(this, n, function(a, b) {
-          return a ^ b;
-        });
-      };
-      NativeBigInt.prototype.xor = SmallInteger.prototype.xor = BigInteger.prototype.xor;
-      var LOBMASK_I = 1 << 30, LOBMASK_BI = (BASE & -BASE) * (BASE & -BASE) | LOBMASK_I;
-      function roughLOB(n) {
-        var v = n.value, x = typeof v === "number" ? v | LOBMASK_I : typeof v === "bigint" ? v | BigInt(LOBMASK_I) : v[0] + v[1] * BASE | LOBMASK_BI;
-        return x & -x;
-      }
-      function integerLogarithm(value, base) {
-        if (base.compareTo(value) <= 0) {
-          var tmp = integerLogarithm(value, base.square(base));
-          var p = tmp.p;
-          var e = tmp.e;
-          var t = p.multiply(base);
-          return t.compareTo(value) <= 0 ? { p: t, e: e * 2 + 1 } : { p, e: e * 2 };
-        }
-        return { p: bigInt(1), e: 0 };
-      }
-      BigInteger.prototype.bitLength = function() {
-        var n = this;
-        if (n.compareTo(bigInt(0)) < 0) {
-          n = n.negate().subtract(bigInt(1));
-        }
-        if (n.compareTo(bigInt(0)) === 0) {
-          return bigInt(0);
-        }
-        return bigInt(integerLogarithm(n, bigInt(2)).e).add(bigInt(1));
-      };
-      NativeBigInt.prototype.bitLength = SmallInteger.prototype.bitLength = BigInteger.prototype.bitLength;
-      function max(a, b) {
-        a = parseValue(a);
-        b = parseValue(b);
-        return a.greater(b) ? a : b;
-      }
-      function min(a, b) {
-        a = parseValue(a);
-        b = parseValue(b);
-        return a.lesser(b) ? a : b;
-      }
-      function gcd(a, b) {
-        a = parseValue(a).abs();
-        b = parseValue(b).abs();
-        if (a.equals(b)) return a;
-        if (a.isZero()) return b;
-        if (b.isZero()) return a;
-        var c = Integer[1], d, t;
-        while (a.isEven() && b.isEven()) {
-          d = min(roughLOB(a), roughLOB(b));
-          a = a.divide(d);
-          b = b.divide(d);
-          c = c.multiply(d);
-        }
-        while (a.isEven()) {
-          a = a.divide(roughLOB(a));
-        }
-        do {
-          while (b.isEven()) {
-            b = b.divide(roughLOB(b));
-          }
-          if (a.greater(b)) {
-            t = b;
-            b = a;
-            a = t;
-          }
-          b = b.subtract(a);
-        } while (!b.isZero());
-        return c.isUnit() ? a : a.multiply(c);
-      }
-      function lcm(a, b) {
-        a = parseValue(a).abs();
-        b = parseValue(b).abs();
-        return a.divide(gcd(a, b)).multiply(b);
-      }
-      function randBetween(a, b, rng2) {
-        a = parseValue(a);
-        b = parseValue(b);
-        var usedRNG = rng2 || Math.random;
-        var low = min(a, b), high = max(a, b);
-        var range = high.subtract(low).add(1);
-        if (range.isSmall) return low.add(Math.floor(usedRNG() * range));
-        var digits = toBase(range, BASE).value;
-        var result = [], restricted = true;
-        for (var i2 = 0; i2 < digits.length; i2++) {
-          var top = restricted ? digits[i2] + (i2 + 1 < digits.length ? digits[i2 + 1] / BASE : 0) : BASE;
-          var digit = truncate(usedRNG() * top);
-          result.push(digit);
-          if (digit < digits[i2]) restricted = false;
-        }
-        return low.add(Integer.fromArray(result, BASE, false));
-      }
-      var parseBase = function(text, base, alphabet, caseSensitive) {
-        alphabet = alphabet || DEFAULT_ALPHABET;
-        text = String(text);
-        if (!caseSensitive) {
-          text = text.toLowerCase();
-          alphabet = alphabet.toLowerCase();
-        }
-        var length = text.length;
-        var i2;
-        var absBase = Math.abs(base);
-        var alphabetValues = {};
-        for (i2 = 0; i2 < alphabet.length; i2++) {
-          alphabetValues[alphabet[i2]] = i2;
-        }
-        for (i2 = 0; i2 < length; i2++) {
-          var c = text[i2];
-          if (c === "-") continue;
-          if (c in alphabetValues) {
-            if (alphabetValues[c] >= absBase) {
-              if (c === "1" && absBase === 1) continue;
-              throw new Error(c + " is not a valid digit in base " + base + ".");
-            }
-          }
-        }
-        base = parseValue(base);
-        var digits = [];
-        var isNegative = text[0] === "-";
-        for (i2 = isNegative ? 1 : 0; i2 < text.length; i2++) {
-          var c = text[i2];
-          if (c in alphabetValues) digits.push(parseValue(alphabetValues[c]));
-          else if (c === "<") {
-            var start = i2;
-            do {
-              i2++;
-            } while (text[i2] !== ">" && i2 < text.length);
-            digits.push(parseValue(text.slice(start + 1, i2)));
-          } else throw new Error(c + " is not a valid character");
-        }
-        return parseBaseFromArray(digits, base, isNegative);
-      };
-      function parseBaseFromArray(digits, base, isNegative) {
-        var val = Integer[0], pow = Integer[1], i2;
-        for (i2 = digits.length - 1; i2 >= 0; i2--) {
-          val = val.add(digits[i2].times(pow));
-          pow = pow.times(base);
-        }
-        return isNegative ? val.negate() : val;
-      }
-      function stringify2(digit, alphabet) {
-        alphabet = alphabet || DEFAULT_ALPHABET;
-        if (digit < alphabet.length) {
-          return alphabet[digit];
-        }
-        return "<" + digit + ">";
-      }
-      function toBase(n, base) {
-        base = bigInt(base);
-        if (base.isZero()) {
-          if (n.isZero()) return { value: [0], isNegative: false };
-          throw new Error("Cannot convert nonzero numbers to base 0.");
-        }
-        if (base.equals(-1)) {
-          if (n.isZero()) return { value: [0], isNegative: false };
-          if (n.isNegative())
-            return {
-              value: [].concat.apply(
-                [],
-                Array.apply(null, Array(-n.toJSNumber())).map(Array.prototype.valueOf, [1, 0])
-              ),
-              isNegative: false
-            };
-          var arr = Array.apply(null, Array(n.toJSNumber() - 1)).map(Array.prototype.valueOf, [0, 1]);
-          arr.unshift([1]);
-          return {
-            value: [].concat.apply([], arr),
-            isNegative: false
-          };
-        }
-        var neg = false;
-        if (n.isNegative() && base.isPositive()) {
-          neg = true;
-          n = n.abs();
-        }
-        if (base.isUnit()) {
-          if (n.isZero()) return { value: [0], isNegative: false };
-          return {
-            value: Array.apply(null, Array(n.toJSNumber())).map(Number.prototype.valueOf, 1),
-            isNegative: neg
-          };
-        }
-        var out = [];
-        var left = n, divmod;
-        while (left.isNegative() || left.compareAbs(base) >= 0) {
-          divmod = left.divmod(base);
-          left = divmod.quotient;
-          var digit = divmod.remainder;
-          if (digit.isNegative()) {
-            digit = base.minus(digit).abs();
-            left = left.next();
-          }
-          out.push(digit.toJSNumber());
-        }
-        out.push(left.toJSNumber());
-        return { value: out.reverse(), isNegative: neg };
-      }
-      function toBaseString(n, base, alphabet) {
-        var arr = toBase(n, base);
-        return (arr.isNegative ? "-" : "") + arr.value.map(function(x) {
-          return stringify2(x, alphabet);
-        }).join("");
-      }
-      BigInteger.prototype.toArray = function(radix) {
-        return toBase(this, radix);
-      };
-      SmallInteger.prototype.toArray = function(radix) {
-        return toBase(this, radix);
-      };
-      NativeBigInt.prototype.toArray = function(radix) {
-        return toBase(this, radix);
-      };
-      BigInteger.prototype.toString = function(radix, alphabet) {
-        if (radix === undefined2) radix = 10;
-        if (radix !== 10 || alphabet) return toBaseString(this, radix, alphabet);
-        var v = this.value, l2 = v.length, str = String(v[--l2]), zeros = "0000000", digit;
-        while (--l2 >= 0) {
-          digit = String(v[l2]);
-          str += zeros.slice(digit.length) + digit;
-        }
-        var sign = this.sign ? "-" : "";
-        return sign + str;
-      };
-      SmallInteger.prototype.toString = function(radix, alphabet) {
-        if (radix === undefined2) radix = 10;
-        if (radix != 10 || alphabet) return toBaseString(this, radix, alphabet);
-        return String(this.value);
-      };
-      NativeBigInt.prototype.toString = SmallInteger.prototype.toString;
-      NativeBigInt.prototype.toJSON = BigInteger.prototype.toJSON = SmallInteger.prototype.toJSON = function() {
-        return this.toString();
-      };
-      BigInteger.prototype.valueOf = function() {
-        return parseInt(this.toString(), 10);
-      };
-      BigInteger.prototype.toJSNumber = BigInteger.prototype.valueOf;
-      SmallInteger.prototype.valueOf = function() {
-        return this.value;
-      };
-      SmallInteger.prototype.toJSNumber = SmallInteger.prototype.valueOf;
-      NativeBigInt.prototype.valueOf = NativeBigInt.prototype.toJSNumber = function() {
-        return parseInt(this.toString(), 10);
-      };
-      function parseStringValue(v) {
-        if (isPrecise(+v)) {
-          var x = +v;
-          if (x === truncate(x))
-            return supportsNativeBigInt ? new NativeBigInt(BigInt(x)) : new SmallInteger(x);
-          throw new Error("Invalid integer: " + v);
-        }
-        var sign = v[0] === "-";
-        if (sign) v = v.slice(1);
-        var split = v.split(/e/i);
-        if (split.length > 2) throw new Error("Invalid integer: " + split.join("e"));
-        if (split.length === 2) {
-          var exp = split[1];
-          if (exp[0] === "+") exp = exp.slice(1);
-          exp = +exp;
-          if (exp !== truncate(exp) || !isPrecise(exp)) throw new Error("Invalid integer: " + exp + " is not a valid exponent.");
-          var text = split[0];
-          var decimalPlace = text.indexOf(".");
-          if (decimalPlace >= 0) {
-            exp -= text.length - decimalPlace - 1;
-            text = text.slice(0, decimalPlace) + text.slice(decimalPlace + 1);
-          }
-          if (exp < 0) throw new Error("Cannot include negative exponent part for integers");
-          text += new Array(exp + 1).join("0");
-          v = text;
-        }
-        var isValid = /^([0-9][0-9]*)$/.test(v);
-        if (!isValid) throw new Error("Invalid integer: " + v);
-        if (supportsNativeBigInt) {
-          return new NativeBigInt(BigInt(sign ? "-" + v : v));
-        }
-        var r = [], max2 = v.length, l2 = LOG_BASE, min2 = max2 - l2;
-        while (max2 > 0) {
-          r.push(+v.slice(min2, max2));
-          min2 -= l2;
-          if (min2 < 0) min2 = 0;
-          max2 -= l2;
-        }
-        trim(r);
-        return new BigInteger(r, sign);
-      }
-      function parseNumberValue(v) {
-        if (supportsNativeBigInt) {
-          return new NativeBigInt(BigInt(v));
-        }
-        if (isPrecise(v)) {
-          if (v !== truncate(v)) throw new Error(v + " is not an integer.");
-          return new SmallInteger(v);
-        }
-        return parseStringValue(v.toString());
-      }
-      function parseValue(v) {
-        if (typeof v === "number") {
-          return parseNumberValue(v);
-        }
-        if (typeof v === "string") {
-          return parseStringValue(v);
-        }
-        if (typeof v === "bigint") {
-          return new NativeBigInt(v);
-        }
-        return v;
-      }
-      for (var i = 0; i < 1e3; i++) {
-        Integer[i] = parseValue(i);
-        if (i > 0) Integer[-i] = parseValue(-i);
-      }
-      Integer.one = Integer[1];
-      Integer.zero = Integer[0];
-      Integer.minusOne = Integer[-1];
-      Integer.max = max;
-      Integer.min = min;
-      Integer.gcd = gcd;
-      Integer.lcm = lcm;
-      Integer.isInstance = function(x) {
-        return x instanceof BigInteger || x instanceof SmallInteger || x instanceof NativeBigInt;
-      };
-      Integer.randBetween = randBetween;
-      Integer.fromArray = function(digits, base, isNegative) {
-        return parseBaseFromArray(digits.map(parseValue), parseValue(base || 10), isNegative);
-      };
-      return Integer;
-    })();
-    if (typeof module2 !== "undefined" && module2.hasOwnProperty("exports")) {
-      module2.exports = bigInt;
-    }
-    if (typeof define === "function" && define.amd) {
-      define(function() {
-        return bigInt;
-      });
-    }
-  }
-});
-
-// addons/pro/node_modules/unzipper/lib/Decrypt.js
-var require_Decrypt = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/Decrypt.js"(exports2, module2) {
-    var bigInt = require_BigInteger();
-    var Stream = require("stream");
-    if (!Stream.Writable || !Stream.Writable.prototype.destroy)
-      Stream = require_readable5();
-    var table;
-    function generateTable() {
-      var poly = 3988292384, c, n, k;
-      table = [];
-      for (n = 0; n < 256; n++) {
-        c = n;
-        for (k = 0; k < 8; k++)
-          c = c & 1 ? poly ^ c >>> 1 : c = c >>> 1;
-        table[n] = c >>> 0;
-      }
-    }
-    function crc(ch, crc2) {
-      if (!table)
-        generateTable();
-      if (ch.charCodeAt)
-        ch = ch.charCodeAt(0);
-      return bigInt(crc2).shiftRight(8).and(16777215).xor(table[bigInt(crc2).xor(ch).and(255)]).value;
-    }
-    function Decrypt() {
-      if (!(this instanceof Decrypt))
-        return new Decrypt();
-      this.key0 = 305419896;
-      this.key1 = 591751049;
-      this.key2 = 878082192;
-    }
-    Decrypt.prototype.update = function(h) {
-      this.key0 = crc(h, this.key0);
-      this.key1 = bigInt(this.key0).and(255).and(4294967295).add(this.key1);
-      this.key1 = bigInt(this.key1).multiply(134775813).add(1).and(4294967295).value;
-      this.key2 = crc(bigInt(this.key1).shiftRight(24).and(255), this.key2);
-    };
-    Decrypt.prototype.decryptByte = function(c) {
-      var k = bigInt(this.key2).or(2);
-      c = c ^ bigInt(k).multiply(bigInt(k ^ 1)).shiftRight(8).and(255);
-      this.update(c);
-      return c;
-    };
-    Decrypt.prototype.stream = function() {
-      var stream = Stream.Transform(), self2 = this;
-      stream._transform = function(d, e, cb) {
-        for (var i = 0; i < d.length; i++) {
-          d[i] = self2.decryptByte(d[i]);
-        }
-        this.push(d);
-        cb();
-      };
-      return stream;
-    };
-    module2.exports = Decrypt;
-  }
-});
-
-// addons/pro/node_modules/unzipper/lib/Open/unzip.js
-var require_unzip = __commonJS({
-  "addons/pro/node_modules/unzipper/lib/Open/unzip.js"(exports2, module2) {
-    var Promise2 = require_bluebird();
-    var Decrypt = require_Decrypt();
-    var PullStream = require_PullStream();
-    var Stream = require("stream");
-    var binary = require_binary();
-    var zlib = require("zlib");
-    var parseExtraField = require_parseExtraField();
-    var Buffer2 = require_Buffer();
-    var parseDateTime = require_parseDateTime();
-    if (!Stream.Writable || !Stream.Writable.prototype.destroy)
-      Stream = require_readable5();
-    module2.exports = function unzip(source, offset, _password, directoryVars) {
-      var file = PullStream(), entry = Stream.PassThrough();
-      var req = source.stream(offset);
-      req.pipe(file).on("error", function(e) {
-        entry.emit("error", e);
-      });
-      entry.vars = file.pull(30).then(function(data) {
-        var vars = binary.parse(data).word32lu("signature").word16lu("versionsNeededToExtract").word16lu("flags").word16lu("compressionMethod").word16lu("lastModifiedTime").word16lu("lastModifiedDate").word32lu("crc32").word32lu("compressedSize").word32lu("uncompressedSize").word16lu("fileNameLength").word16lu("extraFieldLength").vars;
-        vars.lastModifiedDateTime = parseDateTime(vars.lastModifiedDate, vars.lastModifiedTime);
-        return file.pull(vars.fileNameLength).then(function(fileName) {
-          vars.fileName = fileName.toString("utf8");
-          return file.pull(vars.extraFieldLength);
-        }).then(function(extraField) {
-          var checkEncryption;
-          vars.extra = parseExtraField(extraField, vars);
-          if (directoryVars && directoryVars.compressedSize) vars = directoryVars;
-          if (vars.flags & 1) checkEncryption = file.pull(12).then(function(header) {
-            if (!_password)
-              throw new Error("MISSING_PASSWORD");
-            var decrypt = Decrypt();
-            String(_password).split("").forEach(function(d) {
-              decrypt.update(d);
-            });
-            for (var i = 0; i < header.length; i++)
-              header[i] = decrypt.decryptByte(header[i]);
-            vars.decrypt = decrypt;
-            vars.compressedSize -= 12;
-            var check = vars.flags & 8 ? vars.lastModifiedTime >> 8 & 255 : vars.crc32 >> 24 & 255;
-            if (header[11] !== check)
-              throw new Error("BAD_PASSWORD");
-            return vars;
-          });
-          return Promise2.resolve(checkEncryption).then(function() {
-            entry.emit("vars", vars);
-            return vars;
-          });
-        });
-      });
-      entry.vars.then(function(vars) {
-        var fileSizeKnown = !(vars.flags & 8) || vars.compressedSize > 0, eof;
-        var inflater = vars.compressionMethod ? zlib.createInflateRaw() : Stream.PassThrough();
-        if (fileSizeKnown) {
-          entry.size = vars.uncompressedSize;
-          eof = vars.compressedSize;
-        } else {
-          eof = Buffer2.alloc(4);
-          eof.writeUInt32LE(134695760, 0);
-        }
-        var stream = file.stream(eof);
-        if (vars.decrypt)
-          stream = stream.pipe(vars.decrypt.stream());
-        stream.pipe(inflater).on("error", function(err) {
-          entry.emit("error", err);
-        }).pipe(entry).on("finish", function() {
-          if (req.destroy)
-            req.destroy();
-          else if (req.abort)
-            req.abort();
-          else if (req.close)
-            req.close();
-          else if (req.push)
-            req.push();
-          else
-            console.log("warning - unable to close stream");
-        });
-      }).catch(function(e) {
-        entry.emit("error", e);
-      });
-      return entry;
-    };
-  }
-});
-
 // addons/pro/node_modules/unzipper/lib/Open/directory.js
 var require_directory = __commonJS({
   "addons/pro/node_modules/unzipper/lib/Open/directory.js"(exports2, module2) {
-    var binary = require_binary();
     var PullStream = require_PullStream();
     var unzip = require_unzip();
-    var Promise2 = require_bluebird();
     var BufferStream = require_BufferStream();
     var parseExtraField = require_parseExtraField();
-    var Buffer2 = require_Buffer();
     var path = require("path");
-    var Writer = require_fstream().Writer;
+    var fs2 = require_lib5();
     var parseDateTime = require_parseDateTime();
-    var signature = Buffer2.alloc(4);
+    var parseBuffer = require_parseBuffer();
+    var Bluebird = require_bluebird();
+    var signature = Buffer.alloc(4);
     signature.writeUInt32LE(101010256, 0);
     function getCrxHeader(source) {
-      var sourceStream = source.stream(0).pipe(PullStream());
+      const sourceStream = source.stream(0).pipe(PullStream());
       return sourceStream.pull(4).then(function(data) {
-        var signature2 = data.readUInt32LE(0);
+        const signature2 = data.readUInt32LE(0);
         if (signature2 === 875721283) {
-          var crxHeader;
+          let crxHeader;
           return sourceStream.pull(12).then(function(data2) {
-            crxHeader = binary.parse(data2).word32lu("version").word32lu("pubKeyLength").word32lu("signatureLength").vars;
+            crxHeader = parseBuffer.parse(data2, [
+              ["version", 4],
+              ["pubKeyLength", 4],
+              ["signatureLength", 4]
+            ]);
           }).then(function() {
             return sourceStream.pull(crxHeader.pubKeyLength + crxHeader.signatureLength);
           }).then(function(data2) {
@@ -61989,23 +58829,42 @@ var require_directory = __commonJS({
       });
     }
     function getZip64CentralDirectory(source, zip64CDL) {
-      var d64loc = binary.parse(zip64CDL).word32lu("signature").word32lu("diskNumber").word64lu("offsetToStartOfCentralDirectory").word32lu("numberOfDisks").vars;
+      const d64loc = parseBuffer.parse(zip64CDL, [
+        ["signature", 4],
+        ["diskNumber", 4],
+        ["offsetToStartOfCentralDirectory", 8],
+        ["numberOfDisks", 4]
+      ]);
       if (d64loc.signature != 117853008) {
         throw new Error("invalid zip64 end of central dir locator signature (0x07064b50): 0x" + d64loc.signature.toString(16));
       }
-      var dir64 = PullStream();
+      const dir64 = PullStream();
       source.stream(d64loc.offsetToStartOfCentralDirectory).pipe(dir64);
       return dir64.pull(56);
     }
     function parseZip64DirRecord(dir64record) {
-      var vars = binary.parse(dir64record).word32lu("signature").word64lu("sizeOfCentralDirectory").word16lu("version").word16lu("versionsNeededToExtract").word32lu("diskNumber").word32lu("diskStart").word64lu("numberOfRecordsOnDisk").word64lu("numberOfRecords").word64lu("sizeOfCentralDirectory").word64lu("offsetToStartOfCentralDirectory").vars;
+      const vars = parseBuffer.parse(dir64record, [
+        ["signature", 4],
+        ["sizeOfCentralDirectory", 8],
+        ["version", 2],
+        ["versionsNeededToExtract", 2],
+        ["diskNumber", 4],
+        ["diskStart", 4],
+        ["numberOfRecordsOnDisk", 8],
+        ["numberOfRecords", 8],
+        ["sizeOfCentralDirectory", 8],
+        ["offsetToStartOfCentralDirectory", 8]
+      ]);
       if (vars.signature != 101075792) {
         throw new Error("invalid zip64 end of central dir locator signature (0x06064b50): 0x0" + vars.signature.toString(16));
       }
       return vars;
     }
     module2.exports = function centralDirectory(source, options) {
-      var endDir = PullStream(), records = PullStream(), tailSize = options && options.tailSize || 80, sourceSize, crxHeader, startOffset, vars;
+      const endDir = PullStream();
+      const records = PullStream();
+      const tailSize = options && options.tailSize || 80;
+      let sourceSize, crxHeader, startOffset, vars;
       if (options && options.crx)
         crxHeader = getCrxHeader(source);
       return source.size().then(function(size) {
@@ -62015,12 +58874,21 @@ var require_directory = __commonJS({
         }).pipe(endDir);
         return endDir.pull(signature);
       }).then(function() {
-        return Promise2.props({ directory: endDir.pull(22), crxHeader });
+        return Bluebird.props({ directory: endDir.pull(22), crxHeader });
       }).then(function(d) {
-        var data = d.directory;
+        const data = d.directory;
         startOffset = d.crxHeader && d.crxHeader.size || 0;
-        vars = binary.parse(data).word32lu("signature").word16lu("diskNumber").word16lu("diskStart").word16lu("numberOfRecordsOnDisk").word16lu("numberOfRecords").word32lu("sizeOfCentralDirectory").word32lu("offsetToStartOfCentralDirectory").word16lu("commentLength").vars;
-        if (vars.numberOfRecords == 65535 || vars.numberOfRecords == 65535 || vars.offsetToStartOfCentralDirectory == 4294967295) {
+        vars = parseBuffer.parse(data, [
+          ["signature", 4],
+          ["diskNumber", 2],
+          ["diskStart", 2],
+          ["numberOfRecordsOnDisk", 2],
+          ["numberOfRecords", 2],
+          ["sizeOfCentralDirectory", 4],
+          ["offsetToStartOfCentralDirectory", 4],
+          ["commentLength", 2]
+        ]);
+        if (vars.diskNumber == 65535 || vars.numberOfRecords == 65535 || vars.offsetToStartOfCentralDirectory == 4294967295) {
           const zip64CDLSize = 20;
           const zip64CDLOffset = sourceSize - (tailSize - endDir.match + zip64CDLSize);
           const zip64CDLStream = PullStream();
@@ -62043,22 +58911,45 @@ var require_directory = __commonJS({
           if (!opts || !opts.path) throw new Error("PATH_MISSING");
           opts.path = path.resolve(path.normalize(opts.path));
           return vars.files.then(function(files) {
-            return Promise2.map(files, function(entry) {
-              if (entry.type == "Directory") return;
-              var extractPath = path.join(opts.path, entry.path);
-              if (extractPath.indexOf(opts.path) != 0) {
+            return Bluebird.map(files, async function(entry) {
+              const extractPath = path.join(opts.path, entry.path.replace(/\\/g, "/"));
+              const rel = path.relative(opts.path, extractPath);
+              if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) {
                 return;
               }
-              var writer = opts.getWriter ? opts.getWriter({ path: extractPath }) : Writer({ path: extractPath });
-              return new Promise2(function(resolve, reject) {
+              if (entry.type == "Directory") {
+                await fs2.ensureDir(extractPath);
+                return;
+              }
+              await fs2.ensureDir(path.dirname(extractPath));
+              const writer = opts.getWriter ? opts.getWriter({ path: extractPath }) : fs2.createWriteStream(extractPath);
+              return new Promise(function(resolve, reject) {
                 entry.stream(opts.password).on("error", reject).pipe(writer).on("close", resolve).on("error", reject);
               });
             }, { concurrency: opts.concurrency > 1 ? opts.concurrency : 1 });
           });
         };
-        vars.files = Promise2.mapSeries(Array(vars.numberOfRecords), function() {
+        vars.files = Bluebird.mapSeries(Array(vars.numberOfRecords), function() {
           return records.pull(46).then(function(data) {
-            var vars2 = binary.parse(data).word32lu("signature").word16lu("versionMadeBy").word16lu("versionsNeededToExtract").word16lu("flags").word16lu("compressionMethod").word16lu("lastModifiedTime").word16lu("lastModifiedDate").word32lu("crc32").word32lu("compressedSize").word32lu("uncompressedSize").word16lu("fileNameLength").word16lu("extraFieldLength").word16lu("fileCommentLength").word16lu("diskNumber").word16lu("internalFileAttributes").word32lu("externalFileAttributes").word32lu("offsetToLocalFileHeader").vars;
+            const vars2 = parseBuffer.parse(data, [
+              ["signature", 4],
+              ["versionMadeBy", 2],
+              ["versionsNeededToExtract", 2],
+              ["flags", 2],
+              ["compressionMethod", 2],
+              ["lastModifiedTime", 2],
+              ["lastModifiedDate", 2],
+              ["crc32", 4],
+              ["compressedSize", 4],
+              ["uncompressedSize", 4],
+              ["fileNameLength", 2],
+              ["extraFieldLength", 2],
+              ["fileCommentLength", 2],
+              ["diskNumber", 2],
+              ["internalFileAttributes", 2],
+              ["externalFileAttributes", 4],
+              ["offsetToLocalFileHeader", 4]
+            ]);
             vars2.offsetToLocalFileHeader += startOffset;
             vars2.lastModifiedDateTime = parseDateTime(vars2.lastModifiedDate, vars2.lastModifiedTime);
             return records.pull(vars2.fileNameLength).then(function(fileNameBuffer) {
@@ -62071,9 +58962,11 @@ var require_directory = __commonJS({
               return records.pull(vars2.fileCommentLength);
             }).then(function(comment) {
               vars2.comment = comment;
-              vars2.type = vars2.uncompressedSize === 0 && /[\/\\]$/.test(vars2.path) ? "Directory" : "File";
+              vars2.type = vars2.uncompressedSize === 0 && /[/\\]$/.test(vars2.path) ? "Directory" : "File";
+              const padding = options && options.padding || 1e3;
               vars2.stream = function(_password) {
-                return unzip(source, vars2.offsetToLocalFileHeader, _password, vars2);
+                const totalSize = 30 + padding + (vars2.extraFieldLength || 0) + (vars2.fileNameLength || 0) + vars2.compressedSize;
+                return unzip(source, vars2.offsetToLocalFileHeader, _password, vars2, totalSize);
               };
               vars2.buffer = function(_password) {
                 return BufferStream(vars2.stream(_password));
@@ -62082,7 +58975,7 @@ var require_directory = __commonJS({
             });
           });
         });
-        return Promise2.props(vars);
+        return Bluebird.props(vars);
       });
     };
   }
@@ -62092,32 +58985,31 @@ var require_directory = __commonJS({
 var require_Open = __commonJS({
   "addons/pro/node_modules/unzipper/lib/Open/index.js"(exports2, module2) {
     var fs2 = require_graceful_fs();
-    var Promise2 = require_bluebird();
     var directory = require_directory();
     var Stream = require("stream");
-    if (!Stream.Writable || !Stream.Writable.prototype.destroy)
-      Stream = require_readable5();
     module2.exports = {
       buffer: function(buffer, options) {
-        var source = {
+        const source = {
           stream: function(offset, length) {
-            var stream = Stream.PassThrough();
-            stream.end(buffer.slice(offset, length));
+            const stream = Stream.PassThrough();
+            const end = length ? offset + length : void 0;
+            stream.end(buffer.slice(offset, end));
             return stream;
           },
           size: function() {
-            return Promise2.resolve(buffer.length);
+            return Promise.resolve(buffer.length);
           }
         };
         return directory(source, options);
       },
       file: function(filename, options) {
-        var source = {
-          stream: function(offset, length) {
-            return fs2.createReadStream(filename, { start: offset, end: length && offset + length });
+        const source = {
+          stream: function(start, length) {
+            const end = length ? start + length : void 0;
+            return fs2.createReadStream(filename, { start, end });
           },
           size: function() {
-            return new Promise2(function(resolve, reject) {
+            return new Promise(function(resolve, reject) {
               fs2.stat(filename, function(err, d) {
                 if (err)
                   reject(err);
@@ -62135,16 +59027,17 @@ var require_Open = __commonJS({
         if (!params.url)
           throw "URL missing";
         params.headers = params.headers || {};
-        var source = {
+        const source = {
           stream: function(offset, length) {
-            var options2 = Object.create(params);
+            const options2 = Object.create(params);
+            const end = length ? offset + length : "";
             options2.headers = Object.create(params.headers);
-            options2.headers.range = "bytes=" + offset + "-" + (length ? length : "");
+            options2.headers.range = "bytes=" + offset + "-" + end;
             return request(options2);
           },
           size: function() {
-            return new Promise2(function(resolve, reject) {
-              var req = request(params);
+            return new Promise(function(resolve, reject) {
+              const req = request(params);
               req.on("response", function(d) {
                 req.abort();
                 if (!d.headers["content-length"])
@@ -62158,9 +59051,9 @@ var require_Open = __commonJS({
         return directory(source, options);
       },
       s3: function(client, params, options) {
-        var source = {
+        const source = {
           size: function() {
-            return new Promise2(function(resolve, reject) {
+            return new Promise(function(resolve, reject) {
               client.headObject(params, function(err, d) {
                 if (err)
                   reject(err);
@@ -62170,11 +59063,46 @@ var require_Open = __commonJS({
             });
           },
           stream: function(offset, length) {
-            var d = {};
-            for (var key in params)
+            const d = {};
+            for (const key in params)
               d[key] = params[key];
-            d.Range = "bytes=" + offset + "-" + (length ? length : "");
+            const end = length ? offset + length : "";
+            d.Range = "bytes=" + offset + "-" + end;
             return client.getObject(d).createReadStream();
+          }
+        };
+        return directory(source, options);
+      },
+      s3_v3: function(client, params, options) {
+        const { GetObjectCommand, HeadObjectCommand } = require("@aws-sdk/client-s3");
+        const source = {
+          size: async () => {
+            const head = await client.send(
+              new HeadObjectCommand({
+                Bucket: params.Bucket,
+                Key: params.Key
+              })
+            );
+            if (!head.ContentLength) {
+              return 0;
+            }
+            return head.ContentLength;
+          },
+          stream: (offset, length) => {
+            const stream = Stream.PassThrough();
+            const end = length ? offset + length : "";
+            client.send(
+              new GetObjectCommand({
+                Bucket: params.Bucket,
+                Key: params.Key,
+                Range: `bytes=${offset}-${end}`
+              })
+            ).then((response) => {
+              response.Body.pipe(stream);
+            }).catch((error) => {
+              stream.emit("error", error);
+            });
+            return stream;
           }
         };
         return directory(source, options);
@@ -62190,9 +59118,6 @@ var require_Open = __commonJS({
 var require_unzip2 = __commonJS({
   "addons/pro/node_modules/unzipper/unzip.js"(exports2) {
     "use strict";
-    require_listenercount();
-    require_buffer_indexof_polyfill();
-    require_setImmediate();
     exports2.Parse = require_parse();
     exports2.ParseOne = require_parseOne();
     exports2.Extract = require_extract2();

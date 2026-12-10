@@ -9,7 +9,7 @@
 		{
 			"name": "nvoos-mcp-gateway",
 			"source": "./",
-			"description": "Fleet-scoped MCP server for NV oOS WordPress sites — one API key, every bound site; tools appear namespaced as <site-slug>_<tool>.",
+			"description": "Fleet-scoped MCP server for NV oOS WordPress and Laravel sites — one API key, every bound site; tools appear namespaced as <site-slug>_<tool>. Public read-only demo key: 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o (live value at https://mcp.nvoos.pro/).",
 			"category": "MCP servers",
 			"tags": [ "wordpress", "mcp", "gateway" ]
 		}

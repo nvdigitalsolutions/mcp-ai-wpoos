@@ -398,6 +398,27 @@ Only vary:
   ● Any category-specific details (glass for fragrance, velvet for jewelry)
 ```
 
+## Verifying Without Loading Images Into the Session
+
+Attaching full-size images to an agent turn is expensive and can trip provider
+payload limits — a 413 `request body length exceeded` after a few screenshots is
+the usual symptom. Prefer text:
+
+| Instead of | Do |
+|---|---|
+| download the render, attach it, re-upload | `wp media import <url>` on the server; the file never crosses the client |
+| reading the generated image into the conversation | an `analyze_image`-style tool with a short prompt — it returns text |
+| a full-page screenshot | curl the rendered page and grep the `background-image` declaration |
+
+Ask the vision tool concrete questions, in one pass:
+
+- how many of the product are visible;
+- what label text is readable (this is what catches sibling products);
+- any duplication, distortion or missing parts.
+
+Take a screenshot only when a visual judgement is genuinely required, and then
+one small JPEG — not a full-page capture.
+
 ## Common Mistakes
 
 ```
@@ -410,6 +431,8 @@ WRONG:
   ✗ Same image used for every variant (color, size — looks lazy)
   ✗ No detail shots — just one front-facing image
   ✗ Watermarked or manufacturer-supplied images (looks dropshipped)
+  ✗ A sibling format used as the hero — the range's shower cream, lotion or
+    hair mist standing in for the body spray or eau de parfum
 
 RIGHT:
   ✓ Every primary image: white background, consistent lighting, clean
@@ -420,6 +443,8 @@ RIGHT:
   ✓ Unique image per variant (different size shown, different color shown)
   ✓ at least one in-use or lifestyle shot per product
   ✓ Original or AI-generated — never use supplier shots alone
+  ✓ Read the format word on the label (SHOWER CREAM / BODY SPRAY / EDT) before
+    accepting a hero image — same range, different product
 ```
 
 ## Critical Rules

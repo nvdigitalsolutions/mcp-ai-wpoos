@@ -43,32 +43,41 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 	 *
 	 * @var string
 	 */
-	const REASON_MISSING_FIELD          = 'missing_field';
-	const REASON_UNKNOWN_CHANNEL        = 'unknown_channel';
-	const REASON_RECIPIENT              = 'recipient_invalid';
-	const REASON_RECIPIENT_MATCH        = 'recipient_mismatch';
-	const REASON_NOT_DELIVERABLE        = 'address_not_deliverable';
-	const REASON_DNC                    = 'do_not_contact';
-	const REASON_SUBJECT_EMPTY          = 'subject_empty';
-	const REASON_SUBJECT_LENGTH         = 'subject_too_long';
-	const REASON_BODY_EMPTY             = 'body_empty';
-	const REASON_BODY_LENGTH            = 'body_too_long';
-	const REASON_CHANNEL_LENGTH         = 'channel_message_too_long';
-	const REASON_MERGE_TAG              = 'merge_tag_unrendered';
-	const REASON_BANNED_PHRASE          = 'banned_phrase';
-	const REASON_LINK_BUDGET            = 'too_many_links';
-	const REASON_HTML_BODY              = 'html_body';
-	const REASON_TRACKING_PIXEL         = 'tracking_pixel';
-	const REASON_POSTAL                 = 'postal_address_missing';
-	const REASON_EVIDENCE               = 'evidence_missing';
-	const REASON_SUPPRESSION_UNKNOWN    = 'suppression_unknown';
-	const REASON_SUPPRESSION_UNVERIFIED = 'suppression_unverified';
-	const REASON_DECISION_MISSING       = 'decision_missing';
-	const REASON_DECISION_STALE         = 'decision_stale';
-	const REASON_DECISION_GATE          = 'decision_gate';
-	const REASON_EVIDENCE_STALE         = 'evidence_stale';
-	const REASON_OUTBOUND_DISABLED      = 'outbound_disabled';
-	const REASON_DAILY_CAP              = 'daily_cap_reached';
+	const REASON_MISSING_FIELD           = 'missing_field';
+	const REASON_UNKNOWN_CHANNEL         = 'unknown_channel';
+	const REASON_RECIPIENT               = 'recipient_invalid';
+	const REASON_RECIPIENT_MATCH         = 'recipient_mismatch';
+	const REASON_NOT_DELIVERABLE         = 'address_not_deliverable';
+	const REASON_DNC                     = 'do_not_contact';
+	const REASON_SUBJECT_EMPTY           = 'subject_empty';
+	const REASON_SUBJECT_LENGTH          = 'subject_too_long';
+	const REASON_BODY_EMPTY              = 'body_empty';
+	const REASON_BODY_LENGTH             = 'body_too_long';
+	const REASON_CHANNEL_LENGTH          = 'channel_message_too_long';
+	const REASON_MERGE_TAG               = 'merge_tag_unrendered';
+	const REASON_BANNED_PHRASE           = 'banned_phrase';
+	const REASON_LINK_BUDGET             = 'too_many_links';
+	const REASON_HTML_BODY               = 'html_body';
+	const REASON_TRACKING_PIXEL          = 'tracking_pixel';
+	const REASON_POSTAL                  = 'postal_address_missing';
+	const REASON_EVIDENCE                = 'evidence_missing';
+	const REASON_SUPPRESSION_UNKNOWN     = 'suppression_unknown';
+	const REASON_SUPPRESSION_UNVERIFIED  = 'suppression_unverified';
+	const REASON_DECISION_MISSING        = 'decision_missing';
+	const REASON_DECISION_STALE          = 'decision_stale';
+	const REASON_DECISION_GATE           = 'decision_gate';
+	const REASON_EVIDENCE_STALE          = 'evidence_stale';
+	const REASON_OUTBOUND_DISABLED       = 'outbound_disabled';
+	const REASON_DAILY_CAP               = 'daily_cap_reached';
+	const REASON_WHATSAPP_WINDOW_CLOSED  = 'whatsapp_window_closed';
+	const REASON_WHATSAPP_WINDOW_UNKNOWN = 'whatsapp_window_unknown';
+
+	/**
+	 * The WhatsApp customer-service window, in hours.
+	 *
+	 * @var int
+	 */
+	const WHATSAPP_WINDOW_HOURS = 24;
 
 	/**
 	 * Settings migration marker.
@@ -589,6 +598,36 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 			}
 		}
 
+		// 6b. WhatsApp customer-service window (Meta policy).
+		// Outside 24 hours a free-form message is non-compliant; only a
+		// pre-approved template is allowed. Unknown is strict-blocked and
+		// legacy-warned, matching the rest of the gate's profile behaviour.
+		if ( 'whatsapp' === $channel ) {
+			$is_template = ! empty( $payload['is_template'] );
+			$window      = self::whatsapp_window_state( $lead_id, $is_template );
+
+			if ( 'closed' === $window ) {
+				$add(
+					self::REASON_WHATSAPP_WINDOW_CLOSED,
+					__( 'The 24-hour WhatsApp customer-service window is closed; use an approved template.', 'mcp-ai-wpoos-pro' )
+				);
+			} elseif ( 'unknown' === $window ) {
+				$profile = isset( $settings['settings_profile'] ) ? sanitize_key( (string) $settings['settings_profile'] ) : 'legacy';
+
+				if ( 'strict' === $profile ) {
+					$add(
+						self::REASON_WHATSAPP_WINDOW_UNKNOWN,
+						__( 'No inbound WhatsApp message is recorded, so the 24-hour window cannot be verified.', 'mcp-ai-wpoos-pro' )
+					);
+				} else {
+					$warnings[] = array(
+						'code'   => self::REASON_WHATSAPP_WINDOW_UNKNOWN,
+						'detail' => __( 'No inbound WhatsApp message is recorded; legacy mode allowed the send.', 'mcp-ai-wpoos-pro' ),
+					);
+				}
+			}
+		}
+
 		// 7. Demand signal and decision freshness (cold outreach only).
 		if ( ! empty( $settings['require_demand_signal'] ) && 'email' === $channel && in_array( $kind, array( 'sequence', 'marketing', 'one_off' ), true ) && $lead_id ) {
 			$anchor = self::newest_decision_anchor( $lead_id );
@@ -946,6 +985,50 @@ class WP_MCP_AI_CRM_Pre_Send_Gate {
 		$history = is_array( $history ) ? $history : array();
 		array_unshift( $history, $entry );
 		update_post_meta( $lead_id, '_crm_last_gate_result', array_slice( $history, 0, 5 ) );
+	}
+
+	/**
+	 * Evaluate the WhatsApp 24-hour window.
+	 *
+	 * Uses the shared core policy when `lib/core` is loaded, and the same
+	 * 24-hour rule inline otherwise (a base+Pro install does not ship
+	 * `lib/`). A template is always allowed.
+	 *
+	 * @since 3.5.0
+	 *
+	 * @param int  $lead_id     Lead/contact id.
+	 * @param bool $is_template Whether the message is a pre-approved template.
+	 * @return string open|closed|unknown
+	 */
+	private static function whatsapp_window_state( $lead_id, $is_template ) {
+		if ( $is_template ) {
+			return 'open';
+		}
+
+		if ( ! class_exists( 'WP_MCP_AI_CRM_Message_Log' ) || ! method_exists( 'WP_MCP_AI_CRM_Message_Log', 'last_inbound' ) ) {
+			return 'unknown';
+		}
+
+		$last = (int) WP_MCP_AI_CRM_Message_Log::last_inbound( $lead_id, 'whatsapp' );
+
+		if ( $last <= 0 ) {
+			return 'unknown';
+		}
+
+		if ( class_exists( 'Nvoos\\Core\\Application\\Crm\\ChannelWindowPolicy' ) ) {
+			$policy = new \Nvoos\Core\Application\Crm\ChannelWindowPolicy();
+			$status = $policy->status( 'whatsapp', new \DateTimeImmutable( '@' . $last ) );
+
+			if ( $status->isOpen() ) {
+				return 'open';
+			}
+
+			return $status->isClosed() ? 'closed' : 'unknown';
+		}
+
+		$expires = $last + ( self::WHATSAPP_WINDOW_HOURS * HOUR_IN_SECONDS );
+
+		return time() < $expires ? 'open' : 'closed';
 	}
 
 	/**

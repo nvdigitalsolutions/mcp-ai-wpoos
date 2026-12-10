@@ -35,6 +35,11 @@ cached for one hour and retrieved on the next call.
 
 ## Key management
 
+For a quick test, use the public read-only demo key
+`4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o` — bound to the `demo` site
+(`demo_get_environment_status`, `demo_deep_research`). The live value is
+always at `https://mcp.nvoos.pro/` under "Try it now".
+
 Keys are issued by the operator of the gateway (`https://mcp.nvoos.pro/`)
 and map to a set of sites. Tool scoping is enforced server-side by each
 site's Fleet Operator allowlist. Rotate keys via `/config` when a key is

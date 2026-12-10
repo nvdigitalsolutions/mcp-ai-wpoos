@@ -8,10 +8,14 @@
 [![License: GPL v3 (base plugin)](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSING.md)
 [![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-blue)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-purple)](https://www.php.net/)
+[![Laravel runtime](https://img.shields.io/badge/Laravel-12%20%2F%20Octane%20(proprietary)-red)](lib/laravel-adapter/README.md)
+[![License: MIT (lib/core)](https://img.shields.io/badge/License-MIT%20(lib%2Fcore)-yellow.svg)](LICENSING.md)
 [![Patent Pending](https://img.shields.io/badge/Patent-Pending-orange.svg)](https://github.com/nvdigitalsolutions/mcp-ai-wpoos#patent-pending)
 [![Documentation](https://img.shields.io/badge/Docs-Grade%20A%20(95/100)-green)](docs/history/2026/implementations/DOCUMENTATION_REVIEW_SUMMARY.md)
 
 [![Demo NV oOS Complete](https://img.shields.io/badge/Demo_NV_oOS_Complete-Playground-blueviolet?style=for-the-badge&logo=wordpress&logoColor=white)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/nvdigitalsolutions/mcp-ai-wpoos/alpha-working/blueprints/ollama-demo.json)
+
+**NV oOS** is an AI assistant and **MCP server** framework with two runtimes: a **WordPress** plugin (GPL-3.0-or-later) and a **Laravel 12 / Octane** runtime (proprietary), both built on the shared MIT-licensed `lib/core` engine. It connects 18 model providers — OpenAI, Gemini, Anthropic, DeepSeek, Hugging Face, Cloudflare, OpenRouter, local Ollama and more — and exposes sites and apps as a Model Context Protocol JSON-RPC 2.0 endpoint (streamable HTTP + SSE).
 
 **Version:** 1.2.32
 **Release Date:** 2026-12-10
@@ -22,8 +26,8 @@
 
 **MCP Specification:** 2026-07-28 (Stateless Core, Full Compliance)  
 **Maintained by [NV Digital](https://nvdigitalsolutions.com/wpoos)**  
-**License:** GPL-3.0-or-later for the base plugin; this is a multi-licence monorepo — see [Licensing](#-licensing)  
-**Requires:** WordPress 6.0+, PHP 8.1+  
+**License:** GPL-3.0-or-later for the base plugin; MIT for `lib/core`; proprietary for the Laravel runtime (`lib/laravel-adapter`, `docker/laravel`) — this is a multi-licence monorepo, see [Licensing](#-licensing)  
+**Requires:** WordPress 6.0+ and PHP 8.1+ (base plugin), or Laravel 12 / Octane and PHP 8.2+ (proprietary runtime)  
 **Patent Status:** Patent Pending (Application #19/410,504)  
 **Documentation:** [Grade A (95/100)](docs/history/2026/implementations/DOCUMENTATION_REVIEW_SUMMARY.md) — 1,617 files across 12 directories, 108 admin screenshots, 100% feature coverage
 
@@ -44,6 +48,18 @@ repository root and cannot see per-directory licensing. **Per-file
 
 See [`LICENSING.md`](LICENSING.md) for the full map, the authority order, and the
 four boundary rules. `bash bin/check-license-boundary.sh` enforces them in CI.
+
+## 🧱 Runtimes & Licences
+
+| Runtime | Entry points | Licence | Distribution |
+| --- | --- | --- | --- |
+| **WordPress** | `mcp-ai-wpoos.php`, `includes/` | GPL-3.0-or-later | WordPress.org and GitHub Releases |
+| **Laravel 12 / Octane** | `lib/laravel-adapter/`, `docker/laravel/` | Proprietary (`nvoos/laravel-adapter`) | Licensed customers via the commercial Composer repository |
+| **Shared kernel** | `lib/core/` | MIT | Consumed by both runtimes through the framework-agnostic contracts |
+
+Both runtimes expose the same MCP tools and JSON-RPC endpoint, and the
+[NV oOS Gateway](https://mcp.nvoos.pro/) aggregates WordPress and Laravel
+sites behind one API key.
 
 ## 🔍 For Reviewers & Auditors
 
@@ -176,7 +192,7 @@ four boundary rules. `bash bin/check-license-boundary.sh` enforces them in CI.
 
 ## 🧩 Overview
 
-Real-time AI Orchestration Toolkit / Harness for Wordpress - **NV oOS** is a modular AI framework (Object-Oriented System) for WordPress that connects your site's data with 18 language-model providers: OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi (Moonshot), Z.AI (GLM), DigitalOcean, NVIDIA NIM, Cloudflare Worker AI, Azure, Ollama, LM Studio, Hugging Face, and TypeSafe Jev (decision-only), plus local WebLLM and embedded engines.  It allows you to create and manage AI Assistants that can interact with users, access WordPress data, and perform custom tool functions.
+Real-time AI Orchestration Toolkit / Harness for **WordPress and Laravel** — **NV oOS** is a modular AI framework (Object-Oriented System) that connects your site's or app's data with 18 language-model providers: OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi (Moonshot), Z.AI (GLM), DigitalOcean, NVIDIA NIM, Cloudflare Worker AI, Azure, Ollama, LM Studio, Hugging Face, and TypeSafe Jev (decision-only), plus local WebLLM and embedded engines. The same `lib/core` engine powers the **GPL-3.0-or-later WordPress plugin** and the **proprietary Laravel 12 / Octane runtime** (`lib/laravel-adapter`, `docker/laravel`), and both expose the same MCP surface. It allows you to create and manage AI Assistants that can interact with users, access site or application data, and perform custom tool functions.
 
 ### ✨ What's New at a Glance (v1.2.31)
 

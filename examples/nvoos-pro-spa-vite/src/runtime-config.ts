@@ -147,6 +147,7 @@ function buildEndpoints( origin: string ): ProSpaEndpoints {
 		tokenManager: `${core}/token-manager`,
 		// Cost analytics — manage_options-gated; empty for non-admin sessions.
 		cost: `${core}/cost`,
+		crm: `${pro}/crm`,
 		orchestrationStats: `${core}/orchestration/stats`,
 		proOps: `${pro}/ops`,
 		scheduleManager: `${pro}`,

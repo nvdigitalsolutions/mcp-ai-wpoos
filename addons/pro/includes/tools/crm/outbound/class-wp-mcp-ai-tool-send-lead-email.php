@@ -190,6 +190,8 @@ class WP_MCP_AI_Tool_Send_Lead_Email implements WP_MCP_AI_Tool_Interface, WP_MCP
 		// Sequence step hooks — fire when this send is part of an outreach sequence.
 		$sequence_id = isset( $arguments['sequence_id'] ) ? absint( $arguments['sequence_id'] ) : 0;
 		$step_index  = isset( $arguments['sequence_step'] ) ? absint( $arguments['sequence_step'] ) : 0;
+		$campaign_id = isset( $arguments['campaign_id'] ) ? absint( $arguments['campaign_id'] ) : 0;
+		$kind        = $campaign_id ? 'marketing' : ( $sequence_id ? 'sequence' : 'one_off' );
 		if ( $sequence_id ) {
 			do_action( 'wp_mcp_ai_crm_sequence_step_before_send', $lead_id, $sequence_id, $step_index, 'email', $arguments, $context );
 		}
@@ -199,14 +201,15 @@ class WP_MCP_AI_Tool_Send_Lead_Email implements WP_MCP_AI_Tool_Interface, WP_MCP
 
 		// Deterministic pre-send gate. Runs on exactly what would leave.
 		$gate_payload = array(
-			'lead_id' => $lead_id,
-			'channel' => 'email',
-			'kind'    => $sequence_id ? 'sequence' : 'one_off',
-			'to'      => $email,
-			'subject' => $subject,
-			'body'    => $body,
-			'step'    => $sequence_id ? $step_index : 0,
-			'context' => $context,
+			'lead_id'     => $lead_id,
+			'channel'     => 'email',
+			'kind'        => $kind,
+			'to'          => $email,
+			'subject'     => $subject,
+			'body'        => $body,
+			'step'        => $sequence_id ? $step_index : 0,
+			'campaign_id' => $campaign_id,
+			'context'     => $context,
 		);
 
 		if ( class_exists( 'WP_MCP_AI_CRM_Pre_Send_Gate' ) ) {

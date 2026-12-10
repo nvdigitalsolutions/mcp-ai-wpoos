@@ -109,6 +109,9 @@ function buildEndpoints(origin: string, capabilities: string[], backend: Console
     settings: `${core}/settings`,
     upload: isWordPress ? `${wp}/media` : `${core}/media`,
     cost: isAdmin ? `${core}/cost` : '',
+    // CRM management needs edit_posts; the runtime availability map blanks it
+    // on hosts that have not registered the route yet.
+    crm: canEdit ? `${pro}/crm` : '',
     approvals: isAdmin ? `${core}/approvals` : '',
     triggers: isAdmin ? `${core}/orchestration/triggers` : '',
     teams: isAdmin ? `${core}/teams` : '',

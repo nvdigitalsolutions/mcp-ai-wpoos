@@ -196,6 +196,29 @@ final class ImageInput
      */
     private function fromDataUri(string $data): mixed
     {
+        // Refuse an oversized payload before decoding it. Base64 expands by
+        // four thirds, so the encoded length alone proves the decoded bytes
+        // are over the limit. parseDataUri() copies the payload into a match
+        // and base64_decode() allocates again; a decode-then-check would pay
+        // for a hostile blob before refusing it.
+        $marker = \strpos($data, ';base64,');
+
+        if (0 === \strpos($data, 'data:image/') && false !== $marker) {
+            $encoded   = \strlen($data) - $marker - \strlen(';base64,');
+            $estimated = (int) \ceil($encoded * 3 / 4);
+
+            if ($estimated > self::MAX_IMAGE_BYTES) {
+                return $this->errors->validationFailed(
+                    \sprintf(
+                        'That image is about %d bytes, over the %d-byte limit. Store it and use file_id.',
+                        $estimated,
+                        self::MAX_IMAGE_BYTES
+                    ),
+                    array( 'image_data' => array( 'Image too large.' ) )
+                );
+            }
+        }
+
         $parsed = VisionRequest::parseDataUri($data);
 
         if (null === $parsed) {

@@ -9,7 +9,11 @@ export interface Command {
 	id: string;
 	label: string;
 	description?: string;
-	category: 'navigation' | 'action' | 'tool' | 'thread';
+	/**
+	 * Display group shown by the command palette. Open by design: Proposal 195
+	 * groups navigation commands by workspace label.
+	 */
+	category: string;
 	icon?: string;
 	handler: () => void;
 }

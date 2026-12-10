@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { SPA_V2_NAV_ROUTES, isRouteVisible } from '../utils/navGates';
+import { SPA_V2_NAV_ROUTES, SPA_V2_WORKSPACES, isRouteVisible, workspaceLabel } from '../utils/navGates';
 
 const ADMIN_CAPS = [ 'manage_options', 'edit_posts' ];
 const EDITOR_CAPS = [ 'edit_posts' ];
@@ -58,6 +58,7 @@ describe( 'SPA_V2_NAV_ROUTES catalogue', () => {
 		const gated = SPA_V2_NAV_ROUTES.filter( ( r ) => r.capability || r.feature );
 		expect( gated.map( ( r ) => r.id ) ).toEqual( [
 			'nav-settings',
+			'nav-crm',
 			'nav-workflows',
 			'nav-analytics',
 			'nav-knowledge-graph',
@@ -77,5 +78,46 @@ describe( 'SPA_V2_NAV_ROUTES catalogue', () => {
 			'nav-pro-ops',
 			'nav-schedule-manager',
 		] );
+	} );
+} );
+
+describe( 'SPA_V2_WORKSPACES', () => {
+	it( 'declares the seven primary workspaces once', () => {
+		const ids = SPA_V2_WORKSPACES.map( ( w ) => w.id );
+
+		expect( ids ).toEqual( [
+			'home',
+			'crm',
+			'marketing',
+			'automation',
+			'content',
+			'insights',
+			'settings',
+		] );
+		expect( new Set( ids ).size ).toBe( ids.length );
+	} );
+
+	it( 'assigns every route to a declared workspace', () => {
+		const ids = new Set( SPA_V2_WORKSPACES.map( ( w ) => w.id ) );
+
+		for ( const route of SPA_V2_NAV_ROUTES ) {
+			expect( ids.has( route.workspace ), route.id ).toBe( true );
+		}
+	} );
+
+	it( 'labels every workspace for the command palette', () => {
+		for ( const workspace of SPA_V2_WORKSPACES ) {
+			expect( workspaceLabel( workspace.id ).length ).toBeGreaterThan( 0 );
+		}
+	} );
+
+	it( 'places the CRM route in the CRM workspace behind edit_posts', () => {
+		const route = SPA_V2_NAV_ROUTES.find( ( r ) => r.id === 'nav-crm' );
+
+		expect( route ).toBeDefined();
+		expect( route?.workspace ).toBe( 'crm' );
+		expect( route?.capability ).toBe( 'edit_posts' );
+		expect( isRouteVisible( route ?? {}, undefined, EDITOR_CAPS ) ).toBe( true );
+		expect( isRouteVisible( route ?? {}, undefined, [] ) ).toBe( false );
 	} );
 } );

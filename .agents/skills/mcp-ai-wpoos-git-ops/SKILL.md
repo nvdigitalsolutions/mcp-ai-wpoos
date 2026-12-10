@@ -674,6 +674,28 @@ comm -23 /tmp/staged.txt /tmp/expected.txt   # foreign risk — must be empty
 comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
 ```
 
+- **Sparse `--no-checkout` worktree for lockfile/config-only work
+  (2026-12-10).** When the task only needs a handful of files (lockfile
+  regen, override checks, skill edits), skip the full checkout that can take
+  minutes on this repo:
+
+  ```sh
+  git worktree add --no-checkout .wt-<task> <branch>
+  git -C .wt-<task> checkout HEAD -- package.json package-lock.json .npmrc
+  ```
+
+  **`--no-checkout` leaves the index empty, so `git status` reports the
+  whole tree as staged deletions (`D ` in column 1). Committing from that
+  index would delete every file.** Run `git -C .wt-<task> reset --mixed HEAD`
+  (index only; worktree untouched) before staging anything — a pathspec
+  `git checkout HEAD -- <paths>` does not clear the other deletion entries.
+  Copy `.npmrc` into the sparse tree before running npm: without
+  `legacy-peer-deps=true` npm 10 fails with a spurious ERESOLVE before it
+  reaches the lockfile sync check. `npm install --package-lock-only` and
+  `npm ci --dry-run` do not need `node_modules`. Editor `edit_file` may
+  answer "path not found" inside the worktree while `write_file` can create
+  new scratch files; edit existing text with `sed`/`python` and verify with
+  `git diff`.
 - **If unrecognized dirty files appear mid-task, leave the shared worktree
   (2026-12-02).** Two `git status` calls minutes apart went from clean to 14
   modified files under another agent's scope. Do not switch branches, stage,
@@ -969,6 +991,13 @@ can appear in the repo root. Two failure modes follow:
   filename form of the workflow id accepts any ref —
   `gh api -X POST "repos/<o>/<r>/actions/workflows/<file>.yml/dispatches"
   -f ref=<branch>` (reinforces the `gh workflow run` 404 gotcha below).
+- **Check a release workflow's job `if:` gates before dispatching on a PR
+  branch (2026-12-10).** `build-nvdigital-oos-wporg.yml` publishes ZIPs only
+  for `main`, `alpha-working`, and tag refs, but its release job runs
+  whenever `inputs.create_release` is true (the default). Validate a branch
+  with `gh workflow run build-nvdigital-oos-wporg.yml --ref <branch> -f
+  create_release=false`: the build job runs the real gate with no publish
+  and no tag.
   **BUT the workflow must be REGISTERED** (2026-11-02, npm-deprecate.yml):
   a dispatch-ONLY workflow on a non-default ref 404s on dispatch even via
   the API form — GitHub never registers it because no push event ever runs
@@ -1166,6 +1195,15 @@ deepen the clone mid-task to "fix" it.
   (2026-12-03).** The PR page reported the previous head for a minute after a
   successful push. Confirm the remote tip with
   `git ls-remote origin refs/heads/<branch>` before concluding the push failed.
+- **Backticks inside `--body "…"` are shell command substitution (2026-12-10).**
+  A PR body written that way lost every inline-code span: the rendered body read
+  `The live product (, 49487)` and `the  description/usage/ schema`, because bash
+  executed the backticked text. The `bash: … command not found` lines are easy to
+  miss among the tool output, and the PR is still created — just wrong. Write the
+  body to a file and pass `--body-file <path>`, then confirm with
+  `gh pr view <n> --json body --jq .body`; repair with
+  `gh pr edit <n> --body-file <path>`. (Bodies created in the same session with
+  different content were unaffected, so check every one rather than assuming.)
 - After a forced push, GitHub recomputes conflict status automatically;
   re-check `mergeable` before reporting done.
 

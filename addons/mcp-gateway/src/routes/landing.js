@@ -16,7 +16,16 @@ const PAGE = `<!doctype html>
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>NV oOS MCP Gateway</title>
+	<title>NV oOS MCP Gateway — WordPress + Laravel</title>
+	<meta name="description" content="NV oOS MCP Gateway — one Model Context Protocol endpoint for NV oOS WordPress and Laravel sites, with namespaced tools, quotas and policy.">
+	<link rel="canonical" href="https://mcp.nvoos.pro/">
+	<meta property="og:type" content="website">
+	<meta property="og:title" content="NV oOS MCP Gateway — WordPress + Laravel">
+	<meta property="og:description" content="One MCP endpoint for NV oOS WordPress and Laravel sites: namespaced tools, quotas and policy.">
+	<meta property="og:url" content="https://mcp.nvoos.pro/">
+	<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NV oOS MCP Gateway","applicationCategory":"DeveloperApplication","operatingSystem":"Cloud","description":"One MCP endpoint for NV oOS WordPress and Laravel sites, with namespaced tools, quotas and policy.","url":"https://mcp.nvoos.pro/","license":"https://www.gnu.org/licenses/gpl-3.0.html","keywords":"MCP, Model Context Protocol, WordPress, Laravel"}
+	</script>
 	<link rel="icon" type="image/svg+xml" href="/assets/mcp-gateway.svg">
 	<style>
 		body { font-family: system-ui, sans-serif; max-width: 720px; margin: 3rem auto; padding: 0 1rem; line-height: 1.6; background: #f6f0de; color: #1b1e2e; }
@@ -37,8 +46,11 @@ const PAGE = `<!doctype html>
 	</header>
 	<p>
 		A public, fleet-scoped <strong>Model Context Protocol</strong> endpoint for the
-		NV oOS (Open Operator System) WordPress platform. One key, every bound site:
-		tools appear namespaced as <code>&lt;site-slug&gt;_&lt;tool&gt;</code>.
+		NV oOS (Open Operator System) <strong>WordPress and Laravel</strong> platform.
+		One key, every bound site: tools appear namespaced as
+		<code>&lt;site-slug&gt;_&lt;tool&gt;</code>. NV oOS runs on WordPress
+		(GPL-3.0-or-later base plugin) or Laravel (proprietary runtime); the gateway
+		speaks MCP to both.
 	</p>
 	<h2>Endpoint</h2>
 	<pre>POST /mcp   (JSON-RPC 2.0 · streamable HTTP · MCP 2026-07-28)

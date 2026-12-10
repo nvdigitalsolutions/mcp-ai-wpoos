@@ -18,6 +18,7 @@ namespace Nvoos\Laravel\ServiceProvider;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Nvoos\Core\Application\Chat\ChatOrchestrator;
+use Nvoos\Core\Application\Crm\ContactTimeline;
 use Nvoos\Core\Application\Ml\MlService;
 use Nvoos\Core\Application\Security\InputGuard;
 use Nvoos\Core\Application\Security\OutputGuard;
@@ -45,6 +46,8 @@ use Nvoos\Core\Domain\Contract\AuthProviderInterface;
 use Nvoos\Core\Domain\Contract\AudioTranscriptionInterface;
 use Nvoos\Core\Domain\Contract\AutonomousSessionStoreInterface;
 use Nvoos\Core\Domain\Contract\CacheStoreInterface;
+use Nvoos\Core\Domain\Contract\CampaignStoreInterface;
+use Nvoos\Core\Domain\Contract\SegmentStoreInterface;
 use Nvoos\Core\Domain\Contract\CapabilityFlagOverridesInterface;
 use Nvoos\Core\Domain\Contract\ChatProfileResolverInterface;
 use Nvoos\Core\Domain\Contract\ChunkedUploadInterface;
@@ -173,6 +176,12 @@ use Nvoos\Laravel\Adapter\FilesystemControlledDocuments;
 use Nvoos\Laravel\Adapter\FilesystemDocsCorpus;
 use Nvoos\Laravel\Adapter\FileUploadService;
 use Nvoos\Laravel\Adapter\CustomerDirectory;
+use Nvoos\Laravel\Adapter\CrmActivityTimelineSource;
+use Nvoos\Laravel\Adapter\CrmCampaignStore;
+use Nvoos\Laravel\Adapter\CrmContactDirectory;
+use Nvoos\Laravel\Adapter\CrmMessageTimelineSource;
+use Nvoos\Laravel\Adapter\CrmSegmentStore;
+use Nvoos\Laravel\Support\TenantScope;
 use Nvoos\Laravel\Adapter\DatabaseTraceStore;
 use Nvoos\Laravel\Adapter\HarnessProfileProvider;
 use Nvoos\Laravel\Adapter\HttpClient;
@@ -583,6 +592,38 @@ class NvoosServiceProvider extends ServiceProvider {
 			}
 		);
 		$this->app->bind( CustomerDirectoryInterface::class, CustomerDirectory::class );
+
+		// CRM (Proposal 195 S5). The read model is shared by the console
+		// controller and the segment store, so a contact row a page lists and a
+		// contact row a segment evaluates cannot disagree. The two stores are the
+		// host bindings the shared tools were waiting for; the timeline is
+		// composed from the sources this runtime can honestly read.
+		$this->app->bind( CrmContactDirectory::class );
+		$this->app->bind( SegmentStoreInterface::class, CrmSegmentStore::class );
+		$this->app->bind( CampaignStoreInterface::class, CrmCampaignStore::class );
+		$this->app->bind(
+			ContactTimeline::class,
+			static function ( $app ) {
+				return new ContactTimeline(
+					array(
+						$app->make( CrmActivityTimelineSource::class ),
+						$app->make( CrmMessageTimelineSource::class ),
+					)
+				);
+			}
+		);
+
+		// Package models cannot read the host's request-scoped context (the
+		// adapter ships and tests without a host app), so the host registers a
+		// resolver. It is a callable: a long-lived worker asks per query rather
+		// than pinning the first estate it saw.
+		if ( class_exists( \App\Support\TenantContext::class ) ) {
+			TenantScope::resolveUsing(
+				static function (): string {
+					return (string) \App\Support\TenantContext::current();
+				}
+			);
+		}
 
 		$this->app->bind( SchemaStoreInterface::class, SchemaStore::class );
 

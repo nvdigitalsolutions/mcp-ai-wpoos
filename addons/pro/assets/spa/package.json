@@ -16,8 +16,8 @@
     "@wordpress/scripts": "^27.0.0"
   },
   "overrides": {
-    "css-what@^7": "8.1.0",
-    "css-select@^6": ">=7.0.0 <8",
+    "css-what": "8.1.0",
+    "css-select": ">=7.0.0 <8",
     "minimatch@^11": ">=11.0.10 <12",
     "minimatch@^10": ">=11.0.10 <12",
     "minimatch@^9": ">=11.0.10 <12",
