@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM contact timeline client.
+ * @fileoverview Pro SPA v2 — CRM contact timeline client.
  *
  * Wraps `GET /crm/contacts/{id}/timeline` (Proposal 195 S2). The endpoint
  * delegates to the Get Contact Timeline tool, so the SPA receives the shared

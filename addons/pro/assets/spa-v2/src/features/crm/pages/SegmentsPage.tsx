@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * SegmentsPage — saved segments, the rule builder and the audience preview
+ * @fileoverview SegmentsPage — saved segments, the rule builder and the audience preview
  * (Proposal 195 S4).
  *
+ * The builder edits the closed field/operator vocabulary; the preview always
+ * reports how many contacts were scanned and whether the scan was truncated.
  * @package NV_oOS_Pro_Spa
  * @since   3.5.0
  */

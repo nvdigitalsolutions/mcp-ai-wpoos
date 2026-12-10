@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * InboxPage — the CRM operator queue (Proposal 195 S3).
+ * @fileoverview InboxPage — the CRM operator queue (Proposal 195 S3).
  *
  * A conversation list grouped by contact + channel, with an inline thread for
  * the selected conversation. Unread counts come from the same per-user seen

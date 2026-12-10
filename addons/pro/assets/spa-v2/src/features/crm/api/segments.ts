@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM segments client (Proposal 195 S4).
+ * @fileoverview Pro SPA v2 — CRM segments client (Proposal 195 S4).
  *
  * Thin client over the `manage_crm_segment` tool wrapper:
  *   GET  /crm/segments

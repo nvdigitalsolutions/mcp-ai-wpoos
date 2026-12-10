@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * CompaniesPage — the CRM company list (Proposal 195 S1).
+ * @fileoverview CompaniesPage — the CRM company list (Proposal 195 S1).
  *
  * Search + server-side pagination over `GET /crm/companies`, with an
  * expandable row for address, size and the company website.

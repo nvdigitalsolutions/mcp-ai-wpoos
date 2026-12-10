@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * ConversationThread — one inbox thread and its gated reply box (S3).
+ * @fileoverview ConversationThread — one inbox thread and its gated reply box (S3).
  *
  * Replies always go through `POST /crm/conversations/{id}/reply`, which
  * delegates to the channel's send tool. A blocked send renders the gate
