@@ -239,6 +239,41 @@ Product should occupy 1/3 of frame (right or bottom)
 Empty space on the remaining 2/3 for headline, caption, or CTA
 ```
 
+### Wide Banner / Title-Bar Crops (cover fit)
+
+Store title bars are far wider than any product photo — a 1440×342 hero is
+**4.2:1**, while product imagery is usually 1:1 or 2:3. With
+`background-size: cover` only a horizontal band survives:
+
+| Source aspect | Share of height visible in a 4.2:1 bar |
+|---|---|
+| 1:1 (square) | ~24% |
+| 3:2 | ~36% |
+| 2:3 (portrait) | ~16% |
+
+Consequences:
+
+- **Portrait campaign shots cannot carry a banner.** A 568×852 campaign
+  reduced a full perfume bottle to its ribbon and shoulders — the label never
+  appeared. Check the aspect ratio before committing an image.
+- **A tight product hero crops worse than a wide scene.** When the product
+  fills the frame, the surviving band lands on its midsection.
+- **Generate for the crop.** Ask for the product small, offset to one side,
+  with generous negative space on the other — theme breadcrumbs and titles
+  usually sit on the left:
+
+  ```
+  "Wide cinematic still life with generous negative space: a small
+   <product> placed at right of centre on <surface>, <lighting/props>
+   filling the left half of the frame, ..., editorial luxury photography"
+  ```
+
+- **Verify at the real banner width, not on the generated image.** The band is
+  what ships; screenshot the live page at ≥1440px before calling it done.
+- When the crop must move, adjust `background-position` vertically (e.g.
+  `50% 30%` for a product high in frame, `50% 80%` for one sitting low) rather
+  than re-cropping the asset.
+
 ## Photography Brief Template
 
 When briefing a photographer or planning an AI generation session:
