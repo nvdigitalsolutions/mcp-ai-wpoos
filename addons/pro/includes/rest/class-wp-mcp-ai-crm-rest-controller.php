@@ -304,6 +304,153 @@ class WP_MCP_AI_CRM_REST_Controller {
 			)
 		);
 
+		// Segments and campaigns — thin wrappers over the 194 tools.
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/segments',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_segments' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'limit'  => array(
+							'default'           => 50,
+							'sanitize_callback' => 'absint',
+						),
+						'offset' => array(
+							'default'           => 0,
+							'sanitize_callback' => 'absint',
+						),
+					),
+				),
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'save_segment' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/segments/(?P<id>[A-Za-z0-9_\-]+)',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_segment' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/segments/(?P<id>[A-Za-z0-9_\-]+)/preview',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'preview_segment' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'limit'    => array(
+							'default'           => 10,
+							'sanitize_callback' => 'absint',
+						),
+						'max_scan' => array(
+							'default'           => 2000,
+							'sanitize_callback' => 'absint',
+						),
+					),
+				),
+			)
+		);
+
+		// The static capabilities route must register before the id route.
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/campaigns/capabilities',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_campaign_capabilities' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/campaigns',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_campaigns' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'limit'  => array(
+							'default'           => 50,
+							'sanitize_callback' => 'absint',
+						),
+						'offset' => array(
+							'default'           => 0,
+							'sanitize_callback' => 'absint',
+						),
+					),
+				),
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'save_campaign' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/campaigns/(?P<id>[A-Za-z0-9_\-]+)',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_campaign' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/campaigns/(?P<id>[A-Za-z0-9_\-]+)/transition',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'transition_campaign' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'to' => array(
+							'required'          => true,
+							'sanitize_callback' => 'sanitize_key',
+						),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/crm/campaigns/(?P<id>[A-Za-z0-9_\-]+)/performance',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_campaign_performance' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+					'args'                => array(
+						'include_snapshot' => array( 'sanitize_callback' => 'rest_sanitize_boolean' ),
+					),
+				),
+			)
+		);
+
 		// Deals — collection & single.
 		register_rest_route(
 			self::REST_NAMESPACE,
@@ -783,7 +930,13 @@ class WP_MCP_AI_CRM_REST_Controller {
 			$status = 422;
 		}
 
-		return new WP_Error( $code, $error->get_error_message(), array( 'status' => $status ) );
+		// Keep the tool's field-level payload (validation errors, gate codes)
+		// so the console can render them instead of a generic failure.
+		$data            = $error->get_error_data();
+		$extra           = is_array( $data ) ? $data : array();
+		$extra['status'] = $status;
+
+		return new WP_Error( $code, $error->get_error_message(), $extra );
 	}
 
 	/**
@@ -916,9 +1069,9 @@ class WP_MCP_AI_CRM_REST_Controller {
 			}
 		}
 
-		$class  = $tools[ $channel ];
-		$tool   = new $class();
-		$result = $tool->execute(
+		$tool_class = $tools[ $channel ];
+		$tool       = new $tool_class();
+		$result     = $tool->execute(
 			$args,
 			array(
 				'user_id' => get_current_user_id(),
@@ -1031,6 +1184,266 @@ class WP_MCP_AI_CRM_REST_Controller {
 				),
 			)
 		);
+	}
+
+	/**
+	 * GET /crm/segments — list saved segments.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_segments( $request ) {
+		return $this->run_tool(
+			'WP_MCP_AI_Tool_Manage_Crm_Segment',
+			array(
+				'action' => 'list',
+				'limit'  => absint( $request->get_param( 'limit' ) ),
+				'offset' => absint( $request->get_param( 'offset' ) ),
+			)
+		);
+	}
+
+	/**
+	 * GET /crm/segments/{id} — one segment.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_segment( $request ) {
+		return $this->run_tool(
+			'WP_MCP_AI_Tool_Manage_Crm_Segment',
+			array(
+				'action' => 'get',
+				'id'     => sanitize_text_field( (string) $request->get_param( 'id' ) ),
+			)
+		);
+	}
+
+	/**
+	 * GET /crm/segments/{id}/preview — bounded audience preview.
+	 *
+	 * The preview always reports `scanned` and `truncated` so a capped scan is
+	 * never presented as a complete audience.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function preview_segment( $request ) {
+		return $this->run_tool(
+			'WP_MCP_AI_Tool_Manage_Crm_Segment',
+			array(
+				'action'   => 'preview',
+				'id'       => sanitize_text_field( (string) $request->get_param( 'id' ) ),
+				'limit'    => absint( $request->get_param( 'limit' ) ),
+				'max_scan' => absint( $request->get_param( 'max_scan' ) ),
+			)
+		);
+	}
+
+	/**
+	 * POST /crm/segments — save a segment.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function save_segment( $request ) {
+		$args = array( 'action' => 'save' );
+
+		foreach ( array( 'id', 'name', 'description', 'match', 'status' ) as $field ) {
+			$value = $request->get_param( $field );
+
+			if ( null !== $value && '' !== $value ) {
+				$args[ $field ] = sanitize_text_field( (string) $value );
+			}
+		}
+
+		foreach ( array( 'groups', 'conditions' ) as $field ) {
+			$value = $request->get_param( $field );
+
+			if ( null !== $value ) {
+				$args[ $field ] = $this->sanitize_deep( $value );
+			}
+		}
+
+		$args['dry_run'] = rest_sanitize_boolean( $request->get_param( 'dry_run' ) );
+
+		return $this->run_tool( 'WP_MCP_AI_Tool_Manage_Crm_Segment', $args );
+	}
+
+	/**
+	 * GET /crm/campaigns — list campaigns.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_campaigns( $request ) {
+		return $this->run_tool(
+			'WP_MCP_AI_Tool_Manage_Crm_Campaign',
+			array(
+				'action' => 'list',
+				'limit'  => absint( $request->get_param( 'limit' ) ),
+				'offset' => absint( $request->get_param( 'offset' ) ),
+			)
+		);
+	}
+
+	/**
+	 * GET /crm/campaigns/{id} — one campaign.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_campaign( $request ) {
+		return $this->run_tool(
+			'WP_MCP_AI_Tool_Manage_Crm_Campaign',
+			array(
+				'action' => 'get',
+				'id'     => sanitize_text_field( (string) $request->get_param( 'id' ) ),
+			)
+		);
+	}
+
+	/**
+	 * POST /crm/campaigns — save a campaign.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function save_campaign( $request ) {
+		$args = array( 'action' => 'save' );
+
+		foreach ( array( 'id', 'name', 'segment_id', 'subject', 'scheduled_at' ) as $field ) {
+			$value = $request->get_param( $field );
+
+			if ( null !== $value && '' !== $value ) {
+				$args[ $field ] = sanitize_text_field( (string) $value );
+			}
+		}
+
+		$body = $request->get_param( 'body' );
+		if ( null !== $body && '' !== $body ) {
+			$args['body'] = wp_kses_post( (string) $body );
+		}
+
+		$channels = $request->get_param( 'channels' );
+		if ( is_array( $channels ) ) {
+			$args['channels'] = array_values( array_filter( array_map( 'sanitize_key', $channels ) ) );
+		}
+
+		$args['dry_run'] = rest_sanitize_boolean( $request->get_param( 'dry_run' ) );
+
+		return $this->run_tool( 'WP_MCP_AI_Tool_Manage_Crm_Campaign', $args );
+	}
+
+	/**
+	 * POST /crm/campaigns/{id}/transition — move a campaign state.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function transition_campaign( $request ) {
+		return $this->run_tool(
+			'WP_MCP_AI_Tool_Manage_Crm_Campaign',
+			array(
+				'action' => 'transition',
+				'id'     => sanitize_text_field( (string) $request->get_param( 'id' ) ),
+				'to'     => sanitize_key( (string) $request->get_param( 'to' ) ),
+			)
+		);
+	}
+
+	/**
+	 * GET /crm/campaigns/{id}/performance — campaign results.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_campaign_performance( $request ) {
+		return $this->run_tool(
+			'WP_MCP_AI_Tool_Get_Crm_Campaign_Performance',
+			array(
+				'campaign_id'      => sanitize_text_field( (string) $request->get_param( 'id' ) ),
+				'include_snapshot' => rest_sanitize_boolean( $request->get_param( 'include_snapshot' ) ),
+			)
+		);
+	}
+
+	/**
+	 * GET /crm/campaigns/capabilities — what the site can do.
+	 *
+	 * Scheduling is disabled (with a reason) when the campaign runner is not
+	 * loaded, because a scheduled campaign would never execute.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function get_campaign_capabilities() {
+		$runner = class_exists( 'WP_MCP_AI_CRM_Campaign_Runner' );
+
+		return rest_ensure_response(
+			array(
+				'runner'     => $runner,
+				'scheduling' => $runner,
+				'reason'     => $runner
+					? ''
+					: __( 'Campaign scheduling needs the campaign runner, which is not available on this site.', 'mcp-ai-wpoos-pro' ),
+			)
+		);
+	}
+
+	/**
+	 * Execute a CRM tool and normalise its envelope or error.
+	 *
+	 * @param string $tool_class Tool class name.
+	 * @param array  $args  Tool arguments.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	private function run_tool( $tool_class, $args ) {
+		if ( ! class_exists( $tool_class ) ) {
+			return new WP_Error(
+				'tool_unavailable',
+				__( 'The requested CRM tool is not available.', 'mcp-ai-wpoos-pro' ),
+				array( 'status' => 503 )
+			);
+		}
+
+		$tool   = new $tool_class();
+		$result = $tool->execute(
+			$args,
+			array(
+				'user_id' => get_current_user_id(),
+				'source'  => 'rest',
+			)
+		);
+
+		if ( is_wp_error( $result ) ) {
+			return $this->tool_error( $result );
+		}
+
+		return rest_ensure_response( $result );
+	}
+
+	/**
+	 * Recursively sanitize a nested request value (segment rules).
+	 *
+	 * @param mixed $value Raw value.
+	 * @return mixed
+	 */
+	private function sanitize_deep( $value ) {
+		if ( is_array( $value ) ) {
+			$clean = array();
+
+			foreach ( $value as $key => $item ) {
+				$clean[ is_string( $key ) ? sanitize_key( $key ) : $key ] = $this->sanitize_deep( $item );
+			}
+
+			return $clean;
+		}
+
+		if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) ) {
+			return $value;
+		}
+
+		return sanitize_text_field( (string) $value );
 	}
 
 	/**

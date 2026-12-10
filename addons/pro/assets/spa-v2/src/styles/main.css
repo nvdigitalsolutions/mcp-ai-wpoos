@@ -8664,3 +8664,85 @@ body.toplevel_page_wp-mcp-ai-spa #wp-mcp-ai-pro-spa-root {
 	color: var(--nvoos-muted);
 	font-size: 12px;
 }
+
+.nvoos-pro-spa-crm-builder {
+	max-width: 760px;
+	margin: 20px 0;
+	padding: 16px;
+	border: 1px solid var(--nvoos-border);
+	border-radius: 8px;
+	background: var(--nvoos-bg-secondary);
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.nvoos-pro-spa-crm-builder__title {
+	margin: 0 0 8px;
+}
+
+.nvoos-pro-spa-crm-builder__conditions {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 12px 0 0;
+	padding-left: 20px;
+}
+
+.nvoos-pro-spa-crm-builder__condition {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+
+.nvoos-pro-spa-crm-builder__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.nvoos-pro-spa-crm-builder__fieldset {
+	margin: 8px 0;
+	padding: 8px 10px;
+	border: 1px solid var(--nvoos-border);
+	border-radius: 6px;
+}
+
+.nvoos-pro-spa-crm-builder__check {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-right: 12px;
+	min-height: 24px;
+}
+
+.nvoos-pro-spa-crm-preview,
+.nvoos-pro-spa-crm-results {
+	margin: 16px 0;
+	padding: 12px 14px;
+	border: 1px solid var(--nvoos-border);
+	border-radius: 8px;
+	background: var(--nvoos-bg-secondary);
+}
+
+.nvoos-pro-spa-crm-preview__count {
+	margin: 0 0 4px;
+	font-size: 18px;
+	font-weight: 600;
+}
+
+.nvoos-pro-spa-crm-preview__sample,
+.nvoos-pro-spa-crm-results__channels {
+	margin: 8px 0 0;
+	padding-left: 20px;
+	color: var(--nvoos-text-secondary);
+}
+
+.nvoos-pro-spa-crm-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 12px 0;
+}

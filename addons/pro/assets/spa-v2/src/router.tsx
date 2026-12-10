@@ -61,6 +61,9 @@ const CrmDealDetail = lazy( () => import( './features/crm/pages/DealDetail' ).th
 const CrmContactPage = lazy( () => import( './features/crm/pages/ContactPage' ).then( ( m ) => ( { default: m.ContactPage } ) ) );
 const CrmInboxPage = lazy( () => import( './features/crm/pages/InboxPage' ).then( ( m ) => ( { default: m.InboxPage } ) ) );
 const CrmThreadPage = lazy( () => import( './features/crm/pages/ThreadPage' ).then( ( m ) => ( { default: m.ThreadPage } ) ) );
+const CrmSegmentsPage = lazy( () => import( './features/crm/pages/SegmentsPage' ).then( ( m ) => ( { default: m.SegmentsPage } ) ) );
+const CrmCampaignsPage = lazy( () => import( './features/crm/pages/CampaignsPage' ).then( ( m ) => ( { default: m.CampaignsPage } ) ) );
+const CrmCampaignDetailPage = lazy( () => import( './features/crm/pages/CampaignDetailPage' ).then( ( m ) => ( { default: m.CampaignDetailPage } ) ) );
 
 export interface AppRouterProps {
 	/** Shared transcript hook result from Layout. */
@@ -106,6 +109,9 @@ export function AppRouter( { transcripts }: AppRouterProps ): JSX.Element {
 					<Route path="deals/:id" element={ <CrmDealDetail /> } />
 					<Route path="inbox" element={ <CrmInboxPage /> } />
 					<Route path="inbox/:id" element={ <CrmThreadPage /> } />
+					<Route path="segments" element={ <CrmSegmentsPage /> } />
+					<Route path="campaigns" element={ <CrmCampaignsPage /> } />
+					<Route path="campaigns/:id" element={ <CrmCampaignDetailPage /> } />
 					<Route path="records" element={ <RecordsPage group="crm" /> } />
 				</Route>
 				<Route path="/pm" element={ <RecordsPage group="pm" /> } />

@@ -14,6 +14,8 @@ import {
 	ConversationsClient,
 	replyGate,
 } from '../features/crm/api/conversations';
+import { SegmentsClient } from '../features/crm/api/segments';
+import { CampaignsClient } from '../features/crm/api/campaigns';
 
 const CRM = 'https://example.com/wp-json/mcp-ai-pro/v1/crm';
 
@@ -25,6 +27,14 @@ function mockFetch( payload: unknown, ok = true ): void {
 			json: () => Promise.resolve( payload ),
 		} as Response )
 	) as unknown as typeof fetch;
+}
+
+function jsonResponse( payload: unknown ): Response {
+	return {
+		ok: true,
+		status: 200,
+		json: async () => payload,
+	} as Response;
 }
 
 afterEach( () => {
@@ -429,5 +439,160 @@ describe( 'ConversationsClient', () => {
 		expect( await client.unread() ).toBe( 3 );
 		expect( calls[ 0 ] ).toContain( '/crm/conversations/4/seen' );
 		expect( calls[ 1 ] ).toContain( '/crm/inbox/unread' );
+	} );
+} );
+
+describe( 'SegmentsClient', () => {
+	it( 'lists segments from the tool envelope', async () => {
+		mockFetch( {
+			success: true,
+			data: {
+				items: [
+					{
+						id: 'vip',
+						name: 'VIP',
+						rule: { match: 'all', groups: [ { match: 'all', conditions: [] } ] },
+						status: 'active',
+					},
+				],
+				total: 1,
+			},
+		} );
+
+		const client = new SegmentsClient( { endpoint: CRM, nonce: 'n' } );
+		const rows = await client.list();
+
+		expect( rows ).toHaveLength( 1 );
+		expect( rows[ 0 ] ).toMatchObject( { id: 'vip', name: 'VIP', status: 'active' } );
+	} );
+
+	it( 'POSTs the rule and returns the saved segment', async () => {
+		const calls: { url: string; body: Record< string, unknown > }[] = [];
+		global.fetch = vi.fn( ( input: RequestInfo | URL, init?: RequestInit ) => {
+			calls.push( { url: String( input ), body: JSON.parse( String( init?.body ?? '{}' ) ) } );
+
+			return Promise.resolve( {
+				ok: true,
+				status: 200,
+				json: () =>
+					Promise.resolve( {
+						success: true,
+						data: { segment: { id: 'vip', name: 'VIP', status: 'active' } },
+					} ),
+			} as Response );
+		} ) as unknown as typeof fetch;
+
+		const client = new SegmentsClient( { endpoint: CRM, nonce: 'n' } );
+		const segment = await client.save( {
+			name: 'VIP',
+			match: 'all',
+			groups: [
+				{
+					match: 'all',
+					conditions: [ { field: 'lifecycle_stage', operator: 'equals', value: 'customer' } ],
+				},
+			],
+		} );
+
+		expect( calls[ 0 ].url ).toContain( '/crm/segments' );
+		expect( calls[ 0 ].body ).toMatchObject( { name: 'VIP', match: 'all' } );
+		expect( segment.id ).toBe( 'vip' );
+	} );
+
+	it( 'maps the preview including scanned and truncated', async () => {
+		mockFetch( {
+			success: true,
+			data: {
+				segment_id: 'vip',
+				count: 3,
+				sample: [ { id: 1 }, { id: 2 }, { id: 3 } ],
+				scanned: 2000,
+				truncated: true,
+				taken_at: '2026-01-01T00:00:00Z',
+			},
+		} );
+
+		const client = new SegmentsClient( { endpoint: CRM, nonce: 'n' } );
+		const preview = await client.preview( 'vip' );
+
+		expect( preview.count ).toBe( 3 );
+		expect( preview.scanned ).toBe( 2000 );
+		expect( preview.truncated ).toBe( true );
+		expect( preview.sample ).toHaveLength( 3 );
+	} );
+} );
+
+describe( 'CampaignsClient', () => {
+	it( 'saves a draft and moves it through a transition', async () => {
+		const calls: { url: string; body: Record< string, unknown > }[] = [];
+		global.fetch = vi.fn( ( input: RequestInfo | URL, init?: RequestInit ) => {
+			const url = String( input );
+			calls.push( { url, body: JSON.parse( String( init?.body ?? '{}' ) ) } );
+
+			return Promise.resolve( {
+				ok: true,
+				status: 200,
+				json: () =>
+					Promise.resolve( {
+						success: true,
+						data: {
+							campaign: {
+								id: 'spring',
+								name: 'Spring',
+								status: url.includes( '/transition' ) ? 'scheduled' : 'draft',
+							},
+						},
+					} ),
+			} as Response );
+		} ) as unknown as typeof fetch;
+
+		const client = new CampaignsClient( { endpoint: CRM, nonce: 'n' } );
+
+		const saved = await client.save( {
+			name: 'Spring',
+			segment_id: 'vip',
+			channels: [ 'email' ],
+		} );
+		expect( saved.status ).toBe( 'draft' );
+
+		const moved = await client.transition( 'spring', 'scheduled' );
+		expect( moved.status ).toBe( 'scheduled' );
+		expect( calls[ 1 ].url ).toContain( '/crm/campaigns/spring/transition' );
+		expect( calls[ 1 ].body ).toEqual( { to: 'scheduled' } );
+	} );
+
+	it( 'maps capabilities and performance', async () => {
+		const calls: string[] = [];
+		global.fetch = vi.fn( ( input: RequestInfo | URL ) => {
+			const url = String( input );
+			calls.push( url );
+
+			if ( url.includes( '/capabilities' ) ) {
+				return Promise.resolve(
+					jsonResponse( { runner: true, scheduling: true, reason: '' } )
+				);
+			}
+
+			return Promise.resolve(
+				jsonResponse( {
+					success: true,
+					data: {
+						campaign: { id: 'spring', name: 'Spring', status: 'running' },
+						performance: { sent: 10, failed: 1, skipped: 2, deferred: 0, audience_count: 13 },
+						snapshot: { segment_id: 'vip', count: 13, scanned: 2000, truncated: false, taken_at: '' },
+					},
+				} )
+			);
+		} ) as unknown as typeof fetch;
+
+		const client = new CampaignsClient( { endpoint: CRM, nonce: 'n' } );
+
+		const capabilities = await client.capabilities();
+		expect( capabilities.runner ).toBe( true );
+
+		const results = await client.performance( 'spring', { includeSnapshot: true } );
+		expect( results.performance.sent ).toBe( 10 );
+		expect( results.snapshot?.count ).toBe( 13 );
+		expect( calls[ 1 ] ).toContain( 'include_snapshot=1' );
 	} );
 } );
