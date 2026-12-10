@@ -52,7 +52,7 @@ final class AttributionNormalizer
     public function normalize(array $raw, string $touch = AttributionTouch::TOUCH_FIRST): ?AttributionTouch
     {
         $raw['touch'] = $touch;
-        $candidate    = AttributionTouch::fromArray( $raw );
+        $candidate    = AttributionTouch::fromArray($raw);
 
         return $candidate->hasEvidence() ? $candidate : null;
     }
@@ -72,19 +72,19 @@ final class AttributionNormalizer
         $raw = array();
 
         foreach (self::QUERY_KEYS as $key) {
-            if (isset( $query[$key] ) && is_scalar( $query[$key] )) {
+            if (isset($query[$key]) && is_scalar($query[$key])) {
                 $raw[$key] = $query[$key];
             }
         }
 
-        if ('' !== trim( $referrer )) {
+        if ('' !== trim($referrer)) {
             $raw['referrer'] = $referrer;
         }
 
-        if (isset( $query['landing_url'] ) && is_scalar( $query['landing_url'] )) {
+        if (isset($query['landing_url']) && is_scalar($query['landing_url'])) {
             $raw['landing_url'] = $query['landing_url'];
         }
 
-        return $this->normalize( $raw, $touch );
+        return $this->normalize($raw, $touch);
     }
 }

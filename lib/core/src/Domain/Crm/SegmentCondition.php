@@ -91,44 +91,44 @@ final class SegmentCondition
      */
     public static function fromArray(array $row): self
     {
-        $field    = strtolower( trim( (string) ( $row['field'] ?? '' ) ) );
-        $operator = strtolower( trim( (string) ( $row['operator'] ?? '' ) ) );
+        $field    = strtolower(trim((string) ( $row['field'] ?? '' )));
+        $operator = strtolower(trim((string) ( $row['operator'] ?? '' )));
 
-        if (! in_array( $field, self::FIELDS, true )) {
-            throw new InvalidArgumentException( 'Unknown segment field: ' . $field );
+        if (! in_array($field, self::FIELDS, true)) {
+            throw new InvalidArgumentException('Unknown segment field: ' . $field);
         }
 
-        if (! in_array( $operator, self::OPERATORS, true )) {
-            throw new InvalidArgumentException( 'Unknown segment operator: ' . $operator );
+        if (! in_array($operator, self::OPERATORS, true)) {
+            throw new InvalidArgumentException('Unknown segment operator: ' . $operator);
         }
 
-        if (in_array( $operator, self::NUMERIC_OPERATORS, true ) && ! in_array( $field, self::NUMERIC_FIELDS, true )) {
+        if (in_array($operator, self::NUMERIC_OPERATORS, true) && ! in_array($field, self::NUMERIC_FIELDS, true)) {
             throw new InvalidArgumentException(
-                sprintf( 'The %s operator needs a numeric field, not %s.', $operator, $field )
+                sprintf('The %s operator needs a numeric field, not %s.', $operator, $field)
             );
         }
 
         $value = $row['value'] ?? null;
 
-        if (in_array( $operator, array( 'in', 'not_in' ), true )) {
-            $value = is_array( $value )
-                ? array_values( array_map( 'strval', $value ) )
+        if (in_array($operator, array( 'in', 'not_in' ), true)) {
+            $value = is_array($value)
+                ? array_values(array_map('strval', $value))
                 : array( (string) $value );
         } elseif ('between' === $operator) {
-            if (! is_array( $value ) || 2 !== count( $value )) {
-                throw new InvalidArgumentException( 'The between operator needs exactly two values.' );
+            if (! is_array($value) || 2 !== count($value)) {
+                throw new InvalidArgumentException('The between operator needs exactly two values.');
             }
 
             $value = array( (float) $value[0], (float) $value[1] );
-        } elseif (in_array( $field, self::NUMERIC_FIELDS, true )) {
-            $value = is_numeric( $value ) ? (float) $value : 0.0;
-        } elseif (in_array( $field, self::BOOLEAN_FIELDS, true )) {
+        } elseif (in_array($field, self::NUMERIC_FIELDS, true)) {
+            $value = is_numeric($value) ? (float) $value : 0.0;
+        } elseif (in_array($field, self::BOOLEAN_FIELDS, true)) {
             $value = (bool) $value;
         } else {
-            $value = is_scalar( $value ) ? (string) $value : '';
+            $value = is_scalar($value) ? (string) $value : '';
         }
 
-        return new self( $field, $operator, $value );
+        return new self($field, $operator, $value);
     }
 
     /**
@@ -139,21 +139,21 @@ final class SegmentCondition
         $actual = $contact[ $this->field ] ?? null;
 
         if ('tags' === $this->field) {
-            $actual = $this->toList( $actual );
+            $actual = $this->toList($actual);
         }
 
-        return match ( $this->operator ) {
-            'exists'       => $this->exists( $actual ),
-            'not_exists'   => ! $this->exists( $actual ),
-            'equals'       => $this->equals( $actual ),
-            'not_equals'   => ! $this->equals( $actual ),
-            'in'           => in_array( $this->scalar( $actual ), $this->value, true ),
-            'not_in'       => ! in_array( $this->scalar( $actual ), $this->value, true ),
-            'gte'          => $this->number( $actual ) >= $this->value,
-            'lte'          => $this->number( $actual ) <= $this->value,
-            'between'      => $this->number( $actual ) >= $this->value[0] && $this->number( $actual ) <= $this->value[1],
-            'contains'     => $this->contains( $actual ),
-            'not_contains' => ! $this->contains( $actual ),
+        return match ($this->operator) {
+            'exists'       => $this->exists($actual),
+            'not_exists'   => ! $this->exists($actual),
+            'equals'       => $this->equals($actual),
+            'not_equals'   => ! $this->equals($actual),
+            'in'           => in_array($this->scalar($actual), $this->value, true),
+            'not_in'       => ! in_array($this->scalar($actual), $this->value, true),
+            'gte'          => $this->number($actual) >= $this->value,
+            'lte'          => $this->number($actual) <= $this->value,
+            'between'      => $this->number($actual) >= $this->value[0] && $this->number($actual) <= $this->value[1],
+            'contains'     => $this->contains($actual),
+            'not_contains' => ! $this->contains($actual),
             default        => false,
         };
     }
@@ -172,7 +172,7 @@ final class SegmentCondition
 
     private function exists(mixed $actual): bool
     {
-        if (is_array( $actual )) {
+        if (is_array($actual)) {
             return array() !== $actual;
         }
 
@@ -181,38 +181,38 @@ final class SegmentCondition
 
     private function equals(mixed $actual): bool
     {
-        if (is_bool( $this->value )) {
+        if (is_bool($this->value)) {
             return (bool) $actual === $this->value;
         }
 
-        if (is_float( $this->value )) {
-            return $this->number( $actual ) === $this->value;
+        if (is_float($this->value)) {
+            return $this->number($actual) === $this->value;
         }
 
-        return strtolower( trim( (string) $actual ) ) === strtolower( trim( (string) $this->value ) );
+        return strtolower(trim((string) $actual)) === strtolower(trim((string) $this->value));
     }
 
     private function contains(mixed $actual): bool
     {
-        if (is_array( $actual )) {
-            return in_array( (string) $this->value, array_map( 'strval', $actual ), true );
+        if (is_array($actual)) {
+            return in_array((string) $this->value, array_map('strval', $actual), true);
         }
 
-        return str_contains( strtolower( (string) $actual ), strtolower( (string) $this->value ) );
+        return str_contains(strtolower((string) $actual), strtolower((string) $this->value));
     }
 
     private function scalar(mixed $actual): string
     {
-        if (is_bool( $actual )) {
+        if (is_bool($actual)) {
             return $actual ? '1' : '0';
         }
 
-        return is_scalar( $actual ) ? (string) $actual : '';
+        return is_scalar($actual) ? (string) $actual : '';
     }
 
     private function number(mixed $actual): float
     {
-        return is_numeric( $actual ) ? (float) $actual : 0.0;
+        return is_numeric($actual) ? (float) $actual : 0.0;
     }
 
     /**
@@ -220,18 +220,18 @@ final class SegmentCondition
      */
     private function toList(mixed $value): array
     {
-        if (is_array( $value )) {
-            return array_values( array_map( 'strval', $value ) );
+        if (is_array($value)) {
+            return array_values(array_map('strval', $value));
         }
 
-        if (! is_string( $value ) || '' === trim( $value )) {
+        if (! is_string($value) || '' === trim($value)) {
             return array();
         }
 
         return array_values(
             array_filter(
-                array_map( 'trim', explode( ',', $value ) ),
-                static fn ( string $item ): bool => '' !== $item
+                array_map('trim', explode(',', $value)),
+                static fn (string $item): bool => '' !== $item
             )
         );
     }

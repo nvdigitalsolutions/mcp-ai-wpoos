@@ -54,7 +54,7 @@ final class CampaignPlanner
         ?callable $admissible = null
     ): array {
         $channels = $this->normaliseChannels($channels);
-        $batchSize = max( 1, min( self::MAX_BATCH, $batchSize ) );
+        $batchSize = max(1, min(self::MAX_BATCH, $batchSize));
 
         $skipped = array();
         $units   = array();
@@ -70,7 +70,7 @@ final class CampaignPlanner
         }
 
         foreach ($recipients as $recipient) {
-            if (! is_array( $recipient )) {
+            if (! is_array($recipient)) {
                 $skipped[] = array(
                     'recipient_id' => null,
                     'channel'      => '',
@@ -79,17 +79,17 @@ final class CampaignPlanner
                 continue;
             }
 
-            $recipientId = $this->recipientId( $recipient );
+            $recipientId = $this->recipientId($recipient);
 
             foreach ($channels as $channel) {
                 if (null !== $admissible) {
-                    $verdict = $admissible( $recipient, $channel );
+                    $verdict = $admissible($recipient, $channel);
 
                     if (true !== $verdict) {
                         $skipped[] = array(
                             'recipient_id' => $recipientId,
                             'channel'      => $channel,
-                            'reason'       => is_string( $verdict ) && '' !== $verdict ? $verdict : 'inadmissible',
+                            'reason'       => is_string($verdict) && '' !== $verdict ? $verdict : 'inadmissible',
                         );
                         continue;
                     }
@@ -102,17 +102,17 @@ final class CampaignPlanner
             }
         }
 
-        $maxUnits         = max( 0, $maxUnits );
+        $maxUnits         = max(0, $maxUnits);
         $deferred         = 0;
 
-        if ($maxUnits > 0 && count( $units ) > $maxUnits) {
-            $deferred = count( $units ) - $maxUnits;
-            $units    = array_slice( $units, 0, $maxUnits );
+        if ($maxUnits > 0 && count($units) > $maxUnits) {
+            $deferred = count($units) - $maxUnits;
+            $units    = array_slice($units, 0, $maxUnits);
         }
 
         return array(
-            'batches'  => array_chunk( $units, $batchSize ),
-            'planned'  => count( $units ),
+            'batches'  => array_chunk($units, $batchSize),
+            'planned'  => count($units),
             'deferred' => $deferred,
             'skipped'  => $skipped,
             'channels' => $channels,
@@ -128,18 +128,18 @@ final class CampaignPlanner
         $seen = array();
 
         foreach ($channels as $channel) {
-            if (! is_scalar( $channel )) {
+            if (! is_scalar($channel)) {
                 continue;
             }
 
-            $slug = strtolower( trim( (string) $channel ) );
+            $slug = strtolower(trim((string) $channel));
 
             if ('' !== $slug) {
                 $seen[ $slug ] = true;
             }
         }
 
-        return array_keys( $seen );
+        return array_keys($seen);
     }
 
     /**
@@ -150,7 +150,7 @@ final class CampaignPlanner
         foreach (array( 'id', 'lead_id', 'contact_id' ) as $key) {
             $value = $recipient[ $key ] ?? null;
 
-            if (is_int( $value ) || is_string( $value )) {
+            if (is_int($value) || is_string($value)) {
                 return $value;
             }
         }

@@ -39,7 +39,7 @@ final class InMemoryCampaignStore implements CampaignStoreInterface
      */
     public function listCampaigns(int $limit = 50, int $offset = 0): array
     {
-        return array_slice( array_values( $this->campaigns ), $offset, $limit );
+        return array_slice(array_values($this->campaigns), $offset, $limit);
     }
 
     /**
@@ -56,13 +56,13 @@ final class InMemoryCampaignStore implements CampaignStoreInterface
      */
     public function saveCampaign(array $campaign): ?array
     {
-        if ( $this->refuse ) {
+        if ($this->refuse) {
             return null;
         }
 
         $id = (string) ( $campaign['id'] ?? '' );
 
-        if ( '' === $id ) {
+        if ('' === $id) {
             return null;
         }
 
@@ -76,11 +76,11 @@ final class InMemoryCampaignStore implements CampaignStoreInterface
 
     public function deleteCampaign(string $id): bool
     {
-        if (! isset( $this->campaigns[ $id ] ) ) {
+        if (! isset($this->campaigns[ $id ])) {
             return false;
         }
 
-        unset( $this->campaigns[ $id ], $this->snapshots[ $id ] );
+        unset($this->campaigns[ $id ], $this->snapshots[ $id ]);
 
         return true;
     }
@@ -90,15 +90,15 @@ final class InMemoryCampaignStore implements CampaignStoreInterface
      */
     public function transitionCampaign(string $id, string $to): ?array
     {
-        if (! isset( $this->campaigns[ $id ] ) ) {
+        if (! isset($this->campaigns[ $id ])) {
             return null;
         }
 
         $machine = new CampaignStateMachine();
         $from    = (string) ( $this->campaigns[ $id ]['status'] ?? CampaignStateMachine::DRAFT );
-        $machine->assertTransition( $from, $to );
+        $machine->assertTransition($from, $to);
 
-        $this->campaigns[ $id ]['status'] = CampaignStateMachine::normalise( $to );
+        $this->campaigns[ $id ]['status'] = CampaignStateMachine::normalise($to);
 
         return $this->campaigns[ $id ];
     }
@@ -108,7 +108,7 @@ final class InMemoryCampaignStore implements CampaignStoreInterface
      */
     public function storeSnapshot(string $id, AudienceSnapshot $snapshot, array $audience): bool
     {
-        if (! isset( $this->campaigns[ $id ] ) ) {
+        if (! isset($this->campaigns[ $id ])) {
             return false;
         }
 

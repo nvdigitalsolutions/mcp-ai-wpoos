@@ -43,30 +43,30 @@ final class AudienceSnapshotTest extends TestCase
                 'scanned'   => 200,
                 'truncated' => true,
             ),
-            new DateTimeImmutable( '2026-12-10T10:00:00Z' )
+            new DateTimeImmutable('2026-12-10T10:00:00Z')
         );
 
-        $this->assertSame( 'seg_vip', $snapshot->segmentId );
-        $this->assertSame( 12, $snapshot->count );
-        $this->assertSame( array( array( 'id' => 3 ), array( 'id' => 7 ) ), $snapshot->sample );
-        $this->assertSame( 200, $snapshot->scanned );
-        $this->assertTrue( $snapshot->truncated );
-        $this->assertSame( 64, strlen( $snapshot->ruleHash ) );
+        $this->assertSame('seg_vip', $snapshot->segmentId);
+        $this->assertSame(12, $snapshot->count);
+        $this->assertSame(array( array( 'id' => 3 ), array( 'id' => 7 ) ), $snapshot->sample);
+        $this->assertSame(200, $snapshot->scanned);
+        $this->assertTrue($snapshot->truncated);
+        $this->assertSame(64, strlen($snapshot->ruleHash));
     }
 
     public function test_the_rule_hash_is_stable_for_the_same_definition(): void
     {
         $this->assertSame(
-            AudienceSnapshot::hashRule( $this->rule() ),
-            AudienceSnapshot::hashRule( $this->rule() )
+            AudienceSnapshot::hashRule($this->rule()),
+            AudienceSnapshot::hashRule($this->rule())
         );
     }
 
     public function test_the_rule_hash_changes_when_the_definition_changes(): void
     {
         $this->assertNotSame(
-            AudienceSnapshot::hashRule( $this->rule( 'lead' ) ),
-            AudienceSnapshot::hashRule( $this->rule( 'customer' ) )
+            AudienceSnapshot::hashRule($this->rule('lead')),
+            AudienceSnapshot::hashRule($this->rule('customer'))
         );
     }
 
@@ -76,26 +76,26 @@ final class AudienceSnapshotTest extends TestCase
             'seg_a',
             $this->rule(),
             array( 'count' => 2, 'sample' => array(), 'scanned' => 5, 'truncated' => false ),
-            new DateTimeImmutable( '2026-12-10T10:00:00Z' )
+            new DateTimeImmutable('2026-12-10T10:00:00Z')
         );
 
         $array = $snapshot->toArray();
-        $again = AudienceSnapshot::fromArray( $array );
+        $again = AudienceSnapshot::fromArray($array);
 
-        $this->assertSame( $array, $again->toArray() );
-        $this->assertSame( '2026-12-10T10:00:00Z', $array['taken_at'] );
+        $this->assertSame($array, $again->toArray());
+        $this->assertSame('2026-12-10T10:00:00Z', $array['taken_at']);
     }
 
     public function test_from_array_defaults_missing_fields(): void
     {
-        $snapshot = AudienceSnapshot::fromArray( array( 'segment_id' => 'seg_x' ) );
+        $snapshot = AudienceSnapshot::fromArray(array( 'segment_id' => 'seg_x' ));
 
-        $this->assertSame( 'seg_x', $snapshot->segmentId );
-        $this->assertSame( '', $snapshot->ruleHash );
-        $this->assertSame( 0, $snapshot->count );
-        $this->assertSame( array(), $snapshot->sample );
-        $this->assertSame( 0, $snapshot->scanned );
-        $this->assertFalse( $snapshot->truncated );
-        $this->assertNull( $snapshot->takenAt );
+        $this->assertSame('seg_x', $snapshot->segmentId);
+        $this->assertSame('', $snapshot->ruleHash);
+        $this->assertSame(0, $snapshot->count);
+        $this->assertSame(array(), $snapshot->sample);
+        $this->assertSame(0, $snapshot->scanned);
+        $this->assertFalse($snapshot->truncated);
+        $this->assertNull($snapshot->takenAt);
     }
 }

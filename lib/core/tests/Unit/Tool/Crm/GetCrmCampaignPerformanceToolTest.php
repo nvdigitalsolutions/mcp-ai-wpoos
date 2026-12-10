@@ -51,7 +51,7 @@ final class GetCrmCampaignPerformanceToolTest extends TestCase
 
     private function tool(): GetCrmCampaignPerformanceTool
     {
-        return new GetCrmCampaignPerformanceTool( $this->errors, $this->campaigns );
+        return new GetCrmCampaignPerformanceTool($this->errors, $this->campaigns);
     }
 
     /**
@@ -89,7 +89,7 @@ final class GetCrmCampaignPerformanceToolTest extends TestCase
                 'web-leads',
                 $rule,
                 array( 'count' => 12, 'sample' => array(), 'scanned' => 50, 'truncated' => false ),
-                new DateTimeImmutable( '2026-03-01T08:00:00Z' )
+                new DateTimeImmutable('2026-03-01T08:00:00Z')
             ),
         );
     }
@@ -98,39 +98,39 @@ final class GetCrmCampaignPerformanceToolTest extends TestCase
     {
         $tool = $this->tool();
 
-        $this->assertSame( 'get_crm_campaign_performance', $tool->getSlug() );
-        $this->assertSame( 'read', $tool->getRequiredCapability() );
-        $this->assertSame( array( 'campaign_id' ), $tool->getParametersSchema()['required'] );
+        $this->assertSame('get_crm_campaign_performance', $tool->getSlug());
+        $this->assertSame('read', $tool->getRequiredCapability());
+        $this->assertSame(array( 'campaign_id' ), $tool->getParametersSchema()['required']);
     }
 
     public function test_a_campaign_id_is_required(): void
     {
-        $result = $this->tool()->execute( array(), $this->context() );
+        $result = $this->tool()->execute(array(), $this->context());
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'validation_failed', $result['error']['code'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('validation_failed', $result['error']['code']);
     }
 
     public function test_a_missing_campaign_is_not_found(): void
     {
-        $result = $this->tool()->execute( array( 'campaign_id' => 'nope' ), $this->context() );
+        $result = $this->tool()->execute(array( 'campaign_id' => 'nope' ), $this->context());
 
-        $this->assertFalse( $result['success'] );
-        $this->assertSame( 'not_found', $result['error']['code'] );
+        $this->assertFalse($result['success']);
+        $this->assertSame('not_found', $result['error']['code']);
     }
 
     public function test_it_returns_counters_and_the_snapshot(): void
     {
         $this->seed();
 
-        $result = $this->tool()->execute( array( 'campaign_id' => 'spring' ), $this->context() );
+        $result = $this->tool()->execute(array( 'campaign_id' => 'spring' ), $this->context());
 
-        $this->assertTrue( $result['success'] );
-        $this->assertSame( 9, $result['data']['performance']['sent'] );
-        $this->assertSame( 12, $result['data']['snapshot']['count'] );
-        $this->assertSame( 'web-leads', $result['data']['snapshot']['segment_id'] );
-        $this->assertSame( '2026-03-01T08:00:00Z', $result['data']['snapshot']['taken_at'] );
-        $this->assertSame( 'completed', $result['data']['campaign']['status'] );
+        $this->assertTrue($result['success']);
+        $this->assertSame(9, $result['data']['performance']['sent']);
+        $this->assertSame(12, $result['data']['snapshot']['count']);
+        $this->assertSame('web-leads', $result['data']['snapshot']['segment_id']);
+        $this->assertSame('2026-03-01T08:00:00Z', $result['data']['snapshot']['taken_at']);
+        $this->assertSame('completed', $result['data']['campaign']['status']);
     }
 
     public function test_the_snapshot_can_be_omitted(): void
@@ -142,8 +142,8 @@ final class GetCrmCampaignPerformanceToolTest extends TestCase
             $this->context()
         );
 
-        $this->assertTrue( $result['success'] );
-        $this->assertArrayNotHasKey( 'snapshot', $result['data'] );
+        $this->assertTrue($result['success']);
+        $this->assertArrayNotHasKey('snapshot', $result['data']);
     }
 
     public function test_a_campaign_without_a_snapshot_reports_null(): void
@@ -152,10 +152,10 @@ final class GetCrmCampaignPerformanceToolTest extends TestCase
             'draft' => array( 'id' => 'draft', 'name' => 'Draft', 'status' => 'draft' ),
         );
 
-        $result = $this->tool()->execute( array( 'campaign_id' => 'draft' ), $this->context() );
+        $result = $this->tool()->execute(array( 'campaign_id' => 'draft' ), $this->context());
 
-        $this->assertTrue( $result['success'] );
-        $this->assertNull( $result['data']['snapshot'] );
-        $this->assertSame( 0, $result['data']['performance']['sent'] );
+        $this->assertTrue($result['success']);
+        $this->assertNull($result['data']['snapshot']);
+        $this->assertSame(0, $result['data']['performance']['sent']);
     }
 }
