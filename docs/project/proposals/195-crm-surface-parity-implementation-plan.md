@@ -21,6 +21,9 @@
    starts. WordPress tests require Docker; if Docker is down, the phase is
    reported as unverified, not green.
 5. **Small loops.** One phase = one branch = one reviewable commit series.
+6. **Standards are gates, not decoration.** Every surface passes the Proposal
+   195 §15 checklist, a WCAG 2.2 AA keyboard/screen-reader pass, and the §7.2
+   p75 performance budgets before it is called done.
 
 ## 1. Prerequisites from Proposal 194
 
@@ -223,15 +226,26 @@ everything.
 | SPA build | `npm run build` for the standalone and Complete Console bundles | S0–S6 |
 | Contract drift | console endpoint manifest + `EndpointCapabilities` tests | S0, S4, S5 |
 | E2E | Playwright: inbox reply, contact 360, segment preview, campaign schedule | S2–S5 |
-| A11y | keyboard board movement, tab order, focus after drawer open | S1–S3 |
+| Accessibility | axe-core on the surface + manual keyboard and screen-reader pass (WCAG 2.2 AA, Proposal 195 §7.1) | S1–S6 |
+| Performance | p75 LCP ≤ 2.0 s, INP ≤ 160 ms, CLS ≤ 0.08; no surface adds > 60 KB gzip to the initial bundle (Proposal 195 §7.2) | S0–S6 |
+| Standards checklist | Proposal 195 §15, completed per surface | S1–S6 |
 | Readiness audit | `php bin/audit-tool-readiness.php` | S5 |
 
 ## 5. Definition of done (per surface)
 
 - Empty, loading, error and "not available on this runtime" states designed.
-- Capability-gated: read-only profiles see no write controls.
-- i18n: no hard-coded English in the SPA; PHP strings translatable.
-- Audit: every write records an audit event.
+- Capability-gated: read-only profiles see no write controls; a denied user gets
+  "request access" and the denial is audited.
+- WCAG 2.2 AA: keyboard path, visible/not-obscured focus, drag alternative,
+  24×24 targets, no colour-only status.
+- Performance within the §7.2 budgets; the surface is a lazy chunk.
+- i18n: no hard-coded English in the SPA; PHP strings translatable; UTC stored,
+  local time displayed, timezone shown on scheduled sends.
+- Audit: every write records actor, tenant, request id and a before/after
+  summary.
+- Consent: a send is blocked without a receipt and the UI names the missing one.
+- AI: generated content is a draft/diff with provenance and explicit approval;
+  bulk actions dry-run first.
 - Deep link: the surface is addressable and survives reload.
 - Data reconciliation: counts on the page equal the list endpoint's total.
 - Both hosts: WordPress and Laravel, or an explicit capability flag.
