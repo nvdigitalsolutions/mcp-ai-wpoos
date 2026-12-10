@@ -86,6 +86,7 @@ use Nvoos\Core\Domain\ValueObject\PlaceFilter;
 use Nvoos\Core\Domain\ValueObject\PlaceRating;
 use Nvoos\Core\Domain\ValueObject\PlaceSocials;
 use Nvoos\Core\Domain\ValueObject\PlaceTerm;
+use Nvoos\Core\Domain\ValueObject\ReviewDistribution;
 use Nvoos\Laravel\Models\NvoosPlace;
 use Nvoos\Laravel\Models\NvoosPlaceTerm;
 
@@ -795,6 +796,11 @@ class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface, 
 			null === $row->legacy_id ? null : (int) $row->legacy_id,
 			$this->moment( $row->created_at ),
 			$this->moment( $row->updated_at ),
+			$this->hydrateParentPlaceId( $data ),
+			$this->hydrateRelationshipType( $data ),
+			$this->hydrateSourceUrl( $data ),
+			$this->hydrateReviewDistribution( $data ),
+			$this->hydrateDetails( $data ),
 		);
 	}
 
@@ -861,6 +867,10 @@ class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface, 
 	/**
 	 * The composite facts stored as JSON.
 	 *
+	 * `details` is written as the residual: the aggregate models criteria,
+	 * claim state, `google_url` and the legacy id as first-class fields, so the
+	 * catch-all must not carry them a second time.
+	 *
 	 * @return array<string, mixed>
 	 */
 	private function packData( Place $place ): array {
@@ -883,7 +893,78 @@ class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface, 
 			'tripadvisorLocationId' => $place->tripadvisorLocationId,
 			'bookingHotelId'        => $place->bookingHotelId,
 			'ubereatsStoreId'       => $place->ubereatsStoreId,
+			'parentPlaceId'         => $place->parentPlaceId,
+			'relationshipType'      => $place->relationshipType,
+			'sourceUrl'             => $place->sourceUrl,
+			'reviewDistribution'    => null === $place->reviewDistribution ? null : $place->reviewDistribution->toArray(),
+			'details'               => Place::residualDetails( $place->details ),
 		);
+	}
+
+	/**
+	 * The stored parent id, when it names a positive place.
+	 *
+	 * @param array<string, mixed> $data Stored composite facts.
+	 */
+	private function hydrateParentPlaceId( array $data ): ?int {
+		$value = $data['parentPlaceId'] ?? null;
+
+		return is_numeric( $value ) && (int) $value > 0 ? (int) $value : null;
+	}
+
+	/**
+	 * The stored relationship, when it is in the aggregate's vocabulary.
+	 *
+	 * A legacy row may carry a value the aggregate does not know; it is dropped
+	 * rather than failing hydration for the whole place.
+	 *
+	 * @param array<string, mixed> $data Stored composite facts.
+	 */
+	private function hydrateRelationshipType( array $data ): ?string {
+		$value = $data['relationshipType'] ?? null;
+
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+
+		$value = strtolower( trim( $value ) );
+
+		return in_array( $value, Place::RELATIONSHIPS, true ) ? $value : null;
+	}
+
+	/**
+	 * The stored provenance URL, when it is an absolute http(s) URL.
+	 *
+	 * @param array<string, mixed> $data Stored composite facts.
+	 */
+	private function hydrateSourceUrl( array $data ): ?string {
+		$value = $data['sourceUrl'] ?? null;
+
+		return is_string( $value ) && Place::isSourceUrl( $value ) ? $value : null;
+	}
+
+	/**
+	 * The stored per-star counts, when they are a usable map.
+	 *
+	 * @param array<string, mixed> $data Stored composite facts.
+	 */
+	private function hydrateReviewDistribution( array $data ): ?ReviewDistribution {
+		try {
+			return ReviewDistribution::fromValue( $data['reviewDistribution'] ?? null );
+		} catch ( InvalidArgumentException ) {
+			return null;
+		}
+	}
+
+	/**
+	 * The stored detail bag, minus the facts the aggregate models.
+	 *
+	 * @param array<string, mixed> $data Stored composite facts.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function hydrateDetails( array $data ): array {
+		return is_array( $data['details'] ?? null ) ? Place::residualDetails( $data['details'] ) : array();
 	}
 
 	/**

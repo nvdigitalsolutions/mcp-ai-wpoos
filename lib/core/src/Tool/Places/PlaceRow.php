@@ -15,6 +15,12 @@
  * reference adds it only to a proximity result (rounded to two decimals) and a
  * browse row has no distance to report.
  *
+ * The five aggregate keys — `parent_place_id`, `relationship_type`,
+ * `source_url`, `review_distribution` and `details` — are an extension: the
+ * reference `get_place` payload does not carry them, and every other key still
+ * matches it. They are always present so a caller can read the hierarchy and
+ * provenance of a record it just created.
+ *
  * @package Nvoos\Core
  * @since   3.3.0
  * @license MIT
@@ -72,6 +78,11 @@ final class PlaceRow
             'instagram'          => (string) ( $place->socials->instagram ?? '' ),
             'tripadvisor'        => (string) ( $place->socials->tripadvisor ?? '' ),
             'booking'            => (string) ( $place->socials->booking ?? '' ),
+            'parent_place_id'     => $place->parentPlaceId,
+            'relationship_type'   => (string) ( $place->relationshipType ?? '' ),
+            'source_url'          => (string) ( $place->sourceUrl ?? '' ),
+            'review_distribution' => null === $place->reviewDistribution ? array() : $place->reviewDistribution->toArray(),
+            'details'             => $place->details,
             'created_at'         => null === $place->createdAt ? '' : $place->createdAt->format(\DATE_ATOM),
             'updated_at'         => null === $place->updatedAt ? '' : $place->updatedAt->format(\DATE_ATOM),
         );

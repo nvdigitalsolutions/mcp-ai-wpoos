@@ -24,6 +24,7 @@ use Nvoos\Core\Domain\ValueObject\PlaceAddress;
 use Nvoos\Core\Domain\ValueObject\PlaceRating;
 use Nvoos\Core\Domain\ValueObject\PlaceSocials;
 use Nvoos\Core\Domain\ValueObject\PlaceTerm;
+use Nvoos\Core\Domain\ValueObject\ReviewDistribution;
 use PHPUnit\Framework\TestCase;
 
 final class PlaceTest extends TestCase
@@ -166,5 +167,93 @@ final class PlaceTest extends TestCase
         $this->assertSame('restaurant', $array['categories'][0]['slug']);
         $this->assertArrayHasKey('tripadvisorLocationId', $array);
         $this->assertArrayHasKey('claimApproved', $array);
+    }
+
+    public function test_to_array_carries_the_hierarchy_provenance_and_details(): void
+    {
+        $place = new Place(
+            null,
+            'Beach Bar',
+            parentPlaceId: 4,
+            relationshipType: 'part_of',
+            sourceUrl: 'https://example.test/bar',
+            reviewDistribution: ReviewDistribution::fromArray(array(5 => 3)),
+            details: array('video' => 'https://video.example.test/bar'),
+        );
+
+        $array = $place->toArray();
+
+        $this->assertSame(4, $array['parentPlaceId']);
+        $this->assertSame('part_of', $array['relationshipType']);
+        $this->assertSame('https://example.test/bar', $array['sourceUrl']);
+        $this->assertSame(array(1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 3), $array['reviewDistribution']);
+        $this->assertSame(array('video' => 'https://video.example.test/bar'), $array['details']);
+    }
+
+    public function test_an_unknown_relationship_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new Place(null, 'A', relationshipType: 'branch');
+    }
+
+    public function test_a_source_url_must_be_http_or_https(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new Place(null, 'A', sourceUrl: 'ftp://example.test/file');
+    }
+
+    public function test_a_parent_id_must_be_positive(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new Place(null, 'A', parentPlaceId: 0);
+    }
+
+    public function test_residual_details_drop_the_modelled_keys(): void
+    {
+        $this->assertSame(
+            array('video' => 'https://video.example.test/a', 'hours_text' => 'Daily 9-5'),
+            Place::residualDetails(
+                array(
+                    'criteria'       => array('food' => 4.5),
+                    'claimable'      => true,
+                    'claim_approved' => false,
+                    'google_url'     => 'https://maps.example.test/a',
+                    'legacy_id'      => 12,
+                    'video'          => 'https://video.example.test/a',
+                    'hours_text'     => 'Daily 9-5',
+                )
+            )
+        );
+    }
+
+    public function test_copy_constructors_keep_the_new_fields(): void
+    {
+        $place = new Place(
+            null,
+            'Beach Bar',
+            parentPlaceId: 4,
+            relationshipType: 'part_of',
+            sourceUrl: 'https://example.test/bar',
+            reviewDistribution: ReviewDistribution::fromArray(array(5 => 3)),
+            details: array('video' => 'https://video.example.test/bar'),
+        );
+
+        $copies = array(
+            $place->withProviderIds(tripadvisorLocationId: '123'),
+            $place->withSocials(new PlaceSocials(facebook: 'https://facebook.example.test/bar')),
+            $place->withCoordinates(new GeoPoint(18.4, -77.9)),
+            $place->withGoogleFacts(googlePlaceId: 'ChIJ-1'),
+        );
+
+        foreach ($copies as $copy) {
+            $this->assertSame(4, $copy->parentPlaceId);
+            $this->assertSame('part_of', $copy->relationshipType);
+            $this->assertSame('https://example.test/bar', $copy->sourceUrl);
+            $this->assertNotNull($copy->reviewDistribution);
+            $this->assertSame(array('video' => 'https://video.example.test/bar'), $copy->details);
+        }
     }
 }

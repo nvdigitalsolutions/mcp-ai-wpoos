@@ -170,22 +170,68 @@ final class PlaceDraftTest extends TestCase
         $this->assertTrue($this->byDay($hours, DayOfWeek::Wednesday)->closed);
     }
 
-    public function test_unsupported_fields_are_reported(): void
+    public function test_unmodelled_fields_are_reported(): void
     {
         $draft = PlaceDraft::fromArray(
             array(
-                'name'              => 'Rick\'s Cafe',
-                'source_url'        => 'https://example.test/ricks',
-                'parent_place_id'   => 4,
-                'hours_text'        => 'Daily 9-5',
-                'review_distribution' => array(5 => 10),
+                'name'       => 'Rick\'s Cafe',
+                'hours_text' => 'Daily 9-5',
+                'serve_days' => 'mon,tue',
+                'video'      => 'https://video.example.test/ricks',
             )
         );
 
         $this->assertSame(
-            array('source_url', 'parent_place_id', 'review_distribution', 'hours_text'),
+            array('hours_text', 'serve_days', 'video'),
             $draft->unsupported()
         );
+    }
+
+    public function test_the_hierarchy_provenance_and_distribution_are_mapped(): void
+    {
+        $draft = PlaceDraft::fromArray(
+            array(
+                'name'                => 'Rick\'s Cafe',
+                'source_url'          => 'https://example.test/ricks',
+                'parent_place_id'     => 4,
+                'relationship_type'   => 'Part_Of',
+                'review_distribution' => array(5 => 10, 4 => 2),
+                'details'             => array(
+                    'video'    => 'https://video.example.test/ricks',
+                    'criteria' => array('food' => 4.8),
+                ),
+            )
+        );
+
+        $place = $draft->create();
+
+        $this->assertSame(4, $place->parentPlaceId);
+        $this->assertSame('part_of', $place->relationshipType);
+        $this->assertSame('https://example.test/ricks', $place->sourceUrl);
+        $this->assertNotNull($place->reviewDistribution);
+        $this->assertSame(
+            array(1 => 0, 2 => 0, 3 => 0, 4 => 2, 5 => 10),
+            $place->reviewDistribution->toArray()
+        );
+        $this->assertSame(array('food' => 4.8), $place->criteria);
+        $this->assertSame(array('video' => 'https://video.example.test/ricks'), $place->details);
+        $this->assertSame(array(), $draft->unsupported());
+    }
+
+    public function test_details_lift_modelled_keys_but_keep_the_residual(): void
+    {
+        $draft = PlaceDraft::fromArray(
+            array(
+                'name'    => 'Rick\'s Cafe',
+                'details' => array('claimable' => true, 'legacy_id' => 12, 'video' => 'https://video.example.test/ricks'),
+            )
+        );
+
+        $place = $draft->create();
+
+        $this->assertTrue($place->claimable);
+        $this->assertSame(12, $place->legacyId);
+        $this->assertSame(array('video' => 'https://video.example.test/ricks'), $place->details);
     }
 
     public function test_apply_to_keeps_absent_fields_and_merges_socials(): void

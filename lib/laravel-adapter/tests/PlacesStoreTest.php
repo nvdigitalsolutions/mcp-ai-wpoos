@@ -35,6 +35,7 @@ use Nvoos\Core\Domain\ValueObject\PlaceFilter;
 use Nvoos\Core\Domain\ValueObject\PlaceRating;
 use Nvoos\Core\Domain\ValueObject\PlaceSocials;
 use Nvoos\Core\Domain\ValueObject\PlaceTerm;
+use Nvoos\Core\Domain\ValueObject\ReviewDistribution;
 
 final class PlacesStoreTest extends TestCase {
 
@@ -422,6 +423,65 @@ final class PlacesStoreTest extends TestCase {
 		$this->assertSame( array( 'Ocean view', 'Pool' ), $amenities );
 	}
 
+	public function test_the_aggregate_round_trips_hierarchy_provenance_and_details(): void {
+		$stored = $this->store->save(
+			$this->place(
+				'Beach Bar',
+				array(
+					'parentPlaceId'      => 4,
+					'relationshipType'   => 'part_of',
+					'sourceUrl'          => 'https://example.test/beach-bar',
+					'reviewDistribution' => ReviewDistribution::fromArray( array( 5 => 3, 4 => 1 ) ),
+					'details'            => array(
+						'video'    => 'https://video.example.test/bar',
+						'criteria' => array( 'food' => 4.8 ),
+					),
+				)
+			)
+		);
+
+		$found = $this->store->find( $stored->id );
+
+		$this->assertNotNull( $found );
+		$this->assertSame( 4, $found->parentPlaceId );
+		$this->assertSame( 'part_of', $found->relationshipType );
+		$this->assertSame( 'https://example.test/beach-bar', $found->sourceUrl );
+		$this->assertNotNull( $found->reviewDistribution );
+		$this->assertSame( array( 1 => 0, 2 => 0, 3 => 0, 4 => 1, 5 => 3 ), $found->reviewDistribution->toArray() );
+
+		// The modelled key is first-class; the residual keeps only what the
+		// aggregate does not model.
+		$this->assertSame( array( 'video' => 'https://video.example.test/bar' ), $found->details );
+	}
+
+	public function test_a_legacy_relationship_and_list_distribution_hydrate_defensively(): void {
+		$stored = $this->store->save( $this->place( 'Beach Bar' ) );
+
+		$current = (array) json_decode( (string) DB::table( 'nvoos_places' )->where( 'id', $stored->id )->value( 'data' ), true );
+
+		DB::table( 'nvoos_places' )->where( 'id', $stored->id )->update(
+			array(
+				'data' => json_encode(
+					array_merge(
+						$current,
+						array(
+							'relationshipType'   => 'branch',
+							'sourceUrl'          => 'ftp://example.test/file',
+							'reviewDistribution' => array( 3, 1, 0, 0, 5 ),
+						)
+					)
+				),
+			)
+		);
+
+		$found = $this->store->find( $stored->id );
+
+		$this->assertNotNull( $found );
+		$this->assertNull( $found->relationshipType );
+		$this->assertNull( $found->sourceUrl );
+		$this->assertNull( $found->reviewDistribution );
+	}
+
 	public function test_saving_a_place_replaces_its_amenity_index(): void {
 		$stored  = $this->store->save( $this->place( 'One', array( 'amenities' => array( 'Pool', 'Spa' ) ) ) );
 		$updated = $this->store->save( $this->copyPlace( $stored, array( 'amenities' => array( 'Spa' ) ) ) );
@@ -557,6 +617,11 @@ final class PlacesStoreTest extends TestCase {
 			bookingHotelId: $spec['bookingId'] ?? null,
 			ubereatsStoreId: $spec['ubereatsId'] ?? null,
 			legacyId: $spec['legacyId'] ?? null,
+			parentPlaceId: $spec['parentPlaceId'] ?? null,
+			relationshipType: $spec['relationshipType'] ?? null,
+			sourceUrl: $spec['sourceUrl'] ?? null,
+			reviewDistribution: $spec['reviewDistribution'] ?? null,
+			details: $spec['details'] ?? array(),
 		);
 	}
 
@@ -599,6 +664,11 @@ final class PlacesStoreTest extends TestCase {
 			legacyId: $changes['legacyId'] ?? $place->legacyId,
 			createdAt: $changes['createdAt'] ?? $place->createdAt,
 			updatedAt: $changes['updatedAt'] ?? $place->updatedAt,
+			parentPlaceId: $changes['parentPlaceId'] ?? $place->parentPlaceId,
+			relationshipType: $changes['relationshipType'] ?? $place->relationshipType,
+			sourceUrl: $changes['sourceUrl'] ?? $place->sourceUrl,
+			reviewDistribution: $changes['reviewDistribution'] ?? $place->reviewDistribution,
+			details: $changes['details'] ?? $place->details,
 		);
 	}
 
