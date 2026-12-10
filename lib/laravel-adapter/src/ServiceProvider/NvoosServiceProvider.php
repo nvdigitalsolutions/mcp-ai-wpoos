@@ -71,6 +71,7 @@ use Nvoos\Core\Domain\Contract\MathRendererInterface;
 use Nvoos\Core\Domain\Contract\ControlledDocumentInterface;
 use Nvoos\Core\Domain\Contract\DocsCorpusInterface;
 use Nvoos\Core\Domain\Contract\FileVisibilityStoreInterface;
+use Nvoos\Core\Domain\Contract\GooglePlacesClientInterface;
 use Nvoos\Core\Domain\Contract\HarnessProfileProviderInterface;
 use Nvoos\Core\Domain\Contract\HealthReportInterface;
 use Nvoos\Laravel\Health\PackageHealthReport;
@@ -131,13 +132,19 @@ use Nvoos\Core\Domain\Contract\VideoProcessingInterface;
 use Nvoos\Core\Domain\Contract\VisionInferenceInterface;
 use Nvoos\Core\Domain\Contract\TraceStoreInterface;
 use Nvoos\Core\Domain\Contract\TranscriptStoreInterface;
+use Nvoos\Core\Application\Places\Geocoders;
 use Nvoos\Core\Application\Places\PlaceLinkAggregator;
 use Nvoos\Core\Application\Places\PlacesLandingPolicy;
 use Nvoos\Core\Application\Places\PlacesPaths;
 use Nvoos\Core\Application\Places\PlacesService;
+use Nvoos\Core\Domain\Contract\PlaceEnrichmentStoreInterface;
 use Nvoos\Core\Domain\Contract\PlaceStoreInterface;
 use Nvoos\Core\Domain\ValueObject\PlaceProviderConfig;
+use Nvoos\Core\Infrastructure\Geocoding\NominatimGeocoder;
+use Nvoos\Core\Infrastructure\Google\GoogleGeocoder;
+use Nvoos\Core\Infrastructure\Google\GooglePlacesClient;
 use Nvoos\Core\Infrastructure\Place\BookingLinkProvider;
+use Nvoos\Core\Infrastructure\Place\ScanningPlaceEnrichmentStore;
 use Nvoos\Core\Infrastructure\Place\TripadvisorLinkProvider;
 use Nvoos\Core\Infrastructure\Place\UberEatsLinkProvider;
 use Nvoos\Core\Infrastructure\Cost\CostCalculator;
@@ -570,6 +577,54 @@ class NvoosServiceProvider extends ServiceProvider {
 						(int) $app['config']->get( 'oos.places.landing_min_places', PlacesLandingPolicy::DEFAULT_MIN_PLACES )
 					)
 				);
+			}
+		);
+
+		// Places enrichment (Proposal 164 section 164.192). The Google client and
+		// both geocoders read their key from the settings store at call time, so a
+		// rotated key applies on the next call rather than on the next boot.
+		$this->app->bind( GooglePlacesClientInterface::class, GooglePlacesClient::class );
+
+		$this->app->bind(
+			GoogleGeocoder::class,
+			static fn ( $app ): GoogleGeocoder => new GoogleGeocoder(
+				$app->make( SettingsStoreInterface::class ),
+				$app->make( HttpClientInterface::class ),
+			)
+		);
+
+		// Nominatim is a singleton because its one-request-per-second throttle
+		// and its address cache are instance state: a fresh instance per
+		// resolution would honour the policy per call path instead of per process.
+		$this->app->singleton(
+			NominatimGeocoder::class,
+			static fn ( $app ): NominatimGeocoder => new NominatimGeocoder(
+				$app->make( SettingsStoreInterface::class ),
+				$app->make( HttpClientInterface::class ),
+			)
+		);
+
+		$this->app->singleton(
+			Geocoders::class,
+			static fn ( $app ): Geocoders => new Geocoders(
+				array(
+					$app->make( GoogleGeocoder::class ),
+					$app->make( NominatimGeocoder::class ),
+				)
+			)
+		);
+
+		// Enrichment candidates. The Laravel store answers natively; a host that
+		// binds only the browse contract gets the scanning fallback rather than a
+		// container error at tool registration.
+		$this->app->bind(
+			PlaceEnrichmentStoreInterface::class,
+			static function ( $app ): PlaceEnrichmentStoreInterface {
+				$store = $app->make( PlaceStoreInterface::class );
+
+				return $store instanceof PlaceEnrichmentStoreInterface
+					? $store
+					: new ScanningPlaceEnrichmentStore( $store );
 			}
 		);
 

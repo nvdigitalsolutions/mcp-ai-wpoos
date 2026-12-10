@@ -8,6 +8,10 @@
  * selection. That is the property `list_places` depends on, so a fake that
  * paged first would let a broken tool pass.
  *
+ * It also implements the enrichment reads, because a tool that batches needs
+ * the same fake: a fake that returned nothing for `missingCoordinates()` would
+ * make every batch test pass vacuously.
+ *
  * @package Nvoos\Core\Tests
  * @since   3.3.0
  * @license MIT
@@ -19,6 +23,7 @@ declare(strict_types=1);
 
 namespace Nvoos\Core\Tests\Support;
 
+use Nvoos\Core\Domain\Contract\PlaceEnrichmentStoreInterface;
 use Nvoos\Core\Domain\Contract\PlaceStoreInterface;
 use Nvoos\Core\Domain\Entity\Place;
 use Nvoos\Core\Domain\Entity\PlaceCollection;
@@ -26,7 +31,7 @@ use Nvoos\Core\Domain\Entity\PlaceFacets;
 use Nvoos\Core\Domain\Entity\PlaceQuery;
 use Nvoos\Core\Domain\ValueObject\PlaceTerm;
 
-final class InMemoryPlaceStore implements PlaceStoreInterface
+final class InMemoryPlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface
 {
     /** @var array<int, Place> */
     private array $places = array();
@@ -113,6 +118,78 @@ final class InMemoryPlaceStore implements PlaceStoreInterface
         unset($this->places[ $id ]);
 
         return true;
+    }
+
+    /**
+     * Places with no coordinates, lowest id first.
+     *
+     * Insertion order is the in-memory analogue of `ORDER BY id`: the seeds use
+     * sequential ids, so `ksort` applies the same ordering the native store does.
+     */
+    public function missingCoordinates(int $limit): array
+    {
+        return $this->candidates(
+            static fn (Place $place): bool => null === $place->coordinates,
+            $limit
+        );
+    }
+
+    /**
+     * Places missing a Google place id OR a rating, lowest id first.
+     */
+    public function missingDetails(int $limit): array
+    {
+        return $this->candidates(
+            static fn (Place $place): bool => null === $place->googlePlaceId || null === $place->rating,
+            $limit
+        );
+    }
+
+    /**
+     * One place by its Google Places id.
+     */
+    public function findByGooglePlaceId(string $googlePlaceId): ?Place
+    {
+        $googlePlaceId = trim($googlePlaceId);
+
+        if ('' === $googlePlaceId) {
+            return null;
+        }
+
+        foreach ($this->places as $place) {
+            if ($place->googlePlaceId === $googlePlaceId) {
+                return $place;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param callable(Place): bool $matches Candidate predicate.
+     *
+     * @return list<Place>
+     */
+    private function candidates(callable $matches, int $limit): array
+    {
+        $places = $this->places;
+        ksort($places);
+
+        $found = array();
+
+        foreach ($places as $place) {
+            if (! $matches($place)) {
+                continue;
+            }
+
+            $found[] = $place;
+
+            if (count($found) >= max(1, $limit)) {
+                break;
+            }
+        }
+
+        return $found;
     }
 
     private function matches(Place $place, PlaceQuery $query): bool

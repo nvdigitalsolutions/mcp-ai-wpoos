@@ -425,9 +425,12 @@
         ],
         "places": [
             "delete_place",
+            "enrich_place_coordinates",
+            "enrich_place_details",
             "get_place",
             "list_places",
-            "place_providers"
+            "place_providers",
+            "search_and_save_places"
         ],
         "project-management": [
             "add_task_dependency",

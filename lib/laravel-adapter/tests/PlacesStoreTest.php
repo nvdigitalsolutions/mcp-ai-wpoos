@@ -21,6 +21,7 @@ namespace Nvoos\Laravel\Tests;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Nvoos\Core\Application\Places\PlacesService;
+use Nvoos\Core\Domain\Contract\PlaceEnrichmentStoreInterface;
 use Nvoos\Core\Domain\Contract\PlaceStoreInterface;
 use Nvoos\Core\Domain\Entity\Place;
 use Nvoos\Core\Domain\Entity\PlaceQuery;
@@ -333,6 +334,64 @@ final class PlacesStoreTest extends TestCase {
 	 *
 	 * @param array<string, mixed> $spec Overrides.
 	 */
+	public function test_enrichment_candidates_are_read_from_the_json_paths(): void {
+		$enrichment = $this->app->make( PlaceEnrichmentStoreInterface::class );
+
+		$coordinateLess = $this->store->save( $this->place( 'No coordinates', array( 'googlePlaceId' => 'ChIJ-a' ) ) );
+		$complete       = $this->store->save(
+			$this->place(
+				'Complete',
+				array(
+					'coordinates'   => new GeoPoint( 18.5, -77.9 ),
+					'rating'        => new PlaceRating( 4.2, 5 ),
+					'googlePlaceId' => 'ChIJ-b',
+				)
+			)
+		);
+
+		$this->assertSame(
+			array( $coordinateLess->id ),
+			array_map( static fn ( Place $place ): ?int => $place->id, $enrichment->missingCoordinates( 10 ) )
+		);
+
+		$details = array_map(
+			static fn ( Place $place ): ?int => $place->id,
+			$enrichment->missingDetails( 10 )
+		);
+
+		// The coordinate-less place has an id but no rating, so it is still a
+		// details candidate; the complete one is not.
+		$this->assertContains( $coordinateLess->id, $details );
+		$this->assertNotContains( $complete->id, $details );
+	}
+
+	public function test_enrichment_candidates_respect_the_limit_and_the_oldest_order(): void {
+		$enrichment = $this->app->make( PlaceEnrichmentStoreInterface::class );
+
+		$first  = $this->store->save( $this->place( 'First', array( 'googlePlaceId' => 'ChIJ-first' ) ) );
+		$second = $this->store->save( $this->place( 'Second', array( 'googlePlaceId' => 'ChIJ-second' ) ) );
+
+		$this->assertSame(
+			array( $first->id ),
+			array_map( static fn ( Place $place ): ?int => $place->id, $enrichment->missingCoordinates( 1 ) )
+		);
+
+		$this->assertSame(
+			array( $first->id, $second->id ),
+			array_map( static fn ( Place $place ): ?int => $place->id, $enrichment->missingCoordinates( 5 ) )
+		);
+	}
+
+	public function test_find_by_google_place_id_is_the_dedupe_lookup(): void {
+		$enrichment = $this->app->make( PlaceEnrichmentStoreInterface::class );
+
+		$stored = $this->store->save( $this->place( 'Rick', array( 'googlePlaceId' => 'ChIJ-1' ) ) );
+
+		$this->assertSame( $stored->id, $enrichment->findByGooglePlaceId( 'ChIJ-1' )->id );
+		$this->assertNull( $enrichment->findByGooglePlaceId( 'ChIJ-nope' ) );
+		$this->assertNull( $enrichment->findByGooglePlaceId( '   ' ) );
+	}
+
 	private function place( string $title, array $spec = array() ): Place {
 		return new Place(
 			id: $spec['id'] ?? null,
@@ -360,6 +419,7 @@ final class PlacesStoreTest extends TestCase {
 			criteria: $spec['criteria'] ?? array(),
 			claimable: (bool) ( $spec['claimable'] ?? false ),
 			claimApproved: (bool) ( $spec['claimApproved'] ?? false ),
+			googlePlaceId: $spec['googlePlaceId'] ?? null,
 			tripadvisorLocationId: $spec['tripadvisorId'] ?? null,
 			bookingHotelId: $spec['bookingId'] ?? null,
 			ubereatsStoreId: $spec['ubereatsId'] ?? null,
@@ -399,6 +459,7 @@ final class PlacesStoreTest extends TestCase {
 			criteria: $changes['criteria'] ?? $place->criteria,
 			claimable: $changes['claimable'] ?? $place->claimable,
 			claimApproved: $changes['claimApproved'] ?? $place->claimApproved,
+			googlePlaceId: $changes['googlePlaceId'] ?? $place->googlePlaceId,
 			tripadvisorLocationId: $changes['tripadvisorId'] ?? $place->tripadvisorLocationId,
 			bookingHotelId: $changes['bookingId'] ?? $place->bookingHotelId,
 			ubereatsStoreId: $changes['ubereatsId'] ?? $place->ubereatsStoreId,

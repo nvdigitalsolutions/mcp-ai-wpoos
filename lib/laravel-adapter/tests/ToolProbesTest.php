@@ -528,6 +528,10 @@ Probe Club,club
 			array( 'shopify_orders', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'list' ), 'error', array(), array( 'user_id' => 1 ) ),
 			array( 'shopify_customers', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'list' ), 'error', array(), array( 'user_id' => 1 ) ),
 			array( 'shopify_inventory', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'get_shop_info' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.192 — the probe host configures no Google Places key, so the
+			// tool answers the credential refusal by name before any search.
+			array( 'search_and_save_places', array( 'query' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
 		);
 	}
 
