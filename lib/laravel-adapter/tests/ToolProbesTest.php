@@ -128,6 +128,11 @@ final class ToolProbesTest extends TestCase {
 			array( 'list_projects', array(), 'success', array( 'projects' ), array( 'user_id' => 1 ) ),
 			array( 'list_students', array(), 'success', array( 'students', 'pagination' ), array( 'user_id' => 1 ) ),
 			array( 'list_tasks', array(), 'success', array( 'tasks', 'total' ), array( 'user_id' => 1 ) ),
+
+			// §164.190 — the project-management gap. Only the two reads declare
+			// probe: call; the writes are dry-run rows proven by unit tests.
+			array( 'para_list_areas', array(), 'success', array( 'count', 'areas' ), array( 'user_id' => 1 ) ),
+			array( 'para_weekly_review', array(), 'success', array( 'summary' ), array( 'user_id' => 1 ) ),
 			array( 'profession_stats', array(), 'success', array( 'total_professions' ) ),
 			array( 'scope_memory', array( 'assistant_id' => 7, 'task_class' => 'math', 'wing' => 'test-wing' ), 'success', array( 'tags' ) ),
 			array( 'validate_tool_schema', array( 'schema' => array( 'type' => 'object', 'properties' => array() ) ), 'success', array( '*' ) ),
