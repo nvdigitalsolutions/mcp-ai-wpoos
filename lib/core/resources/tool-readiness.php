@@ -4201,6 +4201,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/EcaWriterToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false ),
 		),
+		'import_places' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Places\\ImportPlacesTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'dry_run',
+			'reason' => 'Ports the bulk importer (Proposal 164 section 164.193) over PlacesService and PlaceDraft: JSON array, JSON string and CSV (UTF-8 BOM stripped, RFC 4180 quoting), the four dedupe strategies the aggregate can express (google_place_id, name, name_and_city, name_and_lat_lng), skip/update, a dry run that still classifies every item, per-item errors, optional geocoding and an unsupported-field report. Corrections: invalid coordinates are dropped instead of floatval to zero; the dry run reports would_create/would_update instead of counting previews as created; a bare JSON object and a {places:[…]} envelope are both accepted. Reductions recorded: image_sideload becomes storing the URLs in gallery (no SSRF-guarded fetch), auto_create_services is absent (a cross-toolkit write), source_url dedupe and parent_place_id are refused because the aggregate has no such field, and batch_size is absent because it only paced a WordPress cache flush.',
+			'evidence' => 'lib/core/tests/Unit/Tool/PlacesImportToolTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true ),
+		),
 		'import_services' => array(
 			'class' => 'Nvoos\Core\Tool\Calendar\ImportServicesTool',
 			'readiness' => 'ready',
@@ -5129,6 +5138,15 @@ return array(
 			'reason' => 'Ports the one-query company research over the core WebSearchTool (Proposal 164 section 164.70): the same focus taxonomy, the same query strings, the same guidance text and the same payload. The WordPress call passed num_results to a search tool that reads max_results, so the count never arrived and the provider default, also five, hid it; the port passes count, the core parameter. summary and sources are constant-empty in both runtimes because neither search tool returns them, and the hits are forwarded in the search tool own shape (title/url/description here, title/url/snippet/source/type in WordPress) because this tool counts them and reads no field. The declared capability stays edit_posts while execute re-checks read, as the original does. The multisite membership check and the wp_mcp_ai_company_researched action have no core counterpart and remain the host responsibility.',
 			'evidence' => 'lib/core/tests/Unit/Tool/CrmCaptureAndResearchToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'idempotentHint' => true, 'openWorldHint' => true ),
+		),
+		'research_place' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Places\\ResearchPlaceTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'Ports the research tool (Proposal 164 section 164.193) over GooglePlacesClientInterface grounding and CompletionInterface (backed by ProviderRouter). Same request vocabulary, same JSON fields, same markdown report and source list. Corrections: one completion through the router instead of probing credential classes and building a client by hand; a Google failure degrades to unaided research; the JSON parser accepts a fenced block or the first balanced object and names a response with no object; only http(s) sources survive; and the hidden 24-hour object-cache entry is gone. Capability edit_posts per PlaceToolCatalog, where the reference executed with read. The probe asserts the validation refusal for a missing query, which needs no provider.',
+			'evidence' => 'lib/core/tests/Unit/Tool/PlacesResearchToolTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true ),
 		),
 		'resize_image' => array(
 			'class' => 'Nvoos\\Core\\Tool\\ResizeImageTool',

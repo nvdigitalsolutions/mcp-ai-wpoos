@@ -38,6 +38,7 @@ use Nvoos\Core\Infrastructure\EmailMarketing\MailjetClient;
 use Nvoos\Core\Infrastructure\Google\GoogleCalendarClient;
 use Nvoos\Core\Infrastructure\Okf\FilesystemBundleLocator;
 use Nvoos\Core\Infrastructure\PaperStore\JsonPaperStore;
+use Nvoos\Core\Infrastructure\Provider\ProviderRouterCompletion;
 use Nvoos\Core\Infrastructure\Schedule\JsonScheduleStore;
 use Nvoos\Core\Infrastructure\Session\JsonAutonomousSessionStore;
 use Nvoos\Core\Infrastructure\Session\JsonExecutionHistoryStore;
@@ -54,6 +55,7 @@ use Nvoos\Core\Domain\Contract\SegmentStoreInterface;
 use Nvoos\Core\Domain\Contract\CapabilityFlagOverridesInterface;
 use Nvoos\Core\Domain\Contract\ChatProfileResolverInterface;
 use Nvoos\Core\Domain\Contract\ChunkedUploadInterface;
+use Nvoos\Core\Domain\Contract\CompletionInterface;
 use Nvoos\Core\Domain\Contract\ContentStoreInterface;
 use Nvoos\Core\Domain\Contract\ErrorFactoryInterface;
 use Nvoos\Core\Domain\Contract\EmailServiceInterface;
@@ -626,6 +628,16 @@ class NvoosServiceProvider extends ServiceProvider {
 					? $store
 					: new ScanningPlaceEnrichmentStore( $store );
 			}
+		);
+
+		// One-shot completions for the research tools; the router keeps provider
+		// resolution, health and model fallback in one place.
+		$this->app->bind(
+			CompletionInterface::class,
+			static fn ( $app ): CompletionInterface => new ProviderRouterCompletion(
+				$app->make( ProviderRouter::class ),
+				$app->make( SettingsStoreInterface::class ),
+			)
 		);
 
 		// ML storage and orchestration (Proposal 176 E10). The store is tenant

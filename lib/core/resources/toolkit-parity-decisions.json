@@ -173,6 +173,10 @@
             "decision": "deferred",
             "reason": "Inpainting needs a mask-capable engine. The media worker's `/edit` route takes an `operation` and a `prompt` and no mask channel, and neither bound provider offers one, so there is nothing to send the masked region to. Prerequisite: a mask argument on the worker edit route plus a provider that accepts it."
         },
+        "import_places_from_html": {
+            "decision": "deferred",
+            "reason": "Scans a local directory of HTML files (an HTTrack mirror) with filesystem discovery, redirect detection and path resolution, then writes places through the WordPress helper. The runtime binds no confined directory-browsing contract, and exposing local paths as tool input would add traversal and SSRF surface for a workflow better served by extracting the data offline and importing it with import_places. Prerequisite: a sandboxed document-corpus reader."
+        },
         "import_products_csv": {
             "decision": "deferred",
             "reason": "Reads a CSV and creates or updates products. Prerequisite: a catalog adapter with variant write. The CSV parsing half is already served separately, so what is missing is the writer."
