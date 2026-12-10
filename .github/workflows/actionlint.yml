@@ -35,14 +35,23 @@ jobs:
           fetch-depth: 1
 
       - name: Install actionlint
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Pin the installer AND the binary to the same release; the script is
-          # fetched from that tag, not from `main`.
-          curl --fail --silent --show-error --location \
-            https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash \
-            -o "$RUNNER_TEMP/download-actionlint.bash"
-          bash "$RUNNER_TEMP/download-actionlint.bash" 1.7.12
+          # Fetch through the authenticated releases API rather than the public
+          # release CDN. The anonymous asset redirect is rate-limited and can
+          # answer with a ~90-byte error page, which surfaces here as
+          # `gzip: stdin: not in gzip format` rather than as a download failure.
+          # `gh release download` uses the API with the workflow token, so the
+          # same 429 does not apply, and the pin stays on the tag we lint with.
+          mkdir -p "$RUNNER_TEMP/actionlint"
+          gh release download v1.7.12 --repo rhysd/actionlint \
+            --pattern 'actionlint_1.7.12_linux_amd64.tar.gz' \
+            --dir "$RUNNER_TEMP/actionlint"
+          tar -xzf "$RUNNER_TEMP/actionlint/actionlint_1.7.12_linux_amd64.tar.gz" \
+            -C "$RUNNER_TEMP/actionlint" actionlint
+          install -m 0755 "$RUNNER_TEMP/actionlint/actionlint" ./actionlint
           ./actionlint --version
 
       - name: Lint changed workflows
