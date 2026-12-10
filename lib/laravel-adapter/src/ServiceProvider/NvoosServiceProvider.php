@@ -79,9 +79,11 @@ use Nvoos\Core\Domain\Contract\FrappeClientInterface;
 use Nvoos\Core\Domain\Contract\GtmetrixClientInterface;
 use Nvoos\Core\Domain\Contract\BrevoClientInterface;
 use Nvoos\Core\Domain\Contract\BrevoContactsClientInterface;
+use Nvoos\Core\Domain\Contract\BrevoStatisticsClientInterface;
 use Nvoos\Core\Domain\Contract\MailgunClientInterface;
 use Nvoos\Core\Domain\Contract\MailjetClientInterface;
 use Nvoos\Core\Domain\Contract\MailjetContactsClientInterface;
+use Nvoos\Core\Domain\Contract\MailjetStatisticsClientInterface;
 use Nvoos\Core\Domain\Contract\GoogleCalendarClientInterface;
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\HtmlToPdfInterface;
@@ -807,6 +809,14 @@ class NvoosServiceProvider extends ServiceProvider {
 		);
 		$this->app->singleton(
 			MailjetContactsClientInterface::class,
+			static fn ( $app ) => $app->make( MailjetClientInterface::class )
+		);
+		$this->app->singleton(
+			BrevoStatisticsClientInterface::class,
+			static fn ( $app ) => $app->make( BrevoClientInterface::class )
+		);
+		$this->app->singleton(
+			MailjetStatisticsClientInterface::class,
 			static fn ( $app ) => $app->make( MailjetClientInterface::class )
 		);
 		// GTmetrix needs no token exchange: the API key is the credential, read

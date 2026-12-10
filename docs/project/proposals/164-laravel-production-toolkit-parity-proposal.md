@@ -16626,3 +16626,63 @@ bindings and the readiness rows.
 One portable slice remains: the statistics pair (`get_brevo_statistics`,
 `get_mailjet_statistics`), after which `email-marketing` closes at 7 / 8 with
 only the deferred `list_mailjet_connections` outstanding.
+
+---
+
+### 164.189 — `email-marketing`, slice 3 — the statistics pair
+
+The reporting actions of §164.186. This closes the toolkit's portable work.
+
+#### What shipped
+
+- **Contracts**: `BrevoStatisticsClientInterface` (campaign list, campaign
+  report, SMTP aggregate) and `MailjetStatisticsClientInterface` (send
+  counters), segregated like the contacts seams and implemented by the same
+  provider singletons.
+- **Brevo**: `GET /emailCampaigns?type=classic&limit=N`,
+  `GET /emailCampaigns/{id}/sendReport`, and
+  `GET /smtp/statistics/aggregatedReport` with `startDate` / `endDate` only
+  when supplied. The three shapes are selected exactly as the reference
+  selects them: `type: transactional` wins, then a positive `campaign_id`,
+  otherwise the campaign list.
+- **Mailjet**: `GET /v3/REST/statcounters?CounterSource&CounterTiming&FromTS&ToTS`,
+  with the optional timestamp bounds omitted when empty.
+- **Tools**: `get_brevo_statistics` and `get_mailjet_statistics`, sharing
+  `EmailMarketingStatisticsTool` for the capability gate, the provider-error
+  envelope and the empty-payload refusal.
+- **Wiring**: two statistics interfaces bound to the provider singletons; two
+  read-only `ready` manifest rows (`readOnlyHint: true`,
+  `idempotentHint: true`); the baseline regenerated.
+
+#### Deliberate deviations from WordPress
+
+- **Capability.** Same as slices 1 and 2.
+- **Mailjet named connections.** Same named refusal, before any request.
+- **Date bounds.** The reference forwards `start_date` / `end_date` with only
+  `sanitize_text_field()`, so `2026-02-31` reaches the API. The port checks the
+  value is a real calendar date and names the field in the refusal.
+- **Counter enums.** The reference forwards `CounterSource` / `CounterTiming`
+  unchecked; the port canonicalises them case-insensitively against the enum
+  and refuses an unknown value before the request.
+- **Empty payloads.** The reference only refuses a non-array response. An
+  empty body decodes to `[]` and would be reported as an empty report. The
+  port refuses `brevo_invalid_response` / `mailjet_invalid_response` (502)
+  instead of presenting “no data” for an answer that carried none.
+
+#### Gates
+
+| Gate | Result |
+| --- | --- |
+| `lib/core` unit (`EmailMarketingStatisticsToolsTest`) | 14 / 14 (whole `EmailMarketing` filter 48 / 48, 163 assertions) |
+| adapter clients (`EmailMarketingClientsTest`) | 23 / 23, 76 assertions |
+| probes + readiness registration | 297 / 297, 2,587 assertions |
+| readiness audit | 712 rows, 693 servable, no violations |
+| parity | `email-marketing` 7 / 8; total 441 ported / 429 remaining |
+| phpcs (`phpcs-laravel.xml.dist`) | clean (2,616 files) |
+
+#### After this
+
+`email-marketing` is complete except for the deferred
+`list_mailjet_connections`, which needs a connection store. The next items in
+the owner's order are `chat-channels` (46 / 50 executed, four deferred) and
+`calendar-booking` (26 / 36 executed, eight deferred).

@@ -31,13 +31,14 @@ namespace Nvoos\Core\Infrastructure\EmailMarketing;
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\MailjetClientInterface;
 use Nvoos\Core\Domain\Contract\MailjetContactsClientInterface;
+use Nvoos\Core\Domain\Contract\MailjetStatisticsClientInterface;
 use Nvoos\Core\Domain\Contract\SettingsStoreInterface;
 use Nvoos\Core\Domain\Entity\EmailAddress;
 use Nvoos\Core\Domain\Entity\EmailSendResult;
 use Nvoos\Core\Domain\Entity\TransactionalEmail;
 use Nvoos\Core\Domain\Error\EmailMarketingApiException;
 
-final class MailjetClient extends AbstractEmailClient implements MailjetClientInterface, MailjetContactsClientInterface
+final class MailjetClient extends AbstractEmailClient implements MailjetClientInterface, MailjetContactsClientInterface, MailjetStatisticsClientInterface
 {
     public const API_ENDPOINT = 'https://api.mailjet.com/v3.1/send';
 
@@ -268,6 +269,24 @@ final class MailjetClient extends AbstractEmailClient implements MailjetClientIn
             'GET',
             '/contactslist?' . http_build_query(array('Limit' => max(1, min(1000, $limit))))
         );
+    }
+
+    public function getCounters(string $source, string $timing, string $fromTs, string $toTs): array
+    {
+        $query = array(
+            'CounterSource' => $source,
+            'CounterTiming' => $timing,
+        );
+
+        if ('' !== $fromTs) {
+            $query['FromTS'] = $fromTs;
+        }
+
+        if ('' !== $toTs) {
+            $query['ToTS'] = $toTs;
+        }
+
+        return $this->restRequest('GET', '/statcounters?' . http_build_query($query));
     }
 
     /**

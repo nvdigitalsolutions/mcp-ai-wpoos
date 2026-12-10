@@ -433,6 +433,70 @@ final class EmailMarketingClientsTest extends TestCase
         );
     }
 
+    public function test_brevo_lists_classic_campaigns(): void
+    {
+        $http   = new RecordingHttp(new HttpResponse(200, '{"campaigns":[{"id":7}],"count":1}'));
+        $client = new BrevoClient(new EmailMarketingSettings(array('brevo_api_key' => 'key-1')), $http);
+
+        $payload = $client->listCampaigns(25);
+
+        $this->assertSame(1, $payload['count']);
+        $this->assertSame(
+            'https://api.brevo.com/v3/emailCampaigns?type=classic&limit=25',
+            $http->requests[0]['url']
+        );
+        $this->assertSame('GET', $http->requests[0]['method']);
+    }
+
+    public function test_brevo_fetches_a_campaign_send_report(): void
+    {
+        $http   = new RecordingHttp(new HttpResponse(200, '{"delivered":10}'));
+        $client = new BrevoClient(new EmailMarketingSettings(array('brevo_api_key' => 'key-1')), $http);
+
+        $client->getCampaignReport(42);
+
+        $this->assertSame(
+            'https://api.brevo.com/v3/emailCampaigns/42/sendReport',
+            $http->requests[0]['url']
+        );
+    }
+
+    public function test_brevo_aggregated_report_carries_only_the_given_dates(): void
+    {
+        $http   = new RecordingHttp(array(new HttpResponse(200, '{}'), new HttpResponse(200, '{}')));
+        $client = new BrevoClient(new EmailMarketingSettings(array('brevo_api_key' => 'key-1')), $http);
+
+        $client->getAggregatedStatistics('', '');
+        $client->getAggregatedStatistics('2026-01-01', '2026-01-31');
+
+        $this->assertSame(
+            'https://api.brevo.com/v3/smtp/statistics/aggregatedReport',
+            $http->requests[0]['url']
+        );
+        $this->assertSame(
+            'https://api.brevo.com/v3/smtp/statistics/aggregatedReport?startDate=2026-01-01&endDate=2026-01-31',
+            $http->requests[1]['url']
+        );
+    }
+
+    public function test_mailjet_statcounters_use_the_capitalised_counters(): void
+    {
+        $http = new RecordingHttp(new HttpResponse(200, '{"Data":[],"Count":0}'));
+        $client = new MailjetClient(
+            new EmailMarketingSettings(
+                array('mailjet_api_key' => 'key-1', 'mailjet_api_secret' => 'secret-1')
+            ),
+            $http
+        );
+
+        $client->getCounters('APIKey', 'Message', '1735689600', '2026-01-31');
+
+        $this->assertSame(
+            'https://api.mailjet.com/v3/REST/statcounters?CounterSource=APIKey&CounterTiming=Message&FromTS=1735689600&ToTS=2026-01-31',
+            $http->requests[0]['url']
+        );
+    }
+
     private function message(): TransactionalEmail
     {
         return TransactionalEmail::create(

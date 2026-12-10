@@ -20,6 +20,7 @@ namespace Nvoos\Core\Infrastructure\EmailMarketing;
 
 use Nvoos\Core\Domain\Contract\BrevoClientInterface;
 use Nvoos\Core\Domain\Contract\BrevoContactsClientInterface;
+use Nvoos\Core\Domain\Contract\BrevoStatisticsClientInterface;
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\SettingsStoreInterface;
 use Nvoos\Core\Domain\Entity\EmailAddress;
@@ -27,7 +28,7 @@ use Nvoos\Core\Domain\Entity\EmailSendResult;
 use Nvoos\Core\Domain\Entity\TransactionalEmail;
 use Nvoos\Core\Domain\Error\EmailMarketingApiException;
 
-final class BrevoClient extends AbstractEmailClient implements BrevoClientInterface, BrevoContactsClientInterface
+final class BrevoClient extends AbstractEmailClient implements BrevoClientInterface, BrevoContactsClientInterface, BrevoStatisticsClientInterface
 {
     public const API_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
 
@@ -210,6 +211,41 @@ final class BrevoClient extends AbstractEmailClient implements BrevoClientInterf
             '/contacts/lists/' . max(0, $listId) . '/contacts/remove',
             array('emails' => array($email))
         );
+    }
+
+    public function listCampaigns(int $limit): array
+    {
+        return $this->request(
+            'GET',
+            '/emailCampaigns?' . http_build_query(
+                array(
+                    'type'  => 'classic',
+                    'limit' => max(1, min(500, $limit)),
+                )
+            )
+        );
+    }
+
+    public function getCampaignReport(int $campaignId): array
+    {
+        return $this->request('GET', '/emailCampaigns/' . max(0, $campaignId) . '/sendReport');
+    }
+
+    public function getAggregatedStatistics(string $startDate, string $endDate): array
+    {
+        $query = array();
+
+        if ('' !== $startDate) {
+            $query['startDate'] = $startDate;
+        }
+
+        if ('' !== $endDate) {
+            $query['endDate'] = $endDate;
+        }
+
+        $path = '/smtp/statistics/aggregatedReport';
+
+        return $this->request('GET', array() === $query ? $path : $path . '?' . http_build_query($query));
     }
 
     /**
