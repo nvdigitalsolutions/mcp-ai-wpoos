@@ -581,6 +581,32 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   shared lines; your PR's unique additions stay), then
   `git push --force-with-lease`. A successful rebase replay is proof the
   conflict is gone — by construction the branch is ahead of the base.
+- **Add/add on a docs-gate file, and proving a replay was content-neutral
+  (2026-12-10, #8875 / #8883).** A folder `README.md` your branch adds to
+  satisfy the folder-readme gate can collide with the same file added
+  independently on the base. Resolve to the **landed** version as the spine —
+  it usually came with better facts — verify its claims before keeping them
+  (`ls` every linked neighbour README, `grep` the named methods and callers),
+  then carry over only your genuinely additive lines. Re-adding your whole
+  file loses the base's accuracy; taking the base wholesale loses your
+  additions.
+  Prove the replay changed nothing else by diffing the **old tip against the
+  new tip over the branch's own changed paths** (the whole tree shows the
+  base's catch-up instead):
+  `git diff --name-only <old-base> <old-tip> > /tmp/mine.txt`, then
+  `git diff --stat <old-tip> HEAD -- $(tr '\n' ' ' < /tmp/mine.txt)` — expect
+  only the conflict file. That is also the proof a committed `dist/` still
+  matches the validated build, so no `npm ci` rebuild is needed, provided the
+  base moved none of its sources
+  (`git diff --stat <old-base> origin/<base> -- <src dirs>` empty).
+  `gh pr view --json mergeable` answers `UNKNOWN` for minutes after a
+  force-push on this repo; the authoritative local proof is
+  `git merge-base --is-ancestor origin/<base> <branch>` (then it cannot
+  conflict by construction). `mergeStateStatus: UNSTABLE` means checks, not
+  conflicts. And do not infer which PR a squash commit is from a fetch range:
+  read `git log --oneline -4 origin/<base>` and `git rev-parse <sha>^` before
+  writing the merge record (a range tip was my own PR's squash, not the
+  sibling's).
 - **On-disk ≠ shipped (2026-11-08).** Before scoping a "commit this"
   request, prove the feature exists upstream:
   `git ls-tree --name-only origin/alpha-working <dir>` and
