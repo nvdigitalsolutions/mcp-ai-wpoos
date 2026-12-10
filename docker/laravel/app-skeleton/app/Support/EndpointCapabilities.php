@@ -58,6 +58,7 @@ final class EndpointCapabilities
         'paperStore' => 'api/v1/paper-store',
         'tokenManager' => 'api/v1/token-manager',
         'cost' => 'api/v1/cost',
+        'crm' => 'api/v1/crm',
         'orchestrationStats' => 'api/v1/orchestration/stats',
         'proOps' => 'api/v1/pro/ops',
         'scheduleManager' => 'api/v1/pro/schedules',

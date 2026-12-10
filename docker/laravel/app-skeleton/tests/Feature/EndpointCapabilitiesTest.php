@@ -101,6 +101,9 @@ class EndpointCapabilitiesTest extends TestCase
         foreach ([
             // WordPress-only concepts.
             'chatChannels',
+            // CRM is WordPress-only until the Laravel data model lands
+            // (Proposal 195 S5); the key is runtime-adaptable, not a gap.
+            'crm',
             'contentGraph',
             'docsHub',
             'mediaStudio',
