@@ -28,6 +28,8 @@ If a code reviewer sees a path beginning with `addons/` in any reported finding,
 
 **NV Digital Open Operator System (oOS)** is a comprehensive AI Assistant framework that transforms your WordPress site into an intelligent automation platform. Create custom AI assistants that can search content, generate media, manage operations, and interact with users through a modern chat interface.
 
+The same MIT-licensed `lib/core` engine also powers a **Laravel 12 / Octane** runtime (`nvoos/laravel-adapter`, proprietary, distributed to licensed customers), so assistants, tools and the MCP endpoint are portable across **WordPress and Laravel**. This WordPress.org package is the GPL-3.0-or-later distribution of that shared engine.
+
 The plugin works standalone with vanilla WordPress and can be extended with optional third-party plugin integrations (JetEngine, WooCommerce, Elementor) to unlock additional capabilities.
 
 = Versions =

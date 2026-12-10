@@ -1,5 +1,29 @@
 # Changelog — NV oOS MCP Gateway
 
+## [0.3.4] — 2026-12-10
+
+- Finalize the registry listing description as `NV oOS WordPress and
+  Laravel MCP gateway. Demo key: …` (95 chars) and carry the same
+  WordPress + Laravel wording into the README, public landing page, and
+  plugin metadata. `0.3.3` was published to the registry before the
+  WordPress + Laravel copy was finalized; registry versions are immutable,
+  so the corrected description ships as `0.3.4` and `0.3.3` should be
+  marked deprecated. No runtime behavior change.
+
+## [0.3.3] — 2026-12-10
+
+- Publish the public read-only demo key where directory listings and
+  reviewers can see it: the registry `description` (94 chars, within the
+  100-char limit), the `Authorization` header help in `server.json`, the
+  README "Try it now" block, and the Claude plugin metadata. The key stays
+  bound to the `demo` site and exposes only
+  `demo_get_environment_status` + `demo_deep_research`; it is
+  public-by-design, not a secret. `https://mcp.nvoos.pro/` is still the
+  live source — on rotation update the Velocity `PUBLIC_DEMO_KEY`, the
+  README, `server.json`, the plugin descriptions, and the directory
+  submission pack together, then republish the registry entry. No runtime
+  behavior change.
+
 ## [0.3.2] — 2026-11-04
 
 - Publish the demo key on the public landing page (`GET /`): a new

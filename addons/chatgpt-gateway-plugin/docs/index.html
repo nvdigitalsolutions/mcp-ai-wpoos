@@ -3,7 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NV oOS Gateway</title>
+<title>NV oOS Gateway — MCP for WordPress and Laravel</title>
+<meta name="description" content="NV oOS Gateway connects ChatGPT and Codex to NV oOS WordPress and Laravel sites through one MCP (streamable HTTP) endpoint. Public read-only demo key available. Gateway licensed GPL-3.0-or-later.">
+<link rel="canonical" href="https://nvdigitalsolutions.github.io/nvoos-chatgpt-gateway-plugin/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NV oOS Gateway — MCP for WordPress and Laravel">
+<meta property="og:description" content="ChatGPT and Codex plugin for the NV oOS MCP Gateway: one endpoint for NV oOS WordPress and Laravel sites, with a public read-only demo key.">
+<meta property="og:url" content="https://nvdigitalsolutions.github.io/nvoos-chatgpt-gateway-plugin/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "NV oOS Gateway",
+  "description": "ChatGPT and Codex plugin for the NV oOS MCP Gateway — one streamable-HTTP MCP endpoint for NV oOS WordPress and Laravel sites.",
+  "codeRepository": "https://github.com/nvdigitalsolutions/nvoos-chatgpt-gateway-plugin",
+  "programmingLanguage": "JavaScript",
+  "runtimePlatform": [ "WordPress", "Laravel" ],
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "keywords": "MCP, Model Context Protocol, WordPress, Laravel, AI agents, ChatGPT, Codex"
+}
+</script>
 <style>
 	:root { color-scheme: light dark; }
 	body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1c2333; background: #f6f7fb; }
@@ -28,11 +47,11 @@
 <main>
 	<span class="badge">Plugin listing</span>
 	<h1>NV oOS Gateway</h1>
-	<p class="lede">A ChatGPT and Codex plugin from NV Digital Solutions that connects to the public NV oOS MCP Gateway — explore the public NV oOS demo site through namespaced <code>demo_*</code> tools: environment status, deep research with citations, and the content and store tools the demo operator exposes.</p>
+	<p class="lede">A ChatGPT and Codex plugin from NV Digital Solutions that connects to the public NV oOS MCP Gateway — one endpoint for NV oOS <strong>WordPress and Laravel</strong> sites. Explore the public demo site through namespaced <code>demo_*</code> tools: environment status, deep research with citations, and the content and store tools the demo operator exposes.</p>
 
 	<div class="card">
 		<h2>About the plugin</h2>
-		<p>After a one-time OAuth consent, the plugin reaches the fleet gateway at <code>mcp.nvoos.pro</code>, which scopes access per site. This plugin exposes the public demo site only — never private client sites. The gateway enforces rate limits and policy rules on every call.</p>
+		<p>After a one-time OAuth consent, the plugin reaches the fleet gateway at <code>mcp.nvoos.pro</code>, which scopes access per site. NV oOS sites may run WordPress (GPL-3.0-or-later) or Laravel (proprietary runtime); the gateway speaks MCP to both. This plugin exposes the public demo site only — never private client sites. The gateway enforces rate limits and policy rules on every call.</p>
 	</div>
 	<div class="card">
 		<h2>Publisher</h2>

@@ -23,6 +23,10 @@ never strip the prefix.
 - Each site enforces its own Fleet Operator allowlist server-side: a key
   can only see and call what the site's operator credential permits.
 - Read-only keys exist (demo keys): write-capable tools fail with 403.
+- The public demo key `4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o` is
+  bound to `demo` and exposes `demo_get_environment_status` +
+  `demo_deep_research` — use it for smoke tests. The live value is always
+  at <https://mcp.nvoos.pro/>.
 
 ## OAuth 2.1 resource server (Phase 1, PR #6945)
 

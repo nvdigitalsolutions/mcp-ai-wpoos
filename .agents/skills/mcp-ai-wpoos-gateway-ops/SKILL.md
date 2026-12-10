@@ -24,7 +24,11 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
 - `PUBLIC_SITE_SLUGS=demo` — public `/health` reports only `demo`; `/health/full` (keyed) reports every site.
 - **OAuth 2.1 is configured** (Auth0 tenant `https://nvoos.us.auth0.com`) —
   see the OAuth section below; static keys + OAuth coexist.
-- Demo key (published in directory listings, **never in the repo**): bound to `demo` only, allowlisted `get_environment_status` + `deep_research`.
+- Demo key (public by design, **not a secret**; published on the landing
+  page, READMEs, and listing descriptions): bound to `demo` only,
+  allowlisted `get_environment_status` + `deep_research`. Mirrored in
+  `addons/mcp-gateway/server.json`, the plugin READMEs/descriptions, and
+  the directory submission pack — sync every copy on rotation.
 - Client sites carry their **own** public keys (one key may bind both sites when the same client owns them).
 - Real slug → site mapping is kept in the local ops skill, not here.
 
@@ -54,8 +58,11 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
   public landing page (`GET /`) renders the operator-published demo
   credential in a "Try it now" block and substitutes it into the
   copy-paste client configs (HTML-escaped). Unset = `YOUR_KEY`
-  placeholders. Public-by-design; the value lives only in the Velocity
-  env, never in the repo.
+  placeholders. Public-by-design; the Velocity env is the source, mirrored
+  into the landing page, READMEs, and listing descriptions (the registry
+  `description` carries it — 94 chars, inside the 100-char limit). On
+  rotation update the env and every mirror, then bump + republish the
+  registry entry.
 
 ## Upstream 401 playbook (the recurring failure)
 
@@ -252,11 +259,13 @@ this is the directory discoverability layer). Plan doc:
   `tools/call demo_get_environment_status` (live WP/PHP/plugin report).
   Upstream annotations verified: `readOnlyHint: true` both; `openWorldHint`
   true only for `deep_research` (matches plan E.5 expectations).
-- **Registry listing** — ✅ republished **0.3.2** 2026-12-04
-  (`io.github.nvdigitalsolutions/nvoos-mcp-gateway`, `isLatest=true`,
-  `status=active`; was stale at 0.3.1 since 2026-11-04). Re-run
+- **Registry listing** — ✅ **0.3.2** republished 2026-12-04; **0.3.3
+  published 2026-12-10** (demo key in the description, WordPress-only
+  copy — immutable) and **0.3.4 staged 2026-12-10** with the final
+  `NV oOS WordPress and Laravel MCP gateway` description (95 chars).
+  Publish 0.3.4 and mark 0.3.3 `deprecated`. Re-run
   `mcp-publisher login github` (the JWT expires) + `publish` from
-  `addons/mcp-gateway/` on every future version bump.
+  `addons/mcp-gateway/` on every version bump.
 - **Walkthrough recording (D.2)**: gateway-side demo recorded
   `C:\Users\%USERNAME%\Videos\nvoos-gateway-walkthrough.mp4` (H.264, ~47 s: demo
   page live calls → `/health` → OAuth well-known → Pages listing). Recording
@@ -324,8 +333,13 @@ yet recorded end-to-end from Claude Code.
 - Propagation: mcp.directory, PulseMCP, and Glama **auto-import from the
   official registry** — no manual submission; check +24h/+7d. Only
   **mcpservers.org** needs a manual form (https://mcpservers.org/submit).
-- Demo-key rule: the key value is published **in each directory listing**
-  but must never be committed to the repo or issues.
+- Demo-key rule: the key is public-by-design and now lives **in
+  `server.json` (description + header help), the READMEs, and each
+  directory listing** — keep every copy in sync on rotation. Never put
+  client-site keys anywhere public.
+- Published versions are immutable: changing `server.json`'s
+  `description` requires a version bump + republish (`isLatest` moves on
+  the new version).
 
 ## Assets & tests
 

@@ -2,14 +2,14 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.nvdigitalsolutions/nvoos-mcp-gateway",
   "title": "NV oOS Gateway",
-	"description": "Streamable HTTP MCP gateway for NV oOS fleets — one API key, namespaced tools, quotas and policy.",
+	"description": "NV oOS WordPress and Laravel MCP gateway. Demo key: 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o",
   "websiteUrl": "https://mcp.nvoos.pro/",
   "repository": {
     "url": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos",
     "source": "github",
     "subfolder": "addons/mcp-gateway"
   },
-  "version": "0.3.2",
+  "version": "0.3.4",
   "remotes": [
     {
       "type": "streamable-http",
@@ -17,7 +17,7 @@
       "headers": [
         {
           "name": "Authorization",
-          "description": "Gateway API key issued by NV Digital Solutions, bound to one or more site slugs. Send as \"Authorization: Bearer <key>\".",
+          "description": "Gateway API key issued by NV Digital Solutions, bound to one or more site slugs. Send as \"Authorization: Bearer <key>\". A public, read-only demo key bound to the demo site is 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o (the live value is always rendered at https://mcp.nvoos.pro/). NV oOS sites may run WordPress or Laravel.",
           "isRequired": true,
           "isSecret": true
         }
@@ -28,6 +28,13 @@
     "io.modelcontextprotocol.registry/publisher-provided": {
       "tool": "mcp-publisher",
       "version": "1.0.0"
+    },
+    "demo": {
+      "key": "4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o",
+      "sites": [ "demo" ],
+      "runtimes": [ "wordpress", "laravel" ],
+      "tools": [ "demo_get_environment_status", "demo_deep_research" ],
+      "landing": "https://mcp.nvoos.pro/"
     },
     "capabilities": {
       "quotas": "per-tool token buckets scoped key × site × tool, RFC 9558 RateLimit-* headers, 429 + -32099 on breach",

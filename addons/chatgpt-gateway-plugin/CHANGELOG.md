@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The `version` fields in `plugin.json` and `.codex-plugin/plugin.json` MUST be
 bumped in lockstep with every release.
 
+## [Unreleased]
+
+### Changed
+
+- Publish the public read-only demo key (`4lwX…`, bound to the `demo`
+  site) in the manifest `description`, the listing `longDescription`, and
+  the README so directory reviewers can smoke-test without the OAuth
+  round-trip. `https://mcp.nvoos.pro/` remains the live source; refresh
+  every copy together on rotation.
+
 ## [0.1.0] — 2026-11-02
 
 ### Added

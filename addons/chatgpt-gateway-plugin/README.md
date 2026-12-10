@@ -3,7 +3,7 @@
 A **ChatGPT / Codex plugin** that connects OpenAI's agent surfaces (ChatGPT,
 Codex CLI, ChatGPT desktop, and the Agents API) to the **NV oOS MCP Gateway**
 — the public, fleet-scoped MCP endpoint for the NV oOS (Open Operator
-System) platform:
+System) platform, covering both **WordPress** and **Laravel** runtimes:
 
 ```
 ChatGPT / Codex ──plugin package──▶ https://mcp.nvoos.pro/mcp
@@ -57,10 +57,27 @@ UI. Static gateway API keys remain valid for Codex CLI, Agents API
 sandboxes, and developer-mode local connections (Tier 1–2):
 `MCP_AI_BASE_URL=https://mcp.nvoos.pro/mcp` + `MCP_AI_TOKEN=<key>`.
 
+## Try it with the public demo key
+
+The published plugin uses OAuth, but the gateway also accepts a static
+**read-only demo key** — convenient for Codex CLI, Agents API sandboxes,
+and reviewer smoke tests. It is bound to the public `demo` site and
+exposes exactly two namespaced tools, `demo_get_environment_status` and
+`demo_deep_research`:
+
+```bash
+export MCP_AI_BASE_URL=https://mcp.nvoos.pro/mcp
+export MCP_AI_TOKEN=4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o
+```
+
+`https://mcp.nvoos.pro/` always renders the current demo key under
+"Try it now", so check there if this one ever rotates.
+
 ## Verification (Tier 1 smoke, 2026-11-03)
 
 Ran against the live gateway (`https://mcp.nvoos.pro/mcp`, gateway 0.3.0)
-with a demo-bound static key (the key itself is never stored here):
+with the public read-only demo key (the same key published on the landing
+page and in this README):
 
 - **`tools/list`** — exactly two namespaced tools, no gateway errors:
   `demo_get_environment_status` (`readOnlyHint: true`, `openWorldHint:
