@@ -1539,7 +1539,7 @@ class WP_MCP_AI_CRM_REST_Controller {
 		$args = array(
 			'post_type'        => 'mcp_ai_deal',
 			'post_status'      => array( 'publish', 'draft', 'pending', 'private' ),
-			'posts_per_page'   => 500,
+			'posts_per_page'   => 500, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Bounded scan: the filtered view evaluates at most 500 deals, then paginates in memory.
 			'fields'           => 'ids',
 			'orderby'          => 'date',
 			'order'            => 'DESC',
@@ -1615,7 +1615,7 @@ class WP_MCP_AI_CRM_REST_Controller {
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response|WP_Error
 	 */
-	public function get_pipeline( $request ) {
+	public function get_pipeline( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- REST callback contract; the aggregate reads the shared stale_deal_days setting.
 		$metrics = $this->deal_metrics( $this->stale_days( null ), time() );
 
 		return rest_ensure_response( $this->pipeline_rows( $metrics['stages'] ) );
@@ -1702,7 +1702,7 @@ class WP_MCP_AI_CRM_REST_Controller {
 				continue;
 			}
 
-			$deal = $this->hydrate_deal( $post, false, get_post_meta( $deal_id ) );
+			$deal  = $this->hydrate_deal( $post, false, get_post_meta( $deal_id ) );
 			$stage = (string) ( $deal['stage'] ?? 'prospecting' );
 
 			if ( ! isset( $stages[ $stage ] ) ) {
@@ -1900,8 +1900,8 @@ class WP_MCP_AI_CRM_REST_Controller {
 				++$counts[ $status ];
 			}
 
-			$counters = get_post_meta( $campaign_id, '_crm_campaign_counters', true );
-			$counters = is_array( $counters ) ? $counters : array();
+			$counters        = get_post_meta( $campaign_id, '_crm_campaign_counters', true );
+			$counters        = is_array( $counters ) ? $counters : array();
 			$campaign_failed = (int) ( $counters['failed'] ?? 0 );
 
 			$failed += $campaign_failed;
@@ -1977,13 +1977,14 @@ class WP_MCP_AI_CRM_REST_Controller {
 				$channel    = sanitize_key( (string) get_post_meta( $message_id, '_channel', true ) );
 				$contact_id = absint( get_post_meta( $message_id, '_contact_id', true ) );
 				$occurred   = (string) get_post_meta( $message_id, '_logged_at', true );
+				$subject    = (string) get_post_meta( $message_id, '_subject', true );
 
 				$entries[] = array(
 					'id'           => 'message:' . (int) $message_id,
 					'type'         => '' === $channel ? 'note' : $channel,
 					'contact_id'   => $contact_id,
 					'contact_name' => $contact_id > 0 ? get_the_title( $contact_id ) : '',
-					'summary'      => (string) get_post_meta( $message_id, '_subject', true ) ?: (string) $post->post_title,
+					'summary'      => '' !== $subject ? $subject : (string) $post->post_title,
 					'channel'      => $channel,
 					'occurred_at'  => '' === $occurred ? (string) $post->post_date_gmt : $occurred,
 				);
@@ -2125,7 +2126,7 @@ class WP_MCP_AI_CRM_REST_Controller {
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response|WP_Error
 	 */
-	public function get_kpis( $request ) {
+	public function get_kpis( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Byte-identical REST handler signature; the parameter is reserved for the REST callback contract.
 		$lead_count    = wp_count_posts( 'mcp_ai_lead' )->publish ?? 0;
 		$deal_count    = wp_count_posts( 'mcp_ai_deal' )->publish ?? 0;
 		$company_count = wp_count_posts( 'mcp_ai_company' )->publish ?? 0;
@@ -2404,17 +2405,17 @@ class WP_MCP_AI_CRM_REST_Controller {
 		}
 
 		$row = array(
-			'id'          => $post->ID,
-			'title'       => $post->post_title,
-			'amount'      => (float) $this->first_meta( $meta, array( 'deal_amount', '_deal_amount', 'amount' ), 0 ),
-			'currency'    => (string) $this->first_meta( $meta, array( 'deal_currency', '_deal_currency' ), 'USD' ),
-			'stage'       => $stage,
-			'probability' => (float) $probability,
-			'lead_id'     => $lead_id,
-			'contact_id'  => $lead_id,
-			'owner_id'    => (int) $this->first_meta( $meta, array( 'owner_id', '_deal_owner' ), 0 ),
-			'close_date'  => (string) $this->first_meta( $meta, array( 'close_date', '_deal_close_date' ), '' ),
-			'lost_reason' => (string) $this->first_meta( $meta, array( 'lost_reason', '_deal_lost_reason' ), '' ),
+			'id'               => $post->ID,
+			'title'            => $post->post_title,
+			'amount'           => (float) $this->first_meta( $meta, array( 'deal_amount', '_deal_amount', 'amount' ), 0 ),
+			'currency'         => (string) $this->first_meta( $meta, array( 'deal_currency', '_deal_currency' ), 'USD' ),
+			'stage'            => $stage,
+			'probability'      => (float) $probability,
+			'lead_id'          => $lead_id,
+			'contact_id'       => $lead_id,
+			'owner_id'         => (int) $this->first_meta( $meta, array( 'owner_id', '_deal_owner' ), 0 ),
+			'close_date'       => (string) $this->first_meta( $meta, array( 'close_date', '_deal_close_date' ), '' ),
+			'lost_reason'      => (string) $this->first_meta( $meta, array( 'lost_reason', '_deal_lost_reason' ), '' ),
 			'notes'            => (string) $post->post_content,
 			'stage_changed_at' => (string) $this->first_meta( $meta, array( 'stage_changed_at' ), '' ),
 			'created_at'       => $post->post_date_gmt,
