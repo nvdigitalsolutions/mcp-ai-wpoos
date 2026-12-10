@@ -4,21 +4,13 @@ This repository is a **multi-licence monorepo**. It does not have a single
 licence covering every file, and it cannot: the base plugin is GPL, the shared
 kernels are MIT, and the commercial products are proprietary.
 
-> **The GitHub licence badge shows GPL-3.0 because GitHub reads only the root
-> [`LICENSE`](LICENSE) file.** GitHub's licence detection has no per-directory
-> concept; it cannot see `REUSE.toml`, `.github/docs-scopes.json`, or the
-> per-file SPDX headers. Treat the badge as "the root of this repo is GPL-3.0"
-> and nothing more.
-
-## Root `LICENSE` scope
-
-The root [`LICENSE`](LICENSE) is the **verbatim GPL-3.0 text** and is the
-licence of the base plugin (`includes/`, `assets/`, `languages/`, `templates/`
-and `mcp-ai-wpoos.php`). It is **not** the licence of every file in the tree:
-`lib/core/` and `lib/forms-core/` are MIT; `addons/pro/`,
-`lib/laravel-adapter/` and `docker/laravel/` are proprietary; every other tree
-is governed by its manifest and per-file SPDX header. The Scope table below is
-the authoritative map.
+> **GitHub reports the licence badge as "Other", not GPL-3.0.** GitHub reads
+> only the root [`LICENSE`](LICENSE) file, whose multi-licence scope preface
+> sits above the verbatim GPL-3.0 text; the detector does not identify that
+> combination. The badge is not authoritative — the per-file
+> `SPDX-License-Identifier` headers are. GitHub's licence detection has no
+> per-directory concept; it cannot see `REUSE.toml`,
+> `.github/docs-scopes.json`, or the per-file SPDX headers.
 
 ## Authority
 
@@ -38,10 +30,9 @@ When two declarations disagree, use this order:
 Licence texts live in [`LICENSES/`](LICENSES/), named by SPDX identifier, as the
 [REUSE specification](https://reuse.software/spec/) requires.
 
-The root [`LICENSE`](LICENSE) is byte-identical to
-[`LICENSES/GPL-3.0-or-later.txt`](LICENSES/GPL-3.0-or-later.txt), the canonical
-copy used by the REUSE tooling. The multi-licence scope statement is the
-section above plus the Scope table below.
+The root [`LICENSE`](LICENSE) file carries a short scope preface above the
+verbatim GPL-3.0 text; [`LICENSES/GPL-3.0-or-later.txt`](LICENSES/GPL-3.0-or-later.txt)
+remains the canonical copy used by the REUSE tooling.
 
 ## Scope
 
