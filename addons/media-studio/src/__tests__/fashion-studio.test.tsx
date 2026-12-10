@@ -126,9 +126,9 @@ describe( 'FashionStudio', () => {
 		await waitFor( () => expect( screen.getByText( /Source image loaded/i ) ).toBeInTheDocument() );
 
 		fireEvent.click( screen.getByRole( 'button', { name: /Generate/i } ) );
-		await waitFor( () =>
-			expect( screen.getByText( /Provider pricing is unknown/i ) ).toBeInTheDocument()
-		);
+
+		const dialog = await screen.findByRole( 'dialog', { name: /Review required/i } );
+		expect( within( dialog ).getByText( /Provider pricing is unknown/i ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: /Confirm and run/i } ) ).toBeInTheDocument();
 	} );
 

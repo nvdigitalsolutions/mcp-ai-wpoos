@@ -7,7 +7,7 @@ metadata:
   plugin: mcp-ai-wpoos
   plugin-version: "1.2.20"
   plugin-version-tested: "1.2.20"
-  last-updated: "2026-11-13"
+  last-updated: "2026-12-11"
 ---
 
 # NV oOS SPA UI Stack & Testing Guide
@@ -155,6 +155,33 @@ Rules that follow from the matrix:
    `@wordpress/api-fetch` + `@wordpress/i18n` — both React-free.
 3. Never mix patterns in one addon (no `@wordpress/components` inside a
    Pattern-A bundle, no bundled React inside a Pattern-C admin page).
+
+### Pattern C variant — externalised React 18 via esbuild (media-studio)
+
+`addons/media-studio` is an esbuild IIFE that **does not bundle React**; it
+reuses WordPress's copy (WP 6.9 ships React 18.3.1). Map the imports at the
+esbuild boundary — a small `wp-react-externals` plugin or `onResolve`
+callbacks:
+
+| Import | Global |
+|---|---|
+| `react` | `window.React` |
+| `react/jsx-runtime` | `window.ReactJSXRuntime` |
+| `react-dom` | `window.ReactDOM` |
+| `react-dom/client` | `window.wp.element` (its `createRoot`) |
+
+- Register the bundle with `array( 'wp-i18n', 'wp-element',
+  'react-jsx-runtime' )`. The last handle is required for the automatic JSX
+  runtime; omit it and the island renders blank with no build error.
+- Keep app imports on `react`/`react-dom`; the `react-dom/client` mapping is
+  the only place `wp.element` is consumed.
+- Verify at runtime, not only at build time: Playwright asserts
+  `window.React.version` starts with `18.`, `typeof wp.element.createRoot`
+  is `function`, the island global exists, and (for Konva) at least one
+  `<canvas>` is mounted, with zero React/Konva console errors. Reference:
+  `bin/check-media-studio-konva.js`.
+- This variant is for embeds on WP 6.7+ where the core React must be shared;
+  Pattern A (bundled React 19) remains the choice for standalone surfaces.
 
 ## Standalone SPA app (pattern D — Vite shell over spa-v2)
 
@@ -778,6 +805,15 @@ chain handles that by design.
 - Licenses: MIT / Apache-2.0 / BSD / ISC only; bundle everything (no CDN);
   update `THIRD_PARTY_NOTICES.md` (+ root `CREDITS.md`) and the README
   Credits section; run `gh-advisory-database` for any new dependency.
+- **`aria-pressed` toggles lose to a generic hover rule.** An active-state
+  rule such as `.switcher button[aria-pressed='true'] { background:#2271b1;
+  color:#fff }` ties on specificity with a generic
+  `.studio button:hover:not(:disabled) { background:#f0f0f1 }`, and the hover
+  selector wins because it adds a pseudo-class — the background flips grey
+  while the label stays white. Repeat the active selector with
+  `:hover:not(:disabled)`, or scope the hover rule so it cannot match an
+  active toggle. Unit tests do not catch this; a screenshot of a clicked tab
+  does.
 
 ## Tailwind v4 (Pattern B) notes
 

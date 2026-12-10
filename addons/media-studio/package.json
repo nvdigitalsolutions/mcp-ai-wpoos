@@ -1,6 +1,6 @@
 {
   "name": "nvoos-media-studio",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "description": "NV oOS Media Studio — React SPA addon",
   "private": true,
   "scripts": {
@@ -13,11 +13,11 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "konva": "10.3.0",
-    "react": "19.2.6",
-    "react-dom": "19.2.6",
+    "konva": "9.3.22",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
     "react-image-crop": "11.0.10",
-    "react-konva": "19.2.3",
+    "react-konva": "18.2.16",
     "react-player": "3.4.0",
     "wavesurfer.js": "7.12.6"
   },
@@ -28,8 +28,8 @@
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^22.15.17",
-    "@types/react": "19.2.14",
-    "@types/react-dom": "19.2.3",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
     "@typescript-eslint/parser": "^8.32.0",
     "@vitest/coverage-v8": "^4.1.11",
     "@wordpress/i18n": "^5.12.0",

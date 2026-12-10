@@ -37,7 +37,7 @@
  * allowlist the implementation plan asks for: it keeps the justification next
  * to the code instead of in a separate file that drifts.
  *
- * Usage: php .github/scripts/check-wporg-compliance.php
+ * Usage: php .github/scripts/check-wporg-compliance.php [artifact-path]
  * Exit 0 = artifact is compliant; exit 1 = violation.
  *
  * @package WP_MCP_AI
@@ -46,12 +46,14 @@
 declare( strict_types=1 );
 
 $root     = dirname( __DIR__, 2 );
-$artifact = $root . '/plugins/nvoos-forge-bridge';
+$artifact = isset( $argv[1] ) ? (string) $argv[1] : $root . '/plugins/nvoos-forge-bridge';
 
 if ( ! is_dir( $artifact ) ) {
 	fwrite( STDERR, "wporg-compliance: artifact not found at {$artifact}\n" );
 	exit( 1 );
 }
+
+$artifact = realpath( $artifact ) ?: $artifact;
 
 /**
  * Rule class A — capability-gating machinery. Scanned across the whole artifact.
@@ -220,7 +222,7 @@ foreach ( $iterator as $file ) {
 	}
 }
 
-echo "wp.org compliance — plugins/nvoos-forge-bridge\n";
+printf( "wp.org compliance — %s\n", isset( $argv[1] ) ? (string) $argv[1] : 'plugins/nvoos-forge-bridge' );
 echo str_repeat( '=', 48 ) . "\n";
 printf( "  Artifact files scanned: %d\n", $scanned );
 printf( "  Rule class A (licence machinery, whole artifact)\n" );

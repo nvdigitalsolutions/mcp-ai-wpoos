@@ -32,6 +32,36 @@ const wpI18nPlugin = {
 	},
 };
 
+/**
+ * Map React packages to the instances WordPress already loads.
+ *
+ * WordPress 7.x ships React 18.3.1 and exposes `window.React`, `window.ReactDOM`
+ * and `window.ReactJSXRuntime`; `wp.element.createRoot` is the supported root
+ * API. Externalising avoids shipping a second React copy (Plugin Check:
+ * inlined_react_dom) and keeps the app on the same React instance as wp-admin.
+ */
+const wpReactExternals = {
+	'react': 'window.React',
+	'react/jsx-runtime': 'window.ReactJSXRuntime',
+	'react/jsx-dev-runtime': 'window.ReactJSXRuntime',
+	'react-dom': 'window.ReactDOM',
+	'react-dom/client': 'window.wp.element',
+};
+
+const wpReactPlugin = {
+	name: 'wp-react-externals',
+	setup( build ) {
+		build.onResolve( { filter: /^react$|^react\/jsx-(dev-)?runtime$|^react-dom(\/client)?$/ }, ( args ) => ( {
+			path: args.path,
+			namespace: 'wp-react-ns',
+		} ) );
+		build.onLoad( { filter: /.*/, namespace: 'wp-react-ns' }, ( args ) => ( {
+			contents: `module.exports = ${ wpReactExternals[ args.path ] };`,
+			loader: 'js',
+		} ) );
+	},
+};
+
 /** @type {import('esbuild').BuildOptions} */
 const buildOptions = {
 	entryPoints: [ path.resolve( __dirname, 'src', 'index.tsx' ) ],
@@ -49,7 +79,12 @@ const buildOptions = {
 	minify:      isProd,
 	sourcemap:   ! isProd,
 	treeShaking: true,
+	banner:     {
+		js:  '/*! NV oOS Media Studio | GPL-3.0-or-later | source: https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/alpha-working/addons/media-studio | build: npm run build */',
+		css: '/*! NV oOS Media Studio | GPL-3.0-or-later | source: https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/alpha-working/addons/media-studio */',
+	},
 	plugins:     [
+		wpReactPlugin,
 		wpI18nPlugin,
 		{
 		name: 'css-extract',

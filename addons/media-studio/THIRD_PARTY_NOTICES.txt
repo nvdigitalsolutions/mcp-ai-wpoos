@@ -5,10 +5,10 @@ upstream license; the per-package license texts are reproduced here.
 
 | Package | Version | License | Source |
 |---------|---------|---------|--------|
-| react | 19.2.6 | MIT | https://github.com/facebook/react |
-| react-dom | 19.2.6 | MIT | https://github.com/facebook/react |
-| konva | 10.3.0 | MIT | https://github.com/konvajs/konva |
-| react-konva | 19.2.3 | MIT | https://github.com/konvajs/react-konva |
+| react | 18.3.1 | MIT | https://github.com/facebook/react |
+| react-dom | 18.3.1 | MIT | https://github.com/facebook/react |
+| konva | 9.3.22 | MIT | https://github.com/konvajs/konva |
+| react-konva | 18.2.16 | MIT | https://github.com/konvajs/react-konva |
 | react-image-crop | 11.0.10 | ISC | https://github.com/DominicTobias/react-image-crop |
 | react-player | 3.4.0 | MIT | https://github.com/cookpete/react-player |
 | wavesurfer.js | 7.12.6 | BSD-3-Clause | https://github.com/wavesurfer-js/wavesurfer.js |

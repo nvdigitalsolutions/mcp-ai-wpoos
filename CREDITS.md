@@ -634,17 +634,17 @@ Full notice and license text: [`addons/mcp-wordpress-gateway/THIRD_PARTY_NOTICES
 
 | Package | Version (declared) | License | Upstream |
 |---------|--------------------|---------|----------|
-| `konva` | 10.3.0 | MIT | <https://github.com/konvajs/konva> |
-| `react` | 19.2.6 | MIT | <https://github.com/facebook/react> |
-| `react-dom` | 19.2.6 | MIT | <https://github.com/facebook/react> |
+| `konva` | 9.3.22 | MIT | <https://github.com/konvajs/konva> |
+| `react` | 18.3.1 | MIT | <https://github.com/facebook/react> |
+| `react-dom` | 18.3.1 | MIT | <https://github.com/facebook/react> |
 | `react-image-crop` | 11.0.10 | ISC | <https://github.com/DominicTobias/react-image-crop> |
-| `react-konva` | 19.2.3 | MIT | <https://github.com/konvajs/react-konva> |
+| `react-konva` | 18.2.16 | MIT | <https://github.com/konvajs/react-konva> |
 | `react-player` | 3.4.0 | MIT | <https://github.com/cookpete/react-player> |
 | `wavesurfer.js` | 7.12.6 | BSD-3-Clause | <https://github.com/wavesurfer-js/wavesurfer.js> |
 
 Build-time-only dev dependencies: `esbuild` (MIT), `typescript` (Apache-2.0),
 `@types/react` / `@types/react-dom` (MIT). Full notice:
-[`addons/media-studio/THIRD_PARTY_NOTICES.md`](addons/media-studio/THIRD_PARTY_NOTICES.md).
+[`addons/media-studio/THIRD_PARTY_NOTICES.txt`](addons/media-studio/THIRD_PARTY_NOTICES.txt).
 
 ### `addons/nvoos-design-system/` — brand-ops design system
 

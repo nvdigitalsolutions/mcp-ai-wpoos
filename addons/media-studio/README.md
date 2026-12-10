@@ -171,15 +171,15 @@ IPTC 2025.1 XMP + best-effort C2PA provenance (PRs #6839, #6844).
 
 This addon bundles:
 
-- [React 19 + ReactDOM](https://github.com/facebook/react) (MIT)
-- [Konva + react-konva](https://github.com/konvajs/konva) (MIT)
+- [React 18.3.1 + ReactDOM 18.3.1](https://github.com/facebook/react) (MIT)
+- [Konva 9.3.22 + react-konva 18.2.16](https://github.com/konvajs/konva) (MIT)
 - [react-image-crop](https://github.com/DominicTobias/react-image-crop) (ISC)
 - [react-player](https://github.com/cookpete/react-player) (MIT)
 - [wavesurfer.js](https://github.com/wavesurfer-js/wavesurfer.js) (BSD-3-Clause)
 
 When adding upstream packages, update:
 
-- [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+- [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)
 - The root [`CREDITS.md`](../../CREDITS.md)
 - This Credits section
 

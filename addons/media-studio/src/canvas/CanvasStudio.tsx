@@ -195,6 +195,7 @@ export function CanvasStudio( { documentId, src }: CanvasStudioProps ) {
 	const [ recipeId, setRecipeId ] = useState( 'precise-edit' );
 	const initialRecipe = recipeById( 'precise-edit' ) ?? CANVAS_RECIPES[ 0 ];
 	const [ values, setValues ] = useState< Record< string, unknown > >( { ...initialRecipe.defaults } );
+	const [ availableRecipes, setAvailableRecipes ] = useState< Set< string > | null >( null );
 	const [ maskMode, setMaskMode ] = useState( false );
 	const [ maskTool, setMaskTool ] = useState< MaskTool >( 'rect' );
 	const [ brushSize, setBrushSize ] = useState( 48 );
@@ -217,6 +218,59 @@ export function CanvasStudio( { documentId, src }: CanvasStudioProps ) {
 	const [ pan, setPan ] = useState< Point >( { x: 0, y: 0 } );
 	const [ overrideBrand, setOverrideBrand ] = useState( false );
 	const [ overrideReason, setOverrideReason ] = useState( '' );
+	const [ sidePanel, setSidePanel ] = useState< 'inspector' | 'brand' | 'recipes' >( 'inspector' );
+
+	// Recipe availability comes from the server so a site without an AI provider
+	// never shows controls that would fail.
+	useEffect( () => {
+		let cancelled = false;
+
+		canvasApi
+			.getRecipes()
+			.then( ( payload ) => {
+				if ( cancelled ) {
+					return;
+				}
+
+				const rows = payload?.recipes ?? {};
+				const list = Array.isArray( rows ) ? rows : Object.values( rows );
+				const ids = new Set< string >();
+
+				list.forEach( ( row ) => {
+					const item = row as { id?: string; available?: boolean };
+
+					if ( item && item.available !== false && typeof item.id === 'string' ) {
+						ids.add( item.id );
+					}
+				} );
+
+				setAvailableRecipes( ids );
+			} )
+			.catch( () => {
+				if ( ! cancelled ) {
+					setAvailableRecipes( null );
+				}
+			} );
+
+		return () => {
+			cancelled = true;
+		};
+	}, [] );
+
+	const recipeAvailable = availableRecipes === null || availableRecipes.has( recipeId );
+
+	useEffect( () => {
+		if ( ! availableRecipes || availableRecipes.has( recipeId ) ) {
+			return;
+		}
+
+		const fallback = CANVAS_RECIPES.find( ( item ) => availableRecipes.has( item.id ) );
+
+		if ( fallback ) {
+			setRecipeId( fallback.id );
+			setValues( { ...fallback.defaults } );
+		}
+	}, [ availableRecipes, recipeId ] );
 
 	const numericDocumentId = numericId( document );
 	const recipe = recipeById( recipeId ) ?? CANVAS_RECIPES[ 0 ];
@@ -603,6 +657,7 @@ export function CanvasStudio( { documentId, src }: CanvasStudioProps ) {
 		setMaskRect( null );
 		setMaskStart( null );
 		setMaskId( null );
+		setNotice( null );
 	}, [ maskCanvas ] );
 
 	const invertMaskAction = useCallback( () => {
@@ -861,7 +916,12 @@ export function CanvasStudio( { documentId, src }: CanvasStudioProps ) {
 					<button
 						type="button"
 						aria-pressed={ maskMode }
-						onClick={ () => setMaskMode( ( current ) => ! current ) }
+						onClick={ () => {
+							if ( maskMode ) {
+								setNotice( null );
+							}
+							setMaskMode( ! maskMode );
+						} }
 					>
 						{ maskMode ? __( 'Cancel mask', 'nvoos-media-studio' ) : __( 'Mask', 'nvoos-media-studio' ) }
 					</button>
@@ -902,60 +962,64 @@ export function CanvasStudio( { documentId, src }: CanvasStudioProps ) {
 							<li key={ layer.id } aria-current={ layer.id === selectedId }>
 								<button
 									type="button"
-									aria-pressed={ layer.visible }
-									onClick={ () =>
-										history.commit( ( current ) =>
-											current ? updateLayer( current, layer.id, { visible: ! layer.visible } ) : current
-										)
-									}
-								>
-									{ layer.visible ? __( 'Hide', 'nvoos-media-studio' ) : __( 'Show', 'nvoos-media-studio' ) }
-								</button>
-								<button
-									type="button"
-									aria-pressed={ layer.locked }
-									onClick={ () =>
-										history.commit( ( current ) =>
-											current ? updateLayer( current, layer.id, { locked: ! layer.locked } ) : current
-										)
-									}
-								>
-									{ layer.locked ? __( 'Unlock', 'nvoos-media-studio' ) : __( 'Lock', 'nvoos-media-studio' ) }
-								</button>
-								<button
-									type="button"
 									className="nvoos-canvas-layer-name"
+									title={ layer.name }
 									onClick={ () => setSelectedId( layer.id ) }
 								>
 									{ layer.name }
 								</button>
-								<button
-									type="button"
-									aria-label={ __( 'Move layer up', 'nvoos-media-studio' ) }
-									onClick={ () =>
-										history.commit( ( current ) => ( current ? moveLayer( current, layer.id, 1 ) : current ) )
-									}
-								>
-									↑
-								</button>
-								<button
-									type="button"
-									aria-label={ __( 'Move layer down', 'nvoos-media-studio' ) }
-									onClick={ () =>
-										history.commit( ( current ) => ( current ? moveLayer( current, layer.id, -1 ) : current ) )
-									}
-								>
-									↓
-								</button>
-								<button
-									type="button"
-									aria-label={ __( 'Delete layer', 'nvoos-media-studio' ) }
-									onClick={ () =>
-										history.commit( ( current ) => ( current ? removeLayer( current, layer.id ) : current ) )
-									}
-								>
-									×
-								</button>
+								<div className="nvoos-canvas-layer-tools">
+									<button
+										type="button"
+										aria-pressed={ layer.visible }
+										onClick={ () =>
+											history.commit( ( current ) =>
+												current ? updateLayer( current, layer.id, { visible: ! layer.visible } ) : current
+											)
+										}
+									>
+										{ layer.visible ? __( 'Hide', 'nvoos-media-studio' ) : __( 'Show', 'nvoos-media-studio' ) }
+									</button>
+									<button
+										type="button"
+										aria-pressed={ layer.locked }
+										onClick={ () =>
+											history.commit( ( current ) =>
+												current ? updateLayer( current, layer.id, { locked: ! layer.locked } ) : current
+											)
+										}
+									>
+										{ layer.locked ? __( 'Unlock', 'nvoos-media-studio' ) : __( 'Lock', 'nvoos-media-studio' ) }
+									</button>
+									<button
+										type="button"
+										aria-label={ __( 'Move layer up', 'nvoos-media-studio' ) }
+										onClick={ () =>
+											history.commit( ( current ) => ( current ? moveLayer( current, layer.id, 1 ) : current ) )
+										}
+									>
+										↑
+									</button>
+									<button
+										type="button"
+										aria-label={ __( 'Move layer down', 'nvoos-media-studio' ) }
+										onClick={ () =>
+											history.commit( ( current ) => ( current ? moveLayer( current, layer.id, -1 ) : current ) )
+										}
+									>
+										↓
+									</button>
+									<button
+										type="button"
+										className="nvoos-canvas-layer-delete"
+										aria-label={ __( 'Delete layer', 'nvoos-media-studio' ) }
+										onClick={ () =>
+											history.commit( ( current ) => ( current ? removeLayer( current, layer.id ) : current ) )
+										}
+									>
+										×
+									</button>
+								</div>
 							</li>
 						) ) }
 					</ul>
@@ -1051,82 +1115,135 @@ export function CanvasStudio( { documentId, src }: CanvasStudioProps ) {
 							</a>
 						</p>
 					) }
+
+					<EditGraphPanel
+						document={ document }
+						compareUrl={ compareUrl }
+						onCompare={ setCompareUrl }
+						onBranch={ branchDocument }
+						busy={ busy }
+					/>
 				</main>
 
 				<div className="nvoos-canvas-side">
-					<Inspector
-						layer={ selectedLayer }
-						onPatch={ patchSelected }
-						onTransform={ patchTransform }
-						onDelete={ () => {
-							if ( selectedId ) {
-								history.commit( ( current ) => ( current ? removeLayer( current, selectedId ) : current ) );
-								setSelectedId( null );
-							}
-						} }
-						onDuplicate={ () => {
-							if ( selectedId ) {
-								history.commit( ( current ) => ( current ? duplicateLayer( current, selectedId ) : current ) );
-							}
-						} }
-					/>
+					<div
+						className="nvoos-canvas-side-switcher"
+						role="group"
+						aria-label={ __( 'Side panels', 'nvoos-media-studio' ) }
+					>
+						<button
+							type="button"
+							aria-pressed={ sidePanel === 'inspector' }
+							onClick={ () => setSidePanel( 'inspector' ) }
+						>
+							{ __( 'Inspector', 'nvoos-media-studio' ) }
+						</button>
+						<button
+							type="button"
+							aria-pressed={ sidePanel === 'brand' }
+							onClick={ () => setSidePanel( 'brand' ) }
+						>
+							{ __( 'Brand', 'nvoos-media-studio' ) }
+						</button>
+						<button
+							type="button"
+							aria-pressed={ sidePanel === 'recipes' }
+							onClick={ () => setSidePanel( 'recipes' ) }
+						>
+							{ __( 'Recipes', 'nvoos-media-studio' ) }
+						</button>
+					</div>
 
-					<BrandPanel
-						brand={ brand }
-						audit={ liveAudit }
-						selected={ selectedLayer }
-						onColor={ applyBrandColor }
-						onFont={ applyBrandFont }
-					/>
+					{ sidePanel === 'inspector' && (
+						<Inspector
+							layer={ selectedLayer }
+							onPatch={ patchSelected }
+							onTransform={ patchTransform }
+							onDelete={ () => {
+								if ( selectedId ) {
+									history.commit( ( current ) => ( current ? removeLayer( current, selectedId ) : current ) );
+									setSelectedId( null );
+								}
+							} }
+							onDuplicate={ () => {
+								if ( selectedId ) {
+									history.commit( ( current ) => ( current ? duplicateLayer( current, selectedId ) : current ) );
+								}
+							} }
+						/>
+					) }
 
+					{ sidePanel === 'brand' && (
+						<BrandPanel
+							brand={ brand }
+							audit={ liveAudit }
+							selected={ selectedLayer }
+							onColor={ applyBrandColor }
+							onFont={ applyBrandFont }
+						/>
+					) }
+
+					{ sidePanel === 'recipes' && (
 					<aside className="nvoos-canvas-panel" aria-label={ __( 'Recipes', 'nvoos-media-studio' ) }>
 						<h2>{ __( 'Recipe', 'nvoos-media-studio' ) }</h2>
-						<label htmlFor="nvoos-canvas-recipe">{ __( 'Choose a recipe', 'nvoos-media-studio' ) }</label>
-						<select
-							id="nvoos-canvas-recipe"
-							value={ recipeId }
-							onChange={ ( event ) => {
-								const next = recipeById( event.target.value ) ?? CANVAS_RECIPES[ 0 ];
-								setRecipeId( next.id );
-								setValues( { ...next.defaults } );
-							} }
-						>
-							<optgroup label={ __( 'Foundational', 'nvoos-media-studio' ) }>
-								{ CANVAS_RECIPES.filter( ( item ) => item.group === 'foundational' ).map( ( item ) => (
-									<option key={ item.id } value={ item.id }>
-										{ item.label }
-									</option>
-								) ) }
-							</optgroup>
-							<optgroup label={ __( 'Capabilities', 'nvoos-media-studio' ) }>
-								{ CANVAS_RECIPES.filter( ( item ) => item.group === 'capability' ).map( ( item ) => (
-									<option key={ item.id } value={ item.id }>
-										{ item.label }
-									</option>
-								) ) }
-							</optgroup>
-						</select>
-						<p className="nvoos-canvas-recipe-description">{ recipe.description }</p>
-						<form
-							onSubmit={ ( event ) => {
-								event.preventDefault();
-								void runRecipe();
-							} }
-						>
-							{ recipe.fields.map( ( field ) => (
-								<div className="nvoos-canvas-field" key={ field.key }>
-									<label htmlFor={ `nvoos-canvas-field-${ field.key }` }>{ field.label }</label>
-									{ renderField( field, values, updateValue ) }
-								</div>
-							) ) }
-							<p className="nvoos-canvas-estimate">
-								{ __( 'Estimate:', 'nvoos-media-studio' ) } ${ estimate.toFixed( 4 ) }
+						{ availableRecipes && availableRecipes.size === 0 && (
+							<p className="nvoos-canvas-hint">
+								{ __(
+									'No image-capable AI provider is configured, so recipes are hidden. You can still build, mask, brand-check, and export the canvas. Add a provider under Settings → Connectors to enable recipes.',
+									'nvoos-media-studio'
+								) }
 							</p>
-							<p className="nvoos-canvas-prompt">{ recipe.promptPreview( values ) }</p>
-							<button type="submit" disabled={ Boolean( busy ) }>
-								{ busy === 'run' ? __( 'Running…', 'nvoos-media-studio' ) : __( 'Run recipe', 'nvoos-media-studio' ) }
-							</button>
-						</form>
+						) }
+						{ ! ( availableRecipes && availableRecipes.size === 0 ) && (
+							<>
+								<label htmlFor="nvoos-canvas-recipe">{ __( 'Choose a recipe', 'nvoos-media-studio' ) }</label>
+								<select
+									id="nvoos-canvas-recipe"
+									value={ recipeId }
+									onChange={ ( event ) => {
+										const next = recipeById( event.target.value ) ?? CANVAS_RECIPES[ 0 ];
+										setRecipeId( next.id );
+										setValues( { ...next.defaults } );
+									} }
+								>
+									<optgroup label={ __( 'Foundational', 'nvoos-media-studio' ) }>
+										{ CANVAS_RECIPES.filter( ( item ) => item.group === 'foundational' && ( availableRecipes === null || availableRecipes.has( item.id ) ) ).map( ( item ) => (
+											<option key={ item.id } value={ item.id }>
+												{ item.label }
+											</option>
+										) ) }
+									</optgroup>
+									<optgroup label={ __( 'Capabilities', 'nvoos-media-studio' ) }>
+										{ CANVAS_RECIPES.filter( ( item ) => item.group === 'capability' && ( availableRecipes === null || availableRecipes.has( item.id ) ) ).map( ( item ) => (
+											<option key={ item.id } value={ item.id }>
+												{ item.label }
+											</option>
+										) ) }
+									</optgroup>
+								</select>
+								<p className="nvoos-canvas-recipe-description">{ recipe.description }</p>
+								<form
+									onSubmit={ ( event ) => {
+										event.preventDefault();
+										void runRecipe();
+									} }
+								>
+									{ recipe.fields.map( ( field ) => (
+										<div className="nvoos-canvas-field" key={ field.key }>
+											<label htmlFor={ `nvoos-canvas-field-${ field.key }` }>{ field.label }</label>
+											{ renderField( field, values, updateValue ) }
+										</div>
+									) ) }
+									<p className="nvoos-canvas-estimate">
+										{ __( 'Estimate:', 'nvoos-media-studio' ) } ${ estimate.toFixed( 4 ) }
+									</p>
+									<p className="nvoos-canvas-prompt">{ recipe.promptPreview( values ) }</p>
+									<button type="submit" disabled={ Boolean( busy ) || ! recipeAvailable }>
+										{ busy === 'run' ? __( 'Running…', 'nvoos-media-studio' ) : __( 'Run recipe', 'nvoos-media-studio' ) }
+									</button>
+								</form>
+							</>
+						) }
 						<details className="nvoos-canvas-export-options">
 							<summary>{ __( 'Export options', 'nvoos-media-studio' ) }</summary>
 							<label>
@@ -1156,17 +1273,12 @@ export function CanvasStudio( { documentId, src }: CanvasStudioProps ) {
 						<p className="nvoos-canvas-hint">
 							{ src
 								? __( 'Use “Add image” to import a source; the src attribute is a preview hint only.', 'nvoos-media-studio' )
-								: __( 'Add an image, draw a mask, then run a recipe.', 'nvoos-media-studio' ) }
+								: availableRecipes && availableRecipes.size === 0
+									? __( 'Add an image, draw a mask, and export when the composition is ready.', 'nvoos-media-studio' )
+									: __( 'Add an image, draw a mask, then run a recipe.', 'nvoos-media-studio' ) }
 						</p>
 					</aside>
-
-					<EditGraphPanel
-						document={ document }
-						compareUrl={ compareUrl }
-						onCompare={ setCompareUrl }
-						onBranch={ branchDocument }
-						busy={ busy }
-					/>
+					) }
 				</div>
 			</div>
 		</div>

@@ -192,6 +192,11 @@ class Test_Media_Studio_REST extends WP_UnitTestCase {
 		$routes                    = $server->get_routes( 'nvoos-media-studio/v1' );
 		remove_all_actions( 'rest_api_init' );
 
+		// Restore this plugin's registrations: other suites in the same process
+		// rely on `do_action( 'rest_api_init' )` in their setUp.
+		add_action( 'rest_api_init', array( 'NV_oOS_Media_Studio_REST', 'register_routes' ) );
+		add_action( 'rest_api_init', array( 'NV_oOS_Media_Studio_Canvas_REST', 'register_routes' ) );
+
 		foreach ( array( '/nvoos-media-studio/v1/ai/capabilities', '/nvoos-media-studio/v1/ai/presets', '/nvoos-media-studio/v1/ai/models', '/nvoos-media-studio/v1/ai/generate', '/nvoos-media-studio/v1/ai/import', '/nvoos-media-studio/v1/ai/export', '/nvoos-media-studio/v1/ai/pipeline' ) as $path ) {
 			$this->assertArrayHasKey( $path, $routes );
 			$this->assertIsArray( $routes[ $path ] );

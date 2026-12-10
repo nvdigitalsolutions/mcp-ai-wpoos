@@ -1,6 +1,6 @@
 # NV oOS Proposals Directory
 
-**Last Updated:** December 5, 2026
+**Last Updated:** December 10, 2026
 **Total Proposals:** 100+ files (see [RELATED_PROPOSALS_INDEX.md](./RELATED_PROPOSALS_INDEX.md) for cross-reference map)
 **Completed:** 30+ | **In Progress:** 3 | **Pending:** ~30 (many stale)
 
@@ -11,6 +11,9 @@ This directory contains proposals, research, and implementation status for major
 ---
 
 ## 🎯 Quick Status Overview
+
+### 🆕 Proposed (2026-12-10)
+- **Media Studio as a WordPress.org plugin (196)** — proposal + research + implementation plan: publish `addons/media-studio` as a complete standalone listing (`nvoos-media-studio` 1.0.0) by replacing the hard NV oOS dependency with three filters and moving the free AI tier onto the WordPress 7.0 AI Client (`wp_ai_client_prompt()` → `with_file()` → `generate_image_result()`), leaving multi-output layer intelligence, the agent tool surface, batch, and the media-worker sidecar to NV oOS Complete. Records the Guideline 5/6 bright line (free artifact complete on its own; no licence machinery), the `Requires at least: 6.7` correction for `wp_generate_uuid4()`, the silent mask-validation skip and SVG 500 fixes, and the "Canvas"/Canva naming decision. Build estimate 6.5–10 days; the listing decision is gated on the Phase 4 Plugin Check report, not on the proposal (see [`196-standalone-media-studio-wporg-proposal.md`](./196-standalone-media-studio-wporg-proposal.md), [`196-standalone-media-studio-wporg-research.md`](./196-standalone-media-studio-wporg-research.md), [`196-standalone-media-studio-wporg-implementation-plan.md`](./196-standalone-media-studio-wporg-implementation-plan.md))
 
 ### ✅ Recently Completed (June–November 2026)
 - **Cognition Hand-Gesture Input (153)** — proposal + research + implementation plan + **M1–M5 shipped 2026-11-21**: a new `gestures` feature in the Cognition desktop app (`examples/nvoos-dictate`) recognises 8 static poses + 5 motions on the existing camera and maps them to a closed 10-variant `ActionId` action set with **no** representation for delete/send/purchase. Geometry-first classifier in pure Rust (no weights); only the three `ort`-touching modules are feature-gated, so the classification/stabilisation/routing safety contract stays CI-covered on the default build. Safety: explicit arming (open palm held 600 ms), one allowlist check, and `ToggleDictation`/`StopDictation` guarded by a 1500 ms pose hold (a flash emits `gesture://pending-confirm` and runs nothing). Shared camera decode feeds a second `frame_vision` ring; `src/hotkey/` untouched. M5 **"point + ask"** ships the deictic path — the gesture supplies the referent, a typed question supplies the intent, and the crop goes to the local VLM (off by default; the answer is display-only and never pasted). Open: **M0** (model pin — `models.rs` ships no URL/hash by design) and **M6** (arbitration rulebook tested, router wiring deferred) (see [`153-cognition-hand-gesture-input-proposal.md`](./153-cognition-hand-gesture-input-proposal.md), [`153-cognition-hand-gesture-input-research.md`](./153-cognition-hand-gesture-input-research.md), [`153-cognition-hand-gesture-input-implementation-plan.md`](./153-cognition-hand-gesture-input-implementation-plan.md))

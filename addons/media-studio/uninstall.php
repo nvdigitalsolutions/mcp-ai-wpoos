@@ -13,7 +13,7 @@ delete_option( 'nvoos_media_studio_settings' );
 delete_option( 'nvoos_media_studio_embed_page' );
 
 // Remove Canvas Studio documents and queued operations.
-$canvas_ids = get_posts(
+$nvoos_media_studio_canvas_ids = get_posts(
 	array(
 		'post_type'      => 'nvoos_canvas',
 		'post_status'    => 'any',
@@ -23,8 +23,8 @@ $canvas_ids = get_posts(
 	)
 );
 
-foreach ( $canvas_ids as $canvas_id ) {
-	wp_delete_post( (int) $canvas_id, true );
+foreach ( $nvoos_media_studio_canvas_ids as $nvoos_media_studio_canvas_id ) {
+	wp_delete_post( (int) $nvoos_media_studio_canvas_id, true );
 }
 
 if ( function_exists( 'as_unschedule_all_actions' ) ) {

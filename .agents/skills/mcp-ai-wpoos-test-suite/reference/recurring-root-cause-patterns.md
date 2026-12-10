@@ -1188,3 +1188,23 @@
        because the mount does not preserve the repository path — the container
        names it in `docker-compose.laravel.yml` instead (`NVOOS_TOKENS_PATH`,
        `NVOOS_PM_FIXTURE`, `NVOOS_PM_WRITES_FIXTURE`).
+
+  101. **A fake global class inside a test method is a parse error
+       (2026-12-11).** Mocking a `class_exists()`-gated companion by declaring
+       `class NV_oOS_Design_System_Plugin { … }` inside a test method fatals
+       with `Class declarations may not be nested`; PHP only allows
+       conditional class declarations at file scope. A file-scope fake works
+       but leaks into every later suite in the single-process run. Use a
+       collaborator seam instead: give the production method an optional
+       parameter (`get_palette( $registry = null )`), resolve the real
+       registry only when it is null, and pass an anonymous class from the
+       test. This exercises the label/group logic without defining a global
+       or loading the companion.
+
+  102. **GD-dependent suites fail on the host PHP, not in Docker
+       (2026-12-11).** The media-studio suites (XMP writer, export, mask
+       validation) call `imagecreatetruecolor()`; a host PHP without
+       `ext-gd` reports `Call to undefined function imagecreatetruecolor()`
+       across the image tests, while the same files pass in `oos-wp`. Check
+       `php -m | grep -i '^gd$'` before attributing the failure to the
+       change, and run image suites in the Docker runner from the start.
