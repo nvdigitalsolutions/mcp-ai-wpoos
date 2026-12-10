@@ -406,6 +406,12 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					'optimize_for_web',
 					'batch_process_images',
 					'generate_responsive_images',
+					// Layer decomposition, matting, and depth maps (Gemini image).
+					'decompose_image_layers',
+					'vectorize_image_layers',
+					'upscale_image_nano_banana',
+					'segment_image_objects',
+					'generate_depth_map',
 					// Image optimization (NEW - Phase 5).
 					'media_library_optimizer',
 					'image_format_batch_converter',
