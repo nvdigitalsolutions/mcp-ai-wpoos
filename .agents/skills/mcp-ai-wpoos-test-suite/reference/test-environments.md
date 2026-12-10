@@ -51,6 +51,18 @@ Workarounds, best first:
    trees the suite actually loads.
 3. Run individual files by path — that never enumerates a directory:
    `vendor/bin/phpunit --no-coverage tests/test-foo.php`.
+   **PHPUnit 11 maps an explicit path to a class name, not to a file.** It
+   strips `.php` and looks for a class of *exactly* that basename,
+   case-insensitively — dashes do not match underscores. So
+   `tests/test-image-mask-validator.php` (class `Test_Image_Mask_Validator`)
+   runs, while `tests/test-assistant-tool-presets.php` (class
+   `WP_MCP_AI_Assistant_Tool_Presets_Test`) dies with
+   `Class test-assistant-tool-presets cannot be found in …` before any test
+   runs. Directory discovery has no such rule, which is why the file is green
+   in CI and red on your command line. To run a mismatched file by path,
+   **copy it to `<Exact_Class_Name>.php` in the same directory**, run that,
+   then delete the copy — do not rename the class, and never leave two copies
+   of one class in a directory you also pass by path (PHPUnit redeclares it).
 
 Never report "suite green" from a Docker run without the count:
 `phpunit --list-tests | grep -c '^ - '` should match the host.

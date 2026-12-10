@@ -94,6 +94,18 @@ description: "Git/GitHub workflow for the mcp-ai-wpoos repo: PRs against alpha-w
   `git switch -c feat/x origin/alpha-working`, and check
   `git diff --stat origin/alpha-working...HEAD` before pushing.
 
+## Merging when the merge API 500s (2026-12-10)
+
+`gh pr merge` / `PUT /pulls/<n>/merge` answering **HTTP 500 with an empty
+body** while `GET /pulls/<n>` says `mergeable: true` is the merge service
+failing, not your PR: unprotected branches merge with `mergeable_state:
+unstable`, and squash/merge/GraphQL fail together. Merge locally at
+`origin/<base>` with `--no-ff` and push — the PR flips to `merged` because its
+head commits become reachable from the base. That leaves a merge commit where
+the repo normally squashes, so say so. The full recipe — diagnostics, the
+`--no-ff` sequence and the PR-body restore — is in
+[`reference/merge-api-and-rebase-traps.md`](reference/merge-api-and-rebase-traps.md).
+
 ## Partial-refspec fetches leave the tracking ref stale (2026-12-02)
 
 `git fetch origin alpha-working` writes `FETCH_HEAD` but does **not** update
@@ -696,6 +708,11 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   answer "path not found" inside the worktree while `write_file` can create
   new scratch files; edit existing text with `sed`/`python` and verify with
   `git diff`.
+
+  **A sparse worktree cannot rebase.** The same deletions read as unstaged
+  changes, so `git rebase origin/<base>` refuses before it starts. Confirm the
+  diff holds no insertions, `git checkout HEAD -- .`, then rebase — recipe in
+  [`reference/merge-api-and-rebase-traps.md`](reference/merge-api-and-rebase-traps.md).
 - **If unrecognized dirty files appear mid-task, leave the shared worktree
   (2026-12-02).** Two `git status` calls minutes apart went from clean to 14
   modified files under another agent's scope. Do not switch branches, stage,
