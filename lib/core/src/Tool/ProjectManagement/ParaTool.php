@@ -78,6 +78,9 @@ abstract class ParaTool extends AbstractTool
         );
     }
 
+    /**
+     * @param ToolContext $context Execution context.
+     */
     protected function userId(array $context): int
     {
         return isset($context['user_id']) ? (int) $context['user_id'] : 0;
@@ -85,6 +88,8 @@ abstract class ParaTool extends AbstractTool
 
     /**
      * Read the bucket slug from a tool argument, without trusting its casing.
+     *
+     * @param ToolArgs $arguments Tool arguments.
      */
     protected function bucketArgument(array $arguments): string
     {

@@ -71,6 +71,9 @@ final class SendMailjetEmailTool extends EmailMarketingTool
         );
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     protected function preflight(array $arguments): mixed
     {
         $connection = isset($arguments['connection_id']) && is_scalar($arguments['connection_id'])

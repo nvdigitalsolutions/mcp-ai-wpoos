@@ -48,6 +48,8 @@ abstract class EmailMarketingContactsTool extends AbstractTool
 
     /**
      * Normalise `action` the way the reference's `sanitize_key()` does.
+     *
+     * @param ToolArgs $arguments Tool arguments.
      */
     protected function normaliseAction(array $arguments): string
     {
@@ -79,6 +81,8 @@ abstract class EmailMarketingContactsTool extends AbstractTool
     /**
      * The canonical email of the `email` argument, or null when it is absent or
      * not an address.
+     *
+     * @param ToolArgs $arguments Tool arguments.
      */
     protected function emailArgument(array $arguments): ?string
     {
@@ -109,6 +113,8 @@ abstract class EmailMarketingContactsTool extends AbstractTool
      * The reference runs `absint()` over the list, which turns a negative id
      * into a positive one and a non-numeric string into `0`. Neither is a list
      * the caller named, so both are dropped here rather than requested.
+     *
+     * @param ToolArgs $arguments Tool arguments.
      *
      * @return list<int>
      */

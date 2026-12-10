@@ -169,6 +169,9 @@ final class PlaceProvidersTool extends AbstractTool
         );
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function sync(Place $place, array $arguments): mixed
     {
         $provider = strtolower(trim($this->stringParam($arguments, 'provider')));

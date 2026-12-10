@@ -163,6 +163,9 @@ final class ManageBrevoContactsTool extends EmailMarketingContactsTool
         }
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function listContacts(array $arguments): mixed
     {
         $payload = $this->brevo->listContacts($this->limit($arguments), $this->offset($arguments));
@@ -184,6 +187,9 @@ final class ManageBrevoContactsTool extends EmailMarketingContactsTool
         );
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function addContact(string $email, array $arguments): mixed
     {
         $payload = $this->brevo->createContact(
@@ -202,6 +208,9 @@ final class ManageBrevoContactsTool extends EmailMarketingContactsTool
         );
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function updateContact(string $email, array $arguments): mixed
     {
         $firstName  = $this->stringParam($arguments, 'first_name');
@@ -235,6 +244,9 @@ final class ManageBrevoContactsTool extends EmailMarketingContactsTool
         );
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function listLists(array $arguments): mixed
     {
         $payload = $this->brevo->listContactLists($this->limit($arguments), $this->offset($arguments));
@@ -250,6 +262,8 @@ final class ManageBrevoContactsTool extends EmailMarketingContactsTool
 
     /**
      * Add or remove one contact across several lists, one call per list.
+     *
+     * @param ToolArgs $arguments Tool arguments.
      */
     private function changeListMembership(string $email, array $arguments, string $action, bool $add): mixed
     {
@@ -305,11 +319,17 @@ final class ManageBrevoContactsTool extends EmailMarketingContactsTool
         );
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function limit(array $arguments): int
     {
         return max(1, min(self::MAX_LIMIT, $this->intParam($arguments, 'limit', 10)));
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function offset(array $arguments): int
     {
         return max(0, $this->intParam($arguments, 'offset', 0));

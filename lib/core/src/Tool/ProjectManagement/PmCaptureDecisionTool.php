@@ -292,6 +292,9 @@ final class PmCaptureDecisionTool extends AbstractTool
     /**
      * The owning agent: context first, then the argument, then a stable
      * fallback so a capture never fails for want of an assistant id.
+     *
+     * @param ToolArgs    $arguments Tool arguments.
+     * @param ToolContext $context   Execution context.
      */
     private function agentId(array $arguments, array $context): string
     {

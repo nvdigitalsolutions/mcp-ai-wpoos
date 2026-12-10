@@ -57,6 +57,8 @@ abstract class EmailMarketingTool extends AbstractTool
      * A provider-specific refusal evaluated before the message is built.
      *
      * Return null to continue; return the canonical error to stop.
+     *
+     * @param ToolArgs $arguments Tool arguments.
      */
     protected function preflight(array $arguments): mixed
     {
@@ -324,6 +326,9 @@ abstract class EmailMarketingTool extends AbstractTool
         return array('list' => $list, 'invalid' => $invalid);
     }
 
+    /**
+     * @param list<string> $invalid Invalid addresses, as supplied.
+     */
     private function invalidAddresses(string $field, array $invalid): mixed
     {
         return $this->errors->validationFailed(

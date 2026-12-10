@@ -160,6 +160,9 @@ final class ManageMailjetContactsTool extends EmailMarketingContactsTool
         }
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function listContacts(array $arguments): mixed
     {
         $payload = $this->mailjet->listContacts($this->limit($arguments));
@@ -174,6 +177,9 @@ final class ManageMailjetContactsTool extends EmailMarketingContactsTool
         );
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function addContact(string $email, array $arguments): mixed
     {
         $listId = $this->intParam($arguments, 'list_id', 0);
@@ -205,6 +211,9 @@ final class ManageMailjetContactsTool extends EmailMarketingContactsTool
         );
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function listContactLists(array $arguments): mixed
     {
         $payload = $this->mailjet->listContactLists($this->limit($arguments));
@@ -219,6 +228,9 @@ final class ManageMailjetContactsTool extends EmailMarketingContactsTool
         );
     }
 
+    /**
+     * @param ToolArgs $arguments Tool arguments.
+     */
     private function limit(array $arguments): int
     {
         return max(1, min(self::MAX_LIMIT, $this->intParam($arguments, 'limit', 10)));
