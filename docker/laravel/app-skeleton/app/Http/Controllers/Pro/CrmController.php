@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Nvoos\Core\Application\Crm\ContactTimeline;
+use Nvoos\Core\Application\Crm\AssociationService;
 use Nvoos\Core\Domain\Contract\CampaignStoreInterface;
 use Nvoos\Core\Domain\Contract\DndStoreInterface;
 use Nvoos\Core\Domain\Contract\SegmentStoreInterface;
@@ -42,6 +43,7 @@ class CrmController
         private readonly CampaignStoreInterface $campaigns,
         private readonly ContactTimeline $timeline,
         private readonly DndStoreInterface $dnd,
+        private readonly AssociationService $associations,
     ) {
     }
 
@@ -219,6 +221,73 @@ class CrmController
         $state = $this->dnd->save($id, DndState::clear((int) ( $request->user()?->getAuthIdentifier() ?? 0 )));
 
         return response()->json(array_merge(array('contact_id' => $id), $state->toArray()));
+    }
+    // ── Associations ──────────────────────────────────────────────────────
+
+    /**
+     * `GET /crm/{type}/{id}/associations`.
+     */
+    public function associations(Request $request, string $type, int $id): JsonResponse
+    {
+        $relation = (string) $request->query('relation', '');
+
+        try {
+            $outgoing = $this->associations->edges($type, $id, $relation);
+            $incoming = $this->associations->incoming($type, $id, $relation);
+        } catch (\InvalidArgumentException $exception) {
+            return $this->invalid('validation_failed', $exception->getMessage());
+        }
+
+        return response()->json(array(
+            'type' => $type,
+            'id' => $id,
+            'items' => $outgoing,
+            'incoming' => $incoming,
+            'total' => count($outgoing) + count($incoming),
+        ));
+    }
+
+    /**
+     * `POST /crm/associations`.
+     */
+    public function linkAssociation(Request $request): JsonResponse
+    {
+        $meta = $request->input('meta', array());
+
+        try {
+            $edge = $this->associations->link(
+                (string) $request->input('from_type', ''),
+                (int) $request->input('from_id', 0),
+                (string) $request->input('to_type', ''),
+                (int) $request->input('to_id', 0),
+                (string) $request->input('relation', ''),
+                is_array($meta) ? $meta : array()
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return $this->invalid('validation_failed', $exception->getMessage());
+        }
+
+        return response()->json(array('association' => $edge));
+    }
+
+    /**
+     * `POST /crm/associations/unlink`.
+     */
+    public function unlinkAssociation(Request $request): JsonResponse
+    {
+        try {
+            $deleted = $this->associations->unlink(
+                (string) $request->input('from_type', ''),
+                (int) $request->input('from_id', 0),
+                (string) $request->input('to_type', ''),
+                (int) $request->input('to_id', 0),
+                (string) $request->input('relation', '')
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return $this->invalid('validation_failed', $exception->getMessage());
+        }
+
+        return response()->json(array('deleted' => $deleted));
     }
     // ── Companies ─────────────────────────────────────────────────────────
 

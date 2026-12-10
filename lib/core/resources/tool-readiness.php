@@ -4508,6 +4508,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/CrmContactToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false ),
 		),
+		'manage_crm_association' => array(
+			'class' => 'Nvoos\Core\Tool\Crm\\ManageCrmAssociationTool',
+			'readiness' => 'ready',
+			'parity' => 'new',
+			'probe' => 'call',
+			'reason' => 'Lists, links and unlinks typed association edges over AssociationRegistryInterface (Proposal 194, P2-B). The type pack is code-owned (contact→company works_for, company→contact employs, deal→company belongs_to, contact→deal associated_with, contact→ticket opened) and cardinality is enforced before the insert, so a one-to-one or many-to-one edge cannot be duplicated. Link is idempotent; unlink reports whether a row was removed. WordPress stores edges in mcp_ai_crm_associations; Laravel in nvoos_crm_associations with a tenant-scoped unique key.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Crm/ManageCrmAssociationToolTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false ),
+		),
 		'manage_crm_dnd' => array(
 			'class' => 'Nvoos\Core\Tool\Crm\\ManageCrmDndTool',
 			'readiness' => 'ready',

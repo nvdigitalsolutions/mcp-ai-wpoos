@@ -18,6 +18,7 @@ namespace Nvoos\Laravel\ServiceProvider;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Nvoos\Core\Application\Chat\ChatOrchestrator;
+use Nvoos\Core\Application\Crm\AssociationService;
 use Nvoos\Core\Application\Crm\ContactTimeline;
 use Nvoos\Core\Application\Ml\MlService;
 use Nvoos\Core\Application\Security\InputGuard;
@@ -50,6 +51,7 @@ use Nvoos\Core\Domain\Contract\AuthProviderInterface;
 use Nvoos\Core\Domain\Contract\AudioTranscriptionInterface;
 use Nvoos\Core\Domain\Contract\AutonomousSessionStoreInterface;
 use Nvoos\Core\Domain\Contract\CacheStoreInterface;
+use Nvoos\Core\Domain\Contract\AssociationRegistryInterface;
 use Nvoos\Core\Domain\Contract\CampaignStoreInterface;
 use Nvoos\Core\Domain\Contract\DndStoreInterface;
 use Nvoos\Core\Domain\Contract\SegmentStoreInterface;
@@ -197,6 +199,7 @@ use Nvoos\Laravel\Adapter\FilesystemDocsCorpus;
 use Nvoos\Laravel\Adapter\FileUploadService;
 use Nvoos\Laravel\Adapter\CustomerDirectory;
 use Nvoos\Laravel\Adapter\CrmActivityTimelineSource;
+use Nvoos\Laravel\Adapter\CrmAssociationRegistry;
 use Nvoos\Laravel\Adapter\CrmCampaignStore;
 use Nvoos\Laravel\Adapter\CrmDndStore;
 use Nvoos\Laravel\Adapter\CrmContactDirectory;
@@ -681,6 +684,11 @@ class NvoosServiceProvider extends ServiceProvider {
 		$this->app->bind( SegmentStoreInterface::class, CrmSegmentStore::class );
 		$this->app->bind( CampaignStoreInterface::class, CrmCampaignStore::class );
 		$this->app->bind( DndStoreInterface::class, CrmDndStore::class );
+		$this->app->bind( AssociationRegistryInterface::class, CrmAssociationRegistry::class );
+		$this->app->bind(
+			AssociationService::class,
+			fn (): AssociationService => new AssociationService( $this->app->make( AssociationRegistryInterface::class ) )
+		);
 		$this->app->bind(
 			ContactTimeline::class,
 			static function ( $app ) {

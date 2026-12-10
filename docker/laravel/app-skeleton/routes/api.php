@@ -557,6 +557,9 @@ Route::prefix('api/v1')->group(function (): void {
 Route::get('/contacts/{id}/dnd', [CrmController::class, 'contactDnd'])->whereNumber('id');
 Route::put('/contacts/{id}/dnd', [CrmController::class, 'setContactDnd'])->whereNumber('id');
 Route::delete('/contacts/{id}/dnd', [CrmController::class, 'clearContactDnd'])->whereNumber('id');
+Route::get('/{type}/{id}/associations', [CrmController::class, 'associations'])->where('type', '[a-z_]+')->whereNumber('id');
+Route::post('/associations', [CrmController::class, 'linkAssociation']);
+Route::post('/associations/unlink', [CrmController::class, 'unlinkAssociation']);
 
                 Route::get('/companies', [CrmController::class, 'companies']);
                 Route::get('/companies/{id}', [CrmController::class, 'company'])->whereNumber('id');

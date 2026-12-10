@@ -1077,6 +1077,7 @@ final class ToolCapabilityFlagCatalogue
         'manage_care_plan' => array('care-coordination', 'database-read', 'database-write', 'pro'),
         'manage_classroom_push_watch' => array('external-api', 'external-write', 'pro'),
         'manage_context_lifecycle' => array('local-only', 'requires-capability', 'state-changing', 'write'),
+        'manage_crm_association' => array('database-write', 'pii-access', 'pro', 'requires-capability'),
         'manage_crm_campaign' => array('database-write', 'pii-access', 'pro', 'requires-capability'),
         'manage_crm_contact' => array('external-dependency', 'pro', 'requires-capability', 'write'),
         'manage_crm_dnd' => array('database-write', 'pii-access', 'pro', 'requires-capability'),

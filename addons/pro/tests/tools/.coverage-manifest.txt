@@ -16,6 +16,7 @@ wp-mcp-ai-chat-channels-optimization
 wp-mcp-ai-composio-tools
 wp-mcp-ai-cre-debt-calculator
 wp-mcp-ai-crm-agent-guard
+wp-mcp-ai-crm-association-registry
 wp-mcp-ai-crm-attribution
 wp-mcp-ai-crm-audit
 wp-mcp-ai-crm-business-profile
@@ -1175,6 +1176,7 @@ wp-mcp-ai-tool-macro-data-fetcher
 wp-mcp-ai-tool-manage-architectural-precedents
 wp-mcp-ai-tool-manage-care-plan
 wp-mcp-ai-tool-manage-classroom-push-watch
+wp-mcp-ai-tool-manage-crm-association
 wp-mcp-ai-tool-manage-crm-campaign
 wp-mcp-ai-tool-manage-crm-contact
 wp-mcp-ai-tool-manage-crm-dnd
