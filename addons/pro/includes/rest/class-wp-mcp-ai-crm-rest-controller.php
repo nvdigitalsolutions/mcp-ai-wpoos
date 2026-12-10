@@ -473,7 +473,7 @@ class WP_MCP_AI_CRM_REST_Controller {
 					'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
 					'posts_per_page' => -1,
 					'fields'         => 'ids',
-					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Deals write both meta key families; either may carry the stage.
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Deals write three meta key families; any may carry the stage.
 					'meta_query'     => array(
 						'relation' => 'OR',
 						array(
@@ -482,6 +482,10 @@ class WP_MCP_AI_CRM_REST_Controller {
 						),
 						array(
 							'key'   => '_deal_stage',
+							'value' => $stage,
+						),
+						array(
+							'key'   => 'pipeline_stage',
 							'value' => $stage,
 						),
 					),
@@ -531,8 +535,8 @@ class WP_MCP_AI_CRM_REST_Controller {
 		foreach ( $deals as $deal_id ) {
 			$meta        = get_post_meta( $deal_id );
 			$amount      = (float) $this->first_meta( $meta, array( 'deal_amount', '_deal_amount' ), 0 );
-			$probability = (float) $this->first_meta( $meta, array( 'deal_probability', '_deal_probability' ), 0 );
-			$stage       = (string) $this->first_meta( $meta, array( 'deal_stage', '_deal_stage' ), '' );
+			$probability = (float) $this->first_meta( $meta, array( 'deal_probability', '_deal_probability', 'win_probability' ), 0 );
+			$stage       = (string) $this->first_meta( $meta, array( 'deal_stage', '_deal_stage', 'pipeline_stage' ), '' );
 
 			$pipeline_total += $amount;
 			$weighted_total += $amount * max( 0, min( 1, $probability ) );
@@ -638,9 +642,11 @@ class WP_MCP_AI_CRM_REST_Controller {
 	/**
 	 * POST /crm/deals/{id}/stage — move one deal between pipeline stages.
 	 *
-	 * The board's only write. It updates both meta keys, recalculates the
-	 * stage probability, appends stage history and fires an action, so the UI
-	 * path and the tool path agree.
+	 * The board's only write. It delegates to the canonical Move Deal Stage
+	 * tool so validation, probability, stage history, the closed-won upgrade,
+	 * the before/after hooks and the audit log all keep one code path, then
+	 * mirrors the row onto the legacy meta keys the wp-admin pages read so the
+	 * console and wp-admin never disagree about a deal's stage.
 	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response|WP_Error
@@ -662,39 +668,81 @@ class WP_MCP_AI_CRM_REST_Controller {
 			);
 		}
 
-		$from = (string) get_post_meta( $post->ID, 'deal_stage', true );
-		if ( '' === $from ) {
-			$from = (string) get_post_meta( $post->ID, '_deal_stage', true );
+		if ( ! class_exists( 'WP_MCP_AI_Tool_Move_Deal_Stage' ) ) {
+			return new WP_Error(
+				'tool_unavailable',
+				__( 'The Move Deal Stage tool is not available.', 'mcp-ai-wpoos-pro' ),
+				array( 'status' => 503 )
+			);
 		}
 
-		if ( $from === $stage ) {
-			return rest_ensure_response( $this->hydrate_deal( $post, true ) );
+		$this->backfill_stage_meta( $post->ID );
+
+		$tool   = new WP_MCP_AI_Tool_Move_Deal_Stage();
+		$result = $tool->execute(
+			array(
+				'deal_id'   => $post->ID,
+				'new_stage' => $stage,
+				'source'    => 'manual',
+			),
+			array(
+				'user_id' => get_current_user_id(),
+				'source'  => 'rest',
+			)
+		);
+
+		if ( is_wp_error( $result ) ) {
+			// Idempotent move: the board may re-send the current stage after a
+			// dropped response. Treat it as success, never as a conflict.
+			if ( 'already_at_stage' === $result->get_error_code() ) {
+				return rest_ensure_response( $this->hydrate_deal( get_post( $post->ID ), true ) );
+			}
+
+			$status = 'item_not_found' === $result->get_error_code() ? 404 : 422;
+
+			return new WP_Error(
+				$result->get_error_code(),
+				$result->get_error_message(),
+				array( 'status' => $status )
+			);
 		}
 
+		// The tool writes pipeline_stage/win_probability; mirror onto the
+		// legacy families so wp-admin lists show the same stage.
+		$probability = WP_MCP_AI_CRM_Pipeline_Stages::probability( $stage );
 		update_post_meta( $post->ID, 'deal_stage', $stage );
 		update_post_meta( $post->ID, '_deal_stage', $stage );
-
-		$probability = WP_MCP_AI_CRM_Pipeline_Stages::probability( $stage );
 		update_post_meta( $post->ID, 'deal_probability', $probability );
 		update_post_meta( $post->ID, '_deal_probability', $probability );
 
-		if ( class_exists( 'WP_MCP_AI_CRM_Stage_History' ) ) {
-			WP_MCP_AI_CRM_Stage_History::record( $post->ID, $from, $stage, 'manual' );
+		return rest_ensure_response( $this->hydrate_deal( get_post( $post->ID ), true ) );
+	}
+
+	/**
+	 * Seed the canonical pipeline_stage key from a legacy family before a move.
+	 *
+	 * Deals created in wp-admin carry deal_stage/_deal_stage, while the toolkit
+	 * tools read pipeline_stage. Without the seed the tool would record an
+	 * empty "from" stage and keep its own key out of sync.
+	 *
+	 * @param int $deal_id Deal post ID.
+	 * @return void
+	 */
+	private function backfill_stage_meta( $deal_id ) {
+		$current = (string) get_post_meta( $deal_id, 'pipeline_stage', true );
+
+		if ( '' !== $current || ! class_exists( 'WP_MCP_AI_CRM_Pipeline_Stages' ) ) {
+			return;
 		}
 
-		/**
-		 * Fires after a deal changes stage through the console.
-		 *
-		 * @since 3.5.0
-		 *
-		 * @param int    $deal_id Deal post ID.
-		 * @param string $from    Previous stage.
-		 * @param string $to      New stage.
-		 * @param string $source  Transition source.
-		 */
-		do_action( 'wp_mcp_ai_deal_stage_changed', $post->ID, $from, $stage, 'manual' );
+		$legacy = (string) $this->first_meta( get_post_meta( $deal_id ), array( 'deal_stage', '_deal_stage' ), '' );
 
-		return rest_ensure_response( $this->hydrate_deal( $post, true ) );
+		if ( '' === $legacy ) {
+			return;
+		}
+
+		update_post_meta( $deal_id, 'pipeline_stage', $legacy );
+		update_post_meta( $deal_id, 'win_probability', WP_MCP_AI_CRM_Pipeline_Stages::probability( $legacy ) );
 	}
 
 	/**
@@ -736,13 +784,20 @@ class WP_MCP_AI_CRM_REST_Controller {
 
 		$lead_id = (int) $this->first_meta( $meta, array( 'lead_id', '_lead_id', 'contact_id' ), 0 );
 
+		$stage = (string) $this->first_meta( $meta, array( 'deal_stage', '_deal_stage', 'pipeline_stage' ), 'prospecting' );
+
+		$probability = $this->first_meta( $meta, array( 'deal_probability', '_deal_probability', 'win_probability' ), null );
+		if ( null === $probability && class_exists( 'WP_MCP_AI_CRM_Pipeline_Stages' ) ) {
+			$probability = WP_MCP_AI_CRM_Pipeline_Stages::probability( $stage );
+		}
+
 		$row = array(
 			'id'          => $post->ID,
 			'title'       => $post->post_title,
 			'amount'      => (float) $this->first_meta( $meta, array( 'deal_amount', '_deal_amount' ), 0 ),
 			'currency'    => (string) $this->first_meta( $meta, array( 'deal_currency', '_deal_currency' ), 'USD' ),
-			'stage'       => (string) $this->first_meta( $meta, array( 'deal_stage', '_deal_stage' ), 'prospecting' ),
-			'probability' => (float) $this->first_meta( $meta, array( 'deal_probability', '_deal_probability' ), 0 ),
+			'stage'       => $stage,
+			'probability' => (float) $probability,
 			'lead_id'     => $lead_id,
 			'contact_id'  => $lead_id,
 			'owner_id'    => (int) $this->first_meta( $meta, array( 'owner_id', '_deal_owner' ), 0 ),
