@@ -26,6 +26,7 @@ wp-mcp-ai-crm-classifier
 wp-mcp-ai-crm-codes
 wp-mcp-ai-crm-consent
 wp-mcp-ai-crm-deliverability
+wp-mcp-ai-crm-dnd
 wp-mcp-ai-crm-email-search-cron
 wp-mcp-ai-crm-engine
 wp-mcp-ai-crm-gmail-listener
@@ -1176,6 +1177,7 @@ wp-mcp-ai-tool-manage-care-plan
 wp-mcp-ai-tool-manage-classroom-push-watch
 wp-mcp-ai-tool-manage-crm-campaign
 wp-mcp-ai-tool-manage-crm-contact
+wp-mcp-ai-tool-manage-crm-dnd
 wp-mcp-ai-tool-manage-crm-segment
 wp-mcp-ai-tool-manage-eca-term
 wp-mcp-ai-tool-manage-eca-waitlist

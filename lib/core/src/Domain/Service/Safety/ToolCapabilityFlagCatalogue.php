@@ -1079,6 +1079,7 @@ final class ToolCapabilityFlagCatalogue
         'manage_context_lifecycle' => array('local-only', 'requires-capability', 'state-changing', 'write'),
         'manage_crm_campaign' => array('database-write', 'pii-access', 'pro', 'requires-capability'),
         'manage_crm_contact' => array('external-dependency', 'pro', 'requires-capability', 'write'),
+        'manage_crm_dnd' => array('database-write', 'pii-access', 'pro', 'requires-capability'),
         'manage_crm_segment' => array('database-write', 'pii-access', 'pro', 'requires-capability'),
         'manage_eca_term' => array('database-write', 'pro'),
         'manage_eca_waitlist' => array('database-write', 'pro'),

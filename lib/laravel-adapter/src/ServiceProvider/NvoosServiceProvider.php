@@ -51,6 +51,7 @@ use Nvoos\Core\Domain\Contract\AudioTranscriptionInterface;
 use Nvoos\Core\Domain\Contract\AutonomousSessionStoreInterface;
 use Nvoos\Core\Domain\Contract\CacheStoreInterface;
 use Nvoos\Core\Domain\Contract\CampaignStoreInterface;
+use Nvoos\Core\Domain\Contract\DndStoreInterface;
 use Nvoos\Core\Domain\Contract\SegmentStoreInterface;
 use Nvoos\Core\Domain\Contract\CapabilityFlagOverridesInterface;
 use Nvoos\Core\Domain\Contract\ChatProfileResolverInterface;
@@ -197,6 +198,7 @@ use Nvoos\Laravel\Adapter\FileUploadService;
 use Nvoos\Laravel\Adapter\CustomerDirectory;
 use Nvoos\Laravel\Adapter\CrmActivityTimelineSource;
 use Nvoos\Laravel\Adapter\CrmCampaignStore;
+use Nvoos\Laravel\Adapter\CrmDndStore;
 use Nvoos\Laravel\Adapter\CrmContactDirectory;
 use Nvoos\Laravel\Adapter\CrmMessageTimelineSource;
 use Nvoos\Laravel\Adapter\CrmSegmentStore;
@@ -678,6 +680,7 @@ class NvoosServiceProvider extends ServiceProvider {
 		$this->app->bind( CrmContactDirectory::class );
 		$this->app->bind( SegmentStoreInterface::class, CrmSegmentStore::class );
 		$this->app->bind( CampaignStoreInterface::class, CrmCampaignStore::class );
+		$this->app->bind( DndStoreInterface::class, CrmDndStore::class );
 		$this->app->bind(
 			ContactTimeline::class,
 			static function ( $app ) {

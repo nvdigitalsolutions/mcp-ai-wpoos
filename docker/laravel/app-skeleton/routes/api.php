@@ -554,6 +554,9 @@ Route::prefix('api/v1')->group(function (): void {
                 Route::get('/contacts/{id}/timeline', [CrmController::class, 'contactTimeline'])->whereNumber('id');
                 Route::get('/contacts/{id}/attribution', [CrmController::class, 'contactAttribution'])->whereNumber('id');
                 Route::get('/contacts/{id}/deals', [CrmController::class, 'contactDeals'])->whereNumber('id');
+Route::get('/contacts/{id}/dnd', [CrmController::class, 'contactDnd'])->whereNumber('id');
+Route::put('/contacts/{id}/dnd', [CrmController::class, 'setContactDnd'])->whereNumber('id');
+Route::delete('/contacts/{id}/dnd', [CrmController::class, 'clearContactDnd'])->whereNumber('id');
 
                 Route::get('/companies', [CrmController::class, 'companies']);
                 Route::get('/companies/{id}', [CrmController::class, 'company'])->whereNumber('id');

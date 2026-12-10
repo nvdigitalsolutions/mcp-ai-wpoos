@@ -410,17 +410,34 @@ class WP_MCP_AI_Tool_Evaluate_Inbound_Message implements WP_MCP_AI_Tool_Interfac
 
 		// --- Step 6: Auto-reply (if enabled) ---
 		if ( ! empty( $arguments['auto_reply'] ) && $contact_id ) {
-			$intent   = ( is_array( $classification ) && isset( $classification['intent'] ) ) ? $classification['intent'] : 'general';
+			$intent = ( is_array( $classification ) && isset( $classification['intent'] ) ) ? $classification['intent'] : 'general';
+
+			// An inbound DND pauses bots and auto-replies; a human can still
+			// reply. Unknown is not a block here — the outbound gate owns
+			// strictness, so an unreadable record never silently replies either.
+			$held = false;
+
+			if ( class_exists( 'WP_MCP_AI_CRM_DND' ) ) {
+				$dnd  = WP_MCP_AI_CRM_DND::status_for( $contact_id );
+				$held = $dnd->blocksInbound();
+			}
+
 			$auto_msg = sprintf(
 				/* translators: %s: intent type */
 				__( 'Thanks for reaching out! Our team will get back to you shortly. (Auto-reply for: %s)', 'mcp-ai-wpoos-pro' ),
 				$intent
 			);
+
 			$result['pipeline']['auto_reply'] = array(
-				'sent'    => true,
+				'sent'    => ! $held,
+				'held'    => $held,
 				'channel' => $channel,
-				'message' => $auto_msg,
+				'message' => $held ? '' : $auto_msg,
 			);
+
+			if ( $held ) {
+				$result['pipeline']['auto_reply']['reason_code'] = 'dnd_inbound';
+			}
 
 			// If this is a support request, include ticket info in auto-reply.
 			if ( is_array( $classification ) && isset( $classification['intent'] ) && 'support_request' === $classification['intent'] && $contact_id ) {
