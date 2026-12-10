@@ -138,6 +138,12 @@ final class ToolProbesTest extends TestCase {
 			array( 'get_place', array( 'place_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
 			array( 'list_places', array(), 'success', array( 'places', 'total' ), array( 'user_id' => 1 ) ),
 
+			// §164.195 — the Place writers. Create answers without a geocoder
+			// because no address part is supplied; update refuses an id that is
+			// not a place.
+			array( 'create_place', array( 'name' => 'Probe Place' ), 'success', array( 'place_id', 'place', 'updated' ), array( 'user_id' => 1 ) ),
+			array( 'update_place', array( 'place_id' => 999999, 'phone' => '+1 876 000' ), 'error', array(), array( 'user_id' => 1 ) ),
+
 			// §164.193 — the research tool refuses a missing query before any
 			// provider or Places call.
 			array( 'research_place', array(), 'error', array(), array( 'user_id' => 1 ) ),

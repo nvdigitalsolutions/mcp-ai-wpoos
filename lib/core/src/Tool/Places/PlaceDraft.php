@@ -22,10 +22,12 @@
  * 4. **Opening hours accept the shapes a migration produces** — `"09:00 -
  *    17:00"`, `[open, close]`, `{open, close, closed}`, `"closed"` — and
  *    normalise `9:00`, `9`, `9am` and `5pm` to the domain's 24-hour `HH:MM`.
- * 5. **Unmodelled fields are reported, never silently dropped.** `source_url`,
- *    `parent_place_id`, `relationship_type`, `review_distribution`, the
- *    arbitrary `details` bag, `hours_text`/`serve_days` and `video` have no
- *    aggregate field; the caller surfaces their names once per run.
+ * 5. **Unmodelled fields are reported, never silently dropped.**
+ *    `hours_text`, `serve_days` and `video` have no aggregate field; the
+ *    caller surfaces their names once per run. The five fields the aggregate
+ *    gained in §164.195 — `source_url`, `parent_place_id`,
+ *    `relationship_type`, `review_distribution` and the `details` bag — are
+ *    mapped here, so an import no longer reports them.
  *
  * @package Nvoos\Core
  * @since   3.3.0
@@ -47,6 +49,7 @@ use Nvoos\Core\Domain\ValueObject\PlaceAddress;
 use Nvoos\Core\Domain\ValueObject\PlaceRating;
 use Nvoos\Core\Domain\ValueObject\PlaceSocials;
 use Nvoos\Core\Domain\ValueObject\PlaceTerm;
+use Nvoos\Core\Domain\ValueObject\ReviewDistribution;
 
 final class PlaceDraft
 {
@@ -56,11 +59,6 @@ final class PlaceDraft
      * @var list<string>
      */
     public const UNSUPPORTED = array(
-        'source_url',
-        'parent_place_id',
-        'relationship_type',
-        'review_distribution',
-        'details',
         'hours_text',
         'serve_days',
         'video',
@@ -96,6 +94,11 @@ final class PlaceDraft
      */
     public static function fromArray(array $item): self
     {
+        // A source may put the modelled facts inside the `details` bag, which
+        // is where the reference stored them. Lift them first so one item
+        // vocabulary covers both spellings.
+        $item = self::liftDetails($item);
+
         $title = self::text($item, 'name');
 
         if (null === $title) {
@@ -276,6 +279,44 @@ final class PlaceDraft
             $values['criteria'] = $criteria;
         }
 
+        $parentPlaceId = self::integer($item, 'parent_place_id');
+
+        if (null !== $parentPlaceId && $parentPlaceId > 0) {
+            $values['parentPlaceId'] = $parentPlaceId;
+        }
+
+        $relationship = self::text($item, 'relationship_type');
+
+        if (null !== $relationship) {
+            $relationship = strtolower($relationship);
+
+            if (in_array($relationship, Place::RELATIONSHIPS, true)) {
+                $values['relationshipType'] = $relationship;
+            }
+        }
+
+        $sourceUrl = self::text($item, 'source_url');
+
+        if (null !== $sourceUrl && Place::isSourceUrl($sourceUrl)) {
+            $values['sourceUrl'] = $sourceUrl;
+        }
+
+        $distribution = self::reviewDistribution($item['review_distribution'] ?? null);
+
+        if (null !== $distribution) {
+            $values['reviewDistribution'] = $distribution;
+        }
+
+        $details = $item['details'] ?? null;
+
+        if (is_array($details)) {
+            $residual = Place::residualDetails($details);
+
+            if (array() !== $residual) {
+                $values['details'] = $residual;
+            }
+        }
+
         $unsupported = array();
 
         foreach (self::UNSUPPORTED as $key) {
@@ -295,6 +336,73 @@ final class PlaceDraft
     public function unsupported(): array
     {
         return $this->unsupported;
+    }
+
+    /**
+     * Fold the aggregate-modelled keys out of a `details` bag.
+     *
+     * A tool caller may put `criteria`, `claimable`, `claim_approved`,
+     * `google_url` or `legacy_id` inside `details`, which is where the
+     * reference stored them. The first-class argument wins; the bag fills the
+     * gap. The returned `details` is always the residual, so a fact never
+     * travels twice.
+     *
+     * @param array<string, mixed> $arguments Tool arguments.
+     *
+     * @return array<string, mixed>
+     */
+    public static function liftDetails(array $arguments): array
+    {
+        $details = $arguments['details'] ?? null;
+
+        if (! is_array($details)) {
+            return $arguments;
+        }
+
+        $modelled = array_intersect_key($details, array_flip(Place::MODELLED_DETAIL_KEYS));
+
+        foreach (array_keys($modelled) as $key) {
+            if (! array_key_exists($key, $arguments)) {
+                $arguments[ $key ] = $modelled[ $key ];
+            }
+        }
+
+        $arguments['details'] = Place::residualDetails($details);
+
+        return $arguments;
+    }
+
+    /**
+     * Parse the reference's `business_hours` shapes into opening-hour values.
+     *
+     * Shared by import, create and update so the three cannot disagree about
+     * what `"9:00 - 17:00"`, `[open, close]` or `"closed"` means.
+     *
+     * @return list<OpeningHours>
+     */
+    public static function openingHours(mixed $value): array
+    {
+        return self::hours($value);
+    }
+
+    /**
+     * A string-or-list value as a unique list of non-empty strings.
+     *
+     * @return list<string>
+     */
+    public static function stringList(mixed $value): array
+    {
+        return self::listOf($value);
+    }
+
+    /**
+     * A category, location or tag value as a list of terms.
+     *
+     * @return list<PlaceTerm>
+     */
+    public static function termsFromValue(mixed $value): array
+    {
+        return self::terms(self::listOf($value));
     }
 
     /**
@@ -399,6 +507,11 @@ final class PlaceDraft
             bookingHotelId: $this->values['bookingHotelId'] ?? null,
             ubereatsStoreId: $this->values['ubereatsStoreId'] ?? null,
             legacyId: $this->values['legacyId'] ?? null,
+            parentPlaceId: $this->values['parentPlaceId'] ?? null,
+            relationshipType: $this->values['relationshipType'] ?? null,
+            sourceUrl: $this->values['sourceUrl'] ?? null,
+            reviewDistribution: $this->values['reviewDistribution'] ?? null,
+            details: $this->values['details'] ?? array(),
         );
     }
 
@@ -448,6 +561,13 @@ final class PlaceDraft
             legacyId: $this->values['legacyId'] ?? $existing->legacyId,
             createdAt: $existing->createdAt,
             updatedAt: $existing->updatedAt,
+            parentPlaceId: $this->values['parentPlaceId'] ?? $existing->parentPlaceId,
+            relationshipType: $this->values['relationshipType'] ?? $existing->relationshipType,
+            sourceUrl: $this->values['sourceUrl'] ?? $existing->sourceUrl,
+            reviewDistribution: $this->values['reviewDistribution'] ?? $existing->reviewDistribution,
+            details: array() !== ( $this->values['details'] ?? array() )
+                ? array_merge($existing->details, $this->values['details'])
+                : $existing->details,
         );
     }
 
@@ -774,6 +894,22 @@ final class PlaceDraft
         $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
 
         return null === $slug ? '' : trim($slug, '-');
+    }
+
+    /**
+     * Normalise a per-star distribution.
+     *
+     * A JSON-object string is accepted because the migration feed stores one; a
+     * list is refused by the value object (its direction is undocumented), and
+     * the item stays importable with the ambiguous count dropped.
+     */
+    private static function reviewDistribution(mixed $value): ?ReviewDistribution
+    {
+        try {
+            return ReviewDistribution::fromValue($value);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
     }
 
     /**

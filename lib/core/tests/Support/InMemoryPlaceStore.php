@@ -268,6 +268,11 @@ final class InMemoryPlaceStore implements PlaceStoreInterface, PlaceEnrichmentSt
             legacyId: $place->legacyId,
             createdAt: $place->createdAt,
             updatedAt: $place->updatedAt,
+            parentPlaceId: $place->parentPlaceId,
+            relationshipType: $place->relationshipType,
+            sourceUrl: $place->sourceUrl,
+            reviewDistribution: $place->reviewDistribution,
+            details: $place->details,
         );
     }
 }

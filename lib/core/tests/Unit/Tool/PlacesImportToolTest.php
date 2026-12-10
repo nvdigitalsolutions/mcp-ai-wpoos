@@ -242,14 +242,51 @@ final class PlacesImportToolTest extends TestCase
                 'source'       => 'json_array',
                 'auto_geocode' => false,
                 'data'         => array(
-                    array('name' => 'A', 'source_url' => 'https://example.test/a'),
-                    array('name' => 'B', 'source_url' => 'https://example.test/b', 'parent_place_id' => 1),
+                    array('name' => 'A', 'hours_text' => 'Daily 9-5'),
+                    array('name' => 'B', 'hours_text' => 'Daily 9-5', 'video' => 'https://video.example.test/b'),
                 ),
             ),
             self::CONTEXT
         );
 
-        $this->assertSame(array('parent_place_id', 'source_url'), $result['data']['unsupported_fields']);
+        $this->assertSame(array('hours_text', 'video'), $result['data']['unsupported_fields']);
+    }
+
+    public function test_hierarchy_provenance_and_distribution_are_imported(): void
+    {
+        $store = new InMemoryPlaceStore();
+        $tool  = $this->tool($store);
+
+        $result = $tool->execute(
+            array(
+                'source'       => 'json_array',
+                'auto_geocode' => false,
+                'data'         => array(
+                    array(
+                        'name'                => 'Beach Bar',
+                        'source_url'          => 'https://example.test/beach-bar',
+                        'parent_place_id'     => 7,
+                        'relationship_type'   => 'part_of',
+                        'review_distribution' => array(5 => 3),
+                        'details'             => array('video' => 'https://video.example.test/bar'),
+                    ),
+                ),
+            ),
+            self::CONTEXT
+        );
+
+        $this->assertSame(1, $result['data']['created']);
+        $this->assertSame(array(), $result['data']['unsupported_fields']);
+
+        $place = $store->find(1);
+
+        $this->assertNotNull($place);
+        $this->assertSame(7, $place->parentPlaceId);
+        $this->assertSame('part_of', $place->relationshipType);
+        $this->assertSame('https://example.test/beach-bar', $place->sourceUrl);
+        $this->assertNotNull($place->reviewDistribution);
+        $this->assertSame(3, $place->reviewDistribution->counts[5]);
+        $this->assertSame(array('video' => 'https://video.example.test/bar'), $place->details);
     }
 
     public function test_auto_geocode_fills_coordinates_without_failing_the_item(): void

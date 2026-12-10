@@ -424,6 +424,7 @@
             "paper_store_import"
         ],
         "places": [
+            "create_place",
             "delete_place",
             "enrich_place_coordinates",
             "enrich_place_details",
@@ -432,7 +433,8 @@
             "list_places",
             "place_providers",
             "research_place",
-            "search_and_save_places"
+            "search_and_save_places",
+            "update_place"
         ],
         "project-management": [
             "add_task_dependency",

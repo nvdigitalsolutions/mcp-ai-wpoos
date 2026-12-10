@@ -52,6 +52,7 @@ use Nvoos\Core\Domain\ValueObject\PlaceAddress;
 use Nvoos\Core\Domain\ValueObject\PlaceRating;
 use Nvoos\Core\Domain\ValueObject\PlaceSocials;
 use Nvoos\Core\Domain\ValueObject\PlaceTerm;
+use Nvoos\Core\Domain\ValueObject\ReviewDistribution;
 
 /**
  * Stateless WP_Post / Place translation.
@@ -174,7 +175,12 @@ final class WP_MCP_AI_Place_Mapper {
 				self::read_string_meta( $place_id, '_place_ubereats_store_id' ),
 				self::read_legacy_id( $details ),
 				self::read_date( (string) $post->post_date_gmt ),
-				self::read_date( (string) $post->post_modified_gmt )
+				self::read_date( (string) $post->post_modified_gmt ),
+				self::read_parent_place_id( $post ),
+				self::read_relationship_type( $place_id ),
+				self::read_source_url( $place_id ),
+				self::read_review_distribution( $place_id ),
+				Place::residualDetails( $details )
 			);
 		} catch ( \InvalidArgumentException $exception ) {
 			// A malformed legacy row must not take a whole catalogue render
@@ -308,7 +314,86 @@ final class WP_MCP_AI_Place_Mapper {
 			$arguments['legacy_id'] = $place->legacyId;
 		}
 
+		if ( null !== $place->relationshipType ) {
+			$arguments['relationship_type'] = $place->relationshipType;
+		}
+
+		if ( null !== $place->sourceUrl ) {
+			$arguments['source_url'] = $place->sourceUrl;
+		}
+
+		if ( null !== $place->reviewDistribution ) {
+			$arguments['review_distribution'] = $place->reviewDistribution->toArray();
+		}
+
+		if ( array() !== $place->details ) {
+			$arguments['details'] = $place->details;
+		}
+
 		return $arguments;
+	}
+
+	/**
+	 * The parent post, when one is set.
+	 *
+	 * WordPress stores the hierarchy in `post_parent`, not in meta.
+	 *
+	 * @param \WP_Post $post Place post.
+	 * @return int|null
+	 */
+	private static function read_parent_place_id( $post ) {
+		$parent = isset( $post->post_parent ) ? (int) $post->post_parent : 0;
+
+		return $parent > 0 ? $parent : null;
+	}
+
+	/**
+	 * The relationship meta, when it is in the aggregate's vocabulary.
+	 *
+	 * A legacy row may carry a word the aggregate does not know; it maps to null
+	 * rather than failing the whole place.
+	 *
+	 * @param int $place_id Place id.
+	 * @return string|null
+	 */
+	private static function read_relationship_type( $place_id ) {
+		$value = self::read_string_meta( $place_id, '_place_relationship_type' );
+
+		if ( null === $value ) {
+			return null;
+		}
+
+		$value = strtolower( $value );
+
+		return in_array( $value, Place::RELATIONSHIPS, true ) ? $value : null;
+	}
+
+	/**
+	 * The provenance URL, when it is an absolute http(s) URL.
+	 *
+	 * @param int $place_id Place id.
+	 * @return string|null
+	 */
+	private static function read_source_url( $place_id ) {
+		$value = self::read_string_meta( $place_id, '_place_source_url' );
+
+		return null !== $value && Place::isSourceUrl( $value ) ? $value : null;
+	}
+
+	/**
+	 * The per-star review counts, when the stored map is usable.
+	 *
+	 * @param int $place_id Place id.
+	 * @return ReviewDistribution|null
+	 */
+	private static function read_review_distribution( $place_id ) {
+		$value = get_post_meta( $place_id, '_place_review_distribution', true );
+
+		try {
+			return is_array( $value ) ? ReviewDistribution::fromArray( $value ) : null;
+		} catch ( \InvalidArgumentException ) {
+			return null;
+		}
 	}
 
 	/**

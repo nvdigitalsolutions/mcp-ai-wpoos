@@ -1690,6 +1690,15 @@ return array(
 			'evidence' => 'docker/laravel/app-skeleton/tests/Feature/ImageAndFileToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'openWorldHint' => false ),
 		),
+		'create_place' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Places\\CreatePlaceTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'Ports the place creator over PlaceDraft and PlacesService (Proposal 164 section 164.195): the reference argument list for address, coordinates, contact, hours, price, amenities, terms, partner links, hierarchy and provenance, with auto_geocode filling coordinates when a geocoder is configured. Corrections: a place_id is refused (use update_place); coordinates are all-or-nothing; a parent must exist and a relationship needs one; source_url must be an absolute http(s) URL. hours_text, serve_days and video are refused by name; video belongs in details.',
+			'evidence' => 'lib/core/tests/Unit/Tool/PlacesWriteToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true ),
+		),
 		'delete_place' => array(
 			'class' => 'Nvoos\\Core\\Tool\\Places\\DeletePlaceTool',
 			'readiness' => 'ready',
@@ -5973,6 +5982,15 @@ return array(
 			'reason' => 'Ports the partial event update (Proposal 164 section 164.84). Only supplied fields change; the rest are carried from the stored record. Corrections: the effective record is validated after merging, so moving the start past the end or clearing the start while keeping the end is refused with the field that must change; _event_all_day is recomputed whenever a time is touched, where WordPress never touched it; dates and clock times are validated, where WordPress stored any string; attendees must be a list; an unknown type is refused. The store edit rule is enforced, which the WordPress update tool never checked.',
 			'evidence' => 'lib/core/tests/Unit/Tool/CalendarEventToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false ),
+		),
+		'update_place' => array(
+			'class' => 'Nvoos\\Core\\Tool\\Places\\UpdatePlaceTool',
+			'readiness' => 'ready',
+			'parity' => 'port',
+			'probe' => 'call',
+			'reason' => 'Ports the partial place update (Proposal 164 section 164.195) with a PATCH contract: an omitted field keeps its value, null clears a nullable field and an empty list clears a collection. Every declared reference field is applied; the reference declared twitter, youtube, gallery, featured, tags and location and then dropped them. Corrections: coordinates are all-or-nothing; a parent must exist and cannot be self, and a detach clears the relationship; source_url must be an absolute http(s) URL and an invalid email is refused. hours_text, serve_days and video are refused by name.',
+			'evidence' => 'lib/core/tests/Unit/Tool/PlacesWriteToolsTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false ),
 		),
 		'update_post' => array(
 			'class' => 'Nvoos\\Core\\Tool\\UpdatePostTool',
