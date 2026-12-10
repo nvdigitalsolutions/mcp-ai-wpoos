@@ -1104,6 +1104,12 @@ above and PR the artifact diffs. Verified 2026-10-22 (PR #7182): 16 files
 2 of 4 TMA entries, saas drift-manifest, root chat/http-client assets;
 spa-v2 + complete-velocity came out byte-identical (rebuilt same-day).
 
+**A dependency bump can break the bundler itself.** If `build:js:pro` fails
+with `Could not resolve` for an optional SDK that a vendor package requires
+lazily (unzipper 0.12.5 -> `@aws-sdk/client-s3`, 2026-12-10), externalize it
+in `esbuild.config.pro.js` instead of installing it — see
+`mcp-ai-wpoos-dependabot-loop` Step 7.
+
 **Vendor is tracked in production state — never commit composer regen.**
 `composer install` rewrites `vendor/composer/autoload_*.php` +
 `installed.{json,php}` to the dev flavor; committing them breaks cloning
