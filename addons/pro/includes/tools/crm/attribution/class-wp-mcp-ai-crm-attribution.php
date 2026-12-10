@@ -159,6 +159,13 @@ class WP_MCP_AI_CRM_Attribution {
 			}
 		}
 
+		$raw = array_filter(
+			$raw,
+			static function ( $value ) {
+				return '' !== trim( (string) $value );
+			}
+		);
+
 		$referrer = isset( $_SERVER['HTTP_REFERER'] )
 			? esc_url_raw( wp_unslash( (string) $_SERVER['HTTP_REFERER'] ) )
 			: '';
@@ -174,7 +181,11 @@ class WP_MCP_AI_CRM_Attribution {
 			? sanitize_text_field( wp_unslash( (string) $_SERVER['REQUEST_URI'] ) )
 			: '';
 
-		if ( '' !== $host && '' !== $uri ) {
+		// The landing URL is context for a real acquisition signal, not a
+		// signal by itself: every page view has one. Only attach it once a
+		// tracking parameter or an external referrer has been captured, so a
+		// direct visit with no attribution data never creates a touch.
+		if ( '' !== $host && '' !== $uri && array() !== $raw ) {
 			$raw['landing_url'] = ( is_ssl() ? 'https://' : 'http://' ) . $host . $uri;
 		}
 
