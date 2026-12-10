@@ -3239,6 +3239,15 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/CrmInteractionToolsTest.php',
 			'annotations' => array( 'readOnlyHint' => true, 'idempotentHint' => true, 'openWorldHint' => false ),
 		),
+		'get_contact_timeline' => array(
+			'class' => 'Nvoos\Core\Tool\Crm\\GetContactTimelineTool',
+			'readiness' => 'unavailable',
+			'parity' => 'new',
+			'probe' => 'call',
+			'reason' => 'The tool, DTOs and aggregator are implemented in lib/core with tests, but the Laravel Eloquent timeline source is not bound yet (Proposal 194 P0-A Laravel slice). The WordPress Pro tool serves the same slug over the CRM message log, activities and stage history. Marked unavailable so the Laravel registry does not advertise a tool whose constructor cannot be resolved.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Crm/GetContactTimelineToolTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'idempotentHint' => true, 'openWorldHint' => false ),
+		),
 		'get_crm_handover' => array(
 			'class' => 'Nvoos\Core\Tool\Crm\\GetCrmHandoverTool',
 			'readiness' => 'ready',

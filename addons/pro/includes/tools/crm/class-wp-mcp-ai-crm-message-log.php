@@ -445,6 +445,130 @@ class WP_MCP_AI_CRM_Message_Log {
 	}
 
 	/**
+	 * Query logged inbound messages.
+	 *
+	 * The log stores inbound messages only, so there is no direction filter.
+	 * This is the read path the timeline and the WhatsApp window use.
+	 *
+	 * @since 3.5.0
+	 *
+	 * @param array $args {
+	 *     @type int    $contact_id Contact/lead id.
+	 *     @type string $channel    Channel slug.
+	 *     @type string $after      Inclusive lower date bound.
+	 *     @type string $before     Inclusive upper date bound.
+	 *     @type int    $limit      Max rows (1-200). Default 50.
+	 *     @type int    $page       Page number. Default 1.
+	 *     @type string $order      ASC|DESC. Default DESC.
+	 * }
+	 * @return array<int, array>
+	 */
+	public static function query( $args = array() ) {
+		$args = wp_parse_args(
+			$args,
+			array(
+				'contact_id' => 0,
+				'channel'    => '',
+				'after'      => '',
+				'before'     => '',
+				'limit'      => 50,
+				'page'       => 1,
+				'order'      => 'DESC',
+			)
+		);
+
+		$meta_query = array( 'relation' => 'AND' );
+		$contact_id = absint( $args['contact_id'] );
+		$channel    = sanitize_key( $args['channel'] );
+
+		if ( $contact_id > 0 ) {
+			$meta_query[] = array(
+				'key'     => '_contact_id',
+				'value'   => $contact_id,
+				'compare' => '=',
+				'type'    => 'NUMERIC',
+			);
+		}
+
+		if ( '' !== $channel ) {
+			$meta_query[] = array(
+				'key'     => '_channel',
+				'value'   => $channel,
+				'compare' => '=',
+			);
+		}
+
+		$query_args = array(
+			'post_type'      => self::POST_TYPE,
+			'post_status'    => 'publish',
+			'posts_per_page' => max( 1, min( 200, absint( $args['limit'] ) ) ),
+			'paged'          => max( 1, absint( $args['page'] ) ),
+			'meta_query'     => $meta_query, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			'orderby'        => 'date',
+			'order'          => ( 'ASC' === strtoupper( (string) $args['order'] ) ) ? 'ASC' : 'DESC',
+		);
+
+		$after  = trim( (string) $args['after'] );
+		$before = trim( (string) $args['before'] );
+
+		if ( '' !== $after || '' !== $before ) {
+			$date_query = array( 'inclusive' => true );
+
+			if ( '' !== $after ) {
+				$date_query['after'] = $after;
+			}
+
+			if ( '' !== $before ) {
+				$date_query['before'] = $before;
+			}
+
+			$query_args['date_query'] = $date_query;
+		}
+
+		$query = new WP_Query( $query_args );
+
+		$rows = array();
+		foreach ( $query->posts as $post ) {
+			$rows[] = self::format_message( $post );
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * The last inbound message timestamp for a contact and channel.
+	 *
+	 * Used by the WhatsApp 24-hour customer-service window. Returns 0 when
+	 * there is no logged inbound message.
+	 *
+	 * @since 3.5.0
+	 *
+	 * @param int    $contact_id Contact/lead id.
+	 * @param string $channel    Channel slug. Default whatsapp.
+	 * @return int Unix timestamp, or 0.
+	 */
+	public static function last_inbound( $contact_id, $channel = 'whatsapp' ) {
+		$rows = self::query(
+			array(
+				'contact_id' => absint( $contact_id ),
+				'channel'    => $channel,
+				'limit'      => 1,
+				'order'      => 'DESC',
+			)
+		);
+
+		if ( empty( $rows ) ) {
+			return 0;
+		}
+
+		$row = $rows[0];
+		$raw = ! empty( $row['logged_at'] ) ? $row['logged_at'] : $row['date'];
+		$ts  = strtotime( (string) $raw );
+
+		return $ts > 0 ? $ts : 0;
+	}
+
+	/**
 	 * Get channel volume statistics.
 	 *
 	 * @since 2.9.0
