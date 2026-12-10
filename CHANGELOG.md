@@ -28,6 +28,20 @@
 - **Deal stage key drift.** Hydration reads `deal_stage`, `_deal_stage` and the toolkit's `pipeline_stage`; the stage endpoint backfills `pipeline_stage` from the legacy value before a move and mirrors the result back.
 - **Serialised meta on the all-meta read path.** `get_post_meta()` without a key returns serialised values; the CRM hydration helpers now `maybe_unserialize()` them, so array-shaped tags and company contacts render.
 
+### Added — CRM Laravel parity (Proposal 195 S5)
+
+- **The CRM surface now serves on the Laravel runtime.** `/api/v1/crm/*` serves contacts, companies, deals (with the stage ledger and stage moves), the merged contact timeline, attribution, the pipeline summary, the inbox read model, and segments and campaigns with previews, transitions and results. Response shapes mirror the WordPress controller because the Pro SPA is the contract.
+- **Two contract stores and a composed timeline.** `CrmSegmentStore` and `CrmCampaignStore` implement the shared `SegmentStoreInterface`/`CampaignStoreInterface` over `nvoos_crm_segments`/`nvoos_crm_campaigns`; `ContactTimeline` is composed from `CrmActivityTimelineSource` and `CrmMessageTimelineSource`. `CrmContactDirectory` is the one reader, shared by the controller and the segment store, so a listed contact and an evaluated contact cannot disagree.
+- **Readiness flipped.** `manage_crm_segment`, `manage_crm_campaign`, `get_crm_campaign_performance` and `get_contact_timeline` are `ready`, with the Laravel feature test as evidence. The adapter suite's `ToolReadinessRegistrationTest` builds every servable tool.
+- **Per-estate isolation.** The new tables carry `tenant_id`; package models scope every read through a host-registered `TenantScope` resolver, so the same slug can exist in two estates with different definitions and results.
+- **Honest limits.** The Laravel inbox reads ingested messages but cannot reply — `POST /crm/conversations/{id}/reply` answers `channel_transport_unavailable` (501 with a gate payload) because no channel transport exists here. Campaign records, transitions and counters are served, but scheduling reports `runner:false` until a transport exists. Content rows (`nvoos_posts`) remain estate-agnostic, a runtime-wide limitation rather than a CRM choice.
+
+### Fixed — CRM contract classification and cache staleness
+
+- **CRM endpoint classification.** The shared endpoint contract listed `crm` for both runtimes but the Laravel capability `REASONS` map omitted it, so the key reported as an unexplained gap (hidden by a stale container copy of the app). It is now classified `route`, the contract's canonical reason matches, and the WordPress override stays `toolkit-shaped`.
+- **Campaign id cache staleness.** A cached campaign post id was trusted through the object cache, so a stale in-memory post could vouch for a deleted row or a reused id. The lookup now reads through the cache and verifies the post type; a regression test pins the failure mode.
+- **CRM merge-conflict cleanup.** The upstream PSR-12 reformat left committed conflict markers in the CRM segment/campaign stores and the campaign tests; the markers are resolved with the local semantic changes retained (empty-rule guard, owner backfill, runner tests) and the files pass the style gate.
+
 ### Changed — window #8813–#8850
 
 - **Cart and storefront correctness.** The bridge reconciles cart sync instead of

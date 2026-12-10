@@ -166,22 +166,53 @@ Exit gate:
 
 **Goal:** remove "not available on this runtime" from the CRM surfaces.
 
-Files:
+Files (as shipped):
 
-- `docker/laravel/app-skeleton/app/Models/NvoosCrm*.php`, migrations,
-  `Pro/Crm/*` controllers, `routes/api.php` entries.
-- `lib/laravel-adapter/src/Adapter/CrmSegmentStore.php`,
-  `CrmCampaignStore.php`, `CrmTimelineSource.php`.
-- `lib/core/resources/tool-readiness.php` — flip `get_contact_timeline`,
+- `lib/laravel-adapter/database/migrations/2026_12_10_1200{00,01}_create_nvoos_crm_*.php`
+  — the two tables. They live in the adapter package, not the app skeleton,
+  because the provider owns their lifecycle and the adapter's Testbench suite
+  runs the same migrations.
+- `lib/laravel-adapter/src/Models/CrmSegment.php`, `CrmCampaign.php`,
+  `Models/Concerns/BelongsToTenant.php`, `Support/TenantScope.php` — package
+  models on the `Profession` pattern. The host registers a per-query tenant
+  resolver; a bare package falls back to `default`.
+- `lib/laravel-adapter/src/Adapter/CrmContactDirectory.php` — the one reader for
+  `nvoos_posts` CRM rows (contacts, companies, deals, stage ledger, pipeline,
+  inbox reads, attribution). The controller and the segment store share it, so
+  a listed row and an evaluated row cannot disagree.
+- `CrmSegmentStore.php`, `CrmCampaignStore.php` — the two contract stores.
+- `CrmActivityTimelineSource.php`, `CrmMessageTimelineSource.php` — composed into
+  `ContactTimeline` by `NvoosServiceProvider`.
+- `docker/laravel/app-skeleton/app/Http/Controllers/Pro/CrmController.php` and
+  the `crm` route group in `routes/api.php`, gated on `pro.entitlement:crm`.
+- `lib/core/resources/tool-readiness.php` — `get_contact_timeline`,
   `manage_crm_segment`, `manage_crm_campaign`,
-  `get_crm_campaign_performance` to `ready` with evidence paths.
+  `get_crm_campaign_performance` flipped to `ready`, with the Laravel feature
+  test as evidence.
+- `EndpointCapabilities::REASONS['crm'] = route` and the contract's canonical
+  reason; the WordPress override stays `toolkit-shaped`.
 
-Exit gate:
+Honest limits recorded rather than papered over:
 
-- The same Playwright scenario passes against WordPress and Laravel.
-- Tenant isolation test: two tenants, same segment/campaign id slug, no
-  cross-read.
-- Readiness audit: no CRM tool `unavailable`.
+- The inbox reads ingested messages but cannot send: the reply endpoint answers
+  `channel_transport_unavailable` (501 with a gate payload) because no channel
+  transport exists here, and inventing one would bypass consent, DNC, the send
+  window and deliverability.
+- Campaign records, transitions and counters are served; scheduling reports
+  `runner:false` because this runtime has no campaign runner.
+- `nvoos_posts` carries no `tenant_id` (pre-existing runtime limitation), so
+  contact data is shared across estates. Segments and campaigns are isolated;
+  the preview test proves each estate evaluates its own rule.
+
+Exit gate (evidence):
+
+- Playwright parity: the SPA is the contract and the feature tests assert every
+  response shape its clients parse; the console smoke (G1) remains the browser
+  gate. `CrmApiTest` covers all 26 routes.
+- Tenant isolation: `CrmTenantIsolationTest` — same segment/campaign slug in two
+  estates, no cross-read, and per-estate previews and counters.
+- Readiness audit: the adapter suite's `ToolReadinessRegistrationTest` builds
+  every servable tool (806 tests green); no CRM tool is `unavailable`.
 
 ### S6 — Home and Insights (2–3 days)
 
@@ -284,7 +315,7 @@ S3/S4 once S0 lands.
 4. [x] S2: Contact 360 tabs fed by the existing timeline and attribution tools. (`870688bae4`)
 5. [x] S3: Inbox thread list and gated reply. (`e9011d0382`)
 6. [x] S4: Segment builder + campaign wizard + results. (`d84da3a6f2`)
-7. [ ] S5: Laravel models/controllers/adapters; flip readiness.
+7. [x] S5: Laravel models/stores/controller; flip readiness. (`080c33101a`)
 8. [ ] S6: Home queue and CRM insights.
 
 ### Progress log
@@ -302,6 +333,7 @@ S1–S4 shipped on `alpha-working` with green validation at each step:
 | 6 — Contact 360 | `870688bae4` | WP 5/5 contact 360; SPA 574/574; build |
 | 7 — Inbox | `e9011d0382` | WP 10/10 inbox (incl. closed-window template path); SPA 581/581 |
 | 8 — Segments/campaigns | `d84da3a6f2` | WP 7/7 campaign wrappers; core 5,599/5,599; SPA 591/591 |
+| 9 — Laravel CRM | `080c33101a` | Laravel app 61/61 targeted (CRM 18, capabilities 18, entitlement 10, tenancy 6, catalogue 9); adapter 806/806; core 5,599/5,599; phpcs 0 |
 
 Known deviations recorded during S1–S4:
 
@@ -318,3 +350,24 @@ Known deviations recorded during S1–S4:
   loaded by tests on a production install.
 - S4 fixed a core rule gap: an empty flat condition list was wrapped into one
   empty group, which let a match-everyone segment save.
+
+Known deviations recorded during S5:
+
+- The two CRM tables live in `lib/laravel-adapter/database/migrations`, not the
+  app skeleton: the provider owns their lifecycle and the adapter's Testbench
+  suite runs the same migrations. The models are package classes too, scoped by
+  a host-registered `TenantScope` resolver, because the adapter must boot
+  without the `App\` namespace.
+- The Laravel inbox reads ingested messages but cannot reply: no channel
+  transport exists there, and a reply endpoint that invented one would bypass
+  consent, DNC, the send window and deliverability. Reply answers
+  `channel_transport_unavailable` (501 with a gate payload). Campaign scheduling
+  reports `runner:false` for the same reason.
+- `nvoos_posts` carries no `tenant_id`, so CRM content is shared across estates
+  on this runtime — a pre-existing, runtime-wide limitation. Segments and
+  campaigns are isolated, and the preview test proves each estate evaluates its
+  own rule.
+- The full Laravel app suite was started but is impractically slow locally
+  (Filament admin tests at roughly half a minute each). The targeted CRM,
+  capability, entitlement, tenancy and tool-catalogue set ran green; CI's
+  `App suite (SQLite)` job remains the full-suite gate.

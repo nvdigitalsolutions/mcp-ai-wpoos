@@ -161,6 +161,7 @@ final class EndpointCapabilities
         'commandCenter' => self::ROUTE,
         'contentGraph' => self::EXTERNAL_PRODUCT,
         'cost' => self::ROUTE,
+        'crm' => self::ROUTE,
         'dashboardsSchema' => self::ROUTE,
         'database' => self::RUNTIME_ADAPTABLE,
         'diagnostics' => self::ROUTE,
