@@ -32,6 +32,9 @@ use Nvoos\Core\Application\Tool\ToolRegistry;
 use Nvoos\Core\Infrastructure\Cloudways\CloudwaysClient;
 use Nvoos\Core\Infrastructure\Frappe\FrappeClient;
 use Nvoos\Core\Infrastructure\Gtmetrix\GtmetrixClient;
+use Nvoos\Core\Infrastructure\EmailMarketing\BrevoClient;
+use Nvoos\Core\Infrastructure\EmailMarketing\MailgunClient;
+use Nvoos\Core\Infrastructure\EmailMarketing\MailjetClient;
 use Nvoos\Core\Infrastructure\Google\GoogleCalendarClient;
 use Nvoos\Core\Infrastructure\Okf\FilesystemBundleLocator;
 use Nvoos\Core\Infrastructure\PaperStore\JsonPaperStore;
@@ -74,6 +77,9 @@ use Nvoos\Laravel\Health\PackageHealthReport;
 use Nvoos\Core\Domain\Contract\CloudwaysClientInterface;
 use Nvoos\Core\Domain\Contract\FrappeClientInterface;
 use Nvoos\Core\Domain\Contract\GtmetrixClientInterface;
+use Nvoos\Core\Domain\Contract\BrevoClientInterface;
+use Nvoos\Core\Domain\Contract\MailgunClientInterface;
+use Nvoos\Core\Domain\Contract\MailjetClientInterface;
 use Nvoos\Core\Domain\Contract\GoogleCalendarClientInterface;
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\HtmlToPdfInterface;
@@ -754,6 +760,37 @@ class NvoosServiceProvider extends ServiceProvider {
 			CloudwaysClientInterface::class,
 			static function ( $app ) {
 				return new CloudwaysClient(
+					$app->make( SettingsStoreInterface::class ),
+					$app->make( HttpClientInterface::class ),
+				);
+			}
+		);
+		// Transactional-email providers. The singletons exist only to keep the
+		// endpoint override in one place; credentials and the default sender are
+		// read from the settings store on every call, using the WordPress option
+		// keys, so a migrated install keeps its configuration.
+		$this->app->singleton(
+			BrevoClientInterface::class,
+			static function ( $app ) {
+				return new BrevoClient(
+					$app->make( SettingsStoreInterface::class ),
+					$app->make( HttpClientInterface::class ),
+				);
+			}
+		);
+		$this->app->singleton(
+			MailjetClientInterface::class,
+			static function ( $app ) {
+				return new MailjetClient(
+					$app->make( SettingsStoreInterface::class ),
+					$app->make( HttpClientInterface::class ),
+				);
+			}
+		);
+		$this->app->singleton(
+			MailgunClientInterface::class,
+			static function ( $app ) {
+				return new MailgunClient(
 					$app->make( SettingsStoreInterface::class ),
 					$app->make( HttpClientInterface::class ),
 				);

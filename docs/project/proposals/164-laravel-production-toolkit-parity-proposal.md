@@ -16478,3 +16478,65 @@ declared value.
 With the seven ports plus the one deferral the toolkit closes at **0
 remaining**. The next items in the owner's order are `chat-channels` (46/50,
 four deferred) and `calendar-booking` (26/36, eight deferred).
+
+---
+
+### 164.187 — `email-marketing`, slice 1 — the three send tools
+
+The send path of §164.186: contracts, clients, tools, bindings and readiness.
+
+#### What shipped
+
+- **Contracts and entities**: `TransactionalEmailClientInterface` plus
+  `BrevoClientInterface`, `MailjetClientInterface` and `MailgunClientInterface`
+  (distinct so three providers bind without ambiguity); `EmailAddress`,
+  `TransactionalEmail` and `EmailSendResult`; `EmailMarketingApiException` with
+  the provider code and HTTP status kept separate.
+- **Clients** over `HttpClientInterface`: `BrevoClient` (`POST /v3/smtp/email`,
+  `api-key` header), `MailjetClient` (`POST /v3.1/send`, Basic auth,
+  capitalised `Email`/`Name` identity keys, per-recipient results) and
+  `MailgunClient` (`POST /v3/{domain}/messages`, form body, US/EU base, domain
+  validated as one path segment). Credentials and the default sender come from
+  `SettingsStoreInterface` under the WordPress option keys.
+- **Tools**: `send_brevo_email`, `send_mailjet_email`, `send_mailgun_email`.
+  One `EmailMarketingTool` owns the argument contract, sender resolution,
+  address validation and the canonical envelopes.
+- **Wiring**: three provider bindings in `NvoosServiceProvider`; three `ready`
+  manifest rows with `parity: port`; the baseline regenerated.
+
+#### Deliberate deviations from WordPress
+
+- **Capability.** The reference declares `edit_posts` and enforces
+  `manage_options` through a filter; the port enforces the enforced gate.
+- **Mailjet named connections.** `connection_id` is a named refusal
+  (`mailjet_connections_unsupported`, 501) because the runtime has no connection
+  store. It never falls back to a different account than the caller named.
+- **Mailjet results.** A per-recipient refusal lands in `rejected` with its
+  reason; it is not flattened into the message status.
+- **Mailgun domain.** A per-call `domain` override stays, but it is validated as
+  a hostname before it becomes a URL path segment.
+- **Body sanitisation.** WordPress runs the text part through
+  `sanitize_textarea_field()` and the HTML part through `wp_kses_post()`. The
+  port trims and strips control characters but **does not re-sanitise markup**:
+  `wp_kses_post()` is not available in this package, and the body is supplied by
+  an authenticated `manage_options` operator rather than by untrusted input.
+  Recorded as a deviation; a host-provided HTML sanitiser seam is the follow-up
+  if parity is wanted.
+
+#### Gates
+
+| Gate | Result |
+| --- | --- |
+| `lib/core` unit (`EmailMarketingSendToolsTest`) | 12 / 12, 36 assertions |
+| adapter clients (`EmailMarketingClientsTest`) | 8 / 8, 30 assertions |
+| probes + readiness registration | 297 / 297, 2,583 assertions |
+| readiness audit | 708 rows, 689 servable, no violations |
+| parity | `email-marketing` 3 / 8; total 437 ported / 433 remaining |
+| phpcs (`phpcs-laravel.xml.dist`) | clean |
+
+#### After this
+
+Five slugs remain: the contacts pair (`manage_brevo_contacts`,
+`manage_mailjet_contacts`), the statistics pair (`get_brevo_statistics`,
+`get_mailjet_statistics`), and the deferred `list_mailjet_connections`. Slice 2
+ports the contacts pair; slice 3 the statistics pair.
