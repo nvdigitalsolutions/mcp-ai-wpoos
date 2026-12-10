@@ -122,8 +122,8 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 
 		$rows = array();
 
-		foreach ( is_array( $posts ) ? $posts : array() as $postId ) {
-			$row = $this->hydrate( (int) $postId );
+		foreach ( is_array( $posts ) ? $posts : array() as $post_id ) {
+			$row = $this->hydrate( (int) $post_id );
 
 			if ( null !== $row ) {
 				$rows[] = $row;
@@ -140,9 +140,9 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 	 * @return array<string, mixed>|null
 	 */
 	public function getCampaign( string $id ): ?array {
-		$postId = self::post_id( $id );
+		$post_id = self::post_id( $id );
 
-		return $postId > 0 ? $this->hydrate( $postId ) : null;
+		return $post_id > 0 ? $this->hydrate( $post_id ) : null;
 	}
 
 	/**
@@ -163,7 +163,7 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 			return null;
 		}
 
-		$postId = self::post_id( $id );
+		$post_id = self::post_id( $id );
 
 		$postarr = array(
 			'post_type'   => self::POST_TYPE,
@@ -172,8 +172,8 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 			'post_name'   => $id,
 		);
 
-		if ( $postId > 0 ) {
-			$postarr['ID'] = $postId;
+		if ( $post_id > 0 ) {
+			$postarr['ID'] = $post_id;
 			$result        = wp_update_post( $postarr, true );
 		} else {
 			$result = wp_insert_post( $postarr, true );
@@ -183,24 +183,28 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 			return null;
 		}
 
-		$postId = (int) $result;
-		self::$post_ids[ $id ] = $postId;
+		$post_id               = (int) $result;
+		self::$post_ids[ $id ] = $post_id;
 
 		$channels = isset( $campaign['channels'] ) && is_array( $campaign['channels'] )
 			? array_values( array_map( 'strval', $campaign['channels'] ) )
 			: array();
 
-		update_post_meta( $postId, '_crm_campaign_segment_id', isset( $campaign['segment_id'] ) ? (string) $campaign['segment_id'] : '' );
-		update_post_meta( $postId, '_crm_campaign_channels', $channels );
-		update_post_meta( $postId, '_crm_campaign_subject', isset( $campaign['subject'] ) ? (string) $campaign['subject'] : '' );
-		update_post_meta( $postId, '_crm_campaign_body', isset( $campaign['body'] ) ? (string) $campaign['body'] : '' );
-		update_post_meta( $postId, '_crm_campaign_scheduled_at', isset( $campaign['scheduled_at'] ) ? (string) $campaign['scheduled_at'] : '' );
+		update_post_meta( $post_id, '_crm_campaign_segment_id', isset( $campaign['segment_id'] ) ? (string) $campaign['segment_id'] : '' );
+		update_post_meta( $post_id, '_crm_campaign_channels', $channels );
+		update_post_meta( $post_id, '_crm_campaign_subject', isset( $campaign['subject'] ) ? (string) $campaign['subject'] : '' );
+		update_post_meta( $post_id, '_crm_campaign_body', isset( $campaign['body'] ) ? (string) $campaign['body'] : '' );
+		update_post_meta( $post_id, '_crm_campaign_scheduled_at', isset( $campaign['scheduled_at'] ) ? (string) $campaign['scheduled_at'] : '' );
 
-		if ( '' === (string) get_post_meta( $postId, '_crm_campaign_status', true ) ) {
-			update_post_meta( $postId, '_crm_campaign_status', CampaignStateMachine::DRAFT );
+		if ( '' === (string) get_post_meta( $post_id, '_crm_campaign_owner', true ) ) {
+			update_post_meta( $post_id, '_crm_campaign_owner', get_current_user_id() );
 		}
 
-		return $this->hydrate( $postId );
+		if ( '' === (string) get_post_meta( $post_id, '_crm_campaign_status', true ) ) {
+			update_post_meta( $post_id, '_crm_campaign_status', CampaignStateMachine::DRAFT );
+		}
+
+		return $this->hydrate( $post_id );
 	}
 
 	/**
@@ -210,15 +214,15 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 	 * @return bool
 	 */
 	public function deleteCampaign( string $id ): bool {
-		$postId = self::post_id( $id );
+		$post_id = self::post_id( $id );
 
-		if ( $postId <= 0 ) {
+		if ( $post_id <= 0 ) {
 			return false;
 		}
 
 		unset( self::$post_ids[ $id ] );
 
-		return false !== wp_trash_post( $postId );
+		return false !== wp_trash_post( $post_id );
 	}
 
 	/**
@@ -231,14 +235,14 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 	 * @throws InvalidArgumentException When the transition is illegal.
 	 */
 	public function transitionCampaign( string $id, string $to ): ?array {
-		$postId = self::post_id( $id );
+		$post_id = self::post_id( $id );
 
-		if ( $postId <= 0 ) {
+		if ( $post_id <= 0 ) {
 			return null;
 		}
 
 		$machine = new CampaignStateMachine();
-		$from    = (string) get_post_meta( $postId, '_crm_campaign_status', true );
+		$from    = (string) get_post_meta( $post_id, '_crm_campaign_status', true );
 
 		if ( '' === $from ) {
 			$from = CampaignStateMachine::DRAFT;
@@ -247,39 +251,60 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 		$machine->assertTransition( $from, $to );
 
 		$to = CampaignStateMachine::normalise( $to );
-		update_post_meta( $postId, '_crm_campaign_status', $to );
+		update_post_meta( $post_id, '_crm_campaign_status', $to );
 
 		if ( CampaignStateMachine::RUNNING === $to ) {
-			update_post_meta( $postId, '_crm_campaign_started_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+			update_post_meta( $post_id, '_crm_campaign_started_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
 		}
 
 		if ( $machine->isTerminal( $to ) ) {
-			update_post_meta( $postId, '_crm_campaign_finished_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+			update_post_meta( $post_id, '_crm_campaign_finished_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
 		}
 
-		return $this->hydrate( $postId );
+		return $this->hydrate( $post_id );
 	}
 
 	/**
 	 * Freeze the audience.
 	 *
-	 * @param string           $id       Campaign id.
-	 * @param AudienceSnapshot $snapshot Snapshot.
+	 * @param string                 $id       Campaign id.
+	 * @param AudienceSnapshot       $snapshot Snapshot.
 	 * @param array<int, int|string> $audience Recipient ids.
 	 * @return bool
 	 */
 	public function storeSnapshot( string $id, AudienceSnapshot $snapshot, array $audience ): bool {
-		$postId = self::post_id( $id );
+		$post_id = self::post_id( $id );
 
-		if ( $postId <= 0 ) {
+		if ( $post_id <= 0 ) {
 			return false;
 		}
 
-		update_post_meta( $postId, '_crm_campaign_snapshot', $snapshot->toArray() );
-		update_post_meta( $postId, '_crm_campaign_audience', array_values( $audience ) );
-		update_post_meta( $postId, '_crm_campaign_audience_count', count( $audience ) );
+		update_post_meta( $post_id, '_crm_campaign_snapshot', $snapshot->toArray() );
+		update_post_meta( $post_id, '_crm_campaign_audience', array_values( $audience ) );
+		update_post_meta( $post_id, '_crm_campaign_audience_count', count( $audience ) );
 
 		return true;
+	}
+
+	/**
+	 * The frozen audience ids.
+	 *
+	 * Not part of the shared contract: a runner needs every id it may send to,
+	 * which the preview sample deliberately does not provide.
+	 *
+	 * @param string $id Campaign id.
+	 * @return array<int, int>
+	 */
+	public function audience( string $id ) {
+		$post_id = self::post_id( $id );
+
+		if ( $post_id <= 0 ) {
+			return array();
+		}
+
+		$audience = get_post_meta( $post_id, '_crm_campaign_audience', true );
+
+		return is_array( $audience ) ? array_map( 'absint', $audience ) : array();
 	}
 
 	/**
@@ -289,13 +314,13 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 	 * @return AudienceSnapshot|null
 	 */
 	public function snapshotOf( string $id ): ?AudienceSnapshot {
-		$postId = self::post_id( $id );
+		$post_id = self::post_id( $id );
 
-		if ( $postId <= 0 ) {
+		if ( $post_id <= 0 ) {
 			return null;
 		}
 
-		$stored = get_post_meta( $postId, '_crm_campaign_snapshot', true );
+		$stored = get_post_meta( $post_id, '_crm_campaign_snapshot', true );
 
 		return is_array( $stored ) && array() !== $stored ? AudienceSnapshot::fromArray( $stored ) : null;
 	}
@@ -303,21 +328,21 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 	/**
 	 * Record one recipient outcome.
 	 *
-	 * @param string $id     Campaign id.
+	 * @param string                                                                                          $id     Campaign id.
 	 * @param array{recipient_id: int|string, channel: string, outcome: string, reason?: string, at?: string} $result Result.
 	 * @return void
 	 */
 	public function recordResult( string $id, array $result ): void {
-		$postId = self::post_id( $id );
+		$post_id = self::post_id( $id );
 
-		if ( $postId <= 0 ) {
+		if ( $post_id <= 0 ) {
 			return;
 		}
 
 		$outcome = isset( $result['outcome'] ) ? sanitize_key( (string) $result['outcome'] ) : 'unknown';
 		$channel = isset( $result['channel'] ) ? sanitize_key( (string) $result['channel'] ) : '';
 
-		$counters = get_post_meta( $postId, '_crm_campaign_counters', true );
+		$counters = get_post_meta( $post_id, '_crm_campaign_counters', true );
 		$counters = is_array( $counters ) ? $counters : array();
 
 		$counters[ $outcome ] = (int) ( $counters[ $outcome ] ?? 0 ) + 1;
@@ -334,10 +359,10 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 			$counters['by_channel'][ $channel ][ $outcome ] = (int) ( $counters['by_channel'][ $channel ][ $outcome ] ?? 0 ) + 1;
 		}
 
-		update_post_meta( $postId, '_crm_campaign_counters', $counters );
-		update_post_meta( $postId, '_crm_campaign_last_run_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		update_post_meta( $post_id, '_crm_campaign_counters', $counters );
+		update_post_meta( $post_id, '_crm_campaign_last_run_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
 
-		$results   = get_post_meta( $postId, '_crm_campaign_results', true );
+		$results   = get_post_meta( $post_id, '_crm_campaign_results', true );
 		$results   = is_array( $results ) ? $results : array();
 		$results[] = array(
 			'recipient_id' => $result['recipient_id'] ?? 0,
@@ -351,7 +376,7 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 			$results = array_slice( $results, -self::MAX_RESULTS );
 		}
 
-		update_post_meta( $postId, '_crm_campaign_results', $results );
+		update_post_meta( $post_id, '_crm_campaign_results', $results );
 	}
 
 	/**
@@ -361,13 +386,13 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 	 * @return array<string, mixed>
 	 */
 	public function performance( string $id ): array {
-		$postId = self::post_id( $id );
+		$post_id = self::post_id( $id );
 
-		if ( $postId <= 0 ) {
+		if ( $post_id <= 0 ) {
 			return array();
 		}
 
-		$counters = get_post_meta( $postId, '_crm_campaign_counters', true );
+		$counters = get_post_meta( $post_id, '_crm_campaign_counters', true );
 		$counters = is_array( $counters ) ? $counters : array();
 
 		return array(
@@ -376,8 +401,8 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 			'skipped'        => (int) ( $counters['skipped'] ?? 0 ),
 			'deferred'       => (int) ( $counters['deferred'] ?? 0 ),
 			'by_channel'     => isset( $counters['by_channel'] ) && is_array( $counters['by_channel'] ) ? $counters['by_channel'] : array(),
-			'audience_count' => (int) get_post_meta( $postId, '_crm_campaign_audience_count', true ),
-			'last_run_at'    => (string) get_post_meta( $postId, '_crm_campaign_last_run_at', true ),
+			'audience_count' => (int) get_post_meta( $post_id, '_crm_campaign_audience_count', true ),
+			'last_run_at'    => (string) get_post_meta( $post_id, '_crm_campaign_last_run_at', true ),
 		);
 	}
 
@@ -389,7 +414,15 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 	 */
 	private static function post_id( string $id ) {
 		if ( isset( self::$post_ids[ $id ] ) ) {
-			return self::$post_ids[ $id ];
+			$cached = self::$post_ids[ $id ];
+
+			// A cached id can outlive the post (trash, rollback, another
+			// request on a persistent worker); never trust it blindly.
+			if ( $cached > 0 && get_post( $cached ) instanceof WP_Post ) {
+				return $cached;
+			}
+
+			unset( self::$post_ids[ $id ] );
 		}
 
 		$posts = get_posts(
@@ -404,58 +437,59 @@ final class WP_MCP_AI_CRM_Campaign_Store implements CampaignStoreInterface {
 			)
 		);
 
-		$postId = is_array( $posts ) && isset( $posts[0] ) ? (int) $posts[0] : 0;
+		$post_id = is_array( $posts ) && isset( $posts[0] ) ? (int) $posts[0] : 0;
 
-		if ( $postId > 0 ) {
-			self::$post_ids[ $id ] = $postId;
+		if ( $post_id > 0 ) {
+			self::$post_ids[ $id ] = $post_id;
 		}
 
-		return $postId;
+		return $post_id;
 	}
 
 	/**
 	 * Hydrate a post into the contract row.
 	 *
-	 * @param int $postId Post id.
+	 * @param int $post_id Post id.
 	 * @return array<string, mixed>|null
 	 */
-	private function hydrate( int $postId ): ?array {
+	private function hydrate( int $post_id ): ?array {
 		if ( ! self::is_available() ) {
 			return null;
 		}
 
-		$post = get_post( $postId );
+		$post = get_post( $post_id );
 
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
 			return null;
 		}
 
-		$channels = get_post_meta( $postId, '_crm_campaign_channels', true );
-		$counters = get_post_meta( $postId, '_crm_campaign_counters', true );
-		$audience = get_post_meta( $postId, '_crm_campaign_audience', true );
+		$channels = get_post_meta( $post_id, '_crm_campaign_channels', true );
+		$counters = get_post_meta( $post_id, '_crm_campaign_counters', true );
+		$audience = get_post_meta( $post_id, '_crm_campaign_audience', true );
 
 		$campaign = Campaign::fromArray(
 			array(
 				'id'             => $post->post_name,
 				'name'           => $post->post_title,
-				'segment_id'     => (string) get_post_meta( $postId, '_crm_campaign_segment_id', true ),
+				'segment_id'     => (string) get_post_meta( $post_id, '_crm_campaign_segment_id', true ),
 				'channels'       => is_array( $channels ) ? $channels : array(),
-				'status'         => (string) get_post_meta( $postId, '_crm_campaign_status', true ),
-				'scheduled_at'   => (string) get_post_meta( $postId, '_crm_campaign_scheduled_at', true ),
+				'status'         => (string) get_post_meta( $post_id, '_crm_campaign_status', true ),
+				'scheduled_at'   => (string) get_post_meta( $post_id, '_crm_campaign_scheduled_at', true ),
 				'audience_count' => is_array( $audience ) ? count( $audience ) : 0,
 				'counters'       => is_array( $counters ) ? $counters : array(),
 				'meta'           => array(
-					'post_id' => $postId,
-					'subject' => (string) get_post_meta( $postId, '_crm_campaign_subject', true ),
-					'body'    => (string) get_post_meta( $postId, '_crm_campaign_body', true ),
+					'post_id' => $post_id,
+					'subject' => (string) get_post_meta( $post_id, '_crm_campaign_subject', true ),
+					'body'    => (string) get_post_meta( $post_id, '_crm_campaign_body', true ),
 				),
 			)
 		);
 
 		$row             = $campaign->toArray();
-		$row['post_id']  = $postId;
-		$row['subject']  = (string) get_post_meta( $postId, '_crm_campaign_subject', true );
-		$row['body']     = (string) get_post_meta( $postId, '_crm_campaign_body', true );
+		$row['post_id']  = $post_id;
+		$row['subject']  = (string) get_post_meta( $post_id, '_crm_campaign_subject', true );
+		$row['body']     = (string) get_post_meta( $post_id, '_crm_campaign_body', true );
+		$row['owner_id'] = (int) get_post_meta( $post_id, '_crm_campaign_owner', true );
 
 		return $row;
 	}

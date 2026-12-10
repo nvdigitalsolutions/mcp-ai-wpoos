@@ -183,6 +183,8 @@ class WP_MCP_AI_Tool_Send_Lead_Whatsapp implements WP_MCP_AI_Tool_Interface, WP_
 		// Sequence step hooks.
 		$sequence_id = isset( $arguments['sequence_id'] ) ? absint( $arguments['sequence_id'] ) : 0;
 		$step_index  = isset( $arguments['sequence_step'] ) ? absint( $arguments['sequence_step'] ) : 0;
+		$campaign_id = isset( $arguments['campaign_id'] ) ? absint( $arguments['campaign_id'] ) : 0;
+		$kind        = $campaign_id ? 'marketing' : ( $sequence_id ? 'sequence' : 'one_off' );
 		if ( $sequence_id ) {
 			do_action( 'wp_mcp_ai_crm_sequence_step_before_send', $lead_id, $sequence_id, $step_index, 'whatsapp', $arguments, $context );
 		}
@@ -195,10 +197,11 @@ class WP_MCP_AI_Tool_Send_Lead_Whatsapp implements WP_MCP_AI_Tool_Interface, WP_
 		$gate_payload = array(
 			'lead_id'     => $lead_id,
 			'channel'     => 'whatsapp',
-			'kind'        => $sequence_id ? 'sequence' : 'one_off',
+			'kind'        => $kind,
 			'to'          => $phone,
 			'body'        => $message,
 			'step'        => $sequence_id ? $step_index : 0,
+			'campaign_id' => $campaign_id,
 			'is_template' => $is_template,
 			'context'     => $context,
 		);
