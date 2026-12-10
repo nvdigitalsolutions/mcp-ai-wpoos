@@ -214,7 +214,7 @@ final class ImageInput
                         $estimated,
                         self::MAX_IMAGE_BYTES
                     ),
-                    array( 'image_data' => 'Image too large.' )
+                    array( 'image_data' => array( 'Image too large.' ) )
                 );
             }
         }

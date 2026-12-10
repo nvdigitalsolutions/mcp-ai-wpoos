@@ -165,6 +165,7 @@ final class GetContactTimelineTool extends AbstractTool
     }
 
     /**
+     * @param array<string, mixed> $arguments
      * @return list<string>
      */
     private function listParam(array $arguments, string $key): array
