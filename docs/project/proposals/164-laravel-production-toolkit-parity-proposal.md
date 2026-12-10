@@ -16374,3 +16374,107 @@ Seventeen ecommerce tools remain deferred.
 `create_product_advanced` and `import_products_csv` are the product-write pair and need a catalog write contract, which the read-only `ProductCatalogInterface` deliberately is not. `export_products_report` is a formatting exercise over the existing catalog and line aggregates, and the nearest clean slice.
 
 The other clusters are unchanged: coupons need a promotion model, inventory needs a movement ledger plus a multi-location decision, and carts need a cart model and a mail channel.
+
+---
+
+### 164.186 — `email-marketing`, measured — eight declared, seven portable, one deferred
+
+`email-marketing` is item 4 of the owner's order in §164.62 and the plan's
+"smallest self-contained item". This section measures it before the first
+port. The earlier table counted seven because it read the provider tools; the
+folder declares **eight** slugs, which is what the parity manifest counts.
+
+#### What the toolkit declares
+
+| Provider | Slugs | Transport |
+| --- | --- | --- |
+| Brevo | `send_brevo_email`, `manage_brevo_contacts`, `get_brevo_statistics` | `https://api.brevo.com/v3`, `api-key` header |
+| Mailjet | `send_mailjet_email`, `manage_mailjet_contacts`, `get_mailjet_statistics`, `list_mailjet_connections` | `https://api.mailjet.com/v3.1/send` and `/v3/REST/*`, Basic `key:secret` |
+| Mailgun | `send_mailgun_email` | `https://api.mailgun.net/v3/{domain}/messages` (EU base `api.eu.mailgun.net`), Basic `api:key` |
+
+#### Request contracts (measured from the WordPress tools)
+
+**Brevo**
+
+- send `POST /smtp/email` — `sender{email,name}`, `to[]`, `cc[]`, `bcc[]`,
+  `subject`, `textContent`, `htmlContent`, `replyTo{email,name}`, `tags[]`
+  (capped at 10).
+- contacts `GET /contacts`, `POST /contacts`, `GET|PUT|DELETE /contacts/{email}`,
+  `GET /contacts/lists`, `POST /contacts/lists/{id}/contacts/{add|remove}`.
+- statistics `GET /emailCampaigns`, `GET /emailCampaigns/{id}/sendReport`,
+  `GET /smtp/statistics/aggregatedReport`.
+
+**Mailjet**
+
+- send `POST /v3.1/send` — `Messages[]{From{Email,Name},To[],Cc[],Bcc[],Subject,
+  TextPart,HTMLPart,ReplyTo}`. Status is per message; `custom_id` is capped at
+  255 characters.
+- contacts and statistics use the `/v3/REST` base; the region selects the base
+  (`api_base($region)`).
+
+**Mailgun**
+
+- send `POST /v3/{domain}/messages`, form-encoded — `from`, `to`, `subject`,
+  `text`, `html`, `h:Reply-To`; domain and key come from settings, and the
+  region selects the US or EU base.
+
+#### Credentials
+
+| Provider | WordPress source | Laravel source (planned) |
+| --- | --- | --- |
+| Brevo | `brevo_api_key`, `brevo_from_email` in `wp_mcp_ai_settings` | the same keys through `SettingsStoreInterface` |
+| Mailgun | `mailgun_api_key`, `mailgun_domain`, region | the same keys |
+| Mailjet | key/secret + region; multiple connections in the `mailjet_mcp` remote-connection store, with a settings fallback and a `connection_id` argument | a single credential set in settings; multi-connection needs a store |
+
+#### A declared capability that is not the enforced one
+
+All eight tools declare `edit_posts` in `get_required_capability()`, but every
+`execute()` applies a `wp_mcp_ai_*_capability` filter whose **default is
+`manage_options`**. The declared value is therefore not the gate. The port
+enforces `manage_options` and records this as a deliberate deviation from the
+declared value.
+
+#### Dispositions
+
+- **Seven portable:** three send, two contacts, two statistics.
+- **One deferred — `list_mailjet_connections`.** It lists the WordPress
+  remote-connection store so a caller can pass `connection_id` to the send and
+  contact tools. This runtime has no equivalent store; returning one
+  settings-derived row would misrepresent a connection the send tool cannot
+  address. Recorded prerequisite: a Laravel connection store (or an explicit
+  multi-connection settings map) plus a `connection_id` resolver on the Mailjet
+  client.
+- **No declined slugs.** Every remaining slug is a real capability.
+
+#### Shape of the port
+
+- Contracts: `TransactionalEmailClientInterface` for the send path;
+  `EmailAddress`, `TransactionalEmail` and `EmailSendResult` value objects. The
+  contacts and statistics actions stay provider-specific but go through one
+  `EmailMarketingClientInterface` so a tool never builds a URL.
+- Adapters: `BrevoClient`, `MailjetClient` and `MailgunClient` over
+  `HttpClientInterface`, credentials through `SettingsStoreInterface` (the
+  Cloudways client is the model: classified errors, constructor collaborators,
+  a fake transport in tests).
+- Tools: `lib/core/src/Tool/EmailMarketing/*Tool.php`, one class per slug, the
+  same schemas as WordPress, canonical envelopes, the two-gate sanitisation
+  rule.
+- Tests: core unit per tool against a fake client; adapter feature tests against
+  a fake `HttpClientInterface` asserting the exact method, URL, headers and
+  body; `ToolProbesTest` registration; parity baseline regenerated with
+  `--write`.
+
+#### Gates to run
+
+| Gate | Command |
+| --- | --- |
+| core unit | `lib/core/vendor/bin/phpunit` filtered to `Tool/EmailMarketing` |
+| adapter | `lib/laravel-adapter` filtered to the email clients |
+| readiness + parity | `bin/audit-tool-readiness.php`, `bin/toolkit-parity.php` |
+| style | `phpcs --standard=phpcs-laravel.xml.dist`; PHPStan level 8 |
+
+#### After this
+
+With the seven ports plus the one deferral the toolkit closes at **0
+remaining**. The next items in the owner's order are `chat-channels` (46/50,
+four deferred) and `calendar-booking` (26/36, eight deferred).
