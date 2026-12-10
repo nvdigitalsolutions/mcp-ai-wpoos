@@ -180,6 +180,7 @@ Product writes are draft-first:
 
 - `create_wc_product` always creates a **draft**. A `status=publish` request is downgraded to draft and the response carries a `warning`.
 - `update_wc_product` refuses `status=publish` unless the remote product is complete — SKU, price (simple products; `0` is allowed), product category and featured image — **and** the caller passes `confirm_publish=true` after the owner has confirmed. Otherwise it returns `wp_mcp_ai_pro_publish_not_confirmed` or `wp_mcp_ai_pro_product_incomplete` without touching the remote site.
+- **Variable products are validated per variation.** The parent may omit its own SKU and price, but every variation must carry a SKU and a price, and a product with no variations cannot be published. The guard reads the variations from the remote site before publishing, so a variation that is missing either field blocks the whole product. If the variations cannot be read, the publish fails closed with `wp_mcp_ai_pro_publish_check_failed` rather than publishing blind.
 
 This stops assistants from publishing incomplete catalogue records: complete the product first, confirm with the owner, then publish.
 
