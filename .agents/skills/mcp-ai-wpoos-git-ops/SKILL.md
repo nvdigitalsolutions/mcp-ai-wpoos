@@ -1166,6 +1166,15 @@ deepen the clone mid-task to "fix" it.
   (2026-12-03).** The PR page reported the previous head for a minute after a
   successful push. Confirm the remote tip with
   `git ls-remote origin refs/heads/<branch>` before concluding the push failed.
+- **Backticks inside `--body "…"` are shell command substitution (2026-12-10).**
+  A PR body written that way lost every inline-code span: the rendered body read
+  `The live product (, 49487)` and `the  description/usage/ schema`, because bash
+  executed the backticked text. The `bash: … command not found` lines are easy to
+  miss among the tool output, and the PR is still created — just wrong. Write the
+  body to a file and pass `--body-file <path>`, then confirm with
+  `gh pr view <n> --json body --jq .body`; repair with
+  `gh pr edit <n> --body-file <path>`. (Bodies created in the same session with
+  different content were unaffected, so check every one rather than assuming.)
 - After a forced push, GitHub recomputes conflict status automatically;
   re-check `mergeable` before reporting done.
 
