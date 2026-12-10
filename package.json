@@ -1,7 +1,7 @@
 {
   "name": "mcp-ai-wpoos",
   "version": "1.2.32",
-  "description": "NV Digital Open Operator System (oOS) - WordPress plugin integrating MCP tools with AI workflows",
+  "description": "NV oOS — AI assistant and MCP server framework for WordPress (GPL-3.0-or-later) and Laravel (proprietary runtime), with OpenAI, Gemini, Anthropic, DeepSeek, Hugging Face, Cloudflare, OpenRouter and Ollama integrations",
   "private": true,
   "scripts": {
     "lint:js": "eslint 'assets/js/**/*.js' 'src/**/*.{js,jsx}'",
@@ -224,10 +224,16 @@
   },
   "keywords": [
     "wordpress",
+    "laravel",
     "ai",
     "openai",
     "jetengine",
-    "mcp"
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "anthropic",
+    "gemini",
+    "ollama"
   ],
   "author": {
     "name": "NV Digital Solutions",

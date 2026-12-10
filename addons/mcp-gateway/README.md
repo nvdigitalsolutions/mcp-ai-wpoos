@@ -5,8 +5,12 @@
 
 A public, fleet-scoped **Model Context Protocol** endpoint for the
 [NV oOS (Open Operator System)](https://github.com/nvdigitalsolutions/mcp-ai-wpoos)
-WordPress platform. One API key, every bound site — tools appear namespaced
-as `<site-slug>_<tool>`.
+platform — **WordPress** sites and **Laravel** apps. One API key, every bound
+site — tools appear namespaced as `<site-slug>_<tool>`.
+
+NV oOS runs on WordPress (GPL-3.0-or-later base plugin) and Laravel
+(proprietary runtime); the gateway is runtime-agnostic because every NV oOS
+site exposes the same native MCP endpoint.
 
 The gateway is an **MCP aggregating proxy** speaking streamable HTTP
 (MCP 2026-07-28): it authenticates callers with a public API key, forwards
@@ -28,6 +32,32 @@ Deployment target: **Cloudways Velocity** (managed Node hosting) at
 
 ---
 
+## Try it now — public demo key
+
+No account needed. This **read-only demo key** is bound to the public
+`demo` site (`nvoos.pro`) and exposes exactly two namespaced tools:
+`demo_get_environment_status` (live WordPress/PHP/plugin report) and
+`demo_deep_research` (multi-step research with citations).
+
+```
+Authorization: Bearer 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o
+```
+
+Test the listing end to end with one `tools/list` call:
+
+```bash
+curl -s https://mcp.nvoos.pro/mcp \
+  -H "Authorization: Bearer 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+The landing page at <https://mcp.nvoos.pro/> always renders the current
+demo key under "Try it now" — use that copy if this key ever rotates.
+Operator-issued keys for private fleets are scoped per site and
+constrained by each site's Fleet Operator allowlist.
+
 ## Endpoints
 
 | Route | Auth | Purpose |
@@ -48,7 +78,7 @@ Deployment target: **Cloudways Velocity** (managed Node hosting) at
 | `GATEWAY_PUBLIC_KEYS` | **yes** | Public keys → site slugs: `key=slug-a,slug-b;key2=slug-c` (or JSON object) |
 | `GATEWAY_PUBLIC_KEYS_PREVIOUS` | no | Rotation overlap — previous key map (warns once on use) |
 | `PUBLIC_SITE_SLUGS` | no | Privacy filter for the public `/health` endpoint: comma-separated slugs visible without auth (`*` or unset = all configured sites). `/health/full` always reports every site. |
-| `PUBLIC_DEMO_KEY` | no | Operator-published demo key rendered on the `GET /` landing page (substituted into the copy-paste configs). A public, site-scoped credential — never a secret. Unset = the page keeps `YOUR_KEY` placeholders. |
+| `PUBLIC_DEMO_KEY` | no | Operator-published demo key rendered on the `GET /` landing page (substituted into the copy-paste configs). A public, site-scoped credential — never a secret. The current value is also published in this README and in the registry/listing descriptions; keep those copies in sync on rotation. Unset = the page keeps `YOUR_KEY` placeholders. |
 | `NVOOS_SITE_<SLUG>_URL` | per site | Upstream MCP endpoint, full URL incl. `/wp-json/mcp-ai/v1/mcp` |
 | `NVOOS_SITE_<SLUG>_TOKEN` | per site | Fleet Operator token (`op_xxxx.SECRET`); never logged or returned |
 | `AUTH_MODE` | no | `strict` (default) fails closed at boot when no keys are set |
@@ -182,7 +212,8 @@ so it installs by name:
 
 Enabling the plugin prompts for the gateway API key (stored securely as a
 sensitive `userConfig` option) and substitutes it into the MCP server's
-`Authorization` header.
+`Authorization` header. For a quick evaluation, enter the public
+read-only demo key from "Try it now" above.
 
 Release discipline: `version` in `.claude-plugin/plugin.json` must be
 bumped with every gateway release or installed plugins never see updates.
@@ -260,7 +291,10 @@ with a required `Authorization` header. The registry metadata lives in
 [`server.json`](./server.json) and is published with the `mcp-publisher`
 CLI. Community directories (mcpservers.org, mcp.directory, PulseMCP, Glama)
 carry entries that point back here; the `GET /` landing page is the
-directory-reviewer surface.
+directory-reviewer surface. The registry `description` and `_meta.demo`
+carry the same public demo key, so listings that auto-import from the
+registry show a working credential without a second click — refresh them
+with the README on rotation.
 
 ## Credits
 

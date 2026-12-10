@@ -1,7 +1,7 @@
 {
 	"name": "nvoos-gateway",
 	"version": "0.1.0",
-	"description": "Explore the public NV oOS (Open Operator System) demo site through the NV oOS MCP Gateway in ChatGPT and Codex.",
+	"description": "Explore the public NV oOS (Open Operator System) demo through the NV oOS MCP Gateway in ChatGPT and Codex — WordPress and Laravel runtimes. Public read-only demo key: 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o (live value at https://mcp.nvoos.pro/).",
 	"skills": "./skills/",
 	"mcpServers": "./.mcp.json"
 }

@@ -2,7 +2,7 @@
 	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
 	"name": "nvoos-gateway",
 	"version": "0.1.0",
-	"description": "Explore the public NV oOS (Open Operator System) demo site through the NV oOS MCP Gateway in ChatGPT and Codex: environment status, deep research, content workflows, and store tools namespaced as demo_* over streamable HTTP.",
+	"description": "Explore the public NV oOS (Open Operator System) demo site through the NV oOS MCP Gateway in ChatGPT and Codex: environment status, deep research, content workflows, and store tools namespaced as demo_* over streamable HTTP. The same gateway reaches both WordPress and Laravel NV oOS runtimes. Public read-only demo key: 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o (live value at https://mcp.nvoos.pro/).",
 	"author": {
 		"name": "NV Digital Solutions",
 		"url": "https://github.com/nvdigitalsolutions"
@@ -10,13 +10,13 @@
 	"homepage": "https://github.com/nvdigitalsolutions/nvoos-chatgpt-gateway-plugin",
 	"repository": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos",
 	"license": "GPL-3.0-or-later",
-	"keywords": [ "wordpress", "mcp", "nvoos", "gateway", "ai-agent" ],
+	"keywords": [ "wordpress", "laravel", "mcp", "nvoos", "gateway", "ai-agent" ],
 	"extensions": {
 		"com.openai": {
 			"interface": {
 				"displayName": "NV oOS Gateway",
 				"shortDescription": "Explore the NV oOS demo site",
-				"longDescription": "Connects ChatGPT and Codex to the NV oOS MCP Gateway — the public, fleet-scoped endpoint for the NV oOS (Open Operator System) WordPress platform. After a one-time OAuth consent, you can explore the public demo site through namespaced demo_* tools: check the site's environment status, run deep research with citations, and work with the content and store tools the demo operator exposes. The gateway enforces rate limits and per-site scoping, and each bound site's own allowlist decides what a connection can call — this plugin only exposes the public demo site, never private client sites.",
+				"longDescription": "Connects ChatGPT and Codex to the NV oOS MCP Gateway — the public, fleet-scoped endpoint for the NV oOS (Open Operator System) WordPress and Laravel platform. After a one-time OAuth consent, you can explore the public demo site through namespaced demo_* tools: check the site's environment status, run deep research with citations, and work with the content and store tools the demo operator exposes. The gateway enforces rate limits and per-site scoping, and each bound site's own allowlist decides what a connection can call — this plugin only exposes the public demo site, never private client sites. For a quick test without OAuth, the gateway also accepts a public read-only demo key — 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o — bound to the demo site and limited to demo_get_environment_status and demo_deep_research; the live value is always rendered at https://mcp.nvoos.pro/.",
 				"developerName": "NV Digital Solutions",
 				"category": "Productivity",
 				"capabilities": [ "Environment status", "Deep research", "Content workflows" ],
@@ -86,7 +86,7 @@
 				"commerce_description": "This plugin does not sell products or process payments."
 			},
 			"publication": {
-				"release_notes": "Initial submission: NV oOS Gateway — public demo-site access over the fleet MCP gateway with OAuth consent."
+				"release_notes": "Initial submission: NV oOS Gateway — public demo-site access over the fleet MCP gateway with OAuth consent. The listing and metadata include the public read-only demo key (bound to the demo site) so reviewers can smoke-test without the OAuth round-trip."
 			}
 		}
 	}

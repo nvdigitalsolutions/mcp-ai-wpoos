@@ -2,7 +2,7 @@
 	"name": "nvoos-gateway",
 	"displayName": "NV oOS Gateway",
 	"version": "0.1.1",
-	"description": "Connects Claude Code to the NV oOS MCP Gateway — the public, fleet-scoped endpoint for NV oOS WordPress sites. Namespaced <site-slug>_<tool> tools (demo_* on the public demo site): environment status, deep research with citations, content workflows, and store tools over streamable HTTP, authenticated with a site-scoped gateway key or OAuth.",
+	"description": "Connects Claude Code to the NV oOS MCP Gateway — the public, fleet-scoped endpoint for NV oOS WordPress and Laravel sites. Namespaced <site-slug>_<tool> tools (demo_* on the public demo site): environment status, deep research with citations, content workflows, and store tools over streamable HTTP, authenticated with a site-scoped gateway key or OAuth. Public read-only demo key: 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o (live value at https://mcp.nvoos.pro/).",
 	"author": {
 		"name": "NV Digital Solutions",
 		"url": "https://nvdigitalsolutions.com"
@@ -10,7 +10,7 @@
 	"homepage": "https://mcp.nvoos.pro/",
 	"repository": "https://github.com/nvdigitalsolutions/nvoos-claude-gateway-plugin",
 	"license": "GPL-3.0-or-later",
-	"keywords": [ "wordpress", "mcp", "nvoos", "gateway", "woocommerce" ],
+	"keywords": [ "wordpress", "laravel", "mcp", "nvoos", "gateway", "woocommerce" ],
 	"icon": "./assets/icon.png",
 	"documentationUrl": "https://mcp.nvoos.pro/",
 	"supportUrl": "https://github.com/nvdigitalsolutions/nvoos-claude-gateway-plugin/issues",
@@ -29,7 +29,7 @@
 		"api_key": {
 			"type": "string",
 			"title": "Gateway API key",
-			"description": "Public API key issued by the NV oOS gateway operator (keys are site-scoped with server-side tool allowlists).",
+			"description": "Public API key issued by the NV oOS gateway operator (keys are site-scoped with server-side tool allowlists). For a quick test use the public read-only demo key 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o, bound to the demo site (live value at https://mcp.nvoos.pro/).",
 			"required": true,
 			"sensitive": true
 		}
