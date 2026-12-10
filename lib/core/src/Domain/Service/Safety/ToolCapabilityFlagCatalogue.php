@@ -695,6 +695,7 @@ final class ToolCapabilityFlagCatalogue
         'get_consent_audit' => array('database-read', 'pii-access', 'pro', 'requires-capability'),
         'get_contact_interactions' => array('cacheable', 'local-only', 'pro', 'read-only', 'requires-capability'),
         'get_contact_timeline' => array('cacheable', 'local-only', 'pii-access', 'pro', 'read-only', 'requires-capability'),
+        'get_crm_attribution' => array('cacheable', 'local-only', 'pii-access', 'pro', 'read-only', 'requires-capability'),
         'get_content_calendar' => array('cacheable', 'local-only', 'pro', 'read-only', 'requires-capability'),
         'get_conversion_funnel' => array('database-read', 'pro', 'requires-capability'),
         'get_crm_activity' => array('database-read', 'pro', 'requires-capability'),

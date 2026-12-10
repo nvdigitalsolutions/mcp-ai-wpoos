@@ -55,6 +55,7 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		'collectors/class-wp-mcp-ai-crm-signal-collector.php',
 		'class-wp-mcp-ai-crm-agent-guard.php',
 		'class-wp-mcp-ai-crm-sequence-presets.php',
+		'attribution/class-wp-mcp-ai-crm-attribution.php',
 	);
 	foreach ( $_crm_files as $_file ) {
 		$_path = $crm_engine_dir . $_file;
@@ -131,6 +132,12 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 				require_once $_timeline_path;
 			}
 		}
+	}
+
+	// ---- Phase I: Attribution (Proposal 194, P0-D) ----
+	$_attribution_tool = $crm_engine_dir . 'attribution/class-wp-mcp-ai-tool-get-crm-attribution.php';
+	if ( file_exists( $_attribution_tool ) ) {
+		require_once $_attribution_tool;
 	}
 
 	// Load Company CPT.

@@ -1932,6 +1932,7 @@ class WP_MCP_AI_Tool_Presets_Helper {
 					// CRM Tools (Pro).
 					'manage_crm_contact',
 					'get_contact_timeline',
+					'get_crm_attribution',
 					// Communication.
 					'send_mailjet_email',
 					'send_brevo_email',
