@@ -101,11 +101,15 @@ export interface ProSpaEndpoints {
 	/** Token Manager REST base (mcp-ai/v1/token-manager, 2.4.0). */
 	tokenManager: string;
 	/**
-	 * Cost analytics REST base (mcp-ai/v1/cost, 2.4.0) — the console
+	/** Cost analytics REST base (mcp-ai/v1/cost, 2.4.0) — the console
 	 * Analytics page's cost summary/trend/provider charts. Empty for
 	 * non-admin sessions (the endpoints are manage_options-gated).
 	 */
 	cost: string;
+	/** CRM REST base (mcp-ai-pro/v1/crm, 3.5.0) — contacts, timeline,
+	 * deals, conversations, segments and campaigns. Empty when Pro is inactive.
+	 */
+	crm: string;
 	/** Orchestration stats REST base (mcp-ai/v1/orchestration/stats, 2.4.0). */
 	orchestrationStats: string;
 	/** Pro ops REST base (mcp-ai-pro/v1/ops, 2.4.0). */
@@ -356,6 +360,7 @@ export function readProSpaConfig(): ProSpaRuntime | null {
 			paperStore: typeof e.paperStore === 'string' ? e.paperStore : '',
 			tokenManager: typeof e.tokenManager === 'string' ? e.tokenManager : '',
 			cost: typeof e.cost === 'string' ? e.cost : '',
+			crm: typeof e.crm === 'string' ? e.crm : '',
 			orchestrationStats: typeof e.orchestrationStats === 'string' ? e.orchestrationStats : '',
 			proOps: typeof e.proOps === 'string' ? e.proOps : '',
 			scheduleManager: typeof e.scheduleManager === 'string' ? e.scheduleManager : '',
