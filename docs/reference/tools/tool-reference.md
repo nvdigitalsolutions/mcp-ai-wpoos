@@ -1,8 +1,14 @@
 # Built-in tool reference
 
-**Status:** ✅ UPDATED - December 2026 (v1.2.33)
-**Tool Count:** ~413 base tools + ~1,420 Pro tools = ~1,833 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **+5 Pro in v1.2.33** — `get_contact_timeline`, `get_crm_attribution`, `manage_crm_segment`, `manage_crm_campaign` and `get_crm_campaign_performance`. The v1.2.32 delta remains the reference point: **+7 base** (five Nano Banana 3 layer tools, `okf_read_concepts`, `okf_patch_concept`) and **+2 Pro** (`print_master_preflight`, `print_product_match`). `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
-**Last Updated:** December 11, 2026 (v1.2.33 — **+5 Pro**: the CRM timeline, attribution, segment and campaign tools; ~413 base + ~1,420 Pro, ~1,833 total)
+**Status:** ✅ UPDATED - December 2026 (v1.2.34)
+**Tool Count:** ~413 base tools + ~1,424 Pro tools = ~1,837 total (live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative; **+4 Pro in v1.2.34** — `manage_crm_dnd`, `manage_crm_association`, `export_workspace_snapshot` and `import_workspace_snapshot`. The v1.2.33 delta remains the reference point: **+5 Pro** (`get_contact_timeline`, `get_crm_attribution`, `manage_crm_segment`, `manage_crm_campaign`, `get_crm_campaign_performance`). `lib/core/resources/toolkit-parity-decisions.json` remains the authority for slugs intentionally not served (**declined** subtracted, **deferred** blocked on a named prerequisite); `bin/toolkit-parity.php` fails only when a served slug disappears.
+**Last Updated:** December 12, 2026 (v1.2.34 — **+4 Pro**: the DND, association and workspace snapshot tools; ~413 base + ~1,424 Pro, ~1,837 total)
+
+## CRM DND, association and workspace snapshot tools (v1.2.34, +4 Pro)
+
+`manage_crm_dnd` reads, writes and clears the per-contact do-not-disturb state (`clear|blocked|unknown`, global or channel scope, inbound/outbound/both, a closed reason pack, `dry_run`); an absent row is clear, an unreadable stored record is `unknown`, and the pre-send gate checks DND before suppression. `manage_crm_association` lists, links and unlinks typed CRM edges (`works_for`, `employs`, `belongs_to`, `associated_with`, `opened`) with cardinality enforcement and idempotent writes. `export_workspace_snapshot` and `import_workspace_snapshot` round-trip the schema-1 `nvoos-crm-workspace` bundle: export applies the allowlist and recursive secret redaction, import previews by default (`dry_run`), supports `skip`/`merge`/`overwrite`, preserves unknown sections under `_unknown` and refuses a wrong kind or schema. All four are Pro, gated by the CRM toolkit, and registered through the CRM toolkit map.
+
+Proposal 198 (#8933) adds **no tools**: it hardens `wake_up_context` behind the shared-state guard and extends `ml_train` with `metric_baseline`/`degradation` and a simple-model baseline. Its confidence/calibration, dataset/eval-evidence, drift/degradation, quarantine/trust, router-weight and concept-ruler classes are `lib/core`/Pro infrastructure and do not change the count.
 
 ## CRM timeline, attribution and campaign tools (v1.2.33, +5 Pro)
 

@@ -7,26 +7,27 @@
 
 ## 1. What is this project? (TL;DR)
 
-NV oOS (Open Operator System) is a WordPress plugin that turns a WordPress site into an AI-powered assistant. It connects to 18 language-model providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, plus local WebLLM + embedded engines) and exposes ~1,833 tools the AI can use — everything from creating posts to managing WooCommerce products to running shell commands (gated behind an opt-in constant).
+NV oOS (Open Operator System) is a WordPress plugin that turns a WordPress site into an AI-powered assistant. It connects to 18 language-model providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, plus local WebLLM + embedded engines) and exposes ~1,837 tools the AI can use — everything from creating posts to managing WooCommerce products to running shell commands (gated behind an opt-in constant).
 
 Architecturally, the project has undergone a major framework extraction: the AI orchestration engine (`lib/core/`) is now a framework-agnostic Hexagonal Architecture package (`nvoos/core`) with 32 domain contracts, 21 WordPress adapters, and 109+ migrated tools. The plugin also includes the **OKF v0.1** (Open Knowledge Format) engine for curated deterministic knowledge, and the **Meta-Harness** trace optimization system.
 
 The repo is a **monorepo** containing:
 - The **base plugin** (GPLv3, ships to WordPress.org) — `mcp-ai-wpoos.php` + `includes/`
 - A **Pro addon** (commercial/proprietary) — `addons/pro/`
-- **33 additional addons** (various licenses) — `addons/*/` (including Fleet Operator, Media Worker v3.7.0, MCP Gateway v0.3.2, Checkout API v0.1.2)
+- **33 additional addons** (various licenses) — `addons/*/` (including Fleet Operator, Media Worker v3.7.0, MCP Gateway v0.3.4, Checkout API v0.1.2)
 - The **extracted AI engine** (framework-agnostic, Hexagonal Architecture) — `lib/core/`
 - A **standalone Core plugin** (lightweight MCP server, v1.0.0) — `core/`
 - A **Cloudflare Worker** (SaaS backend, not a WP plugin) — `addons/cloud-worker/`
 
-**Current version:** 1.2.33 (December 2026)
-**New in 1.2.33 (#8871–#8894 + the CRM loops):** the **CRM workspace** lands on both runtimes — a tabbed Contacts/Companies/Deals/Inbox/Segments/Campaigns/Insights/Records surface in the WP admin SPA and the Complete Console, Contact 360, a six-metric home cockpit, a drag/keyboard pipeline board and a campaign wizard; the Laravel runtime serves `/api/v1/crm/*` with the stage ledger, timeline, attribution, pipeline summary, inbox read model and per-estate tenant scoping. **+5 Pro** (`get_contact_timeline`, `get_crm_attribution`, `manage_crm_segment`, `manage_crm_campaign`, `get_crm_campaign_performance`); the CRM support layer loads before `init`. **Laravel toolkit parity** closes `email-marketing` 7/7, `project-management` 19/19 and `places` 11/13. **Media Studio 1.0.0** ships standalone WordPress.org packaging; **MCP Gateway 0.3.4** publishes a read-only demo key; the licence scope preface is restored in `LICENSE`. Counts: tools ~1,833 (~413 base + ~1,420 Pro), addons 34, security classes 12, base REST controllers 37, coding-time skills 98; catalog 2026.12.07 unchanged.
+**Current version:** 1.2.34 (December 2026)
+**New in 1.2.34 (#8896–#8933):** **v2 onboarding is the default first run** (Proposal 197) — Site Brief, recommendation, Cloud/BYOK connection, cost consent and caps, eight-pillar verification, first win, and five presets that configure assistants, tools, models, memory, the OKF pack and cost caps; the legacy wizard stays behind `WP_MCP_AI_ONBOARDING_V1`. **CRM communications intelligence** (Proposal 194, P1/P2) adds DND v2 (absent row = clear), typed associations, a tag registry, sending identity/reputation, workflow wait/re-entry, lost-reason/speed-to-lead and bot-persona/NPS primitives. **Workspace snapshot export/import** adds a secret-redacted schema-1 bundle, dry-run planner, WordPress/Laravel stores, a Pro console Workspace tab and **four Pro tools** (`manage_crm_dnd`, `manage_crm_association`, `export_workspace_snapshot`, `import_workspace_snapshot`). **Astro Forge** renders legacy TagDiv/WPBakery shortcodes as semantic HTML, hardens Photon/media caps, adds `scale_reference`, and ships Forge Bridge 0.6.1 management-probe exemption; Media Studio 1.0.0 gains a public mirror. **Runtime trust & evaluation hardening** (Proposal 198, #8933) adds response-confidence extractors and isotonic calibration, dataset contracts and eval evidence, PSI/KSWIN/Page-Hinkley drift plus the degradation suite, trust quarantine, router weights/regret and semantic rulers — all off by default, with `ml_train` gaining `metric_baseline`/`degradation` and Epic 8 parked at its data gate. Fixes: onboarding form wipe/rollback reset, the `CampaignStoreInterface` autoload fatal, DND missing-record semantics, management-health headers after output. Counts: tools ~1,837 (~413 base + ~1,424 Pro), addons 34, security classes 12, base REST controllers 37, coding-time skills 98; catalog 2026.12.07 unchanged.
+**In 1.2.33 (#8871–#8894 + the CRM loops):** the **CRM workspace** lands on both runtimes — a tabbed Contacts/Companies/Deals/Inbox/Segments/Campaigns/Insights/Records surface in the WP admin SPA and the Complete Console, Contact 360, a six-metric home cockpit, a drag/keyboard pipeline board and a campaign wizard; the Laravel runtime serves `/api/v1/crm/*` with the stage ledger, timeline, attribution, pipeline summary, inbox read model and per-estate tenant scoping. **+5 Pro** (`get_contact_timeline`, `get_crm_attribution`, `manage_crm_segment`, `manage_crm_campaign`, `get_crm_campaign_performance`); the CRM support layer loads before `init`. **Laravel toolkit parity** closes `email-marketing` 7/7, `project-management` 19/19 and `places` 11/13. **Media Studio 1.0.0** ships standalone WordPress.org packaging; **MCP Gateway 0.3.4** publishes a read-only demo key; the licence scope preface is restored in `LICENSE`. Counts: tools ~1,833 (~413 base + ~1,420 Pro), addons 34, security classes 12, base REST controllers 37, coding-time skills 98; catalog 2026.12.07 unchanged.
 **In 1.2.32 (#8813–#8870):** **Canvas Studio** (media-studio 0.8.0), **Nano Banana 3** and five base image tools, two OKF tools and two POD Pro tools, the SPDX licence-boundary hardening, and the post-catch-up window (Turnstile pin, page-header type scale, publish-guard variations, dependency bumps).
 **In 1.2.31 (#8791–#8809 + the seeder hardening):** default-data seeding is now **one-shot, locked and idempotent** — `WP_MCP_AI_Seed_Guard` takes an atomic lock, re-reads through the `notoptions` cache, marks a versioned gate, caps inserts at `expected_count + 10%`, and `Team_Repository::save()` upserts by slug, so a retry cannot duplicate rows. **Proposal 191** adds the CRM business profile and import gate (**+2 Pro**: `get_business_profile`, `update_business_profile`), the Astro Bridge maps WooCommerce 11 cart/checkout (1.3.2), the Astro Forge adds cache/prewarm hardening and a media-manifest stage, dead activity logging routes through the logger, minimatch moves to 11.0.10, and 56 accidentally committed temporary bridge-package files are removed. Counts: tools ~1,819 (~406 base + ~1,413 Pro), addons 34, security classes 12, base REST controllers 37, coding-time skills 98; catalog 2026.12.07 unchanged.
 **In 1.2.30 (#8677–#8789):** the **Frappe product suite** (Proposal 189 — a shared `lib/core` client over Frappe 16's MCP server with a REST fallback and **46 new base tools**, all registered only when `lib/core` is present), the **OpenAI-compatible facade** (Proposal 190 — both hosts, live streaming, guest tokens rejected, a v1.0.1 contract) plus the Frappe Flow LiteLLM provider, the **native Frappe bridge + bench gate** (Proposal 187), Print-on-demand/Printful, server-rendered variant PDPs, the **F&B reservations MVP** (+2 Pro), managed-site `/mcp`/availability/invoices, **Complete Console** route/accessibility/budget gates, and the **December 2026 model catalog** (2026.12.07, 262 models / 18 providers).
 **Tested up to:** WordPress 6.10
 **Total PHP files:** ~8,200 (base + pro + addons + lib/core; excl. vendor/node_modules)
-**Total tools:** ~1,833 (~413 base + ~1,420 Pro; live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative)
+**Total tools:** ~1,837 (~413 base + ~1,424 Pro; live count via `WP_MCP_AI_Tool_Registry::get_tools()` is authoritative)
 
 ---
 
@@ -39,7 +40,7 @@ The repo is a **monorepo** containing:
 | Is it safe to run on production? | The base plugin passes all WP.org guidelines. The April 2026 security audit found 0 Critical, 5 High (3 Fixed, 2 Partially Fixed — both in addons). May–June 2026 hardening resolved 1 Critical + 5 Warnings. July–August 2026 Phase 3 hardening added 10 security classes, CORS posture, error-verbosity control, auth brute-force detection, and asset-fingerprinting prevention. See [Security Posture](../operations/security/SECURITY_POSTURE.md). |
 | What PHP version is required? | **Base: 8.1+** · **Pro addon: 8.1+** (due to npm packages like sharp/fluent-ffmpeg) · **lib/core: 8.1+** |
 | What WP version? | 6.0+, tested up to 6.10 |
-| Is there a Pro/freemium model? | Yes. Base is fully functional GPLv3. Pro addon adds ~1,411 advanced tools (commercial license). Base never gates features behind a license check. |
+| Is there a Pro/freemium model? | Yes. Base is fully functional GPLv3. Pro addon adds ~1,424 advanced tools (commercial license). Base never gates features behind a license check. |
 | Was it rejected from WordPress.org? | Yes — the 90-day window expired before all fixes were completed. All rejection reasons are now resolved. See [Compliance Traceability](../operations/compliance/TRACEABILITY.md). |
 | Can it be resubmitted to .org? | Possibly, but the window has closed. The author is seeking professional review before deciding next steps. |
 
@@ -49,12 +50,12 @@ The repo is a **monorepo** containing:
 
 ### Base plugin (critical path — this is what .org would review)
 ```
-mcp-ai-wpoos.php              ← Main entry point (v1.2.33)
+mcp-ai-wpoos.php              ← Main entry point (v1.2.34)
 includes/                     ← 1,060 PHP files
 ├── class-wp-mcp-ai-plugin.php ← Kernel / DI container / singleton
 ├── class-wp-mcp-ai-rest.php   ← REST route registration (151 calls, 37 files)
 ├── class-wp-mcp-ai-tool-registry.php ← Central tool registry
-├── tools/                     ← ~413 base tool classes (~1,833 total registered through the singleton registry)
+├── tools/                     ← ~413 base tool classes (~1,837 total registered through the singleton registry)
 ├── admin/                     ← Admin UI, settings, dashboards
 ├── rest/                      ← REST controllers (chat, MCP, webhooks)
 ├── assistants/                ← Assistant CPT & CCT management
@@ -128,7 +129,7 @@ The monorepo contains **32 addon directories** under `addons/` (33 entries in th
 | Addon | Version | License | Notes |
 |---|---|---|---|
 | **Page Agent** | 0.1.0 | GPLv3 | Alibaba Page Agent (MIT) browser copilot. Natural-language page control — click, type, navigate. Client-side only. |
-| **MCP Gateway** | 0.3.2 | GPLv3 | Public fleet MCP endpoint (Express service, streamable HTTP MCP 2026-07-28). Public API-key auth with rotation, per-key rate limits, `<site-slug>.<tool>` namespacing, graceful per-site degradation, fail-closed env config. OAuth 2.1 / ChatGPT connector live (Auth0, `GATEWAY_OAUTH_DEFAULT_SITES`), underscore tool names, the OpenAI challenge route, and 0.3.1 tool-annotation normalization for the portal scan. Subtree mirror to `nvoos-mcp-gateway`. |
+| **MCP Gateway** | 0.3.4 | GPLv3 | Public fleet MCP endpoint (Express service, streamable HTTP MCP 2026-07-28). Public API-key auth with rotation, per-key rate limits, `<site-slug>.<tool>` namespacing, graceful per-site degradation, fail-closed env config. OAuth 2.1 / ChatGPT connector live (Auth0, `GATEWAY_OAUTH_DEFAULT_SITES`), underscore tool names, the OpenAI challenge route, and 0.3.1 tool-annotation normalization for the portal scan. Subtree mirror to `nvoos-mcp-gateway`. |
 | **mcp-wordpress Gateway** | 0.2.0 | Proprietary (pinned MIT upstream) | Auth-gated Streamable HTTP MCP server on pinned docdyhr/mcp-wordpress internals (Node 22, Cloudways Velocity) — Express `/healthz` + `/mcp` with timing-safe `X-MCP-Token` auth, tool allow/deny policy, and the Proposal 094 governance layer (traceparent, token-bucket quotas, deny-lists). Deploys via subtree split to the `nvoos-mcp-wordpress` mirror. |
 | **ChatGPT Plugin** | 0.2.0 | GPLv3 | ChatGPT / Codex plugin package connecting OpenAI agent surfaces to the site's native MCP bridge. Portable `plugin.json`/`mcp.json` (+ `.codex-plugin` overlay), three skills, full `extensions.com.openai` submission metadata (0.2.0, #7379), Pages privacy/terms. Syncs via subtree split to `nvoos-chatgpt-plugin`. |
 | **ChatGPT Gateway Plugin** | 0.1.0 | GPLv3 | The public-directory ChatGPT/Codex entry locked to `https://mcp.nvoos.pro/mcp` (Proposal 101) — dual manifests, `demo_*` namespaced skills, canonical-URL validate gate, publisher Pages. Syncs to `nvoos-chatgpt-gateway-plugin`. |
@@ -143,7 +144,7 @@ The monorepo contains **32 addon directories** under `addons/` (33 entries in th
 |---|---|---|---|
 | Canvas Toolkit | 0.2.0 | GPLv3 | SPA blueprint-generated canvas surface. |
 | Document Editor | 0.2.0 | GPLv3 | SPA blueprint-generated document editing surface. |
-| Media Studio | 0.6.1 | GPLv3 | SPA blueprint-generated media management (zoom/pan/drawing) with the AI fashion-production suite (0.6.0). |
+| Media Studio | 1.0.0 | GPLv3 | SPA blueprint-generated media management (zoom/pan/drawing) with the AI fashion-production suite (0.6.0). |
 | Toolkit Shell | 0.3.0 | GPLv3 | Manifest-driven React SPA shell (CRM, calendar, financial, legal, ecommerce toolkits). |
 
 ### Non-WordPress components (reference only)

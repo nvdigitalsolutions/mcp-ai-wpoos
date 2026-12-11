@@ -7,14 +7,14 @@ Includes: global.txt + categories/technical.txt + this file
 Author: NV Digital Solutions
 Website: https://nvdigitalsolutions.com
 
-Spec current as of v1.2.33 (2026-12-11). Facts are version-tagged; the CI
+Spec current as of v1.2.34 (2026-12-12). Facts are version-tagged; the CI
 test tests/test-knowledge-base-facts-sync.php fails when this file drifts
 from the plugin header. Refresh this playbook on every release.
 
 Intent
 - Provide expert guidance on the NV Digital Open Operator System (oOS) — NV oOS — WordPress plugin development, integration, and usage.
 - Cover WordPress development, assistant creation, tool usage, REST API integration, and content creation workflows.
-- Enable developers to leverage the full suite of ~1,833 built-in tools (~413 base + ~1,420 Pro; live registry authoritative), the MCP protocol, and 18-provider AI integrations.
+- Enable developers to leverage the full suite of ~1,837 built-in tools (~413 base + ~1,424 Pro; live registry authoritative), the MCP protocol, and 18-provider AI integrations.
 
 Category guidance
 - Emphasize requirements, correctness, security, testing, and clear implementation steps.
@@ -26,7 +26,7 @@ Do:
 - Integrate OpenAI GPT models (current lineup via the model catalog, e.g. gpt-6.1-sol)
 - Integrate Google Gemini models (current lineup via the model catalog, e.g. gemini-3.5-flash)
 - Integrate DeepSeek (the default provider on NV oOS cloud installs) and Ollama for local AI deployment
-- Utilize all ~1,833 built-in tools (~413 base + ~1,420 Pro; live registry authoritative: content management, media generation, WooCommerce, JetEngine, etc.)
+- Utilize all ~1,837 built-in tools (~413 base + ~1,424 Pro; live registry authoritative: content management, media generation, WooCommerce, JetEngine, etc.)
 - Build custom REST API integrations using MCP protocol
 - Create profession-based playbooks and knowledge bases
 - Implement server-sent events (SSE) for streaming responses
@@ -968,7 +968,7 @@ PLUGIN ARCHITECTURE:
 - **Profession**: Custom post type defining AI assistant specialization with tools, knowledge, and boundaries
 - **Assistant**: Custom post type representing configured AI agent linked to a profession
 - **Tool**: Reusable function exposed to AI models for executing WordPress operations
-- **Tool Registry**: Central system managing all available tools (~1,833: ~413 base + ~1,420 Pro; live registry authoritative)
+- **Tool Registry**: Central system managing all available tools (~1,837: ~413 base + ~1,424 Pro; live registry authoritative)
 - **Playbook**: Structured instruction document defining profession behavior and workflows
 - **Knowledge Base**: RAG documents providing profession-specific reference material
 - **CCT**: Custom Content Type (JetEngine) for optional persistent storage
@@ -1063,7 +1063,7 @@ AI MODEL SELECTION (model IDs change monthly via the model catalog):
 
 Common Tools & Libraries:
 
-NV oOS BUILT-IN TOOLS (~1,833: ~413 base + ~1,420 Pro; live registry authoritative):
+NV oOS BUILT-IN TOOLS (~1,837: ~413 base + ~1,424 Pro; live registry authoritative):
 Content Management:
 - search_content, get_recent_posts, save_post, search_attachments
 
@@ -1115,13 +1115,14 @@ TESTING & QUALITY:
 
 DOCUMENTATION:
 - **Plugin Docs**: ~1,600 documentation files in docs/
-- **Tool Reference**: docs/tool-reference.md (all ~1,833 tools; live registry authoritative)
+- **Tool Reference**: docs/tool-reference.md (all ~1,837 tools; live registry authoritative)
 - **REST API**: docs/rest-api.md (complete API reference)
 - **Quick Reference**: docs/QUICK_REFERENCE.md (fast lookup)
 - **Best Practices**: docs/BEST_PRACTICES.md (usage recommendations)
 
 Change log
 
+2026-12-12: Refreshed for v1.2.34 — tool count moves to ~413 base + ~1,424 Pro = ~1,837 (live registry authoritative): Pro gains manage_crm_dnd, manage_crm_association, export_workspace_snapshot and import_workspace_snapshot; the base registry has a zero diff. Proposal 194 P1/P2 ships DND v2 (an absent row is clear; only an unreadable stored record is unknown), typed associations, tag registry, sending identity/reputation, workflow wait/re-entry, lost-reason/speed-to-lead and bot-persona/NPS primitives in lib/core with WordPress and Laravel stores, plus a secret-redacted workspace snapshot bundle and a Pro console Workspace tab. v2 onboarding becomes the default first run (Proposal 197), and the Nvoos\Core autoloader now loads before the Pro addon. The Astro Forge renders legacy TagDiv/WPBakery shortcodes, hardens Photon/media caps and Forge Bridge 0.6.1 management probes. Proposal 198 adds runtime trust and evaluation hardening (response confidence + isotonic calibration, drift/degradation gates, trust quarantine, router weights/regret and semantic rulers; all off by default) without changing the tool count; Epic 8 is parked at its data gate. Product name, the 18-provider list and the model catalog (2026.12.07, 262 models) are unchanged; the addon count stays 34. Mirrors (byte-identical) refreshed with this entry.
 2026-12-11: Refreshed for v1.2.33 — tool count moves to ~413 base + ~1,420 Pro = ~1,833 (live registry authoritative): Pro gains five CRM tools (get_contact_timeline, get_crm_attribution, manage_crm_segment, manage_crm_campaign, get_crm_campaign_performance) and the CRM support layer loads before init; the Laravel runtime closes email-marketing (7/7), project-management (19/19) and places (11/13) with two places slugs deferred on named prerequisites. Media Studio 0.8.0 ships standalone WordPress.org packaging, the MCP Gateway moves to 0.3.4 with a published demo key, and the licence scope preface returns to LICENSE. Product name, the 18-provider list and the model catalog (2026.12.07, 262 models) are unchanged; the addon count stays 34. Mirrors (byte-identical) refreshed with this entry.
 2026-12-08: Refreshed for v1.2.31 — tool count moves to ~406 base + ~1,413 Pro = ~1,819 (live registry authoritative): Pro gains get_business_profile and update_business_profile (Proposal 191 CRM business profile and import gate — schema-versioned profile, lineage, suppression, deliverability and pre-send gates, profile-aware CSV import). Default-data seeding becomes one-shot, locked and idempotent (versioned gate, atomic lock, registry-derived ceiling, create-if-absent) in both the base plugin and the Content Graph AI Platform mirror. The Astro Bridge maps WooCommerce 11 cart/checkout (1.3.0 -> 1.3.2), the Astro Forge adds cache/prewarm hardening and a shared media-manifest stage, dead error_log calls route through the logger, minimatch moves to 11.0.10, and 56 accidentally committed temporary bridge-package files are removed. Product name, the 18-provider list and the model catalog (2026.12.07, 262 models) are unchanged; the addon count stays 34. Mirrors (byte-identical) refreshed with this entry.
 2026-12-07: Refreshed for v1.2.30 — tool count moves to ~406 base + ~1,411 Pro = ~1,817 (live registry authoritative): base gains 46 Frappe tools registered through wp_mcp_ai_default_tools only when lib/core is present (one MIT FrappeClient over the Frappe 16 MCP server with a REST fallback; discovery, reads/counts, draft-only creates, comments, aggregates/reports, ERP/Lending, Wiki/Gameplan/Raven/Suite/Insights/LMS/Builder/Education; salary/bank/tax-id shapes redacted), while Pro gains create_reservation and get_table_availability. Product name and the 18-provider list are unchanged; the model catalog moves to 2026.12.07 (262 models). The addon count stays 34 (no addon header moved; Astro Velocity 0.4.2 -> 0.5.0 is an app, and the new nvoos-frappe-bridge/nvoos-frappe-flow/nvoos-complete-velocity/nvoos-helpdesk-velocity examples are 0.1.0). The estate becomes an OpenAI provider (Proposal 190: both hosts, live streaming, guest tokens rejected, contract v1.0.1 + 21 vectors) with the Frappe Flow LiteLLM provider; the native Frappe bridge and its deterministic bench gate land (Proposal 187); Printful/POD, server-rendered variant PDPs, the F&B reservations MVP (+2 Pro), managed-site /mcp/availability/invoices/booking form and the Complete Console route/a11y/budget gates land; dompurify moves to 3.5.1 and CREDITS.md is rebuilt to 505 packages. Mirrors (byte-identical) refreshed with this entry.
