@@ -163,8 +163,6 @@ jobs:
 
       - name: Create plugin directory structures (base-only + full)
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
-
           # ----------------------------------------------------------------
           # Two artifacts are produced from this job:
           #
@@ -826,7 +824,7 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           sudo docker image prune -af || true
-          docker pull wordpress:6.9-php8.2-apache mysql:8.0 wordpress:cli-php8.2
+          bash bin/docker-pull-retry.sh wordpress:6.9-php8.2-apache mysql:8.0 wordpress:cli-php8.2
 
       - name: Start QA Docker stack
         if: steps.target.outputs.use_docker == 'true'
