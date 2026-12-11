@@ -28,6 +28,52 @@ import limax from 'limax';
 import { WpClient, WpClientError } from './wp-client.ts';
 import type { SiteProfile, WpAuth, WpCollection } from './types.ts';
 import { sanitizeHtml } from './sanitize.ts';
+import {
+	collectLegacyMediaIds,
+	normalizeLegacyShortcodes,
+	type LegacyMediaInfo,
+	type LegacyShortcodeResult,
+} from './shortcodes.ts';
+
+/**
+ * Normalize legacy page-builder shortcodes, then pass the result through the
+ * versioned sanitizer. The normalizer decodes builder attributes; it is never
+ * the trust boundary.
+ */
+function normalizeAndSanitize(
+	html: string,
+	internalOrigins: string[],
+	options: { title?: string; media?: ReadonlyMap<number, LegacyMediaInfo> }
+): LegacyShortcodeResult {
+	const normalized = normalizeLegacyShortcodes(html, options);
+	return { ...normalized, html: sanitizeHtml(normalized.html, { internalOrigins }) };
+}
+
+/** Plain text for meta descriptions: decode builder copy first, then strip tags. */
+function plainContentText( html: string | undefined, title?: string ): string | undefined {
+	if ( ! html ) {
+		return undefined;
+	}
+	return plainText( normalizeLegacyShortcodes( html, { title } ).html ) || undefined;
+}
+
+/** Surface unrendered builder vocabulary instead of shipping it silently. */
+function logLegacyShortcodes(
+	context: LoaderContext,
+	collection: string,
+	id: string,
+	result: LegacyShortcodeResult
+): void {
+	if (result.removed.length > 0) {
+		const names = [...new Set(result.removed)].join(', ');
+		context.logger.warn(`[nvoos-wp] ${collection}/${id}: normalized builder shortcodes (${names})`);
+	}
+	if (result.missingMedia.length > 0) {
+		context.logger.warn(
+			`[nvoos-wp] ${collection}/${id}: unresolved inline image ids (${result.missingMedia.join(', ')})`
+		);
+	}
+}
 
 export interface WpLoaderOptions {
 	/** Site profile (allowlisted URL — the forge never takes arbitrary hosts). */
@@ -317,6 +363,48 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 				}
 			});
 
+			// Legacy page-builder pages (TagDiv/WPBakery) store inline images as
+			// attachment IDS inside shortcode attributes, and their copy as
+			// base64/URL-encoded attribute values. Resolve the few ids in one
+			// bounded batch so the shortcode normalizer can emit real <img> tags;
+			// the post-build media pass then mirrors them like any other image.
+			const legacyMedia = new Map<number, LegacyMediaInfo>();
+			const legacyMediaIds = new Set<number>();
+			for (const entry of entries) {
+				const seoEntry = seoIndex.get(String(entry.id ?? ''));
+				const raw = extractRaw(seoEntry ? { ...entry, ...seoEntry } : entry);
+				for (const mediaId of collectLegacyMediaIds(raw.html)) {
+					legacyMediaIds.add(mediaId);
+				}
+			}
+			await mapLimit([...legacyMediaIds], 5, async (mediaId) => {
+				try {
+					const { body } = await client.get<{
+						source_url?: string;
+						alt_text?: string;
+						media_details?: { width?: number; height?: number };
+					}>(`wp/v2/media/${mediaId}`, {
+						_fields: 'source_url,alt_text,media_details',
+					});
+					if (typeof body.source_url === 'string') {
+						legacyMedia.set(mediaId, {
+							url: body.source_url,
+							alt: typeof body.alt_text === 'string' ? body.alt_text : undefined,
+							width:
+								typeof body.media_details?.width === 'number'
+									? body.media_details.width
+									: undefined,
+							height:
+								typeof body.media_details?.height === 'number'
+									? body.media_details.height
+									: undefined,
+						});
+					}
+				} catch {
+					// An unresolved inline image renders as no image; never fatal.
+				}
+			});
+
 			for (const entry of entries) {
 				if (collection.exclude?.includes(String(entry.slug ?? ''))) {
 					continue;
@@ -326,6 +414,11 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 				const raw = extractRaw(seoEntry ? { ...entry, ...seoEntry } : entry);
 				const modified = raw.modified || raw.date;
 				const featured = raw.featuredImage ?? mediaUrls.get(Number(entry.featured_media));
+				const restored = normalizeAndSanitize(raw.html, internalOrigins, {
+					title: raw.title,
+					media: legacyMedia,
+				});
+				logLegacyShortcodes(context, collection.slug, id, restored);
 
 				context.store.set({
 					id,
@@ -338,12 +431,14 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 						slug: raw.slug,
 						date: raw.date,
 						modified,
-						excerpt: raw.excerpt ? sanitizeHtml(raw.excerpt, { internalOrigins }) : undefined,
+						excerpt: raw.excerpt
+							? normalizeAndSanitize(raw.excerpt, internalOrigins, { title: raw.title }).html
+							: undefined,
 						link: raw.link,
 						author: raw.author,
 						featuredImage: featured,
 						seoTitle: raw.seoTitle,
-						seoDescription: raw.seoDescription ?? plainText( raw.excerpt ),
+						seoDescription: raw.seoDescription ?? plainContentText( raw.excerpt, raw.title ),
 						seo: raw.seo,
 						price: raw.price,
 						regularPrice: raw.regularPrice,
@@ -355,7 +450,7 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 						truncated: truncated ? true : undefined,
 					},
 					digest: context.generateDigest(modified),
-					rendered: { html: sanitizeHtml(raw.html, { internalOrigins }) },
+					rendered: { html: restored.html },
 				});
 			}
 
@@ -732,12 +827,18 @@ function localStoreEntry< T extends { id?: unknown; digest?: unknown; rendered?:
 		return existsSync(fallback) ? readFileSync(fallback, 'utf8').trim() : '';
 	})();
 	const existingRendered = entry.rendered as { html?: unknown } | undefined;
+	const restored =
+		localBody === ''
+			? undefined
+			: normalizeAndSanitize(localBody, options.internalOrigins, {
+					title: typeof data.title === 'string' ? data.title : undefined,
+			  });
 	const rendered: { html: string } | undefined =
 		typeof existingRendered?.html === 'string'
 			? { html: existingRendered.html }
-			: localBody === ''
+			: restored === undefined
 				? undefined
-				: { html: sanitizeHtml(localBody, { internalOrigins: options.internalOrigins }) };
+				: { html: restored.html };
 	// The digest gets a stable prefix so the store re-writes the entry once
 	// (same-digest re-sets are skipped) and later incremental builds still
 	// dedupe unchanged files.
@@ -1162,12 +1263,14 @@ async function loadPayloadEntries(
 				slug: raw.slug,
 				date: raw.date,
 				modified,
-				excerpt: raw.excerpt ? sanitizeHtml(raw.excerpt, { internalOrigins }) : undefined,
+				excerpt: raw.excerpt
+					? normalizeAndSanitize(raw.excerpt, internalOrigins, { title: raw.title }).html
+					: undefined,
 				link: raw.link,
 				author: raw.author,
 				featuredImage: raw.featuredImage,
 				seoTitle: raw.seoTitle,
-				seoDescription: raw.seoDescription ?? plainText( raw.excerpt ),
+				seoDescription: raw.seoDescription ?? plainContentText( raw.excerpt, raw.title ),
 				price: raw.price,
 				regularPrice: raw.regularPrice,
 				salePrice: raw.salePrice,
@@ -1178,7 +1281,9 @@ async function loadPayloadEntries(
 				truncated: truncated ? true : undefined,
 			},
 			digest: context.generateDigest(modified),
-			rendered: { html: sanitizeHtml(raw.html, { internalOrigins }) },
+			rendered: {
+				html: normalizeAndSanitize(raw.html, internalOrigins, { title: raw.title }).html,
+			},
 		});
 	}
 
