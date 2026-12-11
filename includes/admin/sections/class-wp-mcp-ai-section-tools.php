@@ -1065,7 +1065,7 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Tools' ) ) {
 					'id'     => 'configuration',
 					'label'  => __( 'Configuration', 'mcp-ai-wpoos' ),
 					'icon'   => 'dashicons-admin-settings',
-					'fields' => array( 'web_search_provider', 'deep_research_model', 'brave_search_api_key', 'tavily_api_key', 'enable_varnish_purge', 'attention_routing_enabled', 'attention_routing_min_tools', 'attention_routing_top_k', 'group_email_capability', 'group_email_max_recipients', 'search_gmail_capability', 'search_gmail_max_results', 'search_drive_capability', 'search_drive_max_results' ),
+					'fields' => array( 'web_search_provider', 'deep_research_model', 'brave_search_api_key', 'tavily_api_key', 'enable_varnish_purge', 'attention_routing_enabled', 'attention_routing_min_tools', 'attention_routing_top_k', 'enable_response_confidence', 'cascade_confidence_mode', 'group_email_capability', 'group_email_max_recipients', 'search_gmail_capability', 'search_gmail_max_results', 'search_drive_capability', 'search_drive_max_results' ),
 				),
 				'document_generation' => array(
 					'id'     => 'document_generation',
