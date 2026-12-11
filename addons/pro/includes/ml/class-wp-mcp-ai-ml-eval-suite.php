@@ -21,6 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Nvoos\Core\Domain\Ml\ValueObject\EvalEvidence;
 use Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact;
 
 /**
@@ -29,6 +30,15 @@ use Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact;
 class WP_MCP_AI_ML_Eval_Suite {
 
 	public const SLUG = 'ml-model-quality';
+
+	/**
+	 * Metric definition version reported on every run.
+	 *
+	 * Bump when a metric formula changes. Evidence records carry the version
+	 * they were measured under, so a later comparison cannot silently mix two
+	 * definitions.
+	 */
+	public const METRIC_VERSION = '1.0.0';
 
 	/**
 	 * Register the suite with the harness registry.
@@ -56,20 +66,21 @@ class WP_MCP_AI_ML_Eval_Suite {
 	/**
 	 * Record a model run and compare it with the trailing baseline.
 	 *
-	 * @param ModelArtifact $artifact Model artifact.
-	 * @param array         $metrics  Evaluation metrics.
-	 * @param int           $samples  Number of evaluated rows.
-	 * @param string        $source   `train` or `evaluate`.
+	 * @param ModelArtifact     $artifact Model artifact.
+	 * @param array             $metrics  Evaluation metrics.
+	 * @param int               $samples  Number of evaluated rows.
+	 * @param string            $source   `train` or `evaluate`.
+	 * @param EvalEvidence|null $evidence Frozen evidence for this run.
 	 * @return array|null
 	 */
-	public static function record_model_run( ModelArtifact $artifact, array $metrics, $samples, $source = 'train' ) {
+	public static function record_model_run( ModelArtifact $artifact, array $metrics, $samples, $source = 'train', ?EvalEvidence $evidence = null ) {
 		if ( ! class_exists( 'WP_MCP_AI_Eval_Run_Store' ) || ! class_exists( 'WP_MCP_AI_Eval_Regression_Detector' ) ) {
 			return null;
 		}
 
 		$store    = WP_MCP_AI_Eval_Run_Store::get_instance();
 		$baseline = $store->get_recent( self::SLUG, 20 );
-		$summary  = self::summary( $artifact, $metrics, (int) $samples, $source );
+		$summary  = self::summary( $artifact, $metrics, (int) $samples, $source, $evidence );
 
 		$store->record(
 			self::SLUG,
@@ -86,31 +97,47 @@ class WP_MCP_AI_ML_Eval_Suite {
 		return array(
 			'summary'    => $summary,
 			'regression' => $regression,
+			'evidence'   => null !== $evidence ? $evidence->toArray() : null,
 		);
 	}
 
 	/**
 	 * Build the run summary consumed by the store and detector.
 	 *
-	 * @param ModelArtifact $artifact Model artifact.
-	 * @param array         $metrics  Metrics.
-	 * @param int           $samples  Row count.
-	 * @param string        $source   Source.
+	 * The detector reads only `pass_rate`, `error_rate`, and
+	 * `abstention_rate`; every other key is provenance for operators and for
+	 * the evidence store.
+	 *
+	 * @param ModelArtifact     $artifact Model artifact.
+	 * @param array             $metrics  Metrics.
+	 * @param int               $samples  Row count.
+	 * @param string            $source   Source.
+	 * @param EvalEvidence|null $evidence Frozen evidence.
 	 * @return array
 	 */
-	private static function summary( ModelArtifact $artifact, array $metrics, $samples, $source ) {
-		$pass_rate = self::pass_rate( $artifact->algorithm(), $metrics );
+	private static function summary( ModelArtifact $artifact, array $metrics, $samples, $source, ?EvalEvidence $evidence = null ) {
+		$pass_rate   = self::pass_rate( $artifact->algorithm(), $metrics );
+		$contract    = $artifact->datasetContract();
+		$degradation = null !== $evidence ? $evidence->degradation() : array();
 
 		return array(
-			'pass_rate'       => $pass_rate,
-			'error_rate'      => 1.0 - $pass_rate,
-			'abstention_rate' => 0.0,
-			'model_id'        => $artifact->id(),
-			'algorithm'       => $artifact->algorithm(),
-			'samples'         => $samples,
-			'source'          => sanitize_key( (string) $source ),
-			'recorded_at'     => time(),
-			'metrics'         => $metrics,
+			'pass_rate'         => $pass_rate,
+			'error_rate'        => 1.0 - $pass_rate,
+			'abstention_rate'   => 0.0,
+			'model_id'          => $artifact->id(),
+			'algorithm'         => $artifact->algorithm(),
+			'samples'           => $samples,
+			'source'            => sanitize_key( (string) $source ),
+			'recorded_at'       => time(),
+			'metrics'           => $metrics,
+			'baseline_metrics'  => null !== $evidence ? $evidence->baseline() : array(),
+			'dataset_hash'      => $artifact->trainingDataHash(),
+			'contract_hash'     => null !== $contract ? $contract->contentHash() : null,
+			'metric_version'    => null !== $evidence ? $evidence->metricVersion() : self::METRIC_VERSION,
+			'runtime_ms'        => null !== $evidence ? $evidence->runtimeMs() : 0,
+			'degradation_worst' => isset( $degradation['worst_case'] ) ? $degradation['worst_case'] : null,
+			'degradation_delta' => isset( $degradation['worst_delta'] ) ? $degradation['worst_delta'] : null,
+			'evidence'          => null !== $evidence ? $evidence->toArray() : null,
 		);
 	}
 

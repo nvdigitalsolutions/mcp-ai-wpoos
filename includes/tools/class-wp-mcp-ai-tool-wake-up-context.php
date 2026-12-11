@@ -441,6 +441,54 @@ class WP_MCP_AI_Tool_Wake_Up_Context implements WP_MCP_AI_Tool_Interface, WP_MCP
 
 		$contexts = $result['contexts'];
 
+		// Proposal 198 WS7: experimental semantic-ruler salience re-rank.
+		// Off unless the operator enables `enable_semantic_rulers` and a host
+		// registers a re-ranker. No handler ships here: the anchors and the
+		// embedding space are estate-specific. A re-ranker must check the
+		// score's `in_bounds` flag and leave the order unchanged for an
+		// out-of-bounds score, logging it rather than acting on it — outside
+		// the anchor range the ruler is guessing.
+		$wake_settings  = get_option( 'wp_mcp_ai_settings', array() );
+		$rulers_enabled = is_array( $wake_settings ) && ! empty( $wake_settings['enable_semantic_rulers'] );
+
+		/**
+		 * Filter whether the experimental semantic-ruler salience re-rank runs.
+		 *
+		 * @since 3.8.0
+		 *
+		 * @param bool       $rulers_enabled Whether the setting is on.
+		 * @param int|string $agent_id       Agent identifier.
+		 * @param string     $wing           Wing scope (may be empty).
+		 * @param string     $room           Room scope (may be empty).
+		 */
+		$rulers_enabled = (bool) apply_filters( 'wp_mcp_ai_enable_semantic_rulers', $rulers_enabled, $agent_id, $wing, $room );
+
+		if ( $rulers_enabled && false !== has_filter( 'wp_mcp_ai_wake_up_context_salience_rerank' ) ) {
+			/**
+			 * Filter the retrieved memories before token-budget pruning.
+			 *
+			 * A handler re-orders (or drops) rows using a concept ruler. It must
+			 * leave the order unchanged when a score is out of bounds: that means
+			 * the input sits outside the anchor range the ruler was measured on,
+			 * and re-ranking on it would be a guess. The handler owns logging the
+			 * out-of-bounds score.
+			 *
+			 * @since 3.8.0
+			 *
+			 * @param array<int,array<string,mixed>> $contexts Retrieved memories.
+			 * @param int|string                     $agent_id Agent identifier.
+			 * @param string                         $wing     Wing scope (may be empty).
+			 * @param string                         $room     Room scope (may be empty).
+			 * @param string                         $query    Query (may be empty).
+			 * @return array<int,array<string,mixed>>
+			 */
+			$reranked = apply_filters( 'wp_mcp_ai_wake_up_context_salience_rerank', $contexts, $agent_id, $wing, $room, $query );
+
+			if ( is_array( $reranked ) ) {
+				$contexts = array_values( array_filter( $reranked, 'is_array' ) );
+			}
+		}
+
 		// Token-budget pruning: render greedily, drop overflow records.
 		$rendered     = array();
 		$truncated    = 0;

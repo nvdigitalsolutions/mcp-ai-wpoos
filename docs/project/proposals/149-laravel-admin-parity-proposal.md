@@ -1141,7 +1141,7 @@ domain manifests are parallel, independent PRs.
 Legend: **P** ported · **N** not-applicable (WP-only) · **R** retired
 (superseded) · **C** canvas bundle.
 
-### Core (`includes/admin/`, 85 files)
+### Core (`includes/admin/`, 94 files)
 
 | File | Archetype | Disposition | Wave |
 |---|---|---|---|
@@ -1150,6 +1150,7 @@ Legend: **P** ported · **N** not-applicable (WP-only) · **R** retired
 | `admin-approvals` | records | P (console) | — |
 | `admin-assistant-portability` | probe/wizard | P (console) | — |
 | `onboarding-wizard` | wizard | P | 2 |
+| `onboarding-blueprints`, `onboarding-cloud-client`, `onboarding-okf-seeder`, `onboarding-pricing`, `onboarding-provider-probe`, `onboarding-recommender`, `onboarding-site-profiler`, `onboarding-verifier` | wizard support | P (support classes of `onboarding-wizard`) | 2 |
 | `build-assistant-page`, `add-assistant-page` | form | P | 2 |
 | `add-team-page` | form | P | 2 |
 | `admin-cron-manager` | records | P | 2 |
@@ -1197,7 +1198,7 @@ Legend: **P** ported · **N** not-applicable (WP-only) · **R** retired
 | `pro-dashboard-helper`, `pro-dashboard-rest` | infrastructure | **R** — asset/script and REST helpers for a dashboard this runtime does not have | 7 |
 | `settings-registry`, `settings-validator`, `simple-settings-saver` | infrastructure | **R** — superseded by `SettingsSchema` and `SettingsService` (the one writer, 149 §17) | 7 |
 
-### Pro (`addons/pro/includes/admin/`, 159 files)
+### Pro (`addons/pro/includes/admin/`, 161 files)
 
 | Group | Count | Disposition | Wave |
 |---|---:|---|---|

@@ -83,6 +83,23 @@ class GeminiClient extends AbstractProviderClient
         if (isset($options['top_p'])) {
             $generationConfig['topP'] = (float) $options['top_p'];
         }
+
+        // Opt-in: logprobs feed the confidence extractor. Gemini's
+        // `logprobs` is the number of top candidates and is only valid
+        // alongside `responseLogprobs`, in the range 1..20; a lower value is
+        // omitted rather than sent as an invalid 0.
+        if (! empty($options['response_logprobs'])) {
+            $generationConfig['responseLogprobs'] = true;
+
+            $top = isset($options['logprobs']) && is_numeric($options['logprobs'])
+                ? (int) $options['logprobs']
+                : 0;
+
+            if ($top >= 1) {
+                $generationConfig['logprobs'] = min(20, $top);
+            }
+        }
+
         if (array() !== $generationConfig) {
             $payload['generationConfig'] = $generationConfig;
         }

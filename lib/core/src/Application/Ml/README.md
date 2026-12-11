@@ -28,6 +28,13 @@ Laravel, and any future adapters call.
 | `MlService` | `MlService.php` | `train()`, `predict()`, `evaluate()`, `listModels()`, `promote()`, `enqueueTraining()`, `jobStatus()` |
 | `MlService::TRAIN_HANDLER` | `MlService.php` | Queue handler name (`nvoos.ml.train`) used for async training |
 | `MlService::CODE_VERSION` | `MlService.php` | Provenance version stamped on every artifact (`3.1.0`) |
+| `ConceptRulerBuilder` | `ConceptRulerBuilder.php` | Builds a `ConceptRuler` from paired positive/negative anchor blocks (block means, L2 normalisation, 5th/95th percentile bounds) |
+| `ConceptRulerScorer` | `ConceptRulerScorer.php` | Scores an embedding against a ruler (dot product, quantile calibration, `in_bounds` flag); refuses model/version and dimension mismatches |
+
+The ruler pair is **experimental** (Proposal 198 WS7). It is not wired into
+any default path: a host opts in, and the wake-up tool only calls a registered
+re-ranker when `enable_semantic_rulers` is on. No handler ships in the plugin,
+because anchors and the embedding space are estate-specific.
 
 The constructor accepts one required port (`ModelStoreInterface`) and four
 optional ports: a training-data provider, a metric sink, a cache, and a job

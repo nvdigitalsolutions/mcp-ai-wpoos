@@ -41,6 +41,10 @@ rejected with `ml_model_too_large`. The JSON serializer is versioned and
 verifies a content hash on load, so a tampered or truncated artifact fails
 closed with `ModelSchemaException`.
 
+The artifact schema is now **v3**. v3 adds `dataset_contract` and
+`evaluation_evidence`; v1 and v2 artifacts still hydrate, with both fields
+`null`, and re-serialise without loss.
+
 In Laravel, models are tenant-scoped through `EloquentMlModelStore`, the
 `nvoos_ml_models`/`nvoos_ml_aliases` migrations, and `TrainMlModelJob`; the
 `MlModelPolicy` gates access. The Artisan commands are the operational surface:
@@ -56,7 +60,7 @@ php artisan nvoos:ml:evaluate {id}
 
 | Tool | Purpose | Key arguments |
 |---|---|---|
-| `ml_train` | Train and store an artifact | `algorithm`, `rows` or `source`, `label_key`, `feature_keys`, `params`, `seed`, `async`, `priority`, `idempotency_key` |
+| `ml_train` | Train and store an artifact | `algorithm`, `rows` or `source`, `label_key`, `feature_keys`, `params`, `seed`, `async`, `priority`, `idempotency_key`, `dataset_contract`, `degradation` |
 | `ml_predict` | Score rows with a stored model | `model_id` (id or alias), `rows`, `explain` |
 | `ml_evaluate` | Evaluate against labelled rows | `model_id`, `rows`, `label_key` |
 | `ml_list_models` | List stored artifacts | `algorithm`, `limit` |
@@ -107,6 +111,213 @@ replay procedure.
 Without a queue client, async requests fail with a typed error; keep `async`
 false on single-server installs that have not deployed a worker.
 
+## Dataset contracts
+
+A **dataset contract** declares the population a model may be trained on, so a
+later evidence record can prove which rows produced which metrics. Supply it as
+the `dataset_contract` argument to `ml_train`:
+
+```json
+{
+  "id": "orders-churn-v1",
+  "version": 1,
+  "declared_rows": 4200,
+  "population": {
+    "required_fields": ["order_id", "total", "status", "created_at"],
+    "features": ["total", "status"],
+    "target": "churned",
+    "label_source": "execution",
+    "label_time_key": "churned_at",
+    "entity_key": "customer_id",
+    "min_rows": 500
+  }
+}
+```
+
+Training is rejected before any artifact is saved when the rows violate the
+contract. The error is `wp_mcp_ai_ml_training_failed` and the message lists the
+errors:
+
+| Error | Meaning |
+|---|---|
+| `declared_rows_missing` | The contract does not declare a row count |
+| `row_count_mismatch` | Declared count differs from the admitted rows |
+| `below_min_rows` | Fewer rows than `min_rows` |
+| `missing_field` / `null_field` | A required field is absent or null (aggregated per field, with up to five example row indices) |
+| `target_in_features` | The target is listed in `features` |
+| `label_source_missing` / `label_time_key_missing` | A target is set without label provenance |
+| `content_hash_mismatch` | The stored contract hash does not match the rows supplied |
+
+Rules worth knowing:
+
+- `declared_rows` must equal the row count exactly. It is how a silently
+truncated provider is caught.
+- `label_source` must be `execution`, `human`, or `import`. `label_time_key`
+falls back to the population's `time_key` when the label time is not stated
+separately.
+- The contract is hashed **together with the rows**. The hash is stored on the
+artifact as `dataset_contract.content_hash` and is what evidence verifies.
+- Population keys are allowlisted by the tool; unknown keys are dropped rather
+than stored.
+
+### Evidence
+
+Training records **frozen evidence** in the eval run summary: the artifact
+content hash, dataset hash, contract hash, metric version, runtime, baseline
+metrics and degradation verdict. Freezing is one-way, so a promotion decision
+can cite a record that cannot change afterwards.
+
+A model trained under a contract is not admitted without matching evidence.
+`admit()` and `verify()` report `evidence_status` — `verified`,
+`missing_evidence`, `evidence_mismatch`, `bypassed_rollback`, or
+`not_required` — plus the specific hash errors in `evidence_errors`.
+Artifacts without a contract keep the pre-contract path. To require evidence for
+every artifact, enable the `wp_mcp_ai_ml_require_evidence` filter.
+
+### Metric baseline (caller-supplied comparison)
+
+The `metric_baseline` argument compares the new run with reference metrics you
+supply:
+
+```json
+{
+  "baseline": { "accuracy": 0.94 },
+  "tolerance": { "accuracy": 0.01 },
+  "direction": { "accuracy": "higher" }
+}
+```
+
+Each delta is an **adverse** change: positive means the model got worse.
+Direction defaults to "lower is better" for loss/error-shaped metric names and
+"higher is better" otherwise; `direction` overrides it. Tolerance is opt-in per
+metric — without one, a metric still contributes a delta and can be the worst
+mover, but it cannot mark the run `breached`. The verdict appears in the
+evaluation report as `metric_comparison`, which carries `deltas`, `worst`,
+`worst_delta` and `breached`, and is distinct from the simple-model baseline
+below.
+
+> **Renamed in 3.5.0.** This object used to be called `degradation`. It is now
+> `metric_baseline`, and `degradation` is the robustness suite mode. Callers
+> still sending the old object to `degradation` receive
+> `TrainingRequest degradation mode is not supported` rather than a silent
+> reinterpretation.
+
+### Degradation suite
+
+`degradation: "standard"` re-fits and re-scores the candidate under seven seeded
+conditions and reports how far each one moves the primary metric:
+
+```text
+clean            no change (the reference point)
+mcar_10          10% of feature cells set to null
+mcar_25          25% of feature cells set to null
+gaussian_0.05    Gaussian noise at 0.05 × each feature's SD
+gaussian_0.10    Gaussian noise at 0.10 × each feature's SD
+train_fraction_0.5    train on 50% of the training split
+train_fraction_0.25   train on 25% of the training split
+```
+
+Rules that matter operationally:
+
+- The target column is never corrupted. Missingness and noise apply to features
+  only, so a degraded score measures input loss rather than label loss.
+- Noise scales by each feature's own standard deviation, and a constant feature
+  receives none.
+- Training-fraction reduction is stratified for classifiers, so a 25% subset of
+  an imbalanced set still contains every class.
+- The run is deterministic: the same seed and rows produce identical metrics.
+  The seed defaults to 42 when the request does not set one.
+- Each condition is isolated. A condition that cannot be scored records
+  `error: evaluation_failed` and the suite continues; it does not abort the
+  run or contribute a fabricated zero.
+- `max_rows` caps the rows each condition sees (default 5,000). The clean
+  holdout metrics still come from the full run.
+- `none` (the default) skips the suite entirely and stores `degradation: []`.
+
+Output shape:
+
+```json
+{
+  "conditions_run": ["clean", "mcar_10", "mcar_25", "..."],
+  "conditions": { "clean": { "metrics": {}, "retained_fraction": 1.0, "samples": 0, "train_rows": 0, "error": null } },
+  "metrics_by_condition": { "clean": { "r2": 0.91 } },
+  "delta_vs_clean": { "mcar_25": { "r2": 0.12 } },
+  "worst_case": "mcar_25",
+  "worst_delta": 0.12,
+  "primary_metric": "r2",
+  "seed": 42
+}
+```
+
+`delta_vs_clean` is adverse (positive = worse) and uses the same direction rule
+as the metric baseline and the promotion gate.
+
+### Simple-model baseline
+
+Every supervised run that has a holdout also fits a deliberately simple
+reference model on the **same** training split and scores it on the **same**
+holdout: logistic regression for classification, linear regression for
+regression. This answers "did the candidate beat the simplest model that uses
+these features?", which the trivial majority/mean baseline cannot.
+
+The result is stored in the evaluation report as `model_baseline` and on the
+model card as `evaluation_data.model_baseline`:
+
+```json
+{
+  "algorithm": "logistic_regression",
+  "baseline_metrics": { "accuracy": 0.84 },
+  "candidate_delta": { "accuracy": 0.06 },
+  "primary_metric": "accuracy",
+  "gain": 0.06,
+  "error": null
+}
+```
+
+A positive `gain` means the candidate is better. A baseline that cannot be
+fitted records `error: baseline_failed` and `gain: null`; it never reports zero.
+
+### Runtime and optional promotion gates
+
+Every run records wall-clock timings: `timings.fit_ms`, `timings.evaluate_ms`
+and `timings.total_ms` in the evaluation report. `runtime_ms` on the report and
+the model card is the same integer, and the run summary carries it when frozen
+evidence is recorded. It measures the ML work (fit, scoring, baseline, optional
+suite) and deliberately excludes artefact serialisation and storage, so
+infrastructure noise cannot decide a promotion.
+
+The promotion gate's two policy checks are **off by default**:
+
+| Filter | Default | Failure reasons |
+|---|---|---|
+| `wp_mcp_ai_ml_require_baseline_gain` | `false` | `below_baseline` (gain ≤ 0), `baseline_unavailable` (no baseline recorded) |
+| `wp_mcp_ai_ml_max_runtime_ms` | `0` (disabled) | `runtime_exceeded`, `runtime_unavailable` (no runtime recorded) |
+
+The admission report exposes `baseline_gain`, `baseline_gain_status`,
+`runtime_ms`, `runtime_status` and `max_runtime_ms`. Statuses are
+`not_required`, `verified`, `below_baseline` / `exceeded`, or
+`unavailable`. An enabled-but-unverifiable check fails rather than passing:
+if you ask for a budget, a model with no measurement has not met it.
+
+The **NV oOS → Pro Dashboard → ML Models** screen reads the model card and
+shows *Baseline gain*, *Worst case* and *Runtime* for each model, so the
+signals the gate will use are visible before anyone attempts a promotion. A
+missing measurement is omitted; a measured `0 ms` is shown, because the two
+mean opposite things to the runtime gate.
+
+### Run summary fields
+
+`record_model_run()` writes these keys besides the detector inputs:
+
+| Key | Source |
+|---|---|
+| `baseline_metrics` | evidence baseline (trivial baseline) |
+| `degradation_worst` | suite `worst_case`, `null` when the suite did not run |
+| `degradation_delta` | suite `worst_delta`, `null` when the suite did not run |
+| `runtime_ms` | evidence runtime, `0` for runs recorded without evidence |
+| `contract_hash`, `dataset_hash`, `metric_version` | provenance |
+| `evidence` | the frozen record itself |
+
 ## Evaluation, calibration, and explainability
 
 `ml_evaluate` returns the v2 evaluation report:
@@ -135,8 +346,10 @@ The recommended lifecycle:
 
 1. **Train** a candidate; note the returned model id.
 2. **Evaluate** it on a labelled holdout and compare with the incumbent.
-3. **Admit** it only when it passes structural, PII, and marginal-gain checks.
-4. **Verify** it against the eval run history (regression detector).
+3. **Admit** it only when it passes structural, PII, evidence, and
+   marginal-gain checks.
+4. **Verify** it against the frozen evidence and the eval run history
+   (regression detector).
 5. **Promote** the alias (`champion`, `candidate`, or `tool-scorer`) through
    the promotion gate; the gate calls the model store only after both checks
    pass:
@@ -214,24 +427,118 @@ feed the verification gate; they are not per-tool labels.
 ## Drift monitoring
 
 `WP_MCP_AI_ML_Service::drift_check( $model_id, $reference_rows, $current_rows, $bins )`
-compares a current window against training-time rows with the population
-stability index (PSI):
+compares a current window against training-time rows. The detector is selected
+per site:
 
-- `stable` — no feature crosses the moderate band.
-- `moderate` — at least one feature in the moderate band.
-- `significant` — at least one feature in the significant band.
+| `ml_drift_detector` | Behaviour |
+|---|---|
+| `psi` (default) | Population stability index — three-band status |
+| `kswin` | Windowed two-sample Kolmogorov–Smirnov test |
+| `ensemble` | Both, requiring agreement or a signal sustained across two consecutive checks |
 
-Each comparison records the `ml.drift.psi` gauge in
-`WP_MCP_AI_Metric_Event_Store` with the model id, status, and significant
-feature names. Hooks:
+`wp_mcp_ai_ml_drift_detector` overrides the setting per call. An unknown value
+falls back to PSI, so a typo cannot disable the check.
+
+### PSI bands
+
+- `stable` — no feature crosses the moderate band (PSI < 0.1).
+- `moderate` — at least one feature in the moderate band (0.1–0.25).
+- `significant` — at least one feature in the significant band (≥ 0.25).
+
+### KSWIN
+
+The statistic is the two-sample KS distance per numeric feature; the threshold
+is the asymptotic critical value `c(α)·sqrt((n+m)/(n·m))` with
+`c(α) = sqrt(-0.5·ln(α/2))`. The window defaults to 500 observations (30–1000)
+and `alpha` to 0.05. At least 30 samples are required on each side.
+
+Categorical features are skipped with a `kswin_categorical_skipped` warning: a
+KS test has no meaning on unordered categories, and a number without a
+distribution behind it is worse than no number.
+
+### Ensemble
+
+Both detectors run. Drift is reported when they **agree**, or when the previous
+check also detected (a sustained signal across two checks). The per-detector
+signals are in `metadata.signals`; `metadata.agreement` and
+`metadata.sustained` say which rule fired.
+
+### Payload
+
+The legacy keys are unchanged — `overall_status`, `overall_psi`, `features`,
+`reference_rows`, `current_rows`, `warnings` — and with the default detector
+they carry exactly the values they always have. Added: `detector`, `detected`,
+`statistic`, `threshold`, `severity`, `metadata`.
+
+### Measurements
+
+| Metric | Type | Meaning |
+|---|---|---|
+| `ml.drift.psi` | gauge | Overall PSI (0.0 when the selected detector has no PSI) |
+| `ml.drift.statistic` | gauge | The selected detector's statistic |
+| `ml.drift.detected` | gauge | 1 when the detector fired |
+| `ml.drift.detector` | counter | One per check, with the detector name as a dimension |
+
+Hooks:
 
 | Hook | When |
 |---|---|
 | `wp_mcp_ai_ml_drift_detected` | Every comparison (`$model_id`, `$payload`) |
-| `wp_mcp_ai_ml_drift_alert` | Overall status is `significant` |
+| `wp_mcp_ai_ml_drift_alert` | The signal is significant |
 
 Wire alerts into the existing regression/alerting surface; the monitor does not
-add a second transport.
+add a second transport, and it never retrains.
+
+### Benchmark
+
+`Nvoos\Core\Domain\Ml\Service\Drift\DriftBenchmark` runs every detector through
+four scenarios (sudden, incremental, gradual, stable) and reports MCC, mean time
+to detection, false-alarm rate, and runtime. It is seeded and reproducible:
+
+```php
+$report = ( new DriftBenchmark() )->run(
+	array( new PsiDriftDetector(), new KswinDriftDetector(), new PageHinkleyDriftDetector() ),
+	42
+);
+```
+
+**Read the stable-scenario false-alarm rate before enabling a detector.** At the
+benchmark defaults, PSI with 10 bins over a 30-row window false-alarms
+constantly, and Page-Hinkley's `delta = 0.005` is small relative to the sampling
+error of a 60-sample baseline. Both are tunable; the benchmark exists to make
+that visible rather than to flatter the defaults.
+
+Page-Hinkley is a signal detector, not a row comparison: it consumes an ordered
+error series and is available through `PageHinkleyDriftDetector` and the
+benchmark, not `ml_drift_detector`.
+
+## Semantic rulers (experimental)
+
+A semantic ruler measures an abstract concept (urgency, risk, novelty) as a
+direction in one embedding space. It is built from paired positive/negative
+anchor blocks, calibrated on the 5th/95th percentiles of the anchor scores, and
+scored by dot product (Proposal 198 WS7).
+
+- **Construction.** `ConceptRulerBuilder` computes each block's local direction
+  (mean positive − mean negative), L2-normalises it, and averages the
+  normalised blocks. The bounds come from every anchor's projection onto the
+  result. Blocks whose directions cancel, mixed dimensions, and anchor sets
+  with no score spread are refused.
+- **Scoring.** `ConceptRulerScorer` refuses a different embedding model or
+  version (`RulerMismatchException`), a different dimension, or a ruler with no
+  calibration span. An out-of-bounds raw score is clipped into [0, 1] but
+  flagged `in_bounds: false`; act on the flag, not the value.
+- **Storage.** `ConceptRulerStoreInterface`, with the Pro
+  `WP_MCP_AI_Concept_Ruler_Store` (option `wp_mcp_ai_concept_rulers`,
+  non-autoloaded, one ruler per concept, newest wins).
+- **Memory salience is opt-in and inert by default.** The wake-up tool runs a
+  re-ranker only when `enable_semantic_rulers` is on and a host registers
+  `wp_mcp_ai_wake_up_context_salience_rerank`. No handler ships, because the
+  anchors and the embedding space are estate-specific. A handler must leave the
+  order unchanged for out-of-bounds scores and log them.
+- **Limits.** Do not use rulers for policy, moderation, or user-facing quality
+  claims. A ruler is calibrated only for the model/version and anchor set
+  recorded in its `anchor_hash`; changing the embedding model invalidates it.
 
 ## Audit and SLO events
 

@@ -1,6 +1,6 @@
 # NV oOS Proposals Directory
 
-**Last Updated:** December 10, 2026
+**Last Updated:** December 11, 2026
 **Total Proposals:** 100+ files (see [RELATED_PROPOSALS_INDEX.md](./RELATED_PROPOSALS_INDEX.md) for cross-reference map)
 **Completed:** 30+ | **In Progress:** 3 | **Pending:** ~30 (many stale)
 
@@ -12,7 +12,8 @@ This directory contains proposals, research, and implementation status for major
 
 ## 🎯 Quick Status Overview
 
-### 🆕 Proposed (2026-12-10)
+### 🆕 Proposed (2026-12-11)
+- **Runtime Trust & Evaluation Hardening (198)** — **Status:** ✅ Delivered — Epics 1–7 (Epic 8 parked at its gate). Proposal + research + implementation plan: an eight-workstream programme to make runtime decisions calibrated and auditable. WS1 replaces the global `0.85` cascade constant with per-model token-logprob confidence (JMIR: AUROC 0.71–0.87 vs 0.52–0.68 for self-report); WS2 adds dataset contracts and frozen eval evidence to the ML promotion path (Stream Contracts); WS3 adds evaluated PSI/KSWIN/Page-Hinkley drift detectors; WS4 adds degradation, model-baseline, and runtime reporting; WS5 adds taint-aware reads, read/write asymmetry, and quarantine for shared tools/peers (MCP confused-deputy + OWASP LLM01/LLM06); WS6 adds per-query hybrid-router weights and oracle regret (Query-Adaptive Hybrid Search); WS7 is an experimental semantic-ruler salience instrument; WS8 is conditional incident bundling/lifecycle grounding. Committed core WS1–WS6: 11–17 engineer-weeks. Flags default off; schema v3 additive; no new alert or deployment system (see [`198-runtime-trust-and-evaluation-hardening-proposal.md`](./198-runtime-trust-and-evaluation-hardening-proposal.md), [`198-runtime-trust-and-evaluation-hardening-research.md`](./198-runtime-trust-and-evaluation-hardening-research.md), [`198-runtime-trust-and-evaluation-hardening-implementation-plan.md`](./198-runtime-trust-and-evaluation-hardening-implementation-plan.md))
 - **Media Studio as a WordPress.org plugin (196)** — proposal + research + implementation plan: publish `addons/media-studio` as a complete standalone listing (`nvoos-media-studio` 1.0.0) by replacing the hard NV oOS dependency with three filters and moving the free AI tier onto the WordPress 7.0 AI Client (`wp_ai_client_prompt()` → `with_file()` → `generate_image_result()`), leaving multi-output layer intelligence, the agent tool surface, batch, and the media-worker sidecar to NV oOS Complete. Records the Guideline 5/6 bright line (free artifact complete on its own; no licence machinery), the `Requires at least: 6.7` correction for `wp_generate_uuid4()`, the silent mask-validation skip and SVG 500 fixes, and the "Canvas"/Canva naming decision. Build estimate 6.5–10 days; the listing decision is gated on the Phase 4 Plugin Check report, not on the proposal (see [`196-standalone-media-studio-wporg-proposal.md`](./196-standalone-media-studio-wporg-proposal.md), [`196-standalone-media-studio-wporg-research.md`](./196-standalone-media-studio-wporg-research.md), [`196-standalone-media-studio-wporg-implementation-plan.md`](./196-standalone-media-studio-wporg-implementation-plan.md))
 
 ### ✅ Recently Completed (June–November 2026)

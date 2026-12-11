@@ -102,6 +102,22 @@ return array(
 
 	/*
 	|--------------------------------------------------------------------------
+	| Knowledge router (Proposal 198, Epic 6)
+	|--------------------------------------------------------------------------
+	|
+	| Optional overrides for the hybrid knowledge router's source weights,
+	| keyed `okf`, `vector`, `paper`. Leave empty to use the router's
+	| feature-derived defaults. Unknown keys and non-positive values are
+	| ignored, and the surviving weights are normalised to 1.0 before fusion.
+	| Weights shape fused results; they never reorder the routing plan.
+	|
+	*/
+	'okf' => array(
+		'router_weights' => array(),
+	),
+
+	/*
+	|--------------------------------------------------------------------------
 	| Content Model
 	|--------------------------------------------------------------------------
 	|

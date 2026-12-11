@@ -1,0 +1,62 @@
+[
+    {
+        "query": "what is the refund policy",
+        "best_source": "okf",
+        "relevant_ids": ["policies/refunds"]
+    },
+    {
+        "query": "how do I reset my password",
+        "best_source": "okf",
+        "relevant_ids": []
+    },
+    {
+        "query": "list all incidents in the log",
+        "best_source": "paper",
+        "relevant_ids": ["incidents/2026-11-02"]
+    },
+    {
+        "query": "show the transaction history for account 44",
+        "best_source": "paper",
+        "relevant_ids": []
+    },
+    {
+        "query": "find documents similar to this one",
+        "best_source": "vector",
+        "relevant_ids": ["concepts/refunds", "concepts/returns"]
+    },
+    {
+        "query": "recommend reading related to onboarding",
+        "best_source": "vector",
+        "relevant_ids": []
+    },
+    {
+        "query": "policy for handling GDPR data",
+        "best_source": "okf",
+        "relevant_ids": []
+    },
+    {
+        "query": "past tickets for customer 812",
+        "best_source": "paper",
+        "relevant_ids": []
+    },
+    {
+        "query": "which documents are similar to the onboarding notes",
+        "best_source": "vector",
+        "relevant_ids": []
+    },
+    {
+        "query": "semantic search for pricing notes",
+        "best_source": "vector",
+        "relevant_ids": []
+    },
+    {
+        "query": "SKU-12 stock level",
+        "best_source": "paper",
+        "relevant_ids": ["inventory/SKU-12"]
+    },
+    {
+        "query": "what is the policy most similar to this one",
+        "best_source": "vector",
+        "relevant_ids": ["policies/refunds"]
+    }
+]

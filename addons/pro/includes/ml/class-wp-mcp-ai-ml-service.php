@@ -24,11 +24,15 @@ use Nvoos\Core\Domain\Ml\Exception\InvalidTrainingDataException;
 use Nvoos\Core\Domain\Ml\Exception\ModelNotFoundException;
 use Nvoos\Core\Domain\Ml\Exception\ModelSchemaException;
 use Nvoos\Core\Domain\Ml\Exception\ResourceLimitException;
+use Nvoos\Core\Domain\Ml\ValueObject\DatasetContract;
+use Nvoos\Core\Domain\Ml\ValueObject\EvalEvidence;
+use Nvoos\Core\Domain\Ml\ValueObject\EvaluationReport;
 use Nvoos\Core\Domain\Ml\ValueObject\EvaluationRequest;
 use Nvoos\Core\Domain\Ml\ValueObject\FeatureSpec;
 use Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact;
 use Nvoos\Core\Domain\Ml\ValueObject\PredictionRequest;
 use Nvoos\Core\Domain\Ml\ValueObject\TrainingRequest;
+use Nvoos\Core\Domain\Ml\ValueObject\TrainingResult;
 use Nvoos\Core\Infrastructure\Ml\EstimatorFactory;
 use Nvoos\WordPress\Adapter\MlPayloadStore;
 
@@ -119,15 +123,18 @@ class WP_MCP_AI_ML_Service {
 	/**
 	 * Train, evaluate, and persist a model.
 	 *
-	 * @param array            $rows         Row maps.
-	 * @param string           $label_key    Label key.
-	 * @param string           $algorithm    Algorithm key.
-	 * @param array            $params       Hyperparameters.
-	 * @param array            $feature_keys Optional feature keys.
-	 * @param FeatureSpec|null $feature_spec Pre-built feature specification.
+	 * @param array                $rows             Row maps.
+	 * @param string               $label_key        Label key.
+	 * @param string               $algorithm        Algorithm key.
+	 * @param array                $params           Hyperparameters.
+	 * @param array                $feature_keys     Optional feature keys.
+	 * @param FeatureSpec|null     $feature_spec     Pre-built feature specification.
+	 * @param DatasetContract|null $dataset_contract Declarative population contract.
+	 * @param array                $metric_baseline  Caller-supplied metric comparison map.
+	 * @param string               $degradation      Robustness suite mode: none or standard.
 	 * @return array|WP_Error
 	 */
-	public function train( array $rows, $label_key, $algorithm, array $params = array(), array $feature_keys = array(), $feature_spec = null ) {
+	public function train( array $rows, $label_key, $algorithm, array $params = array(), array $feature_keys = array(), $feature_spec = null, $dataset_contract = null, array $metric_baseline = array(), string $degradation = 'none' ) {
 		if ( ! $this->is_available() ) {
 			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
 		}
@@ -145,7 +152,10 @@ class WP_MCP_AI_ML_Service {
 			params: $params,
 			featureSpec: $feature_spec instanceof FeatureSpec ? $feature_spec : null,
 			seed: isset( $params['seed'] ) ? (int) $params['seed'] : null,
-			createdBy: get_current_user_id()
+			createdBy: get_current_user_id(),
+			datasetContract: $dataset_contract instanceof DatasetContract ? $dataset_contract : null,
+			metricBaseline: $metric_baseline,
+			degradation: $degradation
 		);
 
 		try {
@@ -162,10 +172,12 @@ class WP_MCP_AI_ML_Service {
 			);
 			$this->record_duration( 'ml.train', $started, array( 'model_id' => $result->model->id() ) );
 
-			$harness = array();
+			$harness  = array();
+			$evidence = null;
 			if ( class_exists( 'WP_MCP_AI_ML_Eval_Suite' ) ) {
 				$rows_scored = (int) ( $result->evaluation?->dataset()['rows'] ?? count( $rows ) );
-				$harness     = WP_MCP_AI_ML_Eval_Suite::record_model_run( $result->model, $result->metrics, $rows_scored, 'train' );
+				$evidence    = $this->build_evidence( $result->model, $result->metrics, $result->evaluation );
+				$harness     = WP_MCP_AI_ML_Eval_Suite::record_model_run( $result->model, $result->metrics, $rows_scored, 'train', $evidence );
 			}
 
 			$warnings = $result->warnings;
@@ -180,6 +192,7 @@ class WP_MCP_AI_ML_Service {
 				'evaluation'  => $result->evaluation?->toArray(),
 				'model_card'  => $result->model->modelCard()?->toArray(),
 				'calibration' => $result->model->calibration(),
+				'evidence'    => null !== $evidence ? $evidence->toArray() : null,
 				'harness'     => $harness,
 				'warnings'    => array_values( array_unique( $warnings ) ),
 				'message'     => __( 'Model trained and stored.', 'mcp-ai-wpoos-pro' ),
@@ -332,13 +345,16 @@ class WP_MCP_AI_ML_Service {
 	/**
 	 * Train from a registered read-only data source.
 	 *
-	 * @param string $source    Provider key.
-	 * @param string $algorithm Algorithm key.
-	 * @param array  $params    Hyperparameters.
-	 * @param int    $limit     Row limit.
+	 * @param string               $source           Provider key.
+	 * @param string               $algorithm        Algorithm key.
+	 * @param array                $params           Hyperparameters.
+	 * @param int                  $limit            Row limit.
+	 * @param DatasetContract|null $dataset_contract Declarative population contract.
+	 * @param array                $metric_baseline  Caller-supplied metric comparison map.
+	 * @param string               $degradation      Robustness suite mode: none or standard.
 	 * @return array|WP_Error
 	 */
-	public function train_from_source( $source, $algorithm, array $params = array(), $limit = 2000 ) {
+	public function train_from_source( $source, $algorithm, array $params = array(), $limit = 2000, $dataset_contract = null, array $metric_baseline = array(), string $degradation = 'none' ) {
 		if ( ! $this->is_available() ) {
 			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
 		}
@@ -360,7 +376,10 @@ class WP_MCP_AI_ML_Service {
 			$algorithm,
 			$params,
 			$spec->names(),
-			$spec
+			$spec,
+			$dataset_contract,
+			$metric_baseline,
+			$degradation
 		);
 
 		if ( is_wp_error( $result ) ) {
@@ -375,16 +394,22 @@ class WP_MCP_AI_ML_Service {
 	/**
 	 * Queue an asynchronous training request.
 	 *
-	 * @param array       $rows            Row maps.
-	 * @param string      $label_key       Label key.
-	 * @param string      $algorithm       Algorithm key.
-	 * @param array       $params          Hyperparameters.
-	 * @param array       $feature_keys    Optional feature keys.
-	 * @param string      $priority        low, normal, or high.
-	 * @param string|null $idempotency_key Optional de-duplication key.
+	 * The contract and degradation config travel inside the serialised request,
+	 * so the worker validates the same population the caller declared.
+	 *
+	 * @param array                $rows             Row maps.
+	 * @param string               $label_key        Label key.
+	 * @param string               $algorithm        Algorithm key.
+	 * @param array                $params           Hyperparameters.
+	 * @param array                $feature_keys     Optional feature keys.
+	 * @param string               $priority         low, normal, or high.
+	 * @param string|null          $idempotency_key  Optional de-duplication key.
+	 * @param DatasetContract|null $dataset_contract Declarative population contract.
+	 * @param array                $metric_baseline  Caller-supplied metric comparison map.
+	 * @param string               $degradation      Robustness suite mode: none or standard.
 	 * @return array|WP_Error
 	 */
-	public function enqueue_train( array $rows, $label_key, $algorithm, array $params = array(), array $feature_keys = array(), $priority = 'normal', $idempotency_key = null ) {
+	public function enqueue_train( array $rows, $label_key, $algorithm, array $params = array(), array $feature_keys = array(), $priority = 'normal', $idempotency_key = null, $dataset_contract = null, array $metric_baseline = array(), string $degradation = 'none' ) {
 		if ( ! $this->is_available() ) {
 			return new WP_Error( 'wp_mcp_ai_ml_unavailable', __( 'The ML service is not available.', 'mcp-ai-wpoos-pro' ) );
 		}
@@ -408,7 +433,10 @@ class WP_MCP_AI_ML_Service {
 			seed: isset( $params['seed'] ) ? (int) $params['seed'] : null,
 			async: true,
 			idempotencyKey: is_string( $idempotency_key ) && '' !== $idempotency_key ? sanitize_text_field( $idempotency_key ) : null,
-			createdBy: get_current_user_id()
+			createdBy: get_current_user_id(),
+			datasetContract: $dataset_contract instanceof DatasetContract ? $dataset_contract : null,
+			metricBaseline: $metric_baseline,
+			degradation: $degradation
 		);
 
 		try {
@@ -541,6 +569,38 @@ class WP_MCP_AI_ML_Service {
 	}
 
 	/**
+	 * Build and freeze evidence for a completed training run.
+	 *
+	 * The record is frozen before it is written: a promotion decision may cite
+	 * it, and a mutable record could be changed after the decision.
+	 *
+	 * @param ModelArtifact         $artifact   Saved artifact.
+	 * @param array                 $metrics    Measured metrics.
+	 * @param EvaluationReport|null $evaluation Evaluation report.
+	 * @return EvalEvidence
+	 */
+	private function build_evidence( ModelArtifact $artifact, array $metrics, $evaluation ) {
+		$contract = $artifact->datasetContract();
+
+		$record = new EvalEvidence(
+			'train-' . $artifact->id() . '-' . bin2hex( random_bytes( 4 ) ),
+			$artifact->id(),
+			$artifact->contentHash(),
+			$artifact->trainingDataHash(),
+			null !== $contract ? $contract->contentHash() : null,
+			class_exists( 'WP_MCP_AI_ML_Eval_Suite' ) ? WP_MCP_AI_ML_Eval_Suite::METRIC_VERSION : '1.0.0',
+			$metrics,
+			$evaluation instanceof EvaluationReport ? $evaluation->baseline() : array(),
+			$evaluation instanceof EvaluationReport ? $evaluation->degradation() : array(),
+			$evaluation instanceof EvaluationReport ? $evaluation->runtimeMs() : 0,
+			MlService::CODE_VERSION,
+			gmdate( 'c' )
+		);
+
+		return $record->freeze();
+	}
+
+	/**
 	 * Stable model summary for tool responses.
 	 *
 	 * @param ModelArtifact $artifact Model artifact.
@@ -548,12 +608,13 @@ class WP_MCP_AI_ML_Service {
 	 */
 	private function model_summary( ModelArtifact $artifact ) {
 		return array(
-			'id'         => $artifact->id(),
-			'algorithm'  => $artifact->algorithm(),
-			'version'    => $artifact->version(),
-			'features'   => $artifact->featureSpec()->names(),
-			'seed'       => $artifact->seed(),
-			'created_at' => $artifact->createdAt(),
+			'id'            => $artifact->id(),
+			'algorithm'     => $artifact->algorithm(),
+			'version'       => $artifact->version(),
+			'features'      => $artifact->featureSpec()->names(),
+			'seed'          => $artifact->seed(),
+			'created_at'    => $artifact->createdAt(),
+			'contract_hash' => null !== $artifact->datasetContract() ? $artifact->datasetContract()->contentHash() : null,
 		);
 	}
 
