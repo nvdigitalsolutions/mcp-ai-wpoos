@@ -218,6 +218,42 @@ rendered only when at least one record has coordinates. It is dependency-free:
   `img-src`. The map makes no `fetch` calls, so no `connect-src` entry is
   needed for tiles.
 
+**Interaction and full-catalogue filters (2026-12-11)**
+
+- **`hidden` must win.** A stage rule such as
+  `.atlas__stage > .atlas__canvas { display: block }` overrides the UA
+  `[hidden] { display: none }`. The wrapper then paints as an inert layer over
+  the poster and eats every pointer event until the map hydrates; on a failed
+  start it never recovers. Add
+  `.atlas__poster[hidden], .atlas__canvas[hidden] { display: none !important }`
+  and let the poster stay visible until the map's `load`.
+- **Progressive handoff.** While the map module/worker loads, keep the canvas
+  `visibility: hidden` and `pointer-events: none`; show it only on `load`.
+- **Start on intent, not idle alone.** Observe the stage with an
+  `IntersectionObserver` (~240 px margin), start on `pointerdown`/`focusin`,
+  and keep an idle fallback. A background tab or a busy page otherwise leaves
+  a dead poster.
+- **Controls must start the map.** Route zoom/reset/region/near through a
+  `withMap(action)` helper that starts MapLibre and then runs the action. On a
+  start failure, restore the poster, disable the controls and offer a retry.
+- **Copy the worker as `.js`.** Static hosts are more reliable about a
+  JavaScript MIME for `.js` than `.mjs`; point `setWorkerUrl()` at the copy.
+- **Full-catalogue filters on a static site.** Ship an inert `<template>` of
+  every record in the view (bounded directories: tens to low hundreds), clone
+  matches into a results grid, hide the paginated slice and pager while
+  filtering, and apply the same predicate to the GeoJSON source. Read/write
+  `q`, `category`, `location`, `rating`, `price`, `open`, `sort` in the query
+  string; hide a `[hidden]` grid/pager with `display:none !important`.
+- **Camera follows results.** Fit bounds to the filtered features (debounced,
+  reduced-motion aware) and restore the directory bounds when cleared. Exclude
+  `sort` from the signature so reordering does not move the camera.
+- **Use the source site's vocabulary.** If the original directory had a
+  Find/Near band or a select pair, mirror that wording and placement; it is
+  the interaction users already know.
+- **Probe the failure, not just the success.** Assert
+  `document.elementFromPoint()` at the stage centre before hydration, a real
+  drag and a zoom click, then a category/location filter that changes both the
+  map count and the result count.
 ### Interactive atlas (2026-12-11)
 
 The static grid is a fallback, not the default when location is the primary
