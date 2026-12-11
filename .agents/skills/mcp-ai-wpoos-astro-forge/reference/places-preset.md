@@ -423,6 +423,52 @@ leaves partner ids blank until affiliate programmes are approved. It also
 declares `"timezone": "America/Jamaica"`: the Open-now badge and filter read
 that zone, and the forge never substitutes the build server's clock.
 
+## Home band vocabulary (Proposal 013)
+
+A directory home is a sequence of **compositions**, not one card component
+repeated. The failure mode is measurable: when two bands share a list class
+(`.story-grid`, a chip row, a place grid), the page reads as a template, and a
+screenshot review cannot tell the bands apart. Give every band its own root
+class and its own layout idea:
+
+| Band | Layout idea | Media |
+|---|---|---|
+| Masthead | copy + search + stats beside a 4:5 story cover | cover = the page's only `priority` image; caption **below** the photo |
+| Atlas | unchanged interactive split view | none (map) |
+| Picks rail | one editorial lead + three compact rows | photo-first |
+| The Week | wide lead + two secondaries + text brief | photos |
+| Explore | areas as image tiles, categories as type | tiles may be plates |
+| Index | numbered, typographic archive rows | none |
+| Brands | bordered logo grid | logos |
+
+Rules that survive a content audit:
+
+1. **Photographs outrank logos.** Listings usually carry a brand logo as their
+   only gallery image. Rank a record with a non-logo image above one with a
+   logo only, and above one with no image. A filename heuristic
+   (`/logo|icon|avatar|badge|favicon/i` on the basename) is coarse but effective
+   and needs no dimension metadata; keep it in one helper.
+2. **A missing image is a designed plate, not an empty frame.** A tinted, ruled
+   tile keyed to the slug beats a blank box or a giant letter that repeats the
+   adjacent title. Plates cost no request and never expose a dead URL.
+3. **Reject the media pipeline's placeholder.** If dead source URLs are
+   rewritten to `/media/unavailable.svg`, treat that as "no image" and fall
+   back to a plate; otherwise the placeholder wins the marquee slot.
+4. **One `priority` image per page.** A home can carry 20+ images; exactly one
+   is eager + `fetchpriority="high"` (the masthead cover). Give every slot an
+   `aspect-ratio` and keep `width`/`height` so the band cannot shift.
+5. **De-duplicate across bands.** The cover story must not reappear in the
+   spread, and the spread must not reappear in the index. Carry a `Set` of used
+   slugs through the page render.
+6. **Probe the composition, not the vibe.** Assert: one `h1`; every band root
+   present with a heading; zero reuse of the old list classes; ≥14 images; one
+   eager/priority image; every `<img>` has dimensions; zero overflow at 390 and
+   1440; zero console errors.
+
+Selection helpers stay pure and site-local (`home-editorial.ts`): usable-image
+guard, photo ranking, area lookup, plate tone, kicker/date decoration. The page
+template never picks an image inline.
+
 ## Tests
 
 `tests/places.test.ts` (types/defaults/normalisation),
