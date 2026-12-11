@@ -90,6 +90,17 @@ under `dist/media` — see the astro-forge `reference/performance-budget.md`.
   Rebuild after setting it. A Photon (`iN.wp.com`) URL fails the BUILD during
   `<Image>` sizing, not the pass — see the astro-forge
   `reference/media-localization.md`.
+- **The workflow builds on a clean runner.** A loopback `WP_SITE_URL`
+  (`127.0.0.1`, `localhost`) cannot be fetched there. `deploy-config` now emits
+  `WP_SITE_URL: ${{ vars.FORGE_CMS_URL }}` and gates the job on that variable
+  when the profile URL is loopback; set the variable to a public merged CMS
+  before expecting a deploy. `deploy.buildEnv` entries accept `value`, `secret`,
+  or `variable` (the last emits `${{ vars.NAME }}` and gates the job).
+- **A staging CMS is not automatically the merged source.** Verify post/page
+  counts, the latest date, and the directory CPT/REST shape before wiring CI: a
+  2022 backup, an HTTP-gated staging host, or a `listings` CPT where the build
+  expects `mcp_ai_place` produces a partial site. A holding page can hide the
+  front end while REST is current, so check the API, not the HTML title.
 
 ## Tier 2 — managed (`deploy.runtime: "managed"`)
 

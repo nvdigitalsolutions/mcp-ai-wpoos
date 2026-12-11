@@ -14,6 +14,10 @@ short digest of the highest-traffic ones stays in `SKILL.md`.
   `<Image>`, dead-image placeholders, OSM tiles, absolute social images:
   [`media-localization.md`](media-localization.md).
 
+- **Editorial sync/import (2026-12-11)** — staging-backup gap, live REST WAF,
+  resumable slug-idempotent import, `term_exists`, `wp media import` fallback:
+  [`editorial-sync-and-import.md`](editorial-sync-and-import.md).
+
 
 - **Astro 7 spread params are flat slash-joined strings, NOT arrays** —
   `getStaticPaths` for `src/pages/posts/[...parts].astro` must return
