@@ -6349,5 +6349,23 @@ return array(
 			'evidence' => 'lib/core/tests/Unit/Tool/WoocommerceProductsTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false ),
 		),
+		'export_workspace_snapshot' => array(
+			'class' => 'Nvoos\Core\Tool\Crm\\ExportWorkspaceSnapshotTool',
+			'readiness' => 'ready',
+			'parity' => 'new',
+			'probe' => 'call',
+			'reason' => 'Builds a schema-1 workspace bundle from caller-supplied sections (Proposal 194, P2-A). The export allowlist keeps only settings, business profile, ICP profiles, sequences, workflows, templates, schedules, presets, segments, tags, campaigns and toggles; credentials, API keys, messages, recipients, suppression, consent and audit logs are dropped even when supplied. Secret-looking keys anywhere in the tree are replaced with [redacted] before the bundle is constructed, and the constructor refuses any remaining secret, so a bundle is safe to hand to another install. Read-only: it reads no storage and writes nothing.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Crm/ExportWorkspaceSnapshotToolTest.php',
+			'annotations' => array( 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false ),
+		),
+		'import_workspace_snapshot' => array(
+			'class' => 'Nvoos\Core\Tool\Crm\\ImportWorkspaceSnapshotTool',
+			'readiness' => 'ready',
+			'parity' => 'new',
+			'probe' => 'call',
+			'reason' => 'Previews or applies a schema-1 workspace bundle over WorkspaceSnapshotStoreInterface (Proposal 194, P2-A). Dry run is the default and skip is the default conflict policy, so a preview writes nothing. Merge keeps a local record newer than the bundle and reports it as a conflict, and only an explicit overwrite may replace it. Unknown sections are preserved under `_unknown` rather than dropped. The WordPress host stores each workspace in the `wp_mcp_ai_crm_workspace_snapshots` option; Laravel stores it in `nvoos_crm_workspace_snapshots` with tenant scoping.',
+			'evidence' => 'lib/core/tests/Unit/Tool/Crm/ImportWorkspaceSnapshotToolTest.php',
+			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false ),
+		),
 	),
 );

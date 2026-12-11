@@ -542,6 +542,11 @@ Probe Club,club
 			// §164.192 — the probe host configures no Google Places key, so the
 			// tool answers the credential refusal by name before any search.
 			array( 'search_and_save_places', array( 'query' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// Proposal 194 P2-A — the workspace bundle is built and previewed, so a
+			// dry run proves both tools do their own work without writing.
+			array( 'export_workspace_snapshot', array( 'workspace_id' => 'probe', 'sections' => array( 'settings' => array( 'from_name' => 'Probe' ) ) ), 'success', array( 'workspace_id', 'kind', 'sections' ), array( 'user_id' => 1 ) ),
+			array( 'import_workspace_snapshot', array( 'workspace_id' => 'probe', 'bundle' => array( 'kind' => 'nvoos-crm-workspace', 'schema_version' => 1, 'sections' => array( 'tags' => array( array( 'slug' => 'probe' ) ) ) ), 'dry_run' => true ), 'success', array( 'workspace_id', 'counts', 'writes' ), array( 'user_id' => 1 ) ),
 		);
 	}
 

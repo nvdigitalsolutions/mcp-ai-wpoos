@@ -613,6 +613,7 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-store.php',
 				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-segment-store.php',
 				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-runner.php',
+				'includes/tools/crm/snapshot/class-wp-mcp-ai-crm-workspace-snapshot-store.php',
 			);
 
 			foreach ( $crm_support_files as $crm_support_file ) {
@@ -1179,6 +1180,10 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				// ── Phase G: Business profile (Proposal 191) — v3.4.0 ──
 				'WP_MCP_AI_Tool_Get_Business_Profile'      => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-tool-get-business-profile.php',
 				'WP_MCP_AI_Tool_Update_Business_Profile'   => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-tool-update-business-profile.php',
+
+				// ── Workspace snapshot (Proposal 194, P2-A) — v3.5.0 ──
+				'WP_MCP_AI_Tool_Export_Workspace_Snapshot' => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/snapshot/class-wp-mcp-ai-tool-export-workspace-snapshot.php',
+				'WP_MCP_AI_Tool_Import_Workspace_Snapshot' => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/snapshot/class-wp-mcp-ai-tool-import-workspace-snapshot.php',
 			);
 				$pro_tools = array_merge( $pro_tools, $crm_tools );
 		}
