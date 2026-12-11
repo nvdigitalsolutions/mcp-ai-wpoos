@@ -1937,6 +1937,8 @@ class WP_MCP_AI_Tool_Presets_Helper {
 				'tools'       => array(
 					// CRM Tools (Pro).
 					'manage_crm_contact',
+					'manage_crm_dnd',
+					'manage_crm_association',
 					'get_contact_timeline',
 					'get_crm_attribution',
 					'manage_crm_segment',

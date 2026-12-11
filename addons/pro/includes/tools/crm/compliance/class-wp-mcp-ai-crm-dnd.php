@@ -132,6 +132,8 @@ class WP_MCP_AI_CRM_DND implements \Nvoos\Core\Domain\Contract\DndStoreInterface
 		$store = new self();
 		$state = $store->get( $contact_id );
 
-		return null === $state ? \Nvoos\Core\Domain\Crm\DndState::unknown( 'no_record' ) : $state;
+		// No record is the normal state for every new contact: it is clear,
+		// not unknown. Unknown is reserved for a stored record that cannot be read.
+		return null === $state ? \Nvoos\Core\Domain\Crm\DndState::clear() : $state;
 	}
 }
