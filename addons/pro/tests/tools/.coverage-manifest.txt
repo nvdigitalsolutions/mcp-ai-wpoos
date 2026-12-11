@@ -63,6 +63,7 @@ wp-mcp-ai-crm-timeline-stage-source
 wp-mcp-ai-crm-unsubscribe
 wp-mcp-ai-crm-web-form-listener
 wp-mcp-ai-crm-whatsapp-webhook-listener
+wp-mcp-ai-crm-workspace-snapshot-store
 wp-mcp-ai-database-presets
 wp-mcp-ai-database-tool-base
 wp-mcp-ai-db-export-job
@@ -754,6 +755,7 @@ wp-mcp-ai-tool-export-registrations-to-excel
 wp-mcp-ai-tool-export-template-kit
 wp-mcp-ai-tool-export-to-gbxml
 wp-mcp-ai-tool-export-to-ifc
+wp-mcp-ai-tool-export-workspace-snapshot
 wp-mcp-ai-tool-ext-cog-analyze-sensory-input
 wp-mcp-ai-tool-ext-cog-analyze-video-feed
 wp-mcp-ai-tool-ext-cog-capture-audio
@@ -1059,6 +1061,7 @@ wp-mcp-ai-tool-import-social-media-blueprint
 wp-mcp-ai-tool-import-upwork-project
 wp-mcp-ai-tool-import-video-production-blueprint
 wp-mcp-ai-tool-import-vitals
+wp-mcp-ai-tool-import-workspace-snapshot
 wp-mcp-ai-tool-influencer-identification
 wp-mcp-ai-tool-ink-comic-panel
 wp-mcp-ai-tool-instantiate-task-template
