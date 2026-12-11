@@ -279,6 +279,70 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 	return out;
 }
 
+/** WP core caps `include` at 100 ids per request. */
+const MEDIA_BATCH_SIZE = 100;
+
+/**
+ * Resolve attachment records in `include=` batches.
+ *
+ * The naive shape — one `/wp/v2/media/<id>` request per image — turns a
+ * 500-post import into 500+ serialized round-trips and dominates build time on
+ * any CMS that is not local-latency fast. WP core accepts up to 100 ids per
+ * `include`, so the same work costs a handful of requests. A failed batch is
+ * bisected rather than dropped, so one bad id cannot cost a whole batch its
+ * images, and no failure is ever fatal to the build.
+ */
+async function fetchMediaByIds<T extends { id?: number }>(
+	client: WpClient,
+	ids: number[],
+	fields: string
+): Promise<Map<number, T>> {
+	const out = new Map<number, T>();
+	const batches: number[][] = [];
+	for (let index = 0; index < ids.length; index += MEDIA_BATCH_SIZE) {
+		batches.push(ids.slice(index, index + MEDIA_BATCH_SIZE));
+	}
+	await mapLimit(batches, 4, async (batch) => {
+		await fetchMediaBatch(client, batch, fields, out);
+	});
+	return out;
+}
+
+async function fetchMediaBatch<T extends { id?: number }>(
+	client: WpClient,
+	batch: number[],
+	fields: string,
+	out: Map<number, T>
+): Promise<void> {
+	if (batch.length === 0) {
+		return;
+	}
+	try {
+		const { body } = await client.get<T[]>('wp/v2/media', {
+			include: batch.join(','),
+			per_page: String(MEDIA_BATCH_SIZE),
+			_fields: fields,
+		});
+		if (!Array.isArray(body)) {
+			return;
+		}
+		for (const item of body) {
+			const id = Number(item.id);
+			if (Number.isFinite(id)) {
+				out.set(id, item);
+			}
+		}
+	} catch {
+		if (batch.length === 1) {
+			// An unresolved image renders as no image; never fatal.
+			return;
+		}
+		const mid = Math.ceil(batch.length / 2);
+		await fetchMediaBatch(client, batch.slice(0, mid), fields, out);
+		await fetchMediaBatch(client, batch.slice(mid), fields, out);
+	}
+}
+
 /**
  * Origins that must be relativised in shipped HTML: the CMS itself, so a
  * hard-coded absolute link still resolves from a staging host.
@@ -350,18 +414,16 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 					mediaIds.add(fm);
 				}
 			}
-			await mapLimit([...mediaIds], 5, async (id) => {
-				try {
-					const { body } = await client.get<{ source_url?: string }>(`wp/v2/media/${id}`, {
-						_fields: 'source_url',
-					});
-					if (typeof body.source_url === 'string') {
-						mediaUrls.set(id, body.source_url);
-					}
-				} catch {
-					// Bonus field — never fatal.
+			const featuredMedia = await fetchMediaByIds<{ id?: number; source_url?: string }>(
+				client,
+				[...mediaIds],
+				'id,source_url'
+			);
+			for (const [id, media] of featuredMedia) {
+				if (typeof media.source_url === 'string') {
+					mediaUrls.set(id, media.source_url);
 				}
-			});
+			}
 
 			// Legacy page-builder pages (TagDiv/WPBakery) store inline images as
 			// attachment IDS inside shortcode attributes, and their copy as

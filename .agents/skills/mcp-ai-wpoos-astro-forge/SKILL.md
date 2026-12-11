@@ -177,6 +177,10 @@ The two that cost the most time:
   answer 200 + `noindex`; test the broken route signed-in or with the gate
   `mode` set to `off`
   ([`reference/server-build-rendering.md`](reference/server-build-rendering.md)).
+- **Incremental builds are opt-in and key-sensitive.** The profile flag, the
+  `cacheKey` contract (related data, facets, pagination slices, clock pages),
+  the concurrency/cache-dir traps and the two-build verification loop live in
+  [`reference/incremental-builds.md`](reference/incremental-builds.md).
 
 ## Gotchas (each cost a fix — do not re-hit)
 

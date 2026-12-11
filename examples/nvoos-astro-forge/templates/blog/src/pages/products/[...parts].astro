@@ -14,12 +14,15 @@ import { jsonLdFor, renderJsonLd } from '../../lib/seo.ts';
 import { buildGraph, homeCrumb } from '../../lib/seo-graph.ts';
 import { commerce } from '../../lib/commerce.generated.ts';
 
+import { entryKey } from '../../lib/cache-keys.ts';
+
 export async function getStaticPaths() {
 	const products = await getCollection('products');
 	// Astro 7 spread params are flat slash-joined strings, not arrays.
 	return products.map((product) => ({
 		params: { parts: `${product.id}/${product.data.slug}` },
 		props: { product },
+		cacheKey: entryKey(product),
 	}));
 }
 
