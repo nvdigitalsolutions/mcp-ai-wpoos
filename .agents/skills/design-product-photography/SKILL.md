@@ -502,3 +502,24 @@ RIGHT:
 - Run **`design-brand-kit`** to align product imagery with brand visual identity.
 - Run **`design-product-research`** to understand the product before creating its visual story.
 - Run **`design-seo-content`** for image SEO — filenames, alt text, and product page optimization.
+
+### Verifying a cut-out — measure, don't ask
+
+A captioning or vision tool will not answer technical QA ("is there white
+inside the hoop?"); it slips back into marketing copy. Measure pixels instead.
+
+- **Composite over magenta** (`#FF00FF`), never over a near-white canvas. A
+  white box left by a failed cut-out is invisible on cream: three "no halo"
+  caption checks passed on an image that had no transparency at all.
+- **Count inside the product's bounding box.** Magenta means the background is
+  showing through — the hole is cut; white means the cut-out failed. A pair of
+  open hoops should read roughly 40–70% magenta; about 0% means nothing was cut.
+- **Report the hole pass**, not just the final image: number of enclosed
+  regions, total pixels, largest region. Two hoops should report two large
+  regions.
+- **Ask for the comparative judgement, not a percentage.** Caption models give
+  unreliable "x% of frame width" answers; "smaller or larger than the coin" is
+  stable enough to gate on.
+
+Implementation traps that produced these numbers are recorded in the
+`nv-digital-cloudways-wpcli` skill (Imagick and PHP behaviours on these hosts).
