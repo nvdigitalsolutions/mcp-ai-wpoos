@@ -610,10 +610,6 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 				'includes/tools/crm/class-wp-mcp-ai-crm-stage-history.php',
 				'includes/tools/crm/class-wp-mcp-ai-crm-inbox.php',
 				'includes/tools/crm/attribution/class-wp-mcp-ai-crm-attribution.php',
-				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-store.php',
-				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-segment-store.php',
-				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-runner.php',
-				'includes/tools/crm/snapshot/class-wp-mcp-ai-crm-workspace-snapshot-store.php',
 			);
 
 			foreach ( $crm_support_files as $crm_support_file ) {
@@ -621,6 +617,36 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 
 				if ( file_exists( $crm_support_path ) ) {
 					require_once $crm_support_path;
+				}
+			}
+
+			// Contract-bound support classes declare `implements Nvoos\Core\...`
+			// when they load, so they need the engine's PSR-4 autoloader, which
+			// is registered on PHP 8.2+ when lib/ ships (see
+			// includes/bootstrap/oos-autoloader.php). Guard them the way
+			// includes/tools/crm/init.php does: on hosts without the engine they
+			// degrade to absent instead of fataling the whole plugin.
+			if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\SegmentStoreInterface' ) && interface_exists( 'Nvoos\\Core\\Domain\\Contract\\CampaignStoreInterface' ) ) {
+				$crm_contract_files = array(
+					'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-store.php',
+					'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-segment-store.php',
+					'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-runner.php',
+				);
+
+				foreach ( $crm_contract_files as $crm_contract_file ) {
+					$crm_contract_path = WP_MCP_AI_PRO_PATH . $crm_contract_file;
+
+					if ( file_exists( $crm_contract_path ) ) {
+						require_once $crm_contract_path;
+					}
+				}
+			}
+
+			if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\WorkspaceSnapshotStoreInterface' ) ) {
+				$crm_snapshot_path = WP_MCP_AI_PRO_PATH . 'includes/tools/crm/snapshot/class-wp-mcp-ai-crm-workspace-snapshot-store.php';
+
+				if ( file_exists( $crm_snapshot_path ) ) {
+					require_once $crm_snapshot_path;
 				}
 			}
 		}

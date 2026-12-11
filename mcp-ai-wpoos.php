@@ -2,8 +2,8 @@
 /**
  * Plugin Name: NV Digital Open Operator System (oOS)
  * Plugin URI: https://nvdigitalsolutions.com/wpoos
-	Description: AI Assistant framework with 18 AI providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, WebLLM & embedded engines). Includes 300+ tools for content management, media generation, research, and site operations out of the box. Optional Pro addon (PHP 8.1+) adds advanced AI toolkits on top. Framework-agnostic OOS core extracted for cross-platform use (Laravel, Craft CMS adapters).
-	 * Version: 1.2.33
+ * Description: AI Assistant framework with 18 AI providers (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Baseten, Kimi, Z.AI, DigitalOcean, NVIDIA NIM, Cloudflare, Hugging Face, LM Studio, Ollama, Azure, TypeSafe Jev, WebLLM & embedded engines). Includes 300+ tools for content management, media generation, research, and site operations out of the box. Optional Pro addon (PHP 8.1+) adds advanced AI toolkits on top. Framework-agnostic OOS core extracted for cross-platform use (Laravel, Craft CMS adapters).
+ * Version: 1.2.33
  * Requires at least: 6.0
  * Requires PHP: 8.1
  * Tested up to: 6.10
@@ -110,6 +110,7 @@ $wp_mcp_ai_required_bootstrap = array(
 	'includes/bootstrap/helpers.php',
 	'includes/bootstrap/cron.php',
 	'includes/bootstrap/hooks.php',
+	'includes/bootstrap/oos-autoloader.php',
 	'includes/bootstrap/loader.php',
 	'includes/bootstrap/activation.php',
 	'includes/class-wp-mcp-ai-plugin.php',
@@ -156,7 +157,7 @@ if ( ! empty( $wp_mcp_ai_missing_bootstrap ) ) {
 // ---------------------------------------------------------------------------
 global $l10n;
 if ( ! isset( $l10n['mcp-ai-wpoos'] ) && class_exists( 'NOOP_Translations' ) ) {
-	$l10n['mcp-ai-wpoos'] = new NOOP_Translations();
+	$l10n['mcp-ai-wpoos'] = new NOOP_Translations(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentional: pre-seed the textdomain to stop WP 6.7+ just-in-time warnings.
 }
 
 // Load bootstrap files in dependency order.
@@ -165,6 +166,9 @@ require_once __DIR__ . '/includes/bootstrap/autoload.php';
 require_once __DIR__ . '/includes/bootstrap/helpers.php';
 require_once __DIR__ . '/includes/bootstrap/cron.php';
 require_once __DIR__ . '/includes/bootstrap/hooks.php';
+// Before loader.php: the Pro addon can resolve Nvoos\Core\ contracts while
+// it loads (e.g. CRM support classes that implement them).
+require_once __DIR__ . '/includes/bootstrap/oos-autoloader.php';
 require_once __DIR__ . '/includes/bootstrap/loader.php';
 require_once __DIR__ . '/includes/bootstrap/activation.php';
 require_once __DIR__ . '/includes/class-wp-mcp-ai-plugin.php';
@@ -182,6 +186,12 @@ if ( ! has_action( 'plugins_loaded', 'wp_mcp_ai_bootstrap' ) ) {
 
 // Load plugin textdomain for bundled translations.
 add_action( 'init', 'wp_mcp_ai_load_textdomain' );
+
+/**
+ * Load the plugin textdomain for bundled translations.
+ *
+ * @return void
+ */
 function wp_mcp_ai_load_textdomain() {
 	load_plugin_textdomain(
 		'mcp-ai-wpoos',
