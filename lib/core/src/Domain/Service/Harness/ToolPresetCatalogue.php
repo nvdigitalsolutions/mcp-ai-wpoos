@@ -1492,6 +1492,8 @@ final class ToolPresetCatalogue
                 'manage_crm_segment',
                 'manage_crm_campaign',
                 'get_crm_campaign_performance',
+                'export_workspace_snapshot',
+                'import_workspace_snapshot',
                 'send_mailjet_email',
                 'send_brevo_email',
                 'send_mailgun_email',

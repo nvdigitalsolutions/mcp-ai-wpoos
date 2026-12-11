@@ -171,6 +171,10 @@ class Test_CRM_DND extends WP_UnitTestCase {
 	 * Unknown fails closed under strict.
 	 */
 	public function test_unknown_blocks_under_strict() {
+		// Unknown is a stored record that cannot be read, not a missing record:
+		// a missing record is clear (test_a_missing_record_is_clear).
+		update_post_meta( $this->lead_id, WP_MCP_AI_CRM_DND::META_KEY, 'not-json' );
+
 		update_option( WP_MCP_AI_CRM_Pre_Send_Gate::OPTION, array( 'settings_profile' => 'strict' ), false );
 		WP_MCP_AI_CRM_Pre_Send_Gate::flush_cache();
 
@@ -181,6 +185,8 @@ class Test_CRM_DND extends WP_UnitTestCase {
 	 * Unknown warns under legacy.
 	 */
 	public function test_unknown_warns_under_legacy() {
+		update_post_meta( $this->lead_id, WP_MCP_AI_CRM_DND::META_KEY, 'not-json' );
+
 		$result = WP_MCP_AI_CRM_Pre_Send_Gate::check( $this->payload() );
 		$method = new ReflectionMethod( WP_MCP_AI_CRM_Pre_Send_Gate::class, 'evaluate' );
 		$method->setAccessible( true );
