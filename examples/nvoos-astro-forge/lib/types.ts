@@ -498,6 +498,12 @@ export interface ForgeMedia {
 	/** Per-file download cap in MB (default 25). Larger files stay remote. */
 	maxFileMb?: number;
 	/**
+	 * Build-wide download cap in MB (default 500). A large legacy library can
+	 * exceed it; the localizer stops early and the remaining references stay
+	 * remote, so set this above the measured `dist/media` size.
+	 */
+	maxTotalMb?: number;
+	/**
 	 * The mirror strategy, overriding the runtime-derived default (Proposal
 	 * 140). Absent = `local` for the static tier, `proxy` when the bridge is
 	 * deployed. Set `local` on a managed site when the artifact must be

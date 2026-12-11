@@ -79,6 +79,17 @@ under `dist/media` — see the astro-forge `reference/performance-budget.md`.
   the file but the local export omitted size variants, run
   `wp media regenerate --only-missing` (the CLI image needs
   `--entrypoint php -d memory_limit=1024M`) and re-run the pass.
+- **Verify references, not just directory size.** A build-wide cap (default
+  500 MB) can stop localization early while `dist/media` is non-empty. After
+  the pass, every `<img>`/`<source>` naming the CMS origin in
+  `dist/**/*.html` must be gone; only `og:image`, `twitter:image` and JSON-LD
+  stay absolute. Set `profile.media.maxTotalMb` above the measured media size.
+- **Point social metadata at production before the deploy build.**
+  `og:image`/`twitter:image` are absolute to `WP_SITE_URL` (or the profile
+  `url`); a staging or localhost origin ships cards that fail publicly.
+  Rebuild after setting it. A Photon (`iN.wp.com`) URL fails the BUILD during
+  `<Image>` sizing, not the pass — see the astro-forge
+  `reference/media-localization.md`.
 
 ## Tier 2 — managed (`deploy.runtime: "managed"`)
 

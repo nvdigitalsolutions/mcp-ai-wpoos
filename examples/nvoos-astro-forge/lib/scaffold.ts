@@ -365,7 +365,14 @@ export interface ForgeManifest {
 	 * post-build localizer runs. Read by astro.config.mjs, src/lib/media.ts
 	 * and scripts/localize-media.mjs (env vars override at build time).
 	 */
-	media?: { hosts?: string[]; localize?: boolean; maxFileMb?: number; mode?: 'local' | 'proxy' | 'off'; snapshot?: boolean };
+	media?: {
+		hosts?: string[];
+		localize?: boolean;
+		maxFileMb?: number;
+		maxTotalMb?: number;
+		mode?: 'local' | 'proxy' | 'off';
+		snapshot?: boolean;
+	};
 	/**
 	 * Surface toggles (104 §4.3 preset output) — the template gates its
 	 * chrome on these (search/feed links, sitemap pointer, og:image).
@@ -6045,6 +6052,9 @@ async function scaffoldProject(
 							: {} ),
 						...( profile.media.localize !== undefined ? { localize: profile.media.localize } : {} ),
 						...( profile.media.maxFileMb !== undefined ? { maxFileMb: profile.media.maxFileMb } : {} ),
+						...( profile.media.maxTotalMb !== undefined
+							? { maxTotalMb: profile.media.maxTotalMb }
+							: {} ),
 						...( profile.media.mode !== undefined ? { mode: profile.media.mode } : {} ),
 						...( profile.media.snapshot !== undefined ? { snapshot: profile.media.snapshot } : {} ),
 					},
@@ -6130,6 +6140,9 @@ async function scaffoldProject(
 			`NVOOS_FORGE_LOCALIZE_MEDIA=${profile.media?.localize === false ? '0' : ''}`,
 			'# Per-document cap in MB for linked files (catalogues, price lists).',
 			'NVOOS_FORGE_MEDIA_MAX_DOC_MB=',
+			'# Build-wide cap in MB for mirrored media (default: profile media.maxTotalMb,',
+			'# else 500). A large legacy library can exceed the default.',
+			`NVOOS_FORGE_MEDIA_MAX_TOTAL_MB=${profile.media?.maxTotalMb ?? ''}`,
 			'# Media strategy: local (mirror into dist/media), proxy (rewrite uploads',
 			'# to the managed runtime\'s same-origin /media proxy), or off. Empty =',
 			'# the profile\'s media.mode, else local for the static tier and proxy',

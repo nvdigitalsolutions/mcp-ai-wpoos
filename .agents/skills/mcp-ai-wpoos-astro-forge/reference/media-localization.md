@@ -85,3 +85,47 @@ the Windows staging race — re-run with `--maxWorkers=4` before debugging code.
   that serves HTTP from the test process and runs the CLI synchronously
   hangs until the request timeout — the parent's event loop is blocked,
   so it can never answer the child. Spawn asynchronously; await the exit.
+
+## 2026-12-11 — cap truncation, Photon, and dead-image fallbacks
+
+- **The build-wide cap truncates silently.** `localized … (500.0 MB)` is the
+  tell: the default `maxTotalMb` stopped the pass, the build stayed green, and
+  hundreds of `<img>` tags kept the CMS origin. Set
+  `profile.media.maxTotalMb` above the measured `dist/media` size (a 500-post
+  magazine with linked PDFs reached ~920 MB). Verify by counting
+  `<img … CMS>` in `dist/**/*.html`; do not stop at "`dist/media` is
+  non-empty". Distinguish the allowed absolute references (`og:image`,
+  `twitter:image`, JSON-LD) from hotlinked `<img>`/`<source>` tags.
+- **WordPress.com Photon URLs bypass the `/wp-content/` repair.**
+  `https://i0.wp.com/<source-host>/wp-content/uploads/…` does not start with
+  `/wp-content/`, so the stale-host rule misses it. Astro `<Image>` calls
+  `inferRemoteSize` on the dead Photon host and the BUILD fails with
+  `FailedToFetchRemoteImageDimensions`; the localizer sees HTTP 400 and
+  substitutes `media/unavailable.svg` even though the CMS has the file. Do
+  NOT add `i0–i3.wp.com` to `media.hosts`: that list also feeds
+  `image.domains`, so it authorizes the dead host for `<Image>`. The template
+  now repairs Photon uploads to the CMS uploads path in both
+  `scripts/media-localize-lib.mjs` and `src/lib/media.ts`. If content still
+  breaks the build, normalize the CMS first:
+  `wp search-replace <photon-prefix> <cms-origin> --all-tables --precise`.
+- **A failed download stays remote by contract.** Documents must keep their
+  `href`, so a blanket rewrite is wrong. For permanently dead third-party
+  images, run a post-localizer pass that rewrites ONLY `src` / `srcset` to
+  `/media/unavailable.svg`; never touch `href`, `<meta>` or JSON-LD. Wire the
+  order as: repair URLs → localize → placeholder failures → postbuild →
+  pagefind.
+- **Map tiles are not media.** OpenStreetMap tiles are fetched at runtime and
+  OSM's tile policy prohibits bulk downloading/prefetching. Leave them remote,
+  keep attribution, and do not allowlist `tile.openstreetmap.org`.
+- **Social images stay absolute by design.** `og:image` / `twitter:image`
+  point at the CMS origin; set `WP_SITE_URL` (or the profile URL) to the
+  production CMS before the deploy build so cards resolve publicly.
+
+Verification recipe:
+
+1. Count hotlinked CMS images in the artifact: every `<img>`/`<source>`
+   naming the CMS origin must be 0 after the pass.
+2. Parse every `/media/` reference from `dist/**/*.html` and assert the file
+   exists. Match only at a URL boundary — a naive `/media/` search catches
+   `https://host/news/media/…` and `https://shop/media/catalog/…`.
+3. Audit remote `<img>` hosts; only map tiles and deliberate embeds remain.

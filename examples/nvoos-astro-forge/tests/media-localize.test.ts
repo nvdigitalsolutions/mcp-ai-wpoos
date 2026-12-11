@@ -75,6 +75,21 @@ describe('shouldLocalizeUrl', () => {
 		expect(shouldLocalizeUrl('https://jayainc.com/wp-content/uploads/a.jpg', options)).toBe(true);
 	});
 
+	it('accepts a WordPress.com Photon upload (source host lives in the path)', () => {
+		expect(
+			shouldLocalizeUrl(
+				'https://i1.wp.com/oldsite.test/wp-content/uploads/2019/10/a.jpg?fit=800',
+				options
+			)
+		).toBe(true);
+	});
+
+	it('rejects a Photon path that is not an upload', () => {
+		expect(
+			shouldLocalizeUrl('https://i1.wp.com/oldsite.test/wp-content/themes/x.css', options)
+		).toBe(false);
+	});
+
 	it('rejects unrelated third-party hosts', () => {
 		expect(shouldLocalizeUrl('https://cdn.fixture.test/product-c.png', options)).toBe(false);
 	});
@@ -100,6 +115,20 @@ describe('resolveDownloadUrl', () => {
 				mediaHosts: [],
 			})
 		).toBe('https://cms.jayainc.com/wp-content/uploads/a.jpg?ver=2');
+	});
+
+	it('re-points a Photon upload at the CMS uploads path, dropping the source host', () => {
+		expect(
+			resolveDownloadUrl(
+				'https://i1.wp.com/oldsite.test/wp-content/uploads/2019/10/a.jpg?fit=800&ssl=1',
+				{ cmsOrigin: CMS, mediaHosts: [] }
+			)
+		).toBe('https://cms.jayainc.com/wp-content/uploads/2019/10/a.jpg?fit=800&ssl=1');
+	});
+
+	it('leaves a Photon upload alone when there is no CMS origin', () => {
+		const url = 'https://i1.wp.com/oldsite.test/wp-content/uploads/a.jpg';
+		expect(resolveDownloadUrl(url, {})).toBe(url);
 	});
 
 	it('leaves the CMS host alone', () => {

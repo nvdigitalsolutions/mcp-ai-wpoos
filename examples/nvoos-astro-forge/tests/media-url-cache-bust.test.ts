@@ -34,7 +34,11 @@ interface ProbeResult {
 }
 
 /** Run the template's `mediaUrl` inside a throwaway project. */
-async function probe( manifest: Record< string, unknown >, url: string ): Promise< ProbeResult > {
+async function probe(
+	manifest: Record< string, unknown >,
+	url: string,
+	call: 'mediaUrl' | 'repairMediaUrl' = 'mediaUrl'
+): Promise< ProbeResult > {
 	const dir = await mkdtemp( path.join( os.tmpdir(), 'forge-media-url-' ) );
 	try {
 		await mkdir( path.join( dir, 'src', 'lib' ), { recursive: true } );
@@ -53,9 +57,9 @@ async function probe( manifest: Record< string, unknown >, url: string ): Promis
 		await writeFile(
 			path.join( dir, 'driver.mjs' ),
 			[
-				"import { mediaUrl } from './src/lib/media.ts';",
+				"import { mediaUrl, repairMediaUrl } from './src/lib/media.ts';",
 				// `{}` stands in for `import.meta.env`, which only exists under Astro.
-				`const value = mediaUrl(${ JSON.stringify( url ) }, {});`,
+				`const value = ${ call }(${ JSON.stringify( url ) }, {});`,
 				'process.stdout.write(JSON.stringify({ value }));',
 			].join( '\n' ),
 			'utf8'
@@ -138,5 +142,30 @@ describe( 'template mediaUrl — cache-busting stamp', () => {
 	it( 'drops the stamp when the manifest carries none', async () => {
 		const result = await probe( { url: 'https://cms.example', runtime: 'managed' }, UPLOAD );
 		expect( result.value ).toBe( '/media/2025/08/logo.svg' );
+	} );
+} );
+
+describe( 'template repairMediaUrl — WordPress.com Photon', () => {
+	it( 're-points a Photon upload at the CMS uploads path', async () => {
+		const result = await probe(
+			{ url: 'https://cms.example' },
+			'https://i1.wp.com/oldsite.example/wp-content/uploads/2019/10/a.jpg?fit=800&ssl=1',
+			'repairMediaUrl'
+		);
+		expect( result.value ).toBe(
+			'https://cms.example/wp-content/uploads/2019/10/a.jpg?fit=800&ssl=1'
+		);
+	} );
+
+	it( 'leaves a Photon non-upload path alone', async () => {
+		const url = 'https://i1.wp.com/oldsite.example/wp-content/themes/x.css';
+		const result = await probe( { url: 'https://cms.example' }, url, 'repairMediaUrl' );
+		expect( result.value ).toBe( url );
+	} );
+
+	it( 'leaves a Photon upload alone without a CMS origin', async () => {
+		const url = 'https://i1.wp.com/oldsite.example/wp-content/uploads/a.jpg';
+		const result = await probe( {}, url, 'repairMediaUrl' );
+		expect( result.value ).toBe( url );
 	} );
 } );
