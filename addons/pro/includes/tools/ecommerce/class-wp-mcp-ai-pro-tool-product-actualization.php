@@ -287,6 +287,15 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 			$provider = 'auto';
 		}
 
+		// Warn when AI scene fusion is asked to place a product with no scale
+		// anchor. It reliably enlarges jewellery and watches until they read as
+		// statement pieces; the render is still produced, but the caller is told
+		// to check the size against the official product shot.
+		$warnings = array();
+		if ( 'ai' === $integration_mode && '' === $scale_reference ) {
+			$warnings[] = __( 'No scale_reference supplied. If the product is small (jewellery, watch, accessory), AI scene fusion tends to enlarge it until it reads as a statement piece — compare the render with the official product shot, and re-run with a real-world anchor such as "a 30 mm hoop beside a 24 mm coin" when size matters.', 'mcp-ai-wpoos-pro' );
+		}
+
 		// Step 1: Resolve the product to a working file path.
 		if ( null === $working_path ) {
 			// Attachment ID or file_id path: look up the file on disk.
@@ -428,7 +437,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 		// Get final URL.
 		$url = wp_get_attachment_url( $attachment_id );
 
-		return array(
+		$result = array(
 			'mode'          => $mode,
 			'attachment_id' => $attachment_id,
 			'url'           => $url,
@@ -439,6 +448,12 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 				$mode
 			),
 		);
+
+		if ( ! empty( $warnings ) ) {
+			$result['warnings'] = $warnings;
+		}
+
+		return $result;
 	}
 
 	/**
