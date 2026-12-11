@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.33)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.34)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -9,6 +9,16 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > Substitute the real values from the project settings when running commands.
 
 ---
+
+## v2 Onboarding, CRM Workspace Snapshot & Forge 0.6.1 (v1.2.34)
+
+- **v2 onboarding is the default first run (Proposal 197).** Site Brief → recommendation → connection (NV oOS Cloud Pro/Complete or BYOK) → review and consent → eight-pillar verification → first win. Five presets configure assistants, tools, models, memory, the OKF knowledge pack and monthly cost caps; `WP_MCP_AI_ONBOARDING_V1` restores the legacy wizard and `WP_MCP_AI_ONBOARDING_V2=false` disables v2. The first-run fixes stop `setStatus()` wiping the form, redact credential-like keys from rollback snapshots while preserving live keys, and clear `wp_mcp_ai_onboarding_complete` on "Start over".
+- **Bootstrap order (fixes the Complete 1.2.32/1.2.33 CRM fatal).** `includes/bootstrap/oos-autoloader.php` registers the `Nvoos\Core` PSR-4 autoloader before `loader.php`; the Pro addon guards contract-bound CRM classes with `interface_exists()`, so a PHP 8.1/no-`lib/` host degrades instead of throwing `CampaignStoreInterface not found`.
+- **CRM communications intelligence (Proposal 194, P1/P2).** DND v2 replaces the boolean DNC check at the send gate (absent row = clear, unreadable record = unknown); typed associations enforce cardinality; the tag registry, sending-identity/reputation, workflow wait/re-entry, lost-reason/speed-to-lead and bot-persona/NPS primitives live in `lib/core` with WordPress and Laravel stores.
+- **Runtime trust and evaluation hardening (Proposal 198, #8933).** Response-confidence extractors (OpenAI/Gemini/Hugging Face logprobs + null) feed a geometric-mean/P10/min aggregator and isotonic calibration (`off`/`shadow`/`validator` in `CascadeRouter`); dataset contracts and eval evidence extend the promotion gate; PSI, KSWIN and Page-Hinkley drift detectors, the seeded drift benchmark, the degradation suite and a baseline policy wire into `MlService`/the eval suite/drift monitor/promotion gate. Trust quarantine adds `ContentTrust`, `UntrustedContentGuard`, `TurnTrustTracker`, `ToolResultSanitizer` integration, `QuarantineRegistry`/`QuarantineGuard` and `SharedStateAccessGuard` (with Pro quarantine/trust stores and a CLI); router weights/regret and semantic rulers land with a Pro concept-ruler store and a confidence report. Every new behaviour is off by default, `wake_up_context` is behind the shared-state guard, `ml_train` gains `metric_baseline`/`degradation`, and Epic 8 is parked at its data gate. **No tool count change.**
+- **Workspace snapshot and four Pro tools.** `manage_crm_dnd`, `manage_crm_association`, `export_workspace_snapshot` and `import_workspace_snapshot` join the registry (+4 Pro). The schema-1 `nvoos-crm-workspace` bundle applies an export allowlist and recursive secret redaction; import previews by default (`dry_run`), supports `skip`/`merge`/`overwrite`, preserves unknown sections under `_unknown`, and needs `confirm: true` to apply. The Pro console gains a Workspace tab (`#/crm/workspace`).
+- **Astro Forge legacy content + media hardening.** TagDiv/WPBakery shortcodes normalize to semantic HTML (base64 attributes decoded, `[sic]` preserved, SEO descriptions clamped); Photon upload URLs re-point at the CMS; `media.maxTotalMb` becomes a typed profile field; `product_actualization` gains `scale_reference`; deploy CI gates on a public CMS. Forge Bridge 0.6.1 exempts BlogVault/MalCare management probes with an uncached 200 on the home path while every other path still 301s. Media Studio 1.0.0 gains a public mirror and standalone-first listing.
+- **Counts.** **~413 base + ~1,424 Pro (~1,837 total — +4 Pro)**; addons **34** (Media Studio 1.0.0; Forge Bridge distribution 0.6.1); skills **98**; model catalog **2026.12.07** unchanged. Stale 1.2.32 build set (30 files) removed; 1.2.33 stays as the fallback.
 
 ## CRM Workspace, Laravel Toolkit Parity & Gateway 0.3.4 (v1.2.33)
 

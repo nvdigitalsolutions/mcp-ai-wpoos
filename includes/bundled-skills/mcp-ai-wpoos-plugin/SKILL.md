@@ -5,13 +5,13 @@ description: Complete operational guide for the NV oOS (Open Operator System) Wo
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.33"
-  plugin-version-tested: "1.2.33"
-  last-updated: "2026-12-11"
+  plugin-version: "1.2.34"
+  plugin-version-tested: "1.2.34"
+  last-updated: "2026-12-12"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.32** (last verified 2026-12-10). The console
+> **Spec current as of v1.2.34** (last verified 2026-12-12). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -877,6 +877,21 @@ agent prompts, never `<week>`.
 Historical per-version release notes (v1.1.66 through v1.1.96) moved to
 [RELEASE-NOTES.md](RELEASE-NOTES.md) to keep SKILL.md under the Zed 100KB
 skill-size limit. Append new version sections there, not here.
+
+**v1.2.34 operational quick notes** (full detail in RELEASE-NOTES.md):
+**v2 onboarding is the default first run** — five presets configure assistants,
+tools, models, memory, the OKF pack and monthly cost caps;
+`WP_MCP_AI_ONBOARDING_V1` restores the legacy wizard and
+`WP_MCP_AI_ONBOARDING_V2=false` disables v2. **DND semantics** — the CRM send
+gate treats an absent do-not-disturb row as `clear` and only an unreadable
+stored record as `unknown`; `manage_crm_dnd` reads, writes and clears it.
+**Bootstrap order** — `includes/bootstrap/oos-autoloader.php` now registers
+`Nvoos\Core` before `loader.php`, so a Pro CRM support class can no longer
+fatal on `CampaignStoreInterface`. **Workspace snapshot** —
+`export_workspace_snapshot`/`import_workspace_snapshot` round-trip a redacted
+`nvoos-crm-workspace` bundle; import previews by default and needs
+`confirm: true` to apply. Tool count ~413 base + ~1,424 Pro (~1,837 — +4 Pro);
+addons 34; skills 98.
 
 **v1.2.7 operational quick notes** (full detail in RELEASE-NOTES.md):
 **F&B universalisation + open-format ingestion** (PRs #7094–#7096, Proposal

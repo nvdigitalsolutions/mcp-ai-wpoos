@@ -1,7 +1,7 @@
 # NV oOS (Open Operator System) — Claude Code Context
 
 > This file is loaded every turn by Claude Code. Keep it focused and actionable.
-> Last reviewed: **December 03, 2026** · Version: **2.68**
+> Last reviewed: **December 12, 2026** (v1.2.34) · Version: **2.68**
 
 ### Related Files
 
