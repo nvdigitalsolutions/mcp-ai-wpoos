@@ -4,7 +4,7 @@ Tags: headless, rebuild, webhook, forms, redirects
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.6.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -88,6 +88,9 @@ The uncompiled source of this plugin lives in the public repository at https://g
 4. Optional revalidation for managed frontends — a revalidate endpoint and its write-only bearer token; the hop is disabled until both are saved.
 
 == Changelog ==
+
+= 0.6.1 =
+* Fix: the CMS front-end redirect exempts site-management agents (BlogVault/MalCare, plus any agent added through `nvoos_forge_bridge_frontend_redirect_exempt_agents`). Their reachability probe requests the home URL; redirecting it made the CMS look unreachable and broke MalCare's connection. The home probe is answered with a minimal 200 so a slow CMS theme render cannot time it out; other paths still reach the CMS.
 
 = 0.6.0 =
 * New: CMS front-end redirect. When a forged frontend owns the public domain, enable "Public site (CMS front-end redirect)" and set the public origin; every front-end request 301s there with its path and query string preserved. `/wp-admin`, `wp-login.php`, `wp-json`, `wp-cron.php`, `admin-ajax.php`, previews and (by default) signed-in editors stay on the CMS.

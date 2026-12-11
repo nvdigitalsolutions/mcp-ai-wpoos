@@ -14,6 +14,10 @@
  * belt-and-braces check for a site installed in a subdirectory, and previews
  * and signed-in editors pass through so content review still works.
  *
+ * Site-management services (backup, security, uptime) are exempt: their
+ * reachability check requests the home URL, and redirecting it makes the CMS
+ * look down even though it is serving normally.
+ *
  * @package NvoosForgeBridge
  */
 
@@ -74,6 +78,15 @@ final class Frontend_Redirect {
 
 		$origin = Settings::public_origin();
 		if ( '' === $origin || self::is_same_host( $origin ) ) {
+			return;
+		}
+
+		if ( self::is_management_request() && '' === self::relative_path() ) {
+			// A home probe is a reachability check, not a page view. Rendering
+			// the CMS theme can take long enough to time out the check; answer
+			// it directly. Other paths keep the normal redirect so a cached CMS
+			// render can never be served to visitors.
+			self::serve_management_health();
 			return;
 		}
 
@@ -144,6 +157,66 @@ final class Frontend_Redirect {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Answer a management agent's home probe with a minimal 200.
+	 *
+	 * The CMS front-end is not optimized for public rendering; a full theme
+	 * render can take 10–25 s, which a reachability check may treat as down.
+	 * This response is deliberately tiny and contains no site data beyond the
+	 * status.
+	 *
+	 * @return void
+	 */
+	private static function serve_management_health(): void {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		nocache_headers();
+		header( 'X-NV-Management-Health: 1' );
+		wp_die(
+			'OK',
+			'OK',
+			array( 'response' => 200 )
+		);
+	}
+
+	/**
+	 * Whether this request comes from a site-management service.
+	 *
+	 * Backup, security and uptime services probe the home URL to decide
+	 * whether the site is reachable. A 301 to the public origin makes that
+	 * probe fail (or sends the service to a host with no management plugin).
+	 * The redirect is a visitor convenience, not a security control, so these
+	 * agents are allowed to see the CMS itself.
+	 *
+	 * @return bool
+	 */
+	private static function is_management_request(): bool {
+		$agent = isset( $_SERVER['HTTP_USER_AGENT'] )
+			? sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_USER_AGENT'] ) )
+			: '';
+		if ( '' === $agent ) {
+			return false;
+		}
+
+		/**
+		 * Filter the user-agent substrings exempt from the CMS front-end redirect.
+		 *
+		 * @param string[] $agents Case-insensitive substrings.
+		 */
+		$agents = (array) apply_filters(
+			'nvoos_forge_bridge_frontend_redirect_exempt_agents',
+			array( 'BlogVault', 'MalCare' )
+		);
+		foreach ( $agents as $needle ) {
+			if ( is_string( $needle ) && '' !== $needle && false !== stripos( $agent, $needle ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

@@ -105,7 +105,10 @@ short digest of the highest-traffic ones stays in `SKILL.md`.
   `widths`/`sizes` alone fail the build with `missing-image-dimension`.
   The domain allowlist mirrors the content layer's env-first rule, and
   SmartImage degrades to a plain `<img>` for non-allowlisted hosts (a CDN
-  image must never fail a build).
+  image must never fail a build). A single
+  `FailedToFetchRemoteImageDimensions` against a live CMS is often transient
+  (cold CDN or rate limit) — retry the build before debugging the change; two
+  failures on the same URL means the image is really unavailable.
 - **`process.exit()` races undici teardown on Windows** (0xC0000409) —
   graceful `exitCode` + natural drain in the CLI.
 - **The scaffold CLI is operator-run and has no rate limiting** — rate
