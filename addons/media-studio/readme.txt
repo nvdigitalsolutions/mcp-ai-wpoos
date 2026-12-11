@@ -115,11 +115,11 @@ No other hosts are contacted. There is no telemetry, no usage reporting, and no 
 
 == Source code ==
 
-This plugin is developed in the NV oOS monorepo:
+This plugin's source, tests and build configuration are public:
 
-https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/alpha-working/addons/media-studio
+https://github.com/nvdigitalsolutions/nvoos-media-studio
 
-The bundled JavaScript and CSS in `assets/dist/` are built from `src/` with:
+It is maintained in the NV oOS monorepo and mirrored to that repository. The bundled JavaScript and CSS in `assets/dist/` are built from `src/` with:
 
 `npm ci && npm run build`
 
