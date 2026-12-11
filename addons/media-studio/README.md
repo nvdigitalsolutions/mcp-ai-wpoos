@@ -1,9 +1,11 @@
 # NV oOS Media Studio
 
-React SPA addon for NV oOS, scaffolded from the
-[Toolkit SPA Blueprint](../../docs/addons/toolkit-spa-blueprint.md). This is
-the **Tier D** specialist surface serving the `image-production` and `media`
-toolkits with five production-ready modes.
+A standalone WordPress plugin: layer-based image editing, mask-first
+workflows, Brand Lock with WCAG 2.2 contrast checks, an edit graph, and
+provenance-stamped export. It ships as a self-contained plugin and also plugs
+into NV oOS as a **Tier D** specialist surface for the `image-production` and
+`media` toolkits, scaffolded from the
+[Toolkit SPA Blueprint](https://github.com/nvdigitalsolutions/mcp-ai-wpoos/blob/alpha-working/docs/addons/toolkit-spa-blueprint.md).
 
 ## Modes
 
