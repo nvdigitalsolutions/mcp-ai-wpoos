@@ -9,6 +9,11 @@ short digest of the highest-traffic ones stays in `SKILL.md`.
   `dist`-cleared media, chrome/fonts/breadcrumbs, dialog centering:
   [`directory-content-hardening.md`](directory-content-hardening.md).
 
+- **Media localization hardening (2026-12-11)** — silent 500 MB cap, Photon
+  `iN.wp.com` uploads bypassing the repair, `media.hosts` authorizing
+  `<Image>`, dead-image placeholders, OSM tiles, absolute social images:
+  [`media-localization.md`](media-localization.md).
+
 
 - **Astro 7 spread params are flat slash-joined strings, NOT arrays** —
   `getStaticPaths` for `src/pages/posts/[...parts].astro` must return

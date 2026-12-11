@@ -130,6 +130,31 @@ const WP_ASSET_PATH = /^\/(?:wp-content|wp-includes)\//i;
 /** The uploads prefix — the only path the managed `/media/*` proxy serves. */
 export const WP_UPLOADS_PREFIX = '/wp-content/uploads/';
 
+/**
+ * WordPress.com Photon serves a site's uploads as
+ * `https://i0.wp.com/<source-host>/wp-content/uploads/<rest>`. The
+ * `/wp-content/` segment is not at the start of the path, so the stale-host
+ * repair below cannot see it. A single-site forge's CMS holds the same
+ * uploads, so the URL is re-pointed at the CMS library instead.
+ */
+const PHOTON_HOSTS = new Set( [ 'i0.wp.com', 'i1.wp.com', 'i2.wp.com', 'i3.wp.com' ] );
+const PHOTON_UPLOADS_PATH = /^\/[^/]+\/wp-content\/uploads\//i;
+
+/** Whether a URL is a WordPress.com Photon upload for some source host. */
+function isPhotonUploadUrl( parsed ) {
+	return PHOTON_HOSTS.has( parsed.hostname.toLowerCase() ) && PHOTON_UPLOADS_PATH.test( parsed.pathname );
+}
+
+/** The CMS uploads path for a Photon upload (query preserved), or `''`. */
+function photonUploadPath( parsed ) {
+	const index = parsed.pathname.toLowerCase().indexOf( WP_UPLOADS_PREFIX );
+	if ( index < 0 ) {
+		return '';
+	}
+	const rest = parsed.pathname.slice( index + WP_UPLOADS_PREFIX.length ).replace( /^\/+/, '' );
+	return rest ? `${ WP_UPLOADS_PREFIX }${ rest }${ parsed.search }` : '';
+}
+
 /** A URL attribute that carries one URL. */
 const SINGLE_URL_ATTRS = [ 'src', 'data-src', 'data-lazy-src', 'poster', 'href' ];
 
@@ -244,6 +269,9 @@ export function shouldLocalizeUrl( rawUrl, options = {} ) {
 	if ( options.localizeAll ) {
 		return true;
 	}
+	if ( isPhotonUploadUrl( parsed ) ) {
+		return true;
+	}
 	const host = parsed.hostname.toLowerCase();
 	const mediaHosts = options.mediaHosts ? new Set( options.mediaHosts ) : new Set();
 	if ( mediaHosts.has( host ) ) {
@@ -266,7 +294,10 @@ export function shouldLocalizeUrl( rawUrl, options = {} ) {
  * A WordPress asset path whose host is neither the CMS nor an allowlisted
  * media host is a stale absolute URL (the classic "site moved domain"
  * breakage — WordPress stores media URLs in the database). Point it at the
- * CMS host, preserving path + query, so the image is still mirrored.
+ * CMS host, preserving path + query, so the image is still mirrored. A
+ * WordPress.com Photon upload carries the source host in its path
+ * (`/wp-content/uploads/...` is not first), so it is repaired by discarding
+ * that segment and using the CMS uploads path.
  *
  * @param {string} rawUrl Absolute URL found in the build.
  * @param {{ cmsOrigin?: string, mediaHosts?: Iterable<string> }} options Repair inputs.
@@ -279,7 +310,8 @@ export function resolveDownloadUrl( rawUrl, options = {} ) {
 	} catch {
 		return rawUrl;
 	}
-	if ( ! options.cmsOrigin || ! isWpAssetPath( parsed.pathname ) ) {
+	const photonPath = isPhotonUploadUrl( parsed ) ? photonUploadPath( parsed ) : '';
+	if ( ! options.cmsOrigin || ( ! photonPath && ! isWpAssetPath( parsed.pathname ) ) ) {
 		return parsed.href;
 	}
 	let cms;
@@ -287,6 +319,9 @@ export function resolveDownloadUrl( rawUrl, options = {} ) {
 		cms = new URL( options.cmsOrigin );
 	} catch {
 		return parsed.href;
+	}
+	if ( photonPath ) {
+		return `${ cms.origin }${ photonPath }`;
 	}
 	const host = parsed.hostname.toLowerCase();
 	const mediaHosts = options.mediaHosts ? new Set( options.mediaHosts ) : new Set();
