@@ -129,3 +129,28 @@ Verification recipe:
    exists. Match only at a URL boundary — a naive `/media/` search catches
    `https://host/news/media/…` and `https://shop/media/catalog/…`.
 3. Audit remote `<img>` hosts; only map tiles and deliberate embeds remain.
+
+## 2026-12-12 — `astro build` alone does not localize the social head
+
+The pass rewrites `<img>`, but `og:image`, `twitter:image` and JSON-LD `image`
+are plain strings in the head, and only this pass rewrites them. Two ways a site
+ships a CMS-origin share image without anyone noticing:
+
+1. **The build skipped the pass.** A fast build wrapper that runs
+   `astro build` only (skipping `localize-media`, `postbuild`, Pagefind) leaves
+   every social URL pointing at the staging host. Check the *deployed* artifact,
+   not `dist` from a render-only build: `<meta property="og:image">` must name
+   the public origin.
+2. **`ASTRO_SITE` was unset.** The rewrite needs an origin to build an absolute
+   URL; without it the social image is deliberately left untouched. A missing
+   `ASTRO_SITE` therefore looks like "the pass has nothing to do".
+
+Verification one-liner (repeat for JSON-LD `image`):
+
+```bash
+grep -o '<meta property="og:image" content="[^"]*"' dist/**/*.html \
+  | grep -v 'https://<public-origin>/' | head
+```
+
+A social image is never re-encoded; it is mirrored as-is, so a `.jpg` in
+`og:image` is expected even when body images became WebP.
