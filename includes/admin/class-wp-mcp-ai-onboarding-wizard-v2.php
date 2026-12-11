@@ -974,11 +974,12 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard_V2' ) ) {
 				wp_send_json_error( array( 'message' => $consent->get_error_message() ) );
 			}
 
-			// Snapshot before applying.
+			// Snapshot before applying. Secrets are redacted: the snapshot is
+			// only for non-sensitive rollback and must never duplicate API keys.
 			update_option(
 				self::SNAPSHOT_OPTION,
 				array(
-					'settings'   => get_option( 'wp_mcp_ai_settings', array() ),
+					'settings'   => $this->redact_settings( get_option( 'wp_mcp_ai_settings', array() ) ),
 					'presets'    => get_option( 'wp_mcp_ai_onboarding_presets', array() ),
 					'blueprint'  => WP_MCP_AI_Onboarding_Blueprints::get_selected(),
 					'created_at' => gmdate( 'c' ),
@@ -1124,6 +1125,26 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard_V2' ) ) {
 		}
 
 		/**
+		 * Remove credential-like keys from a settings array before snapshotting.
+		 *
+		 * @param array $settings Settings array.
+		 * @return array
+		 */
+		private function redact_settings( $settings ) {
+			if ( ! is_array( $settings ) ) {
+				return array();
+			}
+
+			foreach ( array_keys( $settings ) as $key ) {
+				if ( preg_match( '/(api_key|api_token|access_token|secret|password|credential)/i', (string) $key ) ) {
+					unset( $settings[ $key ] );
+				}
+			}
+
+			return $settings;
+		}
+
+		/**
 		 * Start over: roll back the seeded setup.
 		 *
 		 * @return void
@@ -1142,8 +1163,12 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard_V2' ) ) {
 
 			$snapshot = get_option( self::SNAPSHOT_OPTION, array() );
 			if ( is_array( $snapshot ) ) {
-				if ( isset( $snapshot['settings'] ) ) {
-					update_option( 'wp_mcp_ai_settings', $snapshot['settings'] );
+				if ( isset( $snapshot['settings'] ) && is_array( $snapshot['settings'] ) ) {
+					// Merge instead of replace so redacted credentials are kept from
+					// the current settings rather than being erased by the rollback.
+					$current = get_option( 'wp_mcp_ai_settings', array() );
+					$current = is_array( $current ) ? $current : array();
+					update_option( 'wp_mcp_ai_settings', array_merge( $current, $snapshot['settings'] ) );
 				}
 				if ( isset( $snapshot['presets'] ) ) {
 					update_option( 'wp_mcp_ai_onboarding_presets', $snapshot['presets'], false );
@@ -1155,6 +1180,7 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard_V2' ) ) {
 				self::SEEDED_OPTION,
 				self::SNAPSHOT_OPTION,
 				self::FIRST_WIN_OPTION,
+				'wp_mcp_ai_onboarding_complete',
 				'wp_mcp_ai_onboarding_verification',
 				'wp_mcp_ai_onboarding_consent',
 				'wp_mcp_ai_onboarding_cost_cap',
