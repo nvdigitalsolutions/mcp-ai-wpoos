@@ -84,6 +84,7 @@
 	"overrides": {
 		"css-what": "8.1.0",
 		"css-select": ">=7.0.0 <8",
+		"chrome-launcher": ">=1.2.3 <2",
 		"fflate": ">=0.7.5 <0.8",
 		"minimatch@^11": ">=11.0.10 <12",
 		"minimatch@^10": ">=11.0.10 <12",
