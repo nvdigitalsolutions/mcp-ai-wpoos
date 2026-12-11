@@ -75,6 +75,10 @@ export const FORGE_LIB_FILES = [
 	'gate-policy.ts',
 	'wp-client.ts',
 	'sanitize.ts',
+	// Legacy page-builder pages (TagDiv/WPBakery) keep their copy inside
+	// base64-encoded shortcode attributes. The loader normalizes them before
+	// sanitization, so the module ships with every generated project.
+	'shortcodes.ts',
 	'wp-loader.ts',
 	'fetch-proxy.ts',
 	// The form payload contract (parse + message + idempotency digest) both

@@ -20,7 +20,7 @@ notes below). Full context: `docs/project/proposals/096-astro-forge-wp-generator
 
 - **Content-layer loaders, not materialized content files** — `content_materialize` stays opt-in (096 §2.3). When it IS opted in, snapshot **while the CMS is live**: `forge materialize <profile> --from-wp` drives the production loader, because `--from <build>` needs a `dist/server` store a `static` runtime never has. Details: `reference/cms-removal-materialized-content.md`.
 - **REST-first**: `wp/v2` + `wc/v3`, **never WPGraphQL**. `_fields` pruning + `_embed` are the anti-N+1 discipline.
-- **Sanitization is mandatory, versioned, allowlisted, never a passthrough** — all WordPress HTML passes `lib/sanitize.ts` before `set:html` (096 §2.4).
+- **Sanitization is mandatory, versioned, allowlisted, never a passthrough** — all WordPress HTML passes `lib/sanitize.ts` before `set:html` (096 §2.4). Legacy TagDiv/WPBakery shortcodes normalize in `lib/shortcodes.ts` first — never strip their base64 attributes (`reference/legacy-page-builder-shortcodes.md`).
 - **No plaintext credentials** — auth comes from `.env` (`WP_APPLICATION_USER`/`WP_APPLICATION_PASSWORD`), never from the profile or the generated repo. SSRF-safe by construction: the CLI consumes operator-written site profiles only (the open-world fetch surface is the `/mcp` `design_analyze` guard, Proposal 098).
 - **Never silent truncation** — `fetchAll` returns `truncated: true`, the loader warns, entries carry the flag, pages show a notice.
 - **Built assets never ship** — the scaffold's gitignore gate guarantees `dist/` + `.astro/` are ignored in the customer repo.
@@ -33,8 +33,9 @@ notes below). Full context: `docs/project/proposals/096-astro-forge-wp-generator
 | `lib/wp-client.ts` | WP REST client — `X-WP-TotalPages` pagination, typed `WpClientError` codes |
 | `lib/wp-loader.ts` | Astro 7 content-layer loader (`createWpLoader`) |
 | `lib/sanitize.ts` | `SANITIZE_VERSION` + allowlist + `sanitizeHtml()` |
+| `lib/shortcodes.ts` | Legacy TagDiv/WPBakery shortcode normalizer (`reference/legacy-page-builder-shortcodes.md`) |
 | `lib/scaffold.ts` | Template copy, FORGE-marker rewrite, manifest, gates, preset surfaces, agent stubs |
-| `lib/presets.ts` | 104 §4.3 presets (8) — descriptors, `suggestPreset()`, `applyPresetToProfile()`; Places + migration: `reference/places-preset.md`; generated-UI editing/harnesses: `reference/places-ui-editing.md` |
+| `lib/presets.ts` | 104 §4.3 presets (8) — descriptors, `suggestPreset()`, `applyPresetToProfile()`; Places + migration (incl. interactive atlas, PMTiles hosting, CSP): `reference/places-preset.md`; generated-UI editing/harnesses: `reference/places-ui-editing.md` |
 | `lib/vault.ts` | Phase 3.1 credential store — AES-256-GCM per-entry (`~/.nvoos-forge/vault.json`), `NVOOS_FORGE_VAULT_KEY` passphrase, plaintext opt-in, `maskSecret` |
 | `lib/sites.ts` | Phase 3.4 multi-site registry (`sites.json`) — named profile refs + default flag |
 | `lib/github.ts` | Phase 3.2 octokit deploy — private-by-default repo create, git-data commit/push, sanitized errors |
@@ -84,8 +85,8 @@ node scripts/forge.mjs site.json --target ./out           # scaffold the project
    template `global.css` over the project wipes the block, and only the scaffold
    pipeline rewrites it — see `reference/flatsome-and-outline-rebuild.md`.
 
-Pick a preset with `--preset <name>` (8; Places + migration:
-`reference/places-preset.md`). The wizard suggests — Woo → `storefront`,
+Pick a preset with `--preset <name>` (8; Places + migration + interactive
+atlas: `reference/places-preset.md`). The wizard suggests — Woo → `storefront`,
 `mcp_ai_place` → `places`.
 
 ## Gated sources — maintenance / coming-soon / staging auth (152, shipped 2026-11-20)
@@ -1409,6 +1410,11 @@ contracts, standards checklist, tests and rollout — is
   inventory vs curated assignments, the bridge `/media` route and alt
   write-back, `imageFor`/`productMedia`, `EditorialBand`, and the build-env
   and duplicate-upload traps.
+- Editorial index + newsletter home (2026-12-11):
+  [`reference/editorial-index.md`](reference/editorial-index.md) — the
+  page-one dispatch hierarchy (lead, secondaries, brief, section rails,
+  capped archive), the shared `Pagination` extraction, and the
+  endpoint-first signup with a real mailto floor.
 - CMS front-end redirect (2026-12-08):
   [`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md) —
   the public-origin 301, the bypass list, and the Breeze/Varnish purge that

@@ -5,7 +5,14 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { breadcrumbList, composeDocumentTitle, jsonLdFor, jsonLdGraph, renderJsonLd } from '../templates/blog/src/lib/seo.ts';
+import {
+	breadcrumbList,
+	clampDescription,
+	composeDocumentTitle,
+	jsonLdFor,
+	jsonLdGraph,
+	renderJsonLd,
+} from '../templates/blog/src/lib/seo.ts';
 
 describe( 'jsonLdFor — WebPage', () => {
 	it( 'emits the typed document and drops absent fields', () => {
@@ -250,5 +257,33 @@ describe( 'jsonLdGraph (131 §2.3)', () => {
 		const crumbs = graph[ '@graph' ][ 2 ];
 		expect( crumbs ).toMatchObject( { '@type': 'BreadcrumbList' } );
 		expect( crumbs ).not.toHaveProperty( '@context' );
+	} );
+} );
+
+
+describe( 'clampDescription (131 §2.5)', () => {
+	it( 'collapses rendered HTML and whitespace', () => {
+		expect( clampDescription( '<p>Hello <strong>world</strong>.</p>\n<p>Again.</p>' ) ).toBe(
+			'Hello world. Again.'
+		);
+	} );
+
+	it( 'keeps a short description untouched', () => {
+		expect( clampDescription( 'A short description.' ) ).toBe( 'A short description.' );
+	} );
+
+	it( 'cuts a long description on a word boundary with an ellipsis', () => {
+		const value = Array.from( { length: 80 }, ( _, index ) => `word${ index }` ).join( ' ' );
+		const clamped = clampDescription( value );
+		const expected = `${ value.slice( 0, 157 ).replace( /\s+\S*$/, '' ) }…`;
+
+		expect( clamped ).toBe( expected );
+		expect( clamped!.length ).toBeLessThanOrEqual( 160 );
+		expect( clamped!.endsWith( '…' ) ).toBe( true );
+	} );
+
+	it( 'returns undefined for empty or tag-only input', () => {
+		expect( clampDescription( '' ) ).toBe( '' );
+		expect( clampDescription( '<p> </p>' ) ).toBeUndefined();
 	} );
 } );

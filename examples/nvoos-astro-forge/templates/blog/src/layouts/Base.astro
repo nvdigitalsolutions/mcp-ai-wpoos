@@ -30,7 +30,7 @@ import { fontProviderFamilies, resolvedDesign, webFonts } from '../lib/design.ge
 import { fontCssVariable } from '../lib/font-providers.ts';
 import { canonicalFontFamily } from '../lib/fonts.ts';
 import { mediaUrl, repairMediaUrl } from '../lib/media.ts';
-import { composeDocumentTitle } from '../lib/seo.ts';
+import { clampDescription, composeDocumentTitle } from '../lib/seo.ts';
 
 /**
  * The source footer's social networks, mapped from ITS icon class to a local
@@ -109,15 +109,15 @@ const pageUrl = canonical ?? (Astro.site ? new URL(Astro.url.pathname, Astro.sit
 const robots = process.env.NVOOS_FORGE_NOINDEX === '1' ? 'noindex, nofollow' : ( meta.robots ?? 'index, follow' );
 // The page's own description wins; the source SEO description fills the gap
 // (the front page passes no explicit description — 131 §2.5).
-const pageDescription = description ?? meta.description;
+const pageDescription = clampDescription( description ?? meta.description );
 const ogTitle = meta.ogTitle ?? fullTitle;
-const ogDescription = meta.ogDescription ?? pageDescription;
+const ogDescription = clampDescription( meta.ogDescription ?? pageDescription );
 const ogType = meta.ogType ?? 'website';
 const ogSiteName = meta.ogSiteName ?? siteTitle;
 const socialImage = ogImage ?? meta.ogImage ?? meta.twitterImage ?? ( manifest.seoImage || undefined );
 const twitterCard = meta.twitterCard ?? (socialImage ? 'summary_large_image' : 'summary');
 const twitterTitle = meta.twitterTitle ?? ogTitle;
-const twitterDescription = meta.twitterDescription ?? ogDescription;
+const twitterDescription = clampDescription( meta.twitterDescription ?? ogDescription );
 const twitterImage = meta.twitterImage ?? socialImage;
 const hasSearch = manifest.surfaces?.search !== false;
 // One-pager navigation (profile `shape`): the source's own anchor targets, in

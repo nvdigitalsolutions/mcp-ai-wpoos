@@ -4607,3 +4607,212 @@ span.forge-icon-missing::before {
 	line-height: 1.1rem;
 	text-align: center;
 }
+
+/* ---------------------------------------------------------------------------
+ * Legacy page-builder pages (TagDiv Composer / WPBakery)
+ *
+ * A source whose builder plugin is gone keeps its copy inside shortcode
+ * attributes. `src/forge/shortcodes.ts` decodes that vocabulary into the
+ * semantic `.legacy-*` markup below; this layer supplies the editorial rhythm
+ * the vendor stylesheet used to provide. Scoped to the normalized classes so
+ * no other page or rebuilt band is touched.
+ * ------------------------------------------------------------------------- */
+.post-body :where(.legacy-title, .legacy-heading) {
+	text-wrap: balance;
+}
+
+.legacy-title,
+h1.legacy-heading {
+	margin-block: 0 var(--forge-space-3);
+	font-size: clamp(2.35rem, 5vw, var(--forge-scale-h1));
+	font-weight: 800;
+	line-height: 1.02;
+	letter-spacing: -0.025em;
+}
+
+.legacy-heading {
+	margin-block: var(--forge-space-5) var(--forge-space-2);
+	font-size: clamp(1.45rem, 2.4vw, var(--forge-scale-h2));
+	line-height: 1.1;
+	letter-spacing: -0.012em;
+}
+
+.legacy-heading:first-child {
+	margin-top: 0;
+}
+
+/* An `xsm` TagDiv subheading is an h3: keep it distinct from the section h2. */
+h3.legacy-heading {
+	margin-block: var(--forge-space-3) var(--forge-space-2);
+	font-size: clamp(1.15rem, 1.8vw, 1.5rem);
+	line-height: 1.2;
+}
+
+.legacy-row {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: clamp(1.5rem, 4vw, 3.25rem);
+	align-items: center;
+	margin-block: clamp(2.25rem, 5vw, 4.25rem) 0;
+}
+
+.legacy-row:first-child {
+	margin-top: 0;
+}
+
+.legacy-col {
+	grid-column: 1 / -1;
+	min-width: 0;
+}
+
+.legacy-col > :first-child {
+	margin-top: 0;
+}
+
+.legacy-col > :last-child {
+	margin-bottom: 0;
+}
+
+.legacy-text {
+	max-width: 72ch;
+}
+
+.legacy-text > :first-child {
+	margin-top: 0;
+}
+
+.legacy-text > :last-child {
+	margin-bottom: 0;
+}
+
+.legacy-text p + p {
+	margin-top: 1em;
+}
+
+/* The first text block after a TagDiv page title reads as a lede. The
+ * classifier splits rows into separate bands, so the renderer marks it. */
+.legacy-text--lede {
+	max-width: 66ch;
+	font-size: clamp(1.05rem, 1.4vw, 1.22rem);
+	line-height: 1.65;
+}
+
+.legacy-list {
+	display: grid;
+	gap: 0.7rem;
+	margin: var(--forge-space-2) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.legacy-list li {
+	position: relative;
+	padding-left: 1.55rem;
+}
+
+.legacy-list li::before {
+	position: absolute;
+	top: 0.64em;
+	left: 0;
+	width: 0.55rem;
+	height: 0.55rem;
+	border-radius: 50%;
+	background: var(--forge-accent);
+	content: "";
+}
+
+.legacy-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: var(--forge-space-3);
+}
+
+.legacy-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.75rem;
+	padding: 0.72rem 1.4rem;
+	border-radius: 999px;
+	background: var(--forge-cta, var(--forge-accent));
+	color: var(--forge-cta-ink, var(--forge-accent-ink));
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	transition:
+		filter 150ms ease,
+		transform 150ms ease;
+}
+
+.legacy-button:hover {
+	filter: brightness(1.08);
+	transform: translateY(-1px);
+}
+
+.legacy-button:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+.legacy-figure {
+	margin: 0;
+	overflow: hidden;
+	border-radius: var(--forge-radius-lg);
+	background: var(--forge-surface-alt);
+	box-shadow: var(--forge-shadow-card);
+}
+
+.legacy-figure img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.legacy-raw {
+	display: grid;
+	gap: var(--forge-space-2);
+}
+
+@media (min-width: 768px) {
+	.legacy-col--1-2 {
+		grid-column: span 6;
+	}
+
+	.legacy-col--2-3 {
+		grid-column: span 8;
+	}
+
+	.legacy-col--1-3 {
+		grid-column: span 4;
+	}
+
+	.legacy-col--1-4 {
+		grid-column: span 3;
+	}
+
+	.legacy-col--3-4 {
+		grid-column: span 9;
+	}
+
+	.legacy-col--full {
+		grid-column: 1 / -1;
+	}
+
+	/* Alternate the image side on successive media rows. The renderer adds
+	 * `legacy-row--reverse`; a DOM `nth-of-type` cannot see across the
+	 * classifier's section wrappers. */
+	.legacy-row--reverse .legacy-col--media {
+		order: -1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.legacy-button {
+		transition: none;
+	}
+
+	.legacy-button:hover {
+		transform: none;
+	}
+}

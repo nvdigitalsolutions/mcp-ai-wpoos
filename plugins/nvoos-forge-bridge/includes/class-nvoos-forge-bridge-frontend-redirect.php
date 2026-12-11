@@ -173,8 +173,15 @@ final class Frontend_Redirect {
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
 			define( 'DONOTCACHEPAGE', true );
 		}
-		nocache_headers();
-		header( 'X-NV-Management-Health: 1' );
+
+		// Output may already have started (a chatty plugin, or the test harness).
+		// Sending headers then raises "headers already sent"; the status and body
+		// from wp_die() still answer the probe.
+		if ( ! headers_sent() ) {
+			nocache_headers();
+			header( 'X-NV-Management-Health: 1' );
+		}
+
 		wp_die(
 			'OK',
 			'OK',
