@@ -239,6 +239,11 @@ const CrmInsightsPage = lazy(() =>
     default: m.InsightsPage,
   })),
 );
+const CrmWorkspacePage = lazy(() =>
+  import('@nvoos/pro-spa-v2/features/crm/pages/WorkspacePage').then((m) => ({
+    default: m.WorkspacePage,
+  })),
+);
 const DashboardsPage = lazy(() =>
   import('@nvoos/pro-spa-v2/features/dashboards/DashboardsPage').then((m) => ({
     default: m.DashboardsPage,
@@ -620,6 +625,7 @@ function ConsoleApp({ onSignOut }: ConsoleShellProps): JSX.Element {
                 <Route path="campaigns" element={<CrmCampaignsPage />} />
                 <Route path="campaigns/:id" element={<CrmCampaignDetailPage />} />
                 <Route path="insights" element={<CrmInsightsPage />} />
+                <Route path="workspace" element={<CrmWorkspacePage />} />
                 <Route path="records" element={<RecordsPage group="crm" allowRemote />} />
               </Route>
               <Route
