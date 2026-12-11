@@ -68,10 +68,10 @@ class WP_MCP_AI_Onboarding_Pricing_Test extends WP_UnitTestCase {
 	public function test_consent_validation() {
 		$missing = WP_MCP_AI_Onboarding_Pricing::save_consent(
 			array(
-				'mode'      => 'byok',
-				'provider'  => 'openai',
-				'blueprint' => 'content_seo',
-				'accepted'  => false,
+				'mode'        => 'byok',
+				'provider'    => 'openai',
+				'blueprint'   => 'content_seo',
+				'accepted'    => false,
 				'cap_monthly' => 10,
 			)
 		);
@@ -79,10 +79,10 @@ class WP_MCP_AI_Onboarding_Pricing_Test extends WP_UnitTestCase {
 
 		$no_cap = WP_MCP_AI_Onboarding_Pricing::save_consent(
 			array(
-				'mode'      => 'byok',
-				'provider'  => 'openai',
-				'blueprint' => 'content_seo',
-				'accepted'  => true,
+				'mode'        => 'byok',
+				'provider'    => 'openai',
+				'blueprint'   => 'content_seo',
+				'accepted'    => true,
 				'cap_monthly' => 0,
 			)
 		);

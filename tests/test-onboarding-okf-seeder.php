@@ -85,10 +85,10 @@ class WP_MCP_AI_Onboarding_OKF_Seeder_Test extends WP_UnitTestCase {
 				'locale' => 'en_US',
 			),
 			'content'      => array(
-				'posts'           => 42,
-				'pages'           => 5,
-				'top_categories'  => array( 'News', 'Guides' ),
-				'attachments'     => 12,
+				'posts'          => 42,
+				'pages'          => 5,
+				'top_categories' => array( 'News', 'Guides' ),
+				'attachments'    => 12,
 			),
 			'commerce'     => array(
 				'active'   => false,
@@ -126,7 +126,10 @@ class WP_MCP_AI_Onboarding_OKF_Seeder_Test extends WP_UnitTestCase {
 			array(
 				'presets'  => array( 'content_creator' => array( 'label' => 'Content Writer' ) ),
 				'tools'    => array( 'create_post', 'search_content' ),
-				'estimate' => array( 'typical' => 12, 'currency' => 'USD' ),
+				'estimate' => array(
+					'typical'  => 12,
+					'currency' => 'USD',
+				),
 			)
 		);
 
@@ -153,7 +156,7 @@ class WP_MCP_AI_Onboarding_OKF_Seeder_Test extends WP_UnitTestCase {
 	 * Re-seeding is idempotent.
 	 */
 	public function test_reseed_is_idempotent() {
-		$first = WP_MCP_AI_Onboarding_OKF_Seeder::seed( $this->profile(), 'content_seo', array(), array() );
+		$first  = WP_MCP_AI_Onboarding_OKF_Seeder::seed( $this->profile(), 'content_seo', array(), array() );
 		$second = WP_MCP_AI_Onboarding_OKF_Seeder::seed( $this->profile(), 'content_seo', array(), array() );
 
 		$this->assertNotWPError( $first );

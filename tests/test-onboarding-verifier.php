@@ -57,14 +57,21 @@ class WP_MCP_AI_Onboarding_Verifier_Test extends WP_UnitTestCase {
 	 */
 	private function seed_setup() {
 		WP_MCP_AI_Onboarding_Blueprints::set_selected( 'content_seo' );
-		update_option( 'wp_mcp_ai_onboarding_state', array( 'mode' => 'byok', 'provider' => 'openai', 'blueprint' => 'content_seo' ) );
+		update_option(
+			'wp_mcp_ai_onboarding_state',
+			array(
+				'mode'      => 'byok',
+				'provider'  => 'openai',
+				'blueprint' => 'content_seo',
+			)
+		);
 		update_option(
 			'wp_mcp_ai_settings',
 			array(
-				'default_provider'      => 'openai',
-				'default_model'         => 'gpt-test',
-				'openai_api_key'        => 'sk-test',
-				'openai_embedding_model'=> 'text-embedding-3-small',
+				'default_provider'                => 'openai',
+				'default_model'                   => 'gpt-test',
+				'openai_api_key'                  => 'sk-test',
+				'openai_embedding_model'          => 'text-embedding-3-small',
 				'require_confirm_destructive_ops' => true,
 			)
 		);

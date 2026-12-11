@@ -46,10 +46,22 @@ class WP_MCP_AI_Onboarding_Recommender_Test extends WP_UnitTestCase {
 				'description' => '',
 			),
 			'site'         => array( 'type' => 'business' ),
-			'content'      => array( 'posts' => 0, 'pages' => 0, 'attachments' => 0 ),
-			'commerce'     => array( 'active' => false, 'products' => 0 ),
+			'content'      => array(
+				'posts'       => 0,
+				'pages'       => 0,
+				'attachments' => 0,
+			),
+			'commerce'     => array(
+				'active'   => false,
+				'products' => 0,
+			),
 			'integrations' => array(),
-			'signals'      => array( 'store' => 0, 'content' => 0, 'knowledge' => 0, 'media' => 0 ),
+			'signals'      => array(
+				'store'     => 0,
+				'content'   => 0,
+				'knowledge' => 0,
+				'media'     => 0,
+			),
 		);
 
 		return array_replace_recursive( $defaults, $overrides );
@@ -62,7 +74,10 @@ class WP_MCP_AI_Onboarding_Recommender_Test extends WP_UnitTestCase {
 		$result = WP_MCP_AI_Onboarding_Recommender::recommend(
 			$this->profile(
 				array(
-					'commerce' => array( 'active' => true, 'products' => 84 ),
+					'commerce' => array(
+						'active'   => true,
+						'products' => 84,
+					),
 					'signals'  => array( 'store' => 1 ),
 				)
 			)

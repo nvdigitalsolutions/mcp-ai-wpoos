@@ -57,6 +57,35 @@ class WP_MCP_AI_Onboarding_Wizard_V2_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Every v2 AJAX action is registered with its controller callback.
+	 */
+	public function test_ajax_handlers_are_registered() {
+		$wizard = new WP_MCP_AI_Onboarding_Wizard();
+		$v2     = new WP_MCP_AI_Onboarding_Wizard_V2( $wizard );
+
+		$handlers = array(
+			'wp_mcp_ai_onboarding_profile'          => 'ajax_build_profile',
+			'wp_mcp_ai_onboarding_select_blueprint' => 'ajax_select_blueprint',
+			'wp_mcp_ai_onboarding_cloud_start'      => 'ajax_cloud_start',
+			'wp_mcp_ai_onboarding_cloud_poll'       => 'ajax_cloud_poll',
+			'wp_mcp_ai_onboarding_cloud_key'        => 'ajax_cloud_key',
+			'wp_mcp_ai_onboarding_cloud_disconnect' => 'ajax_cloud_disconnect',
+			'wp_mcp_ai_onboarding_probe'            => 'ajax_probe',
+			'wp_mcp_ai_onboarding_apply'            => 'ajax_apply',
+			'wp_mcp_ai_onboarding_verify'           => 'ajax_verify',
+			'wp_mcp_ai_onboarding_first_win'        => 'ajax_first_win',
+			'wp_mcp_ai_onboarding_rollback'         => 'ajax_rollback',
+		);
+
+		foreach ( $handlers as $action => $method ) {
+			$this->assertNotFalse(
+				has_action( 'wp_ajax_' . $action, array( $v2, $method ) ),
+				"Expected wp_ajax_{$action} to be registered to {$method}."
+			);
+		}
+	}
+
+	/**
 	 * The v2 wizard renders the first step without a fatal.
 	 */
 	public function test_v2_renders_first_step() {
