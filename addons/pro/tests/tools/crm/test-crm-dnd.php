@@ -114,10 +114,13 @@ class Test_CRM_DND extends WP_UnitTestCase {
 	}
 
 	/**
-	 * No record means unknown.
+	 * No record is the normal state: it is clear, not unknown.
 	 */
-	public function test_missing_record_is_unknown() {
-		$this->assertTrue( WP_MCP_AI_CRM_DND::status_for( $this->lead_id )->isUnknown() );
+	public function test_a_missing_record_is_clear() {
+		$state = WP_MCP_AI_CRM_DND::status_for( $this->lead_id );
+
+		$this->assertTrue( $state->isClear() );
+		$this->assertFalse( $state->blocksOutbound( 'email' ) );
 	}
 
 	/**
