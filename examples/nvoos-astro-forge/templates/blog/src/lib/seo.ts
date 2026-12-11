@@ -372,3 +372,31 @@ export function bandNodes( bands: BandInput[], organizationId: string ): Array< 
 	}
 	return nodes;
 }
+
+/**
+ * Clamp a search/social description to the ~160-character snippet.
+ *
+ * WordPress auto-generates a page excerpt from the full rendered body, and a
+ * legacy builder body can be several thousand characters (or, before
+ * normalization, a wall of shortcode attributes). Search engines truncate the
+ * description themselves, but a deterministic cut keeps the `<meta>`, OG and
+ * Twitter tags identical and stops a raw excerpt leaking into the head.
+ */
+export function clampDescription( value: string | undefined, max = 160 ): string | undefined {
+	if ( ! value ) {
+		return value;
+	}
+	const text = value
+		.replace( /<\/(?:p|div|li|h[1-6]|blockquote|tr|section|article)>/gi, ' ' )
+		.replace( /<br\s*\/?>/gi, ' ' )
+		.replace( /<[^>]*>/g, '' )
+		.replace( /\s+/g, ' ' )
+		.trim();
+	if ( text === '' ) {
+		return undefined;
+	}
+	if ( text.length <= max ) {
+		return text;
+	}
+	return `${ text.slice( 0, Math.max( 0, max - 3 ) ).replace( /\s+\S*$/, '' ) }…`;
+}
