@@ -252,6 +252,20 @@ than the coin?" — not "what percentage of the frame is it?". Percentages come
 back noisy or omitted; the comparison is stable. Regenerate when the item reads
 as a statement piece rather than a piece of jewelry.
 
+**When a coin anchor keeps failing, change the anchor, not the number.** For drop
+earrings the model will not render the product smaller than a 24 mm coin — the
+item is the hero. A 15 cm saucer, an A5 notebook, or a 5 cm stone tile gives the
+model room to be wrong and still land at a real-world size. The strongest
+constraint is physical containment: "the pair lies on the 5 cm tile and both
+earrings fit within its face" cannot be satisfied by an oversized render.
+
+**Ask for an open description, not a leading yes/no.** "Are the earrings smaller
+or larger than the coin?" is answered from the product's salience: one render
+called "large compared with the saucer" by the binary form was described as
+"much smaller than the white plate" when asked openly. Ask for two sentences on
+the relative size of the objects and read the comparison clause; use the binary
+only as a second vote.
+
 ### Deterministic Scale — composite, don't generate
 
 AI scene fusion cannot be trusted with physical size. Four renders of the same
