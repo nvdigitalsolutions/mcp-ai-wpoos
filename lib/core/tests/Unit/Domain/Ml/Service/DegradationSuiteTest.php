@@ -257,20 +257,20 @@ final class DegradationSuiteTest extends TestCase
         return new DegradationSuite();
     }
 
-    	/** @return callable(array,array): array<string,float> */
-    	private function evaluator(): callable
-    	{
-    		return static function (array $train, array $test): array {
-    			$missing = 0;
-    			foreach ($test as $row) {
-    				if (array_key_exists('x', $row) && $row['x'] === null) {
-    					++$missing;
-    				}
-    			}
+        /** @return callable(array,array): array<string,float> */
+        private function evaluator(): callable
+        {
+            return static function (array $train, array $test): array {
+                $missing = 0;
+                foreach ($test as $row) {
+                    if (array_key_exists('x', $row) && $row['x'] === null) {
+                        ++$missing;
+                    }
+                }
 
-    			return array('accuracy' => 0.9 - ($missing / max(1, count($test))));
-    		};
-    	}
+                return array('accuracy' => 0.9 - ($missing / max(1, count($test))));
+            };
+        }
 
     /** @return list<array<string,mixed>> */
     private function rows(int $count): array

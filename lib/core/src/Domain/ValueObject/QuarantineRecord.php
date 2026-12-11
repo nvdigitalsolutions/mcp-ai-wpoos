@@ -109,25 +109,25 @@ final class QuarantineRecord
      */
     public static function fromArray(array $data): self
     {
-        		$created_by = null;
-        		if (array_key_exists('created_by', $data) && (is_int($data['created_by']) || is_string($data['created_by']))) {
-        			$created_by = $data['created_by'];
-        		}
+                $created_by = null;
+                if (array_key_exists('created_by', $data) && (is_int($data['created_by']) || is_string($data['created_by']))) {
+                    $created_by = $data['created_by'];
+                }
 
-        		$released_by = null;
-        		if (array_key_exists('released_by', $data) && (is_int($data['released_by']) || is_string($data['released_by']))) {
-        			$released_by = $data['released_by'];
-        		}
+                $released_by = null;
+                if (array_key_exists('released_by', $data) && (is_int($data['released_by']) || is_string($data['released_by']))) {
+                    $released_by = $data['released_by'];
+                }
 
-        		return new self(
-        			isset($data['principal']) ? (string) $data['principal'] : '',
-        			isset($data['state']) ? (string) $data['state'] : self::STATE_ACTIVE,
-        			isset($data['reason']) ? (string) $data['reason'] : '',
-        			isset($data['expires_at']) ? (int) $data['expires_at'] : 0,
-        			isset($data['created_at']) ? (int) $data['created_at'] : 0,
-        			$created_by,
-        			isset($data['released_at']) ? (int) $data['released_at'] : null,
-        			$released_by
-        		);
+                return new self(
+                    isset($data['principal']) ? (string) $data['principal'] : '',
+                    isset($data['state']) ? (string) $data['state'] : self::STATE_ACTIVE,
+                    isset($data['reason']) ? (string) $data['reason'] : '',
+                    isset($data['expires_at']) ? (int) $data['expires_at'] : 0,
+                    isset($data['created_at']) ? (int) $data['created_at'] : 0,
+                    $created_by,
+                    isset($data['released_at']) ? (int) $data['released_at'] : null,
+                    $released_by
+                );
     }
 }

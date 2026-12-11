@@ -84,15 +84,15 @@ final class SharedStateAccessGuard implements ToolGuardInterface
         $tracker = $context[ self::CONTEXT_KEY ] ?? null;
         $tainted = $tracker instanceof TurnTrustTracker && $tracker->isTainted();
 
-        		if (null === $flags) {
-        			return $tainted && $this->blockUndeclared
-        				? sprintf(
-        					'Tool "%s" is blocked because it declares no capability flags and this turn has handled untrusted content (%s).',
-        					$slug,
-        					$this->level($tracker)
-        				)
-        				: null;
-        		}
+                if (null === $flags) {
+                    return $tainted && $this->blockUndeclared
+                        ? sprintf(
+                            'Tool "%s" is blocked because it declares no capability flags and this turn has handled untrusted content (%s).',
+                            $slug,
+                            $this->level($tracker)
+                        )
+                        : null;
+                }
 
         $reads  = in_array(self::FLAG_SHARED_READ, $flags, true);
         $writes = in_array(self::FLAG_SHARED_WRITE, $flags, true);

@@ -151,21 +151,21 @@ final class QuarantineRegistry
         return $records;
     }
 
-    	/**
-    	 * Every stored record, including expired ones.
-    	 *
-    	 * For operator listings only. Enforcement must use `state()` or `active()`,
-    	 * which apply the clock; an expired record is history, not a quarantine.
-    	 *
-    	 * @return list<QuarantineRecord>
-    	 */
-    	public function all(): array
-    	{
-    		return $this->store->all();
-    	}
+        /**
+         * Every stored record, including expired ones.
+         *
+         * For operator listings only. Enforcement must use `state()` or `active()`,
+         * which apply the clock; an expired record is history, not a quarantine.
+         *
+         * @return list<QuarantineRecord>
+         */
+        public function all(): array
+        {
+            return $this->store->all();
+        }
 
-    	/**
-    	 * Delete expired records.
+        /**
+         * Delete expired records.
      *
      * @return array{pruned:int, remaining:int}
      */

@@ -220,7 +220,7 @@ final class QuarantineRegistryTest extends TestCase
 
         $registry->quarantine('assistant-7', 'test', 60);
 
-        		$reason = $guard->evaluate('update_post', array(), array('assistant_id' => 'assistant-7'));
+                $reason = $guard->evaluate('update_post', array(), array('assistant_id' => 'assistant-7'));
 
         $this->assertNotNull($reason);
     }
