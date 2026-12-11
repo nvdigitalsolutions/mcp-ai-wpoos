@@ -54,33 +54,11 @@ if ( ! is_dir( $lib_core_dir ) || ! is_dir( $lib_adapter_dir ) ) {
 
 // ─── PSR-4 Autoloader ─────────────────────────────────────────────────
 
-// Register PSR-4 autoloading for the extraction packages if not already
-// handled by Composer. This is a no-op if composer autoload is present.
-if ( ! class_exists( 'Nvoos\Core\Domain\Contract\ErrorFactoryInterface' ) ) {
-	spl_autoload_register(
-		function ( string $class_name ): void {
-			$prefixes = array(
-				'Nvoos\\Core\\'      => WP_MCP_AI_PATH . 'lib/core/src/',
-				'Nvoos\\WordPress\\' => WP_MCP_AI_PATH . 'lib/wordpress-adapter/src/',
-			);
-
-			foreach ( $prefixes as $prefix => $base_dir ) {
-				$len = strlen( $prefix );
-				if ( strncmp( $prefix, $class_name, $len ) !== 0 ) {
-					continue;
-				}
-
-				$relative_class = substr( $class_name, $len );
-				$file           = $base_dir . str_replace( '\\', '/', $relative_class ) . '.php';
-
-				if ( file_exists( $file ) ) {
-					require $file;
-					return;
-				}
-			}
-		}
-	);
-}
+// Registered by includes/bootstrap/oos-autoloader.php, which the main plugin
+// file requires before includes/bootstrap/loader.php so the Pro addon can
+// resolve Nvoos\Core\ contracts during its own load. require_once keeps this
+// a single registration per request.
+require_once __DIR__ . '/oos-autoloader.php';
 
 // ─── Audit Chain (Proposal 177, A4) ──────────────────────────────────
 //
