@@ -21,10 +21,10 @@ use InvalidArgumentException;
 
 final class ModelArtifact
 {
-    public const SCHEMA_VERSION = 2;
+    public const SCHEMA_VERSION = 3;
 
     /** @var list<int> */
-    public const SUPPORTED_SCHEMA_VERSIONS = array(1, 2);
+    public const SUPPORTED_SCHEMA_VERSIONS = array(1, 2, 3);
 
     private string $id;
 
@@ -66,6 +66,10 @@ final class ModelArtifact
 
     private int|string|null $created_by;
 
+    private ?DatasetContract $dataset_contract;
+
+    private ?EvalEvidence $evaluation_evidence;
+
     /**
      * @param array<string,mixed>          $params        Hyperparameters.
      * @param array<string,float|int|null> $metrics       Evaluation metrics.
@@ -90,7 +94,9 @@ final class ModelArtifact
         ?ModelCard $model_card = null,
         ?int $size_bytes = null,
         int|string|null $created_by = null,
-        ?array $calibration = null
+        ?array $calibration = null,
+        ?DatasetContract $dataset_contract = null,
+        ?EvalEvidence $evaluation_evidence = null
     ) {
         if ($id === '') {
             throw new InvalidArgumentException('ModelArtifact id must not be empty.');
@@ -126,6 +132,8 @@ final class ModelArtifact
         $this->size_bytes         = $size_bytes;
         $this->created_by         = $created_by;
         $this->calibration        = $calibration;
+        $this->dataset_contract   = $dataset_contract;
+        $this->evaluation_evidence = $evaluation_evidence;
     }
 
     public function id(): string
@@ -222,6 +230,16 @@ final class ModelArtifact
         return $this->calibration;
     }
 
+    public function datasetContract(): ?DatasetContract
+    {
+        return $this->dataset_contract;
+    }
+
+    public function evaluationEvidence(): ?EvalEvidence
+    {
+        return $this->evaluation_evidence;
+    }
+
     public function withId(string $id): self
     {
         return new self(
@@ -242,7 +260,9 @@ final class ModelArtifact
             $this->model_card,
             $this->size_bytes,
             $this->created_by,
-            $this->calibration
+            $this->calibration,
+            $this->dataset_contract,
+            $this->evaluation_evidence
         );
     }
 
@@ -270,7 +290,9 @@ final class ModelArtifact
             $model_card ?? $this->model_card,
             $size_bytes,
             $this->created_by,
-            $this->calibration
+            $this->calibration,
+            $this->dataset_contract,
+            $this->evaluation_evidence
         );
     }
 
@@ -296,6 +318,8 @@ final class ModelArtifact
             'size_bytes'         => $this->size_bytes,
             'created_by'         => $this->created_by,
             'calibration'        => $this->calibration,
+            'dataset_contract'   => $this->dataset_contract?->toArray(),
+            'evaluation_evidence' => $this->evaluation_evidence?->toArray(),
         );
     }
 
@@ -332,6 +356,16 @@ final class ModelArtifact
             $created_by = $data['created_by'];
         }
 
+        $dataset_contract = null;
+        if (isset($data['dataset_contract']) && is_array($data['dataset_contract'])) {
+            $dataset_contract = DatasetContract::fromArray($data['dataset_contract']);
+        }
+
+        $evaluation_evidence = null;
+        if (isset($data['evaluation_evidence']) && is_array($data['evaluation_evidence'])) {
+            $evaluation_evidence = EvalEvidence::fromArray($data['evaluation_evidence']);
+        }
+
         return new self(
             isset($data['id']) ? (string) $data['id'] : '',
             isset($data['algorithm']) ? (string) $data['algorithm'] : '',
@@ -350,7 +384,9 @@ final class ModelArtifact
             $model_card,
             isset($data['size_bytes']) ? (int) $data['size_bytes'] : null,
             $created_by,
-            isset($data['calibration']) && is_array($data['calibration']) ? $data['calibration'] : null
+            isset($data['calibration']) && is_array($data['calibration']) ? $data['calibration'] : null,
+            $dataset_contract,
+            $evaluation_evidence
         );
     }
 }

@@ -24,10 +24,15 @@ use Nvoos\Core\Application\Ml\MlService;
 use Nvoos\Core\Application\Security\InputGuard;
 use Nvoos\Core\Application\Security\OutputGuard;
 use Nvoos\Core\Domain\Service\Harness\PromptInjectionDetector;
+use Nvoos\Core\Application\Okf\HybridKnowledgeRouter;
 use Nvoos\Core\Application\Provider\ProviderRouter;
+use Nvoos\Core\Application\Security\QuarantineRegistry;
+use Nvoos\Core\Application\Security\UntrustedContentGuard;
 use Nvoos\Core\Application\Tool\ChatProfileGuard;
 use Nvoos\Core\Application\Tool\NecessityGuard;
+use Nvoos\Core\Application\Tool\QuarantineGuard;
 use Nvoos\Core\Application\Tool\ReadOnlyToolGuard;
+use Nvoos\Core\Application\Tool\SharedStateAccessGuard;
 use Nvoos\Core\Application\Tool\ToolReadiness;
 use Nvoos\Core\Application\Tool\ToolRegistry;
 use Nvoos\Core\Infrastructure\Cloudways\CloudwaysClient;
@@ -1066,6 +1071,20 @@ class NvoosServiceProvider extends ServiceProvider {
 			)
 		);
 
+		// Knowledge-router weights (Proposal 198 WS6). The core computes
+		// hand-set deltas per query; a host can replace them. Laravel reads
+		// `oos.okf.router_weights`. WordPress hosts pass a closure that applies
+		// `wp_mcp_ai_okf_router_weights` to the same callable.
+		$this->app->bind( HybridKnowledgeRouter::class, static function ( $app ): HybridKnowledgeRouter {
+			$configured = (array) $app['config']->get( 'oos.okf.router_weights', array() );
+
+			return new HybridKnowledgeRouter(
+				static function ( array $computed ) use ( $configured ): array {
+					return array() !== $configured ? $configured : $computed;
+				}
+			);
+		} );
+
 		// Per-user chat profiles (Proposal 015 port). The resolver is the only
 		// thing that knows where a preference is stored; the guard asks it, and
 		// the API and any panel ask the same resolver.
@@ -1145,6 +1164,42 @@ class NvoosServiceProvider extends ServiceProvider {
 			$registry->addGuard( new NecessityGuard( $registry, true, $approvals, $preApproved, $this->flagOverrides( $app ) ) );
 		} );
 
+		// Shared-state trust (Proposal 198 WS5). Three pieces, off unless
+		// `oos.shared_state_trust.enabled` is set: the turn tracker is wired into
+		// the orchestrator (which marks tool results), the access guard enforces
+		// read/write asymmetry, and the quarantine guard isolates a principal
+		// without disabling the site. The quarantine guard is registered only
+		// when the host has bound a store — the core does not ship storage.
+		$sharedTrust = (array) $this->app['config']->get( 'oos.shared_state_trust', array() );
+
+		if ( ! empty( $sharedTrust['enabled'] ) ) {
+			$this->app->afterResolving( ToolRegistry::class, function ( ToolRegistry $registry, $app ) use ( $sharedTrust ): void {
+				$registry->addGuard(
+					new SharedStateAccessGuard(
+						$registry,
+						(bool) ( $sharedTrust['block_undeclared'] ?? false ),
+						$this->flagOverrides( $app )
+					)
+				);
+
+				if ( ! $app->bound( \Nvoos\Core\Domain\Contract\QuarantineStoreInterface::class ) ) {
+					return;
+				}
+
+				$registry->addGuard(
+					new QuarantineGuard(
+						new QuarantineRegistry(
+							$app->make( \Nvoos\Core\Domain\Contract\QuarantineStoreInterface::class ),
+							(int) ( $sharedTrust['quarantine_ttl'] ?? QuarantineRegistry::DEFAULT_TTL )
+						),
+						$registry,
+						(bool) ( $sharedTrust['quarantine_block_undeclared'] ?? true ),
+						$this->flagOverrides( $app )
+					)
+				);
+			} );
+		}
+
 		// Provider router — configured once; holds mutable health/fallback
 		// state, not request/user state.
 		$this->app->singleton( ProviderRouter::class, function ( $app ) {
@@ -1204,6 +1259,21 @@ class NvoosServiceProvider extends ServiceProvider {
 			$orchestrator->setInputGuard( self::inputGuardFromSettings( $app ) );
 			$orchestrator->setOutputGuard( self::outputGuardFromConfig() );
 			$orchestrator->setHarnessProfileProvider( $app->make( HarnessProfileProviderInterface::class ) );
+
+			// Shared-state trust. Wiring the guard is what turns on leaf-level
+			// inspection, the taint marker and the per-turn tracker. Off by default,
+			// and `log` is the first stage: annotate without changing what the model
+			// sees, so false positives can be measured before anything is withheld.
+			$sharedTrust = (array) $app['config']->get( 'oos.shared_state_trust', array() );
+
+			if ( ! empty( $sharedTrust['enabled'] ) ) {
+				$orchestrator->setUntrustedContentGuard(
+					new UntrustedContentGuard(
+						(string) ( $sharedTrust['mode'] ?? UntrustedContentGuard::MODE_LOG ),
+						(string) ( $sharedTrust['strictness'] ?? PromptInjectionDetector::STRICTNESS_HIGH )
+					)
+				);
+			}
 
 			// The read-only mode hint. Advisory only — the guard in ToolRegistry
 			// is the control — but without it the model discovers the boundary by

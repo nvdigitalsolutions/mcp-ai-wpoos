@@ -691,6 +691,10 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings_Base' ) ) {
 				'cors_allow_origin'                     => 'site',
 				'cors_allowed_origins'                  => '',
 				'mcp_app_allowed_hosts'                 => '',
+				// ── Response confidence (Proposal 198, WS1) ──
+				// Off by default; enable in shadow mode before per-assistant opt-in.
+				'enable_response_confidence'            => false,
+				'cascade_confidence_mode'               => 'validator',
 				// ── Provider failover (Proposal 017, Wave 3) ──
 				'enable_provider_failover'              => false,
 				'provider_failover_priority'            => array( 'gemini', 'anthropic', 'openrouter', 'openai' ),

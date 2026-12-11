@@ -706,6 +706,17 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 			WP_MCP_AI_Pro_Jev_Tier_Routing::register();
 		}
 
+		// Shared-state trust adapters (Proposal 198 WS5). Labels memory captures,
+		// mesh peers, and Paper Store writes. Inert unless the
+		// `wp_mcp_ai_shared_state_trust_enabled` filter is switched on.
+		$trust_adapters_file = WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-pro-trust-adapters.php';
+		if ( file_exists( $trust_adapters_file ) && ! class_exists( 'WP_MCP_AI_Pro_Trust_Adapters' ) ) {
+			require_once $trust_adapters_file;
+		}
+		if ( class_exists( 'WP_MCP_AI_Pro_Trust_Adapters' ) ) {
+			WP_MCP_AI_Pro_Trust_Adapters::register();
+		}
+
 		// Register Pro tools when Core fires its registration action.
 		add_action( 'wp_mcp_ai_register_tools', 'wp_mcp_ai_pro_register_tools', 20 );
 
@@ -3262,6 +3273,8 @@ function wp_mcp_ai_pro_load_cli_commands(): void {
 		'class-wp-mcp-ai-pro-cli-qms-command.php',
 		'class-wp-mcp-ai-pro-cli-mcp-app-command.php',
 		'class-wp-mcp-ai-pro-cli-fnb-command.php',
+		'class-wp-mcp-ai-pro-cli-confidence-command.php',
+		'class-wp-mcp-ai-pro-cli-quarantine-command.php',
 	);
 
 	foreach ( $wp_mcp_ai_pro_cli_files as $wp_mcp_ai_pro_cli_file ) {

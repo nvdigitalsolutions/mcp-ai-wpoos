@@ -203,6 +203,7 @@ class SettingsStore implements SettingsStoreInterface {
 			'assistant_list_rest'     => 'rest_enable_assistant_list',
 			'assistant_create_rest'   => 'rest_enable_assistant_create',
 			'assistant_delete_rest'   => 'rest_enable_assistant_delete',
+			'response_confidence'     => 'enable_response_confidence',
 		);
 
 		$optionKey = $flagMap[ $feature ] ?? $feature;

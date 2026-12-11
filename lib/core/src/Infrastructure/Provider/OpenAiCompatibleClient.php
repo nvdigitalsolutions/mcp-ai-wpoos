@@ -83,6 +83,8 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
             $payload['stream'] = (bool) $options['stream'];
         }
 
+        $payload = $this->applyLogprobOptions($payload, $options);
+
         // Model-specific parameter constraints — reasoning models (o-series)
         // and the gpt-5 family reject `max_tokens` and (o-series) `temperature`.
         $payload = $this->applyModelConstraints($payload, $model);
@@ -175,6 +177,8 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
         if (! empty($options['stream_options']) && \is_array($options['stream_options'])) {
             $payload['stream_options'] = $options['stream_options'];
         }
+
+        $payload = $this->applyLogprobOptions($payload, $options);
 
         // Model-specific parameter constraints (o-series / gpt-5 family).
         $payload = $this->applyModelConstraints($payload, $model);
@@ -364,6 +368,35 @@ abstract class OpenAiCompatibleClient extends AbstractProviderClient
 
             return $parseSuccess($respBody);
         }
+    }
+
+    /**
+     * Forward opt-in logprob options to the provider.
+     *
+     * Logprobs are a confidence/diagnostic signal, not a default: they add a
+     * per-token payload (and, on OpenAI, an optional top-token list), so the
+     * caller must ask for them explicitly. `top_logprobs` is clamped to
+     * OpenAI's valid 0..20 range and is only sent alongside `logprobs`.
+     *
+     * @since 3.5.0
+     *
+     * @param array<string, mixed> $payload Request payload.
+     * @param array<string, mixed> $options Request options.
+     * @return array<string, mixed>
+     */
+    private function applyLogprobOptions(array $payload, array $options): array
+    {
+        if (empty($options['logprobs'])) {
+            return $payload;
+        }
+
+        $payload['logprobs'] = true;
+
+        if (isset($options['top_logprobs']) && is_numeric($options['top_logprobs'])) {
+            $payload['top_logprobs'] = max(0, min(20, (int) $options['top_logprobs']));
+        }
+
+        return $payload;
     }
 
     /**

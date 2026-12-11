@@ -8,7 +8,7 @@
  * separate logic and had already drifted — the streaming path encoded the raw
  * result, so a nested payload reached the model there and not on the other path.
  *
- * Two layers, in order:
+ * Three layers, in order:
  *
  *  1. **The tool's declaration.** A tool implementing `LlmSanitizerInterface`
  *     owns the shape of its copy. Its output is still passed through the encoded
@@ -18,6 +18,10 @@
  *     depth, and (only for tools that do not declare) oversized strings are
  *     truncated. A declaration says *what* to strip; the backstop catches the
  *     tool that forgot to say anything.
+ *  3. **The trust guard.** When the caller supplies a tainted
+ *     {@see ContentTrust} and a guard is wired, every string leaf is inspected.
+ *     A declared copy cannot waive this either: the point is that no tool output
+ *     is trusted by construction.
  *
  * The tool's own result is never mutated: arrays are rebuilt, not edited.
  *
@@ -32,7 +36,9 @@ declare(strict_types=1);
 
 namespace Nvoos\Core\Application\Chat;
 
+use Nvoos\Core\Application\Security\UntrustedContentGuard;
 use Nvoos\Core\Domain\Contract\LlmSanitizerInterface;
+use Nvoos\Core\Domain\ValueObject\ContentTrust;
 
 final class ToolResultSanitizer
 {
@@ -72,16 +78,131 @@ final class ToolResultSanitizer
     private const MAX_DEPTH = 8;
 
     /**
-     * @param mixed       $result Raw tool result.
-     * @param object|null $tool   The tool that produced it, when known.
+     * @param UntrustedContentGuard|null $guard Inspects tainted string leaves.
      */
-    public function sanitize(mixed $result, ?object $tool = null): mixed
+    public function __construct(
+        private readonly ?UntrustedContentGuard $guard = null,
+    ) {
+    }
+
+    /**
+     * @param mixed             $result Raw tool result.
+     * @param object|null       $tool   The tool that produced it, when known.
+     * @param ContentTrust|null $trust  Content label, when the runtime is tracking trust.
+     */
+    public function sanitize(mixed $result, ?object $tool = null, ?ContentTrust $trust = null): mixed
     {
-        if ($tool instanceof LlmSanitizerInterface) {
-            return $this->scrub($tool->sanitizeForLlm($result), false);
+        return $this->sanitizeWithReport($result, $tool, $trust)['value'];
+    }
+
+    /**
+     * Sanitise and report what the guard did.
+     *
+     * The report is pure output: nothing is retained on the instance, so one
+     * sanitizer can serve concurrent turns.
+     *
+     * @param mixed             $result Raw tool result.
+     * @param object|null       $tool   The tool that produced it, when known.
+     * @param ContentTrust|null $trust  Content label.
+     *
+     * @return array{
+     *     value: mixed,
+     *     action: string,
+     *     inspected: int,
+     *     redactions: int,
+     *     sanitised: int,
+     *     blocked: int
+     * }
+     */
+    public function sanitizeWithReport(mixed $result, ?object $tool = null, ?ContentTrust $trust = null): array
+    {
+        $copy = $tool instanceof LlmSanitizerInterface
+            ? $this->scrub($tool->sanitizeForLlm($result), false)
+            : $this->scrub($result, true);
+
+        $report = array(
+            'value'      => $copy,
+            'action'     => UntrustedContentGuard::ACTION_ALLOW,
+            'inspected'  => 0,
+            'redactions' => 0,
+            'sanitised'  => 0,
+            'blocked'    => 0,
+        );
+
+        if (null === $this->guard || null === $trust || ! $trust->isTainted()) {
+            return $report;
         }
 
-        return $this->scrub($result, true);
+        list( $value, $counts ) = $this->inspectLeaves($copy);
+
+        $report['value']      = $value;
+        $report['inspected']  = $counts['inspected'];
+        $report['redactions'] = $counts['redactions'];
+        $report['sanitised']  = $counts['sanitised'];
+        $report['blocked']    = $counts['blocked'];
+
+        if ($counts['blocked'] > 0) {
+            $report['action'] = UntrustedContentGuard::ACTION_BLOCK;
+        } elseif ($counts['sanitised'] > 0 || $counts['redactions'] > 0) {
+            $report['action'] = UntrustedContentGuard::ACTION_SANITIZE;
+        }
+
+        return $report;
+    }
+
+    /**
+     * Apply the guard to every string leaf.
+     *
+     * @param mixed $value Candidate.
+     * @param int   $depth Current depth.
+     *
+     * @return array{0: mixed, 1: array{inspected:int, redactions:int, sanitised:int, blocked:int}}
+     */
+    private function inspectLeaves(mixed $value, int $depth = 0): array
+    {
+        $counts = array(
+            'inspected'  => 0,
+            'redactions' => 0,
+            'sanitised'  => 0,
+            'blocked'    => 0,
+        );
+
+        if (null === $this->guard) {
+            return array( $value, $counts );
+        }
+
+        if (\is_string($value)) {
+            $report = $this->guard->inspect($value);
+
+            $counts['inspected']  = 1;
+            $counts['redactions'] = (int) $report['redactions'];
+
+            if (UntrustedContentGuard::ACTION_BLOCK === $report['action']) {
+                $counts['blocked'] = 1;
+            } elseif (UntrustedContentGuard::ACTION_SANITIZE === $report['action']) {
+                $counts['sanitised'] = 1;
+            }
+
+            return array( (string) $report['content'], $counts );
+        }
+
+        if (! \is_array($value) || $depth >= self::MAX_DEPTH) {
+            return array( $value, $counts );
+        }
+
+        $clean = array();
+
+        foreach ($value as $key => $item) {
+            list( $next, $nextCounts ) = $this->inspectLeaves($item, $depth + 1);
+
+            $clean[ $key ] = $next;
+
+            foreach ($nextCounts as $name => $count) {
+                $counts[ $name ] += $count;
+            }
+        }
+
+        return array( $clean, $counts );
     }
 
     /**
