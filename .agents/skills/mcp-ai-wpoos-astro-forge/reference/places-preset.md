@@ -193,6 +193,11 @@ strictly data/config driven:
 
 ### Static catalogue map (2026-12-05)
 
+> **Fallback, not the default (2026-12-11).** The collapsed tile grid remains
+> the no-JS/LCP fallback. For a directory where location is a primary browse
+> axis, use the interactive atlas pattern below: open by default, list-first,
+> MapLibre + self-hosted PMTiles, with this static map as the fallback.
+
 `PlaceMap.astro` adds a collapsed “Map of these places” to the catalogue,
 rendered only when at least one record has coordinates. It is dependency-free:
 
@@ -212,6 +217,144 @@ rendered only when at least one record has coordinates. It is dependency-free:
 - If the site sets a Content-Security-Policy, allow the tile host in
   `img-src`. The map makes no `fetch` calls, so no `connect-src` entry is
   needed for tiles.
+
+### Interactive atlas (2026-12-11)
+
+The static grid is a fallback, not the default when location is the primary
+browse axis. The atlas pattern below is the generic contract; keep site
+palettes, copy and region names in the site profile/project.
+
+**Layout**
+
+- Default-open split view on the catalogue: map pane + paginated list. The map
+  shows every record matching the view, **not** just the current page slice.
+- The list is the source of truth: search, filters, counts, pagination and
+  actions work without the map.
+- Hover/focus a card highlights its pin; selecting a pin opens a popover and
+  highlights the card. Do not navigate on pin click.
+- Mobile: map + a button-driven bottom sheet. Drag is an enhancement, never
+  the only way to open the list.
+- Replace a crowded vertical filter sidebar beside the map with a horizontal
+  filter bar + drawer/dialog.
+
+**Renderer and data**
+
+- MapLibre GL JS + PMTiles, self-hosted; no API key, no third-party runtime.
+  MapLibre's GeoJSON source clusters natively (`cluster`, `clusterRadius`,
+  `clusterMaxZoom`, `clusterMinPoints`).
+- Emit `/places-map.geojson` from the same build-time records. Public business
+  facts only; no email, claim contact details, reviewer identity, editorial
+  body or internal meta. `id` = slug; use `promoteId: "slug"`.
+- Audit coordinates against the profile's service regions. A record outside
+  its region is list-only until corrected; never place a missing coordinate at
+  0,0.
+- Keep open state out of the cached GeoJSON. Compute it from compact hours +
+  timezone with the same client helper the cards use.
+
+**Static plate and performance**
+
+- Render a server-side SVG plate (or a static poster) with the pins; the list
+  is the full index. Featured pins may be links; do not make every pin a tab
+  stop.
+- The plate is the LCP; hydrate MapLibre after `load` + idle or on first
+  intent. Do not preload the map chunk above the fold.
+- Respect `prefers-reduced-motion` and `navigator.connection.saveData`.
+- Fall back to the plate + list when WebGL, the worker or the tile archive
+  fails.
+
+**Accessibility**
+
+- Map container = labelled region; never `role="application"`.
+- Visible zoom/reset controls and keyboard pan; 44x44 touch targets (24x24
+  minimum); a visible focus ring; the popover is a non-modal dialog with
+  Escape and focus return.
+- Encode category by icon + label + colour, never colour alone.
+- Announce result and map counts in a polite live region.
+
+**CSP and bundling**
+
+- MapLibre requires `worker-src 'self'` and `img-src data: blob: 'self'`.
+  Serve the worker same-origin with `setWorkerUrl()`; add `blob:` only if the
+  worker is a blob URL.
+- Add the tile host to `connect-src`; the style, glyphs and GeoJSON are
+  same-origin.
+- MapLibre GL JS v6 is ESM-only; with Astro/Vite add
+  `vite.ssr.noExternal: ['maplibre-gl']` if the build resolves the CJS entry.
+- Test a new policy in `Content-Security-Policy-Report-Only` first.
+
+**PMTiles hosting**
+
+- Extract the region with `pmtiles extract --region=... --maxzoom=14`; each
+  extra zoom level roughly doubles the file. Merge disjoint extracts and run
+  `pmtiles verify`.
+- Host on a Range-capable static origin (S3/R2/CDN). Version the file; do not
+  put a large archive in the mirror branch.
+- Required: `Content-Type: application/vnd.pmtiles`, `Accept-Ranges: bytes`,
+  CORS for the site origin, a long cache, and **no gzip**.
+- Verify a range request (expect `206`, `Content-Range`, `Accept-Ranges`) and
+  an `Origin` request (expect `Access-Control-Allow-Origin`).
+- Keep “© OpenStreetMap contributors” and the provider attribution visible.
+
+**Package gate**
+
+- `maplibre-gl` — PASS at 6.22.0 (BSD-3-Clause, ~12M downloads/week).
+- `pmtiles` — REVIEW at 4.5.0 (BSD-3-Clause; npm metadata has no repository
+  link or provenance). Pin the exact version, verify the tarball, and record
+  the review.
+- `@protomaps/basemaps` — REVIEW (no provenance); not required for a small
+  hand-authored style.
+
+**Profile shape (proposed; not yet emitted by the template)**
+
+```json
+"places": {
+  "map": {
+    "enabled": true,
+    "provider": "pmtiles",
+    "tilesUrl": "https://tiles.example.com/site-2026-12.pmtiles",
+    "styleUrl": "/maps/atlas-light.json",
+    "darkStyleUrl": "/maps/atlas-dark.json",
+    "glyphsUrl": "/maps/fonts/{fontstack}/{range}.pbf",
+    "attribution": "© OpenStreetMap contributors · Protomaps",
+    "regions": ["region-a", "region-b"],
+    "maxzoom": 14
+  }
+}
+```
+
+Until the template emits this block, a project can carry it in its own
+`places.generated.ts`/component and keep the profile note in sync. The
+scaffold now warns when a non-local profile leaves the default OSM tiles in
+place; treat that warning as a launch blocker for a commercial directory.
+
+**Validation**
+
+- `grep -R "tile.openstreetmap.org" dist` must be empty for a production build
+  that is not intentionally using OSM in development.
+- axe: 0 critical/serious; keyboard-only journey; 320 px/200% zoom; no-JS plate
+  + list; Lighthouse LCP/CLS/INP budgets; the atlas chunk is excluded from the
+  initial JS budget.
+
+**Build and probe gotchas**
+
+- A loopback WordPress source can take >15s on its first REST response. Set
+  `WP_FETCH_TIMEOUT_MS=120000` for local builds; the default `WpClient` cap
+  aborts content sync before rendering starts.
+- Astro on Windows can exit `127` mid-render with no stack trace. Treat that
+  as an intermittent renderer failure: retry once, and confirm the final page
+  count before post-processing. A partial `dist/` is not deployable.
+- Run the full post-build chain (`repair -> localize -> fallback -> postbuild
+  -> pagefind`) after a successful render; the Astro output alone still has
+  CMS media URLs and no search index.
+- MapLibre GL JS v6 no longer exposes a GeoJSON source's raw `_data`. For a
+  probe, count `source.serialize().data.features` or read the rendered count
+  live region; do not make `_data` a pass condition.
+- Scope sub-atlases with `data-slugs` (detail place + nearby, brand stockists)
+  and assert the scoped count, not just that a canvas exists. A brand atlas
+  below the minimum-stockist threshold is intentionally absent.
+- When an age gate is present, assert `dialog[data-age-gate]` is closed. A
+  generic `dialog[open]` check matches consent/other dialogs and produces a
+  false failure.
 
 ## Partner links
 
@@ -283,7 +426,8 @@ that zone, and the forge never substitutes the build server's clock.
 ## Tests
 
 `tests/places.test.ts` (types/defaults/normalisation),
-`tests/places-scaffold.test.ts` (generated config + taxonomy reader),
+`tests/places-scaffold.test.ts` (generated config + taxonomy reader + map
+tile warnings),
 `tests/places-migration.test.ts` (feed/redirect/term conversion), and
 `tests/presets-catalogue.test.ts` / `presets.test.ts` (eight-name catalogue,
 detection precedence).
