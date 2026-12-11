@@ -55,7 +55,11 @@
 	 * @param {string} type       error|success|''.
 	 */
 	function setStatus( $container, message, type ) {
-		const $status = $container.length ? $container : $( '[data-role="status"]' ).first();
+		const $status = $container.find( '[data-role="status"]' ).first();
+		if ( ! $status.length ) {
+			return;
+		}
+
 		$status
 			.text( message || '' )
 			.removeClass( 'is-error is-success' )

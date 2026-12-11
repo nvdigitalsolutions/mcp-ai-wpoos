@@ -186,6 +186,31 @@ class WP_MCP_AI_Onboarding_Wizard_V2_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The rollback snapshot never stores credential-like settings.
+	 */
+	public function test_rollback_snapshot_redacts_credentials() {
+		$method = new ReflectionMethod( 'WP_MCP_AI_Onboarding_Wizard_V2', 'redact_settings' );
+		$method->setAccessible( true );
+
+		$class  = new ReflectionClass( 'WP_MCP_AI_Onboarding_Wizard_V2' );
+		$object = $class->newInstanceWithoutConstructor();
+
+		$settings = array(
+			'openai_api_key'       => 'sk-secret',
+			'cloudflare_api_token' => 'token-secret',
+			'ollama_endpoint_url'  => 'http://localhost:11434',
+			'enable_openai'        => true,
+		);
+
+		$result = $method->invoke( $object, $settings );
+
+		$this->assertArrayNotHasKey( 'openai_api_key', $result );
+		$this->assertArrayNotHasKey( 'cloudflare_api_token', $result );
+		$this->assertSame( 'http://localhost:11434', $result['ollama_endpoint_url'] );
+		$this->assertTrue( $result['enable_openai'] );
+	}
+
+	/**
 	 * The seeding method is publicly callable with an optional context.
 	 */
 	public function test_seeding_method_is_public() {
