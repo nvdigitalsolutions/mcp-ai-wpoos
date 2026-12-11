@@ -68,6 +68,7 @@ describe('console route parity', () => {
       'campaigns',
       'campaigns/:id',
       'insights',
+      'workspace',
       'records',
     ];
 
