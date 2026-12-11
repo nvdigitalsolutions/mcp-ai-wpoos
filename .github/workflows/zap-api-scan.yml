@@ -70,9 +70,7 @@ jobs:
 
       - name: Pull Docker images
         run: |
-          docker pull wordpress:6.9-php8.2-apache
-          docker pull mysql:8.0
-          docker pull wordpress:cli-php8.2
+          bash bin/docker-pull-retry.sh wordpress:6.9-php8.2-apache mysql:8.0 wordpress:cli-php8.2
 
       # ------------------------------------------------------------------
       # 3. Start WordPress + MySQL
