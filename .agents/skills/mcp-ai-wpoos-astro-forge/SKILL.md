@@ -35,7 +35,7 @@ notes below). Full context: `docs/project/proposals/096-astro-forge-wp-generator
 | `lib/sanitize.ts` | `SANITIZE_VERSION` + allowlist + `sanitizeHtml()` |
 | `lib/shortcodes.ts` | Legacy TagDiv/WPBakery shortcode normalizer (`reference/legacy-page-builder-shortcodes.md`) |
 | `lib/scaffold.ts` | Template copy, FORGE-marker rewrite, manifest, gates, preset surfaces, agent stubs |
-| `lib/presets.ts` | 104 §4.3 presets (8) — descriptors, `suggestPreset()`, `applyPresetToProfile()`; Places + migration: `reference/places-preset.md`; generated-UI editing/harnesses: `reference/places-ui-editing.md` |
+| `lib/presets.ts` | 104 §4.3 presets (8) — descriptors, `suggestPreset()`, `applyPresetToProfile()`; Places + migration (incl. interactive atlas, PMTiles hosting, CSP): `reference/places-preset.md`; generated-UI editing/harnesses: `reference/places-ui-editing.md` |
 | `lib/vault.ts` | Phase 3.1 credential store — AES-256-GCM per-entry (`~/.nvoos-forge/vault.json`), `NVOOS_FORGE_VAULT_KEY` passphrase, plaintext opt-in, `maskSecret` |
 | `lib/sites.ts` | Phase 3.4 multi-site registry (`sites.json`) — named profile refs + default flag |
 | `lib/github.ts` | Phase 3.2 octokit deploy — private-by-default repo create, git-data commit/push, sanitized errors |
@@ -85,8 +85,8 @@ node scripts/forge.mjs site.json --target ./out           # scaffold the project
    template `global.css` over the project wipes the block, and only the scaffold
    pipeline rewrites it — see `reference/flatsome-and-outline-rebuild.md`.
 
-Pick a preset with `--preset <name>` (8; Places + migration:
-`reference/places-preset.md`). The wizard suggests — Woo → `storefront`,
+Pick a preset with `--preset <name>` (8; Places + migration + interactive
+atlas: `reference/places-preset.md`). The wizard suggests — Woo → `storefront`,
 `mcp_ai_place` → `places`.
 
 ## Gated sources — maintenance / coming-soon / staging auth (152, shipped 2026-11-20)
@@ -1410,6 +1410,11 @@ contracts, standards checklist, tests and rollout — is
   inventory vs curated assignments, the bridge `/media` route and alt
   write-back, `imageFor`/`productMedia`, `EditorialBand`, and the build-env
   and duplicate-upload traps.
+- Editorial index + newsletter home (2026-12-11):
+  [`reference/editorial-index.md`](reference/editorial-index.md) — the
+  page-one dispatch hierarchy (lead, secondaries, brief, section rails,
+  capped archive), the shared `Pagination` extraction, and the
+  endpoint-first signup with a real mailto floor.
 - CMS front-end redirect (2026-12-08):
   [`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md) —
   the public-origin 301, the bypass list, and the Breeze/Varnish purge that
