@@ -55,7 +55,11 @@ class Test_Forge_Bridge_Frontend_Redirect extends WP_UnitTestCase {
 	 */
 	public function tearDown(): void {
 		remove_filter( 'wp_redirect', array( $this, 'capture_redirect' ), 10 );
-		unset( $_SERVER['REQUEST_URI'], $_SERVER['QUERY_STRING'], $_SERVER['HTTP_USER_AGENT'] );
+		// Leave a valid request URI: WP's shutdown cron check reads it, and
+		// failOnWarning turns an unset key into a suite failure.
+		$_SERVER['REQUEST_URI']  = '/';
+		$_SERVER['QUERY_STRING'] = '';
+		unset( $_SERVER['HTTP_USER_AGENT'] );
 		parent::tearDown();
 	}
 
