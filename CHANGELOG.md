@@ -1,5 +1,218 @@
 # oOS – Changelog
 
+## [1.2.34] - 2026-12-12
+
+### Added — v2 onboarding is the default first run (Proposal 197)
+
+- **A guided first run replaces the legacy form.** Site Brief → recommendation →
+  connection (NV oOS Cloud Pro/Complete or BYOK) → review and consent →
+  eight-pillar verification → first win. The legacy wizard stays as a kill
+  switch (`WP_MCP_AI_ONBOARDING_V1` / `wp_mcp_ai_onboarding_v1_enabled`); v2 can
+  be disabled with `WP_MCP_AI_ONBOARDING_V2=false` /
+  `wp_mcp_ai_onboarding_v2_enabled` (#8923).
+- **Five presets configure the estate:** assistants, tools, models, memory, the
+  OKF knowledge pack and cost caps. Supporting services — site profiler,
+  recommender, pricing estimator, provider probe, cloud client, OKF seeder and
+  verifier — report through Setup Health (#8923).
+- **Cost consent precedes spend.** The provider-dependent variable-cost
+  disclosure and monthly caps are recorded before any API call, and the OKF
+  pack is seeded from the site brief (#8923).
+- **Fixes in the first-run path.** `setStatus()` writes to the inner
+  `[data-role="status"]` element instead of erasing the form, so Step 1 posts
+  the site URL/goals and Step 2 posts the chosen blueprint; rollback snapshots
+  redact credential-like keys and merge non-secret settings so live provider
+  keys survive; "Start over" clears `wp_mcp_ai_onboarding_complete` (#8932).
+- **Fixed load order for the CRM toolkit.** `includes/bootstrap/oos-autoloader.php`
+  registers the `Nvoos\Core` PSR-4 autoloader before `loader.php`, and the Pro
+  addon guards contract-bound CRM support classes with `interface_exists()`.
+  This closes the `CampaignStoreInterface not found` fatal on Complete
+  1.2.32/1.2.33 when the CRM toolkit was enabled (#8929).
+
+### Added — Runtime trust and evaluation hardening (Proposal 198, #8933)
+
+- **Response confidence is measured, then optionally gated.** The extractor chain
+  (OpenAI, Gemini and Hugging Face logprobs plus a null extractor) feeds a
+  geometric-mean/P10/min aggregator and a `ResponseConfidence` value object.
+  Isotonic calibration ships with the fitter, metrics, identity/isotonic/stored
+  calibrators and the calibration store. `CascadeRouter` modes `off`/`shadow`/
+  `validator` decide whether the measurement gates acceptance; `classify()` is
+  byte-identical.
+- **Evaluation evidence and dataset contracts.** `DatasetContract`,
+  `EvalEvidence`, metric direction, promotion-gate evidence checks and
+  `EvaluationReport`/`ModelArtifact`/`TrainingRequest` extensions. The Pro ML
+  Models page reads drift and eval signals, and `ml_train` gains
+  `metric_baseline` plus `degradation` (standard = the seven-condition suite)
+  and records a simple-model baseline and runtime.
+- **Drift and degradation.** PSI, KSWIN and Page-Hinkley detectors behind
+  `DriftDetectorInterface`, a seeded deterministic `DriftBenchmark`,
+  `DegradationSuite`, `BaselinePolicy` and `SeededRandom`, wired into
+  `MlService`, the eval suite, the drift monitor and the promotion gate with
+  typed failures.
+- **Trust quarantine.** `ContentTrust`, `UntrustedContentGuard`,
+  `TurnTrustTracker`, `ToolResultSanitizer` integration, the
+  `QuarantineRegistry`/`QuarantineRecord`/store contract, `QuarantineGuard` and
+  `SharedStateAccessGuard`. Pro ships `WP_MCP_AI_Pro_Quarantine`, the trust
+  adapters/store and a quarantine CLI command; `wake_up_context` is behind the
+  shared-state guard.
+- **Router weights and semantic rulers.** `QueryFeatures`, `RoutingPlan` and
+  `RoutingRegret`; `HybridKnowledgeRouter` consumes weights only when a host
+  filter supplies them. `ConceptRuler`, `ConceptScore`, the builder/scorer, the
+  store contract and `RulerMismatchException` land with a Pro concept-ruler
+  store and a confidence/ruler CLI report.
+- **Off by default.** Every new behaviour requires explicit settings or
+  filters; there is no new alerting or deployment system. **Epic 8**
+  (cross-tenant evaluation) is parked at its data gate — at least 30 incidents
+  per quarter and 100 labelled transitions before a trustworthy benchmark
+  exists.
+
+### Added — CRM communications intelligence (Proposal 194, P1/P2)
+
+- **DND v2 replaces the boolean DNC check at the send gate** (#8896).
+  `DndState` carries `clear|blocked|unknown`, global/channel scope,
+  inbound/outbound/both direction, a closed reason pack, a note and audit
+  fields; `DndStoreInterface` owns get/save/forget; `manage_crm_dnd` exposes
+  `get|set|clear` with `dry_run`; WordPress stores `_crm_dnd`; Laravel adds
+  `nvoos_crm_dnd` and `GET|PUT|DELETE /api/v1/crm/contacts/{id}/dnd`.
+  A blocked outbound/both send is held `dnd_blocked`; an inbound block holds
+  auto-replies. **A missing row is clear, not unknown** — a suppression list is
+  a block list, so only a stored unreadable record is `unknown`; the tool,
+  Laravel endpoint, WordPress gate and Proposal 194.1 now agree, with the
+  CAN-SPAM / GDPR Art. 21(2)–(3) rationale recorded (#8901/#8916).
+- **Typed CRM associations** (#8898). `manage_crm_association`
+  (`types|list|link|unlink`, `dry_run`) links records through a code-owned
+  cardinality pack (`works_for`, `employs`, `belongs_to`, `associated_with`,
+  `opened`), with idempotent links, no self-edges and bounded metadata.
+  WordPress adds `mcp_ai_crm_associations` (unique edge key, source/target
+  indexes); Laravel adds a tenanted table plus list/link/unlink REST routes.
+- **Sending-identity and reputation core** (#8899). Warmup `daily_cap`
+  (0–100,000, clamped), immutable status/cap transitions, complaint
+  warn/stop at 0.1%/0.3%, bounce warn/stop at 1.5%/2.0%, throttle halves the
+  cap, pause zeroes it, and zero sends is `insufficient_data`.
+- **Tag registry core** (#8900). Slug identity (`[a-z0-9-]`, max 64), immutable
+  label/slug, duplicate-slug refusal, rename that keeps the slug unless asked,
+  move-then-delete merge, and bulk add/remove with partial `applied`/`skipped`
+  results capped at 500 contacts.
+- **Workflow wait and re-entry primitives** (#8903). `WaitUntil` supports
+  duration (capped at one year), absolute time in the contact timezone and the
+  next business window; `ReEntryPolicy` supports `once`, `after_days` (floored
+  at one day) and `always`. A Friday 18:00 wait now resumes Monday 09:00.
+- **Lost-reason and speed-to-lead primitives** (#8904). The closed reason pack
+  makes `other` require a note; `SpeedToLeadStatus` computes
+  `met|breached|pending` from the due time and first response, defaults to a
+  five-minute SLA and never lets a late reply rewrite a breach.
+- **Bot-persona and NPS primitives** (#8905). Handover is strictly below the
+  persona's 0–1 threshold; NPS bands are 9–10 promoter, 7–8 passive and 0–6
+  detractor, summarised to one decimal with an empty set at 0.0.
+- **CRM workspace snapshot export/import** (#8906–#8913). The schema-1
+  `nvoos-crm-workspace` bundle has an export allowlist and a
+  credential/message/recipient/audit denylist; export redacts secret-like keys
+  recursively and refuses a bundle that still contains one. The dry-run planner
+  supports `skip`/`merge`/`overwrite` (unknown policy is a typed error) and
+  preserves unknown sections; the applier is pure; the import service previews
+  by default and, under `merge`, skips a local record newer than the bundle as
+  a `section.id` conflict. Laravel stores the snapshot in
+  `nvoos_crm_workspace_snapshots`; WordPress stores it in
+  `wp_mcp_ai_crm_workspace_snapshots` (autoload off, 1 MB guard). Two tools join
+  the registry — `export_workspace_snapshot` and `import_workspace_snapshot`
+  (**+2 Pro**) — and the Pro console gains a **Workspace** tab
+  (`#/crm/workspace`) with a section picker, mandatory preview, overwrite
+  acknowledgement and stored-snapshot summary.
+
+### Added — Astro Forge legacy content and media hardening
+
+- **Legacy page-builder shortcodes render as semantic HTML** (#8921). TagDiv
+  Composer / WPBakery tokens (`tdb_title`, `tdm_block_*`, `vc_row`/
+  `vc_column`, `vc_raw_html`) are decoded from base64 + URL-encoded attributes
+  into headings, prose, lists, CTAs, figures and a twelve-column `.legacy-*`
+  grid. Unknown paired shortcodes keep their inner content, ordinary bracket
+  words such as `[sic]` survive, and meta/OG/Twitter descriptions clamp to
+  ~160 characters. Validated on a 2022 TagDiv site: 762 pages, 0 shortcode
+  tokens, 4 inline images localized and no console errors.
+- **Photon and media-cap hardening** (#8911). `i0–i3.wp.com/<source>/
+  wp-content/uploads/…` re-point at the CMS uploads path before Astro's
+  `<Image>` fetch, avoiding `FailedToFetchRemoteImageDimensions`; a new typed
+  `media.maxTotalMb` profile field is emitted to `nvoos.json` and
+  `.env.example` and becomes the localizer fallback.
+- **Forge Bridge 0.6.1** (#8897/#8920/#8922). The 0.6.0 WordPress.org package
+  ships a regenerated POT and 18-point sign-off. The CMS front-end redirect now
+  exempts management agents (BlogVault, MalCare, plus a filter) on the home
+  path with an uncached `200` and `X-NV-Management-Health: 1`, while every other
+  path still 301s. Header calls guard `headers_sent()`, so a chatty plugin or
+  the PHPUnit bootstrap cannot raise "headers already sent".
+- **Deploy CI gating** (#8919). `deploy.buildEnv` entries accept exactly one of
+  `value`, `secret` or `variable`; a loopback CMS URL becomes
+  `WP_SITE_URL: ${{ vars.FORGE_CMS_URL }}` and the emitted job skips until a
+  public CMS is configured.
+- **Scale anchors for small products** (#8924–#8926). `product_actualization`
+  gains an optional `scale_reference` and warns when AI scene fusion renders a
+  small item without a real-world anchor; the product-photography skill records
+  the coin/hoop/earlobe patterns and the "stubborn small product" workflow.
+- **Media Studio public mirror** (#8917).
+  `nvdigitalsolutions/nvoos-media-studio` is seeded at 1.0.0; the readme and
+  esbuild banners point at the mirror, the listing is reframed standalone-first,
+  and a flat `git commit-tree` sync workflow guards token and version. The
+  addon stays **1.0.0**.
+- **Astro Forge skill references** (#8902, #8911, #8920, #8921, #8924–#8926,
+  #8928, #8930, #8931): new `legacy-page-builder-shortcodes.md`,
+  `editorial-index.md`, `editorial-sync-and-import.md` and
+  `directory-content-hardening.md`; updated `media-localization.md`,
+  `cms-frontend-redirect.md`, `handoff-lock-and-band-gates.md`, `gotchas.md`,
+  `onsite-cart-and-checkout.md` and `places-preset.md`; home-band vocabulary
+  and Atlas interaction/filter lessons recorded.
+
+### Fixed
+
+- **Onboarding form wipe and rollback reset** — the form now keeps its inputs,
+  snapshots no longer duplicate API keys, and "Start over" restores the first-run
+  state (#8932).
+- **DND missing-record semantics** — the tool, Laravel endpoint and WordPress
+  gate now all read an absent row as `clear` (#8901/#8916).
+- **Management-health headers after output** — `nocache_headers()` and
+  `header()` are guarded with `! headers_sent()` (#8922).
+- **Bootstrap order** — the `Nvoos\Core` autoloader loads before the Pro addon,
+  and the CRM support classes degrade behind `interface_exists()` (#8929).
+- **Legacy shortcode tokens** — page-builder content no longer publishes
+  `[tdc_zone]`/`[vc_row]` as text or loses its base64 copy (#8921).
+- **Catalogue DNS resolution tests** — the DNS pinning in the catalogue tests is
+  deterministic (#8927).
+
+### Quality and build
+
+- **Dependencies** — vulnerable `css-what`, `archiver` and `glob` are bumped
+  (#8914).
+- **Pro coverage manifest** — regenerated for the workspace-snapshot tool
+  classes; the base manifest was already in sync (#8918).
+- **Skill size** — the Astro Forge `SKILL.md` was over Zed's ~100 KB load limit;
+  Proposal 120 moved to `reference/proposal-120-chrome-banded-scales.md` and the
+  main file returns under the limit.
+
+### Versioning — 1.2.34
+
+- Bumped to **1.2.34** across the plugin header, `WP_MCP_AI_VERSION`,
+  `WP_MCP_AI_PRO_VERSION`, `package.json` and the readme.txt Stable tag. Pro
+  addon: **1.2.34**.
+- Tool count: **~413 base + ~1,424 Pro (~1,837 total — +4 Pro)**. Pro gains
+  `manage_crm_dnd`, `manage_crm_association`, `export_workspace_snapshot` and
+  `import_workspace_snapshot`; the base registry is unchanged. Proposal 198
+  (#8933) adds **no tools** — its confidence, drift, quarantine, router-weight
+  and concept-ruler classes are `lib/core`/Pro infrastructure and are
+  described, not counted. The Proposal 194
+  `lib/core`/`lib/laravel-adapter` primitives and stores are dual-layer and
+  described, not counted.
+- Model catalog: **v2026.12.07** unchanged (262 models, 18 providers);
+  `media-model-catalog.json` unchanged.
+- Addons: **34** (no addon header moved; Media Studio stays **1.0.0**; the
+  standalone `plugins/nvoos-forge-bridge` distribution moves **0.6.0 → 0.6.1**).
+  Coding-time skills: **98** (updated in place; the Astro Forge split adds
+  reference files, not a skill directory). Security classes: **12**. Base REST
+  controllers: **37**.
+- Stale build ZIPs removed: the **1.2.32** oOS set (**30 files** — 9 root + 2
+  optional-components + 19 toolkit-addons) plus the superseded addon ZIPs.
+- **`@since`:** the Proposal 194 Pro files carry the module's `3.3.0`/`3.5.0`
+  line and the existing `1.9.0` EZuite module line remains the local convention;
+  the ten new base onboarding/bootstrap files ship `@since 1.2.34`; no
+  historical reconciliation is reopened.
+
 ## [1.2.33] - 2026-12-11
 
 ### Added — Five Pro CRM tools
