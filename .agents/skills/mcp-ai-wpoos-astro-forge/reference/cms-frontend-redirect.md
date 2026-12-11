@@ -65,6 +65,32 @@ const r = await fetch('https://cms.example.com/shop/', { redirect: 'manual' });
 // 301, Location: https://www.example.com/shop/
 ```
 
+## Management services (MalCare / BlogVault)
+
+A security or backup service probes the home URL to decide whether the site is
+reachable. Redirecting that probe makes the CMS look down — MalCare reports
+“Couldn't connect plugin since site is down or unreachable” — even though its
+callback endpoint works.
+
+- The exempt agents are `BlogVault` and `MalCare` by default, matched
+  case-insensitively against the User-Agent. Add more through
+  `nvoos_forge_bridge_frontend_redirect_exempt_agents`.
+- **Only the home path is exempt.** The probe gets a minimal, no-store 200
+  (`DONOTCACHEPAGE` + `nocache_headers`, marker `X-NV-Management-Health: 1`);
+  every other path — including a backup crawler's page requests — still 301s to
+  the public origin. Exempting all paths lets a crawler's CMS render get cached
+  and served to visitors.
+- The health response is deliberately tiny: rendering the CMS theme for the
+  probe can take 10–25 s and time out the check.
+- MalCare's callback requests (`bvmu=1&bvplugname=malcare`) are handled by its
+  own mu-plugin before `template_redirect`, so they return the plugin's
+  response, not the health page.
+
+When changing this exemption, clear Breeze **and** Varnish first (see the cache
+trap above) and probe with a unique query string. A cached theme `200` looks
+exactly like a failed exemption; `Age` / `X-Cache` tells you which layer
+answered.
+
 ## Verification matrix
 
 | URL | Expected |
@@ -73,6 +99,8 @@ const r = await fetch('https://cms.example.com/shop/', { redirect: 'manual' });
 | `/shop/` | 301 → `https://www.example.com/shop/` |
 | `/shop` | 301 → `https://www.example.com/shop` |
 | `/?utm_source=x` | 301, query preserved |
+| `/` with `User-Agent: BlogVault/1.0` | 200, `X-NV-Management-Health: 1`, no-store |
+| `/shop/` with `User-Agent: BlogVault/1.0` | 301 (only the home probe is exempt) |
 | `/wp-admin/` | 302 → `cms.example.com/wp-login.php` |
 | `/wp-login.php` | 200 |
 | `/wp-json/` | 200 JSON |

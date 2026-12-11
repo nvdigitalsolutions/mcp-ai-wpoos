@@ -55,7 +55,7 @@ class Test_Forge_Bridge_Frontend_Redirect extends WP_UnitTestCase {
 	 */
 	public function tearDown(): void {
 		remove_filter( 'wp_redirect', array( $this, 'capture_redirect' ), 10 );
-		unset( $_SERVER['REQUEST_URI'], $_SERVER['QUERY_STRING'] );
+		unset( $_SERVER['REQUEST_URI'], $_SERVER['QUERY_STRING'], $_SERVER['HTTP_USER_AGENT'] );
 		parent::tearDown();
 	}
 
@@ -94,6 +94,96 @@ class Test_Forge_Bridge_Frontend_Redirect extends WP_UnitTestCase {
 
 		$this->assertSame( 'https://public.example/shop/?a=1', $this->captured );
 		$this->assertSame( 301, $this->captured_status );
+	}
+
+	/**
+	 * Management agents still follow the redirect off the home path.
+	 *
+	 * @dataProvider management_agents
+	 * @param string $agent User agent.
+	 * @return void
+	 */
+	public function test_management_agent_is_redirected_off_non_home_paths( $agent ) {
+		$this->enable();
+		$_SERVER['HTTP_USER_AGENT'] = $agent;
+		do_action( 'template_redirect' );
+
+		$this->assertSame( 'https://public.example/shop/?a=1', $this->captured );
+	}
+
+	/**
+	 * Management agents.
+	 *
+	 * @return array<string,array{string}>
+	 */
+	public function management_agents() {
+		return array(
+			'blogvault' => array( 'BlogVault/1.0 (+https://blogvault.net)' ),
+			'malcare'   => array( 'MalCare/1.0' ),
+		);
+	}
+
+	/**
+	 * A management home probe is answered directly with a 200.
+	 *
+	 * @dataProvider management_agents
+	 * @param string $agent User agent.
+	 * @return void
+	 */
+	public function test_management_home_probe_is_answered_directly( $agent ) {
+		$this->enable();
+		$_SERVER['REQUEST_URI']  = '/';
+		$_SERVER['QUERY_STRING'] = '';
+		$_SERVER['HTTP_USER_AGENT'] = $agent;
+
+		try {
+			do_action( 'template_redirect' );
+			$this->fail( 'Expected wp_die for a management home probe.' );
+		} catch ( WPDieException $e ) {
+			$this->assertSame( 'OK', $e->getMessage() );
+		}
+
+		$this->assertNull( $this->captured );
+	}
+
+	/**
+	 * The exemption list is filterable for other uptime/security services.
+	 *
+	 * @return void
+	 */
+	public function test_management_agent_filter_is_honoured() {
+		$this->enable();
+		$add = static function ( $agents ) {
+			$agents[] = 'UptimeRobot';
+			return $agents;
+		};
+		add_filter( 'nvoos_forge_bridge_frontend_redirect_exempt_agents', $add );
+		$_SERVER['REQUEST_URI']  = '/';
+		$_SERVER['QUERY_STRING'] = '';
+		$_SERVER['HTTP_USER_AGENT'] = 'UptimeRobot/2.0';
+		try {
+			do_action( 'template_redirect' );
+			$this->fail( 'Expected wp_die for the filtered management agent.' );
+		} catch ( WPDieException $e ) {
+			$this->assertSame( 'OK', $e->getMessage() );
+		} finally {
+			remove_filter( 'nvoos_forge_bridge_frontend_redirect_exempt_agents', $add );
+		}
+
+		$this->assertNull( $this->captured );
+	}
+
+	/**
+	 * A normal browser still redirects (the exemption is not a blanket bypass).
+	 *
+	 * @return void
+	 */
+	public function test_regular_browser_agent_still_redirects() {
+		$this->enable();
+		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36';
+		do_action( 'template_redirect' );
+
+		$this->assertSame( 'https://public.example/shop/?a=1', $this->captured );
 	}
 
 	/**

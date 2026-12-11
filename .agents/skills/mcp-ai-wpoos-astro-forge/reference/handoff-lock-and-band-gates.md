@@ -142,6 +142,26 @@ Design rules that matter:
   whole-project level: ownership is DECLARED, regeneration is fail-closed, and
   the user-owned state is never overwritten silently.
 
+### Deliberate edit of a generated file on an UNLOCKED project
+
+An unlocked project is still forge-owned: `scripts/check-generated.mjs` (run by
+`npm run check`) fails on any hand-edit. Re-running a single renderer is **not**
+a safe "regenerate". The scaffold normalizes some facts AFTER rendering — e.g.
+relative nav hrefs instead of absolute, `navToggle.visible` added from the
+measured breakpoints, a measured `headerBg` — so `renderChromeGenerated(profile)`
+on the raw profile can revert those and produce a diff larger than the intended
+change.
+
+For a one-fact edit (a credit line, a URL, a label):
+
+1. Edit the generated file in place.
+2. Recompute its sha256 and replace the old hash in `nvoos.generated.json`.
+3. Run `node scripts/check-generated.mjs` (or `npm run check`).
+
+For a structural change, re-scaffold into a temp target and diff, or `forge lock`
+the project first. Never leave the gate red — any CI job that runs
+`npm run check` will fail.
+
 ## 3. Staging origins: `ASTRO_SITE` ≠ `WP_SITE_URL`
 
 A staging deploy exposed the two-origin rule the hard way.
