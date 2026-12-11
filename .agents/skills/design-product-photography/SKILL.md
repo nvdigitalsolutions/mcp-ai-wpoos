@@ -205,6 +205,35 @@ After generating, compare the result against the official product shot:
 Never publish an actualization you have not compared to the source photo. The
 scene can be beautiful and the product still wrong.
 
+### Deterministic Scale — composite, don't generate
+
+AI scene fusion cannot be trusted with physical size. Four renders of the same
+10 mm stud, measured against a coin: two came back **larger** than the coin, one
+was borderline, one was correct. Prompting harder helps — state a percentage of
+frame width and make a known-size object "the largest thing in the picture" —
+but it is a coin flip, not a control.
+
+When size matters, composite instead:
+
+1. **Cut out by flood fill from the four corners**, never a global white key.
+   A key punches holes in clear stones, white enamel and highlights; a corner
+   flood fill only removes background reachable from the edge.
+2. **Trim to the product**, then scale by the item's **height** in millimetres.
+   Height is stable whether the shot shows one earring or a pair lying side by
+   side — width is not.
+3. **Fix the canvas in millimetres.** A 1200×800 px canvas representing
+   150×100 mm gives 8 px per millimetre, so every product in the catalogue is
+   metrically consistent with every other.
+4. **Cast the shadow from the cut-out's own alpha** (offset a few pixels,
+   opacity ~45, blurred) rather than drawing an ellipse — it follows the real
+   silhouette.
+5. **Keep the subject small** — 10–20% of frame width for jewellery — and leave
+   negative space where the theme's title overlay lands.
+
+QA the result with a vision tool rather than by eye alone: ask how many items
+are visible, whether the item is smaller or larger than the reference object,
+and what fraction of the image width it spans.
+
 ### Prompt Structure for Fragrance Photography
 
 ```
