@@ -68,6 +68,7 @@ export function placesRouteFiles( profile: SiteProfile ): ForgeFile[] {
 	const paths = resolvePaths( profile );
 	const files: ForgeFile[] = [
 		{ path: 'src/lib/places-site.ts', content: siteLib( paths.slug ) },
+		{ path: 'src/lib/cache-keys.ts', content: placesCacheKeysLib() },
 		{ path: 'src/styles/places.css', content: PLACES_CSS },
 		{ path: 'src/scripts/place-open.js', content: openStateClient() },
 		{ path: 'src/components/places/Rating.astro', content: ratingComponent() },
@@ -1929,18 +1930,27 @@ import Base from '../../../layouts/Base.astro';
 import '../../../styles/places.css';
 import Catalogue from '../../../components/places/Catalogue.astro';
 import { catalogue, PLACES_PER_PAGE } from '../../../lib/places-site.ts';
+import { facetsEpoch, hashKey } from '../../../lib/cache-keys.ts';
 
 export async function getStaticPaths() {
-	const { records } = await catalogue();
+	const { records, facets } = await catalogue();
+	const facetKey = facetsEpoch( facets );
 	const totalPages = Math.max( 1, Math.ceil( records.length / PLACES_PER_PAGE ) );
 	// Page 1 is ${ paths.base }/; this route owns 2..N only. A paginate() helper
 	// would also emit /${ paths.base.replace( /^\//, '' ) }/page/ for page 1, which
 	// duplicates the catalogue index.
 	return Array.from( { length: Math.max( 0, totalPages - 1 ) }, ( _, index ) => {
 		const page = index + 2;
+		const slice = records.slice( ( page - 1 ) * PLACES_PER_PAGE, page * PLACES_PER_PAGE );
 		return {
 			params: { page: String( page ) },
 			props: { page, totalPages },
+			cacheKey: hashKey(
+				page,
+				totalPages,
+				facetKey,
+				...slice.map( ( record ) => record.slug + ':' + ( record.modified ?? record.id ) ),
+			),
 		};
 	} );
 }
@@ -1991,6 +2001,7 @@ import PlaceReviews from '../../components/places/PlaceReviews.astro';
 import ProviderLinks from '../../components/places/ProviderLinks.astro';
 import Rating from '../../components/places/Rating.astro';
 import { loadPlaces, providersFor, relatedTo } from '../../lib/places-site.ts';
+import { dayBucket, hashKey, taxonomyEpoch } from '../../lib/cache-keys.ts';
 import { placesConfig } from '../../lib/places.generated.ts';
 import manifest from '../../../nvoos.json';
 import {
@@ -2010,9 +2021,28 @@ export const prerender = true;
 
 export async function getStaticPaths() {
 	const records = await loadPlaces();
+	const [ taxEpoch, day ] = await Promise.all( [
+		taxonomyEpoch(),
+		Promise.resolve( dayBucket() ),
+	] );
 	// ONE URL per place: <base>/<slug>/. The legacy /attraction/<slug>/ URLs are
 	// 301s generated from the profile's collection (canonicalPath: 'slug').
-	return records.map( ( record ) => ( { params: { slug: record.slug }, props: { record } } ) );
+	return records.map( ( record ) => {
+		const related = relatedTo( record, records );
+		return {
+			params: { slug: record.slug },
+			props: { record },
+			// Own data + related cards + taxonomy labels + the day bucket for
+			// the SSR Open-now badge.
+			cacheKey: hashKey(
+				record.slug,
+				record.modified ?? record.id,
+				day,
+				taxEpoch,
+				...related.map( ( item ) => item.slug + ':' + ( item.modified ?? item.id ) ),
+			),
+		};
+	} );
 }
 
 const { record } = Astro.props;
@@ -2353,14 +2383,38 @@ import Catalogue from '../../components/places/Catalogue.astro';
 import { catalogue, placesFor } from '../../lib/places-site.ts';
 import { placeItemListLd, placeLandings } from '../../forge/places.ts';
 import { placesConfig } from '../../lib/places.generated.ts';
+import { facetsEpoch, hashKey } from '../../lib/cache-keys.ts';
 
 export async function getStaticPaths() {
 	const { records } = await catalogue();
 	// ONE landing per NON-EMPTY category. placeLandings() derives the set from the
 	// records themselves, so a facet cross-product can never create a thin page.
-	return placeLandings( records, placesConfig )
-		.filter( ( landing ) => landing.kind === 'category' )
-		.map( ( landing ) => ( { params: { category: landing.slug }, props: { landing } } ) );
+	const landings = placeLandings( records, placesConfig ).filter(
+		( landing ) => landing.kind === 'category',
+	);
+	const keyed = await Promise.all(
+		landings.map( async ( landing ) => {
+			const { records: matching, facets } = await placesFor( {
+				category: [ landing.slug ],
+				sort: 'featured',
+			} );
+			return {
+				landing,
+				key: hashKey(
+					landing.slug,
+					landing.label,
+					landing.count,
+					facetsEpoch( facets ),
+					...matching.map( ( record ) => record.slug + ':' + ( record.modified ?? record.id ) ),
+				),
+			};
+		} ),
+	);
+	return keyed.map( ( { landing, key } ) => ( {
+		params: { category: landing.slug },
+		props: { landing },
+		cacheKey: key,
+	} ) );
 }
 
 const { landing } = Astro.props;
@@ -2425,12 +2479,36 @@ import Catalogue from '../../components/places/Catalogue.astro';
 import { catalogue, placesFor } from '../../lib/places-site.ts';
 import { placeItemListLd, placeLandings } from '../../forge/places.ts';
 import { placesConfig } from '../../lib/places.generated.ts';
+import { facetsEpoch, hashKey } from '../../lib/cache-keys.ts';
 
 export async function getStaticPaths() {
 	const { records } = await catalogue();
-	return placeLandings( records, placesConfig )
-		.filter( ( landing ) => landing.kind === 'location' )
-		.map( ( landing ) => ( { params: { location: landing.slug }, props: { landing } } ) );
+	const landings = placeLandings( records, placesConfig ).filter(
+		( landing ) => landing.kind === 'location',
+	);
+	const keyed = await Promise.all(
+		landings.map( async ( landing ) => {
+			const { records: matching, facets } = await placesFor( {
+				location: [ landing.slug ],
+				sort: 'featured',
+			} );
+			return {
+				landing,
+				key: hashKey(
+					landing.slug,
+					landing.label,
+					landing.count,
+					facetsEpoch( facets ),
+					...matching.map( ( record ) => record.slug + ':' + ( record.modified ?? record.id ) ),
+				),
+			};
+		} ),
+	);
+	return keyed.map( ( { landing, key } ) => ( {
+		params: { location: landing.slug },
+		props: { landing },
+		cacheKey: key,
+	} ) );
 }
 
 const { landing } = Astro.props;
@@ -3512,3 +3590,13 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 	}
 }
 `;
+
+/**
+ * The Places preset cache-key helper (Proposal 199).
+ *
+ * Kept in the generated project (not imported from the forge) so a
+ * scaffolded site owns its own build contract.
+ */
+function placesCacheKeysLib(): string {
+	return "// SPDX-License-Identifier: MIT\n/**\n * Cache keys for Astro's experimental incremental static builds (Proposal 199).\n *\n * A key must cover every DATA input the page renders, not only its own record.\n * The module graph covers code; it cannot see related records, facet labels or\n * counts. Include those explicitly.\n */\nimport { createHash } from 'node:crypto';\nimport { loadPlaces } from './places-site.ts';\nimport type { PlacesFacets } from '../forge/places.ts';\n\n/** A short, stable hash of any number of parts. */\nexport function hashKey( ...parts: unknown[] ): string {\n\tconst hash = createHash( 'sha1' );\n\tfor ( const part of parts ) {\n\t\thash.update( String( part ?? '' ) ).update( String.fromCharCode( 0 ) );\n\t}\n\treturn hash.digest( 'base64url' ).slice( 0, 22 );\n}\n\n/** An epoch over every place's identity + modification stamp. */\nexport async function placesEpoch(): Promise< string > {\n\tconst records = await loadPlaces();\n\treturn hashKey(\n\t\t...records\n\t\t\t.map( ( record ) => record.slug + ':' + ( record.modified ?? record.id ) )\n\t\t\t.sort(),\n\t);\n}\n\n/** An epoch over the directory's facet labels and counts. */\nexport function facetsEpoch( facets: PlacesFacets ): string {\n\tconst line = ( entry: { value: string; label: string; count: number } ): string =>\n\t\tentry.value + ':' + entry.label + ':' + entry.count;\n\treturn hashKey(\n\t\t...facets.category.map( line ).sort(),\n\t\t...facets.location.map( line ).sort(),\n\t);\n}\n\n/** Alias kept for route readability: the taxonomy IS the facet set here. */\nexport function taxonomyEpoch(): Promise< string > {\n\treturn placesEpoch();\n}\n\n/**\n * A day bucket for pages whose SSR output includes a build-time clock.\n * The Open-now badge is recomputed client-side, but a cached page must not\n * ship a week-old initial state.\n */\nexport function dayBucket(): string {\n\treturn new Date().toISOString().slice( 0, 10 );\n}\n";
+}

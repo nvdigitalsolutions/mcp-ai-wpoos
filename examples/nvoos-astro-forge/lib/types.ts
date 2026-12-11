@@ -802,6 +802,17 @@ export interface SiteProfile {
 		 * parents) as a failed build on the next deploy.
 		 */
 		strictRoutes?: boolean;
+		/**
+		 * `true` enables Astro's experimental incremental static builds
+		 * (Proposal 199): the generated config sets
+		 * `cacheDir: './.astro-cache'` and `experimental.incrementalBuild`.
+		 *
+		 * Opt-in per site, deliberately: the cache only engages when a route
+		 * returns a `cacheKey`, and a key that omits rendered data serves stale
+		 * HTML. Keep `build.concurrency` at its default (1) — Astro disables the
+		 * cache above 1.
+		 */
+		incremental?: boolean;
 	};
 	/**
 	 * Performance opt-ins (Proposal 186 W3). Absent keeps every template

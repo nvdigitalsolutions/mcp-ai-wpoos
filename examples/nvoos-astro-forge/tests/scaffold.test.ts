@@ -2372,6 +2372,33 @@ describe( 'scaffold — build policy (route conflicts)', () => {
 	} );
 } );
 
+describe( 'scaffold — incremental builds (Proposal 199)', () => {
+	it( 'writes the cacheDir and experimental flag only when the profile asks', async () => {
+		const root = await tempDir();
+		const on = path.join( root, 'incremental' );
+		await scaffold( {
+			profile: { ...PROFILE, build: { incremental: true } },
+			targetDir: on,
+			template: 'blog',
+		} );
+
+		const manifest = JSON.parse( await readFile( path.join( on, 'nvoos.json' ), 'utf8' ) );
+		expect( manifest.build ).toEqual( { incremental: true } );
+		const config = await readFile( path.join( on, 'astro.config.mjs' ), 'utf8' );
+		expect( config ).toContain( "cacheDir: './.astro-cache'" );
+		expect( config ).toContain( 'experimental: { incrementalBuild: true }' );
+
+		// Off by default: the config always carries the gated expression, but the
+		// manifest has no build block, so `incrementalBuild` is false at runtime.
+		const off = path.join( root, 'plain' );
+		await scaffold( { profile: PROFILE, targetDir: off, template: 'blog' } );
+		const offManifest = JSON.parse( await readFile( path.join( off, 'nvoos.json' ), 'utf8' ) );
+		expect( offManifest.build ).toBeUndefined();
+		const offConfig = await readFile( path.join( off, 'astro.config.mjs' ), 'utf8' );
+		expect( offConfig ).toContain( 'manifest.build?.incremental === true' );
+	} );
+} );
+
 describe( 'scaffold — media snapshot (the CMS-less outage net)', () => {
 	it( 'refuses a media snapshot it cannot find', async () => {
 		// Same promise as content.snapshot: a net that is silently absent is

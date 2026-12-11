@@ -85,9 +85,21 @@ interface Props {
 	 * build one — a link to a missing file is worse than no link.
 	 */
 	markdownHref?: string;
+	/**
+	 * Open Graph type. Editorial routes pass `article`: a story shared as
+	 * `website` loses the article card and the published-time signals.
+	 */
+	ogType?: string;
+	/** Open Graph article facts. Emitted only when supplied. */
+	article?: {
+		published?: string;
+		modified?: string;
+		author?: string;
+		section?: string;
+	};
 }
 
-const { title, description, canonical, ogImage, seo, markdownHref } = Astro.props;
+const { title, description, canonical, ogImage, seo, markdownHref, ogType: ogTypeProp, article } = Astro.props;
 const meta: SeoHead = seo ?? {};
 const copy = useCopy();
 const siteTitle = manifest.name ?? 'Forge';
@@ -98,7 +110,14 @@ const buildId = String( import.meta.env.FORGE_BUILD_ID ?? '' ).trim();
 // 131 §2.1 — never double-brand a title that already carries the site name
 // (Rank Math/Yoast titles are final, usually `${page} - ${site}`).
 const fullTitle = title === 'Home' ? siteTitle : composeDocumentTitle(title, siteTitle);
-const pageUrl = canonical ?? (Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined);
+// A route may pass its canonical as a path ("/events/x/"). Resolve it against
+// the configured site: a relative canonical is the one form crawlers will not
+// trust, and it silently loses the page's own identity.
+const pageUrl = canonical
+	? new URL( canonical, Astro.site ?? Astro.url.origin ).href
+	: Astro.site
+		? new URL( Astro.url.pathname, Astro.site ).href
+		: undefined;
 // The SOURCE canonical is deliberately not rendered: it points at the
 // WordPress origin. `verify --seo` reports a dropped custom canonical.
 // The page's own robots directive wins, except on a staging/preview host: a
@@ -112,7 +131,7 @@ const robots = process.env.NVOOS_FORGE_NOINDEX === '1' ? 'noindex, nofollow' : (
 const pageDescription = clampDescription( description ?? meta.description );
 const ogTitle = meta.ogTitle ?? fullTitle;
 const ogDescription = clampDescription( meta.ogDescription ?? pageDescription );
-const ogType = meta.ogType ?? 'website';
+const ogType = ogTypeProp ?? meta.ogType ?? 'website';
 const ogSiteName = meta.ogSiteName ?? siteTitle;
 const socialImage = ogImage ?? meta.ogImage ?? meta.twitterImage ?? ( manifest.seoImage || undefined );
 const twitterCard = meta.twitterCard ?? (socialImage ? 'summary_large_image' : 'summary');
@@ -468,6 +487,10 @@ const forcedScheme =
 		{ogDescription && <meta property="og:description" content={ogDescription} />}
 		{pageUrl && <meta property="og:url" content={pageUrl} />}
 		{socialImage && <meta property="og:image" content={socialImage} />}
+		{article?.published && <meta property="article:published_time" content={article.published} />}
+		{article?.modified && <meta property="article:modified_time" content={article.modified} />}
+		{article?.author && <meta property="article:author" content={article.author} />}
+		{article?.section && <meta property="article:section" content={article.section} />}
 		<meta name="twitter:card" content={twitterCard} />
 		<meta name="twitter:title" content={twitterTitle} />
 		{twitterDescription && <meta name="twitter:description" content={twitterDescription} />}

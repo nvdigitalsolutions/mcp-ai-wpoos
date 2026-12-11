@@ -14,6 +14,8 @@ import { jsonLdFor, renderJsonLd } from '../../lib/seo.ts';
 import { buildGraph, homeCrumb } from '../../lib/seo-graph.ts';
 import manifest from '../../../nvoos.json';
 
+import { entryKey } from '../../lib/cache-keys.ts';
+
 export async function getStaticPaths() {
 	const posts = await getCollection('posts');
 	// Astro 7 spread params are flat slash-joined strings, not arrays.
@@ -23,6 +25,7 @@ export async function getStaticPaths() {
 		// getStaticPaths props are serialized and the store's `rendered`
 		// object does not survive that trip; a plain string prop does.
 		props: { post, body: post.rendered?.html },
+		cacheKey: entryKey(post),
 	}));
 }
 

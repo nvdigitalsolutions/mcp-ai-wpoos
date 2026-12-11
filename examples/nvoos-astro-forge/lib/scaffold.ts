@@ -344,7 +344,7 @@ export interface ForgeManifest {
 	 * generated `astro.config.mjs` set `prerenderConflictBehavior: "error"`.
 	 * Absent = Astro's `warn` default (the first path wins).
 	 */
-	build?: { strictRoutes?: boolean };
+	build?: { strictRoutes?: boolean; incremental?: boolean };
 	/** The form bridge block (114 §3.9) — endpoint/searchForms consumed by
 	 * the Form design component (env vars override at deploy time). */
 	forms?: {
@@ -6021,7 +6021,16 @@ async function scaffoldProject(
 		},
 		// Route-conflict policy (2026-11-22): opt-in strictness for the
 		// generated astro.config.mjs. Absent = Astro's `warn` default.
-		...( profile.build?.strictRoutes ? { build: { strictRoutes: true } } : {} ),
+		// Incremental builds (Proposal 199) are opt-in too: the config flag and
+		// the per-route cacheKey contract must ship together.
+		...( profile.build?.strictRoutes || profile.build?.incremental
+			? {
+					build: {
+						...( profile.build.strictRoutes ? { strictRoutes: true } : {} ),
+						...( profile.build.incremental ? { incremental: true } : {} ),
+					},
+			  }
+			: {} ),
 		tokens: profile.tokens,
 		design: profile.design,
 		designAudit: options.strictContrast ? 'strict' : 'warn',

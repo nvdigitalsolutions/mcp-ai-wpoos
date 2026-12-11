@@ -70,6 +70,11 @@ const imageDomains = [...new Set([...(wpHost ? [wpHost] : []), ...extraImageHost
 // gates duplicate content ids in a collection with the same setting.
 const prerenderConflictBehavior = manifest.build?.strictRoutes ? 'error' : 'warn';
 
+// Proposal 199 — opt-in incremental static builds. Off by default: only routes
+// that return a cacheKey from getStaticPaths() participate, and the cache must
+// live outside node_modules so `npm ci` cannot wipe it.
+const incrementalBuild = manifest.build?.incremental === true;
+
 // Proposal 186 W9 — self-hosted, preloaded fonts for the families the scaffold
 // verified are on the Google provider. `fontProviderFamilies` is empty when the
 // profile asks for the <link> path or no harvested family is on the allowlist,
@@ -91,6 +96,9 @@ export default defineConfig({
 	site,
 	security: { allowedDomains },
 	prerenderConflictBehavior,
+	...( incrementalBuild
+		? { cacheDir: './.astro-cache', experimental: { incrementalBuild: true } }
+		: {} ),
 	fonts: googleFonts,
 	// Hybrid local content (Proposal 106 P2): the src/content/*.mdx glob
 	// collections need the MDX integration.

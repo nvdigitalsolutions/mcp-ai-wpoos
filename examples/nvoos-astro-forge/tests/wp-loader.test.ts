@@ -389,24 +389,30 @@ describe('createWpLoader load()', () => {
 		}
 	});
 
-	it('resolves featured media by ID when _embed has none', async () => {
+	it('resolves featured media in one include= batch when _embed has none', async () => {
 		const store = { entries: [] as StoredEntry[], cleared: false };
 		const loader = createWpLoader({
 			site: PROFILE,
 			collection: { ...COLLECTION, restBase: 'wp/v2/product' },
 		});
-		const mediaRequests: string[] = [];
+		const mediaRequests: URL[] = [];
 		const fetchImpl = async (input: string | URL | Request): Promise<Response> => {
 			const url = new URL(String(input));
-			mediaRequests.push(url.pathname);
-			if (url.pathname.includes('/media/')) {
-				return new Response(JSON.stringify({ source_url: 'https://fixture.test/uploads/501.png' }), {
-					status: 200,
-					headers: { 'content-type': 'application/json' },
-				});
+			if (url.pathname.endsWith('/wp/v2/media')) {
+				mediaRequests.push(url);
+				const include = (url.searchParams.get('include') ?? '').split(',').filter(Boolean);
+				return new Response(
+					JSON.stringify(
+						include.map((id) => ({ id: Number(id), source_url: `https://fixture.test/uploads/${id}.png` }))
+					),
+					{ status: 200, headers: { 'content-type': 'application/json' } }
+				);
 			}
 			return new Response(
-				JSON.stringify([{ id: 9, title: { rendered: 'P' }, slug: 'p', content: { rendered: '<p>x</p>' }, featured_media: 501 }]),
+				JSON.stringify([
+					{ id: 9, title: { rendered: 'P' }, slug: 'p', content: { rendered: '<p>x</p>' }, featured_media: 501 },
+					{ id: 10, title: { rendered: 'Q' }, slug: 'q', content: { rendered: '<p>y</p>' }, featured_media: 502 },
+				]),
 				{ status: 200, headers: { 'content-type': 'application/json', 'x-wp-totalpages': '1' } }
 			);
 		};
@@ -420,7 +426,10 @@ describe('createWpLoader load()', () => {
 		}
 
 		expect(store.entries[0].data.featuredImage).toBe('https://fixture.test/uploads/501.png');
-		expect(mediaRequests.some((p) => p.includes('/media/501'))).toBe(true);
+		expect(store.entries[1].data.featuredImage).toBe('https://fixture.test/uploads/502.png');
+		// Two images, one request — the per-id loop is what made large imports slow.
+		expect(mediaRequests).toHaveLength(1);
+		expect(mediaRequests[0].searchParams.get('include')).toBe('501,502');
 	});
 
 	it('maps the nvoos-commerce/v1 envelope into the stable shape', async () => {
