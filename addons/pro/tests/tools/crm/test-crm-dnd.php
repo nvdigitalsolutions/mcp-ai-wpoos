@@ -187,15 +187,13 @@ class Test_CRM_DND extends WP_UnitTestCase {
 	public function test_unknown_warns_under_legacy() {
 		update_post_meta( $this->lead_id, WP_MCP_AI_CRM_DND::META_KEY, 'not-json' );
 
-		$result = WP_MCP_AI_CRM_Pre_Send_Gate::check( $this->payload() );
-		$method = new ReflectionMethod( WP_MCP_AI_CRM_Pre_Send_Gate::class, 'evaluate' );
-		$method->setAccessible( true );
-		$data = $method->invoke( null, $this->payload() );
+		$result  = WP_MCP_AI_CRM_Pre_Send_Gate::check( $this->payload() );
+		$preview = WP_MCP_AI_CRM_Pre_Send_Gate::preview( $this->payload() );
 
 		$this->assertTrue( $result );
 		$this->assertContains(
 			WP_MCP_AI_CRM_Pre_Send_Gate::REASON_DND_UNKNOWN,
-			array_column( $data['warnings'], 'code' )
+			array_column( $preview['warnings'], 'code' )
 		);
 	}
 
