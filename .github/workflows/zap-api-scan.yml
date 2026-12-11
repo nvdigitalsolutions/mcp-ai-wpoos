@@ -105,7 +105,7 @@ jobs:
 
           # Run a WP-CLI eval that dumps all REST routes as OpenAPI 3.0 JSON
           docker compose -f tests/qa/docker/docker-compose.qa.yml run --rm \
-            -v $(pwd):/plugin \
+            -v "$(pwd)":/plugin \
             --entrypoint sh \
             setup \
             -c '

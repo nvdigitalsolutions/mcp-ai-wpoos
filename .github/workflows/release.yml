@@ -163,8 +163,6 @@ jobs:
 
       - name: Create plugin directory structures (base-only + full)
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
-
           # ----------------------------------------------------------------
           # Two artifacts are produced from this job:
           #
