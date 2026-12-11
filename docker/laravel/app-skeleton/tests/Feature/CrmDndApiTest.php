@@ -12,9 +12,9 @@ use Tests\TestCase;
 /**
  * Proposal 194 P1-D — the do-not-disturb surface.
  *
- * The state is one row per (tenant, contact); an unknown record reads as
- * unknown, a channel block names its channels, clear writes a clear row and a
- * second estate's row is invisible.
+ * The state is one row per (tenant, contact); a missing record reads as clear,
+ * an unreadable record reads as unknown, a channel block names its channels,
+ * clear writes a clear row and a second estate's row is invisible.
  */
 class CrmDndApiTest extends TestCase
 {
@@ -52,14 +52,16 @@ class CrmDndApiTest extends TestCase
         ));
     }
 
-    public function test_a_contact_without_a_record_reads_unknown(): void
+    public function test_a_contact_without_a_record_reads_clear(): void
     {
         $this->getJson('/api/v1/crm/contacts/'.$this->contactId.'/dnd')
             ->assertOk()
             ->assertJsonPath('contact_id', $this->contactId)
-            ->assertJsonPath('status', 'unknown')
-            ->assertJsonPath('is_unknown', true)
-            ->assertJsonPath('is_blocked', false);
+            ->assertJsonPath('record_exists', false)
+            ->assertJsonPath('status', 'clear')
+            ->assertJsonPath('is_unknown', false)
+            ->assertJsonPath('is_blocked', false)
+            ->assertJsonPath('updated_at', null);
     }
 
     public function test_a_channel_block_round_trips(): void
@@ -115,6 +117,11 @@ class CrmDndApiTest extends TestCase
             ->assertJsonPath('status', 'clear')
             ->assertJsonPath('is_blocked', false);
 
+        $this->getJson('/api/v1/crm/contacts/'.$this->contactId.'/dnd')
+            ->assertOk()
+            ->assertJsonPath('record_exists', true)
+            ->assertJsonPath('status', 'clear');
+
         $this->assertSame(
             'clear',
             DB::table('nvoos_crm_dnd')->where('contact_id', $this->contactId)->value('status')
@@ -139,6 +146,8 @@ class CrmDndApiTest extends TestCase
 
         $this->getJson('/api/v1/crm/contacts/'.$this->contactId.'/dnd')
             ->assertOk()
-            ->assertJsonPath('is_unknown', true);
+            ->assertJsonPath('record_exists', false)
+            ->assertJsonPath('status', 'clear')
+            ->assertJsonPath('is_unknown', false);
     }
 }

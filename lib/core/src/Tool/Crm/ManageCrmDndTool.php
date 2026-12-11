@@ -5,7 +5,8 @@
  *
  * The tool is the audited writer: `set` blocks with a reason from the shared
  * pack, `clear` writes a clear record (so history survives) and `get` reports
- * `unknown` when no record exists. It never deletes silently.
+ * `clear` when no record exists. An unreadable stored row is reported as
+ * `unknown`. It never deletes silently.
  *
  * @package Nvoos\Core
  * @since   3.3.0
@@ -48,7 +49,7 @@ final class ManageCrmDndTool extends AbstractTool
 
     public function getDescription(): string
     {
-        return 'Reads, sets and clears a contact\'s do-not-disturb state. A block has a scope (global or named channels), a direction (outbound, inbound or both) and a reason from the shared pack; an unknown or unreadable state is reported as unknown, never as clearance.';
+        return 'Reads, sets and clears a contact\'s do-not-disturb state. A block has a scope (global or named channels), a direction (outbound, inbound or both) and a reason from the shared pack; a stored state that cannot be read is reported as unknown, never as clearance, while a contact with no record is clear.';
     }
 
     public function getRequiredCapability(): string
@@ -142,13 +143,17 @@ final class ManageCrmDndTool extends AbstractTool
 
     private function get(int $contactId): mixed
     {
-        $state = $this->dnd->get($contactId) ?? DndState::unknown('no_record');
+        $stored = $this->dnd->get($contactId);
+        $state  = $stored ?? DndState::unrecorded();
+
+        $payload = $this->payload($contactId, $state, null, false);
+        $payload['record_exists'] = null !== $stored;
 
         return $this->success(
-            $state->isUnknown()
-                ? 'No do-not-disturb record exists; the state is unknown.'
+            null === $stored
+                ? 'No do-not-disturb record exists; the contact is clear.'
                 : sprintf('Do-not-disturb state is %s.', $state->status),
-            $this->payload($contactId, $state, null, false)
+            $payload
         );
     }
 

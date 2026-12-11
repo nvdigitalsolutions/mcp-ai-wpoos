@@ -175,9 +175,16 @@ class CrmController
             return $this->notFound('Contact not found.');
         }
 
-        $state = $this->dnd->get($id) ?? DndState::unknown('no_record');
+        $stored = $this->dnd->get($id);
+        $state  = $stored ?? DndState::unrecorded();
 
-        return response()->json(array_merge(array('contact_id' => $id), $state->toArray()));
+        return response()->json(array_merge(
+            array(
+                'contact_id'    => $id,
+                'record_exists' => null !== $stored,
+            ),
+            $state->toArray()
+        ));
     }
 
     /**

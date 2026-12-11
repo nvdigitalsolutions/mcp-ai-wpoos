@@ -4,7 +4,9 @@
  * Per-contact do-not-disturb storage.
  *
  * A host stores one state per contact. `get()` returning null means "no record",
- * which the caller treats as unknown — a store failure must never read as
+ * which callers treat as the normal clear state: a suppression or block list
+ * says nothing about the contacts it does not mention. A stored row that cannot
+ * be read is `unknown`, and an adapter must never turn a store failure into
  * clearance. `save()` is the only writer and owns the audit entry.
  *
  * @package Nvoos\Core
@@ -24,6 +26,10 @@ interface DndStoreInterface
 {
     /**
      * The current state, or null when no record exists.
+     *
+     * Null means the contact is clear (no block was ever recorded). A row that
+     * exists but cannot be read must come back as an `unknown` state instead of
+     * null, so the caller can fail closed.
      */
     public function get(int $contactId): ?DndState;
 

@@ -3,10 +3,10 @@
 /**
  * DndStoreInterface over the estate's `nvoos_crm_dnd` table.
  *
- * `get()` returns null when no record exists (the caller decides that unknown),
- * and a stored row that the value object cannot understand comes back as
- * `unknown` rather than an exception — a broken row must fail closed, not block
- * every send with a 500.
+ * `get()` returns null when no record exists (the caller treats that as the
+ * normal clear state), and a stored row that the value object cannot understand
+ * comes back as `unknown` rather than an exception — a broken row must fail
+ * closed, not block every send with a 500.
  *
  * @package Nvoos\Laravel
  * @since   1.9.0

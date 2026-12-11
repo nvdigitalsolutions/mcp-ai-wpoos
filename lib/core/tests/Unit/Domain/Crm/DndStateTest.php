@@ -64,9 +64,23 @@ final class DndStateTest extends TestCase
         $this->assertSame(9, $state->setBy);
     }
 
+    public function test_an_unrecorded_contact_is_clear_without_a_write_timestamp(): void
+    {
+        $state = DndState::unrecorded();
+        $row   = $state->toArray();
+
+        $this->assertTrue($state->isClear());
+        $this->assertFalse($state->isUnknown());
+        $this->assertFalse($state->isBlocked());
+        $this->assertFalse($state->blocksOutbound('email'));
+        $this->assertFalse($state->blocksInbound());
+        $this->assertNull($row['updated_at']);
+        $this->assertSame(0, $row['set_by']);
+    }
+
     public function test_unknown_is_not_clear(): void
     {
-        $state = DndState::unknown('no_record');
+        $state = DndState::unknown('unreadable');
 
         $this->assertTrue($state->isUnknown());
         $this->assertFalse($state->isClear());
