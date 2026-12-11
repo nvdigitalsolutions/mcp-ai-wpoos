@@ -72,7 +72,7 @@ class WP_MCP_AI_Tool_Manage_Crm_Dnd implements WP_MCP_AI_Tool_Interface, WP_MCP_
 	 * @return string
 	 */
 	public function get_description() {
-		return __( 'Reads, sets and clears a contact\'s do-not-disturb state. A block has a scope (global or named channels), a direction (outbound, inbound or both) and a reason from the shared pack; an unreadable state is reported as unknown, never clearance.', 'mcp-ai-wpoos-pro' );
+		return __( 'Reads, sets and clears a contact\'s do-not-disturb state. A block has a scope (global or named channels), a direction (outbound, inbound or both) and a reason from the shared pack; a stored state that cannot be read is reported as unknown, never clearance, while a contact with no record is clear.', 'mcp-ai-wpoos-pro' );
 	}
 
 	/**

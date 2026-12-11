@@ -4522,7 +4522,7 @@ return array(
 			'readiness' => 'ready',
 			'parity' => 'new',
 			'probe' => 'call',
-			'reason' => 'Manages the per-contact do-not-disturb state over DndStoreInterface (Proposal 194, P1-D). A block carries a scope (global or named channels), a direction (outbound, inbound or both) and a reason from the shared pack; clear writes a clear record so the audit trail survives. The WordPress host stores it in `_crm_dnd` meta and audits every write; the Laravel host stores it in `nvoos_crm_dnd`. An unreadable record reads as unknown, never clear, and the pre-send gate fails closed on unknown under the strict profile.',
+			'reason' => 'Manages the per-contact do-not-disturb state over DndStoreInterface (Proposal 194, P1-D). A block carries a scope (global or named channels), a direction (outbound, inbound or both) and a reason from the shared pack; clear writes a clear record so the audit trail survives. The WordPress host stores it in `_crm_dnd` meta and audits every write; the Laravel host stores it in `nvoos_crm_dnd`. A missing record reads as clear; an unreadable record reads as unknown, never clear, and the pre-send gate fails closed on unknown under the strict profile.',
 			'evidence' => 'lib/core/tests/Unit/Tool/Crm/ManageCrmDndToolTest.php',
 			'annotations' => array( 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false ),
 		),

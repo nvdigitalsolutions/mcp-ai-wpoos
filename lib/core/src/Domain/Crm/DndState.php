@@ -5,8 +5,9 @@
  *
  * One record answers three questions the gate must never guess: whether the
  * contact is blocked, which channels the block covers and whether it applies to
- * outbound, inbound or both. `unknown` is a first-class state: an unreadable or
- * missing record is never treated as clearance.
+ * outbound, inbound or both. `unknown` is a first-class state: a stored record
+ * that cannot be read is never treated as clearance, while the absence of a
+ * record is the normal clear state.
  *
  * @package Nvoos\Core
  * @since   3.3.0
@@ -74,6 +75,17 @@ final class DndState
     public static function clear(int $setBy = 0): self
     {
         return new self(self::STATUS_CLEAR, self::SCOPE_GLOBAL, self::DIRECTION_BOTH, array(), '', '', $setBy, new DateTimeImmutable('now', new \DateTimeZone('UTC')));
+    }
+
+    /**
+     * No stored record exists: the contact is clear and nothing was written.
+     *
+     * Read surfaces use this instead of clear() so a missing row does not
+     * invent a write timestamp or a set_by actor.
+     */
+    public static function unrecorded(): self
+    {
+        return new self(self::STATUS_CLEAR, self::SCOPE_GLOBAL, self::DIRECTION_BOTH, array(), '', '', 0, null);
     }
 
     /**

@@ -3,8 +3,9 @@
  * CRM Do Not Disturb store.
  *
  * One meta record per contact (`_crm_dnd`). The value object owns the verdict;
- * this class owns persistence and the audit trail. A record that cannot be read
- * is `unknown`, never `clear` — the gate decides whether unknown blocks.
+ * this class owns persistence and the audit trail. No record is the normal
+ * `clear` state; a stored record that cannot be read is `unknown`, never
+ * `clear` — the gate decides whether unknown blocks.
  *
  * @package WP_MCP_AI_Pro
  * @since   3.5.0
@@ -53,11 +54,12 @@ class WP_MCP_AI_CRM_DND implements \Nvoos\Core\Domain\Contract\DndStoreInterface
 			return null;
 		}
 
-		$raw = get_post_meta( $contact_id, self::META_KEY, true );
-
-		if ( '' === $raw || null === $raw || false === $raw ) {
+		// An absent meta key is no record; a stored but unreadable value is not.
+		if ( ! metadata_exists( 'post', $contact_id, self::META_KEY ) ) {
 			return null;
 		}
+
+		$raw = get_post_meta( $contact_id, self::META_KEY, true );
 
 		if ( is_string( $raw ) ) {
 			$decoded = json_decode( $raw, true );
@@ -123,7 +125,7 @@ class WP_MCP_AI_CRM_DND implements \Nvoos\Core\Domain\Contract\DndStoreInterface
 	}
 
 	/**
-	 * The state the gate should evaluate, with missing records as `unknown`.
+	 * The state the gate should evaluate, with missing records as `clear`.
 	 *
 	 * @param int $contact_id Contact or lead id.
 	 * @return \Nvoos\Core\Domain\Crm\DndState
@@ -132,8 +134,9 @@ class WP_MCP_AI_CRM_DND implements \Nvoos\Core\Domain\Contract\DndStoreInterface
 		$store = new self();
 		$state = $store->get( $contact_id );
 
-		// No record is the normal state for every new contact: it is clear,
-		// not unknown. Unknown is reserved for a stored record that cannot be read.
-		return null === $state ? \Nvoos\Core\Domain\Crm\DndState::clear() : $state;
+		// No record is the normal state for every new contact: it is clear
+		// (unrecorded), not unknown. Unknown is reserved for a stored record that
+		// cannot be read.
+		return null === $state ? \Nvoos\Core\Domain\Crm\DndState::unrecorded() : $state;
 	}
 }

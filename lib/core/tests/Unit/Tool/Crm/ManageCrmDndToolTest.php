@@ -64,13 +64,39 @@ final class ManageCrmDndToolTest extends TestCase
         $this->assertArrayHasKey('contact_id', $result['error']['data']);
     }
 
-    public function test_get_reports_unknown_without_a_record(): void
+    public function test_get_reports_clear_without_a_record(): void
     {
         $result = $this->tool()->execute(array('contact_id' => 42, 'action' => 'get'), array('user_id' => 7));
 
         $this->assertTrue($result['success']);
+        $this->assertSame(DndState::STATUS_CLEAR, $result['data']['dnd']['status']);
+        $this->assertFalse($result['data']['dnd']['is_unknown']);
+        $this->assertFalse($result['data']['dnd']['is_blocked']);
+        $this->assertNull($result['data']['dnd']['updated_at']);
+        $this->assertFalse($result['data']['record_exists']);
+    }
+
+    public function test_get_reports_a_stored_clear_record_as_existing(): void
+    {
+        $this->store->save(42, DndState::clear(7));
+
+        $result = $this->tool()->execute(array('contact_id' => 42, 'action' => 'get'), array('user_id' => 7));
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(DndState::STATUS_CLEAR, $result['data']['dnd']['status']);
+        $this->assertTrue($result['data']['record_exists']);
+        $this->assertNotNull($result['data']['dnd']['updated_at']);
+    }
+
+    public function test_get_reports_an_unreadable_record_as_unknown(): void
+    {
+        $this->store->save(42, DndState::unknown('unreadable'));
+
+        $result = $this->tool()->execute(array('contact_id' => 42, 'action' => 'get'), array('user_id' => 7));
+
+        $this->assertTrue($result['success']);
         $this->assertTrue($result['data']['dnd']['is_unknown']);
-        $this->assertSame('no_record', $result['data']['dnd']['reason_code']);
+        $this->assertTrue($result['data']['record_exists']);
     }
 
     public function test_set_blocks_and_keeps_the_reason(): void

@@ -611,14 +611,15 @@ Actions: `warn` (audit + inbox item), `throttle` (halve the daily cap), `pause` 
 - `status`: `clear|blocked|unknown`.
 - `scope`: `global|channel`; `direction`: `outbound|inbound|both`.
 - Inbound DND pauses bots/auto-replies; a human takeover can still reply.
-- `unknown` fails closed in `strict`, warns in `legacy`.
+- No record is `clear` (a suppression list is a block list); `unknown` is reserved for a stored record that cannot be read.
+- `unknown` (an unreadable stored state) fails closed in `strict`, warns in `legacy`.
 - Every change writes an audit row with `set_by`, `reason_code` and `note`.
 
 ### 10.3 Exit criteria
 
 - A global DND stops every outbound channel.
 - An inbound DND stops auto-replies but not human replies.
-- A malformed store returns `unknown`, not `clear`.
+- A missing record returns `clear`; a malformed store returns `unknown`, not `clear`.
 
 ---
 
