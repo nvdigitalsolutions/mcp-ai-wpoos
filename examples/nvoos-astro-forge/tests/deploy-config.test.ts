@@ -167,6 +167,19 @@ describe( 'emitDeployConfig', () => {
 		expect( build ).toContain( 'WP_WC_CONSUMER_SECRET: ${{ secrets.WP_WC_CONSUMER_SECRET }}' );
 	} );
 
+	it( 'emits a gated repository-variable build env', async () => {
+		await emitDeployConfig( dir, {
+			mode: 'velocity',
+			mirrorRepo: 'nvdigitalsolutions/nvoos-forge-sites',
+			siteBranch: 'site/nugl',
+			buildEnv: [ { name: 'WP_SITE_URL', variable: 'FORGE_CMS_URL' } ],
+		} );
+		const { deploy } = await emitted();
+		expect( deploy ).toContain( "    if: vars.FORGE_CMS_URL != ''" );
+		const build = deploy.slice( deploy.indexOf( '- name: Build' ), deploy.indexOf( '- name: Mirror dist' ) );
+		expect( build ).toContain( 'WP_SITE_URL: ${{ vars.FORGE_CMS_URL }}' );
+	} );
+
 	it( 'rejects a malformed build env before writing anything', async () => {
 		await expect(
 			emitDeployConfig( dir, { mode: 'github-pages', buildEnv: [ { name: 'BAD NAME', value: 'x' } ] } )
@@ -176,7 +189,19 @@ describe( 'emitDeployConfig', () => {
 		).rejects.toThrow( /Duplicate or reserved build env/ );
 		await expect(
 			emitDeployConfig( dir, { mode: 'github-pages', buildEnv: [ { name: 'WP_SITE_URL' } ] } )
-		).rejects.toThrow( /exactly one of value or secret/ );
+		).rejects.toThrow( /exactly one of value, secret or variable/ );
+		await expect(
+			emitDeployConfig( dir, {
+				mode: 'github-pages',
+				buildEnv: [ { name: 'WP_SITE_URL', value: 'https://x', variable: 'FORGE_CMS_URL' } ],
+			} )
+		).rejects.toThrow( /exactly one of value, secret or variable/ );
+		await expect(
+			emitDeployConfig( dir, {
+				mode: 'github-pages',
+				buildEnv: [ { name: 'WP_SITE_URL', variable: 'BAD NAME' } ],
+			} )
+		).rejects.toThrow( /Invalid build env variable/ );
 	} );
 
 	describe( 'resolveBuildEnv', () => {
@@ -196,6 +221,15 @@ describe( 'emitDeployConfig', () => {
 		it( 'adds no Woo secrets for a public-only profile', () => {
 			expect( resolveBuildEnv( { url: 'https://blog.example.com', collections: [ { authMode: 'application-password' } ] } ) ).toEqual( [
 				{ name: 'WP_SITE_URL', value: 'https://blog.example.com' },
+			] );
+		} );
+
+		it( 'references a repository variable for a loopback CMS', () => {
+			expect( resolveBuildEnv( { url: 'http://127.0.0.1:8097' } ) ).toEqual( [
+				{ name: 'WP_SITE_URL', variable: 'FORGE_CMS_URL' },
+			] );
+			expect( resolveBuildEnv( { url: 'http://localhost:8097/' } ) ).toEqual( [
+				{ name: 'WP_SITE_URL', variable: 'FORGE_CMS_URL' },
 			] );
 		} );
 

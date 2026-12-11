@@ -176,13 +176,16 @@ export const DEFAULT_REFRESH_WINDOW_SECONDS = 600;
 
 /**
  * One extra Build-step environment variable. Set exactly one of `value`
- * (written to the workflow) or `secret` (emits `${{ secrets.NAME }}`, so the
- * value stays in repository secrets).
+ * (written to the workflow), `secret` (emits `${{ secrets.NAME }}`), or
+ * `variable` (emits `${{ vars.NAME }}`; the deploy job is gated on it being
+ * non-empty). Use `variable` for a CMS origin a clean CI runner must be told
+ * at deploy time — never bake a loopback URL into the workflow.
  */
 export interface DeployBuildEnv {
 	name: string;
 	value?: string;
 	secret?: string;
+	variable?: string;
 }
 
 /** Env names GitHub Actions accepts (and the shape our YAML emitter can write). */
@@ -191,6 +194,25 @@ const BUILD_ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 /** Env vars the build job sets itself — a buildEnv entry may not shadow them. */
 const RESERVED_BUILD_ENV = new Set( [ 'ASTRO_SITE', 'FORGE_BUILD_ID' ] );
 
+/** The repository variable a local-CMS build reads its public origin from. */
+export const CMS_BUILD_URL_VARIABLE = 'FORGE_CMS_URL';
+
+/** Whether a URL points at the local machine (unreachable from a CI runner). */
+function isLoopbackUrl( value: string ): boolean {
+	try {
+		const host = new URL( value ).hostname.toLowerCase();
+		return (
+			host === 'localhost' ||
+			host === '0.0.0.0' ||
+			host === '::1' ||
+			host === '[::1]' ||
+			host.startsWith( '127.' )
+		);
+	} catch {
+		return false;
+	}
+}
+
 /**
  * Resolve the CMS build environment a profile needs in CI. The generated
  * content layer reads these at build time; a dispatched rebuild runs on a
@@ -198,7 +220,8 @@ const RESERVED_BUILD_ENV = new Set( [ 'ASTRO_SITE', 'FORGE_BUILD_ID' ] );
  *
  * - `WP_SITE_URL` is the CMS origin (`profile.url`), NOT the public origin:
  *   the build fetches REST from the CMS even when the site is served from a
- *   different host.
+ *   different host. A loopback origin becomes `${{ vars.FORGE_CMS_URL }}` and
+ *   gates the job — a clean runner cannot reach localhost.
  * - A `wc-consumer` collection means the catalogue is behind WooCommerce keys;
  *   they are emitted as repository secrets under their conventional names.
  * - `deploy.buildEnv` entries override a derived entry by name (or add one),
@@ -212,7 +235,14 @@ export function resolveBuildEnv( profile: {
 	const entries: DeployBuildEnv[] = [];
 	const url = String( profile.url ?? '' ).replace( /\/+$/, '' );
 	if ( url ) {
-		entries.push( { name: 'WP_SITE_URL', value: url } );
+		// A deploy workflow runs on a clean runner: a loopback CMS cannot be
+		// fetched there. Reference the repository variable and gate the job
+		// (see buildEnvGate) instead of baking a dead URL.
+		entries.push(
+			isLoopbackUrl( url )
+				? { name: 'WP_SITE_URL', variable: CMS_BUILD_URL_VARIABLE }
+				: { name: 'WP_SITE_URL', value: url }
+		);
 	}
 	if ( ( profile.collections ?? [] ).some( ( collection ) => collection?.authMode === 'wc-consumer' ) ) {
 		entries.push( { name: 'WP_WC_CONSUMER_KEY', secret: 'WP_WC_CONSUMER_KEY' } );
@@ -234,6 +264,24 @@ function yamlScalar( value: string ): string {
 	return /^[A-Za-z0-9_./:@%+~-]+$/.test( value ) ? value : JSON.stringify( value );
 }
 
+/**
+ * The job-level `if:` for variable-backed build env. A missing repository
+ * variable resolves to an empty string, and a build against an empty CMS
+ * origin fails confusingly — skip the job instead.
+ */
+function buildEnvGate( entries: DeployBuildEnv[] | undefined ): string {
+	const names = [
+		...new Set(
+			( entries ?? [] )
+				.map( ( entry ) =>
+					typeof entry.variable === 'string' ? entry.variable : ''
+				)
+				.filter( Boolean )
+		),
+	];
+	return names.map( ( name ) => `vars.${ name } != ''` ).join( ' && ' );
+}
+
 /** The Build-step env lines, validated before anything is written. */
 function buildEnvLines( entries: DeployBuildEnv[] | undefined ): string[] {
 	const lines: string[] = [];
@@ -248,13 +296,22 @@ function buildEnvLines( entries: DeployBuildEnv[] | undefined ): string[] {
 		}
 		const hasValue = typeof entry.value === 'string' && entry.value !== '';
 		const hasSecret = typeof entry.secret === 'string' && entry.secret !== '';
-		if ( hasValue === hasSecret ) {
-			throw new Error( `build env "${ name }" must set exactly one of value or secret.` );
+		const hasVariable = typeof entry.variable === 'string' && entry.variable !== '';
+		const setCount = [ hasValue, hasSecret, hasVariable ].filter( Boolean ).length;
+		if ( setCount !== 1 ) {
+			throw new Error(
+				`build env "${ name }" must set exactly one of value, secret or variable.`
+			);
+		}
+		if ( hasVariable && ! BUILD_ENV_NAME.test( String( entry.variable ) ) ) {
+			throw new Error( `Invalid build env variable "${ String( entry.variable ) }".` );
 		}
 		seen.add( name );
 		lines.push(
-			hasSecret
-				? `          ${ name }: \${{ secrets.${ entry.secret } }}`
+			hasVariable
+				? `          ${ name }: \${{ vars.${ String( entry.variable ) } }}`
+				: hasSecret
+				? `          ${ name }: \${{ secrets.${ String( entry.secret ) } }}`
 				: `          ${ name }: ${ yamlScalar( entry.value as string ) }`
 		);
 	}
@@ -387,8 +444,10 @@ function buildJob( config: DeployConfig ): string {
 	const eventType = config.eventType ?? DEFAULT_EVENT_TYPE;
 	const windowSeconds = config.refreshWindowSeconds ?? DEFAULT_REFRESH_WINDOW_SECONDS;
 	const siteEnv = config.siteUrl ? `          ASTRO_SITE: ${ config.siteUrl }` : '';
+	const gate = buildEnvGate( config.buildEnv );
 	const lines = [
 		'  build-and-deploy:',
+		...( gate ? [ `    if: ${ gate }` ] : [] ),
 		'    runs-on: ubuntu-latest',
 		'    permissions:',
 		'      contents: read',
