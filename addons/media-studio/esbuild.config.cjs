@@ -80,8 +80,8 @@ const buildOptions = {
 	sourcemap:   ! isProd,
 	treeShaking: true,
 	banner:     {
-		js:  '/*! NV oOS Media Studio | GPL-3.0-or-later | source: https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/alpha-working/addons/media-studio | build: npm run build */',
-		css: '/*! NV oOS Media Studio | GPL-3.0-or-later | source: https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/alpha-working/addons/media-studio */',
+		js:  '/*! NV oOS Media Studio | GPL-3.0-or-later | source: https://github.com/nvdigitalsolutions/nvoos-media-studio | build: npm run build */',
+		css: '/*! NV oOS Media Studio | GPL-3.0-or-later | source: https://github.com/nvdigitalsolutions/nvoos-media-studio */',
 	},
 	plugins:     [
 		wpReactPlugin,

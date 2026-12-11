@@ -15,7 +15,7 @@ Layer-based image editor with brand-lock tokens, WCAG contrast checks, and prove
 
 Media Studio turns your Media Library into a layered canvas. Build a composition from existing images and text, mask the parts that matter, keep colours and type on-brand, and export a flattened image that carries a provenance record.
 
-The workspace runs entirely on your server. You can build, mask, brand-check, and export without any AI provider and without any other plugin.
+The workspace runs entirely on your server. Layers, masks, Brand Lock, the edit graph, export, and provenance are available as soon as the plugin is active. AI recipes extend the editor when a provider is configured, and sites that also run NV oOS unlock a wider recipe set and an assistant tool surface.
 
 = What you get =
 
@@ -28,18 +28,19 @@ The workspace runs entirely on your server. You can build, mask, brand-check, an
 
 = AI recipes (optional) =
 
-Recipes are hidden unless an image-capable provider is available.
+Recipes appear when an image-capable provider is available.
 
 * **With a provider configured under Settings → Connectors:** precise edit, cut-out, and recolour run through the WordPress AI Client. The plugin stores no API keys and talks to no provider until you run a recipe.
-* **With the NV oOS plugin connected:** additional recipes appear, including layer decomposition, object segmentation, depth and normal maps, layered SVG, and upscaling, plus an assistant tool surface.
+* **With NV oOS also active:** recipes expand to layer decomposition, object segmentation, depth and normal maps, layered SVG, and upscaling, plus an assistant tool surface.
 
-No recipe is required to use the editor. If no provider is configured, the recipes section explains how to add one and the rest of the canvas keeps working.
+The canvas is fully functional as soon as the plugin is active; recipes are an optional extension. If no provider is configured, the recipes panel explains how to add one and the rest of the canvas keeps working.
 
 = Requirements =
 
 * WordPress 6.7 or later.
 * PHP 8.1 or later.
 * The GD extension for composite export. Editing and saving documents works without it; export returns a clear message when GD is missing.
+* Optional companions: an AI provider for recipes, and NV oOS or the NV oOS Design System plugin for the extended recipe set and shared brand tokens.
 
 = Privacy =
 
@@ -70,6 +71,10 @@ No. If you want AI recipes, configure a provider once under **Settings → Conne
 
 Yes. Layers, masks, Brand Lock, the edit graph, export, and provenance all work locally.
 
+= Do I need NV oOS to use Media Studio? =
+
+Media Studio is a complete editor on its own: layers, masks, Brand Lock, the edit graph, export, and provenance work as soon as it is active. If your site also runs NV oOS, Media Studio connects to it for the extended recipe set and assistant tools.
+
 = Where are the canvas documents stored? =
 
 In a private `nvoos_canvas` post type as schema `nvoos-canvas-doc/v1`. They are not publicly queryable and are not exposed as a REST collection to anonymous users.
@@ -96,7 +101,7 @@ When a recipe produced or edited a layer, the export records IPTC 2025.1 AI fiel
 * Edit graph with masters, compare, and branch.
 * Composite export with IPTC 2025.1, SHA-256, and a C2PA-shaped manifest.
 * Optional single-image AI recipes through the WordPress AI Client.
-* Optional integration with NV oOS for advanced recipes and assistant tools.
+* Connects to NV oOS, when active, for the extended recipe set and assistant tools.
 
 == Upgrade Notice ==
 
@@ -115,11 +120,11 @@ No other hosts are contacted. There is no telemetry, no usage reporting, and no 
 
 == Source code ==
 
-This plugin is developed in the NV oOS monorepo:
+This plugin's source, tests and build configuration are public:
 
-https://github.com/nvdigitalsolutions/mcp-ai-wpoos/tree/alpha-working/addons/media-studio
+https://github.com/nvdigitalsolutions/nvoos-media-studio
 
-The bundled JavaScript and CSS in `assets/dist/` are built from `src/` with:
+It is maintained in the NV oOS monorepo and mirrored to that repository. The bundled JavaScript and CSS in `assets/dist/` are built from `src/` with:
 
 `npm ci && npm run build`
 
