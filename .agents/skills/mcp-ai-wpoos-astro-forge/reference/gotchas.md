@@ -4,6 +4,11 @@ Split out of `SKILL.md` (2026-11-11) to keep that file under Zed's ~100 KB
 skill-load limit. Every entry here is a real defect that shipped once; the
 short digest of the highest-traffic ones stays in `SKILL.md`.
 
+- **Directory/content-layer hardening (2026-12-11)** — numeric WP category IDs,
+  root `/<slug>/` collisions, relation meta, place featured/timezone/rating,
+  `dist`-cleared media, chrome/fonts/breadcrumbs, dialog centering:
+  [`directory-content-hardening.md`](directory-content-hardening.md).
+
 
 - **Astro 7 spread params are flat slash-joined strings, NOT arrays** —
   `getStaticPaths` for `src/pages/posts/[...parts].astro` must return

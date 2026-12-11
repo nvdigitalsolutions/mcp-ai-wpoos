@@ -68,6 +68,18 @@ build even though nothing needs building. Deployment settings:
 No runtime, no `/api`, no preview route. Media localization (`media.mode`) lives
 under `dist/media` — see the astro-forge `reference/performance-budget.md`.
 
+- **`astro build` empties `dist/`, including `dist/media`.** Run the media pass
+  **after the final build** and before `mirror-push`; a deploy from a bare build
+  hotlinks the CMS. Verify `dist/media` is non-empty and that only social
+  metadata (`og:image` / `twitter:image`) still names the CMS origin. On a slow
+  host the pass can exceed 30 minutes; `NVOOS_FORGE_MEDIA_REENCODE=0` +
+  `NVOOS_FORGE_MEDIA_INTRINSIC=0` completes it without WebP/dimension work
+  (astro-forge `reference/directory-content-hardening.md` §5).
+- **The pass replaces 4xx assets with `media/unavailable.svg`.** If the CMS has
+  the file but the local export omitted size variants, run
+  `wp media regenerate --only-missing` (the CLI image needs
+  `--entrypoint php -d memory_limit=1024M`) and re-run the pass.
+
 ## Tier 2 — managed (`deploy.runtime: "managed"`)
 
 - **Fails closed.** `mirror-push` exits 1 when the tree has no `server.js`, so a
