@@ -358,3 +358,59 @@ wp post meta get <id> _jf_args
 `jet_form_builder()->post_type->get_actions( $id )` is the reader the handler
 uses; if it returns a non-empty array with the expected `type`, the association
 is real rather than merely present in the database.
+
+## Installing the bridge from the repo: two gaps that read as bugs (2026-12-12)
+
+### 1. `vendor/` is empty in the repository
+
+`plugins/nvoos-forge-bridge/vendor/` is empty in git — the release build populates
+it. Drop the repo folder onto a site and the plugin activates, `/health` answers
+`200`, the CORS preflight passes, and then **every submission is a 500**:
+
+```
+Uncaught Error: Class "Nvoos\FormsCore\Http\Verdict" not found
+  in .../nvoos-forge-bridge/includes/rest/class-nvoos-forge-bridge-forms.php:145
+```
+
+The bridge's second autoloader looks in `vendor/nvoos/forms-core/src/`. Stage the
+package the way the build does:
+
+```bash
+mkdir -p vendor/nvoos/forms-core
+cp -r <repo>/lib/forms-core/src vendor/nvoos/forms-core/src
+```
+
+21 PHP files under `src/` (`Captcha Config Gate Http Idempotency Payload …`).
+Verify by submitting once — `{"ok":true}` means the whole chain resolved.
+
+### 2. Forms are opt-in, and the error says 404
+
+Both must be set or `handle_submit()` refuses before dispatch:
+
+```
+nvoos_forge_bridge_forms_enabled = 1
+nvoos_forge_bridge_forms_origins = https://site.example        (newline-separated)
+```
+
+The refusal is `{"code":"nvoos_forge_forms_disabled", … "status":404}` — a 404
+for a *configuration* gap, which reads like a routing problem. `forms_enabled()
+&& count(forms_origins()) > 0` is the availability test.
+
+CORS follows WordPress's `allowed_http_origins`, not the bridge: a cross-origin
+static site must appear there too, or the browser blocks the preflight even
+though the server would accept the POST. Confirm with
+`curl -i -X OPTIONS -H 'Origin: https://site.example'
+-H 'Access-Control-Request-Method: POST' …/forms/submit` and read
+`access-control-allow-origin`.
+
+### Proving it without a browser
+
+A JSON POST with the site's `Origin` is exactly what the enhanced path sends:
+
+```bash
+curl -s -X POST https://cms.example/wp-json/nvoos-forge/v1/forms/submit \
+  -H 'Origin: https://site.example' -H 'Content-Type: application/json' \
+  -d "{\"form\":\"Contact\",\"fields\":{\"name\":\"Test\",\"email\":\"qa@example.com\",\"message\":\"…\"},\"honeypot\":\"\",\"timestamp\":$(date +%s000),\"page\":\"/contact/\"}"
+```
+
+`{"ok":true}` = resolved, dispatched and mailed. Budget one email per test.
