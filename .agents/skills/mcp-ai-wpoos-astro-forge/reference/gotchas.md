@@ -431,3 +431,32 @@ before touching the site. No line at all means the request died before the
 actions; `refer=''` names cause 2 outright.
 
 Full ladder: `reference/form-bridge.md`.
+
+## Content rendered after a page view lands below the footer (2026-12-12)
+
+A page that renders `<Base>` *inside* a view component (`PageView`,
+`ArticleView`) emits the whole document — `<main>` and `<footer>` included. Any
+sibling the route adds after that component therefore sits **outside** the
+layout, after `</footer>`, which reads as a stray block at the bottom of the
+page rather than as a missing one.
+
+```astro
+{/* wrong — the band is emitted after the closing document */}
+<PageView page={entry} body={body} />
+{extra && <Band />}
+
+{/* right — the view has to expose a slot in its own markup */}
+<PageView page={entry} body={body}>
+  {extra && <Band slot="after" />}
+</PageView>
+```
+
+Prove it from the built HTML rather than the source — the index comparison is
+unambiguous, and `curl | grep <footer` is not:
+
+```js
+const form = html.indexOf('data-ds-contact');
+const mainClose = html.indexOf('</main>');
+const footer = html.indexOf('<footer');
+// want: form > -1 && form < mainClose && mainClose < footer
+```
