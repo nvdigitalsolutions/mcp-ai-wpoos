@@ -406,3 +406,28 @@ when the CMS page has no form of its own).
 Corollary: do not conclude "the CMS returned nothing, so the loader is broken"
 from one empty page. Check the length first; the loader faithfully shipped an
 empty string.
+
+## A bridged form "fails" while every gate passes (2026-12-12)
+
+Bridge submissions answer `200 {"ok":false, …"There was an error trying to
+submit form…"}` with `errors: []`, yet the bridge's own ladder is provably
+intact: a rogue `Origin` still gets `403 nvoos_forge_bad_origin` and a missing
+or bogus Turnstile token still gets `403 captcha_failed`.
+
+That combination means the request reached the native handler and the *handler*
+refused it. Two known causes, both in the CMS data/model rather than the site:
+
+1. **`_jf_actions` written by a script without `id`.** The handler keys its
+   action/condition/event maps on it; the only visible trace is
+   `Undefined array key "id" in …/actions/action-handler.php`.
+2. **Empty referrer.** JetFormBuilder runs the submitted page through
+   `wp_validate_redirect()`, which blanks any host that is not the CMS's own —
+   so every headless deployment loses it. Fixed in bridge 0.6.2
+   (`allowed_redirect_hosts` scoped to the dispatch).
+
+Instrument `jet-form-builder/form-handler/before-send` and read
+`$handler->refer`, `$handler->form_id` and `count( jet_fb_action_handler()->get_all() )`
+before touching the site. No line at all means the request died before the
+actions; `refer=''` names cause 2 outright.
+
+Full ladder: `reference/form-bridge.md`.

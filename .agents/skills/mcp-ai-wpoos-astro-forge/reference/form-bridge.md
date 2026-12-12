@@ -296,9 +296,13 @@ Actions live in the `_jf_actions` **JSON string** meta, one entry per action:
 
 ```php
 array( array(
-  'type'       => 'send_email',
-  'is_execute' => true,
-  'settings'   => array( 'send_email' => array(
+  'type'          => 'send_email',
+  'id'            => 1,                      // REQUIRED — see below
+  'is_execute'    => true,
+  'conditions'    => array(),
+  'events'        => array(),
+  'provideEvents' => array(),
+  'settings'      => array( 'send_email' => array(
      'mail_to'          => 'custom',          // or admin | form
      'custom_email'     => 'inbox@example.com',
      'reply_to'         => 'form',
@@ -321,6 +325,115 @@ returns `{"ok":true}`; the no-JS path posts multipart and answers `302` to
 with `redirect: 'manual'` before concluding anything.
 
 One live form submission costs one real email. Test once, then stop.
+
+### `id` is load-bearing once the form is dispatched
+
+The handler keys its action, condition and event maps on `$form_action['id']`
+(`save_form_action()` reads it unconditionally). A script that writes
+`_jf_actions` without it still *looks* right — `get_actions()` returns the
+entry, `count()` is 1 — but `save_action()` stores everything under a `null`
+key, and the form can fail with the generic "there was an error trying to
+submit form" while the PHP log only carries
+`Undefined array key "id" in …/includes/actions/action-handler.php`.
+
+Read an editor-created form on the same install and copy its shape rather than
+inventing it: every one of them carries `id`, `conditions`, `events` and
+`provideEvents`.
+
+## Cross-origin referrers (the failure that looks like a broken form)
+
+**Symptom.** Every submission answers `200 {"ok":false, …"There was an error
+trying to submit form. Please try again later."}` with `errors: []`, while the
+bridge's own gates are provably fine (a rogue `Origin` still gets
+`403 nvoos_forge_bad_origin`, a bad token still gets `403 captcha_failed`).
+
+**Cause.** JetFormBuilder stores the submitted page through
+`set_referrer()` → `esc_url_raw()` → `wp_validate_redirect($refer)`. That last
+call **blanks any host that is not the installation's own**. A forged site is
+served from a different origin by design, so `$handler->refer` is `''` and
+`process_form()` short-circuits on `if ( ! $this->form_id || ! $this->refer )`
+— before `jet-form-builder/form-handler/before-send` fires and before a single
+action runs. Nothing in the bridge's own audit trail looks wrong, because the
+bridge did its job.
+
+**Fix.** Bridge 0.6.2 adds the hosts from the operator's existing
+`forms_origins` allowlist to `allowed_redirect_hosts` for the duration of the
+dispatch, and removes the filter in a `finally`. Sites on an older bridge can
+work around it by posting a `page` on the CMS's own host, but the page recorded
+for the site owner is then wrong — upgrade instead.
+
+**Diagnostic ladder.** Instrument the handler rather than guessing:
+
+```php
+add_action( 'jet-form-builder/form-handler/before-send', function ( $handler ) {
+	error_log( 'refer=' . var_export( $handler->refer, true )
+		. ' form_id=' . var_export( $handler->form_id, true )
+		. ' actions=' . count( jet_fb_action_handler()->get_all() ) );
+}, 1 );
+```
+
+No line at all → the request died before the actions (this bug, or an invalid
+form id). A line with `refer=''` → this bug. A line with a referrer and no
+`jet-form-builder/before-do-action/<type>` → the action list, not the request.
+
+Rate limiting hides retries: the bridge throttles per IP (5 per 10 minutes) and
+the transient is `nvoos_forge_bridge_forms_rate_` . `md5($ip)`. Delete it
+between probes rather than waiting:
+
+```bash
+wp transient delete nvoos_forge_bridge_forms_rate_$(php -r 'echo md5("203.0.113.1");')
+```
+
+## Enabling Turnstile on the bridge
+
+Three options, and **the site must already render the widget** — the bridge
+fails closed, so flipping the provider before the markup ships locks every
+visitor out:
+
+```bash
+wp option update nvoos_forge_bridge_forms_captcha_provider turnstile
+wp option update nvoos_forge_bridge_forms_captcha_site_key  <public site key>
+wp option update nvoos_forge_bridge_forms_captcha_secret    <secret>
+```
+
+Then `manifest.forms.turnstile = { "siteKey": "<public>", "action":
+"nvoos_forge_form" }` drives `Form.astro`, and the bridge verifies `success` +
+`action` + `hostname` (the hostname must equal the allowlisted origin).
+
+**Verify the pair before trusting it.** A dummy token separates a wrong secret
+from a wrong token:
+
+```bash
+curl -s https://challenges.cloudflare.com/turnstile/v0/siteverify \
+  -d secret=<secret> -d response=dummy
+# invalid-input-response -> secret is valid
+# invalid-input-secret   -> wrong or rotated secret
+```
+
+**Every host the site is previewed on needs a widget entry.** Turnstile only
+issues a token on hostnames in the widget's domain list, and the bridge pins the
+verified hostname to the origin, so a preview host missing from the widget list
+fails twice over. Add the preview host at creation time — it cannot be inferred
+from the repository, because the forge does not record the deployed URL.
+
+A Turnstile **write** needs the `challenge-widgets.write` (Turnstile Sites
+Write) scope. A read-only Cloudflare connection can list widgets but cannot
+create one: it answers `403 Authentication error` and names the accepted scopes.
+Creating the widget in the dashboard is the fallback.
+
+## Cloudways SSH uploads are shell-jailed
+
+`scp` to an absolute path outside the login home reports
+`dest open "…": No such file or directory` even when the directory is writable.
+Copy to the home directory first, then `cp` inside the SSH session:
+
+```bash
+scp -i key local.php user@host:file.php
+ssh -i key user@host "cp file.php /home/<acct>.cloudwaysapps.com/<app>/public_html/…"
+```
+
+The same jail makes `wp eval-file /tmp/x.php` answer *does not exist* after a
+successful `scp /tmp/x.php` — the file landed in the home directory instead.
 
 ### Creating the form without the editor
 
