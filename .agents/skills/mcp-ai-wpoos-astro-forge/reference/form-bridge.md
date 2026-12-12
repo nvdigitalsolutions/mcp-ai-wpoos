@@ -394,6 +394,10 @@ visitor out:
 wp option update nvoos_forge_bridge_forms_captcha_provider turnstile
 wp option update nvoos_forge_bridge_forms_captcha_site_key  <public site key>
 wp option update nvoos_forge_bridge_forms_captcha_secret    <secret>
+
+Undo with `wp option update nvoos_forge_bridge_forms_captcha_provider ''` —
+the gate runs only when the provider is `turnstile` *and* the secret is
+non-empty, so clearing either one restores unverified delivery.
 ```
 
 Then `manifest.forms.turnstile = { "siteKey": "<public>", "action":

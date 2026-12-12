@@ -378,10 +378,22 @@ node scripts/forge.mjs verify sites/<name>.json --target <dir> --minimal --fonts
   the snapshot before the network and a dead derivative cannot silently
   un-ship a font or photo.
 - **Forms.** The PUBLIC Turnstile site key lives in `forms.turnstile.siteKey`;
-  the paired secret must be set in the **Velocity app environment** as
-  `TURNSTILE_SECRET` (never the profile/repo). After a cutover or key rotation,
-  check the widget renders and submit one real enquiry — a key/secret mismatch
-  is a runtime `siteverify` rejection, not a build failure.
+  the paired secret does not, and where it goes depends on `forms.delivery`:
+  `direct` keeps it in the **Velocity app environment** as `TURNSTILE_SECRET`,
+  while `bridge` keeps it on the WordPress side as the
+  `nvoos_forge_bridge_forms_captcha_secret` option (with
+  `…_captcha_provider=turnstile` and `…_captcha_site_key` beside it). Neither
+  secret belongs in the profile or the repository.
+- **Ship the widget before enabling the secret.** The bridge fails closed, so
+  setting `…_captcha_provider` while the deployed site still renders no widget
+  locks every visitor out. Deploy the site, confirm `data-sitekey` is in the
+  live HTML, then flip the provider. Undo in one line:
+  `wp option update nvoos_forge_bridge_forms_captcha_provider ''`.
+- After a cutover or key rotation, check the widget renders and submit one real
+  enquiry — a key/secret mismatch is a runtime `siteverify` rejection, not a
+  build failure. A widget only issues tokens on hostnames in its Cloudflare
+  domain list, so **every host the site is previewed on needs its own entry**,
+  and the bridge pins the verified hostname to the allowlisted origin.
 - **Build id.** `FORGE_BUILD_ID` is baked into every page as
   `<meta name="forge-build">` and into `deploy.json`; CI sets it from
   `${GITHUB_SHA}-${GITHUB_RUN_ID}`. The monorepo smoke runs `forge deployed`
