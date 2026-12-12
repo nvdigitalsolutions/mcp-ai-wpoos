@@ -431,3 +431,52 @@ before touching the site. No line at all means the request died before the
 actions; `refer=''` names cause 2 outright.
 
 Full ladder: `reference/form-bridge.md`.
+## 2026-12-12 — three head-and-token traps a polish pass exposed
+
+Each was invisible in the source and only showed in the *deployed* artifact.
+
+### 1. Two `.call-button`s, two design systems
+
+`global.css` ships `--forge-accent: #0f6b4f` (green) and draws `.call-button`
+with `--forge-call-radius` falling back to `--forge-radius-sm` (6px). A site
+sheet then draws the same class as a 999px azure pill. Both survive bundling, so
+which one a reader sees depends on order — one CTA green and square, another
+blue and round, on the same page.
+
+Pin the tokens where the site overrides its own look:
+
+```css
+html[data-polish] {
+	--forge-accent: var(--nugl-link);
+	--forge-call-radius: 999px;
+	--forge-cta-radius: 999px;
+}
+```
+
+Also check the hover state: the base sheet pairs `azure-deep` with
+`color:#fff !important`. The house rule forbids white on azure — use ink on
+azure, paper on ink.
+
+### 2. A global heading scale reaches inside cards
+
+Adding `h2 { font-size: <display step> }` for band heads also hits
+`.story-card__title`, which is an `h2` for outline reasons. Six cards at 3rem is
+a wall, and a long policy headline wraps to four lines. Keep the display scale
+for section heads and give card titles their own step (`.story-card__title`,
+with the lead one step up). Do not "fix" this by changing the tag to `h3` — the
+card sits under the page `h1`, so `h2` is the correct level.
+
+### 3. Footer rules and sticky bars under a sticky header
+
+- A builder footer often draws a hairline under **every** paragraph and link.
+  Twenty-two rules in three columns reads as a table. Remove them per item and
+  keep one rule above the bottom bar.
+- A filter bar at `position: sticky; top: 0` docks *behind* a sticky header
+  (`z-index: 60`, 79px desktop / 67px under 767px). Anchor it at the header's
+  height with a lower `z-index` (40), and add a paper backdrop so rows do not
+  show through the couple of pixels between them.
+
+Measurement note: `html { scroll-behavior: smooth }` makes `window.scrollTo()`
+animate, so an immediate `scrollY` read is `0` and a sticky bar looks broken in
+a probe. Set `scrollBehavior='auto'` first, and remove the age dialog rather
+than `close()` it — closing bypasses the page's own scroll unlock.
