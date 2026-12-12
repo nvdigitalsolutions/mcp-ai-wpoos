@@ -171,6 +171,7 @@ final class Frontend_Redirect {
 	 */
 	private static function serve_management_health(): void {
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress core cache constant, scoped to this response.
 			define( 'DONOTCACHEPAGE', true );
 		}
 
