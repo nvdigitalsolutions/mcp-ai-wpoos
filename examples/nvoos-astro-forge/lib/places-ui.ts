@@ -73,6 +73,7 @@ export function placesRouteFiles( profile: SiteProfile, options: { claims?: bool
 		{ path: 'src/styles/places.css', content: PLACES_CSS },
 		{ path: 'src/scripts/place-open.js', content: openStateClient() },
 		{ path: 'src/components/places/Rating.astro', content: ratingComponent() },
+		{ path: 'src/components/places/LicenceLine.astro', content: licenceLine() },
 		{ path: 'src/components/places/PlaceCard.astro', content: placeCard() },
 		{ path: 'src/components/places/PlaceFacts.astro', content: placeFacts() },
 		{ path: 'src/components/places/Gallery.astro', content: gallery() },
@@ -2002,6 +2003,7 @@ import PlaceReviews from '../../components/places/PlaceReviews.astro';
 import ProviderLinks from '../../components/places/ProviderLinks.astro';
 ${ claims ? "import ClaimBand from '../../components/place/ClaimBand.astro';" : '' }
 import Rating from '../../components/places/Rating.astro';
+import LicenceLine from '../../components/places/LicenceLine.astro';
 import { loadPlaces, providersFor, relatedTo } from '../../lib/places-site.ts';
 import { dayBucket, hashKey, taxonomyEpoch } from '../../lib/cache-keys.ts';
 import { placesConfig } from '../../lib/places.generated.ts';
@@ -2214,6 +2216,9 @@ const graph = {
 			</p>
 			{record.claim.approved && <p class="place-badge place-badge--verified">Verified listing</p>}
 			{record.details.featured && <p class="place-badge">Featured listing</p>}
+			{record.licence.status !== '' && record.licence.status !== 'unverified' && (
+				<LicenceLine licence={record.licence} />
+			)}
 
 			<div class="place-actions" aria-label="Quick actions">
 				{booking ? (
@@ -3605,4 +3610,94 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
  */
 function placesCacheKeysLib(): string {
 	return "// SPDX-License-Identifier: MIT\n/**\n * Cache keys for Astro's experimental incremental static builds (Proposal 199).\n *\n * A key must cover every DATA input the page renders, not only its own record.\n * The module graph covers code; it cannot see related records, facet labels or\n * counts. Include those explicitly.\n */\nimport { createHash } from 'node:crypto';\nimport { loadPlaces } from './places-site.ts';\nimport type { PlacesFacets } from '../forge/places.ts';\n\n/** A short, stable hash of any number of parts. */\nexport function hashKey( ...parts: unknown[] ): string {\n\tconst hash = createHash( 'sha1' );\n\tfor ( const part of parts ) {\n\t\thash.update( String( part ?? '' ) ).update( String.fromCharCode( 0 ) );\n\t}\n\treturn hash.digest( 'base64url' ).slice( 0, 22 );\n}\n\n/** An epoch over every place's identity + modification stamp. */\nexport async function placesEpoch(): Promise< string > {\n\tconst records = await loadPlaces();\n\treturn hashKey(\n\t\t...records\n\t\t\t.map( ( record ) => record.slug + ':' + ( record.modified ?? record.id ) )\n\t\t\t.sort(),\n\t);\n}\n\n/** An epoch over the directory's facet labels and counts. */\nexport function facetsEpoch( facets: PlacesFacets ): string {\n\tconst line = ( entry: { value: string; label: string; count: number } ): string =>\n\t\tentry.value + ':' + entry.label + ':' + entry.count;\n\treturn hashKey(\n\t\t...facets.category.map( line ).sort(),\n\t\t...facets.location.map( line ).sort(),\n\t);\n}\n\n/** Alias kept for route readability: the taxonomy IS the facet set here. */\nexport function taxonomyEpoch(): Promise< string > {\n\treturn placesEpoch();\n}\n\n/**\n * A day bucket for pages whose SSR output includes a build-time clock.\n * The Open-now badge is recomputed client-side, but a cached page must not\n * ship a week-old initial state.\n */\nexport function dayBucket(): string {\n\treturn new Date().toISOString().slice( 0, 10 );\n}\n";
+}
+
+/**
+ * The licence line on a place page (proposal 197 Phase 5).
+ *
+ * It cites the check, not the scrape: status, the register that was checked and
+ * the date. A `stale` record is shown as needing a re-check, never as verified.
+ */
+function licenceLine(): string {
+	return `---
+interface Licence {
+	status: string;
+	number: string;
+	type: string;
+	state: string;
+	expiresAt: string;
+	checkedAt: string;
+	source: string;
+}
+
+interface Props {
+	licence: Licence;
+}
+
+const { licence } = Astro.props;
+
+const labels: Record< string, string > = {
+	verified: 'Licence verified',
+	expired: 'Licence expired',
+	stale: 'Licence re-check needed',
+	rejected: 'Licence not verified',
+};
+
+const label = labels[ licence.status ] ?? 'Licence';
+
+const checked = licence.checkedAt
+	? new Date( licence.checkedAt ).toLocaleDateString( 'en-GB', {
+			day: 'numeric',
+			month: 'short',
+			year: 'numeric',
+	  } )
+	: '';
+
+const expiry = licence.expiresAt || '';
+---
+
+<p class={'place-licence place-licence--' + licence.status}>
+	<span class="place-licence__badge">{label}</span>
+	{licence.number && (
+		<span class="place-licence__number">
+			{licence.type ? licence.type + ' · ' : ''}{licence.number}
+			{licence.state ? ' · ' + licence.state : ''}
+		</span>
+	)}
+	{expiry && (
+		<span class="place-licence__meta">
+			{licence.status === 'expired' ? 'Expired ' : 'Expires '}{expiry}
+		</span>
+	)}
+	{checked && licence.source && (
+		<a class="place-licence__source" href={licence.source} rel="noopener" target="_blank">
+			Checked {checked}
+		</a>
+	)}
+</p>
+
+<style>
+	.place-licence {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+		margin: 0.75rem 0 0;
+		font-size: 0.85rem;
+	}
+	.place-licence__badge {
+		font-weight: 700;
+		padding: 0.2rem 0.55rem;
+		border-radius: 999px;
+		border: 1px solid currentColor;
+	}
+	.place-licence--verified .place-licence__badge { color: #14532d; background: #f0fdf4; }
+	.place-licence--expired .place-licence__badge,
+	.place-licence--stale .place-licence__badge { color: #78350f; background: #fffbeb; }
+	.place-licence--rejected .place-licence__badge { color: #7f1d1d; background: #fef2f2; }
+	.place-licence__number { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+	.place-licence__meta, .place-licence__source { color: var(--forge-muted, #4b5563); }
+	.place-licence__source { text-decoration: underline; }
+</style>
+`;
 }

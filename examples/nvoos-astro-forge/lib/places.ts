@@ -156,6 +156,27 @@ export interface PlacesProviderGroups {
 	ordering: PlacesProviderLink[];
 }
 
+/**
+ * Licensing state recorded by the forge bridge (proposal 197 Phase 5).
+ *
+ * `status` is the bridge's computed result, never a scraped page: a human
+ * checked the state register and the bridge stored the outcome with the
+ * licence's own expiry. `stale` means the listing was renamed after the check.
+ */
+export interface PlacesLicence {
+	/** unverified | verified | expired | rejected | stale */
+	status: string;
+	number: string;
+	type: string;
+	state: string;
+	/** YYYY-MM-DD. */
+	expiresAt: string;
+	/** ISO timestamp of the last human check. */
+	checkedAt: string;
+	/** The register the check was made against. */
+	source: string;
+}
+
 /** Ownership state inherited from a directory migration. */
 export interface PlacesClaim {
 	/** The listing advertises a claim flow. */
@@ -230,6 +251,8 @@ export interface PlacesRecord {
 	featuredMedia: number | null;
 	socials: PlacesSocials;
 	claim: PlacesClaim;
+	/** The licence record the public page can cite (empty when none exists). */
+	licence: PlacesLicence;
 	details: PlacesDetails;
 	/** Where the record came from — the CMS origin, never the public origin. */
 	source: { origin: string; restBase: string; fetchedAt: string | null };
@@ -1072,6 +1095,17 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 		claim: {
 			claimable: asBool( details.claimable ?? details.et_claimable ),
 			approved: asBool( details.claimApproved ?? details.et_claim_approve ),
+		},
+		licence: {
+			// The bridge writes plain meta keys; a migrated `_place_details` blob
+			// carries camelCase variants, so both are read (meta wins).
+			status: asString( meta.licence_status ?? details.licence_status ?? details.licenceStatus ) ?? '',
+			number: asString( meta.licence_number ?? details.licence_number ?? details.licenceNumber ) ?? '',
+			type: asString( meta.licence_type ?? details.licence_type ?? details.licenceType ) ?? '',
+			state: asString( meta.licence_state ?? details.licence_state ?? details.licenceState ) ?? '',
+			expiresAt: asString( meta.licence_expires_at ?? details.licence_expires_at ?? details.licenceExpiresAt ) ?? '',
+			checkedAt: asString( meta.licence_checked_at ?? details.licence_checked_at ?? details.licenceCheckedAt ) ?? '',
+			source: absoluteUrl( meta.licence_source ?? details.licence_source ?? details.licenceSource, origin ) ?? '',
 		},
 		details: {
 			featured: asBool( details.featured ?? details.et_featured ?? details.et_paid ),
