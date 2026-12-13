@@ -84,6 +84,10 @@ describe( 'claims files', () => {
 		expect( paths ).toContain( 'src/pages/api/claims/claim.ts' );
 		expect( paths ).toContain( 'src/pages/api/claims/verify.ts' );
 		expect( paths ).toContain( 'src/pages/api/claims/save.ts' );
+		expect( paths ).toContain( 'src/pages/api/claims/invite.ts' );
+		expect( paths ).toContain( 'src/pages/api/claims/accept-invite.ts' );
+		expect( paths ).toContain( 'src/pages/api/claims/appeal.ts' );
+		expect( paths ).toContain( 'src/pages/account/invite.astro' );
 		expect( paths ).toContain( 'src/pages/account/index.astro' );
 		expect( paths ).toContain( 'src/pages/account/[key].astro' );
 		expect( paths ).toContain( 'src/pages/places-claims.json.ts' );
@@ -136,5 +140,56 @@ describe( 'the claim band on a place page', () => {
 		expect( source ).toContain( "import ClaimBand from '../../components/place/ClaimBand.astro';" );
 		expect( source ).toContain( 'record.claim.claimable && !record.claim.approved' );
 		expect( source ).toContain( '<ClaimBand postId={record.id}' );
+	} );
+} );
+
+describe( 'team invitations and appeals', () => {
+	const file = ( path: string ): string =>
+		claimsRouteFiles( managed ).find( ( entry ) => entry.path === path )?.content ?? '';
+
+	it( 'accepts an invitation with a POST, never a GET', () => {
+		const accept = file( 'src/pages/api/claims/accept-invite.ts' );
+
+		expect( accept ).toContain( 'export const POST' );
+		expect( accept ).not.toContain( 'export const GET' );
+		expect( accept ).toContain( "'/claims/accept-invite'" );
+	} );
+
+	it( 'renders the invitation page without consuming the token', () => {
+		const page = file( 'src/pages/account/invite.astro' );
+
+		expect( page ).toContain( 'export const prerender = false;' );
+		expect( page ).toContain( 'privateHeaders( Astro.response.headers )' );
+		expect( page ).toContain( 'action="/api/claims/accept-invite"' );
+		// The page is a button, not a side effect: no bridge call in frontmatter.
+		expect( page ).not.toContain( "bridge( '/claims/accept-invite'" );
+	} );
+
+	it( 'carries the invitation through the sign-in round trip', () => {
+		const page = file( 'src/pages/account/invite.astro' );
+		const index = file( 'src/pages/account/index.astro' );
+
+		expect( page ).toContain( "encodeURIComponent( next )" );
+		expect( index ).toContain( 'safeNext( nextParam' );
+		expect( index ).toContain( 'value={nextTarget}' );
+	} );
+
+	it( 'offers the owner an invite form and a withdraw action', () => {
+		const detail = file( 'src/pages/account/[key].astro' );
+
+		expect( detail ).toContain( 'action="/api/claims/invite"' );
+		expect( detail ).toContain( 'value="revoke"' );
+		expect( detail ).toContain( 'value="read_only"' );
+		expect( detail ).toContain( "{can.team &&" );
+	} );
+
+	it( 'reopens a rejected claim only through the appeal route', () => {
+		const detail = file( 'src/pages/account/[key].astro' );
+		const appeal = file( 'src/pages/api/claims/appeal.ts' );
+
+		expect( detail ).toContain( "=== 'rejected'" );
+		expect( detail ).toContain( 'action="/api/claims/appeal"' );
+		expect( appeal ).toContain( 'export const POST' );
+		expect( appeal ).toContain( "'/claims/' + id + '/appeal'" );
 	} );
 } );

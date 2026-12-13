@@ -113,6 +113,10 @@ export function claimsRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		{ path: 'src/pages/api/claims/claim.ts', content: claimRoute() },
 		{ path: 'src/pages/api/claims/verify.ts', content: verifyRoute() },
 		{ path: 'src/pages/api/claims/save.ts', content: saveRoute() },
+		{ path: 'src/pages/api/claims/invite.ts', content: inviteRoute() },
+		{ path: 'src/pages/api/claims/accept-invite.ts', content: acceptInviteRoute() },
+		{ path: 'src/pages/api/claims/appeal.ts', content: appealRoute() },
+		{ path: 'src/pages' + config.portalBase + '/invite.astro', content: invitePage() },
 		{ path: 'src/pages' + config.portalBase + '/index.astro', content: accountIndex( config ) },
 		{ path: 'src/pages' + config.portalBase + '/[key].astro', content: accountDetail( config ) },
 		{ path: 'src/pages/places-claims.json.ts', content: claimsStateEndpoint() },
@@ -507,7 +511,7 @@ function accountIndex( config: ClaimsConfig ): string {
 // into dist and never cached.
 import Base from '../../layouts/Base.astro';
 import { CLAIMS } from '../../lib/claims.generated.ts';
-import { bridge, privateHeaders, sessionToken, startSession } from '../../lib/claims-bff.ts';
+import { bridge, privateHeaders, safeNext, sessionToken, startSession } from '../../lib/claims-bff.ts';
 
 export const prerender = false;
 
@@ -519,6 +523,10 @@ const email = Astro.url.searchParams.get( 'email' ) ?? '';
 const errorCode = Astro.url.searchParams.get( 'error' ) ?? '';
 const claimParam = Astro.url.searchParams.get( 'claim' ) ?? '';
 const claimIsId = /^[0-9]+$/.test( claimParam );
+// Where to go once signed in. Invitation links carry a token in the query, so
+// the round trip has to preserve it; safeNext() keeps it site-relative.
+const nextParam = Astro.url.searchParams.get( 'next' ) ?? '';
+const nextTarget = safeNext( nextParam, Astro.url.pathname );
 
 const errors: Record< string, string > = {
 	email: 'Enter the email address on your account.',
@@ -544,6 +552,10 @@ if ( token ) {
 	}
 }
 
+if ( session && nextParam && nextTarget !== Astro.url.pathname ) {
+	return Astro.redirect( nextTarget, 303 );
+}
+
 const claims = session?.claims ?? [];
 const listingOf = ( claim: Record< string, any > ) => ( claim.listing ?? {} ) as Record< string, string | number >;
 ---
@@ -565,7 +577,7 @@ const listingOf = ( claim: Record< string, any > ) => ( claim.listing ?? {} ) as
 				<p>We email you a one-time code. No password to remember.</p>
 				<form method="post" action="/api/claims/login" class="account__form">
 					<input type="hidden" name="action" value="request" />
-					<input type="hidden" name="next" value={Astro.url.pathname} />
+					<input type="hidden" name="next" value={nextTarget} />
 					<label>Email<input type="email" name="email" autocomplete="email" required /></label>
 					<button type="submit">Email me a code</button>
 				</form>
@@ -579,7 +591,7 @@ const listingOf = ( claim: Record< string, any > ) => ( claim.listing ?? {} ) as
 				<form method="post" action="/api/claims/login" class="account__form">
 					<input type="hidden" name="action" value="exchange" />
 					<input type="hidden" name="email" value={email} />
-					<input type="hidden" name="next" value={Astro.url.pathname} />
+					<input type="hidden" name="next" value={nextTarget} />
 					<label>Code<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label>
 					<button type="submit">Sign in</button>
 				</form>
@@ -666,6 +678,11 @@ const listingOf = ( claim: Record< string, any > ) => ( claim.listing ?? {} ) as
 	.account__status { color: var(--forge-muted, #4b5563); font-size: 0.85rem; text-transform: capitalize; }
 	.account__error { margin: 0; padding: 0.75rem 1rem; border-radius: 0.6rem; border: 1px solid #fca5a5; background: #fef2f2; color: #7f1d1d; }
 	.account__hint { margin: 0; color: var(--forge-muted, #4b5563); font-size: 0.9rem; }
+	.account__subhead { margin: 1.1rem 0 0.35rem; font-size: 0.95rem; }
+	.account__inline { margin: 0; }
+	.account__linkish { font: inherit; border: 0; background: none; padding: 0; color: #0b5fff; cursor: pointer; text-decoration: underline; }
+	.account__invite-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; justify-content: flex-end; }
+	.account__card--appeal { border-color: #d1d5db; }
 </style>
 `;
 }
@@ -692,10 +709,11 @@ if ( ! /^[A-Za-z0-9_-]+$/.test( key ) ) {
 	return new Response( 'Unknown listing.', { status: 404 } );
 }
 
-const [ listingResult, editsResult, teamResult, eventsResult, mineResult ] = await Promise.all( [
+const [ listingResult, editsResult, teamResult, invitesResult, eventsResult, mineResult ] = await Promise.all( [
 	bridge( '/listings/' + encodeURIComponent( key ), {}, token ),
 	bridge( '/listings/' + encodeURIComponent( key ) + '/edits', {}, token ),
 	bridge( '/listings/' + encodeURIComponent( key ) + '/managers', {}, token ),
+	bridge( '/listings/' + encodeURIComponent( key ) + '/invites', {}, token ),
 	bridge( '/claims/events?listing_key=' + encodeURIComponent( key ), {}, token ),
 	bridge( '/claims/mine', {}, token ),
 ] );
@@ -716,12 +734,18 @@ const disputed = ( ( listingResult.data ?? {} ) as Record< string, any > ).dispu
 
 const edits = editsResult.ok ? ( ( ( editsResult.data ?? {} ) as Record< string, any > ).edits ?? [] ) : [];
 const team = teamResult.ok ? ( ( ( teamResult.data ?? {} ) as Record< string, any > ).team ?? [] ) : [];
+const invites = invitesResult.ok ? ( ( ( invitesResult.data ?? {} ) as Record< string, any > ).invites ?? [] ) : [];
 const events = eventsResult.ok ? ( ( ( eventsResult.data ?? {} ) as Record< string, any > ).events ?? [] ) : [];
 const mine = mineResult.ok ? ( ( ( mineResult.data ?? {} ) as Record< string, any > ).claims ?? [] ) : [];
 
 const pendingClaim = mine.find(
 	( claim: Record< string, any > ) =>
 		String( claim.listing_key ?? '' ) === key && String( claim.status ?? '' ) === 'pending',
+);
+
+const rejectedClaim = mine.find(
+	( claim: Record< string, any > ) =>
+		String( claim.listing_key ?? '' ) === key && String( claim.status ?? '' ) === 'rejected',
 );
 
 const saved = Astro.url.searchParams.get( 'saved' ) ?? '';
@@ -736,9 +760,30 @@ const savedMessage =
 			? 'Saved — the sensitive fields are waiting for review. The live page is unchanged.'
 			: saved === 'verified'
 				? 'Ownership verified. This listing is now on your account.'
-				: '';
+				: saved === 'invited'
+					? 'Invitation sent. It expires in seven days.'
+					: saved === 'invite_revoked'
+						? 'Invitation withdrawn.'
+						: saved === 'joined'
+							? 'You joined this listing. It is now on your account.'
+							: saved === 'appeal'
+								? 'Appeal sent — the claim is back in review. We will email you with a decision.'
+								: '';
 
-const errorMessage = errorCode ? 'Could not save that change (' + errorCode + '). Please try again.' : '';
+const errorCopy: Record< string, string > = {
+	nvoos_invite_email: 'Enter a valid email address for the invitation.',
+	nvoos_invite_role: 'Choose manager or read-only for the invitation.',
+	nvoos_invite_forbidden: 'Only the owner can invite people to this listing.',
+	nvoos_invite_on_team: 'That person already has access to this listing.',
+	nvoos_invite_missing: 'That invitation no longer exists.',
+	nvoos_claim_appeal_reason: 'Tell us why the decision should be reviewed.',
+	nvoos_claim_not_rejected: 'That claim is no longer rejected.',
+	throttled: 'That was sent recently. Please wait before trying again.',
+};
+
+const errorMessage = errorCode
+	? ( errorCopy[ errorCode ] ?? 'That did not go through (' + errorCode + '). Please try again.' )
+	: '';
 
 const liveFields: Array< [ string, string, string ] > = [
 	[ 'listing-announcement', 'Announcement', 'textarea' ],
@@ -856,18 +901,85 @@ const label = ( field: string ): string => {
 			</section>
 		)}
 
-		{team.length > 0 && (
+		{( team.length > 0 || can.team ) && (
 			<section class="account__card">
 				<h2>Who can edit this listing</h2>
-				<ul class="account__list">
-					{team.map( ( member: Record< string, any > ) => (
-						<li>
-							<span><strong>{String( member.name ?? member.email ?? 'Member' )}</strong></span>
-							<span class="account__status">{String( member.role ?? '' )}</span>
-						</li>
-					) )}
-				</ul>
-				{( ! can.team ) && <p class="account__hint">Only the owner can add or remove managers.</p>}
+				{team.length > 0 ? (
+					<ul class="account__list">
+						{team.map( ( member: Record< string, any > ) => (
+							<li>
+								<span><strong>{String( member.name ?? member.email ?? 'Member' )}</strong></span>
+								<span class="account__status">{String( member.role ?? '' ) === 'read_only' ? 'read only' : String( member.role ?? '' )}</span>
+							</li>
+						) )}
+					</ul>
+				) : (
+					<p class="account__hint">No one else can edit this listing yet.</p>
+				)}
+
+				{can.team && invites.length > 0 && (
+					<>
+						<h3 class="account__subhead">Waiting on a reply</h3>
+						<ul class="account__list">
+							{invites.map( ( invite: Record< string, any > ) => (
+								<li>
+									<span>
+										<strong>{String( invite.email_hint ?? 'Invited' )}</strong>
+										{' · '}
+										{String( invite.role ?? '' ) === 'read_only' ? 'read only' : String( invite.role ?? '' )}
+									</span>
+									<span class="account__invite-actions">
+										<span class="account__status">expires {String( invite.expires_at ?? '' ).slice( 0, 10 )}</span>
+										<form method="post" action="/api/claims/invite" class="account__inline">
+											<input type="hidden" name="key" value={key} />
+											<input type="hidden" name="action" value="revoke" />
+											<input type="hidden" name="invite" value={String( invite.id )} />
+											<button type="submit" class="account__linkish">Withdraw</button>
+										</form>
+									</span>
+								</li>
+							) )}
+						</ul>
+					</>
+				)}
+
+				{can.team ? (
+					<>
+						<h3 class="account__subhead">Invite someone</h3>
+						<p class="account__hint">They receive an email link that expires in seven days. Invite the address they will sign in with.</p>
+						<form method="post" action="/api/claims/invite" class="account__form">
+							<input type="hidden" name="key" value={key} />
+							<input type="hidden" name="action" value="create" />
+							<div class="account__row">
+								<label>Email<input type="email" name="email" autocomplete="off" required /></label>
+								<label>Role
+									<select name="role">
+										<option value="manager">Manager — can edit</option>
+										<option value="read_only">Read only — can see the account, cannot change it</option>
+									</select>
+								</label>
+							</div>
+							<button type="submit">Send invitation</button>
+						</form>
+					</>
+				) : (
+					<p class="account__hint">Only the owner can add or remove people.</p>
+				)}
+			</section>
+		)}
+
+		{rejectedClaim && (
+			<section class="account__card account__card--appeal">
+				<h2>Ask for a review</h2>
+				<p>Your claim on this listing was not approved. If something has changed, or you think the decision was wrong, tell us why and a person will look again.</p>
+				{rejectedClaim.reason && <p class="account__hint">Recorded reason: {String( rejectedClaim.reason )}</p>}
+				<form method="post" action="/api/claims/appeal" class="account__form">
+					<input type="hidden" name="key" value={key} />
+					<input type="hidden" name="id" value={String( rejectedClaim.id )} />
+					<label>Why should this be reviewed?<textarea name="reason" rows="4" required></textarea></label>
+					<button type="submit">Send appeal</button>
+				</form>
+				<p class="account__hint">One appeal every 30 days.</p>
 			</section>
 		)}
 
@@ -1040,6 +1152,226 @@ const portal = CLAIMS.portalBase + '/?claim=' + String( postId );
 		white-space: nowrap;
 	}
 	.place-claim__cta:hover { opacity: 0.9; }
+</style>
+`;
+}
+
+function inviteRoute(): string {
+	return `// POST /api/claims/invite — send or withdraw a team invitation.
+import type { APIRoute } from 'astro';
+import { CLAIMS } from '../../../lib/claims.generated.ts';
+import { bridge, sessionToken } from '../../../lib/claims-bff.ts';
+
+export const prerender = false;
+
+const KEY = /^[A-Za-z0-9_-]+$/;
+
+export const POST: APIRoute = async ( { request, cookies, redirect } ) => {
+	const back = ( path: string ): Response => {
+		const response = redirect( path, 303 );
+		response.headers.set( 'cache-control', 'no-store' );
+		response.headers.set( 'x-robots-tag', 'noindex, nofollow' );
+		return response;
+	};
+
+	const token = sessionToken( cookies );
+	const form = await request.formData();
+	const key = String( form.get( 'key' ) ?? '' ).trim();
+	const action = String( form.get( 'action' ) ?? 'create' );
+
+	if ( ! token || ! KEY.test( key ) ) {
+		return back( CLAIMS.portalBase + '/?error=signin' );
+	}
+
+	const detail = CLAIMS.portalBase + '/' + encodeURIComponent( key );
+
+	if ( action === 'revoke' ) {
+		const invite = String( form.get( 'invite' ) ?? '' ).trim();
+
+		if ( ! /^[0-9]+$/.test( invite ) ) {
+			return back( detail + '?error=invite' );
+		}
+
+		const removed = await bridge(
+			'/listings/' + encodeURIComponent( key ) + '/invites/' + invite,
+			{ method: 'DELETE' },
+			token,
+		);
+
+		return back( detail + ( removed.ok ? '?saved=invite_revoked' : '?error=' + encodeURIComponent( removed.code ) ) );
+	}
+
+	const result = await bridge(
+		'/listings/' + encodeURIComponent( key ) + '/invites',
+		{
+			method: 'POST',
+			body: JSON.stringify( {
+				email: String( form.get( 'email' ) ?? '' ).trim(),
+				role: String( form.get( 'role' ) ?? 'manager' ),
+			} ),
+		},
+		token,
+	);
+
+	return back( detail + ( result.ok ? '?saved=invited' : '?error=' + encodeURIComponent( result.code ) ) );
+};
+`;
+}
+
+function acceptInviteRoute(): string {
+	return `// POST /api/claims/accept-invite — consume an invitation as the signed-in user.
+//
+// The GET link only renders a button; a mail scanner that follows it consumes
+// nothing.
+import type { APIRoute } from 'astro';
+import { CLAIMS } from '../../../lib/claims.generated.ts';
+import { bridge, sessionToken } from '../../../lib/claims-bff.ts';
+
+export const prerender = false;
+
+export const POST: APIRoute = async ( { request, cookies, redirect } ) => {
+	const back = ( path: string ): Response => {
+		const response = redirect( path, 303 );
+		response.headers.set( 'cache-control', 'no-store' );
+		response.headers.set( 'x-robots-tag', 'noindex, nofollow' );
+		return response;
+	};
+
+	const token = sessionToken( cookies );
+	const form = await request.formData();
+	const invite = String( form.get( 'token' ) ?? '' ).trim();
+
+	if ( ! token ) {
+		return back( CLAIMS.portalBase + '/?error=signin' );
+	}
+
+	const result = await bridge( '/claims/accept-invite', { method: 'POST', body: JSON.stringify( { token: invite } ) }, token );
+
+	if ( ! result.ok ) {
+		return back( CLAIMS.portalBase + '/invite/?token=' + encodeURIComponent( invite ) + '&error=' + encodeURIComponent( result.code ) );
+	}
+
+	const data = ( result.data ?? {} ) as { listing_key?: string };
+
+	return back( CLAIMS.portalBase + '/' + encodeURIComponent( String( data.listing_key ?? '' ) ) + '/?saved=joined' );
+};
+`;
+}
+
+function appealRoute(): string {
+	return `// POST /api/claims/appeal — reopen a rejected claim for review.
+import type { APIRoute } from 'astro';
+import { CLAIMS } from '../../../lib/claims.generated.ts';
+import { bridge, sessionToken } from '../../../lib/claims-bff.ts';
+
+export const prerender = false;
+
+const KEY = /^[A-Za-z0-9_-]+$/;
+
+export const POST: APIRoute = async ( { request, cookies, redirect } ) => {
+	const back = ( path: string ): Response => {
+		const response = redirect( path, 303 );
+		response.headers.set( 'cache-control', 'no-store' );
+		response.headers.set( 'x-robots-tag', 'noindex, nofollow' );
+		return response;
+	};
+
+	const token = sessionToken( cookies );
+	const form = await request.formData();
+	const key = String( form.get( 'key' ) ?? '' ).trim();
+	const id = String( form.get( 'id' ) ?? '' ).trim();
+	const reason = String( form.get( 'reason' ) ?? '' ).trim();
+
+	if ( ! token || ! KEY.test( key ) || ! /^[0-9]+$/.test( id ) ) {
+		return back( CLAIMS.portalBase + '/?error=signin' );
+	}
+
+	const detail = CLAIMS.portalBase + '/' + encodeURIComponent( key );
+	const result = await bridge(
+		'/claims/' + id + '/appeal',
+		{ method: 'POST', body: JSON.stringify( { reason } ) },
+		token,
+	);
+
+	return back( detail + ( result.ok ? '?saved=appeal' : '?error=' + encodeURIComponent( result.code ) ) );
+};
+`;
+}
+
+function invitePage(): string {
+	return `---
+// The invitation landing page. A GET only renders a button: mail scanners and
+// link previewers follow GETs, so accepting is a POST from a signed-in person.
+import Base from '../../layouts/Base.astro';
+import { CLAIMS } from '../../lib/claims.generated.ts';
+import { privateHeaders, sessionToken } from '../../lib/claims-bff.ts';
+
+export const prerender = false;
+
+privateHeaders( Astro.response.headers );
+
+const invite = Astro.url.searchParams.get( 'token' ) ?? '';
+const errorCode = Astro.url.searchParams.get( 'error' ) ?? '';
+const token = sessionToken( Astro.cookies );
+
+if ( ! token ) {
+	const next = Astro.url.pathname + Astro.url.search;
+	return Astro.redirect( CLAIMS.portalBase + '/?next=' + encodeURIComponent( next ), 303 );
+}
+
+const errors: Record< string, string > = {
+	nvoos_invite_wrong_account: 'This invitation was sent to a different email address. Sign in with that address, or ask the owner to invite this one instead.',
+	nvoos_invite_expired: 'That invitation has expired. Ask the owner for a new one.',
+	nvoos_invite_revoked: 'That invitation was withdrawn by the owner.',
+	nvoos_invite_used: 'That invitation has already been accepted.',
+	nvoos_invite_invalid: 'That invitation link is not valid. Check your email, or ask the owner to send a new one.',
+	nvoos_invite_no_listing: 'The listing on that invitation no longer exists.',
+	nvoos_invite_signin: 'Sign in to accept the invitation.',
+	nvoos_invite_failed: 'We could not accept that invitation. Please try again.',
+};
+
+const error = errorCode ? ( errors[ errorCode ] ?? 'That invitation could not be accepted (' + errorCode + ').' ) : '';
+const known = /^[A-Za-z0-9_-]{16,}$/.test( invite );
+---
+
+<Base title="Accept an invitation" description="Join the team for a listing." robots="noindex, nofollow">
+	<main class="account">
+		<p class="account__eyebrow"><a href={CLAIMS.portalBase + '/'}>Your account</a></p>
+		<header class="account__head">
+			<h1>{known ? 'Accept your invitation' : 'Invitation not found'}</h1>
+		</header>
+
+		{error && <p class="account__error" role="alert">{error}</p>}
+
+		{known ? (
+			<section class="account__card">
+				<p>Accepting adds this listing to your account with the role the owner chose. The owner can change or remove your access at any time.</p>
+				<form method="post" action="/api/claims/accept-invite" class="account__form">
+					<input type="hidden" name="token" value={invite} />
+					<button type="submit">Accept invitation</button>
+				</form>
+			</section>
+		) : (
+			<section class="account__card">
+				<p>The link is incomplete. Open the link from your invitation email again, or ask the listing owner to send a new one.</p>
+			</section>
+		)}
+
+		<p class="account__hint"><a href={CLAIMS.portalBase + '/'}>Back to your account</a></p>
+	</main>
+</Base>
+
+<style>
+	.account { max-width: 40rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; display: grid; gap: 1.25rem; }
+	.account__eyebrow { margin: 0; color: var(--forge-muted, #4b5563); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+	.account__eyebrow a { color: inherit; }
+	.account h1 { margin: 0.25rem 0 0.35rem; font-size: clamp(1.6rem, 3.4vw, 2.3rem); }
+	.account__card { border: 1px solid var(--forge-border, #e5e7eb); border-radius: 0.9rem; padding: 1.25rem; background: var(--forge-surface, #fff); }
+	.account__card p { margin: 0 0 0.5rem; line-height: 1.6; }
+	.account__form { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+	.account__form button { font: inherit; padding: 0.6rem 1rem; border-radius: 0.5rem; border: 0; background: var(--forge-cta, #0a0a0b); color: #fff; cursor: pointer; justify-self: start; }
+	.account__error { margin: 0; padding: 0.75rem 1rem; border-radius: 0.6rem; border: 1px solid #fca5a5; background: #fef2f2; color: #7f1d1d; }
+	.account__hint { margin: 0; color: var(--forge-muted, #4b5563); font-size: 0.9rem; }
 </style>
 `;
 }

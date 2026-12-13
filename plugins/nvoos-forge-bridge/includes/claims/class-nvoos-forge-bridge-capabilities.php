@@ -72,6 +72,15 @@ class Capabilities {
 	}
 
 	/**
+	 * Roles an owner may grant through an invitation.
+	 *
+	 * @return string[]
+	 */
+	public static function grantable_roles(): array {
+		return array( 'manager', 'read_only' );
+	}
+
+	/**
 	 * Whether the user may resolve disputes (staff only).
 	 *
 	 * @param int $user_id User id.

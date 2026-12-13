@@ -55,7 +55,7 @@ class Expiry {
 	/**
 	 * One sweep: warn, then release.
 	 *
-	 * @return array{warned:int,expired:int,licences:int}
+	 * @return array{warned:int,expired:int,licences:int,invites:int}
 	 */
 	public static function run(): array {
 		$warned  = 0;
@@ -83,11 +83,13 @@ class Expiry {
 		// Licence records carry their own expiry; the same hourly sweep retires
 		// them so a lapsed licence never keeps a "verified" badge.
 		$licences = Licence::sweep();
+		$invites  = Invites::sweep();
 
 		return array(
 			'warned'   => $warned,
 			'expired'  => $expired,
 			'licences' => $licences,
+			'invites'  => $invites,
 		);
 	}
 

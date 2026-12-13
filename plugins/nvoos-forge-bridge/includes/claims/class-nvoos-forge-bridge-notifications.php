@@ -70,11 +70,24 @@ You can re-claim it at any time.',
 			return false;
 		}
 
+		/**
+		 * The appeal page. The CMS has none; a forged site points this at its
+		 * account surface, where the appeal form posts back to the bridge.
+		 *
+		 * @param string $url   Default home_url('/claim-appeal/').
+		 * @param array  $claim Claim row.
+		 */
+		$appeal_url = (string) apply_filters(
+			'nvoos_forge_bridge_claim_appeal_url',
+			home_url( '/claim-appeal/' ),
+			$claim
+		);
+
 		$body = sprintf(
 			$bodies[ $template ],
 			$title,
 			$reason,
-			add_query_arg( 'claim', (int) ( $claim['id'] ?? 0 ), home_url( '/claim-appeal/' ) )
+			add_query_arg( 'claim', (int) ( $claim['id'] ?? 0 ), $appeal_url )
 		);
 
 		$sent = wp_mail( $user->user_email, (string) $subjects[ $template ], $body );

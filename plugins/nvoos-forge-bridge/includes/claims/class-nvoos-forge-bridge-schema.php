@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Schema {
 
-	const DB_VERSION        = '1.1.0';
+	const DB_VERSION        = '1.2.0';
 	const OPTION_DB_VERSION = 'nvoos_forge_bridge_claims_db_version';
 
 	const TABLE_CLAIMS   = 'nvoos_claims';
@@ -29,6 +29,7 @@ class Schema {
 	const TABLE_EVENTS   = 'nvoos_claim_events';
 	const TABLE_EDITS    = 'nvoos_listing_edits';
 	const TABLE_SESSIONS = 'nvoos_claim_sessions';
+	const TABLE_INVITES  = 'nvoos_claim_invites';
 
 	/**
 	 * Fully-qualified table name.
@@ -71,6 +72,7 @@ class Schema {
 		$events   = self::table( self::TABLE_EVENTS );
 		$edits    = self::table( self::TABLE_EDITS );
 		$sessions = self::table( self::TABLE_SESSIONS );
+		$invites  = self::table( self::TABLE_INVITES );
 
 		dbDelta(
 			"CREATE TABLE {$claims} (
@@ -157,6 +159,28 @@ class Schema {
   KEY by_user (user_id,revoked_at),
   KEY by_family (family),
   KEY by_expiry (expires_at)
+) {$charset};"
+		);
+
+		dbDelta(
+			"CREATE TABLE {$invites} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  listing_key varchar(64) NOT NULL,
+  claim_id bigint(20) unsigned NOT NULL,
+  inviter_id bigint(20) unsigned NOT NULL,
+  email_hash char(64) NOT NULL,
+  email_hint varchar(120) NOT NULL DEFAULT '',
+  role varchar(16) NOT NULL DEFAULT 'manager',
+  token_hash char(64) NOT NULL,
+  created_at datetime NOT NULL,
+  expires_at datetime NOT NULL,
+  accepted_at datetime DEFAULT NULL,
+  accepted_user bigint(20) unsigned DEFAULT NULL,
+  revoked_at datetime DEFAULT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY token_hash (token_hash),
+  KEY by_listing (listing_key,accepted_at),
+  KEY by_email (email_hash)
 ) {$charset};"
 		);
 
