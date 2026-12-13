@@ -12,7 +12,6 @@ use NvoosForgeBridge\Claims\Repository;
 use NvoosForgeBridge\Claims\Schema;
 use NvoosForgeBridge\Claims\Session;
 use NvoosForgeBridge\Claims\Tokens;
-use NvoosForgeBridge\Plugin;
 
 final class Test_Claims_Rest extends WP_UnitTestCase {
 
@@ -27,7 +26,12 @@ final class Test_Claims_Rest extends WP_UnitTestCase {
 		parent::set_up();
 
 		Schema::install();
-		Plugin::register_rest();
+
+		// Routes must be declared on rest_api_init; a direct register_rest()
+		// call raises _doing_it_wrong, which WP_UnitTestCase fails on.
+		global $wp_rest_server;
+		$wp_rest_server = new WP_REST_Server();
+		do_action( 'rest_api_init' );
 
 		$this->owner    = self::factory()->user->create( array( 'role' => 'subscriber' ) );
 		$this->manager  = self::factory()->user->create( array( 'role' => 'subscriber' ) );

@@ -285,6 +285,71 @@ class Edits {
 
 
 	/**
+	 * Approve: write the value, then mark the row.
+	 *
+	 * @param int $id    Edit id.
+	 * @param int $actor Reviewer user id.
+	 * @return true|\WP_Error
+	 */
+	public static function approve( int $id, int $actor ) {
+		global $wpdb;
+
+		$row = self::get( $id );
+
+		if ( ! $row || 'pending' !== $row['status'] ) {
+			return new \WP_Error( 'nvoos_claim_edit_missing', __( 'That change is no longer pending.', 'nvoos-forge-bridge' ), array( 'status' => 404 ) );
+		}
+
+		$field = (string) $row['field'];
+		$post  = Keys::post_id( (string) $row['listing_key'] );
+
+		if ( ! $post ) {
+			return new \WP_Error( 'nvoos_claim_listing_missing', __( 'That listing no longer exists.', 'nvoos-forge-bridge' ), array( 'status' => 404 ) );
+		}
+
+		$value = self::sanitize( $field, (string) $row['proposed_value'] );
+
+		if ( is_wp_error( $value ) ) {
+			return $value;
+		}
+
+		if ( 'post_title' === $field ) {
+			$ok = wp_update_post(
+				array(
+					'ID'         => $post,
+					'post_title' => (string) $value,
+				),
+				true
+			);
+
+			if ( is_wp_error( $ok ) ) {
+				return $ok;
+			}
+		} else {
+			update_post_meta( $post, $field, $value );
+		}
+
+		$table = Schema::table( Schema::TABLE_EDITS );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->update(
+			$table,
+			array(
+				'status'      => 'approved',
+				'reviewed_by' => $actor,
+				'reviewed_at' => current_time( 'mysql', true ),
+			),
+			array( 'id' => $id ),
+			array( '%s', '%d', '%s' ),
+			array( '%d' )
+		);
+
+		Audit::record( (int) $row['claim_id'], (string) $row['listing_key'], $actor, 'edit_approved', $field, (string) $row['old_value'], (string) $row['proposed_value'] );
+
+		return true;
+	}
+
+	/**
 	 * Reject without writing.
 	 *
 	 * @param int $id    Edit id.
