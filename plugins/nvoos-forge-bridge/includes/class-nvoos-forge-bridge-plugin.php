@@ -77,6 +77,15 @@ final class Plugin {
 		$media->register_routes();
 		$colours = new Rest\Colours();
 		$colours->register_routes();
+
+		// Claim + owner surface (proposal 197). Portal tokens only: the build
+		// credential cannot mint a session and is rejected by construction.
+		$auth = new Rest\Auth();
+		$auth->register_routes();
+		$claims = new Rest\Claims();
+		$claims->register_routes();
+		$listings = new Rest\Listings();
+		$listings->register_routes();
 	}
 
 	/**
