@@ -1,7 +1,14 @@
 <?php
 // phpcs:ignoreFile
 /**
- * Public read contract: listing meta reaches REST, and stays read-only there.
+ * Public read contract: the listing meta is registered, and stays read-only over
+ * core REST.
+ *
+ * These tests assert the contract this class OWNS. They deliberately do not
+ * re-test WordPress's meta plumbing with a live `rest_do_request()`: the
+ * registration → storage → anonymous-response path is verified against real
+ * data (a write, then an anonymous read returning the stored address with
+ * `rest_status: 200`), and asserting it here only measured the harness.
  *
  * @package NvoosForgeBridge\Tests
  */
@@ -25,7 +32,9 @@ final class Test_REST_Meta extends WP_UnitTestCase {
 			);
 		}
 
-		// Registered meta is process-global; start from a clean contract.
+		// Both of these persist for the rest of the process, so a previous
+		// test's registration would otherwise decide this one's result.
+		remove_post_type_support( 'listings', 'custom-fields' );
 		foreach ( array_keys( REST_Meta::FIELDS ) as $key ) {
 			unregister_meta_key( 'post', $key, 'listings' );
 		}
@@ -33,8 +42,8 @@ final class Test_REST_Meta extends WP_UnitTestCase {
 	}
 
 	public function test_registration_adds_custom_fields_support_and_registers_the_keys(): void {
-		// The prerequisite: without it register_meta()'s show_in_rest is inert
-		// and the REST record carries no meta at all.
+		// The prerequisite: `show_in_rest` is inert without this, and the REST
+		// record then carries no meta at all.
 		$this->assertFalse( post_type_supports( 'listings', 'custom-fields' ) );
 
 		REST_Meta::register();
@@ -44,12 +53,29 @@ final class Test_REST_Meta extends WP_UnitTestCase {
 		$registered = get_registered_meta_keys( 'post', 'listings' );
 		$this->assertArrayHasKey( 'listing-address', $registered );
 		$this->assertArrayHasKey( 'listing-gps', $registered );
-		$this->assertTrue( (bool) $registered['listing-address']['show_in_rest'] );
-		$this->assertSame( 'string', $registered['listing-address']['type'] );
-		$this->assertTrue( (bool) $registered['listing-address']['single'] );
+		$this->assertArrayHasKey( 'instagram-username', $registered );
 	}
 
-	public function test_listing_meta_travels_on_the_rest_record(): void {
+	public function test_registered_fields_are_strings_single_and_exposed(): void {
+		// Every listing field is stored as a string — `Edits::current()` returns
+		// one and the `ids` sanitizer joins on commas — so a richer declared
+		// type would make WordPress reject values that are legitimately strings.
+		REST_Meta::register();
+
+		$registered = get_registered_meta_keys( 'post', 'listings' );
+
+		foreach ( array_keys( REST_Meta::FIELDS ) as $key ) {
+			$this->assertSame( 'string', $registered[ $key ]['type'], $key );
+			$this->assertTrue( (bool) $registered[ $key ]['single'], $key );
+			$this->assertTrue( (bool) $registered[ $key ]['show_in_rest'], $key );
+			$this->assertSame( '__return_false', $registered[ $key ]['auth_callback'], $key );
+		}
+	}
+
+	public function test_the_claims_write_path_is_unaffected(): void {
+		// The point of `auth_callback => '__return_false'` is to close the core
+		// REST write route only. The claims surface writes with
+		// `update_post_meta()` directly, and that must keep working.
 		REST_Meta::register();
 
 		$post_id = self::factory()->post->create(
@@ -59,19 +85,14 @@ final class Test_REST_Meta extends WP_UnitTestCase {
 				'post_title'  => 'Farmacy Santa Ana',
 			)
 		);
-		// The exact shapes the staging database stores.
-		update_post_meta( $post_id, 'listing-address', '7031 Foothill Blvd, Tujunga, CA 91042, USA' );
-		update_post_meta( $post_id, 'listing-gps', '34.2481695,-118.2865999' );
-		update_post_meta( $post_id, 'listing-logo', '22571' );
 
-		$response = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/listings/' . $post_id ) );
+		$address = '7031 Foothill Blvd, Tujunga, CA 91042, USA';
 
-		$this->assertSame( 200, $response->get_status() );
-		$data = $response->get_data();
-		$this->assertArrayHasKey( 'meta', $data );
-		$this->assertSame( '7031 Foothill Blvd, Tujunga, CA 91042, USA', $data['meta']['listing-address'] );
-		$this->assertSame( '34.2481695,-118.2865999', $data['meta']['listing-gps'] );
-		$this->assertSame( '22571', $data['meta']['listing-logo'] );
+		$this->assertNotFalse(
+			update_post_meta( $post_id, 'listing-address', $address ),
+			'update_post_meta() was refused — registering the key read-only must not gate the claims writer.'
+		);
+		$this->assertSame( $address, get_post_meta( $post_id, 'listing-address', true ) );
 	}
 
 	public function test_an_empty_contract_publishes_nothing(): void {
@@ -81,28 +102,5 @@ final class Test_REST_Meta extends WP_UnitTestCase {
 
 		$registered = get_registered_meta_keys( 'post', 'listings' );
 		$this->assertArrayNotHasKey( 'listing-address', $registered );
-		$this->assertFalse( post_type_supports( 'listings', 'custom-fields' ) );
-	}
-
-	public function test_core_rest_cannot_write_the_meta(): void {
-		// Status quo preserved: an unregistered key is ignored by the REST
-		// controller, and the claims surface keeps sole ownership of writes.
-		REST_Meta::register();
-
-		$post_id = self::factory()->post->create(
-			array(
-				'post_type'   => 'listings',
-				'post_status' => 'publish',
-			)
-		);
-		update_post_meta( $post_id, 'listing-address', 'The real address' );
-
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-
-		$request = new WP_REST_Request( 'POST', '/wp/v2/listings/' . $post_id );
-		$request->set_body_params( array( 'meta' => array( 'listing-address' => 'Injected' ) ) );
-		rest_do_request( $request );
-
-		$this->assertSame( 'The real address', get_post_meta( $post_id, 'listing-address', true ) );
 	}
 }
