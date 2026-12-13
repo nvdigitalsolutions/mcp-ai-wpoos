@@ -1,4 +1,4 @@
-# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.34)
+# NV oOS Plugin Skill - Release Notes (v1.1.66 to v1.2.35)
 
 Moved out of SKILL.md to stay under the Zed 100KB skill-size limit.
 Operational content stays in SKILL.md; append new per-version sections here.
@@ -9,6 +9,16 @@ Operational content stays in SKILL.md; append new per-version sections here.
 > Substitute the real values from the project settings when running commands.
 
 ---
+
+## AI-Safety Enforcement, Real Client IP & Chat Client Fixes (v1.2.35)
+
+- **AI-safety settings are enforced.** `WP_MCP_AI_AI_Safety_Guard` reads `enable_prompt_injection_detector`, `prompt_injection_sensitivity`, `prompt_injection_mode`, `enable_pii_filter`, `pii_filter_patterns`, `pii_filter_side` and `pii_filter_mode` on the WordPress chat path. They were declared, validated and scored by `WP_MCP_AI_Security_Posture`, but only the Laravel adapter consumed them, so the Security Centre reported coverage the site did not have. The three seams differ by capability: **veto** at `wp_mcp_ai_pre_chat_message` (injection screening, request-side `block`), **transform** at `wp_mcp_ai_chat_messages` (request redaction — a veto hook cannot rewrite its value), and **transform-or-veto** at `wp_mcp_ai_pre_response_render`. The system prompt is never scrubbed, PII category selection rides the scoped `wp_mcp_ai_pii_filter_patterns` hook, and unknown third-party patterns survive.
+- **`pii_filter_side` defaults to `request`.** `both` also scrubs the assistant's own replies, so a business assistant answering with its real support address returns `[REDACTED_EMAIL]`. Response-side scrubbing is DLP, not the OWASP LLM02 ingest control; opt in deliberately.
+- **Guest rate limiting sees the visitor, not the CDN edge.** `check_rate_limit()` and `check_tool_rate_limit()` resolve keys through `wp_mcp_ai_get_client_ip()`, and `rate_limit_by` (`user_id` / `ip` / `both`; guests fall back to IP) is honoured — it was previously read by no enforcement code. `CF-Connecting-IP` / `X-Forwarded-For` are trusted only from peers on `wp_mcp_ai_trusted_proxies`, which a CDN origin must set or every visitor shares one bucket.
+- **`wp_mcp_ai_prompt_injection_detected` has one contract,** `($detection_result, $text, $assistant_id)`, matching its only production listener. The Security Centre self-test builds a real detection from the probe instead of firing a parallel shape.
+- **`{session_id}` survives `esc_url_raw()`.** The async stream endpoint was escaped with the placeholder in it, so the braces were stripped and every reply retried `.../chat-sessions/session_id/stream` against a 401. The base URL is escaped first and the template appended; no client change was needed.
+- **`chat_theme` reaches the browser.** Resolved server-side (clamped to `light|dark|auto`) and honoured with precedence *visitor choice → site setting → OS*. The default moves from `light` to `auto` so an un-configured site is not pinned to light on upgrade; a site that saved an explicit choice keeps it.
+- **Deployment trap.** A setting nobody enforced is still a setting an operator may have ticked, so it goes live on the first chat request after upgrading. Read the saved AI-safety values before deploying.
 
 ## v2 Onboarding, CRM Workspace Snapshot & Forge 0.6.1 (v1.2.34)
 

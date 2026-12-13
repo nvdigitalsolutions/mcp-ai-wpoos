@@ -2,6 +2,40 @@
 
 ## [1.2.35] - 2026-12-14
 
+### Added — Forge Bridge 0.7.0: claimable listings and owner accounts (#8947–#8957)
+
+- **Owners claim a listing and manage it without a JWT or an Application
+  Password.** Four passwordless routes (`/auth/request-code`, `/auth/exchange`,
+  `/auth/logout`, `/auth/me`) exchange a one-time code (stored as sha256) for a
+  60-second HMAC assertion, then an opaque, revocable portal token (sha256 at
+  rest, 7-day TTL). Request-code and exchange are throttled per IP **and** per
+  address.
+- **`/claims/*` covers the whole lifecycle** — create, verify (email, phone,
+  DNS), dispute, transfer and accept — plus `/claims/mine` and
+  `/claims/events`. Ownership is re-checked server-side at submit and
+  capabilities are re-derived per request; the claim tables move to 1.1.0
+  (session store, transfer links).
+- **`/listings/{key}` reads and patches allowlisted fields only.** Sensitive
+  fields queue as field-level pending diffs with approve/reject moderation, and
+  a live dispute blocks them; `/listings/{key}/managers` adds and revokes team
+  members.
+- **The write guard sits at the data layer, not the route.** Every write surface
+  funnels through `wp_insert_post_data` and the post-meta filters, so a form, an
+  AJAX handler or an integration cannot edit a claimed listing's title, status,
+  slug or claim-managed fields behind the claim checks. Unauthorised column
+  changes are reverted, meta writes are refused, and one throttled audit row is
+  written per blocked shape.
+- **The owner-account surface runs on the managed tier**, licences are verified
+  before the public licence line renders, and team invitations plus claim appeals
+  complete the loop. A brand link queue with a matcher, claim expiry and dispute
+  resolution close it out.
+
+### Changed — The excerpt is normalised to plain text (#8944/#8945)
+
+- Saved excerpts are stripped to plain text, and the codebase now records that
+  the excerpt is a **text sink**: anything that writes to it must assume the
+  value is later rendered, so it is the wrong place to stash markup.
+
 ### Fixed — The chat client now receives what the server builds (#8958)
 
 - **`{session_id}` survives `esc_url_raw()`.** The async stream endpoint was
@@ -60,15 +94,44 @@
 - **`rate_limit_by` is honoured** — `user_id` (guests fall back to IP), `ip` or
   `both`. It was previously read by no enforcement code.
 
+### Changed — Forms bridge, token spans and forge builds (#8935–#8943)
+
+- **Cross-origin referrers are accepted by the forms bridge (#8938).** A
+  JetFormBuilder submission from a forged front end on another origin no longer
+  fails with "there was an error trying to submit form": the handler passes the
+  referring page through `wp_validate_redirect()`, which drops every foreign
+  host, and adds the operator's forms-origin allowlist to
+  `allowed_redirect_hosts` for the duration of the dispatch only.
+- **CTA tokens survive the token-span rewrite (#8941).** Rewriting a token span
+  no longer drops the CTA tokens it contains.
+- **Incremental forge builds are opt-in (#8935)** and mirror syncs snapshot
+  correctly from a shallow checkout (#8942); the security regression guards take
+  a shallow checkout too (#8943), and Docker Hub pulls retry transient failures
+  (#8936).
+- **Media Studio 1.0.1 (#8946)** clears the WordPress.org pre-review findings.
+
 ### Documentation
 
 - New `mcp-ai-wpoos-public-chat-bubble` skill (99 coding-time skills) with the
-  public-bubble CSS and PHP references and a verification pass.
+  public-bubble CSS and PHP references and a verification pass. Six stale bundled
+  mirrors are re-synced byte-identical: `wp-i18n-audit`, `wp-plugin-hooks`,
+  `wp-rest-api`, `wp-security-audit`, `wp-security-deep` and
+  `mcp-ai-wpoos-plugin` (with its `RELEASE-NOTES.md`).
 - `wp-security-deep` gains **#11 Decorative controls** — a setting that is
   declared, scored and never enforced, found by counting references to the
-  setting key. `wp-plugin-hooks` gains **"A veto filter cannot transform"**.
-- Security classes 13 (the new AI safety guard). Tool count, addon count and the
-  model catalog are unchanged.
+  setting key, plus the rule that the wiring must use the seam that has the
+  capability. `wp-plugin-hooks` gains **"A veto filter cannot transform"**.
+  `mcp-ai-wpoos-plugin` documents the AI-safety settings and the guest
+  rate-limit keying.
+- Proposal 197 (claimable listings and owner accounts) ships with its
+  implementation plan, and the NUGL 2027 issue production plan lands.
+
+### Versioning
+
+Security classes 13 (the new AI safety guard). Tool count, base REST controller
+count (37), addon count (34) and the model catalog (2026.12.07, 262 models, 18
+providers) are unchanged. Media Studio moves 1.0.0 → 1.0.1 and the standalone
+`nvoos-forge-bridge` distribution moves 0.6.1 → 0.7.0.
 
 ## [1.2.34] - 2026-12-12
 
