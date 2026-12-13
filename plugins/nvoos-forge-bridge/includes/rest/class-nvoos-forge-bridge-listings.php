@@ -10,6 +10,7 @@ namespace NvoosForgeBridge\Rest;
 use NvoosForgeBridge\Claims\Audit;
 use NvoosForgeBridge\Claims\Capabilities;
 use NvoosForgeBridge\Claims\Edits;
+use NvoosForgeBridge\Claims\Licence;
 use NvoosForgeBridge\Claims\Notifications;
 use NvoosForgeBridge\Claims\Repository;
 use NvoosForgeBridge\Claims\Write_Guard;
@@ -82,6 +83,33 @@ class Listings extends Claim_Base {
 				'methods'             => \WP_REST_Server::DELETABLE,
 				'callback'            => array( $this, 'remove_manager' ),
 				'permission_callback' => array( $this, 'require_session' ),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/listings/' . $key . '/licence',
+			array(
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'licence' ),
+					'permission_callback' => array( $this, 'require_session' ),
+				),
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'licence_review' ),
+					'permission_callback' => array( $this, 'require_session' ),
+					'args'                => array(
+						'status'   => array(
+							'required' => true,
+							'type'     => 'string',
+							'enum'     => array( 'verified', 'rejected', 'expired' ),
+						),
+						'source'   => array( 'type' => 'string' ),
+						'evidence' => array( 'type' => 'string' ),
+						'reason'   => array( 'type' => 'string' ),
+					),
+				),
 			)
 		);
 
@@ -427,6 +455,69 @@ class Listings extends Claim_Base {
 		}
 
 		return new \WP_Error( 'nvoos_claim_not_manager', __( 'That person is not a manager here.', 'nvoos-forge-bridge' ), array( 'status' => 404 ) );
+	}
+
+	/**
+	 * The licence record as the caller may see it.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function licence( \WP_REST_Request $request ) {
+		$user_id = $this->caller( $request );
+		$key     = (string) $request->get_param( 'key' );
+		$post    = $this->listing( $key );
+
+		if ( ! $post ) {
+			return new \WP_Error( 'nvoos_claim_no_listing', __( 'That listing does not exist.', 'nvoos-forge-bridge' ), array( 'status' => 404 ) );
+		}
+
+		$staff = Capabilities::can_resolve( $user_id );
+
+		if ( ! $staff && ! Capabilities::can( $user_id, $key, Capabilities::VIEW ) ) {
+			return new \WP_Error( 'nvoos_claim_forbidden', __( 'You cannot view that record.', 'nvoos-forge-bridge' ), array( 'status' => 403 ) );
+		}
+
+		$state = Licence::status( (int) $post->ID );
+
+		if ( ! $staff ) {
+			unset( $state['evidence'] );
+		}
+
+		return new \WP_REST_Response( array( 'licence' => $state ), 200 );
+	}
+
+	/**
+	 * Record a staff licence check.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function licence_review( \WP_REST_Request $request ) {
+		$user_id = $this->caller( $request );
+		$key     = (string) $request->get_param( 'key' );
+		$post    = $this->listing( $key );
+
+		if ( ! $post ) {
+			return new \WP_Error( 'nvoos_claim_no_listing', __( 'That listing does not exist.', 'nvoos-forge-bridge' ), array( 'status' => 404 ) );
+		}
+
+		$result = Licence::review(
+			(int) $post->ID,
+			array(
+				'status'   => (string) $request->get_param( 'status' ),
+				'source'   => (string) $request->get_param( 'source' ),
+				'evidence' => (string) $request->get_param( 'evidence' ),
+				'reason'   => (string) $request->get_param( 'reason' ),
+			),
+			$user_id
+		);
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		return new \WP_REST_Response( array( 'licence' => $result ), 200 );
 	}
 
 	/**

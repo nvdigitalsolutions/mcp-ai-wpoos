@@ -99,6 +99,16 @@ class Edits {
 			case 'handle':
 				$out = ltrim( sanitize_text_field( (string) $value ), '@' );
 				break;
+			case 'licence':
+				$out = strtoupper( (string) preg_replace( '/[^A-Za-z0-9-]/', '', (string) $value ) );
+				break;
+			case 'state':
+				$out = strtoupper( substr( (string) preg_replace( '/[^A-Za-z]/', '', (string) $value ), 0, 2 ) );
+				break;
+			case 'date':
+				$raw = trim( (string) $value );
+				$out = ( '' === $raw || ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $raw ) && false !== strtotime( $raw ) ) ) ? $raw : '';
+				break;
 			case 'text':
 			default:
 				$out = sanitize_text_field( (string) $value );

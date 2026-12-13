@@ -112,6 +112,10 @@ class Capabilities {
 			'listing-website',
 			'listing-email',
 			'listing-logo',
+			'licence_number',
+			'licence_type',
+			'licence_state',
+			'licence_expires_at',
 		);
 	}
 }

@@ -408,6 +408,43 @@ Two deliberate deviations from the text above, recorded so the plan stays honest
 - California SB 378 (from 1 Jul 2026) makes marketplace verification a legal requirement — treat
   the field as first-class from Phase 0 even though enforcement ships here.
 
+**Shipped** (branch `feat/nvoos-claims-licence`), with the research that shaped it:
+
+- **The legal driver is real and dated.** California SB 378 is operative 1 July 2026 and asks a
+  marketplace to disclose *whether* it verifies sellers and to check a valid, unexpired licence
+  **on the DCC website**. That is why the record stores `source`, `checked_at` and `evidence`
+  alongside the status — "we think it is licensed" is not a defensible record.
+- **There is no official DCC API.** The public search at `search.cannabis.ca.gov` is a website
+  refreshed roughly daily; the "APIs" sold in front of it are unofficial and break without notice.
+  So the bridge never scrapes: a person checks the register, records the outcome and an evidence
+  link, and the bridge stores the **result**. Automating per state is deliberately deferred until
+  a state publishes a real feed.
+- **A rename invalidates the check.** The listing title is hashed at verification time; if it
+  changes, `Licence::status()` reports `stale` and the page shows "re-check needed" rather than
+  vouching for a differently named business.
+
+What ships:
+
+| Piece | Detail |
+|---|---|
+| Editable fields | `licence_number`, `licence_type`, `licence_state`, `licence_expires_at` — all **reviewed**, so an owner's change queues as a field-level diff |
+| Result metas | `_nvoos_licence_status|checked_at|checked_by|source|evidence|name_hash` (staff-only) |
+| Public mirrors | `licence_status`, `licence_checked_at`, `licence_source` so the forged site can render without a bridge call |
+| REST | `GET /listings/{key}/licence` (owner/staff), `POST …/licence` (staff: verified / rejected / expired, evidence required for verified, reason required otherwise) |
+| Sweep | `Licence::sweep()` runs inside the hourly `Expiry` job |
+| Forge | `PlacesRecord.licence` (status, number, type, state, expiry, checked-at, source) and `LicenceLine.astro` on the place page |
+
+Display rules: `verified` is green with type/number/state, expiry and a "Checked <date>" link to the
+register; `expired` and `stale` are amber and say so; `rejected` is red; `unverified` (or an absent
+record) renders nothing at all.
+
+Tests: `plugins/nvoos-forge-bridge/tests/test-licence.php` (review queue, evidence/expiry
+requirements, publish, rename → stale, sweep, non-staff refusal) and
+`examples/nvoos-astro-forge/tests/places-licence.test.ts` (normaliser, non-http source dropped,
+component emitted, unverified hidden).
+
+Not shipped: §7.2 franchise, which is a separate slice.
+
 ### 7.2 Franchise
 
 - `brands` becomes the franchise container; `listings` gain `_nvoos_brand_id`.
