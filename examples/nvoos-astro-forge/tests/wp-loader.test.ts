@@ -154,7 +154,7 @@ describe('createWpLoader load()', () => {
 		expect(entry.id).toBe('42');
 		expect(entry.data.title).toBe('Hello Fixture');
 		expect(entry.data.slug).toBe('hello-fixture');
-		expect(entry.data.excerpt).toBe('<p>Excerpt</p>');
+		expect(entry.data.excerpt).toBe('Excerpt');
 		expect(entry.rendered?.html).toBe('<p>Body</p>');
 		expect(entry.digest).toBe('digest:2026-10-02T12:00:00');
 	});
@@ -183,9 +183,10 @@ describe('createWpLoader load()', () => {
 		// The title is a TEXT sink (document title, h1, JSON-LD): the entity must
 		// be decoded or the page renders `We Didn&#8217;t` literally.
 		expect(store.entries[0].data.title).toBe('We Didn’t Know Why');
-		// The excerpt stays HTML for cards/feeds…
-		expect(store.entries[0].data.excerpt).toBe('<p>written &amp; directed by Evan</p>\n');
-		// …while the description (a meta/JSON-LD sink) is plain text.
+		// The excerpt is a TEXT sink as well (dek, card, index, llms.txt): the
+		// <p> wrapper is stripped here, or it prints literally on the page.
+		expect(store.entries[0].data.excerpt).toBe('written & directed by Evan');
+		// The description (a meta/JSON-LD sink) agrees.
 		expect(store.entries[0].data.seoDescription).toBe('written & directed by Evan');
 	});
 
