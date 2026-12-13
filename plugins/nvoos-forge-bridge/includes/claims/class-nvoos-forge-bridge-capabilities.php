@@ -21,12 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Capabilities {
 
-	const VIEW         = 'nvoos_claim_view';
-	const EDIT_LIVE    = 'nvoos_claim_edit_operational';
-	const EDIT_REVIEW  = 'nvoos_claim_edit_sensitive';
-	const MANAGE_TEAM  = 'nvoos_claim_manage_team';
-	const TRANSFER     = 'nvoos_claim_transfer';
-	const RESOLVE      = 'nvoos_claim_resolve_dispute';
+	const VIEW        = 'nvoos_claim_view';
+	const EDIT_LIVE   = 'nvoos_claim_edit_operational';
+	const EDIT_REVIEW = 'nvoos_claim_edit_sensitive';
+	const MANAGE_TEAM = 'nvoos_claim_manage_team';
+	const TRANSFER    = 'nvoos_claim_transfer';
+	const RESOLVE     = 'nvoos_claim_resolve_dispute';
 
 	/**
 	 * Abilities granted to each claim role.

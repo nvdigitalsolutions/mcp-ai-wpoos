@@ -62,7 +62,7 @@ class Claims_CLI {
 			$existing = (string) get_post_meta( (int) $post_id, Keys::META_KEY, true );
 
 			if ( '' !== $existing ) {
-				$kept++;
+				++$kept;
 				continue;
 			}
 
@@ -70,7 +70,7 @@ class Claims_CLI {
 				Keys::store( (int) $post_id );
 			}
 
-			$created++;
+			++$created;
 		}
 
 		\WP_CLI::log(
