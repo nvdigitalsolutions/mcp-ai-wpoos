@@ -53,6 +53,44 @@ $message = apply_filters( 'myplugin/response_message', $default_message, $form_i
 
 If listeners might want to MUTATE the data flow, it's a filter. If they want to REACT to an event, it's an action. When in doubt: would removing all listeners change the plugin's output? Yes → filter. No → action.
 
+## A veto filter cannot transform
+
+A filter whose contract is "return `WP_Error` to stop, otherwise return the
+incoming value untouched" is a **veto seam**. It is not a rewriting seam, and
+extensions discover that the hard way:
+
+```php
+// Veto seam — the value never changes, only pass or refuse.
+$result = apply_filters( 'my_pre_message', null, $message, $context );
+if ( is_wp_error( $result ) ) {
+	return $result;
+}
+```
+
+Anyone who needs to *modify* `$message` has nowhere to put it. They end up
+returning a non-null value from the veto filter — which the caller reads as a
+block — or they reach for `$_POST`.
+
+If a pipeline has both concerns, ship two hooks with distinct contracts:
+
+| Contract | Name signal | Return |
+|---|---|---|
+| Veto | `*_pre_*`, `*_can_*` | `WP_Error` to stop, `null` / `true` to continue |
+| Transform | `*_messages`, `*_args`, `*_data` | the (possibly rewritten) value |
+
+Two rules follow:
+
+- A transform filter must not return `WP_Error` unless the caller documents
+  that it handles it. A caller doing `$messages = apply_filters( … )` will hand
+  the error object to whatever consumes the list next.
+- Order the veto before the transform, so a blocked payload never reaches the
+  rewriter, and say so in both docblocks.
+
+Applying this to a content pipeline also settles *where* redaction lives: a
+pre-screen hook can only refuse a message, so scrubbing user content needs its
+own transform hook. Reaching for the veto hook and "blocking with a
+please-rephrase message" is not redaction.
+
 ## Naming — prefix everything, pick one separator
 
 WP core mostly uses `underscore_style` names (`pre_get_posts`, `rest_pre_serve_request`). Slash-style names are common in plugin ecosystems for namespaced surfaces (`myplugin/before_request`), but they are not the dominant core convention. The hard rule: **prefix with the plugin slug** so collisions are impossible.

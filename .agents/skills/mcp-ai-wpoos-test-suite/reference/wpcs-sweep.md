@@ -180,6 +180,29 @@ the enclosing call so the PEAR signature rules stay satisfied. Verify with
 source count rising. Restricting `--sniffs` is right for measuring; wrong
 for fixing.
 
+### The safe way to use `phpcbf` for a structural refactor
+
+`phpcbf` re-indents, which makes it the obvious tool after wrapping an existing
+block in a new `foreach` or `if`. It is safe **only** under one precondition:
+the file was PHPCS-clean before you edited it.
+
+```bash
+phpcs  --standard=phpcs.xml.dist --report=summary <file>   # must be clean FIRST
+# ...structural edit, accepted with wrong indentation...
+phpcbf --standard=phpcs.xml.dist <file>
+phpcs  --standard=phpcs.xml.dist --report=summary <file>   # clean again
+git diff -U0 -- <file> | grep '^@@'                        # hunks must stay local
+```
+
+With a clean baseline every fixable violation is one you introduced, so the
+fixer cannot reach unrelated code. Without one it reformats code you never
+touched and the diff stops being reviewable.
+
+Verify the last two commands, not just the first: the hunk list is what proves
+the change stayed in the region you edited. On a 15k-line controller, a
+structural wrap plus `phpcbf` produced a 399-line diff whose every hunk sat
+inside the 330-line window being refactored — that is the pass condition.
+
 ## 4. Split deterministic from manual
 
 - **Deterministic** (safe to drive from the JSON report): append a full stop to
