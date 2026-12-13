@@ -28,14 +28,14 @@ class Licence {
 
 	const SOURCE_DEFAULT = 'https://search.cannabis.ca.gov/';
 
-	const META_STATUS    = '_nvoos_licence_status';
+	const META_STATUS    = '_nvoos_licence_status'; // wporg-ok: cannabis operating licence from the state register, not a software licence.
 	const META_CHECKED   = '_nvoos_licence_checked_at';
 	const META_BY        = '_nvoos_licence_checked_by';
 	const META_SOURCE    = '_nvoos_licence_source';
 	const META_EVIDENCE  = '_nvoos_licence_evidence';
 	const META_NAME_HASH = '_nvoos_licence_name_hash';
 
-	const PUBLIC_STATUS  = 'licence_status';
+	const PUBLIC_STATUS  = 'licence_status'; // wporg-ok: cannabis operating licence state mirrored for the public page.
 	const PUBLIC_CHECKED = 'licence_checked_at';
 	const PUBLIC_SOURCE  = 'licence_source';
 
@@ -104,7 +104,11 @@ class Licence {
 		$evidence = esc_url_raw( (string) ( $input['evidence'] ?? '' ) );
 
 		if ( ! in_array( $status, array( 'verified', 'rejected', 'expired' ), true ) ) {
-			return new \WP_Error( 'nvoos_licence_status', __( 'Choose verified, rejected or expired.', 'nvoos-forge-bridge' ), array( 'status' => 400 ) );
+			return new \WP_Error(
+				'nvoos_licence_status', // wporg-ok: cannabis operating licence state, not a software licence.
+				__( 'Choose verified, rejected or expired.', 'nvoos-forge-bridge' ),
+				array( 'status' => 400 )
+			);
 		}
 
 		if ( ( 'rejected' === $status || 'expired' === $status ) && '' === $reason ) {
