@@ -672,6 +672,30 @@ flood, the token/provenance checks stop a single crafted request.
     site was built from a worktree that predates that fix (gotcha 20). Use a
     Node walker for the count — `find` under MSYS undercounts badly.
 
+23. **`/deploy.json` is not reachable over HTTP on the managed tier.** The
+    Astro node adapter serves `dist/client`, and `deploy.json` sits at the
+    artifact ROOT, so the app answers 404 for it even when the deploy is
+    perfect. Verify it in the BRANCH (`gh api … contents/deploy.json?ref=site/
+    <name>` → `runtime: managed`), never with a curl. The same reasoning covers
+    any root-level file (`server.js`, `package.json`): they ship, they are not
+    served. On the static tier the publish root IS the web root, so the file
+    serves normally — which is why this trap only bites after a managed
+    cutover. Likewise `/api/revalidate` answering **503** is correct on a fully
+    prerendered site (fail-closed, nothing to invalidate); 404 would be the
+    failure.
+
+24. **A slow CMS aborts the build with a timeout that reads like a crash.**
+    The WP loader's per-request timeout is ~5 s. A source that answers in
+    10–15 s per 100 records (an uncached local stack, an Elementor-heavy
+    origin) trips it mid-sync, and the log shows only `The operation was
+    aborted due to timeout` — on Windows followed by a libuv assertion
+    (`!(handle->flags & UV_HANDLE_CLOSING)`, `win/async.c`), which looks like a
+    native crash and sends you hunting the wrong bug. Raise it with
+    `WP_FETCH_TIMEOUT_MS` (milliseconds) for that build; `content.config.ts`
+    wires it into every collection. Measure first — `curl -w
+    '%{time_total}'` on `wp/v2/<collection>?per_page=100` tells you whether you
+    are looking at this or a real failure.
+
 ## Mirror-push mechanics (verified 2026-11-24)
 
 - **`forge deploy --mirror-repo` is self-sufficient.** It emits
