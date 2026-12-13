@@ -1673,3 +1673,10 @@ Several settings look applied but are not:
   declared: any `verified[]` entry whose `by` starts with `human:` yields
   `human-reviewed`, otherwise `machine-confirmed`. Search excludes `draft`
   unless explicitly asked, so publish policy concepts with `status: stable`.
+
+## Related skills
+
+- **Public chat bubble:** `mcp-ai-wpoos-public-chat-bubble` — dedicated public
+  assistant, guest-safe settings, light mode, brand gradients, Jobs/attachment
+  removal, and the three guest 401s (slash commands, cron-status, chat-sessions).
+  Use it when the bubble must be a simple, console-clean chat surface.

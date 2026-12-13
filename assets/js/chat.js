@@ -4467,13 +4467,35 @@
         promptsContainer.hidden = false;
     }
 
-    function initDarkMode(state, darkToggle) {
-        // Load saved preference
+    function initDarkMode(state, darkToggle, themePreference) {
+        // Resolve the initial theme.
+        //
+        // Precedence: an explicit visitor choice beats the site preference, which
+        // beats the OS. `auto` keeps the historical behaviour (saved choice, else
+        // prefers-color-scheme); `light` / `dark` pin the surface. Without the site
+        // preference an admin's "Light" setting was silently ignored on a dark OS.
+        const siteTheme = themePreference === 'light' || themePreference === 'dark'
+            ? themePreference
+            : 'auto';
+
         try {
             const saved = localStorage.getItem(DARK_MODE_STORAGE_KEY);
-            if (saved === 'true' || (saved === null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                state.darkMode = true;
+            let dark;
+
+            if (saved === 'true' || saved === 'false') {
+                dark = saved === 'true';
+            } else if (siteTheme !== 'auto') {
+                dark = siteTheme === 'dark';
+            } else {
+                dark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            }
+
+            state.darkMode = dark;
+
+            if (dark) {
                 state.container.classList.add(DARK_MODE_CLASS);
+            } else {
+                state.container.classList.remove(DARK_MODE_CLASS);
             }
         } catch (e) { /* localStorage unavailable */ }
 
@@ -12176,7 +12198,7 @@
             }
 
             // Initialize dark mode toggle
-            initDarkMode(state, darkToggle);
+            initDarkMode(state, darkToggle, instanceConfig.theme);
 
             // Initialize tool shortcuts collapsed state
             if (state.toolShortcutsContainer) {
