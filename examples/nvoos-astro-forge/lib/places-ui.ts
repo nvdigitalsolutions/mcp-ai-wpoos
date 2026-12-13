@@ -64,8 +64,9 @@ function resolvePaths( profile: SiteProfile ): PlacesPaths {
 }
 
 /** Render the whole Places front-end, ready to write. */
-export function placesRouteFiles( profile: SiteProfile ): ForgeFile[] {
+export function placesRouteFiles( profile: SiteProfile, options: { claims?: boolean } = {} ): ForgeFile[] {
 	const paths = resolvePaths( profile );
+	const claims = options.claims === true;
 	const files: ForgeFile[] = [
 		{ path: 'src/lib/places-site.ts', content: siteLib( paths.slug ) },
 		{ path: 'src/lib/cache-keys.ts', content: placesCacheKeysLib() },
@@ -85,7 +86,7 @@ export function placesRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		{ path: 'src/pages/index.astro', content: homePage( paths ) },
 		{ path: 'src/pages/places/index.astro', content: catalogueIndex( paths ) },
 		{ path: 'src/pages/places/page/[...page].astro', content: cataloguePage( paths ) },
-		{ path: 'src/pages/places/[...slug].astro', content: placeDetail( paths ) },
+		{ path: 'src/pages/places/[...slug].astro', content: placeDetail( paths, claims ) },
 		{ path: 'src/pages/what-to-do/[category].astro', content: categoryLanding( paths ) },
 		{ path: 'src/pages/places-index.json.ts', content: indexEndpoint( paths ) },
 		{ path: 'src/pages/sitemap-places.xml.ts', content: placesSitemap() },
@@ -1987,7 +1988,7 @@ const trail = [
 `;
 }
 
-function placeDetail( paths: PlacesPaths ): string {
+function placeDetail( paths: PlacesPaths, claims = false ): string {
 	return `---
 // The place page — facts, hours, a map, partner links and structured data.
 import Base from '../../layouts/Base.astro';
@@ -1999,6 +2000,7 @@ import PlaceAvailability from '../../components/places/PlaceAvailability.astro';
 import PlaceFacts from '../../components/places/PlaceFacts.astro';
 import PlaceReviews from '../../components/places/PlaceReviews.astro';
 import ProviderLinks from '../../components/places/ProviderLinks.astro';
+${ claims ? "import ClaimBand from '../../components/place/ClaimBand.astro';" : '' }
 import Rating from '../../components/places/Rating.astro';
 import { loadPlaces, providersFor, relatedTo } from '../../lib/places-site.ts';
 import { dayBucket, hashKey, taxonomyEpoch } from '../../lib/cache-keys.ts';
@@ -2241,6 +2243,10 @@ const graph = {
 			)}
 		</header>
 
+${ claims ? `		{record.claim.claimable && !record.claim.approved && (
+			<ClaimBand postId={record.id} claimed={record.claim.approved} />
+		)}
+` : '' }
 		{record.gallery.length > 0 && (
 			<div class="place-detail__hero">
 				<img

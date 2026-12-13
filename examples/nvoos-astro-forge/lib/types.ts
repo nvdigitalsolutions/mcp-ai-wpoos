@@ -424,6 +424,35 @@ export type ForgeMcp = boolean | 'read' | 'write' | ForgeMcpOptions;
  * it reaches WordPress at runtime. Every field is optional; an absent block
  * means the historical static tier.
  */
+/**
+ * The owner-account block (proposal 197 Phase 3). Absent = no account
+ * surface at all, which is the correct default for a static build.
+ *
+ * The surface is generated only on the managed tier: a login form needs a
+ * server to hold a session and to call the bridge with a secret the browser
+ * never sees. The scaffold refuses `claims.enabled` on a static profile
+ * rather than emit pages whose POST handlers 404.
+ */
+export interface ForgeClaims {
+	/** Opt in. Also requires `deploy.runtime: "managed"`. */
+	enabled?: boolean;
+	/** Where the account pages live. Default `/account`. No trailing slash. */
+	portalBase?: string;
+	/**
+	 * Base URL of the forge bridge REST namespace, e.g.
+	 * `https://cms.example.com/wp-json/nvoos-forge/v1`. Defaults to
+	 * `forms.endpoint` (the same bridge), then to `<url>/wp-json/nvoos-forge/v1`.
+	 * Must be http(s); the BFF calls it server-to-server only.
+	 */
+	apiBase?: string;
+	/**
+	 * Cookie name. Default `__Host-nvoos_session` on https (the `__Host-`
+	 * prefix pins path/secure/host-only) and `nvoos_session` on http so a
+	 * local `astro dev` still works.
+	 */
+	sessionCookie?: string;
+}
+
 export interface ForgeDeploy {
 	/** Runtime shape (default `static`). */
 	runtime?: ForgeRuntime;
@@ -766,6 +795,8 @@ export interface SiteProfile {
 	 * origin split. Absent = the static tier (backwards compatible).
 	 */
 	deploy?: ForgeDeploy;
+	/** The owner-account surface (proposal 197 Phase 3). */
+	claims?: ForgeClaims;
 	/**
 	 * The commerce block (on-site checkout).
 	 *
