@@ -347,10 +347,24 @@ revokes their sessions for that listing immediately (session payload carries lis
 
 ### 6.5 Acceptance
 
-- [ ] Dispute freezes sensitive edits for both parties.
-- [ ] Transfer yields exactly one primary owner under a concurrent double-submit test.
-- [ ] A revoked manager's session cannot mutate that listing.
-- [ ] Expiry job is idempotent and produces the same set when run twice.
+- [x] Dispute freezes sensitive edits for both parties.
+- [x] Transfer yields exactly one primary owner under a concurrent double-submit test.
+- [x] A revoked manager's session cannot mutate that listing.
+- [x] Expiry job is idempotent and produces the same set when run twice.
+
+**Shipped** (branch `feat/nvoos-claims-lifecycle`): `Claims\Expiry` (hourly sweep, 30-day warning
+sent once per claim, twelve-month release), `Repository::expiring_soon()` / `release_owner()`, the
+`expired` notification, and `POST /claims/{id}/resolve` with both outcomes. Tests:
+`tests/test-claims-lifecycle.php`.
+
+Two deliberate deviations from the text above, recorded so the plan stays honest:
+
+1. **Expiry ends `expired`, not `pending`.** A distinct terminal state preserves the twelve-month
+   history and keeps "never claimed" separate from "lapsed"; the listing returns to the queue
+   either way (`Keys::set_state('unclaimed')`).
+2. **Transfer acceptance is the re-verification.** The recipient must already hold a portal
+   session, which is only mintable from a code sent to the account's own address; asking for a
+   second phone/DNS proof at accept time adds a step without adding proof.
 
 ---
 
