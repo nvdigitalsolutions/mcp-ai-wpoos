@@ -51,7 +51,6 @@ class Claims_CLI {
 				'post_status'      => array( 'publish', 'draft', 'pending', 'private' ),
 				'numberposts'      => -1,
 				'fields'           => 'ids',
-				'suppress_filters' => true,
 			)
 		);
 
