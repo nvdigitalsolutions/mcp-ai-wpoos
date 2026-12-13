@@ -43,6 +43,10 @@ class Edits {
 			'facebook-username'    => 'handle',
 			'linkedin-username'    => 'handle',
 			'twitter-username'     => 'handle',
+			'licence_number'       => 'licence',
+			'licence_type'         => 'text',
+			'licence_state'        => 'state',
+			'licence_expires_at'   => 'date',
 		);
 	}
 
