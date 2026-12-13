@@ -448,7 +448,9 @@ Reusable mechanics (all learned the hard way — do not rediscover):
   probe discipline when debugging sign-in gates.
 - **Admin settings fields auto-surface in the console `#/settings`.**
   Fields added to a settings section (`get_fields()` + a subtab group in
-  `includes/admin/sections/`) flow through
+  `includes/admin/sections/` — omit the group and the `Settings Field
+  Registration` CI gate fails: the field renders nowhere and is dropped on
+  save) flow through
   `WP_MCP_AI_REST_Settings_Controller::build_schema_fields()`
   (SUPPORTED_FIELD_TYPES) into the console settings page with **zero SPA
   changes**. Feature code reads them via
@@ -987,6 +989,31 @@ bootstrap fixture and heavy-view mocks (see `api.test.tsx`).
   with Builder at ~63 KB.
 - Lint gates: `npm run lint:a11y` (`eslint-plugin-jsx-a11y`, `--max-warnings 0`)
   must pass; typecheck with `npm run typecheck`; tests with `npm test`.
+- **Bundle remote-host gate (wp.org).** After every rebuild, extract the hosts
+  from `assets/dist/*.js` and allowlist only schema/spec namespaces
+  (`www.w3.org`, `aomedia.org`, SMPTE), license/source banners (`github.com`,
+  `konvajs.org`, `reactjs.org`) and library documentation links:
+
+  ```sh
+  grep -o -E "https?://[a-zA-Z0-9._/-]+" assets/dist/*.js \
+    | sed -E 's#(https?://[^/]+).*#\1#' | sort -u
+  ```
+
+  Any analytics, cast SDK, oEmbed resolver, clock-sync or provider-metadata
+  host is a wp.org **"calling files remotely"** finding. The media-studio
+  1.0.0 review caught `gstatic.com/cv/js/sender/v1/cast_sender.js`,
+  `time.akamai.com`, `litix.io`, `noembed.com` and `stream.*/metadata.json`
+  from importing the **root** entry of `react-player` (it pulls Mux and every
+  other provider, including ones the app never uses; tree shaking cannot drop
+  a runtime registry). The compliant fix is local primitives: native
+  `<video>`/`<audio>` plus a bundled codec library (`hls.js`), not a remote
+  SDK.
+- **Dependency swaps are a four-file change:** `package.json`,
+  `package-lock.json` (regenerate, then prove with a clean `npm ci`),
+  `THIRD_PARTY_NOTICES.txt`, and the dev `README.md` credits/bundle table.
+  Check the replacement licence is GPLv3-compatible before committing.
+  Always `npm run build` afterwards — a stale `dist/` still contains the old
+  dependency's hosts.
 - **ESLint is flat-config since 2026-11-16 (ESLint 9, `@wordpress/eslint-plugin`
 v25).** The root `.eslintrc.json` + `.eslintignore` pair is gone; the config is
   `eslint.config.cjs`. v25 ships **flat configs only**, so

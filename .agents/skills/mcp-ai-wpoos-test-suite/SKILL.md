@@ -226,6 +226,28 @@ the changed files is the substantive gate; plan CI waits accordingly.
    (shared singletons, leaked filters) — see patterns below. Reproduce by
    running the suspect suites in **one** phpunit invocation.
 
+### Non-PHPUnit PR gates (2026-12-12)
+
+Two cheap gates fail PRs without running a test. Run both locally before
+pushing a change that touches admin settings or adds an admin class:
+
+- **Settings Field Registration** —
+  `php .github/scripts/check-settings-field-registration.php`. Every key in a
+  sub-tabbed section's `get_fields()` must appear in some
+  `get_subtab_groups()` entry's `fields` array, or be listed in
+  `.github/scripts/settings-field-registration.txt` when it is deliberately
+  hidden. Symptom:
+  `Field is defined but in no sub-tab (renders nowhere, dropped on save)`.
+  Fix by adding the key to the right group (2026-12-12:
+  `enable_response_confidence` / `cascade_confidence_mode` were missing from
+  Tools → Configuration).
+- **WP admin surface inventory** — `php bin/audit-wp-admin-surfaces.php`
+  (the Laravel App workflow runs it before the suite). Every top-level
+  `includes/admin/*.php` must be named in the Proposal 149 disposition table
+  (`docs/project/proposals/149-laravel-admin-parity-proposal.md`, Appendix A);
+  new admin classes need a row with a P/N/R/C disposition. Only **core
+  orphans** fail the gate; the heading counts (`### Core (…, N files)`) are
+  informational but should be refreshed to what the audit prints.
 
 ## Recurring root-cause patterns (symptom → fix)
 
@@ -395,3 +417,31 @@ dependency-free class and test the class:
 Precedent: a chat-command precedence rule living in its own resolver class,
 with a unit test and a 15-assertion offline harness, while the command class
 itself stayed untestable by design.
+
+## PHP 8.4 deprecation lint (implicit nullables)
+
+`php -l` on 8.1–8.3, PHPCS and PCP never report PHP 8.4's
+"Implicitly marking parameter … as nullable is deprecated" — it is a
+compile-time deprecation that only appears on 8.4, so it reaches wp.org
+review as an **activation** defect. Lint the shipped tree in a one-off
+`php:8.4-cli` container (the image pull is one-time):
+
+```sh
+MSYS_NO_PATHCONV=1 docker run --rm \
+  -v "$PWD/addons/<slug>:/app" php:8.4-cli sh -c \
+  'cd /app && find . -path ./node_modules -prune -o -name "*.php" -print \
+   | while read f; do \
+       php -d error_reporting=E_ALL -d display_errors=1 -l "$f" 2>&1; \
+     done' | grep -i 'deprecated'
+```
+
+- No output = clean (`grep` exits 1; invert it in a CI gate:
+  `! … | grep -qi deprecated`).
+- The trigger is a typed parameter with a `null` default and no `?`:
+  `function f( WP_REST_Request $request = null )` →
+  `function f( ?WP_REST_Request $request = null )`.
+- Sweep all types, not just REST: `WP_Post`, `WP_User`, `WP_Error`, `array`,
+  `string`, `int`. Permission callbacks and credential/auth helpers are the
+  usual cluster because they are declared with an optional request.
+- Lint the addon/plugin tree only (exclude `node_modules`, `vendor`, `tests`)
+  so third-party code does not drown the signal.

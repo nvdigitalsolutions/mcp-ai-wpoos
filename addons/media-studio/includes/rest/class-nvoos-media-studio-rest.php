@@ -182,7 +182,7 @@ class NV_oOS_Media_Studio_REST {
 					),
 					'alt_text'      => array(
 						'type'    => 'boolean',
-						'default' => true,
+						'default' => false,
 					),
 					'variant'       => array(
 						'type'              => 'integer',
@@ -250,7 +250,7 @@ class NV_oOS_Media_Studio_REST {
 	 * @param WP_REST_Request $request REST request.
 	 * @return bool|WP_Error
 	 */
-	public static function admin_permission( WP_REST_Request $request = null ) {
+	public static function admin_permission( ?WP_REST_Request $request = null ) {
 		if ( current_user_can( 'manage_options' ) ) {
 			return true;
 		}
@@ -263,7 +263,7 @@ class NV_oOS_Media_Studio_REST {
 	 * @param WP_REST_Request $request REST request.
 	 * @return bool|WP_Error
 	 */
-	public static function edit_posts_permission( WP_REST_Request $request = null ) {
+	public static function edit_posts_permission( ?WP_REST_Request $request = null ) {
 		if ( current_user_can( 'edit_posts' ) ) {
 			return true;
 		}
@@ -276,7 +276,7 @@ class NV_oOS_Media_Studio_REST {
 	 * @param WP_REST_Request $request REST request.
 	 * @return bool|WP_Error
 	 */
-	public static function upload_permission( WP_REST_Request $request = null ) {
+	public static function upload_permission( ?WP_REST_Request $request = null ) {
 		if ( current_user_can( 'upload_files' ) && current_user_can( 'edit_posts' ) ) {
 			return true;
 		}
@@ -295,11 +295,11 @@ class NV_oOS_Media_Studio_REST {
 	 *
 	 * @since 0.2.0
 	 *
-	 * @param string[]             $capabilities Capabilities the issuing user must hold.
-	 * @param WP_REST_Request|null $request   REST request (for the Authorization header).
+	 * @param string[]                  $capabilities Capabilities the issuing user must hold.
+	 * @param WP_REST_Request|null      $request      REST request (for the Authorization header).
 	 * @return bool|WP_Error
 	 */
-	private static function check_credential_permission( array $capabilities, WP_REST_Request $request = null ) {
+	private static function check_credential_permission( array $capabilities, ?WP_REST_Request $request = null ) {
 		if ( ! class_exists( 'WP_MCP_AI_Credentials' ) ) {
 			return new WP_Error( 'forbidden', __( 'You do not have permission to access this endpoint.', 'nvoos-media-studio' ), array( 'status' => 403 ) );
 		}
@@ -325,6 +325,13 @@ class NV_oOS_Media_Studio_REST {
 			}
 		}
 
+		// Treat the credential exactly like an application password: the
+		// issuing user becomes the current user for the rest of the request so
+		// handlers, consent gates, and per-object capability checks see them.
+		if ( get_current_user_id() !== $user_id ) {
+			wp_set_current_user( $user_id );
+		}
+
 		return true;
 	}
 
@@ -336,19 +343,18 @@ class NV_oOS_Media_Studio_REST {
 	 * @param WP_REST_Request|null $request REST request.
 	 * @return string Credential token, or empty string when absent.
 	 */
-	private static function extract_credential_token( WP_REST_Request $request = null ) {
+	private static function extract_credential_token( ?WP_REST_Request $request = null ) {
 		$header = $request instanceof WP_REST_Request ? (string) $request->get_header( 'Authorization' ) : '';
 		if ( '' === $header && isset( $_SERVER['HTTP_AUTHORIZATION'] ) ) {
 			$header = (string) sanitize_text_field( wp_unslash( $_SERVER['HTTP_AUTHORIZATION'] ) );
 		}
 
-		$token = trim( $header );
-		if ( preg_match( '/^Bearer\s+(.*)$/i', $token, $matches ) ) {
+		// Credentials are accepted only with the standard Bearer scheme, like
+		// application passwords. A raw token header is never honoured.
+		if ( preg_match( '/^Bearer\s+(\S+)$/i', trim( $header ), $matches ) ) {
 			return trim( $matches[1] );
 		}
-		if ( apply_filters( 'wp_mcp_ai_accept_raw_credential_header', true ) ) {
-			return $token;
-		}
+
 		return '';
 	}
 

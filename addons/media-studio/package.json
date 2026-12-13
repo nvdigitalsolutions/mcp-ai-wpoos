@@ -13,12 +13,12 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "hls.js": "1.7.5",
     "konva": "9.3.22",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-image-crop": "11.0.10",
     "react-konva": "18.2.16",
-    "react-player": "3.4.0",
     "wavesurfer.js": "7.12.6"
   },
   "devDependencies": {

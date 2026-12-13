@@ -12,7 +12,7 @@ into NV oOS as a **Tier D** specialist surface for the `image-production` and
 | Mode | Shortcode attr | Status | Features |
 |------|---------------|--------|----------|
 | `image-editor` (default) | `mode="image-editor"` | ✅ shipped (v0.3.0) | react-konva canvas, zoom/pan, drawing tools (brush, eraser, shapes, text, undo/redo), undo/redo via history stack, filters (brightness, contrast, saturation, blur, hue, grayscale, sepia, invert), crop overlay, text annotations, keyboard shortcuts, responsive canvas, PNG/JPEG export, save to WP Media Library |
-| `media-player` | `mode="media-player"` | ✅ shipped | react-player (YouTube, Vimeo, MP4, MP3, HLS…), playback speed, fullscreen, keyboard shortcuts |
+| `media-player` | `mode="media-player"` | ✅ shipped | native `<video>`/`<audio>` playback of MP4, WebM, MP3, WAV and HLS URLs, with a locally bundled hls.js. No remote player SDK, no analytics. |
 | `audio-waveform` | `mode="audio-waveform"` | ✅ shipped | wavesurfer.js 7 waveform + zoom + playback speed |
 | `drawing` | `mode="drawing"` | ✅ shipped (v0.3.0) | Integrated into image-editor mode — Konva canvas drawing tools with brush, eraser, shapes, text, undo/redo |
 | `fashion-studio` | `mode="fashion-studio"` | ✅ shipped (v0.6.0) | AI fashion production suite: on-model, model-swap, face-swap, background, recolor, packshot, detail-repair, try-on, and fashion-video transforms with cost-review gates, consent/acknowledgment flows, disclosure watermark on face outputs, Pro identities + batch/review queue, 8 `fashion_*` assistant tools + Workflow Builder preset, the marketplace output pipeline (Amazon/WooCommerce/social/web profiles), and IPTC 2025.1 XMP provenance + best-effort C2PA signing with compliance chips (see `docs/project/plans/media-studio-fashion-photography-enhancement-plan.md`) |
@@ -41,7 +41,7 @@ Add the shortcode:
 
 ```
 [nvoos_media_studio_app mode="image-editor" src="https://example.com/photo.jpg"]
-[nvoos_media_studio_app mode="media-player" src="https://www.youtube.com/watch?v=dQw4w9WgXcQ"]
+[nvoos_media_studio_app mode="media-player" src="https://example.com/clip.mp4"]
 [nvoos_media_studio_app mode="audio-waveform" src="https://example.com/podcast.mp3" toolkit="media"]
 [nvoos_media_studio_app mode="fashion-studio"]
 [nvoos_media_studio_app mode="canvas-studio" document_id="123"]
@@ -58,13 +58,13 @@ build (canvas-studio included) is ~835 KB gzip.
 
 | Mode bundle | Approx. gzip contribution |
 |------------|--------------------------|
-| wavesurfer.js | ~350 KB |
-| react-player (all providers) | ~290 KB |
-| react-konva + konva | ~120 KB |
-| react-image-crop | ~15 KB |
+| hls.js | ~190 KB |
+| konva + react-konva | ~50 KB |
+| react-image-crop + app code | ~60 KB |
+| wavesurfer.js | ~12 KB |
 
-Total: **~835 KB gzip**. If only specific modes are needed in production,
-consider building a mode-scoped bundle via dynamic `import()` in a future PR.
+Total: **~312 KB gzip**. The player no longer bundles a universal provider set,
+so no third-party player SDK (or its telemetry) is included.
 
 ## REST namespace
 
@@ -176,7 +176,7 @@ This addon bundles:
 - [React 18.3.1 + ReactDOM 18.3.1](https://github.com/facebook/react) (MIT)
 - [Konva 9.3.22 + react-konva 18.2.16](https://github.com/konvajs/konva) (MIT)
 - [react-image-crop](https://github.com/DominicTobias/react-image-crop) (ISC)
-- [react-player](https://github.com/cookpete/react-player) (MIT)
+- [hls.js](https://github.com/video-dev/hls.js) (Apache-2.0)
 - [wavesurfer.js](https://github.com/wavesurfer-js/wavesurfer.js) (BSD-3-Clause)
 
 When adding upstream packages, update:

@@ -955,7 +955,14 @@
       in the same run poisons later "plugin inactive" assertions — guard
       those with `class_exists()` + `markTestSkipped` (the pattern in
       test-pro-spa-config-docs-hub.php), and keep the inactive-path test
-      FIRST in the file (hit 2026-10-24, Proposal 087).
+      FIRST in the file (hit 2026-10-24, Proposal 087). In `lib/core`, PSR-4
+      autoloads `Nvoos\Core\Tests\` from `tests/`, so a second class in a
+      test file cannot be referenced from another file (it resolves to
+      `tests/…/ClassName.php` and fails as not found) and the PSR-12 gate
+      reports `PSR1.Classes.ClassDeclaration.MultipleClasses`. Split it into
+      its own `tests/…/ClassName.php`; the `phpcs-laravel.xml.dist` allowlist
+      covers only legacy multi-class files, not new ones (2026-12-12,
+      Proposal 198).
 
   83. **wp-phpunit `unregister_all_meta_keys()` wipes bootstrap-registered
       meta — end-to-end wp/v2 schema pins must re-register inside the test

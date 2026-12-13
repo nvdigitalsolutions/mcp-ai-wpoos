@@ -97,6 +97,17 @@ class Test_Media_Studio_Canvas_Document extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Listing without an acting user never returns private documents.
+	 */
+	public function test_list_documents_requires_user() {
+		$created = NV_oOS_Media_Studio_Canvas_Document::create( array( 'title' => 'Private' ), get_current_user_id() );
+
+		$this->assertIsArray( $created );
+		$this->assertSame( array(), NV_oOS_Media_Studio_Canvas_Document::list_documents( 0 ) );
+		$this->assertNotEmpty( NV_oOS_Media_Studio_Canvas_Document::list_documents( get_current_user_id() ) );
+	}
+
+	/**
 	 * A locked raster layer still validates (lock enforcement is a tool rule).
 	 */
 	public function test_locked_layer_validates() {

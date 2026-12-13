@@ -29,6 +29,7 @@ class Test_Media_Studio_Canvas_Tools extends WP_UnitTestCase {
 			$this->markTestSkipped( 'The NV oOS tool contracts are not loaded in this environment.' );
 		}
 
+		require_once dirname( __DIR__ ) . '/includes/class-nvoos-media-studio-access.php';
 		require_once dirname( __DIR__ ) . '/includes/canvas/class-nvoos-media-studio-canvas-document.php';
 		require_once dirname( __DIR__ ) . '/includes/canvas/class-nvoos-media-studio-canvas-recipes.php';
 		require_once dirname( __DIR__ ) . '/includes/canvas/class-nvoos-media-studio-canvas-brand.php';
@@ -145,5 +146,55 @@ class Test_Media_Studio_Canvas_Tools extends WP_UnitTestCase {
 
 		$this->assertWPError( $result );
 		$this->assertSame( 'nvoos_canvas_layer_locked', $result->get_error_code() );
+	}
+
+	/**
+	 * Export refuses a composite whose layer attachment the user cannot read.
+	 */
+	public function test_export_forbids_unreadable_layer_attachment() {
+		if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Export' ) ) {
+			$this->markTestSkipped( 'The canvas export service did not load.' );
+		}
+
+		$owner = self::factory()->user->create( array( 'role' => 'author' ) );
+		$actor = self::factory()->user->create( array( 'role' => 'author' ) );
+
+		// The document belongs to the actor (so they can read and write it) while
+		// the private layer belongs to someone else (so they cannot read it).
+		$created = NV_oOS_Media_Studio_Canvas_Document::create( array( 'title' => 'Export' ), $actor );
+
+		$attachment_id = self::factory()->attachment->create_object(
+			'private-layer.png',
+			0,
+			array(
+				'post_mime_type' => 'image/png',
+				'post_status'    => 'private',
+				'post_author'    => $owner,
+			)
+		);
+
+		$document             = $created['document'];
+		$document['layers'][] = array(
+			'id'        => 'lyr_private',
+			'type'      => 'raster',
+			'name'      => 'Private',
+			'source'    => array( 'attachment_id' => $attachment_id ),
+			'transform' => array(
+				'x'        => 0,
+				'y'        => 0,
+				'scale'    => 1,
+				'rotation' => 0,
+			),
+			'opacity'   => 1,
+			'visible'   => true,
+			'locked'    => false,
+		);
+		$saved = NV_oOS_Media_Studio_Canvas_Document::save( $created['id'], $document, $actor );
+		$this->assertIsArray( $saved );
+
+		$result = NV_oOS_Media_Studio_Canvas_Export::export( $created['id'], $actor );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nvoos_ms_attachment_forbidden', $result->get_error_code() );
 	}
 }

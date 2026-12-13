@@ -25,6 +25,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'NV_oOS_Media_Studio_Access' ) ) {
+	require_once dirname( __DIR__ ) . '/class-nvoos-media-studio-access.php';
+}
+
 /**
  * AI transform service.
  *
@@ -785,6 +789,12 @@ class NV_oOS_Media_Studio_AI_Service {
 		$user_id  = $user_id ? absint( $user_id ) : get_current_user_id();
 		$settings = self::get_settings();
 
+		// Object-level check: never forward another author's media to a
+		// provider. User 0 is a system/CLI context with no user to authorize.
+		if ( $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $attachment_id, $user_id ) ) {
+			return NV_oOS_Media_Studio_Access::attachment_forbidden( $attachment_id );
+		}
+
 		// Phase 5: the video transform is sidecar-only and returns a video
 		// URL instead of a Media Library attachment.
 		if ( 'video' === $transform ) {
@@ -1107,8 +1117,10 @@ class NV_oOS_Media_Studio_AI_Service {
 		if ( ! $attachment || 'attachment' !== $attachment->post_type ) {
 			return new WP_Error( 'nvoos_ms_attachment_not_found', __( 'Source image not found.', 'nvoos-media-studio' ), array( 'status' => 404 ) );
 		}
-		if ( $user_id > 0 && ! user_can( $user_id, 'read', $attachment_id ) ) {
-			return new WP_Error( 'nvoos_ms_forbidden', __( 'You cannot import this attachment.', 'nvoos-media-studio' ), array( 'status' => 403 ) );
+
+		$user_id = $user_id ? absint( $user_id ) : get_current_user_id();
+		if ( $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $attachment_id, $user_id ) ) {
+			return NV_oOS_Media_Studio_Access::attachment_forbidden( $attachment_id );
 		}
 
 		return array(
@@ -1130,7 +1142,7 @@ class NV_oOS_Media_Studio_AI_Service {
 	 * @return array|WP_Error
 	 */
 	public static function export_image( $data_url, $args = array(), $user_id = 0 ) {
-		unset( $user_id );
+		$user_id = absint( $user_id );
 
 		$data_url = (string) $data_url;
 		if ( ! preg_match( '#^data:(image/(?:png|jpe?g|webp));base64,([A-Za-z0-9+/=\r\n]+)$#', $data_url, $matches ) ) {
@@ -1139,8 +1151,12 @@ class NV_oOS_Media_Studio_AI_Service {
 
 		$mime  = $matches[1];
 		$bytes = base64_decode( preg_replace( '/\r|\n/', '', $matches[2] ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
-		if ( false === $bytes || '' === $bytes ) {
+		if ( false === $bytes || '' === $bytes || ! self::bytes_match_mime( $bytes, $mime ) ) {
 			return new WP_Error( 'nvoos_ms_invalid_payload', __( 'Invalid image payload.', 'nvoos-media-studio' ), array( 'status' => 400 ) );
+		}
+
+		if ( strlen( $bytes ) > 26214400 ) {
+			return new WP_Error( 'nvoos_ms_invalid_payload', __( 'The image is larger than the 25 MB export limit.', 'nvoos-media-studio' ), array( 'status' => 413 ) );
 		}
 
 		$ext    = 'image/jpeg' === $mime ? 'jpg' : ( 'image/webp' === $mime ? 'webp' : 'png' );
@@ -1156,6 +1172,7 @@ class NV_oOS_Media_Studio_AI_Service {
 				'post_mime_type' => $mime,
 				'post_title'     => isset( $args['title'] ) ? sanitize_text_field( $args['title'] ) : $base,
 				'post_status'    => 'inherit',
+				'post_author'    => $user_id,
 			),
 			$upload['file']
 		);
@@ -1178,7 +1195,7 @@ class NV_oOS_Media_Studio_AI_Service {
 				0
 			);
 			if ( class_exists( 'NV_oOS_Media_Studio_Provenance' ) ) {
-				NV_oOS_Media_Studio_Provenance::record( $attachment_id, isset( $args['user_id'] ) ? absint( $args['user_id'] ) : 0 );
+				NV_oOS_Media_Studio_Provenance::record( $attachment_id, $user_id );
 			}
 		}
 
@@ -1188,5 +1205,32 @@ class NV_oOS_Media_Studio_AI_Service {
 			'mime_type'     => sanitize_text_field( $mime ),
 			'ai_generated'  => ! empty( $args['ai_generated'] ),
 		);
+	}
+
+	/**
+	 * Whether decoded bytes start with the declared image format's signature.
+	 *
+	 * @param string $bytes Raw bytes.
+	 * @param string $mime  Declared MIME type.
+	 * @return bool
+	 */
+	private static function bytes_match_mime( $bytes, $mime ) {
+		if ( ! is_string( $bytes ) || strlen( $bytes ) < 12 ) {
+			return false;
+		}
+
+		if ( 'image/png' === $mime ) {
+			return "\x89PNG\r\n\x1a\n" === substr( $bytes, 0, 8 );
+		}
+
+		if ( in_array( $mime, array( 'image/jpeg', 'image/jpg' ), true ) ) {
+			return "\xFF\xD8\xFF" === substr( $bytes, 0, 3 );
+		}
+
+		if ( 'image/webp' === $mime ) {
+			return 'RIFF' === substr( $bytes, 0, 4 ) && 'WEBP' === substr( $bytes, 8, 4 );
+		}
+
+		return false;
 	}
 }

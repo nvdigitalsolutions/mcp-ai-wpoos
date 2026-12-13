@@ -11,7 +11,6 @@
  * License: GPLv3 or later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain: nvoos-media-studio
- * Domain Path: /languages
  *
  * @package NV_oOS_Media_Studio
  */
@@ -40,6 +39,7 @@ if ( ! defined( 'NVOOS_MEDIA_STUDIO_URL' ) ) {
 	define( 'NVOOS_MEDIA_STUDIO_URL', plugin_dir_url( __FILE__ ) );
 }
 
+require_once NVOOS_MEDIA_STUDIO_PATH . 'includes/class-nvoos-media-studio-access.php';
 require_once NVOOS_MEDIA_STUDIO_PATH . 'includes/class-nvoos-media-studio-plugin.php';
 require_once NVOOS_MEDIA_STUDIO_PATH . 'includes/rest/class-nvoos-media-studio-rest.php';
 require_once NVOOS_MEDIA_STUDIO_PATH . 'includes/canvas/class-nvoos-media-studio-canvas-document.php';

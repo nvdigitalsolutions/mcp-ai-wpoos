@@ -171,7 +171,7 @@ Shared `NV_oOS_Media_Studio_Output_Pipeline` (`addons/media-studio/includes/ai/c
 - [x] **White-background validation** on Amazon outputs (edge sampling, tolerance math) — surfaced as `white_background` in the payload.
 - [x] **Format conversion** via `WP_Image_Editor::save()` with a JPEG fallback when WebP/PNG encoders are missing; derived meta `_nvoos_ai_derived_from|_nvoos_ai_output_profile|_nvoos_ai_upscaled`.
 - [x] **Naming** — `<source-base>-<profile>-<variant>.<ext>`, `IMG_*`/`DSC_*`-style bases scrubbed to `media-studio`.
-- [x] **Alt text** — auto via the core `generate_image_alt_text` tool (filter seam `nvoos_media_studio_alt_text`), opt-out per call, source alt carries over on failure.
+- [x] **Alt text** — opt-in via the core `generate_image_alt_text` tool (filter seam `nvoos_media_studio_alt_text`), off by default; source alt carries over when not requested.
 - [x] **REST** — `POST /ai/pipeline` (attachment_id, profile, alt_text, variant) with `upload_files` gate; profiles exposed in `/ai/capabilities`.
 - [x] **SPA** — per-result "Process for marketplace" (profile select + processed output chip incl. white-bg status); batch creation gains a profile select.
 - [x] **Pro batch** — job-level `profile`/`alt_text` meta; approve runs the pipeline and exports the processed asset to the WooCommerce gallery/collection (errors surface in `export_error`).

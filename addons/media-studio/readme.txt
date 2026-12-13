@@ -44,7 +44,9 @@ The canvas is fully functional as soon as the plugin is active; recipes are an o
 
 = Privacy =
 
-The plugin does not collect telemetry and does not contact any server on its own. Two outbound paths exist and both are described under External services below. Provenance metadata records a hash of the instruction rather than the instruction itself.
+Media Studio stores nothing about your visitors and sends nothing to the plugin author. There is no telemetry, no analytics, no usage reporting, and no tracking. The plugin does not load remote scripts, styles, fonts, or SDKs; every script and style it enqueues ships inside the plugin.
+
+Outbound requests happen only when you configure and trigger one of the actions described under External services. Editing, masking, Brand Lock, export, and provenance work entirely on your server.
 
 == Screenshots ==
 
@@ -87,6 +89,10 @@ Export returns an error naming the GD extension. You can still edit and save doc
 
 Yes. When Design System is active, Brand Lock reads its token registry and brand kit, and uses its contrast auditor. When it is not, Media Studio uses a stored brand kit and the same WCAG formula locally.
 
+= Does the plugin load remote scripts or track usage? =
+
+No. Every script, style, and SDK ships inside the plugin. The media player renders only the media URL you supply and uses a locally bundled player; it loads no third-party player SDK and has no analytics or telemetry. The plugin never contacts a server on its own.
+
 = Is the exported image marked as AI-generated? =
 
 When a recipe produced or edited a layer, the export records IPTC 2025.1 AI fields and the composite manifest. The Proof view shows exactly what was recorded.
@@ -102,6 +108,7 @@ When a recipe produced or edited a layer, the export records IPTC 2025.1 AI fiel
 * Composite export with IPTC 2025.1, SHA-256, and a C2PA-shaped manifest.
 * Optional single-image AI recipes through the WordPress AI Client.
 * Connects to NV oOS, when active, for the extended recipe set and assistant tools.
+* Privacy: no remote scripts or SDKs; AI alt text is opt-in and documented under External services.
 
 == Upgrade Notice ==
 
@@ -110,13 +117,19 @@ First public release.
 
 == External services ==
 
-This plugin contacts a server only when you ask it to.
+Media Studio works offline for editing, masking, Brand Lock, export, and provenance. It contacts an external service only after you configure and trigger one of the actions below. There is no telemetry, no analytics, and no remote code loading.
 
-**1. Your AI provider.** When you run a recipe, the prompt and the source image are sent to the provider configured under Settings → Connectors. The host, terms of service, and privacy policy are those of the provider you chose. This plugin does not select, proxy, or bill for that provider. If no provider is configured, no request is made.
+**1. Your AI provider (optional).** Recipes run through the WordPress AI Client, which uses the provider you configure under **Settings → Connectors**. When you run a recipe, the instruction and the selected image are sent to that provider to generate the result. The provider's host, terms of service, and privacy policy are those of the provider you chose — for example OpenAI (https://openai.com/policies/terms-of-use/ and https://openai.com/policies/privacy-policy/) or Google (https://ai.google.dev/gemini-api/terms and https://policies.google.com/privacy). The plugin does not select, proxy, or bill for the provider, stores no API key, and makes no request until you run a recipe. When NV oOS is also active, the same rule applies to the provider configured there.
 
-**2. Your C2PA signing endpoint (optional).** If you set a signing URL in the plugin settings, the exported image bytes and their manifest are posted there to obtain a Content Credentials signature. The endpoint is supplied by you; the plugin does not ship or recommend one. If it is empty, export still succeeds and the manifest records that signing was not attempted.
+**2. AI alt text (opt-in, off by default).** If you explicitly request AI alt text for a generated image (the `alt_text` option, off by default), that generated image is sent to the provider described in item 1 to produce the description. Without that option the source image's alt text is copied instead and nothing is sent.
 
-No other hosts are contacted. There is no telemetry, no usage reporting, and no remote code loading.
+**3. Your C2PA signing endpoint (optional).** If you set a signing URL in the plugin settings, the exported image file, its public URL, its MIME type, and the manifest are posted there to obtain a Content Credentials signature. The endpoint is supplied by you; the plugin does not ship or recommend one. If it is empty, export still succeeds and the manifest records that signing was not attempted. Only HTTPS endpoints are used.
+
+**4. Optional media-worker sidecar (self-hosted, off by default).** If — and only if — the site defines the `WP_MEDIA_WORKER_URL` constant, the **video** recipe posts the prompt, the clip duration, and an optional seed to that self-hosted sidecar. The sidecar is a separate Node.js component that is not bundled with this plugin; it forwards the prompt to a third-party video model host, currently Replicate (https://replicate.com/terms and https://replicate.com/privacy), to render the clip. The clip URL returned by the sidecar is shown in the editor and is not copied into your Media Library. When the constant is not defined, the video recipe is unavailable and no request is made.
+
+**5. Media you play back.** The media player renders the media URL you supply (for example an MP4, WebM, or HLS URL from your own site or CDN). Your visitor's browser fetches that URL directly from the host you named; the plugin does not contact that host itself. Third-party platform embeds (YouTube, Vimeo, and similar) are handled by WordPress' own embed blocks, not by this plugin.
+
+No other hosts are contacted.
 
 == Source code ==
 

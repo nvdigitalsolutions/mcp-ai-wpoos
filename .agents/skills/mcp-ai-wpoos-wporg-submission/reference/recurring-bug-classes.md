@@ -80,6 +80,32 @@ done   # uninstall.php uses WP_UNINSTALL_PLUGIN instead — that is correct
 # 9. Every admin-post handler has both checks
 grep -c "current_user_can( 'manage_options' )" includes/class-*-plugin.php
 grep -c "check_admin_referer" includes/class-*-plugin.php   # counts must match handlers
+
+# 10. Bundled assets that phone home or load a remote SDK
+grep -o -E "https?://[a-zA-Z0-9._/-]+" assets/dist/*.js \
+  | sed -E 's#(https?://[^/]+).*#\1#' | sort -u
+# allowlist: w3.org schemas, license/source banners, library doc links.
+# Anything else (analytics, cast, oembed, clock sync) must be removed.
+grep -n "cast_sender\|gstatic\|litix\.io\|time\.akamai\|noembed\|loadCastFramework" assets/dist/*.js
+
+# 11. Credential / app-password auth must hand the user to handlers
+grep -rn "wp_set_current_user" includes/ --include="*.php"
+grep -rn "validate_token\|is_token_format" includes/ --include="*.php"
+
+# 12. Object-level authorization for every attachment ID that crosses a boundary
+grep -rn "attachment_id\|attachment'\]" includes/ --include="*.php" | grep -v "absint(\|get_post_meta"
+grep -rn "'read'\|read_post" includes/ --include="*.php"
+
+# 13. PHP 8.4 implicit-nullable deprecations (compile-time)
+grep -rnE "function [a-zA-Z_]+\([^)]*[A-Za-z_\\\\]+ \\$[a-zA-Z_]+ *= *null" includes/
+
+# 14. Dynamic gettext (variable text/context/domain)
+grep -rnE "(^|[^a-zA-Z_])(__|_e|_x|esc_html__|esc_attr__)\(\s*\\$" includes/
+
+# 15. Unnecessary core admin includes
+# wp_upload_bits() lives in wp-includes/functions.php; only image.php is
+# needed for wp_generate_attachment_metadata().
+grep -rn "wp-admin/includes/file.php" includes/
 ```
 
 ---
@@ -396,6 +422,174 @@ characters before resolving the scheme, so every one of those is
 
 ---
 
+## 14. A bundled dependency phones home or loads a remote SDK
+
+**Symptom.** The reviewer flags "calling files remotely" against the built
+bundle, even though the plugin PHP has no remote calls. A single package import
+drags in a universal player/provider registry that injects a third-party SDK
+(Google Cast sender), sends beacons (`litix.io`, `time.akamai.com`), resolves
+oEmbed previews (`noembed.com`), or fetches provider metadata
+(`stream.<host>/metadata.json`).
+
+**Root cause.** Importing the *root* entry of an aggregator package
+(`react-player`, `video.js` provider builds, “all platforms” SDK wrappers)
+includes every provider, including ones the app never uses. Tree shaking cannot
+remove a runtime registry, and a dynamic import that esbuild inlines still
+ships the code.
+
+- **Tell-tale:** `grep -o -E 'https?://[^"'"'"' ]+'` on the built `dist/*.js`
+  shows hosts the plugin does not document; PCP/reviewer quotes
+  `gstatic.com/cv/js/sender/v1/cast_sender.js` or `noembed.com`.
+- **Fix:** do not import the universal root. Implement the surface against
+  local primitives — native `<video>/<audio>` plus a locally bundled codec
+  library (e.g. `hls.js`) — or import only the specific per-provider subpath.
+  Rebuild, then re-grep the bundle. Keep an allowlist of legitimate literals:
+  W3C/SMPTE namespaces, license/source banners, library documentation links.
+- **Also check:** `package.json` direct deps for player/analytics SDKs; the
+  lockfile for `mux`, `cast`, `analytics`, `beacon` packages; any `<script src>`
+  or `document.createElement('script')` in the source.
+- **Test:** a build-output assertion in CI (or the release checklist) that fails
+  when a non-allowlisted remote host appears in `assets/dist/`.
+
+---
+
+## 15. Credential auth authenticates but leaves the current user unset
+
+**Symptom.** A valid assistant credential (or application-password-style
+token) passes `permission_callback`, then the handler runs as user 0:
+`get_current_user_id()` returns 0, consent/acknowledgment gates are skipped,
+and `author => 0` queries are ignored by `WP_Query`, exposing every private
+record on the site. The reviewer describes it as "credential authentication
+can leave the current user unset".
+
+**Root cause.** The permission callback validates the token and its owner's
+capabilities but never adopts the owner as the request user. Every later call
+that reads the *current* user (consent meta, document ownership, derived
+attachment author) silently takes the anonymous path.
+
+- **Fix:** after validating the token and confirming the issuing user holds
+every required capability, call `wp_set_current_user( $owner_id )` — the same
+semantics as an application password. Then treat user 0 as "no acting user":
+  - list queries must return an empty set, never omit the author filter
+    (`author => 0` is ignored by `WP_Query`);
+  - per-object checks must fail closed for 0 rather than skip;
+  - a system/CLI context may pass an explicit user ID instead of relying on the
+    global.
+- **Test:** issue a credential for an editor, `wp_set_current_user( 0 )`, call
+  the permission callback with `Authorization: Bearer <token>`, and assert both
+  `true` and `get_current_user_id() === $editor_id`. Add a second test that a
+  private record is not listed for user 0.
+
+---
+
+## 16. Missing object-level authorization on attachment IDs
+
+**Symptom.** A route or tool accepts an `attachment_id` (source image, mask,
+reference, canvas layer) and reads or forwards it without checking that the
+acting user may read that specific attachment. Private media can be sent to an
+AI provider or composited into a new, publishable image.
+
+**Root cause.** The permission callback authorizes the *caller* (capability)
+but not the *target* (object). `user_can( $user, 'read' )` is a primitive cap
+that says nothing about the object; attachments with status `inherit` map
+`read_post` to `read`, while `private` attachments require
+`read_private_posts`.
+
+- **Fix:** one shared helper, e.g.
+  `can_read_attachment( int $id, int $user ): bool` that verifies
+  `'attachment' === get_post_type( $id )` and
+  `user_can( $user, 'read_post', $id )`. Apply it to every ID that crosses a
+  boundary: source image, mask, reference set, every raster layer before an
+  export, and every tool argument. Make the service files self-contained
+  (`require_once` the helper when the class is absent) so unit tests and Pro
+  callers cannot load the service without the guard.
+- **Do not** silently skip unreadable layers; return `403` naming the
+  attachment so the client can explain it.
+- **Test:** a private attachment owned by author A, acting as subscriber or a
+  second author → `403` for transform, pipeline, import, canvas op and export.
+
+---
+
+## 17. PHP 8.4 implicit-nullable deprecations on activation
+
+**Symptom.** On PHP 8.4, activation and page loads emit five deprecations:
+`Implicitly marking parameter $request as nullable is deprecated, the explicit
+nullable type must be used`. Reviewers report "the plugin has problems when it
+is activated".
+
+**Root cause.** `function f( WP_REST_Request $request = null )` — a typed
+parameter with a `null` default but no `?`. PHP 8.4 deprecates the implicit
+nullable. It is a compile-time deprecation, so it fires as soon as the file is
+loaded (activation, every request).
+
+- **Fix:** `?WP_REST_Request $request = null`. Sweep *all* typed parameters,
+  not just REST: `WP_Post`, `WP_User`, `WP_Error`, `array`, `string`, `int`.
+- **Verify:** `php:8.4-cli` lint over every shipped PHP file and fail on the
+  word `Deprecated` (a plain `php -l` on 8.2/8.3 will not show it).
+- **Related activation hygiene:** activation must print nothing; no DB tables
+  without `dbDelta()`; no remote calls; assets only on the plugin's screens.
+
+---
+
+## 18. Unnecessary `wp-admin/includes/*` includes
+
+**Symptom.** The reviewer quotes
+`require_once ABSPATH . 'wp-admin/includes/file.php'` and notes the guarded
+include is unnecessary because `wp_upload_bits()` is loaded during bootstrap.
+
+**Root cause.** A cargo-culted guard for a core function that lives elsewhere:
+`wp_upload_bits()` is in `wp-includes/functions.php`; `wp_handle_upload()` and
+`wp_tempnam()` are the functions that actually need `file.php`.
+
+- **Fix:** delete the `file.php` include wherever the only reason was
+  `wp_upload_bits()`. Keep guarded includes that are genuinely needed:
+  `wp-admin/includes/image.php` for `wp_generate_attachment_metadata()`,
+  `media.php`/`file.php` for `media_handle_sideload()`.
+- **Rule:** every `require_once ABSPATH . …` must name the function it enables
+  in the adjacent comment, and that function must be defined in that file.
+
+---
+
+## 19. Outbound side effects that default to ON
+
+**Symptom.** The reviewer flags "phoning home / collecting user data without
+opt-in consent": a pipeline step (AI alt text, image captioning, remote
+enrichment) runs automatically and sends data to a provider unless the caller
+opts out. `default => true` in the REST arg, or
+`! isset( $args['x'] ) || ! empty( $args['x'] )` in the service.
+
+**Root cause.** The feature was convenient as an opt-out. Any step that
+*transmits* data (AI provider, cloud API, telemetry) is consent-sensitive and
+must be opt-in — the mirror image of bug class 9 (mutating output default-on).
+
+- **Fix:** default the flag to `false` in the REST schema and the service;
+  only call the remote tool when `! empty( $args['x'] )`. Carry over local
+  fallbacks (e.g. the source attachment's existing alt text). Update every
+  caller, including Pro batch jobs, and the readme.
+- **Disclose:** add the step to `== External services ==` with what is sent,
+  when, and the provider's terms/privacy links.
+- **Test:** register a filter that records whether the remote seam ran, call
+  the pipeline with no arguments, assert it did not run and no data was sent.
+
+---
+
+## 20. Dynamic gettext inside constant registries
+
+**Symptom.** The reviewer quotes `__($recipe['label'], 'plugin-slug')`:
+translators cannot see the string, so the `.pot` is missing every label.
+
+**Root cause.** Labels live in a `const` array (not translatable at definition
+time), so the author translates the variable at render time. `const` cannot
+hold function calls, and the parser reads code without executing it.
+
+- **Fix:** keep the `const` for ids/backends/flags, and add a `labels()` method
+  returning literal `__( 'Label', 'plugin-slug' )` entries keyed by id. In the
+  accessor, `$labels[ $id ] ?? $recipe['label']`.
+- **Sweep:** `grep -rnE "(__|_e|_x|esc_html__|esc_attr__)\(\s*\$"` — no hits
+  allowed in shipped PHP. Same rule for the text-domain argument.
+
+---
+
 ## Where these belong in the pipeline
 
 | Gate | Catches |
@@ -403,5 +597,5 @@ characters before resolving the scheme, so every one of those is
 | `php -l`, PHPCS | syntax, escaping, prefixes, nonces |
 | PHPUnit | conversions, sanitisation, storage contracts |
 | Plugin Check | readme/header/packaging, direct AI providers, hidden files |
-| **Real request QA (Docker + WP-CLI + browser)** | **all thirteen classes above** |
+| **Real request QA (Docker + WP-CLI + browser)** | **all twenty classes above** |
 | Multisite QA | per-site options, network writes, network-wide uninstall |

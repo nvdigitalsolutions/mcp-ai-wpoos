@@ -13,6 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'NV_oOS_Media_Studio_Access' ) ) {
+	require_once dirname( __DIR__ ) . '/class-nvoos-media-studio-access.php';
+}
+
 if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Operations' ) ) {
 	/**
 	 * Dispatches canvas recipes and records results on the document graph.
@@ -219,7 +223,7 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Operations' ) ) {
 			$document['graph']['nodes'][ $index ]['started_at'] = gmdate( 'c' );
 			NV_oOS_Media_Studio_Canvas_Document::save( $document_id, $document, $user_id, (string) $loaded['updated_at'] );
 
-			$args = self::build_tool_args( $recipe, $node, $document );
+			$args = self::build_tool_args( $recipe, $node, $document, $user_id );
 
 			if ( is_wp_error( $args ) ) {
 				return self::fail_node( $document_id, $user_id, $node_id, $args );
@@ -336,9 +340,10 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Operations' ) ) {
 		 * @param string $recipe   Recipe id.
 		 * @param array  $node     Node.
 		 * @param array  $document Document.
+		 * @param int    $user_id  Acting user (0 for a system context).
 		 * @return array|WP_Error
 		 */
-		protected static function build_tool_args( $recipe, array $node, array $document ) {
+		protected static function build_tool_args( $recipe, array $node, array $document, $user_id = 0 ) {
 			$input        = isset( $node['input'] ) && is_array( $node['input'] ) ? $node['input'] : array();
 			$params       = isset( $node['params'] ) && is_array( $node['params'] ) ? $node['params'] : array();
 			$attachment   = isset( $input['attachment_id'] ) ? absint( $input['attachment_id'] ) : 0;
@@ -353,6 +358,13 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Operations' ) ) {
 
 			if ( ! $attachment ) {
 				return new WP_Error( 'nvoos_canvas_missing_attachment', __( 'The operation needs an attachment or a raster layer.', 'nvoos-media-studio' ), array( 'status' => 400 ) );
+			}
+
+			// Object-level check: never send another author's media to a provider.
+			$user_id = absint( $user_id );
+
+			if ( $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $attachment, $user_id ) ) {
+				return NV_oOS_Media_Studio_Access::attachment_forbidden( $attachment );
 			}
 
 			$valid = NV_oOS_Media_Studio_Canvas_Recipes::validate_params( $recipe, $params );
@@ -377,7 +389,13 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Operations' ) ) {
 					);
 
 					if ( ! empty( $params['mask_attachment_id'] ) ) {
-						$args['mask_attachment_id'] = absint( $params['mask_attachment_id'] );
+						$mask_id = absint( $params['mask_attachment_id'] );
+
+						if ( $mask_id > 0 && $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $mask_id, $user_id ) ) {
+							return NV_oOS_Media_Studio_Access::attachment_forbidden( $mask_id );
+						}
+
+						$args['mask_attachment_id'] = $mask_id;
 					}
 
 					if ( 'remove-object' === $recipe && empty( $args['mask_attachment_id'] ) ) {
@@ -398,7 +416,13 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Operations' ) ) {
 
 					foreach ( (array) ( isset( $document['references'] ) ? $document['references'] : array() ) as $reference ) {
 						if ( ! empty( $reference['attachment_id'] ) && absint( $reference['attachment_id'] ) !== $attachment ) {
-							$reference_ids[] = absint( $reference['attachment_id'] );
+							$reference_id = absint( $reference['attachment_id'] );
+
+							if ( $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $reference_id, $user_id ) ) {
+								return NV_oOS_Media_Studio_Access::attachment_forbidden( $reference_id );
+							}
+
+							$reference_ids[] = $reference_id;
 						}
 					}
 

@@ -49,11 +49,13 @@ plugin should ship to wp.org" and "the reviewer approves it".
 
 ## Recurring bug classes — run this sweep before EVERY submission
 
-Thirteen defect classes have shipped in this repo while passing **Plugin Check,
+Twenty defect classes have shipped in this repo while passing **Plugin Check,
 PHPCS, `php -l` and a green unit suite**. They only appear in a real
 WordPress request, so they must be hunted deliberately. Full write-ups,
 detection commands, fixes and regression-test recipes live in
 [`reference/recurring-bug-classes.md`](reference/recurring-bug-classes.md).
+Classes 14–20 were added from the media-studio 1.0.0 wp.org first review
+(2026-12-13) — the same categories recur across plugins.
 
 | # | Class | Tell-tale | One-line fix |
 |---|---|---|---|
@@ -70,6 +72,13 @@ detection commands, fixes and regression-test recipes live in
 | 11 | **`remove_action` without a fallback** | a feature toggle removes a third-party handler at bind time; the replacement early-returns when disabled/vetoed, so output disappears | only swap when the feature is on **and** delegate to the stored original callable per invocation |
 | 12 | **PHP 8 type coercion on request arrays** | `?slug[]=x` makes `sanitize_title()`/`sanitize_key()`/`esc_url_raw()`/`sanitize_email()`/`absint()` throw a `TypeError` (`sanitize_text_field()` silently returns `''`) | `is_scalar()`/`is_string()` guard before every sanitizer, then cast |
 | 13 | **Entity-encoded script URLs** | `java&#115;cript:`, `javascript&colon;`, `java&#x09;script:` pass a raw scheme regex; also `xlink:href`, `srcset`, `/onerror=`, `"x"onclick=` | decode entities repeatedly + strip `[\x00-\x20\x7f]`, then prefix-check the scheme |
+| 14 | **Bundled dependency phones home** | `gstatic.com/cast_sender.js`, `litix.io`, `time.akamai.com`, `noembed.com`, `stream.*/metadata.json` in `dist/`; reviewer: “calling files remotely” | never import a universal player/provider root; native `<video>/<audio>` + bundled codec lib (`hls.js`); re-grep the built bundle |
+| 15 | **Credential auth leaves the current user unset** | handler sees user 0; consent/ack skipped; `author => 0` listings expose private rows | after token + capability validation, `wp_set_current_user( $owner )`; user 0 means “no actor” and must fail closed |
+| 16 | **No object-level attachment check** | an arbitrary `attachment_id` is sent to a provider or composited into a publishable export | `read_post` (never `read`) on every source / mask / reference / layer ID; one shared `can_read_attachment()` helper |
+| 17 | **PHP 8.4 implicit-nullable** | activation deprecations from `Type $x = null` | `?Type $x = null`; lint every shipped file with `php:8.4-cli` |
+| 18 | **Unnecessary core admin include** | `require_once ABSPATH . 'wp-admin/includes/file.php'` for `wp_upload_bits()` | delete; keep only includes whose function lives there (`image.php` for attachment metadata) |
+| 19 | **Outbound step defaults ON** | AI alt text / remote enrichment runs unless the caller opts out | opt-in by default; update REST schema, service, Pro callers and the readme |
+| 20 | **Dynamic gettext in registries** | `__( $row['label'], 'slug' )` | literal `labels()` map keyed by id; never `__()` a variable |
 
 Fast triage of the code-level ones:
 
@@ -84,6 +93,13 @@ grep -rn "json_decode" includes/ --include="*.php"                        # 3, 1
 grep -rn "remove_action" includes/ --include="*.php"                      # 11
 grep -rn "esc_url_raw\|sanitize_title\|sanitize_key\|sanitize_email\|absint" includes/ --include="*.php"   # 12
 grep -rn "kses_remove_filters" includes/ --include="*.php"                # 1, 13
+grep -rn "cast_sender\|gstatic\|litix\.io\|noembed" assets/dist/            # 14
+grep -rn "wp_set_current_user" includes/ --include="*.php"                # 15
+grep -rn "read_post" includes/ --include="*.php"                         # 16
+grep -rnE "function [a-zA-Z_]+\([^)]*[A-Za-z_]+ \$[a-zA-Z_]+ *= *null" includes/  # 17
+grep -rn "wp-admin/includes/file.php" includes/ --include="*.php"         # 18
+grep -rn "'default' *=> *true" includes/ --include="*.php"               # 19
+grep -rnE "(^|[^a-zA-Z_])(__|_e|_x|esc_html__|esc_attr__)\(\s*\$" includes/  # 20
 ```
 
 **Four of these are invisible to PCP *and* to a green suite** (1, 2, 11 and
@@ -429,6 +445,30 @@ pass is documented in
 items 12–14 and bug classes 11–13 in
 [`reference/recurring-bug-classes.md`](reference/recurring-bug-classes.md).
 
+### Media Studio 1.0.0 first-review pass (2026-12-13, AUTOPREREVIEW P0TDX426785HGN)
+
+Seven findings on a plugin that had passed PCP severity-5, PHPCS, PHP 8.2
+lint and 121 green unit tests. Every one maps to a new bug class; the full
+pass record and message table live in
+[`reference/plugin-passes.md`](reference/plugin-passes.md).
+
+| Finding | Root cause | Fix |
+|---|---|---|
+| Phoning home: AI alt text runs by default | Outbound step was opt-out (`default => true`; `! isset() || ! empty()`) | Opt-in in the REST schema, the pipeline, the Pro batch caller and the readme; test asserts the filter never runs without the flag |
+| Calling files remotely: Google Cast SDK in the bundle | Importing the universal `react-player` root pulled Mux → Cast sender, oEmbed and telemetry | Replaced with native `<video>/<audio>` + bundled `hls.js`; bundle host list reduced to schema/license/source literals |
+| Undocumented media-worker/Replicate service | Sidecar path existed only behind a constant and was not in the readme | Added to `== External services ==` with what is sent, when, and terms/privacy links |
+| Unnecessary `wp-admin/includes/file.php` includes | Cargo-culted guard for `wp_upload_bits()` | Deleted all five; only `image.php` remains for `wp_generate_attachment_metadata()` |
+| REST permissions: no source-attachment access check; credential auth left the current user unset; `author => 0` exposed private canvases | Capability-only callback + token validation without adopting the owner | `wp_set_current_user()` after token + cap validation; one `can_read_attachment()` (`read_post`) helper applied to source, mask, reference, operation and export-layer IDs; user 0 now fails closed |
+| Dynamic gettext `__($recipe['label'])` | Labels lived in a `const` registry | Literal `labels()` map keyed by id |
+| Activation deprecations on PHP 8.4 | Five `Type $x = null` signatures | `?Type $x = null`; whole-plugin `php:8.4-cli` lint is now a release gate |
+
+Validation for the pass: PCP **0 errors / 1 intentional warning**
+(`set_time_limit`), clean fresh-WP activation, PHP 8.4 lint clean across the
+addon, 122 PHPUnit tests green, 55 JS tests green, and the rebuilt bundle
+contains no non-allowlisted host. The lesson: PCP and `php -l` see
+none of classes 14–20 — they need the bundle grep, the 8.4 lint and the
+object-authorization matrix run by hand.
+
 ### Related-issue sweep checklist (always run after fixing the flagged items)
 
 Each review item is a category — grep the whole plugin for siblings. None of
@@ -533,6 +573,38 @@ all shipped through a green PCP + phpcs + PHPUnit stack.
    `javascript|vbscript|data:`. Decode entities repeatedly (`html_entity_decode`
    with `ENT_HTML5`), strip ASCII control/whitespace, then prefix-check. Cover
    `srcset` (split on commas) and `xlink:href`; reject `data:image/svg`.
+15. **Bundled-asset remote-host audit** — grep the built `assets/dist/*.js` for
+   `https?://`, reduce to hosts, and allowlist only schema/spec namespaces,
+   license/source banners and library documentation links. Any analytics,
+   cast SDK, oEmbed resolver, clock-sync or telemetry host is a reviewer
+   finding. Audit direct dependencies for universal player/provider roots
+   (`react-player`, “all platforms” SDK wrappers) — importing the root ships
+   every provider. Re-grep after every rebuild, not only at submission.
+16. **Credential → current-user handoff** — every permission callback that
+   validates a bearer/assistant/application-password token must adopt the
+   issuing user with `wp_set_current_user()` after capability validation.
+   Otherwise `get_current_user_id()` is 0 inside the handler, consent gates
+   are skipped, and `author => 0` is ignored by `WP_Query`. Test the handoff
+   explicitly (token → permission callback → `get_current_user_id()`).
+17. **Attachment/object authorization matrix** — list every ID that crosses a
+   trust boundary (source image, mask, reference images, canvas layers,
+   export layers, tool arguments) and prove each one gets an object-level
+   `read_post` check. Validate **all** layers before an export, not just the
+   visible ones, and return `403` naming the attachment.
+18. **PHP 8.4 + activation gate** — lint every shipped PHP file with
+   `php:8.4-cli` and fail on `Deprecated`; then activate on a fresh WordPress
+   with `WP_DEBUG` on and assert no output, no fatals/notices, and a clean
+   PCP run. Implicit-nullable signatures are compile-time deprecations that
+   only appear on 8.4.
+19. **Outbound defaults** — every flag that transmits data (AI alt text,
+   captioning, remote enrichment, sync) must default to off in the REST
+   schema *and* the service, including Pro callers. The readme
+   `== External services ==` entry must describe the same data and timing.
+20. **Dynamic gettext** — `__()`, `_e()`, `_x()` and the escaped variants take
+   literal strings only. Constant registries get a literal `labels()` map.
+21. **Unnecessary core includes** — each `require_once ABSPATH . …` must name
+   the function it enables and that function must live in that file; remove
+   `file.php` guards added solely for `wp_upload_bits()`.
 
 ### Final artifact gate (every upload, not only at first submission)
 
@@ -542,6 +614,12 @@ Run these against the BUILT ZIP / its extracted tree, never the working copy:
    `--severity=5`; the severity-5 run is a narrow claim and the remaining
    warnings are reviewer-visible. Zero findings at any severity prints the
    plain `Success: Checks complete. No errors found.` line and no JSON.
+   Run it against the **extracted ZIP**, not a staging directory: an empty
+   folder that exists on disk (`languages/`) vanishes from a file-only ZIP, so
+   `Domain Path: /languages` becomes
+   `plugin_header_nonexistent_domain_path` — a finding the staging run cannot
+   see. Either ship a file in that folder or drop the header when no
+   translations are bundled.
 2. **Clean-install smoke with `WP_DEBUG` on.** `wp plugin install <zip>
    --activate`, then assert the expected routes register and the plugin logs
    nothing:
@@ -570,12 +648,47 @@ Run these against the BUILT ZIP / its extracted tree, never the working copy:
 4. **Version sweep on EVERY increment**, including patch versions created by a
    feature commit: header, constant, `Stable tag`, changelog, POT, and the
    `.wordpress-org/README.md` runbook examples.
+5. **PHP 8.4 deprecation lint** — `php:8.4-cli` over every shipped `.php`, fail
+   on any `Deprecated:` output. This is the only gate that catches implicit
+   nullables; 8.2/8.3 lint and PCP are silent about them.
+6. **Bundle host diff** — extract hosts from `assets/dist/*.js` and compare to
+   the documented allowlist. A new host between releases is either a service
+   to disclose or a dependency to remove.
 
 ### Reviewer reply email (template)
 
 Keep it brief, factual, no filler (the review explicitly asks for this).
 Reply to the thread, list each finding as resolved, state the new version,
 and confirm validation. State the permalink only if changing it.
+
+**Check the thread's own wording first.** Newer reviews (media-studio,
+2026-12-13) say the opposite of a per-finding list: *"Keep your reply short,
+direct and clear… Do not list the changes made, we don't need that, we will
+review the entire plugin again, we won't compare the changes."* For those
+threads, use the short form and answer only the questions they asked
+(guidelines read, fixes addressed, permalink unchanged):
+
+```text
+Hi,
+
+Thanks for the detailed review. I have read the guidelines again and all
+reported issues are addressed in the uploaded <version>:
+
+- no remote scripts, SDKs or telemetry; every script ships with the plugin;
+- all outbound calls are opt-in and documented under External services with
+  terms and privacy links;
+- REST routes enforce per-object attachment access and credential auth runs
+  as the issuing user;
+- activation is clean on PHP 8.4 with WP_DEBUG enabled.
+
+Keeping the permalink <slug>.
+
+Thanks,
+[Your name]
+```
+
+For a thread that asks for per-finding confirmation, use the detailed form
+below instead.
 
 ```text
 Hi,

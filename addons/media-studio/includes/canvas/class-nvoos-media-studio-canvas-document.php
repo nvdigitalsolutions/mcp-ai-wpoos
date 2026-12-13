@@ -233,6 +233,16 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Document' ) ) {
 		 * @return array
 		 */
 		public static function list_documents( $user_id ) {
+			$user_id = absint( $user_id );
+
+			// A validated credential sets the current user before this runs.
+			// Without an acting user there is nothing to authorize, and
+			// `author => 0` is ignored by WP_Query, which would list every
+			// private canvas on the site.
+			if ( ! $user_id ) {
+				return array();
+			}
+
 			$args = array(
 				'post_type'      => self::POST_TYPE,
 				'post_status'    => 'private',
@@ -242,7 +252,7 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Document' ) ) {
 			);
 
 			if ( ! user_can( $user_id, 'edit_others_posts' ) ) {
-				$args['author'] = absint( $user_id );
+				$args['author'] = $user_id;
 			}
 
 			$rows = array();

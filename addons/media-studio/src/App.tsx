@@ -4,7 +4,7 @@
  *
  * Dispatches to the requested media surface:
  *   - `image-editor`    — react-konva canvas + react-image-crop overlay.
- *   - `media-player`    — react-player universal video/audio player.
+ *   - `media-player`    — native media player (bundled hls.js for HLS).
  *   - `audio-waveform`  — wavesurfer.js waveform visualizer.
  *   - `fashion-studio`  — AI fashion production suite (lazy-loaded).
  *
