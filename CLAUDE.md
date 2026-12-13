@@ -53,7 +53,7 @@ includes/
 ├── class-wp-mcp-ai-tool-registry.php   ← Tool registry singleton (~1,730 tools total; live count is authoritative)
 ├── class-wp-mcp-ai-transcript-retention.php ← Chat transcript retention (base)
 ├── rest/                                ← REST controllers incl. class-wp-mcp-ai-sse-session-store.php (legacy MCP HTTP+SSE session store, v1.1.55)
-├── security/                           ← Security infrastructure (12 classes: request guard, posture, destructive ops gate, URL guard, concurrency guard, cost tracker, API key store, CSP headers, audit logger, load guard, read-only profile gate, CORS guard)
+├── security/                           ← Security infrastructure (13 classes: request guard, posture, AI safety guard, destructive ops gate, URL guard, concurrency guard, cost tracker, API key store, CSP headers, audit logger, load guard, read-only profile gate, CORS guard)
 ├── tools/                              ← base tool implementations (~354 classes; live count is authoritative)
 │   ├── okf/                            ← OKF knowledge tools (10 tools)
 ├── services/                           ← 30+ service classes
@@ -398,7 +398,7 @@ Stay-on-target jailbreak prevention that runs before every AI provider request:
 - **Agent capability boundary** (`WP_MCP_AI_Agent_Capability_Boundary`) — enforces per-assistant guardrails at the framework level, before the prompt reaches the provider.
 - All guardrails are opt-in per assistant and configurable in the Orchestration → Guardrails admin tab.
 
-### Security Infrastructure (v1.1.42+, hardened v1.1.54, extended v1.1.55, 12 classes since v1.2.3)
+### Security Infrastructure (v1.1.42+, hardened v1.1.54, extended v1.1.55, 13 classes since v1.2.35)
 
 Twelve security infrastructure classes in `includes/security/` that operate across the full option set, plus circuit breaker protection on all 15 AI provider clients:
 - **Request Guard** (`WP_MCP_AI_Request_Guard`) — SSE connection slot limits, JSON depth enforcement (configurable max), request body size enforcement (configurable cap), error verbosity filtering (Safe/Moderate/Debug tiers), asset version stripping (`?ver=` query string removal). Hooks into `rest_dispatch_request` (WP >= 6.5 signature: 5 params).

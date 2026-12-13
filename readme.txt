@@ -5,7 +5,7 @@ Tags: ai assistant, openai, chatbot, mcp, automation
 Requires at least: 6.0
 Tested up to: 6.10
 Requires PHP: 8.1
-Stable tag: 1.2.34
+Stable tag: 1.2.35
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -308,6 +308,9 @@ For more details, see our [CONTRIBUTING.md](https://github.com/nvdigitalsolution
 6. **MCP Server** - Connect Claude Desktop, LM Studio, and other MCP clients
 
 == Changelog ==
+
+= 1.2.35 - December 14, 2026 =
+Two chat-client bugs and two security defects where the plugin reported protection it did not have. The async stream endpoint keeps its {session_id} placeholder now (esc_url_raw() was stripping the braces, so every reply retried a literal session_id path against a 401), and chat_theme reaches the browser with precedence explicit visitor choice, then site setting, then OS; the default moves from light to auto so an un-configured site is not pinned to light on upgrade. WP_MCP_AI_AI_Safety_Guard enforces enable_prompt_injection_detector, prompt_injection_sensitivity, prompt_injection_mode, enable_pii_filter, pii_filter_patterns, pii_filter_side and pii_filter_mode on the WordPress chat path; they were declared, validated and scored by WP_MCP_AI_Security_Posture but read only by the Laravel adapter. Screening vetoes at wp_mcp_ai_pre_chat_message, request redaction transforms at wp_mcp_ai_chat_messages (a veto hook cannot rewrite), and response handling runs at wp_mcp_ai_pre_response_render; the system prompt is never scrubbed. pii_filter_side now defaults to request, because response scrubbing cannot tell a visitor's card number from the business's own support address. Guest rate limiting resolves through wp_mcp_ai_get_client_ip() instead of raw REMOTE_ADDR, so a CDN edge no longer collapses every visitor into one bucket, and rate_limit_by (user_id, ip, both) is honoured; it was previously read by no enforcement code. wp_mcp_ai_prompt_injection_detected has one contract, ($detection_result, $text, $assistant_id), matching its only production listener. New mcp-ai-wpoos-public-chat-bubble skill (99 coding-time skills); wp-security-deep gains a decorative-controls check and wp-plugin-hooks documents that a veto filter cannot transform. Security classes 13. Tool count, addons and model catalog unchanged.
 
 = 1.2.34 - December 12, 2026 =
 v2 onboarding is now the default first run: Site Brief, recommendation, connection (NV oOS Cloud Pro/Complete or BYOK), review and consent, eight-pillar verification and first win, with five presets that configure assistants, tools, models, memory, the OKF knowledge pack and monthly cost caps. Variable-cost consent and caps are recorded before any API call. The legacy wizard remains a kill switch (WP_MCP_AI_ONBOARDING_V1 or the wp_mcp_ai_onboarding_v1_enabled filter); WP_MCP_AI_ONBOARDING_V2=false or the wp_mcp_ai_onboarding_v2_enabled filter disables v2. The first-run path also fixes the form wipe in setStatus(), redacts credential-like keys from rollback snapshots while preserving live provider keys, and clears wp_mcp_ai_onboarding_complete on "Start over". The Nvoos\Core autoloader now loads before the Pro addon (includes/bootstrap/oos-autoloader.php), and the Pro CRM support classes guard their contracts with interface_exists(), fixing the CampaignStoreInterface fatal on Complete 1.2.32/1.2.33 with the CRM toolkit enabled.
