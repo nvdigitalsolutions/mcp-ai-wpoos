@@ -44,6 +44,9 @@ final class Plugin {
 		Rest\Media::init();
 		Rest\Colours::init();
 
+		// Public read contract: the listing meta a forged directory builds from.
+		REST_Meta::init();
+
 		// CMS front end → public origin (wp-admin / REST / cron / previews stay).
 		Frontend_Redirect::init();
 
