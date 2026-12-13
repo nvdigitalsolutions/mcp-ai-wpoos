@@ -123,3 +123,25 @@ add_action( 'plugins_loaded', array( 'NvoosForgeBridge\\Plugin', 'init' ) );
 if ( did_action( 'plugins_loaded' ) ) {
 	NvoosForgeBridge\Plugin::init();
 }
+
+// Claim engine: create/upgrade the tables, and expose maintenance commands.
+register_activation_hook(
+	__FILE__,
+	static function () {
+		\NvoosForgeBridge\Claims\Schema::install();
+	}
+);
+
+add_action(
+	'plugins_loaded',
+	static function () {
+		if ( class_exists( 'NvoosForgeBridge\Claims\Schema' ) ) {
+			\NvoosForgeBridge\Claims\Schema::maybe_upgrade();
+		}
+	},
+	20
+);
+
+if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'NvoosForgeBridge\Claims_CLI' ) ) {
+	\WP_CLI::add_command( 'nvoos-claims', 'NvoosForgeBridge\Claims_CLI' );
+}
