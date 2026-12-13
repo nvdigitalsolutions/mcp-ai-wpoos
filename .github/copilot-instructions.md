@@ -26,7 +26,7 @@ mcp-ai-wpoos/
 │   ├── admin/            # Admin UI and settings
 │   ├── assistants/       # Assistant CPT and CCT management
 │   ├── tools/            # ~1,769 total built-in tools (~360 base + ~1,409 Pro; live registry authoritative)
-│   ├── security/         # Security infrastructure (12 classes: request guard, security posture, destructive ops gate, URL guard, concurrency guard, cost tracker, API key store, CSP headers, audit logger, load guard, read-only profile gate, CORS guard)
+│   ├── security/         # Security infrastructure (13 classes: request guard, security posture, AI safety guard (injection + PII), destructive ops gate, URL guard, concurrency guard, cost tracker, API key store, CSP headers, audit logger, load guard, read-only profile gate, CORS guard)
 │   ├── chat/             # Chat-profile system (registry + manager, Proposal 015 — server-enforced read-only mode)
 │   ├── elementor/        # Elementor widget integrations
 │   ├── okf/              # OKF v0.2 engine (parser, reader, writer)
@@ -55,7 +55,7 @@ mcp-ai-wpoos/
 - **Optional Integrations**: JetEngine, WooCommerce, Elementor, Rank Math, WPCode
 - **OKF (Open Knowledge Format)**: Google's v0.1 vendor-neutral knowledge format for curated, deterministic knowledge with 6 MCP tools
 - **nvoos/core**: Framework-agnostic AI orchestration engine with Hexagonal Architecture (Ports & Adapters), 32 domain contracts, 21 WordPress adapters
-- **Security Infrastructure**: 12 security classes (request guard, security posture scoring with 21 signals, destructive ops gate, URL guard, concurrency guard, cost tracker, API key store, CSP headers, audit logger, load guard, read-only profile gate, CORS guard) with Site Health integration
+- **Security Infrastructure**: 13 security classes (request guard, security posture scoring with 21 signals, AI safety guard screening prompt injection and redacting PII, destructive ops gate, URL guard, concurrency guard, cost tracker, API key store, CSP headers, audit logger, load guard, read-only profile gate, CORS guard) with Site Health integration
 - **Architecture**: Custom Post Types, REST API, Server-Sent Events, Hexagonal Architecture
 
 ## Development Workflow

@@ -1,5 +1,138 @@
 # oOS – Changelog
 
+## [1.2.35] - 2026-12-14
+
+### Added — Forge Bridge 0.7.0: claimable listings and owner accounts (#8947–#8957)
+
+- **Owners claim a listing and manage it without a JWT or an Application
+  Password.** Four passwordless routes (`/auth/request-code`, `/auth/exchange`,
+  `/auth/logout`, `/auth/me`) exchange a one-time code (stored as sha256) for a
+  60-second HMAC assertion, then an opaque, revocable portal token (sha256 at
+  rest, 7-day TTL). Request-code and exchange are throttled per IP **and** per
+  address.
+- **`/claims/*` covers the whole lifecycle** — create, verify (email, phone,
+  DNS), dispute, transfer and accept — plus `/claims/mine` and
+  `/claims/events`. Ownership is re-checked server-side at submit and
+  capabilities are re-derived per request; the claim tables move to 1.1.0
+  (session store, transfer links).
+- **`/listings/{key}` reads and patches allowlisted fields only.** Sensitive
+  fields queue as field-level pending diffs with approve/reject moderation, and
+  a live dispute blocks them; `/listings/{key}/managers` adds and revokes team
+  members.
+- **The write guard sits at the data layer, not the route.** Every write surface
+  funnels through `wp_insert_post_data` and the post-meta filters, so a form, an
+  AJAX handler or an integration cannot edit a claimed listing's title, status,
+  slug or claim-managed fields behind the claim checks. Unauthorised column
+  changes are reverted, meta writes are refused, and one throttled audit row is
+  written per blocked shape.
+- **The owner-account surface runs on the managed tier**, licences are verified
+  before the public licence line renders, and team invitations plus claim appeals
+  complete the loop. A brand link queue with a matcher, claim expiry and dispute
+  resolution close it out.
+
+### Changed — The excerpt is normalised to plain text (#8944/#8945)
+
+- Saved excerpts are stripped to plain text, and the codebase now records that
+  the excerpt is a **text sink**: anything that writes to it must assume the
+  value is later rendered, so it is the wrong place to stash markup.
+
+### Fixed — The chat client now receives what the server builds (#8958)
+
+- **`{session_id}` survives `esc_url_raw()`.** The async stream endpoint was
+  escaped with the placeholder still in it, and the brace-stripping sanitiser
+  reduced `…/chat-sessions/{session_id}/stream` to `…/chat-sessions/session_id/stream`.
+  The client could not substitute the ID and every reply sat in a permanent 401
+  retry loop. The base URL is now escaped first and the constant template
+  appended; no client change was needed, because `chat.js` already did the
+  `replace()`.
+- **`chat_theme` reaches the browser.** The setting was declared, validated and
+  rendered in the settings UI, then never passed into the instance config, so
+  `initDarkMode()` had only `localStorage` and `prefers-color-scheme` and an
+  explicit **Light** choice was ignored on a dark OS. The value is now resolved
+  server-side, clamped to `light|dark|auto`, and honoured with precedence
+  **explicit visitor choice → site setting → OS**.
+- **The default moves from `light` to `auto`.** With the plumbing fixed, keeping
+  `light` would pin every un-configured site to light on upgrade. Sites that
+  saved an explicit choice keep it.
+
+### Fixed — Reported AI-safety protection is now enforced (#8959)
+
+- **`WP_MCP_AI_AI_Safety_Guard` reads the settings the Security Centre scores.**
+  `enable_prompt_injection_detector`, `prompt_injection_sensitivity`,
+  `prompt_injection_mode`, `enable_pii_filter`, `pii_filter_patterns`,
+  `pii_filter_side` and `pii_filter_mode` were declared, validated, scored by
+  `WP_MCP_AI_Security_Posture` and cited as OWASP A03 / SOC 2 CC6.6 evidence,
+  but only the Laravel adapter consumed them. They now run on the WordPress chat
+  path across three seams chosen for the capability each one offers: a veto at
+  `wp_mcp_ai_pre_chat_message` (injection screening, request-side PII **block**),
+  a transform at `wp_mcp_ai_chat_messages` (request-side redaction — a veto hook
+  cannot rewrite its value) and transform-or-veto at
+  `wp_mcp_ai_pre_response_render`.
+- **The system prompt is never scrubbed.** It is operator configuration, not
+  data. PII category selection rides the scoped `wp_mcp_ai_pii_filter_patterns`
+  hook, because `scrub()` takes no category argument; unknown third-party
+  patterns are preserved.
+- **`pii_filter_side` defaults to `request`.** Response scrubbing is DLP, not
+  the OWASP LLM02 ingest control: it cannot distinguish a visitor's card number
+  from the business's own support address, so it is opt-in. A site that had
+  `both` saved starts scrubbing its assistant's own replies on this release and
+  should switch to `request` before upgrading.
+- **`wp_mcp_ai_prompt_injection_detected` has one contract,**
+  `($detection_result, $text, $assistant_id)`, matching its only production
+  listener. The Security Centre self-test builds a real detection from the probe
+  instead of firing a parallel shape.
+
+### Fixed — Guest rate limiting sees the visitor, not the CDN edge (#8959)
+
+- **`check_rate_limit()` and `check_tool_rate_limit()` resolve keys through
+  `wp_mcp_ai_get_client_ip()`.** Behind Cloudflare, raw `REMOTE_ADDR` is the
+  edge, so a "per-client" limit was one shared bucket: 100 requests/hour was an
+  aggregate ceiling, not a per-visitor quota. `CF-Connecting-IP` and
+  `X-Forwarded-For` are honoured only when the direct peer is a configured
+  trusted proxy, so a CDN origin needs `wp_mcp_ai_trusted_proxies` set to
+  benefit and a client-supplied header stays ignored.
+- **`rate_limit_by` is honoured** — `user_id` (guests fall back to IP), `ip` or
+  `both`. It was previously read by no enforcement code.
+
+### Changed — Forms bridge, token spans and forge builds (#8935–#8943)
+
+- **Cross-origin referrers are accepted by the forms bridge (#8938).** A
+  JetFormBuilder submission from a forged front end on another origin no longer
+  fails with "there was an error trying to submit form": the handler passes the
+  referring page through `wp_validate_redirect()`, which drops every foreign
+  host, and adds the operator's forms-origin allowlist to
+  `allowed_redirect_hosts` for the duration of the dispatch only.
+- **CTA tokens survive the token-span rewrite (#8941).** Rewriting a token span
+  no longer drops the CTA tokens it contains.
+- **Incremental forge builds are opt-in (#8935)** and mirror syncs snapshot
+  correctly from a shallow checkout (#8942); the security regression guards take
+  a shallow checkout too (#8943), and Docker Hub pulls retry transient failures
+  (#8936).
+- **Media Studio 1.0.1 (#8946)** clears the WordPress.org pre-review findings.
+
+### Documentation
+
+- New `mcp-ai-wpoos-public-chat-bubble` skill (99 coding-time skills) with the
+  public-bubble CSS and PHP references and a verification pass. Six stale bundled
+  mirrors are re-synced byte-identical: `wp-i18n-audit`, `wp-plugin-hooks`,
+  `wp-rest-api`, `wp-security-audit`, `wp-security-deep` and
+  `mcp-ai-wpoos-plugin` (with its `RELEASE-NOTES.md`).
+- `wp-security-deep` gains **#11 Decorative controls** — a setting that is
+  declared, scored and never enforced, found by counting references to the
+  setting key, plus the rule that the wiring must use the seam that has the
+  capability. `wp-plugin-hooks` gains **"A veto filter cannot transform"**.
+  `mcp-ai-wpoos-plugin` documents the AI-safety settings and the guest
+  rate-limit keying.
+- Proposal 197 (claimable listings and owner accounts) ships with its
+  implementation plan, and the NUGL 2027 issue production plan lands.
+
+### Versioning
+
+Security classes 13 (the new AI safety guard). Tool count, base REST controller
+count (37), addon count (34) and the model catalog (2026.12.07, 262 models, 18
+providers) are unchanged. Media Studio moves 1.0.0 → 1.0.1 and the standalone
+`nvoos-forge-bridge` distribution moves 0.6.1 → 0.7.0.
+
 ## [1.2.34] - 2026-12-12
 
 ### Added — v2 onboarding is the default first run (Proposal 197)

@@ -371,6 +371,11 @@ has been told the risk is covered. The fix is one of two: wire the key to an
 enforcement path, or remove it from the UI and the compliance mapping. Leaving
 it in place is worse than never having shipped it.
 
+Wire it at the seam that has the capability. A veto hook can refuse a request
+but cannot rewrite its value, so redaction needs a transform hook and blocking
+needs a veto — picking the wrong one produces a control that looks wired and
+does nothing (see `wp-plugin-hooks`, "A veto filter cannot transform").
+
 ## Severity guide
 
 Same as `wp-security-audit`. Object injection, SSRF on internal

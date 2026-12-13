@@ -51,10 +51,27 @@ mesh configuration, use `design-ai-assistant-admin`.
 | `chat.js` pins the chat container to the bubble and initialises **lazily** when the panel opens. | DOM removal at `DOMContentLoaded` is not enough; markup such as the Jobs tray is injected later. Observe the subtree. |
 | Plugin prints a full colour palette inline as `#wp-mcp-ai-chat-inline-css` on `.wp-mcp-ai-chat`. | Variables set on the wrapper are **shadowed**. Override on `.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat`. |
 | Send and user bubble use **gradient** variables (`--wp-mcp-ai-color-submit-gradient-*`, `--wp-mcp-ai-color-user-bubble-gradient-*`), defaulting to indigo. | Setting `chat_primary_color` / `chat_user_bubble_color` does **not** recolour them. Set the gradient variables. |
-| `chat_theme` is saved but never passed to JS, and `initDarkMode()` only reads `localStorage['wp_mcp_ai_dark_mode']` + `prefers-color-scheme`. | An explicit "light" setting is ignored on a dark OS. Pin the preference and strip the class. |
+| `chat_theme` is saved but never passed to JS, and `initDarkMode()` only reads `localStorage['wp_mcp_ai_dark_mode']` + `prefers-color-scheme`. | An explicit "light" setting is ignored on a dark OS. **Fixed in 1.2.35** — pin the preference only on older builds. |
 | `chat_welcome_message` is admin-only; `chat.js` has no welcome renderer. | The panel opens empty. Add a subtitle as UI copy, not a fake assistant message. |
 | `validate_assistant_access()` checks post status/type, **not** `mcp_ai_required_capability`. | A **published** assistant with a private prompt is reachable by guests who know its ID. Publication is the gate. |
 | Two different "Jobs" elements exist: `.wp-mcp-ai-chat__cron-status` ("Jobs:") and `.wp-mcp-ai-chat__tasks-btn` ("Jobs"). | Hiding one still leaves the other; hiding both still leaves the poller running. |
+
+### Version gate — check this before Phase 2 or 3
+
+Three rows above are **defects, not permanent behaviour**, and two of them were
+fixed in **1.2.35** (#8958): the `{session_id}` stream endpoint survives
+escaping, and `chat_theme` reaches `initDarkMode()`. Ask the site first:
+
+```bash
+wp plugin get mcp-ai-wpoos --field=version --skip-plugins
+```
+
+- **1.2.35 or later** — skip the `sessionStreamEndpoint` deletion (§3) and the
+  `localStorage['wp_mcp_ai_dark_mode']` pin (Phase 3). Everything else still
+  applies: the Jobs/tasks/task-drawer removal, the palette dequeue, and colour
+  overrides on `.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat`. Simple mode, the
+  welcome message and the capability gate are unchanged.
+- **Older** — apply every workaround in order.
 
 ## Phase 0 — Choose and lock the public assistant
 
@@ -171,7 +188,9 @@ rest_url( NS . '/chat-sessions/{session_id}/stream' )
 
 then passes it through `esc_url_raw()`, which strips `{` and `}`. The client
 receives `.../chat-sessions/session_id/stream` and cannot substitute the ID, so
-every reply triggers a 401 retry loop.
+every reply triggers a 401 retry loop. **Fixed in 1.2.35** — the base URL is
+escaped first and the constant template appended; the workaround below is only
+for older builds.
 
 Site-level workaround: delete the endpoint from the bubble's instance config
 before the chat initialises:
@@ -193,8 +212,10 @@ proper product fix.
 
 ### Light mode
 
-`chat_theme` is ignored by `initDarkMode()`. Pin the preference before the chat
-initialises and remove the class if it is ever added:
+`chat_theme` is ignored by `initDarkMode()` on builds before **1.2.35**. From
+1.2.35 the setting is honoured with precedence *visitor choice → site setting →
+OS*, so a saved `light` wins. On older builds, pin the preference before the
+chat initialises and remove the class if it is ever added:
 
 ```js
 try { localStorage.setItem('wp_mcp_ai_dark_mode', 'false'); } catch (e) {}

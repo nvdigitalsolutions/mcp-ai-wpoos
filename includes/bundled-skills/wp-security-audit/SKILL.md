@@ -78,6 +78,30 @@ Authentication ≠ authorization. A logged-in subscriber is still a user.
 - REST `permission_callback` must NEVER be `__return_true` for
   state-changing routes. Returning `true` unconditionally is the #1 plugin
   vulnerability pattern on wp.org.
+- **Authorize the target, not just the caller.** Every ID in the request — body,
+  query, or nested payload — is an authorization input. A capability check says
+  the caller may use the endpoint; it does not say the caller may use
+  `attachment_id` / `post_id` / `order_id`. Check the object before reading or
+  forwarding it:
+
+  ```php
+  if ( ! user_can( get_current_user_id(), 'read_post', $attachment_id ) ) {
+      return new WP_Error( 'forbidden', __( 'Forbidden.', 'myplugin' ), array( 'status' => 403 ) );
+  }
+  ```
+
+  Attachments are the usual miss: `read_post` maps public/inherit files to
+  `read`, but a private attachment requires `read_private_posts`, so
+  `user_can( $user, 'read' )` never proves access to a specific file. Sweep
+  every source image, mask, reference, layer and tool argument, and validate
+  **all** layers before a composite/export, not only the visible ones.
+- **Token/application-password auth must adopt the issuing user.** Validating a
+  bearer token and returning `true` leaves `get_current_user_id()` at 0, so
+  ownership/consent gates take the anonymous path and `'author' => 0` queries
+  are ignored by `WP_Query` (exposing every private record). After validating
+  the token and the owner's capabilities, call `wp_set_current_user( $owner )`.
+  Treat user 0 as "no acting user" and fail closed; accept only
+  `Authorization: Bearer <token>`.
 
 ### 3. Input: unslash → sanitize → validate
 
@@ -146,6 +170,50 @@ Escape **at the point of output**, in the right context:
 
 `echo $foo;` where `$foo` came from input or DB without escaping → XSS.
 This is the most common finding in plugin audits.
+
+### 4a. Choose the sanitiser by the *sink*, not only the data type
+
+`wp_kses_post()` is an **HTML output escaper**. It is the wrong tool when the
+destination is a file, a markdown document, a plain-text store, a CSV cell or an
+email *header*, because kses entity-encodes `& < > " '` in text nodes and that
+encoding is then persisted:
+
+| Sink | Correct sanitiser |
+|---|---|
+| HTML rendered to a browser | `wp_kses_post()` / `esc_html()` |
+| Markdown written to disk | strip tags, then restore `& < > " '` |
+| Plain text / CSV cell | `sanitize_text_field()` (no entity encoding) |
+| HTML email body | `wp_kses_post()` — correct here |
+
+The failure mode is silent and compounding. A bare `&` is stored as `&amp;`; the
+next write of the same content turns that into `&amp;amp;`. Reading the value
+back through a browser *looks* correct, so it survives review — the bug is only
+visible in the stored file.
+
+If you must run kses before storing verbatim text, invert **exactly** the five
+entities it introduces, in a single non-recursive pass:
+
+```php
+$clean  = wp_kses_post( (string) $raw );
+$stored = strtr(
+    $clean,
+    array(
+        '&amp;'  => '&',
+        '&lt;'   => '<',
+        '&gt;'   => '>',
+        '&quot;' => '"',
+        '&#039;' => "'",
+        '&#39;'  => "'",
+    )
+);
+```
+
+Never use recursive `html_entity_decode()` here: a recursive decode turns a
+stored `&amp;lt;script&amp;gt;` back into a live tag. `strtr()` with an array
+does **not** re-scan its own replacements, which is exactly what makes it the
+correct inverse of the encode. Add an **idempotency test** — write the same
+payload two or three times and assert the stored value is byte-identical each
+time. That test is the only thing that catches the compounding case.
 
 ### 5. SQL: always prepare
 
@@ -286,3 +354,28 @@ Date: <YYYY-MM-DD>
 - Real-world snippets with the fix applied: `examples/`
 - WordPress core: [Plugin Security Handbook](https://developer.wordpress.org/plugins/security/)
 - Capability map: [Roles and Capabilities](https://wordpress.org/documentation/article/roles-and-capabilities/)
+
+## Settings that must never be blanket-enabled
+
+A plugin security settings page invites "turn everything on". Several controls
+invert behaviour or lock users out:
+
+- **Sandbox / dry-run mode** — every tool silently becomes a no-op.
+- **HITL approval for write tools** — blocks all unattended automation.
+- **An empty IP allowlist** — locks out every visitor the moment it is
+  enabled. Only enable it with real addresses present.
+- **Require-login / minimum-capability gates** — break public chat and
+  storefront surfaces.
+- **HSTS** — a one-way browser commitment. Confirm every subdomain is HTTPS
+  first, and note that code gated on `is_ssl()` will not emit the header
+  behind a reverse proxy; set it at the edge instead.
+- **CSP `frame-ancestors 'none'`** — blocks same-origin framing too and breaks
+  page-builder previews. Prefer `'self'`.
+
+After enabling, verify in this order: front end, `wp-login.php`, the REST
+index, and one authenticated API call. Keep a settings snapshot so rollback is
+a restore, not a memory exercise.
+
+Also check whether the plugin audits its own provider keys: a key-store report
+may cover only a fixed subset, leaving working credentials unaudited. Treat
+database access as key access unless encryption at rest is proven.

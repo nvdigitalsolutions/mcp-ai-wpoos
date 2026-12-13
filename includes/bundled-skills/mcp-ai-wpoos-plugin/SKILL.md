@@ -11,7 +11,7 @@ metadata:
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.34** (last verified 2026-12-12). The console
+> **Spec current as of v1.2.35** (last verified 2026-12-14). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -666,6 +666,18 @@ Two independent limiters apply to MCP traffic:
    consume the budget aimed at state-changing traffic).
    **For AI-agent workloads set `rate_limit_requests` to 1000** — the default
    300 is for chat usage, and client retry loops burn requests fast.
+   **Guests are keyed by client IP, and `rate_limit_by` picks the bucket.**
+   Since **1.2.35** both limiters resolve the key through
+   `wp_mcp_ai_get_client_ip()` — `rate_limit_by` accepts `user_id` (guests fall
+   back to IP), `ip` or `both`; before that, guests were keyed on raw
+   `REMOTE_ADDR` and `rate_limit_by` was read by no enforcement code. Behind
+   Cloudflare, nginx or any reverse proxy the forwarded header is honoured
+   **only** when the direct peer is on the `wp_mcp_ai_trusted_proxies` filter.
+   Without that allowlist the "per-client" limit is one shared bucket, so a
+   100/hour setting is an aggregate ceiling for every visitor. Verify by
+   sending a request with a forged `CF-Connecting-IP`: if it lands in a
+   separate bucket, the proxy is trusted when it should not be; if every
+   visitor shares a bucket, it is not trusted when it should be.
 2. **Tool execution limiter** — v1.1.55+ settings under oOS → Security →
    **Tool Rate Limiting**: `tool_rate_limit_max` (default 300, 0 = unlimited),
    `tool_rate_limit_window` (default 60s), `tool_rate_limit_exempt_tokens`
@@ -690,6 +702,33 @@ returns HTTP 500 with a `-32603 "Tool rate limit exceeded"` error body —
 which mcp-remote-style SDKs silently drop, so the agent sees no response
 at all. With v1.1.55+ the same condition returns a visible JSON-RPC error
 (and is unlikely to trip for agent tokens).
+
+---
+
+## AI Safety Settings (enforced from 1.2.35)
+
+`enable_prompt_injection_detector`, `prompt_injection_sensitivity`,
+`prompt_injection_mode`, `enable_pii_filter`, `pii_filter_patterns`,
+`pii_filter_side` and `pii_filter_mode` were declared in the settings UI,
+validated on save and scored by `WP_MCP_AI_Security_Posture` from the day they
+shipped — but nothing on the WordPress chat path read them. Only the Laravel
+adapter did, so the Security Centre reported coverage the site did not have.
+**1.2.35** wires them to `WP_MCP_AI_AI_Safety_Guard`.
+
+- **A dormant setting wakes up on upgrade.** An operator who ticked these while
+  they did nothing gets enforcement on the first chat request after upgrading.
+  Read the saved values *before* deploying and decide what they should be.
+- **`pii_filter_side` defaults to `request`.** `both` also scrubs the
+  assistant's own replies, so a brand assistant answering "email
+  hello@example.com" returns `[REDACTED_EMAIL]`. Response-side scrubbing is
+  DLP, not the OWASP LLM02 ingest control — opt into it deliberately. Use
+  `request` for public-facing business assistants.
+- **`prompt_injection_mode: flag`** logs and tags without blocking. Watch the
+  audit log for a week before moving to `block`, or a benign false positive
+  becomes a support ticket.
+- **The system prompt is never scrubbed** — it is operator config, not data.
+  Request-side redaction therefore rides a transform hook, because a veto hook
+  can refuse a message but cannot rewrite it (see `wp-plugin-hooks`).
 
 ---
 
@@ -1673,3 +1712,10 @@ Several settings look applied but are not:
   declared: any `verified[]` entry whose `by` starts with `human:` yields
   `human-reviewed`, otherwise `machine-confirmed`. Search excludes `draft`
   unless explicitly asked, so publish policy concepts with `status: stable`.
+
+## Related skills
+
+- **Public chat bubble:** `mcp-ai-wpoos-public-chat-bubble` — dedicated public
+  assistant, guest-safe settings, light mode, brand gradients, Jobs/attachment
+  removal, and the three guest 401s (slash commands, cron-status, chat-sessions).
+  Use it when the bubble must be a simple, console-clean chat surface.
