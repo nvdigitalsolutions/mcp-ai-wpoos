@@ -7,6 +7,13 @@ on:
     paths:
       - 'plugins/nvoos-forge-bridge/**'
       - '.github/scripts/check-wporg-compliance.php'
+      - '.github/workflows/sync-nvoos-forge-bridge.yml'
+
+# Newest run wins. A sync snapshots the full subtree content at HEAD, so an
+# older in-flight sync can never contain anything the newer one lacks.
+concurrency:
+  group: sync-nvoos-forge-bridge
+  cancel-in-progress: true
 
 jobs:
   sync:
@@ -15,7 +22,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # Depth 1 is enough: the snapshot step reads HEAD's subtree and its
+          # commit message only. A full clone of the ~68 GiB monorepo pack
+          # wedges Checkout (2026-12-13: 15+ minutes on the astro sync).
+          fetch-depth: 1
 
       - name: wp.org compliance gate (Guideline 5 / 11)
         # Gate what actually ships. A runtime licence check, or a rendered
@@ -30,19 +40,32 @@ jobs:
           fi
           php .github/scripts/check-wporg-compliance.php
 
-      - name: Split subtree
+      - name: Snapshot the subtree (flat commit, no history needed)
+        id: snapshot
         run: |
-          git subtree split --prefix=plugins/nvoos-forge-bridge --branch=nvoos-forge-bridge-split
+          set -euo pipefail
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          MSG="$(git log -1 --format='%s%n%n%b' -- plugins/nvoos-forge-bridge)"
+          MSG="${MSG:-Sync nvoos-forge-bridge from mcp-ai-wpoos@${GITHUB_SHA}}"
+          TREE="$(git rev-parse HEAD:plugins/nvoos-forge-bridge)"
+
+          # Root commit (no parent): the mirror stays flat, one commit per
+          # sync, force-pushed.
+          SYNC_COMMIT="$(printf '%s\n' "$MSG" | git commit-tree "$TREE")"
+          echo "sync_commit=${SYNC_COMMIT}" >> "$GITHUB_OUTPUT"
+          echo "Snapshotted ${TREE} as ${SYNC_COMMIT}"
 
       - name: Push to nvoos-forge-bridge
         env:
           REPO_TOKEN: ${{ secrets.NVOOS_FORGE_BRIDGE_REPO_TOKEN }}
           DEPLOY_KEY: ${{ secrets.NVOOS_FORGE_BRIDGE_DEPLOY_KEY }}
+          SYNC_COMMIT: ${{ steps.snapshot.outputs.sync_commit }}
         run: |
           set -euo pipefail
 
           TARGET="nvdigitalsolutions/nvoos-forge-bridge.git"
-          SPLIT="nvoos-forge-bridge-split"
 
           # actions/checkout leaves an auth header in the local git config. It
           # takes precedence over the credential embedded in the push URL, so
@@ -56,7 +79,7 @@ jobs:
 
           push_via_token() {
             echo "::notice::Pushing with NVOOS_FORGE_BRIDGE_REPO_TOKEN over HTTPS."
-            git push "https://x-access-token:${REPO_TOKEN}@github.com/${TARGET}" "${SPLIT}:main" --force
+            git push "https://x-access-token:${REPO_TOKEN}@github.com/${TARGET}" "${SYNC_COMMIT}:main" --force
           }
 
           push_via_deploy_key() {
@@ -102,7 +125,7 @@ jobs:
             fi
 
             if ! GIT_SSH_COMMAND="ssh -i ${key_file} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
-                 git push "git@github.com:${TARGET}" "${SPLIT}:main" --force >"${log}" 2>&1; then
+                 git push "git@github.com:${TARGET}" "${SYNC_COMMIT}:main" --force >"${log}" 2>&1; then
               cat "${log}"
               if grep -q 'Host key verification failed' "${log}"; then
                 echo "::error title=Host key verification failed::github.com host keys were not loaded into known_hosts, so the connection was never attempted far enough to test the key."

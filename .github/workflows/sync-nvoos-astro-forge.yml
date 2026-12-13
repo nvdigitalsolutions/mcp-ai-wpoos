@@ -25,6 +25,12 @@ on:
       - '.github/workflows/sync-nvoos-astro-forge.yml'
   workflow_dispatch:
 
+# Newest run wins. A sync snapshots the full subtree content at HEAD, so an
+# older in-flight sync can never contain anything the newer one lacks.
+concurrency:
+  group: sync-nvoos-astro-forge
+  cancel-in-progress: true
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -32,22 +38,39 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # Depth 1 is enough: the mirror step snapshots HEAD's subtree and
+          # reads only HEAD's commit message — nothing needs history. A full
+          # clone of the ~68 GiB monorepo pack wedges this step (2026-12-13:
+          # sat in Checkout for 15+ minutes on the post-merge push).
+          fetch-depth: 1
 
-      - name: Split subtree
-        run: |
-          git subtree split --prefix=examples/nvoos-astro-forge --branch=forge-mirror-split
-
-      - name: Push to nvoos-astro-forge
+      - name: Mirror the subtree with a flat snapshot commit
         env:
           FORGE_REPO_TOKEN: ${{ secrets.NVOOS_ASTRO_FORGE_REPO_TOKEN }}
         run: |
-          # A missing token degrades gracefully (build-only), matching the mirror
-          # push. An expired or revoked token must stay red. Without this guard
-          # both arrive as the same "Invalid username or token" and exit 128.
+          # A missing token degrades gracefully (build-only), matching the
+          # mirror push. An expired or revoked token must stay red. Without
+          # this guard both arrive as the same "Invalid username or token"
+          # and exit 128.
           if [ -z "${FORGE_REPO_TOKEN}" ]; then
             echo "::warning title=Forge sync skipped::NVOOS_ASTRO_FORGE_REPO_TOKEN is unset; nvoos-astro-forge was not updated."
             exit 0
           fi
-          git config --local --unset-all http.https://github.com/.extraheader
-          git push "https://x-access-token:${FORGE_REPO_TOKEN}@github.com/nvdigitalsolutions/nvoos-astro-forge.git" forge-mirror-split:main --force
+
+          # The ambient GITHUB_TOKEN extraheader would override the token
+          # URL auth below — drop it for the rest of the job.
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          MIRROR_URL="https://x-access-token:${FORGE_REPO_TOKEN}@github.com/nvdigitalsolutions/nvoos-astro-forge.git"
+          MSG="$(git log -1 --format='%s%n%n%b' -- examples/nvoos-astro-forge)"
+          MSG="${MSG:-Sync nvoos-astro-forge from mcp-ai-wpoos@${GITHUB_SHA}}"
+          TREE="$(git rev-parse HEAD:examples/nvoos-astro-forge)"
+
+          # Root commit (no parent): the mirror stays flat, one commit per
+          # sync, force-pushed. The fully-qualified dst also creates the
+          # branch on the first backfill into an empty mirror.
+          SYNC_COMMIT="$(printf '%s\n' "$MSG" | git commit-tree "$TREE")"
+          git push --quiet "$MIRROR_URL" "${SYNC_COMMIT}:refs/heads/main" --force
+          echo "Pushed ${SYNC_COMMIT} to nvoos-astro-forge:main"
