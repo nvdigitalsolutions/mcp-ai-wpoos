@@ -34,7 +34,7 @@ notes below). Full context: `docs/project/proposals/096-astro-forge-wp-generator
 | `lib/wp-loader.ts` | Astro 7 content-layer loader (`createWpLoader`) |
 | `lib/sanitize.ts` | `SANITIZE_VERSION` + allowlist + `sanitizeHtml()` |
 | `lib/shortcodes.ts` | Legacy TagDiv/WPBakery shortcode normalizer (`reference/legacy-page-builder-shortcodes.md`) |
-| `lib/scaffold.ts` | Template copy, FORGE-marker rewrite, manifest, gates, preset surfaces, agent stubs |
+| `lib/scaffold.ts` | Template copy, FORGE-marker rewrite, manifest, gates, preset surfaces, agent stubs. The `FORGE:tokens` span is REPLACED from `DEFAULT_TOKENS`, so a template token missing from that map is deleted — see `reference/token-span-contract.md` |
 | `lib/presets.ts` | 104 §4.3 presets (8) — descriptors, `suggestPreset()`, `applyPresetToProfile()`; Places + migration (incl. interactive atlas, PMTiles hosting, CSP): `reference/places-preset.md`; generated-UI editing/harnesses: `reference/places-ui-editing.md` |
 | `lib/vault.ts` | Phase 3.1 credential store — AES-256-GCM per-entry (`~/.nvoos-forge/vault.json`), `NVOOS_FORGE_VAULT_KEY` passphrase, plaintext opt-in, `maskSecret` |
 | `lib/sites.ts` | Phase 3.4 multi-site registry (`sites.json`) — named profile refs + default flag |

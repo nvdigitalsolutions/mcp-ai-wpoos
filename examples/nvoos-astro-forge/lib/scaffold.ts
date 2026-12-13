@@ -1122,6 +1122,19 @@ export function rewriteContentConfig(source: string, profile: SiteProfile): stri
 const DEFAULT_TOKENS: Record<string, string> = {
 	accent: '#0f6b4f',
 	'accent-ink': '#ffffff',
+	// The CTA fill (121 §5). A design layer may nominate a distinct button
+	// colour; when it does not, the CTA follows the accent. These have to live
+	// here and not only in the template: tokens_apply REPLACES the whole
+	// FORGE:tokens span with this map, so a token the template declares but
+	// this map omits is deleted on the first apply. That is how a generated
+	// directory lost --forge-cta, and why its places surface fell through to
+	// places-ui's var(--forge-cta, #1a6b5a) fallback and painted every
+	// directory CTA teal.
+	cta: 'var(--forge-accent)',
+	'cta-ink': 'var(--forge-accent-ink)',
+	// The source button shape — the template's defaults, harvested per site.
+	'cta-pad': 'var(--forge-space-sm) var(--forge-space)',
+	'cta-radius': 'var(--forge-radius-sm)',
 	ink: '#1a1a1a',
 	muted: '#6b6b6b',
 	surface: '#ffffff',

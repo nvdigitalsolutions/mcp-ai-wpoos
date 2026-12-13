@@ -8,6 +8,8 @@
  * always wins, and `accent-ink` is never touched (it is contrast-derived).
  */
 
+import { readFile } from 'node:fs/promises';
+
 import { describe, expect, it } from 'vitest';
 
 import { mergeTokens, renderTokenBlock } from '../lib/scaffold.ts';
@@ -73,5 +75,32 @@ describe( 'renderTokenBlock — the raised surface', () => {
 	it( 'lets a profile override the elevated surface', () => {
 		const block = renderTokenBlock( { card: '#ffffff' } );
 		expect( block ).toContain( '--forge-card: #ffffff;' );
+	} );
+} );
+
+describe( 'renderTokenBlock — the template contract', () => {
+	it( 're-emits every token the template ships in its FORGE:tokens span', async () => {
+		// The span is REPLACED rather than merged into, so a token the template
+		// declares but DEFAULT_TOKENS omits disappears on the first apply.
+		// --forge-cta did exactly that: every generated directory lost it, the
+		// places sheet fell through to its hardcoded fallback, and the directory
+		// CTAs rendered teal beside an azure site sheet.
+		const css = await readFile(
+			new URL( '../templates/blog/src/styles/global.css', import.meta.url ),
+			'utf8'
+		);
+		const start = css.indexOf( '/* FORGE:tokens */' );
+		const end = css.indexOf( '/* FORGE:tokens-end */' );
+		expect( start ).toBeGreaterThan( -1 );
+		expect( end ).toBeGreaterThan( start );
+
+		const declared = [ ...css.slice( start, end ).matchAll( /--forge-([a-z0-9-]+)s*:/gi ) ].map(
+			( match ) => match[ 1 ]
+		);
+		const emitted = new Set(
+			[ ...renderTokenBlock().matchAll( /--forge-([a-z0-9-]+)s*:/g ) ].map( ( match ) => match[ 1 ] )
+		);
+
+		expect( [ ...new Set( declared ) ].filter( ( name ) => ! emitted.has( name ) ) ).toEqual( [] );
 	} );
 } );
