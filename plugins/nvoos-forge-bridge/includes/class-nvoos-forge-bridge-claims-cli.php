@@ -47,11 +47,10 @@ class Claims_CLI {
 
 		$posts = get_posts(
 			array(
-				'post_type'        => $post_type,
-				'post_status'      => array( 'publish', 'draft', 'pending', 'private' ),
-				'numberposts'      => -1,
-				'fields'           => 'ids',
-				'suppress_filters' => true,
+				'post_type'   => $post_type,
+				'post_status' => array( 'publish', 'draft', 'pending', 'private' ),
+				'numberposts' => -1,
+				'fields'      => 'ids',
 			)
 		);
 
@@ -62,7 +61,7 @@ class Claims_CLI {
 			$existing = (string) get_post_meta( (int) $post_id, Keys::META_KEY, true );
 
 			if ( '' !== $existing ) {
-				$kept++;
+				++$kept;
 				continue;
 			}
 
@@ -70,7 +69,7 @@ class Claims_CLI {
 				Keys::store( (int) $post_id );
 			}
 
-			$created++;
+			++$created;
 		}
 
 		\WP_CLI::log(

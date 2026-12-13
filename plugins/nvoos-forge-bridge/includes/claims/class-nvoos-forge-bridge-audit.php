@@ -78,6 +78,12 @@ class Audit {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
+				/**
+				 * Table name is a constant; every value is prepared.
+				 *
+				 * @var string $table
+				 */
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
 				"SELECT * FROM {$table} WHERE listing_key = %s ORDER BY id DESC LIMIT %d",
 				$listing_key,
 				$limit

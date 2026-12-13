@@ -79,6 +79,12 @@ class Repository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
+				/**
+				 * Table name is a constant; every value is prepared.
+				 *
+				 * @var string $table
+				 */
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
 				"SELECT * FROM {$table} WHERE listing_key = %s AND user_id = %d AND status = 'verified' ORDER BY id DESC LIMIT 1",
 				$listing_key,
 				$user_id
@@ -122,6 +128,12 @@ class Repository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$ok = $wpdb->query(
 			$wpdb->prepare(
+				/**
+				 * Table name is a constant; every value is prepared.
+				 *
+				 * @var string $table
+				 */
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
 				"REPLACE INTO {$table} (listing_key,claim_id,user_id,since) VALUES (%s,%d,%d,%s)",
 				$listing_key,
 				$claim_id,
@@ -188,6 +200,12 @@ class Repository {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = $wpdb->get_results(
+			/**
+			 * Table name is a constant; every value is prepared.
+			 *
+			 * @var string $table
+			 */
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
 			$wpdb->prepare( "SELECT * FROM {$table} WHERE user_id = %d ORDER BY id DESC", $user_id ),
 			ARRAY_A
 		);
@@ -208,6 +226,12 @@ class Repository {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = $wpdb->get_results(
+			/**
+			 * Table name is a constant; every value is prepared.
+			 *
+			 * @var string $table
+			 */
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
 			$wpdb->prepare( "SELECT * FROM {$table} WHERE listing_key = %s ORDER BY id DESC", $listing_key ),
 			ARRAY_A
 		);
@@ -251,6 +275,12 @@ class Repository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
+				/**
+				 * Table name is a constant; every value is prepared.
+				 *
+				 * @var string $table
+				 */
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never user input.
 				"SELECT * FROM {$table} WHERE status = 'verified' AND expires_at IS NOT NULL AND expires_at < %s LIMIT %d",
 				current_time( 'mysql', true ),
 				$limit
