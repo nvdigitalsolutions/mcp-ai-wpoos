@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * Cache keys for Astro's experimental incremental static builds (Proposal 199).
+ * @fileoverview Cache keys for Astro's experimental incremental static builds
+ * (Proposal 199).
  *
  * A key must cover every DATA input the page renders, not only its own entry.
  * The module graph covers code; it cannot see related entries, taxonomy labels
