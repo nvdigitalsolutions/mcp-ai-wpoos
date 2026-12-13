@@ -129,6 +129,14 @@ register_activation_hook(
 	__FILE__,
 	static function () {
 		\NvoosForgeBridge\Claims\Schema::install();
+		\NvoosForgeBridge\Claims\Expiry::ensure_scheduled();
+	}
+);
+
+register_deactivation_hook(
+	__FILE__,
+	static function () {
+		\NvoosForgeBridge\Claims\Expiry::unschedule();
 	}
 );
 
