@@ -4,6 +4,7 @@
 - **Date:** 2026-12-13
 - **Surface:** Astro Forge (`examples/nvoos-astro-forge`), `nvoos-forge-bridge`, WordPress CMSs (staging + local build mirror)
 - **Related:** 114 (form bridge), 126 (generated-artifact drift), 138 (form transport), 143 (service exchange), 171 (bridge selection), 195/196 (CRM surfaces)
+- **Companion:** `197-claimable-listings-and-owner-accounts-implementation-plan.md` — phases, schemas, API contracts, security tests, migration runbook, effort
 
 ---
 
@@ -169,6 +170,37 @@ immutable audit trail.
 - Treat **"licensed" and "owned/claimed" as two separate checks**. Store licence number, type and
   expiry; re-check periodically.
 
+### 3.6 What the directory products actually ship (and what they miss)
+
+Reviewed: GeoDirectory (Claim Listings add-on), Directories Pro, Listeo, MyListing, Brilliant
+Directories, Sabai Directory.
+
+| Product | Model worth copying | Gap |
+|---|---|---|
+| GeoDirectory | Claims in **custom tables**, not post meta; admin queue; approval reassigns owner + sets an `Is Claimed` field and Verified badge | Three modes including "auto-approve on payment" |
+| Directories Pro | Claims are a **first-class record** with their own status; configurable evidence field; "my claims" list for the claimant | — |
+| Listeo | The **email matrix**: distinct subjects/bodies per status plus an admin alert | Ships an **instant-approval** toggle — the anti-pattern |
+| Sabai | Owner carries **Claimed Date and End Date** — the only product modelling expiry | — |
+| Brilliant Directories | Claim as a paid signup funnel with lead management | No evidence step at all |
+| MyListing | Claim requests under the user dashboard | Ownership rides on `post_author` (no separate record) |
+
+**The parity gap to beat:** every product moderates the *whole record* (the listing flips to
+`pending`). None surfaces a **field-level pending-edit diff**, even though WordPress revisions
+already provide the primitive. That is a small amount of work with a disproportionate effect on
+trust — and it is what prevents "owner quietly changes the phone number".
+
+**Anti-patterns documented in the field**, all of which this design rejects:
+
+- instant approval (a verified badge that anyone can take becomes meaningless);
+- a claim that **creates a new listing** instead of binding to the existing one (duplicate
+  explosion);
+- rejection with **no reason and no appeal path**;
+- charging for edit rights (support and dispute load);
+- trusts the rendered button instead of re-checking ownership at submit (the "requests from older
+  forms" bug class);
+- a write surface that bypasses the gate — Directorist shipped a fix for exactly this
+  ("administrator approval bypass through REST API").
+
 ---
 
 ## 4. Target model
@@ -284,7 +316,29 @@ against real owners before any Astro work, and it reuses forms that already exis
 P2 exists because a premium directory should not send owners to a WordPress admin theme. It needs
 the forge's **managed** runtime (SSR) — a static build cannot hold a session.
 
+**The mechanism is a one-time code → 60-second signed assertion → BFF session** (Decision D2):
+
+1. the owner requests a code on the frontend; the bridge stores a **hash** of it with a 10-minute
+   TTL, a single-use flag and an attempt counter;
+2. exchange consumes the code **atomically** (read-then-delete is replayable) and returns an HMAC
+   assertion bound to user, purpose, expiry and nonce;
+3. the Astro server verifies it and mints its **own** session cookie (`__Host-`, `HttpOnly`,
+   `Secure`, `SameSite=Lax`) with rotation and reuse detection.
+
+The alternatives are documented and rejected:
+
+| Option | Why it cannot be used for owners |
+|---|---|
+| Application Passwords | The user's **full** capability set over REST, no scoping, not revoked by a password change, and it bypasses most 2FA plugins |
+| Long-lived JWT in localStorage | XSS-readable and unrevokable short of rotating the secret |
+| WP auth cookie cross-origin | Host-only unless `COOKIE_DOMAIN` is set; Safari ITP and Firefox block third-party cookies outright → login loops |
+| Shared cookie on `.nugl.com` | Works only while the account surface is on `nugl.com`; the Velocity preview host is a different registrable domain, so the BFF session is the portable answer |
+
 ### 5.3 Bridge API (new, authenticated)
+
+**Placement is forced, not chosen:** staging runs no NV oOS plugin, so the claim engine — schema,
+capabilities, verification and REST — must live in `nvoos-forge-bridge`, which is already
+installed there. Pro/CRM consumes claims over this API; it must never assume the tables are local.
 
 Mounted under the existing bridge namespace, separate from the public forms route:
 
@@ -356,6 +410,22 @@ are indexable; claimed pages add `sameAs` and a `ContactPoint`, never hide the l
 Rules from the evidence: email-domain alone is insufficient for high-risk categories; phone alone
 is never sufficient for a transfer; and **any** change of phone or domain re-arms verification.
 
+Implementation notes that change the cost model:
+
+- **SMS must be a managed verifier** (e.g. Twilio Verify): roughly $0.05 per success plus the SMS
+  fee, and it ships attempt caps and fraud controls. Raw SMS without caps is both an OTP
+  brute-force surface and an SMS-pumping cost sink.
+- **DNS has no universal token standard.** Use `_nvoos-verify.<host>` TXT *or*
+  `/.well-known/nvoos-verify.txt`, query the authoritative nameserver **and** a public resolver,
+  and retry for up to 72 h. A TXT record cannot coexist with a CNAME at the same name — document
+  the `/.well-known/` fallback.
+- **Document/KYC is billed per attempt, not per pass.** Cache the result against the user *and*
+  the listing so a repeat claim by the same verified person does not re-bill; prefer a provider
+  that offers a reusable verification.
+- **US business-entity verification is not automatable today** — there is no unified state API and
+  beneficial ownership is not a usable public source. Plan for manual review with an evidence
+  link.
+
 ### 6.3 Transfer, managers, dormancy
 
 - Transfer requires the **primary owner** to initiate **and** the recipient to re-verify.
@@ -363,6 +433,11 @@ is never sufficient for a transfer; and **any** change of phone or domain re-arm
 - Managers are invited by email, accept, and hold `nvoos_claim_edit_*` but not transfer.
 - Dormancy: 24 months without login → owner flagged `dormant`, listing stays claimed but an admin
   can reassign after a documented notice period.
+- **Expiry (D4).** A claim carries `verified_at` and `expires_at`. Twelve months without
+  re-verification triggers a warning and a 30-day grace; after the grace the claim returns to
+  `pending` and the listing is flagged `claim-at-risk`. A bounced owner email or a listed domain
+  that stops resolving raises the same flag — ownership drift is the failure mode no reviewed
+  directory product handles.
 
 ### 6.4 Franchise / multi-location
 
@@ -462,6 +537,17 @@ of claiming, and shipping it casually is a compliance incident.
   licence search; Maryland Cannabis Administration age-verification bulletin.
 - Sterling Sky — Google Maps edit moderation / review gating commentary.
 - JMG Group — listing-claim system design (state model, duplicate ownership).
+- GeoDirectory Claim Listings docs; Directories Pro claiming documentation; Listeo claim-listing
+  knowledge base; MyListing claim-request docs; Brilliant Directories claimable-listings add-on;
+  Sabai Directory FAQ (claim expiry); Directorist changelog (REST approval-bypass fix).
+- WordPress core Application Passwords (5.6 dev note); JWT Authentication for WP REST API and
+  WPGraphQL JWT documentation; hosted-identity guidance on third-party cookie blocking (Safari
+  ITP, Firefox TCP).
+- Twilio Verify pricing and Fraud Guard; AWS End User Messaging SMS pricing and 10DLC registration;
+  ACME `_acme-challenge` and comparable DNS-verification token formats; Stripe Identity pricing
+  (per attempt) and Persona reusable verifications.
+- ICO storage-limitation guidance and TermsFeed on destroying verification evidence once the
+  decision is final.
 
 ---
 
