@@ -5818,7 +5818,16 @@ async function scaffoldProject(
 		manageBundle = profile.deploy?.manageBundle === true ? await resolveManageBundle() : undefined;
 		await mkdir(path.join(targetDir, 'src', 'lib'), { recursive: true });
 		await writeFile(path.join(targetDir, 'src', 'lib', 'managed.generated.ts'), renderManagedGenerated(true), 'utf8');
-		await writeFile(path.join(targetDir, 'src', 'lib', 'managed-proxy.ts'), renderProxyHelperTs(), 'utf8');
+		// Bake the profile's record origin as the proxy fallback: the environment
+		// variable still wins at runtime, but a managed deploy that cannot set env
+		// vars (or forgets to) still reaches the CMS instead of 502ing every image.
+		// A local profile URL is deliberately NOT baked — it would be unreachable
+		// from the hosting platform.
+		await writeFile(
+			path.join(targetDir, 'src', 'lib', 'managed-proxy.ts'),
+			renderProxyHelperTs(profile.url.startsWith('https://') ? { defaultTarget: profile.url } : {}),
+			'utf8'
+		);
 
 		// Proposal 182 — the site MCP is opt-in and MANAGED only. The runtime is
 		// copied from templates/site-mcp (never part of the public template), the
