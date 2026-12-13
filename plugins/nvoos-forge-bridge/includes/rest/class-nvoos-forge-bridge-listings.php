@@ -12,6 +12,7 @@ use NvoosForgeBridge\Claims\Capabilities;
 use NvoosForgeBridge\Claims\Edits;
 use NvoosForgeBridge\Claims\Notifications;
 use NvoosForgeBridge\Claims\Repository;
+use NvoosForgeBridge\Claims\Write_Guard;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -234,13 +235,19 @@ class Listings extends Claim_Base {
 
 			// A moderator's own change skips the queue; the audit row keeps it visible.
 			if ( 'post_title' === $field ) {
-				$ok = wp_update_post(
-					array(
-						'ID'         => (int) $post->ID,
-						'post_title' => (string) $value,
-					),
-					true
-				);
+				Write_Guard::trust();
+
+				try {
+					$ok = wp_update_post(
+						array(
+							'ID'         => (int) $post->ID,
+							'post_title' => (string) $value,
+						),
+						true
+					);
+				} finally {
+					Write_Guard::untrust();
+				}
 			} else {
 				$ok = Edits::apply_live( (int) $post->ID, $field, $value );
 			}

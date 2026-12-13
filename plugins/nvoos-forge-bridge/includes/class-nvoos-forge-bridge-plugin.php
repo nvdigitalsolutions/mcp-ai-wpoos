@@ -34,6 +34,9 @@ final class Plugin {
 		// Content-change → rebuild webhook (no-ops until configured).
 		Rebuild_Webhook::init();
 
+		// Every write surface shares one object-property check (plan §4.4).
+		Claims\Write_Guard::init();
+
 		// Claim expiry sweep (D4): warn at thirty days, release at the year mark.
 		Claims\Expiry::init();
 

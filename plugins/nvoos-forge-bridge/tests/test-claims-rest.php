@@ -12,6 +12,7 @@ use NvoosForgeBridge\Claims\Repository;
 use NvoosForgeBridge\Claims\Schema;
 use NvoosForgeBridge\Claims\Session;
 use NvoosForgeBridge\Claims\Tokens;
+use NvoosForgeBridge\Claims\Write_Guard;
 
 final class Test_Claims_Rest extends WP_UnitTestCase {
 
@@ -48,8 +49,12 @@ final class Test_Claims_Rest extends WP_UnitTestCase {
 
 		$this->key = Keys::store( $this->post_id );
 
+		// Fixtures are written as a trusted caller: the guard is active for every
+		// request in this suite and an anonymous write is meant to fail.
+		Write_Guard::trust();
 		update_post_meta( $this->post_id, 'listing-address', '1 Old Road' );
 		update_post_meta( $this->post_id, 'listing-announcement', 'Closed Sunday' );
+		Write_Guard::untrust();
 	}
 
 	private function token( int $user_id ): string {

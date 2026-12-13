@@ -8,6 +8,7 @@
 namespace NvoosForgeBridge\Rest;
 
 use NvoosForgeBridge\Claims\Keys;
+use NvoosForgeBridge\Claims\Targets;
 use NvoosForgeBridge\Claims\Tokens;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -35,17 +36,7 @@ abstract class Claim_Base extends \WP_REST_Controller {
 	 * @return string[]
 	 */
 	public static function post_types(): array {
-		/**
-		 * Filter the post types that count as claimable listings.
-		 *
-		 * @param string[] $types Post types.
-		 */
-		$types = (array) apply_filters(
-			'nvoos_forge_bridge_claim_post_types',
-			array( 'mcp_ai_place', 'listings', 'places' )
-		);
-
-		return array_values( array_filter( array_map( 'strval', $types ) ) );
+		return Targets::post_types();
 	}
 
 	/**
