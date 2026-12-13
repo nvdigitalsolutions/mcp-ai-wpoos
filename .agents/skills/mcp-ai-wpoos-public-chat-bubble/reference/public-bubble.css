@@ -1,0 +1,92 @@
+/*
+ * NV oOS public bubble — scoped CSS.
+ *
+ * Paste into Appearance → Customize → Additional CSS (or a CSS snippet).
+ * Replace the brand placeholders:
+ *   {{BRAND}}        primary brand hex, e.g. #319b88
+ *   {{BRAND_HOVER}}  slightly darker
+ *   {{BRAND_ACTIVE}} darker still
+ *   {{TINT_BG}}      very light brand tint, e.g. #eef8f5
+ *   {{TINT_TEXT}}    dark readable tone of the brand
+ *
+ * Everything is scoped to .wp-mcp-ai-chat-bubble so other chat surfaces keep
+ * their own controls.
+ */
+
+/* Brand gradients — must target the chat container, not the wrapper, because
+   the plugin prints its own palette on .wp-mcp-ai-chat. */
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat {
+	--wp-mcp-ai-color-submit-gradient-start: {{BRAND}};
+	--wp-mcp-ai-color-submit-gradient-end: {{BRAND}};
+	--wp-mcp-ai-color-submit-text: #ffffff;
+	--wp-mcp-ai-color-submit-hover-gradient-start: {{BRAND_HOVER}};
+	--wp-mcp-ai-color-submit-hover-gradient-end: {{BRAND_HOVER}};
+	--wp-mcp-ai-color-submit-hover-text: #ffffff;
+	--wp-mcp-ai-color-submit-active-gradient-start: {{BRAND_ACTIVE}};
+	--wp-mcp-ai-color-submit-active-gradient-end: {{BRAND_ACTIVE}};
+	--wp-mcp-ai-color-submit-active-text: #ffffff;
+	--wp-mcp-ai-color-submit-disabled-background: {{TINT_BG}};
+	--wp-mcp-ai-color-submit-hover-shadow: rgba(0, 0, 0, .18);
+	--wp-mcp-ai-color-submit-active-shadow: rgba(0, 0, 0, .14);
+	--wp-mcp-ai-color-user-bubble-gradient-start: {{BRAND}};
+	--wp-mcp-ai-color-user-bubble-gradient-end: {{BRAND}};
+	--wp-mcp-ai-color-user-bubble-text: #ffffff;
+	--wp-mcp-ai-color-user-bubble-shadow: rgba(0, 0, 0, .16);
+}
+
+/* AI disclosure — keep it visible, recolour it to the brand. */
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-transparency-banner {
+	background: {{TINT_BG}} !important;
+	color: {{TINT_TEXT}} !important;
+}
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-transparency-badge {
+	background: {{BRAND}} !important;
+	color: #ffffff !important;
+}
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-transparency-message {
+	color: {{TINT_TEXT}} !important;
+}
+
+/* Remove the console and per-message action row. */
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__tasks-btn,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__tasks-drawer,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__cron-status,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__cron-status-label,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__attachments,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__attachments-list,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__attachments-header,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__attach,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__file-input,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__transcribe-input,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__dark-toggle,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__history-toggle,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__new-chat,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__save,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__export,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__transcript-toggle,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-chat__feedback,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-speech-button,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-copy-button,
+.wp-mcp-ai-chat-bubble .wp-mcp-ai-delete-button {
+	display: none !important;
+}
+
+/* Greeting subtitle. */
+.wp-mcp-ai-chat-bubble__panel-titlewrap {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.2;
+}
+.wp-mcp-ai-chat-bubble__panel-subtitle {
+	font-size: 11px;
+	font-weight: 400;
+	opacity: .85;
+	margin-top: 3px;
+	max-width: 300px;
+}
+@media (max-width: 480px) {
+	.wp-mcp-ai-chat-bubble__panel-subtitle {
+		max-width: 200px;
+	}
+}
