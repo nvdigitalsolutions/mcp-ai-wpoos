@@ -1319,7 +1319,7 @@ const resultsLabel =
 	</header>
 
 	<div class="place-catalogue__layout">
-		<aside class="place-facets" aria-label="Browse places">
+		<aside class="place-facets" aria-label="Browse places" data-pagefind-ignore>
 			<form class="place-search" role="search" data-place-search>
 				<label for="place-q">Search this list</label>
 				<input
@@ -2200,6 +2200,25 @@ const graph = {
 	ogImage={record.gallery[ 0 ]}
 >
 	<article class="place-shell place-detail">
+		{/* Pagefind facets. The vocabulary comes from the record itself, so the
+		    search UI can offer type / category / area without a second index or a
+		    build-time facet map. The hidden attribute keeps this out of the design —
+		    Pagefind reads the attributes, not the rendered CSS. Deliberately no
+		    data-pagefind-body here: one tagged page drops every untagged page from
+		    the index. */}
+		<div class="place-facet-meta" hidden aria-hidden="true">
+			<span data-pagefind-filter="type:Place" data-pagefind-meta="type">Place</span>
+			{record.categories.map( ( item ) => (
+				<span data-pagefind-filter="category" data-pagefind-meta="category">{item.name}</span>
+			) )}
+			{record.locations.map( ( item ) => (
+				<span data-pagefind-filter="area" data-pagefind-meta="area">{item.name}</span>
+			) )}
+			{record.gallery[ 0 ] && (
+				<img src={record.gallery[ 0 ]} alt="" data-pagefind-meta="image[src]" />
+			)}
+		</div>
+
 		<Breadcrumbs trail={trail} />
 
 		<header class="place-detail__head">
@@ -3090,6 +3109,8 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 .place-facets a[aria-current='page'] { background: var(--forge-chip, #eef2f1); font-weight: 600; }
 .place-facets a span { color: var(--forge-muted, #4b5563); font-variant-numeric: tabular-nums; }
 .place-facets__tag { font-size: 0.85rem; color: var(--forge-muted, #4b5563); }
+/* Pagefind facet payload — indexed, never painted. */
+.place-facet-meta { display: none; }
 
 .place-search { display: flex; flex-direction: column; gap: 0.35rem; }
 .place-search label { font-weight: 600; font-size: 0.85rem; }

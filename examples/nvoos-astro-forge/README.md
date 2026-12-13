@@ -524,6 +524,11 @@ react wiring and the emitted stack.
 
 - `/feed.xml` (RSS 2.0), `/404.html`, `/sitemap.xml`, `/robots.txt`.
 - `/search/` — client-side full-text search (Pagefind, indexed post-build).
+- Search facets — place pages emit Pagefind `type`, `category` and `area`
+  filters (plus `type`, `category`, `area` and `image` metadata) from the record
+  itself, so a faceted search UI needs no second index or generator map. The
+  catalogue's filter controls are `data-pagefind-ignore`d so option labels like
+  "Los Angeles (15)" never become search prose. Stories index as `type:Story`.
 - `/redirects.json` — the structured 301 map from the WP URL structure to the
   generated one; the post-build step materializes the host-agnostic
   `dist/_redirects` (Netlify/Cloudflare/static-server compatible).

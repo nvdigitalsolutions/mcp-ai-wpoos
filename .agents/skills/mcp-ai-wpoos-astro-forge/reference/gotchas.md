@@ -525,3 +525,23 @@ Measurement note: `html { scroll-behavior: smooth }` makes `window.scrollTo()`
 animate, so an immediate `scrollY` read is `0` and a sticky bar looks broken in
 a probe. Set `scrollBehavior='auto'` first, and remove the age dialog rather
 than `close()` it — closing bypasses the page's own scroll unlock.
+
+### 4. Pagefind facets are generated, not hand-authored
+
+Place pages emit `data-pagefind-filter` / `data-pagefind-meta` values derived
+from the record (`type:Place`, `category`, `area`, `image[src]`); stories emit
+`type:Story`. Filters do **not** need `data-pagefind-body`, and must not add it
+casually: if the attribute appears on any page, Pagefind drops every page
+without it — tagging only the place layout deletes the home, landings and pages
+from the index. Tag every indexable layout or none. Filters may sit outside the
+body scope and are read from attributes, not rendered CSS, so a `hidden`
+payload block is safe. Exclude filter chrome with
+`data-pagefind-ignore`, or option labels like "Los Angeles (15)" become search
+prose. Faceted Component UI needs `<pagefind-config faceted preload>` and one
+`<pagefind-filter-dropdown filter="category">` per key; filters alone render no
+UI.
+
+Generator note: `lib/places-ui.ts` returns its Astro page inside a backtick
+template literal. A backtick inside a generated comment (writing `hidden` in
+prose, say) closes the literal and every Places suite fails with a parse error
+pointing at the comment line. Use plain words in generated comments.
