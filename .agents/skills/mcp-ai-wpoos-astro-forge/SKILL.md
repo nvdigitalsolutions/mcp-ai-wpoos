@@ -1214,11 +1214,15 @@ section `padding` unset and keep the per-device value in CSS.
 the nav (68.8% coverage on a page whose copy was byte-identical). `Base.astro`
 renders the links with a literal space between them (a whitespace-only flex
 item is suppressed by the spec, so the layout is unchanged).
-- **`title.rendered` and `excerpt.rendered` are HTML.** They arrive
-entity-encoded and the template uses both as TEXT sinks — `<title>` rendered
-`We Didn&#8217;t` and `<meta name="description">` shipped a literal `<p>`.
-`plainText()` in `wp-loader.ts` decodes the title and derives a plain-text
-`seoDescription` when the source has no SEO plugin fields in REST.
+- **`title.rendered` and `excerpt.rendered` are HTML fragments; every sink is
+text.** They arrive entity-encoded, so `<title>` rendered `We Didn&#8217;t` and
+`<meta name="description">` shipped a literal `<p>`. `plainText()` decodes the
+title, and `excerpt` goes through the same `plainContentText()` the derived
+description uses — the dek, story card, week spread, collection index and
+`llms.txt` all print it as text, so an un-stripped wrapper shows up as literal
+tags mid-page (535 pages on one directory). A surface that genuinely wants the
+excerpt as markup has to be handed rendered HTML explicitly; do not assume the
+field is safe to interpolate.
 - **A body copy difference of one NBSP changes the wrap.** The source's footer
 is `Productions.&nbsp; All rights reserved`; with two plain spaces the line
 fits at 390px and the footer is 121px instead of 148px. Copy source strings
