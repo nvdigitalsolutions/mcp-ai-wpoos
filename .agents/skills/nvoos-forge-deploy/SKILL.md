@@ -205,6 +205,17 @@ report the exact target settings and have the operator change them in the
 Cloudways panel, then redeploy. Do not retry the write or conclude the app is
 broken — the token is read-only on that endpoint, nothing was saved.
 
+**One application port per app on a shared Velocity server.** Every app
+defaults to 3000, and the port lives in the deployment settings, not the tree.
+Two apps on one server then collide: the second crash-loops (`Application
+failed to start - at least 15 restart(s) detected`) and Nginx keeps proxying its
+hostname to port 3000, so that hostname serves the OTHER site (2026-12-13: the
+NUGL preview returned Dapper Jamaican's HTML and 404'd its own place pages).
+Diagnose with `velocity_app_list` (apps sharing a `server_id`) plus a `GET /`
+title check; fix by setting a unique Application Port (e.g. 3001) in the panel
+and redeploying. After a managed cutover always compare the served `<title>`
+with the expected site - a healthy 200 is not proof of the right app.
+
 ## The step everyone forgets
 
 **A mirror push does not always redeploy the app — check `auto_deploy` first.**
