@@ -9,6 +9,7 @@ namespace NvoosForgeBridge\Rest;
 
 use NvoosForgeBridge\Claims\Audit;
 use NvoosForgeBridge\Claims\Capabilities;
+use NvoosForgeBridge\Claims\Invites;
 use NvoosForgeBridge\Claims\Keys;
 use NvoosForgeBridge\Claims\Notifications;
 use NvoosForgeBridge\Claims\Repository;
@@ -170,6 +171,40 @@ class Claims extends Claim_Base {
 						'enum'     => array( 'uphold', 'challenger' ),
 					),
 					'reason'  => array(
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_textarea_field',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/claims/accept-invite',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'accept_invite' ),
+				'permission_callback' => array( $this, 'require_session' ),
+				'args'                => array(
+					'token' => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/claims/(?P<id>\d+)/appeal',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'appeal' ),
+				'permission_callback' => array( $this, 'require_session' ),
+				'args'                => array(
+					'reason' => array(
+						'required'          => true,
 						'type'              => 'string',
 						'sanitize_callback' => 'sanitize_textarea_field',
 					),
@@ -872,6 +907,95 @@ class Claims extends Claim_Base {
 			array(
 				'status' => 'verified',
 				'owner'  => (int) $claim['user_id'],
+			),
+			200
+		);
+	}
+
+	/**
+	 * Accept a team invitation with the signed-in account.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function accept_invite( \WP_REST_Request $request ) {
+		$user_id = $this->caller( $request );
+		$result  = Invites::accept( (string) $request->get_param( 'token' ), $user_id );
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		return new \WP_REST_Response(
+			array(
+				'claim'       => (int) $result['claim'],
+				'listing_key' => (string) $result['listing_key'],
+				'role'        => (string) $result['role'],
+			),
+			200
+		);
+	}
+
+	/**
+	 * Appeal a rejection.
+	 *
+	 * Re-opens the claim for review rather than creating a parallel one, so the
+	 * verification the claimant already completed is still attached. One appeal
+	 * per claim per thirty days; staff are mailed and the audit trail says so.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function appeal( \WP_REST_Request $request ) {
+		$user_id = $this->caller( $request );
+		$claim   = Repository::get( (int) $request->get_param( 'id' ) );
+
+		if ( ! $claim || (int) $claim['user_id'] !== $user_id ) {
+			return new \WP_Error( 'nvoos_claim_not_found', __( 'That claim does not exist.', 'nvoos-forge-bridge' ), array( 'status' => 404 ) );
+		}
+
+		if ( 'rejected' !== (string) $claim['status'] ) {
+			return new \WP_Error( 'nvoos_claim_not_rejected', __( 'Only a rejected claim can be appealed.', 'nvoos-forge-bridge' ), array( 'status' => 409 ) );
+		}
+
+		$reason = (string) $request->get_param( 'reason' );
+
+		if ( '' === trim( $reason ) ) {
+			return new \WP_Error( 'nvoos_claim_appeal_reason', __( 'Tell us why the decision should be reviewed.', 'nvoos-forge-bridge' ), array( 'status' => 400 ) );
+		}
+
+		$retry = Throttle::hit( 'appeal|' . (int) $claim['id'], 1, 30 * DAY_IN_SECONDS );
+
+		if ( 0 !== $retry ) {
+			return $this->throttled( $retry );
+		}
+
+		$key = (string) $claim['listing_key'];
+
+		Repository::set_status( (int) $claim['id'], 'pending', $user_id, 'appeal' );
+		Audit::record( (int) $claim['id'], $key, $user_id, 'appeal_opened', null, 'rejected', 'pending' );
+
+		$post  = $this->listing( $key );
+		$admin = get_option( 'admin_email' );
+
+		if ( is_email( $admin ) ) {
+			wp_mail(
+				$admin,
+				__( 'A claim decision was appealed', 'nvoos-forge-bridge' ),
+				sprintf(
+					/* translators: 1: listing title, 2: reason, 3: admin URL. */
+					__( 'A rejected claim on "%1$s" was appealed. Reason: %2$s. Review it in wp-admin: %3$s', 'nvoos-forge-bridge' ),
+					$post ? get_the_title( $post ) : $key,
+					$reason,
+					admin_url( 'admin.php?page=nvoos-claims' )
+				)
+			);
+		}
+
+		return new \WP_REST_Response(
+			array(
+				'id'     => (int) $claim['id'],
+				'status' => 'pending',
 			),
 			200
 		);

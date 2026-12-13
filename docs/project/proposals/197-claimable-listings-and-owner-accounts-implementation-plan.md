@@ -125,6 +125,16 @@ meta `_nvoos_listing_key`.
 
 ## 3. Phase 1 — WordPress portal and verification (8–10 dev-days)
 
+> **SUPERSEDED — do not build.** This phase described a CMS-side portal
+> (JetEngine Profile Builder + the six JetFormBuilder forms) as a stopgap while
+> the Astro account surface did not exist. Phase 3 replaced it: owners sign in
+> on the forged site, and the write guard (merged in #8953) deliberately refuses
+> JFB edits to a published listing's title, status, slug and claim-managed
+> fields. Two pieces of this phase were still worth keeping and shipped
+> elsewhere: verification (email/phone/DNS) lives in the bridge verifier, and the
+> field-level moderation queue is the `/listings/{key}/edits` surface. The rest
+> of this section is kept for history only.
+
 **Goal:** a real owner claims a real listing end-to-end on staging, without the Astro surface.
 
 ### 3.1 Surfaces
@@ -378,6 +388,9 @@ revokes their sessions for that listing immediately (session payload carries lis
 - [x] Dispute freezes sensitive edits for both parties.
 - [x] Transfer yields exactly one primary owner under a concurrent double-submit test.
 - [x] A revoked manager's session cannot mutate that listing.
+- [x] An invitation is stored only as a hash, is single-use, and expires in seven days.
+- [x] A `read_only` grant can read the account surface and cannot mutate the listing.
+- [x] A rejected claim can be appealed once per thirty days, and the appeal re-enters review.
 - [x] Expiry job is idempotent and produces the same set when run twice.
 
 **Shipped** (branch `feat/nvoos-claims-lifecycle`): `Claims\Expiry` (hourly sweep, 30-day warning
@@ -393,6 +406,33 @@ Two deliberate deviations from the text above, recorded so the plan stays honest
 2. **Transfer acceptance is the re-verification.** The recipient must already hold a portal
    session, which is only mintable from a code sent to the account's own address; asking for a
    second phone/DNS proof at accept time adds a step without adding proof.
+
+**Shipped** (branch `feat/nvoos-claims-team-appeals`): `Claims\Invites` (schema 1.2.0,
+`nvoos_claim_invites`), `Capabilities::grantable_roles()` = `manager` + `read_only`, the invite
+REST routes, `POST /claims/accept-invite`, `POST /claims/{id}/appeal`, and the generated Astro
+surfaces (`/api/claims/invite`, `/api/claims/accept-invite`, `/api/claims/appeal`,
+`{portalBase}/invite`, plus the team and appeal cards on the listing page). Tests:
+`tests/test-invites.php`, plus the forge's `tests/places-claims.test.ts`.
+
+Four research-driven choices, recorded because they are easy to "simplify" back into bugs:
+
+1. **Accept is a POST, and the GET only renders a button.** Mail-security scanners and link
+   previewers follow every GET in a message. A GET that consumed the token would burn the
+   invitation before the person opened it — a documented failure mode for invite systems. The
+   emailed link therefore opens a page whose button posts, and the page never calls the bridge.
+2. **The sign-in round trip preserves the token.** An unauthenticated invite page redirects to
+   `{portalBase}/?next=<invite url>`; the account index forwards that `next` through both sign-in
+   forms and redirects once a session exists. Without this the token is dropped at the login step
+   and the invitation is unusable.
+3. **One pending invite per address, rotated not accumulated.** Re-inviting updates the existing
+   row, so there is never a stack of live links nobody can enumerate. Revoking is a hard delete of
+   the row (the token hash goes with it).
+4. **`read_only` is grantable only by invitation.** It is not a claim outcome: a person is either
+   the verified owner (`primary`) or explicitly invited by that owner. This keeps the claim ladder
+   (email/phone/DNS) about ownership, and team access about the owner's consent.
+
+Operational note: schema 1.2.0 lands on the next plugin activation; `Invites::sweep()` joins
+`Licence::sweep()` in the hourly `Expiry::run()` so abandoned invitations do not accumulate.
 
 ---
 

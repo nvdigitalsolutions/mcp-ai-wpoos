@@ -10,6 +10,7 @@ namespace NvoosForgeBridge\Rest;
 use NvoosForgeBridge\Claims\Audit;
 use NvoosForgeBridge\Claims\Capabilities;
 use NvoosForgeBridge\Claims\Edits;
+use NvoosForgeBridge\Claims\Invites;
 use NvoosForgeBridge\Claims\Licence;
 use NvoosForgeBridge\Claims\Notifications;
 use NvoosForgeBridge\Claims\Repository;
@@ -82,6 +83,45 @@ class Listings extends Claim_Base {
 			array(
 				'methods'             => \WP_REST_Server::DELETABLE,
 				'callback'            => array( $this, 'remove_manager' ),
+				'permission_callback' => array( $this, 'require_session' ),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/listings/' . $key . '/invites',
+			array(
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'invites' ),
+					'permission_callback' => array( $this, 'require_session' ),
+				),
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'invite_create' ),
+					'permission_callback' => array( $this, 'require_session' ),
+					'args'                => array(
+						'email' => array(
+							'required'          => true,
+							'type'              => 'string',
+							'sanitize_callback' => 'sanitize_email',
+						),
+						'role'  => array(
+							'type'    => 'string',
+							'enum'    => array( 'manager', 'read_only' ),
+							'default' => 'manager',
+						),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/listings/' . $key . '/invites/(?P<invite>\d+)',
+			array(
+				'methods'             => \WP_REST_Server::DELETABLE,
+				'callback'            => array( $this, 'invite_revoke' ),
 				'permission_callback' => array( $this, 'require_session' ),
 			)
 		);
@@ -613,5 +653,89 @@ class Listings extends Claim_Base {
 			),
 			200
 		);
+	}
+
+	/**
+	 * Pending invitations for a listing.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function invites( \WP_REST_Request $request ) {
+		$user_id = $this->caller( $request );
+		$key     = (string) $request->get_param( 'key' );
+
+		if ( ! $this->listing( $key ) ) {
+			return new \WP_Error( 'nvoos_claim_no_listing', __( 'That listing does not exist.', 'nvoos-forge-bridge' ), array( 'status' => 404 ) );
+		}
+
+		if ( ! Capabilities::can( $user_id, $key, Capabilities::MANAGE_TEAM ) && ! Capabilities::can_resolve( $user_id ) ) {
+			return new \WP_Error( 'nvoos_claim_forbidden', __( 'You cannot view those invitations.', 'nvoos-forge-bridge' ), array( 'status' => 403 ) );
+		}
+
+		return new \WP_REST_Response( array( 'invites' => Invites::pending( $key ) ), 200 );
+	}
+
+	/**
+	 * Invite a person to help manage a listing.
+	 *
+	 * The accept URL is returned once, to the inviter, so a failed email is not
+	 * a dead end; it is not stored anywhere in plaintext.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function invite_create( \WP_REST_Request $request ) {
+		$user_id = $this->caller( $request );
+		$key     = (string) $request->get_param( 'key' );
+		$post    = $this->listing( $key );
+
+		if ( ! $post ) {
+			return new \WP_Error( 'nvoos_claim_no_listing', __( 'That listing does not exist.', 'nvoos-forge-bridge' ), array( 'status' => 404 ) );
+		}
+
+		if ( ! Capabilities::can( $user_id, $key, Capabilities::MANAGE_TEAM ) ) {
+			return new \WP_Error( 'nvoos_claim_forbidden', __( 'Only the owner can invite people.', 'nvoos-forge-bridge' ), array( 'status' => 403 ) );
+		}
+
+		$mine     = Repository::verified_claim( $key, $user_id );
+		$claim_id = $mine ? (int) $mine['id'] : 0;
+
+		$result = Invites::create(
+			$key,
+			$claim_id,
+			$user_id,
+			(string) $request->get_param( 'email' ),
+			(string) $request->get_param( 'role' )
+		);
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		return new \WP_REST_Response( array( 'invite' => $result ), 201 );
+	}
+
+	/**
+	 * Withdraw a pending invitation.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function invite_revoke( \WP_REST_Request $request ) {
+		$user_id = $this->caller( $request );
+		$key     = (string) $request->get_param( 'key' );
+
+		if ( ! $this->listing( $key ) ) {
+			return new \WP_Error( 'nvoos_claim_no_listing', __( 'That listing does not exist.', 'nvoos-forge-bridge' ), array( 'status' => 404 ) );
+		}
+
+		$result = Invites::revoke( (int) $request->get_param( 'invite' ), $user_id );
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		return new \WP_REST_Response( array( 'status' => 'revoked' ), 200 );
 	}
 }
