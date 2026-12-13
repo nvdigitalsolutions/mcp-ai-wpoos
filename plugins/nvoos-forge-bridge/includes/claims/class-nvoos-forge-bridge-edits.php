@@ -313,20 +313,26 @@ class Edits {
 			return $value;
 		}
 
-		if ( 'post_title' === $field ) {
-			$ok = wp_update_post(
-				array(
-					'ID'         => $post,
-					'post_title' => (string) $value,
-				),
-				true
-			);
+		Write_Guard::trust();
 
-			if ( is_wp_error( $ok ) ) {
-				return $ok;
+		try {
+			if ( 'post_title' === $field ) {
+				$ok = wp_update_post(
+					array(
+						'ID'         => $post,
+						'post_title' => (string) $value,
+					),
+					true
+				);
+
+				if ( is_wp_error( $ok ) ) {
+					return $ok;
+				}
+			} else {
+				update_post_meta( $post, $field, $value );
 			}
-		} else {
-			update_post_meta( $post, $field, $value );
+		} finally {
+			Write_Guard::untrust();
 		}
 
 		$table = Schema::table( Schema::TABLE_EDITS );
@@ -402,7 +408,13 @@ class Edits {
 			return new \WP_Error( 'nvoos_claim_field', __( 'Titles are reviewed before they go live.', 'nvoos-forge-bridge' ), array( 'status' => 422 ) );
 		}
 
-		update_post_meta( $post_id, $field, $value );
+		Write_Guard::trust();
+
+		try {
+			update_post_meta( $post_id, $field, $value );
+		} finally {
+			Write_Guard::untrust();
+		}
 
 		return true;
 	}
