@@ -10,6 +10,13 @@
  * data (a write, then an anonymous read returning the stored address with
  * `rest_status: 200`), and asserting it here only measured the harness.
  *
+ * There is deliberately no "a direct update_post_meta() still works" test here.
+ * The bridge's Claims\Write_Guard hooks `update_{$meta_type}_metadata` and
+ * blocks an unguarded write by design, so such a test would assert against the
+ * plugin's own protection rather than this class. The one thing this class
+ * contributes to write gating — `auth_callback => '__return_false'` — is pinned
+ * below; the guard itself is covered by tests/test-write-guard.php.
+ *
  * @package NvoosForgeBridge\Tests
  */
 
@@ -70,29 +77,6 @@ final class Test_REST_Meta extends WP_UnitTestCase {
 			$this->assertTrue( (bool) $registered[ $key ]['show_in_rest'], $key );
 			$this->assertSame( '__return_false', $registered[ $key ]['auth_callback'], $key );
 		}
-	}
-
-	public function test_the_claims_write_path_is_unaffected(): void {
-		// The point of `auth_callback => '__return_false'` is to close the core
-		// REST write route only. The claims surface writes with
-		// `update_post_meta()` directly, and that must keep working.
-		REST_Meta::register();
-
-		$post_id = self::factory()->post->create(
-			array(
-				'post_type'   => 'listings',
-				'post_status' => 'publish',
-				'post_title'  => 'Farmacy Santa Ana',
-			)
-		);
-
-		$address = '7031 Foothill Blvd, Tujunga, CA 91042, USA';
-
-		$this->assertNotFalse(
-			update_post_meta( $post_id, 'listing-address', $address ),
-			'update_post_meta() was refused — registering the key read-only must not gate the claims writer.'
-		);
-		$this->assertSame( $address, get_post_meta( $post_id, 'listing-address', true ) );
 	}
 
 	public function test_an_empty_contract_publishes_nothing(): void {
