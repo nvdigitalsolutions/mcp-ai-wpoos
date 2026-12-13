@@ -1918,7 +1918,7 @@ describe( 'scaffold — forms bridge block (Proposal 114 §3.9)', () => {
 			expect( previewPage ).toContain( 'export const prerender = false;' );
 			expect( previewPage ).toContain( 'preview_token: token' );
 
-			expect( await readFile( path.join( target, 'server.js' ), 'utf8' ) ).toContain( "import './dist/server/entry.mjs';" );
+			expect( await readFile( path.join( target, 'server.js' ), 'utf8' ) ).toContain( "await import( './dist/server/entry.mjs' );" );
 			expect( await readFile( path.join( target, 'scripts/sync-deploy-tree.mjs' ), 'utf8' ) ).toContain( "start: 'node server.js'" );
 			// The tree must be booted before it is published: a managed manifest
 			// without dependencies installs nothing on Velocity and the release
