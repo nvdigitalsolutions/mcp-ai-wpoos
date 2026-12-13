@@ -648,6 +648,30 @@ flood, the token/provenance checks stop a single crafted request.
     “disappears” in production, diff the built artifact against the template at
     `origin/alpha-working` before debugging the code.
 
+21. **A boot crash leaves no usable log — read the deployment build log.**
+    `get_app_logs` with `resource=apache` is **empty** for a Velocity app and the
+    `access` log carries no PM2 stderr, so a crash-loop (`Application failed to
+    start - at least 15 restart(s) detected`) is invisible over the MCP. Only
+    `velocity_deployment_get` tells the truth: it returns a **signed S3 URL** for
+    the deployment's install/build/start output. Read that before changing
+    anything. A deployment can also sit at `pending` indefinitely while the app
+    keeps serving the previous release, so "nothing deployed" and "deployed and
+    crashed" look identical from the hostname. SSH into the Velocity server is
+    not a workaround — the app user rejects the fleet key and `ssh_key_create`
+    is `insufficient_scope`.
+
+22. **A server-output build can drop pages while every log stays green — count
+    the artifact.** Switching a site from static to `output: 'server'` inverts
+    the default: routes that were implicitly prerendered become on-demand and
+    leave the tree, with no warning from `npm run build` (`astro check` renders
+    the pages, it does not emit them). Count `dist/client/**/*.html` in the
+    **mirror branch** and compare it with the site's last static build: exact
+    parity is the pass condition, not exit 0. The forge now walks `src/pages`
+    instead of listing routes (see
+    `mcp-ai-wpoos-astro-forge/reference/gotchas.md`), so a mismatch means the
+    site was built from a worktree that predates that fix (gotcha 20). Use a
+    Node walker for the count — `find` under MSYS undercounts badly.
+
 ## Mirror-push mechanics (verified 2026-11-24)
 
 - **`forge deploy --mirror-repo` is self-sufficient.** It emits

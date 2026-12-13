@@ -161,12 +161,28 @@ short digest of the highest-traffic ones stays in `SKILL.md`.
   `astro check`; string values are free.
 - **Astro 7 server mode no longer prerenders `getStaticPaths` pages** —
   the build warns `getStaticPaths() ignored in dynamic page` and turns them
-  on-demand. The `--render ssr` scaffold therefore injects
-  `export const prerender = true;` into the static chrome (home, pages,
-  posts, PLP, search — `addPrerender()` in scaffold.ts, inserted right
-  after the opening frontmatter fence, never double-injected) so only the
-  PDP is on-demand and Pagefind/sitemap keep working; the OG endpoint
-  carries the flag in the template itself.
+  on-demand. **Every** route without an explicit flag goes on demand, and it
+  leaves the artifact silently: the build and `astro check` both stay green
+  (a directory build lost its blog index, 404, `llms.txt` and every
+  `<slug>/index.md` mirror this way, 2026-12-13). The `--render ssr` scaffold
+  therefore **walks `src/pages`** and injects `export const prerender = true;` into
+  each emitted route (`prerenderStaticRoutes()` in `scaffold.ts`). Never
+  reintroduce a hard-coded route list — it drops every route it forgets, and
+  the loss only surfaces as a production 404. Rules:
+  - a route that belongs on demand declares `export const prerender = false;`
+    and is left alone (the PDP, every claims/account route, `/api`,
+    `/account`, `/preview`);
+  - the managed routes are written **after** the walk and carry their own
+    `false`, so the walk can never freeze an account page at build time;
+  - underscore segments (`_og`, `_ssr`) are skipped — Astro treats them as
+    inert, and they are renamed into place later;
+  - a `.ts` / `.md.ts` endpoint has **no frontmatter fence**, so the injector
+    appends the export as a module-level statement instead of splicing. Skipping
+    non-`.astro` files is why `/llms.txt` and the markdown mirrors used to go
+    on demand.
+  Verify by **counting emitted HTML with Node**, not by trusting the build log:
+  `find` under MSYS undercounts badly. A managed build that loses pages still
+  exits 0.
 - **`pagefind --site dist` breaks server builds** — the prerendered HTML
   lives under `dist/client/` in server-output mode; the ssr scaffold
   rewrites the build script to `pagefind --site dist/client`, and
