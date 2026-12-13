@@ -493,9 +493,7 @@ export function createWpLoader(options: WpLoaderOptions): Loader {
 						slug: raw.slug,
 						date: raw.date,
 						modified,
-						excerpt: raw.excerpt
-							? normalizeAndSanitize(raw.excerpt, internalOrigins, { title: raw.title }).html
-							: undefined,
+						excerpt: plainContentText( raw.excerpt, raw.title ),
 						link: raw.link,
 						author: raw.author,
 						featuredImage: featured,
@@ -1224,7 +1222,9 @@ function fromCodePoint(code: number): string {
  * `seoDescription` is a TEXT sink — `<title>`, `<h1>`, meta/OG/Twitter
  * descriptions, JSON-LD — so the entity must be decoded here or it renders
  * literally (`We Didn&#8217;t`) and a meta description keeps its `<p>` wrapper.
- * `excerpt` itself keeps its HTML: cards and feeds render it as markup.
+ * `excerpt` is normalised to plain text as well. Every consumer renders it as
+ * text (dek, card, index, llms.txt), so an un-stripped `<p>` wrapper prints as
+ * a literal tag in the middle of the page.
  */
 export function plainText(value: string | undefined): string | undefined {
 	if (!value) {
@@ -1325,9 +1325,7 @@ async function loadPayloadEntries(
 				slug: raw.slug,
 				date: raw.date,
 				modified,
-				excerpt: raw.excerpt
-					? normalizeAndSanitize(raw.excerpt, internalOrigins, { title: raw.title }).html
-					: undefined,
+				excerpt: plainContentText( raw.excerpt, raw.title ),
 				link: raw.link,
 				author: raw.author,
 				featuredImage: raw.featuredImage,
