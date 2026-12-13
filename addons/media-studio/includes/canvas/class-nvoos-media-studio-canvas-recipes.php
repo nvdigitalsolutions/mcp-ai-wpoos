@@ -221,6 +221,42 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Recipes' ) ) {
 		}
 
 		/**
+		 * Translated recipe labels.
+		 *
+		 * Kept as literal gettext calls (never `__()` on a variable) so the
+		 * translation parser can see every string.
+		 *
+		 * @return array<string,string>
+		 */
+		protected static function labels() {
+			return array(
+				'precise-edit'     => __( 'Precise edit', 'nvoos-media-studio' ),
+				'cutout'           => __( 'Cut-out', 'nvoos-media-studio' ),
+				'recolor'          => __( 'Recolour', 'nvoos-media-studio' ),
+				'remove-object'    => __( 'Remove object', 'nvoos-media-studio' ),
+				'decompose'        => __( 'Decompose layers', 'nvoos-media-studio' ),
+				'vectorize'        => __( 'Layered SVG', 'nvoos-media-studio' ),
+				'upscale'          => __( 'Upscale master', 'nvoos-media-studio' ),
+				'segment'          => __( 'Segment objects', 'nvoos-media-studio' ),
+				'depth'            => __( 'Depth / normals', 'nvoos-media-studio' ),
+				'quality-upscale'  => __( 'Improved visual quality', 'nvoos-media-studio' ),
+				'svg-layering'     => __( 'Live text (SVG)', 'nvoos-media-studio' ),
+				'relight'          => __( 'Adaptive lighting', 'nvoos-media-studio' ),
+				'scene-effects'    => __( 'Reflections & refraction', 'nvoos-media-studio' ),
+				'wrap-label'       => __( 'Wrapping graphics', 'nvoos-media-studio' ),
+				'shadow'           => __( 'Adaptive shadows', 'nvoos-media-studio' ),
+				'consistency'      => __( 'Subject consistency', 'nvoos-media-studio' ),
+				'text-render'      => __( 'Text rendering', 'nvoos-media-studio' ),
+				'localize'         => __( 'Translate & localise', 'nvoos-media-studio' ),
+				'arch-preview'     => __( 'Architectural preview', 'nvoos-media-studio' ),
+				'game-kit'         => __( 'Game kit', 'nvoos-media-studio' ),
+				'map-to-3d'        => __( 'Painted map to 3D', 'nvoos-media-studio' ),
+				'sticker'          => __( 'Custom sticker', 'nvoos-media-studio' ),
+				'sketch-to-render' => __( 'Sketch to render', 'nvoos-media-studio' ),
+			);
+		}
+
+		/**
 		 * One recipe.
 		 *
 		 * @param string $id Recipe id.
@@ -234,10 +270,11 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Recipes' ) ) {
 			}
 
 			$recipe = self::RECIPES[ $id ];
+			$labels = self::labels();
 
 			return array(
 				'id'           => $id,
-				'label'        => __( $recipe['label'], 'nvoos-media-studio' ), // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- Fixed registry label.
+				'label'        => isset( $labels[ $id ] ) ? $labels[ $id ] : $recipe['label'],
 				'backend'      => $recipe['backend'],
 				'default_size' => $recipe['default'],
 				'required'     => $recipe['required'],

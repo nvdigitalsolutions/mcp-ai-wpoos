@@ -3,7 +3,7 @@
  * media-studio — unit tests.
  *
  * Tests App mode dispatch logic.
- * react-konva, react-image-crop, wavesurfer.js, and react-player are kept
+ * react-konva, react-image-crop, wavesurfer.js, and hls.js are kept
  * out of the test runner by mocking the three mode-specific components.
  */
 

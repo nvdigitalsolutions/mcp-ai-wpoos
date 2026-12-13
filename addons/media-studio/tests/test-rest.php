@@ -97,6 +97,39 @@ class Test_Media_Studio_REST extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A valid assistant credential makes its issuing user the current user, so
+	 * handlers, consent gates, and per-object checks see that user.
+	 */
+	public function test_credential_permission_sets_current_user() {
+		if ( ! class_exists( 'WP_MCP_AI_Credentials' ) ) {
+			$this->markTestSkipped( 'The NV oOS credential store is not loaded.' );
+		}
+
+		$user_id      = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$assistant_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'mcp_ai_assistant',
+				'post_status' => 'publish',
+			)
+		);
+
+		$issued = WP_MCP_AI_Credentials::issue_credential( $assistant_id, $user_id );
+
+		$this->assertIsArray( $issued, 'The credential should be issued.' );
+		$this->assertArrayHasKey( 'token', $issued );
+
+		$request = new WP_REST_Request( 'POST', '/nvoos-media-studio/v1/ai/generate' );
+		$request->set_header( 'Authorization', 'Bearer ' . $issued['token'] );
+
+		wp_set_current_user( 0 );
+
+		$result = NV_oOS_Media_Studio_REST::upload_permission( $request );
+
+		$this->assertTrue( $result );
+		$this->assertSame( $user_id, get_current_user_id() );
+	}
+
+	/**
 	 * Test capabilities endpoint returns the capability map.
 	 */
 	public function test_ai_capabilities_endpoint() {

@@ -25,6 +25,7 @@ class Test_Media_Studio_AI_Service extends WP_UnitTestCase {
 			define( 'NVOOS_MEDIA_STUDIO_VERSION', '0.2.0' );
 		}
 		if ( ! class_exists( self::SERVICE ) ) {
+			require_once dirname( __DIR__ ) . '/includes/class-nvoos-media-studio-access.php';
 			require_once dirname( __DIR__ ) . '/includes/ai/class-nvoos-media-studio-ai-service.php';
 		}
 		if ( ! class_exists( 'NV_oOS_Media_Studio_XMP_Writer' ) ) {
@@ -444,6 +445,33 @@ class Test_Media_Studio_AI_Service extends WP_UnitTestCase {
 		$result = NV_oOS_Media_Studio_AI_Service::execute_transform( 'nope', 1, array(), 0 );
 		$this->assertWPError( $result );
 		$this->assertSame( 'nvoos_ms_invalid_transform', $result->get_error_code() );
+	}
+
+	/**
+	 * Test another author's private attachment is rejected before any provider call.
+	 */
+	public function test_execute_transform_forbids_private_attachment() {
+		$owner     = self::factory()->user->create( array( 'role' => 'author' ) );
+		$other     = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$source_id = $this->create_image_attachment();
+
+		wp_update_post(
+			array(
+				'ID'          => $source_id,
+				'post_author' => $owner,
+				'post_status' => 'private',
+			)
+		);
+
+		$result = NV_oOS_Media_Studio_AI_Service::execute_transform(
+			'background',
+			$source_id,
+			array( 'confirmed' => true ),
+			$other
+		);
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nvoos_ms_attachment_forbidden', $result->get_error_code() );
 	}
 
 	/**

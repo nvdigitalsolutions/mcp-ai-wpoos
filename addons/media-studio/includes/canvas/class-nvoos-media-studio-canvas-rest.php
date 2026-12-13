@@ -10,6 +10,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'NV_oOS_Media_Studio_Access' ) ) {
+	require_once dirname( __DIR__ ) . '/class-nvoos-media-studio-access.php';
+}
+
 if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_REST' ) ) {
 	/**
 	 * Registers `/nvoos-media-studio/v1/canvas/*`.
@@ -366,8 +370,8 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_REST' ) ) {
 				return new WP_Error( 'nvoos_canvas_invalid_mask', __( 'The mask file is too large.', 'nvoos-media-studio' ), array( 'status' => 400 ) );
 			}
 
-			if ( ! function_exists( 'wp_upload_bits' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/file.php';
+			if ( $base_attachment_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $base_attachment_id, get_current_user_id() ) ) {
+				return NV_oOS_Media_Studio_Access::attachment_forbidden( $base_attachment_id );
 			}
 
 			$upload = wp_upload_bits( 'canvas-mask-' . gmdate( 'Ymd-His' ) . '.png', null, $bytes );

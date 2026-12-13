@@ -219,8 +219,10 @@ class WP_MCP_AI_Fashion_Batch {
 		);
 
 		// Phase 3: optional marketplace output profile applied on approve.
+		// AI alt text is opt-in because it sends the generated image to the
+		// configured provider; the source alt text carries over otherwise.
 		$profile  = isset( $args['profile'] ) ? sanitize_key( $args['profile'] ) : '';
-		$alt_text = ! isset( $args['alt_text'] ) || ! empty( $args['alt_text'] );
+		$alt_text = ! empty( $args['alt_text'] );
 		if ( '' !== $profile && class_exists( 'NV_oOS_Media_Studio_Output_Pipeline' ) && ! NV_oOS_Media_Studio_Output_Pipeline::is_valid_profile( $profile ) ) {
 			return new WP_Error( 'nvoos_ms_invalid_profile', __( 'Unknown output profile.', 'mcp-ai-wpoos-pro' ), array( 'status' => 400 ) );
 		}

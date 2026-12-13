@@ -418,3 +418,84 @@ Clean-install proof (no browser needed): install the built ZIP, activate, seed
 the built-ins, then render the plugin's admin tabs as user 1 through `wp eval`
 and assert non-empty output + no `wp-content/debug.log`. The design-system pass
 rendered the Tokens (54 KB) and Emails (14 KB) tabs with zero notices.
+
+## media-studio — 1.0.0 first-review pass (2026-12-13, AUTOPREREVIEW P0TDX426785HGN)
+
+The first wp.org review of `nvoos-media-studio` returned seven automated
+findings against a plugin that had already passed PCP severity-5, PHPCS,
+PHP 8.2 lint and 121 green PHPUnit tests. The plugin was **not yet approved**,
+so the version stayed 1.0.0 (per the "nothing published yet" rule) and the
+fixed ZIP was re-uploaded under the same number.
+
+### Findings → root cause → fix
+
+| Review finding | Root cause | Fix applied |
+|---|---|---|
+| **Phoning home / collecting data without opt-in** — "The output pipeline enables AI alt-text generation by default and invokes the NV oOS tool when available" | Outbound step was opt-out: REST `alt_text` defaulted `true`; the service ran when the key was absent (`! array_key_exists(...) || ! empty(...)`) | Default `false` in `/ai/pipeline`; the service runs only on `! empty( $args['alt_text'] )`; the Pro `Fashion_Batch` job default flipped too; source alt text carries over when not requested; readme documents it as item 2 of External services. Regression test records whether the filter seam ran and asserts it did not |
+| **Calling files remotely** — `assets/dist/media-studio.js` injects `https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1` | `react-player` v3 root import pulls `@mux/mux-player-react` (Cast SDK + `time.akamai.com` clock sync) plus `noembed.com` previews and `stream.<host>/metadata.json`; esbuild inlines every provider's dynamic import | Replaced the universal player with native `<video>`/`<audio>` + locally bundled `hls.js` 1.7.5 (Apache-2.0, GPLv3-compatible). Removed `react-player` and 58 transitive packages; rebuilt. Bundle host list is now only `w3.org`/SMPTE schema namespaces, `github.com` source banner, and library license links |
+| **Undocumented 3rd-party service** — `WP_MEDIA_WORKER_URL . '/api/video/generate'` (Replicate) | The optional self-hosted sidecar path was constant-gated and not disclosed | Readme item 4: what is sent (prompt, duration, optional seed), when (only when the constant is defined and the video recipe runs), that the sidecar is not bundled, and Replicate terms + privacy links. The plugin itself makes no call without the constant |
+| **Calling core loading files directly** — five guarded `require_once ABSPATH . 'wp-admin/includes/file.php'` | Cargo-culted guard for `wp_upload_bits()`, which is defined in `wp-includes/functions.php` | Deleted all five; only the guarded `image.php` include remains (for `wp_generate_attachment_metadata()`), which is the documented way to reach that function outside admin |
+| **REST `permission_callback`** (six route notes) — no source-attachment access check; generic `read` instead of `read_post`; credential auth can leave the current user unset; `author => 0` lists every private canvas | Capability-only callbacks + token validation that did not adopt the issuing user. `WP_Query` ignores `author => 0` | `check_credential_permission()` now calls `wp_set_current_user( $owner )` after validating the token **and** every required capability (application-password semantics). New `NV_oOS_Media_Studio_Access::can_read_attachment()` uses `read_post` and is applied to: transform source, import, pipeline source, operation source/mask/references, export layers, mask `base_attachment_id`, tool `resolve_attachment()`, core-AI provider source and mask. `list_documents( 0 )` returns `array()`; services self-require the helper so Pro/test loaders cannot bypass it. Raw non-`Bearer` tokens are no longer accepted |
+| **i18n** — `__($recipe['label'], 'nvoos-media-studio')` | Recipe labels live in a `const`, so the author translated the variable at render time | Added a `labels()` method with 23 literal `__( '…', 'nvoos-media-studio' )` entries keyed by recipe id; `get()` uses `$labels[ $id ] ?? $recipe['label']` |
+| **Activation problems on PHP 8.4** — five implicit-nullability deprecations in the REST permission and credential methods | `WP_REST_Request $request = null` without `?` (compile-time deprecation, fires on activation and every load) | All five signatures are now `?WP_REST_Request $request = null`; a whole-addon `php:8.4-cli` lint loop was added to the release gate (8.2/8.3 `php -l` and PCP never show it) |
+
+### Related fixes found in the same sweep
+
+- `export_image()` now sets `post_author`, validates magic bytes against the
+  declared MIME, enforces the 25 MB cap before upload, and passes the real
+  user to provenance (it previously read an unset `$args['user_id']`).
+- `Output_Pipeline` derived attachments set `post_author`.
+- The Pro `fashion` REST `alt_text` default and batch job default were flipped
+  to opt-in to keep the monorepo behaviour consistent.
+- `THIRD_PARTY_NOTICES.txt` and the dev `README.md` credits/bundle table were
+  updated for the dependency swap.
+
+### Validation
+
+```bash
+# 1. PHP 8.4 deprecation lint (compile-time; catches implicit nullables)
+docker run --rm -v <addon>:/app php:8.4-cli sh -c \
+  'cd /app && find . -path ./node_modules -prune -o -name "*.php" -print \
+   | while read f; do php -d error_reporting=E_ALL -l "$f" 2>&1; done' \
+  | grep -i deprecated
+
+# 2. Bundle host audit
+grep -o -E "https?://[a-zA-Z0-9._/-]+" assets/dist/media-studio.js \
+  | sed -E 's#(https?://[^/]+).*#\1#' | sort -u
+
+# 3. PCP full severity on a ZIP-shaped stage tree + fresh-WP activation
+#    (one-off wordpress:cli-php8.2 container; see SKILL.md "Plugin Check")
+```
+
+Result: PCP **0 errors / 1 intentional warning** (`set_time_limit`), clean
+activation on a fresh WordPress, 122 PHPUnit tests / 432 assertions green
+(1 pre-existing skip), 55 JS tests green, `tsc --noEmit` and ESLint
+`--max-warnings 0` clean, bundle 312 KB gzip with no non-allowlisted host.
+
+### Final matrix and artifact verification (same pass)
+
+- **Runtime matrix:** WP **6.7.2** + PHP **8.1.32** and WP **7.2** + PHP
+  **8.4.28**, both fresh installs with `WP_DEBUG` on. Activation produced no
+  output and no `wp-content/debug.log` on either. A 29-check `wp eval-file`
+  smoke passed on both: REST route registration, `/health`, canvas create /
+  list, GD composite export (valid PNG + SHA-256), `/ai/import`, `/ai/pipeline`
+  with alt text off by default and honoured when explicitly requested,
+  private-attachment denial for a subscriber, shortcode markup for
+  `media-player` and `image-editor`, locally enqueued bundle, and the
+  capability map (9 transforms, sidecar/svg off without their deps).
+- **Bundle smoke:** the shipped minified IIFE was evaluated in jsdom with the
+  WordPress globals (`React`, `ReactDOM`, `ReactJSXRuntime`, `wp.i18n`,
+  `wp.element`); it mounted `media-player`, created a native `<video>` with the
+  configured `src`, injected no remote `<script>`, and logged no console
+  errors. This is the check that proves the dependency swap at the artifact
+  level, not just at source level.
+- **Final ZIP:** `build/nvoos-media-studio-1.0.0.zip` — 32 files, 423,607
+  bytes, SHA-256 `5b0a8a65c03ecf27f5e91bca3752219d70a7a6bbc8edb2230fcd6b13ce5995a6`; the
+  extracted tree is byte-identical to the tested stage. PCP on the
+  **extracted ZIP**: 0 errors, 1 warning (`set_time_limit`).
+- **Artifact-only finding the stage missed:** the stage tree kept an empty
+  `languages/` directory, so PCP saw the `Domain Path: /languages` header as
+  valid; the file-only ZIP dropped the empty directory and PCP reported
+  `plugin_header_nonexistent_domain_path`. Fixed by removing `Domain Path`
+  (the plugin bundles no translations). Lesson: **always PCP the extracted
+  ZIP**, not the staging tree.

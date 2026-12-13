@@ -24,6 +24,7 @@ class Test_Media_Studio_Output_Pipeline extends WP_UnitTestCase {
 		if ( ! defined( 'NVOOS_MEDIA_STUDIO_VERSION' ) ) {
 			define( 'NVOOS_MEDIA_STUDIO_VERSION', '0.4.0' );
 		}
+		require_once dirname( __DIR__ ) . '/includes/class-nvoos-media-studio-access.php';
 		require_once dirname( __DIR__ ) . '/includes/ai/class-nvoos-media-studio-ai-service.php';
 		require_once dirname( __DIR__ ) . '/includes/ai/class-nvoos-media-studio-output-pipeline.php';
 		remove_all_filters( 'nvoos_media_studio_alt_text' );
@@ -236,5 +237,56 @@ class Test_Media_Studio_Output_Pipeline extends WP_UnitTestCase {
 		$this->assertIsArray( $result );
 		$this->assertSame( 'Canned alt description', $result['alt_text'] );
 		$this->assertSame( 'Canned alt description', get_post_meta( $result['attachment_id'], '_wp_attachment_image_alt', true ) );
+	}
+
+	/**
+	 * Test AI alt text is opt-in: nothing runs unless explicitly requested.
+	 */
+	public function test_process_does_not_generate_alt_text_by_default() {
+		if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+			$this->markTestSkipped( 'GD is not available.' );
+		}
+
+		$called = false;
+		add_filter(
+			'nvoos_media_studio_alt_text',
+			static function () use ( &$called ) {
+				$called = true;
+				return 'Should not be used';
+			}
+		);
+
+		$source = $this->create_image_attachment( array( 255, 255, 255 ), 2000, 2000 );
+		$result = NV_oOS_Media_Studio_Output_Pipeline::process( $source, 'web', array(), 0 );
+
+		$this->assertIsArray( $result );
+		$this->assertFalse( $called, 'AI alt text must not run unless explicitly requested.' );
+		$this->assertSame( '', $result['alt_text'] );
+	}
+
+	/**
+	 * Test another author's private attachment is rejected.
+	 */
+	public function test_process_forbids_private_attachment() {
+		if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+			$this->markTestSkipped( 'GD is not available.' );
+		}
+
+		$owner = self::factory()->user->create( array( 'role' => 'author' ) );
+		$other = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+
+		$source = $this->create_image_attachment( array( 255, 255, 255 ), 2000, 2000 );
+		wp_update_post(
+			array(
+				'ID'          => $source,
+				'post_author' => $owner,
+				'post_status' => 'private',
+			)
+		);
+
+		$result = NV_oOS_Media_Studio_Output_Pipeline::process( $source, 'web', array(), $other );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nvoos_ms_attachment_forbidden', $result->get_error_code() );
 	}
 }

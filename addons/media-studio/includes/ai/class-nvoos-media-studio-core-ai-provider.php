@@ -15,6 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'NV_oOS_Media_Studio_Access' ) ) {
+	require_once dirname( __DIR__ ) . '/class-nvoos-media-studio-access.php';
+}
+
 /**
  * Dispatches canvas edits through `wp_ai_client_prompt()`.
  */
@@ -80,8 +84,6 @@ class NV_oOS_Media_Studio_Core_AI_Provider {
 	 * @return array|WP_Error
 	 */
 	public static function execute( array $args, array $context = array() ) {
-		unset( $context );
-
 		if ( ! self::is_available() ) {
 			return new WP_Error(
 				'nvoos_ms_no_backend',
@@ -90,9 +92,15 @@ class NV_oOS_Media_Studio_Core_AI_Provider {
 			);
 		}
 
+		$user_id       = isset( $context['user_id'] ) ? absint( $context['user_id'] ) : get_current_user_id();
 		$attachment_id = isset( $args['attachment_id'] ) ? absint( $args['attachment_id'] ) : 0;
-		$source_file   = $attachment_id ? get_attached_file( $attachment_id ) : '';
-		$source_mime   = $attachment_id ? (string) get_post_mime_type( $attachment_id ) : '';
+
+		if ( $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $attachment_id, $user_id ) ) {
+			return NV_oOS_Media_Studio_Access::attachment_forbidden( $attachment_id );
+		}
+
+		$source_file = $attachment_id ? get_attached_file( $attachment_id ) : '';
+		$source_mime = $attachment_id ? (string) get_post_mime_type( $attachment_id ) : '';
 
 		if ( ! $source_file || ! file_exists( $source_file ) ) {
 			return new WP_Error( 'nvoos_ms_attachment_not_found', __( 'Source image not found.', 'nvoos-media-studio' ), array( 'status' => 404 ) );
@@ -118,7 +126,13 @@ class NV_oOS_Media_Studio_Core_AI_Provider {
 			}
 
 			if ( self::supports_mask_edit() && ! empty( $args['mask_attachment_id'] ) ) {
-				$mask_file = get_attached_file( absint( $args['mask_attachment_id'] ) );
+				$mask_id = absint( $args['mask_attachment_id'] );
+
+				if ( $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $mask_id, $user_id ) ) {
+					return NV_oOS_Media_Studio_Access::attachment_forbidden( $mask_id );
+				}
+
+				$mask_file = get_attached_file( $mask_id );
 
 				if ( $mask_file && file_exists( $mask_file ) ) {
 					$builder      = $builder->with_file( $mask_file, 'image/png' );
@@ -476,10 +490,6 @@ class NV_oOS_Media_Studio_Core_AI_Provider {
 	 * @return array|WP_Error Array{attachment_id:int,url:string,width:int,height:int}.
 	 */
 	protected static function store( array $image, array $args ) {
-		if ( ! function_exists( 'wp_upload_bits' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-
 		if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/image.php';
 		}
