@@ -19,6 +19,7 @@
 | **D3** | Claim engine lives in **`nvoos-forge-bridge`** (target 0.7.0) | The bridge is present on staging; NV oOS is not. Pro/CRM must consume claims over REST, never assume the tables are local. |
 | **D4** | Claims **expire and re-verify** | Only Sabai models expiry; nobody documents bounce/domain-expiry handling. It is the cheapest defence against abandoned ownership. |
 | **D5** | Sensitive edits are **field-level pending diffs**, not whole-record moderation | Every reviewed product flips the whole listing to `pending`. WordPress revisions already give the diff primitive; surfacing it is the parity gap worth beating. |
+| **D6** | The exchange also mints an **opaque, revocable portal token** (sha256 at rest, 7-day TTL) | A 60 s assertion cannot carry a week-long account session, and handing Astro the signing secret would make every Astro host a token mint. The token is not a JWT: it is a database row that logout, a dispute or a role change can revoke, and capabilities are still re-derived per request. |
 
 ---
 
@@ -187,11 +188,21 @@ asserted.
 ### 4.1 New bridge files
 
 ```
-includes/rest/class-nvoos-forge-bridge-auth.php       /auth/*
-includes/rest/class-nvoos-forge-bridge-claims.php     /claims/*
-includes/rest/class-nvoos-forge-bridge-listings.php   /listings/*
-includes/claims/class-claim-session.php               session store + assertion signer
+includes/rest/class-nvoos-forge-bridge-claim-base.php  session + listing lookup, namespaced NS
+includes/rest/class-nvoos-forge-bridge-auth.php        /auth/*
+includes/rest/class-nvoos-forge-bridge-claims.php      /claims/*
+includes/rest/class-nvoos-forge-bridge-listings.php    /listings/* (+ /edits, /managers)
+includes/claims/class-nvoos-forge-bridge-tokens.php    portal tokens (D6)
+includes/claims/class-nvoos-forge-bridge-edits.php     field queue + sanitizers (D5)
+includes/claims/class-nvoos-forge-bridge-throttle.php  per-key fixed window
 ```
+
+Schema 1.1.0 adds `nvoos_claim_sessions` and `nvoos_claims.transfer_of`.
+
+**Shipped** (branch `feat/nvoos-claims-rest`): all three controllers, the token store, the edit
+queue and its moderation routes, and `tests/test-claims-rest.php` (invariants 1–3, 5, 7, 8 plus
+the manager/transfer and single-owner cases). Deliberately deferred to Phase 4: expiry wiring
+(`Repository::expiring()` + CLI `expire` already exist) and dispute resolution by staff.
 
 ### 4.2 Auth flow (D2)
 
@@ -200,9 +211,11 @@ includes/claims/class-claim-session.php               session store + assertion 
 2. `POST /auth/exchange { email, code }` → atomic consume (`DELETE … RETURNING`-equivalent;
    read-then-delete is replayable). Returns a **60-second HMAC assertion**:
    `{ sub, purpose, exp, nonce, caps, listings[] }`.
-3. The Astro SSR verifies the assertion with the shared secret, then mints **its own** session:
-   `__Host-nvoos_session`, `HttpOnly; Secure; SameSite=Lax`, rotation on privilege change and
-   reuse detection (a replayed session id revokes the family).
+3. The response also carries `portal.token` (D6): 32 random bytes, stored only as a sha256 hash.
+   The Astro BFF keeps it server-side and stores nothing but its own session id in
+   `__Host-nvoos_session` (`HttpOnly; Secure; SameSite=Lax`); every BFF → bridge call sends it as
+   `Authorization: Bearer`. Logout revokes the family, so a stolen cookie dies with the row.
+   Astro never verifies an assertion itself, so no signing secret leaves the bridge.
 
 Why not the alternatives (all tested against documented behaviour):
 
@@ -246,10 +259,11 @@ to bypass until it is gated. The JFB edit forms must run the same claim check as
 
 ### 4.5 Acceptance
 
-- [ ] Auth matrix green across primary/manager/read_only/admin/anonymous.
-- [ ] Invariants 1–8 each have a named test.
-- [ ] A manager can edit operational fields and cannot transfer.
-- [ ] Rate limit returns a paced `429` with `Retry-After`.
+- [x] Auth matrix green across primary/manager/read_only/admin/anonymous.
+- [x] Invariants 1–8 each have a named test (invariant 4's per-user limiter is covered by
+  `Throttle`; its per-IP ladder is asserted in `request-code`).
+- [x] A manager can edit operational fields and cannot transfer.
+- [x] Rate limit returns a paced `429` with `Retry-After`.
 
 ---
 

@@ -73,3 +73,14 @@ POST /nvoos-booking/v1/holds
 # Booking — guest cancellation. The HMAC-SHA256 token (expiring, single
 # purpose, constant-time compare) is the proof; no other guest data is exposed.
 POST /nvoos-booking/v1/reservations/(?P<id>\d+)/cancel
+
+# Forge Bridge — passwordless claim sign-in (proposal 197). Public by design:
+# requesting a code always answers 202 so the route cannot be used as an
+# account oracle; exchanging one requires a single-use code stored as sha256
+# (10-minute TTL, five attempts, consumed before the assertion is signed) and
+# returns a 60-second assertion plus an opaque, revocable portal token. Both
+# routes are throttled per IP and per address by Claims\Throttle, and nothing
+# is read from or written to a listing before the code is proven. The build
+# application credential is not accepted anywhere on the claim surface.
+POST /{NS}/auth/request-code
+POST /{NS}/auth/exchange

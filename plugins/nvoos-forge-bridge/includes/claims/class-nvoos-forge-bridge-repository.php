@@ -37,6 +37,7 @@ class Repository {
 			'status'      => isset( $data['status'] ) ? (string) $data['status'] : 'pending',
 			'method'      => (string) $data['method'],
 			'dispute_of'  => isset( $data['dispute_of'] ) ? (int) $data['dispute_of'] : 0,
+			'transfer_of' => isset( $data['transfer_of'] ) ? (int) $data['transfer_of'] : 0,
 			'created_at'  => $now,
 			'updated_at'  => $now,
 		);

@@ -4,7 +4,7 @@ Tags: headless, rebuild, webhook, forms, redirects
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.6.2
+Stable tag: 0.7.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -88,6 +88,12 @@ The uncompiled source of this plugin lives in the public repository at https://g
 4. Optional revalidation for managed frontends — a revalidate endpoint and its write-only bearer token; the hop is disabled until both are saved.
 
 == Changelog ==
+
+= 0.7.0 =
+* New: the claim engine's machine surface. `/auth/request-code`, `/auth/exchange`, `/auth/logout` and `/auth/me` provide passwordless owner sign-in: a one-time code stored as sha256, a 60-second HMAC assertion, and an opaque, revocable portal token (sha256 at rest, 7-day TTL) so the frontend can hold a session without a JWT or an Application Password.
+* New: `/claims/*` — create, verify (email, phone, DNS), dispute, transfer and accept, plus `/claims/mine` and `/claims/events`. Ownership is re-checked server-side at submit; capabilities are re-derived per request.
+* New: `/listings/{key}` reads and patches only allowlisted fields. Sensitive fields queue as field-level pending diffs with approve/reject moderation; a live dispute blocks them. `/listings/{key}/managers` adds and revokes team members.
+* New: claim tables 1.1.0 (session store, transfer links). Request-code and exchange are throttled per IP and per address.
 
 = 0.6.2 =
 * Fix: JetFormBuilder submissions from a forged front end on another origin no longer fail with "there was an error trying to submit form". The handler passes the referring page through `wp_validate_redirect()`, which drops every host other than the CMS's own; a forged site is served from a different origin by design, so the handler stored an empty referrer before any action ran. The operator's forms-origin allowlist is now added to `allowed_redirect_hosts` for the duration of the dispatch only.

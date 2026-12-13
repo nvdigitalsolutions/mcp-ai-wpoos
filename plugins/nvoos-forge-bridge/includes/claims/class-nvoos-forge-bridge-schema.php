@@ -21,13 +21,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Schema {
 
-	const DB_VERSION        = '1.0.0';
+	const DB_VERSION        = '1.1.0';
 	const OPTION_DB_VERSION = 'nvoos_forge_bridge_claims_db_version';
 
-	const TABLE_CLAIMS = 'nvoos_claims';
-	const TABLE_OWNER  = 'nvoos_listing_owner';
-	const TABLE_EVENTS = 'nvoos_claim_events';
-	const TABLE_EDITS  = 'nvoos_listing_edits';
+	const TABLE_CLAIMS   = 'nvoos_claims';
+	const TABLE_OWNER    = 'nvoos_listing_owner';
+	const TABLE_EVENTS   = 'nvoos_claim_events';
+	const TABLE_EDITS    = 'nvoos_listing_edits';
+	const TABLE_SESSIONS = 'nvoos_claim_sessions';
 
 	/**
 	 * Fully-qualified table name.
@@ -64,11 +65,12 @@ class Schema {
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
-		$charset = $wpdb->get_charset_collate();
-		$claims  = self::table( self::TABLE_CLAIMS );
-		$owner   = self::table( self::TABLE_OWNER );
-		$events  = self::table( self::TABLE_EVENTS );
-		$edits   = self::table( self::TABLE_EDITS );
+		$charset  = $wpdb->get_charset_collate();
+		$claims   = self::table( self::TABLE_CLAIMS );
+		$owner    = self::table( self::TABLE_OWNER );
+		$events   = self::table( self::TABLE_EVENTS );
+		$edits    = self::table( self::TABLE_EDITS );
+		$sessions = self::table( self::TABLE_SESSIONS );
 
 		dbDelta(
 			"CREATE TABLE {$claims} (
@@ -84,6 +86,7 @@ class Schema {
   verified_by bigint(20) unsigned DEFAULT NULL,
   expires_at datetime DEFAULT NULL,
   dispute_of bigint(20) unsigned DEFAULT NULL,
+  transfer_of bigint(20) unsigned DEFAULT NULL,
   created_at datetime NOT NULL,
   updated_at datetime NOT NULL,
   PRIMARY KEY  (id),
@@ -136,6 +139,24 @@ class Schema {
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
   KEY by_listing (listing_key,status)
+) {$charset};"
+		);
+
+		dbDelta(
+			"CREATE TABLE {$sessions} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  token_hash char(64) NOT NULL,
+  user_id bigint(20) unsigned NOT NULL,
+  family char(36) NOT NULL,
+  created_at datetime NOT NULL,
+  last_seen_at datetime NOT NULL,
+  expires_at datetime NOT NULL,
+  revoked_at datetime DEFAULT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY token_hash (token_hash),
+  KEY by_user (user_id,revoked_at),
+  KEY by_family (family),
+  KEY by_expiry (expires_at)
 ) {$charset};"
 		);
 
