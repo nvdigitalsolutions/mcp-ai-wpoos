@@ -139,9 +139,10 @@ silently drops the other document.
 - Any component using `.place-shell` or `Breadcrumbs` must import
   `places.css`; otherwise the breadcrumb `ol` shows numbers and the shell loses
   its layout.
-- WP excerpts carry HTML. Strip tags in the story projection (`plainStory`,
-  `toMention`) before handing them to a card; otherwise the card prints `<p>`
-  literally.
+- WP excerpts arrive as HTML fragments, and the loader now normalises
+  `excerpt` to plain text because every consumer is a text sink. A projection
+  only needs its own strip when it bypasses the loader or wants a different
+  truncation (`plainStory`, `toMention`).
 - Native `<dialog>`: resetting `margin` pins it top-left. Use
   `.dialog[open] { position: fixed; inset: 0; display: grid; place-items: center; }`
   and/or fix the panel at `top: 50%; left: 50%; transform: translate(-50%, -50%)`.
