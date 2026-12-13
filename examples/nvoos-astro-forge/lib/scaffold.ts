@@ -40,6 +40,7 @@ import {
 	renderPlacesGenerated,
 } from './places-scaffold.ts';
 import { placesRouteFiles } from './places-ui.ts';
+import { claimsEnabled, claimsErrors, claimsRouteFiles } from './places-claims.ts';
 import { renderApiProxyTs, renderFormsProxyTs, renderHealthTs, renderManagedGenerated, renderMediaProxyTs, renderPreviewApiTs, renderPreviewPageTs, renderProxyHelperTs, renderRevalidateTs, renderServerShim, renderSyncDeployTree, renderVerifyDeployTree } from './managed-runtime.ts';
 import { MANAGE_BOOT_FILE, renderManageCredentialTs, renderManageGeneratedTs, renderManageLoginTs, renderManageLogoutTs, renderManageMeTs, renderManagePageTs, renderManageSessionTs, renderManageBootJs } from './manage-runtime.ts';
 import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
@@ -5137,6 +5138,13 @@ async function scaffoldProject(
 			'deploy.manageBundle requires BOTH deploy.runtime: "managed" and deploy.manage: true — the bundle is served by the /manage page (Proposal 165 §7b).'
 		);
 	}
+	// Proposal 197 Phase 3 — the owner-account surface needs a server. Refuse
+	// before any write: a half-forged login page whose POST handler 404s is
+	// worse than no login page, and a non-http apiBase makes the BFF useless.
+	for ( const problem of claimsErrors( profile ) ) {
+		throw new Error( problem );
+	}
+
 	// Proposal 182 — the site MCP is a managed-tier surface. Validate the
 	// envelope and credential providers BEFORE any write, so a half-scaffolded
 	// project can never ship a /mcp mount with no way in (or no way to write).
@@ -5638,7 +5646,17 @@ async function scaffoldProject(
 	//       landings, detail page, JSON index, its own sitemap and the robots
 	//       override that advertises both sitemaps.
 	if (profile.places) {
-		for (const file of placesRouteFiles(profile)) {
+		for (const file of placesRouteFiles(profile, { claims: claimsEnabled(profile) })) {
+			const destination = path.join(targetDir, file.path);
+			await mkdir(path.dirname(destination), { recursive: true });
+			await writeFile(destination, file.content, 'utf8');
+		}
+	}
+
+	// 3c-5. The owner-account surface (proposal 197 Phase 3). Managed only, and
+	//       opt-in: a directory that does not want owner accounts pays nothing.
+	if (claimsEnabled(profile)) {
+		for (const file of claimsRouteFiles(profile)) {
 			const destination = path.join(targetDir, file.path);
 			await mkdir(path.dirname(destination), { recursive: true });
 			await writeFile(destination, file.content, 'utf8');

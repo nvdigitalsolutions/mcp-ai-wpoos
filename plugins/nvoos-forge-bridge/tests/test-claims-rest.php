@@ -325,4 +325,36 @@ final class Test_Claims_Rest extends WP_UnitTestCase {
 
 		$this->assertSame( 1, $rows );
 	}
+
+	public function test_claims_state_is_public_and_keyed_by_post_id() {
+		$this->verify_owner();
+
+		$response = $this->request( 'GET', '/claims/state' );
+
+		$this->assertSame( 200, $response->get_status() );
+
+		$data = $response->get_data();
+
+		$this->assertSame( 'verified', $data['claims'][ (string) $this->post_id ] ?? null );
+		$this->assertStringNotContainsString( get_userdata( $this->owner )->user_email, (string) wp_json_encode( $data ) );
+	}
+
+	public function test_claims_state_omits_unpublished_listings() {
+		$this->verify_owner();
+
+		// An authorised status change, not an anonymous one: the write guard
+		// refuses the latter by design.
+		wp_set_current_user( $this->admin );
+		wp_update_post(
+			array(
+				'ID'          => $this->post_id,
+				'post_status' => 'draft',
+			)
+		);
+		wp_set_current_user( 0 );
+
+		$response = $this->request( 'GET', '/claims/state' );
+
+		$this->assertArrayNotHasKey( (string) $this->post_id, $response->get_data()['claims'] );
+	}
 }

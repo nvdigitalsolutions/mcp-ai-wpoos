@@ -12,6 +12,7 @@ use NvoosForgeBridge\Claims\Capabilities;
 use NvoosForgeBridge\Claims\Keys;
 use NvoosForgeBridge\Claims\Notifications;
 use NvoosForgeBridge\Claims\Repository;
+use NvoosForgeBridge\Claims\Schema;
 use NvoosForgeBridge\Claims\Throttle;
 use NvoosForgeBridge\Claims\Verifier;
 
@@ -35,6 +36,18 @@ class Claims extends Claim_Base {
 	 * @return void
 	 */
 	public function register_routes(): void {
+		register_rest_route(
+			self::NS,
+			'/claims/state',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'state' ),
+				// Public by design: a badge state for a published listing, no
+				// account data and no keys that are not already on the page.
+				'permission_callback' => '__return_true',
+			)
+		);
+
 		register_rest_route(
 			self::NS,
 			'/claims/mine',
@@ -698,6 +711,64 @@ class Claims extends Claim_Base {
 		}
 
 		return new \WP_REST_Response( array( 'events' => Audit::for_listing( $key ) ), 200 );
+	}
+
+	/**
+	 * Claim state for the public badge, keyed by post id.
+	 *
+	 * The forged site reads this at build time (and refreshes it from its own
+	 * static JSON), so a newly verified claim shows without a rebuild. Only
+	 * published listings and only the two public states are exposed: no user
+	 * ids, no emails, no pending claims.
+	 *
+	 * @return \WP_REST_Response
+	 */
+	public function state(): \WP_REST_Response {
+		global $wpdb;
+
+		$table = Schema::table( Schema::TABLE_CLAIMS );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
+			"SELECT listing_key,status FROM {$table} WHERE status IN ( 'verified', 'disputed' ) ORDER BY id DESC LIMIT 5000",
+			ARRAY_A
+		);
+
+		$map = array();
+
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$post_id = Keys::post_id( (string) $row['listing_key'] );
+
+			if ( ! $post_id ) {
+				continue;
+			}
+
+			$post = get_post( $post_id );
+
+			if ( ! $post || 'publish' !== $post->post_status ) {
+				continue;
+			}
+
+			$slot = (string) $post_id;
+
+			// A dispute outranks a verified badge: the page must not look settled.
+			if ( ! isset( $map[ $slot ] ) || 'disputed' === $row['status'] ) {
+				$map[ $slot ] = (string) $row['status'];
+			}
+		}
+
+		$response = new \WP_REST_Response(
+			array(
+				'generatedAt' => gmdate( 'c' ),
+				'claims'      => $map,
+			),
+			200
+		);
+
+		$response->header( 'cache-control', 'public, max-age=300' );
+
+		return $response;
 	}
 
 	/**
