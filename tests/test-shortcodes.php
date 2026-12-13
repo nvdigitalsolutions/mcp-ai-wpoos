@@ -979,4 +979,190 @@ class Test_Shortcodes extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'wp-mcp-ai-chat__tasks-drawer', $markup, 'Drawer container should be present in markup.' );
 		$this->assertStringContainsString( 'wp-mcp-ai-chat__job-toast-container', $markup, 'Toast container should be present in markup.' );
 	}
+
+	/**
+	 * Read the per-instance chat config emitted for the last rendered shortcode.
+	 *
+	 * @return array
+	 */
+	protected function get_chat_instance_config() {
+		$handle     = WP_MCP_AI_Shortcode::SCRIPT_HANDLE;
+		$registered = wp_scripts()->registered[ $handle ] ?? null;
+
+		$this->assertNotNull( $registered, 'Chat script should be registered after rendering the shortcode.' );
+
+		$inline = implode( "\n", $registered->extra['before'] ?? array() );
+
+		preg_match( '/wpMcpAiChatInstances\["[^"]+"\]\s*=\s*(\{.*?\});/', $inline, $matches );
+		$this->assertNotEmpty( $matches[1] ?? '', 'Instance config JSON should be present.' );
+
+		$config = json_decode( $matches[1], true );
+		$this->assertIsArray( $config, 'Instance config should be valid JSON.' );
+
+		return $config;
+	}
+
+	/**
+	 * Set `chat_theme` and flush the settings cache so the change is observable.
+	 *
+	 * @param string $theme Theme value to store.
+	 * @return array Previous option value, for restoration.
+	 */
+	protected function set_chat_theme_setting( $theme ) {
+		$previous = get_option( 'wp_mcp_ai_settings', array() );
+		$settings = is_array( $previous ) ? $previous : array();
+
+		$settings['chat_theme'] = $theme;
+		update_option( 'wp_mcp_ai_settings', $settings );
+
+		if ( method_exists( 'WP_MCP_AI_Admin_Settings', 'reset_settings_cache' ) ) {
+			WP_MCP_AI_Admin_Settings::reset_settings_cache();
+		}
+
+		return is_array( $previous ) ? $previous : array();
+	}
+
+	/**
+	 * Restore the settings option captured by set_chat_theme_setting().
+	 *
+	 * @param array $previous Previous option value.
+	 */
+	protected function restore_settings( $previous ) {
+		update_option( 'wp_mcp_ai_settings', $previous );
+
+		if ( method_exists( 'WP_MCP_AI_Admin_Settings', 'reset_settings_cache' ) ) {
+			WP_MCP_AI_Admin_Settings::reset_settings_cache();
+		}
+	}
+
+	/**
+	 * The session stream endpoint must reach the client with its placeholder intact.
+	 *
+	 * Regression: the endpoint was built with {session_id} and then passed through
+	 * esc_url_raw(), which permits only a fixed character set and silently dropped
+	 * the braces. The browser received a literal "session_id" path segment and
+	 * every reply entered a permanent 401 retry loop.
+	 *
+	 * @covers WP_MCP_AI_Shortcode
+	 */
+	public function test_session_stream_endpoint_preserves_session_id_placeholder() {
+		$assistant_id = self::factory()->post->create(
+			array(
+				'post_type'   => WP_MCP_AI_Assistant_CPT::POST_TYPE,
+				'post_status' => 'publish',
+				'post_title'  => 'Session Stream Placeholder Test',
+			)
+		);
+
+		wp_scripts()->reset();
+		do_shortcode( sprintf( '[%s assistant="%d"]', WP_MCP_AI_Shortcode::SHORTCODE, $assistant_id ) );
+
+		$config = $this->get_chat_instance_config();
+
+		$this->assertArrayHasKey( 'sessionStreamEndpoint', $config, 'Instance config should include the async stream endpoint.' );
+		$this->assertStringContainsString(
+			'{session_id}',
+			$config['sessionStreamEndpoint'],
+			'The client substitutes {session_id}; escaping must not strip it.'
+		);
+		$this->assertStringEndsWith(
+			'/{session_id}/stream',
+			$config['sessionStreamEndpoint'],
+			'The placeholder must survive as a path segment.'
+		);
+		$this->assertStringNotContainsString(
+			'/session_id/',
+			$config['sessionStreamEndpoint'],
+			'A de-braced placeholder cannot be substituted and 401s on every reply.'
+		);
+	}
+
+	/**
+	 * The saved Chat Theme must reach the client config.
+	 *
+	 * Regression: chat_theme was stored and rendered in the settings UI but never
+	 * passed to chat.js, so an explicit Light choice was ignored on a dark OS.
+	 *
+	 * @covers WP_MCP_AI_Shortcode
+	 */
+	public function test_chat_theme_setting_reaches_instance_config() {
+		$assistant_id = self::factory()->post->create(
+			array(
+				'post_type'   => WP_MCP_AI_Assistant_CPT::POST_TYPE,
+				'post_status' => 'publish',
+				'post_title'  => 'Theme Config Test',
+			)
+		);
+
+		$previous = $this->set_chat_theme_setting( 'dark' );
+
+		wp_scripts()->reset();
+		do_shortcode( sprintf( '[%s assistant="%d"]', WP_MCP_AI_Shortcode::SHORTCODE, $assistant_id ) );
+
+		$config = $this->get_chat_instance_config();
+
+		$this->restore_settings( $previous );
+
+		$this->assertArrayHasKey( 'theme', $config, 'Instance config should expose the resolved theme.' );
+		$this->assertSame( 'dark', $config['theme'], 'An explicit Chat Theme should be passed through verbatim.' );
+	}
+
+	/**
+	 * An unrecognised theme value must fall back to `auto`, never a guess.
+	 *
+	 * @covers WP_MCP_AI_Shortcode
+	 */
+	public function test_chat_theme_falls_back_to_auto_for_unknown_value() {
+		$assistant_id = self::factory()->post->create(
+			array(
+				'post_type'   => WP_MCP_AI_Assistant_CPT::POST_TYPE,
+				'post_status' => 'publish',
+				'post_title'  => 'Theme Fallback Test',
+			)
+		);
+
+		$previous = $this->set_chat_theme_setting( 'rainbow' );
+
+		wp_scripts()->reset();
+		do_shortcode( sprintf( '[%s assistant="%d"]', WP_MCP_AI_Shortcode::SHORTCODE, $assistant_id ) );
+
+		$config = $this->get_chat_instance_config();
+
+		$this->restore_settings( $previous );
+
+		$this->assertSame( 'auto', $config['theme'], 'Unknown theme values should fall back to auto.' );
+	}
+
+	/**
+	 * The default theme is `auto` so an un-configured site keeps OS + saved choice.
+	 *
+	 * @covers WP_MCP_AI_Shortcode
+	 */
+	public function test_chat_theme_defaults_to_auto() {
+		$assistant_id = self::factory()->post->create(
+			array(
+				'post_type'   => WP_MCP_AI_Assistant_CPT::POST_TYPE,
+				'post_status' => 'publish',
+				'post_title'  => 'Theme Default Test',
+			)
+		);
+
+		$previous = get_option( 'wp_mcp_ai_settings', array() );
+		$settings = is_array( $previous ) ? $previous : array();
+		unset( $settings['chat_theme'] );
+		update_option( 'wp_mcp_ai_settings', $settings );
+
+		if ( method_exists( 'WP_MCP_AI_Admin_Settings', 'reset_settings_cache' ) ) {
+			WP_MCP_AI_Admin_Settings::reset_settings_cache();
+		}
+
+		wp_scripts()->reset();
+		do_shortcode( sprintf( '[%s assistant="%d"]', WP_MCP_AI_Shortcode::SHORTCODE, $assistant_id ) );
+
+		$config = $this->get_chat_instance_config();
+
+		$this->restore_settings( is_array( $previous ) ? $previous : array() );
+
+		$this->assertSame( 'auto', $config['theme'], 'An un-configured site must not be pinned to a theme.' );
+	}
 }

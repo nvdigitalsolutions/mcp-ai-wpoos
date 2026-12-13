@@ -622,7 +622,11 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings_Base' ) ) {
 				'allowed_image_mimes'                   => array(),
 				'allowed_file_mimes'                    => array(),
 				// Chat Client Section settings.
-				'chat_theme'                            => 'light',
+				// `auto` is the honest default: it preserves the long-standing rendering
+				// behaviour (a saved visitor choice, else prefers-color-scheme) now that
+				// the setting actually reaches the client. A default of `light` would
+				// silently pin every un-configured site to light mode on upgrade.
+				'chat_theme'                            => 'auto',
 				'chat_primary_color'                    => '',
 				'chat_user_bubble_color'                => '',
 				'chat_assistant_bubble_color'           => '',
