@@ -4804,6 +4804,17 @@ async function addPrerender(file: string): Promise<void> {
 	} catch {
 		return; // pruned surface — nothing to inject into.
 	}
+	if (source.includes('export const prerender')) {
+		return; // already declared — never double-inject.
+	}
+	if (!file.endsWith('.astro')) {
+		// A route module (.ts, including .md.ts) has no frontmatter: the export is
+		// a module-level statement, so append it. Skipping these was why /llms.txt
+		// and every /<slug>/index.md went on demand on the managed tier and
+		// silently left the artifact (NUGL, 2026-12-13).
+		await writeFile(file, source.trimEnd() + '\n\nexport const prerender = true;\n', 'utf8');
+		return;
+	}
 	const lines = source.split(/\r?\n/);
 	const fence = lines.findIndex((line) => line.trim() === '---');
 	if (fence === -1) {
@@ -4813,11 +4824,49 @@ async function addPrerender(file: string): Promise<void> {
 	if (close === -1) {
 		return; // no closing fence — not a frontmatter page.
 	}
-	if (lines.slice(0, close).some((line) => line.trim().startsWith('export const prerender'))) {
-		return; // already declared — never double-inject.
-	}
 	lines.splice(fence + 1, 0, 'export const prerender = true;');
 	await writeFile(file, lines.join('\n'), 'utf8');
+}
+
+/** Extensions Astro turns into a URL — pages and endpoints alike. */
+const ROUTE_EXTENSIONS = new Set([ '.astro', '.md', '.mdx', '.ts', '.js' ]);
+
+/**
+ * Inject `prerender = true` into every emitted route under `src/pages`.
+ *
+ * Astro 7's server output renders ANY route without an explicit flag on
+ * demand. A route that leaves the artifact that way fails silently: the build
+ * stays green, `astro check` stays green, and the page 404s in production.
+ * NUGL lost its blog index, 404, `llms.txt` and every `<slug>/index.md` mirror
+ * this way (2026-12-13).
+ *
+ * A hard-coded route list always drifts the moment a template gains a page, so
+ * the invariant here is structural: walk the tree. A route that genuinely
+ * belongs on demand declares `export const prerender = false;` and is left
+ * alone — the managed routes (`/api`, `/account`, `/preview`) are written after
+ * this runs and carry that flag themselves.
+ */
+async function prerenderStaticRoutes( pagesDir: string, relative = '' ): Promise<void> {
+	let entries;
+	try {
+		entries = await readdir( path.join( pagesDir, relative ), { withFileTypes: true } );
+	} catch {
+		return; // pruned surface.
+	}
+	for ( const entry of entries ) {
+		if ( entry.name.startsWith( '_' ) ) {
+			continue; // Astro treats an underscore segment as inert (`_og`, `_ssr`).
+		}
+		const next = relative ? path.join( relative, entry.name ) : entry.name;
+		if ( entry.isDirectory() ) {
+			await prerenderStaticRoutes( pagesDir, next );
+			continue;
+		}
+		if ( ! ROUTE_EXTENSIONS.has( path.extname( entry.name ) ) ) {
+			continue;
+		}
+		await addPrerender( path.join( pagesDir, next ) );
+	}
 }
 
 /** Scaffold the Astro project. */
@@ -5709,15 +5758,10 @@ async function scaffoldProject(
 		// default — the SSR variant mirrors Proposal 104 P2: only the PDP
 		// is on-demand; the rest of the chrome stays build-time static (so
 		// pagefind, sitemap and the SEO surfaces keep working).
-		for (const relative of [
-			'src/pages/index.astro',
-			'src/pages/[slug].astro',
-			'src/pages/posts/[...parts].astro',
-			...(hasProducts ? ['src/pages/products/index.astro'] : []),
-			...(surfaces.search ? ['src/pages/search.astro'] : []),
-		]) {
-			await addPrerender(path.join(targetDir, ...relative.split('/')));
-		}
+		//
+		// Walk rather than list: a list drops every route it forgets, and the
+		// loss is invisible until production 404s (NUGL, 2026-12-13).
+		await prerenderStaticRoutes( path.join( targetDir, 'src', 'pages' ) );
 	}
 	if (surfaces.ogImages) {
 		// Ship the OG endpoint: move it into place, bake the brand tokens,
