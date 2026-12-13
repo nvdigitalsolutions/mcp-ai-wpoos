@@ -153,3 +153,7 @@ add_action(
 if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'NvoosForgeBridge\Claims_CLI' ) ) {
 	\WP_CLI::add_command( 'nvoos-claims', 'NvoosForgeBridge\Claims_CLI' );
 }
+
+if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'NvoosForgeBridge\Brands_CLI' ) ) {
+	\WP_CLI::add_command( 'nvoos-brands', 'NvoosForgeBridge\Brands_CLI' );
+}

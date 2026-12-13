@@ -21,15 +21,16 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Schema {
 
-	const DB_VERSION        = '1.2.0';
+	const DB_VERSION        = '1.3.0';
 	const OPTION_DB_VERSION = 'nvoos_forge_bridge_claims_db_version';
 
-	const TABLE_CLAIMS   = 'nvoos_claims';
-	const TABLE_OWNER    = 'nvoos_listing_owner';
-	const TABLE_EVENTS   = 'nvoos_claim_events';
-	const TABLE_EDITS    = 'nvoos_listing_edits';
-	const TABLE_SESSIONS = 'nvoos_claim_sessions';
-	const TABLE_INVITES  = 'nvoos_claim_invites';
+	const TABLE_CLAIMS      = 'nvoos_claims';
+	const TABLE_OWNER       = 'nvoos_listing_owner';
+	const TABLE_EVENTS      = 'nvoos_claim_events';
+	const TABLE_EDITS       = 'nvoos_listing_edits';
+	const TABLE_SESSIONS    = 'nvoos_claim_sessions';
+	const TABLE_INVITES     = 'nvoos_claim_invites';
+	const TABLE_BRAND_LINKS = 'nvoos_brand_links';
 
 	/**
 	 * Fully-qualified table name.
@@ -73,6 +74,7 @@ class Schema {
 		$edits    = self::table( self::TABLE_EDITS );
 		$sessions = self::table( self::TABLE_SESSIONS );
 		$invites  = self::table( self::TABLE_INVITES );
+		$links    = self::table( self::TABLE_BRAND_LINKS );
 
 		dbDelta(
 			"CREATE TABLE {$claims} (
@@ -181,6 +183,27 @@ class Schema {
   UNIQUE KEY token_hash (token_hash),
   KEY by_listing (listing_key,accepted_at),
   KEY by_email (email_hash)
+) {$charset};"
+		);
+
+		// A location sells many brands, so the pair is the unit of identity and
+		// the candidate state is a review queue, not a permission. Nothing in
+		// this table grants access; a brand claim is a separate claim row.
+		dbDelta(
+			"CREATE TABLE {$links} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  brand_key varchar(64) NOT NULL,
+  listing_key varchar(64) NOT NULL,
+  status varchar(16) NOT NULL DEFAULT 'candidate',
+  score smallint(5) unsigned NOT NULL DEFAULT 0,
+  reasons varchar(191) NOT NULL DEFAULT '',
+  created_at datetime NOT NULL,
+  decided_at datetime DEFAULT NULL,
+  decided_by bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY brand_listing (brand_key,listing_key),
+  KEY by_brand (brand_key,status),
+  KEY by_listing (listing_key,status)
 ) {$charset};"
 		);
 
