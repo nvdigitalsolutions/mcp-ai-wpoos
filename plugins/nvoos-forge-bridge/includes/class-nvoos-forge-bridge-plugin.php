@@ -34,6 +34,9 @@ final class Plugin {
 		// Content-change → rebuild webhook (no-ops until configured).
 		Rebuild_Webhook::init();
 
+		// Claim expiry sweep (D4): warn at thirty days, release at the year mark.
+		Claims\Expiry::init();
+
 		// Media-inventory cache invalidation (attachment + product-category edits).
 		Rest\Media::init();
 		Rest\Colours::init();

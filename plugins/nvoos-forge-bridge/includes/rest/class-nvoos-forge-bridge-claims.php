@@ -145,6 +145,27 @@ class Claims extends Claim_Base {
 
 		register_rest_route(
 			self::NS,
+			'/claims/(?P<id>\d+)/resolve',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'resolve' ),
+				'permission_callback' => array( $this, 'require_session' ),
+				'args'                => array(
+					'outcome' => array(
+						'required' => true,
+						'type'     => 'string',
+						'enum'     => array( 'uphold', 'challenger' ),
+					),
+					'reason'  => array(
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_textarea_field',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
 			'/claims/events',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -677,5 +698,111 @@ class Claims extends Claim_Base {
 		}
 
 		return new \WP_REST_Response( array( 'events' => Audit::for_listing( $key ) ), 200 );
+	}
+
+	/**
+	 * Staff resolution of a dispute.
+	 *
+	 * A challenge is only resolvable to the challenger once that challenger has
+	 * passed verification themselves; otherwise the outcome is "still unproven"
+	 * and the sitting owner is reinstated.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function resolve( \WP_REST_Request $request ) {
+		$user_id = $this->caller( $request );
+
+		if ( ! Capabilities::can_resolve( $user_id ) ) {
+			return new \WP_Error( 'nvoos_claim_forbidden', __( 'Only staff can resolve a dispute.', 'nvoos-forge-bridge' ), array( 'status' => 403 ) );
+		}
+
+		$claim = Repository::get( (int) $request->get_param( 'id' ) );
+
+		if ( ! $claim || 'disputed' !== (string) $claim['status'] ) {
+			return new \WP_Error( 'nvoos_claim_not_disputed', __( 'That claim is not disputed.', 'nvoos-forge-bridge' ), array( 'status' => 409 ) );
+		}
+
+		$key  = (string) $claim['listing_key'];
+		$post = $this->listing( $key );
+
+		if ( ! $post ) {
+			return new \WP_Error( 'nvoos_claim_no_listing', __( 'That listing does not exist.', 'nvoos-forge-bridge' ), array( 'status' => 404 ) );
+		}
+
+		$outcome    = (string) $request->get_param( 'outcome' );
+		$reason     = (string) $request->get_param( 'reason' );
+		$challenger = null;
+
+		foreach ( Repository::for_listing( $key ) as $row ) {
+			if ( (int) $row['dispute_of'] === (int) $claim['id'] ) {
+				$challenger = $row;
+				break;
+			}
+		}
+
+		$title = get_the_title( $post );
+
+		if ( 'challenger' === $outcome ) {
+			if ( ! $challenger || 'verified' !== (string) $challenger['status'] ) {
+				return new \WP_Error(
+					'nvoos_claim_challenger_unverified',
+					__( 'The challenger has not completed verification yet.', 'nvoos-forge-bridge' ),
+					array( 'status' => 409 )
+				);
+			}
+
+			Repository::set_status( (int) $claim['id'], 'revoked', $user_id, 'dispute_lost:' . (int) $challenger['id'] );
+			Repository::write_owner( $key, (int) $challenger['id'], (int) $challenger['user_id'] );
+			Keys::set_state( (int) $post->ID, 'claimed' );
+
+			Audit::record( (int) $claim['id'], $key, $user_id, 'dispute_resolved', null, 'verified', 'challenger:' . (int) $challenger['user_id'] );
+			Audit::record( (int) $challenger['id'], $key, $user_id, 'dispute_won', null, null, $reason );
+
+			Notifications::send(
+				'rejected',
+				$claim,
+				array(
+					'listing_title' => $title,
+					'reason'        => $reason,
+				)
+			);
+			Notifications::send( 'verified', array_merge( $challenger, array( 'status' => 'verified' ) ), array( 'listing_title' => $title ) );
+
+			return new \WP_REST_Response(
+				array(
+					'status' => 'revoked',
+					'owner'  => (int) $challenger['user_id'],
+				),
+				200
+			);
+		}
+
+		if ( $challenger ) {
+			Repository::set_status( (int) $challenger['id'], 'rejected', $user_id, 'dispute_upheld' );
+			Audit::record( (int) $challenger['id'], $key, $user_id, 'dispute_lost', null, null, $reason );
+			Notifications::send(
+				'rejected',
+				$challenger,
+				array(
+					'listing_title' => $title,
+					'reason'        => $reason,
+				)
+			);
+		}
+
+		Repository::set_status( (int) $claim['id'], 'verified', $user_id, 'dispute_upheld' );
+		Repository::write_owner( $key, (int) $claim['id'], (int) $claim['user_id'] );
+		Keys::set_state( (int) $post->ID, 'claimed' );
+
+		Audit::record( (int) $claim['id'], $key, $user_id, 'dispute_resolved', null, 'disputed', 'uphold' );
+
+		return new \WP_REST_Response(
+			array(
+				'status' => 'verified',
+				'owner'  => (int) $claim['user_id'],
+			),
+			200
+		);
 	}
 }

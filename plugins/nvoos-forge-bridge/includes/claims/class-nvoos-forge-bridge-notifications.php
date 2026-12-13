@@ -43,6 +43,7 @@ class Notifications {
 			'rejected' => __( 'Your listing claim was not approved', 'nvoos-forge-bridge' ),
 			'disputed' => __( 'A claim on this listing is disputed', 'nvoos-forge-bridge' ),
 			'expiring' => __( 'Your listing claim needs re-verification', 'nvoos-forge-bridge' ),
+			'expired'  => __( 'Your listing claim has expired', 'nvoos-forge-bridge' ),
 		);
 
 		$bodies = array(
@@ -56,6 +57,13 @@ class Notifications {
 			'disputed' => __( "A second party has claimed \"%s\".\n\nEditing is paused until the dispute is resolved.", 'nvoos-forge-bridge' ),
 			/* translators: %s: listing title. */
 			'expiring' => __( 'Your claim on "%s" needs re-verification within 30 days, or it returns to the queue.', 'nvoos-forge-bridge' ),
+			/* translators: %s: listing title. */
+			'expired'  => __(
+				'Your claim on "%s" has expired and the listing is unclaimed again.
+
+You can re-claim it at any time.',
+				'nvoos-forge-bridge'
+			),
 		);
 
 		if ( ! isset( $bodies[ $template ] ) ) {

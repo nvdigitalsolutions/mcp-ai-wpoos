@@ -263,6 +263,56 @@ class Repository {
 	}
 
 	/**
+	 * Drop the owner row for a listing, but only if it still names this user.
+	 *
+	 * @param string $listing_key Key.
+	 * @param int    $user_id     Expected owner.
+	 * @return bool
+	 */
+	public static function release_owner( string $listing_key, int $user_id ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->delete(
+			Schema::table( Schema::TABLE_OWNER ),
+			array(
+				'listing_key' => $listing_key,
+				'user_id'     => $user_id,
+			),
+			array( '%s', '%d' )
+		);
+
+		return (int) $rows > 0;
+	}
+
+	/**
+	 * Verified claims that expire inside a window (for the warning email).
+	 *
+	 * @param int $days  Days ahead.
+	 * @param int $limit Max rows.
+	 * @return array
+	 */
+	public static function expiring_soon( int $days, int $limit = 100 ): array {
+		global $wpdb;
+
+		$table = Schema::table( Schema::TABLE_CLAIMS );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is Schema::table(), never input.
+				"SELECT * FROM {$table} WHERE status = 'verified' AND expires_at IS NOT NULL AND expires_at > %s AND expires_at < %s ORDER BY expires_at ASC LIMIT %d",
+				current_time( 'mysql', true ),
+				gmdate( 'Y-m-d H:i:s', time() + ( $days * DAY_IN_SECONDS ) ),
+				$limit
+			),
+			ARRAY_A
+		);
+
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
 	 * Verified claims past their re-verification date.
 	 *
 	 * @param int $limit Max rows.
