@@ -80,6 +80,14 @@ weekly (or on demand), independent of any release.
    Residual test-suite findings from PR notes go to OI-4 (hand to the test-suite
    workstream, not the docs pass).
 
+> **Map the whole window before writing a line of release notes.** A PR pair is
+> not a release window. The 1.2.35 pass wrote notes for its own two PRs first
+> and had to retrofit an entire Forge Bridge claim system (11 PRs, #8947–#8957)
+> afterwards; the window table in step 4 exists to prevent exactly that. Draft
+> the changelog only after every PR in the window has a one-line classification,
+> and lead the section with whatever shipped the most user-visible behaviour —
+> not with whichever PR you happened to write.
+
 ### A1. Work items by priority
 
 | Priority | Scope | Files |

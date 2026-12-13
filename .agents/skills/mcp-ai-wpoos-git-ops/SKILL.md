@@ -340,6 +340,19 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   the #7400 fixture-sync crash fix) should still be recorded by a small
 	  follow-up PR for the audit trail.
 
+- **A rebase can land on the wrong branch even when `git status` was clean
+  (2026-12-14).** The worktree was switched to another agent's branch and their
+  WIP appeared as unstaged changes; the next `git rebase` refused once, and the
+  follow-up ran against *their* branch and rewrote four of their commits.
+  Recovery, in order: `git reflog` for their pre-rebase tip,
+  `git switch <your-branch>`, `git branch -f <their-branch> <old-tip>`
+  (cross-check `git rev-parse <their-branch>@{upstream}`), then
+  `git switch <their-branch> && git stash pop` to restore their edits. Confirm
+  `git branch --show-current` before **every** rebase/reset/merge — not just
+  before a commit — and when foreign WIP is present use
+  `git stash push -m "<their-task>" -- <paths>` (explicit paths, never a
+  blanket stash).
+
 - **The branch was DELETED under you (post-merge commits, 2026-12-04).**
   Symptom: `git push origin <branch>` prints `* [new branch]` for a branch you
   pushed minutes ago, and `gh pr view <n>` reports `state: MERGED` with the
@@ -1163,6 +1176,31 @@ git rev-list --objects <base>..HEAD \
 
 A handful of objects means the push is fine — GitHub dedupes by SHA. Do not
 deepen the clone mid-task to "fix" it.
+
+## Release tag, artifact build and binary conflicts (2026-12-14, 1.2.35)
+
+- **A `build:` commit landing on the base after you rebase turns the whole
+  `build/` set into binary conflicts.** Those are generated files — never
+  hand-resolve them. Rebase and prefer upstream for the conflicting hunks:
+  during `git rebase`, `-X ours` means the commit you are rebasing **onto**
+  (the opposite of merge). `git rebase -X ours origin/alpha-working` keeps the
+  base's rebuilt artifacts and applies your non-artifact commits cleanly.
+- **The PR's own CI build commit is worth keeping.** A `Build Plugin` run
+  auto-commits `build/…-<version>.zip` to the PR head. Reset to the remote
+  branch and rebase *that* history rather than force-pushing your local commits
+  over it, or the release ZIP disappears.
+- **The release ZIP is often already on trunk.** Once the catch-up PR carrying
+  the CI build commit merges, `build/nvdigital-open-operator-system-oos-complete-<v>.zip`
+  is in `alpha-working`. `gh run download` can stall on a 50 MB artifact from a
+  Windows client; fetching
+  `https://raw.githubusercontent.com/<repo>/alpha-working/build/<zip>` on the
+  target host is faster and needs no token when the repo is public.
+- **A tag push may not fire the release workflow.** `build-nvdigital-oos-wporg.yml`
+  declares `on.push.tags`, yet every historical run in this repo is
+  `workflow_dispatch`. Do not wait on it:
+  `gh workflow run build-nvdigital-oos-wporg.yml --ref <tag> -f version=<v> -f create_release=true`
+  — dispatching on the **tag ref** builds the exact release tree; dispatching on
+  `alpha-working` builds whatever has merged since.
 
 ## gh CLI gotchas
 
