@@ -153,7 +153,8 @@ final class Test_Write_Guard extends WP_UnitTestCase {
 
 		$result = update_post_meta( $post, 'listing-address', 'Not a listing' );
 
-		$this->assertTrue( $result );
+		// A first write returns the new meta id, an update returns true.
+		$this->assertNotFalse( $result );
 	}
 
 	public function test_the_author_can_edit_their_own_draft() {
