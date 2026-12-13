@@ -94,6 +94,7 @@ The uncompiled source of this plugin lives in the public repository at https://g
 * New: `/claims/*` — create, verify (email, phone, DNS), dispute, transfer and accept, plus `/claims/mine` and `/claims/events`. Ownership is re-checked server-side at submit; capabilities are re-derived per request.
 * New: `/listings/{key}` reads and patches only allowlisted fields. Sensitive fields queue as field-level pending diffs with approve/reject moderation; a live dispute blocks them. `/listings/{key}/managers` adds and revokes team members.
 * New: claim tables 1.1.0 (session store, transfer links). Request-code and exchange are throttled per IP and per address.
+* New: write guard. Every write surface funnels through `wp_insert_post_data` and the post-meta filters, so a form, AJAX handler or integration cannot edit a claimed listing's title, status, slug or claim-managed fields behind the claim checks; unauthorised column changes are reverted and meta writes refused, with one throttled audit row per blocked shape.
 
 = 0.6.2 =
 * Fix: JetFormBuilder submissions from a forged front end on another origin no longer fail with "there was an error trying to submit form". The handler passes the referring page through `wp_validate_redirect()`, which drops every host other than the CMS's own; a forged site is served from a different origin by design, so the handler stored an empty referrer before any action ran. The operator's forms-origin allowlist is now added to `allowed_redirect_hosts` for the duration of the dispatch only.
