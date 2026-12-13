@@ -197,6 +197,12 @@ export function loadPlaces(): Promise< PlacesRecord[] > {
 				// collection declares them as passthrough — the loader projects a
 				// fixed field set. Passthrough bypasses the loader's sanitiser, so
 				// the body is sanitised again here.
+				// The payload names the facet fields after the source's taxonomies,
+				// not after the toolkit defaults, so resolve them from the profile.
+				const facetField = ( role: 'type' | 'location' | 'tag', fallback: string ): unknown => {
+					const name = placesConfig?.taxonomyFields?.[ role ] ?? fallback;
+					return ( data as Record< string, unknown > )[ name ];
+				};
 				const post: RawPlacePost = {
 					id: Number( data.id ),
 					slug: String( data.slug ?? entry.id ),
@@ -213,9 +219,9 @@ export function loadPlaces(): Promise< PlacesRecord[] > {
 					excerpt: { rendered: rawHtml( data.excerpt ) },
 					featured_media: Number( data.featured_media ) || 0,
 					meta: ( data.meta ?? {} ) as Record< string, unknown >,
-					mcp_ai_place_type: numberList( data.mcp_ai_place_type ),
-					mcp_ai_place_location: numberList( data.mcp_ai_place_location ),
-					mcp_ai_place_tag: numberList( data.mcp_ai_place_tag ),
+					mcp_ai_place_type: numberList( facetField( 'type', 'mcp_ai_place_type' ) ),
+					mcp_ai_place_location: numberList( facetField( 'location', 'mcp_ai_place_location' ) ),
+					mcp_ai_place_tag: numberList( facetField( 'tag', 'mcp_ai_place_tag' ) ),
 				};
 				return normalizePlace( post, {
 					origin: placesSourceOrigin,

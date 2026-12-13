@@ -1036,3 +1036,98 @@ describe( 'placeItemListLd', () => {
 		expect( node.itemListElement as unknown[] ).toHaveLength( 2 );
 	} );
 } );
+
+describe( 'places — meta key mapping (a source that is not `_place_*`)', () => {
+	// Shapes measured on a JetEngine directory (2026-12-13): the address and
+	// the coordinate pair are single strings, `listing-gps` packs BOTH axes
+	// into one `"lat,lng"` value, and the social fields hold bare handles.
+	// None of that survives the `_place_*` chain, so the profile maps it.
+	const JET_POST = {
+		id: 900,
+		slug: 'farmacy-santa-ana',
+		date_gmt: '2026-03-01T10:00:00',
+		title: { rendered: 'Farmacy Santa Ana' },
+		content: { rendered: '<p>A dispensary.</p>' },
+		excerpt: { rendered: 'A dispensary.' },
+		meta: {
+			'listing-address': '3620 W MacArthur Blvd, Santa Ana, CA 92704, USA',
+			'listing-gps': '33.7018,-117.9180',
+			'listing-phone': '(714) 555-0100',
+			'listing-email': 'hello@example.test',
+			'listing-website': 'https://farmacy.example.test/',
+			'instagram-username': '@farmacy',
+			'facebook-username': 'https://facebook.com/farmacy',
+		},
+	};
+
+	const CONFIG = {
+		metaKeys: {
+			address: [ 'listing-address' ],
+			coordinates: [ 'listing-gps' ],
+			phone: [ 'listing-phone' ],
+			email: [ 'listing-email' ],
+			website: [ 'listing-website' ],
+			instagram: [ 'instagram-username' ],
+			facebook: [ 'facebook-username' ],
+		},
+	};
+
+	it( 'reads the pair, the handles and the address the profile named', () => {
+		const record = normalizePlace( JET_POST, { ...CTX, config: CONFIG } );
+
+		expect( record.address ).toBe( '3620 W MacArthur Blvd, Santa Ana, CA 92704, USA' );
+		expect( record.coordinates ).toEqual( { lat: 33.7018, lng: -117.918 } );
+		expect( record.phone ).toBe( '(714) 555-0100' );
+		expect( record.email ).toBe( 'hello@example.test' );
+		expect( record.website ).toBe( 'https://farmacy.example.test/' );
+		// A bare handle is not a URL — it resolves to the network profile.
+		expect( record.socials.instagram ).toBe( 'https://instagram.com/farmacy' );
+		// A value that is already a URL is left alone.
+		expect( record.socials.facebook ).toBe( 'https://facebook.com/farmacy' );
+	} );
+
+	it( 'skips a malformed pair instead of pinning the record at (0,0)', () => {
+		const record = normalizePlace(
+			{ ...JET_POST, meta: { ...JET_POST.meta, 'listing-gps': 'not-a-pair' } },
+			{ ...CTX, config: CONFIG },
+		);
+
+		expect( record.coordinates ).toBeNull();
+	} );
+
+	it( 'keeps the built-in chain for every field the profile did not map', () => {
+		const record = normalizePlace( PLACES_POST, { ...CTX, config: CONFIG } );
+
+		// `_place_latitude`/`_place_longitude` still resolve: a profile maps
+		// only what differs, it never has to restate the defaults.
+		expect( record.coordinates ).toEqual( { lat: 18.364123, lng: -78.351987 } );
+		expect( record.address ).toBe( 'West End Road, Negril, Jamaica' );
+	} );
+
+	it( 'derives the city from an address when the source has no city field', () => {
+		// No location taxonomy and no city meta: without this the location
+		// facet collapses to one bucket and every "where to go" page vanishes.
+		const record = normalizePlace( JET_POST, { ...CTX, config: CONFIG } );
+
+		expect( record.locations.map( ( term ) => term.name ) ).toEqual( [ 'Santa Ana' ] );
+		expect( record.locations[ 0 ].slug ).toBe( 'santa-ana' );
+		expect( record.addressComponents.city ).toBe( 'Santa Ana' );
+		// Derived, and said so.
+		expect( record.inferred ).toContainEqual( {
+			field: 'location',
+			value: 'Santa Ana',
+			rule: 'address-city',
+		} );
+	} );
+
+	it( 'does not invent a city from an address it cannot read', () => {
+		const record = normalizePlace(
+			{ ...JET_POST, meta: { ...JET_POST.meta, 'listing-address': '10 Downing Street, London' } },
+			{ ...CTX, config: CONFIG },
+		);
+
+		expect( record.locations ).toEqual( [] );
+		expect( record.addressComponents.city ).toBeNull();
+		expect( record.inferred.some( ( entry ) => entry.rule === 'address-city' ) ).toBe( false );
+	} );
+} );
