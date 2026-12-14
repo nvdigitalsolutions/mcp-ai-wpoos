@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-test-suite
-description: "Repair and triage guide for the NV oOS PHPUnit suite: Docker test environment, CI log triage, and 102 recurring root-cause patterns (hook resets, singleton interference, WP_Error envelope drift, coverage-manifest drift, static-registry leaks, fallback-autoloader masking, queue-worker failure contracts). Use when fixing failing PHPUnit tests, triaging CI logs, repairing test drift, or deciding production vs test fixes."
+description: "Repair and triage guide for the NV oOS PHPUnit suite: Docker test env, CI log triage, PR new-file gates, and 102 recurring root-cause patterns (hook resets, singleton interference, WP_Error drift, static-registry leaks, fallback-autoloader masking, queue-worker contracts). Use when fixing PHPUnit tests, triaging CI logs, repairing test drift, or deciding production vs test fixes."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
@@ -220,6 +220,41 @@ setup.
   workflow (WPCS 3.0 + PHP Compatibility Check) is repo-wide and routinely
   takes 20–30 min — it finishes long after the matrix checks. Local phpcs on
 the changed files is the substantive gate; plan CI waits accordingly.
+
+### New-file and PR gate gotchas (2026-12-14)
+
+- **`check-file-docs.php --new-files-only` ignores uncommitted files.** It
+  diffs `<base>...HEAD` with `--diff-filter=A`, and `list_files()` reads
+  `git ls-files`; unstaged/untracked new files are invisible and dirty tracked
+  files are skipped. Commit first, then run
+  `php bin/check-file-docs.php --new-files-only --strict --base=origin/alpha-working`
+  and confirm the reported new-file count matches what you added. New JS/TS
+  files need `// SPDX-License-Identifier: MIT` plus `@fileoverview`, with
+  **two** meaningful description lines for modules and **one** for tests or
+  config.
+- **Editing JSDoc in a package that commits `dist/` changes generated output.**
+  `tsc` copies JSDoc into the emitted `.js`/`.d.ts`, so rebuild `dist/` with
+  the package's CI toolchain after touching source headers and commit the
+  regenerated files. TS packages without a lockfile/devDependencies need
+  `npm install --no-save --package-lock=false typescript@5 @types/node@20`
+  locally to match CI.
+- **A new PHP folder README must carry all seven H2 sections** (`Purpose`,
+  `Tier`, `Public Surface`, `Inputs / Outputs / Neighbors`, `Conventions`,
+  `Tests`, `Also Load`). Missing `Inputs / Outputs / Neighbors` fails the
+  `Documentation contract` job — check with
+  `php bin/check-folder-readmes.php --scope=all --strict`.
+- **A new npm package needs a `CREDITS.md` row** under First-Party Packages →
+  npm packages; validate with `node bin/verify-credits.mjs`.
+- **PHPStan 1.12 level 8 memoises conditions across repeated method calls.**
+  Calling `$this->sessions->isCancelled()` again after an early-return
+  `if ($this->sessions->isCancelled())` triggers `if.alwaysFalse` ("If
+  condition is always false") even when the state can change externally
+  between polls. Re-read the mutable state through the store/accessor
+  expression instead of loosening the condition or adding an ignore.
+- **PSR-12 (`phpcs-laravel.xml.dist`) rejects spaces inside callable-invocation
+  argument lists:** use `( $emit )($arg)`, not `( $emit )( $arg )`. That
+  ruleset covers `lib/core/`, `lib/laravel-adapter/`, and `docker/laravel/`,
+  including new core classes; run local phpcs with `-d memory_limit=1G`.
 
 ## CI log triage (`logs_*.zip`)
 

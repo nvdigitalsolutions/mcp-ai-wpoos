@@ -465,6 +465,13 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   **unlink first** with `cmd //c "rmdir <that path>"` (no `/S` — removes the
   link only) before removing the worktree, and verify the real
   `node_modules/<dep>/package.json` still exists afterwards.
+- **Do not junction a PHP `vendor/` directory into a fresh worktree.** Unlike
+  `node_modules`, Composer's generated `vendor/composer/autoload_*.php` files
+  compute `$vendorDir = dirname(__DIR__)`; Windows resolves the junction target,
+  so PSR-4 roots silently load classes from the main checkout instead of the
+  worktree under test. For package vendor directories (`lib/core/vendor`,
+  `lib/laravel-adapter/vendor`, etc.) copy them with `cp -a` instead of
+  `mklink /J`, or run the tests knowing they exercised the main tree's source.
 - **Rebasing with foreign unstaged edits present:** plain `git rebase`
   refuses ("You have unstaged changes"); `git rebase --autostash` stashes
   only tracked changes and pops them back. **Safer variant (2026-11-03,
