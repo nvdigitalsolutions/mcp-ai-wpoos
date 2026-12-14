@@ -19,7 +19,7 @@ From an ACP client, point the agent command at npm:
   "agent_servers": {
     "nvoos": {
       "command": "npx",
-      "args": ["-y", "@nvdigitalsolutions/nvoos-acp@0.1.0"]
+      "args": ["-y", "@nvdigitalsolutions/nvoos-acp@0.1.1"]
     }
   }
 }
@@ -41,7 +41,7 @@ Pick one of three ways; all resolve the same profile (`~/.config/nvoos-acp/confi
 ### 1. Terminal setup (recommended)
 
 ```sh
-npx -y @nvdigitalsolutions/nvoos-acp@0.1.0 --setup
+npx -y @nvdigitalsolutions/nvoos-acp@0.1.1 --setup
 ```
 
 Prompts for the site URL, the credential (hidden input), and an optional assistant id, validates against the host bridge (`initialize` must report `_meta.nvoos.bridgeVersion: 1`), and writes the profile. Non-interactive pipes are supported for provisioning.
@@ -72,7 +72,7 @@ Precedence: CLI flags → environment → profile. `--token` is accepted but war
 ## Verify
 
 ```sh
-npx -y @nvdigitalsolutions/nvoos-acp@0.1.0 --check
+npx -y @nvdigitalsolutions/nvoos-acp@0.1.1 --check
 ```
 
 Prints site, backend (`wp` / `laravel`), bridge version, and (when configured) the assistant id/name to **stderr**; exits non-zero on failure. `--check` creates a temporary session to resolve the assistant name and deletes it again.

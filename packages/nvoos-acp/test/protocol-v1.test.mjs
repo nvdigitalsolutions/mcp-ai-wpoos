@@ -39,7 +39,7 @@ test('initialize advertises truthful capabilities and gates terminal auth', asyn
 		assert.equal(result.protocolVersion, 1);
 		assert.equal(result.agentInfo.name, 'nv-oos');
 		assert.equal(result.agentInfo.title, 'NV oOS');
-		assert.equal(result.agentInfo.version, '0.1.0');
+		assert.equal(result.agentInfo.version, '0.1.1');
 		assert.equal(result.agentCapabilities.loadSession, true);
 		assert.equal(result.agentCapabilities.promptCapabilities.embeddedContext, true);
 		assert.equal(result.authMethods.length, 1);
