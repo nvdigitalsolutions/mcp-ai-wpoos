@@ -117,6 +117,35 @@ test( 'GET /mcp serves public discovery without auth', async () => {
 	await siteA.close();
 } );
 
+test( 'GET /mcp answers 405 when the client accepts text/event-stream', async () => {
+	const siteA = await startFakeSite( 'site-a' );
+	const { baseUrl, close } = await startTestServer( createApp( { config: gatewayConfig( { 'site-a': siteA } ) } ) );
+
+	// MCP Streamable HTTP: GET + text/event-stream asks for the optional SSE
+	// stream. The gateway does not offer one, so the spec requires 405 — never
+	// a JSON body that leaves the client waiting for a stream.
+	const res = await fetch( `${ baseUrl }/mcp`, { headers: { Accept: 'text/event-stream' } } );
+	assert.strictEqual( res.status, 405 );
+	assert.match( res.headers.get( 'allow' ) || '', /POST/ );
+	const body = await res.json();
+	assert.strictEqual( body.error, 'method_not_allowed' );
+	assert.ok( ! body.name, 'must not return the discovery payload' );
+
+	// A mixed Accept that still lists text/event-stream is still a GET for SSE.
+	const mixed = await fetch( `${ baseUrl }/mcp`, {
+		headers: { Accept: 'application/json, text/event-stream' },
+	} );
+	assert.strictEqual( mixed.status, 405 );
+
+	// JSON-only clients keep the discovery convenience.
+	const jsonOnly = await fetch( `${ baseUrl }/mcp`, { headers: { Accept: 'application/json' } } );
+	assert.strictEqual( jsonOnly.status, 200 );
+	assert.strictEqual( ( await jsonOnly.json() ).name, 'NV oOS Gateway' );
+
+	await close();
+	await siteA.close();
+} );
+
 test( 'initialize is answered gateway-level', async () => {
 	const siteA = await startFakeSite( 'site-a' );
 	const { baseUrl, close } = await startTestServer( createApp( { config: gatewayConfig( { 'site-a': siteA } ) } ) );
@@ -138,11 +167,13 @@ test( 'initialize negotiates the protocol version with the client', async () => 
 
 	const cases = [
 		{ params: { protocolVersion: '2026-07-28' }, expect: '2026-07-28' },
+		{ params: { protocolVersion: '2025-11-25' }, expect: '2025-11-25' },
 		{ params: { protocolVersion: '2025-06-18' }, expect: '2025-06-18' },
 		{ params: { protocolVersion: '2025-03-26' }, expect: '2025-03-26' },
 		{ params: { protocolVersion: '2024-11-05' }, expect: '2024-11-05' },
 		{ params: { protocolVersion: '2027-01-01' }, expect: '2024-11-05' },
 		{ params: { supportedProtocolVersions: [ '2025-03-26', '2025-06-18' ] }, expect: '2025-06-18' },
+		{ params: { supportedProtocolVersions: [ '2025-11-25', '2025-06-18' ] }, expect: '2025-11-25' },
 		{
 			params: { protocolVersion: '2027-01-01', supportedProtocolVersions: [ '2025-03-26' ] },
 			expect: '2025-03-26',

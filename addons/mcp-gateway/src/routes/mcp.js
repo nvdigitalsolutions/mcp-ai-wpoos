@@ -83,9 +83,17 @@ const TOOL_ANNOTATION_OVERRIDES = {
 /**
  * Protocol versions this gateway can speak, newest first. Mirrors the
  * plugin's own MCP negotiation list so every NV oOS surface agrees.
+ *
+ * `2025-11-25` is a backward-compatible revision: its additions (OIDC
+ * discovery, icons, CIMD, URL-mode elicitation, experimental tasks) are
+ * optional and do not change the core initialize/tools surface this gateway
+ * serves. Omitting it sent `initialize` with `protocolVersion: "2025-11-25"`
+ * to the oldest dialect (2024-11-05), which pushes strict aggregators onto
+ * the legacy standalone-SSE path.
  */
 const SUPPORTED_PROTOCOL_VERSIONS = [
 	PROTOCOL_VERSION,
+	'2025-11-25',
 	'2025-06-18',
 	'2025-03-26',
 	'2024-11-05',
@@ -564,12 +572,44 @@ async function dispatch( ctx, msg ) {
 }
 
 /**
+ * True when an `Accept` header advertises the optional MCP SSE stream.
+ * Media-type parameters (q-values) are ignored: a client that lists
+ * `text/event-stream` at all is asking the GET endpoint for SSE.
+ *
+ * @param {string|undefined} header Raw Accept header.
+ * @return {boolean} Whether text/event-stream is acceptable.
+ */
+function acceptsEventStream( header ) {
+	if ( ! header ) {
+		return false;
+	}
+	return header
+		.split( ',' )
+		.some( ( part ) => 'text/event-stream' === part.trim().split( ';' )[ 0 ].toLowerCase() );
+}
+
+/**
  * Public discovery handler (mounted before the auth gate in index.js).
+ *
+ * GET serves discovery JSON as a convenience, but MCP Streamable HTTP gives
+ * GET a second meaning: a client that accepts `text/event-stream` is asking
+ * for the optional server→client SSE stream. This gateway does not offer
+ * one, so the spec requires `405 Method Not Allowed` in that case. Answering
+ * with JSON leaves the client waiting for a stream that never arrives.
  *
  * @param {import('express').Request}  req Request.
  * @param {import('express').Response} res Response.
  */
 export function discoveryHandler( req, res ) {
+	if ( acceptsEventStream( req.get( 'accept' ) ) ) {
+		res.set( 'Allow', 'GET, POST' );
+		return res.status( 405 ).json( {
+			error: 'method_not_allowed',
+			message:
+				'No standalone SSE stream at this endpoint. GET returns discovery JSON only when text/event-stream is not requested; use POST /mcp for JSON-RPC.',
+		} );
+	}
+
 	res.json( {
 		name: 'NV oOS Gateway',
 		version: req.app.get( 'gatewayVersion' ),
@@ -585,7 +625,7 @@ export function discoveryHandler( req, res ) {
 				endpoint: `${ req.protocol }://${ req.get( 'host' ) }/mcp`,
 				methods: [ 'GET', 'POST' ],
 				default: true,
-				note: 'MCP 2026-07-28 Streamable HTTP — GET for discovery, POST for JSON-RPC 2.0.',
+				note: 'MCP 2026-07-28 Streamable HTTP — POST for JSON-RPC 2.0; GET returns discovery JSON, or 405 when the client accepts text/event-stream.',
 			},
 		},
 	} );
