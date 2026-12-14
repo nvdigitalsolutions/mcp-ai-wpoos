@@ -309,15 +309,24 @@ GATEWAY_PUBLIC_KEYS=<existing>=...;<aperture-pilot-key>=demo
 
 On `nvoos.pro` → Settings → External Operators, the `demo` operator used by the gateway must allow **only** `get_environment_status` for the pilot. If `deep_research` remains allowed upstream, the gateway can still expose it to other keys; the Aperture grant is the outer control, but the upstream allowlist is the hard boundary.
 
-### 4.4 Do not put the key in policy JSON
+### 4.4 Key labels (gateway 0.3.7+)
 
-The gateway's current policy `key` condition matches the **raw key string** (`req.gatewayKeyId` is the configured key), not a separate label. Putting the key in `GATEWAY_POLICY` would duplicate the secret in another env var. For this pilot:
+`GATEWAY_KEY_LABELS` names a key for logs, audit, quota scopes and policy, and
+`gatewayKeyId` is no longer the raw key (it is the label, or a `k_<digest>`
+fingerprint). Putting the key string in `GATEWAY_POLICY` still duplicates a
+secret in a second env var — use a label instead:
 
-- The **upstream allowlist** is the hard tool boundary.
-- The **Aperture grant** is the outer user boundary.
-- The dedicated key binding is the fleet boundary.
+```env
+GATEWAY_KEY_LABELS=<aperture-pilot-key>=aperture-pilot
+```
 
-A non-secret key-label feature (`GATEWAY_KEY_LABELS` → policy `keyLabel`) is a separate gateway hardening item; do not build it for the pilot.
+```json
+{ "id": "no-delete", "effect": "deny", "tool": { "match": "delete_*" }, "key": [ "aperture-pilot" ] }
+```
+
+Labels must be unique (they scope quotas); a malformed or duplicate label
+fails the boot. A raw-key rule still matches at request time but cannot be
+replayed by `/admin/policy-sim`, and the gateway logs a boot warning for it.
 
 ### 4.5 Restart and verify
 
@@ -586,17 +595,38 @@ device. Machines we control should use Serve instead.
    client emails (or an IdP group).
 3. Origin hardening: allowlist Cloudflare IPs or put the origin behind
    Cloudflare Tunnel. Without this, Access is bypassable by hitting the origin.
-4. Middleware: validate `Cf-Access-Jwt-Assertion` against the team JWKS
-   (`aud`, `iss`, `exp`), then map to the gateway identity fields:
+4. Middleware (implemented in gateway 0.4.0 — no custom code required):
 
-   ```js
-   req.gatewayKeyId = `access:${ payload.sub }`;
-   req.gatewayClaims = { email: payload.email, ...payload.custom };
-   req.gatewayScopes = payload.custom?.scopes ?? [];
+   ```env
+   GATEWAY_ACCESS_TEAM_DOMAIN=https://<team>.cloudflareaccess.com
+   GATEWAY_ACCESS_AUD=<application AUD tag>
+   GATEWAY_ACCESS_DEFAULT_SITES=demo
+   GATEWAY_ACCESS_REQUIRED_HOSTS=mcp-private.nvoos.pro
    ```
 
-5. Policy: add a catch-all deny (the evaluator defaults to allow), then allow
-   the tools each person or client may use.
+   The gateway verifies the `Cf-Access-Jwt-Assertion` header (RS256 only,
+   `kid` → `/cdn-cgi/access/certs`, exact `iss` and `aud`, `exp`/`nbf` with
+   skew, `type: app`) and sets `req.gatewayKeyId = access:<sub>` for a person
+   or `access:svc:<client-id>` for a service token, with the email as the
+   audit label. `GATEWAY_ACCESS_REQUIRED_HOSTS` makes the private hostname
+   reject a static key with no token; `GATEWAY_ACCESS_DEFAULT_SITES` is the
+   site binding (empty ⇒ 403 `no_sites_bound`). The legacy
+   `Cf-Access-Authenticated-User-Email` header is never read.
+
+5. Policy (optional): Access decides *who* may authenticate; the gateway only
+   verifies and attributes. To restrict tools per person, key rules on the
+   identity or the claim:
+
+   ```json
+   { "effect": "deny", "tool": { "match": "delete_*" }, "key": [ "alice@client.example" ] }
+   ```
+
+   ```json
+   { "effect": "deny", "tool": { "match": "delete_*" }, "claims": { "email": [ "alice@client.example" ] } }
+   ```
+
+   There is no implicit deny: a request that matches no rule is allowed, so
+   anything that must be blocked needs an explicit rule.
 6. Service tokens: issue `CF-Access-Client-Id` + `CF-Access-Client-Secret`
    for scripts and agents that cannot complete an interactive login.
 7. Verify: an unauthenticated request redirects to SSO; an authenticated

@@ -60,6 +60,26 @@
  *                                  AS's OIDC scopes, never resource scopes —
  *                                  without this fallback such tokens get
  *                                  403 insufficient_scope. Unset = reject.
+ *   GATEWAY_ACCESS_TEAM_DOMAIN     Cloudflare Access team domain
+ *                                  (`https://<team>.cloudflareaccess.com`).
+ *                                  Set together with GATEWAY_ACCESS_AUD to
+ *                                  accept signed `Cf-Access-Jwt-Assertion`
+ *                                  tokens from Access.
+ *   GATEWAY_ACCESS_AUD             Access application AUD tag (Zero Trust →
+ *                                  Access controls → Applications → Edit →
+ *                                  Application Audience tag). Opaque; stable
+ *                                  unless the application is recreated.
+ *   GATEWAY_ACCESS_JWKS_URI        Optional override for the team's
+ *                                  `/cdn-cgi/access/certs` endpoint.
+ *   GATEWAY_ACCESS_REQUIRED_HOSTS  Comma-separated hostnames where a valid
+ *                                  Access token is mandatory (e.g.
+ *                                  `mcp-private.nvoos.pro`). Defence in
+ *                                  depth for an origin reachable without
+ *                                  Cloudflare; empty = Access optional.
+ *   GATEWAY_ACCESS_DEFAULT_SITES   Comma-separated site slugs granted to a
+ *                                  valid Access identity (Access tokens
+ *                                  carry no `site:<slug>` scopes).
+ *                                  Empty = 403 no_sites_bound.
  *   GATEWAY_OPENAI_CHALLENGE_TOKEN OpenAI plugin domain-verification token
  *                                  served verbatim (text/plain) at
  *                                  /.well-known/openai-apps-challenge.
@@ -92,6 +112,7 @@ import { parseToolQuotas } from '../quota/config.js';
 import { parsePolicy } from '../policy/evaluator.js';
 import { parseGeoMap } from '../policy/geo.js';
 import { parseKeyLabels } from './key-labels.js';
+import { accessJwksUri } from '../identity/cloudflare-access.js';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const MIN_KEY_LENGTH = 16;
@@ -158,6 +179,98 @@ export function parseOAuthConfig( env, errors ) {
 	}
 
 	return { enabled: true, issuer, jwksUri, resource, defaultSites };
+}
+
+/**
+ * Parse `GATEWAY_ACCESS_REQUIRED_HOSTS` into a lowercase hostname set.
+ *
+ * @param {string}   raw    Raw env value.
+ * @param {string[]} errors Shared error collector.
+ * @return {Set<string>} Hostnames (port stripped).
+ */
+export function parseAccessHosts( raw, errors = [] ) {
+	const hosts = new Set();
+	const trimmed = String( raw || '' ).trim();
+	if ( ! trimmed ) {
+		return hosts;
+	}
+	for ( const entry of trimmed.split( ',' ) ) {
+		const host = entry
+			.trim()
+			.toLowerCase()
+			.replace( /:\d+$/, '' );
+		if ( ! host ) {
+			continue;
+		}
+		if ( ! /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/.test( host ) ) {
+			errors.push( `GATEWAY_ACCESS_REQUIRED_HOSTS entry "${ entry.trim() }" is not a bare hostname.` );
+			continue;
+		}
+		hosts.add( host );
+	}
+	return hosts;
+}
+
+/**
+ * Parse the Cloudflare Access identity configuration.
+ *
+ * Enabled only when the team domain and AUD tag are both present; a partial
+ * configuration is a boot error (fail closed at assert time). Hosts and
+ * default sites are inert while Access is unconfigured.
+ *
+ * @param {object}   env    Env object.
+ * @param {string[]} errors Shared error collector.
+ * @return {object} `{ enabled, issuer, aud, jwksUri, hosts, defaultSites }`.
+ */
+export function parseAccessConfig( env, errors ) {
+	const teamDomain = String( env.GATEWAY_ACCESS_TEAM_DOMAIN || '' ).trim();
+	const aud = String( env.GATEWAY_ACCESS_AUD || '' ).trim();
+	const hosts = parseAccessHosts( env.GATEWAY_ACCESS_REQUIRED_HOSTS, errors );
+	const defaultSites = String( env.GATEWAY_ACCESS_DEFAULT_SITES || '' )
+		.split( ',' )
+		.map( ( slug ) => slug.trim().toLowerCase() )
+		.filter( Boolean );
+
+	if ( ! teamDomain && ! aud ) {
+		return { enabled: false, issuer: '', aud: '', jwksUri: '', hosts, defaultSites };
+	}
+
+	if ( ! teamDomain || ! aud ) {
+		errors.push( 'GATEWAY_ACCESS_TEAM_DOMAIN and GATEWAY_ACCESS_AUD must be set together.' );
+	}
+
+	const issuer = teamDomain.replace( /\/+$/, '' );
+	if ( teamDomain ) {
+		try {
+			const parsed = new URL( issuer );
+			if ( 'https:' !== parsed.protocol ) {
+				throw new Error( 'protocol' );
+			}
+		} catch {
+			errors.push( 'GATEWAY_ACCESS_TEAM_DOMAIN must be an absolute https URL.' );
+		}
+	}
+
+	const rawJwks = String( env.GATEWAY_ACCESS_JWKS_URI || '' ).trim();
+	if ( rawJwks ) {
+		try {
+			const parsed = new URL( rawJwks );
+			if ( 'https:' !== parsed.protocol ) {
+				throw new Error( 'protocol' );
+			}
+		} catch {
+			errors.push( 'GATEWAY_ACCESS_JWKS_URI must be an absolute https URL.' );
+		}
+	}
+
+	return {
+		enabled: true,
+		issuer,
+		aud,
+		jwksUri: rawJwks || accessJwksUri( issuer ),
+		hosts,
+		defaultSites,
+	};
 }
 
 /**
@@ -248,7 +361,8 @@ export function parsePublicSlugs( raw ) {
  *
  * @param {object} env Env object (defaults to process.env).
  * @return {object} `{ keys, previousKeys, keyLabels, sites, publicSlugs,
- *                   demoKey, errors, warnings }` plus the governance fields.
+ *                   demoKey, oauth, access, errors, warnings }` plus the
+ *                   governance fields.
  */
 export function loadConfig( env = process.env ) {
 	const errors = [];
@@ -353,6 +467,21 @@ export function loadConfig( env = process.env ) {
 		}
 	}
 
+	// ── Cloudflare Access identity (private plane) ────────────────
+	const access = parseAccessConfig( env, errors );
+	if ( access.enabled ) {
+		for ( const slug of access.defaultSites ) {
+			if ( ! sites.has( slug ) ) {
+				errors.push( `GATEWAY_ACCESS_DEFAULT_SITES references unconfigured site "${ slug }".` );
+			}
+		}
+		if ( 0 === access.defaultSites.length ) {
+			warnings.push(
+				'GATEWAY_ACCESS is configured without GATEWAY_ACCESS_DEFAULT_SITES — Access identities will be rejected with 403 no_sites_bound.'
+			);
+		}
+	}
+
 	// ── Per-tool quotas (Proposal 094, Phase 1) ─────────────────────
 	const quotas = parseToolQuotas( env.TOOL_QUOTAS, errors );
 
@@ -395,6 +524,7 @@ export function loadConfig( env = process.env ) {
 		publicSlugs,
 		demoKey,
 		oauth,
+		access,
 		quotas,
 		policy,
 		shadowPolicy,
