@@ -188,6 +188,17 @@ The **full list** lives in [`reference/gotchas.md`](reference/gotchas.md) (split
 out 2026-11-11 to keep this file under Zed's ~100 KB skill-load limit). Read it
 before touching the CLI, the scaffold or the sanitizer. The highest-traffic ones:
 
+- **A CMS can answer a missing upload with `200 text/html`** — a maintenance or
+  soft-404 handler returns an HTML page for a deleted file. A media proxy that
+  forwards status + content-type caches that page as the image and every
+  thumbnail for the record breaks (browsers refuse HTML under `nosniff`).
+  Validate the content type and return a placeholder.
+- **An undefined `--forge-space-*` step invalidates the whole declaration** —
+  `margin-block: var(--forge-space-5) var(--forge-space-2)` computes to `0`
+  when either is missing, so legacy sub-headings collapse. Declare the numeric
+  steps in the template's `FORGE:tokens` span **and** in `DEFAULT_TOKENS`
+  (`tokens_apply` replaces the span).
+
 - **e2e CSS asserts pin the minified template CSS** — changing a `global.css`
   rule the gate asserts (grid tracks, the logo box, the call button) means
   updating the matching `forge-e2e.test.ts` regex in the same PR, or

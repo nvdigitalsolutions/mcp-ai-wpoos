@@ -247,6 +247,31 @@ Read the app root, not the domain: `deploy.publicOrigin` may equal `url`, so
 `https://<domain>/` can still be WordPress while the forged app runs on
 `https://<something>.cloudwaysnodeapps.com/`.
 
+### `success` but the origin still serves the old build (2026-12-14)
+
+`velocity_deployment_history_list` matched the pushed commit and read
+`success`, the build log ended with "SSR application started with PM2" — yet
+`last-modified` never moved, the HTML still referenced the previous CSS hash,
+and the new hashed asset 404'd. The app error log was empty, so this is not a
+crash: the release was pulled but **PM2 kept the old process**.
+
+The fleet token is read-only for every repair endpoint —
+`service_restart` (`pm2-node-app`), `velocity_build_config_update` and
+`git_pull` all return **403 `insufficient_scope`**. Do not retry them, and do
+not conclude the artifact is wrong.
+
+Operator action (Cloudways panel → the app):
+
+1. Check **Application Port** is unique per app on the server. Two apps on one
+   Velocity server both default to 3000, and the second cannot bind.
+2. Restart the app / PM2 process (or Deployment via Git → Pull), then confirm
+   the deployment log restarts and `last-modified` changes.
+
+Verify by **asset hash**, not status: fetch the HTML, extract
+`/_astro/Base.<hash>.css`, and require that file to be 200. Cloudflare can keep
+serving the old cached response (including a soft-404 HTML page cached under an
+image URL) after the app has swapped — append a cache-buster to test origin.
+
 ### Locked / hand-edited sites
 
 A locked site (`profile.locked` + `forge.lock.json`) is **not** rebuilt by
