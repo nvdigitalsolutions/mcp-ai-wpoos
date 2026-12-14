@@ -1028,6 +1028,14 @@ n#### New Audit & Compliance Docs
 - **[docs/reference/tools/tool-reference.md](reference/tools/tool-reference.md)** ⭐ **UPDATED** — new Conversation import section covering `conversation_import_detect` / `_run` / `_status` / `_delete`. (August 20, 2026)
 - **[includes/conversation-import/README.md](../includes/conversation-import/README.md)** ⭐ **NEW** — folder context for the conversation import pipeline (public surface, neighbors, tests). (August 20, 2026)
 
+### New and updated documents (December 14, 2026)
+
+- **[docs/project/proposals/207-tailscale-remote-agent-access-proposal.md](project/proposals/207-tailscale-remote-agent-access-proposal.md)** ⭐ **NEW** — Tailscale remote access for coding agents (T3 Code): decision record, topologies, two-lock security model, managed policy, threat model, verification matrix, phases. (December 14, 2026)
+- **[docs/project/proposals/207-tailscale-remote-agent-access-research.md](project/proposals/207-tailscale-remote-agent-access-research.md)** ⭐ **NEW** — Research ledger: T3, Tailscale Serve/ACLs/tags, MCP direction, standards mapping, 28-source ledger, evidence labels. (December 14, 2026)
+- **[docs/operations/agent-host/coding-agent-mcp-tools.md](operations/agent-host/coding-agent-mcp-tools.md)** ⭐ **NEW** — Coding-agent MCP runbook: assistant vs external-operator credentials, Claude Code and Codex configuration, verification matrix, rotation, troubleshooting. (December 14, 2026)
+- **[docs/project/proposals/024-hermes-agent-fleet-operator-implementation-plan.md](project/proposals/024-hermes-agent-fleet-operator-implementation-plan.md)** ⭐ **UPDATED** — Reconciliation (2026-12-14): maps each original problem to shipped `addons/fleet-operator` code and lists the remaining gaps. (December 14, 2026)
+- **[addons/fleet-operator/README.md](../addons/fleet-operator/README.md)** ⭐ **UPDATED** — Client config generation for Claude Code (`.mcp.json`, native HTTP) and Codex (`config.toml`), selectable with `--format`. (December 14, 2026)
+
 ### New and updated documents (August 19, 2026, v1.1.59)
 
 - **[docs/project/proposals/031-media-worker-crawl4ai-integration-plan.md](project/proposals/031-media-worker-crawl4ai-integration-plan.md)** ⭐ **NEW** — Media Worker crawling & Crawl4AI facade plan (Phases 1–2 implemented, worker v3.2.0). (August 18, 2026)

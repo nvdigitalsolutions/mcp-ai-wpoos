@@ -44,6 +44,8 @@ wp mcp-ai operator create Hermes --user=1 --tools=get_site_summary,get_recent_po
 
 The admin page prints both fragments on creation. For CLI: `wp mcp-ai operator config <id> --token=<op_xxxx.SECRET>`.
 
+For another MCP client, add `--format=claude-code`, `--format=codex`, `--format=zed`, or `--format=claude-desktop` (or pass the same flag to `create`). Hermes remains the default. See [`docs/operations/agent-host/coding-agent-mcp-tools.md`](../agent-host/coding-agent-mcp-tools.md) for the coding-agent wiring and verification.
+
 `~/.hermes/.env`:
 
 ```
