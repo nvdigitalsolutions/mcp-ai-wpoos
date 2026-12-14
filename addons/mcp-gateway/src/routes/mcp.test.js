@@ -199,6 +199,40 @@ test( 'initialize negotiates the protocol version with the client', async () => 
 	await siteA.close();
 } );
 
+test( 'MCP-Protocol-Version is validated and rejected with 400', async () => {
+	const siteA = await startFakeSite( 'site-a' );
+	const { baseUrl, close } = await startTestServer( createApp( { config: gatewayConfig( { 'site-a': siteA } ) } ) );
+
+	const accepted = await fetch( `${ baseUrl }/mcp`, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json',
+			Authorization: `Bearer ${ KEY_MULTI }`,
+			'MCP-Protocol-Version': '2025-11-25',
+		},
+		body: JSON.stringify( { jsonrpc: '2.0', id: 1, method: 'ping', params: {} } ),
+	} );
+	assert.strictEqual( accepted.status, 200 );
+
+	const rejected = await fetch( `${ baseUrl }/mcp`, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json',
+			Authorization: `Bearer ${ KEY_MULTI }`,
+			'MCP-Protocol-Version': '1999-01-01',
+		},
+		body: JSON.stringify( { jsonrpc: '2.0', id: 2, method: 'ping', params: {} } ),
+	} );
+	assert.strictEqual( rejected.status, 400 );
+	const body = await rejected.json();
+	assert.strictEqual( body.error.code, -32600 );
+	assert.match( body.error.message, /Unsupported MCP-Protocol-Version/ );
+	assert.strictEqual( siteA.requests.length, 0, 'invalid version must not reach upstream' );
+
+	await close();
+	await siteA.close();
+} );
+
 test( 'multi-site tools/list merges and prefixes; upstream token is header-only', async () => {
 	const siteA = await startFakeSite( 'site-a' );
 	const siteB = await startFakeSite( 'site-b' );

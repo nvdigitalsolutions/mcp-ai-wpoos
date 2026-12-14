@@ -632,6 +632,27 @@ export function discoveryHandler( req, res ) {
 }
 
 /**
+ * Validate the `MCP-Protocol-Version` request header.
+ *
+ * Streamable HTTP requires `400 Bad Request` for an invalid or unsupported
+ * protocol version. An absent header is accepted: this gateway is stateless,
+ * negotiates on `initialize`, and older clients do not send it.
+ *
+ * @param {import('express').Request} req Request.
+ * @return {string|null} Error message, or null when acceptable.
+ */
+function protocolVersionError( req ) {
+	const version = req.get( 'MCP-Protocol-Version' );
+	if ( ! version ) {
+		return null;
+	}
+	if ( SUPPORTED_PROTOCOL_VERSIONS.includes( version ) ) {
+		return null;
+	}
+	return `Unsupported MCP-Protocol-Version: ${ version }.`;
+}
+
+/**
  * Build the MCP router (POST /mcp only — discovery is mounted public).
  *
  * @return {import('express').Router} Router.
@@ -639,6 +660,12 @@ export function discoveryHandler( req, res ) {
 export function mcpRouter() {
 	const router = express.Router();
 	router.post( '/', async ( req, res ) => {
+		const versionError = protocolVersionError( req );
+		if ( versionError ) {
+			const id = Array.isArray( req.body ) ? null : req.body?.id ?? null;
+			return res.status( 400 ).json( rpcError( id, -32600, versionError ) );
+		}
+
 		const cfg = req.app.get( 'gatewayConfig' );
 		const ctx = {
 			req,

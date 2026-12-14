@@ -1,5 +1,12 @@
 # Changelog — NV oOS MCP Gateway
 
+## [0.3.6] — 2026-12-14
+
+- Validate the `MCP-Protocol-Version` request header: an invalid or
+  unsupported version is rejected with `400 Bad Request`, as Streamable HTTP
+  requires. An absent header is accepted for stateless and older clients.
+- Test: accepted and rejected header cases.
+
 ## [0.3.5] — 2026-12-14
 
 - Negotiate MCP `2025-11-25` instead of downgrading it to `2024-11-05`.
