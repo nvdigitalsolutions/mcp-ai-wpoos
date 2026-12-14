@@ -379,8 +379,11 @@ Pilot rules:
 
 - Grant **one read-only tool**, never `demo_*` (`deep_research` is
   `readOnlyHint: false`).
-- Do not put the gateway key in `GATEWAY_POLICY` — `gatewayKeyId` is the raw
-  key. Use the upstream Fleet Operator allowlist plus the Aperture grant.
+- Policy rules: label the key (`GATEWAY_KEY_LABELS`) and put the label in
+  `rule.key`. From 0.3.7 `gatewayKeyId` is the label/fingerprint, not the raw
+  key; a raw-key rule still matches live but cannot be replayed by
+  `/admin/policy-sim`. Pair policy with the upstream Fleet Operator allowlist
+  and the Aperture grant.
 - A config save can restart the Aperture node: a `502` naming the tailnet host
   for ~30 s is a restart, not a connector failure.
 - Verify with the chat tool picker (`nvoos 1/1`) and `Admin → Logs`
