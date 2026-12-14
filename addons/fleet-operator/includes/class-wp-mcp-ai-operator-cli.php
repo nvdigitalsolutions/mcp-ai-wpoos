@@ -71,6 +71,18 @@ class WP_MCP_AI_Operator_CLI {
 	 * [--rate-limit=<n>]
 	 * : Requests per minute. Default: 60.
 	 *
+	 * [--format=<format>]
+	 * : Client config to print alongside the token. Default: hermes.
+	 * ---
+	 * default: hermes
+	 * options:
+	 *   - hermes
+	 *   - zed
+	 *   - claude-desktop
+	 *   - claude-code
+	 *   - codex
+	 * ---
+	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
 	 * @return void
@@ -84,6 +96,7 @@ class WP_MCP_AI_Operator_CLI {
 		$expires = isset( $assoc_args['expires'] ) ? absint( $assoc_args['expires'] ) : 90;
 		$limit   = isset( $assoc_args['rate-limit'] ) ? absint( $assoc_args['rate-limit'] ) : 60;
 		$tools   = isset( $assoc_args['tools'] ) ? array_map( 'trim', explode( ',', $assoc_args['tools'] ) ) : array();
+		$format  = isset( $assoc_args['format'] ) ? sanitize_key( $assoc_args['format'] ) : 'hermes';
 
 		$created = WP_MCP_AI_Operator_Credential_Repository::create( $label, $user_id, $tools, $mode, $expires, $limit );
 		if ( is_wp_error( $created ) ) {
@@ -93,14 +106,7 @@ class WP_MCP_AI_Operator_CLI {
 		WP_CLI::success( sprintf( 'Operator %s created.', $created['record']['id'] ) );
 		WP_CLI::line( 'Token (shown once): ' . $created['token'] );
 
-		$generated = WP_MCP_AI_Operator_Config_Generator::generate_for_site(
-			$created['record']['label'],
-			untrailingslashit( home_url( '/' ) ),
-			$created['token'],
-			$created['record']['allowed_tools']
-		);
-		WP_CLI::line( "--- ~/.hermes/.env ---\n" . $generated['env'] );
-		WP_CLI::line( "--- ~/.hermes/config.yaml ---\n" . $generated['yaml'] );
+		self::print_config( $created['record'], $created['token'], $format );
 	}
 
 	/**
@@ -162,7 +168,7 @@ class WP_MCP_AI_Operator_CLI {
 	}
 
 	/**
-	 * Print the Hermes config fragments for an operator.
+	 * Print a client config fragment for an operator.
 	 *
 	 * ## OPTIONS
 	 *
@@ -175,6 +181,26 @@ class WP_MCP_AI_Operator_CLI {
 	 * [--site=<url>]
 	 * : Site URL. Default: home_url().
 	 *
+	 * [--format=<format>]
+	 * : Client config to print. Default: hermes.
+	 * ---
+	 * default: hermes
+	 * options:
+	 *   - hermes
+	 *   - zed
+	 *   - claude-desktop
+	 *   - claude-code
+	 *   - codex
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     # Re-print the Hermes fragments.
+	 *     $ wp mcp-ai operator config op_abc123 --token=op_abc123.SECRET
+	 *
+	 *     # Emit a Claude Code .mcp.json fragment instead.
+	 *     $ wp mcp-ai operator config op_abc123 --token=op_abc123.SECRET --format=claude-code
+	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
 	 * @return void
@@ -182,9 +208,10 @@ class WP_MCP_AI_Operator_CLI {
 	public function config( $args, $assoc_args ) {
 		self::require_capability();
 
-		$id    = isset( $args[0] ) ? sanitize_key( $args[0] ) : '';
-		$token = isset( $assoc_args['token'] ) ? sanitize_text_field( $assoc_args['token'] ) : '';
-		$site  = isset( $assoc_args['site'] ) ? esc_url_raw( $assoc_args['site'] ) : untrailingslashit( home_url( '/' ) );
+		$id     = isset( $args[0] ) ? sanitize_key( $args[0] ) : '';
+		$token  = isset( $assoc_args['token'] ) ? sanitize_text_field( $assoc_args['token'] ) : '';
+		$site   = isset( $assoc_args['site'] ) ? esc_url_raw( $assoc_args['site'] ) : untrailingslashit( home_url( '/' ) );
+		$format = isset( $assoc_args['format'] ) ? sanitize_key( $assoc_args['format'] ) : 'hermes';
 
 		$record = WP_MCP_AI_Operator_Credential_Repository::get( $id );
 		if ( null === $record ) {
@@ -194,8 +221,43 @@ class WP_MCP_AI_Operator_CLI {
 			WP_CLI::error( 'Pass the full token with --token=<op_xxxx.SECRET>. Secrets are stored hashed and cannot be re-displayed.' );
 		}
 
-		$generated = WP_MCP_AI_Operator_Config_Generator::generate_for_site( $record['label'], $site, $token, $record['allowed_tools'] );
-		WP_CLI::line( "--- ~/.hermes/.env ---\n" . $generated['env'] );
-		WP_CLI::line( "--- ~/.hermes/config.yaml ---\n" . $generated['yaml'] );
+		self::print_config( $record, $token, $format, $site );
+	}
+
+	/**
+	 * Print a generated fragment with headings for its target file.
+	 *
+	 * @param array  $record Operator record.
+	 * @param string $token  Full operator token.
+	 * @param string $format Requested format.
+	 * @param string $site   Site URL. Default: home_url().
+	 * @return void
+	 */
+	private static function print_config( $record, $token, $format, $site = '' ) {
+		if ( '' === $site ) {
+			$site = untrailingslashit( home_url( '/' ) );
+		}
+
+		$generated = WP_MCP_AI_Operator_Config_Generator::generate_for_format(
+			$format,
+			$record['label'],
+			$site,
+			$token,
+			$record['allowed_tools']
+		);
+
+		if ( is_wp_error( $generated ) ) {
+			WP_CLI::error( $generated->get_error_message() );
+		}
+
+		if ( '' !== $generated['env'] ) {
+			WP_CLI::line( "--- {$generated['env_target']} ---\n" . $generated['env'] );
+		}
+
+		WP_CLI::line( "--- {$generated['target']} ---\n" . $generated['content'] );
+
+		if ( '' !== $generated['command'] ) {
+			WP_CLI::line( "--- add with the CLI ---\n" . $generated['command'] );
+		}
 	}
 }
