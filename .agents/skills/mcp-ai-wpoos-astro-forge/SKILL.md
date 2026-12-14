@@ -109,7 +109,12 @@ pass with a warning and scaffold the coming-soon page. Now:
   rate-limited); `--login [--vault]` stores the credential encrypted. `analyze`
   **refuses** a blocked source (`--allow-blocked` overrides); the wizard never
   allows it; MCP gains the read-only `gate_probe` and `design_apply` fails
-  closed with the remediation ladder.
+  closed with the remediation ladder. **`forge gate-install --target <dir>
+  --mode coming_soon`** retrofits the gate onto an existing project (gate
+  artifacts, `middleware` adapter switch, deploy-tree sync, manifest hash) and
+  **`forge gate-link --target <dir> --site <origin>`** mints an operator
+  `?nvoos-gate=` bypass URL — see
+  [reference/proposal-165-publication-gate.md](reference/proposal-165-publication-gate.md).
 - **The bridge corroborates the probe (P4).** Every probe also asks
   `GET /wp-json/nvoos-forge/v1/gate` on the **forge bridge** plugin (v0.3.4).
   A `404` means the plugin is absent; a JSON verdict (`maintenance`, `mode`,

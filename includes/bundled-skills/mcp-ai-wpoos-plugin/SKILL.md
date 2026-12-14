@@ -1,17 +1,17 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-plugin
-description: Complete operational guide for the NV oOS (Open Operator System) WordPress plugin in Docker/WSL2 — setup, assistant creation, credential tokens, MCP tool calling, API key auto-detection, env var bridging, common fixes, and IGCSE study configuration. Use when setting up the plugin for the first time, creating assistants programmatically, generating MCP bridge tokens, troubleshooting Docker path issues, bridging API keys, or calling tools via JSON-RPC over HTTP.
+description: Operational guide for the NV oOS (Open Operator System) WordPress plugin in Docker/WSL2 — setup, assistant creation, credential tokens, MCP tool calling, API key auto-detection, env bridging, common fixes, and IGCSE study setup. Use when setting up the plugin, creating assistants, generating MCP bridge tokens, troubleshooting Docker paths, bridging API keys, calling tools via JSON-RPC, or tuning bootstrap/autoload cost.
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.34"
-  plugin-version-tested: "1.2.34"
-  last-updated: "2026-12-12"
+  plugin-version: "1.2.36"
+  plugin-version-tested: "1.2.36"
+  last-updated: "2026-12-14"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.35** (last verified 2026-12-14). The console
+> **Spec current as of v1.2.36** (last verified 2026-12-14). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -1162,6 +1162,36 @@ refreshes defaults (`gemini-3.8-flash`, `gemini-3.8-live`, `gpt-realtime-2.1`).
 ---
 
 ## Plugin Internals Reference
+
+### Bootstrap autoload & performance (v1.2.36+)
+
+- `includes/bootstrap/loader.php` skips loader-guarded class-only requires via
+  the Composer classmap (`wp_mcp_ai_class_exists_via_autoload()`); files with
+  top-level functions/include-time side effects stay eager in
+  `wp_mcp_ai_autoload_side_effect_files()`, enforced by
+  `tests/test-loader-autoload-classmap.php` (update both together).
+- Pro's `addons/pro/vendor/autoload.php` is lazy-loaded by a prepended
+  `spl_autoload_register` shim (`wp_mcp_ai_pro_register_vendor_autoload_shim()`)
+  instead of being required in `wp_mcp_ai_pro_init()`; forced before
+  `wp_mcp_ai_pro_register_tools()`.
+- Admin requests still eagerly register base+Pro tools (~+1,271 files / ~366 ms
+  on a full-toolkit site); lazy tool registration is the next candidate.
+- Function contract, prefix list, stale-classmap trap, profiling recipe and
+  measurements: [reference/bootstrap-autoload-performance.md](reference/bootstrap-autoload-performance.md).
+
+### ACP bridge (v1.2.36)
+
+- `enable_acp_server` (Settings → Orchestration) mounts the ACP bridge under
+  `/wp-json/mcp-ai/v1/acp` (unary JSON-RPC), `/acp/prompt` (SSE prompt turns),
+  `/acp/permission` and reserved `/acp/tool-result` (404); `/acp/sse` is
+  deprecated and answers 410. Requires PHP 8.2+ with `lib/core`; guest tokens
+  are rejected, and a disabled feature answers 404.
+- Clients connect through the local stdio adapter, not a hosted ACP endpoint:
+  `npx -y @nvdigitalsolutions/nvoos-acp@0.1.0` (registry id `nv-oos`), with
+  `--setup` / `--check`. Laravel parity lives at `/api/v1/acp*`.
+- `acp_require_approval` prompts for policy-`ask` tool calls and fails closed on
+  timeout (120 s), cancellation or disconnect. See `docs/features/acp-server.md`
+  and `docs/developer/acp-bridge-contract.md`.
 
 ### Key Classes
 

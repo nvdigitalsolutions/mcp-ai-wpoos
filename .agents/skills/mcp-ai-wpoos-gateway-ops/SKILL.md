@@ -119,9 +119,11 @@ Symptom: `tools/list` → `_meta.gateway.errors.<slug>: "upstream error (401)"`
 - **Auto-deploy can miss pushes silently.** On 2026-12-14 the link was
   `active` with `auto_deploy: true`, the mirror advanced three times, and no
   deployment record was created — production stayed on 0.3.4 for ~3.6 days
-  while the mirror was on 0.4.0. After every sync, compare `/health`
-  `version` with `addons/mcp-gateway/package.json` and redeploy from the
-  console when they differ.
+  while the mirror was on 0.4.0. The sync workflow's `deploy-verify` job now
+  polls `/health` after each push and fails on a version mismatch; it does not
+  redeploy (writes are console-only), so compare `/health` `version` with
+  `addons/mcp-gateway/package.json` and redeploy from the console when they
+  differ.
 - **Stale deploy** (mirror advanced, `/health` version behind, uptime older
   than the sync): Velocity auto-deploy missed it → Deployment Manager shows
   a commit not in the mirror history → disconnect/reconnect the GitHub repo
@@ -321,11 +323,13 @@ this is the directory discoverability layer). Plan doc:
   `tools/call demo_get_environment_status` (live WP/PHP/plugin report).
   Upstream annotations verified: `readOnlyHint: true` both; `openWorldHint`
   true only for `deep_research` (matches plan E.5 expectations).
-- **Registry listing** — ✅ **0.3.2** republished 2026-12-04; **0.3.3
-  published 2026-12-10** (demo key in the description, WordPress-only
-  copy — immutable) and **0.3.4 staged 2026-12-10** with the final
-  `NV oOS WordPress and Laravel MCP gateway` description (95 chars).
-  Publish 0.3.4 and mark 0.3.3 `deprecated`. Re-run
+- **Registry listing** — ✅ **0.3.2** republished 2026-12-04; **0.3.3**
+  published 2026-12-10 (demo key in the description, WordPress-only copy —
+  immutable) and **0.3.4 staged 2026-12-10** with the final `NV oOS WordPress
+  and Laravel MCP gateway` description (95 chars). The repo now carries
+  **0.4.0** (protocol negotiation, `MCP-Protocol-Version` validation, key
+  labels/fingerprints, Cloudflare Access identity); publish 0.4.0 and mark the
+  superseded 0.3.3/0.3.4 versions `deprecated`. Re-run
   `mcp-publisher login github` (the JWT expires) + `publish` from
   `addons/mcp-gateway/` on every version bump.
 - **Walkthrough recording (D.2)**: gateway-side demo recorded
@@ -351,7 +355,7 @@ Two marketplace-installable distributions, both pointing at the same gateway:
 
 - **Gateway addon plugin** — `addons/mcp-gateway/.claude-plugin/`
   (`nvoos-mcp-gateway`; manifest `version` tracks the gateway release,
-  currently 0.3.2). Marketplace `nvoos-marketplace` ships in the same
+  currently 0.4.0). Marketplace `nvoos-marketplace` ships in the same
   folder, so the mirror installs by name:
   `/plugin marketplace add nvdigitalsolutions/nvoos-mcp-gateway` →
   `/plugin install nvoos-mcp-gateway@nvoos-marketplace`.

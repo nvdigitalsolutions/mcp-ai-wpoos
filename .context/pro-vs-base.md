@@ -1,7 +1,8 @@
 # NV oOS Pro vs Base Version Guide
 
 > **GSD Context File** — Load this when making decisions about Base vs Pro feature placement.
-> Last reviewed: December 14, 2026 (v1.2.35 — **no split change**; zero registrations on either side).
+> Last reviewed: December 14, 2026 (v1.2.36 — **no split change**; zero registrations on either side).
+> **New in v1.2.36:** the split does **not** move. The ACP v1 core is MIT `lib/core`, the WordPress bridge is base GPL in `includes/acp/`, and the Laravel parity is Proprietary in `lib/laravel-adapter`/`docker/laravel` — none registers a plugin tool. The bootstrap loader optimization is base; the lazy Pro vendor shim is Pro infrastructure. The local adapter `@nvdigitalsolutions/nvoos-acp` is a standalone MIT npm package. Counts: **~413 base + ~1,424 Pro (~1,837 total)**.
 > **New in v1.2.35:** the split does **not** move. The window adds no tool on either side: `WP_MCP_AI_AI_Safety_Guard` is base GPL in `includes/security/`, and the client-IP resolver is an existing base helper now called by the two rate limiters. Counts: **~413 base + ~1,424 Pro (~1,837 total)**.
 > **New in v1.2.34:** the split moves by **4 Pro**. The new CRM tools and the workspace snapshot store live in `addons/pro/`; the Proposal 194 `lib/core` primitives and the `lib/laravel-adapter` stores are dual-layer and described, not counted. Proposal 198 (#8933) moves no count: its confidence/calibration, drift/degradation, quarantine/trust, router-weight and concept-ruler classes are `lib/core` MIT plus Pro Proprietary infrastructure and are described, not counted. Counts: **~413 base + ~1,424 Pro (~1,837 total)**.
 > **New in v1.2.31:** the split moves by **2 Pro**. `get_business_profile` / `update_business_profile` and the profile/lineage/import-gate classes are Proprietary in `addons/pro/includes/tools/crm/profile/`; the seeder guard and registry are base GPL. Counts: **~406 base + ~1,413 Pro (~1,819 total)**.
