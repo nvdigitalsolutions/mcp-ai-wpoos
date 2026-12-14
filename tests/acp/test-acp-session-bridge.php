@@ -15,11 +15,18 @@ class Test_ACP_Session_Bridge extends WP_UnitTestCase {
 	protected $bridge;
 
 	/**
-	 * Chat service mock.
+	 * Session manager.
 	 *
-	 * @var WP_MCP_AI_Chat_Service|PHPUnit\Framework\MockObject\MockObject
+	 * @var WP_MCP_AI_ACP_Session_Manager
 	 */
-	protected $chat_service;
+	protected $session_manager;
+
+	/**
+	 * Test user id.
+	 *
+	 * @var int
+	 */
+	protected $user_id;
 
 	/**
 	 * Set up test environment.
@@ -27,93 +34,239 @@ class Test_ACP_Session_Bridge extends WP_UnitTestCase {
 	public function setUp(): void {
 		parent::setUp();
 
+		require_once WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
+		require_once WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-principal.php';
 		require_once WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-manager.php';
 		require_once WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-bridge.php';
 
-		$this->bridge = new WP_MCP_AI_ACP_Session_Bridge();
+		$this->user_id         = $this->factory->user->create();
+		$this->session_manager = new WP_MCP_AI_ACP_Session_Manager();
+		$this->bridge          = new WP_MCP_AI_ACP_Session_Bridge();
+		$this->bridge->set_session_manager( $this->session_manager );
 
-		// Create a basic mock for the chat service.
-		$this->chat_service = $this->getMockBuilder( 'WP_MCP_AI_Chat_Service' )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$this->bridge->set_chat_service( $this->chat_service );
-
-		wp_set_current_user( $this->factory->user->create() );
+		wp_set_current_user( $this->user_id );
 	}
 
 	/**
-	 * Test handling a prompt turn.
+	 * Build a fake ChatOrchestrator that drives the injected SseHandler.
+	 *
+	 * The real orchestrator is covered by lib/core tests; here we exercise the
+	 * WordPress bridge wiring with scripted event emission.
+	 *
+	 * @param callable $handler Receives (SseHandler, messages, options, cancellation).
+	 * @return Nvoos\Core\Application\Chat\ChatOrchestrator
+	 */
+	protected function fake_orchestrator( $handler ) {
+		return new class( $handler ) extends Nvoos\Core\Application\Chat\ChatOrchestrator {
+			/**
+			 * Handler callback.
+			 *
+			 * @var callable
+			 */
+			private $handler;
+
+			/**
+			 * Current SSE handler.
+			 *
+			 * @var Nvoos\Core\Infrastructure\Streaming\SseHandler
+			 */
+			private $capture;
+
+			/**
+			 * Constructor.
+			 *
+			 * @param callable $handler Handler.
+			 */
+			public function __construct( $handler ) {
+				$this->handler = $handler;
+				$this->capture = new Nvoos\Core\Infrastructure\Streaming\SseHandler(
+					new class() implements Nvoos\Core\Infrastructure\Streaming\PlatformFlushInterface {
+						/**
+						 * No-op flush.
+						 */
+						public function flushPlatformBuffers(): void {
+						}
+					}
+				);
+			}
+
+			/**
+			 * Current handler.
+			 *
+			 * @return Nvoos\Core\Infrastructure\Streaming\SseHandler
+			 */
+			public function sseHandler(): Nvoos\Core\Infrastructure\Streaming\SseHandler {
+				return $this->capture;
+			}
+
+			/**
+			 * Replace the handler for one turn.
+			 *
+			 * @param Nvoos\Core\Infrastructure\Streaming\SseHandler $sse Handler.
+			 */
+			public function setSseHandler( Nvoos\Core\Infrastructure\Streaming\SseHandler $sse ): void {
+				$this->capture = $sse;
+			}
+
+			/**
+			 * Scripted streaming turn.
+			 *
+			 * @param array                                    $messages        Messages.
+			 * @param array                                    $assistantConfig Assistant config.
+			 * @param int                                      $userId          User id.
+			 * @param int                                      $assistantId     Assistant id.
+			 * @param array                                    $options         Options.
+			 * @param Nvoos\Core\Domain\ValueObject\CancellationToken|null $cancellation Cancellation token.
+			 * @return array
+			 */
+			public function handleChatStreaming(
+				array $messages,
+				array $assistantConfig,
+				int $userId = 0,
+				int $assistantId = 0,
+				array $options = array(),
+				?Nvoos\Core\Domain\ValueObject\CancellationToken $cancellation = null
+			): array {
+				return call_user_func( $this->handler, $this->capture, $messages, $options, $cancellation );
+			}
+		};
+	}
+
+	/**
+	 * Create a session for the current user.
+	 *
+	 * @return string Session ID.
+	 */
+	protected function create_session() {
+		$principal = WP_MCP_AI_ACP_Principal::from_auth_context(
+			array(
+				'user_id'             => $this->user_id,
+				'token_authenticated' => false,
+			)
+		);
+		$session = $this->session_manager->core()->create( $principal, null, '/work' );
+
+		return $session['session_id'];
+	}
+
+	/**
+	 * Test handling a successful prompt turn.
 	 */
 	public function test_handle_prompt_success() {
-		$session_manager = new WP_MCP_AI_ACP_Session_Manager();
-		$session         = $session_manager->create_session( array() );
-		$session_id      = $session['sessionId'];
+		$session_id = $this->create_session();
 
-		// Mock a successful chat service response.
-		$this->chat_service->expects( $this->once() )
-			->method( 'process_chat_request' )
-			->willReturn(
-				array(
-					'response' => 'This is a mock LLM response.',
-				)
-			);
+		$orchestrator = $this->fake_orchestrator(
+			static function ( $sse, $messages, $options, $cancellation ) {
+				$sse->sendEvent(
+					'message',
+					array(
+						'choices' => array(
+							array( 'delta' => array( 'content' => 'This is a mock LLM response.' ) ),
+						),
+					)
+				);
 
-		$params = array(
-			'sessionId' => $session_id,
-			'prompt'    => array(
-				array(
-					'type' => 'text',
-					'text' => 'Hello, world!',
-				),
-			),
+				return array(
+					'response'      => array(
+						'choices' => array(
+							array(
+								'message' => array(
+									'role'    => 'assistant',
+									'content' => 'This is a mock LLM response.',
+								),
+							),
+						),
+					),
+					'tool_results'  => array(),
+					'iterations'    => 1,
+					'cost'          => null,
+					'cancelled'     => false,
+					'cancel_reason' => '',
+				);
+			}
 		);
 
-		$result = $this->bridge->handle_prompt( $params );
+		$this->bridge->set_orchestrator( $orchestrator );
 
-		// Validate the stopReason.
-		$this->assertArrayHasKey( 'stopReason', $result );
-		$this->assertEquals( 'end_turn', $result['stopReason'] );
+		$result = $this->bridge->handle_prompt(
+			array(
+				'sessionId' => $session_id,
+				'prompt'    => array(
+					array(
+						'type' => 'text',
+						'text' => 'Hello, world!',
+					),
+				),
+			)
+		);
 
-		// Validate the queued update.
+		$this->assertNotWPError( $result );
+		$this->assertSame( 'end_turn', $result['stopReason'] );
+
 		$updates = get_transient( 'acp_updates_' . $session_id );
 		$this->assertNotEmpty( $updates );
-		$this->assertEquals( 'session/update', $updates[0]['method'] );
-		$this->assertEquals( 'agent_message_chunk', $updates[0]['params']['update']['sessionUpdate'] );
-		$this->assertEquals( 'This is a mock LLM response.', $updates[0]['params']['update']['content']['text'] );
+		$this->assertSame( 'session/update', $updates[0]['method'] );
+		$this->assertSame( 'agent_message_chunk', $updates[0]['params']['update']['sessionUpdate'] );
+		$this->assertSame( 'This is a mock LLM response.', $updates[0]['params']['update']['content']['text'] );
+
+		$history = $this->session_manager->store()->getHistory( $session_id );
+		$this->assertCount( 2, $history );
+		$this->assertSame( 'user', $history[0]['role'] );
+		$this->assertSame( 'assistant', $history[1]['role'] );
 	}
 
 	/**
-	 * Test handling a prompt turn with a chat service error.
+	 * A refusal status maps to stopReason refusal.
 	 */
-	public function test_handle_prompt_error() {
-		$session_manager = new WP_MCP_AI_ACP_Session_Manager();
-		$session         = $session_manager->create_session( array() );
-		$session_id      = $session['sessionId'];
+	public function test_handle_prompt_refusal() {
+		$session_id = $this->create_session();
 
-		// Mock an error chat service response.
-		$this->chat_service->expects( $this->once() )
-			->method( 'process_chat_request' )
-			->willReturn( new WP_Error( 'test_error', 'LLM failure mock' ) );
+		$orchestrator = $this->fake_orchestrator(
+			static function ( $sse ) {
+				$sse->sendEvent(
+					'status',
+					array(
+						'type'    => 'rejected',
+						'message' => 'Request rejected by policy.',
+					)
+				);
 
-		$params = array(
-			'sessionId' => $session_id,
-			'prompt'    => array(
-				array(
-					'type' => 'text',
-					'text' => 'Make an error.',
-				),
-			),
+				return array(
+					'response'      => array(),
+					'tool_results'  => array(),
+					'iterations'    => 0,
+					'cost'          => null,
+					'cancelled'     => false,
+					'cancel_reason' => '',
+				);
+			}
 		);
 
-		$result = $this->bridge->handle_prompt( $params );
+		$this->bridge->set_orchestrator( $orchestrator );
 
-		// Validate the stopReason.
-		$this->assertEquals( 'refusal', $result['stopReason'] );
+		$result = $this->bridge->handle_prompt(
+			array(
+				'sessionId' => $session_id,
+				'prompt'    => array( array( 'type' => 'text', 'text' => 'blocked' ) ),
+			)
+		);
 
-		// Validate the queued update contains the error message.
-		$updates = get_transient( 'acp_updates_' . $session_id );
-		$this->assertNotEmpty( $updates );
-		$this->assertStringContainsString( 'LLM failure mock', $updates[0]['params']['update']['content']['text'] );
+		$this->assertNotWPError( $result );
+		$this->assertSame( 'refusal', $result['stopReason'] );
+	}
+
+	/**
+	 * Unknown/foreign sessions return a WP_Error with the JSON-RPC code.
+	 */
+	public function test_handle_prompt_unknown_session() {
+		$result = $this->bridge->handle_prompt(
+			array(
+				'sessionId' => 'sess_missing',
+				'prompt'    => array( array( 'type' => 'text', 'text' => 'hi' ) ),
+			)
+		);
+
+		$this->assertWPError( $result );
+		$this->assertEquals( -32002, $result->get_error_code() );
 	}
 }

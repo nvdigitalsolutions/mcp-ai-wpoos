@@ -173,7 +173,7 @@ sites behind one API key.
 | `.bmad/` | 6 BMAD workflow agent YAML definitions + team composition config |
 | `.context/` | Subsystem context files (10 topics + 5 templates) for agent session loading |
 | `plugins/` | Standalone plugins: NVOOS Content Graph, NVOOS Content Graph AI, NVOOS Content Graph AI Platform, NVOOS Forge Bridge (0.6.1) |
-| `packages/` | 23 NPM packages under `@nvdigitalsolutions` scope |
+| `packages/` | 28 NPM packages under `@nvdigitalsolutions` scope (includes the `nvoos-mcp-bridge` MCP relay and the `nvoos-acp` ACP stdio adapter) |
 | `src/` | TMA (Telegram Mini App) builders + workflow builder source |
 | `shared/` | Shared source code across builds |
 | `core/` | Standalone "core" distribution (`mcp-ai-wpoos-core.php`) |
@@ -2891,7 +2891,7 @@ For details on how NPM dependencies are managed and bundled for both the base pl
 
 ## 📦 NPM Packages
 
-Twenty-three standalone browser-utility packages have been extracted from the oOS chat UI and published to the NPM registry under the `@nvdigitalsolutions` scope. Each package is independently usable in any JavaScript/TypeScript project (no WordPress required).
+Twenty-eight standalone packages have been extracted from oOS and published to the NPM registry under the `@nvdigitalsolutions` scope. Each package is independently usable in any JavaScript/TypeScript project (no WordPress required). The latest additions include [`nvoos-acp`](packages/nvoos-acp/) — a zero-dependency ACP v1 stdio adapter (registry id `nv-oos`) that lets Zed, JetBrains and any ACP client drive an NV oOS assistant on a WordPress or Laravel site.
 
 | Package | Description | Dependencies |
 |---------|-------------|--------------|
@@ -2918,6 +2918,7 @@ Twenty-three standalone browser-utility packages have been extracted from the oO
 | [`nvoos-transformers-client`](packages/nvoos-transformers-client/) | HuggingFace Transformers.js task wrapper (summarization, sentiment, NER, translation, QA, embeddings) | Zero |
 | [`nvoos-types`](packages/nvoos-types/) | Canonical TypeScript type definitions — AI providers, chat messages, tool execution, SSE streaming, attachments, history, memory, agents, WordPress global augmentations | Zero |
 | [`nvoos-vad`](packages/nvoos-vad/) | Browser Voice Activity Detection (VAD) using the Web Audio API | Zero |
+| [`nvoos-acp`](packages/nvoos-acp/) | ACP v1 stdio adapter for NV oOS — drive an assistant on a WordPress or Laravel site from Zed/JetBrains/any ACP client (registry id `nv-oos`) | Zero |
 
 ### Installation
 

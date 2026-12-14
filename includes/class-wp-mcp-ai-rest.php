@@ -269,13 +269,19 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			// Register ACP Transport REST endpoints.
 			$acp_dispatcher_file = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-jsonrpc-dispatcher.php';
 			$acp_session_file    = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-manager.php';
+			$acp_store_file      = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
+			$acp_perm_file       = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-permission-store.php';
+			$acp_principal_file  = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-principal.php';
 			$acp_bridge_file     = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-bridge.php';
 			$acp_server_file     = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-server.php';
 			$acp_transport_file  = WP_MCP_AI_PATH . 'includes/acp/transport/class-wp-mcp-ai-acp-transport-http.php';
-			if ( file_exists( $acp_dispatcher_file ) && file_exists( $acp_session_file ) && file_exists( $acp_bridge_file ) && file_exists( $acp_server_file ) && file_exists( $acp_transport_file ) ) {
-				require_once $acp_dispatcher_file;
+			if ( file_exists( $acp_dispatcher_file ) && file_exists( $acp_session_file ) && file_exists( $acp_store_file ) && file_exists( $acp_perm_file ) && file_exists( $acp_principal_file ) && file_exists( $acp_bridge_file ) && file_exists( $acp_server_file ) && file_exists( $acp_transport_file ) ) {
+				require_once $acp_store_file;
+				require_once $acp_perm_file;
+				require_once $acp_principal_file;
 				require_once $acp_session_file;
 				require_once $acp_bridge_file;
+				require_once $acp_dispatcher_file;
 				require_once $acp_server_file;
 				require_once $acp_transport_file;
 
@@ -285,6 +291,11 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 						// Only mount the ACP server if enabled in settings.
 						$settings = get_option( 'wp_mcp_ai_settings', array() );
 						if ( empty( $settings['enable_acp_server'] ) ) {
+							return;
+						}
+
+						// The shared ACP core requires PHP 8.2+ (lib/core); skip mounting otherwise.
+						if ( ! class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpJsonRpcDispatcher' ) ) {
 							return;
 						}
 

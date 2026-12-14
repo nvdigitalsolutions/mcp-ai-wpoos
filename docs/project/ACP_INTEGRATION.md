@@ -1,52 +1,120 @@
 # NV oOS ACP Integration
 
-Welcome to the NV oOS Agent Client Protocol (ACP) Server. This document explains how external code editors (like Zed and JetBrains) can connect securely to your WordPress assistants natively.
+This document explains how external editors (Zed, JetBrains, Neovim, …) connect to
+NV oOS assistants over the [Agent Client Protocol](https://agentclientprotocol.com/).
+
+> **Current model (Proposal 208):** the editor speaks ACP v1 over stdio to the
+> local adapter `@nvdigitalsolutions/nvoos-acp`. The adapter drives a WordPress or
+> Laravel site over the private HTTP bridge. The site itself is not an ACP
+> transport endpoint. The normative contract is
+> [`docs/developer/acp-bridge-contract.md`](../developer/acp-bridge-contract.md).
 
 ## What is ACP?
-The **Agent Client Protocol (ACP)** is the standard protocol over which smart code IDEs integrate with AI Assistants (often driven by LLMs). Think of it like LSP (Language Server Protocol) but explicitly for driving AI agents to execute tasks.
 
-While **MCP** gives the agent tools, **ACP** gives the human an interface to command the agent.
+The **Agent Client Protocol (ACP)** is the standard protocol over which code
+editors integrate with AI agents. MCP gives an agent tools; ACP gives the human
+an interface to command the agent (sessions, streaming updates, tool-call
+lifecycle, permission prompts, cancellation).
 
-## Configuration
+## Host setup
 
-NV oOS implements a full HTTP/SSE ACP interface in Base.
+### WordPress
 
-To enable ACP:
-1. Navigate to **NV oOS > Settings > Agent Client Protocol (ACP)**
-2. Check **Enable ACP Server**.
-3. *Optional:* Toggle `Require Tool Approval` to securely gate sensitive calls from executing autonomously.
+1. Ensure PHP 8.2+ and `lib/core` are present (on PHP 8.1 the ACP core is skipped).
+2. In **NV oOS → Settings → Orchestration**, enable **Enable ACP Server**.
+3. Optionally keep **Require Tool Approval** enabled for interactive
+   `session/request_permission` prompts.
+4. Create an assistant credential (**NV oOS → Assistants → Credentials**) and copy
+   the `cred_…` token. Credentials bound to an assistant lock the session to that
+   assistant; an unbound credential defaults to the site's default assistant and
+   can switch assistants with `session/set_config_option`.
 
-## Connecting from an IDE
+### Laravel
 
-Most ACP Clients expect a CLI binary (stdio) to route messages. Since NV oOS lives on a web server, we use a CLI shim to route these requests over HTTP.
+Enable `NVOOS_ACP_SERVER=true` (or the tenant `enable_acp_server` setting), issue a
+Sanctum/assistant token, and use base path `/api/v1`. See the Laravel settings
+catalogue and the `throttle:acp` limiter.
 
-**1. Create a Wrapper Script**
-On your local machine, download or configure the NV oOS ACP Node CLI or Python shim. (Alternatively, you can use the bundled `bin/acp-shim.php`).
+## Connecting an IDE
 
-**2. Configure Zed / IDE**
-In your editor's agent configuration, set the path to your shim and provide your Assistant Credentials:
+### Configuration file
+
+`~/.config/nvoos-acp/config.json` (mode `0600`; `NVOOS_ACP_CONFIG` overrides the
+path):
 
 ```json
 {
-  "agents": {
-    "nv-oos": {
-      "path": "/path/to/acp-shim.php",
+  "version": 1,
+  "default_profile": "default",
+  "profiles": {
+    "default": {
+      "site_url": "https://example.com",
+      "backend": "wp",
+      "assistant_id": 0,
+      "token": "cred_…",
+      "cwd": "/"
+    }
+  }
+}
+```
+
+Environment overrides: `NVOOS_SITE_URL`, `NVOOS_TOKEN`, `NVOOS_ASSISTANT`,
+`NVOOS_BACKEND` (`wp|laravel`), `NVOOS_PROFILE`. HTTPS is required except for
+`http://localhost` / `http://127.0.0.1`; other plain-HTTP hosts need
+`--allow-insecure`.
+
+### Zed
+
+```json
+{
+  "agent_servers": {
+    "NV oOS": {
+      "command": "npx",
+      "args": ["-y", "@nvdigitalsolutions/nvoos-acp@latest"],
       "env": {
-        "WP_MCP_AI_ACP_ENDPOINT": "https://your-site.com/wp-json/mcp-ai/v1/acp",
-        "WP_ACP_CREDENTIAL": "Bearer your-assistant-token"
+        "NVOOS_SITE_URL": "https://example.com",
+        "NVOOS_TOKEN": "cred_…",
+        "NVOOS_BACKEND": "wp"
       }
     }
   }
 }
 ```
 
-## Supported Specifications
-- Protocol: `1.0`
-- Handshake capabilities: `wp_nonce`, `bearer_credential`, `bearer_auth0`, `guest`
-- Transports: `http+sse`
-- Supported features: Image embedded context, standard string content, File system delegation.
+### Interactive setup
 
-## Tool Permissions
-When an ACP client requests an action (e.g. `writeTextFile`), NV oOS's tool orchestrator intercepts this and maps it via the standard WordPress `WP_MCP_AI_Approval_Controller`.
+Choose **Connect an NV oOS site** in the editor's authentication flow (served by
+the adapter on `127.0.0.1`), or run `npx @nvdigitalsolutions/nvoos-acp --setup`.
+`--check` validates connectivity and credentials without starting a session;
+`--profile <name>` selects a named profile.
 
-The IDE will prompt the user to `Approve` or `Deny` the tool call via `session/request_permission`.
+## Supported protocol surface (v1)
+
+- Methods: `initialize`, `authenticate` (`nvoos-connect`), `logout`,
+  `session/new`, `session/load`, `session/list`, `session/delete`,
+  `session/resume`, `session/close`, `session/cancel`, `session/prompt`,
+  `session/set_config_option`; agent → client: `session/update`,
+  `session/request_permission`.
+- Content blocks: `text`, embedded `resource`, `resource_link` (`image`/`audio`
+  rejected with `-32602`; capability not advertised).
+- Tool calls stream `tool_call` + `tool_call_update` (pending → in_progress →
+  completed/failed) with credential-redacted `rawInput`/`content`.
+- Permissions: `allow_once`, `allow_always`, `reject_once`, `reject_always`;
+  remember scope = session × tool slug; everything else fails closed.
+- Client-provided **stdio** `mcpServers` are launched and initialized locally by the adapter (`@nvdigitalsolutions/nvoos-acp`) and forwarded to the host as an empty list; non-stdio transports and malformed entries are rejected. Bridging client-MCP tools into remote assistant turns remains a follow-up.
+
+## Security model
+
+- Every bridge route requires authentication; **guest tokens are rejected**.
+- Sessions are owned by the principal (WordPress user/token + tenant) and
+  assistant binding; foreign sessions answer `-32002 Resource not found`.
+- Credentials never appear in logs, `session/list`, history, `_meta`, or tool
+  payloads; token-shaped strings are redacted from streamed tool I/O.
+- Prompt turns are rate-limited and capped per principal (WordPress defaults:
+  60/min, 4 concurrent streams; filterable).
+
+## History
+
+The original RFD ([`RFD_ACP_INTEGRATION.md`](architecture-decisions/RFD_ACP_INTEGRATION.md))
+described a site-hosted `http+sse` ACP transport. That transport model is
+superseded by the Proposal 208 stdio adapter + private HTTP bridge architecture.

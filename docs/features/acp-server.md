@@ -1,105 +1,155 @@
 # Agent Client Protocol (ACP) Server
 
-**Introduced:** v1.1.19  
-**Status:** GA  
-**Transport:** HTTP + SSE (Server-Sent Events)  
-**Protocol:** JSON-RPC 2.0  
+**Status:** Bridge v1 (Proposal 208)
+**Registry agent id:** `nv-oos`
+**Local adapter:** `@nvdigitalsolutions/nvoos-acp` (stdio, `npx`)
+**Bridge transport:** private HTTP JSON-RPC + SSE between the adapter and the host
+**Protocol:** ACP v1 (JSON-RPC 2.0 over stdio between the editor and the adapter)
 
-The NV oOS ACP Server implements the [Agent Client Protocol](https://agentclientprotocol.org/) standard, enabling external AI clients and IDE integrations to natively drive NV oOS assistants over a standard JSON-RPC 2.0 / HTTP + SSE transport.
+NV oOS ships an ACP v1 agent through a local stdio adapter. Editors (Zed,
+JetBrains, Neovim, …) launch the adapter; the adapter talks to a WordPress site
+(these endpoints) or the Laravel runtime over a private bridge. The site is **not**
+an ACP transport endpoint itself.
+
+The normative bridge contract lives in
+[`docs/developer/acp-bridge-contract.md`](../developer/acp-bridge-contract.md).
+Design and research: [Proposal 208](../project/proposals/208-acp-registry-agent-and-dual-host-proposal.md).
 
 ## Architecture
 
-| Class | Role |
-|-------|------|
-| `WP_MCP_AI_ACP_Server` | Bootstrap, DI wiring, WordPress hook registration |
-| `WP_MCP_AI_ACP_JSONRPC_Dispatcher` | JSON-RPC 2.0 method routing + error framing |
-| `WP_MCP_AI_ACP_Session_Manager` | Session lifecycle: create, resume, expire (WordPress transients) |
-| `WP_MCP_AI_ACP_Session_Bridge` | Bridges an ACP session to the existing NV oOS agentic loop |
-| `WP_MCP_AI_ACP_Transport_HTTP` | HTTP request handling + SSE stream framing |
+| Layer | Where | Role |
+|---|---|---|
+| ACP v1 core | `lib/core/src/Application/Acp/` | Protocol shapes, dispatcher, session lifecycle, content/tool-call mapping, approval broker, chat bridge (framework-agnostic) |
+| Contracts | `lib/core/src/Domain/Contract/Acp*`, `ToolApprovalBrokerInterface` | Session store, permission store, permission emitter, approval broker |
+| WordPress host | `includes/acp/` | Thin adapters: transient session/permission stores, WP principal, REST transport, approval wiring |
+| Laravel host | `lib/laravel-adapter` + `docker/laravel/app-skeleton` | Parity bindings, `/api/v1/acp*` controllers, throttle and feature gate |
+| Local adapter | `packages/nvoos-acp` | ACP stdio agent (`npx @nvdigitalsolutions/nvoos-acp`) |
 
-## Enabling the ACP Server
+## Enabling the ACP bridge (WordPress)
 
-1. Navigate to **Orchestration → Settings** in the WordPress admin.
-2. Toggle **Enable ACP Server** (`enable_acp_server`) on.
-3. Optionally enable **Require approval for all tool calls** (`acp_require_approval`) for strict human-in-the-loop mode.
+1. Ensure PHP 8.2+ and `lib/core` are present (the ACP core is skipped on PHP 8.1).
+2. Go to **NV oOS → Settings → Orchestration**.
+3. Enable **Enable ACP Server** (`enable_acp_server`). Routes are mounted at
+   `rest_api_init`; a disabled feature answers `404`.
+4. Leave **Require Tool Approval** (`acp_require_approval`) enabled for interactive
+   `session/request_permission` prompts when tool policy returns `ask`. When
+   disabled, `ask` decisions keep the non-interactive fail-closed behaviour.
+
+## Bridge endpoints
+
+Base path: `/wp-json/mcp-ai/v1` (WordPress) or `/api/v1` (Laravel).
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/acp` | Unary JSON-RPC: `initialize`, `authenticate`, `logout`, `session/new`, `session/load`, `session/list`, `session/delete`, `session/resume`, `session/close`, `session/cancel`, `session/set_config_option` |
+| POST | `/acp/prompt` | Streaming prompt turn (SSE events: `update`, `permission`, `done`, `error`) |
+| POST | `/acp/permission` | Resolve a pending permission request (`{ok:true}` / 404 / 422) |
+| POST | `/acp/tool-result` | Reserved; answers `404` in v1 |
+| GET | `/acp/sse` | Deprecated; answers `410 Gone` |
+
+### Authentication
+
+Every route requires authentication — **guest tokens are rejected** (HTTP 401).
+
+- Assistant credential bearer token (`Authorization: Bearer cred_…`) — resolves the
+  owning user and assistant binding.
+- Auth0 / mesh / OAuth bearer tokens.
+- WordPress cookie + `X-WP-Nonce` (users also need `edit_posts` by default,
+  filterable via `wp_mcp_ai_acp_required_capability` → 403 otherwise).
+- WordPress Application Passwords.
+
+Malformed JSON-RPC is returned as HTTP 200 with a JSON-RPC error envelope
+(`-32700`, `-32600`, `-32601`, `-32602`, `-32603`, `-32000`, `-32002` with
+`data.sessionId`, `-32800`). Auth failures stay HTTP 401/403; a disabled feature
+or unknown session returns 404 only where the contract says so (permission endpoint).
+
+### Streaming prompt turn
+
+`POST /acp/prompt` body: `{sessionId, prompt: ContentBlock[]}`.
+
+SSE frames:
+
+```
+event: update
+data: {"sessionUpdate":"agent_message_chunk","messageId":"msg_agent_…","content":{"type":"text","text":"…"}}
+
+event: permission
+data: {"requestId":"perm_…","toolCall":{…},"options":[{"optionId":"allow_once",…},…]}
+
+event: done
+data: {"stopReason":"end_turn"}
+```
+
+or `event: error` with a JSON-RPC error object. Permission requests are scoped to
+the session and tool slug; `allow_always`/`reject_always` are remembered on the
+session record (`config.permission_decisions`). Timeouts (120 s), cancellation,
+disconnects and unknown outcomes fail closed as denial.
+
+## Capabilities (truthful)
+
+- `loadSession: true` (history replay via `_meta.nvoos.replay` on `session/load`)
+- `promptCapabilities.embeddedContext: true` only (no `image`, no `audio`)
+- `sessionCapabilities`: `list`, `delete`, `resume`, `close`
+- `auth.logout: {}`
+- Client-provided **stdio** `mcpServers` are accepted: the local adapter (`@nvdigitalsolutions/nvoos-acp`) launches and initializes them locally (MCP `initialize` handshake), then forwards an empty `mcpServers` list to the host bridge. Non-stdio transports (`http`/`sse`/`acp`) and malformed entries are rejected with `-32602`. Direct host calls with a non-empty `mcpServers` list are also rejected with `-32602`.
+- `authMethods`: always `nvoos-connect` (`type: "agent"`, loopback browser setup);
+  `nvoos-setup` (`type: "terminal"`, `args: ["--setup"]`) is advertised only when
+  the client sends `clientCapabilities.auth.terminal === true`.
 
 ## Discovery
 
-The `/.well-known/ai-peer` endpoint advertises ACP capabilities:
+`/.well-known/ai-peer` advertises the bridge under `protocols.acp`:
 
 ```json
 {
-  "protocols": ["acp"],
-  "acp": {
-    "version": "1.0",
-    "transports": ["http+sse"],
-    "endpoint": "https://yoursite.com/wp-json/mcp-ai/v1/acp",
-    "auth_methods": ["bearer", "nonce"]
+  "version": 1,
+  "bridge_version": 1,
+  "endpoint": "https://example.com/wp-json/mcp-ai/v1/acp",
+  "prompt_endpoint": "https://example.com/wp-json/mcp-ai/v1/acp/prompt",
+  "permission_endpoint": "https://example.com/wp-json/mcp-ai/v1/acp/permission",
+  "transports": ["http-bridge"],
+  "auth_methods": ["bearer_credential", "bearer_auth0", "wp_nonce", "application_password"],
+  "registry_id": "nv-oos"
+}
+```
+
+## Connecting an editor
+
+The adapter is configured once per machine (config file
+`~/.config/nvoos-acp/config.json`, mode `0600`) with a site URL, backend (`wp` or
+`laravel`), optional assistant id and an assistant credential. Environment
+overrides: `NVOOS_SITE_URL`, `NVOOS_TOKEN`, `NVOOS_ASSISTANT`, `NVOOS_BACKEND`,
+`NVOOS_PROFILE`, `NVOOS_ACP_CONFIG`.
+
+Zed `settings.json` example:
+
+```json
+{
+  "agent_servers": {
+    "NV oOS": {
+      "command": "npx",
+      "args": ["-y", "@nvdigitalsolutions/nvoos-acp@latest"],
+      "env": {
+        "NVOOS_SITE_URL": "https://example.com",
+        "NVOOS_TOKEN": "cred_…",
+        "NVOOS_BACKEND": "wp"
+      }
+    }
   }
 }
 ```
 
-## Connecting External Clients
+Alternatively call `auth` in the editor and pick **Connect an NV oOS site**, which
+opens a local form to enter the URL and credential. `--setup` runs the same flow
+in the terminal.
 
-### Zed Editor
+## Troubleshooting
 
-Add to `~/.config/zed/settings.json`:
-
-```json
-{
-  "assistant": {
-    "type": "acp",
-    "endpoint": "https://yoursite.com/wp-json/mcp-ai/v1/acp",
-    "auth": { "type": "bearer", "token": "YOUR_ASSISTANT_CREDENTIAL" }
-  }
-}
-```
-
-### Claude Desktop / MCP stdio clients
-
-Use `bin/mcp-bridge.js` to bridge the MCP stdio transport to the ACP HTTP endpoint:
-
-```bash
-node bin/mcp-bridge.js --url https://yoursite.com/wp-json/mcp-ai/v1 --token YOUR_TOKEN
-```
-
-## Authentication
-
-The ACP server accepts the same authentication methods as the main REST API:
-
-| Method | Header |
-|--------|--------|
-| WordPress Nonce | `X-WP-Nonce` |
-| Assistant Bearer Token | `Authorization: Bearer cred_xxxxx.SECRET` |
-| Auth0 Token (Pro) | `Authorization: Bearer <Auth0-token>` |
-
-## REST Endpoint
-
-```
-POST /wp-json/mcp-ai/v1/acp
-```
-
-Standard JSON-RPC 2.0 request body. SSE streaming responses use `Content-Type: text/event-stream`.
-
-## Testing
-
-PHPUnit scaffolding is in `tests/acp/`. Run:
-
-```bash
-vendor/bin/phpunit tests/acp/
-```
-
-## Filters & Actions
-
-| Hook | Type | Description |
-|------|------|-------------|
-| `wp_mcp_ai_acp_session_created` | action | Fires when a new ACP session is created. Args: `$session_id`, `$assistant_id`. |
-| `wp_mcp_ai_acp_session_closed` | action | Fires when an ACP session ends. Args: `$session_id`. |
-| `wp_mcp_ai_acp_require_approval` | filter | Override whether tool calls require HITL approval. Return `bool`. |
-
-## Related
-
-- [MCP Bridge (`bin/mcp-bridge.js`)](../../bin/README.md)
-- [REST API Reference](../rest-api.md)
-- [Orchestration Phases 1–7](../ORCHESTRATION_REFERENCE.md)
-- [EXTERNAL_SERVICES.md](../EXTERNAL_SERVICES.md)
+| Symptom | Cause / fix |
+|---|---|
+| 404 on `/acp` | `enable_acp_server` is off, or PHP < 8.2 / `lib/core` absent, so routes were not mounted |
+| 401 | Missing/invalid credential; guest tokens are rejected |
+| 403 | Cookie-authenticated user lacks `edit_posts` (filter `wp_mcp_ai_acp_required_capability`) |
+| `-32002` on `session/load` | Session belongs to another user/tenant or expired |
+| Permission prompt never resolves | Keep the prompt stream open and `POST /acp/permission`; the broker fails closed after 120 s |
+| `-32602` on `session/new` | Missing/relative `cwd`, malformed or non-stdio `mcpServers` (direct host calls with a non-empty list are also rejected), or unknown/foreign `_meta.nvoos.assistant_id` |
