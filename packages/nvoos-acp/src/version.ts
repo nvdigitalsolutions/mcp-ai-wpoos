@@ -7,7 +7,7 @@
  */
 
 export const PACKAGE_NAME = '@nvdigitalsolutions/nvoos-acp';
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 export const AGENT_NAME = 'nv-oos';
 export const AGENT_TITLE = 'NV oOS';
 export const PROTOCOL_VERSION = 1;
