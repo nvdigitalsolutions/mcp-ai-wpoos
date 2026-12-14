@@ -212,7 +212,7 @@ Create things in this order so the private hostname is never exposed without Acc
 
 ### 5.4 Worker front door
 
-- [ ] **Workers & Pages → Create → Worker.** Paste [Appendix A](#appendix-a--worker-front-door).
+- [ ] **Workers & Pages → Create → Worker.** Paste the canonical file [`examples/cloudflare-access-worker/src/index.js`](../../../examples/cloudflare-access-worker/src/index.js) (see [Appendix A](#appendix-a--worker-front-door)).
 - [ ] **Settings → Domains & Routes → Add → Custom Domain** → `mcp-private.nvoos.pro`. This creates the proxied DNS record and certificate. (A route plus a manually created proxied record also works; a Custom Domain is fewer moving parts.)
 - [ ] No environment variables are required; the upstream is in the code. If you parameterize it, use a plain variable, not a secret.
 - [ ] Confirm the Worker does **not** match `mcp.nvoos.pro` — the public plane must bypass it.
@@ -436,53 +436,15 @@ Read-only MCP checks:
 
 A Worker Custom Domain on `mcp-private.nvoos.pro` (or the Fallback B hostname). Access runs before it; the Worker forwards the assertion header to the public gateway and streams the response back.
 
-```js
-// SPDX-License-Identifier: GPL-3.0-or-later
-/**
- * Private-plane front door for the NV oOS MCP Gateway.
- *
- * Cloudflare Access authenticates the request before this Worker runs. The
- * Worker forwards the signed Cf-Access-Jwt-Assertion header to the public
- * gateway, which verifies it and maps the caller to access:<sub> or
- * access:svc:<client-id>. The Worker never parses the token and never trusts
- * the unsigned Cf-Access-Authenticated-User-Email header.
- */
-export default {
-	async fetch(request) {
-		const assertion = request.headers.get('cf-access-jwt-assertion');
+**Canonical, tested source:** [`examples/cloudflare-access-worker/src/index.js`](../../../examples/cloudflare-access-worker/src/index.js) (tests: [`src/index.test.js`](../../../examples/cloudflare-access-worker/src/index.test.js)). Paste that file into the dashboard's Quick Edit. If this page and the file ever disagree, the file wins.
 
-		// Defence in depth: if the Access application is removed by mistake,
-		// fail closed here rather than silently proxying to the public origin.
-		if (!assertion) {
-			return new Response('Access required', { status: 401 });
-		}
+The contract the tests pin:
 
-		const upstream = new URL(request.url);
-		upstream.protocol = 'https:';
-		upstream.hostname = 'mcp.nvoos.pro';
-		upstream.port = '';
-
-		const headers = new Headers(request.headers);
-		// Host and Content-Length are derived from the new URL/body; forwarding
-		// them produces invalid subrequests. The Access cookie is unnecessary
-		// on the public origin, so it is not forwarded either.
-		headers.delete('host');
-		headers.delete('content-length');
-		headers.delete('cookie');
-
-		const response = await fetch(upstream.toString(), {
-			method: request.method,
-			headers,
-			body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
-			redirect: 'manual',
-		});
-
-		// Stream the body through: tool calls and long responses must not be
-		// buffered in the Worker.
-		return new Response(response.body, response);
-	},
-};
-```
+- no `Cf-Access-Jwt-Assertion` → `401`, and the upstream is never called;
+- a valid assertion is forwarded unchanged;
+- `host`, `content-length`, and `cookie` are stripped from the upstream request;
+- the path and query are preserved, and the method and body are forwarded;
+- the upstream status, headers, and body are streamed back without buffering.
 
 Notes:
 

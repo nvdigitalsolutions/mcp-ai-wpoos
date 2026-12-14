@@ -1,0 +1,43 @@
+name: Cloudflare Access Worker Tests
+
+# Dependency-free node:test suite for the private-plane front door in
+# examples/cloudflare-access-worker. Nothing is installed, nothing is
+# deployed, and no Cloudflare credential is used: the job proves the
+# fail-closed and header-forwarding behaviour the owner runbook relies on.
+
+on:
+  pull_request:
+    paths:
+      - 'examples/cloudflare-access-worker/**'
+      - '.github/workflows/cloudflare-access-worker-tests.yml'
+  push:
+    branches: [ alpha-working, main ]
+    paths:
+      - 'examples/cloudflare-access-worker/**'
+      - '.github/workflows/cloudflare-access-worker-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-access-worker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: node --test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run the test suite
+        working-directory: examples/cloudflare-access-worker
+        run: npm test
