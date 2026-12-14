@@ -1,13 +1,13 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-plugin
-description: Complete operational guide for the NV oOS (Open Operator System) WordPress plugin in Docker/WSL2 — setup, assistant creation, credential tokens, MCP tool calling, API key auto-detection, env var bridging, common fixes, and IGCSE study configuration. Use when setting up the plugin for the first time, creating assistants programmatically, generating MCP bridge tokens, troubleshooting Docker path issues, bridging API keys, or calling tools via JSON-RPC over HTTP.
+description: Operational guide for the NV oOS (Open Operator System) WordPress plugin in Docker/WSL2 — setup, assistant creation, credential tokens, MCP tool calling, API key auto-detection, env bridging, common fixes, and IGCSE study setup. Use when setting up the plugin, creating assistants, generating MCP bridge tokens, troubleshooting Docker paths, bridging API keys, calling tools via JSON-RPC, or tuning bootstrap/autoload cost.
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
   plugin-version: "1.2.34"
   plugin-version-tested: "1.2.34"
-  last-updated: "2026-12-12"
+  last-updated: "2026-12-14"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
@@ -1162,6 +1162,22 @@ refreshes defaults (`gemini-3.8-flash`, `gemini-3.8-live`, `gpt-realtime-2.1`).
 ---
 
 ## Plugin Internals Reference
+
+### Bootstrap autoload & performance (v1.2.36+)
+
+- `includes/bootstrap/loader.php` skips loader-guarded class-only requires via
+  the Composer classmap (`wp_mcp_ai_class_exists_via_autoload()`); files with
+  top-level functions/include-time side effects stay eager in
+  `wp_mcp_ai_autoload_side_effect_files()`, enforced by
+  `tests/test-loader-autoload-classmap.php` (update both together).
+- Pro's `addons/pro/vendor/autoload.php` is lazy-loaded by a prepended
+  `spl_autoload_register` shim (`wp_mcp_ai_pro_register_vendor_autoload_shim()`)
+  instead of being required in `wp_mcp_ai_pro_init()`; forced before
+  `wp_mcp_ai_pro_register_tools()`.
+- Admin requests still eagerly register base+Pro tools (~+1,271 files / ~366 ms
+  on a full-toolkit site); lazy tool registration is the next candidate.
+- Function contract, prefix list, stale-classmap trap, profiling recipe and
+  measurements: [reference/bootstrap-autoload-performance.md](reference/bootstrap-autoload-performance.md).
 
 ### Key Classes
 

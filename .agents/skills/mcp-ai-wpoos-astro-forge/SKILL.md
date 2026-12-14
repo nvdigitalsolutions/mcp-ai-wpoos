@@ -1,6 +1,6 @@
 ---
 name: mcp-ai-wpoos-astro-forge
-description: "Ops guide for the NV oOS Astro Forge (Proposal 096): the WP→Astro frontend generator in examples/nvoos-astro-forge (scaffold CLI, templates, loaders, sanitizer, CI gate). Use when forging a customer frontend, adding a template or collection, debugging the e2e gate, continuing the wc/v3 Woo loader and MCP tool surface, running the design-rebuild loop (design block, contrast audit, forge verify), working the forms bridge, or curating CMS editorial media (media manifest, EditorialBand, lifestyle imagery)."
+description: "Ops guide for the NV oOS Astro Forge: the WP→Astro frontend generator in examples/nvoos-astro-forge (scaffold CLI, templates, loaders, sanitizer, CI gate). Use when forging a frontend, adding a template or collection, debugging the e2e gate, extending the wc/v3 Woo loader and MCP tools, running the design-rebuild loop (design block, contrast audit, verify), working the forms bridge, or curating CMS media (media manifest, EditorialBand, imagery)."
 ---
 
 # NV oOS Astro Forge — ops guide (Proposal 096 Phase 0)
@@ -1519,4 +1519,5 @@ Settings → Forge Bridge → Public site, or pin it fleet-wide with
 before `template_redirect`, so a cached `200` looks like a broken redirect.
 Clearing `wp-content/cache/breeze` is not enough — `curl -X PURGE` the path
 against Varnish. Full matrix and traps:
-[`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md).
+[`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md)
+(also covers Cloudflare Bot Fight Mode on the CMS admin, the `/wp-admin` trailing-slash `http://` redirect, the headless cleanup checklist and dead CMS plugin asset references, updated 2026-12-14).
