@@ -11,12 +11,14 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process';
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { ErrorCodes, JsonRpcError } from '../protocol/errors.js';
 import { VERSION } from '../version.js';
 
 const MCP_PROTOCOL_VERSION = '2025-06-18';
-const DEFAULT_INIT_TIMEOUT_MS = 5000;
+const DEFAULT_INIT_TIMEOUT_MS = 15000;
 
 export interface McpEnvVariable {
 	name: string;
@@ -40,6 +42,102 @@ function invalidParams(message: string): JsonRpcError {
 
 function isAbsoluteCommand(command: string): boolean {
 	return /^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(command);
+}
+
+function isBareCommand(command: string): boolean {
+	return !command.includes('/') && !command.includes('\\');
+}
+
+function getEnv(env: NodeJS.ProcessEnv, key: string): string | undefined {
+	if (env[key] !== undefined) {
+		return env[key];
+	}
+	const wanted = key.toLowerCase();
+	for (const [name, value] of Object.entries(env)) {
+		if (name.toLowerCase() === wanted) {
+			return value;
+		}
+	}
+	return undefined;
+}
+
+function isRegularFile(candidate: string): boolean {
+	try {
+		return statSync(candidate).isFile();
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Windows clients (Zed included) commonly send bare executable names such as
+ * `npx`, `node` or `cmd`. Node's spawn resolves `.exe` via PATH on its own but
+ * cannot launch `.cmd`/`.bat` shims without a shell, so resolve bare names
+ * against PATH + PATHEXT here.
+ */
+function resolveWindowsCommand(command: string, env: NodeJS.ProcessEnv): string {
+	if (!isBareCommand(command)) {
+		return command;
+	}
+
+	const pathValue = getEnv(env, 'PATH') ?? '';
+	const extensions = (getEnv(env, 'PATHEXT') ?? '.COM;.EXE;.BAT;.CMD')
+		.split(';')
+		.map((extension) => extension.trim())
+		.filter((extension) => extension !== '');
+	const hasExtension = /\.[^./\\]+$/.test(command);
+
+	for (const rawDirectory of pathValue.split(';')) {
+		const directory = rawDirectory.trim().replace(/^"(.*)"$/, '$1');
+		if (directory === '') {
+			continue;
+		}
+		if (hasExtension) {
+			const candidate = join(directory, command);
+			if (isRegularFile(candidate)) {
+				return candidate;
+			}
+			continue;
+		}
+		for (const extension of extensions) {
+			const candidate = join(directory, command + extension);
+			if (isRegularFile(candidate)) {
+				return candidate;
+			}
+		}
+	}
+
+	return command;
+}
+
+function quoteWindowsCmdArg(value: string): string {
+	if (value === '') {
+		return '""';
+	}
+	return /[ \t"&|<>^()]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+function spawnSpec(
+	command: string,
+	args: string[],
+	env: NodeJS.ProcessEnv,
+): { file: string; args: string[]; windowsVerbatimArguments: boolean } {
+	if (process.platform !== 'win32') {
+		return { file: command, args, windowsVerbatimArguments: false };
+	}
+
+	const resolved = resolveWindowsCommand(command, env);
+	if (!/\.(?:cmd|bat)$/i.test(resolved)) {
+		return { file: resolved, args, windowsVerbatimArguments: false };
+	}
+
+	const comspec = getEnv(env, 'ComSpec') ?? 'cmd.exe';
+	const commandLine = [resolved, ...args].map(quoteWindowsCmdArg).join(' ');
+	return {
+		file: comspec,
+		args: ['/d', '/s', '/c', `"${commandLine}"`],
+		windowsVerbatimArguments: true,
+	};
 }
 
 /**
@@ -78,9 +176,14 @@ export function parseMcpServers(value: unknown): McpServerConfig[] {
 		}
 
 		const command = typeof entry.command === 'string' ? entry.command : '';
-		if (command === '' || !isAbsoluteCommand(command)) {
+		if (command.trim() === '' || /[\r\n\0]/.test(command)) {
 			throw invalidParams(
-				`Invalid params: MCP server "${name}" command must be an absolute path`,
+				`Invalid params: MCP server "${name}" command must be a non-empty executable name or path`,
+			);
+		}
+		if (!isAbsoluteCommand(command) && !isBareCommand(command)) {
+			throw invalidParams(
+				`Invalid params: MCP server "${name}" command must be an absolute path or a bare executable name`,
 			);
 		}
 
@@ -139,10 +242,12 @@ export class McpStdioClient {
 
 			let child: ChildProcess;
 			try {
-				child = spawn(config.command, config.args, {
+				const spec = spawnSpec(config.command, config.args, env);
+				child = spawn(spec.file, spec.args, {
 					env,
 					stdio: ['pipe', 'pipe', 'ignore'],
 					windowsHide: true,
+					windowsVerbatimArguments: spec.windowsVerbatimArguments,
 				});
 			} catch {
 				reject(invalidParams(`Could not start MCP server "${config.name}"`));

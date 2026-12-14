@@ -10,10 +10,12 @@
  * they can carry secrets such as the TCK canary.
  */
 import { spawn } from 'node:child_process';
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { ErrorCodes, JsonRpcError } from '../protocol/errors.js';
 import { VERSION } from '../version.js';
 const MCP_PROTOCOL_VERSION = '2025-06-18';
-const DEFAULT_INIT_TIMEOUT_MS = 5000;
+const DEFAULT_INIT_TIMEOUT_MS = 15000;
 function isRecord(value) {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -22,6 +24,88 @@ function invalidParams(message) {
 }
 function isAbsoluteCommand(command) {
     return /^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(command);
+}
+function isBareCommand(command) {
+    return !command.includes('/') && !command.includes('\\');
+}
+function getEnv(env, key) {
+    if (env[key] !== undefined) {
+        return env[key];
+    }
+    const wanted = key.toLowerCase();
+    for (const [name, value] of Object.entries(env)) {
+        if (name.toLowerCase() === wanted) {
+            return value;
+        }
+    }
+    return undefined;
+}
+function isRegularFile(candidate) {
+    try {
+        return statSync(candidate).isFile();
+    }
+    catch {
+        return false;
+    }
+}
+/**
+ * Windows clients (Zed included) commonly send bare executable names such as
+ * `npx`, `node` or `cmd`. Node's spawn resolves `.exe` via PATH on its own but
+ * cannot launch `.cmd`/`.bat` shims without a shell, so resolve bare names
+ * against PATH + PATHEXT here.
+ */
+function resolveWindowsCommand(command, env) {
+    if (!isBareCommand(command)) {
+        return command;
+    }
+    const pathValue = getEnv(env, 'PATH') ?? '';
+    const extensions = (getEnv(env, 'PATHEXT') ?? '.COM;.EXE;.BAT;.CMD')
+        .split(';')
+        .map((extension) => extension.trim())
+        .filter((extension) => extension !== '');
+    const hasExtension = /\.[^./\\]+$/.test(command);
+    for (const rawDirectory of pathValue.split(';')) {
+        const directory = rawDirectory.trim().replace(/^"(.*)"$/, '$1');
+        if (directory === '') {
+            continue;
+        }
+        if (hasExtension) {
+            const candidate = join(directory, command);
+            if (isRegularFile(candidate)) {
+                return candidate;
+            }
+            continue;
+        }
+        for (const extension of extensions) {
+            const candidate = join(directory, command + extension);
+            if (isRegularFile(candidate)) {
+                return candidate;
+            }
+        }
+    }
+    return command;
+}
+function quoteWindowsCmdArg(value) {
+    if (value === '') {
+        return '""';
+    }
+    return /[ \t"&|<>^()]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+function spawnSpec(command, args, env) {
+    if (process.platform !== 'win32') {
+        return { file: command, args, windowsVerbatimArguments: false };
+    }
+    const resolved = resolveWindowsCommand(command, env);
+    if (!/\.(?:cmd|bat)$/i.test(resolved)) {
+        return { file: resolved, args, windowsVerbatimArguments: false };
+    }
+    const comspec = getEnv(env, 'ComSpec') ?? 'cmd.exe';
+    const commandLine = [resolved, ...args].map(quoteWindowsCmdArg).join(' ');
+    return {
+        file: comspec,
+        args: ['/d', '/s', '/c', `"${commandLine}"`],
+        windowsVerbatimArguments: true,
+    };
 }
 /**
  * Validate and normalise ACP `mcpServers`. Only stdio entries are supported;
@@ -51,8 +135,11 @@ export function parseMcpServers(value) {
             throw invalidParams('Invalid params: MCP server name is required');
         }
         const command = typeof entry.command === 'string' ? entry.command : '';
-        if (command === '' || !isAbsoluteCommand(command)) {
-            throw invalidParams(`Invalid params: MCP server "${name}" command must be an absolute path`);
+        if (command.trim() === '' || /[\r\n\0]/.test(command)) {
+            throw invalidParams(`Invalid params: MCP server "${name}" command must be a non-empty executable name or path`);
+        }
+        if (!isAbsoluteCommand(command) && !isBareCommand(command)) {
+            throw invalidParams(`Invalid params: MCP server "${name}" command must be an absolute path or a bare executable name`);
         }
         let args = [];
         if (entry.args !== undefined && entry.args !== null) {
@@ -100,10 +187,12 @@ export class McpStdioClient {
             }
             let child;
             try {
-                child = spawn(config.command, config.args, {
+                const spec = spawnSpec(config.command, config.args, env);
+                child = spawn(spec.file, spec.args, {
                     env,
                     stdio: ['pipe', 'pipe', 'ignore'],
                     windowsHide: true,
+                    windowsVerbatimArguments: spec.windowsVerbatimArguments,
                 });
             }
             catch {

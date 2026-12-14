@@ -39,7 +39,7 @@ test('initialize advertises truthful capabilities and gates terminal auth', asyn
 		assert.equal(result.protocolVersion, 1);
 		assert.equal(result.agentInfo.name, 'nv-oos');
 		assert.equal(result.agentInfo.title, 'NV oOS');
-		assert.equal(result.agentInfo.version, '0.1.1');
+		assert.equal(result.agentInfo.version, '0.1.2');
 		assert.equal(result.agentCapabilities.loadSession, true);
 		assert.equal(result.agentCapabilities.promptCapabilities.embeddedContext, true);
 		assert.equal(result.authMethods.length, 1);
@@ -115,12 +115,19 @@ test('session lifecycle: new, list, load replay, resume, set_config_option, dele
 		const missingCwd = await agent.request('session/new', {});
 		assert.equal(missingCwd.error.code, -32602);
 
-		const withMcp = await agent.request('session/new', {
+		const relativeMcp = await agent.request('session/new', {
 			cwd: '/work',
-			mcpServers: [{ name: 'local', command: 'node', args: [], env: [] }],
+			mcpServers: [{ name: 'local', command: './bin/server', args: [], env: [] }],
 		});
-		assert.equal(withMcp.error.code, -32602);
-		assert.match(withMcp.error.message, /absolute path/);
+		assert.equal(relativeMcp.error.code, -32602);
+		assert.match(relativeMcp.error.message, /absolute path or a bare executable name/);
+
+		const emptyMcp = await agent.request('session/new', {
+			cwd: '/work',
+			mcpServers: [{ name: 'local', command: '   ', args: [], env: [] }],
+		});
+		assert.equal(emptyMcp.error.code, -32602);
+		assert.match(emptyMcp.error.message, /non-empty executable name or path/);
 
 		const withHttpMcp = await agent.request('session/new', {
 			cwd: '/work',
@@ -444,6 +451,47 @@ test('client stdio MCP servers are connected and never leak env values', async (
 
 		const deleted = await agent.request('session/delete', { sessionId });
 		assert.deepEqual(deleted.result, {});
+		assertPurity(agent);
+	} finally {
+		await agent.close();
+		await host.close();
+		temp.cleanup();
+	}
+});
+
+test('bare MCP server commands resolve via PATH and unreachable servers are skipped', async () => {
+	const host = await startMockHost({ backend: 'wp' });
+	const temp = makeTempConfig();
+	const markerPath = path.join(temp.directory, 'mcp-bare-marker.json');
+	const agent = spawnAgent({ env: baseEnv(host) });
+	try {
+		await agent.initialize({});
+		const created = await agent.request('session/new', {
+			cwd: '/work',
+			mcpServers: [
+				{
+					name: 'bare-node-stub',
+					command: 'node',
+					args: [MCP_STUB_PATH, markerPath],
+					env: [],
+				},
+				{
+					name: 'missing-server',
+					command: 'nvoos-acp-missing-command-xyz',
+					args: [],
+					env: [],
+				},
+			],
+		});
+		assert.equal(created.error, undefined, JSON.stringify(created.error));
+		assert.equal(fs.existsSync(markerPath), true);
+		assert.match(agent.stderr, /missing-server/);
+
+		const promptResult = await agent.request('session/prompt', {
+			sessionId: created.result.sessionId,
+			prompt: [{ type: 'text', text: 'hello' }],
+		});
+		assert.deepEqual(promptResult.result, { stopReason: 'end_turn' });
 		assertPurity(agent);
 	} finally {
 		await agent.close();
