@@ -1,11 +1,11 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-test-suite
-description: "Repair and triage guide for the NV oOS PHPUnit suite: Docker test environment (incl. cross-worktree one-off runners), CI log triage, and 102 recurring root-cause patterns (hook resets, singleton interference, WP_Error envelope drift, coverage-manifest drift, static-registry leaks, fallback-autoloader masking, queue-worker failure contracts). Use when fixing failing PHPUnit tests, triaging CI logs, repairing test drift, deciding between a production fix and a test fix, or starting a new fix cluster."
+description: "Repair and triage guide for the NV oOS PHPUnit suite: Docker test environment, CI log triage, and 102 recurring root-cause patterns (hook resets, singleton interference, WP_Error envelope drift, coverage-manifest drift, static-registry leaks, fallback-autoloader masking, queue-worker failure contracts). Use when fixing failing PHPUnit tests, triaging CI logs, repairing test drift, or deciding production vs test fixes."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  last-updated: "2026-12-11"
+  last-updated: "2026-12-14"
   plugin-version: "1.2.14"
   plugin-version-tested: "1.2.14"
 ---
@@ -100,19 +100,34 @@ Rules:
   `( new Application() )->run( $argv )` (`Application::main()` was PHPUnit
   9). Full recipe: `reference/test-environments.md` § "No-dev vendor shim".
   Delete the shim before committing.
-- **PHPUnit 11.5 single-file args need the class name to match the
-  basename.** `TestSuiteLoader::load()` requires the test class short name
-  to *end with* the file basename and does not normalise `-` to `_`, so
+- **PHPUnit 11.5 single-file args need the class name to match the basename.**
+  `TestSuiteLoader::load()` requires the test class short name to *end with*
+  the file basename and, unless patched, does not normalise `-` to `_`, so
   `vendor/bin/phpunit tests/test-foo-bar.php` (class `Test_Foo_Bar`) prints
-  `Class test-foo-bar cannot be found in …` and executes nothing. Run a
-  temp filename-matched copy instead
-  (`cp tests/test-foo-bar.php tests/test_foo_bar.php`, run that path, delete
-  it after). **Do not "fix" this by renaming test files repo-wide:** CI runs
-  20k+ tests on the same PHPUnit version with zero such warnings
-  (2026-11-11: 20,467 tests, `grep -c "cannot be found"` = 0), so this is a
-  local-environment divergence — `TestSuite::addTestFile()` downgrades the
-  exception to a PHPUnit warning, so a full-suite *local* run just skips
-  those files.
+  `Class test-foo-bar cannot be found in …` and executes nothing. This repo
+  carries the fix in `composer.json` →
+  `patches/phpunit11-allow-wordpress-test-naming.patch` (applied by
+  `composer install`, which adds normalization + a fallback to the first
+  concrete `TestCase` subclass in the file). **Check the mounted vendor volume
+  first:** `grep -c 'WordPress-style test files'
+  /v/phpunit/phpunit/src/Runner/TestSuiteLoader.php` — `1` = patched. A volume
+  built before the patch (e.g. `wt177-vendor`, 2026-12-14) is unpatched and
+  reproduces the failure; use a patched complete volume (e.g.
+  `stark-linden-vendor`, `places-ci-vendor`) or run a temp filename-matched
+  copy (`cp tests/test-foo-bar.php tests/test_foo_bar.php`, run that path,
+  delete it after). **Do not rename test files repo-wide** — CI runs 20k+
+  tests with zero such warnings. Directory discovery has no such rule, which is
+  why the file is green in CI while a single-file local run fails.
+- **Read-only plugin mount breaks the SQLite fallback.** With the bind mount
+  `:ro` and no `WP_DB_HOST`, `tests/bootstrap.php` + `wp-tests-config.php`
+  point SQLite at `.codex-wordpress/tests-database` inside the plugin tree and
+  install dies with `SQLSTATE[HY000]: General error: 8 attempt to write a
+  readonly database` (`wp_die()` → exit 1). Pass the MySQL env explicitly:
+  `-e WP_CORE_DIR=/var/www/html -e WP_DB_HOST=oos-wp-db -e WP_DB_NAME=wordpress_test
+  -e WP_DB_USER=wordpress -e WP_DB_PASSWORD=wordpress` and mount
+  `oos-wp_wp_core:/var/www/html` plus the patched vendor volume. For a slow
+  9p bind mount, see the Linux-native named-volume copy in
+  `reference/test-environments.md` (2026-12-14).
 - **phpcs cannot find `WordPress` after a vendor restore.** Symptom:
   `Referenced sniff "WordPress" does not exist. ERROR: No sniffs were
   registered.` The `installed_paths` setting lives in

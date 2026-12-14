@@ -507,6 +507,159 @@ if ( ! function_exists( 'wp_mcp_ai_pro_vendor_incomplete_notice' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_mcp_ai_pro_vendor_class_prefixes' ) ) {
+	/**
+	 * Class prefixes provided by the Pro addon's Composer vendor tree.
+	 *
+	 * Kept narrow so the lazy autoloader shim does not load the Pro vendor
+	 * autoloader for classes owned by WordPress or the base plugin's vendor
+	 * tree (e.g. Symfony\Component\Process, Psr\Log).
+	 *
+	 * @since 1.2.36
+	 *
+	 * @return string[]
+	 */
+	function wp_mcp_ai_pro_vendor_class_prefixes() {
+		return array(
+			'Complex\\',
+			'Composer\\Pcre\\',
+			'DVDoug\\BoxPacker\\',
+			'Dompdf\\',
+			'FontLib\\',
+			'Masterminds\\',
+			'Matrix\\',
+			'PhpOffice\\',
+			'Psr\\SimpleCache\\',
+			'Sabberworm\\',
+			'Safe\\',
+			'Smalot\\',
+			'Svg\\',
+			'Symfony\\Component\\Yaml\\',
+			'Symfony\\Polyfill\\Ctype\\',
+			'Symfony\\Polyfill\\Mbstring\\',
+			'ZipStream\\',
+			'thiagoalessio\\TesseractOCR\\',
+			// Global classes shipped by vendor packages (TCPDF, QR codes, OCR).
+			'TCPDF',
+			'QRcode',
+			'PDF417',
+			'Datamatrix',
+			'TesseractOCR',
+		);
+	}
+}
+
+if ( ! function_exists( 'wp_mcp_ai_pro_should_trigger_vendor_autoload' ) ) {
+	/**
+	 * Whether a class name belongs to a Pro vendor dependency.
+	 *
+	 * @since 1.2.36
+	 *
+	 * @param string $class_name Class name requested by PHP's autoloader.
+	 * @return bool
+	 */
+	function wp_mcp_ai_pro_should_trigger_vendor_autoload( $class_name ) {
+		foreach ( wp_mcp_ai_pro_vendor_class_prefixes() as $prefix ) {
+			if ( 0 === strncmp( $class_name, $prefix, strlen( $prefix ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
+if ( ! function_exists( 'wp_mcp_ai_pro_load_vendor_autoloader' ) ) {
+	/**
+	 * Load the Pro addon's Composer vendor autoloader on demand.
+	 *
+	 * Requiring vendor/autoload.php eagerly runs its files map (including ~170
+	 * thecodingmachine/safe and dependency files) on every request. This loads it
+	 * only when a Pro dependency class is requested or Pro tools are registered.
+	 *
+	 * @since 1.2.36
+	 *
+	 * @return bool True when the vendor autoloader is loaded and usable.
+	 */
+	function wp_mcp_ai_pro_load_vendor_autoloader() {
+		static $status = null;
+
+		if ( null !== $status ) {
+			return $status;
+		}
+
+		$status = false;
+
+		if ( version_compare( PHP_VERSION, '8.1.0', '<' ) ) {
+			return false;
+		}
+
+		$pro_vendor_autoload = WP_MCP_AI_PRO_PATH . 'vendor/autoload.php';
+		if ( ! file_exists( $pro_vendor_autoload ) ) {
+			return false;
+		}
+
+		$vendor_check = wp_mcp_ai_pro_vendor_is_intact();
+		if ( true !== $vendor_check ) {
+			if ( is_admin() && function_exists( 'add_action' ) ) {
+				add_action(
+					'admin_notices',
+					function () use ( $vendor_check ) {
+						wp_mcp_ai_pro_vendor_incomplete_notice( $vendor_check );
+					}
+				);
+			}
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug-only diagnostics for a broken vendor install.
+				error_log( 'WP MCP AI Pro: vendor autoload incomplete, Pro disabled. Missing: ' . implode( ', ', $vendor_check ) );
+			}
+			return false;
+		}
+
+		$loader = require $pro_vendor_autoload;
+		if ( is_object( $loader ) ) {
+			$GLOBALS['wp_mcp_ai_pro_composer_loader'] = $loader;
+		}
+
+		$status = true;
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_mcp_ai_pro_register_vendor_autoload_shim' ) ) {
+	/**
+	 * Register an autoloader shim that loads the Pro vendor autoloader lazily.
+	 *
+	 * @since 1.2.36
+	 *
+	 * @return void
+	 */
+	function wp_mcp_ai_pro_register_vendor_autoload_shim() {
+		if ( ! empty( $GLOBALS['wp_mcp_ai_pro_vendor_shim_registered'] ) ) {
+			return;
+		}
+		$GLOBALS['wp_mcp_ai_pro_vendor_shim_registered'] = true;
+
+		spl_autoload_register(
+			static function ( $class_name ) {
+				if ( isset( $GLOBALS['wp_mcp_ai_pro_composer_loader'] ) && is_object( $GLOBALS['wp_mcp_ai_pro_composer_loader'] ) ) {
+					return;
+				}
+				if ( ! wp_mcp_ai_pro_should_trigger_vendor_autoload( $class_name ) ) {
+					return;
+				}
+				if ( ! wp_mcp_ai_pro_load_vendor_autoloader() ) {
+					return;
+				}
+				if ( isset( $GLOBALS['wp_mcp_ai_pro_composer_loader'] ) && is_object( $GLOBALS['wp_mcp_ai_pro_composer_loader'] ) ) {
+					$GLOBALS['wp_mcp_ai_pro_composer_loader']->loadClass( $class_name );
+				}
+			},
+			true,
+			true
+		);
+	}
+}
+
 if ( ! function_exists( 'wp_mcp_ai_pro_incomplete_install_notice' ) ) {
 	/**
 	 * Display an admin notice when critical Pro addon files are missing.
@@ -555,7 +708,11 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 			return;
 		}
 
-		// Load Pro addon vendor autoload (for phpspreadsheet and other PHP 8.1+ dependencies).
+		// Defer loading the Pro addon vendor autoloader until a Pro dependency
+		// is actually requested. Its Composer files map eagerly includes ~170
+		// files (thecodingmachine/safe and dependencies) on every request; the
+		// lazy shim below loads it on first use and wp_mcp_ai_pro_register_tools()
+		// loads it before Pro tool files are required.
 		if ( version_compare( PHP_VERSION, '8.1.0', '>=' ) ) {
 			$pro_vendor_autoload = WP_MCP_AI_PRO_PATH . 'vendor/autoload.php';
 			if ( file_exists( $pro_vendor_autoload ) ) {
@@ -578,7 +735,7 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 					}
 					return;
 				}
-				require_once $pro_vendor_autoload;
+				wp_mcp_ai_pro_register_vendor_autoload_shim();
 			}
 		}
 
@@ -773,6 +930,10 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 	 * @param WP_MCP_AI_Core_Server|WP_MCP_AI_Tool_Registry $registry Tool registry or server instance.
 	 */
 	function wp_mcp_ai_pro_register_tools( $registry ) {
+		// Tool classes and their helpers can call Safe\* functions provided by the
+		// Pro vendor files map, so load the vendor autoloader before requiring them.
+		wp_mcp_ai_pro_load_vendor_autoloader();
+
 		// Get settings for conditional tool loading.
 		$settings = get_option( 'wp_mcp_ai_settings', array() );
 
