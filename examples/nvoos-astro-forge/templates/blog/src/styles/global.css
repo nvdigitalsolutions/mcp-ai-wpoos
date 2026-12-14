@@ -4685,6 +4685,12 @@ h3.legacy-heading {
 	max-width: 72ch;
 }
 
+/* The classifier emits one text block per source row, so consecutive
+ * paragraphs are sibling blocks rather than `p + p`. */
+.legacy-text + .legacy-text {
+	margin-top: var(--forge-space-3, 1.25rem);
+}
+
 .legacy-text > :first-child {
 	margin-top: 0;
 }
