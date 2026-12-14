@@ -1164,6 +1164,14 @@ const DEFAULT_TOKENS: Record<string, string> = {
 	space: '1rem',
 	'space-sm': '0.5rem',
 	'space-lg': '2rem',
+	// The numeric steps the legacy-content rules reference without fallbacks
+	// (`.legacy-heading` margins). An undefined step makes the whole
+	// declaration invalid at computed-value time and collapses the spacing.
+	'space-1': '0.25rem',
+	'space-2': '0.625rem',
+	'space-3': '1.25rem',
+	'space-4': '2rem',
+	'space-5': '3rem',
 	// The site container width — a SITE measure, not a prose measure
 	// (72ch ≈ 470px at 13px body text squeezed the rebuilt bands).
 	measure: '75rem',
