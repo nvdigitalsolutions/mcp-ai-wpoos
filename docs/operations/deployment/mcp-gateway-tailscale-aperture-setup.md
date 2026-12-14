@@ -573,3 +573,33 @@ node bin/check-tool-names.mjs \
 ```
 
 Exit codes: `0` pass, `1` invalid names, `2` usage/transport error. The key is never printed.
+
+## Appendix D — Cloudflare Access (people/clients, optional)
+
+Use this variant when the consumer is a person or client on an unmanaged
+device. Machines we control should use Serve instead.
+
+1. DNS: create `mcp-private.nvoos.pro`, proxied through Cloudflare, pointing
+   at the same gateway. Do **not** gate `mcp.nvoos.pro`.
+2. Access application: hostname `mcp-private.nvoos.pro`, session duration
+   matched to the longest SSE stream, policy allowing the owner and named
+   client emails (or an IdP group).
+3. Origin hardening: allowlist Cloudflare IPs or put the origin behind
+   Cloudflare Tunnel. Without this, Access is bypassable by hitting the origin.
+4. Middleware: validate `Cf-Access-Jwt-Assertion` against the team JWKS
+   (`aud`, `iss`, `exp`), then map to the gateway identity fields:
+
+   ```js
+   req.gatewayKeyId = `access:${ payload.sub }`;
+   req.gatewayClaims = { email: payload.email, ...payload.custom };
+   req.gatewayScopes = payload.custom?.scopes ?? [];
+   ```
+
+5. Policy: add a catch-all deny (the evaluator defaults to allow), then allow
+   the tools each person or client may use.
+6. Service tokens: issue `CF-Access-Client-Id` + `CF-Access-Client-Secret`
+   for scripts and agents that cannot complete an interactive login.
+7. Verify: an unauthenticated request redirects to SSO; an authenticated
+   request reaches `initialize`; an unsupported tool is denied by policy.
+8. Rollback: disable the Access application and remove the private hostname;
+   the public plane is untouched.

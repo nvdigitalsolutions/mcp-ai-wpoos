@@ -92,6 +92,10 @@ which stalled Aperture's legacy standalone-SSE connect at `TOOLS: None`.
 workaround can be removed after deploy; leaving it on is harmless. See
 Proposal 206 §5.8.
 
+For people or clients on unmanaged devices, gate a **separate** hostname with
+Cloudflare Access and validate `Cf-Access-Jwt-Assertion`; never gate the public
+endpoint. See Proposal 206 §5.8.
+
 ## Endpoints
 
 | Route | Auth | Purpose |

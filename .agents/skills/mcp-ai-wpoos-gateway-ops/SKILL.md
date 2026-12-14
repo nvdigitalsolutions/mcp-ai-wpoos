@@ -385,6 +385,9 @@ Pilot rules:
   for ~30 s is a restart, not a connector failure.
 - Verify with the chat tool picker (`nvoos 1/1`) and `Admin → Logs`
   attribution.
+- People/clients on unmanaged devices: a separate hostname behind Cloudflare
+  Access, with `Cf-Access-Jwt-Assertion` validated and mapped to
+  `gatewayClaims`. Never gate the public `mcp.nvoos.pro`.
 
 ## Cross-references
 

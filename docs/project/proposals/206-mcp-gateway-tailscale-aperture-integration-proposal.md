@@ -43,6 +43,7 @@
 | OQ-5 | Who owns the tailnet policy file, and is it GitOps-managed with tests? | Yes — GitOps + ACL tests before the first production grant. | Phase 1 |
 | OQ-6 | Is Tailnet Lock enabled, and who signs new nodes? | Enable it; document the signing custodian before adding Aperture/private-gateway nodes. | Phase 1 |
 | OQ-7 | Is the public ChatGPT flow's DCR → CIMD migration in scope? | No — track separately. MCP `2026-07-28` deprecates DCR; this proposal does not change the public AS. | — |
+| OQ-8 | **Do private consumers include people or clients on unmanaged devices?** | If yes, gate a separate private hostname with **Cloudflare Access**; if machines only, Tailscale Serve is sufficient. | Phase 3 |
 
 ---
 
@@ -351,6 +352,49 @@ Aperture's own documentation states that capture retention is separate from Chat
 - **No token passthrough.** The gateway's OAuth access tokens remain audience-bound to `https://mcp.nvoos.pro` and are never forwarded upstream or into Aperture. Aperture's connector uses a gateway API key, not a gateway OAuth token.
 - **No `Tailnet`/`TailnetSSH` grants.** Those tools provision nodes and run SSH; they are infrastructure control, not MCP fleet access.
 - **No second identity provider inside the gateway.** Identity comes from Tailscale (via Serve) or from the existing OAuth AS. The gateway does not grow a user database.
+
+### 5.8 People and clients — Cloudflare Access (option, not approved)
+
+Tailscale Serve is the right gate for machines we control; it is the wrong
+gate for a client on an unmanaged laptop. For that audience the edge already
+has the answer: the gateway is proxied through Cloudflare, so Cloudflare
+Access can authenticate humans at the edge without installing anything.
+
+**Shape.** A separate hostname (`mcp-private.nvoos.pro`) points at the same
+gateway. An Access application allows the owner, named client emails, or an
+IdP group. Cloudflare redirects unauthenticated requests to SSO
+(GitHub/Google), then forwards with `Cf-Access-Jwt-Assertion`. The public
+`mcp.nvoos.pro` is never gated, so directory listings and ChatGPT/Claude keep
+working (D-1, D-2).
+
+**Gateway integration.** A private-listener middleware validates the Access
+JWT (JWKS, `aud`, `iss`, `exp`) and maps it onto the fields the gateway already
+uses:
+
+```js
+req.gatewayKeyId = `access:${ payload.sub }`;
+req.gatewayClaims = { email: payload.email, ...payload.custom };
+req.gatewayScopes = payload.custom?.scopes ?? [];
+```
+
+`src/policy/evaluator.js` already evaluates `claims` and `scopes`, so
+per-person tool rules need no new policy engine. The evaluator's no-match
+default is allow, so the private hostname must ship a catch-all deny.
+
+**Service tokens** cover scripts and agents that cannot complete an
+interactive login (`CF-Access-Client-Id` + `CF-Access-Client-Secret`).
+
+**What it does not do.** Access authenticates; it does not authorize MCP
+tools. Tool scoping stays in gateway policy (or Aperture grants, if adopted).
+Third-party MCP clients (Claude Desktop, Zed, ChatGPT) do not perform an
+Access login; they use OAuth or a service token.
+
+**Hardening.** The hostname is still public DNS, so the origin must accept
+traffic only from Cloudflare — allowlist Cloudflare IPs or front it with
+Cloudflare Tunnel. Do not trust `Cf-Access-Authenticated-User-Email` alone;
+verify the JWT. Match session duration to the longest expected SSE stream.
+
+**Effort.** ~1–2 dev-days for the JWT middleware, tests, and one policy.
 
 ---
 
