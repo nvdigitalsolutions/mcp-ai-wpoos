@@ -1,7 +1,8 @@
 #!/bin/sh
 #
 # Run the WordPress Plugin Check (PCP) gate against a ZIP-shaped
-# nvoos-media-studio tree, mirroring the CI plugin-check job.
+# nvoos-media-studio tree, mirroring the media-studio leg of the CI
+# plugin-check matrix job (build-spa-addons.yml / release-spa-addons.yml).
 #
 # Stages the addon with the CI's exact exclude list, provisions a scratch MySQL
 # DB, downloads fresh WP core + plugin-check into a one-off container, runs

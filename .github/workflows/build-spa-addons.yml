@@ -101,6 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       addons: ${{ steps.set-matrix.outputs.addons }}
+      pcp_addons: ${{ steps.set-pcp-matrix.outputs.addons }}
     steps:
       - name: Determine addon matrix
         id: set-matrix
@@ -126,6 +127,17 @@ jobs:
             ]'
             echo 'ADDONS_EOF'
           } >> "$GITHUB_OUTPUT"
+
+      - name: Select WordPress.org Plugin Check addons
+        id: set-pcp-matrix
+        env:
+          ADDONS_JSON: ${{ steps.set-matrix.outputs.addons }}
+        run: |
+          # Only standalone wp.org addons in the selected build matrix get the
+          # Plugin Check gate (docs-hub and media-studio); keep this list in
+          # sync with the addons that ship readme.txt + .distignore.
+          PCP_ADDONS=$(printf '%s' "$ADDONS_JSON" | jq -c '[.[] | select(.slug == "docs-hub" or .slug == "media-studio")]')
+          echo "addons=${PCP_ADDONS}" >> "$GITHUB_OUTPUT"
 
   # ===========================================================================
   # Build each addon (parallel via matrix)
@@ -320,20 +332,24 @@ jobs:
           if-no-files-found: error
 
   # ===========================================================================
-  # WordPress.org Plugin Check for the docs-hub ZIP.
+  # WordPress.org Plugin Check for the standalone wp.org addons in the build
+  # matrix (docs-hub and media-studio).
   #
-  # docs-hub is the only addon in this matrix that ships as a standalone
-  # wp.org plugin (own readme.txt/slug), so its ZIP gets the same
-  # `wp plugin check` gate the base plugin gets in release.yml (R-T-04).
-  # Any ERROR-severity finding fails this job; warnings are surfaced for
-  # triage. Runs whenever docs-hub is part of the build matrix (tag push,
-  # path push, PR, or manual dispatch).
+  # Each addon's built ZIP gets the same `wp plugin check` gate the base
+  # plugin gets in release.yml (R-T-04). Any ERROR-severity finding fails this
+  # job; warnings are surfaced for triage. Runs whenever a wp.org addon is in
+  # the build matrix (path push, PR, or manual dispatch). The matrix comes
+  # from matrix-prep so a single-addon dispatch only checks the built addon.
   # ===========================================================================
   plugin-check:
-    name: Plugin Check (docs-hub)
+    name: Plugin Check (${{ matrix.addon.slug }})
     needs: [matrix-prep, build]
     runs-on: ubuntu-latest
-    if: contains(fromJSON(needs.matrix-prep.outputs.addons).*.slug, 'docs-hub')
+    if: needs.matrix-prep.outputs.pcp_addons != '[]' && needs.matrix-prep.outputs.pcp_addons != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        addon: ${{ fromJSON(needs.matrix-prep.outputs.pcp_addons) }}
 
     # WordPress cannot boot without a database, and `wp plugin check` (and
     # `wp plugin install`) load WordPress — so the PCP job needs a real
@@ -367,7 +383,7 @@ jobs:
       - name: Set version
         id: version
         run: |
-          ADDON="docs-hub"
+          ADDON="${{ matrix.addon.slug }}"
           # Read version from the plugin header (tag releases live in
           # release-spa-addons.yml).
           VERSION=$(grep -E "^\s*\*\s*Version:" "addons/${ADDON}/nvoos-${ADDON}.php" | sed 's/.*Version:\s*//' | tr -d '[:space:]')
@@ -445,10 +461,15 @@ jobs:
         run: |
           set -euo pipefail
           cd /tmp/wp
-          wp plugin check nvoos-docs-hub \
-            --path=/tmp/wp \
-            --format=json \
-            --severity=5 \
+          ADDON="${{ matrix.addon.slug }}"
+          PCP_ARGS=(--path=/tmp/wp --format=json)
+          # docs-hub keeps its historical severity-5 gate; media-studio runs
+          # at FULL severity (the wp.org final-artifact gate).
+          if [ "$ADDON" = "docs-hub" ]; then
+            PCP_ARGS+=(--severity=5)
+          fi
+          wp plugin check "nvoos-${ADDON}" \
+            "${PCP_ARGS[@]}" \
             > /tmp/pcp-report.json 2>/tmp/pcp-stderr.log || PCP_EXIT=$?
           PCP_EXIT="${PCP_EXIT:-0}"
           echo "pcp_exit=${PCP_EXIT}" >> $GITHUB_OUTPUT
@@ -461,34 +482,43 @@ jobs:
           cat /tmp/pcp-report.json || true
           echo "::endgroup::"
 
-          # Count Errors vs Warnings. The report is chunked per file, so
-          # slurp it into one array. OffloadedContent is a known false
-          # positive: it flags the literal raw.githubusercontent.com host
-          # strings used by the SSRF-hardened, host-allowlisted remote-docs
-          # fetcher (disclosed in readme.txt == External Services ==).
-          # Everything else gates.
-          #
-          # Known non-blocking WARNING: PrefixAllGlobals.NonPrefixedTraitFound
-          # on the WP_MCP_AI_Inline_Async_Tick_Trait stub in
-          # includes/jobs/class-nvoos-docs-hub-rebuild-pipeline.php. The stub
-          # deliberately carries the BASE plugin's trait name so the real
-          # trait can replace it when NV oOS is active (the pipeline class
-          # `use`s the trait unconditionally); the name cannot be prefixed
-          # without breaking that swap.
-          ERRORS=$(jq -s '[.[][] | select(.type=="ERROR" and .code!="PluginCheck.CodeAnalysis.Offloading.OffloadedContent")] | length' /tmp/pcp-report.json 2>/dev/null || echo 0)
-          WARNINGS=$(jq -s '[.[][] | select(.type=="WARNING")] | length' /tmp/pcp-report.json 2>/dev/null || echo 0)
-          echo "Plugin Check ERRORS=${ERRORS}, WARNINGS=${WARNINGS}"
+          if [ "$ADDON" = "media-studio" ]; then
+            # media-studio runs at FULL severity and has no error allowlist.
+            # PCP emits a chunked stream of FILE headers + JSON arrays, not a
+            # single JSON document; count findings with field-order-independent
+            # greps so real errors cannot be masked by a failed jq slurp.
+            # Expected non-blocking WARNING: Squiz.PHP.DiscouragedFunctions.
+            # Discouraged (set_time_limit in canvas-operations.php).
+            count_findings() {
+              ( grep -oE "$1" /tmp/pcp-report.json 2>/dev/null || true ) | wc -l | tr -d ' '
+            }
+            ERRORS=$(count_findings '"type"[[:space:]]*:[[:space:]]*"ERROR"')
+            WARNINGS=$(count_findings '"type"[[:space:]]*:[[:space:]]*"WARNING"')
+          else
+            # docs-hub keeps its legacy severity-5 gate and OffloadedContent
+            # allowlist (known false positive for the literal
+            # raw.githubusercontent.com host strings used by its SSRF-hardened,
+            # host-allowlisted remote-docs fetcher; disclosed in readme.txt ==
+            # External Services ==). Known non-blocking WARNING:
+            # PrefixAllGlobals.NonPrefixedTraitFound on the
+            # WP_MCP_AI_Inline_Async_Tick_Trait stub in
+            # includes/jobs/class-nvoos-docs-hub-rebuild-pipeline.php.
+            ERRORS=$(jq -s '[.[][] | select(.type=="ERROR" and .code!="PluginCheck.CodeAnalysis.Offloading.OffloadedContent")] | length' /tmp/pcp-report.json 2>/dev/null || echo 0)
+            WARNINGS=$(jq -s '[.[][] | select(.type=="WARNING")] | length' /tmp/pcp-report.json 2>/dev/null || echo 0)
+          fi
+
+          echo "Plugin Check (${ADDON}) ERRORS=${ERRORS}, WARNINGS=${WARNINGS}"
           {
-            echo "## WordPress.org Plugin Check (docs-hub)"
+            echo "## WordPress.org Plugin Check (${ADDON})"
             echo ""
             echo "- **Errors:** ${ERRORS}"
             echo "- **Warnings:** ${WARNINGS}"
             echo ""
-            echo "Full report uploaded as artifact \`pcp-report-docs-hub\`."
+            echo "Full report uploaded as artifact \`pcp-report-${ADDON}\`."
           } >> $GITHUB_STEP_SUMMARY
 
-          if [ "${ERRORS}" -gt 0 ]; then
-            echo "::error::Plugin Check reported ${ERRORS} error(s) — docs-hub release is blocked."
+          if [ "${PCP_EXIT}" -ne 0 ] || [ "${ERRORS}" -gt 0 ]; then
+            echo "::error::Plugin Check reported ${ERRORS} error(s) (exit ${PCP_EXIT}) — ${ADDON} is blocked."
             exit 1
           fi
 
@@ -496,7 +526,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pcp-report-docs-hub
+          name: pcp-report-${{ matrix.addon.slug }}
           path: |
             /tmp/pcp-report.json
             /tmp/pcp-stderr.log

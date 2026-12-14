@@ -295,10 +295,18 @@ report.
 
 Two workflows carry the gate:
 
-- `.github/workflows/build-spa-addons.yml` → `plugin-check` job (docs-hub
-  ZIP; active). Runs on PRs touching `addons/docs-hub/**`, gates on
-  `ERROR`-severity findings minus the allowlisted `OffloadedContent`, and
-  documents the one non-blocking `NonPrefixedTraitFound` warning.
+- `.github/workflows/build-spa-addons.yml` → `plugin-check` job (matrix over
+  the standalone wp.org addons in the build matrix: `docs-hub` and
+  `media-studio`, selected by `matrix-prep.outputs.pcp_addons`). Runs on
+  path pushes, PRs and dispatches; gates on `ERROR`-severity findings.
+  `docs-hub` keeps its severity-5 gate and `OffloadedContent` allowlist (plus
+  the documented `NonPrefixedTraitFound` warning); `media-studio` runs at
+  FULL severity with no error allowlist (one expected `set_time_limit`
+  warning) and counts findings with a field-order-independent grep because
+  the chunked `FILE:` + JSON stream defeats `jq -s` and a `|| echo 0`
+  fallback masks real errors. `release-spa-addons.yml` carries the same
+  matrix for tag releases (and its assemble step now excludes media-studio's
+  `README.md`/`*.gitkeep`).
 - `.github/workflows/release.yml` → `plugin-check` job (LEGACY `v*` tag
   path, slug `wp-mcp-ai`). Fixed mechanically (DB + activate + no
   `--require` + slurped jq) but **the active release path is
@@ -791,6 +799,13 @@ sync**: the addon's `.distignore`, the `docs-hub` step of
 esbuild/eslint/tsconfig/vitest configs, `docs/`, `.wordpress-org/`,
 `.gitignore`, `.distignore`, `.DS_Store`. Any new dev-only path must be added
 to all three.
+
+`bin/build-spa-zips.js` (run by `build-assets.yml` / `rebuild-all-zips.sh`)
+now honours each addon's `.distignore` when present, so the tracked
+`build/nvoos-media-studio-v*.zip` stays the 32-file wp.org shape instead of
+being overwritten with the old dev-file-heavy ZIP (`src/`, `.wordpress-org/`,
+`.gitkeep`). `release-spa-addons.yml` also carries the media-studio
+`README.md`/`*.gitkeep` excludes that `build-spa-addons.yml` already had.
 
 ### Native binaries ship in optional npm packages — assert them
 
