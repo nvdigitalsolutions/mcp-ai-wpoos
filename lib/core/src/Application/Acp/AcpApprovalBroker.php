@@ -114,7 +114,8 @@ final class AcpApprovalBroker implements ToolApprovalBrokerInterface
             $status   = null;
 
             while (( $this->clock )() < $deadline) {
-                if ($this->sessions->isCancelled($sessionId)) {
+                // Cancellation is written by a separate request, so re-read the store each poll.
+                if ($this->sessions->store()->isCancelled($sessionId)) {
                     return $this->deny('Session cancelled while awaiting approval.');
                 }
 
@@ -128,7 +129,7 @@ final class AcpApprovalBroker implements ToolApprovalBrokerInterface
                     break;
                 }
 
-                ( $this->sleeper )( \max(1, $this->pollIntervalMs) );
+                ( $this->sleeper )(\max(1, $this->pollIntervalMs));
             }
 
             if (! is_array($status) || 'answered' !== ( $status['state'] ?? '' )) {

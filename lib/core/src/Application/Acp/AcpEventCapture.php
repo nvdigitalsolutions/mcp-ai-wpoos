@@ -56,7 +56,7 @@ final class AcpEventCapture extends SseHandler
     public function sendEvent(string $event, mixed $data, string $id = ''): void
     {
         if (null !== $this->onEvent) {
-            ( $this->onEvent )( $event, $data, $id );
+            ( $this->onEvent )($event, $data, $id);
         }
     }
 

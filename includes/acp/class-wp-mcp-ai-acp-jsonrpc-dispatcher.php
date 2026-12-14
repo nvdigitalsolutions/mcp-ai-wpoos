@@ -115,8 +115,7 @@ class WP_MCP_AI_ACP_JSONRPC_Dispatcher {
 
 		$this->core = new Nvoos\Core\Application\Acp\AcpJsonRpcDispatcher(
 			$core_manager,
-			$protocol,
-			$this->session_bridge->core_bridge()
+			$protocol
 		);
 
 		return $this->core;

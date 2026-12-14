@@ -31,7 +31,7 @@ final class RecordingPermissionEmitter implements AcpPermissionEmitterInterface
         );
 
         if (null !== $this->onEmit) {
-            ( $this->onEmit )( $sessionId, $requestId, $request );
+            ( $this->onEmit )($sessionId, $requestId, $request);
         }
     }
 }

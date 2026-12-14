@@ -24,7 +24,6 @@ final class AcpJsonRpcDispatcher
     public function __construct(
         private readonly AcpSessionManager $sessions,
         private readonly AcpProtocolV1 $protocol = new AcpProtocolV1(),
-        private readonly ?AcpChatBridge $bridge = null,
         private readonly AcpContentMapper $content = new AcpContentMapper(),
     ) {
     }

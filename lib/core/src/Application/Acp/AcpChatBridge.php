@@ -145,7 +145,7 @@ final class AcpChatBridge
             $finalText = $responseText;
 
             if (! $state['chunks']) {
-                ( $emit )( $this->contentMapper->agentMessageUpdate($state['message_id'], $finalText) );
+                ( $emit )($this->contentMapper->agentMessageUpdate($state['message_id'], $finalText));
                 $state['chunks'] = true;
             }
         }
@@ -246,7 +246,7 @@ final class AcpChatBridge
                 if (is_string($delta) && '' !== $delta) {
                     $state['chunks'] = true;
                     $state['text'] .= $delta;
-                    ( $emit )( $this->contentMapper->agentMessageUpdate($state['message_id'], $delta) );
+                    ( $emit )($this->contentMapper->agentMessageUpdate($state['message_id'], $delta));
                     return;
                 }
 
@@ -256,7 +256,7 @@ final class AcpChatBridge
                     if (! $state['chunks'] && '' !== $final) {
                         $state['chunks'] = true;
                         $state['text'] = $final;
-                        ( $emit )( $this->contentMapper->agentMessageUpdate($state['message_id'], $final) );
+                        ( $emit )($this->contentMapper->agentMessageUpdate($state['message_id'], $final));
                     }
                 }
                 return;
@@ -302,8 +302,8 @@ final class AcpChatBridge
 
             $arguments = isset($data['arguments']) && is_array($data['arguments']) ? $data['arguments'] : array();
 
-            ( $emit )( $this->toolCallMapper->createCall($id, $name, 'pending', $arguments) );
-            ( $emit )( $this->toolCallMapper->statusUpdate($id, 'in_progress') );
+            ( $emit )($this->toolCallMapper->createCall($id, $name, 'pending', $arguments));
+            ( $emit )($this->toolCallMapper->statusUpdate($id, 'in_progress'));
 
             $state['last_tool_id'] = $id;
             return;
@@ -321,7 +321,7 @@ final class AcpChatBridge
                 $id = 'call_' . \substr(\hash('sha256', $sessionId . '|' . $name . '|' . \microtime(true)), 0, 12);
             }
 
-            ( $emit )( $this->toolCallMapper->resultUpdate($id, $result, $status) );
+            ( $emit )($this->toolCallMapper->resultUpdate($id, $result, $status));
             return;
         }
     }
