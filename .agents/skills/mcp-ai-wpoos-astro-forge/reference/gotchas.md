@@ -566,3 +566,45 @@ takes a `site` object, so one collection can read a different WordPress
 stay on `WP_SITE_URL`. Add that host to `NVOOS_FORGE_MEDIA_HOSTS` so Astro's
 image service and the post-build localiser can fetch its media; otherwise the
 place images stay hotlinked to the old origin.
+
+## Spacing tokens and legacy-content rhythm (2026-12-14)
+
+`templates/blog` uses `--forge-space-1..5` in the legacy-content rules
+(`.legacy-heading { margin-block: var(--forge-space-5) var(--forge-space-2) }`,
+`h3` variants, `.legacy-text`, card gaps) but the token block only declared
+`space`, `space-sm` and `space-lg`. An undefined custom property makes the
+whole declaration invalid at computed-value time, so both margins computed to
+`0` and every sub-heading in migrated content sat flush against the paragraph.
+
+Fix in both places:
+
+- the template's `FORGE:tokens` span (for the scaffold), and
+- `DEFAULT_TOKENS` in `lib/scaffold.ts` — `tokens_apply` REPLACES the span from
+  that map, so a token declared only in CSS disappears on the first apply.
+
+Canonical numeric steps: `space-1 .25rem`, `space-2 .625rem`, `space-3 1.25rem`,
+`space-4 2rem`, `space-5 3rem`.
+
+The classifier emits **one `.legacy-text` wrapper per source row**, so
+consecutive paragraphs are sibling blocks, not `p + p`. The template's
+`.legacy-text p + p` rule never matches in that shape; add
+`.legacy-text + .legacy-text { margin-top: var(--forge-space-3) }` or the page
+reads as one wall of text.
+
+## Media proxy: soft-404 HTML must not become an image (2026-12-14)
+
+Legacy posts often reference uploads that no longer exist. A site behind a
+coming-soon/maintenance handler answers the missing file with **`200` and
+`text/html`** (Cloudways staging did exactly this). `renderMediaProxyTs()`
+forwarded the upstream status and headers, so the proxy served that HTML under
+an image URL with a one-day cache — the `<img>` silently failed to render and
+the negative result was cached.
+
+Guard in the generated route: when the path looks like an image and the
+upstream content type starts with `text/html`, return a transparent 1×1 SVG
+with a short cache (`x-nvoos-media-placeholder: 1`) instead of the page.
+Non-image paths can 404 with `no-store`.
+
+Related data fact: legacy posts can have `featured_media: 0` (no featured
+image at all). Do not assume every record has an image; a search/card surface
+must degrade, and the media pipeline cannot localise what was never uploaded.

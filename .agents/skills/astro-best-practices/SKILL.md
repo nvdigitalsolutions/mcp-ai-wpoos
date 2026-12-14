@@ -90,6 +90,24 @@ Do not invent novel folder structure without a clear project-specific reason.
 - favor maintainable layout patterns over one-off utility sprawl when the project is not already utility-first
 - keep responsive behavior intentional and testable
 
+## Entrance motion and sticky chrome
+
+- **Never make a whole-page wrapper a reveal target.** Catalogue and search
+  routes are often a single `main > section` and can be 25k px tall; a
+  percentage `threshold` (e.g. `0.06`) then needs hundreds of px of the
+  element visible before it fires, so the page sits at `opacity: 0` until the
+  safety timer or a scroll. Animate cards and bands, not the shell.
+- **Reveal what is already on screen at parse time.** Use `threshold: 0` with a
+  small positive bottom `rootMargin`, add the hidden class only to targets
+  below the fold, keep the fade ~0.4–0.45 s, and make the fallback short
+  (~1.2 s) and on-screen-only.
+- **Do not hardcode sticky offsets.** Header height varies by breakpoint
+  (67/82/125 px in one real site) and a filter bar wraps; measure the header
+  and the bar with a `ResizeObserver`, write `--*-top` custom properties with
+  static fallbacks, and set the second sticky element below the first.
+- **Fill the gap above a floating sticky bar** with its own background/blur,
+  or page text visibly races through the strip between it and the header.
+
 ## Review Checklist
 
 Before finalizing Astro work, check:
