@@ -358,6 +358,10 @@ describe( 'normalizePlace — thin row', () => {
 		expect( record.inferred ).toContainEqual( { field: 'coordinates', value: 'unknown', rule: 'no-coordinates' } );
 		expect( record.inferred ).toContainEqual( { field: 'rating', value: 'unrated', rule: 'no-rating' } );
 	} );
+
+	it( 'treats a listing with no claim flags as claimable', () => {
+		expect( record.claim ).toEqual( { claimable: true, approved: false } );
+	} );
 } );
 
 describe( 'buildPlaceFacets', () => {

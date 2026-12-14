@@ -1270,8 +1270,16 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 		featuredMedia: asInt( post.featured_media ) ?? null,
 		socials,
 		claim: {
-			claimable: asBool( details.claimable ?? details.et_claimable ),
-			approved: asBool( details.claimApproved ?? details.et_claim_approve ),
+			// No flag means claimable: a published listing is open to a claim
+			// unless the source opts out. The bridge marks an approved claim in
+			// its own `nvoos_claim_status` meta.
+			claimable:
+				details.claimable === undefined && details.et_claimable === undefined
+					? true
+					: asBool( details.claimable ?? details.et_claimable ),
+			approved:
+				asBool( details.claimApproved ?? details.et_claim_approve ) ||
+				'claimed' === asString( meta.nvoos_claim_status ),
 		},
 		licence: {
 			// The bridge writes plain meta keys; a migrated `_place_details` blob
