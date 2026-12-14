@@ -535,7 +535,10 @@ casually: if the attribute appears on any page, Pagefind drops every page
 without it — tagging only the place layout deletes the home, landings and pages
 from the index. Tag every indexable layout or none. Filters may sit outside the
 body scope and are read from attributes, not rendered CSS, so a `hidden`
-payload block is safe. Exclude filter chrome with
+payload block is safe. Wrap that payload in `data-pagefind-ignore`: Pagefind
+still captures filters and metadata inside it, but keeps the text out of the
+body index — otherwise every result excerpt opens with a glued
+"PlaceDispensaryLos Angeles". Exclude filter chrome with
 `data-pagefind-ignore`, or option labels like "Los Angeles (15)" become search
 prose. Faceted Component UI needs `<pagefind-config faceted preload>` and one
 `<pagefind-filter-dropdown filter="category">` per key; filters alone render no

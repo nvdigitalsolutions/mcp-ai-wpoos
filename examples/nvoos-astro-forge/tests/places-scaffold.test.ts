@@ -334,6 +334,11 @@ describe( 'placesRouteFiles', () => {
 		expect( detail ).toContain( 'data-pagefind-filter="category"' );
 		expect( detail ).toContain( 'data-pagefind-filter="area"' );
 		expect( detail ).toContain( 'data-pagefind-meta="image[src]"' );
+		// The payload text must not leak into excerpts; filters and metadata are
+		// still captured inside data-pagefind-ignore.
+		expect( detail ).toContain(
+			'class="place-facet-meta" hidden aria-hidden="true" data-pagefind-ignore',
+		);
 
 		// The filter controls themselves must not become searchable prose.
 		const catalogue = files.get( 'src/components/places/Catalogue.astro' ) as string;
