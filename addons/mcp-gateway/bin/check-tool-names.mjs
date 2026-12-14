@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Check that a gateway (or an aggregator in front of it) exposes only legal
- * MCP tool names.
+ * @fileoverview Check that a gateway (or an aggregator in front of it) exposes only legal MCP tool names.
  *
  * Two modes:
  *   1. Live:  --url https://mcp.nvoos.pro/mcp --key <gateway-key>

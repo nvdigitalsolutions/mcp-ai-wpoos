@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Tool-name preflight for MCP aggregator front doors.
+ * @fileoverview Tool-name preflight for MCP aggregator front doors.
  *
  * The gateway already namespaces tools as `<site-slug>_<tool>` using the MCP
  * tool-name grammar `^[a-zA-Z0-9_-]{1,64}$`. An aggregator in front of the

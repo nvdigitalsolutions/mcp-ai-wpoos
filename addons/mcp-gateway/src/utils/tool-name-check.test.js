@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Tool-name preflight tests.
+ * @fileoverview Tool-name preflight tests.
  */
 
 import { test } from 'node:test';
