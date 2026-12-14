@@ -20,11 +20,18 @@
  * (ChatGPT's connector requests only AS-level OIDC scopes).
  *
  * Upstream op_ tokens are NOT accepted here and NEVER appear in responses.
+ *
+ * Identity: `req.gatewayKeyId` is always safe to log — the
+ * `GATEWAY_KEY_LABELS` label when configured, otherwise a stable
+ * `k_<digest>` fingerprint (src/utils/key-labels.js). The raw key survives
+ * only on `req.gatewayKey`, where live policy matching and a static
+ * `GEO_MAP` still need it.
  */
 
 import { timingSafeEqual, createHash } from 'crypto';
 import { oauthEnabled, buildWwwAuthenticate, sitesFromScopes, supportedScopes } from '../oauth/resource-server.js';
 import { looksLikeJwt, validateAccessToken, tokenFingerprint } from '../oauth/jwt.js';
+import { keyIdentity } from '../utils/key-labels.js';
 
 const MIN_KEY_LENGTH = 16;
 
@@ -145,7 +152,10 @@ export function authMiddleware( req, res, next ) {
 		} );
 	}
 
-	req.gatewayKeyId = resolved.keyId;
+	const identity = keyIdentity( resolved.keyId, cfg.keyLabels );
+	req.gatewayKey = resolved.keyId;
+	req.gatewayKeyId = identity.id;
+	req.gatewayKeyLabel = identity.label;
 	req.gatewaySites = sites;
 	req.gatewayClaims = {};
 	req.gatewayScopes = [];
@@ -199,7 +209,9 @@ async function handleOAuthToken( req, res, next, token ) {
 	}
 
 	const subject = result.claims.sub || result.claims.client_id || tokenFingerprint( token );
+	req.gatewayKey = null;
 	req.gatewayKeyId = `oauth:${ subject }`;
+	req.gatewayKeyLabel = null;
 	req.gatewaySites = sites;
 	req.gatewayAuth   = 'oauth';
 	req.gatewayClaims = result.claims;

@@ -14,6 +14,15 @@
  *   GATEWAY_PUBLIC_KEYS_PREVIOUS   Same format; accepted during key rotation
  *                                  windows (warns once, like the worker's
  *                                  *_PREVIOUS tokens).
+ *   GATEWAY_KEY_LABELS             Optional human-readable names for public
+ *                                  keys, same two forms as
+ *                                  GATEWAY_PUBLIC_KEYS (`key=label;…` or a
+ *                                  JSON object). The label becomes the
+ *                                  request identity in logs, audit events,
+ *                                  quota scopes and policy simulation — the
+ *                                  raw key is never logged. Unlabelled keys
+ *                                  fall back to a stable `k_<digest>`
+ *                                  fingerprint. Labels must be unique.
  *   PUBLIC_SITE_SLUGS              Comma-separated slugs visible on the
  *                                  public /health endpoint (privacy filter
  *                                  for private client sites). Unset or `*` =
@@ -82,6 +91,7 @@ import fs from 'node:fs';
 import { parseToolQuotas } from '../quota/config.js';
 import { parsePolicy } from '../policy/evaluator.js';
 import { parseGeoMap } from '../policy/geo.js';
+import { parseKeyLabels } from './key-labels.js';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const MIN_KEY_LENGTH = 16;
@@ -237,14 +247,16 @@ export function parsePublicSlugs( raw ) {
  * Collects errors rather than throwing so every problem is reported at once.
  *
  * @param {object} env Env object (defaults to process.env).
- * @return {object} `{ keys, previousKeys, sites, publicSlugs, demoKey,
- *                   errors, warnings }` plus the governance fields.
+ * @return {object} `{ keys, previousKeys, keyLabels, sites, publicSlugs,
+ *                   demoKey, errors, warnings }` plus the governance fields.
  */
 export function loadConfig( env = process.env ) {
 	const errors = [];
+	const warnings = [];
 
 	const keys = parseKeyMap( env.GATEWAY_PUBLIC_KEYS ) || new Map();
 	const previousKeys = parseKeyMap( env.GATEWAY_PUBLIC_KEYS_PREVIOUS ) || new Map();
+	const keyLabels = parseKeyLabels( env.GATEWAY_KEY_LABELS, errors );
 
 	// ── Sites ───────────────────────────────────────────────────────
 	const sites = new Map();
@@ -310,7 +322,6 @@ export function loadConfig( env = process.env ) {
 	// Unknown slugs are warnings, not errors: a typo hides sites (the safe
 	// direction) and must never take the public fleet surface down.
 	const publicSlugs = parsePublicSlugs( env.PUBLIC_SITE_SLUGS );
-	const warnings = [];
 	if ( publicSlugs ) {
 		for ( const slug of publicSlugs ) {
 			if ( ! sites.has( slug ) ) {
@@ -318,6 +329,17 @@ export function loadConfig( env = process.env ) {
 					`PUBLIC_SITE_SLUGS lists "${ slug }" which is not a configured site — the public /health will not show it.`
 				);
 			}
+		}
+	}
+
+	// Labels for keys that are not configured are warnings: a stale or
+	// mistyped key must not take the fleet surface down, and the effect is
+	// only a missing label (the fingerprint is still used).
+	for ( const [ key, label ] of keyLabels ) {
+		if ( ! keys.has( key ) && ! previousKeys.has( key ) ) {
+			warnings.push(
+				`GATEWAY_KEY_LABELS labels a key that is not configured as "${ label }" — check for a stale or mistyped key.`
+			);
 		}
 	}
 
@@ -337,6 +359,20 @@ export function loadConfig( env = process.env ) {
 	// ── Policy & governance (Proposal 094, Phases 2–5) ──────────────
 	const policy = parsePolicy( loadPolicySource( env, errors ), errors );
 	const shadowPolicy = parsePolicy( String( env.SHADOW_POLICY || '' ).trim(), errors );
+
+	// Policy rules that list a raw public key still match at request time,
+	// but the recorder only stores the safe identity, so such rules cannot be
+	// replayed by /admin/policy-sim. Nudge operators toward labels.
+	const rawKeys = new Set( [ ...keys.keys(), ...previousKeys.keys() ] );
+	if ( policy?.rules?.length && rawKeys.size ) {
+		for ( const rule of policy.rules ) {
+			if ( rule.key && [ ...rule.key ].some( ( value ) => rawKeys.has( value ) ) ) {
+				warnings.push(
+					`Policy rule "${ rule.id }" matches on a raw public key — add GATEWAY_KEY_LABELS and use the label in rule.key so policy simulation can replay it.`
+				);
+			}
+		}
+	}
 	const geoMap = parseGeoMap( env.GEO_MAP, errors );
 	const adminToken = String( env.GATEWAY_ADMIN_TOKEN || '' ).trim();
 	const openaiChallengeToken = String( env.GATEWAY_OPENAI_CHALLENGE_TOKEN || '' ).trim();
@@ -354,6 +390,7 @@ export function loadConfig( env = process.env ) {
 	return {
 		keys,
 		previousKeys,
+		keyLabels,
 		sites,
 		publicSlugs,
 		demoKey,

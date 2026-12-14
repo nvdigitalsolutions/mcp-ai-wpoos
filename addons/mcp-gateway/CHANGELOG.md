@@ -1,5 +1,26 @@
 # Changelog — NV oOS MCP Gateway
 
+## [0.3.7] — 2026-12-14
+
+- Stop logging the raw public key. The request identity is now the key's
+  `GATEWAY_KEY_LABELS` label when configured, otherwise a stable
+  `k_<sha256-prefix>` fingerprint: request logs, audit-sink events, quota
+  scopes, rate-limit buckets, the policy-simulation recorder and the admin
+  policy view all carry that safe identity. A log reader can no longer
+  replay a credential.
+- `GATEWAY_KEY_LABELS` (optional; `key=label;…` or a JSON object) names
+  keys for humans. Labels must be unique — they scope quotas and rate
+  limits — and malformed or duplicate labels fail closed at boot. A label
+  for an unconfigured key warns instead of failing.
+- The raw key survives only on `req.gatewayKey`, which live policy matching
+  and a static `GEO_MAP` still use. `rule.key` matches the raw key, the
+  label, or the fingerprint, so existing raw-key rules keep matching (a
+  deny rule must never silently stop enforcing). Raw-key rules log a boot
+  warning because the recorder cannot replay them.
+- Tests: fingerprint/label parsing, auth identity, config validation and
+  warnings, policy matching across all three identifiers, GEO_MAP
+  fallback.
+
 ## [0.3.6] — 2026-12-14
 
 - Validate the `MCP-Protocol-Version` request header: an invalid or

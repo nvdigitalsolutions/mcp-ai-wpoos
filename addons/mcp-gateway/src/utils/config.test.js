@@ -146,3 +146,72 @@ test( 'PUBLIC_DEMO_KEY is optional, trimmed, and never fatal', () => {
 	assert.strictEqual( set.demoKey, 'demo-key-1234567890abcdef' );
 	assert.deepEqual( set.errors, [] );
 } );
+
+test( 'GATEWAY_KEY_LABELS populates keyLabels without warnings', () => {
+	const cfg = loadConfig( {
+		AUTH_MODE: 'open',
+		GATEWAY_PUBLIC_KEYS: 'key-1234567890abcdef=demo',
+		GATEWAY_KEY_LABELS: 'key-1234567890abcdef=demo-key',
+		NVOOS_SITE_DEMO_URL: 'https://demo.example.com/wp-json/mcp-ai/v1/mcp',
+		NVOOS_SITE_DEMO_TOKEN: 'op_demo.SECRET',
+	} );
+	assert.deepEqual( cfg.errors, [] );
+	assert.deepEqual( cfg.warnings, [] );
+	assert.strictEqual( cfg.keyLabels.get( 'key-1234567890abcdef' ), 'demo-key' );
+} );
+
+test( 'GATEWAY_KEY_LABELS: an unconfigured key warns, a duplicate label errors', () => {
+	const unknown = loadConfig( {
+		AUTH_MODE: 'open',
+		GATEWAY_PUBLIC_KEYS: 'key-1234567890abcdef=demo',
+		GATEWAY_KEY_LABELS: 'ghost-key-1234567890=ghost',
+		NVOOS_SITE_DEMO_URL: 'https://demo.example.com/wp-json/mcp-ai/v1/mcp',
+		NVOOS_SITE_DEMO_TOKEN: 'op_demo.SECRET',
+	} );
+	assert.deepEqual( unknown.errors, [] );
+	assert.ok(
+		unknown.warnings.some( ( warning ) => warning.includes( 'not configured' ) ),
+		'stale key must warn, not fail the boot'
+	);
+
+	const duplicate = loadConfig( {
+		AUTH_MODE: 'open',
+		GATEWAY_PUBLIC_KEYS: 'key-1234567890abcdef=demo;key-b-1234567890abcdef=demo',
+		GATEWAY_KEY_LABELS: 'key-1234567890abcdef=shared;key-b-1234567890abcdef=shared',
+		NVOOS_SITE_DEMO_URL: 'https://demo.example.com/wp-json/mcp-ai/v1/mcp',
+		NVOOS_SITE_DEMO_TOKEN: 'op_demo.SECRET',
+	} );
+	assert.ok( duplicate.errors.some( ( error ) => error.includes( 'must be unique' ) ) );
+} );
+
+test( 'a policy rule keyed on a raw public key warns about simulation', () => {
+	const cfg = loadConfig( {
+		AUTH_MODE: 'open',
+		GATEWAY_PUBLIC_KEYS: 'key-1234567890abcdef=demo',
+		NVOOS_SITE_DEMO_URL: 'https://demo.example.com/wp-json/mcp-ai/v1/mcp',
+		NVOOS_SITE_DEMO_TOKEN: 'op_demo.SECRET',
+		GATEWAY_POLICY: JSON.stringify( {
+			rules: [ { id: 'no-delete', effect: 'deny', tool: { match: 'delete_*' }, key: [ 'key-1234567890abcdef' ] } ],
+		} ),
+	} );
+	assert.deepEqual( cfg.errors, [] );
+	assert.ok(
+		cfg.warnings.some( ( warning ) => warning.includes( 'raw public key' ) ),
+		'raw-key rules cannot replay — warn the operator'
+	);
+} );
+
+test( 'a policy rule keyed on a label does not warn', () => {
+	const cfg = loadConfig( {
+		AUTH_MODE: 'open',
+		GATEWAY_PUBLIC_KEYS: 'key-1234567890abcdef=demo',
+		GATEWAY_KEY_LABELS: 'key-1234567890abcdef=demo-key',
+		NVOOS_SITE_DEMO_URL: 'https://demo.example.com/wp-json/mcp-ai/v1/mcp',
+		NVOOS_SITE_DEMO_TOKEN: 'op_demo.SECRET',
+		GATEWAY_POLICY: JSON.stringify( {
+			rules: [ { id: 'no-delete', effect: 'deny', tool: { match: 'delete_*' }, key: [ 'demo-key' ] } ],
+		} ),
+	} );
+	assert.deepEqual( cfg.errors, [] );
+	assert.deepEqual( cfg.warnings, [] );
+} );

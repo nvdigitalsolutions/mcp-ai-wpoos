@@ -8,6 +8,7 @@ import assert from 'node:assert';
 import express from 'express';
 import { authMiddleware, bearerToken, keyMatches, resolveKey } from './auth.js';
 import { startTestServer } from '../utils/test-server.js';
+import { keyFingerprint } from '../utils/key-labels.js';
 
 const KEY_A = 'key-a-1234567890abcdef';
 const KEY_B = 'key-b-1234567890abcdef';
@@ -42,7 +43,14 @@ async function startAuthedApp( cfg ) {
 	const app = express();
 	app.set( 'gatewayConfig', cfg );
 	app.use( '/mcp', authMiddleware );
-	app.get( '/mcp', ( req, res ) => res.json( { key: req.gatewayKeyId, sites: req.gatewaySites } ) );
+	app.get( '/mcp', ( req, res ) =>
+		res.json( {
+			key: req.gatewayKeyId,
+			label: req.gatewayKeyLabel,
+			raw: req.gatewayKey,
+			sites: req.gatewaySites,
+		} )
+	);
 	return startTestServer( app );
 }
 
@@ -91,7 +99,28 @@ test( 'authMiddleware: valid key resolves identity and bindings', async () => {
 	const { baseUrl, close } = await startAuthedApp( makeConfig() );
 	const res = await fetch( `${ baseUrl }/mcp`, { headers: { Authorization: `Bearer ${ KEY_A }` } } );
 	assert.strictEqual( res.status, 200 );
-	assert.deepStrictEqual( await res.json(), { key: KEY_A, sites: [ 'site-a' ] } );
+	assert.deepStrictEqual( await res.json(), {
+		// The logged identity is a fingerprint, never the key itself.
+		key: keyFingerprint( KEY_A ),
+		label: null,
+		// The raw key stays available to live policy matching only.
+		raw: KEY_A,
+		sites: [ 'site-a' ],
+	} );
+	await close();
+} );
+
+test( 'authMiddleware: a GATEWAY_KEY_LABELS label becomes the identity', async () => {
+	const cfg = makeConfig( { keyLabels: new Map( [ [ KEY_A, 'demo' ] ] ) } );
+	const { baseUrl, close } = await startAuthedApp( cfg );
+	const res = await fetch( `${ baseUrl }/mcp`, { headers: { Authorization: `Bearer ${ KEY_A }` } } );
+	assert.strictEqual( res.status, 200 );
+	assert.deepStrictEqual( await res.json(), {
+		key: 'demo',
+		label: 'demo',
+		raw: KEY_A,
+		sites: [ 'site-a' ],
+	} );
 	await close();
 } );
 
@@ -100,6 +129,7 @@ test( 'authMiddleware: previous key is accepted during rotation', async () => {
 	const { baseUrl, close } = await startAuthedApp( cfg );
 	const res = await fetch( `${ baseUrl }/mcp`, { headers: { Authorization: `Bearer ${ PREV }` } } );
 	assert.strictEqual( res.status, 200 );
+	assert.strictEqual( ( await res.json() ).key, keyFingerprint( PREV ) );
 	await close();
 } );
 

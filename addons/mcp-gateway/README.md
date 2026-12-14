@@ -115,6 +115,7 @@ endpoint. See Proposal 206 §5.8.
 |----------|----------|---------|
 | `GATEWAY_PUBLIC_KEYS` | **yes** | Public keys → site slugs: `key=slug-a,slug-b;key2=slug-c` (or JSON object) |
 | `GATEWAY_PUBLIC_KEYS_PREVIOUS` | no | Rotation overlap — previous key map (warns once on use) |
+| `GATEWAY_KEY_LABELS` | no | Human-readable names for public keys, same forms as `GATEWAY_PUBLIC_KEYS` (`key=label;…` or JSON object). The label becomes the key's identity in logs, audit events, quota scopes and policy simulation — the raw key is never logged. Unlabelled keys use a stable `k_<digest>` fingerprint. Labels must be unique. |
 | `PUBLIC_SITE_SLUGS` | no | Privacy filter for the public `/health` endpoint: comma-separated slugs visible without auth (`*` or unset = all configured sites). `/health/full` always reports every site. |
 | `PUBLIC_DEMO_KEY` | no | Operator-published demo key rendered on the `GET /` landing page (substituted into the copy-paste configs). A public, site-scoped credential — never a secret. The current value is also published in this README and in the registry/listing descriptions; keep those copies in sync on rotation. Unset = the page keeps `YOUR_KEY` placeholders. |
 | `NVOOS_SITE_<SLUG>_URL` | per site | Upstream MCP endpoint, full URL incl. `/wp-json/mcp-ai/v1/mcp` |
@@ -134,7 +135,7 @@ endpoint. See Proposal 206 §5.8.
 | `GATEWAY_POLICY` | no | Policy ruleset (JSON string) — see the policy reference below. (Proposal 094) |
 | `POLICY_FILE` | no | Alternative: path to a JSON policy file (Git-versioned policy, read at boot). |
 | `SHADOW_POLICY` | no | Shadow ruleset (JSON string) — evaluated and logged, never enforced. |
-| `GEO_MAP` | no | JSON object mapping public key ids to ISO country codes (used when not behind a trusted proxy). |
+| `GEO_MAP` | no | JSON object mapping public key ids to ISO country codes (used when not behind a trusted proxy). Keys may be raw public keys or their `GATEWAY_KEY_LABELS` label / fingerprint. |
 | `GATEWAY_ADMIN_TOKEN` | no | Operator token enabling the `/admin/*` surface (inert without it). |
 | `AUDIT_SINK_URL` / `AUDIT_SINK_SECRET` | no | HMAC-signed webhook for governance events (deny, quota_exceeded, call_ok…). Must be set together. |
 | `SITE_LIFECYCLE` | no | Per-site catalog states: `slug-a:draft,slug-b:published` (default `published`). |
@@ -195,6 +196,12 @@ at least one listed value; a missing claim never matches), and `scopes` (every
 listed scope must be present). Denied tools are filtered out of `tools/list`
 entirely (kept out of model context).
 
+`key` matches the raw public key (legacy rules keep working), the
+`GATEWAY_KEY_LABELS` label, or the `k_<digest>` fingerprint. Prefer the label:
+the recorder only stores the safe identity, so a raw-key rule matches live but
+cannot be replayed by `/admin/policy-sim` (the gateway logs a boot warning for
+any rule that still lists a raw key).
+
 ### Inspection
 
 - `dryRun: true` on `tools/call` evaluates policy + quotas without
@@ -231,7 +238,11 @@ recorded calls (argument keys only) and diffs it against the live policy.
   to no configured site → 503; unknown key → 401 with `WWW-Authenticate`.
 - Rate limits are per public key (one noisy key cannot exhaust another's
   budget); upstream tokens are header-only and never appear in responses,
-  logs, or errors.
+  logs, or errors. The key's **logged identity** is its
+  `GATEWAY_KEY_LABELS` label or a `k_<digest>` fingerprint — never the key
+  itself — so a log reader cannot replay a credential. The raw key stays on
+  the request object solely for live policy matching and a static
+  `GEO_MAP`.
 - Auth: static API keys in v1; OAuth 2.1 (RFC 8414 + dynamic client
   registration) is the ChatGPT-connector path — live on the production
   gateway since 2026-11-01 (Auth0 tenant, Proposal 099).

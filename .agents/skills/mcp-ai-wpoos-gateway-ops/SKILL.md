@@ -49,6 +49,19 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
 - Rotation: new key in `GATEWAY_PUBLIC_KEYS`, old one in
   `GATEWAY_PUBLIC_KEYS_PREVIOUS` (accepted with a one-time warning), remove
   once consumers switched.
+- **The logged identity is never the key** (0.3.7): `GATEWAY_KEY_LABELS`
+  (`key=label;…` or a JSON object) names keys; request logs, audit-sink
+  events, quota scopes, rate-limit buckets, the policy-sim recorder and
+  `GET /admin/policy` all carry the label, or a stable `k_<digest>`
+  fingerprint when unlabelled. Label every operator/client key so audit
+  lines are readable — e.g.
+  `GATEWAY_KEY_LABELS=<demo-key>=demo;<client-key>=client-a`. Labels must
+  be unique (they scope quotas); malformed or duplicate labels fail the
+  boot, a label for an unconfigured key only warns.
+- `GEO_MAP` and policy `rule.key` accept the raw key, the label or the
+  fingerprint. Prefer the label in rules: the recorder stores only the
+  safe identity, so a raw-key rule matches live but cannot be replayed by
+  `/admin/policy-sim` — 0.3.7 logs a boot warning for such rules.
 - `PUBLIC_SITE_SLUGS` (added 2026-11-01, PR #7347): comma-separated slugs
   visible on the public `/health`; unset/`*` = all (legacy). Hidden sites
   stay invisible publicly and their degradation does not flip the public
