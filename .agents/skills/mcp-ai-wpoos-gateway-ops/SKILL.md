@@ -355,6 +355,37 @@ yet recorded end-to-end from Claude Code.
   src/utils/config.test.js src/middleware/auth.test.js`). `node --test <dir>`
   does not recurse — pass explicit files or the package script.
 
+## Private plane — Tailscale / Aperture (Proposal 206, piloted 2026-12-14)
+
+The public edge never depends on this. Aperture is an optional aggregator in
+front of the gateway for operator/internal agents.
+
+| Item | Value |
+|---|---|
+| Connector | `protocol: mcp`, `url: https://mcp.nvoos.pro/mcp`, `auth: bearer_token` |
+| Required option | `disable_standalone_sse: true` before gateway `0.3.5`; optional after (SSE GET now returns `405`) |
+| Labels | `["nvoos","private"]` (grants target `label:` names) |
+| Grant path | `<connectorID>/tools/<tool>` — e.g. `nvoos/tools/demo_get_environment_status` |
+| Secret storage | Aperture keeps a `keyid:` reference, not the raw key |
+| Retention | Zero retention; purge `captures` + `tools`; review hooks |
+
+Why the flag was required: before `0.3.5` the gateway downgraded `initialize`
+`2025-11-25` → `2024-11-05` and answered `GET /mcp` with JSON discovery, so
+Aperture's legacy connect waited on a stream that never arrives and reported
+`TOOLS: None`. `0.3.5` accepts `2025-11-25` and returns `405` for an SSE GET;
+the flag is now optional.
+
+Pilot rules:
+
+- Grant **one read-only tool**, never `demo_*` (`deep_research` is
+  `readOnlyHint: false`).
+- Do not put the gateway key in `GATEWAY_POLICY` — `gatewayKeyId` is the raw
+  key. Use the upstream Fleet Operator allowlist plus the Aperture grant.
+- A config save can restart the Aperture node: a `502` naming the tailnet host
+  for ~30 s is a restart, not a connector failure.
+- Verify with the chat tool picker (`nvoos 1/1`) and `Admin → Logs`
+  attribution.
+
 ## Cross-references
 
 - `mcp-ai-wpoos-schedule-anything-ops` — the Velocity deploy/mirror-sync

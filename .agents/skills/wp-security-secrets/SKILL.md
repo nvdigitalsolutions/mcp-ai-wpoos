@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: wp-security-secrets
-description: "Audits WordPress plugin/theme code for secret handling and credentials: hardcoded API keys, DB credentials, or signing secrets in source; weak randomness (rand, mt_rand, uniqid) for tokens, password-reset links, nonces, or session IDs; md5/sha1/crypt instead of password_hash; insecure cookie flags (missing Secure, HttpOnly, SameSite); secrets logged via error_log or var_dump. Use before release, when reviewing auth/login/registration, when integrating third-party APIs, or when the user mentions API key, token, session, or password reset."
+description: "Audits WordPress plugin/theme code for secrets and credentials: hardcoded API keys, DB credentials, signing secrets; weak randomness (rand, mt_rand, uniqid) for tokens, reset links, nonces, session IDs; md5/sha1/crypt instead of password_hash; insecure cookie flags (Secure, HttpOnly, SameSite); secrets in error_log/var_dump. Use before release, for auth/login/registration review, third-party API integration, or any API key, token, session, or password-reset work."
 license: MIT
 metadata:
   type: Skill
