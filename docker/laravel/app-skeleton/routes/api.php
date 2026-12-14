@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\AcpController;
+use App\Http\Controllers\AcpPermissionController;
+use App\Http\Controllers\AcpPromptStreamController;
 use App\Http\Controllers\ApprovalsController;
 use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\AssistantTestController;
@@ -58,6 +61,7 @@ use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\WorkflowRunController;
 use App\Http\Controllers\Wifi\KpiController as WifiKpisController;
 use App\Http\Controllers\Wp\ContentController as WpContentController;
+use App\Http\Middleware\EnsureAcpEnabled;
 use App\Http\Middleware\ResolveApiTenant;
 use Illuminate\Support\Facades\Route;
 
@@ -159,6 +163,20 @@ Route::prefix('api/v1')->group(function (): void {
             Route::post('/chat/completions', OpenAiChatCompletionsController::class);
             Route::post('/embeddings', OpenAiEmbeddingsController::class);
         });
+
+        // ACP private HTTP bridge (Proposal 208). The ACP wire itself is spoken
+        // over stdio by the local adapter; these routes are the host bridge it
+        // drives. Feature-gated per estate (`enable_acp_server`) with a 404, and
+        // `scope:estate,assistant` opens them to scoped machine credentials.
+        Route::prefix('acp')
+            ->middleware(['throttle:acp', 'scope:estate,assistant', EnsureAcpEnabled::class])
+            ->group(function (): void {
+                Route::post('/', AcpController::class);
+                Route::post('/prompt', AcpPromptStreamController::class);
+                Route::post('/permission', AcpPermissionController::class);
+                Route::post('/tool-result', [AcpController::class, 'toolResultReserved']);
+                Route::get('/sse', [AcpController::class, 'sseDeprecated']);
+            });
 
         // ── Available to any authenticated user ──────────────────────────
         // Chat and its satellite surfaces are per-user, not administrative.

@@ -322,8 +322,8 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Orchestration' ) ) {
 					'type'    => 'html',
 					'content' => '<h3>' . esc_html__( 'Agent Client Protocol (ACP)', 'mcp-ai-wpoos' ) . '</h3><p class="description">' . wp_kses(
 						sprintf(
-							/* translators: %s: ACP REST endpoint URL wrapped in <code> tags. */
-							__( 'Configure the Agent Client Protocol (ACP) server. This allows external IDEs like Zed and JetBrains to connect to your WordPress assistants using the standardized ACP JSON-RPC format. Connection endpoint: %s', 'mcp-ai-wpoos' ),
+							/* translators: %s: ACP bridge endpoint URL wrapped in <code> tags. */
+							__( 'Configure the Agent Client Protocol (ACP) server. External IDEs connect through the local NV oOS ACP adapter (`npx @nvdigitalsolutions/nvoos-acp`), which drives your WordPress assistants over the private HTTP bridge. Bridge endpoint: %s', 'mcp-ai-wpoos' ),
 							'<code>' . esc_url( rest_url( 'mcp-ai/v1/acp' ) ) . '</code>'
 						),
 						array( 'code' => array() )
@@ -332,15 +332,15 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Orchestration' ) ) {
 				'enable_acp_server'                => array(
 					'type'           => 'checkbox',
 					'label'          => __( 'Enable ACP Server', 'mcp-ai-wpoos' ),
-					'checkbox_label' => __( 'Enable the Agent Client Protocol REST routes', 'mcp-ai-wpoos' ),
-					'description'    => __( 'When enabled, the /acp REST routes will be available and the site will advertise ACP capabilities via the .well-known/ai-peer endpoint.', 'mcp-ai-wpoos' ),
+					'checkbox_label' => __( 'Enable the Agent Client Protocol bridge routes', 'mcp-ai-wpoos' ),
+					'description'    => __( 'When enabled, the /wp-json/mcp-ai/v1/acp bridge routes (unary JSON-RPC, streaming prompt turns, and permission resolution) are mounted and advertised via .well-known/ai-peer. Requires PHP 8.2+ with lib/core present; authentication (not guest tokens) is required.', 'mcp-ai-wpoos' ),
 					'default'        => true,
 				),
 				'acp_require_approval'             => array(
 					'type'           => 'checkbox',
 					'label'          => __( 'Require Tool Approval', 'mcp-ai-wpoos' ),
-					'checkbox_label' => __( 'Require interactive approval for dangerous tool calls', 'mcp-ai-wpoos' ),
-					'description'    => __( 'When enabled, dangerous tool calls initiated from an ACP client will trigger the interactive session/request_permission flow in the IDE.', 'mcp-ai-wpoos' ),
+					'checkbox_label' => __( 'Require interactive approval for tool calls that ask for confirmation', 'mcp-ai-wpoos' ),
+					'description'    => __( 'When enabled, tool calls that policy marks as ask trigger the interactive ACP permission flow (session/request_permission in the IDE) and fail closed on timeout or cancellation. When disabled, ask decisions keep the non-interactive fail-closed behaviour.', 'mcp-ai-wpoos' ),
 					'default'        => true,
 				),
 				'async_tool_timeout'               => array(

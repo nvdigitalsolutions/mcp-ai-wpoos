@@ -21,6 +21,7 @@ use Nvoos\Core\Domain\Contract\ErrorFactoryInterface;
 use Nvoos\Core\Domain\Contract\ToolInterface;
 use Nvoos\Core\Domain\Contract\EventDispatcherInterface;
 use Nvoos\Core\Domain\Contract\WaterfallEventDispatcherInterface;
+use Nvoos\Core\Domain\Contract\ToolApprovalBrokerInterface;
 use Nvoos\Core\Domain\Contract\ToolGuardInterface;
 use Nvoos\Core\Domain\Contract\ToolResolverInterface;
 use Nvoos\Core\Domain\Decision\PreToolDecision;
@@ -58,6 +59,14 @@ class ToolRegistry implements ToolResolverInterface
      * @var array<string, string>
      */
     private array $aliases = array();
+
+    /**
+     * Optional approval broker consulted when policy returns `ask`.
+     *
+     * Null keeps the fail-closed `approval_required` error. When set, the
+     * broker decides allow/deny (for example, an ACP permission request).
+     */
+    private ?ToolApprovalBrokerInterface $approvalBroker = null;
 
     /**
      * Monotonic deny-only guards evaluated after the pre-execute waterfall.
@@ -204,6 +213,22 @@ class ToolRegistry implements ToolResolverInterface
     }
 
     /**
+     * Wire or clear the approval broker for `ask` decisions.
+     */
+    public function setApprovalBroker(?ToolApprovalBrokerInterface $broker): void
+    {
+        $this->approvalBroker = $broker;
+    }
+
+    /**
+     * Current approval broker, if any.
+     */
+    public function approvalBroker(): ?ToolApprovalBrokerInterface
+    {
+        return $this->approvalBroker;
+    }
+
+    /**
      * Register a monotonic deny-only guard.
      */
     public function addGuard(ToolGuardInterface $guard): void
@@ -304,11 +329,23 @@ class ToolRegistry implements ToolResolverInterface
             }
 
             if (PreToolDecision::KIND_ASK === $preDecision->kind) {
-                // No approval service is wired yet — approval asks fail closed.
-                return $this->errors->create(
-                    'approval_required',
-                    '' !== $preDecision->reason ? $preDecision->reason : "Tool '{$slug}' requires approval.",
-                );
+                if (null === $this->approvalBroker) {
+                    // No approval service is wired — approval asks fail closed.
+                    return $this->errors->create(
+                        'approval_required',
+                        '' !== $preDecision->reason ? $preDecision->reason : "Tool '{$slug}' requires approval.",
+                    );
+                }
+
+                $decision = $this->approvalBroker->requestApproval($slug, $arguments, $context);
+
+                if ('allow' !== ( $decision['decision'] ?? 'deny' )) {
+                    $reason = isset($decision['reason']) && is_string($decision['reason']) && '' !== $decision['reason']
+                        ? $decision['reason']
+                        : "Tool '{$slug}' was denied by approval.";
+
+                    return $this->errors->create('tool_denied', $reason);
+                }
             }
         }
 

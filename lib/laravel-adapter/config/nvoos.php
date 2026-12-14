@@ -864,7 +864,10 @@ return array(
 	*/
 	'enable_high_token_model_switch' => (bool) env( 'NVOOS_HIGH_TOKEN_MODEL_SWITCH', true ),
 	'enable_multi_agent_teams'       => (bool) env( 'NVOOS_MULTI_AGENT_TEAMS', true ),
-	'enable_acp_server'              => (bool) env( 'NVOOS_ACP_SERVER', false ),
+	// ACP bridge (Proposal 208): on by default to match the settings catalogue
+	// and WordPress field default; the routes still require authentication and
+	// an estate/assistant scope.
+	'enable_acp_server'              => (bool) env( 'NVOOS_ACP_SERVER', true ),
 	'enable_a2a_server'              => (bool) env( 'NVOOS_A2A_SERVER', false ),
 	'enable_chat_memory'             => (bool) env( 'NVOOS_CHAT_MEMORY', true ),
 
@@ -1343,6 +1346,18 @@ return array(
 	 */
 	'ml'            => array(
 		'tenant_id' => (int) env( 'NVOOS_ML_TENANT_ID', 0 ),
+	),
+
+	/*
+	 * Agent Client Protocol bridge (Proposal 208).
+	 *
+	 * Sessions live in the Laravel cache behind the private HTTP bridge; the
+	 * TTL matches WordPress's 24-hour session lifetime. Permission requests are
+	 * short-lived (the approval broker polls for 120 s).
+	 */
+	'acp'           => array(
+		'session_ttl'    => (int) env( 'NVOOS_ACP_SESSION_TTL', 86400 ),
+		'permission_ttl' => (int) env( 'NVOOS_ACP_PERMISSION_TTL', 180 ),
 	),
 
 );

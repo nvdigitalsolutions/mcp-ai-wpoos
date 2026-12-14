@@ -93,6 +93,12 @@ class JsonRpcDispatcher {
 			case 'initialize':
 				return $this->handle_initialize( $params, $id );
 
+			case 'authenticate':
+				return $this->handle_authenticate( $params, $id );
+
+			case 'logout':
+				return $this->success_response( $id, array() );
+
 			case 'session/new':
 				return $this->handle_session_new( $params, $id );
 
@@ -126,35 +132,73 @@ class JsonRpcDispatcher {
 	 * @return array JSON-RPC response.
 	 */
 	protected function handle_initialize( $params, $id ) {
-		// Capability negotiation.
+		$client_caps = isset( $params['clientCapabilities'] ) && is_array( $params['clientCapabilities'] )
+			? $params['clientCapabilities']
+			: array();
+		$terminal    = isset( $client_caps['auth']['terminal'] ) && true === $client_caps['auth']['terminal'];
+
+		$auth_methods = array(
+			array(
+				'id'          => 'nvoos-connect',
+				'name'        => 'Connect an NV oOS site',
+				'description' => 'Open a local page to enter your site URL and credential.',
+				'type'        => 'agent',
+			),
+		);
+
+		if ( $terminal ) {
+			$auth_methods[] = array(
+				'id'          => 'nvoos-setup',
+				'name'        => 'Set up from the terminal',
+				'description' => 'Run the adapter setup flow in a terminal.',
+				'type'        => 'terminal',
+				'args'        => array( '--setup' ),
+			);
+		}
+
 		$result = array(
 			'protocolVersion'   => 1,
 			'agentCapabilities' => array(
-				'loadSession'        => true,
-				'promptCapabilities' => array(
-					'image'           => true,
-					'audio'           => false,
+				'loadSession'         => true,
+				'promptCapabilities'  => array(
 					'embeddedContext' => true,
 				),
-				'mcpCapabilities'    => array(
-					'http' => true,
-					'sse'  => false,
+				'sessionCapabilities' => array(
+					'list'   => new \stdClass(),
+					'delete' => new \stdClass(),
+					'resume' => new \stdClass(),
+					'close'  => new \stdClass(),
+				),
+				'auth'                => array(
+					'logout' => new \stdClass(),
 				),
 			),
 			'agentInfo'         => array(
 				'name'    => 'nv-oos',
-				'title'   => 'NV oOS Assistant',
-				'version' => '1.0.0', // Update with actual version if needed.
+				'title'   => 'NV oOS',
+				'version' => '1.0.0',
 			),
-			'authMethods'       => array(
-				'wp_nonce',
-				'bearer_credential',
-				'bearer_auth0',
-				'guest',
-			),
+			'authMethods'       => $auth_methods,
 		);
 
 		return $this->success_response( $id, $result );
+	}
+
+	/**
+	 * Handle 'authenticate' method (minimum shape conformance).
+	 *
+	 * @param array $params Method parameters.
+	 * @param mixed $id     Request ID.
+	 * @return array JSON-RPC response.
+	 */
+	protected function handle_authenticate( $params, $id ) {
+		$method_id = isset( $params['methodId'] ) && is_string( $params['methodId'] ) ? $params['methodId'] : '';
+
+		if ( 'nvoos-connect' !== $method_id ) {
+			return $this->error_response( $id, -32602, 'Unsupported authentication method' );
+		}
+
+		return $this->success_response( $id, array() );
 	}
 
 	/**
@@ -248,6 +292,10 @@ class JsonRpcDispatcher {
 	 * @return array JSON-RPC formatted response.
 	 */
 	protected function success_response( $id, $result ) {
+		if ( array() === $result ) {
+			$result = new \stdClass();
+		}
+
 		return array(
 			'jsonrpc' => '2.0',
 			'id'      => $id,

@@ -253,14 +253,51 @@ class ChatOrchestrator
      */
     private ?UntrustedContentGuard $untrustedGuard = null;
 
+    /**
+     * Streaming output handler.
+     *
+     * Swappable at runtime (setSseHandler) so transports that own the response
+     * — such as the ACP bridge capturing events into session/update payloads —
+     * can redirect one turn without rebuilding the orchestrator.
+     */
+    private SseHandler $sse;
+
     public function __construct(
         private readonly ToolRegistry $tools,
         private readonly ProviderRouter $providers,
         private readonly EventDispatcherInterface $events,
         private readonly ErrorFactoryInterface $errors,
         private readonly CostCalculator $costs,
-        private readonly SseHandler $sse,
+        SseHandler $sse,
     ) {
+        $this->sse = $sse;
+    }
+
+    /**
+     * Swap the streaming output handler for the current turn.
+     */
+    public function setSseHandler(SseHandler $sse): void
+    {
+        $this->sse = $sse;
+    }
+
+    /**
+     * Current streaming output handler.
+     */
+    public function sseHandler(): SseHandler
+    {
+        return $this->sse;
+    }
+
+    /**
+     * Tools registry used by this orchestrator.
+     *
+     * Hosts use this to wire per-turn collaborators (for example the ACP
+     * approval broker) onto the registry without rebuilding the orchestrator.
+     */
+    public function toolRegistry(): ToolRegistry
+    {
+        return $this->tools;
     }
 
     /**
@@ -1126,17 +1163,22 @@ class ChatOrchestrator
 
                 $toolStartedAt = \microtime(true);
 
+                $toolContext = isset($options['tool_context']) && is_array($options['tool_context']) ? $options['tool_context'] : array();
+
                 $result = $this->tools->execute(
                     $toolName,
                     $arguments,
-                    array(
-                        'user_id'       => $userId,
-                        'assistant_id'  => $assistantId,
-                        'agentic_loop'  => true,
-                        'iteration'     => $iteration,
-                        'auth_provider' => $this->authProvider,
-                        'shadow_mode'   => (bool) ( $options['shadow_mode'] ?? false ),
-                        'turn_trust'    => $trustTracker,
+                    array_merge(
+                        $toolContext,
+                        array(
+                            'user_id'       => $userId,
+                            'assistant_id'  => $assistantId,
+                            'agentic_loop'  => true,
+                            'iteration'     => $iteration,
+                            'auth_provider' => $this->authProvider,
+                            'shadow_mode'   => (bool) ( $options['shadow_mode'] ?? false ),
+                            'turn_trust'    => $trustTracker,
+                        )
                     )
                 );
 
@@ -1746,22 +1788,27 @@ class ChatOrchestrator
                         'type'      => 'tool_start',
                         'tool_name' => $toolName,
                         'tool_id'   => $toolCallId,
+                        'arguments' => $arguments,
                     )
                 );
 
                 $toolStartedAt = \microtime(true);
+                $toolContext   = isset($options['tool_context']) && is_array($options['tool_context']) ? $options['tool_context'] : array();
 
                 $result = $this->tools->execute(
                     $toolName,
                     $arguments,
-                    array(
-                        'user_id'       => $userId,
-                        'assistant_id'  => $assistantId,
-                        'agentic_loop'  => true,
-                        'iteration'     => $iteration,
-                        'auth_provider' => $this->authProvider,
-                        'shadow_mode'   => (bool) ( $options['shadow_mode'] ?? false ),
-                        'turn_trust'    => $trustTracker,
+                    array_merge(
+                        $toolContext,
+                        array(
+                            'user_id'       => $userId,
+                            'assistant_id'  => $assistantId,
+                            'agentic_loop'  => true,
+                            'iteration'     => $iteration,
+                            'auth_provider' => $this->authProvider,
+                            'shadow_mode'   => (bool) ( $options['shadow_mode'] ?? false ),
+                            'turn_trust'    => $trustTracker,
+                        )
                     )
                 );
 
@@ -1806,6 +1853,7 @@ class ChatOrchestrator
                         'tool_name' => $toolName,
                         'tool_id'   => $toolCallId,
                         'result'    => $resultContent,
+                        'outcome'   => $toolOutcome,
                     )
                 );
 

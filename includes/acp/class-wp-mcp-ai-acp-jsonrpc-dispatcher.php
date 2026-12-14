@@ -2,8 +2,8 @@
 /**
  * ACP JSON-RPC 2.0 Dispatcher.
  *
- * Handles the parsing and dispatching of incoming JSON-RPC methods
- * like `initialize`, `session/prompt`, `session/new`, etc.
+ * Thin WordPress adapter over the shared lib/core AcpJsonRpcDispatcher. Keeps
+ * the class name and constructor signature for backward compatibility.
  *
  * @package WP_MCP_AI
  * @author    NV Digital Solutions
@@ -37,11 +37,18 @@ class WP_MCP_AI_ACP_JSONRPC_Dispatcher {
 	protected $session_bridge;
 
 	/**
-	 * Chat Service Instance.
+	 * Legacy chat service reference.
 	 *
-	 * @var WP_MCP_AI_Chat_Service|null
+	 * @var mixed
 	 */
-	protected $chat_service;
+	protected $chat_service = null;
+
+	/**
+	 * Shared core dispatcher.
+	 *
+	 * @var Nvoos\Core\Application\Acp\AcpJsonRpcDispatcher|null
+	 */
+	protected $core = null;
 
 	/**
 	 * Constructor.
@@ -52,13 +59,31 @@ class WP_MCP_AI_ACP_JSONRPC_Dispatcher {
 	public function __construct( WP_MCP_AI_ACP_Session_Manager $session_manager, WP_MCP_AI_ACP_Session_Bridge $session_bridge ) {
 		$this->session_manager = $session_manager;
 		$this->session_bridge  = $session_bridge;
-		$this->chat_service    = null; // Injected on first real dispatch.
+		$this->session_bridge->set_session_manager( $session_manager );
 	}
 
 	/**
-	 * Inject the chat service lazily if not provided.
+	 * Connected session manager.
 	 *
-	 * @param WP_MCP_AI_Chat_Service $chat_service Instance of chat service.
+	 * @return WP_MCP_AI_ACP_Session_Manager
+	 */
+	public function session_manager() {
+		return $this->session_manager;
+	}
+
+	/**
+	 * Connected session bridge.
+	 *
+	 * @return WP_MCP_AI_ACP_Session_Bridge
+	 */
+	public function session_bridge() {
+		return $this->session_bridge;
+	}
+
+	/**
+	 * Inject the chat service (legacy; forwarded to the bridge).
+	 *
+	 * @param mixed $chat_service Instance of chat service.
 	 */
 	public function set_chat_service( $chat_service ) {
 		$this->chat_service = $chat_service;
@@ -66,208 +91,90 @@ class WP_MCP_AI_ACP_JSONRPC_Dispatcher {
 	}
 
 	/**
+	 * Build the shared core dispatcher.
+	 *
+	 * @return Nvoos\Core\Application\Acp\AcpJsonRpcDispatcher|null
+	 */
+	protected function core_dispatcher() {
+		if ( null !== $this->core ) {
+			return $this->core;
+		}
+
+		if ( ! class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpJsonRpcDispatcher' ) ) {
+			return null;
+		}
+
+		$core_manager = $this->session_manager->core();
+
+		if ( null === $core_manager ) {
+			return null;
+		}
+
+		$version  = defined( 'WP_MCP_AI_VERSION' ) ? WP_MCP_AI_VERSION : '1.0.0';
+		$protocol = new Nvoos\Core\Application\Acp\AcpProtocolV1( 'nv-oos', 'NV oOS', $version );
+
+		$this->core = new Nvoos\Core\Application\Acp\AcpJsonRpcDispatcher(
+			$core_manager,
+			$protocol
+		);
+
+		return $this->core;
+	}
+
+	/**
 	 * Process an incoming JSON-RPC request.
 	 *
-	 * @param array $request Request body array.
-	 * @return array Response array in JSON-RPC format.
+	 * @param array                                  $request Request body array.
+	 * @param Nvoos\Core\Application\Acp\AcpConnectionContext|null $context Connection context (optional).
+	 * @return array|null Response array in JSON-RPC format, or null for notifications.
 	 */
-	public function dispatch( $request ) {
-		// Validate JSON-RPC format.
-		if ( ! isset( $request['jsonrpc'] ) || '2.0' !== $request['jsonrpc'] ) {
-			return $this->error_response( null, -32600, 'Invalid Request: Missing or invalid jsonrpc version' );
+	public function dispatch( $request, $context = null ) {
+		$core = $this->core_dispatcher();
+
+		if ( null === $core ) {
+			return self::error_response( null, -32603, 'Internal error: ACP core is unavailable.' );
 		}
 
-		if ( ! isset( $request['method'] ) || ! is_string( $request['method'] ) ) {
-			return $this->error_response( isset( $request['id'] ) ? $request['id'] : null, -32600, 'Invalid Request: Missing method' );
+		if ( null === $context ) {
+			$principal = class_exists( 'WP_MCP_AI_ACP_Principal' )
+				? WP_MCP_AI_ACP_Principal::from_auth_context(
+					array(
+						'user_id'             => get_current_user_id(),
+						'token_authenticated' => false,
+					)
+				)
+				: null;
+
+			if ( null === $principal ) {
+				return self::error_response( null, -32603, 'Internal error: ACP core is unavailable.' );
+			}
+
+			$context = new Nvoos\Core\Application\Acp\AcpConnectionContext( $principal, array(), array(), true );
 		}
 
-		$method = $request['method'];
-		$params = isset( $request['params'] ) ? $request['params'] : array();
-		$id     = isset( $request['id'] ) ? $request['id'] : null;
-
-		// Route to appropriate handler method.
-		switch ( $method ) {
-			case 'initialize':
-				return $this->handle_initialize( $params, $id );
-
-			case 'session/new':
-				return $this->handle_session_new( $params, $id );
-
-			case 'session/prompt':
-				return $this->handle_session_prompt( $params, $id );
-
-			case 'session/load':
-				return $this->handle_session_load( $params, $id );
-
-			case 'session/list':
-				return $this->handle_session_list( $params, $id );
-
-			case 'session/cancel':
-				// Cancel is usually a notification, so it doesn't return a JSON-RPC result if it doesn't have an ID.
-				$this->handle_session_cancel( $params );
-				if ( null === $id ) {
-					return null; // Notifications don't get responses.
-				}
-				return $this->success_response( $id, array( 'status' => 'cancelled' ) );
-
-			default:
-				return $this->error_response( $id, -32601, 'Method not found' );
-		}
+		return $core->dispatch( is_array( $request ) ? $request : array(), $context );
 	}
 
 	/**
-	 * Handle 'initialize' method.
-	 *
-	 * @param array $params Method parameters.
-	 * @param mixed $id     Request ID.
-	 * @return array JSON-RPC response.
-	 */
-	protected function handle_initialize( $params, $id ) {
-		// Capability negotiation.
-		$result = array(
-			'protocolVersion'   => 1,
-			'agentCapabilities' => array(
-				'loadSession'        => true,
-				'promptCapabilities' => array(
-					'image'           => true,
-					'audio'           => false,
-					'embeddedContext' => true,
-				),
-				'mcpCapabilities'    => array(
-					'http' => true,
-					'sse'  => false,
-				),
-			),
-			'agentInfo'         => array(
-				'name'    => 'nv-oos',
-				'title'   => 'NV oOS Assistant',
-				'version' => '1.0.0', // Update with actual version if needed.
-			),
-			'authMethods'       => array(
-				'wp_nonce',
-				'bearer_credential',
-				'bearer_auth0',
-				'guest',
-			),
-		);
-
-		return $this->success_response( $id, $result );
-	}
-
-	/**
-	 * Handle 'session/new' method.
-	 *
-	 * @param array $params Method parameters.
-	 * @param mixed $id     Request ID.
-	 * @return array JSON-RPC response.
-	 */
-	protected function handle_session_new( $params, $id ) {
-		$result = $this->session_manager->create_session( $params );
-		if ( is_wp_error( $result ) ) {
-			return $this->error_response( $id, $result->get_error_code(), $result->get_error_message() );
-		}
-		return $this->success_response( $id, $result );
-	}
-
-	/**
-	 * Handle 'session/load' method.
-	 *
-	 * @param array $params Method parameters.
-	 * @param mixed $id     Request ID.
-	 * @return array JSON-RPC response.
-	 */
-	protected function handle_session_load( $params, $id ) {
-		if ( empty( $params['sessionId'] ) ) {
-			return $this->error_response( $id, -32602, 'Invalid params: Missing sessionId' );
-		}
-
-		$result = $this->session_manager->load_session( $params['sessionId'] );
-		if ( is_wp_error( $result ) ) {
-			return $this->error_response( $id, $result->get_error_code(), $result->get_error_message() );
-		}
-
-		return $this->success_response( $id, $result );
-	}
-
-	/**
-	 * Handle 'session/list' method.
-	 *
-	 * @param array $params Method parameters.
-	 * @param mixed $id     Request ID.
-	 * @return array JSON-RPC response.
-	 */
-	protected function handle_session_list( $params, $id ) {
-		$result = $this->session_manager->list_sessions();
-		return $this->success_response( $id, $result );
-	}
-
-	/**
-	 * Handle 'session/prompt' method.
-	 *
-	 * @param array $params Method parameters.
-	 * @param mixed $id     Request ID.
-	 * @return array JSON-RPC response.
-	 */
-	protected function handle_session_prompt( $params, $id ) {
-		if ( empty( $params['sessionId'] ) ) {
-			return $this->error_response( $id, -32602, 'Invalid params: Missing sessionId' );
-		}
-
-		if ( empty( $params['prompt'] ) || ! is_array( $params['prompt'] ) ) {
-			return $this->error_response( $id, -32602, 'Invalid params: Missing or invalid prompt' );
-		}
-
-		$result = $this->session_bridge->handle_prompt( $params );
-		if ( is_wp_error( $result ) ) {
-			return $this->error_response( $id, $result->get_error_code(), $result->get_error_message() );
-		}
-
-		// Success response is usually a stopReason object.
-		return $this->success_response( $id, $result );
-	}
-
-	/**
-	 * Handle 'session/cancel' notification.
-	 *
-	 * @param array $params Method parameters.
-	 */
-	protected function handle_session_cancel( $params ) {
-		if ( ! empty( $params['sessionId'] ) ) {
-			$this->session_manager->cancel_session( $params['sessionId'] );
-		}
-	}
-
-	/**
-	 * Helper to format a successful JSON-RPC response.
-	 *
-	 * @param mixed $id     Request ID.
-	 * @param array $result Result payload.
-	 * @return array JSON-RPC formatted response.
-	 */
-	protected function success_response( $id, $result ) {
-		return array(
-			'jsonrpc' => '2.0',
-			'id'      => $id,
-			'result'  => $result,
-		);
-	}
-
-	/**
-	 * Helper to format an error JSON-RPC response.
+	 * Format an error JSON-RPC response.
 	 *
 	 * @param mixed  $id      Request ID.
 	 * @param int    $code    Error code.
 	 * @param string $message Error message.
-	 * @param mixed  $data    Optional error data.
-	 * @return array JSON-RPC formatted error response.
+	 * @param array  $data    Optional error data.
+	 * @return array
 	 */
-	protected function error_response( $id, $code, $message, $data = null ) {
+	protected static function error_response( $id, $code, $message, $data = array() ) {
+		if ( class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpProtocolV1' ) ) {
+			return Nvoos\Core\Application\Acp\AcpProtocolV1::errorEnvelope( $id, $code, $message, $data );
+		}
+
 		$error = array(
 			'code'    => $code,
 			'message' => $message,
 		);
 
-		if ( null !== $data ) {
+		if ( ! empty( $data ) ) {
 			$error['data'] = $data;
 		}
 

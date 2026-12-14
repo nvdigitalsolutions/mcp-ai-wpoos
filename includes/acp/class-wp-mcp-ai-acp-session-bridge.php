@@ -2,9 +2,8 @@
 /**
  * ACP Session Bridge.
  *
- * Translates ACP ContentBlocks <-> existing NV oOS chat messages.
- * Maps ACP `tool_call` requests to the core `WP_MCP_AI_Tool_Registry`.
- * Maps ACP `session/request_permission` to the approval controller.
+ * Thin WordPress adapter over the lib/core ACP chat bridge. Resolves the shared
+ * ChatOrchestrator and assistant directory and drives one prompt turn.
  *
  * @package WP_MCP_AI
  * @author    NV Digital Solutions
@@ -19,191 +18,206 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Bridge between ACP specification and internal NV oOS implementation.
+ * Bridge between the ACP protocol and the NV oOS chat orchestrator.
  */
 class WP_MCP_AI_ACP_Session_Bridge {
 
 	/**
-	 * Chat Service Instance.
+	 * Legacy chat service reference (kept for compatibility).
 	 *
-	 * @var WP_MCP_AI_Chat_Service|null
+	 * @var mixed
 	 */
-	protected $chat_service;
+	protected $chat_service = null;
 
 	/**
-	 * Set the chat service reference.
+	 * Session manager.
 	 *
-	 * @param WP_MCP_AI_Chat_Service $chat_service The chat service.
+	 * @var WP_MCP_AI_ACP_Session_Manager|null
+	 */
+	protected $session_manager = null;
+
+	/**
+	 * Chat orchestrator override (tests/custom hosts).
+	 *
+	 * @var Nvoos\Core\Application\Chat\ChatOrchestrator|null
+	 */
+	protected $orchestrator = null;
+
+	/**
+	 * Cached core bridge.
+	 *
+	 * @var Nvoos\Core\Application\Acp\AcpChatBridge|null
+	 */
+	protected $core_bridge = null;
+
+	/**
+	 * Set the chat service reference (legacy; retained for compatibility).
+	 *
+	 * @param mixed $chat_service The chat service.
 	 */
 	public function set_chat_service( $chat_service ) {
 		$this->chat_service = $chat_service;
 	}
 
 	/**
-	 * Process a prompt turn from ACP.
+	 * Share the session manager with the dispatcher.
+	 *
+	 * @param WP_MCP_AI_ACP_Session_Manager $session_manager Session manager.
+	 */
+	public function set_session_manager( WP_MCP_AI_ACP_Session_Manager $session_manager ) {
+		$this->session_manager = $session_manager;
+		$this->core_bridge     = null;
+	}
+
+	/**
+	 * Resolve the session manager.
+	 *
+	 * @return WP_MCP_AI_ACP_Session_Manager
+	 */
+	public function session_manager() {
+		if ( null === $this->session_manager ) {
+			$this->session_manager = new WP_MCP_AI_ACP_Session_Manager();
+		}
+
+		return $this->session_manager;
+	}
+
+	/**
+	 * Inject a chat orchestrator (tests/custom hosts).
+	 *
+	 * @param object $orchestrator Chat orchestrator.
+	 */
+	public function set_orchestrator( $orchestrator ) {
+		$this->orchestrator = $orchestrator;
+		$this->core_bridge  = null;
+	}
+
+	/**
+	 * Resolve the shared chat orchestrator.
+	 *
+	 * @return Nvoos\Core\Application\Chat\ChatOrchestrator|null
+	 */
+	public function orchestrator() {
+		if ( null !== $this->orchestrator ) {
+			return $this->orchestrator;
+		}
+
+		if ( function_exists( 'wp_mcp_ai_oos_orchestrator' ) ) {
+			try {
+				$this->orchestrator = wp_mcp_ai_oos_orchestrator();
+			} catch ( \Throwable $e ) {
+				return null;
+			}
+		}
+
+		return $this->orchestrator;
+	}
+
+	/**
+	 * Build the shared core chat bridge.
+	 *
+	 * @return Nvoos\Core\Application\Acp\AcpChatBridge|null
+	 */
+	public function core_bridge() {
+		if ( null !== $this->core_bridge ) {
+			return $this->core_bridge;
+		}
+
+		if ( ! class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpChatBridge' ) ) {
+			return null;
+		}
+
+		$core_manager = $this->session_manager()->core();
+
+		if ( null === $core_manager ) {
+			return null;
+		}
+
+		$assistants = null;
+
+		if ( class_exists( 'Nvoos\\WordPress\\Adapter\\AssistantDirectory' ) ) {
+			$assistants = new Nvoos\WordPress\Adapter\AssistantDirectory();
+		}
+
+		$this->core_bridge = new Nvoos\Core\Application\Acp\AcpChatBridge(
+			$core_manager,
+			$this->orchestrator(),
+			$assistants
+		);
+
+		return $this->core_bridge;
+	}
+
+	/**
+	 * Legacy prompt handler.
+	 *
+	 * Runs a prompt turn for the current user and queues updates on the legacy
+	 * `acp_updates_{session}` transient.
 	 *
 	 * @param array $params Prompt parameters containing session ID and content.
+	 * @return array|WP_Error
 	 */
 	public function handle_prompt( $params ) {
-		// 1. Map ACP ContentBlocks to standard NV oOS format.
-		$mapped_messages = $this->map_acp_content_to_messages( $params['prompt'] );
-
-		// 2. Add to session history.
-		$session_manager = new WP_MCP_AI_ACP_Session_Manager();
-		$session_data    = $session_manager->get_session_data( $params['sessionId'] );
-
-		if ( ! $session_data ) {
-			return new WP_Error( -32001, 'Session not found' );
+		if ( empty( $params['sessionId'] ) || empty( $params['prompt'] ) || ! is_array( $params['prompt'] ) ) {
+			return new WP_Error( -32602, 'Invalid params: sessionId and prompt are required' );
 		}
 
-		$session_data['messages'] = array_merge( $session_data['messages'], $mapped_messages );
-		$session_manager->update_session_data( $params['sessionId'], $session_data );
+		$core_bridge = $this->core_bridge();
 
-		// 3. Prepare parameters for WP_MCP_AI_Chat_Service.
-		// For an ACP session, if an assistant ID isn't provided in the config, default to 0 (default assistant context).
-		$assistant_id       = isset( $session_data['config']['assistant_id'] ) ? intval( $session_data['config']['assistant_id'] ) : 0;
-		$user_id            = $session_data['user_id'];
-		$options            = array( 'stream' => false ); // We'll manage streaming via the ACP queue.
-		$assistant_config   = array();
-		$transcript_context = array(
-			'source'     => 'acp',
-			'session_id' => $params['sessionId'],
-		);
-		$max_iterations     = 5;
+		if ( null === $core_bridge ) {
+			return new WP_Error( 'acp_core_unavailable', __( 'ACP core is unavailable on this site.', 'mcp-ai-wpoos' ) );
+		}
 
-		if ( $this->chat_service ) {
-			// Hook into the chat service to intercept streaming chunks or tool calls if needed.
-			// For simplicity in Phase 1, we await the full response and emit it,
-			// though true ACP streaming would involve a custom observer.
-
-			// Empty WP_REST_Request as it's not strictly an HTTP boundary here.
-			$request = new WP_REST_Request( 'POST', '/mcp-ai/v1/acp' );
-
-			$result = $this->chat_service->process_chat_request(
-				$assistant_id,
-				$session_data['messages'],
-				$options,
-				$assistant_config,
-				$transcript_context,
-				$user_id,
-				$max_iterations,
-				$request
-			);
-
-			if ( is_wp_error( $result ) ) {
-				$this->emit_update(
-					$params['sessionId'],
-					array(
-						'sessionUpdate' => 'agent_message_chunk',
-						'content'       => array(
-							'type' => 'text',
-							'text' => 'Error: ' . $result->get_error_message(),
-						),
-					)
-				);
-
-				return array(
-					'stopReason' => 'refusal',
-				);
-			}
-
-			// We have a successful response from the chat service.
-			$this->emit_update(
-				$params['sessionId'],
+		$core_manager = $this->session_manager()->core();
+		$principal    = class_exists( 'WP_MCP_AI_ACP_Principal' )
+			? WP_MCP_AI_ACP_Principal::from_auth_context(
 				array(
-					'sessionUpdate' => 'agent_message_chunk',
-					'content'       => array(
-						'type' => 'text',
-						'text' => isset( $result['response'] ) ? $result['response'] : '',
-					),
+					'user_id'             => get_current_user_id(),
+					'token_authenticated' => false,
 				)
-			);
+			)
+			: null;
 
-			// Save the assistant's response to the session history.
-			$session_data['messages'][] = array(
-				'role'    => 'assistant',
-				'content' => isset( $result['response'] ) ? $result['response'] : '',
-			);
-			$session_manager->update_session_data( $params['sessionId'], $session_data );
-
-		} else {
-			// Stub response if chat service isn't injected yet.
-			$this->emit_update(
-				$params['sessionId'],
-				array(
-					'sessionUpdate' => 'agent_message_chunk',
-					'content'       => array(
-						'type' => 'text',
-						'text' => 'Thinking... (Chat service unavailable)',
-					),
-				)
-			);
+		if ( null === $core_manager || null === $principal ) {
+			return new WP_Error( 'acp_core_unavailable', __( 'ACP core is unavailable on this site.', 'mcp-ai-wpoos' ) );
 		}
 
-		// 4. Return stopReason (end_turn, max_tokens, refusal, etc.).
-		return array(
-			'stopReason' => 'end_turn',
-		);
-	}
+		try {
+			$session = $core_manager->load( $principal, (string) $params['sessionId'] );
 
-	/**
-	 * Emit an SSE update for a specific session.
-	 *
-	 * @param string $session_id ACP Session ID.
-	 * @param array  $update     The sessionUpdate payload.
-	 */
-	protected function emit_update( $session_id, $update ) {
-		$updates = get_transient( 'acp_updates_' . $session_id );
-		if ( ! is_array( $updates ) ) {
-			$updates = array();
-		}
+			$session_id = (string) $params['sessionId'];
+			$emit       = function ( $update ) use ( $session_id ) {
+				$updates = get_transient( 'acp_updates_' . $session_id );
 
-		$updates[] = array(
-			'jsonrpc' => '2.0',
-			'method'  => 'session/update',
-			'params'  => array(
-				'sessionId' => $session_id,
-				'update'    => $update,
-			),
-		);
-
-		set_transient( 'acp_updates_' . $session_id, $updates, 60 );
-	}
-
-	/**
-	 * Map ACP ContentBlocks to NV oOS message format.
-	 *
-	 * @param array $prompt ACP Prompt block array.
-	 * @return array NV oOS compatible message structures.
-	 */
-	protected function map_acp_content_to_messages( $prompt ) {
-		$messages     = array();
-		$text_content = '';
-
-		foreach ( $prompt as $block ) {
-			if ( 'text' === $block['type'] && ! empty( $block['text'] ) ) {
-				$text_content .= $block['text'] . "\n";
-			} elseif ( 'resource' === $block['type'] && ! empty( $block['resource'] ) ) {
-				// Map embedded resources natively as contextual content injections.
-				$uri           = isset( $block['resource']['uri'] ) ? $block['resource']['uri'] : 'unknown_resource';
-				$text_content .= "\n--- Attached Context: " . $uri . " ---\n";
-
-				if ( isset( $block['resource']['text'] ) ) {
-					$text_content .= $block['resource']['text'] . "\n";
+				if ( ! is_array( $updates ) ) {
+					$updates = array();
 				}
-			} elseif ( 'image' === $block['type'] ) {
-				// We drop native image handling in base version for now, fallback string attached.
-				$text_content .= "\n[User provided an image. Handling is deferred.]\n";
-			}
-		}
 
-		if ( ! empty( trim( $text_content ) ) ) {
-			$messages[] = array(
-				'role'    => 'user',
-				'content' => trim( $text_content ),
+				$updates[] = array(
+					'jsonrpc' => '2.0',
+					'method'  => 'session/update',
+					'params'  => array(
+						'sessionId' => $session_id,
+						'update'    => $update,
+					),
+				);
+
+				set_transient( 'acp_updates_' . $session_id, $updates, 60 );
+			};
+
+			$result = $core_bridge->run( $session, $principal, $params['prompt'], $emit );
+
+			return array(
+				'stopReason' => $result['stopReason'],
 			);
-		}
+		} catch ( \Throwable $e ) {
+			$code = -32000;
 
-		return $messages;
+			if ( class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpProtocolException' ) && $e instanceof Nvoos\Core\Application\Acp\AcpProtocolException ) {
+				$code = $e->jsonRpcCode;
+			}
+
+			return new WP_Error( $code, $e->getMessage() );
+		}
 	}
 }

@@ -1,0 +1,58 @@
+{
+	"name": "@nvdigitalsolutions/nvoos-acp",
+	"version": "0.1.0",
+	"description": "ACP v1 stdio adapter for NV oOS — drive an assistant on a WordPress or Laravel site from Zed, JetBrains and any Agent Client Protocol client. Zero runtime dependencies.",
+	"keywords": [
+		"acp",
+		"agent-client-protocol",
+		"agent",
+		"stdio",
+		"nvoos",
+		"wordpress",
+		"laravel",
+		"zed"
+	],
+	"license": "MIT",
+	"author": "NV Digital Solutions",
+	"homepage": "https://nvdigitalsolutions.com/wpoos",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/nvdigitalsolutions/mcp-ai-wpoos.git",
+		"directory": "packages/nvoos-acp"
+	},
+	"type": "module",
+	"engines": {
+		"node": ">=18"
+	},
+	"bin": {
+		"nvoos-acp": "bin/nvoos-acp.js"
+	},
+	"main": "dist/index.js",
+	"module": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"bin",
+		"README.md",
+		"LICENSE"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.json --noEmit",
+		"test": "npm run build && node --test test/ndjson.test.mjs test/protocol-v1.test.mjs test/config-auth.test.mjs test/bridge-client.test.mjs test/cli.test.mjs",
+		"pretest:e2e": "npm run build",
+		"test:e2e": "node --test test/e2e/wp.e2e.test.mjs test/e2e/laravel.e2e.test.mjs",
+		"clean": "node -e \"const fs=require('node:fs');fs.rmSync('dist',{recursive:true,force:true})\"",
+		"pack:dry-run": "npm pack --dry-run"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}

@@ -175,22 +175,30 @@ class WP_MCP_AI_Federation_WellKnown {
 					'url' => rest_url( 'mcp-ai/v1' ),
 				),
 				'acp' => array(
-					'version'      => 1,
-					'endpoint'     => rest_url( 'mcp-ai/v1/acp' ),
-					'sse_endpoint' => rest_url( 'mcp-ai/v1/acp/sse' ),
-					'transports'   => array( 'http+sse' ),
-					'auth_methods' => array( 'wp_nonce', 'bearer_credential', 'bearer_auth0', 'guest' ),
-					'capabilities' => array(
+					'version'             => 1,
+					'bridge_version'      => class_exists( 'WP_MCP_AI_ACP_Server' ) ? WP_MCP_AI_ACP_Server::bridge_version() : 1,
+					'endpoint'            => rest_url( 'mcp-ai/v1/acp' ),
+					'prompt_endpoint'     => rest_url( 'mcp-ai/v1/acp/prompt' ),
+					'permission_endpoint' => rest_url( 'mcp-ai/v1/acp/permission' ),
+					'sse_endpoint'        => rest_url( 'mcp-ai/v1/acp/sse' ),
+					'transports'          => array( 'http-bridge' ),
+					'auth_methods'        => array( 'bearer_credential', 'bearer_auth0', 'wp_nonce', 'application_password' ),
+					'capabilities'        => array(
 						'loadSession'        => true,
 						'promptCapabilities' => array(
-							'image'           => true,
 							'embeddedContext' => true,
 						),
-						'mcpCapabilities'    => array(
-							'http' => true,
+						'sessionCapabilities' => array(
+							'list'   => true,
+							'delete' => true,
+							'resume' => true,
+							'close'  => true,
+						),
+						'auth'               => array(
+							'logout' => true,
 						),
 					),
-					'registry_id'  => 'nv-oos',
+					'registry_id'         => 'nv-oos',
 				),
 			),
 			'mcp'          => array(

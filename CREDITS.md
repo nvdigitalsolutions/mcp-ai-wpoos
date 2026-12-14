@@ -1203,6 +1203,7 @@ Solutions and MIT-licensed unless noted.
 
 | Package | Description | License |
 |---------|-------------|---------|
+| `@nvdigitalsolutions/nvoos-acp` | ACP v1 stdio adapter for driving a WordPress or Laravel assistant from Zed, JetBrains and other ACP clients | MIT |
 | `@nvdigitalsolutions/nvoos-api` | Typed API client for NV oOS REST surfaces | MIT |
 | `@nvdigitalsolutions/nvoos-attachments` | File attachment helpers: type detection, validation, normalisation | MIT |
 | `@nvdigitalsolutions/nvoos-audio` | Audio recording and playback utilities | MIT |

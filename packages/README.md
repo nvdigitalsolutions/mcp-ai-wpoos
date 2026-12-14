@@ -78,11 +78,12 @@ Enforced by:
 | [`nvoos-tool-types`](./nvoos-tool-types/) | Generate TypeScript types and optional Zod schemas from an MCP `tools/list` payload | Zero | MIT |
 | [`nvoos-mcp-client-py`](./nvoos-mcp-client-py/) | Python port of `nvoos-mcp-client`, re-derived from the shared `conformance/wire.json` vectors rather than translated. PyPI: `nvoos-mcp-client` | Zero (stdlib only) | MIT |
 
-### Tier 7 — MCP Distribution
+### Tier 7 — MCP & ACP Distribution
 
 | Package | Description | Dependencies | Licence |
 |---------|-------------|--------------|---------|
 | [`nvoos-mcp-bridge`](./nvoos-mcp-bridge/) | Zero-dependency stdio↔HTTP MCP relay for editors and desktop clients; listed in the official MCP Registry. **GPL-3.0-or-later** — see [Licence](#licence) | Zero | GPL-3.0-or-later |
+| [`nvoos-acp`](./nvoos-acp/) | Zero-dependency ACP v1 stdio adapter for NV oOS — drives an assistant on a WordPress or Laravel site from Zed/JetBrains/any ACP client (registry id `nv-oos`) | Zero | MIT |
 
 Every package above is **MIT** except `nvoos-mcp-bridge`. That exception is a derivation,
 not a preference: its `bin/` is byte-synced from the plugin's `bin/mcp-bridge.js` (`ts:bin`,

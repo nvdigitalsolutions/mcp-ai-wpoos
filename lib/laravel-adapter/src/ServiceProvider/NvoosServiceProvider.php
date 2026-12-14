@@ -51,10 +51,15 @@ use Nvoos\Core\Infrastructure\Session\JsonExecutionHistoryStore;
 use Nvoos\Core\Infrastructure\Token\TokenBudgetManager;
 use Nvoos\Core\Domain\Contract\AgentOrchestrationInterface;
 use Nvoos\Core\Domain\Contract\AgentRunnerInterface;
+use Nvoos\Core\Domain\Contract\AssistantDirectoryInterface;
 use Nvoos\Core\Domain\Contract\AssistantServiceInterface;
 use Nvoos\Core\Domain\Contract\AuthProviderInterface;
 use Nvoos\Core\Domain\Contract\AudioTranscriptionInterface;
 use Nvoos\Core\Domain\Contract\AutonomousSessionStoreInterface;
+use Nvoos\Core\Application\Acp\AcpJsonRpcDispatcher;
+use Nvoos\Core\Application\Acp\AcpSessionManager;
+use Nvoos\Core\Domain\Contract\AcpPermissionStoreInterface;
+use Nvoos\Core\Domain\Contract\AcpSessionStoreInterface;
 use Nvoos\Core\Domain\Contract\CacheStoreInterface;
 use Nvoos\Core\Domain\Contract\AssociationRegistryInterface;
 use Nvoos\Core\Domain\Contract\CampaignStoreInterface;
@@ -192,6 +197,8 @@ use Nvoos\Laravel\Tool\CoreToolCatalogue;
 use Nvoos\Laravel\Tool\ManifestToolRegistrar;
 use Nvoos\Laravel\Adapter\AgentOrchestration;
 use Nvoos\Laravel\Adapter\AuthProvider;
+use Nvoos\Laravel\Adapter\CacheAcpPermissionStore;
+use Nvoos\Laravel\Adapter\CacheAcpSessionStore;
 use Nvoos\Laravel\Adapter\CacheStore;
 use Nvoos\Laravel\Adapter\ChunkedUploadService;
 use Nvoos\Laravel\Adapter\ChatProfileResolver;
@@ -212,6 +219,7 @@ use Nvoos\Laravel\Adapter\CrmWorkspaceSnapshotStore;
 use Nvoos\Laravel\Adapter\CrmContactDirectory;
 use Nvoos\Laravel\Adapter\CrmMessageTimelineSource;
 use Nvoos\Laravel\Adapter\CrmSegmentStore;
+use Nvoos\Laravel\Support\AcpPrincipalFactory;
 use Nvoos\Laravel\Support\TenantScope;
 use Nvoos\Laravel\Adapter\DatabaseTraceStore;
 use Nvoos\Laravel\Adapter\HarnessProfileProvider;
@@ -294,6 +302,38 @@ class NvoosServiceProvider extends ServiceProvider {
 		$this->app->bind( TraceStoreInterface::class, DatabaseTraceStore::class );
 		$this->app->bind( CacheStoreInterface::class, CacheStore::class );
 		$this->app->bind( SettingsStoreInterface::class, SettingsStore::class );
+
+		// ACP bridge stores (Proposal 208). Sessions and permission requests
+		// span two HTTP requests (the stream and the permission answer), so
+		// they live in the cache rather than in request memory.
+		$this->app->bind(
+			AcpSessionStoreInterface::class,
+			static fn ( $app ) => new CacheAcpSessionStore(
+				'',
+				(int) $app['config']->get( 'oos.acp.session_ttl', 86400 ),
+			),
+		);
+		$this->app->bind( AcpPermissionStoreInterface::class, CacheAcpPermissionStore::class );
+
+		// The session manager's assistant directory is optional in the package
+		// (hosts bind their own), so resolve it only when the app provides one.
+		$this->app->bind(
+			AcpSessionManager::class,
+			static function ( $app ) {
+				$assistants = $app->bound( AssistantDirectoryInterface::class )
+					? $app->make( AssistantDirectoryInterface::class )
+					: null;
+
+				return new AcpSessionManager(
+					$app->make( AcpSessionStoreInterface::class ),
+					$assistants,
+				);
+			}
+		);
+		$this->app->bind(
+			AcpJsonRpcDispatcher::class,
+			static fn ( $app ) => new AcpJsonRpcDispatcher( $app->make( AcpSessionManager::class ) ),
+		);
 		$this->app->bind( ToolInvokerInterface::class, RegistryToolInvoker::class );
 		$this->app->bind(
 			RetrievalHarness::class,

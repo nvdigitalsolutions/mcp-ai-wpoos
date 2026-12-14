@@ -6694,7 +6694,7 @@
             "tab": "orchestration",
             "label": "Enable ACP Server",
             "sensitive": false,
-            "description": "When enabled, the /acp REST routes will be available and the site will advertise ACP capabilities via the .well-known/ai-peer endpoint.",
+            "description": "When enabled, the /wp-json/mcp-ai/v1/acp (WordPress) and /api/v1/acp (Laravel) private bridge routes are mounted and advertised via .well-known/ai-peer. External IDEs connect through the local NV oOS ACP adapter (@nvdigitalsolutions/nvoos-acp), which drives assistants over this bridge. Requires authentication (guest tokens are rejected).",
             "default": true
         },
         {
@@ -6708,7 +6708,7 @@
             "tab": "orchestration",
             "label": "Require Tool Approval",
             "sensitive": false,
-            "description": "When enabled, dangerous tool calls initiated from an ACP client will trigger the interactive session/request_permission flow in the IDE.",
+            "description": "When enabled, tool calls that policy marks as ask trigger the interactive ACP permission flow (session/request_permission in the IDE) and fail closed on timeout or cancellation. When disabled, ask decisions keep the non-interactive fail-closed behaviour.",
             "default": true
         },
         {
