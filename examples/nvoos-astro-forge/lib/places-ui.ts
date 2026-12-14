@@ -2203,10 +2203,11 @@ const graph = {
 		{/* Pagefind facets. The vocabulary comes from the record itself, so the
 		    search UI can offer type / category / area without a second index or a
 		    build-time facet map. The hidden attribute keeps this out of the design —
-		    Pagefind reads the attributes, not the rendered CSS. Deliberately no
-		    data-pagefind-body here: one tagged page drops every untagged page from
-		    the index. */}
-		<div class="place-facet-meta" hidden aria-hidden="true">
+		    Pagefind reads the attributes, not the rendered CSS. data-pagefind-ignore
+		    keeps the payload text out of the body index while filters and metadata
+		    are still captured. Deliberately no data-pagefind-body here: one tagged
+		    page drops every untagged page from the index. */}
+		<div class="place-facet-meta" hidden aria-hidden="true" data-pagefind-ignore>
 			<span data-pagefind-filter="type:Place" data-pagefind-meta="type">Place</span>
 			{record.categories.map( ( item ) => (
 				<span data-pagefind-filter="category" data-pagefind-meta="category">{item.name}</span>
