@@ -4,7 +4,6 @@
  *
  * @package WP_MCP_AI
  */
-
 class Test_ACP_Session_Bridge extends WP_UnitTestCase {
 
 	/**
@@ -111,19 +110,19 @@ class Test_ACP_Session_Bridge extends WP_UnitTestCase {
 			/**
 			 * Scripted streaming turn.
 			 *
-			 * @param array                                    $messages        Messages.
-			 * @param array                                    $assistantConfig Assistant config.
-			 * @param int                                      $userId          User id.
-			 * @param int                                      $assistantId     Assistant id.
-			 * @param array                                    $options         Options.
+			 * @param array                                                $messages        Messages.
+			 * @param array                                                $assistant_config Assistant config.
+			 * @param int                                                  $user_id          User id.
+			 * @param int                                                  $assistant_id     Assistant id.
+			 * @param array                                                $options         Options.
 			 * @param Nvoos\Core\Domain\ValueObject\CancellationToken|null $cancellation Cancellation token.
 			 * @return array
 			 */
 			public function handleChatStreaming(
 				array $messages,
-				array $assistantConfig,
-				int $userId = 0,
-				int $assistantId = 0,
+				array $assistant_config,
+				int $user_id = 0,
+				int $assistant_id = 0,
 				array $options = array(),
 				?Nvoos\Core\Domain\ValueObject\CancellationToken $cancellation = null
 			): array {
@@ -247,7 +246,12 @@ class Test_ACP_Session_Bridge extends WP_UnitTestCase {
 		$result = $this->bridge->handle_prompt(
 			array(
 				'sessionId' => $session_id,
-				'prompt'    => array( array( 'type' => 'text', 'text' => 'blocked' ) ),
+				'prompt'    => array(
+					array(
+						'type' => 'text',
+						'text' => 'blocked',
+					),
+				),
 			)
 		);
 
@@ -262,7 +266,12 @@ class Test_ACP_Session_Bridge extends WP_UnitTestCase {
 		$result = $this->bridge->handle_prompt(
 			array(
 				'sessionId' => 'sess_missing',
-				'prompt'    => array( array( 'type' => 'text', 'text' => 'hi' ) ),
+				'prompt'    => array(
+					array(
+						'type' => 'text',
+						'text' => 'hi',
+					),
+				),
 			)
 		);
 

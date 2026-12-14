@@ -4,7 +4,6 @@
  *
  * @package WP_MCP_AI
  */
-
 class Test_ACP_JSONRPC_Dispatcher extends WP_UnitTestCase {
 
 	/**
@@ -193,7 +192,13 @@ class Test_ACP_JSONRPC_Dispatcher extends WP_UnitTestCase {
 	 */
 	public function test_session_lifecycle() {
 		$created = $this->dispatcher->dispatch(
-			$this->request( 'session/new', array( 'cwd' => '/work', '_meta' => array( 'nvoos' => array( 'title' => 'Demo' ) ) ) ),
+			$this->request(
+				'session/new',
+				array(
+					'cwd' => '/work',
+					'_meta' => array( 'nvoos' => array( 'title' => 'Demo' ) ),
+				)
+			),
 			$this->context()
 		);
 		$session_id = $created['result']['sessionId'];

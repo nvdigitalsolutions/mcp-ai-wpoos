@@ -50,7 +50,7 @@ class WP_MCP_AI_ACP_Session_Manager {
 	/**
 	 * Constructor.
 	 *
-	 * @param Nvoos\Core\Domain\Contract\AcpSessionStoreInterface|null $store      Optional store (tests).
+	 * @param Nvoos\Core\Domain\Contract\AcpSessionStoreInterface|null    $store      Optional store (tests).
 	 * @param Nvoos\Core\Domain\Contract\AssistantDirectoryInterface|null $assistants Optional assistant directory (tests).
 	 */
 	public function __construct( $store = null, $assistants = null ) {
@@ -138,6 +138,7 @@ class WP_MCP_AI_ACP_Session_Manager {
 			$code = -32000;
 
 			if ( class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpProtocolException' ) && $e instanceof Nvoos\Core\Application\Acp\AcpProtocolException ) {
+				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core camelCase property.
 				$code = $e->jsonRpcCode;
 			}
 
@@ -170,6 +171,7 @@ class WP_MCP_AI_ACP_Session_Manager {
 			$code = -32000;
 
 			if ( class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpProtocolException' ) && $e instanceof Nvoos\Core\Application\Acp\AcpProtocolException ) {
+				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core camelCase property.
 				$code = $e->jsonRpcCode;
 			}
 
