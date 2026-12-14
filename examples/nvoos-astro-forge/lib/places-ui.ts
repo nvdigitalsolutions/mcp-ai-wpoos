@@ -218,6 +218,9 @@ export function loadPlaces(): Promise< PlacesRecord[] > {
 					content: { rendered: sanitizeHtml( rawHtml( data.content ), { internalOrigins: [ placesSourceOrigin ] } ) },
 					excerpt: { rendered: rawHtml( data.excerpt ) },
 					featured_media: Number( data.featured_media ) || 0,
+					// The loader resolved the featured media id to a URL; use it when the
+					// source has no gallery, so migrated listings keep their thumbnails.
+					featuredImage: typeof data.featuredImage === 'string' ? data.featuredImage : undefined,
 					meta: ( data.meta ?? {} ) as Record< string, unknown >,
 					mcp_ai_place_type: numberList( facetField( 'type', 'mcp_ai_place_type' ) ),
 					mcp_ai_place_location: numberList( facetField( 'location', 'mcp_ai_place_location' ) ),

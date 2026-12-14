@@ -272,6 +272,8 @@ export interface RawPlacePost {
 	content?: { rendered?: string } | string;
 	excerpt?: { rendered?: string } | string;
 	featured_media?: number;
+	/** Resolved featured-image URL from the loader (the media id was fetched). */
+	featuredImage?: string;
 	meta?: Record< string, unknown >;
 	mcp_ai_place_type?: number[];
 	mcp_ai_place_location?: number[];
@@ -1188,7 +1190,7 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 
 	const gallery = ( () => {
 		const raw =
-			meta._place_gallery ?? meta._place_photos ?? details.gallery ?? details.et_gallery ?? details.cover_image_url;
+			meta._place_gallery ?? meta._place_photos ?? details.gallery ?? details.et_gallery ?? details.cover_image_url ?? post.featuredImage;
 		const list = Array.isArray( raw ) ? raw : asStringArray( raw );
 		const urls: string[] = [];
 		for ( const entry of list ) {
