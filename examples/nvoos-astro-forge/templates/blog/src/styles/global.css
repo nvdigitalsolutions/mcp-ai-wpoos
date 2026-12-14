@@ -32,6 +32,14 @@
 	--forge-space: 1rem;
 	--forge-space-sm: 0.5rem;
 	--forge-space-lg: 2rem;
+	/* Numeric spacing steps referenced by the legacy-content rules. Declared
+	 * here and in DEFAULT_TOKENS: tokens_apply replaces this span, and an
+	 * undefined step invalidates e.g. `.legacy-heading` margin-block. */
+	--forge-space-1: 0.25rem;
+	--forge-space-2: 0.625rem;
+	--forge-space-3: 1.25rem;
+	--forge-space-4: 2rem;
+	--forge-space-5: 3rem;
 	/* The site container width — a SITE measure, not a prose measure
 	 * (72ch ≈ 470px at 13px body text squeezed the rebuilt bands into a
 	 * narrow column inside full-width backgrounds). Sites override via a
