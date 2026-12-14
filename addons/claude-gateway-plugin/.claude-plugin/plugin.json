@@ -1,7 +1,7 @@
 {
 	"name": "nvoos-gateway",
 	"displayName": "NV oOS Gateway",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"description": "Connects Claude Code to the NV oOS MCP Gateway — the public, fleet-scoped endpoint for NV oOS WordPress and Laravel sites. Namespaced <site-slug>_<tool> tools (demo_* on the public demo site): environment status, deep research with citations, content workflows, and store tools over streamable HTTP, authenticated with a site-scoped gateway key or OAuth. A public read-only demo credential is published at https://mcp.nvoos.pro/ for testing without an account.",
 	"author": {
 		"name": "NV Digital Solutions",
@@ -11,7 +11,7 @@
 	"repository": "https://github.com/nvdigitalsolutions/nvoos-claude-gateway-plugin",
 	"license": "GPL-3.0-or-later",
 	"keywords": [ "wordpress", "laravel", "mcp", "nvoos", "gateway", "woocommerce" ],
-	"icon": "./assets/icon.png",
+	"icon": "./.claude-plugin/icon.png",
 	"documentationUrl": "https://mcp.nvoos.pro/",
 	"supportUrl": "https://github.com/nvdigitalsolutions/nvoos-claude-gateway-plugin/issues",
 	"privacyPolicyUrl": "https://nvdigitalsolutions.github.io/nvoos-claude-gateway-plugin/privacy",
@@ -24,9 +24,6 @@
 				"Authorization": "Bearer ${user_config.api_key}"
 			}
 		}
-	},
-	"network": {
-		"hosts": [ "mcp.nvoos.pro" ]
 	},
 	"userConfig": {
 		"api_key": {

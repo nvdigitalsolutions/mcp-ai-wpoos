@@ -356,7 +356,7 @@ Two marketplace-installable distributions, both pointing at the same gateway:
   `/plugin marketplace add nvdigitalsolutions/nvoos-mcp-gateway` →
   `/plugin install nvoos-mcp-gateway@nvoos-marketplace`.
 - **Slim directory plugin** — `addons/claude-gateway-plugin/` (`nvoos-gateway`,
-  0.1.2; plugin-only files + icon + `docs/` privacy/terms Pages scaffold).
+  0.1.3; plugin-only files + icon + `docs/` privacy/terms Pages scaffold).
   Marketplace `nvoos-claude-marketplace`; mirror
   `nvdigitalsolutions/nvoos-claude-gateway-plugin` (sync via
   `sync-claude-gateway-plugin.yml` — subtree split + force-push, secret
@@ -373,17 +373,21 @@ directory scan clean) checks the manifest, marketplace catalog, component
 front matter, and README/LICENSE requirements; the sync workflow runs it in
 a `validate` job.
 
-Manifest hygiene (0.1.2+, after the 2026-12-14 directory refusal): the
+Manifest hygiene (0.1.3+, after the 2026-12-14 directory findings): the
 Anthropic automated review gates **key-based sign-in** and **third-party
 egress** behind human review — both are intrinsic to a remote gateway, so
 the response is an appeal, never a behaviour change. Keep the demo
 credential literal **out of `plugin.json` and `marketplace.json`** (an
 opaque token in metadata reads as a bundled secret); it may live in the
 README, the `connect` command and the `gateway` skill, and the live value
-always renders at `https://mcp.nvoos.pro/`. `network.hosts` in the manifest
-declares the one egress host for `claude plugin validate` (field requires
-Claude Code v2.1.328+; current clients strip an unrecognized top-level
-key rather than reject the manifest).
+always renders at `https://mcp.nvoos.pro/`. Do **not** add `network` (or
+any other field outside the directory's whitelist): for unverified
+organizations the directory refuses every top-level field Claude Code
+does not read, and its allowed extras are only `categories`, `tags`,
+`contributors`, `_comment` and `$comment`. 0.1.2 shipped `network.hosts`
+and was refused for it. The listing icon must sit at
+**`.claude-plugin/icon.png`** (`.jpg` for JPEG) with `icon` pointing
+there — `assets/icon.png` also raised a finding.
 
 OAuth alternative: the gateway's RFC 9728 metadata + Auth0 DCR are what
 Claude Code's `/mcp` OAuth flow discovers — documented in the slim
