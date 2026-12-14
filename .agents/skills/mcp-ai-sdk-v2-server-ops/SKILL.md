@@ -29,6 +29,37 @@ natively and routes claim-less 2025 traffic to a per-request stateless
 fallback (GET/DELETE → 405). `legacy: 'reject'` = modern-only endpoint (the
 `isLegacyRequest(request)` export lets you branch by era in user land).
 
+## Client compatibility: negotiation downgrades and legacy SSE
+
+Verified against a production MCP aggregator client:
+
+| Client `initialize` version | Server result | Consequence |
+|---|---|---|
+| `2026-07-28` | modern dialect | Streamable HTTP, no `initialize` |
+| `2025-06-18` | `2025-06-18` | stateless fallback, works |
+| `2025-11-25` | **downgraded to `2024-11-05`** | client switches to the legacy standalone-SSE path |
+
+Two server behaviours to avoid:
+
+1. **Do not downgrade a minor revision you can serve.** If the fallback accepts
+   `2025-06-18`, accepting `2025-11-25` costs nothing and keeps clients on the
+   supported path.
+2. **`GET /mcp` with `Accept: text/event-stream` must be an SSE stream or an
+   explicit `405` — never a JSON body.** Returning the discovery document to an
+   SSE-only request leaves legacy clients waiting for a stream they never
+   receive.
+
+Symptom → cause → fix for the “zero tools, no error” stall:
+
+- Client connects, shows no tools, logs nothing.
+- `GET /mcp` with `Accept: text/event-stream` returned `application/json`.
+- Client-side mitigation: disable the standalone SSE stream for that connector
+  (Aperture exposes this as a per-connector Advanced option). Server-side fix:
+  the two points above.
+
+The NV oOS gateway implements both from `0.3.5` (`2025-11-25` in the
+negotiation list; `405` for SSE GETs).
+
 ## Modern request shape (exact)
 
 ```json
