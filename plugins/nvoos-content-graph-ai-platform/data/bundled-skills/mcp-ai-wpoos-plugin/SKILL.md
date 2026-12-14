@@ -5,13 +5,13 @@ description: Complete operational guide for the NV oOS (Open Operator System) Wo
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.34"
-  plugin-version-tested: "1.2.34"
-  last-updated: "2026-12-12"
+  plugin-version: "1.2.36"
+  plugin-version-tested: "1.2.36"
+  last-updated: "2026-12-14"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.35** (last verified 2026-12-14). Version-tagged
+> **Spec current as of v1.2.36** (last verified 2026-12-14). Version-tagged
 > facts are CI-enforced by `tests/test-knowledge-base-facts-sync.php`.
 
 Complete operational skill for the NV Digital Open Operator System (oOS)

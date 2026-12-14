@@ -1,5 +1,165 @@
 # oOS – Changelog
 
+## [1.2.36] - 2026-12-14
+
+### Added — ACP v1 registry agent and dual-host bridge (#8990)
+
+- **`@nvdigitalsolutions/nvoos-acp` 0.1.0** — a zero-dependency, MIT-licensed ACP
+  v1 stdio adapter (registry id `nv-oos`) that lets Zed, JetBrains and any Agent
+  Client Protocol client drive an NV oOS assistant on a WordPress or Laravel
+  site. Published through the new `npm-publish-nvoos-acp.yml` workflow;
+  `--setup`/`--check` configure and verify a machine profile, and only local
+  **stdio** client `mcpServers` are accepted (non-stdio transports and malformed
+  entries are rejected with `-32602`).
+- **The ACP protocol, session lifecycle, chat bridge, content/tool-call mapping
+  and approval broker move into `lib/core`** (`Application/Acp/`,
+  `Domain/Entity/AcpPrincipal`, four contracts) behind host-owned
+  session/permission stores and emitters. The WordPress host (`includes/acp/`)
+  supplies transient stores, a WP principal and the REST transport; the Laravel
+  host (`lib/laravel-adapter` + app skeleton) adds cache-backed stores and
+  `/api/v1/acp*` controllers.
+- **WordPress bridge routes** mount under `/wp-json/mcp-ai/v1`: `POST /acp`
+  (unary JSON-RPC: `initialize`, `authenticate`, `logout`,
+  `session/{new,load,list,delete,resume,close,cancel,set_config_option}`),
+  `POST /acp/prompt` (SSE `update`/`permission`/`done`/`error`),
+  `POST /acp/permission`, reserved `POST /acp/tool-result` (404) and deprecated
+  `GET /acp/sse` (410). They require `enable_acp_server` (404 when disabled),
+  PHP 8.2+ and `lib/core`; guest tokens are rejected, while assistant
+  credentials, Auth0/OAuth bearer, nonce + cookie and Application Passwords are
+  accepted. `acp_require_approval` prompts for policy-`ask` tool calls and fails
+  closed on timeout (120 s), cancellation or disconnect. `/.well-known/ai-peer`
+  advertises the bridge version, endpoints, transports and truthful
+  capabilities.
+- **Laravel parity**: `/api/v1/acp*` is mounted inside the authenticated,
+  tenant-resolved group with `throttle:acp`, `scope:estate,assistant` and the
+  `EnsureAcpEnabled` middleware (`enable_acp_server`, 404 when off).
+- **Conformance**: evaluated against ACP TCK v0.5.0 as conformant and validated
+  against the `nv-oos` 0.1.0 registry entry.
+
+### Changed — Bootstrap autoload optimization and lazy Pro vendor (#8991)
+
+- **`includes/bootstrap/loader.php` skips loader-guarded class-only requires
+  when Composer's classmap resolves the class**, while files with include-time
+  side effects (top-level functions, hooks, init calls, constants, renderers,
+  CLIs) stay eager in `wp_mcp_ai_autoload_side_effect_files()` — a manual
+  blocklist enforced by `tests/test-loader-autoload-classmap.php`. At the time
+  of the change 274 of 369 guarded files were skipped and 95 remained eager.
+- **The Pro addon's `vendor/autoload.php` is lazy-loaded** through a prepended
+  `spl_autoload_register` shim scoped to the Pro vendor class prefixes instead
+  of being required on every request, and is loaded before
+  `wp_mcp_ai_pro_register_tools()` so tool helpers that use
+  Dompdf/PhpSpreadsheet/Safe still work. Non-admin requests avoid ~172–177 Pro
+  vendor/init files. Shared root-vendor prefixes (`Symfony\Component\Process`,
+  `Psr\Log`) are deliberately excluded.
+
+### Changed — Forge Bridge 0.8.0 (#8963/#8971)
+
+- **Cannabis business-licence verification**, **team invitations and owner
+  appeals**, and the **brand link queue and matcher** ship on the owner-account
+  surface; the public licence line renders only for verified records and the
+  hourly sweep retires lapsed licences.
+- **Read-only `listing-*` meta on the core REST record** registers address,
+  coordinates, contact and social fields for every post type the claims
+  contract covers (`auth_callback` returns false; the claims writer remains the
+  only write path). Published listings default to claimable unless the source
+  opts out, the featured image is the last gallery fallback, `safeNext()`
+  escapes CR/LF in the generated claims BFF, and owner-facing copy names the
+  state-issued cannabis licence (not software licensing).
+
+### Changed — Astro Forge and managed deploy (#8962/#8968/#8969/#8977/#8983/#8989)
+
+- **Managed proxy defaults to the record origin** when `NVOOS_TARGET_SITE` is
+  unset (https profiles only), **prerender coverage walks `src/pages`** and
+  injects every emitted route unless it declares `prerender = false` (including
+  non-Astro route modules), and a **pre-bind port probe** names EADDRINUSE
+  conflicts with the cause and fix instead of an opaque restart loop.
+- **The media proxy returns a transparent SVG placeholder with a short cache**
+  when a CMS maintenance/soft-404 handler answers a missing upload with HTML,
+  instead of caching the HTML as an image.
+- **Place pages emit Pagefind facets and metadata** (`type`, `category`,
+  `area`, `image`) while the facet payload stays out of indexed excerpts;
+  **numeric spacing tokens** are defined; `places.metaKeys`/
+  `places.taxonomyFields` map remapped sources and derive a city from an
+  unambiguous address into `inferred[]`.
+- **`forge gate-install` and `forge gate-link` retrofit the publication gate**
+  onto existing generated projects (gate artifacts, `middleware` adapter switch,
+  deploy-tree sync, gate manifest hash, bypass-link minting); the scaffold warns
+  when managed polling stays on for a forced mode.
+
+### Changed — MCP Gateway 0.3.5 → 0.4.0 and client plugins (#8972–#8981)
+
+- **Protocol negotiation** accepts MCP `2025-11-25` instead of downgrading it
+  to `2024-11-05` (mirrored in the plugin's supported lists), answers
+  `GET /mcp` with `405` when the request accepts `text/event-stream`, and
+  rejects an invalid or unsupported `MCP-Protocol-Version` header with `400`.
+- **Key labels and fingerprints replace raw-key logging** (0.3.7):
+  `GATEWAY_KEY_LABELS` names keys for operators, unlabelled keys use a stable
+  `k_<digest>` fingerprint, and logs, audit events, quota scopes, rate-limit
+  buckets, policy recording and the admin policy view carry only the safe
+  identity. `rule.key` still matches raw key, label or fingerprint, with a boot
+  warning for raw-key rules that simulation cannot replay.
+- **Cloudflare Access identity** (0.4.0): verifies the signed
+  `Cf-Access-Jwt-Assertion` header (RS256 only, `kid`-selected JWKS with
+  rotation refetch, exact `iss`/`aud`, `exp`/`nbf` with 60 s skew,
+  `type: app`), maps people to `access:<sub>` and service tokens to
+  `access:svc:<client-id>`, rejects a bad token instead of downgrading to a
+  static key, and lets `GATEWAY_ACCESS_REQUIRED_HOSTS` reject static keys on the
+  private host. Configuration is inert unless the team domain and AUD are both
+  set; the unsigned legacy email header is never read.
+- **`npm run check:tool-names`** preflight CLI validates aggregator-prefixed tool
+  names against the MCP name grammar before enabling a connector.
+- **Sync verification**: `sync-mcp-gateway.yml` gains a deploy-verify job that
+  polls public `/health` after a push actually advances the mirror and fails
+  when the running version does not match. The new
+  `examples/cloudflare-access-worker` 0.1.0 is the dependency-free private-plane
+  front door.
+- **Claude Gateway Plugin 0.1.2 → 0.1.3**: removes the demo credential from
+  manifests and the refused `network` field, moves the icon to
+  `.claude-plugin/icon.png`, and keeps the egress host in the
+  README/connect/skill.
+
+### Changed — Fleet Operator 1.1.0 (#8987)
+
+- Client config generation adds **Claude Code (`.mcp.json`, native HTTP)** and
+  **Codex (`config.toml`)** alongside Hermes, Zed and Claude Desktop,
+  selectable with `--format` in the admin page and WP-CLI.
+
+### Fixed — Cron migration and transcript retention (#8986/#8988)
+
+- **The legacy five-minute cron migration no longer removes its own
+  `plugins_loaded` callback.** Removing a callback from inside its own priority
+  bucket emptied the bucket mid-iteration and
+  `WP_Hook::resort_active_iterations()` skipped later priorities — silently
+  skipping priority-30 callbacks such as transcript retention init. The
+  migration is idempotent and re-registered on every load.
+- **Transcript retention is loaded with the transcript chain** in
+  `includes/bootstrap/loader.php` and initializes immediately if autoloaded
+  after `plugins_loaded` has already fired, so the daily
+  `wp_mcp_ai_transcript_retention_sweep` is scheduled again.
+
+### Documentation
+
+- New ACP docs and contracts (`docs/features/acp-server.md`,
+  `docs/developer/acp-bridge-contract.md`, Proposals 208), gateway
+  Tailscale/Aperture pilot docs (Proposal 206, setup + owner cutover runbook)
+  and the coding-agent MCP runbook (Proposal 207); the fleet-operator
+  reconciliation updates Proposal 024.
+- Skills updated for the new surfaces: `mcp-ai-wpoos-plugin` gains
+  `reference/bootstrap-autoload-performance.md` and the v1.2.36 release notes,
+  `mcp-ai-wpoos-gateway-ops` covers gateway 0.4.0/Access and Claude plugin
+  0.1.3, `mcp-ai-wpoos-astro-forge`/`nvoos-forge-deploy`/`astro-best-practices`
+  absorb the forge/deploy lessons, `mcp-ai-wpoos-laravel-runtime` documents the
+  ACP bridge, and `mcp-ai-wpoos-test-suite`/`git-ops` record the PR-gate and
+  worktree traps. Twelve stale Zed→bundled skill mirrors are re-synced
+  byte-identical.
+- **Versioning**: ~413 base + ~1,424 Pro (~1,837) tools unchanged; addons 34
+  (Fleet Operator 1.1.0, MCP Gateway 0.4.0, Claude Gateway Plugin 0.1.3;
+  forge-bridge distribution 0.8.0); packages 28 (new `nvoos-acp` 0.1.0); model
+  catalog 2026.12.07 unchanged (262 models / 18 providers); skills 99; security
+  classes 13; base REST controllers 37. The stale 1.2.34 build set (30 files)
+  and superseded `nvoos-fleet-operator-v1.0.0.zip` are removed; 1.2.35 stays as
+  the fallback.
+
 ## [1.2.35] - 2026-12-14
 
 ### Added — Forge Bridge 0.7.0: claimable listings and owner accounts (#8947–#8957)
