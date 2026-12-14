@@ -9,7 +9,7 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
 
 - Canonical source: `addons/mcp-gateway/` (Node, express, zero-added-deps, env-configured, fail-closed).
 - One-way mirror: `nvdigitalsolutions/nvoos-mcp-gateway` (`main`) via `.github/workflows/sync-mcp-gateway.yml` — snapshot commit per sync, no `--force`, version-guarded (older `package.json` versions are skipped). Never commit to the mirror directly.
-- Deploy target: Cloudways Velocity at **`https://mcp.nvoos.pro`**. Auto-deploy fires on the mirror push; env vars are dashboard-only (no Cloudways API/MCP surface for Velocity).
+- Deploy target: Cloudways Velocity at **`https://mcp.nvoos.pro`** (app `6711241`, server `1677389`, repo `nvdigitalsolutions/nvoos-mcp-gateway@main`). Auto-deploy is enabled on the link, but it has silently missed pushes — on 2026-12-14 the mirror advanced three times (0.3.5, 0.3.6, 0.4.0) and nothing deployed until a console Redeploy. The Cloudways MCP `velocity_tools` surface is **read-only with the current token**: app / build-config / deployment-history / env-var reads work, but every write (`velocity_build_config_update` with `deploy: true`, `velocity_env_vars_upsert`) returns `403 insufficient_scope`. Deploys and env edits need the console.
 - Tracking issue: **#6902**. Deploy guide: `docs/operations/deployment/mcp-gateway-velocity-setup.md`. Submission pack: `docs/operations/deployment/mcp-gateway-directory-submission.md`.
 
 ## Live map (verified 2026-11-03)
@@ -110,6 +110,18 @@ Symptom: `tools/list` → `_meta.gateway.errors.<slug>: "upstream error (401)"`
   header + RFC 9558 `RateLimit-*` headers (the policy layer).
 - **Restart clock**: `uptime` tells when the app last restarted — compare
   against the mirror-sync time to judge whether a deploy landed.
+- **Redeploy is a console action** (verified 2026-12-14). Read state
+  headlessly instead: `velocity_app_list` → app `6711241`,
+  `velocity_deployment_history_list` → last `commit_sha`/`status`,
+  `velocity_build_config_get`, `velocity_env_vars_list` (returns values, so
+  treat the output as secret). To ship: console → **Deployment Settings →
+  Save & Deploy**, or **Deployments → Redeploy** (pulls HEAD of `main`).
+- **Auto-deploy can miss pushes silently.** On 2026-12-14 the link was
+  `active` with `auto_deploy: true`, the mirror advanced three times, and no
+  deployment record was created — production stayed on 0.3.4 for ~3.6 days
+  while the mirror was on 0.4.0. After every sync, compare `/health`
+  `version` with `addons/mcp-gateway/package.json` and redeploy from the
+  console when they differ.
 - **Stale deploy** (mirror advanced, `/health` version behind, uptime older
   than the sync): Velocity auto-deploy missed it → Deployment Manager shows
   a commit not in the mirror history → disconnect/reconnect the GitHub repo
