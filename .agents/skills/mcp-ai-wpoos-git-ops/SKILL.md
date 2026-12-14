@@ -1209,6 +1209,28 @@ deepen the clone mid-task to "fix" it.
   — dispatching on the **tag ref** builds the exact release tree; dispatching on
   `alpha-working` builds whatever has merged since.
 
+## Release 403: token lacks workflows permission (2026-12-14)
+
+- **`Create release` → 403 `Resource not accessible by integration` is a
+  workflow-scope rejection, not a missing `contents: write`.** GitHub requires
+  the token creating/updating a release to be authorized to modify workflows
+  whenever the commit identified by `target_commitish` (or, when omitted, the
+  default branch's latest commit) changes anything under `.github/workflows/`
+  relative to the default branch (`main`). Release commits on `alpha-working`
+  differ from `main` most days, and `GITHUB_TOKEN` can never hold `workflows`
+  (`permissions: workflows` is invalid). Runs #251–#254 of
+  `build-nvdigital-oos-wporg.yml` failed this way; the action's "your token/PAT
+  does not have the required permission" line is misleading — read the job's
+  `GITHUB_TOKEN Permissions` block first (it showed `Contents: write`).
+- **Omit `target_commitish` when the tag already exists.** The API ignores it
+  for an existing tag; omitting it resolves the default-branch commit for the
+  check, so `GITHUB_TOKEN` is accepted and the release attaches to the existing
+  tag. Only send `target_commitish: github.sha` when the tag must be created,
+  and use `secrets.OOS_RELEASE_TOKEN || secrets.GITHUB_TOKEN` (fine-grained PAT
+  scoped to this repo: Contents read/write + Workflows read/write). Probe + full
+  recipe:
+  [`reference/release-create-403-workflow-scope.md`](reference/release-create-403-workflow-scope.md).
+
 ## gh CLI gotchas
 
 - **`git archive` strips `package.json` and `bin/` repo-wide** — the root
@@ -1222,6 +1244,11 @@ deepen the clone mid-task to "fix" it.
   The 404-on-default-branch behaviour still applies to the no-`--ref` form;
   the API filename form (`POST /actions/workflows/<file>/dispatches` with
   `ref=<branch>`) remains the fallback.
+  **Contradicted 2026-12-14 (gh 2.92.0):** a probe workflow that existed only on
+  a feature branch answered `HTTP 404: workflow <file> not found on the default
+  branch` — by filename it must exist on the default branch. To run a
+  branch-only probe, give it `on: push: branches: [<throwaway-branch>]`, push
+  that branch, then delete it.
 - `gh pr checks <n>` shows queued runs; the repo-wide **PHP Linting workflow
   takes ~20–30 minutes** — don't retry or "fix" it while it's simply running.
   `Forbidden pattern checks` alone took 27m once, and

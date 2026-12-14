@@ -321,6 +321,16 @@ Two workflows carry the gate:
   (`build-plugin-zip.sh --all`), publish is skipped on non-release refs, and
   no tag/release is created. Re-trigger on `alpha-working` after merge for
   the real publish.
+- **Releases attach to an existing tag; creating a tag needs a workflow-capable
+  token (2026-12-14).** `Create release` returns 403
+  `Resource not accessible by integration` when `target_commitish` points at a
+  commit whose `.github/workflows/` differs from `main` — `GITHUB_TOKEN` can
+  never hold the `workflows` permission. The workflow now omits
+  `target_commitish` when `nvdigital-oos-v<version>` already exists
+  (`GITHUB_TOKEN` then succeeds) and uses
+  `secrets.OOS_RELEASE_TOKEN || secrets.GITHUB_TOKEN` (fine-grained PAT:
+  Contents + Workflows read/write) when it has to create the tag. Details:
+  `mcp-ai-wpoos-git-ops` → `reference/release-create-403-workflow-scope.md`.
 
 ### The trialware gate — `check-wporg-compliance.php`
 
