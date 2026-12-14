@@ -17,9 +17,18 @@
 #   - self-referential branch push (registration only; every real step is
 #     guarded so this is a no-op)
 #
-# Setup required (one-time, maintainer):
-#   - NPM_TOKEN automation token (publish access to the
-#     @nvdigitalsolutions scope on registry.npmjs.org) as a repo secret
+# Authentication: Trusted Publishing (OIDC) — no long-lived NPM_TOKEN.
+#   npm exchanges this workflow's GitHub OIDC token for a short-lived publish
+#   credential and signs the provenance attestation. One-time maintainer setup:
+#     npmjs.com -> Packages -> @nvdigitalsolutions/nvoos-acp -> Settings ->
+#     Trusted Publisher: GitHub Actions, org nvdigitalsolutions, repository
+#     mcp-ai-wpoos, workflow npm-publish-nvoos-acp.yml, allow "npm publish".
+#   Or CLI while logged in as a package maintainer with 2FA:
+#     npm trust github @nvdigitalsolutions/nvoos-acp \
+#       --file npm-publish-nvoos-acp.yml \
+#       --repo nvdigitalsolutions/mcp-ai-wpoos --allow-publish
+#   A new trusted-publisher config must complete its first successful publish
+#   within 2 days or it expires, so add it when the next version is ready.
 
 name: Publish nvoos-acp to npm
 
@@ -57,7 +66,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # Required by `npm publish --provenance` (OIDC attestation).
+  id-token: write # OIDC token for Trusted Publishing + provenance attestation.
 
 jobs:
   publish:
@@ -106,8 +115,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
+
+      - name: Ensure npm CLI supports trusted publishing
+        run: |
+          # Trusted publishing requires npm CLI >= 11.5.1 (Node >= 22.14).
+          npm install -g npm@^11.5.1
+          npm --version
 
       - name: Apply version to package.json
         run: |
@@ -142,10 +157,11 @@ jobs:
           npm pack --dry-run
           echo "✅ Tarball contents verified"
 
+      # Trusted Publishing: npm exchanges this workflow's OIDC token for a
+      # short-lived publish credential. There is no long-lived NPM_TOKEN to
+      # rotate or leak; NODE_AUTH_TOKEN is deliberately absent.
       - name: Publish to public npm registry
         if: github.event.inputs.dry_run != 'true'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           cd packages/nvoos-acp
           npm publish --access public --provenance --tag "${{ steps.version.outputs.tag }}"
