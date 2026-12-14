@@ -177,6 +177,14 @@ test( 'geo: CF-IPCountry trusted only behind the proxy, GEO_MAP fallback', () =>
 		resolveCountry( reqMap, { trustProxy: false, geoMap: parseGeoMap( JSON.stringify( { k: 'FR' } ), [] ) } ),
 		'FR'
 	);
+	// A GEO_MAP keyed on the raw key still resolves now that the logged
+	// identity is a label/fingerprint.
+	const geoMap = parseGeoMap( JSON.stringify( { k: 'FR', demo: 'DE' } ), [] );
+	const reqRaw = { get: () => '', gatewayKey: 'k', gatewayKeyId: 'demo' };
+	assert.strictEqual( resolveCountry( reqRaw, { trustProxy: false, geoMap } ), 'FR' );
+	// The safe identity resolves when the raw key has no entry.
+	const reqLabel = { get: () => '', gatewayKey: 'unmapped', gatewayKeyId: 'demo' };
+	assert.strictEqual( resolveCountry( reqLabel, { trustProxy: false, geoMap } ), 'DE' );
 } );
 
 test( 'evaluatePolicy: claim conditions require every named claim', () => {
@@ -231,6 +239,40 @@ test( 'evaluatePolicy: scope conditions require every listed scope', () => {
 		ruleId: null,
 	} );
 	assert.deepStrictEqual( evaluatePolicy( policy, base ), { effect: 'allow', ruleId: null } );
+} );
+
+test( 'evaluatePolicy: rule.key matches the raw key, the label and the fingerprint', () => {
+	const policy = parsePolicy(
+		JSON.stringify( {
+			rules: [
+				{ id: 'legacy-raw', effect: 'deny', key: [ 'raw-key-value' ] },
+				{ id: 'labelled', effect: 'require_approval', key: [ 'demo' ] },
+			],
+		} ),
+		[]
+	);
+	const base = { tool: 't', site: 's', time: new Date(), country: null };
+
+	// Legacy raw-key rules keep matching live (no silent allow regression).
+	assert.deepStrictEqual(
+		evaluatePolicy( policy, { ...base, key: 'raw-key-value', keyId: 'k_abc', keyLabel: 'demo' } ),
+		{ effect: 'deny', ruleId: 'legacy-raw' }
+	);
+	// A label-only rule matches through keyLabel when the raw key differs.
+	assert.deepStrictEqual(
+		evaluatePolicy( policy, { ...base, key: 'some-other-raw', keyId: 'k_def', keyLabel: 'demo' } ),
+		{ effect: 'require_approval', ruleId: 'labelled' }
+	);
+	// A fingerprint-only rule matches through keyId (the replay path).
+	const fpPolicy = parsePolicy( JSON.stringify( { rules: [ { id: 'fp', effect: 'deny', key: [ 'k_def' ] } ] } ), [] );
+	assert.deepStrictEqual(
+		evaluatePolicy( fpPolicy, { ...base, key: 'k_def', keyId: 'k_def', keyLabel: null } ),
+		{ effect: 'deny', ruleId: 'fp' }
+	);
+	assert.deepStrictEqual( evaluatePolicy( policy, { ...base, key: 'unmatched' } ), {
+		effect: 'allow',
+		ruleId: null,
+	} );
 } );
 
 test( 'validateRule rejects malformed claim and scope conditions', () => {

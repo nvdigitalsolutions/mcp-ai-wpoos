@@ -6,8 +6,10 @@
  * `CF-IPCountry` (Cloudflare) is trusted only when the gateway is
  * explicitly configured to sit behind that proxy (`TRUST_PROXY=1` — the
  * same gate the IP trust uses); otherwise a static `GEO_MAP` JSON maps
- * public key ids to ISO 3166-1 alpha-2 countries (per-key override). No IP
- * address is ever stored or logged by this module.
+ * public key ids to ISO 3166-1 alpha-2 countries (per-key override). A key
+ * id may be the raw key (legacy deployments) or its `GATEWAY_KEY_LABELS`
+ * label / `k_<digest>` fingerprint. No IP address is ever stored or logged
+ * by this module.
  */
 
 /**
@@ -48,8 +50,13 @@ export function resolveCountry( req, cfg ) {
 		const code = String( req.get( 'cf-ipcountry' ) ).trim().toUpperCase();
 		return /^[A-Z]{2}$/.test( code ) ? code : null;
 	}
-	if ( cfg.geoMap && req.gatewayKeyId ) {
-		return cfg.geoMap.get( req.gatewayKeyId ) || null;
+	if ( cfg.geoMap ) {
+		const country =
+			( req.gatewayKey && cfg.geoMap.get( req.gatewayKey ) ) ||
+			( req.gatewayKeyId && cfg.geoMap.get( req.gatewayKeyId ) );
+		if ( country ) {
+			return country;
+		}
 	}
 	return null;
 }

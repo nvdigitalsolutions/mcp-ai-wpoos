@@ -1,5 +1,53 @@
 # Changelog — NV oOS MCP Gateway
 
+## [0.4.0] — 2026-12-14
+
+- Cloudflare Access as a third identity source for the private plane.
+  A signed `Cf-Access-Jwt-Assertion` header authenticates a person or a
+  service token without a shared key, giving per-person attribution in
+  logs, audit events, quotas and policy.
+- Verification follows Cloudflare's application-token contract: RS256 only,
+  `kid`-selected JWKS from `/cdn-cgi/access/certs` (shared cache, refetch on
+  an unknown kid), exact `iss` = team domain, exact `aud` = application AUD
+  tag, `exp`/`nbf` with 60 s skew, and `type: app`. People map to
+  `access:<sub>` with the email as label; service tokens map to
+  `access:svc:<client-id>`.
+- Fail-closed behaviour: a present-but-invalid Access token is rejected
+  rather than downgraded to a static key; an Access identity with no
+  configured sites gets 403 `no_sites_bound`; and hosts listed in
+  `GATEWAY_ACCESS_REQUIRED_HOSTS` reject a static key with no token, closing
+  the origin-bypass path.
+- The legacy `Cf-Access-Authenticated-User-Email` header is never read — it
+  is unsigned and forgeable.
+- Config: `GATEWAY_ACCESS_TEAM_DOMAIN`, `GATEWAY_ACCESS_AUD`,
+  `GATEWAY_ACCESS_JWKS_URI`, `GATEWAY_ACCESS_REQUIRED_HOSTS`,
+  `GATEWAY_ACCESS_DEFAULT_SITES`. Inert unless the team domain and AUD are
+  both set; a partial configuration fails the boot.
+- Tests: claim mismatches (iss/aud/type/exp/nbf), alg pinning, service
+  tokens with empty and absent `sub`, JWKS cache and rotation refetch, and
+  middleware cases for downgrade and origin-bypass attacks.
+
+## [0.3.7] — 2026-12-14
+
+- Stop logging the raw public key. The request identity is now the key's
+  `GATEWAY_KEY_LABELS` label when configured, otherwise a stable
+  `k_<sha256-prefix>` fingerprint: request logs, audit-sink events, quota
+  scopes, rate-limit buckets, the policy-simulation recorder and the admin
+  policy view all carry that safe identity. A log reader can no longer
+  replay a credential.
+- `GATEWAY_KEY_LABELS` (optional; `key=label;…` or a JSON object) names
+  keys for humans. Labels must be unique — they scope quotas and rate
+  limits — and malformed or duplicate labels fail closed at boot. A label
+  for an unconfigured key warns instead of failing.
+- The raw key survives only on `req.gatewayKey`, which live policy matching
+  and a static `GEO_MAP` still use. `rule.key` matches the raw key, the
+  label, or the fingerprint, so existing raw-key rules keep matching (a
+  deny rule must never silently stop enforcing). Raw-key rules log a boot
+  warning because the recorder cannot replay them.
+- Tests: fingerprint/label parsing, auth identity, config validation and
+  warnings, policy matching across all three identifiers, GEO_MAP
+  fallback.
+
 ## [0.3.6] — 2026-12-14
 
 - Validate the `MCP-Protocol-Version` request header: an invalid or

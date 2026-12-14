@@ -49,6 +49,19 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
 - Rotation: new key in `GATEWAY_PUBLIC_KEYS`, old one in
   `GATEWAY_PUBLIC_KEYS_PREVIOUS` (accepted with a one-time warning), remove
   once consumers switched.
+- **The logged identity is never the key** (0.3.7): `GATEWAY_KEY_LABELS`
+  (`key=label;…` or a JSON object) names keys; request logs, audit-sink
+  events, quota scopes, rate-limit buckets, the policy-sim recorder and
+  `GET /admin/policy` all carry the label, or a stable `k_<digest>`
+  fingerprint when unlabelled. Label every operator/client key so audit
+  lines are readable — e.g.
+  `GATEWAY_KEY_LABELS=<demo-key>=demo;<client-key>=client-a`. Labels must
+  be unique (they scope quotas); malformed or duplicate labels fail the
+  boot, a label for an unconfigured key only warns.
+- `GEO_MAP` and policy `rule.key` accept the raw key, the label or the
+  fingerprint. Prefer the label in rules: the recorder stores only the
+  safe identity, so a raw-key rule matches live but cannot be replayed by
+  `/admin/policy-sim` — 0.3.7 logs a boot warning for such rules.
 - `PUBLIC_SITE_SLUGS` (added 2026-11-01, PR #7347): comma-separated slugs
   visible on the public `/health`; unset/`*` = all (legacy). Hidden sites
   stay invisible publicly and their degradation does not flip the public
@@ -134,6 +147,43 @@ token claims**, not just tool/site/key/time/country:
 forms are the resource URI, its trailing-slash form and the `/mcp` or parent
 form; a bare host never satisfies an endpoint resource. This is PD-2 rule 4
 (`docs/project/proposals/decisions/177-PD-2-identity-and-claims.md`).
+
+## Cloudflare Access — people & clients (Proposal 206, 0.4.0)
+
+Identity in front of a *separate* hostname (`mcp-private.nvoos.pro`); the
+public edge never depends on it. People authenticate with SSO and the gateway
+receives a per-person identity — nothing for them to install.
+
+```env
+GATEWAY_ACCESS_TEAM_DOMAIN=https://<team>.cloudflareaccess.com
+GATEWAY_ACCESS_AUD=<application AUD tag>
+GATEWAY_ACCESS_DEFAULT_SITES=<slug>
+GATEWAY_ACCESS_REQUIRED_HOSTS=mcp-private.nvoos.pro   # optional, recommended
+```
+
+- Verify the **`Cf-Access-Jwt-Assertion` header**, never the `CF_Authorization`
+  cookie, and never `Cf-Access-Authenticated-User-Email` (unsigned and
+  forgeable by anyone reaching the origin).
+- Checks: RS256 only; `kid` → `/cdn-cgi/access/certs`; exact `iss` (team
+  domain); exact `aud` (the AUD tag is opaque hex, not a URL); `exp`/`nbf` with
+  60 s skew; `type: app` (an `org` global-session token is rejected).
+- Identity: a person maps to `access:<sub>` with the email as label; a service
+  token maps to `access:svc:<client-id>`. Policy can match either form, or
+  `claims.email`.
+- Fail closed: a bad token is never downgraded to a static key; no
+  `GATEWAY_ACCESS_DEFAULT_SITES` → 403 `no_sites_bound`; hosts in
+  `GATEWAY_ACCESS_REQUIRED_HOSTS` reject a key-only request (origin bypass).
+- **The origin must be Cloudflare-only** (Tunnel or a Cloudflare IP
+  allowlist). JWT verification cannot stop direct-to-origin traffic.
+- Scripts use **service tokens** (`CF-Access-Client-Id` / `-Secret`); they
+  still produce a JWT, so attribution works. Interactive MCP clients (Claude
+  Desktop, Cursor, ChatGPT) cannot complete an Access login — keep them on the
+  public host with a scoped key.
+- AUD tag: Zero Trust → Access controls → Applications → Edit → Application
+  Audience tag. Stable unless the application is recreated.
+- Key rotation: Cloudflare rotates the signing key every 6 weeks and keeps the
+  old one for 7 days; the gateway's 5-minute JWKS TTL plus refetch-on-unknown
+  `kid` covers it — never pin a key.
 
 ## OAuth 2.1 / ChatGPT connector (Proposal 099, Phases 0–3 shipped 2026-11-01)
 

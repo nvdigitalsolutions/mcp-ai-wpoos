@@ -23,6 +23,7 @@ import { timingSafeEqual, createHash } from 'crypto';
 import { evaluatePolicy, parsePolicy } from '../policy/evaluator.js';
 import { recorder } from './recorder.js';
 import { siteHealth } from '../routes/health.js';
+import { keyIdentity } from '../utils/key-labels.js';
 
 /**
  * Constant-time digest for token comparison.
@@ -89,7 +90,11 @@ export function adminRouter() {
 			policy: cfg.policy || null,
 			shadowPolicy: cfg.shadowPolicy || null,
 			quotas: quotaTable( cfg.quotas ),
-			geoMapKeys: cfg.geoMap ? [ ...cfg.geoMap.keys() ] : [],
+			geoMapKeys: cfg.geoMap
+				? [ ...cfg.geoMap.keys() ].map(
+						( key ) => keyIdentity( key, cfg.keyLabels || new Map() ).id
+				  )
+				: [],
 			auditSinkConfigured: Boolean( cfg.auditSinkUrl ),
 		} );
 	} );
@@ -111,20 +116,19 @@ export function adminRouter() {
 		const cfg = req.app.get( 'gatewayConfig' );
 		const calls = recorder.recent();
 		const decisions = calls.map( ( entry ) => {
-			const live = evaluatePolicy( cfg.policy, {
+			// Recorded entries carry the safe identity (label or fingerprint),
+			// never the raw key — raw-key rules match live but are not replayable.
+			const policyInput = {
 				tool: entry.tool,
 				site: entry.site,
 				key: entry.key,
+				keyId: entry.key,
+				keyLabel: entry.keyLabel || null,
 				time: new Date( entry.ts ),
 				country: entry.country,
-			} );
-			const sim = evaluatePolicy( candidate, {
-				tool: entry.tool,
-				site: entry.site,
-				key: entry.key,
-				time: new Date( entry.ts ),
-				country: entry.country,
-			} );
+			};
+			const live = evaluatePolicy( cfg.policy, policyInput );
+			const sim = evaluatePolicy( candidate, policyInput );
 			return {
 				tool: entry.tool,
 				site: entry.site,

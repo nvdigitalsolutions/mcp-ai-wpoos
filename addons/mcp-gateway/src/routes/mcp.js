@@ -158,7 +158,11 @@ function policyDecision( ctx, slug, toolName, opts = {} ) {
 	const input = {
 		tool: toolName,
 		site: slug,
-		key: ctx.req.gatewayKeyId || 'unknown',
+		// The raw key feeds live matching only (legacy rules list raw keys).
+		// Logs, audit events and the recorder use the safe identity below.
+		key: ctx.req.gatewayKey || ctx.req.gatewayKeyId || 'unknown',
+		keyId: ctx.req.gatewayKeyId || 'unknown',
+		keyLabel: ctx.req.gatewayKeyLabel || null,
 		time: new Date(),
 		country: resolveCountry( ctx.req, ctx.cfg ),
 		claims: ctx.req.gatewayClaims || {},
@@ -418,6 +422,7 @@ async function dispatch( ctx, msg ) {
 				tool: toolName,
 				site: slug,
 				key: ctx.req.gatewayKeyId || 'unknown',
+				keyLabel: ctx.req.gatewayKeyLabel || null,
 				country: resolveCountry( ctx.req, ctx.cfg ),
 				argsKeys: Object.keys( params?.arguments || {} ),
 				traceId: ctx.req.traceId || null,
