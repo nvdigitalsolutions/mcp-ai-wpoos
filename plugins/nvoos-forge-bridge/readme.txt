@@ -90,7 +90,7 @@ The uncompiled source of this plugin lives in the public repository at https://g
 == Changelog ==
 
 = 0.8.0 =
-* New: licence verification. Owners submit licence number, type, state and expiry on `/listings/{key}/licence`; a moderator review sets the status, the public licence line renders only for verified records, and the hourly sweep retires a lapsed licence.
+* New: Cannabis licence verification. Owners submit their state-issued cannabis licence number, type, state and expiry on `/listings/{key}/licence`; a moderator review sets the status, the public licence line renders only for verified records, and the hourly sweep retires a lapsed licence. (This records a business licence; it is not plugin licensing.)
 * New: team invitations and owner appeals. A verified owner invites managers by email; invite tokens expire and are swept. A rejected or expired owner can file an appeal for review.
 * New: brand link queue and matcher. Candidate brand ↔ listing links are matched and queued with a confidence score for review.
 * New: `listing-*` meta on the core REST record. A forged frontend reads address, coordinates, contact and social fields directly; the keys are registered read-only, so the claim engine remains the only write path.
