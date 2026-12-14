@@ -214,6 +214,7 @@ class WP_MCP_AI_ACP_Session_Bridge {
 			$code = -32000;
 
 			if ( class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpProtocolException' ) && $e instanceof Nvoos\Core\Application\Acp\AcpProtocolException ) {
+				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core camelCase property.
 				$code = $e->jsonRpcCode;
 			}
 

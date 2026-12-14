@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable Generic.Files.OneObjectStructurePerFile.MultipleFound -- Paired store/emitter loaded together.
 if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\AcpPermissionStoreInterface' ) ) {
 
 	/**
@@ -144,3 +145,4 @@ if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\AcpPermissionEmitterInter
 		}
 	}
 }
+// phpcs:enable Generic.Files.OneObjectStructurePerFile.MultipleFound

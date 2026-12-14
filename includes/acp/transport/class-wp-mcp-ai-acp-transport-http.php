@@ -51,7 +51,7 @@ class WP_MCP_AI_ACP_Transport_HTTP extends WP_MCP_AI_REST_Controller_Base {
 	/**
 	 * Constructor.
 	 *
-	 * @param WP_MCP_AI_ACP_JSONRPC_Dispatcher $dispatcher    Dispatcher instance.
+	 * @param WP_MCP_AI_ACP_JSONRPC_Dispatcher  $dispatcher    Dispatcher instance.
 	 * @param WP_MCP_AI_REST_Authenticator|null $authenticator Optional authenticator (tests/DI).
 	 */
 	public function __construct( WP_MCP_AI_ACP_JSONRPC_Dispatcher $dispatcher, $authenticator = null ) {
@@ -398,6 +398,7 @@ class WP_MCP_AI_ACP_Transport_HTTP extends WP_MCP_AI_REST_Controller_Base {
 			$session = $core_manager->load( $principal, $session_id );
 		} catch ( Nvoos\Core\Application\Acp\AcpProtocolException $e ) {
 			return new WP_REST_Response(
+				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core camelCase property.
 				$this->error_envelope( null, $e->jsonRpcCode, $e->getMessage(), $e->data ),
 				200
 			);
@@ -470,6 +471,7 @@ class WP_MCP_AI_ACP_Transport_HTTP extends WP_MCP_AI_REST_Controller_Base {
 			$this->emit_frame(
 				'error',
 				array(
+					// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core camelCase property.
 					'code'    => $e->jsonRpcCode,
 					'message' => $e->getMessage(),
 					'data'    => $e->data,
@@ -701,6 +703,7 @@ class WP_MCP_AI_ACP_Transport_HTTP extends WP_MCP_AI_REST_Controller_Base {
 	 * @return true|WP_Error True when allowed, WP_Error (with status 429) otherwise.
 	 */
 	protected function acquire_limits( $principal ) {
+		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core camelCase property.
 		$key    = md5( (string) $principal->id . '|' . (string) $principal->tenantId );
 		$window = max( 1, (int) apply_filters( 'wp_mcp_ai_acp_rate_limit_window', 60 ) );
 		$max    = max( 1, (int) apply_filters( 'wp_mcp_ai_acp_rate_limit_max', 60 ) );
@@ -741,6 +744,7 @@ class WP_MCP_AI_ACP_Transport_HTTP extends WP_MCP_AI_REST_Controller_Base {
 	 * @param Nvoos\Core\Domain\Entity\AcpPrincipal $principal Principal.
 	 */
 	protected function release_limits( $principal ) {
+		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core camelCase property.
 		$key    = md5( (string) $principal->id . '|' . (string) $principal->tenantId );
 		$cap_key = 'acp_streams_' . $key;
 		$active  = (int) get_transient( $cap_key );

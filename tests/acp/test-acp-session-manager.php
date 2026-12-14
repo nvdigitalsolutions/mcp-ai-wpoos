@@ -4,7 +4,6 @@
  *
  * @package WP_MCP_AI
  */
-
 class Test_ACP_Session_Manager extends WP_UnitTestCase {
 
 	/**
