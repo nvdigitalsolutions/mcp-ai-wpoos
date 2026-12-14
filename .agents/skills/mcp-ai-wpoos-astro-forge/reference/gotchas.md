@@ -548,3 +548,21 @@ Generator note: `lib/places-ui.ts` returns its Astro page inside a backtick
 template literal. A backtick inside a generated comment (writing `hidden` in
 prose, say) closes the literal and every Places suite fails with a parse error
 pointing at the comment line. Use plain words in generated comments.
+
+### 5. Migrating a legacy places toolkit (split-origin)
+
+A profile's `places.metaKeys` and `places.taxonomyFields` only take effect when
+the project's vendored `src/forge/places.ts` supports them. A stale copy (the
+NUGL site's was ~200 lines behind) silently ignores the configured keys: the
+build logs `N place(s) loaded without protected meta`, the derived city
+landings disappear, and Pagefind reports one filter fewer (type + category
+only). Refresh the vendored normaliser from
+`examples/nvoos-astro-forge/lib/places.ts` before trusting the migration, and
+treat that build warning as a hard failure signal.
+
+Split origin is a site-level override, not a profile field: `createWpLoader`
+takes a `site` object, so one collection can read a different WordPress
+(`site: { ...site, url: 'https://staging.example.com' }`) while posts and pages
+stay on `WP_SITE_URL`. Add that host to `NVOOS_FORGE_MEDIA_HOSTS` so Astro's
+image service and the post-build localiser can fetch its media; otherwise the
+place images stay hotlinked to the old origin.
