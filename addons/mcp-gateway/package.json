@@ -12,7 +12,8 @@
 	"scripts": {
 		"start": "node src/index.js",
 		"dev": "node --watch src/index.js",
-		"test": "node --test src/**/*.test.js"
+		"test": "node --test src/**/*.test.js",
+		"check:tool-names": "node bin/check-tool-names.mjs"
 	},
 	"dependencies": {
 		"cors": "^2.8.5",
