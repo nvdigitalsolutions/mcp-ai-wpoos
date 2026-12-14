@@ -86,7 +86,21 @@ weekly (or on demand), independent of any release.
 > afterwards; the window table in step 4 exists to prevent exactly that. Draft
 > the changelog only after every PR in the window has a one-line classification,
 > and lead the section with whatever shipped the most user-visible behaviour —
-> not with whichever PR you happened to write.
+> > **Sweep the mirror pairs and the repo map, not only the files a PR touched.**
+> The 1.2.36 pass found **12** stale Zed→bundled skill mirrors — the four changed
+> in-window plus **eight** that had lagged for earlier windows — and the README
+> `plugins/` row still named Forge Bridge 0.6.1 while 0.8.0 shipped, while
+> `MAINTAINER_MAP.md` still read 95 skills / 17 packages. Re-sync every stale
+> pair whose diff is one-directional and reconcile the low-visibility count and
+> version rows in the same pass.
+>
+> **A package `@since` tag that repeats a past plugin version is a defect, not a
+> package-tag convention.** The 1.2.36 window's new `lib/laravel-adapter` ACP
+> files carried `@since 1.2.31` while the package's own line was at `1.9.0`
+> (SemVer makes 1.2.31 older than the existing files) — an author likely grabbed
+> the plugin version at branch time. Correct in-window tags to the shipping
+> version in a leading `fix:` commit (the 1.2.22 migration precedent), and keep
+> genuine package-line tags (`1.8.0`/`1.9.0`, `lib/core 3.x`) untouched.
 
 ### A1. Work items by priority
 

@@ -1239,3 +1239,19 @@ The same contract is served on WordPress at `/wp-json/mcp-ai/v1/openai/v1/*`;
 see `docs/contracts/openai-chat-completions.md` (v1.0.1) and
 `bin/openai-contract-smoke.mjs`.
 
+## 27. ACP registry agent bridge (v1.2.36)
+
+`/api/v1/acp*` mirrors the WordPress bridge (Proposal 208): `POST /api/v1/acp`
+(unary JSON-RPC), `POST /api/v1/acp/prompt` (SSE `update`/`permission`/`done`/
+`error`), `POST /api/v1/acp/permission`, reserved `POST /api/v1/acp/tool-result`
+(404) and deprecated `GET /api/v1/acp/sse` (410). The route group sits inside
+`auth:sanctum,auth0` + `ResolveApiTenant` with `throttle:acp`,
+`scope:estate,assistant` and `EnsureAcpEnabled` (`enable_acp_server` estate
+setting, default true, 404 when off). The framework-agnostic ACP core lives in
+`lib/core/src/Application/Acp/`; `lib/laravel-adapter` supplies
+`CacheAcpSessionStore`, `CacheAcpPermissionStore`, `CallbackAcpPermissionEmitter`
+and `AcpPrincipalFactory` (credential-bound assistant enforcement, principal +
+estate session keys, estate default assistant metadata). Controllers:
+`AcpController`, `AcpPermissionController`, `AcpPromptStreamController`. Local
+clients use the MIT `@nvdigitalsolutions/nvoos-acp` 0.1.0 stdio adapter
+(`packages/nvoos-acp`); contract in `docs/developer/acp-bridge-contract.md`.
