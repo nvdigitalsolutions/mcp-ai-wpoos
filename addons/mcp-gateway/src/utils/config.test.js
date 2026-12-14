@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadConfig, parseOAuthConfig, parsePublicSlugs, normalizeIssuer, issuerUrl } from './config.js';
+import { loadConfig, parseOAuthConfig, parseAccessConfig, parseAccessHosts, parsePublicSlugs, normalizeIssuer, issuerUrl } from './config.js';
 
 test( 'OAuth is inert when GATEWAY_OAUTH_ISSUER is unset', () => {
 	const cfg = loadConfig( { AUTH_MODE: 'open' } );
@@ -214,4 +214,82 @@ test( 'a policy rule keyed on a label does not warn', () => {
 	} );
 	assert.deepEqual( cfg.errors, [] );
 	assert.deepEqual( cfg.warnings, [] );
+} );
+
+// ── Cloudflare Access ─────────────────────────────────────────────
+
+const ACCESS_ENV = {
+	AUTH_MODE: 'open',
+	GATEWAY_PUBLIC_KEYS: 'key-1234567890abcdef=demo',
+	NVOOS_SITE_DEMO_URL: 'https://demo.example.com/wp-json/mcp-ai/v1/mcp',
+	NVOOS_SITE_DEMO_TOKEN: 'op_demo.SECRET',
+};
+
+test( 'Cloudflare Access is inert when unconfigured', () => {
+	const cfg = loadConfig( ACCESS_ENV );
+	assert.strictEqual( cfg.access.enabled, false );
+	assert.deepEqual( cfg.errors, [] );
+	assert.deepEqual( cfg.warnings, [] );
+} );
+
+test( 'Cloudflare Access config derives the JWKS URI and validates default sites', () => {
+	const cfg = loadConfig( {
+		...ACCESS_ENV,
+		GATEWAY_ACCESS_TEAM_DOMAIN: 'https://team.cloudflareaccess.com/',
+		GATEWAY_ACCESS_AUD: 'aud-tag-1234',
+		GATEWAY_ACCESS_DEFAULT_SITES: ' demo , ',
+	} );
+	assert.deepEqual( cfg.errors, [] );
+	assert.deepEqual( cfg.warnings, [] );
+	assert.strictEqual( cfg.access.enabled, true );
+	assert.strictEqual( cfg.access.issuer, 'https://team.cloudflareaccess.com' );
+	assert.strictEqual( cfg.access.aud, 'aud-tag-1234' );
+	assert.strictEqual(
+		cfg.access.jwksUri,
+		'https://team.cloudflareaccess.com/cdn-cgi/access/certs'
+	);
+	assert.deepEqual( cfg.access.defaultSites, [ 'demo' ] );
+} );
+
+test( 'Cloudflare Access: a partial configuration is a boot error', () => {
+	const errors = [];
+	parseAccessConfig( { GATEWAY_ACCESS_TEAM_DOMAIN: 'https://team.cloudflareaccess.com' }, errors );
+	assert.ok( errors.some( ( error ) => error.includes( 'must be set together' ) ) );
+
+	const bad = [];
+	parseAccessConfig(
+		{ GATEWAY_ACCESS_TEAM_DOMAIN: 'http://team.cloudflareaccess.com', GATEWAY_ACCESS_AUD: 'aud' },
+		bad
+	);
+	assert.ok( bad.some( ( error ) => error.includes( 'must be an absolute https URL' ) ) );
+} );
+
+test( 'Cloudflare Access: default sites must be configured sites, and none warns', () => {
+	const unknown = loadConfig( {
+		...ACCESS_ENV,
+		GATEWAY_ACCESS_TEAM_DOMAIN: 'https://team.cloudflareaccess.com',
+		GATEWAY_ACCESS_AUD: 'aud-tag-1234',
+		GATEWAY_ACCESS_DEFAULT_SITES: 'ghost',
+	} );
+	assert.ok( unknown.errors.some( ( error ) => error.includes( 'GATEWAY_ACCESS_DEFAULT_SITES' ) ) );
+
+	const none = loadConfig( {
+		...ACCESS_ENV,
+		GATEWAY_ACCESS_TEAM_DOMAIN: 'https://team.cloudflareaccess.com',
+		GATEWAY_ACCESS_AUD: 'aud-tag-1234',
+	} );
+	assert.deepEqual( none.errors, [] );
+	assert.ok( none.warnings.some( ( warning ) => warning.includes( 'no_sites_bound' ) ) );
+} );
+
+test( 'GATEWAY_ACCESS_REQUIRED_HOSTS normalises hostnames and rejects non-hosts', () => {
+	const errors = [];
+	const hosts = parseAccessHosts( ' MCP-Private.Test:443 , ok.example ,, ', errors );
+	assert.deepEqual( [ ...hosts ], [ 'mcp-private.test', 'ok.example' ] );
+	assert.deepEqual( errors, [] );
+
+	const bad = [];
+	parseAccessHosts( 'https://nope.example/path', bad );
+	assert.strictEqual( bad.length, 1 );
+	assert.match( bad[ 0 ], /not a bare hostname/ );
 } );

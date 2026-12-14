@@ -26,12 +26,24 @@
  * `k_<digest>` fingerprint (src/utils/key-labels.js). The raw key survives
  * only on `req.gatewayKey`, where live policy matching and a static
  * `GEO_MAP` still need it.
+ *
+ * Cloudflare Access (private plane): a signed `Cf-Access-Jwt-Assertion` is a
+ * third identity source. It arrives in its own header (browsers behind
+ * Access send no `Authorization`), is verified per Cloudflare's
+ * application-token contract (src/identity/cloudflare-access.js), and maps
+ * to `access:<sub>` (people) or `access:svc:<client-id>` (service tokens).
+ * A present-but-invalid token is rejected outright rather than falling
+ * through to another path — silently ignoring it would hide a misconfigured
+ * Access application. The legacy `Cf-Access-Authenticated-User-Email`
+ * header is never read: it is unsigned and forgeable by anyone who reaches
+ * the origin.
  */
 
 import { timingSafeEqual, createHash } from 'crypto';
 import { oauthEnabled, buildWwwAuthenticate, sitesFromScopes, supportedScopes } from '../oauth/resource-server.js';
 import { looksLikeJwt, validateAccessToken, tokenFingerprint } from '../oauth/jwt.js';
 import { keyIdentity } from '../utils/key-labels.js';
+import { accessEnabled, accessRequiredForHost, verifyAccessToken } from '../identity/cloudflare-access.js';
 
 const MIN_KEY_LENGTH = 16;
 
@@ -112,6 +124,24 @@ export function resolveKey( provided, keys, previousKeys ) {
 export function authMiddleware( req, res, next ) {
 	const cfg = req.app.get( 'gatewayConfig' );
 	const provided = bearerToken( req.get( 'Authorization' ) );
+	const accessToken = String( req.get( 'Cf-Access-Jwt-Assertion' ) || '' ).trim();
+
+	// Cloudflare Access identity wins when present: it is the stronger,
+	// per-person credential and the only one that carries attribution.
+	if ( accessEnabled( cfg ) && accessToken ) {
+		return handleAccessToken( req, res, next, accessToken );
+	}
+
+	// A hostname configured as Access-only must not be reachable with a
+	// static key alone — that is the origin-bypass path.
+	if ( accessRequiredForHost( cfg, req ) ) {
+		res.setHeader( 'WWW-Authenticate', 'Bearer realm="nvoos-mcp-gateway"' );
+		return res.status( 401 ).json( {
+			error: 'access_required',
+			message:
+				'This hostname requires Cloudflare Access — no Cf-Access-Jwt-Assertion header was presented.',
+		} );
+	}
 
 	if ( ! provided ) {
 		// OAuth-configured gateways challenge with RFC 9728 metadata so MCP
@@ -165,6 +195,57 @@ export function authMiddleware( req, res, next ) {
 			'[Auth] A public key shorter than 16 characters authenticated a request — rotate it to a strong random key.'
 		);
 	}
+
+	return next();
+}
+
+/**
+ * Validate a Cloudflare Access application token and attach its identity.
+ *
+ * @param {import('express').Request} req   Request.
+ * @param {import('express').Response} res   Response.
+ * @param {Function}                   next  Next middleware.
+ * @param {string}                     token `Cf-Access-Jwt-Assertion` value.
+ * @return {Promise<void>}
+ */
+async function handleAccessToken( req, res, next, token ) {
+	const cfg = req.app.get( 'gatewayConfig' );
+
+	let result;
+	try {
+		result = await verifyAccessToken( token, cfg.access );
+	} catch ( err ) {
+		// Never let an unexpected failure escape an auth gate as an
+		// unhandled rejection (Express 4 does not await async middleware).
+		console.error( `[Auth] Cloudflare Access verification failed: ${ err.message }` );
+		return res.status( 500 ).json( { error: 'internal_error', message: 'Access verification failed.' } );
+	}
+
+	if ( ! result.ok ) {
+		console.warn( `[Auth] Cloudflare Access token rejected (${ result.error }).` );
+		return res.status( 401 ).json( {
+			error: 'unauthorized',
+			message: `Invalid Cloudflare Access token (${ result.error }).`,
+		} );
+	}
+
+	// Access tokens carry no `site:<slug>` scopes; bindings are configured.
+	const sites = ( cfg.access.defaultSites || [] ).filter( ( slug ) => cfg.sites.has( slug ) );
+	if ( 0 === sites.length ) {
+		return res.status( 403 ).json( {
+			error: 'no_sites_bound',
+			message:
+				'This Access identity is not bound to any configured site — set GATEWAY_ACCESS_DEFAULT_SITES.',
+		} );
+	}
+
+	req.gatewayKey = null;
+	req.gatewayKeyId = result.identity.id;
+	req.gatewayKeyLabel = result.identity.label;
+	req.gatewaySites = sites;
+	req.gatewayAuth = 'cf-access';
+	req.gatewayClaims = result.claims;
+	req.gatewayScopes = [];
 
 	return next();
 }

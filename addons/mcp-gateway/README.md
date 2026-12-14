@@ -127,6 +127,11 @@ endpoint. See Proposal 206 §5.8.
 | `GATEWAY_OAUTH_JWKS_URI` | no | JWKS override (default: issuer's `/.well-known/jwks.json`) |
 | `GATEWAY_OAUTH_RESOURCE` | no | RFC 8707 resource identifier / token audience (default `https://mcp.nvoos.pro`) |
 | `GATEWAY_OAUTH_DEFAULT_SITES` | no | Fallback slugs for a valid OAuth token that carries no `site:<slug>` scope (ChatGPT's connector requests only AS-level OIDC scopes). Unset = such tokens get 403 `insufficient_scope` |
+| `GATEWAY_ACCESS_TEAM_DOMAIN` | no | Cloudflare Access team domain (`https://<team>.cloudflareaccess.com`). Set together with `GATEWAY_ACCESS_AUD` to accept signed `Cf-Access-Jwt-Assertion` tokens |
+| `GATEWAY_ACCESS_AUD` | no | Access application AUD tag (Zero Trust → Access controls → Applications → Edit). Opaque; stable unless the application is recreated |
+| `GATEWAY_ACCESS_JWKS_URI` | no | Override for the team's `/cdn-cgi/access/certs` endpoint |
+| `GATEWAY_ACCESS_REQUIRED_HOSTS` | no | Comma-separated hostnames where an Access token is mandatory (e.g. `mcp-private.nvoos.pro`). Rejects a static key with no token — defence in depth against origin bypass |
+| `GATEWAY_ACCESS_DEFAULT_SITES` | no | Site slugs granted to a valid Access identity (Access tokens carry no `site:<slug>` scopes). Empty = 403 `no_sites_bound` |
 | `TRUST_PROXY` | yes on Velocity | `1` — NGINX sets X-Forwarded-For |
 | `ALLOWED_ORIGINS` | no | Comma-separated CORS origins for browser-based clients |
 | `MAX_JSON_BODY` | no | Body limit (default `1mb`) |
@@ -245,7 +250,68 @@ recorded calls (argument keys only) and diffs it against the live policy.
   `GEO_MAP`.
 - Auth: static API keys in v1; OAuth 2.1 (RFC 8414 + dynamic client
   registration) is the ChatGPT-connector path — live on the production
-  gateway since 2026-11-01 (Auth0 tenant, Proposal 099).
+  gateway since 2026-11-01 (Auth0 tenant, Proposal 099). Cloudflare Access is
+  a third identity source for the private plane (below).
+
+## Cloudflare Access — people and clients (private plane)
+
+The public edge never depends on this. Access puts **identity** in front of a
+separate hostname (for example `mcp-private.nvoos.pro`) so people and client
+contacts authenticate with SSO and every request carries a per-person audit
+identity — without installing anything.
+
+Cloudflare authenticates the person, then forwards a signed
+`Cf-Access-Jwt-Assertion` header. The gateway verifies that token and maps it
+to an identity; the person never holds a shared credential.
+
+```env
+GATEWAY_ACCESS_TEAM_DOMAIN=https://<team>.cloudflareaccess.com
+GATEWAY_ACCESS_AUD=<application AUD tag>
+GATEWAY_ACCESS_DEFAULT_SITES=demo
+GATEWAY_ACCESS_REQUIRED_HOSTS=mcp-private.nvoos.pro
+```
+
+What the gateway verifies (Cloudflare's application-token contract):
+
+| Check | Detail |
+|-------|--------|
+| Header | `Cf-Access-Jwt-Assertion` only — never the `CF_Authorization` cookie (not guaranteed to be forwarded) |
+| Signature | RS256 against `…/cdn-cgi/access/certs`, key selected by `kid` (JWKS cached 5 min, refetched once on an unknown `kid` — Cloudflare rotates every 6 weeks and keeps the old key for 7 days) |
+| Issuer | exactly the team domain |
+| Audience | the application AUD tag, exact match (an opaque hex tag, so no URL-variant matching) |
+| Time | `exp` in the future, `nbf` not in the future, 60 s skew |
+| Type | `app`; an `org` global-session token is rejected |
+| Identity | non-empty `sub` → a person; `common_name` → a service token |
+
+Identity mapping:
+
+| Token | `gatewayKeyId` | `gatewayKeyLabel` |
+|-------|----------------|-------------------|
+| Person | `access:<sub>` | `email` |
+| Service token | `access:svc:<client-id>` | `svc:<client-id>` |
+
+Logs, audit events, quota scopes and policy therefore read
+`alice@client.example` (or the service-token id) instead of a shared key, and
+rules can target either form: `{"key": ["alice@client.example"]}` or
+`{"claims": {"email": ["alice@client.example"]}}`.
+
+Operational rules:
+
+- **The origin must be Cloudflare-only** (Tunnel, or an IP allowlist for the
+  Cloudflare ranges). JWT verification is the boundary; a reachable origin can
+  be called directly.
+- `GATEWAY_ACCESS_REQUIRED_HOSTS` makes the private hostname reject a static
+  key with no Access token — defence in depth for an accidentally exposed
+  origin.
+- **Scripts** use Cloudflare **service tokens**
+  (`CF-Access-Client-Id` / `CF-Access-Client-Secret`). They still produce a
+  JWT, so attribution and policy work the same way.
+- Interactive MCP clients (Claude Desktop, Cursor, ChatGPT) cannot complete an
+  Access login — keep them on the public hostname with a scoped key.
+- `Cf-Access-Authenticated-User-Email` is **never read**: it is unsigned, and
+  anyone who can reach the origin can forge it.
+- A present-but-invalid Access token is rejected, never downgraded to another
+  credential sent in the same request.
 
 ## Claude Code plugin
 
