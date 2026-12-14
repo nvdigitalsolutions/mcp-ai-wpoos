@@ -218,6 +218,9 @@ export function loadPlaces(): Promise< PlacesRecord[] > {
 					content: { rendered: sanitizeHtml( rawHtml( data.content ), { internalOrigins: [ placesSourceOrigin ] } ) },
 					excerpt: { rendered: rawHtml( data.excerpt ) },
 					featured_media: Number( data.featured_media ) || 0,
+					// The loader resolved the featured media id to a URL; use it when the
+					// source has no gallery, so migrated listings keep their thumbnails.
+					featuredImage: typeof data.featuredImage === 'string' ? data.featuredImage : undefined,
 					meta: ( data.meta ?? {} ) as Record< string, unknown >,
 					mcp_ai_place_type: numberList( facetField( 'type', 'mcp_ai_place_type' ) ),
 					mcp_ai_place_location: numberList( facetField( 'location', 'mcp_ai_place_location' ) ),
@@ -3665,13 +3668,13 @@ interface Props {
 const { licence } = Astro.props;
 
 const labels: Record< string, string > = {
-	verified: 'Licence verified',
-	expired: 'Licence expired',
-	stale: 'Licence re-check needed',
-	rejected: 'Licence not verified',
+	verified: 'Cannabis licence verified',
+	expired: 'Cannabis licence expired',
+	stale: 'Cannabis licence re-check needed',
+	rejected: 'Cannabis licence not verified',
 };
 
-const label = labels[ licence.status ] ?? 'Licence';
+const label = labels[ licence.status ] ?? 'Cannabis licence';
 
 const checked = licence.checkedAt
 	? new Date( licence.checkedAt ).toLocaleDateString( 'en-GB', {

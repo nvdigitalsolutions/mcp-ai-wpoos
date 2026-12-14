@@ -35,6 +35,13 @@ describe( 'claims configuration', () => {
 		expect( claimsRouteFiles( base ) ).toEqual( [] );
 	} );
 
+	it( 'emits safeNext with escape sequences, not raw control characters', () => {
+		const files = claimsRouteFiles( managed );
+		const bff = files.find( ( file ) => file.path === 'src/lib/claims-bff.ts' )?.content ?? '';
+		expect( bff ).toContain( "next.includes( '\\n' )" );
+		expect( bff ).not.toMatch( /next\.includes\( '\n' \)/ );
+	} );
+
 	it( 'refuses a static profile before any write', () => {
 		const staticWithClaims = { ...managed, deploy: { runtime: 'static' } } as unknown as SiteProfile;
 

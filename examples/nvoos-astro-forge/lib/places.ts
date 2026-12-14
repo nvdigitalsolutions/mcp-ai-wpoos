@@ -272,6 +272,8 @@ export interface RawPlacePost {
 	content?: { rendered?: string } | string;
 	excerpt?: { rendered?: string } | string;
 	featured_media?: number;
+	/** Resolved featured-image URL from the loader (the media id was fetched). */
+	featuredImage?: string;
 	meta?: Record< string, unknown >;
 	mcp_ai_place_type?: number[];
 	mcp_ai_place_location?: number[];
@@ -1188,7 +1190,7 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 
 	const gallery = ( () => {
 		const raw =
-			meta._place_gallery ?? meta._place_photos ?? details.gallery ?? details.et_gallery ?? details.cover_image_url;
+			meta._place_gallery ?? meta._place_photos ?? details.gallery ?? details.et_gallery ?? details.cover_image_url ?? post.featuredImage;
 		const list = Array.isArray( raw ) ? raw : asStringArray( raw );
 		const urls: string[] = [];
 		for ( const entry of list ) {
@@ -1270,8 +1272,16 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 		featuredMedia: asInt( post.featured_media ) ?? null,
 		socials,
 		claim: {
-			claimable: asBool( details.claimable ?? details.et_claimable ),
-			approved: asBool( details.claimApproved ?? details.et_claim_approve ),
+			// No flag means claimable: a published listing is open to a claim
+			// unless the source opts out. The bridge marks an approved claim in
+			// its own `nvoos_claim_status` meta.
+			claimable:
+				details.claimable === undefined && details.et_claimable === undefined
+					? true
+					: asBool( details.claimable ?? details.et_claimable ),
+			approved:
+				asBool( details.claimApproved ?? details.et_claim_approve ) ||
+				'claimed' === asString( meta.nvoos_claim_status ),
 		},
 		licence: {
 			// The bridge writes plain meta keys; a migrated `_place_details` blob

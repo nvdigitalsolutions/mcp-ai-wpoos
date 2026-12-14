@@ -211,7 +211,7 @@ export function isHttps( request: Request, url: URL ): boolean {
 /** A safe post-login destination: site-relative, never protocol-relative. */
 export function safeNext( value: string, fallback: string ): string {
 	const next = value.trim();
-	if ( ! next.startsWith( '/' ) || next.startsWith( '//' ) || next.includes( '\r' ) || next.includes( '\n' ) ) {
+	if ( ! next.startsWith( '/' ) || next.startsWith( '//' ) || next.includes( '\\r' ) || next.includes( '\\n' ) ) {
 		return fallback;
 	}
 	return next;
