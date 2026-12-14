@@ -195,6 +195,7 @@ describe( 'managed runtime — proxy routes', () => {
 		const src = renderMediaProxyTs();
 		expect( src ).toContain( '`/wp-content/uploads/${rest}`' );
 		expect( src ).toContain( '../../lib/managed-proxy' );
+		expect( src ).toContain( 'x-nvoos-media-placeholder' );
 	} );
 } );
 
