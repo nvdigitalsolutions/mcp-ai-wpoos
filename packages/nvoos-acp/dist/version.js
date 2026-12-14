@@ -6,7 +6,7 @@
  * id and title, and the ACP protocol and bridge contract versions.
  */
 export const PACKAGE_NAME = '@nvdigitalsolutions/nvoos-acp';
-export const VERSION = '0.1.1';
+export const VERSION = '0.1.2';
 export const AGENT_NAME = 'nv-oos';
 export const AGENT_TITLE = 'NV oOS';
 export const PROTOCOL_VERSION = 1;

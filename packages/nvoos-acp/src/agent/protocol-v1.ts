@@ -149,21 +149,27 @@ export class AcpAgentProtocol {
 			return;
 		}
 
-		const connected: McpStdioClient[] = [];
+		// Real clients (Zed) forward every enabled context server on each
+		// session/new. Connect in parallel and skip unreachable entries with a
+		// stderr warning: one broken client-side MCP server must not block the
+		// ACP session.
+		const outcomes = await Promise.all(
+			configs.map(async (config) => {
+				try {
+					return await McpStdioClient.connect(config);
+				} catch (error) {
+					const message = error instanceof Error ? error.message : String(error);
+					log.warn(`Could not connect to client MCP server: ${message}`);
+					return null;
+				}
+			}),
+		);
 
-		try {
-			for (const config of configs) {
-				connected.push(await McpStdioClient.connect(config));
-			}
-		} catch (error) {
-			for (const client of connected) {
-				client.close();
-			}
-			throw error;
-		}
-
+		const connected = outcomes.filter((client): client is McpStdioClient => client !== null);
 		this.closeSessionMcpClients(sessionId);
-		this.mcpClients.set(sessionId, connected);
+		if (connected.length > 0) {
+			this.mcpClients.set(sessionId, connected);
+		}
 	}
 
 	private configFilename(): string {
