@@ -61,6 +61,9 @@ const ogImage =
 
 <Base title={seoTitle} description={seoDescription} canonical={pageUrl} ogImage={ogImage} seo={post.data.seo} markdownHref={`/posts/${post.id}/${post.data.slug}/index.md`}>
 	<article class="post">
+		{/* Pagefind: stories are the other half of the directory's filter vocabulary
+		    (type=Story), so one search UI can separate them from places. */}
+		<span hidden aria-hidden="true" data-pagefind-filter="type:Story" data-pagefind-meta="type">Story</span>
 		<header>
 			<h1>{post.data.title}</h1>
 			<time datetime={post.data.date}>{post.data.date.slice(0, 10)}</time>
