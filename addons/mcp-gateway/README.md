@@ -59,6 +59,10 @@ demo key under "Try it now" — use that copy if this key ever rotates.
 Operator-issued keys for private fleets are scoped per site and
 constrained by each site's Fleet Operator allowlist.
 
+For native-HTTP client configs (Claude Code `.mcp.json`, Codex
+`config.toml`) and the prefixed-tool caveat, see
+[`docs/operations/agent-host/coding-agent-mcp-tools.md` §5.4](../../docs/operations/agent-host/coding-agent-mcp-tools.md).
+
 ## Private-plane pilot (Tailscale / Aperture)
 
 The public gateway is unchanged by Proposal 206. The optional private plane

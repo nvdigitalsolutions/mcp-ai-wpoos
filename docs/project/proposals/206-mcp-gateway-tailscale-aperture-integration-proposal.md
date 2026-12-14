@@ -289,6 +289,8 @@ Phase 3 exists only if OQ-1 names a private-site requirement. It has two parts.
 
 This removes public exposure for private sites without changing the plugin's `/mcp` contract.
 
+The replica is a **gateway-key** surface: callers present `GATEWAY_PUBLIC_KEYS`, not a site assistant or operator token, and tool names keep the `<site>_<tool>` prefix. An agent host that holds a site `op_` credential should instead target a tailnet-only Serve of the site; see [Proposal 207 §5.5](./207-tailscale-remote-agent-access-proposal.md).
+
 #### 5.4.2 Trusted identity middleware (opt-in, default off)
 
 A new `src/middleware/trusted-identity.js` with these rules:
