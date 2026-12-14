@@ -7,7 +7,7 @@
  * when it is bound.
  *
  * @package Nvoos\Laravel\Tests
- * @since   1.2.31
+ * @since   1.2.36
  * @license Proprietary
  *
  * SPDX-License-Identifier: LicenseRef-Proprietary

@@ -7,7 +7,7 @@
  * and the separate `POST /api/v1/acp/permission` request that answers it.
  *
  * @package Nvoos\Laravel
- * @since   1.2.31
+ * @since   1.2.36
  * @license Proprietary
  *
  * SPDX-License-Identifier: LicenseRef-Proprietary

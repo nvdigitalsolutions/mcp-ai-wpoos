@@ -10,7 +10,7 @@
  * chosen.
  *
  * @package Nvoos\Laravel
- * @since   1.2.31
+ * @since   1.2.36
  * @license Proprietary
  *
  * SPDX-License-Identifier: LicenseRef-Proprietary
