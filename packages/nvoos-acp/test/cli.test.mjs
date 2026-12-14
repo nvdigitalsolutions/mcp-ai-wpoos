@@ -13,7 +13,7 @@ import { makeTempConfig, runCli } from './helpers.mjs';
 test('--version and --help exit 0 on stdout', async () => {
 	const version = await runCli(['--version']);
 	assert.equal(version.code, 0);
-	assert.equal(version.stdout.trim(), 'nvoos-acp 0.1.2');
+	assert.equal(version.stdout.trim(), 'nvoos-acp 0.1.3');
 	assert.equal(version.stderr, '');
 
 	const help = await runCli(['--help']);

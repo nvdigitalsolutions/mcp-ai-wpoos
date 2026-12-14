@@ -19,7 +19,7 @@ From an ACP client, point the agent command at npm:
   "agent_servers": {
     "nvoos": {
       "command": "npx",
-      "args": ["-y", "@nvdigitalsolutions/nvoos-acp@0.1.2"]
+      "args": ["-y", "@nvdigitalsolutions/nvoos-acp@0.1.3"]
     }
   }
 }
@@ -41,7 +41,7 @@ Pick one of three ways; all resolve the same profile (`~/.config/nvoos-acp/confi
 ### 1. Terminal setup (recommended)
 
 ```sh
-npx -y @nvdigitalsolutions/nvoos-acp@0.1.2 --setup
+npx -y @nvdigitalsolutions/nvoos-acp@0.1.3 --setup
 ```
 
 Prompts for the site URL, the credential (hidden input), and an optional assistant id, validates against the host bridge (`initialize` must report `_meta.nvoos.bridgeVersion: 1`), and writes the profile. Non-interactive pipes are supported for provisioning.
@@ -72,7 +72,7 @@ Precedence: CLI flags → environment → profile. `--token` is accepted but war
 ## Verify
 
 ```sh
-npx -y @nvdigitalsolutions/nvoos-acp@0.1.2 --check
+npx -y @nvdigitalsolutions/nvoos-acp@0.1.3 --check
 ```
 
 Prints site, backend (`wp` / `laravel`), bridge version, and (when configured) the assistant id/name to **stderr**; exits non-zero on failure. `--check` creates a temporary session to resolve the assistant name and deletes it again.
@@ -141,7 +141,7 @@ Advertised ACP v1 capabilities (truthful — unsupported features fail closed):
 - `session/cancel` (notification or request) and `$/cancel_request`
 - `session/request_permission` with options `allow_once`, `allow_always`, `reject_once`, `reject_always`; unknown option ids, unknown outcomes, client errors, disconnects and timeouts fail closed as denial
 - Prompt content: `text`, embedded `resource`, `resource_link` (image/audio are rejected as not advertised)
-- Client **stdio** MCP servers passed to `session/new` / `session/load` are launched and initialised locally by the adapter in parallel (MCP `initialize` handshake, then `notifications/initialized`); the host receives an empty `mcpServers` list. `command` may be an absolute path or a bare executable name resolved via PATH (Windows `.cmd`/`.bat` shims such as `npx` are invoked through `cmd.exe`). Non-stdio transports (`http`/`sse`/`acp`), relative paths and malformed entries are rejected with `-32602`; a client MCP server that fails to start is skipped with a warning on stderr so it cannot block the session. `env` values stay in the child environment and are never echoed. Bridging those MCP tools into remote assistant turns is a follow-up.
+- Client **stdio** MCP servers passed to `session/new` / `session/load` are launched and initialised locally by the adapter in parallel (MCP `initialize` handshake, then `notifications/initialized`); the host receives an empty `mcpServers` list. `command` may be an absolute path or a bare executable name resolved via PATH (Windows `.cmd`/`.bat` shims such as `npx` are invoked through `cmd.exe`). Non-stdio transports (`http`/`sse`/`acp`, or URL-based entries) are skipped (logged at debug level) because the adapter only launches stdio servers locally; relative paths and malformed entries are rejected with `-32602`, and a stdio server that fails to start is skipped with a warning on stderr so it cannot block the session. `env` values stay in the child environment and are never echoed. Bridging those MCP tools into remote assistant turns is a follow-up.
 
 Not in v1: ACP v2 preview, Streamable HTTP transport, binaries.
 

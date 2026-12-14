@@ -28,7 +28,7 @@ test('WordPress host: initialize → session/new → prompt → delete', { skip 
 	const init = await client.initialize({
 		protocolVersion: 1,
 		clientCapabilities: {},
-		clientInfo: { name: 'nvoos-acp-e2e', version: '0.1.2' },
+		clientInfo: { name: 'nvoos-acp-e2e', version: '0.1.3' },
 	});
 	assert.equal(init._meta?.nvoos?.bridgeVersion, 1);
 
