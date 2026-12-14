@@ -1,7 +1,7 @@
 {
 	"name": "nvoos-mcp-gateway",
 	"displayName": "NV oOS Gateway",
-	"version": "0.3.4",
+	"version": "0.3.5",
 	"description": "Fleet-scoped MCP server for NV oOS WordPress and Laravel sites — one API key, every bound site; tools appear namespaced as <site-slug>_<tool>. Public read-only demo key: 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o (live value at https://mcp.nvoos.pro/).",
 	"author": {
 		"name": "NV Digital Solutions",

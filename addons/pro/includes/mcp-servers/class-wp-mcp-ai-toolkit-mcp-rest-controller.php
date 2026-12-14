@@ -95,7 +95,7 @@ class WP_MCP_AI_Toolkit_MCP_REST_Controller {
 	 * @return string Negotiated protocol version.
 	 */
 	private function negotiate_protocol_version( $params ) {
-		$supported = array( '2026-07-28', '2025-06-18', '2025-03-26', '2024-11-05' );
+		$supported = array( '2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05' );
 
 		$client_versions = array();
 

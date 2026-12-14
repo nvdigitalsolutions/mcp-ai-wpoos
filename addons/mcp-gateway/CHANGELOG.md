@@ -1,5 +1,18 @@
 # Changelog — NV oOS MCP Gateway
 
+## [0.3.5] — 2026-12-14
+
+- Negotiate MCP `2025-11-25` instead of downgrading it to `2024-11-05`.
+  `2025-11-25` is backward compatible for the core `initialize`/`tools`
+  surface; omitting it pushed strict aggregators (Aperture) onto the legacy
+  standalone-SSE path. The same revision is added to the plugin's supported
+  lists so every NV oOS surface agrees.
+- Answer `GET /mcp` with `405 Method Not Allowed` when the request accepts
+  `text/event-stream`, as Streamable HTTP requires. The endpoint no longer
+  returns discovery JSON to a client waiting for an SSE stream. JSON-only and
+  wildcard GETs still receive discovery.
+- Tests: negotiation cases for `2025-11-25` and GET content negotiation.
+
 ## [0.3.4] — 2026-12-10
 
 - Finalize the registry listing description as `NV oOS WordPress and

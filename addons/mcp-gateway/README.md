@@ -34,10 +34,11 @@ Deployment target: **Cloudways Velocity** (managed Node hosting) at
 
 ## Try it now — public demo key
 
-No account needed. This **read-only demo key** is bound to the public
+No account needed. This **demo key** is bound to the public
 `demo` site (`nvoos.pro`) and exposes exactly two namespaced tools:
-`demo_get_environment_status` (live WordPress/PHP/plugin report) and
-`demo_deep_research` (multi-step research with citations).
+`demo_get_environment_status` (read-only live WordPress/PHP/plugin report)
+and `demo_deep_research` (multi-step research with citations; **not**
+read-only — it can schedule background work and persist results).
 
 ```
 Authorization: Bearer 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o
@@ -57,6 +58,39 @@ The landing page at <https://mcp.nvoos.pro/> always renders the current
 demo key under "Try it now" — use that copy if this key ever rotates.
 Operator-issued keys for private fleets are scoped per site and
 constrained by each site's Fleet Operator allowlist.
+
+## Private-plane pilot (Tailscale / Aperture)
+
+The public gateway is unchanged by Proposal 206. The optional private plane
+puts Tailscale identity (and, when justified, Aperture grants) in front of
+this gateway for operator/internal agents. Start with the runbook:
+
+- [`docs/operations/deployment/mcp-gateway-tailscale-aperture-setup.md`](../../docs/operations/deployment/mcp-gateway-tailscale-aperture-setup.md)
+- Proposal: [`206-mcp-gateway-tailscale-aperture-integration-proposal.md`](../../docs/project/proposals/206-mcp-gateway-tailscale-aperture-integration-proposal.md)
+
+Pilot rule: grant **`nvoos/tools/demo_get_environment_status`** only.
+`demo_deep_research` is `readOnlyHint: false` and is not part of a read-only
+pilot.
+
+Check that an aggregator's added prefix keeps every tool name legal before
+enabling a connector:
+
+```bash
+npm run check:tool-names -- \
+  --url https://mcp.nvoos.pro/mcp \
+  --key "<gateway-key>" \
+  --connector nvoos
+```
+
+Exit codes: `0` pass, `1` invalid names, `2` usage/transport error. The key is
+never printed.
+
+Aperture needed **`disable_standalone_sse: true`** before `0.3.5`: the gateway
+downgraded `2025-11-25` to `2024-11-05` and answered `GET /mcp` with JSON,
+which stalled Aperture's legacy standalone-SSE connect at `TOOLS: None`.
+`0.3.5` negotiates `2025-11-25` and returns `405` for an SSE GET, so the
+workaround can be removed after deploy; leaving it on is harmless. See
+Proposal 206 §5.8.
 
 ## Endpoints
 
