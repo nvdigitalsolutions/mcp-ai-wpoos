@@ -39,7 +39,7 @@ test('initialize advertises truthful capabilities and gates terminal auth', asyn
 		assert.equal(result.protocolVersion, 1);
 		assert.equal(result.agentInfo.name, 'nv-oos');
 		assert.equal(result.agentInfo.title, 'NV oOS');
-		assert.equal(result.agentInfo.version, '0.1.2');
+		assert.equal(result.agentInfo.version, '0.1.3');
 		assert.equal(result.agentCapabilities.loadSession, true);
 		assert.equal(result.agentCapabilities.promptCapabilities.embeddedContext, true);
 		assert.equal(result.authMethods.length, 1);
@@ -129,12 +129,6 @@ test('session lifecycle: new, list, load replay, resume, set_config_option, dele
 		assert.equal(emptyMcp.error.code, -32602);
 		assert.match(emptyMcp.error.message, /non-empty executable name or path/);
 
-		const withHttpMcp = await agent.request('session/new', {
-			cwd: '/work',
-			mcpServers: [{ type: 'http', name: 'remote', url: 'https://example.test/mcp' }],
-		});
-		assert.equal(withHttpMcp.error.code, -32602);
-		assert.match(withHttpMcp.error.message, /only stdio is supported/);
 
 		const created = await agent.request('session/new', {
 			cwd: '/work',
@@ -480,6 +474,15 @@ test('bare MCP server commands resolve via PATH and unreachable servers are skip
 					command: 'nvoos-acp-missing-command-xyz',
 					args: [],
 					env: [],
+				},
+				{
+					name: 'remote-http',
+					type: 'http',
+					url: 'https://example.test/mcp',
+				},
+				{
+					name: 'remote-url-only',
+					url: 'https://example.test/mcp2',
 				},
 			],
 		});

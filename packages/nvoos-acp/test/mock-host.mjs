@@ -128,7 +128,7 @@ export async function startMockHost(options = {}) {
 					loadSession: true,
 					promptCapabilities: { embeddedContext: true },
 				},
-				agentInfo: { name: 'nv-oos', title: 'NV oOS', version: '0.1.2' },
+				agentInfo: { name: 'nv-oos', title: 'NV oOS', version: '0.1.3' },
 				authMethods: [{ id: 'nvoos-connect', type: 'agent' }],
 				_meta: { nvoos: { bridgeVersion: state.bridgeVersion } },
 			});

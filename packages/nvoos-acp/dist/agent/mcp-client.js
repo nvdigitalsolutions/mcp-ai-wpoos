@@ -12,6 +12,7 @@
 import { spawn } from 'node:child_process';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import { log } from '../log.js';
 import { ErrorCodes, JsonRpcError } from '../protocol/errors.js';
 import { VERSION } from '../version.js';
 const MCP_PROTOCOL_VERSION = '2025-06-18';
@@ -126,9 +127,24 @@ export function parseMcpServers(value) {
         }
         const transport = entry.type;
         if (transport !== undefined && transport !== null) {
-            if (typeof transport !== 'string' || (transport !== 'stdio' && transport !== '')) {
-                throw invalidParams(`Invalid params: unsupported MCP server transport "${String(transport)}"; only stdio is supported`);
+            if (typeof transport !== 'string') {
+                throw invalidParams('Invalid params: MCP server transport must be a string');
             }
+            if (transport !== 'stdio' && transport !== '') {
+                // Clients such as Zed forward their HTTP/SSE context servers even
+                // when the agent does not advertise them; only stdio servers are
+                // launched locally, so skip the rest instead of failing the session.
+                log.debug(`Skipping client MCP server with unsupported transport "${transport}"`);
+                continue;
+            }
+        }
+        if (typeof entry.command !== 'string' &&
+            typeof entry.url === 'string' &&
+            entry.url !== '' &&
+            (transport === undefined || transport === null || transport === '')) {
+            // URL-based entries without an explicit type are remote MCP servers.
+            log.debug('Skipping URL-based client MCP server (only stdio is supported locally)');
+            continue;
         }
         const name = typeof entry.name === 'string' ? entry.name.trim() : '';
         if (name === '') {
