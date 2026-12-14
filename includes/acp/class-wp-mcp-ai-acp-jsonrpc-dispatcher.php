@@ -124,7 +124,7 @@ class WP_MCP_AI_ACP_JSONRPC_Dispatcher {
 	/**
 	 * Process an incoming JSON-RPC request.
 	 *
-	 * @param array                                  $request Request body array.
+	 * @param array                                                $request Request body array.
 	 * @param Nvoos\Core\Application\Acp\AcpConnectionContext|null $context Connection context (optional).
 	 * @return array|null Response array in JSON-RPC format, or null for notifications.
 	 */

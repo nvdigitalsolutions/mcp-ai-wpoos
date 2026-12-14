@@ -4,7 +4,6 @@
  *
  * @package WP_MCP_AI
  */
-
 class Test_ACP_Prompt_Stream extends WP_UnitTestCase {
 
 	/**
@@ -122,7 +121,7 @@ class Test_ACP_Prompt_Stream extends WP_UnitTestCase {
 	/**
 	 * Build a fake ChatOrchestrator wired to a real ToolRegistry.
 	 *
-	 * @param callable        $handler  Scripted handler receiving (SseHandler, ToolRegistry).
+	 * @param callable          $handler  Scripted handler receiving (SseHandler, ToolRegistry).
 	 * @param ToolRegistry|null $registry Registry (defaults to a fresh one).
 	 * @return Nvoos\Core\Application\Chat\ChatOrchestrator
 	 */
@@ -159,7 +158,7 @@ class Test_ACP_Prompt_Stream extends WP_UnitTestCase {
 			/**
 			 * Constructor.
 			 *
-			 * @param callable    $handler  Handler.
+			 * @param callable     $handler  Handler.
 			 * @param ToolRegistry $registry Registry.
 			 */
 			public function __construct( $handler, $registry ) {
@@ -206,19 +205,19 @@ class Test_ACP_Prompt_Stream extends WP_UnitTestCase {
 			/**
 			 * Scripted streaming turn.
 			 *
-			 * @param array                                    $messages        Messages.
-			 * @param array                                    $assistantConfig Assistant config.
-			 * @param int                                      $userId          User id.
-			 * @param int                                      $assistantId     Assistant id.
-			 * @param array                                    $options         Options.
+			 * @param array                                                $messages        Messages.
+			 * @param array                                                $assistant_config Assistant config.
+			 * @param int                                                  $user_id          User id.
+			 * @param int                                                  $assistant_id     Assistant id.
+			 * @param array                                                $options         Options.
 			 * @param Nvoos\Core\Domain\ValueObject\CancellationToken|null $cancellation Cancellation token.
 			 * @return array
 			 */
 			public function handleChatStreaming(
 				array $messages,
-				array $assistantConfig,
-				int $userId = 0,
-				int $assistantId = 0,
+				array $assistant_config,
+				int $user_id = 0,
+				int $assistant_id = 0,
 				array $options = array(),
 				?Nvoos\Core\Domain\ValueObject\CancellationToken $cancellation = null
 			): array {
@@ -237,7 +236,12 @@ class Test_ACP_Prompt_Stream extends WP_UnitTestCase {
 	 */
 	protected function prompt_request( $session_id, $prompt = null, $auth = null ) {
 		if ( null === $prompt ) {
-			$prompt = array( array( 'type' => 'text', 'text' => 'Hello' ) );
+			$prompt = array(
+				array(
+					'type' => 'text',
+					'text' => 'Hello',
+				),
+			);
 		}
 
 		$request = new WP_REST_Request( 'POST', '/mcp-ai/v1/acp/prompt' );
