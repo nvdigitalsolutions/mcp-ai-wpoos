@@ -3665,13 +3665,13 @@ interface Props {
 const { licence } = Astro.props;
 
 const labels: Record< string, string > = {
-	verified: 'Licence verified',
-	expired: 'Licence expired',
-	stale: 'Licence re-check needed',
-	rejected: 'Licence not verified',
+	verified: 'Cannabis licence verified',
+	expired: 'Cannabis licence expired',
+	stale: 'Cannabis licence re-check needed',
+	rejected: 'Cannabis licence not verified',
 };
 
-const label = labels[ licence.status ] ?? 'Licence';
+const label = labels[ licence.status ] ?? 'Cannabis licence';
 
 const checked = licence.checkedAt
 	? new Date( licence.checkedAt ).toLocaleDateString( 'en-GB', {

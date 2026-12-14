@@ -91,7 +91,7 @@ class Licence {
 	 */
 	public static function review( int $post_id, array $input, int $actor ) {
 		if ( ! Capabilities::can_resolve( $actor ) ) {
-			return new \WP_Error( 'nvoos_licence_forbidden', __( 'Only staff can record a licence check.', 'nvoos-forge-bridge' ), array( 'status' => 403 ) );
+			return new \WP_Error( 'nvoos_licence_forbidden', __( 'Only staff can review a cannabis licence.', 'nvoos-forge-bridge' ), array( 'status' => 403 ) );
 		}
 
 		if ( ! Targets::is_listing( $post_id ) ) {
@@ -119,11 +119,11 @@ class Licence {
 
 		if ( 'verified' === $status ) {
 			if ( '' === $state['number'] ) {
-				return new \WP_Error( 'nvoos_licence_number', __( 'Add the licence number to the listing before verifying it.', 'nvoos-forge-bridge' ), array( 'status' => 422 ) );
+				return new \WP_Error( 'nvoos_licence_number', __( 'Add the cannabis licence number to the listing before verifying it.', 'nvoos-forge-bridge' ), array( 'status' => 422 ) );
 			}
 
 			if ( '' === $state['expiresAt'] || $state['expiresAt'] < gmdate( 'Y-m-d' ) ) {
-				return new \WP_Error( 'nvoos_licence_expiry', __( 'The licence needs a future expiry date before it can be verified.', 'nvoos-forge-bridge' ), array( 'status' => 422 ) );
+				return new \WP_Error( 'nvoos_licence_expiry', __( 'The cannabis licence needs a future expiry date before it can be verified.', 'nvoos-forge-bridge' ), array( 'status' => 422 ) );
 			}
 
 			if ( '' === $source || ! wp_http_validate_url( $source ) ) {
