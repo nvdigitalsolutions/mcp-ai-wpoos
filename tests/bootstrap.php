@@ -1094,12 +1094,15 @@ function wp_mcp_ai_init_test_database_tables() {
 	// Ensure the ACP session table exists for tests. Sessions live in a custom
 	// table installed on plugin activation, which never runs under PHPUnit.
 	// The harness reconnects MySQL per test class (dropping temporary tables),
-	// so install the real table before the suite starts.
-	$acp_store_file = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
-	if ( file_exists( $acp_store_file ) ) {
-		require_once $acp_store_file;
-		if ( class_exists( 'WP_MCP_AI_ACP_Session_Store' ) ) {
-			WP_MCP_AI_ACP_Session_Store::install();
+	// so install the real table before the suite starts. Skipped when the base
+	// plugin is absent (content-graph standalone matrix).
+	if ( defined( 'WP_MCP_AI_PATH' ) ) {
+		$acp_store_file = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
+		if ( file_exists( $acp_store_file ) ) {
+			require_once $acp_store_file;
+			if ( class_exists( 'WP_MCP_AI_ACP_Session_Store' ) ) {
+				WP_MCP_AI_ACP_Session_Store::install();
+			}
 		}
 	}
 }
