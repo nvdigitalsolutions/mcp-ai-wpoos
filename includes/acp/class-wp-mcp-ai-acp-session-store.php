@@ -25,12 +25,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\AcpSessionStoreInterface' ) ) {
+if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\AcpSessionStoreInterface' ) && interface_exists( 'Nvoos\\Core\\Domain\\Contract\\AcpProjectionStateInterface' ) ) {
 
 	/**
 	 * Database-backed ACP session store.
 	 */
-	class WP_MCP_AI_ACP_Session_Store implements Nvoos\Core\Domain\Contract\AcpSessionStoreInterface {
+	class WP_MCP_AI_ACP_Session_Store implements Nvoos\Core\Domain\Contract\AcpSessionStoreInterface, Nvoos\Core\Domain\Contract\AcpProjectionStateInterface {
 
 		/**
 		 * Base table name (without the WordPress table prefix).
@@ -40,7 +40,7 @@ if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\AcpSessionStoreInterface'
 		/**
 		 * Schema version. Bump when the SQL changes.
 		 */
-		const SCHEMA_VERSION = 1;
+		const SCHEMA_VERSION = 2;
 
 		/**
 		 * Option key recording the installed schema version.
@@ -131,9 +131,12 @@ if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\AcpSessionStoreInterface'
 				history LONGTEXT NOT NULL,
 				created_at BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
 				updated_at BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+				projection_state VARCHAR(16) NOT NULL DEFAULT 'pending',
+				projected_at BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
 				PRIMARY KEY  (session_id),
 				KEY principal_tenant_updated (principal_id, tenant_id, updated_at),
-				KEY updated_at (updated_at)
+				KEY updated_at (updated_at),
+				KEY projection_state_updated (projection_state, updated_at)
 			) {$charset_collate};";
 
 			if ( ! function_exists( 'dbDelta' ) ) {
@@ -439,6 +442,93 @@ if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\AcpSessionStoreInterface'
 		}
 
 		/**
+		 * Record the transcript-projection state for a session row.
+		 *
+		 * Updates only the two state columns so a concurrent record write cannot
+		 * be clobbered by a reconciliation pass.
+		 *
+		 * @param string $session_id Session ID.
+		 * @param string $state      One of pending|synced|failed|skipped.
+		 * @param int    $at         Unix timestamp of the transition.
+		 */
+		public function markProjectionState( string $session_id, string $state, int $at ): void {
+			global $wpdb;
+
+			$allowed = array(
+				Nvoos\Core\Domain\Contract\AcpProjectionStateInterface::PENDING,
+				Nvoos\Core\Domain\Contract\AcpProjectionStateInterface::SYNCED,
+				Nvoos\Core\Domain\Contract\AcpProjectionStateInterface::FAILED,
+				Nvoos\Core\Domain\Contract\AcpProjectionStateInterface::SKIPPED,
+			);
+
+			if ( ! in_array( $state, $allowed, true ) ) {
+				return;
+			}
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Targeted update on the plugin's own ACP session table.
+			$wpdb->update(
+				self::table(),
+				array(
+					'projection_state' => $state,
+					'projected_at'     => max( 0, $at ),
+				),
+				array( 'session_id' => (string) $session_id ),
+				array( '%s', '%d' ),
+				array( '%s' )
+			);
+		}
+
+		/**
+		 * List sessions whose transcript projection is pending or failed, oldest first.
+		 *
+		 * @param int  $limit           Maximum rows to return.
+		 * @param bool $include_skipped Also include rows previously recorded as skipped.
+		 * @return list<array{session_id: string, updated_at: int, projection_state: string}>
+		 */
+		public function listUnprojected( int $limit = 100, bool $include_skipped = false ): array {
+			global $wpdb;
+
+			$table = self::table();
+			$limit = max( 1, $limit );
+
+			$states = array(
+				Nvoos\Core\Domain\Contract\AcpProjectionStateInterface::PENDING,
+				Nvoos\Core\Domain\Contract\AcpProjectionStateInterface::FAILED,
+			);
+
+			if ( $include_skipped ) {
+				$states[] = Nvoos\Core\Domain\Contract\AcpProjectionStateInterface::SKIPPED;
+			}
+
+			$placeholders = implode( ', ', array_fill( 0, count( $states ), '%s' ) );
+			$params       = $states;
+			$params[]     = time() - $this->ttl();
+			$params[]     = $limit;
+
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Placeholder count comes from the interpolated IN list built above.
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT session_id, updated_at, projection_state FROM {$table} WHERE projection_state IN ({$placeholders}) AND updated_at >= %d ORDER BY updated_at ASC, session_id ASC LIMIT %d",
+					$params
+				),
+				ARRAY_A
+			);
+			// phpcs:enable
+
+			$out = array();
+
+			foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+				$out[] = array(
+					'session_id'       => isset( $row['session_id'] ) ? (string) $row['session_id'] : '',
+					'updated_at'       => isset( $row['updated_at'] ) ? absint( $row['updated_at'] ) : 0,
+					'projection_state' => isset( $row['projection_state'] ) ? (string) $row['projection_state'] : '',
+				);
+			}
+
+			return $out;
+		}
+
+		/**
 		 * Effective session retention in seconds.
 		 *
 		 * @return int
@@ -482,6 +572,13 @@ if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\AcpSessionStoreInterface'
 			$record['messages']     = isset( $record['messages'] ) && is_array( $record['messages'] ) ? $record['messages'] : array();
 			$record['config']       = isset( $record['config'] ) && is_array( $record['config'] ) ? $record['config'] : array();
 			$record['cancelled']    = ! empty( $record['cancelled'] );
+			$record['user_id']      = isset( $record['user_id'] ) ? absint( $record['user_id'] ) : 0;
+
+			// Legacy records may predate the canonical user_id field; derive it
+			// from the stable user principal when possible.
+			if ( 0 === $record['user_id'] && preg_match( '/^wp:user:(\d+)$/', (string) $record['principal_id'], $matches ) ) {
+				$record['user_id'] = (int) $matches[1];
+			}
 
 			return $record;
 		}
@@ -553,18 +650,20 @@ if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\AcpSessionStoreInterface'
 			$encoded = wp_json_encode( $record, JSON_INVALID_UTF8_SUBSTITUTE );
 
 			$data = array(
-				'session_id'   => $id,
-				'principal_id' => $record['principal_id'],
-				'tenant_id'    => $record['tenant_id'],
-				'assistant_id' => $record['assistant_id'],
-				'cwd'          => $record['cwd'],
-				'title'        => $record['title'],
-				'record'       => is_string( $encoded ) ? $encoded : '{}',
-				'created_at'   => $record['created_at'],
-				'updated_at'   => $record['updated_at'],
+				'session_id'       => $id,
+				'principal_id'     => $record['principal_id'],
+				'tenant_id'        => $record['tenant_id'],
+				'assistant_id'     => $record['assistant_id'],
+				'cwd'              => $record['cwd'],
+				'title'            => $record['title'],
+				'record'           => is_string( $encoded ) ? $encoded : '{}',
+				'created_at'       => $record['created_at'],
+				'updated_at'       => $record['updated_at'],
+				'projection_state' => Nvoos\Core\Domain\Contract\AcpProjectionStateInterface::PENDING,
+				'projected_at'     => 0,
 			);
 
-			$format = array( '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d' );
+			$format = array( '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%d' );
 
 			if ( null !== $history ) {
 				$encoded_history = wp_json_encode( array_values( $history ), JSON_INVALID_UTF8_SUBSTITUTE );

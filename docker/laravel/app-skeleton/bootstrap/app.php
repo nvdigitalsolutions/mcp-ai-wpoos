@@ -169,6 +169,21 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->cron($routingExportSchedule)
                 ->withoutOverlapping();
         }
+
+        // 209 — ACP transcript projection reconciliation. ACP sessions project
+        // inline on every write; the sweep retries pending/failed rows left by
+        // a transient transcript-store failure or a deploy that disabled
+        // projection. Fifteen minutes keeps an ACP conversation visible in the
+        // console shortly after a recovered write.
+        $schedule->command('nvoos:reconcile-acp-projections')
+            ->everyFifteenMinutes()
+            ->withoutOverlapping();
+
+        // 209 — ACP session retention. Expired sessions are also removed lazily
+        // on read, but the daily sweep bounds table growth for abandoned rows.
+        $schedule->command('nvoos:prune-acp-sessions')
+            ->dailyAt('03:40')
+            ->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         // 149 §184 — CORS from the operator's settings, not only from

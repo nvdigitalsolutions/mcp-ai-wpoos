@@ -21,8 +21,8 @@ Design and research: [Proposal 208](../project/proposals/208-acp-registry-agent-
 |---|---|---|
 | ACP v1 core | `lib/core/src/Application/Acp/` | Protocol shapes, dispatcher, session lifecycle, content/tool-call mapping, approval broker, chat bridge (framework-agnostic) |
 | Contracts | `lib/core/src/Domain/Contract/Acp*`, `ToolApprovalBrokerInterface` | Session store, permission store, permission emitter, approval broker |
-| WordPress host | `includes/acp/` | Thin adapters: database-backed session store, transient permission store, WP principal, REST transport, approval wiring |
-| Laravel host | `lib/laravel-adapter` + `docker/laravel/app-skeleton` | Parity bindings, `/api/v1/acp*` controllers, throttle and feature gate |
+| WordPress host | `includes/acp/` | Thin adapters: database-backed session store (schema v2), JetEngine transcript projector, transient permission store, WP principal, REST transport, approval wiring |
+| Laravel host | `lib/laravel-adapter` + `docker/laravel/app-skeleton` | Parity bindings, durable session store, transcript projector, `/api/v1/acp*` controllers, throttle and feature gate |
 | Local adapter | `packages/nvoos-acp` | ACP stdio agent (`npx @nvdigitalsolutions/nvoos-acp`) |
 
 ## Enabling the ACP bridge (WordPress)
@@ -76,8 +76,53 @@ object-cache flush or plugin update no longer deletes previous conversations.
 The short-lived cancellation flag (`acp_cancel_*`) and permission requests
 (`acp_perm_*`) remain transients.
 
-Laravel stores sessions in its cache with a 30-day default TTL
-(`NVOOS_ACP_SESSION_TTL` / `oos.acp.session_ttl`).
+Schema v2 adds `projection_state` (`pending` / `synced` / `failed` / `skipped`)
+and `projected_at` so the transcript projection below can be retried. Every
+content write resets the row to `pending`; recording projection state updates
+only those two columns.
+
+Laravel stores ACP sessions in the `nvoos_acp_sessions` table
+(`DatabaseAcpSessionStore`) with the same 30-day default TTL
+(`NVOOS_ACP_SESSION_TTL` / `oos.acp.session_ttl`), lazy expiry on read, and a
+daily `nvoos:prune-acp-sessions` sweep. The cache store remains the fallback
+whenever the table is absent or `oos.acp.store=cache`; only the cancellation
+flag lives in the cache (`nvoos_acp_cancel_<id>`, 1 hour).
+
+### Transcript projection (Proposal 209)
+
+Both hosts project ACP sessions into their existing conversation surfaces so a
+previous ACP conversation also appears where users already look for chats:
+
+- **WordPress:** one `ai_chat_transcripts` JetEngine CCT row per ACP session
+  (`session_key = session_id`) when JetEngine CCT storage is available and the
+  principal has a WordPress user owner (`user_id > 0`). Token-only principals
+  and sites without CCT storage are recorded as `skipped` and can be retried
+  with `wp mcp-ai acp reconcile --force` after activating JetEngine.
+- **Laravel:** one `nvoos_transcripts` row per ACP session
+  (`session_id = session_id`) in the session's estate.
+
+Projection is a **best-effort, one-way read model**: `{prefix}mcp_ai_acp_sessions`
+and `nvoos_acp_sessions` remain the source of truth for `session/load`. A
+projection failure is logged without conversation content
+(`ACP transcript projection failed`, session id, operation and exception class),
+marks the row `failed`, and never interrupts an ACP turn. Reconcilers retry
+`pending` and `failed` rows (and `skipped` with `--force`):
+
+- WordPress: hourly `wp_mcp_ai_acp_projection_reconcile` cron (batch size filter
+  `wp_mcp_ai_acp_projection_reconcile_batch`, default 100) and
+  `wp mcp-ai acp reconcile [--limit=<n>] [--force] [--dry-run]`. Disable
+  projection with the `wp_mcp_ai_acp_transcript_projection` filter.
+- Laravel: `php artisan nvoos:reconcile-acp-projections [--limit=<n>] [--force] [--dry-run]`
+  every fifteen minutes, plus `nvoos:prune-acp-sessions [--days=<n>] [--dry-run]`
+  daily. Disable projection with `oos.acp.transcript_projection=false`.
+
+Only allowlisted metadata is projected (`source: acp` plus an `acp` block with
+session/principal/tenant/user/assistant ids, cwd, title, message count and
+timestamps). Permission decisions, credentials, API keys, tokens, MCP server
+configuration, system prompts and stored `config` never enter the projection.
+Deleting a session (`session/delete`) removes both the primary row and the
+projected transcript; expiry leaves the transcript in place. WordPress privacy
+export/erase includes ACP sessions.
 
 ### Streaming prompt turn
 
@@ -167,5 +212,6 @@ in the terminal.
 | 401 | Missing/invalid credential; guest tokens are rejected |
 | 403 | Cookie-authenticated user lacks `edit_posts` (filter `wp_mcp_ai_acp_required_capability`) |
 | `-32002` on `session/load` | Session belongs to another user/tenant, was deleted, or is past the retention window (30-day default); table-backed sessions survive cache flushes |
+| ACP session missing from the conversation list | Projection is best-effort: check the host reconciliation command (`wp mcp-ai acp reconcile --dry-run` / `php artisan nvoos:reconcile-acp-projections --dry-run`). WordPress requires JetEngine CCT storage and a WordPress user owner; token-only sessions are intentionally skipped |
 | Permission prompt never resolves | Keep the prompt stream open and `POST /acp/permission`; the broker fails closed after 120 s |
 | `-32602` on `session/new` | Missing/relative `cwd`, malformed or non-stdio `mcpServers` (direct host calls with a non-empty list are also rejected), or unknown/foreign `_meta.nvoos.assistant_id` |

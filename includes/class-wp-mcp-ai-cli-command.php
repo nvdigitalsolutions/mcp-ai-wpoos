@@ -133,6 +133,11 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-audit-command.php';
 	}
 
+	// Load ACP projection CLI commands (Proposal 209).
+	if ( ! class_exists( 'WP_MCP_AI_CLI_ACP_Command' ) && file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-acp-command.php' ) ) {
+		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-acp-command.php';
+	}
+
 	// Load OOS parity CLI commands (Proposal 029, Phase 4).
 	if ( ! class_exists( 'WP_MCP_AI_CLI_OOS_Parity_Command' ) && file_exists( WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-oos-parity-command.php' ) ) {
 		require_once WP_MCP_AI_PATH . 'includes/cli/class-wp-mcp-ai-cli-oos-parity-command.php';

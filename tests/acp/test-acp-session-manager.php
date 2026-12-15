@@ -4,7 +4,6 @@
  *
  * @package WP_MCP_AI
  */
-
 class Test_ACP_Session_Manager extends WP_UnitTestCase {
 
 	/**
@@ -35,6 +34,7 @@ class Test_ACP_Session_Manager extends WP_UnitTestCase {
 		parent::setUp();
 
 		require_once WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
+		require_once WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-transcript-projector.php';
 		require_once WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-principal.php';
 		require_once WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-manager.php';
 
@@ -244,6 +244,7 @@ class Test_ACP_Session_Manager extends WP_UnitTestCase {
 
 		$this->assertTrue( WP_MCP_AI_ACP_Session_Store::tables_exist() );
 
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test asserts the persisted row on the plugin's own table.
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT session_id, principal_id FROM {$table} WHERE session_id = %s", $session_id ), ARRAY_A );
 
 		$this->assertIsArray( $row );
@@ -311,5 +312,80 @@ class Test_ACP_Session_Manager extends WP_UnitTestCase {
 
 		$this->assertNull( $this->store->find( $session['session_id'] ) );
 		$this->assertWPError( $this->manager->load_session( $session['session_id'] ) );
+	}
+
+	/**
+	 * The default store is wrapped with the transcript-projection decorator.
+	 */
+	public function test_default_manager_wraps_store_in_projecting_decorator() {
+		$default = new WP_MCP_AI_ACP_Session_Manager();
+
+		$this->assertInstanceOf(
+			'Nvoos\\Core\\Application\\Acp\\ProjectingAcpSessionStore',
+			$default->store()
+		);
+
+		add_filter( 'wp_mcp_ai_acp_transcript_projection', '__return_false' );
+		$plain = new WP_MCP_AI_ACP_Session_Manager();
+		remove_filter( 'wp_mcp_ai_acp_transcript_projection', '__return_false' );
+
+		$this->assertInstanceOf( 'WP_MCP_AI_ACP_Session_Store', $plain->store() );
+		$this->assertNotInstanceOf(
+			'Nvoos\\Core\\Application\\Acp\\ProjectingAcpSessionStore',
+			$plain->store()
+		);
+	}
+
+	/**
+	 * Sessions record the canonical user_id and projection stays best-effort.
+	 */
+	public function test_default_manager_records_user_id_and_projection_never_fails() {
+		$default   = new WP_MCP_AI_ACP_Session_Manager();
+		$principal = $this->principal();
+		$created   = $default->core()->create( $principal, null, '/work', 'Projected?' );
+
+		$record = $default->store()->find( $created['session_id'] );
+		$this->assertIsArray( $record );
+		$this->assertSame( $this->user_id, $record['user_id'] );
+
+		$default->core()->appendMessage(
+			$created,
+			array(
+				'role'    => 'user',
+				'content' => 'hello',
+			)
+		);
+		$default->core()->appendMessage(
+			$created,
+			array(
+				'role'    => 'assistant',
+				'content' => 'hi',
+			)
+		);
+
+		$history = $default->store()->getHistory( $created['session_id'] );
+		$this->assertCount( 2, $history );
+		$this->assertSame( 'hello', $history[0]['content'] );
+
+		global $wpdb;
+		$table = WP_MCP_AI_ACP_Session_Store::table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$state = $wpdb->get_var( $wpdb->prepare( "SELECT projection_state FROM {$table} WHERE session_id = %s", $created['session_id'] ) );
+		$this->assertContains( (string) $state, array( 'synced', 'skipped', 'failed' ) );
+	}
+
+	/**
+	 * The reconcile helper always returns the documented counts shape.
+	 */
+	public function test_reconcile_projections_returns_counts_shape() {
+		$result = WP_MCP_AI_ACP_Session_Manager::reconcile_projections( 10 );
+
+		$this->assertIsArray( $result );
+		$this->assertArrayHasKey( 'scanned', $result );
+		$this->assertArrayHasKey( 'synced', $result );
+		$this->assertArrayHasKey( 'skipped', $result );
+		$this->assertArrayHasKey( 'failed', $result );
+		$this->assertIsInt( $result['scanned'] );
+		$this->assertIsInt( $result['failed'] );
 	}
 }

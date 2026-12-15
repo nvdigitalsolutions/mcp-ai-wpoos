@@ -477,6 +477,11 @@ if ( ! function_exists( 'wp_mcp_ai_activate_single_site' ) ) {
 			require_once $acp_store_file;
 			if ( class_exists( 'WP_MCP_AI_ACP_Session_Store' ) ) {
 				WP_MCP_AI_ACP_Session_Store::install();
+
+				// Proposal 209: hourly reconciliation of ACP transcript projections.
+				if ( ! wp_next_scheduled( 'wp_mcp_ai_acp_projection_reconcile' ) ) {
+					wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', 'wp_mcp_ai_acp_projection_reconcile' );
+				}
 			}
 		}
 
@@ -697,6 +702,9 @@ if ( ! function_exists( 'wp_mcp_ai_deactivate_single_site' ) ) {
 		if ( class_exists( 'WP_MCP_AI_Metric_Retention' ) ) {
 			WP_MCP_AI_Metric_Retention::unschedule();
 		}
+
+		// Proposal 209: stop the ACP transcript projection reconciliation sweep.
+		wp_clear_scheduled_hook( 'wp_mcp_ai_acp_projection_reconcile' );
 
 		/*
 		 * Unschedule cron hooks registered by individual service classes.
