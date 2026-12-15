@@ -108,7 +108,7 @@ The Claude connector submission was auto-refused on **2026-12-15** for three
 reasons: a demo-style listing/address binding, every OAuth user landing on
 the shared `demo` sample site, and `scopes_supported` declaring sites the
 reviewer could not exercise. Resubmit after **2026-12-15 10:53 UTC** with
-the corrected fields and gateway 0.5.0 (`addons/mcp-gateway`).
+the corrected fields and gateway 0.5.1 (`addons/mcp-gateway`).
 
 | Field | Value |
 |---|---|
@@ -116,7 +116,7 @@ the corrected fields and gateway 0.5.0 (`addons/mcp-gateway`).
 | Slug | `nvoos-mcp-gateway` |
 | Source URL | `https://mcp.nvoos.pro/mcp` — URL configuration: Everyone uses the same URL |
 | Authentication | Always required → OAuth sign-in → Dynamic Client Registration (RFC 7591) |
-| One-liner | Connect Claude to fleet-scoped NV oOS WordPress and Laravel sites — one OAuth MCP endpoint with namespaced tools and a public read-only demo. |
+| One-liner | OAuth MCP endpoint for NV oOS WordPress and Laravel sites — namespaced <site-slug>_<tool> tools scoped to the sites bound to your account. |
 | Categories | Productivity, Data & Analytics |
 | Author | NV Digital Solutions — `https://nvdigitalsolutions.com` |
 | Documentation | `https://mcp.nvoos.pro/` |
@@ -136,18 +136,20 @@ their own sites and only reviewable sites are advertised:
   RFC 9728 document and 401 challenges stop advertising unreviewable sites
   (`site:ideabits`, `site:sascha`).
 - Confirm `tools/list` shows a `title` and the three safety hints on every
-  tool (gateway 0.5.0), then connect as a custom connector and call every
+  tool (gateway 0.5.1), then connect as a custom connector and call every
   tool before ticking "Self-tested".
 - Keep the public demo key as a separate sandbox path on the landing page;
-  the listing name itself must not say "Demo".
+  the listing name itself must not say "Demo". Gateway 0.5.1's `GET /`
+  landing page leads with OAuth sign-in and per-account site reach; the
+  sandbox key is rendered only in its own read-only section.
 
 ## Demo key rotation
 
 The demo key is public-by-design (read-only, bound to `demo`, rate-limited),
 but it is mirrored in several places. On rotation:
 
-1. Update `PUBLIC_DEMO_KEY` in the Velocity env — the landing page and its
-   copy-paste configs update automatically.
+1. Update `PUBLIC_DEMO_KEY` in the Velocity env — the landing page's
+   sandbox section updates automatically.
 2. Update the README, `addons/mcp-gateway/server.json` (description +
    `Authorization` header help), the Claude and ChatGPT plugin descriptions,
    and this pack.

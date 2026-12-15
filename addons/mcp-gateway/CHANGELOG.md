@@ -1,5 +1,13 @@
 # Changelog — NV oOS MCP Gateway
 
+## [0.5.1] — 2026-12-15
+
+- Rewrote the `GET /` landing page for the OAuth/own-site story: OAuth 2.1
+  sign-in and per-account bound sites lead, followed by API-key auth and
+  client configs. `PUBLIC_DEMO_KEY` now renders only in a separate
+  "Sandbox — read-only key" section and is never substituted into the
+  primary OAuth / API-key examples.
+
 ## [0.5.0] — 2026-12-15
 
 - Per-user OAuth site binding: `GATEWAY_OAUTH_USER_SITES` maps account

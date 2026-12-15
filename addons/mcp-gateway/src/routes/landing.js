@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Landing page (GET /).
+ * @fileoverview Landing page (GET /).
  *
  * Human-readable entry point for directory reviewers and prospective users:
- * what the endpoint is, how auth works, copy-paste client configs. No
- * secrets, ever — with one deliberate exception: the operator-published
- * demo key (`PUBLIC_DEMO_KEY`), a public-by-design, site-scoped credential.
- * When unset, the page falls back to `YOUR_KEY` placeholders.
+ * what the endpoint is, how OAuth sign-in and per-account site reach work,
+ * copy-paste client configs, and the optional read-only sandbox credential.
+ * No secrets, ever — with one deliberate exception: the operator-published
+ * sandbox key (`PUBLIC_DEMO_KEY`), a public-by-design, site-scoped
+ * credential. When unset, the sandbox section is omitted.
  */
 
 import express from 'express';
@@ -17,14 +18,14 @@ const PAGE = `<!doctype html>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>NV oOS MCP Gateway — WordPress + Laravel</title>
-	<meta name="description" content="NV oOS MCP Gateway — one Model Context Protocol endpoint for NV oOS WordPress and Laravel sites, with namespaced tools, quotas and policy.">
+	<meta name="description" content="NV oOS MCP Gateway — one OAuth-secured Model Context Protocol endpoint for NV oOS WordPress and Laravel sites, with namespaced tools, quotas and policy.">
 	<link rel="canonical" href="https://mcp.nvoos.pro/">
 	<meta property="og:type" content="website">
 	<meta property="og:title" content="NV oOS MCP Gateway — WordPress + Laravel">
-	<meta property="og:description" content="One MCP endpoint for NV oOS WordPress and Laravel sites: namespaced tools, quotas and policy.">
+	<meta property="og:description" content="One OAuth-secured MCP endpoint for NV oOS WordPress and Laravel sites: signed-in accounts reach their bound sites through namespaced tools.">
 	<meta property="og:url" content="https://mcp.nvoos.pro/">
 	<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NV oOS MCP Gateway","applicationCategory":"DeveloperApplication","operatingSystem":"Cloud","description":"One MCP endpoint for NV oOS WordPress and Laravel sites, with namespaced tools, quotas and policy.","url":"https://mcp.nvoos.pro/","license":"https://www.gnu.org/licenses/gpl-3.0.html","keywords":"MCP, Model Context Protocol, WordPress, Laravel"}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NV oOS MCP Gateway","applicationCategory":"DeveloperApplication","operatingSystem":"Cloud","description":"One OAuth-secured MCP endpoint for NV oOS WordPress and Laravel sites, with namespaced tools, quotas and policy.","url":"https://mcp.nvoos.pro/","license":"https://www.gnu.org/licenses/gpl-3.0.html","keywords":"MCP, Model Context Protocol, WordPress, Laravel"}
 	</script>
 	<link rel="icon" type="image/svg+xml" href="/assets/mcp-gateway.svg">
 	<style>
@@ -45,9 +46,10 @@ const PAGE = `<!doctype html>
 		<h1>NV oOS MCP Gateway</h1>
 	</header>
 	<p>
-		A public, fleet-scoped <strong>Model Context Protocol</strong> endpoint for the
+		A fleet-scoped <strong>Model Context Protocol</strong> endpoint for the
 		NV oOS (Open Operator System) <strong>WordPress and Laravel</strong> platform.
-		One key, every bound site: tools appear namespaced as
+		Sign in with OAuth and your MCP client sees the tools of the NV oOS sites
+		bound to your account, namespaced as
 		<code>&lt;site-slug&gt;_&lt;tool&gt;</code>. NV oOS runs on WordPress
 		(GPL-3.0-or-later base plugin) or Laravel (proprietary runtime); the gateway
 		speaks MCP to both.
@@ -55,17 +57,41 @@ const PAGE = `<!doctype html>
 	<h2>Endpoint</h2>
 	<pre>POST /mcp   (JSON-RPC 2.0 · streamable HTTP · MCP 2026-07-28)
 GET  /mcp   (server discovery JSON)</pre>
-	__DEMO_SECTION__
 	<h2>Authentication</h2>
+	<h3>OAuth 2.1 (recommended)</h3>
 	<p>
-		Every request requires a public API key:
+		Add <code>https://mcp.nvoos.pro/mcp</code> as a remote MCP server in Claude
+		or any OAuth-capable MCP client. The gateway publishes
+		<a href="/.well-known/oauth-protected-resource">RFC 9728 protected-resource metadata</a>,
+		so the client discovers the authorization server, signs you in with OAuth 2.1
+		and PKCE (dynamic client registration supported), and sends bearer access
+		tokens. Each signed-in account reaches only the NV oOS sites bound to it;
+		tools are namespaced <code>&lt;site-slug&gt;_&lt;tool&gt;</code> and scoped
+		by each site's Fleet Operator allowlist.
+	</p>
+	<h3>API keys</h3>
+	<p>
+		Requests may also authenticate with a public API key:
 		<code>Authorization: Bearer &lt;your-key&gt;</code>.
 		Keys are issued by the operator of this gateway and map to a set of
 		sites; tool scoping is enforced server-side by each site's Fleet
 		Operator allowlist.
 	</p>
-	<h2>Example (Claude Desktop)</h2>
-		<pre>{
+	<h2>Client examples</h2>
+	<p>Claude Code — OAuth sign-in:</p>
+	<pre>claude mcp add --transport http nvoos https://mcp.nvoos.pro/mcp
+# then run /mcp in Claude Code and authenticate</pre>
+	<p>MCP client config — OAuth sign-in:</p>
+	<pre>{
+	  "mcpServers": {
+	    "nvoos": {
+	      "type": "http",
+	      "url": "https://mcp.nvoos.pro/mcp"
+	    }
+	  }
+	}</pre>
+	<p>MCP client config — operator-issued API key:</p>
+	<pre>{
 	  "mcpServers": {
 	    "nvoos": {
 	      "type": "http",
@@ -74,13 +100,11 @@ GET  /mcp   (server discovery JSON)</pre>
 	    }
 	  }
 	}</pre>
-		<h2>Example (Claude Code)</h2>
-		<pre>claude mcp add --transport http nvoos https://mcp.nvoos.pro/mcp --header "Authorization: Bearer YOUR_KEY"
-	# or install the plugin: /plugin marketplace add nvdigitalsolutions/nvoos-mcp-gateway</pre>
 	<p>For editors, the <code>nvoos-mcp-bridge</code> npm package provides a stdio relay:</p>
 	<pre>npx -y @nvdigitalsolutions/nvoos-mcp-bridge
 # env: MCP_AI_BASE_URL=https://mcp.nvoos.pro/mcp
 # env: MCP_AI_TOKEN=&lt;your-key&gt;</pre>
+	__DEMO_SECTION__
 	<h2>Health</h2>
 	<p><a href="/health">GET /health</a> — public status (no auth required).</p>
 	<footer>
@@ -93,14 +117,14 @@ GET  /mcp   (server discovery JSON)</pre>
 </html>
 `;
 
-const DEMO_SECTION = `<h2>Try it now — public demo key</h2>
+const SANDBOX_SECTION = `<h2>Sandbox — read-only key</h2>
 	<p>
-		No account needed. This read-only demo key is bound to the public
-		<code>demo</code> site (<a href="https://nvoos.pro">nvoos.pro</a>) and
-		exposes exactly two namespaced tools:
-		<code>demo_get_environment_status</code> (live WordPress/PHP/plugin
-		report) and <code>demo_deep_research</code> (multi-step web research
-		with citations).
+		For a quick connectivity check without an account, an operator-published
+		read-only key is bound to the sandbox site
+		(<a href="https://nvoos.pro">nvoos.pro</a>) and exposes two namespaced
+		tools: <code>demo_get_environment_status</code> (live WordPress/PHP/plugin
+		report) and <code>demo_deep_research</code> (multi-step web research with
+		citations). It is a shared sandbox for evaluation — not an account's sites.
 	</p>
 	<pre>Authorization: Bearer __DEMO_KEY__</pre>
 `;
@@ -123,8 +147,9 @@ function escapeHtml( value ) {
 
 /**
  * Build the landing router. When the config carries `demoKey`
- * (`PUBLIC_DEMO_KEY`), the page advertises it and substitutes it into the
- * copy-paste configs; otherwise the page keeps `YOUR_KEY` placeholders.
+ * (`PUBLIC_DEMO_KEY`), the optional sandbox section is rendered with the
+ * escaped key; otherwise that section is omitted. The primary OAuth and
+ * API-key docs keep their placeholders.
  *
  * @return {import('express').Router} Router.
  */
@@ -132,12 +157,10 @@ export function landingRouter() {
 	const router = express.Router();
 	router.get( '/', ( req, res ) => {
 		const demoKey = req.app.get( 'gatewayConfig' ).demoKey || '';
-		const page = demoKey
-			? PAGE.replace( '__DEMO_SECTION__', DEMO_SECTION.replace( '__DEMO_KEY__', escapeHtml( demoKey ) ) ).replaceAll(
-					'YOUR_KEY',
-					escapeHtml( demoKey )
-			  )
-			: PAGE.replace( '__DEMO_SECTION__', '' );
+		const sandbox = demoKey
+			? SANDBOX_SECTION.replace( '__DEMO_KEY__', () => escapeHtml( demoKey ) )
+			: '';
+		const page = PAGE.replace( '__DEMO_SECTION__', () => sandbox );
 		res.type( 'html' ).send( page );
 	} );
 	return router;

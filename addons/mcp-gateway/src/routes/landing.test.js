@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Landing page tests — placeholder behavior without a demo key, and the
- * `PUBLIC_DEMO_KEY` rendering path (substitution + HTML escaping).
+ * @fileoverview Landing page tests — OAuth-first own-site story, placeholder
+ * behavior without a sandbox key, and the `PUBLIC_DEMO_KEY` sandbox section
+ * (single occurrence + HTML escaping).
  */
 
 import { test } from 'node:test';
@@ -23,38 +24,47 @@ function makeConfig( demoKey = '' ) {
 	};
 }
 
-test( 'GET / without a demo key serves the placeholder page', async () => {
+test( 'GET / without a sandbox key serves the OAuth-first page', async () => {
 	const { baseUrl, close } = await startTestServer( createApp( { config: makeConfig() } ) );
 	const res = await fetch( `${ baseUrl }/` );
 	assert.strictEqual( res.status, 200 );
 	assert.match( res.headers.get( 'content-type' ), /text\/html/ );
 	const body = await res.text();
-	assert.match( body, /YOUR_KEY/ );
+	assert.match( body, /OAuth 2\.1/ );
+	assert.match( body, /oauth-protected-resource/ );
+	assert.match( body, /Each signed-in account reaches only the NV oOS sites bound to it/ );
 	assert.match( body, /Keys are issued by the operator/ );
+	assert.match( body, /Bearer &lt;your-key&gt;/ );
+	assert.match( body, /YOUR_KEY/ );
 	assert.doesNotMatch( body, /public demo key/i );
+	assert.doesNotMatch( body, /Sandbox — read-only key/ );
+	assert.doesNotMatch( body, /__DEMO_SECTION__/ );
+	assert.doesNotMatch( body, /demo_get_environment_status/ );
 	assert.doesNotMatch( body, /Bearer key-1234567890abcdef/ );
 	await close();
 } );
 
-test( 'GET / with a demo key advertises it and fills the config snippets', async () => {
-	const { baseUrl, close } = await startTestServer(
-		createApp( { config: makeConfig( 'demo-key-1234567890abcdef' ) } )
-	);
+test( 'GET / with a sandbox key renders it only in the sandbox section', async () => {
+	const demoKey = 'demo-key-1234567890abcdef';
+	const { baseUrl, close } = await startTestServer( createApp( { config: makeConfig( demoKey ) } ) );
 	const res = await fetch( `${ baseUrl }/` );
 	assert.strictEqual( res.status, 200 );
 	const body = await res.text();
-	assert.match( body, /public demo key/i );
+	assert.match( body, /OAuth 2\.1/ );
+	assert.match( body, /Sandbox — read-only key/ );
 	assert.match( body, /demo_get_environment_status/ );
 	assert.match( body, /demo_deep_research/ );
 	assert.match( body, /Authorization: Bearer demo-key-1234567890abcdef/ );
-	// Every copy-paste snippet carries the real key, none keeps a placeholder.
-	assert.doesNotMatch( body, /YOUR_KEY/ );
-	// The stdio-relay snippet is parameterized and stays a placeholder.
+	// The sandbox key appears once and is never substituted into the
+	// primary OAuth / API-key examples.
+	assert.strictEqual( body.split( demoKey ).length - 1, 1 );
+	assert.match( body, /"Authorization": "Bearer YOUR_KEY"/ );
 	assert.match( body, /MCP_AI_TOKEN=&lt;your-key&gt;/ );
+	assert.doesNotMatch( body, /__DEMO_KEY__/ );
 	await close();
 } );
 
-test( 'GET / escapes HTML metacharacters in the demo key', async () => {
+test( 'GET / escapes HTML metacharacters in the sandbox key', async () => {
 	const raw = 'demo<>&"\'';
 	const { baseUrl, close } = await startTestServer( createApp( { config: makeConfig( raw ) } ) );
 	const body = await ( await fetch( `${ baseUrl }/` ) ).text();
