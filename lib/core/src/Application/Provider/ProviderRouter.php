@@ -92,7 +92,7 @@ class ProviderRouter
     private const MAX_COOLDOWN_SECONDS = 300;
 
     public function __construct(
-        private readonly SettingsStoreInterface $settings,
+        protected readonly SettingsStoreInterface $settings,
         private readonly ErrorFactoryInterface $errors,
     ) {
     }

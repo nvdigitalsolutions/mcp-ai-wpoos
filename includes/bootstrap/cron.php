@@ -213,10 +213,14 @@ if ( ! function_exists( 'wp_mcp_ai_five_minute_tick_handler' ) ) {
 
 if ( ! function_exists( 'wp_mcp_ai_migrate_legacy_five_minute_crons' ) ) {
 	/**
-	 * One-time migration: unschedule legacy per-feature five_minutes hooks.
+	 * Unschedule legacy per-feature five_minutes cron hooks.
 	 *
-	 * Called once on plugins_loaded; removes itself after the migration
-	 * completes so it does not run on every request.
+	 * Idempotent and re-registered on every plugin load by the bootstrap file,
+	 * so there is no need to remove the callback at runtime. Removing a
+	 * callback from inside its own plugins_loaded priority bucket empties that
+	 * bucket mid-iteration, and WordPress's WP_Hook::resort_active_iterations()
+	 * then advances past the next priority — silently skipping later
+	 * plugins_loaded callbacks (for example priority 30).
 	 *
 	 * @since 1.3.0
 	 * @return void
@@ -229,18 +233,11 @@ if ( ! function_exists( 'wp_mcp_ai_migrate_legacy_five_minute_crons' ) ) {
 			'wp_mcp_ai_delegation_watchdog',
 		);
 
-		$remaining = false;
 		foreach ( $legacy_hooks as $hook ) {
 			$timestamp = wp_next_scheduled( $hook );
 			if ( $timestamp ) {
 				wp_unschedule_event( $timestamp, $hook );
-				$remaining = true;
 			}
-		}
-
-		// Remove this migration callback once all legacy hooks are cleared.
-		if ( ! $remaining ) {
-			remove_action( 'plugins_loaded', __FUNCTION__, 27 );
 		}
 	}
 }

@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: wp-security-audit
-description: "Audits WordPress plugin or theme PHP code for the most common security mistakes — missing nonce checks, capability checks, input sanitization, output escaping, unslashing, SQL preparation, AJAX nopriv exposure, file/path traversal, and unsafe redirects. Use when reviewing pull requests, before releasing a plugin, when the user asks \"is this secure\", or when handling code that touches $_GET / $_POST / $_REQUEST / $_COOKIE / $_FILES / $_SERVER, admin-ajax / admin-post, REST endpoints, options, user meta, custom DB queries, or file uploads."
+description: "Audits WordPress plugin or theme PHP for common security mistakes — missing nonce or capability checks, input sanitization, output escaping, unslashing, SQL preparation, AJAX nopriv exposure, file/path traversal, unsafe redirects. Use for PR review, pre-release checks, \"is this secure\", or code touching $_GET / $_POST / $_REQUEST / $_COOKIE / $_FILES / $_SERVER, admin-ajax / admin-post, REST, options, user meta, DB queries, or uploads."
 license: MIT
 metadata:
   type: Skill
@@ -78,6 +78,30 @@ Authentication ≠ authorization. A logged-in subscriber is still a user.
 - REST `permission_callback` must NEVER be `__return_true` for
   state-changing routes. Returning `true` unconditionally is the #1 plugin
   vulnerability pattern on wp.org.
+- **Authorize the target, not just the caller.** Every ID in the request — body,
+  query, or nested payload — is an authorization input. A capability check says
+  the caller may use the endpoint; it does not say the caller may use
+  `attachment_id` / `post_id` / `order_id`. Check the object before reading or
+  forwarding it:
+
+  ```php
+  if ( ! user_can( get_current_user_id(), 'read_post', $attachment_id ) ) {
+      return new WP_Error( 'forbidden', __( 'Forbidden.', 'myplugin' ), array( 'status' => 403 ) );
+  }
+  ```
+
+  Attachments are the usual miss: `read_post` maps public/inherit files to
+  `read`, but a private attachment requires `read_private_posts`, so
+  `user_can( $user, 'read' )` never proves access to a specific file. Sweep
+  every source image, mask, reference, layer and tool argument, and validate
+  **all** layers before a composite/export, not only the visible ones.
+- **Token/application-password auth must adopt the issuing user.** Validating a
+  bearer token and returning `true` leaves `get_current_user_id()` at 0, so
+  ownership/consent gates take the anonymous path and `'author' => 0` queries
+  are ignored by `WP_Query` (exposing every private record). After validating
+  the token and the owner's capabilities, call `wp_set_current_user( $owner )`.
+  Treat user 0 as "no acting user" and fail closed; accept only
+  `Authorization: Bearer <token>`.
 
 ### 3. Input: unslash → sanitize → validate
 

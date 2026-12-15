@@ -283,7 +283,9 @@ if ( ! class_exists( 'WP_MCP_AI_Image_Mask_Validator' ) ) {
 					$py   = max( 0, min( $height - 1, $py ) );
 					$rgba = imagecolorsforindex( $image, imagecolorat( $image, $px, $py ) );
 
-					if ( isset( $rgba['alpha'] ) && $rgba['alpha'] < 127 ) {
+					// GD's 7-bit alpha runs 0 (opaque) to 127 (fully transparent).
+					// Only a pixel with any transparency makes the base unusable.
+					if ( isset( $rgba['alpha'] ) && $rgba['alpha'] > 0 ) {
 						$opaque = false;
 						break;
 					}

@@ -105,6 +105,7 @@ class Test_CRM_Attribution extends WP_UnitTestCase {
 	 */
 	public function test_it_does_not_store_an_empty_touch() {
 		$_GET                    = array();
+		$_POST                   = array();
 		$_SERVER['HTTP_REFERER'] = '';
 
 		$this->assertFalse( WP_MCP_AI_CRM_Attribution::capture_from_request( $this->lead_id ) );

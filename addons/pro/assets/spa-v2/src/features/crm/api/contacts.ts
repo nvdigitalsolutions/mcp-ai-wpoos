@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM contacts client.
+ * @fileoverview Pro SPA v2 — CRM contacts client.
  *
  * Wraps `GET /crm/contacts` and `GET /crm/contacts/{id}` (Proposal 195 S1).
  * The server hydrates one console shape per lead, including drafts, both

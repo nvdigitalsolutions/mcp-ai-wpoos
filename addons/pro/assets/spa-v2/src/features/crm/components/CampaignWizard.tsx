@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * CampaignWizard — create or edit a campaign draft (Proposal 195 S4).
+ * @fileoverview CampaignWizard — create or edit a campaign draft (Proposal 195 S4).
  *
  * The wizard only saves a draft. Scheduling is a separate state transition
  * and is gated on the campaign runner (see CampaignDetailPage). The local

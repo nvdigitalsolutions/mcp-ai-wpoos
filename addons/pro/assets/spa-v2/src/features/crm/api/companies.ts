@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM companies client.
+ * @fileoverview Pro SPA v2 — CRM companies client.
  *
  * Wraps `GET /crm/companies` and `GET /crm/companies/{id}` (Proposal 195 S1).
  *

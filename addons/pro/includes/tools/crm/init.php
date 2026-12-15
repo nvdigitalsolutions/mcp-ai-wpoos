@@ -44,6 +44,9 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		'class-wp-mcp-ai-crm-identity.php',
 		// Since 3.4.0: three-state suppression (Proposal 191).
 		'class-wp-mcp-ai-crm-suppression.php',
+		// Since 3.5.0: do-not-disturb v2 and typed associations (Proposal 194).
+		'compliance/class-wp-mcp-ai-crm-dnd.php',
+		'associations/class-wp-mcp-ai-crm-association-registry.php',
 		// Since 3.3.0: outreach admissibility layer (Proposal 129).
 		'class-wp-mcp-ai-crm-pre-send-gate.php',
 		'class-wp-mcp-ai-crm-deliverability.php',
@@ -62,6 +65,11 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 		if ( file_exists( $_path ) ) {
 			require_once $_path;
 		}
+	}
+
+	// Ensure the association table exists without treating a fresh install as corrupt.
+	if ( class_exists( 'WP_MCP_AI_CRM_Association_Registry' ) ) {
+		WP_MCP_AI_CRM_Association_Registry::install();
 	}
 
 	// Ensure the DNC store exists without treating a fresh install as corrupt.
@@ -272,6 +280,10 @@ if ( $is_enabled && ( ! $is_base || $is_pro_active ) ) {
 	// Load CRM REST controller for Toolkit Shell SPA.
 	require_once WP_MCP_AI_PRO_PATH . 'includes/rest/class-wp-mcp-ai-crm-rest-controller.php';
 	WP_MCP_AI_CRM_REST_Controller::get_instance()->init();
+
+	// Workspace snapshot REST surface (Proposal 194, P2-A).
+	require_once WP_MCP_AI_PRO_PATH . 'includes/rest/class-wp-mcp-ai-crm-workspace-rest-controller.php';
+	WP_MCP_AI_CRM_Workspace_REST_Controller::get_instance()->init();
 
 	// Load Research & Add for CCT/CPT integration.
 	require_once WP_MCP_AI_PRO_PATH . 'includes/research-add/class-wp-mcp-ai-crm-research-add.php';

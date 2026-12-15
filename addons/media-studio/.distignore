@@ -1,0 +1,21 @@
+# Development-only paths, excluded from the WordPress.org ZIP.
+# Keep this list in sync with .github/workflows/build-spa-addons.yml,
+# .gitattributes (export-ignore) and the public mirror workflow.
+
+node_modules/
+src/
+tests/
+package.json
+package-lock.json
+esbuild.config.cjs
+eslint.config.js
+tsconfig.json
+vitest.config.ts
+.github/
+.gitignore
+.distignore
+README.md
+*.map
+*.gitkeep
+docs/
+.wordpress-org/

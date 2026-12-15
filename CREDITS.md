@@ -634,17 +634,17 @@ Full notice and license text: [`addons/mcp-wordpress-gateway/THIRD_PARTY_NOTICES
 
 | Package | Version (declared) | License | Upstream |
 |---------|--------------------|---------|----------|
-| `konva` | 10.3.0 | MIT | <https://github.com/konvajs/konva> |
-| `react` | 19.2.6 | MIT | <https://github.com/facebook/react> |
-| `react-dom` | 19.2.6 | MIT | <https://github.com/facebook/react> |
+| `hls.js` | 1.7.5 | Apache-2.0 | <https://github.com/video-dev/hls.js> |
+| `konva` | 9.3.22 | MIT | <https://github.com/konvajs/konva> |
+| `react` | 18.3.1 | MIT | <https://github.com/facebook/react> |
+| `react-dom` | 18.3.1 | MIT | <https://github.com/facebook/react> |
 | `react-image-crop` | 11.0.10 | ISC | <https://github.com/DominicTobias/react-image-crop> |
-| `react-konva` | 19.2.3 | MIT | <https://github.com/konvajs/react-konva> |
-| `react-player` | 3.4.0 | MIT | <https://github.com/cookpete/react-player> |
+| `react-konva` | 18.2.16 | MIT | <https://github.com/konvajs/react-konva> |
 | `wavesurfer.js` | 7.12.6 | BSD-3-Clause | <https://github.com/wavesurfer-js/wavesurfer.js> |
 
 Build-time-only dev dependencies: `esbuild` (MIT), `typescript` (Apache-2.0),
 `@types/react` / `@types/react-dom` (MIT). Full notice:
-[`addons/media-studio/THIRD_PARTY_NOTICES.md`](addons/media-studio/THIRD_PARTY_NOTICES.md).
+[`addons/media-studio/THIRD_PARTY_NOTICES.txt`](addons/media-studio/THIRD_PARTY_NOTICES.txt).
 
 ### `addons/nvoos-design-system/` — brand-ops design system
 
@@ -1203,6 +1203,7 @@ Solutions and MIT-licensed unless noted.
 
 | Package | Description | License |
 |---------|-------------|---------|
+| `@nvdigitalsolutions/nvoos-acp` | ACP v1 stdio adapter for driving a WordPress or Laravel assistant from Zed, JetBrains and other ACP clients | MIT |
 | `@nvdigitalsolutions/nvoos-api` | Typed API client for NV oOS REST surfaces | MIT |
 | `@nvdigitalsolutions/nvoos-attachments` | File attachment helpers: type detection, validation, normalisation | MIT |
 | `@nvdigitalsolutions/nvoos-audio` | Audio recording and playback utilities | MIT |

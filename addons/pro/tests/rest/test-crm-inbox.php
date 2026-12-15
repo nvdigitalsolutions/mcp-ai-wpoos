@@ -123,11 +123,11 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 	private function make_dated_message( $lead_id, $channel, $body, $date ) {
 		$id = $this->factory->post->create(
 			array(
-				'post_type'   => 'mcp_crm_message',
-				'post_status' => 'publish',
-				'post_title'  => 'Inbound',
+				'post_type'    => 'mcp_crm_message',
+				'post_status'  => 'publish',
+				'post_title'   => 'Inbound',
 				'post_content' => $body,
-				'post_date'   => $date,
+				'post_date'    => $date,
 			)
 		);
 
@@ -156,6 +156,9 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 		return $request;
 	}
 
+	/**
+	 * Conversations group by contact and channel.
+	 */
 	public function test_conversations_group_by_contact_and_channel() {
 		$lead  = $this->make_lead();
 		$other = $this->make_lead();
@@ -182,6 +185,9 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 		$this->assertArrayHasKey( $other . ':email', $by_key );
 	}
 
+	/**
+	 * Marking a conversation seen clears the unread flag.
+	 */
 	public function test_marking_seen_clears_the_unread_flag() {
 		$lead = $this->make_lead();
 		$this->log_message( $lead, 'sms', 'Ping' );
@@ -189,13 +195,23 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 		$this->assertSame( 1, WP_MCP_AI_CRM_Inbox::unread_total() );
 
 		$result = $this->controller->mark_conversation_seen(
-			$this->request( 'POST', '/crm/conversations/' . $lead . '/seen', array( 'id' => $lead, 'channel' => 'sms' ) )
+			$this->request(
+				'POST',
+				'/crm/conversations/' . $lead . '/seen',
+				array(
+					'id'      => $lead,
+					'channel' => 'sms',
+				)
+			)
 		);
 
 		$this->assertSame( 0, $result->get_data()['unread'] );
 		$this->assertSame( 0, WP_MCP_AI_CRM_Inbox::unread_total() );
 	}
 
+	/**
+	 * Messages returns the conversation thread.
+	 */
 	public function test_messages_returns_the_thread() {
 		$lead = $this->make_lead();
 		$this->log_message( $lead, 'email', 'Alpha' );
@@ -221,6 +237,9 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 		$this->assertSame( array( 'Alpha', 'Beta' ), $bodies );
 	}
 
+	/**
+	 * A reply to an unsupported channel is refused.
+	 */
 	public function test_reply_rejects_an_unsupported_channel() {
 		$lead = $this->make_lead();
 
@@ -240,6 +259,9 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 		$this->assertSame( 'unsupported_channel', $result->get_error_code() );
 	}
 
+	/**
+	 * An email reply without a subject is refused.
+	 */
 	public function test_email_reply_requires_a_subject() {
 		$lead = $this->make_lead( array( 'email' => 'amina@example.test' ) );
 
@@ -259,6 +281,9 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 		$this->assertSame( 'subject_required', $result->get_error_code() );
 	}
 
+	/**
+	 * An email reply without consent returns the gate payload.
+	 */
 	public function test_email_reply_without_consent_returns_the_gate_payload() {
 		$lead = $this->make_lead( array( 'email' => 'amina@example.test' ) );
 
@@ -283,6 +308,9 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 		$this->assertSame( 'consent_required', $data['gate']['code'] );
 	}
 
+	/**
+	 * A closed WhatsApp window reports the template path.
+	 */
 	public function test_closed_whatsapp_window_is_reported_with_the_template_path() {
 		$lead = $this->make_lead( array( 'phone' => '+15551234567' ) );
 
@@ -312,6 +340,9 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 		$this->assertTrue( $data['gate']['template_available'] );
 	}
 
+	/**
+	 * The template path reaches the credentials check.
+	 */
 	public function test_the_template_path_reaches_the_credentials_check() {
 		$lead = $this->make_lead( array( 'phone' => '+15551234567' ) );
 
@@ -335,6 +366,9 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 		$this->assertSame( 'whatsapp_not_configured', $result->get_error_code() );
 	}
 
+	/**
+	 * Marking seen without a channel is refused.
+	 */
 	public function test_mark_seen_requires_a_channel() {
 		$lead = $this->make_lead();
 
@@ -346,6 +380,9 @@ class Test_CRM_Inbox extends WP_UnitTestCase {
 		$this->assertSame( 'missing_channel', $result->get_error_code() );
 	}
 
+	/**
+	 * The unread endpoint returns the count.
+	 */
 	public function test_unread_endpoint_returns_a_count() {
 		$lead = $this->make_lead();
 		$this->log_message( $lead, 'whatsapp', 'Hello' );

@@ -11,7 +11,12 @@
  * makes Astro skip its sessions/actions/middleware/cache handlers.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, afterEach } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 import {
 	DiagnosticCategory,
 	ModuleKind,
@@ -19,6 +24,14 @@ import {
 	flattenDiagnosticMessageText,
 	transpileModule,
 } from 'typescript';
+
+const tempDirs: string[] = [];
+
+afterEach( async () => {
+	for ( const dir of tempDirs.splice( 0 ) ) {
+		await rm( dir, { recursive: true, force: true, maxRetries: 3 } ).catch( () => undefined );
+	}
+} );
 
 /**
  * Syntax errors in emitted text.
@@ -182,6 +195,7 @@ describe( 'managed runtime — proxy routes', () => {
 		const src = renderMediaProxyTs();
 		expect( src ).toContain( '`/wp-content/uploads/${rest}`' );
 		expect( src ).toContain( '../../lib/managed-proxy' );
+		expect( src ).toContain( 'x-nvoos-media-placeholder' );
 	} );
 } );
 
@@ -274,7 +288,62 @@ describe( 'managed runtime — entry + deploy tree', () => {
 	} );
 
 	it( 'entry boots the Astro node adapter output', () => {
-		expect( renderServerShim() ).toContain( "import './dist/server/entry.mjs';" );
+		expect( renderServerShim() ).toContain( "await import( './dist/server/entry.mjs' );" );
+		expect( renderServerShim() ).not.toContain( "import './dist/server/entry.mjs';" );
+		expect( syntaxErrors( renderServerShim() ) ).toEqual( [] );
+	} );
+
+	it( 'names a port conflict instead of crash-looping on it', async () => {
+		// Every app on a shared Velocity server defaults to 3000. The loser
+		// crash-loops with an opaque "at least 15 restart(s) detected" while Nginx
+		// serves the other site. The guard must fire, before the adapter boots.
+		const dir = await mkdtemp( path.join( os.tmpdir(), 'forge-entry-' ) );
+		tempDirs.push( dir );
+		await mkdir( path.join( dir, 'dist', 'server' ), { recursive: true } );
+		await writeFile( path.join( dir, 'dist', 'server', 'entry.mjs' ), "console.log('adapter booted');\n", 'utf8' );
+		await writeFile( path.join( dir, 'server.js' ), renderServerShim(), 'utf8' );
+
+		const occupied = net.createServer();
+		await new Promise<void>( ( resolve ) => occupied.listen( 0, '127.0.0.1', () => resolve() ) );
+		const port = ( occupied.address() as net.AddressInfo ).port;
+
+		const blocked = spawnSync( process.execPath, [ 'server.js' ], {
+			cwd: dir,
+			env: { ...process.env, PORT: String( port ), HOST: '127.0.0.1' },
+			encoding: 'utf8',
+			timeout: 20000,
+		} );
+		expect( blocked.status ).toBe( 1 );
+		expect( blocked.stderr ).toContain( `PORT ${ port } is already in use` );
+		expect( blocked.stderr ).toContain( 'Set a unique Application Port' );
+		expect( blocked.stdout ).not.toContain( 'adapter booted' );
+
+		occupied.close();
+	} );
+
+	it( 'boots the adapter when the port is free', async () => {
+		const dir = await mkdtemp( path.join( os.tmpdir(), 'forge-entry-' ) );
+		tempDirs.push( dir );
+		await mkdir( path.join( dir, 'dist', 'server' ), { recursive: true } );
+		await writeFile( path.join( dir, 'dist', 'server', 'entry.mjs' ), "console.log('adapter booted');\n", 'utf8' );
+		await writeFile( path.join( dir, 'server.js' ), renderServerShim(), 'utf8' );
+
+		// Hand the shim a port we just released. The probe binds it, closes, and
+		// the adapter must then be able to take it — a guard that kept the socket
+		// would make the adapter's bind fail, so this asserts the release.
+		const broker = net.createServer();
+		await new Promise<void>( ( resolve ) => broker.listen( 0, '127.0.0.1', () => resolve() ) );
+		const port = ( broker.address() as net.AddressInfo ).port;
+		await new Promise<void>( ( resolve ) => broker.close( () => resolve() ) );
+
+		const result = spawnSync( process.execPath, [ 'server.js' ], {
+			cwd: dir,
+			env: { ...process.env, PORT: String( port ), HOST: '127.0.0.1' },
+			encoding: 'utf8',
+			timeout: 20000,
+		} );
+		expect( result.stdout ).toContain( 'adapter booted' );
+		expect( result.stderr ).not.toContain( 'already in use' );
 	} );
 
 	it( 'deploy-tree assembly requires dist/ and server.js and writes a start script', () => {

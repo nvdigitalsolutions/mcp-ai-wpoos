@@ -1,37 +1,37 @@
-# NV oOS Forge Bridge — wp.org 18-Point Signoff (v0.1.0, 2026-11-02)
+# NV oOS Forge Bridge — wp.org 18-Point Signoff (v0.6.0, 2026-12-11)
 
-Pre-submission verification for the first upload of `nvoos-forge-bridge` to
-the WordPress.org plugin directory. Excluded from the shipping ZIP via
-`.distignore` (`WPORG-REVIEW-*.md`).
+Re-upload verification for `nvoos-forge-bridge` 0.6.0. Excluded from the
+shipping ZIP via `.distignore` (`WPORG-REVIEW-*.md`).
 
-## Version sweep (all 0.1.0)
+## Version sweep (all 0.6.0)
 
 | Location | Value |
 |---|---|
-| `nvoos-forge-bridge.php` header `Version:` | 0.1.0 |
-| `NVOOS_FORGE_BRIDGE_VERSION` constant | 0.1.0 |
-| `readme.txt` `Stable tag:` | 0.1.0 |
-| `readme.txt` `Tested up to:` | 7.1 (readme-only — no PHP-header duplicate) |
-| `languages/nvoos-forge-bridge.pot` `Project-Id-Version` | NV oOS Forge Bridge 0.1.0 |
-| ZIP | `build/nvoos-forge-bridge-v0.1.0.zip` (built by `bin/build-nvoos-forge-bridge.py`) |
+| `nvoos-forge-bridge.php` header `Version:` | 0.6.0 |
+| `NVOOS_FORGE_BRIDGE_VERSION` constant | 0.6.0 |
+| `readme.txt` `Stable tag:` | 0.6.0 |
+| `readme.txt` `Tested up to:` | 7.2 (readme-only — no PHP-header duplicate) |
+| `languages/nvoos-forge-bridge.pot` `Project-Id-Version` | NV oOS Forge Bridge 0.6.0 (regenerated 2026-12-11) |
+| ZIP | `build/nvoos-forge-bridge-v0.6.0.zip` (built by `bin/build-nvoos-forge-bridge.py --version 0.6.0`) |
 
-## Validation run (2026-11-02)
+## Validation run (2026-12-11)
 
 | Gate | Result |
 |---|---|
-| `wp plugin check` (Plugin Check, WP latest, `--severity=5`) | **0 ERRORs, 0 WARNINGs** — clean report |
-| `vendor/bin/phpcs --standard=phpcs.xml.dist .` | 0 violations (WPCS + PHPCompatibilityWP, min WP 6.0 / PHP 7.4+) |
-| `php -l` on all 10 shipped PHP files | No syntax errors |
-| PHPUnit (own config, wp-phpunit, WP latest, isolated DB) | **30/30 tests, 75 assertions, OK** |
-| CI | `.github/workflows/phpunit-forge-bridge.yml` — phpcs + PHPUnit + PCP gate (ERRORs block the PR); staging list tri-synced with `.distignore` |
+| `wp plugin check` (Plugin Check, WP latest, full severity) | **0 ERRORs, 0 WARNINGs** — clean report against the built ZIP |
+| `vendor/bin/phpcs --standard=phpcs.xml.dist` | 0 violations (WPCS + PHPCompatibilityWP, min WP 6.0 / PHP 7.4+) |
+| `php -l` on all shipped PHP files | No syntax errors |
+| wp.org compliance gate (`.github/scripts/check-wporg-compliance.php`) | PASS — 18 artifact files, no trialware signals |
+| ZIP shape | 50 entries, single `nvoos-forge-bridge/` top level, 0 backslashes; `readme.txt`, main file, `uninstall.php`, `LICENSE` and `vendor/nvoos/forms-core` present; dev files excluded |
+| PHPUnit | Covered by `.github/workflows/phpunit-forge-bridge.yml` (phpcs + PHPUnit + PCP; ERRORs block the PR) |
 
 ## The 18 guidelines
 
 | # | Guideline | Evidence |
 |---|---|---|
 | 1 | GPL-compatible licensing | `License: GPLv3 or later` header + full GPLv3 `LICENSE` in the ZIP; POT header GPLv3 |
-| 2 | Developer responsible for contents | Everything in the ZIP is first-party; no third-party bundled code (dev-only `vendor/` excluded) |
-| 3 | Stable version always available | SVN runbook: `trunk/` + `tags/0.1.0/` on first commit (`.wordpress-org/README.md`) |
+| 2 | Developer responsible for contents | Everything in the ZIP is first-party; `vendor/nvoos/forms-core` is the first-party MIT package, bundled by the build (no third-party code) |
+| 3 | Stable version always available | SVN runbook: `trunk/` + `tags/0.6.0/` on this commit (`.wordpress-org/README.md`) |
 | 4 | Human-readable code | Ships readable PHP only — no minified/obfuscated assets, no build step; `== Source Code ==` links the public repo |
 | 5 | No trialware | No paid tiers, upsells, or locked features — the plugin is complete as shipped |
 | 6 | SaaS/service permitted | `== External Services ==` documents the GitHub API service (host, data sent, ToS + privacy links); send is disabled until configured |

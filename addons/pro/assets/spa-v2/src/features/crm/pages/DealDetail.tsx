@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * DealDetail — one deal's record and stage history (Proposal 195 S1).
+ * @fileoverview DealDetail — one deal's record and stage history (Proposal 195 S1).
  *
  * The write control is the same "Move to…" select as the board, so the
  * keyboard path is identical on both surfaces.

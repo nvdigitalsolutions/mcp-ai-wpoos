@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM deals client.
+ * @fileoverview Pro SPA v2 — CRM deals client.
  *
  * Wraps the deal collection and the board's only write (Proposal 195 S1):
  *   GET  /crm/deals               — paginated list

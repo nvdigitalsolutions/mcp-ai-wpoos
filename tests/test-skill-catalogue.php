@@ -11,7 +11,9 @@
  *
  * The HTTP-fetching helpers (`safe_get`, `fetch_raw`, `build_manifest`) are
  * intercepted by stubbing via `pre_http_request` so no real network call is
- * made during the test run.
+ * made during the test run. Host resolution for the SSRF pre-flight is
+ * likewise pinned via `wp_mcp_ai_skill_catalogue_resolved_ip` so the suite
+ * does not depend on the runner's resolver.
  *
  * @package WP_MCP_AI
  * @author    NV Digital Solutions
@@ -80,6 +82,12 @@ class WP_MCP_AI_Skill_Catalogue_Test extends WP_Test_REST_TestCase {
 		// Intercept all outbound HTTP so the tests do not touch the network.
 		add_filter( 'pre_http_request', array( $this, 'intercept_http' ), 10, 3 );
 
+		// The service resolves each catalogue host before the request as part
+		// of its SSRF guard. Pin that resolution so the suite never depends on
+		// the runner's DNS (GitHub runners have answered api.github.com with a
+		// null-route address, which the guard correctly rejects).
+		add_filter( 'wp_mcp_ai_skill_catalogue_resolved_ip', array( $this, 'stub_catalogue_dns' ), 10, 2 );
+
 		// Boot REST and register the catalogue routes.
 		new WP_MCP_AI_Skill_Catalogue_REST_Controller();
 		do_action( 'rest_api_init' );
@@ -90,6 +98,7 @@ class WP_MCP_AI_Skill_Catalogue_Test extends WP_Test_REST_TestCase {
 	 */
 	public function tearDown(): void {
 		remove_filter( 'pre_http_request', array( $this, 'intercept_http' ) );
+		remove_filter( 'wp_mcp_ai_skill_catalogue_resolved_ip', array( $this, 'stub_catalogue_dns' ), 10 );
 		remove_filter( 'upload_dir', array( $this, 'filter_upload_dir' ) );
 		$this->recursive_rmdir( $this->test_skills_dir );
 		// The registry writes installed skills into a shared skills subdir of
@@ -140,6 +149,27 @@ class WP_MCP_AI_Skill_Catalogue_Test extends WP_Test_REST_TestCase {
 			}
 		}
 		return new WP_Error( 'test_http_blocked', 'Outbound HTTP blocked in test: ' . $url );
+	}
+
+	/**
+	 * Supply a deterministic answer for the catalogue SSRF pre-flight.
+	 *
+	 * The suite promises no network access, so resolving the host for real
+	 * would both break that promise and make the tests depend on the runner's
+	 * resolver. The guard still validates the returned address.
+	 *
+	 * @param string|null $resolved Pre-supplied IP (null = resolve normally).
+	 * @param string      $host     Hostname being resolved.
+	 * @return string|null
+	 */
+	public function stub_catalogue_dns( $resolved, $host ) {
+		if ( null !== $resolved ) {
+			return $resolved;
+		}
+		if ( 'api.github.com' === $host || 'raw.githubusercontent.com' === $host ) {
+			return '140.82.121.6';
+		}
+		return $resolved;
 	}
 
 	/**
@@ -727,6 +757,25 @@ class WP_MCP_AI_Skill_Catalogue_Test extends WP_Test_REST_TestCase {
 		// allowlist would reject them anyway).
 		$this->assertFileDoesNotExist( $skill_dir . '/scripts/build.js' );
 		$this->assertFileDoesNotExist( $skill_dir . '/.hidden/secret.md' );
+	}
+
+	/**
+	 * A private resolver answer is rejected by the SSRF pre-flight even when it
+	 * arrives through the resolution filter.
+	 */
+	public function test_safe_get_rejects_private_resolution() {
+		$svc    = WP_MCP_AI_Skill_Catalogue_Service::instance();
+		$filter = static function () {
+			return '127.0.0.1';
+		};
+		add_filter( 'wp_mcp_ai_skill_catalogue_resolved_ip', $filter );
+
+		$result = $svc->safe_get( 'https://api.github.com/repos/x/y/git/trees/main' );
+
+		remove_filter( 'wp_mcp_ai_skill_catalogue_resolved_ip', $filter );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'wp_mcp_ai_skill_catalogue_ssrf', $result->get_error_code() );
 	}
 
 	/**

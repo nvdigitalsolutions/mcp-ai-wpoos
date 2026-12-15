@@ -1,11 +1,11 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-test-suite
-description: "Repair and triage guide for the NV oOS PHPUnit suite: Docker test environment (incl. cross-worktree one-off runners), CI log triage, and 89 recurring root-cause patterns (hook resets, singleton interference, WP_Error envelope drift, coverage-manifest drift, static-registry leaks, fallback-autoloader masking, queue-worker failure contracts). Use when fixing failing PHPUnit tests, triaging CI logs, repairing test drift, deciding between a production fix and a test fix, or starting a new fix cluster."
+description: "Repair and triage guide for the NV oOS PHPUnit suite: Docker test env, CI log triage, PR new-file gates, and 102 recurring root-cause patterns (hook resets, singleton interference, WP_Error drift, static-registry leaks, fallback-autoloader masking, queue-worker contracts). Use when fixing PHPUnit tests, triaging CI logs, repairing test drift, or deciding production vs test fixes."
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  last-updated: "2026-11-08"
+  last-updated: "2026-12-14"
   plugin-version: "1.2.14"
   plugin-version-tested: "1.2.14"
 ---
@@ -100,19 +100,34 @@ Rules:
   `( new Application() )->run( $argv )` (`Application::main()` was PHPUnit
   9). Full recipe: `reference/test-environments.md` § "No-dev vendor shim".
   Delete the shim before committing.
-- **PHPUnit 11.5 single-file args need the class name to match the
-  basename.** `TestSuiteLoader::load()` requires the test class short name
-  to *end with* the file basename and does not normalise `-` to `_`, so
+- **PHPUnit 11.5 single-file args need the class name to match the basename.**
+  `TestSuiteLoader::load()` requires the test class short name to *end with*
+  the file basename and, unless patched, does not normalise `-` to `_`, so
   `vendor/bin/phpunit tests/test-foo-bar.php` (class `Test_Foo_Bar`) prints
-  `Class test-foo-bar cannot be found in …` and executes nothing. Run a
-  temp filename-matched copy instead
-  (`cp tests/test-foo-bar.php tests/test_foo_bar.php`, run that path, delete
-  it after). **Do not "fix" this by renaming test files repo-wide:** CI runs
-  20k+ tests on the same PHPUnit version with zero such warnings
-  (2026-11-11: 20,467 tests, `grep -c "cannot be found"` = 0), so this is a
-  local-environment divergence — `TestSuite::addTestFile()` downgrades the
-  exception to a PHPUnit warning, so a full-suite *local* run just skips
-  those files.
+  `Class test-foo-bar cannot be found in …` and executes nothing. This repo
+  carries the fix in `composer.json` →
+  `patches/phpunit11-allow-wordpress-test-naming.patch` (applied by
+  `composer install`, which adds normalization + a fallback to the first
+  concrete `TestCase` subclass in the file). **Check the mounted vendor volume
+  first:** `grep -c 'WordPress-style test files'
+  /v/phpunit/phpunit/src/Runner/TestSuiteLoader.php` — `1` = patched. A volume
+  built before the patch (e.g. `wt177-vendor`, 2026-12-14) is unpatched and
+  reproduces the failure; use a patched complete volume (e.g.
+  `stark-linden-vendor`, `places-ci-vendor`) or run a temp filename-matched
+  copy (`cp tests/test-foo-bar.php tests/test_foo_bar.php`, run that path,
+  delete it after). **Do not rename test files repo-wide** — CI runs 20k+
+  tests with zero such warnings. Directory discovery has no such rule, which is
+  why the file is green in CI while a single-file local run fails.
+- **Read-only plugin mount breaks the SQLite fallback.** With the bind mount
+  `:ro` and no `WP_DB_HOST`, `tests/bootstrap.php` + `wp-tests-config.php`
+  point SQLite at `.codex-wordpress/tests-database` inside the plugin tree and
+  install dies with `SQLSTATE[HY000]: General error: 8 attempt to write a
+  readonly database` (`wp_die()` → exit 1). Pass the MySQL env explicitly:
+  `-e WP_CORE_DIR=/var/www/html -e WP_DB_HOST=oos-wp-db -e WP_DB_NAME=wordpress_test
+  -e WP_DB_USER=wordpress -e WP_DB_PASSWORD=wordpress` and mount
+  `oos-wp_wp_core:/var/www/html` plus the patched vendor volume. For a slow
+  9p bind mount, see the Linux-native named-volume copy in
+  `reference/test-environments.md` (2026-12-14).
 - **phpcs cannot find `WordPress` after a vendor restore.** Symptom:
   `Referenced sniff "WordPress" does not exist. ERROR: No sniffs were
   registered.` The `installed_paths` setting lives in
@@ -206,6 +221,41 @@ setup.
   takes 20–30 min — it finishes long after the matrix checks. Local phpcs on
 the changed files is the substantive gate; plan CI waits accordingly.
 
+### New-file and PR gate gotchas (2026-12-14)
+
+- **`check-file-docs.php --new-files-only` ignores uncommitted files.** It
+  diffs `<base>...HEAD` with `--diff-filter=A`, and `list_files()` reads
+  `git ls-files`; unstaged/untracked new files are invisible and dirty tracked
+  files are skipped. Commit first, then run
+  `php bin/check-file-docs.php --new-files-only --strict --base=origin/alpha-working`
+  and confirm the reported new-file count matches what you added. New JS/TS
+  files need `// SPDX-License-Identifier: MIT` plus `@fileoverview`, with
+  **two** meaningful description lines for modules and **one** for tests or
+  config.
+- **Editing JSDoc in a package that commits `dist/` changes generated output.**
+  `tsc` copies JSDoc into the emitted `.js`/`.d.ts`, so rebuild `dist/` with
+  the package's CI toolchain after touching source headers and commit the
+  regenerated files. TS packages without a lockfile/devDependencies need
+  `npm install --no-save --package-lock=false typescript@5 @types/node@20`
+  locally to match CI.
+- **A new PHP folder README must carry all seven H2 sections** (`Purpose`,
+  `Tier`, `Public Surface`, `Inputs / Outputs / Neighbors`, `Conventions`,
+  `Tests`, `Also Load`). Missing `Inputs / Outputs / Neighbors` fails the
+  `Documentation contract` job — check with
+  `php bin/check-folder-readmes.php --scope=all --strict`.
+- **A new npm package needs a `CREDITS.md` row** under First-Party Packages →
+  npm packages; validate with `node bin/verify-credits.mjs`.
+- **PHPStan 1.12 level 8 memoises conditions across repeated method calls.**
+  Calling `$this->sessions->isCancelled()` again after an early-return
+  `if ($this->sessions->isCancelled())` triggers `if.alwaysFalse` ("If
+  condition is always false") even when the state can change externally
+  between polls. Re-read the mutable state through the store/accessor
+  expression instead of loosening the condition or adding an ignore.
+- **PSR-12 (`phpcs-laravel.xml.dist`) rejects spaces inside callable-invocation
+  argument lists:** use `( $emit )($arg)`, not `( $emit )( $arg )`. That
+  ruleset covers `lib/core/`, `lib/laravel-adapter/`, and `docker/laravel/`,
+  including new core classes; run local phpcs with `-d memory_limit=1G`.
+
 ## CI log triage (`logs_*.zip`)
 
 1. Extract to `logs_<id>/` and parse `0_test.txt`. Every line has a timestamp
@@ -226,6 +276,28 @@ the changed files is the substantive gate; plan CI waits accordingly.
    (shared singletons, leaked filters) — see patterns below. Reproduce by
    running the suspect suites in **one** phpunit invocation.
 
+### Non-PHPUnit PR gates (2026-12-12)
+
+Two cheap gates fail PRs without running a test. Run both locally before
+pushing a change that touches admin settings or adds an admin class:
+
+- **Settings Field Registration** —
+  `php .github/scripts/check-settings-field-registration.php`. Every key in a
+  sub-tabbed section's `get_fields()` must appear in some
+  `get_subtab_groups()` entry's `fields` array, or be listed in
+  `.github/scripts/settings-field-registration.txt` when it is deliberately
+  hidden. Symptom:
+  `Field is defined but in no sub-tab (renders nowhere, dropped on save)`.
+  Fix by adding the key to the right group (2026-12-12:
+  `enable_response_confidence` / `cascade_confidence_mode` were missing from
+  Tools → Configuration).
+- **WP admin surface inventory** — `php bin/audit-wp-admin-surfaces.php`
+  (the Laravel App workflow runs it before the suite). Every top-level
+  `includes/admin/*.php` must be named in the Proposal 149 disposition table
+  (`docs/project/proposals/149-laravel-admin-parity-proposal.md`, Appendix A);
+  new admin classes need a row with a P/N/R/C disposition. Only **core
+  orphans** fail the gate; the heading counts (`### Core (…, N files)`) are
+  informational but should be refreshed to what the audit prints.
 
 ## Recurring root-cause patterns (symptom → fix)
 
@@ -395,3 +467,31 @@ dependency-free class and test the class:
 Precedent: a chat-command precedence rule living in its own resolver class,
 with a unit test and a 15-assertion offline harness, while the command class
 itself stayed untestable by design.
+
+## PHP 8.4 deprecation lint (implicit nullables)
+
+`php -l` on 8.1–8.3, PHPCS and PCP never report PHP 8.4's
+"Implicitly marking parameter … as nullable is deprecated" — it is a
+compile-time deprecation that only appears on 8.4, so it reaches wp.org
+review as an **activation** defect. Lint the shipped tree in a one-off
+`php:8.4-cli` container (the image pull is one-time):
+
+```sh
+MSYS_NO_PATHCONV=1 docker run --rm \
+  -v "$PWD/addons/<slug>:/app" php:8.4-cli sh -c \
+  'cd /app && find . -path ./node_modules -prune -o -name "*.php" -print \
+   | while read f; do \
+       php -d error_reporting=E_ALL -d display_errors=1 -l "$f" 2>&1; \
+     done' | grep -i 'deprecated'
+```
+
+- No output = clean (`grep` exits 1; invert it in a CI gate:
+  `! … | grep -qi deprecated`).
+- The trigger is a typed parameter with a `null` default and no `?`:
+  `function f( WP_REST_Request $request = null )` →
+  `function f( ?WP_REST_Request $request = null )`.
+- Sweep all types, not just REST: `WP_Post`, `WP_User`, `WP_Error`, `array`,
+  `string`, `int`. Permission callbacks and credential/auth helpers are the
+  usual cluster because they are declared with an optional request.
+- Lint the addon/plugin tree only (exclude `node_modules`, `vendor`, `tests`)
+  so third-party code does not drown the signal.

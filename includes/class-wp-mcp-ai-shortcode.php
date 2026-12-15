@@ -1169,6 +1169,17 @@ class WP_MCP_AI_Shortcode {
 				}
 			}
 
+			// Resolve the site theme preference for this surface.
+			//
+			// `auto` keeps the historical behaviour (a saved visitor choice, else the
+			// OS preference); `light` / `dark` pin the surface. An unrecognised value
+			// falls back to `auto` rather than guessing, matching the convention used
+			// by the addon shortcodes.
+			$chat_theme = isset( $settings['chat_theme'] ) ? (string) $settings['chat_theme'] : 'auto';
+			if ( ! in_array( $chat_theme, array( 'light', 'dark', 'auto' ), true ) ) {
+				$chat_theme = 'auto';
+			}
+
 			$config = array(
 				'id'                         => $instance_id,
 				'assistantId'                => $assistant_id, // This preserves "profession_XXX" format for profession tests.
@@ -1191,6 +1202,7 @@ class WP_MCP_AI_Shortcode {
 				'canUploadAttachments'       => (bool) $can_upload_attachments,
 				'saveTranscript'             => (bool) $save_transcript,
 				'enableStreaming'            => (bool) $enable_streaming,
+				'theme'                      => $chat_theme,
 				'allowSensitiveTools'        => (bool) $allow_sensitive_tools,
 				'sessionKey'                 => $session_key,
 				'historyPerPage'             => 20,
@@ -1205,12 +1217,18 @@ class WP_MCP_AI_Shortcode {
 			$config['asyncToolTimeout'] = self::get_async_tool_timeout_ms( $settings );
 
 			// Chat-session stream endpoint for async continuation delivery.
-			// The {session_id} placeholder is replaced client-side when the session ID is known.
-			$config['sessionStreamEndpoint'] = esc_url_raw(
+			//
+			// The {session_id} placeholder is substituted client-side
+			// (`config.sessionStreamEndpoint.replace('{session_id}', ...)`). It has to
+			// be appended *after* escaping: esc_url_raw() only permits a fixed
+			// character set and silently drops the braces, which left the browser with
+			// a literal `session_id` path segment and an endless 401 retry loop.
+			$session_stream_base             = esc_url_raw(
 				WP_MCP_AI_Request_Context::normalise_rest_url(
-					rest_url( WP_MCP_AI_REST::REST_NAMESPACE . '/chat-sessions/{session_id}/stream' )
+					rest_url( WP_MCP_AI_REST::REST_NAMESPACE . '/chat-sessions' )
 				)
 			);
+			$config['sessionStreamEndpoint'] = untrailingslashit( $session_stream_base ) . '/{session_id}/stream';
 
 			/**
 			 * Feature flag: async chat continuation (server-side LLM re-entry after

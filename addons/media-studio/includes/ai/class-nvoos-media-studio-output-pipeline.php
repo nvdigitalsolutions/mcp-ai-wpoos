@@ -22,6 +22,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'NV_oOS_Media_Studio_Access' ) ) {
+	require_once dirname( __DIR__ ) . '/class-nvoos-media-studio-access.php';
+}
+
 /**
  * Output pipeline service.
  *
@@ -330,6 +334,10 @@ class NV_oOS_Media_Studio_Output_Pipeline {
 	/**
 	 * Generate alt text for an attachment (AI-backed, graceful).
 	 *
+	 * This call sends the attachment to the configured AI provider through the
+	 * NV oOS `generate_image_alt_text` tool. It is therefore opt-in: callers
+	 * must ask for it explicitly (see `process()`), never as a default.
+	 *
 	 * @param int $attachment_id Attachment ID.
 	 * @param int $user_id       Acting user ID.
 	 * @return string Alt text or empty string.
@@ -377,6 +385,11 @@ class NV_oOS_Media_Studio_Output_Pipeline {
 		$variant     = isset( $args['variant'] ) ? absint( $args['variant'] ) : 0;
 		$user_id     = $user_id ? absint( $user_id ) : get_current_user_id();
 
+		// Object-level check: never read or derive from another author's media.
+		if ( $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $attachment_id, $user_id ) ) {
+			return NV_oOS_Media_Studio_Access::attachment_forbidden( $attachment_id );
+		}
+
 		$resized = self::resize_to_profile( $attachment_id, $profile );
 		if ( is_wp_error( $resized ) ) {
 			return $resized;
@@ -410,6 +423,7 @@ class NV_oOS_Media_Studio_Output_Pipeline {
 					$profile_def['label']
 				),
 				'post_status'    => 'inherit',
+				'post_author'    => $user_id,
 			),
 			$converted['path']
 		);
@@ -428,9 +442,11 @@ class NV_oOS_Media_Studio_Output_Pipeline {
 			update_post_meta( $derived_id, self::META_UPSCALED, 1 );
 		}
 
-		// Alt text: opt-out per call; source alt text carries over otherwise.
+		// Alt text is opt-in: generating it sends the image to the configured
+		// AI provider, so it only runs when the caller explicitly asks for it.
+		// The source alt text carries over otherwise.
 		$alt_text = '';
-		if ( ! array_key_exists( 'alt_text', $args ) || ! empty( $args['alt_text'] ) ) {
+		if ( ! empty( $args['alt_text'] ) ) {
 			$alt_text = self::generate_alt_text( $derived_id, $user_id );
 		}
 		if ( '' === $alt_text ) {

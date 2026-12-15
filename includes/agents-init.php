@@ -64,6 +64,11 @@ WP_MCP_AI_Destructive_Ops_Gate::register();
 // and request body size enforcement via rest_pre_dispatch filter.
 WP_MCP_AI_Request_Guard::register();
 
+// Register the AI-safety guard (1.2.35) — enforces the Security → AI Safety
+// settings (prompt-injection detector, PII filter) on the chat pipeline. Until
+// this existed those settings were scored and reported but never applied.
+WP_MCP_AI_AI_Safety_Guard::register();
+
 // Register security audit logger (1.2.0) — records security-relevant
 // events to a custom table with REST endpoint and daily purge cron.
 WP_MCP_AI_Security_Audit_Logger::register();

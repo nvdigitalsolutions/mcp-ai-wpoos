@@ -1,7 +1,7 @@
 # Proposal 194 — Implementation Plan (CRM Communications Intelligence)
 
 **Date:** 2026-12-10
-**Status:** 📝 Planned — no code started.
+**Status:** 🚧 In progress — all package cores are merged and P2-A is complete across core, both stores, both tools and the console. Remaining: host/console wiring for P1-A..E and P2-C, and the P2-B console panel. Slice records: [194.1](./194.1-dnd-v2.md) · [194.2](./194.2-typed-associations.md) · [194.3](./194.3-sending-identities-core.md) · [194.4](./194.4-tag-registry-core.md) · [194.5](./194.5-workflow-primitives.md) · [194.6](./194.6-p1-e-primitives.md) · [194.7](./194.7-p2-c-primitives.md) · [194.8](./194.8-p2-a-snapshot-core.md) · [194.9](./194.9-p2-a-import-planner.md) · [194.10](./194.10-p2-a-applier.md) · [194.11](./194.11-p2-a-import-service.md) · [194.12](./194.12-p2-a-laravel-store.md) · [194.13](./194.13-p2-a-tools-wp-store.md) · [194.14](./194.14-p2-a-console-ui.md).
 **Implements:** [Proposal 194 — CRM Communications Intelligence](./194-crm-communications-intelligence-proposal.md)
 **Companions:** [Research notes](./194-crm-communications-intelligence-research.md) · [Proposal 129 plan](./129-outreach-crm-sellbird-hardening-implementation-plan.md) · [Proposal 191 plan](./191-business-profile-and-outreach-admissibility-implementation-plan.md) · [CRM toolkit README](../../../addons/pro/includes/tools/crm/README.md) · [Chat channels README](../../../addons/pro/includes/tools/chat-channels/README.md) · skills `mcp-ai-wpoos-toolkit-creation`, `mcp-ai-wpoos-toolkit-audit`, `mcp-ai-wpoos-laravel-runtime`, `mcp-ai-wpoos-spa-ui`, `mcp-ai-wpoos-spa-rest-contract`, `mcp-ai-wpoos-ecosystem-port`, `wp-rest-api`, `wp-security-audit`.
 
@@ -611,14 +611,15 @@ Actions: `warn` (audit + inbox item), `throttle` (halve the daily cap), `pause` 
 - `status`: `clear|blocked|unknown`.
 - `scope`: `global|channel`; `direction`: `outbound|inbound|both`.
 - Inbound DND pauses bots/auto-replies; a human takeover can still reply.
-- `unknown` fails closed in `strict`, warns in `legacy`.
+- No record is `clear` (a suppression list is a block list); `unknown` is reserved for a stored record that cannot be read.
+- `unknown` (an unreadable stored state) fails closed in `strict`, warns in `legacy`.
 - Every change writes an audit row with `set_by`, `reason_code` and `note`.
 
 ### 10.3 Exit criteria
 
 - A global DND stops every outbound channel.
 - An inbound DND stops auto-replies but not human replies.
-- A malformed store returns `unknown`, not `clear`.
+- A missing record returns `clear`; a malformed store returns `unknown`, not `clear`.
 
 ---
 

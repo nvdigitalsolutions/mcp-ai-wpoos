@@ -128,6 +128,25 @@ final class ToolProbesTest extends TestCase {
 			array( 'list_projects', array(), 'success', array( 'projects' ), array( 'user_id' => 1 ) ),
 			array( 'list_students', array(), 'success', array( 'students', 'pagination' ), array( 'user_id' => 1 ) ),
 			array( 'list_tasks', array(), 'success', array( 'tasks', 'total' ), array( 'user_id' => 1 ) ),
+			// §164.190 — the project-management gap. Only the two reads declare
+			// probe: call; the writes are dry-run rows proven by unit tests.
+			array( 'para_list_areas', array(), 'success', array( 'count', 'areas' ), array( 'user_id' => 1 ) ),
+			array( 'para_weekly_review', array(), 'success', array( 'summary' ), array( 'user_id' => 1 ) ),
+
+			// §164.191 — the Place reads. The delete and provider rows are
+			// dry-run rows proven by unit tests.
+			array( 'get_place', array( 'place_id' => 999999 ), 'error', array(), array( 'user_id' => 1 ) ),
+			array( 'list_places', array(), 'success', array( 'places', 'total' ), array( 'user_id' => 1 ) ),
+
+			// §164.195 — the Place writers. Create answers without a geocoder
+			// because no address part is supplied; update refuses an id that is
+			// not a place.
+			array( 'create_place', array( 'name' => 'Probe Place' ), 'success', array( 'place_id', 'place', 'updated' ), array( 'user_id' => 1 ) ),
+			array( 'update_place', array( 'place_id' => 999999, 'phone' => '+1 876 000' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.193 — the research tool refuses a missing query before any
+			// provider or Places call.
+			array( 'research_place', array(), 'error', array(), array( 'user_id' => 1 ) ),
 			array( 'profession_stats', array(), 'success', array( 'total_professions' ) ),
 			array( 'scope_memory', array( 'assistant_id' => 7, 'task_class' => 'math', 'wing' => 'test-wing' ), 'success', array( 'tags' ) ),
 			array( 'validate_tool_schema', array( 'schema' => array( 'type' => 'object', 'properties' => array() ) ), 'success', array( '*' ) ),
@@ -519,6 +538,15 @@ Probe Club,club
 			array( 'shopify_orders', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'list' ), 'error', array(), array( 'user_id' => 1 ) ),
 			array( 'shopify_customers', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'list' ), 'error', array(), array( 'user_id' => 1 ) ),
 			array( 'shopify_inventory', array( 'store_url' => 'https://probe.myshopify.com', 'action' => 'get_shop_info' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// §164.192 — the probe host configures no Google Places key, so the
+			// tool answers the credential refusal by name before any search.
+			array( 'search_and_save_places', array( 'query' => 'probe' ), 'error', array(), array( 'user_id' => 1 ) ),
+
+			// Proposal 194 P2-A — the workspace bundle is built and previewed, so a
+			// dry run proves both tools do their own work without writing.
+			array( 'export_workspace_snapshot', array( 'workspace_id' => 'probe', 'sections' => array( 'settings' => array( 'from_name' => 'Probe' ) ) ), 'success', array( 'workspace_id', 'kind', 'sections' ), array( 'user_id' => 1 ) ),
+			array( 'import_workspace_snapshot', array( 'workspace_id' => 'probe', 'bundle' => array( 'kind' => 'nvoos-crm-workspace', 'schema_version' => 1, 'sections' => array( 'tags' => array( array( 'slug' => 'probe' ) ) ) ), 'dry_run' => true ), 'success', array( 'workspace_id', 'counts', 'writes' ), array( 'user_id' => 1 ) ),
 		);
 	}
 

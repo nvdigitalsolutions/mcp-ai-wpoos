@@ -84,7 +84,9 @@ class SettingsStore implements SettingsStoreInterface {
 		'rate_limit_window'              => 3600,
 		'enable_high_token_model_switch' => true,
 		'enable_multi_agent_teams'       => true,
-		'enable_acp_server'              => false,
+		// Matches the settings catalogue and WordPress field default (Proposal 208);
+		// the bridge still requires authentication and an estate/assistant scope.
+		'enable_acp_server'              => true,
 		'enable_a2a_server'              => false,
 		'enable_chat_memory'             => true,
 		'rest_enable_assistant_list'     => true,

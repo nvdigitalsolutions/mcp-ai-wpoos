@@ -46,7 +46,7 @@ final class ModelArtifactV2Test extends TestCase
             metrics: array('r2' => 0.9),
             payload: array('weights' => array(2.0)),
             created_at: '2026-01-01',
-            schema_version: ModelArtifact::SCHEMA_VERSION,
+            schema_version: 2,
             content_hash: 'hash',
             training_data_hash: 'data',
             code_version: '3.1.0',

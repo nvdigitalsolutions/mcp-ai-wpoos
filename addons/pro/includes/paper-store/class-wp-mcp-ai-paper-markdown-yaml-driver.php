@@ -181,7 +181,46 @@ class WP_MCP_AI_Paper_Markdown_Yaml_Driver implements WP_MCP_AI_Paper_Driver_Int
 			);
 		}
 
+		$this->annotate_trust( $file_path );
+
 		return true;
+	}
+
+	/**
+	 * Record the trust label for a written record.
+	 *
+	 * A Paper Store record is retrieval content when it is read back: it may
+	 * have been written by a tool, a peer, or a user, and the reader no longer
+	 * knows which. The label records the store as the origin and leaves the
+	 * content tainted, which is the same verdict a missing label produces.
+	 * Inert unless `wp_mcp_ai_shared_state_trust_enabled` is on.
+	 *
+	 * @param string $file_path Absolute record path.
+	 * @return void
+	 */
+	private function annotate_trust( $file_path ) {
+		if ( ! (bool) apply_filters( 'wp_mcp_ai_shared_state_trust_enabled', false ) ) {
+			return;
+		}
+
+		if ( ! class_exists( 'WP_MCP_AI_Pro_Trust_Store' ) ) {
+			require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-pro-trust-store.php';
+		}
+
+		if ( ! class_exists( '\Nvoos\Core\Domain\ValueObject\ContentTrust' ) ) {
+			return;
+		}
+
+		( new WP_MCP_AI_Pro_Trust_Store() )->write(
+			'paper:' . (string) $file_path,
+			\Nvoos\Core\Domain\ValueObject\ContentTrust::retrieval(
+				'paper-store',
+				dirname( (string) $file_path ),
+				true,
+				null,
+				'paper-store-write'
+			)
+		);
 	}
 
 	/**

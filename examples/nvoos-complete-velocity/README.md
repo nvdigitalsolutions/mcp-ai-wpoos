@@ -46,9 +46,18 @@ connection screen.
 | `session-utils.ts` | Pure session-title helper (dock header), unit-tested |
 
 Routes are declared once in `src/console/nav-features.tsx` (43 entries) and
-mounted in `ConsoleShell.tsx` (44 routes, including `/toolkits/:slug`). A unit
-test fails if the two disagree; the catch-all renders a "Page not found" view
-instead of silently redirecting. The dock preference persists in
+mounted in `ConsoleShell.tsx` (57 route declarations, including
+`/toolkits/:slug` and the CRM workspace's nested children). A unit test fails
+if the two disagree; the catch-all renders a "Page not found" view instead of
+silently redirecting.
+
+`/crm` mounts the same CRM workspace as the WP admin SPA: `CrmShell` plus the
+spa-v2 child routes (Home, Contacts, Companies, Deals, Inbox, Segments,
+Campaigns, Insights) and their detail pages. The Records browser lives at
+`/crm/records` and keeps the console's remote-estate picker (`allowRemote`) —
+the one deliberate delta from the WP SPA mount. Because the console aliases
+spa-v2 sources, CRM changes reach it through the console `dist/` rebuild, not
+a fork. The dock preference persists in
 `localStorage` (`nvoos-complete-console.dock-open`); the nav collapse in
 `nvoos-complete-console.nav-collapsed`.
 

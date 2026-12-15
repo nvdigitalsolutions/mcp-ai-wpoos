@@ -88,10 +88,11 @@ jobs:
 
       - name: Pull Docker images
         run: |
-          docker pull wordpress:6.9-php8.2-apache
-          docker pull mysql:8.0
-          docker pull wordpress:cli-php8.2
-          docker pull mcr.microsoft.com/playwright:v1.60.0-noble
+          bash bin/docker-pull-retry.sh \
+            wordpress:6.9-php8.2-apache \
+            mysql:8.0 \
+            wordpress:cli-php8.2 \
+            mcr.microsoft.com/playwright:v1.60.0-noble
 
       - name: Start QA Docker stack (WordPress + MySQL)
         run: |

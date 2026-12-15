@@ -491,6 +491,68 @@ workflow nodes `get_pipeline_digest` → `send_telegram_message`
 config. Apply via the Pro Workflow Builder + Pro Schedule Manager MCP tools;
 swap the delivery node for WhatsApp or local persistence as needed.
 
+## Business Profile and Import Gate (v3.4.0)
+
+### Business Profile
+
+A singular business context, separate from the ICP scoring profiles.
+
+| Surface | Detail |
+|---|---|
+| Store | `wp_mcp_ai_crm_business_profiles` (autoload no, keyed by slug) |
+| Read tool | `get_business_profile` (edit_posts) |
+| Write tool | `update_business_profile` (manage_options) |
+| Admin | CRM Settings -> Configuration -> Business Profile |
+| Health | sender-domain match, postal address, booking URL, age, completeness |
+
+Fields: business name, description, services, website, target industries/
+locations/roles, company size, include/exclude keywords, competitors,
+agency/tech/recruiter/junior exclusions, require_demand_signal,
+evidence_ttl_days, sender name/email/reply-to, postal address, booking URL,
+ICP profile slug.
+
+### Import gate
+
+`import_crm_csv` calls `WP_MCP_AI_CRM_Import_Gate::decide()` per row.
+
+| Output | Values |
+|---|---|
+| disposition | store, review, skip_non_buyer, skip_excluded, skip_duplicate, skip_suppressed |
+| fit_status | fit, marginal, unfit, unknown |
+| confidence | verified, inferred, unknown |
+| codes | stable snake_case codes (industry_match, competitor, duplicate, ...) |
+
+Rules:
+- Dedupe and suppression always run; `apply_profile_gate=false` only turns
+  off the profile exclusions/score.
+- Two non-buyer signals skip; one reviews.
+- Unknown is not poor fit: low confidence routes to review, not deletion.
+- A skipped row is not created; the run report keeps the reason.
+
+Lead meta: `_crm_profile_slug`, `_crm_profile_fit_status`,
+`_crm_profile_fit_score`, `_crm_profile_fit_confidence`,
+`_crm_profile_fit_reason`, `_crm_profile_fit_at`, `_crm_import_disposition`,
+`_crm_source`, `_crm_source_url`, `_crm_source_run_id`, `_crm_source_row_id`,
+`_crm_duplicate_of`.
+
+### Gate policy
+
+- Settings: `wp_mcp_ai_crm_gate_settings`; profile in `settings_profile`.
+- Version marker: `wp_mcp_ai_crm_gate_settings_version`.
+- Existing sites stay `legacy`; new installs are `strict`; adoption is an
+  explicit admin action that previews the diff and backs up the old settings.
+- Strict adds: `require_demand_signal`, `suppression_mode=strict`,
+  `global_daily_cap=200`.
+- New reason codes: `suppression_unknown`, `suppression_unverified`,
+  `decision_missing`, `decision_stale`, `decision_gate`, `evidence_stale`,
+  `outbound_disabled`, `daily_cap_reached`.
+
+### Precedence
+
+Import gate = coarse triage; ICP scorer = deep fit/intent; pre-send gate =
+admissibility; send tools = delivery. Do not move scoring into the gate or
+delivery policy into the send tools.
+
 ## Critical Rules
 
 - **Always use `get_schema` first** before creating or updating a record to verify available field keys and types.

@@ -21,12 +21,39 @@ jobs:
   static-pattern-guards:
     name: Forbidden pattern checks
     runs-on: ubuntu-latest
+    # A full clone of the ~68 GiB monorepo pack has wedged this job in
+    # Checkout for 15+ minutes (2026-12-13). The range it needs is resolved
+    # from two commits fetched by SHA, so bound the job too.
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # Depth 1 is enough: the diff endpoints are fetched by SHA below.
+          fetch-depth: 1
+
+      - name: Fetch the diff endpoints
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE_SHA="${{ github.event.before }}"
+            HEAD_SHA="${{ github.event.after }}"
+          fi
+
+          # Both commits are reachable by SHA from origin, so a depth-1 fetch
+          # gives their full trees without cloning the monorepo's history.
+          for sha in "${BASE_SHA}" "${HEAD_SHA}"; do
+            [ -z "$sha" ] && continue
+            [ "$sha" = "0000000000000000000000000000000000000000" ] && continue
+            git cat-file -e "${sha}^{commit}" 2>/dev/null && continue
+            if ! git fetch --no-tags --depth=1 origin "$sha" >/dev/null 2>&1; then
+              echo "::warning title=Diff endpoint unavailable::Could not fetch ${sha}; the resolve step will use its own fallback."
+            fi
+          done
 
       # ----------------------------------------------------------------------
       # Resolve the diff range. For PRs, compare against the base branch; for

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — shared HTTP and list helpers for the CRM console clients.
+ * @fileoverview Pro SPA v2 — shared HTTP and list helpers for the CRM console clients.
  *
  * The three CRM collections (contacts, companies, deals) share one response
  * envelope from `mcp-ai-pro/v1/crm`: `{ items, total, page, per_page }`.

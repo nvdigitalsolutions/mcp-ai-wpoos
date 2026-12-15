@@ -58,6 +58,64 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 		const TOTAL_STEPS = 4;
 
 		/**
+		 * Number of steps in the v2 onboarding flow.
+		 */
+		const V2_STEPS = 6;
+
+		/**
+		 * V2 controller instance when the new flow is enabled.
+		 *
+		 * @var WP_MCP_AI_Onboarding_Wizard_V2|null
+		 */
+		private $v2 = null;
+
+		/**
+		 * Whether the legacy v1 onboarding flow is enabled.
+		 *
+		 * Enable with `define( 'WP_MCP_AI_ONBOARDING_V1', true );` or the
+		 * `wp_mcp_ai_onboarding_v1_enabled` filter. V2 is the default; this flag
+		 * is the opt-in legacy path and the rollout kill switch.
+		 *
+		 * @return bool
+		 */
+		public static function is_v1_enabled() {
+			$enabled = defined( 'WP_MCP_AI_ONBOARDING_V1' ) ? (bool) WP_MCP_AI_ONBOARDING_V1 : false;
+
+			/**
+			 * Filter whether the legacy v1 onboarding flow is enabled.
+			 *
+			 * @param bool $enabled Whether v1 is enabled.
+			 */
+			return (bool) apply_filters( 'wp_mcp_ai_onboarding_v1_enabled', $enabled );
+		}
+
+		/**
+		 * Whether the v2 onboarding flow is enabled.
+		 *
+		 * V2 is the default. Use `WP_MCP_AI_ONBOARDING_V1` or the
+		 * `wp_mcp_ai_onboarding_v1_enabled` filter for the legacy flow. The
+		 * existing v2 filter remains available for explicit overrides.
+		 *
+		 * @return bool
+		 */
+		public static function is_v2_enabled() {
+			if ( self::is_v1_enabled() ) {
+				return false;
+			}
+
+			$enabled = defined( 'WP_MCP_AI_ONBOARDING_V2' ) ? (bool) WP_MCP_AI_ONBOARDING_V2 : true;
+
+			/**
+			 * Filter whether the v2 onboarding flow is enabled.
+			 *
+			 * @param bool $enabled Whether v2 is enabled.
+			 */
+			$enabled = (bool) apply_filters( 'wp_mcp_ai_onboarding_v2_enabled', $enabled );
+
+			return $enabled && class_exists( 'WP_MCP_AI_Onboarding_Wizard_V2' );
+		}
+
+		/**
 		 * Register all hooks.
 		 */
 		public function __construct() {
@@ -70,6 +128,10 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 			add_action( 'wp_ajax_wp_mcp_ai_wizard_save_step', array( $this, 'ajax_save_step' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_dismiss_welcome_notice', array( $this, 'ajax_dismiss_notice' ) );
 			add_action( 'wp_ajax_wp_mcp_ai_wizard_complete', array( $this, 'ajax_complete_wizard' ) );
+
+			if ( self::is_v2_enabled() && class_exists( 'WP_MCP_AI_Onboarding_Wizard_V2' ) ) {
+				$this->v2 = new WP_MCP_AI_Onboarding_Wizard_V2( $this );
+			}
 		}
 
 		// -------------------------------------------------------------------------
@@ -218,6 +280,11 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 				return;
 			}
 
+			if ( self::is_v2_enabled() && $this->v2 ) {
+				$this->enqueue_v2_assets();
+				return;
+			}
+
 			// Inline styles — no external file needed, keeping the footprint minimal.
 			$css = $this->get_wizard_css();
 			// Register a handle-only style (no source URL) so we can attach inline styles to it.
@@ -266,6 +333,89 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 			);
 		}
 
+		/**
+		 * Enqueue the v2 onboarding assets.
+		 *
+		 * @return void
+		 */
+		private function enqueue_v2_assets() {
+			wp_enqueue_style(
+				'wp-mcp-ai-wizard-v2',
+				WP_MCP_AI_URL . 'assets/css/onboarding-wizard.css',
+				array(),
+				WP_MCP_AI_VERSION
+			);
+
+			wp_enqueue_script(
+				'wp-mcp-ai-wizard-v2',
+				WP_MCP_AI_URL . 'assets/js/onboarding-wizard-v2.js',
+				array( 'jquery' ),
+				WP_MCP_AI_VERSION,
+				true
+			);
+
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only step navigation.
+			$current_step = isset( $_GET['step'] ) ? absint( wp_unslash( $_GET['step'] ) ) : 1;
+			$state        = get_option( 'wp_mcp_ai_onboarding_state', array() );
+			$state        = is_array( $state ) ? $state : array();
+			$seeded       = get_option( 'wp_mcp_ai_onboarding_seeded', array() );
+			$seeded       = is_array( $seeded ) ? $seeded : array();
+			$settings     = get_option( 'wp_mcp_ai_settings', array() );
+
+			$blueprint_id = ! empty( $state['blueprint'] ) ? $state['blueprint'] : WP_MCP_AI_Onboarding_Blueprints::get_selected();
+			$blueprint    = WP_MCP_AI_Onboarding_Blueprints::get_blueprint( $blueprint_id );
+			$assistant_id = ! empty( $seeded['assistants'] ) ? (int) reset( $seeded['assistants'] ) : 0;
+			$results      = WP_MCP_AI_Onboarding_Verifier::get_results();
+
+			$step_urls = array();
+			for ( $i = 1; $i <= self::V2_STEPS; $i++ ) {
+				$step_urls[ $i ] = esc_url_raw( $this->wizard_url( $i ) );
+			}
+
+			wp_localize_script(
+				'wp-mcp-ai-wizard-v2',
+				'wpMcpAiOnboardingV2',
+				array(
+					'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
+					'nonce'          => wp_create_nonce( 'wp_mcp_ai_onboarding_v2' ),
+					'saveNonce'      => wp_create_nonce( 'wp_mcp_ai_wizard_save_step' ),
+					'completeNonce'  => wp_create_nonce( 'wp_mcp_ai_wizard_complete' ),
+					'currentStep'    => $current_step,
+					'stepUrls'       => $step_urls,
+					'provider'       => ! empty( $state['provider'] ) ? $state['provider'] : ( ! empty( $settings['default_provider'] ) ? $settings['default_provider'] : 'openai' ),
+					'ollamaUrl'      => ! empty( $settings['ollama_endpoint_url'] ) ? $settings['ollama_endpoint_url'] : 'http://localhost:11434',
+					'lmStudioUrl'    => ! empty( $settings['lm_studio_endpoint_url'] ) ? $settings['lm_studio_endpoint_url'] : 'http://localhost:1234',
+					'pillars'        => array(
+						'connection'  => __( 'Connection and entitlement', 'mcp-ai-wpoos' ),
+						'models'      => __( 'Model capabilities', 'mcp-ai-wpoos' ),
+						'assistants'  => __( 'Assistants and prompts', 'mcp-ai-wpoos' ),
+						'memory'      => __( 'Memory and knowledge', 'mcp-ai-wpoos' ),
+						'tools'       => __( 'Tools and integrations', 'mcp-ai-wpoos' ),
+						'security'    => __( 'Security and guardrails', 'mcp-ai-wpoos' ),
+						'cost'        => __( 'Cost and operations', 'mcp-ai-wpoos' ),
+						'first_value' => __( 'First value', 'mcp-ai-wpoos' ),
+					),
+					'pillarStatus'   => isset( $results['pillars'] ) ? $results['pillars'] : array(),
+					'firstWinPrompt' => $blueprint ? $blueprint['first_win']['prompt'] : '',
+					'assistantUrl'   => $assistant_id ? get_edit_post_link( $assistant_id, 'raw' ) : '',
+					'cloudConnected' => ! empty( WP_MCP_AI_Onboarding_Cloud_Client::get_connection()['connected'] ),
+					'i18n'           => array(
+						'analyzing'        => __( 'Reading your site…', 'mcp-ai-wpoos' ),
+						'saving'           => __( 'Saving…', 'mcp-ai-wpoos' ),
+						'connecting'       => __( 'Checking capabilities…', 'mcp-ai-wpoos' ),
+						'checking'         => __( 'Checking…', 'mcp-ai-wpoos' ),
+						'failed'           => __( 'Something went wrong. Please try again.', 'mcp-ai-wpoos' ),
+						'pending'          => __( 'Waiting for approval…', 'mcp-ai-wpoos' ),
+						'connected'        => __( 'Connected.', 'mcp-ai-wpoos' ),
+						'noKey'            => __( 'Enter an API key first.', 'mcp-ai-wpoos' ),
+						'overrideNeeded'   => __( 'Review the blocking checks or tick the override to continue.', 'mcp-ai-wpoos' ),
+						'confirmStartOver' => __( 'Start over? This removes the assistants created by onboarding but keeps your content and knowledge pack.', 'mcp-ai-wpoos' ),
+						'copied'           => __( 'Copied!', 'mcp-ai-wpoos' ),
+					),
+				)
+			);
+		}
+
 		// -------------------------------------------------------------------------
 		// Wizard page renderer
 		// -------------------------------------------------------------------------
@@ -276,6 +426,11 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 		public function render_wizard_page() {
 			if ( ! current_user_can( 'manage_options' ) ) {
 				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'mcp-ai-wpoos' ) );
+			}
+
+			if ( self::is_v2_enabled() && $this->v2 ) {
+				$this->v2->render_page();
+				return;
 			}
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Step is display-only; each step's form has its own nonce.
@@ -1323,7 +1478,7 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 		 * @param int $step Step number (1-based).
 		 * @return string Admin URL.
 		 */
-		private function wizard_url( $step ) {
+		public function wizard_url( $step ) {
 			return add_query_arg(
 				array(
 					'page' => self::PAGE_SLUG,
@@ -1345,7 +1500,7 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 		/**
 		 * Mark the wizard as completed.
 		 */
-		private function mark_complete() {
+		public function mark_complete() {
 			update_option( self::COMPLETE_OPTION, 1 );
 		}
 
@@ -1759,16 +1914,21 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 		 * post slug). This makes the method safe to call multiple times.
 		 *
 		 * @param array $preset_keys Array of preset slugs to seed.
+		 * @param array $context     Optional blueprint context (provider, model, blueprint, okf_bundle).
 		 * @return array Associative array of preset_key => assistant post ID (or WP_Error message).
 		 */
-		private function seed_preset_assistants( $preset_keys ) {
+		public function seed_preset_assistants( $preset_keys, $context = array() ) {
 			$presets = $this->get_presets();
 			$created = array();
+			$context = is_array( $context ) ? $context : array();
 
-			// Determine the provider and model from saved settings.
+			// Determine the provider and model from the context or saved settings.
 			$settings         = get_option( 'wp_mcp_ai_settings', array() );
-			$default_provider = ! empty( $settings['default_provider'] ) ? $settings['default_provider'] : 'openai';
-			$default_model    = $this->resolve_default_model( $settings, $default_provider );
+			$default_provider = ! empty( $context['provider'] ) ? sanitize_key( $context['provider'] ) : ( ! empty( $settings['default_provider'] ) ? $settings['default_provider'] : 'openai' );
+			$default_model    = ! empty( $context['model'] ) ? sanitize_text_field( $context['model'] ) : $this->resolve_default_model( $settings, $default_provider );
+			$blueprint_id     = ! empty( $context['blueprint'] ) ? sanitize_key( $context['blueprint'] ) : '';
+			$okf_bundle       = ! empty( $context['okf_bundle'] ) ? sanitize_text_field( $context['okf_bundle'] ) : '';
+			$security_profile = ! empty( $context['security_profile'] ) ? sanitize_key( $context['security_profile'] ) : '';
 
 			foreach ( $preset_keys as $key ) {
 				if ( ! isset( $presets[ $key ] ) ) {
@@ -1782,6 +1942,15 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 				$existing = get_page_by_path( $slug, OBJECT, 'mcp_ai_assistant' );
 				if ( $existing ) {
 					$created[ $key ] = $existing->ID;
+					if ( $blueprint_id ) {
+						update_post_meta( $existing->ID, '_wp_mcp_ai_onboarding_blueprint', $blueprint_id );
+					}
+					if ( $okf_bundle ) {
+						update_post_meta( $existing->ID, '_wp_mcp_ai_okf_bundle', $okf_bundle );
+					}
+					if ( $security_profile ) {
+						update_post_meta( $existing->ID, '_wp_mcp_ai_onboarding_security_profile', $security_profile );
+					}
 					continue;
 				}
 
@@ -1809,6 +1978,16 @@ if ( ! class_exists( 'WP_MCP_AI_Onboarding_Wizard' ) ) {
 				update_post_meta( $post_id, '_wp_mcp_ai_system_prompt', $preset['system_prompt'] );
 				update_post_meta( $post_id, '_wp_mcp_ai_tools', $preset['tools'] );
 				update_post_meta( $post_id, 'mcp_ai_required_capability', 'edit_posts' );
+
+				if ( $blueprint_id ) {
+					update_post_meta( $post_id, '_wp_mcp_ai_onboarding_blueprint', $blueprint_id );
+				}
+				if ( $okf_bundle ) {
+					update_post_meta( $post_id, '_wp_mcp_ai_okf_bundle', $okf_bundle );
+				}
+				if ( $security_profile ) {
+					update_post_meta( $post_id, '_wp_mcp_ai_onboarding_security_profile', $security_profile );
+				}
 
 				// If this is the first assistant created and no default is set, make it the default.
 				$current_default = ! empty( $settings['default_assistant'] ) ? absint( $settings['default_assistant'] ) : 0;

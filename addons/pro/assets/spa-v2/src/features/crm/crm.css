@@ -142,3 +142,121 @@
 	text-align: right;
 	font-variant-numeric: tabular-nums;
 }
+
+/* Workspace export/import (Proposal 194, P2-A). */
+.nvoos-pro-spa-crm-workspace__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+	gap: 16px;
+	margin-top: 12px;
+}
+
+.nvoos-pro-spa-crm-workspace__panel {
+	padding: 14px 16px;
+	border: 1px solid var(--nvoos-border, #dcdcde);
+	border-radius: 8px;
+	background: var(--nvoos-bg-secondary, #fff);
+}
+
+.nvoos-pro-spa-crm-workspace__title {
+	margin: 0 0 6px;
+	font-size: 14px;
+}
+
+.nvoos-pro-spa-crm-workspace__title + .nvoos-pro-spa-crm-workspace__title {
+	margin-top: 18px;
+}
+
+.nvoos-pro-spa-crm-workspace__hint {
+	margin: 0 0 10px;
+	color: var(--nvoos-text-secondary, #787c82);
+	font-size: 12px;
+}
+
+.nvoos-pro-spa-crm-workspace__sections {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.nvoos-pro-spa-crm-workspace__legend {
+	margin-bottom: 6px;
+	font-weight: 600;
+	font-size: 13px;
+}
+
+.nvoos-pro-spa-crm-workspace__section,
+.nvoos-pro-spa-crm-workspace__policy,
+.nvoos-pro-spa-crm-workspace__ack {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 4px 0;
+	font-size: 13px;
+}
+
+.nvoos-pro-spa-crm-workspace__section-label {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.nvoos-pro-spa-crm-workspace__count {
+	color: var(--nvoos-text-secondary, #787c82);
+	font-size: 12px;
+}
+
+.nvoos-pro-spa-crm-workspace__reason {
+	color: var(--nvoos-text-secondary, #787c82);
+	font-size: 12px;
+	font-style: italic;
+}
+
+.nvoos-pro-spa-crm-workspace__field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-bottom: 10px;
+	font-size: 13px;
+}
+
+.nvoos-pro-spa-crm-workspace__field input[type="text"] {
+	max-width: 260px;
+}
+
+.nvoos-pro-spa-crm-workspace__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.nvoos-pro-spa-crm-workspace__notice {
+	margin-top: 12px;
+	padding: 10px 12px;
+	border: 1px solid var(--nvoos-border, #dcdcde);
+	border-radius: 6px;
+	background: var(--nvoos-bg, #f6f7f7);
+	font-size: 12px;
+}
+
+.nvoos-pro-spa-crm-workspace__notice p {
+	margin: 0 0 6px;
+}
+
+.nvoos-pro-spa-crm-workspace__notice p:last-child {
+	margin-bottom: 0;
+}
+
+.nvoos-pro-spa-crm-workspace__snapshot {
+	font-size: 12px;
+}
+
+.nvoos-pro-spa-crm-workspace__snapshot ul {
+	margin: 6px 0;
+	padding-left: 18px;
+}
+
+.nvoos-pro-spa-crm-workspace__ack {
+	margin-top: 8px;
+}

@@ -830,14 +830,15 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Security' ) ) {
 					'default'     => array( 'email', 'phone', 'ssn', 'credit_card', 'api_keys' ),
 				),
 				'pii_filter_side'                          => array(
-					'type'    => 'select',
-					'label'   => __( 'Filter Side', 'mcp-ai-wpoos' ),
-					'options' => array(
+					'type'        => 'select',
+					'label'       => __( 'Filter Side', 'mcp-ai-wpoos' ),
+					'description' => __( 'Request-side scrubbing is the OWASP LLM02 &quot;scrub at ingest&quot; control. Response-side scrubbing is a data-loss-prevention control: it cannot tell a visitor\'s card number from the business\'s own support address or phone number, so it will redact legitimate contact details the assistant was asked for. Enable response scrubbing only when the assistant can reach real customer data.', 'mcp-ai-wpoos' ),
+					'options'     => array(
 						'request'  => __( 'Request only — scrub user messages before sending to model', 'mcp-ai-wpoos' ),
 						'response' => __( 'Response only — scrub model output before returning to client', 'mcp-ai-wpoos' ),
 						'both'     => __( 'Both — scrub request and response', 'mcp-ai-wpoos' ),
 					),
-					'default' => 'both',
+					'default'     => 'request',
 				),
 				'pii_filter_mode'                          => array(
 					'type'    => 'select',

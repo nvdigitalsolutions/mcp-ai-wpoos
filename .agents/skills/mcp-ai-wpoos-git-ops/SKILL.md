@@ -94,6 +94,18 @@ description: "Git/GitHub workflow for the mcp-ai-wpoos repo: PRs against alpha-w
   `git switch -c feat/x origin/alpha-working`, and check
   `git diff --stat origin/alpha-working...HEAD` before pushing.
 
+## Merging when the merge API 500s (2026-12-10)
+
+`gh pr merge` / `PUT /pulls/<n>/merge` answering **HTTP 500 with an empty
+body** while `GET /pulls/<n>` says `mergeable: true` is the merge service
+failing, not your PR: unprotected branches merge with `mergeable_state:
+unstable`, and squash/merge/GraphQL fail together. Merge locally at
+`origin/<base>` with `--no-ff` and push — the PR flips to `merged` because its
+head commits become reachable from the base. That leaves a merge commit where
+the repo normally squashes, so say so. The full recipe — diagnostics, the
+`--no-ff` sequence and the PR-body restore — is in
+[`reference/merge-api-and-rebase-traps.md`](reference/merge-api-and-rebase-traps.md).
+
 ## Partial-refspec fetches leave the tracking ref stale (2026-12-02)
 
 `git fetch origin alpha-working` writes `FETCH_HEAD` but does **not** update
@@ -328,6 +340,19 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   the #7400 fixture-sync crash fix) should still be recorded by a small
 	  follow-up PR for the audit trail.
 
+- **A rebase can land on the wrong branch even when `git status` was clean
+  (2026-12-14).** The worktree was switched to another agent's branch and their
+  WIP appeared as unstaged changes; the next `git rebase` refused once, and the
+  follow-up ran against *their* branch and rewrote four of their commits.
+  Recovery, in order: `git reflog` for their pre-rebase tip,
+  `git switch <your-branch>`, `git branch -f <their-branch> <old-tip>`
+  (cross-check `git rev-parse <their-branch>@{upstream}`), then
+  `git switch <their-branch> && git stash pop` to restore their edits. Confirm
+  `git branch --show-current` before **every** rebase/reset/merge — not just
+  before a commit — and when foreign WIP is present use
+  `git stash push -m "<their-task>" -- <paths>` (explicit paths, never a
+  blanket stash).
+
 - **The branch was DELETED under you (post-merge commits, 2026-12-04).**
   Symptom: `git push origin <branch>` prints `* [new branch]` for a branch you
   pushed minutes ago, and `gh pr view <n>` reports `state: MERGED` with the
@@ -440,6 +465,13 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   **unlink first** with `cmd //c "rmdir <that path>"` (no `/S` — removes the
   link only) before removing the worktree, and verify the real
   `node_modules/<dep>/package.json` still exists afterwards.
+- **Do not junction a PHP `vendor/` directory into a fresh worktree.** Unlike
+  `node_modules`, Composer's generated `vendor/composer/autoload_*.php` files
+  compute `$vendorDir = dirname(__DIR__)`; Windows resolves the junction target,
+  so PSR-4 roots silently load classes from the main checkout instead of the
+  worktree under test. For package vendor directories (`lib/core/vendor`,
+  `lib/laravel-adapter/vendor`, etc.) copy them with `cp -a` instead of
+  `mklink /J`, or run the tests knowing they exercised the main tree's source.
 - **Rebasing with foreign unstaged edits present:** plain `git rebase`
   refuses ("You have unstaged changes"); `git rebase --autostash` stashes
   only tracked changes and pops them back. **Safer variant (2026-11-03,
@@ -569,6 +601,32 @@ examples/…` and `M .agents/skills/…` paths nobody on the task had touched. T
   shared lines; your PR's unique additions stay), then
   `git push --force-with-lease`. A successful rebase replay is proof the
   conflict is gone — by construction the branch is ahead of the base.
+- **Add/add on a docs-gate file, and proving a replay was content-neutral
+  (2026-12-10, #8875 / #8883).** A folder `README.md` your branch adds to
+  satisfy the folder-readme gate can collide with the same file added
+  independently on the base. Resolve to the **landed** version as the spine —
+  it usually came with better facts — verify its claims before keeping them
+  (`ls` every linked neighbour README, `grep` the named methods and callers),
+  then carry over only your genuinely additive lines. Re-adding your whole
+  file loses the base's accuracy; taking the base wholesale loses your
+  additions.
+  Prove the replay changed nothing else by diffing the **old tip against the
+  new tip over the branch's own changed paths** (the whole tree shows the
+  base's catch-up instead):
+  `git diff --name-only <old-base> <old-tip> > /tmp/mine.txt`, then
+  `git diff --stat <old-tip> HEAD -- $(tr '\n' ' ' < /tmp/mine.txt)` — expect
+  only the conflict file. That is also the proof a committed `dist/` still
+  matches the validated build, so no `npm ci` rebuild is needed, provided the
+  base moved none of its sources
+  (`git diff --stat <old-base> origin/<base> -- <src dirs>` empty).
+  `gh pr view --json mergeable` answers `UNKNOWN` for minutes after a
+  force-push on this repo; the authoritative local proof is
+  `git merge-base --is-ancestor origin/<base> <branch>` (then it cannot
+  conflict by construction). `mergeStateStatus: UNSTABLE` means checks, not
+  conflicts. And do not infer which PR a squash commit is from a fetch range:
+  read `git log --oneline -4 origin/<base>` and `git rev-parse <sha>^` before
+  writing the merge record (a range tip was my own PR's squash, not the
+  sibling's).
 - **On-disk ≠ shipped (2026-11-08).** Before scoping a "commit this"
   request, prove the feature exists upstream:
   `git ls-tree --name-only origin/alpha-working <dir>` and
@@ -696,6 +754,11 @@ comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
   answer "path not found" inside the worktree while `write_file` can create
   new scratch files; edit existing text with `sed`/`python` and verify with
   `git diff`.
+
+  **A sparse worktree cannot rebase.** The same deletions read as unstaged
+  changes, so `git rebase origin/<base>` refuses before it starts. Confirm the
+  diff holds no insertions, `git checkout HEAD -- .`, then rebase — recipe in
+  [`reference/merge-api-and-rebase-traps.md`](reference/merge-api-and-rebase-traps.md).
 - **If unrecognized dirty files appear mid-task, leave the shared worktree
   (2026-12-02).** Two `git status` calls minutes apart went from clean to 14
   modified files under another agent's scope. Do not switch branches, stage,
@@ -1121,6 +1184,53 @@ git rev-list --objects <base>..HEAD \
 A handful of objects means the push is fine — GitHub dedupes by SHA. Do not
 deepen the clone mid-task to "fix" it.
 
+## Release tag, artifact build and binary conflicts (2026-12-14, 1.2.35)
+
+- **A `build:` commit landing on the base after you rebase turns the whole
+  `build/` set into binary conflicts.** Those are generated files — never
+  hand-resolve them. Rebase and prefer upstream for the conflicting hunks:
+  during `git rebase`, `-X ours` means the commit you are rebasing **onto**
+  (the opposite of merge). `git rebase -X ours origin/alpha-working` keeps the
+  base's rebuilt artifacts and applies your non-artifact commits cleanly.
+- **The PR's own CI build commit is worth keeping.** A `Build Plugin` run
+  auto-commits `build/…-<version>.zip` to the PR head. Reset to the remote
+  branch and rebase *that* history rather than force-pushing your local commits
+  over it, or the release ZIP disappears.
+- **The release ZIP is often already on trunk.** Once the catch-up PR carrying
+  the CI build commit merges, `build/nvdigital-open-operator-system-oos-complete-<v>.zip`
+  is in `alpha-working`. `gh run download` can stall on a 50 MB artifact from a
+  Windows client; fetching
+  `https://raw.githubusercontent.com/<repo>/alpha-working/build/<zip>` on the
+  target host is faster and needs no token when the repo is public.
+- **A tag push may not fire the release workflow.** `build-nvdigital-oos-wporg.yml`
+  declares `on.push.tags`, yet every historical run in this repo is
+  `workflow_dispatch`. Do not wait on it:
+  `gh workflow run build-nvdigital-oos-wporg.yml --ref <tag> -f version=<v> -f create_release=true`
+  — dispatching on the **tag ref** builds the exact release tree; dispatching on
+  `alpha-working` builds whatever has merged since.
+
+## Release 403: token lacks workflows permission (2026-12-14)
+
+- **`Create release` → 403 `Resource not accessible by integration` is a
+  workflow-scope rejection, not a missing `contents: write`.** GitHub requires
+  the token creating/updating a release to be authorized to modify workflows
+  whenever the commit identified by `target_commitish` (or, when omitted, the
+  default branch's latest commit) changes anything under `.github/workflows/`
+  relative to the default branch (`main`). Release commits on `alpha-working`
+  differ from `main` most days, and `GITHUB_TOKEN` can never hold `workflows`
+  (`permissions: workflows` is invalid). Runs #251–#254 of
+  `build-nvdigital-oos-wporg.yml` failed this way; the action's "your token/PAT
+  does not have the required permission" line is misleading — read the job's
+  `GITHUB_TOKEN Permissions` block first (it showed `Contents: write`).
+- **Omit `target_commitish` when the tag already exists.** The API ignores it
+  for an existing tag; omitting it resolves the default-branch commit for the
+  check, so `GITHUB_TOKEN` is accepted and the release attaches to the existing
+  tag. Only send `target_commitish: github.sha` when the tag must be created,
+  and use `secrets.OOS_RELEASE_TOKEN || secrets.GITHUB_TOKEN` (fine-grained PAT
+  scoped to this repo: Contents read/write + Workflows read/write). Probe + full
+  recipe:
+  [`reference/release-create-403-workflow-scope.md`](reference/release-create-403-workflow-scope.md).
+
 ## gh CLI gotchas
 
 - **`git archive` strips `package.json` and `bin/` repo-wide** — the root
@@ -1134,6 +1244,11 @@ deepen the clone mid-task to "fix" it.
   The 404-on-default-branch behaviour still applies to the no-`--ref` form;
   the API filename form (`POST /actions/workflows/<file>/dispatches` with
   `ref=<branch>`) remains the fallback.
+  **Contradicted 2026-12-14 (gh 2.92.0):** a probe workflow that existed only on
+  a feature branch answered `HTTP 404: workflow <file> not found on the default
+  branch` — by filename it must exist on the default branch. To run a
+  branch-only probe, give it `on: push: branches: [<throwaway-branch>]`, push
+  that branch, then delete it.
 - `gh pr checks <n>` shows queued runs; the repo-wide **PHP Linting workflow
   takes ~20–30 minutes** — don't retry or "fix" it while it's simply running.
   `Forbidden pattern checks` alone took 27m once, and

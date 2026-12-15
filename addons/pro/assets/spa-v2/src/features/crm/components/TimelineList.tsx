@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * TimelineList — the merged contact timeline (Proposal 195 S2).
+ * @fileoverview TimelineList — the merged contact timeline (Proposal 195 S2).
  *
  * Renders one page of the core `TimelinePage` and appends older pages with an
  * explicit "Load more" button (cursor paging — no infinite scroll). The type,

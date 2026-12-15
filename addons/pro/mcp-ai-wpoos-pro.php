@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Pro plugin constants.
 if ( ! defined( 'WP_MCP_AI_PRO_VERSION' ) ) {
-	define( 'WP_MCP_AI_PRO_VERSION', '1.2.32' );
+	define( 'WP_MCP_AI_PRO_VERSION', '1.2.36' );
 }
 if ( ! defined( 'WP_MCP_AI_PRO_FILE' ) ) {
 	define( 'WP_MCP_AI_PRO_FILE', __FILE__ );
@@ -507,6 +507,159 @@ if ( ! function_exists( 'wp_mcp_ai_pro_vendor_incomplete_notice' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_mcp_ai_pro_vendor_class_prefixes' ) ) {
+	/**
+	 * Class prefixes provided by the Pro addon's Composer vendor tree.
+	 *
+	 * Kept narrow so the lazy autoloader shim does not load the Pro vendor
+	 * autoloader for classes owned by WordPress or the base plugin's vendor
+	 * tree (e.g. Symfony\Component\Process, Psr\Log).
+	 *
+	 * @since 1.2.36
+	 *
+	 * @return string[]
+	 */
+	function wp_mcp_ai_pro_vendor_class_prefixes() {
+		return array(
+			'Complex\\',
+			'Composer\\Pcre\\',
+			'DVDoug\\BoxPacker\\',
+			'Dompdf\\',
+			'FontLib\\',
+			'Masterminds\\',
+			'Matrix\\',
+			'PhpOffice\\',
+			'Psr\\SimpleCache\\',
+			'Sabberworm\\',
+			'Safe\\',
+			'Smalot\\',
+			'Svg\\',
+			'Symfony\\Component\\Yaml\\',
+			'Symfony\\Polyfill\\Ctype\\',
+			'Symfony\\Polyfill\\Mbstring\\',
+			'ZipStream\\',
+			'thiagoalessio\\TesseractOCR\\',
+			// Global classes shipped by vendor packages (TCPDF, QR codes, OCR).
+			'TCPDF',
+			'QRcode',
+			'PDF417',
+			'Datamatrix',
+			'TesseractOCR',
+		);
+	}
+}
+
+if ( ! function_exists( 'wp_mcp_ai_pro_should_trigger_vendor_autoload' ) ) {
+	/**
+	 * Whether a class name belongs to a Pro vendor dependency.
+	 *
+	 * @since 1.2.36
+	 *
+	 * @param string $class_name Class name requested by PHP's autoloader.
+	 * @return bool
+	 */
+	function wp_mcp_ai_pro_should_trigger_vendor_autoload( $class_name ) {
+		foreach ( wp_mcp_ai_pro_vendor_class_prefixes() as $prefix ) {
+			if ( 0 === strncmp( $class_name, $prefix, strlen( $prefix ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
+if ( ! function_exists( 'wp_mcp_ai_pro_load_vendor_autoloader' ) ) {
+	/**
+	 * Load the Pro addon's Composer vendor autoloader on demand.
+	 *
+	 * Requiring vendor/autoload.php eagerly runs its files map (including ~170
+	 * thecodingmachine/safe and dependency files) on every request. This loads it
+	 * only when a Pro dependency class is requested or Pro tools are registered.
+	 *
+	 * @since 1.2.36
+	 *
+	 * @return bool True when the vendor autoloader is loaded and usable.
+	 */
+	function wp_mcp_ai_pro_load_vendor_autoloader() {
+		static $status = null;
+
+		if ( null !== $status ) {
+			return $status;
+		}
+
+		$status = false;
+
+		if ( version_compare( PHP_VERSION, '8.1.0', '<' ) ) {
+			return false;
+		}
+
+		$pro_vendor_autoload = WP_MCP_AI_PRO_PATH . 'vendor/autoload.php';
+		if ( ! file_exists( $pro_vendor_autoload ) ) {
+			return false;
+		}
+
+		$vendor_check = wp_mcp_ai_pro_vendor_is_intact();
+		if ( true !== $vendor_check ) {
+			if ( is_admin() && function_exists( 'add_action' ) ) {
+				add_action(
+					'admin_notices',
+					function () use ( $vendor_check ) {
+						wp_mcp_ai_pro_vendor_incomplete_notice( $vendor_check );
+					}
+				);
+			}
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug-only diagnostics for a broken vendor install.
+				error_log( 'WP MCP AI Pro: vendor autoload incomplete, Pro disabled. Missing: ' . implode( ', ', $vendor_check ) );
+			}
+			return false;
+		}
+
+		$loader = require $pro_vendor_autoload;
+		if ( is_object( $loader ) ) {
+			$GLOBALS['wp_mcp_ai_pro_composer_loader'] = $loader;
+		}
+
+		$status = true;
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_mcp_ai_pro_register_vendor_autoload_shim' ) ) {
+	/**
+	 * Register an autoloader shim that loads the Pro vendor autoloader lazily.
+	 *
+	 * @since 1.2.36
+	 *
+	 * @return void
+	 */
+	function wp_mcp_ai_pro_register_vendor_autoload_shim() {
+		if ( ! empty( $GLOBALS['wp_mcp_ai_pro_vendor_shim_registered'] ) ) {
+			return;
+		}
+		$GLOBALS['wp_mcp_ai_pro_vendor_shim_registered'] = true;
+
+		spl_autoload_register(
+			static function ( $class_name ) {
+				if ( isset( $GLOBALS['wp_mcp_ai_pro_composer_loader'] ) && is_object( $GLOBALS['wp_mcp_ai_pro_composer_loader'] ) ) {
+					return;
+				}
+				if ( ! wp_mcp_ai_pro_should_trigger_vendor_autoload( $class_name ) ) {
+					return;
+				}
+				if ( ! wp_mcp_ai_pro_load_vendor_autoloader() ) {
+					return;
+				}
+				if ( isset( $GLOBALS['wp_mcp_ai_pro_composer_loader'] ) && is_object( $GLOBALS['wp_mcp_ai_pro_composer_loader'] ) ) {
+					$GLOBALS['wp_mcp_ai_pro_composer_loader']->loadClass( $class_name );
+				}
+			},
+			true,
+			true
+		);
+	}
+}
+
 if ( ! function_exists( 'wp_mcp_ai_pro_incomplete_install_notice' ) ) {
 	/**
 	 * Display an admin notice when critical Pro addon files are missing.
@@ -555,7 +708,11 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 			return;
 		}
 
-		// Load Pro addon vendor autoload (for phpspreadsheet and other PHP 8.1+ dependencies).
+		// Defer loading the Pro addon vendor autoloader until a Pro dependency
+		// is actually requested. Its Composer files map eagerly includes ~170
+		// files (thecodingmachine/safe and dependencies) on every request; the
+		// lazy shim below loads it on first use and wp_mcp_ai_pro_register_tools()
+		// loads it before Pro tool files are required.
 		if ( version_compare( PHP_VERSION, '8.1.0', '>=' ) ) {
 			$pro_vendor_autoload = WP_MCP_AI_PRO_PATH . 'vendor/autoload.php';
 			if ( file_exists( $pro_vendor_autoload ) ) {
@@ -578,7 +735,7 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 					}
 					return;
 				}
-				require_once $pro_vendor_autoload;
+				wp_mcp_ai_pro_register_vendor_autoload_shim();
 			}
 		}
 
@@ -610,9 +767,6 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 				'includes/tools/crm/class-wp-mcp-ai-crm-stage-history.php',
 				'includes/tools/crm/class-wp-mcp-ai-crm-inbox.php',
 				'includes/tools/crm/attribution/class-wp-mcp-ai-crm-attribution.php',
-				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-store.php',
-				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-segment-store.php',
-				'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-runner.php',
 			);
 
 			foreach ( $crm_support_files as $crm_support_file ) {
@@ -620,6 +774,36 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 
 				if ( file_exists( $crm_support_path ) ) {
 					require_once $crm_support_path;
+				}
+			}
+
+			// Contract-bound support classes declare `implements Nvoos\Core\...`
+			// when they load, so they need the engine's PSR-4 autoloader, which
+			// is registered on PHP 8.2+ when lib/ ships (see
+			// includes/bootstrap/oos-autoloader.php). Guard them the way
+			// includes/tools/crm/init.php does: on hosts without the engine they
+			// degrade to absent instead of fataling the whole plugin.
+			if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\SegmentStoreInterface' ) && interface_exists( 'Nvoos\\Core\\Domain\\Contract\\CampaignStoreInterface' ) ) {
+				$crm_contract_files = array(
+					'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-store.php',
+					'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-segment-store.php',
+					'includes/tools/crm/campaigns/class-wp-mcp-ai-crm-campaign-runner.php',
+				);
+
+				foreach ( $crm_contract_files as $crm_contract_file ) {
+					$crm_contract_path = WP_MCP_AI_PRO_PATH . $crm_contract_file;
+
+					if ( file_exists( $crm_contract_path ) ) {
+						require_once $crm_contract_path;
+					}
+				}
+			}
+
+			if ( interface_exists( 'Nvoos\\Core\\Domain\\Contract\\WorkspaceSnapshotStoreInterface' ) ) {
+				$crm_snapshot_path = WP_MCP_AI_PRO_PATH . 'includes/tools/crm/snapshot/class-wp-mcp-ai-crm-workspace-snapshot-store.php';
+
+				if ( file_exists( $crm_snapshot_path ) ) {
+					require_once $crm_snapshot_path;
 				}
 			}
 		}
@@ -679,6 +863,17 @@ if ( ! function_exists( 'wp_mcp_ai_pro_init' ) ) {
 			WP_MCP_AI_Pro_Jev_Tier_Routing::register();
 		}
 
+		// Shared-state trust adapters (Proposal 198 WS5). Labels memory captures,
+		// mesh peers, and Paper Store writes. Inert unless the
+		// `wp_mcp_ai_shared_state_trust_enabled` filter is switched on.
+		$trust_adapters_file = WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-pro-trust-adapters.php';
+		if ( file_exists( $trust_adapters_file ) && ! class_exists( 'WP_MCP_AI_Pro_Trust_Adapters' ) ) {
+			require_once $trust_adapters_file;
+		}
+		if ( class_exists( 'WP_MCP_AI_Pro_Trust_Adapters' ) ) {
+			WP_MCP_AI_Pro_Trust_Adapters::register();
+		}
+
 		// Register Pro tools when Core fires its registration action.
 		add_action( 'wp_mcp_ai_register_tools', 'wp_mcp_ai_pro_register_tools', 20 );
 
@@ -735,6 +930,10 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 	 * @param WP_MCP_AI_Core_Server|WP_MCP_AI_Tool_Registry $registry Tool registry or server instance.
 	 */
 	function wp_mcp_ai_pro_register_tools( $registry ) {
+		// Tool classes and their helpers can call Safe\* functions provided by the
+		// Pro vendor files map, so load the vendor autoloader before requiring them.
+		wp_mcp_ai_pro_load_vendor_autoloader();
+
 		// Get settings for conditional tool loading.
 		$settings = get_option( 'wp_mcp_ai_settings', array() );
 
@@ -1039,6 +1238,10 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				'WP_MCP_AI_Tool_Manage_Crm_Segment'        => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-manage-crm-segment.php',
 				'WP_MCP_AI_Tool_Manage_Crm_Campaign'       => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-manage-crm-campaign.php',
 				'WP_MCP_AI_Tool_Get_Crm_Campaign_Performance' => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/campaigns/class-wp-mcp-ai-tool-get-crm-campaign-performance.php',
+				// ── Do not disturb v2 (Proposal 194, P1-D) ──
+				'WP_MCP_AI_Tool_Manage_Crm_Dnd'            => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/compliance/class-wp-mcp-ai-tool-manage-crm-dnd.php',
+				// ── Typed associations (Proposal 194, P2-B) ──
+				'WP_MCP_AI_Tool_Manage_Crm_Association'    => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/associations/class-wp-mcp-ai-tool-manage-crm-association.php',
 				'WP_MCP_AI_Tool_Create_Company'            => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-create-company.php',
 				'WP_MCP_AI_Tool_Get_Companies'             => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-get-companies.php',
 				'WP_MCP_AI_Tool_Research_Company'          => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/class-wp-mcp-ai-tool-research-company.php',
@@ -1175,6 +1378,10 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 				// ── Phase G: Business profile (Proposal 191) — v3.4.0 ──
 				'WP_MCP_AI_Tool_Get_Business_Profile'      => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-tool-get-business-profile.php',
 				'WP_MCP_AI_Tool_Update_Business_Profile'   => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/profile/class-wp-mcp-ai-tool-update-business-profile.php',
+
+				// ── Workspace snapshot (Proposal 194, P2-A) — v3.5.0 ──
+				'WP_MCP_AI_Tool_Export_Workspace_Snapshot' => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/snapshot/class-wp-mcp-ai-tool-export-workspace-snapshot.php',
+				'WP_MCP_AI_Tool_Import_Workspace_Snapshot' => WP_MCP_AI_PRO_PATH . 'includes/tools/crm/snapshot/class-wp-mcp-ai-tool-import-workspace-snapshot.php',
 			);
 				$pro_tools = array_merge( $pro_tools, $crm_tools );
 		}
@@ -3227,6 +3434,8 @@ function wp_mcp_ai_pro_load_cli_commands(): void {
 		'class-wp-mcp-ai-pro-cli-qms-command.php',
 		'class-wp-mcp-ai-pro-cli-mcp-app-command.php',
 		'class-wp-mcp-ai-pro-cli-fnb-command.php',
+		'class-wp-mcp-ai-pro-cli-confidence-command.php',
+		'class-wp-mcp-ai-pro-cli-quarantine-command.php',
 	);
 
 	foreach ( $wp_mcp_ai_pro_cli_files as $wp_mcp_ai_pro_cli_file ) {

@@ -1140,16 +1140,63 @@ class Forms extends \WP_REST_Controller {
 			jet_fb_context()->update_request( $form_id, $form_key );
 		}
 
-		$captured = $this->capture_json(
-			function () use ( $handler ) {
-				$handler->is_ajax = true; // JSON response, not a reload redirect.
-				$handler->process_form();
-			}
-		);
+		$redirect_hosts = $this->allow_public_redirect_hosts();
+		try {
+			$captured = $this->capture_json(
+				function () use ( $handler ) {
+					$handler->is_ajax = true; // JSON response, not a reload redirect.
+					$handler->process_form();
+				}
+			);
+		} finally {
+			remove_filter( 'allowed_redirect_hosts', $redirect_hosts );
+		}
 		if ( null === $captured ) {
 			return new \WP_Error( 'nvoos_forge_no_form_handler', __( 'The JetFormBuilder handler did not produce a response.', 'nvoos-forge-bridge' ), array( 'status' => 501 ) );
 		}
 		return $this->map_handler_json( $captured );
+	}
+
+	/**
+	 * Let the handler accept a submitted page that is not on the CMS's host.
+	 *
+	 * JetFormBuilder records the referring page through
+	 * `wp_validate_redirect()`, which drops every host that is not the
+	 * installation's own (or one a plugin has allowlisted). A forged site is
+	 * served from a different origin by design, so without this the handler
+	 * stores an empty referrer and answers "there was an error trying to
+	 * submit form" before a single action runs — the form looks broken while
+	 * the bridge's own gates all pass.
+	 *
+	 * Only the operator's own allowlist is widened, and only for the duration
+	 * of the dispatch, so this never loosens redirects for the rest of the
+	 * request or for any host the operator has not nominated.
+	 *
+	 * @return callable The installed filter, for removal.
+	 */
+	private function allow_public_redirect_hosts(): callable {
+		$hosts = array();
+		foreach ( Settings::forms_origins() as $origin ) {
+			$host = wp_parse_url( (string) $origin, PHP_URL_HOST );
+			if ( is_string( $host ) && '' !== $host ) {
+				$hosts[] = strtolower( $host );
+			}
+		}
+		$hosts = array_values( array_unique( $hosts ) );
+
+		$filter = static function ( $allowed ) use ( $hosts ) {
+			$allowed = is_array( $allowed ) ? $allowed : array();
+			foreach ( $hosts as $host ) {
+				if ( ! in_array( $host, $allowed, true ) ) {
+					$allowed[] = $host;
+				}
+			}
+			return $allowed;
+		};
+
+		add_filter( 'allowed_redirect_hosts', $filter );
+
+		return $filter;
 	}
 
 	/**

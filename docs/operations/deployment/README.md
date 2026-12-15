@@ -12,6 +12,10 @@ checklists, and SaaS configuration.
 - SaaS setup guide and controller reference
 - Cloudways Velocity deployments: media worker, MCP gateway/WordPress gateway,
   and the standalone Pro SPA Vite app (`nvoos-pro-spa-velocity-setup.md`)
+- Private-plane pilots: MCP gateway × Tailscale/Aperture
+  (`mcp-gateway-tailscale-aperture-setup.md`)
+- Gateway owner cutover: Velocity auto-deploy reconnect and the Cloudflare
+  Access private plane (`mcp-gateway-owner-cutover-checklist.md`)
 
 ## What doesn't belong here
 

@@ -77,4 +77,50 @@ class Test_Media_Studio_Canvas_Brand extends WP_UnitTestCase {
 		$this->assertIsArray( $payload['palette'] );
 		$this->assertIsArray( $payload['fonts'] );
 	}
+
+	/**
+	 * Palette rows use the token label and skip email-only tokens.
+	 */
+	public function test_palette_labels_and_email_filter() {
+		$registry = new class() {
+			/**
+			 * Token rows.
+			 *
+			 * @return array
+			 */
+			public function get_all() {
+				return array(
+					(object) array(
+						'id'    => 'color_surface',
+						'label' => 'Surface',
+						'group' => 'colors',
+						'type'  => 'color',
+						'value' => '#f3e4d3',
+					),
+					(object) array(
+						'id'    => 'email_page_bg',
+						'label' => 'Email Page Background',
+						'group' => 'emails',
+						'type'  => 'color',
+						'value' => '#ffffff',
+					),
+					(object) array(
+						'id'    => 'font_family',
+						'label' => 'Font Family',
+						'group' => 'typography',
+						'type'  => 'font',
+						'value' => 'Georgia',
+					),
+				);
+			}
+		};
+
+		$palette = NV_oOS_Media_Studio_Canvas_Brand::get_palette( $registry );
+		$fonts   = NV_oOS_Media_Studio_Canvas_Brand::get_fonts( $registry );
+
+		$this->assertCount( 1, $palette );
+		$this->assertSame( 'Surface', $palette[0]['label'] );
+		$this->assertCount( 1, $fonts );
+		$this->assertSame( 'Font Family', $fonts[0]['label'] );
+	}
 }

@@ -12,6 +12,14 @@ name: Sync mcp-gateway
 # development line (fast deploys), and main promotions carry the same
 # content after releases. A version guard turns stale promotions into
 # no-ops so an older branch can never regress the public mirror.
+#
+# A successful push is necessary but not sufficient. Cloudways Velocity can
+# miss the push webhook and keep serving an older build with no signal: on
+# 2026-12-14 three consecutive syncs pushed 0.3.5, 0.3.6 and 0.4.0 while
+# production stayed on 0.3.4 for ~3.6 days. The `deploy-verify` job therefore
+# polls the public /health endpoint after a push and fails with the console
+# remedy when the running version does not match the pushed version. It is a
+# separate job so a deploy miss never reads as a mirror failure.
 
 on:
   push:
@@ -29,6 +37,10 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    outputs:
+      pushed: ${{ steps.mirror.outputs.pushed }}
+      version: ${{ steps.mirror.outputs.version }}
+      commit: ${{ steps.mirror.outputs.commit }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,6 +53,7 @@ jobs:
           fetch-depth: 1
 
       - name: Mirror the subtree with a fast-forward push
+        id: mirror
         env:
           TOKEN: ${{ secrets.MCP_GATEWAY_REPO_TOKEN }}
         run: |
@@ -73,12 +86,18 @@ jobs:
               && [ "$INCOMING_VERSION" != "$MIRROR_VERSION" ] \
               && [ "$(printf '%s\n%s\n' "$INCOMING_VERSION" "$MIRROR_VERSION" | sort -V | head -n1)" = "$INCOMING_VERSION" ]; then
               echo "::notice::Skipping — incoming ${INCOMING_VERSION} is older than the mirror's ${MIRROR_VERSION} (stale branch promotion)"
+              echo "pushed=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
 
             SYNC_COMMIT="$(printf '%s\n' "$MSG" | git commit-tree "$TREE" -p FETCH_HEAD)"
             if git push --quiet "$MIRROR_URL" "$SYNC_COMMIT:main"; then
               echo "Pushed ${SYNC_COMMIT} to nvoos-mcp-gateway:main"
+              {
+                echo "pushed=true"
+                echo "version=${INCOMING_VERSION}"
+                echo "commit=${SYNC_COMMIT}"
+              } >> "$GITHUB_OUTPUT"
               exit 0
             fi
             echo "Push rejected (mirror main advanced) — attempt ${attempt}/5, retrying"
@@ -87,3 +106,81 @@ jobs:
 
           echo "::error::Gave up after 5 attempts — mirror main kept advancing"
           exit 1
+
+  # A green sync only means the mirror advanced. Verify the *running* build.
+  #
+  # Version equality is the signal, not commit equality, because /health does
+  # not expose a commit and the release discipline is one version bump per
+  # change. A same-version content push therefore passes immediately — that is
+  # intentional (it is already live), and a missed bump is a review problem,
+  # not a deploy problem.
+  #
+  # Separate job on purpose: a deploy miss must not read as a mirror failure.
+  deploy-verify:
+    needs: sync
+    if: needs.sync.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for the running version to match the pushed version
+        env:
+          EXPECTED_VERSION: ${{ needs.sync.outputs.version }}
+          MIRROR_COMMIT: ${{ needs.sync.outputs.commit }}
+          # Override with a repository variable if the hostname ever changes.
+          HEALTH_URL: ${{ vars.MCP_GATEWAY_HEALTH_URL || 'https://mcp.nvoos.pro/health' }}
+          WAIT_SECONDS: '300'
+          INTERVAL_SECONDS: '10'
+        run: |
+          set -euo pipefail
+
+          if [ -z "${EXPECTED_VERSION}" ]; then
+            echo "::error::The sync job produced no version output — cannot verify the deploy."
+            exit 1
+          fi
+
+          # Print the live version, or '' when the endpoint is unreachable or
+          # returns something that is not the expected JSON shape.
+          live_version() {
+            local body
+            body="$(curl -fsS --max-time 10 "$HEALTH_URL" 2>/dev/null || true)"
+            [ -n "$body" ] || return 0
+            printf '%s' "$body" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).version||""))}catch{process.stdout.write("")}})' 2>/dev/null || true
+          }
+
+          deadline=$(( $(date +%s) + WAIT_SECONDS ))
+          attempt=0
+
+          while :; do
+            attempt=$(( attempt + 1 ))
+            live="$(live_version)"
+
+            if [ "$live" = "$EXPECTED_VERSION" ]; then
+              echo "::notice::Deploy verified — ${HEALTH_URL} reports ${live} (mirror ${MIRROR_COMMIT})"
+              {
+                echo "### Deploy verified"
+                echo ""
+                echo "| Expected | Live | Mirror commit |"
+                echo "|---|---|---|"
+                echo "| \`${EXPECTED_VERSION}\` | \`${live}\` | \`${MIRROR_COMMIT}\` |"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error title=Velocity deploy not detected::${HEALTH_URL} still reports '${live:-unknown}' after ${WAIT_SECONDS}s, expected ${EXPECTED_VERSION}. The mirror is updated; redeploy from the Cloudways console (Velocity → NV OOS Demo MCP Gateway → Deployment Settings → Save & Deploy, or Deployments → Redeploy). See .agents/skills/mcp-ai-wpoos-gateway-ops/SKILL.md."
+              {
+                echo "### Deploy NOT detected"
+                echo ""
+                echo "The mirror advanced but the running build did not."
+                echo ""
+                echo "| Expected | Live | Mirror commit |"
+                echo "|---|---|---|"
+                echo "| \`${EXPECTED_VERSION}\` | \`${live:-unknown}\` | \`${MIRROR_COMMIT}\` |"
+                echo ""
+                echo "**Fix:** Cloudways → Velocity → NV OOS Demo MCP Gateway → Deployment Settings → Save & Deploy (or Deployments → Redeploy)."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+
+            echo "Waiting for ${EXPECTED_VERSION} (live: ${live:-unknown}) — attempt ${attempt}"
+            sleep "$INTERVAL_SECONDS"
+          done

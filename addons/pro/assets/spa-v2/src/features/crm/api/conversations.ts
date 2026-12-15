@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM inbox client (Proposal 195 S3).
+ * @fileoverview Pro SPA v2 — CRM inbox client (Proposal 195 S3).
  *
  * Wraps the inbox surface backed by `WP_MCP_AI_CRM_Message_Log`:
  *   GET  /crm/conversations                    — grouped conversations

@@ -13,6 +13,8 @@
  * When the host is neither the CMS nor an explicitly allowlisted media host,
  * a WordPress asset path is re-pointed at the CMS origin — the same
  * normalization a `wp search-replace` performs, applied at build time.
+ * WordPress.com Photon URLs (`i0.wp.com/<source-host>/wp-content/uploads/…`)
+ * carry the source host in the path and are repaired the same way.
  *
  * Keep the env contract in sync with astro.config.mjs and
  * scripts/media-localize-lib.mjs.
@@ -28,6 +30,20 @@ const WP_ASSET_PATH = /^\/(?:wp-content|wp-includes)\//i;
 
 /** The uploads prefix the managed `/media/*` proxy maps (mirrors proxyMediaPath). */
 const WP_UPLOADS_PREFIX = '/wp-content/uploads/';
+
+/** WordPress.com Photon hosts (uploads carry the source host in the path). */
+const PHOTON_HOSTS = new Set( [ 'i0.wp.com', 'i1.wp.com', 'i2.wp.com', 'i3.wp.com' ] );
+const PHOTON_UPLOADS_PATH = /^\/[^/]+\/wp-content\/uploads\//i;
+
+/** The CMS uploads path for a Photon upload (query preserved), or `''`. */
+function photonUploadPath( parsed: URL ): string {
+	const index = parsed.pathname.toLowerCase().indexOf( WP_UPLOADS_PREFIX );
+	if ( index < 0 ) {
+		return '';
+	}
+	const rest = parsed.pathname.slice( index + WP_UPLOADS_PREFIX.length ).replace( /^\/+/, '' );
+	return rest ? `${ WP_UPLOADS_PREFIX }${ rest }${ parsed.search }` : '';
+}
 
 /** `import.meta.env` is a getter object — accept it as a plain record. */
 function readEnv( env?: MediaEnv ): MediaEnv {
@@ -147,7 +163,11 @@ export function repairMediaUrl( url: string | undefined, env?: MediaEnv ): strin
 	} catch {
 		return url;
 	}
-	if ( ! WP_ASSET_PATH.test( parsed.pathname ) ) {
+	const photonPath =
+		PHOTON_HOSTS.has( parsed.hostname.toLowerCase() ) && PHOTON_UPLOADS_PATH.test( parsed.pathname )
+			? photonUploadPath( parsed )
+			: '';
+	if ( ! photonPath && ! WP_ASSET_PATH.test( parsed.pathname ) ) {
 		return url;
 	}
 	const origin = cmsOrigin( env );
@@ -159,6 +179,9 @@ export function repairMediaUrl( url: string | undefined, env?: MediaEnv ): strin
 		cms = new URL( origin );
 	} catch {
 		return url;
+	}
+	if ( photonPath ) {
+		return `${ cms.origin }${ photonPath }`;
 	}
 	const host = parsed.hostname.toLowerCase();
 	if ( host === cms.hostname.toLowerCase() || extraMediaHosts( env ).includes( host ) ) {

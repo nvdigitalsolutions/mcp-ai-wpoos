@@ -1,6 +1,6 @@
 ---
 name: mcp-ai-wpoos-astro-forge
-description: "Ops guide for the NV oOS Astro Forge (Proposal 096): the WP→Astro frontend generator in examples/nvoos-astro-forge (scaffold CLI, templates, loaders, sanitizer, CI gate). Use when forging a customer frontend, adding a template or collection, debugging the e2e gate, continuing the wc/v3 Woo loader and MCP tool surface, running the design-rebuild loop (design block, contrast audit, forge verify), working the forms bridge, or curating CMS editorial media (media manifest, EditorialBand, lifestyle imagery)."
+description: "Ops guide for the NV oOS Astro Forge: the WP→Astro frontend generator in examples/nvoos-astro-forge (scaffold CLI, templates, loaders, sanitizer, CI gate). Use when forging a frontend, adding a template or collection, debugging the e2e gate, extending the wc/v3 Woo loader and MCP tools, running the design-rebuild loop (design block, contrast audit, verify), working the forms bridge, or curating CMS media (media manifest, EditorialBand, imagery)."
 ---
 
 # NV oOS Astro Forge — ops guide (Proposal 096 Phase 0)
@@ -20,7 +20,7 @@ notes below). Full context: `docs/project/proposals/096-astro-forge-wp-generator
 
 - **Content-layer loaders, not materialized content files** — `content_materialize` stays opt-in (096 §2.3). When it IS opted in, snapshot **while the CMS is live**: `forge materialize <profile> --from-wp` drives the production loader, because `--from <build>` needs a `dist/server` store a `static` runtime never has. Details: `reference/cms-removal-materialized-content.md`.
 - **REST-first**: `wp/v2` + `wc/v3`, **never WPGraphQL**. `_fields` pruning + `_embed` are the anti-N+1 discipline.
-- **Sanitization is mandatory, versioned, allowlisted, never a passthrough** — all WordPress HTML passes `lib/sanitize.ts` before `set:html` (096 §2.4).
+- **Sanitization is mandatory, versioned, allowlisted, never a passthrough** — all WordPress HTML passes `lib/sanitize.ts` before `set:html` (096 §2.4). Legacy TagDiv/WPBakery shortcodes normalize in `lib/shortcodes.ts` first — never strip their base64 attributes (`reference/legacy-page-builder-shortcodes.md`).
 - **No plaintext credentials** — auth comes from `.env` (`WP_APPLICATION_USER`/`WP_APPLICATION_PASSWORD`), never from the profile or the generated repo. SSRF-safe by construction: the CLI consumes operator-written site profiles only (the open-world fetch surface is the `/mcp` `design_analyze` guard, Proposal 098).
 - **Never silent truncation** — `fetchAll` returns `truncated: true`, the loader warns, entries carry the flag, pages show a notice.
 - **Built assets never ship** — the scaffold's gitignore gate guarantees `dist/` + `.astro/` are ignored in the customer repo.
@@ -33,8 +33,9 @@ notes below). Full context: `docs/project/proposals/096-astro-forge-wp-generator
 | `lib/wp-client.ts` | WP REST client — `X-WP-TotalPages` pagination, typed `WpClientError` codes |
 | `lib/wp-loader.ts` | Astro 7 content-layer loader (`createWpLoader`) |
 | `lib/sanitize.ts` | `SANITIZE_VERSION` + allowlist + `sanitizeHtml()` |
-| `lib/scaffold.ts` | Template copy, FORGE-marker rewrite, manifest, gates, preset surfaces, agent stubs |
-| `lib/presets.ts` | 104 §4.3 presets (8) — descriptors, `suggestPreset()`, `applyPresetToProfile()`; Places + migration: `reference/places-preset.md`; generated-UI editing/harnesses: `reference/places-ui-editing.md` |
+| `lib/shortcodes.ts` | Legacy TagDiv/WPBakery shortcode normalizer (`reference/legacy-page-builder-shortcodes.md`) |
+| `lib/scaffold.ts` | Template copy, FORGE-marker rewrite, manifest, gates, preset surfaces, agent stubs. The `FORGE:tokens` span is REPLACED from `DEFAULT_TOKENS`, so a template token missing from that map is deleted — see `reference/token-span-contract.md` |
+| `lib/presets.ts` | 104 §4.3 presets (8) — descriptors, `suggestPreset()`, `applyPresetToProfile()`; Places + migration (incl. interactive atlas, PMTiles hosting, CSP): `reference/places-preset.md`; generated-UI editing/harnesses: `reference/places-ui-editing.md` |
 | `lib/vault.ts` | Phase 3.1 credential store — AES-256-GCM per-entry (`~/.nvoos-forge/vault.json`), `NVOOS_FORGE_VAULT_KEY` passphrase, plaintext opt-in, `maskSecret` |
 | `lib/sites.ts` | Phase 3.4 multi-site registry (`sites.json`) — named profile refs + default flag |
 | `lib/github.ts` | Phase 3.2 octokit deploy — private-by-default repo create, git-data commit/push, sanitized errors |
@@ -84,8 +85,8 @@ node scripts/forge.mjs site.json --target ./out           # scaffold the project
    template `global.css` over the project wipes the block, and only the scaffold
    pipeline rewrites it — see `reference/flatsome-and-outline-rebuild.md`.
 
-Pick a preset with `--preset <name>` (8; Places + migration:
-`reference/places-preset.md`). The wizard suggests — Woo → `storefront`,
+Pick a preset with `--preset <name>` (8; Places + migration + interactive
+atlas: `reference/places-preset.md`). The wizard suggests — Woo → `storefront`,
 `mcp_ai_place` → `places`.
 
 ## Gated sources — maintenance / coming-soon / staging auth (152, shipped 2026-11-20)
@@ -108,7 +109,12 @@ pass with a warning and scaffold the coming-soon page. Now:
   rate-limited); `--login [--vault]` stores the credential encrypted. `analyze`
   **refuses** a blocked source (`--allow-blocked` overrides); the wizard never
   allows it; MCP gains the read-only `gate_probe` and `design_apply` fails
-  closed with the remediation ladder.
+  closed with the remediation ladder. **`forge gate-install --target <dir>
+  --mode coming_soon`** retrofits the gate onto an existing project (gate
+  artifacts, `middleware` adapter switch, deploy-tree sync, manifest hash) and
+  **`forge gate-link --target <dir> --site <origin>`** mints an operator
+  `?nvoos-gate=` bypass URL — see
+  [reference/proposal-165-publication-gate.md](reference/proposal-165-publication-gate.md).
 - **The bridge corroborates the probe (P4).** Every probe also asks
   `GET /wp-json/nvoos-forge/v1/gate` on the **forge bridge** plugin (v0.3.4).
   A `404` means the plugin is absent; a JSON verdict (`maintenance`, `mode`,
@@ -176,12 +182,27 @@ The two that cost the most time:
   answer 200 + `noindex`; test the broken route signed-in or with the gate
   `mode` set to `off`
   ([`reference/server-build-rendering.md`](reference/server-build-rendering.md)).
+- **Incremental builds are opt-in and key-sensitive.** The profile flag, the
+  `cacheKey` contract (related data, facets, pagination slices, clock pages),
+  the concurrency/cache-dir traps and the two-build verification loop live in
+  [`reference/incremental-builds.md`](reference/incremental-builds.md).
 
 ## Gotchas (each cost a fix — do not re-hit)
 
 The **full list** lives in [`reference/gotchas.md`](reference/gotchas.md) (split
 out 2026-11-11 to keep this file under Zed's ~100 KB skill-load limit). Read it
 before touching the CLI, the scaffold or the sanitizer. The highest-traffic ones:
+
+- **A CMS can answer a missing upload with `200 text/html`** — a maintenance or
+  soft-404 handler returns an HTML page for a deleted file. A media proxy that
+  forwards status + content-type caches that page as the image and every
+  thumbnail for the record breaks (browsers refuse HTML under `nosniff`).
+  Validate the content type and return a placeholder.
+- **An undefined `--forge-space-*` step invalidates the whole declaration** —
+  `margin-block: var(--forge-space-5) var(--forge-space-2)` computes to `0`
+  when either is missing, so legacy sub-headings collapse. Declare the numeric
+  steps in the template's `FORGE:tokens` span **and** in `DEFAULT_TOKENS`
+  (`tokens_apply` replaces the span).
 
 - **e2e CSS asserts pin the minified template CSS** — changing a `global.css`
   rule the gate asserts (grid tracks, the logo box, the call button) means
@@ -560,82 +581,7 @@ flattened, and the flat theme ignored the source's band rhythm.
 
 ## Proposal 120 — chrome + banded scales (2026-11-06)
 
-Vision-verified jayainc iteration (fidelity 60 → 85, parity 84%,
-spacing overlap 40% → 71%) taught three rebuild gaps, all fixed in
-`lib/design.ts` + the template:
-
-- **Site chrome (`analyzeChrome`, 120 §2):** header/footer come from theme
-  templates that never reach the REST content — the rebuilt site had NO
-  chrome. `analyzeChrome` extracts chrome FACTS (topbar lines, logo,
-  tagline, nav, tel: call, footer blocks, copyright) from the raw rendered
-  homepage; `Base.astro` rebuilds them with its own components
-  (`chrome.generated.ts` bakes at scaffold; absent chrome keeps the
-  default header). **Site-node ranking** (`findSiteNode`): prefer the
-  site-pattern id/class (`site-header|masthead|master-header` /
-  `site-footer|sitefooter|colophon`), else the LAST match — a post's
-  `<footer class="entry-meta">` precedes the real `<footer id="sitefooter">`
-  on jayainc and must not win; same for stray `<header class="entry-header">`.
-  **Header hint must exclude topbar-ish nodes** (`!/top-header|topbar|top-bar/i`)
-  — `#top-header` matched the loose header regex and emptied logo/tagline/nav.
-  **Footer columns live in a widget ASIDE** (`<aside class="subfooter">`)
-  beside the footer element — merge both scopes for the blocks
-  (position-scoped between headings, `startIndex`-ordered); the copyright
-  stays strict to the footer element. Section anchors (`attribs.id` on the
-  Elementor section → `ForgeSection.anchor`) re-apply as `id="…"` on each
-  `ds-section-wrap` so the chrome nav resolves.
-- **Banded type scale (120 §3):** dense builder harvests (jayainc: 52
-  sizes) break the bottom/top 10-step trim — it kept
-  `[8,9.6,10,11,64,72,80,82,96,128]` and ranked **body = 64px, small = 8px**.
-  `trimScaleLadder` keeps a representative PER BAND (small ≤12, body 13-20,
-  card 24-34, section 36-60, hero 60-100 + the largest display value), and
-  `designToTokens` reads the same bands (body = FIRST in band — the source's
-  actual body; headings = band centers; small = center of [8,12] → 10px,
-  never the micro 8px). Rebuilt jayainc: body 13px, cards 29px, titles
-  44-48px, hero 66-80px vs source ground truth 13/28/43/72. `body` now
-  wires `font-size: var(--forge-scale-body)` — the token existed but
-  nothing applied it (browsers default 16px).
-- **Banded spacing (120 §4):** same disease — a 46-value margin/padding
-  harvest baked `space-4: 104px`. `trimSpaceLadder` + band-mapped
-  `space-1..5` (xs 2-6, sm 8-12, md 14-20, lg 24-40, xl 48-96 centers,
-  hairline + largest kept) bake a real rhythm (jayainc: 4/10/17/30/70).
-- **Full-bleed + layering + accent (120 §5, vision round 2):** the band
-  backgrounds were trapped inside `--forge-measure` — the four band wraps
-  (`hero/dark/alt/light`) escape the measure with a full-bleed centering
-  (SUPERSEDED — see 122: the `calc(50% - 50vw)` form sat 7px left because
-  100vw includes the scrollbar; the shipped form is `width: 100vw;
-  margin-left: 50%; transform: translateX(-50%)` with motion on
-  independent `translate`/`scale` properties), the inner
-  `.ds-section` re-measures, `body` gets `overflow-x: clip` for the
-  scrollbar sliver, bands are contiguous (the `.design-sections` grid gap
-  is gone — seams the source doesn't have), each `.ds-section` carries its
-  own vertical rhythm, and the hero gains `min-height: clamp(22rem, 75vh,
-  48rem)` + flex centering (source: 724px). **Hero layering:** a
-  `background-color` alongside a photo is the source's UNDERLAY (invisible
-  beneath an opaque JPG) — `analyzeSections` drops it and `wrapStyle` never
-  paints it over the photo; the `::before` overlay fallback softens to
-  `rgba(0,0,0,0.3)` (a 0.9 navy default over-darkened the rebuild — hero
-  pixels were rgb(33,47,82) vs the source's rgb(102,97,99); after the fix
-  rgb(97,90,89)). **Accent recovery:** when the var role is an untouched
-  builder default primary (#6ec1e4/#61ce70/#4054b2), `dominantCtaColor`
-  scans button-ish selectors (`button|.btn|cta|aux-call|aux-ac|pricing`)
-  for the most frequent saturated background — jayainc's real accent is
-  #1bb0ce (headings/links/icons), not the stock Elementor blue.
-  **Call-button colors:** `analyzeChrome` resolves the tel: link's classes
-  through the CSS (flat bg + raw gradient — the gradient is the effective
-  fill, it round-trips verbatim — + anchored `color:` declarations) into
-  `call.bg`/`call.ink`; `Base.astro` inlines them (jayainc's CALL US = the
-  exact yellow gradient + white ink). The ink regex must be
-  `/(?:^|;)\s*color\s*:/` (unanchored it matches `background-color`) and
-  `normalizeColor` needs the common CSS named colors (white/black/gold…).
-- **Vision methodology:** full-page captures downscale to ~500px wide —
-  text is illegible and the model hallucinates content complaints. Capture
-  the TOP VIEWPORT at native resolution (1440×900) instead: header + hero
-  carry the highest signal and the model's findings become accurate
-  ("maintains the layout and content order…"). The model's 1-100 score
-  plateaus around 85 for structurally-rebuilt sites regardless of the
-  remaining deltas — treat it as advisory and verify claims with sharp
-  pixel sampling + computed styles (the model asserted the rebuilt hero
-  was LIGHTER when pixels proved it DARKER).
+Moved to [`reference/proposal-120-chrome-banded-scales.md`](reference/proposal-120-chrome-banded-scales.md): site-chrome extraction and site-node ranking, the banded type/space ladders, full-bleed band layering, accent recovery, and the top-viewport vision methodology.
 
 ## Proposal 121 — scroll-behavior pass (2026-11-06)
 
@@ -1284,11 +1230,15 @@ section `padding` unset and keep the per-device value in CSS.
 the nav (68.8% coverage on a page whose copy was byte-identical). `Base.astro`
 renders the links with a literal space between them (a whitespace-only flex
 item is suppressed by the spec, so the layout is unchanged).
-- **`title.rendered` and `excerpt.rendered` are HTML.** They arrive
-entity-encoded and the template uses both as TEXT sinks — `<title>` rendered
-`We Didn&#8217;t` and `<meta name="description">` shipped a literal `<p>`.
-`plainText()` in `wp-loader.ts` decodes the title and derives a plain-text
-`seoDescription` when the source has no SEO plugin fields in REST.
+- **`title.rendered` and `excerpt.rendered` are HTML fragments; every sink is
+text.** They arrive entity-encoded, so `<title>` rendered `We Didn&#8217;t` and
+`<meta name="description">` shipped a literal `<p>`. `plainText()` decodes the
+title, and `excerpt` goes through the same `plainContentText()` the derived
+description uses — the dek, story card, week spread, collection index and
+`llms.txt` all print it as text, so an un-stripped wrapper shows up as literal
+tags mid-page (535 pages on one directory). A surface that genuinely wants the
+excerpt as markup has to be handed rendered HTML explicitly; do not assume the
+field is safe to interpolate.
 - **A body copy difference of one NBSP changes the wrap.** The source's footer
 is `Productions.&nbsp; All rights reserved`; with two plain spaces the line
 fits at 390px and the footer is 121px instead of 148px. Copy source strings
@@ -1389,6 +1339,10 @@ contracts, standards checklist, tests and rollout — is
   `repository_dispatch` consumer works; the forge is the reference
   consumer). Its wp.org submission track and review conventions live in
   the `mcp-ai-wpoos-wporg-submission` skill.
+- Chrome + banded scales (Proposal 120):
+  [`reference/proposal-120-chrome-banded-scales.md`](reference/proposal-120-chrome-banded-scales.md)
+  — site-chrome extraction, banded type/space ladders, full-bleed layering,
+  accent recovery and the top-viewport vision method.
 - Interaction states (hover / focus / press):
   [`reference/interaction-states.md`](reference/interaction-states.md) — the
   CDP forced-pseudo-state mechanism, the rest-paint rule, the WCAG 2.4.13 /
@@ -1409,6 +1363,11 @@ contracts, standards checklist, tests and rollout — is
   inventory vs curated assignments, the bridge `/media` route and alt
   write-back, `imageFor`/`productMedia`, `EditorialBand`, and the build-env
   and duplicate-upload traps.
+- Editorial index + newsletter home (2026-12-11):
+  [`reference/editorial-index.md`](reference/editorial-index.md) — the
+  page-one dispatch hierarchy (lead, secondaries, brief, section rails,
+  capped archive), the shared `Pagination` extraction, and the
+  endpoint-first signup with a real mailto floor.
 - CMS front-end redirect (2026-12-08):
   [`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md) —
   the public-origin 301, the bypass list, and the Breeze/Varnish purge that
@@ -1565,4 +1524,5 @@ Settings → Forge Bridge → Public site, or pin it fleet-wide with
 before `template_redirect`, so a cached `200` looks like a broken redirect.
 Clearing `wp-content/cache/breeze` is not enough — `curl -X PURGE` the path
 against Varnish. Full matrix and traps:
-[`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md).
+[`reference/cms-frontend-redirect.md`](reference/cms-frontend-redirect.md)
+(also covers Cloudflare Bot Fight Mode on the CMS admin, the `/wp-admin` trailing-slash `http://` redirect, the headless cleanup checklist and dead CMS plugin asset references, updated 2026-12-14).

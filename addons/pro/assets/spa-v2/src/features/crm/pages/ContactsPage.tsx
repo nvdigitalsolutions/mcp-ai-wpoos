@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * ContactsPage — the CRM contact list (Proposal 195 S1).
+ * @fileoverview ContactsPage — the CRM contact list (Proposal 195 S1).
  *
  * Search + server-side pagination over `GET /crm/contacts`, with an
  * expandable row for tags and lifecycle detail. The 360° contact page

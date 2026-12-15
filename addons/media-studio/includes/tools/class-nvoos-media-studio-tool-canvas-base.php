@@ -10,6 +10,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'NV_oOS_Media_Studio_Access' ) ) {
+	require_once dirname( __DIR__ ) . '/class-nvoos-media-studio-access.php';
+}
+
 if ( ! interface_exists( 'WP_MCP_AI_Tool_Interface' ) ) {
 	return;
 }
@@ -88,12 +92,18 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Tool_Canvas_Base' ) ) {
 		 * @param array  $document      Document.
 		 * @param string $layer_id      Optional layer id.
 		 * @param int    $attachment_id Optional attachment id.
+		 * @param int    $user_id       Acting user (0 for a system context).
 		 * @return int|WP_Error
 		 */
-		protected function resolve_attachment( array $document, $layer_id = '', $attachment_id = 0 ) {
+		protected function resolve_attachment( array $document, $layer_id = '', $attachment_id = 0, $user_id = 0 ) {
 			$attachment_id = absint( $attachment_id );
+			$user_id       = absint( $user_id );
 
 			if ( $attachment_id ) {
+				if ( $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $attachment_id, $user_id ) ) {
+					return NV_oOS_Media_Studio_Access::attachment_forbidden( $attachment_id );
+				}
+
 				return $attachment_id;
 			}
 
@@ -109,7 +119,13 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Tool_Canvas_Base' ) ) {
 				}
 
 				if ( isset( $layer['source']['attachment_id'] ) ) {
-					return absint( $layer['source']['attachment_id'] );
+					$resolved = absint( $layer['source']['attachment_id'] );
+
+					if ( $resolved > 0 && $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $resolved, $user_id ) ) {
+						return NV_oOS_Media_Studio_Access::attachment_forbidden( $resolved );
+					}
+
+					return $resolved;
 				}
 			}
 

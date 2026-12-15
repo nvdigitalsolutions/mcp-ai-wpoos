@@ -2,9 +2,11 @@
 /**
  * Laravel adapter: PlaceStoreInterface over Eloquent.
  *
- * The Laravel host for the Places contracts. Six methods, and the whole of the
- * directory's read policy lives in two of them: `query()` applies every filter
- * before it takes the page, and `facets()` counts the same filtered selection.
+ * The Laravel host for the Places contracts. Seven reads, and the whole of the
+ * directory's read policy lives in three of them: `query()` applies every
+ * browse filter before it takes the page, `queryWithFilter()` does the same for
+ * the four filters `PlaceQuery` cannot carry, and `facets()` counts the same
+ * browse selection.
  *
  * ## The query contract, implemented literally
  *
@@ -68,6 +70,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Nvoos\Core\Domain\Contract\PlaceEnrichmentStoreInterface;
+use Nvoos\Core\Domain\Contract\PlaceFilterStoreInterface;
 use Nvoos\Core\Domain\Contract\PlaceStoreInterface;
 use Nvoos\Core\Domain\Entity\Place;
 use Nvoos\Core\Domain\Entity\PlaceCollection;
@@ -78,13 +82,15 @@ use Nvoos\Core\Domain\ValueObject\GeoPoint;
 use Nvoos\Core\Domain\ValueObject\OpeningHours;
 use Nvoos\Core\Domain\ValueObject\PlaceAddress;
 use Nvoos\Core\Domain\ValueObject\PlaceFacetBucket;
+use Nvoos\Core\Domain\ValueObject\PlaceFilter;
 use Nvoos\Core\Domain\ValueObject\PlaceRating;
 use Nvoos\Core\Domain\ValueObject\PlaceSocials;
 use Nvoos\Core\Domain\ValueObject\PlaceTerm;
+use Nvoos\Core\Domain\ValueObject\ReviewDistribution;
 use Nvoos\Laravel\Models\NvoosPlace;
 use Nvoos\Laravel\Models\NvoosPlaceTerm;
 
-class PlaceStore implements PlaceStoreInterface {
+class PlaceStore implements PlaceStoreInterface, PlaceEnrichmentStoreInterface, PlaceFilterStoreInterface {
 
 	/**
 	 * The category axis ("what to do").
@@ -123,6 +129,82 @@ class PlaceStore implements PlaceStoreInterface {
 	}
 
 	/**
+	 * One place by its Google Places id.
+	 *
+	 * The id lives in the `data` JSON beside the other composite facts, so the
+	 * query is a JSON path rather than a column. `whereNull` on a JSON path is
+	 * true for a missing key as well as a null one, which is exactly the two
+	 * states a never-enriched row can be in.
+	 */
+	public function findByGooglePlaceId( string $googlePlaceId ): ?Place {
+		$googlePlaceId = trim( $googlePlaceId );
+
+		if ( '' === $googlePlaceId ) {
+			return null;
+		}
+
+		$row = NvoosPlace::query()
+			->with( 'terms' )
+			->where( 'data->googlePlaceId', $googlePlaceId )
+			->first();
+
+		return null === $row ? null : $this->hydrate( $row );
+	}
+
+	/**
+	 * Places with no coordinates, oldest first.
+	 */
+	public function missingCoordinates( int $limit ): array {
+		return $this->missing( 'data->coordinates', $limit );
+	}
+
+	/**
+	 * Places missing a Google place id OR a rating, oldest first.
+	 */
+	public function missingDetails( int $limit ): array {
+		$rows = NvoosPlace::query()
+			->with( 'terms' )
+			->where(
+				static function ( Builder $query ): void {
+					$query->whereNull( 'data->googlePlaceId' )->orWhereNull( 'rating' );
+				}
+			)
+			->orderBy( 'id' )
+			->limit( max( 1, $limit ) )
+			->get();
+
+		$items = array();
+
+		foreach ( $rows as $row ) {
+			$items[] = $this->hydrate( $row );
+		}
+
+		return $items;
+	}
+
+	/**
+	 * The shared half of a "missing" read.
+	 *
+	 * @param string $jsonPath JSON column path that must be null.
+	 */
+	private function missing( string $jsonPath, int $limit ): array {
+		$rows = NvoosPlace::query()
+			->with( 'terms' )
+			->whereNull( $jsonPath )
+			->orderBy( 'id' )
+			->limit( max( 1, $limit ) )
+			->get();
+
+		$items = array();
+
+		foreach ( $rows as $row ) {
+			$items[] = $this->hydrate( $row );
+		}
+
+		return $items;
+	}
+
+	/**
 	 * One page of matching places, in the requested order.
 	 */
 	public function query( PlaceQuery $query ): PlaceCollection {
@@ -145,6 +227,74 @@ class PlaceStore implements PlaceStoreInterface {
 		}
 
 		return new PlaceCollection( $items, $total, $query->page, $query->perPage );
+	}
+
+	/**
+	 * One page matching the browse query and the directory filter.
+	 *
+	 * Price and amenity are SQL predicates: both have a column or a pivot. A
+	 * radius narrows by a bounding box through the coordinate index and is then
+	 * tested exactly in PHP, because haversine has no portable SQL spelling.
+	 * "Not closed now" has no SQL spelling at all, so the candidates are
+	 * hydrated and the filter decides — which is why this path reads every row
+	 * the SQL predicates admit rather than one page of them. The native filter
+	 * is still strictly better than the scanning fallback: it replaces n/200
+	 * queries with one, and the radius box is what keeps a proximity query's
+	 * candidate set small.
+	 */
+	public function queryWithFilter( PlaceQuery $query, PlaceFilter $filter ): PlaceCollection {
+		if ( $filter->isEmpty() ) {
+			return $this->query( $query );
+		}
+
+		$builder = $this->filtered( $query );
+
+		if ( null !== $filter->priceLevel ) {
+			$builder->where( 'price_level', $filter->priceLevel );
+		}
+
+		if ( null !== $filter->amenity ) {
+			$builder->whereHas(
+				'amenities',
+				static function ( Builder $amenities ) use ( $filter ): void {
+					$amenities->where( 'amenity_key', strtolower( (string) $filter->amenity ) );
+				}
+			);
+		}
+
+		$this->applyBoundingBox( $builder, $filter );
+
+		if ( ! $filter->ordersByDistance() ) {
+			$this->applyOrder( $builder, $query->orderBy );
+		}
+
+		$rows    = $builder->with( 'terms' )->get();
+		$matches = array();
+		$now     = $filter->excludeClosed ? $filter->resolveInstant() : null;
+
+		foreach ( $rows as $row ) {
+			$place = $this->hydrate( $row );
+
+			if ( $filter->admits( $place, $now ) ) {
+				$matches[] = $place;
+			}
+		}
+
+		if ( $filter->ordersByDistance() ) {
+			usort(
+				$matches,
+				static function ( Place $left, Place $right ) use ( $filter ): int {
+					return ( $filter->distanceKm( $left ) ?? INF ) <=> ( $filter->distanceKm( $right ) ?? INF );
+				}
+			);
+		}
+
+		return new PlaceCollection(
+			array_values( array_slice( $matches, $query->offset(), $query->perPage ) ),
+			count( $matches ),
+			$query->page,
+			$query->perPage
+		);
 	}
 
 	/**
@@ -177,6 +327,8 @@ class PlaceStore implements PlaceStoreInterface {
 						'slug'           => $this->uniqueSlug( $place, null === $place->id ? null : (int) $place->id ),
 						'description'    => $place->description,
 						'address_text'   => null === $place->address ? null : trim( $place->address->formatted() ),
+						'latitude'       => null === $place->coordinates ? null : $place->coordinates->latitude,
+						'longitude'      => null === $place->coordinates ? null : $place->coordinates->longitude,
 						'featured'       => $place->featured,
 						'rating'         => null === $place->rating ? null : $place->rating->value,
 						'views'          => $place->views,
@@ -195,6 +347,7 @@ class PlaceStore implements PlaceStoreInterface {
 				$this->writeTerms( $model, self::TAXONOMY_CATEGORY, $place->categories );
 				$this->writeTerms( $model, self::TAXONOMY_LOCATION, $place->locations );
 				$this->writeTerms( $model, self::TAXONOMY_TAG, $place->tags );
+				$this->writeAmenities( $model, $place->amenities );
 
 				return $this->hydrate( $model->fresh( 'terms' ) );
 			}
@@ -214,6 +367,7 @@ class PlaceStore implements PlaceStoreInterface {
 				}
 
 				DB::table( 'nvoos_place_term' )->where( 'place_id', $id )->delete();
+				DB::table( 'nvoos_place_amenities' )->where( 'place_id', $id )->delete();
 				$model->delete();
 
 				return true;
@@ -279,6 +433,45 @@ class PlaceStore implements PlaceStoreInterface {
 		}
 
 		return $builder;
+	}
+
+	/**
+	 * Narrow a radius query to a latitude/longitude box.
+	 *
+	 * One degree of latitude is ~111.32 km everywhere; a degree of longitude
+	 * shrinks with the cosine of the latitude. The box is a superset of the
+	 * circle, and `PlaceFilter::admits()` applies the exact great-circle test
+	 * afterwards. Near a pole the longitude term is unbounded and is omitted
+	 * (the latitude band still bounds the read); across the antimeridian the box
+	 * would wrap, so the longitude constraint is dropped for the same reason.
+	 */
+	private function applyBoundingBox( Builder $builder, PlaceFilter $filter ): void {
+		if ( null === $filter->near || null === $filter->radiusKm ) {
+			return;
+		}
+
+		$latitude = $filter->near->latitude;
+		$latDelta = $filter->radiusKm / 111.32;
+
+		$builder->whereNotNull( 'latitude' )
+			->whereNotNull( 'longitude' )
+			->whereBetween( 'latitude', array( $latitude - $latDelta, $latitude + $latDelta ) );
+
+		$cosine = cos( deg2rad( $latitude ) );
+
+		if ( $cosine <= 0.00001 ) {
+			return;
+		}
+
+		$lngDelta = $filter->radiusKm / ( 111.32 * $cosine );
+		$minLng   = $filter->near->longitude - $lngDelta;
+		$maxLng   = $filter->near->longitude + $lngDelta;
+
+		if ( $minLng < -180.0 || $maxLng > 180.0 ) {
+			return;
+		}
+
+		$builder->whereBetween( 'longitude', array( $minLng, $maxLng ) );
 	}
 
 	/**
@@ -458,6 +651,51 @@ class PlaceStore implements PlaceStoreInterface {
 	}
 
 	/**
+	 * Replace the amenity index for a place with exactly the given labels.
+	 *
+	 * `data.amenities` remains the canonical read; this pivot exists so an
+	 * amenity filter can use an index instead of a JSON extraction. Case is
+	 * folded for dedupe only — the first spelling is the one stored.
+	 *
+	 * @param list<string> $amenities Amenity labels.
+	 */
+	private function writeAmenities( NvoosPlace $model, array $amenities ): void {
+		$values = array();
+
+		foreach ( $amenities as $amenity ) {
+			$value = trim( (string) $amenity );
+
+			if ( '' === $value ) {
+				continue;
+			}
+
+			$fold = strtolower( $value );
+
+			if ( ! isset( $values[ $fold ] ) ) {
+				$values[ $fold ] = $value;
+			}
+		}
+
+		DB::table( 'nvoos_place_amenities' )->where( 'place_id', $model->id )->delete();
+
+		if ( array() === $values ) {
+			return;
+		}
+
+		$rows = array();
+
+		foreach ( $values as $value ) {
+			$rows[] = array(
+				'place_id'    => (int) $model->id,
+				'amenity'     => (string) $value,
+				'amenity_key' => strtolower( (string) $value ),
+			);
+		}
+
+		DB::table( 'nvoos_place_amenities' )->insertOrIgnore( $rows );
+	}
+
+	/**
 	 * A unique slug for the place, excluding its own row on update.
 	 */
 	private function uniqueSlug( Place $place, ?int $ignoreId ): string {
@@ -551,12 +789,18 @@ class PlaceStore implements PlaceStoreInterface {
 			is_array( $data['criteria'] ?? null ) ? $data['criteria'] : array(),
 			(bool) $row->claimable,
 			(bool) $row->claim_approved,
+			isset( $data['googlePlaceId'] ) && is_string( $data['googlePlaceId'] ) ? $data['googlePlaceId'] : null,
 			isset( $data['tripadvisorLocationId'] ) && is_string( $data['tripadvisorLocationId'] ) ? $data['tripadvisorLocationId'] : null,
 			isset( $data['bookingHotelId'] ) && is_string( $data['bookingHotelId'] ) ? $data['bookingHotelId'] : null,
 			isset( $data['ubereatsStoreId'] ) && is_string( $data['ubereatsStoreId'] ) ? $data['ubereatsStoreId'] : null,
 			null === $row->legacy_id ? null : (int) $row->legacy_id,
 			$this->moment( $row->created_at ),
 			$this->moment( $row->updated_at ),
+			$this->hydrateParentPlaceId( $data ),
+			$this->hydrateRelationshipType( $data ),
+			$this->hydrateSourceUrl( $data ),
+			$this->hydrateReviewDistribution( $data ),
+			$this->hydrateDetails( $data ),
 		);
 	}
 
@@ -623,6 +867,10 @@ class PlaceStore implements PlaceStoreInterface {
 	/**
 	 * The composite facts stored as JSON.
 	 *
+	 * `details` is written as the residual: the aggregate models criteria,
+	 * claim state, `google_url` and the legacy id as first-class fields, so the
+	 * catch-all must not carry them a second time.
+	 *
 	 * @return array<string, mixed>
 	 */
 	private function packData( Place $place ): array {
@@ -641,10 +889,82 @@ class PlaceStore implements PlaceStoreInterface {
 			'amenities'             => array_values( $place->amenities ),
 			'gallery'               => array_values( $place->gallery ),
 			'criteria'              => $place->criteria,
+			'googlePlaceId'         => $place->googlePlaceId,
 			'tripadvisorLocationId' => $place->tripadvisorLocationId,
 			'bookingHotelId'        => $place->bookingHotelId,
 			'ubereatsStoreId'       => $place->ubereatsStoreId,
+			'parentPlaceId'         => $place->parentPlaceId,
+			'relationshipType'      => $place->relationshipType,
+			'sourceUrl'             => $place->sourceUrl,
+			'reviewDistribution'    => null === $place->reviewDistribution ? null : $place->reviewDistribution->toArray(),
+			'details'               => Place::residualDetails( $place->details ),
 		);
+	}
+
+	/**
+	 * The stored parent id, when it names a positive place.
+	 *
+	 * @param array<string, mixed> $data Stored composite facts.
+	 */
+	private function hydrateParentPlaceId( array $data ): ?int {
+		$value = $data['parentPlaceId'] ?? null;
+
+		return is_numeric( $value ) && (int) $value > 0 ? (int) $value : null;
+	}
+
+	/**
+	 * The stored relationship, when it is in the aggregate's vocabulary.
+	 *
+	 * A legacy row may carry a value the aggregate does not know; it is dropped
+	 * rather than failing hydration for the whole place.
+	 *
+	 * @param array<string, mixed> $data Stored composite facts.
+	 */
+	private function hydrateRelationshipType( array $data ): ?string {
+		$value = $data['relationshipType'] ?? null;
+
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+
+		$value = strtolower( trim( $value ) );
+
+		return in_array( $value, Place::RELATIONSHIPS, true ) ? $value : null;
+	}
+
+	/**
+	 * The stored provenance URL, when it is an absolute http(s) URL.
+	 *
+	 * @param array<string, mixed> $data Stored composite facts.
+	 */
+	private function hydrateSourceUrl( array $data ): ?string {
+		$value = $data['sourceUrl'] ?? null;
+
+		return is_string( $value ) && Place::isSourceUrl( $value ) ? $value : null;
+	}
+
+	/**
+	 * The stored per-star counts, when they are a usable map.
+	 *
+	 * @param array<string, mixed> $data Stored composite facts.
+	 */
+	private function hydrateReviewDistribution( array $data ): ?ReviewDistribution {
+		try {
+			return ReviewDistribution::fromValue( $data['reviewDistribution'] ?? null );
+		} catch ( InvalidArgumentException ) {
+			return null;
+		}
+	}
+
+	/**
+	 * The stored detail bag, minus the facts the aggregate models.
+	 *
+	 * @param array<string, mixed> $data Stored composite facts.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function hydrateDetails( array $data ): array {
+		return is_array( $data['details'] ?? null ) ? Place::residualDetails( $data['details'] ) : array();
 	}
 
 	/**

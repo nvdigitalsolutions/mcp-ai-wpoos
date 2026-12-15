@@ -1,5 +1,12 @@
 # ACP
 
+> **Frozen pending consolidation (Proposal 208).** The canonical ACP implementation now lives
+> in `lib/core/src/Application/Acp` with host adapters in `includes/acp` (WordPress) and the
+> Laravel runtime. This standalone copy received only a minimum shape-conformance fix
+> (`authMethods` as objects, truthful capabilities, `authenticate`/`logout` stubs) so its
+> `initialize` no longer breaks ACP clients; it is scheduled for replacement by the shared
+> core in a later phase. Do not add new features here.
+
 ## Purpose
 
 Agent Client Protocol (ACP) subsystem — JSON-RPC 2.0 dispatcher (`initialize`, `session/new`, `session/prompt`, `session/load`, `session/list`, `session/cancel`), session lifecycle management, ContentBlocks ↔ message bridging, and the HTTP transport (`POST /wp-json/mcp-ai/v1/acp`, `GET /wp-json/mcp-ai/v1/acp/sse`).

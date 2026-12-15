@@ -102,6 +102,29 @@ __( 'Hello ' . $name, 'myplugin' )    // concatenation
 
 The first argument must be a static string literal. For dynamic content use `sprintf` with placeholders (check 5). **HIGH** — string never appears in `.pot`.
 
+**Constant registries are the common false exemption.** A `const` array cannot hold `__()` calls (constants require constant expressions), so authors translate the value at render time:
+
+```php
+// WRONG — translators never see the labels
+const RECIPES = array(
+    'cutout' => array( 'label' => 'Cut-out' ),
+);
+
+return array( 'label' => __( $recipe['label'], 'myplugin' ) );
+
+// RIGHT — literal gettext calls in one accessor, keyed by id
+protected static function labels() {
+    return array(
+        'cutout' => __( 'Cut-out', 'myplugin' ),
+    );
+}
+
+$labels = self::labels();
+return array( 'label' => isset( $labels[ $id ] ) ? $labels[ $id ] : $recipe['label'] );
+```
+
+The same applies to labels built from enum/case values, option arrays, and REST response maps. The `phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText` annotation silences the sniff but does **not** make the string extractable — treat any such ignore in shipped code as a finding.
+
 ### 4. Use the escaped helper at the point of output
 
 If the translated string is echoed into HTML, escape AT translation time using the right helper:

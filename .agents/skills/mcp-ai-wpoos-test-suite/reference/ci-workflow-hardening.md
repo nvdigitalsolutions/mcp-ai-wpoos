@@ -98,6 +98,105 @@
     The bridge PHPUnit boot is slow under the one-off runner (~30-60 s of
     bootstrap logging before the test dots) — that is normal, not a hang.
 
+ ## A package without a committed lock installs under Composer's advisory veto
+
+ `lib/*/composer.lock` is untracked by design, so those jobs run `composer
+ update`. Composer 2.11 also applies an **install-time advisory veto** to that
+ resolution: every candidate `laravel/framework` is refused as "affected by
+ security advisories (`PKSA-…`)" and the step exits 2 with no test output at
+ all. The failure is **time-based, not commit-based** — the same tree was green
+ at 14:30 and red at 14:35, and every open branch went red together. Confirm
+ that before blaming a PR: check a sibling branch's run of the same workflow.
+
+ Fix: add `--no-blocking` to the `composer update`.
+ (`COMPOSER_NO_SECURITY_BLOCKING=1` also works; `--no-security-blocking` is the
+ deprecated spelling.) **`--no-audit` is not the flag** — it only silences the
+ report after updating, not the resolution veto. Nothing here is pinned, so a
+ version pin is not an option; the audit output still prints, which keeps the
+ signal.
+
+ Reproduce in about a minute with `--dry-run --no-blocking`, mounting the
+ **repo root** rather than just `lib/<pkg>` — the package's path repositories
+ (`../core`, `../../addons/pro/lib/database`) fail first otherwise, and that
+ looks like a different bug.
+
+ ## actionlint's installer and the release-asset CDN
+
+ `scripts/download-actionlint.bash` fetches the release tarball from
+ `github.com/rhysd/actionlint/releases/download/…`. That redirect is
+ unauthenticated, and under rate limiting GitHub answers with a ~92-byte error
+ page — so the job fails as `gzip: stdin: not in gzip format` /
+ `tar: Child returned status 1`, which reads like a corrupt release.
+
+ Install through the authenticated API instead, pinned to the same tag:
+
+ ```yaml
+ - name: Install actionlint
+   env:
+     GH_TOKEN: ${{ github.token }}
+   run: |
+     set -euo pipefail
+     mkdir -p "$RUNNER_TEMP/actionlint"
+     gh release download v1.7.12 --repo rhysd/actionlint \
+       --pattern 'actionlint_1.7.12_linux_amd64.tar.gz' \
+       --dir "$RUNNER_TEMP/actionlint"
+     tar -xzf "$RUNNER_TEMP/actionlint/actionlint_1.7.12_linux_amd64.tar.gz" \
+       -C "$RUNNER_TEMP/actionlint" actionlint
+     install -m 0755 "$RUNNER_TEMP/actionlint/actionlint" ./actionlint
+     ./actionlint --version
+ ```
+
+ `gh` is preinstalled on `ubuntu-latest`; the tag pin keeps the linter version
+ identical to the one the repo documents. To lint locally without the download,
+ the pinned image works: `docker run --rm -e SHELLCHECK_OPTS="-S warning" -v
+ "$PWD:/repo" -w /repo --entrypoint actionlint rhysd/actionlint:1.7.12 -color
+ <files>` — the workflow's `-S warning` matters, or pre-existing `SC2086` info
+ findings in old workflows fail the run.
+
+ ## The Documentation contract is a queue of gates, not one gate
+
+ `docs-contract.yml` runs eight steps and each one hides the next:
+ `--self-test`, `--audit-scopes`, `--strict` (the `docs-budget.json` ratchet),
+ `--new-files-only --strict --base=…`, `check-license-boundary.sh`,
+ `--folder-docs`, then `check-folder-readmes.php --scope=all` **and**
+ `--scope=lib`. Fixing the budget can therefore reveal a folder-README gap in
+ the next step. Run the queue locally before pushing:
+
+ ```sh
+ php bin/check-file-docs.php --self-test
+ php bin/check-file-docs.php --audit-scopes
+ php bin/check-file-docs.php --strict
+ php bin/check-file-docs.php --new-files-only --strict --base=origin/alpha-working
+ bash bin/check-license-boundary.sh
+ php bin/check-file-docs.php --folder-docs
+ php bin/check-folder-readmes.php --scope=all --strict
+ php bin/check-folder-readmes.php --scope=lib --strict
+ ```
+
+ A folder with PHP files and no `README.md` fails `--scope=lib` even when the
+ folder holds one class added by somebody else's slice; the message names the
+ folder and points at `.context/templates/folder-readme-template.md`. In
+ `docs-budget.json`, `files` is informational and never ratcheted — only
+ `missing_spdx`, `wrong_spdx` and `missing_overview` are, in both directions
+ (a scope `tolerance` of 25 under budget also fails as stale).
+
+ ## Inherited gates: prove it, then choose fix or record
+
+ When a gate is red on a PR that changed none of the code it complains about,
+ establish that first: the same failure must be visible on a content-free
+ branch (a docs-only commit) or on the base branch's own run, and `git log`
+ should name the commit that introduced it. Two valid outcomes, and they are
+ different:
+
+ - **Fix the drift** when it is small and mechanical — a missing folder README,
+   a stale generated catalogue, an inverted condition.
+ - **Record the drift** when it arrived from a large merged slice: raise the
+   ratchet with its own tooling (`check-file-docs.php --update
+   --allow-increase --reason "…"`, `phpcs-ratchet.php --update
+   --allow-increase`), say which slice caused it, and leave the cleanup as a
+   follow-up. Do not hand-write 42 purpose headers inside an unrelated
+   test-repair PR.
+
  ## Production fix vs test fix
 
 - **Fix production** when the test exposes a genuine bug: unsafe coercion

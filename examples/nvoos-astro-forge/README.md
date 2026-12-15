@@ -415,6 +415,34 @@ Gate pages ship at `/maintenance/` and `/coming-soon/` (no JS, no third-party
 assets, one `h1`, `noindex`). Design, acceptance criteria and the ECA first-run
 runbook live in `docs/project/proposals/165-forge-maintenance-mode-parity-*.md`.
 
+#### Enabling the gate on an existing managed project (`gate-install`)
+
+A hand-tuned frontend must not be re-scaffolded to get the gate. `forge
+gate-install` writes only the gate artifacts into the existing project;
+hand-written pages, components, routes and content are untouched:
+
+```sh
+node scripts/forge.mjs gate-install --target <dir> --mode coming_soon [--poll] [--ttl 43200]
+node scripts/forge.mjs gate-link    --target <dir> --site https://preview.example.com
+```
+
+- writes `server.js` (front controller), `forge-gate/{runtime,static,redirects}.mjs`
+  and `gate.generated.json`;
+- switches `astro.config.mjs` from `adapter: node({ mode: 'standalone' })` to
+  `mode: 'middleware'` — rebuild before publishing because the server bundle changes;
+- refreshes `scripts/{sync,verify}-deploy-tree.mjs` only when they lack the gate
+  wiring, and updates `nvoos.generated.json`'s gate manifest hash so
+  `check-generated.mjs` stays green;
+- **`managed.enabled` defaults to `false`**: the mode is forced, not reported by
+  the CMS bridge, and an enabled poll flips the site back to `off` within 60 s.
+  Pass `--poll` only when the CMS reports the same mode;
+- `gate-link` mints `?nvoos-gate=<exp>.<sig>` from `NVOOS_FORGE_GATE_SECRET`
+  (or `--secret-file`, or `<target>/.forge-gate-secret`) using the runtime's
+  `bypass.v1.` HMAC recipe, and prints the expiry.
+
+`forge <profile> --gate coming_soon` (scaffold) prints a warning when managed
+polling stays on for a forced mode.
+
 ### Forms — JetFormBuilder + Elementor submissions (114 §3.9)
 
 Forms integrate the way WooCommerce did: **content at build time, behavior
@@ -524,6 +552,11 @@ react wiring and the emitted stack.
 
 - `/feed.xml` (RSS 2.0), `/404.html`, `/sitemap.xml`, `/robots.txt`.
 - `/search/` — client-side full-text search (Pagefind, indexed post-build).
+- Search facets — place pages emit Pagefind `type`, `category` and `area`
+  filters (plus `type`, `category`, `area` and `image` metadata) from the record
+  itself, so a faceted search UI needs no second index or generator map. The
+  catalogue's filter controls are `data-pagefind-ignore`d so option labels like
+  "Los Angeles (15)" never become search prose. Stories index as `type:Story`.
 - `/redirects.json` — the structured 301 map from the WP URL structure to the
   generated one; the post-build step materializes the host-agnostic
   `dist/_redirects` (Netlify/Cloudflare/static-server compatible).

@@ -126,6 +126,11 @@ if ( class_exists( 'NV_oOS_Media_Studio_Tool_Canvas_Base' ) && ! class_exists( '
 			$width    = max( 1, absint( $document['canvas']['width'] ?? 0 ) );
 			$height   = max( 1, absint( $document['canvas']['height'] ?? 0 ) );
 			$base_id  = isset( $arguments['base_attachment_id'] ) ? absint( $arguments['base_attachment_id'] ) : 0;
+			$user_id  = $this->user_id( $context );
+
+			if ( $base_id > 0 && $user_id > 0 && ! NV_oOS_Media_Studio_Access::can_read_attachment( $base_id, $user_id ) ) {
+				return NV_oOS_Media_Studio_Access::attachment_forbidden( $base_id );
+			}
 
 			if ( $base_id ) {
 				$base_file = get_attached_file( $base_id );
@@ -173,10 +178,6 @@ if ( class_exists( 'NV_oOS_Media_Studio_Tool_Canvas_Base' ) && ! class_exists( '
 				return new WP_Error( 'nvoos_canvas_mask_failed', __( 'The mask could not be encoded.', 'nvoos-media-studio' ), array( 'status' => 500 ) );
 			}
 
-			if ( ! function_exists( 'wp_upload_bits' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/file.php';
-			}
-
 			$upload = wp_upload_bits( 'canvas-mask-' . gmdate( 'Ymd-His' ) . '.png', null, $png );
 
 			if ( ! empty( $upload['error'] ) ) {
@@ -188,7 +189,7 @@ if ( class_exists( 'NV_oOS_Media_Studio_Tool_Canvas_Base' ) && ! class_exists( '
 					'post_mime_type' => 'image/png',
 					'post_title'     => __( 'Canvas mask', 'nvoos-media-studio' ),
 					'post_status'    => 'inherit',
-					'post_author'    => $this->user_id( $context ),
+					'post_author'    => $user_id,
 				),
 				$upload['file']
 			);
@@ -199,7 +200,7 @@ if ( class_exists( 'NV_oOS_Media_Studio_Tool_Canvas_Base' ) && ! class_exists( '
 			}
 
 			if ( $base_id && class_exists( 'WP_MCP_AI_Image_Mask_Validator' ) ) {
-				$validated = WP_MCP_AI_Image_Mask_Validator::validate_attachment( (int) $attachment_id, $base_data, $this->user_id( $context ) );
+				$validated = WP_MCP_AI_Image_Mask_Validator::validate_attachment( (int) $attachment_id, $base_data, $user_id );
 
 				if ( is_wp_error( $validated ) ) {
 					wp_delete_attachment( (int) $attachment_id, true );

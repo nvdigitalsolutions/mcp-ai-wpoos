@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * CampaignResults — a campaign's delivery counters and audience snapshot.
+ * @fileoverview CampaignResults — a campaign's delivery counters and audience snapshot.
  *
+ * Read-only: sent, failed and skipped totals plus the frozen audience
+ * snapshot the send ran against.
  * @package NV_oOS_Pro_Spa
  * @since   3.5.0
  */

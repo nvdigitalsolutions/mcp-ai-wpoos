@@ -1,0 +1,188 @@
+# NV oOS ACP adapter — public npm publishing workflow
+#
+# Publishes @nvdigitalsolutions/nvoos-acp to the PUBLIC npm registry
+# (registry.npmjs.org) so that `npx -y @nvdigitalsolutions/nvoos-acp` works
+# for ACP clients and the official agentclientprotocol/registry listing
+# (registry id `nv-oos`, MIT licence) with zero configuration.
+#
+# Gates before publishing:
+#   1. TypeScript typecheck (the package commits dist/ and carries no
+#      lockfile or devDependencies, so CI supplies the compiler + node types)
+#   2. hermetic unit tests (node:test, no infra needed)
+#   3. npm pack --dry-run tarball inspection
+#
+# Triggers:
+#   - workflow_dispatch (version + tag inputs)
+#   - push tags matching v*.*.*-acp.* (e.g. v0.1.0-acp.1)
+#   - self-referential branch push (registration only; every real step is
+#     guarded so this is a no-op)
+#
+# Authentication: Trusted Publishing (OIDC) — no long-lived NPM_TOKEN.
+#   npm exchanges this workflow's GitHub OIDC token for a short-lived publish
+#   credential and signs the provenance attestation. One-time maintainer setup:
+#     npmjs.com -> Packages -> @nvdigitalsolutions/nvoos-acp -> Settings ->
+#     Trusted Publisher: GitHub Actions, org nvdigitalsolutions, repository
+#     mcp-ai-wpoos, workflow npm-publish-nvoos-acp.yml, allow "npm publish".
+#   Or CLI while logged in as a package maintainer with 2FA:
+#     npm trust github @nvdigitalsolutions/nvoos-acp \
+#       --file npm-publish-nvoos-acp.yml \
+#       --repo nvdigitalsolutions/mcp-ai-wpoos --allow-publish
+#   A new trusted-publisher config must complete its first successful publish
+#   within 2 days or it expires, so add it when the next version is ready.
+
+name: Publish nvoos-acp to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (e.g., 0.1.0). Leave blank to use package.json.'
+        required: false
+        type: string
+        default: ''
+      tag:
+        description: 'Dist-tag (latest for stable releases, alpha for prereleases)'
+        required: false
+        type: choice
+        options:
+          - latest
+          - alpha
+        default: latest
+      dry_run:
+        description: 'Dry run (skip actual publishing)'
+        required: false
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'v*.*.*-acp.*'
+    # Self-referential only: GitHub registers a dispatch-only workflow once it
+    # has run from a push, so this makes it dispatchable on alpha-working before
+    # the file reaches main. Every job is guarded to workflow_dispatch/tag-push
+    # below, so branch pushes are a no-op.
+    branches: [main, alpha-working]
+    paths:
+      - '.github/workflows/npm-publish-nvoos-acp.yml'
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for Trusted Publishing + provenance attestation.
+
+jobs:
+  publish:
+    name: Publish @nvdigitalsolutions/nvoos-acp
+    runs-on: ubuntu-latest
+    # Registration push (branch) runs no steps; only dispatch and tag pushes publish.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Resolve version and dist-tag
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.version }}" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION=$(node -p "require('./packages/nvoos-acp/package.json').version")
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG=alpha
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "📦 Publishing @nvdigitalsolutions/nvoos-acp@${VERSION} (tag: ${TAG})"
+
+      - name: Validate version format
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          TAG="${{ steps.version.outputs.tag }}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.-]+)?$ ]]; then
+            echo "❌ Invalid semver: $VERSION"
+            exit 1
+          fi
+          if [ "$TAG" = "latest" ] && ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "❌ 'latest' requires a stable X.Y.Z version (got: $VERSION). Use tag=alpha for prereleases."
+            exit 1
+          fi
+          echo "✅ Version format valid: $VERSION (tag: $TAG)"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Ensure npm CLI supports trusted publishing
+        run: |
+          # Trusted publishing requires npm CLI >= 11.5.1 (Node >= 22.14).
+          npm install -g npm@^11.5.1
+          npm --version
+
+      - name: Apply version to package.json
+        run: |
+          cd packages/nvoos-acp
+          npm pkg set version="${{ steps.version.outputs.version }}"
+          echo "✅ package.json set to ${{ steps.version.outputs.version }}"
+
+      - name: Install TypeScript toolchain
+        run: |
+          # The package commits dist/ and carries no lockfile or devDependencies,
+          # so CI supplies the compiler and node type definitions locally
+          # (never written to package.json or a lockfile, never packed).
+          cd packages/nvoos-acp
+          npm install --no-save --package-lock=false typescript@5 @types/node@20
+          echo "✅ Toolchain installed"
+
+      - name: 'Gate: TypeScript typecheck'
+        run: |
+          cd packages/nvoos-acp
+          npm run typecheck
+          echo "✅ Typecheck passed"
+
+      - name: 'Gate: hermetic unit tests'
+        run: |
+          cd packages/nvoos-acp
+          npm test
+          echo "✅ All unit tests passed"
+
+      - name: 'Gate: inspect tarball contents'
+        run: |
+          cd packages/nvoos-acp
+          npm pack --dry-run
+          echo "✅ Tarball contents verified"
+
+      # Trusted Publishing: npm exchanges this workflow's OIDC token for a
+      # short-lived publish credential. There is no long-lived NPM_TOKEN to
+      # rotate or leak; NODE_AUTH_TOKEN is deliberately absent.
+      - name: Publish to public npm registry
+        if: github.event.inputs.dry_run != 'true'
+        run: |
+          cd packages/nvoos-acp
+          npm publish --access public --provenance --tag "${{ steps.version.outputs.tag }}"
+          echo "✅ Published @nvdigitalsolutions/nvoos-acp@${{ steps.version.outputs.version }} (tag: ${{ steps.version.outputs.tag }})"
+
+      - name: Dry run summary
+        if: github.event.inputs.dry_run == 'true'
+        run: |
+          echo "🏃 Dry run complete — nothing was published."
+          echo "Would have published: @nvdigitalsolutions/nvoos-acp@${{ steps.version.outputs.version }} (tag: ${{ steps.version.outputs.tag }})"
+
+      - name: Publication summary
+        if: github.event.inputs.dry_run != 'true'
+        run: |
+          echo "## 🎉 @nvdigitalsolutions/nvoos-acp@${{ steps.version.outputs.version }} published to npm"
+          echo ""
+          echo "Consumers (zero config):"
+          echo '  npx -y @nvdigitalsolutions/nvoos-acp'
+          echo '  npx -y @nvdigitalsolutions/nvoos-acp@latest'
+          echo ""
+          echo "Zed external_agents template:"
+          echo '  "nv-oos": { "command": "npx", "args": ["-y", "@nvdigitalsolutions/nvoos-acp@latest"], "env": { "NVOOS_SITE_URL": "https://your-site", "NVOOS_TOKEN": "cred_xxxxx.SECRET", "NVOOS_BACKEND": "wp" } }'
+          echo ""
+          echo "Package page: https://www.npmjs.com/package/@nvdigitalsolutions/nvoos-acp"

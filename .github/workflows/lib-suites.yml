@@ -12,6 +12,12 @@ name: lib suites
 #  1. Neither commits a `composer.lock`. `composer install` therefore has nothing
 #     to install from, so the step is `composer update` — deliberate, not an
 #     oversight. A package that later commits a lock should switch to install.
+#     Because the resolution is fresh every run, `--no-blocking` is required:
+#     Composer refuses to install a version carrying an advisory, and
+#     `laravel/framework` gains advisories faster than this package can pin —
+#     the suite would otherwise go red repo-wide the day one is published,
+#     with no change on our side. The audit output still prints; only the
+#     install-time veto is lifted.
 #
 #  2. Both suites read files from OUTSIDE their package: the MCP, OAuth, OKF,
 #     MJML and tool capture corpora live in `tests/fixtures/`, and
@@ -85,7 +91,10 @@ jobs:
 
       - name: Install dependencies
         working-directory: ${{ matrix.package }}
-        run: composer update --no-interaction --prefer-dist --no-progress
+        # `--no-blocking`: see note 1 at the top — a fresh resolution plus
+        # Composer's install-time advisory veto means an upstream advisory can
+        # turn this job red with no change on our side. The audit still prints.
+        run: composer update --no-interaction --prefer-dist --no-progress --no-blocking
 
       - name: Run the suite
         working-directory: ${{ matrix.package }}

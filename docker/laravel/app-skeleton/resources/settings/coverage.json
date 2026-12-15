@@ -2662,8 +2662,8 @@
     },
     {
       "key": "acp_require_approval",
-      "bucket": "wordpress",
-      "reason": "A WordPress setting. The plugin reads it from wp_options; this admin writes nvoos_tenant_settings, which the plugin never reads, so changing it here has no effect on either runtime.",
+      "bucket": "enforced",
+      "reason": "Read by the ACP prompt stream controller to wire the interactive approval broker onto the tool registry for each turn (Proposal 208).",
       "storage": "acp_require_approval"
     },
     {

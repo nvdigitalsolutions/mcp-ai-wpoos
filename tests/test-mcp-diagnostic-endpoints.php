@@ -178,6 +178,34 @@ class WP_MCP_AI_MCP_Diagnostic_Endpoints_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that initialize echoes the 2025-11-25 protocol revision.
+	 *
+	 * 2025-11-25 is backward compatible for the core initialize/tools surface;
+	 * omitting it from the supported list downgraded clients to 2024-11-05 and
+	 * pushed strict aggregators onto the legacy standalone-SSE path.
+	 */
+	public function test_mcp_endpoint_initialize_negotiates_2025_11_25() {
+		$message = array(
+			'jsonrpc' => '2.0',
+			'id'      => 2,
+			'method'  => 'initialize',
+			'params'  => array(
+				'protocolVersion' => '2025-11-25',
+			),
+		);
+
+		$response = rest_get_server()->dispatch( $this->mcp_request( $message ) );
+		$this->assertSame( 200, $response->get_status(), 'MCP initialize should return 200' );
+
+		$data = $response->get_data();
+		$this->assertSame(
+			'2025-11-25',
+			$data['result']['protocolVersion'],
+			'An offered supported revision must be echoed instead of downgraded to 2024-11-05'
+		);
+	}
+
+	/**
 	 * Test MCP tools/list method.
 	 */
 	public function test_mcp_tools_list_method() {

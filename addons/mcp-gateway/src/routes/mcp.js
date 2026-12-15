@@ -83,9 +83,17 @@ const TOOL_ANNOTATION_OVERRIDES = {
 /**
  * Protocol versions this gateway can speak, newest first. Mirrors the
  * plugin's own MCP negotiation list so every NV oOS surface agrees.
+ *
+ * `2025-11-25` is a backward-compatible revision: its additions (OIDC
+ * discovery, icons, CIMD, URL-mode elicitation, experimental tasks) are
+ * optional and do not change the core initialize/tools surface this gateway
+ * serves. Omitting it sent `initialize` with `protocolVersion: "2025-11-25"`
+ * to the oldest dialect (2024-11-05), which pushes strict aggregators onto
+ * the legacy standalone-SSE path.
  */
 const SUPPORTED_PROTOCOL_VERSIONS = [
 	PROTOCOL_VERSION,
+	'2025-11-25',
 	'2025-06-18',
 	'2025-03-26',
 	'2024-11-05',
@@ -150,7 +158,11 @@ function policyDecision( ctx, slug, toolName, opts = {} ) {
 	const input = {
 		tool: toolName,
 		site: slug,
-		key: ctx.req.gatewayKeyId || 'unknown',
+		// The raw key feeds live matching only (legacy rules list raw keys).
+		// Logs, audit events and the recorder use the safe identity below.
+		key: ctx.req.gatewayKey || ctx.req.gatewayKeyId || 'unknown',
+		keyId: ctx.req.gatewayKeyId || 'unknown',
+		keyLabel: ctx.req.gatewayKeyLabel || null,
 		time: new Date(),
 		country: resolveCountry( ctx.req, ctx.cfg ),
 		claims: ctx.req.gatewayClaims || {},
@@ -410,6 +422,7 @@ async function dispatch( ctx, msg ) {
 				tool: toolName,
 				site: slug,
 				key: ctx.req.gatewayKeyId || 'unknown',
+				keyLabel: ctx.req.gatewayKeyLabel || null,
 				country: resolveCountry( ctx.req, ctx.cfg ),
 				argsKeys: Object.keys( params?.arguments || {} ),
 				traceId: ctx.req.traceId || null,
@@ -564,12 +577,44 @@ async function dispatch( ctx, msg ) {
 }
 
 /**
+ * True when an `Accept` header advertises the optional MCP SSE stream.
+ * Media-type parameters (q-values) are ignored: a client that lists
+ * `text/event-stream` at all is asking the GET endpoint for SSE.
+ *
+ * @param {string|undefined} header Raw Accept header.
+ * @return {boolean} Whether text/event-stream is acceptable.
+ */
+function acceptsEventStream( header ) {
+	if ( ! header ) {
+		return false;
+	}
+	return header
+		.split( ',' )
+		.some( ( part ) => 'text/event-stream' === part.trim().split( ';' )[ 0 ].toLowerCase() );
+}
+
+/**
  * Public discovery handler (mounted before the auth gate in index.js).
+ *
+ * GET serves discovery JSON as a convenience, but MCP Streamable HTTP gives
+ * GET a second meaning: a client that accepts `text/event-stream` is asking
+ * for the optional server→client SSE stream. This gateway does not offer
+ * one, so the spec requires `405 Method Not Allowed` in that case. Answering
+ * with JSON leaves the client waiting for a stream that never arrives.
  *
  * @param {import('express').Request}  req Request.
  * @param {import('express').Response} res Response.
  */
 export function discoveryHandler( req, res ) {
+	if ( acceptsEventStream( req.get( 'accept' ) ) ) {
+		res.set( 'Allow', 'GET, POST' );
+		return res.status( 405 ).json( {
+			error: 'method_not_allowed',
+			message:
+				'No standalone SSE stream at this endpoint. GET returns discovery JSON only when text/event-stream is not requested; use POST /mcp for JSON-RPC.',
+		} );
+	}
+
 	res.json( {
 		name: 'NV oOS Gateway',
 		version: req.app.get( 'gatewayVersion' ),
@@ -585,10 +630,31 @@ export function discoveryHandler( req, res ) {
 				endpoint: `${ req.protocol }://${ req.get( 'host' ) }/mcp`,
 				methods: [ 'GET', 'POST' ],
 				default: true,
-				note: 'MCP 2026-07-28 Streamable HTTP — GET for discovery, POST for JSON-RPC 2.0.',
+				note: 'MCP 2026-07-28 Streamable HTTP — POST for JSON-RPC 2.0; GET returns discovery JSON, or 405 when the client accepts text/event-stream.',
 			},
 		},
 	} );
+}
+
+/**
+ * Validate the `MCP-Protocol-Version` request header.
+ *
+ * Streamable HTTP requires `400 Bad Request` for an invalid or unsupported
+ * protocol version. An absent header is accepted: this gateway is stateless,
+ * negotiates on `initialize`, and older clients do not send it.
+ *
+ * @param {import('express').Request} req Request.
+ * @return {string|null} Error message, or null when acceptable.
+ */
+function protocolVersionError( req ) {
+	const version = req.get( 'MCP-Protocol-Version' );
+	if ( ! version ) {
+		return null;
+	}
+	if ( SUPPORTED_PROTOCOL_VERSIONS.includes( version ) ) {
+		return null;
+	}
+	return `Unsupported MCP-Protocol-Version: ${ version }.`;
 }
 
 /**
@@ -599,6 +665,12 @@ export function discoveryHandler( req, res ) {
 export function mcpRouter() {
 	const router = express.Router();
 	router.post( '/', async ( req, res ) => {
+		const versionError = protocolVersionError( req );
+		if ( versionError ) {
+			const id = Array.isArray( req.body ) ? null : req.body?.id ?? null;
+			return res.status( 400 ).json( rpcError( id, -32600, versionError ) );
+		}
+
 		const cfg = req.app.get( 'gatewayConfig' );
 		const ctx = {
 			req,

@@ -133,9 +133,10 @@
 
 .nvoos-canvas-layers li {
 	display: flex;
-	align-items: center;
-	gap: 3px;
-	padding: 4px;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 4px;
+	padding: 6px;
 	border-radius: 4px;
 }
 
@@ -145,11 +146,28 @@
 }
 
 .nvoos-canvas-layer-name {
-	flex: 1;
+	width: 100%;
+	flex: none;
 	text-align: left;
+	font-weight: 600;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.nvoos-canvas-layer-tools {
+	display: flex;
+	gap: 4px;
+}
+
+.nvoos-canvas-layer-tools button {
+	flex: 0 0 auto;
+	min-height: 28px;
+	padding: 2px 8px;
+}
+
+.nvoos-canvas-layer-delete {
+	margin-left: auto;
 }
 
 .nvoos-canvas-mask-badge,
@@ -180,6 +198,7 @@
 	display: flex;
 	justify-content: center;
 }
+
 
 .nvoos-canvas-mask-controls {
 	display: flex;
@@ -212,6 +231,28 @@
 	flex-direction: column;
 	gap: 12px;
 	min-width: 0;
+}
+
+.nvoos-canvas-side-switcher {
+	display: flex;
+	gap: 4px;
+	padding: 4px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+}
+
+.nvoos-canvas-side-switcher button {
+	flex: 1;
+	min-height: 32px;
+	padding: 4px 6px;
+}
+
+.nvoos-canvas-side-switcher button[aria-pressed='true'],
+.nvoos-canvas-side-switcher button[aria-pressed='true']:hover:not(:disabled) {
+	background: #2271b1;
+	border-color: #2271b1;
+	color: #fff;
 }
 
 .nvoos-canvas-inspector fieldset {
@@ -271,6 +312,11 @@
 	border-radius: 8px;
 }
 
+.nvoos-canvas-main > .nvoos-canvas-graph {
+	width: 100%;
+	max-width: 900px;
+}
+
 .nvoos-canvas-graph h2,
 .nvoos-canvas-proof-view h2 {
 	margin: 0 0 8px;
@@ -284,6 +330,14 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
+}
+
+.nvoos-canvas-masters h3 {
+	margin: 10px 0 4px;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: #646970;
 }
 
 .nvoos-canvas-masters ul,
@@ -380,6 +434,28 @@
 	margin: 8px 0 0;
 	padding-left: 16px;
 	font-size: 12px;
+}
+
+.nvoos-canvas-brand {
+	padding: 12px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+}
+
+.nvoos-canvas-brand h2 {
+	margin: 0 0 8px;
+	font-size: 13px;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.nvoos-canvas-brand h3 {
+	margin: 12px 0 6px;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: #646970;
 }
 
 .nvoos-canvas-brand .nvoos-canvas-swatches ul,

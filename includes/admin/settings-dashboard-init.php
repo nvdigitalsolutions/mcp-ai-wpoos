@@ -30,6 +30,17 @@ require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-orchestration-rend
 // Load dashboard controller.
 require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-settings-dashboard.php';
 
+// Load onboarding support classes before the wizard controller.
+require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-onboarding-blueprints.php';
+require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-onboarding-site-profiler.php';
+require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-onboarding-recommender.php';
+require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-onboarding-pricing.php';
+require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-onboarding-provider-probe.php';
+require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-onboarding-cloud-client.php';
+require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-onboarding-okf-seeder.php';
+require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-onboarding-wizard-v2.php';
+require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-onboarding-verifier.php';
+
 // Load onboarding wizard.
 require_once WP_MCP_AI_PATH . 'includes/admin/class-wp-mcp-ai-onboarding-wizard.php';
 

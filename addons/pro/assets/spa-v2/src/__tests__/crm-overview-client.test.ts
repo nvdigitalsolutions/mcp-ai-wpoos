@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * CRM overview and filtered-deal client tests (Proposal 195 S6).
+ * @fileoverview CRM overview and filtered-deal client tests (Proposal 195 S6).
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';

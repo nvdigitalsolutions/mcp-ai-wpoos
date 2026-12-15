@@ -278,7 +278,15 @@
             "woo_orders",
             "woo_products"
         ],
-        "email-marketing": [],
+        "email-marketing": [
+            "get_brevo_statistics",
+            "get_mailjet_statistics",
+            "manage_brevo_contacts",
+            "manage_mailjet_contacts",
+            "send_brevo_email",
+            "send_mailgun_email",
+            "send_mailjet_email"
+        ],
         "erp-ezuite": [],
         "extended-cognition": [],
         "fashion": [],
@@ -415,8 +423,21 @@
             "paper_store_export",
             "paper_store_import"
         ],
-        "places": [],
+        "places": [
+            "create_place",
+            "delete_place",
+            "enrich_place_coordinates",
+            "enrich_place_details",
+            "get_place",
+            "import_places",
+            "list_places",
+            "place_providers",
+            "research_place",
+            "search_and_save_places",
+            "update_place"
+        ],
         "project-management": [
+            "add_task_dependency",
             "create_project",
             "create_task",
             "delete_project",
@@ -424,6 +445,15 @@
             "get_task_dependencies",
             "list_projects",
             "list_tasks",
+            "para_classify_item",
+            "para_create_area",
+            "para_list_areas",
+            "para_move_to_archives",
+            "para_promote_resource_to_project",
+            "para_update_area",
+            "para_weekly_review",
+            "pm_capture_decision",
+            "remove_task_dependency",
             "update_project",
             "update_task"
         ],

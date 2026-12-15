@@ -3,7 +3,7 @@
  * Plugin Name: NV oOS Forge Bridge
  * Plugin URI:  https://nvdigitalsolutions.com/wpoos
  * Description: Rebuild webhook + preview tokens for sites generated with the NV oOS Astro Forge, plus a form submission bridge for forged JetFormBuilder / Elementor Pro forms and a read-only export of the redirect rules stored by Redirection / Rank Math. Fires a signed GitHub repository_dispatch when content changes (debounced), verifies inbound rebuild triggers with HMAC, mints single-use preview tokens, dispatches static-site form submissions to the native form handlers (origin allowlist, rate limit, honeypot/timestamp, optional Turnstile), normalizes stored redirects for the static build, and publishes a bounded media-library inventory (with alt-text write-back) for the forged site's media manifest.
- * Version:     0.6.0
+ * Version:     0.8.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: NV Digital Solutions
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** Plugin version. */
-define( 'NVOOS_FORGE_BRIDGE_VERSION', '0.6.0' );
+define( 'NVOOS_FORGE_BRIDGE_VERSION', '0.8.0' );
 
 /** Absolute path to this plugin file. */
 define( 'NVOOS_FORGE_BRIDGE_FILE', __FILE__ );
@@ -122,4 +122,38 @@ spl_autoload_register(
 add_action( 'plugins_loaded', array( 'NvoosForgeBridge\\Plugin', 'init' ) );
 if ( did_action( 'plugins_loaded' ) ) {
 	NvoosForgeBridge\Plugin::init();
+}
+
+// Claim engine: create/upgrade the tables, and expose maintenance commands.
+register_activation_hook(
+	__FILE__,
+	static function () {
+		\NvoosForgeBridge\Claims\Schema::install();
+		\NvoosForgeBridge\Claims\Expiry::ensure_scheduled();
+	}
+);
+
+register_deactivation_hook(
+	__FILE__,
+	static function () {
+		\NvoosForgeBridge\Claims\Expiry::unschedule();
+	}
+);
+
+add_action(
+	'plugins_loaded',
+	static function () {
+		if ( class_exists( 'NvoosForgeBridge\Claims\Schema' ) ) {
+			\NvoosForgeBridge\Claims\Schema::maybe_upgrade();
+		}
+	},
+	20
+);
+
+if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'NvoosForgeBridge\Claims_CLI' ) ) {
+	\WP_CLI::add_command( 'nvoos-claims', 'NvoosForgeBridge\Claims_CLI' );
+}
+
+if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'NvoosForgeBridge\Brands_CLI' ) ) {
+	\WP_CLI::add_command( 'nvoos-brands', 'NvoosForgeBridge\Brands_CLI' );
 }

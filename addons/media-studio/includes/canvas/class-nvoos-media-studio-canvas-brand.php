@@ -81,17 +81,27 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Brand' ) ) {
 		/**
 		 * Colour tokens as `{ id, label, value }` rows.
 		 *
+		 * @param object|null $registry Optional token registry (tests, integrations).
 		 * @return array
 		 */
-		public static function get_palette() {
-			if ( ! self::is_available() ) {
-				return array();
+		public static function get_palette( $registry = null ) {
+			if ( null === $registry ) {
+				if ( ! self::is_available() ) {
+					return array();
+				}
+
+				$registry = NV_oOS_Design_System_Plugin::token_registry();
 			}
 
 			$rows = array();
 
-			foreach ( (array) NV_oOS_Design_System_Plugin::token_registry()->get_all() as $token ) {
+			foreach ( (array) $registry->get_all() as $token ) {
 				if ( ! is_object( $token ) || ! isset( $token->type ) || 'color' !== $token->type ) {
+					continue;
+				}
+
+				// Email colours belong to the email template module, not the canvas palette.
+				if ( isset( $token->group ) && 'emails' === $token->group ) {
 					continue;
 				}
 
@@ -101,9 +111,11 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Brand' ) ) {
 					continue;
 				}
 
+				$label = isset( $token->label ) && '' !== (string) $token->label ? (string) $token->label : ( isset( $token->id ) ? (string) $token->id : '' );
+
 				$rows[] = array(
 					'id'    => isset( $token->id ) ? sanitize_key( (string) $token->id ) : '',
-					'label' => isset( $token->name ) ? sanitize_text_field( (string) $token->name ) : ( isset( $token->id ) ? (string) $token->id : '' ),
+					'label' => sanitize_text_field( $label ),
 					'value' => sanitize_hex_color( $value ) ? sanitize_hex_color( $value ) : $value,
 				);
 			}
@@ -114,23 +126,35 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Canvas_Brand' ) ) {
 		/**
 		 * Font tokens as `{ id, label, value }` rows.
 		 *
+		 * @param object|null $registry Optional token registry (tests, integrations).
 		 * @return array
 		 */
-		public static function get_fonts() {
-			if ( ! self::is_available() ) {
-				return array();
+		public static function get_fonts( $registry = null ) {
+			if ( null === $registry ) {
+				if ( ! self::is_available() ) {
+					return array();
+				}
+
+				$registry = NV_oOS_Design_System_Plugin::token_registry();
 			}
 
 			$rows = array();
 
-			foreach ( (array) NV_oOS_Design_System_Plugin::token_registry()->get_all() as $token ) {
+			foreach ( (array) $registry->get_all() as $token ) {
 				if ( ! is_object( $token ) || ! isset( $token->type ) || 'font' !== $token->type ) {
 					continue;
 				}
 
+				// Email fonts belong to the email template module, not the canvas palette.
+				if ( isset( $token->group ) && 'emails' === $token->group ) {
+					continue;
+				}
+
+				$label = isset( $token->label ) && '' !== (string) $token->label ? (string) $token->label : ( isset( $token->id ) ? (string) $token->id : '' );
+
 				$rows[] = array(
 					'id'    => isset( $token->id ) ? sanitize_key( (string) $token->id ) : '',
-					'label' => isset( $token->name ) ? sanitize_text_field( (string) $token->name ) : ( isset( $token->id ) ? (string) $token->id : '' ),
+					'label' => sanitize_text_field( $label ),
 					'value' => isset( $token->value ) ? sanitize_text_field( (string) $token->value ) : '',
 				);
 			}

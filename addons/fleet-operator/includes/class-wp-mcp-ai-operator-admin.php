@@ -73,7 +73,7 @@ class WP_MCP_AI_Operator_Admin {
 					echo wp_kses(
 						sprintf(
 							/* translators: 1: MCP endpoint URL, 2: operators page URL */
-							__( 'Issue scoped credentials so a supervisor agent (Hermes, Zed, Claude Desktop, or any MCP/A2A host) can operate this site within an allowlist. MCP endpoint: <code>%1$s</code>. Editor clients connect via the published npx bridge: <code>npx -y @nvdigitalsolutions/nvoos-mcp-bridge</code>. See the <a href="%2$s">Fleet Operator implementation plan</a>.', 'mcp-ai-wpoos' ),
+							__( 'Issue scoped credentials so a supervisor agent (Hermes, Zed, Claude Desktop, Claude Code, Codex, or any MCP/A2A host) can operate this site within an allowlist. MCP endpoint: <code>%1$s</code>. Editor clients connect via the published npx bridge: <code>npx -y @nvdigitalsolutions/nvoos-mcp-bridge</code>. See the <a href="%2$s">Fleet Operator implementation plan</a>.', 'mcp-ai-wpoos' ),
 							esc_html( $mcp_url ),
 							'https://github.com/nvdigitalsolutions/mcp-ai-wpoos/blob/main/docs/project/proposals/024-hermes-agent-fleet-operator-implementation-plan.md'
 						),
@@ -97,7 +97,7 @@ class WP_MCP_AI_Operator_Admin {
 							<button type="button" class="button" id="wp-mcp-ai-op-reveal" data-show="<?php esc_attr_e( 'Show', 'mcp-ai-wpoos' ); ?>" data-hide="<?php esc_attr_e( 'Hide', 'mcp-ai-wpoos' ); ?>"><?php esc_html_e( 'Show', 'mcp-ai-wpoos' ); ?></button>
 							<button type="button" class="button" id="wp-mcp-ai-op-copy" data-copied="<?php esc_attr_e( 'Copied', 'mcp-ai-wpoos' ); ?>"><?php esc_html_e( 'Copy', 'mcp-ai-wpoos' ); ?></button>
 						</p>
-						<p><?php esc_html_e( 'Add to ~/.hermes/.env:', 'mcp-ai-wpoos' ); ?></p>
+						<p><?php esc_html_e( 'Token environment variable (add to ~/.hermes/.env, or export it in the environment for Claude Code / Codex):', 'mcp-ai-wpoos' ); ?></p>
 						<pre><?php echo esc_html( $result['env'] ); ?></pre>
 						<p><?php esc_html_e( 'Add to ~/.hermes/config.yaml:', 'mcp-ai-wpoos' ); ?></p>
 						<pre><?php echo esc_html( $result['yaml'] ); ?></pre>
@@ -108,6 +108,18 @@ class WP_MCP_AI_Operator_Admin {
 						<?php if ( ! empty( $result['claude'] ) ) : ?>
 							<p><?php esc_html_e( 'Add to Claude Desktop / Cursor / VS Code (mcpServers):', 'mcp-ai-wpoos' ); ?></p>
 							<pre><?php echo esc_html( $result['claude'] ); ?></pre>
+						<?php endif; ?>
+						<?php if ( ! empty( $result['claude_code'] ) ) : ?>
+							<p><?php esc_html_e( 'Add to .mcp.json (Claude Code, project scope):', 'mcp-ai-wpoos' ); ?></p>
+							<pre><?php echo esc_html( $result['claude_code'] ); ?></pre>
+							<?php if ( ! empty( $result['claude_code_command'] ) ) : ?>
+								<p><?php esc_html_e( 'Or add it with the CLI (stores the variable reference, not the secret):', 'mcp-ai-wpoos' ); ?></p>
+								<pre><?php echo esc_html( $result['claude_code_command'] ); ?></pre>
+							<?php endif; ?>
+						<?php endif; ?>
+						<?php if ( ! empty( $result['codex'] ) ) : ?>
+							<p><?php esc_html_e( 'Add to ~/.codex/config.toml:', 'mcp-ai-wpoos' ); ?></p>
+							<pre><?php echo esc_html( $result['codex'] ); ?></pre>
 						<?php endif; ?>
 					</details>
 					<script>
@@ -361,14 +373,26 @@ class WP_MCP_AI_Operator_Admin {
 			$created['record']['allowed_tools']
 		);
 
-		$site_url = untrailingslashit( home_url( '/' ) );
-		$zed      = WP_MCP_AI_Operator_Config_Generator::generate_zed_json(
+		$site_url    = untrailingslashit( home_url( '/' ) );
+		$zed         = WP_MCP_AI_Operator_Config_Generator::generate_zed_json(
 			$created['record']['label'],
 			$site_url,
 			$created['token'],
 			$created['record']['allowed_tools']
 		);
-		$claude   = WP_MCP_AI_Operator_Config_Generator::generate_claude_json(
+		$claude      = WP_MCP_AI_Operator_Config_Generator::generate_claude_json(
+			$created['record']['label'],
+			$site_url,
+			$created['token'],
+			$created['record']['allowed_tools']
+		);
+		$claude_code = WP_MCP_AI_Operator_Config_Generator::generate_claude_code_json(
+			$created['record']['label'],
+			$site_url,
+			$created['token'],
+			$created['record']['allowed_tools']
+		);
+		$codex       = WP_MCP_AI_Operator_Config_Generator::generate_codex_toml(
 			$created['record']['label'],
 			$site_url,
 			$created['token'],
@@ -378,11 +402,14 @@ class WP_MCP_AI_Operator_Admin {
 		set_transient(
 			self::RESULT_TRANSIENT . get_current_user_id(),
 			array(
-				'token'  => $created['token'],
-				'yaml'   => $generated['yaml'],
-				'env'    => $generated['env'],
-				'zed'    => $zed,
-				'claude' => $claude,
+				'token'               => $created['token'],
+				'yaml'                => $generated['yaml'],
+				'env'                 => $generated['env'],
+				'zed'                 => $zed,
+				'claude'              => $claude,
+				'claude_code'         => $claude_code['json'],
+				'claude_code_command' => $claude_code['command'],
+				'codex'               => $codex['toml'],
 			),
 			10 * MINUTE_IN_SECONDS
 		);

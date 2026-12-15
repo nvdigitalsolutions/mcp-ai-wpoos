@@ -68,6 +68,40 @@ build even though nothing needs building. Deployment settings:
 No runtime, no `/api`, no preview route. Media localization (`media.mode`) lives
 under `dist/media` — see the astro-forge `reference/performance-budget.md`.
 
+- **`astro build` empties `dist/`, including `dist/media`.** Run the media pass
+  **after the final build** and before `mirror-push`; a deploy from a bare build
+  hotlinks the CMS. Verify `dist/media` is non-empty and that only social
+  metadata (`og:image` / `twitter:image`) still names the CMS origin. On a slow
+  host the pass can exceed 30 minutes; `NVOOS_FORGE_MEDIA_REENCODE=0` +
+  `NVOOS_FORGE_MEDIA_INTRINSIC=0` completes it without WebP/dimension work
+  (astro-forge `reference/directory-content-hardening.md` §5).
+- **The pass replaces 4xx assets with `media/unavailable.svg`.** If the CMS has
+  the file but the local export omitted size variants, run
+  `wp media regenerate --only-missing` (the CLI image needs
+  `--entrypoint php -d memory_limit=1024M`) and re-run the pass.
+- **Verify references, not just directory size.** A build-wide cap (default
+  500 MB) can stop localization early while `dist/media` is non-empty. After
+  the pass, every `<img>`/`<source>` naming the CMS origin in
+  `dist/**/*.html` must be gone; only `og:image`, `twitter:image` and JSON-LD
+  stay absolute. Set `profile.media.maxTotalMb` above the measured media size.
+- **Point social metadata at production before the deploy build.**
+  `og:image`/`twitter:image` are absolute to `WP_SITE_URL` (or the profile
+  `url`); a staging or localhost origin ships cards that fail publicly.
+  Rebuild after setting it. A Photon (`iN.wp.com`) URL fails the BUILD during
+  `<Image>` sizing, not the pass — see the astro-forge
+  `reference/media-localization.md`.
+- **The workflow builds on a clean runner.** A loopback `WP_SITE_URL`
+  (`127.0.0.1`, `localhost`) cannot be fetched there. `deploy-config` now emits
+  `WP_SITE_URL: ${{ vars.FORGE_CMS_URL }}` and gates the job on that variable
+  when the profile URL is loopback; set the variable to a public merged CMS
+  before expecting a deploy. `deploy.buildEnv` entries accept `value`, `secret`,
+  or `variable` (the last emits `${{ vars.NAME }}` and gates the job).
+- **A staging CMS is not automatically the merged source.** Verify post/page
+  counts, the latest date, and the directory CPT/REST shape before wiring CI: a
+  2022 backup, an HTTP-gated staging host, or a `listings` CPT where the build
+  expects `mcp_ai_place` produces a partial site. A holding page can hide the
+  front end while REST is current, so check the API, not the HTML title.
+
 ## Tier 2 — managed (`deploy.runtime: "managed"`)
 
 - **Fails closed.** `mirror-push` exits 1 when the tree has no `server.js`, so a
@@ -171,6 +205,17 @@ report the exact target settings and have the operator change them in the
 Cloudways panel, then redeploy. Do not retry the write or conclude the app is
 broken — the token is read-only on that endpoint, nothing was saved.
 
+**One application port per app on a shared Velocity server.** Every app
+defaults to 3000, and the port lives in the deployment settings, not the tree.
+Two apps on one server then collide: the second crash-loops (`Application
+failed to start - at least 15 restart(s) detected`) and Nginx keeps proxying its
+hostname to port 3000, so that hostname serves the OTHER site (2026-12-13: the
+NUGL preview returned Dapper Jamaican's HTML and 404'd its own place pages).
+Diagnose with `velocity_app_list` (apps sharing a `server_id`) plus a `GET /`
+title check; fix by setting a unique Application Port (e.g. 3001) in the panel
+and redeploying. After a managed cutover always compare the served `<title>`
+with the expected site - a healthy 200 is not proof of the right app.
+
 ## The step everyone forgets
 
 **A mirror push does not always redeploy the app — check `auto_deploy` first.**
@@ -201,6 +246,31 @@ curl -s  "https://<app-host>/" | grep -o 'name="generator" content="[^"]*"'
 Read the app root, not the domain: `deploy.publicOrigin` may equal `url`, so
 `https://<domain>/` can still be WordPress while the forged app runs on
 `https://<something>.cloudwaysnodeapps.com/`.
+
+### `success` but the origin still serves the old build (2026-12-14)
+
+`velocity_deployment_history_list` matched the pushed commit and read
+`success`, the build log ended with "SSR application started with PM2" — yet
+`last-modified` never moved, the HTML still referenced the previous CSS hash,
+and the new hashed asset 404'd. The app error log was empty, so this is not a
+crash: the release was pulled but **PM2 kept the old process**.
+
+The fleet token is read-only for every repair endpoint —
+`service_restart` (`pm2-node-app`), `velocity_build_config_update` and
+`git_pull` all return **403 `insufficient_scope`**. Do not retry them, and do
+not conclude the artifact is wrong.
+
+Operator action (Cloudways panel → the app):
+
+1. Check **Application Port** is unique per app on the server. Two apps on one
+   Velocity server both default to 3000, and the second cannot bind.
+2. Restart the app / PM2 process (or Deployment via Git → Pull), then confirm
+   the deployment log restarts and `last-modified` changes.
+
+Verify by **asset hash**, not status: fetch the HTML, extract
+`/_astro/Base.<hash>.css`, and require that file to be 200. Cloudflare can keep
+serving the old cached response (including a soft-404 HTML page cached under an
+image URL) after the app has swapped — append a cache-buster to test origin.
 
 ### Locked / hand-edited sites
 
@@ -344,10 +414,22 @@ node scripts/forge.mjs verify sites/<name>.json --target <dir> --minimal --fonts
   the snapshot before the network and a dead derivative cannot silently
   un-ship a font or photo.
 - **Forms.** The PUBLIC Turnstile site key lives in `forms.turnstile.siteKey`;
-  the paired secret must be set in the **Velocity app environment** as
-  `TURNSTILE_SECRET` (never the profile/repo). After a cutover or key rotation,
-  check the widget renders and submit one real enquiry — a key/secret mismatch
-  is a runtime `siteverify` rejection, not a build failure.
+  the paired secret does not, and where it goes depends on `forms.delivery`:
+  `direct` keeps it in the **Velocity app environment** as `TURNSTILE_SECRET`,
+  while `bridge` keeps it on the WordPress side as the
+  `nvoos_forge_bridge_forms_captcha_secret` option (with
+  `…_captcha_provider=turnstile` and `…_captcha_site_key` beside it). Neither
+  secret belongs in the profile or the repository.
+- **Ship the widget before enabling the secret.** The bridge fails closed, so
+  setting `…_captcha_provider` while the deployed site still renders no widget
+  locks every visitor out. Deploy the site, confirm `data-sitekey` is in the
+  live HTML, then flip the provider. Undo in one line:
+  `wp option update nvoos_forge_bridge_forms_captcha_provider ''`.
+- After a cutover or key rotation, check the widget renders and submit one real
+  enquiry — a key/secret mismatch is a runtime `siteverify` rejection, not a
+  build failure. A widget only issues tokens on hostnames in its Cloudflare
+  domain list, so **every host the site is previewed on needs its own entry**,
+  and the bridge pins the verified hostname to the allowlisted origin.
 - **Build id.** `FORGE_BUILD_ID` is baked into every page as
   `<meta name="forge-build">` and into `deploy.json`; CI sets it from
   `${GITHUB_SHA}-${GITHUB_RUN_ID}`. The monorepo smoke runs `forge deployed`
@@ -590,6 +672,54 @@ flood, the token/provenance checks stop a single crafted request.
     (or branch straight off `origin/alpha-working`). When a merged fix
     “disappears” in production, diff the built artifact against the template at
     `origin/alpha-working` before debugging the code.
+
+21. **A boot crash leaves no usable log — read the deployment build log.**
+    `get_app_logs` with `resource=apache` is **empty** for a Velocity app and the
+    `access` log carries no PM2 stderr, so a crash-loop (`Application failed to
+    start - at least 15 restart(s) detected`) is invisible over the MCP. Only
+    `velocity_deployment_get` tells the truth: it returns a **signed S3 URL** for
+    the deployment's install/build/start output. Read that before changing
+    anything. A deployment can also sit at `pending` indefinitely while the app
+    keeps serving the previous release, so "nothing deployed" and "deployed and
+    crashed" look identical from the hostname. SSH into the Velocity server is
+    not a workaround — the app user rejects the fleet key and `ssh_key_create`
+    is `insufficient_scope`.
+
+22. **A server-output build can drop pages while every log stays green — count
+    the artifact.** Switching a site from static to `output: 'server'` inverts
+    the default: routes that were implicitly prerendered become on-demand and
+    leave the tree, with no warning from `npm run build` (`astro check` renders
+    the pages, it does not emit them). Count `dist/client/**/*.html` in the
+    **mirror branch** and compare it with the site's last static build: exact
+    parity is the pass condition, not exit 0. The forge now walks `src/pages`
+    instead of listing routes (see
+    `mcp-ai-wpoos-astro-forge/reference/gotchas.md`), so a mismatch means the
+    site was built from a worktree that predates that fix (gotcha 20). Use a
+    Node walker for the count — `find` under MSYS undercounts badly.
+
+23. **`/deploy.json` is not reachable over HTTP on the managed tier.** The
+    Astro node adapter serves `dist/client`, and `deploy.json` sits at the
+    artifact ROOT, so the app answers 404 for it even when the deploy is
+    perfect. Verify it in the BRANCH (`gh api … contents/deploy.json?ref=site/
+    <name>` → `runtime: managed`), never with a curl. The same reasoning covers
+    any root-level file (`server.js`, `package.json`): they ship, they are not
+    served. On the static tier the publish root IS the web root, so the file
+    serves normally — which is why this trap only bites after a managed
+    cutover. Likewise `/api/revalidate` answering **503** is correct on a fully
+    prerendered site (fail-closed, nothing to invalidate); 404 would be the
+    failure.
+
+24. **A slow CMS aborts the build with a timeout that reads like a crash.**
+    The WP loader's per-request timeout is ~5 s. A source that answers in
+    10–15 s per 100 records (an uncached local stack, an Elementor-heavy
+    origin) trips it mid-sync, and the log shows only `The operation was
+    aborted due to timeout` — on Windows followed by a libuv assertion
+    (`!(handle->flags & UV_HANDLE_CLOSING)`, `win/async.c`), which looks like a
+    native crash and sends you hunting the wrong bug. Raise it with
+    `WP_FETCH_TIMEOUT_MS` (milliseconds) for that build; `content.config.ts`
+    wires it into every collection. Measure first — `curl -w
+    '%{time_total}'` on `wp/v2/<collection>?per_page=100` tells you whether you
+    are looking at this or a real failure.
 
 ## Mirror-push mechanics (verified 2026-11-24)
 

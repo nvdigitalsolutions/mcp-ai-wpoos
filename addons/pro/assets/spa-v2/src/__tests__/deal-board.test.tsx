@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * DealBoard behaviour tests (Proposal 195 S1).
+ * @fileoverview DealBoard behaviour tests (Proposal 195 S1).
  *
  * Pins the two move paths: the pointer drag (dataTransfer) and the keyboard
  * "Move to…" select — the WCAG 2.5.7 dragging alternative.

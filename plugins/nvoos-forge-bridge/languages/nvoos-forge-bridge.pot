@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: NV oOS Forge Bridge 0.3.4\n"
+"Project-Id-Version: NV oOS Forge Bridge 0.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nvoos-forge-bridge\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-26T14:17:43+00:00\n"
+"POT-Creation-Date: 2026-12-10T21:27:16+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: nvoos-forge-bridge\n"
@@ -26,7 +26,7 @@ msgstr ""
 
 #. Description of the plugin
 #: nvoos-forge-bridge.php
-msgid "Rebuild webhook + preview tokens for sites generated with the NV oOS Astro Forge, plus a form submission bridge for forged JetFormBuilder / Elementor Pro forms and a read-only export of the redirect rules stored by Redirection / Rank Math. Fires a signed GitHub repository_dispatch when content changes (debounced), verifies inbound rebuild triggers with HMAC, mints single-use preview tokens, dispatches static-site form submissions to the native form handlers (origin allowlist, rate limit, honeypot/timestamp, optional Turnstile), and normalizes stored redirects for the static build."
+msgid "Rebuild webhook + preview tokens for sites generated with the NV oOS Astro Forge, plus a form submission bridge for forged JetFormBuilder / Elementor Pro forms and a read-only export of the redirect rules stored by Redirection / Rank Math. Fires a signed GitHub repository_dispatch when content changes (debounced), verifies inbound rebuild triggers with HMAC, mints single-use preview tokens, dispatches static-site form submissions to the native form handlers (origin allowlist, rate limit, honeypot/timestamp, optional Turnstile), normalizes stored redirects for the static build, and publishes a bounded media-library inventory (with alt-text write-back) for the forged site's media manifest."
 msgstr ""
 
 #. Author of the plugin
@@ -39,238 +39,360 @@ msgstr ""
 msgid "https://nvdigitalsolutions.com"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-plugin.php:78
-#: includes/class-nvoos-forge-bridge-plugin.php:79
-#: includes/class-nvoos-forge-bridge-settings.php:458
+#: includes/class-nvoos-forge-bridge-plugin.php:89
+#: includes/class-nvoos-forge-bridge-plugin.php:90
+#: includes/class-nvoos-forge-bridge-settings.php:574
 msgid "Forge Bridge"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:343
+#: includes/class-nvoos-forge-bridge-settings.php:428
 msgid "You are not allowed to change these settings."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:460
+#: includes/class-nvoos-forge-bridge-settings.php:576
 msgid "Fires a signed GitHub repository_dispatch when content changes, so the Astro Forge rebuilds the generated frontend. Configure the target repository, a token with dispatch rights, and a shared HMAC secret."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:463
+#: includes/class-nvoos-forge-bridge-settings.php:579
 msgid "Settings saved."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:466
+#: includes/class-nvoos-forge-bridge-settings.php:582
 msgid "The rebuild webhook is not fully configured — content changes will not trigger rebuilds yet."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:469
+#: includes/class-nvoos-forge-bridge-settings.php:585
 msgid "Form submissions are not enabled — enable the bridge and allowlist your static origin before the forged forms go live."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:472
+#: includes/class-nvoos-forge-bridge-settings.php:588
 msgid "Redirect export is enabled but no supported redirect plugin (Redirection or Rank Math) was detected — the endpoint will return an empty list."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:477
+#: includes/class-nvoos-forge-bridge-settings.php:591
+msgid "The revalidate endpoint points at this WordPress host. The /api/revalidate route lives on the public Astro frontend; a CMS URL answers 404."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:594
+msgid "The forms allowlist contains only this WordPress host. The managed frontend submits its own Origin; add the public frontend origin or every submission is rejected."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:599
 msgid "Rebuild webhook"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:480
+#: includes/class-nvoos-forge-bridge-settings.php:602
 msgid "Enable rebuild webhook"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:484
+#: includes/class-nvoos-forge-bridge-settings.php:606
 msgid "GitHub dispatches URL"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:487
+#: includes/class-nvoos-forge-bridge-settings.php:609
 msgid "Empty disables the webhook."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:491
+#: includes/class-nvoos-forge-bridge-settings.php:613
 msgid "GitHub token"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:494
+#: includes/class-nvoos-forge-bridge-settings.php:616
 msgid "A repo-scoped token with dispatch rights. Leave blank to keep the stored value."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:498
+#: includes/class-nvoos-forge-bridge-settings.php:620
 msgid "HMAC secret"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:501
+#: includes/class-nvoos-forge-bridge-settings.php:623
 msgid "Signs outbound dispatch payloads and verifies inbound rebuild triggers. Leave blank to keep the stored value."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:505
+#: includes/class-nvoos-forge-bridge-settings.php:627
 msgid "Dispatch event type"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:509
+#: includes/class-nvoos-forge-bridge-settings.php:631
 msgid "Revalidate endpoint (managed sites)"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:512
+#: includes/class-nvoos-forge-bridge-settings.php:634
 msgid "Purges the managed frontend cache by tag in seconds. Set this to the site's /api/revalidate URL and the shared NVOOS_REVALIDATE_TOKEN. Empty disables the hop; the GitHub dispatch still rebuilds."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:516
+#: includes/class-nvoos-forge-bridge-settings.php:638
 msgid "Revalidate token"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:519
+#: includes/class-nvoos-forge-bridge-settings.php:641
 msgid "Must equal the site's NVOOS_REVALIDATE_TOKEN. Leave blank to keep the stored value."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:524
+#: includes/class-nvoos-forge-bridge-settings.php:646
 msgid "Forms (forged frontend submissions)"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:526
+#: includes/class-nvoos-forge-bridge-settings.php:648
 msgid "The forged static site rebuilds your JetFormBuilder / Elementor Pro forms and posts submissions to this plugin, which dispatches them to the native handler — validation, storage, mail, and post-submit actions run exactly as on WordPress. The static origin must be allowlisted below (one per line)."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:530
+#: includes/class-nvoos-forge-bridge-settings.php:652
 msgid "Enable form submissions"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:534
+#: includes/class-nvoos-forge-bridge-settings.php:656
 msgid "Static origins (allowlist)"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:537
+#: includes/class-nvoos-forge-bridge-settings.php:659
 msgid "The static site origin(s) allowed to submit — one full origin per line. Requests from any other origin are rejected."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:541
+#: includes/class-nvoos-forge-bridge-settings.php:663
 msgid "Captcha (optional)"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:544
+#: includes/class-nvoos-forge-bridge-settings.php:666
 msgid "None"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:545
+#: includes/class-nvoos-forge-bridge-settings.php:667
 msgid "Cloudflare Turnstile"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:547
+#: includes/class-nvoos-forge-bridge-settings.php:669
 msgid "When set, every submission must carry a fresh Turnstile token (action and hostname are pinned to your allowlisted origin)."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:551
+#: includes/class-nvoos-forge-bridge-settings.php:673
 msgid "Turnstile site key"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:555
+#: includes/class-nvoos-forge-bridge-settings.php:677
 msgid "Turnstile secret"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:558
+#: includes/class-nvoos-forge-bridge-settings.php:680
 msgid "Leave blank to keep the stored value."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:562
+#: includes/class-nvoos-forge-bridge-settings.php:684
 msgid "Stored redirects (static site export)"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:564
+#: includes/class-nvoos-forge-bridge-settings.php:686
 msgid "Exports the redirect rules your redirect plugin already stores — Redirection (redirection_items) and Rank Math (rank_math_redirections) — so the forged static site keeps every legacy URL alive on cutover day. Only enabled, exact URL matches are exported: regex, query-scoped, and non-URL match types cannot be expressed portably in a static _redirects file and are reported as skipped counts, never silently widened."
 msgstr ""
 
 #. translators: %s: comma-separated provider names.
-#: includes/class-nvoos-forge-bridge-settings.php:566
+#: includes/class-nvoos-forge-bridge-settings.php:688
 #, php-format
 msgid "Detected: %s."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:568
+#: includes/class-nvoos-forge-bridge-settings.php:690
 msgid "No supported redirect plugin detected."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:573
+#: includes/class-nvoos-forge-bridge-settings.php:695
 msgid "Enable redirect export"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:576
+#: includes/class-nvoos-forge-bridge-settings.php:698
 msgid "Publishes GET /wp-json/nvoos-forge/v1/redirects — read-only, bounded to 500 rules, and safe to leave off when you are not building a static frontend."
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:580
+#: includes/class-nvoos-forge-bridge-settings.php:702
 msgid "Export token (optional)"
 msgstr ""
 
-#: includes/class-nvoos-forge-bridge-settings.php:583
+#: includes/class-nvoos-forge-bridge-settings.php:705
 msgid "When set, callers must send the same value in the X-Forge-Redirects-Token header (or as a Bearer token). Leave blank to keep the stored value; set it to protect your URL structure from public discovery."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:104
+#: includes/class-nvoos-forge-bridge-settings.php:709
+msgid "Media inventory (forged frontends)"
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:711
+msgid "Publishes GET /wp-json/nvoos-forge/v1/media — a bounded, cacheable inventory of the image library with dimensions, alt text and the product each image belongs to. A forged site uses it to build its media manifest, so editorial and lifestyle photography can be curated without WP-CLI access. Requesting ?attached=none lists the unattached shots that are usually the editorial set."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:715
+msgid "Enable media inventory"
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:718
+msgid "Read-only and bounded to 2,000 images. Safe to leave on: attachment URLs, titles and alt text are already public wherever the image renders."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:722
+msgid "Inventory token (optional)"
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:725
+msgid "When set, callers must send the same value in the X-Forge-Media-Token header (or as a Bearer token). Leave blank to keep the stored value."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:729
+msgid "Public site (CMS front-end redirect)"
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:731
+msgid "When a forged frontend owns the public domain, the CMS is a content store. Enable this to send front-end visitors to the public site while leaving /wp-admin, the REST API, cron, AJAX and previews on the CMS."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:735
+msgid "Redirect the CMS front end"
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:738
+msgid "301s every front-end request to the public origin, preserving the path and query string."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:742
+msgid "Public origin"
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:745
+msgid "The forged frontend origin, e.g. https://www.example.com. Empty disables the redirect. A NVOOS_FORGE_PUBLIC_ORIGIN constant in wp-config overrides this."
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:749
+msgid "Let editors through"
+msgstr ""
+
+#: includes/class-nvoos-forge-bridge-settings.php:752
+msgid "Signed-in users who can edit posts keep browsing the CMS front end, so the admin-bar \"Visit Site\" link and post previews still work."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-colours.php:78
+msgid "Bypass the ten-minute cache."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-forms.php:131
 msgid "Form submissions are disabled on this site."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:111
+#: includes/rest/class-nvoos-forge-bridge-forms.php:140
+#: includes/rest/class-nvoos-forge-bridge-forms.php:146
 msgid "The request origin is not allowed."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:117
-msgid "Too many submissions — try again later."
-msgstr ""
-
-#: includes/rest/class-nvoos-forge-bridge-forms.php:147
+#: includes/rest/class-nvoos-forge-bridge-forms.php:186
 msgid "Captcha verification failed."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:237
+#: includes/rest/class-nvoos-forge-bridge-forms.php:272
 msgid "Accepted."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:439
+#: includes/rest/class-nvoos-forge-bridge-forms.php:395
+msgid "The Idempotency-Key header and the idempotency_key field disagree."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-forms.php:408
+msgid "The idempotency key must be 1–128 characters: letters, digits, dot, underscore, colon or hyphen."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-forms.php:482
+msgid "This idempotency key was already used with a different payload."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-forms.php:490
+msgid "A request with this idempotency key is still being processed."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-forms.php:754
+msgid "Too many submissions — try again later."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-forms.php:787
+#: includes/rest/class-nvoos-forge-bridge-forms.php:794
+msgid "The submission is too large."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-forms.php:800
 msgid "Invalid JSON body."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:447
+#: includes/rest/class-nvoos-forge-bridge-forms.php:808
 msgid "The form identifier is required."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:462
+#: includes/rest/class-nvoos-forge-bridge-forms.php:823
 msgid "No form fields were submitted."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:485
+#: includes/rest/class-nvoos-forge-bridge-forms.php:889
 msgid "Too many form fields."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:534
-#: includes/rest/class-nvoos-forge-bridge-forms.php:549
+#: includes/rest/class-nvoos-forge-bridge-forms.php:942
+#: includes/rest/class-nvoos-forge-bridge-forms.php:957
 msgid "The form does not exist on this site."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:543
+#: includes/rest/class-nvoos-forge-bridge-forms.php:951
 msgid "The Elementor form needs the post_id of the page that carries it."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:551
+#: includes/rest/class-nvoos-forge-bridge-forms.php:959
 msgid "No form handler (JetFormBuilder or Elementor Pro) is active on this site."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:698
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1106
 msgid "The JetFormBuilder handler is not available."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:742
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1150
 msgid "The JetFormBuilder handler did not produce a response."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:840
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1248
 msgid "The Elementor Pro form handler is not available."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:855
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1263
 msgid "The Elementor Pro handler did not produce a response."
 msgstr ""
 
-#: includes/rest/class-nvoos-forge-bridge-forms.php:899
-#: includes/rest/class-nvoos-forge-bridge-forms.php:928
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1307
+#: includes/rest/class-nvoos-forge-bridge-forms.php:1336
 msgid "The form handler returned an unrecognized response."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-media.php:130
+msgid "Items per page."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-media.php:136
+msgid "Page number."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-media.php:142
+msgid "Filter by whether the image has a parent post."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-media.php:148
+msgid "Only images at least this wide."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-media.php:175
+msgid "The media inventory is disabled in Settings → Forge Bridge."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-media.php:199
+msgid "A valid media token is required."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-media.php:213
+msgid "You need the upload_files capability to update alt text."
+msgstr ""
+
+#: includes/rest/class-nvoos-forge-bridge-media.php:430
+msgid "Provide a non-empty \"items\" array of { id, alt }."
 msgstr ""
 
 #: includes/rest/class-nvoos-forge-bridge-rebuild.php:97

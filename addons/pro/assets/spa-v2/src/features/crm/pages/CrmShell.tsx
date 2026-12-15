@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * CrmShell — the CRM workspace frame (Proposal 195 S1).
+ * @fileoverview CrmShell — the CRM workspace frame (Proposal 195 S1).
  *
  * One header, one tab strip and an outlet for the Contacts, Companies, Deals
  * and Records surfaces. The shell owns the capability gate: when the server
@@ -36,6 +36,7 @@ const CRM_TABS: CrmTab[] = [
 	{ to: '/crm/campaigns', label: __( 'Campaigns', 'nvoos-pro-spa' ) },
 	{ to: '/crm/insights', label: __( 'Insights', 'nvoos-pro-spa' ) },
 	{ to: '/crm/records', label: __( 'Records', 'nvoos-pro-spa' ) },
+	{ to: '/crm/workspace', label: __( 'Workspace', 'nvoos-pro-spa' ) },
 ];
 
 /**

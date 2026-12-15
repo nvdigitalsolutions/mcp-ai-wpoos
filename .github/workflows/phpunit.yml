@@ -346,7 +346,10 @@ jobs:
   # In-memory SQLite and no services: the suite is deterministic and
   # self-contained, which is why it starts blocking. `composer update`
   # rather than `install` because `lib/*/composer.lock` is deliberately
-  # untracked in this repository.
+  # untracked in this repository — and a fresh resolution means Composer's
+  # install-time advisory veto can fail this job the day `laravel/framework`
+  # gains an advisory, with no change on our side. `--no-blocking` lifts that
+  # veto for the test resolution only; the audit output still prints.
   # ────────────────────────────────────────────────
   laravel-adapter:
     runs-on: ubuntu-latest
@@ -365,7 +368,7 @@ jobs:
 
       - name: Install adapter dependencies
         working-directory: lib/laravel-adapter
-        run: composer update --no-interaction --prefer-dist
+        run: composer update --no-interaction --prefer-dist --no-blocking
 
       - name: Run the adapter suite
         working-directory: lib/laravel-adapter

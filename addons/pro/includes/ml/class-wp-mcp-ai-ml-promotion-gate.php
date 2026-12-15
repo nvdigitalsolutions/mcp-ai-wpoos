@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Nvoos\Core\Domain\Ml\Service\MetricDirection;
 use Nvoos\Core\Domain\Ml\ValueObject\ModelArtifact;
 
 /**
@@ -42,8 +43,209 @@ class WP_MCP_AI_ML_Promotion_Gate {
 
 	/**
 	 * Metrics where a lower value is better.
+	 *
+	 * Retained for callers that referenced it. Admission itself now delegates
+	 * to `MetricDirection`, so a prefixed metric such as `val_rmse` is also
+	 * read as lower-is-better.
 	 */
 	const LOWER_IS_BETTER = array( 'rmse', 'mae', 'mape', 'log_loss', 'brier', 'brier_score' );
+
+	/**
+	 * Whether promotion must be backed by frozen evidence.
+	 *
+	 * An artifact trained under a dataset contract always needs evidence: the
+	 * contract is a claim about the population, and evidence is what makes the
+	 * claim checkable. Artifacts without one keep the pre-contract path, so an
+	 * upgrade does not strand models that were never trained under a contract.
+	 *
+	 * The filter exists for estates that want evidence required everywhere
+	 * before every model carries a contract.
+	 *
+	 * @param ModelArtifact $artifact Candidate artifact.
+	 * @return bool
+	 */
+	private static function evidence_required( ModelArtifact $artifact ) {
+		if ( null !== $artifact->datasetContract() ) {
+			return true;
+		}
+
+		/**
+		 * Filter whether every promotion requires frozen evidence.
+		 *
+		 * @param bool          $required Default false.
+		 * @param ModelArtifact $artifact Candidate artifact.
+		 */
+		return (bool) apply_filters( 'wp_mcp_ai_ml_require_evidence', false, $artifact );
+	}
+
+	/**
+	 * Verify that frozen evidence backs a candidate.
+	 *
+	 * @param ModelArtifact $artifact Candidate artifact.
+	 * @return array{ok:bool,reason:string,errors:list<string>,run_id:string|null}
+	 */
+	private static function evidence_check( ModelArtifact $artifact ) {
+		$report = array(
+			'ok'     => false,
+			'reason' => 'evidence_unavailable',
+			'errors' => array(),
+			'run_id' => null,
+		);
+
+		if ( ! class_exists( 'WP_MCP_AI_ML_Evidence_Store' ) ) {
+			return $report;
+		}
+
+		$evidence = WP_MCP_AI_ML_Evidence_Store::latest_for_artifact( $artifact->id() );
+		if ( null === $evidence ) {
+			$report['reason'] = 'missing_evidence';
+
+			return $report;
+		}
+
+		$report['run_id'] = $evidence->runId();
+		$verdict          = $evidence->verify( $artifact );
+		$report['errors'] = $verdict['errors'];
+
+		if ( empty( $verdict['valid'] ) ) {
+			$report['reason'] = 'evidence_mismatch';
+
+			return $report;
+		}
+
+		$report['ok']     = true;
+		$report['reason'] = 'verified';
+
+		return $report;
+	}
+
+	/**
+	 * Whether a candidate must beat its simple-model baseline.
+	 *
+	 * The baseline policy already records a reference model's holdout metrics on
+	 * every supervised run. Requiring a positive gain is still opt-in: on a small
+	 * or noisy holdout a legitimate candidate can lose to the simpler model by a
+	 * hair, and blocking promotion on that would teach operators to disable the
+	 * gate. Estates that want the stricter reading turn it on deliberately.
+	 *
+	 * @param ModelArtifact $artifact Candidate artifact.
+	 * @return bool
+	 */
+	private static function baseline_gain_required( ModelArtifact $artifact ) {
+		/**
+		 * Filter whether promotion requires a positive gain over the simple-model baseline.
+		 *
+		 * @param bool          $required Default false.
+		 * @param ModelArtifact $artifact Candidate artifact.
+		 */
+		return (bool) apply_filters( 'wp_mcp_ai_ml_require_baseline_gain', false, $artifact );
+	}
+
+	/**
+	 * Maximum acceptable full-run runtime in milliseconds.
+	 *
+	 * Zero means the check is disabled. The cap is read from the model card,
+	 * not the eval run store, because the card travels with the artifact and is
+	 * what an operator reads.
+	 *
+	 * @param ModelArtifact $artifact Candidate artifact.
+	 * @return int
+	 */
+	private static function max_runtime_ms( ModelArtifact $artifact ) {
+		/**
+		 * Filter the maximum acceptable full-run runtime, in milliseconds.
+		 *
+		 * @param int           $max_runtime_ms Default 0 (disabled).
+		 * @param ModelArtifact $artifact       Candidate artifact.
+		 */
+		return max( 0, (int) apply_filters( 'wp_mcp_ai_ml_max_runtime_ms', 0, $artifact ) );
+	}
+
+	/**
+	 * Run the opt-in policy checks: baseline gain and runtime cap.
+	 *
+	 * Both are off by default. When enabled but unverifiable, the result is a
+	 * distinct reason (`baseline_unavailable`, `runtime_unavailable`) rather
+	 * than a pass: an operator who asked for the gate is entitled to know the
+	 * evidence was not there. Never reports a zero in place of a missing value.
+	 *
+	 * @param ModelArtifact $artifact Candidate artifact.
+	 * @return array{ok:bool,reason:string,baseline_gain:float|null,baseline_gain_status:string,runtime_ms:int|null,runtime_status:string,max_runtime_ms:int}
+	 */
+	private static function policy_check( ModelArtifact $artifact ) {
+		$card = $artifact->modelCard();
+		$data = null !== $card ? $card->toArray() : array();
+		$data = isset( $data['evaluation_data'] ) && is_array( $data['evaluation_data'] )
+			? $data['evaluation_data']
+			: array();
+
+		$report = array(
+			'ok'                   => true,
+			'reason'               => 'ok',
+			'baseline_gain'        => null,
+			'baseline_gain_status' => 'not_required',
+			'runtime_ms'           => null,
+			'runtime_status'       => 'not_required',
+			'max_runtime_ms'       => self::max_runtime_ms( $artifact ),
+		);
+
+		if ( $report['max_runtime_ms'] > 0 ) {
+			$report['runtime_ms'] = isset( $data['runtime_ms'] ) && is_numeric( $data['runtime_ms'] )
+				? max( 0, (int) $data['runtime_ms'] )
+				: null;
+
+			if ( null === $report['runtime_ms'] ) {
+				$report['ok']             = false;
+				$report['reason']         = 'runtime_unavailable';
+				$report['runtime_status'] = 'unavailable';
+
+				return $report;
+			}
+
+			if ( $report['runtime_ms'] > $report['max_runtime_ms'] ) {
+				$report['ok']             = false;
+				$report['reason']         = 'runtime_exceeded';
+				$report['runtime_status'] = 'exceeded';
+
+				return $report;
+			}
+
+			$report['runtime_status'] = 'verified';
+		}
+
+		if ( ! self::baseline_gain_required( $artifact ) ) {
+			return $report;
+		}
+
+		$baseline = isset( $data['model_baseline'] ) && is_array( $data['model_baseline'] )
+			? $data['model_baseline']
+			: array();
+		$gain     = isset( $baseline['gain'] ) && is_numeric( $baseline['gain'] )
+			? (float) $baseline['gain']
+			: null;
+
+		$report['baseline_gain'] = $gain;
+
+		if ( null === $gain ) {
+			$report['ok']                   = false;
+			$report['reason']               = 'baseline_unavailable';
+			$report['baseline_gain_status'] = 'unavailable';
+
+			return $report;
+		}
+
+		if ( $gain <= 0.0 ) {
+			$report['ok']                   = false;
+			$report['reason']               = 'below_baseline';
+			$report['baseline_gain_status'] = 'below_baseline';
+
+			return $report;
+		}
+
+		$report['baseline_gain_status'] = 'verified';
+
+		return $report;
+	}
 
 	/**
 	 * Run the admission gate.
@@ -55,19 +257,30 @@ class WP_MCP_AI_ML_Promotion_Gate {
 	 */
 	public static function admit( $candidate, $incumbent = null, array $options = array() ) {
 		$report = array(
-			'admitted'         => false,
-			'reason'           => 'ok',
-			'checks'           => array(
+			'admitted'             => false,
+			'reason'               => 'ok',
+			'checks'               => array(
 				'structural'    => false,
 				'pii'           => false,
+				'evidence'      => false,
+				'baseline_gain' => false,
+				'runtime'       => false,
 				'marginal_gain' => false,
 			),
-			'metric'           => null,
-			'candidate_metric' => null,
-			'incumbent_metric' => null,
-			'marginal_gain'    => null,
-			'min_gain'         => max( 0.0, (float) ( $options['min_gain'] ?? 0.0 ) ),
-			'incumbent_id'     => null,
+			'metric'               => null,
+			'candidate_metric'     => null,
+			'incumbent_metric'     => null,
+			'marginal_gain'        => null,
+			'min_gain'             => max( 0.0, (float) ( $options['min_gain'] ?? 0.0 ) ),
+			'incumbent_id'         => null,
+			'evidence_status'      => 'not_required',
+			'evidence_errors'      => array(),
+			'evidence_run_id'      => null,
+			'baseline_gain'        => null,
+			'baseline_gain_status' => 'not_required',
+			'runtime_ms'           => null,
+			'runtime_status'       => 'not_required',
+			'max_runtime_ms'       => 0,
 		);
 
 		if ( ! $candidate instanceof ModelArtifact ) {
@@ -101,11 +314,50 @@ class WP_MCP_AI_ML_Promotion_Gate {
 		// verification checks are skipped; structural and PII checks still run.
 		if ( ! empty( $options['rollback'] ) ) {
 			$report['checks']['marginal_gain'] = true;
+			$report['evidence_status']         = 'bypassed_rollback';
 			$report['reason']                  = 'rollback';
 			$report['admitted']                = true;
 
 			return $report;
 		}
+
+		// A catalogued population is a claim; frozen evidence is what makes it
+		// checkable, so a candidate trained under a contract cannot be admitted
+		// on its metrics alone.
+		if ( self::evidence_required( $candidate ) ) {
+			$evidence                  = self::evidence_check( $candidate );
+			$report['evidence_status'] = $evidence['reason'];
+			$report['evidence_errors'] = $evidence['errors'];
+			$report['evidence_run_id'] = $evidence['run_id'];
+
+			if ( ! $evidence['ok'] ) {
+				$report['reason'] = $evidence['reason'];
+
+				return $report;
+			}
+
+			$report['checks']['evidence'] = true;
+		}
+
+		// Opt-in policy checks sit after evidence because a hash mismatch means
+		// the card's numbers describe a different artifact, and before marginal
+		// gain because "is this model even good enough" precedes "is it better
+		// than the incumbent".
+		$policy                         = self::policy_check( $candidate );
+		$report['baseline_gain']        = $policy['baseline_gain'];
+		$report['baseline_gain_status'] = $policy['baseline_gain_status'];
+		$report['runtime_ms']           = $policy['runtime_ms'];
+		$report['runtime_status']       = $policy['runtime_status'];
+		$report['max_runtime_ms']       = $policy['max_runtime_ms'];
+
+		if ( ! $policy['ok'] ) {
+			$report['reason'] = $policy['reason'];
+
+			return $report;
+		}
+
+		$report['checks']['baseline_gain'] = true;
+		$report['checks']['runtime']       = true;
 
 		$metric                     = self::metric_name( $candidate, $options );
 		$candidate_meta             = self::metric_value( $candidate, $metric );
@@ -136,10 +388,9 @@ class WP_MCP_AI_ML_Promotion_Gate {
 			return $report;
 		}
 
-		$lower_is_better = in_array( $metric, self::LOWER_IS_BETTER, true );
-		$gain            = $lower_is_better
-			? $incumbent_meta - $candidate_meta
-			: $candidate_meta - $incumbent_meta;
+		// Positive gain means the candidate is better, whichever direction the
+		// metric runs in. One rule for baseline, comparison, suite and gate.
+		$gain = MetricDirection::gain( $metric, (float) $incumbent_meta, (float) $candidate_meta );
 
 		$report['marginal_gain'] = round( $gain, 6 );
 
@@ -168,10 +419,13 @@ class WP_MCP_AI_ML_Promotion_Gate {
 	 */
 	public static function verify( $candidate, array $options = array() ) {
 		$report = array(
-			'verified' => false,
-			'reason'   => 'ok',
-			'runs'     => 0,
-			'detector' => array(),
+			'verified'        => false,
+			'reason'          => 'ok',
+			'runs'            => 0,
+			'detector'        => array(),
+			'evidence_status' => 'not_required',
+			'evidence_errors' => array(),
+			'evidence_run_id' => null,
 		);
 
 		if ( ! $candidate instanceof ModelArtifact ) {
@@ -183,10 +437,27 @@ class WP_MCP_AI_ML_Promotion_Gate {
 		// A rollback is escaping a regression, so the eval-history gate must
 		// not block it. Structural and PII admission already ran.
 		if ( ! empty( $options['rollback'] ) ) {
-			$report['verified'] = true;
-			$report['reason']   = 'rollback';
+			$report['verified']        = true;
+			$report['reason']          = 'rollback';
+			$report['evidence_status'] = 'bypassed_rollback';
 
 			return $report;
+		}
+
+		// Evidence is checked before run history: a hash mismatch means the
+		// metrics describe a different artifact, so comparing them with this
+		// artifact's history would be meaningless.
+		if ( self::evidence_required( $candidate ) ) {
+			$evidence                  = self::evidence_check( $candidate );
+			$report['evidence_status'] = $evidence['reason'];
+			$report['evidence_errors'] = $evidence['errors'];
+			$report['evidence_run_id'] = $evidence['run_id'];
+
+			if ( ! $evidence['ok'] ) {
+				$report['reason'] = $evidence['reason'];
+
+				return $report;
+			}
 		}
 
 		if ( ! class_exists( 'WP_MCP_AI_Eval_Run_Store' ) || ! class_exists( 'WP_MCP_AI_Eval_Regression_Detector' ) ) {
@@ -315,19 +586,21 @@ class WP_MCP_AI_ML_Promotion_Gate {
 
 		$card  = $candidate->modelCard();
 		$entry = array(
-			'model_id'      => $candidate->id(),
-			'alias'         => $alias,
-			'previous_id'   => $incumbent instanceof ModelArtifact ? $incumbent->id() : null,
-			'algorithm'     => $candidate->algorithm(),
-			'version'       => $candidate->version(),
-			'seed'          => $candidate->seed(),
-			'row_count'     => null !== $card ? (int) $card->toArray()['row_count'] : null,
-			'approver'      => $actor,
-			'metric'        => $admission['metric'],
-			'marginal_gain' => $admission['marginal_gain'],
-			'verification'  => $verification['reason'],
-			'reason'        => sanitize_key( (string) ( $options['reason'] ?? ( ! empty( $options['rollback'] ) ? 'rollback' : 'manual' ) ) ),
-			'promoted_at'   => time(),
+			'model_id'        => $candidate->id(),
+			'alias'           => $alias,
+			'previous_id'     => $incumbent instanceof ModelArtifact ? $incumbent->id() : null,
+			'algorithm'       => $candidate->algorithm(),
+			'version'         => $candidate->version(),
+			'seed'            => $candidate->seed(),
+			'row_count'       => null !== $card ? (int) $card->toArray()['row_count'] : null,
+			'approver'        => $actor,
+			'metric'          => $admission['metric'],
+			'marginal_gain'   => $admission['marginal_gain'],
+			'verification'    => $verification['reason'],
+			'evidence'        => $verification['evidence_status'] ?? 'not_required',
+			'evidence_run_id' => $verification['evidence_run_id'] ?? null,
+			'reason'          => sanitize_key( (string) ( $options['reason'] ?? ( ! empty( $options['rollback'] ) ? 'rollback' : 'manual' ) ) ),
+			'promoted_at'     => time(),
 		);
 
 		self::record_promotion( $entry );

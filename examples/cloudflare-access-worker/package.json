@@ -1,0 +1,14 @@
+{
+	"name": "nvoos-cloudflare-access-worker",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Cloudflare Access front door for the NV oOS MCP Gateway private plane",
+	"license": "GPL-3.0-or-later",
+	"type": "module",
+	"engines": {
+		"node": ">=22.12.0"
+	},
+	"scripts": {
+		"test": "node --test src/index.test.js"
+	}
+}

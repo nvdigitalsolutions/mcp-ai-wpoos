@@ -172,6 +172,129 @@ product_actualization {
 
 This naturally embeds the product with matching lighting, shadows, and reflections — far better than manual compositing.
 
+### Single-Item Fidelity — AI fusion can duplicate the product
+
+AI scene generation rebuilds the scene around the product, and a single item can
+come back as **two**. A one-piece silver chain bracelet has come back as two
+concentric loops; the same failure turns one bottle into a pair.
+
+Before generating:
+
+- **Name the count in the prompt.** "a single silver figaro-chain bracelet …
+  exactly one bracelet — not two, no duplicate chains".
+- **Lay chain items open, not coiled.** A closed circle creates a second
+  enclosed space and the model fills it: the bracelet came back as an outer ring
+  plus an **inner mini-loop** holding the clasp, which still reads as two pieces
+  even though the prompt said "one". Describe an open C-curve with the clasp at
+  one end and the extension links and tag at the other, and add "no second loop,
+  no inner circle of chain".
+- **Describe the fastenings.** Clasp, logo tag, extension chain, cap, pump,
+  tassel — the parts a model is most likely to invent or drop. On a chain
+  bracelet the clasp and the dangling tag are the identifying features, not the
+  chain itself.
+
+After generating, compare the result against the official product shot:
+
+| Check | Failure mode seen |
+|---|---|
+| Item count | one bracelet rendered as two loops |
+| Duplication as an inner loop | outer chain ring plus a second small ring for the clasp assembly |
+| Fastening / dangling parts | clasp, logo tag or extension chain dropped or doubled |
+| Colour and finish | plated silver rendered as steel or chrome |
+
+Never publish an actualization you have not compared to the source photo. The
+scene can be beautiful and the product still wrong.
+
+### Small-Object Scale — jewelry and watches
+
+Scene fusion treats every input as the hero of the frame. A 6 mm stud comes back
+at bracelet size; a 30 mm hoop at dinner-plate size. This is the failure that
+does the most commercial damage: shoppers buy jewelry on size, and an oversized
+render makes the real item feel like a disappointment on arrival.
+
+Any item smaller than about 5 cm needs an explicit scale anchor.
+
+| Item | Typical real size | Anchor that reads at a glance |
+|---|---|---|
+| Stud earring | 4–10 mm | coin beside it; fingertip |
+| Hoop / huggie | 10–50 mm | coin; matchstick (45 mm) |
+| Drop earring | 20–60 mm total | coin; A5 card edge |
+| Pendant | 10–25 mm | coin; fingertip |
+| Chain / necklace drop | 40–45 cm | hand holding it; neckline |
+| Bracelet | 16–19 cm circumference | wrist; coin for the links |
+| Ring band | 2–8 mm wide | coin; a second ring |
+| Watch case | 28–42 mm | wrist; coin |
+| Cuff | 55–65 mm inner diameter | wrist |
+
+Rules:
+
+- **Pass `scale_reference` with a real millimetre figure.** "A 30 mm hoop lying
+  beside a 24 mm coin", not "small".
+- **State the fraction as well as the anchor.** "The hoop is about one third the
+  width of the coin" survives a model that ignores dimensions.
+- **Say what must not change.** "Do not enlarge the earring to fill the frame"
+  and "the coin is the largest object in the image" are the two clauses that do
+  the work.
+- **Do not stack anchors that disagree** — a coin and a hand implying different
+  scales cancel each other out. One anchor, one scale.
+- **Contrast the anchor with the product.** A gold item on a gold coin
+  disappears; use silver-on-dark or gold-on-pale.
+
+**Mixed scenes, not a scale diagram on every image.** A catalogue where every
+photo shows a coin reads like a forensic record. Vary the surface — linen,
+dried flowers, stone dish, marble, warm wood — and keep the scale honest by one
+of three routes: a worn or held context (ear, wrist, fingers), a stated fraction
+of frame width, or an anchor present in only part of the set. Consistency is per
+set, not per image.
+
+**Gate on the comparative judgement.** Ask a vision tool "is the product smaller
+than the coin?" — not "what percentage of the frame is it?". Percentages come
+back noisy or omitted; the comparison is stable. Regenerate when the item reads
+as a statement piece rather than a piece of jewelry.
+
+**When a coin anchor keeps failing, change the anchor, not the number.** For drop
+earrings the model will not render the product smaller than a 24 mm coin — the
+item is the hero. A 15 cm saucer, an A5 notebook, or a 5 cm stone tile gives the
+model room to be wrong and still land at a real-world size. The strongest
+constraint is physical containment: "the pair lies on the 5 cm tile and both
+earrings fit within its face" cannot be satisfied by an oversized render.
+
+**Ask for an open description, not a leading yes/no.** "Are the earrings smaller
+or larger than the coin?" is answered from the product's salience: one render
+called "large compared with the saucer" by the binary form was described as
+"much smaller than the white plate" when asked openly. Ask for two sentences on
+the relative size of the objects and read the comparison clause; use the binary
+only as a second vote.
+
+### Deterministic Scale — composite, don't generate
+
+AI scene fusion cannot be trusted with physical size. Four renders of the same
+10 mm stud, measured against a coin: two came back **larger** than the coin, one
+was borderline, one was correct. Prompting harder helps — state a percentage of
+frame width and make a known-size object "the largest thing in the picture" —
+but it is a coin flip, not a control.
+
+When size matters, composite instead:
+
+1. **Cut out by flood fill from the four corners**, never a global white key.
+   A key punches holes in clear stones, white enamel and highlights; a corner
+   flood fill only removes background reachable from the edge.
+2. **Trim to the product**, then scale by the item's **height** in millimetres.
+   Height is stable whether the shot shows one earring or a pair lying side by
+   side — width is not.
+3. **Fix the canvas in millimetres.** A 1200×800 px canvas representing
+   150×100 mm gives 8 px per millimetre, so every product in the catalogue is
+   metrically consistent with every other.
+4. **Cast the shadow from the cut-out's own alpha** (offset a few pixels,
+   opacity ~45, blurred) rather than drawing an ellipse — it follows the real
+   silhouette.
+5. **Keep the subject small** — 10–20% of frame width for jewellery — and leave
+   negative space where the theme's title overlay lands.
+
+QA the result with a vision tool rather than by eye alone: ask how many items
+are visible, whether the item is smaller or larger than the reference object,
+and what fraction of the image width it spans.
+
 ### Prompt Structure for Fragrance Photography
 
 ```
@@ -193,6 +316,22 @@ soft diffused light catching every facet, macro photography showing
 crystal clarity and cut precision, elegant and minimal composition,
 no distracting elements, luxury catalog style"
 ```
+
+For a scale or lifestyle image, drop **"macro"** and **"filling the frame"** —
+those are detail-shot words, and they are exactly what makes a 30 mm hoop render
+at plate size. Use the size-aware form instead:
+
+```
+[Piece at true size] + [Anchor] + [Surface] + [Lighting] + [Style]
+
+"A single 30 mm gold hoop earring, about one third the width of the 24 mm coin
+beside it, resting on warm linen, soft morning window light, shallow depth of
+field, catalogue lifestyle photography, the coin is the largest object in the
+frame and the earring is not enlarged"
+```
+
+Macro framing is legitimate as a *detail* image — the second or third gallery
+slot — never as the image a shopper uses to judge size.
 
 ### Prompt Structure for Skincare Photography
 
@@ -238,6 +377,41 @@ Rule of thirds:
 Product should occupy 1/3 of frame (right or bottom)
 Empty space on the remaining 2/3 for headline, caption, or CTA
 ```
+
+### Wide Banner / Title-Bar Crops (cover fit)
+
+Store title bars are far wider than any product photo — a 1440×342 hero is
+**4.2:1**, while product imagery is usually 1:1 or 2:3. With
+`background-size: cover` only a horizontal band survives:
+
+| Source aspect | Share of height visible in a 4.2:1 bar |
+|---|---|
+| 1:1 (square) | ~24% |
+| 3:2 | ~36% |
+| 2:3 (portrait) | ~16% |
+
+Consequences:
+
+- **Portrait campaign shots cannot carry a banner.** A 568×852 campaign
+  reduced a full perfume bottle to its ribbon and shoulders — the label never
+  appeared. Check the aspect ratio before committing an image.
+- **A tight product hero crops worse than a wide scene.** When the product
+  fills the frame, the surviving band lands on its midsection.
+- **Generate for the crop.** Ask for the product small, offset to one side,
+  with generous negative space on the other — theme breadcrumbs and titles
+  usually sit on the left:
+
+  ```
+  "Wide cinematic still life with generous negative space: a small
+   <product> placed at right of centre on <surface>, <lighting/props>
+   filling the left half of the frame, ..., editorial luxury photography"
+  ```
+
+- **Verify at the real banner width, not on the generated image.** The band is
+  what ships; screenshot the live page at ≥1440px before calling it done.
+- When the crop must move, adjust `background-position` vertically (e.g.
+  `50% 30%` for a product high in frame, `50% 80%` for one sitting low) rather
+  than re-cropping the asset.
 
 ## Photography Brief Template
 
@@ -330,6 +504,27 @@ Only vary:
   ● Any category-specific details (glass for fragrance, velvet for jewelry)
 ```
 
+## Verifying Without Loading Images Into the Session
+
+Attaching full-size images to an agent turn is expensive and can trip provider
+payload limits — a 413 `request body length exceeded` after a few screenshots is
+the usual symptom. Prefer text:
+
+| Instead of | Do |
+|---|---|
+| download the render, attach it, re-upload | `wp media import <url>` on the server; the file never crosses the client |
+| reading the generated image into the conversation | an `analyze_image`-style tool with a short prompt — it returns text |
+| a full-page screenshot | curl the rendered page and grep the `background-image` declaration |
+
+Ask the vision tool concrete questions, in one pass:
+
+- how many of the product are visible;
+- what label text is readable (this is what catches sibling products);
+- any duplication, distortion or missing parts.
+
+Take a screenshot only when a visual judgement is genuinely required, and then
+one small JPEG — not a full-page capture.
+
 ## Common Mistakes
 
 ```
@@ -342,16 +537,27 @@ WRONG:
   ✗ Same image used for every variant (color, size — looks lazy)
   ✗ No detail shots — just one front-facing image
   ✗ Watermarked or manufacturer-supplied images (looks dropshipped)
+  ✗ A sibling format used as the hero — the range's shower cream, lotion or
+    hair mist standing in for the body spray or eau de parfum
+  ✗ Jewelry rendered at statement-piece scale — a 6 mm stud as large as a
+    bracelet, a 30 mm hoop as large as a plate
+  ✗ Any item under ~5 cm generated without a scale anchor
+  ✗ "Macro photography" or "filling the frame" on a scale/lifestyle render
+  ✗ An anchor that hides the product — a gold item on a gold coin
 
 RIGHT:
   ✓ Every primary image: white background, consistent lighting, clean
   ✓ Products shown to scale — a 30ml looks smaller than an 80ml
+  ✓ Jewelry and watches generated with a real-world anchor, then checked
+    against it ("smaller than the coin")
   ✓ 6–8 images per product: front, back, angle, detail×2, packaging, lifestyle
   ✓ Proper exposure: highlights preserved, shadows open, details visible
   ✓ Optimized files (WebP, < 200KB for primary image)
   ✓ Unique image per variant (different size shown, different color shown)
   ✓ at least one in-use or lifestyle shot per product
   ✓ Original or AI-generated — never use supplier shots alone
+  ✓ Read the format word on the label (SHOWER CREAM / BODY SPRAY / EDT) before
+    accepting a hero image — same range, different product
 ```
 
 ## Critical Rules
@@ -380,3 +586,24 @@ RIGHT:
 - Run **`design-brand-kit`** to align product imagery with brand visual identity.
 - Run **`design-product-research`** to understand the product before creating its visual story.
 - Run **`design-seo-content`** for image SEO — filenames, alt text, and product page optimization.
+
+### Verifying a cut-out — measure, don't ask
+
+A captioning or vision tool will not answer technical QA ("is there white
+inside the hoop?"); it slips back into marketing copy. Measure pixels instead.
+
+- **Composite over magenta** (`#FF00FF`), never over a near-white canvas. A
+  white box left by a failed cut-out is invisible on cream: three "no halo"
+  caption checks passed on an image that had no transparency at all.
+- **Count inside the product's bounding box.** Magenta means the background is
+  showing through — the hole is cut; white means the cut-out failed. A pair of
+  open hoops should read roughly 40–70% magenta; about 0% means nothing was cut.
+- **Report the hole pass**, not just the final image: number of enclosed
+  regions, total pixels, largest region. Two hoops should report two large
+  regions.
+- **Ask for the comparative judgement, not a percentage.** Caption models give
+  unreliable "x% of frame width" answers; "smaller or larger than the coin" is
+  stable enough to gate on.
+
+Implementation traps that produced these numbers are recorded in the
+`nv-digital-cloudways-wpcli` skill (Imagick and PHP behaviours on these hosts).

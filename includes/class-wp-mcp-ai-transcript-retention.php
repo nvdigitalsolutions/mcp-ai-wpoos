@@ -430,5 +430,9 @@ class WP_MCP_AI_Transcript_Retention {
 	}
 }
 
-// Initialize.
-add_action( 'plugins_loaded', array( 'WP_MCP_AI_Transcript_Retention', 'init' ), 30 );
+// Initialize. If this file is autoloaded after plugins_loaded has fired, wire up immediately.
+if ( did_action( 'plugins_loaded' ) ) {
+	WP_MCP_AI_Transcript_Retention::init();
+} else {
+	add_action( 'plugins_loaded', array( 'WP_MCP_AI_Transcript_Retention', 'init' ), 30 );
+}

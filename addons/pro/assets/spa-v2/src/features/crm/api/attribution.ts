@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM contact attribution client.
+ * @fileoverview Pro SPA v2 — CRM contact attribution client.
  *
  * Wraps `GET /crm/contacts/{id}/attribution` (Proposal 195 S2). The endpoint
  * returns the stored first/last touch from the 194 attribution capture.

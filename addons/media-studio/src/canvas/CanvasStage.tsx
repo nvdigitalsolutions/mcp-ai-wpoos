@@ -344,10 +344,10 @@ export function CanvasStage( {
 						y={ maskRect.y * scale }
 						width={ maskRect.width * scale }
 						height={ maskRect.height * scale }
-						fill="rgba(255, 255, 255, 0.35)"
-						stroke="#ffffff"
-						strokeWidth={ 1 }
-						dash={ [ 4, 4 ] }
+						fill="rgba(200, 109, 73, 0.22)"
+						stroke="#C86D49"
+						strokeWidth={ 2 }
+						dash={ [ 6, 4 ] }
 					/>
 				</Layer>
 			) }
@@ -355,12 +355,12 @@ export function CanvasStage( {
 				<Layer listening={ false }>
 					<Line
 						points={ flatPoints }
-						stroke="#ffffff"
+						stroke="#C86D49"
 						strokeWidth={ maskTool === 'brush' ? Math.max( 1, brushSize * scale ) : 2 }
 						lineCap="round"
 						lineJoin="round"
 						closed={ maskTool === 'lasso' }
-						fill={ maskTool === 'lasso' ? 'rgba(255, 255, 255, 0.35)' : undefined }
+						fill={ maskTool === 'lasso' ? 'rgba(200, 109, 73, 0.25)' : undefined }
 						tension={ maskTool === 'brush' ? 0.4 : 0 }
 					/>
 				</Layer>

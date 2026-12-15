@@ -33,17 +33,21 @@ use Nvoos\Core\Domain\Contract\TrainingDataProviderInterface;
 use Nvoos\Core\Domain\Entity\JobStatus;
 use Nvoos\Core\Domain\Ml\Exception\InvalidTrainingDataException;
 use Nvoos\Core\Domain\Ml\Exception\ModelNotFoundException;
+use Nvoos\Core\Domain\Ml\Service\BaselinePolicy;
 use Nvoos\Core\Domain\Ml\Service\BatchPredictor;
 use Nvoos\Core\Domain\Ml\Service\CanonicalJson;
 use Nvoos\Core\Domain\Ml\Service\ClassificationMetrics;
 use Nvoos\Core\Domain\Ml\Service\ClusteringMetrics;
+use Nvoos\Core\Domain\Ml\Service\DegradationSuite;
 use Nvoos\Core\Domain\Ml\Service\IsotonicCalibrator;
 use Nvoos\Core\Domain\Ml\Service\LeakageDetector;
+use Nvoos\Core\Domain\Ml\Service\MetricDirection;
 use Nvoos\Core\Domain\Ml\Service\PlattCalibrator;
 use Nvoos\Core\Domain\Ml\Service\RegressionMetrics;
 use Nvoos\Core\Domain\Ml\Service\ResourceGuard;
 use Nvoos\Core\Domain\Ml\Service\SplitPolicy;
 use Nvoos\Core\Domain\Ml\ValueObject\CalibrationReport;
+use Nvoos\Core\Domain\Ml\ValueObject\DatasetContract;
 use Nvoos\Core\Domain\Ml\ValueObject\EvaluationReport;
 use Nvoos\Core\Domain\Ml\ValueObject\EvaluationRequest;
 use Nvoos\Core\Domain\Ml\ValueObject\FeatureSpec;
@@ -74,6 +78,8 @@ final class MlService
 
     public function train(TrainingRequest $request): TrainingResult
     {
+        $started_at = (int) hrtime(true);
+
         if (! EstimatorFactory::isSupported($request->algorithm)) {
             throw new InvalidArgumentException('Unsupported ML algorithm: ' . $request->algorithm);
         }
@@ -81,6 +87,20 @@ final class MlService
         $rows = $this->resolveRows($request);
         if ($rows === array()) {
             throw new InvalidTrainingDataException('No training rows were supplied.');
+        }
+
+        $dataset_contract = $request->datasetContract;
+        if ($dataset_contract !== null) {
+            $verdict = $dataset_contract->validate($rows);
+            if (! $verdict['valid']) {
+                throw new InvalidTrainingDataException(
+                    'Dataset contract violation: ' . implode('; ', $verdict['errors'])
+                );
+            }
+
+            if ($dataset_contract->contentHash() === null) {
+                $dataset_contract = $dataset_contract->withContentHash($dataset_contract->hash($rows));
+            }
         }
 
         $target   = $request->target !== ''
@@ -138,6 +158,10 @@ final class MlService
         $evaluation = null;
         $calibration_model  = null;
         $calibration_report = null;
+        $train_rows         = array();
+        $test_rows          = array();
+        $fit_ms             = 0;
+        $evaluate_ms        = 0;
         $calibration_requested = $is_classifier
             && ! in_array(strtolower($request->calibration), array('', 'none', 'off'), true);
 
@@ -153,8 +177,13 @@ final class MlService
                     $train = $this->extractRows($train_rows, $features, $target, true);
                     $test  = $this->extractRows($test_rows, $features, $target, true);
 
+                    $fit_started = (int) hrtime(true);
                     $estimator->fit($train['samples'], $train['labels']);
+                    $fit_ms = max(0, intdiv((int) hrtime(true) - $fit_started, 1000000));
+
+                    $evaluate_started = (int) hrtime(true);
                     $holdout = $this->metrics($estimator, $test['samples'], $test['labels']);
+                    $evaluate_ms = max(0, intdiv((int) hrtime(true) - $evaluate_started, 1000000));
 
                     $metrics   = $holdout['metrics'];
                     $confusion = $holdout['confusion'];
@@ -181,7 +210,9 @@ final class MlService
             }
         }
 
+        $final_fit_started = (int) hrtime(true);
         $estimator->fit($extracted['samples'], $extracted['labels']);
+        $fit_ms = max(0, intdiv((int) hrtime(true) - $final_fit_started, 1000000));
 
         if ($metrics === array()) {
             $all_metrics = $this->metrics($estimator, $extracted['samples'], $extracted['labels']);
@@ -226,6 +257,65 @@ final class MlService
             $warnings[] = 'calibration_requires_holdout';
         }
 
+        // The baseline model must not inherit the candidate's hyperparameters
+        // (`n_estimators`, `max_depth`, …), which mean nothing to a logistic
+        // or linear regression. Only the seed carries over.
+        $baseline_params = $seed !== null ? array('seed' => $seed) : array();
+
+        $model_baseline = array();
+        if ($train_rows !== array() && $test_rows !== array()) {
+            $model_baseline = (new BaselinePolicy())->run(
+                $metrics,
+                function (string $algorithm) use ($train_rows, $test_rows, $features, $target, $baseline_params): array {
+                    $train = $this->extractRows($train_rows, $features, $target, true);
+                    $test  = $this->extractRows($test_rows, $features, $target, true);
+
+                    $estimator = EstimatorFactory::create($algorithm, $baseline_params);
+                    $estimator->fit($train['samples'], $train['labels']);
+
+                    $result = $this->metrics($estimator, $test['samples'], $test['labels']);
+
+                    return $result['metrics'];
+                },
+                $is_classifier
+            );
+        }
+
+        $degradation = array();
+        if (
+            TrainingRequest::DEGRADATION_STANDARD === $request->degradation
+            && ! $is_clusterer
+            && $train_rows !== array()
+            && $test_rows !== array()
+        ) {
+            $degradation = (new DegradationSuite())->run(
+                function (array $condition_train, array $condition_test) use ($request, $features, $target, $params): array {
+                    $train = $this->extractRows($condition_train, $features, $target, true);
+                    $test  = $this->extractRows($condition_test, $features, $target, true);
+
+                    $estimator = EstimatorFactory::create($request->algorithm, $params);
+                    $estimator->fit($train['samples'], $train['labels']);
+
+                    $result = $this->metrics($estimator, $test['samples'], $test['labels']);
+
+                    return $result['metrics'];
+                },
+                $train_rows,
+                $test_rows,
+                $features,
+                $target,
+                $is_classifier,
+                $seed
+            );
+        }
+
+        $runtime_ms = max(0, intdiv((int) hrtime(true) - $started_at, 1000000));
+        $timings    = array(
+            'fit_ms'      => $fit_ms,
+            'evaluate_ms' => $evaluate_ms,
+            'total_ms'    => $runtime_ms,
+        );
+
         $model_card = $this->buildModelCard(
             $request,
             $feature_spec,
@@ -236,7 +326,12 @@ final class MlService
             $warnings,
             count($extracted['samples']),
             $extracted['rows'],
-            $calibration_report
+            $calibration_report,
+            $dataset_contract,
+            $model_baseline,
+            $degradation,
+            $runtime_ms,
+            $timings
         );
 
         $payload    = EstimatorFactory::export($estimator);
@@ -260,7 +355,8 @@ final class MlService
             $model_card,
             $size_bytes,
             $request->createdBy,
-            $calibration_model
+            $calibration_model,
+            $dataset_contract
         );
 
         $artifact = $artifact->withIntegrity(
@@ -287,7 +383,12 @@ final class MlService
             $warnings,
             $this->confidenceIntervals($metrics, count($extracted['labels']), $is_classifier),
             $this->datasetSummary($extracted, $target, $is_classifier),
-            $calibration_report
+            $calibration_report,
+            $runtime_ms,
+            $this->metricComparison($metrics, $request->metricBaseline),
+            $degradation,
+            $model_baseline,
+            $timings
         );
 
         return new TrainingResult($saved, $metrics, $warnings, $evaluation);
@@ -758,6 +859,9 @@ final class MlService
      * @param array<string,mixed>          $decision
      * @param list<string>                 $warnings
      * @param list<array<string,mixed>>    $rows
+     * @param array<string,mixed>          $model_baseline Baseline policy result.
+     * @param array<string,mixed>          $degradation    Degradation suite result.
+     * @param array<string,mixed>          $timings        Fit/evaluate timings.
      */
     private function buildModelCard(
         TrainingRequest $request,
@@ -769,7 +873,12 @@ final class MlService
         array $warnings,
         int $row_count,
         array $rows,
-        ?CalibrationReport $calibration = null
+        ?CalibrationReport $calibration = null,
+        ?DatasetContract $dataset_contract = null,
+        array $model_baseline = array(),
+        array $degradation = array(),
+        int $runtime_ms = 0,
+        array $timings = array()
     ): ModelCard {
         $window   = array();
         $time_key = $feature_spec->timeKey();
@@ -825,13 +934,99 @@ final class MlService
             $metrics,
             $baseline,
             $calibration?->toArray() ?? array(),
-            array('split' => $decision),
+            array(
+                'split'            => $decision,
+                'dataset_contract' => $dataset_contract?->toArray(),
+                'model_baseline'   => $model_baseline,
+                'degradation'      => $degradation,
+                'runtime_ms'       => $runtime_ms,
+                'timings'          => $timings,
+            ),
             $caveats,
             $pii_flags,
             array(),
             '',
             '',
             gmdate('c')
+        );
+    }
+
+    /**
+     * Compare the measured metrics with a configured baseline.
+     *
+     * A delta is expressed as an **adverse** change: positive means the model
+     * got worse for that metric. Direction defaults to "lower is better" for
+     * error-shaped metric names and "higher is better" otherwise; a caller can
+     * override any metric explicitly.
+     *
+     * Tolerance is opt-in per metric. Without a tolerance the metric still
+     * contributes a delta and can be the worst mover, but it cannot mark the
+     * run as breached — the code does not invent a threshold on the caller's
+     * behalf.
+     *
+     * @param array<string,float|int|null> $metrics Measured metrics.
+     * @param array<string,mixed>          $config  Degradation configuration.
+     *
+     * @return array<string,mixed>
+     */
+    private function metricComparison(array $metrics, array $config): array
+    {
+        if ($config === array()) {
+            return array();
+        }
+
+        $baseline  = isset($config['baseline']) && is_array($config['baseline']) ? $config['baseline'] : array();
+        $tolerance = isset($config['tolerance']) && is_array($config['tolerance']) ? $config['tolerance'] : array();
+        $direction = isset($config['direction']) && is_array($config['direction']) ? $config['direction'] : array();
+
+        $deltas     = array();
+        $worst      = null;
+        $worst_size = 0.0;
+        $breached   = array();
+
+        foreach ($baseline as $metric => $reference) {
+            $metric = (string) $metric;
+            if (! is_int($reference) && ! is_float($reference)) {
+                continue;
+            }
+
+            if (! array_key_exists($metric, $metrics)) {
+                continue;
+            }
+
+            $current = $metrics[$metric];
+            if (! is_int($current) && ! is_float($current)) {
+                continue;
+            }
+
+            $delta = isset($direction[$metric])
+                ? ((string) $direction[$metric] === MetricDirection::LOWER_IS_BETTER
+                    ? (float) $current - (float) $reference
+                    : (float) $reference - (float) $current)
+                : MetricDirection::adverseDelta($metric, (float) $reference, (float) $current);
+
+            $deltas[$metric] = round($delta, 12);
+
+            if ($delta > $worst_size) {
+                $worst_size = $delta;
+                $worst      = $metric;
+            }
+
+            if (array_key_exists($metric, $tolerance) && is_numeric($tolerance[$metric])) {
+                if ($delta > (float) $tolerance[$metric]) {
+                    $breached[] = $metric;
+                }
+            }
+        }
+
+        return array(
+            'baseline'    => $baseline,
+            'tolerance'   => $tolerance,
+            'direction'   => $direction,
+            'deltas'      => $deltas,
+            'worst'       => $worst,
+            'worst_delta' => round($worst_size, 12),
+            'breached'    => $breached,
         );
     }
 
