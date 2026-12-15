@@ -102,6 +102,45 @@ npx -y @nvdigitalsolutions/nvoos-mcp-bridge
   ChatGPT connects via Auth0 and tools surface namespaced (`demo_*`).
   `addons/chatgpt-plugin` remains the legacy per-site bridge.
 
+## Claude Connector directory (Anthropic)
+
+The Claude connector submission was auto-refused on **2026-12-15** for three
+reasons: a demo-style listing/address binding, every OAuth user landing on
+the shared `demo` sample site, and `scopes_supported` declaring sites the
+reviewer could not exercise. Resubmit after **2026-12-15 10:53 UTC** with
+the corrected fields and gateway 0.5.0 (`addons/mcp-gateway`).
+
+| Field | Value |
+|---|---|
+| Name | `NV oOS Gateway` (no Demo/test/staging wording) |
+| Slug | `nvoos-mcp-gateway` |
+| Source URL | `https://mcp.nvoos.pro/mcp` — URL configuration: Everyone uses the same URL |
+| Authentication | Always required → OAuth sign-in → Dynamic Client Registration (RFC 7591) |
+| One-liner | Connect Claude to fleet-scoped NV oOS WordPress and Laravel sites — one OAuth MCP endpoint with namespaced tools and a public read-only demo. |
+| Categories | Productivity, Data & Analytics |
+| Author | NV Digital Solutions — `https://nvdigitalsolutions.com` |
+| Documentation | `https://mcp.nvoos.pro/` |
+| Support | `support@nvdigitalsolutions.com` |
+| Privacy / Terms | `https://nvdigitalsolutions.github.io/nvoos-claude-gateway-plugin/privacy` / `https://nvdigitalsolutions.github.io/nvoos-claude-gateway-plugin/terms` |
+| Read/write | Read and write (match the tools exposed to the reviewer) |
+| API ownership | We own the API |
+
+Before resubmitting, wire the gateway env so every signed-in user reaches
+their own sites and only reviewable sites are advertised:
+
+- `GATEWAY_OAUTH_USER_SITES` or `GATEWAY_OAUTH_USER_SITE_CLAIM` maps the
+  reviewer's account to its own site(s). Do **not** set
+  `GATEWAY_OAUTH_DEFAULT_SITES=demo` on the directory deployment — that
+  binds every OAuth user to shared sample data.
+- `GATEWAY_OAUTH_PUBLIC_SITES` lists only the reviewable site(s), so the
+  RFC 9728 document and 401 challenges stop advertising unreviewable sites
+  (`site:ideabits`, `site:sascha`).
+- Confirm `tools/list` shows a `title` and the three safety hints on every
+  tool (gateway 0.5.0), then connect as a custom connector and call every
+  tool before ticking "Self-tested".
+- Keep the public demo key as a separate sandbox path on the landing page;
+  the listing name itself must not say "Demo".
+
 ## Demo key rotation
 
 The demo key is public-by-design (read-only, bound to `demo`, rate-limited),

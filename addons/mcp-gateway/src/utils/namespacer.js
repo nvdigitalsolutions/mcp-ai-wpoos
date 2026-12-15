@@ -17,17 +17,46 @@
  */
 
 /**
+ * Humanize a tool slug into a display title (`get_environment_status` →
+ * "Get Environment Status"). Directory connectors require a title on every
+ * tool and the upstream NV oOS tools do not carry one.
+ *
+ * @param {string} name Tool slug.
+ * @return {string} Title-cased label (may be empty for an empty name).
+ */
+export function humanizeToolName( name ) {
+	return String( name || '' )
+		.replace( /[_\-.]+/g, ' ' )
+		.trim()
+		.split( /\s+/ )
+		.filter( Boolean )
+		.map( ( word ) => word.charAt( 0 ).toUpperCase() + word.slice( 1 ) )
+		.join( ' ' );
+}
+
+/**
  * Prefix a tool definition from one upstream site.
+ *
+ * Every advertised tool must carry a human-readable `title` for directory
+ * connectors (Claude checks title + hints). Prefer the upstream top-level
+ * `title`, then `annotations.title`, then a label derived from the tool name.
  *
  * @param {string} slug Site slug.
  * @param {object} tool Upstream tool object (MCP Tool shape).
- * @return {object} Tool with the namespaced name and provenance metadata.
+ * @return {object} Tool with the namespaced name, title and provenance metadata.
  */
 export function prefixTool( slug, tool ) {
+	const annotations = normalizeAnnotations( tool.annotations );
+	const upstreamTitle =
+		( 'string' === typeof tool.title && tool.title.trim() ) ||
+		( 'string' === typeof annotations.title && annotations.title.trim() ) ||
+		'';
+	const title = upstreamTitle || humanizeToolName( tool.name ) || `${ slug }_${ tool.name }`;
 	return {
 		...tool,
 		name: `${ slug }_${ tool.name }`,
-		annotations: normalizeAnnotations( tool.annotations ),
+		title,
+		annotations,
 		_meta: { ...( tool._meta || {} ), gateway: { site: slug } },
 	};
 }

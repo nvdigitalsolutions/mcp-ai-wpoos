@@ -462,7 +462,7 @@ Notes:
 | Client person | `access:<sub>` | `mcp-private.nvoos.pro` | Access One-time PIN / GitHub | `demo` |
 | Client automation | `access:svc:<client-id>` | `mcp-private.nvoos.pro` | Service token headers | `demo` |
 | Public directory client | `GATEWAY_KEY_LABELS` label | `mcp.nvoos.pro` | Gateway key | key's site bindings |
-| ChatGPT connector | `oauth:<sub>` | `mcp.nvoos.pro` | OAuth access token | `GATEWAY_OAUTH_DEFAULT_SITES` |
+| ChatGPT / Claude connector | `oauth:<sub>` | `mcp.nvoos.pro` | OAuth access token | `site:<slug>` scopes → account binding (`GATEWAY_OAUTH_USER_SITE_CLAIM` / `GATEWAY_OAUTH_USER_SITES`) → `GATEWAY_OAUTH_DEFAULT_SITES` |
 
 Least privilege: if a client only needs `demo_get_environment_status`, add a policy rule for that tool and leave `demo_deep_research` denied. Note that `demo_deep_research` is **not** read-only — it can schedule background work and persist results.
 

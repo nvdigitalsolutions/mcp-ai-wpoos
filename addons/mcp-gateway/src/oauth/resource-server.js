@@ -10,7 +10,13 @@
  * Scope model (Phase 1): `site:<slug>` scopes grant access to one bound
  * site each (mirroring GATEWAY_PUBLIC_KEYS key → slugs semantics); the
  * read-only `site:read` scope is advertised for future fine-grained
- * enforcement.
+ * enforcement. OIDC-only connectors leave `scope` empty, so an account can
+ * also be bound to its own sites through GATEWAY_OAUTH_USER_SITE_CLAIM or
+ * GATEWAY_OAUTH_USER_SITES (see sitesFromUserClaims).
+ *
+ * Advertised reach: GATEWAY_OAUTH_PUBLIC_SITES narrows the `site:<slug>`
+ * scopes shown in metadata and challenges to the sites being listed for
+ * review; unset advertises every configured site (legacy behaviour).
  */
 
 /** Shared read scope advertised in metadata (future read/write split). */
@@ -44,14 +50,31 @@ export function mcpMetadataUrl( resource ) {
 }
 
 /**
+ * Sites advertised in the RFC 9728 document and WWW-Authenticate challenges.
+ * `GATEWAY_OAUTH_PUBLIC_SITES` is an allowlist of reviewable reach; unset
+ * advertises every configured site (legacy behaviour).
+ *
+ * @param {object} cfg Gateway config.
+ * @return {string[]} Advertised site slugs.
+ */
+export function advertisedSites( cfg ) {
+	const configured = Array.from( cfg.sites.keys() );
+	const allow = cfg.oauth && cfg.oauth.publicSites;
+	if ( Array.isArray( allow ) && allow.length ) {
+		return configured.filter( ( slug ) => allow.includes( slug ) );
+	}
+	return configured;
+}
+
+/**
  * The scopes this resource advertises: the shared read scope plus one
- * `site:<slug>` scope per configured site.
+ * `site:<slug>` scope per advertised site.
  *
  * @param {object} cfg Gateway config.
  * @return {string[]}
  */
 export function supportedScopes( cfg ) {
-	return [ SCOPE_SITE_READ, ...Array.from( cfg.sites.keys() ).map( ( slug ) => `site:${ slug }` ) ];
+	return [ SCOPE_SITE_READ, ...advertisedSites( cfg ).map( ( slug ) => `site:${ slug }` ) ];
 }
 
 /**
@@ -73,6 +96,70 @@ export function sitesFromScopes( scopes, cfg ) {
 		}
 	}
 	return Array.from( bound );
+}
+
+/**
+ * Map authenticated token claims to site slugs through the configured
+ * per-user binding: a claim-carried site list first, then the identity map
+ * keyed by email or subject. Unknown/unconfigured slugs are ignored; an
+ * empty result means "no binding" so the caller can apply its fallback.
+ *
+ * Unverified email claims are skipped — binding on them would let an
+ * unverified sign-up reach another account's sites;
+ * GATEWAY_OAUTH_USER_SITE_CLAIM and the subject lookup stay available.
+ *
+ * @param {object} claims Validated token claims.
+ * @param {object} cfg    Gateway config.
+ * @return {string[]} Bound configured slugs.
+ */
+export function sitesFromUserClaims( claims, cfg ) {
+	const oauth = cfg.oauth || {};
+	const found = new Set();
+
+	if ( oauth.userSiteClaim && claims && 'object' === typeof claims ) {
+		const raw = claims[ oauth.userSiteClaim ];
+		let values = [];
+		if ( Array.isArray( raw ) ) {
+			values = raw;
+		} else if ( 'string' === typeof raw ) {
+			values = raw.split( /[\s,]+/ );
+		}
+		for ( const value of values ) {
+			const slug = String( value ).trim().toLowerCase();
+			if ( slug && cfg.sites.has( slug ) ) {
+				found.add( slug );
+			}
+		}
+	}
+	if ( found.size ) {
+		return Array.from( found );
+	}
+
+	const map = oauth.userSites;
+	if ( map instanceof Map && map.size && claims && 'object' === typeof claims ) {
+		const candidates = [];
+		if ( 'string' === typeof claims.email && false !== claims.email_verified ) {
+			candidates.push( claims.email );
+		}
+		if ( 'string' === typeof claims.sub ) {
+			candidates.push( claims.sub );
+		}
+		for ( const candidate of candidates ) {
+			const slugs = map.get( String( candidate ).trim().toLowerCase() );
+			if ( Array.isArray( slugs ) ) {
+				for ( const slug of slugs ) {
+					if ( cfg.sites.has( slug ) ) {
+						found.add( slug );
+					}
+				}
+				if ( found.size ) {
+					return Array.from( found );
+				}
+			}
+		}
+	}
+
+	return [];
 }
 
 /**

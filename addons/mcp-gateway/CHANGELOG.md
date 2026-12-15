@@ -1,5 +1,28 @@
 # Changelog — NV oOS MCP Gateway
 
+## [0.5.0] — 2026-12-15
+
+- Per-user OAuth site binding: `GATEWAY_OAUTH_USER_SITES` maps account
+  identities (email or token subject) to site slugs, and
+  `GATEWAY_OAUTH_USER_SITE_CLAIM` reads a site list from a token claim.
+  Resolution: an account binding is authoritative and intersects explicit
+  `site:<slug>` scopes (no cross-site escalation when a connector requests
+  every advertised scope); without a binding, explicit scopes win over
+  `GATEWAY_OAUTH_DEFAULT_SITES`. OIDC-only connectors (ChatGPT / Claude)
+  reach the signed-in user's own sites instead of a shared sandbox.
+  Unverified email claims are skipped for map lookups.
+- `GATEWAY_OAUTH_PUBLIC_SITES` allowlist narrows the advertised
+  `scopes_supported` / WWW-Authenticate reach to the reviewable sites;
+  unset keeps the legacy behaviour of advertising every configured site.
+  Unknown slugs in the new settings fail boot.
+- `tools/list` now emits a human-readable `title` on every tool (upstream
+  `title` → `annotations.title` → derived from the tool name, e.g.
+  `get_environment_status` → "Get Environment Status"), satisfying
+  directory connectors that require titles alongside the safety hints.
+- Clarifies the 403 `insufficient_scope` message for unbound accounts.
+- Tests: config parsing for the new settings, advertised-reach metadata,
+  account-binding precedence, unverified-email handling, and tool titles.
+
 ## [0.4.0] — 2026-12-14
 
 - Cloudflare Access as a third identity source for the private plane.

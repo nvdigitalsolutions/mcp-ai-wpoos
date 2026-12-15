@@ -15,9 +15,13 @@
  * issued by the authorization server are accepted alongside static keys:
  * the middleware validates signature/issuer/audience/expiry, derives site
  * bindings from `site:<slug>` scopes, and emits RFC 9728 WWW-Authenticate
- * challenges so MCP clients can run the OAuth flow. Tokens without
- * `site:<slug>` scopes fall back to GATEWAY_OAUTH_DEFAULT_SITES when set
- * (ChatGPT's connector requests only AS-level OIDC scopes).
+ * challenges so MCP clients can run the OAuth flow. OIDC-only tokens
+ * (ChatGPT / Claude connectors request no resource scopes) resolve the
+ * signed-in account's own sites via GATEWAY_OAUTH_USER_SITE_CLAIM or
+ * GATEWAY_OAUTH_USER_SITES. When an account binding resolves, explicit
+ * `site:<slug>` scopes are intersected with it, so requesting every
+ * advertised scope can never widen a user beyond their own sites. Tokens
+ * with neither fall back to GATEWAY_OAUTH_DEFAULT_SITES when set.
  *
  * Upstream op_ tokens are NOT accepted here and NEVER appear in responses.
  *
@@ -40,7 +44,13 @@
  */
 
 import { timingSafeEqual, createHash } from 'crypto';
-import { oauthEnabled, buildWwwAuthenticate, sitesFromScopes, supportedScopes } from '../oauth/resource-server.js';
+import {
+	oauthEnabled,
+	buildWwwAuthenticate,
+	sitesFromScopes,
+	sitesFromUserClaims,
+	supportedScopes,
+} from '../oauth/resource-server.js';
 import { looksLikeJwt, validateAccessToken, tokenFingerprint } from '../oauth/jwt.js';
 import { keyIdentity } from '../utils/key-labels.js';
 import { accessEnabled, accessRequiredForHost, verifyAccessToken } from '../identity/cloudflare-access.js';
@@ -271,11 +281,24 @@ async function handleOAuthToken( req, res, next, token ) {
 		return res.status( 401 ).json( { error: 'unauthorized', message: `Invalid OAuth access token (${ result.error }).` } );
 	}
 
-	let sites = sitesFromScopes( result.scopes, cfg );
-	if ( 0 === sites.length && cfg.oauth.defaultSites && cfg.oauth.defaultSites.length > 0 ) {
+	// Resolve reach: an account binding is authoritative and narrows explicit
+	// site:<slug> scopes (a client that requests every advertised scope must
+	// not widen beyond the user's own sites). Without a binding, explicit
+	// scopes win over the shared sandbox fallback.
+	const scopeSites = sitesFromScopes( result.scopes, cfg );
+	const accountSites = sitesFromUserClaims( result.claims, cfg );
+	let sites = [];
+	if ( accountSites.length ) {
+		sites = scopeSites.length
+			? scopeSites.filter( ( slug ) => accountSites.includes( slug ) )
+			: accountSites;
+	} else if ( scopeSites.length ) {
+		sites = scopeSites;
+	}
+	if ( 0 === sites.length && ! accountSites.length && cfg.oauth.defaultSites && cfg.oauth.defaultSites.length > 0 ) {
 		sites = cfg.oauth.defaultSites;
 		console.warn(
-			`[Auth] OAuth token carries no site:<slug> scopes — granting GATEWAY_OAUTH_DEFAULT_SITES (${ sites.join( ', ' ) }).`
+			`[Auth] OAuth account ${ result.claims.sub || result.claims.email || 'unknown' } is not bound to a site — granting GATEWAY_OAUTH_DEFAULT_SITES (${ sites.join( ', ' ) }).`
 		);
 	}
 	if ( 0 === sites.length ) {
@@ -285,7 +308,8 @@ async function handleOAuthToken( req, res, next, token ) {
 		);
 		return res.status( 403 ).json( {
 			error: 'insufficient_scope',
-			message: 'The token grants no site access — request a site:<slug> scope during authorization.',
+			message:
+				'This account is not bound to any gateway site — request a site:<slug> scope or ask the operator to bind your account.',
 		} );
 	}
 

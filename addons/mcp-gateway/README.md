@@ -130,7 +130,10 @@ endpoint. See Proposal 206 §5.8.
 | `GATEWAY_OAUTH_ISSUER` | no | OAuth 2.1 authorization server issuer (e.g. Auth0 tenant). Setting it turns the gateway into an RFC 9728 protected resource — see the OAuth section below |
 | `GATEWAY_OAUTH_JWKS_URI` | no | JWKS override (default: issuer's `/.well-known/jwks.json`) |
 | `GATEWAY_OAUTH_RESOURCE` | no | RFC 8707 resource identifier / token audience (default `https://mcp.nvoos.pro`) |
-| `GATEWAY_OAUTH_DEFAULT_SITES` | no | Fallback slugs for a valid OAuth token that carries no `site:<slug>` scope (ChatGPT's connector requests only AS-level OIDC scopes). Unset = such tokens get 403 `insufficient_scope` |
+| `GATEWAY_OAUTH_DEFAULT_SITES` | no | Fallback slugs for a valid OAuth token with no `site:<slug>` scope and no account binding (legacy ChatGPT OIDC-only fallback). Keep it pointed at a sandbox site, if at all — directory policy treats a shared default as sample data. Unset = such tokens get 403 `insufficient_scope` |
+| `GATEWAY_OAUTH_PUBLIC_SITES` | no | Allowlist of site slugs advertised in the RFC 9728 document and WWW-Authenticate challenges (`scopes_supported`). Unset = advertise every configured site. Set it to the reviewable reach so unreviewable sites never leak into metadata |
+| `GATEWAY_OAUTH_USER_SITES` | no | Per-user site bindings: identities (email or token subject) → site slugs, as `alice@example.com=site-a,site-b;auth0-123=site-c` or a JSON object (`{"alice@example.com":["site-a"]}`). Lets OIDC-only connectors reach the signed-in user's own sites instead of a shared default. Identities match case-insensitively; unverified email claims are skipped |
+| `GATEWAY_OAUTH_USER_SITE_CLAIM` | no | Optional claim name carrying a site-slug list or space/comma-separated string (e.g. `https://nvoos.pro/sites`). Takes precedence over `GATEWAY_OAUTH_USER_SITES`. Unknown slugs are ignored |
 | `GATEWAY_ACCESS_TEAM_DOMAIN` | no | Cloudflare Access team domain (`https://<team>.cloudflareaccess.com`). Set together with `GATEWAY_ACCESS_AUD` to accept signed `Cf-Access-Jwt-Assertion` tokens |
 | `GATEWAY_ACCESS_AUD` | no | Access application AUD tag (Zero Trust → Access controls → Applications → Edit). Opaque; stable unless the application is recreated |
 | `GATEWAY_ACCESS_JWKS_URI` | no | Override for the team's `/cdn-cgi/access/certs` endpoint |
@@ -231,6 +234,10 @@ recorded calls (argument keys only) and diffs it against the live policy.
   exactly one site (passthrough mode).
 - A failing upstream degrades the list to a `_meta.gateway.errors` entry
   instead of failing the whole call.
+- Every tool carries a human-readable `title` (upstream `title`, then
+  `annotations.title`, otherwise derived from the tool name:
+  `get_environment_status` → "Get Environment Status") alongside the three
+  explicit safety hints.
 - v1 aggregation limitation: `resources/*` and `prompts/*` use the first
   bound site.
 
@@ -356,10 +363,16 @@ resource **alongside** static keys:
 - JWT bearer tokens validate against the AS JWKS (cached, fail-closed):
   signature, `iss`, `aud` (RFC 8707 resource binding), `exp`/`nbf`, and
   scope.
-- Site binding is scope-based: each `site:<slug>` scope grants access to
-  that bound site (the read-only `site:read` scope is advertised for future
-  fine-grained enforcement). Tokens granting no configured site get 403
-  `insufficient_scope`.
+- Site binding resolves in order: explicit `site:<slug>` token scopes and
+  the signed-in account's own binding from `GATEWAY_OAUTH_USER_SITE_CLAIM`
+  or `GATEWAY_OAUTH_USER_SITES`. When an account binding resolves it is
+  authoritative and intersects explicit scopes (so requesting every
+  advertised scope cannot widen a user beyond their own sites). With no
+  account binding, explicit scopes win over the optional shared
+  `GATEWAY_OAUTH_DEFAULT_SITES` sandbox fallback. Tokens or accounts that
+  resolve no configured site get 403 `insufficient_scope`.
+- `GATEWAY_OAUTH_PUBLIC_SITES` narrows the advertised `site:<slug>` scopes
+  to the reviewable reach; unset advertises every configured site.
 - Upstream proxying is unchanged: the gateway always exchanges for the
   site's own Fleet Operator token — OAuth tokens are never forwarded
   upstream (no confused-deputy passthrough).
@@ -378,10 +391,28 @@ belongs to the AS, not the gateway.
 - ChatGPT requests ALL scopes from the AS `scopes_supported` and expects
   an exact match in the token response (else `OAUTH_SCOPES_MISMATCH`) —
   a post-login Action (`api.accessToken.addScope`) grants the OIDC set.
-- None of those scopes are `site:*`, so pair the deployment with
-  `GATEWAY_OAUTH_DEFAULT_SITES=<public-slug>` (e.g. `demo`) or the token
-  is rejected 403 `insufficient_scope`. Explicit `site:<slug>` scopes in a
-  token always win over the fallback.
+- None of those scopes are `site:*`. Bind OIDC-only users to their own
+  sites via `GATEWAY_OAUTH_USER_SITE_CLAIM` / `GATEWAY_OAUTH_USER_SITES`
+  (or pair the deployment with `GATEWAY_OAUTH_DEFAULT_SITES=<sandbox-slug>`
+  for a shared sandbox). Explicit `site:<slug>` scopes are intersected with
+  an account binding when one resolves, and otherwise win over the shared
+  fallback.
+
+**Claude Connector directory notes** (verified against the 2026-12-15
+submission refusal):
+
+- Directory policy refuses listings that look staging/demo-hosted and
+  servers where every signed-in user lands on shared sample data. List the
+  production host (`https://mcp.nvoos.pro/mcp`) under a non-demo name, map
+  each signed-in account to its own site(s) through the account binding
+  above, and keep the public demo key as a separate sandbox path — never
+  as the OAuth default.
+- Only the sites the reviewer's account can actually exercise belong in
+  `GATEWAY_OAUTH_PUBLIC_SITES`; extra `scopes_supported` entries count as
+  declared-but-unreviewable reach and block approval. Do not point
+  `GATEWAY_OAUTH_DEFAULT_SITES` at `demo` on the directory deployment.
+- Tool entries must carry a `title` plus the three explicit safety
+  booleans; the gateway derives a title when the upstream tool omits one.
 
 ## Development
 
