@@ -9,6 +9,10 @@
  * `input.time`, `input.country`) so a future OPA/WASM migration is a
  * mechanical swap behind the same `evaluate(input)` seam.
  *
+ * `rule.key` matches any identity the request carries: the raw key (legacy
+ * rules keep working — a deny rule must never silently stop matching), its
+ * `GATEWAY_KEY_LABELS` label, or the `k_<digest>` fingerprint.
+ *
  * Grammar (GATEWAY_POLICY / POLICY_FILE):
  *
  *   {
@@ -38,6 +42,7 @@
  */
 
 import { compileToolPattern } from '../quota/config.js';
+import { keyIdentifiers } from '../utils/key-labels.js';
 
 /** Effects a rule can produce. */
 export const EFFECTS = new Set( [ 'deny', 'require_approval' ] );
@@ -278,7 +283,8 @@ function scopesMatch( required, actual ) {
  * yields `allow`.
  *
  * @param {object} policy Compiled policy from parsePolicy().
- * @param {object} input  `{ tool, site, key, time: Date, country, claims, scopes }`.
+ * @param {object} input  `{ tool, site, key, keyId, keyLabel, time: Date,
+ *                        country, claims, scopes }`.
  * @return {{effect: string, ruleId: string|null}} Decision.
  */
 export function evaluatePolicy( policy, input ) {
@@ -292,8 +298,11 @@ export function evaluatePolicy( policy, input ) {
 		if ( rule.site && ! rule.site.has( String( input.site ) ) ) {
 			continue;
 		}
-		if ( rule.key && ! rule.key.has( String( input.key ) ) ) {
-			continue;
+		if ( rule.key ) {
+			const identifiers = keyIdentifiers( input );
+			if ( ! identifiers.some( ( identifier ) => rule.key.has( identifier ) ) ) {
+				continue;
+			}
 		}
 		if ( rule.time ) {
 			let local;

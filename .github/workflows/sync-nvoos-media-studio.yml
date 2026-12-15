@@ -1,0 +1,98 @@
+name: Sync nvoos-media-studio
+
+# One-way mirror of addons/media-studio to the public repo
+# nvdigitalsolutions/nvoos-media-studio.
+#
+# Each sync snapshots HEAD's subtree as ONE root commit and force-pushes it:
+# the mirror history is intentionally flat (one commit per sync). Never commit
+# to the mirror directly; addons/media-studio is the source of truth.
+#
+# Do NOT reintroduce `git subtree split` + `fetch-depth: 0`. The monorepo pack
+# is ~68 GiB (build artifacts committed over time), so a full clone sits in
+# Checkout until it is cancelled. A snapshot only needs HEAD's tree, so depth 1
+# is enough. Same fix as sync-nvoos-cognition.yml and the 2026-11-04 gateway
+# syncs (#7421).
+#
+# Activation (owner steps, one-time):
+#   1. Create the repo nvdigitalsolutions/nvoos-media-studio (public).
+#      Done 2026-12-11 (seeded with the 1.0.0 snapshot).
+#   2. Add a repo-scoped deploy token as the secret
+#      NVOOS_MEDIA_STUDIO_REPO_TOKEN. Until it exists this workflow warns and
+#      skips instead of failing every push.
+#   3. Run this workflow once via workflow_dispatch (verifies the mirror).
+#   4. Verify the plugin files sit at the repo root (no `addons/` prefix) and
+#      readme.txt renders.
+
+on:
+  push:
+    branches: [main, alpha-working]
+    paths:
+      - 'addons/media-studio/**'
+  # Manual runs force a sync without waiting for a merge (first-run
+  # verification after adding the token, backfills, recovery after a revert).
+  workflow_dispatch:
+
+# Newest run wins. A sync snapshots the full subtree content at HEAD, so an
+# older in-flight sync can never contain anything the newer one lacks.
+concurrency:
+  group: sync-nvoos-media-studio
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Depth 1 is enough: the mirror step snapshots HEAD's subtree and
+          # reads only the plugin header — nothing needs history.
+          fetch-depth: 1
+
+      - name: Mirror the subtree with a flat snapshot commit
+        env:
+          TOKEN: ${{ secrets.NVOOS_MEDIA_STUDIO_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${TOKEN}" ]; then
+            echo "::warning::NVOOS_MEDIA_STUDIO_REPO_TOKEN is not set; skipping the public mirror."
+            exit 0
+          fi
+
+          # The ambient GITHUB_TOKEN extraheader would override the token URL
+          # auth below — drop it for the rest of the job.
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          MIRROR_URL="https://x-access-token:${TOKEN}@github.com/nvdigitalsolutions/nvoos-media-studio.git"
+          HEADER="addons/media-studio/nvoos-media-studio.php"
+
+          # A depth-1 checkout cannot path-filter `git log`, so build a
+          # self-describing message from the plugin header instead.
+          VERSION="$(sed -nE 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*//p' "$HEADER" | head -n1)"
+          MSG="nvoos-media-studio ${VERSION:-snapshot}"
+          BODY="Snapshot of addons/media-studio at mcp-ai-wpoos@$(git rev-parse --short HEAD)."
+          TREE="$(git rev-parse HEAD:addons/media-studio)"
+
+          # Version guard: never let a stale branch promotion (or an
+          # out-of-order run) roll the public mirror backwards. The mirror's
+          # plugin header sits at its repo root. A fetch failure (e.g. an empty
+          # mirror on first backfill) skips the guard.
+          if git fetch --quiet --depth=1 "$MIRROR_URL" main 2>/dev/null; then
+            MIRROR_VERSION="$(git show FETCH_HEAD:nvoos-media-studio.php 2>/dev/null | sed -nE 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*//p' | head -n1 || true)"
+            if [ -n "$MIRROR_VERSION" ] && [ -n "$VERSION" ] \
+              && [ "$VERSION" != "$MIRROR_VERSION" ] \
+              && [ "$(printf '%s\n%s\n' "$VERSION" "$MIRROR_VERSION" | sort -V | head -n1)" = "$VERSION" ]; then
+              echo "::notice::Skipping — incoming ${VERSION} is older than the mirror's ${MIRROR_VERSION} (stale branch promotion)"
+              exit 0
+            fi
+          fi
+
+          # Root commit (no parent): the mirror stays flat, one commit per
+          # sync, force-pushed. The fully-qualified destination also creates
+          # the branch on the first backfill into an empty mirror.
+          SYNC_COMMIT="$(printf '%s\n\n%s\n' "$MSG" "$BODY" | git commit-tree "$TREE")"
+          git push --quiet "$MIRROR_URL" "$SYNC_COMMIT:refs/heads/main" --force
+          echo "Pushed ${SYNC_COMMIT} to nvoos-media-studio:main"

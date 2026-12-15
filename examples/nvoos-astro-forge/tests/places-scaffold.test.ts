@@ -322,6 +322,30 @@ describe( 'placesRouteFiles', () => {
 		}
 	} );
 
+	it( 'publishes Pagefind facets from the record, not a build-time map', () => {
+		const files = byPath( paths() );
+		const detail = files.get( 'src/pages/places/[...slug].astro' ) as string;
+		// Filter keys come from the record's own categories/locations, so a new
+		// facet needs no generator change and no second index. Tagging one layout
+		// with the body attribute drops every untagged page from the index, so the
+		// detail route must not opt in on its own.
+		expect( detail ).not.toMatch( /<[a-z]+[^>]*\sdata-pagefind-body/ );
+		expect( detail ).toContain( 'data-pagefind-filter="type:Place"' );
+		expect( detail ).toContain( 'data-pagefind-filter="category"' );
+		expect( detail ).toContain( 'data-pagefind-filter="area"' );
+		expect( detail ).toContain( 'data-pagefind-meta="image[src]"' );
+		// The payload text must not leak into excerpts; filters and metadata are
+		// still captured inside data-pagefind-ignore.
+		expect( detail ).toContain(
+			'class="place-facet-meta" hidden aria-hidden="true" data-pagefind-ignore',
+		);
+
+		// The filter controls themselves must not become searchable prose.
+		const catalogue = files.get( 'src/components/places/Catalogue.astro' ) as string;
+		expect( catalogue ).toContain( 'class="place-facets"' );
+		expect( catalogue ).toContain( 'data-pagefind-ignore' );
+	} );
+
 	it( 'keeps Tripadvisor and booking CTAs in separate sections', () => {
 		const component = byPath( paths() ).get( 'src/components/places/ProviderLinks.astro' ) as string;
 		expect( component ).toContain( 'place-providers--reviews' );

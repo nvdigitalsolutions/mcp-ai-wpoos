@@ -117,7 +117,13 @@ if ( $has_dev_deps && ! $putenv_available ) {
 
 } else {
 	// Normal autoload when environment is correctly configured.
-	require_once WP_MCP_AI_PATH . 'vendor/autoload.php';
+	// Capture the ClassLoader instance so loader.php can consult the classmap
+	// and skip eager requires for class-only files.
+	$wp_mcp_ai_composer_loader = require_once WP_MCP_AI_PATH . 'vendor/autoload.php';
+	if ( is_object( $wp_mcp_ai_composer_loader ) ) {
+		$GLOBALS['wp_mcp_ai_composer_loader'] = $wp_mcp_ai_composer_loader;
+	}
+	unset( $wp_mcp_ai_composer_loader );
 }
 
 unset( $has_dev_deps, $putenv_available, $critical_files );

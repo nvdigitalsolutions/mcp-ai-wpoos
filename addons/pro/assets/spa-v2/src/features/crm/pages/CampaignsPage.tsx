@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * CampaignsPage — campaign list and the create/edit wizard (Proposal 195 S4).
+ * @fileoverview CampaignsPage — campaign list and the create/edit wizard (Proposal 195 S4).
  *
+ * The list renders the attention filter and per-campaign counters; the
+ * wizard saves drafts and the detail page owns state transitions.
  * @package NV_oOS_Pro_Spa
  * @since   3.5.0
  */

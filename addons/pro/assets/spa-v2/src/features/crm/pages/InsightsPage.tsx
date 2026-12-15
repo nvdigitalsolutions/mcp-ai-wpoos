@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * InsightsPage — CRM pipeline and campaign results (Proposal 195 S6).
+ * @fileoverview InsightsPage — CRM pipeline and campaign results (Proposal 195 S6).
  *
  * The deeper view behind the home cards: per-stage counts, stored value and
  * weighted value, plus every campaign's delivery counters. The stage rows come

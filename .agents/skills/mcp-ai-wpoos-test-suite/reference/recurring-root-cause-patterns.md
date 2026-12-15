@@ -955,7 +955,14 @@
       in the same run poisons later "plugin inactive" assertions — guard
       those with `class_exists()` + `markTestSkipped` (the pattern in
       test-pro-spa-config-docs-hub.php), and keep the inactive-path test
-      FIRST in the file (hit 2026-10-24, Proposal 087).
+      FIRST in the file (hit 2026-10-24, Proposal 087). In `lib/core`, PSR-4
+      autoloads `Nvoos\Core\Tests\` from `tests/`, so a second class in a
+      test file cannot be referenced from another file (it resolves to
+      `tests/…/ClassName.php` and fails as not found) and the PSR-12 gate
+      reports `PSR1.Classes.ClassDeclaration.MultipleClasses`. Split it into
+      its own `tests/…/ClassName.php`; the `phpcs-laravel.xml.dist` allowlist
+      covers only legacy multi-class files, not new ones (2026-12-12,
+      Proposal 198).
 
   83. **wp-phpunit `unregister_all_meta_keys()` wipes bootstrap-registered
       meta — end-to-end wp/v2 schema pins must re-register inside the test
@@ -1188,3 +1195,23 @@
        because the mount does not preserve the repository path — the container
        names it in `docker-compose.laravel.yml` instead (`NVOOS_TOKENS_PATH`,
        `NVOOS_PM_FIXTURE`, `NVOOS_PM_WRITES_FIXTURE`).
+
+  101. **A fake global class inside a test method is a parse error
+       (2026-12-11).** Mocking a `class_exists()`-gated companion by declaring
+       `class NV_oOS_Design_System_Plugin { … }` inside a test method fatals
+       with `Class declarations may not be nested`; PHP only allows
+       conditional class declarations at file scope. A file-scope fake works
+       but leaks into every later suite in the single-process run. Use a
+       collaborator seam instead: give the production method an optional
+       parameter (`get_palette( $registry = null )`), resolve the real
+       registry only when it is null, and pass an anonymous class from the
+       test. This exercises the label/group logic without defining a global
+       or loading the companion.
+
+  102. **GD-dependent suites fail on the host PHP, not in Docker
+       (2026-12-11).** The media-studio suites (XMP writer, export, mask
+       validation) call `imagecreatetruecolor()`; a host PHP without
+       `ext-gd` reports `Call to undefined function imagecreatetruecolor()`
+       across the image tests, while the same files pass in `oos-wp`. Check
+       `php -m | grep -i '^gd$'` before attributing the failure to the
+       change, and run image suites in the Docker runner from the start.

@@ -108,7 +108,7 @@ if ( ! class_exists( 'NV_oOS_Media_Studio_Shortcode' ) ) {
 			wp_register_script(
 				'nvoos-media-studio',
 				NVOOS_MEDIA_STUDIO_URL . 'assets/dist/media-studio.js',
-				array( 'wp-i18n' ),
+				array( 'wp-i18n', 'wp-element', 'react-jsx-runtime' ),
 				$js_ver,
 				true
 			);

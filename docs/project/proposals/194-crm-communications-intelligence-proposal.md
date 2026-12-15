@@ -350,7 +350,8 @@ The existing `lib/core/Application/Workflow` executor already supports `tool`, `
 
 - Global DND blocks all outbound; per-channel DND blocks one channel.
 - Inbound DND stops bots/auto-replies but allows a human to reply (the chat-channel `takeover` model).
-- `unknown` fails closed in `strict`, warns in `legacy`.
+- No record is `clear`; `unknown` is reserved for a stored record that cannot be read (a suppression list is a block list).
+- `unknown` (an unreadable stored state) fails closed in `strict`, warns in `legacy`.
 - Extend `WP_MCP_AI_CRM_Consent` and `WP_MCP_AI_CRM_Suppression`; do not add a parallel store.
 - Tools: `manage_crm_dnd` with `get|set|clear|list`.
 - Laravel: a table + repository bound to the same contract.

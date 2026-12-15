@@ -2,11 +2,9 @@
 /**
  * ACP Session Manager.
  *
- * Handles ACP session lifecycle operations:
- * - session/new
- * - session/load
- * - session/list
- * - session/cancel
+ * Thin WordPress adapter over the shared lib/core ACP session lifecycle.
+ * Keeps the legacy helper methods for backward compatibility while new code
+ * goes through `core()` (Nvoos\Core\Application\Acp\AcpSessionManager).
  *
  * @package WP_MCP_AI
  * @author    NV Digital Solutions
@@ -26,118 +24,195 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WP_MCP_AI_ACP_Session_Manager {
 
 	/**
-	 * Prefix for transient keys.
+	 * Legacy transient prefix (kept for tests/compatibility).
 	 */
 	const TRANSIENT_PREFIX = 'acp_sess_';
 
 	/**
-	 * Session lifetime in seconds (e.g., 24 hours).
+	 * Session lifetime in seconds (24 hours).
 	 */
 	const SESSION_LIFETIME = 86400;
 
 	/**
-	 * Constructor.
+	 * Shared core session store.
+	 *
+	 * @var Nvoos\Core\Domain\Contract\AcpSessionStoreInterface|null
 	 */
-	public function __construct() {
-		// Initialization.
+	protected $store = null;
+
+	/**
+	 * Shared core session manager.
+	 *
+	 * @var Nvoos\Core\Application\Acp\AcpSessionManager|null
+	 */
+	protected $core = null;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Nvoos\Core\Domain\Contract\AcpSessionStoreInterface|null    $store      Optional store (tests).
+	 * @param Nvoos\Core\Domain\Contract\AssistantDirectoryInterface|null $assistants Optional assistant directory (tests).
+	 */
+	public function __construct( $store = null, $assistants = null ) {
+		if ( ! class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpSessionManager' ) ) {
+			return;
+		}
+
+		if ( null === $store && class_exists( 'WP_MCP_AI_ACP_Session_Store' ) ) {
+			$store = new WP_MCP_AI_ACP_Session_Store();
+		}
+
+		if ( null === $store ) {
+			return;
+		}
+
+		if ( null === $assistants && class_exists( 'Nvoos\\WordPress\\Adapter\\AssistantDirectory' ) ) {
+			$assistants = new Nvoos\WordPress\Adapter\AssistantDirectory();
+		}
+
+		$this->store = $store;
+		$this->core  = new Nvoos\Core\Application\Acp\AcpSessionManager( $store, $assistants );
 	}
 
 	/**
-	 * Create a new session.
+	 * Shared core session manager.
+	 *
+	 * @return Nvoos\Core\Application\Acp\AcpSessionManager|null
+	 */
+	public function core() {
+		return $this->core;
+	}
+
+	/**
+	 * Shared core session store.
+	 *
+	 * @return Nvoos\Core\Domain\Contract\AcpSessionStoreInterface|null
+	 */
+	public function store() {
+		return $this->store;
+	}
+
+	/**
+	 * Build the principal for the current WordPress user (legacy helpers).
+	 *
+	 * @return Nvoos\Core\Domain\Entity\AcpPrincipal|null
+	 */
+	protected function current_principal() {
+		if ( ! class_exists( 'WP_MCP_AI_ACP_Principal' ) ) {
+			return null;
+		}
+
+		return WP_MCP_AI_ACP_Principal::from_auth_context(
+			array(
+				'user_id'             => get_current_user_id(),
+				'token_authenticated' => false,
+			)
+		);
+	}
+
+	/**
+	 * Create a new session for the current user (legacy helper).
 	 *
 	 * @param array $params Request parameters.
 	 * @return array|WP_Error Session details or error.
 	 */
 	public function create_session( $params ) {
-		$session_id = 'sess_' . wp_generate_password( 16, false );
-		$user_id    = get_current_user_id();
+		if ( null === $this->core ) {
+			return new WP_Error( 'acp_core_unavailable', __( 'ACP core is unavailable on this site.', 'mcp-ai-wpoos' ) );
+		}
 
-		// Default session structure.
-		$session_data = array(
-			'id'         => $session_id,
-			'user_id'    => $user_id,
-			'created_at' => time(),
-			'updated_at' => time(),
-			'messages'   => array(),
-			'config'     => isset( $params['config'] ) ? $params['config'] : array(),
-		);
+		$principal = $this->current_principal();
 
-		set_transient( self::TRANSIENT_PREFIX . $session_id, $session_data, self::SESSION_LIFETIME );
+		if ( null === $principal ) {
+			return new WP_Error( 'acp_core_unavailable', __( 'ACP principal is unavailable on this site.', 'mcp-ai-wpoos' ) );
+		}
 
-		// Keep track of user's sessions for session/list.
-		$this->add_to_user_sessions( $user_id, $session_id );
+		$cwd          = isset( $params['cwd'] ) && is_string( $params['cwd'] ) && '' !== $params['cwd'] ? $params['cwd'] : '/';
+		$assistant_id = isset( $params['_meta']['nvoos']['assistant_id'] ) ? absint( $params['_meta']['nvoos']['assistant_id'] ) : null;
 
-		return array(
-			'sessionId' => $session_id,
-		);
+		try {
+			$session = $this->core->create( $principal, $assistant_id, $cwd );
+
+			return array( 'sessionId' => $session['session_id'] );
+		} catch ( \Throwable $e ) {
+			$code = -32000;
+
+			if ( class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpProtocolException' ) && $e instanceof Nvoos\Core\Application\Acp\AcpProtocolException ) {
+				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core camelCase property.
+				$code = $e->jsonRpcCode;
+			}
+
+			return new WP_Error( $code, $e->getMessage() );
+		}
 	}
 
 	/**
-	 * Load an existing session.
+	 * Load an existing session for the current user (legacy helper).
 	 *
 	 * @param string $session_id Session ID.
 	 * @return array|WP_Error Session details or error.
 	 */
 	public function load_session( $session_id ) {
-		$session = get_transient( self::TRANSIENT_PREFIX . $session_id );
-
-		if ( false === $session ) {
-			return new WP_Error( -32001, 'Session not found or expired' );
+		if ( null === $this->core ) {
+			return new WP_Error( 'acp_core_unavailable', __( 'ACP core is unavailable on this site.', 'mcp-ai-wpoos' ) );
 		}
 
-		// Ensure the user owns this session or has permissions.
-		if ( get_current_user_id() !== $session['user_id'] && ! current_user_can( 'manage_options' ) ) {
-			return new WP_Error( -32002, 'Unauthorized access to session' );
+		$principal = $this->current_principal();
+
+		if ( null === $principal ) {
+			return new WP_Error( 'acp_core_unavailable', __( 'ACP principal is unavailable on this site.', 'mcp-ai-wpoos' ) );
 		}
 
-		return array(
-			'sessionId' => $session['id'],
-		);
+		try {
+			$session = $this->core->load( $principal, (string) $session_id );
+
+			return array( 'sessionId' => $session['session_id'] );
+		} catch ( \Throwable $e ) {
+			$code = -32000;
+
+			if ( class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpProtocolException' ) && $e instanceof Nvoos\Core\Application\Acp\AcpProtocolException ) {
+				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core camelCase property.
+				$code = $e->jsonRpcCode;
+			}
+
+			return new WP_Error( $code, $e->getMessage() );
+		}
 	}
 
 	/**
-	 * List existing sessions for the current user.
+	 * List existing sessions for the current user (legacy helper).
 	 *
 	 * @return array List of sessions.
 	 */
 	public function list_sessions() {
-		$user_id  = get_current_user_id();
-		$sessions = get_user_meta( $user_id, '_acp_sessions', true );
-
-		if ( empty( $sessions ) || ! is_array( $sessions ) ) {
+		if ( null === $this->core ) {
 			return array( 'sessions' => array() );
 		}
 
-		$active_sessions = array();
+		$principal = $this->current_principal();
 
-		foreach ( $sessions as $session_id ) {
-			$session = get_transient( self::TRANSIENT_PREFIX . $session_id );
-			if ( false !== $session ) {
-				$active_sessions[] = array(
-					'id' => $session_id,
-				);
-			}
+		if ( null === $principal ) {
+			return array( 'sessions' => array() );
 		}
 
-		// Cleanup expired sessions from user meta.
-		if ( count( $active_sessions ) !== count( $sessions ) ) {
-			update_user_meta( $user_id, '_acp_sessions', wp_list_pluck( $active_sessions, 'id' ) );
-		}
+		$page = $this->core->list( $principal );
 
-		return array(
-			'sessions' => $active_sessions,
-		);
+		return array( 'sessions' => $page['sessions'] ?? array() );
 	}
 
 	/**
-	 * Cancel a session operation.
+	 * Cancel a session (legacy helper).
 	 *
 	 * @param string $session_id Session ID.
 	 * @return bool True if cancelled.
 	 */
 	public function cancel_session( $session_id ) {
-		// Store a cancellation flag for this session to interrupt ongoing prompt turns.
-		set_transient( self::TRANSIENT_PREFIX . $session_id . '_cancel', true, 60 );
+		if ( null === $this->store ) {
+			return false;
+		}
+
+		$this->store->setCancel( (string) $session_id, true );
+
 		return true;
 	}
 
@@ -148,7 +223,11 @@ class WP_MCP_AI_ACP_Session_Manager {
 	 * @return bool True if cancelled.
 	 */
 	public function is_cancelled( $session_id ) {
-		return (bool) get_transient( self::TRANSIENT_PREFIX . $session_id . '_cancel' );
+		if ( null === $this->store ) {
+			return false;
+		}
+
+		return $this->store->isCancelled( (string) $session_id );
 	}
 
 	/**
@@ -157,50 +236,39 @@ class WP_MCP_AI_ACP_Session_Manager {
 	 * @param string $session_id Session ID.
 	 */
 	public function clear_cancellation( $session_id ) {
-		delete_transient( self::TRANSIENT_PREFIX . $session_id . '_cancel' );
+		if ( null !== $this->store ) {
+			$this->store->setCancel( (string) $session_id, false );
+		}
 	}
 
 	/**
-	 * Retrieve full session data.
+	 * Retrieve full session data (legacy helper).
 	 *
 	 * @param string $session_id Session ID.
 	 * @return array|false Session data array or false.
 	 */
 	public function get_session_data( $session_id ) {
-		return get_transient( self::TRANSIENT_PREFIX . $session_id );
+		if ( null === $this->store ) {
+			return false;
+		}
+
+		$record = $this->store->find( (string) $session_id );
+
+		return null !== $record ? $record : false;
 	}
 
 	/**
-	 * Update session data.
+	 * Update session data (legacy helper).
 	 *
 	 * @param string $session_id Session ID.
 	 * @param array  $data       New session data.
 	 * @return bool True on success.
 	 */
 	public function update_session_data( $session_id, $data ) {
-		$data['updated_at'] = time();
-		return set_transient( self::TRANSIENT_PREFIX . $session_id, $data, self::SESSION_LIFETIME );
-	}
-
-	/**
-	 * Append a session ID to the user's session list.
-	 *
-	 * @param int    $user_id    User ID.
-	 * @param string $session_id Session ID.
-	 */
-	protected function add_to_user_sessions( $user_id, $session_id ) {
-		if ( ! $user_id ) {
-			return;
+		if ( null === $this->store ) {
+			return false;
 		}
 
-		$sessions = get_user_meta( $user_id, '_acp_sessions', true );
-		if ( empty( $sessions ) || ! is_array( $sessions ) ) {
-			$sessions = array();
-		}
-
-		if ( ! in_array( $session_id, $sessions, true ) ) {
-			$sessions[] = $session_id;
-			update_user_meta( $user_id, '_acp_sessions', $sessions );
-		}
+		return null !== $this->store->update( (string) $session_id, is_array( $data ) ? $data : array() );
 	}
 }

@@ -30,6 +30,8 @@
 # - @nvdigitalsolutions/nvoos-tool-types
 # (nvoos-mcp-bridge is excluded — it has its own publish workflow with
 # provenance + drift gates: npm-publish-nvoos-mcp-bridge.yml)
+# (nvoos-acp is also excluded — it has its own publish workflow with
+# typecheck + test gates: npm-publish-nvoos-acp.yml)
 #
 # Trigger: Push tags matching v*.*.*-alpha.*
 # Example: v0.1.0-alpha.1, v0.2.0-alpha.2, etc.

@@ -96,7 +96,7 @@ class WP_MCP_AI_Fashion_REST {
 						),
 						'alt_text'         => array(
 							'type'    => 'boolean',
-							'default' => true,
+							'default' => false,
 						),
 						'confirmed'        => array(
 							'type'    => 'boolean',

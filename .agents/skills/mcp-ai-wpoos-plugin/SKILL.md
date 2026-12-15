@@ -1,17 +1,17 @@
 ---
 type: Skill
 name: mcp-ai-wpoos-plugin
-description: Complete operational guide for the NV oOS (Open Operator System) WordPress plugin in Docker/WSL2 — setup, assistant creation, credential tokens, MCP tool calling, API key auto-detection, env var bridging, common fixes, and IGCSE study configuration. Use when setting up the plugin for the first time, creating assistants programmatically, generating MCP bridge tokens, troubleshooting Docker path issues, bridging API keys, or calling tools via JSON-RPC over HTTP.
+description: Operational guide for the NV oOS (Open Operator System) WordPress plugin in Docker/WSL2 — setup, assistant creation, credential tokens, MCP tool calling, API key auto-detection, env bridging, common fixes, and IGCSE study setup. Use when setting up the plugin, creating assistants, generating MCP bridge tokens, troubleshooting Docker paths, bridging API keys, calling tools via JSON-RPC, or tuning bootstrap/autoload cost.
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.31"
-  plugin-version-tested: "1.2.31"
-  last-updated: "2026-12-08"
+  plugin-version: "1.2.36"
+  plugin-version-tested: "1.2.36"
+  last-updated: "2026-12-14"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.31** (last verified 2026-12-08). The console
+> **Spec current as of v1.2.36** (last verified 2026-12-14). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -666,6 +666,18 @@ Two independent limiters apply to MCP traffic:
    consume the budget aimed at state-changing traffic).
    **For AI-agent workloads set `rate_limit_requests` to 1000** — the default
    300 is for chat usage, and client retry loops burn requests fast.
+   **Guests are keyed by client IP, and `rate_limit_by` picks the bucket.**
+   Since **1.2.35** both limiters resolve the key through
+   `wp_mcp_ai_get_client_ip()` — `rate_limit_by` accepts `user_id` (guests fall
+   back to IP), `ip` or `both`; before that, guests were keyed on raw
+   `REMOTE_ADDR` and `rate_limit_by` was read by no enforcement code. Behind
+   Cloudflare, nginx or any reverse proxy the forwarded header is honoured
+   **only** when the direct peer is on the `wp_mcp_ai_trusted_proxies` filter.
+   Without that allowlist the "per-client" limit is one shared bucket, so a
+   100/hour setting is an aggregate ceiling for every visitor. Verify by
+   sending a request with a forged `CF-Connecting-IP`: if it lands in a
+   separate bucket, the proxy is trusted when it should not be; if every
+   visitor shares a bucket, it is not trusted when it should be.
 2. **Tool execution limiter** — v1.1.55+ settings under oOS → Security →
    **Tool Rate Limiting**: `tool_rate_limit_max` (default 300, 0 = unlimited),
    `tool_rate_limit_window` (default 60s), `tool_rate_limit_exempt_tokens`
@@ -690,6 +702,33 @@ returns HTTP 500 with a `-32603 "Tool rate limit exceeded"` error body —
 which mcp-remote-style SDKs silently drop, so the agent sees no response
 at all. With v1.1.55+ the same condition returns a visible JSON-RPC error
 (and is unlikely to trip for agent tokens).
+
+---
+
+## AI Safety Settings (enforced from 1.2.35)
+
+`enable_prompt_injection_detector`, `prompt_injection_sensitivity`,
+`prompt_injection_mode`, `enable_pii_filter`, `pii_filter_patterns`,
+`pii_filter_side` and `pii_filter_mode` were declared in the settings UI,
+validated on save and scored by `WP_MCP_AI_Security_Posture` from the day they
+shipped — but nothing on the WordPress chat path read them. Only the Laravel
+adapter did, so the Security Centre reported coverage the site did not have.
+**1.2.35** wires them to `WP_MCP_AI_AI_Safety_Guard`.
+
+- **A dormant setting wakes up on upgrade.** An operator who ticked these while
+  they did nothing gets enforcement on the first chat request after upgrading.
+  Read the saved values *before* deploying and decide what they should be.
+- **`pii_filter_side` defaults to `request`.** `both` also scrubs the
+  assistant's own replies, so a brand assistant answering "email
+  hello@example.com" returns `[REDACTED_EMAIL]`. Response-side scrubbing is
+  DLP, not the OWASP LLM02 ingest control — opt into it deliberately. Use
+  `request` for public-facing business assistants.
+- **`prompt_injection_mode: flag`** logs and tags without blocking. Watch the
+  audit log for a week before moving to `block`, or a benign false positive
+  becomes a support ticket.
+- **The system prompt is never scrubbed** — it is operator config, not data.
+  Request-side redaction therefore rides a transform hook, because a veto hook
+  can refuse a message but cannot rewrite it (see `wp-plugin-hooks`).
 
 ---
 
@@ -877,6 +916,21 @@ agent prompts, never `<week>`.
 Historical per-version release notes (v1.1.66 through v1.1.96) moved to
 [RELEASE-NOTES.md](RELEASE-NOTES.md) to keep SKILL.md under the Zed 100KB
 skill-size limit. Append new version sections there, not here.
+
+**v1.2.34 operational quick notes** (full detail in RELEASE-NOTES.md):
+**v2 onboarding is the default first run** — five presets configure assistants,
+tools, models, memory, the OKF pack and monthly cost caps;
+`WP_MCP_AI_ONBOARDING_V1` restores the legacy wizard and
+`WP_MCP_AI_ONBOARDING_V2=false` disables v2. **DND semantics** — the CRM send
+gate treats an absent do-not-disturb row as `clear` and only an unreadable
+stored record as `unknown`; `manage_crm_dnd` reads, writes and clears it.
+**Bootstrap order** — `includes/bootstrap/oos-autoloader.php` now registers
+`Nvoos\Core` before `loader.php`, so a Pro CRM support class can no longer
+fatal on `CampaignStoreInterface`. **Workspace snapshot** —
+`export_workspace_snapshot`/`import_workspace_snapshot` round-trip a redacted
+`nvoos-crm-workspace` bundle; import previews by default and needs
+`confirm: true` to apply. Tool count ~413 base + ~1,424 Pro (~1,837 — +4 Pro);
+addons 34; skills 98.
 
 **v1.2.7 operational quick notes** (full detail in RELEASE-NOTES.md):
 **F&B universalisation + open-format ingestion** (PRs #7094–#7096, Proposal
@@ -1108,6 +1162,36 @@ refreshes defaults (`gemini-3.8-flash`, `gemini-3.8-live`, `gpt-realtime-2.1`).
 ---
 
 ## Plugin Internals Reference
+
+### Bootstrap autoload & performance (v1.2.36+)
+
+- `includes/bootstrap/loader.php` skips loader-guarded class-only requires via
+  the Composer classmap (`wp_mcp_ai_class_exists_via_autoload()`); files with
+  top-level functions/include-time side effects stay eager in
+  `wp_mcp_ai_autoload_side_effect_files()`, enforced by
+  `tests/test-loader-autoload-classmap.php` (update both together).
+- Pro's `addons/pro/vendor/autoload.php` is lazy-loaded by a prepended
+  `spl_autoload_register` shim (`wp_mcp_ai_pro_register_vendor_autoload_shim()`)
+  instead of being required in `wp_mcp_ai_pro_init()`; forced before
+  `wp_mcp_ai_pro_register_tools()`.
+- Admin requests still eagerly register base+Pro tools (~+1,271 files / ~366 ms
+  on a full-toolkit site); lazy tool registration is the next candidate.
+- Function contract, prefix list, stale-classmap trap, profiling recipe and
+  measurements: [reference/bootstrap-autoload-performance.md](reference/bootstrap-autoload-performance.md).
+
+### ACP bridge (v1.2.36)
+
+- `enable_acp_server` (Settings → Orchestration) mounts the ACP bridge under
+  `/wp-json/mcp-ai/v1/acp` (unary JSON-RPC), `/acp/prompt` (SSE prompt turns),
+  `/acp/permission` and reserved `/acp/tool-result` (404); `/acp/sse` is
+  deprecated and answers 410. Requires PHP 8.2+ with `lib/core`; guest tokens
+  are rejected, and a disabled feature answers 404.
+- Clients connect through the local stdio adapter, not a hosted ACP endpoint:
+  `npx -y @nvdigitalsolutions/nvoos-acp@0.1.0` (registry id `nv-oos`), with
+  `--setup` / `--check`. Laravel parity lives at `/api/v1/acp*`.
+- `acp_require_approval` prompts for policy-`ask` tool calls and fails closed on
+  timeout (120 s), cancellation or disconnect. See `docs/features/acp-server.md`
+  and `docs/developer/acp-bridge-contract.md`.
 
 ### Key Classes
 
@@ -1658,3 +1742,10 @@ Several settings look applied but are not:
   declared: any `verified[]` entry whose `by` starts with `human:` yields
   `human-reviewed`, otherwise `machine-confirmed`. Search excludes `draft`
   unless explicitly asked, so publish policy concepts with `status: stable`.
+
+## Related skills
+
+- **Public chat bubble:** `mcp-ai-wpoos-public-chat-bubble` — dedicated public
+  assistant, guest-safe settings, light mode, brand gradients, Jobs/attachment
+  removal, and the three guest 401s (slash commands, cron-status, chat-sessions).
+  Use it when the bubble must be a simple, console-clean chat surface.

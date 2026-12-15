@@ -4,6 +4,20 @@ Split out of `SKILL.md` (2026-11-11) to keep that file under Zed's ~100 KB
 skill-load limit. Every entry here is a real defect that shipped once; the
 short digest of the highest-traffic ones stays in `SKILL.md`.
 
+- **Directory/content-layer hardening (2026-12-11)** — numeric WP category IDs,
+  root `/<slug>/` collisions, relation meta, place featured/timezone/rating,
+  `dist`-cleared media, chrome/fonts/breadcrumbs, dialog centering:
+  [`directory-content-hardening.md`](directory-content-hardening.md).
+
+- **Media localization hardening (2026-12-11)** — silent 500 MB cap, Photon
+  `iN.wp.com` uploads bypassing the repair, `media.hosts` authorizing
+  `<Image>`, dead-image placeholders, OSM tiles, absolute social images:
+  [`media-localization.md`](media-localization.md).
+
+- **Editorial sync/import (2026-12-11)** — staging-backup gap, live REST WAF,
+  resumable slug-idempotent import, `term_exists`, `wp media import` fallback:
+  [`editorial-sync-and-import.md`](editorial-sync-and-import.md).
+
 
 - **Astro 7 spread params are flat slash-joined strings, NOT arrays** —
   `getStaticPaths` for `src/pages/posts/[...parts].astro` must return
@@ -91,7 +105,10 @@ short digest of the highest-traffic ones stays in `SKILL.md`.
   `widths`/`sizes` alone fail the build with `missing-image-dimension`.
   The domain allowlist mirrors the content layer's env-first rule, and
   SmartImage degrades to a plain `<img>` for non-allowlisted hosts (a CDN
-  image must never fail a build).
+  image must never fail a build). A single
+  `FailedToFetchRemoteImageDimensions` against a live CMS is often transient
+  (cold CDN or rate limit) — retry the build before debugging the change; two
+  failures on the same URL means the image is really unavailable.
 - **`process.exit()` races undici teardown on Windows** (0xC0000409) —
   graceful `exitCode` + natural drain in the CLI.
 - **The scaffold CLI is operator-run and has no rate limiting** — rate
@@ -144,12 +161,28 @@ short digest of the highest-traffic ones stays in `SKILL.md`.
   `astro check`; string values are free.
 - **Astro 7 server mode no longer prerenders `getStaticPaths` pages** —
   the build warns `getStaticPaths() ignored in dynamic page` and turns them
-  on-demand. The `--render ssr` scaffold therefore injects
-  `export const prerender = true;` into the static chrome (home, pages,
-  posts, PLP, search — `addPrerender()` in scaffold.ts, inserted right
-  after the opening frontmatter fence, never double-injected) so only the
-  PDP is on-demand and Pagefind/sitemap keep working; the OG endpoint
-  carries the flag in the template itself.
+  on-demand. **Every** route without an explicit flag goes on demand, and it
+  leaves the artifact silently: the build and `astro check` both stay green
+  (a directory build lost its blog index, 404, `llms.txt` and every
+  `<slug>/index.md` mirror this way, 2026-12-13). The `--render ssr` scaffold
+  therefore **walks `src/pages`** and injects `export const prerender = true;` into
+  each emitted route (`prerenderStaticRoutes()` in `scaffold.ts`). Never
+  reintroduce a hard-coded route list — it drops every route it forgets, and
+  the loss only surfaces as a production 404. Rules:
+  - a route that belongs on demand declares `export const prerender = false;`
+    and is left alone (the PDP, every claims/account route, `/api`,
+    `/account`, `/preview`);
+  - the managed routes are written **after** the walk and carry their own
+    `false`, so the walk can never freeze an account page at build time;
+  - underscore segments (`_og`, `_ssr`) are skipped — Astro treats them as
+    inert, and they are renamed into place later;
+  - a `.ts` / `.md.ts` endpoint has **no frontmatter fence**, so the injector
+    appends the export as a module-level statement instead of splicing. Skipping
+    non-`.astro` files is why `/llms.txt` and the markdown mirrors used to go
+    on demand.
+  Verify by **counting emitted HTML with Node**, not by trusting the build log:
+  `find` under MSYS undercounts badly. A managed build that loses pages still
+  exits 0.
 - **`pagefind --site dist` breaks server builds** — the prerendered HTML
   lives under `dist/client/` in server-output mode; the ssr scaffold
   rewrites the build script to `pagefind --site dist/client`, and
@@ -389,3 +422,189 @@ when the CMS page has no form of its own).
 Corollary: do not conclude "the CMS returned nothing, so the loader is broken"
 from one empty page. Check the length first; the loader faithfully shipped an
 empty string.
+
+## A bridged form "fails" while every gate passes (2026-12-12)
+
+Bridge submissions answer `200 {"ok":false, …"There was an error trying to
+submit form…"}` with `errors: []`, yet the bridge's own ladder is provably
+intact: a rogue `Origin` still gets `403 nvoos_forge_bad_origin` and a missing
+or bogus Turnstile token still gets `403 captcha_failed`.
+
+That combination means the request reached the native handler and the *handler*
+refused it. Two known causes, both in the CMS data/model rather than the site:
+
+1. **`_jf_actions` written by a script without `id`.** The handler keys its
+   action/condition/event maps on it; the only visible trace is
+   `Undefined array key "id" in …/actions/action-handler.php`.
+2. **Empty referrer.** JetFormBuilder runs the submitted page through
+   `wp_validate_redirect()`, which blanks any host that is not the CMS's own —
+   so every headless deployment loses it. Fixed in bridge 0.6.2
+   (`allowed_redirect_hosts` scoped to the dispatch).
+
+Instrument `jet-form-builder/form-handler/before-send` and read
+`$handler->refer`, `$handler->form_id` and `count( jet_fb_action_handler()->get_all() )`
+before touching the site. No line at all means the request died before the
+actions; `refer=''` names cause 2 outright.
+
+Full ladder: `reference/form-bridge.md`.
+
+## Content rendered after a page view lands below the footer (2026-12-12)
+
+A page that renders `<Base>` *inside* a view component (`PageView`,
+`ArticleView`) emits the whole document — `<main>` and `<footer>` included. Any
+sibling the route adds after that component therefore sits **outside** the
+layout, after `</footer>`, which reads as a stray block at the bottom of the
+page rather than as a missing one.
+
+```astro
+{/* wrong — the band is emitted after the closing document */}
+<PageView page={entry} body={body} />
+{extra && <Band />}
+
+{/* right — the view has to expose a slot in its own markup */}
+<PageView page={entry} body={body}>
+  {extra && <Band slot="after" />}
+</PageView>
+```
+
+Prove it from the built HTML rather than the source — the index comparison is
+unambiguous, and `curl | grep <footer` is not:
+
+```js
+const form = html.indexOf('data-ds-contact');
+const mainClose = html.indexOf('</main>');
+const footer = html.indexOf('<footer');
+// want: form > -1 && form < mainClose && mainClose < footer
+```
+## 2026-12-12 — three head-and-token traps a polish pass exposed
+
+Each was invisible in the source and only showed in the *deployed* artifact.
+
+### 1. Two `.call-button`s, two design systems
+
+`global.css` ships `--forge-accent: #0f6b4f` (green) and draws `.call-button`
+with `--forge-call-radius` falling back to `--forge-radius-sm` (6px). A site
+sheet then draws the same class as a 999px azure pill. Both survive bundling, so
+which one a reader sees depends on order — one CTA green and square, another
+blue and round, on the same page.
+
+Pin the tokens where the site overrides its own look:
+
+```css
+html[data-polish] {
+	--forge-accent: var(--nugl-link);
+	--forge-call-radius: 999px;
+	--forge-cta-radius: 999px;
+}
+```
+
+Also check the hover state: the base sheet pairs `azure-deep` with
+`color:#fff !important`. The house rule forbids white on azure — use ink on
+azure, paper on ink.
+
+### 2. A global heading scale reaches inside cards
+
+Adding `h2 { font-size: <display step> }` for band heads also hits
+`.story-card__title`, which is an `h2` for outline reasons. Six cards at 3rem is
+a wall, and a long policy headline wraps to four lines. Keep the display scale
+for section heads and give card titles their own step (`.story-card__title`,
+with the lead one step up). Do not "fix" this by changing the tag to `h3` — the
+card sits under the page `h1`, so `h2` is the correct level.
+
+### 3. Footer rules and sticky bars under a sticky header
+
+- A builder footer often draws a hairline under **every** paragraph and link.
+  Twenty-two rules in three columns reads as a table. Remove them per item and
+  keep one rule above the bottom bar.
+- A filter bar at `position: sticky; top: 0` docks *behind* a sticky header
+  (`z-index: 60`, 79px desktop / 67px under 767px). Anchor it at the header's
+  height with a lower `z-index` (40), and add a paper backdrop so rows do not
+  show through the couple of pixels between them.
+
+Measurement note: `html { scroll-behavior: smooth }` makes `window.scrollTo()`
+animate, so an immediate `scrollY` read is `0` and a sticky bar looks broken in
+a probe. Set `scrollBehavior='auto'` first, and remove the age dialog rather
+than `close()` it — closing bypasses the page's own scroll unlock.
+
+### 4. Pagefind facets are generated, not hand-authored
+
+Place pages emit `data-pagefind-filter` / `data-pagefind-meta` values derived
+from the record (`type:Place`, `category`, `area`, `image[src]`); stories emit
+`type:Story`. Filters do **not** need `data-pagefind-body`, and must not add it
+casually: if the attribute appears on any page, Pagefind drops every page
+without it — tagging only the place layout deletes the home, landings and pages
+from the index. Tag every indexable layout or none. Filters may sit outside the
+body scope and are read from attributes, not rendered CSS, so a `hidden`
+payload block is safe. Wrap that payload in `data-pagefind-ignore`: Pagefind
+still captures filters and metadata inside it, but keeps the text out of the
+body index — otherwise every result excerpt opens with a glued
+"PlaceDispensaryLos Angeles". Exclude filter chrome with
+`data-pagefind-ignore`, or option labels like "Los Angeles (15)" become search
+prose. Faceted Component UI needs `<pagefind-config faceted preload>` and one
+`<pagefind-filter-dropdown filter="category">` per key; filters alone render no
+UI.
+
+Generator note: `lib/places-ui.ts` returns its Astro page inside a backtick
+template literal. A backtick inside a generated comment (writing `hidden` in
+prose, say) closes the literal and every Places suite fails with a parse error
+pointing at the comment line. Use plain words in generated comments.
+
+### 5. Migrating a legacy places toolkit (split-origin)
+
+A profile's `places.metaKeys` and `places.taxonomyFields` only take effect when
+the project's vendored `src/forge/places.ts` supports them. A stale copy (the
+NUGL site's was ~200 lines behind) silently ignores the configured keys: the
+build logs `N place(s) loaded without protected meta`, the derived city
+landings disappear, and Pagefind reports one filter fewer (type + category
+only). Refresh the vendored normaliser from
+`examples/nvoos-astro-forge/lib/places.ts` before trusting the migration, and
+treat that build warning as a hard failure signal.
+
+Split origin is a site-level override, not a profile field: `createWpLoader`
+takes a `site` object, so one collection can read a different WordPress
+(`site: { ...site, url: 'https://staging.example.com' }`) while posts and pages
+stay on `WP_SITE_URL`. Add that host to `NVOOS_FORGE_MEDIA_HOSTS` so Astro's
+image service and the post-build localiser can fetch its media; otherwise the
+place images stay hotlinked to the old origin.
+
+## Spacing tokens and legacy-content rhythm (2026-12-14)
+
+`templates/blog` uses `--forge-space-1..5` in the legacy-content rules
+(`.legacy-heading { margin-block: var(--forge-space-5) var(--forge-space-2) }`,
+`h3` variants, `.legacy-text`, card gaps) but the token block only declared
+`space`, `space-sm` and `space-lg`. An undefined custom property makes the
+whole declaration invalid at computed-value time, so both margins computed to
+`0` and every sub-heading in migrated content sat flush against the paragraph.
+
+Fix in both places:
+
+- the template's `FORGE:tokens` span (for the scaffold), and
+- `DEFAULT_TOKENS` in `lib/scaffold.ts` — `tokens_apply` REPLACES the span from
+  that map, so a token declared only in CSS disappears on the first apply.
+
+Canonical numeric steps: `space-1 .25rem`, `space-2 .625rem`, `space-3 1.25rem`,
+`space-4 2rem`, `space-5 3rem`.
+
+The classifier emits **one `.legacy-text` wrapper per source row**, so
+consecutive paragraphs are sibling blocks, not `p + p`. The template's
+`.legacy-text p + p` rule never matches in that shape; add
+`.legacy-text + .legacy-text { margin-top: var(--forge-space-3) }` or the page
+reads as one wall of text.
+
+## Media proxy: soft-404 HTML must not become an image (2026-12-14)
+
+Legacy posts often reference uploads that no longer exist. A site behind a
+coming-soon/maintenance handler answers the missing file with **`200` and
+`text/html`** (Cloudways staging did exactly this). `renderMediaProxyTs()`
+forwarded the upstream status and headers, so the proxy served that HTML under
+an image URL with a one-day cache — the `<img>` silently failed to render and
+the negative result was cached.
+
+Guard in the generated route: when the path looks like an image and the
+upstream content type starts with `text/html`, return a transparent 1×1 SVG
+with a short cache (`x-nvoos-media-placeholder: 1`) instead of the page.
+Non-image paths can 404 with `no-store`.
+
+Related data fact: legacy posts can have `featured_media: 0` (no featured
+image at all). Do not assume every record has an image; a search/card surface
+must degrade, and the media pipeline cannot localise what was never uploaded.

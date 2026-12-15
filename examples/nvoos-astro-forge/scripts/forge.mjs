@@ -57,6 +57,7 @@ import { DEPLOY_RUNTIMES, emitDeployConfig, resolveBuildEnv, resolveRuntime, res
 import { analyzeSite, mergeProfileDraft, profileFromDiscovery, renderReport } from '../lib/discovery.ts';
 import { openGate } from '../lib/gate.ts';
 import { offPublication, resolveLivePublication } from '../lib/gate-publish.ts';
+import { applyPublicationGate, bypassUrl, mintBypassToken } from '../lib/gate-install.ts';
 import { applyDesignPins, findDroppedPins } from '../lib/pins.ts';
 import { resolveSiteShape, siteNavAnchors } from '../lib/inventory.ts';
 import { DEFAULT_GEOMETRY_VIEWPORTS, builtStaticRoot, diffGeometry, measureBandFacts, measureChromeGeometry, measureFooterBrand, measureFooterSocials, measureGeometry, measureHeaderActions, measureMobileNav, loadChromium, measureNavToggle, measureStickyHeader, measureTopbar, serveDir } from '../lib/geometry.ts';
@@ -1311,6 +1312,116 @@ async function runGate( profileRef, options ) {
 	process.exitCode = exitCode;
 }
 
+/** `forge gate-install` — retrofit/refresh the publication gate on an existing project. */
+async function runGateInstall( options ) {
+	const mode = String( options.mode ?? 'coming_soon' )
+		.trim()
+		.toLowerCase()
+		.replace( /-/g, '_' );
+	if ( ! [ 'off', 'coming_soon', 'maintenance' ].includes( mode ) ) {
+		fail( `--mode must be off | coming_soon | maintenance (got "${ options.mode }").` );
+	}
+	if ( options.honor !== undefined && ! [ 'auto', 'coming_soon-only', 'off' ].includes( options.honor ) ) {
+		fail( `--honor must be auto | coming_soon-only | off (got "${ options.honor }").` );
+	}
+	if ( options.trust !== undefined && ! [ 'bridge', 'probe' ].includes( options.trust ) ) {
+		fail( `--trust must be bridge | probe (got "${ options.trust }").` );
+	}
+	let ttlSeconds;
+	if ( options.ttl !== undefined ) {
+		ttlSeconds = Number( options.ttl );
+		if ( ! Number.isFinite( ttlSeconds ) || ttlSeconds < 60 || ttlSeconds > 86400 ) {
+			fail( '--ttl must be a number of seconds between 60 and 86400.' );
+		}
+	}
+	const result = await applyPublicationGate( {
+		targetDir: options.target,
+		mode,
+		poll: options.poll === true,
+		ttlSeconds,
+		honor: options.honor,
+		trust: options.trust,
+	} );
+	console.log( `\u2713 Publication gate applied to ${ result.targetDir }` );
+	console.log( `  boot mode: ${ result.manifest.mode } (source: ${ result.manifest.source })` );
+	console.log(
+		`  managed polling: ${ result.manifest.managed.enabled ? 'on \u2014 the CMS bridge can change the verdict' : 'off \u2014 the boot state stays until you change it' }`
+	);
+	console.log(
+		`  astro adapter: ${ result.adapter === 'patched' ? 'switched standalone \u2192 middleware' : 'already middleware' }`
+	);
+	for ( const file of result.written ) {
+		console.log( `  wrote ${ file }` );
+	}
+	for ( const file of result.scripts ) {
+		console.log( `  refreshed ${ file } (added the gate wiring)` );
+	}
+	if ( result.manifest.mode !== mode ) {
+		console.warn( `\u26a0 The honor policy declined "${ mode }" \u2014 the manifest boots ${ result.manifest.mode }.` );
+	}
+	if ( result.manifest.mode !== 'off' && ! result.manifest.managed.enabled ) {
+		console.log( '  note: re-run with --poll to follow the CMS bridge (only when the CMS reports the same mode).' );
+	}
+	console.log( '\nNext: npm run build, then node scripts/sync-deploy-tree.mjs && node scripts/verify-deploy-tree.mjs.' );
+	if ( result.adapter === 'patched' ) {
+		console.log( 'The adapter switch changes the server bundle \u2014 rebuild before publishing.' );
+	}
+}
+
+/** `forge gate-link` — mint the operator preview URL (?nvoos-gate=). */
+async function runGateLink( options ) {
+	const target = options.target ? resolve( options.target ) : '';
+	let manifest = null;
+	if ( target ) {
+		try {
+			manifest = JSON.parse( await readFile( join( target, 'gate.generated.json' ), 'utf8' ) );
+		} catch {
+			manifest = null;
+		}
+	}
+	let ttlSeconds = Number( manifest?.bypass?.ttlSeconds ) || 43200;
+	if ( options.ttl !== undefined ) {
+		ttlSeconds = Number( options.ttl );
+		if ( ! Number.isFinite( ttlSeconds ) || ttlSeconds < 60 || ttlSeconds > 86400 ) {
+			fail( '--ttl must be a number of seconds between 60 and 86400.' );
+		}
+	}
+	let secret = String( process.env.NVOOS_FORGE_GATE_SECRET ?? '' ).trim();
+	let secretSource = 'NVOOS_FORGE_GATE_SECRET';
+	if ( ! secret && options.secretFile ) {
+		secret = String( await readFile( resolve( options.secretFile ), 'utf8' ).catch( () => '' ) ).trim();
+		secretSource = options.secretFile;
+	}
+	if ( ! secret && target ) {
+		secret = String( await readFile( join( target, '.forge-gate-secret' ), 'utf8' ).catch( () => '' ) ).trim();
+		secretSource = join( target, '.forge-gate-secret' );
+	}
+	if ( ! secret ) {
+		fail( 'No signing secret: set NVOOS_FORGE_GATE_SECRET, pass --secret-file <path>, or point --target at a project carrying .forge-gate-secret.' );
+	}
+	const minted = mintBypassToken( { secret, ttlSeconds } );
+	const site = String( options.site ?? process.env.ASTRO_SITE ?? '' ).trim();
+	const url = site ? bypassUrl( site, minted.token ) : '';
+	if ( options.json ) {
+		console.log(
+			JSON.stringify(
+				{ ...minted, url: url || null, secretSource, gateMode: manifest?.mode ?? null },
+				null,
+				'\t'
+			)
+		);
+		return;
+	}
+	console.log( `Preview token (${ minted.ttlSeconds }s, expires ${ minted.expiresAt }):` );
+	console.log( `  ${ minted.token }` );
+	if ( url ) {
+		console.log( 'Preview URL:' );
+		console.log( `  ${ url }` );
+	} else {
+		console.log( 'Add --site https://\u2026 (or set ASTRO_SITE) to print the full ?nvoos-gate= URL.' );
+	}
+}
+
 async function runSiteAdd( name, profilePath, options ) {
 	if ( ! name || ! profilePath ) {
 		fail( 'site add needs <name> <profile.json>.' );
@@ -1654,6 +1765,18 @@ async function runScaffold( profileRef, options ) {
 	// Offline unless the profile opted in (`gatePublish`) or `--gate` was given;
 	// a bridge failure publishes the real site rather than blocking a build.
 	const gate = await resolveGateForScaffold( profile, options.gate );
+	// A forced mode is not what the CMS bridge reports: the runtime's poll would
+	// flip coming_soon/maintenance back to off on the first 60 s tick unless the
+	// profile disabled managed polling.
+	if (
+		( gate.mode === 'coming_soon' || gate.mode === 'maintenance' ) &&
+		gate.source === 'override' &&
+		profile.gatePublish?.managed?.enabled !== false
+	) {
+		console.warn(
+			`\u26a0 --gate ${ gate.mode } forces the boot gate without the CMS reporting it; the managed runtime still polls the bridge and flips to off on the first poll unless gatePublish.managed.enabled is false.`
+		);
+	}
 
 	const result = await scaffold( {
 		profile,
@@ -5418,6 +5541,31 @@ program
 	.option( '--json', 'machine-readable probe output' )
 	.action( async ( profileRef, options ) => {
 		await runGate( profileRef, options );
+	} );
+
+program
+	.command( 'gate-install' )
+	.description( 'retrofit or refresh the managed publication gate on an existing project (no re-scaffold)' )
+	.requiredOption( '--target <dir>', 'the existing forge project directory' )
+	.option( '--mode <mode>', 'boot mode: off | coming_soon | maintenance', 'coming_soon' )
+	.option( '--poll', 'keep CMS bridge polling on (default off: a forced mode the CMS does not report flips back to off on the first poll)' )
+	.option( '--ttl <seconds>', 'operator preview-link lifetime, 60..86400 (default 43200)' )
+	.option( '--honor <policy>', 'auto | coming_soon-only | off' )
+	.option( '--trust <mode>', 'bridge | probe' )
+	.action( async ( options ) => {
+		await runGateInstall( options );
+	} );
+
+program
+	.command( 'gate-link' )
+	.description( 'mint an operator preview link (?nvoos-gate=) for a gated project' )
+	.option( '--target <dir>', 'project directory (reads gate.generated.json and .forge-gate-secret)' )
+	.option( '--secret-file <path>', 'file holding the signing secret (when NVOOS_FORGE_GATE_SECRET is unset)' )
+	.option( '--site <url>', 'public origin to prefix the link with (default: ASTRO_SITE)' )
+	.option( '--ttl <seconds>', 'lifetime in seconds (default: the manifest bypass.ttlSeconds)' )
+	.option( '--json', 'machine-readable output' )
+	.action( async ( options ) => {
+		await runGateLink( options );
 	} );
 
 program

@@ -1,7 +1,7 @@
 ---
 type: Skill
 name: wp-security-deep
-description: "Deep security audit for WordPress plugin/theme PHP beyond the basic sanitize/escape/nonce checklist: PHP object injection (unserialize), SSRF in remote requests, CSRF on state-changing GET handlers, mass assignment via $_POST loops, file include/template injection, mail header injection, ZipSlip in archive extraction, type-juggling in auth comparisons, and TOCTOU races in option/meta locks. Use alongside wp-security-audit for complex plugins, REST APIs, remote-URL fetchers, file processors, uploads, archives, or self-rolled auth tokens."
+description: "Deep security audit for WordPress plugin/theme PHP beyond sanitize/escape/nonce: PHP object injection (unserialize), SSRF in remote requests, CSRF on state-changing GET handlers, mass assignment via $_POST loops, file include/template injection, mail header injection, ZipSlip in archive extraction, type-juggling in auth comparisons, TOCTOU races in option/meta locks. Use with wp-security-audit for complex plugins, REST APIs, remote-URL fetchers, file processors, uploads, archives, or self-rolled auth tokens."
 license: MIT
 metadata:
   type: Skill
@@ -334,6 +334,47 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 Missing guard is LOW unless the file actually executes work at
 top-level (most class files are fine). Flag explicitly for files in
 `includes/` or `admin/` that do procedural work.
+
+### 11. Decorative controls (declared, scored, never enforced)
+
+The most dangerous finding in a review is a control that *looks* enabled. A
+setting can be declared in the UI, validated on save, counted by the posture
+scorer, and cited as OWASP / SOC 2 evidence — while no enforcement code reads
+it. The score then reports protection that does not exist, and the operator
+stops looking.
+
+The reliable detector is a reference count. Grep the setting key across the
+tree and classify every hit:
+
+```bash
+grep -rn "enable_prompt_injection_detector" --include="*.php" .
+```
+
+- **Only in the settings UI, the validator, the posture scorer, a read-only
+  status surface, and docs** → decorative. Nothing consumes it.
+- **Only in a different runtime's adapter** → decorative for *this* runtime.
+  A key implemented in one runtime's input adapter does nothing on the other,
+  even when both read the same settings option.
+- **In a runtime path the feature never uses** → effectively decorative. A
+  subscriber hooked to a hook the feature never fires is dead code that still
+  scores.
+
+Two tells that a control is real:
+
+1. It has an enforcement site with a deny branch, not only a log line.
+2. The posture signal and the enforcement site read the **same key**. If the
+   scorer rewards `enable_x` while the enforcement reads `guardrails[x]`, one
+   of the two is lying to the operator.
+
+Report these as **Misleading control**, not Low/Informational — the operator
+has been told the risk is covered. The fix is one of two: wire the key to an
+enforcement path, or remove it from the UI and the compliance mapping. Leaving
+it in place is worse than never having shipped it.
+
+Wire it at the seam that has the capability. A veto hook can refuse a request
+but cannot rewrite its value, so redaction needs a transform hook and blocking
+needs a veto — picking the wrong one produces a control that looks wired and
+does nothing (see `wp-plugin-hooks`, "A veto filter cannot transform").
 
 ## Severity guide
 

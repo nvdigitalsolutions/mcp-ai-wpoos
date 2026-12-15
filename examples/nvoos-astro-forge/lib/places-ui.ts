@@ -64,13 +64,16 @@ function resolvePaths( profile: SiteProfile ): PlacesPaths {
 }
 
 /** Render the whole Places front-end, ready to write. */
-export function placesRouteFiles( profile: SiteProfile ): ForgeFile[] {
+export function placesRouteFiles( profile: SiteProfile, options: { claims?: boolean } = {} ): ForgeFile[] {
 	const paths = resolvePaths( profile );
+	const claims = options.claims === true;
 	const files: ForgeFile[] = [
 		{ path: 'src/lib/places-site.ts', content: siteLib( paths.slug ) },
+		{ path: 'src/lib/cache-keys.ts', content: placesCacheKeysLib() },
 		{ path: 'src/styles/places.css', content: PLACES_CSS },
 		{ path: 'src/scripts/place-open.js', content: openStateClient() },
 		{ path: 'src/components/places/Rating.astro', content: ratingComponent() },
+		{ path: 'src/components/places/LicenceLine.astro', content: licenceLine() },
 		{ path: 'src/components/places/PlaceCard.astro', content: placeCard() },
 		{ path: 'src/components/places/PlaceFacts.astro', content: placeFacts() },
 		{ path: 'src/components/places/Gallery.astro', content: gallery() },
@@ -84,7 +87,7 @@ export function placesRouteFiles( profile: SiteProfile ): ForgeFile[] {
 		{ path: 'src/pages/index.astro', content: homePage( paths ) },
 		{ path: 'src/pages/places/index.astro', content: catalogueIndex( paths ) },
 		{ path: 'src/pages/places/page/[...page].astro', content: cataloguePage( paths ) },
-		{ path: 'src/pages/places/[...slug].astro', content: placeDetail( paths ) },
+		{ path: 'src/pages/places/[...slug].astro', content: placeDetail( paths, claims ) },
 		{ path: 'src/pages/what-to-do/[category].astro', content: categoryLanding( paths ) },
 		{ path: 'src/pages/places-index.json.ts', content: indexEndpoint( paths ) },
 		{ path: 'src/pages/sitemap-places.xml.ts', content: placesSitemap() },
@@ -194,6 +197,12 @@ export function loadPlaces(): Promise< PlacesRecord[] > {
 				// collection declares them as passthrough — the loader projects a
 				// fixed field set. Passthrough bypasses the loader's sanitiser, so
 				// the body is sanitised again here.
+				// The payload names the facet fields after the source's taxonomies,
+				// not after the toolkit defaults, so resolve them from the profile.
+				const facetField = ( role: 'type' | 'location' | 'tag', fallback: string ): unknown => {
+					const name = placesConfig?.taxonomyFields?.[ role ] ?? fallback;
+					return ( data as Record< string, unknown > )[ name ];
+				};
 				const post: RawPlacePost = {
 					id: Number( data.id ),
 					slug: String( data.slug ?? entry.id ),
@@ -209,10 +218,13 @@ export function loadPlaces(): Promise< PlacesRecord[] > {
 					content: { rendered: sanitizeHtml( rawHtml( data.content ), { internalOrigins: [ placesSourceOrigin ] } ) },
 					excerpt: { rendered: rawHtml( data.excerpt ) },
 					featured_media: Number( data.featured_media ) || 0,
+					// The loader resolved the featured media id to a URL; use it when the
+					// source has no gallery, so migrated listings keep their thumbnails.
+					featuredImage: typeof data.featuredImage === 'string' ? data.featuredImage : undefined,
 					meta: ( data.meta ?? {} ) as Record< string, unknown >,
-					mcp_ai_place_type: numberList( data.mcp_ai_place_type ),
-					mcp_ai_place_location: numberList( data.mcp_ai_place_location ),
-					mcp_ai_place_tag: numberList( data.mcp_ai_place_tag ),
+					mcp_ai_place_type: numberList( facetField( 'type', 'mcp_ai_place_type' ) ),
+					mcp_ai_place_location: numberList( facetField( 'location', 'mcp_ai_place_location' ) ),
+					mcp_ai_place_tag: numberList( facetField( 'tag', 'mcp_ai_place_tag' ) ),
 				};
 				return normalizePlace( post, {
 					origin: placesSourceOrigin,
@@ -1310,7 +1322,7 @@ const resultsLabel =
 	</header>
 
 	<div class="place-catalogue__layout">
-		<aside class="place-facets" aria-label="Browse places">
+		<aside class="place-facets" aria-label="Browse places" data-pagefind-ignore>
 			<form class="place-search" role="search" data-place-search>
 				<label for="place-q">Search this list</label>
 				<input
@@ -1929,18 +1941,27 @@ import Base from '../../../layouts/Base.astro';
 import '../../../styles/places.css';
 import Catalogue from '../../../components/places/Catalogue.astro';
 import { catalogue, PLACES_PER_PAGE } from '../../../lib/places-site.ts';
+import { facetsEpoch, hashKey } from '../../../lib/cache-keys.ts';
 
 export async function getStaticPaths() {
-	const { records } = await catalogue();
+	const { records, facets } = await catalogue();
+	const facetKey = facetsEpoch( facets );
 	const totalPages = Math.max( 1, Math.ceil( records.length / PLACES_PER_PAGE ) );
 	// Page 1 is ${ paths.base }/; this route owns 2..N only. A paginate() helper
 	// would also emit /${ paths.base.replace( /^\//, '' ) }/page/ for page 1, which
 	// duplicates the catalogue index.
 	return Array.from( { length: Math.max( 0, totalPages - 1 ) }, ( _, index ) => {
 		const page = index + 2;
+		const slice = records.slice( ( page - 1 ) * PLACES_PER_PAGE, page * PLACES_PER_PAGE );
 		return {
 			params: { page: String( page ) },
 			props: { page, totalPages },
+			cacheKey: hashKey(
+				page,
+				totalPages,
+				facetKey,
+				...slice.map( ( record ) => record.slug + ':' + ( record.modified ?? record.id ) ),
+			),
 		};
 	} );
 }
@@ -1977,7 +1998,7 @@ const trail = [
 `;
 }
 
-function placeDetail( paths: PlacesPaths ): string {
+function placeDetail( paths: PlacesPaths, claims = false ): string {
 	return `---
 // The place page — facts, hours, a map, partner links and structured data.
 import Base from '../../layouts/Base.astro';
@@ -1989,8 +2010,11 @@ import PlaceAvailability from '../../components/places/PlaceAvailability.astro';
 import PlaceFacts from '../../components/places/PlaceFacts.astro';
 import PlaceReviews from '../../components/places/PlaceReviews.astro';
 import ProviderLinks from '../../components/places/ProviderLinks.astro';
+${ claims ? "import ClaimBand from '../../components/place/ClaimBand.astro';" : '' }
 import Rating from '../../components/places/Rating.astro';
+import LicenceLine from '../../components/places/LicenceLine.astro';
 import { loadPlaces, providersFor, relatedTo } from '../../lib/places-site.ts';
+import { dayBucket, hashKey, taxonomyEpoch } from '../../lib/cache-keys.ts';
 import { placesConfig } from '../../lib/places.generated.ts';
 import manifest from '../../../nvoos.json';
 import {
@@ -2010,9 +2034,28 @@ export const prerender = true;
 
 export async function getStaticPaths() {
 	const records = await loadPlaces();
+	const [ taxEpoch, day ] = await Promise.all( [
+		taxonomyEpoch(),
+		Promise.resolve( dayBucket() ),
+	] );
 	// ONE URL per place: <base>/<slug>/. The legacy /attraction/<slug>/ URLs are
 	// 301s generated from the profile's collection (canonicalPath: 'slug').
-	return records.map( ( record ) => ( { params: { slug: record.slug }, props: { record } } ) );
+	return records.map( ( record ) => {
+		const related = relatedTo( record, records );
+		return {
+			params: { slug: record.slug },
+			props: { record },
+			// Own data + related cards + taxonomy labels + the day bucket for
+			// the SSR Open-now badge.
+			cacheKey: hashKey(
+				record.slug,
+				record.modified ?? record.id,
+				day,
+				taxEpoch,
+				...related.map( ( item ) => item.slug + ':' + ( item.modified ?? item.id ) ),
+			),
+		};
+	} );
 }
 
 const { record } = Astro.props;
@@ -2160,6 +2203,26 @@ const graph = {
 	ogImage={record.gallery[ 0 ]}
 >
 	<article class="place-shell place-detail">
+		{/* Pagefind facets. The vocabulary comes from the record itself, so the
+		    search UI can offer type / category / area without a second index or a
+		    build-time facet map. The hidden attribute keeps this out of the design —
+		    Pagefind reads the attributes, not the rendered CSS. data-pagefind-ignore
+		    keeps the payload text out of the body index while filters and metadata
+		    are still captured. Deliberately no data-pagefind-body here: one tagged
+		    page drops every untagged page from the index. */}
+		<div class="place-facet-meta" hidden aria-hidden="true" data-pagefind-ignore>
+			<span data-pagefind-filter="type:Place" data-pagefind-meta="type">Place</span>
+			{record.categories.map( ( item ) => (
+				<span data-pagefind-filter="category" data-pagefind-meta="category">{item.name}</span>
+			) )}
+			{record.locations.map( ( item ) => (
+				<span data-pagefind-filter="area" data-pagefind-meta="area">{item.name}</span>
+			) )}
+			{record.gallery[ 0 ] && (
+				<img src={record.gallery[ 0 ]} alt="" data-pagefind-meta="image[src]" />
+			)}
+		</div>
+
 		<Breadcrumbs trail={trail} />
 
 		<header class="place-detail__head">
@@ -2182,6 +2245,9 @@ const graph = {
 			</p>
 			{record.claim.approved && <p class="place-badge place-badge--verified">Verified listing</p>}
 			{record.details.featured && <p class="place-badge">Featured listing</p>}
+			{record.licence.status !== '' && record.licence.status !== 'unverified' && (
+				<LicenceLine licence={record.licence} />
+			)}
 
 			<div class="place-actions" aria-label="Quick actions">
 				{booking ? (
@@ -2211,6 +2277,10 @@ const graph = {
 			)}
 		</header>
 
+${ claims ? `		{record.claim.claimable && !record.claim.approved && (
+			<ClaimBand postId={record.id} claimed={record.claim.approved} />
+		)}
+` : '' }
 		{record.gallery.length > 0 && (
 			<div class="place-detail__hero">
 				<img
@@ -2353,14 +2423,38 @@ import Catalogue from '../../components/places/Catalogue.astro';
 import { catalogue, placesFor } from '../../lib/places-site.ts';
 import { placeItemListLd, placeLandings } from '../../forge/places.ts';
 import { placesConfig } from '../../lib/places.generated.ts';
+import { facetsEpoch, hashKey } from '../../lib/cache-keys.ts';
 
 export async function getStaticPaths() {
 	const { records } = await catalogue();
 	// ONE landing per NON-EMPTY category. placeLandings() derives the set from the
 	// records themselves, so a facet cross-product can never create a thin page.
-	return placeLandings( records, placesConfig )
-		.filter( ( landing ) => landing.kind === 'category' )
-		.map( ( landing ) => ( { params: { category: landing.slug }, props: { landing } } ) );
+	const landings = placeLandings( records, placesConfig ).filter(
+		( landing ) => landing.kind === 'category',
+	);
+	const keyed = await Promise.all(
+		landings.map( async ( landing ) => {
+			const { records: matching, facets } = await placesFor( {
+				category: [ landing.slug ],
+				sort: 'featured',
+			} );
+			return {
+				landing,
+				key: hashKey(
+					landing.slug,
+					landing.label,
+					landing.count,
+					facetsEpoch( facets ),
+					...matching.map( ( record ) => record.slug + ':' + ( record.modified ?? record.id ) ),
+				),
+			};
+		} ),
+	);
+	return keyed.map( ( { landing, key } ) => ( {
+		params: { category: landing.slug },
+		props: { landing },
+		cacheKey: key,
+	} ) );
 }
 
 const { landing } = Astro.props;
@@ -2425,12 +2519,36 @@ import Catalogue from '../../components/places/Catalogue.astro';
 import { catalogue, placesFor } from '../../lib/places-site.ts';
 import { placeItemListLd, placeLandings } from '../../forge/places.ts';
 import { placesConfig } from '../../lib/places.generated.ts';
+import { facetsEpoch, hashKey } from '../../lib/cache-keys.ts';
 
 export async function getStaticPaths() {
 	const { records } = await catalogue();
-	return placeLandings( records, placesConfig )
-		.filter( ( landing ) => landing.kind === 'location' )
-		.map( ( landing ) => ( { params: { location: landing.slug }, props: { landing } } ) );
+	const landings = placeLandings( records, placesConfig ).filter(
+		( landing ) => landing.kind === 'location',
+	);
+	const keyed = await Promise.all(
+		landings.map( async ( landing ) => {
+			const { records: matching, facets } = await placesFor( {
+				location: [ landing.slug ],
+				sort: 'featured',
+			} );
+			return {
+				landing,
+				key: hashKey(
+					landing.slug,
+					landing.label,
+					landing.count,
+					facetsEpoch( facets ),
+					...matching.map( ( record ) => record.slug + ':' + ( record.modified ?? record.id ) ),
+				),
+			};
+		} ),
+	);
+	return keyed.map( ( { landing, key } ) => ( {
+		params: { location: landing.slug },
+		props: { landing },
+		cacheKey: key,
+	} ) );
 }
 
 const { landing } = Astro.props;
@@ -2995,6 +3113,8 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 .place-facets a[aria-current='page'] { background: var(--forge-chip, #eef2f1); font-weight: 600; }
 .place-facets a span { color: var(--forge-muted, #4b5563); font-variant-numeric: tabular-nums; }
 .place-facets__tag { font-size: 0.85rem; color: var(--forge-muted, #4b5563); }
+/* Pagefind facet payload — indexed, never painted. */
+.place-facet-meta { display: none; }
 
 .place-search { display: flex; flex-direction: column; gap: 0.35rem; }
 .place-search label { font-weight: 600; font-size: 0.85rem; }
@@ -3512,3 +3632,103 @@ const PLACES_CSS = `/* places.css — the directory's own surface.
 	}
 }
 `;
+
+/**
+ * The Places preset cache-key helper (Proposal 199).
+ *
+ * Kept in the generated project (not imported from the forge) so a
+ * scaffolded site owns its own build contract.
+ */
+function placesCacheKeysLib(): string {
+	return "// SPDX-License-Identifier: MIT\n/**\n * Cache keys for Astro's experimental incremental static builds (Proposal 199).\n *\n * A key must cover every DATA input the page renders, not only its own record.\n * The module graph covers code; it cannot see related records, facet labels or\n * counts. Include those explicitly.\n */\nimport { createHash } from 'node:crypto';\nimport { loadPlaces } from './places-site.ts';\nimport type { PlacesFacets } from '../forge/places.ts';\n\n/** A short, stable hash of any number of parts. */\nexport function hashKey( ...parts: unknown[] ): string {\n\tconst hash = createHash( 'sha1' );\n\tfor ( const part of parts ) {\n\t\thash.update( String( part ?? '' ) ).update( String.fromCharCode( 0 ) );\n\t}\n\treturn hash.digest( 'base64url' ).slice( 0, 22 );\n}\n\n/** An epoch over every place's identity + modification stamp. */\nexport async function placesEpoch(): Promise< string > {\n\tconst records = await loadPlaces();\n\treturn hashKey(\n\t\t...records\n\t\t\t.map( ( record ) => record.slug + ':' + ( record.modified ?? record.id ) )\n\t\t\t.sort(),\n\t);\n}\n\n/** An epoch over the directory's facet labels and counts. */\nexport function facetsEpoch( facets: PlacesFacets ): string {\n\tconst line = ( entry: { value: string; label: string; count: number } ): string =>\n\t\tentry.value + ':' + entry.label + ':' + entry.count;\n\treturn hashKey(\n\t\t...facets.category.map( line ).sort(),\n\t\t...facets.location.map( line ).sort(),\n\t);\n}\n\n/** Alias kept for route readability: the taxonomy IS the facet set here. */\nexport function taxonomyEpoch(): Promise< string > {\n\treturn placesEpoch();\n}\n\n/**\n * A day bucket for pages whose SSR output includes a build-time clock.\n * The Open-now badge is recomputed client-side, but a cached page must not\n * ship a week-old initial state.\n */\nexport function dayBucket(): string {\n\treturn new Date().toISOString().slice( 0, 10 );\n}\n";
+}
+
+/**
+ * The licence line on a place page (proposal 197 Phase 5).
+ *
+ * It cites the check, not the scrape: status, the register that was checked and
+ * the date. A `stale` record is shown as needing a re-check, never as verified.
+ */
+function licenceLine(): string {
+	return `---
+interface Licence {
+	status: string;
+	number: string;
+	type: string;
+	state: string;
+	expiresAt: string;
+	checkedAt: string;
+	source: string;
+}
+
+interface Props {
+	licence: Licence;
+}
+
+const { licence } = Astro.props;
+
+const labels: Record< string, string > = {
+	verified: 'Cannabis licence verified',
+	expired: 'Cannabis licence expired',
+	stale: 'Cannabis licence re-check needed',
+	rejected: 'Cannabis licence not verified',
+};
+
+const label = labels[ licence.status ] ?? 'Cannabis licence';
+
+const checked = licence.checkedAt
+	? new Date( licence.checkedAt ).toLocaleDateString( 'en-GB', {
+			day: 'numeric',
+			month: 'short',
+			year: 'numeric',
+	  } )
+	: '';
+
+const expiry = licence.expiresAt || '';
+---
+
+<p class={'place-licence place-licence--' + licence.status}>
+	<span class="place-licence__badge">{label}</span>
+	{licence.number && (
+		<span class="place-licence__number">
+			{licence.type ? licence.type + ' · ' : ''}{licence.number}
+			{licence.state ? ' · ' + licence.state : ''}
+		</span>
+	)}
+	{expiry && (
+		<span class="place-licence__meta">
+			{licence.status === 'expired' ? 'Expired ' : 'Expires '}{expiry}
+		</span>
+	)}
+	{checked && licence.source && (
+		<a class="place-licence__source" href={licence.source} rel="noopener" target="_blank">
+			Checked {checked}
+		</a>
+	)}
+</p>
+
+<style>
+	.place-licence {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+		margin: 0.75rem 0 0;
+		font-size: 0.85rem;
+	}
+	.place-licence__badge {
+		font-weight: 700;
+		padding: 0.2rem 0.55rem;
+		border-radius: 999px;
+		border: 1px solid currentColor;
+	}
+	.place-licence--verified .place-licence__badge { color: #14532d; background: #f0fdf4; }
+	.place-licence--expired .place-licence__badge,
+	.place-licence--stale .place-licence__badge { color: #78350f; background: #fffbeb; }
+	.place-licence--rejected .place-licence__badge { color: #7f1d1d; background: #fef2f2; }
+	.place-licence__number { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+	.place-licence__meta, .place-licence__source { color: var(--forge-muted, #4b5563); }
+	.place-licence__source { text-decoration: underline; }
+</style>
+`;
+}

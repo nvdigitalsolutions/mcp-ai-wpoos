@@ -224,6 +224,26 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Tools' ) ) {
 					'placeholder' => '50',
 				),
 
+				// Response confidence (Proposal 198, WS1) — off by default.
+				'enable_response_confidence'             => array(
+					'type'           => 'checkbox',
+					'label'          => __( 'Response Confidence', 'mcp-ai-wpoos' ),
+					'checkbox_label' => __( 'Enable logprob-derived response confidence', 'mcp-ai-wpoos' ),
+					'description'    => __( 'Extracts token probabilities from supported providers (OpenAI, Gemini, Hugging Face) so the cascade router can gate on a measured confidence signal. Off by default: enable it in shadow mode, compare against the validator, then opt individual assistants in.', 'mcp-ai-wpoos' ),
+					'default'        => false,
+				),
+				'cascade_confidence_mode'                => array(
+					'type'        => 'select',
+					'label'       => __( 'Cascade Confidence Mode', 'mcp-ai-wpoos' ),
+					'description' => __( 'Which signal accepts a tier-1 answer. Validator uses the existing judge only; Response uses measured confidence for the numeric threshold while the validator\'s content verdict still applies; Both requires each signal that is present. A missing confidence signal always falls back to the validator gate rather than escalating every request.', 'mcp-ai-wpoos' ),
+					'options'     => array(
+						'validator' => __( 'Validator only (default)', 'mcp-ai-wpoos' ),
+						'response'  => __( 'Response confidence only', 'mcp-ai-wpoos' ),
+						'both'      => __( 'Both signals', 'mcp-ai-wpoos' ),
+					),
+					'default'     => 'validator',
+				),
+
 				// External Tools fields.
 				'gmail_client_id'                        => array(
 					'type'         => 'text',
@@ -712,7 +732,7 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Tools' ) ) {
 				),
 
 				// Database Toolkit (Proposal 167).
-				'enable_database_toolkit'               => array(
+				'enable_database_toolkit'                => array(
 					'type'           => 'checkbox',
 					'label'          => __( 'Enable Database Toolkit', 'mcp-ai-wpoos' ),
 					'checkbox_label' => __( 'Enable scoped, read-only database access for assistants (Pro Version only)', 'mcp-ai-wpoos' ),
@@ -721,7 +741,7 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Tools' ) ) {
 				),
 
 				// Database Toolkit write path (Proposal 167, phase P6).
-				'enable_database_writes'                => array(
+				'enable_database_writes'                 => array(
 					'type'           => 'checkbox',
 					'label'          => __( 'Enable Database Write Proposals', 'mcp-ai-wpoos' ),
 					'checkbox_label' => __( 'Register the two-phase write tools (Pro Version only)', 'mcp-ai-wpoos' ),
@@ -1045,7 +1065,7 @@ if ( ! class_exists( 'WP_MCP_AI_Section_Tools' ) ) {
 					'id'     => 'configuration',
 					'label'  => __( 'Configuration', 'mcp-ai-wpoos' ),
 					'icon'   => 'dashicons-admin-settings',
-					'fields' => array( 'web_search_provider', 'deep_research_model', 'brave_search_api_key', 'tavily_api_key', 'enable_varnish_purge', 'attention_routing_enabled', 'attention_routing_min_tools', 'attention_routing_top_k', 'group_email_capability', 'group_email_max_recipients', 'search_gmail_capability', 'search_gmail_max_results', 'search_drive_capability', 'search_drive_max_results' ),
+					'fields' => array( 'web_search_provider', 'deep_research_model', 'brave_search_api_key', 'tavily_api_key', 'enable_varnish_purge', 'attention_routing_enabled', 'attention_routing_min_tools', 'attention_routing_top_k', 'enable_response_confidence', 'cascade_confidence_mode', 'group_email_capability', 'group_email_max_recipients', 'search_gmail_capability', 'search_gmail_max_results', 'search_drive_capability', 'search_drive_max_results' ),
 				),
 				'document_generation' => array(
 					'id'     => 'document_generation',

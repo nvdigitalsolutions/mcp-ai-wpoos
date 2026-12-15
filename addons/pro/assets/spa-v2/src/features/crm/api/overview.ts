@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM overview client (Proposal 195 S6).
+ * @fileoverview Pro SPA v2 — CRM overview client (Proposal 195 S6).
  *
  * One request backs the CRM home: unread conversations, tasks due, deal value
  * and stalled deals, campaign attention, the stage breakdown and a short

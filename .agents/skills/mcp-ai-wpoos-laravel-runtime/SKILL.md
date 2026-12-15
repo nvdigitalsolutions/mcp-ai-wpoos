@@ -552,7 +552,8 @@ Everything below landed **after** the v1.2.20 section, so treat §8 as the stora
 - **Token manager** — `GET /api/v1/token-manager/overview` plus `revoke`, `delete`, `lift` over `personal_access_tokens`. The token **hash is never selected**; only metadata is read (a test captures the hash and asserts it is absent from the payload). `AuthProvider::issueCredential()` gates on `manage_oos` — that gate **did not exist** until this window, so credential issuance was permanently forbidden; it is now in the administrator capability set. It also **persists `expires_at`** when `expires_in_seconds` is passed; before Wave 2 it only reported the expiry on the returned entity, so a token that looked time-limited never expired (`CredentialExpiryTest`).
 - **Command centre + telemetry** — the overview route reads dedicated telemetry stores (`nvoos_*` migrations) rather than scanning tables at request time; the schema test pins the telemetry and token tables. Nav items whose endpoint is not served are hidden client-side.
 - **Slash commands** — `SlashCommandParser` + `ToolShortcutNormaliser` in `lib/core`; the Laravel surface parses and serves shortcuts. Tool shortcuts are shared; the full WordPress command *library* is not ported (deliberate, #7744).
-- **Tool readiness (090-M)** — `lib/core/resources/tool-readiness.php` declares **223** classes with a closed vocabulary; `Application\Tool\ToolReadiness` classifies (`classify`, `isServable`, `annotations`, `hash`, `violations`); `ManifestToolRegistrar` registers only servable tools with the constructor resolved from the container; `bin/audit-tool-readiness.php` checks completeness, integrity, shadowing and probe-tier vocabulary and runs in the `Tool Readiness` CI job. **Do not add a tool to a registrar by hand** — add it to the manifest. Nineteen prompt-builder stand-ins stay unregistered because they shared a real tool's slug and returned a synthetic `success`.
+- **Tool readiness (090-M)** — `lib/core/resources/tool-readiness.php` declares **733** classes with a closed vocabulary (2026-12-11); `Application\Tool\ToolReadiness` classifies (`classify`, `isServable`, `annotations`, `hash`, `violations`); `ManifestToolRegistrar` registers only servable tools with the constructor resolved from the container; `bin/audit-tool-readiness.php` checks completeness, integrity, shadowing and probe-tier vocabulary and runs in the `Tool Readiness` CI job. **Do not add a tool to a registrar by hand** — add it to the manifest. Nineteen prompt-builder stand-ins stay unregistered because they shared a real tool's slug and returned a synthetic `success`.
+- **Toolkit parity after a rebase (Proposal 164, 2026-12-11).** A port branch picks up the base's new probes in `lib/laravel-adapter/tests/ToolProbesTest.php`: keep both appended groups in the data provider. Only `probe: call` rows belong there; `probe: dry_run` rows are proven by unit tests. When the base has merged a sibling slice on the same files, resolve the conflict **additively** — keep both test blocks and both docblock paragraphs — then replay the whole suite. After the replay run `bin/audit-tool-readiness.php`, then `bin/toolkit-parity.php --write` and `--check`: a no-diff `--write` means the baseline's auto-merge already produced the union (462 ported / 408 remaining on 2026-12-11). When a port needs store reads the shared contract cannot express, add a **separate opt-in contract** with a scanning fallback (`PlaceEnrichmentStoreInterface` + `ScanningPlaceEnrichmentStore`) rather than widening `PlaceStoreInterface`: widening breaks the WordPress implementation in `addons/pro/includes/places/`.
 - **Toolkit renderer (Wave 3, plan §56)** — `/admin/{estate}/toolkits` lists the entitled
   manifests; `/admin/{estate}/toolkits/{toolkit}/{screen}` renders `settings`,
   `entities` (`?entity=…`) and `dashboard` from the manifest through
@@ -1238,3 +1239,19 @@ The same contract is served on WordPress at `/wp-json/mcp-ai/v1/openai/v1/*`;
 see `docs/contracts/openai-chat-completions.md` (v1.0.1) and
 `bin/openai-contract-smoke.mjs`.
 
+## 27. ACP registry agent bridge (v1.2.36)
+
+`/api/v1/acp*` mirrors the WordPress bridge (Proposal 208): `POST /api/v1/acp`
+(unary JSON-RPC), `POST /api/v1/acp/prompt` (SSE `update`/`permission`/`done`/
+`error`), `POST /api/v1/acp/permission`, reserved `POST /api/v1/acp/tool-result`
+(404) and deprecated `GET /api/v1/acp/sse` (410). The route group sits inside
+`auth:sanctum,auth0` + `ResolveApiTenant` with `throttle:acp`,
+`scope:estate,assistant` and `EnsureAcpEnabled` (`enable_acp_server` estate
+setting, default true, 404 when off). The framework-agnostic ACP core lives in
+`lib/core/src/Application/Acp/`; `lib/laravel-adapter` supplies
+`CacheAcpSessionStore`, `CacheAcpPermissionStore`, `CallbackAcpPermissionEmitter`
+and `AcpPrincipalFactory` (credential-bound assistant enforcement, principal +
+estate session keys, estate default assistant metadata). Controllers:
+`AcpController`, `AcpPermissionController`, `AcpPromptStreamController`. Local
+clients use the MIT `@nvdigitalsolutions/nvoos-acp` 0.1.0 stdio adapter
+(`packages/nvoos-acp`); contract in `docs/developer/acp-bridge-contract.md`.

@@ -318,7 +318,7 @@ export const aiApi = {
 			method: 'POST',
 			body: JSON.stringify( args ),
 		} ),
-	runPipeline: ( attachmentId: number, profile: string, altText: boolean = true ) =>
+	runPipeline: ( attachmentId: number, profile: string, altText: boolean = false ) =>
 		request< ProcessedPayload >( '/ai/pipeline', {
 			method: 'POST',
 			body: JSON.stringify( { attachment_id: attachmentId, profile, alt_text: altText } ),

@@ -7,9 +7,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Nvoos\Core\Application\Crm\ContactTimeline;
+use Nvoos\Core\Application\Crm\AssociationService;
 use Nvoos\Core\Domain\Contract\CampaignStoreInterface;
+use Nvoos\Core\Domain\Contract\DndStoreInterface;
 use Nvoos\Core\Domain\Contract\SegmentStoreInterface;
 use Nvoos\Core\Domain\Crm\Campaign;
+use Nvoos\Core\Domain\Crm\DndState;
 use Nvoos\Core\Domain\Crm\SegmentRule;
 use Nvoos\Laravel\Adapter\CrmContactDirectory;
 
@@ -39,6 +42,8 @@ class CrmController
         private readonly SegmentStoreInterface $segments,
         private readonly CampaignStoreInterface $campaigns,
         private readonly ContactTimeline $timeline,
+        private readonly DndStoreInterface $dnd,
+        private readonly AssociationService $associations,
     ) {
     }
 
@@ -159,6 +164,138 @@ class CrmController
         );
     }
 
+    // ── Do not disturb ───────────────────────────────────────────────────
+
+    /**
+     * `GET /crm/contacts/{id}/dnd`.
+     */
+    public function contactDnd(int $id): JsonResponse
+    {
+        if (null === $this->directory->find('lead', $id)) {
+            return $this->notFound('Contact not found.');
+        }
+
+        $stored = $this->dnd->get($id);
+        $state  = $stored ?? DndState::unrecorded();
+
+        return response()->json(array_merge(
+            array(
+                'contact_id'    => $id,
+                'record_exists' => null !== $stored,
+            ),
+            $state->toArray()
+        ));
+    }
+
+    /**
+     * `PUT /crm/contacts/{id}/dnd`.
+     */
+    public function setContactDnd(Request $request, int $id): JsonResponse
+    {
+        if (null === $this->directory->find('lead', $id)) {
+            return $this->notFound('Contact not found.');
+        }
+
+        $channels = $request->input('channels', array());
+
+        try {
+            $state = DndState::blocked(
+                (string) $request->input('scope', DndState::SCOPE_GLOBAL),
+                (string) $request->input('direction', DndState::DIRECTION_BOTH),
+                is_array($channels) ? $channels : array(),
+                (string) $request->input('reason_code', ''),
+                (string) $request->input('note', ''),
+                (int) ( $request->user()?->getAuthIdentifier() ?? 0 )
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return $this->invalid('validation_failed', $exception->getMessage());
+        }
+
+        $stored = $this->dnd->save($id, $state);
+
+        return response()->json(array_merge(array('contact_id' => $id), $stored->toArray()));
+    }
+
+    /**
+     * `DELETE /crm/contacts/{id}/dnd`.
+     */
+    public function clearContactDnd(Request $request, int $id): JsonResponse
+    {
+        if (null === $this->directory->find('lead', $id)) {
+            return $this->notFound('Contact not found.');
+        }
+
+        $state = $this->dnd->save($id, DndState::clear((int) ( $request->user()?->getAuthIdentifier() ?? 0 )));
+
+        return response()->json(array_merge(array('contact_id' => $id), $state->toArray()));
+    }
+    // ── Associations ──────────────────────────────────────────────────────
+
+    /**
+     * `GET /crm/{type}/{id}/associations`.
+     */
+    public function associations(Request $request, string $type, int $id): JsonResponse
+    {
+        $relation = (string) $request->query('relation', '');
+
+        try {
+            $outgoing = $this->associations->edges($type, $id, $relation);
+            $incoming = $this->associations->incoming($type, $id, $relation);
+        } catch (\InvalidArgumentException $exception) {
+            return $this->invalid('validation_failed', $exception->getMessage());
+        }
+
+        return response()->json(array(
+            'type' => $type,
+            'id' => $id,
+            'items' => $outgoing,
+            'incoming' => $incoming,
+            'total' => count($outgoing) + count($incoming),
+        ));
+    }
+
+    /**
+     * `POST /crm/associations`.
+     */
+    public function linkAssociation(Request $request): JsonResponse
+    {
+        $meta = $request->input('meta', array());
+
+        try {
+            $edge = $this->associations->link(
+                (string) $request->input('from_type', ''),
+                (int) $request->input('from_id', 0),
+                (string) $request->input('to_type', ''),
+                (int) $request->input('to_id', 0),
+                (string) $request->input('relation', ''),
+                is_array($meta) ? $meta : array()
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return $this->invalid('validation_failed', $exception->getMessage());
+        }
+
+        return response()->json(array('association' => $edge));
+    }
+
+    /**
+     * `POST /crm/associations/unlink`.
+     */
+    public function unlinkAssociation(Request $request): JsonResponse
+    {
+        try {
+            $deleted = $this->associations->unlink(
+                (string) $request->input('from_type', ''),
+                (int) $request->input('from_id', 0),
+                (string) $request->input('to_type', ''),
+                (int) $request->input('to_id', 0),
+                (string) $request->input('relation', '')
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return $this->invalid('validation_failed', $exception->getMessage());
+        }
+
+        return response()->json(array('deleted' => $deleted));
+    }
     // ── Companies ─────────────────────────────────────────────────────────
 
     /**

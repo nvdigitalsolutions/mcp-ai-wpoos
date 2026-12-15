@@ -923,6 +923,11 @@ class WP_MCP_AI_Skill_Catalogue_Service {
 	 *  - Disallow redirects so the pinned host cannot be bypassed.
 	 *  - Enforce response-size cap.
 	 *
+	 * The resolver answer is filterable via
+	 * `wp_mcp_ai_skill_catalogue_resolved_ip` so tests (and split-horizon
+	 * mirrors) can supply it without live DNS. The value — filtered or not —
+	 * is still validated against the private/reserved ranges below.
+	 *
 	 * @since 1.11.0
 	 * @param string $url     Full URL to fetch.
 	 * @param array  $headers Extra headers.
@@ -939,7 +944,11 @@ class WP_MCP_AI_Skill_Catalogue_Service {
 			return new WP_Error( 'wp_mcp_ai_skill_catalogue_bad_host', __( 'Could not determine host for catalogue URL.', 'mcp-ai-wpoos-pro' ) );
 		}
 
-		$resolved_ip = gethostbyname( $host );
+		$resolved_ip = apply_filters( 'wp_mcp_ai_skill_catalogue_resolved_ip', null, $host, $url );
+		if ( null === $resolved_ip ) {
+			$resolved_ip = gethostbyname( $host );
+		}
+		$resolved_ip = (string) $resolved_ip;
 		if ( $resolved_ip === $host && false === filter_var( $host, FILTER_VALIDATE_IP ) ) {
 			return new WP_Error( 'wp_mcp_ai_skill_catalogue_dns_failed', __( 'Catalogue host did not resolve.', 'mcp-ai-wpoos-pro' ) );
 		}

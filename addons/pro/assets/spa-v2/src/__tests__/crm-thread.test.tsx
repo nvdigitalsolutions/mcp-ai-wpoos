@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * ConversationThread behaviour tests (Proposal 195 S3).
+ * @fileoverview ConversationThread behaviour tests (Proposal 195 S3).
  *
  * Pins the closed WhatsApp window path: the gate payload renders, the
  * template retry re-sends with allow_template, and the thread still marks

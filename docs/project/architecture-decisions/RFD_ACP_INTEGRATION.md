@@ -1,5 +1,14 @@
 # RFD: Agent Client Protocol (ACP) Integration
 
+> **Status: SUPERSEDED (transport / registry model).** This RFD described exposing the
+> site directly as an ACP `http+sse` endpoint. Proposal 208 replaces that model with a
+> local stdio adapter (`@nvdigitalsolutions/nvoos-acp`) and a private HTTP bridge
+> between the adapter and the WordPress/Laravel hosts. Session, permission and chat
+> semantics have been re-specified in
+> [`docs/developer/acp-bridge-contract.md`](../../developer/acp-bridge-contract.md) and
+> [`docs/project/proposals/208-acp-registry-agent-and-dual-host-proposal.md`](../proposals/208-acp-registry-agent-and-dual-host-proposal.md).
+> Keep this file for historical context only.
+
 ## 1. Introduction
 
 This Request for Dialog (RFD) outlines the architecture and implementation plan for integrating the **Agent Client Protocol (ACP)** into the Open Operator System (NV oOS).

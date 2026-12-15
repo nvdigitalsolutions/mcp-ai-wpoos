@@ -34,10 +34,11 @@ Deployment target: **Cloudways Velocity** (managed Node hosting) at
 
 ## Try it now — public demo key
 
-No account needed. This **read-only demo key** is bound to the public
+No account needed. This **demo key** is bound to the public
 `demo` site (`nvoos.pro`) and exposes exactly two namespaced tools:
-`demo_get_environment_status` (live WordPress/PHP/plugin report) and
-`demo_deep_research` (multi-step research with citations).
+`demo_get_environment_status` (read-only live WordPress/PHP/plugin report)
+and `demo_deep_research` (multi-step research with citations; **not**
+read-only — it can schedule background work and persist results).
 
 ```
 Authorization: Bearer 4lwXNLl9xxzIsy1Jc87bxo398oCw6RArUKvMcQm5C-o
@@ -58,6 +59,47 @@ demo key under "Try it now" — use that copy if this key ever rotates.
 Operator-issued keys for private fleets are scoped per site and
 constrained by each site's Fleet Operator allowlist.
 
+For native-HTTP client configs (Claude Code `.mcp.json`, Codex
+`config.toml`) and the prefixed-tool caveat, see
+[`docs/operations/agent-host/coding-agent-mcp-tools.md` §5.4](../../docs/operations/agent-host/coding-agent-mcp-tools.md).
+
+## Private-plane pilot (Tailscale / Aperture)
+
+The public gateway is unchanged by Proposal 206. The optional private plane
+puts Tailscale identity (and, when justified, Aperture grants) in front of
+this gateway for operator/internal agents. Start with the runbook:
+
+- [`docs/operations/deployment/mcp-gateway-tailscale-aperture-setup.md`](../../docs/operations/deployment/mcp-gateway-tailscale-aperture-setup.md)
+- Proposal: [`206-mcp-gateway-tailscale-aperture-integration-proposal.md`](../../docs/project/proposals/206-mcp-gateway-tailscale-aperture-integration-proposal.md)
+
+Pilot rule: grant **`nvoos/tools/demo_get_environment_status`** only.
+`demo_deep_research` is `readOnlyHint: false` and is not part of a read-only
+pilot.
+
+Check that an aggregator's added prefix keeps every tool name legal before
+enabling a connector:
+
+```bash
+npm run check:tool-names -- \
+  --url https://mcp.nvoos.pro/mcp \
+  --key "<gateway-key>" \
+  --connector nvoos
+```
+
+Exit codes: `0` pass, `1` invalid names, `2` usage/transport error. The key is
+never printed.
+
+Aperture needed **`disable_standalone_sse: true`** before `0.3.5`: the gateway
+downgraded `2025-11-25` to `2024-11-05` and answered `GET /mcp` with JSON,
+which stalled Aperture's legacy standalone-SSE connect at `TOOLS: None`.
+`0.3.5` negotiates `2025-11-25` and returns `405` for an SSE GET, so the
+workaround can be removed after deploy; leaving it on is harmless. See
+Proposal 206 §5.8.
+
+For people or clients on unmanaged devices, gate a **separate** hostname with
+Cloudflare Access and validate `Cf-Access-Jwt-Assertion`; never gate the public
+endpoint. See Proposal 206 §5.8.
+
 ## Endpoints
 
 | Route | Auth | Purpose |
@@ -77,6 +119,7 @@ constrained by each site's Fleet Operator allowlist.
 |----------|----------|---------|
 | `GATEWAY_PUBLIC_KEYS` | **yes** | Public keys → site slugs: `key=slug-a,slug-b;key2=slug-c` (or JSON object) |
 | `GATEWAY_PUBLIC_KEYS_PREVIOUS` | no | Rotation overlap — previous key map (warns once on use) |
+| `GATEWAY_KEY_LABELS` | no | Human-readable names for public keys, same forms as `GATEWAY_PUBLIC_KEYS` (`key=label;…` or JSON object). The label becomes the key's identity in logs, audit events, quota scopes and policy simulation — the raw key is never logged. Unlabelled keys use a stable `k_<digest>` fingerprint. Labels must be unique. |
 | `PUBLIC_SITE_SLUGS` | no | Privacy filter for the public `/health` endpoint: comma-separated slugs visible without auth (`*` or unset = all configured sites). `/health/full` always reports every site. |
 | `PUBLIC_DEMO_KEY` | no | Operator-published demo key rendered on the `GET /` landing page (substituted into the copy-paste configs). A public, site-scoped credential — never a secret. The current value is also published in this README and in the registry/listing descriptions; keep those copies in sync on rotation. Unset = the page keeps `YOUR_KEY` placeholders. |
 | `NVOOS_SITE_<SLUG>_URL` | per site | Upstream MCP endpoint, full URL incl. `/wp-json/mcp-ai/v1/mcp` |
@@ -88,6 +131,11 @@ constrained by each site's Fleet Operator allowlist.
 | `GATEWAY_OAUTH_JWKS_URI` | no | JWKS override (default: issuer's `/.well-known/jwks.json`) |
 | `GATEWAY_OAUTH_RESOURCE` | no | RFC 8707 resource identifier / token audience (default `https://mcp.nvoos.pro`) |
 | `GATEWAY_OAUTH_DEFAULT_SITES` | no | Fallback slugs for a valid OAuth token that carries no `site:<slug>` scope (ChatGPT's connector requests only AS-level OIDC scopes). Unset = such tokens get 403 `insufficient_scope` |
+| `GATEWAY_ACCESS_TEAM_DOMAIN` | no | Cloudflare Access team domain (`https://<team>.cloudflareaccess.com`). Set together with `GATEWAY_ACCESS_AUD` to accept signed `Cf-Access-Jwt-Assertion` tokens |
+| `GATEWAY_ACCESS_AUD` | no | Access application AUD tag (Zero Trust → Access controls → Applications → Edit). Opaque; stable unless the application is recreated |
+| `GATEWAY_ACCESS_JWKS_URI` | no | Override for the team's `/cdn-cgi/access/certs` endpoint |
+| `GATEWAY_ACCESS_REQUIRED_HOSTS` | no | Comma-separated hostnames where an Access token is mandatory (e.g. `mcp-private.nvoos.pro`). Rejects a static key with no token — defence in depth against origin bypass |
+| `GATEWAY_ACCESS_DEFAULT_SITES` | no | Site slugs granted to a valid Access identity (Access tokens carry no `site:<slug>` scopes). Empty = 403 `no_sites_bound` |
 | `TRUST_PROXY` | yes on Velocity | `1` — NGINX sets X-Forwarded-For |
 | `ALLOWED_ORIGINS` | no | Comma-separated CORS origins for browser-based clients |
 | `MAX_JSON_BODY` | no | Body limit (default `1mb`) |
@@ -96,7 +144,7 @@ constrained by each site's Fleet Operator allowlist.
 | `GATEWAY_POLICY` | no | Policy ruleset (JSON string) — see the policy reference below. (Proposal 094) |
 | `POLICY_FILE` | no | Alternative: path to a JSON policy file (Git-versioned policy, read at boot). |
 | `SHADOW_POLICY` | no | Shadow ruleset (JSON string) — evaluated and logged, never enforced. |
-| `GEO_MAP` | no | JSON object mapping public key ids to ISO country codes (used when not behind a trusted proxy). |
+| `GEO_MAP` | no | JSON object mapping public key ids to ISO country codes (used when not behind a trusted proxy). Keys may be raw public keys or their `GATEWAY_KEY_LABELS` label / fingerprint. |
 | `GATEWAY_ADMIN_TOKEN` | no | Operator token enabling the `/admin/*` surface (inert without it). |
 | `AUDIT_SINK_URL` / `AUDIT_SINK_SECRET` | no | HMAC-signed webhook for governance events (deny, quota_exceeded, call_ok…). Must be set together. |
 | `SITE_LIFECYCLE` | no | Per-site catalog states: `slug-a:draft,slug-b:published` (default `published`). |
@@ -157,6 +205,12 @@ at least one listed value; a missing claim never matches), and `scopes` (every
 listed scope must be present). Denied tools are filtered out of `tools/list`
 entirely (kept out of model context).
 
+`key` matches the raw public key (legacy rules keep working), the
+`GATEWAY_KEY_LABELS` label, or the `k_<digest>` fingerprint. Prefer the label:
+the recorder only stores the safe identity, so a raw-key rule matches live but
+cannot be replayed by `/admin/policy-sim` (the gateway logs a boot warning for
+any rule that still lists a raw key).
+
 ### Inspection
 
 - `dryRun: true` on `tools/call` evaluates policy + quotas without
@@ -193,10 +247,75 @@ recorded calls (argument keys only) and diffs it against the live policy.
   to no configured site → 503; unknown key → 401 with `WWW-Authenticate`.
 - Rate limits are per public key (one noisy key cannot exhaust another's
   budget); upstream tokens are header-only and never appear in responses,
-  logs, or errors.
+  logs, or errors. The key's **logged identity** is its
+  `GATEWAY_KEY_LABELS` label or a `k_<digest>` fingerprint — never the key
+  itself — so a log reader cannot replay a credential. The raw key stays on
+  the request object solely for live policy matching and a static
+  `GEO_MAP`.
 - Auth: static API keys in v1; OAuth 2.1 (RFC 8414 + dynamic client
   registration) is the ChatGPT-connector path — live on the production
-  gateway since 2026-11-01 (Auth0 tenant, Proposal 099).
+  gateway since 2026-11-01 (Auth0 tenant, Proposal 099). Cloudflare Access is
+  a third identity source for the private plane (below).
+
+## Cloudflare Access — people and clients (private plane)
+
+The public edge never depends on this. Access puts **identity** in front of a
+separate hostname (for example `mcp-private.nvoos.pro`) so people and client
+contacts authenticate with SSO and every request carries a per-person audit
+identity — without installing anything.
+
+Cloudflare authenticates the person, then forwards a signed
+`Cf-Access-Jwt-Assertion` header. The gateway verifies that token and maps it
+to an identity; the person never holds a shared credential.
+
+```env
+GATEWAY_ACCESS_TEAM_DOMAIN=https://<team>.cloudflareaccess.com
+GATEWAY_ACCESS_AUD=<application AUD tag>
+GATEWAY_ACCESS_DEFAULT_SITES=demo
+GATEWAY_ACCESS_REQUIRED_HOSTS=mcp-private.nvoos.pro
+```
+
+What the gateway verifies (Cloudflare's application-token contract):
+
+| Check | Detail |
+|-------|--------|
+| Header | `Cf-Access-Jwt-Assertion` only — never the `CF_Authorization` cookie (not guaranteed to be forwarded) |
+| Signature | RS256 against `…/cdn-cgi/access/certs`, key selected by `kid` (JWKS cached 5 min, refetched once on an unknown `kid` — Cloudflare rotates every 6 weeks and keeps the old key for 7 days) |
+| Issuer | exactly the team domain |
+| Audience | the application AUD tag, exact match (an opaque hex tag, so no URL-variant matching) |
+| Time | `exp` in the future, `nbf` not in the future, 60 s skew |
+| Type | `app`; an `org` global-session token is rejected |
+| Identity | non-empty `sub` → a person; `common_name` → a service token |
+
+Identity mapping:
+
+| Token | `gatewayKeyId` | `gatewayKeyLabel` |
+|-------|----------------|-------------------|
+| Person | `access:<sub>` | `email` |
+| Service token | `access:svc:<client-id>` | `svc:<client-id>` |
+
+Logs, audit events, quota scopes and policy therefore read
+`alice@client.example` (or the service-token id) instead of a shared key, and
+rules can target either form: `{"key": ["alice@client.example"]}` or
+`{"claims": {"email": ["alice@client.example"]}}`.
+
+Operational rules:
+
+- **The origin must be Cloudflare-only** (Tunnel, or an IP allowlist for the
+  Cloudflare ranges). JWT verification is the boundary; a reachable origin can
+  be called directly.
+- `GATEWAY_ACCESS_REQUIRED_HOSTS` makes the private hostname reject a static
+  key with no Access token — defence in depth for an accidentally exposed
+  origin.
+- **Scripts** use Cloudflare **service tokens**
+  (`CF-Access-Client-Id` / `CF-Access-Client-Secret`). They still produce a
+  JWT, so attribution and policy work the same way.
+- Interactive MCP clients (Claude Desktop, Cursor, ChatGPT) cannot complete an
+  Access login — keep them on the public hostname with a scoped key.
+- `Cf-Access-Authenticated-User-Email` is **never read**: it is unsigned, and
+  anyone who can reach the origin can forge it.
+- A present-but-invalid Access token is rejected, never downgraded to another
+  credential sent in the same request.
 
 ## Claude Code plugin
 

@@ -17,6 +17,19 @@
 # Triggered by:
 #   - Manual workflow_dispatch with optional version input
 #   - Push to a tag matching "nvdigital-oos-v*.*.*"
+#
+# Release creation:
+#   - When the release tag already exists, the release attaches to it without
+#     sending target_commitish. Sending target_commitish is unused for an
+#     existing tag and triggers GitHub's workflow-permission check when the
+#     commit's .github/workflows/ differs from the default branch (main) —
+#     always true for alpha-working releases — returning 403 "Resource not
+#     accessible by integration" for GITHUB_TOKEN.
+#   - When the tag does not exist yet, target_commitish creates it at
+#     github.sha. That writes a ref from a commit with non-main workflows,
+#     which GITHUB_TOKEN cannot do. Set OOS_RELEASE_TOKEN (fine-grained PAT:
+#     Contents read/write + Workflows read/write, scoped to this repository)
+#     to authorize it.
 
 name: Build NV Digital oOS WP.org Packages
 
@@ -331,10 +344,28 @@ jobs:
           path: artifacts/
           merge-multiple: true
 
+      - name: Resolve release target
+        id: release_target
+        env:
+          RELEASE_TOKEN: ${{ secrets.OOS_RELEASE_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          TAG="nvdigital-oos-v${VERSION}"
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "target_commitish=" >> "$GITHUB_OUTPUT"
+            echo "Tag ${TAG} already exists — the release attaches to the existing tag."
+          else
+            echo "target_commitish=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+            echo "Tag ${TAG} does not exist — the release will create it at ${GITHUB_SHA}."
+            if [ -z "${RELEASE_TOKEN}" ]; then
+              echo "::warning title=OOS_RELEASE_TOKEN not set::Creating tag ${TAG} at this commit requires a token allowed to modify workflows. Add a fine-grained PAT scoped to this repository (Contents: Read and write, Workflows: Read and write) as the OOS_RELEASE_TOKEN repository secret."
+            fi
+          fi
+
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ steps.release_target.outputs.target_commitish }}
           tag_name: nvdigital-oos-v${{ steps.version.outputs.version }}
           name: "NV Digital Open Operator System (oOS) v${{ steps.version.outputs.version }}"
           body: |
@@ -384,4 +415,4 @@ jobs:
             artifacts/*.sha256
           draft: false
           prerelease: false
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.OOS_RELEASE_TOKEN || secrets.GITHUB_TOKEN }}

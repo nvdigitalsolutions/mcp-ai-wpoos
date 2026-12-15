@@ -242,3 +242,40 @@ for the Woo variation IDs. Check the plugin's `wc-logs/printful-*` log,
 the catalog or add a Woo flat-rate fallback before launch. Drive the address
 step in Playwright and wait for `[data-shipping-rate]`; stop before Place order
 with a live key.
+
+## Seller-of-record changes
+
+The merchant of record is the **connected Stripe account**, not the copy. Changing
+the legal seller in the terms or footer does not move the money, the receipts,
+the 1099-K or the tax liability — the gateway account does.
+
+A seller-identity change spans four surfaces:
+
+1. WP legal pages (terms/privacy/refund) — the contract text.
+2. The CMS theme footer credit — visible only on non-storefront chrome.
+3. `StorefrontFooter.astro` — the visible credit on a storefront site; the CMS
+   footer does **not** render when `hasStorefront` is true.
+4. The profile/generated chrome (`nvoos.json`, `site.json`,
+   `chrome.generated.ts` + its `nvoos.generated.json` hash) — dormant on a
+   storefront, but it is what a re-scaffold starts from.
+
+Prerendered legal pages (`prerender = true`) need a rebuild + deploy; verify
+`dist/client/<slug>/index.html`, not the CMS HTML (the CMS may 301 to the public
+origin).
+
+Stripe account switch checklist:
+
+- New live publishable/secret keys for the intended account.
+- Set the account business profile to the **registered business address**, not a
+  warehouse or shipping address — the 1099-K and tax records follow the legal
+  entity and its address.
+- The webhook is account-scoped: create a new endpoint in the new account and
+  paste its signing secret (`Connect with Stripe` does both).
+- Apple Pay / express-checkout domain verification is account-scoped; re-verify
+  the CMS host.
+- Saved cards/customers do not carry across accounts; a zero-order site is the
+  low-risk case.
+- The per-charge `statement_descriptor` lives in the Woo gateway and survives the
+  key swap.
+- Clear `wcstripe_cache_live_account_data` and verify
+  `business_profile.name` on the cached account after the switch.

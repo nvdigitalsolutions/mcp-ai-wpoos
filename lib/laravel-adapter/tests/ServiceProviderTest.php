@@ -15,6 +15,8 @@ use Nvoos\Core\Application\Chat\ChatOrchestrator;
 use Nvoos\Core\Application\Provider\ProviderRouter;
 use Nvoos\Core\Application\Tool\ToolRegistry;
 use Nvoos\Core\Domain\Contract\AuthProviderInterface;
+use Nvoos\Core\Domain\Contract\AcpPermissionStoreInterface;
+use Nvoos\Core\Domain\Contract\AcpSessionStoreInterface;
 use Nvoos\Core\Domain\Contract\CacheStoreInterface;
 use Nvoos\Core\Domain\Contract\ContentStoreInterface;
 use Nvoos\Core\Domain\Contract\ErrorFactoryInterface;
@@ -38,6 +40,8 @@ final class ServiceProviderTest extends TestCase {
 		$bindings = array(
 			ErrorFactoryInterface::class,
 			CacheStoreInterface::class,
+			AcpSessionStoreInterface::class,
+			AcpPermissionStoreInterface::class,
 			SettingsStoreInterface::class,
 			EventDispatcherInterface::class,
 			FileStoreInterface::class,

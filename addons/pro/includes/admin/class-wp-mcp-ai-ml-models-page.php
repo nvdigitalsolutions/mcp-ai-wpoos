@@ -91,7 +91,7 @@ class WP_MCP_AI_ML_Models_Page {
 
 		echo '<table class="widefat striped">';
 		echo '<thead><tr>';
-		foreach ( array( 'ID', 'Algorithm', 'Version', 'Created', 'Seed', 'Metrics', 'Aliases' ) as $heading ) {
+		foreach ( array( 'ID', 'Algorithm', 'Version', 'Created', 'Seed', 'Metrics', 'Trust signals', 'Aliases' ) as $heading ) {
 			echo '<th scope="col">' . esc_html( $heading ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';
@@ -112,6 +112,8 @@ class WP_MCP_AI_ML_Models_Page {
 			echo '<td>' . esc_html( (string) ( $model['created_at'] ?? '' ) ) . '</td>';
 			echo '<td>' . esc_html( (string) ( $model['seed'] ?? '' ) ) . '</td>';
 			echo '<td>' . esc_html( $this->format_metrics( $model['metrics'] ?? array() ) ) . '</td>';
+			$signals = $this->trust_signals( $model );
+			echo '<td>' . ( array() === $signals ? esc_html( '—' ) : wp_kses_post( implode( '<br />', array_map( 'esc_html', $signals ) ) ) ) . '</td>';
 			echo '<td>' . esc_html( array() === $assigned ? '—' : implode( ', ', $assigned ) ) . '</td>';
 			echo '</tr>';
 		}
@@ -152,6 +154,80 @@ class WP_MCP_AI_ML_Models_Page {
 		echo '</select> ';
 		submit_button( __( 'Filter', 'mcp-ai-wpoos-pro' ), 'secondary', '', false );
 		echo '</form>';
+	}
+
+	/**
+	 * Build the trust signals an operator needs before promoting.
+	 *
+	 * Mirrors the admission gate: the simple-model baseline gain, the worst
+	 * robustness condition, and the measured runtime. Absent values are omitted
+	 * rather than rendered as zero, because `0 ms` and `no measurement` mean
+	 * opposite things to the runtime gate.
+	 *
+	 * @param array $model Model summary from `list_models()`.
+	 * @return list<string> Plain-text lines.
+	 */
+	private function trust_signals( $model ) {
+		$card = isset( $model['model_card'] ) && is_array( $model['model_card'] ) ? $model['model_card'] : array();
+		$data = isset( $card['evaluation_data'] ) && is_array( $card['evaluation_data'] ) ? $card['evaluation_data'] : array();
+
+		$lines = array();
+
+		$baseline = isset( $data['model_baseline'] ) && is_array( $data['model_baseline'] ) ? $data['model_baseline'] : array();
+		if ( isset( $baseline['gain'] ) && is_numeric( $baseline['gain'] ) ) {
+			$lines[] = sprintf(
+				/* translators: %s: signed metric gain. */
+				__( 'Baseline gain: %s', 'mcp-ai-wpoos-pro' ),
+				$this->format_signed( (float) $baseline['gain'] )
+			);
+		} elseif ( isset( $baseline['error'] ) ) {
+			$lines[] = __( 'Baseline: unavailable', 'mcp-ai-wpoos-pro' );
+		}
+
+		$degradation = isset( $data['degradation'] ) && is_array( $data['degradation'] ) ? $data['degradation'] : array();
+		if ( isset( $degradation['worst_case'] ) && is_string( $degradation['worst_case'] ) ) {
+			$delta   = isset( $degradation['worst_delta'] ) && is_numeric( $degradation['worst_delta'] )
+				? $this->format_signed( (float) $degradation['worst_delta'] )
+				: '—';
+			$lines[] = sprintf(
+				/* translators: 1: condition name, 2: signed adverse delta. */
+				__( 'Worst case: %1$s (%2$s)', 'mcp-ai-wpoos-pro' ),
+				$degradation['worst_case'],
+				$delta
+			);
+		}
+
+		if ( isset( $data['runtime_ms'] ) && is_numeric( $data['runtime_ms'] ) ) {
+			$lines[] = sprintf(
+				/* translators: %s: formatted duration in milliseconds. */
+				__( 'Runtime: %s', 'mcp-ai-wpoos-pro' ),
+				sprintf(
+					/* translators: %s: formatted number. */
+					__( '%s ms', 'mcp-ai-wpoos-pro' ),
+					number_format_i18n( (float) $data['runtime_ms'], 0 )
+				)
+			);
+		}
+
+		if ( array() === $lines ) {
+			return array();
+		}
+
+		return $lines;
+	}
+
+	/**
+	 * Format a signed metric value.
+	 *
+	 * @param float $value Value.
+	 * @return string
+	 */
+	private function format_signed( $value ) {
+		// Round before choosing the sign so a value that displays as zero never
+		// renders as `-0.000`.
+		$rounded = round( $value, 3 );
+
+		return ( $rounded < 0 ? '-' : '+' ) . number_format_i18n( abs( $rounded ), 3 );
 	}
 
 	/**

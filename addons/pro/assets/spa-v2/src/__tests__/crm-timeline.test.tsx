@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * TimelineList behaviour tests (Proposal 195 S2).
+ * @fileoverview TimelineList behaviour tests (Proposal 195 S2).
  *
  * Pins cursor paging (append, never replace) and the filter refetch.
  */

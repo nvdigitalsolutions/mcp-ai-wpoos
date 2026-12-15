@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * DealBoard — the CRM pipeline board (Proposal 195 S1).
+ * @fileoverview DealBoard — the CRM pipeline board (Proposal 195 S1).
  *
  * One column per pipeline stage. Each deal card offers every move path:
  *

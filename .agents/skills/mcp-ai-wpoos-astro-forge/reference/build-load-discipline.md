@@ -72,6 +72,53 @@ Orphaned requests finish. Load falls on its own. Restarting php-fpm is the last
 resort: it kills every in-flight request, including other apps' traffic in a
 shared pool, and it does not fix the tabling by itself.
 
+## Per-request latency outweighs request count (2026-12-12)
+
+Before optimising how many requests a build makes, measure how long **one**
+request takes. A local replica of a production CMS was serving `/wp-json/` in
+22 s and a single media lookup in 25 s while static files served in 20 ms. The
+build had not failed; it was making ~600 calls at 25 s each.
+
+### The mount trap
+
+The plugin was bind-mounted into the container from a whole development
+worktree — 566,374 files including `node_modules` and demo apps. Every PHP
+`require` paid ~35 ms of bind-mount latency, and the request included 1,688
+files. Boot: 53–60 s. The same files served from a Docker volume: **0.27 s**.
+
+Symptom to recognise: static assets are instant, raw PHP (`<?php echo`) is
+instant, queries are fast (`SAVEQUERIES`: 69 queries / 0.06 s), opcache reports
+all hits — and the request still takes tens of seconds, growing erratically.
+
+Diagnose in this order:
+
+```bash
+docker stats --no-stream <wp>                        # CPU idle? not a hot loop
+curl -w '%{time_total}' .../wp-json/                 # per-request cost
+docker inspect <wp> --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}'
+```
+
+Then bisect plugins without touching the database — a temp mu-plugin:
+
+```php
+add_filter( 'option_active_plugins', fn() => array() );   // 0.1 s boot => a plugin
+```
+
+and narrow with a file list until one plugin owns the time. Phase marks
+(`muplugins_loaded` → `plugins_loaded` → `setup_theme` → `init` → `wp_loaded`)
+tell you whether the cost is include-time or hook-time.
+
+**Rule:** a forge source must boot in well under a second. Anything slower is
+a source-environment fault to fix, not build slowness to tolerate.
+
+### Batch attachment lookups
+
+The loader resolved featured and inline attachment ids one
+`wp/v2/media/<id>` request at a time. WP core accepts `?include=1,2,3…` for up
+to 100 ids, so the same work is one request per hundred images. Batch it, and
+bisect a failed batch down to single ids so one bad id cannot cost the batch its
+images. A test should assert the shape: *two images, one request*.
+
 ## The upstream fix: cache the variant matrix
 
 PDP is SSR and hydrates variants on every cache miss, so a product page costs

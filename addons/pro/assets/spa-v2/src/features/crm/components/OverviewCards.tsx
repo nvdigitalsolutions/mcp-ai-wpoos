@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * OverviewCards — the six CRM home metrics (Proposal 195 S6).
+ * @fileoverview OverviewCards — the six CRM home metrics (Proposal 195 S6).
  *
  * Each card is the entry point to the list that produced its number: the
  * server runs the same predicate for the card and the filtered list, so a

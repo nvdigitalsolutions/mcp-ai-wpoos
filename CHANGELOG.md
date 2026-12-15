@@ -1,18 +1,605 @@
 # oOS – Changelog
 
-## [1.2.32] - 2026-12-10
+## [1.2.36] - 2026-12-14
 
-### Added — Canvas Studio and Nano Banana 3 layer tools (Proposal 193)
+### Added — ACP v1 registry agent and dual-host bridge (#8990)
 
-- **Canvas Studio** (`addons/media-studio`, v0.8.0, `mode="canvas-studio"`): a layer-based, mask-first editing surface with document CRUD, a Konva stage (zoom/pan, undo/redo), a layer inspector, rectangle/brush/lasso masks, 9 foundational + 14 capability recipes, an edit graph with masters/compare/branch, Brand Lock tokens and WCAG contrast, reference-image slots, async operations with polling, a proof view, and composite export. The private `nvoos_canvas` CPT stores `nvoos-canvas-doc/v1` JSON. REST routes live under `/nvoos-media-studio/v1/canvas/*`.
-- **Async canvas operations**: decompose, SVG layering, segmentation, depth, and 4K/8K work queue through Action Scheduler group `nvoos-canvas` with a single-event cron fallback; the SPA polls `ops/<op>` and resumes on completion.
-- **Canvas provenance**: `/canvas/documents/<id>/export` renders the composite, runs the Brand Lock contrast gate (with a recorded override reason), writes IPTC 2025.1 XMP, builds the `nvoos-canvas-c2pa/v1` composite manifest, hashes the final bytes, and signs them through the configured `c2pa_sign_url` seam. The proof view exposes the manifest, masters, spend, and contrast results.
-- **Brand Lock**: `NV_oOS_Media_Studio_Canvas_Brand` reads Design System colour/font tokens and brand-kit identity, degrades gracefully without the addon, and audits text layers at WCAG AA in both the SPA and at export.
-- **Canvas agent tools**: `canvas_get_state`, `canvas_apply_recipe` (proposal-first; locked layers rejected), `canvas_create_mask`, `canvas_decompose`, and `canvas_export`. Registered through `wp_mcp_ai_register_tools`; no tool bypasses the model or cost gates.
-- **Nano Banana 3 transport**: `WP_MCP_AI_Gemini_Client::interaction_create()` sends `Api-Revision: 2026-05-20` to the Interactions API and normalises ordered `steps[]` image blocks. The transport is opt-in via `wp_mcp_ai_gemini_interactions_enabled` until the W0 live-key verification lands.
-- **Five new tools**: `decompose_image_layers`, `vectorize_image_layers`, `upscale_image_nano_banana`, `segment_image_objects`, and `generate_depth_map`. `edit_gemini_image` gains `image_size`, `background`, `thinking_level`, `mask_attachment_id`, `reference_attachment_ids` (up to 14), and `previous_interaction_id`. The Nano Banana upscaler is named separately from the existing Pro Sharp-based `upscale_image_ai` to avoid a class/slug collision.
-- **Hard-mask validation**: `WP_MCP_AI_Image_Mask_Validator` enforces lossless PNG, EXIF-oriented dimensions, opaque base, 512 px–2K area, ≤8:1 aspect, and at least one white pixel before dispatch.
-- **Model surface**: `gemini-nano-banana-3` is in both Gemini image tool allowlists, the admin image-model selector, and `media-model-catalog.json` (v1.2.0), with a catalog drift test.
+- **`@nvdigitalsolutions/nvoos-acp` 0.1.0** — a zero-dependency, MIT-licensed ACP
+  v1 stdio adapter (registry id `nv-oos`) that lets Zed, JetBrains and any Agent
+  Client Protocol client drive an NV oOS assistant on a WordPress or Laravel
+  site. Published through the new `npm-publish-nvoos-acp.yml` workflow;
+  `--setup`/`--check` configure and verify a machine profile, and only local
+  **stdio** client `mcpServers` are accepted (non-stdio transports and malformed
+  entries are rejected with `-32602`).
+- **The ACP protocol, session lifecycle, chat bridge, content/tool-call mapping
+  and approval broker move into `lib/core`** (`Application/Acp/`,
+  `Domain/Entity/AcpPrincipal`, four contracts) behind host-owned
+  session/permission stores and emitters. The WordPress host (`includes/acp/`)
+  supplies transient stores, a WP principal and the REST transport; the Laravel
+  host (`lib/laravel-adapter` + app skeleton) adds cache-backed stores and
+  `/api/v1/acp*` controllers.
+- **WordPress bridge routes** mount under `/wp-json/mcp-ai/v1`: `POST /acp`
+  (unary JSON-RPC: `initialize`, `authenticate`, `logout`,
+  `session/{new,load,list,delete,resume,close,cancel,set_config_option}`),
+  `POST /acp/prompt` (SSE `update`/`permission`/`done`/`error`),
+  `POST /acp/permission`, reserved `POST /acp/tool-result` (404) and deprecated
+  `GET /acp/sse` (410). They require `enable_acp_server` (404 when disabled),
+  PHP 8.2+ and `lib/core`; guest tokens are rejected, while assistant
+  credentials, Auth0/OAuth bearer, nonce + cookie and Application Passwords are
+  accepted. `acp_require_approval` prompts for policy-`ask` tool calls and fails
+  closed on timeout (120 s), cancellation or disconnect. `/.well-known/ai-peer`
+  advertises the bridge version, endpoints, transports and truthful
+  capabilities.
+- **Laravel parity**: `/api/v1/acp*` is mounted inside the authenticated,
+  tenant-resolved group with `throttle:acp`, `scope:estate,assistant` and the
+  `EnsureAcpEnabled` middleware (`enable_acp_server`, 404 when off).
+- **Conformance**: evaluated against ACP TCK v0.5.0 as conformant and validated
+  against the `nv-oos` 0.1.0 registry entry.
+
+### Changed — Bootstrap autoload optimization and lazy Pro vendor (#8991)
+
+- **`includes/bootstrap/loader.php` skips loader-guarded class-only requires
+  when Composer's classmap resolves the class**, while files with include-time
+  side effects (top-level functions, hooks, init calls, constants, renderers,
+  CLIs) stay eager in `wp_mcp_ai_autoload_side_effect_files()` — a manual
+  blocklist enforced by `tests/test-loader-autoload-classmap.php`. At the time
+  of the change 274 of 369 guarded files were skipped and 95 remained eager.
+- **The Pro addon's `vendor/autoload.php` is lazy-loaded** through a prepended
+  `spl_autoload_register` shim scoped to the Pro vendor class prefixes instead
+  of being required on every request, and is loaded before
+  `wp_mcp_ai_pro_register_tools()` so tool helpers that use
+  Dompdf/PhpSpreadsheet/Safe still work. Non-admin requests avoid ~172–177 Pro
+  vendor/init files. Shared root-vendor prefixes (`Symfony\Component\Process`,
+  `Psr\Log`) are deliberately excluded.
+
+### Changed — Forge Bridge 0.8.0 (#8963/#8971)
+
+- **Cannabis business-licence verification**, **team invitations and owner
+  appeals**, and the **brand link queue and matcher** ship on the owner-account
+  surface; the public licence line renders only for verified records and the
+  hourly sweep retires lapsed licences.
+- **Read-only `listing-*` meta on the core REST record** registers address,
+  coordinates, contact and social fields for every post type the claims
+  contract covers (`auth_callback` returns false; the claims writer remains the
+  only write path). Published listings default to claimable unless the source
+  opts out, the featured image is the last gallery fallback, `safeNext()`
+  escapes CR/LF in the generated claims BFF, and owner-facing copy names the
+  state-issued cannabis licence (not software licensing).
+
+### Changed — Astro Forge and managed deploy (#8962/#8968/#8969/#8977/#8983/#8989)
+
+- **Managed proxy defaults to the record origin** when `NVOOS_TARGET_SITE` is
+  unset (https profiles only), **prerender coverage walks `src/pages`** and
+  injects every emitted route unless it declares `prerender = false` (including
+  non-Astro route modules), and a **pre-bind port probe** names EADDRINUSE
+  conflicts with the cause and fix instead of an opaque restart loop.
+- **The media proxy returns a transparent SVG placeholder with a short cache**
+  when a CMS maintenance/soft-404 handler answers a missing upload with HTML,
+  instead of caching the HTML as an image.
+- **Place pages emit Pagefind facets and metadata** (`type`, `category`,
+  `area`, `image`) while the facet payload stays out of indexed excerpts;
+  **numeric spacing tokens** are defined; `places.metaKeys`/
+  `places.taxonomyFields` map remapped sources and derive a city from an
+  unambiguous address into `inferred[]`.
+- **`forge gate-install` and `forge gate-link` retrofit the publication gate**
+  onto existing generated projects (gate artifacts, `middleware` adapter switch,
+  deploy-tree sync, gate manifest hash, bypass-link minting); the scaffold warns
+  when managed polling stays on for a forced mode.
+
+### Changed — MCP Gateway 0.3.5 → 0.4.0 and client plugins (#8972–#8981)
+
+- **Protocol negotiation** accepts MCP `2025-11-25` instead of downgrading it
+  to `2024-11-05` (mirrored in the plugin's supported lists), answers
+  `GET /mcp` with `405` when the request accepts `text/event-stream`, and
+  rejects an invalid or unsupported `MCP-Protocol-Version` header with `400`.
+- **Key labels and fingerprints replace raw-key logging** (0.3.7):
+  `GATEWAY_KEY_LABELS` names keys for operators, unlabelled keys use a stable
+  `k_<digest>` fingerprint, and logs, audit events, quota scopes, rate-limit
+  buckets, policy recording and the admin policy view carry only the safe
+  identity. `rule.key` still matches raw key, label or fingerprint, with a boot
+  warning for raw-key rules that simulation cannot replay.
+- **Cloudflare Access identity** (0.4.0): verifies the signed
+  `Cf-Access-Jwt-Assertion` header (RS256 only, `kid`-selected JWKS with
+  rotation refetch, exact `iss`/`aud`, `exp`/`nbf` with 60 s skew,
+  `type: app`), maps people to `access:<sub>` and service tokens to
+  `access:svc:<client-id>`, rejects a bad token instead of downgrading to a
+  static key, and lets `GATEWAY_ACCESS_REQUIRED_HOSTS` reject static keys on the
+  private host. Configuration is inert unless the team domain and AUD are both
+  set; the unsigned legacy email header is never read.
+- **`npm run check:tool-names`** preflight CLI validates aggregator-prefixed tool
+  names against the MCP name grammar before enabling a connector.
+- **Sync verification**: `sync-mcp-gateway.yml` gains a deploy-verify job that
+  polls public `/health` after a push actually advances the mirror and fails
+  when the running version does not match. The new
+  `examples/cloudflare-access-worker` 0.1.0 is the dependency-free private-plane
+  front door.
+- **Claude Gateway Plugin 0.1.2 → 0.1.3**: removes the demo credential from
+  manifests and the refused `network` field, moves the icon to
+  `.claude-plugin/icon.png`, and keeps the egress host in the
+  README/connect/skill.
+
+### Changed — Fleet Operator 1.1.0 (#8987)
+
+- Client config generation adds **Claude Code (`.mcp.json`, native HTTP)** and
+  **Codex (`config.toml`)** alongside Hermes, Zed and Claude Desktop,
+  selectable with `--format` in the admin page and WP-CLI.
+
+### Fixed — Cron migration and transcript retention (#8986/#8988)
+
+- **The legacy five-minute cron migration no longer removes its own
+  `plugins_loaded` callback.** Removing a callback from inside its own priority
+  bucket emptied the bucket mid-iteration and
+  `WP_Hook::resort_active_iterations()` skipped later priorities — silently
+  skipping priority-30 callbacks such as transcript retention init. The
+  migration is idempotent and re-registered on every load.
+- **Transcript retention is loaded with the transcript chain** in
+  `includes/bootstrap/loader.php` and initializes immediately if autoloaded
+  after `plugins_loaded` has already fired, so the daily
+  `wp_mcp_ai_transcript_retention_sweep` is scheduled again.
+
+### Documentation
+
+- New ACP docs and contracts (`docs/features/acp-server.md`,
+  `docs/developer/acp-bridge-contract.md`, Proposals 208), gateway
+  Tailscale/Aperture pilot docs (Proposal 206, setup + owner cutover runbook)
+  and the coding-agent MCP runbook (Proposal 207); the fleet-operator
+  reconciliation updates Proposal 024.
+- Skills updated for the new surfaces: `mcp-ai-wpoos-plugin` gains
+  `reference/bootstrap-autoload-performance.md` and the v1.2.36 release notes,
+  `mcp-ai-wpoos-gateway-ops` covers gateway 0.4.0/Access and Claude plugin
+  0.1.3, `mcp-ai-wpoos-astro-forge`/`nvoos-forge-deploy`/`astro-best-practices`
+  absorb the forge/deploy lessons, `mcp-ai-wpoos-laravel-runtime` documents the
+  ACP bridge, and `mcp-ai-wpoos-test-suite`/`git-ops` record the PR-gate and
+  worktree traps. Twelve stale Zed→bundled skill mirrors are re-synced
+  byte-identical.
+- **Versioning**: ~413 base + ~1,424 Pro (~1,837) tools unchanged; addons 34
+  (Fleet Operator 1.1.0, MCP Gateway 0.4.0, Claude Gateway Plugin 0.1.3;
+  forge-bridge distribution 0.8.0); packages 28 (new `nvoos-acp` 0.1.0); model
+  catalog 2026.12.07 unchanged (262 models / 18 providers); skills 99; security
+  classes 13; base REST controllers 37. The stale 1.2.34 build set (30 files)
+  and superseded `nvoos-fleet-operator-v1.0.0.zip` are removed; 1.2.35 stays as
+  the fallback.
+
+## [1.2.35] - 2026-12-14
+
+### Added — Forge Bridge 0.7.0: claimable listings and owner accounts (#8947–#8957)
+
+- **Owners claim a listing and manage it without a JWT or an Application
+  Password.** Four passwordless routes (`/auth/request-code`, `/auth/exchange`,
+  `/auth/logout`, `/auth/me`) exchange a one-time code (stored as sha256) for a
+  60-second HMAC assertion, then an opaque, revocable portal token (sha256 at
+  rest, 7-day TTL). Request-code and exchange are throttled per IP **and** per
+  address.
+- **`/claims/*` covers the whole lifecycle** — create, verify (email, phone,
+  DNS), dispute, transfer and accept — plus `/claims/mine` and
+  `/claims/events`. Ownership is re-checked server-side at submit and
+  capabilities are re-derived per request; the claim tables move to 1.1.0
+  (session store, transfer links).
+- **`/listings/{key}` reads and patches allowlisted fields only.** Sensitive
+  fields queue as field-level pending diffs with approve/reject moderation, and
+  a live dispute blocks them; `/listings/{key}/managers` adds and revokes team
+  members.
+- **The write guard sits at the data layer, not the route.** Every write surface
+  funnels through `wp_insert_post_data` and the post-meta filters, so a form, an
+  AJAX handler or an integration cannot edit a claimed listing's title, status,
+  slug or claim-managed fields behind the claim checks. Unauthorised column
+  changes are reverted, meta writes are refused, and one throttled audit row is
+  written per blocked shape.
+- **The owner-account surface runs on the managed tier**, licences are verified
+  before the public licence line renders, and team invitations plus claim appeals
+  complete the loop. A brand link queue with a matcher, claim expiry and dispute
+  resolution close it out.
+
+### Changed — The excerpt is normalised to plain text (#8944/#8945)
+
+- Saved excerpts are stripped to plain text, and the codebase now records that
+  the excerpt is a **text sink**: anything that writes to it must assume the
+  value is later rendered, so it is the wrong place to stash markup.
+
+### Fixed — The chat client now receives what the server builds (#8958)
+
+- **`{session_id}` survives `esc_url_raw()`.** The async stream endpoint was
+  escaped with the placeholder still in it, and the brace-stripping sanitiser
+  reduced `…/chat-sessions/{session_id}/stream` to `…/chat-sessions/session_id/stream`.
+  The client could not substitute the ID and every reply sat in a permanent 401
+  retry loop. The base URL is now escaped first and the constant template
+  appended; no client change was needed, because `chat.js` already did the
+  `replace()`.
+- **`chat_theme` reaches the browser.** The setting was declared, validated and
+  rendered in the settings UI, then never passed into the instance config, so
+  `initDarkMode()` had only `localStorage` and `prefers-color-scheme` and an
+  explicit **Light** choice was ignored on a dark OS. The value is now resolved
+  server-side, clamped to `light|dark|auto`, and honoured with precedence
+  **explicit visitor choice → site setting → OS**.
+- **The default moves from `light` to `auto`.** With the plumbing fixed, keeping
+  `light` would pin every un-configured site to light on upgrade. Sites that
+  saved an explicit choice keep it.
+
+### Fixed — Reported AI-safety protection is now enforced (#8959)
+
+- **`WP_MCP_AI_AI_Safety_Guard` reads the settings the Security Centre scores.**
+  `enable_prompt_injection_detector`, `prompt_injection_sensitivity`,
+  `prompt_injection_mode`, `enable_pii_filter`, `pii_filter_patterns`,
+  `pii_filter_side` and `pii_filter_mode` were declared, validated, scored by
+  `WP_MCP_AI_Security_Posture` and cited as OWASP A03 / SOC 2 CC6.6 evidence,
+  but only the Laravel adapter consumed them. They now run on the WordPress chat
+  path across three seams chosen for the capability each one offers: a veto at
+  `wp_mcp_ai_pre_chat_message` (injection screening, request-side PII **block**),
+  a transform at `wp_mcp_ai_chat_messages` (request-side redaction — a veto hook
+  cannot rewrite its value) and transform-or-veto at
+  `wp_mcp_ai_pre_response_render`.
+- **The system prompt is never scrubbed.** It is operator configuration, not
+  data. PII category selection rides the scoped `wp_mcp_ai_pii_filter_patterns`
+  hook, because `scrub()` takes no category argument; unknown third-party
+  patterns are preserved.
+- **`pii_filter_side` defaults to `request`.** Response scrubbing is DLP, not
+  the OWASP LLM02 ingest control: it cannot distinguish a visitor's card number
+  from the business's own support address, so it is opt-in. A site that had
+  `both` saved starts scrubbing its assistant's own replies on this release and
+  should switch to `request` before upgrading.
+- **`wp_mcp_ai_prompt_injection_detected` has one contract,**
+  `($detection_result, $text, $assistant_id)`, matching its only production
+  listener. The Security Centre self-test builds a real detection from the probe
+  instead of firing a parallel shape.
+
+### Fixed — Guest rate limiting sees the visitor, not the CDN edge (#8959)
+
+- **`check_rate_limit()` and `check_tool_rate_limit()` resolve keys through
+  `wp_mcp_ai_get_client_ip()`.** Behind Cloudflare, raw `REMOTE_ADDR` is the
+  edge, so a "per-client" limit was one shared bucket: 100 requests/hour was an
+  aggregate ceiling, not a per-visitor quota. `CF-Connecting-IP` and
+  `X-Forwarded-For` are honoured only when the direct peer is a configured
+  trusted proxy, so a CDN origin needs `wp_mcp_ai_trusted_proxies` set to
+  benefit and a client-supplied header stays ignored.
+- **`rate_limit_by` is honoured** — `user_id` (guests fall back to IP), `ip` or
+  `both`. It was previously read by no enforcement code.
+
+### Changed — Forms bridge, token spans and forge builds (#8935–#8943)
+
+- **Cross-origin referrers are accepted by the forms bridge (#8938).** A
+  JetFormBuilder submission from a forged front end on another origin no longer
+  fails with "there was an error trying to submit form": the handler passes the
+  referring page through `wp_validate_redirect()`, which drops every foreign
+  host, and adds the operator's forms-origin allowlist to
+  `allowed_redirect_hosts` for the duration of the dispatch only.
+- **CTA tokens survive the token-span rewrite (#8941).** Rewriting a token span
+  no longer drops the CTA tokens it contains.
+- **Incremental forge builds are opt-in (#8935)** and mirror syncs snapshot
+  correctly from a shallow checkout (#8942); the security regression guards take
+  a shallow checkout too (#8943), and Docker Hub pulls retry transient failures
+  (#8936).
+- **Media Studio 1.0.1 (#8946)** clears the WordPress.org pre-review findings.
+
+### Documentation
+
+- New `mcp-ai-wpoos-public-chat-bubble` skill (99 coding-time skills) with the
+  public-bubble CSS and PHP references and a verification pass. Six stale bundled
+  mirrors are re-synced byte-identical: `wp-i18n-audit`, `wp-plugin-hooks`,
+  `wp-rest-api`, `wp-security-audit`, `wp-security-deep` and
+  `mcp-ai-wpoos-plugin` (with its `RELEASE-NOTES.md`).
+- `wp-security-deep` gains **#11 Decorative controls** — a setting that is
+  declared, scored and never enforced, found by counting references to the
+  setting key, plus the rule that the wiring must use the seam that has the
+  capability. `wp-plugin-hooks` gains **"A veto filter cannot transform"**.
+  `mcp-ai-wpoos-plugin` documents the AI-safety settings and the guest
+  rate-limit keying.
+- Proposal 197 (claimable listings and owner accounts) ships with its
+  implementation plan, and the NUGL 2027 issue production plan lands.
+
+### Versioning
+
+Security classes 13 (the new AI safety guard). Tool count, base REST controller
+count (37), addon count (34) and the model catalog (2026.12.07, 262 models, 18
+providers) are unchanged. Media Studio moves 1.0.0 → 1.0.1 and the standalone
+`nvoos-forge-bridge` distribution moves 0.6.1 → 0.7.0.
+
+## [1.2.34] - 2026-12-12
+
+### Added — v2 onboarding is the default first run (Proposal 197)
+
+- **A guided first run replaces the legacy form.** Site Brief → recommendation →
+  connection (NV oOS Cloud Pro/Complete or BYOK) → review and consent →
+  eight-pillar verification → first win. The legacy wizard stays as a kill
+  switch (`WP_MCP_AI_ONBOARDING_V1` / `wp_mcp_ai_onboarding_v1_enabled`); v2 can
+  be disabled with `WP_MCP_AI_ONBOARDING_V2=false` /
+  `wp_mcp_ai_onboarding_v2_enabled` (#8923).
+- **Five presets configure the estate:** assistants, tools, models, memory, the
+  OKF knowledge pack and cost caps. Supporting services — site profiler,
+  recommender, pricing estimator, provider probe, cloud client, OKF seeder and
+  verifier — report through Setup Health (#8923).
+- **Cost consent precedes spend.** The provider-dependent variable-cost
+  disclosure and monthly caps are recorded before any API call, and the OKF
+  pack is seeded from the site brief (#8923).
+- **Fixes in the first-run path.** `setStatus()` writes to the inner
+  `[data-role="status"]` element instead of erasing the form, so Step 1 posts
+  the site URL/goals and Step 2 posts the chosen blueprint; rollback snapshots
+  redact credential-like keys and merge non-secret settings so live provider
+  keys survive; "Start over" clears `wp_mcp_ai_onboarding_complete` (#8932).
+- **Fixed load order for the CRM toolkit.** `includes/bootstrap/oos-autoloader.php`
+  registers the `Nvoos\Core` PSR-4 autoloader before `loader.php`, and the Pro
+  addon guards contract-bound CRM support classes with `interface_exists()`.
+  This closes the `CampaignStoreInterface not found` fatal on Complete
+  1.2.32/1.2.33 when the CRM toolkit was enabled (#8929).
+
+### Added — Runtime trust and evaluation hardening (Proposal 198, #8933)
+
+- **Response confidence is measured, then optionally gated.** The extractor chain
+  (OpenAI, Gemini and Hugging Face logprobs plus a null extractor) feeds a
+  geometric-mean/P10/min aggregator and a `ResponseConfidence` value object.
+  Isotonic calibration ships with the fitter, metrics, identity/isotonic/stored
+  calibrators and the calibration store. `CascadeRouter` modes `off`/`shadow`/
+  `validator` decide whether the measurement gates acceptance; `classify()` is
+  byte-identical.
+- **Evaluation evidence and dataset contracts.** `DatasetContract`,
+  `EvalEvidence`, metric direction, promotion-gate evidence checks and
+  `EvaluationReport`/`ModelArtifact`/`TrainingRequest` extensions. The Pro ML
+  Models page reads drift and eval signals, and `ml_train` gains
+  `metric_baseline` plus `degradation` (standard = the seven-condition suite)
+  and records a simple-model baseline and runtime.
+- **Drift and degradation.** PSI, KSWIN and Page-Hinkley detectors behind
+  `DriftDetectorInterface`, a seeded deterministic `DriftBenchmark`,
+  `DegradationSuite`, `BaselinePolicy` and `SeededRandom`, wired into
+  `MlService`, the eval suite, the drift monitor and the promotion gate with
+  typed failures.
+- **Trust quarantine.** `ContentTrust`, `UntrustedContentGuard`,
+  `TurnTrustTracker`, `ToolResultSanitizer` integration, the
+  `QuarantineRegistry`/`QuarantineRecord`/store contract, `QuarantineGuard` and
+  `SharedStateAccessGuard`. Pro ships `WP_MCP_AI_Pro_Quarantine`, the trust
+  adapters/store and a quarantine CLI command; `wake_up_context` is behind the
+  shared-state guard.
+- **Router weights and semantic rulers.** `QueryFeatures`, `RoutingPlan` and
+  `RoutingRegret`; `HybridKnowledgeRouter` consumes weights only when a host
+  filter supplies them. `ConceptRuler`, `ConceptScore`, the builder/scorer, the
+  store contract and `RulerMismatchException` land with a Pro concept-ruler
+  store and a confidence/ruler CLI report.
+- **Off by default.** Every new behaviour requires explicit settings or
+  filters; there is no new alerting or deployment system. **Epic 8**
+  (cross-tenant evaluation) is parked at its data gate — at least 30 incidents
+  per quarter and 100 labelled transitions before a trustworthy benchmark
+  exists.
+
+### Added — CRM communications intelligence (Proposal 194, P1/P2)
+
+- **DND v2 replaces the boolean DNC check at the send gate** (#8896).
+  `DndState` carries `clear|blocked|unknown`, global/channel scope,
+  inbound/outbound/both direction, a closed reason pack, a note and audit
+  fields; `DndStoreInterface` owns get/save/forget; `manage_crm_dnd` exposes
+  `get|set|clear` with `dry_run`; WordPress stores `_crm_dnd`; Laravel adds
+  `nvoos_crm_dnd` and `GET|PUT|DELETE /api/v1/crm/contacts/{id}/dnd`.
+  A blocked outbound/both send is held `dnd_blocked`; an inbound block holds
+  auto-replies. **A missing row is clear, not unknown** — a suppression list is
+  a block list, so only a stored unreadable record is `unknown`; the tool,
+  Laravel endpoint, WordPress gate and Proposal 194.1 now agree, with the
+  CAN-SPAM / GDPR Art. 21(2)–(3) rationale recorded (#8901/#8916).
+- **Typed CRM associations** (#8898). `manage_crm_association`
+  (`types|list|link|unlink`, `dry_run`) links records through a code-owned
+  cardinality pack (`works_for`, `employs`, `belongs_to`, `associated_with`,
+  `opened`), with idempotent links, no self-edges and bounded metadata.
+  WordPress adds `mcp_ai_crm_associations` (unique edge key, source/target
+  indexes); Laravel adds a tenanted table plus list/link/unlink REST routes.
+- **Sending-identity and reputation core** (#8899). Warmup `daily_cap`
+  (0–100,000, clamped), immutable status/cap transitions, complaint
+  warn/stop at 0.1%/0.3%, bounce warn/stop at 1.5%/2.0%, throttle halves the
+  cap, pause zeroes it, and zero sends is `insufficient_data`.
+- **Tag registry core** (#8900). Slug identity (`[a-z0-9-]`, max 64), immutable
+  label/slug, duplicate-slug refusal, rename that keeps the slug unless asked,
+  move-then-delete merge, and bulk add/remove with partial `applied`/`skipped`
+  results capped at 500 contacts.
+- **Workflow wait and re-entry primitives** (#8903). `WaitUntil` supports
+  duration (capped at one year), absolute time in the contact timezone and the
+  next business window; `ReEntryPolicy` supports `once`, `after_days` (floored
+  at one day) and `always`. A Friday 18:00 wait now resumes Monday 09:00.
+- **Lost-reason and speed-to-lead primitives** (#8904). The closed reason pack
+  makes `other` require a note; `SpeedToLeadStatus` computes
+  `met|breached|pending` from the due time and first response, defaults to a
+  five-minute SLA and never lets a late reply rewrite a breach.
+- **Bot-persona and NPS primitives** (#8905). Handover is strictly below the
+  persona's 0–1 threshold; NPS bands are 9–10 promoter, 7–8 passive and 0–6
+  detractor, summarised to one decimal with an empty set at 0.0.
+- **CRM workspace snapshot export/import** (#8906–#8913). The schema-1
+  `nvoos-crm-workspace` bundle has an export allowlist and a
+  credential/message/recipient/audit denylist; export redacts secret-like keys
+  recursively and refuses a bundle that still contains one. The dry-run planner
+  supports `skip`/`merge`/`overwrite` (unknown policy is a typed error) and
+  preserves unknown sections; the applier is pure; the import service previews
+  by default and, under `merge`, skips a local record newer than the bundle as
+  a `section.id` conflict. Laravel stores the snapshot in
+  `nvoos_crm_workspace_snapshots`; WordPress stores it in
+  `wp_mcp_ai_crm_workspace_snapshots` (autoload off, 1 MB guard). Two tools join
+  the registry — `export_workspace_snapshot` and `import_workspace_snapshot`
+  (**+2 Pro**) — and the Pro console gains a **Workspace** tab
+  (`#/crm/workspace`) with a section picker, mandatory preview, overwrite
+  acknowledgement and stored-snapshot summary.
+
+### Added — Astro Forge legacy content and media hardening
+
+- **Legacy page-builder shortcodes render as semantic HTML** (#8921). TagDiv
+  Composer / WPBakery tokens (`tdb_title`, `tdm_block_*`, `vc_row`/
+  `vc_column`, `vc_raw_html`) are decoded from base64 + URL-encoded attributes
+  into headings, prose, lists, CTAs, figures and a twelve-column `.legacy-*`
+  grid. Unknown paired shortcodes keep their inner content, ordinary bracket
+  words such as `[sic]` survive, and meta/OG/Twitter descriptions clamp to
+  ~160 characters. Validated on a 2022 TagDiv site: 762 pages, 0 shortcode
+  tokens, 4 inline images localized and no console errors.
+- **Photon and media-cap hardening** (#8911). `i0–i3.wp.com/<source>/
+  wp-content/uploads/…` re-point at the CMS uploads path before Astro's
+  `<Image>` fetch, avoiding `FailedToFetchRemoteImageDimensions`; a new typed
+  `media.maxTotalMb` profile field is emitted to `nvoos.json` and
+  `.env.example` and becomes the localizer fallback.
+- **Forge Bridge 0.6.1** (#8897/#8920/#8922). The 0.6.0 WordPress.org package
+  ships a regenerated POT and 18-point sign-off. The CMS front-end redirect now
+  exempts management agents (BlogVault, MalCare, plus a filter) on the home
+  path with an uncached `200` and `X-NV-Management-Health: 1`, while every other
+  path still 301s. Header calls guard `headers_sent()`, so a chatty plugin or
+  the PHPUnit bootstrap cannot raise "headers already sent".
+- **Deploy CI gating** (#8919). `deploy.buildEnv` entries accept exactly one of
+  `value`, `secret` or `variable`; a loopback CMS URL becomes
+  `WP_SITE_URL: ${{ vars.FORGE_CMS_URL }}` and the emitted job skips until a
+  public CMS is configured.
+- **Scale anchors for small products** (#8924–#8926). `product_actualization`
+  gains an optional `scale_reference` and warns when AI scene fusion renders a
+  small item without a real-world anchor; the product-photography skill records
+  the coin/hoop/earlobe patterns and the "stubborn small product" workflow.
+- **Media Studio public mirror** (#8917).
+  `nvdigitalsolutions/nvoos-media-studio` is seeded at 1.0.0; the readme and
+  esbuild banners point at the mirror, the listing is reframed standalone-first,
+  and a flat `git commit-tree` sync workflow guards token and version. The
+  addon stays **1.0.0**.
+- **Astro Forge skill references** (#8902, #8911, #8920, #8921, #8924–#8926,
+  #8928, #8930, #8931): new `legacy-page-builder-shortcodes.md`,
+  `editorial-index.md`, `editorial-sync-and-import.md` and
+  `directory-content-hardening.md`; updated `media-localization.md`,
+  `cms-frontend-redirect.md`, `handoff-lock-and-band-gates.md`, `gotchas.md`,
+  `onsite-cart-and-checkout.md` and `places-preset.md`; home-band vocabulary
+  and Atlas interaction/filter lessons recorded.
+
+### Fixed
+
+- **Onboarding form wipe and rollback reset** — the form now keeps its inputs,
+  snapshots no longer duplicate API keys, and "Start over" restores the first-run
+  state (#8932).
+- **DND missing-record semantics** — the tool, Laravel endpoint and WordPress
+  gate now all read an absent row as `clear` (#8901/#8916).
+- **Management-health headers after output** — `nocache_headers()` and
+  `header()` are guarded with `! headers_sent()` (#8922).
+- **Bootstrap order** — the `Nvoos\Core` autoloader loads before the Pro addon,
+  and the CRM support classes degrade behind `interface_exists()` (#8929).
+- **Legacy shortcode tokens** — page-builder content no longer publishes
+  `[tdc_zone]`/`[vc_row]` as text or loses its base64 copy (#8921).
+- **Catalogue DNS resolution tests** — the DNS pinning in the catalogue tests is
+  deterministic (#8927).
+
+### Quality and build
+
+- **Dependencies** — vulnerable `css-what`, `archiver` and `glob` are bumped
+  (#8914).
+- **Pro coverage manifest** — regenerated for the workspace-snapshot tool
+  classes; the base manifest was already in sync (#8918).
+- **Skill size** — the Astro Forge `SKILL.md` was over Zed's ~100 KB load limit;
+  Proposal 120 moved to `reference/proposal-120-chrome-banded-scales.md` and the
+  main file returns under the limit.
+
+### Versioning — 1.2.34
+
+- Bumped to **1.2.34** across the plugin header, `WP_MCP_AI_VERSION`,
+  `WP_MCP_AI_PRO_VERSION`, `package.json` and the readme.txt Stable tag. Pro
+  addon: **1.2.34**.
+- Tool count: **~413 base + ~1,424 Pro (~1,837 total — +4 Pro)**. Pro gains
+  `manage_crm_dnd`, `manage_crm_association`, `export_workspace_snapshot` and
+  `import_workspace_snapshot`; the base registry is unchanged. Proposal 198
+  (#8933) adds **no tools** — its confidence, drift, quarantine, router-weight
+  and concept-ruler classes are `lib/core`/Pro infrastructure and are
+  described, not counted. The Proposal 194
+  `lib/core`/`lib/laravel-adapter` primitives and stores are dual-layer and
+  described, not counted.
+- Model catalog: **v2026.12.07** unchanged (262 models, 18 providers);
+  `media-model-catalog.json` unchanged.
+- Addons: **34** (no addon header moved; Media Studio stays **1.0.0**; the
+  standalone `plugins/nvoos-forge-bridge` distribution moves **0.6.0 → 0.6.1**).
+  Coding-time skills: **98** (updated in place; the Astro Forge split adds
+  reference files, not a skill directory). Security classes: **12**. Base REST
+  controllers: **37**.
+- Stale build ZIPs removed: the **1.2.32** oOS set (**30 files** — 9 root + 2
+  optional-components + 19 toolkit-addons) plus the superseded addon ZIPs.
+- **`@since`:** the Proposal 194 Pro files carry the module's `3.3.0`/`3.5.0`
+  line and the existing `1.9.0` EZuite module line remains the local convention;
+  the ten new base onboarding/bootstrap files ship `@since 1.2.34`; no
+  historical reconciliation is reopened.
+
+## [1.2.33] - 2026-12-11
+
+### Added — Five Pro CRM tools
+
+- **Five Pro tools join the registry:** `get_contact_timeline` (merged
+  activity/message timeline with cursor paging and type/channel/direction
+  filters), `get_crm_attribution` (first- and last-touch attribution over the
+  touch ledger), `manage_crm_segment` (rule CRUD over the closed
+  field/operator vocabulary), `manage_crm_campaign` (draft, transition and
+  detail) and `get_crm_campaign_performance` (delivery counters). **+5 Pro.**
+
+### Added — Laravel toolkit parity (Proposal 164)
+
+- **`email-marketing` reaches full parity (7/7).** The three send tools, the
+  two contact managers and the two statistics tools are served through
+  `TransactionalEmailClientInterface`, provider-specific Brevo/Mailjet/Mailgun
+  clients, `EmailAddress`/`TransactionalEmail`/`EmailSendResult` and a typed API
+  exception carrying the provider code and HTTP status separately (#8880).
+- **`project-management` closes at 19/19.** The ten missing tools were the
+  dependency writers (two-sided `_task_depends_on`/`_task_blocks` edges with
+  cycle detection), the seven PARA tools and decision capture; the store,
+  content types and meta vocabulary were reused rather than reinvented (#8882).
+- **`places` reaches 11/13.** Slice A serves the reads and the provider
+  surface; slice B ports the Google-backed tools onto Places API (New) with
+  `X-Goog-FieldMask` billing discipline; slice C adds `import_places`
+  (JSON/CSV, dedupe strategies, dry-run classification, per-item errors,
+  optional geocoding) and `research_place`; slice D serves `price_level`,
+  `has_amenity`, proximity (haversine, distance-ordered) and `include_closed`;
+  slice E closes `create_place`/`update_place` with `parent_place_id`,
+  `relationship_type`, `source_url`, `review_distribution` and residual
+  `details` (#8883/#8888/#8889/#8891). `import_places_from_html` and
+  `find_bookable_places` are deferred with their prerequisites recorded.
+- **`calendar-booking` deferrals are measured, not guessed.**
+  `create_reservation` and `get_table_availability` are blocked on the
+  WordPress reservation hold ledger; they are recorded as `deferred` with the
+  prerequisite rather than counted as free work (#8881).
+
+### Added — Media Studio is WordPress.org-packageable
+
+- **`addons/media-studio` **1.0.0** ships the standalone WordPress.org packaging** —
+  `readme.txt`, `LICENSE`, `.distignore`, icon/banner/screenshot assets, a
+  Plugin Check runner and the compliance script path argument. The free
+  artifact works with no base plugin and no AI provider, hides recipes when no
+  image-capable provider is available, externalises React to WordPress's
+  bundled 18.3.1 runtime and passes Plugin Check at full severity with 0 errors
+  (#8893).
+
+### Added — Gateway 0.3.4 and public metadata
+
+- **The MCP Gateway moves 0.3.2 → 0.3.4.** The read-only `demo` key is
+  published in the registry description, the gateway/ChatGPT/Claude READMEs,
+  plugin descriptions and `/connect` commands — verified live with `tools/list`
+  returning exactly `demo_get_environment_status` and `demo_deep_research`
+  (#8876).
+- **WordPress, Laravel and licence metadata** now appear on the root README
+  (intro, badges, Runtimes & Licences, Overview), `composer.json`,
+  `package.json`, `readme.txt`, the registry description, the gateway landing
+  page and all plugin listings, with meta descriptions and JSON-LD on both
+  public pages (#8876).
+- **The multi-licence scope preface is restored in `LICENSE`**; `LICENSING.md`
+  keeps the badge note that GitHub reports "Other" because the scope statement
+  sits above the GPL text (#8878).
+
+### Fixed — Image masks, CRM cache and contract classification
+
+- **`WP_MCP_AI_Image_Mask_Validator` no longer rejects every valid base** — the
+  base-opacity check was inverted, so a mask that cleared the 512 px floor then
+  failed on opacity; the validator and its fixtures are corrected.
+- **CRM empty-touch attribution and campaign id caching** —
+  `capture_from_request()` no longer stores a landing-url-only touch, and the
+  campaign lookup reads through the object cache and verifies the post type, so
+  a deleted or reused id cannot be vouched for by a stale in-memory post.
+
+### Changed — Quality gates and tooling
+
+- **lib/core PHPStan iterable-type findings are annotated, not baselined** — 31
+  findings across the email-marketing, places and project-management tools plus
+  `GooglePlacesClient::ERRORS`; the ratchet baseline is unchanged
+  (#8890/#8894).
+- **Inherited PHPUnit drift is repaired** — the knowledge base, tool-preset
+  catalogue, both tool-coverage manifests, the image-mask fixtures, the CRM
+  touch/campaign cache tests and the Laravel surface-ownership contract are
+  brought back in line (#8874).
+- **The CRM code passes PSR-12 and the tree-wide WPCS ratchet**, which had been
+  failing every PR (#8873); **`npm ci` works on npm 10.8.2 again** after
+  range-keyed overrides were replaced and the lockfiles regenerated, with CI's
+  own npm as the validator (#8871).
+- **Docs and skills:** the docs budget is ratcheted to the current tree
+  (#8887); Proposal 191 is marked shipped (#8886); the git-ops,
+  laravel-runtime, test-suite, spa-ui, wporg-submission and dependabot-loop
+  skills record the CI install/rebase traps, merge-conflict/replay lessons, the
+  places family and the standalone-plugin packaging rules
+  (#8872/#8884/#8885/#8892/#8893); the surface-ownership contract records the
+  CRM console and the tenancy seam folder is documented.
 
 ### Added — CRM workspace surfaces (Proposal 195 loops 1–8)
 
@@ -35,6 +622,19 @@
 - **Readiness flipped.** `manage_crm_segment`, `manage_crm_campaign`, `get_crm_campaign_performance` and `get_contact_timeline` are `ready`, with the Laravel feature test as evidence. The adapter suite's `ToolReadinessRegistrationTest` builds every servable tool.
 - **Per-estate isolation.** The new tables carry `tenant_id`; package models scope every read through a host-registered `TenantScope` resolver, so the same slug can exist in two estates with different definitions and results.
 - **Honest limits.** The Laravel inbox reads ingested messages but cannot reply — `POST /crm/conversations/{id}/reply` answers `channel_transport_unavailable` (501 with a gate payload) because no channel transport exists here. Campaign records, transitions and counters are served, but scheduling reports `runner:false` until a transport exists. Content rows (`nvoos_posts`) remain estate-agnostic, a runtime-wide limitation rather than a CRM choice.
+
+### Added — Console CRM workspace parity (Proposal 196)
+
+- **The Complete Console's `/crm` now mounts the CRM workspace** — Home,
+  Contacts, Companies, Deals (board and detail), Inbox (list and thread),
+  Segments, Campaigns (wizard and detail), Insights and Records — as a layout
+  route with the same nested URLs as the WP admin SPA. Deep links survive
+  reload and the back button; the global sidebar keeps its single CRM entry.
+- **Records moved to `/crm/records`** and keeps the console's remote-estate
+  picker. `/crm` still resolves — it now opens the cockpit.
+- **Parity gates.** Route tests assert every CRM child route is mounted and
+  every `CrmShell` tab target resolves to a route, so a workspace tab cannot
+  become a console dead end (the `/org-teams` failure mode).
 
 ### Added — CRM home and insights (Proposal 195 S6)
 
@@ -67,6 +667,44 @@
 - **Campaign id cache staleness.** A cached campaign post id was trusted through the object cache, so a stale in-memory post could vouch for a deleted row or a reused id. The lookup now reads through the cache and verifies the post type; a regression test pins the failure mode.
 - **CRM merge-conflict cleanup.** The upstream PSR-12 reformat left committed conflict markers in the CRM segment/campaign stores and the campaign tests; the markers are resolved with the local semantic changes retained (empty-rule guard, owner backfill, runner tests) and the files pass the style gate.
 
+### Versioning — 1.2.33
+
+- Bumped to **1.2.33** across the plugin header, `WP_MCP_AI_VERSION`,
+  `WP_MCP_AI_PRO_VERSION`, `package.json` and the readme.txt Stable tag. Pro
+  addon: **1.2.33**.
+- Tool count: **~413 base + ~1,420 Pro (~1,833 total — +5 Pro)**. Pro gains
+  `get_contact_timeline`, `get_crm_attribution`, `manage_crm_segment`,
+  `manage_crm_campaign` and `get_crm_campaign_performance`; the base registry
+  is unchanged. The `lib/core`/`lib/laravel-adapter` ports are dual-layer and
+  described, not counted.
+- Model catalog: **v2026.12.07** unchanged (262 models, 18 providers);
+  `media-model-catalog.json` unchanged.
+- Addons: **34** (MCP Gateway **0.3.2 → 0.3.4**; Media Studio
+  **0.8.0 → 1.0.0** for its WordPress.org packaging). Coding-time skills: **98** (unchanged;
+  updated in place). Security classes: **12**. Base REST controllers: **37**.
+- Stale build ZIPs removed: the **1.2.31** oOS set (**30 files** — 9 root + 2
+  optional-components + 19 toolkit-addons) plus the superseded
+  `nvoos-astro-bridge-v1.3.0.zip`, `nvoos-media-studio-v0.6.1.zip` and
+  `nvoos-media-studio-v0.8.0.zip`; the
+  1.2.32 set stays as the fallback.
+- **`@since`:** the Pro CRM files carry the module's `3.2.0`/`3.3.0`/`3.5.0`
+  line, `lib/core` its `3.x` package line and `lib/laravel-adapter` its `1.8.0`
+  package line; no historical reconciliation is reopened.
+
+## [1.2.32] - 2026-12-10
+
+### Added — Canvas Studio and Nano Banana 3 layer tools (Proposal 193)
+
+- **Canvas Studio** (`addons/media-studio`, v0.8.0, `mode="canvas-studio"`): a layer-based, mask-first editing surface with document CRUD, a Konva stage (zoom/pan, undo/redo), a layer inspector, rectangle/brush/lasso masks, 9 foundational + 14 capability recipes, an edit graph with masters/compare/branch, Brand Lock tokens and WCAG contrast, reference-image slots, async operations with polling, a proof view, and composite export. The private `nvoos_canvas` CPT stores `nvoos-canvas-doc/v1` JSON. REST routes live under `/nvoos-media-studio/v1/canvas/*`.
+- **Async canvas operations**: decompose, SVG layering, segmentation, depth, and 4K/8K work queue through Action Scheduler group `nvoos-canvas` with a single-event cron fallback; the SPA polls `ops/<op>` and resumes on completion.
+- **Canvas provenance**: `/canvas/documents/<id>/export` renders the composite, runs the Brand Lock contrast gate (with a recorded override reason), writes IPTC 2025.1 XMP, builds the `nvoos-canvas-c2pa/v1` composite manifest, hashes the final bytes, and signs them through the configured `c2pa_sign_url` seam. The proof view exposes the manifest, masters, spend, and contrast results.
+- **Brand Lock**: `NV_oOS_Media_Studio_Canvas_Brand` reads Design System colour/font tokens and brand-kit identity, degrades gracefully without the addon, and audits text layers at WCAG AA in both the SPA and at export.
+- **Canvas agent tools**: `canvas_get_state`, `canvas_apply_recipe` (proposal-first; locked layers rejected), `canvas_create_mask`, `canvas_decompose`, and `canvas_export`. Registered through `wp_mcp_ai_register_tools`; no tool bypasses the model or cost gates.
+- **Nano Banana 3 transport**: `WP_MCP_AI_Gemini_Client::interaction_create()` sends `Api-Revision: 2026-05-20` to the Interactions API and normalises ordered `steps[]` image blocks. The transport is opt-in via `wp_mcp_ai_gemini_interactions_enabled` until the W0 live-key verification lands.
+- **Five new tools**: `decompose_image_layers`, `vectorize_image_layers`, `upscale_image_nano_banana`, `segment_image_objects`, and `generate_depth_map`. `edit_gemini_image` gains `image_size`, `background`, `thinking_level`, `mask_attachment_id`, `reference_attachment_ids` (up to 14), and `previous_interaction_id`. The Nano Banana upscaler is named separately from the existing Pro Sharp-based `upscale_image_ai` to avoid a class/slug collision.
+- **Hard-mask validation**: `WP_MCP_AI_Image_Mask_Validator` enforces lossless PNG, EXIF-oriented dimensions, opaque base, 512 px–2K area, ≤8:1 aspect, and at least one white pixel before dispatch.
+- **Model surface**: `gemini-nano-banana-3` is in both Gemini image tool allowlists, the admin image-model selector, and `media-model-catalog.json` (v1.2.0), with a catalog drift test.
+
 ### Changed — window #8813–#8850
 
 - **Cart and storefront correctness.** The bridge reconciles cart sync instead of
@@ -92,6 +730,24 @@
   gate now reads `SPDX-License-Identifier` and rejects two tags on one file
   (#8847); the canonical GPL-3.0 text lands (#8815); the README licensing anchor
   is fixed (#8849).
+
+### Changed — post-catch-up window #8852–#8870
+
+- **Storefront and forge.** The forge bridge pins the Turnstile action it
+  accepts (#8852); the Design System gains an opt-in page-header type scale
+  (#8854); and the remote product publish guard validates variations before a
+  product goes live (#8858).
+- **Dependencies and packaging.** unzipper, postcss-selector-parser and Carbon
+  bump (#8863), css-select moves to 7 for css-what 8 across five trees
+  (#8869), the Pro JS build externalises unzipper's lazy S3 require (#8870),
+  56 accidentally committed temporary packages are removed (#8864), and the
+  forge publishes through npm Trusted Publishing (#8855).
+- **Licence.** The root `LICENSE` gains the multi-licence scope preface
+  (#8865).
+- **Skills.** Banner-crop guidance for product photography (#8857),
+  product-duplication warnings for actualization/scene fusion (#8859/#8860),
+  payload-safe image-verification guidance (#8867) and the `gh --body` backtick
+  gotcha (#8868) are recorded.
 
 ### Versioning — 1.2.32
 

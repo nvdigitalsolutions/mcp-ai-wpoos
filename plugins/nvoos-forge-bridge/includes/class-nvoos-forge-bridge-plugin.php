@@ -34,9 +34,18 @@ final class Plugin {
 		// Content-change → rebuild webhook (no-ops until configured).
 		Rebuild_Webhook::init();
 
+		// Every write surface shares one object-property check (plan §4.4).
+		Claims\Write_Guard::init();
+
+		// Claim expiry sweep (D4): warn at thirty days, release at the year mark.
+		Claims\Expiry::init();
+
 		// Media-inventory cache invalidation (attachment + product-category edits).
 		Rest\Media::init();
 		Rest\Colours::init();
+
+		// Public read contract: the listing meta a forged directory builds from.
+		REST_Meta::init();
 
 		// CMS front end → public origin (wp-admin / REST / cron / previews stay).
 		Frontend_Redirect::init();
@@ -77,6 +86,15 @@ final class Plugin {
 		$media->register_routes();
 		$colours = new Rest\Colours();
 		$colours->register_routes();
+
+		// Claim + owner surface (proposal 197). Portal tokens only: the build
+		// credential cannot mint a session and is rejected by construction.
+		$auth = new Rest\Auth();
+		$auth->register_routes();
+		$claims = new Rest\Claims();
+		$claims->register_routes();
+		$listings = new Rest\Listings();
+		$listings->register_routes();
 	}
 
 	/**

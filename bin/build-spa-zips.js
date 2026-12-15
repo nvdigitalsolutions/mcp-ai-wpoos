@@ -3,7 +3,8 @@
  * Build SPA Addon ZIPs
  *
  * Creates standalone ZIPs for each SPA addon, versioned from the addon's own
- * plugin header. Excludes node_modules, .git, tests/, package-lock.json.
+ * plugin header. Excludes node_modules, .git, tests/, package-lock.json, and
+ * honours each addon's .distignore (the WordPress.org ZIP exclusion contract).
  *
  * Usage: node bin/build-spa-zips.js
  */
@@ -49,6 +50,56 @@ function readVersion(versionFile) {
 	return pkgMatch ? pkgMatch[1].trim() : 'dev';
 }
 
+function globToRegExp( glob ) {
+	const escaped = glob.replace( /[.+^${}()|[\]\\]/g, '\\$&' );
+	const regex = escaped
+		.replace( /\*\*/g, '\u0000' )
+		.replace( /\*/g, '[^/]*' )
+		.replace( /\?/g, '[^/]' )
+		.replace( /\u0000/g, '.*' );
+	return new RegExp( '^' + regex + '$' );
+}
+
+function loadDistignore( addonSrc ) {
+	const file = path.join( addonSrc, '.distignore' );
+	if ( ! fs.existsSync( file ) ) {
+		return [];
+	}
+	return fs.readFileSync( file, 'utf8' )
+		.split( /\r?\n/ )
+		.map( line => line.trim() )
+		.filter( line => line && ! line.startsWith( '#' ) )
+		.map( line => {
+			const anchored = line.startsWith( '/' );
+			let pattern = line.replace( /^\.?\//, '' );
+			const directory = pattern.endsWith( '/' );
+			if ( directory ) {
+				pattern = pattern.slice( 0, -1 );
+			}
+			return { pattern, anchored, directory, regex: globToRegExp( pattern ) };
+		} );
+}
+
+function isDistignored( relativePosix, isDirectory, rules ) {
+	const segments = relativePosix.split( '/' );
+	const basename = segments[ segments.length - 1 ];
+	for ( const rule of rules ) {
+		const target = rule.anchored || rule.pattern.includes( '/' ) ? relativePosix : basename;
+		if ( ! rule.regex.test( target ) ) {
+			continue;
+		}
+		if ( ! rule.directory || isDirectory ) {
+			return true;
+		}
+		// A trailing-slash rule also covers nested files if the directory entry
+		// itself was not pruned first.
+		if ( segments.slice( 0, -1 ).some( segment => rule.regex.test( segment ) ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
 // Ensure build dir exists
 fs.mkdirSync(BUILD_DIR, { recursive: true });
 
@@ -71,20 +122,23 @@ for (const addon of ADDONS) {
 
 	const zip = new AdmZip();
 	const innerPrefix = addon.slug + '/';
+	const distignore = loadDistignore( addonSrc );
 
 	function addDir(dirPath, zipPathPrefix) {
 		const entries = fs.readdirSync(dirPath, { withFileTypes: true });
 		for (const entry of entries) {
 			const fullPath = path.join(dirPath, entry.name);
 			const relativePath = path.relative(addonSrc, fullPath);
+			const relativePosix = relativePath.split(path.sep).join('/');
 			const topLevel = relativePath.split(path.sep)[0];
 
 			if (EXCLUDES.includes(topLevel) || (addon.extraExcludes || []).includes(topLevel)) continue;
+			if (distignore.length && isDistignored(relativePosix, entry.isDirectory(), distignore)) continue;
 
 			if (entry.isDirectory()) {
 				addDir(fullPath, zipPathPrefix);
 			} else {
-				const zipEntryPath = zipPathPrefix + relativePath.replace(/\\/g, '/');
+				const zipEntryPath = zipPathPrefix + relativePosix;
 				zip.addLocalFile(fullPath, path.dirname(zipEntryPath));
 			}
 		}

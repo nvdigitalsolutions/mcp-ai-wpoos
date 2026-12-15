@@ -156,6 +156,27 @@ export interface PlacesProviderGroups {
 	ordering: PlacesProviderLink[];
 }
 
+/**
+ * Licensing state recorded by the forge bridge (proposal 197 Phase 5).
+ *
+ * `status` is the bridge's computed result, never a scraped page: a human
+ * checked the state register and the bridge stored the outcome with the
+ * licence's own expiry. `stale` means the listing was renamed after the check.
+ */
+export interface PlacesLicence {
+	/** unverified | verified | expired | rejected | stale */
+	status: string;
+	number: string;
+	type: string;
+	state: string;
+	/** YYYY-MM-DD. */
+	expiresAt: string;
+	/** ISO timestamp of the last human check. */
+	checkedAt: string;
+	/** The register the check was made against. */
+	source: string;
+}
+
 /** Ownership state inherited from a directory migration. */
 export interface PlacesClaim {
 	/** The listing advertises a claim flow. */
@@ -230,6 +251,8 @@ export interface PlacesRecord {
 	featuredMedia: number | null;
 	socials: PlacesSocials;
 	claim: PlacesClaim;
+	/** The licence record the public page can cite (empty when none exists). */
+	licence: PlacesLicence;
 	details: PlacesDetails;
 	/** Where the record came from — the CMS origin, never the public origin. */
 	source: { origin: string; restBase: string; fetchedAt: string | null };
@@ -249,6 +272,8 @@ export interface RawPlacePost {
 	content?: { rendered?: string } | string;
 	excerpt?: { rendered?: string } | string;
 	featured_media?: number;
+	/** Resolved featured-image URL from the loader (the media id was fetched). */
+	featuredImage?: string;
 	meta?: Record< string, unknown >;
 	mcp_ai_place_type?: number[];
 	mcp_ai_place_location?: number[];
@@ -323,6 +348,52 @@ export interface PlacesLanding {
 }
 
 /** The `profile.places` block. Every field is optional: absent means the defaults. */
+/**
+ * CMS meta keys the directory reads, when the source does not use the
+ * `_place_*` defaults.
+ *
+ * Every entry is a list tried in order: the first key holding a non-empty
+ * value wins. The built-in chain still runs after it, so a profile declares
+ * only the fields whose source shape actually differs — it never has to
+ * restate the defaults.
+ */
+export interface PlacesMetaKeys {
+	/** Full street address. */
+	address?: string[];
+	/**
+	 * One `"lat,lng"` value per record (JetEngine's `listing-gps`). Tried
+	 * before `latitude`/`longitude`, which are for split-axis sources. A value
+	 * that does not parse as a pair is skipped rather than defaulted to (0,0).
+	 */
+	coordinates?: string[];
+	latitude?: string[];
+	longitude?: string[];
+	phone?: string[];
+	email?: string[];
+	website?: string[];
+	/** A full URL or a bare handle — handles are resolved to a profile URL. */
+	facebook?: string[];
+	instagram?: string[];
+	twitter?: string[];
+	type?: string[];
+}
+
+/**
+ * The REST post field that carries each facet's term ids.
+ *
+ * `taxonomyRestBase` answers "where do I fetch the terms?"; this answers
+ * "where are they on the record?". A source that renamed a taxonomy renames
+ * the field with it, so both halves have to be configurable.
+ */
+export interface PlacesTaxonomyFields {
+	/** Category facet (`mcp_ai_place_type`). */
+	type?: string;
+	/** Location facet (`mcp_ai_place_location`). */
+	location?: string;
+	/** Tag/amenity facet (`mcp_ai_place_tag`). */
+	tag?: string;
+}
+
 export interface ForgePlaces {
 	/** Catalogue URL prefix. Default `/places`. */
 	basePath?: string;
@@ -348,6 +419,18 @@ export interface ForgePlaces {
 	mapUrlTemplate?: string;
 	/** Hide the location facet when the source has no location taxonomy. */
 	hideLocations?: boolean;
+	/**
+	 * CMS meta keys this source uses, when they are not the `_place_*`
+	 * defaults. Only the fields whose source shape differs need an entry.
+	 */
+	metaKeys?: PlacesMetaKeys;
+	/**
+	 * The REST post field holding each facet's term ids, when the source does
+	 * not name them `mcp_ai_place_*`. `taxonomyRestBase` says where to FETCH the
+	 * terms; this says where to read them on the record. Both are needed: a
+	 * site that renamed the taxonomies renames the field too.
+	 */
+	taxonomyFields?: PlacesTaxonomyFields;
 	/** Number of featured records on the home page. Default 6. */
 	featuredCount?: number;
 	/**
@@ -907,6 +990,86 @@ function firstMeta( meta: Record< string, unknown >, keys: string[] ): unknown {
 	return undefined;
 }
 
+/**
+ * `firstMeta` with the profile's declared keys ahead of the built-in chain.
+ *
+ * The defaults stay behind them on purpose: mapping one field must not drop
+ * the fallback for every other record the profile did not describe.
+ */
+function profileMeta(
+	meta: Record< string, unknown >,
+	config: ForgePlaces,
+	field: keyof PlacesMetaKeys,
+	fallback: string[],
+): unknown {
+	return firstMeta( meta, [ ...( config.metaKeys?.[ field ] ?? [] ), ...fallback ] );
+}
+
+/**
+ * Read both axes out of a single `"lat,lng"` value.
+ *
+ * A source that stores the pair in one field cannot be mapped by key name
+ * alone. A value that does not parse as a pair is skipped, never coerced to
+ * zero — a record pinned at (0,0) is worse than one with no coordinates.
+ */
+function coordinatePair(
+	meta: Record< string, unknown >,
+	config: ForgePlaces,
+): { lat: number; lng: number } | null {
+	for ( const key of config.metaKeys?.coordinates ?? [] ) {
+		const text = asString( meta[ key ] );
+		if ( ! text ) continue;
+		const match = text.match( /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/ );
+		if ( ! match ) continue;
+		const lat = Number( match[ 1 ] );
+		const lng = Number( match[ 2 ] );
+		if ( Math.abs( lat ) > 90 || Math.abs( lng ) > 180 ) continue;
+		return { lat, lng };
+	}
+	return null;
+}
+
+/**
+ * Resolve a social field that may hold a URL *or* a bare handle.
+ *
+ * A handle is not a URL, so `absoluteUrl( 'nuglmagazine', origin )` would
+ * either reject it or point at the CMS host. Build the network profile URL
+ * instead; anything that is not a clean handle goes through `absoluteUrl`.
+ */
+function socialProfileUrl( value: unknown, origin: string, base: string ): string | null {
+	const text = asString( value );
+	if ( ! text ) return null;
+	const handle = text.replace( /^@+/, '' );
+	if ( /^[A-Za-z0-9_.-]+$/.test( handle ) ) return base + handle;
+	return absoluteUrl( text, origin );
+}
+
+/**
+ * The city out of a postal address, when it is unambiguous.
+ *
+ * A source can carry a full address and no city field. Without one the
+ * location facet collapses to a single bucket and every "where to go" page
+ * disappears, so the city is read from the one shape that cannot be misread:
+ * `<street>, <city>, <ST> <ZIP>[, <country>]`. Anything else returns null
+ * rather than guessing a segment.
+ *
+ * The caller records the result in `inferred[]`: a derived city is never
+ * presented as sourced data.
+ */
+function cityFromAddress( address: string | null ): string | null {
+	if ( ! address ) return null;
+	const parts = address
+		.split( ',' )
+		.map( ( part ) => part.trim() )
+		.filter( Boolean );
+	for ( let index = 1; index < parts.length; index++ ) {
+		if ( ! /^[A-Z]{2}\s+\d{5}(?:-\d{4})?$/.test( parts[ index ] ) ) continue;
+		const city = parts[ index - 1 ];
+		return /^[A-Za-z][A-Za-z .'-]*$/.test( city ) ? city : null;
+	}
+	return null;
+}
+
 /** Read a details object that may arrive as an object or a JSON string. */
 function detailsObject( value: unknown ): Record< string, unknown > {
 	if ( value && typeof value === 'object' && ! Array.isArray( value ) ) return value as Record< string, unknown >;
@@ -943,7 +1106,7 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 			? ( componentsRaw as Record< string, unknown > )
 			: detailsObject( componentsRaw );
 	const address =
-		asString( firstMeta( meta, [ '_place_address', 'address' ] ) ) ??
+		asString( profileMeta( meta, config, 'address', [ '_place_address', 'address' ] ) ) ??
 		asString( details.address ) ??
 		asString( details.et_full_location ) ??
 		( [
@@ -957,8 +1120,15 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 			.join( ', ' ) ||
 			null );
 
-	const lat = asNumber( firstMeta( meta, [ '_place_latitude', 'latitude' ] ) ?? details.latitude ?? details.et_location_lat );
-	const lng = asNumber( firstMeta( meta, [ '_place_longitude', 'longitude' ] ) ?? details.longitude ?? details.et_location_lng );
+	const derivedCity = cityFromAddress( address );
+
+	const pair = coordinatePair( meta, config );
+	const lat = pair
+		? pair.lat
+		: asNumber( profileMeta( meta, config, 'latitude', [ '_place_latitude', 'latitude' ] ) ?? details.latitude ?? details.et_location_lat );
+	const lng = pair
+		? pair.lng
+		: asNumber( profileMeta( meta, config, 'longitude', [ '_place_longitude', 'longitude' ] ) ?? details.longitude ?? details.et_location_lng );
 	const coordinates = lat !== null && lng !== null && Math.abs( lat ) <= 90 && Math.abs( lng ) <= 180 ? { lat, lng } : null;
 
 	const rating = ( () => {
@@ -994,14 +1164,33 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 		return [];
 	})();
 
-	const categoryIds = post.mcp_ai_place_type;
+	// The facet ids may live under the source's own field names. Read the
+	// configured key first, then the toolkit default: a client projection that
+	// already normalised to `mcp_ai_place_*` keeps working untouched.
+	const postField = ( name: string ): unknown =>
+		name ? ( post as unknown as Record< string, unknown > )[ name ] : undefined;
+	const facetIds = ( role: keyof PlacesTaxonomyFields, fallback: string ): unknown =>
+		postField( config.taxonomyFields?.[ role ] ?? '' ) ?? postField( fallback );
+
+	const categoryIds = facetIds( 'type', 'mcp_ai_place_type' );
 	const categories = termsFrom( categoryIds, ctx.terms?.types, meta._place_type ?? details.category, details.categorySlug );
-	const locations = termsFrom( post.mcp_ai_place_location, ctx.terms?.locations, components.city ?? meta._place_city, meta._place_city );
-	const tags = termsFrom( post.mcp_ai_place_tag, ctx.terms?.tags );
+	const cityMeta = asString( meta._place_city );
+	const locations = termsFrom(
+		facetIds( 'location', 'mcp_ai_place_location' ),
+		ctx.terms?.locations,
+		components.city ?? cityMeta ?? derivedCity,
+		// A derived city lets `termsFrom` slugify the name; a stored one keeps
+		// its own slug value as before.
+		cityMeta,
+	);
+	if ( derivedCity && locations.length > 0 && ! asString( components.city ) && ! cityMeta ) {
+		inferred.push( { field: 'location', value: derivedCity, rule: 'address-city' } );
+	}
+	const tags = termsFrom( facetIds( 'tag', 'mcp_ai_place_tag' ), ctx.terms?.tags );
 
 	const gallery = ( () => {
 		const raw =
-			meta._place_gallery ?? meta._place_photos ?? details.gallery ?? details.et_gallery ?? details.cover_image_url;
+			meta._place_gallery ?? meta._place_photos ?? details.gallery ?? details.et_gallery ?? details.cover_image_url ?? post.featuredImage;
 		const list = Array.isArray( raw ) ? raw : asStringArray( raw );
 		const urls: string[] = [];
 		for ( const entry of list ) {
@@ -1021,16 +1210,25 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 	}
 
 	const socials: PlacesSocials = {
-		facebook: absoluteUrl( meta._place_facebook ?? details.facebook ?? details.facebook_url, origin ),
-		instagram: absoluteUrl( meta._place_instagram ?? details.instagram ?? details.instagram_url, origin ),
-		twitter: absoluteUrl( details.twitter ?? details.twitter_url ?? details.et_twitter_url, origin ),
+		facebook:
+			socialProfileUrl( profileMeta( meta, config, 'facebook', [] ), origin, 'https://facebook.com/' ) ??
+			absoluteUrl( meta._place_facebook ?? details.facebook ?? details.facebook_url, origin ),
+		instagram:
+			socialProfileUrl( profileMeta( meta, config, 'instagram', [] ), origin, 'https://instagram.com/' ) ??
+			absoluteUrl( meta._place_instagram ?? details.instagram ?? details.instagram_url, origin ),
+		twitter:
+			socialProfileUrl( profileMeta( meta, config, 'twitter', [] ), origin, 'https://twitter.com/' ) ??
+			absoluteUrl( details.twitter ?? details.twitter_url ?? details.et_twitter_url, origin ),
 		tripadvisor: absoluteUrl( meta._place_tripadvisor ?? details.tripadvisor ?? details.tripadvisor_url, origin ),
 		google: absoluteUrl( details.google ?? details.google_url ?? details.et_google_url ?? details.maps_url, origin ),
 		booking: absoluteUrl( meta._place_booking ?? details.booking ?? details.bookingUrl, origin ),
 		ubereats: absoluteUrl( meta._place_ubereats ?? details.ubereats ?? details.ubereatsUrl, origin ),
 	};
 
-	const website = absoluteUrl( meta._place_website ?? details.website ?? details.url ?? details.et_url, origin );
+	const website = absoluteUrl(
+		profileMeta( meta, config, 'website', [ '_place_website' ] ) ?? details.website ?? details.url ?? details.et_url,
+		origin,
+	);
 
 	const record: PlacesRecord = {
 		id: post.id,
@@ -1045,11 +1243,15 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 		categories,
 		locations,
 		tags,
-		type: asString( meta._place_type ) ?? asString( details.type ),
+		type: asString( profileMeta( meta, config, 'type', [ '_place_type' ] ) ) ?? asString( details.type ),
 		address,
 		addressComponents: {
 			street: asString( components.street ) ?? asString( details.street ),
-			city: asString( components.city ) ?? asString( meta._place_city ) ?? asString( details.city ),
+			city:
+				asString( components.city ) ??
+				cityMeta ??
+				derivedCity ??
+				asString( details.city ),
 			state: asString( components.state ) ?? asString( meta._place_state ) ?? asString( details.state ),
 			country: asString( components.country ) ?? asString( meta._place_country ) ?? asString( details.country ),
 			postalCode:
@@ -1058,8 +1260,8 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 				asString( details.postalCode ?? details.postal_code ),
 		},
 		coordinates,
-		phone: asString( meta._place_phone ?? details.phone ?? details.et_phone ),
-		email: asString( meta._place_email ?? details.email ?? details.et_emailaddress ),
+		phone: asString( profileMeta( meta, config, 'phone', [ '_place_phone' ] ) ?? details.phone ?? details.et_phone ),
+		email: asString( profileMeta( meta, config, 'email', [ '_place_email' ] ) ?? details.email ?? details.et_emailaddress ),
 		website,
 		rating,
 		priceLevel: asInt( meta._place_price_level ?? details.priceLevel ),
@@ -1070,8 +1272,27 @@ export function normalizePlace( post: RawPlacePost, ctx: PlacesNormaliseContext 
 		featuredMedia: asInt( post.featured_media ) ?? null,
 		socials,
 		claim: {
-			claimable: asBool( details.claimable ?? details.et_claimable ),
-			approved: asBool( details.claimApproved ?? details.et_claim_approve ),
+			// No flag means claimable: a published listing is open to a claim
+			// unless the source opts out. The bridge marks an approved claim in
+			// its own `nvoos_claim_status` meta.
+			claimable:
+				details.claimable === undefined && details.et_claimable === undefined
+					? true
+					: asBool( details.claimable ?? details.et_claimable ),
+			approved:
+				asBool( details.claimApproved ?? details.et_claim_approve ) ||
+				'claimed' === asString( meta.nvoos_claim_status ),
+		},
+		licence: {
+			// The bridge writes plain meta keys; a migrated `_place_details` blob
+			// carries camelCase variants, so both are read (meta wins).
+			status: asString( meta.licence_status ?? details.licence_status ?? details.licenceStatus ) ?? '',
+			number: asString( meta.licence_number ?? details.licence_number ?? details.licenceNumber ) ?? '',
+			type: asString( meta.licence_type ?? details.licence_type ?? details.licenceType ) ?? '',
+			state: asString( meta.licence_state ?? details.licence_state ?? details.licenceState ) ?? '',
+			expiresAt: asString( meta.licence_expires_at ?? details.licence_expires_at ?? details.licenceExpiresAt ) ?? '',
+			checkedAt: asString( meta.licence_checked_at ?? details.licence_checked_at ?? details.licenceCheckedAt ) ?? '',
+			source: absoluteUrl( meta.licence_source ?? details.licence_source ?? details.licenceSource, origin ) ?? '',
 		},
 		details: {
 			featured: asBool( details.featured ?? details.et_featured ?? details.et_paid ),

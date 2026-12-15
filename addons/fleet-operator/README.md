@@ -17,8 +17,11 @@ The addon provides:
 - **Read-only mode** that denies write-capable tools regardless of allowlist.
 - **Audit attribution** — every operator tool execution is logged with
   `operator_id` / `operator_label` via `WP_MCP_AI_Logger`.
-- **Hermes config generation** — `.env` + `config.yaml` fragments with
-  `trust: untrusted`, ready to paste.
+- **Client config generation** — Hermes `.env` + `config.yaml`, Zed
+  `context_servers`, Claude Desktop `mcpServers`, a Claude Code `.mcp.json`
+  fragment (native HTTP, `${VAR}` header, plus the equivalent
+  `claude mcp add` command), and a Codex `config.toml` block. Ready to paste;
+  select with `--format=hermes|zed|claude-desktop|claude-code|codex`.
 - Admin page (**Settings → External Operators**) and WP-CLI
   (`wp mcp-ai operator <create|list|revoke|config>`).
 
@@ -29,7 +32,7 @@ The addon provides:
 | Bootstrap | `fleet-operator.php` (`WP_MCP_AI_Fleet_Operator_Plugin`) |
 | Credential storage + verification | `includes/class-wp-mcp-ai-operator-credential-repository.php` |
 | Tool allowlist resolution | `includes/class-wp-mcp-ai-operator-tool-scope.php` |
-| Hermes/YAML config builder | `includes/class-wp-mcp-ai-operator-config-generator.php` |
+| Client config builder (Hermes, Zed, Claude Desktop, Claude Code, Codex) | `includes/class-wp-mcp-ai-operator-config-generator.php` |
 | REST/tool-pipeline integration | `includes/class-wp-mcp-ai-operator-authenticator.php` |
 | Admin UI | `includes/class-wp-mcp-ai-operator-admin.php` |
 | WP-CLI | `includes/class-wp-mcp-ai-operator-cli.php` |
@@ -75,3 +78,7 @@ PHPUnit tests live in `tests/fleet-operator/` (root test suite):
 ```bash
 vendor/bin/phpunit tests/fleet-operator/
 ```
+
+`test-operator-config-generator-clients.php` covers the Claude Code and Codex
+formats (shape, `${VAR}`/`bearer_token_env_var` secret handling, allowlist
+literal vs glob behaviour, TOML escaping, and the format dispatcher).

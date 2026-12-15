@@ -84,7 +84,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 	 * @return string
 	 */
 	public function get_description() {
-		return __( 'Integrate a product image into a generated scene or short video using AI-powered scene fusion. In AI integration mode (default), the product is naturally embedded into the generated environment using AI image editing — matching lighting, shadows, reflections, and depth — rather than being mechanically layered on top. Works with Gemini (preferred) or OpenAI. Image mode creates static integrated images; video mode uses Google Gemini VEO to animate the scene around the product. Perfect for lifestyle marketing shots, social ads, and product visualization. FIDELITY: AI scene fusion rebuilds the scene around the product and can duplicate or alter it — a single bracelet can come back as two. State the item count in scene_prompt ("a single bracelet", "exactly one … not two") and name the fastenings (clasp, logo tag, extension chain, cap). Always compare the returned image with the official product shot for item count, fastenings, and colour before publishing it.', 'mcp-ai-wpoos-pro' );
+		return __( 'Integrate a product image into a generated scene or short video using AI-powered scene fusion. In AI integration mode (default), the product is naturally embedded into the generated environment using AI image editing — matching lighting, shadows, reflections, and depth — rather than being mechanically layered on top. Works with Gemini (preferred) or OpenAI. Image mode creates static integrated images; video mode uses Google Gemini VEO to animate the scene around the product. Perfect for lifestyle marketing shots, social ads, and product visualization. FIDELITY: AI scene fusion rebuilds the scene around the product and can duplicate or alter it — a single bracelet can come back as two. State the item count in scene_prompt ("a single bracelet", "exactly one … not two") and name the fastenings (clasp, logo tag, extension chain, cap). Always compare the returned image with the official product shot for item count, fastenings, and colour before publishing it. SCALE: for small items (jewellery, watches) pass scale_reference — a real-world anchor such as "a 20 mm hoop beside a 24 mm coin" — otherwise the generated scene enlarges the product until it reads as a statement piece.', 'mcp-ai-wpoos-pro' );
 	}
 
 	/**
@@ -95,7 +95,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 			'when_to_use'     => __( 'Compositing a product image into an AI-generated scene or short video for lifestyle marketing shots.', 'mcp-ai-wpoos-pro' ),
 			'when_not_to_use' => __( 'Checking whether a photo will work for placement; use validate_image_for_product before actualizing.', 'mcp-ai-wpoos-pro' ),
 			'related_tools'   => array( 'validate_image_for_product', 'validate_image_for_vehicle' ),
-			'notes'           => __( 'Requires Imagick or GD. Mode image uses Gemini or OpenAI; mode video uses Google Veo. AI mode can duplicate a single product (one bracelet becoming two loops) — name the item count in scene_prompt and verify the output against the official product shot before use.', 'mcp-ai-wpoos-pro' ),
+			'notes'           => __( 'Requires Imagick or GD. Mode image uses Gemini or OpenAI; mode video uses Google Veo. AI mode can duplicate a single product (one bracelet becoming two loops) — name the item count in scene_prompt and verify the output against the official product shot. Small items need scale_reference (a real-world anchor) or they render oversized.', 'mcp-ai-wpoos-pro' ),
 		);
 	}
 
@@ -144,6 +144,10 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 				'placement_hint'        => array(
 					'type'        => 'string',
 					'description' => __( 'Optional hint for product placement (e.g., "center on a table", "bottom-right on a shelf", "floating in air").', 'mcp-ai-wpoos-pro' ),
+				),
+				'scale_reference'       => array(
+					'type'        => 'string',
+					'description' => __( 'Optional real-world scale anchor for small products (jewellery, watches). E.g., "a 20 mm hoop lying beside a 24 mm coin" or "a 10 mm stud on an earlobe". AI scene fusion otherwise enlarges small items until they read as statement pieces.', 'mcp-ai-wpoos-pro' ),
 				),
 				'scale_factor'          => array(
 					'type'        => 'number',
@@ -243,6 +247,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 		$bg_mode          = isset( $arguments['background_mode'] ) ? sanitize_key( $arguments['background_mode'] ) : 'auto';
 		$placement        = isset( $arguments['placement_hint'] ) ? sanitize_text_field( $arguments['placement_hint'] ) : '';
 		$scale_factor     = isset( $arguments['scale_factor'] ) ? floatval( $arguments['scale_factor'] ) : 1.0;
+		$scale_reference  = isset( $arguments['scale_reference'] ) ? sanitize_text_field( $arguments['scale_reference'] ) : '';
 		$integration_mode = isset( $arguments['integration_mode'] ) ? sanitize_key( $arguments['integration_mode'] ) : 'ai';
 		$provider         = isset( $arguments['provider'] ) ? sanitize_key( $arguments['provider'] ) : 'auto';
 
@@ -280,6 +285,15 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 		// Validate provider.
 		if ( ! in_array( $provider, array( 'auto', 'gemini', 'openai' ), true ) ) {
 			$provider = 'auto';
+		}
+
+		// Warn when AI scene fusion is asked to place a product with no scale
+		// anchor. It reliably enlarges jewellery and watches until they read as
+		// statement pieces; the render is still produced, but the caller is told
+		// to check the size against the official product shot.
+		$warnings = array();
+		if ( 'ai' === $integration_mode && '' === $scale_reference ) {
+			$warnings[] = __( 'No scale_reference supplied. If the product is small (jewellery, watch, accessory), AI scene fusion tends to enlarge it until it reads as a statement piece — compare the render with the official product shot, and re-run with a real-world anchor such as "a 30 mm hoop beside a 24 mm coin" when size matters.', 'mcp-ai-wpoos-pro' );
 		}
 
 		// Step 1: Resolve the product to a working file path.
@@ -341,7 +355,8 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 				$scale_factor,
 				$integration_mode,
 				$provider,
-				$context
+				$context,
+				$scale_reference
 			);
 
 			// working_path is cleaned up inside build_product_scene.
@@ -373,7 +388,8 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 				$scale_factor,
 				$integration_mode,
 				$provider,
-				$context
+				$context,
+				$scale_reference
 			);
 
 			// working_path is cleaned up inside build_product_scene.
@@ -421,7 +437,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 		// Get final URL.
 		$url = wp_get_attachment_url( $attachment_id );
 
-		return array(
+		$result = array(
 			'mode'          => $mode,
 			'attachment_id' => $attachment_id,
 			'url'           => $url,
@@ -432,6 +448,12 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 				$mode
 			),
 		);
+
+		if ( ! empty( $warnings ) ) {
+			$result['warnings'] = $warnings;
+		}
+
+		return $result;
 	}
 
 	/**
@@ -743,12 +765,13 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 	 * @param string $integration_mode 'ai' or 'composite'.
 	 * @param string $provider         'auto', 'gemini', or 'openai'.
 	 * @param array  $context          Execution context.
+	 * @param string $scale_reference  Real-world scale anchor for small products.
 	 * @return string|WP_Error Path to the final output image, or error.
 	 */
-	protected function build_product_scene( $product_path, $scene_prompt, $aspect_ratio, $placement, $scale_factor, $integration_mode, $provider, $context ) {
+	protected function build_product_scene( $product_path, $scene_prompt, $aspect_ratio, $placement, $scale_factor, $integration_mode, $provider, $context, $scale_reference = '' ) {
 		if ( 'ai' === $integration_mode ) {
 			// AI-powered integration: the AI embeds the product naturally into the scene.
-			$ai_result = $this->generate_ai_integrated_image( $product_path, $scene_prompt, $aspect_ratio, $provider, $context );
+			$ai_result = $this->generate_ai_integrated_image( $product_path, $scene_prompt, $aspect_ratio, $provider, $context, $scale_reference );
 
 			// Always clean up the working product file.
 			if ( file_exists( $product_path ) ) {
@@ -805,15 +828,24 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 	 * @param string $aspect_ratio Aspect ratio.
 	 * @param string $provider     'auto', 'gemini', or 'openai'.
 	 * @param array  $context      Execution context.
+	 * @param string $scale_reference Real-world scale anchor for small products.
 	 * @return array|WP_Error Array with 'file_path', or error.
 	 */
-	protected function generate_ai_integrated_image( $product_path, $scene_prompt, $aspect_ratio, $provider, $context ) {
+	protected function generate_ai_integrated_image( $product_path, $scene_prompt, $aspect_ratio, $provider, $context, $scale_reference = '' ) {
 		// Build a detailed integration prompt so the AI embeds the product naturally.
 		$integration_prompt = sprintf(
 			/* translators: %s: scene description provided by the user */
 			__( 'You are given a product image. Create a complete, photorealistic scene around this product: %s. The product must appear physically present in the scene with naturally matching lighting, cast shadows, reflections, and perspective depth. Do not alter the product itself; generate the surrounding environment so the product belongs there authentically.', 'mcp-ai-wpoos-pro' ),
 			$scene_prompt
 		);
+
+		if ( '' !== $scale_reference ) {
+			$integration_prompt .= ' ' . sprintf(
+				/* translators: %s: physical scale reference, for example "a 20 mm hoop beside a 24 mm coin". */
+				__( 'Physical scale: %s. Render the product at that real-world size relative to the surrounding objects — do not enlarge it to fill the frame.', 'mcp-ai-wpoos-pro' ),
+				$scale_reference
+			);
+		}
 
 		/**
 		 * Filter the AI integration prompt used when embedding a product into a scene.
@@ -1709,6 +1741,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 			'background_mode'     => sanitize_key( $arguments['background_mode'] ),
 			'integration_mode'    => isset( $arguments['integration_mode'] ) ? sanitize_key( $arguments['integration_mode'] ) : 'ai',
 			'provider'            => isset( $arguments['provider'] ) ? sanitize_key( $arguments['provider'] ) : 'auto',
+			'scale_reference'     => isset( $arguments['scale_reference'] ) ? sanitize_text_field( $arguments['scale_reference'] ) : '',
 		);
 
 		if ( ! empty( $arguments['placement_hint'] ) ) {
@@ -1768,7 +1801,7 @@ class WP_MCP_AI_Pro_Tool_Product_Actualization implements WP_MCP_AI_Tool_Interfa
 			),
 			'parameter_constraints' => array(
 				'required_fields' => array( 'product_attachment_id', 'scene_prompt' ),
-				'optional_fields' => array( 'mode', 'aspect_ratio', 'duration_seconds', 'background_mode', 'placement_hint', 'scale_factor', 'integration_mode', 'provider' ),
+				'optional_fields' => array( 'mode', 'aspect_ratio', 'duration_seconds', 'background_mode', 'placement_hint', 'scale_reference', 'scale_factor', 'integration_mode', 'provider' ),
 			),
 			'rate_limits'           => array(
 				'requests_per_minute' => 5,

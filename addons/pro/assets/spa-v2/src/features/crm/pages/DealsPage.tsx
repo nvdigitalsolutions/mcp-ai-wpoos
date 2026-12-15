@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * DealsPage — the CRM deal pipeline (Proposal 195 S1).
+ * @fileoverview DealsPage — the CRM deal pipeline (Proposal 195 S1).
  *
  * Two views over `GET /crm/deals`: the board (columns per stage) and the
  * list. Stage moves go through `POST /crm/deals/{id}/stage`, which delegates

@@ -54,33 +54,11 @@ if ( ! is_dir( $lib_core_dir ) || ! is_dir( $lib_adapter_dir ) ) {
 
 // ─── PSR-4 Autoloader ─────────────────────────────────────────────────
 
-// Register PSR-4 autoloading for the extraction packages if not already
-// handled by Composer. This is a no-op if composer autoload is present.
-if ( ! class_exists( 'Nvoos\Core\Domain\Contract\ErrorFactoryInterface' ) ) {
-	spl_autoload_register(
-		function ( string $class_name ): void {
-			$prefixes = array(
-				'Nvoos\\Core\\'      => WP_MCP_AI_PATH . 'lib/core/src/',
-				'Nvoos\\WordPress\\' => WP_MCP_AI_PATH . 'lib/wordpress-adapter/src/',
-			);
-
-			foreach ( $prefixes as $prefix => $base_dir ) {
-				$len = strlen( $prefix );
-				if ( strncmp( $prefix, $class_name, $len ) !== 0 ) {
-					continue;
-				}
-
-				$relative_class = substr( $class_name, $len );
-				$file           = $base_dir . str_replace( '\\', '/', $relative_class ) . '.php';
-
-				if ( file_exists( $file ) ) {
-					require $file;
-					return;
-				}
-			}
-		}
-	);
-}
+// Registered by includes/bootstrap/oos-autoloader.php, which the main plugin
+// file requires before includes/bootstrap/loader.php so the Pro addon can
+// resolve Nvoos\Core\ contracts during its own load. require_once keeps this
+// a single registration per request.
+require_once __DIR__ . '/oos-autoloader.php';
 
 // ─── Audit Chain (Proposal 177, A4) ──────────────────────────────────
 //
@@ -127,11 +105,41 @@ function wp_mcp_ai_oos_provider_router() {
 	// ProviderRouter and is inert with the default fail-closed adapters —
 	// every request dispatches to the primary provider exactly as before
 	// unless cascade routing is enabled AND classified.
+	//
+	// Proposal 198 (WS1): response confidence is opt-in. The chain serves
+	// whichever provider answers the tier-1 call; with the flag off the
+	// extractor is null and the router keeps validator-only behaviour exactly.
+	$confidence_extractor  = null;
+	$confidence_calibrator = null;
+
+	if ( $settings->isEnabled( 'response_confidence' ) ) {
+		$confidence_extractor = new Nvoos\Core\Application\Provider\Confidence\ConfidenceExtractorChain(
+			array(
+				new Nvoos\Core\Application\Provider\Confidence\OpenAiLogprobExtractor(),
+				new Nvoos\Core\Application\Provider\Confidence\GeminiLogprobExtractor(),
+				new Nvoos\Core\Application\Provider\Confidence\HuggingFaceLogprobExtractor(),
+			)
+		);
+
+		// Calibration is optional: with no fitted artefact the raw signal stays
+		// in force. The store lives in the base plugin because the runtime
+		// bridge and the Pro CLI read the same option.
+		require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-confidence-calibration-store.php';
+
+		if ( class_exists( 'WP_MCP_AI_Confidence_Calibration_Store' ) ) {
+			$confidence_calibrator = new Nvoos\Core\Application\Provider\Confidence\StoredConfidenceCalibrator(
+				new WP_MCP_AI_Confidence_Calibration_Store()
+			);
+		}
+	}
+
 	$router = new Nvoos\Core\Application\Provider\CascadeRouter(
 		$settings,
 		$error_factory,
 		new Nvoos\WordPress\Adapter\CascadeClassifier(),
 		new Nvoos\WordPress\Adapter\CascadeValidator(),
+		$confidence_extractor,
+		$confidence_calibrator,
 	);
 
 	// Attach health tracker for provider failover (Proposal 017, Wave 3).

@@ -18,39 +18,58 @@ namespace Nvoos\Laravel\ServiceProvider;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Nvoos\Core\Application\Chat\ChatOrchestrator;
+use Nvoos\Core\Application\Crm\AssociationService;
 use Nvoos\Core\Application\Crm\ContactTimeline;
 use Nvoos\Core\Application\Ml\MlService;
 use Nvoos\Core\Application\Security\InputGuard;
 use Nvoos\Core\Application\Security\OutputGuard;
 use Nvoos\Core\Domain\Service\Harness\PromptInjectionDetector;
+use Nvoos\Core\Application\Okf\HybridKnowledgeRouter;
 use Nvoos\Core\Application\Provider\ProviderRouter;
+use Nvoos\Core\Application\Security\QuarantineRegistry;
+use Nvoos\Core\Application\Security\UntrustedContentGuard;
 use Nvoos\Core\Application\Tool\ChatProfileGuard;
 use Nvoos\Core\Application\Tool\NecessityGuard;
+use Nvoos\Core\Application\Tool\QuarantineGuard;
 use Nvoos\Core\Application\Tool\ReadOnlyToolGuard;
+use Nvoos\Core\Application\Tool\SharedStateAccessGuard;
 use Nvoos\Core\Application\Tool\ToolReadiness;
 use Nvoos\Core\Application\Tool\ToolRegistry;
 use Nvoos\Core\Infrastructure\Cloudways\CloudwaysClient;
 use Nvoos\Core\Infrastructure\Frappe\FrappeClient;
 use Nvoos\Core\Infrastructure\Gtmetrix\GtmetrixClient;
+use Nvoos\Core\Infrastructure\EmailMarketing\BrevoClient;
+use Nvoos\Core\Infrastructure\EmailMarketing\MailgunClient;
+use Nvoos\Core\Infrastructure\EmailMarketing\MailjetClient;
 use Nvoos\Core\Infrastructure\Google\GoogleCalendarClient;
 use Nvoos\Core\Infrastructure\Okf\FilesystemBundleLocator;
 use Nvoos\Core\Infrastructure\PaperStore\JsonPaperStore;
+use Nvoos\Core\Infrastructure\Provider\ProviderRouterCompletion;
 use Nvoos\Core\Infrastructure\Schedule\JsonScheduleStore;
 use Nvoos\Core\Infrastructure\Session\JsonAutonomousSessionStore;
 use Nvoos\Core\Infrastructure\Session\JsonExecutionHistoryStore;
 use Nvoos\Core\Infrastructure\Token\TokenBudgetManager;
 use Nvoos\Core\Domain\Contract\AgentOrchestrationInterface;
 use Nvoos\Core\Domain\Contract\AgentRunnerInterface;
+use Nvoos\Core\Domain\Contract\AssistantDirectoryInterface;
 use Nvoos\Core\Domain\Contract\AssistantServiceInterface;
 use Nvoos\Core\Domain\Contract\AuthProviderInterface;
 use Nvoos\Core\Domain\Contract\AudioTranscriptionInterface;
 use Nvoos\Core\Domain\Contract\AutonomousSessionStoreInterface;
+use Nvoos\Core\Application\Acp\AcpJsonRpcDispatcher;
+use Nvoos\Core\Application\Acp\AcpSessionManager;
+use Nvoos\Core\Domain\Contract\AcpPermissionStoreInterface;
+use Nvoos\Core\Domain\Contract\AcpSessionStoreInterface;
 use Nvoos\Core\Domain\Contract\CacheStoreInterface;
+use Nvoos\Core\Domain\Contract\AssociationRegistryInterface;
 use Nvoos\Core\Domain\Contract\CampaignStoreInterface;
+use Nvoos\Core\Domain\Contract\DndStoreInterface;
+use Nvoos\Core\Domain\Contract\WorkspaceSnapshotStoreInterface;
 use Nvoos\Core\Domain\Contract\SegmentStoreInterface;
 use Nvoos\Core\Domain\Contract\CapabilityFlagOverridesInterface;
 use Nvoos\Core\Domain\Contract\ChatProfileResolverInterface;
 use Nvoos\Core\Domain\Contract\ChunkedUploadInterface;
+use Nvoos\Core\Domain\Contract\CompletionInterface;
 use Nvoos\Core\Domain\Contract\ContentStoreInterface;
 use Nvoos\Core\Domain\Contract\ErrorFactoryInterface;
 use Nvoos\Core\Domain\Contract\EmailServiceInterface;
@@ -68,12 +87,20 @@ use Nvoos\Core\Domain\Contract\MathRendererInterface;
 use Nvoos\Core\Domain\Contract\ControlledDocumentInterface;
 use Nvoos\Core\Domain\Contract\DocsCorpusInterface;
 use Nvoos\Core\Domain\Contract\FileVisibilityStoreInterface;
+use Nvoos\Core\Domain\Contract\GooglePlacesClientInterface;
 use Nvoos\Core\Domain\Contract\HarnessProfileProviderInterface;
 use Nvoos\Core\Domain\Contract\HealthReportInterface;
 use Nvoos\Laravel\Health\PackageHealthReport;
 use Nvoos\Core\Domain\Contract\CloudwaysClientInterface;
 use Nvoos\Core\Domain\Contract\FrappeClientInterface;
 use Nvoos\Core\Domain\Contract\GtmetrixClientInterface;
+use Nvoos\Core\Domain\Contract\BrevoClientInterface;
+use Nvoos\Core\Domain\Contract\BrevoContactsClientInterface;
+use Nvoos\Core\Domain\Contract\BrevoStatisticsClientInterface;
+use Nvoos\Core\Domain\Contract\MailgunClientInterface;
+use Nvoos\Core\Domain\Contract\MailjetClientInterface;
+use Nvoos\Core\Domain\Contract\MailjetContactsClientInterface;
+use Nvoos\Core\Domain\Contract\MailjetStatisticsClientInterface;
 use Nvoos\Core\Domain\Contract\GoogleCalendarClientInterface;
 use Nvoos\Core\Domain\Contract\HttpClientInterface;
 use Nvoos\Core\Domain\Contract\HtmlToPdfInterface;
@@ -121,13 +148,19 @@ use Nvoos\Core\Domain\Contract\VideoProcessingInterface;
 use Nvoos\Core\Domain\Contract\VisionInferenceInterface;
 use Nvoos\Core\Domain\Contract\TraceStoreInterface;
 use Nvoos\Core\Domain\Contract\TranscriptStoreInterface;
+use Nvoos\Core\Application\Places\Geocoders;
 use Nvoos\Core\Application\Places\PlaceLinkAggregator;
 use Nvoos\Core\Application\Places\PlacesLandingPolicy;
 use Nvoos\Core\Application\Places\PlacesPaths;
 use Nvoos\Core\Application\Places\PlacesService;
+use Nvoos\Core\Domain\Contract\PlaceEnrichmentStoreInterface;
 use Nvoos\Core\Domain\Contract\PlaceStoreInterface;
 use Nvoos\Core\Domain\ValueObject\PlaceProviderConfig;
+use Nvoos\Core\Infrastructure\Geocoding\NominatimGeocoder;
+use Nvoos\Core\Infrastructure\Google\GoogleGeocoder;
+use Nvoos\Core\Infrastructure\Google\GooglePlacesClient;
 use Nvoos\Core\Infrastructure\Place\BookingLinkProvider;
+use Nvoos\Core\Infrastructure\Place\ScanningPlaceEnrichmentStore;
 use Nvoos\Core\Infrastructure\Place\TripadvisorLinkProvider;
 use Nvoos\Core\Infrastructure\Place\UberEatsLinkProvider;
 use Nvoos\Core\Infrastructure\Cost\CostCalculator;
@@ -164,6 +197,8 @@ use Nvoos\Laravel\Tool\CoreToolCatalogue;
 use Nvoos\Laravel\Tool\ManifestToolRegistrar;
 use Nvoos\Laravel\Adapter\AgentOrchestration;
 use Nvoos\Laravel\Adapter\AuthProvider;
+use Nvoos\Laravel\Adapter\CacheAcpPermissionStore;
+use Nvoos\Laravel\Adapter\CacheAcpSessionStore;
 use Nvoos\Laravel\Adapter\CacheStore;
 use Nvoos\Laravel\Adapter\ChunkedUploadService;
 use Nvoos\Laravel\Adapter\ChatProfileResolver;
@@ -177,10 +212,14 @@ use Nvoos\Laravel\Adapter\FilesystemDocsCorpus;
 use Nvoos\Laravel\Adapter\FileUploadService;
 use Nvoos\Laravel\Adapter\CustomerDirectory;
 use Nvoos\Laravel\Adapter\CrmActivityTimelineSource;
+use Nvoos\Laravel\Adapter\CrmAssociationRegistry;
 use Nvoos\Laravel\Adapter\CrmCampaignStore;
+use Nvoos\Laravel\Adapter\CrmDndStore;
+use Nvoos\Laravel\Adapter\CrmWorkspaceSnapshotStore;
 use Nvoos\Laravel\Adapter\CrmContactDirectory;
 use Nvoos\Laravel\Adapter\CrmMessageTimelineSource;
 use Nvoos\Laravel\Adapter\CrmSegmentStore;
+use Nvoos\Laravel\Support\AcpPrincipalFactory;
 use Nvoos\Laravel\Support\TenantScope;
 use Nvoos\Laravel\Adapter\DatabaseTraceStore;
 use Nvoos\Laravel\Adapter\HarnessProfileProvider;
@@ -263,6 +302,38 @@ class NvoosServiceProvider extends ServiceProvider {
 		$this->app->bind( TraceStoreInterface::class, DatabaseTraceStore::class );
 		$this->app->bind( CacheStoreInterface::class, CacheStore::class );
 		$this->app->bind( SettingsStoreInterface::class, SettingsStore::class );
+
+		// ACP bridge stores (Proposal 208). Sessions and permission requests
+		// span two HTTP requests (the stream and the permission answer), so
+		// they live in the cache rather than in request memory.
+		$this->app->bind(
+			AcpSessionStoreInterface::class,
+			static fn ( $app ) => new CacheAcpSessionStore(
+				'',
+				(int) $app['config']->get( 'oos.acp.session_ttl', 86400 ),
+			),
+		);
+		$this->app->bind( AcpPermissionStoreInterface::class, CacheAcpPermissionStore::class );
+
+		// The session manager's assistant directory is optional in the package
+		// (hosts bind their own), so resolve it only when the app provides one.
+		$this->app->bind(
+			AcpSessionManager::class,
+			static function ( $app ) {
+				$assistants = $app->bound( AssistantDirectoryInterface::class )
+					? $app->make( AssistantDirectoryInterface::class )
+					: null;
+
+				return new AcpSessionManager(
+					$app->make( AcpSessionStoreInterface::class ),
+					$assistants,
+				);
+			}
+		);
+		$this->app->bind(
+			AcpJsonRpcDispatcher::class,
+			static fn ( $app ) => new AcpJsonRpcDispatcher( $app->make( AcpSessionManager::class ) ),
+		);
 		$this->app->bind( ToolInvokerInterface::class, RegistryToolInvoker::class );
 		$this->app->bind(
 			RetrievalHarness::class,
@@ -563,6 +634,64 @@ class NvoosServiceProvider extends ServiceProvider {
 			}
 		);
 
+		// Places enrichment (Proposal 164 section 164.192). The Google client and
+		// both geocoders read their key from the settings store at call time, so a
+		// rotated key applies on the next call rather than on the next boot.
+		$this->app->bind( GooglePlacesClientInterface::class, GooglePlacesClient::class );
+
+		$this->app->bind(
+			GoogleGeocoder::class,
+			static fn ( $app ): GoogleGeocoder => new GoogleGeocoder(
+				$app->make( SettingsStoreInterface::class ),
+				$app->make( HttpClientInterface::class ),
+			)
+		);
+
+		// Nominatim is a singleton because its one-request-per-second throttle
+		// and its address cache are instance state: a fresh instance per
+		// resolution would honour the policy per call path instead of per process.
+		$this->app->singleton(
+			NominatimGeocoder::class,
+			static fn ( $app ): NominatimGeocoder => new NominatimGeocoder(
+				$app->make( SettingsStoreInterface::class ),
+				$app->make( HttpClientInterface::class ),
+			)
+		);
+
+		$this->app->singleton(
+			Geocoders::class,
+			static fn ( $app ): Geocoders => new Geocoders(
+				array(
+					$app->make( GoogleGeocoder::class ),
+					$app->make( NominatimGeocoder::class ),
+				)
+			)
+		);
+
+		// Enrichment candidates. The Laravel store answers natively; a host that
+		// binds only the browse contract gets the scanning fallback rather than a
+		// container error at tool registration.
+		$this->app->bind(
+			PlaceEnrichmentStoreInterface::class,
+			static function ( $app ): PlaceEnrichmentStoreInterface {
+				$store = $app->make( PlaceStoreInterface::class );
+
+				return $store instanceof PlaceEnrichmentStoreInterface
+					? $store
+					: new ScanningPlaceEnrichmentStore( $store );
+			}
+		);
+
+		// One-shot completions for the research tools; the router keeps provider
+		// resolution, health and model fallback in one place.
+		$this->app->bind(
+			CompletionInterface::class,
+			static fn ( $app ): CompletionInterface => new ProviderRouterCompletion(
+				$app->make( ProviderRouter::class ),
+				$app->make( SettingsStoreInterface::class ),
+			)
+		);
+
 		// ML storage and orchestration (Proposal 176 E10). The store is tenant
 		// scoped; the shared service is a singleton so its artifact cache lives
 		// for the request or worker iteration rather than per resolution.
@@ -601,6 +730,13 @@ class NvoosServiceProvider extends ServiceProvider {
 		$this->app->bind( CrmContactDirectory::class );
 		$this->app->bind( SegmentStoreInterface::class, CrmSegmentStore::class );
 		$this->app->bind( CampaignStoreInterface::class, CrmCampaignStore::class );
+		$this->app->bind( DndStoreInterface::class, CrmDndStore::class );
+		$this->app->bind( WorkspaceSnapshotStoreInterface::class, CrmWorkspaceSnapshotStore::class );
+		$this->app->bind( AssociationRegistryInterface::class, CrmAssociationRegistry::class );
+		$this->app->bind(
+			AssociationService::class,
+			fn (): AssociationService => new AssociationService( $this->app->make( AssociationRegistryInterface::class ) )
+		);
 		$this->app->bind(
 			ContactTimeline::class,
 			static function ( $app ) {
@@ -758,6 +894,56 @@ class NvoosServiceProvider extends ServiceProvider {
 					$app->make( HttpClientInterface::class ),
 				);
 			}
+		);
+		// Transactional-email providers. The singletons exist only to keep the
+		// endpoint override in one place; credentials and the default sender are
+		// read from the settings store on every call, using the WordPress option
+		// keys, so a migrated install keeps its configuration.
+		$this->app->singleton(
+			BrevoClientInterface::class,
+			static function ( $app ) {
+				return new BrevoClient(
+					$app->make( SettingsStoreInterface::class ),
+					$app->make( HttpClientInterface::class ),
+				);
+			}
+		);
+		$this->app->singleton(
+			MailjetClientInterface::class,
+			static function ( $app ) {
+				return new MailjetClient(
+					$app->make( SettingsStoreInterface::class ),
+					$app->make( HttpClientInterface::class ),
+				);
+			}
+		);
+		$this->app->singleton(
+			MailgunClientInterface::class,
+			static function ( $app ) {
+				return new MailgunClient(
+					$app->make( SettingsStoreInterface::class ),
+					$app->make( HttpClientInterface::class ),
+				);
+			}
+		);
+		// The contact seams resolve to the send singletons: one client instance
+		// per provider, so a contact write and a send in one turn share the
+		// credentials and the endpoint override.
+		$this->app->singleton(
+			BrevoContactsClientInterface::class,
+			static fn ( $app ) => $app->make( BrevoClientInterface::class )
+		);
+		$this->app->singleton(
+			MailjetContactsClientInterface::class,
+			static fn ( $app ) => $app->make( MailjetClientInterface::class )
+		);
+		$this->app->singleton(
+			BrevoStatisticsClientInterface::class,
+			static fn ( $app ) => $app->make( BrevoClientInterface::class )
+		);
+		$this->app->singleton(
+			MailjetStatisticsClientInterface::class,
+			static fn ( $app ) => $app->make( MailjetClientInterface::class )
 		);
 		// GTmetrix needs no token exchange: the API key is the credential, read
 		// from the settings store on every call, so the singleton exists only to
@@ -925,6 +1111,20 @@ class NvoosServiceProvider extends ServiceProvider {
 			)
 		);
 
+		// Knowledge-router weights (Proposal 198 WS6). The core computes
+		// hand-set deltas per query; a host can replace them. Laravel reads
+		// `oos.okf.router_weights`. WordPress hosts pass a closure that applies
+		// `wp_mcp_ai_okf_router_weights` to the same callable.
+		$this->app->bind( HybridKnowledgeRouter::class, static function ( $app ): HybridKnowledgeRouter {
+			$configured = (array) $app['config']->get( 'oos.okf.router_weights', array() );
+
+			return new HybridKnowledgeRouter(
+				static function ( array $computed ) use ( $configured ): array {
+					return array() !== $configured ? $configured : $computed;
+				}
+			);
+		} );
+
 		// Per-user chat profiles (Proposal 015 port). The resolver is the only
 		// thing that knows where a preference is stored; the guard asks it, and
 		// the API and any panel ask the same resolver.
@@ -1004,6 +1204,42 @@ class NvoosServiceProvider extends ServiceProvider {
 			$registry->addGuard( new NecessityGuard( $registry, true, $approvals, $preApproved, $this->flagOverrides( $app ) ) );
 		} );
 
+		// Shared-state trust (Proposal 198 WS5). Three pieces, off unless
+		// `oos.shared_state_trust.enabled` is set: the turn tracker is wired into
+		// the orchestrator (which marks tool results), the access guard enforces
+		// read/write asymmetry, and the quarantine guard isolates a principal
+		// without disabling the site. The quarantine guard is registered only
+		// when the host has bound a store — the core does not ship storage.
+		$sharedTrust = (array) $this->app['config']->get( 'oos.shared_state_trust', array() );
+
+		if ( ! empty( $sharedTrust['enabled'] ) ) {
+			$this->app->afterResolving( ToolRegistry::class, function ( ToolRegistry $registry, $app ) use ( $sharedTrust ): void {
+				$registry->addGuard(
+					new SharedStateAccessGuard(
+						$registry,
+						(bool) ( $sharedTrust['block_undeclared'] ?? false ),
+						$this->flagOverrides( $app )
+					)
+				);
+
+				if ( ! $app->bound( \Nvoos\Core\Domain\Contract\QuarantineStoreInterface::class ) ) {
+					return;
+				}
+
+				$registry->addGuard(
+					new QuarantineGuard(
+						new QuarantineRegistry(
+							$app->make( \Nvoos\Core\Domain\Contract\QuarantineStoreInterface::class ),
+							(int) ( $sharedTrust['quarantine_ttl'] ?? QuarantineRegistry::DEFAULT_TTL )
+						),
+						$registry,
+						(bool) ( $sharedTrust['quarantine_block_undeclared'] ?? true ),
+						$this->flagOverrides( $app )
+					)
+				);
+			} );
+		}
+
 		// Provider router — configured once; holds mutable health/fallback
 		// state, not request/user state.
 		$this->app->singleton( ProviderRouter::class, function ( $app ) {
@@ -1063,6 +1299,21 @@ class NvoosServiceProvider extends ServiceProvider {
 			$orchestrator->setInputGuard( self::inputGuardFromSettings( $app ) );
 			$orchestrator->setOutputGuard( self::outputGuardFromConfig() );
 			$orchestrator->setHarnessProfileProvider( $app->make( HarnessProfileProviderInterface::class ) );
+
+			// Shared-state trust. Wiring the guard is what turns on leaf-level
+			// inspection, the taint marker and the per-turn tracker. Off by default,
+			// and `log` is the first stage: annotate without changing what the model
+			// sees, so false positives can be measured before anything is withheld.
+			$sharedTrust = (array) $app['config']->get( 'oos.shared_state_trust', array() );
+
+			if ( ! empty( $sharedTrust['enabled'] ) ) {
+				$orchestrator->setUntrustedContentGuard(
+					new UntrustedContentGuard(
+						(string) ( $sharedTrust['mode'] ?? UntrustedContentGuard::MODE_LOG ),
+						(string) ( $sharedTrust['strictness'] ?? PromptInjectionDetector::STRICTNESS_HIGH )
+					)
+				);
+			}
 
 			// The read-only mode hint. Advisory only — the guard in ToolRegistry
 			// is the control — but without it the model discovers the boundary by

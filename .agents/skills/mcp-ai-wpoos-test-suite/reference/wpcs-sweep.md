@@ -13,9 +13,29 @@ Applies to any tree-wide phpcs cleanup gated by the budget ratchet.
   budget (`noise` 10 absorbs run-to-run drift), no stale slack beyond
   `tolerance` 25, named sources own budgets, `zero_tolerance` sniffs must be
   zero, and the `0/0` catch-all fails on any uncovered tree.
-- **Local and CI agree exactly on errors**; warnings drift by ±1–2. Record the
-  local error count. Leave warnings alone unless the change genuinely moved
+- **Local and CI agree exactly on errors**; warnings drift by ±1–2. Record
+  the local error count. Leave warnings alone unless the change genuinely moved
   them — raising a committed budget to absorb drift is against the policy.
+
+  **Only the gate's own command is a comparable measurement.** The runner
+  executes
+  `vendor/bin/phpcs --standard=phpcs.xml.dist --report=json --basepath=. -q .`
+  in the repo root with **no `--error-severity` / `--warning-severity`
+  overrides and no cache**, so the ruleset's severities decide what counts. A
+  hand run that passes those flags reports a different total and cannot be
+  compared to the budget — 99 vs the gate's 482 on the same `addons/pro` tree
+  (2026-12-10). For triage, produce one full JSON report and iterate against
+  it without re-scanning:
+
+  ```sh
+  php -d memory_limit=2G vendor/bin/phpcs --standard=phpcs.xml.dist \
+    --report=json --basepath=. -q . > build/phpcs.json
+  php .github/scripts/phpcs-ratchet.php --check --input=build/phpcs.json
+  ```
+
+  Sub-scope scans still attribute a delta quickly —
+  `addons/pro/includes/tools/crm` linting 0/0 exonerates a new slice in a
+  minute — but never read them as the budget number.
 
 ### When it reports `Budget is stale`
 
@@ -159,6 +179,29 @@ the enclosing call so the PEAR signature rules stay satisfied. Verify with
 `git diff --check` (clean), `php -l`, and a per-source delta that shows no
 source count rising. Restricting `--sniffs` is right for measuring; wrong
 for fixing.
+
+### The safe way to use `phpcbf` for a structural refactor
+
+`phpcbf` re-indents, which makes it the obvious tool after wrapping an existing
+block in a new `foreach` or `if`. It is safe **only** under one precondition:
+the file was PHPCS-clean before you edited it.
+
+```bash
+phpcs  --standard=phpcs.xml.dist --report=summary <file>   # must be clean FIRST
+# ...structural edit, accepted with wrong indentation...
+phpcbf --standard=phpcs.xml.dist <file>
+phpcs  --standard=phpcs.xml.dist --report=summary <file>   # clean again
+git diff -U0 -- <file> | grep '^@@'                        # hunks must stay local
+```
+
+With a clean baseline every fixable violation is one you introduced, so the
+fixer cannot reach unrelated code. Without one it reformats code you never
+touched and the diff stops being reviewable.
+
+Verify the last two commands, not just the first: the hunk list is what proves
+the change stayed in the region you edited. On a 15k-line controller, a
+structural wrap plus `phpcbf` produced a 399-line diff whose every hunk sat
+inside the 330-line window being refactored — that is the pass condition.
 
 ## 4. Split deterministic from manual
 

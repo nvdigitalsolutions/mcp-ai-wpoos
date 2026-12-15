@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * ContactPage — the Contact 360 surface (Proposal 195 S2).
+ * @fileoverview ContactPage — the Contact 360 surface (Proposal 195 S2).
  *
  * One page answers origin, history and open work: a merged timeline, the
  * contact details, linked deals, campaign touches, first/last attribution and

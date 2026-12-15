@@ -175,6 +175,40 @@ if ( ! class_exists( 'WP_MCP_AI_Cost_Tracker' ) ) {
 		 * @return true|WP_Error True if within budget, WP_Error if exceeded.
 		 */
 		public static function check_budget( $assistant_id, $estimated ) {
+			/**
+			 * Filter the site-wide monthly spend cap.
+			 *
+			 * Return 0 (the default) to disable the monthly cap. The onboarding
+			 * flow supplies the cap accepted by the user.
+			 *
+			 * @param float $cap Monthly cap in USD. Default 0.
+			 */
+			$monthly_cap = (float) apply_filters( 'wp_mcp_ai_cost_tracker_monthly_cap', 0 );
+
+			if ( $monthly_cap > 0 ) {
+				$report = self::get_report( null, gmdate( 'Y-m-01' ) );
+				$spent  = 0.0;
+
+				if ( isset( $report['totals'] ) && is_array( $report['totals'] ) ) {
+					foreach ( $report['totals'] as $amount ) {
+						$spent += (float) $amount;
+					}
+				}
+
+				if ( ( $spent + $estimated ) > $monthly_cap ) {
+					return new WP_Error(
+						'cost_monthly_cap_exceeded',
+						sprintf(
+							/* translators: %1$s: amount spent, %2$s: monthly cap, %3$s: estimated cost */
+							__( 'Monthly cost cap reached. Spent: $%1$.2f of $%2$.2f. Estimated cost of this operation: $%3$.4f.', 'mcp-ai-wpoos' ),
+							$spent,
+							$monthly_cap,
+							$estimated
+						)
+					);
+				}
+			}
+
 			$budget = self::get_budget( $assistant_id );
 
 			// No budget configured — allow.
@@ -188,7 +222,7 @@ if ( ! class_exists( 'WP_MCP_AI_Cost_Tracker' ) ) {
 				return new WP_Error(
 					'cost_budget_exceeded',
 					sprintf(
-						/* translators: 1=spent, 2=budget, 3=estimated */
+						/* translators: %1$s: amount spent, %2$s: hourly budget, %3$s: estimated cost */
 						__( 'Budget limit reached. Spent: $%1$.2f of $%2$.2f. Estimated cost of this operation: $%3$.4f.', 'mcp-ai-wpoos' ),
 						$spent,
 						$budget,

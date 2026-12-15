@@ -177,6 +177,25 @@ Rules:
 - **Site option / site transient names**: same conventions, just on the network table. `set_site_transient()` names must be 167 characters or fewer.
 - **Custom table names**: `{$wpdb->prefix}myplugin_<entity>` — never hardcode `wp_` since `$wpdb->prefix` may be customized. Multisite uses per-blog prefix automatically; for network-wide tables use `$wpdb->base_prefix`.
 
+## Concurrency and the `notoptions` cache
+
+`get_option()` returning `false` does not prove the option is absent. WordPress
+caches misses in the `notoptions` group:
+
+- `wp option get foo` can report “does not exist” while `wp option list` or the
+  `wp_options` row shows a value, when a stale `notoptions` entry survives.
+- `update_option()` / `add_option()` clear the entry, but concurrent requests
+  can repopulate it; a persistent object cache keeps it across requests.
+
+For one-shot gates and locks:
+
+- Use an atomic lock (`add_option()` with a unique key, or `wp_cache_add()`),
+  not a read-then-write `get_option()` check.
+- After writing a gate, `wp_cache_delete( 'notoptions', 'options' )`.
+- A small one-shot gate can be autoloaded; do not autoload large payloads.
+- In CLI diagnostics, compare `wp option get`, `wp option list --search=…`, and
+  the raw `SELECT option_name, option_value FROM wp_options` row.
+
 ## Critical rules
 
 - **Group settings into ONE associative-array option per feature.** Not 100 scalar options.

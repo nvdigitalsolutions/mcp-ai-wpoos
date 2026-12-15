@@ -332,22 +332,26 @@ heading skip and an undescribed image into a copy of its build — `verify` exit
 1 with no CLI flag, driven only by the profile.
 
 **Coverage is not the same as count.** `output: 'server'` builds emit
-`dist/server` and prerender only the routes the scaffold opted in
-(`scaffold.ts` §ssr — Astro 7 stopped prerendering `getStaticPaths` pages in
-server mode). On a managed site the auditable HTML is therefore a **shell set**:
-eca.directory's managed build has 5 prerendered documents, while its on-demand
-routes — every activity, day, stage and designed page — are never on disk. The
-gate prints:
+`dist/server`, and the scaffold's route walk (`prerenderStaticRoutes()` in
+`scaffold.ts` — Astro 7 stopped prerendering `getStaticPaths` pages in server
+mode) flags every emitted route static **except** the explicit opt-outs: the
+PDP, the claims/account surfaces, and the managed `/api`, `/account` and
+`/preview` routes. Since that walk replaced the old hard-coded list, a managed
+build's auditable HTML is essentially the whole site — a managed build can now
+match its static build page-for-page (verified 2026-12-13).
+
+Before the walk, eca.directory's managed build prerendered only 5 shells, and
+its on-demand routes were never on disk. The gate documented that honestly:
 
 ```
 ⚠ Server-rendered build: only PRERENDERED documents were audited. …
 ✓ page structure — 5 page(s) (prerendered only)
 ```
 
-So a green line on a managed site proves the shells, not the site. Full coverage
-comes from auditing a **static** build of the same profile (139 pages on ECA) or
-from prerendering the designed routes; do not read `(prerendered only)` as
-"every page is accessible".
+If you see that line on a site that should be fully static, the walk did not
+run — treat it as a regression, not a normal managed-tier result. Full coverage
+still comes from auditing a **static** build of the same profile when the site's
+opt-outs genuinely make up most of the pages.
 
 **What it found on day one.** Run over eca.directory's 139-page *static* build it
 reported 0 errors and 2 warnings — and the warnings are the two deliberately

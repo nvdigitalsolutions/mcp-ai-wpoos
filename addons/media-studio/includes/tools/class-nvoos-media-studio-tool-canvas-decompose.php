@@ -125,7 +125,8 @@ if ( class_exists( 'NV_oOS_Media_Studio_Tool_Canvas_Base' ) && ! class_exists( '
 			$attachment = $this->resolve_attachment(
 				$document,
 				isset( $arguments['layer_id'] ) ? sanitize_text_field( (string) $arguments['layer_id'] ) : '',
-				isset( $arguments['attachment_id'] ) ? absint( $arguments['attachment_id'] ) : 0
+				isset( $arguments['attachment_id'] ) ? absint( $arguments['attachment_id'] ) : 0,
+				$this->user_id( $context )
 			);
 
 			if ( is_wp_error( $attachment ) ) {

@@ -23,33 +23,210 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 // Autoload conditional: when WP_MCP_AI_AUTOLOAD_CLASSES is true (default),
-// class-only files are skipped here because Composer's classmap resolves
-// them on-demand. This helper checks whether autoloading is active AND the
-// class defined in the file has already been loaded — if so, the require
-// is skipped.
+// class-only files that Composer's classmap can resolve are skipped here and
+// autoloaded on demand. Files with top-level side effects (bootstrap hooks,
+// init calls, helper functions, constants) are listed in
+// wp_mcp_ai_autoload_side_effect_files() and are always required eagerly.
 // To complete the autoload migration:
 // 1. Run composer dump-autoload to build the classmap from composer.json.
 // 2. Run the full test suite with WP_MCP_AI_AUTOLOAD_CLASSES enabled.
 // 3. Once validated, remove the legacy path and this helper in v1.5.0.
+if ( ! function_exists( 'wp_mcp_ai_get_composer_loader' ) ) {
+	/**
+	 * Return the Composer ClassLoader instance for this plugin's vendor tree.
+	 *
+	 * @since 1.2.36
+	 *
+	 * @return Composer\Autoload\ClassLoader|null
+	 */
+	function wp_mcp_ai_get_composer_loader() {
+		if ( ! empty( $GLOBALS['wp_mcp_ai_composer_loader'] ) && is_object( $GLOBALS['wp_mcp_ai_composer_loader'] ) ) {
+			return $GLOBALS['wp_mcp_ai_composer_loader'];
+		}
+
+		if ( class_exists( 'Composer\\Autoload\\ClassLoader', false ) && method_exists( 'Composer\\Autoload\\ClassLoader', 'getRegisteredLoaders' ) ) {
+			$vendor_dir = trailingslashit( wp_normalize_path( WP_MCP_AI_PATH . 'vendor' ) );
+			foreach ( Composer\Autoload\ClassLoader::getRegisteredLoaders() as $registered_vendor_dir => $loader ) {
+				if ( trailingslashit( wp_normalize_path( $registered_vendor_dir ) ) === $vendor_dir ) {
+					return $loader;
+				}
+			}
+		}
+
+		return null;
+	}
+}
+
+if ( ! function_exists( 'wp_mcp_ai_get_autoload_file_class_map' ) ) {
+	/**
+	 * Map plugin-relative file paths to the class Composer's classmap resolves
+	 * for that file.
+	 *
+	 * Built once per request from the already-loaded Composer ClassLoader. Only
+	 * files inside this plugin are indexed.
+	 *
+	 * @since 1.2.36
+	 *
+	 * @return array<string, string> Relative file path => class/interface/trait name.
+	 */
+	function wp_mcp_ai_get_autoload_file_class_map() {
+		static $map = null;
+
+		if ( null !== $map ) {
+			return $map;
+		}
+
+		$map    = array();
+		$loader = wp_mcp_ai_get_composer_loader();
+		if ( ! $loader || ! method_exists( $loader, 'getClassMap' ) ) {
+			return $map;
+		}
+
+		$normalize = static function ( $path ) {
+			$normalized = wp_normalize_path( $path );
+			$prefix     = '';
+			if ( preg_match( '#^([A-Za-z]:/|/)#', $normalized, $match ) ) {
+				$prefix     = $match[1];
+				$normalized = substr( $normalized, strlen( $prefix ) );
+			}
+			$segments = array();
+			foreach ( explode( '/', $normalized ) as $segment ) {
+				if ( '' === $segment || '.' === $segment ) {
+					continue;
+				}
+				if ( '..' === $segment ) {
+					array_pop( $segments );
+					continue;
+				}
+				$segments[] = $segment;
+			}
+			return $prefix . implode( '/', $segments );
+		};
+
+		$plugin_path = trailingslashit( $normalize( WP_MCP_AI_PATH ) );
+		foreach ( $loader->getClassMap() as $class_name => $file_path ) {
+			$normalized_path = $normalize( $file_path );
+			if ( 0 === strpos( $normalized_path, $plugin_path ) ) {
+				$map[ substr( $normalized_path, strlen( $plugin_path ) ) ] = $class_name;
+			}
+		}
+
+		return $map;
+	}
+}
+
+if ( ! function_exists( 'wp_mcp_ai_autoload_side_effect_files' ) ) {
+	/**
+	 * Loader-guarded files that execute at include time and must not be skipped.
+	 *
+	 * These files register hooks, call init/bootstrap helpers, define helper
+	 * functions, or run other top-level code during include, so they cannot rely
+	 * on Composer autoloading. Keep this list in sync when adding guarded requires
+	 * to loader.php — tests/test-loader-autoload-classmap.php enforces it.
+	 *
+	 * @since 1.2.36
+	 *
+	 * @return array<string, true> Relative file path => true.
+	 */
+	function wp_mcp_ai_autoload_side_effect_files() {
+		return array(
+			'includes/admin/class-wp-mcp-ai-chart-js-helper.php' => true,
+			'includes/admin/class-wp-mcp-ai-analytics-dashboard.php' => true,
+			'includes/infrastructure/wp/class-wp-mcp-ai-wp-options-store.php' => true,
+			'includes/infrastructure/wp/class-wp-mcp-ai-wp-capability-checker.php' => true,
+			'includes/infrastructure/http/class-wp-mcp-ai-wp-http-client.php' => true,
+			'includes/helpers/class-wp-mcp-ai-tool-presets-helper.php' => true,
+			'includes/class-admin-settings.php'            => true,
+			'includes/class-wp-mcp-ai-optional-components.php' => true,
+			'includes/class-wp-mcp-ai-cron-manager.php'    => true,
+			'includes/helpers/api-key-helpers.php'         => true,
+			'includes/container-helpers.php'               => true,
+			'includes/class-wp-mcp-ai-model-rate-limits-cct.php' => true,
+			'includes/class-wp-mcp-ai-dead-letter-queue.php' => true,
+			'includes/admin/sections/class-wp-mcp-ai-section-rabbitmq.php' => true,
+			'includes/class-assistant-cpt.php'             => true,
+			'includes/class-openai-client.php'             => true,
+			'includes/class-wp-mcp-ai-typesafe-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-openai-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-gemini-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-ollama-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-anthropic-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-cloudflare-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-nvidia-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-lm-studio-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-openrouter-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-digitalocean-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-baseten-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-deepseek-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-kimi-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-zai-provider-client.php' => true,
+			'includes/infrastructure/providers/class-wp-mcp-ai-huggingface-provider-client.php' => true,
+			'includes/tool-response-helpers.php'           => true,
+			'includes/class-wp-mcp-ai-session-distiller.php' => true,
+			'includes/crawler/class-wp-mcp-ai-crawler.php' => true,
+			'includes/class-wp-mcp-ai-chat-response-cache.php' => true,
+			'includes/class-wp-mcp-ai-transcript-retention.php' => true,
+			'includes/class-rest-endpoints.php'            => true,
+			'includes/class-tool-registry.php'             => true,
+			'includes/rest/class-wp-mcp-ai-asset-inventory-rest.php' => true,
+			'includes/rest/class-wp-mcp-ai-security-training-rest.php' => true,
+			'includes/rest/class-wp-mcp-ai-supplier-security-rest.php' => true,
+			'includes/rest/class-wp-mcp-ai-rest-magic-login-controller.php' => true,
+			'includes/class-wp-mcp-ai-jetengine-endpoint-report.php' => true,
+			'includes/class-wp-mcp-ai-jetengine-cct.php'   => true,
+			'includes/class-wp-mcp-ai-jetengine-assistants-cct.php' => true,
+			'includes/class-wp-mcp-ai-jetengine-ai-peers-cct.php' => true,
+			'includes/class-wp-mcp-ai-jetengine-submissions-cct.php' => true,
+			'includes/class-wp-mcp-ai-jetengine-agent-memories-cct.php' => true,
+			'includes/class-wp-mcp-ai-agent-memory-cct-bridge.php' => true,
+			'includes/class-wp-mcp-ai-agent-memory-cct-reader.php' => true,
+			'includes/conversation-import/class-wp-mcp-ai-conversation-import-memory-miner.php' => true,
+			'includes/conversation-import/class-wp-mcp-ai-conversation-import-privacy.php' => true,
+			'includes/class-wp-mcp-ai-model-pricing-checker.php' => true,
+			'includes/blocks/class-wp-mcp-ai-performance-blocks.php' => true,
+			'includes/blocks/class-wp-mcp-ai-scheduled-result-block.php' => true,
+			'includes/class-wp-mcp-ai-chatkit-integration.php' => true,
+			'includes/services/class-wp-mcp-ai-memory-tier-manager.php' => true,
+			'includes/class-wp-mcp-ai-quick-actions-handler.php' => true,
+			'includes/admin/class-wp-mcp-ai-admin-orchestration-dashboard.php' => true,
+			'includes/admin/class-wp-mcp-ai-admin-cron-manager.php' => true,
+			'includes/admin/class-wp-mcp-ai-admin-token-manager.php' => true,
+			'includes/admin/class-wp-mcp-ai-admin-multi-agent-dashboard.php' => true,
+			'includes/admin/class-wp-mcp-ai-dashboard-diagnostic.php' => true,
+			'includes/admin/class-wp-mcp-ai-mcp-server-diagnostic.php' => true,
+			'includes/admin/class-wp-mcp-ai-provider-diagnostics.php' => true,
+			'includes/admin/class-wp-mcp-ai-datasets-admin-page.php' => true,
+			'includes/admin/class-wp-mcp-ai-model-manager-ajax.php' => true,
+			'includes/admin/class-wp-mcp-ai-iso27001-badge.php' => true,
+			'includes/admin/class-wp-mcp-ai-pro-database.php' => true,
+			'includes/admin/class-wp-mcp-ai-pro-license.php' => true,
+			'includes/admin/class-wp-mcp-ai-pro-dashboard-helper.php' => true,
+			'includes/admin/class-wp-mcp-ai-pro-dashboard-diagnostic.php' => true,
+			'includes/admin/class-wp-mcp-ai-pro-dashboard-chart-settings.php' => true,
+			'includes/admin/class-wp-mcp-ai-pro-settings.php' => true,
+			'includes/class-wp-mcp-ai-cli-command.php'     => true,
+			'includes/cli/class-wp-mcp-ai-cli-chat-profile-command.php' => true,
+			'includes/tenant/init.php'                     => true,
+		);
+	}
+}
+
 if ( ! function_exists( 'wp_mcp_ai_class_exists_via_autoload' ) ) {
 	/**
 	 * Check whether a class-only file can be skipped under autoload.
 	 *
-	 * When WP_MCP_AI_AUTOLOAD_CLASSES is enabled and Composer's
-	 * classmap has loaded the class, this helper returns true so
-	 * the require_once in the loader chain can be skipped.
-	 *
-	 * Uses a filename-to-classname heuristic: strips the file
-	 * prefix and maps dashes-to-underscores via ucwords into
-	 * the canonical WP_MCP_AI_*, Interface_WP_MCP_AI_*, or
-	 * WP_MCP_AI_Trait_* class name.
+	 * When WP_MCP_AI_AUTOLOAD_CLASSES is enabled, the file is present in
+	 * Composer's classmap, the symbol is not loaded yet, and the file is not on
+	 * the side-effect blocklist, this helper returns true so the require_once in
+	 * the loader chain is skipped and Composer loads the class on demand.
 	 *
 	 * @since 1.2.0
+	 * @since 1.2.36 Use Composer's classmap instead of the filename heuristic; add side-effect blocklist.
 	 *
 	 * @param string $file_path Absolute path to a class-only PHP file.
-	 * @return bool True when the class is already loaded (the require_once
-	 *              can be skipped) OR when the file is missing (the require
-	 *              is skipped and the install degrades instead of fatalling).
+	 * @return bool True when the require_once can be skipped (class already
+	 *              loaded, Composer-autoloadable class-only file, or missing
+	 *              file with graceful degradation).
 	 */
 	function wp_mcp_ai_class_exists_via_autoload( $file_path ) {
 		if ( ! defined( 'WP_MCP_AI_AUTOLOAD_CLASSES' ) || ! WP_MCP_AI_AUTOLOAD_CLASSES ) {
@@ -59,50 +236,63 @@ if ( ! function_exists( 'wp_mcp_ai_class_exists_via_autoload' ) ) {
 			wp_mcp_ai_record_missing_file( $file_path );
 			return true;
 		}
-		// Check if the file only defines a class/interface/trait and that
-		// class is already loaded (by Composer's classmap autoloader).
-		$basename = basename( $file_path, '.php' );
-		if ( 0 === strpos( $basename, 'class-' ) ) {
-			$classname = str_replace( '-', '_', substr( $basename, 6 ) );
-			if ( 0 === strpos( $classname, 'wp_mcp_ai_' ) ) {
-				$classname = substr( $classname, 10 );
-			}
-			$classname = 'WP_MCP_AI_' . str_replace( ' ', '_', ucwords( str_replace( '_', ' ', $classname ) ) );
-			if ( class_exists( $classname, false ) || interface_exists( $classname, false ) || trait_exists( $classname, false ) ) {
-				return true;
-			}
+
+		$normalized_path = wp_normalize_path( $file_path );
+		$plugin_path     = trailingslashit( wp_normalize_path( WP_MCP_AI_PATH ) );
+		if ( 0 !== strpos( $normalized_path, $plugin_path ) ) {
+			return false;
 		}
-		if ( 0 === strpos( $basename, 'interface-' ) ) {
-			$classname = str_replace( '-', '_', substr( $basename, 10 ) );
-			if ( 0 === strpos( $classname, 'wp_mcp_ai_' ) ) {
-				$classname = substr( $classname, 10 );
-			}
-			$classname = 'Interface_WP_MCP_AI_' . str_replace( ' ', '_', ucwords( str_replace( '_', ' ', $classname ) ) );
-			if ( interface_exists( $classname, false ) ) {
-				return true;
-			}
+		$relative = substr( $normalized_path, strlen( $plugin_path ) );
+
+		$file_map = wp_mcp_ai_get_autoload_file_class_map();
+		if ( ! isset( $file_map[ $relative ] ) ) {
+			return false; // Not Composer-autoloadable — require eagerly.
 		}
-		if ( 0 === strpos( $basename, 'trait-' ) ) {
-			$classname = str_replace( '-', '_', substr( $basename, 6 ) );
-			if ( 0 === strpos( $classname, 'wp_mcp_ai_' ) ) {
-				$classname = substr( $classname, 10 );
-			}
-			$classname = 'WP_MCP_AI_Trait_' . str_replace( ' ', '_', ucwords( str_replace( '_', ' ', $classname ) ) );
-			if ( trait_exists( $classname, false ) ) {
-				return true;
-			}
+
+		$class_name = $file_map[ $relative ];
+		if (
+			class_exists( $class_name, false )
+			|| interface_exists( $class_name, false )
+			|| trait_exists( $class_name, false )
+		) {
+			return true;
 		}
-		return false;
+
+		static $side_effect_files = null;
+		if ( null === $side_effect_files ) {
+			$side_effect_files = wp_mcp_ai_autoload_side_effect_files();
+		}
+		if ( isset( $side_effect_files[ $relative ] ) ) {
+			return false;
+		}
+
+		$loader = wp_mcp_ai_get_composer_loader();
+		if ( ! $loader || ! method_exists( $loader, 'findFile' ) ) {
+			return false;
+		}
+		$resolved = $loader->findFile( $class_name );
+		if ( ! is_string( $resolved ) || '' === $resolved ) {
+			return false;
+		}
+
+		$resolved_real = realpath( $resolved );
+		$expected_real = realpath( $file_path );
+		if ( false !== $resolved_real && false !== $expected_real ) {
+			return wp_normalize_path( $resolved_real ) === wp_normalize_path( $expected_real );
+		}
+
+		return wp_normalize_path( $resolved ) === $normalized_path;
 	}
 }
 
 // ---------------------------------------------------------------------------
 // Autoload migration (v1.2.0+)
 //
-// When WP_MCP_AI_AUTOLOAD_CLASSES is true (default), class-only files are not
-// require_once'd here — Composer's classmap resolves them on-demand. Files with
-// side effects (init scripts, hook registrations) are still required. The
-// full manual require chain is preserved behind the constant set to false.
+// When WP_MCP_AI_AUTOLOAD_CLASSES is true (default), class-only files present
+// in Composer's classmap are not require_once'd here — Composer resolves them
+// on demand. Files with side effects (init scripts, hook registrations) remain
+// eagerly required via wp_mcp_ai_autoload_side_effect_files(). The full manual
+// require chain is preserved behind the constant set to false.
 // To complete the migration:
 // 1. composer dump-autoload (builds the classmap from composer.json)
 // 2. Identify files with side effects (~30 in the loader) and keep their
@@ -521,6 +711,10 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/security/
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/security/class-wp-mcp-ai-cors-guard.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/security/class-wp-mcp-ai-cors-guard.php';
 }
+
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/security/class-wp-mcp-ai-ai-safety-guard.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/security/class-wp-mcp-ai-ai-safety-guard.php';
+}
 WP_MCP_AI_CORS_Guard::init();
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/helpers/api-key-helpers.php' ) ) {
 		require_once WP_MCP_AI_PATH . 'includes/helpers/api-key-helpers.php';
@@ -841,6 +1035,9 @@ if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-
 }
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-chat-transcript-recorder.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-chat-transcript-recorder.php';
+}
+if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-transcript-retention.php' ) ) {
+	require_once WP_MCP_AI_PATH . 'includes/class-wp-mcp-ai-transcript-retention.php';
 }
 if ( ! wp_mcp_ai_class_exists_via_autoload( WP_MCP_AI_PATH . 'includes/hooks/class-wp-mcp-ai-hook-profiles.php' ) ) {
 	require_once WP_MCP_AI_PATH . 'includes/hooks/class-wp-mcp-ai-hook-profiles.php';

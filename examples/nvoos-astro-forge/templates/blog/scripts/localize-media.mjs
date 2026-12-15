@@ -41,7 +41,8 @@
  *   NVOOS_FORGE_LOCALIZE_ALL         1 = mirror every http(s) asset host
  *   NVOOS_FORGE_MEDIA_MAX_MB         per-file cap (default 25)
  *   NVOOS_FORGE_MEDIA_MAX_DOC_MB     per-document cap (default 50)
- *   NVOOS_FORGE_MEDIA_MAX_TOTAL_MB   build-wide cap (default 500)
+ *   NVOOS_FORGE_MEDIA_MAX_TOTAL_MB   build-wide cap (default: profile
+ *                                    media.maxTotalMb, else 500)
  *   NVOOS_FORGE_MEDIA_TIMEOUT_MS     per-request timeout (default 20000)
  *   WP_SITE_URL / nvoos.json url     the CMS origin (host repair + allowlist)
  */
@@ -496,7 +497,7 @@ async function main() {
 	// Documents get their own, larger cap: a catalogue PDF is legitimately tens
 	// of MB where an image that size is a mistake.
 	const maxDocBytes = Math.max( 0, Number( env( 'NVOOS_FORGE_MEDIA_MAX_DOC_MB' ) || 50 ) ) * 1024 * 1024;
-	const maxTotal = Math.max( 0, Number( env( 'NVOOS_FORGE_MEDIA_MAX_TOTAL_MB' ) || 500 ) ) * 1024 * 1024;
+	const maxTotal = Math.max( 0, Number( env( 'NVOOS_FORGE_MEDIA_MAX_TOTAL_MB' ) || ( typeof mediaPolicy.maxTotalMb === 'number' ? mediaPolicy.maxTotalMb : 500 ) ) ) * 1024 * 1024;
 	const timeoutMs = Math.max( 1000, Number( env( 'NVOOS_FORGE_MEDIA_TIMEOUT_MS' ) || 20000 ) );
 	// Proposal 140 — self-hosting webfonts and re-encoding images are opt-out,
 	// because both remove a runtime dependency on a third party.

@@ -1206,6 +1206,66 @@ describe( 'scaffold — render variant (Proposal 104 Q4)', () => {
 		} );
 		await expect(stat(path.join(target, 'src', 'pages', 'products'))).rejects.toThrow();
 	} );
+
+	it( 'ssr prerenders every emitted route, endpoints included', async () => {
+		// Astro 7 server output renders ANY route without an explicit flag on
+		// demand, so it silently leaves the artifact. NUGL lost its blog index,
+		// 404, llms.txt and every <slug>/index.md mirror this way (2026-12-13)
+		// while `astro check` stayed green. A hard-coded route list drifts the
+		// moment a template gains a page, so assert the invariant structurally.
+		const root = await tempDir();
+		const target = path.join(root, 'ssr-routes');
+		await scaffold({ profile: PROFILE, targetDir: target, template: 'blog', render: 'ssr' });
+
+		const routes: string[] = [];
+		const walk = async ( rel: string ): Promise<void> => {
+			for (const entry of await readdir( path.join( target, 'src', 'pages', rel ), { withFileTypes: true } ) ) {
+				if ( entry.name.startsWith( '_' ) ) {
+					continue; // inert to Astro
+				}
+				const next = path.join( rel, entry.name );
+				if ( entry.isDirectory() ) {
+					await walk( next );
+				} else if ( /\.(astro|md|mdx|ts|js)$/.test( entry.name ) ) {
+					routes.push( next.split( path.sep ).join( '/' ) );
+				}
+			}
+		};
+		await walk( '' );
+		expect( routes ).toContain( 'posts/index.astro' );
+
+		const missing: string[] = [];
+		const doubled: string[] = [];
+		for ( const rel of routes ) {
+			const source = await readFile( path.join( target, 'src', 'pages', rel ), 'utf8' );
+			const count = source.split( 'export const prerender' ).length - 1;
+			if ( count === 0 ) {
+				missing.push( rel );
+			} else if ( count > 1 ) {
+				doubled.push( rel );
+			}
+		}
+		expect( missing ).toEqual( [] );
+		expect( doubled ).toEqual( [] );
+
+		// The routes the old hard-coded list forgot: all static, all must ship.
+		for ( const rel of [
+			'404.astro',
+			'posts/index.astro',
+			'posts/[...parts]/index.md.ts',
+			'[slug]/index.md.ts',
+			'llms.txt.ts',
+			'robots.txt.ts',
+			'sitemap.xml.ts',
+		] ) {
+			const source = await readFile( path.join( target, 'src', 'pages', ...rel.split( '/' ) ), 'utf8' );
+			expect( source, rel ).toContain( 'export const prerender = true;' );
+		}
+
+		// The PDP is the one route that genuinely belongs on demand.
+		const pdp = await readFile( path.join( target, 'src', 'pages', 'products', '[id]', '[...slug].astro' ), 'utf8' );
+		expect( pdp ).toContain( 'export const prerender = false;' );
+	} );
 } );
 
 describe( 'scaffold — ogImages surface (Proposal 104 §4.8 / Q5)', () => {
@@ -1858,7 +1918,7 @@ describe( 'scaffold — forms bridge block (Proposal 114 §3.9)', () => {
 			expect( previewPage ).toContain( 'export const prerender = false;' );
 			expect( previewPage ).toContain( 'preview_token: token' );
 
-			expect( await readFile( path.join( target, 'server.js' ), 'utf8' ) ).toContain( "import './dist/server/entry.mjs';" );
+			expect( await readFile( path.join( target, 'server.js' ), 'utf8' ) ).toContain( "await import( './dist/server/entry.mjs' );" );
 			expect( await readFile( path.join( target, 'scripts/sync-deploy-tree.mjs' ), 'utf8' ) ).toContain( "start: 'node server.js'" );
 			// The tree must be booted before it is published: a managed manifest
 			// without dependencies installs nothing on Velocity and the release
@@ -2207,24 +2267,25 @@ describe( 'scaffold — form delivery mode (direct vs bridge)', () => {
 } );
 
 describe( 'scaffold — media policy (Proposal 139/140)', () => {
-	it( 'carries media.mode into the manifest and the env template', async () => {
+	it( 'carries the media policy into the manifest and the env template', async () => {
 		const root = await tempDir();
 		const target = path.join( root, 'media-mode' );
 		await scaffold( {
 			profile: {
 				...PROFILE,
 				deploy: { runtime: 'managed' } as SiteProfile[ 'deploy' ],
-				media: { localize: true, mode: 'local' },
+				media: { localize: true, maxTotalMb: 1200, mode: 'local' },
 			},
 			targetDir: target,
 			template: 'blog',
 		} );
 
 		const manifest = JSON.parse( await readFile( path.join( target, 'nvoos.json' ), 'utf8' ) );
-		expect( manifest.media ).toEqual( { localize: true, mode: 'local' } );
+		expect( manifest.media ).toEqual( { localize: true, maxTotalMb: 1200, mode: 'local' } );
 
 		const env = await readFile( path.join( target, '.env.example' ), 'utf8' );
 		expect( env ).toContain( 'NVOOS_FORGE_MEDIA_MODE=local' );
+		expect( env ).toContain( 'NVOOS_FORGE_MEDIA_MAX_TOTAL_MB=1200' );
 		expect( env ).toContain( 'NVOOS_FORGE_MEDIA_WEBP_QUALITY=' );
 		expect( env ).toContain( 'NVOOS_FORGE_LOCALIZE_FONTS=' );
 	} );
@@ -2368,6 +2429,33 @@ describe( 'scaffold — build policy (route conflicts)', () => {
 		await scaffold( { profile: PROFILE, targetDir: plain, template: 'blog' } );
 		const plainManifest = JSON.parse( await readFile( path.join( plain, 'nvoos.json' ), 'utf8' ) );
 		expect( plainManifest.build ).toBeUndefined();
+	} );
+} );
+
+describe( 'scaffold — incremental builds (Proposal 199)', () => {
+	it( 'writes the cacheDir and experimental flag only when the profile asks', async () => {
+		const root = await tempDir();
+		const on = path.join( root, 'incremental' );
+		await scaffold( {
+			profile: { ...PROFILE, build: { incremental: true } },
+			targetDir: on,
+			template: 'blog',
+		} );
+
+		const manifest = JSON.parse( await readFile( path.join( on, 'nvoos.json' ), 'utf8' ) );
+		expect( manifest.build ).toEqual( { incremental: true } );
+		const config = await readFile( path.join( on, 'astro.config.mjs' ), 'utf8' );
+		expect( config ).toContain( "cacheDir: './.astro-cache'" );
+		expect( config ).toContain( 'experimental: { incrementalBuild: true }' );
+
+		// Off by default: the config always carries the gated expression, but the
+		// manifest has no build block, so `incrementalBuild` is false at runtime.
+		const off = path.join( root, 'plain' );
+		await scaffold( { profile: PROFILE, targetDir: off, template: 'blog' } );
+		const offManifest = JSON.parse( await readFile( path.join( off, 'nvoos.json' ), 'utf8' ) );
+		expect( offManifest.build ).toBeUndefined();
+		const offConfig = await readFile( path.join( off, 'astro.config.mjs' ), 'utf8' );
+		expect( offConfig ).toContain( 'manifest.build?.incremental === true' );
 	} );
 } );
 

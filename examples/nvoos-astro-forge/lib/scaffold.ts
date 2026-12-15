@@ -40,6 +40,7 @@ import {
 	renderPlacesGenerated,
 } from './places-scaffold.ts';
 import { placesRouteFiles } from './places-ui.ts';
+import { claimsEnabled, claimsErrors, claimsRouteFiles } from './places-claims.ts';
 import { renderApiProxyTs, renderFormsProxyTs, renderHealthTs, renderManagedGenerated, renderMediaProxyTs, renderPreviewApiTs, renderPreviewPageTs, renderProxyHelperTs, renderRevalidateTs, renderServerShim, renderSyncDeployTree, renderVerifyDeployTree } from './managed-runtime.ts';
 import { MANAGE_BOOT_FILE, renderManageCredentialTs, renderManageGeneratedTs, renderManageLoginTs, renderManageLogoutTs, renderManageMeTs, renderManagePageTs, renderManageSessionTs, renderManageBootJs } from './manage-runtime.ts';
 import { resolveManageBundle, type ManageBundle } from './manage-bundle.ts';
@@ -75,6 +76,10 @@ export const FORGE_LIB_FILES = [
 	'gate-policy.ts',
 	'wp-client.ts',
 	'sanitize.ts',
+	// Legacy page-builder pages (TagDiv/WPBakery) keep their copy inside
+	// base64-encoded shortcode attributes. The loader normalizes them before
+	// sanitization, so the module ships with every generated project.
+	'shortcodes.ts',
 	'wp-loader.ts',
 	'fetch-proxy.ts',
 	// The form payload contract (parse + message + idempotency digest) both
@@ -340,7 +345,7 @@ export interface ForgeManifest {
 	 * generated `astro.config.mjs` set `prerenderConflictBehavior: "error"`.
 	 * Absent = Astro's `warn` default (the first path wins).
 	 */
-	build?: { strictRoutes?: boolean };
+	build?: { strictRoutes?: boolean; incremental?: boolean };
 	/** The form bridge block (114 §3.9) — endpoint/searchForms consumed by
 	 * the Form design component (env vars override at deploy time). */
 	forms?: {
@@ -365,7 +370,14 @@ export interface ForgeManifest {
 	 * post-build localizer runs. Read by astro.config.mjs, src/lib/media.ts
 	 * and scripts/localize-media.mjs (env vars override at build time).
 	 */
-	media?: { hosts?: string[]; localize?: boolean; maxFileMb?: number; mode?: 'local' | 'proxy' | 'off'; snapshot?: boolean };
+	media?: {
+		hosts?: string[];
+		localize?: boolean;
+		maxFileMb?: number;
+		maxTotalMb?: number;
+		mode?: 'local' | 'proxy' | 'off';
+		snapshot?: boolean;
+	};
 	/**
 	 * Surface toggles (104 §4.3 preset output) — the template gates its
 	 * chrome on these (search/feed links, sitemap pointer, og:image).
@@ -1111,6 +1123,19 @@ export function rewriteContentConfig(source: string, profile: SiteProfile): stri
 const DEFAULT_TOKENS: Record<string, string> = {
 	accent: '#0f6b4f',
 	'accent-ink': '#ffffff',
+	// The CTA fill (121 §5). A design layer may nominate a distinct button
+	// colour; when it does not, the CTA follows the accent. These have to live
+	// here and not only in the template: tokens_apply REPLACES the whole
+	// FORGE:tokens span with this map, so a token the template declares but
+	// this map omits is deleted on the first apply. That is how a generated
+	// directory lost --forge-cta, and why its places surface fell through to
+	// places-ui's var(--forge-cta, #1a6b5a) fallback and painted every
+	// directory CTA teal.
+	cta: 'var(--forge-accent)',
+	'cta-ink': 'var(--forge-accent-ink)',
+	// The source button shape — the template's defaults, harvested per site.
+	'cta-pad': 'var(--forge-space-sm) var(--forge-space)',
+	'cta-radius': 'var(--forge-radius-sm)',
 	ink: '#1a1a1a',
 	muted: '#6b6b6b',
 	surface: '#ffffff',
@@ -1139,6 +1164,14 @@ const DEFAULT_TOKENS: Record<string, string> = {
 	space: '1rem',
 	'space-sm': '0.5rem',
 	'space-lg': '2rem',
+	// The numeric steps the legacy-content rules reference without fallbacks
+	// (`.legacy-heading` margins). An undefined step makes the whole
+	// declaration invalid at computed-value time and collapses the spacing.
+	'space-1': '0.25rem',
+	'space-2': '0.625rem',
+	'space-3': '1.25rem',
+	'space-4': '2rem',
+	'space-5': '3rem',
 	// The site container width — a SITE measure, not a prose measure
 	// (72ch ≈ 470px at 13px body text squeezed the rebuilt bands).
 	measure: '75rem',
@@ -4779,6 +4812,17 @@ async function addPrerender(file: string): Promise<void> {
 	} catch {
 		return; // pruned surface — nothing to inject into.
 	}
+	if (source.includes('export const prerender')) {
+		return; // already declared — never double-inject.
+	}
+	if (!file.endsWith('.astro')) {
+		// A route module (.ts, including .md.ts) has no frontmatter: the export is
+		// a module-level statement, so append it. Skipping these was why /llms.txt
+		// and every /<slug>/index.md went on demand on the managed tier and
+		// silently left the artifact (NUGL, 2026-12-13).
+		await writeFile(file, source.trimEnd() + '\n\nexport const prerender = true;\n', 'utf8');
+		return;
+	}
 	const lines = source.split(/\r?\n/);
 	const fence = lines.findIndex((line) => line.trim() === '---');
 	if (fence === -1) {
@@ -4788,11 +4832,49 @@ async function addPrerender(file: string): Promise<void> {
 	if (close === -1) {
 		return; // no closing fence — not a frontmatter page.
 	}
-	if (lines.slice(0, close).some((line) => line.trim().startsWith('export const prerender'))) {
-		return; // already declared — never double-inject.
-	}
 	lines.splice(fence + 1, 0, 'export const prerender = true;');
 	await writeFile(file, lines.join('\n'), 'utf8');
+}
+
+/** Extensions Astro turns into a URL — pages and endpoints alike. */
+const ROUTE_EXTENSIONS = new Set([ '.astro', '.md', '.mdx', '.ts', '.js' ]);
+
+/**
+ * Inject `prerender = true` into every emitted route under `src/pages`.
+ *
+ * Astro 7's server output renders ANY route without an explicit flag on
+ * demand. A route that leaves the artifact that way fails silently: the build
+ * stays green, `astro check` stays green, and the page 404s in production.
+ * NUGL lost its blog index, 404, `llms.txt` and every `<slug>/index.md` mirror
+ * this way (2026-12-13).
+ *
+ * A hard-coded route list always drifts the moment a template gains a page, so
+ * the invariant here is structural: walk the tree. A route that genuinely
+ * belongs on demand declares `export const prerender = false;` and is left
+ * alone — the managed routes (`/api`, `/account`, `/preview`) are written after
+ * this runs and carry that flag themselves.
+ */
+async function prerenderStaticRoutes( pagesDir: string, relative = '' ): Promise<void> {
+	let entries;
+	try {
+		entries = await readdir( path.join( pagesDir, relative ), { withFileTypes: true } );
+	} catch {
+		return; // pruned surface.
+	}
+	for ( const entry of entries ) {
+		if ( entry.name.startsWith( '_' ) ) {
+			continue; // Astro treats an underscore segment as inert (`_og`, `_ssr`).
+		}
+		const next = relative ? path.join( relative, entry.name ) : entry.name;
+		if ( entry.isDirectory() ) {
+			await prerenderStaticRoutes( pagesDir, next );
+			continue;
+		}
+		if ( ! ROUTE_EXTENSIONS.has( path.extname( entry.name ) ) ) {
+			continue;
+		}
+		await addPrerender( path.join( pagesDir, next ) );
+	}
 }
 
 /** Scaffold the Astro project. */
@@ -5113,6 +5195,13 @@ async function scaffoldProject(
 			'deploy.manageBundle requires BOTH deploy.runtime: "managed" and deploy.manage: true — the bundle is served by the /manage page (Proposal 165 §7b).'
 		);
 	}
+	// Proposal 197 Phase 3 — the owner-account surface needs a server. Refuse
+	// before any write: a half-forged login page whose POST handler 404s is
+	// worse than no login page, and a non-http apiBase makes the BFF useless.
+	for ( const problem of claimsErrors( profile ) ) {
+		throw new Error( problem );
+	}
+
 	// Proposal 182 — the site MCP is a managed-tier surface. Validate the
 	// envelope and credential providers BEFORE any write, so a half-scaffolded
 	// project can never ship a /mcp mount with no way in (or no way to write).
@@ -5614,7 +5703,17 @@ async function scaffoldProject(
 	//       landings, detail page, JSON index, its own sitemap and the robots
 	//       override that advertises both sitemaps.
 	if (profile.places) {
-		for (const file of placesRouteFiles(profile)) {
+		for (const file of placesRouteFiles(profile, { claims: claimsEnabled(profile) })) {
+			const destination = path.join(targetDir, file.path);
+			await mkdir(path.dirname(destination), { recursive: true });
+			await writeFile(destination, file.content, 'utf8');
+		}
+	}
+
+	// 3c-5. The owner-account surface (proposal 197 Phase 3). Managed only, and
+	//       opt-in: a directory that does not want owner accounts pays nothing.
+	if (claimsEnabled(profile)) {
+		for (const file of claimsRouteFiles(profile)) {
 			const destination = path.join(targetDir, file.path);
 			await mkdir(path.dirname(destination), { recursive: true });
 			await writeFile(destination, file.content, 'utf8');
@@ -5667,15 +5766,10 @@ async function scaffoldProject(
 		// default — the SSR variant mirrors Proposal 104 P2: only the PDP
 		// is on-demand; the rest of the chrome stays build-time static (so
 		// pagefind, sitemap and the SEO surfaces keep working).
-		for (const relative of [
-			'src/pages/index.astro',
-			'src/pages/[slug].astro',
-			'src/pages/posts/[...parts].astro',
-			...(hasProducts ? ['src/pages/products/index.astro'] : []),
-			...(surfaces.search ? ['src/pages/search.astro'] : []),
-		]) {
-			await addPrerender(path.join(targetDir, ...relative.split('/')));
-		}
+		//
+		// Walk rather than list: a list drops every route it forgets, and the
+		// loss is invisible until production 404s (NUGL, 2026-12-13).
+		await prerenderStaticRoutes( path.join( targetDir, 'src', 'pages' ) );
 	}
 	if (surfaces.ogImages) {
 		// Ship the OG endpoint: move it into place, bake the brand tokens,
@@ -5776,7 +5870,16 @@ async function scaffoldProject(
 		manageBundle = profile.deploy?.manageBundle === true ? await resolveManageBundle() : undefined;
 		await mkdir(path.join(targetDir, 'src', 'lib'), { recursive: true });
 		await writeFile(path.join(targetDir, 'src', 'lib', 'managed.generated.ts'), renderManagedGenerated(true), 'utf8');
-		await writeFile(path.join(targetDir, 'src', 'lib', 'managed-proxy.ts'), renderProxyHelperTs(), 'utf8');
+		// Bake the profile's record origin as the proxy fallback: the environment
+		// variable still wins at runtime, but a managed deploy that cannot set env
+		// vars (or forgets to) still reaches the CMS instead of 502ing every image.
+		// A local profile URL is deliberately NOT baked — it would be unreachable
+		// from the hosting platform.
+		await writeFile(
+			path.join(targetDir, 'src', 'lib', 'managed-proxy.ts'),
+			renderProxyHelperTs(profile.url.startsWith('https://') ? { defaultTarget: profile.url } : {}),
+			'utf8'
+		);
 
 		// Proposal 182 — the site MCP is opt-in and MANAGED only. The runtime is
 		// copied from templates/site-mcp (never part of the public template), the
@@ -6010,7 +6113,16 @@ async function scaffoldProject(
 		},
 		// Route-conflict policy (2026-11-22): opt-in strictness for the
 		// generated astro.config.mjs. Absent = Astro's `warn` default.
-		...( profile.build?.strictRoutes ? { build: { strictRoutes: true } } : {} ),
+		// Incremental builds (Proposal 199) are opt-in too: the config flag and
+		// the per-route cacheKey contract must ship together.
+		...( profile.build?.strictRoutes || profile.build?.incremental
+			? {
+					build: {
+						...( profile.build.strictRoutes ? { strictRoutes: true } : {} ),
+						...( profile.build.incremental ? { incremental: true } : {} ),
+					},
+			  }
+			: {} ),
 		tokens: profile.tokens,
 		design: profile.design,
 		designAudit: options.strictContrast ? 'strict' : 'warn',
@@ -6045,6 +6157,9 @@ async function scaffoldProject(
 							: {} ),
 						...( profile.media.localize !== undefined ? { localize: profile.media.localize } : {} ),
 						...( profile.media.maxFileMb !== undefined ? { maxFileMb: profile.media.maxFileMb } : {} ),
+						...( profile.media.maxTotalMb !== undefined
+							? { maxTotalMb: profile.media.maxTotalMb }
+							: {} ),
 						...( profile.media.mode !== undefined ? { mode: profile.media.mode } : {} ),
 						...( profile.media.snapshot !== undefined ? { snapshot: profile.media.snapshot } : {} ),
 					},
@@ -6130,6 +6245,9 @@ async function scaffoldProject(
 			`NVOOS_FORGE_LOCALIZE_MEDIA=${profile.media?.localize === false ? '0' : ''}`,
 			'# Per-document cap in MB for linked files (catalogues, price lists).',
 			'NVOOS_FORGE_MEDIA_MAX_DOC_MB=',
+			'# Build-wide cap in MB for mirrored media (default: profile media.maxTotalMb,',
+			'# else 500). A large legacy library can exceed the default.',
+			`NVOOS_FORGE_MEDIA_MAX_TOTAL_MB=${profile.media?.maxTotalMb ?? ''}`,
 			'# Media strategy: local (mirror into dist/media), proxy (rewrite uploads',
 			'# to the managed runtime\'s same-origin /media proxy), or off. Empty =',
 			'# the profile\'s media.mode, else local for the static tier and proxy',

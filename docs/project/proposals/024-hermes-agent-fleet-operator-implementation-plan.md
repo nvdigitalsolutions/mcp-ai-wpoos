@@ -1,7 +1,7 @@
 # Hermes Agent Fleet Operator - Proposal & Comprehensive Implementation Plan
 
 **Date:** 2026-08-13
-**Status:** 🔮 PENDING
+**Status:** 🚧 PARTIALLY IMPLEMENTED — core Phases 1 and 3 shipped in `addons/fleet-operator`; see [Reconciliation (2026-12-14)](#reconciliation-2026-12-14) for the gap list.
 **Estimated Effort:** 7-11 dev-days (Phases 0-3) + 5-10 dev-days (optional Phase 4)
 **Priority:** HIGH
 **Related:** [media-worker-sidecar-proposal.md](./media-worker-sidecar-proposal.md), [sidecar-expansion-plan.md](./sidecar-expansion-plan.md), [pro-toolkit-mcp-servers-expansion-plan.md](./pro-toolkit-mcp-servers-expansion-plan.md), [orchestration-platform-comparison.md](./orchestration-platform-comparison.md)
@@ -323,3 +323,46 @@ Dependencies: none external (Hermes is user-installed); Phase 0 can start immedi
 - `includes/a2a/` — A2A agent card, client, task manager, push notifications
 - `addons/pro/includes/mcp-apps/` — per-assistant MCP app connections (OAuth client)
 - `addons/media-worker/` — sidecar patterns (do not extend; mirror the shape)
+
+---
+
+## Reconciliation (2026-12-14)
+
+The implementation landed after this plan was written. This section maps the original problem statement to the code as it stands, so a reader can separate what is shipped from what is still open. It supersedes the "Current state" paragraph in **Problem Statement** where the two disagree.
+
+### Problem-by-problem status
+
+| # | Original problem | Status | Evidence |
+|---|---|---|---|
+| 1 | **No external-operator identity** — assistant credentials bind to one assistant, not to an external operator | **Shipped.** `op_<id>.<secret>` credentials with an audience-bound site URL, mapped WP user, expiry, rate limit, and tool allowlist; secrets stored hashed; independent revocation. | `addons/fleet-operator/includes/class-wp-mcp-ai-operator-credential-repository.php` (`create()`, `verify()`, `revoke()`) |
+| 2 | **Full tool surface exposure** — filtering only possible client-side | **Shipped, two paths.** Operator: `tools/list` filtered via `wp_mcp_ai_mcp_tools_list`, `tools/call` re-checked via `wp_mcp_ai_pre_execute_tool`. Assistant: `mcp_tools_list()` / `handle_tools_list()` build from `$assistant_config['tools']`; an out-of-scope call returns `wp_mcp_ai_tool_forbidden`. | `class-wp-mcp-ai-operator-authenticator.php` (`scope_tools_list`, `enforce_tool_call`); `includes/class-wp-mcp-ai-rest-mcp-methods.php`; `includes/class-wp-mcp-ai-rest.php` |
+| 3 | **No config automation** | **Shipped.** Generates Hermes `config.yaml` + `.env`, Zed `context_servers`, Claude Desktop `mcpServers` (npx bridge), a Claude Code `.mcp.json` fragment (native HTTP, `${VAR}` header, plus the equivalent `claude mcp add` command), and a Codex `config.toml` block (`bearer_token_env_var`, timeouts, literal `enabled_tools`). Selectable with `wp mcp-ai operator config --format=` and shown in the admin page. | `class-wp-mcp-ai-operator-config-generator.php` (`generate_for_site`, `generate_zed_json`, `generate_claude_json`, `generate_claude_code_json`, `generate_codex_toml`, `generate_for_format`); `class-wp-mcp-ai-operator-cli.php` (`create()`, `config()`) |
+| 4 | **No operator attribution** | **Shipped.** Every tool execution under an operator credential logs `operator_id`, `operator_label`, `operator_user`, and success. | `class-wp-mcp-ai-operator-authenticator.php` (`audit_tool_execution` via `wp_mcp_ai_after_tool_execution`) |
+| 5 | **Protocol friction** — strict five-method enum rejected `ping` and notifications | **Shipped.** Method validation is structural only (non-empty, ≤ 200 chars, safe characters); unknown but well-formed methods return JSON-RPC `-32601`. | `includes/rest/class-wp-mcp-ai-rest-mcp-controller.php` (`validate_mcp_method`, since 1.1.52) |
+
+### Also shipped, beyond the original phase text
+
+- **Read-only mode** (`--mode=read`): refuses write-capable tools with `wp_mcp_ai_operator_read_only` at call time. Note that `tools/list` filters by allowlist only, so a write tool in the allowlist is still listed; the refusal is at execution.
+- **Admin surface**: **Settings → External Operators** issues credentials, previews scoped tools, and shows generated fragments.
+- **WP-CLI surface**: `wp mcp-ai operator <create|list|revoke|config>`, with `--format=hermes|zed|claude-desktop|claude-code|codex` on `create` and `config`.
+- **In-tree skills pack**: `addons/fleet-operator/skills/nvoos/{nvoos-approvals,nvoos-operations,nvoos-site-context}`.
+- **Tests**: `tests/fleet-operator/test-fleet-operator.php`, `tests/fleet-operator/test-operator-config-generator-zed.php`.
+- **Runbook**: `docs/operations/fleet/hermes-operator-setup.md`.
+
+### Remaining gaps (ordered by value)
+
+1. **Per-operator upstream identity at the public gateway.** `mcp.nvoos.pro` authenticates callers with gateway public keys and forwards with a Fleet Operator token; individual operators are not distinguishable at the site. Operator attribution therefore applies to direct site connections, not to gateway-mediated ones.
+2. **Strict scope remains opt-in and is assistant-based.** `mcp_require_assistant_scope` defaults to off, so an assistant-less request still receives the full registry. Enabling it rejects requests that resolve to no assistant — including operator-credential requests on a site with no `default_assistant`, because an `op_` credential maps to a user, not an assistant. If you enable it alongside operators, set a default assistant whose tool list is at least as broad as every operator allowlist (the lists are intersected). See the runbook's §6.1.
+3. **Phase 4** (fleet hub, A2A operator verification) is unchanged and still gated on dogfooding.
+4. **Skills-pack distribution.** The pack ships in-tree. Decision 3's public `nvoos-hermes-skills` tap repo is not evidenced in this tree.
+
+### Corrected claims
+
+- The original **Problem Statement** says tool filtering "can only be configured client-side". That is no longer true for either credential tier; server-side filtering is the default.
+- The original **Phase 0** premise that protocol friction blocks a real Hermes handshake was fixed in `validate_mcp_method`; keep the empirical handshake test as a regression check, not as a blocker.
+
+### Related docs updated with this reconciliation
+
+- [`207-tailscale-remote-agent-access-proposal.md`](./207-tailscale-remote-agent-access-proposal.md) — D-15 and §5.5 now describe the shipped External Operator tier and its remaining gaps.
+- [`207-tailscale-remote-agent-access-research.md`](./207-tailscale-remote-agent-access-research.md) — §3.7 and §6 updated with code-verified status.
+- [`docs/operations/agent-host/coding-agent-mcp-tools.md`](../../operations/agent-host/coding-agent-mcp-tools.md) — the coding-agent runbook for both credential tiers.

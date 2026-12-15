@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * StageBadge — the pipeline-stage chip used across the CRM surfaces.
+ * @fileoverview StageBadge — the pipeline-stage chip used across the CRM surfaces.
  *
  * WCAG 1.4.1: the chip always carries the stage's text label; the glyph and
  * colour are additive, never the only signal. The stage is also exposed via

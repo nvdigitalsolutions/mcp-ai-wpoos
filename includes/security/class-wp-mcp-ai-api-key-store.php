@@ -61,6 +61,10 @@ if ( ! class_exists( 'WP_MCP_AI_Api_Key_Store' ) ) {
 			'connected_app_docs_hub_token'        => 'Docs Hub App Token',
 			'connected_app_media_studio_token'    => 'Media Studio App Token',
 			'connected_app_document_editor_token' => 'Document Editor App Token',
+			// Onboarding cloud tokens (Proposal 197). Stored encrypted, never
+			// displayed in the admin UI, and revoked on disconnect.
+			'onboarding_cloud_access_token'       => 'NV oOS Cloud Access Token',
+			'onboarding_cloud_refresh_token'      => 'NV oOS Cloud Refresh Token',
 		);
 
 		/**

@@ -9,7 +9,7 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
 
 - Canonical source: `addons/mcp-gateway/` (Node, express, zero-added-deps, env-configured, fail-closed).
 - One-way mirror: `nvdigitalsolutions/nvoos-mcp-gateway` (`main`) via `.github/workflows/sync-mcp-gateway.yml` — snapshot commit per sync, no `--force`, version-guarded (older `package.json` versions are skipped). Never commit to the mirror directly.
-- Deploy target: Cloudways Velocity at **`https://mcp.nvoos.pro`**. Auto-deploy fires on the mirror push; env vars are dashboard-only (no Cloudways API/MCP surface for Velocity).
+- Deploy target: Cloudways Velocity at **`https://mcp.nvoos.pro`** (app `6711241`, server `1677389`, repo `nvdigitalsolutions/nvoos-mcp-gateway@main`). Auto-deploy is enabled on the link, but it has silently missed pushes — on 2026-12-14 the mirror advanced three times (0.3.5, 0.3.6, 0.4.0) and nothing deployed until a console Redeploy. The Cloudways MCP `velocity_tools` surface is **read-only with the current token**: app / build-config / deployment-history / env-var reads work, but every write (`velocity_build_config_update` with `deploy: true`, `velocity_env_vars_upsert`) returns `403 insufficient_scope`. Deploys and env edits need the console.
 - Tracking issue: **#6902**. Deploy guide: `docs/operations/deployment/mcp-gateway-velocity-setup.md`. Submission pack: `docs/operations/deployment/mcp-gateway-directory-submission.md`.
 
 ## Live map (verified 2026-11-03)
@@ -49,6 +49,19 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
 - Rotation: new key in `GATEWAY_PUBLIC_KEYS`, old one in
   `GATEWAY_PUBLIC_KEYS_PREVIOUS` (accepted with a one-time warning), remove
   once consumers switched.
+- **The logged identity is never the key** (0.3.7): `GATEWAY_KEY_LABELS`
+  (`key=label;…` or a JSON object) names keys; request logs, audit-sink
+  events, quota scopes, rate-limit buckets, the policy-sim recorder and
+  `GET /admin/policy` all carry the label, or a stable `k_<digest>`
+  fingerprint when unlabelled. Label every operator/client key so audit
+  lines are readable — e.g.
+  `GATEWAY_KEY_LABELS=<demo-key>=demo;<client-key>=client-a`. Labels must
+  be unique (they scope quotas); malformed or duplicate labels fail the
+  boot, a label for an unconfigured key only warns.
+- `GEO_MAP` and policy `rule.key` accept the raw key, the label or the
+  fingerprint. Prefer the label in rules: the recorder stores only the
+  safe identity, so a raw-key rule matches live but cannot be replayed by
+  `/admin/policy-sim` — 0.3.7 logs a boot warning for such rules.
 - `PUBLIC_SITE_SLUGS` (added 2026-11-01, PR #7347): comma-separated slugs
   visible on the public `/health`; unset/`*` = all (legacy). Hidden sites
   stay invisible publicly and their degradation does not flip the public
@@ -97,6 +110,20 @@ Symptom: `tools/list` → `_meta.gateway.errors.<slug>: "upstream error (401)"`
   header + RFC 9558 `RateLimit-*` headers (the policy layer).
 - **Restart clock**: `uptime` tells when the app last restarted — compare
   against the mirror-sync time to judge whether a deploy landed.
+- **Redeploy is a console action** (verified 2026-12-14). Read state
+  headlessly instead: `velocity_app_list` → app `6711241`,
+  `velocity_deployment_history_list` → last `commit_sha`/`status`,
+  `velocity_build_config_get`, `velocity_env_vars_list` (returns values, so
+  treat the output as secret). To ship: console → **Deployment Settings →
+  Save & Deploy**, or **Deployments → Redeploy** (pulls HEAD of `main`).
+- **Auto-deploy can miss pushes silently.** On 2026-12-14 the link was
+  `active` with `auto_deploy: true`, the mirror advanced three times, and no
+  deployment record was created — production stayed on 0.3.4 for ~3.6 days
+  while the mirror was on 0.4.0. The sync workflow's `deploy-verify` job now
+  polls `/health` after each push and fails on a version mismatch; it does not
+  redeploy (writes are console-only), so compare `/health` `version` with
+  `addons/mcp-gateway/package.json` and redeploy from the console when they
+  differ.
 - **Stale deploy** (mirror advanced, `/health` version behind, uptime older
   than the sync): Velocity auto-deploy missed it → Deployment Manager shows
   a commit not in the mirror history → disconnect/reconnect the GitHub repo
@@ -134,6 +161,43 @@ token claims**, not just tool/site/key/time/country:
 forms are the resource URI, its trailing-slash form and the `/mcp` or parent
 form; a bare host never satisfies an endpoint resource. This is PD-2 rule 4
 (`docs/project/proposals/decisions/177-PD-2-identity-and-claims.md`).
+
+## Cloudflare Access — people & clients (Proposal 206, 0.4.0)
+
+Identity in front of a *separate* hostname (`mcp-private.nvoos.pro`); the
+public edge never depends on it. People authenticate with SSO and the gateway
+receives a per-person identity — nothing for them to install.
+
+```env
+GATEWAY_ACCESS_TEAM_DOMAIN=https://<team>.cloudflareaccess.com
+GATEWAY_ACCESS_AUD=<application AUD tag>
+GATEWAY_ACCESS_DEFAULT_SITES=<slug>
+GATEWAY_ACCESS_REQUIRED_HOSTS=mcp-private.nvoos.pro   # optional, recommended
+```
+
+- Verify the **`Cf-Access-Jwt-Assertion` header**, never the `CF_Authorization`
+  cookie, and never `Cf-Access-Authenticated-User-Email` (unsigned and
+  forgeable by anyone reaching the origin).
+- Checks: RS256 only; `kid` → `/cdn-cgi/access/certs`; exact `iss` (team
+  domain); exact `aud` (the AUD tag is opaque hex, not a URL); `exp`/`nbf` with
+  60 s skew; `type: app` (an `org` global-session token is rejected).
+- Identity: a person maps to `access:<sub>` with the email as label; a service
+  token maps to `access:svc:<client-id>`. Policy can match either form, or
+  `claims.email`.
+- Fail closed: a bad token is never downgraded to a static key; no
+  `GATEWAY_ACCESS_DEFAULT_SITES` → 403 `no_sites_bound`; hosts in
+  `GATEWAY_ACCESS_REQUIRED_HOSTS` reject a key-only request (origin bypass).
+- **The origin must be Cloudflare-only** (Tunnel or a Cloudflare IP
+  allowlist). JWT verification cannot stop direct-to-origin traffic.
+- Scripts use **service tokens** (`CF-Access-Client-Id` / `-Secret`); they
+  still produce a JWT, so attribution works. Interactive MCP clients (Claude
+  Desktop, Cursor, ChatGPT) cannot complete an Access login — keep them on the
+  public host with a scoped key.
+- AUD tag: Zero Trust → Access controls → Applications → Edit → Application
+  Audience tag. Stable unless the application is recreated.
+- Key rotation: Cloudflare rotates the signing key every 6 weeks and keeps the
+  old one for 7 days; the gateway's 5-minute JWKS TTL plus refetch-on-unknown
+  `kid` covers it — never pin a key.
 
 ## OAuth 2.1 / ChatGPT connector (Proposal 099, Phases 0–3 shipped 2026-11-01)
 
@@ -259,11 +323,13 @@ this is the directory discoverability layer). Plan doc:
   `tools/call demo_get_environment_status` (live WP/PHP/plugin report).
   Upstream annotations verified: `readOnlyHint: true` both; `openWorldHint`
   true only for `deep_research` (matches plan E.5 expectations).
-- **Registry listing** — ✅ **0.3.2** republished 2026-12-04; **0.3.3
-  published 2026-12-10** (demo key in the description, WordPress-only
-  copy — immutable) and **0.3.4 staged 2026-12-10** with the final
-  `NV oOS WordPress and Laravel MCP gateway` description (95 chars).
-  Publish 0.3.4 and mark 0.3.3 `deprecated`. Re-run
+- **Registry listing** — ✅ **0.3.2** republished 2026-12-04; **0.3.3**
+  published 2026-12-10 (demo key in the description, WordPress-only copy —
+  immutable) and **0.3.4 staged 2026-12-10** with the final `NV oOS WordPress
+  and Laravel MCP gateway` description (95 chars). The repo now carries
+  **0.4.0** (protocol negotiation, `MCP-Protocol-Version` validation, key
+  labels/fingerprints, Cloudflare Access identity); publish 0.4.0 and mark the
+  superseded 0.3.3/0.3.4 versions `deprecated`. Re-run
   `mcp-publisher login github` (the JWT expires) + `publish` from
   `addons/mcp-gateway/` on every version bump.
 - **Walkthrough recording (D.2)**: gateway-side demo recorded
@@ -289,12 +355,12 @@ Two marketplace-installable distributions, both pointing at the same gateway:
 
 - **Gateway addon plugin** — `addons/mcp-gateway/.claude-plugin/`
   (`nvoos-mcp-gateway`; manifest `version` tracks the gateway release,
-  currently 0.3.2). Marketplace `nvoos-marketplace` ships in the same
+  currently 0.4.0). Marketplace `nvoos-marketplace` ships in the same
   folder, so the mirror installs by name:
   `/plugin marketplace add nvdigitalsolutions/nvoos-mcp-gateway` →
   `/plugin install nvoos-mcp-gateway@nvoos-marketplace`.
 - **Slim directory plugin** — `addons/claude-gateway-plugin/` (`nvoos-gateway`,
-  0.1.1; plugin-only files + icon + `docs/` privacy/terms Pages scaffold).
+  0.1.3; plugin-only files + icon + `docs/` privacy/terms Pages scaffold).
   Marketplace `nvoos-claude-marketplace`; mirror
   `nvdigitalsolutions/nvoos-claude-gateway-plugin` (sync via
   `sync-claude-gateway-plugin.yml` — subtree split + force-push, secret
@@ -310,6 +376,22 @@ root; deliberately not shipped in the plugin distribution, which keeps the
 directory scan clean) checks the manifest, marketplace catalog, component
 front matter, and README/LICENSE requirements; the sync workflow runs it in
 a `validate` job.
+
+Manifest hygiene (0.1.3+, after the 2026-12-14 directory findings): the
+Anthropic automated review gates **key-based sign-in** and **third-party
+egress** behind human review — both are intrinsic to a remote gateway, so
+the response is an appeal, never a behaviour change. Keep the demo
+credential literal **out of `plugin.json` and `marketplace.json`** (an
+opaque token in metadata reads as a bundled secret); it may live in the
+README, the `connect` command and the `gateway` skill, and the live value
+always renders at `https://mcp.nvoos.pro/`. Do **not** add `network` (or
+any other field outside the directory's whitelist): for unverified
+organizations the directory refuses every top-level field Claude Code
+does not read, and its allowed extras are only `categories`, `tags`,
+`contributors`, `_comment` and `$comment`. 0.1.2 shipped `network.hosts`
+and was refused for it. The listing icon must sit at
+**`.claude-plugin/icon.png`** (`.jpg` for JPEG) with `icon` pointing
+there — `assets/icon.png` also raised a finding.
 
 OAuth alternative: the gateway's RFC 9728 metadata + Auth0 DCR are what
 Claude Code's `/mcp` OAuth flow discovers — documented in the slim
@@ -354,6 +436,43 @@ yet recorded end-to-end from Claude Code.
   run targeted files instead — `node --test src/routes/health.test.js
   src/utils/config.test.js src/middleware/auth.test.js`). `node --test <dir>`
   does not recurse — pass explicit files or the package script.
+
+## Private plane — Tailscale / Aperture (Proposal 206, piloted 2026-12-14)
+
+The public edge never depends on this. Aperture is an optional aggregator in
+front of the gateway for operator/internal agents.
+
+| Item | Value |
+|---|---|
+| Connector | `protocol: mcp`, `url: https://mcp.nvoos.pro/mcp`, `auth: bearer_token` |
+| Required option | `disable_standalone_sse: true` before gateway `0.3.5`; optional after (SSE GET now returns `405`) |
+| Labels | `["nvoos","private"]` (grants target `label:` names) |
+| Grant path | `<connectorID>/tools/<tool>` — e.g. `nvoos/tools/demo_get_environment_status` |
+| Secret storage | Aperture keeps a `keyid:` reference, not the raw key |
+| Retention | Zero retention; purge `captures` + `tools`; review hooks |
+
+Why the flag was required: before `0.3.5` the gateway downgraded `initialize`
+`2025-11-25` → `2024-11-05` and answered `GET /mcp` with JSON discovery, so
+Aperture's legacy connect waited on a stream that never arrives and reported
+`TOOLS: None`. `0.3.5` accepts `2025-11-25` and returns `405` for an SSE GET;
+the flag is now optional.
+
+Pilot rules:
+
+- Grant **one read-only tool**, never `demo_*` (`deep_research` is
+  `readOnlyHint: false`).
+- Policy rules: label the key (`GATEWAY_KEY_LABELS`) and put the label in
+  `rule.key`. From 0.3.7 `gatewayKeyId` is the label/fingerprint, not the raw
+  key; a raw-key rule still matches live but cannot be replayed by
+  `/admin/policy-sim`. Pair policy with the upstream Fleet Operator allowlist
+  and the Aperture grant.
+- A config save can restart the Aperture node: a `502` naming the tailnet host
+  for ~30 s is a restart, not a connector failure.
+- Verify with the chat tool picker (`nvoos 1/1`) and `Admin → Logs`
+  attribution.
+- People/clients on unmanaged devices: a separate hostname behind Cloudflare
+  Access, with `Cf-Access-Jwt-Assertion` validated and mapped to
+  `gatewayClaims`. Never gate the public `mcp.nvoos.pro`.
 
 ## Cross-references
 

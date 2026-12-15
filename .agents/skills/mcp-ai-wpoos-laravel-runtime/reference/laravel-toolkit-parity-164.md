@@ -205,3 +205,26 @@ catch-up repaired them.
 (~1,388 → ~1,402); total **~1,762**; the 317 classes above are dual-layer and
 described, not counted.
 
+## Places family (Proposal 164, slices A–E; measured 2026-12-11)
+
+`places` closes at **11 / 13**. The two remaining slugs carry recorded deferrals:
+`import_places_from_html` (needs an HTML parser with its own tests) and
+`find_bookable_places` (needs the booking availability contract). No slug is
+undecided.
+
+Across all 53 toolkits the baseline is **462 ported / 9 declined / 94 deferred /
+408 remaining**; the readiness audit is **733 rows, 714 servable, no violations**.
+
+Two rules this family worked out:
+
+- **Opt-in contracts, never a wider base interface.** Filters and enrichment each
+  added their own interface plus a scanning fallback (`ScanningPlaceFilterStore`,
+  `ScanningPlaceEnrichmentStore`); widening `PlaceStoreInterface` would break the
+  WordPress host in `addons/pro/includes/places/`.
+- **Residual-only JSON.** `Place` models the five aggregate fields
+  (`parent_place_id`, `relationship_type`, `source_url`, `review_distribution`,
+  `details`), and the adapters remove the modelled keys from `details` on write,
+  so one fact never travels twice; `PlaceDraft` lifts them back out at the tool
+  edge. `update_place` is PATCH: omitted keeps, `null` clears, an empty list
+  clears a collection.
+

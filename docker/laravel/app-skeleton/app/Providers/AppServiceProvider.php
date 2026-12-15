@@ -575,6 +575,10 @@ class AppServiceProvider extends ServiceProvider
         // tokens and a stream holds the connection, so it gets its own budget.
         $openaiLimit = app()->environment(['local', 'testing']) ? 60000 : 60;
         RateLimiter::for('openai', fn (Request $request) => Limit::perMinute($openaiLimit)->by($request->user()?->id ?: $request->ip()));
+        // ACP bridge (Proposal 208): a prompt turn spends provider tokens and a
+        // stream holds the connection, so it gets its own per-user budget.
+        $acpLimit = app()->environment(['local', 'testing']) ? 60000 : 60;
+        RateLimiter::for('acp', fn (Request $request) => Limit::perMinute($acpLimit)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('tools', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('console', fn (Request $request) => Limit::perMinute($consoleLimit)->by($request->user()?->id ?: $request->ip()));

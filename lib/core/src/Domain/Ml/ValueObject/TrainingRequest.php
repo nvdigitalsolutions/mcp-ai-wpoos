@@ -27,6 +27,15 @@ final class TrainingRequest
     public const SPLIT_TEMPORAL   = 'temporal';
     public const SPLIT_GROUP      = 'group';
 
+    public const DEGRADATION_NONE     = 'none';
+    public const DEGRADATION_STANDARD = 'standard';
+
+    /** @var list<string> */
+    public const DEGRADATION_MODES = array(
+        self::DEGRADATION_NONE,
+        self::DEGRADATION_STANDARD,
+    );
+
     /** @var list<string> */
     public const SPLIT_POLICIES = array(
         self::SPLIT_AUTO,
@@ -40,6 +49,8 @@ final class TrainingRequest
      * @param list<array<string,mixed>> $rows        Row maps.
      * @param list<string>              $featureKeys Explicit feature columns.
      * @param array<string,mixed>       $params      Hyperparameters.
+     * @param array<string,mixed>       $metricBaseline Comparison against a supplied metric map.
+     * @param string                    $degradation    Robustness suite mode (`none` or `standard`).
      */
     public function __construct(
         public readonly string $algorithm,
@@ -61,7 +72,10 @@ final class TrainingRequest
         public readonly bool $async = false,
         public readonly ?string $idempotencyKey = null,
         public readonly ?MlBudget $budget = null,
-        public readonly int|string|null $createdBy = null
+        public readonly int|string|null $createdBy = null,
+        public readonly ?DatasetContract $datasetContract = null,
+        public readonly array $metricBaseline = array(),
+        public readonly string $degradation = self::DEGRADATION_NONE
     ) {
         if (trim($this->algorithm) === '') {
             throw new InvalidArgumentException('TrainingRequest algorithm must not be empty.');
@@ -85,6 +99,35 @@ final class TrainingRequest
 
         if ($this->splitPolicy === self::SPLIT_GROUP && ($this->entityKey === null || $this->entityKey === '')) {
             throw new InvalidArgumentException('TrainingRequest group split requires an entity key.');
+        }
+
+        if ($this->metricBaseline !== array()) {
+            $direction = $this->metricBaseline['direction'] ?? array();
+            if (! is_array($direction)) {
+                throw new InvalidArgumentException('TrainingRequest metric baseline direction must be a map.');
+            }
+
+            foreach ($direction as $metric => $value) {
+                if (! in_array($value, array('higher', 'lower'), true)) {
+                    throw new InvalidArgumentException(
+                        'TrainingRequest metric baseline direction for ' . (string) $metric . ' must be higher or lower.'
+                    );
+                }
+            }
+
+            $baseline = $this->metricBaseline['baseline'] ?? array();
+            if (! is_array($baseline)) {
+                throw new InvalidArgumentException('TrainingRequest metric baseline must be a map.');
+            }
+
+            $tolerance = $this->metricBaseline['tolerance'] ?? array();
+            if (! is_array($tolerance)) {
+                throw new InvalidArgumentException('TrainingRequest metric baseline tolerance must be a map.');
+            }
+        }
+
+        if (! in_array($this->degradation, self::DEGRADATION_MODES, true)) {
+            throw new InvalidArgumentException('TrainingRequest degradation mode is not supported.');
         }
     }
 
@@ -117,6 +160,9 @@ final class TrainingRequest
             'idempotency_key'     => $this->idempotencyKey,
             'budget'              => $this->budget?->toArray(),
             'created_by'          => $this->createdBy,
+            'dataset_contract'    => $this->datasetContract?->toArray(),
+            'metric_baseline'     => $this->metricBaseline,
+            'degradation'         => $this->degradation,
         );
     }
 
@@ -155,6 +201,19 @@ final class TrainingRequest
             $created_by = $data['created_by'];
         }
 
+        $dataset_contract = null;
+        if (isset($data['dataset_contract']) && is_array($data['dataset_contract'])) {
+            $dataset_contract = DatasetContract::fromArray($data['dataset_contract']);
+        }
+
+        $metric_baseline = isset($data['metric_baseline']) && is_array($data['metric_baseline'])
+            ? $data['metric_baseline']
+            : array();
+
+        $degradation = isset($data['degradation']) && is_string($data['degradation'])
+            ? (string) $data['degradation']
+            : self::DEGRADATION_NONE;
+
         return new self(
             isset($data['algorithm']) ? (string) $data['algorithm'] : '',
             isset($data['name']) ? (string) $data['name'] : '',
@@ -175,7 +234,10 @@ final class TrainingRequest
             ! empty($data['async']),
             isset($data['idempotency_key']) ? (string) $data['idempotency_key'] : null,
             $budget,
-            $created_by
+            $created_by,
+            $dataset_contract,
+            $metric_baseline,
+            $degradation
         );
     }
 }

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: NV oOS Fleet Operator (Hermes)
  * Description: Scoped external-operator credentials, server-side tool allowlisting, audit attribution, and Hermes config generation so a supervisor agent (Hermes or any MCP/A2A host) can operate this site within a declared scope.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: NV Digital Solutions
  * Author URI: https://nvdigitalsolutions.com
  * License: GPL-3.0-or-later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WP_MCP_AI_FLEET_OPERATOR_VERSION', '1.0.0' );
+define( 'WP_MCP_AI_FLEET_OPERATOR_VERSION', '1.1.0' );
 define( 'WP_MCP_AI_FLEET_OPERATOR_FILE', __FILE__ );
 define( 'WP_MCP_AI_FLEET_OPERATOR_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WP_MCP_AI_FLEET_OPERATOR_URL', plugin_dir_url( __FILE__ ) );

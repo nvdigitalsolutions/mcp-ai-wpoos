@@ -269,13 +269,19 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			// Register ACP Transport REST endpoints.
 			$acp_dispatcher_file = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-jsonrpc-dispatcher.php';
 			$acp_session_file    = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-manager.php';
+			$acp_store_file      = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
+			$acp_perm_file       = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-permission-store.php';
+			$acp_principal_file  = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-principal.php';
 			$acp_bridge_file     = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-bridge.php';
 			$acp_server_file     = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-server.php';
 			$acp_transport_file  = WP_MCP_AI_PATH . 'includes/acp/transport/class-wp-mcp-ai-acp-transport-http.php';
-			if ( file_exists( $acp_dispatcher_file ) && file_exists( $acp_session_file ) && file_exists( $acp_bridge_file ) && file_exists( $acp_server_file ) && file_exists( $acp_transport_file ) ) {
-				require_once $acp_dispatcher_file;
+			if ( file_exists( $acp_dispatcher_file ) && file_exists( $acp_session_file ) && file_exists( $acp_store_file ) && file_exists( $acp_perm_file ) && file_exists( $acp_principal_file ) && file_exists( $acp_bridge_file ) && file_exists( $acp_server_file ) && file_exists( $acp_transport_file ) ) {
+				require_once $acp_store_file;
+				require_once $acp_perm_file;
+				require_once $acp_principal_file;
 				require_once $acp_session_file;
 				require_once $acp_bridge_file;
+				require_once $acp_dispatcher_file;
 				require_once $acp_server_file;
 				require_once $acp_transport_file;
 
@@ -285,6 +291,11 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 						// Only mount the ACP server if enabled in settings.
 						$settings = get_option( 'wp_mcp_ai_settings', array() );
 						if ( empty( $settings['enable_acp_server'] ) ) {
+							return;
+						}
+
+						// The shared ACP core requires PHP 8.2+ (lib/core); skip mounting otherwise.
+						if ( ! class_exists( 'Nvoos\\Core\\Application\\Acp\\AcpJsonRpcDispatcher' ) ) {
 							return;
 						}
 
@@ -3533,87 +3544,126 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			$max_requests = isset( $settings['rate_limit_requests'] ) ? absint( $settings['rate_limit_requests'] ) : 100;
 			$time_window  = isset( $settings['rate_limit_window'] ) ? absint( $settings['rate_limit_window'] ) : 3600;
 
-			// Create a unique key. Guests (user_id=0) get an IP-based
-			// key to prevent one attacker from exhausting the global quota.
-			if ( $user_id > 0 ) {
-				$transient_key = 'wp_mcp_ai_rate_limit_user_' . $user_id;
-			} else {
-				$client_ip     = isset( $_SERVER['REMOTE_ADDR'] )
-					? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) )
-					: 'unknown';
-				$transient_key = 'wp_mcp_ai_rate_limit_ip_' . md5( $client_ip . wp_salt( 'nonce' ) );
-			}
-			$now          = time();
-			$window_state = get_transient( $transient_key );
+			// Resolve the buckets from the `rate_limit_by` setting. The client IP
+			// comes from the proxy-aware helper rather than REMOTE_ADDR: behind
+			// Cloudflare or Varnish the raw peer is the edge, which collapses a
+			// per-client limit into one shared bucket (OWASP API4:2023).
+			$transient_keys = $this->resolve_rate_limit_keys(
+				$user_id,
+				$settings,
+				'wp_mcp_ai_rate_limit_user_',
+				'wp_mcp_ai_rate_limit_ip_'
+			);
 
-			if ( false === $window_state ) {
-				// First request in this time window, start counting.
-				set_transient(
-					$transient_key,
-					array(
-						'count'      => 1,
-						'first_seen' => $now,
-					),
-					$time_window
-				);
-				return true;
-			}
+			$now = time();
 
-			// Normalize legacy integer-only payloads written before 1.1.71.
-			if ( is_numeric( $window_state ) ) {
-				$window_state = array(
-					'count'      => max( 0, (int) $window_state ),
-					'first_seen' => $now,
-				);
-			} elseif ( ! is_array( $window_state ) ) {
-				$window_state = array(
-					'count'      => 0,
-					'first_seen' => $now,
-				);
-			}
+			foreach ( $transient_keys as $transient_key ) {
+				$window_state = get_transient( $transient_key );
 
-			$current_count = isset( $window_state['count'] ) ? max( 0, absint( $window_state['count'] ) ) : 0;
-			$first_seen    = isset( $window_state['first_seen'] ) ? absint( $window_state['first_seen'] ) : $now;
-			$window_end    = $first_seen + $time_window;
-			$remaining     = max( 0, $window_end - $now );
-
-			// The fixed window elapsed: start a fresh one.
-			if ( $remaining <= 0 ) {
-				set_transient(
-					$transient_key,
-					array(
-						'count'      => 1,
-						'first_seen' => $now,
-					),
-					$time_window
-				);
-				return true;
-			}
-
-			if ( $current_count >= $max_requests ) {
-				// Rate limit exceeded.
-				WP_MCP_AI_Logger::log_event(
-					'rate_limit_exceeded',
-					sprintf(
-						'User %d exceeded rate limit of %d requests per %d seconds.',
-						$user_id,
-						$max_requests,
-						$time_window
-					),
-					array(
-						'user_id'      => $user_id,
-						'max_requests' => $max_requests,
-						'time_window'  => $time_window,
-						'ip_address'   => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown',
-					)
-				);
-
-				// Log to the security audit table for SIEM / dashboard visibility.
-				if ( class_exists( 'WP_MCP_AI_Security_Audit_Logger' ) ) {
-					WP_MCP_AI_Security_Audit_Logger::log_event(
-						WP_MCP_AI_Security_Audit_Logger::EVENT_RATE_LIMIT_HIT,
-						$user_id,
+				if ( false === $window_state ) {
+					// First request in this time window, start counting.
+					set_transient(
+						$transient_key,
 						array(
+							'count'      => 1,
+							'first_seen' => $now,
+						),
+						$time_window
+					);
+					continue;
+				}
+
+				// Normalize legacy integer-only payloads written before 1.1.71.
+				if ( is_numeric( $window_state ) ) {
+					$window_state = array(
+						'count'      => max( 0, (int) $window_state ),
+						'first_seen' => $now,
+					);
+				} elseif ( ! is_array( $window_state ) ) {
+					$window_state = array(
+						'count'      => 0,
+						'first_seen' => $now,
+					);
+				}
+
+				$current_count = isset( $window_state['count'] ) ? max( 0, absint( $window_state['count'] ) ) : 0;
+				$first_seen    = isset( $window_state['first_seen'] ) ? absint( $window_state['first_seen'] ) : $now;
+				$window_end    = $first_seen + $time_window;
+				$remaining     = max( 0, $window_end - $now );
+
+				// The fixed window elapsed: start a fresh one.
+				if ( $remaining <= 0 ) {
+					set_transient(
+						$transient_key,
+						array(
+							'count'      => 1,
+							'first_seen' => $now,
+						),
+						$time_window
+					);
+					continue;
+				}
+
+				if ( $current_count >= $max_requests ) {
+					// Rate limit exceeded.
+					WP_MCP_AI_Logger::log_event(
+						'rate_limit_exceeded',
+						sprintf(
+							'User %d exceeded rate limit of %d requests per %d seconds.',
+							$user_id,
+							$max_requests,
+							$time_window
+						),
+						array(
+							'user_id'      => $user_id,
+							'max_requests' => $max_requests,
+							'time_window'  => $time_window,
+							'ip_address'   => $this->resolve_client_ip(),
+						)
+					);
+
+					// Log to the security audit table for SIEM / dashboard visibility.
+					if ( class_exists( 'WP_MCP_AI_Security_Audit_Logger' ) ) {
+						WP_MCP_AI_Security_Audit_Logger::log_event(
+							WP_MCP_AI_Security_Audit_Logger::EVENT_RATE_LIMIT_HIT,
+							$user_id,
+							array(
+								'max_requests'  => $max_requests,
+								'time_window'   => $time_window,
+								'current_count' => $current_count,
+							)
+						);
+					}
+
+					/**
+					 * Fires when the general REST request rate limiter blocks a user.
+					 *
+					 * The restriction registry subscribes to this action and flags a
+					 * `rate_limit` restriction so admins can see and lift the block
+					 * from the Command Center. Guest (user_id=0) blocks are ignored
+					 * by the handler because there is no user record to flag.
+					 *
+					 * @since 1.1.71
+					 *
+					 * @param int $user_id       Affected user ID (0 for guest/IP-keyed limits).
+					 * @param int $max_requests  Requests allowed per window.
+					 * @param int $time_window   Window length in seconds.
+					 * @param int $current_count Requests consumed in the current window.
+					 * @param int $window_end    Unix timestamp at which the fixed window ends.
+					 */
+					do_action( 'wp_mcp_ai_rest_request_rate_limit_exceeded', $user_id, $max_requests, $time_window, $current_count, $window_end );
+
+					return new WP_Error(
+						'wp_mcp_ai_rate_limit_exceeded',
+						sprintf(
+						/* translators: 1: Maximum requests allowed, 2: Time window in seconds */
+							__( 'Rate limit exceeded. Maximum %1$d requests allowed per %2$d seconds.', 'mcp-ai-wpoos' ),
+							$max_requests,
+							$time_window
+						),
+						array(
+							'status'        => 429,
+							'retry_after'   => max( 1, $remaining ),
 							'max_requests'  => $max_requests,
 							'time_window'   => $time_window,
 							'current_count' => $current_count,
@@ -3621,54 +3671,84 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 					);
 				}
 
-				/**
-				 * Fires when the general REST request rate limiter blocks a user.
-				 *
-				 * The restriction registry subscribes to this action and flags a
-				 * `rate_limit` restriction so admins can see and lift the block
-				 * from the Command Center. Guest (user_id=0) blocks are ignored
-				 * by the handler because there is no user record to flag.
-				 *
-				 * @since 1.1.71
-				 *
-				 * @param int $user_id       Affected user ID (0 for guest/IP-keyed limits).
-				 * @param int $max_requests  Requests allowed per window.
-				 * @param int $time_window   Window length in seconds.
-				 * @param int $current_count Requests consumed in the current window.
-				 * @param int $window_end    Unix timestamp at which the fixed window ends.
-				 */
-				do_action( 'wp_mcp_ai_rest_request_rate_limit_exceeded', $user_id, $max_requests, $time_window, $current_count, $window_end );
-
-				return new WP_Error(
-					'wp_mcp_ai_rate_limit_exceeded',
-					sprintf(
-						/* translators: 1: Maximum requests allowed, 2: Time window in seconds */
-						__( 'Rate limit exceeded. Maximum %1$d requests allowed per %2$d seconds.', 'mcp-ai-wpoos' ),
-						$max_requests,
-						$time_window
-					),
+				// Increment without extending the window past its fixed end. The
+				// payload's first_seen governs expiry; the TTL is clamped to >= 1
+				// because an expiration of 0 means "never expire" in WordPress.
+				set_transient(
+					$transient_key,
 					array(
-						'status'        => 429,
-						'retry_after'   => max( 1, $remaining ),
-						'max_requests'  => $max_requests,
-						'time_window'   => $time_window,
-						'current_count' => $current_count,
-					)
+						'count'      => $current_count + 1,
+						'first_seen' => $first_seen,
+					),
+					max( 1, $remaining )
 				);
 			}
 
-			// Increment without extending the window past its fixed end. The
-			// payload's first_seen governs expiry; the TTL is clamped to >= 1
-			// because an expiration of 0 means "never expire" in WordPress.
-			set_transient(
-				$transient_key,
-				array(
-					'count'      => $current_count + 1,
-					'first_seen' => $first_seen,
-				),
-				max( 1, $remaining )
-			);
 			return true;
+		}
+
+		/**
+		 * Resolve the transient keys a rate limit applies to.
+		 *
+		 * `rate_limit_by` selects the bucket:
+		 *
+		 *  - `user_id` — authenticated traffic by user ID; guests fall back to the IP
+		 *                bucket because they have no user record to spend.
+		 *  - `ip`      — always the client IP, including authenticated traffic.
+		 *  - `both`    — the user bucket *and* the IP bucket; either one can deny.
+		 *
+		 * OWASP API4:2023 notes that an IP-only key both lets distributed clients
+		 * rotate cheaply and punishes legitimate users who share a NAT, which is why
+		 * authenticated traffic is keyed by user ID and `both` is the strict option.
+		 *
+		 * The IP comes from `wp_mcp_ai_get_client_ip()`, which honours forwarding
+		 * headers only when the direct peer is a configured trusted proxy. Reading
+		 * `REMOTE_ADDR` directly collapses every visitor behind a CDN into the
+		 * edge's bucket.
+		 *
+		 * @param int    $user_id     User ID (0 for guests).
+		 * @param array  $settings    Plugin settings.
+		 * @param string $user_prefix Transient key prefix for the user bucket.
+		 * @param string $ip_prefix   Transient key prefix for the IP bucket.
+		 * @return string[] Transient keys; most specific first.
+		 */
+		protected function resolve_rate_limit_keys( $user_id, $settings, $user_prefix, $ip_prefix ) {
+			$user_id  = (int) $user_id;
+			$limit_by = isset( $settings['rate_limit_by'] ) ? (string) $settings['rate_limit_by'] : 'user_id';
+
+			if ( ! in_array( $limit_by, array( 'user_id', 'ip', 'both' ), true ) ) {
+				$limit_by = 'user_id';
+			}
+
+			$ip_key = $ip_prefix . md5( $this->resolve_client_ip() . wp_salt( 'nonce' ) );
+
+			if ( 'ip' === $limit_by ) {
+				return array( $ip_key );
+			}
+
+			if ( 'both' === $limit_by ) {
+				return $user_id > 0 ? array( $user_prefix . $user_id, $ip_key ) : array( $ip_key );
+			}
+
+			return $user_id > 0 ? array( $user_prefix . $user_id ) : array( $ip_key );
+		}
+
+		/**
+		 * Resolve the client IP for rate-limit accounting and audit logs.
+		 *
+		 * @return string
+		 */
+		protected function resolve_client_ip() {
+			if ( function_exists( 'wp_mcp_ai_get_client_ip' ) ) {
+				$ip = wp_mcp_ai_get_client_ip();
+				if ( is_string( $ip ) && '' !== $ip ) {
+					return $ip;
+				}
+			}
+
+			return isset( $_SERVER['REMOTE_ADDR'] )
+				? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) )
+				: 'unknown';
 		}
 
 		/**
@@ -3738,63 +3818,63 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 				return true;
 			}
 
-			// Create a unique key. Guests (user_id=0) get an IP-based
-			// key to prevent one attacker from exhausting the global quota.
-			if ( $user_id > 0 ) {
-				$transient_key = 'wp_mcp_ai_tool_rl_' . $user_id;
-			} else {
-				$client_ip     = isset( $_SERVER['REMOTE_ADDR'] )
-					? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) )
-					: 'unknown';
-				$transient_key = 'wp_mcp_ai_tool_rl_ip_' . md5( $client_ip . wp_salt( 'nonce' ) );
-			}
+			// Resolve the buckets from `rate_limit_by`; see resolve_rate_limit_keys().
+			$transient_keys = $this->resolve_rate_limit_keys(
+				$user_id,
+				$settings,
+				'wp_mcp_ai_tool_rl_',
+				'wp_mcp_ai_tool_rl_ip_'
+			);
 
-			$current_count = get_transient( $transient_key );
+			foreach ( $transient_keys as $transient_key ) {
+				$current_count = get_transient( $transient_key );
 
-			if ( false === $current_count ) {
-				// First request in this time window, start counting.
-				set_transient( $transient_key, 1, $window );
-				return true;
-			}
+				if ( false === $current_count ) {
+					// First request in this time window, start counting.
+					set_transient( $transient_key, 1, $window );
+					continue;
+				}
 
-			if ( $current_count >= $max ) {
-				// Rate limit exceeded.
-				WP_MCP_AI_Logger::log_event(
-					'tool_rate_limit_exceeded',
-					sprintf(
-						'User %d exceeded tool rate limit of %d executions per %d seconds.',
-						$user_id,
-						$max,
-						$window
-					),
-					array(
-						'user_id'    => $user_id,
-						'max'        => $max,
-						'window'     => $window,
-						'ip_address' => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown',
-					)
-				);
+				if ( $current_count >= $max ) {
+					// Rate limit exceeded.
+					WP_MCP_AI_Logger::log_event(
+						'tool_rate_limit_exceeded',
+						sprintf(
+							'User %d exceeded tool rate limit of %d executions per %d seconds.',
+							$user_id,
+							$max,
+							$window
+						),
+						array(
+							'user_id'    => $user_id,
+							'max'        => $max,
+							'window'     => $window,
+							'ip_address' => $this->resolve_client_ip(),
+						)
+					);
 
-				return new WP_Error(
-					'wp_mcp_ai_tool_rate_limit_exceeded',
-					sprintf(
+					return new WP_Error(
+						'wp_mcp_ai_tool_rate_limit_exceeded',
+						sprintf(
 						/* translators: 1: Maximum executions allowed, 2: Time window in seconds */
-						__( 'Tool rate limit exceeded. Maximum %1$d tool executions allowed per %2$d seconds.', 'mcp-ai-wpoos' ),
-						$max,
-						$window
-					),
-					array(
-						'status'        => 429,
-						'retry_after'   => $window,
-						'max'           => $max,
-						'window'        => $window,
-						'current_count' => $current_count,
-					)
-				);
+							__( 'Tool rate limit exceeded. Maximum %1$d tool executions allowed per %2$d seconds.', 'mcp-ai-wpoos' ),
+							$max,
+							$window
+						),
+						array(
+							'status'        => 429,
+							'retry_after'   => $window,
+							'max'           => $max,
+							'window'        => $window,
+							'current_count' => $current_count,
+						)
+					);
+				}
+
+				// Increment the counter.
+				set_transient( $transient_key, $current_count + 1, $window );
 			}
 
-			// Increment the counter.
-			set_transient( $transient_key, $current_count + 1, $window );
 			return true;
 		}
 

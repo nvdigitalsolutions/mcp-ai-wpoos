@@ -37,6 +37,7 @@ trait WP_MCP_AI_REST_MCP_Methods {
 	protected function get_supported_protocol_versions() {
 		return array(
 			'2026-07-28',
+			'2025-11-25',
 			'2025-06-18',
 			'2025-03-26',
 			'2024-11-05',

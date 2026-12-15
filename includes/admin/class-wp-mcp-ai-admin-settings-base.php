@@ -622,7 +622,11 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings_Base' ) ) {
 				'allowed_image_mimes'                   => array(),
 				'allowed_file_mimes'                    => array(),
 				// Chat Client Section settings.
-				'chat_theme'                            => 'light',
+				// `auto` is the honest default: it preserves the long-standing rendering
+				// behaviour (a saved visitor choice, else prefers-color-scheme) now that
+				// the setting actually reaches the client. A default of `light` would
+				// silently pin every un-configured site to light mode on upgrade.
+				'chat_theme'                            => 'auto',
 				'chat_primary_color'                    => '',
 				'chat_user_bubble_color'                => '',
 				'chat_assistant_bubble_color'           => '',
@@ -691,6 +695,10 @@ if ( ! class_exists( 'WP_MCP_AI_Admin_Settings_Base' ) ) {
 				'cors_allow_origin'                     => 'site',
 				'cors_allowed_origins'                  => '',
 				'mcp_app_allowed_hosts'                 => '',
+				// ── Response confidence (Proposal 198, WS1) ──
+				// Off by default; enable in shadow mode before per-assistant opt-in.
+				'enable_response_confidence'            => false,
+				'cascade_confidence_mode'               => 'validator',
 				// ── Provider failover (Proposal 017, Wave 3) ──
 				'enable_provider_failover'              => false,
 				'provider_failover_priority'            => array( 'gemini', 'anthropic', 'openrouter', 'openai' ),

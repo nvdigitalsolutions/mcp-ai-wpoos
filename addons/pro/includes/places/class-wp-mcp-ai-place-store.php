@@ -230,6 +230,14 @@ final class WP_MCP_AI_Place_Store implements PlaceStoreInterface {
 			$postarr['post_name'] = sanitize_title( $place->slug );
 		}
 
+		// The hierarchy lives in post_parent, not in meta. The entity is the
+		// desired state, so a null parent on an update detaches the place.
+		if ( null !== $place->parentPlaceId ) {
+			$postarr['post_parent'] = $place->parentPlaceId;
+		} elseif ( null !== $place->id ) {
+			$postarr['post_parent'] = 0;
+		}
+
 		if ( null !== $place->id ) {
 			$existing = get_post( $place->id );
 

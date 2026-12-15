@@ -4,6 +4,7 @@ node_modules/
 # Built assets — never commit these (the Forge gitignore gate).
 dist/
 .astro/
+.astro-cache/
 
 # Build-time caches (media localizer downloads + reports).
 .forge-cache/

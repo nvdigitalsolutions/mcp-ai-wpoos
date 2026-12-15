@@ -60,6 +60,7 @@ if ( ! class_exists( 'WP_MCP_AI_Simple_Settings_Saver' ) ) {
 				'enable_openai'                      => 'checkbox',
 				'enable_huggingface'                 => 'checkbox',
 				'enable_high_token_model_switch'     => 'checkbox',
+				'enable_response_confidence'         => 'checkbox',
 				'enable_mesh'                        => 'checkbox',
 				'enable_federation'                  => 'checkbox',
 				'enable_federation_directory'        => 'checkbox',

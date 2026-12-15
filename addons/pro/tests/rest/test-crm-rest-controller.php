@@ -89,13 +89,24 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 	private function request( array $params = array() ) {
 		$request = new WP_REST_Request( 'GET', '/mcp-ai-pro/v1/crm' );
 
-		foreach ( array_merge( array( 'page' => 1, 'per_page' => 20, 'orderby' => 'date', 'order' => 'desc' ), $params ) as $key => $value ) {
+		foreach ( array_merge(
+			array(
+				'page'     => 1,
+				'per_page' => 20,
+				'orderby'  => 'date',
+				'order'    => 'desc',
+			),
+			$params
+		) as $key => $value ) {
 			$request->set_param( $key, $value );
 		}
 
 		return $request;
 	}
 
+	/**
+	 * The contact list hydrates scores and includes drafts.
+	 */
 	public function test_contact_list_hydrates_scores_and_includes_drafts() {
 		$this->make(
 			'mcp_ai_lead',
@@ -126,6 +137,9 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		$this->assertSame( array( 'vip', 'newsletter' ), $by_name['Published lead']['tags'] );
 	}
 
+	/**
+	 * Deal hydration falls back to underscore meta.
+	 */
 	public function test_deal_hydration_falls_back_to_underscore_meta() {
 		$lead_id = $this->make( 'mcp_ai_lead', 'Lead' );
 
@@ -152,6 +166,9 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		$this->assertSame( $lead_id, $item['contact_id'] );
 	}
 
+	/**
+	 * The company list and the single-company route.
+	 */
 	public function test_company_list_and_single() {
 		$id = $this->make(
 			'mcp_ai_company',
@@ -179,6 +196,9 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		$this->assertSame( 'target', $single['target_status'] );
 	}
 
+	/**
+	 * An unknown company returns not_found.
+	 */
 	public function test_a_missing_company_is_not_found() {
 		$request = new WP_REST_Request( 'GET', '/mcp-ai-pro/v1/crm/companies/999' );
 		$request->set_param( 'id', 999 );
@@ -189,6 +209,9 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		$this->assertSame( 'not_found', $result->get_error_code() );
 	}
 
+	/**
+	 * A stage move updates the meta and the history.
+	 */
 	public function test_stage_move_updates_meta_and_history() {
 		$deal_id = $this->make(
 			'mcp_ai_deal',
@@ -219,6 +242,9 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		$this->assertSame( 'manual', $last['source'] );
 	}
 
+	/**
+	 * Moving to the current stage is an idempotent success.
+	 */
 	public function test_moving_to_the_current_stage_is_an_idempotent_success() {
 		$deal_id = $this->make(
 			'mcp_ai_deal',
@@ -239,6 +265,9 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		$this->assertCount( 0, WP_MCP_AI_CRM_Stage_History::get_history( $deal_id ) );
 	}
 
+	/**
+	 * An unknown stage is rejected.
+	 */
 	public function test_an_invalid_stage_is_rejected() {
 		$deal_id = $this->make( 'mcp_ai_deal', 'Bad move', array( 'deal_stage' => 'prospecting' ) );
 
@@ -253,6 +282,9 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		$this->assertSame( 'prospecting', get_post_meta( $deal_id, 'deal_stage', true ) );
 	}
 
+	/**
+	 * An unknown deal returns not_found.
+	 */
 	public function test_a_missing_deal_is_not_found() {
 		$request = new WP_REST_Request( 'POST', '/mcp-ai-pro/v1/crm/deals/999/stage' );
 		$request->set_param( 'id', 999 );
@@ -264,6 +296,9 @@ class Test_CRM_REST_Controller extends WP_UnitTestCase {
 		$this->assertSame( 'not_found', $result->get_error_code() );
 	}
 
+	/**
+	 * A subscriber is denied.
+	 */
 	public function test_a_subscriber_is_denied() {
 		$subscriber = $this->factory->user->create( array( 'role' => 'subscriber' ) );
 		wp_set_current_user( $subscriber );

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 /**
- * Pro SPA v2 — CRM display helpers.
+ * @fileoverview Pro SPA v2 — CRM display helpers.
  *
+ * Shared by the CRM pages so dates, numbers and amounts format the same way
+ * on every surface.
  * @package NV_oOS_Pro_Spa
  * @since   3.5.0
  */

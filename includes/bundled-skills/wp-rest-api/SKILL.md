@@ -190,6 +190,17 @@ current_user_can( 'edit_post', $post_id )
 
 `edit_post` / `delete_post` / `read_post` / `edit_user` etc. are **meta capabilities** — WP's `map_meta_cap()` resolves them to primitive caps PLUS object-ownership rules using the ID. Without the ID, the resolution is unreliable (it may pass for users who shouldn't have access to that specific object, or fail for ones who should). For any object-level route — single post, single user, single order, single subscription — always pass the relevant ID as the second argument.
 
+**IDs in the request body are authorization inputs too.** A capability check says the caller may use the endpoint; it does not say the caller may use the object named by `attachment_id` / `post_id` / `order_id`. Check the object before reading or forwarding it. For attachments, `read_post` maps `inherit` to `read` but `private` to `read_private_posts`; `user_can( $user, 'read' )` never proves access to a specific attachment. This matters most when the object is forwarded to a remote service (AI provider, image proxy) or composited into a new attachment that the caller can publish:
+
+```php
+$attachment_id = absint( $request['attachment_id'] );
+if ( ! user_can( get_current_user_id(), 'read_post', $attachment_id ) ) {
+    return new WP_Error( 'forbidden', __( 'You cannot use this file.', 'myplugin' ), array( 'status' => 403 ) );
+}
+```
+
+Apply the same check to every ID in a nested payload (masks, reference images, layer sources) and to every layer before a composite/export — not only the visible ones.
+
 ### 7. Cookie-authenticated requests need a nonce
 
 Browser-side requests using cookie auth need `_wpnonce` (query) or `X-WP-Nonce` (header) with the value from `wp_create_nonce('wp_rest')`. The official `@wordpress/api-fetch` package adds this automatically; manual `fetch()` calls must add it themselves.
@@ -224,6 +235,28 @@ The tell is that it works on a fast path and fails on anything that reaches a re
 
 This is the shape of AIP-151 long-running operations, and it is the same rule on both surfaces: a REST route is no safer than `admin-ajax` here, because the constraint is the edge timeout, not the transport. Keep a synchronous entry point for callers that own their own time budget (WP-CLI, MCP tools) and make the browser entry point queue.
 
+### 10. Token / application-password auth must adopt the issuing user
+
+Validating a bearer token in `permission_callback` is not enough. If the callback returns `true` without adopting the user, the handler runs as **user 0**: `get_current_user_id()` returns 0, consent/ownership gates are skipped, and queries built with `'author' => 0` are ignored by `WP_Query` (WP only applies a positive author ID), exposing every private record. This is the "credential authentication can leave the current user unset" review finding.
+
+After validating the token **and** confirming the owner holds every required capability, adopt the owner — the same semantics as an application password:
+
+```php
+$validated = My_Credentials::validate_token( $token );
+$owner     = absint( $validated['created_by'] );
+
+foreach ( $required_caps as $cap ) {
+    if ( ! user_can( $owner, $cap ) ) {
+        return new WP_Error( 'forbidden', __( 'Forbidden.', 'myplugin' ), array( 'status' => 403 ) );
+    }
+}
+
+wp_set_current_user( $owner );
+return true;
+```
+
+Treat user 0 as "no acting user": fail closed rather than skipping the check. Accept only the standard `Authorization: Bearer <token>` scheme — a raw token header has no scheme to validate. Test the handoff: issue a token, `wp_set_current_user( 0 )`, call the permission callback, and assert both `true` and `get_current_user_id() === $owner`.
+
 ## Common mistakes
 
 ```php
@@ -247,6 +280,20 @@ return $wpdb->get_row( "SELECT * FROM ..." );
 // WRONG — uses admin-ajax response in a REST callback
 wp_send_json_success( $data );  // function returns null, REST sees void
 exit;                            // murders the rest of the request lifecycle
+
+// WRONG — capability-only callback; the attachment can be another author's
+register_rest_route( 'myplugin/v1', '/generate', array(
+    'methods'             => 'POST',
+    'permission_callback' => 'can_upload', // upload_files + edit_posts only
+    // ...then get_attached_file( $req['attachment_id'] ) is sent to a provider
+) );
+
+// WRONG — token validated but the user never adopted
+$valid = My_Credentials::validate_token( $token );
+return true;                    // get_current_user_id() is still 0
+
+// WRONG — author filter silently dropped
+$args['author'] = 0;            // WP_Query ignores 0 → lists every author
 ```
 
 If you see any of these in a PR, block it and point at the correct pattern.

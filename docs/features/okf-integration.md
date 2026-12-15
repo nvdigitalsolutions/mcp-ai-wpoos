@@ -244,6 +244,26 @@ Assistant calls: okf_traverse( concept_id = "policies/shipping", depth = 2 )
 Returns: concept + all linked concepts up to 2 hops away
 ```
 
+### Routing weights and fusion (Proposal 198)
+
+The `route_knowledge_query` tool still returns the same plan shape. Behind it,
+`HybridKnowledgeRouter::plan()` now also reports the per-query source weights and
+the `QueryFeatures` that produced them, so a surprising route can be explained
+rather than taken on faith.
+
+- **Weights never reorder the plan.** Ordering comes from the pattern signals;
+  weights only shape fusion. `classify()` is byte-identical to its pre-3.7 output.
+- **`fuse()`** merges ranked lists from OKF, vector and Paper Store. Scores are
+  min–max normalised *within* each source, so a source on a different scale
+  cannot dominate; duplicates merge by `id`/`concept_id` with provenance kept.
+- **Configuration.** Laravel reads `oos.okf.router_weights` (see
+  `lib/laravel-adapter/config/nvoos.php`). A WordPress host can replace the
+  weights through the same callable by applying `wp_mcp_ai_okf_router_weights`;
+  no such binding ships in the plugin today.
+- **Measurement.** `RoutingRegret` scores annotated `query`/`best_source` cases.
+  `mean_regret` and `oracle_share` are `null` on an empty set, never a
+  flattering zero.
+
 ---
 
 ## 6. Skill Conformance

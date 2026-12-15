@@ -36,6 +36,18 @@ site is forged. Pinned by `tests/gate-runtime.test.ts`.
 - **Gate pages are PRERENDERED** (`src/pages/{maintenance,coming-soon}.astro`)
 because the front controller answers before Astro; it reads
 `dist/client/<page>/index.html` and falls back to a built-in page if stripped.
+- **An existing managed project gets the gate without re-scaffolding** via
+  `forge gate-install --target <dir> --mode coming_soon` (2026-12-14, NUGL). It
+  writes `server.js` + `forge-gate/*` + `gate.generated.json`, switches the
+  Astro `node` adapter from `standalone` to `middleware` (rebuild required),
+  refreshes `scripts/{sync,verify}-deploy-tree.mjs` only when they lack the
+  gate blocks, and updates the `gate.generated.json` hash in
+  `nvoos.generated.json`. `managed.enabled` defaults to **false** for a forced
+  mode: the CMS bridge reports `off`, so polling would flip the gate back off on
+  the first 60 s tick (`--poll` opts in). The scaffold `--gate coming_soon` path
+  warns when polling stays on. `forge gate-link --target <dir> --site <origin>`
+  mints the `?nvoos-gate=` preview link from `NVOOS_FORGE_GATE_SECRET` (or
+  `--secret-file` / `.forge-gate-secret`) and prints the expiry.
 
 Full contract (reconstructed 2026-11-26 after a tree loss):
 `docs/project/proposals/165-forge-maintenance-mode-parity-eca-runbook.md`.

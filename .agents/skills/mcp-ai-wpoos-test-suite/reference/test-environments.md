@@ -51,9 +51,76 @@ Workarounds, best first:
    trees the suite actually loads.
 3. Run individual files by path — that never enumerates a directory:
    `vendor/bin/phpunit --no-coverage tests/test-foo.php`.
+   **PHPUnit 11 maps an explicit path to a class name, not to a file.** It
+   strips `.php` and looks for a class of *exactly* that basename,
+   case-insensitively — dashes do not match underscores unless the repo patch
+   `patches/phpunit11-allow-wordpress-test-naming.patch` is applied (the patch
+   normalises `-`/`_` and falls back to the first concrete `TestCase` in the
+   file). Check the mounted vendor volume before debugging:
+   `grep -c 'WordPress-style test files' /v/phpunit/phpunit/src/Runner/TestSuiteLoader.php`
+   returns `1` on patched volumes (`stark-linden-vendor`, `places-ci-vendor`
+   on 2026-12-14) and `0` on older volumes (`wt177-vendor`). So with a patched
+   volume `tests/test-image-mask-validator.php` (class
+   `Test_Image_Mask_Validator`) and `tests/test-assistant-tool-presets.php`
+   (class `WP_MCP_AI_Assistant_Tool_Presets_Test`) both run directly; with an
+   unpatched volume the latter dies with
+   `Class test-assistant-tool-presets cannot be found in …` before any test
+   runs. Directory discovery has no such rule, which is why the file is green
+   in CI and red on your command line. With an unpatched volume,
+   **copy the file to `<Exact_Class_Name>.php` in the same directory**, run
+   that, then delete the copy — do not rename the class, and never leave two
+   copies of one class in a directory you also pass by path (PHPUnit
+   redeclares it).
 
 Never report "suite green" from a Docker run without the count:
 `phpunit --list-tests | grep -c '^ - '` should match the host.
+
+### Linux-native copy in a named volume (2026-12-14)
+
+On the `F:` drive behind Docker's 9p mount, a bind-mounted one-off run spends
+most of its wall time in `D` state on `p9_client_rpc`: bootstrap alone can take
+several minutes and a 1,244-file `tests/` tree is truncated to ~689 entries.
+Copying the tree once into a named Linux volume makes the suite fast and
+complete:
+
+```bash
+# 1. One-time selective copy from the bind mount into a named volume.
+#    Skip vendor/node_modules/tests bulk; copy only what bootstrap needs.
+docker volume create nvoos-linux-src
+docker run -d --name nvoos-src-copy \
+  -v nvoos-linux-src:/work \
+  -v F:/GITHUB/worktrees/mcp-ai-wpoos/<worktree>/mcp-ai-wpoos:/src:ro \
+  -v <patched-vendor-volume>:/vendor:ro \
+  alpine sh -c "mkdir -p /work/mcp-ai-wpoos && tar -C /src \
+    --exclude='addons/*/tests' --exclude='*/node_modules' --exclude='*.map' \
+    -cf - mcp-ai-wpoos.php mcp-ai-wpoos-base.php includes addons lib packages \
+    phpunit.xml.dist tests/bootstrap.php tests/wp-tests-config.php tests/helpers \
+    tests/paper-store/trait-paper-store-test-helpers.php tests/<target-files>.php \
+    | tar -C /work/mcp-ai-wpoos -xf - && cp -a /vendor /work/mcp-ai-wpoos/vendor && echo COPIED"
+
+# 2. Run from the Linux-native copy (MySQL, patched vendor already inside).
+docker run --rm --network oos-wp_default \
+  -e WP_CORE_DIR=/var/www/html -e WP_DB_HOST=oos-wp-db \
+  -e WP_DB_NAME=wordpress_test -e WP_DB_USER=wordpress -e WP_DB_PASSWORD=wordpress \
+  -v oos-wp_wp_core:/var/www/html -v nvoos-linux-src:/work \
+  wordpress:6.9-php8.2-apache sh -c 'cd /work/mcp-ai-wpoos && \
+    php -d memory_limit=1G vendor/bin/phpunit tests/<files>.php --no-coverage'
+```
+
+Measured 2026-12-14: the copy is ~532 MB (`addons/` + `includes/` + `lib/` +
+`packages/`) and takes ~15 min over 9p once; each subsequent run is ~35–45 s
+bootstrap + ~2 s tests (11 tests / 213 assertions). To pick up edits, copy just
+the changed file into the volume rather than recopying, e.g.
+`docker run --rm -v nvoos-linux-src:/work -v <local-file>:/src.php:ro alpine cp /src.php /work/mcp-ai-wpoos/tests/<file>.php`.
+
+Traps:
+- Include `tests/paper-store/trait-paper-store-test-helpers.php` — bootstrap
+  requires it (`Failed opening required …`, exit 2) even when only running
+  loader/bootstrap tests. `tests/helpers/` is required too.
+- Keep `WP_DB_HOST` set to a reachable MySQL container on the same network
+  (`oos-wp-db`); otherwise SQLite tries to write inside the read-only copy.
+- Use a **patched** complete vendor volume (see item 3 above); vendor is copied
+  from the volume, not the Windows host.
 
 ### Cross-worktree runs (when `oos-wp` mounts a different worktree)
 
