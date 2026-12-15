@@ -3,7 +3,7 @@
 Contributors: vsamtani
 Tags: knowledge graph, content visualization, cytoscape, content strategy, semantic web
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Stable tag: 1.0.13
 License: GPL-3.0-or-later
