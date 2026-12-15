@@ -1,5 +1,20 @@
 # NV oOS Content Graph — Changelog
 
+## 1.0.13 — 2026-12-15
+
+### Fixed — Related Content no longer leaks navigation links ("Home")
+
+- **Front page and posts page excluded from Related Content** — the widget
+  resolved graph neighbours through `Db::getNeighborIds()` without filtering,
+  so pages whose only edge was a `LINKS_TO` navigation link (logo/menu/CTA)
+  rendered `Related Content` followed by a single `Home` link. The front page,
+  the posts page, the current post, the site home URL, and non-published
+  entries are now skipped when collecting candidates.
+- **No widget on the front page itself** — its graph neighbours are the
+  homepage's own navigation links, not related reading.
+- **`nvoos_content_graph_related_nodes` filter** — new hook for sites that
+  want to curate or reorder the rendered related entries.
+
 ## 1.0.12 — 2026-10-24
 
 ### Fixed — Guest tokens were rejected on every read route
