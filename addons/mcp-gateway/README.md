@@ -55,7 +55,8 @@ curl -s https://mcp.nvoos.pro/mcp \
 ```
 
 The landing page at <https://mcp.nvoos.pro/> always renders the current
-demo key under "Try it now" — use that copy if this key ever rotates.
+sandbox key under "Sandbox — read-only key" — use that copy if this key
+ever rotates.
 Operator-issued keys for private fleets are scoped per site and
 constrained by each site's Fleet Operator allowlist.
 
@@ -121,7 +122,7 @@ endpoint. See Proposal 206 §5.8.
 | `GATEWAY_PUBLIC_KEYS_PREVIOUS` | no | Rotation overlap — previous key map (warns once on use) |
 | `GATEWAY_KEY_LABELS` | no | Human-readable names for public keys, same forms as `GATEWAY_PUBLIC_KEYS` (`key=label;…` or JSON object). The label becomes the key's identity in logs, audit events, quota scopes and policy simulation — the raw key is never logged. Unlabelled keys use a stable `k_<digest>` fingerprint. Labels must be unique. |
 | `PUBLIC_SITE_SLUGS` | no | Privacy filter for the public `/health` endpoint: comma-separated slugs visible without auth (`*` or unset = all configured sites). `/health/full` always reports every site. |
-| `PUBLIC_DEMO_KEY` | no | Operator-published demo key rendered on the `GET /` landing page (substituted into the copy-paste configs). A public, site-scoped credential — never a secret. The current value is also published in this README and in the registry/listing descriptions; keep those copies in sync on rotation. Unset = the page keeps `YOUR_KEY` placeholders. |
+| `PUBLIC_DEMO_KEY` | no | Operator-published sandbox key rendered in the optional "Sandbox — read-only key" section of the `GET /` landing page (never substituted into the primary OAuth / API-key examples). A public, site-scoped credential — never a secret. The current value is also published in this README and in the registry/listing descriptions; keep those copies in sync on rotation. Unset = the sandbox section is omitted. |
 | `NVOOS_SITE_<SLUG>_URL` | per site | Upstream MCP endpoint, full URL incl. `/wp-json/mcp-ai/v1/mcp` |
 | `NVOOS_SITE_<SLUG>_TOKEN` | per site | Fleet Operator token (`op_xxxx.SECRET`); never logged or returned |
 | `AUTH_MODE` | no | `strict` (default) fails closed at boot when no keys are set |
@@ -339,7 +340,7 @@ so it installs by name:
 Enabling the plugin prompts for the gateway API key (stored securely as a
 sensitive `userConfig` option) and substitutes it into the MCP server's
 `Authorization` header. For a quick evaluation, enter the public
-read-only demo key from "Try it now" above.
+read-only sandbox key from above.
 
 Release discipline: `version` in `.claude-plugin/plugin.json` must be
 bumped with every gateway release or installed plugins never see updates.

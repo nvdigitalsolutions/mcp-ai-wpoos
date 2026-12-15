@@ -68,14 +68,14 @@ description: "Operational guide for the NV oOS MCP Gateway (addons/mcp-gateway �
   `status`; `/health/full` always reports everything. Unknown slugs are
   **boot warnings, never fatal** (a typo hides sites — the safe direction).
 - `PUBLIC_DEMO_KEY` (added 0.3.2, PR #7446): optional — when set, the
-  public landing page (`GET /`) renders the operator-published demo
-  credential in a "Try it now" block and substitutes it into the
-  copy-paste client configs (HTML-escaped). Unset = `YOUR_KEY`
-  placeholders. Public-by-design; the Velocity env is the source, mirrored
-  into the landing page, READMEs, and listing descriptions (the registry
-  `description` carries it — 94 chars, inside the 100-char limit). On
-  rotation update the env and every mirror, then bump + republish the
-  registry entry.
+  public landing page (`GET /`) renders the operator-published sandbox
+  credential in an optional "Sandbox — read-only key" section
+  (HTML-escaped) and never substitutes it into the primary OAuth /
+  API-key examples. Unset = the sandbox section is omitted. Public-by-design;
+  the Velocity env is the source, mirrored into the landing page, READMEs,
+  and listing descriptions (the registry `description` carries it — 94
+  chars, inside the 100-char limit). On rotation update the env and every
+  mirror, then bump + republish the registry entry.
 
 ## Upstream 401 playbook (the recurring failure)
 
@@ -358,7 +358,7 @@ Two marketplace-installable distributions, both pointing at the same gateway:
 
 - **Gateway addon plugin** — `addons/mcp-gateway/.claude-plugin/`
   (`nvoos-mcp-gateway`; manifest `version` tracks the gateway release,
-  currently 0.5.0). Marketplace `nvoos-marketplace` ships in the same
+  currently 0.5.1). Marketplace `nvoos-marketplace` ships in the same
   folder, so the mirror installs by name:
   `/plugin marketplace add nvdigitalsolutions/nvoos-mcp-gateway` →
   `/plugin install nvoos-mcp-gateway@nvoos-marketplace`.
@@ -440,6 +440,9 @@ Gateway 0.5.0 (`addons/mcp-gateway`) supplies the fixes:
 - `tools/list` emits a `title` on every tool (upstream title →
   `annotations.title` → humanised tool name) beside the normalized
   `readOnlyHint` / `destructiveHint` / `openWorldHint` booleans.
+- Gateway 0.5.1 rewrites the `GET /` landing page (`resource_documentation`)
+  to lead with OAuth sign-in and per-account site reach; the public sandbox
+  key sits in a separate "Sandbox — read-only key" section.
 
 Listing fields: Name **NV oOS Gateway**, slug `nvoos-mcp-gateway`, same URL
 `https://mcp.nvoos.pro/mcp`, auth **Always required → OAuth sign-in →
