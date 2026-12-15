@@ -21,7 +21,7 @@ Design and research: [Proposal 208](../project/proposals/208-acp-registry-agent-
 |---|---|---|
 | ACP v1 core | `lib/core/src/Application/Acp/` | Protocol shapes, dispatcher, session lifecycle, content/tool-call mapping, approval broker, chat bridge (framework-agnostic) |
 | Contracts | `lib/core/src/Domain/Contract/Acp*`, `ToolApprovalBrokerInterface` | Session store, permission store, permission emitter, approval broker |
-| WordPress host | `includes/acp/` | Thin adapters: transient session/permission stores, WP principal, REST transport, approval wiring |
+| WordPress host | `includes/acp/` | Thin adapters: database-backed session store, transient permission store, WP principal, REST transport, approval wiring |
 | Laravel host | `lib/laravel-adapter` + `docker/laravel/app-skeleton` | Parity bindings, `/api/v1/acp*` controllers, throttle and feature gate |
 | Local adapter | `packages/nvoos-acp` | ACP stdio agent (`npx @nvdigitalsolutions/nvoos-acp`) |
 
@@ -62,6 +62,22 @@ Malformed JSON-RPC is returned as HTTP 200 with a JSON-RPC error envelope
 (`-32700`, `-32600`, `-32601`, `-32602`, `-32603`, `-32000`, `-32002` with
 `data.sessionId`, `-32800`). Auth failures stay HTTP 401/403; a disabled feature
 or unknown session returns 404 only where the contract says so (permission endpoint).
+
+### Session storage
+
+WordPress stores ACP sessions and message history in the
+`{prefix}mcp_ai_acp_sessions` table (installed on activation or lazily on the
+first ACP request; dropped on uninstall when “Delete data on uninstall” is on).
+Sessions are retained for 30 days by default — filter
+`wp_mcp_ai_acp_session_ttl` — and expired rows are pruned lazily. Legacy
+transient-backed sessions (`acp_sess_*` / `acp_hist_*`) are migrated into the
+table on first access. Keeping sessions out of transients means a Breeze purge,
+object-cache flush or plugin update no longer deletes previous conversations.
+The short-lived cancellation flag (`acp_cancel_*`) and permission requests
+(`acp_perm_*`) remain transients.
+
+Laravel stores sessions in its cache with a 30-day default TTL
+(`NVOOS_ACP_SESSION_TTL` / `oos.acp.session_ttl`).
 
 ### Streaming prompt turn
 
@@ -150,6 +166,6 @@ in the terminal.
 | 404 on `/acp` | `enable_acp_server` is off, or PHP < 8.2 / `lib/core` absent, so routes were not mounted |
 | 401 | Missing/invalid credential; guest tokens are rejected |
 | 403 | Cookie-authenticated user lacks `edit_posts` (filter `wp_mcp_ai_acp_required_capability`) |
-| `-32002` on `session/load` | Session belongs to another user/tenant or expired |
+| `-32002` on `session/load` | Session belongs to another user/tenant, was deleted, or is past the retention window (30-day default); table-backed sessions survive cache flushes |
 | Permission prompt never resolves | Keep the prompt stream open and `POST /acp/permission`; the broker fails closed after 120 s |
 | `-32602` on `session/new` | Missing/relative `cwd`, malformed or non-stdio `mcpServers` (direct host calls with a non-empty list are also rejected), or unknown/foreign `_meta.nvoos.assistant_id` |

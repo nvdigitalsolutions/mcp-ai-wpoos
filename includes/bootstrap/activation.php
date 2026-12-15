@@ -469,6 +469,17 @@ if ( ! function_exists( 'wp_mcp_ai_activate_single_site' ) ) {
 			WP_MCP_AI_Thread_Manager::create_tables();
 		}
 
+		// Create the ACP session table (Proposal 208) so updates get durable ACP
+		// session storage without a reactivation; the store also lazy-installs
+		// the table via WP_MCP_AI_ACP_Session_Store::maybe_install().
+		$acp_store_file = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
+		if ( file_exists( $acp_store_file ) ) {
+			require_once $acp_store_file;
+			if ( class_exists( 'WP_MCP_AI_ACP_Session_Store' ) ) {
+				WP_MCP_AI_ACP_Session_Store::install();
+			}
+		}
+
 		// Track plugin activation for analytics.
 		// Determine the plugin variant based on constants and file structure.
 		$plugin_variant = 'complete'; // Default for mcp-ai-wpoos.php.
@@ -863,6 +874,7 @@ if ( ! function_exists( 'wp_mcp_ai_uninstall_single_site' ) ) {
 			$wpdb->prefix . 'mcp_ai_threads',
 			$wpdb->prefix . 'mcp_ai_thread_messages',
 			$wpdb->prefix . 'mcp_ai_thread_checkpoints',
+			$wpdb->prefix . 'mcp_ai_acp_sessions',
 		);
 
 		foreach ( $tables as $table ) {

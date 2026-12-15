@@ -1352,11 +1352,12 @@ return array(
 	 * Agent Client Protocol bridge (Proposal 208).
 	 *
 	 * Sessions live in the Laravel cache behind the private HTTP bridge; the
-	 * TTL matches WordPress's 24-hour session lifetime. Permission requests are
+	 * default 30-day TTL matches the WordPress host's table-backed retention so
+	 * previous conversations stay loadable across days. Permission requests are
 	 * short-lived (the approval broker polls for 120 s).
 	 */
 	'acp'           => array(
-		'session_ttl'    => (int) env( 'NVOOS_ACP_SESSION_TTL', 86400 ),
+		'session_ttl'    => (int) env( 'NVOOS_ACP_SESSION_TTL', 2592000 ),
 		'permission_ttl' => (int) env( 'NVOOS_ACP_PERMISSION_TTL', 180 ),
 	),
 
