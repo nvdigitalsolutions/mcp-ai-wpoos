@@ -1,6 +1,6 @@
 # Proposal 208 — Implementation Plan: ACP Registry Agent & Dual-Host ACP Support
 
-**Status:** ✅ IMPLEMENTED (2026-12-14) — Phases 1–4 shipped and locally green; Phase 5 local gates pass. External actions (npm publish with provenance, ACP TCK run, registry PR, manual editor smoke) remain pending — see [Implementation Status](#implementation-status-2026-12-14).
+**Status:** ✅ IMPLEMENTED (2026-12-14) — Phases 1–4 shipped and locally green; Phase 5 conformance, npm publish (0.1.3 with provenance), auth-check and the registry PR ([agentclientprotocol/registry#876](https://github.com/agentclientprotocol/registry/pull/876), open awaiting review) completed after the plan was written. Remaining external actions: registry merge, manual editor smoke, live-host e2e — see [Implementation Status](#implementation-status-2026-12-14).
 **Date:** 2026-12-14
 **Effort:** 19–30 dev-days across Phases 0–5; Phase 0–2 + 4–5 (WordPress-to-registry) is 16–25 dev-days; Phase 3 (Laravel parity) is 3–5 dev-days
 **Companion to:** [`208-acp-registry-agent-and-dual-host-proposal.md`](./208-acp-registry-agent-and-dual-host-proposal.md) · [`208-acp-registry-agent-and-dual-host-research.md`](./208-acp-registry-agent-and-dual-host-research.md)
@@ -17,7 +17,7 @@
 | 2 — WordPress host repair + bridge | ✅ Done | `includes/acp/**`, `tests/acp/*` |
 | 3 — Laravel host parity | ✅ Done | `lib/laravel-adapter/**`, `docker/laravel/app-skeleton/**`, adapter + feature tests |
 | 4 — Local stdio adapter `packages/nvoos-acp` | ✅ Done | `npm test` 47/47, `npm pack --dry-run` clean, registry entry staged under `registry/nv-oos/` |
-| 5 — Conformance, publishing, registry submission | 🟡 Local gates only | **ACP TCK v0.5.0 protocol v1: CONFORMANT** (38 MANDATORY, 14 CAPABILITY, 21 ADVISORY, 4 INFORMATIONAL passed; 0 failures; adapter + `test/tck-host.mjs`); `SKIP_URL_VALIDATION=1 build_registry.py` accepted `nv-oos v0.1.0`; docs/metadata/licence boundary updated. **Not run:** npm publish, `verify_agents.py --auth-check` (needs the published package), registry PR, manual Zed/JetBrains smoke, live-host e2e |
+| 5 — Conformance, publishing, registry submission | 🟡 Registry PR open | **ACP TCK v0.5.0 protocol v1: CONFORMANT** (38 MANDATORY, 14 CAPABILITY, 21 ADVISORY, 4 INFORMATIONAL passed; 0 failures; adapter + `test/tck-host.mjs`); `build_registry.py --agents nv-oos` accepted `nv-oos v0.1.0`; `verify_agents.py --auth-check --agent nv-oos` passed (`Auth OK: nvoos-connect(agent)`); `@nvdigitalsolutions/nvoos-acp` published on npm with provenance (0.1.0 → **0.1.3**, which fixed Zed client-context servers: bare stdio commands, Windows `.cmd` shims, non-stdio transports skipped); registry PR [agentclientprotocol/registry#876](https://github.com/agentclientprotocol/registry/pull/876) opened 2026-12-14 — **open, no reviews or checks yet**; entry stays pinned to `@0.1.0` per schema (the registry's hourly updater bumps it to 0.1.3 after merge); docs/metadata/licence boundary updated. **Remaining:** registry review + merge, manual Zed/JetBrains smoke, live-host e2e |
 
 Notes on deviations:
 
