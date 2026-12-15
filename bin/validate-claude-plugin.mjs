@@ -15,6 +15,10 @@
  *   - skills/**\/SKILL.md and commands/*.md: front matter parses and
  *     carries a string `description`
  *   - README.md word count (>= 40 outside code fences) and LICENSE file
+ *   - directory text scan: no install wording, package-manager/downloader
+ *     names, shell/plugin command syntax, environment-variable assignments,
+ *     variables other than ${user_config.KEY}, or settings/credentials
+ *     file names in shipped text files (LICENSE excluded)
  *
  * Usage: node bin/validate-claude-plugin.mjs <plugin-dir> [--strict]
  * Exit codes: 0 = pass, 1 = errors (or warnings under --strict),
@@ -22,7 +26,7 @@
  */
 
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { join, resolve, relative } from 'node:path';
+import { join, resolve, relative, extname } from 'node:path';
 
 const [dirArg, ...flags] = process.argv.slice(2);
 const strict = flags.includes('--strict');
@@ -257,6 +261,64 @@ if (!existsSync(readmePath)) {
 
 if (!existsSync(join(root, 'LICENSE'))) {
   fail('LICENSE: missing');
+}
+
+/* ------------------------------------------------------------------ */
+/* Directory text scan                                                 */
+/* ------------------------------------------------------------------ */
+
+// The Anthropic plugin directory auto-refuses files that carry install steps,
+// shell commands, package-manager names, variables, or settings/credential
+// file names. The check matches words, so keep shipped copy descriptive.
+const TEXT_SCAN_EXTENSIONS = new Set(['.md', '.txt', '.json', '.yml', '.yaml']);
+const TEXT_SCAN_SKIP = new Set(['LICENSE']);
+const DIRECTORY_TEXT_RULES = [
+  { re: /\binstall(?:s|ed|ing|ation)?\b/i, label: 'install wording' },
+  { re: /\b(?:npm|npx|pnpm|yarn|bun|curl|wget)\b/i, label: 'package manager or downloader name' },
+  { re: /```(?:bash|sh|zsh|shell|console|powershell)\b/i, label: 'shell code fence' },
+  { re: /\bclaude\s+mcp\b|\/plugin\s+(?:marketplace|install)\b/i, label: 'shell or plugin command' },
+  {
+    re: /(?:^|\s)export\s+[A-Za-z_][A-Za-z0-9_]*\s*=|\b[A-Z][A-Z0-9_]{2,}=\S/,
+    label: 'environment-variable assignment',
+  },
+  {
+    // ${user_config.KEY} is the sanctioned manifest binding; other $VAR forms are refused.
+    re: /\$(?!\{user_config\.[A-Za-z_][A-Za-z0-9_]*\})(?:\{[A-Za-z_]|[A-Za-z_])/,
+    label: 'variable reference',
+  },
+  {
+    re: /(\.mcp\.json|settings\.json|settings\.local\.json|config\.toml|credentials\.json|(?:^|[^\w])\.env)\b/i,
+    label: 'settings or credentials file name',
+  },
+];
+
+const walkText = (dir) => {
+  const out = [];
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      out.push(...walkText(p));
+    } else if (TEXT_SCAN_EXTENSIONS.has(extname(entry.name).toLowerCase())) {
+      out.push(p);
+    }
+  }
+  return out;
+};
+
+for (const p of walkText(root)) {
+  const relPath = rel(p);
+  if (TEXT_SCAN_SKIP.has(relPath)) continue;
+  const lines = readFileSync(p, 'utf8').split(/\r?\n/);
+  lines.forEach((line, i) => {
+    for (const rule of DIRECTORY_TEXT_RULES) {
+      if (rule.re.test(line)) {
+        fail(`${relPath}:${i + 1}: directory review text — ${rule.label}`);
+        break;
+      }
+    }
+  });
 }
 
 /* ------------------------------------------------------------------ */

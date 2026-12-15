@@ -360,7 +360,7 @@ Two marketplace-installable distributions, both pointing at the same gateway:
   `/plugin marketplace add nvdigitalsolutions/nvoos-mcp-gateway` →
   `/plugin install nvoos-mcp-gateway@nvoos-marketplace`.
 - **Slim directory plugin** — `addons/claude-gateway-plugin/` (`nvoos-gateway`,
-  0.1.3; plugin-only files + icon + `docs/` privacy/terms Pages scaffold).
+  0.1.4; plugin-only files + icon + `docs/` privacy/terms Pages scaffold).
   Marketplace `nvoos-claude-marketplace`; mirror
   `nvdigitalsolutions/nvoos-claude-gateway-plugin` (sync via
   `sync-claude-gateway-plugin.yml` — subtree split + force-push, secret
@@ -392,6 +392,22 @@ does not read, and its allowed extras are only `categories`, `tags`,
 and was refused for it. The listing icon must sit at
 **`.claude-plugin/icon.png`** (`.jpg` for JPEG) with `icon` pointing
 there — `assets/icon.png` also raised a finding.
+
+Directory text scan (0.1.4+, after the 2026-12-15 AUTO_REFUSED): the
+automated directory policy matches words and refuses **install wording**
+(including "install steps in plain words"), **shell commands** (`claude mcp
+add`, `/plugin marketplace add`, `/plugin install`), **package-manager or
+downloader names** (`npm`, `npx`, `curl`, ...), **variables such as
+`$TOKEN`** (except the sanctioned `${user_config.KEY}` binding in MCP
+server headers), and **settings/credentials file names** (`settings.json`,
+`.mcp.json`, `config.toml`, `.env`). It scans every shipped file, including
+README, skills, commands, docs and `plugin.json`. Keep raw web addresses
+out of shipped prose except the top-level README — only manifest link
+fields and the MCP endpoint URL belong in `plugin.json`; once live, an
+update that touches URLs elsewhere can be held. `node
+bin/validate-claude-plugin.mjs <dir> --strict` now scans the shipped text
+for these patterns and fails CI; the sync workflow's `validate` job runs
+it before mirroring.
 
 OAuth alternative: the gateway's RFC 9728 metadata + Auth0 DCR are what
 Claude Code's `/mcp` OAuth flow discovers — documented in the slim
