@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { prefixTool, splitToolName, isNamespacedFor, assertUniqueSlugs, normalizeAnnotations } from './namespacer.js';
+import { prefixTool, splitToolName, isNamespacedFor, assertUniqueSlugs, normalizeAnnotations, humanizeToolName } from './namespacer.js';
 
 test( 'prefixTool namespaces the name and records provenance', () => {
 	const tool = { name: 'create_post', description: 'x', inputSchema: { type: 'object' } };
@@ -13,6 +13,23 @@ test( 'prefixTool namespaces the name and records provenance', () => {
 	assert.strictEqual( prefixed.name, 'site-a_create_post' );
 	assert.deepStrictEqual( prefixed._meta, { gateway: { site: 'site-a' } } );
 	assert.strictEqual( prefixed.description, 'x' );
+} );
+
+test( 'prefixTool derives a human-readable title when upstream omits one', () => {
+	const prefixed = prefixTool( 'site-a', {
+		name: 'get_environment_status',
+		inputSchema: { type: 'object' },
+	} );
+	assert.strictEqual( prefixed.title, 'Get Environment Status' );
+	assert.strictEqual( humanizeToolName( 'woo-get_products.v2' ), 'Woo Get Products V2' );
+} );
+
+test( 'prefixTool prefers upstream title and annotations.title over the derived label', () => {
+	assert.strictEqual( prefixTool( 'site-a', { name: 'x', title: 'Explicit Title' } ).title, 'Explicit Title' );
+	assert.strictEqual(
+		prefixTool( 'site-a', { name: 'x', annotations: { title: 'Annotation Title' } } ).title,
+		'Annotation Title'
+	);
 } );
 
 test( 'prefixTool normalizes annotations to explicit safety booleans', () => {

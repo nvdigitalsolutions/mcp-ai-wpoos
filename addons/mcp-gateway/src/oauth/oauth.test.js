@@ -195,6 +195,48 @@ test( 'a valid OAuth token is scoped to its site:<slug> grants', async () => {
 	await jwks.close();
 } );
 
+test( 'account binding narrows explicit site:<slug> scopes (no cross-site escalation)', async () => {
+	const site = await startFakeSite();
+	const { publicKey, privateKey } = generateKeyPairSync( 'rsa', { modulusLength: 2048 } );
+	const jwk = publicKey.export( { format: 'jwk' } );
+	jwk.kid = 'oauth-key';
+	jwk.alg = 'RS256';
+	jwk.use = 'sig';
+	const jwks = await startJwksServer( jwk );
+
+	const oauth = {
+		enabled: true,
+		issuer: 'https://auth.example.com/',
+		jwksUri: jwks.jwksUri,
+		resource: 'https://mcp.nvoos.pro',
+		userSites: new Map( [ [ 'alice@example.com', [ 'site-a' ] ] ] ),
+		userSiteClaim: '',
+	};
+	const config = buildConfig( { site, oauth } );
+	config.sites.set( 'site-b', { slug: 'site-b', url: site.baseUrl, token: 'op_site_b.SECRET' } );
+	const { baseUrl, close } = await startTestServer( createApp( { config } ) );
+
+	const token = signJwt(
+		validPayload( { scope: 'site:read site:site-a site:site-b', email: 'alice@example.com' } ),
+		privateKey
+	);
+	const res = await post( baseUrl, { jsonrpc: '2.0', id: 12, method: 'tools/list', params: {} }, token );
+	assert.strictEqual( res.status, 200 );
+	const body = await res.json();
+	assert.deepStrictEqual( body.result.tools.map( ( t ) => t.name ), [ 'site-a_make_site_a' ] );
+
+	const outOfBinding = signJwt(
+		validPayload( { scope: 'site:site-b', email: 'alice@example.com' } ),
+		privateKey
+	);
+	const denied = await post( baseUrl, { jsonrpc: '2.0', id: 13, method: 'tools/list', params: {} }, outOfBinding );
+	assert.strictEqual( denied.status, 403 );
+
+	await close();
+	await site.close();
+	await jwks.close();
+} );
+
 test( 'a token without site scopes gets 403 insufficient_scope', async () => {
 	const site = await startFakeSite();
 	const { publicKey, privateKey } = generateKeyPairSync( 'rsa', { modulusLength: 2048 } );
@@ -268,6 +310,140 @@ test( 'a tampered token gets 401 with the RFC 9728 challenge', async () => {
 	const res = await post( baseUrl, { jsonrpc: '2.0', id: 5, method: 'tools/list', params: {} }, tampered );
 	assert.strictEqual( res.status, 401 );
 	assert.match( res.headers.get( 'www-authenticate' ), /resource_metadata=/ );
+
+	await close();
+	await site.close();
+	await jwks.close();
+} );
+
+test( 'metadata and challenges advertise only GATEWAY_OAUTH_PUBLIC_SITES when allowlisted', async () => {
+	const siteA = await startFakeSite();
+	const siteB = await startFakeSite();
+	const { publicKey } = generateKeyPairSync( 'rsa', { modulusLength: 2048 } );
+	const jwk = publicKey.export( { format: 'jwk' } );
+	jwk.kid = 'oauth-key';
+	const jwks = await startJwksServer( jwk );
+
+	const oauth = {
+		enabled: true,
+		issuer: 'https://auth.example.com/',
+		jwksUri: jwks.jwksUri,
+		resource: 'https://mcp.nvoos.pro',
+		publicSites: [ 'site-a' ],
+	};
+	const config = buildConfig( { site: siteA, oauth } );
+	config.sites.set( 'site-b', { slug: 'site-b', url: siteB.baseUrl, token: 'op_site_b.SECRET' } );
+	const { baseUrl, close } = await startTestServer( createApp( { config } ) );
+
+	const root = await ( await fetch( `${ baseUrl }/.well-known/oauth-protected-resource` ) ).json();
+	assert.deepStrictEqual( root.scopes_supported, [ 'site:read', 'site:site-a' ] );
+
+	const challenge = await post( baseUrl, { jsonrpc: '2.0', id: 6, method: 'ping', params: {} } );
+	assert.strictEqual( challenge.status, 401 );
+	assert.match( challenge.headers.get( 'www-authenticate' ), /scope="site:read site:site-a"/ );
+	assert.doesNotMatch( challenge.headers.get( 'www-authenticate' ), /site-b/ );
+
+	await close();
+	await siteA.close();
+	await siteB.close();
+	await jwks.close();
+} );
+
+test( 'an OIDC-only token binds the signed-in user to their own sites', async () => {
+	const site = await startFakeSite();
+	const { publicKey, privateKey } = generateKeyPairSync( 'rsa', { modulusLength: 2048 } );
+	const jwk = publicKey.export( { format: 'jwk' } );
+	jwk.kid = 'oauth-key';
+	jwk.alg = 'RS256';
+	jwk.use = 'sig';
+	const jwks = await startJwksServer( jwk );
+
+	const oauth = {
+		enabled: true,
+		issuer: 'https://auth.example.com/',
+		jwksUri: jwks.jwksUri,
+		resource: 'https://mcp.nvoos.pro',
+		userSites: new Map( [ [ 'alice@example.com', [ 'site-a' ] ] ] ),
+		userSiteClaim: '',
+		publicSites: [ 'site-a' ],
+	};
+	const { baseUrl, close } = await startTestServer( createApp( { config: buildConfig( { site, oauth } ) } ) );
+
+	const bound = signJwt(
+		validPayload( { scope: 'openid profile', email: 'Alice@Example.com', email_verified: true } ),
+		privateKey
+	);
+	const allowed = await post( baseUrl, { jsonrpc: '2.0', id: 7, method: 'tools/list', params: {} }, bound );
+	assert.strictEqual( allowed.status, 200 );
+	const body = await allowed.json();
+	assert.deepStrictEqual( body.result.tools.map( ( t ) => t.name ), [ 'site-a_make_site_a' ] );
+
+	const unbound = signJwt(
+		validPayload( { scope: 'openid profile', sub: 'auth0|bob', email: 'bob@example.com' } ),
+		privateKey
+	);
+	const denied = await post( baseUrl, { jsonrpc: '2.0', id: 8, method: 'tools/list', params: {} }, unbound );
+	assert.strictEqual( denied.status, 403 );
+	assert.deepStrictEqual( ( await denied.json() ).error, 'insufficient_scope' );
+
+	await close();
+	await site.close();
+	await jwks.close();
+} );
+
+test( 'site-claim binding wins and unverified emails never bind by address', async () => {
+	const site = await startFakeSite();
+	const { publicKey, privateKey } = generateKeyPairSync( 'rsa', { modulusLength: 2048 } );
+	const jwk = publicKey.export( { format: 'jwk' } );
+	jwk.kid = 'oauth-key';
+	jwk.alg = 'RS256';
+	jwk.use = 'sig';
+	const jwks = await startJwksServer( jwk );
+
+	const oauth = {
+		enabled: true,
+		issuer: 'https://auth.example.com/',
+		jwksUri: jwks.jwksUri,
+		resource: 'https://mcp.nvoos.pro',
+		userSites: new Map( [
+			[ 'alice@example.com', [ 'site-a' ] ],
+			[ 'auth0|carol', [ 'site-a' ] ],
+		] ),
+		userSiteClaim: 'https://nvoos.pro/sites',
+	};
+	const { baseUrl, close } = await startTestServer( createApp( { config: buildConfig( { site, oauth } ) } ) );
+
+	const claimBound = signJwt(
+		validPayload( { scope: 'openid', sub: 'auth0|dave', 'https://nvoos.pro/sites': 'site-a site:ghost' } ),
+		privateKey
+	);
+	const allowed = await post( baseUrl, { jsonrpc: '2.0', id: 9, method: 'tools/list', params: {} }, claimBound );
+	assert.strictEqual( allowed.status, 200 );
+
+	const unverified = signJwt(
+		validPayload( {
+			scope: 'openid',
+			sub: 'auth0|mallory',
+			email: 'alice@example.com',
+			email_verified: false,
+			'https://nvoos.pro/sites': [],
+		} ),
+		privateKey
+	);
+	const denied = await post( baseUrl, { jsonrpc: '2.0', id: 10, method: 'tools/list', params: {} }, unverified );
+	assert.strictEqual( denied.status, 403 );
+
+	const subjectBound = signJwt(
+		validPayload( {
+			scope: 'openid',
+			sub: 'auth0|carol',
+			email: 'different@example.com',
+			'https://nvoos.pro/sites': [],
+		} ),
+		privateKey
+	);
+	const viaSubject = await post( baseUrl, { jsonrpc: '2.0', id: 11, method: 'tools/list', params: {} }, subjectBound );
+	assert.strictEqual( viaSubject.status, 200 );
 
 	await close();
 	await site.close();
