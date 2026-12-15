@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Resource-server pure helpers: advertised reach, per-user site binding and
- * the RFC 9728 metadata document.
+ * @fileoverview Resource-server pure helpers: advertised reach, per-user site
+ * binding and the RFC 9728 metadata document.
  */
 
 import { test } from 'node:test';
