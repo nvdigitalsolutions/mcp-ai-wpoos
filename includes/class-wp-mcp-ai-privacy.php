@@ -83,6 +83,7 @@ class WP_MCP_AI_Privacy {
 <p>When you use our AI Assistant features, we collect:</p>
 <ul>
 <li><strong>Chat Transcripts:</strong> Messages you send to AI assistants are stored locally in your browser for 24 hours and optionally on our server if enabled.</li>
+<li><strong>ACP Sessions:</strong> When you connect an Agent Client Protocol client, session metadata and message history are stored on our server for up to 30 days to resume conversations, and appear in your chat history when a transcript is available.</li>
 <li><strong>Usage Analytics:</strong> We track which assistants and tools you use to improve performance and user experience.</li>
 <li><strong>Assistant Credentials:</strong> If you create custom AI assistants, we store associated API credentials securely.</li>
 </ul>
@@ -108,6 +109,7 @@ class WP_MCP_AI_Privacy {
 <h3>How Long We Retain Your Data</h3>
 <ul>
 <li><strong>Chat Transcripts:</strong> Browser storage for 24 hours; server storage (if enabled) until manually deleted or account deletion.</li>
+<li><strong>ACP Sessions:</strong> Session working context is retained for 30 days of activity; projected chat transcripts follow the chat transcript retention policy.</li>
 <li><strong>Generation Provenance Records:</strong> Retained for the configured period (default 365 days) for compliance auditing.</li>
 <li><strong>Consent Records:</strong> Retained until you revoke consent or your account is deleted.</li>
 <li><strong>Usage Analytics:</strong> Aggregated data retained for 90 days; individual records for 30 days.</li>
@@ -246,6 +248,11 @@ class WP_MCP_AI_Privacy {
 					),
 				);
 			}
+		}
+
+		// ACP session rows owned by this user (Proposal 209).
+		foreach ( $this->get_acp_session_exports( $user->ID ) as $acp_item ) {
+			$data_to_export[] = $acp_item;
 		}
 
 		// Note: Browser localStorage transcripts cannot be exported server-side.
@@ -439,6 +446,14 @@ class WP_MCP_AI_Privacy {
 				/* translators: %d: number of transcripts deleted */
 				$messages[] = sprintf( __( 'Deleted %d chat transcripts.', 'mcp-ai-wpoos' ), $deleted );
 			}
+		}
+
+		// Delete ACP session rows owned by this user (Proposal 209).
+		$deleted_acp = $this->delete_acp_sessions_for_user( $user->ID );
+		if ( $deleted_acp > 0 ) {
+			$items_removed = true;
+			/* translators: %d: number of ACP sessions deleted */
+			$messages[] = sprintf( __( 'Deleted %d ACP sessions.', 'mcp-ai-wpoos' ), $deleted_acp );
 		}
 
 		// Note about browser localStorage.
@@ -705,5 +720,169 @@ class WP_MCP_AI_Privacy {
 		// Placeholder for JetEngine CCT integration.
 		// Implementation depends on CCT structure.
 		return 0;
+	}
+
+	/**
+	 * Export ACP session rows owned by a WordPress user.
+	 *
+	 * @param int $user_id WordPress user ID.
+	 * @return array List of privacy export items.
+	 */
+	private function get_acp_session_exports( $user_id ) {
+		global $wpdb;
+
+		$table   = $this->get_acp_sessions_table();
+		$user_id = absint( $user_id );
+
+		if ( '' === $table || $user_id <= 0 ) {
+			return array();
+		}
+
+		$suppress = $wpdb->suppress_errors( true );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT session_id, title, cwd, history, created_at, updated_at FROM {$table} WHERE principal_id = %s ORDER BY updated_at DESC",
+				'wp:user:' . $user_id
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+		$wpdb->suppress_errors( $suppress );
+
+		$items = array();
+
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$history = json_decode( isset( $row['history'] ) ? (string) $row['history'] : '[]', true );
+			$lines   = array();
+
+			foreach ( is_array( $history ) ? $history : array() as $message ) {
+				if ( ! is_array( $message ) ) {
+					continue;
+				}
+
+				$text = $this->acp_message_text( isset( $message['content'] ) ? $message['content'] : '' );
+
+				if ( '' === $text ) {
+					continue;
+				}
+
+				$role    = isset( $message['role'] ) ? (string) $message['role'] : '';
+				$lines[] = '' !== $role ? ucfirst( $role ) . ': ' . $text : $text;
+			}
+
+			$session_id = isset( $row['session_id'] ) ? (string) $row['session_id'] : '';
+
+			if ( '' === $session_id ) {
+				continue;
+			}
+
+			$items[] = array(
+				'group_id'    => 'wp-mcp-ai-acp-sessions',
+				'group_label' => __( 'ACP Sessions', 'mcp-ai-wpoos' ),
+				'item_id'     => 'acp-session-' . $session_id,
+				'data'        => array(
+					array(
+						'name'  => __( 'Session ID', 'mcp-ai-wpoos' ),
+						'value' => $session_id,
+					),
+					array(
+						'name'  => __( 'Title', 'mcp-ai-wpoos' ),
+						'value' => isset( $row['title'] ) ? (string) $row['title'] : '',
+					),
+					array(
+						'name'  => __( 'Working Directory', 'mcp-ai-wpoos' ),
+						'value' => isset( $row['cwd'] ) ? (string) $row['cwd'] : '',
+					),
+					array(
+						'name'  => __( 'Created', 'mcp-ai-wpoos' ),
+						'value' => gmdate( 'Y-m-d H:i:s', isset( $row['created_at'] ) ? absint( $row['created_at'] ) : 0 ),
+					),
+					array(
+						'name'  => __( 'Updated', 'mcp-ai-wpoos' ),
+						'value' => gmdate( 'Y-m-d H:i:s', isset( $row['updated_at'] ) ? absint( $row['updated_at'] ) : 0 ),
+					),
+					array(
+						'name'  => __( 'Messages', 'mcp-ai-wpoos' ),
+						'value' => implode( "\n", $lines ),
+					),
+				),
+			);
+		}
+
+		return $items;
+	}
+
+	/**
+	 * Reduce an ACP message content value to text.
+	 *
+	 * @param mixed $content Message content.
+	 * @return string
+	 */
+	private function acp_message_text( $content ) {
+		if ( is_string( $content ) ) {
+			return $content;
+		}
+
+		if ( ! is_array( $content ) ) {
+			return '';
+		}
+
+		$parts = array();
+
+		foreach ( $content as $item ) {
+			if ( is_string( $item ) ) {
+				$parts[] = $item;
+			} elseif ( is_array( $item ) && isset( $item['text'] ) && is_string( $item['text'] ) ) {
+				$parts[] = $item['text'];
+			}
+		}
+
+		return implode( "\n", $parts );
+	}
+
+	/**
+	 * Delete ACP session rows owned by a WordPress user.
+	 *
+	 * @param int $user_id WordPress user ID.
+	 * @return int Number of rows deleted.
+	 */
+	private function delete_acp_sessions_for_user( $user_id ) {
+		global $wpdb;
+
+		$table   = $this->get_acp_sessions_table();
+		$user_id = absint( $user_id );
+
+		if ( '' === $table || $user_id <= 0 ) {
+			return 0;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy erasure deletes the user's ACP session rows.
+		$deleted = $wpdb->delete(
+			$table,
+			array( 'principal_id' => 'wp:user:' . $user_id ),
+			array( '%s' )
+		);
+
+		return false === $deleted ? 0 : (int) $deleted;
+	}
+
+	/**
+	 * Resolve the ACP sessions table name when the table exists.
+	 *
+	 * @return string Table name, or empty string when unavailable.
+	 */
+	private function get_acp_sessions_table() {
+		global $wpdb;
+
+		$table    = class_exists( 'WP_MCP_AI_ACP_Session_Store' )
+			? WP_MCP_AI_ACP_Session_Store::table()
+			: $wpdb->prefix . 'mcp_ai_acp_sessions';
+		$suppress = $wpdb->suppress_errors( true );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Existence probe on the plugin's own table.
+		$exists = $wpdb->query( "SELECT 1 FROM {$table} LIMIT 1" );
+		$wpdb->suppress_errors( $suppress );
+
+		return false !== $exists ? $table : '';
 	}
 }

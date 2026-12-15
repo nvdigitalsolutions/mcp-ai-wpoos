@@ -12,15 +12,19 @@ declare(strict_types=1);
 
 namespace Nvoos\Core\Tests\Unit\Application\Acp;
 
+use Nvoos\Core\Domain\Contract\AcpProjectionStateInterface;
 use Nvoos\Core\Domain\Contract\AcpSessionStoreInterface;
 
-final class InMemoryAcpSessionStore implements AcpSessionStoreInterface
+final class InMemoryAcpSessionStore implements AcpSessionStoreInterface, AcpProjectionStateInterface
 {
     /** @var array<string, array<string, mixed>> */
     public array $sessions = array();
 
     /** @var array<string, list<array<string, mixed>>> */
     public array $history = array();
+
+    /** @var array<string, array{state: string, at: int}> */
+    public array $projectionStates = array();
 
     public function create(array $record): array
     {
@@ -31,6 +35,10 @@ final class InMemoryAcpSessionStore implements AcpSessionStoreInterface
 
         $this->sessions[ $id ] = $row;
         $this->history[ $id ]  = array();
+        $this->projectionStates[ $id ] = array(
+            'state' => AcpProjectionStateInterface::PENDING,
+            'at'    => 0,
+        );
 
         return $row;
     }
@@ -47,13 +55,17 @@ final class InMemoryAcpSessionStore implements AcpSessionStoreInterface
         }
 
         $this->sessions[ $sessionId ] = array_merge($this->sessions[ $sessionId ], $patch);
+        $this->projectionStates[ $sessionId ] = array(
+            'state' => AcpProjectionStateInterface::PENDING,
+            'at'    => 0,
+        );
 
         return $this->sessions[ $sessionId ];
     }
 
     public function delete(string $sessionId): void
     {
-        unset($this->sessions[ $sessionId ], $this->history[ $sessionId ]);
+        unset($this->sessions[ $sessionId ], $this->history[ $sessionId ], $this->projectionStates[ $sessionId ]);
     }
 
     public function listForPrincipal(
@@ -111,6 +123,10 @@ final class InMemoryAcpSessionStore implements AcpSessionStoreInterface
 
         if (isset($this->sessions[ $sessionId ])) {
             $this->sessions[ $sessionId ]['updated_at'] = \time();
+            $this->projectionStates[ $sessionId ] = array(
+                'state' => AcpProjectionStateInterface::PENDING,
+                'at'    => 0,
+            );
         }
     }
 
@@ -129,5 +145,54 @@ final class InMemoryAcpSessionStore implements AcpSessionStoreInterface
     public function isCancelled(string $sessionId): bool
     {
         return (bool) ( $this->sessions[ $sessionId ]['cancelled'] ?? false );
+    }
+
+    public function markProjectionState(string $sessionId, string $state, int $at): void
+    {
+        if (! isset($this->sessions[ $sessionId ])) {
+            return;
+        }
+
+        $this->projectionStates[ $sessionId ] = array(
+            'state' => $state,
+            'at'    => $at,
+        );
+    }
+
+    public function listUnprojected(int $limit, bool $includeSkipped = false): array
+    {
+        $allowed = array(
+            AcpProjectionStateInterface::PENDING,
+            AcpProjectionStateInterface::FAILED,
+        );
+
+        if ($includeSkipped) {
+            $allowed[] = AcpProjectionStateInterface::SKIPPED;
+        }
+
+        $rows = array();
+
+        foreach ($this->sessions as $id => $session) {
+            $state = (string) ( $this->projectionStates[ $id ]['state'] ?? AcpProjectionStateInterface::PENDING );
+
+            if (! \in_array($state, $allowed, true)) {
+                continue;
+            }
+
+            $rows[] = array(
+                'session_id'       => (string) $id,
+                'updated_at'       => (int) ( $session['updated_at'] ?? 0 ),
+                'projection_state' => $state,
+            );
+        }
+
+        usort(
+            $rows,
+            static function (array $a, array $b): int {
+                return array( (int) $a['updated_at'], $a['session_id'] ) <=> array( (int) $b['updated_at'], $b['session_id'] );
+            }
+        );
+
+        return \array_slice($rows, 0, \max(1, $limit));
     }
 }

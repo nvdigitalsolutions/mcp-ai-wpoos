@@ -270,13 +270,15 @@ if ( ! class_exists( 'WP_MCP_AI_REST' ) ) {
 			$acp_dispatcher_file = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-jsonrpc-dispatcher.php';
 			$acp_session_file    = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-manager.php';
 			$acp_store_file      = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-store.php';
+			$acp_projector_file  = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-transcript-projector.php';
 			$acp_perm_file       = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-permission-store.php';
 			$acp_principal_file  = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-principal.php';
 			$acp_bridge_file     = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-session-bridge.php';
 			$acp_server_file     = WP_MCP_AI_PATH . 'includes/acp/class-wp-mcp-ai-acp-server.php';
 			$acp_transport_file  = WP_MCP_AI_PATH . 'includes/acp/transport/class-wp-mcp-ai-acp-transport-http.php';
-			if ( file_exists( $acp_dispatcher_file ) && file_exists( $acp_session_file ) && file_exists( $acp_store_file ) && file_exists( $acp_perm_file ) && file_exists( $acp_principal_file ) && file_exists( $acp_bridge_file ) && file_exists( $acp_server_file ) && file_exists( $acp_transport_file ) ) {
+			if ( file_exists( $acp_dispatcher_file ) && file_exists( $acp_session_file ) && file_exists( $acp_store_file ) && file_exists( $acp_projector_file ) && file_exists( $acp_perm_file ) && file_exists( $acp_principal_file ) && file_exists( $acp_bridge_file ) && file_exists( $acp_server_file ) && file_exists( $acp_transport_file ) ) {
 				require_once $acp_store_file;
+				require_once $acp_projector_file;
 				require_once $acp_perm_file;
 				require_once $acp_principal_file;
 				require_once $acp_session_file;
