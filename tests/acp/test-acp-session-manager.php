@@ -4,6 +4,7 @@
  *
  * @package WP_MCP_AI
  */
+
 class Test_ACP_Session_Manager extends WP_UnitTestCase {
 
 	/**
@@ -132,8 +133,8 @@ class Test_ACP_Session_Manager extends WP_UnitTestCase {
 		$first  = $core->create( $principal, null, '/work', 'First session' );
 		$second = $core->create( $principal, null, '/other', 'Second session' );
 
-		$this->store->update( $first['session_id'], array( 'updated_at' => 100 ) );
-		$this->store->update( $second['session_id'], array( 'updated_at' => 200 ) );
+		$this->store->update( $first['session_id'], array( 'updated_at' => time() - 200 ) );
+		$this->store->update( $second['session_id'], array( 'updated_at' => time() - 10 ) );
 
 		// Another user's session must never appear.
 		$other_user = $this->factory->user->create();
@@ -225,5 +226,90 @@ class Test_ACP_Session_Manager extends WP_UnitTestCase {
 
 		// Deleting again is idempotent.
 		$core->delete( $principal, $session['session_id'] );
+	}
+
+	/**
+	 * Sessions live in the custom table, not in volatile transients.
+	 *
+	 * A cache flush (Breeze purge, plugin update, Redis eviction) used to wipe
+	 * every session, so `session/load` answered -32002 for a previous
+	 * conversation. The table row must survive and no session transient is used.
+	 */
+	public function test_session_is_stored_in_the_database_table() {
+		global $wpdb;
+
+		$created    = $this->manager->create_session( array() );
+		$session_id = $created['sessionId'];
+		$table      = WP_MCP_AI_ACP_Session_Store::table();
+
+		$this->assertTrue( WP_MCP_AI_ACP_Session_Store::tables_exist() );
+
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT session_id, principal_id FROM {$table} WHERE session_id = %s", $session_id ), ARRAY_A );
+
+		$this->assertIsArray( $row );
+		$this->assertSame( $session_id, $row['session_id'] );
+		$this->assertSame( 'wp:user:' . $this->user_id, $row['principal_id'] );
+
+		// New sessions must not be written to the legacy transient store.
+		$this->assertFalse( get_transient( WP_MCP_AI_ACP_Session_Store::SESSION_PREFIX . $session_id ) );
+
+		// Simulate a cache flush and reload the conversation.
+		wp_cache_flush();
+		$loaded = $this->manager->load_session( $session_id );
+		$this->assertNotWPError( $loaded );
+		$this->assertSame( $session_id, $loaded['sessionId'] );
+	}
+
+	/**
+	 * Sessions from the transient-backed store are migrated on first access.
+	 */
+	public function test_legacy_transient_session_migrates_on_load() {
+		$session_id = 'sess_legacy1234567890abcdef12345678';
+		set_transient(
+			WP_MCP_AI_ACP_Session_Store::SESSION_PREFIX . $session_id,
+			array(
+				'id'         => $session_id,
+				'user_id'    => $this->user_id,
+				'created_at' => time(),
+				'updated_at' => time(),
+				'messages'   => array(
+					array(
+						'id'      => 'msg_legacy',
+						'role'    => 'user',
+						'content' => 'Old conversation',
+					),
+				),
+				'config'     => array(),
+			),
+			HOUR_IN_SECONDS
+		);
+
+		$result = $this->manager->load_session( $session_id );
+
+		$this->assertNotWPError( $result );
+		$this->assertSame( $session_id, $result['sessionId'] );
+		$this->assertFalse( get_transient( WP_MCP_AI_ACP_Session_Store::SESSION_PREFIX . $session_id ) );
+
+		$record = $this->store->find( $session_id );
+		$this->assertIsArray( $record );
+		$this->assertSame( 'wp:user:' . $this->user_id, $record['principal_id'] );
+
+		$history = $this->store->getHistory( $session_id );
+		$this->assertCount( 1, $history );
+		$this->assertSame( 'Old conversation', $history[0]['content'] );
+	}
+
+	/**
+	 * Sessions past the retention window are treated as expired.
+	 */
+	public function test_expired_sessions_are_not_found() {
+		$principal = $this->principal();
+		$core      = $this->manager->core();
+		$session   = $core->create( $principal, null, '/work' );
+
+		$this->store->update( $session['session_id'], array( 'updated_at' => time() - ( 31 * DAY_IN_SECONDS ) ) );
+
+		$this->assertNull( $this->store->find( $session['session_id'] ) );
+		$this->assertWPError( $this->manager->load_session( $session['session_id'] ) );
 	}
 }

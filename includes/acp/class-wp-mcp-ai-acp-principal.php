@@ -56,8 +56,14 @@ class WP_MCP_AI_ACP_Principal {
 			if ( $credential_id > 0 ) {
 				$principal_id = 'wp:cred:' . $credential_id;
 			} else {
-				$context_hash = hash( 'sha256', (string) wp_json_encode( $auth_context['token_context'] ?? array() ) );
-				$principal_id = 'wp:token:' . $token_type . ':' . substr( $context_hash, 0, 16 );
+				$stable = self::stable_token_identity( $token_type, $auth_context['token_context'] ?? array() );
+
+				if ( '' !== $stable ) {
+					$principal_id = 'wp:token:' . $token_type . ':' . $stable;
+				} else {
+					$context_hash = hash( 'sha256', (string) wp_json_encode( $auth_context['token_context'] ?? array() ) );
+					$principal_id = 'wp:token:' . $token_type . ':' . substr( $context_hash, 0, 16 );
+				}
 			}
 		} else {
 			$principal_id = 'wp:anon';
@@ -82,5 +88,34 @@ class WP_MCP_AI_ACP_Principal {
 			capabilities: array(),
 			metadata: $metadata
 		);
+	}
+
+	/**
+	 * Derive a stable token-principal suffix from non-volatile token claims.
+	 *
+	 * Auth0/JWT bearer tokens carry rotating `iat`/`exp`/`jti` claims, so hashing
+	 * the whole token context gave a refreshed token a new principal id and
+	 * orphaned its ACP sessions (`session/load` answered -32002). The subject
+	 * and issuer are stable for the lifetime of the caller.
+	 *
+	 * @param string $token_type    Token type label.
+	 * @param array  $token_context Auth token context.
+	 * @return string 16-char identity suffix, or empty string when no stable claim exists.
+	 */
+	private static function stable_token_identity( $token_type, $token_context ) {
+		if ( 'bearer' !== $token_type || ! is_array( $token_context ) ) {
+			return '';
+		}
+
+		$payload = isset( $token_context['payload'] ) && is_array( $token_context['payload'] ) ? $token_context['payload'] : array();
+		$subject = isset( $payload['sub'] ) && is_string( $payload['sub'] ) ? trim( $payload['sub'] ) : '';
+
+		if ( '' === $subject ) {
+			return '';
+		}
+
+		$issuer = isset( $payload['iss'] ) && is_string( $payload['iss'] ) ? $payload['iss'] : '';
+
+		return substr( hash( 'sha256', $issuer . '|' . $subject ), 0, 16 );
 	}
 }

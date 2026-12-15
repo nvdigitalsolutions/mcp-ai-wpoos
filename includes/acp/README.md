@@ -25,7 +25,7 @@ The public ACP surface is the local stdio adapter `@nvdigitalsolutions/nvoos-acp
 
 | Symbol | File | Used by |
 |---|---|---|
-| `WP_MCP_AI_ACP_Session_Store` | `class-wp-mcp-ai-acp-session-store.php` | Implements `AcpSessionStoreInterface` (transients: `acp_sess_`, `acp_hist_`, `acp_cancel_`, per-principal index) |
+| `WP_MCP_AI_ACP_Session_Store` | `class-wp-mcp-ai-acp-session-store.php` | Implements `AcpSessionStoreInterface` over the `{prefix}mcp_ai_acp_sessions` table (30-day retention, filter `wp_mcp_ai_acp_session_ttl`; read-through migration of legacy `acp_sess_`/`acp_hist_` transients; `acp_cancel_` transient) |
 | `WP_MCP_AI_ACP_Permission_Store` / `WP_MCP_AI_ACP_Permission_Emitter` | `class-wp-mcp-ai-acp-permission-store.php` | Permission request state (`acp_perm_`) + stream emitter |
 | `WP_MCP_AI_ACP_Principal` | `class-wp-mcp-ai-acp-principal.php` | Builds `AcpPrincipal` from the REST auth context |
 | `WP_MCP_AI_ACP_Session_Manager` | `class-wp-mcp-ai-acp-session-manager.php` | Thin wrapper over `Nvoos\Core\Application\Acp\AcpSessionManager` |
@@ -48,17 +48,13 @@ are rejected (401). Cookie users need `edit_posts` by default (filter
 404. `acp_require_approval` wires `AcpApprovalBroker` on the orchestrator's
 `ToolRegistry` for the prompt turn (restored afterwards).
 
-## Inputs / Outputs / Neighbors
-
-- **Reads from:** `WP_MCP_AI_REST_Authenticator` auth context (assistant credential or cookie + capability), `wp_mcp_ai_settings['enable_acp_server']` and `['acp_require_approval']`, assistant configuration via the orchestrator, and WordPress transients (`acp_sess_*`, `acp_hist_*`, `acp_cancel_*`, `acp_perm_*`).
-- **Writes to:** session, history, cancellation and permission transients; SSE prompt responses (`update` / `permission` / `done` / `error`); tool executions through `ToolRegistry` (approval-gated).
-- **Upstream callers:** [`includes/class-wp-mcp-ai-rest.php`](../class-wp-mcp-ai-rest.php) (route registration) and the `@nvdigitalsolutions/nvoos-acp` stdio adapter via the `mcp-ai/v1/acp*` routes.
-- **Downstream collaborators:** [`lib/core/src/Application/Acp/`](../../lib/core/src/Application/Acp/) (protocol, dispatcher, session manager, chat bridge, approval broker), [`ToolRegistry`](../../lib/core/src/Application/Tool/ToolRegistry.php), [`ChatOrchestrator`](../../lib/core/src/Application/Chat/ChatOrchestrator.php), [`includes/class-wp-mcp-ai-federation-wellknown.php`](../class-wp-mcp-ai-federation-wellknown.php), and [`class-wp-mcp-ai-section-orchestration.php`](../admin/sections/class-wp-mcp-ai-section-orchestration.php).
-- **Events fired:** filters `wp_mcp_ai_acp_required_capability`, `wp_mcp_ai_acp_rate_limit_window`, `wp_mcp_ai_acp_rate_limit_max`, `wp_mcp_ai_acp_max_concurrent_streams`.
-- **Events listened to:** `rest_api_init` (route registration) via the REST controller.
-
 ## Conventions
 
+- Session records and message history live in the `{prefix}mcp_ai_acp_sessions`
+  table, never in transients — transients with an external object cache live in
+  Redis and vanish on a cache flush (Breeze purge, plugin update), which broke
+  `session/load` for previous conversations. Only the short-lived cancellation
+  flag and permission requests use transients.
 - Protocol logic belongs in `lib/core`; keep files here thin and PHP 8.1-safe.
   Never add 8.2-only syntax to `includes/acp/` — core classes are conditionally
   loaded (guarded with `class_exists` / `interface_exists`).

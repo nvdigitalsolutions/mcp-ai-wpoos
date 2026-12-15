@@ -310,7 +310,7 @@ class NvoosServiceProvider extends ServiceProvider {
 			AcpSessionStoreInterface::class,
 			static fn ( $app ) => new CacheAcpSessionStore(
 				'',
-				(int) $app['config']->get( 'oos.acp.session_ttl', 86400 ),
+				(int) $app['config']->get( 'oos.acp.session_ttl', 2592000 ),
 			),
 		);
 		$this->app->bind( AcpPermissionStoreInterface::class, CacheAcpPermissionStore::class );
