@@ -289,6 +289,15 @@ class WP_MCP_AI_FlowHub_CLI {
 			return;
 		}
 
+		if ( is_array( $result ) ) {
+			if ( empty( $result['ok'] ) ) {
+				WP_CLI::error( sprintf( 'Connection check failed: %s', isset( $result['message'] ) ? $result['message'] : 'unknown' ) );
+				return;
+			}
+			WP_CLI::success( 'FlowHub API connection is healthy. ' . ( isset( $result['message'] ) ? $result['message'] : '' ) );
+			return;
+		}
+
 		WP_CLI::success( 'FlowHub API connection is healthy.' );
 	}
 
@@ -559,6 +568,476 @@ class WP_MCP_AI_FlowHub_CLI {
 
 		\WP_CLI\Utils\format_items( $format, $items, array( 'Run ID', 'Started', 'Status', 'Duration', 'Items', 'Inserted', 'Updated', 'Skipped', 'Errors', 'Dry Run' ) );
 	}
+
+	/**
+	 * Load Order Ahead classes.
+	 *
+	 * @return void
+	 */
+	private static function load_order_classes() {
+		$dir = WP_MCP_AI_PRO_PATH . 'includes/';
+		foreach ( array(
+			'class-wp-mcp-ai-flowhub-order-settings.php',
+			'class-wp-mcp-ai-flowhub-oauth.php',
+			'class-wp-mcp-ai-flowhub-order-payload.php',
+			'class-wp-mcp-ai-flowhub-orders-store.php',
+			'class-wp-mcp-ai-flowhub-order-scheduler.php',
+			'class-wp-mcp-ai-flowhub-order-service.php',
+		) as $file ) {
+			if ( file_exists( $dir . $file ) ) {
+				require_once $dir . $file;
+			}
+		}
+	}
+
+	/**
+	 * Test Flowhub OAuth, Orders v1, legacy and proxy connectivity.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--oauth]
+	 * : Only test OAuth token acquisition and Orders v1.
+	 *
+	 * [--proxy]
+	 * : Informational flag; reports whether a proxy is configured.
+	 *
+	 * [--format=<format>]
+	 * : Output format: text or json. Default: text.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp mcp-ai flowhub auth test
+	 *     wp mcp-ai flowhub auth test --format=json
+	 *
+	 * @subcommand auth test
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function auth_test( $args, $assoc_args ) {
+		self::require_capability();
+		self::load_order_classes();
+
+		$client = WP_MCP_AI_FlowHub_Order_Service::make_client();
+		if ( is_wp_error( $client ) ) {
+			WP_CLI::error( $client->get_error_message() );
+			return;
+		}
+
+		$result = $client->check_connection();
+		$format = isset( $assoc_args['format'] ) ? sanitize_key( $assoc_args['format'] ) : 'text';
+
+		if ( 'json' === $format ) {
+			WP_CLI::line( wp_json_encode( $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+			return;
+		}
+
+		if ( is_wp_error( $result ) ) {
+			WP_CLI::error( $result->get_error_message() );
+			return;
+		}
+
+		if ( is_array( $result ) ) {
+			$ok = ! empty( $result['ok'] );
+			if ( $ok ) {
+				WP_CLI::success( 'FlowHub Order Ahead connectivity: ' . ( isset( $result['message'] ) ? $result['message'] : 'ok' ) );
+			} else {
+				WP_CLI::error( 'FlowHub connectivity failed: ' . ( isset( $result['message'] ) ? $result['message'] : 'unknown' ) );
+			}
+			return;
+		}
+
+		WP_CLI::success( 'FlowHub API connection is healthy.' );
+	}
+
+	/**
+	 * Validate (and optionally queue) an Order Ahead order from a JSON file.
+	 *
+	 * ## OPTIONS
+	 *
+	 * --file=<json>
+	 * : Path to a JSON file containing the order (snake_case input).
+	 *
+	 * [--dry-run]
+	 * : Force preview mode even if --confirm is passed.
+	 *
+	 * [--confirm]
+	 * : Required to enqueue the order for submission.
+	 *
+	 * [--location=<id>]
+	 * : Optional location/import ID override.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp mcp-ai flowhub order create --file=order.json
+	 *     wp mcp-ai flowhub order create --file=order.json --confirm
+	 *
+	 * @subcommand order create
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function order_create( $args, $assoc_args ) {
+		unset( $args );
+		self::require_capability();
+		self::load_order_classes();
+
+		if ( empty( $assoc_args['file'] ) ) {
+			WP_CLI::error( 'Provide --file=<json>.' );
+			return;
+		}
+		$file = (string) $assoc_args['file'];
+		if ( ! file_exists( $file ) ) {
+			WP_CLI::error( 'File not found.' );
+			return;
+		}
+		$data = wp_json_file_decode( $file, array( 'associative' => true ) );
+		if ( ! is_array( $data ) ) {
+			WP_CLI::error( 'File does not contain a valid JSON object.' );
+			return;
+		}
+
+		$external_ref  = isset( $data['external_ref'] ) ? sanitize_text_field( (string) $data['external_ref'] ) : '';
+		$location_ref  = isset( $data['location_ref'] ) ? sanitize_text_field( (string) $data['location_ref'] ) : ( isset( $assoc_args['location'] ) ? sanitize_text_field( (string) $assoc_args['location'] ) : '' );
+		$connection_id = isset( $data['connection_id'] ) ? sanitize_text_field( (string) $data['connection_id'] ) : '';
+		$total         = isset( $data['total_minor_units'] ) ? absint( $data['total_minor_units'] ) : null;
+		unset( $data['location_ref'], $data['connection_id'], $data['total_minor_units'] );
+
+		$payload = WP_MCP_AI_FlowHub_Order_Payload::from_input( $data );
+		if ( is_wp_error( $payload ) ) {
+			WP_CLI::error( $payload->get_error_message() );
+			return;
+		}
+		$hash = WP_MCP_AI_FlowHub_Order_Payload::canonical_hash( $payload );
+
+		if ( '' !== $external_ref && WP_MCP_AI_FlowHub_Orders_Store::get_by_ref( $external_ref, $connection_id ) ) {
+			WP_CLI::error( 'An order with this external_ref already exists.' );
+			return;
+		}
+
+		$dry_run = isset( $assoc_args['dry-run'] ) || ! isset( $assoc_args['confirm'] );
+		if ( $dry_run ) {
+			WP_CLI::line(
+				wp_json_encode(
+					array(
+						'dry_run'      => true,
+						'payload_hash' => $hash,
+						'payload'      => $payload,
+					),
+					JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
+				)
+			);
+			WP_CLI::success( 'Dry run only. Re-run with --confirm to enqueue.' );
+			return;
+		}
+
+		$id = WP_MCP_AI_FlowHub_Order_Service::enqueue(
+			array(
+				'external_ref'      => $external_ref,
+				'payload'           => $payload,
+				'order_type'        => isset( $payload['orderType'] ) ? $payload['orderType'] : 'pickup',
+				'location_ref'      => $location_ref,
+				'total_minor_units' => $total,
+				'connection_id'     => $connection_id,
+			),
+			array(
+				'connection_id' => $connection_id,
+				'actor_id'      => get_current_user_id(),
+			)
+		);
+		if ( is_wp_error( $id ) ) {
+			WP_CLI::error( $id->get_error_message() );
+			return;
+		}
+
+		WP_CLI::success( sprintf( 'Order queued (row ID %d).', (int) $id ) );
+	}
+
+	/**
+	 * Show an order's local status (optionally refreshed live).
+	 *
+	 * ## OPTIONS
+	 *
+	 * <id-or-ref>
+	 * : Local row ID, Flowhub order ID, or external reference.
+	 *
+	 * [--live]
+	 * : Refresh the status from Flowhub.
+	 *
+	 * [--format=<format>]
+	 * : Output format: text or json. Default: text.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp mcp-ai flowhub order status 12
+	 *     wp mcp-ai flowhub order status KP-261216-AB12 --live --format=json
+	 *
+	 * @subcommand order status
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function order_status( $args, $assoc_args ) {
+		self::require_capability();
+		self::load_order_classes();
+
+		if ( empty( $args[0] ) ) {
+			WP_CLI::error( 'Provide an order ID or external_ref.' );
+			return;
+		}
+		$identifier = sanitize_text_field( (string) $args[0] );
+		$row        = null;
+		if ( ctype_digit( $identifier ) ) {
+			$row = WP_MCP_AI_FlowHub_Orders_Store::get( absint( $identifier ) );
+		}
+		if ( ! $row ) {
+			$row = WP_MCP_AI_FlowHub_Orders_Store::get_by_flowhub_id( $identifier );
+		}
+		if ( ! $row ) {
+			$row = WP_MCP_AI_FlowHub_Orders_Store::get_by_ref( $identifier );
+		}
+		if ( ! $row ) {
+			WP_CLI::error( 'Order not found.' );
+			return;
+		}
+
+		if ( isset( $assoc_args['live'] ) ) {
+			$live = WP_MCP_AI_FlowHub_Order_Service::refresh_status( (int) $row['id'], 'cli' );
+			if ( is_wp_error( $live ) ) {
+				WP_CLI::error( $live->get_error_message() );
+				return;
+			}
+			$row = WP_MCP_AI_FlowHub_Orders_Store::get( (int) $row['id'] );
+		}
+
+		$events = WP_MCP_AI_FlowHub_Orders_Store::get_events( (int) $row['id'], 20 );
+		$format = isset( $assoc_args['format'] ) ? sanitize_key( $assoc_args['format'] ) : 'text';
+		if ( 'json' === $format ) {
+			WP_CLI::line(
+				wp_json_encode(
+					array(
+						'order'  => $row,
+						'events' => $events,
+					),
+					JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
+				)
+			);
+			return;
+		}
+
+		WP_CLI::log( sprintf( 'ID: %d', (int) $row['id'] ) );
+		WP_CLI::log( 'External ref: ' . (string) $row['external_ref'] );
+		WP_CLI::log( 'Sync status: ' . (string) $row['sync_status'] );
+		WP_CLI::log( 'Status: ' . (string) $row['status'] );
+		WP_CLI::log( 'Flowhub order ID: ' . (string) ( $row['flowhub_order_id'] ?? '' ) );
+		if ( ! empty( $row['last_error'] ) ) {
+			WP_CLI::log( 'Last error: ' . (string) $row['last_error'] );
+		}
+		WP_CLI::log( 'Events: ' . count( $events ) );
+	}
+
+	/**
+	 * List local Order Ahead rows.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--status=<status>]
+	 * : Filter by status.
+	 *
+	 * [--sync-status=<sync_status>]
+	 * : Filter by sync status.
+	 *
+	 * [--limit=<number>]
+	 * : Max rows (default 20, max 200).
+	 *
+	 * [--format=<format>]
+	 * : Output format: table, json, csv. Default: table.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp mcp-ai flowhub order list --sync-status=needs_review
+	 *
+	 * @subcommand order list
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function order_list( $args, $assoc_args ) {
+		unset( $args );
+		self::require_capability();
+		self::load_order_classes();
+
+		$filters = array(
+			'limit' => isset( $assoc_args['limit'] ) ? min( 200, max( 1, absint( $assoc_args['limit'] ) ) ) : 20,
+		);
+		if ( ! empty( $assoc_args['status'] ) ) {
+			$filters['status'] = sanitize_text_field( (string) $assoc_args['status'] );
+		}
+		if ( ! empty( $assoc_args['sync-status'] ) ) {
+			$filters['sync_status'] = sanitize_key( (string) $assoc_args['sync-status'] );
+		}
+
+		$rows   = WP_MCP_AI_FlowHub_Orders_Store::list_rows( $filters );
+		$format = isset( $assoc_args['format'] ) ? sanitize_key( $assoc_args['format'] ) : 'table';
+		if ( 'json' === $format ) {
+			WP_CLI::line( wp_json_encode( $rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+			return;
+		}
+		if ( empty( $rows ) ) {
+			WP_CLI::success( 'No orders found.' );
+			return;
+		}
+
+		$items = array();
+		foreach ( $rows as $row ) {
+			$items[] = array(
+				'ID'            => (int) $row['id'],
+				'External ref'  => (string) $row['external_ref'],
+				'Sync status'   => (string) $row['sync_status'],
+				'Status'        => (string) $row['status'],
+				'Flowhub ID'    => (string) ( $row['flowhub_order_id'] ?? '' ),
+				'Attempts'      => (int) $row['attempts'],
+				'Created (UTC)' => (string) $row['created_at'],
+			);
+		}
+		\WP_CLI\Utils\format_items( $format, $items, array( 'ID', 'External ref', 'Sync status', 'Status', 'Flowhub ID', 'Attempts', 'Created (UTC)' ) );
+	}
+
+	/**
+	 * Refresh one order's status from Flowhub.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <id>
+	 * : Local row ID.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp mcp-ai flowhub order sync 12
+	 *
+	 * @subcommand order sync
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function order_sync( $args, $assoc_args ) {
+		unset( $assoc_args );
+		self::require_capability();
+		self::load_order_classes();
+
+		if ( empty( $args[0] ) ) {
+			WP_CLI::error( 'Provide a local order row ID.' );
+			return;
+		}
+		$result = WP_MCP_AI_FlowHub_Order_Service::refresh_status( absint( $args[0] ), 'cli' );
+		if ( is_wp_error( $result ) ) {
+			WP_CLI::error( $result->get_error_message() );
+			return;
+		}
+		WP_CLI::success( sprintf( 'Status: %s (changed: %s)', $result['status'], $result['changed'] ? 'yes' : 'no' ) );
+	}
+
+	/**
+	 * Reconcile local rows against Flowhub orders for a location.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--location=<id>]
+	 * : Location/import ID (defaults to settings).
+	 *
+	 * [--since=<datetime>]
+	 * : Optional UTC lower bound.
+	 *
+	 * [--dry-run]
+	 * : Preview only (default unless --confirm is passed).
+	 *
+	 * [--confirm]
+	 * : Required for a live reconcile write.
+	 *
+	 * [--format=<format>]
+	 * : Output format: text or json. Default: text.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp mcp-ai flowhub order reconcile --dry-run
+	 *     wp mcp-ai flowhub order reconcile --confirm
+	 *
+	 * @subcommand order reconcile
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function order_reconcile( $args, $assoc_args ) {
+		unset( $args );
+		self::require_capability();
+		self::load_order_classes();
+
+		$location = isset( $assoc_args['location'] ) ? sanitize_text_field( (string) $assoc_args['location'] ) : '';
+		$since    = isset( $assoc_args['since'] ) ? sanitize_text_field( (string) $assoc_args['since'] ) : '';
+		$dry_run  = isset( $assoc_args['dry-run'] ) || ! isset( $assoc_args['confirm'] );
+
+		$result = WP_MCP_AI_FlowHub_Order_Service::reconcile( $location, $since, $dry_run );
+		if ( is_wp_error( $result ) ) {
+			WP_CLI::error( $result->get_error_message() );
+			return;
+		}
+		$format = isset( $assoc_args['format'] ) ? sanitize_key( $assoc_args['format'] ) : 'text';
+		if ( 'json' === $format ) {
+			WP_CLI::line( wp_json_encode( $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+			return;
+		}
+		WP_CLI::success(
+			sprintf(
+				'%s reconcile: fetched=%d matched=%d external=%d flagged=%d errors=%d',
+				$dry_run ? 'Dry-run' : 'Live',
+				(int) $result['fetched'],
+				(int) $result['matched'],
+				(int) $result['imported_external'],
+				(int) $result['flagged_missing'],
+				(int) $result['errors']
+			)
+		);
+	}
+
+	/**
+	 * Operator-confirmed retry of a failed or needs_review order.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <id>
+	 * : Local row ID.
+	 *
+	 * --confirm
+	 * : Required. Confirms the operator has checked Flowhub.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp mcp-ai flowhub order retry 12 --confirm
+	 *
+	 * @subcommand order retry
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function order_retry( $args, $assoc_args ) {
+		self::require_capability();
+		self::load_order_classes();
+
+		if ( empty( $args[0] ) ) {
+			WP_CLI::error( 'Provide a local order row ID.' );
+			return;
+		}
+		if ( empty( $assoc_args['confirm'] ) ) {
+			WP_CLI::error( 'Re-run with --confirm after checking Flowhub.' );
+			return;
+		}
+		$result = WP_MCP_AI_FlowHub_Order_Service::retry_now( absint( $args[0] ), 'cli' );
+		if ( is_wp_error( $result ) ) {
+			WP_CLI::error( $result->get_error_message() );
+			return;
+		}
+		WP_CLI::success( 'Order re-queued for submission.' );
+	}
 }
 
 // Register commands under the canonical mcp-ai tree (class registration —
@@ -580,5 +1059,19 @@ if ( class_exists( 'WP_CLI' ) ) {
 
 	foreach ( $flowhub_verbs as $flowhub_verb => $flowhub_method ) {
 		WP_CLI::add_command( 'flowhub ' . $flowhub_verb, array( 'WP_MCP_AI_FlowHub_CLI', $flowhub_method ) );
+	}
+
+	// Nested Order Ahead verbs (auth test, order create/status/list/sync/reconcile/retry).
+	$flowhub_nested_verbs = array(
+		'auth test'       => 'auth_test',
+		'order create'    => 'order_create',
+		'order status'    => 'order_status',
+		'order list'      => 'order_list',
+		'order sync'      => 'order_sync',
+		'order reconcile' => 'order_reconcile',
+		'order retry'     => 'order_retry',
+	);
+	foreach ( $flowhub_nested_verbs as $flowhub_nested_verb => $flowhub_nested_method ) {
+		WP_CLI::add_command( 'mcp-ai flowhub ' . $flowhub_nested_verb, array( 'WP_MCP_AI_FlowHub_CLI', $flowhub_nested_method ) );
 	}
 }

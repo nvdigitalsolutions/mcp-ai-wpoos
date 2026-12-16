@@ -1230,6 +1230,8 @@ if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 				'bearer_token',
 				'password',
 				'private_key',
+				// Flowhub sends its legacy API credential in a custom `key` header.
+				'key',
 				// Additions: generic token key, JWT variants, OpenAI-style keys.
 				'token',
 				'jwt',
@@ -1297,9 +1299,11 @@ if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 		 *   - sk-<...>         — OpenAI API keys (classic, project, service-account).
 		 *   - AIza<...>        — Google / Gemini API keys.
 		 *   - ?<param>=<...>   — credential-bearing URL query parameters.
+		 *   - "<key>":"<...>" — sensitive JSON fields (OAuth token responses, etc.).
 		 *
 		 * @since 1.8.0
 		 * @since 1.1.64 Added URL query-parameter redaction.
+		 * @since 1.2.36 Added JSON sensitive-field redaction for token responses.
 		 *
 		 * @param string $value Raw string value from a log context.
 		 * @return string String with matching secret patterns replaced.
@@ -1325,6 +1329,17 @@ if ( ! class_exists( 'WP_MCP_AI_Logger' ) ) {
 				'/\bAIza[0-9A-Za-z_\-]{30,}/',
 				'AIza[redacted]',
 				$value
+			);
+
+			// Sensitive JSON fields inside response/body previews, e.g. an OAuth
+			// token response {"access_token":"..."}. Key-based redaction cannot
+			// see these because the context key is `preview` or `response_body`.
+			$value = preg_replace_callback(
+				'/"(access_token|refresh_token|id_token|client_secret|api_key|apikey|password|secret|key|token)"\s*:\s*"(?:[^"\\\\]|\\\\.)*"/i',
+				static function ( $matches ) {
+					return '"' . $matches[1] . '":"[redacted]"';
+				},
+				(string) $value
 			);
 
 			// Credential-bearing URL query parameters (?state=, &code=, #access_token=).

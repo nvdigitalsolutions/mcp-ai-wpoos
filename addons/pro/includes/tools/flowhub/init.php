@@ -78,6 +78,29 @@ if ( wp_mcp_ai_is_flowhub_toolkit_enabled()
 	// asserts the toolkit toggle itself), so `wp help mcp-ai` always
 	// discovers them.
 
+	// Order Ahead (Proposal 211): settings, oauth, store, service, scheduler, postback.
+	// None of these files load the FlowHub client at parse time (avoids the
+	// case-insensitive class-name collision with the base client noted above).
+	require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-order-settings.php';
+	require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-oauth.php';
+	require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-order-payload.php';
+	require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-orders-store.php';
+	require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-order-scheduler.php';
+	require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-order-service.php';
+	require_once WP_MCP_AI_PRO_PATH . 'includes/rest/class-wp-mcp-ai-flowhub-order-postback-controller.php';
+
+	WP_MCP_AI_FlowHub_Order_Scheduler::init();
+	new WP_MCP_AI_FlowHub_Order_Postback_Controller();
+
+	add_action(
+		'init',
+		static function () {
+			WP_MCP_AI_FlowHub_Order_Settings::ensure_option();
+			WP_MCP_AI_FlowHub_Orders_Store::maybe_upgrade();
+		},
+		5
+	);
+
 	// Load migration helper if standalone plugin is active.
 	require_once WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-migration.php';
 	WP_MCP_AI_FlowHub_Migration::init();
@@ -93,6 +116,15 @@ if ( wp_mcp_ai_is_flowhub_toolkit_enabled()
 function wp_mcp_ai_flowhub_deactivation_cleanup() {
 	if ( class_exists( 'WP_MCP_AI_FlowHub_Sync_Engine' ) ) {
 		WP_MCP_AI_FlowHub_Sync_Engine::clear_scheduled_actions();
+	}
+	if ( ! class_exists( 'WP_MCP_AI_FlowHub_Order_Scheduler' ) && defined( 'WP_MCP_AI_PRO_PATH' ) ) {
+		$scheduler = WP_MCP_AI_PRO_PATH . 'includes/class-wp-mcp-ai-flowhub-order-scheduler.php';
+		if ( file_exists( $scheduler ) ) {
+			require_once $scheduler;
+		}
+	}
+	if ( class_exists( 'WP_MCP_AI_FlowHub_Order_Scheduler' ) ) {
+		WP_MCP_AI_FlowHub_Order_Scheduler::clear();
 	}
 }
 add_action( 'wp_mcp_ai_pro_deactivation', 'wp_mcp_ai_flowhub_deactivation_cleanup' );
