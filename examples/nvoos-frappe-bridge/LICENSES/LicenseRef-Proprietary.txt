@@ -6,7 +6,12 @@ NV oOS Frappe Bridge — Proprietary License
 Copyright (c) 2026 NV Digital Solutions. All rights reserved.
 
 This software and its associated source code, documentation, configuration
-and build output (the "Software") are proprietary and confidential.
+and build output (the "Software") are proprietary.
+
+The source is published on a source-available basis for transparency and
+review. Publication does not make the Software open source and grants no
+license beyond what a hosting service's terms afford to users of public
+repositories.
 
 No part of the Software may be used, copied, modified, merged, published,
 distributed, sublicensed, sold, leased, hosted for third parties, or otherwise

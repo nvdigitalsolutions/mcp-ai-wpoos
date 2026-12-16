@@ -11,7 +11,7 @@ Worker source under `worker/src/`, the WP-Admin React sources under
 `assets/src/`, the build scripts under `scripts/`, the PHPUnit suites under
 `tests/`, the plugin entry file `nvoos-saas-controller.php`, the
 `README.md`, the `package.json`, the `tsconfig.json`, the `.distignore`, and
-this `LICENSE` file — is the **proprietary and confidential** intellectual
+this `LICENSE` file — is the **proprietary** intellectual
 property of NV Digital Solutions.
 
 Notwithstanding any license terms ("GNU General Public License v3 or
@@ -21,6 +21,11 @@ directory is **NOT** licensed under the GPL and is **NOT** distributed
 under the terms of the repository-root `LICENSE` file. Where this file and
 the repository-root `LICENSE` conflict for files inside
 `addons/saas-controller/`, this file controls.
+
+The Software is published in a public repository on a source-available
+basis for transparency and review. Publication does not make the Software
+open source and grants no license beyond what a hosting service's terms
+afford to users of public repositories.
 
 1. RESERVATION OF RIGHTS
 

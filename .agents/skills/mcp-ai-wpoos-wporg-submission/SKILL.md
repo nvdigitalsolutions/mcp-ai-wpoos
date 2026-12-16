@@ -925,8 +925,8 @@ distribution is GPL-3.0-or-later, but the repo also carries a proprietary
 licence reference (`LICENSES/LicenseRef-Proprietary.txt`), the REUSE map
 (`REUSE.toml`) and the scope document (`LICENSING.md`). Shipping
 `LICENSES/LicenseRef-Proprietary.txt` inside a GPL plugin is a review risk: the
-file reads "PROPRIETARY AND CONFIDENTIAL … strictly prohibited" and describes a
-product the zip does not contain. All three are excluded in the four lists —
+file reads "PROPRIETARY … strictly prohibited" and describes a product the zip
+does not contain. All three are excluded in the four lists —
 `.distignore` (`/LICENSES`, `/REUSE.toml`, `/LICENSING.md`),
 `bin/build-plugin-zip.sh` (both dot-root rsync blocks) and
 `bin/strip-dev-files.sh` (`DEV_PATHS`). The plugin header and `readme.txt`

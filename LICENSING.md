@@ -45,12 +45,14 @@ remains the canonical copy used by the REUSE tooling.
 | `lib/laravel-adapter/` | `LicenseRef-Proprietary` | No |
 | `docker/laravel/` | `LicenseRef-Proprietary` | No |
 | Other `addons/*` | Per `composer.json`/`package.json` and the file headers — GPL-3.0-or-later, AGPL-3.0-or-later, or `LicenseRef-Proprietary` | No |
-| `examples/`, `packages/`, `plugins/` | Per manifest and headers (MIT or GPL-3.0-or-later) | No |
+| `examples/`, `packages/`, `plugins/` | Per manifest and headers — MIT, GPL-3.0-or-later, or `LicenseRef-Proprietary` (authoritative map: `.github/docs-scopes.json`) | No |
 
 `LicenseRef-Proprietary` is a local SPDX reference, not an SPDX-listed licence.
 Its terms are in [`LICENSES/LicenseRef-Proprietary.txt`](LICENSES/LicenseRef-Proprietary.txt).
 The Pro add-on additionally carries a scope statement in
-[`addons/pro/LICENSE`](addons/pro/LICENSE).
+[`addons/pro/LICENSE`](addons/pro/LICENSE). Proprietary components are
+published in this public repository on a **source-available** basis;
+publication grants no licence to use them.
 
 ## Rules the boundary enforces
 

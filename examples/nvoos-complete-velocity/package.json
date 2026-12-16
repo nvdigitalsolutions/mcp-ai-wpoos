@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE.txt",
   "description": "NV oOS Complete Console — Cloudways Velocity app serving the full Pro SPA (spa-v2) admin surface for NV oOS Complete customers. Prebuilt bundle + zero-dependency cookie proxy; no build step on Velocity.",
   "main": "server.js",
   "scripts": {
@@ -11,6 +11,8 @@
     "build": "tsc --noEmit && vite build && node scripts/check-budgets.mjs",
     "check:budgets": "node scripts/check-budgets.mjs",
     "check:dist": "node scripts/check-dist-freshness.mjs",
+    "notices": "node scripts/generate-third-party-notices.mjs",
+    "notices:check": "node scripts/generate-third-party-notices.mjs --check",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p e2e/tsconfig.json",
     "lint:a11y": "eslint --max-warnings 0 src/",

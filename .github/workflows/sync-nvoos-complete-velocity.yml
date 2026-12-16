@@ -91,7 +91,7 @@ jobs:
             const fs = require("fs");
             const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
             const noop = "node -e \"process.exit(0)\"";
-            for (const s of ["build", "dev", "preview", "typecheck", "lint:a11y", "test", "test:watch", "sync:dist"]) {
+            for (const s of ["build", "dev", "preview", "typecheck", "lint:a11y", "test", "test:watch", "sync:dist", "notices", "notices:check"]) {
               p.scripts[s] = noop;
             }
             // Delete the e2e scripts rather than shimming them: a silent

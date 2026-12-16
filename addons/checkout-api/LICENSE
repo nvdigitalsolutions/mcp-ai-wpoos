@@ -9,7 +9,7 @@ All rights reserved.
 The Software — meaning everything in this `addons/checkout-api/` directory,
 including but not limited to the PHP source files in `includes/`, the plugin
 entry file `nvoos-checkout-api.php`, the `README.md`, this `LICENSE` file,
-and the `.distignore` file — is the **proprietary and confidential**
+and the `.distignore` file — is the **proprietary**
 intellectual property of NV Digital Solutions.
 
 Notwithstanding any license terms ("GNU General Public License v3 or
@@ -19,6 +19,11 @@ directory is **NOT** licensed under the GPL and is **NOT** distributed
 under the terms of the repository-root `LICENSE` file. Where this file and
 the repository-root `LICENSE` conflict for files inside
 `addons/checkout-api/`, this file controls.
+
+The Software is published in a public repository on a source-available
+basis for transparency and review. Publication does not make the Software
+open source and grants no license beyond what a hosting service's terms
+afford to users of public repositories.
 
 2. OWNERSHIP
 
