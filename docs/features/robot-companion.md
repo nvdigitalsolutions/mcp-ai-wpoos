@@ -124,8 +124,20 @@ local:
   writes, no robot commands, no mid-match use.
 - Raw payloads are never persisted — only a SHA-256 hash, the channel map,
   coverage, derived metrics, anomalies and pit reports.
-- Native `.wpilog` parsing or a live read-only NT4 tap is intentionally out
-  of scope (Proposal 210 Phase B4 is gated and off by default).
+- Native `.wpilog` parsing and a live read-only NT4 tap are intentionally
+  out of scope (Proposal 210 Phase B4 is gated and off by default). The
+  planned B4 tap is a separate **pit-only, tether-only, time-boxed read-only
+  NT4 capture sidecar** that writes a snapshot file for the existing import
+  tool — the WordPress plugin never opens a NetworkTables connection. See
+  the implementation plan Phase B4 for the full conditions.
+- **FRC rules alignment (2026 Game Manual, Version TU22; verify each
+  season):** the robot is controlled only through the roboRIO and the Driver
+  Station Software (R701, R901); match signals travel only via the arena
+  network and the team radio (R702, R704, R706, R707); no team-run wireless
+  in the venue and tether-only outside FIELD/PRACTICE AREAS (E301–E303); no
+  interaction during AUTO (G402) and only the team's drivers/human players
+  operate the robot (G422). Rule-by-rule citations:
+  `docs/project/proposals/210-robotics-training-pro-toolkit-research.md` §7.1.
 - Follow FIRST safety rules and the current-season Game Manual in the pit;
   the `rules/robot-safety` concept is a reminder, not a rulebook.
 

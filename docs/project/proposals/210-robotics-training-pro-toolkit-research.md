@@ -149,7 +149,34 @@ Source: <http://www.team2052.com/wiki/Programming/Style_and_Best_Practices_Guide
 | **IEC 62443** | Industrial cyber-security roles/zones. | Credential hygiene, local-first pit deployment, no robot network writes, private log records. |
 | **FIRST Youth Protection Training / Data Privacy for Mentors** | Safeguarding and data minimisation for adults working with minors. | Consent gate, minimal trainee schema, drafts-only reports, no auto-messaging, audit trail. |
 
-**FRC rules on communications.** FRC match rules constrain robot communications and off-board processing; the exact rules change by season and are out of scope to quote here. Any live telemetry feature (Phase B4) requires a current-season rules review before it is enabled.
+### 7.1 FRC 2026 Game Manual rules cited (current-season review, 2026-12-16)
+
+**Current-season manual:** *2026 FIRST Robotics Competition Game Manual — REBUILT presented by Haas*, Version **TU22** (final Team Update, 2026-04-21) — <https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf> (HTML: <https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm>; Team Update 22 combined: <https://firstfrc.blob.core.windows.net/frc2026/Manual/TeamUpdates/REBUILT_TeamUpdate-Combined.pdf>). Rule numbers and wording change every season — re-review against the new manual at Kickoff before enabling any Phase B4 capability.
+
+| Rule | What it says (summary) | Consequence for Robot Companion |
+|---|---|---|
+| **R701** *Control the ROBOT with a roboRIO* (§8.7) | ROBOTS must be controlled via 1 programmable roboRIO (image 2026_v1.2+). "There are no rules that prohibit co-processors, provided commands originate from the roboRIO to enable and disable all power regulating devices." | The plugin is not robot code and is not a controller. Co-processors are legal only as robot-side code with commands originating from the roboRIO; the toolkit does not sit on that path. |
+| **R702** *Communicate with the ROBOT with the specified radio* (§8.7) | A Vivid Hosting VH-109 wireless bridge configured for the team is the only permitted device for communicating to and from the ROBOT during the MATCH. | No laptop/assistant radio link to the robot during a match. |
+| **R704** *Only use allowed ports and bandwidth to communicate with the ROBOT* (§8.7) | Match communication ≤ 7.0 Mbit/s (VH-109) and restricted to the Table 8-5 ports (which include UDP/TCP 5800–5810 "Team use"). | Any robot link during a match is a scarce, enumerated channel owned by the robot/Driver Station; the toolkit must not contend for it. |
+| **R706** *Don't bypass the ARENA network* (§8.7) | All signals must originate from the OPERATOR CONSOLE and be transmitted to the ROBOT via the ARENA Ethernet network. | An external assistant sending anything to the robot in-match bypasses the arena network — prohibited. |
+| **R707** *Limited wireless allowed* (§8.7) | Only the R702/R706 links, event location tags and in-robot RFID/NFC are permitted wireless to/from/within the ROBOT. | No Wi-Fi/Bluetooth to the robot, ever. |
+| **R710** *Only specified modifications to control system devices permitted* (§8.7) | Driver Station Software may not be modified; user programmable code in the roboRIO may be customized. | The toolkit never modifies the Driver Station or robot control-system devices. |
+| **R714** *Control CAN motor controllers from the roboRIO* (§8.7) | CAN closed-loop features are allowed only while the roboRIO heartbeat is maintained and commands originate from the roboRIO. | No external tuning/control writes to motor controllers; read-only diagnostics only. |
+| **R901** *Use the specified Driver Station Software* (§8.9) | The Driver Station Software is the only application permitted to specify and communicate operating mode (AUTO/TELEOP) and operating state (Enable/Disable) to the ROBOT (DS 26.0+). | The plugin never enables/disables the robot or selects modes. |
+| **R905** *FIELD wireless only* (§8.9) | Other than the FIELD system, no other wireless communications to, from, or within the OPERATOR CONSOLE (includes active Wi-Fi cards and Bluetooth). | The OPERATOR CONSOLE is not a place to run a networked assistant during a match. |
+| **§7.4.1 AUTO** and **G402** *Let the ROBOT do its thing* (§7.4.1) | AUTO is the first 20 s; FMS blocks DRIVER control, so ROBOTS operate with only pre-programmed instructions. In AUTO a DRIVE TEAM member may not directly or indirectly interact with a ROBOT or OPERATOR CONSOLE except for safety/E-Stop. | No assistant or live-tap interaction during AUTO or otherwise in-match. |
+| **G207** *Don't abuse ARENA access* (§7.2) | Team members in restricted areas (other than DRIVERS, HUMAN PLAYERS, DRIVE COACHES) may not assist or use signaling devices during the MATCH. | No remote coaching/signalling channel into the ARENA. |
+| **G302** *Limit what you use during a MATCH* (§7.3) | Equipment used during a match must fit the DRIVER STATION shelf, be worn/held or be an accommodation, and may not communicate with anything or anyone outside of the ARENA (medical equipment excepted); an item with wireless communications disabled complies. | Confirms in-match computing is confined and offline; the toolkit is for pit/after-action, not the match. |
+| **G422** *DRIVE COACHES and other teams: hands off the controls* (§7.4.5) | A ROBOT shall be operated only by the DRIVERS and/or HUMAN PLAYERS of that team (E-Stop/A-Stop exception). | No external software or assistant operates the robot. |
+| **G104** *Teams may not enable their ROBOTS on the FIELD* (§7.1) | No tethering/connection to energize or control the ROBOT on the FIELD except with express FTA/REFEREE permission; tethering includes any wired or wireless connection used to electrically energize/control robot elements. | No live connection on the field, in or around matches. |
+| **E303** *Tethered operation outside FIELDS/PRACTICE AREAS* (§14.3) | ROBOTS may only be operated by tether when outside the FIELD or PRACTICE AREA. | Pit/bench work is tether-only — the B4 read-only tap's only permitted transport. |
+| **E301** *No wireless communication* (§14.3) | Teams may not set up their own 802.11a/b/g/n/ac/ax/be wireless communication (e.g. access points or ad-hoc networks) in the venue. | No Wi-Fi hotspot or ad-hoc link for B4; tether only. |
+| **E302** *Don't interfere with wireless networks* (§14.3) | Participants may not interfere, attempt to interfere, or attempt to connect with any other team or FIRST wireless communication except as expressly allowed for communicating with their own ROBOT on the FIELD or TEST/PRACTICE AREA. | B4 must never probe/scan or join other networks; connect only to the team's own tether-attached robot. |
+| **E107** *Work in designated areas only* (§14.1) | Powered-on but not enabled ROBOTS (e.g. deploying code) need minimal precautions; enabling a ROBOT requires safe space for any mechanism to move unexpectedly to its full extent. | Pit capture v1 is disabled-only; any enabled bench test follows the team's own E107/E604/E605 safety process. |
+| **E604 / E605** *Give ROBOTS space / Be ready to DISABLE* (§14.6) | Keep a safe distance (~72 in) from tethered robots and be ready to DISABLE on unexpected motion. | B4 runbook requires a spotter ready to disable before any capture. |
+| **E109** *Don't arrange for additional utilities* (§14.1) | Do not arrange internet access or attempt to use venue internet connections reserved for event purposes. | B4 must work fully offline/local; no venue/internet dependency. |
+
+**Bottom line.** Nothing here bans a team's own analysis software, dashboards, logging tools, robot-side coprocessors or training platforms off-robot. What is constrained is **control of and communication with the robot during a match**: only the Driver Station/robot code controls the robot, only the arena network/radio carries match signals, and anything in the ARENA must not talk to the outside. Robot Companion therefore stays off-robot, off the control path and out of matches — and any live telemetry tap (Phase B4) is gated on the conditions in the implementation plan Phase B4.
 
 ---
 
@@ -164,7 +191,7 @@ Source: <http://www.team2052.com/wiki/Programming/Style_and_Best_Practices_Guide
 | Desktop / dev | Robot simulator, unit tests, Git/PR flow, coding agents |
 | Logs | AdvantageKit WPILOG files, Driver Station logs (`.dslog`/`.dsevents`), SysId logs, simulation/test output |
 
-The plugin cannot run on the roboRIO, and putting an LLM or a WordPress HTTP call in the control loop would be unsafe, non-deterministic and rule-problematic. **Every Robot Companion capability is off-robot, read-only and human-in-the-loop.**
+The plugin cannot run on the roboRIO, and putting an LLM or a WordPress HTTP call in the control loop would be unsafe, non-deterministic and rule-problematic (R701 — commands originate from the roboRIO; see §7.1). **Every Robot Companion capability is off-robot, read-only and human-in-the-loop.**
 
 ### 8.2 Where off-robot assistance is genuinely useful
 
@@ -208,7 +235,9 @@ B0 surveys real exports; B1 builds against synthetic fixtures of the same shapes
 | Driver Station log export | Secondary (B1) if export shape is stable; otherwise B4 | `.dslog`/`.dsevents` are binary — do not parse binary in PHP without a fixture and a dedicated adapter |
 | Simulation/JUnit report | Secondary (B1) | Evidence for simulation lesson |
 | Native `.wpilog` | **Gated (B4)** | Binary WPILOG with schema tables; parser or sidecar |
-| Live NetworkTables 4 tap | **Gated (B4)** | Read-only sidecar only; rules review; never in-match |
+| Live NetworkTables 4 tap | **Gated (B4)** | Separate read-only, time-boxed, tether-only NT4 subscriber sidecar that writes a B1-format snapshot file; the plugin never connects to NT; never in-match; conditions in implementation plan Phase B4 and §7.1 |
+
+**B4 live-tap condition summary (gated).** If the gated NT4 tap is ever enabled, a separate local sidecar subscribes to allowlisted topics for a bounded window on the pit laptop over a wired tether (robot DISABLED), writes a B1-format snapshot, and the operator imports that snapshot through the existing `robotics_import_run_data` tool. The WordPress plugin never opens a NetworkTables connection, the sidecar has no publisher/entry/RPC code paths, and nothing about the tap is reachable from a match workflow. Full gate conditions, rule anchors and acceptance tests: implementation plan Phase B4.
 
 Candidate deterministic metrics (computed only when the required channels exist; every metric reports `available: true|false` and a coverage flag):
 
@@ -310,7 +339,7 @@ Sources for references: WPILib docs, AdvantageKit docs, FIRST Programming 101, F
 2. **Seed the 11-lesson controls sequence as data.** It gives the pilot day-one value and makes the curriculum testable (oracle graph, cycle rejection, coverage matrix).
 3. **Put consent at the centre of the trainee model.** Default-on gate, minimal fields, drafts-only reporting, audit entries — aligned with FIRST mentor data-privacy guidance.
 4. **Keep numbers deterministic.** Progress, attendance and telemetry metrics are pure functions; LLMs only narrate tool output. This is also what makes the toolkit testable with fixtures.
-5. **Treat the robot as off-limits for writes.** Robot Companion is exported logs in → deterministic diagnostics + optional local-model narrative out. No roboRIO code, no NT writes, no in-match dependency.
+5. **Treat the robot as off-limits for writes.** Robot Companion is exported logs in → deterministic diagnostics + optional local-model narrative out. No roboRIO code, no NT writes, no in-match dependency (2026 Game Manual anchors in §7.1; gated B4 tap conditions in the implementation plan).
 6. **Local-first pit deployment.** Ollama/LM Studio are already supported surfaces; Cognition already runs offline engines and LM Studio/Ollama polish. Reuse them.
 7. **AI-agent discipline is part of the curriculum.** FRC 971's explicit expectation and FIRST Programming 101's testing emphasis both point to "reviewed PR + tests" as the lesson 10 evidence, not agent output volume.
 8. **Verify registration surfaces against the repo, not the skill text.** The toolkit-creation skill's CLI surface has moved to the shared `WP_MCP_AI_Pro_Toolkit_Settings_Map::TOOLKITS`; the Tools section's JS toggle selector list also needs the new key.
@@ -329,6 +358,9 @@ All URLs accessed 2026-12-16.
 - Effective Mentoring — <https://info.firstinspires.org/hubfs/web/program/frc/resources/effective_mentoring.pdf>
 - Coach & Mentor Checklist — <https://www.firstinspires.org/resources/library/coach-mentor-checklist>
 - FRC Work-Based Learning Toolkit — <https://www.firstinspires.org/hubfs/Education_Resources/WorforceDevelopment/FRC-Work-Based-Learning-Toolkit3-27.pdf?hsLang=en>
+- 2026 FRC Game Manual — REBUILT presented by Haas, Version TU22 (final) — <https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf> · HTML — <https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm>
+- 2026 FRC Team Updates (combined; Team Update 22 is final, 2026-04-21) — <https://firstfrc.blob.core.windows.net/frc2026/Manual/TeamUpdates/REBUILT_TeamUpdate-Combined.pdf>
+- FRC Season Materials index — <https://www.firstinspires.org/resources/library/frc/season-materials>
 
 **Team curricula**
 - FRC 971 `training-2026` — <https://github.com/frc971/training-2026>
@@ -341,6 +373,8 @@ All URLs accessed 2026-12-16.
 
 **WPILib / robotics tooling**
 - WPILib docs — <https://docs.wpilib.org/en/stable/>
+- NetworkTables intro (publish/subscribe, robot-as-server, retained/persistent topics) — <https://docs.wpilib.org/en/stable/docs/software/networktables/networktables-intro.html>
+- Creating a NetworkTables client-side program (startClient4, subscribers) — <https://docs.wpilib.org/en/stable/docs/software/networktables/client-side-program.html>
 - Controls tuning tutorial intro — <https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/tutorial-intro.html>
 - Tuning a vertical arm — <https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/tuning-vertical-arm.html>
 - System Identification — <https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/introduction.html>
