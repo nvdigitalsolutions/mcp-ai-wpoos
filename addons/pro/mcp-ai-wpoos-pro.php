@@ -1818,12 +1818,18 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 		// Add FlowHub Inventory Sync Toolkit tools if enabled (Pro feature — FlowHub POS integration).
 		if ( ! empty( $settings['enable_flowhub_toolkit'] ) && class_exists( 'WooCommerce' ) ) {
 			$flowhub_toolkit_tools = array(
-				'WP_MCP_AI_Pro_Tool_FlowHub_Inventory' => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-inventory.php',
-				'WP_MCP_AI_Pro_Tool_FlowHub_Products'  => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-products.php',
-				'WP_MCP_AI_Pro_Tool_FlowHub_Locations' => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-locations.php',
-				'WP_MCP_AI_Pro_Tool_FlowHub_Sync'      => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-sync.php',
-				'WP_MCP_AI_Pro_Tool_FlowHub_Settings'  => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-settings.php',
-				'WP_MCP_AI_Pro_Tool_FlowHub_Analytics' => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-analytics.php',
+				'WP_MCP_AI_Pro_Tool_FlowHub_Inventory'     => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-inventory.php',
+				'WP_MCP_AI_Pro_Tool_FlowHub_Products'      => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-products.php',
+				'WP_MCP_AI_Pro_Tool_FlowHub_Locations'     => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-locations.php',
+				'WP_MCP_AI_Pro_Tool_FlowHub_Sync'          => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-sync.php',
+				'WP_MCP_AI_Pro_Tool_FlowHub_Settings'      => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-settings.php',
+				'WP_MCP_AI_Pro_Tool_FlowHub_Analytics'     => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-analytics.php',
+				// Order Ahead tools (Proposal 211).
+				'WP_MCP_AI_Pro_Tool_FlowHub_Orders'        => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-orders.php',
+				'WP_MCP_AI_Pro_Tool_FlowHub_Order_Status'  => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-order-status.php',
+				'WP_MCP_AI_Pro_Tool_FlowHub_Order_Create'  => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-order-create.php',
+				'WP_MCP_AI_Pro_Tool_FlowHub_Customer_Lookup' => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-customer-lookup.php',
+				'WP_MCP_AI_Pro_Tool_FlowHub_Customer_Sync' => WP_MCP_AI_PRO_PATH . 'includes/tools/flowhub/class-wp-mcp-ai-pro-tool-flowhub-customer-sync.php',
 			);
 			$pro_tools             = array_merge( $pro_tools, $flowhub_toolkit_tools );
 		}
