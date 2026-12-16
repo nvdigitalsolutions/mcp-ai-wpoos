@@ -1,5 +1,5 @@
-NV oOS proprietary components
-=============================
+NV oOS proprietary components (source-available)
+=================================================
 
 Copyright (c) 2025-2026 NV Digital Solutions (https://nvdigitalsolutions.com)
 All rights reserved.
@@ -9,18 +9,23 @@ Scope: this licence covers the first-party files whose SPDX header reads
 file that carries a different SPDX identifier, nor any third-party or vendored
 component, each of which keeps its own licence.
 
-This software is PROPRIETARY and CONFIDENTIAL. Unauthorized copying,
-distribution, modification, or use of this software, via any medium, is
-strictly prohibited.
+This software is PROPRIETARY. It is source-available: the source is published
+in publicly readable repositories for transparency, evaluation and review.
+Publication does not make this software open source and grants no licence
+beyond what a hosting service's terms afford to users of public repositories
+(for example, viewing and forking within the service). Unauthorized copying,
+distribution, modification, deployment, or use of this software, via any
+medium, is strictly prohibited, and no right to do so arises by implication
+or estoppel.
 
 Use of this software is governed by the terms of the commercial license
 agreement between you and NV Digital Solutions. If you have not purchased
 a license, you are not authorized to use this software.
 
-Manifests in this tree that declare `"license": "UNLICENSED"` express the same
-position: npm's `UNLICENSED` grants no licence, and maps to
-`LicenseRef-Proprietary` in SPDX terms. The mapping rationale is recorded in
-Appendix A of
+Manifests in this tree that declare `"license": "UNLICENSED"` or
+`"license": "SEE LICENSE IN <file>"` express the same position: npm's
+`UNLICENSED` grants no licence, and maps to `LicenseRef-Proprietary` in SPDX
+terms. The mapping rationale is recorded in Appendix A of
 `docs/project/proposals/166-cross-language-documentation-contract-proposal.md`.
 
 For licensing inquiries, contact:
