@@ -133,6 +133,7 @@ class Test_FlowHub_Order_Scheduler extends WP_UnitTestCase {
 	 */
 	public function test_ensure_recurring_noop_when_disabled() {
 		WP_MCP_AI_FlowHub_Order_Settings::update( array( 'order_ahead_enabled' => '0' ) );
+		// phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- Test registers custom scheduler intervals.
 		add_filter( 'cron_schedules', array( 'WP_MCP_AI_FlowHub_Order_Scheduler', 'add_cron_schedules' ) );
 		WP_MCP_AI_FlowHub_Order_Scheduler::ensure_recurring();
 
@@ -152,6 +153,7 @@ class Test_FlowHub_Order_Scheduler extends WP_UnitTestCase {
 				'reconcile_interval'  => 600,
 			)
 		);
+		// phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- Test registers custom scheduler intervals.
 		add_filter( 'cron_schedules', array( 'WP_MCP_AI_FlowHub_Order_Scheduler', 'add_cron_schedules' ) );
 
 		WP_MCP_AI_FlowHub_Order_Scheduler::ensure_recurring();
@@ -192,6 +194,7 @@ class Test_FlowHub_Order_Scheduler extends WP_UnitTestCase {
 				'reconcile_interval'  => 600,
 			)
 		);
+		// phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- Test registers custom scheduler intervals.
 		add_filter( 'cron_schedules', array( 'WP_MCP_AI_FlowHub_Order_Scheduler', 'add_cron_schedules' ) );
 		WP_MCP_AI_FlowHub_Order_Scheduler::ensure_recurring();
 		$this->assertTrue( $this->is_scheduled( WP_MCP_AI_FlowHub_Order_Service::HOOK_POLL ) );

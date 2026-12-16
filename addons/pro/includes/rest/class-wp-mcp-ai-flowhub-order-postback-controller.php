@@ -156,7 +156,7 @@ if ( ! class_exists( 'WP_MCP_AI_FlowHub_Order_Postback_Controller' ) ) {
 			$rl_key = 'mcp_ai_flowhub_pb_rl_' . substr( hash( 'sha256', $ip . '|' . wp_salt( 'auth' ) ), 0, 32 );
 			$limit  = max( 0, (int) apply_filters( 'wp_mcp_ai_flowhub_postback_rate_limit', 60 ) );
 			$count  = (int) get_transient( $rl_key );
-			$count++;
+			++$count;
 			set_transient( $rl_key, $count, MINUTE_IN_SECONDS );
 			if ( $count > $limit ) {
 				return new WP_Error(

@@ -121,7 +121,7 @@ class Test_FlowHub_Postback_Controller extends WP_UnitTestCase {
 	 */
 	protected function sign_standard( $request, $body, $id, $ts, $secret = '' ) {
 		$secret = '' !== $secret ? $secret : $this->secret;
-		$sig    = base64_encode( hash_hmac( 'sha256', $id . '.' . $ts . '.' . $body, $secret, true ) );
+		$sig    = base64_encode( hash_hmac( 'sha256', $id . '.' . $ts . '.' . $body, $secret, true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Standard Webhooks HMAC signature encoding for the test request.
 		$request->set_header( 'webhook-id', $id );
 		$request->set_header( 'webhook-timestamp', (string) $ts );
 		$request->set_header( 'webhook-signature', 'v1,' . $sig );
@@ -208,7 +208,7 @@ class Test_FlowHub_Postback_Controller extends WP_UnitTestCase {
 		$no_prefix = $this->make_request( $body );
 		$ts        = time();
 		$id        = 'msg_no_prefix';
-		$raw_sig   = base64_encode( hash_hmac( 'sha256', $id . '.' . $ts . '.' . $body, $this->secret, true ) );
+		$raw_sig   = base64_encode( hash_hmac( 'sha256', $id . '.' . $ts . '.' . $body, $this->secret, true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Standard Webhooks HMAC signature encoding for the test request.
 		$no_prefix->set_header( 'webhook-id', $id );
 		$no_prefix->set_header( 'webhook-timestamp', (string) $ts );
 		$no_prefix->set_header( 'webhook-signature', $raw_sig );
@@ -225,7 +225,7 @@ class Test_FlowHub_Postback_Controller extends WP_UnitTestCase {
 				)
 			)
 		);
-		$res = $this->controller->verify_request( $bypass );
+		$res    = $this->controller->verify_request( $bypass );
 		$this->assertWPError( $res );
 
 		$this->assertSame( 'new', WP_MCP_AI_FlowHub_Orders_Store::get( $this->order_id )['status'] );

@@ -86,8 +86,8 @@ class Test_FlowHub_Order_Service extends WP_UnitTestCase {
 		add_filter( 'pre_http_request', array( $this, 'mock_http' ), 10, 3 );
 		add_action(
 			'wp_mcp_ai_flowhub_order_status_changed',
-			function ( $row, $old, $new, $source ) {
-				$this->status_events[] = array( $old, $new, $source );
+			function ( $row, $old, $new_status, $source ) {
+				$this->status_events[] = array( $old, $new_status, $source );
 			},
 			10,
 			4

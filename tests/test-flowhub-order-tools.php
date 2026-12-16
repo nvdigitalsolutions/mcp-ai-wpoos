@@ -187,6 +187,7 @@ class Test_FlowHub_Order_Tools extends WP_UnitTestCase {
 	 * @return array
 	 */
 	protected function fixture( $name ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads a local JSON fixture in a test.
 		return json_decode( file_get_contents( __DIR__ . '/fixtures/flowhub/' . $name ), true );
 	}
 

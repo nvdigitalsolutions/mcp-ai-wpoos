@@ -829,7 +829,7 @@ if ( ! class_exists( 'WP_MCP_AI_FlowHub_Order_Payload' ) ) {
 		 * @return string
 		 */
 		public static function canonical_json( $data ) {
-			$encoded = json_encode( self::canonicalize( $data ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+			$encoded = wp_json_encode( self::canonicalize( $data ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 			return false === $encoded ? 'null' : $encoded;
 		}
 

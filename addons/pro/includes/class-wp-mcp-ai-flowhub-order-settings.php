@@ -131,15 +131,15 @@ if ( ! class_exists( 'WP_MCP_AI_FlowHub_Order_Settings' ) ) {
 		 * Read one setting value.
 		 *
 		 * @param string $key     Setting key.
-		 * @param mixed  $default Fallback value.
+		 * @param mixed  $fallback Fallback value.
 		 * @return mixed
 		 */
-		public static function value( $key, $default = null ) {
+		public static function value( $key, $fallback = null ) {
 			$settings = self::get();
 			if ( array_key_exists( $key, $settings ) ) {
 				return $settings[ $key ];
 			}
-			return $default;
+			return $fallback;
 		}
 
 		/**

@@ -824,8 +824,8 @@ class WP_MCP_AI_FlowHub_Toolkit_Settings_Page extends WP_MCP_AI_Toolkit_Settings
 		wp_safe_redirect(
 			add_query_arg(
 				array(
-					'page'               => $this->page_slug,
-					'tab'                => 'configuration',
+					'page'                => $this->page_slug,
+					'tab'                 => 'configuration',
 					'flowhub_order_saved' => 1,
 				),
 				admin_url( 'admin.php' )
@@ -897,8 +897,8 @@ class WP_MCP_AI_FlowHub_Toolkit_Settings_Page extends WP_MCP_AI_Toolkit_Settings
 		if ( isset( $_GET['flowhub_order_tested'] ) ) {
 			$test = get_transient( 'mcp_ai_flowhub_order_test_' . get_current_user_id() );
 			delete_transient( 'mcp_ai_flowhub_order_test_' . get_current_user_id() );
-			$ok   = is_array( $test ) && ! empty( $test['ok'] );
-			$msg  = is_array( $test ) && isset( $test['message'] ) ? (string) $test['message'] : __( 'No result.', 'mcp-ai-wpoos-pro' );
+			$ok  = is_array( $test ) && ! empty( $test['ok'] );
+			$msg = is_array( $test ) && isset( $test['message'] ) ? (string) $test['message'] : __( 'No result.', 'mcp-ai-wpoos-pro' );
 			echo '<div class="notice ' . ( $ok ? 'notice-success' : 'notice-error' ) . ' is-dismissible"><p><strong>' . esc_html( $ok ? __( 'Connection test passed:', 'mcp-ai-wpoos-pro' ) : __( 'Connection test failed:', 'mcp-ai-wpoos-pro' ) ) . '</strong> ' . esc_html( $msg ) . '</p></div>';
 		}
 		// phpcs:enable
@@ -1020,13 +1020,13 @@ class WP_MCP_AI_FlowHub_Toolkit_Settings_Page extends WP_MCP_AI_Toolkit_Settings
 	 */
 	protected function get_tools_list() {
 		return array(
-			'flowhub_inventory' => __( 'FlowHub Inventory', 'mcp-ai-wpoos-pro' ),
-			'flowhub_products'  => __( 'FlowHub Products', 'mcp-ai-wpoos-pro' ),
-			'flowhub_locations' => __( 'FlowHub Locations', 'mcp-ai-wpoos-pro' ),
-			'flowhub_analytics' => __( 'FlowHub Analytics', 'mcp-ai-wpoos-pro' ),
-			'flowhub_sync'      => __( 'FlowHub Sync', 'mcp-ai-wpoos-pro' ),
-			'flowhub_settings'  => __( 'FlowHub Settings', 'mcp-ai-wpoos-pro' ),
-			'flowhub_orders'    => __( 'FlowHub Orders', 'mcp-ai-wpoos-pro' ),
+			'flowhub_inventory'       => __( 'FlowHub Inventory', 'mcp-ai-wpoos-pro' ),
+			'flowhub_products'        => __( 'FlowHub Products', 'mcp-ai-wpoos-pro' ),
+			'flowhub_locations'       => __( 'FlowHub Locations', 'mcp-ai-wpoos-pro' ),
+			'flowhub_analytics'       => __( 'FlowHub Analytics', 'mcp-ai-wpoos-pro' ),
+			'flowhub_sync'            => __( 'FlowHub Sync', 'mcp-ai-wpoos-pro' ),
+			'flowhub_settings'        => __( 'FlowHub Settings', 'mcp-ai-wpoos-pro' ),
+			'flowhub_orders'          => __( 'FlowHub Orders', 'mcp-ai-wpoos-pro' ),
 			'flowhub_order_status'    => __( 'FlowHub Order Status', 'mcp-ai-wpoos-pro' ),
 			'flowhub_order_create'    => __( 'FlowHub Order Create', 'mcp-ai-wpoos-pro' ),
 			'flowhub_customer_lookup' => __( 'FlowHub Customer Lookup', 'mcp-ai-wpoos-pro' ),

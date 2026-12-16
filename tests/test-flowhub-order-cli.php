@@ -100,7 +100,7 @@ class Test_FlowHub_Order_CLI extends WP_UnitTestCase {
 	public function tearDown(): void {
 		foreach ( $this->temp_files as $file ) {
 			if ( file_exists( $file ) ) {
-				unlink( $file );
+				wp_delete_file( $file );
 			}
 		}
 		delete_option( 'wp_mcp_ai_flowhub_order_settings' );
@@ -131,7 +131,7 @@ class Test_FlowHub_Order_CLI extends WP_UnitTestCase {
 				),
 			),
 		);
-		file_put_contents( $file, wp_json_encode( $data ) );
+		file_put_contents( $file, wp_json_encode( $data ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Writes a temporary JSON fixture for the CLI test.
 		$this->temp_files[] = $file;
 		return $file;
 	}
@@ -139,13 +139,13 @@ class Test_FlowHub_Order_CLI extends WP_UnitTestCase {
 	/**
 	 * Assert a callable throws a RuntimeException with a given substring.
 	 *
-	 * @param callable $callable  Callback.
+	 * @param callable $callback   Callback.
 	 * @param string   $substring Expected message substring.
 	 * @return void
 	 */
-	protected function assertCliError( $callable, $substring ) {
+	protected function assertCliError( $callback, $substring ) {
 		try {
-			$callable();
+			$callback();
 		} catch ( RuntimeException $e ) {
 			$this->assertStringContainsString( $substring, $e->getMessage() );
 			return;
@@ -242,7 +242,7 @@ class Test_FlowHub_Order_CLI extends WP_UnitTestCase {
 		);
 
 		$file = wp_tempnam( 'flowhub-order-bad' );
-		file_put_contents( $file, '"not-an-object"' );
+		file_put_contents( $file, '"not-an-object"' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Writes a malformed temporary JSON fixture for the CLI test.
 		$this->temp_files[] = $file;
 		$this->assertCliError(
 			function () use ( $file ) {

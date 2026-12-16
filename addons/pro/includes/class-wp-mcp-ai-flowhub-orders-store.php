@@ -18,6 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// The toolkit outbox and ledger are custom tables read and written directly;
+// row-locked transactional access makes object caching unsafe here.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! class_exists( 'WP_MCP_AI_FlowHub_Orders_Store' ) ) {
 
 	/**
