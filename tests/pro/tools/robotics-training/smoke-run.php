@@ -554,7 +554,7 @@ nv_smoke_ok( 'non-numeric samples warn', is_array( $non_numeric_csv ) && ! empty
 $GLOBALS['_nv_smoke_options']['wp_mcp_ai_robotics_training_settings'] = array( 'enable_robot_companion' => true );
 $schedules = WP_MCP_AI_Robotics_Training_Presets::schedules();
 $workflows = WP_MCP_AI_Robotics_Training_Presets::workflows();
-nv_smoke_same( 'schedules count with companion on', count( $schedules ), 4 );
+nv_smoke_same( 'schedules count with companion on', count( $schedules ), 5 );
 nv_smoke_same( 'workflows count with companion on', count( $workflows ), 4 );
 nv_smoke_ok( 'pit run review schedule present', isset( $schedules['robotics_weekly_pit_run_review'] ) );
 nv_smoke_ok( 'robot_run_triage workflow present', isset( $workflows['robot_run_triage'] ) );
@@ -578,7 +578,7 @@ foreach ( $workflows as $id => $workflow ) {
 $GLOBALS['_nv_smoke_options']['wp_mcp_ai_robotics_training_settings'] = array( 'enable_robot_companion' => false );
 $schedules_off = WP_MCP_AI_Robotics_Training_Presets::schedules();
 $workflows_off = WP_MCP_AI_Robotics_Training_Presets::workflows();
-nv_smoke_same( 'schedules count with companion off', count( $schedules_off ), 3 );
+nv_smoke_same( 'schedules count with companion off', count( $schedules_off ), 4 );
 nv_smoke_same( 'workflows count with companion off', count( $workflows_off ), 3 );
 nv_smoke_ok( 'pit run review schedule hidden when off', ! isset( $schedules_off['robotics_weekly_pit_run_review'] ) );
 nv_smoke_ok( 'robot_run_triage workflow hidden when off', ! isset( $workflows_off['robot_run_triage'] ) );

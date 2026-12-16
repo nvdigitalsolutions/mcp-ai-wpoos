@@ -49,10 +49,11 @@ class Test_Robotics_Training_Presets extends WP_UnitTestCase {
 			'robotics_weekly_session_reminder',
 			'robotics_weekly_checkoff_digest',
 			'robotics_weekly_readiness_digest',
+			'robotics_monthly_progress_report',
 			'robotics_weekly_pit_run_review',
 		);
 
-		$this->assertCount( 4, $presets );
+		$this->assertCount( 5, $presets );
 		foreach ( $expected as $id ) {
 			$this->assertArrayHasKey( $id, $presets );
 		}
@@ -111,7 +112,7 @@ class Test_Robotics_Training_Presets extends WP_UnitTestCase {
 		$schedules = WP_MCP_AI_Robotics_Training_Presets::schedules();
 		$workflows = WP_MCP_AI_Robotics_Training_Presets::workflows();
 
-		$this->assertCount( 3, $schedules );
+		$this->assertCount( 4, $schedules );
 		$this->assertArrayNotHasKey( 'robotics_weekly_pit_run_review', $schedules );
 		$this->assertCount( 3, $workflows );
 		$this->assertArrayNotHasKey( 'robot_run_triage', $workflows );

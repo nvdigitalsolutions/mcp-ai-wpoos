@@ -80,6 +80,21 @@ final class WP_MCP_AI_Robotics_Training_Presets {
 					),
 				),
 			),
+			'robotics_monthly_progress_report' => array(
+				'name'          => __( 'Monthly Robotics Progress Report', 'mcp-ai-wpoos-pro' ),
+				'description'   => __( 'Generates a monthly progress report for the active cohort with curriculum coverage gaps. Never sends anything.', 'mcp-ai-wpoos-pro' ),
+				'toolkit'       => 'robotics_training',
+				'category'      => 'education',
+				'icon'          => 'dashicons-media-document',
+				'schedule_type' => 'assistant_run',
+				'schedule'      => 'monthly',
+				'tags'          => array( 'robotics', 'monthly', 'progress', 'report' ),
+				'schedule_data' => array(
+					'assistant_config' => array(
+						'message' => 'Call robotics_list_trainees for the active cohort, then robotics_generate_progress_report in markdown format and robotics_get_curriculum_coverage. Present the returned figures and coverage gaps as a draft. Do not send anything.',
+					),
+				),
+			),
 		);
 
 		if ( WP_MCP_AI_Robotics_Training_Settings::is_robot_companion_toggle_on() ) {

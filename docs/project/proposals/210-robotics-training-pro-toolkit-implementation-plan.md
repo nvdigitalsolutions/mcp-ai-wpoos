@@ -216,7 +216,7 @@ Allowed meta: `_rt_trainee_program_id`, `_rt_trainee_handle`, `_rt_trainee_user_
 
 #### 3.5 Presets (`WP_MCP_AI_Robotics_Training_Presets`)
 
-`static schedules(): array` — 4 presets: `robotics_weekly_session_reminder`, `robotics_weekly_checkoff_digest`, `robotics_weekly_readiness_digest`, `robotics_weekly_pit_run_review` (the last belongs to Robot Companion and is filtered when `enable_robot_companion` is off). Each: `name, description, toolkit => 'robotics_training', category, icon, schedule_type => 'assistant_run', schedule, tags, schedule_data => array( 'assistant_config' => array( 'message' => '...' ) )`. Messages instruct the assistant to end without sending anything.
+`static schedules(): array` — 5 presets: `robotics_weekly_session_reminder`, `robotics_weekly_checkoff_digest`, `robotics_weekly_readiness_digest`, `robotics_monthly_progress_report`, `robotics_weekly_pit_run_review` (the last belongs to Robot Companion and is filtered when `enable_robot_companion` is off). Each: `name, description, toolkit => 'robotics_training', category, icon, schedule_type => 'assistant_run', schedule, tags, schedule_data => array( 'assistant_config' => array( 'message' => '...' ) )`. Messages instruct the assistant to end without sending anything.
 
 `static workflows(): array` — 4 presets: `robotics_lesson_cycle`, `robotics_weekly_mentor_brief`, `robotics_readiness_check`, `robot_run_triage`. Each has `name, description, category => 'robotics_training', icon, tags, nodes, edges`. Node types only `input` / `tool` / `condition` / `output`; tool nodes carry `toolSlug` + `arguments` with `{{input.key}}` templates; edges use `{ id, source, target, sourceHandle }` referencing existing node IDs (enforced by `tests/test-pro-workflow-presets.php`).
 
@@ -645,6 +645,7 @@ Every lesson carries the 4 standard criteria ids (`explain` required, `sim` requ
 | `robotics_weekly_session_reminder` | weekly | `robotics_list_sessions` for the next 7 days; draft a reminder in the trainee/mentor timezones. Do not send. |
 | `robotics_weekly_checkoff_digest` | weekly | `robotics_list_trainees` (cohort), `robotics_get_trainee_progress` + `robotics_suggest_next_task`; summarise open returns and next lessons. Do not send. |
 | `robotics_weekly_readiness_digest` | weekly | `robotics_get_curriculum_coverage` + progress; list missing checkoffs and upcoming sessions. Do not send. |
+| `robotics_monthly_progress_report` | monthly | `robotics_list_trainees` (cohort) → `robotics_generate_progress_report` (markdown) + `robotics_get_curriculum_coverage`; present figures and coverage gaps as a draft. Do not send. |
 | `robotics_weekly_pit_run_review` (Feature B) | weekly | `robotics_list_runs` (last 7 days) → `robotics_summarize_run` / `robotics_compare_runs` → `robotics_pit_report` draft. Do not send. |
 
 ### 9.2 Workflow presets (`category => 'robotics_training'`)

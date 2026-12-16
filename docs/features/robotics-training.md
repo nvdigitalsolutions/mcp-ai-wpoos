@@ -102,10 +102,11 @@ all stored records.
 
 ## Presets
 
-Four schedule presets and four workflow presets are registered through the
+Five schedule presets and four workflow presets are registered through the
 Pro registries (`robotics_weekly_session_reminder`,
 `robotics_weekly_checkoff_digest`, `robotics_weekly_readiness_digest`,
-`robotics_weekly_pit_run_review`; `robotics_lesson_cycle`,
+`robotics_monthly_progress_report`, `robotics_weekly_pit_run_review`;
+`robotics_lesson_cycle`,
 `robotics_weekly_mentor_brief`, `robotics_readiness_check`,
 `robot_run_triage`). The Robot Companion presets disappear when the
 `enable_robot_companion` sub-toggle is off.
