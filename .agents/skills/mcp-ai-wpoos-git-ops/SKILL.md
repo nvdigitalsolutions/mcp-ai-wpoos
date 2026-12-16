@@ -732,6 +732,16 @@ comm -23 /tmp/staged.txt /tmp/expected.txt   # foreign risk — must be empty
 comm -13 /tmp/staged.txt /tmp/expected.txt   # missing      — must be empty
 ```
 
+- **A modified tracked file you copy in may have moved on upstream
+  (2026-12-16).** The shared tree's HEAD is often behind
+  `origin/alpha-working`; before copying a modified path run
+  `git --no-pager diff --stat <shared-HEAD> origin/alpha-working -- <paths>`.
+  If upstream touched it, start from `git show origin/alpha-working:<path>`
+  and re-apply your edit — copying the shared copy silently reverts upstream
+  (seen on `docs/project/proposals/README.md`, which had gained a merged
+  proposal entry while the working copy added another). Untracked new files
+  cannot drift.
+
 - **Sparse `--no-checkout` worktree for lockfile/config-only work
   (2026-12-10).** When the task only needs a handful of files (lockfile
   regen, override checks, skill edits), skip the full checkout that can take

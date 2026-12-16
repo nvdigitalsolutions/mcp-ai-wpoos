@@ -1878,6 +1878,37 @@ if ( ! function_exists( 'wp_mcp_ai_pro_register_tools' ) ) {
 			$pro_tools         = array_merge( $pro_tools, $fnb_toolkit_tools );
 		}
 
+		// Add Robotics Training Toolkit tools if enabled (Team Academy + Robot Companion).
+		if ( ! empty( $settings['enable_robotics_training_toolkit'] ) ) {
+			$robotics_training_tools = array(
+				'WP_MCP_AI_Tool_Robotics_Create_Program'   => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-create-program.php',
+				'WP_MCP_AI_Tool_Robotics_Import_Curriculum' => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-import-curriculum.php',
+				'WP_MCP_AI_Tool_Robotics_List_Lessons'     => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-list-lessons.php',
+				'WP_MCP_AI_Tool_Robotics_Get_Lesson'       => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-get-lesson.php',
+				'WP_MCP_AI_Tool_Robotics_Get_Curriculum_Coverage' => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-get-curriculum-coverage.php',
+				'WP_MCP_AI_Tool_Robotics_Enroll_Trainee'   => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-enroll-trainee.php',
+				'WP_MCP_AI_Tool_Robotics_List_Trainees'    => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-list-trainees.php',
+				'WP_MCP_AI_Tool_Robotics_Assign_Lesson'    => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-assign-lesson.php',
+				'WP_MCP_AI_Tool_Robotics_Record_Checkoff'  => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-record-checkoff.php',
+				'WP_MCP_AI_Tool_Robotics_Get_Trainee_Progress' => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-get-trainee-progress.php',
+				'WP_MCP_AI_Tool_Robotics_Get_My_Progress'  => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-get-my-progress.php',
+				'WP_MCP_AI_Tool_Robotics_Suggest_Next_Task' => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-suggest-next-task.php',
+				'WP_MCP_AI_Tool_Robotics_Schedule_Session' => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-schedule-session.php',
+				'WP_MCP_AI_Tool_Robotics_List_Sessions'    => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-list-sessions.php',
+				'WP_MCP_AI_Tool_Robotics_Mark_Attendance'  => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-mark-attendance.php',
+				'WP_MCP_AI_Tool_Robotics_Record_Code_Review' => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-record-code-review.php',
+				'WP_MCP_AI_Tool_Robotics_Generate_Progress_Report' => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-generate-progress-report.php',
+				'WP_MCP_AI_Tool_Robotics_Generate_Lesson_Quiz' => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-generate-lesson-quiz.php',
+				'WP_MCP_AI_Tool_Robotics_Issue_Certificate' => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-issue-certificate.php',
+				'WP_MCP_AI_Tool_Robotics_Import_Run_Data'  => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-import-run-data.php',
+				'WP_MCP_AI_Tool_Robotics_List_Runs'        => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-list-runs.php',
+				'WP_MCP_AI_Tool_Robotics_Summarize_Run'    => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-summarize-run.php',
+				'WP_MCP_AI_Tool_Robotics_Compare_Runs'     => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-compare-runs.php',
+				'WP_MCP_AI_Tool_Robotics_Pit_Report'       => WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-tool-robotics-pit-report.php',
+			);
+			$pro_tools               = array_merge( $pro_tools, $robotics_training_tools );
+		}
+
 		// Add GTmetrix Performance Toolkit tools if enabled (Pro feature — GTmetrix API testing, deterministic analysis, WPCode fix delivery).
 		if ( ! empty( $settings['enable_gtmetrix_toolkit'] ) ) {
 			$gtmetrix_toolkit_tools = array(

@@ -77,6 +77,7 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 				self::get_health_wellness_presets(),
 				self::get_upwork_freelancer_presets(),
 				self::get_fnb_presets(),
+				self::get_robotics_training_presets(),
 				self::get_gtmetrix_presets(),
 				self::get_database_presets()
 			);
@@ -97,6 +98,21 @@ if ( ! class_exists( 'WP_MCP_AI_Pro_Schedule_Presets' ) ) {
 			}
 
 			return class_exists( 'WP_MCP_AI_Database_Presets' ) ? WP_MCP_AI_Database_Presets::schedule() : array();
+		}
+
+		/**
+		 * Robotics Training Toolkit schedules (Proposal 210).
+		 *
+		 * @since 1.0.0
+		 *
+		 * @return array<string,array> Robotics Training schedule presets.
+		 */
+		private static function get_robotics_training_presets() {
+			if ( ! class_exists( 'WP_MCP_AI_Robotics_Training_Presets' ) ) {
+				require_once WP_MCP_AI_PRO_PATH . 'includes/tools/robotics-training/class-wp-mcp-ai-robotics-training-presets.php';
+			}
+
+			return class_exists( 'WP_MCP_AI_Robotics_Training_Presets' ) ? WP_MCP_AI_Robotics_Training_Presets::schedules() : array();
 		}
 
 		/**

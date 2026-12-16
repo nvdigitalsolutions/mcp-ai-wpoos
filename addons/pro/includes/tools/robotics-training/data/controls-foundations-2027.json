@@ -1,0 +1,672 @@
+{
+  "version": "1.0.0",
+  "program_defaults": {
+    "timezone": "Asia/Colombo",
+    "mentor_timezone": "Asia/Jerusalem"
+  },
+  "tracks": [
+    {
+      "slug": "controls-foundations",
+      "title": "Controls Foundations",
+      "description": "FRC software and controls foundations following the D-Bug 3316 training sequence.",
+      "order": 0,
+      "audience": "basic",
+      "estimated_minutes": 660,
+      "prerequisites": [],
+      "lessons": [
+        {
+          "slug": "00-intro-control",
+          "title": "Intro to Control — What the Subteam Does",
+          "order": 0,
+          "duration_minutes": 60,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Explain what the controls subteam owns",
+            "Describe the robot control loop"
+          ],
+          "prerequisites": [],
+          "source_urls": [
+            "https://www.firstinspires.org/resources/library/frc/team-management-resources"
+          ],
+          "standards": [
+            "first:team-management",
+            "frc-971:lesson-01"
+          ],
+          "competencies": [
+            "CTRL-00"
+          ],
+          "sim_task": "Run the WPILib simulator and drive a differential drivetrain.",
+          "repo_task": "Create a branch, add a one-line README update, open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains the control loop and subteam role",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "setup",
+              "label": "Repository setup: branch, README update, PR created",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "Branch + PR created and reviewed",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "Intro quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "slug": "01-git-wpilib-hardware",
+          "title": "Git & GitHub, WPILib, Motors, Sensors, Driver Station",
+          "order": 1,
+          "duration_minutes": 60,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Use Git and GitHub for branch, PR and code review workflow",
+            "Describe WPILib project structure and robot main loop",
+            "Identify motor controllers, encoders, digital inputs and hall-effect sensors",
+            "Read the Driver Station error stack"
+          ],
+          "prerequisites": [
+            "00-intro-control"
+          ],
+          "source_urls": [
+            "https://docs.wpilib.org/en/stable/docs/software/vscode-overview/creating-robot-program.html",
+            "https://docs.wpilib.org/en/stable/docs/software/hardware-apis/sensors/index.html"
+          ],
+          "standards": [
+            "first:programming-101",
+            "wpilib:basics",
+            "frc-971:lesson-01"
+          ],
+          "competencies": [
+            "CTRL-01"
+          ],
+          "sim_task": "Open the WPILib simulator, inspect the Driver Station error stack and fix one intentional warning.",
+          "repo_task": "Add a subsystem skeleton with a motor controller and an encoder on a branch, then open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains Git/PR flow, WPILib structure and sensor types",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "sim",
+              "label": "Simulator runs and Driver Station stack read correctly",
+              "type": "sim_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "Subsystem skeleton PR created and reviewed",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "Git & WPILib basics quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "slug": "02-control-i-motors",
+          "title": "Control I — Motors, Control Modes, Current Limits, Tuner X, Units",
+          "order": 2,
+          "duration_minutes": 60,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Describe Duty Cycle, Voltage and TorqueCurrent control modes",
+            "Explain supply current and stator current limits",
+            "Configure a motor with Phoenix Tuner X",
+            "Use WPILib units consistently"
+          ],
+          "prerequisites": [
+            "01-git-wpilib-hardware"
+          ],
+          "source_urls": [
+            "https://docs.wpilib.org/en/stable/docs/software/hardware-apis/motors/index.html",
+            "https://v6.docs.ctr-electronics.com/en/stable/docs/tuner/index.html"
+          ],
+          "standards": [
+            "wpilib:motor-control",
+            "wpilib:units"
+          ],
+          "competencies": [
+            "CTRL-02"
+          ],
+          "sim_task": "Configure a simulated motor controller with supply and stator current limits and observe current output.",
+          "repo_task": "Refactor motor constants into a units-aware Constants file and open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains control modes, current limits and units",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "sim",
+              "label": "Simulated motor configured with current limits",
+              "type": "sim_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "Units-aware motor constants PR merged",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "Motors and units quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "slug": "03-control-ii-pid-sysid",
+          "title": "Control II — PID, Feedforward, Motion Profiling, SysId",
+          "order": 3,
+          "duration_minutes": 75,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Compare open loop and closed loop control",
+            "Apply bang-bang, PID and feedforward control",
+            "Explain motion profiling and Motion Magic",
+            "Collect and interpret a SysId characterization"
+          ],
+          "prerequisites": [
+            "02-control-i-motors"
+          ],
+          "source_urls": [
+            "https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/index.html",
+            "https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/introduction.html"
+          ],
+          "standards": [
+            "wpilib:controls-tuning",
+            "wpilib:sysid"
+          ],
+          "competencies": [
+            "CTRL-03"
+          ],
+          "sim_task": "Tune a simulated PID controller and compare open-loop and closed-loop responses.",
+          "repo_task": "Add feedforward gains from a SysId report to a subsystem and open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains PID, feedforward, motion profiling and SysId",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "sim",
+              "label": "Simulated closed-loop controller tuned",
+              "type": "sim_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "Feedforward gains PR created and reviewed",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "Control theory quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "slug": "04-commands",
+          "title": "Commands — Scheduler, Bindings, Triggers, Debounce",
+          "order": 4,
+          "duration_minutes": 60,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Describe the command scheduler and command lifecycle",
+            "Write command classes, decorators and wrappers",
+            "Bind joystick buttons and triggers",
+            "Apply deadband and debounce correctly"
+          ],
+          "prerequisites": [
+            "03-control-ii-pid-sysid"
+          ],
+          "source_urls": [
+            "https://docs.wpilib.org/en/stable/docs/software/commandbased/index.html"
+          ],
+          "standards": [
+            "wpilib:command-based"
+          ],
+          "competencies": [
+            "CTRL-04"
+          ],
+          "sim_task": "Bind a joystick trigger to a command in simulation and verify scheduling behaviour.",
+          "repo_task": "Add a debounced trigger and command decorator to the robot container and open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains scheduler, bindings, triggers and debounce",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "sim",
+              "label": "Simulated trigger binding works",
+              "type": "sim_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "Command binding PR created and reviewed",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "Commands quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "slug": "05-logging",
+          "title": "Logging — AdvantageKit, AdvantageScope, Elastic",
+          "order": 5,
+          "duration_minutes": 60,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Describe AdvantageKit logging architecture",
+            "Open and inspect a log in AdvantageScope",
+            "Use Elastic for dashboards and diagnostics"
+          ],
+          "prerequisites": [
+            "04-commands"
+          ],
+          "source_urls": [
+            "https://docs.advantagekit.org/",
+            "https://docs.advantagescope.org/",
+            "https://frc-elastic.readthedocs.io/en/latest/"
+          ],
+          "standards": [
+            "advantagekit:logging",
+            "frc-971:lesson-02"
+          ],
+          "competencies": [
+            "CTRL-05"
+          ],
+          "sim_task": "Run simulation, export an AdvantageScope log and inspect robot state fields.",
+          "repo_task": "Add a logged subsystem input/output layer and open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains AdvantageKit, AdvantageScope and Elastic",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "sim",
+              "label": "Exported simulator log inspected in AdvantageScope",
+              "type": "sim_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "Logged IO layer PR created and reviewed",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "Logging quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "slug": "06-swerve",
+          "title": "Swerve — Kinematics, IMU, Odometry, Field vs Robot Relative",
+          "order": 6,
+          "duration_minutes": 75,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Explain swerve drive module kinematics and chassis speeds",
+            "Describe IMU use and odometry update order",
+            "Distinguish field-relative and robot-relative driving"
+          ],
+          "prerequisites": [
+            "05-logging"
+          ],
+          "source_urls": [
+            "https://docs.wpilib.org/en/stable/docs/software/kinematics-and-odometry/swerve-drive-kinematics.html",
+            "https://docs.wpilib.org/en/stable/docs/software/kinematics-and-odometry/swerve-drive-odometry.html"
+          ],
+          "standards": [
+            "wpilib:swerve",
+            "frc-971:lesson-05"
+          ],
+          "competencies": [
+            "CTRL-06"
+          ],
+          "sim_task": "Drive a simulated swerve drivetrain in field-relative mode and verify pose updates.",
+          "repo_task": "Implement or review swerve kinematics/odometry code and open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains swerve kinematics, IMU, odometry and reference frames",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "sim",
+              "label": "Simulated swerve drive and odometry verified",
+              "type": "sim_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "Swerve kinematics/odometry PR created and reviewed",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "Swerve quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "slug": "07-vision",
+          "title": "Vision — AprilTags, PhotonVision, Pose Estimation, Multi-tag",
+          "order": 7,
+          "duration_minutes": 75,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Explain camera electronics, AprilTag detection and object detection",
+            "Configure a PhotonVision pipeline and camera calibration",
+            "Use a pose estimator with multi-tag observations and standard deviations"
+          ],
+          "prerequisites": [
+            "06-swerve"
+          ],
+          "source_urls": [
+            "https://docs.photonvision.org/en/latest/",
+            "https://docs.wpilib.org/en/stable/docs/software/vision-processing/index.html"
+          ],
+          "standards": [
+            "wpilib:vision",
+            "photonvision:pipelines"
+          ],
+          "competencies": [
+            "CTRL-07"
+          ],
+          "sim_task": "Run a simulated AprilTag pipeline and feed a vision pose into the pose estimator.",
+          "repo_task": "Add a PhotonVision subsystem with a calibrated camera and open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains AprilTags, PhotonVision, calibration and pose estimation",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "sim",
+              "label": "Simulated vision pipeline and pose update verified",
+              "type": "sim_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "Vision subsystem PR created and reviewed",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "Vision quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "slug": "08-simulation",
+          "title": "Simulation — WPILib Simulation, MapleSim, Unit Tests",
+          "order": 8,
+          "duration_minutes": 60,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Describe WPILib simulation and simulation periodic",
+            "Use MapleSim physics simulation",
+            "Write unit tests for robot logic"
+          ],
+          "prerequisites": [
+            "05-logging"
+          ],
+          "source_urls": [
+            "https://docs.wpilib.org/en/stable/docs/software/wpilib-tools/robot-simulation/index.html",
+            "https://shenzhen-robotics-alliance.github.io/maple-sim/"
+          ],
+          "standards": [
+            "wpilib:simulation",
+            "wpilib:unit-testing",
+            "frc-971:lesson-02"
+          ],
+          "competencies": [
+            "CTRL-08"
+          ],
+          "sim_task": "Run a MapleSim physics simulation and verify a subsystem responds to inputs.",
+          "repo_task": "Add a unit test for a subsystem or command and open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains simulation and unit testing approach",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "sim",
+              "label": "Simulation scenario executed and verified",
+              "type": "sim_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "Unit test PR created and reviewed",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "Simulation quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "slug": "09-autonomous",
+          "title": "Autonomous — PathPlanner, Named Commands, Auto Factory",
+          "order": 9,
+          "duration_minutes": 75,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Configure autonomous routines and path constraints",
+            "Use PathPlanner, named commands and Auto Factory",
+            "Build an on-the-fly autonomous path"
+          ],
+          "prerequisites": [
+            "06-swerve",
+            "08-simulation"
+          ],
+          "source_urls": [
+            "https://docs.wpilib.org/en/stable/docs/software/autonomous-routines/index.html",
+            "https://pathplanner.dev/home.html"
+          ],
+          "standards": [
+            "wpilib:autonomous",
+            "pathplanner:basics",
+            "frc-971:lesson-06"
+          ],
+          "competencies": [
+            "CTRL-09"
+          ],
+          "sim_task": "Run a simulated autonomous path with a named command and verify end pose.",
+          "repo_task": "Add an autonomous routine with PathPlanner and open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains PathPlanner, named commands and Auto Factory",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "sim",
+              "label": "Simulated autonomous routine verified",
+              "type": "sim_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "Autonomous routine PR created and reviewed",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "Autonomous quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "slug": "10-ai-coding-agents",
+          "title": "AI Coding Agents — Reviewer Discipline and Safe Workflow",
+          "order": 10,
+          "duration_minutes": 60,
+          "delivery": "live",
+          "status": "published",
+          "objectives": [
+            "Use coding agents with reviewer discipline",
+            "Review AI-generated changes against robot safety rules",
+            "Keep human ownership of commits and PRs"
+          ],
+          "prerequisites": [
+            "01-git-wpilib-hardware"
+          ],
+          "source_urls": [
+            "https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/index.html",
+            "https://www.firstinspires.org/resource-library/frc/team-management-resources"
+          ],
+          "standards": [
+            "first:programming-101",
+            "frc-971:expectations"
+          ],
+          "competencies": [
+            "CTRL-10"
+          ],
+          "sim_task": "Ask a coding agent to draft a small change, then review and reject/correct it before merging.",
+          "repo_task": "Document a PR review checklist for AI-assisted changes and open a PR.",
+          "checkoff_criteria": [
+            {
+              "id": "explain",
+              "label": "Explains safe AI-assisted workflow and reviewer discipline",
+              "type": "explain",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "sim",
+              "label": "Reviewed an AI-generated change in the simulator",
+              "type": "sim_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "repo",
+              "label": "AI-change review checklist PR created and reviewed",
+              "type": "repo_task",
+              "required": true,
+              "weight": 1.0
+            },
+            {
+              "id": "quiz",
+              "label": "AI workflow quiz passed",
+              "type": "quiz",
+              "required": false,
+              "weight": 1.0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
