@@ -259,6 +259,14 @@ denied).
   `sanitize_title`, …), defines `ABSPATH` + the fixture constant, loads the
   services, and prints PASS/FAIL per oracle row. Gotcha: any repo file with an
   `ABSPATH` guard silently exits if the constant is missing — define it FIRST.
+- **Exclude the harness from PHPUnit discovery if it lives under `tests/`.**
+  `phpunit.xml.dist` scans `<directory suffix=".php">tests</directory>`, so a
+  `tests/pro/tools/<toolkit>/smoke-run.php` is loaded by the full PHPUnit run —
+  after WordPress is bootstrapped, where the `function_exists`-guarded
+  `get_option`/`wp_parse_args` stubs are skipped and the harness fails (or
+  `exit(1)`s at discovery). Add
+  `<exclude>tests/pro/tools/<toolkit>/smoke-run.php</exclude>` next to the
+  food-beverage excludes in the same PR; running the file directly still works.
 - **WP_UnitTestCase** (`tests/pro/tools/<toolkit>/test-*.php`): require the
   class files in `setUp()`, `maybe_skip()` when unavailable, factory admin user
   for capability checks. Run in Docker per `mcp-ai-wpoos-test-suite`.
@@ -354,7 +362,8 @@ implementation plan for the full worked example, and the sibling skill
 1. `php -l` every new/changed file.
 2. `vendor/bin/phpcs --report=summary <paths>` clean (phpcbf first) — explicit
    PHP paths only, never `docs/` (§6).
-3. `php tests/pro/tools/<toolkit>/smoke-run.php` → all oracle rows PASS.
+3. `php tests/pro/tools/<toolkit>/smoke-run.php` → all oracle rows PASS. If the
+   harness lives under `tests/`, also exclude it in `phpunit.xml.dist` (§5).
 4. Docker PHPUnit green (per `mcp-ai-wpoos-test-suite`) — includes
    `test-pro-workflow-presets.php` (required keys incl. `edges`),
    `test-pro-schedule-presets.php` if it exists,
