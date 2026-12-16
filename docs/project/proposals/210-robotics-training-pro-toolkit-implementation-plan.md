@@ -403,11 +403,30 @@ Assistant seeding mirrors `WP_MCP_AI_Fnb_Settings_Page::handle_seed_submission()
 | B3.2 | If B0 showed Cognition exports are hard to move manually, add a minimal CLI/importer (`wp mcp-ai robotics import-capture --file=... --run=<id>`) that appends transcript/OCR text to `_rt_run_notes` / session notes (no new tool slug; WP-CLI command class under `addons/pro/includes/cli/` or a tiny admin_post on the settings page — decide in B3 based on B0) | Only if needed |
 | B3.3 | Verify no automatic upload: capture text stays local; run notes remain private CPT meta | Test asserting no HTTP call in the capture path |
 
-### Phase B4 — Gated: native `.wpilog` / read-only NT4 tap (2–4 d, only if demanded)
+### Phase B4 — Gated: native `.wpilog` / read-only NT4 pit capture (2–4 d, only if demanded)
 
-- Native binary WPILOG parser or a read-only sidecar (Node/Python `ntcore`) — **only** if B1–B3 show teams need data that exports cannot provide.
-- Read-only; no NT writes; not used in-match; requires a written current-season FRC rules review and an explicit setting, default off.
-- Not part of the 17–27 dev-day total; starts only on an owner decision.
+Two independent, separately gated sub-items. Neither is part of the 17–27 dev-day total; both start only on an explicit owner decision.
+
+#### B4a — Native binary `.wpilog` parser (offline)
+
+- Optional pure-PHP (or fixture-backed) WPILOG reader producing the same B1 run-record shape from an exported `.wpilog` file. No connection to the robot; all Phase B1 boundaries and privacy rules apply unchanged.
+
+#### B4b — Read-only NT4 pit capture sidecar (conditions sketch)
+
+The WordPress plugin still **never connects to NetworkTables**. A separate, optional, open-source sidecar performs a **time-boxed, read-only NT4 subscriber capture** on the pit laptop and writes a **B1-format snapshot file** (CSV/JSON, same schema as an AdvantageScope export). The operator then imports that snapshot with the existing `robotics_import_run_data` — so the plugin's attack surface, data path and AI tool surface do not change.
+
+**Gate conditions (all required before the feature can be enabled):**
+
+1. **Rules review, per season.** A written review against the *current-season* FRC Game Manual (today: 2026 REBUILT, Version TU22, rule-by-rule table in research §7.1) is signed off in `docs/features/robot-companion.md`; re-review at every Kickoff before enabling. If any rule makes the tap ambiguous at an event, the feature stays off.
+2. **Never in-match / never on the field.** Pit-laptop use only, robot tethered per E303 and outside FIELD/PRACTICE AREAS; never on the OPERATOR CONSOLE, never over the arena network, never during AUTO or a MATCH (R702, R704, R706, R707, R901, R905, G104, G402, G422, G207, G302). No match workflow calls the capture path.
+3. **Transport: wired tether only, local only.** Direct Ethernet between the pit laptop and the team's own robot/radio tether; no Wi-Fi, no hotspot/ad-hoc AP (E301), no connecting to other teams/FIRST networks (E302), no venue/internet dependency (E109). Sidecar binds loopback only; the WordPress side only reads a local snapshot file the operator imports.
+4. **Read-only by construction.** Subscriber-only NT4 client (`startClient4` + topic subscriptions only). No publisher/entry/set APIs, no RPC, no command topics. NT4 has no per-client write restriction, so a static denylist test + code review + process isolation enforce it; an NT simulator test asserts zero publishes. Allowlisted topic prefixes only (e.g. telemetry/log tables), bounded capture window (default 60 s, hard cap) and bounded sample count.
+5. **Disabled-only by default.** v1 captures while the ROBOT is DISABLED (robot code still publishes telemetry); enabled capture is out of scope — teams that need enabled live views use AdvantageScope/Elastic. Any enabled bench test is the team's own E107/E604/E605 process, not the tool's.
+6. **Explicit, off-by-default activation.** New setting `enable_robot_companion_live_tap` (default off) nested under `enable_robot_companion`; operator confirmation checkbox ("Pit only — robot tethered, disabled, on blocks, spotter ready at the disable switch"); UI banner in settings/reports; no auto-start, no scheduled capture, auto-stop at window end; hard kill on `Stop`.
+7. **Data handling unchanged.** Snapshot imports as a normal B1 run (SHA-256 only, capped metrics, private `mcp_ai_rt_run` meta, retention setting); no raw stream stored; no off-site upload; LLM still only narrates deterministic tool output.
+8. **Distribution and rollback.** Sidecar is a separately installed optional tool (documented pinned version, no plugin ZIP bloat), no telemetry; disabling the setting removes all launch/UI hooks and leaves B1–B3 untouched.
+
+**Acceptance tests (B4b):** static scan that the sidecar source contains no NT publish/set/entry/RPC API calls; loopback-only binding; time-box and sample caps; B1 schema round-trip from the snapshot; zero robot-write assertions against a local NT4 test server; UI gate tests (setting off → no capture surface, no tool exposure).
 
 ---
 
