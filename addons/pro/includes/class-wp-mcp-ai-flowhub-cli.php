@@ -609,7 +609,7 @@ class WP_MCP_AI_FlowHub_CLI {
 	 *     wp mcp-ai flowhub auth test
 	 *     wp mcp-ai flowhub auth test --format=json
 	 *
-	 * @subcommand auth test
+	 * @subcommand auth-test
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -672,7 +672,7 @@ class WP_MCP_AI_FlowHub_CLI {
 	 *     wp mcp-ai flowhub order create --file=order.json
 	 *     wp mcp-ai flowhub order create --file=order.json --confirm
 	 *
-	 * @subcommand order create
+	 * @subcommand order-create
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -772,7 +772,7 @@ class WP_MCP_AI_FlowHub_CLI {
 	 *     wp mcp-ai flowhub order status 12
 	 *     wp mcp-ai flowhub order status KP-261216-AB12 --live --format=json
 	 *
-	 * @subcommand order status
+	 * @subcommand order-status
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -857,7 +857,7 @@ class WP_MCP_AI_FlowHub_CLI {
 	 *
 	 *     wp mcp-ai flowhub order list --sync-status=needs_review
 	 *
-	 * @subcommand order list
+	 * @subcommand order-list
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -915,7 +915,7 @@ class WP_MCP_AI_FlowHub_CLI {
 	 *
 	 *     wp mcp-ai flowhub order sync 12
 	 *
-	 * @subcommand order sync
+	 * @subcommand order-sync
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -962,7 +962,7 @@ class WP_MCP_AI_FlowHub_CLI {
 	 *     wp mcp-ai flowhub order reconcile --dry-run
 	 *     wp mcp-ai flowhub order reconcile --confirm
 	 *
-	 * @subcommand order reconcile
+	 * @subcommand order-reconcile
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -1014,7 +1014,7 @@ class WP_MCP_AI_FlowHub_CLI {
 	 *
 	 *     wp mcp-ai flowhub order retry 12 --confirm
 	 *
-	 * @subcommand order retry
+	 * @subcommand order-retry
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
