@@ -6,8 +6,11 @@ Deploy runbook for the Complete Console on Cloudways Velocity. Companion to
 ## One-time setup (owner steps)
 
 1. **Mirror repo** — create `nvdigitalsolutions/nvoos-complete-velocity`
-   (public, empty). The sync workflow force-pushes a flat history; never
-   commit to the mirror directly.
+   (public, empty). Kept public on a **source-available** basis: the mirror
+   ships `LICENSE.txt` (`LicenseRef-Proprietary`) and
+   `THIRD_PARTY_NOTICES.md` alongside the prebuilt bundle, and publication
+   grants no usage rights beyond GitHub's Terms of Service. The sync workflow
+   force-pushes a flat history; never commit to the mirror directly.
 2. **Deploy token secret** — add a repo-scoped token as the repository secret
    `NVOOS_COMPLETE_VELOCITY_REPO_TOKEN` (31 chars — under GitHub's 40-char
    secret-name limit).

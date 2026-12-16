@@ -51,9 +51,10 @@ the repository-root `LICENSE` conflict for files inside
 4. THIRD-PARTY COMPONENTS
 
    The Software mounts and references the NV oOS Pro SPA v2 content under
-   `addons/pro/assets/spa-v2` of the parent repository. That content is
-   governed separately by the parent plugin's license (GPL-3.0), and is
-   **not** re-licensed by this file. Third-party open-source libraries
+   `addons/pro/assets/spa-v2` of the parent repository. That content is part
+   of the proprietary NV oOS Pro add-on (`LicenseRef-Proprietary`; see
+   `addons/pro/LICENSE`), and is **not** re-licensed by this file.
+   Third-party open-source libraries
    declared in `package.json` remain governed by their own upstream licenses.
    Nothing in this LICENSE relicenses those components, and nothing in those
    components' licenses relicenses the proprietary code of NV Digital
