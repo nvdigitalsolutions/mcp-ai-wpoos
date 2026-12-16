@@ -53,6 +53,7 @@ class WP_MCP_AI_Pro_Toolkit_Settings_Map {
 		'enable_flowhub_toolkit'                 => 'FlowHub Toolkit',
 		'enable_ezuite_toolkit'                  => 'EZuite Inventory Sync Toolkit',
 		'enable_fnb_toolkit'                     => 'Food & Beverage Toolkit',
+		'enable_robotics_training_toolkit'       => 'Robotics Training Toolkit',
 		'enable_gtmetrix_toolkit'                => 'GTmetrix Performance Toolkit',
 		'enable_shopify_sync_toolkit'            => 'Shopify Sync Toolkit',
 		'enable_social_media_toolkit'            => 'Social Media Toolkit',

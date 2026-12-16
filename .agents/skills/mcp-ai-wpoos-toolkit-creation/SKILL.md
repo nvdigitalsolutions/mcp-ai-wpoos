@@ -7,7 +7,7 @@ metadata:
   plugin: mcp-ai-wpoos
   plugin-version: "1.2.20"
   plugin-version-tested: "1.2.20"
-  last-updated: "2026-11-13"
+  last-updated: "2026-12-16"
 ---
 
 # NV oOS Pro Toolkit Creation Loop
@@ -46,6 +46,18 @@ scaffold `addons/pro/includes/tools/<toolkit>/`.
 
 - Follow the proposals convention: `docs/project/proposals/0NN-<slug>-proposal.md`
   + `0NN-<slug>-implementation-plan.md` (see 062-fnb-* for a worked example).
+- **Claim the proposal number against `origin/alpha-working`, not local HEAD.**
+  Parallel agents merge proposals continuously, so a number that looks free in
+  the shared worktree can already be taken upstream (2026-12-16: a robotics
+  proposal drafted `209-*` while origin already carried the merged
+  `209-acp-durable-session-persistence-*`). Check before writing docs:
+  `git fetch origin +refs/heads/alpha-working:refs/remotes/origin/alpha-working`
+  then
+  `git ls-tree --name-only origin/alpha-working -- docs/project/proposals | grep -oE '/[0-9]{3}-' | sort -u | tail`.
+  Renumber the files and every cross-link before the PR, and rebase your
+  `docs/project/proposals/README.md` entry onto the upstream file
+  (`git show origin/alpha-working:docs/project/proposals/README.md`) — the
+  shared copy is often behind and copying it reverts merged entries.
 - If a client spec workbook exists (`*.xlsx`), dump every sheet to text first
   and treat the spec's metric/report definitions as the code contract — do not
   paraphrase them.
@@ -247,6 +259,14 @@ denied).
   `sanitize_title`, …), defines `ABSPATH` + the fixture constant, loads the
   services, and prints PASS/FAIL per oracle row. Gotcha: any repo file with an
   `ABSPATH` guard silently exits if the constant is missing — define it FIRST.
+- **Exclude the harness from PHPUnit discovery if it lives under `tests/`.**
+  `phpunit.xml.dist` scans `<directory suffix=".php">tests</directory>`, so a
+  `tests/pro/tools/<toolkit>/smoke-run.php` is loaded by the full PHPUnit run —
+  after WordPress is bootstrapped, where the `function_exists`-guarded
+  `get_option`/`wp_parse_args` stubs are skipped and the harness fails (or
+  `exit(1)`s at discovery). Add
+  `<exclude>tests/pro/tools/<toolkit>/smoke-run.php</exclude>` next to the
+  food-beverage excludes in the same PR; running the file directly still works.
 - **WP_UnitTestCase** (`tests/pro/tools/<toolkit>/test-*.php`): require the
   class files in `setUp()`, `maybe_skip()` when unavailable, factory admin user
   for capability checks. Run in Docker per `mcp-ai-wpoos-test-suite`.
@@ -258,7 +278,14 @@ denied).
 
 ## 6. phpcs gotcha checklist (WordPress standard)
 
-- Run `vendor/bin/phpcbf --standard=WordPress <paths>` first; only hand-fix the rest.
+- Run `vendor/bin/phpcbf <paths>` first, then `vendor/bin/phpcs --report=summary <paths>`
+  (both auto-read the repo `phpcs.xml.dist`); only hand-fix the rest.
+- **Pass explicit PHP paths — never a directory such as `docs/`.** PHPCS's
+  default extensions include `.js`/`.css`, so `phpcbf docs/` rewrites unrelated
+  example JS files. Also a bare `--standard=WordPress` ignores
+  `phpcs.xml.dist`'s excludes (`*/tests/test-*`, `*/tests/fixtures/*`) and
+  reports line-1 `Missing file doc comment` on new test files CI never lints —
+  verify with `vendor/bin/phpcs --report=summary <files>` from the repo root.
 - Every method needs a doc comment (`WordPress-Docs`) — `{@inheritdoc}` is fine
   for interface implementations; `execute()` needs the `@param` lines.
 - `Only one object structure is allowed in a file` — split interfaces into
@@ -333,8 +360,10 @@ implementation plan for the full worked example, and the sibling skill
 ## 8. Validation gate
 
 1. `php -l` every new/changed file.
-2. `vendor/bin/phpcs --standard=WordPress <paths>` clean (phpcbf first).
-3. `php tests/pro/tools/<toolkit>/smoke-run.php` → all oracle rows PASS.
+2. `vendor/bin/phpcs --report=summary <paths>` clean (phpcbf first) — explicit
+   PHP paths only, never `docs/` (§6).
+3. `php tests/pro/tools/<toolkit>/smoke-run.php` → all oracle rows PASS. If the
+   harness lives under `tests/`, also exclude it in `phpunit.xml.dist` (§5).
 4. Docker PHPUnit green (per `mcp-ai-wpoos-test-suite`) — includes
    `test-pro-workflow-presets.php` (required keys incl. `edges`),
    `test-pro-schedule-presets.php` if it exists,
