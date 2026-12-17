@@ -13,16 +13,18 @@ Overlay a logo onto an image with content-aware placement, safe-zone insets, and
 
 **Parameters:**
 - `logo_attachment_id` or `logo_url`: Logo image source (required)
-- `logo_position`: `auto`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, or `center` - Default: `auto`
-  - `auto` picks the calmest corner: AI vision (`analyze_image`) when a vision provider is configured, otherwise a local luminance/edge-density analysis of the four corner regions. Ties prefer `bottom-right`, then `top-left`, `bottom-left`, `top-right`.
+- `logo_position`: `auto`, `top-left`, `top-center`, `top-right`, `middle-left`, `center`, `middle-right`, `bottom-left`, `bottom-center`, `bottom-right`, or `custom` - Default: `auto`
+  - `auto` runs a **content-aware candidate search** over 25 logo boxes — the 9 canonical anchors (corners, edge midpoints, centre) plus the remaining points of a 5x5 grid across the safe rectangle — instead of only testing preset corners. Every candidate box is scored on three local signals: clutter (brightness contrast + edge energy inside the box), logo-box collision (share of the actual logo box whose luminance departs from the box median — a headline letter, product edge or wordmark cutting through the logo) and WCAG contrast between the logo colour and the box background; interior spots carry a small penalty so the logo prefers the safe perimeter unless an interior spot is clearly cleaner. AI vision (`analyze_image`, when configured) biases the choice: blocked corners are skipped, a vision `recommended_corner` and `corner_scores` nudge their anchors, and a vision `recommended_anchor` (fractional x/y) is scored as an extra candidate. Reserved anchors are skipped and their horizontal mirror gets a symmetry bonus. Ties prefer `bottom-right`, then `top-left`, `bottom-left`, `top-right`, then the edge midpoints.
+- `logo_anchor`: Object `{"x": 0..1, "y": 0..1}` used with `logo_position: "custom"` — fractions of the available travel inside the safe area (0 = flush with the left/top safe edge, 1 = flush with the right/bottom safe edge). The safe inset is still honoured.
 - `logo_scale`: Scale relative to image width (0.05-0.5) - Default: 0.10. 0.05-0.10 matches the common 5-10% watermark sizing guidance.
 - `logo_margin`: Extra margin in pixels from the edge - Default: 20. The effective margin is `max(logo_margin, safe inset)`.
 - `logo_safe_inset`: Minimum clear distance in pixels from every edge. When omitted a safe zone is enforced automatically: **10% of the shorter side** on standard formats, and on vertical 9:16 formats (`height / width >= 1.5`) **12% of the height** top and bottom plus a wider right margin for the platform action stack. Set to `0` to disable the safe zone and use `logo_margin` alone (legacy pixel-accurate placement).
 - `logo_brand_name`: Optional brand name the logo represents (e.g. `Pepe Jeans`). Used by the duplicate-logo check; defaults to the logo attachment title, alt text, and filename.
-- `logo_vision_analysis`: Use AI vision when available to pick placement and detect existing logos - Default: `true`. Falls back silently to local corner analysis when vision is unavailable or fails.
+- `logo_vision_analysis`: Use AI vision when available to pick placement and detect existing logos - Default: `true`. Falls back silently to the local content-aware candidate analysis when vision is unavailable or fails.
 - `logo_duplicate_check`: Skip the overlay when AI vision detects a matching logo/wordmark already embedded in the source image - Default: `true`. When skipped, the result returns the original attachment with `skipped: true`, `skip_reason: duplicate_logo`, and `duplicate_logo` details. Pass `false` to overlay anyway (the existing logo's corner is still treated as blocked during `auto` placement).
+- `logo_reserved_corners`: Array of anchors already taken by another logo (e.g. the house logo added in a previous call; any of the 9 canonical anchors). `auto` skips them and gives the horizontal mirror a symmetry bonus so the two logos form a balanced lockup — house mark top-left, brand mark top-right at the same height. A vision `recommended_corner` on a reserved anchor is ignored.
 
-**Result highlights:** `logo_position` (resolved corner), `logo_safe_inset` (per-side insets), `coordinates`, `logo_width`, `logo_height`, and a `placement` object (`mode`, `source`: `vision` | `heuristic` | `explicit`, `vision_used`, `reason`, `corner_scores`, `existing_logos`, `blocked_corners`).
+**Result highlights:** `logo_position` (resolved anchor name — `custom` when the best box is a non-canonical grid point), `logo_anchor` (`{x, y}` fraction when applicable), `logo_safe_inset` (per-side insets), `coordinates`, `logo_width`, `logo_height`, and a `placement` object (`mode`, `source`: `vision` | `heuristic` | `explicit`, `vision_used`, `reason`, `anchor`, `anchor_key`, `corner_scores`, `contrast_scores`, `conflict_scores`, `candidate_scores` — the five best candidates with cost, contrast and conflict, `candidates_evaluated`, `reserved_corners`, `existing_logos`, `blocked_corners`). `contrast_scores` holds the measured WCAG contrast ratio per corner, `conflict_scores` the logo-box collision share (0–1), and `corner_scores` the composite placement cost (lower is better).
 
 **Example:**
 ```json
@@ -41,13 +43,17 @@ Overlay a logo onto an image with content-aware placement, safe-zone insets, and
 - "Add logo to bottom-left corner" (explicit corner, still inset from the edge)
 - "Place logo at top-right with 30px margin"
 - "Add watermark to center"
+- "Pin the logo at an exact spot" (`logo_position: "custom"` with `logo_anchor: {"x":0.5,"y":1}`)
 
 **Logo placement standards applied:**
 These defaults follow widely published social-media design guidance (reviewed December 2026):
 - Keep logos/text inside a safe zone of about **10% of the shorter side**; vertical full-screen formats (Stories/Reels/Shorts) need larger top/bottom margins (~250 px on a 1920 px-tall frame) and space on the right for the action stack ([KRA Digital](https://www.kradigital.com/blog/social-media-image-sizes/)).
 - Corner logos/watermarks should be about **5-10% of the post width** (roughly 55-110 px on a 1080 px post) and stay in a consistent corner ([Barn Images](https://barnimages.com/blog/tips/adding-a-logo-to-social-media-graphics/), [UI Creative](https://uicreative.net/blog/adding-a-logo-to-social-media-pics-best-practices-editing-tips.html)).
-- Prefer the **quietest corner** away from faces, product and existing text; top-left or bottom-right are the conventional attribution corners; clear space is an enforcement rule, not a decorative afterthought ([FindClout](https://findclout.com/blog/logo-placement-guidelines), [EvergreenFeed](https://www.evergreenfeed.com/blog/should-you-put-your-logo-on-social-media-posts-a-practical-guide/)).
+- Prefer the **quietest area** (usually a corner or edge midpoint) away from faces, product and existing text; top-left or bottom-right are the conventional attribution corners; clear space is an enforcement rule, not a decorative afterthought ([FindClout](https://findclout.com/blog/logo-placement-guidelines), [EvergreenFeed](https://www.evergreenfeed.com/blog/should-you-put-your-logo-on-social-media-posts-a-practical-guide/)).
+- Place **what the eye skips**: logo-placement analysis uses saliency/attention prediction to keep marks out of the busiest, most looked-at regions, and visible-watermarking research embeds marks in low-importance regions where they interfere least — so the tool scores candidate boxes across the safe area for the calmest, highest-contrast spot instead of hard-coding one corner ([Brand visibility in packaging — Springer](https://link.springer.com/article/10.1007/s42452-025-07043-9)).
 - **Do not add a logo when the creative already carries the brand mark** (product packaging, embossed brand logos, title cards, or a baked-in wordmark); adding a second mark reads as duplication ([EvergreenFeed](https://www.evergreenfeed.com/blog/should-you-put-your-logo-on-social-media-posts-a-practical-guide/)).
+- **Legibility comes first**: logos and graphical objects should meet the WCAG 2.1 non-text contrast minimum of **3:1** against what sits behind them; if the logo colour disappears into a corner (or a headline/product edge crosses the logo box) move to another corner or use a white knockout variant ([LogoToUse](https://www.logotouse.com/post/brand-logo-guidelines-designers-should-know)).
+- **Balance and symmetry**: a logo on one side is balanced by a matching element on the opposite side at the same height and inset (house mark top-left + brand mark top-right), with equal visual weight top and bottom; use `logo_reserved_corners` for the second logo so placement stays dynamic without stacking both marks in one corner ([Kreafolk](https://kreafolk.com/blogs/articles/balance-logo-design), [FindClout](https://findclout.com/blog/logo-placement-guidelines)).
 
 The previous 20 px flush-to-edge placement and 15% default scale did not meet these standards, which caused logos to hug the top/bottom edge and duplicate brand marks already present in supplied artwork.
 
@@ -263,11 +269,11 @@ Enable or disable AI-vision analysis for `add_logo` (defaults to the `logo_visio
 - `$arguments` (array): Tool arguments
 
 ### `wp_mcp_ai_graphic_editor_logo_corner_preference`
-Filter the tie-break order used by automatic logo placement when corner busyness scores are equal.
+Filter the tie-break order used by automatic logo placement when candidate scores are equal (applied as a tiny bias to the corner anchors in the candidate grid, and as the preference order of the legacy `choose_best_corner()` selector).
 
 **Parameters:**
 - `$preference` (array): Ordered corner names (default `array( 'bottom-right', 'top-left', 'bottom-left', 'top-right' )`)
-- `$corner_scores` (array): Busyness score per corner (0 = calm, 10 = busy)
+- `$corner_scores` (array): Placement cost per corner (lower is better)
 - `$blocked` (array): Corners excluded because a logo, face, product or text already occupies them
 
 ### `wp_mcp_ai_graphic_editor_plus_add_logo_result`

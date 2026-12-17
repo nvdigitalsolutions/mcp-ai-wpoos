@@ -674,6 +674,14 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'logo_brand_name', $schema['properties'] );
 		$this->assertArrayHasKey( 'logo_vision_analysis', $schema['properties'] );
 		$this->assertArrayHasKey( 'logo_duplicate_check', $schema['properties'] );
+		$this->assertArrayHasKey( 'logo_reserved_corners', $schema['properties'] );
+		$this->assertContains( 'top-right', $schema['properties']['logo_reserved_corners']['items']['enum'] );
+		$this->assertContains( 'top-center', $schema['properties']['logo_position']['enum'] );
+		$this->assertContains( 'middle-left', $schema['properties']['logo_position']['enum'] );
+		$this->assertContains( 'custom', $schema['properties']['logo_position']['enum'] );
+		$this->assertArrayHasKey( 'logo_anchor', $schema['properties'] );
+		$this->assertArrayHasKey( 'x', $schema['properties']['logo_anchor']['properties'] );
+		$this->assertArrayHasKey( 'y', $schema['properties']['logo_anchor']['properties'] );
 	}
 
 	/**
@@ -686,7 +694,9 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'dependencies', $rules );
 		$this->assertContains( 'analyze_image', $rules['dependencies']['optional'] );
 		$this->assertContains( 'logo_position', $rules['parameter_constraints']['optional_fields'] );
+		$this->assertContains( 'logo_anchor', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_safe_inset', $rules['parameter_constraints']['optional_fields'] );
+		$this->assertContains( 'logo_reserved_corners', $rules['parameter_constraints']['optional_fields'] );
 	}
 
 	/**
@@ -790,6 +800,121 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that edge anchors and custom anchor fractions resolve to the expected coordinates.
+	 */
+	public function test_calculate_safe_position_supports_edge_anchors_and_custom_fractions() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'calculate_safe_position' );
+		$method->setAccessible( true );
+
+		$image = array(
+			'width'  => 1080,
+			'height' => 1350,
+		);
+		$logo  = array(
+			'width'  => 108,
+			'height' => 54,
+		);
+		$inset = array(
+			'top'    => 108,
+			'right'  => 108,
+			'bottom' => 108,
+			'left'   => 108,
+		);
+
+		$coords = $method->invoke( $tool, $image, $logo, 'top-center', 20, $inset );
+		$this->assertSame( 486, $coords['x'] );
+		$this->assertSame( 108, $coords['y'] );
+
+		$coords = $method->invoke( $tool, $image, $logo, 'bottom-center', 20, $inset );
+		$this->assertSame( 486, $coords['x'] );
+		$this->assertSame( 1188, $coords['y'] );
+
+		$coords = $method->invoke( $tool, $image, $logo, 'middle-left', 20, $inset );
+		$this->assertSame( 108, $coords['x'] );
+		$this->assertSame( 648, $coords['y'] );
+
+		$coords = $method->invoke( $tool, $image, $logo, 'middle-right', 20, $inset );
+		$this->assertSame( 864, $coords['x'] );
+		$this->assertSame( 648, $coords['y'] );
+
+		// Custom anchor fractions use the available travel inside the safe area.
+		$coords = $method->invoke(
+			$tool,
+			$image,
+			$logo,
+			'custom',
+			20,
+			$inset,
+			array(
+				'x' => 0,
+				'y' => 1,
+			)
+		);
+		$this->assertSame( 108, $coords['x'] );
+		$this->assertSame( 1188, $coords['y'] );
+
+		$coords = $method->invoke(
+			$tool,
+			$image,
+			$logo,
+			'custom',
+			20,
+			$inset,
+			array(
+				'x' => 0.5,
+				'y' => 0.5,
+			)
+		);
+		$this->assertSame( 486, $coords['x'] );
+		$this->assertSame( 648, $coords['y'] );
+
+		// Out-of-range fractions clamp to the safe rectangle.
+		$coords = $method->invoke(
+			$tool,
+			$image,
+			$logo,
+			'custom',
+			20,
+			$inset,
+			array(
+				'x' => 1.8,
+				'y' => -2,
+			)
+		);
+		$this->assertSame( 864, $coords['x'] );
+		$this->assertSame( 108, $coords['y'] );
+	}
+
+	/**
+	 * Test the anchor grid covers corners, edge midpoints, centre and a 5x5 grid.
+	 */
+	public function test_get_logo_candidate_anchors_covers_anchors_and_grid() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'get_logo_candidate_anchors' );
+		$method->setAccessible( true );
+
+		$anchors = $method->invoke( $tool );
+		$this->assertCount( 25, $anchors );
+
+		$keys = array_column( $anchors, 'key' );
+		$this->assertSame( 'bottom-right', $keys[0] );
+		$this->assertContains( 'top-center', $keys );
+		$this->assertContains( 'middle-left', $keys );
+		$this->assertContains( 'center', $keys );
+		$this->assertContains( '0.25,0.25', $keys );
+
+		// Canonical anchors keep their names; non-canonical grid points are fractional.
+		$by_key = array_column( $anchors, null, 'key' );
+		$this->assertSame( 'top-center', $by_key['top-center']['name'] );
+		$this->assertSame( '', $by_key['0.25,0.25']['name'] );
+		$this->assertTrue( $by_key['center']['interior'] );
+		$this->assertFalse( $by_key['top-center']['interior'] );
+	}
+
+	/**
 	 * Test corner selection prefers the calmest corner, honours blocked corners and recommendations.
 	 */
 	public function test_choose_best_corner_prefers_calmest_and_skips_blocked() {
@@ -831,6 +956,216 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		// A blocked recommendation is ignored.
 		$chosen = $method->invoke( $tool, $scores, array( 'top-left' ), 'top-left' );
 		$this->assertSame( 'top-right', $chosen['corner'] );
+	}
+
+	/**
+	 * Test reserved corners are skipped and contrast breaks ties toward legibility.
+	 */
+	public function test_choose_best_corner_skips_reserved_corners() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'choose_best_corner' );
+		$method->setAccessible( true );
+
+		$scores = array(
+			'top-left'     => 1.0,
+			'top-right'    => 2.0,
+			'bottom-left'  => 3.0,
+			'bottom-right' => 4.0,
+		);
+
+		// Reserved corner (house logo already top-left) is skipped for the second logo.
+		$chosen = $method->invoke( $tool, $scores, array(), '', array( 'top-left' ) );
+		$this->assertSame( 'top-right', $chosen['corner'] );
+		$this->assertContains( 'top-left', $chosen['blocked'] );
+
+		// A vision recommendation on a reserved corner is ignored.
+		$chosen = $method->invoke( $tool, $scores, array(), 'top-left', array( 'top-left' ) );
+		$this->assertSame( 'top-right', $chosen['corner'] );
+
+		// Contrast maps tip a tie toward the corner where the logo reads best.
+		$tied   = array_fill_keys( array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), 2.0 );
+		$chosen = $method->invoke(
+			$tool,
+			$tied,
+			array(),
+			'',
+			array(),
+			array(
+				'top-left'     => 1.0,
+				'top-right'    => 9.0,
+				'bottom-left'  => 2.0,
+				'bottom-right' => 3.0,
+			)
+		);
+		$this->assertSame( 'top-right', $chosen['corner'] );
+	}
+
+	/**
+	 * Test anchor selection honours reserved/blocked anchors, symmetry and vision priors.
+	 */
+	public function test_choose_best_anchor_prefers_symmetry_and_honours_vision_priors() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'choose_best_anchor' );
+		$method->setAccessible( true );
+
+		$mk = function ( $key, $cost ) {
+			return array(
+				'name' => $key,
+				'key'  => $key,
+				'x'    => 0.0,
+				'y'    => 0.0,
+				'cost' => $cost,
+			);
+		};
+
+		$candidates = array(
+			$mk( 'bottom-right', 1.0 ),
+			$mk( 'top-left', 1.0 ),
+			$mk( 'bottom-left', 1.1 ),
+			$mk( 'top-right', 1.2 ),
+			$mk( 'top-center', 5.0 ),
+		);
+
+		// Ties keep the house-corner order.
+		$chosen = $method->invoke( $tool, $candidates );
+		$this->assertSame( 'bottom-right', $chosen['key'] );
+
+		// A reserved anchor is skipped and its mirror gets the symmetry bonus.
+		$chosen = $method->invoke( $tool, $candidates, array(), '', array( 'top-left' ) );
+		$this->assertSame( 'top-right', $chosen['key'] );
+		$this->assertContains( 'top-left', $chosen['blocked'] );
+
+		// A vision recommendation nudges its anchor to the top.
+		$chosen = $method->invoke( $tool, $candidates, array(), 'bottom-left' );
+		$this->assertSame( 'bottom-left', $chosen['key'] );
+
+		// Blocked wins over a recommendation.
+		$chosen = $method->invoke( $tool, $candidates, array( 'bottom-left' ), 'bottom-left' );
+		$this->assertSame( 'bottom-right', $chosen['key'] );
+
+		// Vision corner scores tune the corner anchors.
+		$chosen = $method->invoke(
+			$tool,
+			$candidates,
+			array(),
+			'',
+			array(),
+			array(
+				'corner_scores' => array(
+					'top-left'     => 10.0,
+					'bottom-right' => 0.0,
+				),
+			)
+		);
+		$this->assertSame( 'bottom-right', $chosen['key'] );
+
+		// A vision-supplied fractional anchor competes with the grid candidates.
+		$with_anchor = array_merge( $candidates, array( $mk( 'vision-anchor', 1.9 ) ) );
+		$chosen      = $method->invoke( $tool, $with_anchor );
+		$this->assertSame( 'vision-anchor', $chosen['key'] );
+	}
+
+	/**
+	 * Test the local heuristic penalises a logo box that a headline or product edge crosses.
+	 */
+	public function test_score_corner_placement_penalises_logo_box_conflict() {
+		$busy_image_id = $this->create_busy_corner_image( 'busy-score-image.png', 800, 600 );
+		$editor        = wp_get_image_editor( get_attached_file( $busy_image_id ) );
+		$logo          = wp_get_image_editor( get_attached_file( $this->test_logo_id ) );
+
+		if ( is_wp_error( $editor ) || is_wp_error( $logo ) ) {
+			wp_delete_attachment( $busy_image_id, true );
+			$this->markTestSkipped( 'Image editor unavailable.' );
+		}
+
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'score_corner_placement' );
+		$method->setAccessible( true );
+
+		$insets = array(
+			'top'    => 60,
+			'right'  => 60,
+			'bottom' => 60,
+			'left'   => 60,
+		);
+		$result = $method->invoke(
+			$tool,
+			$editor,
+			$logo,
+			array(
+				'width'  => 80,
+				'height' => 40,
+			),
+			$insets
+		);
+
+		$this->assertArrayHasKey( 'scores', $result );
+		$this->assertArrayHasKey( 'contrast', $result );
+		$this->assertArrayHasKey( 'conflict', $result );
+		$this->assertGreaterThan( 0.1, $result['conflict']['top-left'] );
+		$this->assertLessThan( 0.05, $result['conflict']['top-right'] );
+		$this->assertGreaterThan( $result['scores']['top-right'], $result['scores']['top-left'] );
+
+		wp_delete_attachment( $busy_image_id, true );
+	}
+
+	/**
+	 * Test the candidate-grid search leaves busy corners for a calmer edge anchor.
+	 */
+	public function test_score_logo_candidates_picks_non_corner_anchor_when_corners_are_busy() {
+		$image_id = $this->create_busy_corners_image( 'busy-corners-image.png', 800, 600 );
+		$editor   = wp_get_image_editor( get_attached_file( $image_id ) );
+		$logo     = wp_get_image_editor( get_attached_file( $this->test_logo_id ) );
+
+		if ( is_wp_error( $editor ) || is_wp_error( $logo ) ) {
+			wp_delete_attachment( $image_id, true );
+			$this->markTestSkipped( 'Image editor unavailable.' );
+		}
+
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$score      = $reflection->getMethod( 'score_logo_candidates' );
+		$score->setAccessible( true );
+		$choose = $reflection->getMethod( 'choose_best_anchor' );
+		$choose->setAccessible( true );
+
+		$insets = array(
+			'top'    => 60,
+			'right'  => 60,
+			'bottom' => 60,
+			'left'   => 60,
+		);
+
+		$engine = $score->invoke(
+			$tool,
+			$editor,
+			$logo,
+			array(
+				'width'  => 80,
+				'height' => 40,
+			),
+			$insets
+		);
+		$this->assertSame( 25, $engine['count'] );
+		$this->assertCount( 25, $engine['candidates'] );
+
+		$by_key = array();
+		foreach ( $engine['candidates'] as $candidate ) {
+			$by_key[ $candidate['key'] ] = $candidate;
+		}
+		$this->assertGreaterThan( 0.1, $by_key['top-left']['conflict'] );
+		$this->assertGreaterThan( 0.1, $by_key['bottom-right']['conflict'] );
+		$this->assertLessThan( 0.05, $by_key['top-center']['conflict'] );
+
+		// The busy corners are abandoned for the calm top-centre anchor.
+		$chosen = $choose->invoke( $tool, $engine['candidates'] );
+		$this->assertNotContains( $chosen['key'], array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ) );
+		$this->assertSame( 'top-center', $chosen['key'] );
+
+		wp_delete_attachment( $image_id, true );
 	}
 
 	/**
@@ -1095,6 +1430,48 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test a custom logo anchor places the logo at the requested safe-area fraction.
+	 */
+	public function test_custom_anchor_position_places_logo_at_fraction() {
+		$tool   = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$result = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $this->test_image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'custom',
+				'logo_anchor'          => array(
+					'x' => 0.5,
+					'y' => 1,
+				),
+				'logo_scale'           => 0.1,
+				'logo_margin'          => 20,
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertSame( 'custom', $result['logo_position'] );
+		$this->assertSame( 'explicit', $result['placement']['source'] );
+		$this->assertSame(
+			array(
+				'x' => 0.5,
+				'y' => 1.0,
+			),
+			$result['logo_anchor']
+		);
+
+		// 800x600 with 60px insets and an 80x40 logo: travel = 600x440.
+		$this->assertSame( 60 + 300, $result['coordinates']['x'] );
+		$this->assertSame( 60 + 440, $result['coordinates']['y'] );
+
+		if ( isset( $result['attachment_id'] ) ) {
+			wp_delete_attachment( $result['attachment_id'], true );
+		}
+	}
+
+	/**
 	 * Test vision JSON parsing tolerates code fences and surrounding prose.
 	 */
 	public function test_parse_vision_json_strips_code_fences_and_prose() {
@@ -1162,6 +1539,36 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test vision recommended_anchor parsing clamps fractions and ignores invalid values.
+	 */
+	public function test_normalise_logo_analysis_reads_recommended_anchor() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'normalise_logo_analysis' );
+		$method->setAccessible( true );
+
+		$analysis = $method->invoke(
+			$tool,
+			array(
+				'recommended_anchor' => array(
+					'x' => 0.25,
+					'y' => 1.7,
+				),
+			)
+		);
+		$this->assertSame( 0.25, $analysis['recommended_anchor']['x'] );
+		$this->assertSame( 1.0, $analysis['recommended_anchor']['y'] );
+
+		$analysis = $method->invoke(
+			$tool,
+			array(
+				'recommended_anchor' => 'not-an-anchor',
+			)
+		);
+		$this->assertNull( $analysis['recommended_anchor'] );
+	}
+
+	/**
 	 * Test existing-logo matching compares brand terms against detected labels.
 	 */
 	public function test_find_matching_existing_logo_matches_brand_tokens() {
@@ -1216,6 +1623,63 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 			for ( $x = 0; $x < $max_x; $x += 8 ) {
 				$color = ( ( intdiv( $x, 8 ) + intdiv( $y, 8 ) ) % 2 ) ? $black : $white;
 				imagefilledrectangle( $image, $x, $y, $x + 7, $y + 7, $color );
+			}
+		}
+
+		$upload_dir = wp_upload_dir();
+		$temp_file  = $upload_dir['path'] . '/' . $filename;
+		imagepng( $image, $temp_file );
+		imagedestroy( $image );
+
+		$attachment = array(
+			'guid'           => $upload_dir['url'] . '/' . $filename,
+			'post_mime_type' => 'image/png',
+			'post_title'     => preg_replace( '/\.[^.]+$/', '', $filename ),
+			'post_content'   => '',
+			'post_status'    => 'inherit',
+		);
+
+		$attach_id = wp_insert_attachment( $attachment, $temp_file );
+
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$attach_data = wp_generate_attachment_metadata( $attach_id, $temp_file );
+		wp_update_attachment_metadata( $attach_id, $attach_data );
+
+		return $attach_id;
+	}
+
+	/**
+	 * Helper function to create a test image with noisy checkerboard corners and a clean middle.
+	 *
+	 * @param string $filename Filename.
+	 * @param int    $width    Image width.
+	 * @param int    $height   Image height.
+	 * @return int Attachment ID.
+	 */
+	protected function create_busy_corners_image( $filename, $width, $height ) {
+		$image = imagecreatetruecolor( $width, $height );
+		imagesavealpha( $image, true );
+		imagealphablending( $image, false );
+
+		$white = imagecolorallocate( $image, 255, 255, 255 );
+		$black = imagecolorallocate( $image, 0, 0, 0 );
+		imagefill( $image, 0, 0, $white );
+
+		$cw      = (int) round( $width * 0.22 );
+		$ch      = (int) round( $height * 0.22 );
+		$origins = array(
+			array( 0, 0 ),
+			array( $width - $cw, 0 ),
+			array( 0, $height - $ch ),
+			array( $width - $cw, $height - $ch ),
+		);
+
+		foreach ( $origins as $origin ) {
+			for ( $y = 0; $y < $ch; $y += 8 ) {
+				for ( $x = 0; $x < $cw; $x += 8 ) {
+					$color = ( ( intdiv( $x, 8 ) + intdiv( $y, 8 ) ) % 2 ) ? $black : $white;
+					imagefilledrectangle( $image, $origin[0] + $x, $origin[1] + $y, $origin[0] + $x + 7, $origin[1] + $y + 7, $color );
+				}
 			}
 		}
 
