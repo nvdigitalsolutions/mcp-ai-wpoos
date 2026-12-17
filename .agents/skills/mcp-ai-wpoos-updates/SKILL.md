@@ -102,6 +102,16 @@ weekly (or on demand), independent of any release.
 > version in a leading `fix:` commit (the 1.2.22 migration precedent), and keep
 > genuine package-line tags (`1.8.0`/`1.9.0`, `lib/core 3.x`) untouched.
 
+> **Re-measure the description payload after adding a skill, and count the
+> maintainer machine's global skills.** `validate-skill-frontmatter.mjs` sums
+> `.agents/skills/` **and** `C:/Users/rasta/.agents/skills` (hardcoded); CI sees
+> only the repo root. The 1.2.37 pass added `flowhub-order-ahead` (+136 B repo)
+> and found the combined total at 46,059 B — 59 B over even though repo-only
+> was 39,953 B — because the global skills had grown ~102 B since #9024
+> measured 45,957 B. Trim 2-3 repo descriptions (and re-sync their bundled
+> mirrors identical) until the combined total is back under 46,000 B with
+> headroom for global growth; record both figures in the ledger.
+
 ### A1. Work items by priority
 
 | Priority | Scope | Files |

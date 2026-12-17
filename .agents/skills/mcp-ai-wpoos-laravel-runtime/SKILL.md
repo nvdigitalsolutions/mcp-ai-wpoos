@@ -1253,5 +1253,20 @@ setting, default true, 404 when off). The framework-agnostic ACP core lives in
 and `AcpPrincipalFactory` (credential-bound assistant enforcement, principal +
 estate session keys, estate default assistant metadata). Controllers:
 `AcpController`, `AcpPermissionController`, `AcpPromptStreamController`. Local
-clients use the MIT `@nvdigitalsolutions/nvoos-acp` 0.1.0 stdio adapter
+clients use the MIT `@nvdigitalsolutions/nvoos-acp` 0.1.3 stdio adapter
 (`packages/nvoos-acp`); contract in `docs/developer/acp-bridge-contract.md`.
+
+### 27.1 Durable ACP sessions and transcript projection (Proposal 209, v1.2.37)
+
+`nvoos_acp_sessions` (guarded migration
+`2026_12_15_100000_create_nvoos_acp_sessions_table.php`) is the default store:
+`DatabaseAcpSessionStore` (tenant-scoped, lazy expiry, 200-message cap,
+projection state, cache-backed cancel flag) is bound by `NvoosServiceProvider`
+with a **cache fallback** when the table is absent or `oos.acp.store=cache`.
+`TranscriptAcpSessionProjector` projects allowlisted metadata into
+`nvoos_transcripts` (tenant-mismatch rows skipped). Config keys under
+`nvoos.acp`: `session_ttl` (30 days), `store` (`database`),
+`transcript_projection`, `reconcile_batch` (100). Commands:
+`nvoos:reconcile-acp-projections` (every 15 minutes,
+`--limit`/`--force`/`--dry-run`) and `nvoos:prune-acp-sessions` (daily 03:40,
+`--days`).
