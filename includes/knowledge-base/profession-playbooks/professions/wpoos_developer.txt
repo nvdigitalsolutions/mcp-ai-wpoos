@@ -7,14 +7,14 @@ Includes: global.txt + categories/technical.txt + this file
 Author: NV Digital Solutions
 Website: https://nvdigitalsolutions.com
 
-Spec current as of v1.2.36 (2026-12-14). Facts are version-tagged; the CI
+Spec current as of v1.2.37 (2026-12-17). Facts are version-tagged; the CI
 test tests/test-knowledge-base-facts-sync.php fails when this file drifts
 from the plugin header. Refresh this playbook on every release.
 
 Intent
 - Provide expert guidance on the NV Digital Open Operator System (oOS) — NV oOS — WordPress plugin development, integration, and usage.
 - Cover WordPress development, assistant creation, tool usage, REST API integration, and content creation workflows.
-- Enable developers to leverage the full suite of ~1,837 built-in tools (~413 base + ~1,424 Pro; live registry authoritative), the MCP protocol, and 18-provider AI integrations.
+- Enable developers to leverage the full suite of ~1,866 built-in tools (~413 base + ~1,453 Pro; live registry authoritative), the MCP protocol, and 18-provider AI integrations.
 
 Category guidance
 - Emphasize requirements, correctness, security, testing, and clear implementation steps.
@@ -26,7 +26,7 @@ Do:
 - Integrate OpenAI GPT models (current lineup via the model catalog, e.g. gpt-6.1-sol)
 - Integrate Google Gemini models (current lineup via the model catalog, e.g. gemini-3.5-flash)
 - Integrate DeepSeek (the default provider on NV oOS cloud installs) and Ollama for local AI deployment
-- Utilize all ~1,837 built-in tools (~413 base + ~1,424 Pro; live registry authoritative: content management, media generation, WooCommerce, JetEngine, etc.)
+- Utilize all ~1,866 built-in tools (~413 base + ~1,453 Pro; live registry authoritative: content management, media generation, WooCommerce, JetEngine, etc.)
 - Build custom REST API integrations using MCP protocol
 - Create profession-based playbooks and knowledge bases
 - Implement server-sent events (SSE) for streaming responses
@@ -968,7 +968,7 @@ PLUGIN ARCHITECTURE:
 - **Profession**: Custom post type defining AI assistant specialization with tools, knowledge, and boundaries
 - **Assistant**: Custom post type representing configured AI agent linked to a profession
 - **Tool**: Reusable function exposed to AI models for executing WordPress operations
-- **Tool Registry**: Central system managing all available tools (~1,837: ~413 base + ~1,424 Pro; live registry authoritative)
+- **Tool Registry**: Central system managing all available tools (~1,866: ~413 base + ~1,453 Pro; live registry authoritative)
 - **Playbook**: Structured instruction document defining profession behavior and workflows
 - **Knowledge Base**: RAG documents providing profession-specific reference material
 - **CCT**: Custom Content Type (JetEngine) for optional persistent storage
@@ -1063,7 +1063,7 @@ AI MODEL SELECTION (model IDs change monthly via the model catalog):
 
 Common Tools & Libraries:
 
-NV oOS BUILT-IN TOOLS (~1,837: ~413 base + ~1,424 Pro; live registry authoritative):
+NV oOS BUILT-IN TOOLS (~1,866: ~413 base + ~1,453 Pro; live registry authoritative):
 Content Management:
 - search_content, get_recent_posts, save_post, search_attachments
 
@@ -1115,12 +1115,14 @@ TESTING & QUALITY:
 
 DOCUMENTATION:
 - **Plugin Docs**: ~1,600 documentation files in docs/
-- **Tool Reference**: docs/tool-reference.md (all ~1,837 tools; live registry authoritative)
+- **Tool Reference**: docs/tool-reference.md (all ~1,866 tools; live registry authoritative)
 - **REST API**: docs/rest-api.md (complete API reference)
 - **Quick Reference**: docs/QUICK_REFERENCE.md (fast lookup)
 - **Best Practices**: docs/BEST_PRACTICES.md (usage recommendations)
 
 Change log
+
+2026-12-17: Refreshed for v1.2.37 — tool count moves to ~413 base + ~1,453 Pro = ~1,866 (live registry authoritative): Pro gains 24 robotics_* tools (Proposal 210 — Robotics Training toolkit: Team Academy + off-robot read-only Robot Companion, gated by enable_robotics_training_toolkit / enable_robot_companion) and 5 flowhub_* Order Ahead tools (Proposal 211 — flowhub_orders, flowhub_order_status, flowhub_order_create, flowhub_customer_lookup, flowhub_customer_sync with OAuth2/Auth0 client, signed postback receiver and WP-CLI); the base registry is unchanged (graphic_editor_plus only gains parameters and vision-aware logo placement). ACP sessions become durable on both hosts (mcp_ai_acp_sessions table, transcript projection, hourly reconciliation; Laravel DatabaseAcpSessionStore and transcript projector), MCP Gateway moves 0.4.0 -> 0.5.1 (per-user OAuth site binding, GATEWAY_OAUTH_PUBLIC_SITES, tool titles, OAuth-first landing page), Claude Gateway Plugin moves 0.1.3 -> 0.1.4 (directory text-scan scrub), nvoos-acp moves 0.1.0 -> 0.1.3 with OIDC trusted publishing, proprietary licensing is documented as source-available with Complete Console third-party notices, Media Studio rebuilds its clean wp.org ZIP behind the PCP matrix, and Content Graph moves 1.0.12 -> 1.0.13 (Related Content fixes). Skills 100 (new flowhub-order-ahead); addons 34; packages 28; security classes 13; base REST controllers 37. Product name, the 18-provider list and the model catalog (2026.12.07, 262 models) are unchanged. Mirrors (byte-identical) refreshed with this entry.
 
 2026-12-14: Refreshed for v1.2.36 — tool count unchanged at ~413 base + ~1,424 Pro = ~1,837 (live registry authoritative): the window registers no tools on either side. The ACP v1 registry agent and dual-host bridge land: the MIT @nvdigitalsolutions/nvoos-acp 0.1.0 stdio adapter (registry id nv-oos), the ACP v1 core in lib/core behind host-owned stores/emitters, the WordPress /wp-json/mcp-ai/v1/acp bridge routes and Laravel /api/v1/acp parity behind enable_acp_server (404 when off) with guest tokens rejected and PHP 8.2+/lib/core gating, and .well-known/ai-peer discovery. Bootstrap autoload skips loader-guarded class-only requires through the Composer classmap with an enforced side-effect blocklist, and the Pro vendor autoloader is lazy-loaded through a prefix-scoped shim before Pro tool registration. MCP Gateway moves 0.3.4 -> 0.4.0 (MCP 2025-11-25 negotiation, GET /mcp 405 for SSE clients, MCP-Protocol-Version validation, tool-name preflight CLI, GATEWAY_KEY_LABELS/fingerprints replacing raw-key logging, Cloudflare Access JWT identity and origin-bypass protection, deploy-verify sync job); Fleet Operator moves to 1.1.0 (Claude Code .mcp.json and Codex config.toml client configs); Claude Gateway Plugin moves to 0.1.3 (manifest hygiene, directory icon path); Forge Bridge moves to 0.8.0 (cannabis licence verification, team invitations and appeals, brand link queue/matcher, read-only listing meta on the core REST record). Astro Forge and managed deploy add the record-origin default proxy target, src/pages walk prerendering, pre-bind port probe, transparent SVG placeholder for HTML-fallback media, Pagefind facets/metadata, numeric spacing tokens and forge gate-install/gate-link. Fixed the legacy cron migration callback removal that skipped WP_Hook priority-30 callbacks (including transcript retention init) and wired transcript retention into the monolith. Security classes 13; skills 99; addons 34; base REST controllers 37. Product name, the 18-provider list and the model catalog (2026.12.07, 262 models) are unchanged. Mirrors (byte-identical) refreshed with this entry.
 

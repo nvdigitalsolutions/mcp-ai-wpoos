@@ -5,13 +5,13 @@ description: Operational guide for the NV oOS (Open Operator System) WordPress p
 license: Proprietary. See LICENSE.txt
 metadata:
   plugin: mcp-ai-wpoos
-  plugin-version: "1.2.36"
-  plugin-version-tested: "1.2.36"
-  last-updated: "2026-12-14"
+  plugin-version: "1.2.37"
+  plugin-version-tested: "1.2.37"
+  last-updated: "2026-12-17"
 ---
 # NV oOS Plugin — Docker/WSL2 Setup & Operational Guide
 
-> **Spec current as of v1.2.36** (last verified 2026-12-14). The console
+> **Spec current as of v1.2.37** (last verified 2026-12-17). The console
 > install at console.nvoos.cloud runs v1.2.15 with DeepSeek as the default
 > provider. Version-tagged facts are CI-enforced by
 > `tests/test-knowledge-base-facts-sync.php` for the shipped knowledge base.
@@ -1192,6 +1192,23 @@ refreshes defaults (`gemini-3.8-flash`, `gemini-3.8-live`, `gpt-realtime-2.1`).
 - `acp_require_approval` prompts for policy-`ask` tool calls and fails closed on
   timeout (120 s), cancellation or disconnect. See `docs/features/acp-server.md`
   and `docs/developer/acp-bridge-contract.md`.
+
+### v1.2.37 — Robotics Training, Flowhub Order Ahead, durable ACP sessions
+
+- **Pro toolkits:** Robotics Training (`enable_robotics_training_toolkit`,
+  `enable_robot_companion`; 24 `robotics_*` tools) and Flowhub Order Ahead
+  (`flowhub_orders`, `flowhub_order_status`, `flowhub_order_create`,
+  `flowhub_customer_lookup`, `flowhub_customer_sync`; `wp mcp-ai flowhub`).
+- **ACP sessions are durable:** `{prefix}mcp_ai_acp_sessions` (30-day TTL,
+  stable `iss`/`sub` principals), transcript projection + hourly reconcile
+  (`wp mcp-ai acp reconcile`), privacy export/erase; Laravel
+  `nvoos_acp_sessions` + `DatabaseAcpSessionStore` + reconcile/prune commands;
+  `nvoos-acp` 0.1.3 (bare commands, non-stdio skipped).
+- **MCP Gateway 0.5.1** (`GATEWAY_OAUTH_USER_SITES`,
+  `GATEWAY_OAUTH_PUBLIC_SITES`, tool titles, OAuth-first landing) and
+  **Claude Gateway Plugin 0.1.4** (directory text-scan scrub).
+- Counts: ~413 base + ~1,453 Pro (~1,866); addons 34; skills 100; catalog
+  2026.12.07. Detail: `RELEASE-NOTES.md`.
 
 ### Key Classes
 

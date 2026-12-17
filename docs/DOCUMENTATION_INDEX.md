@@ -1,10 +1,12 @@
 # NV oOS Documentation Index
 
-**Last Updated:** December 14, 2026
-**Plugin Version:** 1.2.36
+**Last Updated:** December 17, 2026
+**Plugin Version:** 1.2.37
 **MCP Version:** 2026-07-28
 
 This document provides a comprehensive index of all documentation available for the Open Operator System (NV oOS) plugin.
+
+> **DECEMBER 17, 2026 UPDATE (v1.2.37):** **Two new Pro toolkits ship** — Robotics Training (Proposal 210: 24 `robotics_*` tools gated by `enable_robotics_training_toolkit`, Team Academy + the off-robot read-only Robot Companion under `enable_robot_companion`) and Flowhub Order Ahead (Proposal 211: 5 `flowhub_*` tools, OAuth2/Auth0 client, signed postback REST controller, WP-CLI). **ACP sessions become durable** (`{prefix}mcp_ai_acp_sessions`, transcript projection, hourly reconcile, privacy export/erase; Laravel `nvoos_acp_sessions` + `DatabaseAcpSessionStore` + reconcile/prune commands) and `nvoos-acp` ships 0.1.3. **MCP Gateway 0.5.1** adds per-user OAuth site binding, `GATEWAY_OAUTH_PUBLIC_SITES`, tool titles and an OAuth-first landing page; **Claude Gateway Plugin 0.1.4** scrubs the directory text scan. Proprietary licensing documented as source-available with Complete Console third-party notices; `graphic_editor_plus` gains vision-aware logo placement; Media Studio wp.org PCP matrix and a clean ZIP; Content Graph 1.0.13 Related Content fixes. Counts: tools ~413 base + ~1,453 Pro (~1,866, +29 Pro), addons 34 (MCP Gateway 0.5.1, Claude Gateway Plugin 0.1.4), packages 28 (`nvoos-acp` 0.1.3), security classes 13, base REST controllers 37, coding-time skills 100 (new `flowhub-order-ahead`), catalog 2026.12.07 unchanged. Plan: `docs/project/plans/1.2.37-docs-catch-up.md`.
 
 > **DECEMBER 14, 2026 UPDATE (v1.2.36):** **ACP v1 registry agent and dual-host bridge** — the MIT `@nvdigitalsolutions/nvoos-acp` 0.1.0 stdio adapter (registry id `nv-oos`) connects Zed, JetBrains and any ACP client to a WordPress or Laravel assistant; the ACP core (protocol, sessions, chat bridge, approval broker) moves into `lib/core`, WordPress mounts `/wp-json/mcp-ai/v1/acp` behind `enable_acp_server` (404 when off; guest tokens rejected; PHP 8.2+ and `lib/core` required), Laravel mirrors `/api/v1/acp*`, and `/.well-known/ai-peer` advertises the bridge. **Bootstrap autoload** skips classmap-resolvable guarded requires and lazy-loads the Pro vendor autoloader. **MCP Gateway 0.4.0** adds MCP `2025-11-25` negotiation, `GET /mcp` 405 for SSE, `MCP-Protocol-Version` validation, key labels/fingerprints, Cloudflare Access JWT identity and a deploy-verify sync job; **Claude Gateway Plugin 0.1.3**. **Forge Bridge 0.8.0** adds cannabis licence verification, team invitations/appeals, brand link queue/matcher and read-only listing REST meta; **Fleet Operator 1.1.0** adds Claude Code/Codex configs; **Astro Forge** adds record-origin proxy default, walk prerender, port probe, SVG media placeholder, Pagefind facets, spacing tokens and `forge gate-install`/`gate-link`. Fixed the cron migration priority skip and transcript-retention wiring. Counts: tools ~413 base + ~1,424 Pro (~1,837), addons 34 (Fleet Operator 1.1.0, MCP Gateway 0.4.0, Claude Gateway Plugin 0.1.3; forge-bridge 0.8.0), packages 28 (`nvoos-acp` 0.1.0), security classes 13, base REST controllers 37, coding-time skills 99, catalog 2026.12.07 unchanged. Plan: `docs/project/plans/1.2.36-docs-catch-up.md`.
 
@@ -1029,6 +1031,16 @@ n#### New Audit & Compliance Docs
 - **[docs/project/plans/CONVERSATION-IMPORT-CCT-IMPLEMENTATION-PLAN.md](project/plans/CONVERSATION-IMPORT-CCT-IMPLEMENTATION-PLAN.md)** ⭐ **NEW** — Conversation Import to CCT implementation plan (Phases 1–4 implemented: adapters, async queue, admin UI, privacy, deletion, media sideload, memory mining). (August 20, 2026)
 - **[docs/reference/tools/tool-reference.md](reference/tools/tool-reference.md)** ⭐ **UPDATED** — new Conversation import section covering `conversation_import_detect` / `_run` / `_status` / `_delete`. (August 20, 2026)
 - **[includes/conversation-import/README.md](../includes/conversation-import/README.md)** ⭐ **NEW** — folder context for the conversation import pipeline (public surface, neighbors, tests). (August 20, 2026)
+
+### New and updated documents (December 17, 2026)
+
+- **[docs/features/robotics-training.md](features/robotics-training.md)** + **[docs/features/robot-companion.md](features/robot-companion.md)** ⭐ **NEW** — Robotics Training Pro Toolkit (Proposal 210): Team Academy curriculum/checkoff/session surfaces and the off-robot read-only Robot Companion with FRC 2026 rules citations and the gated B4a/B4b sketch. (December 17, 2026)
+- **[docs/project/proposals/210-robotics-training-pro-toolkit-proposal.md](project/proposals/210-robotics-training-pro-toolkit-proposal.md)** ⭐ **NEW** — Proposal, research ledger and implementation plan for the Robotics Training toolkit (24 `robotics_*` tools). (December 16, 2026)
+- **[docs/project/proposals/211-flowhub-order-ahead-and-kaya-delivery-compliance-proposal.md](project/proposals/211-flowhub-order-ahead-and-kaya-delivery-compliance-proposal.md)** ⭐ **NEW** — Proposal, research, implementation plan, CLA submission pack, operations runbook and Flowhub MCP discovery prep for Order Ahead. (December 16, 2026)
+- **[docs/project/proposals/209-acp-durable-session-persistence-proposal.md](project/proposals/209-acp-durable-session-persistence-proposal.md)** ⭐ **NEW** — Durable ACP session persistence and transcript projection (Proposal 209). (December 15, 2026)
+- **[docs/features/tools/graphic-editor-plus-tool.md](features/tools/graphic-editor-plus-tool.md)** ⭐ **UPDATED** — `add_logo` vision-aware placement, safe-zone insets, duplicate-logo guard and result fields. (December 17, 2026)
+- **[docs/features/acp-server.md](features/acp-server.md)** + **[docs/project/ACP_INTEGRATION.md](project/ACP_INTEGRATION.md)** ⭐ **UPDATED** — Durable ACP sessions (`mcp_ai_acp_sessions`), transcript projection, reconcile CLI/cron and privacy coverage. (December 15, 2026)
+- **[docs/operations/deployment/velocity-persistent-storage.md](operations/deployment/velocity-persistent-storage.md)** ⭐ **NEW** — Velocity persistent storage folders: assessment table and per-app action matrix. (December 17, 2026)
 
 ### New and updated documents (December 14, 2026)
 
