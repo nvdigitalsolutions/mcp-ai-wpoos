@@ -103,6 +103,36 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	const LOGO_RUNG_FLOOR_CONTRAST = 3.0;
 
 	/**
+	 * Brand-hierarchy roles accepted by add_logo.
+	 *
+	 * - primary:   the featured/vendor brand. Keeps the requested size and the
+	 *              neutral content-aware placement.
+	 * - secondary: a stockist, retailer or attribution signature. Starts one
+	 *              step smaller (partner-logo guidance keeps secondary marks
+	 *              25-40% smaller than the primary), prefers the quiet lower
+	 *              perimeter and never receives the mirror-lockup bonus, so the
+	 *              featured brand stays the visual highlight of the ad.
+	 */
+	const LOGO_ROLES = array( 'primary', 'secondary' );
+
+	/**
+	 * Size factor applied to a secondary logo's requested scale (25% smaller).
+	 */
+	const LOGO_SECONDARY_SCALE_RATIO = 0.75;
+
+	/**
+	 * Cost penalty for top-row anchors when logo_role is secondary, so the
+	 * supporting mark settles on the lower perimeter unless the top is clearly
+	 * cleaner (a headline or hero brand usually owns the top).
+	 */
+	const LOGO_SECONDARY_TOP_PENALTY = 0.35;
+
+	/**
+	 * Extra cost penalty for interior anchors when logo_role is secondary.
+	 */
+	const LOGO_SECONDARY_INTERIOR_PENALTY = 0.2;
+
+	/**
 	 * {@inheritdoc}
 	 */
 	public function get_slug() {
@@ -131,7 +161,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'when_to_use'     => __( 'Combined local and Gemini-powered edits: logo overlay, smart resize, canvas expansion, style transfer, and background removal.', 'mcp-ai-wpoos' ),
 			'when_not_to_use' => __( 'Simple single-operation edits; use resize_image, crop_image, or convert_image_format for predictable local-only results.', 'mcp-ai-wpoos' ),
 			'related_tools'   => array( 'resize_image', 'crop_image', 'convert_image_format', 'remove_image_background', 'analyze_image' ),
-			'notes'           => __( 'For add_logo, leave logo_position=auto so the content-aware candidate search scores a 9-anchor + 5x5 grid of logo boxes (corner, edge-midpoint and interior spots) for clutter, logo-box collision and WCAG contrast — biased by AI vision (analyze_image, when a vision provider is configured) which also detects logos/wordmarks already baked into the image and skips duplicate overlays. The chosen anchor is returned in placement.anchor so placement can drift from a preset corner to the calmest spot. In auto placement a busyness-driven size ladder then evaluates the requested logo_scale and two smaller rungs (x0.83 and x0.75, for example 216 -> 180 -> 162 px on a 1080 px canvas) and keeps the largest rung whose best anchor passes the legibility gates: logo-box collision <= 10%, clutter <= 4.5/10, and WCAG contrast >= 4.5:1 preferred (3:1 non-text floor). The rungs tried and why one was chosen are returned in placement.scale_ladder and placement.scale_reason; logo_scale and placement.scale_used report the effective scale. Set logo_size_ladder=false to lock the requested size (explicit positions always keep it). Use logo_position=custom with logo_anchor {"x":0..1,"y":0..1} (fractions of the safe area) or a named anchor (top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right) to pin a spot. When adding a second logo (for example a brand mark beside a house logo), pass the position used by the first logo in logo_reserved_corners so the two form a balanced, symmetric lockup. A safe inset (about 10% of the shorter side; larger top/bottom margins on 9:16 formats) keeps logos off the canvas edge. Keep logo_scale within 0.05-0.10 (5-10% of image width) for watermarks. AI operations require a Gemini model and may incur provider calls.', 'mcp-ai-wpoos' ),
+			'notes'           => __( 'For add_logo, leave logo_position=auto so the content-aware candidate search scores a 9-anchor + 5x5 grid of logo boxes (corner, edge-midpoint and interior spots) for clutter, logo-box collision and WCAG contrast — biased by AI vision (analyze_image, when a vision provider is configured) which also detects logos/wordmarks already baked into the image and skips duplicate overlays. The chosen anchor is returned in placement.anchor so placement can drift from a preset corner to the calmest spot. In auto placement a busyness-driven size ladder then evaluates the requested logo_scale and two smaller rungs (x0.83 and x0.75, for example 216 -> 180 -> 162 px on a 1080 px canvas) and keeps the largest rung whose best anchor passes the legibility gates: logo-box collision <= 10%, clutter <= 4.5/10, and WCAG contrast >= 4.5:1 preferred (3:1 non-text floor). The rungs tried and why one was chosen are returned in placement.scale_ladder and placement.scale_reason; logo_scale and placement.scale_used report the effective scale. Set logo_size_ladder=false to lock the requested size (explicit positions always keep it). Use logo_position=custom with logo_anchor {"x":0..1,"y":0..1} (fractions of the safe area) or a named anchor (top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right) to pin a spot. For co-branded artwork use logo_role: primary for the featured/vendor brand and secondary for a retailer/stockist signature — a secondary logo starts 25% smaller (0.75x the requested scale), prefers the quiet lower perimeter and never takes the mirror-lockup bonus, so the featured brand stays the visual highlight; add the primary logo first and pass its anchor in logo_reserved_corners when adding the secondary mark. Two logos of equal standing can both use the primary role with logo_reserved_corners so they form a balanced, symmetric lockup. A safe inset (about 10% of the shorter side; larger top/bottom margins on 9:16 formats) keeps logos off the canvas edge. Keep logo_scale within 0.05-0.10 (5-10% of image width) for watermarks. AI operations require a Gemini model and may incur provider calls.', 'mcp-ai-wpoos' ),
 		);
 	}
 
@@ -153,6 +183,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					'logo_url',
 					'logo_position',
 					'logo_anchor',
+					'logo_role',
 					'logo_scale',
 					'logo_size_ladder',
 					'logo_margin',
@@ -247,6 +278,12 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 						),
 						'required'    => array( 'x', 'y' ),
 					),
+					'logo_role'             => array(
+						'type'        => 'string',
+						'description' => __( 'Brand-hierarchy role of the logo. primary (default): the featured/vendor brand — keeps the requested size and neutral placement. secondary: a supporting stockist, retailer or attribution mark — starts 25% smaller (0.75x logo_scale; partner-logo guidance keeps secondary marks 25-40% smaller than the primary), prefers the quiet lower perimeter (footer corners) and does not take the mirror-lockup bonus, so the featured brand stays the visual highlight. Add the primary logo first, then pass its anchor in logo_reserved_corners for the secondary mark.', 'mcp-ai-wpoos' ),
+						'enum'        => array( 'primary', 'secondary' ),
+						'default'     => 'primary',
+					),
 					'logo_scale'            => array(
 						'type'        => 'number',
 						'description' => __( 'Logo scale relative to image width (0.05-0.5). 0.05-0.10 matches common social-media watermark sizing (5-10% of the post width); larger display marks (0.15-0.20) are stepped down automatically by the busyness-driven size ladder in auto placement. Default: 0.10', 'mcp-ai-wpoos' ),
@@ -256,7 +293,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					),
 					'logo_size_ladder'      => array(
 						'type'        => 'boolean',
-						'description' => __( 'Auto placement only: step the logo down a busyness-driven size ladder (100% -> 83% -> 75% of logo_scale, for example 216 -> 180 -> 162 px on a 1080 px canvas) until the best anchor passes the legibility gates — logo-box collision <= 10% of the box, clutter <= 4.5/10 and WCAG contrast >= 4.5:1 preferred (3:1 non-text floor). The rungs tried, the chosen rung and the reason are reported in placement.scale_ladder and placement.scale_reason. Explicit positions keep the requested size. Default: true', 'mcp-ai-wpoos' ),
+						'description' => __( 'Auto placement only: step the logo down a busyness-driven size ladder (100% -> 83% -> 75% of the role-adjusted logo_scale, for example 216 -> 180 -> 162 px on a 1080 px canvas) until the best anchor passes the legibility gates — logo-box collision <= 10% of the box, clutter <= 4.5/10 and WCAG contrast >= 4.5:1 preferred (3:1 non-text floor). The rungs tried, the chosen rung and the reason are reported in placement.scale_ladder and placement.scale_reason. Explicit positions keep the requested size. Default: true', 'mcp-ai-wpoos' ),
 						'default'     => true,
 					),
 					'logo_margin'           => array(
@@ -288,7 +325,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					),
 					'logo_reserved_corners' => array(
 						'type'        => 'array',
-						'description' => __( 'Positions already taken by another logo, for example the house logo added in a previous call. Auto placement skips them and prefers the mirror anchor so the two logos form a balanced, symmetric lockup (house mark top-left, brand mark top-right at the same height).', 'mcp-ai-wpoos' ),
+						'description' => __( 'Positions already taken by another logo, for example the house logo added in a previous call. Auto placement skips them and, for a primary logo, prefers the mirror anchor so two logos of equal standing form a balanced, symmetric lockup (house mark top-left, brand mark top-right at the same height); a secondary logo ignores the mirror bonus and settles on the quiet lower perimeter instead.', 'mcp-ai-wpoos' ),
 						'items'       => array(
 							'type' => 'string',
 							'enum' => array( 'top-left', 'top-center', 'top-right', 'middle-left', 'center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right' ),
@@ -750,9 +787,18 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			}
 		}
 
-		$scale  = isset( $arguments['logo_scale'] ) ? floatval( $arguments['logo_scale'] ) : 0.10;
-		$margin = isset( $arguments['logo_margin'] ) ? absint( $arguments['logo_margin'] ) : 20;
-		$scale  = max( 0.05, min( 0.5, $scale ) );
+		$logo_role = isset( $arguments['logo_role'] ) ? $this->normalise_logo_role( $arguments['logo_role'] ) : 'primary';
+		$scale     = isset( $arguments['logo_scale'] ) ? floatval( $arguments['logo_scale'] ) : 0.10;
+		$margin    = isset( $arguments['logo_margin'] ) ? absint( $arguments['logo_margin'] ) : 20;
+		$scale     = max( 0.05, min( 0.5, $scale ) );
+
+		// Supporting marks (retailer/stockist signatures) start smaller than the
+		// featured brand — partner-logo guidance keeps secondary marks 25-40% smaller.
+		$input_scale = $scale;
+		$role_factor = ( 'secondary' === $logo_role ) ? self::LOGO_SECONDARY_SCALE_RATIO : 1.0;
+		if ( $role_factor < 1.0 ) {
+			$scale = round( max( 0.05, min( 0.5, $scale * $role_factor ) ), 4 );
+		}
 
 		$use_size_ladder = ! array_key_exists( 'logo_size_ladder', $arguments ) || (bool) $arguments['logo_size_ladder'];
 
@@ -806,7 +852,9 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'candidate_scores'     => null,
 			'candidates_evaluated' => 0,
 			'reserved_corners'     => $reserved_corners,
-			'scale_requested'      => $scale,
+			'role'                 => $logo_role,
+			'scale_requested'      => $input_scale,
+			'scale_role_factor'    => $role_factor,
 			'scale_used'           => $scale,
 			'scale_reason'         => null,
 			'scale_ladder'         => null,
@@ -854,6 +902,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					'bytes'          => $source_ref['bytes'],
 					'title'          => $source_ref['title'],
 					'operation'      => 'add_logo',
+					'logo_role'      => $logo_role,
 					'skipped'        => true,
 					'skip_reason'    => 'duplicate_logo',
 					'logo_position'  => $requested_position,
@@ -907,7 +956,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 				$rung_seen[ $size_key ] = true;
 
 				$rung_engine = $this->score_logo_candidates( $image_editor, $logo_editor, $rung_size, $insets, $margin, $extra_anchors );
-				$rung_chosen = $this->choose_best_anchor( $rung_engine['candidates'], $blocked, $recommended, $reserved_corners, $vision );
+				$rung_chosen = $this->choose_best_anchor( $rung_engine['candidates'], $blocked, $recommended, $reserved_corners, $vision, $logo_role );
 
 				$rungs[] = array(
 					'scale'     => $rung_scale,
@@ -959,7 +1008,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 					'chosen'   => $rung_index === $selected['index'],
 				);
 			}
-			$placement['scale_requested'] = $scale;
+			$placement['scale_requested'] = $input_scale;
 			$placement['scale_used']      = $effective_scale;
 			$placement['scale_reason']    = $use_size_ladder ? $selected['reason'] : null;
 			$placement['scale_ladder']    = $use_size_ladder ? $ladder_report : null;
@@ -1042,6 +1091,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			'bytes'           => $storage['bytes'],
 			'title'           => $storage['title'],
 			'operation'       => 'add_logo',
+			'logo_role'       => $logo_role,
 			'skipped'         => false,
 			'logo_position'   => $position,
 			'logo_anchor'     => $anchor_for_calc,
@@ -1093,12 +1143,14 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			$reserved_terms = array_values( array_unique( $reserved_terms ) );
 		}
 
+		$logo_role = isset( $arguments['logo_role'] ) ? $this->normalise_logo_role( $arguments['logo_role'] ) : 'primary';
+
 		$result = $registry->execute_tool(
 			'analyze_image',
 			array_merge(
 				$source,
 				array(
-					'prompt'     => $this->build_logo_analysis_prompt( $brand_terms, $reserved_terms ),
+					'prompt'     => $this->build_logo_analysis_prompt( $brand_terms, $reserved_terms, $logo_role ),
 					'max_tokens' => 400,
 				)
 			),
@@ -1184,14 +1236,22 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	 * corner that maximises legibility while keeping the composition balanced and
 	 * symmetric. Corners reserved by another logo overlay are excluded.
 	 *
-	 * @param array $brand_terms      Brand terms derived from the logo attachment.
-	 * @param array $reserved_corners Corners already used by another logo overlay.
+	 * @param array  $brand_terms      Brand terms derived from the logo attachment.
+	 * @param array  $reserved_corners Corners already used by another logo overlay.
+	 * @param string $logo_role        Logo role: primary (default) or secondary.
 	 * @return string
 	 */
-	protected function build_logo_analysis_prompt( $brand_terms = array(), $reserved_corners = array() ) {
+	protected function build_logo_analysis_prompt( $brand_terms = array(), $reserved_corners = array(), $logo_role = 'primary' ) {
 		$brand_hint = '';
 		if ( ! empty( $brand_terms ) ) {
 			$brand_hint = ' The logo about to be added represents: ' . implode( ', ', array_slice( $brand_terms, 0, 3 ) ) . '.';
+		}
+
+		$role_hint = '';
+		if ( 'secondary' === $logo_role ) {
+			$role_hint = ' The logo being added is a SECONDARY supporting mark (for example a retailer or stockist signature), not the featured brand: recommend a small, subtle spot on the quiet lower perimeter (bottom-right or bottom-left), never a top corner beside the headline, product or the primary brand logo.';
+		} elseif ( 'primary' === $logo_role ) {
+			$role_hint = ' The logo being added is the PRIMARY featured brand: it may take the calmest, most prominent legible corner.';
 		}
 
 		$reserved_hint = '';
@@ -1212,6 +1272,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			. 'recommended_anchor is the ideal logo placement for the logo being added, given as fractions of the available travel inside the title-safe area: x 0 = flush with the left safe edge, x 1 = flush with the right safe edge; y 0 = top safe edge, y 1 = bottom safe edge. Corners are x,y of 0 or 1 (top-left 0,0; top-right 1,0; bottom-left 0,1; bottom-right 1,1), edge midpoints are 0.5 on one axis, centre is 0.5,0.5. Use it whenever the calmest, least cluttered, highest-contrast spot is not exactly a corner (for example a clear band along the top or bottom edge, or a quiet side margin). '
 			. 'reason is one short sentence.'
 			. $brand_hint
+			. $role_hint
 			. $reserved_hint;
 	}
 
@@ -1839,6 +1900,43 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	}
 
 	/**
+	 * Normalise a logo_role argument to a supported role.
+	 *
+	 * @param string $role Raw role value.
+	 * @return string 'primary' or 'secondary'.
+	 */
+	protected function normalise_logo_role( $role ) {
+		$role = strtolower( trim( sanitize_text_field( (string) $role ) ) );
+		return in_array( $role, self::LOGO_ROLES, true ) ? $role : 'primary';
+	}
+
+	/**
+	 * Role-based cost adjustment for a candidate anchor.
+	 *
+	 * A secondary (retailer/stockist/attribution) mark belongs on the quiet lower
+	 * perimeter: top-row anchors and interior anchors carry a small penalty so the
+	 * supporting mark does not compete with the headline or the featured brand
+	 * unless a top or interior spot is clearly cleaner.
+	 *
+	 * @param array  $candidate Scored candidate anchor.
+	 * @param string $role      Normalised logo role.
+	 * @return float Extra cost (0 for primary, penalty for secondary).
+	 */
+	protected function logo_role_cost_adjustment( $candidate, $role ) {
+		if ( 'secondary' !== $role ) {
+			return 0.0;
+		}
+		$fy = isset( $candidate['y'] ) ? (float) $candidate['y'] : 0.0;
+		if ( $fy <= 0.0 ) {
+			return self::LOGO_SECONDARY_TOP_PENALTY;
+		}
+		if ( $fy >= 1.0 ) {
+			return 0.0;
+		}
+		return self::LOGO_SECONDARY_INTERIOR_PENALTY;
+	}
+
+	/**
 	 * Choose the best candidate anchor from the scored candidate list.
 	 *
 	 * Applies the layout priors on top of the local scores: blocked anchors
@@ -1853,9 +1951,11 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 	 * @param string $recommended Vision-recommended anchor or corner name.
 	 * @param array  $reserved    Anchors reserved by another logo overlay.
 	 * @param array  $vision      Normalised vision analysis (optional).
+	 * @param string $role        Logo role: primary (default) or secondary.
 	 * @return array Chosen candidate with the adjusted cost, blocked list and adjusted scores.
 	 */
-	protected function choose_best_anchor( $candidates, $blocked = array(), $recommended = '', $reserved = array(), $vision = array() ) {
+	protected function choose_best_anchor( $candidates, $blocked = array(), $recommended = '', $reserved = array(), $vision = array(), $role = 'primary' ) {
+		$role        = $this->normalise_logo_role( $role );
 		$blocked     = $this->normalise_anchor_list( $blocked );
 		$reserved    = $this->normalise_anchor_list( $reserved );
 		$unavailable = array_values( array_unique( array_merge( $blocked, $reserved ) ) );
@@ -1921,7 +2021,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			if ( isset( $corner_scores[ $key ] ) && is_numeric( $corner_scores[ $key ] ) ) {
 				$cost -= 0.06 * ( 5.0 - max( 0.0, min( 10.0, (float) $corner_scores[ $key ] ) ) );
 			}
-			if ( isset( $mirrors[ $key ] ) ) {
+			if ( 'secondary' !== $role && isset( $mirrors[ $key ] ) ) {
 				$cost -= 0.5;
 			}
 			$pref_index = array_search( $key, $preference, true );
@@ -1931,6 +2031,7 @@ class WP_MCP_AI_Tool_Graphic_Editor_Plus extends WP_MCP_AI_Tool_Image_Base imple
 			if ( 'vision-anchor' === $key ) {
 				$cost -= 1.2;
 			}
+			$cost += $this->logo_role_cost_adjustment( $candidate, $role );
 
 			$cost             = round( $cost, 3 );
 			$adjusted[ $key ] = $cost;
