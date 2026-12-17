@@ -99,8 +99,17 @@ class Test_FlowHub_Order_Service extends WP_UnitTestCase {
 	 */
 	public function tearDown(): void {
 		remove_filter( 'pre_http_request', array( $this, 'mock_http' ), 10 );
+		$prefix = $GLOBALS['wpdb']->prefix;
+		$GLOBALS['wpdb']->query( "DELETE FROM {$prefix}mcp_ai_flowhub_order_events" );
+		$GLOBALS['wpdb']->query( "DELETE FROM {$prefix}mcp_ai_flowhub_orders" );
 		delete_option( 'wp_mcp_ai_flowhub_order_settings' );
 		delete_option( 'wp_mcp_ai_flowhub_toolkit_settings' );
+
+		// The orders store opens its own MySQL transaction and COMMITs, which
+		// implicitly commits wp-phpunit's per-test transaction. Commit this
+		// cleanup explicitly so the harness ROLLBACK cannot restore the rows
+		// and options deleted above.
+		self::commit_transaction();
 		parent::tearDown();
 	}
 
