@@ -277,9 +277,17 @@ class NV_oOS_Media_Studio_Output_Pipeline {
 		imagecopyresampled( $dst, $img, 0, 0, 0, 0, $new_w, $new_h, $width, $height );
 		imagedestroy( $img );
 
-		$out = wp_tempnam() . '.png';
+		// Keep the .png extension (wp_get_image_editor() detects the format by
+		// extension) without loading wp-admin/includes/file.php for wp_tempnam().
+		$temp_dir = get_temp_dir();
+		$out      = trailingslashit( $temp_dir ) . wp_unique_filename( $temp_dir, 'nvoos-upscale-' . wp_generate_uuid4() . '.png' );
 		imagepng( $dst, $out );
 		imagedestroy( $dst );
+
+		if ( ! file_exists( $out ) || 0 === filesize( $out ) ) {
+			wp_delete_file( $out );
+			return new WP_Error( 'nvoos_ms_resize_failed', __( 'The resized image could not be written.', 'nvoos-media-studio' ) );
+		}
 
 		return $out;
 	}
@@ -317,8 +325,17 @@ class NV_oOS_Media_Studio_Output_Pipeline {
 			if ( ! $editor::supports_mime_type( $mime ) ) {
 				continue;
 			}
-			$ext   = 'image/jpeg' === $mime ? 'jpg' : substr( $mime, 6 );
-			$file  = preg_replace( '/\.[a-z0-9]+$/i', '', $dest_path ) . '.' . $ext;
+			$ext  = 'image/jpeg' === $mime ? 'jpg' : substr( $mime, 6 );
+			$file = preg_replace( '/\.[a-z0-9]+$/i', '', $dest_path ) . '.' . $ext;
+
+			// WP_Image_Editor::save() writes straight to the supplied filename.
+			// The pipeline name is deterministic (source + profile + variant), so
+			// without a uniqueness pass a second export would overwrite an
+			// existing derived image that may belong to another author.
+			$dir  = dirname( $file );
+			$name = wp_unique_filename( $dir, basename( $file ) );
+			$file = trailingslashit( $dir ) . $name;
+
 			$saved = $editor->save( $file, $mime );
 			if ( ! is_wp_error( $saved ) && ! empty( $saved['path'] ) ) {
 				return array(
