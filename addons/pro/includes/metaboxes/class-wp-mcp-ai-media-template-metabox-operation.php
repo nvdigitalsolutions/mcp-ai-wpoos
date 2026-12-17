@@ -158,15 +158,20 @@ class WP_MCP_AI_Media_Template_Metabox_Operation extends WP_MCP_AI_Media_Templat
 				<h4><?php esc_html_e( 'Add Logo', 'mcp-ai-wpoos-pro' ); ?></h4>
 				<ul style="list-style: disc; margin-left: 20px;">
 					<li><code>logo_attachment_id</code> (int): Attachment ID of the logo image</li>
-					<li><code>logo_position</code> (string): Position - top-left, top-right, bottom-left, bottom-right, center (default: bottom-left)</li>
-					<li><code>logo_scale</code> (float): Scale relative to image width, 0.05-0.5 (default: 0.15)</li>
-					<li><code>logo_margin</code> (int): Margin in pixels from edge (default: 20)</li>
+					<li><code>logo_position</code> (string): Position - auto, top-left, top-right, bottom-left, bottom-right, center (default: auto - picks the calmest safe corner)</li>
+					<li><code>logo_scale</code> (float): Scale relative to image width, 0.05-0.5 (default: 0.10; 0.05-0.10 follows 5-10% watermark sizing guidance)</li>
+					<li><code>logo_margin</code> (int): Extra margin in pixels from edge (default: 20)</li>
+					<li><code>logo_safe_inset</code> (int): Minimum clear distance from every edge in pixels; omitted = automatic 10% of the shorter side (larger top/bottom on 9:16 formats), 0 disables the safe zone</li>
+					<li><code>logo_brand_name</code> (string): Brand name used to detect a matching logo already embedded in the image (defaults to the logo attachment title)</li>
+					<li><code>logo_vision_analysis</code> (bool): Use AI vision when available to pick placement and detect existing logos (default: true)</li>
+					<li><code>logo_duplicate_check</code> (bool): Skip the overlay when a matching logo/wordmark is already present (default: true)</li>
 				</ul>
 				<p><strong><?php esc_html_e( 'Example:', 'mcp-ai-wpoos-pro' ); ?></strong></p>
 				<pre style="background: #fff; padding: 10px; border: 1px solid #ddd; overflow-x: auto;"><code>{
 	"logo_attachment_id": 123,
-	"logo_position": "bottom-right",
-	"logo_scale": 0.2,
+	"logo_brand_name": "Brand Name",
+	"logo_position": "auto",
+	"logo_scale": 0.1,
 	"logo_margin": 30
 }</code></pre>
 			</div>
