@@ -24,13 +24,42 @@ if ( ! class_exists( 'WP_CLI' ) ) {
 		public static $lines = array();
 
 		/**
+		 * Last error message.
+		 *
+		 * @var string
+		 */
+		public static $last_error = '';
+
+		/**
+		 * Last success message.
+		 *
+		 * @var string
+		 */
+		public static $last_success = '';
+
+		/**
+		 * Last log message.
+		 *
+		 * @var string
+		 */
+		public static $last_log = '';
+
+		/**
+		 * Last line message.
+		 *
+		 * @var string
+		 */
+		public static $last_line = '';
+
+		/**
 		 * Capture a line of output.
 		 *
 		 * @param string $message Message.
 		 * @return void
 		 */
 		public static function line( $message ) {
-			self::$lines[] = $message;
+			self::$last_line = $message;
+			self::$lines[]   = $message;
 		}
 
 		/**
@@ -40,7 +69,8 @@ if ( ! class_exists( 'WP_CLI' ) ) {
 		 * @return void
 		 */
 		public static function log( $message ) {
-			self::$lines[] = $message;
+			self::$last_log = $message;
+			self::$lines[]  = $message;
 		}
 
 		/**
@@ -50,18 +80,44 @@ if ( ! class_exists( 'WP_CLI' ) ) {
 		 * @return void
 		 */
 		public static function success( $message ) {
-			self::$lines[] = 'SUCCESS: ' . $message;
+			self::$last_success = $message;
+			self::$lines[]      = 'SUCCESS: ' . $message;
 		}
 
 		/**
 		 * Convert an error into an exception so tests can assert it.
 		 *
 		 * @param string $message Message.
+		 * @param bool   $exit    Whether to throw (mirrors WP_CLI::error).
 		 * @return void
-		 * @throws RuntimeException Always.
+		 * @throws RuntimeException When $exit is true.
 		 */
-		public static function error( $message ) {
-			throw new RuntimeException( $message );
+		public static function error( $message, $exit = true ) {
+			self::$last_error = $message;
+			if ( $exit ) {
+				throw new RuntimeException( $message );
+			}
+		}
+
+		/**
+		 * No-op confirmation prompt.
+		 *
+		 * @param string $message Message.
+		 * @return void
+		 */
+		public static function confirm( $message ) {
+			unset( $message );
+		}
+
+		/**
+		 * No-op hook registration.
+		 *
+		 * @param string   $when     Hook timing.
+		 * @param callable $callback Callback.
+		 * @return void
+		 */
+		public static function add_hook( $when, $callback ) {
+			unset( $when, $callback );
 		}
 
 		/**
