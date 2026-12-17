@@ -670,6 +670,10 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertContains( 'auto', $schema['properties']['logo_position']['enum'] );
 		$this->assertSame( 'auto', $schema['properties']['logo_position']['default'] );
 		$this->assertSame( 0.10, $schema['properties']['logo_scale']['default'] );
+		$this->assertArrayHasKey( 'logo_role', $schema['properties'] );
+		$this->assertSame( 'primary', $schema['properties']['logo_role']['default'] );
+		$this->assertContains( 'primary', $schema['properties']['logo_role']['enum'] );
+		$this->assertContains( 'secondary', $schema['properties']['logo_role']['enum'] );
 		$this->assertArrayHasKey( 'logo_size_ladder', $schema['properties'] );
 		$this->assertTrue( $schema['properties']['logo_size_ladder']['default'] );
 		$this->assertArrayHasKey( 'logo_safe_inset', $schema['properties'] );
@@ -699,6 +703,7 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertContains( 'logo_anchor', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_safe_inset', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_reserved_corners', $rules['parameter_constraints']['optional_fields'] );
+		$this->assertContains( 'logo_role', $rules['parameter_constraints']['optional_fields'] );
 		$this->assertContains( 'logo_size_ladder', $rules['parameter_constraints']['optional_fields'] );
 	}
 
@@ -1071,6 +1076,71 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test a secondary logo prefers the lower perimeter and skips the mirror bonus.
+	 */
+	public function test_secondary_logo_role_prefers_lower_perimeter_without_mirror_bonus() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'choose_best_anchor' );
+		$method->setAccessible( true );
+
+		$mk = function ( $key, $x, $y, $cost ) {
+			return array(
+				'name' => $key,
+				'key'  => $key,
+				'x'    => $x,
+				'y'    => $y,
+				'cost' => $cost,
+			);
+		};
+
+		$candidates = array(
+			$mk( 'bottom-right', 1.0, 1.0, 0.95 ),
+			$mk( 'top-left', 0.0, 0.0, 1.0 ),
+			$mk( 'bottom-left', 0.0, 1.0, 1.1 ),
+			$mk( 'top-right', 1.0, 0.0, 1.2 ),
+		);
+
+		// Primary logo with the top-left corner reserved: its mirror (top-right)
+		// gets the symmetry bonus... here the reserved anchor is top-right, so
+		// top-left receives the mirror bonus and beats the slightly cheaper bottom-right.
+		$primary = $method->invoke( $tool, $candidates, array(), '', array( 'top-right' ), array(), 'primary' );
+		$this->assertSame( 'top-left', $primary['key'] );
+
+		// Secondary logo: no mirror bonus and the top-row penalty sends it to the
+		// quiet lower perimeter even though top-left scores better on cost alone.
+		$secondary = $method->invoke( $tool, $candidates, array(), '', array( 'top-right' ), array(), 'secondary' );
+		$this->assertSame( 'bottom-right', $secondary['key'] );
+
+		// An interior spot is penalised too, so the lower corners stay preferred.
+		$with_interior = array_merge(
+			$candidates,
+			array(
+				$mk( '0.50,0.50', 0.5, 0.5, 0.90 ),
+			)
+		);
+		$secondary     = $method->invoke( $tool, $with_interior, array(), '', array(), array(), 'secondary' );
+		$this->assertSame( 'bottom-right', $secondary['key'] );
+	}
+
+	/**
+	 * Test the vision prompt describes the secondary role as a subtle lower mark.
+	 */
+	public function test_vision_prompt_describes_secondary_logo_role() {
+		$tool       = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+		$reflection = new ReflectionClass( $tool );
+		$method     = $reflection->getMethod( 'build_logo_analysis_prompt' );
+		$method->setAccessible( true );
+
+		$primary   = $method->invoke( $tool, array(), array(), 'primary' );
+		$secondary = $method->invoke( $tool, array(), array(), 'secondary' );
+
+		$this->assertStringContainsString( 'PRIMARY featured brand', $primary );
+		$this->assertStringContainsString( 'SECONDARY supporting mark', $secondary );
+		$this->assertStringContainsString( 'quiet lower perimeter', $secondary );
+	}
+
+	/**
 	 * Test the size ladder keeps the largest legible rung and falls back cleanly.
 	 */
 	public function test_choose_logo_scale_rung_prefers_largest_legible_rung() {
@@ -1401,6 +1471,62 @@ class WP_MCP_AI_Graphic_Editor_Plus_Test extends WP_UnitTestCase {
 		$this->assertNull( $fixed['placement']['scale_reason'] );
 
 		wp_delete_attachment( $fixed['attachment_id'], true );
+		wp_delete_attachment( $image_id, true );
+	}
+
+	/**
+	 * Test the secondary role starts 25% smaller and returns its role metadata.
+	 */
+	public function test_secondary_logo_role_uses_smaller_scale() {
+		$image_id = $this->create_busy_corner_image( 'secondary-role-image.png', 800, 600 );
+		$tool     = new WP_MCP_AI_Tool_Graphic_Editor_Plus();
+
+		$primary = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'auto',
+				'logo_scale'           => 0.2,
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+
+		$this->assertIsArray( $primary );
+		$this->assertSame( 'primary', $primary['logo_role'] );
+		$this->assertSame( 160, $primary['logo_width'] );
+		$this->assertSame( 'primary', $primary['placement']['role'] );
+		$this->assertSame( 1.0, $primary['placement']['scale_role_factor'] );
+		$this->assertSame( 0.2, $primary['placement']['scale_requested'] );
+
+		$secondary = $tool->execute(
+			array(
+				'operation'            => 'add_logo',
+				'attachment_id'        => $image_id,
+				'logo_attachment_id'   => $this->test_logo_id,
+				'logo_position'        => 'auto',
+				'logo_scale'           => 0.2,
+				'logo_role'            => 'secondary',
+				'logo_vision_analysis' => false,
+			),
+			array( 'user_id' => $this->user_id )
+		);
+
+		$this->assertIsArray( $secondary );
+		$this->assertSame( 'secondary', $secondary['logo_role'] );
+		$this->assertSame( 'secondary', $secondary['placement']['role'] );
+		$this->assertSame( 120, $secondary['logo_width'] );
+		$this->assertSame( 60, $secondary['logo_height'] );
+		$this->assertEqualsWithDelta( 0.15, $secondary['logo_scale'], 0.0001 );
+		$this->assertSame( 0.2, $secondary['placement']['scale_requested'] );
+		$this->assertEqualsWithDelta( 0.15, $secondary['placement']['scale_used'], 0.0001 );
+		$this->assertSame( 0.75, $secondary['placement']['scale_role_factor'] );
+		$this->assertSame( 'gates_met', $secondary['placement']['scale_reason'] );
+		$this->assertSame( 'bottom-right', $secondary['logo_position'] );
+
+		wp_delete_attachment( $primary['attachment_id'], true );
+		wp_delete_attachment( $secondary['attachment_id'], true );
 		wp_delete_attachment( $image_id, true );
 	}
 
