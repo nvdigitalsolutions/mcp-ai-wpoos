@@ -107,6 +107,12 @@ class Test_FlowHub_Order_CLI extends WP_UnitTestCase {
 		delete_option( 'wp_mcp_ai_flowhub_toolkit_settings' );
 		WP_CLI::$lines = array();
 		wp_set_current_user( 0 );
+
+		// The orders store opens its own MySQL transaction and COMMITs, which
+		// implicitly commits wp-phpunit's per-test transaction. Commit this
+		// cleanup explicitly so the harness ROLLBACK cannot restore the rows
+		// and options deleted above.
+		self::commit_transaction();
 		parent::tearDown();
 	}
 

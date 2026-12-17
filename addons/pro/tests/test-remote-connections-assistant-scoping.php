@@ -35,6 +35,14 @@ class Test_Remote_Connections_Assistant_Scoping extends WP_UnitTestCase {
 
 		update_option( WP_MCP_AI_Admin_Settings::OPTION_NAME, WP_MCP_AI_Admin_Settings::get_default_settings() );
 
+		// Start from a clean Remote Sites / FlowHub surface: an earlier suite in
+		// the same process can leave the toolkit settings or the split
+		// credentials option populated.
+		delete_option( 'wp_mcp_ai_pro_remote_sites' );
+		delete_option( 'wp_mcp_ai_flowhub_toolkit_settings' );
+		delete_option( WP_MCP_AI_Admin_Settings_Base::CREDENTIALS_OPTION_NAME );
+		WP_MCP_AI_Admin_Settings::reset_settings_cache();
+
 		$this->assistant_id = wp_insert_post(
 			array(
 				'post_type'   => 'mcp_ai_assistant',
